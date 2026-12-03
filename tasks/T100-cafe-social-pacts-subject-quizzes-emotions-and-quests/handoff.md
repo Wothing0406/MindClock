@@ -16,4 +16,4 @@
 - **Giới hạn / Chưa chạy:**
   - Chưa test trực tiếp trên máy Android vật lý; dữ liệu `cafeEconomy` hiện lưu cục bộ theo `ownerScopeKey` trong `GuestWorkspace` (chưa thêm endpoint/bảng PostgreSQL server).
 - **Điểm tiếp tục chính xác:** Nếu cần đồng bộ đa thiết bị Bảng Nhiệm Vụ & Xu Cafe lên server, tạo task backend migration + API `/v1/cafe/quests` ở chặng tiếp theo.
-- **Git:** Đang chuẩn bị commit & push `T100`.
+- **Git:** `origin/main` đã có commit code+docs+tests `98f070edac3b16ade9407748e69dfe6b214c3b6f` (`T100`); tiếp tục từ nhánh `main` nếu cần đồng bộ bảng Xu/Nhiệm vụ lên backend PostgreSQL (`/v1/cafe/quests`).
