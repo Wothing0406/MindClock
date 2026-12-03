@@ -19,4 +19,4 @@
   - `python scripts/check_docs_links.py` & `python scripts/check_task_records.py`: PASS (`916` files).
 - **Test chưa chạy/giới hạn:** `xcodebuild` / `.ipa` signing & test trên iPhone thật qua TestFlight (chưa có macOS & 6 Apple Secrets; giữ `verifying` đến khi chạy trên iPhone thật theo chuẩn `AGENTS.md`).
 - **Điểm tiếp tục chính xác:** Nạp 6 Apple Secrets trên GitHub Actions, chạy `.github/workflows/ios-testflight.yml`, kiểm chứng thực tế trên iPhone (Dynamic Type 200%, Dark Mode, VoiceOver, Dynamic Island, Time-Sensitive alarm) và gắn chứng chỉ/khóa `.p8` vào `.mcp.apple-store.example.json` nếu dùng MCP đẩy metadata App Store Connect.
-- **Git:** sẽ ghi SHA sau khi commit & push lên `origin/main`.
+- **Git:** `main` -> `origin/main`, commit task `68ceb28` (`68ceb28e61f6e294a12968bc6b62e96d941e9d20`).
