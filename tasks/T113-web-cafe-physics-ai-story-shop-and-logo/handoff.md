@@ -1,6 +1,7 @@
 # Bàn giao T113
 
-- **Trạng thái cuối:** `verifying`
+- **Trạng thái cuối:** `done`
+- **Commit & Remote đã xác minh:** nhánh `main`, commit `ac8813c139c82198905bad3e95291541c2438962` (`origin/main` khớp `ac8813c`).
 - **Thay đổi chính:**
   - `services/api/app/web/index.html`, `docs/download/index.html`, `services/api/app/web/portal.css`: thay badge chữ `M★` bằng đúng SVG `MindClockBrandMark` (`512x512`) và favicon SVG; bổ sung banner Cốt truyện 4 Chương, Overlay Loading chuyển map/tạo câu Boss, nút Ngồi ghế `[F]`, Hitbox Debug `[B]`, modal Cửa hàng Barista, modal Bảng xếp hạng Tuần, nút `+ Tạo Phòng học` và `toast-stack`.
   - `services/api/app/web/portal.js`: hiệu chỉnh 4 map `960x540` (`cafe-main`, `solo-study-room`, `group-study-room`, `boss-arena`) hết cảnh đứng đè bàn/quầy/cổng, thêm Y-sorting 2.5D, corner nudge có clamp tường, ngồi ghế `[F]`, sửa payload `questionText` + response `replyTextVi` + `recentTurns` + `/v1/cafe/npc/dynamic-lines` (`cafe_greeting`, `deep60_pass`, `break5m_ask`), Boss AI `/v1/questions/personalized` + fallback đa môn, Shop Mua/Dùng Buff/Bán lại 60% Xu Cafe, Cốt truyện 4 chương, BXH tuần `/v1/leaderboard/weekly`, tạo phòng `/v1/study-rooms`.
