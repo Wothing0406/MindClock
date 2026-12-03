@@ -12,6 +12,7 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
+import 'cafe_game_settings_panel.dart';
 import 'cafe_playable_canvas.dart';
 import 'cafe_quest_and_pact_sheet.dart';
 
@@ -196,11 +197,29 @@ class CafeHubScreen extends StatelessWidget {
                       'Bản đồ 2D đã tích hợp va chạm bàn chân (Foot-Hitbox), chống cấn góc & 14 NPC Gemini theo môn. Chạm/kéo trên sàn hoặc nhấn D-pad để di chuyển qua 4 phòng.',
                   isWarm: false,
                 ),
-                if (onOpenSettingsTab != null) ...<Widget>[
+                if (onUpdateCafeSettings != null) ...<Widget>[
                   SizedBox(height: mc.space12),
                   MindClockButton(
+                    key: const ValueKey<String>('cafe-open-game-settings-sheet'),
+                    label: 'Cài đặt Game tại đây (Âm lượng & Đồ họa)',
+                    icon: MindClockIconKind.volumeOn,
+                    variant: MindClockButtonVariant.primary,
+                    onPressed: () => showCafeGameSettingsSheet(
+                      context: context,
+                      initialSettings: cafeSettings,
+                      onChanged: onUpdateCafeSettings!,
+                      listenable: workspaceViewModel,
+                      currentSettingsReader: workspaceViewModel != null
+                          ? () => workspaceViewModel!.cafeSettings
+                          : null,
+                    ),
+                  ),
+                ],
+                if (onOpenSettingsTab != null) ...<Widget>[
+                  SizedBox(height: mc.space8),
+                  MindClockButton(
                     key: const ValueKey<String>('cafe-open-settings-tab'),
-                    label: 'Đổi đồ họa, FPS & nhân vật ở tab Tôi',
+                    label: 'Mở Cài đặt App & Hồ sơ ở tab Tôi',
                     icon: MindClockIconKind.user,
                     variant: MindClockButtonVariant.secondary,
                     onPressed: onOpenSettingsTab,

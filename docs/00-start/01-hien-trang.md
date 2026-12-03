@@ -1,5 +1,9 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 03/12/2026 — T102: Tách biệt Setting App & Báo thức với Setting Game Quán Cafe
+
+- **Tab `Tôi` (`MeGuestScreen`) & Tab `Quán Cafe` (`CafeHubScreen`):** Trích xuất `CafeGameSettingsPanel` + `showCafeGameSettingsSheet` (`cafe_game_settings_panel.dart`) dùng chung cho cả 2 tab; tab `Tôi` chia rạch ròi khu `1. Cài đặt Ứng dụng (App & Báo thức)` (`me-app-settings-section`, kênh `STREAM_ALARM` độc lập) và `2. Cài đặt Game (Quán Cafe & Đấu trường)` (`me-game-settings-section`) kèm 3 nút lọc nhanh; tab `Quán Cafe` mở được bảng chỉnh 3 bus âm lượng + đồ họa/FPS/nhân vật ngay tại chỗ (`cafe-open-game-settings-sheet`).
+
 ## Cập nhật 03/12/2026 — T101: Tap-to-Walk/Talk 2D, Đính kèm Ảnh Đề & Tính cách 14 NPC đồng bộ
 
 - **Di chuyển & Bấm chạm 2D ([16-logic-di-chuyen-va-tinh-cach-14-npc-cafe.md](../02-engineering/16-logic-di-chuyen-va-tinh-cach-14-npc-cafe.md)):** Bổ sung `findNpcNearPoint` & `stepTowards` vào `CafeMovementEngine`, hỗ trợ **chạm thẳng vào NPC** (`Tap-to-Talk`: gần mở thoại ngay, xa tự đi tới có chống cấn góc), **chạm điểm đến trên sàn (`Tap-to-Walk`)**, phím `WASD` / mũi tên và nút tương tác vùng (`cafe-interact-zone-button`) tại Quầy Barista / Bàn Học / Jukebox.

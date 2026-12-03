@@ -4,7 +4,6 @@ import '../../../../data/debug/debug_fixture_community_repository.dart';
 import '../../../../data/services/method_channel_media_picker_gateway.dart';
 import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/community_models.dart';
-import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/personal_flow_models.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/models/subject_catalog.dart';
@@ -16,6 +15,7 @@ import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import '../../cafe/views/cafe_game_settings_panel.dart';
 import '../../cafe/views/cafe_quest_and_pact_sheet.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../personal_flow/views/account_auth_card.dart';
@@ -52,11 +52,14 @@ class MeGuestScreen extends StatefulWidget {
   State<MeGuestScreen> createState() => _MeGuestScreenState();
 }
 
+enum _MeSettingsScope { all, appOnly, gameOnly }
+
 class _MeGuestScreenState extends State<MeGuestScreen> {
   bool _confirmingDeleteAccount = false;
   bool _deletingAccount = false;
   bool _pickingAvatar = false;
   bool _syncingProfile = false;
+  _MeSettingsScope _settingsScope = _MeSettingsScope.all;
   String? _avatarFeedbackVi;
 
   Future<void> _syncRealProfileNow() async {
@@ -747,485 +750,288 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
             ),
           ),
           SizedBox(height: mc.space16),
-          MindClockCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text('Quyền báo thức',
-                    style: mc.sectionTitleStyle),
-                SizedBox(height: mc.space8),
-                Text(
-                  viewModel.isOsBridgeConnected
-                      ? 'Báo thức đã sẵn sàng.'
-                      : 'Báo thức hoạt động bình thường trên máy.',
-                  style: mc.bodyStrongStyle,
-                ),
-                SizedBox(height: mc.space8),
-                Text(
-                  'Quyền báo thức chính xác: ${_permissionLabel(perms.exactAlarm)}',
-                  style: mc.captionStyle,
-                ),
-                Text(
-                  'Quyền thông báo: ${_permissionLabel(perms.notifications)}',
-                  style: mc.captionStyle,
-                ),
-                Text(
-                  'Quyền màn hình khóa: ${_permissionLabel(perms.fullScreenIntent)}',
-                  style: mc.captionStyle,
-                ),
-                SizedBox(height: mc.space12),
-                if (!viewModel.isOsBridgeConnected)
-                  const MindClockNoticeBanner(
-                    message: AppStrings.alarmOsUnboundExplain,
-                    isWarm: false,
-                  )
-                else if (viewModel.needsOsPermissions) ...<Widget>[
-                  const MindClockNoticeBanner(
-                    message: AppStrings.alarmPermissionMissingExplain,
+          Wrap(
+            key: const ValueKey<String>('me-settings-scope-filter'),
+            spacing: mc.space8,
+            runSpacing: mc.space8,
+            children: <Widget>[
+              ChoiceChip(
+                key: const ValueKey<String>('me-settings-filter-all'),
+                label: const Text('Tất cả Cài đặt'),
+                selected: _settingsScope == _MeSettingsScope.all,
+                onSelected: (_) =>
+                    setState(() => _settingsScope = _MeSettingsScope.all),
+              ),
+              ChoiceChip(
+                key: const ValueKey<String>('me-settings-filter-app'),
+                label: const Text('Cài đặt App & Báo thức'),
+                selected: _settingsScope == _MeSettingsScope.appOnly,
+                onSelected: (_) =>
+                    setState(() => _settingsScope = _MeSettingsScope.appOnly),
+              ),
+              ChoiceChip(
+                key: const ValueKey<String>('me-settings-filter-game'),
+                label: const Text('Cài đặt Game Cafe'),
+                selected: _settingsScope == _MeSettingsScope.gameOnly,
+                onSelected: (_) =>
+                    setState(() => _settingsScope = _MeSettingsScope.gameOnly),
+              ),
+            ],
+          ),
+          if (_settingsScope != _MeSettingsScope.gameOnly) ...<Widget>[
+            SizedBox(height: mc.space16),
+            Container(
+              key: const ValueKey<String>('me-app-settings-section'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Wrap(
+                    spacing: mc.space8,
+                    runSpacing: mc.space4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      Text('1. Cài đặt Ứng dụng (App & Báo thức)',
+                          style: mc.sectionTitleStyle),
+                      const MindClockStatusPill(
+                        label: 'Kênh Báo thức riêng',
+                        accentWarm: false,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: mc.space8),
+                  MindClockCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('Quyền & Chuông báo thức OS',
+                            style: mc.sectionTitleStyle),
+                        SizedBox(height: mc.space8),
+                        Text(
+                          viewModel.isOsBridgeConnected
+                              ? 'Báo thức đã sẵn sàng (kênh STREAM_ALARM độc lập với Game).'
+                              : 'Báo thức hoạt động bình thường trên máy (độc lập với âm lượng Game).',
+                          style: mc.bodyStrongStyle,
+                        ),
+                        SizedBox(height: mc.space8),
+                        Text(
+                          'Quyền báo thức chính xác: ${_permissionLabel(perms.exactAlarm)}',
+                          style: mc.captionStyle,
+                        ),
+                        Text(
+                          'Quyền thông báo: ${_permissionLabel(perms.notifications)}',
+                          style: mc.captionStyle,
+                        ),
+                        Text(
+                          'Quyền màn hình khóa: ${_permissionLabel(perms.fullScreenIntent)}',
+                          style: mc.captionStyle,
+                        ),
+                        SizedBox(height: mc.space12),
+                        if (!viewModel.isOsBridgeConnected)
+                          const MindClockNoticeBanner(
+                            message: AppStrings.alarmOsUnboundExplain,
+                            isWarm: false,
+                          )
+                        else if (viewModel.needsOsPermissions) ...<Widget>[
+                          const MindClockNoticeBanner(
+                            message: AppStrings.alarmPermissionMissingExplain,
+                          ),
+                          SizedBox(height: mc.space12),
+                          ...viewModel.missingPermissionActions.map(
+                            (AlarmPermissionAction action) => Padding(
+                              padding: EdgeInsets.only(bottom: mc.space8),
+                              child: MindClockButton(
+                                key: ValueKey<String>(
+                                    'me-perm-${action.wireAction}'),
+                                label: viewModel.labelForPermissionAction(action),
+                                icon: MindClockIconKind.warning,
+                                variant: MindClockButtonVariant.secondary,
+                                onPressed: () =>
+                                    viewModel.openPermissionSettings(action),
+                              ),
+                            ),
+                          ),
+                        ] else
+                          const MindClockNoticeBanner(
+                            message:
+                                'Đã cấp đủ quyền báo thức, thông báo và màn hình khóa.',
+                            isWarm: false,
+                          ),
+                        if (viewModel.isOsBridgeConnected) ...<Widget>[
+                          SizedBox(height: mc.space8),
+                          Text(
+                            AppStrings.batteryOptimizationNote,
+                            style: mc.captionStyle,
+                          ),
+                          SizedBox(height: mc.space8),
+                          MindClockButton(
+                            key: const ValueKey<String>('me-perm-battery'),
+                            label: viewModel.labelForPermissionAction(
+                              AlarmPermissionAction.batteryOptimizationSettings,
+                            ),
+                            icon: MindClockIconKind.clock,
+                            variant: MindClockButtonVariant.subtle,
+                            onPressed: () => viewModel.openPermissionSettings(
+                              AlarmPermissionAction.batteryOptimizationSettings,
+                            ),
+                          ),
+                          SizedBox(height: mc.space8),
+                          MindClockButton(
+                            key: const ValueKey<String>('me-refresh-os-status'),
+                            label: 'Kiểm tra lại quyền báo thức OS',
+                            icon: MindClockIconKind.check,
+                            variant: MindClockButtonVariant.subtle,
+                            onPressed: viewModel.refreshOsStatus,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                   SizedBox(height: mc.space12),
-                  ...viewModel.missingPermissionActions.map(
-                    (AlarmPermissionAction action) => Padding(
-                      padding: EdgeInsets.only(bottom: mc.space8),
-                      child: MindClockButton(
-                        key: ValueKey<String>('me-perm-${action.wireAction}'),
-                        label: viewModel.labelForPermissionAction(action),
-                        icon: MindClockIconKind.warning,
-                        variant: MindClockButtonVariant.secondary,
-                        onPressed: () =>
-                            viewModel.openPermissionSettings(action),
+                  MindClockButton(
+                    key: const ValueKey<String>('me-edit-profile'),
+                    label: 'Chỉnh hồ sơ & Thời khóa biểu 7 ngày',
+                    icon: MindClockIconKind.edit,
+                    variant: MindClockButtonVariant.secondary,
+                    onPressed: onEditProfileAndTimetable,
+                  ),
+                  SizedBox(height: mc.space12),
+                  MindClockButton(
+                    key: const ValueKey<String>('me-reset-local'),
+                    label: 'Thiết lập lại dữ liệu ứng dụng',
+                    icon: MindClockIconKind.trash,
+                    variant: MindClockButtonVariant.subtle,
+                    onPressed: onResetGuestData,
+                  ),
+                  if (personalViewModel != null &&
+                      personalViewModel!.authSession.isAuthenticated &&
+                      widget.onDeleteAccount != null) ...<Widget>[
+                    SizedBox(height: mc.space16),
+                    if (!_confirmingDeleteAccount)
+                      MindClockButton(
+                        key: const ValueKey<String>('me-delete-account-btn'),
+                        label: 'Xóa tài khoản & dữ liệu trực tuyến',
+                        icon: MindClockIconKind.trash,
+                        variant: MindClockButtonVariant.subtle,
+                        onPressed: _deletingAccount
+                            ? null
+                            : () => setState(
+                                () => _confirmingDeleteAccount = true),
+                      )
+                    else
+                      MindClockCard(
+                        key: const ValueKey<String>(
+                            'me-delete-account-confirm-card'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              'Xác nhận xóa tài khoản trực tuyến?',
+                              style: mc.sectionTitleStyle,
+                            ),
+                            SizedBox(height: mc.space8),
+                            Text(
+                              'Hành động này xóa tài khoản, hồ sơ và lịch học của bạn. Báo thức đã đặt trên máy vẫn được giữ nguyên.',
+                              style: mc.captionStyle,
+                            ),
+                            SizedBox(height: mc.space12),
+                            MindClockButton(
+                              key: const ValueKey<String>(
+                                  'me-delete-account-confirm'),
+                              label: _deletingAccount
+                                  ? 'Đang xóa tài khoản...'
+                                  : 'Xác nhận xóa tài khoản',
+                              icon: MindClockIconKind.trash,
+                              variant: MindClockButtonVariant.primary,
+                              onPressed: _deletingAccount
+                                  ? null
+                                  : () async {
+                                      setState(() => _deletingAccount = true);
+                                      try {
+                                        await widget.onDeleteAccount!();
+                                      } finally {
+                                        if (mounted) {
+                                          setState(() {
+                                            _deletingAccount = false;
+                                            _confirmingDeleteAccount = false;
+                                          });
+                                        }
+                                      }
+                                    },
+                            ),
+                            SizedBox(height: mc.space8),
+                            MindClockButton(
+                              key: const ValueKey<String>(
+                                  'me-delete-account-cancel'),
+                              label: 'Giữ lại tài khoản',
+                              icon: MindClockIconKind.check,
+                              variant: MindClockButtonVariant.subtle,
+                              onPressed: _deletingAccount
+                                  ? null
+                                  : () => setState(
+                                      () => _confirmingDeleteAccount = false),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (_settingsScope != _MeSettingsScope.appOnly) ...<Widget>[
+            SizedBox(height: mc.space16),
+            Container(
+              key: const ValueKey<String>('me-game-settings-section'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Wrap(
+                    spacing: mc.space8,
+                    runSpacing: mc.space4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      Text('2. Cài đặt Game (Quán Cafe & Đấu trường)',
+                          style: mc.sectionTitleStyle),
+                      const MindClockStatusPill(
+                        label: 'Đồ họa & Âm lượng Game',
+                        accentWarm: true,
+                      ),
+                    ],
                   ),
-                ] else
-                  const MindClockNoticeBanner(
-                    message:
-                        'Đã cấp đủ quyền báo thức, thông báo và màn hình khóa.',
-                    isWarm: false,
-                  ),
-                if (viewModel.isOsBridgeConnected) ...<Widget>[
                   SizedBox(height: mc.space8),
-                  Text(
-                    AppStrings.batteryOptimizationNote,
-                    style: mc.captionStyle,
-                  ),
-                  SizedBox(height: mc.space8),
-                  MindClockButton(
-                    key: const ValueKey<String>('me-perm-battery'),
-                    label: viewModel.labelForPermissionAction(
-                      AlarmPermissionAction.batteryOptimizationSettings,
+                  CafeGameSettingsPanel(
+                    settings: viewModel.cafeSettings,
+                    onChanged: viewModel.saveCafeSettings,
+                    extraFooter: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Ví Xu Cafe: ${viewModel.cafeEconomy.cafeCoins} Xu · Cảm xúc: ${viewModel.cafeEconomy.currentEmotion.labelVi}',
+                          key: const ValueKey<String>('me-cafe-economy-line'),
+                          style: mc.bodyStyle,
+                        ),
+                        SizedBox(height: mc.space4),
+                        TextButton.icon(
+                          key: const ValueKey<String>(
+                              'me-open-quest-board-button'),
+                          onPressed: () => showCafeQuestAndPactSheet(
+                            context: context,
+                            viewModel: viewModel,
+                          ),
+                          icon: const Icon(Icons.assignment_turned_in_outlined,
+                              size: 18),
+                          label:
+                              const Text('Mở Bảng Nhiệm Vụ & Khế ước Cafe'),
+                        ),
+                      ],
                     ),
-                    icon: MindClockIconKind.clock,
-                    variant: MindClockButtonVariant.subtle,
-                    onPressed: () => viewModel.openPermissionSettings(
-                      AlarmPermissionAction.batteryOptimizationSettings,
-                    ),
-                  ),
-                  SizedBox(height: mc.space8),
-                  MindClockButton(
-                    key: const ValueKey<String>('me-refresh-os-status'),
-                    label: 'Kiểm tra lại quyền báo thức OS',
-                    icon: MindClockIconKind.check,
-                    variant: MindClockButtonVariant.subtle,
-                    onPressed: viewModel.refreshOsStatus,
                   ),
                 ],
-              ],
-            ),
-          ),
-          SizedBox(height: mc.space16),
-          Builder(
-            builder: (BuildContext context) {
-              final CafeGraphicsSettings cafePrefs = viewModel.cafeSettings;
-              return MindClockCard(
-                key: const ValueKey<String>('me-graphics-settings-card'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Cài đặt đồ họa & Quán Cafe',
-                      style: mc.sectionTitleStyle,
-                    ),
-                    SizedBox(height: mc.space4),
-                    Text(
-                      'Tùy chỉnh chất lượng hình ảnh, FPS, giảm chuyển động và nhân vật hiển thị.',
-                      style: mc.captionStyle,
-                    ),
-                    SizedBox(height: mc.space12),
-                    Text('Chất lượng đồ họa', style: mc.bodyStrongStyle),
-                    SizedBox(height: mc.space8),
-                    Wrap(
-                      spacing: mc.space8,
-                      runSpacing: mc.space8,
-                      children: <Widget>[
-                        MindClockButton(
-                          key: const ValueKey<String>('me-gfx-low'),
-                          label: 'Thấp',
-                          variant: cafePrefs.graphicsQuality == 'low'
-                              ? MindClockButtonVariant.primary
-                              : MindClockButtonVariant.secondary,
-                          expand: false,
-                          onPressed: () => viewModel.saveCafeSettings(
-                            cafePrefs.copyWith(graphicsQuality: 'low'),
-                          ),
-                        ),
-                        MindClockButton(
-                          key: const ValueKey<String>('me-gfx-medium'),
-                          label: 'Trung bình',
-                          variant: cafePrefs.graphicsQuality == 'medium'
-                              ? MindClockButtonVariant.primary
-                              : MindClockButtonVariant.secondary,
-                          expand: false,
-                          onPressed: () => viewModel.saveCafeSettings(
-                            cafePrefs.copyWith(graphicsQuality: 'medium'),
-                          ),
-                        ),
-                        MindClockButton(
-                          key: const ValueKey<String>('me-gfx-high'),
-                          label: 'Cao',
-                          variant: cafePrefs.graphicsQuality == 'high'
-                              ? MindClockButtonVariant.primary
-                              : MindClockButtonVariant.secondary,
-                          expand: false,
-                          onPressed: () => viewModel.saveCafeSettings(
-                            cafePrefs.copyWith(graphicsQuality: 'high'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: mc.space12),
-                    Text('Mục tiêu khung hình (FPS)', style: mc.bodyStrongStyle),
-                    SizedBox(height: mc.space8),
-                    Wrap(
-                      spacing: mc.space8,
-                      runSpacing: mc.space8,
-                      children: <Widget>[
-                        MindClockButton(
-                          key: const ValueKey<String>('me-fps-30'),
-                          label: '30 FPS',
-                          variant: cafePrefs.targetFps == 30
-                              ? MindClockButtonVariant.primary
-                              : MindClockButtonVariant.secondary,
-                          expand: false,
-                          onPressed: () => viewModel.saveCafeSettings(
-                            cafePrefs.copyWith(targetFps: 30),
-                          ),
-                        ),
-                        MindClockButton(
-                          key: const ValueKey<String>('me-fps-60'),
-                          label: '60 FPS',
-                          variant: cafePrefs.targetFps == 60
-                              ? MindClockButtonVariant.primary
-                              : MindClockButtonVariant.secondary,
-                          expand: false,
-                          onPressed: () => viewModel.saveCafeSettings(
-                            cafePrefs.copyWith(targetFps: 60),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: mc.space12),
-                    MindClockButton(
-                      key: const ValueKey<String>('me-reduce-motion-toggle'),
-                      label: cafePrefs.reduceMotion
-                          ? 'Giảm chuyển động (Reduce Motion): Bật'
-                          : 'Giảm chuyển động (Reduce Motion): Tắt',
-                      icon: MindClockIconKind.check,
-                      variant: cafePrefs.reduceMotion
-                          ? MindClockButtonVariant.primary
-                          : MindClockButtonVariant.subtle,
-                      onPressed: () => viewModel.saveCafeSettings(
-                        cafePrefs.copyWith(
-                          reduceMotion: !cafePrefs.reduceMotion,
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: mc.space12),
-                    Text('Nhân vật Quán Cafe', style: mc.bodyStrongStyle),
-                    SizedBox(height: mc.space8),
-                    Wrap(
-                      spacing: mc.space8,
-                      runSpacing: mc.space8,
-                      children: <Widget>[
-                        MindClockButton(
-                          key: const ValueKey<String>('me-cafe-char-an-nhien'),
-                          label: 'An Nhiên (Nữ)',
-                          variant: cafePrefs.cafeCharacterId == 'an-nhien'
-                              ? MindClockButtonVariant.primary
-                              : MindClockButtonVariant.secondary,
-                          expand: false,
-                          onPressed: () => viewModel.saveCafeSettings(
-                            cafePrefs.copyWith(cafeCharacterId: 'an-nhien'),
-                          ),
-                        ),
-                        MindClockButton(
-                          key: const ValueKey<String>('me-cafe-char-gia-huy'),
-                          label: 'Gia Huy (Nam)',
-                          variant: cafePrefs.cafeCharacterId == 'gia-huy'
-                              ? MindClockButtonVariant.primary
-                              : MindClockButtonVariant.secondary,
-                          expand: false,
-                          onPressed: () => viewModel.saveCafeSettings(
-                            cafePrefs.copyWith(cafeCharacterId: 'gia-huy'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: mc.space12),
-                    Text(
-                      'Ví Xu Cafe: ${viewModel.cafeEconomy.cafeCoins} Xu · Cảm xúc: ${viewModel.cafeEconomy.currentEmotion.labelVi}',
-                      key: const ValueKey<String>('me-cafe-economy-line'),
-                      style: mc.bodyStyle,
-                    ),
-                    SizedBox(height: mc.space4),
-                    TextButton.icon(
-                      key: const ValueKey<String>('me-open-quest-board-button'),
-                      onPressed: () => showCafeQuestAndPactSheet(
-                        context: context,
-                        viewModel: viewModel,
-                      ),
-                      icon: const Icon(Icons.assignment_turned_in_outlined, size: 18),
-                      label: const Text('Mở Bảng Nhiệm Vụ & Khế ước Cafe'),
-                    ),
-                    SizedBox(height: mc.space12),
-                    Text(
-                      'Âm lượng Quán Cafe & Game (tách khỏi báo thức)',
-                      key: const ValueKey<String>('me-audio-settings-section'),
-                      style: mc.bodyStrongStyle,
-                    ),
-                    SizedBox(height: mc.space4),
-                    Text(
-                      'Tắt hoặc giảm âm thanh game không làm tắt chuông báo thức sáng.',
-                      style: mc.captionStyle,
-                    ),
-                    SizedBox(height: mc.space8),
-                    MindClockButton(
-                      key: const ValueKey<String>('me-audio-mute-toggle'),
-                      label: cafePrefs.audioMuted
-                          ? 'Âm thanh Quán Cafe: Đang tắt (Chạm để bật)'
-                          : 'Âm thanh Quán Cafe: Đang bật (Chạm để tắt nhanh)',
-                      icon: cafePrefs.audioMuted
-                          ? MindClockIconKind.volumeOff
-                          : MindClockIconKind.volumeOn,
-                      variant: cafePrefs.audioMuted
-                          ? MindClockButtonVariant.secondary
-                          : MindClockButtonVariant.primary,
-                      onPressed: () => viewModel.saveCafeSettings(
-                        cafePrefs.copyWith(audioMuted: !cafePrefs.audioMuted),
-                      ),
-                    ),
-                    SizedBox(height: mc.space8),
-                    Wrap(
-                      spacing: mc.space8,
-                      runSpacing: mc.space8,
-                      children: <Widget>[
-                        ChoiceChip(
-                          key: const ValueKey<String>('me-audio-preset-silent'),
-                          label: const Text('Yên tĩnh 0%'),
-                          selected: cafePrefs.audioMuted,
-                          onSelected: (_) => viewModel.saveCafeSettings(
-                            cafePrefs.copyWith(audioMuted: true),
-                          ),
-                        ),
-                        ChoiceChip(
-                          key: const ValueKey<String>('me-audio-preset-soft'),
-                          label: const Text('Học nhẹ 45%'),
-                          selected: !cafePrefs.audioMuted &&
-                              (cafePrefs.bgmVolume - 0.45).abs() < 0.05,
-                          onSelected: (_) => viewModel.saveCafeSettings(
-                            cafePrefs.copyWith(
-                              audioMuted: false,
-                              bgmVolume: 0.45,
-                              sfxVolume: 0.55,
-                              voiceVolume: 0.70,
-                            ),
-                          ),
-                        ),
-                        ChoiceChip(
-                          key: const ValueKey<String>('me-audio-preset-balanced'),
-                          label: const Text('Rõ nét 85%'),
-                          selected: !cafePrefs.audioMuted &&
-                              (cafePrefs.bgmVolume - 0.65).abs() < 0.05 &&
-                              (cafePrefs.voiceVolume - 0.85).abs() < 0.05,
-                          onSelected: (_) => viewModel.saveCafeSettings(
-                            cafePrefs.copyWith(
-                              audioMuted: false,
-                              bgmVolume: 0.65,
-                              sfxVolume: 0.80,
-                              voiceVolume: 0.85,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: mc.space8),
-                    _AudioBusSliderRow(
-                      sliderKey: const ValueKey<String>('me-bgm-volume-slider'),
-                      label: 'Nhạc nền Lo-fi (BGM)',
-                      value: cafePrefs.bgmVolume,
-                      muted: cafePrefs.audioMuted,
-                      onChanged: (double v) => viewModel.saveCafeSettings(
-                        cafePrefs.copyWith(bgmVolume: v, audioMuted: false),
-                      ),
-                    ),
-                    _AudioBusSliderRow(
-                      sliderKey: const ValueKey<String>('me-sfx-volume-slider'),
-                      label: 'Hiệu ứng (SFX)',
-                      value: cafePrefs.sfxVolume,
-                      muted: cafePrefs.audioMuted,
-                      onChanged: (double v) => viewModel.saveCafeSettings(
-                        cafePrefs.copyWith(sfxVolume: v, audioMuted: false),
-                      ),
-                    ),
-                    _AudioBusSliderRow(
-                      sliderKey: const ValueKey<String>('me-voice-volume-slider'),
-                      label: 'Thoại & Nhạc hiệu NPC',
-                      value: cafePrefs.voiceVolume,
-                      muted: cafePrefs.audioMuted,
-                      onChanged: (double v) => viewModel.saveCafeSettings(
-                        cafePrefs.copyWith(voiceVolume: v, audioMuted: false),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          SizedBox(height: mc.space16),
-          MindClockButton(
-            key: const ValueKey<String>('me-edit-profile'),
-            label: 'Chỉnh hồ sơ & Thời khóa biểu 7 ngày',
-            icon: MindClockIconKind.edit,
-            variant: MindClockButtonVariant.secondary,
-            onPressed: onEditProfileAndTimetable,
-          ),
-          SizedBox(height: mc.space12),
-          MindClockButton(
-            key: const ValueKey<String>('me-reset-local'),
-            label: 'Thiết lập lại dữ liệu ứng dụng',
-            icon: MindClockIconKind.trash,
-            variant: MindClockButtonVariant.subtle,
-            onPressed: onResetGuestData,
-          ),
-          if (personalViewModel != null &&
-              personalViewModel!.authSession.isAuthenticated &&
-              widget.onDeleteAccount != null) ...<Widget>[
-            SizedBox(height: mc.space16),
-            if (!_confirmingDeleteAccount)
-              MindClockButton(
-                key: const ValueKey<String>('me-delete-account-btn'),
-                label: 'Xóa tài khoản & dữ liệu trực tuyến',
-                icon: MindClockIconKind.trash,
-                variant: MindClockButtonVariant.subtle,
-                onPressed: _deletingAccount
-                    ? null
-                    : () => setState(() => _confirmingDeleteAccount = true),
-              )
-            else
-              MindClockCard(
-                key: const ValueKey<String>('me-delete-account-confirm-card'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Xác nhận xóa tài khoản trực tuyến?',
-                      style: mc.sectionTitleStyle,
-                    ),
-                    SizedBox(height: mc.space8),
-                    Text(
-                      'Hành động này xóa tài khoản, hồ sơ và lịch học của bạn. Báo thức đã đặt trên máy vẫn được giữ nguyên.',
-                      style: mc.captionStyle,
-                    ),
-                    SizedBox(height: mc.space12),
-                    MindClockButton(
-                      key: const ValueKey<String>('me-delete-account-confirm'),
-                      label: _deletingAccount
-                          ? 'Đang xóa tài khoản...'
-                          : 'Xác nhận xóa tài khoản',
-                      icon: MindClockIconKind.trash,
-                      variant: MindClockButtonVariant.primary,
-                      onPressed: _deletingAccount
-                          ? null
-                          : () async {
-                              setState(() => _deletingAccount = true);
-                              try {
-                                await widget.onDeleteAccount!();
-                              } finally {
-                                if (mounted) {
-                                  setState(() {
-                                    _deletingAccount = false;
-                                    _confirmingDeleteAccount = false;
-                                  });
-                                }
-                              }
-                            },
-                    ),
-                    SizedBox(height: mc.space8),
-                    MindClockButton(
-                      key: const ValueKey<String>('me-delete-account-cancel'),
-                      label: 'Giữ lại tài khoản',
-                      icon: MindClockIconKind.check,
-                      variant: MindClockButtonVariant.subtle,
-                      onPressed: _deletingAccount
-                          ? null
-                          : () =>
-                              setState(() => _confirmingDeleteAccount = false),
-                    ),
-                  ],
-                ),
               ),
+            ),
           ],
         ],
       ),
-    );
-  }
-}
-
-class _AudioBusSliderRow extends StatelessWidget {
-  const _AudioBusSliderRow({
-    required this.sliderKey,
-    required this.label,
-    required this.value,
-    required this.muted,
-    required this.onChanged,
-  });
-
-  final Key sliderKey;
-  final String label;
-  final double value;
-  final bool muted;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final MindClockTheme mc = context.mc;
-    final int pct = muted ? 0 : (value * 100).round();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: <Widget>[
-            Expanded(child: Text(label, style: mc.captionStyle.copyWith(color: mc.ink))),
-            Text(
-              '$pct%',
-              style: mc.chipLabelStyle.copyWith(
-                color: muted ? mc.inkMuted : mc.primary,
-              ),
-            ),
-          ],
-        ),
-        Slider(
-          key: sliderKey,
-          value: value.clamp(0.0, 1.0),
-          min: 0.0,
-          max: 1.0,
-          divisions: 20,
-          activeColor: muted ? mc.outline : mc.primary,
-          inactiveColor: mc.outline,
-          onChanged: onChanged,
-        ),
-      ],
     );
   }
 }
