@@ -12,6 +12,7 @@
   <meta property="og:title" content="MindClock Study Cafe — Dậy Đúng Giờ · Học Sâu Hơn" />
   <meta property="og:description" content="Vào Quán Cafe 2D ôn bài cùng An Nhiên & Gia Huy trên Web, đồng bộ tiến độ với app Báo thức & To-do trên iPhone và Android." />
   <meta property="og:image" content="/web/assets/hero-banner.jpg" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23101A30'/%3E%3Cpath d='M354 111C322 92 286 82 249 82C150 82 76 158 76 256C76 352 154 430 251 430C283 430 310 424 334 411' fill='none' stroke='%2314B8A6' stroke-width='34' stroke-linecap='round'/%3E%3Cpath d='M411 185C435 234 436 289 413 337' fill='none' stroke='%2314B8A6' stroke-width='34' stroke-linecap='round'/%3E%3Ccircle cx='385' cy='143' r='22' fill='%23F4B95F'/%3E%3Cpath d='M171 257L250 257L226 322' fill='none' stroke='%23F7F7F2' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='250' cy='257' r='17' fill='%23F7F7F2'/%3E%3Cpath d='M329 412C346 365 372 351 415 335C408 375 377 410 329 412Z' fill='%23F7F7F2'/%3E%3C/svg%3E" />
   <meta name="page-type" content="software" />
   <meta name="site-kind" content="gaming" />
   <title>MindClock Study Cafe — Học trên Web &amp; Tải App iOS / Android</title>
@@ -22,7 +23,15 @@
     <div class="wrap nav__inner">
       <a class="skip-link" href="#top">Chuyển tới nội dung</a>
       <a class="brand" href="#top" aria-label="MindClock Trang chủ">
-        <span class="brand__mark" aria-hidden="true">M★</span>
+        <svg class="brand__svg" viewBox="0 0 512 512" width="38" height="38" aria-hidden="true">
+          <rect x="0" y="0" width="512" height="512" rx="112" fill="#101A30" stroke="rgba(244,185,95,0.5)" stroke-width="14"/>
+          <path d="M 354 111 C 322 92 286 82 249 82 C 150 82 76 158 76 256 C 76 352 154 430 251 430 C 283 430 310 424 334 411" fill="none" stroke="#14B8A6" stroke-width="34" stroke-linecap="round"/>
+          <path d="M 411 185 C 435 234 436 289 413 337" fill="none" stroke="#14B8A6" stroke-width="34" stroke-linecap="round"/>
+          <circle cx="385" cy="143" r="22" fill="#F4B95F"/>
+          <path d="M 171 257 L 250 257 L 226 322" fill="none" stroke="#F7F7F2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="250" cy="257" r="17" fill="#F7F7F2"/>
+          <path d="M 329 412 C 346 365 372 351 415 335 C 408 375 377 410 329 412 Z" fill="#F7F7F2"/>
+        </svg>
         <span class="brand__name">MINDCLOCK</span>
       </a>
       <nav class="nav__links" aria-label="Điều hướng chính">
@@ -156,45 +165,82 @@
               <span class="stat-chip" id="hud-timer">25:00</span>
               <button type="button" id="btn-timer-toggle" class="btn btn--sm btn--teal">Bắt đầu học</button>
               <button type="button" id="btn-save-study" class="btn btn--sm btn--ghost hidden">Chốt phiên lên App</button>
-              <button type="button" id="btn-boss-toggle" class="btn btn--sm btn--sunrise">Đấu Boss</button>
+              <button type="button" id="btn-boss-toggle" class="btn btn--sm btn--sunrise">Đấu Boss AI</button>
+              <button type="button" id="btn-open-shop" class="btn btn--sm btn--outline">Cửa hàng &amp; Đồ</button>
+              <button type="button" id="btn-open-story" class="btn btn--sm btn--outline">Cốt truyện (1/4)</button>
+              <button type="button" id="btn-open-leaderboard" class="btn btn--sm btn--outline">BXH Tuần</button>
+              <button type="button" id="btn-hitbox-toggle" class="btn btn--sm btn--subtle" aria-pressed="false">[B] Hitbox</button>
               <button type="button" id="btn-clean-cache" class="btn btn--sm btn--outline">Làm nhẹ bộ nhớ</button>
             </div>
+          </div>
+
+          <div class="story-banner" id="story-progress-bar">
+            <span class="story-banner__pill" id="story-chapter-pill">Chương 1/4 · Khởi hành Quán Cafe</span>
+            <span class="story-banner__text" id="story-objective-text">Nói chuyện Minh Barista [E] hoặc mua 1 đồ uống tỉnh táo tại Cửa hàng.</span>
           </div>
 
           <div class="game-stage-grid">
             <div class="canvas-wrap">
               <canvas id="cafe-canvas" width="960" height="540" tabindex="0" aria-label="Sân chơi MindClock Study Cafe 2D"></canvas>
-              <div class="canvas-hud-overlay" id="hud-position">Vị trí (118, 310) · Sảnh Cafe</div>
+              <div class="canvas-hud-overlay" id="hud-position">Vị trí (212, 484) · Sảnh Cafe</div>
+
+              <!-- Room / Boss AI Transition Loading Overlay -->
+              <div class="stage-loading hidden" id="stage-loading-overlay" role="status" aria-live="polite">
+                <svg viewBox="0 0 512 512" width="44" height="44" aria-hidden="true">
+                  <rect width="512" height="512" rx="112" fill="#101A30" stroke="#F4B95F" stroke-width="18"/>
+                  <path d="M 354 111 C 322 92 286 82 249 82 C 150 82 76 158 76 256 C 76 352 154 430 251 430 C 283 430 310 424 334 411" fill="none" stroke="#14B8A6" stroke-width="34" stroke-linecap="round"/>
+                  <circle cx="385" cy="143" r="22" fill="#F4B95F"/>
+                  <path d="M 171 257 L 250 257 L 226 322" fill="none" stroke="#F7F7F2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <p id="stage-loading-text">Đang tải phòng học &amp; chuẩn bị câu hỏi...</p>
+                <div class="stage-loading__bar"><span></span></div>
+              </div>
 
               <!-- Retro Vietsub Dialogue Box -->
               <div class="vietsub-box hidden" id="vietsub-box" role="status" aria-live="polite">
                 <div class="vietsub-box__head">
                   <strong id="vietsub-speaker">Minh Barista</strong>
-                  <button type="button" id="btn-close-dialogue" class="btn-icon" aria-label="Đóng thoại">✕</button>
+                  <div class="vietsub-box__actions">
+                    <button type="button" id="btn-npc-refresh-line" class="btn btn--xs btn--outline">Gợi ý mới</button>
+                    <button type="button" id="btn-close-dialogue" class="btn-icon" aria-label="Đóng thoại">✕</button>
+                  </div>
                 </div>
                 <p id="vietsub-line-1" class="vietsub-box__line"></p>
                 <p id="vietsub-line-2" class="vietsub-box__line"></p>
                 <form id="npc-ask-form" class="vietsub-box__form">
-                  <input id="npc-ask-input" type="text" maxlength="200" placeholder="Hỏi nhanh NPC về bài học hoặc mẹo ôn..." />
-                  <button type="submit" class="btn btn--sm btn--primary">Hỏi (Enter)</button>
+                  <input id="npc-ask-input" type="text" maxlength="200" placeholder="Hỏi NPC về bài học, công thức hoặc cách qua màn..." />
+                  <button type="submit" class="btn btn--sm btn--primary">Hỏi AI (Enter)</button>
                 </form>
               </div>
 
-              <!-- Mini Boss Battle Overlay -->
+              <!-- AI Boss Battle Overlay -->
               <div class="boss-panel hidden" id="boss-panel">
                 <div class="boss-panel__top">
                   <div>
                     <span class="boss-badge" id="boss-name">Hộ Vệ Đạo Hàm</span>
-                    <span id="boss-hp-text" class="boss-hp">HP Boss: 100 / 100</span>
+                    <span id="boss-hp-text" class="boss-hp">HP Boss: 100 / 100 · Bạn: 100 HP</span>
                   </div>
                   <div class="boss-skills">
+                    <select id="boss-subject-select" class="field-select field-select--compact" aria-label="Chọn môn sinh câu Boss">
+                      <option value="TOAN">Toán AI</option>
+                      <option value="NGU_VAN">Ngữ Văn AI</option>
+                      <option value="TIENG_ANH">Tiếng Anh AI</option>
+                      <option value="VAT_LY">Vật Lý AI</option>
+                      <option value="TIN_HOC">Tin Học AI</option>
+                    </select>
+                    <button type="button" id="btn-boss-ai-regen" class="btn btn--sm btn--teal">Tạo câu Boss AI</button>
                     <button type="button" id="btn-skill-1" class="btn btn--sm btn--outline">[1] Đánh nhanh</button>
-                    <button type="button" id="btn-skill-2" class="btn btn--sm btn--sunrise">[2] Chiêu môn</button>
+                    <button type="button" id="btn-skill-2" class="btn btn--sm btn--sunrise">[2] Chiêu Buff</button>
                     <button type="button" id="btn-boss-exit" class="btn btn--sm btn--subtle">Thoát Boss</button>
                   </div>
                 </div>
+                <div id="boss-buff-bar" class="boss-buff-bar"></div>
                 <p id="boss-question-prompt" class="boss-question"></p>
                 <div id="boss-options" class="boss-options"></div>
+                <form id="boss-free-answer-form" class="vietsub-box__form">
+                  <input id="boss-free-input" type="text" maxlength="120" placeholder="Hoặc gõ trực tiếp đáp án câu AI (tự luận / số)..." />
+                  <button type="submit" class="btn btn--sm btn--sunrise">Nộp đòn AI</button>
+                </form>
                 <p id="boss-feedback" class="boss-feedback"></p>
               </div>
             </div>
@@ -203,7 +249,7 @@
               <div class="dpad-block">
                 <p class="dock-title">Điều khiển nhanh</p>
                 <div class="dpad-grid">
-                  <span></span>
+                  <button type="button" id="btn-sit-toggle" class="dpad-btn dpad-btn--sit" title="Ngồi vào ghế gần nhất (F)">F</button>
                   <button type="button" id="btn-move-up" class="dpad-btn" aria-label="Đi lên (W)">↑</button>
                   <span></span>
                   <button type="button" id="btn-move-left" class="dpad-btn" aria-label="Sang trái (A)">←</button>
@@ -213,7 +259,7 @@
                   <button type="button" id="btn-move-down" class="dpad-btn" aria-label="Đi xuống (S)">↓</button>
                   <button type="button" id="btn-sprint-toggle" class="dpad-btn dpad-btn--shift" aria-pressed="false" title="Chạy nhanh (Shift)">⚡</button>
                 </div>
-                <p class="dock-hint">Mẹo: chạm trực tiếp lên sàn hoặc nhân vật để tự bước tới nói chuyện.</p>
+                <p class="dock-hint">Bấm <strong>E</strong> nói chuyện · <strong>F</strong> ngồi/đứng ghế · click sàn tự bước né bàn · <strong>B</strong> xem khung vật lý.</p>
               </div>
 
               <div class="audio-block">
@@ -373,7 +419,10 @@
               <h3>Phòng học Bạn bè đang mở</h3>
               <p id="synced-rooms-hint" class="muted-small">Đăng nhập tài khoản MindClock để xem phòng học đang hoạt động cùng bạn bè.</p>
             </div>
-            <button type="button" id="btn-refresh-rooms" class="btn btn--sm btn--teal">Làm mới danh sách</button>
+            <div class="rooms-actions">
+              <button type="button" id="btn-create-web-room" class="btn btn--sm btn--sunrise hidden">+ Tạo Phòng học</button>
+              <button type="button" id="btn-refresh-rooms" class="btn btn--sm btn--teal">Làm mới danh sách</button>
+            </div>
           </div>
           <div id="synced-rooms-list" class="rooms-list"></div>
         </div>
@@ -498,6 +547,47 @@
       <button type="submit" id="prof-save-btn" class="btn btn--pill btn--sunrise btn--full">Lưu &amp; Đồng bộ ngay</button>
     </form>
   </dialog>
+
+  <!-- SHOP & BACKPACK DIALOG (BUY / USE / SELL) -->
+  <dialog id="shop-dialog" class="auth-dialog auth-dialog--wide" aria-labelledby="shop-dialog-title">
+    <form method="dialog" class="auth-dialog__head">
+      <h3 id="shop-dialog-title">Quầy Barista — Mua &amp; Bán Vật Phẩm</h3>
+      <button type="submit" class="btn-icon" aria-label="Đóng cửa hàng">✕</button>
+    </form>
+    <p class="auth-dialog__note">Dùng Xu Cafe để mua đồ uống tăng sức đánh Boss &amp; tập trung, hoặc bán lại đồ chưa dùng (hoàn 60% Xu). <strong id="shop-coins-label">Xu hiện có: 20</strong></p>
+    <div id="shop-items-grid" class="shop-grid"></div>
+  </dialog>
+
+  <!-- 4-CHAPTER STORYLINE DIALOG -->
+  <dialog id="story-dialog" class="auth-dialog auth-dialog--wide" aria-labelledby="story-dialog-title">
+    <form method="dialog" class="auth-dialog__head">
+      <h3 id="story-dialog-title">Lộ Trình Cốt Truyện MindClock (4 Chương)</h3>
+      <button type="submit" class="btn-icon" aria-label="Đóng cốt truyện">✕</button>
+    </form>
+    <p class="auth-dialog__note">Mỗi chương mở khóa thêm bản đồ, thưởng Xu Cafe và danh hiệu mới đồng bộ sang hồ sơ.</p>
+    <div id="story-chapters-list" class="story-list"></div>
+  </dialog>
+
+  <!-- WEEKLY LEADERBOARD DIALOG -->
+  <dialog id="leaderboard-dialog" class="auth-dialog auth-dialog--wide" aria-labelledby="lb-dialog-title">
+    <form method="dialog" class="auth-dialog__head">
+      <h3 id="lb-dialog-title">Bảng Xếp Hạng Học Bá Tuần</h3>
+      <button type="submit" class="btn-icon" aria-label="Đóng bảng xếp hạng">✕</button>
+    </form>
+    <div class="auth-tabs">
+      <select id="lb-subject-select" class="field-select" aria-label="Chọn môn BXH">
+        <option value="TOAN">Toán THPT</option>
+        <option value="NGU_VAN">Ngữ Văn</option>
+        <option value="TIENG_ANH">Tiếng Anh</option>
+        <option value="VAT_LY">Vật Lý</option>
+      </select>
+      <button type="button" id="btn-lb-refresh" class="btn btn--sm btn--teal">Cập nhật BXH</button>
+    </div>
+    <div id="lb-entries-list" class="story-list"></div>
+  </dialog>
+
+  <!-- FLOATING NOTIFICATION TOASTS -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
   <script src="/web/portal.js" defer></script>
 </body>

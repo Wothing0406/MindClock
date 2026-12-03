@@ -106,6 +106,39 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         ]:
             assert f'id="{web_id}"' in home.text
 
+        # 6. T113: Logo BrandMark SVG chuẩn app, Physics/Sit/Hitbox, Loading, Cốt truyện, Shop, Boss AI & BXH
+        assert 'class="brand__svg"' in home.text
+        assert 'class="brand__svg"' in dl.text
+        assert 'M★' not in home.text
+        assert 'M★' not in dl.text
+        for t113_id in [
+            'stage-loading-overlay',
+            'story-progress-bar',
+            'btn-sit-toggle',
+            'btn-hitbox-toggle',
+            'btn-open-shop',
+            'btn-open-story',
+            'btn-open-leaderboard',
+            'btn-create-web-room',
+            'boss-subject-select',
+            'btn-boss-ai-regen',
+            'shop-dialog',
+            'story-dialog',
+            'leaderboard-dialog',
+            'toast-stack',
+        ]:
+            assert f'id="{t113_id}"' in home.text
+        for js_token in [
+            'replyTextVi',
+            'questionText:',
+            '/v1/cafe/npc/dynamic-lines',
+            '/v1/questions/personalized',
+            '/v1/leaderboard/weekly',
+            'KeyF',
+            'KeyB',
+        ]:
+            assert js_token in js.text
+
 
 def test_t109_web_auth_syncs_with_app_api(tmp_path: Path) -> None:
     app = create_app(_make_settings(tmp_path, app_env='test'))

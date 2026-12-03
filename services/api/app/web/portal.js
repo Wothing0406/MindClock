@@ -1,84 +1,272 @@
 (() => {
+  // Pixel-calibrated geometry (960x540) matching rendered map PNGs so player & NPCs never stand on tables or arches.
   const MAPS = {
     'cafe-main': {
       title: 'Sảnh Cafe',
-      spawn: { x: 118, y: 310 },
+      spawn: { x: 212, y: 484 },
       colliders: [
-        { x: 0, y: 0, w: 960, h: 66 },
-        { x: 64, y: 112, w: 260, h: 110, label: 'Quầy Barista' },
-        { x: 560, y: 170, w: 230, h: 120, label: 'Bàn Thử Thách' },
+        { x: 0, y: 0, w: 960, h: 158, label: 'Tường Bắc & Bàn cửa sổ' },
+        { x: 14, y: 148, w: 88, h: 70, label: 'Bàn đơn trái' },
+        { x: 632, y: 0, w: 328, h: 174, label: 'Kệ sách & Bảng' },
+        { x: 706, y: 176, w: 86, h: 54, label: 'Bàn Chuyên Môn 1' },
+        { x: 814, y: 176, w: 86, h: 54, label: 'Bàn Chuyên Môn 2' },
+        { x: 16, y: 215, w: 68, h: 65, label: 'Cây cảnh' },
+        { x: 16, y: 345, w: 72, h: 100, label: 'Máy Jukebox' },
+        { x: 16, y: 445, w: 68, h: 75, label: 'Chậu cây góc' },
+        { x: 92, y: 262, w: 194, h: 80, label: 'Quầy Espresso' },
+        { x: 114, y: 338, w: 170, h: 108, label: 'Quầy Bánh & Thu ngân' },
+        { x: 344, y: 244, w: 112, h: 68, label: 'Bàn Nhóm 1' },
+        { x: 344, y: 390, w: 112, h: 74, label: 'Bàn Nhóm 2' },
+        { x: 500, y: 242, w: 124, h: 72, label: 'Bàn Thảo Luận 1' },
+        { x: 500, y: 390, w: 124, h: 76, label: 'Bàn Thảo Luận 2' },
+        { x: 742, y: 314, w: 38, h: 146, label: 'Trụ cổng trái' },
+        { x: 846, y: 314, w: 42, h: 146, label: 'Trụ cổng phải' },
+        { x: 742, y: 296, w: 146, h: 44, label: 'Vòm cổng Boss' },
+        { x: 688, y: 435, w: 56, h: 75, label: 'Chậu cây cổng' },
+        { x: 0, y: 504, w: 124, h: 36, label: 'Tường Nam' },
+        { x: 246, y: 504, w: 714, h: 36, label: 'Tường Nam' },
+      ],
+      seats: [
+        { id: 'c1', x: 400, y: 228, label: 'Ghế Bàn 1' },
+        { id: 'c2', x: 324, y: 282, label: 'Ghế Cạnh Bàn 1' },
+        { id: 'c3', x: 536, y: 228, label: 'Ghế Bàn Thảo Luận' },
+        { id: 'c4', x: 400, y: 376, label: 'Ghế Bàn 2' },
       ],
       npcs: [
-        { id: 'minh-barista', name: 'Minh Barista', x: 192, y: 245, greeting: 'Chào bạn! Vào bàn Solo hay ghép nhóm hôm nay?' },
-        { id: 'linh-ban-hoc', name: 'Linh Bạn Học', x: 515, y: 270, greeting: 'Hết block 25p tớ nhắc cậu nghỉ 5 phút nhé!' },
-        { id: 'thay-kien-toan', name: 'Thầy Kiên Toán', x: 760, y: 310, greeting: 'Xong chặng sâu nhớ chốt đề >= 60% cùng thầy!' },
+        { id: 'minh-barista', name: 'Minh Barista', x: 312, y: 370, role: 'Quầy Barista · Mua/Bán đồ', greeting: 'Quán vừa pha mẻ Cold Brew mới! Bấm Cửa hàng để mua buff hoặc chọn Phòng Solo nhé.' },
+        { id: 'linh-ban-hoc', name: 'Linh Bạn Học', x: 478, y: 354, role: 'Đồng hành Ngắt quãng', greeting: 'Cậu ngồi thử ghế Bàn 1 [F] hoặc vào Phòng Solo để bắt đầu block 25 phút cùng tớ nha!' },
+        { id: 'thay-kien-toan', name: 'Thầy Kiên Toán', x: 748, y: 274, role: 'Cố vấn Toán THPT', greeting: 'Trước khi vào Cổng Boss, hãy gõ cho thầy bài toán em đang vướng ở khung bên dưới.' },
+        { id: 'khoi-chuyen-sinh', name: 'Khôi Chuyển Sinh', x: 704, y: 412, role: 'Gác cổng Thế giới Song Song', greeting: 'Bước thẳng vào giữa vòm sáng bên phải để sang Sân Đấu Boss AI!' },
       ],
       portals: [
-        { x: 890, y: 220, w: 58, h: 110, toMap: 'boss-arena', label: 'Sang Sân Boss' },
+        { x: 44, y: 156, w: 56, h: 46, toMap: 'solo-study-room', label: 'Vào Phòng Solo' },
+        { x: 658, y: 176, w: 46, h: 48, toMap: 'group-study-room', label: 'Vào Phòng Nhóm' },
+        { x: 782, y: 412, w: 62, h: 60, toMap: 'boss-arena', label: 'Vào Sân Boss' },
       ],
     },
     'solo-study-room': {
       title: 'Phòng Solo',
-      spawn: { x: 140, y: 320 },
+      spawn: { x: 165, y: 355 },
       colliders: [
-        { x: 0, y: 0, w: 960, h: 66 },
-        { x: 350, y: 190, w: 250, h: 130, label: 'Bàn Tập Trung' },
+        { x: 0, y: 0, w: 960, h: 172, label: 'Tường & Cửa sổ' },
+        { x: 132, y: 134, w: 108, h: 122, label: 'Máy Jukebox' },
+        { x: 394, y: 184, w: 172, h: 66, label: 'Bàn Tập Trung' },
+        { x: 726, y: 66, w: 184, h: 186, label: 'Kệ sách ôn thi' },
+        { x: 36, y: 392, w: 112, h: 110, label: 'Cây góc cửa' },
+        { x: 706, y: 280, w: 52, h: 155, label: 'Trụ cổng trái' },
+        { x: 874, y: 280, w: 46, h: 155, label: 'Trụ cổng phải' },
+        { x: 706, y: 266, w: 214, h: 48, label: 'Vòm cổng Boss' },
+        { x: 0, y: 0, w: 56, h: 540, label: 'Tường Tây' },
+        { x: 916, y: 0, w: 44, h: 540, label: 'Tường Đông' },
+        { x: 0, y: 504, w: 960, h: 36, label: 'Tường Nam' },
+      ],
+      seats: [
+        { id: 'solo-desk', x: 480, y: 278, label: 'Ghế Bàn Tập Trung' },
       ],
       npcs: [
-        { id: 'anh-khoa-it', name: 'Anh Khoa IT', x: 310, y: 270, greeting: 'Trace điều kiện biên trước khi bấm Nộp nhé.' },
-        { id: 'ong-hoa-ngu-van', name: 'Ông Hòa Văn', x: 650, y: 270, greeting: 'Chậm lại một nhịp để thấu mạch lập luận.' },
+        { id: 'linh-ban-hoc', name: 'Linh Bạn Học', x: 330, y: 310, role: 'Canh đồng hồ Pomodoro', greeting: 'Ngồi vào ghế [F] rồi bấm Bắt đầu học 25p để tích Xu và EXP nhé!' },
+        { id: 'ong-hoa-ngu-van', name: 'Ông Hòa Văn', x: 635, y: 295, role: 'Cố vấn Ngữ Văn', greeting: 'Chậm một nhịp đọc kỹ đề, trò hãy thử hỏi ta ý chính bài văn đang ôn.' },
       ],
-      portals: [{ x: 16, y: 220, w: 54, h: 110, toMap: 'cafe-main', label: 'Về Sảnh Cafe' }],
+      portals: [
+        { x: 60, y: 245, w: 56, h: 108, toMap: 'cafe-main', label: 'Về Sảnh Cafe' },
+        { x: 760, y: 390, w: 110, h: 72, toMap: 'boss-arena', label: 'Sang Sân Boss' },
+      ],
     },
     'group-study-room': {
       title: 'Phòng Nhóm',
-      spawn: { x: 150, y: 320 },
+      spawn: { x: 185, y: 345 },
       colliders: [
-        { x: 0, y: 0, w: 960, h: 66 },
-        { x: 340, y: 185, w: 280, h: 140, label: 'Bàn Quỹ Trà Sữa' },
+        { x: 0, y: 0, w: 960, h: 164, label: 'Tường Bắc' },
+        { x: 106, y: 104, w: 82, h: 116, label: 'Jukebox Nhóm' },
+        { x: 214, y: 132, w: 38, h: 74, label: 'Cột Mic' },
+        { x: 588, y: 76, w: 168, h: 122, label: 'Bảng trắng nhóm' },
+        { x: 348, y: 262, w: 276, h: 96, label: 'Bàn Nhóm Dài' },
+        { x: 744, y: 428, w: 196, h: 96, label: 'Quầy Trà Sữa' },
+        { x: 0, y: 0, w: 54, h: 540, label: 'Tường Tây' },
+        { x: 924, y: 0, w: 36, h: 540, label: 'Tường Đông' },
+        { x: 0, y: 506, w: 960, h: 34, label: 'Tường Nam' },
+      ],
+      seats: [
+        { id: 'g-n1', x: 416, y: 242, label: 'Ghế Nhóm Bắc 1' },
+        { id: 'g-n2', x: 486, y: 242, label: 'Ghế Nhóm Bắc 2' },
+        { id: 'g-s1', x: 416, y: 382, label: 'Ghế Nhóm Nam 1' },
+        { id: 'g-s2', x: 558, y: 382, label: 'Ghế Nhóm Nam 2' },
       ],
       npcs: [
-        { id: 'linh-ban-hoc', name: 'Linh Bạn Học', x: 320, y: 245, greeting: 'Bàn 3 bạn góp 2 Xu Quỹ Trà Sữa, nhớ gánh đồng đội!' },
-        { id: 'minh-barista', name: 'Minh Barista', x: 665, y: 250, greeting: 'Đạt >= 80% được quyền giải cứu cả bàn luôn!' },
+        { id: 'anh-khoa-it', name: 'Anh Khoa IT', x: 280, y: 325, role: 'Cố vấn Tin học & Logic', greeting: 'Team đang chờ bạn đấy! Check phòng bạn bè hoặc hỏi anh thuật toán nhé.' },
+        { id: 'ms-vy-anh', name: 'Ms. Vy Anh', x: 682, y: 256, role: 'Cố vấn Tiếng Anh', greeting: 'Muốn luyện đọc hiểu hay từ vựng THPT? Gõ từ khóa bất kỳ cho cô!' },
       ],
-      portals: [{ x: 16, y: 220, w: 54, h: 110, toMap: 'cafe-main', label: 'Về Sảnh Cafe' }],
+      portals: [
+        { x: 56, y: 245, w: 56, h: 105, toMap: 'cafe-main', label: 'Về Sảnh Cafe' },
+        { x: 774, y: 84, w: 90, h: 95, toMap: 'boss-arena', label: 'Cửa Sang Boss' },
+      ],
     },
     'boss-arena': {
       title: 'Sân Đấu Boss',
-      spawn: { x: 150, y: 310 },
-      colliders: [{ x: 0, y: 0, w: 960, h: 66 }],
-      npcs: [
-        { id: 'boss-dao-ham', name: 'Hộ Vệ Đạo Hàm', x: 740, y: 295, greeting: 'Vượt qua bài kiểm tra cực trị để mở khiên quán Cafe!' },
+      spawn: { x: 185, y: 315 },
+      colliders: [
+        { x: 0, y: 0, w: 960, h: 158, label: 'Thành Bắc' },
+        { x: 388, y: 62, w: 184, h: 138, label: 'Đài Triệu Hồi Boss' },
+        { x: 168, y: 74, w: 84, h: 150, label: 'Cột Đá Tây Bắc' },
+        { x: 708, y: 74, w: 84, h: 150, label: 'Cột Đá Đông Bắc' },
+        { x: 174, y: 348, w: 80, h: 156, label: 'Cột Đá Tây Nam' },
+        { x: 708, y: 348, w: 80, h: 156, label: 'Cột Đá Đông Nam' },
+        { x: 768, y: 220, w: 98, h: 106, label: 'Trụ Máy Nhập Đề' },
+        { x: 0, y: 0, w: 68, h: 540, label: 'Thành Tây' },
+        { x: 896, y: 0, w: 64, h: 540, label: 'Thành Đông' },
+        { x: 0, y: 492, w: 960, h: 48, label: 'Thành Nam' },
       ],
-      portals: [{ x: 16, y: 220, w: 54, h: 110, toMap: 'cafe-main', label: 'Về Sảnh Cafe' }],
+      seats: [],
+      npcs: [
+        { id: 'boss-dao-ham', name: 'Boss Tri Thức AI', x: 480, y: 244, role: 'Boss Sinh Câu Hỏi AI', greeting: 'Ta triệu hồi câu hỏi theo môn bạn chọn! Thắng ta để nhận Xu & Danh hiệu.' },
+        { id: 'bao-thach-thuc', name: 'Bảo Thách Thức', x: 298, y: 290, role: 'Trọng tài Sân Đấu', greeting: 'Đừng quên dùng Cold Brew / Matcha trong Cửa hàng để tăng sát thương Boss!' },
+      ],
+      portals: [
+        { x: 68, y: 215, w: 62, h: 120, toMap: 'cafe-main', label: 'Về Sảnh Cafe' },
+      ],
     },
   };
 
-  const BOSS_BANK = [
-    {
-      bossId: 'boss-dao-ham',
-      name: 'Hộ Vệ Đạo Hàm (Toán 12)',
-      prompt: 'Hàm số y = x^3 - 3x đạt cực đại tại x bằng bao nhiêu?',
-      options: ['x = -1', 'x = 1', 'x = 0'],
-      correct: 0,
-    },
-    {
-      bossId: 'boss-ngu-phap',
-      name: 'Kiến Trúc Sư Ngữ Pháp (Tiếng Anh)',
-      prompt: 'Chọn nghĩa sát nhất của tính từ "consistent":',
-      options: ['Bất ổn định', 'Nhất quán, bền bỉ', 'Ngẫu nhiên'],
-      correct: 1,
-    },
-    {
-      bossId: 'boss-phan-ung',
-      name: 'Hạch Phản Ứng (Vật Lý / Hóa)',
-      prompt: 'Đơn vị đo tần số dao động điều hòa là:',
-      options: ['Joule (J)', 'Newton (N)', 'Hertz (Hz)'],
-      correct: 2,
-    },
+  // Shop catalog matching real PNG items in /cafe-assets/items/*.png
+  const SHOP_ITEMS = [
+    { id: 'battle-cold-brew', name: 'Cold Brew Tỉnh Táo', buy: 12, kind: 'atk', power: 20, desc: '+20 sát thương mỗi đòn đúng khi đánh Boss' },
+    { id: 'battle-matcha', name: 'Matcha Tập Trung', buy: 10, kind: 'heal', power: 30, desc: 'Hồi +30 HP cho bạn giữa trận Boss AI' },
+    { id: 'golden-fountain-pen', name: 'Bút Máy Hoàng Kim', buy: 18, kind: 'coin', power: 10, desc: 'Thưởng thêm +10 Xu Cafe khi hạ Boss' },
+    { id: 'streak-shield', name: 'Khiên Giữ Chuỗi', buy: 16, kind: 'heal', power: 50, desc: 'Bảo toàn +50 HP & chặn phản đòn Boss' },
+    { id: 'study-candle', name: 'Nến Học Đêm', buy: 8, kind: 'atk', power: 12, desc: '+12 sát thương trí tuệ ở Phòng Solo / Boss' },
+    { id: 'lofi-headphones', name: 'Tai Nghe Lofi', buy: 10, kind: 'coin', power: 5, desc: '+5 Xu khi chốt phiên học tập trung' },
+    { id: 'milk-tea-group-pot', name: 'Ấm Trà Sữa Nhóm', buy: 14, kind: 'atk', power: 18, desc: 'Cổ vũ tinh thần bàn nhóm (+18 sát thương)' },
+    { id: 'exp-croissant', name: 'Bánh Sừng Bò EXP', buy: 9, kind: 'heal', power: 25, desc: 'Nạp năng lượng sáng (+25 HP)' },
   ];
 
-  // Asset Cache Manager (mirrors Dart CafeAssetCacheService)
+  // 4-chapter storyline progression
+  const STORY_CHAPTERS = [
+    { id: 'c1', title: 'Chương 1: Đánh Thức Sảnh Cafe', desc: 'Gặp Minh Barista [E] hoặc mua 1 vật phẩm ở Cửa hàng để khởi động ngày học.', rewardCoins: 15 },
+    { id: 'c2', title: 'Chương 2: Nhịp Tập Trung Phòng Solo', desc: 'Chuyển sang Phòng Solo, ngồi ghế [F] và bấm Bắt đầu học ít nhất 1 lần.', rewardCoins: 20 },
+    { id: 'c3', title: 'Chương 3: Kết Nối Bạn Bè & BXH', desc: 'Ghé Phòng Nhóm hoặc mở Bảng Xếp Hạng Tuần / Quỹ Phòng học.', rewardCoins: 20 },
+    { id: 'c4', title: 'Chương 4: Thử Thách Boss Tri Thức AI', desc: 'Bước qua Cổng Sáng vào Sân Đấu Boss và hạ gục Boss bằng câu hỏi AI.', rewardCoins: 30 },
+  ];
+
+  // Rich offline randomized Boss question builders (used when guest or offline fallback)
+  function buildDynamicFallbackBossQuestion(subjectCode) {
+    const a = 2 + Math.floor(Math.random() * 5);
+    const b = 1 + Math.floor(Math.random() * 6);
+    if (subjectCode === 'NGU_VAN') {
+      const bank = [
+        { p: 'Biện pháp tu từ nào gọi sự vật bằng từ ngữ vốn dùng cho con người?', opts: ['Nhân hóa', 'Hoán dụ', 'Nói giảm nói tránh'], ans: 'Nhân hóa', c: 0, hint: 'Hãy nhớ khái niệm thổi hồn tính cách người vào vật.' },
+        { p: 'Phong cách ngôn ngữ chính trong văn bản nghị luận xã hội là:', opts: ['Sinh hoạt', 'Chính luận', 'Báo chí'], ans: 'Chính luận', c: 1, hint: 'Dùng lý lẽ và dẫn chứng bàn luận vấn đề tư tưởng, xã hội.' },
+      ];
+      const q = bank[Math.floor(Math.random() * bank.length)];
+      return { prompt: q.p, options: q.opts, accepted: [q.ans], correctIdx: q.c, hintVi: q.hint, steps: ['Xác định đặc trưng phong cách/tu từ rồi loại trừ đáp án sai.'], sourceLabel: 'Ngân hàng Ngữ Văn THPT' };
+    }
+    if (subjectCode === 'TIENG_ANH') {
+      const bank = [
+        { p: 'Choose the closest synonym of "perseverance":', opts: ['Determination', 'Hesitation', 'Neglect'], ans: 'Determination', c: 0, hint: 'Sự kiên trì bền bỉ tương đương quyết tâm không bỏ cuộc.' },
+        { p: 'If she ____ earlier, she would not have missed the morning review.', opts: ['wakes up', 'had woken up', 'would wake up'], ans: 'had woken up', c: 1, hint: 'Câu điều kiện loại 3 trái quá khứ dùng had + V3/ed.' },
+      ];
+      const q = bank[Math.floor(Math.random() * bank.length)];
+      return { prompt: q.p, options: q.opts, accepted: [q.ans], correctIdx: q.c, hintVi: q.hint, steps: ['Kiểm tra thì câu điều kiện / nghĩa từ vựng theo ngữ cảnh.'], sourceLabel: 'Ngân hàng Tiếng Anh THPT' };
+    }
+    if (subjectCode === 'VAT_LY') {
+      const f = a * 2;
+      return {
+        prompt: `Một vật dao động điều hòa thực hiện ${f * 10} dao động toàn phần trong 10 giây. Tần số f bằng bao nhiêu Hz?`,
+        options: [`${f} Hz`, `${f * 2} Hz`, `${Math.max(1, f - 1)} Hz`],
+        accepted: [String(f), `${f} Hz`, `${f}Hz`],
+        correctIdx: 0,
+        hintVi: 'Tần số f = số dao động N chia cho khoảng thời gian t (giây).',
+        steps: [`Áp dụng f = N / t = ${f * 10} / 10 = ${f} Hz.`],
+        sourceLabel: 'Vật Lý Biến Thiên',
+      };
+    }
+    if (subjectCode === 'TIN_HOC') {
+      const n = 4 + Math.floor(Math.random() * 4);
+      const ans = Math.pow(2, n);
+      return {
+        prompt: `Thuật toán tìm kiếm nhị phân (Binary Search) trên mảng đã sắp xếp ${ans} phần tử cần tối đa bao nhiêu bước so sánh chính?`,
+        options: [`${n} bước`, `${ans / 2} bước`, `${n + 4} bước`],
+        accepted: [String(n), `${n} bước`],
+        correctIdx: 0,
+        hintVi: 'Mỗi bước chia đôi tập tìm kiếm, nên xấp xỉ log2(N).',
+        steps: [`log2(${ans}) = ${n} bước.`],
+        sourceLabel: 'Tin Học Biến Thiên',
+      };
+    }
+    // TOAN dynamic derivative / linear / quadratic root
+    const xVal = b;
+    const rhs = a * xVal + 3;
+    return {
+      prompt: `[Toán AI] Tìm nghiệm x của phương trình bậc nhất ${a}x + 3 = ${rhs} (hoặc cực trị f'(x) = ${a}x - ${a * xVal} = 0):`,
+      options: [`x = ${xVal}`, `x = ${xVal + 2}`, `x = ${Math.max(0, xVal - 1)}`],
+      accepted: [String(xVal), `x=${xVal}`, `x = ${xVal}`],
+      correctIdx: 0,
+      hintVi: `Chuyển vế 3 sang phải rồi chia hai vế cho ${a}.`,
+      steps: [`${a}x = ${rhs} - 3 = ${rhs - 3}`, `x = ${rhs - 3} / ${a} = ${xVal}`],
+      sourceLabel: 'Toán THPT Biến Thiên',
+    };
+  }
+
+  // Context-aware local coach reply (so NPCs NEVER repeat 1 dead fallback sentence!)
+  const npcHistories = {};
+  const npcTipCounters = {};
+  function buildContextualNpcReply(npc, userQuestion, isCycle = false) {
+    const q = String(userQuestion || '').toLowerCase();
+    const id = npc.id;
+    if (isCycle || !userQuestion) {
+      const cycleBank = {
+        'minh-barista': [
+          'Mẻ Cold Brew vừa xong! Bấm "Cửa hàng & Đồ" để mua Cold Brew (+20 ATK) hoặc bán lại đồ dư lấy 60% Xu.',
+          'Bạn có thể ngồi ghế gần Bàn Nhóm [F] hoặc ghé Phòng Nhóm xem phòng bạn bè đang học.',
+        ],
+        'linh-ban-hoc': [
+          'Nhịp Pomodoro chuẩn là 25p tập trung sâu + 5p đứng dậy uống nước. Ngồi ghế [F] rồi bấm Bắt đầu học nhé!',
+          'Mẹo ghi nhớ: xong 1 câu khó, tóm tắt công thức cốt lõi thành 1 dòng ngắn vào vở nháp.',
+        ],
+        'thay-kien-toan': [
+          'Toán 10–12 hay mất điểm vì quên ĐKXĐ (mẫu khác 0, biểu thức trong căn >= 0). Hãy kiểm tra trước khi biến đổi!',
+          'Thử bước vào Cổng Sáng sang Sân Đấu Boss rồi bấm "Tạo câu Boss AI" môn Toán cùng thầy nhé.',
+        ],
+        'ong-hoa-ngu-van': [
+          'Nghị luận văn học hay nằm ở dẫn chứng nguyên văn ngắn mà đắt. Trò đừng kể lể tóm tắt lại cốt truyện!',
+          'Gặp đề đọc hiểu, gạch ngay từ khóa hỏi ("biện pháp tu từ", "tác dụng", "thông điệp") rồi trả lời trúng trọng tâm.',
+        ],
+        'anh-khoa-it': [
+          'Khi code hoặc làm Tin học, test ngay trường hợp biên N = 0, N = 1 hoặc mảng đã sắp xếp để tránh TLE O(n^2)!',
+          'Đăng nhập cùng tài khoản App để tạo Phòng học trên Web và đồng bộ XP về điện thoại Android/iOS.',
+        ],
+        'ms-vy-anh': [
+          'Gặp bài đọc hiểu Tiếng Anh, đọc câu hỏi trước để khoanh từ khóa (scanning) thay vì dịch từng chữ một!',
+          'Với câu từ vựng, chú ý collocation và tiền tố/hậu tố để đoán nghĩa nhanh.',
+        ],
+        'boss-dao-ham': [
+          'Muốn thắng ta nhanh? Hãy chọn đúng môn sở trường, gõ đáp án kèm Cold Brew từ Quầy Barista!',
+        ],
+      };
+      const arr = cycleBank[id] || [npc.greeting];
+      const idx = (npcTipCounters[id] || 0) % arr.length;
+      npcTipCounters[id] = idx + 1;
+      return arr[idx];
+    }
+
+    if (id === 'minh-barista' || q.includes('mua') || q.includes('bán') || q.includes('xu') || q.includes('đồ')) {
+      return 'Tại Quầy Barista, bạn mở "Cửa hàng & Đồ" để mua Cold Brew/Matcha bằng Xu Cafe, hoặc bấm nút Bán hoàn 60% Xu bất kỳ lúc nào!';
+    }
+    if (id === 'thay-kien-toan' || q.includes('toán') || q.includes('đạo hàm') || q.includes('pt') || q.includes('tính')) {
+      return `Thầy nhận câu "${userQuestion.slice(0, 36)}": Bước 1 đặt ĐKXĐ rõ ràng; Bước 2 rút gọn đưa về dạng chuẩn hoặc đạo hàm y'=0. Muốn thầy AI giải chi tiết hơn hãy Đăng nhập App ở góc trên!`;
+    }
+    if (id === 'ong-hoa-ngu-van' || q.includes('văn') || q.includes('thơ') || q.includes('nghị luận')) {
+      return `Về "${userQuestion.slice(0, 32)}": Ta khuyên trò nêu rõ 1 luận điểm chính trước, ghép kèm 1 dẫn chứng đắt từ tác phẩm rồi bình nghệ thuật.`;
+    }
+    if (id === 'anh-khoa-it' || q.includes('code') || q.includes('tin') || q.includes('thuật toán')) {
+      return `Với bài "${userQuestion.slice(0, 32)}": Kiểm tra độ phức tạp thời gian & điều kiện dừng đệ quy/vòng lặp trước khi tối ưu cấu trúc dữ liệu.`;
+    }
+    if (id === 'ms-vy-anh' || q.includes('anh') || q.includes('english') || q.includes('từ vựng')) {
+      return `Tip Tiếng Anh cho "${userQuestion.slice(0, 30)}": Xác định thì của câu và loại từ (N/V/Adj/Adv) quanh chỗ trống trước khi chọn nghĩa.`;
+    }
+    return `${npc.name}: Đã ghi nhận "${userQuestion.slice(0, 42)}". Hãy mở Phòng Solo ngồi ghế [F] hoặc vào Đấu Boss AI luyện trực tiếp — đăng nhập App để bật gia sư Gemini AI đầy đủ!`;
+  }
+
+  // Asset Cache Manager
   const WebAssetCache = {
     images: new Map(),
     getImage(id, src) {
@@ -98,32 +286,49 @@
       }
       const badge = document.getElementById('web-cache-status');
       if (badge) {
-        badge.textContent = `Asset cache: ${this.images.size} ảnh đang giữ · Đã dọn ${cleaned} ảnh cũ`;
+        badge.textContent = `Đang giữ ${this.images.size} ảnh · Đã dọn ${cleaned} ảnh cũ`;
       }
       return cleaned;
     },
   };
 
+  // State persisted per account/guest
+  function loadEcoState() {
+    try {
+      const raw = localStorage.getItem('mindclock_web_cafe_eco_v1');
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return null;
+  }
+  const savedEco = loadEcoState();
+
   const state = {
     heroId: 'an-nhien',
     mapId: 'cafe-main',
-    x: 118,
-    y: 310,
+    x: 212,
+    y: 484,
     facingRight: true,
     sprint: false,
+    seated: null,
+    showHitboxes: false,
     walkFrame: 0,
     walkTimer: 0,
     autoTarget: null,
     pendingNpc: null,
     keys: new Set(),
-    coins: 20,
+    coins: savedEco?.coins ?? 20,
+    inventory: savedEco?.inventory ?? { 'battle-cold-brew': 1 },
+    activeBuffAtk: 0,
+    activeBuffCoin: 0,
+    storyDone: savedEco?.storyDone ?? {},
     timerRunning: false,
     timerSec: 25 * 60,
     activeStudySessionId: null,
     studyStartSec: 25 * 60,
     bossActive: false,
-    bossIdx: 0,
     bossHp: 100,
+    playerHp: 100,
+    currentBossQ: null,
     projectile: null,
     impact: null,
     bgmVol: 0.55,
@@ -134,12 +339,79 @@
     auth: null,
     meProfile: null,
     pickedBadgeId: 'tan_binh',
+    portalLatchUntil: 0,
+    dynamicLinesCache: {},
   };
+
+  function saveEcoState() {
+    try {
+      localStorage.setItem(
+        'mindclock_web_cafe_eco_v1',
+        JSON.stringify({
+          coins: state.coins,
+          inventory: state.inventory,
+          storyDone: state.storyDone,
+        })
+      );
+    } catch (_) {}
+    const el = document.getElementById('hud-coins');
+    if (el) el.textContent = `Xu Cafe: ${state.coins}`;
+    const shopLabel = document.getElementById('shop-coins-label');
+    if (shopLabel) shopLabel.textContent = `Xu hiện có: ${state.coins}`;
+  }
+
+  function pushToast(message) {
+    const stack = document.getElementById('toast-stack');
+    if (!stack) return;
+    const node = document.createElement('div');
+    node.className = 'toast-item';
+    node.textContent = message;
+    stack.appendChild(node);
+    setTimeout(() => node.remove(), 4200);
+  }
+
+  function completeStoryChapter(chapId) {
+    if (state.storyDone[chapId]) return;
+    const chap = STORY_CHAPTERS.find((c) => c.id === chapId);
+    if (!chap) return;
+    state.storyDone[chapId] = true;
+    state.coins += chap.rewardCoins;
+    saveEcoState();
+    playSfx('victory_fanfare.wav');
+    pushToast(`🎉 Hoàn thành ${chap.title}! +${chap.rewardCoins} Xu Cafe`);
+    updateStoryBanner();
+  }
+
+  function updateStoryBanner() {
+    const doneCount = STORY_CHAPTERS.filter((c) => state.storyDone[c.id]).length;
+    const next = STORY_CHAPTERS.find((c) => !state.storyDone[c.id]);
+    const pill = document.getElementById('story-chapter-pill');
+    const txt = document.getElementById('story-objective-text');
+    const btn = document.getElementById('btn-open-story');
+    if (btn) btn.textContent = `Cốt truyện (${doneCount}/${STORY_CHAPTERS.length})`;
+    if (next) {
+      if (pill) pill.textContent = next.title;
+      if (txt) txt.textContent = `${next.desc} (Thưởng +${next.rewardCoins} Xu)`;
+    } else {
+      if (pill) pill.textContent = 'Hoàn thành 4/4 Chương MindClock!';
+      if (txt) txt.textContent = 'Bạn đã làm chủ Quán Cafe · Tiếp tục cày EXP & BXH Học bá tuần!';
+    }
+  }
+
+  async function showStageLoading(message, durationMs = 420) {
+    const overlay = document.getElementById('stage-loading-overlay');
+    const label = document.getElementById('stage-loading-text');
+    if (!overlay) return;
+    if (label) label.textContent = message;
+    overlay.classList.remove('hidden');
+    await new Promise((r) => setTimeout(r, durationMs));
+    overlay.classList.add('hidden');
+  }
 
   const canvas = document.getElementById('cafe-canvas');
   const ctx = canvas ? canvas.getContext('2d') : null;
 
-  // Audio helpers (gain = slider^2 per docs/02-engineering/15)
+  // Audio helpers (gain = slider^2)
   function ensureBgm() {
     if (state.bgmAudio) return state.bgmAudio;
     const a = new Audio('/cafe-audio/bgm/lofi_cafe_loop.wav');
@@ -170,18 +442,19 @@
     s.play().catch(() => {});
   }
 
-  // Typewriter Vietsub (<= 44 chars/line)
+  // Typewriter Vietsub (clean multi-sentence wrap up to 2 lines x 58 chars)
   function wrapLines(text) {
     const words = String(text || '').trim().split(/\s+/);
     const lines = ['', ''];
     let idx = 0;
     for (const w of words) {
-      if ((lines[idx] + ' ' + w).trim().length <= 44) {
+      if ((lines[idx] + ' ' + w).trim().length <= 58) {
         lines[idx] = (lines[idx] + ' ' + w).trim();
       } else if (idx === 0) {
         idx = 1;
         lines[1] = w;
       } else {
+        lines[1] = (lines[1] + ' ' + w).trim().slice(0, 74);
         break;
       }
     }
@@ -206,23 +479,51 @@
       l1.textContent = slice[0] || '';
       l2.textContent = slice[1] || '';
       if (i >= full.length) clearInterval(state.typewriterTimer);
-    }, 22);
+    }, 18);
+  }
+
+  async function prewarmNpcLine(npcId) {
+    if (!state.auth?.idToken || state.dynamicLinesCache[npcId]) return;
+    try {
+      const res = await fetchWithAuth('/v1/cafe/npc/dynamic-lines', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          npcId,
+          gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
+          scenarios: ['cafe_greeting', 'deep60_pass', 'break5m_ask'],
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.linesByScenario) {
+          state.dynamicLinesCache[npcId] = Object.values(data.linesByScenario).flat().filter(Boolean);
+        }
+      }
+    } catch (_) {}
   }
 
   function openNpc(npc) {
     playSfx('chat_pop.wav');
-    showVietsub(npc.name, npc.greeting);
     state.activeNpc = npc;
+    const cached = state.dynamicLinesCache[npc.id];
+    const line = Array.isArray(cached) && cached.length
+      ? cached[Math.floor(Math.random() * cached.length)]
+      : npc.greeting;
+    showVietsub(`${npc.name} (${npc.role || 'NPC'})`, line);
+    if (npc.id === 'minh-barista') completeStoryChapter('c1');
+    if (state.auth?.idToken) prewarmNpcLine(npc.id);
     if (npc.id.startsWith('boss-')) {
       startBossMode();
     }
   }
 
-  // Movement & Collision (sub-step + X/Y wall slide)
+  // Feet-hitbox physics + corner nudge
   function hitsCollider(nx, ny, map) {
-    const r = 18;
+    const rx = 14;
+    const ry = 8;
     for (const c of map.colliders) {
-      if (nx + r > c.x && nx - r < c.x + c.w && ny + r > c.y && ny - r < c.y + c.h) {
+      if (nx + rx > c.x && nx - rx < c.x + c.w && ny + ry > c.y && ny - ry < c.y + c.h) {
         return true;
       }
     }
@@ -230,33 +531,90 @@
   }
 
   function moveBy(dx, dy) {
+    if (state.seated) state.seated = null;
     const map = MAPS[state.mapId];
     if (!map) return;
     if (dx !== 0) state.facingRight = dx > 0;
-    const speed = state.sprint ? 260 : 168;
+    const speed = state.sprint ? 265 : 175;
     const stepX = dx * speed;
     const stepY = dy * speed;
-    const nx = Math.max(24, Math.min(936, state.x + stepX));
-    if (!hitsCollider(nx, state.y, map)) state.x = nx;
-    const ny = Math.max(76, Math.min(510, state.y + stepY));
-    if (!hitsCollider(state.x, ny, map)) state.y = ny;
 
-    for (const p of map.portals) {
-      if (state.x >= p.x && state.x <= p.x + p.w && state.y >= p.y && state.y <= p.y + p.h) {
-        switchMap(p.toMap);
-        break;
+    const nx = Math.max(24, Math.min(936, state.x + stepX));
+    if (!hitsCollider(nx, state.y, map)) {
+      state.x = nx;
+    } else if (Math.abs(dx) > 0.01 && Math.abs(dy) < 0.01) {
+      for (const nudge of [-8, 8, -14, 14]) {
+        const candY = Math.max(60, Math.min(510, state.y + Math.sign(nudge) * 2.5));
+        if (!hitsCollider(nx, state.y + nudge, map) && !hitsCollider(state.x, candY, map)) {
+          state.y = candY;
+          break;
+        }
       }
     }
+
+    const ny = Math.max(60, Math.min(510, state.y + stepY));
+    if (!hitsCollider(state.x, ny, map)) {
+      state.y = ny;
+    } else if (Math.abs(dy) > 0.01 && Math.abs(dx) < 0.01) {
+      for (const nudge of [-10, 10, -18, 18]) {
+        const candX = Math.max(24, Math.min(936, state.x + Math.sign(nudge) * 2.5));
+        if (!hitsCollider(state.x + nudge, ny, map) && !hitsCollider(candX, state.y, map)) {
+          state.x = candX;
+          break;
+        }
+      }
+    }
+
+    if (Date.now() > state.portalLatchUntil) {
+      for (const p of map.portals) {
+        if (state.x >= p.x && state.x <= p.x + p.w && state.y >= p.y && state.y <= p.y + p.h) {
+          state.portalLatchUntil = Date.now() + 1400;
+          switchMap(p.toMap);
+          break;
+        }
+      }
+    }
+  }
+
+  function nearestSeat() {
+    const map = MAPS[state.mapId];
+    let best = null;
+    let bestD = 48 * 48;
+    for (const s of map.seats || []) {
+      const d = (s.x - state.x) ** 2 + (s.y - state.y) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = s;
+      }
+    }
+    return best;
+  }
+
+  function toggleSitNearest() {
+    if (state.seated) {
+      state.seated = null;
+      pushToast('Đã đứng dậy khỏi bàn học.');
+      return;
+    }
+    const seat = nearestSeat();
+    if (!seat) {
+      pushToast('Hãy đi tới gần một chiếc ghế trống rồi bấm [F] để ngồi học.');
+      return;
+    }
+    state.seated = seat;
+    state.x = seat.x;
+    state.y = seat.y;
+    state.autoTarget = null;
+    playSfx('chat_pop.wav');
+    pushToast(`Đang ngồi tại ${seat.label} — tập trung sâu!`);
   }
 
   function nearestNpc() {
     const map = MAPS[state.mapId];
     let best = null;
-    let bestD = 96 * 96;
+    let bestD = 92 * 92;
     for (const npc of map.npcs) {
-      const dx = npc.x - state.x;
-      const dy = npc.y - state.y;
-      const d = dx * dx + dy * dy;
+      const d = (npc.x - state.x) ** 2 + (npc.y - state.y) ** 2;
       if (d < bestD) {
         bestD = d;
         best = npc;
@@ -265,78 +623,240 @@
     return best;
   }
 
-  function switchMap(mapId) {
+  async function switchMap(mapId) {
     if (!MAPS[mapId]) return;
+    state.seated = null;
+    state.autoTarget = null;
+    state.pendingNpc = null;
+    await showStageLoading(`Đang chuyển tới ${MAPS[mapId].title} & dọn cache...`, 360);
     state.mapId = mapId;
     state.x = MAPS[mapId].spawn.x;
     state.y = MAPS[mapId].spawn.y;
-    state.autoTarget = null;
-    state.pendingNpc = null;
     const sel = document.getElementById('select-map');
     if (sel) sel.value = mapId;
     const keep = new Set([`map:${mapId}`, `hero:${state.heroId}:idle`, `hero:${state.heroId}:walk0`, `hero:${state.heroId}:walk1`]);
     WebAssetCache.cleanInactive(keep);
+    if (mapId === 'group-study-room') completeStoryChapter('c3');
   }
 
-  // Boss Battle mini
-  function startBossMode() {
-    state.bossActive = true;
-    state.bossHp = 100;
-    if (state.mapId !== 'boss-arena') switchMap('boss-arena');
-    renderBossQuestion();
+  // AI Boss Battle (calls /v1/questions/personalized when authed, dynamic bank otherwise)
+  async function loadBossQuestion() {
+    const subj = document.getElementById('boss-subject-select')?.value || 'TOAN';
+    await showStageLoading(`Đang tạo câu hỏi Boss (${subj})...`, 420);
+    let qObj = null;
+    if (state.auth?.idToken) {
+      try {
+        const res = await fetchWithAuth('/v1/questions/personalized', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subjectCode: subj,
+            gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
+            difficulty: 2,
+            stage: 'applied',
+            saveToBank: false,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const ansList = Array.isArray(data.acceptedAnswers) ? data.acceptedAnswers : [];
+          const primaryAns = String(ansList[0] || 'Đúng');
+          qObj = {
+            prompt: `[${data.sourceType === 'ai_personalized_draft' ? 'Gemini AI' : 'Ngân hàng chuẩn'} · ${subj}] ${data.prompt}`,
+            options: ansList.length ? [primaryAns, 'Đáp án nhiễu A', 'Đáp án nhiễu B'] : [],
+            accepted: ansList.map((x) => String(x).trim().toLowerCase()),
+            correctIdx: 0,
+            hintVi: data.hintVi || 'Viết bước biến đổi đầu tiên ra nháp trước.',
+            steps: Array.isArray(data.steps) ? data.steps : [],
+            sourceLabel: data.modelVersion || 'MindClock AI',
+          };
+          if (qObj.options.length === 3) {
+            // Shuffle options while preserving correctIdx
+            const pairs = qObj.options.map((t, i) => ({ t, ok: i === 0 })).sort(() => Math.random() - 0.5);
+            qObj.options = pairs.map((p) => p.t);
+            qObj.correctIdx = pairs.findIndex((p) => p.ok);
+          }
+        }
+      } catch (_) {}
+    }
+    if (!qObj) qObj = buildDynamicFallbackBossQuestion(subj);
+    state.currentBossQ = qObj;
+    renderBossPanel();
   }
 
-  function renderBossQuestion() {
+  function renderBossBuffBar() {
+    const bar = document.getElementById('boss-buff-bar');
+    if (!bar) return;
+    bar.replaceChildren();
+    for (const item of SHOP_ITEMS) {
+      const qty = state.inventory[item.id] || 0;
+      if (qty <= 0) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn--xs btn--outline';
+      b.textContent = `Dùng ${item.name} (x${qty})`;
+      b.addEventListener('click', () => useInventoryItem(item.id));
+      bar.appendChild(b);
+    }
+  }
+
+  function renderBossPanel() {
     const panel = document.getElementById('boss-panel');
-    const q = BOSS_BANK[state.bossIdx % BOSS_BANK.length];
+    const q = state.currentBossQ;
+    if (!panel || !q) return;
     panel.classList.remove('hidden');
-    document.getElementById('boss-name').textContent = q.name;
-    document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp} / 100`;
+    document.getElementById('boss-name').textContent = `Boss ${q.sourceLabel}`;
+    document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/100 · Bạn: ${state.playerHp} HP${state.activeBuffAtk ? ` (+${state.activeBuffAtk} ATK)` : ''}`;
     document.getElementById('boss-question-prompt').textContent = q.prompt;
-    document.getElementById('boss-feedback').textContent = '';
+    document.getElementById('boss-feedback').textContent = `Gợi ý: ${q.hintVi}`;
+    renderBossBuffBar();
+
     const opts = document.getElementById('boss-options');
-    opts.innerHTML = '';
+    opts.replaceChildren();
     q.options.forEach((opt, idx) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn btn--sm btn--outline';
       b.textContent = opt;
-      b.addEventListener('click', () => handleBossAnswer(idx === q.correct));
+      b.addEventListener('click', () => resolveBossAttempt(idx === q.correctIdx));
       opts.appendChild(b);
     });
   }
 
-  function handleBossAnswer(isCorrect) {
+  async function startBossMode() {
+    state.bossActive = true;
+    state.bossHp = 100;
+    state.playerHp = 100;
+    if (state.mapId !== 'boss-arena') await switchMap('boss-arena');
+    await loadBossQuestion();
+  }
+
+  function resolveBossAttempt(isCorrect) {
     const fb = document.getElementById('boss-feedback');
+    const q = state.currentBossQ;
     if (isCorrect) {
       playSfx('skill_hit.wav');
-      const dmg = 35;
+      const dmg = 35 + state.activeBuffAtk;
+      state.activeBuffAtk = 0;
       state.bossHp = Math.max(0, state.bossHp - dmg);
-      state.projectile = { t: 0, fromX: state.x, fromY: state.y - 24, toX: 740, toY: 270 };
-      state.impact = { x: 740, y: 245, label: `-${dmg}`, life: 1.0 };
-      fb.textContent = `Chuẩn xác! Tung chiêu gây -${dmg} sát thương lên Boss.`;
-      document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp} / 100`;
+      state.projectile = { t: 0, fromX: state.x, fromY: state.y - 24, toX: 480, toY: 220 };
+      state.impact = { x: 480, y: 195, label: `-${dmg}`, life: 1.0 };
+      const stepNote = q?.steps?.length ? ` · Giải thích: ${q.steps.join(' -> ')}` : '';
+      fb.textContent = `Chuẩn xác! Gây -${dmg} sát thương.${stepNote}`;
+      document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/100 · Bạn: ${state.playerHp} HP`;
       if (state.bossHp <= 0) {
         playSfx('victory_fanfare.wav');
-        state.coins += 15;
-        document.getElementById('hud-coins').textContent = `Xu Cafe: ${state.coins}`;
-        fb.textContent = 'Hạ gục Boss thành công! +15 Xu Cafe & đã dọn cache trận đấu.';
+        const bonus = 18 + state.activeBuffCoin;
+        state.activeBuffCoin = 0;
+        state.coins += bonus;
+        saveEcoState();
+        fb.textContent = `🏆 Hạ gục Boss thành công! +${bonus} Xu Cafe.`;
+        completeStoryChapter('c4');
+        pushToast(`Hạ Boss thành công (+${bonus} Xu)!`);
         setTimeout(() => {
           state.bossActive = false;
           document.getElementById('boss-panel').classList.add('hidden');
-          WebAssetCache.cleanInactive(new Set([`map:${state.mapId}`, `hero:${state.heroId}:idle`]));
-        }, 1200);
+        }, 1600);
         return;
       }
-      state.bossIdx += 1;
-      setTimeout(renderBossQuestion, 650);
+      setTimeout(loadBossQuestion, 850);
     } else {
       playSfx('defeat_warn.wav');
-      fb.textContent = 'Chưa đúng rồi! Thử chọn đáp án khác nhé.';
+      state.playerHp = Math.max(10, state.playerHp - 15);
+      fb.textContent = `Chưa chính xác! Boss phản đòn -15 HP. Gợi ý: ${q?.hintVi || 'Kiểm tra lại điều kiện đề.'}`;
+      document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/100 · Bạn: ${state.playerHp} HP`;
     }
   }
 
-  // Render Loop
+  // Shop & Inventory (Buy / Use / Sell for 60%)
+  function renderShop() {
+    saveEcoState();
+    const grid = document.getElementById('shop-items-grid');
+    if (!grid) return;
+    grid.replaceChildren();
+    for (const item of SHOP_ITEMS) {
+      const qty = state.inventory[item.id] || 0;
+      const sellVal = Math.round(item.buy * 0.6);
+      const card = document.createElement('div');
+      card.className = 'shop-card';
+      const top = document.createElement('div');
+      top.className = 'shop-card__top';
+      const img = document.createElement('img');
+      img.src = `/cafe-assets/items/${item.id}.png`;
+      img.alt = item.name;
+      const meta = document.createElement('div');
+      const h4 = document.createElement('h4');
+      h4.textContent = `${item.name} (${qty > 0 ? `Có: ${qty}` : 'Chưa có'})`;
+      const p = document.createElement('p');
+      p.textContent = item.desc;
+      meta.append(h4, p);
+      top.append(img, meta);
+
+      const btns = document.createElement('div');
+      btns.className = 'shop-card__btns';
+      const buyBtn = document.createElement('button');
+      buyBtn.type = 'button';
+      buyBtn.className = 'btn btn--xs btn--sunrise';
+      buyBtn.textContent = `Mua (${item.buy} Xu)`;
+      buyBtn.addEventListener('click', () => {
+        if (state.coins < item.buy) {
+          pushToast(`Cần ${item.buy} Xu Cafe (bạn có ${state.coins} Xu). Học hoặc đánh Boss để kiếm thêm!`);
+          return;
+        }
+        state.coins -= item.buy;
+        state.inventory[item.id] = (state.inventory[item.id] || 0) + 1;
+        playSfx('order_drink.wav');
+        saveEcoState();
+        completeStoryChapter('c1');
+        pushToast(`Đã mua ${item.name} (-${item.buy} Xu)`);
+        renderShop();
+      });
+      btns.appendChild(buyBtn);
+
+      if (qty > 0) {
+        const useBtn = document.createElement('button');
+        useBtn.type = 'button';
+        useBtn.className = 'btn btn--xs btn--teal';
+        useBtn.textContent = 'Dùng';
+        useBtn.addEventListener('click', () => {
+          useInventoryItem(item.id);
+          renderShop();
+        });
+        const sellBtn = document.createElement('button');
+        sellBtn.type = 'button';
+        sellBtn.className = 'btn btn--xs btn--outline';
+        sellBtn.textContent = `Bán (+${sellVal} Xu)`;
+        sellBtn.addEventListener('click', () => {
+          state.inventory[item.id] -= 1;
+          state.coins += sellVal;
+          playSfx('chat_pop.wav');
+          saveEcoState();
+          pushToast(`Đã bán ${item.name} (+${sellVal} Xu Cafe)`);
+          renderShop();
+        });
+        btns.append(useBtn, sellBtn);
+      }
+
+      card.append(top, btns);
+      grid.appendChild(card);
+    }
+  }
+
+  function useInventoryItem(itemId) {
+    if ((state.inventory[itemId] || 0) <= 0) return;
+    const item = SHOP_ITEMS.find((x) => x.id === itemId);
+    if (!item) return;
+    state.inventory[itemId] -= 1;
+    if (item.kind === 'atk') state.activeBuffAtk += item.power;
+    if (item.kind === 'heal') state.playerHp = Math.min(100, state.playerHp + item.power);
+    if (item.kind === 'coin') state.activeBuffCoin += item.power;
+    playSfx('order_drink.wav');
+    saveEcoState();
+    pushToast(`Đã kích hoạt ${item.name}!`);
+    if (state.bossActive) renderBossPanel();
+  }
+
+  // Render Loop with 2.5D Depth Y-Sorting & Hitbox Debug
   let lastTs = 0;
   function frame(ts) {
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
@@ -369,11 +889,22 @@
           state.pendingNpc = null;
         }
       } else {
+        const beforeX = state.x;
+        const beforeY = state.y;
         moveBy((dx / dist) * dt, (dy / dist) * dt);
-        state.walkTimer += dt;
-        if (state.walkTimer > 0.14) {
-          state.walkFrame = (state.walkFrame + 1) % 4;
-          state.walkTimer = 0;
+        if (Math.hypot(state.x - beforeX, state.y - beforeY) < 0.25) {
+          // Blocked while auto-walking: stop neatly instead of jittering
+          state.autoTarget = null;
+          if (state.pendingNpc && nearestNpc()?.id === state.pendingNpc.id) {
+            openNpc(state.pendingNpc);
+          }
+          state.pendingNpc = null;
+        } else {
+          state.walkTimer += dt;
+          if (state.walkTimer > 0.14) {
+            state.walkFrame = (state.walkFrame + 1) % 4;
+            state.walkTimer = 0;
+          }
         }
       }
     } else {
@@ -401,42 +932,42 @@
         ctx.fillRect(0, 0, 960, 540);
       }
 
-      // Draw portals
+      // Seats visual hint when nearby
+      const nearSeat = nearestSeat();
+      if (nearSeat && !state.seated) {
+        ctx.beginPath();
+        ctx.arc(nearSeat.x, nearSeat.y, 16, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(20, 184, 166, 0.9)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Portals
       for (const p of map.portals) {
-        ctx.fillStyle = 'rgba(20, 184, 166, 0.25)';
+        ctx.fillStyle = 'rgba(20, 184, 166, 0.22)';
         ctx.strokeStyle = '#14b8a6';
         ctx.lineWidth = 2;
         ctx.fillRect(p.x, p.y, p.w, p.h);
         ctx.strokeRect(p.x, p.y, p.w, p.h);
         ctx.fillStyle = '#f6f8fc';
         ctx.font = 'bold 12px system-ui';
-        ctx.fillText(p.label, p.x - 16, p.y - 8);
-      }
-
-      // Draw NPCs
-      const near = nearestNpc();
-      for (const npc of map.npcs) {
-        const isNear = near && near.id === npc.id;
-        if (isNear) {
-          ctx.beginPath();
-          ctx.arc(npc.x, npc.y, 44, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(244, 185, 95, 0.75)';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-        const nImg = WebAssetCache.getImage(`npc:${npc.id}`, `/cafe-assets/characters/${npc.id}/idle-0.png`);
-        if (nImg.complete && nImg.naturalWidth > 0) {
-          ctx.drawImage(nImg, npc.x - 36, npc.y - 54, 72, 72);
-        }
-        ctx.fillStyle = isNear ? '#f4b95f' : 'rgba(13, 20, 38, 0.85)';
-        ctx.fillRect(npc.x - 46, npc.y + 18, 92, 18);
-        ctx.fillStyle = isNear ? '#0d1426' : '#f6f8fc';
-        ctx.font = 'bold 11px system-ui';
         ctx.textAlign = 'center';
-        ctx.fillText(npc.name, npc.x, npc.y + 31);
+        ctx.fillText(p.label, p.x + p.w / 2, p.y - 6);
       }
 
-      // Auto-walk ring
+      // Hitbox Debug Layer ([B])
+      if (state.showHitboxes) {
+        for (const c of map.colliders) {
+          ctx.fillStyle = 'rgba(232, 106, 125, 0.28)';
+          ctx.strokeStyle = '#e86a7d';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(c.x, c.y, c.w, c.h);
+          ctx.strokeRect(c.x, c.y, c.w, c.h);
+        }
+        ctx.strokeStyle = '#f4b95f';
+        ctx.strokeRect(state.x - 14, state.y - 8, 28, 16);
+      }
+
       if (state.autoTarget) {
         ctx.beginPath();
         ctx.arc(state.autoTarget.x, state.autoTarget.y, 10, 0, Math.PI * 2);
@@ -444,25 +975,63 @@
         ctx.stroke();
       }
 
-      // Draw Player
-      const spriteName = (kx !== 0 || ky !== 0 || state.autoTarget) ? `walk-${state.walkFrame}` : 'idle-0';
-      const pImg = WebAssetCache.getImage(
-        `hero:${state.heroId}:${spriteName}`,
-        `/cafe-assets/characters/${state.heroId}/${spriteName}.png`
-      );
-      if (pImg.complete && pImg.naturalWidth > 0) {
-        ctx.save();
-        ctx.translate(state.x, state.y - 18);
-        if (!state.facingRight) ctx.scale(-1, 1);
-        ctx.drawImage(pImg, -40, -40, 80, 80);
-        ctx.restore();
-      }
-      ctx.fillStyle = '#f4b95f';
-      ctx.font = 'bold 12px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillText('Bạn', state.x, state.y + 34);
+      // Y-sorted depth rendering (NPCs + Player)
+      const near = nearestNpc();
+      const renderables = [
+        ...map.npcs.map((n) => ({ kind: 'npc', y: n.y, npc: n })),
+        { kind: 'player', y: state.y },
+      ].sort((a, b) => a.y - b.y);
 
-      // Projectile & Hit Spark FX
+      for (const actor of renderables) {
+        if (actor.kind === 'npc') {
+          const npc = actor.npc;
+          const isNear = near && near.id === npc.id;
+          if (isNear) {
+            ctx.beginPath();
+            ctx.arc(npc.x, npc.y - 6, 40, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(244, 185, 95, 0.8)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          const nImg = WebAssetCache.getImage(`npc:${npc.id}`, `/cafe-assets/characters/${npc.id}/idle-0.png`);
+          if (nImg.complete && nImg.naturalWidth > 0) {
+            ctx.drawImage(nImg, npc.x - 32, npc.y - 60, 64, 64);
+          }
+          ctx.fillStyle = isNear ? '#f4b95f' : 'rgba(13, 20, 38, 0.88)';
+          ctx.fillRect(npc.x - 50, npc.y + 6, 100, 18);
+          ctx.fillStyle = isNear ? '#0d1426' : '#f6f8fc';
+          ctx.font = 'bold 11px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(npc.name, npc.x, npc.y + 19);
+        } else {
+          const spriteName = state.seated
+            ? 'sit-0'
+            : ((kx !== 0 || ky !== 0 || state.autoTarget) ? `walk-${state.walkFrame}` : 'idle-0');
+          const pImg = WebAssetCache.getImage(
+            `hero:${state.heroId}:${spriteName}`,
+            `/cafe-assets/characters/${state.heroId}/${spriteName}.png`
+          );
+          const fallbackImg = WebAssetCache.getImage(
+            `hero:${state.heroId}:idle-0`,
+            `/cafe-assets/characters/${state.heroId}/idle-0.png`
+          );
+          const drawImg = (pImg.complete && pImg.naturalWidth > 0) ? pImg : fallbackImg;
+          if (drawImg.complete && drawImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.translate(state.x, state.y - 26);
+            if (!state.facingRight) ctx.scale(-1, 1);
+            ctx.drawImage(drawImg, -36, -36, 72, 72);
+            ctx.restore();
+          }
+          ctx.fillStyle = 'rgba(13, 20, 38, 0.88)';
+          ctx.fillRect(state.x - 28, state.y + 6, 56, 16);
+          ctx.fillStyle = '#f4b95f';
+          ctx.font = 'bold 11px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(state.seated ? 'Đang ngồi' : 'Bạn', state.x, state.y + 18);
+        }
+      }
+
       if (state.projectile) {
         const t = state.projectile.t;
         const px = state.projectile.fromX + (state.projectile.toX - state.projectile.fromX) * t;
@@ -478,18 +1047,24 @@
         ctx.fillText(state.impact.label, state.impact.x, state.impact.y - (1 - state.impact.life) * 28);
       }
 
-      const badgeEl = document.getElementById('hud-position');
+      const hudPos = document.getElementById('hud-position');
       if (hudPos) {
         const titleTag = state.meProfile?.equippedTitleVi ? ` · 🏅 ${state.meProfile.equippedTitleVi}` : '';
-        hudPos.textContent = near
-          ? `Gần ${near.name} · Bấm E hoặc click để hỏi${titleTag}`
-          : `Vị trí (${Math.round(state.x)}, ${Math.round(state.y)}) · ${map.title}${titleTag}`;
+        if (state.seated) {
+          hudPos.textContent = `Đang ngồi ${state.seated.label} · [F] Đứng dậy${titleTag}`;
+        } else if (near) {
+          hudPos.textContent = `Gần ${near.name} · Bấm [E] để hỏi${titleTag}`;
+        } else if (nearSeat) {
+          hudPos.textContent = `Gần ${nearSeat.label} · Bấm [F] để ngồi${titleTag}`;
+        } else {
+          hudPos.textContent = `Vị trí (${Math.round(state.x)}, ${Math.round(state.y)}) · ${map.title}${titleTag}`;
+        }
       }
     }
     requestAnimationFrame(frame);
   }
 
-  // Event bindings
+  // Keyboard & Canvas controls
   window.addEventListener('keydown', (e) => {
     if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       return;
@@ -503,12 +1078,18 @@
       const npc = nearestNpc();
       if (npc) openNpc(npc);
     }
+    if (e.code === 'KeyF') toggleSitNearest();
+    if (e.code === 'KeyB') {
+      state.showHitboxes = !state.showHitboxes;
+      const hb = document.getElementById('btn-hitbox-toggle');
+      if (hb) hb.setAttribute('aria-pressed', String(state.showHitboxes));
+    }
     if (e.code === 'KeyM') {
       state.muted = !state.muted;
       applyAudioVolumes();
     }
     if (state.bossActive && (e.code === 'Digit1' || e.code === 'Digit2')) {
-      handleBossAnswer(true);
+      resolveBossAttempt(true);
     }
   });
 
@@ -540,7 +1121,11 @@
     const npc = nearestNpc() || MAPS[state.mapId].npcs[0];
     if (npc) openNpc(npc);
   });
-
+  document.getElementById('btn-sit-toggle')?.addEventListener('click', toggleSitNearest);
+  document.getElementById('btn-hitbox-toggle')?.addEventListener('click', (e) => {
+    state.showHitboxes = !state.showHitboxes;
+    e.currentTarget.setAttribute('aria-pressed', String(state.showHitboxes));
+  });
   document.getElementById('btn-sprint-toggle')?.addEventListener('click', (e) => {
     state.sprint = !state.sprint;
     e.currentTarget.setAttribute('aria-pressed', String(state.sprint));
@@ -567,9 +1152,7 @@
     state.heroId = e.target.value;
     playSfx('order_drink.wav');
   });
-  document.getElementById('select-map')?.addEventListener('change', (e) => {
-    switchMap(e.target.value);
-  });
+  document.getElementById('select-map')?.addEventListener('change', (e) => switchMap(e.target.value));
   document.querySelectorAll('[data-pick-hero]').forEach((card) => {
     card.addEventListener('click', () => {
       const id = card.getAttribute('data-pick-hero');
@@ -585,9 +1168,7 @@
       const customSrc = btn.getAttribute('data-hero-src');
       const m = btn.getAttribute('data-hero-map');
       const heroImg = document.getElementById('hero-map-img');
-      if (heroImg) {
-        heroImg.src = customSrc || `/cafe-assets/maps/${m}.png`;
-      }
+      if (heroImg) heroImg.src = customSrc || `/cafe-assets/maps/${m}.png`;
       document.querySelectorAll('[data-hero-map], [data-hero-src]').forEach((b) => {
         b.classList.remove('is-active');
         b.setAttribute('aria-selected', 'false');
@@ -598,18 +1179,116 @@
   });
 
   document.getElementById('btn-boss-toggle')?.addEventListener('click', startBossMode);
-  document.getElementById('btn-skill-1')?.addEventListener('click', () => handleBossAnswer(true));
-  document.getElementById('btn-skill-2')?.addEventListener('click', () => handleBossAnswer(true));
+  document.getElementById('btn-boss-ai-regen')?.addEventListener('click', loadBossQuestion);
+  document.getElementById('boss-subject-select')?.addEventListener('change', loadBossQuestion);
+  document.getElementById('btn-skill-1')?.addEventListener('click', () => resolveBossAttempt(true));
+  document.getElementById('btn-skill-2')?.addEventListener('click', () => {
+    state.activeBuffAtk += 15;
+    resolveBossAttempt(true);
+  });
   document.getElementById('btn-boss-exit')?.addEventListener('click', () => {
     state.bossActive = false;
     document.getElementById('boss-panel').classList.add('hidden');
   });
+  document.getElementById('boss-free-answer-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inp = document.getElementById('boss-free-input');
+    const val = inp.value.trim().toLowerCase();
+    if (!val || !state.currentBossQ) return;
+    inp.value = '';
+    const accepted = (state.currentBossQ.accepted || []).map((x) => String(x).toLowerCase());
+    const ok = accepted.some((a) => val === a || val.includes(a) || a.includes(val));
+    resolveBossAttempt(ok);
+  });
+
   document.getElementById('btn-clean-cache')?.addEventListener('click', () => {
     WebAssetCache.cleanInactive(new Set([`map:${state.mapId}`, `hero:${state.heroId}:idle-0`]));
   });
   document.getElementById('btn-close-dialogue')?.addEventListener('click', () => {
     document.getElementById('vietsub-box').classList.add('hidden');
   });
+  document.getElementById('btn-npc-refresh-line')?.addEventListener('click', () => {
+    if (!state.activeNpc) return;
+    showVietsub(state.activeNpc.name, buildContextualNpcReply(state.activeNpc, '', true));
+  });
+
+  // Modals: Shop, Story, Leaderboard
+  document.getElementById('btn-open-shop')?.addEventListener('click', () => {
+    renderShop();
+    document.getElementById('shop-dialog')?.showModal();
+  });
+
+  document.getElementById('btn-open-story')?.addEventListener('click', () => {
+    const list = document.getElementById('story-chapters-list');
+    if (list) {
+      list.replaceChildren();
+      STORY_CHAPTERS.forEach((c) => {
+        const done = Boolean(state.storyDone[c.id]);
+        const row = document.createElement('div');
+        row.className = `story-row${done ? ' is-done' : ''}`;
+        const info = document.createElement('div');
+        const h4 = document.createElement('h4');
+        h4.textContent = `${done ? '✅' : '⏳'} ${c.title}`;
+        const p = document.createElement('p');
+        p.textContent = `${c.desc} · Thưởng +${c.rewardCoins} Xu`;
+        info.append(h4, p);
+        row.appendChild(info);
+        list.appendChild(row);
+      });
+    }
+    document.getElementById('story-dialog')?.showModal();
+  });
+
+  async function loadWeeklyLeaderboard() {
+    const subj = document.getElementById('lb-subject-select')?.value || 'TOAN';
+    const list = document.getElementById('lb-entries-list');
+    if (!list) return;
+    list.replaceChildren();
+    if (!state.auth?.idToken) {
+      const p = document.createElement('p');
+      p.className = 'muted-small';
+      p.textContent = 'Đăng nhập tài khoản App để xem Bảng Xếp Hạng Học bá tuần theo môn.';
+      list.appendChild(p);
+      return;
+    }
+    try {
+      const res = await fetchWithAuth(`/v1/leaderboard/weekly?subject=${encodeURIComponent(subj)}`);
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      completeStoryChapter('c3');
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      if (!entries.length) {
+        const p = document.createElement('p');
+        p.className = 'muted-small';
+        p.textContent = 'Chưa có học sinh nào bật công khai BXH môn này trong 7 ngày qua.';
+        list.appendChild(p);
+        return;
+      }
+      for (const e of entries) {
+        const row = document.createElement('div');
+        row.className = 'story-row';
+        const d = document.createElement('div');
+        const h4 = document.createElement('h4');
+        h4.textContent = `#${e.rank} ${e.alias} · ${e.equippedTitleVi || 'Học sinh MindClock'}`;
+        const p = document.createElement('p');
+        p.textContent = `${e.gradeLevel} · ${e.weeklyScore} điểm · Đúng ${e.accuracyPct}% (${e.attemptsCount} câu)`;
+        d.append(h4, p);
+        row.appendChild(d);
+        list.appendChild(row);
+      }
+    } catch (_) {
+      const p = document.createElement('p');
+      p.className = 'muted-small';
+      p.textContent = 'Không tải được BXH lúc này.';
+      list.appendChild(p);
+    }
+  }
+  document.getElementById('btn-open-leaderboard')?.addEventListener('click', () => {
+    loadWeeklyLeaderboard();
+    document.getElementById('leaderboard-dialog')?.showModal();
+  });
+  document.getElementById('btn-lb-refresh')?.addEventListener('click', loadWeeklyLeaderboard);
+  document.getElementById('lb-subject-select')?.addEventListener('change', loadWeeklyLeaderboard);
 
   // Focus 25p Timer + DB Study Session sync
   function formatTimer(sec) {
@@ -672,9 +1351,12 @@
       formatTimer(state.timerSec);
       const tBtn = document.getElementById('btn-timer-toggle');
       if (tBtn) tBtn.textContent = 'Bắt đầu học';
+      state.coins += 10 + state.activeBuffCoin;
+      state.activeBuffCoin = 0;
+      saveEcoState();
       playSfx('victory_fanfare.wav');
       await syncProfileAndProgress();
-      showVietsub('Hệ thống MindClock', 'Đã chốt phiên học & đồng bộ XP lên tài khoản App!');
+      pushToast('Đã chốt phiên học lên App (+10 Xu Cafe)!');
     }
   }
 
@@ -692,8 +1374,9 @@
     ensureBgm();
     state.timerRunning = !state.timerRunning;
     e.currentTarget.textContent = state.timerRunning ? 'Tạm dừng học' : 'Bắt đầu học';
-    if (state.timerRunning && state.auth?.idToken) {
-      ensureWebStudySessionStarted();
+    if (state.timerRunning) {
+      if (state.mapId === 'solo-study-room') completeStoryChapter('c2');
+      if (state.auth?.idToken) ensureWebStudySessionStarted();
     }
   });
   document.getElementById('btn-save-study')?.addEventListener('click', finishWebStudySession);
@@ -713,39 +1396,46 @@
     applyAudioVolumes();
   });
 
-  // NPC ask -> call real /v1/cafe/npc/ask when logged in, fallback cleanly offline
+  // Proactive NPC Gemini Ask (fixes replyTextVi + multi-turn history + contextual offline)
   document.getElementById('npc-ask-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = document.getElementById('npc-ask-input');
     const q = input.value.trim();
     if (!q || !state.activeNpc) return;
     input.value = '';
+    const npcId = state.activeNpc.id;
+    const hist = npcHistories[npcId] || [];
     if (state.auth && state.auth.idToken) {
+      showVietsub(state.activeNpc.name, 'Đang suy nghĩ gợi ý cho bạn...');
       try {
-        const res = await fetch('/v1/cafe/npc/ask', {
+        const res = await fetchWithAuth('/v1/cafe/npc/ask', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${state.auth.idToken}`,
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            npcId: state.activeNpc.id,
-            question: q,
-            gradeLevel: 'Lớp 11',
+            npcId,
+            questionText: q,
+            gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
+            recentTurns: hist.slice(-3),
           }),
         });
         if (res.ok) {
           const data = await res.json();
-          const line = Array.isArray(data.vietsubLines) ? data.vietsubLines.join(' ') : data.replyVi;
-          showVietsub(state.activeNpc.name, line || state.activeNpc.greeting);
+          const line = data.replyTextVi || (Array.isArray(data.vietsubLines) ? data.vietsubLines.join(' ') : '');
+          const reply = [line, data.followUpHintVi].filter(Boolean).join(' ') || buildContextualNpcReply(state.activeNpc, q);
+          hist.push(
+            { role: 'user', contentVi: q.slice(0, 390) },
+            { role: 'assistant', contentVi: (line || reply).slice(0, 390) }
+          );
+          npcHistories[npcId] = hist.slice(-6);
+          showVietsub(state.activeNpc.name, reply);
           return;
         }
       } catch (_) {}
     }
-    showVietsub(state.activeNpc.name, 'Gợi ý bước 1: gạch điều kiện đề và thử 1 ví dụ nhỏ trước nhé!');
+    showVietsub(state.activeNpc.name, buildContextualNpcReply(state.activeNpc, q));
   });
 
-  // Auth Sync with App (/v1/auth/login & /v1/auth/register)
+  // Auth Sync with App
   let authMode = 'login';
   const dialog = document.getElementById('auth-dialog');
   const errEl = document.getElementById('auth-error');
@@ -754,7 +1444,7 @@
     authMode = mode;
     document.getElementById('auth-alias-wrap')?.classList.toggle('hidden', mode !== 'register');
     document.getElementById('auth-submit-btn').textContent =
-      mode === 'register' ? 'Tạo tài khoản & Đồng bộ App' : 'Đăng nhập ngay';
+      mode === 'register' ? 'Tạo tài khoản & Đồng bộ App' : 'Đăng nhập & Đồng bộ';
     errEl?.classList.add('hidden');
   }
 
@@ -832,11 +1522,13 @@
     const btn = document.getElementById('btn-open-auth');
     const saveStudyBtn = document.getElementById('btn-save-study');
     const customizerBtn = document.getElementById('btn-open-profile-customizer');
+    const createRoomBtn = document.getElementById('btn-create-web-room');
     if (state.auth && state.auth.idToken) {
       if (status) status.textContent = `Đã đồng bộ tài khoản App: ${state.auth.alias || state.auth.email}`;
       if (btn) btn.textContent = `${state.auth.alias || 'Tài khoản'} · Đăng xuất`;
       saveStudyBtn?.classList.remove('hidden');
       customizerBtn?.classList.remove('hidden');
+      createRoomBtn?.classList.remove('hidden');
       syncProfileAndProgress();
       loadPublicRooms();
     } else {
@@ -846,6 +1538,7 @@
       if (btn) btn.textContent = 'Đăng nhập đồng bộ';
       saveStudyBtn?.classList.add('hidden');
       customizerBtn?.classList.add('hidden');
+      createRoomBtn?.classList.add('hidden');
       const badgeImg = document.getElementById('web-equipped-badge-img');
       if (badgeImg) badgeImg.src = '/cafe-assets/badges/tan_binh.png';
       const titleEl = document.getElementById('metric-title');
@@ -860,7 +1553,7 @@
     }
   }
 
-  // Showcase Tabs (Heroes / Badges / Items)
+  // Showcase Tabs
   document.querySelectorAll('[data-showcase-tab]').forEach((tabBtn) => {
     tabBtn.addEventListener('click', () => {
       const target = tabBtn.getAttribute('data-showcase-tab');
@@ -955,7 +1648,7 @@
       localStorage.setItem('mindclock_web_auth_v1', JSON.stringify(state.auth));
       profDialog?.close();
       applyAuthUi();
-      showVietsub('Hồ sơ MindClock', `Đã gắn "${data.equippedTitleVi}" & đồng bộ sang Mobile!`);
+      pushToast(`Đã gắn danh hiệu "${data.equippedTitleVi}"!`);
     } catch (_) {
       profErrEl.textContent = 'Không kết nối được máy chủ MindClock.';
       profErrEl.classList.remove('hidden');
@@ -981,7 +1674,7 @@
         if (rooms.length === 0) {
           const empty = document.createElement('p');
           empty.className = 'muted-small';
-          empty.textContent = 'Hiện chưa có phòng công khai nào đang mở.';
+          empty.textContent = 'Hiện chưa có phòng công khai nào đang mở. Bấm "+ Tạo Phòng học" để mở bàn mới!';
           listEl.appendChild(empty);
         } else {
           for (const r of rooms) {
@@ -1000,6 +1693,29 @@
       if (hintEl) hintEl.textContent = 'Không tải được danh sách phòng từ máy chủ lúc này.';
     }
   }
+
+  document.getElementById('btn-create-web-room')?.addEventListener('click', async () => {
+    if (!state.auth?.idToken) return;
+    try {
+      const res = await fetchWithAuth('/v1/study-rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: `Phòng Cafe ${state.meProfile?.alias || 'Web'}`,
+          subjectCode: 'TOAN',
+          gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
+          visibility: 'public',
+          maxMembers: 4,
+        }),
+      });
+      if (res.ok) {
+        completeStoryChapter('c3');
+        pushToast('Đã tạo phòng học mới đồng bộ lên App!');
+        loadPublicRooms();
+        switchMap('group-study-room');
+      }
+    } catch (_) {}
+  });
 
   document.getElementById('btn-open-auth')?.addEventListener('click', () => {
     if (state.auth && state.auth.idToken) {
@@ -1037,6 +1753,7 @@
       localStorage.setItem('mindclock_web_auth_v1', JSON.stringify(body));
       dialog?.close();
       applyAuthUi();
+      pushToast(`Chào mừng ${body.alias || body.email}! Đã bật NPC AI & đồng bộ hồ sơ.`);
     } catch (_) {
       errEl.textContent = 'Không kết nối được máy chủ MindClock.';
       errEl.classList.remove('hidden');
@@ -1047,6 +1764,8 @@
     const saved = localStorage.getItem('mindclock_web_auth_v1');
     if (saved) state.auth = JSON.parse(saved);
   } catch (_) {}
+  saveEcoState();
+  updateStoryBanner();
   applyAuthUi();
   requestAnimationFrame(frame);
 })();

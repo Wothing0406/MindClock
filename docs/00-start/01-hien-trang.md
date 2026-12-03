@@ -1,5 +1,19 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T113: Hoàn thiện Vật lý & Block Web Cafe 2D, Đúng Logo App SVG, NPC AI Chủ động, Cốt truyện 4 Chương, Boss AI, Cửa hàng Mua/Bán & BXH
+
+- **Logo Chuẩn App & Giao diện PC/Desktop ([`index.html`](../../services/api/app/web/index.html), [`download/index.html`](../../docs/download/index.html), [`portal.css`](../../services/api/app/web/portal.css)):**
+  - Thay thế hoàn toàn badge chữ `M★` bằng SVG **`MindClockBrandMark`** đúng hình học từ [`mindclock_brand_mark.dart`](../../app/lib/ui/core/widgets/mindclock_brand_mark.dart) (`viewBox="0 0 512 512"`, `rx="112"`, cung `#14B8A6`, chấm `#F4B95F`, kim `#F7F7F2`) cho cả header `/` + `/download` và favicon trình duyệt.
+  - Bổ sung thanh **Lộ trình Cốt truyện 4 Chương** (`#story-progress-bar`), **Overlay Loading** chuyển phòng/tạo câu Boss (`#stage-loading-overlay`), nút **Ngồi bàn `[F]`** (`#btn-sit-toggle`), **Hiển thị Hitbox `[B]`** (`#btn-hitbox-toggle`), **Cửa hàng Barista** (`#shop-dialog`), **Bảng xếp hạng Tuần** (`#leaderboard-dialog`), **`+ Tạo Phòng học`** (`#btn-create-web-room`) và **Toast thông báo** (`#toast-stack`).
+- **Vật lý Va chạm Khớp Ảnh & Engine Game ([`portal.js`](../../services/api/app/web/portal.js)):**
+  - Calibrate lại `colliders`, `seats`, `portals`, `spawn` và tọa độ NPC theo pixel thực tế của 4 map PNG `960x540` (`cafe-main`, `solo-study-room`, `group-study-room`, `boss-arena`); bổ sung hitbox chân (`28x16`), trượt góc có chặn tường (`moveBy`), Y-sorting 2.5D giữa nhân vật và NPC, và chế độ ngồi ghế `[F]`.
+  - Sửa lỗi khiến NPC luôn lặp 1 câu fallback: sửa field response `replyTextVi`, sửa payload request thành **`questionText`** khớp [`CafeNpcAskRequest`](../../services/api/app/schemas.py#L346), gửi kèm lịch sử `recentTurns` (`max 6`), prewarm thoại từ `/v1/cafe/npc/dynamic-lines` (`cafe_greeting`, `deep60_pass`, `break5m_ask`), và fallback theo đúng vai từng NPC.
+  - Boss Battle gọi thật `POST /v1/questions/personalized` theo môn học (`TOAN`, `NGU_VAN`, `TIENG_ANH`, `VAT_LI`, `HOA_HOC`, `SINH_HOC`) kèm fallback động nhiều môn, cho phép dùng Buff từ Cửa hàng (mua bằng Xu Cafe, bán lại hoàn 60% Xu).
+- **Kết quả kiểm chứng (`04/12/2026`):**
+  - `node --check services/api/app/web/portal.js`: **JS syntax OK**; script kiểm tra collider 4 map: **0 spawn/NPC chồng collider**.
+  - Backend `pytest`: **9 passed, 0 failed** (`test_t109_web_portal_and_auth_sync.py`, `test_t088_release_gates.py`, `test_t085_profile_showcase_and_weekly_leaderboard.py`, `test_cafe_npc_gemini.py`).
+  - Rebuild `api-api-1` & kiểm thử trực tiếp HTTPS **`https://api.ieltsoasis.site`**: `/`, `/download` có `brand__svg` (không `M★`), `/v1/cafe/npc/ask` (`gemini-3.1-flash-lite` trả lời tiếng Việt thật), `/v1/cafe/npc/dynamic-lines`, `/v1/questions/personalized` (`sourceType=ai_personalized_draft`), `/v1/leaderboard/weekly`, đồng bộ DB & `DELETE /v1/me` cleanup đều **PASS**.
+
 ## Cập nhật 04/12/2026 — T112: Tuỳ chỉnh Danh hiệu & Huy hiệu đồng bộ PostgreSQL, Rà soát Asset & Hoàn thiện UI/UX
 
 - **Tuỳ chỉnh Hồ sơ & Gắn Danh hiệu / Huy hiệu (`0012_profile_title_badge`, `profile_showcase_service.py`, `routes/v1.py`, `MeGuestScreen`, Web Portal):**
