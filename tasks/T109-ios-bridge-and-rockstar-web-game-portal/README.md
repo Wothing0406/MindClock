@@ -1,6 +1,6 @@
 # T109 — Web Portal + Game PC chuẩn Rockstar đồng bộ Login App & Khởi tạo Code/Bridge iOS
 
-- **Trạng thái:** `verifying`
+- **Trạng thái:** `done`
 - **Mục tiêu:**
   1. Xây dựng Web Portal riêng chuẩn Rockstar Dusk (`/`, `/play`, `/download`) nối trực tiếp login/register PostgreSQL đồng bộ tài khoản với App (`/v1/auth/login`, `/v1/auth/register`), tích hợp **Game Quán Cafe 2D + Đấu Boss mini chơi ngay trên Web PC** với đầy đủ phím di chuyển (`WASD` / mũi tên / `Shift` chạy / `E` hỏi NPC / `1-3` chiêu / `M` âm thanh / D-pad màn hình / click chuột Tap-to-Walk & Tap-to-Talk) dùng asset thật `cafe_v2` & WAV audio thật, chỉ rõ phần **Báo thức & To-do nhắc giờ** là tính năng mobile cần tải App Android/iOS.
   2. Khởi tạo cấu trúc Flutter iOS (`app/ios/`) + mã Swift platform bridges (`AppDelegate.swift`, `MindClockAlarmSchedulerIos.swift`, `MindClockPlatformBridgesIos.swift`, `Info.plist`) & nối `TargetPlatform.iOS` trong `app/lib/app.dart` theo đúng ranh giới `docs/05-future/01-ios.md`.
@@ -27,4 +27,4 @@
 - [x] Acceptance trong `spec.md` đạt hoặc ghi rõ giới hạn thiếu Mac/Xcode cho iOS build.
 - [x] Các bước `plan.md` đã đánh dấu thật.
 - [x] `tests.md` có kết quả thực chạy trên Windows + Docker.
-- [ ] `docs/00-start/01-hien-trang.md` & `handoff.md` cập nhật đủ và push `origin/main`.
+- [x] `docs/00-start/01-hien-trang.md` & `handoff.md` cập nhật đủ và push `origin/main`.
