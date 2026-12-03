@@ -1,6 +1,7 @@
 # Bàn giao T116
 
-- **Trạng thái cuối:** `verifying`
+- **Trạng thái cuối:** `done`
+- **Commit & Remote đã xác minh:** nhánh `main`, commit `2e5fd39921f91b91c4126b56f5e6fe147462efbe` (`origin/main` khớp `2e5fd39`).
 - **Thay đổi chính:**
   - `services/api/.env` (host runtime, gitignored): nạp `GOOGLE_OAUTH_CLIENT_ID` thật và rebuild `api-api-1`.
   - `services/api/app/web/{index.html,portal.css,portal.js}`:
