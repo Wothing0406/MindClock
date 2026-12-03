@@ -1,6 +1,7 @@
 # Bàn giao T114
 
-- **Trạng thái cuối:** `verifying`
+- **Trạng thái cuối:** `done`
+- **Commit & Remote đã xác minh:** nhánh `main`, commit `27c028d9ca944be39eb92c0e683e094e3cf883d9` (`origin/main` khớp `27c028d`).
 - **Thay đổi chính:**
   - `services/api/app/{config.py,main.py,web_portal.py}`: bật `GZipMiddleware(minimum_size=500)`, Security Headers (`CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`), Sliding-Window Rate Limiter cho `/v1/auth/*` (`30/phút`) & Gemini AI endpoints (`40/phút`), `/robots.txt`, `/sitemap.xml`, cache-busting `?v=t114` (`public, max-age=300`), optional `APK_DOWNLOAD_REDIRECT_URL` CDN `302`.
   - `services/api/.env` (host runtime): đổi `APP_ENV=production` và thêm `https://api.ieltsoasis.site` vào `CORS_ALLOW_ORIGINS`.
