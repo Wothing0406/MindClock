@@ -1,6 +1,6 @@
 # T105 — Lobby Chọn 6 Nhân Vật, Nạp Asset `cafe_v2` Vào App & Hiệu Ứng Bắn Chiêu Nổ
 
-- **Trạng thái:** `verifying`
+- **Trạng thái:** `done`
 - **Mục tiêu:** Đưa hệ asset sạch đã cắt trong `assets/cafe_v2/` vào Flutter (`app/assets/cafe_v2/` + `pubspec.yaml`), thêm **bộ chọn 6 nhân vật Lobby** ngay trên `CafeHubScreen` & `CafeGameSettingsPanel`, hiển thị map & sprite thật trên sân Cafe 2D, mở cổng vào `ArenaScreen` từ Cafe, và nâng cấp hiệu ứng **bắn chiêu + nổ trúng đòn + sát thương nổi** trong `ArenaStageWidget`.
 - **Nguồn yêu cầu:** Yêu cầu người dùng (04/12/2026): rà soát nhân vật/asset/danh hiệu còn thiếu, mở chọn nhân vật khi vào Lobby, add hình ảnh mới cắt vào asset dự án, và nâng cấp hiệu ứng bắn ra chiêu thức + lập full bộ task kế hoạch cho Đấu Boss & Đấu Rank.
 - **Chủ sở hữu/reviewer:** MindClock Team
@@ -30,4 +30,4 @@
 - [x] Các bước `plan.md` đã đánh dấu thật.
 - [x] `tests.md` ghi lệnh & kết quả thực.
 - [x] Docs chuẩn cập nhật.
-- [ ] `handoff.md` ghi SHA push xác minh.
+- [x] `handoff.md` ghi SHA push xác minh.

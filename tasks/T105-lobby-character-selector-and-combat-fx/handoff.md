@@ -1,6 +1,6 @@
 # Bàn giao nhiệm vụ T105
 
-- **Trạng thái cuối:** `verifying`
+- **Trạng thái cuối:** `done`
 - **Đã làm:**
   - Viết tài liệu tổng thể lộ trình game `docs/04-game/07-lo-trinh-chon-tuong-boss-rank-va-hieu-ung-chieu.md` + lập sẵn `T106` (Boss Raid Tri thức × Đồ uống Trần) và `T107` (Đấu Rank Mùa 7 Bậc + Thi Đua Lớp).
   - Sync `app/assets/cafe_v2/` (`19` characters/bosses, `5` maps, `16` items, `6` badges) + khai báo trong `app/pubspec.yaml`.
@@ -22,4 +22,4 @@
   - `flutter test --no-pub -j 1` → **238/238 PASS, 0 failed** (`04/12/2026`, Windows)
 - **Test chưa chạy/giới hạn:** Chưa build/chạy trực tiếp trên máy Android vật lý; bộ sprite `T104` mới hoàn tất 12/25 item (3 boss & 8 nhân vật đã có ảnh cắt, còn 1 boss + 10 NPC/props đang đợi `gemini-3.1-flash-image` hết 503).
 - **Điểm tiếp tục chính xác:** Push commit `T105` lên `origin/main` và ghi SHA xác minh vào dòng **Git** bên dưới (sau đó bắt đầu `T106` hoặc nối nốt `T104` khi API quota hết 503).
-- **Git:** Đang chuẩn bị commit & push lên `origin/main`.
+- **Git:** `8446764` (`main` -> `origin/main`, cộng commit cập nhật SHA bàn giao `done`).
