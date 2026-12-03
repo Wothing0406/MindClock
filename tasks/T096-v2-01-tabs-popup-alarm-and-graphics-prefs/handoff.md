@@ -19,4 +19,4 @@
   - Chưa build APK / kiểm thử chuông báo thức thật trên 2 máy Android vật lý; chưa chạy `pytest` backend do không sửa `services/api/`.
 - **Rủi ro còn lại:** Các file `practice_session_screen.dart` và `arena/` vẫn giữ trong source (nhưng không gắn vào 3 tab chính) cho đến khi `V2-07/V2-08` thay bằng Boss Raid & PvP trên Unity; `solo_arena_widget_test.dart` đã chuyển sang mount trực tiếp `ArenaScreen` và test bundle `app/assets/arena/`.
 - **Điểm tiếp tục chính xác:** Kiểm tra `check_docs_links.py` & `check_task_records.py`, rà `git diff` để commit + push riêng các file thuộc `T096` (không gộp `.forge/`, `.idea/`, `assets/cafe_v2/` WIP), sau đó làm tiếp `V2-01b` (Smart TKB) hoặc gen sprite sheet nhân vật khi quota/billing mở.
-- **Git:** Chờ bước kiểm tra & commit cuối lượt này.
+- **Git:** nhánh `main`, commit code/test/docs `39ccc17` (`39ccc17ec4d26f84a950e7fbcad0a9f53a4195cc`) đã push và xác minh trên `origin/refs/heads/main`.
