@@ -1,5 +1,16 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 03/12/2026 — T103: Thoại AI Realtime Zero-Delay & Retro Typewriter Vietsub
+
+- **Hiệu ứng Vietsub game cổ (`RetroTypewriterVietsubBox`):** Chiếu chữ từng ký tự (`~24ms/ký tự`, con trỏ `▌`, mũi tên hoàn tất `▼`, giới hạn `<= 44` ký tự/dòng × 2 dòng), chạm khung thoại để hiện 100% lập tức và tự bỏ qua animation khi bật **Giảm chuyển động (`reduceMotion`)**.
+- **Thoại AI đa dạng 0ms không delay (`CafeRealtimeDialogueService` + `POST /v1/cafe/npc/dynamic-lines`):**
+  - **Lớp A (`0ms Instant Speculative Starter`):** Khi gửi câu hỏi/ảnh đề trong `CafeNpcDialogueDialog`, khung thoại chạy ngay dòng suy nghĩ chuẩn vai NPC (ví dụ Thầy Kiên, Linh Bạn Học, Anh Khoa IT...) trong khi chờ Gemini backend trả lời.
+  - **Lớp B (`Pre-warm AI Dynamic Pool`):** Backend bổ sung `POST /v1/cafe/npc/dynamic-lines` sinh biến thể thoại `<= 44` ký tự theo 6 kịch bản Quán Cafe (`cafe_greeting`, `deep60_pass`, `deep60_fail`, `break5m_ask`, `break5m_nag`, `milk_tea_hero`), Flutter nạp nền vào RAM cache lúc vào `CafePlayableStageCard` / `CafeQuestAndPactPanel` và xoay vòng không lặp câu liền kề.
+- **Kết quả kiểm chứng dev (Windows, `03/12/2026`):**
+  - `pytest -q tests/test_cafe_npc_gemini.py`: **4 passed, 0 failed**.
+  - `flutter analyze --no-pub`: **0 issues**; `flutter test --no-pub -j 1`: **234/234 PASS, 0 failed** (`4/4` test `T103`, `8/8` test `T097` xác nhận tương thích VSync `pumpAndSettle()`).
+  - `check_docs_links.py`: **PASS 873 Markdown files**; `check_task_records.py`: **Task records OK**.
+
 ## Cập nhật 03/12/2026 — T102: Tách biệt Setting App & Báo thức với Setting Game Quán Cafe
 
 - **Tab `Tôi` (`MeGuestScreen`) & Tab `Quán Cafe` (`CafeHubScreen`):** Trích xuất `CafeGameSettingsPanel` + `showCafeGameSettingsSheet` (`cafe_game_settings_panel.dart`) dùng chung cho cả 2 tab; tab `Tôi` chia rạch ròi khu `1. Cài đặt Ứng dụng (App & Báo thức)` (`me-app-settings-section`, kênh `STREAM_ALARM` độc lập) và `2. Cài đặt Game (Quán Cafe & Đấu trường)` (`me-game-settings-section`) kèm 3 nút lọc nhanh; tab `Quán Cafe` mở được bảng chỉnh 3 bus âm lượng + đồ họa/FPS/nhân vật ngay tại chỗ (`cafe-open-game-settings-sheet`).

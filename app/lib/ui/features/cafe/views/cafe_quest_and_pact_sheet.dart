@@ -4,16 +4,20 @@ import '../../../../domain/game/solo_training_question_bank.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/subject_catalog.dart';
+import '../../../../domain/services/cafe_npc_gateway.dart';
+import '../../../../domain/services/cafe_realtime_dialogue_service.dart';
 import '../../../../domain/services/cafe_subject_quiz_service.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
+import 'retro_typewriter_vietsub_box.dart';
 
 /// Mở hộp thoại/sheet **Bảng Nhiệm Vụ, Cảm Xúc & 3 Luồng Khế Ước Quán Cafe** (`T100`).
 Future<void> showCafeQuestAndPactSheet({
   required BuildContext context,
   required GuestWorkspaceViewModel viewModel,
+  CafeNpcGateway? cafeNpcGateway,
   String? initialSubjectCode,
   CafePactMode initialPactMode = CafePactMode.deep60,
   bool openPactRunnerTab = false,
@@ -35,6 +39,7 @@ Future<void> showCafeQuestAndPactSheet({
             padding: EdgeInsets.all(ctx.mc.space16),
             child: CafeQuestAndPactPanel(
               viewModel: viewModel,
+              cafeNpcGateway: cafeNpcGateway,
               initialSubjectCode: initialSubjectCode,
               initialPactMode: initialPactMode,
               initialTabIndex: openPactRunnerTab ? 1 : 0,
@@ -65,6 +70,7 @@ class CafeQuestAndPactPanel extends StatefulWidget {
   const CafeQuestAndPactPanel({
     super.key,
     required this.viewModel,
+    this.cafeNpcGateway,
     this.initialSubjectCode,
     this.initialPactMode = CafePactMode.deep60,
     this.initialTabIndex = 0,
@@ -72,6 +78,7 @@ class CafeQuestAndPactPanel extends StatefulWidget {
   });
 
   final GuestWorkspaceViewModel viewModel;
+  final CafeNpcGateway? cafeNpcGateway;
   final String? initialSubjectCode;
   final CafePactMode initialPactMode;
   final int initialTabIndex;
@@ -119,6 +126,21 @@ class _CafeQuestAndPactPanelState extends State<CafeQuestAndPactPanel> {
       SubjectCatalog.nameFor(_selectedSubjectCode),
       _selectedGradeLevel,
     );
+    final CafeNpcGateway? gw = widget.cafeNpcGateway;
+    if (gw is CafeDynamicLineGateway) {
+      CafeRealtimeDialogueService.instance.prewarmScenarios(
+        gateway: gw,
+        npcId: 'minh-barista',
+        gradeLevel: _selectedGradeLevel,
+        subjectCode: _selectedSubjectCode,
+      );
+      CafeRealtimeDialogueService.instance.prewarmScenarios(
+        gateway: gw,
+        npcId: 'linh-ban-hoc',
+        gradeLevel: _selectedGradeLevel,
+        subjectCode: _selectedSubjectCode,
+      );
+    }
   }
 
   String _speakerForMode(CafePactMode mode) => switch (mode) {
@@ -211,7 +233,13 @@ class _CafeQuestAndPactPanelState extends State<CafeQuestAndPactPanel> {
           _stage = _PactStage.resolved;
           _resolvedPassed = true;
           _speakerName = 'Minh Barista';
-          _bubbleLines = CafePactDialogues.groupHeroSuccessLines();
+          _bubbleLines = CafeRealtimeDialogueService.instance.nextDynamicLines(
+            npcId: 'minh-barista',
+            scenario: 'milk_tea_hero',
+            subjectCode: _selectedSubjectCode,
+            gradeLevel: _selectedGradeLevel,
+            subjectNameVi: SubjectCatalog.nameFor(_selectedSubjectCode),
+          );
         });
       } else {
         await widget.viewModel.setCharacterEmotion(CafeCharacterEmotion.relieved);
@@ -285,9 +313,12 @@ class _CafeQuestAndPactPanelState extends State<CafeQuestAndPactPanel> {
           _correctCount = nextCorrect;
           _stage = _PactStage.resolved;
           _resolvedPassed = true;
-          _bubbleLines = CafePactDialogues.deepPassedLines(
-            score.percent,
-            CafeEconomyState.deep60RewardCoins,
+          _bubbleLines = CafeRealtimeDialogueService.instance.nextDynamicLines(
+            npcId: 'thay-kien-toan',
+            scenario: 'deep60_pass',
+            subjectCode: _selectedSubjectCode,
+            gradeLevel: _selectedGradeLevel,
+            subjectNameVi: _activeSelection?.subjectNameVi,
           );
         });
       } else {
@@ -296,7 +327,13 @@ class _CafeQuestAndPactPanelState extends State<CafeQuestAndPactPanel> {
         setState(() {
           _correctCount = nextCorrect;
           _stage = _PactStage.deepFailedChoice;
-          _bubbleLines = CafePactDialogues.deepFailedLines(score.percent);
+          _bubbleLines = CafeRealtimeDialogueService.instance.nextDynamicLines(
+            npcId: 'thay-kien-toan',
+            scenario: 'deep60_fail',
+            subjectCode: _selectedSubjectCode,
+            gradeLevel: _selectedGradeLevel,
+            subjectNameVi: _activeSelection?.subjectNameVi,
+          );
         });
       }
       return;
@@ -538,37 +575,15 @@ class _CafeQuestAndPactPanelState extends State<CafeQuestAndPactPanel> {
             ),
             SizedBox(height: mc.space12),
 
-            // 2. Khung thoại Pixel <= 44 ký tự/dòng
-            Container(
-              key: const ValueKey<String>('cafe-pixel-dialogue-box'),
-              width: double.infinity,
-              padding: EdgeInsets.all(mc.space12),
-              decoration: BoxDecoration(
-                color: mc.night,
-                borderRadius: BorderRadius.circular(mc.radiusControl),
-                border: Border.all(color: mc.primary, width: 1.5),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    '$_speakerName · Cảm xúc: ${emotion.labelVi}',
-                    style: mc.captionStyle.copyWith(
-                      color: mc.sunriseSoft,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  SizedBox(height: mc.space4),
-                  for (final String line in _bubbleLines)
-                    Text(
-                      line,
-                      style: mc.bodyStyle.copyWith(
-                        color: mc.nightText,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                ],
-              ),
+            // 2. Khung thoại Pixel <= 44 ký tự/dòng (chạy chữ typewriter cổ điển)
+            RetroTypewriterVietsubBox(
+              boxKey: const ValueKey<String>('cafe-pixel-dialogue-box'),
+              speakerLabel: '$_speakerName · Cảm xúc: ${emotion.labelVi}',
+              lines: _bubbleLines,
+              reduceMotion: ws.cafeSettings.reduceMotion,
+              borderColor: mc.primary,
+              speakerColor: mc.sunriseSoft,
+              maxLines: 2,
             ),
             SizedBox(height: mc.space12),
 
@@ -983,7 +998,14 @@ class _CafeQuestAndPactPanelState extends State<CafeQuestAndPactPanel> {
                     setState(() {
                       _nagIndex = (_nagIndex + 1) % 3;
                       _bubbleLines =
-                          CafePactDialogues.breakNaggingLines(_nagIndex);
+                          CafeRealtimeDialogueService.instance.nextDynamicLines(
+                        npcId: 'linh-ban-hoc',
+                        scenario: 'break5m_nag',
+                        subjectCode: _selectedSubjectCode,
+                        gradeLevel: _selectedGradeLevel,
+                        subjectNameVi:
+                            SubjectCatalog.nameFor(_selectedSubjectCode),
+                      );
                     });
                   },
                 ),

@@ -55,3 +55,14 @@ Mỗi câu trả lời của cả 14 NPC đều đi qua **cấu trúc 3 phần r
 | `co-ha-dia` | Cô Hà | `DIA_LY` | `cô – em` | Thực tế vùng miền: kiểm **đơn vị bảng số liệu** (`%`, `nghìn tấn`), chọn **Đường / Tròn / Miền** |
 | `anh-khoa-it` | Anh Khoa IT | `TIN_HOC` | `anh – bạn` | Thẳng thắn kiểu dev: kiểm **edge case `N=0, 1`**, độ phức tạp `O(n)`, trace biến vòng lặp/SQL |
 | `coach-an-dgnl` | Coach An | `DGNL` | `Coach – bạn` | Tốc độ 30s/câu: đọc **câu hỏi cuối trước**, loại đáp án tuyệt đối hóa (`luôn luôn`, `tất cả`) |
+
+## 3. Thoại AI realtime Zero-Delay & Retro Typewriter Vietsub (T103)
+
+Để tránh lặp lời thoại tĩnh nhàm chán mà vẫn giữ phản hồi `0ms` trên UI mobile/offline:
+
+1. **Lớp A (`0ms Instant Speculative Starter` — `CafeRealtimeDialogueService.buildInstantPendingLine`):** Ngay khi học sinh gửi câu hỏi/ảnh bài tập trong `CafeNpcDialogueDialog`, hộp thoại lập tức chạy chữ dòng suy nghĩ chuẩn vai NPC (ví dụ Thầy Kiên Toán: *"Thầy đang đọc đề trong ảnh em vừa gửi..."*, Linh Bạn Học: *"Đợi tớ 1 nhịp mở vở nháp xem cùng cậu nha!"*) trong khi `askNpc` gọi Gemini chạy song song.
+2. **Lớp B (`Pre-warm AI Dynamic Pool` — `POST /v1/cafe/npc/dynamic-lines` + `CafeDynamicLineGateway`):** Backend cung cấp endpoint `/v1/cafe/npc/dynamic-lines` sinh sẵn biến thể lời thoại ngắn (`<= 44` ký tự/dòng) cho các kịch bản `cafe_greeting`, `deep60_pass`, `deep60_fail`, `break5m_ask`, `break5m_nag`, `milk_tea_hero`; Flutter tự động nạp nền vào cache RAM (`prewarmScenarios`) lúc vào sân chơi Cafe hoặc mở Bảng Khế ước và xoay vòng không lặp câu liền kề (`nextDynamicLines`), có pool dự phòng nhiều biến thể theo vai nếu offline/HTTP lỗi.
+3. **Animation Vietsub game cổ (`RetroTypewriterVietsubBox`):**
+   - Chiếu chữ từng ký tự (~24ms/ký tự) với con trỏ `▌` khi đang gõ và mũi tên `▼` khi hoàn tất câu 2 dòng chuẩn pixel (`<= 44` ký tự/dòng).
+   - Chạm vào hộp thoại để hiện ngay lập tức toàn bộ câu (`onTap` reveal); tự hủy timer đúng lúc kết thúc và `dispose()` để không rò rỉ tài nguyên.
+   - Khi bật **Giảm chuyển động (`reduceMotion`)** trong Cài đặt Game hoặc `MediaQuery.disableAnimations`, hộp thoại bỏ qua animation gõ và hiện 100% nội dung ngay ở frame đầu.

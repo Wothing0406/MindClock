@@ -12,3 +12,20 @@ abstract interface class CafeNpcGateway {
     String? imageBase64,
   });
 }
+
+/// Hợp đồng mở rộng sinh/cache sẵn pool lời thoại ngắn cho từng kịch bản Quán Cafe.
+abstract interface class CafeDynamicLineGateway implements CafeNpcGateway {
+  Future<Map<String, List<String>>> fetchDynamicLines({
+    required String npcId,
+    String? gradeLevel,
+    String? subjectCode,
+    List<String> scenarios = const <String>[
+      'cafe_greeting',
+      'deep60_pass',
+      'deep60_fail',
+      'break5m_ask',
+      'break5m_nag',
+      'milk_tea_hero',
+    ],
+  });
+}

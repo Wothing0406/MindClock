@@ -226,3 +226,99 @@ def test_tc03_all_14_npcs_distinct_fallback_and_3step_prompt(tmp_path) -> None:
         assert len(replies) == 14
         assert len(captured_prompts) >= 14
         assert all('LOGIC TRẢ LỜI 3 BƯỚC THEO TÍNH CÁCH' in p for p in captured_prompts)
+
+
+def test_t103_dynamic_lines_gemini_and_fallback(tmp_path) -> None:
+    def ok_handler(request: httpx.Request) -> httpx.Response:
+        _ = request
+        payload = {
+            'linesByScenario': {
+                'cafe_greeting': [
+                    'Mẻ espresso vừa ra lò, vô bàn thôi bạn!',
+                    'Hôm nay chiến Toán hay Lý để mình pha nhé?',
+                ],
+                'deep60_pass': [
+                    'Chắc tay đấy! +15 Xu Cafe qua ải gọn bưng!',
+                    'Vượt 60% mượt ghê, nhận nóng +15 Xu nha!',
+                ],
+                'break5m_nag': [
+                    '3 Xu bánh sừng bò không thì tớ hỏi miết á!',
+                    'Này, đáp án B trông hơi sai sai nha cậu!',
+                ],
+            }
+        }
+        return httpx.Response(
+            200,
+            json={
+                'candidates': [
+                    {'content': {'parts': [{'text': json.dumps(payload, ensure_ascii=False)}]}}
+                ]
+            },
+        )
+
+    ok_dir = tmp_path / 'ok'
+    ok_dir.mkdir(parents=True, exist_ok=True)
+    app_ok = create_app(
+        _settings(ok_dir),
+        gemini_factory=lambda s: GeminiService(s, transport=httpx.MockTransport(ok_handler)),
+    )
+    headers = {'Authorization': 'Bearer dev:user_dynamic_1'}
+
+    with TestClient(app_ok) as client:
+        r404 = client.post(
+            '/v1/cafe/npc/dynamic-lines',
+            headers=headers,
+            json={'npcId': 'npc-ao', 'scenarios': ['cafe_greeting']},
+        )
+        assert r404.status_code == 404
+
+        r_ok = client.post(
+            '/v1/cafe/npc/dynamic-lines',
+            headers=headers,
+            json={
+                'npcId': 'minh-barista',
+                'gradeLevel': 'Lớp 12',
+                'subjectCode': 'TOAN',
+                'scenarios': ['cafe_greeting', 'deep60_pass', 'break5m_nag'],
+            },
+        )
+        assert r_ok.status_code == 200
+        body = r_ok.json()
+        assert body['isFallback'] is False
+        assert body['npcId'] == 'minh-barista'
+        assert set(body['linesByScenario'].keys()) == {
+            'cafe_greeting',
+            'deep60_pass',
+            'break5m_nag',
+        }
+        for lines in body['linesByScenario'].values():
+            assert len(lines) >= 2
+            assert all(0 < len(line) <= 44 for line in lines)
+
+    def fail_handler(request: httpx.Request) -> httpx.Response:
+        _ = request
+        return httpx.Response(503, json={'error': 'overload'})
+
+    fb_dir = tmp_path / 'fb'
+    fb_dir.mkdir(parents=True, exist_ok=True)
+    app_fb = create_app(
+        _settings(fb_dir),
+        gemini_factory=lambda s: GeminiService(s, transport=httpx.MockTransport(fail_handler)),
+    )
+    with TestClient(app_fb) as client:
+        r_fb = client.post(
+            '/v1/cafe/npc/dynamic-lines',
+            headers=headers,
+            json={
+                'npcId': 'linh-ban-hoc',
+                'gradeLevel': 'Lớp 11',
+                'subjectCode': 'HOA_HOC',
+                'scenarios': ['deep60_pass', 'break5m_nag', 'milk_tea_hero'],
+            },
+        )
+        assert r_fb.status_code == 200
+        fb_body = r_fb.json()
+        assert fb_body['isFallback'] is True
+        assert len(fb_body['linesByScenario']['break5m_nag']) >= 2
+        for lines in fb_body['linesByScenario'].values():
+            assert all(0 < len(line) <= 44 for line in lines)

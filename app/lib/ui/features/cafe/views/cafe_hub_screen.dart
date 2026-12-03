@@ -148,7 +148,10 @@ class CafeHubScreen extends StatelessWidget {
           ),
           SizedBox(height: mc.space16),
           if (workspaceViewModel != null) ...<Widget>[
-            _CafeEconomyAndQuestCard(viewModel: workspaceViewModel!),
+            _CafeEconomyAndQuestCard(
+              viewModel: workspaceViewModel!,
+              cafeNpcGateway: cafeNpcGateway,
+            ),
             SizedBox(height: mc.space16),
           ],
           CafePlayableStageCard(
@@ -165,6 +168,7 @@ class CafeHubScreen extends StatelessWidget {
                 showCafeQuestAndPactSheet(
                   context: context,
                   viewModel: workspaceViewModel!,
+                  cafeNpcGateway: cafeNpcGateway,
                   initialPactMode: zone.id.contains('group')
                       ? CafePactMode.milkTeaGroupFund
                       : CafePactMode.deep60,
@@ -235,9 +239,13 @@ class CafeHubScreen extends StatelessWidget {
 }
 
 class _CafeEconomyAndQuestCard extends StatelessWidget {
-  const _CafeEconomyAndQuestCard({required this.viewModel});
+  const _CafeEconomyAndQuestCard({
+    required this.viewModel,
+    this.cafeNpcGateway,
+  });
 
   final GuestWorkspaceViewModel viewModel;
+  final CafeNpcGateway? cafeNpcGateway;
 
   @override
   Widget build(BuildContext context) {
@@ -295,6 +303,7 @@ class _CafeEconomyAndQuestCard extends StatelessWidget {
                     onPressed: () => showCafeQuestAndPactSheet(
                       context: context,
                       viewModel: viewModel,
+                      cafeNpcGateway: cafeNpcGateway,
                       openPactRunnerTab: false,
                     ),
                   ),
@@ -307,6 +316,7 @@ class _CafeEconomyAndQuestCard extends StatelessWidget {
                     onPressed: () => showCafeQuestAndPactSheet(
                       context: context,
                       viewModel: viewModel,
+                      cafeNpcGateway: cafeNpcGateway,
                       initialPactMode: CafePactMode.milkTeaGroupFund,
                       openPactRunnerTab: true,
                     ),

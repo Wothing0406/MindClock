@@ -1089,3 +1089,185 @@ class GeminiService:
             )
         except Exception:
             return _fallback_result('gemini-fallback')
+
+    async def generate_cafe_dynamic_lines(
+        self,
+        *,
+        npc: CafeNpcSpec,
+        grade_level: str,
+        subject_code: str | None,
+        scenarios: list[str],
+    ) -> tuple[dict[str, list[str]], str, bool]:
+        """Sinh pool thoại ngắn <=44 ký tự/dòng cho NPC Quán Cafe để cache & xoay vòng tức thì."""
+
+        allowed_scenarios = (
+            'cafe_greeting',
+            'deep60_pass',
+            'deep60_fail',
+            'break5m_ask',
+            'break5m_nag',
+            'milk_tea_hero',
+        )
+        requested = [
+            s.strip()
+            for s in scenarios
+            if isinstance(s, str) and s.strip() in allowed_scenarios
+        ]
+        if not requested:
+            requested = list(allowed_scenarios)
+        subj_label = (subject_code or npc.subject_code or 'THPT').strip()
+
+        def _clip_line_44(raw: str) -> str:
+            words = str(raw or '').strip().split()
+            if not words:
+                return ''
+            out = ''
+            for word in words:
+                cand = f'{out} {word}'.strip() if out else word
+                if len(cand) <= 44:
+                    out = cand
+                else:
+                    break
+            if not out:
+                return words[0][:44]
+            return out
+
+        def _build_fallback_pool() -> dict[str, list[str]]:
+            if npc.npc_id == 'linh-ban-hoc':
+                bank = {
+                    'cafe_greeting': [
+                        f'Cậu mở bàn {subj_label} ({grade_level}) đi!',
+                        'Tớ ngồi bàn bên nhé, hết 25p đố vui!',
+                    ],
+                    'deep60_pass': [
+                        'Quá đỉnh luôn! +15 Xu vào ví gọn ơ!',
+                        'Chắc kiến thức rồi đó, nghỉ tí nào!',
+                    ],
+                    'deep60_fail': [
+                        'Thiếu xíu nữa à, thử 1 câu gỡ nha!',
+                        'Hay mời Bạc Xỉu 5 Xu để nạp lại sức?',
+                    ],
+                    'break5m_ask': [
+                        'Cậu ơi cứu tớ 1 câu 30s với nào!',
+                        f'Giúp câu {subj_label} nhanh rồi nghỉ nhé!',
+                    ],
+                    'break5m_nag': [
+                        'Ơ kìa, đáp án B nghe cứ sai sai á...',
+                        '3 Xu bánh sừng bò không thì tớ hỏi tiếp!',
+                        'Tớ vẫn ngó tờ nháp của cậu đó nha!',
+                    ],
+                    'milk_tea_hero': [
+                        'Cậu gánh cả bàn đỉnh chóp luôn đó!',
+                        'Quỹ trà sữa còn nguyên, thêm +6 Xu!',
+                    ],
+                }
+            elif npc.npc_id == 'thay-kien-toan':
+                bank = {
+                    'cafe_greeting': [
+                        f'Chào em, cùng thầy chốt 1 dạng {subj_label}!',
+                        f'Mở vở nháp {grade_level} ra trước nào.',
+                    ],
+                    'deep60_pass': [
+                        'Chắc tay đấy! +15 Xu Cafe qua ải gọn.',
+                        'Khung bước chuẩn rồi, giữ nhịp này nhé.',
+                    ],
+                    'deep60_fail': [
+                        'Hụt mốc 60% rồi, giải gỡ 1 câu nhé?',
+                        'Hoặc khao 5 Xu Bạc Xỉu rồi ôn lại.',
+                    ],
+                    'break5m_ask': [
+                        'Thầy đố nhanh 1 câu kiểm tra phản xạ!',
+                        f'Xong 1 câu {subj_label} rồi hẵng nghỉ.',
+                    ],
+                    'break5m_nag': [
+                        'Coi kỹ điều kiện trước khi chọn đáp án!',
+                        'Chưa gỡ câu này là thầy nhắc tiếp đó.',
+                    ],
+                    'milk_tea_hero': [
+                        'Cứu bàn ngoạn mục! Thưởng thêm +6 Xu.',
+                        'Đồng đội vững thế này quỹ mới an toàn!',
+                    ],
+                }
+            else:
+                bank = {
+                    'cafe_greeting': [
+                        _clip_line_44(npc.fallback_greeting_vi) or 'Chào bạn, mở bàn học nhé!',
+                        f'Hôm nay ôn {subj_label} ({grade_level}) ổn chứ?',
+                    ],
+                    'deep60_pass': [
+                        'Chắc tay đấy! +15 Xu Cafe qua bàn!',
+                        'Hoàn thành mốc 60% sạch sẽ luôn!',
+                    ],
+                    'deep60_fail': [
+                        'Hụt 60% rồi... Mời 5 Xu Bạc Xỉu nhé?',
+                        'Chọn giải gỡ 1 câu để bảo toàn chặng!',
+                    ],
+                    'break5m_ask': [
+                        'Nghỉ 5p! Cứu nhanh 1 câu 30 giây nhé?',
+                        f'Trợ giúp 1 câu {subj_label} nhận +5 Xu!',
+                    ],
+                    'break5m_nag': [
+                        '3 Xu bánh sừng bò hay nghe kể lể tiếp?',
+                        'Vào block mới là mình tự rút ngay nhé!',
+                    ],
+                    'milk_tea_hero': [
+                        'Gánh cực gắt! Quỹ bàn bảo toàn +6 Xu!',
+                        'Một câu chuẩn cứu nguyên chầu trà sữa!',
+                    ],
+                }
+            return {
+                s: [line for line in (_clip_line_44(x) for x in bank.get(s, [])) if line]
+                for s in requested
+            }
+
+        fallback_pool = _build_fallback_pool()
+        if not self._settings.has_gemini_key:
+            return fallback_pool, 'offline-dynamic-fallback', True
+
+        system_prompt = (
+            f'Bạn đang viết lời thoại game pixel 2D tiếng Việt cho NPC "{npc.name}" trong MindClock Study Cafe.\n'
+            f'Vai trò/xưng hô bắt buộc: {npc.speech_register}\n'
+            f'Logic trả lời: {npc.persona_logic_vi or npc.speech_register}\n'
+            'Quy tắc an toàn & style: Viết tự nhiên, hóm hỉnh học đường, KHÔNG chửi/nhục mạ/ép thức đêm, KHÔNG emoji.\n'
+            'Mỗi kịch bản viết ĐÚNG 2 câu ngắn gọn, MỖI CÂU TỐI ĐA 44 KÝ TỰ (tính cả khoảng trắng).\n'
+            'Chỉ trả về JSON hợp lệ dạng {"linesByScenario": {"<scenario>": ["<câu 1 <=44>", "<câu 2 <=44>"]}}.'
+        )
+        user_text = (
+            f'Học sinh: {grade_level} | Môn ưu tiên: {subj_label}\n'
+            f'Kịch bản cần sinh: {", ".join(requested)}\n'
+            'Giải thích ngắn kịch bản:\n'
+            '- cafe_greeting: câu chào mở đầu khi chạm NPC\n'
+            '- deep60_pass: chúc mừng qua ải >=60% nhận +15 Xu Cafe\n'
+            '- deep60_fail: dưới 60%, gợi ý giải gỡ 1 câu hoặc mời 5 Xu Bạc Xỉu\n'
+            '- break5m_ask: giờ nghỉ 5p nhờ giải nhanh 1 câu (+5 Xu)\n'
+            '- break5m_nag: giải sai nên vòi 3 Xu bánh sừng bò hoặc lèm bèm vui\n'
+            '- milk_tea_hero: đồng đội gánh 1 câu cứu Quỹ Trà Sữa cả bàn (+6 Xu)'
+        )
+        body = {
+            'systemInstruction': {'parts': [{'text': system_prompt}]},
+            'contents': [{'role': 'user', 'parts': [{'text': user_text}]}],
+            'generationConfig': {
+                'temperature': 0.72,
+                'maxOutputTokens': 520,
+                'responseMimeType': 'application/json',
+            },
+        }
+        try:
+            raw, used_model = await self._generate_with_fast_fallback(body)
+            parsed = _parse_json_object(_extract_candidate_text(raw) or '{}')
+            raw_map = parsed.get('linesByScenario')
+            if not isinstance(raw_map, dict):
+                return fallback_pool, f'{used_model}-empty', True
+            merged: dict[str, list[str]] = {}
+            for s in requested:
+                candidates = raw_map.get(s)
+                cleaned: list[str] = []
+                if isinstance(candidates, list):
+                    for item in candidates[:3]:
+                        clipped = _clip_line_44(str(item))
+                        if clipped and clipped not in cleaned:
+                            cleaned.append(clipped)
+                merged[s] = cleaned if cleaned else fallback_pool[s]
+            return merged, used_model, False
+        except Exception:
+            return fallback_pool, 'gemini-dynamic-fallback', True

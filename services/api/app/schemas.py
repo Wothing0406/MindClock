@@ -349,3 +349,21 @@ class CafeNpcAskRequest(ApiModel):
     recent_turns: list[CafeNpcTurnIn] = Field(default_factory=list, alias='recentTurns', max_length=6)
     image_base64: str | None = Field(default=None, alias='imageBase64', max_length=2800000)
 
+
+class CafeNpcDynamicLinesRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    npc_id: str = Field(alias='npcId', min_length=2, max_length=48)
+    grade_level: str | None = Field(default=None, alias='gradeLevel', max_length=40)
+    subject_code: str | None = Field(default=None, alias='subjectCode', max_length=32)
+    scenarios: list[str] = Field(
+        default_factory=lambda: [
+            'cafe_greeting',
+            'deep60_pass',
+            'deep60_fail',
+            'break5m_ask',
+            'break5m_nag',
+            'milk_tea_hero',
+        ],
+        max_length=8,
+    )
+

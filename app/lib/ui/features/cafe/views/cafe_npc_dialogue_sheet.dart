@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../domain/models/cafe_npc_models.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
+import '../../../../domain/services/cafe_realtime_dialogue_service.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import 'retro_typewriter_vietsub_box.dart';
 
 /// Mở hộp thoại hỏi đáp Gemini AI + Vietsub 2 dòng chuẩn pixel cho 1 NPC Quán Cafe.
 Future<void> showCafeNpcDialogueDialog({
@@ -18,6 +20,7 @@ Future<void> showCafeNpcDialogueDialog({
   MediaPickerGateway? mediaPickerGateway,
   String? gradeLevel,
   bool isAuthenticated = false,
+  bool reduceMotion = false,
 }) {
   return showDialog<void>(
     context: context,
@@ -29,6 +32,7 @@ Future<void> showCafeNpcDialogueDialog({
         mediaPickerGateway: mediaPickerGateway,
         gradeLevel: gradeLevel,
         isAuthenticated: isAuthenticated,
+        reduceMotion: reduceMotion,
       );
     },
   );
@@ -42,6 +46,7 @@ class CafeNpcDialogueDialog extends StatefulWidget {
     this.mediaPickerGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
+    this.reduceMotion = false,
   });
 
   final CafeNpcProfile npc;
@@ -49,6 +54,7 @@ class CafeNpcDialogueDialog extends StatefulWidget {
   final MediaPickerGateway? mediaPickerGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
+  final bool reduceMotion;
 
   @override
   State<CafeNpcDialogueDialog> createState() => _CafeNpcDialogueDialogState();
@@ -67,15 +73,27 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
   @override
   void initState() {
     super.initState();
+    final List<String> dynamicIntro =
+        CafeRealtimeDialogueService.instance.nextDynamicLines(
+      npcId: widget.npc.npcId,
+      scenario: 'cafe_greeting',
+      subjectCode: widget.npc.subjectCode,
+      gradeLevel: widget.gradeLevel,
+      subjectNameVi: widget.npc.subjectCode,
+    );
     final String intro = widget.npc.subjectCode != null
         ? 'Chào bạn! Mình là ${widget.npc.name} (${widget.npc.subjectCode}). Bạn đang vướng bước nào cứ hỏi nhé.'
         : 'Chào bạn! Mình là ${widget.npc.name}. Bạn muốn chọn bàn học hay cần gợi ý nhịp học?';
+    final List<String> initialLines =
+        widget.gateway is CafeDynamicLineGateway && dynamicIntro.isNotEmpty
+            ? dynamicIntro
+            : wrapPixelVietsubLines(intro);
     _latestResult = CafeNpcAskResult(
       npcId: widget.npc.npcId,
       npcName: widget.npc.name,
       subjectCode: widget.npc.subjectCode,
       replyTextVi: intro,
-      vietsubLines: wrapPixelVietsubLines(intro),
+      vietsubLines: initialLines,
       followUpHintVi: widget.npc.speechRegister,
       expression: widget.npc.defaultExpression,
       gesture: widget.npc.defaultGesture,
@@ -84,6 +102,15 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
       modelVersion: 'greeting',
       isFallback: true,
     );
+    if (widget.gateway is CafeDynamicLineGateway) {
+      CafeRealtimeDialogueService.instance.prewarmScenarios(
+        gateway: widget.gateway,
+        npcId: widget.npc.npcId,
+        gradeLevel: widget.gradeLevel,
+        subjectCode: widget.npc.subjectCode,
+        scenarios: const <String>['cafe_greeting'],
+      );
+    }
   }
 
   @override
@@ -147,6 +174,12 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
         .map((_NpcMessageEntry m) => CafeNpcTurn(role: m.role, contentVi: m.text))
         .toList();
 
+    final List<String> instantThinkingLines =
+        CafeRealtimeDialogueService.instance.buildInstantPendingLine(
+      npc: widget.npc,
+      subjectCode: widget.npc.subjectCode,
+      hasImage: b64ToSend != null,
+    );
     setState(() {
       _sending = true;
       _errorText = null;
@@ -154,6 +187,20 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
       if (preset == null) {
         _questionController.clear();
       }
+      _latestResult = CafeNpcAskResult(
+        npcId: widget.npc.npcId,
+        npcName: widget.npc.name,
+        subjectCode: widget.npc.subjectCode,
+        replyTextVi: instantThinkingLines.join(' '),
+        vietsubLines: instantThinkingLines,
+        followUpHintVi: 'Đang lấy phản hồi realtime từ ${widget.npc.name}...',
+        expression: 'thinking',
+        gesture: 'talk',
+        voiceProfile: widget.npc.voiceProfile,
+        signatureChime: widget.npc.signatureChime,
+        modelVersion: 'instant-pending',
+        isFallback: false,
+      );
     });
 
     try {
@@ -286,53 +333,18 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      // Hộp thoại Vietsub pixel 2 dòng theo đặc tả thoại ngắn 2D
-                      Container(
-                        key: const ValueKey<String>('cafe-npc-vietsub-box'),
-                        width: double.infinity,
-                        padding: EdgeInsets.all(mc.space12),
-                        decoration: BoxDecoration(
-                          color: mc.night,
-                          borderRadius: BorderRadius.circular(mc.radiusControl),
-                          border: Border.all(color: mc.sunrise, width: 1.5),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Wrap(
-                              spacing: mc.space8,
-                              runSpacing: mc.space4,
-                              children: <Widget>[
-                                Text(
-                                  'Biểu cảm: ${active.expression} · Cử chỉ: ${active.gesture}',
-                                  style: mc.captionStyle.copyWith(
-                                    color: mc.sunrise,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                if (active.signatureChime.isNotEmpty)
-                                  Text(
-                                    'Chime: ${widget.npc.signatureMotif}',
-                                    style: mc.captionStyle.copyWith(
-                                      color: mc.nightText.withValues(alpha: 0.72),
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            SizedBox(height: mc.space8),
-                            for (final String line in active.vietsubLines.take(2))
-                              Text(
-                                line,
-                                style: mc.bodyStrongStyle.copyWith(
-                                  color: mc.nightText,
-                                  fontSize: 15,
-                                  height: 1.35,
-                                ),
-                              ),
-                          ],
-                        ),
+                      // Hộp thoại Vietsub pixel 2 dòng chạy chữ game cổ (SNES/GBA typewriter)
+                      RetroTypewriterVietsubBox(
+                        boxKey: const ValueKey<String>('cafe-npc-vietsub-box'),
+                        speakerLabel:
+                            'Biểu cảm: ${active.expression} · Cử chỉ: ${active.gesture}',
+                        badgeText: active.signatureChime.isNotEmpty
+                            ? 'Chime: ${widget.npc.signatureMotif}'
+                            : null,
+                        lines: active.vietsubLines.take(2).toList(),
+                        reduceMotion: widget.reduceMotion,
+                        borderColor: mc.sunrise,
+                        speakerColor: mc.sunrise,
                       ),
                       SizedBox(height: mc.space8),
                       if (widget.npc.speechRegister.isNotEmpty) ...<Widget>[

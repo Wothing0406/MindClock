@@ -56,6 +56,7 @@ from app.services.speech_service import reserve_speech, synthesize_reply
 from app.schemas import (
     AlarmUpsertRequest,
     CafeNpcAskRequest,
+    CafeNpcDynamicLinesRequest,
     ConsentUpdateRequest,
     DailyReportSubmitRequest,
     FriendRequestCreate,
@@ -3104,6 +3105,39 @@ def create_v1_router(
             'signatureChime': npc.signature_chime,
             'modelVersion': result.model_version,
             'isFallback': result.is_fallback,
+        }
+
+    @router.post('/cafe/npc/dynamic-lines')
+    async def generate_cafe_npc_dynamic_lines_endpoint(
+        payload: CafeNpcDynamicLinesRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+    ) -> dict[str, Any]:
+        npc = get_cafe_npc(payload.npc_id)
+        if npc is None:
+            raise _api_error(
+                404,
+                'CAFE_NPC_NOT_FOUND',
+                f'Không tìm thấy NPC Quán Cafe "{payload.npc_id}".',
+            )
+        gemini = _get_gemini(settings)
+        grade_level = (payload.grade_level or principal.user.grade_band or 'Lớp 11').strip()
+        lines_by_scenario, model_version, is_fallback = (
+            await gemini.generate_cafe_dynamic_lines(
+                npc=npc,
+                grade_level=grade_level,
+                subject_code=payload.subject_code,
+                scenarios=payload.scenarios,
+            )
+        )
+        return {
+            'npcId': npc.npc_id,
+            'npcName': npc.name,
+            'gradeLevel': grade_level,
+            'subjectCode': payload.subject_code or npc.subject_code,
+            'linesByScenario': lines_by_scenario,
+            'modelVersion': model_version,
+            'isFallback': is_fallback,
         }
 
     return router

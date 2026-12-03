@@ -2,7 +2,8 @@ import '../../domain/models/cafe_npc_models.dart';
 import '../../domain/services/cafe_npc_gateway.dart';
 
 /// Gateway offline/debug đầy đủ 14 NPC Quán Cafe MindClock (không chứa API key).
-class DebugFixtureCafeNpcGateway implements CafeNpcGateway {
+class DebugFixtureCafeNpcGateway
+    implements CafeNpcGateway, CafeDynamicLineGateway {
   const DebugFixtureCafeNpcGateway();
 
   static const List<CafeNpcProfile> catalog = <CafeNpcProfile>[
@@ -317,5 +318,120 @@ class DebugFixtureCafeNpcGateway implements CafeNpcGateway {
       modelVersion: 'offline-persona-fallback',
       isFallback: true,
     );
+  }
+
+  @override
+  Future<Map<String, List<String>>> fetchDynamicLines({
+    required String npcId,
+    String? gradeLevel,
+    String? subjectCode,
+    List<String> scenarios = const <String>[
+      'cafe_greeting',
+      'deep60_pass',
+      'deep60_fail',
+      'break5m_ask',
+      'break5m_nag',
+      'milk_tea_hero',
+    ],
+  }) async {
+    final CafeNpcProfile npc = findById(npcId);
+    final String grade = (gradeLevel ?? '').trim().isNotEmpty
+        ? gradeLevel!.trim()
+        : 'THPT';
+    final String subj = (subjectCode ?? npc.subjectCode ?? 'THPT').trim();
+
+    Map<String, List<String>> pool;
+    if (npc.npcId == 'linh-ban-hoc') {
+      pool = <String, List<String>>{
+        'cafe_greeting': <String>[
+          'Cậu mở bàn $subj ($grade) đi nha!',
+          'Tớ ngồi bàn bên, hết 25p đố vui nhé!',
+        ],
+        'deep60_pass': <String>[
+          'Quá đỉnh luôn! +15 Xu vào ví gọn ơ!',
+          'Chắc kiến thức rồi đó, nghỉ tí nào!',
+        ],
+        'deep60_fail': <String>[
+          'Thiếu xíu nữa à, thử 1 câu gỡ nha!',
+          'Hay mời Bạc Xỉu 5 Xu để nạp lại sức?',
+        ],
+        'break5m_ask': <String>[
+          'Cậu ơi cứu tớ 1 câu 30s với nào!',
+          'Giúp câu $subj nhanh rồi nghỉ nhé!',
+        ],
+        'break5m_nag': const <String>[
+          'Ơ kìa, đáp án B nghe cứ sai sai á...',
+          '3 Xu bánh sừng bò không thì tớ hỏi tiếp!',
+          'Tớ vẫn ngó tờ nháp của cậu đó nha!',
+        ],
+        'milk_tea_hero': const <String>[
+          'Cậu gánh cả bàn đỉnh chóp luôn đó!',
+          'Quỹ trà sữa còn nguyên, thêm +6 Xu!',
+        ],
+      };
+    } else if (npc.npcId == 'thay-kien-toan') {
+      pool = <String, List<String>>{
+        'cafe_greeting': <String>[
+          'Chào em, cùng thầy chốt 1 dạng $subj!',
+          'Mở vở nháp $grade ra trước nào.',
+        ],
+        'deep60_pass': const <String>[
+          'Chắc tay đấy! +15 Xu Cafe qua ải gọn.',
+          'Khung bước chuẩn rồi, giữ nhịp này nhé.',
+        ],
+        'deep60_fail': const <String>[
+          'Hụt mốc 60% rồi, giải gỡ 1 câu nhé?',
+          'Hoặc khao 5 Xu Bạc Xỉu rồi ôn lại.',
+        ],
+        'break5m_ask': <String>[
+          'Thầy đố nhanh 1 câu kiểm tra phản xạ!',
+          'Xong 1 câu $subj rồi hẵng nghỉ.',
+        ],
+        'break5m_nag': const <String>[
+          'Coi kỹ điều kiện trước khi chọn đáp án!',
+          'Chưa gỡ câu này là thầy nhắc tiếp đó.',
+        ],
+        'milk_tea_hero': const <String>[
+          'Cứu bàn ngoạn mục! Thưởng thêm +6 Xu.',
+          'Đồng đội vững thế này quỹ mới an toàn!',
+        ],
+      };
+    } else {
+      pool = <String, List<String>>{
+        'cafe_greeting': <String>[
+          'Chào bạn! Cùng ${npc.name} ôn $subj ($grade)?',
+          'Chọn bàn Solo hay Quỹ Trà Sữa hôm nay?',
+        ],
+        'deep60_pass': const <String>[
+          'Chắc tay đấy! +15 Xu Cafe qua bàn!',
+          'Hoàn thành mốc 60% sạch sẽ luôn!',
+        ],
+        'deep60_fail': const <String>[
+          'Hụt 60% rồi... Mời 5 Xu Bạc Xỉu nhé?',
+          'Chọn giải gỡ 1 câu để bảo toàn chặng!',
+        ],
+        'break5m_ask': <String>[
+          'Nghỉ 5p! Cứu nhanh 1 câu 30 giây nhé?',
+          'Trợ giúp 1 câu $subj nhận +5 Xu!',
+        ],
+        'break5m_nag': const <String>[
+          '3 Xu bánh sừng bò hay nghe kể lể tiếp?',
+          'Vào block mới là mình tự rút ngay nhé!',
+        ],
+        'milk_tea_hero': const <String>[
+          'Gánh cực gắt! Quỹ bàn bảo toàn +6 Xu!',
+          'Một câu chuẩn cứu nguyên chầu trà sữa!',
+        ],
+      };
+    }
+
+    final Map<String, List<String>> out = <String, List<String>>{};
+    for (final String s in scenarios) {
+      final List<String>? items = pool[s];
+      if (items != null && items.isNotEmpty) {
+        out[s] = items;
+      }
+    }
+    return out;
   }
 }

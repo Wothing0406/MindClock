@@ -9,6 +9,7 @@ import '../../../../domain/cafe/cafe_movement_engine.dart';
 import '../../../../domain/models/cafe_npc_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
+import '../../../../domain/services/cafe_realtime_dialogue_service.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
@@ -75,8 +76,26 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
 
   Future<void> _loadNpcs() async {
     final List<CafeNpcProfile> fetched = await widget.npcGateway.listNpcs();
-    if (!mounted || fetched.isEmpty) return;
-    setState(() => _npcCatalog = fetched);
+    if (!mounted) return;
+    if (fetched.isNotEmpty) {
+      setState(() => _npcCatalog = fetched);
+    }
+    if (widget.npcGateway is CafeDynamicLineGateway) {
+      unawaited(
+        CafeRealtimeDialogueService.instance.prewarmScenarios(
+          gateway: widget.npcGateway,
+          npcId: 'minh-barista',
+          gradeLevel: widget.gradeLevel,
+        ),
+      );
+      unawaited(
+        CafeRealtimeDialogueService.instance.prewarmScenarios(
+          gateway: widget.npcGateway,
+          npcId: 'linh-ban-hoc',
+          gradeLevel: widget.gradeLevel,
+        ),
+      );
+    }
   }
 
   void _spawnAt(String mapId, String spawnId, {String? portalLatchId}) {
@@ -364,6 +383,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
       mediaPickerGateway: widget.mediaPickerGateway,
       gradeLevel: widget.gradeLevel,
       isAuthenticated: widget.isAuthenticated,
+      reduceMotion: widget.cafeSettings.reduceMotion,
     );
   }
 
