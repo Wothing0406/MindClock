@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
 import '../../../../domain/models/guest_workspace.dart';
@@ -21,6 +21,7 @@ class CafeHubScreen extends StatelessWidget {
     this.cafeNpcGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
+    this.onUpdateCafeSettings,
     this.onOpenStudySpace,
     this.onOpenSettingsTab,
   });
@@ -30,6 +31,7 @@ class CafeHubScreen extends StatelessWidget {
   final CafeNpcGateway? cafeNpcGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
+  final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
   final VoidCallback? onOpenStudySpace;
   final VoidCallback? onOpenSettingsTab;
 
@@ -66,6 +68,27 @@ class CafeHubScreen extends StatelessWidget {
                 label:
                     '${_qualityLabelVi(cafeSettings.graphicsQuality)} · ${cafeSettings.targetFps} FPS',
                 accentWarm: false,
+              ),
+              ActionChip(
+                key: const ValueKey<String>('cafe-quick-mute-toggle'),
+                backgroundColor:
+                    cafeSettings.audioMuted ? mc.sunriseSoft : mc.primarySoft,
+                side: BorderSide(
+                  color: cafeSettings.audioMuted ? mc.sunrise : mc.primary,
+                ),
+                label: Text(
+                  cafeSettings.audioMuted
+                      ? 'Âm Cafe: Tắt'
+                      : 'BGM ${(cafeSettings.bgmVolume * 100).round()}% · SFX ${(cafeSettings.sfxVolume * 100).round()}%',
+                  style: mc.chipLabelStyle,
+                ),
+                onPressed: onUpdateCafeSettings != null
+                    ? () => onUpdateCafeSettings!(
+                          cafeSettings.copyWith(
+                            audioMuted: !cafeSettings.audioMuted,
+                          ),
+                        )
+                    : onOpenSettingsTab,
               ),
             ],
           ),

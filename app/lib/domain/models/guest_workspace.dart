@@ -5,13 +5,17 @@ import 'study_profile.dart';
 import 'timetable.dart';
 import 'wake_suggestion.dart';
 
-/// Cài đặt đồ họa 2D & nhân vật Quán Cafe lưu cục bộ (`V2-01`).
+/// Cài đặt đồ họa 2D, âm lượng 3 bus game & nhân vật Quán Cafe lưu cục bộ (`V2-01` + `T099`).
 class CafeGraphicsSettings {
   const CafeGraphicsSettings({
     this.graphicsQuality = 'medium',
     this.targetFps = 60,
     this.reduceMotion = false,
     this.cafeCharacterId = 'an-nhien',
+    this.bgmVolume = 0.65,
+    this.sfxVolume = 0.80,
+    this.voiceVolume = 0.85,
+    this.audioMuted = false,
   });
 
   /// Mức đồ họa: `low`, `medium`, `high`.
@@ -26,17 +30,49 @@ class CafeGraphicsSettings {
   /// Nhân vật đại diện trong Quán Cafe: `an-nhien` (Nữ) hoặc `gia-huy` (Nam).
   final String cafeCharacterId;
 
+  /// Âm lượng thanh kéo nhạc nền Lo-fi (`0.0..1.0`).
+  final double bgmVolume;
+
+  /// Âm lượng thanh kéo hiệu ứng (`0.0..1.0`).
+  final double sfxVolume;
+
+  /// Âm lượng thanh kéo thoại & nhạc hiệu NPC (`0.0..1.0`).
+  final double voiceVolume;
+
+  /// Tắt toàn bộ âm thanh Quán Cafe (không ảnh hưởng báo thức Android).
+  final bool audioMuted;
+
+  /// Trả về biên độ gain thực theo đường cong `slider^2` (khớp tai người) của bus `'bgm' | 'sfx' | 'voice'`.
+  double effectiveGainFor(String bus) {
+    if (audioMuted) return 0.0;
+    final double slider = switch (bus) {
+      'bgm' => bgmVolume,
+      'sfx' => sfxVolume,
+      'voice' => voiceVolume,
+      _ => 1.0,
+    }.clamp(0.0, 1.0);
+    return slider * slider;
+  }
+
   CafeGraphicsSettings copyWith({
     String? graphicsQuality,
     int? targetFps,
     bool? reduceMotion,
     String? cafeCharacterId,
+    double? bgmVolume,
+    double? sfxVolume,
+    double? voiceVolume,
+    bool? audioMuted,
   }) {
     return CafeGraphicsSettings(
       graphicsQuality: graphicsQuality ?? this.graphicsQuality,
       targetFps: targetFps ?? this.targetFps,
       reduceMotion: reduceMotion ?? this.reduceMotion,
       cafeCharacterId: cafeCharacterId ?? this.cafeCharacterId,
+      bgmVolume: (bgmVolume ?? this.bgmVolume).clamp(0.0, 1.0),
+      sfxVolume: (sfxVolume ?? this.sfxVolume).clamp(0.0, 1.0),
+      voiceVolume: (voiceVolume ?? this.voiceVolume).clamp(0.0, 1.0),
+      audioMuted: audioMuted ?? this.audioMuted,
     );
   }
 
@@ -45,6 +81,10 @@ class CafeGraphicsSettings {
         'targetFps': targetFps,
         'reduceMotion': reduceMotion,
         'cafeCharacterId': cafeCharacterId,
+        'bgmVolume': bgmVolume,
+        'sfxVolume': sfxVolume,
+        'voiceVolume': voiceVolume,
+        'audioMuted': audioMuted,
       };
 
   factory CafeGraphicsSettings.fromJson(Map<String, dynamic> json) {
@@ -59,6 +99,10 @@ class CafeGraphicsSettings {
       reduceMotion: json['reduceMotion'] as bool? ?? false,
       cafeCharacterId:
           <String>{'an-nhien', 'gia-huy'}.contains(ch) ? ch : 'an-nhien',
+      bgmVolume: ((json['bgmVolume'] as num?)?.toDouble() ?? 0.65).clamp(0.0, 1.0),
+      sfxVolume: ((json['sfxVolume'] as num?)?.toDouble() ?? 0.80).clamp(0.0, 1.0),
+      voiceVolume: ((json['voiceVolume'] as num?)?.toDouble() ?? 0.85).clamp(0.0, 1.0),
+      audioMuted: json['audioMuted'] as bool? ?? false,
     );
   }
 }

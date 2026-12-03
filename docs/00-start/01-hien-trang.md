@@ -1,5 +1,14 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 03/12/2026 — T099: Cài đặt âm lượng 3 bus game & Bộ Asset Quán Cafe v2 bổ sung
+
+- **Cài đặt âm lượng Quán Cafe 3 bus tách biệt khỏi Báo thức (`CafeGraphicsSettings`, `MeGuestScreen`, `CafeHubScreen`):** Bổ sung `bgmVolume`, `sfxVolume`, `voiceVolume`, `audioMuted` cùng công thức gain bình phương (`slider * slider`) theo chuẩn [nguồn âm thanh & luật mix audio](../02-engineering/15-nguon-am-thanh-va-luat-mix-audio.md); trang bị 3 thanh trượt + 3 preset + công tắc Mute tại tab `Tôi` và chip tắt/bật nhanh trên tab `Quán Cafe`.
+- **Tổng hợp nguồn âm thanh thương mại an toàn:** Lập sổ [AUDIO_CREDITS.md](../../assets/cafe_v2/audio/AUDIO_CREDITS.md) đối chiếu `Kenney.nl CC0`, `OpenGameArt (CC0)`, `Pixabay Content License` và bộ WAV tự tổng hợp có sẵn trong `assets/cafe_v2/audio/`.
+- **Mở rộng bộ Asset `assets/cafe_v2/` (chưa đóng gói vào APK):** Hoàn thành cắt xuất RGBA 4x4 (16 frames, 5 clips, `export_engine` pass) cho **Gia Huy**, **Linh Bạn Học**, **Anh Khoa IT** cùng **8 vật phẩm mới** (`items/runtime_extra`) và **8 props nội thất 2.5D mới** (`props/runtime_ortho`). Các NPC còn lại tiếp tục dùng rig `rigs/runtime/` 29 frames đã đạt QA (`Ong Hoa Hoai Co` gặp `503 No capacity` khi tạo ảnh host_image cuối).
+- **Kết quả kiểm chứng dev (Windows, `03/12/2026`):**
+  - `flutter analyze --no-pub`: **0 issues**; `flutter test --no-pub -j 1`: **219/219 PASS, 0 failed**.
+  - `check_docs_links.py`: **PASS 841 Markdown files**; `check_task_records.py`: **Task records OK**.
+
 ## Cập nhật 03/12/2026 — T098: 2 chế độ thử thách báo thức, EXP theo độ khó, chuông ngoài & Profile gọn
 
 - **Hai chế độ thử thách + EXP theo độ khó (`AlarmChallengeStyle` & `_challenge_base_xp`):** Trên `AlarmConfigScreen`, khi chọn báo thức thử thách người dùng chọn thẳng `1 câu hỏi ngắn (+10 XP)` (`basic` → `mcq`) hoặc `1 đề ngắn (>= 70%) (+20 XP)` (`advanced` → `mini_quiz`); backend `v1.py` chấm và thưởng `10 / 15 / 20 XP` theo độ khó (`difficulty == 1 / 2 / >= 3` hoặc `mini_quiz`), đồng thời `profile_showcase_service.py` mở danh hiệu xứng theo XP (`Chiến binh Bình minh` 300, `Tinh anh Bạch Kim` 700, `Học Bá MindClock` 1500).

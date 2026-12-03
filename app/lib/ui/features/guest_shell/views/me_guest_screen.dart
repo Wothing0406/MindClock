@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../data/debug/debug_fixture_community_repository.dart';
 import '../../../../data/services/method_channel_media_picker_gateway.dart';
@@ -970,6 +970,105 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                         ),
                       ],
                     ),
+                    SizedBox(height: mc.space16),
+                    Text(
+                      'Âm lượng Quán Cafe & Game (tách khỏi báo thức)',
+                      key: const ValueKey<String>('me-audio-settings-section'),
+                      style: mc.bodyStrongStyle,
+                    ),
+                    SizedBox(height: mc.space4),
+                    Text(
+                      'Tắt hoặc giảm âm thanh game không làm tắt chuông báo thức sáng.',
+                      style: mc.captionStyle,
+                    ),
+                    SizedBox(height: mc.space8),
+                    MindClockButton(
+                      key: const ValueKey<String>('me-audio-mute-toggle'),
+                      label: cafePrefs.audioMuted
+                          ? 'Âm thanh Quán Cafe: Đang tắt (Chạm để bật)'
+                          : 'Âm thanh Quán Cafe: Đang bật (Chạm để tắt nhanh)',
+                      icon: cafePrefs.audioMuted
+                          ? MindClockIconKind.volumeOff
+                          : MindClockIconKind.volumeOn,
+                      variant: cafePrefs.audioMuted
+                          ? MindClockButtonVariant.secondary
+                          : MindClockButtonVariant.primary,
+                      onPressed: () => viewModel.saveCafeSettings(
+                        cafePrefs.copyWith(audioMuted: !cafePrefs.audioMuted),
+                      ),
+                    ),
+                    SizedBox(height: mc.space8),
+                    Wrap(
+                      spacing: mc.space8,
+                      runSpacing: mc.space8,
+                      children: <Widget>[
+                        ChoiceChip(
+                          key: const ValueKey<String>('me-audio-preset-silent'),
+                          label: const Text('Yên tĩnh 0%'),
+                          selected: cafePrefs.audioMuted,
+                          onSelected: (_) => viewModel.saveCafeSettings(
+                            cafePrefs.copyWith(audioMuted: true),
+                          ),
+                        ),
+                        ChoiceChip(
+                          key: const ValueKey<String>('me-audio-preset-soft'),
+                          label: const Text('Học nhẹ 45%'),
+                          selected: !cafePrefs.audioMuted &&
+                              (cafePrefs.bgmVolume - 0.45).abs() < 0.05,
+                          onSelected: (_) => viewModel.saveCafeSettings(
+                            cafePrefs.copyWith(
+                              audioMuted: false,
+                              bgmVolume: 0.45,
+                              sfxVolume: 0.55,
+                              voiceVolume: 0.70,
+                            ),
+                          ),
+                        ),
+                        ChoiceChip(
+                          key: const ValueKey<String>('me-audio-preset-balanced'),
+                          label: const Text('Rõ nét 85%'),
+                          selected: !cafePrefs.audioMuted &&
+                              (cafePrefs.bgmVolume - 0.65).abs() < 0.05 &&
+                              (cafePrefs.voiceVolume - 0.85).abs() < 0.05,
+                          onSelected: (_) => viewModel.saveCafeSettings(
+                            cafePrefs.copyWith(
+                              audioMuted: false,
+                              bgmVolume: 0.65,
+                              sfxVolume: 0.80,
+                              voiceVolume: 0.85,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: mc.space8),
+                    _AudioBusSliderRow(
+                      sliderKey: const ValueKey<String>('me-bgm-volume-slider'),
+                      label: 'Nhạc nền Lo-fi (BGM)',
+                      value: cafePrefs.bgmVolume,
+                      muted: cafePrefs.audioMuted,
+                      onChanged: (double v) => viewModel.saveCafeSettings(
+                        cafePrefs.copyWith(bgmVolume: v, audioMuted: false),
+                      ),
+                    ),
+                    _AudioBusSliderRow(
+                      sliderKey: const ValueKey<String>('me-sfx-volume-slider'),
+                      label: 'Hiệu ứng (SFX)',
+                      value: cafePrefs.sfxVolume,
+                      muted: cafePrefs.audioMuted,
+                      onChanged: (double v) => viewModel.saveCafeSettings(
+                        cafePrefs.copyWith(sfxVolume: v, audioMuted: false),
+                      ),
+                    ),
+                    _AudioBusSliderRow(
+                      sliderKey: const ValueKey<String>('me-voice-volume-slider'),
+                      label: 'Thoại & Nhạc hiệu NPC',
+                      value: cafePrefs.voiceVolume,
+                      muted: cafePrefs.audioMuted,
+                      onChanged: (double v) => viewModel.saveCafeSettings(
+                        cafePrefs.copyWith(voiceVolume: v, audioMuted: false),
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -1061,6 +1160,55 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _AudioBusSliderRow extends StatelessWidget {
+  const _AudioBusSliderRow({
+    required this.sliderKey,
+    required this.label,
+    required this.value,
+    required this.muted,
+    required this.onChanged,
+  });
+
+  final Key sliderKey;
+  final String label;
+  final double value;
+  final bool muted;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    final int pct = muted ? 0 : (value * 100).round();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            Expanded(child: Text(label, style: mc.captionStyle.copyWith(color: mc.ink))),
+            Text(
+              '$pct%',
+              style: mc.chipLabelStyle.copyWith(
+                color: muted ? mc.inkMuted : mc.primary,
+              ),
+            ),
+          ],
+        ),
+        Slider(
+          key: sliderKey,
+          value: value.clamp(0.0, 1.0),
+          min: 0.0,
+          max: 1.0,
+          divisions: 20,
+          activeColor: muted ? mc.outline : mc.primary,
+          inactiveColor: mc.outline,
+          onChanged: onChanged,
+        ),
+      ],
     );
   }
 }

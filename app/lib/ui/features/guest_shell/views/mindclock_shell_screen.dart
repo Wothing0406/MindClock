@@ -687,6 +687,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               cafeNpcGateway: widget.cafeNpcGateway,
               gradeLevel: widget.viewModel.profile.gradeLevel,
               isAuthenticated: widget.personalViewModel.authSession.isAuthenticated,
+              onUpdateCafeSettings: widget.viewModel.saveCafeSettings,
               onOpenStudySpace: widget.studyViewModel != null
                   ? () => setState(() => _stage = _GuestFlowStage.studySpace)
                   : null,

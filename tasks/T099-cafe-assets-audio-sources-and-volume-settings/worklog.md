@@ -1,0 +1,6 @@
+# Nhật ký thực hiện và vòng sửa T099
+
+| Vòng/ngày | Bước và bằng chứng | Giả thuyết nguyên nhân | Thay đổi | Test chạy lại | Kết luận/bước tiếp |
+| --- | --- | --- | --- | --- | --- |
+| 1 / 2026-12-03 | Gọi 5 `image-generator` đồng thời gây `503 No capacity`; chuyển sang tuần tự từng pack (`Gia Huy` 4x4, `Items` 4x2, `Props` 4x2, `Linh Bạn Học` 4x4, `Anh Khoa IT` 4x4) thành công; `Ông Hòa Hoài Cổ` gặp `503` lúc cuối | Quá tải đồng thời trên `gemini-3.1-flash-image` | Đóng gói hoàn chỉnh `gia-huy`, `linh-ban-hoc`, `anh-khoa-it` (16f x 5 clips) + 8 item mới + 8 prop mới (`extract_prop_pack.py`) | `qa: pass`, `export_engine`: `pass` (0 warnings; riêng `anh-khoa-it` re-run sửa lỗi rename lock Windows) | Đã cập nhật `assets/cafe_v2/manifest.json` |
+| 2 / 2026-12-03 | Hoàn thiện `AUDIO_CREDITS.md`, `docs/02-engineering/15-...`, mở rộng `CafeGraphicsSettings` 3 bus âm lượng + slider/preset/mute trên `MeGuestScreen` & `CafeHubScreen` | — | Sửa `guest_workspace.dart`, `me_guest_screen.dart`, `cafe_hub_screen.dart`, `mindclock_shell_screen.dart` | `flutter analyze`: `0 issues`; `flutter test --no-pub -j 1`: `219/219 passed`; `check_docs_links.py`: `PASS 841 files`; `check_task_records.py`: OK | Commit & push các file code/docs/task `T099` lên `origin/main` |
