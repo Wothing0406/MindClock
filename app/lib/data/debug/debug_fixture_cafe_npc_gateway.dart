@@ -74,7 +74,7 @@ class DebugFixtureCafeNpcGateway implements CafeNpcGateway {
       category: 'subject_expert',
       subjectCode: 'TIENG_ANH',
       zone: 'english_corner',
-      speechRegister: "Song ngữ Việt-Anh tự nhiên ('cô – bạn'), nhấn collocation & từ khóa đọc hiểu.",
+      speechRegister: "Trẻ trung song ngữ Anh–Việt ('chị – em'), soi time markers, chia thì & word form.",
       signatureMotif: 'Bright celesta two-note',
       defaultExpression: 'happy',
       defaultGesture: 'wave_hi',
@@ -168,6 +168,28 @@ class DebugFixtureCafeNpcGateway implements CafeNpcGateway {
   @override
   Future<List<CafeNpcProfile>> listNpcs() async => catalog;
 
+  static String _inferIntent(String q) {
+    final String lower = q.toLowerCase();
+    if (lower.contains('kiểm tra') ||
+        lower.contains('kiem tra') ||
+        lower.contains('đúng chưa') ||
+        lower.contains('dung chua') ||
+        lower.contains('sai') ||
+        lower.contains('đáp án') ||
+        lower.contains('dap an')) {
+      return 'check';
+    }
+    if (lower.contains('mẹo') ||
+        lower.contains('meo') ||
+        lower.contains('công thức') ||
+        lower.contains('cong thuc') ||
+        lower.contains('tóm tắt') ||
+        lower.contains('tom tat')) {
+      return 'formula';
+    }
+    return 'step';
+  }
+
   @override
   Future<CafeNpcAskResult> askNpc({
     required String npcId,
@@ -180,24 +202,105 @@ class DebugFixtureCafeNpcGateway implements CafeNpcGateway {
     final String gradeLabel =
         (gradeLevel == null || gradeLevel.trim().isEmpty) ? 'THPT' : gradeLevel;
     final String cleanQ = questionText.trim();
+    final String intent = _inferIntent(cleanQ);
+    final String photoNote =
+        (imageBase64 != null && imageBase64.trim().isNotEmpty)
+            ? '[Đã nhận ảnh đề] '
+            : '';
 
     final String reply = switch (npc.npcId) {
       'minh-barista' =>
-        'Mình đang giữ bàn cho bạn đây! Hỏi nhanh "$cleanQ" thì chọn bàn Solo 25p rồi nhấp nhẹ một ly nhé.',
-      'linh-ban-hoc' =>
-        'Tớ đọc kỹ phần "$cleanQ" rồi nè: cậu tách 1 ví dụ cụ thể ra nháp 3 phút trước khi chốt đáp án nha.',
+        '${photoNote}Mình giữ bàn sẵn cho bạn rồi! Về "$cleanQ", bạn chọn bàn Solo 25p hoặc mở Bảng Nhiệm Vụ để giữ nhịp nhé.',
+      'linh-ban-hoc' => intent == 'formula'
+          ? '${photoNote}Tớ ghi chú 1 ý cốt lõi cho "$cleanQ" nha: cậu viết tóm tắt 3 dòng công thức ra giấy nháp trước rồi đối chiếu!'
+          : '${photoNote}Tớ đọc phần "$cleanQ" rồi nè: cậu tách thử 1 ví dụ $gradeLabel nhỏ ra làm nháp 3 phút trước khi chốt đáp án nha.',
       'khoi-chuyen-sinh' =>
-        'Bọn mình sẵn sàng mở Cổng Song Song! Bạn kiểm tra lại bước mấu chốt của "$cleanQ" rồi sang sân Boss thử sức nhé.',
+        '${photoNote}Bọn mình đã lên đèn Cổng Song Song! Đội bạn chốt xong bước mấu chốt của "$cleanQ" là sang Sân Boss chiến được ngay.',
       'bao-thach-thuc' =>
-        'Trọng tài xác nhận: trước khi vào PvP với câu "$cleanQ", hai bên giải độc lập theo đúng rubric $gradeLabel.',
-      'ong-hoa-ngu-van' =>
-        'Ta nghe trò hỏi về "$cleanQ". Trò thử đọc chậm lại hình ảnh trung tâm và giọng điệu tác giả ở đoạn ấy xem.',
-      'anh-khoa-it' =>
-        'Case "$cleanQ" ($gradeLabel) này anh khuyên bạn check điều kiện biên và trace từng bước input/output trước nhé.',
-      'ms-vy-anh' =>
-        'Cô đọc câu hỏi rồi nè: trong "$cleanQ", bạn tìm từ khóa nối nghĩa (however/because) trước khi loại đáp án nhiễu nha.',
+        '${photoNote}Trọng tài xác nhận: với "$cleanQ" ($gradeLabel), hai bạn giải độc lập đúng rubric rồi mới mở thẻ bài công bằng nhé.',
+      'thay-kien-toan' => switch (intent) {
+          'check' =>
+            '${photoNote}Với Toán $gradeLabel, trước khi chốt "$cleanQ", em kiểm tra lại tập xác định/điều kiện biên và dấu đạo hàm trên từng khoảng nhé.',
+          'formula' =>
+            '${photoNote}Thầy nhắc em 2 chốt gốc cho "$cleanQ" ($gradeLabel): đặt điều kiện trước rồi viết công thức tổng quát ra đầu giấy nháp.',
+          _ =>
+            '${photoNote}Thầy tách bước 1 câu "$cleanQ" ($gradeLabel): em đặt điều kiện xác định rồi biến đổi vế phức tạp về 1 ẩn chung nhé.',
+        },
+      'ong-hoa-ngu-van' => switch (intent) {
+          'check' =>
+            '${photoNote}Ta đọc qua phần "$cleanQ" ($gradeLabel) rồi: trò xem lại xem luận điểm đã bám sát câu chữ trong ngữ liệu gốc hay mới suy diễn.',
+          'formula' =>
+            '${photoNote}Ta dặn trò phép nhớ bài $gradeLabel: mỗi khổ thơ hay trang văn chỉ cần neo 1 hình ảnh đắt giá và 1 biện pháp tu từ chủ chốt.',
+          _ =>
+            '${photoNote}Ta nghe trò hỏi về "$cleanQ" ($gradeLabel). Con thử gạch chân từ khóa nghệ thuật trong văn bản gốc trước khi triển khai ý nhé.',
+        },
+      'ms-vy-anh' => switch (intent) {
+          'check' =>
+            '${photoNote}Chị check câu "$cleanQ" ($gradeLabel) giúp em nè: em rà lại hòa hợp chủ-vị (S-V agreement) và thì theo time marker cuối câu nhé!',
+          'formula' =>
+            '${photoNote}Mẹo 10 giây của chị cho $gradeLabel: nhìn trước-sau chỗ trống xem cần Noun/Adj/Adv (word form), rồi mới check collocation!',
+          _ =>
+            '${photoNote}Step by step nha em! Với "$cleanQ" ($gradeLabel), chị gợi ý em gạch chân time marker và từ nối nghĩa (however/although) trước.',
+        },
+      'anh-hai-ly' => switch (intent) {
+          'check' =>
+            '${photoNote}Khoan chốt đáp án em ơi! Với "$cleanQ" ($gradeLabel), em check lại xem khối lượng/tần số góc/điện dung đã đổi về chuẩn SI (kg, m, s, F) chưa?',
+          'formula' =>
+            '${photoNote}Kinh nghiệm Vật lí $gradeLabel của anh: vẽ nhanh vector/sơ đồ lực rồi phân biệt giá trị cực đại (A, I0) với tức thời (x, i) là không nhầm.',
+          _ =>
+            '${photoNote}Với bài "$cleanQ" ($gradeLabel), anh gợi ý em đổi hết dữ kiện về hệ SI rồi chọn định luật bảo toàn hoặc hệ trục gắn vào vật trước.',
+        },
+      'chi-trang-hoa' => switch (intent) {
+          'check' =>
+            '${photoNote}Chị soát lại câu "$cleanQ" ($gradeLabel) nha: em kiểm tra hệ số cân bằng phương trình và tổng số mol e nhường - nhận đã khớp chưa?',
+          'formula' =>
+            '${photoNote}Mẹo Hóa $gradeLabel của chị: 80% bài tính nhanh sẽ ra ngay khi đặt Bảo toàn electron kết hợp Bảo toàn khối lượng (m_trước = m_sau).',
+          _ =>
+            '${photoNote}Chị hướng dẫn bước 1 cho "$cleanQ" ($gradeLabel): viết gọn sơ đồ chất đầu -> sản phẩm và tính ngay số mol các chất đề cho nhé.',
+        },
+      'anh-nam-sinh' =>
+        '${photoNote}Anh gợi ý nhẹ cho "$cleanQ" ($gradeLabel): em tách riêng từng cặp tính trạng/cơ chế (phiên mã hay dịch mã) rồi mới nhân xác suất nhé.',
+      'bac-minh-su' =>
+        '${photoNote}Bác gợi mở cho "$cleanQ" ($gradeLabel): cháu xếp sự kiện đúng trục Nguyên nhân -> Bước ngoặt -> Ý nghĩa lịch sử sẽ thấy mạch ngay.',
+      'co-ha-dia' =>
+        '${photoNote}Cô nhắc nhỏ cho "$cleanQ" ($gradeLabel): em nhìn kỹ đơn vị trên trục tung trước; tốc độ tăng trưởng vẽ Đường, cơ cấu ít năm vẽ Tròn!',
+      'anh-khoa-it' => switch (intent) {
+          'check' =>
+            '${photoNote}Anh debug hộ phần "$cleanQ" ($gradeLabel): bạn test lại các edge case N=0, N=1 hoặc vòng lặp off-by-one (< vs <=) chưa?',
+          'formula' =>
+            '${photoNote}Rule của anh cho Tin $gradeLabel: nhìn ràng buộc N trước — nếu N<=10^5 thì thuật toán O(n^2) chắc chắn TLE, phải xuống O(n log n).',
+          _ =>
+            '${photoNote}Case "$cleanQ" ($gradeLabel) này anh khuyên bạn trace tay input nhỏ (N=2..3) và kiểm tra điều kiện dừng của vòng lặp trước nhé.',
+        },
+      'coach-an-dgnl' =>
+        '${photoNote}30 giây bấm giờ ĐGNL! Với "$cleanQ", Coach khuyên bạn đọc câu hỏi cuối trước, rồi loại ngay đáp án chứa từ tuyệt đối ("tất cả/luôn luôn").',
       _ =>
-        'Về câu "$cleanQ" ($gradeLabel), bạn xác định đại lượng/dữ kiện đã cho trước rồi viết bước biến đổi đầu tiên ra nhé.',
+        '${photoNote}Về "$cleanQ" ($gradeLabel), bạn xác định dữ kiện gốc rồi viết bước 1 ra giấy nháp nhé.',
+    };
+
+    final String hint = switch (npc.npcId) {
+      'thay-kien-toan' =>
+        'Gửi thầy điều kiện xác định và dòng biến đổi thứ 1 của em nhé.',
+      'ong-hoa-ngu-van' =>
+        'Con nêu giúp ta 1 dẫn chứng nguyên văn từ đoạn trích nhé.',
+      'ms-vy-anh' =>
+        'Em thử gạch chân time marker rồi gửi chị xem phương án em nghiêng về nhé.',
+      'anh-hai-ly' =>
+        'Nêu giúp anh các đại lượng em đã quy đổi sang hệ SI nha.',
+      'chi-trang-hoa' =>
+        'Em viết giúp chị số mol e nhường/nhận hoặc chất kết tủa thu được nhé.',
+      'anh-nam-sinh' =>
+        'Em xác định bài hỏi kiểu gen, giao tử hay xác suất F2 nhé.',
+      'bac-minh-su' =>
+        'Cháu nhớ sự kiện này diễn ra ngay sau bước ngoặt nào không?',
+      'co-ha-dia' =>
+        'Em đọc giúp cô đơn vị của bảng số liệu (nghìn tấn hay %) nhé.',
+      'anh-khoa-it' =>
+        'Paste thử giá trị biến ở vòng lặp thứ 2 để anh trace phụ bạn nhé.',
+      'coach-an-dgnl' =>
+        'Thử loại 2 phương án nhiễu nhất rồi nhắn Coach đáp án còn lại trong 15s!',
+      _ =>
+        'Bạn có thể gửi tiếp bước làm vừa thử để ${npc.name} gợi ý bước kế tiếp.',
     };
 
     return CafeNpcAskResult(
@@ -206,8 +309,7 @@ class DebugFixtureCafeNpcGateway implements CafeNpcGateway {
       subjectCode: npc.subjectCode,
       replyTextVi: reply,
       vietsubLines: wrapPixelVietsubLines(reply),
-      followUpHintVi:
-          'Bạn có thể nói tiếp bước giải vừa thử để ${npc.name} gợi ý bước kế tiếp.',
+      followUpHintVi: hint,
       expression: npc.defaultExpression,
       gesture: npc.defaultGesture,
       voiceProfile: npc.voiceProfile,

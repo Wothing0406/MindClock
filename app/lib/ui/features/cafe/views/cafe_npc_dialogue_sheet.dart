@@ -1,7 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../../../domain/models/cafe_npc_models.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
+import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
@@ -11,6 +15,7 @@ Future<void> showCafeNpcDialogueDialog({
   required BuildContext context,
   required CafeNpcProfile npc,
   required CafeNpcGateway gateway,
+  MediaPickerGateway? mediaPickerGateway,
   String? gradeLevel,
   bool isAuthenticated = false,
 }) {
@@ -21,6 +26,7 @@ Future<void> showCafeNpcDialogueDialog({
       return CafeNpcDialogueDialog(
         npc: npc,
         gateway: gateway,
+        mediaPickerGateway: mediaPickerGateway,
         gradeLevel: gradeLevel,
         isAuthenticated: isAuthenticated,
       );
@@ -33,12 +39,14 @@ class CafeNpcDialogueDialog extends StatefulWidget {
     super.key,
     required this.npc,
     required this.gateway,
+    this.mediaPickerGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
   });
 
   final CafeNpcProfile npc;
   final CafeNpcGateway gateway;
+  final MediaPickerGateway? mediaPickerGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
 
@@ -51,6 +59,9 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
   final List<_NpcMessageEntry> _messages = <_NpcMessageEntry>[];
   CafeNpcAskResult? _latestResult;
   bool _sending = false;
+  bool _pickingPhoto = false;
+  String? _attachedPhotoName;
+  String? _attachedImageBase64;
   String? _errorText;
 
   @override
@@ -81,10 +92,57 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
     super.dispose();
   }
 
+  Future<void> _pickQuestionPhoto() async {
+    if (_pickingPhoto || _sending) return;
+    final MediaPickerGateway picker =
+        widget.mediaPickerGateway ?? const UnboundMediaPickerGateway();
+    setState(() {
+      _pickingPhoto = true;
+      _errorText = null;
+    });
+    final MediaPickResult res = await picker.pickAvatarImage();
+    if (!mounted) return;
+    if (!res.picked || res.localPath == null) {
+      setState(() {
+        _pickingPhoto = false;
+        if (!res.cancelled && res.errorMessageVi != null) {
+          _errorText = res.errorMessageVi;
+        }
+      });
+      return;
+    }
+
+    String? b64;
+    try {
+      final File file = File(res.localPath!);
+      if (file.existsSync() && file.lengthSync() <= 2 * 1024 * 1024) {
+        final List<int> bytes = file.readAsBytesSync();
+        if (bytes.isNotEmpty) {
+          b64 = base64Encode(bytes);
+        }
+      }
+    } catch (_) {
+      b64 = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _pickingPhoto = false;
+      _attachedPhotoName = res.displayName ?? 'anh_de_bai.jpg';
+      _attachedImageBase64 = b64;
+    });
+  }
+
   Future<void> _sendQuestion([String? preset]) async {
-    final String q = (preset ?? _questionController.text).trim();
+    final String rawQ = (preset ?? _questionController.text).trim();
+    final String q = (rawQ.isEmpty && _attachedPhotoName != null)
+        ? 'Nhờ gợi mở 1 bước bài trong ảnh $_attachedPhotoName.'
+        : rawQ;
     if (q.isEmpty || _sending) return;
 
+    final String displayUserMsg = _attachedPhotoName != null
+        ? '[Ảnh: $_attachedPhotoName] $q'
+        : q;
+    final String? b64ToSend = _attachedImageBase64;
     final List<CafeNpcTurn> history = _messages
         .map((_NpcMessageEntry m) => CafeNpcTurn(role: m.role, contentVi: m.text))
         .toList();
@@ -92,7 +150,7 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
     setState(() {
       _sending = true;
       _errorText = null;
-      _messages.add(_NpcMessageEntry(role: 'user', text: q));
+      _messages.add(_NpcMessageEntry(role: 'user', text: displayUserMsg));
       if (preset == null) {
         _questionController.clear();
       }
@@ -104,10 +162,13 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
         questionText: q,
         gradeLevel: widget.gradeLevel,
         recentTurns: history,
+        imageBase64: b64ToSend,
       );
       if (!mounted) return;
       setState(() {
         _sending = false;
+        _attachedPhotoName = null;
+        _attachedImageBase64 = null;
         _latestResult = res;
         _messages.add(_NpcMessageEntry(
           role: 'npc',
@@ -125,15 +186,19 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
   }
 
   List<String> _quickPromptsFor(CafeNpcProfile npc) {
+    final String grade = (widget.gradeLevel ?? '').trim().isNotEmpty
+        ? widget.gradeLevel!.trim()
+        : 'THPT';
     if (npc.category == 'service') {
       return const <String>[
         'Gợi ý chọn bàn Ngắt quãng 25p hay Chuyên sâu?',
-        'Vào Cổng Song Song đấu Boss cần chuẩn bị gì?',
+        'Kiểm tra quy tắc Quỹ Trà Sữa & Gánh bạn?',
       ];
     }
     return <String>[
-      'Gợi ý 1 bước giải dạng hay sai môn ${npc.subjectCode ?? "này"}?',
-      'Mẹo nhớ nhanh kiến thức cốt lõi hôm nay?',
+      'Gợi ý bước 1 dạng bài ${npc.subjectCode ?? "này"} ($grade)?',
+      'Mẹo nhớ công thức & tránh bẫy hay sai?',
+      'Kiểm tra giúp đáp án vừa làm sai chỗ nào?',
     ];
   }
 
@@ -215,61 +280,78 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                   ),
                 ],
               ),
-              SizedBox(height: mc.space12),
-              // Hộp thoại Vietsub pixel 2 dòng theo đặc tả thoại ngắn 2D
-              Container(
-                key: const ValueKey<String>('cafe-npc-vietsub-box'),
-                width: double.infinity,
-                padding: EdgeInsets.all(mc.space12),
-                decoration: BoxDecoration(
-                  color: mc.night,
-                  borderRadius: BorderRadius.circular(mc.radiusControl),
-                  border: Border.all(color: mc.sunrise, width: 1.5),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Wrap(
-                      spacing: mc.space8,
-                      runSpacing: mc.space4,
-                      children: <Widget>[
-                        Text(
-                          'Biểu cảm: ${active.expression} · Cử chỉ: ${active.gesture}',
-                          style: mc.captionStyle.copyWith(
-                            color: mc.sunrise,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (active.signatureChime.isNotEmpty)
-                          Text(
-                            'Chime: ${widget.npc.signatureMotif}',
-                            style: mc.captionStyle.copyWith(
-                              color: mc.nightText.withValues(alpha: 0.72),
-                              fontSize: 12,
-                            ),
-                          ),
-                      ],
-                    ),
-                    SizedBox(height: mc.space8),
-                    for (final String line in active.vietsubLines.take(2))
-                      Text(
-                        line,
-                        style: mc.bodyStrongStyle.copyWith(
-                          color: mc.nightText,
-                          fontSize: 15,
-                          height: 1.35,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
               SizedBox(height: mc.space8),
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
+                      // Hộp thoại Vietsub pixel 2 dòng theo đặc tả thoại ngắn 2D
+                      Container(
+                        key: const ValueKey<String>('cafe-npc-vietsub-box'),
+                        width: double.infinity,
+                        padding: EdgeInsets.all(mc.space12),
+                        decoration: BoxDecoration(
+                          color: mc.night,
+                          borderRadius: BorderRadius.circular(mc.radiusControl),
+                          border: Border.all(color: mc.sunrise, width: 1.5),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Wrap(
+                              spacing: mc.space8,
+                              runSpacing: mc.space4,
+                              children: <Widget>[
+                                Text(
+                                  'Biểu cảm: ${active.expression} · Cử chỉ: ${active.gesture}',
+                                  style: mc.captionStyle.copyWith(
+                                    color: mc.sunrise,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (active.signatureChime.isNotEmpty)
+                                  Text(
+                                    'Chime: ${widget.npc.signatureMotif}',
+                                    style: mc.captionStyle.copyWith(
+                                      color: mc.nightText.withValues(alpha: 0.72),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            SizedBox(height: mc.space8),
+                            for (final String line in active.vietsubLines.take(2))
+                              Text(
+                                line,
+                                style: mc.bodyStrongStyle.copyWith(
+                                  color: mc.nightText,
+                                  fontSize: 15,
+                                  height: 1.35,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: mc.space8),
+                      if (widget.npc.speechRegister.isNotEmpty) ...<Widget>[
+                        Container(
+                          key: const ValueKey<String>('cafe-npc-persona-card'),
+                          width: double.infinity,
+                          padding: EdgeInsets.all(mc.space8),
+                          decoration: BoxDecoration(
+                            color: mc.paper,
+                            borderRadius: BorderRadius.circular(mc.radiusChip),
+                            border: Border.all(color: mc.outline),
+                          ),
+                          child: Text(
+                            'Tính cách & Cách hỏi: ${widget.npc.speechRegister}',
+                            style: mc.captionStyle,
+                          ),
+                        ),
+                        SizedBox(height: mc.space8),
+                      ],
                       if (!widget.isAuthenticated)
                         Padding(
                           padding: EdgeInsets.only(bottom: mc.space8),
@@ -328,34 +410,56 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                             style: mc.captionStyle,
                           ),
                         ),
+                      if (_errorText != null) ...<Widget>[
+                        SizedBox(height: mc.space8),
+                        Text(
+                          _errorText!,
+                          style: mc.captionStyle.copyWith(color: mc.error),
+                        ),
+                      ],
+                      SizedBox(height: mc.space8),
+                      Wrap(
+                        spacing: mc.space8,
+                        runSpacing: mc.space8,
+                        children: <Widget>[
+                          ActionChip(
+                            key: const ValueKey<String>('cafe-npc-attach-photo'),
+                            backgroundColor: _attachedPhotoName != null
+                                ? mc.sunriseSoft
+                                : mc.paper,
+                            side: BorderSide(
+                              color: _attachedPhotoName != null
+                                  ? mc.sunrise
+                                  : mc.outline,
+                            ),
+                            label: Text(
+                              _pickingPhoto
+                                  ? 'Đang mở ảnh...'
+                                  : (_attachedPhotoName != null
+                                      ? 'Ảnh: $_attachedPhotoName (chạm đổi)'
+                                      : 'Đính kèm ảnh đề'),
+                              style: mc.captionStyle.copyWith(color: mc.ink),
+                            ),
+                            onPressed: (_sending || _pickingPhoto)
+                                ? null
+                                : _pickQuestionPhoto,
+                          ),
+                          for (final String prompt in quickPrompts)
+                            ActionChip(
+                              backgroundColor: mc.paper,
+                              side: BorderSide(color: mc.outline),
+                              label: Text(
+                                prompt,
+                                style: mc.captionStyle.copyWith(color: mc.ink),
+                              ),
+                              onPressed:
+                                  _sending ? null : () => _sendQuestion(prompt),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
-              ),
-              if (_errorText != null) ...<Widget>[
-                SizedBox(height: mc.space8),
-                Text(
-                  _errorText!,
-                  style: mc.captionStyle.copyWith(color: mc.error),
-                ),
-              ],
-              SizedBox(height: mc.space8),
-              Wrap(
-                spacing: mc.space8,
-                runSpacing: mc.space8,
-                children: <Widget>[
-                  for (final String prompt in quickPrompts)
-                    ActionChip(
-                      backgroundColor: mc.paper,
-                      side: BorderSide(color: mc.outline),
-                      label: Text(
-                        prompt,
-                        style: mc.captionStyle.copyWith(color: mc.ink),
-                      ),
-                      onPressed:
-                          _sending ? null : () => _sendQuestion(prompt),
-                    ),
-                ],
               ),
               SizedBox(height: mc.space8),
               Row(

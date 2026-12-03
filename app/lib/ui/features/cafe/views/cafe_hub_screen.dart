@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
+import '../../../../domain/cafe/cafe_map_spec.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_focus_models.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
+import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
@@ -23,6 +25,7 @@ class CafeHubScreen extends StatelessWidget {
     this.workspaceViewModel,
     this.studyViewModel,
     this.cafeNpcGateway,
+    this.mediaPickerGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
     this.onUpdateCafeSettings,
@@ -34,6 +37,7 @@ class CafeHubScreen extends StatelessWidget {
   final GuestWorkspaceViewModel? workspaceViewModel;
   final StudyFocusViewModel? studyViewModel;
   final CafeNpcGateway? cafeNpcGateway;
+  final MediaPickerGateway? mediaPickerGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
   final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
@@ -149,8 +153,26 @@ class CafeHubScreen extends StatelessWidget {
           CafePlayableStageCard(
             cafeSettings: cafeSettings,
             npcGateway: cafeNpcGateway ?? const DebugFixtureCafeNpcGateway(),
+            mediaPickerGateway: mediaPickerGateway,
             gradeLevel: gradeLevel,
             isAuthenticated: isAuthenticated,
+            onInteractZone: (CafeInteractionZone zone) {
+              if (workspaceViewModel != null &&
+                  (zone.id.contains('barista') ||
+                      zone.id.contains('jukebox') ||
+                      zone.id.contains('table'))) {
+                showCafeQuestAndPactSheet(
+                  context: context,
+                  viewModel: workspaceViewModel!,
+                  initialPactMode: zone.id.contains('group')
+                      ? CafePactMode.milkTeaGroupFund
+                      : CafePactMode.deep60,
+                  openPactRunnerTab: !zone.id.contains('barista'),
+                );
+              } else {
+                onOpenStudySpace?.call();
+              }
+            },
           ),
           SizedBox(height: mc.space16),
           MindClockCard(

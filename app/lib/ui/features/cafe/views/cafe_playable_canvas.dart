@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
 import '../../../../domain/cafe/cafe_map_spec.dart';
@@ -8,26 +9,32 @@ import '../../../../domain/cafe/cafe_movement_engine.dart';
 import '../../../../domain/models/cafe_npc_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
+import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import 'cafe_npc_dialogue_sheet.dart';
 
 /// Sân chơi Quán Cafe 2D chạy logic va chạm chống cấn góc (`CafeMovementEngine`)
-/// và tích hợp hỏi 14 NPC qua Gemini backend (`CafeNpcGateway`).
+/// với điều khiển chạm điểm đến (`Tap-to-Walk`), chạm NPC mở thoại (`Tap-to-Talk`),
+/// kéo tay, D-pad, bàn phím (`WASD`/mũi tên) & tích hợp hỏi 14 NPC Gemini.
 class CafePlayableStageCard extends StatefulWidget {
   const CafePlayableStageCard({
     super.key,
     required this.cafeSettings,
     required this.npcGateway,
+    this.mediaPickerGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
+    this.onInteractZone,
   });
 
   final CafeGraphicsSettings cafeSettings;
   final CafeNpcGateway npcGateway;
+  final MediaPickerGateway? mediaPickerGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
+  final ValueChanged<CafeInteractionZone>? onInteractZone;
 
   @override
   State<CafePlayableStageCard> createState() => _CafePlayableStageCardState();
@@ -35,6 +42,7 @@ class CafePlayableStageCard extends StatefulWidget {
 
 class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   final CafeMovementEngine _engine = const CafeMovementEngine();
+  final FocusNode _keyboardFocusNode = FocusNode(debugLabel: 'cafe-stage-focus');
   CafeMapSpec _currentMap = CafeMapsCatalog.cafeMain;
   late CafeActorState _actor;
   CafeMoveOutcome _lastOutcome =
@@ -43,6 +51,10 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   List<CafeNpcProfile> _npcCatalog = DebugFixtureCafeNpcGateway.catalog;
   String? _portalBannerVi;
   Timer? _holdTimer;
+  Timer? _autoWalkTimer;
+  Offset? _autoWalkTarget;
+  CafeNpcActor? _pendingTalkTargetNpc;
+  int _stalledTicks = 0;
   double _holdDx = 0;
   double _holdDy = 0;
 
@@ -56,6 +68,8 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   @override
   void dispose() {
     _holdTimer?.cancel();
+    _autoWalkTimer?.cancel();
+    _keyboardFocusNode.dispose();
     super.dispose();
   }
 
@@ -84,7 +98,21 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     );
   }
 
+  void _cancelAutoWalk({bool resetIdle = false}) {
+    _autoWalkTimer?.cancel();
+    _autoWalkTimer = null;
+    _autoWalkTarget = null;
+    _pendingTalkTargetNpc = null;
+    _stalledTicks = 0;
+    if (resetIdle && mounted) {
+      setState(() {
+        _actor = _actor.copyWith(animState: 'idle');
+      });
+    }
+  }
+
   void _stepMove(double inputX, double inputY, {double dtSeconds = 0.22}) {
+    _cancelAutoWalk();
     final CafeMoveOutcome outcome = _engine.step(
       current: _actor,
       inputX: inputX,
@@ -108,23 +136,215 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     });
   }
 
+  void _startAutoWalk({
+    required double targetX,
+    required double targetY,
+    CafeNpcActor? targetNpc,
+  }) {
+    _holdTimer?.cancel();
+    _cancelAutoWalk();
+    _autoWalkTarget = Offset(
+      targetX.clamp(_currentMap.actorRadius, _currentMap.width - _currentMap.actorRadius),
+      targetY.clamp(_currentMap.actorRadius, _currentMap.height - _currentMap.actorRadius),
+    );
+    _pendingTalkTargetNpc = targetNpc;
+    _stalledTicks = 0;
+    _portalBannerVi = targetNpc != null
+        ? 'Đang đi tới ${targetNpc.name}...'
+        : 'Đang đi tới (${targetX.round()}, ${targetY.round()})';
+
+    void tick() {
+      if (!mounted || _autoWalkTarget == null) {
+        _cancelAutoWalk();
+        return;
+      }
+      final double prevX = _actor.x;
+      final double prevY = _actor.y;
+      final CafeMoveOutcome outcome = _engine.stepTowards(
+        current: _actor,
+        targetX: _autoWalkTarget!.dx,
+        targetY: _autoWalkTarget!.dy,
+        dtSeconds: 0.08,
+        map: _currentMap,
+      );
+
+      if (outcome.triggeredPortal != null) {
+        final CafePortal portal = outcome.triggeredPortal!;
+        _cancelAutoWalk();
+        setState(() {
+          _portalBannerVi = 'Đã qua cổng: ${portal.labelVi}';
+          _spawnAt(
+            portal.toMapId,
+            portal.toSpawnId,
+            portalLatchId: 'arrived-from-${portal.id}',
+          );
+        });
+        return;
+      }
+
+      setState(() {
+        _actor = outcome.nextState;
+        _lastOutcome = outcome;
+      });
+
+      final CafeNpcActor? talkTarget = _pendingTalkTargetNpc;
+      if (talkTarget != null &&
+          (outcome.nearbyNpc?.npcId == talkTarget.npcId ||
+              ((_actor.x - talkTarget.x) * (_actor.x - talkTarget.x) +
+                      (_actor.y - talkTarget.y) * (_actor.y - talkTarget.y)) <=
+                  talkTarget.talkReach * talkTarget.talkReach)) {
+        _cancelAutoWalk();
+        setState(() {
+          _actor = _actor.copyWith(
+            facing: _engine.facingTowards(
+              fromX: _actor.x,
+              fromY: _actor.y,
+              toX: talkTarget.x,
+              toY: talkTarget.y,
+            ),
+            animState: 'talk',
+          );
+          _portalBannerVi = null;
+        });
+        unawaited(_openNpcDialogue(talkTarget.npcId));
+        return;
+      }
+
+      final double movedDist =
+          (_actor.x - prevX).abs() + (_actor.y - prevY).abs();
+      final double remDist =
+          (_actor.x - _autoWalkTarget!.dx).abs() + (_actor.y - _autoWalkTarget!.dy).abs();
+      if (remDist <= 3.0) {
+        _cancelAutoWalk(resetIdle: true);
+        return;
+      }
+      if (movedDist < 0.25 && outcome.isBlocked) {
+        _stalledTicks += 1;
+        if (_stalledTicks >= 3) {
+          _cancelAutoWalk(resetIdle: true);
+        }
+      } else {
+        _stalledTicks = 0;
+      }
+    }
+
+    tick();
+    if (_autoWalkTarget != null) {
+      _autoWalkTimer = Timer.periodic(const Duration(milliseconds: 60), (_) => tick());
+    }
+  }
+
+  void _handleCanvasTap(Offset localPosition, Size stageSize) {
+    if (stageSize.width <= 0 || stageSize.height <= 0) return;
+    _keyboardFocusNode.requestFocus();
+    final double worldX = (localPosition.dx / stageSize.width) * _currentMap.width;
+    final double worldY = (localPosition.dy / stageSize.height) * _currentMap.height;
+    final CafeNpcActor? tappedNpc =
+        _engine.findNpcNearPoint(worldX, worldY, _currentMap);
+
+    if (tappedNpc != null) {
+      final double dx = _actor.x - tappedNpc.x;
+      final double dy = _actor.y - tappedNpc.y;
+      final bool alreadyInReach =
+          (dx * dx + dy * dy) <= (tappedNpc.talkReach * tappedNpc.talkReach);
+      if (alreadyInReach) {
+        _cancelAutoWalk();
+        setState(() {
+          _actor = _actor.copyWith(
+            facing: _engine.facingTowards(
+              fromX: _actor.x,
+              fromY: _actor.y,
+              toX: tappedNpc.x,
+              toY: tappedNpc.y,
+            ),
+            animState: 'talk',
+          );
+        });
+        unawaited(_openNpcDialogue(tappedNpc.npcId));
+        return;
+      }
+      _startAutoWalk(
+        targetX: tappedNpc.x,
+        targetY: tappedNpc.y,
+        targetNpc: tappedNpc,
+      );
+      return;
+    }
+    _startAutoWalk(targetX: worldX, targetY: worldY);
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode _, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final LogicalKeyboardKey key = event.logicalKey;
+    if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.keyA) {
+      _stepMove(-1, 0);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight || key == LogicalKeyboardKey.keyD) {
+      _stepMove(1, 0);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.keyW) {
+      _stepMove(0, -1);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.keyS) {
+      _stepMove(0, 1);
+      return KeyEventResult.handled;
+    }
+    if ((key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.space) &&
+        _lastOutcome.nearbyNpc != null) {
+      unawaited(_openNpcDialogue(_lastOutcome.nearbyNpc!.npcId));
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   void _startHoldMove(double dx, double dy) {
     _holdTimer?.cancel();
+    _cancelAutoWalk();
     _holdDx = dx;
     _holdDy = dy;
     _stepMove(dx, dy, dtSeconds: 0.16);
     _holdTimer = Timer.periodic(
       const Duration(milliseconds: 64),
-      (_) => _stepMove(_holdDx, _holdDy, dtSeconds: 0.064),
+      (_) {
+        if (!mounted) return;
+        final CafeMoveOutcome outcome = _engine.step(
+          current: _actor,
+          inputX: _holdDx,
+          inputY: _holdDy,
+          dtSeconds: 0.064,
+          map: _currentMap,
+        );
+        setState(() {
+          if (outcome.triggeredPortal != null) {
+            final CafePortal portal = outcome.triggeredPortal!;
+            _portalBannerVi = 'Đã qua cổng: ${portal.labelVi}';
+            _spawnAt(
+              portal.toMapId,
+              portal.toSpawnId,
+              portalLatchId: 'arrived-from-${portal.id}',
+            );
+          } else {
+            _actor = outcome.nextState;
+            _lastOutcome = outcome;
+          }
+        });
+      },
     );
   }
 
   void _stopHoldMove() {
     _holdTimer?.cancel();
     _holdTimer = null;
-    setState(() {
-      _actor = _actor.copyWith(animState: 'idle');
-    });
+    if (mounted) {
+      setState(() {
+        _actor = _actor.copyWith(animState: 'idle');
+      });
+    }
   }
 
   CafeNpcProfile _profileForId(String npcId) {
@@ -135,11 +355,13 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   }
 
   Future<void> _openNpcDialogue(String npcId) {
+    _cancelAutoWalk();
     final CafeNpcProfile npc = _profileForId(npcId);
     return showCafeNpcDialogueDialog(
       context: context,
       npc: npc,
       gateway: widget.npcGateway,
+      mediaPickerGateway: widget.mediaPickerGateway,
       gradeLevel: widget.gradeLevel,
       isAuthenticated: widget.isAuthenticated,
     );
@@ -236,35 +458,48 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
             ],
           ),
           SizedBox(height: mc.space12),
-          // Bản đồ 2D với Hitbox chân (Foot-Hitbox) & kéo/thả tay trực tiếp
-          AspectRatio(
-            aspectRatio: _currentMap.width / _currentMap.height,
-            child: GestureDetector(
-              key: const ValueKey<String>('cafe-stage-gesture'),
-              onPanUpdate: (DragUpdateDetails details) {
-                if (details.delta.distance > 0.5) {
-                  _stepMove(details.delta.dx, details.delta.dy, dtSeconds: 0.045);
-                }
-              },
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(mc.radiusControl),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: mc.paper,
-                    border: Border.all(color: mc.outline, width: 1.5),
-                  ),
-                  child: CustomPaint(
-                    painter: _CafeStagePainter(
-                      map: _currentMap,
-                      actor: _actor,
-                      avatarName: avatarName,
-                      nearbyNpcId: nearbyNpc?.npcId,
-                      showHitboxes: _showHitboxes,
-                      theme: mc,
+          // Bản đồ 2D với Hitbox chân (Foot-Hitbox), chạm để đi/nói chuyện & kéo tay
+          Focus(
+            focusNode: _keyboardFocusNode,
+            onKeyEvent: _handleKeyEvent,
+            child: AspectRatio(
+              aspectRatio: _currentMap.width / _currentMap.height,
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints box) {
+                  final Size stageSize = Size(box.maxWidth, box.maxHeight);
+                  return GestureDetector(
+                    key: const ValueKey<String>('cafe-stage-gesture'),
+                    onTapUp: (TapUpDetails details) =>
+                        _handleCanvasTap(details.localPosition, stageSize),
+                    onPanUpdate: (DragUpdateDetails details) {
+                      if (details.delta.distance > 0.5) {
+                        _stepMove(details.delta.dx, details.delta.dy,
+                            dtSeconds: 0.045);
+                      }
+                    },
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(mc.radiusControl),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: mc.paper,
+                          border: Border.all(color: mc.outline, width: 1.5),
+                        ),
+                        child: CustomPaint(
+                          painter: _CafeStagePainter(
+                            map: _currentMap,
+                            actor: _actor,
+                            avatarName: avatarName,
+                            nearbyNpcId: nearbyNpc?.npcId,
+                            autoWalkTarget: _autoWalkTarget,
+                            showHitboxes: _showHitboxes,
+                            theme: mc,
+                          ),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
                     ),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ),
@@ -330,6 +565,17 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                   icon: MindClockIconKind.book,
                   expand: false,
                   onPressed: () => _openNpcDialogue(nearbyNpc.npcId),
+                ),
+              if (_lastOutcome.nearbyInteraction != null &&
+                  widget.onInteractZone != null)
+                MindClockButton(
+                  key: const ValueKey<String>('cafe-interact-zone-button'),
+                  label: 'Mở: ${_lastOutcome.nearbyInteraction!.labelVi}',
+                  icon: MindClockIconKind.sunrise,
+                  variant: MindClockButtonVariant.secondary,
+                  expand: false,
+                  onPressed: () =>
+                      widget.onInteractZone!(_lastOutcome.nearbyInteraction!),
                 ),
             ],
           ),
@@ -415,6 +661,7 @@ class _CafeStagePainter extends CustomPainter {
     required this.actor,
     required this.avatarName,
     required this.nearbyNpcId,
+    required this.autoWalkTarget,
     required this.showHitboxes,
     required this.theme,
   });
@@ -423,6 +670,7 @@ class _CafeStagePainter extends CustomPainter {
   final CafeActorState actor;
   final String avatarName;
   final String? nearbyNpcId;
+  final Offset? autoWalkTarget;
   final bool showHitboxes;
   final MindClockTheme theme;
 
@@ -554,6 +802,19 @@ class _CafeStagePainter extends CustomPainter {
       Paint()..color = theme.ink,
     );
     _drawTag(canvas, avatarName, Offset(pCenter.dx, pCenter.dy + 10), theme.sunriseSoft);
+
+    if (autoWalkTarget != null) {
+      final Offset targetOffset =
+          Offset(autoWalkTarget!.dx * sx, autoWalkTarget!.dy * sy);
+      canvas.drawCircle(
+        targetOffset,
+        6,
+        Paint()
+          ..color = theme.sunrise.withValues(alpha: 0.7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+    }
   }
 
   void _drawTag(Canvas canvas, String text, Offset anchor, Color bg) {
@@ -589,6 +850,7 @@ class _CafeStagePainter extends CustomPainter {
         oldDelegate.actor.y != actor.y ||
         oldDelegate.actor.facing != actor.facing ||
         oldDelegate.nearbyNpcId != nearbyNpcId ||
+        oldDelegate.autoWalkTarget != autoWalkTarget ||
         oldDelegate.showHitboxes != showHitboxes;
   }
 }

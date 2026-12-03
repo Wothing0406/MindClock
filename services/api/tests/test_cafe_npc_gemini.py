@@ -183,3 +183,46 @@ def test_tc02_cafe_npc_auth_404_and_429_fallback_per_persona(tmp_path) -> None:
         assert body_van['isFallback'] is True
         assert 'trò' in body_van['replyTextVi'].lower()
         assert body_it['replyTextVi'] != body_van['replyTextVi']
+
+
+def test_tc03_all_14_npcs_distinct_fallback_and_3step_prompt(tmp_path) -> None:
+    captured_prompts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode('utf-8'))
+        captured_prompts.append(body['systemInstruction']['parts'][0]['text'])
+        # Giả lập lỗi 503 để test luôn nhánh fallback từng vai trên 14/14 NPC
+        return httpx.Response(503, json={'error': 'overload'})
+
+    app = create_app(
+        _settings(tmp_path),
+        gemini_factory=lambda s: GeminiService(s, transport=httpx.MockTransport(handler)),
+    )
+    headers = {'Authorization': 'Bearer dev:user_cafe_14_roles'}
+
+    with TestClient(app) as client:
+        catalog_res = client.get('/v1/cafe/npcs', headers=headers)
+        assert catalog_res.status_code == 200
+        npcs = catalog_res.json()['npcs']
+        assert len(npcs) == 14
+        assert all(n.get('personaLogicVi') for n in npcs)
+
+        replies: set[str] = set()
+        for npc in npcs:
+            r = client.post(
+                '/v1/cafe/npc/ask',
+                headers=headers,
+                json={
+                    'npcId': npc['npcId'],
+                    'gradeLevel': 'Lớp 11',
+                    'questionText': 'Kiểm tra giúp em bước giải bài này với ạ',
+                },
+            )
+            assert r.status_code == 200
+            data = r.json()
+            assert data['isFallback'] is True
+            replies.add(data['replyTextVi'])
+
+        assert len(replies) == 14
+        assert len(captured_prompts) >= 14
+        assert all('LOGIC TRẢ LỜI 3 BƯỚC THEO TÍNH CÁCH' in p for p in captured_prompts)

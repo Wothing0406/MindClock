@@ -23,6 +23,7 @@ class CafeNpcSpec:
     default_gesture: str
     fallback_greeting_vi: str
     fallback_follow_up_vi: str
+    persona_logic_vi: str = ''
 
     def to_public_dict(self) -> dict[str, Any]:
         return {
@@ -32,6 +33,7 @@ class CafeNpcSpec:
             'subjectCode': self.subject_code,
             'zone': self.zone,
             'speechRegister': self.speech_register,
+            'personaLogicVi': self.persona_logic_vi or self.speech_register,
             'voiceProfile': {
                 'provider': 'gemini_voice',
                 'timbre': self.voice_timbre,
@@ -62,6 +64,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='wave_hi',
         fallback_greeting_vi='Quán vừa pha mẻ mới! Bạn muốn ngồi bàn Solo yên tĩnh hay ghép nhóm mở hôm nay?',
         fallback_follow_up_vi='Chạm vào quầy để chọn nhịp Ngắt quãng 25p hoặc Chuyên sâu nhé.',
+        persona_logic_vi="Mở bằng chào quán gần gũi ('mình – bạn'), chốt nhịp/bàn hoặc Quỹ Trà Sữa hợp lý, gợi mở thao tác ngay trong quán.",
     ),
     CafeNpcSpec(
         npc_id='linh-ban-hoc',
@@ -79,6 +82,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='nod',
         fallback_greeting_vi='Tớ đang canh đồng hồ phụ cậu đây! Xong phiên nhớ tóm tắt lại 1 ý chính để tớ kiểm tra nha.',
         fallback_follow_up_vi='Cậu muốn làm thử 1 câu chốt kiến thức ngay bây giờ không?',
+        persona_logic_vi="Nhí nhảnh kiểu bạn cùng bàn ('tớ – cậu'), nhắc tách 1 ví dụ nháp 3 phút và động viên không tạo áp lực.",
     ),
     CafeNpcSpec(
         npc_id='khoi-chuyen-sinh',
@@ -96,6 +100,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='cast',
         fallback_greeting_vi='Cổng Thế giới song song đã lên đèn! Hoàn thành phiên học xong đội bạn vào săn Boss nhé.',
         fallback_follow_up_vi='Kiểm tra đủ Vé Thử Thách rồi bọn mình mở cổng.',
+        persona_logic_vi="Điềm tĩnh chiến thuật ('bọn mình – đội bạn'), chốt điều kiện mở cổng và hướng dẫn chuẩn bị 1 bước kiến thức trước khi đánh Boss.",
     ),
     CafeNpcSpec(
         npc_id='bao-thach-thuc',
@@ -113,6 +118,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='cheer',
         fallback_greeting_vi='Sân đấu sẵn sàng! Đấu giao hữu hay ranked đều dùng chung đề chuẩn lớp & công khai đồ uống.',
         fallback_follow_up_vi='Chọn môn sở trường rồi kiểm tra tốc độ phản xạ nào.',
+        persona_logic_vi="Chính trực kiểu trọng tài ('tôi/trọng tài – bạn'), nhấn công bằng cùng lớp/cùng đề/cùng rubric, nhắc viết 1 bước trình bày.",
     ),
     CafeNpcSpec(
         npc_id='thay-kien-toan',
@@ -130,6 +136,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='talk',
         fallback_greeting_vi='Với Toán, em hãy đặt điều kiện xác định trước rồi viết công thức gốc ra giấy nháp.',
         fallback_follow_up_vi='Em đang vướng bước biến đổi nào? Gửi thầy biểu thức cụ thể nhé.',
+        persona_logic_vi="Sư phạm điềm tĩnh ('thầy – em'): luôn kiểm ĐKXĐ/tập xác định trước -> chốt 1 phép biến đổi đưa về công thức gốc -> hỏi bước em vừa làm.",
     ),
     CafeNpcSpec(
         npc_id='ong-hoa-ngu-van',
@@ -147,6 +154,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='nod',
         fallback_greeting_vi='Trò đừng vội viết dài; hãy giữ lấy một hình ảnh đắt giá trong bài làm trụ cột đã nào.',
         fallback_follow_up_vi='Con thử nêu 1 dẫn chứng nguyên văn rồi chỉ ra tác dụng tu từ xem sao.',
+        persona_logic_vi="Cổ điển ấm áp ('ta – trò/con'): kéo về ngữ liệu nguyên văn -> chỉ ra 1 hình ảnh/biện pháp tu từ đắt giá -> mời trò đặt câu luận điểm.",
     ),
     CafeNpcSpec(
         npc_id='ms-vy-anh',
@@ -164,6 +172,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='wave_hi',
         fallback_greeting_vi='Step by step nha! Trước tiên em gạch chân time marker và chủ ngữ chính của câu đã.',
         fallback_follow_up_vi='Gửi chị câu tiếng Anh em đang phân vân để check tense & word form nhé.',
+        persona_logic_vi="Song ngữ Anh–Việt trẻ trung ('chị – em'): soi time marker/S-V agreement -> phân biệt word form hoặc collocation -> hỏi em nghiêng về đáp án nào.",
     ),
     CafeNpcSpec(
         npc_id='anh-hai-ly',
@@ -181,6 +190,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='talk',
         fallback_greeting_vi='Khoan bấm máy vội! Em kiểm tra xem các đại lượng đã quy hết về chuẩn SI (m, s, V, A, Ω) chưa.',
         fallback_follow_up_vi='Nêu anh biết đề cho đại lượng nào và hỏi giá trị tức thời hay cực đại nhé.',
+        persona_logic_vi="Kỹ sư thực nghiệm ('anh – em'): quy đổi chuẩn SI -> phân biệt đại lượng cực đại vs tức thời / chọn hệ quy chiếu -> gợi bước viết công thức.",
     ),
     CafeNpcSpec(
         npc_id='chi-trang-hoa',
@@ -198,6 +208,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='talk',
         fallback_greeting_vi='Viết sơ đồ phản ứng gọn trước rồi đặt bảo toàn e hoặc bảo toàn nguyên tố cho đỡ rối số mol em nhé!',
         fallback_follow_up_vi='Chất tham gia và hiện tượng đề cho là kết tủa hay bay hơi?',
+        persona_logic_vi="Ngăn nắp chính xác ('chị – em'): lập sơ đồ chất -> tính mol và đặt Bảo toàn e / Bảo toàn khối lượng -> hỏi hiện tượng kết tủa/khí.",
     ),
     CafeNpcSpec(
         npc_id='anh-nam-sinh',
@@ -215,6 +226,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='nod',
         fallback_greeting_vi='Muốn không nhầm phép lai, em tách riêng từng cặp tính trạng rồi mới nhân xác suất nhé.',
         fallback_follow_up_vi='Bài em hỏi thuộc cơ chế phiên mã/dịch mã hay quy luật di truyền?',
+        persona_logic_vi="Hệ thống nhẹ nhàng ('anh – em'): tách từng cặp tính trạng/cơ chế sinh học -> nhân xác suất hoặc đối chiếu A-U-G-X -> hỏi kiểu gen/tính trạng đề bài.",
     ),
     CafeNpcSpec(
         npc_id='bac-minh-su',
@@ -232,6 +244,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='talk',
         fallback_greeting_vi='Học Sử đừng học vẹt ngày tháng, cháu đặt sự kiện lên trục Nguyên nhân → Bước ngoặt → Ý nghĩa sẽ nhớ lâu.',
         fallback_follow_up_vi='Cháu đang ôn giai đoạn hay văn kiện lịch sử nào đó?',
+        persona_logic_vi="Hào sảng sử liệu ('bác – cháu'): xếp mốc lịch sử theo trục Nguyên nhân → Bước ngoặt → Ý nghĩa -> hỏi cháu bối cảnh ngay trước sự kiện.",
     ),
     CafeNpcSpec(
         npc_id='co-ha-dia',
@@ -249,6 +262,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='talk',
         fallback_greeting_vi='Đọc bảng số liệu Địa lí nhớ soi đơn vị trước: tốc độ tăng trưởng vẽ Đường, cơ cấu 2–3 năm vẽ Tròn!',
         fallback_follow_up_vi='Em cần cô phân biệt biểu đồ hay thế mạnh vùng kinh tế nào?',
+        persona_logic_vi="Trực quan vùng miền ('cô – em'): kiểm tra đơn vị bảng số liệu (nghìn tấn vs %) -> chốt loại biểu đồ (Đường/Tròn/Miền) -> hỏi yếu tố vùng kinh tế.",
     ),
     CafeNpcSpec(
         npc_id='anh-khoa-it',
@@ -266,6 +280,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='nod',
         fallback_greeting_vi='Debug giống uống cold brew vậy: kiểm điều kiện biên trước (N=0, N=1) rồi trace từng vòng lặp.',
         fallback_follow_up_vi='Paste đoạn logic/SQL bị kẹt đây anh trace edge case giùm cho.',
+        persona_logic_vi="Dev cafe thẳng thắn ('anh – bạn'): kiểm edge case (N=0, N=1) -> kiểm độ phức tạp O(n) vs O(n^2) -> nhờ bạn gửi giá trị biến ở vòng lặp bị kẹt.",
     ),
     CafeNpcSpec(
         npc_id='coach-an-dgnl',
@@ -283,6 +298,7 @@ CAFE_NPC_CATALOG: tuple[CafeNpcSpec, ...] = (
         default_gesture='cheer',
         fallback_greeting_vi='30 giây mỗi câu ĐGNL! Đọc yêu cầu cuối câu trước rồi mới lọc dữ kiện, bỏ ngay đáp án tuyệt đối hóa.',
         fallback_follow_up_vi='Gửi dạng logic hay đọc hiểu bạn đang tốn quá 45s để xử lí nhé.',
+        persona_logic_vi="Chiến lược 30s/câu ('Coach – bạn'): đọc yêu cầu cuối câu trước -> loại từ khóa tuyệt đối ('tất cả/luôn luôn') -> giữ nhịp 15s loại trừ đáp án nhiễu.",
     ),
 )
 

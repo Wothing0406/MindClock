@@ -1,0 +1,6 @@
+# Nhật ký thực hiện và vòng sửa T101
+
+| Vòng/ngày | Bước và bằng chứng | Giả thuyết nguyên nhân | Thay đổi | Test chạy lại | Kết luận/bước tiếp |
+| --- | --- | --- | --- | --- | --- |
+| 1 / 2026-12-03 | Đọc `cafe_movement_engine.dart`, `cafe_playable_canvas.dart`, `cafe_npc_dialogue_sheet.dart`, `debug_fixture_cafe_npc_gateway.dart`, `cafe_npc_catalog.py`, `gemini_service.py` | Thiếu Tap-to-Talk trực tiếp trên Canvas 2D, thiếu nút tương tác vùng/đính kèm ảnh đề, `Ms. Vy` lệch xưng hô và 6 NPC chuyên môn gộp chung 1 nhánh | Khởi tạo `T101`, thêm Tap-to-Walk/Talk + keyboard nav + nút vùng + đính kèm ảnh + đồng bộ 14/14 NPC | Chạy test bị lỗi: `test_tc02` mất keyword `'điều kiện biên'`, `TC-03` tràn Dialog `212px` ở `320dp` | Sửa fallback `anh-khoa-it` & đưa toàn bộ nội dung giữa vào `SingleChildScrollView` của Dialog |
+| 2 / 2026-12-03 | `TC-03` bấm `cafe-npc-attach-photo` không hiện tên ảnh | `await file.exists()` dùng async OS I/O treo `FakeAsync` trong `WidgetTester` | Đổi sang `existsSync()` + `lengthSync()` + `readAsBytesSync()`, chỉnh `findsWidgets` cho text xuất hiện ở cả Vietsub và body tin nhắn | `pytest`: **3 passed**; `flutter analyze`: **0 issues**; `flutter test --no-pub -j 1`: **228/228 passed** | Kiểm tra & chốt push `T101` |

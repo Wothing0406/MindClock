@@ -376,6 +376,66 @@ class CafeMovementEngine {
     return best;
   }
 
+  /// Tìm NPC vừa được người dùng chạm trực tiếp trên sân chơi 2D (`hitRadius` thế giới).
+  CafeNpcActor? findNpcNearPoint(
+    double worldX,
+    double worldY,
+    CafeMapSpec map, {
+    double hitRadius = 20.0,
+  }) {
+    CafeNpcActor? best;
+    double bestDist = double.infinity;
+    for (final CafeNpcActor npc in map.npcs) {
+      final double dx = worldX - npc.x;
+      final double dy = worldY - npc.y;
+      final double d = math.sqrt(dx * dx + dy * dy);
+      if (d <= hitRadius && d < bestDist) {
+        best = npc;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  /// Tính hướng quay mặt từ điểm hiện tại nhìn sang mục tiêu (NPC hoặc điểm chạm).
+  String facingTowards({
+    required double fromX,
+    required double fromY,
+    required double toX,
+    required double toY,
+    String fallback = 'south',
+  }) {
+    return _facingFor(toX - fromX, toY - fromY, fallback);
+  }
+
+  /// Bước 1 nhịp hướng về `(targetX, targetY)` thông qua đúng bộ va chạm chống cấn góc.
+  CafeMoveOutcome stepTowards({
+    required CafeActorState current,
+    required double targetX,
+    required double targetY,
+    required double dtSeconds,
+    required CafeMapSpec map,
+    double stopRadius = 2.0,
+  }) {
+    final double dx = targetX - current.x;
+    final double dy = targetY - current.y;
+    final double dist = math.sqrt(dx * dx + dy * dy);
+    if (dist <= stopRadius) {
+      return CafeMoveOutcome(
+        nextState: current.copyWith(animState: 'idle'),
+        nearbyNpc: findNearestNpc(current.x, current.y, map),
+        nearbyInteraction: findNearestInteraction(current.x, current.y, map),
+      );
+    }
+    return step(
+      current: current,
+      inputX: dx / dist,
+      inputY: dy / dist,
+      dtSeconds: dtSeconds,
+      map: map,
+    );
+  }
+
   static String _facingFor(double nx, double ny, String fallback) {
     if (nx.abs() < 0.01 && ny.abs() < 0.01) return fallback;
     if (nx.abs() >= ny.abs()) {

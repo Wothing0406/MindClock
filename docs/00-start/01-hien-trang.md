@@ -1,5 +1,10 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 03/12/2026 — T101: Tap-to-Walk/Talk 2D, Đính kèm Ảnh Đề & Tính cách 14 NPC đồng bộ
+
+- **Di chuyển & Bấm chạm 2D ([16-logic-di-chuyen-va-tinh-cach-14-npc-cafe.md](../02-engineering/16-logic-di-chuyen-va-tinh-cach-14-npc-cafe.md)):** Bổ sung `findNpcNearPoint` & `stepTowards` vào `CafeMovementEngine`, hỗ trợ **chạm thẳng vào NPC** (`Tap-to-Talk`: gần mở thoại ngay, xa tự đi tới có chống cấn góc), **chạm điểm đến trên sàn (`Tap-to-Walk`)**, phím `WASD` / mũi tên và nút tương tác vùng (`cafe-interact-zone-button`) tại Quầy Barista / Bàn Học / Jukebox.
+- **Hỏi bài đa kênh & Thống nhất 14/14 NPC:** Nối `MediaPickerGateway` vào `CafeNpcDialogueDialog` (nút `Đính kèm ảnh đề` + chip gợi ý theo lớp + thẻ *Tính cách & Cách hỏi*), sửa lệch xưng hô `Ms. Vy` thành `chị – em`, bổ sung nhánh trả lời 3 bước đặc trưng riêng cho toàn bộ **14/14 NPC** ở `DebugFixtureCafeNpcGateway` và backend `CafeNpcSpec` + `GeminiService`.
+
 ## Cập nhật 03/12/2026 — T100: Khế ước Vui 3 luồng, Quỹ Trà Sữa, Đề đúng môn/lớp, Cảm xúc & Bảng Nhiệm Vụ Xu Cafe
 
 - **Đề đúng môn học & đúng lớp THPT (`CafeSubjectQuizService`):** Kết hợp `SoloTrainingQuestionBank` với kho câu hỏi bổ sung chuẩn GDPT 2018 cho Lớp 10–12 (Toán, Ngữ văn, Tiếng Anh, Vật lí, Hóa học, Sinh học...) để mọi đề Chốt sổ 3 câu, Cầu cứu 5p và Gánh đồng đội khớp đúng môn & lớp đã chọn.
