@@ -236,6 +236,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
         : mc.sunrise;
     final String titleVi =
         showcase?.equippedTitleVi ?? 'Bạn đồng hành MindClock';
+    final String badgeId = showcase?.equippedBadgeId ?? 'tan_binh';
     final int earlyDays = showcase?.earlyBirdDaysThisWeek ?? 0;
     final String topSubjName = showcase?.topSubject.subjectNameVi ??
         (profile.selectedSubjectCodes.isNotEmpty
@@ -389,28 +390,47 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Wrap(
-                        spacing: mc.space8,
-                        runSpacing: mc.space4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: <Widget>[
-                          MindClockIcon(
-                            MindClockIconKind.sunrise,
-                            size: 16,
-                            color: mc.ink,
+                          ClipRRect(
+                            borderRadius:
+                                BorderRadius.circular(mc.radiusChip),
+                            child: Image.asset(
+                              'assets/cafe_v2/badges/$badgeId.png',
+                              key: const ValueKey<String>(
+                                  'me-equipped-badge-img'),
+                              width: 38,
+                              height: 38,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => MindClockIcon(
+                                MindClockIconKind.sunrise,
+                                size: 22,
+                                color: mc.ink,
+                              ),
+                            ),
                           ),
-                          Text(
-                            'Danh hiệu: $titleVi',
-                            key: const ValueKey<String>('me-equipped-title'),
-                            style: mc.bodyStrongStyle,
+                          SizedBox(width: mc.space8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  'Danh hiệu: $titleVi',
+                                  key: const ValueKey<String>(
+                                      'me-equipped-title'),
+                                  style: mc.bodyStrongStyle,
+                                ),
+                                Text(
+                                  _nextRankProgressVi(xp, showcase?.seasonRank),
+                                  key: const ValueKey<String>(
+                                      'me-next-rank-hint'),
+                                  style: mc.captionStyle.copyWith(color: mc.ink),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
-                      ),
-                      SizedBox(height: mc.space4),
-                      Text(
-                        _nextRankProgressVi(xp, showcase?.seasonRank),
-                        key: const ValueKey<String>('me-next-rank-hint'),
-                        style: mc.captionStyle.copyWith(color: mc.ink),
                       ),
                     ],
                   ),
@@ -564,9 +584,22 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                   runSpacing: mc.space8,
                   children: <Widget>[
                     MindClockButton(
+                      key: const ValueKey<String>('me-customize-title-btn'),
+                      label: 'Tuỳ chỉnh Danh hiệu & Huy hiệu',
+                      icon: MindClockIconKind.sunrise,
+                      expand: false,
+                      onPressed: () => _openTitleAndProfileCustomizer(
+                        context,
+                        profile: profile,
+                        showcase: showcase,
+                        isAuthed: isAuthed,
+                      ),
+                    ),
+                    MindClockButton(
                       key: const ValueKey<String>('me-edit-profile-top'),
                       label: 'Chỉnh sửa hồ sơ & TKB',
                       icon: MindClockIconKind.edit,
+                      variant: MindClockButtonVariant.secondary,
                       expand: false,
                       onPressed: onEditProfileAndTimetable,
                     ),
@@ -1031,6 +1064,331 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Future<void> _openTitleAndProfileCustomizer(
+    BuildContext context, {
+    required StudyProfile profile,
+    required ProfileShowcase? showcase,
+    required bool isAuthed,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.mc.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(context.mc.radiusPaper),
+        ),
+      ),
+      builder: (BuildContext sheetContext) {
+        return _TitleAndBadgeCustomizerSheet(
+          initialAlias: profile.alias,
+          initialGoal: profile.goalLabel,
+          initialGrade: profile.gradeLevel ?? 'Lớp 11',
+          initialTitleId: showcase?.equippedTitleId ?? 'auto',
+          initialBadgeId: showcase?.equippedBadgeId ?? 'tan_binh',
+          titles: showcase?.availableTitles ??
+              ProfileShowcase.defaultTitleOptions,
+          badges: showcase?.availableBadges ??
+              ProfileShowcase.defaultBadgeOptions,
+          isAuthed: isAuthed,
+          onSave: ({
+            required String alias,
+            required String goalLabel,
+            required String gradeLevel,
+            required String titleId,
+            required String badgeId,
+          }) async {
+            final StudyProfile nextProfile = profile.copyWith(
+              alias: alias.isNotEmpty ? alias : profile.alias,
+              goalLabel: goalLabel,
+              gradeLevel: gradeLevel,
+            );
+            await viewModel.saveStudyProfile(nextProfile);
+            if (isAuthed && personalViewModel != null) {
+              return personalViewModel!.updateProfileCustomization(
+                alias: alias,
+                goalLabel: goalLabel,
+                gradeLevel: gradeLevel,
+                equippedTitleId: titleId,
+                equippedBadgeId: badgeId,
+              );
+            }
+            return true;
+          },
+        );
+      },
+    );
+  }
+}
+
+class _TitleAndBadgeCustomizerSheet extends StatefulWidget {
+  const _TitleAndBadgeCustomizerSheet({
+    required this.initialAlias,
+    required this.initialGoal,
+    required this.initialGrade,
+    required this.initialTitleId,
+    required this.initialBadgeId,
+    required this.titles,
+    required this.badges,
+    required this.isAuthed,
+    required this.onSave,
+  });
+
+  final String initialAlias;
+  final String initialGoal;
+  final String initialGrade;
+  final String initialTitleId;
+  final String initialBadgeId;
+  final List<ProfileTitleOption> titles;
+  final List<ProfileBadgeOption> badges;
+  final bool isAuthed;
+  final Future<bool> Function({
+    required String alias,
+    required String goalLabel,
+    required String gradeLevel,
+    required String titleId,
+    required String badgeId,
+  }) onSave;
+
+  @override
+  State<_TitleAndBadgeCustomizerSheet> createState() =>
+      _TitleAndBadgeCustomizerSheetState();
+}
+
+class _TitleAndBadgeCustomizerSheetState
+    extends State<_TitleAndBadgeCustomizerSheet> {
+  late final TextEditingController _aliasCtrl;
+  late final TextEditingController _goalCtrl;
+  late String _grade;
+  late String _titleId;
+  late String _badgeId;
+  bool _saving = false;
+  String? _errorVi;
+
+  @override
+  void initState() {
+    super.initState();
+    _aliasCtrl = TextEditingController(text: widget.initialAlias);
+    _goalCtrl = TextEditingController(text: widget.initialGoal);
+    _grade = widget.initialGrade;
+    _titleId = widget.initialTitleId;
+    _badgeId = widget.initialBadgeId;
+  }
+
+  @override
+  void dispose() {
+    _aliasCtrl.dispose();
+    _goalCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    final ProfileTitleOption selectedTitle = widget.titles.firstWhere(
+      (ProfileTitleOption t) => t.id == _titleId,
+      orElse: () => widget.titles.first,
+    );
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: mc.space20,
+          right: mc.space20,
+          top: mc.space16,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + mc.space20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'Tuỳ chỉnh Hồ sơ & Gắn Danh hiệu',
+                style: mc.sectionTitleStyle,
+              ),
+              SizedBox(height: mc.space4),
+              Text(
+                widget.isAuthed
+                    ? 'Lưu trực tiếp lên tài khoản dùng chung giữa Web, iOS & Android.'
+                    : 'Lưu cục bộ trên máy; đăng nhập để đồng bộ đa thiết bị.',
+                style: mc.captionStyle,
+              ),
+              SizedBox(height: mc.space12),
+              // Live preview card
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(mc.space12),
+                decoration: BoxDecoration(
+                  color: mc.sunriseSoft.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(mc.radiusControl),
+                  border: Border.all(color: mc.sunrise),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Image.asset(
+                      'assets/cafe_v2/badges/$_badgeId.png',
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => MindClockIcon(
+                        MindClockIconKind.sunrise,
+                        color: mc.ink,
+                        size: 26,
+                      ),
+                    ),
+                    SizedBox(width: mc.space12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            _aliasCtrl.text.trim().isNotEmpty
+                                ? _aliasCtrl.text.trim()
+                                : 'Học sinh MindClock',
+                            style: mc.bodyStrongStyle,
+                          ),
+                          Text(
+                            selectedTitle.labelVi,
+                            style: mc.captionStyle.copyWith(color: mc.ink),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: mc.space12),
+              TextField(
+                key: const ValueKey<String>('customizer-alias-input'),
+                controller: _aliasCtrl,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Biệt danh hiển thị',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              SizedBox(height: mc.space12),
+              TextField(
+                key: const ValueKey<String>('customizer-goal-input'),
+                controller: _goalCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Mục tiêu học kỳ',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              SizedBox(height: mc.space12),
+              Text('Khối lớp', style: mc.bodyStrongStyle),
+              SizedBox(height: mc.space8),
+              Wrap(
+                spacing: mc.space8,
+                runSpacing: mc.space8,
+                children: <String>['Lớp 10', 'Lớp 11', 'Lớp 12']
+                    .map(
+                      (String g) => ChoiceChip(
+                        label: Text(g),
+                        selected: _grade == g,
+                        onSelected: (_) => setState(() => _grade = g),
+                      ),
+                    )
+                    .toList(growable: false),
+              ),
+              SizedBox(height: mc.space12),
+              Text('Chọn Danh hiệu gắn Profile', style: mc.bodyStrongStyle),
+              SizedBox(height: mc.space8),
+              Wrap(
+                spacing: mc.space8,
+                runSpacing: mc.space8,
+                children: widget.titles.map((ProfileTitleOption t) {
+                  final bool isSel = _titleId == t.id;
+                  return ChoiceChip(
+                    key: ValueKey<String>('customizer-title-${t.id}'),
+                    label: Text(
+                      t.unlocked ? t.labelVi : '🔒 ${t.labelVi}',
+                    ),
+                    selected: isSel,
+                    onSelected: t.unlocked
+                        ? (_) => setState(() {
+                              _titleId = t.id;
+                              _errorVi = null;
+                            })
+                        : (_) => setState(() {
+                              _errorVi =
+                                  'Chưa mở khóa "${t.labelVi}": ${t.unlockRuleVi}';
+                            }),
+                  );
+                }).toList(growable: false),
+              ),
+              SizedBox(height: mc.space12),
+              Text('Chọn Huy hiệu trưng bày', style: mc.bodyStrongStyle),
+              SizedBox(height: mc.space8),
+              Wrap(
+                spacing: mc.space8,
+                runSpacing: mc.space8,
+                children: widget.badges.map((ProfileBadgeOption b) {
+                  final bool isSel = _badgeId == b.id;
+                  return ChoiceChip(
+                    key: ValueKey<String>('customizer-badge-${b.id}'),
+                    avatar: Image.asset(
+                      b.flutterAssetPath,
+                      width: 24,
+                      height: 24,
+                      errorBuilder: (_, __, ___) => MindClockIcon(
+                        MindClockIconKind.sunrise,
+                        size: 16,
+                        color: mc.ink,
+                      ),
+                    ),
+                    label: Text(b.unlocked ? b.nameVi : '🔒 ${b.nameVi}'),
+                    selected: isSel,
+                    onSelected: b.unlocked
+                        ? (_) => setState(() {
+                              _badgeId = b.id;
+                              _errorVi = null;
+                            })
+                        : (_) => setState(() {
+                              _errorVi =
+                                  'Chưa mở khóa "${b.nameVi}": ${b.unlockRuleVi}';
+                            }),
+                  );
+                }).toList(growable: false),
+              ),
+              if (_errorVi != null) ...<Widget>[
+                SizedBox(height: mc.space8),
+                MindClockNoticeBanner(message: _errorVi!, isWarm: true),
+              ],
+              SizedBox(height: mc.space16),
+              MindClockButton(
+                key: const ValueKey<String>('customizer-save-btn'),
+                label: _saving ? 'Đang lưu...' : 'Lưu Danh hiệu & Hồ sơ',
+                onPressed: _saving
+                    ? null
+                    : () async {
+                        setState(() => _saving = true);
+                        final NavigatorState navigator = Navigator.of(context);
+                        final bool ok = await widget.onSave(
+                          alias: _aliasCtrl.text.trim(),
+                          goalLabel: _goalCtrl.text.trim(),
+                          gradeLevel: _grade,
+                          titleId: _titleId,
+                          badgeId: _badgeId,
+                        );
+                        if (!mounted) return;
+                        setState(() => _saving = false);
+                        if (ok) {
+                          navigator.pop();
+                        } else {
+                          setState(() => _errorVi =
+                              'Không lưu được lên máy chủ. Vui lòng thử lại.');
+                        }
+                      },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

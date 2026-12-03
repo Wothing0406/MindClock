@@ -1,5 +1,16 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T112: Tuỳ chỉnh Danh hiệu & Huy hiệu đồng bộ PostgreSQL, Rà soát Asset & Hoàn thiện UI/UX
+
+- **Tuỳ chỉnh Hồ sơ & Gắn Danh hiệu / Huy hiệu (`0012_profile_title_badge`, `profile_showcase_service.py`, `routes/v1.py`, `MeGuestScreen`, Web Portal):**
+  - Bổ sung 2 cột `equipped_title_id`, `equipped_badge_id` trên `user_community_profiles` qua Alembic `0012_profile_custom_title_and_badge.py`; server cấp catalog `availableTitles` (`8` danh hiệu) & `availableBadges` (`6` huy hiệu ứng với PNG trong `app/assets/cafe_v2/badges/`), chặn chọn mục chưa mở khóa (`403 TITLE_OR_BADGE_LOCKED` / `422 INVALID_CUSTOMIZATION`).
+  - Mobile Tab Tôi ([`me_guest_screen.dart`](../../app/lib/ui/features/guest_shell/views/me_guest_screen.dart)) hiển thị PNG Huy hiệu cạnh Danh hiệu và mở bottom sheet **Tuỳ chỉnh Danh hiệu & Huy hiệu** đồng bộ PostgreSQL.
+  - Web Portal ([`index.html`](../../services/api/app/web/index.html), [`portal.js`](../../services/api/app/web/portal.js)) thêm bộ lọc **6 Nhân vật | 6 Huy hiệu Danh hiệu | 8 Vật phẩm Cafe**, hiển thị Danh hiệu/Huy hiệu trên HUD, và modal chỉnh Danh hiệu đồng bộ ngay về Android & iOS.
+- **Kết quả kiểm chứng (`04/12/2026`):**
+  - `flutter analyze --no-pub`: **0 issues** · `flutter test --no-pub test/t112_profile_title_customization_test.dart test/t085_profile_showcase_test.dart test/account_sync_and_delete_test.dart test/t111_ios_hig_and_sync_test.dart test/t109_ios_platform_wiring_test.dart test/t110_ios_testflight_config_test.dart`: **13/13 PASS**.
+  - Backend `pytest`: **9 passed, 1 skipped** (`TEST_POSTGRES_URL` ngoài container; Alembic `compare_metadata == []`, `test_t109`, `test_t085`, `test_t088`).
+  - Rebuild `api-api-1` (`alembic_version = 0012_profile_title_badge`) & test live trên **`https://api.ieltsoasis.site`**: `PATCH /v1/me` trang bị `si_tu_thpt` + `403` badge khóa + `/v1/profile/showcase` + `/cafe-assets/badges/*.png` + `/cafe-assets/items/*.png` đều **PASS** và cleanup sạch.
+
 ## Cập nhật 04/12/2026 — T111: Apple Store MCP, Tối ưu iOS HIG, Web Banner Showcase, Đồng bộ CSDL & Verify Live Domain
 
 - **iOS HIG & Đồng bộ URL Production (`app/lib/`):**

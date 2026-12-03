@@ -413,6 +413,8 @@ class UserCommunityProfile(Base):
     )
     avatar_id: Mapped[str] = mapped_column(String(40), default='avatar_sunrise')
     study_level: Mapped[str] = mapped_column(String(24), default='basic')
+    equipped_title_id: Mapped[str | None] = mapped_column(String(48), nullable=True, default=None)
+    equipped_badge_id: Mapped[str] = mapped_column(String(48), default='tan_binh')
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )

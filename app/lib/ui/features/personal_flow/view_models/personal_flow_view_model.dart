@@ -370,6 +370,40 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
+  /// Tuỳ chỉnh Biệt danh, Mục tiêu, Lớp, Danh hiệu và Huy hiệu trưng bày (`T112`).
+  Future<bool> updateProfileCustomization({
+    String? alias,
+    String? gradeLevel,
+    String? goalLabel,
+    String? equippedTitleId,
+    String? equippedBadgeId,
+  }) async {
+    if (!_authSession.isAuthenticated) return false;
+    _showcaseBusy = true;
+    _errorMessageVi = null;
+    notifyListeners();
+    try {
+      await _repository.syncProfileCustomization(
+        alias: alias,
+        gradeLevel: gradeLevel,
+        goalLabel: goalLabel,
+        equippedTitleId: equippedTitleId,
+        equippedBadgeId: equippedBadgeId,
+      );
+      _profileShowcase = await _repository.fetchProfileShowcase();
+      return true;
+    } on PersonalApiException catch (e) {
+      await _handleApiError(e, preservePendingSubmission: true);
+      return false;
+    } catch (_) {
+      _errorMessageVi = 'Không thể lưu tùy chỉnh hồ sơ lúc này.';
+      return false;
+    } finally {
+      _showcaseBusy = false;
+      notifyListeners();
+    }
+  }
+
   /// Tải bảng xếp hạng Học bá tuần theo môn (`GET /v1/leaderboard/weekly`).
   Future<void> loadWeeklyLeaderboard({String subjectCode = 'TOAN'}) async {
     if (!_authSession.isAuthenticated) return;

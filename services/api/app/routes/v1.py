@@ -110,6 +110,7 @@ from app.services.pvp_match_service import (
 from app.services.profile_showcase_service import (
     build_profile_showcase,
     build_weekly_subject_leaderboard,
+    compute_user_cosmetic_unlocks,
 )
 from app.services.eduskills_adapter import (
     extract_post_attempt_reveal_vi,
@@ -504,6 +505,7 @@ def create_v1_router(
     ) -> dict[str, Any]:
         u = principal.user
         meta = db.get(UserCommunityProfile, u.id)
+        cosmetics = compute_user_cosmetic_unlocks(db, u)
         return {
             'id': u.id,
             'authSubject': u.auth_subject,
@@ -515,6 +517,11 @@ def create_v1_router(
             'goalLabel': u.goal_label,
             'timeZone': u.time_zone,
             'liveConsentGranted': _has_granted_consent(db, u.id, 'gemini_live_opt_in'),
+            'equippedTitleId': cosmetics['equippedTitleId'],
+            'equippedTitleVi': cosmetics['equippedTitleVi'],
+            'equippedBadgeId': cosmetics['equippedBadgeId'],
+            'availableTitles': cosmetics['availableTitles'],
+            'availableBadges': cosmetics['availableBadges'],
         }
 
     @router.patch('/me')
@@ -552,9 +559,44 @@ def create_v1_router(
                     granted=payload.live_consent_granted,
                 )
             )
+        if payload.equipped_title_id is not None or payload.equipped_badge_id is not None:
+            cosmetics_check = compute_user_cosmetic_unlocks(db, u)
+            if payload.equipped_title_id is not None:
+                req_title = payload.equipped_title_id.strip()
+                t_map = {t['id']: t for t in cosmetics_check['availableTitles']}
+                if req_title not in t_map:
+                    raise _api_error(
+                        422,
+                        'INVALID_CUSTOMIZATION',
+                        'Danh hiệu bạn chọn không nằm trong danh mục.',
+                    )
+                if not t_map[req_title]['unlocked']:
+                    raise _api_error(
+                        403,
+                        'TITLE_OR_BADGE_LOCKED',
+                        f"Danh hiệu chưa mở khóa ({t_map[req_title]['unlockRuleVi']}).",
+                    )
+                meta.equipped_title_id = None if req_title == 'auto' else req_title
+            if payload.equipped_badge_id is not None:
+                req_badge = payload.equipped_badge_id.strip()
+                b_map = {b['id']: b for b in cosmetics_check['availableBadges']}
+                if req_badge not in b_map:
+                    raise _api_error(
+                        422,
+                        'INVALID_CUSTOMIZATION',
+                        'Huy hiệu bạn chọn không nằm trong danh mục.',
+                    )
+                if not b_map[req_badge]['unlocked']:
+                    raise _api_error(
+                        403,
+                        'TITLE_OR_BADGE_LOCKED',
+                        f"Huy hiệu chưa mở khóa ({b_map[req_badge]['unlockRuleVi']}).",
+                    )
+                meta.equipped_badge_id = req_badge
         db.commit()
         db.refresh(u)
         db.refresh(meta)
+        cosmetics = compute_user_cosmetic_unlocks(db, u)
         return {
             'id': u.id,
             'authSubject': u.auth_subject,
@@ -566,6 +608,11 @@ def create_v1_router(
             'goalLabel': u.goal_label,
             'timeZone': u.time_zone,
             'liveConsentGranted': _has_granted_consent(db, u.id, 'gemini_live_opt_in'),
+            'equippedTitleId': cosmetics['equippedTitleId'],
+            'equippedTitleVi': cosmetics['equippedTitleVi'],
+            'equippedBadgeId': cosmetics['equippedBadgeId'],
+            'availableTitles': cosmetics['availableTitles'],
+            'availableBadges': cosmetics['availableBadges'],
         }
 
     @router.post('/me/consent')

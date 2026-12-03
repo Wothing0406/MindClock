@@ -16,6 +16,8 @@ class ProfilePatchRequest(ApiModel):
     goal_label: str | None = Field(default=None, alias='goalLabel')
     time_zone: str | None = Field(default=None, alias='timeZone')
     live_consent_granted: bool | None = Field(default=None, alias='liveConsentGranted')
+    equipped_title_id: str | None = Field(default=None, alias='equippedTitleId', max_length=48)
+    equipped_badge_id: str | None = Field(default=None, alias='equippedBadgeId', max_length=48)
 
 
 class AlarmUpsertRequest(ApiModel):

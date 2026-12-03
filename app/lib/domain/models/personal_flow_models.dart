@@ -839,6 +839,57 @@ class ProfileShowcaseGroupItem {
   }
 }
 
+class ProfileTitleOption {
+  const ProfileTitleOption({
+    required this.id,
+    required this.labelVi,
+    required this.unlockRuleVi,
+    required this.unlocked,
+  });
+
+  final String id;
+  final String labelVi;
+  final String unlockRuleVi;
+  final bool unlocked;
+
+  factory ProfileTitleOption.fromJson(Map<String, dynamic> json) {
+    return ProfileTitleOption(
+      id: json['id'] as String? ?? 'auto',
+      labelVi: json['labelVi'] as String? ?? 'Tự động',
+      unlockRuleVi: json['unlockRuleVi'] as String? ?? '',
+      unlocked: json['unlocked'] as bool? ?? false,
+    );
+  }
+}
+
+class ProfileBadgeOption {
+  const ProfileBadgeOption({
+    required this.id,
+    required this.nameVi,
+    required this.unlockRuleVi,
+    required this.unlocked,
+    required this.flutterAssetPath,
+  });
+
+  final String id;
+  final String nameVi;
+  final String unlockRuleVi;
+  final bool unlocked;
+  final String flutterAssetPath;
+
+  factory ProfileBadgeOption.fromJson(Map<String, dynamic> json) {
+    final String id = json['id'] as String? ?? 'tan_binh';
+    return ProfileBadgeOption(
+      id: id,
+      nameVi: json['nameVi'] as String? ?? 'Tân binh Bình minh',
+      unlockRuleVi: json['unlockRuleVi'] as String? ?? '',
+      unlocked: json['unlocked'] as bool? ?? false,
+      flutterAssetPath: json['flutterAssetPath'] as String? ??
+          'assets/cafe_v2/badges/$id.png',
+    );
+  }
+}
+
 class ProfileShowcase {
   const ProfileShowcase({
     required this.userId,
@@ -856,7 +907,97 @@ class ProfileShowcase {
     required this.stamps,
     required this.groups,
     required this.leaderboardOptIn,
+    this.equippedTitleId = 'auto',
+    this.equippedBadgeId = 'tan_binh',
+    this.availableTitles = defaultTitleOptions,
+    this.availableBadges = defaultBadgeOptions,
   });
+
+  static const List<ProfileTitleOption> defaultTitleOptions =
+      <ProfileTitleOption>[
+    ProfileTitleOption(
+      id: 'auto',
+      labelVi: 'Tự động theo thành tích',
+      unlockRuleVi: 'Luôn mở',
+      unlocked: true,
+    ),
+    ProfileTitleOption(
+      id: 'dong_hanh',
+      labelVi: 'Bạn đồng hành MindClock',
+      unlockRuleVi: 'Mở khóa mặc định',
+      unlocked: true,
+    ),
+    ProfileTitleOption(
+      id: 'si_tu_thpt',
+      labelVi: 'Sĩ tử Kỷ luật THPT',
+      unlockRuleVi: 'Mở khóa mặc định',
+      unlocked: true,
+    ),
+    ProfileTitleOption(
+      id: 'day_som',
+      labelVi: 'Dậy sớm Chủ động',
+      unlockRuleVi: 'Đạt chuỗi >= 1 ngày hoặc 20 EXP',
+      unlocked: false,
+    ),
+    ProfileTitleOption(
+      id: 'chuoi_tuan',
+      labelVi: 'Chiến thần Chuỗi bền bỉ',
+      unlockRuleVi: 'Đạt chuỗi >= 3 ngày',
+      unlocked: false,
+    ),
+    ProfileTitleOption(
+      id: 'tinh_anh',
+      labelVi: 'Tinh anh Bình minh',
+      unlockRuleVi: 'Tích lũy >= 300 EXP',
+      unlocked: false,
+    ),
+  ];
+
+  static const List<ProfileBadgeOption> defaultBadgeOptions =
+      <ProfileBadgeOption>[
+    ProfileBadgeOption(
+      id: 'tan_binh',
+      nameVi: 'Tân binh Bình minh',
+      unlockRuleVi: 'Mở khóa mặc định',
+      unlocked: true,
+      flutterAssetPath: 'assets/cafe_v2/badges/tan_binh.png',
+    ),
+    ProfileBadgeOption(
+      id: 'tho_san_binh_minh',
+      nameVi: 'Thợ săn Bình minh',
+      unlockRuleVi: 'Chuỗi >= 1 ngày hoặc 20 EXP',
+      unlocked: false,
+      flutterAssetPath: 'assets/cafe_v2/badges/tho_san_binh_minh.png',
+    ),
+    ProfileBadgeOption(
+      id: 'cao_thu_giai_de',
+      nameVi: 'Cao thủ Giải đề',
+      unlockRuleVi: '>= 100 EXP hoặc đúng >= 70% môn sở trường',
+      unlocked: false,
+      flutterAssetPath: 'assets/cafe_v2/badges/cao_thu_giai_de.png',
+    ),
+    ProfileBadgeOption(
+      id: 'chien_than_ngat_quang',
+      nameVi: 'Chiến thần Giữ chuỗi',
+      unlockRuleVi: 'Chuỗi >= 3 ngày liên tiếp',
+      unlocked: false,
+      flutterAssetPath: 'assets/cafe_v2/badges/chien_than_ngat_quang.png',
+    ),
+    ProfileBadgeOption(
+      id: 'hoc_ba_chuyen_sau',
+      nameVi: 'Học bá Chuyên sâu',
+      unlockRuleVi: 'Tích lũy >= 300 EXP',
+      unlocked: false,
+      flutterAssetPath: 'assets/cafe_v2/badges/hoc_ba_chuyen_sau.png',
+    ),
+    ProfileBadgeOption(
+      id: 'huyen_thoai_hoc_ba',
+      nameVi: 'Huyền thoại Học bá',
+      unlockRuleVi: 'Tích lũy >= 700 EXP',
+      unlocked: false,
+      flutterAssetPath: 'assets/cafe_v2/badges/huyen_thoai_hoc_ba.png',
+    ),
+  ];
 
   final String userId;
   final String alias;
@@ -867,12 +1008,16 @@ class ProfileShowcase {
   final int streak;
   final int bestStreak;
   final ProfileSeasonRank seasonRank;
+  final String equippedTitleId;
   final String equippedTitleVi;
+  final String equippedBadgeId;
   final int earlyBirdDaysThisWeek;
   final ProfileTopSubject topSubject;
   final List<ProfileStamp> stamps;
   final List<ProfileShowcaseGroupItem> groups;
   final bool leaderboardOptIn;
+  final List<ProfileTitleOption> availableTitles;
+  final List<ProfileBadgeOption> availableBadges;
 
   factory ProfileShowcase.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic> rankJson =
@@ -883,6 +1028,10 @@ class ProfileShowcase {
         json['stamps'] as List<dynamic>? ?? const <dynamic>[];
     final List<dynamic> rawGroups =
         json['groups'] as List<dynamic>? ?? const <dynamic>[];
+    final List<dynamic> rawTitles =
+        json['availableTitles'] as List<dynamic>? ?? const <dynamic>[];
+    final List<dynamic> rawBadges =
+        json['availableBadges'] as List<dynamic>? ?? const <dynamic>[];
     return ProfileShowcase(
       userId: json['userId'] as String? ?? '',
       alias: json['alias'] as String? ?? 'Học sinh MindClock',
@@ -893,8 +1042,10 @@ class ProfileShowcase {
       streak: (json['streak'] as num?)?.toInt() ?? 0,
       bestStreak: (json['bestStreak'] as num?)?.toInt() ?? 0,
       seasonRank: ProfileSeasonRank.fromJson(rankJson),
+      equippedTitleId: json['equippedTitleId'] as String? ?? 'auto',
       equippedTitleVi:
           json['equippedTitleVi'] as String? ?? 'Bạn đồng hành MindClock',
+      equippedBadgeId: json['equippedBadgeId'] as String? ?? 'tan_binh',
       earlyBirdDaysThisWeek:
           (json['earlyBirdDaysThisWeek'] as num?)?.toInt() ?? 0,
       topSubject: ProfileTopSubject.fromJson(topJson),
@@ -907,6 +1058,18 @@ class ProfileShowcase {
           .map(ProfileShowcaseGroupItem.fromJson)
           .toList(growable: false),
       leaderboardOptIn: json['leaderboardOptIn'] as bool? ?? false,
+      availableTitles: rawTitles.isNotEmpty
+          ? rawTitles
+              .whereType<Map<String, dynamic>>()
+              .map(ProfileTitleOption.fromJson)
+              .toList(growable: false)
+          : defaultTitleOptions,
+      availableBadges: rawBadges.isNotEmpty
+          ? rawBadges
+              .whereType<Map<String, dynamic>>()
+              .map(ProfileBadgeOption.fromJson)
+              .toList(growable: false)
+          : defaultBadgeOptions,
     );
   }
 }

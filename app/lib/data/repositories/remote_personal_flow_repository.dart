@@ -31,6 +31,28 @@ class RemotePersonalFlowRepository implements PersonalFlowRepository {
   }
 
   @override
+  Future<void> syncProfileCustomization({
+    String? alias,
+    String? gradeLevel,
+    String? goalLabel,
+    String? equippedTitleId,
+    String? equippedBadgeId,
+  }) async {
+    final Map<String, dynamic> body = <String, dynamic>{
+      if (alias != null && alias.trim().isNotEmpty) 'alias': alias.trim(),
+      if (gradeLevel != null && gradeLevel.trim().isNotEmpty)
+        'gradeLevel': gradeLevel.trim(),
+      if (goalLabel != null) 'goalLabel': goalLabel.trim(),
+      if (equippedTitleId != null && equippedTitleId.trim().isNotEmpty)
+        'equippedTitleId': equippedTitleId.trim(),
+      if (equippedBadgeId != null && equippedBadgeId.trim().isNotEmpty)
+        'equippedBadgeId': equippedBadgeId.trim(),
+    };
+    if (body.isEmpty) return;
+    await _apiClient.patchJson('/me', body: body);
+  }
+
+  @override
   Future<StudyProfile?> fetchProfileSnapshot() async {
     final Map<String, dynamic> json = await _apiClient.getJson('/me');
     final Object? rawSubjects = json['selectedSubjects'];

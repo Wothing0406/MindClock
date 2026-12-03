@@ -14,6 +14,14 @@ abstract interface class PersonalFlowRepository {
     required StudyProfile profile,
   });
 
+  Future<void> syncProfileCustomization({
+    String? alias,
+    String? gradeLevel,
+    String? goalLabel,
+    String? equippedTitleId,
+    String? equippedBadgeId,
+  });
+
   Future<StudyProfile?> fetchProfileSnapshot();
 
   Future<void> recordConsent({

@@ -132,6 +132,8 @@
     bgmAudio: null,
     typewriterTimer: null,
     auth: null,
+    meProfile: null,
+    pickedBadgeId: 'tan_binh',
   };
 
   const canvas = document.getElementById('cafe-canvas');
@@ -476,11 +478,12 @@
         ctx.fillText(state.impact.label, state.impact.x, state.impact.y - (1 - state.impact.life) * 28);
       }
 
-      const hudPos = document.getElementById('hud-position');
+      const badgeEl = document.getElementById('hud-position');
       if (hudPos) {
+        const titleTag = state.meProfile?.equippedTitleVi ? ` · 🏅 ${state.meProfile.equippedTitleVi}` : '';
         hudPos.textContent = near
-          ? `Gần ${near.name} · Bấm E hoặc click để hỏi`
-          : `Vị trí (${Math.round(state.x)}, ${Math.round(state.y)}) · ${map.title}`;
+          ? `Gần ${near.name} · Bấm E hoặc click để hỏi${titleTag}`
+          : `Vị trí (${Math.round(state.x)}, ${Math.round(state.y)}) · ${map.title}${titleTag}`;
       }
     }
     requestAnimationFrame(frame);
@@ -794,13 +797,20 @@
       ]);
       if (meRes.ok) {
         const me = await meRes.json();
+        state.meProfile = me;
+        state.pickedBadgeId = me.equippedBadgeId || 'tan_binh';
         const metaEl = document.getElementById('web-profile-meta');
         if (metaEl) {
           const subjects = Array.isArray(me.selectedSubjects) && me.selectedSubjects.length
             ? me.selectedSubjects.join(', ')
             : 'Chưa chọn môn';
-          metaEl.textContent = `${me.alias || state.auth.email} · ${me.gradeLevel || 'THPT'} · Môn ôn: ${subjects}`;
+          const goalNote = me.goalLabel ? ` · Mục tiêu: ${me.goalLabel}` : '';
+          metaEl.textContent = `${me.alias || state.auth.email} · ${me.gradeLevel || 'THPT'} · Môn ôn: ${subjects}${goalNote}`;
         }
+        const badgeImg = document.getElementById('web-equipped-badge-img');
+        if (badgeImg) badgeImg.src = `/cafe-assets/badges/${state.pickedBadgeId}.png`;
+        const titleEl = document.getElementById('metric-title');
+        if (titleEl) titleEl.textContent = `Danh hiệu: ${me.equippedTitleVi || 'Tân binh'}`;
       }
       if (progRes.ok) {
         const p = await progRes.json();
@@ -821,17 +831,25 @@
     const meta = document.getElementById('web-profile-meta');
     const btn = document.getElementById('btn-open-auth');
     const saveStudyBtn = document.getElementById('btn-save-study');
+    const customizerBtn = document.getElementById('btn-open-profile-customizer');
     if (state.auth && state.auth.idToken) {
       if (status) status.textContent = `Đã đồng bộ tài khoản App: ${state.auth.alias || state.auth.email}`;
       if (btn) btn.textContent = `${state.auth.alias || 'Tài khoản'} · Đăng xuất`;
       saveStudyBtn?.classList.remove('hidden');
+      customizerBtn?.classList.remove('hidden');
       syncProfileAndProgress();
       loadPublicRooms();
     } else {
+      state.meProfile = null;
       if (status) status.textContent = 'Chế độ Khách Web · Đăng nhập để đồng bộ XP, chuỗi ngày và phòng học từ App';
       if (meta) meta.textContent = 'Tài khoản đăng ký trên Web dùng chung trực tiếp trên iOS TestFlight và Android APK.';
       if (btn) btn.textContent = 'Đăng nhập đồng bộ';
       saveStudyBtn?.classList.add('hidden');
+      customizerBtn?.classList.add('hidden');
+      const badgeImg = document.getElementById('web-equipped-badge-img');
+      if (badgeImg) badgeImg.src = '/cafe-assets/badges/tan_binh.png';
+      const titleEl = document.getElementById('metric-title');
+      if (titleEl) titleEl.textContent = 'Danh hiệu: Tân binh';
       ['metric-xp', 'metric-streak', 'metric-sessions'].forEach((id, i) => {
         const el = document.getElementById(id);
         if (el) el.textContent = ['XP: —', 'Chuỗi: —', 'Phiên: —'][i];
@@ -841,6 +859,108 @@
       loadPublicRooms();
     }
   }
+
+  // Showcase Tabs (Heroes / Badges / Items)
+  document.querySelectorAll('[data-showcase-tab]').forEach((tabBtn) => {
+    tabBtn.addEventListener('click', () => {
+      const target = tabBtn.getAttribute('data-showcase-tab');
+      document.querySelectorAll('[data-showcase-tab]').forEach((b) => {
+        const active = b === tabBtn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      ['heroes', 'badges', 'items'].forEach((id) => {
+        document.getElementById(`showcase-panel-${id}`)?.classList.toggle('hidden', id !== target);
+      });
+    });
+  });
+
+  // Profile & Title Customizer Dialog
+  const profDialog = document.getElementById('profile-dialog');
+  const profErrEl = document.getElementById('prof-error');
+  document.getElementById('btn-open-profile-customizer')?.addEventListener('click', () => {
+    if (!state.meProfile || !profDialog) return;
+    profErrEl?.classList.add('hidden');
+    document.getElementById('prof-alias-input').value = state.meProfile.alias || '';
+    document.getElementById('prof-grade-select').value = state.meProfile.gradeLevel || 'Lớp 11';
+    document.getElementById('prof-goal-input').value = state.meProfile.goalLabel || '';
+
+    const titleSelect = document.getElementById('prof-title-select');
+    titleSelect.replaceChildren();
+    const titles = Array.isArray(state.meProfile.availableTitles) ? state.meProfile.availableTitles : [];
+    for (const t of titles) {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.unlocked ? t.labelVi : `🔒 ${t.labelVi} (${t.unlockRuleVi})`;
+      opt.disabled = !t.unlocked;
+      if (t.id === state.meProfile.equippedTitleId) opt.selected = true;
+      titleSelect.appendChild(opt);
+    }
+
+    const grid = document.getElementById('prof-badge-grid');
+    grid.replaceChildren();
+    state.pickedBadgeId = state.meProfile.equippedBadgeId || 'tan_binh';
+    const badges = Array.isArray(state.meProfile.availableBadges) ? state.meProfile.availableBadges : [];
+    for (const b of badges) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `badge-pick-btn${b.id === state.pickedBadgeId ? ' is-selected' : ''}${b.unlocked ? '' : ' is-locked'}`;
+      btn.title = b.unlockRuleVi;
+      const img = document.createElement('img');
+      img.src = b.assetPath || `/cafe-assets/badges/${b.id}.png`;
+      img.alt = b.nameVi;
+      const sp = document.createElement('span');
+      sp.textContent = b.unlocked ? b.nameVi : `🔒 ${b.nameVi}`;
+      btn.append(img, sp);
+      btn.addEventListener('click', () => {
+        if (!b.unlocked) {
+          profErrEl.textContent = `Chưa mở khóa "${b.nameVi}": ${b.unlockRuleVi}`;
+          profErrEl.classList.remove('hidden');
+          return;
+        }
+        profErrEl?.classList.add('hidden');
+        state.pickedBadgeId = b.id;
+        grid.querySelectorAll('.badge-pick-btn').forEach((x) => x.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+      });
+      grid.appendChild(btn);
+    }
+    profDialog.showModal();
+  });
+
+  document.getElementById('profile-customizer-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    profErrEl?.classList.add('hidden');
+    const payload = {
+      alias: document.getElementById('prof-alias-input').value.trim(),
+      gradeLevel: document.getElementById('prof-grade-select').value,
+      goalLabel: document.getElementById('prof-goal-input').value.trim(),
+      equippedTitleId: document.getElementById('prof-title-select').value,
+      equippedBadgeId: state.pickedBadgeId || 'tan_binh',
+    };
+    try {
+      const res = await fetchWithAuth('/v1/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        profErrEl.textContent = data?.error?.message || 'Không lưu được tùy chỉnh hồ sơ.';
+        profErrEl.classList.remove('hidden');
+        return;
+      }
+      state.meProfile = data;
+      state.auth = { ...state.auth, alias: data.alias };
+      localStorage.setItem('mindclock_web_auth_v1', JSON.stringify(state.auth));
+      profDialog?.close();
+      applyAuthUi();
+      showVietsub('Hồ sơ MindClock', `Đã gắn "${data.equippedTitleVi}" & đồng bộ sang Mobile!`);
+    } catch (_) {
+      profErrEl.textContent = 'Không kết nối được máy chủ MindClock.';
+      profErrEl.classList.remove('hidden');
+    }
+  });
 
   async function loadPublicRooms() {
     const listEl = document.getElementById('synced-rooms-list');

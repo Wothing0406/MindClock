@@ -223,6 +223,73 @@ html, body {
   flex-wrap: wrap;
   gap: 8px;
 }
+.sync-strip__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sync-badge-icon {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: var(--bg-night);
+  border: 1px solid var(--outline);
+  padding: 4px;
+  flex-shrink: 0;
+}
+.roster-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+.roster-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.field-select {
+  background: var(--bg-night);
+  color: var(--ink);
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.badge-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.badge-pick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  min-height: 48px;
+  border-radius: 10px;
+  background: var(--bg-night);
+  color: var(--ink);
+  border: 1px solid var(--outline);
+  cursor: pointer;
+  font-size: 11px;
+  text-align: center;
+}
+.badge-pick-btn.is-selected {
+  border-color: var(--sunrise);
+  background: rgba(244, 185, 95, 0.16);
+}
+.badge-pick-btn.is-locked {
+  opacity: 0.45;
+}
+.badge-pick-btn img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
 .metric-pill {
   padding: 6px 12px;
   border-radius: 10px;

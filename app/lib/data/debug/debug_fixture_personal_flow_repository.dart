@@ -338,6 +338,15 @@ class DebugFixturePersonalFlowRepository implements PersonalFlowRepository {
   }
 
   @override
+  Future<void> syncProfileCustomization({
+    String? alias,
+    String? gradeLevel,
+    String? goalLabel,
+    String? equippedTitleId,
+    String? equippedBadgeId,
+  }) async {}
+
+  @override
   Future<ProfileShowcase> fetchProfileShowcase() async {
     return const ProfileShowcase(
       userId: 'debug_student',

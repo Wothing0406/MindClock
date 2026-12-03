@@ -137,3 +137,55 @@ def test_t085_profile_showcase_and_weekly_leaderboard_privacy(tmp_path: Path) ->
         assert '05:15' not in str(lb_body)
         assert 'localTime' not in entry
         assert 'alarms' not in entry
+
+
+def test_t112_customize_equipped_title_and_badge_server_enforced(tmp_path: Path) -> None:
+    app = create_app(_settings(tmp_path))
+    with TestClient(app) as client:
+        h = _h('student_custom_112')
+        me0 = client.get('/v1/me', headers=h)
+        assert me0.status_code == 200
+        d0 = me0.json()
+        assert d0['equippedTitleId'] == 'auto'
+        assert d0['equippedBadgeId'] == 'tan_binh'
+        assert len(d0['availableBadges']) == 6
+        assert len(d0['availableTitles']) >= 6
+
+        # Locked badge/title must be rejected with 403
+        locked = client.patch(
+            '/v1/me',
+            headers=h,
+            json={'equippedBadgeId': 'huyen_thoai_hoc_ba'},
+        )
+        assert locked.status_code == 403
+        assert locked.json()['error']['code'] == 'TITLE_OR_BADGE_LOCKED'
+
+        # Unknown customization must be rejected with 422
+        invalid = client.patch(
+            '/v1/me',
+            headers=h,
+            json={'equippedTitleId': 'khong_ton_tai'},
+        )
+        assert invalid.status_code == 422
+
+        # Unlocked customization persists to /me & /profile/showcase
+        eq = client.patch(
+            '/v1/me',
+            headers=h,
+            json={
+                'alias': 'Khánh Vy 12A',
+                'goalLabel': 'Đạt 8.5 Toán THPT',
+                'equippedTitleId': 'si_tu_thpt',
+                'equippedBadgeId': 'tan_binh',
+            },
+        )
+        assert eq.status_code == 200
+        assert eq.json()['equippedTitleId'] == 'si_tu_thpt'
+        assert eq.json()['equippedTitleVi'] == 'Sĩ tử Kỷ luật THPT'
+
+        sc = client.get('/v1/profile/showcase', headers=h)
+        assert sc.status_code == 200
+        assert sc.json()['equippedTitleId'] == 'si_tu_thpt'
+        assert sc.json()['equippedTitleVi'] == 'Sĩ tử Kỷ luật THPT'
+        assert sc.json()['equippedBadgeId'] == 'tan_binh'
+        assert sc.json()['alias'] == 'Khánh Vy 12A'

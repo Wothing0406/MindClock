@@ -84,19 +84,31 @@
     <section class="sync-strip" aria-label="Trạng thái đồng bộ tài khoản">
       <div class="wrap">
         <div class="sync-strip__inner" id="web-sync-profile-bar">
-          <div>
-            <p class="sync-strip__title" id="web-account-status">
-              Chế độ Khách Web · Đăng nhập để đồng bộ XP, chuỗi ngày và phòng học từ App
-            </p>
-            <p class="sync-strip__sub" id="web-profile-meta">
-              Tài khoản đăng ký trên Web dùng chung trực tiếp trên iOS TestFlight và Android APK.
-            </p>
+          <div class="sync-strip__identity">
+            <img
+              id="web-equipped-badge-img"
+              src="/cafe-assets/badges/tan_binh.png"
+              alt="Huy hiệu đang gắn"
+              class="sync-badge-icon"
+            />
+            <div>
+              <p class="sync-strip__title" id="web-account-status">
+                Chế độ Khách Web · Đăng nhập để đồng bộ XP, chuỗi ngày và phòng học từ App
+              </p>
+              <p class="sync-strip__sub" id="web-profile-meta">
+                Tài khoản đăng ký trên Web dùng chung trực tiếp trên iOS TestFlight và Android APK.
+              </p>
+            </div>
           </div>
           <div class="sync-metrics" id="web-sync-metrics">
+            <span class="metric-pill" id="metric-title">Danh hiệu: Tân binh</span>
             <span class="metric-pill" id="metric-xp">XP: —</span>
             <span class="metric-pill" id="metric-streak">Chuỗi: —</span>
             <span class="metric-pill" id="metric-level">Cấp: Tân binh</span>
             <span class="metric-pill" id="metric-sessions">Phiên: —</span>
+            <button type="button" id="btn-open-profile-customizer" class="btn btn--sm btn--sunrise hidden">
+              Đổi Danh hiệu
+            </button>
           </div>
         </div>
       </div>
@@ -229,15 +241,24 @@
       </div>
     </section>
 
-    <!-- SECTION 3: ROSTER & SYNCED STUDY ROOMS -->
+    <!-- SECTION 3: ROSTER, BADGES, ITEMS & SYNCED STUDY ROOMS -->
     <section class="section section--roster" id="roster" aria-labelledby="roster-heading">
       <div class="wrap">
-        <h2 id="roster-heading">6 Nhân vật đồng hành &amp; Phòng học từ App.</h2>
-        <p class="section__lead">
-          Toàn bộ nhân vật đều mở khóa miễn phí — không nạp tiền để mạnh hơn. Khi đăng nhập, các phòng học nhóm bạn bè đang mở trên Android/iOS xuất hiện đồng bộ ngay bên dưới.
-        </p>
+        <div class="roster-head">
+          <div>
+            <h2 id="roster-heading">Nhân vật, Danh hiệu &amp; Kho Vật phẩm Cafe.</h2>
+            <p class="section__lead">
+              Mở khóa miễn phí toàn bộ 6 nhân vật, thu thập 6 huy hiệu danh hiệu và sử dụng vật phẩm cổ vũ tinh thần trong Quán Cafe 2D.
+            </p>
+          </div>
+          <div class="roster-tabs" role="tablist" aria-label="Chuyển danh mục Showcase">
+            <button type="button" class="scene-dot is-active" data-showcase-tab="heroes" aria-selected="true">6 Nhân vật</button>
+            <button type="button" class="scene-dot" data-showcase-tab="badges" aria-selected="false">6 Huy hiệu Danh hiệu</button>
+            <button type="button" class="scene-dot" data-showcase-tab="items" aria-selected="false">8 Vật phẩm Cafe</button>
+          </div>
+        </div>
 
-        <div class="roster-grid">
+        <div class="roster-grid" id="showcase-panel-heroes">
           <article class="card roster-card" data-pick-hero="an-nhien">
             <img src="/cafe-assets/characters/an-nhien/idle-0.png" alt="An Nhiên" />
             <h3>An Nhiên</h3>
@@ -267,6 +288,82 @@
             <img src="/cafe-assets/characters/thay-kien-toan/idle-0.png" alt="Thầy Kiên Toán" />
             <h3>Thầy Kiên Toán</h3>
             <p>Chiêu Cực Trị Parabol · Giải đề chuẩn</p>
+          </article>
+        </div>
+
+        <div class="roster-grid hidden" id="showcase-panel-badges">
+          <article class="card roster-card">
+            <img src="/cafe-assets/badges/tan_binh.png" alt="Huy hiệu Tân binh Bình minh" />
+            <h3>Tân binh Bình minh</h3>
+            <p>Mở mặc định khi gia nhập MindClock</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/badges/tho_san_binh_minh.png" alt="Huy hiệu Thợ săn Bình minh" />
+            <h3>Thợ săn Bình minh</h3>
+            <p>Chuỗi &gt;= 1 ngày hoặc từ 20 EXP</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/badges/cao_thu_giai_de.png" alt="Huy hiệu Cao thủ Giải đề" />
+            <h3>Cao thủ Giải đề</h3>
+            <p>Đạt &gt;= 100 EXP hoặc chuẩn 70%+ môn</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/badges/chien_than_ngat_quang.png" alt="Huy hiệu Chiến thần Giữ chuỗi" />
+            <h3>Chiến thần Giữ chuỗi</h3>
+            <p>Duy trì chuỗi &gt;= 3 ngày liên tiếp</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/badges/hoc_ba_chuyen_sau.png" alt="Huy hiệu Học bá Chuyên sâu" />
+            <h3>Học bá Chuyên sâu</h3>
+            <p>Tích lũy từ 300 EXP trở lên</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/badges/huyen_thoai_hoc_ba.png" alt="Huy hiệu Huyền thoại Học bá" />
+            <h3>Huyền thoại Học bá</h3>
+            <p>Đỉnh cao từ 700 EXP trở lên</p>
+          </article>
+        </div>
+
+        <div class="roster-grid hidden" id="showcase-panel-items">
+          <article class="card roster-card">
+            <img src="/cafe-assets/items/battle-cold-brew.png" alt="Cold Brew Tỉnh Táo" />
+            <h3>Cold Brew Tỉnh Táo</h3>
+            <p>Tăng khí thế vào lượt sáng Đấu trường</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/items/battle-matcha.png" alt="Matcha Tập Trung" />
+            <h3>Matcha Tập Trung</h3>
+            <p>Giữ nhịp bình tĩnh khi gặp câu khó</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/items/golden-fountain-pen.png" alt="Bút Máy Hoàng Kim" />
+            <h3>Bút Máy Hoàng Kim</h3>
+            <p>Ký xác nhận lời giải tự luận rõ bước</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/items/streak-shield.png" alt="Khiên Giữ Chuỗi" />
+            <h3>Khiên Giữ Chuỗi</h3>
+            <p>Bảo vệ ngày bận có xác nhận trước</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/items/study-candle.png" alt="Nến Học Đêm" />
+            <h3>Nến Học Đêm</h3>
+            <p>Thắp sáng phòng học Solo yên tĩnh</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/items/lofi-headphones.png" alt="Tai Nghe Lofi" />
+            <h3>Tai Nghe Lofi</h3>
+            <p>Âm nền 432Hz tách biệt chuông app</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/items/milk-tea-group-pot.png" alt="Ấm Trà Sữa Nhóm" />
+            <h3>Ấm Trà Sữa Nhóm</h3>
+            <p>Góp xu chung nuôi Pet Mầm phòng bạn bè</p>
+          </article>
+          <article class="card roster-card">
+            <img src="/cafe-assets/items/xu-cafe-coin.png" alt="Xu Quán Cafe" />
+            <h3>Xu Quán Cafe</h3>
+            <p>Phần thưởng miễn phí sau mỗi phiên học</p>
           </article>
         </div>
 
@@ -362,6 +459,43 @@
       </label>
       <p id="auth-error" class="auth-error hidden" role="alert"></p>
       <button type="submit" id="auth-submit-btn" class="btn btn--pill btn--sunrise btn--full">Đăng nhập &amp; Đồng bộ</button>
+    </form>
+  </dialog>
+
+  <!-- PROFILE & TITLE CUSTOMIZER DIALOG -->
+  <dialog id="profile-dialog" class="auth-dialog" aria-labelledby="profile-dialog-title">
+    <form method="dialog" class="auth-dialog__head">
+      <h3 id="profile-dialog-title">Tuỳ chỉnh Hồ sơ &amp; Gắn Danh hiệu</h3>
+      <button type="submit" class="btn-icon" aria-label="Đóng tuỳ chỉnh hồ sơ">✕</button>
+    </form>
+    <p class="auth-dialog__note">Thay đổi được lưu lên máy chủ MindClock và đồng bộ tức thì sang app iOS &amp; Android.</p>
+    <form id="profile-customizer-form" class="auth-form">
+      <label class="field-col">
+        <span>Biệt danh học tập</span>
+        <input id="prof-alias-input" type="text" maxlength="40" required />
+      </label>
+      <label class="field-col">
+        <span>Khối lớp</span>
+        <select id="prof-grade-select" class="field-select">
+          <option value="Lớp 10">Lớp 10</option>
+          <option value="Lớp 11">Lớp 11</option>
+          <option value="Lớp 12">Lớp 12</option>
+        </select>
+      </label>
+      <label class="field-col">
+        <span>Mục tiêu kỳ này</span>
+        <input id="prof-goal-input" type="text" maxlength="120" placeholder="VD: Dậy 6h & đạt 8.5 Toán" />
+      </label>
+      <label class="field-col">
+        <span>Danh hiệu hiển thị</span>
+        <select id="prof-title-select" class="field-select"></select>
+      </label>
+      <div class="field-col">
+        <span>Huy hiệu trưng bày</span>
+        <div id="prof-badge-grid" class="badge-picker-grid"></div>
+      </div>
+      <p id="prof-error" class="auth-error hidden" role="alert"></p>
+      <button type="submit" id="prof-save-btn" class="btn btn--pill btn--sunrise btn--full">Lưu &amp; Đồng bộ ngay</button>
     </form>
   </dialog>
 

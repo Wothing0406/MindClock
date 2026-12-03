@@ -89,6 +89,23 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert hero_jpg.status_code == 200 and len(hero_jpg.content) > 10000
         assert dl_jpg.status_code == 200 and len(dl_jpg.content) > 10000
 
+        # 5. T112: Showcase 6 Badges + 8 Items & Modal Tuỳ chỉnh Hồ sơ/Danh hiệu trên Web
+        for asset_id in [
+            '/cafe-assets/badges/tan_binh.png',
+            '/cafe-assets/badges/huyen_thoai_hoc_ba.png',
+            '/cafe-assets/items/battle-cold-brew.png',
+        ]:
+            assert client.get(asset_id).status_code == 200
+        for web_id in [
+            'showcase-panel-badges',
+            'showcase-panel-items',
+            'btn-open-profile-customizer',
+            'profile-customizer-form',
+            'prof-title-select',
+            'prof-badge-grid',
+        ]:
+            assert f'id="{web_id}"' in home.text
+
 
 def test_t109_web_auth_syncs_with_app_api(tmp_path: Path) -> None:
     app = create_app(_make_settings(tmp_path, app_env='test'))

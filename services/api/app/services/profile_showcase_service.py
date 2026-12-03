@@ -132,6 +132,199 @@ def _early_bird_days_last_7(
     return min(7, len(completed_dates | report_morning_dates))
 
 
+BADGE_CATALOG: tuple[dict[str, Any], ...] = (
+    {
+        'id': 'tan_binh',
+        'nameVi': 'Tân binh Bình minh',
+        'unlockRuleVi': 'Mở khóa mặc định khi tham gia MindClock',
+        'assetPath': '/cafe-assets/badges/tan_binh.png',
+        'flutterAssetPath': 'assets/cafe_v2/badges/tan_binh.png',
+    },
+    {
+        'id': 'tho_san_binh_minh',
+        'nameVi': 'Thợ săn Bình minh',
+        'unlockRuleVi': 'Đạt chuỗi >= 1 ngày hoặc 20 EXP trở lên',
+        'assetPath': '/cafe-assets/badges/tho_san_binh_minh.png',
+        'flutterAssetPath': 'assets/cafe_v2/badges/tho_san_binh_minh.png',
+    },
+    {
+        'id': 'cao_thu_giai_de',
+        'nameVi': 'Cao thủ Giải đề',
+        'unlockRuleVi': 'Đạt >= 100 EXP hoặc đúng >= 70% từ 3 câu môn sở trường',
+        'assetPath': '/cafe-assets/badges/cao_thu_giai_de.png',
+        'flutterAssetPath': 'assets/cafe_v2/badges/cao_thu_giai_de.png',
+    },
+    {
+        'id': 'chien_than_ngat_quang',
+        'nameVi': 'Chiến thần Giữ chuỗi',
+        'unlockRuleVi': 'Đạt chuỗi >= 3 ngày liên tiếp',
+        'assetPath': '/cafe-assets/badges/chien_than_ngat_quang.png',
+        'flutterAssetPath': 'assets/cafe_v2/badges/chien_than_ngat_quang.png',
+    },
+    {
+        'id': 'hoc_ba_chuyen_sau',
+        'nameVi': 'Học bá Chuyên sâu',
+        'unlockRuleVi': 'Tích lũy từ 300 EXP trở lên',
+        'assetPath': '/cafe-assets/badges/hoc_ba_chuyen_sau.png',
+        'flutterAssetPath': 'assets/cafe_v2/badges/hoc_ba_chuyen_sau.png',
+    },
+    {
+        'id': 'huyen_thoai_hoc_ba',
+        'nameVi': 'Huyền thoại Học bá',
+        'unlockRuleVi': 'Tích lũy từ 700 EXP trở lên',
+        'assetPath': '/cafe-assets/badges/huyen_thoai_hoc_ba.png',
+        'flutterAssetPath': 'assets/cafe_v2/badges/huyen_thoai_hoc_ba.png',
+    },
+)
+
+
+def _badge_unlocked(badge_id: str, *, xp: int, streak: int, best_streak: int, early_bird_days: int, top_subject: dict[str, Any]) -> bool:
+    if badge_id == 'tan_binh':
+        return True
+    if badge_id == 'tho_san_binh_minh':
+        return xp >= 20 or streak >= 1 or early_bird_days >= 1
+    if badge_id == 'cao_thu_giai_de':
+        return xp >= 100 or (
+            top_subject.get('attemptsCount', 0) >= 3 and top_subject.get('accuracyPct', 0) >= 70
+        )
+    if badge_id == 'chien_than_ngat_quang':
+        return max(streak, best_streak) >= 3
+    if badge_id == 'hoc_ba_chuyen_sau':
+        return xp >= 300
+    if badge_id == 'huyen_thoai_hoc_ba':
+        return xp >= 700
+    return False
+
+
+def _build_title_catalog(
+    *,
+    xp: int,
+    streak: int,
+    best_streak: int,
+    early_bird_days: int,
+    top_subject: dict[str, Any],
+    auto_title_vi: str,
+) -> list[dict[str, Any]]:
+    subj_name = top_subject.get('subjectNameVi') or 'Toán'
+    defs = [
+        ('auto', f'Tự động ({auto_title_vi})', 'Luôn mở — tự cập nhật theo cột mốc mới nhất', True),
+        ('dong_hanh', 'Bạn đồng hành MindClock', 'Mở khóa mặc định cho mọi học sinh', True),
+        ('si_tu_thpt', 'Sĩ tử Kỷ luật THPT', 'Mở khóa mặc định khi thiết lập lộ trình', True),
+        ('day_som', 'Dậy sớm Chủ động', 'Đạt chuỗi >= 1 ngày hoặc 20 EXP trở lên', xp >= 20 or streak >= 1 or early_bird_days >= 1),
+        ('chuyen_mon', f'Học bá {subj_name}', f'Đúng >= 70% từ 3 câu môn {subj_name} hoặc >= 100 EXP', xp >= 100 or (top_subject.get('attemptsCount', 0) >= 3 and top_subject.get('accuracyPct', 0) >= 70)),
+        ('chuoi_tuan', 'Chiến thần Chuỗi bền bỉ', 'Đạt chuỗi >= 3 ngày liên tiếp', max(streak, best_streak) >= 3),
+        ('tinh_anh', 'Tinh anh Bình minh', 'Tích lũy từ 300 EXP trở lên', xp >= 300),
+        ('hoc_ba_legend', 'Huyền thoại MindClock', 'Tích lũy từ 700 EXP trở lên', xp >= 700),
+    ]
+    return [
+        {
+            'id': tid,
+            'labelVi': label,
+            'unlockRuleVi': rule,
+            'unlocked': unlocked,
+        }
+        for tid, label, rule, unlocked in defs
+    ]
+
+
+def compute_user_cosmetic_unlocks(db: Session, user: User) -> dict[str, Any]:
+    """Tính trạng thái danh hiệu & huy hiệu đã mở khóa và lựa chọn đang gắn của user."""
+    now_utc = datetime.now(timezone.utc)
+    meta = db.get(UserCommunityProfile, user.id)
+    total_xp = int(
+        db.scalar(
+            select(func.coalesce(func.sum(XpLedger.delta), 0)).where(
+                XpLedger.user_id == user.id
+            )
+        )
+        or 0
+    )
+    xp_rows = db.execute(
+        select(XpLedger.created_at, XpLedger.reason, XpLedger.delta).where(
+            XpLedger.user_id == user.id,
+            XpLedger.reason.in_(tuple(STREAK_XP_REASONS)),
+            XpLedger.delta > 0,
+        )
+    ).all()
+    report_dates = list(
+        db.scalars(select(DailyReport.local_date).where(DailyReport.user_id == user.id))
+    )
+    streak_data = build_streak_snapshot(
+        xp_events=[(row[0], row[1], int(row[2] or 0)) for row in xp_rows],
+        report_dates=report_dates,
+        time_zone=user.time_zone,
+        now=now_utc,
+    )
+    streak = int(streak_data['streak'])
+    best_streak = int(streak_data['bestStreak'])
+    memories = list(
+        db.scalars(select(SubjectMemory).where(SubjectMemory.user_id == user.id))
+    )
+    top_subject = _top_subject_from_memories(user, memories)
+    early_bird_days = _early_bird_days_last_7(db, user=user, now_utc=now_utc)
+    auto_title = _equipped_title_vi(
+        early_bird_days=early_bird_days,
+        streak=streak,
+        xp=total_xp,
+        top_subject=top_subject,
+    )
+    titles = _build_title_catalog(
+        xp=total_xp,
+        streak=streak,
+        best_streak=best_streak,
+        early_bird_days=early_bird_days,
+        top_subject=top_subject,
+        auto_title_vi=auto_title,
+    )
+    badges = [
+        {
+            **b,
+            'unlocked': _badge_unlocked(
+                b['id'],
+                xp=total_xp,
+                streak=streak,
+                best_streak=best_streak,
+                early_bird_days=early_bird_days,
+                top_subject=top_subject,
+            ),
+        }
+        for b in BADGE_CATALOG
+    ]
+
+    raw_title_id = (meta.equipped_title_id if meta else None) or 'auto'
+    title_map = {t['id']: t for t in titles}
+    if raw_title_id not in title_map or not title_map[raw_title_id]['unlocked']:
+        equipped_title_id = 'auto'
+        equipped_title_vi = auto_title
+    elif raw_title_id == 'auto':
+        equipped_title_id = 'auto'
+        equipped_title_vi = auto_title
+    else:
+        equipped_title_id = raw_title_id
+        equipped_title_vi = title_map[raw_title_id]['labelVi']
+
+    raw_badge_id = (meta.equipped_badge_id if meta else None) or 'tan_binh'
+    badge_map = {b['id']: b for b in badges}
+    if raw_badge_id not in badge_map or not badge_map[raw_badge_id]['unlocked']:
+        equipped_badge_id = 'tan_binh'
+    else:
+        equipped_badge_id = raw_badge_id
+
+    return {
+        'total_xp': total_xp,
+        'streak': streak,
+        'best_streak': best_streak,
+        'early_bird_days': early_bird_days,
+        'top_subject': top_subject,
+        'auto_title_vi': auto_title,
+        'equippedTitleId': equipped_title_id,
+        'equippedTitleVi': equipped_title_vi,
+        'equippedBadgeId': equipped_badge_id,
+        'availableTitles': titles,
+        'availableBadges': badges,
+    }
+
+
 def _equipped_title_vi(
     *,
     early_bird_days: int,
@@ -220,45 +413,14 @@ def build_profile_showcase(db: Session, user: User) -> dict[str, Any]:
     meta = db.get(UserCommunityProfile, user.id)
     avatar_id = (meta.avatar_id if meta else None) or 'avatar_sunrise'
 
-    total_xp = int(
-        db.scalar(
-            select(func.coalesce(func.sum(XpLedger.delta), 0)).where(
-                XpLedger.user_id == user.id
-            )
-        )
-        or 0
-    )
-    xp_rows = db.execute(
-        select(XpLedger.created_at, XpLedger.reason, XpLedger.delta).where(
-            XpLedger.user_id == user.id,
-            XpLedger.reason.in_(tuple(STREAK_XP_REASONS)),
-            XpLedger.delta > 0,
-        )
-    ).all()
-    report_dates = list(
-        db.scalars(select(DailyReport.local_date).where(DailyReport.user_id == user.id))
-    )
-    streak_data = build_streak_snapshot(
-        xp_events=[(row[0], row[1], int(row[2] or 0)) for row in xp_rows],
-        report_dates=report_dates,
-        time_zone=user.time_zone,
-        now=now_utc,
-    )
-    streak = int(streak_data['streak'])
-    best_streak = int(streak_data['bestStreak'])
-
-    memories = list(
-        db.scalars(select(SubjectMemory).where(SubjectMemory.user_id == user.id))
-    )
-    top_subject = _top_subject_from_memories(user, memories)
-    early_bird_days = _early_bird_days_last_7(db, user=user, now_utc=now_utc)
+    cosmetics = compute_user_cosmetic_unlocks(db, user)
+    total_xp = cosmetics['total_xp']
+    streak = cosmetics['streak']
+    best_streak = cosmetics['best_streak']
+    top_subject = cosmetics['top_subject']
+    early_bird_days = cosmetics['early_bird_days']
     season_rank = compute_season_rank(total_xp)
-    equipped_title = _equipped_title_vi(
-        early_bird_days=early_bird_days,
-        streak=streak,
-        xp=total_xp,
-        top_subject=top_subject,
-    )
+    equipped_title = cosmetics['equippedTitleVi']
     groups_hub = CommitmentGroupService(db).hub(user.id)
     groups = list(groups_hub.get('groups') or [])
 
@@ -298,7 +460,11 @@ def build_profile_showcase(db: Session, user: User) -> dict[str, Any]:
         'bestStreak': best_streak,
         **progress_level(total_xp),
         'seasonRank': season_rank,
+        'equippedTitleId': cosmetics['equippedTitleId'],
         'equippedTitleVi': equipped_title,
+        'equippedBadgeId': cosmetics['equippedBadgeId'],
+        'availableTitles': cosmetics['availableTitles'],
+        'availableBadges': cosmetics['availableBadges'],
         'earlyBirdDaysThisWeek': early_bird_days,
         'topSubject': top_subject,
         'stamps': stamps,
