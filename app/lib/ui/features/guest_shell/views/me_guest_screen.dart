@@ -16,6 +16,7 @@ import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import '../../cafe/views/cafe_quest_and_pact_sheet.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../personal_flow/views/account_auth_card.dart';
 import '../../personal_flow/views/profile_progress_card.dart';
@@ -970,7 +971,23 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                         ),
                       ],
                     ),
-                    SizedBox(height: mc.space16),
+                    SizedBox(height: mc.space12),
+                    Text(
+                      'Ví Xu Cafe: ${viewModel.cafeEconomy.cafeCoins} Xu · Cảm xúc: ${viewModel.cafeEconomy.currentEmotion.labelVi}',
+                      key: const ValueKey<String>('me-cafe-economy-line'),
+                      style: mc.bodyStyle,
+                    ),
+                    SizedBox(height: mc.space4),
+                    TextButton.icon(
+                      key: const ValueKey<String>('me-open-quest-board-button'),
+                      onPressed: () => showCafeQuestAndPactSheet(
+                        context: context,
+                        viewModel: viewModel,
+                      ),
+                      icon: const Icon(Icons.assignment_turned_in_outlined, size: 18),
+                      label: const Text('Mở Bảng Nhiệm Vụ & Khế ước Cafe'),
+                    ),
+                    SizedBox(height: mc.space12),
                     Text(
                       'Âm lượng Quán Cafe & Game (tách khỏi báo thức)',
                       key: const ValueKey<String>('me-audio-settings-section'),

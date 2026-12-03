@@ -7,6 +7,7 @@ import '../../../../data/services/local_id_generator.dart';
 import '../../../../data/services/pending_alarm_event_store.dart';
 import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/alarm_occurrence.dart';
+import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/daily_todo_task.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/personal_flow_models.dart';
@@ -77,6 +78,10 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
       alarmById(alarmId)?.isExtraChallenge ?? alarmId.startsWith('extra:');
 
   CafeGraphicsSettings get cafeSettings => _workspace.cafeSettings;
+  CafeEconomyState get cafeEconomy =>
+      _workspace.cafeEconomy.normalizedForDate(_nowProvider());
+  List<CafeQuestViewItem> get cafeQuests =>
+      _workspace.cafeEconomy.questItemsAt(_nowProvider());
 
   String get todayDateIso => formatDateIso(_nowProvider());
 
@@ -639,6 +644,7 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
       _activeRingPayload = null;
     }
     await _alarmScheduler.triggerEmergencyStop(alarmId);
+    await awardWakeOnTimeIfEligible(isChallenge: true);
   }
 
   Future<void> markAlarmOccurrenceSkipped({
@@ -665,6 +671,7 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
       _activeRingPayload = null;
     }
     await _alarmScheduler.triggerEmergencyStop(alarmId);
+    await awardWakeOnTimeIfEligible(isChallenge: true);
   }
 
   AlarmConfig _findAlarmForRing(AlarmRingPayload? ring) {
@@ -1252,5 +1259,209 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     );
     _workspace = await _repository.save(_workspace);
     notifyListeners();
+  }
+
+  Future<void> _saveCafeEconomy(CafeEconomyState next) async {
+    _workspace = _workspace.copyWith(
+      cafeEconomy: next,
+      lastSavedIso: _nowProvider().toIso8601String(),
+    );
+    _workspace = await _repository.save(_workspace);
+    notifyListeners();
+  }
+
+  /// Thưởng Xu Cafe cho hành vi **Dậy đúng giờ** (`+10 Xu`, thêm `+5 Xu` nếu vượt thử thách).
+  Future<int> awardWakeOnTimeIfEligible({bool isChallenge = false}) async {
+    final DateTime now = _nowProvider();
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(now);
+    final String dayKey = CafeEconomyState.formatDayKey(now);
+    final String eventKey = 'wake:$dayKey';
+    if (current.awardedEventKeys.contains(eventKey)) {
+      return 0;
+    }
+    final int reward = CafeEconomyState.wakeBaseRewardCoins +
+        (isChallenge ? CafeEconomyState.wakeChallengeBonusCoins : 0);
+    final CafeEconomyState updated = current
+        .copyWith(
+          cafeCoins: current.cafeCoins + reward,
+          currentEmotion: CafeCharacterEmotion.happy,
+          wakeOnTimeCountToday: current.wakeOnTimeCountToday + 1,
+          awardedEventKeys: <String>[...current.awardedEventKeys, eventKey],
+        )
+        .appendTransaction(
+          CafeCoinTransaction(
+            id: eventKey,
+            delta: reward,
+            reasonVi: isChallenge
+                ? 'Dậy đúng giờ + Vượt thử thách sáng'
+                : 'Dậy đúng giờ buổi sáng',
+            category: 'wake',
+            createdAtIso: now.toIso8601String(),
+          ),
+        );
+    await _saveCafeEconomy(updated);
+    return reward;
+  }
+
+  /// Thưởng Xu Cafe khi **Chăm vào phòng học** (`+8 Xu/phiên`, tối đa 4 lần/ngày).
+  Future<int> recordStudyRoomCheckin({
+    required String sessionId,
+    int durationMinutes = 25,
+  }) async {
+    final DateTime now = _nowProvider();
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(now);
+    final String dayKey = CafeEconomyState.formatDayKey(now);
+    final String cleanId = sessionId.trim().isEmpty ? 'manual' : sessionId.trim();
+    final String eventKey = 'study:$dayKey:$cleanId';
+    if (current.awardedEventKeys.contains(eventKey)) {
+      return 0;
+    }
+    final bool canPayCoins =
+        current.studyCheckinCountToday < CafeEconomyState.maxStudyCheckinsRewardedPerDay;
+    final int reward =
+        canPayCoins ? CafeEconomyState.studyCheckinRewardCoins : 0;
+
+    CafeEconomyState updated = current.copyWith(
+      cafeCoins: current.cafeCoins + reward,
+      currentEmotion: CafeCharacterEmotion.happy,
+      studyCheckinCountToday: current.studyCheckinCountToday + 1,
+      awardedEventKeys: <String>[...current.awardedEventKeys, eventKey],
+    );
+    if (reward > 0) {
+      updated = updated.appendTransaction(
+        CafeCoinTransaction(
+          id: eventKey,
+          delta: reward,
+          reasonVi: 'Chăm vào phòng học (${durationMinutes}p)',
+          category: 'study',
+          createdAtIso: now.toIso8601String(),
+        ),
+      );
+    }
+    await _saveCafeEconomy(updated);
+    return reward;
+  }
+
+  Future<void> setPactEnabled({
+    required CafePactMode mode,
+    required bool enabled,
+  }) async {
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(_nowProvider());
+    final CafeEconomyState updated = switch (mode) {
+      CafePactMode.deep60 => current.copyWith(deep60PactEnabled: enabled),
+      CafePactMode.intervalBreak5m =>
+        current.copyWith(interval5mPactEnabled: enabled),
+      CafePactMode.milkTeaGroupFund =>
+        current.copyWith(milkTeaGroupPactEnabled: enabled),
+    };
+    await _saveCafeEconomy(updated);
+  }
+
+  Future<void> setCharacterEmotion(CafeCharacterEmotion emotion) async {
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(_nowProvider());
+    if (current.currentEmotion == emotion) return;
+    await _saveCafeEconomy(current.copyWith(currentEmotion: emotion));
+  }
+
+  Future<bool> spendCafeCoins({
+    required int cost,
+    required String reasonVi,
+    CafeCharacterEmotion nextEmotion = CafeCharacterEmotion.relieved,
+    String category = 'bribe',
+  }) async {
+    final DateTime now = _nowProvider();
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(now);
+    if (cost <= 0 || current.cafeCoins < cost) {
+      return false;
+    }
+    final CafeEconomyState updated = current
+        .copyWith(
+          cafeCoins: current.cafeCoins - cost,
+          currentEmotion: nextEmotion,
+        )
+        .appendTransaction(
+          CafeCoinTransaction(
+            id: 'spend-${now.microsecondsSinceEpoch}',
+            delta: -cost,
+            reasonVi: reasonVi,
+            category: category,
+            createdAtIso: now.toIso8601String(),
+          ),
+        );
+    await _saveCafeEconomy(updated);
+    return true;
+  }
+
+  Future<void> recordPactOutcome({
+    required CafePactMode mode,
+    required int rewardCoins,
+    required String reasonVi,
+    required CafeCharacterEmotion nextEmotion,
+    bool countDailyPact = true,
+    bool countGroupHero = false,
+  }) async {
+    final DateTime now = _nowProvider();
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(now);
+    CafeEconomyState updated = current.copyWith(
+      cafeCoins: current.cafeCoins + (rewardCoins > 0 ? rewardCoins : 0),
+      currentEmotion: nextEmotion,
+      pactSuccessCountToday:
+          current.pactSuccessCountToday + (countDailyPact ? 1 : 0),
+      groupHeroCountWeek:
+          current.groupHeroCountWeek + (countGroupHero ? 1 : 0),
+    );
+    if (rewardCoins > 0) {
+      updated = updated.appendTransaction(
+        CafeCoinTransaction(
+          id: 'pact-${mode.wireValue}-${now.microsecondsSinceEpoch}',
+          delta: rewardCoins,
+          reasonVi: reasonVi,
+          category: 'pact',
+          createdAtIso: now.toIso8601String(),
+        ),
+      );
+    }
+    await _saveCafeEconomy(updated);
+  }
+
+  Future<int> claimCafeQuest(String questId) async {
+    final DateTime now = _nowProvider();
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(now);
+    final List<CafeQuestViewItem> items = current.questItemsAt(now);
+    CafeQuestViewItem? target;
+    for (final CafeQuestViewItem item in items) {
+      if (item.definition.id == questId) {
+        target = item;
+        break;
+      }
+    }
+    if (target == null || !target.canClaim) {
+      return 0;
+    }
+    final int reward = target.definition.rewardCoins;
+    final CafeEconomyState updated = current
+        .copyWith(
+          cafeCoins: current.cafeCoins + reward,
+          currentEmotion: CafeCharacterEmotion.proud,
+          claimedQuestKeys: <String>[...current.claimedQuestKeys, target.claimKey],
+        )
+        .appendTransaction(
+          CafeCoinTransaction(
+            id: target.claimKey,
+            delta: reward,
+            reasonVi: 'Nhiệm vụ: ${target.definition.titleVi}',
+            category: 'quest',
+            createdAtIso: now.toIso8601String(),
+          ),
+        );
+    await _saveCafeEconomy(updated);
+    return reward;
   }
 }

@@ -683,6 +683,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
           case 1:
             body = CafeHubScreen(
               cafeSettings: widget.viewModel.cafeSettings,
+              workspaceViewModel: widget.viewModel,
               studyViewModel: widget.studyViewModel,
               cafeNpcGateway: widget.cafeNpcGateway,
               gradeLevel: widget.viewModel.profile.gradeLevel,

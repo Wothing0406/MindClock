@@ -4,6 +4,7 @@ import '../../../../data/debug/debug_fixture_community_repository.dart';
 import '../../../../data/services/method_channel_media_picker_gateway.dart';
 import '../../../../data/services/method_channel_study_speech_gateway.dart';
 import '../../../../data/services/method_channel_study_voice_input.dart';
+import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/community_models.dart';
 import '../../../../domain/models/daily_todo_task.dart';
 import '../../../../domain/models/study_ai_models.dart';
@@ -18,6 +19,7 @@ import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
+import '../../cafe/views/cafe_quest_and_pact_sheet.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../view_models/study_focus_view_model.dart';
 import '../view_models/study_speech_view_model.dart';
@@ -72,6 +74,7 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
   final TextEditingController _aiInputController = TextEditingController();
   final TextEditingController _personalizedTopicController =
       TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   String? _selectedPersonalizedSubject;
   late _StudyEntryBranch _entryBranch;
   _StudyStartScheduleMode _scheduleMode = _StudyStartScheduleMode.startNow;
@@ -308,6 +311,7 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
     _stuckController.dispose();
     _aiInputController.dispose();
     _personalizedTopicController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -604,6 +608,7 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
           backgroundColor: mc.paper,
           body: SafeArea(
             child: SingleChildScrollView(
+              controller: _scrollController,
               padding: EdgeInsets.all(mc.space20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1303,9 +1308,14 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
             icon: MindClockIconKind.play,
             onPressed: () {
               vm.startSession(overrideTaskTitle: _customTaskController.text);
+              if (_scrollController.hasClients) {
+                _scrollController.jumpTo(0);
+              }
             },
           ),
         ),
+        SizedBox(height: mc.space16),
+        _buildCafePactQuickCard(context, mc, vm, null),
         if (vm.history.isNotEmpty) ...<Widget>[
           SizedBox(height: mc.space20),
           _buildHistoryCard(context, mc, vm, vm.history),
@@ -1570,6 +1580,8 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
           _buildMicroCheckCard(context, mc, vm),
         ],
         SizedBox(height: mc.space16),
+        _buildCafePactQuickCard(context, mc, vm, snapshot),
+        SizedBox(height: mc.space16),
         _buildAmbientAudioCard(
           mc,
           lockedByDeepSilent: snapshot.cadence == StudyCadence.deepSilent,
@@ -1577,6 +1589,69 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
         SizedBox(height: mc.space16),
         _buildDigitalWellbeingCard(context, mc, vm),
       ],
+    );
+  }
+
+  Widget _buildCafePactQuickCard(
+    BuildContext context,
+    MindClockTheme mc,
+    StudyFocusViewModel vm,
+    StudyFocusSessionSnapshot? snapshot,
+  ) {
+    final StudyCadence cadence = snapshot?.cadence ?? vm.draftCadence;
+    final CafePactMode defaultMode = _entryBranch == _StudyEntryBranch.withFriends
+        ? CafePactMode.milkTeaGroupFund
+        : (cadence == StudyCadence.deepSilent
+            ? CafePactMode.deep60
+            : CafePactMode.intervalBreak5m);
+    final String? subjectHint = snapshot?.subjectCode ??
+        vm.draftSubjectCode ??
+        widget.guestViewModel.profile.selectedSubjectCodes.firstOrNull;
+    final CafeEconomyState economy = widget.guestViewModel.cafeEconomy;
+
+    return MindClockCard(
+      key: const ValueKey<String>('study-cafe-pact-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: mc.space8,
+            runSpacing: mc.space4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text('Khế ước Vui & Quỹ Trà Sữa', style: mc.sectionTitleStyle),
+              MindClockStatusPill(
+                label: '${economy.cafeCoins} Xu · ${economy.currentEmotion.labelVi}',
+                accentWarm: true,
+              ),
+            ],
+          ),
+          SizedBox(height: mc.space4),
+          Text(
+            defaultMode == CafePactMode.milkTeaGroupFund
+                ? 'Học nhóm góp 2 Xu Quỹ Trà Sữa: nếu 1 bạn hụt < 60%, bạn >= 80% bấm Gánh đồng đội cứu cả bàn!'
+                : (defaultMode == CafePactMode.deep60
+                    ? 'Chốt sổ cuối chặng >= 60% theo đúng môn & lớp (${widget.guestViewModel.profile.gradeLevel ?? "THPT"}) nhận +15 Xu.'
+                    : 'Giờ nghỉ 5p: Linh/Khoa cầu cứu 1 câu 30s (+5 Xu) — bật/tắt tự nguyện bất kỳ lúc nào.'),
+            style: mc.captionStyle,
+          ),
+          SizedBox(height: mc.space8),
+          MindClockButton(
+            key: const ValueKey<String>('study-open-cafe-pact-button'),
+            label: 'Mở ${defaultMode.titleVi} & Bảng Nhiệm Vụ',
+            icon: MindClockIconKind.sunrise,
+            variant: MindClockButtonVariant.secondary,
+            expand: false,
+            onPressed: () => showCafeQuestAndPactSheet(
+              context: context,
+              viewModel: widget.guestViewModel,
+              initialSubjectCode: subjectHint,
+              initialPactMode: defaultMode,
+              openPactRunnerTab: true,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -2059,10 +2134,18 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
                 notesDone: _doneController.text,
                 notesStuck: _stuckController.text,
               );
+              if (finishedGoal && inAppSec >= 300) {
+                await widget.guestViewModel.recordStudyRoomCheckin(
+                  sessionId: snapshot.sessionId,
+                  durationMinutes: snapshot.durationMinutes,
+                );
+              }
               _doneController.clear();
               _stuckController.clear();
             },
           ),
+          SizedBox(height: mc.space12),
+          _buildCafePactQuickCard(context, mc, vm, snapshot),
         ],
       ),
     );

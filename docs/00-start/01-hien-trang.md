@@ -1,5 +1,14 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 03/12/2026 — T100: Khế ước Vui 3 luồng, Quỹ Trà Sữa, Đề đúng môn/lớp, Cảm xúc & Bảng Nhiệm Vụ Xu Cafe
+
+- **Đề đúng môn học & đúng lớp THPT (`CafeSubjectQuizService`):** Kết hợp `SoloTrainingQuestionBank` với kho câu hỏi bổ sung chuẩn GDPT 2018 cho Lớp 10–12 (Toán, Ngữ văn, Tiếng Anh, Vật lí, Hóa học, Sinh học...) để mọi đề Chốt sổ 3 câu, Cầu cứu 5p và Gánh đồng đội khớp đúng môn & lớp đã chọn.
+- **3 luồng Khế ước Vui, 8 Cảm xúc Nhân vật & Chiến dịch *Học Nhóm × Contrarian* ([doc chuẩn](../01-product/12-khe-uoc-vui-va-bang-nhiem-vu-cafe.md)):**
+  - Học chuyên sâu *Chốt sổ `>= 60%`* (`+15 Xu`, cảm xúc `proud`; hụt thì mời Bạc Xỉu `5 Xu` -> `relieved` hoặc giải gỡ 1 câu).
+  - Học ngắt quãng *Cầu cứu 5p nghỉ* (`+5 Xu` khi giải đúng; sai kích hoạt càm ràm vui `<= 44` ký tự/dòng tối đa 3 câu -> mời Bánh `3 Xu` hoặc vào block mới để tắt ngay).
+  - Học nhóm *Quỹ Trà Sữa Bàn Học (`2 Xu`) & Gánh đồng đội (`>= 80%`)* -> cảm xúc `heroic_save` + quán khao `+6 Xu`.
+- **Cơ chế kiếm Xu Cafe & Bảng Nhiệm Vụ (`CafeEconomyState`, `CafeQuestAndPactPanel`):** Thưởng tự động & idempotent khi **Dậy đúng giờ** (`+10..+15 Xu`), **Chăm vào phòng học >= 5p** (`+8 Xu`, tối đa 4 phiên/ngày) và 4 nhiệm vụ ngày/tuần gắn tại `CafeHubScreen`, `StudySpaceScreen`, `MeGuestScreen`.
+
 ## Cập nhật 03/12/2026 — T099: Cài đặt âm lượng 3 bus game & Bộ Asset Quán Cafe v2 bổ sung
 
 - **Cài đặt âm lượng Quán Cafe 3 bus tách biệt khỏi Báo thức (`CafeGraphicsSettings`, `MeGuestScreen`, `CafeHubScreen`):** Bổ sung `bgmVolume`, `sfxVolume`, `voiceVolume`, `audioMuted` cùng công thức gain bình phương (`slider * slider`) theo chuẩn [nguồn âm thanh & luật mix audio](../02-engineering/15-nguon-am-thanh-va-luat-mix-audio.md); trang bị 3 thanh trượt + 3 preset + công tắc Mute tại tab `Tôi` và chip tắt/bật nhanh trên tab `Quán Cafe`.

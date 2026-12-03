@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
+import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_focus_models.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
 import 'cafe_playable_canvas.dart';
+import 'cafe_quest_and_pact_sheet.dart';
 
 /// Tab `Quán Cafe` (`V2-01` + `T097`): bản đồ 2D có logic va chạm/chống cấn góc & 14 NPC Gemini.
 ///
@@ -17,6 +20,7 @@ class CafeHubScreen extends StatelessWidget {
   const CafeHubScreen({
     super.key,
     required this.cafeSettings,
+    this.workspaceViewModel,
     this.studyViewModel,
     this.cafeNpcGateway,
     this.gradeLevel,
@@ -27,6 +31,7 @@ class CafeHubScreen extends StatelessWidget {
   });
 
   final CafeGraphicsSettings cafeSettings;
+  final GuestWorkspaceViewModel? workspaceViewModel;
   final StudyFocusViewModel? studyViewModel;
   final CafeNpcGateway? cafeNpcGateway;
   final String? gradeLevel;
@@ -137,6 +142,10 @@ class CafeHubScreen extends StatelessWidget {
             ),
           ),
           SizedBox(height: mc.space16),
+          if (workspaceViewModel != null) ...<Widget>[
+            _CafeEconomyAndQuestCard(viewModel: workspaceViewModel!),
+            SizedBox(height: mc.space16),
+          ],
           CafePlayableStageCard(
             cafeSettings: cafeSettings,
             npcGateway: cafeNpcGateway ?? const DebugFixtureCafeNpcGateway(),
@@ -180,6 +189,93 @@ class CafeHubScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CafeEconomyAndQuestCard extends StatelessWidget {
+  const _CafeEconomyAndQuestCard({required this.viewModel});
+
+  final GuestWorkspaceViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (BuildContext context, _) {
+        final CafeEconomyState economy = viewModel.cafeEconomy;
+        final List<CafeQuestViewItem> quests = viewModel.cafeQuests;
+        final int claimableCount =
+            quests.where((CafeQuestViewItem q) => q.canClaim).length;
+        return MindClockCard(
+          key: const ValueKey<String>('cafe-economy-summary-card'),
+          highlighted: claimableCount > 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Wrap(
+                spacing: mc.space8,
+                runSpacing: mc.space8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  Text('Nhiệm vụ & Xu Cafe', style: mc.sectionTitleStyle),
+                  MindClockStatusPill(
+                    key: const ValueKey<String>('cafe-hub-coins-pill'),
+                    label: '${economy.cafeCoins} Xu Cafe',
+                    accentWarm: true,
+                  ),
+                  MindClockStatusPill(
+                    key: const ValueKey<String>('cafe-hub-emotion-pill'),
+                    label: 'Tâm trạng: ${economy.currentEmotion.labelVi}',
+                    accentWarm: false,
+                  ),
+                ],
+              ),
+              SizedBox(height: mc.space8),
+              Text(
+                claimableCount > 0
+                    ? 'Có $claimableCount nhiệm vụ sẵn sàng nhận thưởng! Dậy đúng giờ & chăm vào phòng học đều tích Xu.'
+                    : 'Dậy đúng giờ (+10..15 Xu), chăm vào phòng học (+8 Xu) và bật Quỹ Trà Sữa / Chốt sổ 60% theo môn lớp bạn.',
+                style: mc.captionStyle,
+              ),
+              SizedBox(height: mc.space12),
+              Wrap(
+                spacing: mc.space8,
+                runSpacing: mc.space8,
+                children: <Widget>[
+                  MindClockButton(
+                    key: const ValueKey<String>('cafe-open-quest-board'),
+                    label: claimableCount > 0
+                        ? 'Nhận thưởng Nhiệm vụ ($claimableCount)'
+                        : 'Mở Bảng Nhiệm Vụ',
+                    icon: MindClockIconKind.sunrise,
+                    expand: false,
+                    onPressed: () => showCafeQuestAndPactSheet(
+                      context: context,
+                      viewModel: viewModel,
+                      openPactRunnerTab: false,
+                    ),
+                  ),
+                  MindClockButton(
+                    key: const ValueKey<String>('cafe-open-pact-runner'),
+                    label: 'Đề 60% · Cầu cứu 5p · Quỹ Trà Sữa',
+                    icon: MindClockIconKind.book,
+                    variant: MindClockButtonVariant.secondary,
+                    expand: false,
+                    onPressed: () => showCafeQuestAndPactSheet(
+                      context: context,
+                      viewModel: viewModel,
+                      initialPactMode: CafePactMode.milkTeaGroupFund,
+                      openPactRunnerTab: true,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
