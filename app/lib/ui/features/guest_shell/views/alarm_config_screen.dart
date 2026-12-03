@@ -59,6 +59,9 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
   String? _soundStatusVi;
   late bool _vibrateEnabled;
   late AlarmMode _mode;
+  late AlarmChallengeStyle _challengeStyle;
+  late bool _isExtraChallenge;
+  late bool _showWakeTools;
   String? _autoSubjectCode;
 
   late int _classStartMinutes;
@@ -86,6 +89,8 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
       _customSoundLabel = existing.customSoundLabel;
       _vibrateEnabled = existing.vibrateEnabled;
       _mode = existing.mode;
+      _challengeStyle = existing.challengeStyle;
+      _isExtraChallenge = existing.isExtraChallenge;
     } else {
       _hour = 6;
       _minute = 0;
@@ -95,7 +100,10 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
       _soundOption = AlarmSoundOption.gentleDawn;
       _vibrateEnabled = true;
       _mode = AlarmMode.challenge;
+      _challengeStyle = AlarmChallengeStyle.quickQuestion;
+      _isExtraChallenge = widget.viewModel.alarms.isNotEmpty;
     }
+    _showWakeTools = !_isExtraChallenge;
     _bedtimeMinutes = 22 * 60 + 30;
     _autoSubjectCode = _resolveAutoSubjectCode();
 
@@ -334,8 +342,12 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
       await _mediaPicker.stopAudioPreview();
     }
     final List<int> sortedWeekdays = _repeatWeekdays.toList()..sort();
+    final bool extraChallenge =
+        _mode == AlarmMode.challenge && _isExtraChallenge;
     final String alarmId = widget.editingAlarm?.id ??
-        'alarm_${DateTime.now().microsecondsSinceEpoch}';
+        (extraChallenge
+            ? 'extra:${DateTime.now().microsecondsSinceEpoch}'
+            : 'alarm_${DateTime.now().microsecondsSinceEpoch}');
     final AlarmConfig draft = AlarmConfig(
       id: alarmId,
       hour: _hour,
@@ -352,8 +364,11 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
           : null,
       vibrateEnabled: _vibrateEnabled,
       mode: _mode,
+      challengeStyle: _challengeStyle,
+      isExtraChallenge: extraChallenge,
       subjectRule: AlarmSubjectRule.todaySchedule,
       subjectCode: _mode == AlarmMode.challenge ? _autoSubjectCode : null,
+      label: extraChallenge ? 'Báo thức thử thách trong ngày' : 'Báo thức buổi sáng',
     );
 
     final WakeSuggestionInput wakeInput = _currentWakeInput();
@@ -477,9 +492,58 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                     Text(
                       _mode == AlarmMode.normal
                           ? 'Chỉ reo chuông đúng giờ, có nút Hoãn 5 phút và Tắt chuông.'
-                          : 'Đặt giờ ngủ – dậy và làm 1 câu ôn buổi sáng (mỗi ngày chỉ tính tối đa 1 lần hoàn thành).',
+                          : (_isExtraChallenge
+                              ? 'Chuông thử thách ngoài giờ dậy: luôn mở thử thách để rèn luyện + nhận EXP (chuỗi ngày vẫn tính tối đa 1 lần/ngày).'
+                              : 'Báo thức dậy học: làm xong thử thách để giữ chuỗi ngày hôm nay (giới hạn 1 chuông giữ chuỗi/ngày).'),
                       style: mc.captionStyle,
                     ),
+                    if (_mode == AlarmMode.challenge) ...<Widget>[
+                      SizedBox(height: mc.space12),
+                      Text('Dạng thử thách & Mức EXP', style: mc.bodyStrongStyle),
+                      SizedBox(height: mc.space8),
+                      Wrap(
+                        spacing: mc.space8,
+                        runSpacing: mc.space8,
+                        children: <Widget>[
+                          ChoiceChip(
+                            key: const ValueKey<String>(
+                                'alarm-challenge-style-basic'),
+                            label: Text(
+                              '${AlarmChallengeStyle.quickQuestion.labelVi} (${AlarmChallengeStyle.quickQuestion.xpHintVi})',
+                            ),
+                            selected:
+                                _challengeStyle == AlarmChallengeStyle.quickQuestion,
+                            onSelected: (_) => setState(() =>
+                                _challengeStyle = AlarmChallengeStyle.quickQuestion),
+                          ),
+                          ChoiceChip(
+                            key: const ValueKey<String>(
+                                'alarm-challenge-style-advanced'),
+                            label: Text(
+                              '${AlarmChallengeStyle.miniQuiz.labelVi} (${AlarmChallengeStyle.miniQuiz.xpHintVi})',
+                            ),
+                            selected:
+                                _challengeStyle == AlarmChallengeStyle.miniQuiz,
+                            onSelected: (_) => setState(() =>
+                                _challengeStyle = AlarmChallengeStyle.miniQuiz),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: mc.space8),
+                      FilterChip(
+                        key: const ValueKey<String>('alarm-extra-challenge-toggle'),
+                        label: const Text('Chuông ngoài giờ dậy (mở thử thách tự do trong ngày)'),
+                        selected: _isExtraChallenge,
+                        onSelected: (bool next) => setState(() {
+                          _isExtraChallenge = next;
+                          if (!next) {
+                            _showWakeTools = true;
+                          } else {
+                            _showWakeTools = false;
+                          }
+                        }),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -508,7 +572,7 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                       key: const ValueKey<String>('alarm-selected-time-text'),
                       style: mc.alarmHeroStyle.copyWith(color: mc.ink),
                     ),
-                    if (_mode == AlarmMode.challenge) ...<Widget>[
+                    if (_mode == AlarmMode.challenge && _showWakeTools) ...<Widget>[
                       SizedBox(height: mc.space4),
                       Wrap(
                         spacing: mc.space12,
@@ -545,6 +609,20 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                             _minute = nextWake % 60;
                           });
                         },
+                      ),
+                    ],
+                    if (_mode == AlarmMode.challenge) ...<Widget>[
+                      SizedBox(height: mc.space8),
+                      MindClockButton(
+                        key: const ValueKey<String>(
+                            'alarm-wake-suggestion-toggle'),
+                        label: _showWakeTools
+                            ? 'Thu gọn vòng ngủ & giờ đi đường'
+                            : 'Mở gợi ý giờ ngủ & đi học (tuỳ chọn)',
+                        variant: MindClockButtonVariant.subtle,
+                        expand: false,
+                        onPressed: () =>
+                            setState(() => _showWakeTools = !_showWakeTools),
                       ),
                     ],
                     SizedBox(height: mc.space12),
@@ -603,7 +681,7 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                   isWarm: false,
                 ),
               ],
-              if (_mode == AlarmMode.challenge) ...<Widget>[
+              if (_mode == AlarmMode.challenge && _showWakeTools) ...<Widget>[
                 SizedBox(height: mc.space16),
                 MindClockCard(
                   child: Column(
@@ -861,7 +939,7 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                   ],
                 ),
               ),
-              if (_mode == AlarmMode.challenge) ...<Widget>[
+              if (_mode == AlarmMode.challenge && _showWakeTools) ...<Widget>[
                 SizedBox(height: mc.space16),
                 MindClockCard(
                   key: const ValueKey<String>('alarm-auto-challenge-card'),

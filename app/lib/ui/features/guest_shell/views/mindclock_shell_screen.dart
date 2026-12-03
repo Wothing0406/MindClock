@@ -422,32 +422,31 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
 
     final AlarmRingPayload? activeRing = widget.viewModel.activeRingPayload;
     if (activeRing != null) {
+      final AlarmConfig? matchedRingAlarm =
+          widget.viewModel.alarmById(activeRing.alarmId);
+      final bool isExtraRingAlarm =
+          widget.viewModel.isExtraChallengeAlarm(activeRing.alarmId);
       return Scaffold(
         backgroundColor: mc.night,
         body: AlarmRingScreen(
           payload: activeRing,
-          alreadyCompletedToday: widget.viewModel.hasCompletedAlarmToday,
+          alreadyCompletedToday:
+              widget.viewModel.hasCompletedAlarmToday && !isExtraRingAlarm,
           onOpenQuestion: () {
             final String alarmId = activeRing.alarmId;
             String? resolvedSubject = activeRing.subjectCode;
+            final AlarmConfig resolvedAlarm = matchedRingAlarm ??
+                AlarmConfig(
+                  id: alarmId,
+                  hour: 6,
+                  minute: 0,
+                  mode: activeRing.mode,
+                  subjectRule: AlarmSubjectRule.todaySchedule,
+                );
             if (resolvedSubject == null || resolvedSubject.trim().isEmpty) {
-              AlarmConfig? matchedAlarm;
-              for (final AlarmConfig a in widget.viewModel.alarms) {
-                if (a.id == alarmId) {
-                  matchedAlarm = a;
-                  break;
-                }
-              }
-              matchedAlarm ??= AlarmConfig(
-                id: alarmId,
-                hour: 6,
-                minute: 0,
-                mode: activeRing.mode,
-                subjectRule: AlarmSubjectRule.todaySchedule,
-              );
               final MorningQuestionProposal proposal =
                   MorningQuestionSelector.resolveForAlarm(
-                alarm: matchedAlarm,
+                alarm: resolvedAlarm,
                 profile: widget.viewModel.profile,
                 timetable: widget.viewModel.timetable,
                 weekday: DateTime.now().weekday,
@@ -468,6 +467,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                 subjectCode: resolvedSubject,
                 gradeLevel: widget.viewModel.profile.gradeLevel,
                 challengeMode: activeRing.mode == AlarmMode.challenge,
+                difficulty: resolvedAlarm.challengeStyle.apiDifficulty,
               ),
             );
             setState(() {

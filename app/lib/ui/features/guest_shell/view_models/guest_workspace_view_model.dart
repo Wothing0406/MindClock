@@ -65,6 +65,17 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
   List<AlarmOccurrenceRecord> get alarmOccurrences =>
       _workspace.alarmOccurrences;
   AlarmConfig? get primaryAlarm => _workspace.primaryAlarm;
+
+  AlarmConfig? alarmById(String alarmId) {
+    for (final AlarmConfig alarm in _workspace.alarms) {
+      if (alarm.id == alarmId) return alarm;
+    }
+    return null;
+  }
+
+  bool isExtraChallengeAlarm(String alarmId) =>
+      alarmById(alarmId)?.isExtraChallenge ?? alarmId.startsWith('extra:');
+
   CafeGraphicsSettings get cafeSettings => _workspace.cafeSettings;
 
   String get todayDateIso => formatDateIso(_nowProvider());
@@ -98,7 +109,8 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     return _workspace.alarmOccurrences.any(
       (AlarmOccurrenceRecord occ) =>
           occ.occurrenceDate == today &&
-          occ.state == AlarmOccurrenceState.completed,
+          occ.state == AlarmOccurrenceState.completed &&
+          !isExtraChallengeAlarm(occ.alarmId),
     );
   }
 
@@ -357,7 +369,11 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
   String explainAlarmModeAndSubject(AlarmConfig alarm) {
     final StringBuffer buffer = StringBuffer();
     if (alarm.mode == AlarmMode.challenge) {
-      buffer.write(AppStrings.challengeModeNotice);
+      final String scopeTag =
+          alarm.isExtraChallenge ? ' · Ngoài giờ dậy' : ' · Giữ chuỗi ngày';
+      buffer.write(
+        '${alarm.challengeStyle.labelVi} (${alarm.challengeStyle.xpHintVi})$scopeTag',
+      );
     } else {
       buffer.write('${AppStrings.normalModeTitle}: ${AppStrings.normalModeDesc}');
     }
@@ -600,7 +616,9 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     bool hasSyncError = false,
   }) async {
     final AlarmOccurrenceRecord? prev = occurrenceForToday(alarmId);
-    final bool alreadyCompletedAnother = hasCompletedAlarmToday &&
+    final bool isExtra = isExtraChallengeAlarm(alarmId);
+    final bool alreadyCompletedAnother = !isExtra &&
+        hasCompletedAlarmToday &&
         prev?.state != AlarmOccurrenceState.completed;
     await _upsertOccurrence(
       AlarmOccurrenceRecord(

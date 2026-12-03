@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 03/12/2026 — T098: 2 chế độ thử thách báo thức, EXP theo độ khó, chuông ngoài & Profile gọn
+
+- **Hai chế độ thử thách + EXP theo độ khó (`AlarmChallengeStyle` & `_challenge_base_xp`):** Trên `AlarmConfigScreen`, khi chọn báo thức thử thách người dùng chọn thẳng `1 câu hỏi ngắn (+10 XP)` (`basic` → `mcq`) hoặc `1 đề ngắn (>= 70%) (+20 XP)` (`advanced` → `mini_quiz`); backend `v1.py` chấm và thưởng `10 / 15 / 20 XP` theo độ khó (`difficulty == 1 / 2 / >= 3` hoặc `mini_quiz`), đồng thời `profile_showcase_service.py` mở danh hiệu xứng theo XP (`Chiến binh Bình minh` 300, `Tinh anh Bạch Kim` 700, `Học Bá MindClock` 1500).
+- **Báo thức thử thách ngoài giờ dậy (`extra:`) & tối giản setup:** Chuông thứ 2 tự gợi ý chế độ ngoài giờ dậy (`isExtraChallenge`), thu gọn phần vòng ngủ/đi đường thành tuỳ chọn; khi chuông ngoài reo vẫn hiện `Mở câu hỏi` ngay cả khi chuông sáng đã hoàn thành và được nhận XP rèn luyện (tối đa 2 chuông phụ/ngày), trong khi `streak` ngày vẫn giữ công bằng tối đa `1 lần/ngày`.
+- **Profile tab `Tôi` (`MeGuestScreen`):** Bổ sung `me-next-rank-hint` (còn bao nhiêu XP lên hạng tiếp theo) và thẻ tóm tắt `me-rules-summary-card` giải thích ngắn gọn luật EXP theo độ khó, mất chuỗi (`streak = 0`, giữ nguyên EXP/Cấp/Hạng/Kỷ lục) và báo thức sáng vs chuông ngoài.
+- **Kết quả kiểm chứng dev (Windows, `03/12/2026`):**
+  - Backend `pytest -q` (11 file SQLite trọng tâm gồm `test_t098`, `test_t095`, `test_t085`, `test_t083`, `test_api_v1`, `test_cafe_npc_gemini`): **36 passed, 0 failed**.
+  - Flutter: `flutter analyze --no-pub` → **0 issues**; `flutter test --no-pub -j 1` → **216/216 PASS, 0 failed**.
+  - **Giới hạn chưa chạy:** Chưa chạy test nhóm `*_postgres.py` (Docker tắt) và chưa cài/test APK lên máy Android vật lý.
+
 ## Cập nhật 03/12/2026 — T097: Tích hợp Gemini cho 14 NPC Quán Cafe & Logic di chuyển / va chạm 2D chống cấn góc
 
 - **Backend FastAPI (`GET /v1/cafe/npcs`, `POST /v1/cafe/npc/ask`):** Thêm `cafe_npc_catalog.py` cho đủ 14 NPC (`minh-barista`, `linh-ban-hoc`, `khoi-chuyen-sinh`, `bao-thach-thuc` + 10 chuyên gia môn THPT/ĐGNL), `GeminiService.ask_cafe_npc` nối `EduSkills-VN` + xưng hô chuẩn vai + optional `imageBase64`, tự ngắt `vietsubLines` (`<= 2` dòng `<= 44–46` ký tự) và fallback theo persona khi `429`/timeout.

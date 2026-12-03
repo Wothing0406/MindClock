@@ -136,18 +136,25 @@ def _equipped_title_vi(
     *,
     early_bird_days: int,
     streak: int,
+    xp: int = 0,
     top_subject: dict[str, Any] | None,
 ) -> str:
+    if xp >= 1500:
+        return 'Học Bá MindClock'
     if early_bird_days >= 5:
         return 'Chiến thần Bình minh tuần'
     if streak >= 7:
         return 'Bền bỉ chuỗi tuần'
+    if xp >= 700:
+        return 'Tinh anh Bạch Kim'
     if (
         top_subject is not None
         and top_subject.get('attemptsCount', 0) >= 3
         and top_subject.get('accuracyPct', 0) >= 80
     ):
         return f"Học bá {top_subject['subjectNameVi']}"
+    if xp >= 300:
+        return 'Chiến binh Bình minh'
     if early_bird_days >= 2:
         return 'Dậy sớm chủ động'
     return 'Bạn đồng hành MindClock'
@@ -249,6 +256,7 @@ def build_profile_showcase(db: Session, user: User) -> dict[str, Any]:
     equipped_title = _equipped_title_vi(
         early_bird_days=early_bird_days,
         streak=streak,
+        xp=total_xp,
         top_subject=top_subject,
     )
     groups_hub = CommitmentGroupService(db).hub(user.id)
@@ -397,6 +405,7 @@ def build_weekly_subject_leaderboard(
         title_vi = _equipped_title_vi(
             early_bird_days=early_days,
             streak=early_days,
+            xp=total_xp_map.get(uid, 0),
             top_subject={
                 'subjectNameVi': subject_label_vi(norm_subject),
                 'attemptsCount': attempts,

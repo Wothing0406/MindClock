@@ -509,6 +509,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
     String? subjectCode,
     String? gradeLevel,
     bool challengeMode = true,
+    String? difficulty,
   }) async {
     if (_activeAlarmId == alarmId &&
         _currentQuestion != null &&
@@ -542,7 +543,8 @@ class PersonalFlowViewModel extends ChangeNotifier {
       subjectCode: subjectCode,
       gradeLevel: gradeLevel,
       challengeMode: challengeMode,
-      preferAiRegen: true,
+      preferAiRegen: difficulty == null,
+      difficulty: difficulty,
     );
   }
 

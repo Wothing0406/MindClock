@@ -3,6 +3,23 @@ enum AlarmMode {
   challenge,
 }
 
+enum AlarmChallengeStyle {
+  quickQuestion('basic', '1 câu hỏi ngắn', '+10 XP'),
+  miniQuiz('advanced', '1 đề ngắn (>= 70%)', '+20 XP');
+
+  const AlarmChallengeStyle(this.apiDifficulty, this.labelVi, this.xpHintVi);
+  final String apiDifficulty;
+  final String labelVi;
+  final String xpHintVi;
+
+  static AlarmChallengeStyle fromId(String? value) {
+    for (final AlarmChallengeStyle style in values) {
+      if (style.apiDifficulty == value || style.name == value) return style;
+    }
+    return quickQuestion;
+  }
+}
+
 enum AlarmSubjectRule {
   todaySchedule('today_schedule', 'Theo lịch học hôm nay'),
   priorityWeak('priority_weak', 'Ưu tiên môn yếu / thi'),
@@ -89,6 +106,8 @@ class AlarmConfig {
     this.customSoundLabel,
     this.vibrateEnabled = true,
     this.mode = AlarmMode.normal,
+    this.challengeStyle = AlarmChallengeStyle.quickQuestion,
+    this.isExtraChallenge = false,
     this.subjectRule = AlarmSubjectRule.todaySchedule,
     this.subjectCode,
     this.label = 'Báo thức buổi sáng',
@@ -111,6 +130,8 @@ class AlarmConfig {
   final String? customSoundLabel;
   final bool vibrateEnabled;
   final AlarmMode mode;
+  final AlarmChallengeStyle challengeStyle;
+  final bool isExtraChallenge;
   final AlarmSubjectRule subjectRule;
   final String? subjectCode;
   final String label;
@@ -141,6 +162,8 @@ class AlarmConfig {
     bool clearCustomSound = false,
     bool? vibrateEnabled,
     AlarmMode? mode,
+    AlarmChallengeStyle? challengeStyle,
+    bool? isExtraChallenge,
     AlarmSubjectRule? subjectRule,
     String? subjectCode,
     bool clearSubjectCode = false,
@@ -172,6 +195,8 @@ class AlarmConfig {
           : (customSoundLabel ?? this.customSoundLabel),
       vibrateEnabled: vibrateEnabled ?? this.vibrateEnabled,
       mode: mode ?? this.mode,
+      challengeStyle: challengeStyle ?? this.challengeStyle,
+      isExtraChallenge: isExtraChallenge ?? this.isExtraChallenge,
       subjectRule: subjectRule ?? this.subjectRule,
       subjectCode: clearSubjectCode ? null : (subjectCode ?? this.subjectCode),
       label: label ?? this.label,
@@ -202,6 +227,8 @@ class AlarmConfig {
         'customSoundLabel': customSoundLabel,
         'vibrateEnabled': vibrateEnabled,
         'mode': mode.name,
+        'challengeStyle': challengeStyle.apiDifficulty,
+        'isExtraChallenge': isExtraChallenge,
         'subjectRule': subjectRule.id,
         'subjectCode': subjectCode,
         'label': label,
@@ -238,6 +265,9 @@ class AlarmConfig {
         (AlarmMode m) => m.name == rawMode,
         orElse: () => AlarmMode.normal,
       ),
+      challengeStyle:
+          AlarmChallengeStyle.fromId(json['challengeStyle'] as String?),
+      isExtraChallenge: json['isExtraChallenge'] as bool? ?? false,
       subjectRule: json.containsKey('subjectRule')
           ? AlarmSubjectRule.fromId(json['subjectRule'] as String?)
           : (json['subjectCode'] == null

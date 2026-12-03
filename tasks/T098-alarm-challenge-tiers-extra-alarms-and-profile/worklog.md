@@ -1,0 +1,6 @@
+# Nhật ký thực hiện và vòng sửa T098
+
+| Vòng/ngày | Bước và bằng chứng | Giả thuyết nguyên nhân | Thay đổi | Test chạy lại | Kết luận/bước tiếp |
+| --- | --- | --- | --- | --- | --- |
+| 1 / 2026-12-03 | Kiểm tra callers trước coding: phát hiện `test_gemini_regen_and_grading.py:85` mock `'difficulty': 3` và expect `xpAwarded == 10`; phát hiện `resumeOrOpenAlarmQuestion` đang cứng `preferAiRegen: true` bỏ qua `quick_morning` (`mcq`/`mini_quiz`) | Dùng `_challenge_base_xp` tách `mini_quiz` / `approved_bank` và truyền `preferAiRegen: difficulty == null` | Sửa `v1.py`, `profile_showcase_service.py`, `test_t098` | Backend pytest ban đầu fail vòng lặp loop `probe-base` gọi 2 lần lên session đã completed + `test_t095` thiếu `DATABASE_URL` | Sửa loop flag `solved` + chạy với SQLite override |
+| 2 / 2026-12-03 | Cài đặt 2 chip thử thách + `isExtraChallenge` + thu gọn vòng ngủ khi đặt chuông ngoài + `me-next-rank-hint` + `me-rules-summary-card` | Fake scheduler trong `t098` viết sai tên interface `AlarmSchedulerService` | Sửa test dùng `UnboundAlarmSchedulerService` + `_T098NoopCamera` | Backend `pytest` (11 files): **36 passed**; Flutter `analyze`: **0 issues**; Flutter full `flutter test -j 1`: **216/216 passed** | Rà doc links & push `origin/main` |

@@ -187,6 +187,87 @@ def _question_to_personalized_wire(
     }
 
 
+def _challenge_base_xp(question: Question | None, q_format: str) -> int:
+    """Thưởng EXP theo độ khó thực tế: câu ngắn cơ bản +10, vận dụng +15, đề ngắn/khó +20."""
+    if q_format == 'mini_quiz':
+        return 20
+    if question is None:
+        return 10
+    diff = int(getattr(question, 'difficulty', 1) or 1)
+    if getattr(question, 'source_type', '') == 'ai_personalized_draft':
+        return 10
+    if diff >= 3:
+        return 20
+    if diff == 2:
+        return 15
+    return 10
+
+
+def _compute_session_xp_award(
+    db: Session,
+    *,
+    user_id: str,
+    session: AlarmSession,
+    question: Question | None,
+    q_format: str,
+) -> tuple[int, bool]:
+    """Tính EXP ghi nhận cho phiên báo thức: hỗ trợ chuông sáng (1/ngày) & chuông ngoài (prefix extra:, tối đa 2/ngày)."""
+    already_this_session = (
+        session.state == 'completed'
+        or db.scalar(
+            select(XpLedger.id).where(
+                XpLedger.user_id == user_id,
+                XpLedger.source_type == 'alarm_session',
+                XpLedger.source_id == session.id,
+            )
+        )
+        is not None
+    )
+    if already_this_session:
+        return 0, True
+
+    is_extra_alarm = str(session.alarm_id or '').startswith('extra:')
+    if is_extra_alarm:
+        extra_rewarded_today = int(
+            db.scalar(
+                select(func.count(func.distinct(AlarmSession.id)))
+                .select_from(AlarmSession)
+                .join(
+                    XpLedger,
+                    (XpLedger.source_type == 'alarm_session')
+                    & (XpLedger.source_id == AlarmSession.id),
+                )
+                .where(
+                    AlarmSession.user_id == user_id,
+                    AlarmSession.local_date == session.local_date,
+                    AlarmSession.alarm_id.like('extra:%'),
+                    AlarmSession.id != session.id,
+                    XpLedger.delta > 0,
+                )
+            )
+            or 0
+        )
+        if extra_rewarded_today >= 2:
+            return 0, True
+        return _challenge_base_xp(question, q_format), False
+
+    already_completed_today = (
+        db.scalar(
+            select(AlarmSession.id).where(
+                AlarmSession.user_id == user_id,
+                AlarmSession.local_date == session.local_date,
+                AlarmSession.state == 'completed',
+                ~AlarmSession.alarm_id.like('extra:%'),
+                AlarmSession.id != session.id,
+            )
+        )
+        is not None
+    )
+    if already_completed_today:
+        return 0, True
+    return _challenge_base_xp(question, q_format), False
+
+
 def _select_published_question(
     db: Session,
     *,
@@ -1319,30 +1400,16 @@ def create_v1_router(
         used_model = 'deterministic-validator'
 
         def _mark_correct(custom_feedback: str | None = None) -> tuple[str, int, list[str], str | None, str | None, str, list[str]]:
-            already_completed_today = db.scalar(
-                select(AlarmSession.id).where(
-                    AlarmSession.user_id == principal.user.id,
-                    AlarmSession.local_date == session.local_date,
-                    AlarmSession.state == 'completed',
-                    AlarmSession.id != session.id,
-                )
-            ) is not None
-            already_rewarded = (
-                session.state == 'completed'
-                or already_completed_today
-                or db.scalar(
-                    select(XpLedger.id).where(
-                        XpLedger.user_id == principal.user.id,
-                        XpLedger.source_type == 'alarm_session',
-                        XpLedger.source_id == session.id,
-                    )
-                )
-                is not None
+            xp_val, _ = _compute_session_xp_award(
+                db,
+                user_id=principal.user.id,
+                session=session,
+                question=question,
+                q_format=q_format,
             )
-            xp_val = 0 if already_rewarded else 10
             steps_val = [payload.reasoning_text.strip()] if payload.reasoning_text.strip() else []
             fb_val = custom_feedback or (
-                'Chính xác! Server ghi nhận +10 XP.'
+                f'Chính xác! Server ghi nhận +{xp_val} XP.'
                 if xp_val > 0
                 else 'Chính xác! Phiên này đã được ghi nhận XP trước đó.'
             )
@@ -1643,27 +1710,13 @@ def create_v1_router(
 
         xp_delta = 0
         if grade.result == 'correct':
-            already_completed_today = db.scalar(
-                select(AlarmSession.id).where(
-                    AlarmSession.user_id == principal.user.id,
-                    AlarmSession.local_date == session.local_date,
-                    AlarmSession.state == 'completed',
-                    AlarmSession.id != session.id,
-                )
-            ) is not None
-            already_rewarded = (
-                session.state == 'completed'
-                or already_completed_today
-                or db.scalar(
-                    select(XpLedger.id).where(
-                        XpLedger.user_id == principal.user.id,
-                        XpLedger.source_type == 'alarm_session',
-                        XpLedger.source_id == session.id,
-                    )
-                )
-                is not None
+            xp_delta, _ = _compute_session_xp_award(
+                db,
+                user_id=principal.user.id,
+                session=session,
+                question=question,
+                q_format=str(((question.answer_spec_json or {}).get('questionFormat', 'short_text')) if question else 'short_text'),
             )
-            xp_delta = 0 if already_rewarded else 10
             session.state = 'completed'
             next_actions = ['finish']
         elif grade.result == 'incorrect':

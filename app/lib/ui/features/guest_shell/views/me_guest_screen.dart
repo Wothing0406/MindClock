@@ -181,6 +181,22 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
     return fallback;
   }
 
+  String _nextRankProgressVi(int xp, ProfileSeasonRank? rank) {
+    final int? target = rank?.nextMinXp ??
+        (xp < 100
+            ? 100
+            : (xp < 300 ? 300 : (xp < 700 ? 700 : (xp < 1500 ? 1500 : null))));
+    if (target == null) return 'Đã đạt Hạng tối đa mùa này';
+    final int remain = (target - xp).clamp(0, 99999);
+    final String nextTierName = switch (target) {
+      100 => 'Bạc',
+      300 => 'Vàng',
+      700 => 'Bạch Kim',
+      _ => 'Học Bá',
+    };
+    return 'Còn $remain EXP lên hạng $nextTierName ($target EXP)';
+  }
+
   MindClockIconKind _stampIcon(String kind) {
     switch (kind) {
       case 'sunrise':
@@ -366,20 +382,31 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                     borderRadius: BorderRadius.circular(mc.radiusControl),
                     border: Border.all(color: mc.sunrise),
                   ),
-                  child: Wrap(
-                    spacing: mc.space8,
-                    runSpacing: mc.space4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      MindClockIcon(
-                        MindClockIconKind.sunrise,
-                        size: 16,
-                        color: mc.ink,
+                      Wrap(
+                        spacing: mc.space8,
+                        runSpacing: mc.space4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          MindClockIcon(
+                            MindClockIconKind.sunrise,
+                            size: 16,
+                            color: mc.ink,
+                          ),
+                          Text(
+                            'Danh hiệu: $titleVi',
+                            key: const ValueKey<String>('me-equipped-title'),
+                            style: mc.bodyStrongStyle,
+                          ),
+                        ],
                       ),
+                      SizedBox(height: mc.space4),
                       Text(
-                        'Danh hiệu: $titleVi',
-                        key: const ValueKey<String>('me-equipped-title'),
-                        style: mc.bodyStrongStyle,
+                        _nextRankProgressVi(xp, showcase?.seasonRank),
+                        key: const ValueKey<String>('me-next-rank-hint'),
+                        style: mc.captionStyle.copyWith(color: mc.ink),
                       ),
                     ],
                   ),
@@ -604,6 +631,31 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                   SizedBox(height: mc.space8),
                   Text(_avatarFeedbackVi!, style: mc.captionStyle),
                 ],
+              ],
+            ),
+          ),
+          SizedBox(height: mc.space16),
+          MindClockCard(
+            key: const ValueKey<String>('me-rules-summary-card'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('Cách tính EXP, Chuỗi & Báo thức', style: mc.sectionTitleStyle),
+                SizedBox(height: mc.space8),
+                Text(
+                  '• Độ khó & EXP: 1 câu ngắn (+10 XP) · Vận dụng (+15 XP) · Đề ngắn >= 70% (+20 XP). Mốc Hạng: Đồng (0) -> Bạc (100) -> Vàng (300) -> Bạch Kim (700) -> Học Bá (1500).',
+                  style: mc.captionStyle.copyWith(color: mc.ink),
+                ),
+                SizedBox(height: mc.space4),
+                Text(
+                  '• Khi mất chuỗi: Bỏ lỡ 1 ngày chỉ đưa Chuỗi hiện tại về 0; không trừ EXP, Cấp, Hạng, Danh hiệu hay Kỷ lục.',
+                  style: mc.captionStyle.copyWith(color: mc.ink),
+                ),
+                SizedBox(height: mc.space4),
+                Text(
+                  '• Báo thức: Chuông sáng giữ chuỗi ngày (1 lần/ngày). Chuông ngoài giờ dậy vẫn mở thử thách & cộng XP rèn luyện mà không phải điền lại giờ ngủ.',
+                  style: mc.captionStyle.copyWith(color: mc.ink),
+                ),
               ],
             ),
           ),
