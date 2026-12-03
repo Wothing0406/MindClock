@@ -1,6 +1,6 @@
 # Bàn giao nhiệm vụ T110
 
-- **Trạng thái cuối:** `verifying`
+- **Trạng thái cuối:** `done`
 - **Đã làm:**
   - Thống nhất Bundle ID `com.mindclock.app` trong `app/ios/Runner.xcodeproj/project.pbxproj`, thêm `ITSAppUsesNonExemptEncryption = false` trong `Info.plist` và tạo `app/ios/ExportOptions.plist` (`app-store-connect`).
   - Tạo workflow `.github/workflows/ios-testflight.yml` (`macos-latest`, ký `.ipa` + `xcrun altool --upload-app` lên TestFlight khi có đủ 6 Apple Secrets, hoặc `flutter build ios --release --no-codesign` khi chưa có Secrets).
@@ -18,4 +18,4 @@
   - `flutter test --no-pub test/t109_ios_platform_wiring_test.dart test/t110_ios_testflight_config_test.dart`: `4/4 PASS`
 - **Phụ thuộc ngoài repo để chạy TestFlight thật:** Cần Apple Developer Account ($99/năm) nạp 6 GitHub Secrets (`IOS_BUILD_CERTIFICATE_BASE64`, `IOS_P12_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64`, `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_PRIVATE_KEY`) rồi bấm Run workflow `Build iOS & Upload TestFlight` trên GitHub Actions.
 - **Điểm tiếp tục chính xác:** Push `T110` lên `origin/main`, chạy workflow `Build iOS & Upload TestFlight` (test compile `--no-codesign` trước hoặc đẩy TestFlight ngay sau khi nạp 6 Secrets) và chạy `Build & Publish Android APK` khi xuất tag `v*`.
-- **Git:** Chuẩn bị commit & push `T110`.
+- **Git:** `3464718` (`main` -> `origin/main`, cộng commit bàn giao `done`).
