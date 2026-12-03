@@ -271,14 +271,14 @@
 
           <div class="platform-cards">
             <div class="card platform-card">
-              <h3>Android (Đã build APK dev)</h3>
-              <p>Hỗ trợ <code>AlarmManager</code>, chuông toàn màn hình thử thách, nút Dừng khẩn cấp 1 chạm, Widget TKB và đồng bộ PostgreSQL.</p>
-              <a class="btn btn--sm btn--teal" href="/download">Mở trang hướng dẫn cài APK</a>
+              <h3>Android (APK trực tiếp · Update theo tag <code>v*</code>)</h3>
+              <p>Phát hành file <code>mindclock-android.apk</code> cài trực tiếp ngay không cần Play Store. Đầy đủ <code>AlarmManager</code>, chuông toàn màn hình thử thách, nút Dừng khẩn cấp 1 chạm &amp; Widget TKB.</p>
+              <a class="btn btn--sm btn--teal" href="/download">Tải &amp; hướng dẫn cài APK</a>
             </div>
             <div class="card platform-card">
-              <h3>iOS · iPhone / iPad (Đang dựng bridge)</h3>
-              <p>Đã có mã nguồn <code>app/ios/</code> + Swift <code>UNUserNotificationCenter</code> (Time-Sensitive) &amp; <code>AVAudioPlayer</code>. Giới hạn OS: iOS chưa cho vượt màn khóa cưỡng chế như Android và cần macOS + Xcode ký để phát hành <code>.ipa</code> / TestFlight.</p>
-              <span class="status-tag">iOS Bridge: Đã sẵn code · Chờ build Xcode</span>
+              <h3>iOS · TestFlight (macOS CI / Bundle <code>com.mindclock.app</code>)</h3>
+              <p>Phát hành thử qua <strong>Apple TestFlight</strong> qua workflow GitHub Actions <code>ios-testflight.yml</code> dùng <code>UNUserNotificationCenter</code> (Time-Sensitive) &amp; <code>AVAudioPlayer</code>. Sau khi nạp Apple Secrets trên GitHub, bản TestFlight tự đẩy cho tester iPhone.</p>
+              <span class="status-tag">iOS TestFlight: Đã cấu hình Xcode/ExportOptions · Đợi Apple Secrets</span>
             </div>
           </div>
         </div>

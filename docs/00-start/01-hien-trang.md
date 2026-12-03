@@ -1,5 +1,13 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T110: Pipeline iOS TestFlight (macOS CI) & Duy trì Phát hành Android APK
+
+- **iOS TestFlight Pipeline ([ios-testflight.yml](../../.github/workflows/ios-testflight.yml), [ExportOptions.plist](../../app/ios/ExportOptions.plist), [Info.plist](../../app/ios/Runner/Info.plist)):**
+  - Đồng bộ `PRODUCT_BUNDLE_IDENTIFIER` thành `com.mindclock.app` khớp Android `applicationId`, thêm `ITSAppUsesNonExemptEncryption = false` để không bị Apple export compliance chặn TestFlight.
+  - Workflow chạy trên `macos-latest`: tự động `flutter build ios --release --no-codesign` kiểm biên dịch Swift/Xcode khi chưa nạp secrets, hoặc tự động ký `.ipa` và đẩy lên **Apple TestFlight** (`xcrun altool --upload-app`) khi đã nạp đủ 6 Apple Secrets (`IOS_BUILD_CERTIFICATE_BASE64`, `IOS_P12_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64`, `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_PRIVATE_KEY`).
+- **Android APK Release ([android-release-apk.yml](../../.github/workflows/android-release-apk.yml)):** Tiếp tục xuất `mindclock-android.apk` trực tiếp lên GitHub Releases theo tag `v*` / `workflow_dispatch` và nối sẵn tại `/download` & Web Portal `/` để cài trước và update dần.
+- **Kết quả kiểm chứng (`04/12/2026`):** `yaml.safe_load` & `plistlib.load` (`YAML_PLIST_OK`), `pytest` (`3 passed`), `flutter analyze --no-pub` (`0 issues`), `flutter test --no-pub test/t109_ios_platform_wiring_test.dart test/t110_ios_testflight_config_test.dart` (**4/4 PASS**).
+
 ## Cập nhật 04/12/2026 — T109: Web Portal Rockstar Dusk đồng bộ App + PC Game & Khởi tạo iOS Swift Bridges
 
 - **Web Portal chuẩn Rockstar & Playable PC Web Game ([web_portal.py](../../services/api/app/web_portal.py), [index.html](../../services/api/app/web/index.html), [portal.js](../../services/api/app/web/portal.js)):**

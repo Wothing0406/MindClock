@@ -1,0 +1,136 @@
+name: Build iOS & Upload TestFlight
+
+on:
+  push:
+    tags:
+      - 'ios-v*'
+    paths:
+      - 'app/ios/**'
+      - 'app/lib/**'
+      - 'app/pubspec.yaml'
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'URL backend HTTPS cho bản iOS TestFlight'
+        required: true
+        default: 'https://api.ieltsoasis.site'
+      build_number:
+        description: 'Số build tăng dần cho TestFlight (mặc định run_number)'
+        required: false
+        default: ''
+      upload_to_testflight:
+        description: 'Đẩy thẳng lên Apple TestFlight nếu đã nạp đủ 6 Secrets'
+        required: true
+        type: boolean
+        default: true
+
+jobs:
+  build-ios-testflight:
+    name: Build iOS Runner & Upload TestFlight
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install Flutter packages & verify Swift/Dart tests
+        run: |
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub test/t109_ios_platform_wiring_test.dart test/t110_ios_testflight_config_test.dart
+
+      - name: Check Apple Developer & App Store Connect Secrets
+        id: check_secrets
+        env:
+          HAS_CERT: ${{ secrets.IOS_BUILD_CERTIFICATE_BASE64 != '' && secrets.IOS_P12_PASSWORD != '' && secrets.IOS_PROVISION_PROFILE_BASE64 != '' }}
+          HAS_ASC: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID != '' && secrets.APP_STORE_CONNECT_ISSUER_ID != '' && secrets.APP_STORE_CONNECT_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_CERT" = "true" ] && [ "$HAS_ASC" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build unsigned iOS runner (no Apple secrets yet)
+        if: steps.check_secrets.outputs.ready != 'true'
+        env:
+          API_URL: ${{ inputs.api_base_url || 'https://api.ieltsoasis.site' }}
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define=MINDCLOCK_API_BASE_URL="$API_URL"
+          {
+            echo "### iOS Runner compiled successfully (--no-codesign)"
+            echo "Để ký `.ipa` và đẩy tự động lên **TestFlight**, hãy nạp đủ 6 GitHub Secrets:"
+            echo "- `IOS_BUILD_CERTIFICATE_BASE64`, `IOS_P12_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64`"
+            echo "- `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_PRIVATE_KEY`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Apple Certificate & Provisioning Profile
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          IOS_BUILD_CERTIFICATE_BASE64: ${{ secrets.IOS_BUILD_CERTIFICATE_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME || 'MindClock AppStore' }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASS="mindclock_ci_temp"
+          echo -n "$IOS_BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$RUNNER_TEMP/cert.p12"
+          echo -n "$IOS_PROVISION_PROFILE_BASE64" | base64 --decode -o "$RUNNER_TEMP/profile.mobileprovision"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$RUNNER_TEMP/cert.p12" -P "$IOS_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/mindclock.mobileprovision"
+          if [ -n "$IOS_TEAM_ID" ]; then
+            /usr/libexec/PlistBuddy -c "Set :teamID $IOS_TEAM_ID" ios/ExportOptions.plist || \
+            /usr/libexec/PlistBuddy -c "Add :teamID string $IOS_TEAM_ID" ios/ExportOptions.plist
+          fi
+          /usr/libexec/PlistBuddy -c "Set :provisioningProfiles:com.mindclock.app $IOS_PROFILE_NAME" ios/ExportOptions.plist
+
+      - name: Build Signed iOS IPA
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          API_URL: ${{ inputs.api_base_url || 'https://api.ieltsoasis.site' }}
+          BUILD_NO: ${{ inputs.build_number || github.run_number }}
+        run: |
+          flutter build ipa --release \
+            --build-number="$BUILD_NO" \
+            --export-options-plist=ios/ExportOptions.plist \
+            --dart-define=MINDCLOCK_API_BASE_URL="$API_URL"
+
+      - name: Upload IPA to GitHub Artifacts
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mindclock-ios-ipa
+          path: app/build/ios/ipa/*.ipa
+
+      - name: Upload to Apple TestFlight
+        if: steps.check_secrets.outputs.ready == 'true' && inputs.upload_to_testflight != false
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf "%s" "$PRIVATE_KEY" > "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
+          IPA_FILE=$(ls build/ios/ipa/*.ipa | head -n 1)
+          xcrun altool --upload-app -f "$IPA_FILE" --type ios \
+            --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+          rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
