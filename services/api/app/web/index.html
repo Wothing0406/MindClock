@@ -17,7 +17,7 @@
   <meta name="site-kind" content="gaming" />
   <link rel="canonical" href="https://api.ieltsoasis.site/" />
   <title>MindClock Study Cafe — Học trên Web &amp; Tải App iOS / Android</title>
-  <link rel="stylesheet" href="/web/portal.css?v=t115" />
+  <link rel="stylesheet" href="/web/portal.css?v=t116" />
 </head>
 <body>
   <header class="nav" role="banner">
@@ -137,6 +137,33 @@
         </div>
 
         <div class="game-shell">
+          <div class="hero-picker-strip" id="hero-picker-strip" role="radiogroup" aria-label="Chọn nhanh nhân vật điều khiển">
+            <button type="button" class="hero-pick-chip is-active" data-pick-hero="an-nhien" aria-checked="true">
+              <img src="/cafe-assets/characters/an-nhien/idle-0.png" alt="An Nhiên" />
+              <span>An Nhiên</span>
+            </button>
+            <button type="button" class="hero-pick-chip" data-pick-hero="gia-huy" aria-checked="false">
+              <img src="/cafe-assets/characters/gia-huy/idle-0.png" alt="Gia Huy" />
+              <span>Gia Huy</span>
+            </button>
+            <button type="button" class="hero-pick-chip" data-pick-hero="linh-ban-hoc" aria-checked="false">
+              <img src="/cafe-assets/characters/linh-ban-hoc/idle-0.png" alt="Linh Bạn Học" />
+              <span>Linh</span>
+            </button>
+            <button type="button" class="hero-pick-chip" data-pick-hero="anh-khoa-it" aria-checked="false">
+              <img src="/cafe-assets/characters/anh-khoa-it/idle-0.png" alt="Anh Khoa IT" />
+              <span>Khoa IT</span>
+            </button>
+            <button type="button" class="hero-pick-chip" data-pick-hero="ong-hoa-ngu-van" aria-checked="false">
+              <img src="/cafe-assets/characters/ong-hoa-ngu-van/idle-0.png" alt="Ông Hòa Văn" />
+              <span>Ông Hòa</span>
+            </button>
+            <button type="button" class="hero-pick-chip" data-pick-hero="thay-kien-toan" aria-checked="false">
+              <img src="/cafe-assets/characters/thay-kien-toan/idle-0.png" alt="Thầy Kiên Toán" />
+              <span>Thầy Kiên</span>
+            </button>
+          </div>
+
           <div class="game-topbar">
             <div class="game-selectors">
               <label class="field-inline">
@@ -159,19 +186,37 @@
                   <option value="boss-arena">Sân Đấu Boss</option>
                 </select>
               </label>
+              <div class="timer-config-group" aria-label="Cài đặt môn và thời lượng học">
+                <select id="study-subject-select" class="field-select field-select--compact" aria-label="Chọn môn học bộ đếm giờ">
+                  <option value="TOAN">Môn Toán</option>
+                  <option value="NGU_VAN">Ngữ Văn</option>
+                  <option value="TIENG_ANH">Tiếng Anh</option>
+                  <option value="VAT_LY">Vật Lý</option>
+                  <option value="HOA_HOC">Hóa Học</option>
+                  <option value="TIN_HOC">Tin Học</option>
+                </select>
+                <select id="study-minutes-select" class="field-select field-select--compact" aria-label="Chọn thời lượng phiên học">
+                  <option value="15">15 phút</option>
+                  <option value="25" selected>25 phút</option>
+                  <option value="45">45 phút</option>
+                  <option value="60">60 phút</option>
+                </select>
+                <span class="stat-chip" id="hud-timer">25:00</span>
+                <button type="button" id="btn-timer-toggle" class="btn btn--sm btn--teal">Bắt đầu học</button>
+                <button type="button" id="btn-timer-reset" class="btn btn--xs btn--subtle" title="Đặt lại đồng hồ">↺</button>
+                <button type="button" id="btn-save-study" class="btn btn--sm btn--ghost hidden">Chốt phiên lên App</button>
+              </div>
             </div>
 
             <div class="game-stats">
               <span class="stat-chip" id="hud-coins">Xu Cafe: 20</span>
-              <span class="stat-chip" id="hud-timer">25:00</span>
-              <button type="button" id="btn-timer-toggle" class="btn btn--sm btn--teal">Bắt đầu học</button>
-              <button type="button" id="btn-save-study" class="btn btn--sm btn--ghost hidden">Chốt phiên lên App</button>
-              <button type="button" id="btn-boss-toggle" class="btn btn--sm btn--sunrise">Đấu Boss AI</button>
-              <button type="button" id="btn-open-shop" class="btn btn--sm btn--outline">Cửa hàng &amp; Đồ</button>
+              <button type="button" id="btn-open-shop" class="btn btn--sm btn--sunrise">Cửa hàng Mua/Bán</button>
+              <button type="button" id="btn-open-rooms-hub" class="btn btn--sm btn--teal">Phòng học</button>
+              <button type="button" id="btn-boss-toggle" class="btn btn--sm btn--outline">Đấu Boss AI</button>
               <button type="button" id="btn-open-story" class="btn btn--sm btn--outline">Cốt truyện (1/4)</button>
               <button type="button" id="btn-open-leaderboard" class="btn btn--sm btn--outline">BXH Tuần</button>
               <button type="button" id="btn-hitbox-toggle" class="btn btn--sm btn--subtle" aria-pressed="false">[B] Hitbox</button>
-              <button type="button" id="btn-clean-cache" class="btn btn--sm btn--outline">Làm nhẹ bộ nhớ</button>
+              <button type="button" id="btn-clean-cache" class="btn btn--sm btn--subtle">Dọn Cache</button>
             </div>
           </div>
 
@@ -208,6 +253,7 @@
                 </div>
                 <p id="vietsub-line-1" class="vietsub-box__line"></p>
                 <p id="vietsub-line-2" class="vietsub-box__line"></p>
+                <div id="vietsub-roleplay-actions" class="vietsub-roleplay-actions"></div>
                 <form id="npc-ask-form" class="vietsub-box__form">
                   <input id="npc-ask-input" type="text" maxlength="200" placeholder="Hỏi NPC về bài học, công thức hoặc cách qua màn..." />
                   <button type="submit" class="btn btn--sm btn--primary">Hỏi AI (Enter)</button>
@@ -602,9 +648,48 @@
     <div id="lb-entries-list" class="story-list"></div>
   </dialog>
 
+  <!-- STUDY ROOM HUB DIALOG (CREATE / JOIN ROOMS) -->
+  <dialog id="room-hub-dialog" class="auth-dialog auth-dialog--wide" aria-labelledby="room-hub-title">
+    <form method="dialog" class="auth-dialog__head">
+      <h3 id="room-hub-title">Phòng Học Chung — Tạo &amp; Vào Phòng</h3>
+      <button type="submit" class="btn-icon" aria-label="Đóng hub phòng học">✕</button>
+    </form>
+    <p class="auth-dialog__note" id="room-hub-status">Tạo phòng học mới hoặc tham gia phòng bạn bè đang mở, đồng bộ trực tiếp với App Android &amp; iOS.</p>
+    <form id="room-create-form" class="room-hub-form">
+      <input id="room-title-input" type="text" maxlength="60" required placeholder="Tên phòng (VD: Ôn Toán 12 Chương Đạo hàm)" />
+      <div class="room-hub-row">
+        <select id="room-subject-select" class="field-select" aria-label="Môn học của phòng">
+          <option value="TOAN">Toán THPT</option>
+          <option value="NGU_VAN">Ngữ Văn</option>
+          <option value="TIENG_ANH">Tiếng Anh</option>
+          <option value="VAT_LY">Vật Lý</option>
+          <option value="HOA_HOC">Hóa Học</option>
+          <option value="TIN_HOC">Tin Học</option>
+        </select>
+        <select id="room-grade-select" class="field-select" aria-label="Khối lớp của phòng">
+          <option value="Lớp 10">Lớp 10</option>
+          <option value="Lớp 11" selected>Lớp 11</option>
+          <option value="Lớp 12">Lớp 12</option>
+        </select>
+        <select id="room-max-select" class="field-select" aria-label="Số người tối đa">
+          <option value="2">2 người</option>
+          <option value="4" selected>4 người</option>
+          <option value="6">6 người</option>
+          <option value="8">8 người</option>
+        </select>
+        <button type="submit" class="btn btn--sm btn--sunrise">+ Tạo &amp; Vào Phòng</button>
+      </div>
+    </form>
+    <form id="room-join-code-form" class="vietsub-box__form">
+      <input id="room-code-input" type="text" maxlength="12" placeholder="Nhập mã mời phòng (VD: MC4829)..." />
+      <button type="submit" class="btn btn--sm btn--teal">Vào bằng mã</button>
+    </form>
+    <div id="room-hub-list" class="story-list"></div>
+  </dialog>
+
   <!-- FLOATING NOTIFICATION TOASTS -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/web/portal.js?v=t115" defer></script>
+  <script src="/web/portal.js?v=t116" defer></script>
 </body>
 </html>

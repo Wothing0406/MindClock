@@ -906,6 +906,73 @@ html, body {
 }
 .btn--google:hover { background: #f3f6fc; }
 
+/* T116 Hero Avatar Picker, Study Timer Config, Roleplay Actions & Room Hub */
+.hero-picker-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--outline);
+  background: rgba(13, 20, 38, 0.72);
+}
+.hero-pick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--outline);
+  background: var(--bg-surface);
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease, color 0.16s ease;
+}
+.hero-pick-chip img {
+  width: 26px;
+  height: 26px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+.hero-pick-chip:hover { border-color: rgba(244, 185, 95, 0.55); color: var(--ink); transform: translateY(-1px); }
+.hero-pick-chip.is-active {
+  border-color: var(--sunrise);
+  background: rgba(244, 185, 95, 0.16);
+  color: var(--sunrise);
+}
+.timer-config-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.vietsub-roleplay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.room-hub-form {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.room-hub-form input {
+  background: var(--bg-night);
+  color: var(--ink);
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.room-hub-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
 /* Reveal, Micro-interactions & Reduced Motion */
 [data-enter] { animation: heroRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hero__backdrop img { animation: heroDrift 22s ease-in-out infinite alternate; }

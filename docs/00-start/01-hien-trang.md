@@ -1,5 +1,21 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T116: Bật Google OAuth Live, Xóa Sprite Giả & Khung Xanh Debug, Hoàn thiện Roleplay + Chọn Nhân Vật + Chỉnh Giờ/Môn + Hub Phòng Học
+
+- **Bật Google OAuth Live (`services/api/.env`):** Đã nạp `GOOGLE_OAUTH_CLIENT_ID` thật vào host production và rebuild `api-api-1`; `GET https://api.ieltsoasis.site/v1/auth/providers` đã trả `googleEnabled: true` và nút Google Identity Services tự hiển thị trên cửa sổ đăng nhập Web.
+- **Loại bỏ 100% Sprite Placeholder & Khung Xanh Thô ([`portal.js`](../../services/api/app/web/portal.js)):**
+  - Thay toàn bộ 3 NPC dùng ảnh placeholder `~600B` (`khoi-chuyen-sinh`, `ms-vy-anh`, `bao-thach-thuc`) bằng nhân vật **16-frame pixel-art thật** (`gia-huy`, `anh-hai-ly`, `thay-kien-toan`).
+  - Bỏ các khung vuông xanh cyan (`fillRect`/`strokeRect`) ở cổng chuyển map và dời `Phòng Solo` ra khỏi mặt bàn trái sang lối đi thoáng `(266, 170)`; thay bằng vòng sáng RPG trên sàn kèm nhãn bo tròn gọn.
+- **Hoàn thiện Roleplay, Chọn Nhân Vật, Chỉnh Giờ/Môn & Hub Phòng Học ([`index.html`](../../services/api/app/web/index.html), [`portal.css`](../../services/api/app/web/portal.css), [`portal.js`](../../services/api/app/web/portal.js)):**
+  - Thêm dải chọn nhanh **6 nhân vật bằng ảnh avatar thật** (`#hero-picker-strip`) đồng bộ trực tiếp với canvas.
+  - Thêm bộ chỉnh **Môn học** (`#study-subject-select`) & **Thời lượng** (`#study-minutes-select`: `15/25/45/60 phút`) + nút đặt lại (`#btn-timer-reset`) gửi đúng `subjectCode` và `targetMinutes` lên `POST /v1/study/sessions`.
+  - Thêm cụm nút **Hành động Roleplay** (`#vietsub-roleplay-actions`) theo vai từng NPC ngay trong khung thoại (Mở Quầy Mua/Bán & mua nhanh từ Minh Barista, Mở Hub Phòng học từ Linh/Khoa IT, Đấu Boss/đặt đồng hồ theo môn từ Thầy Kiên/Ông Hòa/Anh Hải Lý/Gia Huy).
+  - Thêm modal **Hub Phòng Học (`#room-hub-dialog`)** mở ngay trên Game Topbar cho phép tạo phòng mới (`POST /v1/study-rooms`), nhập mã mời hoặc bấm `Vào phòng` (`POST /v1/study-rooms/{id}/join`) để vào thẳng `Phòng Nhóm`.
+- **Kết quả kiểm chứng (`04/12/2026`):**
+  - `node --check` + audit collider & sprite thật trên 4 map: **`AUDIT OK, errors= 0`** (0 chồng collider, 100% NPC dùng sprite `>= 4KB`).
+  - Backend `pytest -q` (`test_t109`, `test_t115`, `test_t088`): **`6 passed, 1 warning in 13.49s`**.
+  - Live `https://api.ieltsoasis.site`: **`googleEnabled=True`**, `mailinator->422`, `NXDOMAIN->422`, `/demo=404`, `/product=404`, AI NPC/Boss & DB roundtrip + cleanup `202` **PASS**.
+
 ## Cập nhật 04/12/2026 — T115: Xác thực Email Thật (Chặn Mail Rác / DNS MX) & Thêm Phương thức Đăng nhập với Google
 
 - **Chặn Email Rác, Sai Chính tả & Kiểm tra DNS MX ([`local_auth.py`](../../services/api/app/auth/local_auth.py), [`routes/auth.py`](../../services/api/app/routes/auth.py), [`real_email_validator.dart`](../../app/lib/domain/services/real_email_validator.dart)):**

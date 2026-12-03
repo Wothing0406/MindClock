@@ -142,18 +142,34 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         ]:
             assert js_token in js.text
 
-        # 7. T114/T115: Security Headers, SEO (/robots.txt, /sitemap.xml), Cache Busting, Animations & Google Login UI
+        # 7. T114..T116: Security Headers, SEO, Cache Busting, Google Login, Real Sprites & Roleplay/Room/Timer Controls
         assert home.headers.get('x-content-type-options') == 'nosniff'
         assert home.headers.get('x-frame-options') == 'DENY'
         assert 'content-security-policy' in home.headers
         assert "script-src 'self'" in home.headers['content-security-policy']
-        assert '/web/portal.css?v=t115' in home.text
-        assert '/web/portal.js?v=t115' in home.text
+        assert '/web/portal.css?v=t116' in home.text
+        assert '/web/portal.js?v=t116' in home.text
         assert 'id="auth-password-confirm"' in home.text
         assert 'id="btn-google-signin"' in home.text
+        for t116_id in [
+            'hero-picker-strip',
+            'study-subject-select',
+            'study-minutes-select',
+            'btn-timer-reset',
+            'btn-open-rooms-hub',
+            'vietsub-roleplay-actions',
+            'room-hub-dialog',
+            'room-create-form',
+            'room-join-code-form',
+        ]:
+            assert f'id="{t116_id}"' in home.text
         assert '/v1/auth/google' in js.text
         assert '/v1/auth/providers' in js.text
         assert 'validateRealEmailClient' in js.text
+        assert 'renderNpcRoleplayActions' in js.text
+        assert 'openRoomHubDialog' in js.text
+        assert 'khoi-chuyen-sinh' not in js.text
+        assert 'bao-thach-thuc' not in js.text
         assert 'heroDrift' in css.text
         assert 'public, max-age=300' in css.headers.get('cache-control', '')
 
