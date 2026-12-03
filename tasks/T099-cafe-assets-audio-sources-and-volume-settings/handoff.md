@@ -14,4 +14,4 @@
 - **Giới hạn / Chưa hoàn tất 100%:**
   - `Ông Hòa Hoài Cổ` và 9 giáo viên/NPC phụ còn lại vẫn dùng bộ rig SVG+PNG 29 frames x 9 clips (`rigs/runtime/`, `qa: pass`) vì `gemini-3.1-flash-image` vừa trả `HTTP 503 No capacity` khi tới lượt `Ông Hòa`; có thể gen tiếp tuần tự `host_image` khi server rảnh.
   - Chưa test phát live trên thiết bị Android vật lý.
-- **Git:** Đang chuẩn bị commit & push `T099`.
+- **Git:** `origin/main` đã có commit code+docs `d44d5af4936f18bd5f874225ff2b09934b072fcd` (`T099`); tiếp tục từ nhánh `main` nếu cần gen nốt `Ong Hoa Hoai Co` (`host_image` 4x4) hoặc nối live audio engine (`V2-04`).
