@@ -139,13 +139,35 @@
     { id: 'exp-croissant', name: 'Bánh Sừng Bò EXP', buy: 9, kind: 'heal', power: 25, desc: 'Nạp năng lượng sáng (+25 HP)' },
   ];
 
-  // 4-chapter storyline progression
-  const STORY_CHAPTERS = [
-    { id: 'c1', title: 'Chương 1: Đánh Thức Sảnh Cafe', desc: 'Gặp Minh Barista [E] hoặc mua 1 vật phẩm ở Cửa hàng để khởi động ngày học.', rewardCoins: 15 },
-    { id: 'c2', title: 'Chương 2: Nhịp Tập Trung Phòng Solo', desc: 'Chuyển sang Phòng Solo, ngồi ghế [F] và bấm Bắt đầu học ít nhất 1 lần.', rewardCoins: 20 },
-    { id: 'c3', title: 'Chương 3: Kết Nối Bạn Bè & BXH', desc: 'Ghé Phòng Nhóm hoặc mở Bảng Xếp Hạng Tuần / Quỹ Phòng học.', rewardCoins: 20 },
-    { id: 'c4', title: 'Chương 4: Thử Thách Boss Tri Thức AI', desc: 'Bước qua Cổng Sáng vào Sân Đấu Boss và hạ gục Boss bằng câu hỏi AI.', rewardCoins: 30 },
-  ];
+  // Dynamic 4-chapter storyline synced to logged-in user's grade & subjects
+  const SUBJECT_LABELS_VI = {
+    TOAN: 'Toán',
+    NGU_VAN: 'Ngữ Văn',
+    TIENG_ANH: 'Tiếng Anh',
+    VAT_LY: 'Vật Lý',
+    HOA_HOC: 'Hóa Học',
+    SINH_HOC: 'Sinh Học',
+    LICH_SU: 'Lịch Sử',
+    DIA_LY: 'Địa Lý',
+    TIN_HOC: 'Tin Học',
+    GDCD: 'GDCD',
+  };
+
+  function getStoryChapters() {
+    const me = state?.meProfile;
+    const grade = me?.gradeLevel || 'THPT';
+    const subjs = Array.isArray(me?.selectedSubjects) && me.selectedSubjects.length
+      ? me.selectedSubjects.slice(0, 2).map((s) => SUBJECT_LABELS_VI[s] || s).join(' & ')
+      : (SUBJECT_LABELS_VI[state?.studySubject || 'TOAN'] || 'Toán');
+    const goalHint = me?.goalLabel ? ` (Mục tiêu: ${me.goalLabel})` : '';
+    const heroCall = me?.alias ? `${me.alias}` : 'bạn';
+    return [
+      { id: 'c1', title: `Chương 1: Khởi Động Sảnh Cafe (${grade})`, desc: `Chào ${heroCall}! Ghé Minh Barista [E] hoặc chuẩn bị đồ uống cho ca ôn ${subjs}.`, rewardCoins: 15 },
+      { id: 'c2', title: `Chương 2: Block Tập Trung ${subjs}`, desc: `Vào Phòng Solo, ngồi ghế [F] và bắt đầu 1 phiên học ${subjs} ${grade}${goalHint}.`, rewardCoins: 20 },
+      { id: 'c3', title: `Chương 3: Phòng Học Nhóm (${grade})`, desc: `Mở Hub Phòng học hoặc vào Phòng Nhóm ôn ${subjs} cùng bạn bè và xem BXH Tuần.`, rewardCoins: 20 },
+      { id: 'c4', title: `Chương 4: Boss Tri Thức ${subjs}`, desc: `Sang Sân Đấu Boss và hạ Boss bằng câu hỏi AI chuẩn trình độ ${grade}.`, rewardCoins: 30 },
+    ];
+  }
 
   // Rich offline randomized Boss question builders (used when guest or offline fallback)
   function buildDynamicFallbackBossQuestion(subjectCode) {
@@ -292,15 +314,28 @@
     },
   };
 
-  // State persisted per account/guest
-  function loadEcoState() {
+  // State persisted separately per logged-in UID (fallback guest scope when logged out)
+  function ecoStorageKey(uidOverride) {
+    const uid = uidOverride !== undefined ? uidOverride : (state?.auth?.uid || 'guest');
+    return `mindclock_web_cafe_eco_v2_${uid || 'guest'}`;
+  }
+
+  function loadEcoState(uid) {
     try {
-      const raw = localStorage.getItem('mindclock_web_cafe_eco_v1');
+      const raw = localStorage.getItem(ecoStorageKey(uid));
       if (raw) return JSON.parse(raw);
     } catch (_) {}
     return null;
   }
-  const savedEco = loadEcoState();
+
+  function reloadEcoForCurrentUser() {
+    const saved = loadEcoState();
+    state.coins = saved?.coins ?? 20;
+    state.inventory = saved?.inventory ?? { 'battle-cold-brew': 1 };
+    state.storyDone = saved?.storyDone ?? {};
+    saveEcoState();
+    updateStoryBanner();
+  }
 
   const state = {
     heroId: 'an-nhien',
@@ -316,11 +351,11 @@
     autoTarget: null,
     pendingNpc: null,
     keys: new Set(),
-    coins: savedEco?.coins ?? 20,
-    inventory: savedEco?.inventory ?? { 'battle-cold-brew': 1 },
+    coins: 20,
+    inventory: { 'battle-cold-brew': 1 },
     activeBuffAtk: 0,
     activeBuffCoin: 0,
-    storyDone: savedEco?.storyDone ?? {},
+    storyDone: {},
     timerRunning: false,
     timerSec: 25 * 60,
     activeStudySessionId: null,
@@ -349,7 +384,7 @@
   function saveEcoState() {
     try {
       localStorage.setItem(
-        'mindclock_web_cafe_eco_v1',
+        ecoStorageKey(),
         JSON.stringify({
           coins: state.coins,
           inventory: state.inventory,
@@ -375,7 +410,8 @@
 
   function completeStoryChapter(chapId) {
     if (state.storyDone[chapId]) return;
-    const chap = STORY_CHAPTERS.find((c) => c.id === chapId);
+    const chapters = getStoryChapters();
+    const chap = chapters.find((c) => c.id === chapId);
     if (!chap) return;
     state.storyDone[chapId] = true;
     state.coins += chap.rewardCoins;
@@ -386,18 +422,19 @@
   }
 
   function updateStoryBanner() {
-    const doneCount = STORY_CHAPTERS.filter((c) => state.storyDone[c.id]).length;
-    const next = STORY_CHAPTERS.find((c) => !state.storyDone[c.id]);
+    const chapters = getStoryChapters();
+    const doneCount = chapters.filter((c) => state.storyDone[c.id]).length;
+    const next = chapters.find((c) => !state.storyDone[c.id]);
     const pill = document.getElementById('story-chapter-pill');
     const txt = document.getElementById('story-objective-text');
     const btn = document.getElementById('btn-open-story');
-    if (btn) btn.textContent = `Cốt truyện (${doneCount}/${STORY_CHAPTERS.length})`;
+    if (btn) btn.textContent = `Cốt truyện (${doneCount}/${chapters.length})`;
     if (next) {
       if (pill) pill.textContent = next.title;
       if (txt) txt.textContent = `${next.desc} (Thưởng +${next.rewardCoins} Xu)`;
     } else {
       if (pill) pill.textContent = 'Hoàn thành 4/4 Chương MindClock!';
-      if (txt) txt.textContent = 'Bạn đã làm chủ Quán Cafe · Tiếp tục cày EXP & BXH Học bá tuần!';
+      if (txt) txt.textContent = 'Bạn đã hoàn tất hành trình hôm nay · Tiếp tục luyện Boss & BXH Tuần!';
     }
   }
 
@@ -486,7 +523,9 @@
   }
 
   async function prewarmNpcLine(npcId) {
-    if (!state.auth?.idToken || state.dynamicLinesCache[npcId]) return;
+    const subj = state.studySubject || 'TOAN';
+    const cacheKey = `${npcId}:${subj}`;
+    if (!state.auth?.idToken || state.dynamicLinesCache[cacheKey]) return;
     try {
       const res = await fetchWithAuth('/v1/cafe/npc/dynamic-lines', {
         method: 'POST',
@@ -494,13 +533,14 @@
         body: JSON.stringify({
           npcId,
           gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
+          subjectCode: subj,
           scenarios: ['cafe_greeting', 'deep60_pass', 'break5m_ask'],
         }),
       });
       if (res.ok) {
         const data = await res.json();
         if (data.linesByScenario) {
-          state.dynamicLinesCache[npcId] = Object.values(data.linesByScenario).flat().filter(Boolean);
+          state.dynamicLinesCache[cacheKey] = Object.values(data.linesByScenario).flat().filter(Boolean);
         }
       }
     } catch (_) {}
@@ -573,7 +613,10 @@
   function openNpc(npc) {
     playSfx('chat_pop.wav');
     state.activeNpc = npc;
-    const cached = state.dynamicLinesCache[npc.id];
+    const npcSubjEl = document.getElementById('npc-subject-select');
+    if (npcSubjEl) npcSubjEl.value = state.studySubject || 'TOAN';
+    const cacheKey = `${npc.id}:${state.studySubject || 'TOAN'}`;
+    const cached = state.dynamicLinesCache[cacheKey];
     const line = Array.isArray(cached) && cached.length
       ? cached[Math.floor(Math.random() * cached.length)]
       : npc.greeting;
@@ -1395,7 +1438,7 @@
     const list = document.getElementById('story-chapters-list');
     if (list) {
       list.replaceChildren();
-      STORY_CHAPTERS.forEach((c) => {
+      getStoryChapters().forEach((c) => {
         const done = Boolean(state.storyDone[c.id]);
         const row = document.createElement('div');
         row.className = `story-row${done ? ' is-done' : ''}`;
@@ -1552,7 +1595,17 @@
   });
   document.getElementById('study-subject-select')?.addEventListener('change', () => {
     applyStudyTimerSelection();
-    pushToast(`Đã đổi môn học bộ đếm sang ${state.studySubject}.`);
+    const npcSubj = document.getElementById('npc-subject-select');
+    if (npcSubj) npcSubj.value = state.studySubject;
+    updateStoryBanner();
+    pushToast(`Đã đổi môn học bộ đếm sang ${SUBJECT_LABELS_VI[state.studySubject] || state.studySubject}.`);
+  });
+  document.getElementById('npc-subject-select')?.addEventListener('change', (e) => {
+    state.studySubject = e.target.value;
+    const studySubj = document.getElementById('study-subject-select');
+    if (studySubj) studySubj.value = state.studySubject;
+    applyStudyTimerSelection();
+    updateStoryBanner();
   });
   document.getElementById('btn-timer-reset')?.addEventListener('click', () => {
     state.timerRunning = false;
@@ -1763,8 +1816,9 @@
     input.value = '';
     const npcId = state.activeNpc.id;
     const hist = npcHistories[npcId] || [];
+    const askSubject = document.getElementById('npc-subject-select')?.value || state.studySubject || 'TOAN';
     if (state.auth && state.auth.idToken) {
-      showVietsub(state.activeNpc.name, 'Đang suy nghĩ gợi ý cho bạn...');
+      showVietsub(state.activeNpc.name, `Đang suy nghĩ gợi ý môn ${SUBJECT_LABELS_VI[askSubject] || askSubject}...`);
       try {
         const res = await fetchWithAuth('/v1/cafe/npc/ask', {
           method: 'POST',
@@ -1773,6 +1827,7 @@
             npcId,
             questionText: q,
             gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
+            subjectCode: askSubject,
             recentTurns: hist.slice(-3),
           }),
         });
@@ -1960,6 +2015,19 @@
         if (badgeImg) badgeImg.src = `/cafe-assets/badges/${state.pickedBadgeId}.png`;
         const titleEl = document.getElementById('metric-title');
         if (titleEl) titleEl.textContent = `Danh hiệu: ${me.equippedTitleVi || 'Tân binh'}`;
+
+        // Sync study/NPC/boss/room subjects & gradeLevel to logged-in user's profile
+        const firstSubj = Array.isArray(me.selectedSubjects) && me.selectedSubjects.length ? me.selectedSubjects[0] : null;
+        if (firstSubj) {
+          state.studySubject = firstSubj;
+          for (const selId of ['study-subject-select', 'npc-subject-select', 'boss-subject-select', 'room-subject-select']) {
+            const sEl = document.getElementById(selId);
+            if (sEl && Array.from(sEl.options).some((o) => o.value === firstSubj)) sEl.value = firstSubj;
+          }
+        }
+        const roomGrade = document.getElementById('room-grade-select');
+        if (roomGrade && me.gradeLevel) roomGrade.value = me.gradeLevel;
+        updateStoryBanner();
       }
       if (progRes.ok) {
         const p = await progRes.json();
@@ -1983,7 +2051,8 @@
     const customizerBtn = document.getElementById('btn-open-profile-customizer');
     const createRoomBtn = document.getElementById('btn-create-web-room');
     if (state.auth && state.auth.idToken) {
-      if (status) status.textContent = `Đã đồng bộ tài khoản App: ${state.auth.alias || state.auth.email}`;
+      reloadEcoForCurrentUser();
+      if (status) status.textContent = `Đã đồng bộ tài khoản: ${state.auth.alias || state.auth.email}`;
       if (btn) btn.textContent = `${state.auth.alias || 'Tài khoản'} · Đăng xuất`;
       saveStudyBtn?.classList.remove('hidden');
       customizerBtn?.classList.remove('hidden');
@@ -1992,6 +2061,7 @@
       loadPublicRooms();
     } else {
       state.meProfile = null;
+      reloadEcoForCurrentUser();
       if (status) status.textContent = 'Đăng nhập để đồng bộ XP, chuỗi ngày học và phòng học cùng điện thoại';
       if (meta) meta.textContent = 'Tài khoản đăng ký trên Web dùng chung trực tiếp trên iOS TestFlight và Android APK.';
       if (btn) btn.textContent = 'Đăng nhập đồng bộ';

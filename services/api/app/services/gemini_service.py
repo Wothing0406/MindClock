@@ -942,14 +942,17 @@ class GeminiService:
         question_text: str,
         recent_turns: list[dict[str, str]],
         image_base64: str | None = None,
+        subject_code: str | None = None,
     ) -> CafeNpcAnswerResult:
-        """Gọi Gemini đúng văn phong & môn chuyên biệt của 1 trong 14 NPC Quán Cafe (`V2-05`)."""
+        """Gọi Gemini đúng văn phong NPC và đúng môn học người dùng chọn (`V2-05`)."""
+        clean_subj = (subject_code or '').strip().upper() or None
+        active_subject = clean_subj or npc.subject_code or 'TOAN'
         clean_q = (question_text or '').strip()
         if not clean_q:
             return CafeNpcAnswerResult(
                 npc_id=npc.npc_id,
                 npc_name=npc.name,
-                subject_code=npc.subject_code,
+                subject_code=clean_subj or npc.subject_code,
                 reply_text_vi=npc.fallback_greeting_vi,
                 vietsub_lines=wrap_pixel_vietsub_lines(npc.fallback_greeting_vi),
                 follow_up_hint_vi=npc.fallback_follow_up_vi,
@@ -960,30 +963,45 @@ class GeminiService:
             )
 
         def _fallback_result(reason_tag: str) -> CafeNpcAnswerResult:
-            subj_vi = _subject_name_vi(npc.subject_code) if npc.subject_code else 'Học tập'
+            subj_vi = _subject_name_vi(active_subject)
             lower_q = clean_q.lower()
             is_check = any(k in lower_q for k in ('kiểm tra', 'kiem tra', 'đúng chưa', 'sai', 'đáp án'))
-            per_npc_map = {
-                'thay-kien-toan': (
-                    f'Với {subj_vi} ({grade_level}), em kiểm tra lại ĐKXĐ và dấu biến thiên trước khi chốt nhé.'
+            by_subject = {
+                'TOAN': (
+                    f'{npc.name} ({subj_vi} · {grade_level}): em kiểm tra lại ĐKXĐ và dấu biến thiên trước khi chốt nhé.'
                     if is_check else
-                    f'Thầy tách bước 1 ({grade_level}): em đặt ĐKXĐ rồi đưa biểu thức về công thức gốc trước.'
+                    f'{npc.name} gợi ý bước 1 ({subj_vi} · {grade_level}): đặt ĐKXĐ rồi đưa biểu thức về công thức gốc trước.'
                 ),
-                'ong-hoa-ngu-van': f'Ta nghe trò hỏi về {subj_vi} ({grade_level}): hãy bám ngữ liệu gốc và gạch chi tiết tu từ trước nhé.',
-                'ms-vy-anh': f'Step by step nha em! Với {subj_vi} ({grade_level}), em gạch chân time marker và check S-V agreement trước nhé.',
-                'anh-hai-ly': f'Với {subj_vi} ({grade_level}), em kiểm tra đổi hết dữ kiện về chuẩn SI (m, kg, s, Ω) trước khi bấm máy nhé.',
-                'chi-trang-hoa': f'Chị nhắc nhỏ ({grade_level}): viết gọn sơ đồ phản ứng, tính số mol rồi đặt Bảo toàn e / khối lượng nhé.',
-                'anh-nam-sinh': f'Anh gợi ý ({grade_level}): em tách riêng từng cặp tính trạng hoặc cơ chế phiên mã/dịch mã rồi mới nhân xác suất.',
-                'bac-minh-su': f'Cháu xếp sự kiện {grade_level} lên trục Nguyên nhân → Bước ngoặt → Ý nghĩa để khỏi nhầm mốc sử nhé.',
-                'co-ha-dia': f'Cô nhắc em ({grade_level}) soi kỹ đơn vị bảng số liệu; tốc độ tăng trưởng vẽ Đường, cơ cấu ít năm vẽ Tròn nhé.',
-                'anh-khoa-it': f'Case {subj_vi} ({grade_level}) này bạn kiểm tra điều kiện biên (N=0, N=1) và trace từng bước O(n) trước nhé.',
-                'coach-an-dgnl': f'30s ĐGNL ({grade_level}): đọc câu hỏi cuối trước rồi loại ngay phương án có từ tuyệt đối hóa.',
+                'NGU_VAN': f'{npc.name} ({subj_vi} · {grade_level}): trò hãy bám ngữ liệu gốc, tách 1 luận điểm chính và dẫn chứng đắt nhé.',
+                'TIENG_ANH': f'{npc.name} ({subj_vi} · {grade_level}): gạch chân từ khóa chỉ thì (time marker) và check S-V agreement trước nhé.',
+                'VAT_LY': f'{npc.name} ({subj_vi} · {grade_level}): đổi hết dữ kiện về chuẩn SI (m, kg, s, Ω) trước khi lập phương trình nhé.',
+                'HOA_HOC': f'{npc.name} ({subj_vi} · {grade_level}): viết gọn sơ đồ phản ứng, tính số mol rồi đặt Bảo toàn e / khối lượng nhé.',
+                'SINH_HOC': f'{npc.name} ({subj_vi} · {grade_level}): tách riêng từng cặp tính trạng/cơ chế rồi mới nhân xác suất nhé.',
+                'LICH_SU': f'{npc.name} ({subj_vi} · {grade_level}): xếp sự kiện lên trục Nguyên nhân → Bước ngoặt → Ý nghĩa để khỏi nhầm mốc nhé.',
+                'DIA_LY': f'{npc.name} ({subj_vi} · {grade_level}): soi kỹ đơn vị bảng số liệu và phân biệt biểu đồ Đường / Tròn / Cột nhé.',
+                'TIN_HOC': f'{npc.name} ({subj_vi} · {grade_level}): kiểm tra điều kiện biên (N=0, N=1) và trace độ phức tạp vòng lặp trước nhé.',
+                'GDCD': f'{npc.name} ({subj_vi} · {grade_level}): xác định rõ chủ thể hành vi, quyền và nghĩa vụ pháp lý trong tình huống nhé.',
             }
-            contextual = per_npc_map.get(npc.npc_id, f'{npc.fallback_greeting_vi}')
+            if clean_subj and clean_subj != (npc.subject_code or '').upper():
+                contextual = by_subject.get(clean_subj) or f'{npc.name} ({subj_vi} · {grade_level}): tách dữ kiện đề và thử bước biến đổi đầu tiên nhé.'
+            else:
+                per_npc_map = {
+                    'thay-kien-toan': by_subject['TOAN'],
+                    'ong-hoa-ngu-van': by_subject['NGU_VAN'],
+                    'ms-vy-anh': by_subject['TIENG_ANH'],
+                    'anh-hai-ly': by_subject['VAT_LY'],
+                    'chi-trang-hoa': by_subject['HOA_HOC'],
+                    'anh-nam-sinh': by_subject['SINH_HOC'],
+                    'bac-minh-su': by_subject['LICH_SU'],
+                    'co-ha-dia': by_subject['DIA_LY'],
+                    'anh-khoa-it': by_subject['TIN_HOC'],
+                    'coach-an-dgnl': f'30s ĐGNL ({grade_level}): đọc câu hỏi cuối trước rồi loại ngay phương án có từ tuyệt đối hóa.',
+                }
+                contextual = per_npc_map.get(npc.npc_id) or by_subject.get(active_subject) or npc.fallback_greeting_vi
             return CafeNpcAnswerResult(
                 npc_id=npc.npc_id,
                 npc_name=npc.name,
-                subject_code=npc.subject_code,
+                subject_code=clean_subj or npc.subject_code,
                 reply_text_vi=contextual,
                 vietsub_lines=wrap_pixel_vietsub_lines(contextual),
                 follow_up_hint_vi=npc.fallback_follow_up_vi,
@@ -996,18 +1014,17 @@ class GeminiService:
         if self._settings.gemini_mock_mode or not self._settings.has_gemini_key:
             return _fallback_result('offline-fallback')
 
-        subject_code = npc.subject_code or 'TOAN'
         eduskills_block = ''
-        if npc.subject_code:
+        if active_subject:
             spec = build_eduskills_prompt_spec(
                 EduSkillsMode.HINT_ONE_STEP,
-                subject_code,
+                active_subject,
                 grade_band=grade_level,
             )
-            eduskills_block = f'\nNGUYÊN TẮC SƯ PHẠM MÔN ({_subject_name_vi(subject_code)}):\n{spec.system_instruction_vi}'
+            eduskills_block = f'\nNGUYÊN TẮC SƯ PHẠM MÔN ({_subject_name_vi(active_subject)}):\n{spec.system_instruction_vi}'
 
         system_prompt = (
-            f'Bạn nhập vai NPC "{npc.name}" trong MindClock Study Cafe ({grade_level}).\n'
+            f'Bạn nhập vai NPC "{npc.name}" trong MindClock Study Cafe ({grade_level} · Môn đang học: {_subject_name_vi(active_subject)}).\n'
             f'VĂN PHONG & XƯNG HÔ BẮT BUỘC: {npc.speech_register}\n'
             f'LOGIC TRẢ LỜI 3 BƯỚC THEO TÍNH CÁCH: {npc.persona_logic_vi or npc.speech_register}\n'
             f'{eduskills_block}\n'
@@ -1078,7 +1095,7 @@ class GeminiService:
             return CafeNpcAnswerResult(
                 npc_id=npc.npc_id,
                 npc_name=npc.name,
-                subject_code=npc.subject_code,
+                subject_code=clean_subj or npc.subject_code,
                 reply_text_vi=reply,
                 vietsub_lines=vietsub,
                 follow_up_hint_vi=hint,

@@ -228,7 +228,7 @@ class CafeHubScreen extends StatelessWidget {
                 SizedBox(height: mc.space12),
                 const MindClockNoticeBanner(
                   message:
-                      'Bản đồ 2D đã tích hợp va chạm bàn chân (Foot-Hitbox), chống cấn góc & 14 NPC Gemini theo môn. Chạm/kéo trên sàn hoặc nhấn D-pad để di chuyển qua 4 phòng.',
+                      'Khám phá Quán Cafe 2D qua 4 khu vực, trò chuyện cố vấn AI theo môn học & luyện tập cùng bạn bè.',
                   isWarm: false,
                 ),
                 if (onUpdateCafeSettings != null) ...<Widget>[

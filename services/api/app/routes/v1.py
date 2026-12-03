@@ -3135,6 +3135,7 @@ def create_v1_router(
         result = await gemini.ask_cafe_npc(
             npc=npc,
             grade_level=grade_level,
+            subject_code=payload.subject_code,
             question_text=payload.question_text,
             recent_turns=clipped_turns,
             image_base64=payload.image_base64,

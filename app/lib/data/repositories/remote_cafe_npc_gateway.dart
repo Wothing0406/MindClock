@@ -9,7 +9,7 @@ import '../services/personal_api_client.dart';
 /// Khi mất mạng hoặc API trả lỗi/chưa đăng nhập, tự fallback về đối thoại theo vai NPC
 /// để cảnh Quán Cafe không bị treo.
 class RemoteCafeNpcGateway
-    implements CafeNpcGateway, CafeDynamicLineGateway {
+    implements CafeNpcGateway, CafeDynamicLineGateway, CafeSubjectAskGateway {
   RemoteCafeNpcGateway({
     required PersonalApiClient apiClient,
     DebugFixtureCafeNpcGateway fallback = const DebugFixtureCafeNpcGateway(),
@@ -41,10 +41,45 @@ class RemoteCafeNpcGateway
   }
 
   @override
+  Future<CafeNpcAskResult> askNpcWithSubject({
+    required String npcId,
+    required String questionText,
+    String? gradeLevel,
+    String? subjectCode,
+    List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
+    String? imageBase64,
+  }) async {
+    return _askNpcInternal(
+      npcId: npcId,
+      questionText: questionText,
+      gradeLevel: gradeLevel,
+      subjectCode: subjectCode,
+      recentTurns: recentTurns,
+      imageBase64: imageBase64,
+    );
+  }
+
+  @override
   Future<CafeNpcAskResult> askNpc({
     required String npcId,
     required String questionText,
     String? gradeLevel,
+    List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
+    String? imageBase64,
+  }) =>
+      _askNpcInternal(
+        npcId: npcId,
+        questionText: questionText,
+        gradeLevel: gradeLevel,
+        recentTurns: recentTurns,
+        imageBase64: imageBase64,
+      );
+
+  Future<CafeNpcAskResult> _askNpcInternal({
+    required String npcId,
+    required String questionText,
+    String? gradeLevel,
+    String? subjectCode,
     List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
     String? imageBase64,
   }) async {
@@ -55,6 +90,8 @@ class RemoteCafeNpcGateway
       'questionText': questionText.trim(),
       if (gradeLevel != null && gradeLevel.trim().isNotEmpty)
         'gradeLevel': gradeLevel.trim(),
+      if (subjectCode != null && subjectCode.trim().isNotEmpty)
+        'subjectCode': subjectCode.trim().toUpperCase(),
       if (recentTurns.isNotEmpty)
         'recentTurns': recentTurns
             .take(6)
@@ -72,18 +109,20 @@ class RemoteCafeNpcGateway
       );
       return CafeNpcAskResult.fromJson(json);
     } on PersonalApiException {
-      return _fallback.askNpc(
+      return _fallback.askNpcWithSubject(
         npcId: npcId,
         questionText: questionText,
         gradeLevel: gradeLevel,
+        subjectCode: subjectCode,
         recentTurns: recentTurns,
         imageBase64: imageBase64,
       );
     } catch (_) {
-      return _fallback.askNpc(
+      return _fallback.askNpcWithSubject(
         npcId: npcId,
         questionText: questionText,
         gradeLevel: gradeLevel,
+        subjectCode: subjectCode,
         recentTurns: recentTurns,
         imageBase64: imageBase64,
       );

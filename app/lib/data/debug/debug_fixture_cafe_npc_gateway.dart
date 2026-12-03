@@ -3,7 +3,7 @@ import '../../domain/services/cafe_npc_gateway.dart';
 
 /// Gateway offline/debug đầy đủ 14 NPC Quán Cafe MindClock (không chứa API key).
 class DebugFixtureCafeNpcGateway
-    implements CafeNpcGateway, CafeDynamicLineGateway {
+    implements CafeNpcGateway, CafeDynamicLineGateway, CafeSubjectAskGateway {
   const DebugFixtureCafeNpcGateway();
 
   static const List<CafeNpcProfile> catalog = <CafeNpcProfile>[
@@ -189,6 +189,40 @@ class DebugFixtureCafeNpcGateway
       return 'formula';
     }
     return 'step';
+  }
+
+  @override
+  Future<CafeNpcAskResult> askNpcWithSubject({
+    required String npcId,
+    required String questionText,
+    String? gradeLevel,
+    String? subjectCode,
+    List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
+    String? imageBase64,
+  }) async {
+    final CafeNpcAskResult base = await askNpc(
+      npcId: npcId,
+      questionText: questionText,
+      gradeLevel: gradeLevel,
+      recentTurns: recentTurns,
+      imageBase64: imageBase64,
+    );
+    final String? cleanSubj = subjectCode?.trim().toUpperCase();
+    if (cleanSubj == null || cleanSubj.isEmpty) return base;
+    return CafeNpcAskResult(
+      npcId: base.npcId,
+      npcName: base.npcName,
+      subjectCode: cleanSubj,
+      replyTextVi: base.replyTextVi,
+      vietsubLines: base.vietsubLines,
+      followUpHintVi: base.followUpHintVi,
+      expression: base.expression,
+      gesture: base.gesture,
+      voiceProfile: base.voiceProfile,
+      signatureChime: base.signatureChime,
+      modelVersion: base.modelVersion,
+      isFallback: base.isFallback,
+    );
   }
 
   @override

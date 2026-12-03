@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -450,21 +451,22 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                 label: avatarName,
                 accentWarm: false,
               ),
-              ActionChip(
-                key: const ValueKey<String>('cafe-toggle-hitboxes'),
-                backgroundColor:
-                    _showHitboxes ? mc.sunriseSoft : mc.paper,
-                side: BorderSide(
-                  color: _showHitboxes ? mc.sunrise : mc.outline,
+              if (kDebugMode)
+                ActionChip(
+                  key: const ValueKey<String>('cafe-toggle-hitboxes'),
+                  backgroundColor:
+                      _showHitboxes ? mc.sunriseSoft : mc.paper,
+                  side: BorderSide(
+                    color: _showHitboxes ? mc.sunrise : mc.outline,
+                  ),
+                  label: Text(
+                    _showHitboxes ? 'Hitbox: Bật' : 'Hitbox: Tắt',
+                    style: mc.chipLabelStyle,
+                  ),
+                  onPressed: () {
+                    setState(() => _showHitboxes = !_showHitboxes);
+                  },
                 ),
-                label: Text(
-                  _showHitboxes ? 'Hitbox: Bật' : 'Hitbox: Tắt',
-                  style: mc.chipLabelStyle,
-                ),
-                onPressed: () {
-                  setState(() => _showHitboxes = !_showHitboxes);
-                },
-              ),
             ],
           ),
           SizedBox(height: mc.space8),

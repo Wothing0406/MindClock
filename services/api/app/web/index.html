@@ -17,7 +17,7 @@
   <meta name="site-kind" content="gaming" />
   <link rel="canonical" href="https://api.ieltsoasis.site/" />
   <title>MindClock Study Cafe — Học trên Web &amp; Tải App iOS / Android</title>
-  <link rel="stylesheet" href="/web/portal.css?v=t117" />
+  <link rel="stylesheet" href="/web/portal.css?v=t118" />
 </head>
 <body>
   <header class="nav" role="banner">
@@ -188,12 +188,16 @@
               </label>
               <div class="timer-config-group" aria-label="Cài đặt môn và thời lượng học">
                 <select id="study-subject-select" class="field-select field-select--compact" aria-label="Chọn môn học bộ đếm giờ">
-                  <option value="TOAN">Môn Toán</option>
+                  <option value="TOAN">Toán</option>
                   <option value="NGU_VAN">Ngữ Văn</option>
                   <option value="TIENG_ANH">Tiếng Anh</option>
                   <option value="VAT_LY">Vật Lý</option>
                   <option value="HOA_HOC">Hóa Học</option>
+                  <option value="SINH_HOC">Sinh Học</option>
+                  <option value="LICH_SU">Lịch Sử</option>
+                  <option value="DIA_LY">Địa Lý</option>
                   <option value="TIN_HOC">Tin Học</option>
+                  <option value="GDCD">GDCD</option>
                 </select>
                 <select id="study-minutes-select" class="field-select field-select--compact" aria-label="Chọn thời lượng phiên học">
                   <option value="15">15 phút</option>
@@ -245,6 +249,18 @@
                 <div class="vietsub-box__head">
                   <strong id="vietsub-speaker">Minh Barista</strong>
                   <div class="vietsub-box__actions">
+                    <select id="npc-subject-select" class="field-select field-select--compact" aria-label="Môn hỏi NPC">
+                      <option value="TOAN">Hỏi Toán</option>
+                      <option value="NGU_VAN">Hỏi Văn</option>
+                      <option value="TIENG_ANH">Hỏi Anh</option>
+                      <option value="VAT_LY">Hỏi Lý</option>
+                      <option value="HOA_HOC">Hỏi Hóa</option>
+                      <option value="SINH_HOC">Hỏi Sinh</option>
+                      <option value="LICH_SU">Hỏi Sử</option>
+                      <option value="DIA_LY">Hỏi Địa</option>
+                      <option value="TIN_HOC">Hỏi Tin</option>
+                      <option value="GDCD">Hỏi GDCD</option>
+                    </select>
                     <button type="button" id="btn-npc-refresh-line" class="btn btn--xs btn--outline">Gợi ý mới</button>
                     <button type="button" id="btn-close-dialogue" class="btn-icon" aria-label="Đóng thoại">✕</button>
                   </div>
@@ -501,16 +517,22 @@
 
         <div class="platform-cards">
           <article class="card platform-card">
+            <span class="platform-badge platform-badge--ios">Trình duyệt Web · PC &amp; Mac</span>
+            <h3>Quán Cafe Học Tập &amp; Luyện Đề</h3>
+            <p>Vào nhanh Quán Cafe 2D, đặt đồng hồ tập trung theo môn, hỏi cố vấn AI mọi môn THPT, lập phòng học nhóm &amp; đấu Boss trên màn hình lớn. (Không chạy báo thức nền khi tắt tab.)</p>
+            <a class="btn btn--sm btn--outline" href="#play-cafe">Học ngay trên Web ↑</a>
+          </article>
+          <article class="card platform-card">
             <span class="platform-badge platform-badge--android">Android 8.0+ · APK trực tiếp</span>
-            <h3>Cài ngay trên điện thoại Android</h3>
-            <p>Hỗ trợ báo thức chính xác ngay cả khi khóa màn hình, nút Hoãn chế độ thường, Dừng khẩn cấp 1 chạm an toàn và đồng bộ tài khoản thời gian thực.</p>
-            <a class="btn btn--sm btn--sunrise" href="/download/mindclock-android.apk">Tải mindclock-android.apk</a>
+            <h3>Báo Thức Thử Thách &amp; Học Đầy Đủ</h3>
+            <p>Có toàn bộ Quán Cafe, Đấu trường &amp; <strong>báo thức thử thách buổi sáng chạy offline</strong> (kể cả khi tắt màn hình hoặc mất mạng), lịch ngủ 24h, widget thời khóa biểu và Dừng khẩn cấp 1 chạm.</p>
+            <a class="btn btn--sm btn--sunrise" href="/download/mindclock-android.apk">Tải Android APK</a>
           </article>
           <article class="card platform-card" id="ios-download">
-            <span class="platform-badge platform-badge--ios">iPhone · Apple TestFlight</span>
-            <h3>Dùng thử sớm trên iOS (TestFlight)</h3>
-            <p>Thiết kế chuẩn Apple HIG với Dynamic Type, phản hồi rung Haptic, Thông báo Time-Sensitive và nút Dừng khẩn cấp 1 chạm. Mở lời mời TestFlight ngay khi admin cấp lượt beta trên App Store Connect.</p>
-            <a class="btn btn--sm btn--outline" href="/download#ios">Xem hướng dẫn cài iOS</a>
+            <span class="platform-badge platform-badge--ios">iPhone · iOS TestFlight</span>
+            <h3>Đồng bộ trọn vẹn trên iPhone</h3>
+            <p>Đồng bộ chung tài khoản, lộ trình học theo lớp/môn, phòng nhóm &amp; Quán Cafe AI cùng Web và Android; nhắc lịch dậy &amp; ôn bài bằng thông báo ưu tiên iOS.</p>
+            <a class="btn btn--sm btn--teal" href="/download#ios">Hướng dẫn cài iOS</a>
           </article>
         </div>
 
@@ -683,6 +705,6 @@
   <!-- FLOATING NOTIFICATION TOASTS -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/web/portal.js?v=t117" defer></script>
+  <script src="/web/portal.js?v=t118" defer></script>
 </body>
 </html>

@@ -57,7 +57,7 @@ def create_web_portal_router() -> APIRouter:
         return FileResponse(
             _WEB_DIR / 'index.html',
             media_type='text/html; charset=utf-8',
-            headers={'Cache-Control': 'no-cache, must-revalidate'},
+            headers={'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store'},
         )
 
     @router.api_route('/play', methods=['GET', 'HEAD'], include_in_schema=False)

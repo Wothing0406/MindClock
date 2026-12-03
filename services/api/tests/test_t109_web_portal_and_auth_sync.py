@@ -146,8 +146,13 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert home.headers.get('x-frame-options') == 'DENY'
         assert 'content-security-policy' in home.headers
         assert "script-src 'self'" in home.headers['content-security-policy']
-        assert '/web/portal.css?v=t117' in home.text
-        assert '/web/portal.js?v=t117' in home.text
+        assert '/web/portal.css?v=t118' in home.text
+        assert '/web/portal.js?v=t118' in home.text
+        assert 'no-store' in home.headers.get('cache-control', '')
+        assert 'id="npc-subject-select"' in home.text
+        assert 'Trình duyệt Web' in home.text
+        assert 'ecoStorageKey' in js.text
+        assert 'getStoryChapters' in js.text
         assert 'email rác' not in home.text
         assert 'Chơi thử ngay' not in home.text
         assert 'btn-hitbox-toggle' not in home.text

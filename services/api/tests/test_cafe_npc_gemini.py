@@ -322,3 +322,23 @@ def test_t103_dynamic_lines_gemini_and_fallback(tmp_path) -> None:
         assert len(fb_body['linesByScenario']['break5m_nag']) >= 2
         for lines in fb_body['linesByScenario'].values():
             assert all(0 < len(line) <= 44 for line in lines)
+
+
+def test_t118_npc_accepts_any_study_subject_override(tmp_path) -> None:
+    app = create_app(_settings(tmp_path))
+    headers = {'Authorization': 'Bearer dev:user_t118_subj'}
+    with TestClient(app) as client:
+        r = client.post(
+            '/v1/cafe/npc/ask',
+            headers=headers,
+            json={
+                'npcId': 'minh-barista',
+                'gradeLevel': 'Lớp 12',
+                'subjectCode': 'HOA_HOC',
+                'questionText': 'Cân bằng giúp em phản ứng oxi hóa khử với ạ',
+            },
+        )
+        assert r.status_code == 200
+        data = r.json()
+        assert data['subjectCode'] == 'HOA_HOC'
+        assert 'Hóa' in data['replyTextVi'] or 'mol' in data['replyTextVi'].lower()

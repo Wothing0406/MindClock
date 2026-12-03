@@ -353,6 +353,7 @@ class CafeNpcAskRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     npc_id: str = Field(alias='npcId', min_length=2, max_length=48)
     grade_level: str | None = Field(default=None, alias='gradeLevel', max_length=40)
+    subject_code: str | None = Field(default=None, alias='subjectCode', max_length=32)
     question_text: str = Field(alias='questionText', min_length=1, max_length=600)
     recent_turns: list[CafeNpcTurnIn] = Field(default_factory=list, alias='recentTurns', max_length=6)
     image_base64: str | None = Field(default=None, alias='imageBase64', max_length=2800000)

@@ -13,6 +13,18 @@ abstract interface class CafeNpcGateway {
   });
 }
 
+/// Hợp đồng mở rộng hỏi đáp NPC theo môn học đang ôn của học sinh.
+abstract interface class CafeSubjectAskGateway implements CafeNpcGateway {
+  Future<CafeNpcAskResult> askNpcWithSubject({
+    required String npcId,
+    required String questionText,
+    String? gradeLevel,
+    String? subjectCode,
+    List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
+    String? imageBase64,
+  });
+}
+
 /// Hợp đồng mở rộng sinh/cache sẵn pool lời thoại ngắn cho từng kịch bản Quán Cafe.
 abstract interface class CafeDynamicLineGateway implements CafeNpcGateway {
   Future<Map<String, List<String>>> fetchDynamicLines({

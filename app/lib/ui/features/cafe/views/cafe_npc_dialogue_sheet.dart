@@ -69,17 +69,33 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
   String? _attachedPhotoName;
   String? _attachedImageBase64;
   String? _errorText;
+  late String? _selectedSubjectCode;
+
+  static const List<({String code, String label})> _subjectChoices =
+      <({String code, String label})>[
+    (code: 'TOAN', label: 'Toán'),
+    (code: 'NGU_VAN', label: 'Ngữ Văn'),
+    (code: 'TIENG_ANH', label: 'Tiếng Anh'),
+    (code: 'VAT_LY', label: 'Vật Lý'),
+    (code: 'HOA_HOC', label: 'Hóa Học'),
+    (code: 'SINH_HOC', label: 'Sinh Học'),
+    (code: 'LICH_SU', label: 'Lịch Sử'),
+    (code: 'DIA_LY', label: 'Địa Lý'),
+    (code: 'TIN_HOC', label: 'Tin Học'),
+    (code: 'GDCD', label: 'GDCD'),
+  ];
 
   @override
   void initState() {
     super.initState();
+    _selectedSubjectCode = widget.npc.subjectCode;
     final List<String> dynamicIntro =
         CafeRealtimeDialogueService.instance.nextDynamicLines(
       npcId: widget.npc.npcId,
       scenario: 'cafe_greeting',
-      subjectCode: widget.npc.subjectCode,
+      subjectCode: _selectedSubjectCode,
       gradeLevel: widget.gradeLevel,
-      subjectNameVi: widget.npc.subjectCode,
+      subjectNameVi: _selectedSubjectCode,
     );
     final String intro = widget.npc.subjectCode != null
         ? 'Chào bạn! Mình là ${widget.npc.name} (${widget.npc.subjectCode}). Bạn đang vướng bước nào cứ hỏi nhé.'
@@ -204,13 +220,23 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
     });
 
     try {
-      final CafeNpcAskResult res = await widget.gateway.askNpc(
-        npcId: widget.npc.npcId,
-        questionText: q,
-        gradeLevel: widget.gradeLevel,
-        recentTurns: history,
-        imageBase64: b64ToSend,
-      );
+      final CafeNpcGateway gw = widget.gateway;
+      final CafeNpcAskResult res = gw is CafeSubjectAskGateway
+          ? await gw.askNpcWithSubject(
+              npcId: widget.npc.npcId,
+              questionText: q,
+              gradeLevel: widget.gradeLevel,
+              subjectCode: _selectedSubjectCode,
+              recentTurns: history,
+              imageBase64: b64ToSend,
+            )
+          : await gw.askNpc(
+              npcId: widget.npc.npcId,
+              questionText: q,
+              gradeLevel: widget.gradeLevel,
+              recentTurns: history,
+              imageBase64: b64ToSend,
+            );
       if (!mounted) return;
       setState(() {
         _sending = false;
@@ -306,8 +332,8 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                               ),
                             MindClockStatusPill(
                               label: active.isFallback
-                                  ? 'Bản nháp offline'
-                                  : 'Gemini AI',
+                                  ? 'Gợi ý nhanh'
+                                  : 'Cố vấn AI',
                               accentWarm: active.isFallback,
                             ),
                           ],
@@ -369,10 +395,35 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                           padding: EdgeInsets.only(bottom: mc.space8),
                           child: const MindClockNoticeBanner(
                             message:
-                                'Đang ở chế độ khách/offline: NPC dùng lời khuyên theo vai mẫu. Đăng nhập để gọi Gemini AI trực tiếp từ máy chủ.',
+                                'Bạn đang dùng chế độ khách. Đăng nhập để cố vấn AI gợi ý chi tiết theo đúng lớp & môn của bạn.',
                             isWarm: true,
                           ),
                         ),
+                      Padding(
+                        padding: EdgeInsets.only(bottom: mc.space8),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: <Widget>[
+                              for (final ({String code, String label}) item
+                                  in _subjectChoices)
+                                Padding(
+                                  padding: EdgeInsets.only(right: mc.space4),
+                                  child: ChoiceChip(
+                                    key: ValueKey<String>(
+                                      'cafe-npc-subject-${item.code}',
+                                    ),
+                                    label: Text(item.label),
+                                    selected: _selectedSubjectCode == item.code,
+                                    onSelected: (_) => setState(
+                                      () => _selectedSubjectCode = item.code,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
                       if (_messages.isEmpty)
                         Text(
                           active.replyTextVi,

@@ -1,5 +1,13 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T118: Đồng bộ Cốt truyện/Trình độ/Môn theo Tài khoản, Hỏi Mọi Môn khi Học, Sạch UI App & Phân biệt Rõ 3 Nền tảng
+
+- **Khắc phục cache trang `/` & Phân biệt 3 nền tảng ([`web_portal.py`](../../services/api/app/web_portal.py), [`index.html`](../../services/api/app/web/index.html)):** Đặt `Cache-Control: no-store, max-age=0` + `CDN-Cache-Control: no-store` cho `/` để tránh Cloudflare/trình duyệt giữ HTML cũ; bổ sung ma trận so sánh rõ 3 thẻ **Web Trình duyệt** vs **Android APK** vs **iPhone / iOS**.
+- **Đồng bộ Cốt truyện, Túi đồ & Môn theo Tài khoản ([`portal.js`](../../services/api/app/web/portal.js)):** Tách trạng thái kinh tế & tiến độ cốt truyện theo `uid` (`ecoStorageKey`), sinh lộ trình 4 chương theo `gradeLevel`, `selectedSubjects`, `goalLabel` và tự đồng bộ môn học của bộ đếm giờ / Boss / Phòng học / NPC sau khi đăng nhập.
+- **Hỏi NPC tất cả 10 môn THPT trong lúc học ([`schemas.py`](../../services/api/app/schemas.py), [`routes/v1.py`](../../services/api/app/routes/v1.py), [`gemini_service.py`](../../services/api/app/services/gemini_service.py), [`cafe_npc_gateway.dart`](../../app/lib/domain/services/cafe_npc_gateway.dart), [`remote_cafe_npc_gateway.dart`](../../app/lib/data/repositories/remote_cafe_npc_gateway.dart), [`cafe_npc_dialogue_sheet.dart`](../../app/lib/ui/features/cafe/views/cafe_npc_dialogue_sheet.dart)):** Bổ sung `subjectCode` tùy chọn trên `/v1/cafe/npc/ask` + bộ chọn môn trực tiếp trong thoại NPC trên cả Web (`#npc-subject-select`) và Flutter (`cafe-npc-subject-*`).
+- **Dọn sạch UI debug & từ ngữ kỹ thuật trên Flutter App ([`cafe_hub_screen.dart`](../../app/lib/ui/features/cafe/views/cafe_hub_screen.dart), [`cafe_playable_canvas.dart`](../../app/lib/ui/features/cafe/views/cafe_playable_canvas.dart)):** Ẩn nút `Hitbox: Bật/Tắt` ở build phát hành (`if (kDebugMode)`), bỏ thuật ngữ `Foot-Hitbox` / `Gemini` / `Bản nháp offline` khỏi màn người học.
+- **Kết quả kiểm chứng (`04/12/2026`):** `pytest -q` (`11 passed, 1 warning in 21.74s`), `flutter analyze --no-pub` (`0 issues`), `flutter test --no-pub` (`19/19 PASS`), và live **`https://api.ieltsoasis.site`** (`Cache-Control: no-store`, `googleEnabled=True`, `mailinator->422`, AI/DB cleanup `202`) đều **PASS**.
+
 ## Cập nhật 04/12/2026 — T117: Dọn Dev/Demo Clutter & Chuẩn hoá Ngôn ngữ Sản phẩm trên Web, Backend và App
 
 - **Loại bỏ UI debug & câu chữ demo ([`index.html`](../../services/api/app/web/index.html), [`portal.js`](../../services/api/app/web/portal.js), [`local_auth.py`](../../services/api/app/auth/local_auth.py), [`real_email_validator.dart`](../../app/lib/domain/services/real_email_validator.dart)):**
