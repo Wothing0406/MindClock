@@ -1,6 +1,6 @@
 # Bàn giao nhiệm vụ T108
 
-- **Trạng thái cuối:** `verifying`
+- **Trạng thái cuối:** `done`
 - **Đã làm:**
   - Hoàn thiện luồng Quán Cafe → Phòng học & Phòng bạn bè 1 chạm (`cafe-open-friend-rooms` → `StudyCommunitySheet` → `StudySpaceScreen` nhánh `Học cùng bạn`, quay lại đúng tab xuất phát via `_studyReturnTabIndex`).
   - Thêm ô tìm kiếm phòng công khai `community-room-search-input` (lọc theo tên phòng, mã `roomCode`, chủ phòng `ownerAlias`, môn) và hiển thị `Mã <roomCode>` trên mỗi thẻ phòng.
@@ -23,4 +23,4 @@
   - `flutter build apk --debug --no-pub` → **`app\build\app\outputs\flutter-apk\app-debug.apk`** (`166,002,071` bytes)
 - **Test chưa chạy/giới hạn:** Không có thiết bị/emulator Android gắn qua `adb` để cài APK chạy E2E vật lý; container `api-api-1` (`http://127.0.0.1:8000`) đang chạy image cũ hơn (`69` paths, chưa rebuild cụm `/v1/cafe/*`).
 - **Điểm tiếp tục chính xác:** Push commit `T108` lên `origin/main` và ghi SHA xác minh (nếu muốn test toàn bộ Quán Cafe trên `api-api-1` thật thì rebuild Docker `services/api` và cài `app-debug.apk` lên máy Android thật qua `adb install -r`).
-- **Git:** Chuẩn bị commit & push `T108`.
+- **Git:** `2ebfad4` (`main` -> `origin/main`, cộng commit bàn giao `done`).

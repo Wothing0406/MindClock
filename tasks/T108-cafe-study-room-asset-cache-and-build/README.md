@@ -1,6 +1,6 @@
 # T108 — Hoàn thiện Quán Cafe vào học, Phòng bạn bè, Asset ID Cache Cleanup & Build thật
 
-- **Trạng thái:** `verifying`
+- **Trạng thái:** `done`
 - **Mục tiêu:** Rút gọn luồng vào học & tìm/vào phòng bạn bè ngay từ Quán Cafe (1 chạm mở Sảnh phòng bạn bè + ô tìm phòng công khai theo tên/mã/chủ phòng), chuẩn hóa **Asset ID + Clean Cache** sau mỗi lượt chơi/phòng học (`CafeAssetCacheService` + `CafeRealtimeDialogueService.trimAfterTurn`), cấp `_arenaViewModel` thật trong `MindClockApp` (`app.dart`), và build/kiểm chứng APK + backend Docker thật.
 - **Nguồn yêu cầu:** Yêu cầu người dùng (04/12/2026): `/game-ai /video2dsprite /game-art /game-ui-ux /game-design /create-game-assets /audio-design /ponytail` — hoàn thiện luồng Quán Cafe vào học / thử thách phòng học / tìm và vào phòng bạn bè, logic asset ID + clean cache sau mỗi lượt, build & kiểm chứng môi trường thật.
 - **Chủ sở hữu/reviewer:** MindClock Team
@@ -30,4 +30,4 @@
 - [x] Các bước `plan.md` đã đánh dấu thật.
 - [x] `tests.md` có lệnh, kết quả, ngày/môi trường; test không chạy có lý do.
 - [x] Docs chuẩn/API/schema được cập nhật nếu hành vi thay đổi.
-- [ ] `handoff.md` nêu cách kiểm tra, SHA commit & push xác minh.
+- [x] `handoff.md` nêu cách kiểm tra, SHA commit & push xác minh.
