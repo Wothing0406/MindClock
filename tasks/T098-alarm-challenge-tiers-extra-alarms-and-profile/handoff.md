@@ -11,4 +11,4 @@
 - **Test chưa chạy/giới hạn:** Chưa chạy nhóm `*_postgres.py` (Docker PostgreSQL đang tắt) và chưa build/test trên máy Android vật lý.
 - **Rủi ro còn lại:** Nếu câu `approved_bank` ở các môn ít câu chưa gắn `difficulty=2|3`, mức +15/+20 XP chủ yếu phát huy ngay qua chế độ `1 đề ngắn >= 70%` (`mini_quiz`).
 - **Điểm tiếp tục chính xác:** Kiểm thử E2E APK trên thiết bị thật (đặt chuông phụ + thử thách 4 câu `mini_quiz` + Quán Cafe 2D Gemini NPC) hoặc bật Docker PostgreSQL chạy nhóm test `*_postgres.py`.
-- **Git:** Đang chuẩn bị commit & push lên `origin/main`.
+- **Git:** Đã commit & push lên nhánh `main` tại SHA `40afbcc5b77c5908f5220a9246459713c7ed9df3` (`39a93cc..40afbcc`). Các WIP ngoài phạm vi giữ nguyên chưa commit.
