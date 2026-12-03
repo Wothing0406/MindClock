@@ -124,35 +124,31 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('ring-open-question')));
     await tester.pumpAndSettle();
 
-    // Chuyển sang question_open, hiện thanh Dừng khẩn cấp và câu hỏi nằm TRƯỚC tiến độ, không có thẻ Đăng xuất
+    // V2-01: Chuyển sang question_open, mở duy nhất 1 Popup câu hỏi trên Hôm nay kèm Dừng khẩn cấp
     expect(
       guestVm.occurrenceForToday('alarm_morning')?.state,
       AlarmOccurrenceState.questionOpen,
     );
     expect(
-      find.byKey(const ValueKey<String>('shell-emergency-stop-bar')),
+      find.byKey(const ValueKey<String>('morning-question-popup-dialog')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('popup-emergency-stop')),
       findsOneWidget,
     );
     expect(find.textContaining('Đăng xuất'), findsNothing);
     expect(find.textContaining('Mở Không gian học tập trung (local)'), findsNothing);
 
-    final Offset questionTop = tester.getTopLeft(
-      find.byKey(const ValueKey<String>('practice-primary-question-card')),
-    );
-    final Offset progressTop = tester.getTopLeft(
-      find.byKey(const ValueKey<String>('practice-progress-card')),
-    );
-    expect(questionTop.dy, lessThan(progressTop.dy));
-
-    // 2. Giải đúng câu sáng -> chuyển sang completed và TỰ ĐỘNG ẩn thanh Dừng khẩn cấp
+    // 2. Giải đúng câu sáng trong Popup -> tự đóng Popup về Hôm nay & đánh dấu completed
     await tester.enterText(
-      find.byKey(const ValueKey<String>('practice-answer-field')),
+      find.byKey(const ValueKey<String>('popup-answer-field')),
       '8',
     );
     await tester.ensureVisible(
-      find.byKey(const ValueKey<String>('practice-submit-text')),
+      find.byKey(const ValueKey<String>('popup-submit-text')),
     );
-    await tester.tap(find.byKey(const ValueKey<String>('practice-submit-text')));
+    await tester.tap(find.byKey(const ValueKey<String>('popup-submit-text')));
     await tester.pumpAndSettle();
 
     expect(
@@ -160,19 +156,15 @@ void main() {
       AlarmOccurrenceState.completed,
     );
     expect(
+      find.byKey(const ValueKey<String>('morning-question-popup-dialog')),
+      findsNothing,
+    );
+    expect(
       find.byKey(const ValueKey<String>('shell-emergency-stop-bar')),
       findsNothing,
     );
 
-    // 3. Hiện popup chúc mừng EXP/chuỗi và bấm Về trang Hôm nay -> không bắt làm lại
-    expect(
-      find.byKey(const ValueKey<String>('practice-completion-dialog')),
-      findsOneWidget,
-    );
-    await tester.tap(
-      find.byKey(const ValueKey<String>('practice-celebration-go-today')),
-    );
-    await tester.pumpAndSettle();
+    // 3. Về thẳng Hôm nay với thông báo chúc mừng EXP/chuỗi -> không bắt làm lại
     expect(
       find.byKey(const ValueKey<String>('today-morning-occurrence-status')),
       findsOneWidget,

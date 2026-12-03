@@ -600,10 +600,17 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('today-dir-study')),
+          find.byKey(const ValueKey<String>('today-dir-cafe')),
         );
         await tester.tap(
-          find.byKey(const ValueKey<String>('today-dir-study')),
+          find.byKey(const ValueKey<String>('today-dir-cafe')),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-open-study-space')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-open-study-space')),
         );
         await tester.pumpAndSettle();
         expect(find.text(AppStrings.studySpaceTitle), findsOneWidget);
@@ -630,8 +637,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(alarmScheduler.emergencyStopCalled, isTrue);
-        // Quay lại Hôm nay vẫn thấy ô Không gian học duy nhất báo trạng thái đang mở
-        expect(find.byKey(const ValueKey<String>('today-dir-study')), findsOneWidget);
+        // Quay lại Hôm nay vẫn thấy ô Quán Cafe 2D duy nhất báo trạng thái đang mở
+        expect(find.byKey(const ValueKey<String>('today-dir-cafe')), findsOneWidget);
         expect(find.textContaining('Đang mở · '), findsOneWidget);
       },
     );

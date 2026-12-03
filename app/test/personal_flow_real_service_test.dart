@@ -418,8 +418,6 @@ void main() {
           find.byKey(const ValueKey<String>('onboarding-skip-plan')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey<String>('nav-practice')));
-        await tester.pumpAndSettle();
 
         expect(find.text(AppStrings.debugFixtureLabel), findsWidgets);
         expect(tester.takeException(), isNull);

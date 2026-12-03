@@ -11,8 +11,8 @@ import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/camera_capture_gateway.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/arena/view_models/solo_arena_view_model.dart';
+import 'package:mindclock_app/ui/features/arena/views/arena_screen.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
-import 'package:mindclock_app/ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
 
 class _NoopCameraGateway implements CameraCaptureGateway {
@@ -91,19 +91,18 @@ void main() {
             ),
             child: MaterialApp(
               theme: MindClockTheme.buildThemeData(),
-              home: MindClockShellScreen(
-                viewModel: guestVm,
-                personalViewModel: personalVm,
-                arenaViewModel: arenaVm,
+              home: Scaffold(
+                body: ArenaScreen(
+                  guestViewModel: guestVm,
+                  arenaViewModel: arenaVm,
+                ),
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
-        // 1. Vào tab Đấu trường -> thấy 3 mode, không có Đấu hạng
-        await tester.tap(find.byKey(const ValueKey<String>('nav-arena')));
-        await tester.pumpAndSettle();
+        // 1. Trên ArenaScreen -> thấy 3 mode, không có Đấu hạng
         expect(find.byKey(const ValueKey<String>('arena-enter-solo')),
             findsOneWidget);
         expect(find.byKey(const ValueKey<String>('arena-enter-1v1')),
@@ -272,18 +271,17 @@ void main() {
             data: const MediaQueryData(size: Size(390, 844)),
             child: MaterialApp(
               theme: MindClockTheme.buildThemeData(),
-              home: MindClockShellScreen(
-                viewModel: guestVm,
-                personalViewModel: personalVm,
-                arenaViewModel: arenaVm,
+              home: Scaffold(
+                body: ArenaScreen(
+                  guestViewModel: guestVm,
+                  arenaViewModel: arenaVm,
+                ),
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const ValueKey<String>('nav-arena')));
-        await tester.pumpAndSettle();
         await _scrollCenterAndTap(
           tester,
           find.byKey(const ValueKey<String>('arena-enter-solo')),
@@ -373,13 +371,13 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
-        // Xác nhận toàn bộ 11 asset ảnh gốc tải được qua asset bundle Flutter
+        // Xác nhận các asset icon chiêu thức trong app/assets/arena/ tải được qua asset bundle Flutter
+        // (assets/game/ legacy đã gỡ khỏi pubspec.yaml ở V2-01)
         final List<String> expectedAssets = <String>[
-          CombatCatalog.mapCourtyardAssetPath,
+          'assets/arena/map_courtyard.png',
           CombatCatalog.basicAttackAssetPath,
           for (final ChampionSpec spec
               in CombatCatalog.champions.values) ...<String>[
-            spec.portraitAssetPath,
             spec.skill1.iconAssetPath,
             spec.skill2.iconAssetPath,
           ],
@@ -418,18 +416,17 @@ void main() {
             ),
             child: MaterialApp(
               theme: MindClockTheme.buildThemeData(),
-              home: MindClockShellScreen(
-                viewModel: guestVm,
-                personalViewModel: personalVm,
-                arenaViewModel: arenaVm,
+              home: Scaffold(
+                body: ArenaScreen(
+                  guestViewModel: guestVm,
+                  arenaViewModel: arenaVm,
+                ),
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const ValueKey<String>('nav-arena')));
-        await tester.pumpAndSettle();
         await _scrollCenterAndTap(
           tester,
           find.byKey(const ValueKey<String>('arena-enter-solo')),
@@ -533,20 +530,17 @@ void main() {
             ),
             child: MaterialApp(
               theme: MindClockTheme.buildThemeData(),
-              home: MindClockShellScreen(
-                viewModel: guestVm,
-                personalViewModel: personalVm,
-                arenaViewModel: arenaVm,
+              home: Scaffold(
+                body: ArenaScreen(
+                  guestViewModel: guestVm,
+                  arenaViewModel: arenaVm,
+                ),
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
-        await _scrollCenterAndTap(
-          tester,
-          find.byKey(const ValueKey<String>('nav-arena')),
-        );
         await _scrollCenterAndTap(
           tester,
           find.byKey(const ValueKey<String>('arena-enter-solo')),

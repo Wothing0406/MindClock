@@ -65,6 +65,7 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
   List<AlarmOccurrenceRecord> get alarmOccurrences =>
       _workspace.alarmOccurrences;
   AlarmConfig? get primaryAlarm => _workspace.primaryAlarm;
+  CafeGraphicsSettings get cafeSettings => _workspace.cafeSettings;
 
   String get todayDateIso => formatDateIso(_nowProvider());
 
@@ -1224,5 +1225,14 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     final ScheduleWidgetSnapshot snapshot =
         buildWidgetSnapshotForDate(_nowProvider());
     await _scheduleWidgetBridge.syncWidgetSnapshot(snapshot);
+  }
+
+  Future<void> saveCafeSettings(CafeGraphicsSettings next) async {
+    _workspace = _workspace.copyWith(
+      cafeSettings: next,
+      lastSavedIso: _nowProvider().toIso8601String(),
+    );
+    _workspace = await _repository.save(_workspace);
+    notifyListeners();
   }
 }

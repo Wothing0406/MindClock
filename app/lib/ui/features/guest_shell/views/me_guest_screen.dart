@@ -4,6 +4,7 @@ import '../../../../data/debug/debug_fixture_community_repository.dart';
 import '../../../../data/services/method_channel_media_picker_gateway.dart';
 import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/community_models.dart';
+import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/personal_flow_models.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/models/subject_catalog.dart';
@@ -778,6 +779,149 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                 ],
               ],
             ),
+          ),
+          SizedBox(height: mc.space16),
+          Builder(
+            builder: (BuildContext context) {
+              final CafeGraphicsSettings cafePrefs = viewModel.cafeSettings;
+              return MindClockCard(
+                key: const ValueKey<String>('me-graphics-settings-card'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Cài đặt đồ họa & Quán Cafe',
+                      style: mc.sectionTitleStyle,
+                    ),
+                    SizedBox(height: mc.space4),
+                    Text(
+                      'Tùy chỉnh chất lượng hình ảnh, FPS, giảm chuyển động và nhân vật hiển thị.',
+                      style: mc.captionStyle,
+                    ),
+                    SizedBox(height: mc.space12),
+                    Text('Chất lượng đồ họa', style: mc.bodyStrongStyle),
+                    SizedBox(height: mc.space8),
+                    Wrap(
+                      spacing: mc.space8,
+                      runSpacing: mc.space8,
+                      children: <Widget>[
+                        MindClockButton(
+                          key: const ValueKey<String>('me-gfx-low'),
+                          label: 'Thấp',
+                          variant: cafePrefs.graphicsQuality == 'low'
+                              ? MindClockButtonVariant.primary
+                              : MindClockButtonVariant.secondary,
+                          expand: false,
+                          onPressed: () => viewModel.saveCafeSettings(
+                            cafePrefs.copyWith(graphicsQuality: 'low'),
+                          ),
+                        ),
+                        MindClockButton(
+                          key: const ValueKey<String>('me-gfx-medium'),
+                          label: 'Trung bình',
+                          variant: cafePrefs.graphicsQuality == 'medium'
+                              ? MindClockButtonVariant.primary
+                              : MindClockButtonVariant.secondary,
+                          expand: false,
+                          onPressed: () => viewModel.saveCafeSettings(
+                            cafePrefs.copyWith(graphicsQuality: 'medium'),
+                          ),
+                        ),
+                        MindClockButton(
+                          key: const ValueKey<String>('me-gfx-high'),
+                          label: 'Cao',
+                          variant: cafePrefs.graphicsQuality == 'high'
+                              ? MindClockButtonVariant.primary
+                              : MindClockButtonVariant.secondary,
+                          expand: false,
+                          onPressed: () => viewModel.saveCafeSettings(
+                            cafePrefs.copyWith(graphicsQuality: 'high'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: mc.space12),
+                    Text('Mục tiêu khung hình (FPS)', style: mc.bodyStrongStyle),
+                    SizedBox(height: mc.space8),
+                    Wrap(
+                      spacing: mc.space8,
+                      runSpacing: mc.space8,
+                      children: <Widget>[
+                        MindClockButton(
+                          key: const ValueKey<String>('me-fps-30'),
+                          label: '30 FPS',
+                          variant: cafePrefs.targetFps == 30
+                              ? MindClockButtonVariant.primary
+                              : MindClockButtonVariant.secondary,
+                          expand: false,
+                          onPressed: () => viewModel.saveCafeSettings(
+                            cafePrefs.copyWith(targetFps: 30),
+                          ),
+                        ),
+                        MindClockButton(
+                          key: const ValueKey<String>('me-fps-60'),
+                          label: '60 FPS',
+                          variant: cafePrefs.targetFps == 60
+                              ? MindClockButtonVariant.primary
+                              : MindClockButtonVariant.secondary,
+                          expand: false,
+                          onPressed: () => viewModel.saveCafeSettings(
+                            cafePrefs.copyWith(targetFps: 60),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: mc.space12),
+                    MindClockButton(
+                      key: const ValueKey<String>('me-reduce-motion-toggle'),
+                      label: cafePrefs.reduceMotion
+                          ? 'Giảm chuyển động (Reduce Motion): Bật'
+                          : 'Giảm chuyển động (Reduce Motion): Tắt',
+                      icon: MindClockIconKind.check,
+                      variant: cafePrefs.reduceMotion
+                          ? MindClockButtonVariant.primary
+                          : MindClockButtonVariant.subtle,
+                      onPressed: () => viewModel.saveCafeSettings(
+                        cafePrefs.copyWith(
+                          reduceMotion: !cafePrefs.reduceMotion,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: mc.space12),
+                    Text('Nhân vật Quán Cafe', style: mc.bodyStrongStyle),
+                    SizedBox(height: mc.space8),
+                    Wrap(
+                      spacing: mc.space8,
+                      runSpacing: mc.space8,
+                      children: <Widget>[
+                        MindClockButton(
+                          key: const ValueKey<String>('me-cafe-char-an-nhien'),
+                          label: 'An Nhiên (Nữ)',
+                          variant: cafePrefs.cafeCharacterId == 'an-nhien'
+                              ? MindClockButtonVariant.primary
+                              : MindClockButtonVariant.secondary,
+                          expand: false,
+                          onPressed: () => viewModel.saveCafeSettings(
+                            cafePrefs.copyWith(cafeCharacterId: 'an-nhien'),
+                          ),
+                        ),
+                        MindClockButton(
+                          key: const ValueKey<String>('me-cafe-char-gia-huy'),
+                          label: 'Gia Huy (Nam)',
+                          variant: cafePrefs.cafeCharacterId == 'gia-huy'
+                              ? MindClockButtonVariant.primary
+                              : MindClockButtonVariant.secondary,
+                          expand: false,
+                          onPressed: () => viewModel.saveCafeSettings(
+                            cafePrefs.copyWith(cafeCharacterId: 'gia-huy'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
           SizedBox(height: mc.space16),
           MindClockButton(

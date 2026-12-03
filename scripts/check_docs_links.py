@@ -9,6 +9,7 @@ from urllib.parse import unquote
 
 
 ROOT = Path(__file__).resolve().parents[1]
+FENCED_CODE = re.compile(r"```.*?```", re.DOTALL)
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 
 
@@ -30,7 +31,7 @@ def check(files: list[Path]) -> list[str]:
         if not file.is_file():
             missing.append(f"Missing Markdown file: {file}")
             continue
-        body = file.read_text(encoding="utf-8")
+        body = FENCED_CODE.sub("", file.read_text(encoding="utf-8"))
         for raw in LINK.findall(body):
             target = local_target(raw, file)
             if target is not None and not target.exists():

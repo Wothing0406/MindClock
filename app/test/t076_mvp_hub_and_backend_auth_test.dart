@@ -215,34 +215,35 @@ void main() {
       );
       for (final String tileKey in const <String>[
         'today-dir-alarm',
-        'today-dir-practice',
-        'today-dir-study',
+        'today-dir-cafe',
         'today-dir-timetable',
-        'today-dir-arena',
         'today-dir-profile',
       ]) {
         expect(find.byKey(ValueKey<String>(tileKey)), findsOneWidget);
       }
 
       await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('today-dir-arena')),
+        find.byKey(const ValueKey<String>('today-dir-cafe')),
       );
-      await tester.tap(find.byKey(const ValueKey<String>('today-dir-arena')));
+      await tester.tap(find.byKey(const ValueKey<String>('today-dir-cafe')));
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey<String>('arena-hub-scroll')),
+        find.byKey(const ValueKey<String>('cafe-hub-screen')),
         findsOneWidget,
       );
 
       await tester.tap(find.byKey(const ValueKey<String>('nav-today')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('today-dir-practice')),
+        find.byKey(const ValueKey<String>('today-dir-profile')),
       );
       await tester
-          .tap(find.byKey(const ValueKey<String>('today-dir-practice')));
+          .tap(find.byKey(const ValueKey<String>('today-dir-profile')));
       await tester.pumpAndSettle();
-      expect(find.text('Tiến độ học tập'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('me-graphics-settings-card')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

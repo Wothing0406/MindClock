@@ -188,7 +188,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await _scrollAndTap(tester, find.byKey(const ValueKey<String>('avatar-ha_nhan')));
+      await _scrollAndTap(tester, find.byKey(const ValueKey<String>('avatar-sunrise')));
       await _scrollAndTap(
         tester,
         find.byKey(const ValueKey<String>('pick-custom-avatar-btn')),
@@ -202,7 +202,7 @@ void main() {
         find.byKey(const ValueKey<String>('onboarding-save')),
       );
       expect(savedProfile, isNotNull);
-      expect(savedProfile!.avatarId, 'ha_nhan');
+      expect(savedProfile!.avatarId, 'sunrise');
       expect(savedProfile!.customAvatarPath, dummyPng.path);
 
       final GuestWorkspaceViewModel vm = GuestWorkspaceViewModel(

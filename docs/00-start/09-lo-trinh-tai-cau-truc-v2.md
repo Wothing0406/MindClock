@@ -1,0 +1,24 @@
+# MindClock v2 — Lộ trình Tái cấu trúc Theo Lát Cắt Dọc
+
+**Vai trò:** chia nhỏ toàn bộ kế hoạch tái cấu trúc [MindClock v2](../01-product/14-tai-cau-truc-cafe-2d-va-popup-bao-thuc.md) thành **8 lát cắt dọc độc lập**, mỗi lát cắt tự kiểm thử và chạy thật xong trước khi sang lát cắt kế tiếp. Không gộp code Unity, LiveKit, kinh tế và popup báo thức vào cùng một task. Lộ trình tổng cũ xem ở [Lộ trình phát triển](02-lo-trinh.md).
+
+## Bảng chia 8 lát cắt dọc
+
+| Mã | Tên lát cắt | Phạm vi chính | Điều kiện xong (AC tối thiểu) |
+| --- | --- | --- | --- |
+| **V2-01** | **3 tab gọn + Popup câu hỏi báo thức** | Bỏ tab `Luyện tập` & Đấu trường cũ (dọn `assets/game/` legacy); giữ 3 tab `Hôm nay / Quán Cafe / Tôi`; bấm `Mở câu hỏi` bật duy nhất 1 Popup câu hỏi trên màn chính (`Bỏ cuộc` chỉ hiện từ lần sai 5); thêm mục Cài đặt đồ họa/FPS ở tab `Tôi` | Test widget `Hôm nay` + báo thức restart + responsive `320dp`; `Dừng khẩn cấp` luôn chạm được |
+| **V2-01b** | **Smart TKB (Nhiều môn & Công việc ngày)** | Mở rộng bảng `user_schedule_blocks` (hỗ trợ `subject_period` + `personal_task` từ 00:00–23:59), nâng cấp Gemini Vision OCR đọc giờ thật & dán text nhanh, sửa trực tiếp trên bản nháp và lưu chế độ Hợp nhất / Từng ngày | Test parse ảnh nhiều môn + lịch tối + việc cá nhân; lưu không ghi đè mất lịch cũ |
+| **V2-02** | **SQL & API Kinh tế + Khay đồ Báo thức + Jukebox + Catalog 10 NPC** | Migration Alembic cho `cafe_wallets`, `cafe_wallet_ledger`, `cafe_catalog_items`, `user_cafe_inventory`, `alarm_item_loadouts`, `jukebox_sessions`; API `Xu Cafe`, `Vé Thử Thách`, 6 vật phẩm tiêu hao lõi + Thẻ Jukebox YouTube (`30p/60p`) + lộ trình trần ngày/tuần, cache SQLite Khay đồ 2 slot, catalog 10 NPC THPT/ĐGNL | `pytest` PostgreSQL 16 kiểm tra idempotency, trần ngày/tuần, đối soát offline không trừ đúp/âm tiền, cách ly owner A/B |
+| **V2-03** | **FastAPI WebSocket Quán Cafe** | Endpoint `/ws/cafe/{room_id}`, ghép bàn mở 1 chạm, đồng bộ vị trí/ngồi bàn/chat/emoji, timer 2 chế độ `Ngắt quãng` & `Chuyên sâu`, TTL dọn phòng rỗng | Test WebSocket nhiều client đồng bộ vị trí, ghép bàn và rớt mạng kết nối lại |
+| **V2-04** | **Nhúng Unity 2D URP vào Flutter Android & Bộ Asset v2** | Tạo Unity 2D URP library export AAR vào `app/android`, bridge `mindclock/unity_cafe_bridge` v1, nạp bộ asset pixel `assets/cafe_v2/` (nhân vật `An Nhiên`/`Gia Huy`, Map 5 khu, Jukebox Player + âm thanh gốc), xoay ngang/dọc, áp dụng cài đặt FPS/URP | Build APK release thành công trên Windows; kiểm thử cắt ngang bởi chuông báo thức thật trên Android; duck âm nhạc Jukebox hoạt động |
+| **V2-05** | **10 NPC Chuyên Môn + NPC Bạn Học (Voice & Vietsub)** | Endpoint `/v1/cafe/npc/ask` + tích hợp kiểm tra giữa giờ (Ngắt quãng) / cuối phiên (Chuyên sâu) + phát Voice AI kèm phụ đề Vietsub trên Unity | Trả lời đúng ngữ cảnh môn/lớp từ Gemini; mạng lỗi rơi về text sạch, không treo scene |
+| **V2-06** | **LiveKit WebRTC Thoại Nhóm** | Thêm LiveKit + TURN vào Docker Compose; API `/v1/cafe/rooms/{id}/voice-token`; mic tắt mặc định, chỉ bật sau consent + quyền `RECORD_AUDIO` | Kiểm thử thoại 2 thiết bị Android thật qua tunnel/VPS; tắt mic mặc định 100% |
+| **V2-07** | **Thế giới song song — Boss Raid (Solo & Nhóm)** | NPC Chuyển Sinh & NPC Thách Thức; `/ws/battle/{match_id}` cho Boss Raid; loạt câu Nhận biết → Vận dụng cao; tiêu thụ tối đa **1 đồ uống/trận/người** (`Cold Brew Tốc Độ` / `Matcha Tập Trung`), hiển thị công khai trên HUD, server clamp chỉ số + trừ máu Boss + Combo Skill + thưởng xu/EXP | Test co-op nhiều người chọn câu, kiểm tra trần 1 đồ uống/trận, cộng/trừ máu server-authoritative và thưởng 1 lần |
+| **V2-08** | **Thế giới song song — PvP Tốc độ / Né chiêu & Elo** | PvP 1v1 / Đội bỏ tu tiên, ghép cặp theo Elo/Level/Lớp/Môn; tính tốc độ, sát thương, né chiêu trên server; tiêu thụ tối đa **1 đồ uống/trận/người** hiện công khai trên HUD đối thủ & server clamp chỉ số; mở Ranked sau cổng cân bằng & test máy thật | Giao hữu 2–4 máy ổn định, không lệch câu hỏi/rubric, kiểm tra công khai & trần 1 đồ uống/trận; Ranked chỉ mở khi đạt đủ test cân bằng |
+
+## Rủi ro cần chốt trước khi làm V2-04 / V2-06
+
+1. **Dung lượng APK & Build Android:** Nhúng Unity 2D URP library làm APK tăng đáng kể (thường +40–80 MB) và tăng thời gian build Gradle; cần khóa ABI (`arm64-v8a` cho bản phát hành chuẩn) và giữ nguyên quy trình export AAR lặp lại được.
+2. **Xung đột vòng đời `FlutterActivity ↔ UnityPlayer`:** Khi báo thức reo lúc người dùng đang xoay ngang trong Unity, Android phải đảm bảo `AlarmRingActivity` hoặc Flutter ring screen đè lên sạch sẽ, không đen màn hình hoặc treo âm thanh game.
+3. **Hạ tầng LiveKit & TURN:** Thoại WebRTC qua mạng di động 4G ngoài LAN cần server LiveKit SFU + TURN có TLS/UDP mở cổng trên VPS/tunnel; nên tách riêng ở `V2-06` sau khi Quán Cafe 2D (`V2-04`) đã chạy ổn trên máy thật.
+4. **Hiệu năng máy tầm trung:** TileMap pixel 2D nhẹ trên URP cần test thực tế ở 30 FPS và 60 FPS để tránh nóng máy khi vừa học vừa bật thoại.

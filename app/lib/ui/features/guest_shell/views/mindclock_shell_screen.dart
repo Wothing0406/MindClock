@@ -2,14 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../data/services/local_id_generator.dart';
 import '../../../../data/services/method_channel_media_picker_gateway.dart';
-import '../../../../domain/game/solo_training_question_bank.dart';
 import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/alarm_occurrence.dart';
 import '../../../../domain/models/community_models.dart';
 import '../../../../domain/models/personal_flow_models.dart';
-import '../../../../domain/models/study_ai_models.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/models/timetable.dart';
 import '../../../../domain/services/alarm_scheduler_service.dart';
@@ -17,7 +14,6 @@ import '../../../../domain/services/community_repository.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../../domain/services/morning_question_selector.dart';
 import '../../../../domain/services/pvp_gateway.dart';
-import '../../../../domain/services/study_ai_gateway.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_brand_mark.dart';
@@ -25,10 +21,9 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../../arena/view_models/solo_arena_view_model.dart';
-import '../../arena/views/arena_screen.dart';
+import '../../cafe/views/cafe_hub_screen.dart';
 import '../../community/views/floating_mini_pet_overlay.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
-import '../../personal_flow/views/practice_session_screen.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
 import '../../study_focus/views/study_space_screen.dart';
 import '../view_models/guest_workspace_view_model.dart';
@@ -36,6 +31,7 @@ import 'alarm_config_screen.dart';
 import 'alarm_ring_screen.dart';
 import 'auth_screen.dart';
 import 'me_guest_screen.dart';
+import 'morning_question_popup_dialog.dart';
 import 'onboarding_setup_screen.dart';
 import 'timetable_profile_screen.dart';
 import 'today_screen.dart';
@@ -51,7 +47,7 @@ enum _GuestFlowStage {
   studySpace,
 }
 
-/// Khung điều hướng chính 4 tab (Hôm nay, Luyện tập, Đấu trường G1, Tôi).
+/// Khung điều hướng chính 3 tab (Hôm nay, Quán Cafe, Tôi) theo `V2-01`.
 class MindClockShellScreen extends StatefulWidget {
   const MindClockShellScreen({
     super.key,
@@ -87,55 +83,9 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
   bool _syncedInitialRoute = false;
   String? _hydratedRemoteScope;
   String? _restoredOccurrenceKey;
-  late final SoloArenaViewModel _ownedArenaViewModel;
-
-  SoloArenaViewModel get _arenaVm =>
-      widget.arenaViewModel ?? _ownedArenaViewModel;
-
-  bool? _arenaAiWired;
-
-  static String _backendSubjectCode(String code) => switch (code) {
-        'math' => 'TOAN',
-        'literature' => 'NGU_VAN',
-        'english' => 'TIENG_ANH',
-        'physics' => 'VAT_LY',
-        'chemistry' => 'HOA_HOC',
-        'biology' => 'SINH_HOC',
-        'history' => 'LICH_SU',
-        'geography' => 'DIA_LY',
-        'informatics' => 'TIN_HOC',
-        _ => code.toUpperCase(),
-      };
-
-  /// Đồng bộ lớp của hồ sơ và nối AI sinh câu (0 XP) cho Đấu trường khi đã đăng nhập.
-  void _wireArenaAi({required bool isAuth, StudyFocusViewModel? studyVm}) {
-    if (widget.viewModel.isLoaded) {
-      _arenaVm.setGradeLevel(widget.viewModel.profile.gradeLevel);
-    }
-    final StudyAiGateway? gateway = studyVm?.aiGateway;
-    final bool canUseAi =
-        isAuth && gateway != null && !gateway.isDebugFixture;
-    if (_arenaAiWired == canUseAi) return;
-    _arenaAiWired = canUseAi;
-    if (!canUseAi) {
-      _arenaVm.setContinuousQuestionProvider(null);
-      return;
-    }
-    _arenaVm.setContinuousQuestionProvider(({
-      required String subjectCode,
-      required String seedQuestionId,
-      required int roundNo,
-    }) async {
-      final PersonalizedPracticeQuestion pq =
-          await gateway.generatePersonalizedQuestion(
-        subjectCode: _backendSubjectCode(subjectCode),
-        gradeLevel: widget.viewModel.profile.gradeLevel,
-        difficulty: 1,
-        idempotencyKey: LocalIdGenerator.nextUuidV4(),
-      );
-      return SoloTrainingQuestionBank.fromPersonalizedQuestion(pq);
-    });
-  }
+  bool _morningPopupOpen = false;
+  String? _morningPopupSubjectHint;
+  String? _celebratedPopupSessionId;
 
   void _handleAlarmOccurrenceEvent({
     required String alarmId,
@@ -195,7 +145,6 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
   @override
   void initState() {
     super.initState();
-    _ownedArenaViewModel = SoloArenaViewModel();
     WidgetsBinding.instance.addObserver(this);
     widget.personalViewModel.onAlarmOccurrenceEvent =
         _handleAlarmOccurrenceEvent;
@@ -217,7 +166,6 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
     widget.viewModel.removeListener(_onViewModelChanged);
     widget.personalViewModel.removeListener(_onViewModelChanged);
     widget.studyViewModel?.removeListener(_onViewModelChanged);
-    _ownedArenaViewModel.dispose();
     super.dispose();
   }
 
@@ -267,7 +215,35 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
   void _onViewModelChanged() {
     if (!mounted) return;
     _syncFromViewModel();
+    _maybeHandlePopupCompleted();
     setState(() {});
+  }
+
+  void _maybeHandlePopupCompleted() {
+    if (!_morningPopupOpen) return;
+    final PersonalFlowViewModel pvm = widget.personalViewModel;
+    final GradingResult? result = pvm.lastResult;
+    final String? sid = pvm.activeSession?.sessionId;
+    if (result?.verdict != GradingVerdict.correct ||
+        sid == null ||
+        _celebratedPopupSessionId == sid) {
+      return;
+    }
+    _celebratedPopupSessionId = sid;
+    final int xp = result!.authoritativeXpAwarded;
+    final int streak = pvm.progressSummary.streak;
+    final String streakMsg = streak > 0
+        ? 'Chuỗi $streak ngày được giữ vững!'
+        : 'Ngọn lửa chuỗi hôm nay đã được thắp sáng!';
+    _morningPopupOpen = false;
+    _morningPopupSubjectHint = null;
+    _todayBanner = xp > 0
+        ? 'Chúc mừng +$xp EXP! $streakMsg'
+        : 'Hoàn thành câu sáng! $streakMsg';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      pvm.clearFinishedSession();
+    });
   }
 
   void _syncFromViewModel() {
@@ -325,7 +301,6 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
     }
 
     final StudyFocusViewModel? studyVm = widget.studyViewModel;
-    _wireArenaAi(isAuth: isAuth, studyVm: studyVm);
     if (widget.viewModel.isLoaded) {
       final AlarmOccurrenceRecord? openOcc =
           widget.viewModel.activeOpenOccurrenceToday;
@@ -333,6 +308,9 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
           _restoredOccurrenceKey != openOcc.occurrenceKey &&
           widget.personalViewModel.currentQuestion == null) {
         _restoredOccurrenceKey = openOcc.occurrenceKey;
+        _selectedTabIndex = 0;
+        _morningPopupSubjectHint = openOcc.subjectCode;
+        _morningPopupOpen = true;
         unawaited(
           widget.personalViewModel.resumeOrOpenAlarmQuestion(
             alarmId: openOcc.alarmId,
@@ -491,7 +469,9 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
             );
             setState(() {
               _stage = _GuestFlowStage.mainTabs;
-              _selectedTabIndex = 1;
+              _selectedTabIndex = 0;
+              _morningPopupSubjectHint = resolvedSubject;
+              _morningPopupOpen = true;
             });
           },
           onSnooze5Min: activeRing.mode == AlarmMode.normal
@@ -502,6 +482,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                     _todayBanner = widget.viewModel.lastSchedulerMessage;
                     _stage = _GuestFlowStage.mainTabs;
                     _selectedTabIndex = 0;
+                    _morningPopupOpen = false;
                   });
                 }
               : null,
@@ -512,10 +493,13 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                   widget.personalViewModel.activeSession?.sessionId,
             );
             if (!mounted) return;
+            widget.personalViewModel.clearFinishedSession();
             setState(() {
               _todayBanner = 'Đã dừng chuông báo thức.';
               _stage = _GuestFlowStage.mainTabs;
               _selectedTabIndex = 0;
+              _morningPopupOpen = false;
+              _morningPopupSubjectHint = null;
             });
           },
         ),
@@ -690,33 +674,19 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
         );
 
       case _GuestFlowStage.mainTabs:
+        final int safeTabIndex = _selectedTabIndex.clamp(0, 2);
         final Widget body;
-        switch (_selectedTabIndex) {
+        switch (safeTabIndex) {
           case 1:
-            body = PracticeSessionScreen(
-              guestViewModel: widget.viewModel,
-              personalViewModel: widget.personalViewModel,
-              onOpenProfileSetup: () {
-                setState(() => _stage = _GuestFlowStage.timetableProfile);
-              },
+            body = CafeHubScreen(
+              cafeSettings: widget.viewModel.cafeSettings,
+              studyViewModel: widget.studyViewModel,
               onOpenStudySpace: widget.studyViewModel != null
                   ? () => setState(() => _stage = _GuestFlowStage.studySpace)
                   : null,
-              onCompletedReturnToDashboard: (String bannerMsg) {
-                setState(() {
-                  _todayBanner = bannerMsg;
-                  _selectedTabIndex = 0;
-                });
-              },
+              onOpenSettingsTab: () => setState(() => _selectedTabIndex = 2),
             );
           case 2:
-            body = ArenaScreen(
-              guestViewModel: widget.viewModel,
-              arenaViewModel: _arenaVm,
-              pvpGateway: widget.pvpGateway,
-              currentUserId: widget.personalViewModel.authSession.uid,
-            );
-          case 3:
             body = MeGuestScreen(
               viewModel: widget.viewModel,
               personalViewModel: widget.personalViewModel,
@@ -738,6 +708,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                 setState(() {
                   _todayBanner = null;
                   _selectedTabIndex = 0;
+                  _morningPopupOpen = false;
                   _stage = _GuestFlowStage.welcome;
                 });
               },
@@ -754,6 +725,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                 setState(() {
                   _todayBanner = null;
                   _selectedTabIndex = 0;
+                  _morningPopupOpen = false;
                   _stage = _GuestFlowStage.welcome;
                 });
               },
@@ -767,7 +739,27 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               communityRepository: widget.communityRepository,
               lastActionBanner: _todayBanner,
               onSelectTab: (int tabIdx) {
-                setState(() => _selectedTabIndex = tabIdx);
+                setState(() => _selectedTabIndex = tabIdx.clamp(0, 2));
+              },
+              onOpenMorningQuestionPopup: () {
+                final AlarmOccurrenceRecord? occ =
+                    widget.viewModel.activeOpenOccurrenceToday;
+                if (occ != null &&
+                    widget.personalViewModel.currentQuestion == null) {
+                  unawaited(
+                    widget.personalViewModel.resumeOrOpenAlarmQuestion(
+                      alarmId: occ.alarmId,
+                      subjectCode: occ.subjectCode,
+                      gradeLevel: widget.viewModel.profile.gradeLevel,
+                      challengeMode: true,
+                    ),
+                  );
+                }
+                setState(() {
+                  _selectedTabIndex = 0;
+                  _morningPopupSubjectHint = occ?.subjectCode;
+                  _morningPopupOpen = true;
+                });
               },
               onCreateAlarm: () {
                 setState(() {
@@ -792,13 +784,17 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
 
         final AlarmOccurrenceRecord? openAlarmOcc =
             widget.viewModel.activeOpenOccurrenceToday;
+        final bool showPopupNow = _morningPopupOpen &&
+            (openAlarmOcc != null ||
+                widget.personalViewModel.currentQuestion != null ||
+                widget.personalViewModel.isBusy);
 
         return Scaffold(
           backgroundColor: mc.paper,
           body: SafeArea(
             child: Column(
               children: <Widget>[
-                if (openAlarmOcc != null)
+                if (openAlarmOcc != null && !showPopupNow)
                   Container(
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(
@@ -831,8 +827,11 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                                   .personalViewModel.activeSession?.sessionId,
                             );
                             if (!mounted) return;
+                            widget.personalViewModel.clearFinishedSession();
                             setState(() {
                               _todayBanner = 'Đã dừng chuông báo thức.';
+                              _morningPopupOpen = false;
+                              _morningPopupSubjectHint = null;
                             });
                           },
                         ),
@@ -844,10 +843,44 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                     children: <Widget>[
                       body,
                       if (widget.communityRepository != null &&
-                          _selectedTabIndex == 0 &&
+                          safeTabIndex == 0 &&
+                          !showPopupNow &&
                           widget.personalViewModel.authSession.isAuthenticated)
                         FloatingMiniPetOverlay(
                           repository: widget.communityRepository!,
+                        ),
+                      if (showPopupNow)
+                        MorningQuestionPopupModal(
+                          personalViewModel: widget.personalViewModel,
+                          subjectCodeHint: _morningPopupSubjectHint ??
+                              openAlarmOcc?.subjectCode,
+                          gradeLevelLabel: widget.viewModel.profile.gradeLevel,
+                          onEmergencyStop: () async {
+                            final String alarmId = openAlarmOcc?.alarmId ??
+                                widget.personalViewModel.activeAlarmId ??
+                                'alarm-popup';
+                            await widget.viewModel.triggerEmergencyStop(
+                              alarmId: alarmId,
+                              activeSessionId: widget
+                                  .personalViewModel.activeSession?.sessionId,
+                            );
+                            if (!mounted) return;
+                            widget.personalViewModel.clearFinishedSession();
+                            setState(() {
+                              _todayBanner = 'Đã dừng chuông báo thức.';
+                              _morningPopupOpen = false;
+                              _morningPopupSubjectHint = null;
+                            });
+                          },
+                          onDismissAbandoned: () {
+                            widget.personalViewModel.clearFinishedSession();
+                            setState(() {
+                              _todayBanner =
+                                  'Đã bỏ lượt câu hỏi buổi sáng hôm nay (0 EXP).';
+                              _morningPopupOpen = false;
+                              _morningPopupSubjectHint = null;
+                            });
+                          },
                         ),
                     ],
                   ),
@@ -856,7 +889,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
             ),
           ),
           bottomNavigationBar: _MindClockThreeTabBar(
-            selectedIndex: _selectedTabIndex,
+            selectedIndex: safeTabIndex,
             onSelect: (int idx) => setState(() => _selectedTabIndex = idx),
           ),
         );
@@ -896,8 +929,8 @@ class _MindClockThreeTabBar extends StatelessWidget {
             ),
             Expanded(
               child: _TabItem(
-                key: const ValueKey<String>('nav-practice'),
-                label: AppStrings.navPractice,
+                key: const ValueKey<String>('nav-cafe'),
+                label: AppStrings.navCafe,
                 icon: MindClockIconKind.book,
                 selected: selectedIndex == 1,
                 onTap: () => onSelect(1),
@@ -905,20 +938,11 @@ class _MindClockThreeTabBar extends StatelessWidget {
             ),
             Expanded(
               child: _TabItem(
-                key: const ValueKey<String>('nav-arena'),
-                label: AppStrings.navArena,
-                icon: MindClockIconKind.arena,
-                selected: selectedIndex == 2,
-                onTap: () => onSelect(2),
-              ),
-            ),
-            Expanded(
-              child: _TabItem(
                 key: const ValueKey<String>('nav-me'),
                 label: AppStrings.navMe,
                 icon: MindClockIconKind.user,
-                selected: selectedIndex == 3,
-                onTap: () => onSelect(3),
+                selected: selectedIndex == 2,
+                onTap: () => onSelect(2),
               ),
             ),
           ],

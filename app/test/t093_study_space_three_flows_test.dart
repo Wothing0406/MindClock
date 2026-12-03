@@ -294,7 +294,7 @@ void main() {
       await studyVm.initialize(ownerScopeKey: 'user:t093_friends');
       addTearDown(studyVm.dispose);
 
-      // Kiểm tra TodayScreen chỉ có duy nhất 1 điểm vào Không gian học (today-dir-study)
+      // Kiểm tra TodayScreen chỉ có duy nhất 1 điểm vào Quán Cafe / Không gian học (today-dir-cafe)
       await tester.pumpWidget(
         MaterialApp(
           theme: MindClockTheme.buildThemeData(),
@@ -311,7 +311,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey<String>('today-dir-study')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('today-dir-cafe')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('today-open-study-space')), findsNothing);
 
       // Mở StudySpaceScreen -> chọn Học cùng bạn -> Tạo phòng mới

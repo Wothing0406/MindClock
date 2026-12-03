@@ -190,7 +190,11 @@ class _ArenaScreenState extends State<ArenaScreen>
       for (final String path in assets) {
         if (!mounted) return;
         try {
-          await precacheImage(AssetImage(path), context);
+          await precacheImage(
+            AssetImage(path),
+            context,
+            onError: (_, __) {},
+          );
         } catch (_) {
           // Tiếp tục an toàn nếu thiết bị không nạp được 1 asset (đã có vector fallback).
         }

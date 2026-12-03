@@ -18,8 +18,9 @@ class AppStrings {
   static const String guestPrivacyNote =
       'Ảnh bài làm xử lý tạm thời không lưu mặc định; giờ dậy và TKB chi tiết luôn được giữ riêng tư.';
 
-  // 4 tab điều hướng (Hôm nay, Luyện tập, Đấu trường G1, Tôi)
+  // 3 tab điều hướng v2 (Hôm nay, Quán Cafe, Tôi)
   static const String navToday = 'Hôm nay';
+  static const String navCafe = 'Quán Cafe';
   static const String navPractice = 'Luyện tập';
   static const String navArena = 'Đấu trường';
   static const String navMe = 'Tôi';

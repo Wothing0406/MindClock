@@ -5,6 +5,64 @@ import 'study_profile.dart';
 import 'timetable.dart';
 import 'wake_suggestion.dart';
 
+/// Cài đặt đồ họa 2D & nhân vật Quán Cafe lưu cục bộ (`V2-01`).
+class CafeGraphicsSettings {
+  const CafeGraphicsSettings({
+    this.graphicsQuality = 'medium',
+    this.targetFps = 60,
+    this.reduceMotion = false,
+    this.cafeCharacterId = 'an-nhien',
+  });
+
+  /// Mức đồ họa: `low`, `medium`, `high`.
+  final String graphicsQuality;
+
+  /// Mục tiêu khung hình: `30` hoặc `60`.
+  final int targetFps;
+
+  /// Giảm chuyển động (Accessibility).
+  final bool reduceMotion;
+
+  /// Nhân vật đại diện trong Quán Cafe: `an-nhien` (Nữ) hoặc `gia-huy` (Nam).
+  final String cafeCharacterId;
+
+  CafeGraphicsSettings copyWith({
+    String? graphicsQuality,
+    int? targetFps,
+    bool? reduceMotion,
+    String? cafeCharacterId,
+  }) {
+    return CafeGraphicsSettings(
+      graphicsQuality: graphicsQuality ?? this.graphicsQuality,
+      targetFps: targetFps ?? this.targetFps,
+      reduceMotion: reduceMotion ?? this.reduceMotion,
+      cafeCharacterId: cafeCharacterId ?? this.cafeCharacterId,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'graphicsQuality': graphicsQuality,
+        'targetFps': targetFps,
+        'reduceMotion': reduceMotion,
+        'cafeCharacterId': cafeCharacterId,
+      };
+
+  factory CafeGraphicsSettings.fromJson(Map<String, dynamic> json) {
+    final String q = (json['graphicsQuality'] as String? ?? 'medium').trim();
+    final int fps = json['targetFps'] as int? ?? 60;
+    final String ch = (json['cafeCharacterId'] as String? ?? 'an-nhien').trim();
+    return CafeGraphicsSettings(
+      graphicsQuality: <String>{'low', 'medium', 'high'}.contains(q)
+          ? q
+          : 'medium',
+      targetFps: fps == 30 ? 30 : 60,
+      reduceMotion: json['reduceMotion'] as bool? ?? false,
+      cafeCharacterId:
+          <String>{'an-nhien', 'gia-huy'}.contains(ch) ? ch : 'an-nhien',
+    );
+  }
+}
+
 /// Toàn bộ trạng thái cục bộ của người dùng khách.
 class GuestWorkspace {
   const GuestWorkspace({
@@ -21,6 +79,7 @@ class GuestWorkspace {
     ),
     this.dailyTasks = const <DailyTodoTask>[],
     this.doneScheduleKeys = const <String>[],
+    this.cafeSettings = const CafeGraphicsSettings(),
     this.lastSavedIso,
   });
 
@@ -32,6 +91,7 @@ class GuestWorkspace {
         alarmOccurrences: const <AlarmOccurrenceRecord>[],
         dailyTasks: const <DailyTodoTask>[],
         doneScheduleKeys: const <String>[],
+        cafeSettings: const CafeGraphicsSettings(),
       );
 
   final bool onboardingCompleted;
@@ -42,6 +102,7 @@ class GuestWorkspace {
   final WakeSuggestionInput wakePreferences;
   final List<DailyTodoTask> dailyTasks;
   final List<String> doneScheduleKeys;
+  final CafeGraphicsSettings cafeSettings;
   final String? lastSavedIso;
 
   AlarmConfig? get primaryAlarm => alarms.isEmpty ? null : alarms.first;
@@ -55,6 +116,7 @@ class GuestWorkspace {
     WakeSuggestionInput? wakePreferences,
     List<DailyTodoTask>? dailyTasks,
     List<String>? doneScheduleKeys,
+    CafeGraphicsSettings? cafeSettings,
     String? lastSavedIso,
   }) {
     return GuestWorkspace(
@@ -66,12 +128,13 @@ class GuestWorkspace {
       wakePreferences: wakePreferences ?? this.wakePreferences,
       dailyTasks: dailyTasks ?? this.dailyTasks,
       doneScheduleKeys: doneScheduleKeys ?? this.doneScheduleKeys,
+      cafeSettings: cafeSettings ?? this.cafeSettings,
       lastSavedIso: lastSavedIso ?? this.lastSavedIso,
     );
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'schemaVersion': 2,
+        'schemaVersion': 3,
         'onboardingCompleted': onboardingCompleted,
         'profile': profile.toJson(),
         'timetable': timetable.toJson(),
@@ -81,6 +144,7 @@ class GuestWorkspace {
         'wakePreferences': wakePreferences.toJson(),
         'dailyTasks': dailyTasks.map((DailyTodoTask t) => t.toJson()).toList(),
         'doneScheduleKeys': doneScheduleKeys,
+        'cafeSettings': cafeSettings.toJson(),
         'lastSavedIso': lastSavedIso,
       };
 
@@ -99,6 +163,8 @@ class GuestWorkspace {
         json['timetable'] as Map<String, dynamic>?;
     final Map<String, dynamic>? rawWakePrefs =
         json['wakePreferences'] as Map<String, dynamic>?;
+    final Map<String, dynamic>? rawCafeSettings =
+        json['cafeSettings'] as Map<String, dynamic>?;
 
     return GuestWorkspace(
       onboardingCompleted: json['onboardingCompleted'] as bool? ?? false,
@@ -131,6 +197,9 @@ class GuestWorkspace {
       doneScheduleKeys: rawDoneKeys
           .whereType<String>()
           .toList(growable: false),
+      cafeSettings: rawCafeSettings != null
+          ? CafeGraphicsSettings.fromJson(rawCafeSettings)
+          : const CafeGraphicsSettings(),
       lastSavedIso: json['lastSavedIso'] as String?,
     );
   }

@@ -125,11 +125,12 @@ void main() {
         find.byKey(const ValueKey<String>('onboarding-save')),
       );
 
-      // Vào màn Hôm nay: đủ 4 tab chính (gồm Đấu trường G1 Luyện đơn cục bộ, không có Ranked)
+      // Vào màn Hôm nay: đủ 3 tab gọn v2 (Hôm nay / Quán Cafe / Tôi), không còn Luyện tập / Đấu trường cũ
       expect(find.byKey(const ValueKey<String>('nav-today')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('nav-practice')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('nav-arena')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('nav-cafe')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('nav-me')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('nav-practice')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('nav-arena')), findsNothing);
       expect(find.text('Đấu hạng'), findsNothing);
 
       // Đặt báo thức đầu tiên + xem phép tính gợi ý 07:00 - 25 - 30 - 10 = 05:55

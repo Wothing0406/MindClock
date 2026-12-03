@@ -35,6 +35,7 @@ class TodayScreen extends StatefulWidget {
     this.studyViewModel,
     this.communityRepository,
     this.onOpenStudySpace,
+    this.onOpenMorningQuestionPopup,
     this.onSelectTab,
     this.lastActionBanner,
   });
@@ -47,6 +48,7 @@ class TodayScreen extends StatefulWidget {
   final StudyFocusViewModel? studyViewModel;
   final CommunityRepository? communityRepository;
   final VoidCallback? onOpenStudySpace;
+  final VoidCallback? onOpenMorningQuestionPopup;
   final ValueChanged<int>? onSelectTab;
   final String? lastActionBanner;
 
@@ -156,6 +158,11 @@ class _TodayScreenState extends State<TodayScreen> {
                     '${profile.alias.isNotEmpty ? profile.alias : "Học sinh"} · ${profile.gradeLevel ?? "Lớp 11"}',
                 accentWarm: true,
               ),
+              if (widget.personalViewModel?.isDebugFixture == true)
+                const MindClockStatusPill(
+                  label: AppStrings.debugFixtureLabel,
+                  accentWarm: true,
+                ),
             ],
           ),
           // 0. Khung đồng hồ thời gian thực (Realtime Clock Hero - đồng bộ trang vở sáng)
@@ -717,7 +724,8 @@ class _TodayScreenState extends State<TodayScreen> {
                           style: mc.captionStyle.copyWith(color: mc.ink),
                         ),
                         if (isWaitingAnswer &&
-                            widget.onSelectTab != null) ...<Widget>[
+                            (widget.onOpenMorningQuestionPopup != null ||
+                                widget.onSelectTab != null)) ...<Widget>[
                           SizedBox(height: mc.space12),
                           MindClockButton(
                             key: const ValueKey<String>(
@@ -725,7 +733,8 @@ class _TodayScreenState extends State<TodayScreen> {
                             ),
                             label: 'Tiếp tục câu hỏi buổi sáng',
                             icon: MindClockIconKind.book,
-                            onPressed: () => widget.onSelectTab!(1),
+                            onPressed: widget.onOpenMorningQuestionPopup ??
+                                () => widget.onSelectTab!(0),
                           ),
                         ],
                       ],
@@ -959,26 +968,17 @@ class _TodayScreenState extends State<TodayScreen> {
         highlight: activeAlarm == null,
       ),
       (
-        key: 'today-dir-practice',
-        title: 'Luyện tập',
-        subtitle: morningProposal != null
-            ? 'Môn ${morningProposal.subjectNameVi}'
-            : 'Câu ôn buổi sáng',
-        icon: MindClockIconKind.book,
-        onTap: widget.onSelectTab != null ? () => widget.onSelectTab!(1) : null,
-        highlight: false,
-      ),
-      (
-        key: 'today-dir-study',
-        title: 'Không gian học',
+        key: 'today-dir-cafe',
+        title: 'Quán Cafe 2D',
         subtitle: (activeStudy != null && activeStudy.status.isOngoing)
             ? (activeStudy.status == StudyFocusStatus.interrupted
                 ? 'Tạm gián đoạn · ${activeStudy.taskTitle}'
                 : 'Đang mở · ${activeStudy.taskTitle}')
-            : 'Một mình · Cùng AI · Cùng bạn',
-        icon: MindClockIconKind.clock,
-        onTap: widget.onOpenStudySpace ??
-            (widget.onSelectTab != null ? () => widget.onSelectTab!(1) : null),
+            : 'Một mình · Ghép bàn · NPC',
+        icon: MindClockIconKind.book,
+        onTap: widget.onSelectTab != null
+            ? () => widget.onSelectTab!(1)
+            : widget.onOpenStudySpace,
         highlight: activeStudy != null && activeStudy.status.isOngoing,
       ),
       (
@@ -991,19 +991,11 @@ class _TodayScreenState extends State<TodayScreen> {
         highlight: false,
       ),
       (
-        key: 'today-dir-arena',
-        title: 'Đấu trường',
-        subtitle: '3 Tướng · BXH · Shop',
-        icon: MindClockIconKind.arena,
-        onTap: widget.onSelectTab != null ? () => widget.onSelectTab!(2) : null,
-        highlight: false,
-      ),
-      (
         key: 'today-dir-profile',
         title: 'Nhóm & Hồ sơ',
-        subtitle: 'Pet nhóm · Quyền OS',
+        subtitle: 'Pet nhóm · Đồ họa · Quyền OS',
         icon: MindClockIconKind.user,
-        onTap: widget.onSelectTab != null ? () => widget.onSelectTab!(3) : null,
+        onTap: widget.onSelectTab != null ? () => widget.onSelectTab!(2) : null,
         highlight: false,
       ),
     ];

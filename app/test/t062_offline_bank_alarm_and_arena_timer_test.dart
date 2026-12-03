@@ -360,15 +360,17 @@ void main() {
           .tap(find.byKey(const ValueKey<String>('ring-open-question')));
       await tester.pumpAndSettle();
 
-      // Mở tab Luyện tập với câu hỏi Vật lí đúng TKB (sau khi bỏ qua Chào cờ)
+      // Mở Popup câu hỏi buổi sáng ngay trên Hôm nay với câu Vật lí đúng TKB (sau khi bỏ qua Chào cờ)
       expect(personalVm.currentQuestion, isNotNull);
       expect(personalVm.currentQuestion!.subjectCode, 'physics');
-      // Không còn nhãn Thử phiên báo thức thử thách hay Demo trên UI; khi đang trong lượt chuông sáng chỉ ưu tiên câu hỏi chính
       expect(find.text('Thử phiên báo thức thử thách'), findsNothing);
       expect(find.textContaining('Demo'), findsNothing);
-      expect(find.text('Câu hỏi buổi sáng'), findsOneWidget);
       expect(
-        find.byKey(const ValueKey<String>('practice-question-prompt')),
+        find.byKey(const ValueKey<String>('morning-question-popup-dialog')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('popup-question-prompt')),
         findsOneWidget,
       );
     },

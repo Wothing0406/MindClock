@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 03/12/2026 — T096 (V2-01): 3 tab gọn, Popup câu hỏi báo thức & Cài đặt đồ họa/FPS
+
+- **Rút gọn điều hướng chính còn 3 tab (`Hôm nay`, `Quán Cafe`, `Tôi`):** Thay thế 4 tab cũ (`Luyện tập` & `Đấu trường` tu tiên) trên `MindClockShellScreen` bằng 3 tab gọn (`nav-today`, `nav-cafe`, `nav-me`); cập nhật `today-feature-directory` trên `TodayScreen` còn 4 ô điều hướng (`Báo thức`, `Quán Cafe 2D`, `TKB & Việc ngày`, `Nhóm & Hồ sơ`) và nối tab `Quán Cafe` sang `CafeHubScreen` giữ nguyên đồng hồ `StudySpaceScreen` đang chạy.
+- **Popup câu hỏi báo thức duy nhất trên `Hôm nay` (`MorningQuestionPopupModal`):** Khi chuông thử thách reo bấm `Mở câu hỏi` (hoặc mở lại app khi `activeOpenOccurrenceToday` đang chờ), app dừng âm/rung và bật duy nhất 1 Popup ngay trên màn `Hôm nay` (ẩn thanh chọn độ khó, tự luyện, tiến độ); gợi ý phương pháp mở từ lần sai rõ thứ 3, nút `Bỏ cuộc` **chỉ hiện từ lần sai rõ thứ 5**, `uncertain`/mạng lỗi không tăng sai, và `Dừng khẩn cấp` luôn chạm được.
+- **Cài đặt đồ họa / FPS & dọn `assets/game/` legacy:** Bổ sung `CafeGraphicsSettings` (`low|medium|high`, `30|60 FPS`, `reduceMotion`, `cafeCharacterId` `an-nhien|gia-huy`) vào `GuestWorkspace` + card `Cài đặt đồ họa & Quán Cafe` ở tab `Tôi`; gỡ 29 đường dẫn `assets/game/` khỏi `app/pubspec.yaml` và 3 tướng tu tiên khỏi `MindClockAvatarCatalog`.
+- **Kết quả kiểm chứng dev (Windows, `03/12/2026`):**
+  - `flutter analyze --no-pub`: **0 issues** (`No issues found!`).
+  - `flutter test --no-pub -j 1`: **204/204 PASS, 0 failed** (gồm `t096_v2_01_tabs_popup_and_graphics_test.dart` kiểm `TC-01..TC-05`, responsive `320dp` + `textScale 1.3`, restart khôi phục occurrence/cài đặt, và toàn bộ bộ test hồi quy đã đồng bộ theo `V2-01`).
+  - **Giới hạn chưa chạy trong lượt này:** chưa build/cài APK lên máy Android vật lý hay chạy `pytest` backend (vì không sửa `services/api/`).
+
 ## Cập nhật 21/11/2026 — T076: Đăng nhập/Đăng ký PostgreSQL 16 thật & Chuẩn hóa Dashboard Hub 6 tính năng MVP
 
 - **Mở thông luồng Đăng ký / Đăng nhập kết nối PostgreSQL 16 trên APK thật:** Bổ sung `local_auth_accounts` (Alembic `0007_local_auth_accounts`), helper `scrypt` + HS256 JWT (`services/api/app/auth/local_auth.py`), xác minh JWT kép tại `verify_token.py` và router `/v1/auth/{register,login,refresh}` trên FastAPI. Trên Flutter, `FirebaseAuthGateway` tự nối `backendBaseUri` khi Firebase trả `OPERATION_NOT_ALLOWED` / chưa bật Email/Password (đã sửa lỗi đọc `error.code` kiểu `int` phát hiện qua logcat khi test trực tiếp APK trên Emulator).
