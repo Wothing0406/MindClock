@@ -29,6 +29,7 @@ flutter:
     - assets/cafe_v2/maps/
     - assets/cafe_v2/items/
     - assets/cafe_v2/badges/
+    - assets/cafe_v2/ui/
     - assets/cafe_v2/characters/an-nhien/
     - assets/cafe_v2/characters/anh-hai-ly/
     - assets/cafe_v2/characters/anh-khoa-it/

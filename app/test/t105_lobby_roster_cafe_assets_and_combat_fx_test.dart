@@ -42,7 +42,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('T105 — Lobby Chọn 6 Nhân Vật, Asset cafe_v2 & Hiệu ứng Chiêu thức', () {
-    test('TC-01: Asset cafe_v2 runtime tồn tại đủ 19 nhân vật/boss, 5 map, 16 item, 6 badge', () {
+    test('TC-01: Asset cafe_v2 runtime tồn tại đủ 19 nhân vật/boss, 5 map, 32 item, 4 ui frame, 6 badge thật', () {
       for (final CafePlayableCharacter c in CafePlayableRoster.playableCharacters) {
         expect(File(c.portraitAssetPath).existsSync(), isTrue, reason: c.id);
         expect(File(c.castAssetPath).existsSync(), isTrue, reason: c.id);
@@ -59,8 +59,18 @@ void main() {
       ]) {
         expect(File(CafePlayableRoster.mapAssetFor(m)).existsSync(), isTrue, reason: m);
       }
-      expect(Directory('assets/cafe_v2/items').listSync().length, 16);
-      expect(Directory('assets/cafe_v2/badges').listSync().length, 6);
+      final List<FileSystemEntity> itemFiles =
+          Directory('assets/cafe_v2/items').listSync();
+      final List<FileSystemEntity> badgeFiles =
+          Directory('assets/cafe_v2/badges').listSync();
+      final List<FileSystemEntity> uiFiles =
+          Directory('assets/cafe_v2/ui').listSync();
+      expect(itemFiles.length, 32);
+      expect(badgeFiles.length, 6);
+      expect(uiFiles.length, 4);
+      for (final FileSystemEntity f in <FileSystemEntity>[...itemFiles, ...badgeFiles, ...uiFiles]) {
+        expect(File(f.path).lengthSync(), greaterThan(2000), reason: f.path);
+      }
 
       // Round-trip CafeGraphicsSettings hỗ trợ cả nhân vật mới ngoài an-nhien/gia-huy
       const CafeGraphicsSettings raw =

@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T119: Bổ sung Đầy đủ Asset Item Menu Order, Khung UI RPG & 6 Huy hiệu Hồ sơ Thật
+
+- **Bộ Asset Pixel-Art 16-bit Gốc Bổ sung ([`slice_t119_cafe_assets.py`](../../scripts/slice_t119_cafe_assets.py), `app/assets/cafe_v2/`, `assets/cafe_v2/ui/`):**
+  - **4 Khung UI & Menu Order (`app/assets/cafe_v2/ui/`, `105KB–137KB` RGBA):** `menu-order-board-frame.png`, `dialogue-box-frame.png`, `boss-hud-frame.png`, `order-card-frame.png`; đồng thời nâng cấp các frame runtime trước đây chỉ `~180–345B` trong `assets/cafe_v2/ui/{dialogue_runtime,runtime}/`.
+  - **16 Item mới (`app/assets/cafe_v2/items/`, nâng tổng lên 32 item thật `>= 31KB/món`):** 8 món Menu Order Quán Cafe (`ca-phe-sua-da`, `tra-dao-cam-sa`, `soda-viet-quat`, `banh-mi-cafe`, `tiramisu-cup`, `combo-morning-tray`, `order-receipt-ticket`, `barista-service-bell`) và 8 thẻ/vật phẩm Đấu trường (`morning-alarm-clock`, `logic-quiz-card`, `cyan-defense-rune`, `mindcoin-double-stack`, `duel-challenge-ticket`, `hint-feather-quill`, `bronze-challenge-scroll`, `sunrise-elixir-cup`).
+  - **6 Huy hiệu Hồ sơ thật (`app/assets/cafe_v2/badges/`, `43KB–57KB` RGBA):** thay thế toàn bộ 6 placeholder `313B–349B` (`tan_binh`, `tho_san_binh_minh`, `hoc_ba_chuyen_sau`, `chien_than_ngat_quang`, `cao_thu_giai_de`, `huyen_thoai_hoc_ba`) + gắn `?v=t119` để vượt cache CDN Cloudflare.
+- **Tích hợp Khung Menu Order & Danh mục Barista ([`pubspec.yaml`](../../app/pubspec.yaml), [`index.html`](../../services/api/app/web/index.html), [`portal.css`](../../services/api/app/web/portal.css), [`portal.js`](../../services/api/app/web/portal.js)):**
+  - Khai báo `- assets/cafe_v2/ui/` cho Flutter; Web `#shop-dialog` dùng trực tiếp khung bảng gỗ-đồng `menu-order-board-frame.png`, phiếu order & chuông Barista, phân tab `Tất cả món` / `Menu Order Quán` / `Buff Đấu Trường` cho 18 món mua/dùng/bán hoàn 60% Xu, và nâng cấp lưới Showcase Vật phẩm + Huy hiệu.
+- **Kết quả kiểm chứng (`04/12/2026`):** `node --check` OK; `pytest -q` (`13 passed, 1 warning in 21.33s`); `flutter analyze --no-pub` (`0 issues`); `flutter test --no-pub` (`15/15 PASS`, gồm `test/t105_lobby_roster_cafe_assets_and_combat_fx_test.dart` kiểm tra đủ `32 item + 6 badge + 4 ui frame > 2KB`); rebuild Docker `api-api-1` & verify live **`https://api.ieltsoasis.site`** **`ALL_27_LIVE_URLS_PASS`**.
+
 ## Cập nhật 04/12/2026 — T118: Đồng bộ Cốt truyện/Trình độ/Môn theo Tài khoản, Hỏi Mọi Môn khi Học, Sạch UI App & Phân biệt Rõ 3 Nền tảng
 
 - **Khắc phục cache trang `/` & Phân biệt 3 nền tảng ([`web_portal.py`](../../services/api/app/web_portal.py), [`index.html`](../../services/api/app/web/index.html)):** Đặt `Cache-Control: no-store, max-age=0` + `CDN-Cache-Control: no-store` cho `/` để tránh Cloudflare/trình duyệt giữ HTML cũ; bổ sung ma trận so sánh rõ 3 thẻ **Web Trình duyệt** vs **Android APK** vs **iPhone / iOS**.

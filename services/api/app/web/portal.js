@@ -127,16 +127,26 @@
     },
   };
 
-  // Shop catalog matching real PNG items in /cafe-assets/items/*.png
+  // Shop & Cafe Order Menu catalog matching real PNG items in /cafe-assets/items/*.png
   const SHOP_ITEMS = [
-    { id: 'battle-cold-brew', name: 'Cold Brew Tỉnh Táo', buy: 12, kind: 'atk', power: 20, desc: '+20 sát thương mỗi đòn đúng khi đánh Boss' },
-    { id: 'battle-matcha', name: 'Matcha Tập Trung', buy: 10, kind: 'heal', power: 30, desc: 'Hồi +30 HP cho bạn giữa trận Boss AI' },
-    { id: 'golden-fountain-pen', name: 'Bút Máy Hoàng Kim', buy: 18, kind: 'coin', power: 10, desc: 'Thưởng thêm +10 Xu Cafe khi hạ Boss' },
-    { id: 'streak-shield', name: 'Khiên Giữ Chuỗi', buy: 16, kind: 'heal', power: 50, desc: 'Bảo toàn +50 HP & chặn phản đòn Boss' },
-    { id: 'study-candle', name: 'Nến Học Đêm', buy: 8, kind: 'atk', power: 12, desc: '+12 sát thương trí tuệ ở Phòng Solo / Boss' },
-    { id: 'lofi-headphones', name: 'Tai Nghe Lofi', buy: 10, kind: 'coin', power: 5, desc: '+5 Xu khi chốt phiên học tập trung' },
-    { id: 'milk-tea-group-pot', name: 'Ấm Trà Sữa Nhóm', buy: 14, kind: 'atk', power: 18, desc: 'Cổ vũ tinh thần bàn nhóm (+18 sát thương)' },
-    { id: 'exp-croissant', name: 'Bánh Sừng Bò EXP', buy: 9, kind: 'heal', power: 25, desc: 'Nạp năng lượng sáng (+25 HP)' },
+    { id: 'ca-phe-sua-da', category: 'order', name: 'Cà Phê Sữa Đá', buy: 10, kind: 'atk', power: 16, desc: 'Đặc sản quán MindClock: +16 sát thương đánh Boss' },
+    { id: 'tra-dao-cam-sa', category: 'order', name: 'Trà Đào Cam Sả', buy: 9, kind: 'heal', power: 24, desc: 'Thanh mát dịu giọng: hồi +24 HP giữa trận' },
+    { id: 'soda-viet-quat', category: 'order', name: 'Soda Việt Quất', buy: 10, kind: 'heal', power: 26, desc: 'Sảng khoái tập trung: hồi +26 HP cho bạn' },
+    { id: 'banh-mi-cafe', category: 'order', name: 'Bánh Mì Kẹp Giòn', buy: 11, kind: 'heal', power: 30, desc: 'Chắc bụng học sâu: hồi +30 HP phiên sáng' },
+    { id: 'tiramisu-cup', category: 'order', name: 'Tiramisu Cacao', buy: 12, kind: 'atk', power: 18, desc: 'Ngọt dịu tỉnh táo: +18 sát thương trả lời Boss' },
+    { id: 'combo-morning-tray', category: 'order', name: 'Combo Bàn Sáng', buy: 20, kind: 'atk', power: 28, desc: 'Khay Cà phê & Croissant: +28 sát thương Boss AI' },
+    { id: 'battle-cold-brew', category: 'arena', name: 'Cold Brew Tỉnh Táo', buy: 12, kind: 'atk', power: 20, desc: '+20 sát thương mỗi đòn đúng khi đánh Boss' },
+    { id: 'battle-matcha', category: 'arena', name: 'Matcha Tập Trung', buy: 10, kind: 'heal', power: 30, desc: 'Hồi +30 HP cho bạn giữa trận Boss AI' },
+    { id: 'golden-fountain-pen', category: 'arena', name: 'Bút Máy Hoàng Kim', buy: 18, kind: 'coin', power: 10, desc: 'Thưởng thêm +10 Xu Cafe khi hạ Boss' },
+    { id: 'streak-shield', category: 'arena', name: 'Khiên Giữ Chuỗi', buy: 16, kind: 'heal', power: 50, desc: 'Bảo toàn +50 HP & chặn phản đòn Boss' },
+    { id: 'study-candle', category: 'arena', name: 'Nến Học Đêm', buy: 8, kind: 'atk', power: 12, desc: '+12 sát thương trí tuệ ở Phòng Solo / Boss' },
+    { id: 'lofi-headphones', category: 'arena', name: 'Tai Nghe Lofi', buy: 10, kind: 'coin', power: 5, desc: '+5 Xu khi chốt phiên học tập trung' },
+    { id: 'milk-tea-group-pot', category: 'order', name: 'Ấm Trà Sữa Nhóm', buy: 14, kind: 'atk', power: 18, desc: 'Cổ vũ tinh thần bàn nhóm (+18 sát thương)' },
+    { id: 'exp-croissant', category: 'order', name: 'Bánh Sừng Bò EXP', buy: 9, kind: 'heal', power: 25, desc: 'Nạp năng lượng sáng (+25 HP)' },
+    { id: 'morning-alarm-clock', category: 'arena', name: 'Chuông Thức Dậy Vàng', buy: 15, kind: 'coin', power: 8, desc: 'Thưởng thêm +8 Xu Cafe khi hoàn thành lượt' },
+    { id: 'duel-challenge-ticket', category: 'arena', name: 'Vé Thách Đấu Boss', buy: 18, kind: 'atk', power: 25, desc: '+25 sát thương phản biện trực diện Boss' },
+    { id: 'hint-feather-quill', category: 'arena', name: 'Bút Lông Gợi Ý', buy: 14, kind: 'atk', power: 22, desc: '+22 sát thương cho câu trả lời chuẩn bước' },
+    { id: 'cyan-defense-rune', category: 'arena', name: 'Ấn Ký Phòng Thủ', buy: 16, kind: 'heal', power: 45, desc: 'Tạo giáp bảo vệ, hồi +45 HP ngay lập tức' },
   ];
 
   // Dynamic 4-chapter storyline synced to logged-in user's grade & subjects
@@ -351,6 +361,7 @@
     autoTarget: null,
     pendingNpc: null,
     keys: new Set(),
+    shopFilter: 'all',
     coins: 20,
     inventory: { 'battle-cold-brew': 1 },
     activeBuffAtk: 0,
@@ -922,12 +933,21 @@
     saveEcoState();
     const grid = document.getElementById('shop-items-grid');
     if (!grid) return;
+    document.querySelectorAll('[data-shop-tab]').forEach((btn) => {
+      const active = btn.getAttribute('data-shop-tab') === (state.shopFilter || 'all');
+      btn.classList.toggle('btn--sunrise', active);
+      btn.classList.toggle('btn--outline', !active);
+    });
     grid.replaceChildren();
-    for (const item of SHOP_ITEMS) {
+    const visibleItems = SHOP_ITEMS.filter((item) => {
+      if (!state.shopFilter || state.shopFilter === 'all') return true;
+      return item.category === state.shopFilter;
+    });
+    for (const item of visibleItems) {
       const qty = state.inventory[item.id] || 0;
       const sellVal = Math.round(item.buy * 0.6);
       const card = document.createElement('div');
-      card.className = 'shop-card';
+      card.className = `shop-card${item.category === 'order' ? ' shop-card--order' : ''}`;
       const top = document.createElement('div');
       top.className = 'shop-card__top';
       const img = document.createElement('img');
@@ -1432,6 +1452,12 @@
   document.getElementById('btn-open-shop')?.addEventListener('click', () => {
     renderShop();
     document.getElementById('shop-dialog')?.showModal();
+  });
+  document.querySelectorAll('[data-shop-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.shopFilter = btn.getAttribute('data-shop-tab') || 'all';
+      renderShop();
+    });
   });
 
   document.getElementById('btn-open-story')?.addEventListener('click', () => {
@@ -2012,7 +2038,7 @@
           metaEl.textContent = `${me.alias || state.auth.email} · ${me.gradeLevel || 'THPT'} · Môn ôn: ${subjects}${goalNote}`;
         }
         const badgeImg = document.getElementById('web-equipped-badge-img');
-        if (badgeImg) badgeImg.src = `/cafe-assets/badges/${state.pickedBadgeId}.png`;
+        if (badgeImg) badgeImg.src = `/cafe-assets/badges/${state.pickedBadgeId}.png?v=t119`;
         const titleEl = document.getElementById('metric-title');
         if (titleEl) titleEl.textContent = `Danh hiệu: ${me.equippedTitleVi || 'Tân binh'}`;
 
@@ -2069,7 +2095,7 @@
       customizerBtn?.classList.add('hidden');
       createRoomBtn?.classList.add('hidden');
       const badgeImg = document.getElementById('web-equipped-badge-img');
-      if (badgeImg) badgeImg.src = '/cafe-assets/badges/tan_binh.png';
+      if (badgeImg) badgeImg.src = '/cafe-assets/badges/tan_binh.png?v=t119';
       const titleEl = document.getElementById('metric-title');
       if (titleEl) titleEl.textContent = 'Danh hiệu: Tân binh';
       ['metric-xp', 'metric-streak', 'metric-sessions'].forEach((id, i) => {
@@ -2129,7 +2155,7 @@
       btn.className = `badge-pick-btn${b.id === state.pickedBadgeId ? ' is-selected' : ''}${b.unlocked ? '' : ' is-locked'}`;
       btn.title = b.unlockRuleVi;
       const img = document.createElement('img');
-      img.src = b.assetPath || `/cafe-assets/badges/${b.id}.png`;
+      img.src = `${b.assetPath || `/cafe-assets/badges/${b.id}.png`}?v=t119`;
       img.alt = b.nameVi;
       const sp = document.createElement('span');
       sp.textContent = b.unlocked ? b.nameVi : `🔒 ${b.nameVi}`;

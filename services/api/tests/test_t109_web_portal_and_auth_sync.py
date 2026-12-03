@@ -89,13 +89,45 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert hero_jpg.status_code == 200 and len(hero_jpg.content) > 10000
         assert dl_jpg.status_code == 200 and len(dl_jpg.content) > 10000
 
-        # 5. T112: Showcase 6 Badges + 8 Items & Modal Tuỳ chỉnh Hồ sơ/Danh hiệu trên Web
-        for asset_id in [
-            '/cafe-assets/badges/tan_binh.png',
-            '/cafe-assets/badges/huyen_thoai_hoc_ba.png',
-            '/cafe-assets/items/battle-cold-brew.png',
+        # 5. T112 + T119: Showcase 6 Real Badges (>2KB), UI Menu Order Frames (>2KB) & Expanded Order/Arena Items
+        for badge_slug in [
+            'tan_binh',
+            'tho_san_binh_minh',
+            'hoc_ba_chuyen_sau',
+            'chien_than_ngat_quang',
+            'cao_thu_giai_de',
+            'huyen_thoai_hoc_ba',
         ]:
-            assert client.get(asset_id).status_code == 200
+            badge_res = client.get(f'/cafe-assets/badges/{badge_slug}.png')
+            assert badge_res.status_code == 200 and len(badge_res.content) > 2000
+
+        for ui_slug in [
+            'menu-order-board-frame',
+            'dialogue-box-frame',
+            'boss-hud-frame',
+            'order-card-frame',
+        ]:
+            ui_res = client.get(f'/cafe-assets/ui/{ui_slug}.png')
+            assert ui_res.status_code == 200 and len(ui_res.content) > 2000
+
+        for item_slug in [
+            'battle-cold-brew',
+            'ca-phe-sua-da',
+            'tra-dao-cam-sa',
+            'soda-viet-quat',
+            'banh-mi-cafe',
+            'tiramisu-cup',
+            'combo-morning-tray',
+            'order-receipt-ticket',
+            'barista-service-bell',
+            'morning-alarm-clock',
+            'duel-challenge-ticket',
+        ]:
+            item_res = client.get(f'/cafe-assets/items/{item_slug}.png')
+            assert item_res.status_code == 200 and len(item_res.content) > 2000
+
+        assert 'id="order-menu-board-frame"' in home.text
+        assert 'data-shop-tab="order"' in home.text
         for web_id in [
             'showcase-panel-badges',
             'showcase-panel-items',
@@ -146,8 +178,8 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert home.headers.get('x-frame-options') == 'DENY'
         assert 'content-security-policy' in home.headers
         assert "script-src 'self'" in home.headers['content-security-policy']
-        assert '/web/portal.css?v=t118' in home.text
-        assert '/web/portal.js?v=t118' in home.text
+        assert '/web/portal.css?v=t119' in home.text
+        assert '/web/portal.js?v=t119' in home.text
         assert 'no-store' in home.headers.get('cache-control', '')
         assert 'id="npc-subject-select"' in home.text
         assert 'Trình duyệt Web' in home.text
