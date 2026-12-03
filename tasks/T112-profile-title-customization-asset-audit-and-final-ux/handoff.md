@@ -16,4 +16,4 @@
   - `assets/cafe_v2/audio/` đã phát trên Web (`/cafe-audio/*`), chưa đóng gói trong `app/pubspec.yaml` cho Mobile.
   - `6` badge PNGs hiện tại là icon pixel nhỏ (`313–349 bytes`), chưa có bản HD vector lớn nếu muốn dùng ở banner lớn.
 - **Điểm tiếp tục chính xác:** Nếu muốn bổ sung full animation cho 8 NPC còn lại, mở `tasks/T104-cafe-v2-asset-pack-generation/plan.md` chạy tiếp từ `3.3 ms-vy-anh`; bản release iOS/Android tiếp theo chạy workflow CI trên GitHub Actions.
-- **Git:** sẽ ghi SHA sau khi commit & push lên `origin/main`.
+- **Git:** `main` -> `origin/main`, commit task `b5a3ab0` (`b5a3ab069d1468f5e4568099886ed087450756cb`).
