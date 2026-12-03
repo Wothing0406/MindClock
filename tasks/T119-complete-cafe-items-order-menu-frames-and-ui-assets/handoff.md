@@ -13,5 +13,5 @@
   - `services/api/.venv/Scripts/python.exe -m pytest -q services/api/tests/test_t109_web_portal_and_auth_sync.py services/api/tests/test_t115_real_email_and_google_auth.py services/api/tests/test_t085_profile_showcase_and_weekly_leaderboard.py services/api/tests/test_t088_release_gates.py services/api/tests/test_cafe_npc_gemini.py` (`13 passed`)
   - `flutter analyze --no-pub` (`0 issues`) & `flutter test --no-pub test/t076_mvp_hub_and_backend_auth_test.dart test/t105_lobby_roster_cafe_assets_and_combat_fx_test.dart test/t108_cafe_friend_room_and_asset_cache_test.dart test/t112_profile_title_customization_test.dart test/t115_real_email_and_google_login_test.dart` (`15/15 PASS`)
   - Live `https://api.ieltsoasis.site` (27 URLs mới): `200 OK`, `> 2KB`.
-- **Commit & Nhánh:** Đang hoàn tất commit & push lên `origin/main` (sẽ cập nhật SHA sau push).
+- **Commit & Nhánh:** `a672543` (`a67254366ea4a425c62168b9b51d2c3862546c91`) trên nhánh `main` (`origin/main`).
 - **Điểm tiếp tục chính xác:** Toàn bộ asset Item, Khung Menu Order, UI Frame và 6 Huy hiệu đã hoàn thiện trên live Web & repo Flutter; nếu tiếp tục mở rộng, có thể dùng pipeline tương tự để thay nốt 8 sprite nhân vật phụ chưa dùng ở Sảnh chính (`anh-nam-sinh`, `bac-minh-su`, `co-ha-dia`, `coach-an-dgnl`, `chi-trang-hoa`, `ms-vy-anh`, `khoi-chuyen-sinh`, `bao-thach-thuc`) trong một task riêng.
