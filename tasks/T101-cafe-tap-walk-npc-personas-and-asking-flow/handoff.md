@@ -11,4 +11,4 @@
   - `flutter test --no-pub -j 1`: **228/228 passed, 0 failed** (bao gồm `test/t101_cafe_tap_walk_npc_personas_test.dart` & `test/t097_cafe_npc_gemini_and_collision_test.dart`).
 - **Giới hạn / Chưa chạy:** Chưa test trực tiếp trên máy Android vật lý; `assets/cafe_v2/PROMPTS_T101_ASSET_PACK.md` nằm tại vùng WIP asset chờ người dùng tạo/gửi ảnh để chạy cắt sprite.
 - **Điểm tiếp tục chính xác:** Nhận ảnh từ user theo `PROMPTS_T101_ASSET_PACK.md` rồi chạy script cắt 4×4 RGBA (`build_animation_clips.py` / `export_engine.py`).
-- **Git:** Đang chuẩn bị commit & push `T101`.
+- **Git:** `origin/main` đã có commit code+docs+tests `a3326b18cac6fc4cac01d8f2db352b94792a970e` (`T101`); tiếp tục khi user gửi bộ ảnh mới theo `assets/cafe_v2/PROMPTS_T101_ASSET_PACK.md`.
