@@ -119,6 +119,8 @@
     coins: 20,
     timerRunning: false,
     timerSec: 25 * 60,
+    activeStudySessionId: null,
+    studyStartSec: 25 * 60,
     bossActive: false,
     bossIdx: 0,
     bossHp: 100,
@@ -575,12 +577,15 @@
     });
   });
 
-  document.querySelectorAll('[data-hero-map]').forEach((btn) => {
+  document.querySelectorAll('[data-hero-map], [data-hero-src]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const customSrc = btn.getAttribute('data-hero-src');
       const m = btn.getAttribute('data-hero-map');
       const heroImg = document.getElementById('hero-map-img');
-      if (heroImg) heroImg.src = `/cafe-assets/maps/${m}.png`;
-      document.querySelectorAll('[data-hero-map]').forEach((b) => {
+      if (heroImg) {
+        heroImg.src = customSrc || `/cafe-assets/maps/${m}.png`;
+      }
+      document.querySelectorAll('[data-hero-map], [data-hero-src]').forEach((b) => {
         b.classList.remove('is-active');
         b.setAttribute('aria-selected', 'false');
       });
@@ -603,20 +608,92 @@
     document.getElementById('vietsub-box').classList.add('hidden');
   });
 
-  // Focus 25p Timer
+  // Focus 25p Timer + DB Study Session sync
+  function formatTimer(sec) {
+    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+    const ss = String(sec % 60).padStart(2, '0');
+    const el = document.getElementById('hud-timer');
+    if (el) el.textContent = `${mm}:${ss}`;
+  }
+
+  async function ensureWebStudySessionStarted() {
+    if (!state.auth?.idToken || state.activeStudySessionId) return;
+    const cid = `web_${Date.now()}`;
+    const res = await fetchWithAuth('/v1/study/sessions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': cid,
+      },
+      body: JSON.stringify({
+        clientSessionId: cid,
+        taskTitle: `Ôn tập Quán Cafe (${MAPS[state.mapId]?.title || 'Sảnh Cafe'})`,
+        subjectCode: 'TOAN',
+        targetMinutes: 25,
+        focusLevel: 'standard',
+        roomMode: 'with_ai',
+        cadence: 'interval',
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      state.activeStudySessionId = data.sessionId || `srv_study_${cid}`;
+      state.activeClientSessionId = cid;
+    }
+  }
+
+  async function finishWebStudySession() {
+    if (!state.auth?.idToken) return;
+    await ensureWebStudySessionStarted();
+    const focusedSec = Math.max(60, state.studyStartSec - state.timerSec);
+    const sid = state.activeStudySessionId;
+    if (!sid) return;
+    const res = await fetchWithAuth(`/v1/study/sessions/${encodeURIComponent(sid)}/finish`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': `fin_${sid}_${focusedSec}`,
+      },
+      body: JSON.stringify({
+        clientSessionId: state.activeClientSessionId || null,
+        finalStatus: 'completed',
+        elapsedWallSeconds: focusedSec,
+        inAppFocusSeconds: focusedSec,
+        notesDone: 'Hoàn thành phiên học Quán Cafe trên trình duyệt',
+      }),
+    });
+    if (res.ok) {
+      state.activeStudySessionId = null;
+      state.timerRunning = false;
+      state.timerSec = 25 * 60;
+      formatTimer(state.timerSec);
+      const tBtn = document.getElementById('btn-timer-toggle');
+      if (tBtn) tBtn.textContent = 'Bắt đầu học';
+      playSfx('victory_fanfare.wav');
+      await syncProfileAndProgress();
+      showVietsub('Hệ thống MindClock', 'Đã chốt phiên học & đồng bộ XP lên tài khoản App!');
+    }
+  }
+
   setInterval(() => {
     if (!state.timerRunning) return;
     if (state.timerSec > 0) state.timerSec -= 1;
-    const mm = String(Math.floor(state.timerSec / 60)).padStart(2, '0');
-    const ss = String(state.timerSec % 60).padStart(2, '0');
-    const el = document.getElementById('hud-timer');
-    if (el) el.textContent = `${mm}:${ss}`;
+    formatTimer(state.timerSec);
+    if (state.timerSec === 0) {
+      state.timerRunning = false;
+      finishWebStudySession();
+    }
   }, 1000);
+
   document.getElementById('btn-timer-toggle')?.addEventListener('click', (e) => {
     ensureBgm();
     state.timerRunning = !state.timerRunning;
     e.currentTarget.textContent = state.timerRunning ? 'Tạm dừng học' : 'Bắt đầu học';
+    if (state.timerRunning && state.auth?.idToken) {
+      ensureWebStudySessionStarted();
+    }
   });
+  document.getElementById('btn-save-study')?.addEventListener('click', finishWebStudySession);
 
   // Audio sliders
   document.getElementById('slider-bgm')?.addEventListener('input', (e) => {
@@ -678,16 +755,90 @@
     errEl?.classList.add('hidden');
   }
 
+  async function refreshAccessToken() {
+    if (!state.auth?.refreshToken) return false;
+    try {
+      const res = await fetch('/v1/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: state.auth.refreshToken }),
+      });
+      if (!res.ok) return false;
+      const body = await res.json();
+      state.auth = { ...state.auth, ...body };
+      localStorage.setItem('mindclock_web_auth_v1', JSON.stringify(state.auth));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function fetchWithAuth(url, options = {}) {
+    const buildHeaders = () => ({
+      ...(options.headers || {}),
+      ...(state.auth?.idToken ? { Authorization: `Bearer ${state.auth.idToken}` } : {}),
+    });
+    let res = await fetch(url, { ...options, headers: buildHeaders() });
+    if (res.status === 401 && await refreshAccessToken()) {
+      res = await fetch(url, { ...options, headers: buildHeaders() });
+    }
+    return res;
+  }
+
+  async function syncProfileAndProgress() {
+    if (!state.auth?.idToken) return;
+    try {
+      const [meRes, progRes] = await Promise.all([
+        fetchWithAuth('/v1/me'),
+        fetchWithAuth('/v1/progress/summary'),
+      ]);
+      if (meRes.ok) {
+        const me = await meRes.json();
+        const metaEl = document.getElementById('web-profile-meta');
+        if (metaEl) {
+          const subjects = Array.isArray(me.selectedSubjects) && me.selectedSubjects.length
+            ? me.selectedSubjects.join(', ')
+            : 'Chưa chọn môn';
+          metaEl.textContent = `${me.alias || state.auth.email} · ${me.gradeLevel || 'THPT'} · Môn ôn: ${subjects}`;
+        }
+      }
+      if (progRes.ok) {
+        const p = await progRes.json();
+        const setTxt = (id, v) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = v;
+        };
+        setTxt('metric-xp', `XP: ${p.xp ?? 0}`);
+        setTxt('metric-streak', `Chuỗi: ${p.streak ?? 0} ngày`);
+        setTxt('metric-level', `Cấp ${p.level ?? 1}: ${p.levelTitleVi || 'Khởi hành'}`);
+        setTxt('metric-sessions', `Phiên sáng: ${p.completedSessions ?? 0}`);
+      }
+    } catch (_) {}
+  }
+
   function applyAuthUi() {
     const status = document.getElementById('web-account-status');
+    const meta = document.getElementById('web-profile-meta');
     const btn = document.getElementById('btn-open-auth');
+    const saveStudyBtn = document.getElementById('btn-save-study');
     if (state.auth && state.auth.idToken) {
-      if (status) status.textContent = `Đã đồng bộ App: ${state.auth.alias || state.auth.email}`;
+      if (status) status.textContent = `Đã đồng bộ tài khoản App: ${state.auth.alias || state.auth.email}`;
       if (btn) btn.textContent = `${state.auth.alias || 'Tài khoản'} · Đăng xuất`;
+      saveStudyBtn?.classList.remove('hidden');
+      syncProfileAndProgress();
       loadPublicRooms();
     } else {
-      if (status) status.textContent = 'Khách Web (chưa đồng bộ) · Vào Đăng nhập App để lưu tiến độ';
-      if (btn) btn.textContent = 'Đăng nhập App';
+      if (status) status.textContent = 'Chế độ Khách Web · Đăng nhập để đồng bộ XP, chuỗi ngày và phòng học từ App';
+      if (meta) meta.textContent = 'Tài khoản đăng ký trên Web dùng chung trực tiếp trên iOS TestFlight và Android APK.';
+      if (btn) btn.textContent = 'Đăng nhập đồng bộ';
+      saveStudyBtn?.classList.add('hidden');
+      ['metric-xp', 'metric-streak', 'metric-sessions'].forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = ['XP: —', 'Chuỗi: —', 'Phiên: —'][i];
+      });
+      const lvlEl = document.getElementById('metric-level');
+      if (lvlEl) lvlEl.textContent = 'Cấp: Tân binh';
+      loadPublicRooms();
     }
   }
 
@@ -695,14 +846,12 @@
     const listEl = document.getElementById('synced-rooms-list');
     const hintEl = document.getElementById('synced-rooms-hint');
     if (!state.auth || !state.auth.idToken) {
-      if (hintEl) hintEl.textContent = 'Đăng nhập tài khoản App để quét phòng học đang mở.';
+      if (hintEl) hintEl.textContent = 'Đăng nhập tài khoản MindClock để xem phòng học đang mở từ ứng dụng di động.';
       if (listEl) listEl.innerHTML = '';
       return;
     }
     try {
-      const res = await fetch('/v1/study-rooms/public', {
-        headers: { Authorization: `Bearer ${state.auth.idToken}` },
-      });
+      const res = await fetchWithAuth('/v1/study-rooms/public');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       const rooms = Array.isArray(data.rooms) ? data.rooms : [];

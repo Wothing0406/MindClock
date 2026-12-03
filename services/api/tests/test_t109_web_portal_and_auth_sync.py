@@ -70,10 +70,24 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert bgm_wav.status_code == 200
         assert bgm_wav.content[:4] == b'RIFF'
 
-        # 3. Chặn path traversal & tuyệt đối không lộ asset ngoài cafe_v2
+        # 3. Chặn path traversal & tuyệt đối không lộ asset ngoài cafe_v2 / web assets
         assert client.get('/cafe-assets/../pubspec.yaml').status_code == 404
         assert client.get('/cafe-assets/../../AGENTS.md').status_code == 404
         assert client.get('/cafe-audio/../manifest.json').status_code == 404
+        assert client.get('/web/assets/%2e%2e/portal.js').status_code == 404
+        assert client.get('/web/assets/..%2F..%2Fmain.py').status_code == 404
+
+        # 4. T111: HEAD requests & Banner Showcase Assets + Không lộ jargon kỹ thuật lên UI
+        assert client.head('/').status_code == 200
+        assert client.head('/download').status_code == 200
+        assert 'ExportOptions.plist' not in home.text
+        assert 'PostgreSQL JWT' not in home.text
+        assert 'ios-testflight.yml' not in dl.text
+
+        hero_jpg = client.get('/web/assets/hero-banner.jpg')
+        dl_jpg = client.get('/web/assets/download-banner.jpg')
+        assert hero_jpg.status_code == 200 and len(hero_jpg.content) > 10000
+        assert dl_jpg.status_code == 200 and len(dl_jpg.content) > 10000
 
 
 def test_t109_web_auth_syncs_with_app_api(tmp_path: Path) -> None:
@@ -89,6 +103,7 @@ def test_t109_web_auth_syncs_with_app_api(tmp_path: Path) -> None:
         )
         assert reg.status_code == 200
         token = reg.json()['idToken']
+        refresh_token = reg.json()['refreshToken']
 
         login = client.post(
             '/v1/auth/login',
@@ -100,10 +115,48 @@ def test_t109_web_auth_syncs_with_app_api(tmp_path: Path) -> None:
         assert login.status_code == 200
         assert login.json()['alias'] == 'WebPlayer109'
 
-        # Token dùng được cho phòng học app
-        rooms = client.get(
-            '/v1/study-rooms/public',
-            headers={'Authorization': f'Bearer {token}'},
+        refreshed = client.post(
+            '/v1/auth/refresh',
+            json={'refreshToken': refresh_token},
         )
+        assert refreshed.status_code == 200
+        token = refreshed.json()['idToken']
+
+        # Token dùng được cho phòng học app, profile /me, progress và ghi phiên học Web -> DB
+        headers = {'Authorization': f'Bearer {token}'}
+        me = client.get('/v1/me', headers=headers)
+        assert me.status_code == 200
+        assert me.json()['alias'] == 'WebPlayer109'
+
+        start_study = client.post(
+            '/v1/study/sessions',
+            headers={**headers, 'Idempotency-Key': 't111_web_start_1'},
+            json={
+                'clientSessionId': 'web_t111_1',
+                'taskTitle': 'Ôn Toán trên Web',
+                'subjectCode': 'TOAN',
+                'targetMinutes': 25,
+            },
+        )
+        assert start_study.status_code == 200
+        session_id = start_study.json()['sessionId']
+
+        finish_study = client.post(
+            f'/v1/study/sessions/{session_id}/finish',
+            headers={**headers, 'Idempotency-Key': 't111_web_fin_1'},
+            json={
+                'clientSessionId': 'web_t111_1',
+                'finalStatus': 'completed',
+                'elapsedWallSeconds': 300,
+                'inAppFocusSeconds': 300,
+            },
+        )
+        assert finish_study.status_code == 200
+
+        summary = client.get('/v1/progress/summary', headers=headers)
+        assert summary.status_code == 200
+        assert summary.json()['xp'] >= 0
+
+        rooms = client.get('/v1/study-rooms/public', headers=headers)
         assert rooms.status_code == 200
         assert 'rooms' in rooms.json()

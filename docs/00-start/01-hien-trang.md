@@ -1,5 +1,21 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T111: Apple Store MCP, Tối ưu iOS HIG, Web Banner Showcase, Đồng bộ CSDL & Verify Live Domain
+
+- **iOS HIG & Đồng bộ URL Production (`app/lib/`):**
+  - Sửa vi phạm contrast `error` trên nền `night` (`2.96:1` → `6.92:1`) bằng token `nightError` (`#FF7A88`), bỏ `TextScaler.noScaling` tại Arena dial/badge sang `clamp(1.0..1.35)` + nâng `fontSize: 10 → 12`, cấu hình `chipTheme` + `MaterialTapTargetSize.padded` cho `ChoiceChip`/`FilterChip` (giãn `runSpacing` ở `alarm_config_screen.dart`), thêm `MindClockTheme.dark` / `buildDarkThemeData()`, và gắn `HapticFeedback.selectionClick()` vào `MindClockPressable` (`app/lib/ui/core/widgets/mindclock_pressable.dart`).
+  - `hig_checker.py batch` tăng từ `80/100` (`2` lỗi) lên **`100/100` (`0` vi phạm)**.
+  - Cập nhật `resolveApiBaseUriFor()` trong [`app.dart`](../../app/lib/app.dart) để bản `release` tự động trỏ `https://api.ieltsoasis.site` cho cả iOS TestFlight & Android APK (debug giữ `127.0.0.1:8000` / `10.0.2.2:8000`).
+- **Apple Store Connect MCP ([`.mcp.apple-store.example.json`](../../.mcp.apple-store.example.json), [`01-ios.md`](../05-future/01-ios.md)):**
+  - Bổ sung cấu hình mẫu `cristianoaredes/mcp-apple-store` (`App Store Connect API` & `StoreKit 2`) sẵn sàng nối TestFlight khi có khóa `.p8` thật.
+- **Web Portal & Download Showcase + Đồng bộ PostgreSQL (`services/api/app/web/`, `docs/download/index.html`, `web_portal.py`, `docker-compose.yml`):**
+  - Tích hợp 2 banner thiết kế riêng (`hero-banner.jpg`, `download-banner.jpg`), làm sạch copy tiếng Việt thân thiện học sinh THPT (loại bỏ tên file/thuật ngữ nội bộ), bổ sung iOS Safari meta tags & safe-area layout.
+  - Mở rộng `portal.js` đồng bộ đầy đủ với PostgreSQL: `/v1/auth/login`, `/v1/auth/register`, `/v1/auth/refresh`, `GET /v1/me`, `GET /v1/progress/summary` (XP, cấp độ, chuỗi ngày, phiên sáng), `POST /v1/study/sessions` + `/finish`, và `/v1/study-rooms/public`.
+  - Sửa `web_portal.py`, `main.py` (`GET` + `HEAD`, giải quyết đường dẫn trong container) và `services/api/docker-compose.yml` (mount `app/assets/cafe_v2` & `assets/cafe_v2/audio`).
+- **Kiểm chứng thật (`04/12/2026`):**
+  - Đã rebuild & recreate container `api-api-1`; kiểm thử HTTPS trực tiếp trên **`https://api.ieltsoasis.site`**: `GET`/`HEAD` cho `/`, `/download`, `/web/portal.{css,js}`, `/web/assets/{hero,download}-banner.jpg`, `/cafe-assets/...`, `/cafe-audio/...`, `/download/mindclock-android.apk` (`70,540,821B`) đều `200 OK`; `/play` `307`; roundtrip Web → PostgreSQL → Mobile Login (`register`, `refresh`, `PATCH /v1/me`, `POST /v1/study/sessions` + `/finish`, `GET /v1/me`, `GET /v1/progress/summary`, `DELETE /v1/me`) **thành công 100%** (tài khoản test tạm đã cleanup).
+  - Backend `pytest`: **30 passed** (`test_t109_web_portal_and_auth_sync.py`, `test_t088_release_gates.py`, `test_auth_jwt.py`, `test_api_v1.py`, `test_product_mobile.py`). `flutter analyze --no-pub`: **0 issues**.
+
 ## Cập nhật 04/12/2026 — T110: Pipeline iOS TestFlight (macOS CI) & Duy trì Phát hành Android APK
 
 - **iOS TestFlight Pipeline ([ios-testflight.yml](../../.github/workflows/ios-testflight.yml), [ExportOptions.plist](../../app/ios/ExportOptions.plist), [Info.plist](../../app/ios/Runner/Info.plist)):**

@@ -3,9 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D1426" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MindClock" />
+  <meta name="description" content="MindClock Study Cafe — Học tập trung 2D cùng NPC & Boss ngay trên trình duyệt, đồng bộ một tài khoản với ứng dụng báo thức thử thách Android & iOS." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="MindClock Study Cafe — Dậy Đúng Giờ · Học Sâu Hơn" />
+  <meta property="og:description" content="Vào Quán Cafe 2D ôn bài cùng An Nhiên & Gia Huy trên Web, đồng bộ tiến độ với app Báo thức & To-do trên iPhone và Android." />
+  <meta property="og:image" content="/web/assets/hero-banner.jpg" />
   <meta name="page-type" content="software" />
   <meta name="site-kind" content="gaming" />
-  <title>MindClock Study Cafe — Chơi trên Web PC &amp; Tải App Báo Thức</title>
+  <title>MindClock Study Cafe — Học trên Web &amp; Tải App iOS / Android</title>
   <link rel="stylesheet" href="/web/portal.css" />
 </head>
 <body>
@@ -17,67 +26,91 @@
         <span class="brand__name">MINDCLOCK</span>
       </a>
       <nav class="nav__links" aria-label="Điều hướng chính">
-        <a href="#top">Thế giới Cafe</a>
-        <a href="#play-cafe">Chơi trên PC</a>
+        <a href="#top">Giới thiệu</a>
+        <a href="#play-cafe">Quán Cafe 2D</a>
         <a href="#roster">Nhân vật &amp; Phòng học</a>
-        <a href="#download">Tải Báo thức</a>
+        <a href="#download">Tải iOS &amp; Android</a>
       </nav>
       <div class="nav__actions">
-        <a class="btn btn--pill btn--ghost" href="#play-cafe">Mở Quán Cafe 2D</a>
+        <a class="btn btn--pill btn--ghost" href="#play-cafe">Chơi thử ngay</a>
         <button id="btn-open-auth" type="button" class="btn btn--pill btn--primary">
-          Đăng nhập App
+          Đăng nhập đồng bộ
         </button>
       </div>
     </div>
   </header>
 
   <main id="top">
-    <!-- SECTION 1: ROCKSTAR DUSK FULL-BLEED KEY ART HERO -->
+    <!-- SECTION 1: ROCKSTAR DUSK FULL-BLEED KEY ART BANNER -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero__backdrop" id="hero-backdrop">
-        <img id="hero-map-img" src="/cafe-assets/maps/cafe-main.png" alt="Sảnh Quán Cafe MindClock lúc hoàng hôn" />
+        <img
+          id="hero-map-img"
+          src="/web/assets/hero-banner.jpg"
+          alt="An Nhiên và Gia Huy cùng ôn bài tại sảnh Quán Cafe MindClock lúc bình minh"
+        />
         <div class="hero__dusk-layer" aria-hidden="true"></div>
       </div>
 
       <div class="wrap hero__grid">
         <div class="hero__copy" data-enter>
-          <p class="hero__kicker">STUDY CAFE &amp; KNOWLEDGE ARENA · GDPT 2018</p>
+          <p class="hero__kicker">BÁO THỨC THỬ THÁCH &amp; QUÁN CAFE HỌC TẬP THPT</p>
           <h1 id="hero-title" class="hero__h1">MindClock Study Cafe</h1>
           <p class="hero__sub">
-            Game nhập vai học tập 2D chơi ngay trên trình duyệt PC. Đăng nhập đồng bộ tài khoản Mobile; tải Android hoặc iOS chỉ khi bạn cần Báo thức thử thách &amp; To-do nhắc giờ.
+            Bước vào không gian học 2D ngay trên trình duyệt — hỏi bài thầy cô AI, đấu Boss kiến thức và lưu tiến độ thẳng về điện thoại. Cài app Android hoặc iOS để bật Báo thức sáng không bỏ cuộc &amp; To-do nhắc đúng giờ.
           </p>
-          <p class="hero__fact">6 nhân vật Lobby · 14 NPC giải đề · 3 Boss học tập</p>
-          <div class="hero__cta-row">
-            <a class="btn btn--pill btn--sunrise" href="#play-cafe">Chơi ngay trên Web</a>
-            <a class="btn btn--pill btn--outline" href="#download">Tải App Báo Thức</a>
+          <div class="hero__highlights">
+            <span class="hero-chip">6 Nhân vật miễn phí</span>
+            <span class="hero-chip">14 Thầy cô &amp; bạn học AI</span>
+            <span class="hero-chip">Đồng bộ Web · Android · iOS</span>
           </div>
-          <div class="hero__scenes" role="tablist" aria-label="Xem nhanh bối cảnh">
-            <button type="button" class="scene-dot is-active" data-hero-map="cafe-main" aria-selected="true">Sảnh Cafe</button>
+          <div class="hero__cta-row">
+            <a class="btn btn--pill btn--sunrise" href="#play-cafe">Vào Quán Cafe ngay</a>
+            <a class="btn btn--pill btn--outline" href="#download">Tải cho iPhone &amp; Android</a>
+          </div>
+          <div class="hero__scenes" role="tablist" aria-label="Chuyển nhanh phông nền banner">
+            <button type="button" class="scene-dot is-active" data-hero-src="/web/assets/hero-banner.jpg" aria-selected="true">Bình minh Cafe</button>
+            <button type="button" class="scene-dot" data-hero-map="cafe-main" aria-selected="false">Sảnh chính</button>
             <button type="button" class="scene-dot" data-hero-map="solo-study-room" aria-selected="false">Phòng Solo</button>
             <button type="button" class="scene-dot" data-hero-map="group-study-room" aria-selected="false">Phòng Nhóm</button>
             <button type="button" class="scene-dot" data-hero-map="boss-arena" aria-selected="false">Sân Boss</button>
           </div>
         </div>
+        <div class="hero__spacer" aria-hidden="true"></div>
+      </div>
+    </section>
 
-        <div class="hero__duo" data-enter aria-hidden="true">
-          <img class="duo-sprite duo-sprite--left" src="/cafe-assets/characters/an-nhien/idle-0.png" alt="" />
-          <img class="duo-sprite duo-sprite--right" src="/cafe-assets/characters/gia-huy/idle-0.png" alt="" />
+    <!-- SYNCED CLOUD PROFILE RIBBON -->
+    <section class="sync-strip" aria-label="Trạng thái đồng bộ tài khoản">
+      <div class="wrap">
+        <div class="sync-strip__inner" id="web-sync-profile-bar">
+          <div>
+            <p class="sync-strip__title" id="web-account-status">
+              Chế độ Khách Web · Đăng nhập để đồng bộ XP, chuỗi ngày và phòng học từ App
+            </p>
+            <p class="sync-strip__sub" id="web-profile-meta">
+              Tài khoản đăng ký trên Web dùng chung trực tiếp trên iOS TestFlight và Android APK.
+            </p>
+          </div>
+          <div class="sync-metrics" id="web-sync-metrics">
+            <span class="metric-pill" id="metric-xp">XP: —</span>
+            <span class="metric-pill" id="metric-streak">Chuỗi: —</span>
+            <span class="metric-pill" id="metric-level">Cấp: Tân binh</span>
+            <span class="metric-pill" id="metric-sessions">Phiên: —</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 2: PLAYABLE PC WEB GAME (FULL CONTROLS + NPC + BOSS MINI) -->
+    <!-- SECTION 2: PLAYABLE PC WEB GAME -->
     <section class="section section--game" id="play-cafe" aria-labelledby="game-heading">
       <div class="wrap">
         <div class="section__head">
           <div>
-            <h2 id="game-heading">Quán Cafe 2D trên PC. <span class="muted">Điều khiển đủ phím, chuột &amp; hỏi NPC.</span></h2>
+            <h2 id="game-heading">Quán Cafe 2D trên Trình duyệt. <span class="muted">Đủ phím tắt, chuột &amp; chạm.</span></h2>
             <p class="section__lead">
-              Dùng phím <strong>W A S D</strong> hoặc <strong>mũi tên</strong> (giữ <strong>Shift</strong> chạy nhanh), click chuột lên sàn để đi tới, bấm <strong>E</strong> nói chuyện NPC, <strong>1 / 2 / 3</strong> ra chiêu khi đấu Boss, <strong>M</strong> tắt/bật nhạc.
+              Di chuyển bằng <strong>W A S D</strong> hoặc <strong>phím mũi tên</strong> (giữ <strong>Shift</strong> chạy nhanh), bấm chuột lên sàn để đi tới, bấm <strong>E</strong> trò chuyện NPC, <strong>1 / 2</strong> ra chiêu đấu Boss, <strong>M</strong> bật tắt nhạc nền.
             </p>
-          </div>
-          <div class="hud-account-pill" id="web-account-status">
-            Khách Web (chưa đồng bộ) · Vào Đăng nhập App để lưu tiến độ
           </div>
         </div>
 
@@ -110,15 +143,16 @@
               <span class="stat-chip" id="hud-coins">Xu Cafe: 20</span>
               <span class="stat-chip" id="hud-timer">25:00</span>
               <button type="button" id="btn-timer-toggle" class="btn btn--sm btn--teal">Bắt đầu học</button>
+              <button type="button" id="btn-save-study" class="btn btn--sm btn--ghost hidden">Chốt phiên lên App</button>
               <button type="button" id="btn-boss-toggle" class="btn btn--sm btn--sunrise">Đấu Boss</button>
-              <button type="button" id="btn-clean-cache" class="btn btn--sm btn--outline">Dọn Cache</button>
+              <button type="button" id="btn-clean-cache" class="btn btn--sm btn--outline">Làm nhẹ bộ nhớ</button>
             </div>
           </div>
 
           <div class="game-stage-grid">
             <div class="canvas-wrap">
               <canvas id="cafe-canvas" width="960" height="540" tabindex="0" aria-label="Sân chơi MindClock Study Cafe 2D"></canvas>
-              <div class="canvas-hud-overlay" id="hud-position">Vị trí (112, 278) · Sảnh Cafe</div>
+              <div class="canvas-hud-overlay" id="hud-position">Vị trí (118, 310) · Sảnh Cafe</div>
 
               <!-- Retro Vietsub Dialogue Box -->
               <div class="vietsub-box hidden" id="vietsub-box" role="status" aria-live="polite">
@@ -155,7 +189,7 @@
 
             <aside class="controls-dock" aria-label="Bảng nút điều khiển và âm lượng">
               <div class="dpad-block">
-                <p class="dock-title">Điều khiển PC &amp; Chuột</p>
+                <p class="dock-title">Điều khiển nhanh</p>
                 <div class="dpad-grid">
                   <span></span>
                   <button type="button" id="btn-move-up" class="dpad-btn" aria-label="Đi lên (W)">↑</button>
@@ -167,17 +201,17 @@
                   <button type="button" id="btn-move-down" class="dpad-btn" aria-label="Đi xuống (S)">↓</button>
                   <button type="button" id="btn-sprint-toggle" class="dpad-btn dpad-btn--shift" aria-pressed="false" title="Chạy nhanh (Shift)">⚡</button>
                 </div>
-                <p class="dock-hint">Hoặc click trực tiếp lên sàn để tự đi tới / bấm vào NPC.</p>
+                <p class="dock-hint">Mẹo: chạm trực tiếp lên sàn hoặc nhân vật để tự bước tới nói chuyện.</p>
               </div>
 
               <div class="audio-block">
-                <p class="dock-title">Âm thanh Game (tách Báo thức)</p>
+                <p class="dock-title">Âm thanh Quán Cafe</p>
                 <label class="slider-row">
-                  <span>Nhạc nền (BGM)</span>
+                  <span>Nhạc nền Lofi</span>
                   <input id="slider-bgm" type="range" min="0" max="1" step="0.05" value="0.55" />
                 </label>
                 <label class="slider-row">
-                  <span>Hiệu ứng (SFX)</span>
+                  <span>Hiệu ứng chiêu</span>
                   <input id="slider-sfx" type="range" min="0" max="1" step="0.05" value="0.80" />
                 </label>
                 <button type="button" id="btn-audio-mute" class="btn btn--sm btn--outline btn--full">
@@ -186,8 +220,8 @@
               </div>
 
               <div class="cache-block">
-                <p class="dock-title">Trạng thái Asset &amp; Cache</p>
-                <p id="web-cache-status" class="dock-hint">Map cache: 1 texture · Tối ưu sau mỗi lượt</p>
+                <p class="dock-title">Tối ưu tài nguyên Web</p>
+                <p id="web-cache-status" class="dock-hint">Đang giữ khung hình hiện tại · Tự dọn ảnh cũ sau mỗi lượt</p>
               </div>
             </aside>
           </div>
@@ -198,93 +232,104 @@
     <!-- SECTION 3: ROSTER & SYNCED STUDY ROOMS -->
     <section class="section section--roster" id="roster" aria-labelledby="roster-heading">
       <div class="wrap">
-        <h2 id="roster-heading">6 Nhân vật Lobby &amp; Phòng học đồng bộ App.</h2>
+        <h2 id="roster-heading">6 Nhân vật đồng hành &amp; Phòng học từ App.</h2>
         <p class="section__lead">
-          Chọn nhân vật miễn phí không bán sức mạnh. Sau khi đăng nhập bằng tài khoản MindClock, phòng học công khai từ app di động hiển thị ngay tại đây.
+          Toàn bộ nhân vật đều mở khóa miễn phí — không nạp tiền để mạnh hơn. Khi đăng nhập, các phòng học nhóm bạn bè đang mở trên Android/iOS xuất hiện đồng bộ ngay bên dưới.
         </p>
 
         <div class="roster-grid">
           <article class="card roster-card" data-pick-hero="an-nhien">
             <img src="/cafe-assets/characters/an-nhien/idle-0.png" alt="An Nhiên" />
             <h3>An Nhiên</h3>
-            <p>Chiêu Sơ Đồ Tư Duy · Đạn Ngọc Teal</p>
+            <p>Chiêu Sơ Đồ Tư Duy · Chuẩn xác</p>
           </article>
           <article class="card roster-card" data-pick-hero="gia-huy">
             <img src="/cafe-assets/characters/gia-huy/idle-0.png" alt="Gia Huy" />
             <h3>Gia Huy</h3>
-            <p>Chiêu Bút Máy Tốc Ký · Tia Nắng Cam</p>
+            <p>Chiêu Bút Máy Tốc Ký · Phản xạ nhanh</p>
           </article>
           <article class="card roster-card" data-pick-hero="linh-ban-hoc">
             <img src="/cafe-assets/characters/linh-ban-hoc/idle-0.png" alt="Linh Bạn Học" />
             <h3>Linh Bạn Học</h3>
-            <p>Chiêu Hộ Thân Trà Sữa · Khiên Gánh Nhóm</p>
+            <p>Chiêu Hộ Thân Trà Sữa · Gánh nhóm</p>
           </article>
           <article class="card roster-card" data-pick-hero="anh-khoa-it">
             <img src="/cafe-assets/characters/anh-khoa-it/idle-0.png" alt="Anh Khoa IT" />
             <h3>Anh Khoa IT</h3>
-            <p>Chiêu Trace O(n) · Khối Matrix Cyan</p>
+            <p>Chiêu Trace Logic · Phá bẫy đề</p>
           </article>
           <article class="card roster-card" data-pick-hero="ong-hoa-ngu-van">
             <img src="/cafe-assets/characters/ong-hoa-ngu-van/idle-0.png" alt="Ông Hòa Hoài Cổ" />
-            <h3>Ông Hòa Hoài Cổ</h3>
-            <p>Chiêu Áng Văn Trấn Đàn · Mực Hoàng Kim</p>
+            <h3>Ông Hòa</h3>
+            <p>Chiêu Áng Văn Trấn Đàn · Chắc ý</p>
           </article>
           <article class="card roster-card" data-pick-hero="thay-kien-toan">
             <img src="/cafe-assets/characters/thay-kien-toan/idle-0.png" alt="Thầy Kiên Toán" />
             <h3>Thầy Kiên Toán</h3>
-            <p>Chiêu Cực Trị Parabol · Chùm Tọa Độ</p>
+            <p>Chiêu Cực Trị Parabol · Giải đề chuẩn</p>
           </article>
         </div>
 
         <div class="rooms-sync-panel card">
           <div class="rooms-sync-panel__head">
             <div>
-              <h3>Phòng học Bạn bè đồng bộ từ Máy chủ</h3>
-              <p id="synced-rooms-hint" class="muted-small">Đăng nhập tài khoản App để quét phòng học đang mở.</p>
+              <h3>Phòng học Bạn bè đang mở</h3>
+              <p id="synced-rooms-hint" class="muted-small">Đăng nhập tài khoản MindClock để xem phòng học đang hoạt động cùng bạn bè.</p>
             </div>
-            <button type="button" id="btn-refresh-rooms" class="btn btn--sm btn--teal">Làm mới phòng</button>
+            <button type="button" id="btn-refresh-rooms" class="btn btn--sm btn--teal">Làm mới danh sách</button>
           </div>
           <div id="synced-rooms-list" class="rooms-list"></div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 4: CLOSING & DOWNLOAD (ONLY ALARM + TO-DO REQUIRE MOBILE APP) -->
+    <!-- SECTION 4: SHOWCASE BANNER & MOBILE DOWNLOAD (IOS + ANDROID) -->
     <footer class="closing" id="download" aria-labelledby="download-heading">
       <div class="wrap">
-        <div class="download-grid">
-          <div>
-            <p class="hero__kicker">RANH GIỚI NỀN TẢNG RÕ RÀNG</p>
-            <h2 id="download-heading">Chơi Cafe trên Web. Tải App để dùng Báo thức &amp; To-do.</h2>
+        <div class="download-showcase">
+          <img
+            src="/web/assets/download-banner.jpg"
+            alt="Ứng dụng báo thức thử thách MindClock trên điện thoại lúc bình minh"
+            class="download-showcase__banner"
+          />
+          <div class="download-showcase__scrim" aria-hidden="true"></div>
+          <div class="download-showcase__content">
+            <p class="hero__kicker">TRẢI NGHIỆM TRỌN VẸN TRÊN ĐIỆN THOẠI</p>
+            <h2 id="download-heading">Chơi Cafe trên Web. Tải App để dậy đúng giờ.</h2>
             <p class="section__lead">
-              Trình duyệt PC phục vụ đăng nhập đồng bộ, học tập trung, Quán Cafe 2D và Đấu Boss. Riêng <strong>Báo thức thử thách buổi sáng</strong>, <strong>Lịch ngủ 24h</strong> và <strong>To-do TKB nhắc đúng giờ</strong> cần cài app gốc trên Android hoặc iOS để chạy bền kể cả khi khóa màn hình hoặc mất mạng.
+              Trình duyệt giúp bạn học bài, trò chuyện NPC và luyện Boss bất cứ lúc nào. Riêng <strong>Báo thức thử thách buổi sáng</strong>, <strong>Lịch ngủ 24h</strong> và <strong>To-do nhắc theo Thời khóa biểu</strong> cần cài app gốc trên Android hoặc iPhone để reo đúng giờ ngay cả khi tắt màn hình hay mất mạng.
             </p>
             <div class="download-actions">
               <a class="btn btn--pill btn--sunrise" href="/download/mindclock-android.apk">
                 Tải Android APK trực tiếp
               </a>
-              <a class="btn btn--pill btn--outline" href="https://github.com/Wothing0406/MindClock/releases" target="_blank" rel="noopener">
-                GitHub Releases (Android)
+              <a class="btn btn--pill btn--teal" href="/download">
+                Trang tải Android &amp; iOS TestFlight
               </a>
-            </div>
-          </div>
-
-          <div class="platform-cards">
-            <div class="card platform-card">
-              <h3>Android (APK trực tiếp · Update theo tag <code>v*</code>)</h3>
-              <p>Phát hành file <code>mindclock-android.apk</code> cài trực tiếp ngay không cần Play Store. Đầy đủ <code>AlarmManager</code>, chuông toàn màn hình thử thách, nút Dừng khẩn cấp 1 chạm &amp; Widget TKB.</p>
-              <a class="btn btn--sm btn--teal" href="/download">Tải &amp; hướng dẫn cài APK</a>
-            </div>
-            <div class="card platform-card">
-              <h3>iOS · TestFlight (macOS CI / Bundle <code>com.mindclock.app</code>)</h3>
-              <p>Phát hành thử qua <strong>Apple TestFlight</strong> qua workflow GitHub Actions <code>ios-testflight.yml</code> dùng <code>UNUserNotificationCenter</code> (Time-Sensitive) &amp; <code>AVAudioPlayer</code>. Sau khi nạp Apple Secrets trên GitHub, bản TestFlight tự đẩy cho tester iPhone.</p>
-              <span class="status-tag">iOS TestFlight: Đã cấu hình Xcode/ExportOptions · Đợi Apple Secrets</span>
+              <a class="btn btn--pill btn--outline" href="https://github.com/Wothing0406/MindClock/releases" target="_blank" rel="noopener">
+                Bản phát hành GitHub
+              </a>
             </div>
           </div>
         </div>
 
+        <div class="platform-cards">
+          <article class="card platform-card">
+            <span class="platform-badge platform-badge--android">Android 8.0+ · APK trực tiếp</span>
+            <h3>Cài ngay trên điện thoại Android</h3>
+            <p>Hỗ trợ báo thức chính xác ngay cả khi khóa màn hình, nút Hoãn chế độ thường, Dừng khẩn cấp 1 chạm an toàn và đồng bộ tài khoản thời gian thực.</p>
+            <a class="btn btn--sm btn--sunrise" href="/download/mindclock-android.apk">Tải mindclock-android.apk</a>
+          </article>
+          <article class="card platform-card" id="ios-download">
+            <span class="platform-badge platform-badge--ios">iPhone · Apple TestFlight</span>
+            <h3>Dùng thử sớm trên iOS (TestFlight)</h3>
+            <p>Thiết kế chuẩn Apple HIG với Dynamic Type, phản hồi rung Haptic, Thông báo Time-Sensitive và nút Dừng khẩn cấp 1 chạm. Mở lời mời TestFlight ngay khi admin cấp lượt beta trên App Store Connect.</p>
+            <a class="btn btn--sm btn--outline" href="/download#ios">Xem hướng dẫn cài iOS</a>
+          </article>
+        </div>
+
         <div class="footer-meta">
-          <span>MindClock Study Platform · Tài khoản Web &amp; App dùng chung PostgreSQL JWT</span>
+          <span>MindClock Study Platform · Đồng bộ dữ liệu an toàn giữa Web, Android &amp; iOS</span>
           <a href="#top">Lên đầu trang ↑</a>
         </div>
       </div>
@@ -294,29 +339,29 @@
   <!-- AUTH SYNC MODAL -->
   <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-dialog-title">
     <form method="dialog" id="auth-close-bar" class="auth-dialog__head">
-      <h3 id="auth-dialog-title">Đăng nhập đồng bộ App MindClock</h3>
+      <h3 id="auth-dialog-title">Đăng nhập đồng bộ MindClock</h3>
       <button type="submit" class="btn-icon" aria-label="Đóng cửa sổ đăng nhập">✕</button>
     </form>
-    <p class="auth-dialog__note">Dùng đúng Email &amp; Mật khẩu đã tạo trên app Android/iOS (hoặc đăng ký mới để dùng chung trên Web &amp; Mobile).</p>
+    <p class="auth-dialog__note">Dùng chung Email &amp; Mật khẩu trên cả Web, Android và iOS để giữ nguyên chuỗi ngày học và XP.</p>
     <div class="auth-tabs">
       <button type="button" id="tab-login" class="btn btn--sm btn--primary">Đăng nhập</button>
-      <button type="button" id="tab-register" class="btn btn--sm btn--outline">Đăng ký mới</button>
+      <button type="button" id="tab-register" class="btn btn--sm btn--outline">Tạo tài khoản mới</button>
     </div>
     <form id="auth-form" class="auth-form">
       <label class="field-col hidden" id="auth-alias-wrap">
-        <span>Biệt danh hiển thị</span>
+        <span>Biệt danh học tập</span>
         <input id="auth-alias" type="text" maxlength="32" placeholder="VD: An Nhiên 12A" />
       </label>
       <label class="field-col">
         <span>Email</span>
-        <input id="auth-email" type="email" required placeholder="hocsinh@mindclock.vn" />
+        <input id="auth-email" type="email" required autocomplete="email" placeholder="hocsinh@mindclock.vn" />
       </label>
       <label class="field-col">
-        <span>Mật khẩu (từ 8 ký tự, gồm chữ, số &amp; ký tự đặc biệt)</span>
-        <input id="auth-password" type="password" required placeholder="••••••••" />
+        <span>Mật khẩu (tối thiểu 8 ký tự: chữ hoa, thường, số &amp; ký tự đặc biệt)</span>
+        <input id="auth-password" type="password" required autocomplete="current-password" placeholder="••••••••" />
       </label>
       <p id="auth-error" class="auth-error hidden" role="alert"></p>
-      <button type="submit" id="auth-submit-btn" class="btn btn--pill btn--sunrise btn--full">Đăng nhập ngay</button>
+      <button type="submit" id="auth-submit-btn" class="btn btn--pill btn--sunrise btn--full">Đăng nhập &amp; Đồng bộ</button>
     </form>
   </dialog>
 

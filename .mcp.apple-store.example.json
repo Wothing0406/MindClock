@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "apple-store": {
+      "command": "npx",
+      "args": ["-y", "mcp-apple-store"],
+      "env": {
+        "APP_STORE_CONNECT_ISSUER_ID": "REPLACE_WITH_ISSUER_ID",
+        "APP_STORE_CONNECT_KEY_ID": "REPLACE_WITH_KEY_ID",
+        "APP_STORE_CONNECT_P8_PATH": "/absolute/path/to/AuthKey_KEYID.p8",
+        "APP_STORE_APP_ID": "REPLACE_WITH_NUMERIC_APP_ID_FOR_COM_MINDCLOCK_APP"
+      }
+    }
+  }
+}

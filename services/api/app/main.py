@@ -96,7 +96,7 @@ def create_app(
                 return candidate
         return None
 
-    @app.get('/download', response_class=HTMLResponse, include_in_schema=False)
+    @app.api_route('/download', methods=['GET', 'HEAD'], response_class=HTMLResponse, include_in_schema=False)
     def download_landing() -> HTMLResponse:
         html_path = _resolve_repo_file('docs', 'download', 'index.html')
         if html_path is not None:
@@ -111,7 +111,7 @@ def create_app(
             )
         )
 
-    @app.get('/download/mindclock-android.apk', include_in_schema=False)
+    @app.api_route('/download/mindclock-android.apk', methods=['GET', 'HEAD'], include_in_schema=False)
     def download_android_apk() -> FileResponse:
         apk_path = _resolve_repo_file('dist', 'apk', 'mindclock-android.apk')
         if apk_path is None:

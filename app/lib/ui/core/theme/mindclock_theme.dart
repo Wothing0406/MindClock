@@ -21,6 +21,7 @@ class MindClockTheme extends ThemeExtension<MindClockTheme> {
     required this.error,
     required this.outline,
     required this.onPrimary,
+    this.nightError = const Color(0xFFFF7A88),
   });
 
   static const MindClockTheme light = MindClockTheme(
@@ -38,6 +39,25 @@ class MindClockTheme extends ThemeExtension<MindClockTheme> {
     error: Color(0xFFB23A48),
     outline: Color(0xFFD7DFE5),
     onPrimary: Color(0xFFFFFFFF),
+    nightError: Color(0xFFFF7A88),
+  );
+
+  static const MindClockTheme dark = MindClockTheme(
+    paper: Color(0xFF101A30),
+    surface: Color(0xFF1C2944),
+    ink: Color(0xFFF7FAFF),
+    inkMuted: Color(0xFFB4C0D8),
+    night: Color(0xFF0A1120),
+    nightSurface: Color(0xFF152038),
+    nightText: Color(0xFFF7FAFF),
+    primary: Color(0xFF1FA6A0),
+    primarySoft: Color(0xFF16383E),
+    sunrise: Color(0xFFF4B95F),
+    sunriseSoft: Color(0xFF332718),
+    error: Color(0xFFFF7A88),
+    outline: Color(0xFF2D3C5E),
+    onPrimary: Color(0xFF0A1120),
+    nightError: Color(0xFFFF7A88),
   );
 
   final Color paper;
@@ -52,6 +72,7 @@ class MindClockTheme extends ThemeExtension<MindClockTheme> {
   final Color sunrise;
   final Color sunriseSoft;
   final Color error;
+  final Color nightError;
   final Color outline;
   final Color onPrimary;
 
@@ -126,18 +147,39 @@ class MindClockTheme extends ThemeExtension<MindClockTheme> {
         color: ink,
       );
 
-  static ThemeData buildThemeData() {
+  static ThemeData buildThemeData({Brightness brightness = Brightness.light}) {
+    final MindClockTheme palette =
+        brightness == Brightness.dark ? dark : light;
     return ThemeData(
       useMaterial3: false,
-      scaffoldBackgroundColor: light.paper,
-      canvasColor: light.paper,
+      brightness: brightness,
+      scaffoldBackgroundColor: palette.paper,
+      canvasColor: palette.paper,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      chipTheme: ChipThemeData(
+        backgroundColor: palette.paper,
+        selectedColor: palette.primarySoft,
+        secondarySelectedColor: palette.primarySoft,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        labelStyle: palette.chipLabelStyle,
+        secondaryLabelStyle: palette.chipLabelStyle.copyWith(
+          color: palette.primary,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(palette.radiusChip),
+          side: BorderSide(color: palette.outline),
+        ),
+      ),
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
       splashColor: Colors.transparent,
       hoverColor: Colors.transparent,
-      extensions: const <ThemeExtension<dynamic>>[light],
+      extensions: <ThemeExtension<dynamic>>[palette],
     );
   }
+
+  static ThemeData buildDarkThemeData() =>
+      buildThemeData(brightness: Brightness.dark);
 
   static MindClockTheme of(BuildContext context) {
     final MindClockTheme? ext = Theme.of(context).extension<MindClockTheme>();
@@ -159,6 +201,7 @@ class MindClockTheme extends ThemeExtension<MindClockTheme> {
     Color? sunrise,
     Color? sunriseSoft,
     Color? error,
+    Color? nightError,
     Color? outline,
     Color? onPrimary,
   }) {
@@ -175,6 +218,7 @@ class MindClockTheme extends ThemeExtension<MindClockTheme> {
       sunrise: sunrise ?? this.sunrise,
       sunriseSoft: sunriseSoft ?? this.sunriseSoft,
       error: error ?? this.error,
+      nightError: nightError ?? this.nightError,
       outline: outline ?? this.outline,
       onPrimary: onPrimary ?? this.onPrimary,
     );
@@ -196,6 +240,7 @@ class MindClockTheme extends ThemeExtension<MindClockTheme> {
       sunrise: Color.lerp(sunrise, other.sunrise, t)!,
       sunriseSoft: Color.lerp(sunriseSoft, other.sunriseSoft, t)!,
       error: Color.lerp(error, other.error, t)!,
+      nightError: Color.lerp(nightError, other.nightError, t)!,
       outline: Color.lerp(outline, other.outline, t)!,
       onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
     );

@@ -35,6 +35,8 @@ services:
     volumes:
       - ../../dist/apk:/app/dist/apk:ro
       - ../../docs/download:/app/docs/download:ro
+      - ../../app/assets/cafe_v2:/app/app_assets/cafe_v2:ro
+      - ../../assets/cafe_v2/audio:/app/app_assets/cafe_audio:ro
     depends_on:
       postgres:
         condition: service_healthy

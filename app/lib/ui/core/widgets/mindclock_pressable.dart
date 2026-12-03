@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/mindclock_theme.dart';
@@ -92,7 +93,12 @@ class _MindClockPressableState extends State<MindClockPressable> {
         onTapUp: interactive ? (_) => setState(() => _pressed = false) : null,
         onTapCancel:
             interactive ? () => setState(() => _pressed = false) : null,
-        onTap: interactive ? widget.onPressed : null,
+        onTap: interactive
+            ? () {
+                HapticFeedback.selectionClick();
+                widget.onPressed?.call();
+              }
+            : null,
         child: content,
       ),
     );

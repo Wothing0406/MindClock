@@ -2090,19 +2090,26 @@ class _RoundDial extends StatelessWidget {
   Widget build(BuildContext context) {
     final MindClockTheme mc = context.mc;
     final bool urgent = secondsLeft != null && secondsLeft! <= 10;
+    final TextScaler cappedScaler = MediaQuery.textScalerOf(context).clamp(
+      minScaleFactor: 1.0,
+      maxScaleFactor: 1.35,
+    );
     return Semantics(
       label: secondsLeft == null
           ? 'Lượt $roundNo, không giới hạn thời gian'
           : 'Lượt $roundNo, còn $secondsLeft giây',
       child: Container(
         key: const ValueKey<String>('arena-round-dial'),
-        width: 64,
-        height: 64,
+        constraints: const BoxConstraints(minWidth: 64, minHeight: 64),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: mc.night,
-          border: Border.all(color: urgent ? mc.error : mc.sunrise, width: 3),
+          border: Border.all(
+            color: urgent ? mc.nightError : mc.sunrise,
+            width: 3,
+          ),
         ),
         child: ExcludeSemantics(
           child: Column(
@@ -2110,15 +2117,18 @@ class _RoundDial extends StatelessWidget {
             children: <Widget>[
               Text(
                 secondsLeft == null ? '$roundNo' : '$secondsLeft',
-                textScaler: TextScaler.noScaling,
+                textScaler: cappedScaler,
                 style: mc.sectionTitleStyle.copyWith(
-                  color: urgent ? mc.error : mc.nightText,
+                  color: urgent ? mc.nightError : mc.nightText,
                 ),
               ),
               Text(
                 secondsLeft == null ? 'lượt' : 'giây',
-                textScaler: TextScaler.noScaling,
-                style: mc.captionStyle.copyWith(color: mc.sunrise, fontSize: 10),
+                textScaler: cappedScaler,
+                style: mc.captionStyle.copyWith(
+                  color: urgent ? mc.nightError : mc.sunrise,
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
@@ -2163,7 +2173,10 @@ class _AnswerCardGrid extends StatelessWidget {
                   ),
                   child: Text(
                     _letters[idx],
-                    textScaler: TextScaler.noScaling,
+                    textScaler: MediaQuery.textScalerOf(context).clamp(
+                      minScaleFactor: 1.0,
+                      maxScaleFactor: 1.35,
+                    ),
                     style: mc.bodyStrongStyle.copyWith(color: mc.sunrise),
                   ),
                 ),

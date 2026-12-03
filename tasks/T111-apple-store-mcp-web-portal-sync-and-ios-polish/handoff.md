@@ -1,0 +1,22 @@
+# Bàn giao nhiệm vụ T111
+
+- **Trạng thái cuối:** `verifying` (đã qua toàn bộ test Windows + live HTTPS `https://api.ieltsoasis.site`; chờ macOS/Apple Developer Secrets để ký & test trên iPhone TestFlight thật).
+- **Đã làm:**
+  - **iOS HIG & Release URL:** Vá contrast lỗi nền tối (`nightError` `#FF7A88` đạt `6.92:1` trên `#101A30`), bỏ `TextScaler.noScaling` ở Arena dial/cards sang `clamp(1.0..1.35)` + `fontSize: 10 -> 12`, thêm `chipTheme` padded + giãn `runSpacing` tại `alarm_config_screen.dart`, thêm `MindClockTheme.dark` / `buildDarkThemeData()`, gắn `HapticFeedback.selectionClick()` cho `MindClockPressable`, và trỏ mặc định `release` API URL sang `https://api.ieltsoasis.site`.
+  - **Apple Store MCP:** Bổ sung mẫu `.mcp.apple-store.example.json` & tài liệu `docs/05-future/01-ios.md` cho `cristianoaredes/mcp-apple-store` (chờ khóa `.p8` Apple Developer để kích hoạt).
+  - **Web Showcase, Download Server & Đồng bộ PostgreSQL:** Thiết kế & tích hợp 2 banner mới (`hero-banner.jpg`, `download-banner.jpg`), tối ưu copy tiếng Việt tự nhiên cho trang `/` & `/download`, hỗ trợ iOS Safari (`viewport-fit=cover`, `apple-mobile-web-app-*`, `safe-area-inset-*`, `HEAD` requests), đồng bộ đầy đủ `/v1/auth/{login,register,refresh}`, `/v1/me`, `/v1/progress/summary` (XP/cấp độ/chuỗi ngày/phiên sáng), `/v1/study/sessions` + `/finish`, và `/v1/study-rooms/public`.
+  - **Docker & Hosting cũ (`https://api.ieltsoasis.site`):** Sửa `web_portal.py` & `services/api/docker-compose.yml` mount `app/assets/cafe_v2` & `assets/cafe_v2/audio`, rebuild & recreate `api-api-1`, kiểm chứng live HTTPS thành công.
+- **File/code/docs thay đổi:**
+  - `app/lib/app.dart`, `app/lib/ui/core/theme/mindclock_theme.dart`, `app/lib/ui/core/widgets/mindclock_pressable.dart`, `app/lib/ui/features/arena/views/arena_screen.dart`, `app/lib/ui/features/guest_shell/views/alarm_config_screen.dart`, `app/test/t111_ios_hig_and_sync_test.dart`
+  - `services/api/docker-compose.yml`, `services/api/app/main.py`, `services/api/app/web_portal.py`, `services/api/app/web/{index.html,portal.css,portal.js}`, `services/api/app/web/assets/{hero-banner.jpg,download-banner.jpg}`, `services/api/tests/test_t109_web_portal_and_auth_sync.py`
+  - `docs/download/index.html`, `docs/05-future/01-ios.md`, `docs/00-start/01-hien-trang.md`, `.mcp.apple-store.example.json`, `tasks/T111-apple-store-mcp-web-portal-sync-and-ios-polish/*`
+- **Test đã chạy:**
+  - `hig_checker.py batch`: `100/100` (`0 violations`).
+  - `flutter analyze --no-pub`: `0 issues`.
+  - `flutter test --no-pub -j 1`: `248/248 PASS`.
+  - `pytest`: `30 passed` (`test_t109_web_portal_and_auth_sync.py`, `test_t088_release_gates.py`, `test_auth_jwt.py`, `test_api_v1.py`, `test_product_mobile.py`).
+  - Live `https://api.ieltsoasis.site` E2E (`verify_live_domain.py`): tất cả route/assets/APK `200 OK` (`/play` `307`) + DB roundtrip Web → PostgreSQL → Mobile Login + cleanup `202` thành công.
+  - `python scripts/check_docs_links.py` & `python scripts/check_task_records.py`: PASS (`916` files).
+- **Test chưa chạy/giới hạn:** `xcodebuild` / `.ipa` signing & test trên iPhone thật qua TestFlight (chưa có macOS & 6 Apple Secrets; giữ `verifying` đến khi chạy trên iPhone thật theo chuẩn `AGENTS.md`).
+- **Điểm tiếp tục chính xác:** Nạp 6 Apple Secrets trên GitHub Actions, chạy `.github/workflows/ios-testflight.yml`, kiểm chứng thực tế trên iPhone (Dynamic Type 200%, Dark Mode, VoiceOver, Dynamic Island, Time-Sensitive alarm) và gắn chứng chỉ/khóa `.p8` vào `.mcp.apple-store.example.json` nếu dùng MCP đẩy metadata App Store Connect.
+- **Git:** sẽ ghi SHA sau khi commit & push lên `origin/main`.

@@ -14,3 +14,9 @@ Flutter UI/domain/data có thể tái dùng, nhưng alarm là tích hợp OS ri�
 4. Sửa UX/copy cho khác biệt iOS, không copy màn Android hoặc web rồi gọi đủ. Mỗi giới hạn phải nói thật trước release.
 
 PvP/AI dùng chung server contract khi đủ điều kiện nhưng chỉ là nhánh sau. Nếu iOS không thể đáp ứng một AC báo thức, thu hẹp hoặc thay đổi PRD iOS rõ ràng; không ẩn khác biệt trong mock.
+
+## Tích hợp Apple Store MCP (`cristianoaredes/mcp-apple-store`) & TestFlight CI
+
+- Mẫu cấu hình MCP lưu tại [`.mcp.apple-store.example.json`](../../.mcp.apple-store.example.json) kết nối trực tiếp App Store Connect API & StoreKit 2 (`69+` tools quản lý TestFlight builds, beta groups, metadata, provisioning & App Review).
+- Khi kích hoạt ở máy phát triển có tài khoản Apple Developer, nạp `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_ID`, đường dẫn khóa `.p8` (`AuthKey_*.p8`) và `APP_STORE_APP_ID` (cho `com.mindclock.app`) — không commit khóa `.p8` hay key lên Git.
+- Pipeline CI macOS tại [`.github/workflows/ios-testflight.yml`](../../.github/workflows/ios-testflight.yml) dùng `--dart-define=MINDCLOCK_API_BASE_URL=https://api.ieltsoasis.site` (khớp mặc định release trong `app/lib/app.dart`) để đồng bộ chung PostgreSQL với Android & Web Portal.

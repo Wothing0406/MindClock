@@ -44,8 +44,9 @@ import 'ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'ui/features/personal_flow/view_models/personal_flow_view_model.dart';
 import 'ui/features/study_focus/view_models/study_focus_view_model.dart';
 
-const String _envApiBaseUrl = String.fromEnvironment('MINDCLOCK_API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:8000');
+const String _defaultProductionApiBaseUrl = 'https://api.ieltsoasis.site';
+const String _envApiBaseUrl =
+    String.fromEnvironment('MINDCLOCK_API_BASE_URL', defaultValue: '');
 const String _envFirebaseWebApiKey = String.fromEnvironment(
   'MINDCLOCK_FIREBASE_WEB_API_KEY',
   defaultValue: 'AIzaSyA3t_iZR9YuWH2zazi-6zA8PllbQ_-a90Y',
@@ -205,6 +206,7 @@ class _MindClockAppState extends State<MindClockApp> {
       title: 'MindClock',
       debugShowCheckedModeBanner: false,
       theme: MindClockTheme.buildThemeData(),
+      darkTheme: MindClockTheme.buildDarkThemeData(),
       home: MindClockShellScreen(
         viewModel: _viewModel,
         personalViewModel: _personalViewModel,
@@ -248,14 +250,37 @@ ScheduleWidgetBridge createDefaultScheduleWidgetBridge() {
   return const UnboundScheduleWidgetBridge();
 }
 
-Uri? resolveDefaultApiBaseUri() {
-  String rawUrl = _envApiBaseUrl.trim();
-  if (rawUrl == 'http://127.0.0.1:8000' &&
-      !kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.android) {
-    rawUrl = 'http://10.0.2.2:8000';
+Uri? resolveApiBaseUriFor({
+  required String envBaseUrl,
+  required bool isRelease,
+  required bool isWeb,
+  required TargetPlatform platform,
+}) {
+  final String trimmed = envBaseUrl.trim();
+  if (trimmed.isNotEmpty) {
+    if (trimmed == 'http://127.0.0.1:8000' &&
+        !isWeb &&
+        platform == TargetPlatform.android) {
+      return Uri.tryParse('http://10.0.2.2:8000');
+    }
+    return Uri.tryParse(trimmed);
   }
-  return rawUrl.isNotEmpty ? Uri.tryParse(rawUrl) : null;
+  if (isRelease) {
+    return Uri.tryParse(_defaultProductionApiBaseUrl);
+  }
+  if (!isWeb && platform == TargetPlatform.android) {
+    return Uri.tryParse('http://10.0.2.2:8000');
+  }
+  return Uri.tryParse('http://127.0.0.1:8000');
+}
+
+Uri? resolveDefaultApiBaseUri() {
+  return resolveApiBaseUriFor(
+    envBaseUrl: _envApiBaseUrl,
+    isRelease: kReleaseMode,
+    isWeb: kIsWeb,
+    platform: defaultTargetPlatform,
+  );
 }
 
 AuthSessionGateway createDefaultAuthGateway({

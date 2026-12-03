@@ -470,7 +470,7 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                     SizedBox(height: mc.space8),
                     Wrap(
                       spacing: mc.space8,
-                      runSpacing: mc.space8,
+                      runSpacing: mc.space12,
                       children: <Widget>[
                         ChoiceChip(
                           key: const ValueKey<String>('alarm-mode-normal'),
@@ -637,7 +637,7 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                     SizedBox(height: mc.space8),
                     Wrap(
                       spacing: mc.space8,
-                      runSpacing: mc.space8,
+                      runSpacing: mc.space12,
                       children: <Widget>[
                         _TimeStepChip(
                           key: const ValueKey<String>('alarm-hour-minus'),
@@ -694,7 +694,7 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                     SizedBox(height: mc.space8),
                     Wrap(
                       spacing: mc.space8,
-                      runSpacing: mc.space8,
+                      runSpacing: mc.space12,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         Text(
@@ -796,7 +796,7 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                     SizedBox(height: mc.space12),
                     Wrap(
                       spacing: mc.space8,
-                      runSpacing: mc.space8,
+                      runSpacing: mc.space12,
                       children: List<Widget>.generate(7, (int idx) {
                         final int day = idx + 1;
                         final bool selected = _repeatWeekdays.contains(day);
@@ -850,7 +850,7 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                     SizedBox(height: mc.space12),
                     Wrap(
                       spacing: mc.space8,
-                      runSpacing: mc.space8,
+                      runSpacing: mc.space12,
                       children: AlarmSoundOption.values.map((AlarmSoundOption opt) {
                         final bool selected = _soundOption == opt;
                         return MindClockPressable(
@@ -948,7 +948,7 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                   children: <Widget>[
                     Wrap(
                       spacing: mc.space8,
-                      runSpacing: mc.space8,
+                      runSpacing: mc.space12,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         Text(
