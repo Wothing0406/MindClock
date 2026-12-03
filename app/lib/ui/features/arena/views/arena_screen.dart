@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../data/debug/debug_fixture_pvp_gateway.dart';
 import '../../../../data/repositories/arena_cosmetic_store.dart';
+import '../../../../domain/cafe/cafe_asset_cache_service.dart';
 import '../../../../domain/cafe/cafe_playable_roster.dart';
 import '../../../../domain/game/combat_catalog.dart';
 import '../../../../domain/game/solo_combat_engine.dart';
@@ -118,6 +119,11 @@ class _ArenaScreenState extends State<ArenaScreen>
     _ownedCosmeticStore?.dispose();
     _answerController.dispose();
     _reasoningController.dispose();
+    CafeAssetCacheService.instance.cleanSessionCache(
+      tag: CafeAssetCacheService.tagArenaMatch,
+      trimDialogue: false,
+      releaseLiveImages: true,
+    );
     super.dispose();
   }
 
@@ -142,6 +148,11 @@ class _ArenaScreenState extends State<ArenaScreen>
     }
     if (vm.section == ArenaSection.summary) {
       _maybeAwardSoloMatchCoins(vm);
+      CafeAssetCacheService.instance.cleanSessionCache(
+        tag: CafeAssetCacheService.tagArenaMatch,
+        trimDialogue: false,
+        releaseLiveImages: true,
+      );
     }
     setState(() {});
   }
@@ -194,6 +205,10 @@ class _ArenaScreenState extends State<ArenaScreen>
       }.toList();
       for (final String path in assets) {
         if (!mounted) return;
+        CafeAssetCacheService.instance.trackAsset(
+          tag: CafeAssetCacheService.tagArenaMatch,
+          assetIdOrPath: path,
+        );
         try {
           await precacheImage(
             AssetImage(path),

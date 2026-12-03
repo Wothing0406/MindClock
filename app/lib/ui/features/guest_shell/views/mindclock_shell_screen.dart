@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../data/debug/debug_fixture_community_repository.dart';
 import '../../../../data/services/method_channel_media_picker_gateway.dart';
 import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/alarm_occurrence.dart';
@@ -27,6 +28,7 @@ import '../../cafe/views/cafe_hub_screen.dart';
 import '../../community/views/floating_mini_pet_overlay.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
+import '../../study_focus/views/study_community_sheet.dart';
 import '../../study_focus/views/study_space_screen.dart';
 import '../view_models/guest_workspace_view_model.dart';
 import 'alarm_config_screen.dart';
@@ -81,6 +83,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
     with WidgetsBindingObserver {
   _GuestFlowStage _stage = _GuestFlowStage.welcome;
   int _selectedTabIndex = 0;
+  int _studyReturnTabIndex = 0;
   StudyRoomDetail? _joinedCommunityRoom;
   String? _roomOwnerScope;
   AlarmConfig? _editingAlarm;
@@ -670,10 +673,13 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
           onRoomChanged: (room) => _joinedCommunityRoom = room,
           mediaPickerGateway:
               widget.mediaPickerGateway ?? MethodChannelMediaPickerGateway(),
+          backLabelVi: _studyReturnTabIndex == 1
+              ? 'Về Quán Cafe'
+              : (_studyReturnTabIndex == 2 ? 'Về Tôi' : 'Về Hôm nay'),
           onClose: () {
             setState(() {
               _stage = _GuestFlowStage.mainTabs;
-              _selectedTabIndex = 0;
+              _selectedTabIndex = _studyReturnTabIndex;
             });
           },
         );
@@ -717,7 +723,28 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               isAuthenticated: widget.personalViewModel.authSession.isAuthenticated,
               onUpdateCafeSettings: widget.viewModel.saveCafeSettings,
               onOpenStudySpace: widget.studyViewModel != null
-                  ? () => setState(() => _stage = _GuestFlowStage.studySpace)
+                  ? () => setState(() {
+                        _studyReturnTabIndex = 1;
+                        _stage = _GuestFlowStage.studySpace;
+                      })
+                  : null,
+              onOpenFriendRooms: widget.studyViewModel != null
+                  ? () async {
+                      final StudyRoomDetail? joined =
+                          await showStudyCommunityHub(
+                        context: context,
+                        repository: widget.communityRepository ??
+                            DebugFixtureCommunityRepository(),
+                        currentProfile: widget.viewModel.profile,
+                      );
+                      if (joined != null && mounted) {
+                        setState(() {
+                          _joinedCommunityRoom = joined;
+                          _studyReturnTabIndex = 1;
+                          _stage = _GuestFlowStage.studySpace;
+                        });
+                      }
+                    }
                   : null,
               onOpenArena: widget.arenaViewModel != null
                   ? () => setState(() => _stage = _GuestFlowStage.arena)
@@ -732,6 +759,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               onRoomJoined: (room) {
                 setState(() {
                   _joinedCommunityRoom = room;
+                  _studyReturnTabIndex = 2;
                   _stage = _GuestFlowStage.studySpace;
                 });
               },
@@ -815,7 +843,10 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                 setState(() => _stage = _GuestFlowStage.timetableProfile);
               },
               onOpenStudySpace: widget.studyViewModel != null
-                  ? () => setState(() => _stage = _GuestFlowStage.studySpace)
+                  ? () => setState(() {
+                        _studyReturnTabIndex = 0;
+                        _stage = _GuestFlowStage.studySpace;
+                      })
                   : null,
             );
         }

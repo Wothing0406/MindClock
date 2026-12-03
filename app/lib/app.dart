@@ -38,6 +38,7 @@ import 'domain/services/schedule_widget_bridge.dart';
 import 'domain/services/study_ai_gateway.dart';
 import 'domain/services/study_focus_bridge.dart';
 import 'ui/core/theme/mindclock_theme.dart';
+import 'ui/features/arena/view_models/solo_arena_view_model.dart';
 import 'ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'ui/features/personal_flow/view_models/personal_flow_view_model.dart';
@@ -70,6 +71,7 @@ class MindClockApp extends StatefulWidget {
     this.scheduleWidgetBridge,
     this.studyAiGateway,
     this.cafeNpcGateway,
+    this.arenaViewModel,
     this.studyNowProvider,
     this.enableStudyTicker = true,
   });
@@ -89,6 +91,7 @@ class MindClockApp extends StatefulWidget {
   final ScheduleWidgetBridge? scheduleWidgetBridge;
   final StudyAiGateway? studyAiGateway;
   final CafeNpcGateway? cafeNpcGateway;
+  final SoloArenaViewModel? arenaViewModel;
   final DateTime Function()? studyNowProvider;
   final bool enableStudyTicker;
 
@@ -100,6 +103,7 @@ class _MindClockAppState extends State<MindClockApp> {
   late final GuestWorkspaceViewModel _viewModel;
   late final PersonalFlowViewModel _personalViewModel;
   late final StudyFocusViewModel _studyFocusViewModel;
+  late final SoloArenaViewModel _arenaViewModel;
   late final CommunityRepository _communityRepository;
   late final PvpGateway _pvpGateway;
   late final CafeNpcGateway _cafeNpcGateway;
@@ -163,6 +167,8 @@ class _MindClockAppState extends State<MindClockApp> {
       enablePeriodicTicker: widget.enableStudyTicker,
       onStudyXpSynced: () => _personalViewModel.refreshProgressAndHistory(),
     );
+    _arenaViewModel = widget.arenaViewModel ??
+        SoloArenaViewModel(enableRoundTimer: widget.enableStudyTicker);
     _initializeAll();
   }
 
@@ -187,6 +193,9 @@ class _MindClockAppState extends State<MindClockApp> {
     _viewModel.dispose();
     _personalViewModel.dispose();
     _studyFocusViewModel.dispose();
+    if (widget.arenaViewModel == null) {
+      _arenaViewModel.dispose();
+    }
     super.dispose();
   }
 
@@ -200,6 +209,7 @@ class _MindClockAppState extends State<MindClockApp> {
         viewModel: _viewModel,
         personalViewModel: _personalViewModel,
         studyViewModel: _studyFocusViewModel,
+        arenaViewModel: _arenaViewModel,
         communityRepository: _communityRepository,
         pvpGateway: _pvpGateway,
         cafeNpcGateway: _cafeNpcGateway,

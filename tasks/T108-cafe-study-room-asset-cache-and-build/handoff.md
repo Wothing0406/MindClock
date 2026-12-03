@@ -1,0 +1,26 @@
+# Bàn giao nhiệm vụ T108
+
+- **Trạng thái cuối:** `verifying`
+- **Đã làm:**
+  - Hoàn thiện luồng Quán Cafe → Phòng học & Phòng bạn bè 1 chạm (`cafe-open-friend-rooms` → `StudyCommunitySheet` → `StudySpaceScreen` nhánh `Học cùng bạn`, quay lại đúng tab xuất phát via `_studyReturnTabIndex`).
+  - Thêm ô tìm kiếm phòng công khai `community-room-search-input` (lọc theo tên phòng, mã `roomCode`, chủ phòng `ownerAlias`, môn) và hiển thị `Mã <roomCode>` trên mỗi thẻ phòng.
+  - Sửa thiếu `SoloArenaViewModel` trong `MindClockApp` (`app/lib/app.dart`) để build APK thật mở được Đấu trường từ Quán Cafe.
+  - Tạo `CafeAssetCacheService` + `CafeRealtimeDialogueService.trimAfterTurn` quản lý Asset ID (`map:/hero:/boss:/item:/badge:/companion:`) và dọn `imageCache` + speech/audio/nháp ảnh sau mỗi phiên học, đổi map hoặc rời Đấu trường.
+- **File/code/docs thay đổi:**
+  - `app/lib/domain/cafe/cafe_asset_cache_service.dart`
+  - `app/lib/domain/services/cafe_realtime_dialogue_service.dart`
+  - `app/lib/app.dart`
+  - `app/lib/ui/features/guest_shell/views/mindclock_shell_screen.dart`
+  - `app/lib/ui/features/cafe/views/{cafe_hub_screen.dart,cafe_playable_canvas.dart}`
+  - `app/lib/ui/features/study_focus/views/{study_space_screen.dart,study_community_sheet.dart}`
+  - `app/lib/ui/features/arena/views/arena_screen.dart`
+  - `app/test/t108_cafe_friend_room_and_asset_cache_test.dart`
+  - `docs/00-start/01-hien-trang.md`, `tasks/T108-cafe-study-room-asset-cache-and-build/*`
+- **Test đã chạy:**
+  - `flutter analyze --no-pub` → `No issues found!`
+  - `flutter test --no-pub -j 1` → **242/242 PASS, 0 failed** (`04/12/2026`)
+  - `services\api\.venv\Scripts\python.exe -m pytest -q tests/test_cafe_npc_gemini.py tests/test_community_rooms_and_friends.py tests/test_pvp_matchmaking.py tests/test_room_settings.py` → **14 passed, 1 skipped**
+  - `flutter build apk --debug --no-pub` → **`app\build\app\outputs\flutter-apk\app-debug.apk`** (`166,002,071` bytes)
+- **Test chưa chạy/giới hạn:** Không có thiết bị/emulator Android gắn qua `adb` để cài APK chạy E2E vật lý; container `api-api-1` (`http://127.0.0.1:8000`) đang chạy image cũ hơn (`69` paths, chưa rebuild cụm `/v1/cafe/*`).
+- **Điểm tiếp tục chính xác:** Push commit `T108` lên `origin/main` và ghi SHA xác minh (nếu muốn test toàn bộ Quán Cafe trên `api-api-1` thật thì rebuild Docker `services/api` và cài `app-debug.apk` lên máy Android thật qua `adb install -r`).
+- **Git:** Chuẩn bị commit & push `T108`.

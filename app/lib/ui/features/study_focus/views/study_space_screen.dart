@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../data/debug/debug_fixture_community_repository.dart';
+import '../../../../domain/cafe/cafe_asset_cache_service.dart';
 import '../../../../data/services/method_channel_media_picker_gateway.dart';
 import '../../../../data/services/method_channel_study_speech_gateway.dart';
 import '../../../../data/services/method_channel_study_voice_input.dart';
@@ -46,6 +49,7 @@ class StudySpaceScreen extends StatefulWidget {
     this.onRoomChanged,
     this.speechGateway,
     this.voiceInputGateway,
+    this.backLabelVi = 'Về Hôm nay',
   });
 
   final GuestWorkspaceViewModel guestViewModel;
@@ -57,6 +61,7 @@ class StudySpaceScreen extends StatefulWidget {
   final ValueChanged<StudyRoomDetail?>? onRoomChanged;
   final StudySpeechGateway? speechGateway;
   final StudyVoiceInputGateway? voiceInputGateway;
+  final String backLabelVi;
 
   @override
   State<StudySpaceScreen> createState() => _StudySpaceScreenState();
@@ -295,6 +300,25 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
     _roomVm.setForeground(state == AppLifecycleState.resumed);
   }
 
+  void _cleanStudyTurnCache({bool resetUiFields = true}) {
+    _speech.stop();
+    if (_ambientAudioPlaying) {
+      unawaited(_mediaPicker.stopAudioPreview());
+    }
+    CafeAssetCacheService.instance.cleanSessionCache(
+      tag: CafeAssetCacheService.tagStudyRoom,
+      releaseLiveImages: true,
+    );
+    if (!resetUiFields || !mounted) return;
+    setState(() {
+      _ambientAudioPlaying = false;
+      _attachedQuestionPhotoName = null;
+      _photoInputMessageVi = null;
+      _microCheckPickedIndex = null;
+      _aiInputController.clear();
+    });
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -303,9 +327,7 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
     _speech.dispose();
     _roomVm.removeListener(_onRoomState);
     _roomVm.dispose();
-    if (_ambientAudioPlaying) {
-      _mediaPicker.stopAudioPreview();
-    }
+    _cleanStudyTurnCache(resetUiFields: false);
     _customTaskController.dispose();
     _doneController.dispose();
     _stuckController.dispose();
@@ -623,7 +645,7 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
                           style: mc.screenTitleStyle),
                       MindClockButton(
                         key: const ValueKey<String>('study-space-back'),
-                        label: 'Về Hôm nay',
+                        label: widget.backLabelVi,
                         variant: MindClockButtonVariant.subtle,
                         expand: false,
                         onPressed: widget.onClose,
@@ -1791,8 +1813,11 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
             padding: EdgeInsets.all(mc.space12),
             decoration: BoxDecoration(
               color: mc.paper,
-              image: const DecorationImage(
-                  image: AssetImage('assets/companions/study-corner.webp'),
+              image: DecorationImage(
+                  image: CafeAssetCacheService.instance.imageProvider(
+                    'companion:study-corner.webp',
+                    tag: CafeAssetCacheService.tagStudyRoom,
+                  )!,
                   fit: BoxFit.cover),
               borderRadius: BorderRadius.circular(mc.radiusControl),
             ),
@@ -2142,6 +2167,7 @@ class _StudySpaceScreenState extends State<StudySpaceScreen>
               }
               _doneController.clear();
               _stuckController.clear();
+              _cleanStudyTurnCache();
             },
           ),
           SizedBox(height: mc.space12),

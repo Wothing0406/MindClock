@@ -29,6 +29,24 @@ class CafeRealtimeDialogueService {
     return '$npcId|$subj|$grade|$scenario';
   }
 
+  /// Cắt gọn cache thoại AI sau mỗi lượt chơi/phòng học để tránh phình RAM.
+  int trimAfterTurn({int maxEntries = 24}) {
+    final int safeCap = maxEntries < 0 ? 0 : maxEntries;
+    if (_pool.length <= safeCap) return 0;
+    int removed = 0;
+    final List<String> keys = _pool.keys.toList(growable: false);
+    for (int i = 0; i < keys.length - safeCap; i++) {
+      final String k = keys[i];
+      _pool.remove(k);
+      _cursor.remove(k);
+      removed += 1;
+    }
+    if (_warmedKeys.length > safeCap) {
+      _warmedKeys.clear();
+    }
+    return removed;
+  }
+
   /// Xóa cache trong RAM (dùng cho unit/widget test).
   void clearCacheForTest() {
     _pool.clear();

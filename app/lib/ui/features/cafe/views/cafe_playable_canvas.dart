@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
+import '../../../../domain/cafe/cafe_asset_cache_service.dart';
 import '../../../../domain/cafe/cafe_map_spec.dart';
 import '../../../../domain/cafe/cafe_movement_engine.dart';
 import '../../../../domain/cafe/cafe_playable_roster.dart';
@@ -77,6 +78,8 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     _holdTimer?.cancel();
     _autoWalkTimer?.cancel();
     _keyboardFocusNode.dispose();
+    CafeAssetCacheService.instance
+        .cleanSessionCache(tag: CafeAssetCacheService.tagCafeMap);
     super.dispose();
   }
 
@@ -105,6 +108,16 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   }
 
   void _spawnAt(String mapId, String spawnId, {String? portalLatchId}) {
+    if (_currentMap.id != mapId) {
+      CafeAssetCacheService.instance.cleanSessionCache(
+        tag: CafeAssetCacheService.tagCafeMap,
+        trimDialogue: false,
+      );
+    }
+    CafeAssetCacheService.instance.trackAsset(
+      tag: CafeAssetCacheService.tagCafeMap,
+      assetIdOrPath: 'map:$mapId',
+    );
     final CafeMapSpec map = CafeMapsCatalog.byId(mapId);
     final CafeSpawn spawn = map.spawnById(spawnId);
     _currentMap = map;

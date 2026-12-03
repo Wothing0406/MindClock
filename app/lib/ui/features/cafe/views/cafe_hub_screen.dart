@@ -32,6 +32,7 @@ class CafeHubScreen extends StatelessWidget {
     this.isAuthenticated = false,
     this.onUpdateCafeSettings,
     this.onOpenStudySpace,
+    this.onOpenFriendRooms,
     this.onOpenArena,
     this.onOpenSettingsTab,
   });
@@ -45,6 +46,7 @@ class CafeHubScreen extends StatelessWidget {
   final bool isAuthenticated;
   final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
   final VoidCallback? onOpenStudySpace;
+  final VoidCallback? onOpenFriendRooms;
   final VoidCallback? onOpenArena;
   final VoidCallback? onOpenSettingsTab;
 
@@ -146,6 +148,16 @@ class CafeHubScreen extends StatelessWidget {
                   icon: MindClockIconKind.play,
                   onPressed: onOpenStudySpace,
                 ),
+                if (onOpenFriendRooms != null) ...<Widget>[
+                  SizedBox(height: mc.space8),
+                  MindClockButton(
+                    key: const ValueKey<String>('cafe-open-friend-rooms'),
+                    label: 'Tìm & Vào phòng học bạn bè',
+                    icon: MindClockIconKind.user,
+                    variant: MindClockButtonVariant.secondary,
+                    onPressed: onOpenFriendRooms,
+                  ),
+                ],
               ],
             ),
           ),

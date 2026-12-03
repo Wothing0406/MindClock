@@ -1,5 +1,21 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T108: Tối ưu Quán Cafe vào Phòng Bạn bè, Asset ID Cache Cleanup & Build APK
+
+- **Luồng 1 chạm từ Quán Cafe vào Phòng học & Phòng bạn bè (`CafeHubScreen` + `MindClockShellScreen` + `StudyCommunitySheet`):**
+  - Bổ sung nút **`Tìm & Vào phòng học bạn bè`** (`cafe-open-friend-rooms`) ngay thẻ đầu `CafeHubScreen` mở thẳng `showStudyCommunityHub`, tham gia xong nhảy thẳng vào `StudySpaceScreen` ở nhánh `Học cùng bạn` và bấm quay lại trở về đúng tab xuất phát (`_studyReturnTabIndex`: `Quán Cafe`, `Tôi` hoặc `Hôm nay`).
+  - Bổ sung ô **`community-room-search-input`** lọc trực tiếp phòng công khai theo tên phòng, mã mời (`roomCode`) hoặc tên chủ phòng (`ownerAlias`) kèm hiển thị `Mã <roomCode>` trên từng thẻ phòng.
+  - Sửa lỗi production tại [`app.dart`](../../app/lib/app.dart) khi `MindClockApp` chưa khởi tạo `SoloArenaViewModel`, giúp nút mở Đấu trường từ Quán Cafe hoạt động trên build APK thật.
+- **Chuẩn Asset ID & Dọn cache sau mỗi lượt chơi/phòng học (`CafeAssetCacheService` + `CafeRealtimeDialogueService.trimAfterTurn`):**
+  - Định danh rõ ràng qua prefix `map:<id>`, `hero:<id>[:cast|walk:<0..3>]`, `boss:<id>`, `item:<id>`, `badge:<id>`, `companion:<file>` và gom `imageProvider`/`trackAsset` theo tag phiên (`cafe_map`, `study_room`, `arena_match`).
+  - Khi đổi map Cafe, bấm lưu/hoàn thành phiên học ở `StudySpaceScreen` (kèm tắt speech/audio & xóa ảnh nháp tạm) hoặc kết thúc/rời `ArenaScreen`, hệ thống evict đúng các tracked assets trong `PaintingBinding.instance.imageCache` (giữ trần `40 MiB`), gọi `clearLiveImages()` khi đóng màn nặng và cắt gọn pool thoại AI về tối đa `24` entries.
+- **Kết quả kiểm chứng thật (Windows + Docker, `04/12/2026`):**
+  - `flutter analyze --no-pub`: **0 issues** (`No issues found!`).
+  - `flutter test --no-pub -j 1`: **242/242 PASS, 0 failed** (gồm `4/4` test `T108`, `6/6` `T068`).
+  - `services/api` `.venv\Scripts\python.exe -m pytest -q tests/test_cafe_npc_gemini.py tests/test_community_rooms_and_friends.py tests/test_pvp_matchmaking.py tests/test_room_settings.py`: **14 passed, 1 skipped** (`TEST_POSTGRES_URL` chưa set trên shell ngoài).
+  - Build APK thật: `flutter build apk --debug --no-pub` → **`app\build\app\outputs\flutter-apk\app-debug.apk`** (`166,002,071` bytes, ~`158.31 MB`).
+  - `api-api-1` + `api-postgres-1` Docker đang chạy `MindClock API v1` (`69` paths tại `http://127.0.0.1:8000`, sẵn `/v1/study-rooms/*`, `/v1/pvp/*`, `/v1/health`; lưu ý image container hiện tại chưa build lại cụm `/v1/cafe/npcs` của `T097`–`T103` nên trả `404` cho `/v1/cafe/*`), chưa có thiết bị/emulator Android kết nối `adb` trong phiên này.
+
 ## Cập nhật 04/12/2026 — T105: Bộ chọn 6 Nhân vật Lobby, Sync Asset `cafe_v2` & Hiệu ứng Bắn Chiêu Đấu trường
 
 - **Đóng gói Asset sạch `cafe_v2` vào Flutter runtime (`app/assets/cafe_v2/` + `app/pubspec.yaml`):** Sync đầy đủ `19` nhân vật & boss (`11` bộ sprite cắt RGBA `frames_src/` + `8` NPC rig `idle-0.png`), `5` bản đồ (`cafe-main`, `solo-study-room`, `group-study-room`, `boss-arena`, `challenge-sanctuary`), `16` vật phẩm/đồ uống & đạo cụ chiêu, và `6` huy hiệu danh hiệu/rank. Bổ sung `CafePlayableRoster` (`cafe_playable_roster.dart`) ánh xạ thống nhất giữa ID Lobby Quán Cafe và vai đấu trường.

@@ -594,6 +594,7 @@ class _StudyCommunityHubBodyState extends State<_StudyCommunityHubBody> {
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _roomTitleController = TextEditingController();
   final TextEditingController _roomCodeController = TextEditingController();
+  final TextEditingController _roomSearchController = TextEditingController();
   int _newRoomMaxMembers = 4;
   String? _roomSubjectFilter;
   String? _roomGradeFilter;
@@ -631,6 +632,7 @@ class _StudyCommunityHubBodyState extends State<_StudyCommunityHubBody> {
     _searchController.dispose();
     _roomTitleController.dispose();
     _roomCodeController.dispose();
+    _roomSearchController.dispose();
     super.dispose();
   }
 
@@ -894,6 +896,15 @@ class _StudyCommunityHubBodyState extends State<_StudyCommunityHubBody> {
               child: MindClockStatusPill(
                   label: 'Chỉ phòng còn chỗ', accentWarm: _onlyAvailableRooms)),
         ]),
+        SizedBox(height: mc.space12),
+        TextField(
+          key: const ValueKey<String>('community-room-search-input'),
+          controller: _roomSearchController,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(
+            labelText: 'Tìm phòng theo tên, mã hoặc chủ phòng',
+          ),
+        ),
         SizedBox(height: mc.space16),
         Text('Vào bằng mã phòng', style: mc.bodyStrongStyle),
         SizedBox(height: mc.space8),
@@ -1075,25 +1086,41 @@ class _StudyCommunityHubBodyState extends State<_StudyCommunityHubBody> {
         SizedBox(height: mc.space16),
         Text('Phòng học công khai đang mở', style: mc.bodyStrongStyle),
         SizedBox(height: mc.space8),
-        if (_publicRooms
-            .where((r) => !_onlyAvailableRooms || r.memberCount < r.maxMembers)
-            .isEmpty)
-          const MindClockNoticeBanner(
-            message:
-                'Chưa có phòng phù hợp bộ lọc. Bạn có thể đổi bộ lọc hoặc tạo phòng mới.',
-            isWarm: false,
-          )
-        else
-          ..._publicRooms
-              .where(
-                  (r) => !_onlyAvailableRooms || r.memberCount < r.maxMembers)
-              .map(
-                (PublicStudyRoomSummary r) => _RoomTile(
-                  room: r,
-                  isHighlighted: false,
-                  onJoin: () => _joinAndEnterRoom(r.roomId),
-                ),
-              ),
+        Builder(builder: (BuildContext context) {
+          final String q = _roomSearchController.text.trim().toLowerCase();
+          final List<PublicStudyRoomSummary> filteredRooms = _publicRooms
+              .where((PublicStudyRoomSummary r) {
+                if (_onlyAvailableRooms && r.memberCount >= r.maxMembers) {
+                  return false;
+                }
+                if (q.isEmpty) return true;
+                return r.title.toLowerCase().contains(q) ||
+                    r.roomCode.toLowerCase().contains(q) ||
+                    r.ownerAlias.toLowerCase().contains(q) ||
+                    SubjectCatalog.nameFor(r.subjectCode)
+                        .toLowerCase()
+                        .contains(q);
+              })
+              .toList(growable: false);
+          if (filteredRooms.isEmpty) {
+            return const MindClockNoticeBanner(
+              message:
+                  'Chưa có phòng phù hợp từ khóa/bộ lọc. Bạn có thể đổi từ khóa hoặc tạo phòng mới.',
+              isWarm: false,
+            );
+          }
+          return Column(
+            children: filteredRooms
+                .map(
+                  (PublicStudyRoomSummary r) => _RoomTile(
+                    room: r,
+                    isHighlighted: false,
+                    onJoin: () => _joinAndEnterRoom(r.roomId),
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }),
       ],
     );
   }
@@ -1260,7 +1287,7 @@ class _RoomTile extends StatelessWidget {
             ),
             SizedBox(height: mc.space4),
             Text(
-              '${SubjectCatalog.nameFor(room.subjectCode)} · ${room.gradeLevel} · ${room.targetLevelLabelVi} · Chủ phòng: ${room.ownerAlias}',
+              '${SubjectCatalog.nameFor(room.subjectCode)} · ${room.gradeLevel} · ${room.targetLevelLabelVi} · Mã ${room.roomCode} · Chủ phòng: ${room.ownerAlias}',
               style: mc.captionStyle,
             ),
             if (room.matchReasonVi != null) ...<Widget>[
