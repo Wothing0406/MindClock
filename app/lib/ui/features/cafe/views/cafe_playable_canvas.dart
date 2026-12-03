@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
 import '../../../../domain/cafe/cafe_map_spec.dart';
 import '../../../../domain/cafe/cafe_movement_engine.dart';
+import '../../../../domain/cafe/cafe_playable_roster.dart';
 import '../../../../domain/models/cafe_npc_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
@@ -56,6 +57,11 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   Offset? _autoWalkTarget;
   CafeNpcActor? _pendingTalkTargetNpc;
   int _stalledTicks = 0;
+  int _walkTick = 0;
+
+  void _advanceWalkStep() {
+    _walkTick = (_walkTick + 1) % 4;
+  }
   double _holdDx = 0;
   double _holdDy = 0;
 
@@ -140,6 +146,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
       map: _currentMap,
     );
     setState(() {
+      _advanceWalkStep();
       if (outcome.triggeredPortal != null) {
         final CafePortal portal = outcome.triggeredPortal!;
         _portalBannerVi = 'Đã qua cổng: ${portal.labelVi}';
@@ -410,10 +417,9 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   @override
   Widget build(BuildContext context) {
     final MindClockTheme mc = context.mc;
-    final String avatarName =
-        widget.cafeSettings.cafeCharacterId == 'gia-huy'
-            ? 'Gia Huy'
-            : 'An Nhiên';
+    final CafePlayableCharacter activeHero =
+        CafePlayableRoster.byId(widget.cafeSettings.cafeCharacterId);
+    final String avatarName = activeHero.nameVi;
     final CafeNpcActor? nearbyNpc = _lastOutcome.nearbyNpc;
 
     return MindClockCard(
@@ -504,17 +510,83 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                           color: mc.paper,
                           border: Border.all(color: mc.outline, width: 1.5),
                         ),
-                        child: CustomPaint(
-                          painter: _CafeStagePainter(
-                            map: _currentMap,
-                            actor: _actor,
-                            avatarName: avatarName,
-                            nearbyNpcId: nearbyNpc?.npcId,
-                            autoWalkTarget: _autoWalkTarget,
-                            showHitboxes: _showHitboxes,
-                            theme: mc,
-                          ),
-                          child: const SizedBox.expand(),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: <Widget>[
+                            Positioned.fill(
+                              child: Opacity(
+                                opacity: 0.34,
+                                child: Image.asset(
+                                  CafePlayableRoster.mapAssetFor(
+                                      _currentMap.id),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                            ),
+                            CustomPaint(
+                              painter: _CafeStagePainter(
+                                map: _currentMap,
+                                actor: _actor,
+                                avatarName: avatarName,
+                                nearbyNpcId: nearbyNpc?.npcId,
+                                autoWalkTarget: _autoWalkTarget,
+                                showHitboxes: _showHitboxes,
+                                theme: mc,
+                              ),
+                              child: const SizedBox.expand(),
+                            ),
+                            for (final CafeNpcActor npc in _currentMap.npcs)
+                              Positioned(
+                                left: (npc.x / _currentMap.width) *
+                                        stageSize.width -
+                                    16,
+                                top: (npc.y / _currentMap.height) *
+                                        stageSize.height -
+                                    22,
+                                width: 32,
+                                height: 32,
+                                child: IgnorePointer(
+                                  child: Image.asset(
+                                    CafePlayableRoster.spriteAssetForNpcOrActor(
+                                      npc.npcId,
+                                    ),
+                                    fit: BoxFit.contain,
+                                    filterQuality: FilterQuality.none,
+                                    errorBuilder: (_, __, ___) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                ),
+                              ),
+                            Positioned(
+                              left: (_actor.x / _currentMap.width) *
+                                      stageSize.width -
+                                  18,
+                              top: (_actor.y / _currentMap.height) *
+                                      stageSize.height -
+                                  24,
+                              width: 36,
+                              height: 36,
+                              child: IgnorePointer(
+                                child: Transform.flip(
+                                  flipX: _actor.facing == 'west',
+                                  child: Image.asset(
+                                    CafePlayableRoster.spriteAssetForNpcOrActor(
+                                      activeHero.id,
+                                      walkStep: _actor.animState == 'walk'
+                                          ? _walkTick
+                                          : 0,
+                                    ),
+                                    fit: BoxFit.contain,
+                                    filterQuality: FilterQuality.none,
+                                    errorBuilder: (_, __, ___) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

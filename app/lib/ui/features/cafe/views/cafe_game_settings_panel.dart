@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../domain/cafe/cafe_playable_roster.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
@@ -214,30 +215,25 @@ class CafeGameSettingsPanel extends StatelessWidget {
           Wrap(
             spacing: mc.space8,
             runSpacing: mc.space8,
-            children: <Widget>[
-              MindClockButton(
-                key: const ValueKey<String>('me-cafe-char-an-nhien'),
-                label: 'An Nhiên (Nữ)',
-                variant: settings.cafeCharacterId == 'an-nhien'
+            children: CafePlayableRoster.playableCharacters
+                .map((CafePlayableCharacter c) {
+              final bool selected =
+                  CafePlayableRoster.normalizeCharacterId(
+                        settings.cafeCharacterId,
+                      ) ==
+                      c.id;
+              return MindClockButton(
+                key: ValueKey<String>('me-cafe-char-${c.id}'),
+                label: c.shortLabelVi,
+                variant: selected
                     ? MindClockButtonVariant.primary
                     : MindClockButtonVariant.secondary,
                 expand: false,
                 onPressed: () => onChanged(
-                  settings.copyWith(cafeCharacterId: 'an-nhien'),
+                  settings.copyWith(cafeCharacterId: c.id),
                 ),
-              ),
-              MindClockButton(
-                key: const ValueKey<String>('me-cafe-char-gia-huy'),
-                label: 'Gia Huy (Nam)',
-                variant: settings.cafeCharacterId == 'gia-huy'
-                    ? MindClockButtonVariant.primary
-                    : MindClockButtonVariant.secondary,
-                expand: false,
-                onPressed: () => onChanged(
-                  settings.copyWith(cafeCharacterId: 'gia-huy'),
-                ),
-              ),
-            ],
+              );
+            }).toList(),
           ),
           if (extraFooter != null) ...<Widget>[
             SizedBox(height: mc.space12),

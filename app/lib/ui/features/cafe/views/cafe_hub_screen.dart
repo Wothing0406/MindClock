@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
 import '../../../../domain/cafe/cafe_map_spec.dart';
+import '../../../../domain/cafe/cafe_playable_roster.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_focus_models.dart';
@@ -31,6 +32,7 @@ class CafeHubScreen extends StatelessWidget {
     this.isAuthenticated = false,
     this.onUpdateCafeSettings,
     this.onOpenStudySpace,
+    this.onOpenArena,
     this.onOpenSettingsTab,
   });
 
@@ -43,6 +45,7 @@ class CafeHubScreen extends StatelessWidget {
   final bool isAuthenticated;
   final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
   final VoidCallback? onOpenStudySpace;
+  final VoidCallback? onOpenArena;
   final VoidCallback? onOpenSettingsTab;
 
   String _qualityLabelVi(String q) => switch (q) {
@@ -52,7 +55,7 @@ class CafeHubScreen extends StatelessWidget {
       };
 
   String _characterLabelVi(String id) =>
-      id == 'gia-huy' ? 'Gia Huy (Nam)' : 'An Nhiên (Nữ)';
+      CafePlayableRoster.byId(id).shortLabelVi;
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +150,16 @@ class CafeHubScreen extends StatelessWidget {
             ),
           ),
           SizedBox(height: mc.space16),
+          _CafeLobbyRosterCard(
+            cafeSettings: cafeSettings,
+            onSelectCharacter: onUpdateCafeSettings != null
+                ? (String charId) => onUpdateCafeSettings!(
+                      cafeSettings.copyWith(cafeCharacterId: charId),
+                    )
+                : null,
+            onOpenArena: onOpenArena,
+          ),
+          SizedBox(height: mc.space16),
           if (workspaceViewModel != null) ...<Widget>[
             _CafeEconomyAndQuestCard(
               viewModel: workspaceViewModel!,
@@ -161,7 +174,12 @@ class CafeHubScreen extends StatelessWidget {
             gradeLevel: gradeLevel,
             isAuthenticated: isAuthenticated,
             onInteractZone: (CafeInteractionZone zone) {
-              if (workspaceViewModel != null &&
+              if (onOpenArena != null &&
+                  (zone.id.contains('portal') ||
+                      zone.id.contains('boss') ||
+                      zone.id.contains('arena'))) {
+                onOpenArena!();
+              } else if (workspaceViewModel != null &&
                   (zone.id.contains('barista') ||
                       zone.id.contains('jukebox') ||
                       zone.id.contains('table'))) {
@@ -232,6 +250,143 @@ class CafeHubScreen extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CafeLobbyRosterCard extends StatelessWidget {
+  const _CafeLobbyRosterCard({
+    required this.cafeSettings,
+    this.onSelectCharacter,
+    this.onOpenArena,
+  });
+
+  final CafeGraphicsSettings cafeSettings;
+  final ValueChanged<String>? onSelectCharacter;
+  final VoidCallback? onOpenArena;
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    final CafePlayableCharacter active =
+        CafePlayableRoster.byId(cafeSettings.cafeCharacterId);
+
+    return MindClockCard(
+      key: const ValueKey<String>('cafe-lobby-roster-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: mc.space8,
+            runSpacing: mc.space8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text('Lobby Chọn Nhân Vật Vào Quán & Đấu Trường',
+                  style: mc.sectionTitleStyle),
+              MindClockStatusPill(
+                label: '${active.nameVi} · ${active.roleVi}',
+                accentWarm: false,
+              ),
+            ],
+          ),
+          SizedBox(height: mc.space8),
+          Container(
+            padding: EdgeInsets.all(mc.space12),
+            decoration: BoxDecoration(
+              color: mc.paper,
+              borderRadius: BorderRadius.circular(mc.radiusControl),
+              border: Border.all(color: mc.outline),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: mc.surface,
+                    borderRadius: BorderRadius.circular(mc.radiusControl),
+                    border: Border.all(color: mc.primary, width: 1.5),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(mc.radiusControl),
+                    child: Image.asset(
+                      active.portraitAssetPath,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.none,
+                      errorBuilder: (_, __, ___) => Center(
+                        child: Text(
+                          active.nameVi.substring(0, 1),
+                          style: mc.sectionTitleStyle,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: mc.space12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        '"${active.lobbyQuoteVi}"',
+                        style: mc.bodyStrongStyle,
+                      ),
+                      SizedBox(height: mc.space4),
+                      Text(
+                        'Chiêu 1: ${active.skill1NameVi} · Chiêu 2: ${active.skill2NameVi}',
+                        style: mc.captionStyle,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: mc.space8),
+          Wrap(
+            spacing: mc.space8,
+            runSpacing: mc.space8,
+            children: CafePlayableRoster.playableCharacters
+                .map((CafePlayableCharacter c) {
+              final bool selected = c.id == active.id;
+              return ChoiceChip(
+                key: ValueKey<String>('cafe-lobby-char-${c.id}'),
+                selected: selected,
+                selectedColor: mc.primarySoft,
+                avatar: ClipOval(
+                  child: Image.asset(
+                    c.portraitAssetPath,
+                    width: 24,
+                    height: 24,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.none,
+                    errorBuilder: (_, __, ___) => MindClockIcon(
+                      MindClockIconKind.user,
+                      size: 16,
+                      color: mc.primary,
+                    ),
+                  ),
+                ),
+                label: Text(c.nameVi, style: mc.chipLabelStyle),
+                onSelected: onSelectCharacter != null
+                    ? (_) => onSelectCharacter!(c.id)
+                    : null,
+              );
+            }).toList(),
+          ),
+          if (onOpenArena != null) ...<Widget>[
+            SizedBox(height: mc.space12),
+            MindClockButton(
+              key: const ValueKey<String>('cafe-open-arena-from-cafe'),
+              label: 'Qua Cổng Đấu Trường · Thử Thách Boss & PvP',
+              icon: MindClockIconKind.sunrise,
+              variant: MindClockButtonVariant.secondary,
+              onPressed: onOpenArena,
+            ),
+          ],
         ],
       ),
     );

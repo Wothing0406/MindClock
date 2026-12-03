@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../../../../domain/game/combat_catalog.dart';
@@ -343,6 +345,9 @@ class ArenaStageWidget extends StatelessWidget {
                         toY: laneTop(botAttackLane) + spriteSize * 0.35,
                         size: compact ? 28 : 38,
                         disableMotion: disableMotion,
+                        trailColor: pAct == CombatActionType.skill2
+                            ? mc.sunrise
+                            : mc.primary,
                       ),
                     if (lastResolution != null && bAct != null)
                       _Projectile(
@@ -355,25 +360,32 @@ class ArenaStageWidget extends StatelessWidget {
                         toY: laneTop(botAttackLane) + spriteSize * 0.42,
                         size: compact ? 28 : 38,
                         disableMotion: disableMotion,
+                        trailColor: bAct == CombatActionType.skill2
+                            ? mc.error
+                            : mc.sunrise,
                       ),
                     if (botDamageTaken > 0)
                       Positioned(
                         key: const ValueKey<String>('arena-hit-impact-bot'),
-                        left: botLeft + spriteSize * 0.2,
-                        top: laneTop(botAttackLane) + spriteSize * 0.15,
+                        left: botLeft + spriteSize * 0.14,
+                        top: laneTop(botAttackLane) + spriteSize * 0.08,
                         child: _HitSpark(
                           color: mc.sunrise,
-                          size: spriteSize * 0.55,
+                          size: spriteSize * 0.62,
+                          damageAmount: botDamageTaken,
+                          disableMotion: disableMotion,
                         ),
                       ),
                     if (playerDamageTaken > 0)
                       Positioned(
                         key: const ValueKey<String>('arena-hit-impact-player'),
-                        left: playerLeft + spriteSize * 0.2,
-                        top: laneTop(playerLane) + spriteSize * 0.15,
+                        left: playerLeft + spriteSize * 0.14,
+                        top: laneTop(playerLane) + spriteSize * 0.08,
                         child: _HitSpark(
                           color: mc.error,
-                          size: spriteSize * 0.55,
+                          size: spriteSize * 0.62,
+                          damageAmount: playerDamageTaken,
+                          disableMotion: disableMotion,
                         ),
                       ),
                     if (onDodge != null)
@@ -467,23 +479,92 @@ class ArenaStageWidget extends StatelessWidget {
 }
 
 class _HitSpark extends StatelessWidget {
-  const _HitSpark({required this.color, required this.size});
+  const _HitSpark({
+    required this.color,
+    required this.size,
+    required this.damageAmount,
+    required this.disableMotion,
+  });
 
   final Color color;
   final double size;
+  final int damageAmount;
+  final bool disableMotion;
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: color.withValues(alpha: 0.85), width: 2.5),
-          color: color.withValues(alpha: 0.16),
+    final MindClockTheme mc = context.mc;
+    Widget buildFrame(double progress) {
+      final double scale = 0.72 + progress * 0.45;
+      final double liftY = disableMotion ? 0 : -12 * progress;
+      final double alpha = disableMotion ? 0.92 : (1.0 - progress * 0.28);
+      return SizedBox(
+        width: size + 24,
+        height: size + 20,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: <Widget>[
+            Transform.scale(
+              scale: scale,
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: color.withValues(alpha: alpha),
+                    width: 2.6,
+                  ),
+                  color: color.withValues(alpha: 0.18),
+                ),
+              ),
+            ),
+            for (int ray = 0; ray < 4; ray++)
+              Transform.rotate(
+                angle: (math.pi / 4) * ray,
+                child: Container(
+                  width: size * (0.95 + progress * 0.25),
+                  height: 2.2,
+                  color: color.withValues(alpha: alpha * 0.85),
+                ),
+              ),
+            Transform.translate(
+              offset: Offset(0, -size * 0.38 + liftY),
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: mc.space4,
+                  vertical: 1,
+                ),
+                decoration: BoxDecoration(
+                  color: mc.night.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(mc.radiusChip),
+                  border: Border.all(color: color, width: 1.2),
+                ),
+                child: Text(
+                  '-$damageAmount',
+                  style: mc.captionStyle.copyWith(
+                    color: color,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
+      );
+    }
+
+    return IgnorePointer(
+      child: disableMotion
+          ? buildFrame(0.6)
+          : TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0.0, end: 1.0),
+              duration: mc.transitionDuration,
+              curve: Curves.easeOutCubic,
+              builder: (_, double value, __) => buildFrame(value),
+            ),
     );
   }
 }
@@ -644,6 +725,7 @@ class _Projectile extends StatelessWidget {
     required this.toY,
     required this.size,
     required this.disableMotion,
+    required this.trailColor,
   });
 
   final String assetPath;
@@ -653,40 +735,132 @@ class _Projectile extends StatelessWidget {
   final double toY;
   final double size;
   final bool disableMotion;
+  final Color trailColor;
 
   @override
   Widget build(BuildContext context) {
     final MindClockTheme mc = context.mc;
-    final Widget icon = SizedBox(
-      width: size,
-      height: size,
-      child: Image.asset(
-        assetPath,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+    final Widget coreIcon = DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: trailColor.withValues(alpha: 0.55),
+            blurRadius: 10,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Image.asset(
+          assetPath,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: trailColor,
+              border: Border.all(color: mc.nightText, width: 1.5),
+            ),
+          ),
+        ),
       ),
     );
     if (disableMotion) {
-      return Positioned(
-        left: toX - size / 2,
-        top: toY - size / 2,
-        child: icon,
+      return Positioned.fill(
+        child: IgnorePointer(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              Positioned(
+                left: toX - size / 2,
+                top: toY - size / 2,
+                child: coreIcon,
+              ),
+            ],
+          ),
+        ),
       );
     }
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1),
-      duration: mc.transitionDuration,
-      curve: Curves.easeIn,
-      builder: (BuildContext context, double t, Widget? child) {
-        final double x = fromX + (toX - fromX) * t - size / 2;
-        final double y = fromY + (toY - fromY) * t - size / 2;
-        return Positioned(
-          left: x,
-          top: y,
-          child: Opacity(opacity: t < 0.92 ? 1 : (1 - t) * 12.5, child: child),
-        );
-      },
-      child: icon,
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: mc.transitionDuration,
+          curve: Curves.easeInOut,
+          builder: (BuildContext context, double t, Widget? child) {
+            final double x = fromX + (toX - fromX) * t - size / 2;
+            final double parabolaArc = math.sin(math.pi * t) * 20;
+            final double y =
+                fromY + (toY - fromY) * t - parabolaArc - size / 2;
+            final double prevT1 = (t - 0.08).clamp(0.0, 1.0);
+            final double prevT2 = (t - 0.16).clamp(0.0, 1.0);
+            final double t1x =
+                fromX + (toX - fromX) * prevT1 - size * 0.25;
+            final double t1y = fromY +
+                (toY - fromY) * prevT1 -
+                math.sin(math.pi * prevT1) * 20 -
+                size * 0.25;
+            final double t2x =
+                fromX + (toX - fromX) * prevT2 - size * 0.18;
+            final double t2y = fromY +
+                (toY - fromY) * prevT2 -
+                math.sin(math.pi * prevT2) * 20 -
+                size * 0.18;
+            final double fade =
+                t < 0.92 ? 1.0 : ((1.0 - t) * 12.5).clamp(0.0, 1.0);
+
+            return Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                Positioned(
+                  left: t2x,
+                  top: t2y,
+                  child: Opacity(
+                    opacity: fade * 0.45,
+                    child: Container(
+                      width: size * 0.36,
+                      height: size * 0.36,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: trailColor,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: t1x,
+                  top: t1y,
+                  child: Opacity(
+                    opacity: fade * 0.7,
+                    child: Container(
+                      width: size * 0.5,
+                      height: size * 0.5,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: trailColor,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: x,
+                  top: y,
+                  child: Opacity(
+                    opacity: fade,
+                    child: Transform.rotate(
+                      angle: (toX >= fromX ? 1 : -1) * t * math.pi * 0.8,
+                      child: child,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+          child: coreIcon,
+        ),
+      ),
     );
   }
 }

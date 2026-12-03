@@ -1,3 +1,4 @@
+import '../cafe/cafe_playable_roster.dart';
 import 'alarm_config.dart';
 import 'alarm_occurrence.dart';
 import 'cafe_pact_quest_models.dart';
@@ -98,8 +99,7 @@ class CafeGraphicsSettings {
           : 'medium',
       targetFps: fps == 30 ? 30 : 60,
       reduceMotion: json['reduceMotion'] as bool? ?? false,
-      cafeCharacterId:
-          <String>{'an-nhien', 'gia-huy'}.contains(ch) ? ch : 'an-nhien',
+      cafeCharacterId: CafePlayableRoster.normalizeCharacterId(ch),
       bgmVolume: ((json['bgmVolume'] as num?)?.toDouble() ?? 0.65).clamp(0.0, 1.0),
       sfxVolume: ((json['sfxVolume'] as num?)?.toDouble() ?? 0.80).clamp(0.0, 1.0),
       voiceVolume: ((json['voiceVolume'] as num?)?.toDouble() ?? 0.85).clamp(0.0, 1.0),

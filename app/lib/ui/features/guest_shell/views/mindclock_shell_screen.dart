@@ -22,6 +22,7 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../../arena/view_models/solo_arena_view_model.dart';
+import '../../arena/views/arena_screen.dart';
 import '../../cafe/views/cafe_hub_screen.dart';
 import '../../community/views/floating_mini_pet_overlay.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
@@ -46,6 +47,7 @@ enum _GuestFlowStage {
   alarmConfig,
   timetableProfile,
   studySpace,
+  arena,
 }
 
 /// Khung điều hướng chính 3 tab (Hôm nay, Quán Cafe, Tôi) theo `V2-01`.
@@ -676,6 +678,30 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
           },
         );
 
+      case _GuestFlowStage.arena:
+        final SoloArenaViewModel? arenaVm = widget.arenaViewModel;
+        if (arenaVm == null) {
+          return Scaffold(
+            backgroundColor: mc.paper,
+            body: Center(
+              child: Text('Đấu trường chưa được khởi tạo.', style: mc.bodyStyle),
+            ),
+          );
+        }
+        return ArenaScreen(
+          guestViewModel: widget.viewModel,
+          arenaViewModel: arenaVm,
+          pvpGateway: widget.pvpGateway,
+          currentUserId: widget.personalViewModel.authSession.uid,
+          cafeCharacterId: widget.viewModel.cafeSettings.cafeCharacterId,
+          onClose: () {
+            setState(() {
+              _stage = _GuestFlowStage.mainTabs;
+              _selectedTabIndex = 1;
+            });
+          },
+        );
+
       case _GuestFlowStage.mainTabs:
         final int safeTabIndex = _selectedTabIndex.clamp(0, 2);
         final Widget body;
@@ -692,6 +718,9 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               onUpdateCafeSettings: widget.viewModel.saveCafeSettings,
               onOpenStudySpace: widget.studyViewModel != null
                   ? () => setState(() => _stage = _GuestFlowStage.studySpace)
+                  : null,
+              onOpenArena: widget.arenaViewModel != null
+                  ? () => setState(() => _stage = _GuestFlowStage.arena)
                   : null,
               onOpenSettingsTab: () => setState(() => _selectedTabIndex = 2),
             );

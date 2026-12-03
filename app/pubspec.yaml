@@ -26,3 +26,25 @@ flutter:
     - assets/companions/pet-mam/
     - assets/arena/
     - assets/avatars/
+    - assets/cafe_v2/maps/
+    - assets/cafe_v2/items/
+    - assets/cafe_v2/badges/
+    - assets/cafe_v2/characters/an-nhien/
+    - assets/cafe_v2/characters/anh-hai-ly/
+    - assets/cafe_v2/characters/anh-khoa-it/
+    - assets/cafe_v2/characters/anh-nam-sinh/
+    - assets/cafe_v2/characters/bac-minh-su/
+    - assets/cafe_v2/characters/bao-thach-thuc/
+    - assets/cafe_v2/characters/boss-dao-ham/
+    - assets/cafe_v2/characters/boss-ngu-phap/
+    - assets/cafe_v2/characters/boss-phan-ung/
+    - assets/cafe_v2/characters/chi-trang-hoa/
+    - assets/cafe_v2/characters/co-ha-dia/
+    - assets/cafe_v2/characters/coach-an-dgnl/
+    - assets/cafe_v2/characters/gia-huy/
+    - assets/cafe_v2/characters/khoi-chuyen-sinh/
+    - assets/cafe_v2/characters/linh-ban-hoc/
+    - assets/cafe_v2/characters/minh-barista/
+    - assets/cafe_v2/characters/ms-vy-anh/
+    - assets/cafe_v2/characters/ong-hoa-ngu-van/
+    - assets/cafe_v2/characters/thay-kien-toan/

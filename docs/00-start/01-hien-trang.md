@@ -1,5 +1,16 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T105: Bộ chọn 6 Nhân vật Lobby, Sync Asset `cafe_v2` & Hiệu ứng Bắn Chiêu Đấu trường
+
+- **Đóng gói Asset sạch `cafe_v2` vào Flutter runtime (`app/assets/cafe_v2/` + `app/pubspec.yaml`):** Sync đầy đủ `19` nhân vật & boss (`11` bộ sprite cắt RGBA `frames_src/` + `8` NPC rig `idle-0.png`), `5` bản đồ (`cafe-main`, `solo-study-room`, `group-study-room`, `boss-arena`, `challenge-sanctuary`), `16` vật phẩm/đồ uống & đạo cụ chiêu, và `6` huy hiệu danh hiệu/rank. Bổ sung `CafePlayableRoster` (`cafe_playable_roster.dart`) ánh xạ thống nhất giữa ID Lobby Quán Cafe và vai đấu trường.
+- **Bộ chọn 6 Nhân vật ngay tại Lobby (`CafeHubScreen` + `CafeGameSettingsPanel` + `CafePlayableStageCard`):** Mở rộng `CafeGraphicsSettings.fromJson` từ 2 nhân vật cũ lên đủ **6 nhân vật chơi được** (`an-nhien`, `gia-huy`, `linh-ban-hoc`, `anh-khoa-it`, `ong-hoa-ngu-van`, `thay-kien-toan`), hiển thị thẻ chọn tướng kèm tên, vai, chiêu đặc trưng ở đầu Lobby Quán Cafe & trong sheet Cài đặt Game; sân Cafe 2D vẽ nền bản đồ thật và sprite nhân vật/NPC đã sync.
+- **Mở cổng Đấu trường từ Quán Cafe & Nâng cấp hiệu ứng bắn chiêu (`MindClockShellScreen` + `ArenaScreen` + `ArenaStageWidget`):** Thêm nút vào Đấu trường (`cafe-open-arena-from-cafe`) kèm nút quay lại Quán Cafe (`arena-close-back`); nâng cấp `_Projectile` theo quỹ đạo parabol có `3` hạt đuôi năng lượng sáng + xoay góc và `_HitSpark` với tia nổ 4 cánh + badge sát thương nổi (`-$damage`), giữ 0 hằng màu hex trực tiếp theo chuẩn `MindClockTheme`.
+- **Lập lộ trình nội dung & 2 task tiếp theo (`docs/04-game/07-...md`, `T106`, `T107`):** Thiết kế đầy đủ hệ thống *Boss Raid Tri thức × Đồ uống Trần* (`T106`) và *Đấu Rank Mùa 7 Bậc + BXH Thi Đua Lớp* (`T107`).
+- **Kết quả kiểm chứng dev (Windows, `04/12/2026`):**
+  - `flutter analyze --no-pub`: **0 issues** (`No issues found!`).
+  - `flutter test --no-pub -j 1`: **238/238 PASS, 0 failed** (bao gồm `4/4` test `T105`, `6/6` `T091`, `5/5` `T096`, `8/8` `T097`, `3/3` `T102`).
+  - `check_docs_links.py`: **PASS 892 Markdown files**; `check_task_records.py`: **Task records OK**.
+
 ## Cập nhật 03/12/2026 — T103: Thoại AI Realtime Zero-Delay & Retro Typewriter Vietsub
 
 - **Hiệu ứng Vietsub game cổ (`RetroTypewriterVietsubBox`):** Chiếu chữ từng ký tự (`~24ms/ký tự`, con trỏ `▌`, mũi tên hoàn tất `▼`, giới hạn `<= 44` ký tự/dòng × 2 dòng), chạm khung thoại để hiện 100% lập tức và tự bỏ qua animation khi bật **Giảm chuyển động (`reduceMotion`)**.

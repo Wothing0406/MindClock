@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../data/debug/debug_fixture_pvp_gateway.dart';
 import '../../../../data/repositories/arena_cosmetic_store.dart';
+import '../../../../domain/cafe/cafe_playable_roster.dart';
 import '../../../../domain/game/combat_catalog.dart';
 import '../../../../domain/game/solo_combat_engine.dart';
 import '../../../../domain/game/solo_training_question_bank.dart';
@@ -43,6 +44,8 @@ class ArenaScreen extends StatefulWidget {
     this.pvpGateway,
     this.currentUserId,
     this.cosmeticStore,
+    this.cafeCharacterId,
+    this.onClose,
   });
 
   final GuestWorkspaceViewModel guestViewModel;
@@ -50,6 +53,8 @@ class ArenaScreen extends StatefulWidget {
   final PvpGateway? pvpGateway;
   final String? currentUserId;
   final ArenaCosmeticStore? cosmeticStore;
+  final String? cafeCharacterId;
+  final VoidCallback? onClose;
 
   @override
   State<ArenaScreen> createState() => _ArenaScreenState();
@@ -248,8 +253,20 @@ class _ArenaScreenState extends State<ArenaScreen>
             runSpacing: mc.space8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
+              if (widget.onClose != null)
+                MindClockButton(
+                  key: const ValueKey<String>('arena-close-back'),
+                  label: 'Quay lại Quán Cafe',
+                  variant: MindClockButtonVariant.subtle,
+                  expand: false,
+                  onPressed: widget.onClose,
+                ),
               Text('Đấu trường', style: mc.screenTitleStyle),
-              const MindClockStatusPill(label: 'Võ đường · Mùa Giao hữu'),
+              MindClockStatusPill(
+                label: widget.cafeCharacterId != null
+                    ? 'Võ đường · ${CafePlayableRoster.byId(widget.cafeCharacterId).nameVi}'
+                    : 'Võ đường · Mùa Giao hữu',
+              ),
             ],
           ),
           SizedBox(height: mc.space12),

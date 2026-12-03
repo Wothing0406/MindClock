@@ -1,0 +1,25 @@
+# Bàn giao nhiệm vụ T105
+
+- **Trạng thái cuối:** `verifying`
+- **Đã làm:**
+  - Viết tài liệu tổng thể lộ trình game `docs/04-game/07-lo-trinh-chon-tuong-boss-rank-va-hieu-ung-chieu.md` + lập sẵn `T106` (Boss Raid Tri thức × Đồ uống Trần) và `T107` (Đấu Rank Mùa 7 Bậc + Thi Đua Lớp).
+  - Sync `app/assets/cafe_v2/` (`19` characters/bosses, `5` maps, `16` items, `6` badges) + khai báo trong `app/pubspec.yaml`.
+  - Bổ sung `CafePlayableRoster` (`cafe_playable_roster.dart`), mở rộng chọn **6 nhân vật Lobby** ở `CafeHubScreen` & `CafeGameSettingsPanel`, hiển thị map/sprite thật ở `CafePlayableStageCard`.
+  - Nối cổng vào `ArenaScreen` từ tab Quán Cafe (`MindClockShellScreen`, `ArenaScreen.onClose`, `cafeCharacterId`) và nâng cấp `_Projectile` (parabol + 3 hạt đuôi + xoay) + `_HitSpark` (4 tia sáng + badge sát thương nổi) tại `ArenaStageWidget`.
+- **File/code/docs thay đổi:**
+  - `docs/04-game/07-lo-trinh-chon-tuong-boss-rank-va-hieu-ung-chieu.md`, `docs/00-start/01-hien-trang.md`
+  - `tasks/T105-lobby-character-selector-and-combat-fx/*`, `tasks/T106-boss-raid-tri-thuc-va-do-uong-tran/*`, `tasks/T107-dau-rank-mua-va-thi-dua-lop/*`
+  - `app/pubspec.yaml`, `app/assets/cafe_v2/**`
+  - `app/lib/domain/cafe/cafe_playable_roster.dart`, `app/lib/domain/models/guest_workspace.dart`
+  - `app/lib/ui/features/cafe/views/{cafe_hub_screen.dart,cafe_playable_canvas.dart,cafe_game_settings_panel.dart}`
+  - `app/lib/ui/features/arena/views/{arena_stage_widget.dart,arena_screen.dart}`
+  - `app/lib/ui/features/guest_shell/views/mindclock_shell_screen.dart`
+  - `app/test/t105_lobby_roster_cafe_assets_and_combat_fx_test.dart`
+- **Test đã chạy:**
+  - `python scripts/check_docs_links.py` → `PASS local links in 892 Markdown files`
+  - `python scripts/check_task_records.py` → `Task records OK`
+  - `flutter analyze --no-pub` → `No issues found!`
+  - `flutter test --no-pub -j 1` → **238/238 PASS, 0 failed** (`04/12/2026`, Windows)
+- **Test chưa chạy/giới hạn:** Chưa build/chạy trực tiếp trên máy Android vật lý; bộ sprite `T104` mới hoàn tất 12/25 item (3 boss & 8 nhân vật đã có ảnh cắt, còn 1 boss + 10 NPC/props đang đợi `gemini-3.1-flash-image` hết 503).
+- **Điểm tiếp tục chính xác:** Push commit `T105` lên `origin/main` và ghi SHA xác minh vào dòng **Git** bên dưới (sau đó bắt đầu `T106` hoặc nối nốt `T104` khi API quota hết 503).
+- **Git:** Đang chuẩn bị commit & push lên `origin/main`.
