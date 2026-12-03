@@ -1,6 +1,7 @@
 # Bàn giao T118
 
-- **Trạng thái cuối:** `verifying`
+- **Trạng thái cuối:** `done`
+- **Commit & Remote đã xác minh:** nhánh `main`, commit `0f97cf3718fe74f5c17b1ab6b9d6a7daef616474` (`origin/main` khớp `0f97cf3`).
 - **Thay đổi chính:**
   - `services/api/app/{web_portal.py,schemas.py,routes/v1.py,services/gemini_service.py}`: bật `no-store` cho `/` chống stale cache Cloudflare/browser; mở rộng `CafeNpcAskRequest` & `ask_cafe_npc` hỗ trợ `subjectCode` cho cả 10 môn THPT theo `gradeLevel`.
   - `services/api/app/web/{index.html,portal.js}`: tách tiến độ kinh tế/cốt truyện theo UID, sinh 4 chương theo `gradeLevel`/`selectedSubjects`/`goalLabel`, đồng bộ tự động môn vào timer/NPC/Boss/Phòng học, thêm `#npc-subject-select` hỏi mọi môn trong thoại NPC & làm rõ ma trận **Web / Android / iOS**.
