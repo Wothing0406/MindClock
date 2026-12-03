@@ -17,7 +17,9 @@ from app.db.models import User
 GOOGLE_FIREBASE_JWKS_URL = (
     'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'
 )
+GOOGLE_OAUTH_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs'
 _jwks_client: PyJWKClient | None = None
+_google_oauth_jwks_client: PyJWKClient | None = None
 
 
 def get_jwks_client() -> PyJWKClient:
@@ -30,6 +32,18 @@ def get_jwks_client() -> PyJWKClient:
             timeout=5,
         )
     return _jwks_client
+
+
+def get_google_oauth_jwks_client() -> PyJWKClient:
+    global _google_oauth_jwks_client
+    if _google_oauth_jwks_client is None:
+        _google_oauth_jwks_client = PyJWKClient(
+            GOOGLE_OAUTH_JWKS_URL,
+            cache_jwk_set=True,
+            lifespan=3600,
+            timeout=5,
+        )
+    return _google_oauth_jwks_client
 
 
 @dataclass(frozen=True)
@@ -175,6 +189,110 @@ def verify_bearer_token(
             f'Không thể xác minh Firebase ID token: {str(exc)}',
         )
     raise AssertionError('Unreachable')
+
+
+def verify_google_id_token(id_token: str, settings: Settings) -> dict[str, Any]:
+    """Xác minh Google OAuth2 ID Token hoặc Firebase Google ID Token bằng RS256 JWKS."""
+    token = (id_token or '').strip()
+    if token.count('.') != 2:
+        _raise_api_error(
+            status.HTTP_401_UNAUTHORIZED,
+            'INVALID_GOOGLE_TOKEN',
+            'Google ID token không đúng định dạng.',
+        )
+
+    try:
+        unverified = jwt.decode(token, options={'verify_signature': False})
+    except InvalidTokenError as exc:
+        _raise_api_error(
+            status.HTTP_401_UNAUTHORIZED,
+            'INVALID_GOOGLE_TOKEN',
+            f'Không đọc được Google ID token: {str(exc)}',
+        )
+
+    iss = str(unverified.get('iss', '')).strip()
+    if iss in {'accounts.google.com', 'https://accounts.google.com'}:
+        allowed_client_ids = settings.google_client_ids_list
+        if not allowed_client_ids:
+            _raise_api_error(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                'GOOGLE_AUTH_NOT_CONFIGURED',
+                'Máy chủ chưa cấu hình Google OAuth Client ID.',
+            )
+        try:
+            signing_key = get_google_oauth_jwks_client().get_signing_key_from_jwt(token)
+            payload = jwt.decode(
+                token,
+                signing_key.key,
+                algorithms=['RS256'],
+                audience=allowed_client_ids,
+                issuer=['accounts.google.com', 'https://accounts.google.com'],
+                options={'require': ['exp', 'iss', 'aud', 'sub', 'email']},
+            )
+        except ExpiredSignatureError:
+            _raise_api_error(
+                status.HTTP_401_UNAUTHORIZED,
+                'AUTH_EXPIRED',
+                'Phiên đăng nhập Google đã hết hạn. Vui lòng thử lại.',
+            )
+        except (InvalidTokenError, PyJWKError) as exc:
+            _raise_api_error(
+                status.HTTP_401_UNAUTHORIZED,
+                'INVALID_GOOGLE_TOKEN',
+                f'Google ID token không hợp lệ: {str(exc)}',
+            )
+    else:
+        project_id = (settings.firebase_project_id or '').strip()
+        if not project_id:
+            _raise_api_error(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                'GOOGLE_AUTH_NOT_CONFIGURED',
+                'Máy chủ chưa cấu hình Firebase/Google Auth.',
+            )
+        try:
+            signing_key = get_jwks_client().get_signing_key_from_jwt(token)
+            payload = jwt.decode(
+                token,
+                signing_key.key,
+                algorithms=['RS256'],
+                audience=project_id,
+                issuer=f'https://securetoken.google.com/{project_id}',
+                options={'require': ['exp', 'iss', 'aud', 'sub', 'email']},
+            )
+        except ExpiredSignatureError:
+            _raise_api_error(
+                status.HTTP_401_UNAUTHORIZED,
+                'AUTH_EXPIRED',
+                'Phiên đăng nhập Google đã hết hạn. Vui lòng thử lại.',
+            )
+        except (InvalidTokenError, PyJWKError) as exc:
+            _raise_api_error(
+                status.HTTP_401_UNAUTHORIZED,
+                'INVALID_GOOGLE_TOKEN',
+                f'Token Firebase/Google không hợp lệ: {str(exc)}',
+            )
+
+    if payload.get('email_verified') is not True:
+        _raise_api_error(
+            status.HTTP_401_UNAUTHORIZED,
+            'EMAIL_NOT_VERIFIED',
+            'Tài khoản Google chưa xác minh địa chỉ email.',
+        )
+
+    sub = str(payload.get('sub', '')).strip()
+    email = str(payload.get('email', '')).strip().lower()
+    if not sub or not email:
+        _raise_api_error(
+            status.HTTP_401_UNAUTHORIZED,
+            'INVALID_GOOGLE_TOKEN',
+            'Google token thiếu thông tin định danh hoặc email.',
+        )
+    return {
+        'sub': sub,
+        'email': email,
+        'name': str(payload.get('name', '')).strip(),
+        'emailVerified': True,
+    }
 
 
 def resolve_or_create_user(db: Session, auth_subject: str) -> User:

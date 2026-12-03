@@ -24,3 +24,11 @@ abstract interface class AuthSessionGateway {
 
   Future<void> signOut();
 }
+
+/// Khả năng đăng nhập bằng Google OAuth / Google ID Token.
+abstract interface class GoogleAuthCapableGateway {
+  Future<AuthSession> signInWithGoogleIdToken({
+    required String idToken,
+    String? alias,
+  });
+}

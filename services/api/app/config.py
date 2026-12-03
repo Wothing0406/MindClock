@@ -49,6 +49,9 @@ class Settings(BaseSettings):
 
     public_base_url: str = 'https://api.ieltsoasis.site'
     apk_download_redirect_url: str = ''
+    google_oauth_client_id: str = ''
+    google_oauth_client_ids: str = ''
+    email_verify_dns_mx: bool = True
     rate_limit_enabled: bool = True
     rate_limit_auth_per_min: int = 30
     rate_limit_ai_per_min: int = 40
@@ -60,6 +63,18 @@ class Settings(BaseSettings):
             for origin in self.cors_allow_origins.split(',')
             if origin.strip()
         ]
+
+    @property
+    def google_client_ids_list(self) -> List[str]:
+        raw = ','.join(
+            part for part in (self.google_oauth_client_id, self.google_oauth_client_ids) if part
+        )
+        seen: list[str] = []
+        for item in raw.split(','):
+            clean = item.strip()
+            if clean and clean not in seen:
+                seen.append(clean)
+        return seen
 
     @property
     def is_sqlite(self) -> bool:

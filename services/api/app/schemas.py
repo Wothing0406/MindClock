@@ -330,6 +330,12 @@ class AuthRefreshRequest(ApiModel):
     refresh_token: str = Field(alias='refreshToken', min_length=10, max_length=2048)
 
 
+class AuthGoogleRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    id_token: str = Field(alias='idToken', min_length=20, max_length=4096)
+    alias: str | None = Field(default=None, max_length=80)
+
+
 class DailyReportSubmitRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     tasks_completed: int = Field(default=0, alias='tasksCompleted', ge=0, le=50)

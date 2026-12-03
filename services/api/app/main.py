@@ -74,11 +74,12 @@ def create_app(
     rate_buckets: dict[str, deque[float]] = {}
     _csp_header = (
         "default-src 'self'; "
-        "script-src 'self'; "
-        "style-src 'self' 'unsafe-inline'; "
-        "img-src 'self' data: blob:; "
+        "script-src 'self' https://accounts.google.com/gsi/client; "
+        "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; "
+        "img-src 'self' data: blob: https://*.googleusercontent.com; "
         "media-src 'self' data:; "
-        "connect-src 'self'; "
+        "connect-src 'self' https://accounts.google.com/gsi/; "
+        "frame-src https://accounts.google.com/gsi/; "
         "frame-ancestors 'none'; "
         "base-uri 'self'; "
         "form-action 'self'"

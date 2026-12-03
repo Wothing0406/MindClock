@@ -1536,9 +1536,110 @@
   function setAuthMode(mode) {
     authMode = mode;
     document.getElementById('auth-alias-wrap')?.classList.toggle('hidden', mode !== 'register');
+    document.getElementById('auth-confirm-wrap')?.classList.toggle('hidden', mode !== 'register');
+    const confirmInput = document.getElementById('auth-password-confirm');
+    if (confirmInput) confirmInput.required = mode === 'register';
     document.getElementById('auth-submit-btn').textContent =
       mode === 'register' ? 'Tạo tài khoản & Đồng bộ App' : 'Đăng nhập & Đồng bộ';
     errEl?.classList.add('hidden');
+  }
+
+  const DISPOSABLE_DOMAINS_WEB = new Set([
+    'mailinator.com', 'tempmail.com', 'temp-mail.org', 'temp-mail.io',
+    '10minutemail.com', '10minutemail.net', 'guerrillamail.com', 'guerrillamail.org',
+    'yopmail.com', 'yopmail.fr', 'sharklasers.com', 'trashmail.com',
+    'throwawaymail.com', 'getnada.com', 'mohmal.com', 'fakeinbox.com',
+    'dispostable.com', 'maildrop.cc', 'emailondeck.com', 'mytemp.email',
+    'example.com', 'example.org', 'example.net', 'test.com',
+  ]);
+  const EMAIL_TYPO_MAP = {
+    'gmai.com': 'gmail.com',
+    'gmial.com': 'gmail.com',
+    'gmail.con': 'gmail.com',
+    'gmail.cm': 'gmail.com',
+    'gnail.com': 'gmail.com',
+    'yaho.com': 'yahoo.com',
+    'yahoo.con': 'yahoo.com',
+    'hotmai.com': 'hotmail.com',
+    'hotmail.con': 'hotmail.com',
+    'outlok.com': 'outlook.com',
+    'outlook.con': 'outlook.com',
+  };
+
+  function validateRealEmailClient(rawEmail) {
+    const email = String(rawEmail || '').trim().toLowerCase();
+    if (!email || email.includes('..') || !/^[a-z0-9][a-z0-9._+-]*@[a-z0-9.-]+\.[a-z]{2,24}$/.test(email)) {
+      return 'Vui lòng nhập địa chỉ email hợp lệ (VD: ten@gmail.com).';
+    }
+    const domain = email.split('@')[1];
+    if (EMAIL_TYPO_MAP[domain]) {
+      return `Tên miền "@${domain}" có vẻ bị gõ nhầm. Ý bạn là "@${EMAIL_TYPO_MAP[domain]}"?`;
+    }
+    if (DISPOSABLE_DOMAINS_WEB.has(domain) || domain.endsWith('.invalid') || domain.endsWith('.local')) {
+      return 'Không chấp nhận email dùng 1 lần / email rác. Vui lòng dùng email thật.';
+    }
+    return '';
+  }
+
+  let authProvidersInfo = null;
+  let gsiInitialized = false;
+
+  async function exchangeGoogleCredential(credential) {
+    errEl?.classList.add('hidden');
+    try {
+      const res = await fetch('/v1/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: credential }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        errEl.textContent = body?.error?.message || 'Đăng nhập Google không thành công.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      state.auth = body;
+      localStorage.setItem('mindclock_web_auth_v1', JSON.stringify(body));
+      dialog?.close();
+      applyAuthUi();
+      pushToast(`Đã đăng nhập Google (${body.email})!`);
+    } catch (_) {
+      errEl.textContent = 'Không kết nối được máy chủ khi xác thực Google.';
+      errEl.classList.remove('hidden');
+    }
+  }
+
+  async function initGoogleSignInOnModal() {
+    if (!authProvidersInfo) {
+      try {
+        const res = await fetch('/v1/auth/providers');
+        if (res.ok) authProvidersInfo = await res.json();
+      } catch (_) {}
+    }
+    const clientId = authProvidersInfo?.googleClientId;
+    if (!clientId || gsiInitialized) return;
+    if (!document.getElementById('gsi-client-script')) {
+      const s = document.createElement('script');
+      s.id = 'gsi-client-script';
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true;
+      s.onload = () => {
+        if (window.google?.accounts?.id) {
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: (resp) => resp?.credential && exchangeGoogleCredential(resp.credential),
+          });
+          const slot = document.getElementById('google-gsi-btn');
+          if (slot) {
+            slot.classList.remove('hidden');
+            window.google.accounts.id.renderButton(slot, { theme: 'filled_blue', size: 'large', width: 320, text: 'continue_with' });
+            document.getElementById('btn-google-signin')?.classList.add('hidden');
+          }
+          gsiInitialized = true;
+        }
+      };
+      document.head.appendChild(s);
+    }
   }
 
   async function refreshAccessToken() {
@@ -1818,6 +1919,23 @@
       return;
     }
     dialog?.showModal();
+    initGoogleSignInOnModal();
+  });
+  document.getElementById('btn-google-signin')?.addEventListener('click', () => {
+    errEl?.classList.add('hidden');
+    if (authProvidersInfo?.googleEnabled && window.google?.accounts?.id) {
+      window.google.accounts.id.prompt();
+      return;
+    }
+    errEl.textContent = 'Đăng nhập Google chưa được bật trên máy chủ (cần GOOGLE_OAUTH_CLIENT_ID trong .env). Bạn có thể đăng ký/đăng nhập bằng email thật ở trên.';
+    errEl.classList.remove('hidden');
+  });
+  document.getElementById('auth-email')?.addEventListener('blur', (e) => {
+    const hint = document.getElementById('auth-email-hint');
+    if (!hint) return;
+    const msg = e.target.value.trim() ? validateRealEmailClient(e.target.value) : '';
+    hint.textContent = msg;
+    hint.style.color = msg ? '#e86a7d' : '';
   });
   document.getElementById('tab-login')?.addEventListener('click', () => setAuthMode('login'));
   document.getElementById('tab-register')?.addEventListener('click', () => setAuthMode('register'));
@@ -1828,7 +1946,21 @@
     errEl?.classList.add('hidden');
     const email = document.getElementById('auth-email').value.trim();
     const password = document.getElementById('auth-password').value;
+    const confirmPw = document.getElementById('auth-password-confirm')?.value || '';
     const alias = document.getElementById('auth-alias').value.trim();
+    if (authMode === 'register') {
+      const emailErr = validateRealEmailClient(email);
+      if (emailErr) {
+        errEl.textContent = emailErr;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (password !== confirmPw) {
+        errEl.textContent = 'Mật khẩu xác nhận không khớp.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+    }
     const endpoint = authMode === 'register' ? '/v1/auth/register' : '/v1/auth/login';
     try {
       const res = await fetch(endpoint, {

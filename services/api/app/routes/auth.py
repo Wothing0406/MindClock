@@ -15,12 +15,18 @@ from app.auth.local_auth import (
     is_strong_password,
     issue_auth_tokens,
     normalize_email,
-    validate_email_format,
+    validate_real_email,
     verify_password,
 )
+from app.auth.verify_token import verify_google_id_token
 from app.config import Settings, get_settings
 from app.db.models import LocalAuthAccount, User
-from app.schemas import AuthLoginRequest, AuthRefreshRequest, AuthRegisterRequest
+from app.schemas import (
+    AuthGoogleRequest,
+    AuthLoginRequest,
+    AuthRefreshRequest,
+    AuthRegisterRequest,
+)
 
 
 def _auth_error(status_code: int, code: str, message: str) -> HTTPException:
@@ -40,6 +46,17 @@ def _auth_error(status_code: int, code: str, message: str) -> HTTPException:
 def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
     router = APIRouter(prefix='/v1/auth', tags=['auth'])
 
+    @router.get('/providers')
+    def auth_providers(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+        client_ids = settings.google_client_ids_list
+        return {
+            'googleEnabled': bool(client_ids),
+            'googleClientId': client_ids[0] if client_ids else '',
+            'firebaseProjectId': (settings.firebase_project_id or '').strip(),
+            'blockDisposableEmail': True,
+            'dnsMxChecked': bool(settings.email_verify_dns_mx and settings.app_env.lower() != 'test'),
+        }
+
     @router.post('/register')
     def register_account(
         payload: AuthRegisterRequest,
@@ -53,11 +70,12 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
                 'Đăng ký qua máy chủ backend đang tạm tắt.',
             )
         email = normalize_email(payload.email)
-        if not validate_email_format(email):
+        ok_email, email_code, email_msg = validate_real_email(email, settings=settings)
+        if not ok_email:
             raise _auth_error(
                 status.HTTP_422_UNPROCESSABLE_ENTITY,
-                'INVALID_EMAIL',
-                'Vui lòng nhập email hợp lệ.',
+                email_code or 'INVALID_EMAIL',
+                email_msg or 'Vui lòng nhập email hợp lệ.',
             )
         ok, pw_msg = is_strong_password(payload.password)
         if not ok:
@@ -215,6 +233,82 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             'idToken': access_token,
             'refreshToken': new_refresh,
             'email': account.email,
+        }
+
+    @router.post('/google')
+    def login_with_google(
+        payload: AuthGoogleRequest,
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        if not settings.local_auth_enabled:
+            raise _auth_error(
+                status.HTTP_403_FORBIDDEN,
+                'AUTH_DISABLED',
+                'Đăng nhập Google đang tạm tắt.',
+            )
+        verified = verify_google_id_token(payload.id_token, settings)
+        email = normalize_email(verified['email'])
+        ok_email, email_code, email_msg = validate_real_email(
+            email, settings=settings, check_dns_mx=False
+        )
+        if not ok_email:
+            raise _auth_error(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                email_code or 'INVALID_EMAIL',
+                email_msg or 'Email Google không hợp lệ.',
+            )
+
+        account = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.email == email))
+        user = db.get(User, account.user_id) if account is not None else None
+        if user is None:
+            uid = f'goog_{verified["sub"][:20]}' if len(verified['sub']) >= 8 else f'goog_{uuid.uuid4().hex[:20]}'
+            existing_user = db.scalar(select(User).where(User.auth_subject == uid))
+            if existing_user is not None:
+                user = existing_user
+            else:
+                clean_alias = (
+                    (payload.alias or '').strip()
+                    or verified.get('name', '').strip()[:32]
+                    or email.split('@', 1)[0][:32]
+                )
+                user = User(
+                    auth_subject=uid,
+                    alias=clean_alias,
+                    grade_band='Lớp 11',
+                    selected_subjects_json=['TOAN', 'NGU_VAN', 'TIENG_ANH'],
+                )
+                db.add(user)
+                db.flush()
+            if account is None:
+                account = LocalAuthAccount(
+                    user_id=user.id,
+                    email=email,
+                    password_hash=f'google_oauth${verified["sub"][:48]}',
+                )
+                db.add(account)
+            try:
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+                account = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.email == email))
+                user = db.get(User, account.user_id) if account is not None else None
+                if user is None:
+                    raise
+
+        access_token, refresh_token = issue_auth_tokens(
+            uid=user.auth_subject,
+            email=email,
+            settings=settings,
+        )
+        return {
+            'uid': user.auth_subject,
+            'email': email,
+            'alias': user.alias,
+            'idToken': access_token,
+            'refreshToken': refresh_token,
+            'emailVerified': True,
+            'provider': 'google',
         }
 
     return router

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../domain/services/real_email_validator.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
@@ -109,8 +110,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
     setState(() => _localValidationError = null);
 
-    if (email.isEmpty || !email.contains('@') || !email.contains('.')) {
-      setState(() => _localValidationError = 'Vui lòng nhập địa chỉ email hợp lệ.');
+    final String? emailError = RealEmailValidator.validate(email);
+    if (emailError != null) {
+      setState(() => _localValidationError = emailError);
       return;
     }
 
@@ -476,6 +478,25 @@ class _AuthScreenState extends State<AuthScreen> {
                               : 'Đăng nhập vào hôm nay'),
                       icon: MindClockIconKind.user,
                       onPressed: isBusy ? null : _submit,
+                    ),
+                    SizedBox(height: mc.space8),
+                    MindClockButton(
+                      key: const ValueKey<String>('auth-google-btn'),
+                      label: 'Tiếp tục với Google',
+                      variant: MindClockButtonVariant.secondary,
+                      onPressed: isBusy
+                          ? null
+                          : () async {
+                              setState(() => _localValidationError = null);
+                              final bool ok = await widget.personalViewModel
+                                  .signInWithGoogle(
+                                alias: _aliasController.text.trim(),
+                              );
+                              if (ok && mounted) {
+                                final String a = _aliasController.text.trim();
+                                widget.onAuthenticated(a.isNotEmpty ? a : null);
+                              }
+                            },
                     ),
                   ],
                 ),

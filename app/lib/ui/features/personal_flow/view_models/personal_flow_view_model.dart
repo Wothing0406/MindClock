@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../data/services/local_id_generator.dart';
 import '../../../../data/services/offline_text_draft_store.dart';
@@ -23,17 +24,23 @@ class PersonalFlowViewModel extends ChangeNotifier {
     required PersonalFlowRepository repository,
     required CameraCaptureGateway cameraGateway,
     required OfflineTextDraftStore draftStore,
+    Future<String?> Function()? googleIdTokenProvider,
     DateTime Function()? nowProvider,
   })  : _authGateway = authGateway,
         _repository = repository,
         _cameraGateway = cameraGateway,
         _draftStore = draftStore,
+        _googleIdTokenProvider = googleIdTokenProvider,
         _nowProvider = nowProvider ?? DateTime.now;
+
+  static const MethodChannel _googleAuthChannel =
+      MethodChannel('com.mindclock.app/google_auth');
 
   final AuthSessionGateway _authGateway;
   final PersonalFlowRepository _repository;
   final CameraCaptureGateway _cameraGateway;
   final OfflineTextDraftStore _draftStore;
+  final Future<String?> Function()? _googleIdTokenProvider;
   final DateTime Function() _nowProvider;
 
   AuthSession _authSession = const AuthSession.guest();
@@ -197,6 +204,48 @@ class PersonalFlowViewModel extends ChangeNotifier {
     return _runAuthOperation(
       () => _authGateway.signUpWithEmail(email: email, password: password),
       successMessage: 'Đã tạo tài khoản và đăng nhập thành công.',
+    );
+  }
+
+  Future<bool> signInWithGoogle({String? alias}) async {
+    final AuthSessionGateway gateway = _authGateway;
+    if (gateway is! GoogleAuthCapableGateway) {
+      _errorMessageVi =
+          'Chế độ hiện tại chưa bật đăng nhập Google. Vui lòng dùng email thật.';
+      notifyListeners();
+      return false;
+    }
+    final GoogleAuthCapableGateway googleGateway =
+        gateway as GoogleAuthCapableGateway;
+    String? idToken;
+    try {
+      if (_googleIdTokenProvider != null) {
+        idToken = await _googleIdTokenProvider();
+      } else {
+        idToken = await _googleAuthChannel
+            .invokeMethod<String>('signInWithGoogle');
+      }
+    } on MissingPluginException {
+      _errorMessageVi =
+          'Đăng nhập Google trên bản mobile cần cấu hình Google OAuth Client ID cho thiết bị. Bạn có thể đăng nhập/đăng ký bằng email thật ở trên hoặc đăng nhập Google trên Web.';
+      notifyListeners();
+      return false;
+    } on PlatformException catch (e) {
+      _errorMessageVi = e.message?.trim().isNotEmpty == true
+          ? e.message!
+          : 'Không hoàn tất được xác thực Google trên thiết bị.';
+      notifyListeners();
+      return false;
+    }
+    final String cleanToken = (idToken ?? '').trim();
+    if (cleanToken.isEmpty) {
+      _errorMessageVi = 'Bạn đã hủy hoặc chưa hoàn tất chọn tài khoản Google.';
+      notifyListeners();
+      return false;
+    }
+    return _runAuthOperation(
+      () => googleGateway.signInWithGoogleIdToken(idToken: cleanToken, alias: alias),
+      successMessage: 'Đã đăng nhập tài khoản MindClock qua Google.',
     );
   }
 

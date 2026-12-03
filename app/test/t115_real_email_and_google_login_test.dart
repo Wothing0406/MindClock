@@ -1,0 +1,124 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mindclock_app/data/debug/debug_fixture_auth_gateway.dart';
+import 'package:mindclock_app/data/debug/debug_fixture_personal_flow_repository.dart';
+import 'package:mindclock_app/data/services/firebase_auth_gateway.dart';
+import 'package:mindclock_app/data/services/local_key_value_store.dart';
+import 'package:mindclock_app/data/services/offline_text_draft_store.dart';
+import 'package:mindclock_app/domain/models/auth_session.dart';
+import 'package:mindclock_app/domain/services/camera_capture_gateway.dart';
+import 'package:mindclock_app/domain/services/real_email_validator.dart';
+import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
+import 'package:mindclock_app/ui/features/guest_shell/views/auth_screen.dart';
+import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
+
+class _DirectHttpOverrides extends HttpOverrides {}
+
+class _NoopCameraGateway implements CameraCaptureGateway {
+  @override
+  Future<CameraCaptureOutcome> captureHandwrittenPhoto() async {
+    return const CameraCaptureOutcome(
+      status: CameraCaptureStatus.unavailable,
+      messageVi: 'Chưa dùng camera',
+    );
+  }
+}
+
+void main() {
+  test('T115 TC-01: RealEmailValidator chặn mail rác & gõ nhầm, cho phép email thật', () {
+    expect(RealEmailValidator.validate('spam@mailinator.com'), isNotNull);
+    expect(RealEmailValidator.validate('temp@10minutemail.com'), isNotNull);
+    expect(RealEmailValidator.validate('user@yopmail.com'), isNotNull);
+    expect(RealEmailValidator.validate('hocsinh@gmail.con'), contains('gmail.com'));
+    expect(RealEmailValidator.validate('bad..dot@gmail.com'), isNotNull);
+    expect(RealEmailValidator.validate('hocsinh@gmail.com'), isNull);
+    expect(RealEmailValidator.validate('sv@hust.edu.vn'), isNull);
+  });
+
+  test('T115 TC-02: FirebaseAuthGateway.signInWithGoogleIdToken đồng bộ qua /v1/auth/google', () async {
+    final HttpServer server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+
+    server.listen((HttpRequest req) async {
+      final String bodyText = await utf8.decoder.bind(req).join();
+      final Map<String, dynamic> decoded = jsonDecode(bodyText) as Map<String, dynamic>;
+      if (req.uri.path == '/v1/auth/google' && decoded['idToken'] == 'fake_google_rs256_token_1234567890') {
+        req.response.statusCode = 200;
+        req.response.headers.contentType = ContentType.json;
+        req.response.write(jsonEncode(<String, dynamic>{
+          'uid': 'goog_109876543',
+          'email': 'minhanh@gmail.com',
+          'alias': 'Minh Anh',
+          'idToken': 'mc_access_jwt_12345',
+          'refreshToken': 'mc_refresh_jwt_12345',
+          'emailVerified': true,
+          'provider': 'google',
+        }));
+      } else {
+        req.response.statusCode = 401;
+        req.response.write(jsonEncode(<String, dynamic>{
+          'error': <String, dynamic>{'code': 'INVALID_GOOGLE_TOKEN', 'message': 'Invalid token'}
+        }));
+      }
+      await req.response.close();
+    });
+
+    final FirebaseAuthGateway gateway = FirebaseAuthGateway(
+      store: InMemoryKeyValueStore(),
+      firebaseWebApiKey: '',
+      backendBaseUri: Uri.parse('http://127.0.0.1:${server.port}'),
+      httpClientFactory: () => HttpOverrides.runWithHttpOverrides(
+        HttpClient.new,
+        _DirectHttpOverrides(),
+      ),
+    );
+    final AuthSession session = await gateway.signInWithGoogleIdToken(
+      idToken: 'fake_google_rs256_token_1234567890',
+      alias: 'Minh Anh',
+    );
+    expect(session.isAuthenticated, isTrue);
+    expect(session.uid, 'goog_109876543');
+    expect(session.email, 'minhanh@gmail.com');
+  });
+
+  testWidgets('T115 TC-03: AuthScreen chặn mail rác trước khi gửi và có nút Tiếp tục với Google', (
+    WidgetTester tester,
+  ) async {
+    final InMemoryKeyValueStore kv = InMemoryKeyValueStore();
+    final PersonalFlowViewModel vm = PersonalFlowViewModel(
+      authGateway: DebugFixtureAuthGateway(),
+      repository: DebugFixturePersonalFlowRepository(),
+      cameraGateway: _NoopCameraGateway(),
+      draftStore: OfflineTextDraftStore(store: kv),
+    );
+    await vm.initialize();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MindClockTheme.buildThemeData(),
+        home: Scaffold(
+          body: AuthScreen(
+            personalViewModel: vm,
+            onAuthenticated: (_) {},
+            onBackToWelcome: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('auth-email-input')),
+      'rac@mailinator.com',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('auth-submit-btn')));
+    await tester.tap(find.byKey(const ValueKey<String>('auth-submit-btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('email rác'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('auth-google-btn')), findsOneWidget);
+  });
+}

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import '../../domain/models/auth_session.dart';
 import '../../domain/services/auth_session_gateway.dart';
+import '../../domain/services/real_email_validator.dart';
 import 'local_key_value_store.dart';
 
 /// Cổng xác thực tài khoản online qua Firebase Authentication REST API.
@@ -11,7 +12,8 @@ import 'local_key_value_store.dart';
 /// Không giữ mật khẩu trong storage/log; chỉ giữ `uid`, `email`, `idToken`,
 /// `refreshToken` trong vùng lưu app. Nếu chưa cấu hình Firebase Web API key,
 /// báo rõ ràng thay vì giả đăng nhập thành công.
-class FirebaseAuthGateway implements AuthSessionGateway {
+class FirebaseAuthGateway
+    implements AuthSessionGateway, GoogleAuthCapableGateway {
   FirebaseAuthGateway({
     required LocalKeyValueStore store,
     required String firebaseWebApiKey,
@@ -149,10 +151,11 @@ class FirebaseAuthGateway implements AuthSessionGateway {
   }) async {
     final String normalizedEmail = email.trim().toLowerCase();
     final bool isSignUp = action == 'accounts:signUp';
-    if (normalizedEmail.isEmpty || !normalizedEmail.contains('@')) {
-      throw const AuthException(
+    final String? emailError = RealEmailValidator.validate(normalizedEmail);
+    if (emailError != null) {
+      throw AuthException(
         code: 'INVALID_EMAIL',
-        messageVi: 'Vui lòng nhập email hợp lệ.',
+        messageVi: emailError,
       );
     }
     if (password.length < 6) {
@@ -253,6 +256,56 @@ class FirebaseAuthGateway implements AuthSessionGateway {
       throw const AuthException(
         code: 'AUTH_INVALID_RESPONSE',
         messageVi: 'Phản hồi đăng nhập từ máy chủ chưa hợp lệ.',
+      );
+    }
+    await _persistSession(next);
+    return next;
+  }
+
+  @override
+  Future<AuthSession> signInWithGoogleIdToken({
+    required String idToken,
+    String? alias,
+  }) async {
+    final String cleanToken = idToken.trim();
+    if (cleanToken.isEmpty) {
+      throw const AuthException(
+        code: 'INVALID_GOOGLE_TOKEN',
+        messageVi: 'Thiếu mã xác thực Google.',
+      );
+    }
+    final Uri? base = backendBaseUri;
+    if (base == null) {
+      throw const AuthException(
+        code: 'BACKEND_NOT_CONFIGURED',
+        messageVi: 'Chưa cấu hình địa chỉ máy chủ MindClock để xác thực Google.',
+      );
+    }
+    final Uri endpoint = _buildBackendEndpoint(base, 'v1/auth/google');
+    final Map<String, dynamic> response = await _postJson(
+      endpoint,
+      <String, dynamic>{
+        'idToken': cleanToken,
+        if (alias != null && alias.trim().isNotEmpty) 'alias': alias.trim(),
+      },
+    );
+    final Object? rawUid = response['uid'];
+    final Object? rawEmail = response['email'];
+    final Object? rawIdToken = response['idToken'];
+    final Object? rawRefreshToken = response['refreshToken'];
+    final AuthSession next = AuthSession(
+      status: AuthStatus.authenticated,
+      uid: rawUid is String ? rawUid : null,
+      email: rawEmail is String ? rawEmail.toLowerCase() : null,
+      idToken: rawIdToken is String ? rawIdToken : null,
+      refreshToken: rawRefreshToken is String ? rawRefreshToken : null,
+      emailVerified: response['emailVerified'] != false,
+      isDebugFixture: false,
+    );
+    if (!next.isAuthenticated) {
+      throw const AuthException(
+        code: 'AUTH_INVALID_RESPONSE',
+        messageVi: 'Phản hồi đăng nhập Google chưa hợp lệ.',
       );
     }
     await _persistSession(next);

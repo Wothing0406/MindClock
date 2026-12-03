@@ -1,5 +1,19 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T115: Xác thực Email Thật (Chặn Mail Rác / DNS MX) & Thêm Phương thức Đăng nhập với Google
+
+- **Chặn Email Rác, Sai Chính tả & Kiểm tra DNS MX ([`local_auth.py`](../../services/api/app/auth/local_auth.py), [`routes/auth.py`](../../services/api/app/routes/auth.py), [`real_email_validator.dart`](../../app/lib/domain/services/real_email_validator.dart)):**
+  - Backend `validate_real_email` + Flutter `RealEmailValidator` kiểm tra cú pháp chặt (không `..`, TLD chuẩn), chặn hơn 45 domain dùng 1 lần (`mailinator.com`, `tempmail.com`, `10minutemail.com`, `yopmail.com`, `guerrillamail.com`, `trashmail.com`...) & đuôi `.invalid`/`.local`/`.localhost`, cảnh báo domain gõ nhầm phổ biến (`gmail.con`, `gmai.com`, `yaho.com`, `hotmai.com`, `outlok.com`).
+  - Ở môi trường non-`test`, backend chặn thêm domain mẫu (`example.*`, `test.com`) và tra DNS **MX record thật** qua Google DoH (`has_valid_mx_record`, cache 1h) — domain không có máy chủ email bị từ chối `422 INVALID_EMAIL_DOMAIN`.
+- **Đăng nhập với Google (`GET /v1/auth/providers`, `POST /v1/auth/google`, Web GSI & Flutter):**
+  - Backend [`verify_token.py`](../../services/api/app/auth/verify_token.py) xác minh RS256 JWKS cho Google OAuth2 ID Token (`oauth2/v3/certs`, theo `GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_IDS`) hoặc Firebase Google ID Token (`securetoken`), bắt buộc `email_verified=true` + email thật, tự liên kết/tạo `User` + `LocalAuthAccount` (`google_oauth$...` chặn đăng nhập bằng mật khẩu) và trả JWT đồng bộ.
+  - Web [`index.html`](../../services/api/app/web/index.html) & [`portal.js`](../../services/api/app/web/portal.js): thêm cảnh báo mail rác realtime, ô xác nhận mật khẩu khi đăng ký, nút **Tiếp tục với Google** (`https://accounts.google.com/gsi/client`, cập nhật CSP trong [`main.py`](../../services/api/app/main.py)) gọi `/v1/auth/google`.
+  - Flutter [`auth_screen.dart`](../../app/lib/ui/features/guest_shell/views/auth_screen.dart), [`firebase_auth_gateway.dart`](../../app/lib/data/services/firebase_auth_gateway.dart), [`personal_flow_view_model.dart`](../../app/lib/ui/features/personal_flow/view_models/personal_flow_view_model.dart): áp dụng `RealEmailValidator`, bổ sung nút **Tiếp tục với Google** nối `signInWithGoogleIdToken` -> `/v1/auth/google` (và báo rõ nếu bản dựng Android/iOS chưa nạp `GOOGLE_OAUTH_CLIENT_ID`).
+- **Kết quả kiểm chứng (`04/12/2026`):**
+  - Backend `pytest -q` (`test_t115_real_email_and_google_auth.py`, `test_t109_web_portal_and_auth_sync.py`, `test_auth_jwt.py`, `test_t088_release_gates.py`, `test_api_v1.py`): **`32 passed, 1 warning in 31.71s`**.
+  - Flutter: `flutter analyze --no-pub` → **`0 issues`** · `flutter test --no-pub test/t115_real_email_and_google_login_test.dart test/auth_onboarding_flow_test.dart test/t076_mvp_hub_and_backend_auth_test.dart test/account_sync_and_delete_test.dart`: **`15/15 PASS`**.
+  - Live `https://api.ieltsoasis.site`: `mailinator.com` → **`422`**, domain giả NXDOMAIN → **`422`**, đăng ký + đồng bộ + xóa `@gmail.com` thật → **PASS** (`DELETE /v1/me` `202`).
+
 ## Cập nhật 04/12/2026 — T114: Chuẩn hoá Production Web Server (Security Headers, GZip, Rate Limit, SEO/Cache, Env Production) & Animation Web/Game
 
 - **Web & API Production Hardening ([`main.py`](../../services/api/app/main.py), [`config.py`](../../services/api/app/config.py), [`web_portal.py`](../../services/api/app/web_portal.py), [`backup_postgres.ps1`](../../scripts/backup_postgres.ps1)):**
