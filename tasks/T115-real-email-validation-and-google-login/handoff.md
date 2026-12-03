@@ -1,6 +1,7 @@
 # Bàn giao T115
 
-- **Trạng thái cuối:** `verifying`
+- **Trạng thái cuối:** `done`
+- **Commit & Remote đã xác minh:** nhánh `main`, commit `77edffa4ef393a5a48ac9b6bcc6a85e02d8dfc89` (`origin/main` khớp `77edffa`).
 - **Thay đổi chính:**
   - `services/api/app/auth/{local_auth.py,verify_token.py}`, `services/api/app/{config.py,schemas.py,main.py}`, `services/api/app/routes/auth.py`: chuẩn hoá validator email thật (`validate_real_email`: chặn `~45` domain mail rác + `.invalid`/`.local`, cảnh báo typo `gmail.con`/`gmai.com`, kiểm tra DNS MX qua Google DoH khi non-`test`), thêm `GET /v1/auth/providers` và `POST /v1/auth/google` xác minh RS256 Google/Firebase ID Token (`email_verified=true`), tự liên kết/tạo `User` + `LocalAuthAccount` (`google_oauth$...`), mở CSP cho `https://accounts.google.com/gsi/`.
   - `services/api/app/web/{index.html,portal.css,portal.js}`: thêm cảnh báo mail rác realtime, ô xác nhận mật khẩu khi đăng ký, nút `Tiếp tục với Google` tích hợp Google Identity Services (`/v1/auth/providers` -> `/v1/auth/google`).
