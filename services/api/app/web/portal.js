@@ -696,7 +696,7 @@
     state.seated = null;
     state.autoTarget = null;
     state.pendingNpc = null;
-    await showStageLoading(`Đang chuyển tới ${MAPS[mapId].title} & dọn cache...`, 360);
+    await showStageLoading(`Đang vào ${MAPS[mapId].title}...`, 340);
     state.mapId = mapId;
     state.x = MAPS[mapId].spawn.x;
     state.y = MAPS[mapId].spawn.y;
@@ -1230,7 +1230,7 @@
         } else if (nearSeat) {
           hudPos.textContent = `Gần ${nearSeat.label} · Bấm [F] để ngồi${titleTag}`;
         } else {
-          hudPos.textContent = `Vị trí (${Math.round(state.x)}, ${Math.round(state.y)}) · ${map.title}${titleTag}`;
+          hudPos.textContent = `${map.title} · Bấm [E] trò chuyện · [F] ngồi bàn${titleTag}`;
         }
       }
     }
@@ -1841,7 +1841,7 @@
       return `Tên miền "@${domain}" có vẻ bị gõ nhầm. Ý bạn là "@${EMAIL_TYPO_MAP[domain]}"?`;
     }
     if (DISPOSABLE_DOMAINS_WEB.has(domain) || domain.endsWith('.invalid') || domain.endsWith('.local')) {
-      return 'Không chấp nhận email dùng 1 lần / email rác. Vui lòng dùng email thật.';
+      return 'Vui lòng dùng địa chỉ email cá nhân đang hoạt động.';
     }
     return '';
   }
@@ -1992,7 +1992,7 @@
       loadPublicRooms();
     } else {
       state.meProfile = null;
-      if (status) status.textContent = 'Chế độ Khách Web · Đăng nhập để đồng bộ XP, chuỗi ngày và phòng học từ App';
+      if (status) status.textContent = 'Đăng nhập để đồng bộ XP, chuỗi ngày học và phòng học cùng điện thoại';
       if (meta) meta.textContent = 'Tài khoản đăng ký trên Web dùng chung trực tiếp trên iOS TestFlight và Android APK.';
       if (btn) btn.textContent = 'Đăng nhập đồng bộ';
       saveStudyBtn?.classList.add('hidden');

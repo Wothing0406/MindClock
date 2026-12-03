@@ -1,5 +1,12 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T117: Dọn Dev/Demo Clutter & Chuẩn hoá Ngôn ngữ Sản phẩm trên Web, Backend và App
+
+- **Loại bỏ UI debug & câu chữ demo ([`index.html`](../../services/api/app/web/index.html), [`portal.js`](../../services/api/app/web/portal.js), [`local_auth.py`](../../services/api/app/auth/local_auth.py), [`real_email_validator.dart`](../../app/lib/domain/services/real_email_validator.dart)):**
+  - Gỡ nút `[B] Hitbox`, `Dọn Cache`, khối `Tối ưu tài nguyên Web` và tọa độ thô `Vị trí (x, y)` khỏi màn hình người dùng; đổi `Chơi thử ngay` → `Vào Quán Cafe`, `Chế độ Khách Web` → lời nhắc đồng bộ tự nhiên.
+  - Đổi nhãn form đăng ký về gọn gàng `Email` và sửa thông báo chặn email tạm thành câu tự nhiên `"Vui lòng dùng địa chỉ email cá nhân đang hoạt động."` (vẫn giữ nguyên lớp chặn mail tạm + DNS MX).
+- **Kết quả kiểm chứng (`04/12/2026`):** `pytest -q` (`6 passed, 1 warning in 12.64s`), `flutter test` (`3/3 PASS`), live `https://api.ieltsoasis.site` (`googleEnabled=True`, không còn chuỗi `email rác` / `btn-hitbox-toggle`, `mailinator->422`, `NXDOMAIN->422`, cleanup `202`) đều **PASS**.
+
 ## Cập nhật 04/12/2026 — T116: Bật Google OAuth Live, Xóa Sprite Giả & Khung Xanh Debug, Hoàn thiện Roleplay + Chọn Nhân Vật + Chỉnh Giờ/Môn + Hub Phòng Học
 
 - **Bật Google OAuth Live (`services/api/.env`):** Đã nạp `GOOGLE_OAUTH_CLIENT_ID` thật vào host production và rebuild `api-api-1`; `GET https://api.ieltsoasis.site/v1/auth/providers` đã trả `googleEnabled: true` và nút Google Identity Services tự hiển thị trên cửa sổ đăng nhập Web.

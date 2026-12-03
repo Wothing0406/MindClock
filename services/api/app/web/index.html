@@ -17,7 +17,7 @@
   <meta name="site-kind" content="gaming" />
   <link rel="canonical" href="https://api.ieltsoasis.site/" />
   <title>MindClock Study Cafe — Học trên Web &amp; Tải App iOS / Android</title>
-  <link rel="stylesheet" href="/web/portal.css?v=t116" />
+  <link rel="stylesheet" href="/web/portal.css?v=t117" />
 </head>
 <body>
   <header class="nav" role="banner">
@@ -42,7 +42,7 @@
         <a href="#download">Tải iOS &amp; Android</a>
       </nav>
       <div class="nav__actions">
-        <a class="btn btn--pill btn--ghost" href="#play-cafe">Chơi thử ngay</a>
+        <a class="btn btn--pill btn--ghost" href="#play-cafe">Vào Quán Cafe</a>
         <button id="btn-open-auth" type="button" class="btn btn--pill btn--primary">
           Đăng nhập đồng bộ
         </button>
@@ -103,7 +103,7 @@
             />
             <div>
               <p class="sync-strip__title" id="web-account-status">
-                Chế độ Khách Web · Đăng nhập để đồng bộ XP, chuỗi ngày và phòng học từ App
+                Đăng nhập để đồng bộ XP, chuỗi ngày học và phòng học cùng điện thoại
               </p>
               <p class="sync-strip__sub" id="web-profile-meta">
                 Tài khoản đăng ký trên Web dùng chung trực tiếp trên iOS TestFlight và Android APK.
@@ -129,9 +129,9 @@
       <div class="wrap">
         <div class="section__head">
           <div>
-            <h2 id="game-heading">Quán Cafe 2D trên Trình duyệt. <span class="muted">Đủ phím tắt, chuột &amp; chạm.</span></h2>
+            <h2 id="game-heading">MindClock Study Cafe</h2>
             <p class="section__lead">
-              Di chuyển bằng <strong>W A S D</strong> hoặc <strong>phím mũi tên</strong> (giữ <strong>Shift</strong> chạy nhanh), bấm chuột lên sàn để đi tới, bấm <strong>E</strong> trò chuyện NPC, <strong>1 / 2</strong> ra chiêu đấu Boss, <strong>M</strong> bật tắt nhạc nền.
+              Bước vào quán cafe học tập, chọn môn và thời lượng tập trung, trò chuyện cùng cố vấn AI hoặc vào phòng học nhóm với bạn bè.
             </p>
           </div>
         </div>
@@ -215,8 +215,6 @@
               <button type="button" id="btn-boss-toggle" class="btn btn--sm btn--outline">Đấu Boss AI</button>
               <button type="button" id="btn-open-story" class="btn btn--sm btn--outline">Cốt truyện (1/4)</button>
               <button type="button" id="btn-open-leaderboard" class="btn btn--sm btn--outline">BXH Tuần</button>
-              <button type="button" id="btn-hitbox-toggle" class="btn btn--sm btn--subtle" aria-pressed="false">[B] Hitbox</button>
-              <button type="button" id="btn-clean-cache" class="btn btn--sm btn--subtle">Dọn Cache</button>
             </div>
           </div>
 
@@ -228,7 +226,7 @@
           <div class="game-stage-grid">
             <div class="canvas-wrap">
               <canvas id="cafe-canvas" width="960" height="540" tabindex="0" aria-label="Sân chơi MindClock Study Cafe 2D"></canvas>
-              <div class="canvas-hud-overlay" id="hud-position">Vị trí (212, 484) · Sảnh Cafe</div>
+              <div class="canvas-hud-overlay" id="hud-position">Sảnh Cafe · Bấm [E] trò chuyện · [F] ngồi bàn</div>
 
               <!-- Room / Boss AI Transition Loading Overlay -->
               <div class="stage-loading hidden" id="stage-loading-overlay" role="status" aria-live="polite">
@@ -306,7 +304,7 @@
                   <button type="button" id="btn-move-down" class="dpad-btn" aria-label="Đi xuống (S)">↓</button>
                   <button type="button" id="btn-sprint-toggle" class="dpad-btn dpad-btn--shift" aria-pressed="false" title="Chạy nhanh (Shift)">⚡</button>
                 </div>
-                <p class="dock-hint">Bấm <strong>E</strong> nói chuyện · <strong>F</strong> ngồi/đứng ghế · click sàn tự bước né bàn · <strong>B</strong> xem khung vật lý.</p>
+                <p class="dock-hint">Di chuyển <strong>W A S D</strong> hoặc bấm lên sàn · <strong>E</strong> nói chuyện · <strong>F</strong> ngồi bàn.</p>
               </div>
 
               <div class="audio-block">
@@ -322,11 +320,6 @@
                 <button type="button" id="btn-audio-mute" class="btn btn--sm btn--outline btn--full">
                   Âm thanh: Bật [M]
                 </button>
-              </div>
-
-              <div class="cache-block">
-                <p class="dock-title">Tối ưu tài nguyên Web</p>
-                <p id="web-cache-status" class="dock-hint">Đang giữ khung hình hiện tại · Tự dọn ảnh cũ sau mỗi lượt</p>
               </div>
             </aside>
           </div>
@@ -546,7 +539,7 @@
         <input id="auth-alias" type="text" maxlength="32" placeholder="VD: An Nhiên 12A" />
       </label>
       <label class="field-col">
-        <span>Email thật (không dùng email rác / 10 phút)</span>
+        <span>Email</span>
         <input id="auth-email" type="email" required autocomplete="email" placeholder="tenban@gmail.com" aria-describedby="auth-email-hint" />
         <small id="auth-email-hint" class="muted-small"></small>
       </label>
@@ -690,6 +683,6 @@
   <!-- FLOATING NOTIFICATION TOASTS -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/web/portal.js?v=t116" defer></script>
+  <script src="/web/portal.js?v=t117" defer></script>
 </body>
 </html>

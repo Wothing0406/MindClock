@@ -89,13 +89,13 @@ class RealEmailValidator {
     if (domain.endsWith('.invalid') ||
         domain.endsWith('.local') ||
         domain.endsWith('.localhost')) {
-      return 'Không chấp nhận email dùng một lần hoặc email rác. Vui lòng dùng email thật.';
+      return 'Vui lòng dùng địa chỉ email cá nhân đang hoạt động.';
     }
     final List<String> parts = domain.split('.');
     for (int i = 0; i < parts.length - 1; i++) {
       final String suffix = parts.sublist(i).join('.');
       if (disposableDomains.contains(suffix)) {
-        return 'Không chấp nhận email dùng một lần hoặc email rác. Vui lòng dùng email thật.';
+        return 'Vui lòng dùng địa chỉ email cá nhân đang hoạt động.';
       }
     }
     return null;

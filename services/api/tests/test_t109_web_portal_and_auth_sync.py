@@ -115,7 +115,6 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
             'stage-loading-overlay',
             'story-progress-bar',
             'btn-sit-toggle',
-            'btn-hitbox-toggle',
             'btn-open-shop',
             'btn-open-story',
             'btn-open-leaderboard',
@@ -147,8 +146,12 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert home.headers.get('x-frame-options') == 'DENY'
         assert 'content-security-policy' in home.headers
         assert "script-src 'self'" in home.headers['content-security-policy']
-        assert '/web/portal.css?v=t116' in home.text
-        assert '/web/portal.js?v=t116' in home.text
+        assert '/web/portal.css?v=t117' in home.text
+        assert '/web/portal.js?v=t117' in home.text
+        assert 'email rác' not in home.text
+        assert 'Chơi thử ngay' not in home.text
+        assert 'btn-hitbox-toggle' not in home.text
+        assert 'Tối ưu tài nguyên Web' not in home.text
         assert 'id="auth-password-confirm"' in home.text
         assert 'id="btn-google-signin"' in home.text
         for t116_id in [

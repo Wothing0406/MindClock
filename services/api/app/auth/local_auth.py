@@ -130,7 +130,7 @@ def validate_real_email(
         return (
             False,
             'DISPOSABLE_EMAIL',
-            'Không chấp nhận email dùng một lần hoặc email rác. Vui lòng dùng email thật.',
+            'Vui lòng dùng địa chỉ email cá nhân đang hoạt động.',
         )
 
     is_test_env = settings is not None and settings.app_env.lower() == 'test'
@@ -140,7 +140,7 @@ def validate_real_email(
         return (
             False,
             'DISPOSABLE_EMAIL',
-            'Vui lòng sử dụng địa chỉ email thật thay vì email mẫu.',
+            'Vui lòng dùng địa chỉ email cá nhân đang hoạt động.',
         )
 
     should_check_mx = (

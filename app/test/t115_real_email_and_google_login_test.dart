@@ -118,7 +118,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('auth-submit-btn')));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('email rác'), findsOneWidget);
+    expect(find.textContaining('email cá nhân đang hoạt động'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('auth-google-btn')), findsOneWidget);
   });
 }
