@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     local_auth_access_ttl_seconds: int = 3600
     local_auth_refresh_ttl_seconds: int = 2592000
 
+    public_base_url: str = 'https://api.ieltsoasis.site'
+    apk_download_redirect_url: str = ''
+    rate_limit_enabled: bool = True
+    rate_limit_auth_per_min: int = 30
+    rate_limit_ai_per_min: int = 40
+
     @property
     def cors_origins_list(self) -> List[str]:
         return [

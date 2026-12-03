@@ -331,6 +331,9 @@
     currentBossQ: null,
     projectile: null,
     impact: null,
+    particles: [],
+    shakeTime: 0,
+    dustCooldown: 0,
     bgmVol: 0.55,
     sfxVol: 0.80,
     muted: false,
@@ -741,6 +744,8 @@
       state.bossHp = Math.max(0, state.bossHp - dmg);
       state.projectile = { t: 0, fromX: state.x, fromY: state.y - 24, toX: 480, toY: 220 };
       state.impact = { x: 480, y: 195, label: `-${dmg}`, life: 1.0 };
+      spawnParticles(480, 210, '#f4b95f', 24, 150);
+      triggerBossPanelShake(0.24);
       const stepNote = q?.steps?.length ? ` · Giải thích: ${q.steps.join(' -> ')}` : '';
       fb.textContent = `Chuẩn xác! Gây -${dmg} sát thương.${stepNote}`;
       document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/100 · Bạn: ${state.playerHp} HP`;
@@ -750,6 +755,7 @@
         state.activeBuffCoin = 0;
         state.coins += bonus;
         saveEcoState();
+        spawnParticles(480, 200, '#14b8a6', 36, 220);
         fb.textContent = `🏆 Hạ gục Boss thành công! +${bonus} Xu Cafe.`;
         completeStoryChapter('c4');
         pushToast(`Hạ Boss thành công (+${bonus} Xu)!`);
@@ -763,8 +769,43 @@
     } else {
       playSfx('defeat_warn.wav');
       state.playerHp = Math.max(10, state.playerHp - 15);
+      spawnParticles(state.x, state.y - 24, '#e86a7d', 14, 110);
+      triggerBossPanelShake(0.20);
       fb.textContent = `Chưa chính xác! Boss phản đòn -15 HP. Gợi ý: ${q?.hintVi || 'Kiểm tra lại điều kiện đề.'}`;
       document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/100 · Bạn: ${state.playerHp} HP`;
+    }
+  }
+
+  const prefersReducedMotion = () =>
+    Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function spawnParticles(x, y, color, count = 12, spread = 110) {
+    if (prefersReducedMotion()) return;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const spd = (0.35 + Math.random() * 0.65) * spread;
+      state.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd - 24,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+        size: 2.5 + Math.random() * 3.5,
+        color,
+      });
+    }
+    if (state.particles.length > 140) state.particles.splice(0, state.particles.length - 140);
+  }
+
+  function triggerBossPanelShake(sec = 0.24) {
+    if (prefersReducedMotion()) return;
+    state.shakeTime = Math.max(state.shakeTime, sec);
+    const panel = document.getElementById('boss-panel');
+    if (panel) {
+      panel.classList.remove('is-hit-shake');
+      void panel.offsetWidth;
+      panel.classList.add('is-hit-shake');
     }
   }
 
@@ -913,7 +954,27 @@
 
     if (state.projectile) {
       state.projectile.t += dt * 2.2;
+      if (!prefersReducedMotion() && Math.random() < 0.65) {
+        const pt = state.projectile.t;
+        const px = state.projectile.fromX + (state.projectile.toX - state.projectile.fromX) * pt;
+        const py = state.projectile.fromY + (state.projectile.toY - state.projectile.fromY) * pt - Math.sin(Math.PI * pt) * 44;
+        spawnParticles(px, py, '#14b8a6', 1, 28);
+      }
       if (state.projectile.t >= 1) state.projectile = null;
+    }
+    if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+    state.dustCooldown = Math.max(0, state.dustCooldown - dt);
+    if ((kx !== 0 || ky !== 0) && state.dustCooldown === 0 && !state.seated) {
+      spawnParticles(state.x, state.y + 4, state.sprint ? 'rgba(244, 185, 95, 0.55)' : 'rgba(246, 248, 252, 0.35)', 1, 22);
+      state.dustCooldown = state.sprint ? 0.08 : 0.16;
+    }
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 90 * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
     }
     if (state.impact) {
       state.impact.life -= dt * 1.1;
@@ -924,6 +985,11 @@
       const map = MAPS[state.mapId];
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 960, 540);
+      ctx.save();
+      if (state.shakeTime > 0 && !prefersReducedMotion()) {
+        const amp = state.shakeTime * 18;
+        ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+      }
       const mapImg = WebAssetCache.getImage(`map:${state.mapId}`, `/cafe-assets/maps/${state.mapId}.png`);
       if (mapImg.complete && mapImg.naturalWidth > 0) {
         ctx.drawImage(mapImg, 0, 0, 960, 540);
@@ -977,15 +1043,21 @@
 
       // Y-sorted depth rendering (NPCs + Player)
       const near = nearestNpc();
+      const reduceMotion = prefersReducedMotion();
       const renderables = [
-        ...map.npcs.map((n) => ({ kind: 'npc', y: n.y, npc: n })),
-        { kind: 'player', y: state.y },
+        ...map.npcs.map((n, idx) => ({ kind: 'npc', y: n.y, npc: n, idx })),
+        { kind: 'player', y: state.y, idx: 99 },
       ].sort((a, b) => a.y - b.y);
 
       for (const actor of renderables) {
         if (actor.kind === 'npc') {
           const npc = actor.npc;
           const isNear = near && near.id === npc.id;
+          const bob = reduceMotion ? 0 : Math.sin(ts / 340 + actor.idx) * 1.4;
+          ctx.beginPath();
+          ctx.ellipse(npc.x, npc.y + 4, 18, 6, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+          ctx.fill();
           if (isNear) {
             ctx.beginPath();
             ctx.arc(npc.x, npc.y - 6, 40, 0, Math.PI * 2);
@@ -995,7 +1067,7 @@
           }
           const nImg = WebAssetCache.getImage(`npc:${npc.id}`, `/cafe-assets/characters/${npc.id}/idle-0.png`);
           if (nImg.complete && nImg.naturalWidth > 0) {
-            ctx.drawImage(nImg, npc.x - 32, npc.y - 60, 64, 64);
+            ctx.drawImage(nImg, npc.x - 32, npc.y - 60 + bob, 64, 64);
           }
           ctx.fillStyle = isNear ? '#f4b95f' : 'rgba(13, 20, 38, 0.88)';
           ctx.fillRect(npc.x - 50, npc.y + 6, 100, 18);
@@ -1004,9 +1076,15 @@
           ctx.textAlign = 'center';
           ctx.fillText(npc.name, npc.x, npc.y + 19);
         } else {
+          const moving = kx !== 0 || ky !== 0 || Boolean(state.autoTarget);
+          const bob = (reduceMotion || moving || state.seated) ? 0 : Math.sin(ts / 320) * 1.5;
+          ctx.beginPath();
+          ctx.ellipse(state.x, state.y + 4, 18, 6, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+          ctx.fill();
           const spriteName = state.seated
             ? 'sit-0'
-            : ((kx !== 0 || ky !== 0 || state.autoTarget) ? `walk-${state.walkFrame}` : 'idle-0');
+            : (moving ? `walk-${state.walkFrame}` : 'idle-0');
           const pImg = WebAssetCache.getImage(
             `hero:${state.heroId}:${spriteName}`,
             `/cafe-assets/characters/${state.heroId}/${spriteName}.png`
@@ -1018,7 +1096,7 @@
           const drawImg = (pImg.complete && pImg.naturalWidth > 0) ? pImg : fallbackImg;
           if (drawImg.complete && drawImg.naturalWidth > 0) {
             ctx.save();
-            ctx.translate(state.x, state.y - 26);
+            ctx.translate(state.x, state.y - 26 + bob);
             if (!state.facingRight) ctx.scale(-1, 1);
             ctx.drawImage(drawImg, -36, -36, 72, 72);
             ctx.restore();
@@ -1032,12 +1110,26 @@
         }
       }
 
+      for (const pt of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fillStyle = pt.color;
+        ctx.fill();
+        ctx.restore();
+      }
+
       if (state.projectile) {
         const t = state.projectile.t;
         const px = state.projectile.fromX + (state.projectile.toX - state.projectile.fromX) * t;
         const py = state.projectile.fromY + (state.projectile.toY - state.projectile.fromY) * t - Math.sin(Math.PI * t) * 44;
         ctx.beginPath();
-        ctx.arc(px, py, 11, 0, Math.PI * 2);
+        ctx.arc(px, py, 16, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(244, 185, 95, 0.25)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(px, py, 10, 0, Math.PI * 2);
         ctx.fillStyle = '#f4b95f';
         ctx.fill();
       }
@@ -1046,6 +1138,7 @@
         ctx.font = 'bold 22px system-ui';
         ctx.fillText(state.impact.label, state.impact.x, state.impact.y - (1 - state.impact.life) * 28);
       }
+      ctx.restore();
 
       const hudPos = document.getElementById('hud-position');
       if (hudPos) {

@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import FileResponse, RedirectResponse
+
+from app.config import get_settings
 
 
 _HERE = Path(__file__).resolve()
@@ -55,7 +57,7 @@ def create_web_portal_router() -> APIRouter:
         return FileResponse(
             _WEB_DIR / 'index.html',
             media_type='text/html; charset=utf-8',
-            headers={'Cache-Control': 'no-store'},
+            headers={'Cache-Control': 'no-cache, must-revalidate'},
         )
 
     @router.api_route('/play', methods=['GET', 'HEAD'], include_in_schema=False)
@@ -67,7 +69,7 @@ def create_web_portal_router() -> APIRouter:
         return FileResponse(
             _WEB_DIR / 'portal.css',
             media_type='text/css; charset=utf-8',
-            headers={'Cache-Control': 'no-store'},
+            headers={'Cache-Control': 'public, max-age=300'},
         )
 
     @router.api_route('/web/portal.js', methods=['GET', 'HEAD'], include_in_schema=False)
@@ -75,8 +77,32 @@ def create_web_portal_router() -> APIRouter:
         return FileResponse(
             _WEB_DIR / 'portal.js',
             media_type='application/javascript; charset=utf-8',
-            headers={'Cache-Control': 'no-store'},
+            headers={'Cache-Control': 'public, max-age=300'},
         )
+
+    @router.api_route('/robots.txt', methods=['GET', 'HEAD'], include_in_schema=False)
+    def robots_txt() -> Response:
+        base = get_settings().public_base_url.rstrip('/')
+        body = (
+            'User-agent: *\n'
+            'Allow: /\n'
+            'Allow: /download\n'
+            'Disallow: /v1/\n'
+            f'Sitemap: {base}/sitemap.xml\n'
+        )
+        return Response(content=body, media_type='text/plain; charset=utf-8', headers={'Cache-Control': 'public, max-age=3600'})
+
+    @router.api_route('/sitemap.xml', methods=['GET', 'HEAD'], include_in_schema=False)
+    def sitemap_xml() -> Response:
+        base = get_settings().public_base_url.rstrip('/')
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f'  <url><loc>{base}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n'
+            f'  <url><loc>{base}/download</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>\n'
+            '</urlset>\n'
+        )
+        return Response(content=xml, media_type='application/xml; charset=utf-8', headers={'Cache-Control': 'public, max-age=3600'})
 
     @router.api_route('/web/assets/{asset_path:path}', methods=['GET', 'HEAD'], include_in_schema=False)
     def serve_web_banner_asset(asset_path: str) -> FileResponse:

@@ -136,8 +136,48 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
             '/v1/leaderboard/weekly',
             'KeyF',
             'KeyB',
+            'spawnParticles',
+            'prefersReducedMotion',
+            'triggerBossPanelShake',
         ]:
             assert js_token in js.text
+
+        # 7. T114: Security Headers, SEO (/robots.txt, /sitemap.xml), Cache Busting & Animations
+        assert home.headers.get('x-content-type-options') == 'nosniff'
+        assert home.headers.get('x-frame-options') == 'DENY'
+        assert 'content-security-policy' in home.headers
+        assert "script-src 'self'" in home.headers['content-security-policy']
+        assert '/web/portal.css?v=t114' in home.text
+        assert '/web/portal.js?v=t114' in home.text
+        assert 'heroDrift' in css.text
+        assert 'public, max-age=300' in css.headers.get('cache-control', '')
+
+        robots = client.get('/robots.txt')
+        sitemap = client.get('/sitemap.xml')
+        assert robots.status_code == 200 and 'Sitemap:' in robots.text
+        assert sitemap.status_code == 200 and '<urlset' in sitemap.text
+
+
+def test_t114_production_rate_limit_and_apk_redirect(tmp_path: Path) -> None:
+    cfg = _make_settings(tmp_path, app_env='production')
+    cfg.rate_limit_enabled = True
+    cfg.rate_limit_auth_per_min = 2
+    cfg.apk_download_redirect_url = 'https://github.com/Wothing0406/MindClock/releases/latest/download/mindclock-android.apk'
+    app = create_app(cfg)
+    with TestClient(app) as client:
+        # CDN redirect khi cấu hình APK_DOWNLOAD_REDIRECT_URL
+        apk_res = client.get('/download/mindclock-android.apk', follow_redirects=False)
+        assert apk_res.status_code == 302
+        assert 'releases/latest/download/mindclock-android.apk' in apk_res.headers['location']
+
+        # Sliding-window rate limit chặn từ request thứ 3/phút trên /v1/auth/* (422 before DB hit)
+        for _ in range(2):
+            r = client.post('/v1/auth/login', json={})
+            assert r.status_code == 422
+        limited = client.post('/v1/auth/login', json={})
+        assert limited.status_code == 429
+        assert limited.headers.get('retry-after') == '60'
+        assert limited.json()['error']['code'] == 'RATE_LIMITED'
 
 
 def test_t109_web_auth_syncs_with_app_api(tmp_path: Path) -> None:

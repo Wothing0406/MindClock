@@ -1,10 +1,13 @@
+from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
+import time
 from typing import Callable
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import sessionmaker, Session
 
@@ -65,6 +68,67 @@ def create_app(
         allow_methods=['*'],
         allow_headers=['*'],
     )
+    app.add_middleware(GZipMiddleware, minimum_size=500)
+
+    # shortcut: in-memory per-process sliding window; move to Redis when scaling beyond 1 uvicorn worker
+    rate_buckets: dict[str, deque[float]] = {}
+    _csp_header = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; "
+        "media-src 'self' data:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self'"
+    )
+
+    @app.middleware('http')
+    async def _security_and_rate_limit_middleware(request: Request, call_next):
+        path = request.url.path
+        if cfg.rate_limit_enabled and cfg.app_env.lower() != 'test':
+            limit = 0
+            bucket_scope = ''
+            if path.startswith('/v1/auth/'):
+                limit = cfg.rate_limit_auth_per_min
+                bucket_scope = 'auth'
+            elif path.startswith('/v1/cafe/npc/') or path == '/v1/questions/personalized':
+                limit = cfg.rate_limit_ai_per_min
+                bucket_scope = 'ai'
+            if limit > 0:
+                ip = (
+                    request.headers.get('cf-connecting-ip')
+                    or (request.headers.get('x-forwarded-for') or '').split(',')[0].strip()
+                    or (request.client.host if request.client else 'local')
+                )
+                key = f'{bucket_scope}:{ip}'
+                now = time.monotonic()
+                q = rate_buckets.setdefault(key, deque())
+                while q and now - q[0] >= 60.0:
+                    q.popleft()
+                if len(q) >= limit:
+                    return JSONResponse(
+                        status_code=429,
+                        headers={'Retry-After': '60'},
+                        content={
+                            'error': {
+                                'code': 'RATE_LIMITED',
+                                'message': 'Bạn thao tác hơi nhanh, vui lòng thử lại sau ít giây nhé.',
+                            }
+                        },
+                    )
+                q.append(now)
+
+        response = await call_next(request)
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'DENY')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        response.headers.setdefault('Permissions-Policy', 'geolocation=(), payment=()')
+        ctype = (response.headers.get('content-type') or '').lower()
+        if ctype.startswith('text/html') and not path.startswith(('/docs', '/redoc')):
+            response.headers.setdefault('Content-Security-Policy', _csp_header)
+        return response
 
     @app.exception_handler(HTTPException)
     async def _mindclock_http_exception_handler(
@@ -112,7 +176,10 @@ def create_app(
         )
 
     @app.api_route('/download/mindclock-android.apk', methods=['GET', 'HEAD'], include_in_schema=False)
-    def download_android_apk() -> FileResponse:
+    def download_android_apk():
+        cdn_url = cfg.apk_download_redirect_url.strip()
+        if cdn_url:
+            return RedirectResponse(url=cdn_url, status_code=302)
         apk_path = _resolve_repo_file('dist', 'apk', 'mindclock-android.apk')
         if apk_path is None:
             raise HTTPException(

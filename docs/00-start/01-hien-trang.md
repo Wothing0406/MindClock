@@ -1,5 +1,19 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T114: Chuẩn hoá Production Web Server (Security Headers, GZip, Rate Limit, SEO/Cache, Env Production) & Animation Web/Game
+
+- **Web & API Production Hardening ([`main.py`](../../services/api/app/main.py), [`config.py`](../../services/api/app/config.py), [`web_portal.py`](../../services/api/app/web_portal.py), [`backup_postgres.ps1`](../../scripts/backup_postgres.ps1)):**
+  - Chuyển cấu hình server live sang `APP_ENV=production` + bổ sung `https://api.ieltsoasis.site` vào `CORS_ALLOW_ORIGINS`: route WIP `/demo` và `/product` đã trả `404` trên domain thật.
+  - Bật `GZipMiddleware(minimum_size=500)`, thêm Security Headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, và `Content-Security-Policy` chặn inline script với `script-src 'self'`).
+  - Thêm Sliding-Window Rate Limiter theo IP (`CF-Connecting-IP`/`X-Forwarded-For`) cho `/v1/auth/*` (`30 req/phút`) và endpoints Gemini AI (`/v1/cafe/npc/*`, `/v1/questions/personalized`, `40 req/phút`), trả `429 RATE_LIMITED` + `Retry-After` (có `shortcut:` comment về single-worker vs Redis).
+  - Thêm `/robots.txt`, `/sitemap.xml`, `canonical`, cache-busting `?v=t114` (`public, max-age=300`), cờ `APK_DOWNLOAD_REDIRECT_URL` cho CDN offload `302`, và script backup `scripts/backup_postgres.ps1`.
+- **Animation Web Portal & Game 2D ([`index.html`](../../services/api/app/web/index.html), [`portal.css`](../../services/api/app/web/portal.css), [`portal.js`](../../services/api/app/web/portal.js)):**
+  - Web UI: `heroDrift` Ken Burns chậm trên ảnh hero, hiệu ứng pop mượt cho `.dialog-box`, `.toast`, `.showcase-card:hover`, `.btn--sunrise` glow và `.boss-panel.is-hit-shake` (tắt toàn bộ khi `prefers-reduced-motion: reduce`).
+  - Canvas 2D: thêm bóng đổ dưới chân nhân vật/NPC, nhịp thở `idle` bobbing, bụi bước chân (`dustCooldown`), vệt sáng theo đạn parabol, vụ nổ hạt (`spawnParticles`) + micro-shake khi đánh Boss hoặc nhận/trả lời sai.
+- **Kết quả kiểm chứng (`04/12/2026`):**
+  - `node --check services/api/app/web/portal.js`: OK; `pytest -q` (`test_t109_web_portal_and_auth_sync.py` gồm `test_t114_production_rate_limit_and_apk_redirect`, `test_t088`, `test_t085`, `test_cafe_npc_gemini`, `test_auth_jwt`, `test_api_v1`): **`36 passed, 1 warning in 34.61s`**.
+  - Rebuild Docker `api-api-1` + `api-postgres-1` & verify live **`https://api.ieltsoasis.site`**: `/demo=404`, `/product=404`, `/robots.txt=200`, `/sitemap.xml=200`, đầy đủ Security Headers, `/v1/cafe/npc/ask` + `/v1/questions/personalized` + DB roundtrip & `DELETE /v1/me` cleanup đều **PASS**.
+
 ## Cập nhật 04/12/2026 — T113: Hoàn thiện Vật lý & Block Web Cafe 2D, Đúng Logo App SVG, NPC AI Chủ động, Cốt truyện 4 Chương, Boss AI, Cửa hàng Mua/Bán & BXH
 
 - **Logo Chuẩn App & Giao diện PC/Desktop ([`index.html`](../../services/api/app/web/index.html), [`download/index.html`](../../docs/download/index.html), [`portal.css`](../../services/api/app/web/portal.css)):**
