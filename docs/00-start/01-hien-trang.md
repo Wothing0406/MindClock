@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 03/12/2026 — T097: Tích hợp Gemini cho 14 NPC Quán Cafe & Logic di chuyển / va chạm 2D chống cấn góc
+
+- **Backend FastAPI (`GET /v1/cafe/npcs`, `POST /v1/cafe/npc/ask`):** Thêm `cafe_npc_catalog.py` cho đủ 14 NPC (`minh-barista`, `linh-ban-hoc`, `khoi-chuyen-sinh`, `bao-thach-thuc` + 10 chuyên gia môn THPT/ĐGNL), `GeminiService.ask_cafe_npc` nối `EduSkills-VN` + xưng hô chuẩn vai + optional `imageBase64`, tự ngắt `vietsubLines` (`<= 2` dòng `<= 44–46` ký tự) và fallback theo persona khi `429`/timeout.
+- **Flutter 2D Movement & Collision Engine + UI Quán Cafe (`CafePlayableStageCard`):** Bổ sung `cafe_map_spec.dart` (tọa độ 4 map + 14 NPC) và `cafe_movement_engine.dart` (`Foot-Hitbox`, sub-stepping `<= 2.5px` chống tunneling, tách trục `X -> Y` trượt tường, `cornerSlideTolerancePx = 5.0` tự né mép góc bàn, NPC solid collider, directional portal + latch). Người dùng đi bằng kéo tay/D-pad, bật soi Hitbox trực quan, xem lý do vật cản đang chặn và bấm hỏi thẳng 14 NPC Gemini qua `CafeNpcDialogueDialog` (không lưu/nhúng key Gemini ở client).
+- **Kết quả kiểm chứng dev (Windows, `03/12/2026`):**
+  - `pytest -q tests/test_cafe_npc_gemini.py tests/test_reply_speech.py`: **11 passed** (SQLite tmp + `MockTransport`).
+  - `flutter analyze --no-pub`: **0 issues** (`No issues found!`).
+  - `flutter test --no-pub -j 1`: **212/212 PASS, 0 failed**.
+  - **Giới hạn chưa chạy:** Chưa test trên APK Android vật lý / Docker PostgreSQL (Docker đang tắt).
+
 ## Cập nhật 03/12/2026 — T096 (V2-01): 3 tab gọn, Popup câu hỏi báo thức & Cài đặt đồ họa/FPS
 
 - **Rút gọn điều hướng chính còn 3 tab (`Hôm nay`, `Quán Cafe`, `Tôi`):** Thay thế 4 tab cũ (`Luyện tập` & `Đấu trường` tu tiên) trên `MindClockShellScreen` bằng 3 tab gọn (`nav-today`, `nav-cafe`, `nav-me`); cập nhật `today-feature-directory` trên `TodayScreen` còn 4 ô điều hướng (`Báo thức`, `Quán Cafe 2D`, `TKB & Việc ngày`, `Nhóm & Hồ sơ`) và nối tab `Quán Cafe` sang `CafeHubScreen` giữ nguyên đồng hồ `StudySpaceScreen` đang chạy.

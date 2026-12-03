@@ -334,3 +334,18 @@ class DailyReportSubmitRequest(ApiModel):
     feeling: str = Field(default='steady', pattern=r'^(focused|steady|tired)$')
     reflection_note: str = Field(default='', alias='reflectionNote', max_length=400)
 
+
+class CafeNpcTurnIn(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    role: str = Field(pattern=r'^(user|assistant|npc)$')
+    content_vi: str = Field(alias='contentVi', min_length=1, max_length=400)
+
+
+class CafeNpcAskRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    npc_id: str = Field(alias='npcId', min_length=2, max_length=48)
+    grade_level: str | None = Field(default=None, alias='gradeLevel', max_length=40)
+    question_text: str = Field(alias='questionText', min_length=1, max_length=600)
+    recent_turns: list[CafeNpcTurnIn] = Field(default_factory=list, alias='recentTurns', max_length=6)
+    image_base64: str | None = Field(default=None, alias='imageBase64', max_length=2800000)
+

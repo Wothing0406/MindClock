@@ -10,6 +10,7 @@ import '../../../../domain/models/personal_flow_models.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/models/timetable.dart';
 import '../../../../domain/services/alarm_scheduler_service.dart';
+import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../../domain/services/community_repository.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../../domain/services/morning_question_selector.dart';
@@ -58,6 +59,7 @@ class MindClockShellScreen extends StatefulWidget {
     this.communityRepository,
     this.pvpGateway,
     this.mediaPickerGateway,
+    this.cafeNpcGateway,
   });
 
   final GuestWorkspaceViewModel viewModel;
@@ -67,6 +69,7 @@ class MindClockShellScreen extends StatefulWidget {
   final CommunityRepository? communityRepository;
   final PvpGateway? pvpGateway;
   final MediaPickerGateway? mediaPickerGateway;
+  final CafeNpcGateway? cafeNpcGateway;
 
   @override
   State<MindClockShellScreen> createState() => _MindClockShellScreenState();
@@ -681,6 +684,9 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
             body = CafeHubScreen(
               cafeSettings: widget.viewModel.cafeSettings,
               studyViewModel: widget.studyViewModel,
+              cafeNpcGateway: widget.cafeNpcGateway,
+              gradeLevel: widget.viewModel.profile.gradeLevel,
+              isAuthenticated: widget.personalViewModel.authSession.isAuthenticated,
               onOpenStudySpace: widget.studyViewModel != null
                   ? () => setState(() => _stage = _GuestFlowStage.studySpace)
                   : null,

@@ -51,9 +51,11 @@ from app.services.progression import (
     build_streak_snapshot,
     progress_level,
 )
+from app.services.cafe_npc_catalog import CAFE_NPC_CATALOG, get_cafe_npc
 from app.services.speech_service import reserve_speech, synthesize_reply
 from app.schemas import (
     AlarmUpsertRequest,
+    CafeNpcAskRequest,
     ConsentUpdateRequest,
     DailyReportSubmitRequest,
     FriendRequestCreate,
@@ -3003,5 +3005,52 @@ def create_v1_router(
             subject_code=subject,
             limit=limit,
         )
+
+    @router.get('/cafe/npcs')
+    def list_cafe_npcs(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        _ = principal
+        return {
+            'npcs': [npc.to_public_dict() for npc in CAFE_NPC_CATALOG],
+        }
+
+    @router.post('/cafe/npc/ask')
+    async def ask_cafe_npc_endpoint(
+        payload: CafeNpcAskRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+    ) -> dict[str, Any]:
+        npc = get_cafe_npc(payload.npc_id)
+        if npc is None:
+            raise _api_error(
+                404,
+                'CAFE_NPC_NOT_FOUND',
+                f'Không tìm thấy NPC Quán Cafe "{payload.npc_id}".',
+            )
+        gemini = _get_gemini(settings)
+        grade_level = (payload.grade_level or principal.user.grade_band or 'Lớp 11').strip()
+        clipped_turns = [t.model_dump(by_alias=True) for t in payload.recent_turns[-3:]]
+        result = await gemini.ask_cafe_npc(
+            npc=npc,
+            grade_level=grade_level,
+            question_text=payload.question_text,
+            recent_turns=clipped_turns,
+            image_base64=payload.image_base64,
+        )
+        return {
+            'npcId': result.npc_id,
+            'npcName': result.npc_name,
+            'subjectCode': result.subject_code,
+            'replyTextVi': result.reply_text_vi,
+            'vietsubLines': result.vietsub_lines,
+            'followUpHintVi': result.follow_up_hint_vi,
+            'expression': result.expression,
+            'gesture': result.gesture,
+            'voiceProfile': npc.to_public_dict()['voiceProfile'],
+            'signatureChime': npc.signature_chime,
+            'modelVersion': result.model_version,
+            'isFallback': result.is_fallback,
+        }
 
     return router

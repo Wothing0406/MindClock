@@ -1,13 +1,16 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_focus_models.dart';
+import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
+import 'cafe_playable_canvas.dart';
 
-/// Tab `Quán Cafe` (`V2-01`): cổng bước vào không gian học cafe (chờ nhúng Unity 2D URP ở `V2-04`).
+/// Tab `Quán Cafe` (`V2-01` + `T097`): bản đồ 2D có logic va chạm/chống cấn góc & 14 NPC Gemini.
 ///
 /// Bảo toàn mọi đồng hồ tập trung đang chạy và hiển thị nhanh cài đặt đồ họa/FPS hiện tại.
 class CafeHubScreen extends StatelessWidget {
@@ -15,12 +18,18 @@ class CafeHubScreen extends StatelessWidget {
     super.key,
     required this.cafeSettings,
     this.studyViewModel,
+    this.cafeNpcGateway,
+    this.gradeLevel,
+    this.isAuthenticated = false,
     this.onOpenStudySpace,
     this.onOpenSettingsTab,
   });
 
   final CafeGraphicsSettings cafeSettings;
   final StudyFocusViewModel? studyViewModel;
+  final CafeNpcGateway? cafeNpcGateway;
+  final String? gradeLevel;
+  final bool isAuthenticated;
   final VoidCallback? onOpenStudySpace;
   final VoidCallback? onOpenSettingsTab;
 
@@ -105,6 +114,13 @@ class CafeHubScreen extends StatelessWidget {
             ),
           ),
           SizedBox(height: mc.space16),
+          CafePlayableStageCard(
+            cafeSettings: cafeSettings,
+            npcGateway: cafeNpcGateway ?? const DebugFixtureCafeNpcGateway(),
+            gradeLevel: gradeLevel,
+            isAuthenticated: isAuthenticated,
+          ),
+          SizedBox(height: mc.space16),
           MindClockCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,7 +139,7 @@ class CafeHubScreen extends StatelessWidget {
                 SizedBox(height: mc.space12),
                 const MindClockNoticeBanner(
                   message:
-                      'Cảnh quán Cafe 2D màn hình ngang (Unity 2D) sẽ gắn trực tiếp vào tab này ở bản nâng cấp V2-04. Trong lúc này bạn vẫn mở đồng hồ tập trung và phòng bạn bè đầy đủ bên trên.',
+                      'Bản đồ 2D đã tích hợp va chạm bàn chân (Foot-Hitbox), chống cấn góc & 14 NPC Gemini theo môn. Chạm/kéo trên sàn hoặc nhấn D-pad để di chuyển qua 4 phòng.',
                   isWarm: false,
                 ),
                 if (onOpenSettingsTab != null) ...<Widget>[

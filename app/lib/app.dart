@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'data/debug/debug_fixture_alarm_sync_gateway.dart';
 import 'data/debug/debug_fixture_auth_gateway.dart';
+import 'data/debug/debug_fixture_cafe_npc_gateway.dart';
 import 'data/debug/debug_fixture_community_repository.dart';
 import 'data/debug/debug_fixture_personal_flow_repository.dart';
 import 'data/debug/debug_fixture_pvp_gateway.dart';
@@ -10,6 +11,7 @@ import 'data/debug/debug_fixture_study_ai_gateway.dart';
 import 'data/repositories/guest_workspace_repository.dart';
 import 'data/repositories/local_study_focus_repository.dart';
 import 'data/repositories/remote_alarm_sync_gateway.dart';
+import 'data/repositories/remote_cafe_npc_gateway.dart';
 import 'data/repositories/remote_community_repository.dart';
 import 'data/repositories/remote_personal_flow_repository.dart';
 import 'data/repositories/remote_pvp_gateway.dart';
@@ -26,6 +28,7 @@ import 'data/services/personal_api_client.dart';
 import 'domain/services/alarm_scheduler_service.dart';
 import 'domain/services/alarm_sync_gateway.dart';
 import 'domain/services/auth_session_gateway.dart';
+import 'domain/services/cafe_npc_gateway.dart';
 import 'domain/services/camera_capture_gateway.dart';
 import 'domain/services/community_repository.dart';
 import 'domain/services/media_picker_gateway.dart';
@@ -66,6 +69,7 @@ class MindClockApp extends StatefulWidget {
     this.studyFocusBridge,
     this.scheduleWidgetBridge,
     this.studyAiGateway,
+    this.cafeNpcGateway,
     this.studyNowProvider,
     this.enableStudyTicker = true,
   });
@@ -84,6 +88,7 @@ class MindClockApp extends StatefulWidget {
   final StudyFocusBridge? studyFocusBridge;
   final ScheduleWidgetBridge? scheduleWidgetBridge;
   final StudyAiGateway? studyAiGateway;
+  final CafeNpcGateway? cafeNpcGateway;
   final DateTime Function()? studyNowProvider;
   final bool enableStudyTicker;
 
@@ -97,6 +102,7 @@ class _MindClockAppState extends State<MindClockApp> {
   late final StudyFocusViewModel _studyFocusViewModel;
   late final CommunityRepository _communityRepository;
   late final PvpGateway _pvpGateway;
+  late final CafeNpcGateway _cafeNpcGateway;
   late final MediaPickerGateway _mediaPickerGateway;
 
   @override
@@ -135,6 +141,8 @@ class _MindClockAppState extends State<MindClockApp> {
         createDefaultCommunityRepository(apiClient: sharedApiClient);
     _pvpGateway = widget.pvpGateway ??
         createDefaultPvpGateway(apiClient: sharedApiClient);
+    _cafeNpcGateway = widget.cafeNpcGateway ??
+        createDefaultCafeNpcGateway(apiClient: sharedApiClient);
     final CameraCaptureGateway cameraGateway =
         widget.cameraGateway ?? const MethodChannelCameraCaptureGateway();
     final OfflineTextDraftStore draftStore =
@@ -194,6 +202,7 @@ class _MindClockAppState extends State<MindClockApp> {
         studyViewModel: _studyFocusViewModel,
         communityRepository: _communityRepository,
         pvpGateway: _pvpGateway,
+        cafeNpcGateway: _cafeNpcGateway,
         mediaPickerGateway: _mediaPickerGateway,
       ),
     );
@@ -304,4 +313,13 @@ PvpGateway createDefaultPvpGateway({
     return DebugFixturePvpGateway();
   }
   return RemotePvpGateway(apiClient: apiClient);
+}
+
+CafeNpcGateway createDefaultCafeNpcGateway({
+  required PersonalApiClient apiClient,
+}) {
+  if (kDebugMode && _envUseDebugFixture) {
+    return const DebugFixtureCafeNpcGateway();
+  }
+  return RemoteCafeNpcGateway(apiClient: apiClient);
 }
