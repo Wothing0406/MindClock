@@ -1,5 +1,19 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T109: Web Portal Rockstar Dusk đồng bộ App + PC Game & Khởi tạo iOS Swift Bridges
+
+- **Web Portal chuẩn Rockstar & Playable PC Web Game ([web_portal.py](../../services/api/app/web_portal.py), [index.html](../../services/api/app/web/index.html), [portal.js](../../services/api/app/web/portal.js)):**
+  - Phục vụ `/` (`GET /`, `/play`, `/web/portal.{css,js}`, `/cafe-assets/*`, `/cafe-audio/*` chặn path traversal) hoạt động ngay cả khi `app_env=production`, trong khi `/demo` và `/product` vẫn tắt (`404`) giữ nguyên cổng `test_t088_release_gates.py`.
+  - **Đồng bộ Login/Register App thật:** gọi thẳng `/v1/auth/login` và `/v1/auth/register` dùng chung tài khoản PostgreSQL với Android/iOS, đồng bộ danh sách phòng học `/v1/study-rooms/public` và `/v1/cafe/npc/ask`.
+  - **Game Quán Cafe 2D trên PC đủ nút bấm:** chọn `6` nhân vật Lobby, `4` bản đồ, điều khiển bàn phím (`W A S D` / mũi tên, `Shift` chạy nhanh, `E`/`Enter`/`Space` hỏi NPC, `1`/`2` ra chiêu Boss, `M` tắt/bật nhạc), cụm **D-pad 4 hướng + nút E trên màn hình**, click chuột Tap-to-Walk/Talk, khung thoại Retro Vietsub, đồng hồ `25:00`, mini Boss Battle bắn đạn parabol + nổ va chạm, nhạc nền/SFX WAV thật (`slider^2`) & nút dọn Asset Cache.
+  - **Ranh giới Báo thức & Tải App:** nêu rõ trình duyệt chỉ chơi game & học tập trung; **Báo thức thử thách buổi sáng & To-do TKB nhắc đúng giờ** dẫn sang tải Android APK (`/download/mindclock-android.apk`) hoặc bản iOS khi có Xcode build.
+- **Khởi tạo Flutter iOS & Swift Platform Bridges (`app/ios/` + [app.dart](../../app/lib/app.dart)):**
+  - Sinh đầy đủ cấu trúc Xcode `app/ios/`, cập nhật `Info.plist` (quyền camera/ảnh/mic/speech/audio nền) và viết sẵn 4 MethodChannel Swift: `MindClockAlarmSchedulerIos.swift` (`UNUserNotificationCenter` Time-Sensitive + `AVAudioPlayer`, khai báo trung thực `supportsFullScreenIntent = false`), `MindClockPlatformBridgesIos.swift` (`study_focus`, `AVSpeechSynthesizer` `vi-VN`, `AVAudioPlayer` `playWav`, audio preview), đăng ký tại `AppDelegate.swift` & `project.pbxproj`, nối `TargetPlatform.iOS` trong `app.dart`.
+  - **Giới hạn đã biết:** trên Windows không có macOS/Xcode/iPhone thật nên code Swift iOS chưa compile bằng `xcodebuild` hay ký `.ipa`.
+- **Kết quả kiểm chứng (`04/12/2026`):**
+  - Backend `pytest`: **33 passed, 0 failed** (`test_t109_web_portal_and_auth_sync.py`, `test_t088_release_gates.py`, `test_product_mobile.py`, `test_auth_jwt.py`, `test_api_v1.py`, `test_community_rooms_and_friends.py`).
+  - Flutter: `flutter analyze --no-pub` → **0 issues**; `flutter test --no-pub -j 1` → **244/244 PASS, 0 failed** (gồm `2/2` test `T109`).
+
 ## Cập nhật 04/12/2026 — T108: Tối ưu Quán Cafe vào Phòng Bạn bè, Asset ID Cache Cleanup & Build APK
 
 - **Luồng 1 chạm từ Quán Cafe vào Phòng học & Phòng bạn bè (`CafeHubScreen` + `MindClockShellScreen` + `StudyCommunitySheet`):**

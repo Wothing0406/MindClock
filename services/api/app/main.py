@@ -20,6 +20,7 @@ except ImportError:  # pragma: no cover
 from app.routes.auth import create_auth_router
 from app.routes.v1 import create_v1_router
 from app.services.gemini_service import GeminiService
+from app.web_portal import create_web_portal_router
 
 
 def create_app(
@@ -81,6 +82,7 @@ def create_app(
             gemini_factory=gemini_factory,
         )
     )
+    app.include_router(create_web_portal_router())
     if cfg.app_env.lower() in {'development', 'test', 'local'}:
         app.include_router(create_demo_router())
         if create_product_router is not None:

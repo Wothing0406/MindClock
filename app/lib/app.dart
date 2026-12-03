@@ -224,14 +224,18 @@ GuestWorkspaceRepository createDefaultGuestRepository() {
 }
 
 AlarmSchedulerService createDefaultAlarmSchedulerService() {
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
     return AndroidMethodChannelAlarmSchedulerService();
   }
   return const UnboundAlarmSchedulerService();
 }
 
 StudyFocusBridge createDefaultStudyFocusBridge() {
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
     return const MethodChannelStudyFocusBridge();
   }
   return const UnboundStudyFocusBridge();
