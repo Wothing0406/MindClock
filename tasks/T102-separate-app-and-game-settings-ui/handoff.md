@@ -9,4 +9,4 @@
   - `flutter analyze --no-pub`: **0 issues**; `flutter test --no-pub -j 1 test/t102_separate_app_and_game_settings_test.dart` & toàn suite **230/230 passed**.
 - **Giới hạn / Chưa chạy:** Chưa test trên máy Android thật.
 - **Điểm tiếp tục chính xác:** Triển khai `T103` (Thoại AI Realtime Zero-Delay & Retro Typewriter Vietsub).
-- **Git:** Đang chuẩn bị commit & push `T102`.
+- **Git:** `origin/main` đã có commit `3ce65132fd100980864dd812de076033a3c4b529` (`T102`); tiếp tục sang `T103` (Thoại AI Realtime Zero-Delay & Retro Typewriter Vietsub).
