@@ -14,7 +14,7 @@
   - `flutter test --no-pub` (17 suite Arena/PvP/Cafe/Auth) -> `70 passed, 0 failed`.
   - `flutter build apk --release --no-pub --dart-define=MINDCLOCK_API_BASE_URL=https://api.ieltsoasis.site` -> PASS (`222.0s`).
   - `python scripts/check_docs_links.py` & `python scripts/check_task_records.py` -> PASS.
-- **Git & Remote:** Chuẩn bị commit trên nhánh `main` (xác minh SHA sau push).
+- **Git & Remote:** Đã commit & push lên nhánh `main` (`6f9065d` / `6f9065ddafb94c0fa5e10eca49abf2d373f2ce99` trên `origin/main`).
 - **Rủi ro & Lưu ý:** Docker Desktop đang tắt (`docker info` exit `1`), nên domain live `https://api.ieltsoasis.site` trả HTTP `530` và chưa rebuild container `api` lên `?v=t125`.
 - **Điểm tiếp tục chính xác:**
   1. Bật Docker Desktop và chạy `docker compose up -d --build api` để đẩy Web `?v=t125` ra live `https://api.ieltsoasis.site`.
