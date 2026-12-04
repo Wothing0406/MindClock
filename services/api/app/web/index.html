@@ -17,7 +17,7 @@
   <meta name="site-kind" content="gaming" />
   <link rel="canonical" href="https://api.ieltsoasis.site/" />
   <title>MindClock Study Cafe — Học trên Web &amp; Tải App iOS / Android</title>
-  <link rel="stylesheet" href="/web/portal.css?v=t119" />
+  <link rel="stylesheet" href="/web/portal.css?v=t120" />
 </head>
 <body>
   <header class="nav" role="banner">
@@ -213,6 +213,7 @@
             </div>
 
             <div class="game-stats">
+              <span class="stat-chip" id="hud-stage">Ải 1 · Khởi động</span>
               <span class="stat-chip" id="hud-coins">Xu Cafe: 20</span>
               <button type="button" id="btn-open-shop" class="btn btn--sm btn--sunrise">Cửa hàng Mua/Bán</button>
               <button type="button" id="btn-open-rooms-hub" class="btn btn--sm btn--teal">Phòng học</button>
@@ -232,16 +233,68 @@
               <canvas id="cafe-canvas" width="960" height="540" tabindex="0" aria-label="Sân chơi MindClock Study Cafe 2D"></canvas>
               <div class="canvas-hud-overlay" id="hud-position">Sảnh Cafe · Bấm [E] trò chuyện · [F] ngồi bàn</div>
 
-              <!-- Room / Boss AI Transition Loading Overlay -->
+              <!-- Engine Boot Splash & Real Asset Preloader -->
+              <div class="stage-boot" id="stage-boot-overlay" role="status" aria-live="polite">
+                <div class="stage-boot__brand">
+                  <svg viewBox="0 0 512 512" width="52" height="52" aria-hidden="true">
+                    <rect width="512" height="512" rx="112" fill="#101A30" stroke="#F4B95F" stroke-width="18"/>
+                    <path d="M 354 111 C 322 92 286 82 249 82 C 150 82 76 158 76 256 C 76 352 154 430 251 430 C 283 430 310 424 334 411" fill="none" stroke="#14B8A6" stroke-width="34" stroke-linecap="round"/>
+                    <circle cx="385" cy="143" r="22" fill="#F4B95F"/>
+                    <path d="M 171 257 L 250 257 L 226 322" fill="none" stroke="#F7F7F2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <div>
+                    <strong>MINDCLOCK STUDY ENGINE</strong>
+                    <span id="boot-status-text">Đang khởi động bản đồ Quán Cafe, Boss &amp; Âm thanh...</span>
+                  </div>
+                </div>
+                <div class="stage-loading__bar stage-loading__bar--boot"><span id="boot-progress-fill"></span></div>
+                <div class="stage-boot__foot">
+                  <span id="boot-percent-text">0%</span>
+                  <button type="button" id="btn-boot-skip" class="btn btn--xs btn--outline">Vào ngay</button>
+                </div>
+              </div>
+
+              <!-- Room / Boss AI VS Match Loading Overlay -->
               <div class="stage-loading hidden" id="stage-loading-overlay" role="status" aria-live="polite">
-                <svg viewBox="0 0 512 512" width="44" height="44" aria-hidden="true">
+                <div class="vs-loading-card hidden" id="vs-loading-card">
+                  <div class="vs-fighter">
+                    <img id="vs-hero-img" src="/cafe-assets/characters/an-nhien/idle-0.png" alt="Nhân vật của bạn" />
+                    <span id="vs-hero-name">Bạn</span>
+                  </div>
+                  <img class="vs-crest" src="/cafe-assets/ui/match-vs-crest.png" alt="VS" />
+                  <div class="vs-fighter">
+                    <img id="vs-boss-img" src="/cafe-assets/characters/boss-dao-ham/idle-0.png" alt="Boss môn học" />
+                    <span id="vs-boss-name">Hộ Vệ Đạo Hàm</span>
+                  </div>
+                </div>
+                <svg id="stage-loading-logo" viewBox="0 0 512 512" width="44" height="44" aria-hidden="true">
                   <rect width="512" height="512" rx="112" fill="#101A30" stroke="#F4B95F" stroke-width="18"/>
                   <path d="M 354 111 C 322 92 286 82 249 82 C 150 82 76 158 76 256 C 76 352 154 430 251 430 C 283 430 310 424 334 411" fill="none" stroke="#14B8A6" stroke-width="34" stroke-linecap="round"/>
                   <circle cx="385" cy="143" r="22" fill="#F4B95F"/>
                   <path d="M 171 257 L 250 257 L 226 322" fill="none" stroke="#F7F7F2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 <p id="stage-loading-text">Đang tải phòng học &amp; chuẩn bị câu hỏi...</p>
-                <div class="stage-loading__bar"><span></span></div>
+                <p id="stage-loading-meta" class="stage-loading__meta hidden"></p>
+                <div class="stage-loading__bar"><span id="stage-loading-fill"></span></div>
+                <span id="stage-loading-pct" class="stage-loading__pct">15%</span>
+              </div>
+
+              <!-- Khung Chiến Thắng / Vượt Ải / Thử Lại -->
+              <div class="stage-result-overlay hidden" id="stage-result-overlay" role="dialog" aria-live="polite" aria-labelledby="result-banner-title">
+                <div class="stage-result-banner-wrap">
+                  <img id="result-banner-img" src="/cafe-assets/ui/victory-banner-frame.png" alt="Khung kết quả trận đấu" />
+                  <h3 id="result-banner-title">CHIẾN THẮNG · VƯỢT ẢI 1!</h3>
+                </div>
+                <div class="stage-result-frame" id="stage-result-panel">
+                  <div class="result-stars" id="result-stars" aria-label="Đánh giá sao vượt ải">★★★</div>
+                  <p id="result-summary-text" class="result-summary">Bạn đã hạ gục Hộ Vệ Đạo Hàm!</p>
+                  <div class="result-rewards" id="result-rewards-pill">+22 Xu Cafe · Mở khóa Ải 2</div>
+                  <div class="result-actions">
+                    <button type="button" id="btn-result-next-stage" class="btn btn--sm btn--sunrise">Vượt Ải Tiếp Theo →</button>
+                    <button type="button" id="btn-result-random-boss" class="btn btn--sm btn--teal">Đổi Boss Ngẫu Nhiên</button>
+                    <button type="button" id="btn-result-exit-cafe" class="btn btn--sm btn--outline">Về Quán Cafe</button>
+                  </div>
+                </div>
               </div>
 
               <!-- Retro Vietsub Dialogue Box -->
@@ -287,8 +340,14 @@
                       <option value="NGU_VAN">Ngữ Văn AI</option>
                       <option value="TIENG_ANH">Tiếng Anh AI</option>
                       <option value="VAT_LY">Vật Lý AI</option>
+                      <option value="HOA_HOC">Hóa Học AI</option>
+                      <option value="SINH_HOC">Sinh Học AI</option>
+                      <option value="LICH_SU">Lịch Sử AI</option>
+                      <option value="DIA_LY">Địa Lý AI</option>
                       <option value="TIN_HOC">Tin Học AI</option>
+                      <option value="GDCD">GDCD AI</option>
                     </select>
+                    <button type="button" id="btn-random-boss" class="btn btn--sm btn--outline">Đổi Boss</button>
                     <button type="button" id="btn-boss-ai-regen" class="btn btn--sm btn--teal">Tạo câu Boss AI</button>
                     <button type="button" id="btn-skill-1" class="btn btn--sm btn--outline">[1] Đánh nhanh</button>
                     <button type="button" id="btn-skill-2" class="btn btn--sm btn--sunrise">[2] Chiêu Buff</button>
@@ -738,6 +797,6 @@
   <!-- FLOATING NOTIFICATION TOASTS -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/web/portal.js?v=t119" defer></script>
+  <script src="/web/portal.js?v=t120" defer></script>
 </body>
 </html>

@@ -42,7 +42,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('T105 — Lobby Chọn 6 Nhân Vật, Asset cafe_v2 & Hiệu ứng Chiêu thức', () {
-    test('TC-01: Asset cafe_v2 runtime tồn tại đủ 19 nhân vật/boss, 5 map, 32 item, 4 ui frame, 6 badge thật', () {
+    test('TC-01: Asset cafe_v2 runtime tồn tại đủ 19 nhân vật/boss, 5 map, 32 item, 8 ui frame, 6 badge thật', () {
       for (final CafePlayableCharacter c in CafePlayableRoster.playableCharacters) {
         expect(File(c.portraitAssetPath).existsSync(), isTrue, reason: c.id);
         expect(File(c.castAssetPath).existsSync(), isTrue, reason: c.id);
@@ -67,10 +67,17 @@ void main() {
           Directory('assets/cafe_v2/ui').listSync();
       expect(itemFiles.length, 32);
       expect(badgeFiles.length, 6);
-      expect(uiFiles.length, 4);
+      expect(uiFiles.length, 8);
       for (final FileSystemEntity f in <FileSystemEntity>[...itemFiles, ...badgeFiles, ...uiFiles]) {
         expect(File(f.path).lengthSync(), greaterThan(2000), reason: f.path);
       }
+
+      // Boss & Cố vấn khớp từng môn học
+      expect(CafePlayableRoster.bossForSubject('TOAN').id, 'boss-dao-ham');
+      expect(CafePlayableRoster.bossForSubject('NGU_VAN').id, 'boss-ngu-phap');
+      expect(CafePlayableRoster.bossForSubject('VAT_LY').id, 'boss-phan-ung');
+      expect(CafePlayableRoster.mentorForSubject('TOAN').id, 'thay-kien-toan');
+      expect(CafePlayableRoster.mentorForSubject('NGU_VAN').id, 'ong-hoa-ngu-van');
 
       // Round-trip CafeGraphicsSettings hỗ trợ cả nhân vật mới ngoài an-nhien/gia-huy
       const CafeGraphicsSettings raw =

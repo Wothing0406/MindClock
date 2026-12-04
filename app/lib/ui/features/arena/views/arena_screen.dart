@@ -902,6 +902,12 @@ class _ArenaScreenState extends State<ArenaScreen>
     final MindClockTheme mc = context.mc;
     final ChampionSpec playerSpec = CombatCatalog.getSpec(vm.playerChampion);
     final ChampionSpec botSpec = CombatCatalog.getSpec(vm.botChampion);
+    final CafeBossSpec subjectBoss = CafePlayableRoster.bossForSubject(
+      vm.selectedSubjectCode,
+      seed: vm.seed,
+    );
+    final CafePlayableCharacter subjectMentor =
+        CafePlayableRoster.mentorForSubject(vm.selectedSubjectCode);
 
     return SingleChildScrollView(
       key: const ValueKey<String>('arena-loading-screen'),
@@ -932,7 +938,8 @@ class _ArenaScreenState extends State<ArenaScreen>
                 ),
                 SizedBox(height: mc.space4),
                 Text(
-                  'Sân đấu: ${ArenaMapTheme.byId(vm.resolvedMapId).nameVi} · ${SubjectCatalog.nameFor(vm.selectedSubjectCode)} · $maxCombatRounds lượt',
+                  'Sân đấu: ${ArenaMapTheme.byId(vm.resolvedMapId).nameVi} · ${SubjectCatalog.nameFor(vm.selectedSubjectCode)} · $maxCombatRounds lượt\n'
+                  'Boss: ${subjectBoss.nameVi} · Cố vấn: ${subjectMentor.nameVi}',
                   textAlign: TextAlign.center,
                   style: mc.captionStyle.copyWith(color: mc.nightText),
                 ),
@@ -949,26 +956,35 @@ class _ArenaScreenState extends State<ArenaScreen>
                       role: playerSpec.roleVi,
                       assetPath: playerSpec.portraitAssetPath,
                     ),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: mc.space12,
-                        vertical: mc.space8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: mc.nightSurface,
-                        borderRadius: BorderRadius.circular(mc.radiusChip),
-                        border: Border.all(color: mc.sunrise),
-                      ),
-                      child: Text(
-                        'VS',
-                        style: mc.bodyStrongStyle.copyWith(color: mc.sunrise),
-                      ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Image.asset(
+                          'assets/cafe_v2/ui/match-vs-crest.png',
+                          width: 48,
+                          height: 48,
+                          filterQuality: FilterQuality.none,
+                          errorBuilder: (_, __, ___) => Text(
+                            'VS',
+                            style: mc.bodyStrongStyle.copyWith(color: mc.sunrise),
+                          ),
+                        ),
+                        Text(
+                          'VS',
+                          style: mc.captionStyle.copyWith(
+                            color: mc.sunrise,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
                     _LoadingFighterBadge(
-                      name: vm.botState.displayName,
+                      name: subjectBoss.nameVi,
                       championName: botSpec.nameVi,
-                      role: botSpec.roleVi,
-                      assetPath: botSpec.portraitAssetPath,
+                      role: subjectBoss.subjectLabelVi,
+                      assetPath: vm.simulateAssetFallback
+                          ? botSpec.portraitAssetPath
+                          : subjectBoss.portraitAssetPath,
                     ),
                   ],
                 ),
@@ -1568,8 +1584,17 @@ class _ArenaScreenState extends State<ArenaScreen>
     final MindClockTheme mc = context.mc;
     final ChampionSpec playerSpec = CombatCatalog.getSpec(vm.playerChampion);
     final ChampionSpec botSpec = CombatCatalog.getSpec(vm.botChampion);
+    final CafeBossSpec subjectBoss = CafePlayableRoster.bossForSubject(
+      vm.selectedSubjectCode,
+      seed: vm.seed,
+    );
+    final CafePlayableCharacter subjectMentor =
+        CafePlayableRoster.mentorForSubject(vm.selectedSubjectCode);
     final bool playerWon = vm.playerState.hp > vm.botState.hp ||
         (vm.botState.hp == 0 && vm.playerState.hp > 0);
+    final int starsEarned = !playerWon
+        ? 0
+        : (vm.playerState.hp >= 75 ? 3 : (vm.playerState.hp >= 45 ? 2 : 1));
     final bool disableMotion =
         vm.reduceMotionOverride || MediaQuery.disableAnimationsOf(context);
 
@@ -1579,6 +1604,51 @@ class _ArenaScreenState extends State<ArenaScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: mc.space16,
+              vertical: mc.space12,
+            ),
+            decoration: BoxDecoration(
+              color: mc.night,
+              borderRadius: BorderRadius.circular(mc.radiusCard),
+              border: Border.all(color: playerWon ? mc.sunrise : mc.nightError),
+            ),
+            child: Column(
+              children: <Widget>[
+                Image.asset(
+                  playerWon
+                      ? 'assets/cafe_v2/ui/victory-banner-frame.png'
+                      : 'assets/cafe_v2/ui/defeat-banner-frame.png',
+                  height: 64,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.none,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+                SizedBox(height: mc.space8),
+                Text(
+                  playerWon
+                      ? 'CHIẾN THẮNG ${subjectBoss.nameVi.toUpperCase()} · VƯỢT ẢI ${'★' * starsEarned}${'☆' * (3 - starsEarned)}'
+                      : 'CHƯA VƯỢT ẢI · ÔN LẠI CÙNG ${subjectMentor.nameVi.toUpperCase()}',
+                  key: const ValueKey<String>('arena-summary-stage-banner'),
+                  textAlign: TextAlign.center,
+                  style: mc.bodyStrongStyle.copyWith(
+                    color: playerWon ? mc.sunrise : mc.nightError,
+                  ),
+                ),
+                SizedBox(height: mc.space4),
+                Text(
+                  playerWon
+                      ? 'Cố vấn ${subjectMentor.nameVi} chúc mừng bạn chinh phục ${subjectBoss.subjectLabelVi}!'
+                      : 'Mẹo từ ${subjectMentor.nameVi}: ${subjectBoss.counterStrategyVi}',
+                  textAlign: TextAlign.center,
+                  style: mc.captionStyle.copyWith(color: mc.nightText),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: mc.space12),
           const MindClockStatusPill(
             key: ValueKey<String>('arena-summary-local-pill'),
             label: 'Tổng kết trận đấu · Giao hữu',
@@ -1707,10 +1777,29 @@ class _ArenaScreenState extends State<ArenaScreen>
             );
           }),
           SizedBox(height: mc.space12),
+          if (playerWon) ...<Widget>[
+            MindClockButton(
+              key: const ValueKey<String>('arena-next-stage'),
+              label: 'Vượt ải tiếp theo →',
+              icon: MindClockIconKind.play,
+              onPressed: () {
+                _clearInputs();
+                _expandedSummaryRounds.clear();
+                vm.replayNextStage(
+                  playerName: widget.guestViewModel.profile.alias,
+                  showLoadingScreen: true,
+                );
+              },
+            ),
+            SizedBox(height: mc.space8),
+          ],
           MindClockButton(
             key: const ValueKey<String>('arena-replay-same-seed'),
             label: 'Đấu lại cùng mã trận (#${vm.seed})',
             icon: MindClockIconKind.play,
+            variant: playerWon
+                ? MindClockButtonVariant.secondary
+                : MindClockButtonVariant.primary,
             onPressed: () {
               _clearInputs();
               _expandedSummaryRounds.clear();

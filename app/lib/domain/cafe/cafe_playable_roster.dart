@@ -160,6 +160,55 @@ class CafePlayableRoster {
     return 'assets/cafe_v2/characters/$slug/idle-0.png';
   }
 
+  static CafeBossSpec bossForSubject(String subjectCode, {int seed = 0}) {
+    final String key = subjectCode.trim().toLowerCase();
+    if (key == 'math' || key == 'toan') {
+      return academicBosses[0];
+    }
+    if (key == 'literature' ||
+        key == 'ngu_van' ||
+        key == 'english' ||
+        key == 'tieng_anh' ||
+        key == 'history' ||
+        key == 'lich_su' ||
+        key == 'geography' ||
+        key == 'dia_ly' ||
+        key == 'civic' ||
+        key == 'gdcd') {
+      return academicBosses[1];
+    }
+    if (key == 'physics' ||
+        key == 'vat_ly' ||
+        key == 'chemistry' ||
+        key == 'hoa_hoc' ||
+        key == 'biology' ||
+        key == 'sinh_hoc' ||
+        key == 'informatics' ||
+        key == 'tin_hoc') {
+      return academicBosses[2];
+    }
+    return academicBosses[seed.abs() % academicBosses.length];
+  }
+
+  static CafePlayableCharacter mentorForSubject(String subjectCode) {
+    final String key = subjectCode.trim().toLowerCase();
+    if (key == 'math' || key == 'toan') return byId('thay-kien-toan');
+    if (key == 'literature' || key == 'ngu_van') {
+      return byId('ong-hoa-ngu-van');
+    }
+    if (key == 'informatics' || key == 'tin_hoc') return byId('anh-khoa-it');
+    if (key == 'english' || key == 'tieng_anh') return byId('gia-huy');
+    if (key == 'physics' ||
+        key == 'vat_ly' ||
+        key == 'chemistry' ||
+        key == 'hoa_hoc' ||
+        key == 'biology' ||
+        key == 'sinh_hoc') {
+      return byId('linh-ban-hoc');
+    }
+    return byId('an-nhien');
+  }
+
   static String mapAssetFor(String mapId) =>
       'assets/cafe_v2/maps/$mapId.png';
 }

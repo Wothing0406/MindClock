@@ -106,6 +106,10 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
             'dialogue-box-frame',
             'boss-hud-frame',
             'order-card-frame',
+            'victory-banner-frame',
+            'stage-clear-frame',
+            'defeat-banner-frame',
+            'match-vs-crest',
         ]:
             ui_res = client.get(f'/cafe-assets/ui/{ui_slug}.png')
             assert ui_res.status_code == 200 and len(ui_res.content) > 2000
@@ -173,13 +177,29 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         ]:
             assert js_token in js.text
 
-        # 7. T114..T116: Security Headers, SEO, Cache Busting, Google Login, Real Sprites & Roleplay/Room/Timer Controls
+        # 7. T114..T120: Security Headers, SEO, Cache Busting, Google Login, Real Sprites, Boot/VS Loading, Subject Bosses & Victory
         assert home.headers.get('x-content-type-options') == 'nosniff'
         assert home.headers.get('x-frame-options') == 'DENY'
         assert 'content-security-policy' in home.headers
         assert "script-src 'self'" in home.headers['content-security-policy']
-        assert '/web/portal.css?v=t119' in home.text
-        assert '/web/portal.js?v=t119' in home.text
+        assert '/web/portal.css?v=t120' in home.text
+        assert '/web/portal.js?v=t120' in home.text
+        for t120_id in [
+            'hud-stage',
+            'stage-boot-overlay',
+            'vs-loading-card',
+            'stage-result-overlay',
+            'btn-random-boss',
+            'btn-result-next-stage',
+        ]:
+            assert f'id="{t120_id}"' in home.text
+        for t120_js in [
+            'SUBJECT_BOSS_POOLS',
+            'pickBossForSubject',
+            'runEngineBootSequence',
+            'showStageResult',
+        ]:
+            assert t120_js in js.text
         assert 'no-store' in home.headers.get('cache-control', '')
         assert 'id="npc-subject-select"' in home.text
         assert 'Trình duyệt Web' in home.text

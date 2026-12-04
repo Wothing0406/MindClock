@@ -179,8 +179,153 @@
     ];
   }
 
+  // Subject-matched Random Boss pools + Mentor Referee NPCs (10 THPT subjects)
+  const SUBJECT_BOSS_POOLS = {
+    TOAN: {
+      mentor: { id: 'thay-kien-toan', name: 'Thầy Kiên (Toán)', role: 'Trọng tài Toán THPT', greeting: 'Nhớ kiểm tra ĐKXĐ và đạo hàm cẩn thận trước khi tung đòn vào Boss Toán!' },
+      bosses: [
+        { bossSpriteId: 'boss-dao-ham', bossName: 'Hộ Vệ Đạo Hàm', skill: 'Laze Parabol Cực Trị', tip: 'Xét dấu y\' chính xác để bẻ khóa lá chắn cực trị!' },
+        { bossSpriteId: 'boss-dao-ham', bossName: 'Cự Thú Hình Học', skill: 'Lưới Tọa Độ Oxyz', tip: 'Viết phương trình véc-tơ pháp tuyến nhanh ra nháp.' },
+        { bossSpriteId: 'boss-phan-ung', bossName: 'Ma Trận Xác Suất', skill: 'Xung Nhịp Tổ Hợp', tip: 'Tách biến cố đối để tính xác suất nhanh hơn.' },
+      ],
+    },
+    NGU_VAN: {
+      mentor: { id: 'ong-hoa-ngu-van', name: 'Ông Hòa (Ngữ Văn)', role: 'Trọng tài Ngữ Văn THPT', greeting: 'Đọc thật kỹ ngữ liệu, bắt trúng biện pháp tu từ và luận điểm chính nhé trò!' },
+      bosses: [
+        { bossSpriteId: 'boss-ngu-phap', bossName: 'Kiến Trúc Sư Ngữ Văn', skill: 'Cơn Lốc Ẩn Dụ', tip: 'Phân biệt rõ Nhân hóa, Ẩn dụ và Hoán dụ trong câu hỏi.' },
+        { bossSpriteId: 'boss-ngu-phap', bossName: 'Thủ Hộ Nghị Luận', skill: 'Bút Tháp Phản Biện', tip: 'Chọn luận điểm bám sát thông điệp chính của văn bản.' },
+      ],
+    },
+    TIENG_ANH: {
+      mentor: { id: 'gia-huy', name: 'Gia Huy (IELTS/Anh)', role: 'Trọng tài Tiếng Anh THPT', greeting: 'Soi kỹ thì động từ, từ khóa câu điều kiện và collocation để đánh gục Boss Anh!' },
+      bosses: [
+        { bossSpriteId: 'boss-ngu-phap', bossName: 'Pháp Sư Ngữ Pháp', skill: 'Bão Thì Quá Khứ', tip: 'Kiểm tra time marker và mệnh đề If loại 2/3.' },
+        { bossSpriteId: 'boss-ngu-phap', bossName: 'Warden Đọc Hiểu', skill: 'Khóa Từ Đồng Nghĩa', tip: 'Quét ngữ cảnh quanh từ khóa thay vì dịch từng từ.' },
+      ],
+    },
+    VAT_LY: {
+      mentor: { id: 'anh-hai-ly', name: 'Anh Hải Lý', role: 'Trọng tài Vật Lý THPT', greeting: 'Nhớ quy đổi đơn vị chuẩn SI (m, kg, s, Hz) trước khi chốt đòn Vật Lý!' },
+      bosses: [
+        { bossSpriteId: 'boss-phan-ung', bossName: 'Hạch Dao Động Điện', skill: 'Sóng Dừng Cộng Hưởng', tip: 'Dùng đúng công thức f = N / t và T = 2π/ω.' },
+        { bossSpriteId: 'boss-phan-ung', bossName: 'Lõi Từ Trường Cao Áp', skill: 'Xung Cảm Ứng Từ', tip: 'Kiểm tra chiều dòng điện và dấu biến thiên từ thông.' },
+      ],
+    },
+    HOA_HOC: {
+      mentor: { id: 'linh-ban-hoc', name: 'Linh Bạn Học', role: 'Cố vấn Hóa · Sinh', greeting: 'Cân bằng hệ số phản ứng và bảo toàn electron/khối lượng thật chuẩn nhé!' },
+      bosses: [
+        { bossSpriteId: 'boss-phan-ung', bossName: 'Hạch Phản Ứng Hóa', skill: 'Nổ Tinh Thể Axit-Bazơ', tip: 'Tính nhanh số mol n = m / M trước khi viết tỉ lệ.' },
+        { bossSpriteId: 'boss-phan-ung', bossName: 'Bậc Thầy Este - Kim Loại', skill: 'Mưa Xúc Tác', tip: 'Áp dụng bảo toàn khối lượng để rút gọn bước tính.' },
+      ],
+    },
+    SINH_HOC: {
+      mentor: { id: 'linh-ban-hoc', name: 'Linh Bạn Học', role: 'Cố vấn Sinh Học THPT', greeting: 'Nắm vững nguyên tắc bổ sung A-T, G-X và quy luật Menđen để thắng Boss Sinh!' },
+      bosses: [
+        { bossSpriteId: 'boss-phan-ung', bossName: 'Thực Thể Chuỗi ADN', skill: 'Xung Đột Biến Dị', tip: 'Đối chiếu A liên kết T (U với ARN), G liên kết X.' },
+        { bossSpriteId: 'boss-ngu-phap', bossName: 'Vệ Thần Di Truyền', skill: 'Ma Trận Giao Tử', tip: 'Tách từng cặp tính trạng nhân lại theo xác suất.' },
+      ],
+    },
+    LICH_SU: {
+      mentor: { id: 'ong-hoa-ngu-van', name: 'Ông Hòa (Sử · Văn)', role: 'Trọng tài Lịch Sử THPT', greeting: 'Gắn sự kiện với mốc năm và ý nghĩa lịch sử cốt lõi để phản công Boss Sử!' },
+      bosses: [
+        { bossSpriteId: 'boss-ngu-phap', bossName: 'Thủ Hộ Niên Biểu', skill: 'Dấu Ấn Cách Mạng', tip: 'Xác định đúng giai đoạn 1945, 1954 hay 1975 trước khi chọn.' },
+        { bossSpriteId: 'boss-dao-ham', bossName: 'Kỵ Sĩ Sử Việt', skill: 'Khiên Sử Ký', tip: 'Loại trừ các sự kiện diễn ra ở giai đoạn khác.' },
+      ],
+    },
+    DIA_LY: {
+      mentor: { id: 'an-nhien', name: 'An Nhiên (Địa · Tổng hợp)', role: 'Trọng tài Địa Lý THPT', greeting: 'Phân biệt gió mùa, vùng kinh tế trọng điểm và đọc nhanh số liệu Atlat nhé!' },
+      bosses: [
+        { bossSpriteId: 'boss-ngu-phap', bossName: 'Đế Chế Bản Đồ', skill: 'Lốc Xoáy Gió Mùa', tip: 'Nhớ rõ hướng gió mùa Đông Bắc và Tây Nam ở Việt Nam.' },
+        { bossSpriteId: 'boss-phan-ung', bossName: 'Hộ Vệ Atlat Địa Lý', skill: 'Mạch Địa Hình Việt', tip: 'Gắn đặc điểm tự nhiên với từng miền khí hậu Bắc - Nam.' },
+      ],
+    },
+    TIN_HOC: {
+      mentor: { id: 'anh-khoa-it', name: 'Anh Khoa IT', role: 'Trọng tài Tin Học & Logic', greeting: 'Phân tích độ phức tạp O(log n), O(n) và trace luồng rẽ nhánh trước khi Gửi!' },
+      bosses: [
+        { bossSpriteId: 'boss-phan-ung', bossName: 'Lõi Thuật Toán O(n)', skill: 'Đệ Quy Vô Tận', tip: 'Tính log2(N) cho Tìm kiếm nhị phân và đếm vòng lặp lồng.' },
+        { bossSpriteId: 'boss-dao-ham', bossName: 'Kiến Trúc Sư Dữ Liệu', skill: 'Tường Lửa Mảng Động', tip: 'Chú ý chỉ số mảng bắt đầu từ 0 và điều kiện dừng.' },
+      ],
+    },
+    GDCD: {
+      mentor: { id: 'an-nhien', name: 'An Nhiên (GDCD)', role: 'Trọng tài GDCD & Pháp Luật', greeting: 'Phân biệt rõ trách nhiệm hình sự, dân sự, hành chính và quyền công dân nhé!' },
+      bosses: [
+        { bossSpriteId: 'boss-ngu-phap', bossName: 'Cán Cân Hiến Pháp', skill: 'Phiên Tòa Phản Biện', tip: 'Xác định đúng chủ thể vi phạm và loại trách nhiệm pháp lý.' },
+      ],
+    },
+  };
+
+  function pickBossForSubject(subjectCode, excludeName = '') {
+    const code = SUBJECT_BOSS_POOLS[subjectCode] ? subjectCode : 'TOAN';
+    const spec = SUBJECT_BOSS_POOLS[code];
+    const pool = spec.bosses;
+    const candidates = pool.length > 1 && excludeName
+      ? pool.filter((b) => b.bossName !== excludeName)
+      : pool;
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
+    state.activeBoss = { ...chosen, subjectCode: code };
+    state.activeMentorNpc = { ...spec.mentor };
+    const arenaMap = MAPS['boss-arena'];
+    if (arenaMap) {
+      arenaMap.npcs = [
+        {
+          id: chosen.bossSpriteId,
+          name: `${chosen.bossName} (Ải ${state.stageLevel || 1})`,
+          x: 480,
+          y: 244,
+          role: `${SUBJECT_LABELS_VI[code] || code} · ${chosen.skill}`,
+          greeting: `Ta là ${chosen.bossName}! Chọn đúng môn ${SUBJECT_LABELS_VI[code] || code} để quyết đấu vượt Ải ${state.stageLevel || 1}!`,
+        },
+        {
+          id: spec.mentor.id,
+          name: spec.mentor.name,
+          x: 298,
+          y: 290,
+          role: spec.mentor.role,
+          greeting: spec.mentor.greeting,
+        },
+      ];
+    }
+    return { boss: state.activeBoss, mentor: state.activeMentorNpc };
+  }
+
+  const EXTRA_SUBJECT_BOSS_BANK = {
+    HOA_HOC: [
+      { p: 'Kim loại nào sau đây dẫn điện tốt nhất trong điều kiện thường?', opts: ['Bạc (Ag)', 'Sắt (Fe)', 'Nhôm (Al)'], ans: 'Bạc (Ag)', hint: 'Thứ tự dẫn điện: Ag > Cu > Au > Al > Fe.', src: 'Ngân hàng Hóa Học THPT' },
+      { p: 'Dung dịch nào làm quỳ tím chuyển sang màu xanh?', opts: ['NaOH', 'HCl', 'NaCl'], ans: 'NaOH', hint: 'Bazơ tan (kiềm) làm quỳ tím hóa xanh.', src: 'Ngân hàng Hóa Học THPT' },
+    ],
+    SINH_HOC: [
+      { p: 'Theo nguyên tắc bổ sung trong phân tử ADN mạch kép, A luôn liên kết với loại nuclêôtit nào?', opts: ['T (Timin)', 'G (Guanin)', 'X (Xitozin)'], ans: 'T (Timin)', hint: 'Trong ADN: A-T bằng 2 liên kết hiđrô, G-X bằng 3 liên kết.', src: 'Ngân hàng Sinh Học THPT' },
+      { p: 'Bào quan nào là trung tâm tạo năng lượng ATP chính cho tế bào nhân thực?', opts: ['Ti thể', 'Ribôxôm', 'Bộ máy Gôngi'], ans: 'Ti thể', hint: 'Ti thể thực hiện hô hấp tế bào sản xuất ATP.', src: 'Ngân hàng Sinh Học THPT' },
+    ],
+    LICH_SU: [
+      { p: 'Chiến thắng Điện Biên Phủ "lừng lẫy năm châu, chấn động địa cầu" giành thắng lợi trọn vẹn vào ngày nào?', opts: ['7/5/1954', '19/8/1945', '30/4/1975'], ans: '7/5/1954', hint: 'Chiến dịch kết thúc vào tháng 5 năm 1954 buộc Pháp ký Hiệp định Giơ-ne-vơ.', src: 'Ngân hàng Lịch Sử THPT' },
+      { p: 'Công cuộc Đổi mới toàn diện đất nước tại Việt Nam được đề ra từ Đại hội Đảng lần thứ mấy?', opts: ['Đại hội VI (1986)', 'Đại hội IV (1976)', 'Đại hội IX (2001)'], ans: 'Đại hội VI (1986)', hint: 'Mốc khởi xướng Đổi mới là tháng 12/1986.', src: 'Ngân hàng Lịch Sử THPT' },
+    ],
+    DIA_LY: [
+      { p: 'Gió mùa Đông Bắc hoạt động mạnh nhất ở vùng nào của nước ta vào nửa đầu mùa đông?', opts: ['Miền Bắc', 'Tây Nguyên', 'Đồng bằng sông Cửu Long'], ans: 'Miền Bắc', hint: 'Dãy Bạch Mã chặn phần lớn gió mùa Đông Bắc tràn sâu vào Nam.', src: 'Ngân hàng Địa Lý THPT' },
+      { p: 'Đâu là đặc sản nông nghiệp chủ lực gắn liền với vùng Tây Nguyên?', opts: ['Cà phê & Hồ tiêu', 'Lúa gạo vùng trũng', 'Cây ăn quả ôn đới'], ans: 'Cà phê & Hồ tiêu', hint: 'Đất đỏ bazan Tây Nguyên cực thuận lợi cho cây công nghiệp lâu năm.', src: 'Ngân hàng Địa Lý THPT' },
+    ],
+    GDCD: [
+      { p: 'Người điều khiển xe mô tô vượt đèn đỏ gây cản trở giao thông phải chịu trách nhiệm pháp lý nào?', opts: ['Trách nhiệm hành chính', 'Trách nhiệm hình sự bắt buộc', 'Trách nhiệm kỷ luật'], ans: 'Trách nhiệm hành chính', hint: 'Vi phạm trật tự an toàn giao thông mức chưa gây hậu quả nghiêm trọng bị xử phạt hành chính.', src: 'Ngân hàng GDCD THPT' },
+      { p: 'Công dân đủ bao nhiêu tuổi trở lên có quyền bầu cử đại biểu Quốc hội và HĐND theo Hiến pháp Việt Nam?', opts: ['Đủ 18 tuổi', 'Đủ 16 tuổi', 'Đủ 21 tuổi'], ans: 'Đủ 18 tuổi', hint: 'Đủ 18 tuổi có quyền bầu cử, đủ 21 tuổi có quyền ứng cử.', src: 'Ngân hàng GDCD THPT' },
+    ],
+  };
+
   // Rich offline randomized Boss question builders (used when guest or offline fallback)
   function buildDynamicFallbackBossQuestion(subjectCode) {
+    if (EXTRA_SUBJECT_BOSS_BANK[subjectCode]) {
+      const bank = EXTRA_SUBJECT_BOSS_BANK[subjectCode];
+      const item = bank[Math.floor(Math.random() * bank.length)];
+      const pairs = item.opts.map((t, i) => ({ t, ok: i === 0 })).sort(() => Math.random() - 0.5);
+      return {
+        prompt: item.p,
+        options: pairs.map((x) => x.t),
+        accepted: [item.ans],
+        correctIdx: pairs.findIndex((x) => x.ok),
+        hintVi: item.hint,
+        steps: ['Đọc kỹ dữ kiện môn học và loại trừ các phương án không phù hợp.'],
+        sourceLabel: item.src,
+      };
+    }
     const a = 2 + Math.floor(Math.random() * 5);
     const b = 1 + Math.floor(Math.random() * 6);
     if (subjectCode === 'NGU_VAN') {
@@ -343,6 +488,8 @@
     state.coins = saved?.coins ?? 20;
     state.inventory = saved?.inventory ?? { 'battle-cold-brew': 1 };
     state.storyDone = saved?.storyDone ?? {};
+    state.stageLevel = Math.max(1, Number(saved?.stageLevel || 1));
+    state.clearedStages = Math.max(0, Number(saved?.clearedStages || 0));
     saveEcoState();
     updateStoryBanner();
   }
@@ -363,6 +510,10 @@
     keys: new Set(),
     shopFilter: 'all',
     coins: 20,
+    stageLevel: 1,
+    clearedStages: 0,
+    activeBoss: null,
+    activeMentorNpc: null,
     inventory: { 'battle-cold-brew': 1 },
     activeBuffAtk: 0,
     activeBuffCoin: 0,
@@ -372,6 +523,7 @@
     activeStudySessionId: null,
     studyStartSec: 25 * 60,
     bossActive: false,
+    bossMaxHp: 100,
     bossHp: 100,
     playerHp: 100,
     currentBossQ: null,
@@ -400,9 +552,13 @@
           coins: state.coins,
           inventory: state.inventory,
           storyDone: state.storyDone,
+          stageLevel: state.stageLevel,
+          clearedStages: state.clearedStages,
         })
       );
     } catch (_) {}
+    const stageEl = document.getElementById('hud-stage');
+    if (stageEl) stageEl.textContent = `Ải ${state.stageLevel} · Đã vượt ${state.clearedStages}`;
     const el = document.getElementById('hud-coins');
     if (el) el.textContent = `Xu Cafe: ${state.coins}`;
     const shopLabel = document.getElementById('shop-coins-label');
@@ -449,13 +605,113 @@
     }
   }
 
-  async function showStageLoading(message, durationMs = 420) {
+  async function runEngineBootSequence() {
+    const bootEl = document.getElementById('stage-boot-overlay');
+    const fillEl = document.getElementById('boot-progress-fill');
+    const pctEl = document.getElementById('boot-percent-text');
+    const statusEl = document.getElementById('boot-status-text');
+    if (!bootEl) return;
+
+    const preloadImgs = [
+      '/cafe-assets/maps/cafe-main.png',
+      '/cafe-assets/maps/solo-study-room.png',
+      '/cafe-assets/maps/group-study-room.png',
+      '/cafe-assets/maps/boss-arena.png',
+      `/cafe-assets/characters/${state.heroId}/idle-0.png`,
+      '/cafe-assets/characters/boss-dao-ham/idle-0.png',
+      '/cafe-assets/characters/boss-ngu-phap/idle-0.png',
+      '/cafe-assets/characters/boss-phan-ung/idle-0.png',
+      '/cafe-assets/ui/victory-banner-frame.png',
+      '/cafe-assets/ui/stage-clear-frame.png',
+      '/cafe-assets/ui/defeat-banner-frame.png',
+      '/cafe-assets/ui/match-vs-crest.png',
+    ];
+    let done = 0;
+    let skipped = false;
+    const updateBar = () => {
+      const pct = Math.min(100, Math.round((done / preloadImgs.length) * 100));
+      if (fillEl) fillEl.style.width = `${Math.max(10, pct)}%`;
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (statusEl) {
+        statusEl.textContent = pct >= 100
+          ? 'Đã nạp xong bản đồ, nhân vật, Boss & khung 2D!'
+          : `Đang nạp tài nguyên đồ họa & âm thanh (${done}/${preloadImgs.length})...`;
+      }
+    };
+    updateBar();
+
+    document.getElementById('btn-boot-skip')?.addEventListener('click', () => {
+      skipped = true;
+      bootEl.classList.add('hidden');
+    }, { once: true });
+
+    await Promise.all(
+      preloadImgs.map((src) => new Promise((resolve) => {
+        const im = WebAssetCache.getImage(`boot:${src}`, src);
+        if (im.complete) {
+          done += 1;
+          updateBar();
+          resolve();
+          return;
+        }
+        const finish = () => {
+          done += 1;
+          updateBar();
+          resolve();
+        };
+        im.addEventListener('load', finish, { once: true });
+        im.addEventListener('error', finish, { once: true });
+      }))
+    );
+    if (!skipped && !prefersReducedMotion()) {
+      await new Promise((r) => setTimeout(r, 260));
+    }
+    bootEl.classList.add('hidden');
+  }
+
+  async function showStageLoading(message, durationMs = 420, vsContext = null) {
     const overlay = document.getElementById('stage-loading-overlay');
     const label = document.getElementById('stage-loading-text');
+    const meta = document.getElementById('stage-loading-meta');
+    const fill = document.getElementById('stage-loading-fill');
+    const pctEl = document.getElementById('stage-loading-pct');
+    const vsCard = document.getElementById('vs-loading-card');
+    const logo = document.getElementById('stage-loading-logo');
     if (!overlay) return;
     if (label) label.textContent = message;
+    if (vsContext && vsCard) {
+      vsCard.classList.remove('hidden');
+      logo?.classList.add('hidden');
+      const heroImg = document.getElementById('vs-hero-img');
+      const heroName = document.getElementById('vs-hero-name');
+      const bossImg = document.getElementById('vs-boss-img');
+      const bossName = document.getElementById('vs-boss-name');
+      if (heroImg) heroImg.src = `/cafe-assets/characters/${state.heroId}/idle-0.png`;
+      if (heroName) heroName.textContent = state.meProfile?.alias || 'Bạn';
+      if (bossImg) bossImg.src = `/cafe-assets/characters/${vsContext.boss.bossSpriteId}/idle-0.png`;
+      if (bossName) bossName.textContent = vsContext.boss.bossName;
+      if (meta) {
+        meta.textContent = `Ải ${vsContext.stageLevel} · Trọng tài: ${vsContext.mentor.name} · Mẹo: ${vsContext.boss.tip}`;
+        meta.classList.remove('hidden');
+      }
+    } else {
+      vsCard?.classList.add('hidden');
+      meta?.classList.add('hidden');
+      logo?.classList.remove('hidden');
+    }
+
+    if (fill) fill.style.width = '20%';
+    if (pctEl) pctEl.textContent = '20%';
     overlay.classList.remove('hidden');
-    await new Promise((r) => setTimeout(r, durationMs));
+
+    const stepWait = Math.max(80, Math.round(durationMs / 3));
+    await new Promise((r) => setTimeout(r, stepWait));
+    if (fill) fill.style.width = '64%';
+    if (pctEl) pctEl.textContent = '64%';
+    await new Promise((r) => setTimeout(r, stepWait));
+    if (fill) fill.style.width = '100%';
+    if (pctEl) pctEl.textContent = '100%';
+    await new Promise((r) => setTimeout(r, Math.max(60, durationMs - stepWait * 2)));
     overlay.classList.add('hidden');
   }
 
@@ -761,10 +1017,21 @@
     if (mapId === 'group-study-room') completeStoryChapter('c3');
   }
 
-  // AI Boss Battle (calls /v1/questions/personalized when authed, dynamic bank otherwise)
-  async function loadBossQuestion() {
-    const subj = document.getElementById('boss-subject-select')?.value || 'TOAN';
-    await showStageLoading(`Đang tạo câu hỏi Boss (${subj})...`, 420);
+  // AI Boss Battle (subject-matched random Boss + Mentor NPC + /v1/questions/personalized + stage scaling)
+  async function loadBossQuestion({ showLoading = true } = {}) {
+    const subj = document.getElementById('boss-subject-select')?.value || state.studySubject || 'TOAN';
+    state.studySubject = subj;
+    if (!state.activeBoss || state.activeBoss.subjectCode !== subj) {
+      pickBossForSubject(subj);
+    }
+    const { boss, mentor } = { boss: state.activeBoss, mentor: state.activeMentorNpc };
+    if (showLoading) {
+      await showStageLoading(
+        `Đang vào trận Ải ${state.stageLevel}: ${boss.bossName} (${SUBJECT_LABELS_VI[subj] || subj})...`,
+        480,
+        { subjectCode: subj, boss, mentor, stageLevel: state.stageLevel }
+      );
+    }
     let qObj = null;
     if (state.auth?.idToken) {
       try {
@@ -774,7 +1041,7 @@
           body: JSON.stringify({
             subjectCode: subj,
             gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
-            difficulty: 2,
+            difficulty: Math.min(3, 1 + Math.floor((state.stageLevel || 1) / 2)),
             stage: 'applied',
             saveToBank: false,
           }),
@@ -784,16 +1051,15 @@
           const ansList = Array.isArray(data.acceptedAnswers) ? data.acceptedAnswers : [];
           const primaryAns = String(ansList[0] || 'Đúng');
           qObj = {
-            prompt: `[${data.sourceType === 'ai_personalized_draft' ? 'Gemini AI' : 'Ngân hàng chuẩn'} · ${subj}] ${data.prompt}`,
+            prompt: `[${data.sourceType === 'ai_personalized_draft' ? 'AI' : 'Ngân hàng chuẩn'} · ${SUBJECT_LABELS_VI[subj] || subj}] ${data.prompt}`,
             options: ansList.length ? [primaryAns, 'Đáp án nhiễu A', 'Đáp án nhiễu B'] : [],
             accepted: ansList.map((x) => String(x).trim().toLowerCase()),
             correctIdx: 0,
-            hintVi: data.hintVi || 'Viết bước biến đổi đầu tiên ra nháp trước.',
+            hintVi: data.hintVi || boss.tip || 'Viết bước biến đổi đầu tiên ra nháp trước.',
             steps: Array.isArray(data.steps) ? data.steps : [],
-            sourceLabel: data.modelVersion || 'MindClock AI',
+            sourceLabel: boss.bossName,
           };
           if (qObj.options.length === 3) {
-            // Shuffle options while preserving correctIdx
             const pairs = qObj.options.map((t, i) => ({ t, ok: i === 0 })).sort(() => Math.random() - 0.5);
             qObj.options = pairs.map((p) => p.t);
             qObj.correctIdx = pairs.findIndex((p) => p.ok);
@@ -827,10 +1093,11 @@
     const q = state.currentBossQ;
     if (!panel || !q) return;
     panel.classList.remove('hidden');
-    document.getElementById('boss-name').textContent = `Boss ${q.sourceLabel}`;
-    document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/100 · Bạn: ${state.playerHp} HP${state.activeBuffAtk ? ` (+${state.activeBuffAtk} ATK)` : ''}`;
+    const bossTitle = state.activeBoss?.bossName || q.sourceLabel;
+    document.getElementById('boss-name').textContent = `Ải ${state.stageLevel} · ${bossTitle}`;
+    document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/${state.bossMaxHp} · Bạn: ${state.playerHp} HP${state.activeBuffAtk ? ` (+${state.activeBuffAtk} ATK)` : ''}`;
     document.getElementById('boss-question-prompt').textContent = q.prompt;
-    document.getElementById('boss-feedback').textContent = `Gợi ý: ${q.hintVi}`;
+    document.getElementById('boss-feedback').textContent = `Cố vấn ${state.activeMentorNpc?.name || 'MindClock'}: ${q.hintVi}`;
     renderBossBuffBar();
 
     const opts = document.getElementById('boss-options');
@@ -845,17 +1112,64 @@
     });
   }
 
-  async function startBossMode() {
+  function showStageResult({ won, boss, coinsEarned = 0, stars = 3 }) {
+    const overlay = document.getElementById('stage-result-overlay');
+    const bannerImg = document.getElementById('result-banner-img');
+    const titleEl = document.getElementById('result-banner-title');
+    const frameEl = document.getElementById('stage-result-panel');
+    const starsEl = document.getElementById('result-stars');
+    const summaryEl = document.getElementById('result-summary-text');
+    const rewardsEl = document.getElementById('result-rewards-pill');
+    const nextBtn = document.getElementById('btn-result-next-stage');
+    if (!overlay) return;
+
+    state.bossActive = false;
+    document.getElementById('boss-panel')?.classList.add('hidden');
+    overlay.classList.remove('hidden');
+
+    if (won) {
+      if (bannerImg) bannerImg.src = '/cafe-assets/ui/victory-banner-frame.png';
+      if (titleEl) titleEl.textContent = `CHIẾN THẮNG · VƯỢT ẢI ${state.stageLevel}!`;
+      frameEl?.classList.remove('is-defeat');
+      if (starsEl) starsEl.textContent = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
+      if (summaryEl) {
+        summaryEl.textContent = `Bạn cùng ${state.activeMentorNpc?.name || 'cố vấn'} đã hạ gục ${boss.bossName} (${SUBJECT_LABELS_VI[boss.subjectCode] || boss.subjectCode})!`;
+      }
+      if (rewardsEl) rewardsEl.textContent = `+${coinsEarned} Xu Cafe · Mở khóa Ải ${state.stageLevel + 1}`;
+      if (nextBtn) nextBtn.textContent = `Vượt Ải ${state.stageLevel + 1} →`;
+    } else {
+      if (bannerImg) bannerImg.src = '/cafe-assets/ui/defeat-banner-frame.png';
+      if (titleEl) titleEl.textContent = `CHƯA VƯỢT ẢI ${state.stageLevel} · THỬ LẠI!`;
+      frameEl?.classList.add('is-defeat');
+      if (starsEl) starsEl.textContent = '☆☆☆';
+      if (summaryEl) {
+        summaryEl.textContent = `${boss.bossName} phản công mạnh! Mẹo của ${state.activeMentorNpc?.name || 'trọng tài'}: ${boss.tip}`;
+      }
+      if (rewardsEl) rewardsEl.textContent = `Ghé Quầy Barista mua Cold Brew/Matcha để tăng ATK & hồi HP`;
+      if (nextBtn) nextBtn.textContent = `Hồi Sức Đấu Lại Ải ${state.stageLevel}`;
+    }
+  }
+
+  async function startBossMode({ advanceStage = false, randomize = true } = {}) {
+    document.getElementById('stage-result-overlay')?.classList.add('hidden');
+    if (advanceStage) state.stageLevel += 1;
+    const subj = document.getElementById('boss-subject-select')?.value || state.studySubject || 'TOAN';
+    if (randomize || !state.activeBoss || state.activeBoss.subjectCode !== subj) {
+      pickBossForSubject(subj, state.activeBoss?.bossName || '');
+    }
     state.bossActive = true;
-    state.bossHp = 100;
+    state.bossMaxHp = 100 + (state.stageLevel - 1) * 25;
+    state.bossHp = state.bossMaxHp;
     state.playerHp = 100;
+    saveEcoState();
     if (state.mapId !== 'boss-arena') await switchMap('boss-arena');
-    await loadBossQuestion();
+    await loadBossQuestion({ showLoading: true });
   }
 
   function resolveBossAttempt(isCorrect) {
     const fb = document.getElementById('boss-feedback');
     const q = state.currentBossQ;
+    const boss = state.activeBoss || pickBossForSubject(state.studySubject || 'TOAN').boss;
     if (isCorrect) {
       playSfx('skill_hit.wav');
       const dmg = 35 + state.activeBuffAtk;
@@ -867,31 +1181,33 @@
       triggerBossPanelShake(0.24);
       const stepNote = q?.steps?.length ? ` · Giải thích: ${q.steps.join(' -> ')}` : '';
       fb.textContent = `Chuẩn xác! Gây -${dmg} sát thương.${stepNote}`;
-      document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/100 · Bạn: ${state.playerHp} HP`;
+      document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/${state.bossMaxHp} · Bạn: ${state.playerHp} HP`;
       if (state.bossHp <= 0) {
         playSfx('victory_fanfare.wav');
-        const bonus = 18 + state.activeBuffCoin;
+        const bonus = 18 + (state.stageLevel - 1) * 4 + state.activeBuffCoin;
         state.activeBuffCoin = 0;
         state.coins += bonus;
+        state.clearedStages += 1;
         saveEcoState();
         spawnParticles(480, 200, '#14b8a6', 36, 220);
-        fb.textContent = `🏆 Hạ gục Boss thành công! +${bonus} Xu Cafe.`;
         completeStoryChapter('c4');
-        pushToast(`Hạ Boss thành công (+${bonus} Xu)!`);
-        setTimeout(() => {
-          state.bossActive = false;
-          document.getElementById('boss-panel').classList.add('hidden');
-        }, 1600);
+        const stars = state.playerHp >= 75 ? 3 : (state.playerHp >= 45 ? 2 : 1);
+        pushToast(`🏆 Vượt Ải ${state.stageLevel} (+${bonus} Xu Cafe)!`);
+        setTimeout(() => showStageResult({ won: true, boss, coinsEarned: bonus, stars }), 620);
         return;
       }
-      setTimeout(loadBossQuestion, 850);
+      setTimeout(() => loadBossQuestion({ showLoading: false }), 780);
     } else {
       playSfx('defeat_warn.wav');
-      state.playerHp = Math.max(10, state.playerHp - 15);
+      const bossHit = 20 + Math.min(10, (state.stageLevel - 1) * 2);
+      state.playerHp = Math.max(0, state.playerHp - bossHit);
       spawnParticles(state.x, state.y - 24, '#e86a7d', 14, 110);
       triggerBossPanelShake(0.20);
-      fb.textContent = `Chưa chính xác! Boss phản đòn -15 HP. Gợi ý: ${q?.hintVi || 'Kiểm tra lại điều kiện đề.'}`;
-      document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/100 · Bạn: ${state.playerHp} HP`;
+      fb.textContent = `Chưa chính xác! ${boss.bossName} phản đòn -${bossHit} HP. Gợi ý: ${q?.hintVi || boss.tip}`;
+      document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/${state.bossMaxHp} · Bạn: ${state.playerHp} HP`;
+      if (state.playerHp <= 0) {
+        setTimeout(() => showStageResult({ won: false, boss, coinsEarned: 0, stars: 0 }), 540);
+      }
     }
   }
 
@@ -1414,9 +1730,34 @@
     });
   });
 
-  document.getElementById('btn-boss-toggle')?.addEventListener('click', startBossMode);
-  document.getElementById('btn-boss-ai-regen')?.addEventListener('click', loadBossQuestion);
-  document.getElementById('boss-subject-select')?.addEventListener('change', loadBossQuestion);
+  document.getElementById('btn-boss-toggle')?.addEventListener('click', () => startBossMode({ randomize: true }));
+  document.getElementById('btn-random-boss')?.addEventListener('click', () => {
+    const subj = document.getElementById('boss-subject-select')?.value || state.studySubject || 'TOAN';
+    const picked = pickBossForSubject(subj, state.activeBoss?.bossName || '');
+    pushToast(`Triệu hồi Boss: ${picked.boss.bossName} (Trọng tài: ${picked.mentor.name})`);
+    startBossMode({ randomize: false });
+  });
+  document.getElementById('btn-boss-ai-regen')?.addEventListener('click', () => loadBossQuestion({ showLoading: false }));
+  document.getElementById('boss-subject-select')?.addEventListener('change', (e) => {
+    pickBossForSubject(e.target.value, '');
+    loadBossQuestion({ showLoading: true });
+  });
+  document.getElementById('btn-result-next-stage')?.addEventListener('click', () => {
+    const won = !document.getElementById('stage-result-panel')?.classList.contains('is-defeat');
+    startBossMode({ advanceStage: won, randomize: true });
+  });
+  document.getElementById('btn-result-random-boss')?.addEventListener('click', () => {
+    const keys = Object.keys(SUBJECT_BOSS_POOLS);
+    const randSubj = keys[Math.floor(Math.random() * keys.length)];
+    const bSel = document.getElementById('boss-subject-select');
+    if (bSel) bSel.value = randSubj;
+    pickBossForSubject(randSubj, state.activeBoss?.bossName || '');
+    startBossMode({ advanceStage: false, randomize: false });
+  });
+  document.getElementById('btn-result-exit-cafe')?.addEventListener('click', () => {
+    document.getElementById('stage-result-overlay')?.classList.add('hidden');
+    switchMap('cafe-main');
+  });
   document.getElementById('btn-skill-1')?.addEventListener('click', () => resolveBossAttempt(true));
   document.getElementById('btn-skill-2')?.addEventListener('click', () => {
     state.activeBuffAtk += 15;
@@ -2350,8 +2691,10 @@
     const saved = localStorage.getItem('mindclock_web_auth_v1');
     if (saved) state.auth = JSON.parse(saved);
   } catch (_) {}
+  pickBossForSubject(state.studySubject || 'TOAN');
   saveEcoState();
   updateStoryBanner();
   applyAuthUi();
+  runEngineBootSequence();
   requestAnimationFrame(frame);
 })();

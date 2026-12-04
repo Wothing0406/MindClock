@@ -440,6 +440,19 @@ class SoloArenaViewModel extends ChangeNotifier {
     );
   }
 
+  bool replayNextStage({
+    String? playerName,
+    bool showLoadingScreen = true,
+  }) {
+    _seed = (_seed + 97) & 0x7fffffff;
+    _deck = <SoloApprovedQuestion>[];
+    _deckCursor = 0;
+    return startSoloMatch(
+      playerName: playerName,
+      showLoadingScreen: showLoadingScreen,
+    );
+  }
+
   SoloApprovedQuestion _drawNextQuestion() {
     if (_deck.isEmpty) {
       _deck = SoloTrainingQuestionBank.selectDeterministicDeck(

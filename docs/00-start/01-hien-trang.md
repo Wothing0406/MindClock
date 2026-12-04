@@ -1,5 +1,17 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T120: Khung Chiến thắng/Vượt ải, Random Boss theo Môn-NPC & Luồng Khởi động / Loading Vào Trận
+
+- **Bộ 4 Khung Kết quả & Huy hiệu VS (`app/assets/cafe_v2/ui/`, `83KB–214KB` RGBA):** Bổ sung [`victory-banner-frame.png`](../../app/assets/cafe_v2/ui/victory-banner-frame.png), [`stage-clear-frame.png`](../../app/assets/cafe_v2/ui/stage-clear-frame.png), [`defeat-banner-frame.png`](../../app/assets/cafe_v2/ui/defeat-banner-frame.png) và [`match-vs-crest.png`](../../app/assets/cafe_v2/ui/match-vs-crest.png) tách từ [`slice_t119_cafe_assets.py`](../../scripts/slice_t119_cafe_assets.py). *(Ghi chú kiến trúc theo `AGENTS.md §1, §5`: MindClock chạy trên Flutter Canvas + HTML5 2D Canvas, không nhúng runtime Unity ngoài chuẩn; các màn Boot Preloader, VS Loading và Vượt ải chuẩn game được cài đặt trực tiếp trên 2 engine hiện có.)*
+- **Khởi động Engine, Loading Vào Trận VS, Random Boss theo Môn-NPC & Khung Vượt Ải Web ([`index.html`](../../services/api/app/web/index.html), [`portal.css`](../../services/api/app/web/portal.css), [`portal.js`](../../services/api/app/web/portal.js)):**
+  - `#stage-boot-overlay` + `runEngineBootSequence`: nạp trước thực tế 12 asset map/nhân vật/boss/khung với thanh tiến trình `0% -> 100%` + nút bỏ qua nhanh.
+  - `#stage-loading-overlay` + `#vs-loading-card`: màn VS Match Loading ghép sprite người chơi, `match-vs-crest.png`, sprite Boss ngẫu nhiên theo môn, số Ải, tên trọng tài NPC và mẹo chiến thuật.
+  - `SUBJECT_BOSS_POOLS` + `pickBossForSubject` cho cả **10 môn THPT** (`TOAN`..`GDCD`), xoay vòng ngẫu nhiên danh hiệu Boss + sprite (`boss-dao-ham`, `boss-ngu-phap`, `boss-phan-ung`), đồng bộ Trọng tài NPC trên canvas `boss-arena`, mở rộng ngân hàng câu fallback đủ 10 môn và tăng HP Boss theo `stageLevel` (`100 + (stage - 1) * 25`).
+  - `#stage-result-overlay` + `showStageResult`: Khung Chiến thắng / Vượt ải 1–3 Sao (`victory-banner-frame.png` + `stage-clear-frame.png`), thưởng Xu Cafe theo ải, nút `Vượt Ải Tiếp Theo`, `Đổi Boss Ngẫu Nhiên`, và màn Thử lại (`defeat-banner-frame.png`) khi hết HP.
+- **Đồng bộ Flutter Arena ([`cafe_playable_roster.dart`](../../app/lib/domain/cafe/cafe_playable_roster.dart), [`solo_arena_view_model.dart`](../../app/lib/ui/features/arena/view_models/solo_arena_view_model.dart), [`arena_screen.dart`](../../app/lib/ui/features/arena/views/arena_screen.dart)):**
+  - Thêm `CafePlayableRoster.bossForSubject` & `mentorForSubject`, `SoloArenaViewModel.replayNextStage`, gắn `match-vs-crest.png` vào màn `_buildLoading`, và khung banner Chiến thắng/Thất bại + 1–3 sao + nút `Vượt ải tiếp theo →` vào `_buildSummary`.
+- **Kết quả kiểm chứng (`04/12/2026`):** `node --check` OK; `pytest -q` (`13 passed, 1 warning in 22.03s`); `flutter analyze --no-pub` (`0 issues`); `flutter test --no-pub` trên 14 suite Arena/Cafe (`45/45 PASS`); rebuild Docker `api-api-1` & verify live **`https://api.ieltsoasis.site`** → **`LIVE_T120_OK`**.
+
 ## Cập nhật 04/12/2026 — T119: Bổ sung Đầy đủ Asset Item Menu Order, Khung UI RPG & 6 Huy hiệu Hồ sơ Thật
 
 - **Bộ Asset Pixel-Art 16-bit Gốc Bổ sung ([`slice_t119_cafe_assets.py`](../../scripts/slice_t119_cafe_assets.py), `app/assets/cafe_v2/`, `assets/cafe_v2/ui/`):**

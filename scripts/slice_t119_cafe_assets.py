@@ -19,6 +19,7 @@ ARTIFACT_DIR = Path(
 
 SHEETS = {
     "ui_frames": ARTIFACT_DIR / "mindclock_ui_frames_sheet_1796341017366.jpg",
+    "battle_ui_frames": ARTIFACT_DIR / "rpg_battle_ui_frames_sheet_v2_1796342054403.jpg",
     "cafe_order_items": ARTIFACT_DIR / "vietnamese_cafe_menu_icons_1796341019050.jpg",
     "arena_items": ARTIFACT_DIR / "mindclock_rpg_icons_sheet_v2_1796341039226.jpg",
     "badges": ARTIFACT_DIR / "achievement_crest_medallions_sheet_1796341058716.jpg",
@@ -29,6 +30,13 @@ UI_FRAME_SLUGS = [
     "dialogue-box-frame",
     "boss-hud-frame",
     "order-card-frame",
+]
+
+BATTLE_UI_FRAME_SLUGS = [
+    "victory-banner-frame",
+    "stage-clear-frame",
+    "defeat-banner-frame",
+    "match-vs-crest",
 ]
 
 CAFE_ORDER_ITEM_SLUGS = [
@@ -236,6 +244,22 @@ def run(preview_path: Path | None = None) -> list[tuple[str, Path]]:
     ui_outputs: dict[str, Image.Image] = {}
     for slug, tile in zip(UI_FRAME_SLUGS, ui_tiles):
         frame_rgba = remove_white_bg_rgba(tile, white_thresh=232, max_side=640, square_pad=False)
+        out = ui_dir / f"{slug}.png"
+        frame_rgba.save(out, format="PNG", optimize=True)
+        ui_outputs[slug] = frame_rgba
+        saved.append((f"ui/{slug}", out))
+
+    # 1b. T120 Victory / Stage Clear / Defeat / Match VS Crest (2x2)
+    battle_tiles = split_grid(Image.open(SHEETS["battle_ui_frames"]), 2, 2)
+    for slug, tile in zip(BATTLE_UI_FRAME_SLUGS, battle_tiles):
+        is_crest = slug == "match-vs-crest"
+        frame_rgba = remove_white_bg_rgba(
+            tile,
+            white_thresh=232,
+            strip_interior_pockets_min_area=350 if is_crest else 0,
+            max_side=256 if is_crest else 640,
+            square_pad=is_crest,
+        )
         out = ui_dir / f"{slug}.png"
         frame_rgba.save(out, format="PNG", optimize=True)
         ui_outputs[slug] = frame_rgba
