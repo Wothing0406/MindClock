@@ -207,9 +207,25 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert home.headers.get('x-frame-options') == 'DENY'
         assert 'content-security-policy' in home.headers
         assert "script-src 'self'" in home.headers['content-security-policy']
-        assert '/web/portal.css?v=t121' in home.text
-        assert '/web/portal.js?v=t121' in home.text
+        assert '/web/portal.css?v=t122' in home.text
+        assert '/web/portal.js?v=t122' in home.text
         assert 'playFxBurst' in js.text
+        for prop_slug in [
+            'chalkboard-parabola',
+            'espresso-machine',
+            'monstera-pot',
+            'oak-bookshelf',
+            'retro-jukebox',
+            'rolling-whiteboard',
+            'round-study-table',
+            'sunlit-window',
+        ]:
+            p_res = client.get(f'/cafe-assets/props/{prop_slug}.png')
+            assert p_res.status_code == 200 and len(p_res.content) > 2000
+        for t122_id in ['game-viewport', 'canvas-rpg-hud', 'btn-cam-toggle', 'btn-fullscreen-game']:
+            assert f'id="{t122_id}"' in home.text
+        for t122_js in ['MAP_PROPS', 'findPathAStar', 'updateNpcAi', 'hazardZones']:
+            assert t122_js in js.text
         for t120_id in [
             'hud-stage',
             'stage-boot-overlay',

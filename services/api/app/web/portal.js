@@ -1,5 +1,269 @@
 (() => {
   // Pixel-calibrated geometry (960x540) matching rendered map PNGs so player & NPCs never stand on tables or arches.
+  const MAP_PROPS = {
+    'cafe-main': [
+      { id: 'espresso-machine', src: '/cafe-assets/props/espresso-machine.png', x: 188, y: 342, w: 124, h: 96 },
+      { id: 'retro-jukebox', src: '/cafe-assets/props/retro-jukebox.png', x: 52, y: 445, w: 72, h: 92 },
+      { id: 'monstera-pot', src: '/cafe-assets/props/monstera-pot.png', x: 50, y: 278, w: 60, h: 72 },
+      { id: 'monstera-pot', src: '/cafe-assets/props/monstera-pot.png', x: 50, y: 516, w: 58, h: 70 },
+      { id: 'monstera-pot', src: '/cafe-assets/props/monstera-pot.png', x: 716, y: 508, w: 56, h: 68 },
+      { id: 'round-study-table', src: '/cafe-assets/props/round-study-table.png', x: 400, y: 310, w: 96, h: 74 },
+      { id: 'round-study-table', src: '/cafe-assets/props/round-study-table.png', x: 562, y: 310, w: 96, h: 74 },
+      { id: 'round-study-table', src: '/cafe-assets/props/round-study-table.png', x: 400, y: 462, w: 96, h: 74 },
+      { id: 'round-study-table', src: '/cafe-assets/props/round-study-table.png', x: 562, y: 462, w: 96, h: 74 },
+    ],
+    'solo-study-room': [
+      { id: 'retro-jukebox', src: '/cafe-assets/props/retro-jukebox.png', x: 184, y: 256, w: 76, h: 96 },
+      { id: 'round-study-table', src: '/cafe-assets/props/round-study-table.png', x: 480, y: 248, w: 112, h: 80 },
+      { id: 'oak-bookshelf', src: '/cafe-assets/props/oak-bookshelf.png', x: 816, y: 248, w: 120, h: 120 },
+      { id: 'monstera-pot', src: '/cafe-assets/props/monstera-pot.png', x: 92, y: 500, w: 62, h: 76 },
+    ],
+    'group-study-room': [
+      { id: 'retro-jukebox', src: '/cafe-assets/props/retro-jukebox.png', x: 146, y: 220, w: 72, h: 88 },
+      { id: 'rolling-whiteboard', src: '/cafe-assets/props/rolling-whiteboard.png', x: 672, y: 196, w: 132, h: 98 },
+      { id: 'round-study-table', src: '/cafe-assets/props/round-study-table.png', x: 486, y: 356, w: 136, h: 92 },
+    ],
+    'boss-arena': [
+      { id: 'chalkboard-parabola', src: '/cafe-assets/props/chalkboard-parabola.png', x: 480, y: 148, w: 168, h: 92 },
+    ],
+  };
+
+  // A* pathfinding on a 32px navigation grid (no diagonal corner-cutting)
+  const GRID_CELL = 32;
+  const GRID_COLS = Math.ceil(960 / GRID_CELL);
+  const GRID_ROWS = Math.ceil(540 / GRID_CELL);
+  const navGridCache = new Map();
+
+  function buildNavGrid(mapId, map) {
+    if (navGridCache.has(mapId)) return navGridCache.get(mapId);
+    const grid = new Uint8Array(GRID_COLS * GRID_ROWS);
+    for (let gy = 0; gy < GRID_ROWS; gy++) {
+      for (let gx = 0; gx < GRID_COLS; gx++) {
+        const wx = gx * GRID_CELL + GRID_CELL / 2;
+        const wy = gy * GRID_CELL + GRID_CELL / 2;
+        if (wx < 24 || wx > 936 || wy < 60 || wy > 510) {
+          grid[gy * GRID_COLS + gx] = 1;
+          continue;
+        }
+        let blocked = false;
+        for (const c of map.colliders || []) {
+          if (wx + 12 > c.x && wx - 12 < c.x + c.w && wy + 8 > c.y && wy - 8 < c.y + c.h) {
+            blocked = true;
+            break;
+          }
+        }
+        grid[gy * GRID_COLS + gx] = blocked ? 1 : 0;
+      }
+    }
+    navGridCache.set(mapId, grid);
+    return grid;
+  }
+
+  function findPathAStar(fromX, fromY, toX, toY, mapId, map) {
+    const grid = buildNavGrid(mapId, map);
+    const clampX = (g) => Math.max(0, Math.min(GRID_COLS - 1, g));
+    const clampY = (g) => Math.max(0, Math.min(GRID_ROWS - 1, g));
+    const sx = clampX(Math.floor(fromX / GRID_CELL));
+    const sy = clampY(Math.floor(fromY / GRID_CELL));
+    let tx = clampX(Math.floor(toX / GRID_CELL));
+    let ty = clampY(Math.floor(toY / GRID_CELL));
+    // If clicked inside a solid collider, snap target to nearest walkable cell
+    if (grid[ty * GRID_COLS + tx] === 1) {
+      let best = null;
+      let bestD = Infinity;
+      for (let r = 1; r <= 3; r++) {
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            const nx = tx + dx;
+            const ny = ty + dy;
+            if (nx >= 0 && nx < GRID_COLS && ny >= 0 && ny < GRID_ROWS && grid[ny * GRID_COLS + nx] === 0) {
+              const d = dx * dx + dy * dy;
+              if (d < bestD) { bestD = d; best = { x: nx, y: ny }; }
+            }
+          }
+        }
+        if (best) break;
+      }
+      if (!best) return [{ x: toX, y: toY }];
+      tx = best.x;
+      ty = best.y;
+    }
+    const startKey = sy * GRID_COLS + sx;
+    const goalKey = ty * GRID_COLS + tx;
+    if (startKey === goalKey) return [{ x: toX, y: toY }];
+    const open = [startKey];
+    const cameFrom = new Int32Array(GRID_COLS * GRID_ROWS).fill(-1);
+    const gScore = new Float32Array(GRID_COLS * GRID_ROWS).fill(Infinity);
+    const fScore = new Float32Array(GRID_COLS * GRID_ROWS).fill(Infinity);
+    const closed = new Uint8Array(GRID_COLS * GRID_ROWS);
+    gScore[startKey] = 0;
+    fScore[startKey] = Math.hypot(tx - sx, ty - sy);
+    const dirs = [
+      [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+      [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414],
+    ];
+    let iter = 0;
+    while (open.length && iter++ < 420) {
+      let bestIdx = 0;
+      for (let i = 1; i < open.length; i++) {
+        if (fScore[open[i]] < fScore[open[bestIdx]]) bestIdx = i;
+      }
+      const curr = open.splice(bestIdx, 1)[0];
+      if (curr === goalKey) {
+        const pts = [];
+        let k = curr;
+        while (k !== startKey && k >= 0) {
+          const cx = k % GRID_COLS;
+          const cy = Math.floor(k / GRID_COLS);
+          pts.push({ x: cx * GRID_CELL + GRID_CELL / 2, y: cy * GRID_CELL + GRID_CELL / 2 });
+          k = cameFrom[k];
+        }
+        pts.reverse();
+        if (pts.length) pts[pts.length - 1] = { x: toX, y: toY };
+        return pts;
+      }
+      closed[curr] = 1;
+      const cx = curr % GRID_COLS;
+      const cy = Math.floor(curr / GRID_COLS);
+      for (const [dx, dy, cost] of dirs) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 0 || nx >= GRID_COLS || ny < 0 || ny >= GRID_ROWS) continue;
+        const nk = ny * GRID_COLS + nx;
+        if (closed[nk] || grid[nk] === 1) continue;
+        if (dx !== 0 && dy !== 0) {
+          if (grid[cy * GRID_COLS + nx] === 1 || grid[ny * GRID_COLS + cx] === 1) continue;
+        }
+        const ng = gScore[curr] + cost;
+        if (ng < gScore[nk]) {
+          cameFrom[nk] = curr;
+          gScore[nk] = ng;
+          fScore[nk] = ng + Math.hypot(tx - nx, ty - ny);
+          if (!open.includes(nk)) open.push(nk);
+        }
+      }
+    }
+    return [{ x: toX, y: toY }];
+  }
+
+  // Offscreen silhouette tint cache for crisp white hit-flash on Boss hits
+  let flashCanvas = null;
+  let flashCtx = null;
+  function drawWhiteTintedSprite(targetCtx, img, dx, dy, dw, dh) {
+    if (!flashCanvas) {
+      flashCanvas = document.createElement('canvas');
+      flashCanvas.width = 96;
+      flashCanvas.height = 96;
+      flashCtx = flashCanvas.getContext('2d');
+    }
+    if (!flashCtx) {
+      targetCtx.drawImage(img, dx, dy, dw, dh);
+      return;
+    }
+    flashCtx.clearRect(0, 0, 96, 96);
+    flashCtx.globalCompositeOperation = 'source-over';
+    flashCtx.drawImage(img, 0, 0, dw, dh);
+    flashCtx.globalCompositeOperation = 'source-atop';
+    flashCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    flashCtx.fillRect(0, 0, dw, dh);
+    flashCtx.globalCompositeOperation = 'source-over';
+    targetCtx.drawImage(flashCanvas, 0, 0, dw, dh, dx, dy, dw, dh);
+  }
+
+  // Non-Boss NPC 4-state FSM (idle | patrol | sit_study | greet) with hysteresis (105px enter / 145px exit)
+  const npcAiMemory = new Map();
+  function updateNpcAi(npc, idx, mapId, map, dt) {
+    if (npc.homeX === undefined) {
+      npc.homeX = npc.x;
+      npc.homeY = npc.y;
+      npc.rx = npc.x;
+      npc.ry = npc.y;
+    }
+    if (npc.id.startsWith('boss-')) {
+      npc.rx = npc.x;
+      npc.ry = npc.y;
+      npc.fsmState = 'idle';
+      return npc;
+    }
+    const memKey = `${mapId}:${npc.id}`;
+    let mem = npcAiMemory.get(memKey);
+    if (!mem) {
+      mem = {
+        fsm: 'idle',
+        timer: 1.5 + idx * 0.9,
+        target: null,
+        facingRight: idx % 2 === 0,
+        moving: false,
+      };
+      npcAiMemory.set(memKey, mem);
+    }
+    const distToPlayer = Math.hypot(state.x - npc.rx, state.y - npc.ry);
+    if (mem.fsm !== 'greet' && distToPlayer < 105) {
+      mem.fsm = 'greet';
+      mem.moving = false;
+      mem.facingRight = state.x >= npc.rx;
+    } else if (mem.fsm === 'greet' && distToPlayer > 145) {
+      mem.fsm = 'idle';
+      mem.timer = 1.8;
+    }
+    if (mem.fsm === 'greet') {
+      mem.facingRight = state.x >= npc.rx;
+    } else {
+      mem.timer -= dt;
+      if (mem.fsm === 'patrol' && mem.target) {
+        const dx = mem.target.x - npc.rx;
+        const dy = mem.target.y - npc.ry;
+        const d = Math.hypot(dx, dy);
+        if (d < 6) {
+          mem.fsm = 'idle';
+          mem.timer = 2.6 + (idx % 3);
+          mem.moving = false;
+          mem.target = null;
+        } else {
+          const step = Math.min(d, 44 * dt);
+          const nx = npc.rx + (dx / d) * step;
+          const ny = npc.ry + (dy / d) * step;
+          if (!hitsCollider(nx, ny, map)) {
+            npc.rx = nx;
+            npc.ry = ny;
+            mem.facingRight = dx >= 0;
+            mem.moving = true;
+          } else {
+            mem.fsm = 'idle';
+            mem.timer = 1.6;
+            mem.moving = false;
+            mem.target = null;
+          }
+        }
+      } else if (mem.timer <= 0) {
+        if (mem.fsm === 'idle' && (idx % 2 === 0)) {
+          const offsets = [[-36, 10], [36, -10], [0, 26], [28, 22]];
+          const pick = offsets[(Math.floor(performance.now() / 1000) + idx) % offsets.length];
+          const tx = Math.max(48, Math.min(912, npc.homeX + pick[0]));
+          const ty = Math.max(120, Math.min(488, npc.homeY + pick[1]));
+          if (!hitsCollider(tx, ty, map)) {
+            mem.fsm = 'patrol';
+            mem.target = { x: tx, y: ty };
+          } else {
+            mem.timer = 2.4;
+          }
+        } else if (mem.fsm === 'idle') {
+          mem.fsm = 'sit_study';
+          mem.timer = 3.6;
+          mem.moving = false;
+        } else {
+          mem.fsm = 'idle';
+          mem.timer = 2.4 + idx * 0.5;
+          mem.moving = false;
+        }
+      }
+    }
+    npc.fsmState = mem.fsm;
+    npc.facingRight = mem.facingRight;
+    npc.isMoving = mem.moving;
+    return mem;
+  }
+
   const MAPS = {
     'cafe-main': {
       title: 'Sảnh Cafe',
@@ -505,7 +769,19 @@
     showHitboxes: false,
     walkFrame: 0,
     walkTimer: 0,
+    vx: 0,
+    vy: 0,
+    camX: 480,
+    camY: 270,
+    camZoom: 1.0,
+    camRpgMode: true,
+    hitStopUntil: 0,
+    bossHitFlashUntil: 0,
+    hazardZones: [],
+    hazardSpawnTimer: 3.2,
+    servedDrinkId: null,
     autoTarget: null,
+    autoPath: [],
     pendingNpc: null,
     keys: new Set(),
     shopFilter: 'all',
@@ -566,6 +842,16 @@
     if (el) el.textContent = `Xu Cafe: ${state.coins}`;
     const shopLabel = document.getElementById('shop-coins-label');
     if (shopLabel) shopLabel.textContent = `Xu hiện có: ${state.coins}`;
+    const miniStage = document.getElementById('hud-stage-mini');
+    if (miniStage) miniStage.textContent = `Ải ${state.stageLevel} · Vượt ${state.clearedStages}`;
+    const miniCoins = document.getElementById('hud-coins-mini');
+    if (miniCoins) miniCoins.textContent = `🪙 ${state.coins}`;
+    const hpFill = document.getElementById('hud-hp-fill');
+    if (hpFill) hpFill.style.width = `${Math.max(0, Math.min(100, state.playerHp))}%`;
+    const miniAvatar = document.getElementById('hud-hero-avatar');
+    if (miniAvatar) miniAvatar.src = `/cafe-assets/characters/${state.heroId}/idle-0.png`;
+    const miniLabel = document.getElementById('hud-hero-label');
+    if (miniLabel && state.meProfile?.alias) miniLabel.textContent = state.meProfile.alias;
   }
 
   function pushToast(message) {
@@ -846,6 +1132,7 @@
         }
         state.coins -= 12;
         state.inventory['battle-cold-brew'] = (state.inventory['battle-cold-brew'] || 0) + 1;
+        state.servedDrinkId = 'battle-cold-brew';
         playSfx('order_drink.wav');
         saveEcoState();
         completeStoryChapter('c1');
@@ -1001,7 +1288,9 @@
     let best = null;
     let bestD = 92 * 92;
     for (const npc of map.npcs) {
-      const d = (npc.x - state.x) ** 2 + (npc.y - state.y) ** 2;
+      const nx = npc.rx ?? npc.x;
+      const ny = npc.ry ?? npc.y;
+      const d = (nx - state.x) ** 2 + (ny - state.y) ** 2;
       if (d < bestD) {
         bestD = d;
         best = npc;
@@ -1014,11 +1303,17 @@
     if (!MAPS[mapId]) return;
     state.seated = null;
     state.autoTarget = null;
+    state.autoPath = [];
     state.pendingNpc = null;
+    state.hazardZones = [];
+    state.vx = 0;
+    state.vy = 0;
     await showStageLoading(`Đang vào ${MAPS[mapId].title}...`, 340);
     state.mapId = mapId;
     state.x = MAPS[mapId].spawn.x;
     state.y = MAPS[mapId].spawn.y;
+    state.camX = state.x;
+    state.camY = state.y;
     const sel = document.getElementById('select-map');
     if (sel) sel.value = mapId;
     const keep = new Set([`map:${mapId}`, `hero:${state.heroId}:idle`, `hero:${state.heroId}:walk0`, `hero:${state.heroId}:walk1`]);
@@ -1170,6 +1465,10 @@
     state.bossMaxHp = 100 + (state.stageLevel - 1) * 25;
     state.bossHp = state.bossMaxHp;
     state.playerHp = 100;
+    state.hazardZones = [];
+    state.hazardSpawnTimer = 3.2;
+    state.hitStopUntil = 0;
+    state.bossHitFlashUntil = 0;
     saveEcoState();
     if (state.mapId !== 'boss-arena') await switchMap('boss-arena');
     await loadBossQuestion({ showLoading: true });
@@ -1185,6 +1484,8 @@
       state.activeBuffAtk = 0;
       state.bossHp = Math.max(0, state.bossHp - dmg);
       state.playerAnim = { pose: 'cast', until: performance.now() + 560 };
+      state.hitStopUntil = performance.now() + 65;
+      state.bossHitFlashUntil = performance.now() + 145;
       state.projectile = { t: 0, fromX: state.x, fromY: state.y - 24, toX: 480, toY: 220 };
       state.impact = { x: 480, y: 195, label: `-${dmg}`, life: 1.0 };
       spawnParticles(480, 210, '#f4b95f', 24, 150);
@@ -1192,6 +1493,7 @@
       triggerBossPanelShake(0.24);
       const stepNote = q?.steps?.length ? ` · Giải thích: ${q.steps.join(' -> ')}` : '';
       fb.textContent = `Chuẩn xác! Gây -${dmg} sát thương.${stepNote}`;
+      saveEcoState();
       document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/${state.bossMaxHp} · Bạn: ${state.playerHp} HP`;
       if (state.bossHp <= 0) {
         playSfx('victory_fanfare.wav');
@@ -1358,6 +1660,7 @@
     if (item.kind === 'atk') state.activeBuffAtk += item.power;
     if (item.kind === 'heal') state.playerHp = Math.min(100, state.playerHp + item.power);
     if (item.kind === 'coin') state.activeBuffCoin += item.power;
+    state.servedDrinkId = itemId;
     playSfx('order_drink.wav');
     playFxBurst('heal_emerald', state.x, state.y - 22, 128, 10);
     saveEcoState();
@@ -1365,11 +1668,13 @@
     if (state.bossActive) renderBossPanel();
   }
 
-  // Render Loop with 2.5D Depth Y-Sorting & Hitbox Debug
+  // Render Loop with 2.5D Follow-Cam, Y-Sorted Props/Actors, A* Navigation, NPC FSM & Boss Hazards
   let lastTs = 0;
   function frame(ts) {
-    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    const rawDt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
+    const nowPerf = performance.now();
+    const dt = (nowPerf < state.hitStopUntil && !prefersReducedMotion()) ? 0 : rawDt;
 
     let kx = 0;
     let ky = 0;
@@ -1378,51 +1683,70 @@
     if (state.keys.has('KeyW') || state.keys.has('ArrowUp') || state.keys.has('dpad-up')) ky -= 1;
     if (state.keys.has('KeyS') || state.keys.has('ArrowDown') || state.keys.has('dpad-down')) ky += 1;
 
+    let wishX = 0;
+    let wishY = 0;
     if (kx !== 0 || ky !== 0) {
       state.autoTarget = null;
+      state.autoPath = [];
       const len = Math.hypot(kx, ky);
-      moveBy((kx / len) * dt, (ky / len) * dt);
-      state.walkTimer += dt;
-      if (state.walkTimer > 0.14) {
-        state.walkFrame = (state.walkFrame + 1) % 4;
-        state.walkTimer = 0;
-      }
-      state.dustCooldown -= dt;
-      if (state.dustCooldown <= 0) {
-        state.dustCooldown = 0.28;
-        playFxBurst('walk_dust', state.x, state.y + 2, 48, 11);
-      }
+      wishX = kx / len;
+      wishY = ky / len;
     } else if (state.autoTarget) {
-      const dx = state.autoTarget.x - state.x;
-      const dy = state.autoTarget.y - state.y;
+      const wp = state.autoPath.length ? state.autoPath[0] : state.autoTarget;
+      const dx = wp.x - state.x;
+      const dy = wp.y - state.y;
       const dist = Math.hypot(dx, dy);
       if (dist <= 12) {
-        state.autoTarget = null;
-        if (state.pendingNpc) {
-          openNpc(state.pendingNpc);
-          state.pendingNpc = null;
+        if (state.autoPath.length > 1) {
+          state.autoPath.shift();
+        } else {
+          state.autoTarget = null;
+          state.autoPath = [];
+          if (state.pendingNpc) {
+            openNpc(state.pendingNpc);
+            state.pendingNpc = null;
+          }
         }
       } else {
-        const beforeX = state.x;
-        const beforeY = state.y;
-        moveBy((dx / dist) * dt, (dy / dist) * dt);
-        if (Math.hypot(state.x - beforeX, state.y - beforeY) < 0.25) {
-          // Blocked while auto-walking: stop neatly instead of jittering
-          state.autoTarget = null;
-          if (state.pendingNpc && nearestNpc()?.id === state.pendingNpc.id) {
-            openNpc(state.pendingNpc);
-          }
-          state.pendingNpc = null;
-        } else {
-          state.walkTimer += dt;
-          if (state.walkTimer > 0.14) {
-            state.walkFrame = (state.walkFrame + 1) % 4;
-            state.walkTimer = 0;
-          }
+        wishX = dx / dist;
+        wishY = dy / dist;
+      }
+    }
+
+    // Smooth acceleration & friction velocity (units/sec normalized into moveBy)
+    const accelAlpha = 1 - Math.exp(-16 * dt);
+    state.vx += (wishX - state.vx) * accelAlpha;
+    state.vy += (wishY - state.vy) * accelAlpha;
+    const isMoving = Math.hypot(state.vx, state.vy) > 0.08 && !state.seated;
+    if (Math.hypot(state.vx, state.vy) > 0.04 && dt > 0) {
+      const beforeX = state.x;
+      const beforeY = state.y;
+      moveBy(state.vx * dt, state.vy * dt);
+      if (state.autoTarget && wishX === 0 && wishY === 0) {
+        // idle deceleration
+      } else if (state.autoTarget && Math.hypot(state.x - beforeX, state.y - beforeY) < 0.2) {
+        state.autoTarget = null;
+        state.autoPath = [];
+        if (state.pendingNpc && nearestNpc()?.id === state.pendingNpc.id) {
+          openNpc(state.pendingNpc);
+        }
+        state.pendingNpc = null;
+      }
+      if (isMoving) {
+        state.walkTimer += dt;
+        if (state.walkTimer > 0.14) {
+          state.walkFrame = (state.walkFrame + 1) % 4;
+          state.walkTimer = 0;
+        }
+        state.dustCooldown -= dt;
+        if (state.dustCooldown <= 0) {
+          state.dustCooldown = state.sprint ? 0.18 : 0.28;
+          playFxBurst('walk_dust', state.x, state.y + 2, 48, 11);
         }
       }
     } else {
       state.walkFrame = 0;
+      if (wishX === 0 && wishY === 0) { state.vx = 0; state.vy = 0; }
     }
 
     if (state.projectile) {
@@ -1435,9 +1759,9 @@
       }
       if (state.projectile.t >= 1) state.projectile = null;
     }
-    if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+    if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - rawDt);
     state.dustCooldown = Math.max(0, state.dustCooldown - dt);
-    if ((kx !== 0 || ky !== 0) && state.dustCooldown === 0 && !state.seated) {
+    if (isMoving && state.dustCooldown === 0) {
       spawnParticles(state.x, state.y + 4, state.sprint ? 'rgba(244, 185, 95, 0.55)' : 'rgba(246, 248, 252, 0.35)', 1, 22);
       state.dustCooldown = state.sprint ? 0.08 : 0.16;
     }
@@ -1454,11 +1778,71 @@
       if (state.impact.life <= 0) state.impact = null;
     }
 
+    // Boss Arena active hazard zones (dodge with WASD / D-pad for +5 ATK counter!)
+    if (state.mapId === 'boss-arena' && state.bossActive && dt > 0) {
+      state.hazardSpawnTimer -= dt;
+      if (state.hazardSpawnTimer <= 0 && state.hazardZones.length < 2) {
+        state.hazardSpawnTimer = Math.max(2.6, 4.6 - (state.stageLevel - 1) * 0.25);
+        state.hazardZones.push({
+          x: Math.max(110, Math.min(850, state.x + (Math.random() - 0.5) * 48)),
+          y: Math.max(230, Math.min(470, state.y + (Math.random() - 0.5) * 36)),
+          r: 46,
+          ttl: 1.85,
+          maxTtl: 1.85,
+        });
+      }
+      for (let i = state.hazardZones.length - 1; i >= 0; i--) {
+        const hz = state.hazardZones[i];
+        hz.ttl -= dt;
+        if (hz.ttl <= 0) {
+          state.hazardZones.splice(i, 1);
+          const d = Math.hypot(state.x - hz.x, state.y - hz.y);
+          if (d <= hz.r) {
+            state.playerHp = Math.max(0, state.playerHp - 12);
+            playFxBurst('counter_amber', state.x, state.y - 18, 128, 10);
+            playSfx('defeat_warn.wav');
+            triggerBossPanelShake(0.18);
+            state.impact = { x: state.x, y: state.y - 34, label: '-12 HP', life: 1.0 };
+            saveEcoState();
+            const hpTxt = document.getElementById('boss-hp-text');
+            if (hpTxt) hpTxt.textContent = `HP Boss: ${state.bossHp}/${state.bossMaxHp} · Bạn: ${state.playerHp} HP`;
+            if (state.playerHp <= 0) {
+              const boss = state.activeBoss || pickBossForSubject(state.studySubject || 'TOAN').boss;
+              setTimeout(() => showStageResult({ won: false, boss, coinsEarned: 0, stars: 0 }), 480);
+            }
+          } else {
+            state.activeBuffAtk += 5;
+            state.impact = { x: state.x, y: state.y - 36, label: 'Né chuẩn +5 ATK!', life: 1.0 };
+            spawnParticles(state.x, state.y - 20, '#14b8a6', 10, 80);
+          }
+        }
+      }
+    }
+
+    // Update Follow-Cam target (1.22x RPG zoom or 1.0x Full-Map)
+    const targetZoom = state.camRpgMode ? 1.22 : 1.0;
+    const camAlpha = prefersReducedMotion() ? 1 : (1 - Math.exp(-9 * rawDt));
+    state.camZoom += (targetZoom - state.camZoom) * camAlpha;
+    const halfViewW = 480 / state.camZoom;
+    const halfViewH = 270 / state.camZoom;
+    const clampedTargetX = Math.max(halfViewW, Math.min(960 - halfViewW, state.x));
+    const clampedTargetY = Math.max(halfViewH, Math.min(540 - halfViewH, state.y));
+    state.camX += (clampedTargetX - state.camX) * camAlpha;
+    state.camY += (clampedTargetY - state.camY) * camAlpha;
+
     if (ctx) {
       const map = MAPS[state.mapId];
+      // Update NPC 4-state FSM
+      for (let i = 0; i < map.npcs.length; i++) {
+        updateNpcAi(map.npcs[i], i, state.mapId, map, dt);
+      }
+
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 960, 540);
       ctx.save();
+      ctx.translate(480, 270);
+      ctx.scale(state.camZoom, state.camZoom);
+      ctx.translate(-state.camX, -state.camY);
       if (state.shakeTime > 0 && !prefersReducedMotion()) {
         const amp = state.shakeTime * 18;
         ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
@@ -1529,32 +1913,63 @@
         ctx.stroke();
       }
 
-      // Y-sorted depth rendering (NPCs + Player)
+      // Boss arena crimson hazard telegraphs (layer 2.5 above floor)
+      for (const hz of state.hazardZones) {
+        const progress = 1 - Math.max(0, hz.ttl / hz.maxTtl);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(232, 106, 125, ${0.14 + progress * 0.24})`;
+        ctx.fill();
+        ctx.strokeStyle = '#e86a7d';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(hz.x, hz.y, Math.max(4, hz.r * progress), 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(244, 185, 95, 0.9)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Y-sorted depth rendering (Foreground Props + NPCs + Player)
       const near = nearestNpc();
       const reduceMotion = prefersReducedMotion();
+      const propsList = MAP_PROPS[state.mapId] || [];
       const renderables = [
-        ...map.npcs.map((n, idx) => ({ kind: 'npc', y: n.y, npc: n, idx })),
-        { kind: 'player', y: state.y, idx: 99 },
+        ...propsList.map((pr, idx) => ({ kind: 'prop', y: pr.y, prop: pr, idx })),
+        ...map.npcs.map((n, idx) => ({ kind: 'npc', y: n.ry ?? n.y, npc: n, idx })),
+        { kind: 'player', y: state.y, idx: 999 },
       ].sort((a, b) => a.y - b.y);
 
       for (const actor of renderables) {
+        if (actor.kind === 'prop') {
+          const pr = actor.prop;
+          const pImg = WebAssetCache.getImage(`prop:${pr.id}`, pr.src);
+          if (pImg.complete && pImg.naturalWidth > 0) {
+            ctx.drawImage(pImg, pr.x - pr.w / 2, pr.y - pr.h, pr.w, pr.h);
+          }
+          continue;
+        }
         if (actor.kind === 'npc') {
           const npc = actor.npc;
+          const nx = npc.rx ?? npc.x;
+          const ny = npc.ry ?? npc.y;
           const isNear = near && near.id === npc.id;
-          const bob = reduceMotion ? 0 : Math.sin(ts / 340 + actor.idx) * 1.4;
+          const bob = (reduceMotion || npc.isMoving) ? 0 : Math.sin(ts / 340 + actor.idx) * 1.4;
           ctx.beginPath();
-          ctx.ellipse(npc.x, npc.y + 4, 18, 6, 0, 0, Math.PI * 2);
+          ctx.ellipse(nx, ny + 4, 18, 6, 0, 0, Math.PI * 2);
           ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
           ctx.fill();
           if (isNear) {
             ctx.beginPath();
-            ctx.arc(npc.x, npc.y - 6, 40, 0, Math.PI * 2);
+            ctx.arc(nx, ny - 6, 40, 0, Math.PI * 2);
             ctx.strokeStyle = 'rgba(244, 185, 95, 0.8)';
             ctx.lineWidth = 2;
             ctx.stroke();
           }
           const nowMs = performance.now();
-          let npcPose = `idle-${Math.floor((ts / 260) + actor.idx) % 4}`;
+          let npcPose;
           if (state.npcAnim.pose && state.npcAnim.until > nowMs) {
             const subIdx = Math.floor(ts / 180) % 2;
             if (npc.id.startsWith('boss-') && state.npcAnim.pose === 'cast') {
@@ -1563,20 +1978,47 @@
               npcPose = `cheer-${subIdx}`;
             }
           }
+          if (!npcPose) {
+            if (npc.isMoving) {
+              npcPose = `walk-${Math.floor((ts / 160) + actor.idx) % 4}`;
+            } else if (npc.fsmState === 'sit_study') {
+              npcPose = `sit-${Math.floor(ts / 450) % 2}`;
+            } else {
+              npcPose = `idle-${Math.floor((ts / 260) + actor.idx) % 4}`;
+            }
+          }
           const nImg = WebAssetCache.getImage(`npc:${npc.id}:${npcPose}`, `/cafe-assets/characters/${npc.id}/${npcPose}.png`);
           const nFallback = WebAssetCache.getImage(`npc:${npc.id}:idle-0`, `/cafe-assets/characters/${npc.id}/idle-0.png`);
           const nDraw = (nImg.complete && nImg.naturalWidth > 0) ? nImg : nFallback;
           if (nDraw.complete && nDraw.naturalWidth > 0) {
-            ctx.drawImage(nDraw, npc.x - 32, npc.y - 60 + bob, 64, 64);
+            ctx.save();
+            ctx.translate(nx, ny - 28 + bob);
+            if (npc.facingRight === false) ctx.scale(-1, 1);
+            if (npc.id.startsWith('boss-') && state.bossHitFlashUntil > nowMs && !reduceMotion) {
+              drawWhiteTintedSprite(ctx, nDraw, -32, -32, 64, 64);
+            } else {
+              ctx.drawImage(nDraw, -32, -32, 64, 64);
+            }
+            ctx.restore();
+          }
+          if (npc.fsmState === 'greet' && !npc.id.startsWith('boss-')) {
+            ctx.fillStyle = '#f4b95f';
+            ctx.beginPath();
+            ctx.roundRect(nx - 9, ny - 78 + bob, 18, 18, 9);
+            ctx.fill();
+            ctx.fillStyle = '#0d1426';
+            ctx.font = 'bold 12px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('!', nx, ny - 65 + bob);
           }
           ctx.fillStyle = isNear ? '#f4b95f' : 'rgba(13, 20, 38, 0.88)';
-          ctx.fillRect(npc.x - 50, npc.y + 6, 100, 18);
+          ctx.fillRect(nx - 50, ny + 6, 100, 18);
           ctx.fillStyle = isNear ? '#0d1426' : '#f6f8fc';
           ctx.font = 'bold 11px system-ui';
           ctx.textAlign = 'center';
-          ctx.fillText(npc.name, npc.x, npc.y + 19);
+          ctx.fillText(npc.name, nx, ny + 19);
         } else {
-          const moving = kx !== 0 || ky !== 0 || Boolean(state.autoTarget);
+          const moving = isMoving;
           const bob = (reduceMotion || moving || state.seated) ? 0 : Math.sin(ts / 320) * 1.5;
           ctx.beginPath();
           ctx.ellipse(state.x, state.y + 4, 18, 6, 0, 0, Math.PI * 2);
@@ -1608,6 +2050,12 @@
             if (!state.facingRight) ctx.scale(-1, 1);
             ctx.drawImage(drawImg, -36, -36, 72, 72);
             ctx.restore();
+          }
+          if (state.seated && state.servedDrinkId) {
+            const dImg = WebAssetCache.getImage(`item:${state.servedDrinkId}`, `/cafe-assets/items/${state.servedDrinkId}.png`);
+            if (dImg.complete && dImg.naturalWidth > 0) {
+              ctx.drawImage(dImg, state.x + 18, state.y - 28, 22, 22);
+            }
           }
           ctx.fillStyle = 'rgba(13, 20, 38, 0.88)';
           ctx.fillRect(state.x - 28, state.y + 6, 56, 16);
@@ -1753,21 +2201,45 @@
     state.sprint = !state.sprint;
     e.currentTarget.setAttribute('aria-pressed', String(state.sprint));
   });
+  document.getElementById('btn-cam-toggle')?.addEventListener('click', (e) => {
+    state.camRpgMode = !state.camRpgMode;
+    e.currentTarget.setAttribute('aria-pressed', String(state.camRpgMode));
+    e.currentTarget.textContent = state.camRpgMode ? 'Cam RPG' : 'Toàn cảnh';
+    pushToast(state.camRpgMode ? 'Camera bám nhân vật (RPG 1.22x)' : 'Camera toàn cảnh (1.0x)');
+  });
+  document.getElementById('btn-fullscreen-game')?.addEventListener('click', async () => {
+    const vp = document.getElementById('game-viewport') || canvas;
+    if (!vp) return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await vp.requestFullscreen();
+      }
+    } catch (_) {
+      pushToast('Trình duyệt không hỗ trợ phóng toàn màn hình trực tiếp.');
+    }
+  });
 
   canvas?.addEventListener('click', (e) => {
     ensureBgm();
     const rect = canvas.getBoundingClientRect();
-    const wx = ((e.clientX - rect.left) / rect.width) * 960;
-    const wy = ((e.clientY - rect.top) / rect.height) * 540;
+    const sx = ((e.clientX - rect.left) / rect.width) * 960;
+    const sy = ((e.clientY - rect.top) / rect.height) * 540;
+    const wx = state.camX + (sx - 480) / (state.camZoom || 1);
+    const wy = state.camY + (sy - 270) / (state.camZoom || 1);
     const map = MAPS[state.mapId];
     let pickedNpc = null;
     for (const n of map.npcs) {
-      if (Math.hypot(n.x - wx, n.y - wy) <= 44) {
+      const nx = n.rx ?? n.x;
+      const ny = n.ry ?? n.y;
+      if (Math.hypot(nx - wx, ny - wy) <= 44) {
         pickedNpc = n;
         break;
       }
     }
-    state.autoTarget = { x: wx, y: wy };
+    state.autoTarget = { x: Math.max(24, Math.min(936, wx)), y: Math.max(60, Math.min(510, wy)) };
+    state.autoPath = findPathAStar(state.x, state.y, state.autoTarget.x, state.autoTarget.y, state.mapId, map);
     state.pendingNpc = pickedNpc;
   });
 
@@ -1948,8 +2420,11 @@
   function formatTimer(sec) {
     const mm = String(Math.floor(sec / 60)).padStart(2, '0');
     const ss = String(sec % 60).padStart(2, '0');
+    const str = `${mm}:${ss}`;
     const el = document.getElementById('hud-timer');
-    if (el) el.textContent = `${mm}:${ss}`;
+    if (el) el.textContent = str;
+    const mini = document.getElementById('hud-timer-mini');
+    if (mini) mini.textContent = str;
   }
 
   async function ensureWebStudySessionStarted() {
@@ -2063,6 +2538,7 @@
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-checked', String(active));
     });
+    saveEcoState();
     playSfx('chat_pop.wav');
   }
   document.querySelectorAll('[data-pick-hero]').forEach((btn) => {

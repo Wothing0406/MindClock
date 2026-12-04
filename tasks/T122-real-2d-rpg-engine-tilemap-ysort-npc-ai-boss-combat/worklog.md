@@ -1,0 +1,4 @@
+# Worklog T122
+
+- **2026-12-04:** Khởi tạo `T122` thực hiện Hướng A theo 5 skill game (`godot-2d-movement`, `unity-tilemap-2d`, `game-ai`, `game-art`, `game-design`). Kiểm tra sẵn sàng 8 prop RGBA dưới `assets/cafe_v2/props/runtime_ortho/` (`63KB–117KB`) và cấu trúc bố cục Web/Flutter hiện hành.
+- **2026-12-04:** Hoàn tất triển khai mã nguồn Web (`index.html`, `portal.css`, `portal.js`) và Flutter (`pubspec.yaml`, `cafe_playable_canvas.dart`, `app/assets/cafe_v2/props/*.png`). Lần chạy `flutter analyze` phát hiện lỗi gõ nhầm kiểu `CafePlayableHeroSpec` -> sửa ngay thành `CafePlayableCharacter`, sau đó toàn bộ `flutter analyze` + 13 suite `flutter test` (`+50`) + `pytest` (`13 passed`) + `node --check` đều PASS. Ghi nhận thực tế Docker Desktop trên máy host đang tắt nên `docker compose up -d --build api` và `https://api.ieltsoasis.site` (`530`) chưa kiểm tra live được.

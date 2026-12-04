@@ -17,7 +17,7 @@
   <meta name="site-kind" content="gaming" />
   <link rel="canonical" href="https://api.ieltsoasis.site/" />
   <title>MindClock Study Cafe — Học trên Web &amp; Tải App iOS / Android</title>
-  <link rel="stylesheet" href="/web/portal.css?v=t121" />
+  <link rel="stylesheet" href="/web/portal.css?v=t122" />
 </head>
 <body>
   <header class="nav" role="banner">
@@ -136,7 +136,7 @@
           </div>
         </div>
 
-        <div class="game-shell">
+        <div class="game-shell" id="game-viewport">
           <div class="hero-picker-strip" id="hero-picker-strip" role="radiogroup" aria-label="Chọn nhanh nhân vật điều khiển">
             <button type="button" class="hero-pick-chip is-active" data-pick-hero="an-nhien" aria-checked="true">
               <img src="/cafe-assets/characters/an-nhien/idle-0.png" alt="An Nhiên" />
@@ -215,11 +215,13 @@
             <div class="game-stats">
               <span class="stat-chip" id="hud-stage">Ải 1 · Khởi động</span>
               <span class="stat-chip" id="hud-coins">Xu Cafe: 20</span>
-              <button type="button" id="btn-open-shop" class="btn btn--sm btn--sunrise">Cửa hàng Mua/Bán</button>
+              <button type="button" id="btn-open-shop" class="btn btn--sm btn--sunrise">Menu Order</button>
               <button type="button" id="btn-open-rooms-hub" class="btn btn--sm btn--teal">Phòng học</button>
               <button type="button" id="btn-boss-toggle" class="btn btn--sm btn--outline">Đấu Boss AI</button>
               <button type="button" id="btn-open-story" class="btn btn--sm btn--outline">Cốt truyện (1/4)</button>
               <button type="button" id="btn-open-leaderboard" class="btn btn--sm btn--outline">BXH Tuần</button>
+              <button type="button" id="btn-cam-toggle" class="btn btn--sm btn--outline" aria-pressed="true">Cam RPG: Bật</button>
+              <button type="button" id="btn-fullscreen-game" class="btn btn--sm btn--outline">Toàn màn hình</button>
             </div>
           </div>
 
@@ -228,9 +230,27 @@
             <span class="story-banner__text" id="story-objective-text">Nói chuyện Minh Barista [E] hoặc mua 1 đồ uống tỉnh táo tại Cửa hàng.</span>
           </div>
 
-          <div class="game-stage-grid">
+          <div class="game-stage-grid game-stage-grid--full">
             <div class="canvas-wrap">
               <canvas id="cafe-canvas" width="960" height="540" tabindex="0" aria-label="Sân chơi MindClock Study Cafe 2D"></canvas>
+              <div class="canvas-rpg-hud" id="canvas-rpg-hud">
+                <div class="rpg-hud-left">
+                  <img id="hud-hero-avatar" src="/cafe-assets/characters/an-nhien/idle-0.png" alt="Avatar" />
+                  <div class="rpg-hud-bars">
+                    <div class="rpg-hud-name-row">
+                      <strong id="hud-hero-label">An Nhiên</strong>
+                      <span class="rpg-hud-stage" id="hud-stage-mini">Ải 1</span>
+                    </div>
+                    <div class="rpg-hp-track" aria-label="Thanh HP">
+                      <span id="hud-hp-fill" style="width: 100%"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="rpg-hud-right">
+                  <span class="rpg-pill" id="hud-coins-mini">20 Xu</span>
+                  <span class="rpg-pill rpg-pill--teal" id="hud-timer-mini">25:00</span>
+                </div>
+              </div>
               <div class="canvas-hud-overlay" id="hud-position">Sảnh Cafe · Bấm [E] trò chuyện · [F] ngồi bàn</div>
 
               <!-- Engine Boot Splash & Real Asset Preloader -->
@@ -365,7 +385,7 @@
               </div>
             </div>
 
-            <aside class="controls-dock" aria-label="Bảng nút điều khiển và âm lượng">
+            <aside class="controls-dock controls-dock--compact" aria-label="Bảng nút điều khiển và âm lượng">
               <div class="dpad-block">
                 <p class="dock-title">Điều khiển nhanh</p>
                 <div class="dpad-grid">
@@ -797,6 +817,6 @@
   <!-- FLOATING NOTIFICATION TOASTS -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/web/portal.js?v=t121" defer></script>
+  <script src="/web/portal.js?v=t122" defer></script>
 </body>
 </html>

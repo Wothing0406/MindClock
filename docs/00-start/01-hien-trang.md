@@ -1,5 +1,19 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T122 (`verifying`): Nâng cấp Engine Game 2D Thực thụ (Fullscreen RPG HUD, Prop Y-Sort, Vật lý Quán tính + Follow-Cam, NPC A* FSM & Boss Hazards)
+
+- **Kho Prop Tiền cảnh & Bố cục Game Fullscreen (`app/assets/cafe_v2/props/`, [`pubspec.yaml`](../../app/pubspec.yaml), [`index.html`](../../services/api/app/web/index.html), [`portal.css`](../../services/api/app/web/portal.css)):**
+  - Đóng gói `8` prop RGBA ortho (`63KB–117KB`): `chalkboard-parabola`, `espresso-machine`, `monstera-pot`, `oak-bookshelf`, `retro-jukebox`, `rolling-whiteboard`, `round-study-table`, `sunlit-window`.
+  - Mở rộng khung game `#play-cafe` toàn chiều ngang với `#canvas-rpg-hud` (avatar, thanh HP, stage, Xu, timer), nút `Cam RPG` (`#btn-cam-toggle`), `Toàn màn hình` (`#btn-fullscreen-game`) và thanh điều khiển thu gọn bên dưới.
+- **Engine 2D Web RPG ([`portal.js`](../../services/api/app/web/portal.js), `?v=t122`):**
+  - **Vật lý & Camera:** Chuyển động gia tốc/ma sát mượt (`vx/vy`), Follow-Cam `1.22x` (tự về `1.0x` với `prefers-reduced-motion`), chuyển đổi click canvas qua `camX/camY/camZoom`.
+  - **Tilemap Layer-3 Y-Sort & Đồ uống tại bàn:** Vẽ `MAP_PROPS`, NPC và Người chơi chung hàng đợi sắp xếp theo `y`, kèm món vừa mua/uống (`state.servedDrinkId`) trên bàn khi ngồi `[F]`.
+  - **NPC AI (`findPathAStar`, `updateNpcAi`):** Lưới né vật cản A* `30x17` (không cắt góc chéo) + 4 trạng thái FSM (`idle / patrol / sit_study / greet`) với perception hysteresis (`105px`/`145px`) và bong bóng `!`.
+  - **Real-Time Boss Combat (`hazardZones`, Hit-Stop `65ms`, White Hit-Flash):** Boss sinh vòng cảnh báo đỏ đếm ngược trên sàn (`+5 ATK` khi né bằng `WASD`/chạm, `-12 HP` + `counter_amber` nếu đứng trong vùng nổ); trúng đòn kích hoạt Hit-Stop `65ms` và `drawWhiteTintedSprite` chớp trắng Boss.
+- **Flutter Canvas Sạch Release & Prop Y-Sort ([`cafe_playable_canvas.dart`](../../app/lib/ui/features/cafe/views/cafe_playable_canvas.dart)):**
+  - Nâng độ rõ nền bản đồ lên `100%`, ẩn lưới/collider debug khi không bật debug, khóa `cafe-collision-status` sau `if (kDebugMode)` và thêm `_buildYSortedStageLayers` xếp lớp 8 prop tiền cảnh theo độ sâu.
+- **Kết quả kiểm chứng (`04/12/2026`):** `node --check` PASS · Backend `pytest -q` (`test_t109`, `test_t115`, `test_t085`, `test_t088`, `test_cafe_npc_gemini`) **13 passed** · `flutter analyze --no-pub` **0 issues** · 13 suite `flutter test --no-pub` (**50 passed**) · Còn bước bật Docker Desktop để rebuild container `api` và kiểm tra live `https://api.ieltsoasis.site` (hiện trả HTTP `530` vì daemon Docker trên host đang tắt).
+
 ## Cập nhật 04/12/2026 — T121: Hoàn thiện Đủ 19 Nhân vật 16-frame & Bộ 24 Hiệu ứng Nhân vật FX Rõ nét
 
 - **Hoàn thiện 100% 8 Nhân vật 16-frame còn thiếu ([`slice_t121_sprites_and_fx.py`](../../scripts/slice_t121_sprites_and_fx.py), `app/assets/cafe_v2/characters/`):**

@@ -86,10 +86,13 @@ void main() {
           Directory('assets/cafe_v2/badges').listSync();
       final List<FileSystemEntity> uiFiles =
           Directory('assets/cafe_v2/ui').listSync();
+      final List<FileSystemEntity> propFiles =
+          Directory('assets/cafe_v2/props').listSync();
       expect(itemFiles.length, 32);
       expect(badgeFiles.length, 6);
       expect(uiFiles.length, 8);
-      for (final FileSystemEntity f in <FileSystemEntity>[...itemFiles, ...badgeFiles, ...uiFiles]) {
+      expect(propFiles.length, 8);
+      for (final FileSystemEntity f in <FileSystemEntity>[...itemFiles, ...badgeFiles, ...uiFiles, ...propFiles]) {
         expect(File(f.path).lengthSync(), greaterThan(2000), reason: f.path);
       }
 

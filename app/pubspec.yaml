@@ -30,6 +30,7 @@ flutter:
     - assets/cafe_v2/items/
     - assets/cafe_v2/badges/
     - assets/cafe_v2/ui/
+    - assets/cafe_v2/props/
     - assets/cafe_v2/fx/slash_teal/
     - assets/cafe_v2/fx/counter_amber/
     - assets/cafe_v2/fx/heal_emerald/

@@ -428,6 +428,105 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
         'Vị trí (${_actor.x.round()}, ${_actor.y.round()}) · Hướng ${_actor.facing}';
   }
 
+  List<Widget> _buildYSortedStageLayers(
+    Size stageSize,
+    CafePlayableCharacter activeHero,
+  ) {
+    final List<({String slug, double fx, double fy, double fw, double fh})> props =
+        switch (_currentMap.id) {
+      'cafe-main' => const <({String slug, double fx, double fy, double fw, double fh})>[
+          (slug: 'espresso-machine', fx: 0.195, fy: 0.63, fw: 0.13, fh: 0.17),
+          (slug: 'retro-jukebox', fx: 0.055, fy: 0.82, fw: 0.075, fh: 0.17),
+          (slug: 'monstera-pot', fx: 0.052, fy: 0.51, fw: 0.062, fh: 0.13),
+          (slug: 'monstera-pot', fx: 0.745, fy: 0.94, fw: 0.058, fh: 0.125),
+          (slug: 'round-study-table', fx: 0.416, fy: 0.57, fw: 0.10, fh: 0.135),
+          (slug: 'round-study-table', fx: 0.585, fy: 0.57, fw: 0.10, fh: 0.135),
+          (slug: 'round-study-table', fx: 0.416, fy: 0.85, fw: 0.10, fh: 0.135),
+          (slug: 'round-study-table', fx: 0.585, fy: 0.85, fw: 0.10, fh: 0.135),
+        ],
+      'solo-study-room' => const <({String slug, double fx, double fy, double fw, double fh})>[
+          (slug: 'retro-jukebox', fx: 0.19, fy: 0.47, fw: 0.08, fh: 0.17),
+          (slug: 'round-study-table', fx: 0.50, fy: 0.46, fw: 0.115, fh: 0.15),
+          (slug: 'oak-bookshelf', fx: 0.85, fy: 0.46, fw: 0.125, fh: 0.22),
+          (slug: 'monstera-pot', fx: 0.095, fy: 0.92, fw: 0.065, fh: 0.14),
+        ],
+      'group-study-room' => const <({String slug, double fx, double fy, double fw, double fh})>[
+          (slug: 'retro-jukebox', fx: 0.15, fy: 0.41, fw: 0.075, fh: 0.16),
+          (slug: 'rolling-whiteboard', fx: 0.70, fy: 0.36, fw: 0.135, fh: 0.18),
+          (slug: 'round-study-table', fx: 0.505, fy: 0.66, fw: 0.14, fh: 0.17),
+        ],
+      _ => const <({String slug, double fx, double fy, double fw, double fh})>[
+          (slug: 'chalkboard-parabola', fx: 0.50, fy: 0.27, fw: 0.175, fh: 0.17),
+        ],
+    };
+
+    final List<({double depthY, Widget widget})> entries =
+        <({double depthY, Widget widget})>[
+      for (final p in props)
+        (
+          depthY: p.fy,
+          widget: Positioned(
+            left: (p.fx - p.fw / 2) * stageSize.width,
+            top: (p.fy - p.fh) * stageSize.height,
+            width: p.fw * stageSize.width,
+            height: p.fh * stageSize.height,
+            child: IgnorePointer(
+              child: Image.asset(
+                'assets/cafe_v2/props/${p.slug}.png',
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.none,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+      for (final CafeNpcActor npc in _currentMap.npcs)
+        (
+          depthY: npc.y / _currentMap.height,
+          widget: Positioned(
+            left: (npc.x / _currentMap.width) * stageSize.width - 16,
+            top: (npc.y / _currentMap.height) * stageSize.height - 22,
+            width: 32,
+            height: 32,
+            child: IgnorePointer(
+              child: Image.asset(
+                CafePlayableRoster.spriteAssetForNpcOrActor(npc.npcId),
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.none,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+      (
+        depthY: _actor.y / _currentMap.height,
+        widget: Positioned(
+          left: (_actor.x / _currentMap.width) * stageSize.width - 18,
+          top: (_actor.y / _currentMap.height) * stageSize.height - 24,
+          width: 36,
+          height: 36,
+          child: IgnorePointer(
+            child: Transform.flip(
+              flipX: _actor.facing == 'west',
+              child: Image.asset(
+                CafePlayableRoster.spriteAssetForNpcOrActor(
+                  activeHero.id,
+                  walkStep: _actor.animState == 'walk' ? _walkTick : 0,
+                ),
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.none,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ];
+
+    entries.sort((a, b) => a.depthY.compareTo(b.depthY));
+    return entries.map((e) => e.widget).toList(growable: false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final MindClockTheme mc = context.mc;
@@ -529,15 +628,13 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                           fit: StackFit.expand,
                           children: <Widget>[
                             Positioned.fill(
-                              child: Opacity(
-                                opacity: 0.34,
-                                child: Image.asset(
-                                  CafePlayableRoster.mapAssetFor(
-                                      _currentMap.id),
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      const SizedBox.shrink(),
-                                ),
+                              child: Image.asset(
+                                CafePlayableRoster.mapAssetFor(
+                                    _currentMap.id),
+                                fit: BoxFit.cover,
+                                filterQuality: FilterQuality.none,
+                                errorBuilder: (_, __, ___) =>
+                                    const SizedBox.shrink(),
                               ),
                             ),
                             CustomPaint(
@@ -552,55 +649,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                               ),
                               child: const SizedBox.expand(),
                             ),
-                            for (final CafeNpcActor npc in _currentMap.npcs)
-                              Positioned(
-                                left: (npc.x / _currentMap.width) *
-                                        stageSize.width -
-                                    16,
-                                top: (npc.y / _currentMap.height) *
-                                        stageSize.height -
-                                    22,
-                                width: 32,
-                                height: 32,
-                                child: IgnorePointer(
-                                  child: Image.asset(
-                                    CafePlayableRoster.spriteAssetForNpcOrActor(
-                                      npc.npcId,
-                                    ),
-                                    fit: BoxFit.contain,
-                                    filterQuality: FilterQuality.none,
-                                    errorBuilder: (_, __, ___) =>
-                                        const SizedBox.shrink(),
-                                  ),
-                                ),
-                              ),
-                            Positioned(
-                              left: (_actor.x / _currentMap.width) *
-                                      stageSize.width -
-                                  18,
-                              top: (_actor.y / _currentMap.height) *
-                                      stageSize.height -
-                                  24,
-                              width: 36,
-                              height: 36,
-                              child: IgnorePointer(
-                                child: Transform.flip(
-                                  flipX: _actor.facing == 'west',
-                                  child: Image.asset(
-                                    CafePlayableRoster.spriteAssetForNpcOrActor(
-                                      activeHero.id,
-                                      walkStep: _actor.animState == 'walk'
-                                          ? _walkTick
-                                          : 0,
-                                    ),
-                                    fit: BoxFit.contain,
-                                    filterQuality: FilterQuality.none,
-                                    errorBuilder: (_, __, ___) =>
-                                        const SizedBox.shrink(),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            ..._buildYSortedStageLayers(stageSize, activeHero),
                           ],
                         ),
                       ),
@@ -610,26 +659,28 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               ),
             ),
           ),
-          SizedBox(height: mc.space8),
-          Container(
-            key: const ValueKey<String>('cafe-collision-status'),
-            width: double.infinity,
-            padding: EdgeInsets.all(mc.space8),
-            decoration: BoxDecoration(
-              color: _lastOutcome.isBlocked ? mc.sunriseSoft : mc.primarySoft,
-              borderRadius: BorderRadius.circular(mc.radiusChip),
-              border: Border.all(
-                color: _lastOutcome.isBlocked ? mc.error : mc.primary,
+          if (kDebugMode) ...<Widget>[
+            SizedBox(height: mc.space8),
+            Container(
+              key: const ValueKey<String>('cafe-collision-status'),
+              width: double.infinity,
+              padding: EdgeInsets.all(mc.space8),
+              decoration: BoxDecoration(
+                color: _lastOutcome.isBlocked ? mc.sunriseSoft : mc.primarySoft,
+                borderRadius: BorderRadius.circular(mc.radiusChip),
+                border: Border.all(
+                  color: _lastOutcome.isBlocked ? mc.error : mc.primary,
+                ),
+              ),
+              child: Text(
+                _movementDiagnosticMessage(),
+                style: mc.captionStyle.copyWith(
+                  color: mc.ink,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            child: Text(
-              _movementDiagnosticMessage(),
-              style: mc.captionStyle.copyWith(
-                color: mc.ink,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
+          ],
           SizedBox(height: mc.space12),
           // Điều khiển D-pad + nút hỏi NPC đứng gần
           Wrap(
@@ -788,72 +839,55 @@ class _CafeStagePainter extends CustomPainter {
     Rect toCanvas(double x, double y, double w, double h) =>
         Rect.fromLTWH(x * sx, y * sy, w * sx, h * sy);
 
-    // 1. Sàn gỗ/đá nhẹ với lưới ô vuông 16px
-    final Paint gridPaint = Paint()
-      ..color = theme.outline.withValues(alpha: 0.35)
-      ..strokeWidth = 0.6;
-    for (double gx = 0; gx <= map.width; gx += 32) {
-      canvas.drawLine(
-        Offset(gx * sx, 0),
-        Offset(gx * sx, size.height),
-        gridPaint,
-      );
-    }
-    for (double gy = 0; gy <= map.height; gy += 32) {
-      canvas.drawLine(
-        Offset(0, gy * sy),
-        Offset(size.width, gy * sy),
-        gridPaint,
-      );
+    // 1. Lưới & collider chỉ hiển thị khi bật Hitbox Debug (tránh cảm giác prototype)
+    if (showHitboxes) {
+      final Paint gridPaint = Paint()
+        ..color = theme.outline.withValues(alpha: 0.35)
+        ..strokeWidth = 0.6;
+      for (double gx = 0; gx <= map.width; gx += 32) {
+        canvas.drawLine(
+          Offset(gx * sx, 0),
+          Offset(gx * sx, size.height),
+          gridPaint,
+        );
+      }
+      for (double gy = 0; gy <= map.height; gy += 32) {
+        canvas.drawLine(
+          Offset(0, gy * sy),
+          Offset(size.width, gy * sy),
+          gridPaint,
+        );
+      }
     }
 
-    // 2. Cổng chuyển phòng (Portals)
+    // 2. Cổng chuyển phòng (vòng sáng RPG gọn)
     final Paint portalPaint = Paint()
-      ..color = theme.sunrise.withValues(alpha: 0.45);
+      ..color = theme.sunrise.withValues(alpha: 0.24);
     final Paint portalStroke = Paint()
-      ..color = theme.sunrise
+      ..color = theme.sunrise.withValues(alpha: 0.85)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+      ..strokeWidth = 1.6;
     for (final CafePortal portal in map.portals) {
       final Rect pr =
           toCanvas(portal.x, portal.y, portal.width, portal.height);
-      canvas.drawRect(pr, portalPaint);
-      canvas.drawRect(pr, portalStroke);
+      canvas.drawOval(pr, portalPaint);
+      canvas.drawOval(pr, portalStroke);
     }
 
-    // 3. Tường & bàn học (Colliders)
-    final Paint wallPaint = Paint()..color = theme.night;
-    final Paint furniturePaint = Paint()
-      ..color = theme.primary.withValues(alpha: 0.25);
-    final Paint furnitureStroke = Paint()
-      ..color = theme.primary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+    // 3. Hitbox đồ nội thất khi debug
     final Paint hitboxStroke = Paint()
       ..color = theme.error
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
-    for (final CafeRect rect in map.colliders) {
-      final Rect cr = toCanvas(rect.x, rect.y, rect.width, rect.height);
-      if (rect.kind == 'wall') {
-        canvas.drawRect(cr, wallPaint);
-      } else {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(cr, const Radius.circular(3)),
-          furniturePaint,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(cr, const Radius.circular(3)),
-          furnitureStroke,
-        );
-      }
-      if (showHitboxes) {
+    if (showHitboxes) {
+      for (final CafeRect rect in map.colliders) {
+        final Rect cr = toCanvas(rect.x, rect.y, rect.width, rect.height);
         canvas.drawRect(cr, hitboxStroke);
       }
     }
 
-    // 4. NPCs + Solid Hitbox + Talk Reach Circle
+    // 4. Vòng tương tác NPC gần nhất + nhãn gọn
     for (final CafeNpcActor npc in map.npcs) {
       final Offset center = Offset(npc.x * sx, npc.y * sy);
       final bool isNear = npc.npcId == nearbyNpcId;
@@ -866,7 +900,7 @@ class _CafeStagePainter extends CustomPainter {
             ..color =
                 (isNear ? theme.sunrise : theme.primary).withValues(alpha: 0.35)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2,
+            ..strokeWidth = 1.4,
         );
       }
       if (showHitboxes) {
@@ -874,11 +908,6 @@ class _CafeStagePainter extends CustomPainter {
         canvas.drawRect(toCanvas(sr.x, sr.y, sr.width, sr.height), hitboxStroke);
       }
 
-      canvas.drawCircle(
-        center,
-        (sx * 7.5).clamp(4.0, 12.0),
-        Paint()..color = isNear ? theme.sunrise : theme.primary,
-      );
       _drawTag(
         canvas,
         npc.name,
@@ -887,7 +916,7 @@ class _CafeStagePainter extends CustomPainter {
       );
     }
 
-    // 5. Người chơi + Foot-Hitbox
+    // 5. Foot-Hitbox khi debug (ẩn chấm tròn thừa dưới chân sprite)
     final Offset pCenter = Offset(actor.x * sx, actor.y * sy);
     final double rx = map.actorRadius * sx;
     final double ry = map.actorRadius * map.ySquash * sy;
@@ -903,11 +932,6 @@ class _CafeStagePainter extends CustomPainter {
         hitboxStroke,
       );
     }
-    canvas.drawCircle(
-      pCenter,
-      (sx * 8.0).clamp(5.0, 13.0),
-      Paint()..color = theme.ink,
-    );
     _drawTag(canvas, avatarName, Offset(pCenter.dx, pCenter.dy + 10), theme.sunriseSoft);
 
     if (autoWalkTarget != null) {
