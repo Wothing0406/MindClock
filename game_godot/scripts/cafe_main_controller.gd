@@ -115,6 +115,46 @@ var _question_opened_msec: int = 0
 var _battle_trauma: float = 0.0
 var _trauma_time: float = 0.0
 
+# --- T139: Sân Khấu Đánh Boss 16-Bit Trực Tiếp Trên Bản Đồ (70% màn hình trên mở thoáng, 30% đáy giải đề) ---
+var live_raid_vfx: LiveBossRaidStage = null
+var _live_raid_active: bool = false
+var _titan_boss_sprite: Sprite2D = null
+var _titan_boss_base_pos: Vector2 = Vector2(640, 226)
+var _titan_boss_lunge_t: float = 0.0
+var _titan_boss_flash_t: float = 0.0
+var _player_flash_t: float = 0.0
+var _player_shield_t: float = 0.0
+var _aoe_cast_cooldown: float = 2.2
+var _aoe_cast_elapsed: float = 0.0
+var _aoe_cast_duration: float = 5.0
+var _raid_ally_nodes: Array[Node2D] = []
+
+var live_boss_top_hud: PanelContainer = null
+var top_nav_bar: PanelContainer = null
+var _lbl_live_boss_name: Label = null
+var _bar_live_boss_hp: ProgressBar = null
+var _lbl_live_boss_combo: Label = null
+var _lbl_live_boss_cast: Label = null
+
+var live_boss_dock: PanelContainer = null
+var _dock_expanded: bool = false
+var _lbl_dock_q_badge: Label = null
+var _lbl_dock_q_stem: Label = null
+var _btn_dock_dodge: Button = null
+var _btn_dock_ult: Button = null
+var _btn_dock_expand: Button = null
+var _dock_mcq_grid: GridContainer = null
+var _dock_mcq_btns: Array[Button] = []
+var _dock_tf_box: VBoxContainer = null
+var _dock_tf_btns: Array[Button] = []
+var _btn_dock_submit_tf: Button = null
+var _dock_tf_vals: Array[bool] = [true, false, true, false]
+var _dock_short_hb: HBoxContainer = null
+var _input_dock_short: LineEdit = null
+var _dock_feedback_hb: HBoxContainer = null
+var _lbl_dock_feedback: Label = null
+var _btn_dock_next: Button = null
+
 # Điều khiển cảm ứng Joystick
 var joy_base_pos: Vector2 = Vector2(108, 608)
 var joy_knob_offset: Vector2 = Vector2.ZERO
@@ -227,6 +267,9 @@ const NPC_STARTER_CHIPS: Dictionary = {
 func _ready() -> void:
 	_draft_lobby_hero = cs.hero_id
 	_draft_lobby_channel = cs.current_channel_id
+	live_raid_vfx = LiveBossRaidStage.new()
+	live_raid_vfx.z_index = 8
+	fx_layer.add_child(live_raid_vfx)
 	_setup_audio_players()
 	_build_in_engine_hud()
 	if npc_http != null:
@@ -335,6 +378,7 @@ func _process(delta: float) -> void:
 
 	_tick_vietsub_typewriter(delta)
 	_update_proximity_prompt()
+	_tick_live_raid_combat(delta)
 	if _battle_trauma > 0.0:
 		_battle_trauma = maxf(0.0, _battle_trauma - 1.45 * delta)
 		_trauma_time += delta * 34.0
@@ -401,6 +445,7 @@ func _trigger_context_action() -> void:
 func switch_zone(zone_id: String) -> void:
 	if not ZONE_MAPS.has(zone_id):
 		return
+	_stop_live_onmap_boss_raid()
 	var normalized_zone: String = zone_id
 	cs.current_zone = zone_id
 	var map_path: String = str(ZONE_MAPS[zone_id])
@@ -544,20 +589,16 @@ func _populate_group_challenge_room() -> void:
 
 func _populate_boss_arena_room() -> void:
 	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
-	var bsprite: String = str(bspec.get("sprite", "boss-dao-ham"))
 	var bname: String = str(bspec.get("name", "Thống Lĩnh Không Gian Oxyz"))
 	var mslug: String = str(bspec.get("mentor", "thay-kien-toan"))
 	var mname: String = str(bspec.get("mentor_name", "Thầy Kiên Toán"))
 	var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
 
-	_spawn_npc(mslug, mname, cs.active_boss_subject, "mentor", Vector2(520, 360), Vector2(18, 0),
-		"Trọng tài %s môn %s đây! Hãy chọn bất kỳ môn nào trong 9 môn THPT trên bảng bên dưới để đổi Boss và khiêu chiến ngay!" % [mname, subj_vi])
+	# Đặt Đại Boss Khổng Lồ 16-Bit sừng sững ngay giữa vòng ma pháp Sân Đấu!
+	_ensure_titan_boss_on_arena()
 
-	_spawn_npc(bsprite, "%s (Boss %s · Cấp %d)" % [bname, subj_vi, cs.stage_level], cs.active_boss_subject, "boss", Vector2(890, 390), Vector2(0, 14),
-		"Ta là %s! Muốn vượt Cấp %d môn %s thì phải giải trọn vẹn bộ câu hỏi mô hình hóa thực tế QĐ 764!" % [bname, cs.stage_level, subj_vi])
-	if not spawned_npcs.is_empty():
-		var boss_actor: Node2D = spawned_npcs.back()
-		boss_actor.scale = Vector2(1.32, 1.32)
+	_spawn_npc(mslug, mname, cs.active_boss_subject, "mentor", Vector2(365, 350), Vector2(14, 0),
+		"Trọng tài %s môn %s đây! Đại Boss %s đang trấn giữ vòng ma pháp — bấm Lập Tổ Đội bên dưới để vây đánh trực tiếp trên sàn đấu!" % [mname, subj_vi, bname])
 
 	_refresh_group_challenge_banner()
 
@@ -665,8 +706,16 @@ func _spawn_fx_burst(fx_name: String, world_pos: Vector2) -> void:
 	fx.global_position = world_pos
 	fx.scale = Vector2(1.25, 1.25)
 	fx_layer.add_child(fx)
-	fx.play(&"burst")
-	fx.animation_finished.connect(fx.queue_free)
+	if fx.sprite_frames != null and fx.sprite_frames.has_animation(&"burst"):
+		fx.play(&"burst")
+		fx.animation_finished.connect(fx.queue_free)
+	elif fx.sprite_frames != null and fx.sprite_frames.get_animation_names().size() > 0:
+		var anim_n := StringName(fx.sprite_frames.get_animation_names()[0])
+		fx.play(anim_n)
+		get_tree().create_timer(0.55).timeout.connect(func() -> void:
+			if is_instance_valid(fx):
+				fx.queue_free()
+		)
 
 
 func _any_modal_open() -> bool:
@@ -797,6 +846,7 @@ func _load_hero_portrait_icon(slug: String) -> Texture2D:
 func _build_in_engine_hud() -> void:
 	# 1. Thanh Đỉnh Tinh Gọn — Chữ lớn 17px, Quầy Nước 1 chạm, KHÔNG còn nút đồng hồ trùng lặp
 	var top_bar := PanelContainer.new()
+	top_nav_bar = top_bar
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_left = 10
 	top_bar.offset_top = 8
@@ -886,10 +936,11 @@ func _build_in_engine_hud() -> void:
 	_build_focus_room_pixel_clock_panel()
 	_build_group_challenge_hud()
 
-	# 4. Các hộp thoại chữ lớn rõ nét
+	# 4. Các hộp thoại chữ lớn rõ nét + Thanh Chiến Đấu Boss Trực Tiếp Trên Bản Đồ (T139)
 	_build_menu_order_modal()
 	_build_npc_dialogue_modal()
 	_build_raid_party_lobby_modal()
+	_build_live_onmap_boss_battle_hud()
 	_build_diagnostic_quiz_modal()
 	_build_victory_banner_modal()
 	_build_exam_solution_review_modal()
@@ -1474,10 +1525,10 @@ func _open_peer_social_modal(pid: String, palias: String, pgrade: String) -> voi
 
 
 func _draw_joystick() -> void:
-	joy_base_pos = Vector2(108.0, joy_canvas.size.y - 108.0)
-	joy_canvas.draw_circle(joy_base_pos, 56.0, Color(0.12, 0.09, 0.07, 0.58))
-	joy_canvas.draw_arc(joy_base_pos, 56.0, 0.0, TAU, 36, Color(0.88, 0.68, 0.34, 0.82), 2.5)
-	joy_canvas.draw_circle(joy_base_pos + joy_knob_offset, 24.0, Color(0.20, 0.68, 0.58, 0.92))
+	joy_base_pos = Vector2(88.0, 408.0) if _live_raid_active else Vector2(108.0, joy_canvas.size.y - 108.0)
+	joy_canvas.draw_circle(joy_base_pos, 52.0 if _live_raid_active else 56.0, Color(0.12, 0.09, 0.07, 0.58))
+	joy_canvas.draw_arc(joy_base_pos, 52.0 if _live_raid_active else 56.0, 0.0, TAU, 36, Color(0.88, 0.68, 0.34, 0.82), 2.5)
+	joy_canvas.draw_circle(joy_base_pos + joy_knob_offset, 22.0 if _live_raid_active else 24.0, Color(0.20, 0.68, 0.58, 0.92))
 
 
 func _refresh_hud_labels() -> void:
@@ -2519,10 +2570,13 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 	_quiz_mode = mode
 	_armed_ultimate = false
 	var clean_subj_open: String = subject_code.strip_edges().to_upper()
-	if _quiz_mode == "boss_battle" and cs.raid_status != "IN_BATTLE":
-		cs.setup_raid_lobby("coop", 3, clean_subj_open)
-		cs.raid_members[0]["is_ready"] = true
-		cs.start_raid_battle()
+	if _quiz_mode == "boss_battle":
+		if cs.raid_status != "IN_BATTLE":
+			cs.setup_raid_lobby("coop", 3, clean_subj_open)
+			cs.raid_members[0]["is_ready"] = true
+			cs.start_raid_battle()
+		start_live_onmap_boss_raid(clean_subj_open)
+		return
 	elif _quiz_mode == "team_pvp" and cs.team_pvp_status != "IN_PROGRESS":
 		cs.setup_team_pvp_lobby(cs.team_pvp_format, clean_subj_open)
 		cs.start_team_pvp_race()
@@ -3076,3 +3130,708 @@ func _retry_wrong_questions_from_review() -> void:
 	_session_review_log.clear()
 	_render_current_diagnostic_question()
 	quiz_modal.visible = true
+
+
+# ==================== T139: SÂN KHẤU ĐÁNH BOSS 16-BIT TRỰC TIẾP TRÊN BẢN ĐỒ & THANH GIẢI ĐỀ DƯỚI ĐÁY ====================
+
+func _subject_titan_tint(subject_code: String) -> Color:
+	match subject_code.strip_edges().to_upper():
+		"TOAN", "TIN_HOC":
+			return Color(1.04, 0.94, 0.92)
+		"VAT_LY", "HOA_HOC":
+			return Color(1.10, 0.88, 0.84)
+		"SINH_HOC", "DIA_LY":
+			return Color(0.92, 1.06, 0.94)
+		_:
+			return Color(1.0, 0.94, 1.04)
+
+
+func _ensure_titan_boss_on_arena() -> void:
+	if _titan_boss_sprite != null and is_instance_valid(_titan_boss_sprite):
+		_titan_boss_sprite.queue_free()
+	_titan_boss_sprite = Sprite2D.new()
+	_titan_boss_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var tpath: String = "res://assets/cafe_v2/bosses/titan-raid-boss.png"
+	if ResourceLoader.exists(tpath):
+		_titan_boss_sprite.texture = load(tpath)
+	_titan_boss_base_pos = Vector2(640.0, 230.0)
+	_titan_boss_sprite.position = _titan_boss_base_pos
+	_titan_boss_sprite.scale = Vector2(0.76, 0.76)
+	_titan_boss_sprite.z_index = 2
+	_titan_boss_sprite.modulate = _subject_titan_tint(cs.active_boss_subject)
+	props_layer.add_child(_titan_boss_sprite)
+
+
+func _build_live_onmap_boss_battle_hud() -> void:
+	# 1. Thanh Đỉnh Mảnh (52px, y = 52..104): Thanh Máu HP Đại Boss + Đếm Combo + Đếm Nhịp Boss Đập Đất AoE
+	live_boss_top_hud = PanelContainer.new()
+	live_boss_top_hud.visible = false
+	live_boss_top_hud.anchor_left = 0.03
+	live_boss_top_hud.anchor_right = 0.97
+	live_boss_top_hud.offset_top = 8
+	live_boss_top_hud.offset_bottom = 66
+	live_boss_top_hud.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.07, 0.10, 0.92), Color(0.98, 0.72, 0.30)))
+	hud_layer.add_child(live_boss_top_hud)
+
+	var top_vb := VBoxContainer.new()
+	top_vb.add_theme_constant_override("separation", 3)
+	live_boss_top_hud.add_child(top_vb)
+
+	var top_hb := HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 10)
+	top_vb.add_child(top_hb)
+
+	_lbl_live_boss_name = Label.new()
+	_lbl_live_boss_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_live_boss_name.add_theme_font_size_override("font_size", 16)
+	_lbl_live_boss_name.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
+	top_hb.add_child(_lbl_live_boss_name)
+
+	_lbl_live_boss_cast = Label.new()
+	_lbl_live_boss_cast.add_theme_font_size_override("font_size", 15)
+	_lbl_live_boss_cast.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
+	top_hb.add_child(_lbl_live_boss_cast)
+
+	_lbl_live_boss_combo = Label.new()
+	_lbl_live_boss_combo.add_theme_font_size_override("font_size", 16)
+	_lbl_live_boss_combo.add_theme_color_override("font_color", Color(0.46, 1.0, 0.84))
+	top_hb.add_child(_lbl_live_boss_combo)
+
+	var btn_retreat := Button.new()
+	btn_retreat.text = "Rút lui"
+	_style_btn(btn_retreat, false, 14)
+	btn_retreat.pressed.connect(func() -> void:
+		_stop_live_onmap_boss_raid()
+		switch_zone("boss-arena")
+	)
+	top_hb.add_child(btn_retreat)
+
+	_bar_live_boss_hp = ProgressBar.new()
+	_bar_live_boss_hp.custom_minimum_size = Vector2(960, 12)
+	_bar_live_boss_hp.show_percentage = false
+	var hp_bg := StyleBoxFlat.new()
+	hp_bg.bg_color = Color(0.08, 0.03, 0.05, 0.95)
+	hp_bg.set_corner_radius_all(5)
+	var hp_fill := StyleBoxFlat.new()
+	hp_fill.bg_color = Color(0.94, 0.20, 0.24, 0.99)
+	hp_fill.set_corner_radius_all(5)
+	_bar_live_boss_hp.add_theme_stylebox_override("background", hp_bg)
+	_bar_live_boss_hp.add_theme_stylebox_override("fill", hp_fill)
+	top_vb.add_child(_bar_live_boss_hp)
+
+	# 2. Thanh Giải Đề Chiến Đấu Dưới Đáy Màn Hình (y = 492..714 — để trống 100% khu y = 108..492 thấy trọn Đại Boss & Tổ Đội!)
+	live_boss_dock = PanelContainer.new()
+	live_boss_dock.visible = false
+	live_boss_dock.anchor_left = 0.04
+	live_boss_dock.anchor_right = 0.96
+	live_boss_dock.anchor_top = 0.68
+	live_boss_dock.anchor_bottom = 0.99
+	live_boss_dock.add_theme_stylebox_override("panel", _make_card_style(Color(0.08, 0.11, 0.17, 0.91), Color(0.95, 0.78, 0.36)))
+	hud_layer.add_child(live_boss_dock)
+
+	var dock_scroll := ScrollContainer.new()
+	dock_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dock_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	live_boss_dock.add_child(dock_scroll)
+
+	var dvb := VBoxContainer.new()
+	dvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dvb.add_theme_constant_override("separation", 5)
+	dock_scroll.add_child(dvb)
+
+	var hdr_row := HBoxContainer.new()
+	hdr_row.add_theme_constant_override("separation", 8)
+	dvb.add_child(hdr_row)
+
+	_lbl_dock_q_badge = Label.new()
+	_lbl_dock_q_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_dock_q_badge.add_theme_font_size_override("font_size", 15)
+	_lbl_dock_q_badge.add_theme_color_override("font_color", Color(1.0, 0.90, 0.48))
+	hdr_row.add_child(_lbl_dock_q_badge)
+
+	_btn_dock_dodge = Button.new()
+	_btn_dock_dodge.text = "Lướt Né / Khiên Đỡ Vòng Đỏ"
+	_style_btn(_btn_dock_dodge, false, 14)
+	_btn_dock_dodge.pressed.connect(dodge_or_shield_boss_aoe)
+	hdr_row.add_child(_btn_dock_dodge)
+
+	_btn_dock_ult = Button.new()
+	_btn_dock_ult.visible = false
+	_btn_dock_ult.text = "Bật Tuyệt Kỹ 100 MP (x2.0)"
+	_style_btn(_btn_dock_ult, true, 14)
+	_btn_dock_ult.pressed.connect(func() -> void:
+		_armed_ultimate = not _armed_ultimate
+		_refresh_live_raid_top_and_party()
+	)
+	hdr_row.add_child(_btn_dock_ult)
+
+	_btn_dock_expand = Button.new()
+	_btn_dock_expand.text = "Mở rộng đề"
+	_style_btn(_btn_dock_expand, false, 14)
+	_btn_dock_expand.pressed.connect(func() -> void:
+		_dock_expanded = not _dock_expanded
+		live_boss_dock.anchor_top = 0.42 if _dock_expanded else 0.68
+		_btn_dock_expand.text = "Thu gọn đề" if _dock_expanded else "Mở rộng đề"
+	)
+	hdr_row.add_child(_btn_dock_expand)
+
+	_lbl_dock_q_stem = Label.new()
+	_lbl_dock_q_stem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_dock_q_stem.add_theme_font_size_override("font_size", 16)
+	_lbl_dock_q_stem.add_theme_color_override("font_color", Color(0.99, 0.99, 0.96))
+	dvb.add_child(_lbl_dock_q_stem)
+
+	# Lưới 2x2 cho PHẦN I (A, B, C, D) gọn trong 2 hàng
+	_dock_mcq_grid = GridContainer.new()
+	_dock_mcq_grid.columns = 2
+	_dock_mcq_grid.add_theme_constant_override("h_separation", 8)
+	_dock_mcq_grid.add_theme_constant_override("v_separation", 6)
+	dvb.add_child(_dock_mcq_grid)
+	_dock_mcq_btns.clear()
+	for idx in range(4):
+		var mb := Button.new()
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mb.custom_minimum_size = Vector2(460, 36)
+		mb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_style_btn(mb, false, 15)
+		var c_idx: int = idx
+		mb.pressed.connect(func() -> void:
+			_submit_live_dock_mcq(c_idx)
+		)
+		_dock_mcq_grid.add_child(mb)
+		_dock_mcq_btns.append(mb)
+
+	# Lưới 2x2 cho PHẦN II (Đúng/Sai 4 ý a, b, c, d)
+	_dock_tf_box = VBoxContainer.new()
+	_dock_tf_box.visible = false
+	_dock_tf_box.add_theme_constant_override("separation", 5)
+	dvb.add_child(_dock_tf_box)
+
+	var tf_grid := GridContainer.new()
+	tf_grid.columns = 2
+	tf_grid.add_theme_constant_override("h_separation", 8)
+	tf_grid.add_theme_constant_override("v_separation", 5)
+	_dock_tf_box.add_child(tf_grid)
+	_dock_tf_btns.clear()
+	for s_i in range(4):
+		var tb := Button.new()
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tb.clip_text = true
+		tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_style_btn(tb, true, 14)
+		var cap_si: int = s_i
+		tb.pressed.connect(func() -> void:
+			if _quiz_answered_current:
+				return
+			_dock_tf_vals[cap_si] = not _dock_tf_vals[cap_si]
+			_refresh_dock_tf_labels()
+		)
+		tf_grid.add_child(tb)
+		_dock_tf_btns.append(tb)
+
+	var btn_fire_tf := Button.new()
+	_btn_dock_submit_tf = btn_fire_tf
+	btn_fire_tf.text = "CHỐT 4 MỆNH ĐỀ & TUNG ĐÒN LIÊN KÍCH VÀO BOSS!"
+	_style_btn(btn_fire_tf, true, 15)
+	btn_fire_tf.pressed.connect(_submit_live_dock_tf)
+	_dock_tf_box.add_child(btn_fire_tf)
+
+	# Hàng nhập cho PHẦN III (Trả lời ngắn <= 4 ký tự)
+	_dock_short_hb = HBoxContainer.new()
+	_dock_short_hb.visible = false
+	_dock_short_hb.add_theme_constant_override("separation", 10)
+	dvb.add_child(_dock_short_hb)
+
+	_input_dock_short = LineEdit.new()
+	_input_dock_short.max_length = 4
+	_input_dock_short.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_input_dock_short.placeholder_text = "Nhập đáp số <= 4 ký tự chuẩn QĐ 764 (VD: 18 · 2,7 · -4,5) để chưởng Boss..."
+	_input_dock_short.add_theme_font_size_override("font_size", 17)
+	_input_dock_short.text_submitted.connect(func(_t: String) -> void:
+		_submit_live_dock_short()
+	)
+	_dock_short_hb.add_child(_input_dock_short)
+
+	var btn_fire_short := Button.new()
+	btn_fire_short.custom_minimum_size = Vector2(280, 38)
+	btn_fire_short.text = "TUNG ĐÒN ĐÁP SỐ PHẦN III!"
+	_style_btn(btn_fire_short, true, 15)
+	btn_fire_short.pressed.connect(_submit_live_dock_short)
+	_dock_short_hb.add_child(btn_fire_short)
+
+	# Dòng phản hồi kết quả đòn đánh & chuyển hiệp ngay dưới đáy
+	_dock_feedback_hb = HBoxContainer.new()
+	_dock_feedback_hb.visible = false
+	_dock_feedback_hb.add_theme_constant_override("separation", 10)
+	dvb.add_child(_dock_feedback_hb)
+
+	_lbl_dock_feedback = Label.new()
+	_lbl_dock_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_dock_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_dock_feedback.add_theme_font_size_override("font_size", 14)
+	_lbl_dock_feedback.add_theme_color_override("font_color", Color(0.76, 1.0, 0.88))
+	_dock_feedback_hb.add_child(_lbl_dock_feedback)
+
+	_btn_dock_next = Button.new()
+	_btn_dock_next.custom_minimum_size = Vector2(230, 36)
+	_btn_dock_next.text = "Sang Hiệp Tiếp Theo ->"
+	_style_btn(_btn_dock_next, true, 15)
+	_btn_dock_next.pressed.connect(_advance_live_raid_wave)
+	_dock_feedback_hb.add_child(_btn_dock_next)
+
+
+func start_live_onmap_boss_raid(subject_code: String) -> void:
+	if cs.current_zone != "boss-arena":
+		switch_zone("boss-arena")
+	_close_all_modals()
+	if top_nav_bar != null:
+		top_nav_bar.visible = false
+	if boss_hud != null:
+		boss_hud.visible = false
+	if btn_action != null:
+		btn_action.visible = false
+	if chat_bar != null:
+		chat_bar.visible = false
+
+	# Dọn các NPC cố vấn đứng xem, chỉ giữ Đại Boss Khổng Lồ và dàn Tổ Đội bao quanh như MMORPG 16-bit!
+	for npc in spawned_npcs:
+		if is_instance_valid(npc):
+			npc.queue_free()
+	spawned_npcs.clear()
+	for ally_n in _raid_ally_nodes:
+		if is_instance_valid(ally_n):
+			ally_n.queue_free()
+	_raid_ally_nodes.clear()
+
+	_ensure_titan_boss_on_arena()
+	player.call("set_sitting_study", false)
+	player.global_position = Vector2(540.0, 412.0)
+
+	# Dàn đội hình đồng đội Co-op bao vây quanh Đại Boss Khổng Lồ
+	var ally_slots: Array[Vector2] = [
+		Vector2(408.0, 332.0),
+		Vector2(872.0, 332.0),
+		Vector2(742.0, 412.0),
+	]
+	for i in range(1, cs.raid_members.size()):
+		var m: Dictionary = cs.raid_members[i]
+		var inst: Node2D = npc_scene.instantiate() as Node2D
+		inst.position = ally_slots[(i - 1) % ally_slots.size()]
+		inst.set("npc_slug", str(m.get("hero_id", "gia-huy")))
+		inst.set("display_name", "")
+		inst.set("subject_code", subject_code)
+		inst.set("interact_kind", "study_buddy")
+		inst.set("patrol_span", Vector2.ZERO)
+		actors_layer.add_child(inst)
+		inst.call("refresh_visuals")
+		_raid_ally_nodes.append(inst)
+
+	_quiz_set = cs.get_questions_for_subject(subject_code, 3)
+	if not _online_quiz_extra.is_empty():
+		var matching_live: Array[Dictionary] = []
+		for oq in _online_quiz_extra:
+			if str(oq.get("subject", "")).to_upper() == subject_code:
+				matching_live.append(oq)
+		if not matching_live.is_empty():
+			_quiz_set = matching_live
+			_online_quiz_extra.clear()
+
+	_quiz_idx = 0
+	_quiz_correct_count = 0
+	_session_review_log.clear()
+	_live_raid_active = true
+	if joy_canvas != null:
+		joy_canvas.queue_redraw()
+	_dock_expanded = false
+	live_boss_dock.anchor_top = 0.68
+	_aoe_cast_cooldown = 1.6
+	_aoe_cast_elapsed = 0.0
+	_player_shield_t = 0.0
+	if live_raid_vfx != null:
+		live_raid_vfx.clear_all()
+		live_raid_vfx.active = true
+		live_raid_vfx.boss_pos = _titan_boss_base_pos
+
+	live_boss_top_hud.visible = true
+	live_boss_dock.visible = true
+	_render_live_dock_question()
+	_refresh_live_raid_top_and_party()
+
+
+func _stop_live_onmap_boss_raid() -> void:
+	_live_raid_active = false
+	if top_nav_bar != null:
+		top_nav_bar.visible = true
+	if joy_canvas != null:
+		joy_canvas.queue_redraw()
+	if live_raid_vfx != null:
+		live_raid_vfx.clear_all()
+	if live_boss_top_hud != null:
+		live_boss_top_hud.visible = false
+	if live_boss_dock != null:
+		live_boss_dock.visible = false
+	for ally_n in _raid_ally_nodes:
+		if is_instance_valid(ally_n):
+			ally_n.queue_free()
+	_raid_ally_nodes.clear()
+	if player != null:
+		player.modulate = Color(1, 1, 1, 1)
+	if btn_action != null:
+		btn_action.visible = true
+
+
+func _tick_live_raid_combat(delta: float) -> void:
+	if _titan_boss_sprite != null and is_instance_valid(_titan_boss_sprite):
+		var breath: float = sin(Time.get_ticks_msec() * 0.0036)
+		var base_sc: float = 0.76 + 0.018 * breath
+		_titan_boss_sprite.scale = Vector2(base_sc, base_sc - 0.012 * breath)
+		if _titan_boss_lunge_t > 0.0:
+			_titan_boss_lunge_t = maxf(0.0, _titan_boss_lunge_t - delta * 2.8)
+			var lunge_offset: float = sin(_titan_boss_lunge_t * PI) * 58.0
+			_titan_boss_sprite.position = _titan_boss_base_pos + Vector2(0.0, lunge_offset)
+		else:
+			_titan_boss_sprite.position = _titan_boss_base_pos + Vector2(0.0, 4.0 * breath)
+
+		if _titan_boss_flash_t > 0.0:
+			_titan_boss_flash_t = maxf(0.0, _titan_boss_flash_t - delta * 4.5)
+			_titan_boss_sprite.modulate = Color(2.6, 2.2, 1.9, 1.0)
+		else:
+			_titan_boss_sprite.modulate = _subject_titan_tint(cs.active_boss_subject)
+
+	if _player_flash_t > 0.0 and player != null:
+		_player_flash_t = maxf(0.0, _player_flash_t - delta * 4.0)
+		player.modulate = Color(2.4, 0.55, 0.55, 1.0) if _player_flash_t > 0.0 else Color(1, 1, 1, 1)
+
+	if _player_shield_t > 0.0:
+		_player_shield_t = maxf(0.0, _player_shield_t - delta)
+
+	if not _live_raid_active or live_raid_vfx == null:
+		return
+
+	# Khóa vùng đi chuyển của nhân vật trong khu vực sàn đấu mở (y = 135..468) để không đi khuất xuống dưới thanh câu hỏi
+	if player.global_position.y > 468.0:
+		player.global_position.y = 468.0
+	elif player.global_position.y < 140.0:
+		player.global_position.y = 140.0
+
+	# Cập nhật nhịp Boss tụ Vòng Đỏ AoE Đập Đất trên sàn đấu
+	if not _quiz_answered_current and cs.raid_status == "IN_BATTLE":
+		if not live_raid_vfx.aoe_active:
+			_aoe_cast_cooldown -= delta
+			if _aoe_cast_cooldown <= 0.0:
+				live_raid_vfx.aoe_active = true
+				live_raid_vfx.aoe_center = player.global_position
+				live_raid_vfx.aoe_progress = 0.0
+				_aoe_cast_elapsed = 0.0
+		else:
+			_aoe_cast_elapsed += delta
+			live_raid_vfx.aoe_progress = clampf(_aoe_cast_elapsed / _aoe_cast_duration, 0.0, 1.0)
+			if _aoe_cast_elapsed >= _aoe_cast_duration:
+				trigger_boss_aoe_slam_now()
+
+	_refresh_live_raid_top_and_party()
+
+
+func dodge_or_shield_boss_aoe() -> void:
+	if not _live_raid_active:
+		return
+	_player_shield_t = 3.2
+	var dir_x: float = -185.0 if player.global_position.x <= 640.0 else 165.0
+	var target_x: float = clampf(player.global_position.x + dir_x, 260.0, 1020.0)
+	player.global_position = Vector2(target_x, clampf(player.global_position.y - 8.0, 310.0, 442.0))
+	_spawn_fx_burst("walk_dust", player.global_position)
+	if live_raid_vfx != null:
+		live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -64), "LƯỚT NÉ + BẬT KHIÊN CHẮN!", Color(0.45, 0.96, 1.0), 17)
+
+
+func trigger_boss_aoe_slam_now() -> Dictionary:
+	if live_raid_vfx == null:
+		return {"hit": false, "damage": 0}
+	var center: Vector2 = live_raid_vfx.aoe_center
+	var rad: float = live_raid_vfx.aoe_radius
+	live_raid_vfx.aoe_active = false
+	_aoe_cast_cooldown = 7.5
+	_titan_boss_lunge_t = 1.0
+	_battle_trauma = 0.62
+	_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
+	live_raid_vfx.spawn_projectile(_titan_boss_base_pos + Vector2(0, 48), center, Color(1.0, 0.25, 0.18), 0.22, 15.0)
+	live_raid_vfx.spawn_shockwave(center, Color(1.0, 0.24, 0.20, 0.95), rad * 1.45, 0.52)
+	_spawn_fx_burst("counter_amber", center)
+
+	var dist: float = player.global_position.distance_to(center)
+	if dist <= rad and _player_shield_t <= 0.0 and not cs.raid_members.is_empty():
+		var slam_dmg: int = 14 + cs.stage_level * 2
+		cs.raid_members[0]["hp"] = maxi(1, int(cs.raid_members[0]["hp"]) - slam_dmg)
+		_player_flash_t = 1.0
+		var push_dir: Vector2 = (player.global_position - _titan_boss_base_pos).normalized()
+		player.global_position = Vector2(
+			clampf(player.global_position.x + push_dir.x * 46.0, 250.0, 1030.0),
+			clampf(player.global_position.y + push_dir.y * 36.0, 280.0, 462.0)
+		)
+		live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -56), "BOSS ĐẬP ĐẤT! -%d HP" % slam_dmg, Color(1.0, 0.34, 0.34), 21)
+		_refresh_live_raid_top_and_party()
+		return {"hit": true, "damage": slam_dmg}
+
+	live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -56), "NÉ ĐÒN THÀNH CÔNG! (0 HP)", Color(0.42, 1.0, 0.72), 19)
+	_refresh_live_raid_top_and_party()
+	return {"hit": false, "damage": 0}
+
+
+func _refresh_live_raid_top_and_party() -> void:
+	if not _live_raid_active or live_boss_top_hud == null:
+		return
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
+	_lbl_live_boss_name.text = "ĐẠI BOSS: %s (Lv.%d) — HP: %d / %d" % [
+		str(bspec.get("name", "Boss THPT")),
+		cs.stage_level,
+		cs.raid_boss_hp,
+		cs.raid_boss_max_hp,
+	]
+	_bar_live_boss_hp.max_value = maxi(1, cs.raid_boss_max_hp)
+	_bar_live_boss_hp.value = clampi(cs.raid_boss_hp, 0, cs.raid_boss_max_hp)
+	_lbl_live_boss_combo.text = "COMBO x%d" % cs.raid_party_combo
+	if live_raid_vfx != null and live_raid_vfx.aoe_active:
+		_lbl_live_boss_cast.text = "CẢNH BÁO VÒNG ĐỎ AoE: %d%% (Né hoặc Giải đúng để Phá Chiêu!)" % int(round(live_raid_vfx.aoe_progress * 100.0))
+	else:
+		_lbl_live_boss_cast.text = "Nhịp Boss ra đòn: %.1fs" % maxf(0.0, _aoe_cast_cooldown)
+
+	if live_raid_vfx != null:
+		live_raid_vfx.boss_enraged = (cs.raid_boss_hp <= int(cs.raid_boss_max_hp * 0.38))
+		live_raid_vfx.party_markers.clear()
+		if not cs.raid_members.is_empty():
+			var m0: Dictionary = cs.raid_members[0]
+			live_raid_vfx.party_markers.append({
+				"pos": player.global_position,
+				"alias": str(m0.get("alias", "Bạn")),
+				"hp": int(m0.get("hp", 100)),
+				"max_hp": int(m0.get("max_hp", 100)),
+				"mp": int(m0.get("mp", 40)),
+				"max_mp": int(m0.get("max_mp", 100)),
+				"shield_active": _player_shield_t > 0.0,
+			})
+		for idx in range(_raid_ally_nodes.size()):
+			var an: Node2D = _raid_ally_nodes[idx]
+			if is_instance_valid(an) and idx + 1 < cs.raid_members.size():
+				var ma: Dictionary = cs.raid_members[idx + 1]
+				live_raid_vfx.party_markers.append({
+					"pos": an.global_position,
+					"alias": str(ma.get("alias", "Đồng đội")),
+					"hp": int(ma.get("hp", 100)),
+					"max_hp": int(ma.get("max_hp", 100)),
+					"mp": int(ma.get("mp", 35)),
+					"max_mp": int(ma.get("max_mp", 100)),
+					"shield_active": false,
+				})
+
+	var leader_mp: int = int(cs.raid_members[0].get("mp", 0)) if not cs.raid_members.is_empty() else 0
+	if _btn_dock_ult != null:
+		_btn_dock_ult.visible = (leader_mp >= 100)
+		_btn_dock_ult.text = "ĐÃ BẬT TUYỆT KỸ 2.0x!" if _armed_ultimate else "Tuyệt Kỹ 100 MP (x2.0)"
+
+
+func _render_live_dock_question() -> void:
+	if _quiz_set.is_empty():
+		return
+	_quiz_answered_current = false
+	_question_opened_msec = Time.get_ticks_msec()
+	var q: Dictionary = _quiz_set[_quiz_idx]
+	var q_fmt: String = str(q.get("format", "mcq"))
+	_lbl_dock_q_badge.text = "[Hiệp %d/%d · %s] — Giải đúng & nhanh để chém CRIT / Phá chiêu Boss!" % [
+		_quiz_idx + 1,
+		_quiz_set.size(),
+		str(q.get("part_label", "PHẦN I QĐ 764")),
+	]
+	var passage_s: String = str(q.get("context_passage", "")).strip_edges()
+	_lbl_dock_q_stem.text = ("%s\n%s" % [passage_s, str(q.get("q", ""))]) if not passage_s.is_empty() else str(q.get("q", ""))
+
+	_dock_mcq_grid.visible = (q_fmt == "mcq")
+	_dock_tf_box.visible = (q_fmt == "true_false_4")
+	_dock_short_hb.visible = (q_fmt == "short_answer")
+	_dock_feedback_hb.visible = false
+
+	if q_fmt == "mcq":
+		var opts: Array = q.get("options", [])
+		for i in range(4):
+			var b: Button = _dock_mcq_btns[i]
+			b.disabled = false
+			b.text = "[%s] %s" % [["A", "B", "C", "D"][i], str(opts[i]) if i < opts.size() else ""]
+			_style_btn(b, false, 15)
+	elif q_fmt == "true_false_4":
+		_btn_dock_submit_tf.visible = true
+		_dock_tf_vals = [true, false, true, false]
+		_refresh_dock_tf_labels()
+	elif q_fmt == "short_answer":
+		_input_dock_short.text = ""
+		_input_dock_short.editable = true
+
+
+func set_live_dock_tf_choice(idx: int, val: bool) -> void:
+	if idx >= 0 and idx < _dock_tf_vals.size():
+		_dock_tf_vals[idx] = val
+		_refresh_dock_tf_labels()
+
+
+func _refresh_dock_tf_labels() -> void:
+	if _quiz_set.is_empty():
+		return
+	var q: Dictionary = _quiz_set[_quiz_idx]
+	var stmts: Array = q.get("statements", [])
+	for i in range(4):
+		var s_dict: Dictionary = stmts[i] if i < stmts.size() else {}
+		var state_tag: String = "[ĐÚNG]" if _dock_tf_vals[i] else "[SAI]"
+		_dock_tf_btns[i].text = "%s) %s %s" % [
+			str(s_dict.get("key", ["a", "b", "c", "d"][i])),
+			state_tag,
+			str(s_dict.get("text", "")),
+		]
+		_style_btn(_dock_tf_btns[i], _dock_tf_vals[i], 14)
+
+
+func _submit_live_dock_mcq(chosen_idx: int) -> void:
+	if _quiz_set.is_empty() or _quiz_answered_current:
+		return
+	_quiz_answered_current = true
+	var q: Dictionary = _quiz_set[_quiz_idx]
+	var outcome: Dictionary = cs.record_diagnostic_answer(q, chosen_idx)
+	_style_btn(_dock_mcq_btns[int(q.get("correct", 0))], true, 15)
+	_apply_live_raid_answer_outcome(q, outcome)
+
+
+func _submit_live_dock_tf() -> void:
+	if _quiz_set.is_empty() or _quiz_answered_current:
+		return
+	_quiz_answered_current = true
+	if _btn_dock_submit_tf != null:
+		_btn_dock_submit_tf.visible = false
+	var q: Dictionary = _quiz_set[_quiz_idx]
+	var choices_var: Array = [_dock_tf_vals[0], _dock_tf_vals[1], _dock_tf_vals[2], _dock_tf_vals[3]]
+	var outcome: Dictionary = cs.evaluate_true_false_4(q, choices_var)
+	_apply_live_raid_answer_outcome(q, outcome)
+
+
+func _submit_live_dock_short(override_txt: String = "") -> void:
+	if _quiz_set.is_empty() or _quiz_answered_current:
+		return
+	var raw: String = override_txt if not override_txt.is_empty() else _input_dock_short.text.strip_edges()
+	if raw.is_empty():
+		show_toast("Nhập đáp số vào ô Trả lời ngắn để tung đòn vào Đại Boss!")
+		return
+	_quiz_answered_current = true
+	_input_dock_short.editable = false
+	var q: Dictionary = _quiz_set[_quiz_idx]
+	var outcome: Dictionary = cs.evaluate_short_answer(q, raw)
+	_apply_live_raid_answer_outcome(q, outcome)
+
+
+func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void:
+	var is_ok: bool = bool(outcome["is_correct"])
+	var elapsed_ms: int = maxi(400, Time.get_ticks_msec() - _question_opened_msec)
+	_session_review_log.append({
+		"question": q,
+		"is_correct": is_ok,
+		"score_label": str(outcome.get("score_label", "")),
+		"student_text": str(outcome.get("student_text", "")),
+		"correct_text": str(outcome.get("correct_text", "")),
+		"diagnosis_vi": str(outcome.get("diagnosis_vi", "")),
+		"fix_vi": str(outcome.get("fix_vi", "")),
+	})
+
+	var interrupted_aoe: bool = (is_ok and live_raid_vfx != null and live_raid_vfx.aoe_active)
+	if interrupted_aoe:
+		live_raid_vfx.aoe_active = false
+		_aoe_cast_cooldown = 8.0
+
+	var r_turn: Dictionary = cs.resolve_raid_combat_turn(is_ok, 100 if is_ok else 0, elapsed_ms, _armed_ultimate)
+	_armed_ultimate = false
+	var boss_hit_pos: Vector2 = _titan_boss_base_pos + Vector2(0.0, 28.0)
+
+	if is_ok:
+		_quiz_correct_count += 1
+		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
+		_titan_boss_flash_t = 1.0
+		_battle_trauma = 0.76 if bool(r_turn["is_crit"]) else 0.45
+
+		# Nhân vật người chơi lao lên tung nhát chém slash_teal + phóng tia sáng vàng-lam thẳng vào tâm Đại Boss!
+		var orig_pos: Vector2 = player.global_position
+		var dash_pos: Vector2 = orig_pos.lerp(boss_hit_pos + Vector2(0, 72), 0.45)
+		var tw: Tween = create_tween()
+		tw.tween_property(player, "global_position", dash_pos, 0.14)
+		tw.tween_property(player, "global_position", orig_pos, 0.22)
+		player.call("trigger_action_pose", "cast", 0.75)
+
+		if live_raid_vfx != null:
+			live_raid_vfx.spawn_projectile(orig_pos + Vector2(0, -28), boss_hit_pos, Color(0.32, 0.98, 0.92), 0.26, 13.0)
+			live_raid_vfx.spawn_shockwave(boss_hit_pos, Color(1.0, 0.86, 0.32, 0.95), 145.0, 0.42)
+			for an in _raid_ally_nodes:
+				if is_instance_valid(an):
+					live_raid_vfx.spawn_projectile(an.global_position + Vector2(0, -28), boss_hit_pos, Color(1.0, 0.74, 0.28), 0.30, 10.0)
+			var dmg_tag: String = "%s -%d HP (COMBO x%d)" % [
+				"PHÁ CHIÊU + CRIT 1.5x!" if interrupted_aoe else ("TUYỆT KỸ 2.0x!" if bool(r_turn["is_ultimate"]) else ("CHÍ MẠNG CRIT!" if bool(r_turn["is_crit"]) else "LIÊN KÍCH!")),
+				int(r_turn["total_damage"]),
+				int(r_turn["combo"]),
+			]
+			live_raid_vfx.spawn_floating_text(boss_hit_pos + Vector2(0, -48), dmg_tag, Color(1.0, 0.92, 0.30), 24)
+
+		_spawn_fx_burst("slash_teal", boss_hit_pos)
+		if bool(r_turn["is_crit"]) or bool(r_turn["is_ultimate"]):
+			_spawn_fx_burst("victory_burst", boss_hit_pos + Vector2(0, -18))
+
+		_lbl_dock_feedback.add_theme_color_override("font_color", Color(0.58, 1.0, 0.82))
+		_lbl_dock_feedback.text = "[TRÚNG ĐÍCH -%d HP BOSS] %s" % [int(r_turn["total_damage"]), str(outcome["fix_vi"])]
+	else:
+		# Trả lời SAI -> Đại Boss chồm xuống đập sập sàn, bắn cầu lửa nổ counter_amber hất văng cả đội!
+		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
+		_titan_boss_lunge_t = 1.0
+		_player_flash_t = 1.0
+		_battle_trauma = 0.70
+		var c_dmg: int = int(r_turn["counter_damage"])
+
+		var push_vec: Vector2 = (player.global_position - _titan_boss_base_pos).normalized() * 44.0
+		player.global_position = Vector2(
+			clampf(player.global_position.x + push_vec.x, 250.0, 1030.0),
+			clampf(player.global_position.y + push_vec.y, 285.0, 462.0)
+		)
+		_spawn_fx_burst("counter_amber", player.global_position + Vector2(0, -20))
+		if live_raid_vfx != null:
+			live_raid_vfx.aoe_active = false
+			live_raid_vfx.spawn_projectile(boss_hit_pos, player.global_position + Vector2(0, -20), Color(1.0, 0.22, 0.18), 0.24, 15.0)
+			live_raid_vfx.spawn_shockwave(player.global_position, Color(1.0, 0.24, 0.20, 0.95), 135.0, 0.48)
+			live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -56), "BOSS PHẢN ĐÒN! -%d HP (MẤT COMBO)" % c_dmg, Color(1.0, 0.34, 0.34), 22)
+			for an in _raid_ally_nodes:
+				if is_instance_valid(an):
+					live_raid_vfx.spawn_projectile(boss_hit_pos, an.global_position + Vector2(0, -20), Color(1.0, 0.30, 0.20), 0.26, 12.0)
+					_spawn_fx_burst("counter_amber", an.global_position + Vector2(0, -16))
+					live_raid_vfx.spawn_floating_text(an.global_position + Vector2(0, -52), "-%d HP" % c_dmg, Color(1.0, 0.42, 0.42), 18)
+
+		_lbl_dock_feedback.add_theme_color_override("font_color", Color(1.0, 0.76, 0.42))
+		_lbl_dock_feedback.text = "[BỊ PHẢN ĐÒN -%d HP ĐỘI] Đáp án chuẩn: %s — %s" % [c_dmg, str(outcome["correct_text"]), str(outcome["diagnosis_vi"])]
+
+	_refresh_live_raid_top_and_party()
+	var raid_done: bool = (cs.raid_status in ["VICTORY", "DEFEAT"] or _quiz_idx + 1 >= _quiz_set.size())
+	_btn_dock_next.text = "Tổng Kết & Xem Chữa Đề" if raid_done else "Sang Hiệp Tiếp Theo ->"
+	_dock_feedback_hb.visible = true
+
+
+func _advance_live_raid_wave() -> void:
+	var raid_done: bool = (cs.raid_status in ["VICTORY", "DEFEAT"] or _quiz_idx + 1 >= _quiz_set.size())
+	if not raid_done:
+		_quiz_idx += 1
+		_render_live_dock_question()
+		return
+
+	_stop_live_onmap_boss_raid()
+	_play_cafe_audio("sfx/sfx_combo_burst.wav", sfx_fx_player)
+	var gained: int = cs.award_boss_victory(cs.stage_level)
+	player.call("trigger_action_pose", "cheer", 1.1)
+	_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
+	if victory_modal != null and lbl_victory_detail != null:
+		lbl_victory_detail.text = "HẠ ĐẠI BOSS 16-BIT (Combo đỉnh x%d · Đúng %d/%d hiệp)!\nNhận +%d Xu, +EXP & mở Bảng Chữa Đề Chi Tiết bên dưới!" % [
+			cs.raid_max_combo,
+			_quiz_correct_count,
+			_quiz_set.size(),
+			gained,
+		]
+		victory_modal.visible = true
+	if boss_hud != null and cs.current_zone == "boss-arena":
+		boss_hud.visible = true

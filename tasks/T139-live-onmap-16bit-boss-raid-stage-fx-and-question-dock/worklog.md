@@ -1,0 +1,8 @@
+# Nhật ký thực hiện — T139
+
+- **05/12/2026 — Bước 1:** Tạo sprite pixel 16-bit `titan-raid-boss.png` (`384×384` RGBA, flood-fill + khử green-spill, viền pixel đen rõ nét, sừng rune & lõi hồng ngọc) đồng bộ sang `app/assets/cafe_v2/bosses/` và `game_godot/assets/cafe_v2/bosses/`, đăng ký trong `app/pubspec.yaml`.
+- **05/12/2026 — Bước 2 & 3:** Thêm `game_godot/scripts/live_boss_raid_stage.gd` và nâng cấp `game_godot/scripts/cafe_main_controller.gd`: khi vào `boss_battle`, ẩn `quiz_modal` toàn màn hình và hiển thị bố cục 3 tầng (`live_boss_top_hud` mảnh trên đỉnh + `70%` sân đấu 2D mở thoáng với Đại Boss Titan & Tổ đội 1–4 người + `live_boss_dock` gọn dưới đáy hỗ trợ đủ 3 phần QĐ 764, `Lướt Né / Khiên Đỡ Vòng Đỏ`, `Tuyệt Kỹ 100 MP`, `Mở rộng đề`).
+- **05/12/2026 — Bước 4:** Đồng bộ sân khấu trực quan `raid-live-arena-stage` + `titan-raid-boss.png` + `raid-aoe-telegraph-zone` + `raid-dodge-aoe-btn` + `raid-bottom-question-dock` lên `CafeRpgBattleAndTeamPvpDialog` (`cafe_in_game_overlays.dart`) và cập nhật widget test `t138_rpg_battle_team_pvp_and_persona_test.dart` (`2/2 PASS`, `flutter analyze` `0 issues`).
+- **05/12/2026 — Bước 5 (2 vòng kiểm chứng ảnh OpenGL 3.3):**
+  - Vòng 1 phát hiện chữ sát thương nổi dài bị cắt ở `width = 280` và vòng hào quang Boss vẽ tròn đè ngực Boss -> Sửa sang phép biến đổi isometric 2.5D (`scale_y = 0.32` dưới chân Boss, `scale_y = 0.54` cho Vòng Đỏ AoE), bỏ giới hạn `width` (`-1`) kèm pill nền tối sắc nét và chống chồng chữ nổi gần nhau.
+  - Vòng 2 chụp lại đủ 4 ảnh `1280×720` (`t139_01..04.png`): chữ nổi, thanh HP/MP trên đầu 4 thành viên, 4 tia sáng liên kích, khiên lam lướt né và 4 tia lửa đỏ Boss phản đòn hiển thị sắc nét 100%, không cắt/chồng chữ.

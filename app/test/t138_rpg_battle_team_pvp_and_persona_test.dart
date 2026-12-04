@@ -49,12 +49,22 @@ void main() {
       await scrollTap(const ValueKey<String>('raid-start-battle-btn'));
 
       expect(find.byKey(const ValueKey<String>('raid-boss-hp-label')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('raid-live-arena-stage')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('raid-titan-boss-sprite')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('raid-aoe-telegraph-zone')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('raid-bottom-question-dock')), findsOneWidget);
       expect(find.textContaining('COMBO x0'), findsOneWidget);
+
+      // 2b. Bấm Lướt Né / Khiên Đỡ Vòng Đỏ AoE của Đại Boss -> thoát Vòng Đỏ thành công!
+      await scrollTap(const ValueKey<String>('raid-dodge-aoe-btn'));
+      expect(find.byKey(const ValueKey<String>('raid-aoe-telegraph-zone')), findsNothing);
+      expect(find.textContaining('LƯỚT NÉ + KHIÊN CHẮN'), findsOneWidget);
 
       // 3. Chọn đáp án đúng (option 0) & nhanh -> Nổ ĐÒN CHÍ MẠNG CRIT 1.5x, Combo x1!
       await scrollTap(const ValueKey<String>('raid-answer-option-0'));
       expect(find.textContaining('CRIT 1.5x'), findsOneWidget);
       expect(find.textContaining('COMBO x1'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('raid-live-fx-banner')), findsOneWidget);
 
       // 4. Chọn đáp án sai (option 1) -> Mất Combo (COMBO x0) & Boss phản đòn trừ HP cả đội!
       await scrollTap(const ValueKey<String>('raid-answer-option-1'));

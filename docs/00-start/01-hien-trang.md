@@ -1,5 +1,16 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 05/12/2026 — T139: Sân Khấu Đánh Đại Boss 16-Bit Trực Tiếp Trên Bản Đồ (`70%` Màn Hình Mở Thoáng), Vòng Cảnh Báo Đỏ AoE / Lướt Né Khiên Đỡ / Tia Sáng Liên Kích Tổ Đội / Boss Phản Đòn & Thanh Giải Đề QĐ 764 Dưới Đáy
+
+- **Xóa bỏ hộp thoại `quiz_modal` che kín sân đấu khi đánh Boss ([`live_boss_raid_stage.gd`](../../game_godot/scripts/live_boss_raid_stage.gd), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_in_game_overlays.dart`](../../app/lib/ui/features/cafe/views/cafe_in_game_overlays.dart), [`titan-raid-boss.png`](../../app/assets/cafe_v2/bosses/titan-raid-boss.png)):**
+  - Tách màn hình chiến đấu thành **3 tầng không che khuất**: Thanh đỉnh mảnh (`58px`: Tên & Thanh HP Đại Boss, đồng hồ nhịp đòn AoE, `COMBO xN`, `Rút lui`) + **Sân đấu 2D mở thoáng `70%` (`y = 66..482`)** đặt **Đại Boss Titan 16-bit (`384×384` RGBA)** giữa vòng lửa dung nham isometric cùng **Tổ đội 1–4 người** bao vây xung quanh (có thanh HP/MP mini trên đầu từng nhân vật) + **Thanh Giải Đề Chiến Đấu gọn dưới đáy (`y = 482..713`)** hỗ trợ trọn vẹn 3 phần QĐ 764 (`Phần I` lưới 2×2 A/B/C/D, `Phần II` lưới 2×2 Đúng/Sai a–d, `Phần III` nhập đáp số ngắn, nút `Mở rộng đề`).
+- **Cơ chế Ta Đánh Boss & Boss Đánh Trúng Ta Trực Quan Thời Gian Thực:**
+  - **Đòn đánh Tổ đội:** Giải đúng câu hỏi kích hoạt nhân vật lao lên chém `slash_teal` + phóng tia năng lượng lam-vàng, đồng đội Co-op đồng loạt bắn đạn chéo góc hội tụ vào ngực Đại Boss, rung chấn camera (`trauma shake`), nổ sóng vàng và hiện chữ bay **`PHÁ CHIÊU + CRIT 1.5x! -118 HP (COMBO x1)`**.
+  - **Đòn Boss tấn công (Vòng Đỏ AoE + Phản Đòn):** Boss định kỳ khóa **Vòng Đỏ Đập Đất (`VÙNG ĐỎ BOSS ĐẬP ĐẤT % — NÉ RA!`)** dưới chân người chơi (`5.0s`) để di chuyển Joystick / bấm **`Lướt Né / Khiên Đỡ Vòng Đỏ`** (`0 HP`) hoặc giải đúng câu hỏi để **`PHÁ CHIÊU`**; nếu đứng trong vòng đỏ đến `100%` hoặc giải sai câu hỏi, Đại Boss chồm xuống sàn phóng cầu lửa đỏ + nổ `counter_amber`, hất văng nhân vật, nháy đỏ trừ HP đội và gãy `Combo = 0` (không trừ EXP học tập theo `AGENTS.md §3`).
+- **Bằng chứng kiểm chứng (`05/12/2026`):**
+  - Godot 4.3 `GODOT_HEADLESS_TEST_PASS` + WebGL2 `43.31 MB` + 4 ảnh OpenGL 3.3 `1280×720` (`t139_01..04.png`) kiểm tra 2 vòng sắc nét · `flutter analyze --no-pub`: **`0 issues`** · `flutter test` (`t138_rpg_battle_team_pvp_and_persona_test.dart`): **`2/2 PASS`** · `pytest` (`test_t138`): **`3 passed`** · Gradle `:app:testDebugUnitTest`: **`BUILD SUCCESSFUL`**.
+  - Xuất Product APK: `dist/apk/mindclock-release.apk` (`89,365,591` bytes / `85.2 MB`, SHA256 `95D3661AEA48ACBDD75B68245BDE55D552C79CBD4CC5D9103B828E99E6001983`).
+
 ## Cập nhật 05/12/2026 — T138: Battle Loop 16-Bit RPG (Co-op Boss Raid 2–4 & Solo), Đấu Nhóm Thời Gian Thực (`1v1 / 2v2 / 3v3`) & Hệ Thống Tính Cách NPC Sống Động (`Persona Engine`)
 
 - **Luồng Trận Đánh Boss Chuẩn Game RPG 16-Bit ([`rpg_battle_arena_service.py`](../../services/api/app/services/rpg_battle_arena_service.py), [`v1.py`](../../services/api/app/routes/v1.py), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_in_game_overlays.dart`](../../app/lib/ui/features/cafe/views/cafe_in_game_overlays.dart)):**

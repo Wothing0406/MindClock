@@ -269,7 +269,7 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
-	# 7. T138: Kiểm tra Phòng Tổ Đội Boss Raid 16-Bit (3 người -> Ready Gate -> Crit & Counterattack), Đấu Nhóm 2v2 & NPC Persona
+	# 7. T138 + T139: Kiểm tra Phòng Tổ Đội Boss Raid 16-Bit -> Sân Khấu Trực Tiếp Trên Map (Không che modal) + Vòng Đỏ AoE + Né Đòn + Phản Đòn
 	game.call("switch_zone", "boss-arena")
 	game.call("open_raid_party_lobby", "coop", 3)
 	await get_tree().process_frame
@@ -283,17 +283,55 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 	state_node.call("start_raid_battle")
+	game.call("open_diagnostic_quiz_session", "boss_battle", "TOAN")
+	await get_tree().process_frame
+
+	var lb_dock: PanelContainer = game.get("live_boss_dock") as PanelContainer
+	var lb_top: PanelContainer = game.get("live_boss_top_hud") as PanelContainer
+	var vfx_stage: Node2D = game.get("live_raid_vfx") as Node2D
+	if q_modal.visible or lb_dock == null or not lb_dock.visible or lb_top == null or not lb_top.visible or not bool(game.get("_live_raid_active")):
+		printerr("FAIL: Live on-map 16-bit Boss Raid must hide fullscreen quiz_modal and show open arena + bottom live_boss_dock")
+		get_tree().quit(1)
+		return
+	if (game.get("_raid_ally_nodes") as Array).size() != 2:
+		printerr("FAIL: 3-member Co-op Raid must spawn 2 visible ally heroes around the Giant Titan Boss")
+		get_tree().quit(1)
+		return
+
+	# Kiểm tra cơ chế Né / Khiên Đỡ Vòng Đỏ AoE Đập Đất của Boss
+	vfx_stage.set("aoe_active", true)
+	vfx_stage.set("aoe_center", (game.get("player") as Node2D).global_position)
+	game.call("dodge_or_shield_boss_aoe")
+	var dodge_res: Dictionary = game.call("trigger_boss_aoe_slam_now")
+	if bool(dodge_res.get("hit", true)):
+		printerr("FAIL: dodge_or_shield_boss_aoe must evade Boss AoE slam with 0 damage")
+		get_tree().quit(1)
+		return
+
+	# Kiểm tra Trả lời ĐÚNG ngay tại Thanh Đáy -> Lao lên chém CRIT + Tia Sáng Tổ Đội + Phá Chiêu Boss
 	var boss_hp_init: int = int(state_node.get("raid_boss_hp"))
-	var turn_crit: Dictionary = state_node.call("resolve_raid_combat_turn", true, 100, 6000, false)
-	if not bool(turn_crit["is_crit"]) or int(state_node.get("raid_boss_hp")) >= boss_hp_init or int(state_node.get("raid_party_combo")) != 1:
-		printerr("FAIL: Fast accurate Raid answer must trigger Crit damage and Combo x1")
+	vfx_stage.set("aoe_active", true)
+	game.call("_submit_live_dock_mcq", 0)
+	if int(state_node.get("raid_boss_hp")) >= boss_hp_init or int(state_node.get("raid_party_combo")) != 1 or bool(vfx_stage.get("aoe_active")):
+		printerr("FAIL: Correct answer in bottom dock must deal Crit damage, increment Combo, and interrupt Boss AoE")
 		get_tree().quit(1)
 		return
-	var turn_wrong: Dictionary = state_node.call("resolve_raid_combat_turn", false, 0, 12000, false)
-	if int(turn_wrong["counter_damage"]) <= 0 or int(state_node.get("raid_party_combo")) != 0:
-		printerr("FAIL: Wrong Raid answer must reset Combo to 0 and trigger Boss Counterattack")
+	if (vfx_stage.get("projectiles") as Array).size() < 2:
+		printerr("FAIL: Party attack must spawn visible energy projectiles converging on Giant Boss")
 		get_tree().quit(1)
 		return
+
+	# Sang Hiệp 2 (Đúng/Sai 4 ý) -> giả lập làm SAI mệnh đề a để kiểm chứng Boss chồm xuống Phản Đòn trừ HP cả đội & mất Combo
+	game.call("_advance_live_raid_wave")
+	var leader_hp_before_counter: int = int((state_node.get("raid_members") as Array)[0]["hp"])
+	game.call("set_live_dock_tf_choice", 0, false)
+	game.call("_submit_live_dock_tf")
+	var leader_hp_after_counter: int = int((state_node.get("raid_members") as Array)[0]["hp"])
+	if leader_hp_after_counter >= leader_hp_before_counter or int(state_node.get("raid_party_combo")) != 0:
+		printerr("FAIL: Wrong answer in bottom dock must trigger Boss Counterattack (-HP to party) and reset Combo to 0")
+		get_tree().quit(1)
+		return
+	game.call("_stop_live_onmap_boss_raid")
 
 	# Đấu Nhóm 2v2 & Persona Engine
 	game.call("start_team_pvp_battle_screen", "2v2", "TOAN")

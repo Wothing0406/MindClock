@@ -1,0 +1,8 @@
+# Kế hoạch và kết quả kiểm thử — T139
+
+| ID | Liên kết AC | Kịch bản/đầu vào | Kết quả mong đợi | Cách chạy/môi trường | Kết quả thực/ngày |
+| --- | --- | --- | --- | --- | --- |
+| TC-01 | AC-01, AC-03 | Xuất trận từ Phòng Tổ Đội Săn Boss 3 người vào trận đánh chính thức | `quiz_modal` toàn màn hình `visible == false`; `live_boss_dock` dưới đáy `visible == true`; trên sàn đấu có Đại Boss Khổng Lồ + đủ nhân vật Tổ đội bao quanh | `python scripts/build_godot_cafe.py` (`test_cafe_headless.gd` + OpenGL 3.3 `t139_01.png`, Windows 11) | **PASS** (`05/12/2026` — `GODOT_HEADLESS_TEST_PASS`) |
+| TC-02 | AC-02 | Trả lời Đúng câu hỏi từ `live_boss_dock` & bấm `Lướt Né / Khiên Đỡ Vòng Đỏ` | Sinh tia sáng liên kích tổ đội + `slash_teal`, giảm HP Boss, hiện chữ sát thương nổi `PHÁ CHIÊU + CRIT 1.5x!` không bị cắt chữ; lướt né bật khiên lam tránh AoE với `0` sát thương | `python scripts/build_godot_cafe.py` + OpenGL 3.3 (`t139_02.png`, `t139_04.png`) | **PASS** (`05/12/2026` — `projectiles.size() >= 2`, `dodge_res.hit == false`) |
+| TC-03 | AC-02 | Trả lời Sai mệnh đề Đúng/Sai ở Hiệp 2 từ `live_boss_dock` | Boss chồm xuống sàn phóng cầu lửa đỏ + `counter_amber`, hất lùi nhân vật, trừ HP đội và reset `Combo == 0` kèm lời giải sửa sai ngay dưới đáy | `python scripts/build_godot_cafe.py` + OpenGL 3.3 (`t139_03.png`) | **PASS** (`05/12/2026` — `leader_hp_after < leader_hp_before`, `combo == 0`) |
+| TC-04 | AC-01..03 | Kiểm tra giao diện Sân Đấu + Thanh câu hỏi dưới đáy trên Flutter (`CafeRpgBattleAndTeamPvpDialog`), API pytest & đóng gói APK | `flutter analyze --no-pub` `0 issues`, `flutter test` `2/2 PASS`, `pytest` `3 passed`, Gradle `:app:testDebugUnitTest` PASS, xuất `mindclock-release.apk` | Flutter SDK + Gradle + Python 3.13 | **PASS** (`05/12/2026`) |
