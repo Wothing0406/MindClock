@@ -1,21 +1,24 @@
 extends Node2D
 
-## Bộ điều khiển trung tâm Thế giới Game Cafe 2D RPG (`main_game.tscn` — `T131`).
-## Gồm: Sảnh Chờ (Popup Chọn Nhân Vật + Chọn Kênh Quán), Kênh Thế Giới nhiều người,
-## Bong bóng Chat trên đầu, Menu Kết bạn / Mời bàn / Mute và Mic Bàn học khoảng cách gần.
+## Bộ điều khiển trung tâm Thế giới MindClock Cafe Online (`main_game.tscn` — `T133`).
+## Tinh gọn triệt để theo góp ý của Cô giáo:
+## 1. Cỡ chữ lớn rõ nét (17px–26px) dễ đọc ngay trên màn hình điện thoại.
+## 2. Xóa sạch toàn bộ nút đồng hồ trùng lặp; Quầy Nước mở mua 1 chạm ngay trên thanh đỉnh.
+## 3. Phòng Tập Trung có Đồng hồ Pixel MindClock cỡ lớn trên bàn + Bảng vòng lặp 3 bước rõ ràng:
+##    (Chọn môn & thời lượng -> Đồng hồ Pixel đếm ngược -> Chốt 3 câu phát hiện & sửa lỗi sai +Xu).
+## 4. Thách Đấu Nhóm thi đua giải bộ đề chuyên đề THPT thúc đẩy học nhóm (bỏ đánh máu/vòng đỏ rối mắt).
 
 const ZONE_MAPS: Dictionary = {
 	"cafe-main": "res://assets/cafe_v2/maps/cafe-main.png",
 	"solo-study-room": "res://assets/cafe_v2/maps/solo-study-room.png",
 	"group-study-room": "res://assets/cafe_v2/maps/group-study-room.png",
-	"boss-arena": "res://assets/cafe_v2/maps/boss-arena.png",
+	"boss-arena": "res://assets/cafe_v2/maps/group-study-room.png",
 }
 
 const ZONE_TITLES: Dictionary = {
-	"cafe-main": "Quán Cafe Chính",
-	"solo-study-room": "Phòng Đốt Giờ",
-	"group-study-room": "Phòng Học Nhóm",
-	"boss-arena": "Sân Đấu Boss",
+	"cafe-main": "Sảnh Quán",
+	"solo-study-room": "Phòng Tập Trung",
+	"group-study-room": "Thách Đấu Nhóm",
 }
 
 @onready var map_bg: Sprite2D = $MapBackground
@@ -30,24 +33,31 @@ var npc_scene: PackedScene = preload("res://scenes/npc_actor.tscn")
 var peer_script: GDScript = preload("res://scripts/peer_actor.gd")
 @onready var cs: CafeStateModel = get_node("/root/CafeState") as CafeStateModel
 var spawned_npcs: Array[Node2D] = []
-var spawned_peers: Dictionary = {} # peer_id -> Node2D
+var spawned_peers: Dictionary = {}
 var desk_clock_sprite: AnimatedSprite2D = null
+var hud_pixel_clock_sprite: AnimatedSprite2D = null
 var served_drink_sprite: Sprite2D = null
 var study_seat_pos: Vector2 = Vector2(760, 445)
 var nearest_target_kind: String = ""
 var nearest_npc: Node2D = null
 
-# UI Nodes trên HudLayer
+# UI Nodes trên HudLayer (Chữ lớn rõ nét, không lặp nút)
 var lbl_stats: Label = null
 var btn_lobby_channel: Button = null
 var btn_mic: Button = null
-var lbl_clock_pill: Button = null
+var btn_quick_shop: Button = null
 var btn_action: Button = null
 var chat_bar: PanelContainer = null
 var input_cafe_chat: LineEdit = null
 var toast_panel: PanelContainer = null
 var toast_label: Label = null
 var toast_timer: float = 0.0
+
+# Bảng Đồng hồ Pixel Tập Trung ngay trong Phòng Tập Trung (Vòng lặp 3 bước rõ ràng)
+var focus_room_panel: PanelContainer = null
+var lbl_focus_big_timer: Label = null
+var lbl_focus_step_guide: Label = null
+var btn_focus_finish_quiz: Button = null
 
 # Overlays trong game
 var lobby_modal: PanelContainer = null
@@ -59,12 +69,14 @@ var lbl_peer_modal_title: Label = null
 var btn_peer_mute: Button = null
 var _selected_peer_id: String = ""
 var _selected_peer_alias: String = ""
-var burn_modal: PanelContainer = null
 var menu_modal: PanelContainer = null
+var lbl_menu_wallet_title: Label = null
 var npc_modal: PanelContainer = null
-var hero_modal: PanelContainer = null
 var boss_hud: PanelContainer = null
-var boss_quiz_modal: PanelContainer = null
+var lbl_group_challenge_hdr: Label = null
+var quiz_modal: PanelContainer = null
+var victory_modal: PanelContainer = null
+var lbl_victory_detail: Label = null
 
 # Điều khiển cảm ứng Joystick
 var joy_base_pos: Vector2 = Vector2(108, 608)
@@ -72,38 +84,60 @@ var joy_knob_offset: Vector2 = Vector2.ZERO
 var joy_touch_idx: int = -1
 var joy_canvas: Control = null
 
-# Trạng thái Sân Đấu Boss
-var boss_hp: int = 120
-var boss_max_hp: int = 120
-var player_qi: int = 1
-var current_boss_quiz: Dictionary = {}
-var lbl_boss_hp: Label = null
-var boss_bar: ProgressBar = null
-var player_bar: ProgressBar = null
-var hazard_pos: Vector2 = Vector2(860, 420)
-var hazard_timer: float = 0.0
-var hazard_active: bool = false
-var hazard_drawer: Node2D = null
+# Trạng thái Bộ Đề Chẩn Đoán Lỗi Sai (Chốt Phiên & Thách Đấu Nhóm)
+var _quiz_mode: String = "focus_check" # focus_check | group_challenge
+var _quiz_set: Array[Dictionary] = []
+var _quiz_idx: int = 0
+var _quiz_correct_count: int = 0
+var _quiz_answered_current: bool = false
+var _lbl_quiz_hdr: Label = null
+var _lbl_quiz_topic: Label = null
+var _lbl_quiz_prompt: Label = null
+var _quiz_opt_buttons: Array[Button] = []
+var _quiz_diag_box: PanelContainer = null
+var _lbl_quiz_diag: Label = null
+var _btn_quiz_next: Button = null
 
-# NPC Dialogue, Vietsub Typewriter, Portrait & Audio refs (T132)
+# NPC Dialogue, Vietsub Typewriter, Portrait & Audio refs
 var active_dialogue_npc: Node2D = null
 var npc_portrait_anim: AnimatedSprite2D = null
 var lbl_npc_title: Label = null
 var lbl_npc_speech: Label = null
 var btn_npc_voice_toggle: Button = null
-var btn_npc_role_clock: Button = null
 var btn_npc_role_boss: Button = null
 var npc_starter_buttons: Array[Button] = []
 var input_npc_ask: LineEdit = null
-var victory_modal: PanelContainer = null
-var lbl_victory_detail: Label = null
 var boss_http: HTTPRequest = null
-var _online_boss_quiz_ready: Dictionary = {}
+var _online_quiz_extra: Array[Dictionary] = []
+
+var _vietsub_full_text: String = ""
+var _vietsub_char_float: float = 0.0
+var _vietsub_typing: bool = false
+var _vietsub_blip_cd: float = 0.0
+
+var sfx_chime_player: AudioStreamPlayer = null
+var sfx_blip_player: AudioStreamPlayer = null
+var sfx_fx_player: AudioStreamPlayer = null
+
+const NPC_CHIME_MAP: Dictionary = {
+	"minh-barista": "chime_minh_barista.wav",
+	"thay-kien-toan": "chime_thay_kien.wav",
+	"ms-vy-anh": "chime_ms_vy.wav",
+	"linh-ban-hoc": "chime_linh_ban_hoc.wav",
+	"anh-hai-ly": "chime_anh_hai.wav",
+	"chi-trang-hoa": "chime_chi_trang.wav",
+	"coach-an-dgnl": "chime_coach_an.wav",
+	"ong-hoa-ngu-van": "chime_ong_hoa.wav",
+	"anh-nam-sinh": "chime_anh_nam.wav",
+	"bac-minh-su": "chime_bac_minh.wav",
+	"co-ha-dia": "chime_co_ha.wav",
+	"anh-khoa-it": "chime_anh_khoa_it.wav",
+}
 
 const NPC_STARTER_CHIPS: Dictionary = {
 	"minh-barista": [
-		{"short": "Gọi món đánh Boss?", "full": "Hôm nay nên gọi món gì để đánh Boss khỏe?"},
-		{"short": "Cách kiếm Xu nhanh?", "full": "Làm sao kiếm Xu nhanh nhất trong quán?"},
+		{"short": "Chọn nước góc học tập?", "full": "Hôm nay nên chọn món gì đặt lên bàn học cho tỉnh táo?"},
+		{"short": "Cách nhận thêm Xu?", "full": "Làm sao nhận Xu nhanh và đều đặn mỗi ngày?"},
 		{"short": "Đang buồn ngủ quá!", "full": "Đang buồn ngủ quá, cứu mình lấy lại tập trung!"},
 	],
 	"linh-ban-hoc": [
@@ -138,30 +172,6 @@ const NPC_STARTER_CHIPS: Dictionary = {
 	],
 }
 
-var _vietsub_full_text: String = ""
-var _vietsub_char_float: float = 0.0
-var _vietsub_typing: bool = false
-var _vietsub_blip_cd: float = 0.0
-
-var sfx_chime_player: AudioStreamPlayer = null
-var sfx_blip_player: AudioStreamPlayer = null
-var sfx_fx_player: AudioStreamPlayer = null
-
-const NPC_CHIME_MAP: Dictionary = {
-	"minh-barista": "chime_minh_barista.wav",
-	"thay-kien-toan": "chime_thay_kien.wav",
-	"ms-vy-anh": "chime_ms_vy.wav",
-	"linh-ban-hoc": "chime_linh_ban_hoc.wav",
-	"anh-hai-ly": "chime_anh_hai.wav",
-	"chi-trang-hoa": "chime_chi_trang.wav",
-	"coach-an-dgnl": "chime_coach_an.wav",
-	"ong-hoa-ngu-van": "chime_ong_hoa.wav",
-	"anh-nam-sinh": "chime_anh_nam.wav",
-	"bac-minh-su": "chime_bac_minh.wav",
-	"co-ha-dia": "chime_co_ha.wav",
-	"anh-khoa-it": "chime_anh_khoa_it.wav",
-}
-
 
 func _ready() -> void:
 	_draft_lobby_hero = cs.hero_id
@@ -173,7 +183,7 @@ func _ready() -> void:
 	boss_http = HTTPRequest.new()
 	boss_http.timeout = 8.0
 	add_child(boss_http)
-	boss_http.request_completed.connect(_on_boss_http_completed)
+	boss_http.request_completed.connect(_on_online_quiz_http_completed)
 	cs.state_updated.connect(_refresh_hud_labels)
 	cs.burn_clock_ticked.connect(_on_burn_clock_ticked)
 	cs.toast_requested.connect(show_toast)
@@ -196,7 +206,7 @@ func enter_cafe_from_lobby(chosen_hero_id: String = "", chosen_channel_id: Strin
 	_close_all_modals()
 	_sync_remote_peer_nodes()
 	_refresh_hud_labels()
-	show_toast("Chào mừng vào %s! Chạm bạn học để Kết bạn hoặc ngồi bàn Đốt giờ." % cs.current_channel_label)
+	show_toast("Đã vào %s! Chạm Cố vấn để hỏi bài, bấm Quầy Nước hoặc sang Phòng Tập Trung." % cs.current_channel_label)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -250,25 +260,17 @@ func _update_joy(screen_pt: Vector2) -> void:
 
 
 func _handle_world_tap(world_pt: Vector2) -> void:
-	# 1. Chạm vào người chơi khác trong cùng Kênh Quán -> mở bảng Kết bạn / Mời chung bàn / Mute
 	for pid in spawned_peers.keys():
 		var pnode: Node2D = spawned_peers[pid] as Node2D
-		if is_instance_valid(pnode) and world_pt.distance_to(pnode.global_position + Vector2(0, -32)) <= 56.0:
+		if is_instance_valid(pnode) and world_pt.distance_to(pnode.global_position + Vector2(0, -32)) <= 60.0:
 			_open_peer_social_modal(str(pid), str(pnode.get("alias")), str(pnode.get("grade_level")))
 			return
 
-	# 2. Chạm trực tiếp lên NPC ở gần -> mở thoại ngay
 	for npc in spawned_npcs:
-		if is_instance_valid(npc) and world_pt.distance_to(npc.global_position + Vector2(0, -32)) <= 56.0:
-			if player.global_position.distance_to(npc.global_position) <= 185.0:
+		if is_instance_valid(npc) and world_pt.distance_to(npc.global_position + Vector2(0, -32)) <= 64.0:
+			if player.global_position.distance_to(npc.global_position) <= 210.0:
 				_interact_with_npc(npc)
 				return
-
-	# 3. Chạm lên bàn Đốt giờ
-	if world_pt.distance_to(study_seat_pos) <= 72.0 and cs.current_zone != "boss-arena":
-		if player.global_position.distance_to(study_seat_pos) <= 185.0:
-			_open_burn_clock_modal()
-			return
 
 	player.call("move_to_world_point", world_pt)
 
@@ -281,73 +283,64 @@ func _process(delta: float) -> void:
 
 	_tick_vietsub_typewriter(delta)
 	_update_proximity_prompt()
-	if cs.current_zone == "boss-arena":
-		_update_boss_hazard(delta)
 
 
 func _update_proximity_prompt() -> void:
 	nearest_npc = null
 	nearest_target_kind = ""
-	var best_dist: float = 135.0
+	var best_dist: float = 145.0
 	for npc in spawned_npcs:
 		if not is_instance_valid(npc):
 			continue
 		var d: float = player.global_position.distance_to(npc.global_position)
-		var is_near: bool = d <= 125.0
+		var is_near: bool = d <= 135.0
 		npc.call("set_highlighted", is_near, player.global_position)
 		if d < best_dist:
 			best_dist = d
 			nearest_npc = npc
 			nearest_target_kind = str(npc.get("interact_kind"))
 
-	if cs.current_zone != "boss-arena":
-		var desk_d: float = player.global_position.distance_to(study_seat_pos)
-		if desk_d < best_dist:
-			nearest_npc = null
-			nearest_target_kind = "study_desk"
-
 	if btn_action != null:
 		if cs.burn_completed_unclaimed:
-			btn_action.text = "Nhận thưởng Đốt giờ (+Xu)"
+			btn_action.text = "Chốt 3 Câu & Nhận +Xu"
 			btn_action.visible = true
 		elif nearest_target_kind == "barista":
-			btn_action.text = "Gọi món Quầy Barista [F]"
+			btn_action.text = "Mở Quầy Nước"
 			btn_action.visible = true
-		elif nearest_target_kind == "study_desk":
-			btn_action.text = "Ngồi bàn Đốt giờ [F]"
+		elif nearest_npc != null and nearest_target_kind != "boss":
+			btn_action.text = "Hỏi bài %s" % str(nearest_npc.get("display_name"))
 			btn_action.visible = true
-		elif nearest_target_kind == "boss":
-			btn_action.text = "Ra đòn Giải đề [F]"
+		elif cs.current_zone == "cafe-main":
+			btn_action.text = "Vào Phòng Tập Trung"
 			btn_action.visible = true
-		elif nearest_npc != null:
-			btn_action.text = "Trò chuyện %s" % str(nearest_npc.get("display_name"))
+		elif cs.current_zone == "solo-study-room":
+			btn_action.text = "Làm 3 Câu Kiểm Tra"
 			btn_action.visible = true
 		else:
-			btn_action.text = "Đặt Đồng hồ Đốt giờ"
-			btn_action.visible = cs.current_zone != "boss-arena"
+			btn_action.text = "Thi Đua Đề Nhóm"
+			btn_action.visible = false
 
 
 func _trigger_context_action() -> void:
 	if cs.burn_completed_unclaimed:
-		cs.claim_burn_clock_reward()
-		player.call("trigger_action_pose", "cheer", 0.9)
-		_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
+		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
 		return
 	if nearest_target_kind == "barista":
 		_open_menu_modal()
-	elif nearest_target_kind == "study_desk":
-		_open_burn_clock_modal()
-	elif nearest_target_kind == "boss":
-		_open_boss_quiz_strike(1)
-	elif nearest_npc != null:
+	elif nearest_npc != null and nearest_target_kind != "boss":
 		_interact_with_npc(nearest_npc)
-	elif cs.current_zone != "boss-arena":
-		_open_burn_clock_modal()
+	elif cs.current_zone == "cafe-main":
+		switch_zone("solo-study-room")
+	elif cs.current_zone == "solo-study-room":
+		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
+	else:
+		open_diagnostic_quiz_session("group_challenge", cs.burn_subject)
 
 
 func switch_zone(zone_id: String) -> void:
 	if not ZONE_MAPS.has(zone_id):
 		return
+	var normalized_zone: String = "group-study-room" if zone_id == "boss-arena" else zone_id
 	cs.current_zone = zone_id
 	var map_path: String = str(ZONE_MAPS[zone_id])
 	if ResourceLoader.exists(map_path) and map_bg != null:
@@ -365,35 +358,35 @@ func switch_zone(zone_id: String) -> void:
 	desk_clock_sprite = null
 	served_drink_sprite = null
 
+	player.z_index = 0
 	player.call("set_sitting_study", false)
-	if zone_id == "cafe-main":
-		player.global_position = Vector2(610, 490)
+	if normalized_zone == "cafe-main":
+		player.global_position = Vector2(610, 495)
 		study_seat_pos = Vector2(825, 465)
 		_populate_cafe_main()
-	elif zone_id == "solo-study-room":
-		player.global_position = Vector2(540, 470)
-		study_seat_pos = Vector2(650, 420)
-		_populate_study_room(false)
-	elif zone_id == "group-study-room":
-		player.global_position = Vector2(520, 485)
-		study_seat_pos = Vector2(640, 430)
-		_populate_study_room(true)
-	elif zone_id == "boss-arena":
-		player.global_position = Vector2(360, 455)
-		_populate_boss_arena()
-		_fetch_online_boss_quiz()
+	elif normalized_zone == "solo-study-room":
+		player.global_position = Vector2(735, 475)
+		study_seat_pos = Vector2(745, 435)
+		_populate_focus_room()
+	else:
+		player.global_position = Vector2(540, 485)
+		study_seat_pos = Vector2(650, 430)
+		_populate_group_challenge_room()
+		_fetch_online_quiz_questions()
 
+	if focus_room_panel != null:
+		focus_room_panel.visible = (normalized_zone == "solo-study-room")
 	if boss_hud != null:
-		boss_hud.visible = (zone_id == "boss-arena")
+		boss_hud.visible = (normalized_zone == "group-study-room")
 	if chat_bar != null:
-		chat_bar.visible = (zone_id != "boss-arena")
+		chat_bar.visible = (normalized_zone == "cafe-main")
+
 	_sync_remote_peer_nodes()
 	_sync_desk_visuals()
 	_refresh_hud_labels()
 
 
 func _sync_remote_peer_nodes() -> void:
-	# Xóa peer đã rời kênh hoặc đổi sang zone khác
 	var active_ids: Dictionary = {}
 	for pid in cs.remote_peers.keys():
 		var pd: Dictionary = cs.remote_peers[pid]
@@ -444,90 +437,74 @@ func _populate_cafe_main() -> void:
 	_add_prop("res://assets/cafe_v2/props/oak-bookshelf.png", Vector2(1065, 250), Vector2(0.82, 0.82), true)
 	_add_prop("res://assets/cafe_v2/props/retro-jukebox.png", Vector2(165, 340), Vector2(0.76, 0.76), true)
 	_add_prop("res://assets/cafe_v2/props/monstera-pot.png", Vector2(1140, 520), Vector2(0.75, 0.75), false)
-	_add_study_table_ensemble(study_seat_pos)
+	_add_study_table_ensemble(study_seat_pos, false)
 
 	_spawn_npc("minh-barista", "Minh Barista", "HOA_HOC", "barista", Vector2(325, 325), Vector2(22, 0),
-		"Quầy vừa chiết xong shot espresso thơm lừng nè! Dùng Xu từ Bàn Đốt Giờ hoặc Báo thức Sáng Chính để gọi nước tăng Công đánh Boss nhé.")
+		"Chào bạn! Bạn có thể bấm nút Quầy Nước ngay trên đầu màn hình để chọn đồ uống đặt lên bàn học chỉ với 1 chạm nhé!")
 	_spawn_npc("thay-kien-toan", "Thầy Kiên Toán", "TOAN", "mentor", Vector2(960, 355), Vector2(44, -18),
-		"Chào em! Đề Toán GDPT 2018 rất chuộng tối ưu thực tế, Oxyz và xác suất có điều kiện Bayes. Đang vướng dạng nào thầy gỡ cùng em ngay!")
+		"Chào em! Muốn phát hiện sớm lỗi nhầm Tiệm cận, Oxyz hay Xác suất Bayes thì hỏi thầy hoặc vào Phòng Tập Trung chốt 3 câu nhé!")
 	_spawn_npc("ms-vy-anh", "Ms Vy Anh", "TIENG_ANH", "mentor", Vector2(465, 535), Vector2(52, -16),
-		"Hey em! Muốn xử gọn đảo ngữ Hardly...when hay rút gọn phân từ trong 5 giây thì ghé bàn trò chuyện cùng chị nha!")
+		"Hey em! Có câu Tiếng Anh nào phân vân giữa đảo ngữ Hardly hay rút gọn phân từ thì bấm hỏi chị sửa lỗi liền nha!")
 
 
-func _populate_study_room(is_group: bool) -> void:
+func _populate_focus_room() -> void:
+	_add_prop("res://assets/cafe_v2/props/chalkboard-parabola.png", Vector2(760, 170), Vector2(0.88, 0.88), false)
+	_add_prop("res://assets/cafe_v2/props/oak-bookshelf.png", Vector2(1090, 265), Vector2(0.84, 0.84), true)
+	_add_prop("res://assets/cafe_v2/props/monstera-pot.png", Vector2(1120, 520), Vector2(0.78, 0.78), false)
+	# Bàn học trung tâm với Đồng hồ Pixel cỡ lớn (1.55x) rõ từng nét!
+	_add_study_table_ensemble(study_seat_pos, true)
+
+	_spawn_npc("coach-an-dgnl", "Coach An", "TOAN", "mentor", Vector2(980, 445), Vector2(-24, 16),
+		"Vòng lặp MindClock rất gọn: 1) Chọn môn & bấm 15/25/45p trên bảng bên trái; 2) Tập trung theo Đồng hồ Pixel; 3) Làm 3 câu phát hiện & sửa lỗi sai nhận +Xu!")
+
+	player.z_index = 3
+	player.call("set_sitting_study", true, study_seat_pos + Vector2(0, 42))
+
+
+func _populate_group_challenge_room() -> void:
 	_add_prop("res://assets/cafe_v2/props/chalkboard-parabola.png", Vector2(640, 175), Vector2(0.85, 0.85), false)
 	_add_prop("res://assets/cafe_v2/props/oak-bookshelf.png", Vector2(210, 260), Vector2(0.82, 0.82), true)
 	_add_prop("res://assets/cafe_v2/props/monstera-pot.png", Vector2(1090, 290), Vector2(0.76, 0.76), false)
-	_add_study_table_ensemble(study_seat_pos)
+	_add_study_table_ensemble(study_seat_pos, false)
 
-	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "TIENG_ANH", "mentor", Vector2(450, 415), Vector2(26, 14),
-		"Ơi cậu vào rồi hả! Chạm mặt bàn bật Đồng hồ Đốt giờ 15/25/45 phút đi, tớ ngồi canh giờ cùng cậu kiếm +15..40 Xu nè!")
-	if is_group:
-		_spawn_npc("anh-hai-ly", "Anh Hải Lý", "VAT_LY", "mentor", Vector2(885, 405), Vector2(-24, 32),
-			"Bàn nhóm đang sôi nổi phần Khí lý tưởng và Cảm ứng điện từ Vật lí 12! Nhớ đổi độ C sang Kelvin (+273) trước khi hỏi anh nha!")
-		_spawn_npc("chi-trang-hoa", "Chị Trang Hóa", "HOA_HOC", "mentor", Vector2(845, 535), Vector2(40, -14),
-			"Lấy nháp sạch ra cùng chị nhé! Thủy phân este trong axit là hai chiều, còn gặp NaOH là xà phòng hóa một chiều đó nha!")
-	else:
-		_spawn_npc("coach-an-dgnl", "Coach An ĐGNL", "DGNL", "mentor", Vector2(920, 440), Vector2(-26, 18),
-			"Không gian tập trung sâu đã bật! Giữ nhịp 30 giây mỗi câu, đọc yêu cầu cuối câu trước rồi mới lọc dữ kiện nhé bạn!")
-
-	if cs.burn_running:
-		player.call("set_sitting_study", true, study_seat_pos + Vector2(0, 22))
+	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "TIENG_ANH", "mentor", Vector2(445, 420), Vector2(24, 14),
+		"Ở phòng Thách Đấu Nhóm, tụi mình cùng giải bộ 3 câu chuẩn khối lớp! Sai câu nào hệ thống chỉ rõ chỗ nhầm để nhớ lâu gấp đôi!")
+	_spawn_npc("anh-hai-ly", "Anh Hải Lý", "VAT_LY", "mentor", Vector2(885, 410), Vector2(-22, 28),
+		"Cẩn thận bẫy quên cộng 273 đổi độ C sang Kelvin ở câu Khí lý tưởng nhé! Cần giải thích công thức cứ gọi anh.")
+	_spawn_npc("chi-trang-hoa", "Chị Trang Hóa", "HOA_HOC", "mentor", Vector2(855, 535), Vector2(36, -12),
+		"Học nhóm vui nhất là phát hiện lỗi sai cho nhau! Bấm nút Bắt đầu Giải Bộ Đề Nhóm bên dưới để thử sức nào.")
+	_refresh_group_challenge_banner()
 
 
-func _populate_boss_arena() -> void:
-	var quiz_idx: int = absi(cs.stage_level - 1) % CafeStateModel.THPT_BOSS_QUIZ.size()
-	current_boss_quiz = CafeStateModel.THPT_BOSS_QUIZ[quiz_idx]
-	boss_max_hp = 100 + (cs.stage_level - 1) * 25
-	boss_hp = boss_max_hp
-	cs.player_hp = cs.player_max_hp
-	player_qi = 1
-	hazard_timer = 2.0
-	hazard_active = true
-	hazard_pos = Vector2(520, 450)
-
-	if hazard_drawer == null:
-		hazard_drawer = Node2D.new()
-		hazard_drawer.name = "HazardDrawer"
-		props_layer.add_child(hazard_drawer)
-
-	_spawn_npc(
-		str(current_boss_quiz["boss_slug"]),
-		"%s (Ải %d)" % [str(current_boss_quiz["boss_name"]), cs.stage_level],
-		str(current_boss_quiz["subject"]),
-		"boss",
-		Vector2(900, 445),
-		Vector2(0, 42),
-		"Giải đúng câu chuẩn THPT GDPT 2018 để tung Tuyệt kỹ phá giáp!"
-	)
-	_refresh_boss_bars()
-
-
-func _add_study_table_ensemble(center_pos: Vector2) -> void:
-	_add_prop("res://assets/cafe_v2/props/round-study-table.png", center_pos, Vector2(0.84, 0.84), true)
+func _add_study_table_ensemble(center_pos: Vector2, large_pixel_clock: bool) -> void:
+	_add_prop("res://assets/cafe_v2/props/round-study-table.png", center_pos, Vector2(0.92, 0.92) if large_pixel_clock else Vector2(0.84, 0.84), true)
 
 	desk_clock_sprite = AnimatedSprite2D.new()
-	desk_clock_sprite.position = center_pos + Vector2(-24, -44)
-	desk_clock_sprite.scale = Vector2(0.56, 0.56)
+	desk_clock_sprite.z_index = 1
+	desk_clock_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	desk_clock_sprite.position = center_pos + (Vector2(-32, -52) if large_pixel_clock else Vector2(-24, -38))
+	desk_clock_sprite.scale = Vector2(0.84, 0.84) if large_pixel_clock else Vector2(0.68, 0.68)
 	props_layer.add_child(desk_clock_sprite)
 
 	served_drink_sprite = Sprite2D.new()
-	served_drink_sprite.position = center_pos + Vector2(26, -42)
-	served_drink_sprite.scale = Vector2(0.42, 0.42)
+	served_drink_sprite.z_index = 1
+	served_drink_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	served_drink_sprite.position = center_pos + (Vector2(36, -48) if large_pixel_clock else Vector2(28, -36))
+	served_drink_sprite.scale = Vector2(0.38, 0.38) if large_pixel_clock else Vector2(0.34, 0.34)
 	props_layer.add_child(served_drink_sprite)
 
 
 func _sync_desk_visuals() -> void:
-	if desk_clock_sprite != null and is_instance_valid(desk_clock_sprite):
-		var cpath: String = "res://resources/clocks/%s.tres" % cs.burn_clock_skin
-		if ResourceLoader.exists(cpath):
-			desk_clock_sprite.sprite_frames = load(cpath)
-			if cs.burn_completed_unclaimed:
-				desk_clock_sprite.play(&"ring")
-			elif cs.burn_running:
-				desk_clock_sprite.play(&"tick")
-			else:
-				desk_clock_sprite.play(&"idle")
+	var cpath: String = "res://resources/clocks/%s.tres" % cs.burn_clock_skin
+	if ResourceLoader.exists(cpath):
+		var frames: SpriteFrames = load(cpath)
+		var anim_to_play: StringName = &"ring" if cs.burn_completed_unclaimed else (&"tick" if cs.burn_running else &"idle")
+		if desk_clock_sprite != null and is_instance_valid(desk_clock_sprite):
+			desk_clock_sprite.sprite_frames = frames
+			desk_clock_sprite.play(anim_to_play)
+		if hud_pixel_clock_sprite != null and is_instance_valid(hud_pixel_clock_sprite):
+			hud_pixel_clock_sprite.sprite_frames = frames
+			hud_pixel_clock_sprite.play(anim_to_play)
 
 	if served_drink_sprite != null and is_instance_valid(served_drink_sprite):
 		var dpath: String = "res://assets/cafe_v2/items/%s.png" % cs.served_drink_id
@@ -588,48 +565,19 @@ func _spawn_fx_burst(fx_name: String, world_pos: Vector2) -> void:
 	fx.animation_finished.connect(fx.queue_free)
 
 
-func _update_boss_hazard(delta: float) -> void:
-	if not hazard_active or _any_modal_open():
-		return
-	hazard_timer -= delta
-	if hazard_timer <= 0.0:
-		var dist: float = player.global_position.distance_to(hazard_pos)
-		if dist <= 72.0:
-			cs.player_hp = maxi(10, cs.player_hp - 12)
-			player.call("add_camera_shake", 0.4)
-			_spawn_fx_burst("counter_amber", player.global_position + Vector2(0, -28))
-			show_toast("Trúng vùng chấn động của Boss (-12 HP)! Di chuyển để né vòng đỏ.")
-		else:
-			player_qi = mini(3, player_qi + 1)
-		hazard_pos = player.global_position + Vector2(randf_range(-45.0, 45.0), randf_range(-35.0, 35.0))
-		hazard_pos = hazard_pos.clamp(Vector2(180, 220), Vector2(1050, 600))
-		hazard_timer = 3.4
-		_refresh_boss_bars()
-	queue_redraw()
-
-
-func _draw() -> void:
-	if cs != null and cs.current_zone == "boss-arena" and hazard_active:
-		var pulse: float = clampf(1.0 - (hazard_timer / 3.4), 0.2, 1.0)
-		draw_circle(hazard_pos, 72.0, Color(0.92, 0.22, 0.18, 0.18 + 0.22 * pulse))
-		draw_arc(hazard_pos, 72.0, 0.0, TAU, 40, Color(1.0, 0.35, 0.22, 0.85), 3.0)
-
-
 func _any_modal_open() -> bool:
 	return (
 		(lobby_modal != null and lobby_modal.visible)
 		or (peer_modal != null and peer_modal.visible)
-		or (burn_modal != null and burn_modal.visible)
 		or (menu_modal != null and menu_modal.visible)
 		or (npc_modal != null and npc_modal.visible)
-		or (hero_modal != null and hero_modal.visible)
-		or (boss_quiz_modal != null and boss_quiz_modal.visible)
+		or (quiz_modal != null and quiz_modal.visible)
 		or (victory_modal != null and victory_modal.visible)
 	)
 
 
 func _close_all_modals() -> void:
-	for m in [lobby_modal, peer_modal, burn_modal, menu_modal, npc_modal, hero_modal, boss_quiz_modal, victory_modal]:
+	for m in [lobby_modal, peer_modal, menu_modal, npc_modal, quiz_modal, victory_modal]:
 		if m != null:
 			m.visible = false
 	_vietsub_typing = false
@@ -678,10 +626,10 @@ func _make_frame_texture_style(ui_filename: String, margin_h: float = 46.0, marg
 			sbt.texture_margin_right = margin_h
 			sbt.texture_margin_top = margin_v
 			sbt.texture_margin_bottom = margin_v
-			sbt.content_margin_left = margin_h - 4.0
-			sbt.content_margin_right = margin_h - 4.0
-			sbt.content_margin_top = margin_v - 4.0
-			sbt.content_margin_bottom = margin_v - 4.0
+			sbt.content_margin_left = margin_h - 2.0
+			sbt.content_margin_right = margin_h - 2.0
+			sbt.content_margin_top = margin_v - 2.0
+			sbt.content_margin_bottom = margin_v - 2.0
 			return sbt
 	return _make_card_style(fallback_bg, Color(0.88, 0.68, 0.34))
 
@@ -699,29 +647,29 @@ func _make_card_style(bg: Color, border: Color) -> StyleBoxFlat:
 	return sb
 
 
-func _style_btn(btn: Button, primary: bool = false) -> void:
-	var bg: Color = Color(0.14, 0.52, 0.45, 0.96) if primary else Color(0.20, 0.15, 0.12, 0.94)
-	var bd: Color = Color(0.95, 0.76, 0.36) if primary else Color(0.62, 0.48, 0.32)
+func _style_btn(btn: Button, primary: bool = false, font_px: int = 17) -> void:
+	var bg: Color = Color(0.13, 0.54, 0.46, 0.97) if primary else Color(0.21, 0.15, 0.12, 0.95)
+	var bd: Color = Color(0.97, 0.79, 0.38) if primary else Color(0.68, 0.53, 0.35)
 	var sb_n: StyleBoxFlat = _make_card_style(bg, bd)
-	sb_n.content_margin_left = 10
-	sb_n.content_margin_right = 10
-	sb_n.content_margin_top = 7
-	sb_n.content_margin_bottom = 7
+	sb_n.content_margin_left = 12
+	sb_n.content_margin_right = 12
+	sb_n.content_margin_top = 8
+	sb_n.content_margin_bottom = 8
 	var sb_h: StyleBoxFlat = _make_card_style(bg.lightened(0.1), bd)
-	sb_h.content_margin_left = 10
-	sb_h.content_margin_right = 10
-	sb_h.content_margin_top = 7
-	sb_h.content_margin_bottom = 7
+	sb_h.content_margin_left = 12
+	sb_h.content_margin_right = 12
+	sb_h.content_margin_top = 8
+	sb_h.content_margin_bottom = 8
 	var sb_p: StyleBoxFlat = _make_card_style(bg.darkened(0.12), bd)
-	sb_p.content_margin_left = 10
-	sb_p.content_margin_right = 10
-	sb_p.content_margin_top = 7
-	sb_p.content_margin_bottom = 7
+	sb_p.content_margin_left = 12
+	sb_p.content_margin_right = 12
+	sb_p.content_margin_top = 8
+	sb_p.content_margin_bottom = 8
 	btn.add_theme_stylebox_override("normal", sb_n)
 	btn.add_theme_stylebox_override("hover", sb_h)
 	btn.add_theme_stylebox_override("pressed", sb_p)
-	btn.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
-	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_color_override("font_color", Color(0.99, 0.97, 0.92))
+	btn.add_theme_font_size_override("font_size", font_px)
 
 
 func _load_hero_portrait_icon(slug: String) -> Texture2D:
@@ -740,23 +688,23 @@ func _load_hero_portrait_icon(slug: String) -> Texture2D:
 
 
 func _build_in_engine_hud() -> void:
-	# 1. Thanh HUD Gỗ-Đồng trên đỉnh màn hình
+	# 1. Thanh Đỉnh Tinh Gọn — Chữ lớn 17px, Quầy Nước 1 chạm, KHÔNG còn nút đồng hồ trùng lặp
 	var top_bar := PanelContainer.new()
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_left = 10
 	top_bar.offset_top = 8
 	top_bar.offset_right = -10
-	top_bar.offset_bottom = 62
-	top_bar.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.10, 0.08, 0.93), Color(0.76, 0.58, 0.30)))
+	top_bar.offset_bottom = 68
+	top_bar.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.10, 0.08, 0.95), Color(0.80, 0.62, 0.32)))
 	hud_layer.add_child(top_bar)
 
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 6)
+	top_row.add_theme_constant_override("separation", 8)
 	top_bar.add_child(top_row)
 
 	btn_lobby_channel = Button.new()
-	btn_lobby_channel.text = "Sảnh & Kênh"
-	_style_btn(btn_lobby_channel, false)
+	btn_lobby_channel.text = "Kênh #01"
+	_style_btn(btn_lobby_channel, false, 16)
 	btn_lobby_channel.pressed.connect(func() -> void:
 		_close_all_modals()
 		_draft_lobby_hero = cs.hero_id
@@ -768,7 +716,7 @@ func _build_in_engine_hud() -> void:
 
 	btn_mic = Button.new()
 	btn_mic.text = "Mic: Tắt"
-	_style_btn(btn_mic, false)
+	_style_btn(btn_mic, false, 16)
 	btn_mic.pressed.connect(func() -> void:
 		cs.request_or_toggle_mic()
 	)
@@ -778,19 +726,20 @@ func _build_in_engine_hud() -> void:
 	lbl_stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_stats.clip_text = true
 	lbl_stats.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	lbl_stats.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
-	lbl_stats.add_theme_font_size_override("font_size", 13)
+	lbl_stats.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
+	lbl_stats.add_theme_font_size_override("font_size", 17)
 	top_row.add_child(lbl_stats)
 
-	lbl_clock_pill = Button.new()
-	_style_btn(lbl_clock_pill, true)
-	lbl_clock_pill.pressed.connect(_on_clock_pill_pressed)
-	top_row.add_child(lbl_clock_pill)
+	btn_quick_shop = Button.new()
+	btn_quick_shop.text = "Quầy Nước"
+	_style_btn(btn_quick_shop, true, 16)
+	btn_quick_shop.pressed.connect(_open_menu_modal)
+	top_row.add_child(btn_quick_shop)
 
-	for z_key in ["cafe-main", "solo-study-room", "group-study-room", "boss-arena"]:
+	for z_key in ["cafe-main", "solo-study-room", "group-study-room"]:
 		var zb := Button.new()
 		zb.text = str(ZONE_TITLES[z_key])
-		_style_btn(zb, z_key == "boss-arena")
+		_style_btn(zb, z_key == "solo-study-room", 16)
 		var captured_zone: String = z_key
 		zb.pressed.connect(func() -> void:
 			_close_all_modals()
@@ -798,7 +747,7 @@ func _build_in_engine_hud() -> void:
 		)
 		top_row.add_child(zb)
 
-	# 2. Canvas vẽ Joystick bên trái dưới + Thanh Chat Bong bóng ở giữa dưới + nút Tương tác bên phải dưới
+	# 2. Joystick + Thanh Chat Sảnh Quán gọn sạch + Nút Ngữ Cảnh lớn góc phải
 	joy_canvas = Control.new()
 	joy_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	joy_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -812,62 +761,63 @@ func _build_in_engine_hud() -> void:
 	btn_action.anchor_top = 1.0
 	btn_action.anchor_right = 1.0
 	btn_action.anchor_bottom = 1.0
-	btn_action.offset_left = -255
-	btn_action.offset_top = -72
+	btn_action.offset_left = -280
+	btn_action.offset_top = -74
 	btn_action.offset_right = -14
 	btn_action.offset_bottom = -14
-	_style_btn(btn_action, true)
+	_style_btn(btn_action, true, 18)
 	btn_action.pressed.connect(_trigger_context_action)
 	hud_layer.add_child(btn_action)
 
-	# 3. Boss Combat HUD (chỉ hiện khi ở boss-arena)
-	_build_boss_hud()
+	# 3. Bảng Đồng Hồ Pixel Tập Trung (chỉ mở trong Phòng Tập Trung) & Bảng Thách Đấu Nhóm
+	_build_focus_room_pixel_clock_panel()
+	_build_group_challenge_hud()
 
-	# 4. Sảnh Chờ (Lobby) + các bảng tương tác RPG ngay trong Godot
-	_build_burn_clock_modal()
+	# 4. Các hộp thoại chữ lớn rõ nét
 	_build_menu_order_modal()
 	_build_npc_dialogue_modal()
-	_build_hero_picker_modal()
-	_build_boss_quiz_modal()
+	_build_diagnostic_quiz_modal()
 	_build_victory_banner_modal()
 	_build_peer_social_modal()
 	_build_startup_lobby_modal()
 
-	# 5. Toast thông báo gọn giữa màn hình
+	# 5. Toast thông báo chữ to 17px
 	toast_panel = PanelContainer.new()
 	toast_panel.visible = false
-	toast_panel.anchor_left = 0.25
-	toast_panel.anchor_right = 0.75
+	toast_panel.anchor_left = 0.22
+	toast_panel.anchor_right = 0.78
 	toast_panel.anchor_top = 0.11
-	toast_panel.anchor_bottom = 0.18
-	toast_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.28, 0.25, 0.96), Color(0.96, 0.80, 0.36)))
+	toast_panel.anchor_bottom = 0.19
+	toast_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.30, 0.26, 0.97), Color(0.97, 0.81, 0.38)))
 	toast_label = Label.new()
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	toast_label.add_theme_color_override("font_color", Color(1, 0.98, 0.9))
+	toast_label.add_theme_font_size_override("font_size", 17)
+	toast_label.add_theme_color_override("font_color", Color(1, 0.98, 0.92))
 	toast_panel.add_child(toast_label)
 	hud_layer.add_child(toast_panel)
 
 
 func _build_bottom_chat_bar() -> void:
 	chat_bar = PanelContainer.new()
-	chat_bar.anchor_left = 0.22
-	chat_bar.anchor_right = 0.76
+	chat_bar.anchor_left = 0.21
+	chat_bar.anchor_right = 0.75
 	chat_bar.anchor_top = 1.0
 	chat_bar.anchor_bottom = 1.0
-	chat_bar.offset_top = -64
+	chat_bar.offset_top = -68
 	chat_bar.offset_bottom = -12
-	chat_bar.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.10, 0.08, 0.90), Color(0.68, 0.52, 0.28)))
+	chat_bar.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.10, 0.08, 0.92), Color(0.70, 0.54, 0.30)))
 	hud_layer.add_child(chat_bar)
 
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 6)
+	hb.add_theme_constant_override("separation", 8)
 	chat_bar.add_child(hb)
 
 	input_cafe_chat = LineEdit.new()
-	input_cafe_chat.placeholder_text = "Nhắn bong bóng chat cùng các bạn trong quán..."
+	input_cafe_chat.placeholder_text = "Nhắn trao đổi bài tập cùng các bạn trong quán..."
 	input_cafe_chat.max_length = 90
 	input_cafe_chat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	input_cafe_chat.add_theme_font_size_override("font_size", 17)
 	input_cafe_chat.text_submitted.connect(func(_txt: String) -> void:
 		_submit_cafe_chat()
 	)
@@ -875,17 +825,9 @@ func _build_bottom_chat_bar() -> void:
 
 	var btn_send_chat := Button.new()
 	btn_send_chat.text = "Gửi Chat"
-	_style_btn(btn_send_chat, true)
+	_style_btn(btn_send_chat, true, 17)
 	btn_send_chat.pressed.connect(_submit_cafe_chat)
 	hb.add_child(btn_send_chat)
-
-	var btn_quick := Button.new()
-	btn_quick.text = "Cùng đốt 25p!"
-	_style_btn(btn_quick, false)
-	btn_quick.pressed.connect(func() -> void:
-		cs.send_cafe_chat("Mình vừa ngồi bàn Đốt giờ 25 phút, ai học chung không?")
-	)
-	hb.add_child(btn_quick)
 
 
 func _submit_cafe_chat() -> void:
@@ -899,43 +841,176 @@ func _submit_cafe_chat() -> void:
 	cs.send_cafe_chat(txt)
 
 
+func _build_focus_room_pixel_clock_panel() -> void:
+	# Bảng điều khiển Phòng Tập Trung: Đồng hồ Pixel lớn + Số đếm 34px + Vòng lặp 3 bước MindClock rõ ràng
+	focus_room_panel = PanelContainer.new()
+	focus_room_panel.visible = false
+	focus_room_panel.anchor_left = 0.02
+	focus_room_panel.anchor_right = 0.43
+	focus_room_panel.anchor_top = 0.12
+	focus_room_panel.anchor_bottom = 0.72
+	focus_room_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.12, 0.15, 0.20, 0.96), Color(0.94, 0.76, 0.36)))
+	hud_layer.add_child(focus_room_panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	focus_room_panel.add_child(vb)
+
+	var title := Label.new()
+	title.text = "ĐỒNG HỒ TẬP TRUNG MINDCLOCK"
+	title.add_theme_font_size_override("font_size", 21)
+	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
+	vb.add_child(title)
+
+	# Hàng hiển thị Đồng hồ Pixel cỡ lớn (1.15x) + Số đếm ngược 34px cực rõ
+	var clock_row := HBoxContainer.new()
+	clock_row.add_theme_constant_override("separation", 16)
+	vb.add_child(clock_row)
+
+	var clock_box := PanelContainer.new()
+	clock_box.custom_minimum_size = Vector2(104, 96)
+	clock_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.18, 0.23, 0.30, 0.96), Color(0.45, 0.82, 0.74)))
+	clock_row.add_child(clock_box)
+
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(80, 76)
+	clock_box.add_child(holder)
+
+	hud_pixel_clock_sprite = AnimatedSprite2D.new()
+	hud_pixel_clock_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hud_pixel_clock_sprite.position = Vector2(40, 40)
+	hud_pixel_clock_sprite.scale = Vector2(0.95, 0.95)
+	holder.add_child(hud_pixel_clock_sprite)
+
+	var timer_col := VBoxContainer.new()
+	timer_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clock_row.add_child(timer_col)
+
+	lbl_focus_big_timer = Label.new()
+	lbl_focus_big_timer.text = "25:00"
+	lbl_focus_big_timer.add_theme_font_size_override("font_size", 34)
+	lbl_focus_big_timer.add_theme_color_override("font_color", Color(0.52, 0.98, 0.88))
+	timer_col.add_child(lbl_focus_big_timer)
+
+	lbl_focus_step_guide = Label.new()
+	lbl_focus_step_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_focus_step_guide.add_theme_font_size_override("font_size", 16)
+	lbl_focus_step_guide.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
+	timer_col.add_child(lbl_focus_step_guide)
+
+	# Bước 1: Chọn môn đang ôn
+	var subj_row := HBoxContainer.new()
+	subj_row.add_theme_constant_override("separation", 6)
+	vb.add_child(subj_row)
+	for scode in ["TOAN", "VAT_LY", "HOA_HOC", "TIENG_ANH"]:
+		var sb := Button.new()
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb.text = CafeStateModel.subject_label_vi(scode)
+		_style_btn(sb, scode == cs.burn_subject, 16)
+		var captured_s: String = scode
+		sb.pressed.connect(func() -> void:
+			cs.burn_subject = captured_s
+			_refresh_hud_labels()
+			show_toast("Đã chọn ôn môn %s (%s)." % [CafeStateModel.subject_label_vi(captured_s), cs.grade_level])
+		)
+		subj_row.add_child(sb)
+
+	# Đổi mẫu Đồng hồ Pixel (Bình Minh / Pomodoro / Chuyên Sâu)
+	var skin_row := HBoxContainer.new()
+	skin_row.add_theme_constant_override("separation", 6)
+	vb.add_child(skin_row)
+	for sk in [
+		{"id": "alarm_teal", "label": "Mẫu Bình Minh"},
+		{"id": "pomodoro_rose", "label": "Mẫu Pomodoro"},
+		{"id": "deep_gold", "label": "Mẫu Vàng Cổ"},
+	]:
+		var sk_b := Button.new()
+		sk_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sk_b.text = str(sk["label"])
+		_style_btn(sk_b, false, 15)
+		var sid: String = str(sk["id"])
+		sk_b.pressed.connect(func() -> void:
+			cs.burn_clock_skin = sid
+			_sync_desk_visuals()
+		)
+		skin_row.add_child(sk_b)
+
+	# Bước 2: Bấm thời lượng chạy Đồng hồ Pixel
+	var dur_row := HBoxContainer.new()
+	dur_row.add_theme_constant_override("separation", 6)
+	vb.add_child(dur_row)
+	for mins in [15, 25, 45]:
+		var db := Button.new()
+		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		db.text = "Chạy %d phút" % mins
+		_style_btn(db, mins == 25, 16)
+		var m_cap: int = mins
+		db.pressed.connect(func() -> void:
+			cs.start_burn_clock(m_cap, cs.burn_clock_skin, cs.burn_subject, "Ôn %s" % CafeStateModel.subject_label_vi(cs.burn_subject))
+			player.call("set_sitting_study", true, study_seat_pos + Vector2(0, 26))
+			show_toast("Đồng hồ Pixel %d phút bắt đầu chạy! Xong phiên nhớ chốt 3 câu kiểm tra." % m_cap)
+		)
+		dur_row.add_child(db)
+
+	# Bước 3: Tạm dừng hoặc Chốt 3 câu kiểm tra phát hiện lỗi sai nhận Xu
+	var act_row := HBoxContainer.new()
+	act_row.add_theme_constant_override("separation", 8)
+	vb.add_child(act_row)
+
+	var btn_pause := Button.new()
+	btn_pause.text = "Tạm dừng"
+	_style_btn(btn_pause, false, 16)
+	btn_pause.pressed.connect(func() -> void:
+		cs.toggle_pause_burn_clock()
+	)
+	act_row.add_child(btn_pause)
+
+	btn_focus_finish_quiz = Button.new()
+	btn_focus_finish_quiz.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_focus_finish_quiz.text = "Bước 3: Chốt 3 Câu & Sửa Lỗi (+Xu)"
+	_style_btn(btn_focus_finish_quiz, true, 16)
+	btn_focus_finish_quiz.pressed.connect(func() -> void:
+		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
+	)
+	act_row.add_child(btn_focus_finish_quiz)
+
+
 func _build_startup_lobby_modal() -> void:
 	lobby_modal = PanelContainer.new()
 	lobby_modal.visible = false
-	lobby_modal.anchor_left = 0.09
-	lobby_modal.anchor_right = 0.91
-	lobby_modal.anchor_top = 0.08
-	lobby_modal.anchor_bottom = 0.91
+	lobby_modal.anchor_left = 0.07
+	lobby_modal.anchor_right = 0.93
+	lobby_modal.anchor_top = 0.09
+	lobby_modal.anchor_bottom = 0.92
 	lobby_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.09, 0.07, 0.98), Color(0.95, 0.76, 0.36)))
 	hud_layer.add_child(lobby_modal)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 10)
 	lobby_modal.add_child(vb)
 
 	var title := Label.new()
-	title.text = "SẢNH CHỜ MINDCLOCK CAFE — CHỌN NHÂN VẬT & KÊNH QUÁN"
+	title.text = "SẢNH CHỜ MINDCLOCK — CHỌN NHÂN VẬT & KÊNH HỌC NHÓM"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_font_size_override("font_size", 23)
 	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
 	vb.add_child(title)
 
 	lbl_lobby_selected = Label.new()
 	lbl_lobby_selected.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_lobby_selected.add_theme_color_override("font_color", Color(0.86, 0.98, 0.92))
-	lbl_lobby_selected.add_theme_font_size_override("font_size", 14)
+	lbl_lobby_selected.add_theme_font_size_override("font_size", 17)
 	vb.add_child(lbl_lobby_selected)
 
-	# Hàng chọn Kênh Quán (World Channel Sharding 24 người/kênh + Nhảy kênh bạn bè)
 	var ch_row := HBoxContainer.new()
 	ch_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	ch_row.add_theme_constant_override("separation", 8)
+	ch_row.add_theme_constant_override("separation", 10)
 	vb.add_child(ch_row)
 	for ch in CafeStateModel.WORLD_CHANNELS:
 		var cb := Button.new()
-		cb.custom_minimum_size = Vector2(280, 48)
+		cb.custom_minimum_size = Vector2(310, 58)
 		cb.text = "%s\n%s" % [str(ch["label"]), str(ch["desc"])]
-		_style_btn(cb, str(ch["id"]) == "channel_01")
+		_style_btn(cb, str(ch["id"]) == "channel_01", 16)
 		var cid: String = str(ch["id"])
 		cb.pressed.connect(func() -> void:
 			_draft_lobby_channel = cid
@@ -943,16 +1018,15 @@ func _build_startup_lobby_modal() -> void:
 		)
 		ch_row.add_child(cb)
 
-	# Lưới chọn 14 Nhân vật có hình Sprite thực & tên môn tiếng Việt chuẩn
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(scroll)
 
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(grid)
 
 	for h in CafeStateModel.HERO_ROSTER:
@@ -960,13 +1034,14 @@ func _build_startup_lobby_modal() -> void:
 		var hname: String = str(h["name"])
 		var subj_vi: String = CafeStateModel.subject_label_vi(str(h["subject"]))
 		var hb := Button.new()
-		hb.custom_minimum_size = Vector2(232, 58)
-		hb.text = "%s\n%s · %s" % [hname, str(h["role"]), subj_vi]
+		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.custom_minimum_size = Vector2(280, 64)
+		hb.text = "%s · %s (%s)" % [hname, str(h["role"]), subj_vi]
 		var portrait: Texture2D = _load_hero_portrait_icon(hid)
 		if portrait != null:
 			hb.icon = portrait
 			hb.expand_icon = true
-		_style_btn(hb, hid == _draft_lobby_hero)
+		_style_btn(hb, hid == _draft_lobby_hero, 16)
 		hb.pressed.connect(func() -> void:
 			_draft_lobby_hero = hid
 			_refresh_lobby_selection_label()
@@ -975,13 +1050,12 @@ func _build_startup_lobby_modal() -> void:
 
 	var enter_row := HBoxContainer.new()
 	enter_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	enter_row.add_theme_constant_override("separation", 12)
 	vb.add_child(enter_row)
 
 	var btn_enter := Button.new()
-	btn_enter.custom_minimum_size = Vector2(360, 48)
-	btn_enter.text = "BƯỚC VÀO QUÁN HỌC BÀI NGAY"
-	_style_btn(btn_enter, true)
+	btn_enter.custom_minimum_size = Vector2(400, 54)
+	btn_enter.text = "VÀO KHÔNG GIAN HỌC TẬP NGAY"
+	_style_btn(btn_enter, true, 19)
 	btn_enter.pressed.connect(func() -> void:
 		enter_cafe_from_lobby(_draft_lobby_hero, _draft_lobby_channel)
 	)
@@ -1001,9 +1075,9 @@ func _refresh_lobby_selection_label() -> void:
 		if str(ch["id"]) == _draft_lobby_channel:
 			ch_name = str(ch["label"])
 			break
-	var net_tag: String = "Trực tuyến Thời gian thực" if cs.is_online_connected() else "Máy chủ Online sẵn sàng"
+	var net_tag: String = "Trực tuyến" if cs.is_online_connected() else "Máy chủ Online"
 	var count_val: int = int(cs.online_channel_counts.get(_draft_lobby_channel, cs.remote_peers.size() + 1))
-	lbl_lobby_selected.text = "%s · Nhân vật %s  |  %s (%d/24)  |  Ví chung: %d Xu · %d Sao" % [
+	lbl_lobby_selected.text = "%s · Nhân vật: %s  |  %s (%d/24)  |  Ví: %d Xu · %d Sao" % [
 		net_tag,
 		h_name,
 		ch_name,
@@ -1016,25 +1090,25 @@ func _refresh_lobby_selection_label() -> void:
 func _build_peer_social_modal() -> void:
 	peer_modal = PanelContainer.new()
 	peer_modal.visible = false
-	peer_modal.anchor_left = 0.28
-	peer_modal.anchor_right = 0.72
-	peer_modal.anchor_top = 0.22
-	peer_modal.anchor_bottom = 0.68
+	peer_modal.anchor_left = 0.26
+	peer_modal.anchor_right = 0.74
+	peer_modal.anchor_top = 0.20
+	peer_modal.anchor_bottom = 0.72
 	peer_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.11, 0.09, 0.98), Color(0.88, 0.68, 0.34)))
 	hud_layer.add_child(peer_modal)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 10)
 	peer_modal.add_child(vb)
 
 	lbl_peer_modal_title = Label.new()
-	lbl_peer_modal_title.add_theme_font_size_override("font_size", 18)
+	lbl_peer_modal_title.add_theme_font_size_override("font_size", 21)
 	lbl_peer_modal_title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.54))
 	vb.add_child(lbl_peer_modal_title)
 
 	var b_friend := Button.new()
 	b_friend.text = "Kết bạn học tập"
-	_style_btn(b_friend, true)
+	_style_btn(b_friend, true, 18)
 	b_friend.pressed.connect(func() -> void:
 		cs.send_peer_social_action("friend_invite", _selected_peer_id, _selected_peer_alias)
 		_close_all_modals()
@@ -1042,8 +1116,8 @@ func _build_peer_social_modal() -> void:
 	vb.add_child(b_friend)
 
 	var b_table := Button.new()
-	b_table.text = "Mời ngồi chung Bàn Đốt Giờ"
-	_style_btn(b_table, false)
+	b_table.text = "Mời cùng Thách Đấu Đề Nhóm"
+	_style_btn(b_table, false, 18)
 	b_table.pressed.connect(func() -> void:
 		cs.send_peer_social_action("table_invite", _selected_peer_id, _selected_peer_alias)
 		_close_all_modals()
@@ -1051,17 +1125,17 @@ func _build_peer_social_modal() -> void:
 	vb.add_child(b_table)
 
 	var b_hi := Button.new()
-	b_hi.text = "Nhắn chào hỏi riêng"
-	_style_btn(b_hi, false)
+	b_hi.text = "Nhắn hỏi bài riêng"
+	_style_btn(b_hi, false, 18)
 	b_hi.pressed.connect(func() -> void:
-		cs.send_peer_social_action("whisper", _selected_peer_id, _selected_peer_alias, "Chào cậu, cùng đốt giờ 25 phút nhé!")
+		cs.send_peer_social_action("whisper", _selected_peer_id, _selected_peer_alias, "Chào cậu, cùng ôn đề sửa lỗi sai nhé!")
 		_close_all_modals()
 	)
 	vb.add_child(b_hi)
 
 	btn_peer_mute = Button.new()
 	btn_peer_mute.text = "Tắt tiếng (Mute) người này"
-	_style_btn(btn_peer_mute, false)
+	_style_btn(btn_peer_mute, false, 18)
 	btn_peer_mute.pressed.connect(func() -> void:
 		cs.send_peer_social_action("mute_peer", _selected_peer_id, _selected_peer_alias)
 		_close_all_modals()
@@ -1070,7 +1144,7 @@ func _build_peer_social_modal() -> void:
 
 	var b_close := Button.new()
 	b_close.text = "Đóng"
-	_style_btn(b_close, false)
+	_style_btn(b_close, false, 17)
 	b_close.pressed.connect(_close_all_modals)
 	vb.add_child(b_close)
 
@@ -1093,46 +1167,41 @@ func _draw_joystick() -> void:
 	joy_canvas.draw_circle(joy_base_pos + joy_knob_offset, 24.0, Color(0.20, 0.68, 0.58, 0.92))
 
 
-func _on_clock_pill_pressed() -> void:
-	if cs.burn_completed_unclaimed:
-		cs.claim_burn_clock_reward()
-		player.call("trigger_action_pose", "cheer", 0.9)
-		_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
-	else:
-		_open_burn_clock_modal()
-
-
 func _refresh_hud_labels() -> void:
 	if btn_lobby_channel != null:
 		var short_ch: String = "#01" if cs.current_channel_id == "channel_01" else ("#02" if cs.current_channel_id == "channel_02" else "Bạn bè")
 		var online_n: int = cs.remote_peers.size() + 1
-		var status_dot: String = "Online" if cs.is_online_connected() else "Kênh"
-		btn_lobby_channel.text = "%s %s (%d/24)" % [status_dot, short_ch, online_n]
+		btn_lobby_channel.text = "Kênh %s (%d/24)" % [short_ch, online_n]
 	if btn_mic != null:
-		btn_mic.text = "Mic Bàn: Bật" if cs.mic_active else "Mic: Tắt"
-		_style_btn(btn_mic, cs.mic_active)
+		btn_mic.text = "Mic: Bật" if cs.mic_active else "Mic: Tắt"
+		_style_btn(btn_mic, cs.mic_active, 16)
+	if btn_quick_shop != null:
+		btn_quick_shop.text = "Quầy Nước (%d Xu)" % cs.coins
+	if lbl_menu_wallet_title != null:
+		lbl_menu_wallet_title.text = "QUẦY NƯỚC MINH BARISTA — VÍ HIỆN CÓ: %d XU" % cs.coins
 	if lbl_stats != null:
-		var star_txt: String = (" · %d Sao" % cs.stars) if cs.stars > 0 else ""
-		lbl_stats.text = "%s (%s) · %d Xu%s · Chuỗi %d ngày" % [
+		lbl_stats.text = "%s (%s) · Chuỗi %d ngày · Đã luyện %d câu" % [
 			cs.player_alias,
 			cs.grade_level,
-			cs.coins,
-			star_txt,
 			cs.streak,
+			cs.total_practiced_in_cafe,
 		]
 	_on_burn_clock_ticked(cs.burn_remaining_seconds, cs.burn_running, cs.burn_completed_unclaimed)
+	_refresh_group_challenge_banner()
 	_sync_desk_visuals()
 
 
 func _on_burn_clock_ticked(rem_sec: int, running: bool, completed: bool) -> void:
-	if lbl_clock_pill == null:
-		return
-	if completed:
-		lbl_clock_pill.text = "00:00 · Nhận +Xu!"
-	elif running:
-		lbl_clock_pill.text = "Đang đốt giờ %s" % cs.format_mmss(rem_sec)
-	else:
-		lbl_clock_pill.text = "Đồng hồ %s" % cs.format_mmss(rem_sec)
+	if lbl_focus_big_timer != null:
+		lbl_focus_big_timer.text = "00:00" if completed else cs.format_mmss(rem_sec)
+	if lbl_focus_step_guide != null:
+		var subj_vi: String = CafeStateModel.subject_label_vi(cs.burn_subject)
+		if completed:
+			lbl_focus_step_guide.text = "Đã hết giờ! Bấm Bước 3 để làm 3 câu %s & nhận +Xu." % subj_vi
+		elif running:
+			lbl_focus_step_guide.text = "Bước 2: Đang tập trung môn %s (%s)..." % [subj_vi, cs.grade_level]
+		else:
+			lbl_focus_step_guide.text = "Bước 1: Chọn môn (%s) & bấm 15/25/45 phút để chạy Đồng hồ Pixel." % subj_vi
 	_sync_desk_visuals()
 
 
@@ -1141,134 +1210,63 @@ func show_toast(msg: String) -> void:
 		return
 	toast_label.text = msg
 	toast_panel.visible = true
-	toast_timer = 3.2
-
-
-func _build_burn_clock_modal() -> void:
-	burn_modal = _create_centered_modal()
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	burn_modal.add_child(vb)
-
-	var title := Label.new()
-	title.text = "Bàn Học & Đồng hồ Đốt giờ (+15..40 Xu thật)"
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.56))
-	vb.add_child(title)
-
-	var sub := Label.new()
-	sub.text = "Chọn thời lượng và mẫu đồng hồ đặt trên mặt bàn. Khi về 00:00 bạn nhận ngay +15 đến +40 Xu vào Ví Chung."
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(sub)
-
-	var dur_row := HBoxContainer.new()
-	dur_row.add_theme_constant_override("separation", 8)
-	vb.add_child(dur_row)
-	for mins in [15, 25, 45, 60]:
-		var b := Button.new()
-		b.text = "Bắt đầu %d phút" % mins
-		_style_btn(b, mins == 25)
-		var captured_m: int = mins
-		b.pressed.connect(func() -> void:
-			cs.start_burn_clock(captured_m, cs.burn_clock_skin, cs.burn_subject, "Tập trung giải đề THPT")
-			if cs.current_zone != "boss-arena":
-				player.call("set_sitting_study", true, study_seat_pos + Vector2(0, 22))
-			_close_all_modals()
-			show_toast("Đã đặt Đồng hồ Đốt giờ %d phút trên mặt bàn!" % captured_m)
-		)
-		dur_row.add_child(b)
-
-	var skin_row := HBoxContainer.new()
-	skin_row.add_theme_constant_override("separation", 8)
-	vb.add_child(skin_row)
-	var skins: Array[Dictionary] = [
-		{"id": "alarm_teal", "label": "Đồng hồ Bình Minh"},
-		{"id": "pomodoro_rose", "label": "Đồng hồ Pomodoro"},
-		{"id": "deep_gold", "label": "Đồng hồ Chuyên Sâu"},
-	]
-	for sk in skins:
-		var sb := Button.new()
-		sb.text = str(sk["label"])
-		_style_btn(sb, false)
-		var sid: String = str(sk["id"])
-		sb.pressed.connect(func() -> void:
-			cs.burn_clock_skin = sid
-			_sync_desk_visuals()
-			show_toast("Đã đổi mẫu %s trên bàn học." % str(sk["label"]))
-		)
-		skin_row.add_child(sb)
-
-	var ctrl_row := HBoxContainer.new()
-	ctrl_row.add_theme_constant_override("separation", 8)
-	vb.add_child(ctrl_row)
-
-	var btn_pause := Button.new()
-	btn_pause.text = "Tạm dừng / Tiếp tục"
-	_style_btn(btn_pause, false)
-	btn_pause.pressed.connect(func() -> void:
-		cs.toggle_pause_burn_clock()
-		_close_all_modals()
-	)
-	ctrl_row.add_child(btn_pause)
-
-	var btn_close := Button.new()
-	btn_close.text = "Đóng"
-	_style_btn(btn_close, false)
-	btn_close.pressed.connect(_close_all_modals)
-	ctrl_row.add_child(btn_close)
-
-
-func _open_burn_clock_modal() -> void:
-	_close_all_modals()
-	burn_modal.visible = true
+	toast_timer = 3.4
 
 
 func _build_menu_order_modal() -> void:
+	# Bảng Quầy Nước 1 chạm — chữ lớn 18px cực dễ nhìn & mua ngay
 	menu_modal = PanelContainer.new()
 	menu_modal.visible = false
-	menu_modal.anchor_left = 0.14
-	menu_modal.anchor_right = 0.86
-	menu_modal.anchor_top = 0.10
-	menu_modal.anchor_bottom = 0.84
-	menu_modal.add_theme_stylebox_override("panel", _make_frame_texture_style("menu-order-board-frame.png", 46.0, 36.0, Color(0.14, 0.18, 0.16, 0.97)))
+	menu_modal.anchor_left = 0.10
+	menu_modal.anchor_right = 0.90
+	menu_modal.anchor_top = 0.11
+	menu_modal.anchor_bottom = 0.87
+	menu_modal.add_theme_stylebox_override("panel", _make_frame_texture_style("menu-order-board-frame.png", 46.0, 36.0, Color(0.14, 0.18, 0.16, 0.98)))
 	hud_layer.add_child(menu_modal)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 10)
 	menu_modal.add_child(vb)
 
-	var title := Label.new()
-	title.text = "BẢNG THỰC ĐƠN — QUẦY MINH BARISTA"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 19)
-	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.54))
-	vb.add_child(title)
+	lbl_menu_wallet_title = Label.new()
+	lbl_menu_wallet_title.text = "QUẦY NƯỚC MINH BARISTA — VÍ HIỆN CÓ: 30 XU"
+	lbl_menu_wallet_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_menu_wallet_title.add_theme_font_size_override("font_size", 22)
+	lbl_menu_wallet_title.add_theme_color_override("font_color", Color(1.0, 0.91, 0.54))
+	vb.add_child(lbl_menu_wallet_title)
+
+	var hint_lbl := Label.new()
+	hint_lbl.text = "Chạm 1 lần vào món bất kỳ để mua ngay & bày lên góc bàn học của bạn:"
+	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_lbl.add_theme_font_size_override("font_size", 16)
+	hint_lbl.add_theme_color_override("font_color", Color(0.90, 0.96, 0.92))
+	vb.add_child(hint_lbl)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 10)
 	vb.add_child(grid)
 
-	var card_style: StyleBox = _make_frame_texture_style("order-card-frame.png", 18.0, 14.0, Color(0.20, 0.15, 0.12, 0.95))
+	var card_style: StyleBox = _make_frame_texture_style("order-card-frame.png", 18.0, 14.0, Color(0.92, 0.84, 0.70, 0.98))
 	for item in CafeStateModel.MENU_ITEMS:
 		var item_btn := Button.new()
 		item_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		item_btn.custom_minimum_size = Vector2(260, 58)
-		item_btn.text = "%s (%d Xu)\n%s" % [str(item["name"]), int(item["cost"]), str(item["desc"])]
+		item_btn.custom_minimum_size = Vector2(300, 74)
+		item_btn.text = "%s — %d Xu\n%s" % [str(item["name"]), int(item["cost"]), str(item["desc"])]
 		var icon_path: String = "res://assets/cafe_v2/items/%s.png" % str(item["id"])
 		if ResourceLoader.exists(icon_path):
 			item_btn.icon = load(icon_path)
 			item_btn.expand_icon = true
-		_style_btn(item_btn, false)
+		_style_btn(item_btn, false, 17)
 		item_btn.add_theme_stylebox_override("normal", card_style)
 		item_btn.add_theme_stylebox_override("hover", card_style)
 		item_btn.add_theme_stylebox_override("pressed", card_style)
-		item_btn.add_theme_color_override("font_color", Color(0.18, 0.11, 0.06))
-		item_btn.add_theme_color_override("font_hover_color", Color(0.10, 0.06, 0.03))
-		item_btn.add_theme_color_override("font_pressed_color", Color(0.10, 0.06, 0.03))
-		item_btn.add_theme_color_override("font_focus_color", Color(0.18, 0.11, 0.06))
+		item_btn.add_theme_color_override("font_color", Color(0.16, 0.09, 0.04))
+		item_btn.add_theme_color_override("font_hover_color", Color(0.08, 0.04, 0.02))
+		item_btn.add_theme_color_override("font_pressed_color", Color(0.08, 0.04, 0.02))
+		item_btn.add_theme_color_override("font_focus_color", Color(0.16, 0.09, 0.04))
 		var iid: String = str(item["id"])
 		item_btn.pressed.connect(func() -> void:
 			if cs.order_menu_item(iid):
@@ -1281,40 +1279,42 @@ func _build_menu_order_modal() -> void:
 
 	var menu_footer := HBoxContainer.new()
 	menu_footer.alignment = BoxContainer.ALIGNMENT_CENTER
-	menu_footer.add_theme_constant_override("separation", 10)
+	menu_footer.add_theme_constant_override("separation", 12)
 	vb.add_child(menu_footer)
 
 	var talk_barista_b := Button.new()
 	talk_barista_b.text = "Trò chuyện cùng Minh Barista"
-	_style_btn(talk_barista_b, true)
+	_style_btn(talk_barista_b, true, 17)
 	talk_barista_b.pressed.connect(func() -> void:
 		for n in spawned_npcs:
 			if is_instance_valid(n) and str(n.get("npc_slug")) == "minh-barista":
 				_open_npc_chat_direct(n)
 				return
+		_close_all_modals()
 	)
 	menu_footer.add_child(talk_barista_b)
 
 	var close_b := Button.new()
-	close_b.text = "Đóng bảng Thực đơn"
-	_style_btn(close_b, false)
+	close_b.text = "Đóng Quầy Nước"
+	_style_btn(close_b, false, 17)
 	close_b.pressed.connect(_close_all_modals)
 	menu_footer.add_child(close_b)
 
 
 func _open_menu_modal() -> void:
 	_close_all_modals()
+	if lbl_menu_wallet_title != null:
+		lbl_menu_wallet_title.text = "QUẦY NƯỚC MINH BARISTA — VÍ HIỆN CÓ: %d XU" % cs.coins
 	_play_cafe_audio("npc_chimes/chime_minh_barista.wav", sfx_chime_player)
 	menu_modal.visible = true
 
 
 func _build_npc_dialogue_modal() -> void:
-	# Hộp thoại RPG chuẩn gắn khung vẽ thật dialogue-box-frame.png ở nửa dưới màn hình
 	npc_modal = PanelContainer.new()
 	npc_modal.visible = false
-	npc_modal.anchor_left = 0.07
-	npc_modal.anchor_right = 0.93
-	npc_modal.anchor_top = 0.45
+	npc_modal.anchor_left = 0.06
+	npc_modal.anchor_right = 0.94
+	npc_modal.anchor_top = 0.40
 	npc_modal.anchor_bottom = 0.95
 	npc_modal.add_theme_stylebox_override("panel", _make_frame_texture_style("dialogue-box-frame.png", 44.0, 30.0, Color(0.08, 0.11, 0.18, 0.98)))
 	hud_layer.add_child(npc_modal)
@@ -1323,26 +1323,24 @@ func _build_npc_dialogue_modal() -> void:
 	root_hb.add_theme_constant_override("separation", 14)
 	npc_modal.add_child(root_hb)
 
-	# Cột trái: Khung chân dung NPC cử động miệng talk/idle
 	var portrait_card := PanelContainer.new()
-	portrait_card.custom_minimum_size = Vector2(112, 118)
+	portrait_card.custom_minimum_size = Vector2(124, 132)
 	portrait_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	portrait_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.17, 0.25, 0.95), Color(0.92, 0.72, 0.34)))
 	root_hb.add_child(portrait_card)
 
 	var portrait_holder := Control.new()
-	portrait_holder.custom_minimum_size = Vector2(92, 98)
+	portrait_holder.custom_minimum_size = Vector2(102, 110)
 	portrait_card.add_child(portrait_holder)
 
 	npc_portrait_anim = AnimatedSprite2D.new()
-	npc_portrait_anim.position = Vector2(46, 58)
-	npc_portrait_anim.scale = Vector2(0.86, 0.86)
+	npc_portrait_anim.position = Vector2(51, 64)
+	npc_portrait_anim.scale = Vector2(0.92, 0.92)
 	portrait_holder.add_child(npc_portrait_anim)
 
-	# Cột phải: Tiêu đề + Vietsub chạy chữ + Chọn nhanh Môn/Boss + Hỏi AI bằng chữ hoặc Mic
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 8)
 	root_hb.add_child(vb)
 
 	var head_row := HBoxContainer.new()
@@ -1353,17 +1351,26 @@ func _build_npc_dialogue_modal() -> void:
 	lbl_npc_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_npc_title.clip_text = true
 	lbl_npc_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	lbl_npc_title.add_theme_font_size_override("font_size", 17)
-	lbl_npc_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.50))
+	lbl_npc_title.add_theme_font_size_override("font_size", 21)
+	lbl_npc_title.add_theme_color_override("font_color", Color(1.0, 0.89, 0.50))
 	head_row.add_child(lbl_npc_title)
+
+	btn_npc_role_boss = Button.new()
+	btn_npc_role_boss.text = "Luyện 3 câu Toán"
+	_style_btn(btn_npc_role_boss, true, 16)
+	btn_npc_role_boss.pressed.connect(func() -> void:
+		var scode: String = str(active_dialogue_npc.get("subject_code")) if active_dialogue_npc != null else cs.burn_subject
+		open_diagnostic_quiz_session("focus_check", scode)
+	)
+	head_row.add_child(btn_npc_role_boss)
 
 	btn_npc_voice_toggle = Button.new()
 	btn_npc_voice_toggle.text = "Giọng AI: Bật"
-	_style_btn(btn_npc_voice_toggle, true)
+	_style_btn(btn_npc_voice_toggle, false, 16)
 	btn_npc_voice_toggle.pressed.connect(func() -> void:
 		cs.voice_tts_enabled = not cs.voice_tts_enabled
 		btn_npc_voice_toggle.text = "Giọng AI: Bật" if cs.voice_tts_enabled else "Giọng AI: Tắt"
-		_style_btn(btn_npc_voice_toggle, cs.voice_tts_enabled)
+		_style_btn(btn_npc_voice_toggle, cs.voice_tts_enabled, 16)
 		if not cs.voice_tts_enabled:
 			cs.stop_npc_voice()
 		elif not _vietsub_full_text.is_empty():
@@ -1373,7 +1380,7 @@ func _build_npc_dialogue_modal() -> void:
 
 	var btn_skip_type := Button.new()
 	btn_skip_type.text = "Hiện đủ câu"
-	_style_btn(btn_skip_type, false)
+	_style_btn(btn_skip_type, false, 16)
 	btn_skip_type.pressed.connect(reveal_full_vietsub)
 	head_row.add_child(btn_skip_type)
 
@@ -1381,13 +1388,13 @@ func _build_npc_dialogue_modal() -> void:
 	lbl_npc_speech.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_npc_speech.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lbl_npc_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_npc_speech.custom_minimum_size = Vector2(420, 62)
-	lbl_npc_speech.add_theme_font_size_override("font_size", 14)
-	lbl_npc_speech.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
+	lbl_npc_speech.custom_minimum_size = Vector2(440, 74)
+	lbl_npc_speech.add_theme_font_size_override("font_size", 18)
+	lbl_npc_speech.add_theme_color_override("font_color", Color(0.97, 0.98, 1.0))
 	vb.add_child(lbl_npc_speech)
 
 	var starter_row := HBoxContainer.new()
-	starter_row.add_theme_constant_override("separation", 6)
+	starter_row.add_theme_constant_override("separation", 8)
 	vb.add_child(starter_row)
 	npc_starter_buttons.clear()
 	for _chip_i in range(3):
@@ -1395,7 +1402,7 @@ func _build_npc_dialogue_modal() -> void:
 		chip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip_btn.clip_text = true
 		chip_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_style_btn(chip_btn, false)
+		_style_btn(chip_btn, false, 16)
 		var idx_capture: int = _chip_i
 		chip_btn.pressed.connect(func() -> void:
 			_on_npc_starter_chip_pressed(idx_capture)
@@ -1403,37 +1410,14 @@ func _build_npc_dialogue_modal() -> void:
 		starter_row.add_child(chip_btn)
 		npc_starter_buttons.append(chip_btn)
 
-	var role_row := HBoxContainer.new()
-	role_row.add_theme_constant_override("separation", 8)
-	vb.add_child(role_row)
-
-	btn_npc_role_clock = Button.new()
-	btn_npc_role_clock.text = "Đặt đồng hồ môn Toán"
-	_style_btn(btn_npc_role_clock, false)
-	btn_npc_role_clock.pressed.connect(func() -> void:
-		if active_dialogue_npc != null:
-			var scode: String = str(active_dialogue_npc.get("subject_code"))
-			cs.burn_subject = scode
-			_open_burn_clock_modal()
-	)
-	role_row.add_child(btn_npc_role_clock)
-
-	btn_npc_role_boss = Button.new()
-	btn_npc_role_boss.text = "Đấu Boss AI (Toán)"
-	_style_btn(btn_npc_role_boss, false)
-	btn_npc_role_boss.pressed.connect(func() -> void:
-		_close_all_modals()
-		switch_zone("boss-arena")
-	)
-	role_row.add_child(btn_npc_role_boss)
-
 	var ask_row := HBoxContainer.new()
-	ask_row.add_theme_constant_override("separation", 6)
+	ask_row.add_theme_constant_override("separation", 8)
 	vb.add_child(ask_row)
 
 	input_npc_ask = LineEdit.new()
-	input_npc_ask.placeholder_text = "Nhập câu hỏi bài tập THPT hoặc bấm Hỏi bằng Mic..."
+	input_npc_ask.placeholder_text = "Nhập câu hỏi bài tập để phát hiện chỗ nhầm..."
 	input_npc_ask.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	input_npc_ask.add_theme_font_size_override("font_size", 17)
 	input_npc_ask.text_submitted.connect(func(_t: String) -> void:
 		_send_npc_question()
 	)
@@ -1441,7 +1425,7 @@ func _build_npc_dialogue_modal() -> void:
 
 	var btn_mic_ask := Button.new()
 	btn_mic_ask.text = "Hỏi bằng Mic"
-	_style_btn(btn_mic_ask, false)
+	_style_btn(btn_mic_ask, false, 16)
 	btn_mic_ask.pressed.connect(func() -> void:
 		cs.request_voice_question()
 	)
@@ -1449,13 +1433,13 @@ func _build_npc_dialogue_modal() -> void:
 
 	var btn_send := Button.new()
 	btn_send.text = "Hỏi Cố vấn"
-	_style_btn(btn_send, true)
+	_style_btn(btn_send, true, 17)
 	btn_send.pressed.connect(_send_npc_question)
 	ask_row.add_child(btn_send)
 
 	var btn_close := Button.new()
 	btn_close.text = "Đóng"
-	_style_btn(btn_close, false)
+	_style_btn(btn_close, false, 16)
 	btn_close.pressed.connect(_close_all_modals)
 	ask_row.add_child(btn_close)
 
@@ -1486,7 +1470,7 @@ func reveal_full_vietsub() -> void:
 func _tick_vietsub_typewriter(delta: float) -> void:
 	if not _vietsub_typing or lbl_npc_speech == null:
 		return
-	_vietsub_char_float += delta * 45.0
+	_vietsub_char_float += delta * 48.0
 	var shown: int = int(_vietsub_char_float)
 	var total_chars: int = _vietsub_full_text.length()
 	if shown >= total_chars:
@@ -1504,9 +1488,6 @@ func _interact_with_npc(npc: Node2D) -> void:
 	if kind == "barista":
 		_open_menu_modal()
 		return
-	if kind == "boss":
-		_open_boss_quiz_strike(1)
-		return
 	_open_npc_chat_direct(npc)
 
 
@@ -1518,10 +1499,8 @@ func _open_npc_chat_direct(npc: Node2D) -> void:
 	var subj_code: String = str(npc.get("subject_code"))
 	var subj_vi: String = CafeStateModel.subject_label_vi(subj_code)
 	lbl_npc_title.text = "%s · Cố vấn %s (%s)" % [str(npc.get("display_name")), subj_vi, cs.grade_level]
-	if btn_npc_role_clock != null:
-		btn_npc_role_clock.text = "Đặt đồng hồ môn %s" % subj_vi
 	if btn_npc_role_boss != null:
-		btn_npc_role_boss.text = "Đấu Boss AI (%s)" % subj_vi
+		btn_npc_role_boss.text = "Luyện 3 câu %s" % subj_vi
 
 	var chips: Array = NPC_STARTER_CHIPS.get(slug, NPC_STARTER_CHIPS["thay-kien-toan"])
 	for i in range(npc_starter_buttons.size()):
@@ -1559,10 +1538,10 @@ func _on_npc_starter_chip_pressed(chip_idx: int) -> void:
 	_send_npc_question()
 
 
-func _local_smart_npc_reply(slug: String, subj_vi: String, q_text: String) -> String:
+func _local_smart_npc_reply(_slug: String, subj_vi: String, q_text: String) -> String:
 	var lq: String = q_text.to_lower()
 	if lq.contains("buồn ngủ") or lq.contains("mất tập trung") or lq.contains("mệt"):
-		return "Đừng cố cày khi mắt đang díu lại nhé! Đứng dậy vươn vai 60 giây, uống ngụm nước mát rồi chỉ cam kết đốt gọn 15 phút cho 1 bài duy nhất thôi — đà tập trung sẽ quay lại ngay!"
+		return "Đừng cố cày khi mắt đang díu lại nhé! Đứng dậy vươn vai 60 giây, uống ngụm nước mát rồi sang Phòng Tập Trung chạy gọn 15 phút cho 1 chuyên đề duy nhất thôi — đà học sẽ quay lại ngay!"
 	if lq.contains("bayes") or lq.contains("xác suất"):
 		return "Với xác suất có điều kiện & Bayes (%s): đừng nhẩm chay! Hãy vẽ sơ đồ cây 2 nhánh (A và A ngang), nhân xác suất dọc từng nhánh tính P(B) toàn phần trước rồi mới lập tỉ số P(A|B) nhé." % cs.grade_level
 	if lq.contains("tiệm cận"):
@@ -1577,9 +1556,9 @@ func _local_smart_npc_reply(slug: String, subj_vi: String, q_text: String) -> St
 		return "Bẫy số 1 chương Khí lý tưởng là quên cộng 273 để đổi độ C sang Kelvin: T(K) = t(°C) + 273! Đổi xong đặt p1/T1 = p2/T2 là bấm máy chuẩn đét ngay."
 	if lq.contains("este") or lq.contains("naoh"):
 		return "Nhớ kỹ nha: thủy phân este trong axit H+ là thuận nghịch 2 chiều, còn gặp NaOH là xà phòng hóa 1 chiều! Đặc biệt este của phenol sẽ ăn 2 mol NaOH tạo 2 muối + nước."
-	if lq.contains("gọi món") or lq.contains("kiếm xu"):
-		return "Dậy đúng Báo thức Sáng Chính nhận ngay +30 Xu, ngồi Bàn Đốt Giờ nhận +15..40 Xu! Có Xu rồi gọi Cà phê sữa đá (+6 Công) hoặc Combo Bình Minh (+14 Công) là đánh Boss cực nhàn."
-	return "Câu hỏi '%s' rất hay ở chương trình %s (%s)! Bước đầu tiên là tóm tắt điều kiện xác định / đơn vị chuẩn trên giấy nháp, viết công thức gốc rồi gửi bước biến đổi đầu để mình kiểm tra tiếp nhé!" % [q_text.substr(0, 56), subj_vi, cs.grade_level]
+	if lq.contains("chọn món") or lq.contains("nhận xu") or lq.contains("kiếm xu"):
+		return "Dậy đúng Báo thức Sáng Chính nhận +30 Xu, hoàn thành Phòng Tập Trung nhận +15..40 Xu, sửa lỗi sai nhận +5 Xu! Bấm nút Quầy Nước trên đầu màn hình là chọn đồ uống 1 chạm được ngay."
+	return "Câu hỏi '%s' thuộc trọng tâm %s (%s)! Hãy viết điều kiện xác định và công thức gốc ra nháp trước, hoặc bấm 'Luyện 3 câu' ngay góc trên để kiểm tra xem có vướng bẫy nào không nhé!" % [q_text.substr(0, 56), subj_vi, cs.grade_level]
 
 
 func _send_npc_question() -> void:
@@ -1594,7 +1573,7 @@ func _send_npc_question() -> void:
 	cs.append_npc_turn(slug, "user", q_text)
 	if lbl_npc_speech != null:
 		lbl_npc_speech.visible_characters = -1
-		lbl_npc_speech.text = "%s đang suy nghĩ câu trả lời cho bạn..." % str(active_dialogue_npc.get("display_name"))
+		lbl_npc_speech.text = "%s đang phân tích câu hỏi của bạn..." % str(active_dialogue_npc.get("display_name"))
 	_vietsub_typing = false
 
 	var base: String = cs.resolve_effective_api_base()
@@ -1643,165 +1622,218 @@ func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedSt
 	_start_vietsub_line(fallback_txt)
 
 
-func _build_hero_picker_modal() -> void:
-	hero_modal = _create_centered_modal()
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
-	hero_modal.add_child(vb)
-
-	var title := Label.new()
-	title.text = "Chọn Nhân Vật Đồng Hành (14 nhân vật)"
-	title.add_theme_font_size_override("font_size", 19)
-	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.52))
-	vb.add_child(title)
-
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 6)
-	vb.add_child(grid)
-
-	for h in CafeStateModel.HERO_ROSTER:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(188, 42)
-		b.text = str(h["name"])
-		_style_btn(b, false)
-		var hid: String = str(h["id"])
-		item_connect_hero(b, hid, str(h["name"]))
-
-	var close_b := Button.new()
-	close_b.text = "Đóng"
-	_style_btn(close_b, false)
-	close_b.pressed.connect(_close_all_modals)
-	vb.add_child(close_b)
-
-
-func item_connect_hero(b: Button, hid: String, hname: String) -> void:
-	b.pressed.connect(func() -> void:
-		cs.set_hero(hid)
-		_close_all_modals()
-		show_toast("Đã chuyển sang nhân vật %s!" % hname)
-	)
-	hero_modal.get_child(0).get_child(1).add_child(b)
-
-
-func _build_boss_hud() -> void:
+func _build_group_challenge_hud() -> void:
+	# Bảng Thách Đấu Đề Học Nhóm (thay hoàn toàn HUD đánh máu cũ bằng thi đua giải đề phát hiện lỗi sai)
 	boss_hud = PanelContainer.new()
 	boss_hud.visible = false
-	boss_hud.anchor_left = 0.16
-	boss_hud.anchor_right = 0.84
+	boss_hud.anchor_left = 0.14
+	boss_hud.anchor_right = 0.86
 	boss_hud.anchor_bottom = 1.0
 	boss_hud.anchor_top = 1.0
-	boss_hud.offset_top = -148
-	boss_hud.offset_bottom = -10
-	boss_hud.add_theme_stylebox_override("panel", _make_frame_texture_style("boss-hud-frame.png", 48.0, 28.0, Color(0.18, 0.08, 0.08, 0.96)))
+	boss_hud.offset_top = -142
+	boss_hud.offset_bottom = -12
+	boss_hud.add_theme_stylebox_override("panel", _make_frame_texture_style("boss-hud-frame.png", 48.0, 28.0, Color(0.14, 0.16, 0.22, 0.97)))
 	hud_layer.add_child(boss_hud)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 8)
 	boss_hud.add_child(vb)
 
-	lbl_boss_hp = Label.new()
-	lbl_boss_hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_boss_hp.add_theme_color_override("font_color", Color(1.0, 0.92, 0.78))
-	vb.add_child(lbl_boss_hp)
+	lbl_group_challenge_hdr = Label.new()
+	lbl_group_challenge_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_group_challenge_hdr.add_theme_font_size_override("font_size", 18)
+	lbl_group_challenge_hdr.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
+	vb.add_child(lbl_group_challenge_hdr)
 
-	var bars_row := HBoxContainer.new()
-	bars_row.add_theme_constant_override("separation", 12)
-	vb.add_child(bars_row)
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 10)
+	vb.add_child(btn_row)
 
-	player_bar = ProgressBar.new()
-	player_bar.max_value = 100
-	player_bar.value = 100
-	player_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bars_row.add_child(player_bar)
-
-	boss_bar = ProgressBar.new()
-	boss_bar.max_value = 120
-	boss_bar.value = 120
-	boss_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bars_row.add_child(boss_bar)
-
-	var skill_row := HBoxContainer.new()
-	skill_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	skill_row.add_theme_constant_override("separation", 10)
-	vb.add_child(skill_row)
-
-	var skills: Array[Dictionary] = [
-		{"tier": 1, "label": "[1] Đánh thường (28 ST)"},
-		{"tier": 2, "label": "[2] Phá Giáp (42 ST)"},
-		{"tier": 3, "label": "[3] Tuyệt Kỹ THPT (60 ST)"},
-	]
-	for sk in skills:
-		var sb := Button.new()
-		sb.text = str(sk["label"])
-		_style_btn(sb, int(sk["tier"]) == 3)
-		var stier: int = int(sk["tier"])
-		sb.pressed.connect(func() -> void:
-			_open_boss_quiz_strike(stier)
+	for scode in ["TOAN", "VAT_LY", "HOA_HOC", "TIENG_ANH"]:
+		var b := Button.new()
+		b.text = "Thách Đấu 3 Câu %s (+25 Xu)" % CafeStateModel.subject_label_vi(scode)
+		_style_btn(b, scode == "TOAN", 16)
+		var cap_s: String = scode
+		b.pressed.connect(func() -> void:
+			open_diagnostic_quiz_session("group_challenge", cap_s)
 		)
-		skill_row.add_child(sb)
+		btn_row.add_child(b)
 
 
-func _refresh_boss_bars() -> void:
-	if lbl_boss_hp != null:
-		lbl_boss_hp.text = "Ải %d · HP Bạn: %d/%d (+%d Công) · Khí: %d/3 · HP Boss: %d/%d" % [
+func _refresh_group_challenge_banner() -> void:
+	if lbl_group_challenge_hdr != null:
+		lbl_group_challenge_hdr.text = "BÀN THÁCH ĐẤU ĐỀ HỌC NHÓM · Đợt %d (%s) — Thi giải 3 câu phát hiện & sửa lỗi sai cùng bạn bè!" % [
 			cs.stage_level,
-			cs.player_hp,
-			cs.player_max_hp,
-			cs.bonus_atk,
-			player_qi,
-			boss_hp,
-			boss_max_hp,
+			cs.grade_level,
 		]
-	if player_bar != null:
-		player_bar.max_value = cs.player_max_hp
-		player_bar.value = cs.player_hp
-	if boss_bar != null:
-		boss_bar.max_value = boss_max_hp
-		boss_bar.value = boss_hp
 
 
-var _pending_skill_tier: int = 1
-var _lbl_boss_q: Label = null
-var _boss_opt_buttons: Array[Button] = []
+func _build_diagnostic_quiz_modal() -> void:
+	# Bảng Câu Hỏi Chẩn Đoán Lỗi Sai chữ lớn (20px câu hỏi, 18px đáp án, hộp giải thích chỗ nhầm rõ nét)
+	quiz_modal = PanelContainer.new()
+	quiz_modal.visible = false
+	quiz_modal.anchor_left = 0.09
+	quiz_modal.anchor_right = 0.91
+	quiz_modal.anchor_top = 0.08
+	quiz_modal.anchor_bottom = 0.93
+	quiz_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.14, 0.20, 0.99), Color(0.95, 0.78, 0.38)))
+	hud_layer.add_child(quiz_modal)
 
+	var scroll := ScrollContainer.new()
+	quiz_modal.add_child(scroll)
 
-func _build_boss_quiz_modal() -> void:
-	boss_quiz_modal = _create_centered_modal()
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
-	boss_quiz_modal.add_child(vb)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 10)
+	scroll.add_child(vb)
 
-	var hdr := Label.new()
-	hdr.text = "Ra Đòn Giải Đề THPT GDPT 2018"
-	hdr.add_theme_font_size_override("font_size", 19)
-	hdr.add_theme_color_override("font_color", Color(1.0, 0.86, 0.46))
-	vb.add_child(hdr)
+	var top_r := HBoxContainer.new()
+	vb.add_child(top_r)
 
-	_lbl_boss_q = Label.new()
-	_lbl_boss_q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_boss_q.custom_minimum_size = Vector2(540, 56)
-	vb.add_child(_lbl_boss_q)
+	_lbl_quiz_hdr = Label.new()
+	_lbl_quiz_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_quiz_hdr.add_theme_font_size_override("font_size", 22)
+	_lbl_quiz_hdr.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
+	top_r.add_child(_lbl_quiz_hdr)
 
+	var close_q := Button.new()
+	close_q.text = "Đóng"
+	_style_btn(close_q, false, 16)
+	close_q.pressed.connect(_close_all_modals)
+	top_r.add_child(close_q)
+
+	_lbl_quiz_topic = Label.new()
+	_lbl_quiz_topic.add_theme_font_size_override("font_size", 17)
+	_lbl_quiz_topic.add_theme_color_override("font_color", Color(0.56, 0.95, 0.86))
+	vb.add_child(_lbl_quiz_topic)
+
+	_lbl_quiz_prompt = Label.new()
+	_lbl_quiz_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_quiz_prompt.custom_minimum_size = Vector2(680, 58)
+	_lbl_quiz_prompt.add_theme_font_size_override("font_size", 20)
+	_lbl_quiz_prompt.add_theme_color_override("font_color", Color(0.99, 0.98, 0.95))
+	vb.add_child(_lbl_quiz_prompt)
+
+	_quiz_opt_buttons.clear()
 	for idx in range(4):
 		var ob := Button.new()
-		_style_btn(ob, false)
+		ob.custom_minimum_size = Vector2(680, 48)
+		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_style_btn(ob, false, 18)
 		var captured_idx: int = idx
 		ob.pressed.connect(func() -> void:
-			_resolve_boss_answer(captured_idx)
+			_submit_diagnostic_choice(captured_idx)
 		)
 		vb.add_child(ob)
-		_boss_opt_buttons.append(ob)
+		_quiz_opt_buttons.append(ob)
 
-	var cancel_b := Button.new()
-	cancel_b.text = "Tạm lùi né đòn"
-	_style_btn(cancel_b, false)
-	cancel_b.pressed.connect(_close_all_modals)
-	vb.add_child(cancel_b)
+	_quiz_diag_box = PanelContainer.new()
+	_quiz_diag_box.visible = false
+	_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.18, 0.24, 0.20, 0.98), Color(0.52, 0.94, 0.76)))
+	vb.add_child(_quiz_diag_box)
+
+	_lbl_quiz_diag = Label.new()
+	_lbl_quiz_diag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_quiz_diag.add_theme_font_size_override("font_size", 17)
+	_lbl_quiz_diag.add_theme_color_override("font_color", Color(0.98, 0.98, 0.94))
+	_quiz_diag_box.add_child(_lbl_quiz_diag)
+
+	_btn_quiz_next = Button.new()
+	_btn_quiz_next.visible = false
+	_btn_quiz_next.custom_minimum_size = Vector2(320, 48)
+	_btn_quiz_next.text = "Câu tiếp theo"
+	_style_btn(_btn_quiz_next, true, 18)
+	_btn_quiz_next.pressed.connect(_advance_diagnostic_quiz)
+	vb.add_child(_btn_quiz_next)
 
 
-func _fetch_online_boss_quiz() -> void:
+func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
+	_close_all_modals()
+	_quiz_mode = mode
+	_quiz_set = cs.get_questions_for_subject(subject_code, 3)
+	if not _online_quiz_extra.is_empty():
+		_quiz_set[0] = _online_quiz_extra.pop_front()
+	_quiz_idx = 0
+	_quiz_correct_count = 0
+	_render_current_diagnostic_question()
+	quiz_modal.visible = true
+
+
+func _render_current_diagnostic_question() -> void:
+	if _quiz_set.is_empty():
+		return
+	_quiz_answered_current = false
+	var q: Dictionary = _quiz_set[_quiz_idx]
+	var mode_title: String = "CHỐT PHIÊN TẬP TRUNG" if _quiz_mode == "focus_check" else "THÁCH ĐẤU ĐỀ HỌC NHÓM"
+	_lbl_quiz_hdr.text = "%s — Câu %d/%d (%s)" % [mode_title, _quiz_idx + 1, _quiz_set.size(), cs.grade_level]
+	_lbl_quiz_topic.text = "Môn %s · Chuyên đề: %s" % [
+		CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
+		str(q.get("topic_title", "Trọng tâm THPT")),
+	]
+	_lbl_quiz_prompt.text = str(q.get("q", ""))
+	var opts: Array = q.get("options", [])
+	for i in range(4):
+		var b: Button = _quiz_opt_buttons[i]
+		b.text = "%s. %s" % [["A", "B", "C", "D"][i], str(opts[i]) if i < opts.size() else ""]
+		_style_btn(b, false, 18)
+	_quiz_diag_box.visible = false
+	_btn_quiz_next.visible = false
+
+
+func _submit_diagnostic_choice(chosen_idx: int) -> void:
+	if _quiz_set.is_empty() or _quiz_answered_current:
+		return
+	_quiz_answered_current = true
+	var q: Dictionary = _quiz_set[_quiz_idx]
+	var outcome: Dictionary = cs.record_diagnostic_answer(q, chosen_idx)
+	var is_ok: bool = bool(outcome["is_correct"])
+	if is_ok:
+		_quiz_correct_count += 1
+		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
+		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.12, 0.30, 0.24, 0.98), Color(0.46, 0.96, 0.78)))
+		_lbl_quiz_diag.text = "CHÍNH XÁC! %s\n%s" % [str(outcome["diagnosis_vi"]), str(outcome["fix_vi"])]
+	else:
+		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
+		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.32, 0.19, 0.12, 0.98), Color(0.98, 0.72, 0.34)))
+		_lbl_quiz_diag.text = "PHÁT HIỆN CHỖ NHẦM CẦN SỬA:\n• %s\n• Đáp án đúng: %s\n• %s\n(Đã lưu vào Sổ tay Lỗi sai trên Hồ sơ để bạn ôn lại!)" % [
+			str(outcome["diagnosis_vi"]),
+			str(outcome["correct_text"]),
+			str(outcome["fix_vi"]),
+		]
+	_style_btn(_quiz_opt_buttons[int(q.get("correct", 0))], true, 18)
+	_quiz_diag_box.visible = true
+	_btn_quiz_next.text = "Xem kết quả & Nhận Xu" if (_quiz_idx + 1 >= _quiz_set.size()) else "Sang câu tiếp theo"
+	_btn_quiz_next.visible = true
+
+
+func _advance_diagnostic_quiz() -> void:
+	if _quiz_idx + 1 < _quiz_set.size():
+		_quiz_idx += 1
+		_render_current_diagnostic_question()
+		return
+
+	_close_all_modals()
+	_play_cafe_audio("sfx/sfx_combo_burst.wav", sfx_fx_player)
+	var gained: int = 0
+	if _quiz_mode == "focus_check":
+		cs.finish_focus_for_checkup()
+		gained = cs.claim_burn_clock_reward()
+	else:
+		gained = cs.award_boss_victory(cs.stage_level)
+	player.call("trigger_action_pose", "cheer", 1.1)
+	_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
+	if victory_modal != null and lbl_victory_detail != null:
+		lbl_victory_detail.text = "Bạn làm đúng %d/%d câu · Đã cập nhật vào Hồ sơ Chuyên đề & Sổ tay Lỗi sai · Nhận +%d Xu!" % [
+			_quiz_correct_count,
+			_quiz_set.size(),
+			gained,
+		]
+		victory_modal.visible = true
+
+
+func _fetch_online_quiz_questions() -> void:
 	var base: String = cs.resolve_effective_api_base()
 	if base.is_empty() or cs.auth_token.is_empty() or boss_http == null:
 		return
@@ -1820,7 +1852,7 @@ func _fetch_online_boss_quiz() -> void:
 	boss_http.request(url, headers, HTTPClient.METHOD_GET)
 
 
-func _on_boss_http_completed(_res: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if code < 200 or code >= 300:
 		return
 	var parsed = JSON.parse_string(body.get_string_from_utf8())
@@ -1830,46 +1862,37 @@ func _on_boss_http_completed(_res: int, code: int, _headers: PackedStringArray, 
 	var opts = q_dict.get("options", [])
 	var prompt_txt: String = str(q_dict.get("prompt", "")).strip_edges()
 	if not prompt_txt.is_empty() and opts is Array and opts.size() >= 4:
-		_online_boss_quiz_ready = {
+		var c_idx: int = clampi(int(q_dict.get("correctOptionIndex", 0)), 0, 3)
+		var errs: Array = []
+		for i in range(4):
+			errs.append("Chính xác!" if i == c_idx else "Phương án này chưa khớp điều kiện/công thức gốc của đề bài.")
+		_online_quiz_extra.append({
+			"id": str(q_dict.get("questionId", "online_q")),
 			"subject": str(q_dict.get("subjectCode", cs.burn_subject)),
-			"boss_slug": "boss-dao-ham",
-			"boss_name": "Boss Trực Tuyến THPT",
-			"q": "[Đề Online · %s] %s" % [cs.grade_level, prompt_txt],
+			"grade": cs.grade_level,
+			"topic_id": str(q_dict.get("topicId", "online_topic")),
+			"topic_title": "Câu hỏi trực tuyến máy chủ",
+			"q": prompt_txt,
 			"options": [str(opts[0]), str(opts[1]), str(opts[2]), str(opts[3])],
-			"correct": clampi(int(q_dict.get("correctOptionIndex", 0)), 0, 3),
-		}
-
-
-func _open_boss_quiz_strike(skill_tier: int) -> void:
-	_pending_skill_tier = skill_tier
-	if not _online_boss_quiz_ready.is_empty():
-		current_boss_quiz = _online_boss_quiz_ready.duplicate(true)
-		_online_boss_quiz_ready.clear()
-		_fetch_online_boss_quiz()
-	else:
-		current_boss_quiz = CafeStateModel.THPT_BOSS_QUIZ[randi() % CafeStateModel.THPT_BOSS_QUIZ.size()]
-		_fetch_online_boss_quiz()
-	_lbl_boss_q.text = str(current_boss_quiz["q"])
-	var opts: Array = current_boss_quiz["options"]
-	for i in range(4):
-		_boss_opt_buttons[i].text = "%s. %s" % [["A", "B", "C", "D"][i], str(opts[i])]
-	_close_all_modals()
-	boss_quiz_modal.visible = true
+			"correct": c_idx,
+			"errors": errs,
+			"fix": str(q_dict.get("reasoningPromptVi", "Kiểm tra lại công thức trọng tâm SGK GDPT 2018.")),
+		})
 
 
 func _build_victory_banner_modal() -> void:
 	victory_modal = PanelContainer.new()
 	victory_modal.visible = false
-	victory_modal.anchor_left = 0.24
-	victory_modal.anchor_right = 0.76
-	victory_modal.anchor_top = 0.20
-	victory_modal.anchor_bottom = 0.70
+	victory_modal.anchor_left = 0.20
+	victory_modal.anchor_right = 0.80
+	victory_modal.anchor_top = 0.18
+	victory_modal.anchor_bottom = 0.72
 	victory_modal.add_theme_stylebox_override("panel", _make_frame_texture_style("stage-clear-frame.png", 44.0, 34.0, Color(0.12, 0.18, 0.14, 0.98)))
 	hud_layer.add_child(victory_modal)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 12)
 	victory_modal.add_child(vb)
 
 	var banner_path := "res://assets/cafe_v2/ui/victory-banner-frame.png"
@@ -1882,71 +1905,21 @@ func _build_victory_banner_modal() -> void:
 		vb.add_child(tr)
 
 	var hdr := Label.new()
-	hdr.text = "VƯỢT ẢI BOSS THPT THÀNH CÔNG!"
+	hdr.text = "HOÀN THÀNH PHIÊN RÈN LUYỆN!"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_font_size_override("font_size", 21)
+	hdr.add_theme_font_size_override("font_size", 24)
 	hdr.add_theme_color_override("font_color", Color(1.0, 0.92, 0.52))
 	vb.add_child(hdr)
 
 	lbl_victory_detail = Label.new()
 	lbl_victory_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_victory_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_victory_detail.add_theme_color_override("font_color", Color(0.95, 0.98, 0.94))
+	lbl_victory_detail.add_theme_font_size_override("font_size", 18)
+	lbl_victory_detail.add_theme_color_override("font_color", Color(0.96, 0.99, 0.95))
 	vb.add_child(lbl_victory_detail)
 
 	var btn_next := Button.new()
-	btn_next.text = "Sang Ải Tiếp Theo"
-	_style_btn(btn_next, true)
+	btn_next.text = "Tiếp tục Học tập"
+	_style_btn(btn_next, true, 18)
 	btn_next.pressed.connect(_close_all_modals)
 	vb.add_child(btn_next)
-
-
-func _resolve_boss_answer(chosen_idx: int) -> void:
-	_close_all_modals()
-	var correct_idx: int = int(current_boss_quiz.get("correct", 0))
-	var boss_node: Node2D = spawned_npcs[0] if spawned_npcs.size() > 0 else null
-	if chosen_idx == correct_idx:
-		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
-		var base_dmg: int = 28 if _pending_skill_tier == 1 else (42 if _pending_skill_tier == 2 else 60)
-		var total_dmg: int = base_dmg + cs.bonus_atk
-		boss_hp = maxi(0, boss_hp - total_dmg)
-		player.call("trigger_action_pose", "cast", 0.65)
-		player.call("add_camera_shake", 0.35)
-		if boss_node != null:
-			_spawn_fx_burst("slash_teal", boss_node.global_position + Vector2(0, -36))
-		if boss_hp <= 0:
-			_play_cafe_audio("sfx/sfx_combo_burst.wav", sfx_fx_player)
-			var cleared_stage: int = cs.stage_level
-			var gained_coins: int = cs.award_boss_victory(cleared_stage)
-			if boss_node != null:
-				_spawn_fx_burst("victory_burst", boss_node.global_position + Vector2(0, -42))
-			player.call("trigger_action_pose", "cheer", 1.1)
-			switch_zone("boss-arena")
-			if victory_modal != null and lbl_victory_detail != null:
-				lbl_victory_detail.text = "Hoàn thành Ải %d! Nhận +%d Xu vào Ví Chung · +15 EXP · Tiến sang Ải %d." % [
-					cleared_stage,
-					gained_coins,
-					cs.stage_level,
-				]
-				victory_modal.visible = true
-			return
-		show_toast("Đòn chuẩn xác! Gây %d sát thương lên Boss!" % total_dmg)
-	else:
-		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
-		cs.player_hp = maxi(10, cs.player_hp - 15)
-		player.call("add_camera_shake", 0.45)
-		_spawn_fx_burst("counter_amber", player.global_position + Vector2(0, -32))
-		show_toast("Đáp án chưa khớp — Boss phản đòn (-15 HP)! Không sao, thử lại ngay!")
-	_refresh_boss_bars()
-
-
-func _create_centered_modal() -> PanelContainer:
-	var p := PanelContainer.new()
-	p.visible = false
-	p.anchor_left = 0.18
-	p.anchor_right = 0.82
-	p.anchor_top = 0.12
-	p.anchor_bottom = 0.78
-	p.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.10, 0.08, 0.97), Color(0.88, 0.68, 0.34)))
-	hud_layer.add_child(p)
-	return p

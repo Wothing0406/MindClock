@@ -10,6 +10,7 @@ import '../../../../domain/models/alarm_occurrence.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/daily_todo_task.dart';
 import '../../../../domain/models/guest_workspace.dart';
+import '../../../../domain/models/learning_progress_models.dart';
 import '../../../../domain/models/personal_flow_models.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/models/subject_catalog.dart';
@@ -80,6 +81,7 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
   CafeGraphicsSettings get cafeSettings => _workspace.cafeSettings;
   CafeEconomyState get cafeEconomy =>
       _workspace.cafeEconomy.normalizedForDate(_nowProvider());
+  LearningProgressLedger get learningLedger => _workspace.learningLedger;
   List<CafeQuestViewItem> get cafeQuests =>
       _workspace.cafeEconomy.questItemsAt(_nowProvider());
 
@@ -1606,5 +1608,82 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
         );
     await _saveCafeEconomy(updated);
     return reward;
+  }
+
+  /// Ghi nhận 1 lần làm câu hỏi rèn luyện có chẩn đoán lỗi sai (`T133`).
+  /// Nếu sửa thành công 1 lỗi từng sai trước đó -> thưởng ngay `+5 Xu` khích lệ học tập.
+  Future<int> recordLearningQuestionOutcome({
+    required String questionId,
+    required String subjectCode,
+    required String gradeBand,
+    required String topicId,
+    required String topicTitleVi,
+    required String prompt,
+    required bool isCorrect,
+    required String studentAnswerText,
+    required String correctAnswerText,
+    required String detectedMisconceptionVi,
+    required String stepByStepFixVi,
+  }) async {
+    final DateTime now = _nowProvider();
+    final bool wasUnresolvedMistake = _workspace.learningLedger.mistakes.any(
+      (MistakeNotebookEntry m) => m.questionId == questionId && !m.resolved,
+    );
+    final LearningProgressLedger nextLedger =
+        _workspace.learningLedger.recordQuestionOutcome(
+      questionId: questionId,
+      subjectCode: subjectCode,
+      gradeBand: gradeBand,
+      topicId: topicId,
+      topicTitleVi: topicTitleVi,
+      prompt: prompt,
+      isCorrect: isCorrect,
+      studentAnswerText: studentAnswerText,
+      correctAnswerText: correctAnswerText,
+      detectedMisconceptionVi: detectedMisconceptionVi,
+      stepByStepFixVi: stepByStepFixVi,
+      nowIso: now.toIso8601String(),
+    );
+
+    int bonusCoins = 0;
+    CafeEconomyState nextEcon = _workspace.cafeEconomy.normalizedForDate(now);
+    if (isCorrect && wasUnresolvedMistake) {
+      bonusCoins = 5;
+      nextEcon = nextEcon
+          .copyWith(
+            cafeCoins: nextEcon.cafeCoins + bonusCoins,
+            currentEmotion: CafeCharacterEmotion.proud,
+          )
+          .appendTransaction(
+            CafeCoinTransaction(
+              id: 'fix-mistake-$questionId-${now.microsecondsSinceEpoch}',
+              delta: bonusCoins,
+              reasonVi: 'Khắc phục lỗi sai chuyên đề $topicTitleVi (+5 Xu)',
+              category: 'learning_fix',
+              createdAtIso: now.toIso8601String(),
+            ),
+          );
+    }
+
+    _workspace = _workspace.copyWith(
+      learningLedger: nextLedger,
+      cafeEconomy: nextEcon,
+      lastSavedIso: now.toIso8601String(),
+    );
+    await _repository.save(_workspace);
+    notifyListeners();
+    return bonusCoins;
+  }
+
+  /// Ghi nhận số phút tập trung thực tế trên Đồng hồ MindClock (`T133`).
+  Future<void> addMindClockFocusMinutes(int minutes) async {
+    if (minutes <= 0) return;
+    final DateTime now = _nowProvider();
+    _workspace = _workspace.copyWith(
+      learningLedger: _workspace.learningLedger.addFocusMinutes(minutes),
+      lastSavedIso: now.toIso8601String(),
+    );
+    await _repository.save(_workspace);
+    notifyListeners();
   }
 }

@@ -1,5 +1,18 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T133: Bộ Đề Sáng Hybrid Tăng Dần Độ Khó, Ngân Hàng Chẩn Đoán Sửa Lỗi Sai, Hồ Sơ "Đã Học Được Gì" & Tinh Gọn MindClock Game Cafe
+
+- **Engine Đề Sáng Hybrid Archetype + Python Exact Solver Tăng Dần Độ Khó (`T133`):**
+  - [`morning_deck_service.py`](../../services/api/app/services/morning_deck_service.py), [`v1.py`](../../services/api/app/routes/v1.py) (`POST /v1/learning/morning-deck/prepare`, `GET /v1/learning/morning-deck`, `POST /v1/learning/record-attempt`, `GET /v1/learning/summary`): lấy cảm hứng cấu trúc phân tầng từ `VNHSGE` / `VMLU` nhưng tuân thủ tuyệt đối quy tắc bản quyền `AGENTS.md §3` & `data/sources/registry.json` (**0% sao chép nguyên văn đề bên thứ ba chưa duyệt bản quyền**). Dùng khung Archetype THPT đội biên soạn + **Python Exact Solver** tính đáp án đúng 100% + 3 phương án nhiễu gắn đúng bẫy sai thực tế + khóa cứng số liệu khi AI diễn đạt (`maybe_polish_stem_with_gemini`) + chống lặp câu bằng `SHA256 content_hash` và tự động nâng dần **Bậc 1/4 Nhận biết → Bậc 4/4 Vận dụng cao** theo chuỗi sáng & mastery.
+- **Chẩn Đoán Lỗi Sai Từng Bước & Hồ Sơ "Đã Học Được Những Gì":**
+  - [`learning_progress_models.dart`](../../app/lib/domain/models/learning_progress_models.dart), [`diagnostic_question_bank.dart`](../../app/lib/domain/services/diagnostic_question_bank.dart), [`diagnostic_practice_sheet.dart`](../../app/lib/ui/features/guest_shell/views/diagnostic_practice_sheet.dart), [`today_screen.dart`](../../app/lib/ui/features/guest_shell/views/today_screen.dart), [`me_guest_screen.dart`](../../app/lib/ui/features/guest_shell/views/me_guest_screen.dart): chọn nhầm đáp án nào chỉ đích danh lỗi sai của phương án đó, lưu vào **Sổ tay Lỗi sai**, thưởng `+5 Xu` khi tự giải đúng lại và hiển thị rõ trên Hồ sơ: `Câu đã rèn luyện` · `Độ chính xác %` · `Phút tập trung MindClock` · `Lỗi sai đã khắc phục` · `Chuyên đề đã học theo môn`.
+- **Tinh Gọn Game Cafe Godot 4.3 Chữ Lớn `17–26px`, Mua Đồ 1 Chạm & Đồng Hồ Pixel Trên Bàn Học:**
+  - [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd): nâng cỡ chữ toàn bộ HUD/nút/shop/hội thoại/quiz lên `17–26px`, gỡ bỏ 5 nút đồng hồ trùng lặp, bổ sung nút `Quầy Nước` 1 chạm ngay trên thanh đầu màn (bỏ chỉ số `+HP/+Công`), chuẩn hóa 3 không gian `Sảnh Quán` · `Phòng Tập Trung` (Đồng hồ Pixel & ly nước đặt trên mặt bàn gỗ + đếm ngược `34px` + quy trình 3 bước) · `Thách Đấu Nhóm` (thi đua giải bộ đề chuyên đề có giải thích lỗi sai).
+- **Bằng chứng kiểm chứng (`04/12/2026`):**
+  - `python scripts/build_godot_cafe.py`: **`GODOT_HEADLESS_TEST_PASS coins=40 practiced=3`** + xuất WebGL2 `43.10 MB` · 4 ảnh OpenGL 3.3 thực tế (`t133_01..04.png`) kiểm tra 2 vòng sắc nét.
+  - Backend `pytest services/api/tests/test_t1*.py`: **`17 passed`** · `flutter analyze --no-pub`: **`0 issues`** · 8 bộ `flutter test --no-pub --concurrency=1`: **`17/17 PASS`**.
+  - Xuất Product APK: `dist/apk/mindclock-release.apk` (`88,043,732` bytes / `84.0 MB`, SHA256 `B1C5C2575C7E9377C87A2CF51C0D26450CD2A7C862C0F5AE13AE0C741D070709`). *(Lưu ý trung thực: cần pull/rebuild container trên VPS `api.ieltsoasis.site` và cài APK lên máy Android thật để nghiệm thu cuối cùng trực tuyến).*
+
 ## Cập nhật 04/12/2026 — T130 · T131 · T132: Hoàn tất 3 Chặng Kỷ Luật Báo Thức Sắt Đá, Sảnh Chờ Kênh Quán Online 100%, Khung Asset Vẽ Thật & Nâng Cấp Hội Thoại + FSM 14 NPC AI
 
 - **Chặng 1 — Kỷ luật Báo thức Sáng `02:00`, Chống Vuốt Tắt `10s`, Khóa Khối Lớp & Ví Chung `Xu` + `Sao` (`T130`, commit `dfb4b19`):**

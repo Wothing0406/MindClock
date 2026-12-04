@@ -411,3 +411,22 @@ class CafeChannelJoinRequest(ApiModel):
     alias: str = Field(default='Học sinh', max_length=40)
     hero_id: str = Field(default='an-nhien', alias='heroId', max_length=40)
     grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
+
+
+class LearningAttemptRecordRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    question_id: str = Field(alias='questionId', min_length=2, max_length=64)
+    subject_code: str = Field(alias='subjectCode', min_length=2, max_length=32)
+    grade_band: str = Field(default='Lớp 12', alias='gradeBand', max_length=24)
+    topic_id: str = Field(alias='topicId', min_length=2, max_length=64)
+    topic_title_vi: str = Field(default='', alias='topicTitleVi', max_length=160)
+    is_correct: bool = Field(alias='isCorrect')
+    focus_minutes_delta: int = Field(default=0, alias='focusMinutesDelta', ge=0, le=180)
+
+
+class MorningDeckPrepareRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    target_date: str = Field(default='', alias='targetDate', max_length=16)
+    subject_code: str = Field(default='TOAN', alias='subjectCode', max_length=32)
+    grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
+    deck_size: int = Field(default=4, alias='deckSize', ge=1, le=8)

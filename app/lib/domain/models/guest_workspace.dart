@@ -3,6 +3,7 @@ import 'alarm_config.dart';
 import 'alarm_occurrence.dart';
 import 'cafe_pact_quest_models.dart';
 import 'daily_todo_task.dart';
+import 'learning_progress_models.dart';
 import 'study_profile.dart';
 import 'timetable.dart';
 import 'wake_suggestion.dart';
@@ -134,6 +135,7 @@ class GuestWorkspace {
     this.doneScheduleKeys = const <String>[],
     this.cafeSettings = const CafeGraphicsSettings(),
     this.cafeEconomy = const CafeEconomyState(),
+    this.learningLedger = const LearningProgressLedger(),
     this.lastSavedIso,
   });
 
@@ -147,6 +149,7 @@ class GuestWorkspace {
         doneScheduleKeys: const <String>[],
         cafeSettings: const CafeGraphicsSettings(),
         cafeEconomy: const CafeEconomyState(),
+        learningLedger: const LearningProgressLedger(),
       );
 
   final bool onboardingCompleted;
@@ -159,6 +162,7 @@ class GuestWorkspace {
   final List<String> doneScheduleKeys;
   final CafeGraphicsSettings cafeSettings;
   final CafeEconomyState cafeEconomy;
+  final LearningProgressLedger learningLedger;
   final String? lastSavedIso;
 
   AlarmConfig? get primaryAlarm => alarms.isEmpty ? null : alarms.first;
@@ -174,6 +178,7 @@ class GuestWorkspace {
     List<String>? doneScheduleKeys,
     CafeGraphicsSettings? cafeSettings,
     CafeEconomyState? cafeEconomy,
+    LearningProgressLedger? learningLedger,
     String? lastSavedIso,
   }) {
     return GuestWorkspace(
@@ -187,6 +192,7 @@ class GuestWorkspace {
       doneScheduleKeys: doneScheduleKeys ?? this.doneScheduleKeys,
       cafeSettings: cafeSettings ?? this.cafeSettings,
       cafeEconomy: cafeEconomy ?? this.cafeEconomy,
+      learningLedger: learningLedger ?? this.learningLedger,
       lastSavedIso: lastSavedIso ?? this.lastSavedIso,
     );
   }
@@ -204,6 +210,7 @@ class GuestWorkspace {
         'doneScheduleKeys': doneScheduleKeys,
         'cafeSettings': cafeSettings.toJson(),
         'cafeEconomy': cafeEconomy.toJson(),
+        'learningLedger': learningLedger.toJson(),
         'lastSavedIso': lastSavedIso,
       };
 
@@ -226,6 +233,8 @@ class GuestWorkspace {
         json['cafeSettings'] as Map<String, dynamic>?;
     final Map<String, dynamic>? rawCafeEconomy =
         json['cafeEconomy'] as Map<String, dynamic>?;
+    final Map<String, dynamic>? rawLearningLedger =
+        json['learningLedger'] as Map<String, dynamic>?;
 
     return GuestWorkspace(
       onboardingCompleted: json['onboardingCompleted'] as bool? ?? false,
@@ -264,6 +273,9 @@ class GuestWorkspace {
       cafeEconomy: rawCafeEconomy != null
           ? CafeEconomyState.fromJson(rawCafeEconomy)
           : const CafeEconomyState(),
+      learningLedger: rawLearningLedger != null
+          ? LearningProgressLedger.fromJson(rawLearningLedger)
+          : const LearningProgressLedger(),
       lastSavedIso: json['lastSavedIso'] as String?,
     );
   }

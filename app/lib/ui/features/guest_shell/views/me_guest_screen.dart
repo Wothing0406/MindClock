@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../../data/debug/debug_fixture_community_repository.dart';
 import '../../../../data/services/method_channel_media_picker_gateway.dart';
 import '../../../../domain/models/community_models.dart';
+import '../../../../domain/models/learning_progress_models.dart';
 import '../../../../domain/models/personal_flow_models.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/models/subject_catalog.dart';
 import '../../../../domain/services/community_repository.dart';
+import '../../../../domain/services/diagnostic_question_bank.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
@@ -18,6 +20,7 @@ import '../../study_focus/views/study_community_sheet.dart';
 import '../view_models/guest_workspace_view_model.dart';
 import '../widgets/weekly_leaderboard_sheet.dart';
 import 'app_settings_screen.dart';
+import 'diagnostic_practice_sheet.dart';
 
 enum _ProfileSubTab { all, badges, friends }
 
@@ -558,7 +561,12 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
           SizedBox(height: mc.space12),
 
           // 3. Nội dung theo Tab con gọn đẹp, không từ ngữ kỹ thuật
-          if (_subTab != _ProfileSubTab.friends)
+          if (_subTab != _ProfileSubTab.friends) ...<Widget>[
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: mc.space16),
+              child: _buildLearningMasteryAndMistakeCard(context, mc),
+            ),
+            SizedBox(height: mc.space12),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: mc.space16),
               child: MindClockCard(
@@ -758,6 +766,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                 ),
               ),
             ),
+          ],
 
           if (_subTab == _ProfileSubTab.badges) ...<Widget>[
             SizedBox(height: mc.space12),
@@ -993,6 +1002,235 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
           },
         );
       },
+    );
+  }
+
+  Widget _buildLearningMasteryAndMistakeCard(
+    BuildContext context,
+    MindClockTheme mc,
+  ) {
+    final LearningProgressLedger ledger = viewModel.learningLedger;
+    final List<MistakeNotebookEntry> openMistakes = ledger.unresolvedMistakes;
+
+    Widget buildStatTile({
+      required String keyId,
+      required String labelVi,
+      required String valueVi,
+      bool highlight = false,
+    }) {
+      return Container(
+        key: ValueKey<String>(keyId),
+        padding: EdgeInsets.all(mc.space12),
+        decoration: BoxDecoration(
+          color: highlight ? mc.primarySoft : mc.paper,
+          borderRadius: BorderRadius.circular(mc.radiusControl),
+          border: Border.all(color: highlight ? mc.primary : mc.outline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              valueVi,
+              style: mc.sectionTitleStyle.copyWith(
+                fontSize: 21,
+                color: highlight ? mc.primary : mc.ink,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              labelVi,
+              style: mc.bodyStyle.copyWith(fontSize: 14),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return MindClockCard(
+      key: const ValueKey<String>('me-learning-mastery-card'),
+      highlighted: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: mc.space8,
+            runSpacing: mc.space4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                'Đã luyện tập & Học được những gì',
+                style: mc.sectionTitleStyle.copyWith(fontSize: 19),
+              ),
+              MindClockButton(
+                key: const ValueKey<String>('me-open-diagnostic-btn'),
+                label: 'Rèn luyện thêm',
+                icon: MindClockIconKind.book,
+                variant: MindClockButtonVariant.secondary,
+                expand: false,
+                onPressed: () => showDiagnosticPracticeSheet(
+                  context: context,
+                  workspaceViewModel: viewModel,
+                  personalViewModel: personalViewModel,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: mc.space12),
+          LayoutBuilder(
+            builder: (BuildContext ctx, BoxConstraints bc) {
+              final double tileW = bc.maxWidth >= 300
+                  ? (bc.maxWidth - mc.space8) / 2
+                  : bc.maxWidth;
+              return Wrap(
+                spacing: mc.space8,
+                runSpacing: mc.space8,
+                children: <Widget>[
+                  SizedBox(
+                    width: tileW,
+                    child: buildStatTile(
+                      keyId: 'me-stat-practiced',
+                      labelVi: 'Câu đã rèn luyện',
+                      valueVi: '${ledger.totalPracticed} câu',
+                      highlight: true,
+                    ),
+                  ),
+                  SizedBox(
+                    width: tileW,
+                    child: buildStatTile(
+                      keyId: 'me-stat-accuracy',
+                      labelVi: 'Độ chính xác',
+                      valueVi: '${ledger.accuracyPercent}%',
+                    ),
+                  ),
+                  SizedBox(
+                    width: tileW,
+                    child: buildStatTile(
+                      keyId: 'me-stat-focus-mins',
+                      labelVi: 'Phút tập trung MindClock',
+                      valueVi: '${ledger.focusMinutes} phút',
+                    ),
+                  ),
+                  SizedBox(
+                    width: tileW,
+                    child: buildStatTile(
+                      keyId: 'me-stat-fixed-mistakes',
+                      labelVi: 'Lỗi sai đã khắc phục',
+                      valueVi: '${ledger.resolvedMistakeCount} lỗi',
+                      highlight: ledger.resolvedMistakeCount > 0,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          SizedBox(height: mc.space16),
+          Text(
+            'Chuyên đề đã học (${ledger.masteredTopicCount}/${ledger.topics.length} vững):',
+            style: mc.bodyStrongStyle.copyWith(fontSize: 16),
+          ),
+          SizedBox(height: mc.space8),
+          if (ledger.topics.isEmpty)
+            Text(
+              'Chưa có chuyên đề nào được ghi nhận — hãy bấm "Rèn luyện thêm" để kiểm tra 3 câu đầu tiên nhé!',
+              style: mc.bodyStyle.copyWith(color: mc.inkMuted),
+            )
+          else
+            for (final TopicMasteryRecord topic in ledger.topics.take(6))
+              Container(
+                key: ValueKey<String>('me-topic-row-${topic.topicId}'),
+                margin: EdgeInsets.only(bottom: mc.space8),
+                padding: EdgeInsets.all(mc.space12),
+                decoration: BoxDecoration(
+                  color: mc.paper,
+                  borderRadius: BorderRadius.circular(mc.radiusControl),
+                  border: Border.all(
+                    color: topic.isMastered ? mc.primary : mc.outline,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      children: <Widget>[
+                        Text(
+                          '${DiagnosticQuestionBank.subjectLabelOf(topic.subjectCode)} · ${topic.topicTitleVi}',
+                          style: mc.bodyStrongStyle.copyWith(fontSize: 15),
+                        ),
+                        MindClockStatusPill(
+                          label:
+                              '${topic.statusLabelVi} (${topic.correctCount}/${topic.attemptsCount})',
+                          accentWarm: !topic.isMastered,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: (topic.accuracyPercent / 100.0).clamp(0.0, 1.0),
+                        minHeight: 7,
+                        backgroundColor: mc.outline.withValues(alpha: 0.3),
+                        color: topic.isMastered ? mc.primary : mc.sunrise,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          if (openMistakes.isNotEmpty) ...<Widget>[
+            SizedBox(height: mc.space12),
+            Text(
+              'Sổ tay Lỗi sai cần sửa (${openMistakes.length}):',
+              style: mc.bodyStrongStyle.copyWith(
+                fontSize: 16,
+                color: mc.error,
+              ),
+            ),
+            SizedBox(height: mc.space8),
+            for (final MistakeNotebookEntry m in openMistakes.take(4))
+              Container(
+                key: ValueKey<String>('me-mistake-row-${m.questionId}'),
+                margin: EdgeInsets.only(bottom: mc.space8),
+                padding: EdgeInsets.all(mc.space12),
+                decoration: BoxDecoration(
+                  color: mc.sunriseSoft,
+                  borderRadius: BorderRadius.circular(mc.radiusControl),
+                  border: Border.all(color: mc.sunrise),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '${DiagnosticQuestionBank.subjectLabelOf(m.subjectCode)} · ${m.topicTitleVi}',
+                      style: mc.bodyStrongStyle.copyWith(fontSize: 15),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      m.detectedMisconceptionVi,
+                      style: mc.bodyStyle.copyWith(fontSize: 14, height: 1.35),
+                    ),
+                    SizedBox(height: mc.space8),
+                    MindClockButton(
+                      key: ValueKey<String>('me-fix-mistake-${m.questionId}'),
+                      label: 'Luyện sửa lỗi này (+5 Xu)',
+                      icon: MindClockIconKind.check,
+                      expand: false,
+                      onPressed: () => showDiagnosticPracticeSheet(
+                        context: context,
+                        workspaceViewModel: viewModel,
+                        personalViewModel: personalViewModel,
+                        focusMistakeQuestionIds: <String>[m.questionId],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
     );
   }
 }

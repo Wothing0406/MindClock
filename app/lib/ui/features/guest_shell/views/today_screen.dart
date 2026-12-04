@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/alarm_occurrence.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
+import '../../../../domain/models/learning_progress_models.dart';
 import '../../../../domain/models/study_focus_models.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/models/timetable.dart';
 import '../../../../domain/services/community_repository.dart';
+import '../../../../domain/services/diagnostic_question_bank.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../../domain/services/morning_question_selector.dart';
 import '../../../core/strings/app_strings.dart';
@@ -20,6 +22,7 @@ import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
 import '../view_models/guest_workspace_view_model.dart';
 import 'day_schedule_timeline_card.dart';
+import 'diagnostic_practice_sheet.dart';
 
 /// Màn hình Tab `Báo thức` tối giản cho học sinh (`T129`):
 /// 1. Đồng hồ thực + **1 Báo thức Sáng Chính** (duy nhất Giữ Chuỗi + EXP + Xu).
@@ -550,6 +553,10 @@ class _TodayScreenState extends State<TodayScreen> {
           _buildPrimaryAlarmSection(mc, primaryAlarm, morningProposal),
           SizedBox(height: mc.space16),
 
+          // 1b. RÈN LUYỆN MỖI NGÀY & PHÁT HIỆN - SỬA LỖI SAI (T133)
+          _buildDailyPracticeAndErrorRepairCard(context, mc),
+          SizedBox(height: mc.space16),
+
           // 2. BÁO THỨC PHỤ (KHÔNG GIỚI HẠN, TẠO 2 GIÂY, KHÔNG TÍNH CHUỖI)
           _buildSecondaryAlarmsSection(context, mc, secondaryAlarms),
           SizedBox(height: mc.space16),
@@ -897,6 +904,108 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDailyPracticeAndErrorRepairCard(
+    BuildContext context,
+    MindClockTheme mc,
+  ) {
+    final LearningProgressLedger ledger = widget.viewModel.learningLedger;
+    final List<MistakeNotebookEntry> openMistakes = ledger.unresolvedMistakes;
+    final int streakDays = widget.personalViewModel?.progressSummary.streak ??
+        (widget.viewModel.hasCompletedAlarmToday ? 1 : 0);
+    final progBand = DiagnosticQuestionBank.computeProgressiveBand(
+      totalPracticed: ledger.totalPracticed,
+      accuracyPercent: ledger.accuracyPercent,
+      streakDays: streakDays,
+    );
+
+    return MindClockCard(
+      key: const ValueKey<String>('today-daily-diagnostic-card'),
+      highlighted: openMistakes.isNotEmpty,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: mc.space8,
+            runSpacing: mc.space4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                'Rèn luyện & Sửa lỗi hôm nay',
+                style: mc.sectionTitleStyle.copyWith(fontSize: 19),
+              ),
+              MindClockStatusPill(
+                label: progBand.labelVi,
+                accentWarm: openMistakes.isNotEmpty,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Đã luyện ${ledger.totalPracticed} câu (Đúng ${ledger.accuracyPercent}%) · Bộ đề tạo mới mỗi sáng, tăng dần độ khó & không lặp lại.',
+            style: mc.captionStyle.copyWith(
+              color: mc.primary,
+              fontWeight: FontWeight.w600,
+              fontSize: 13.5,
+            ),
+          ),
+          SizedBox(height: mc.space8),
+          Text(
+            openMistakes.isNotEmpty
+                ? 'Phát hiện ${openMistakes.length} lỗi sai cần khắc phục (${openMistakes.first.topicTitleVi}). Sửa đúng nhận ngay +5 Xu/lỗi!'
+                : 'Luyện 3 câu chuẩn khối lớp mỗi ngày để phát hiện sớm chỗ nhầm công thức/đơn vị và nắm vững chuyên đề.',
+            style: mc.bodyStyle.copyWith(fontSize: 15, height: 1.4),
+          ),
+          SizedBox(height: mc.space12),
+          Wrap(
+            spacing: mc.space8,
+            runSpacing: mc.space8,
+            children: <Widget>[
+              if (openMistakes.isNotEmpty)
+                MindClockButton(
+                  key: const ValueKey<String>('today-fix-mistakes-btn'),
+                  label: 'Sửa ${openMistakes.length} lỗi sai ngay (+5 Xu)',
+                  icon: MindClockIconKind.check,
+                  expand: false,
+                  onPressed: () => showDiagnosticPracticeSheet(
+                    context: context,
+                    workspaceViewModel: widget.viewModel,
+                    personalViewModel: widget.personalViewModel,
+                    focusMistakeQuestionIds: openMistakes
+                        .map((MistakeNotebookEntry m) => m.questionId)
+                        .toList(growable: false),
+                  ),
+                ),
+              MindClockButton(
+                key: const ValueKey<String>('today-start-diagnostic-btn'),
+                label: 'Luyện 3 câu phát hiện lỗi',
+                icon: MindClockIconKind.book,
+                variant: openMistakes.isEmpty
+                    ? MindClockButtonVariant.primary
+                    : MindClockButtonVariant.secondary,
+                expand: false,
+                onPressed: () => showDiagnosticPracticeSheet(
+                  context: context,
+                  workspaceViewModel: widget.viewModel,
+                  personalViewModel: widget.personalViewModel,
+                ),
+              ),
+              if (widget.onSelectTab != null)
+                MindClockButton(
+                  key: const ValueKey<String>('today-open-group-study-btn'),
+                  label: 'Học nhóm & Thách đấu đề',
+                  icon: MindClockIconKind.user,
+                  variant: MindClockButtonVariant.subtle,
+                  expand: false,
+                  onPressed: () => widget.onSelectTab!(1),
+                ),
+            ],
+          ),
         ],
       ),
     );

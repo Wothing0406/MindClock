@@ -197,12 +197,13 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
           }
         }
       case 'burnClockClaim':
+        final int mins =
+            ((data['durationMinutes'] as num?)?.toInt() ?? 25).clamp(5, 120);
+        await wvm?.addMindClockFocusMinutes(mins);
         if (svm != null) {
           final StudyFocusSessionSnapshot? snap = svm.activeSnapshot;
           final String sid = snap?.sessionId ??
               'godot_${DateTime.now().millisecondsSinceEpoch}';
-          final int mins = ((data['durationMinutes'] as num?)?.toInt() ?? 25)
-              .clamp(5, 120);
           if (snap != null && snap.status.isOngoing) {
             await svm.finishSession(early: false);
           }
@@ -211,6 +212,24 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
             durationMinutes: mins,
           );
           await svm.discardActiveSession();
+        }
+      case 'learningAttempt':
+        if (wvm != null) {
+          await wvm.recordLearningQuestionOutcome(
+            questionId: (data['questionId'] ?? 'godot_q').toString(),
+            subjectCode: (data['subjectCode'] ?? 'TOAN').toString(),
+            gradeBand: (data['gradeBand'] ?? 'Lớp 12').toString(),
+            topicId: (data['topicId'] ?? 'cafe_topic').toString(),
+            topicTitleVi:
+                (data['topicTitleVi'] ?? 'Chuyên đề rèn luyện').toString(),
+            prompt: (data['prompt'] ?? '').toString(),
+            isCorrect: data['isCorrect'] == true,
+            studentAnswerText: (data['studentAnswerText'] ?? '').toString(),
+            correctAnswerText: (data['correctAnswerText'] ?? '').toString(),
+            detectedMisconceptionVi:
+                (data['detectedMisconceptionVi'] ?? '').toString(),
+            stepByStepFixVi: (data['stepByStepFixVi'] ?? '').toString(),
+          );
         }
       case 'orderDrink':
         final int cost = (data['cost'] as num?)?.toInt() ?? 0;

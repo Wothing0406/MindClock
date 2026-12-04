@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/personal_flow_models.dart';
 import '../../../../domain/models/subject_catalog.dart';
+import '../../../../domain/services/diagnostic_question_bank.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/math_input_keypad.dart';
@@ -217,7 +218,10 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                         MathFormulaText(
                           question.prompt,
                           key: const ValueKey<String>('popup-question-prompt'),
-                          style: mc.sectionTitleStyle,
+                          style: mc.sectionTitleStyle.copyWith(
+                            fontSize: 20,
+                            height: 1.4,
+                          ),
                         ),
                         SizedBox(height: mc.space12),
                         if (!isAbandoned) ...<Widget>[
@@ -396,6 +400,49 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                           message: result.feedbackVi,
                           isWarm: result.verdict != GradingVerdict.uncertain,
                         ),
+                        if (result.verdict == GradingVerdict.incorrect &&
+                            question != null) ...<Widget>[
+                          SizedBox(height: mc.space8),
+                          Builder(
+                            builder: (BuildContext _) {
+                              final diag =
+                                  DiagnosticQuestionBank.diagnoseFreeForm(
+                                subjectCode: question.subjectCode,
+                                prompt: question.prompt,
+                                studentAnswer: _answerController.text.trim(),
+                                hintVi: result.hintVi,
+                              );
+                              return Container(
+                                key: const ValueKey<String>(
+                                    'popup-error-diagnosis'),
+                                width: double.infinity,
+                                padding: EdgeInsets.all(mc.space12),
+                                decoration: BoxDecoration(
+                                  color: mc.sunriseSoft,
+                                  borderRadius:
+                                      BorderRadius.circular(mc.radiusControl),
+                                  border: Border.all(color: mc.sunrise),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      'Phát hiện chỗ dễ nhầm: ${diag.misconceptionVi}',
+                                      style: mc.bodyStrongStyle
+                                          .copyWith(fontSize: 15),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Cách sửa: ${diag.stepByStepFixVi}',
+                                      style:
+                                          mc.bodyStyle.copyWith(fontSize: 14),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       ],
                       if (pvm.canRevealMethodHint && result?.hintVi != null) ...<Widget>[
                         SizedBox(height: mc.space8),

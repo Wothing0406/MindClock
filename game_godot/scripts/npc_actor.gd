@@ -134,25 +134,25 @@ func _rebuild_waypoints() -> void:
 func _build_ambient_bubble_ui() -> void:
 	_bubble_panel = PanelContainer.new()
 	_bubble_panel.visible = false
-	_bubble_panel.position = Vector2(-118, -138)
-	_bubble_panel.custom_minimum_size = Vector2(236, 30)
+	_bubble_panel.position = Vector2(-145, -148)
+	_bubble_panel.custom_minimum_size = Vector2(290, 38)
 	_bubble_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.99, 0.96, 0.89, 0.95)
-	sb.border_color = Color(0.56, 0.39, 0.20, 0.95)
+	sb.bg_color = Color(0.99, 0.97, 0.90, 0.96)
+	sb.border_color = Color(0.54, 0.37, 0.18, 0.96)
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
+	sb.set_corner_radius_all(12)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
 	_bubble_panel.add_theme_stylebox_override("panel", sb)
 
 	_bubble_label = Label.new()
 	_bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bubble_label.add_theme_font_size_override("font_size", 11)
-	_bubble_label.add_theme_color_override("font_color", Color(0.16, 0.11, 0.08))
+	_bubble_label.add_theme_font_size_override("font_size", 15)
+	_bubble_label.add_theme_color_override("font_color", Color(0.14, 0.09, 0.06))
 	_bubble_panel.add_child(_bubble_label)
 	add_child(_bubble_panel)
 

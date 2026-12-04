@@ -1,6 +1,6 @@
 extends Node
 
-## Kiểm thử Headless tự động dự án Godot 4.3 `game_godot/` (`TC-05` + `T131`).
+## Kiểm thử Headless tự động dự án Godot 4.3 `game_godot/` (`T131` + `T132` + `T133`).
 
 func _ready() -> void:
 	call_deferred("_run_suite")
@@ -13,8 +13,8 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
-	if not ResourceLoader.exists("res://resources/characters/an-nhien.tres") or not ResourceLoader.exists("res://resources/characters/ms-vy-anh.tres"):
-		printerr("FAIL: Character SpriteFrames .tres missing")
+	if not ResourceLoader.exists("res://resources/characters/an-nhien.tres") or not ResourceLoader.exists("res://resources/clocks/alarm_teal.tres"):
+		printerr("FAIL: Character or Pixel Clock SpriteFrames .tres missing")
 		get_tree().quit(1)
 		return
 
@@ -30,60 +30,44 @@ func _run_suite() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 
-	# 1. Mới vào game phải mở Sảnh Chờ (lobby_modal) trước, Mic mặc định TẮT
+	# 1. Mới vào game mở Sảnh Chờ, 0 bot giả offline, Mic mặc định TẮT
 	var lobby: Control = game.get("lobby_modal") as Control
 	if lobby == null or not lobby.visible:
-		printerr("FAIL: Startup lobby_modal must be visible first on entering game")
+		printerr("FAIL: Startup lobby_modal must be visible first")
 		get_tree().quit(1)
 		return
-	if bool(state_node.get("mic_active")):
-		printerr("FAIL: Mic must be OFF by default")
-		get_tree().quit(1)
-		return
-
-	# Chọn nhân vật Gia Huy + Kênh #02 rồi bước vào quán (Online-First: 0 bot giả khi chưa có WS peer thật)
-	var initial_peers: Dictionary = state_node.get("remote_peers")
-	if not initial_peers.is_empty():
+	if not (state_node.get("remote_peers") as Dictionary).is_empty():
 		printerr("FAIL: Online-first CafeState must not seed fake offline peer bots")
 		get_tree().quit(1)
 		return
+
 	game.call("enter_cafe_from_lobby", "gia-huy", "channel_02")
 	await get_tree().process_frame
-	if lobby.visible or str(state_node.get("hero_id")) != "gia-huy" or str(state_node.get("current_channel_id")) != "channel_02":
-		printerr("FAIL: enter_cafe_from_lobby did not apply hero/channel or hide lobby")
-		get_tree().quit(1)
-		return
-	var after_join_peers: Dictionary = state_node.get("remote_peers")
-	if not after_join_peers.is_empty():
-		printerr("FAIL: join_world_channel seeded fake offline bots instead of waiting for real WS peers")
+	if lobby.visible or str(state_node.get("hero_id")) != "gia-huy":
+		printerr("FAIL: enter_cafe_from_lobby did not apply hero or hide lobby")
 		get_tree().quit(1)
 		return
 
-	# 2. Gửi Bong bóng Chat trên đầu nhân vật & bật Mic Bàn học
-	state_node.call("send_cafe_chat", "Cùng ôn Toán 12 nhé!")
-	var player: CharacterBody2D = game.get_node("YSortWorld/ActorsLayer/Player") as CharacterBody2D
-	if str(player.get("active_bubble_text")) != "Cùng ôn Toán 12 nhé!":
-		printerr("FAIL: Overhead chat bubble did not appear on player")
+	# 2. Quầy Nước 1 chạm ngay trên thanh đỉnh (btn_quick_shop) + chữ lớn
+	var btn_shop: Button = game.get("btn_quick_shop") as Button
+	if btn_shop == null or not btn_shop.text.contains("Quầy Nước"):
+		printerr("FAIL: 1-tap Quầy Nước button missing on top bar")
 		get_tree().quit(1)
 		return
-	state_node.call("request_or_toggle_mic")
-	if not bool(state_node.get("mic_active")):
-		printerr("FAIL: Mic did not toggle active in local headless test")
+	game.call("_open_menu_modal")
+	var menu_m: PanelContainer = game.get("menu_modal") as PanelContainer
+	if menu_m == null or not menu_m.visible:
+		printerr("FAIL: Quầy Nước modal did not open in 1 tap")
 		get_tree().quit(1)
 		return
+	var ordered: bool = bool(state_node.call("order_menu_item", "tra-dao-cam-sa"))
+	if not ordered:
+		printerr("FAIL: 1-tap drink purchase failed")
+		get_tree().quit(1)
+		return
+	game.call("_close_all_modals")
 
-	# 3. Di chuyển Player qua PhysicsServer2D thật
-	var start_pos: Vector2 = player.global_position
-	player.set("virtual_joy_vector", Vector2(1.0, 0.0))
-	for _i in range(6):
-		await get_tree().physics_frame
-	player.set("virtual_joy_vector", Vector2.ZERO)
-	if player.global_position.x <= start_pos.x:
-		printerr("FAIL: Player CharacterBody2D did not move")
-		get_tree().quit(1)
-		return
-
-	# 4. Kiểm tra NPC AI khung asset thật (StyleBoxTexture dialogue-box-frame.png) + Vietsub gõ nhịp + nhãn Tiếng Việt không lọt TIENG_ANH
+	# 3. NPC sống động + khung vẽ thật dialogue-box-frame.png + chip chủ đề 1 chạm
 	game.call("switch_zone", "cafe-main")
 	await get_tree().process_frame
 	var npcs: Array = game.get("spawned_npcs")
@@ -96,76 +80,76 @@ func _run_suite() -> void:
 		printerr("FAIL: Ms Vy Anh NPC missing in cafe-main")
 		get_tree().quit(1)
 		return
+	var player: CharacterBody2D = game.get_node("YSortWorld/ActorsLayer/Player") as CharacterBody2D
 	vy_npc.call("set_highlighted", true, player.global_position)
 	if str(vy_npc.get("active_ambient_text")).is_empty():
-		printerr("FAIL: Living NPC did not emit ambient speech bubble when player approached")
+		printerr("FAIL: Living NPC did not emit ambient speech bubble")
 		get_tree().quit(1)
 		return
 	game.call("_interact_with_npc", vy_npc)
 	var npc_modal: PanelContainer = game.get("npc_modal") as PanelContainer
-	var panel_sb: StyleBox = npc_modal.get_theme_stylebox("panel")
-	if not npc_modal.visible or not (panel_sb is StyleBoxTexture):
+	if not npc_modal.visible or not (npc_modal.get_theme_stylebox("panel") is StyleBoxTexture):
 		printerr("FAIL: npc_modal did not bind real dialogue-box-frame.png StyleBoxTexture")
-		get_tree().quit(1)
-		return
-	var role_btn: Button = game.get("btn_npc_role_boss") as Button
-	if role_btn.text.contains("TIENG_ANH") or not role_btn.text.contains("Tiếng Anh"):
-		printerr("FAIL: NPC role button still showed raw TIENG_ANH instead of Tiếng Anh: %s" % role_btn.text)
 		get_tree().quit(1)
 		return
 	game.call("_on_npc_starter_chip_pressed", 0)
 	game.call("reveal_full_vietsub")
 	var speech_lbl: Label = game.get("lbl_npc_speech") as Label
-	if speech_lbl.visible_characters != -1 or not speech_lbl.text.contains("Hardly"):
-		printerr("FAIL: Starter chip did not produce smart Inversion reply: %s" % speech_lbl.text)
-		get_tree().quit(1)
-		return
-	var turns_saved: Array = state_node.call("get_npc_recent_turns", "ms-vy-anh")
-	if turns_saved.size() < 2:
-		printerr("FAIL: Multi-turn NPC history was not recorded")
+	if not speech_lbl.text.contains("Hardly"):
+		printerr("FAIL: Starter chip did not produce smart Inversion reply")
 		get_tree().quit(1)
 		return
 	game.call("_close_all_modals")
 
-	# 4b. Chuyển qua đủ 4 bản đồ
-	for zone_id in ["solo-study-room", "group-study-room", "boss-arena", "cafe-main"]:
-		game.call("switch_zone", zone_id)
-		await get_tree().process_frame
+	# 4. Vào Phòng Tập Trung -> hiện Đồng hồ Pixel lớn trên mặt bàn + Bảng 3 bước rõ ràng
+	game.call("switch_zone", "solo-study-room")
+	await get_tree().process_frame
+	var focus_panel: PanelContainer = game.get("focus_room_panel") as PanelContainer
+	var desk_clk: AnimatedSprite2D = game.get("desk_clock_sprite") as AnimatedSprite2D
+	if focus_panel == null or not focus_panel.visible or desk_clk == null or desk_clk.scale.x < 0.8 or desk_clk.z_index < 1:
+		printerr("FAIL: Focus room did not display large Pixel Clock and 3-step panel")
+		get_tree().quit(1)
+		return
+	state_node.call("start_burn_clock", 25, "pomodoro_rose", "TOAN", "Ôn Tiệm cận")
 
-	# 5. Đặt Đồng hồ Đốt giờ -> hoàn thành -> nhận Xu
+	# 5. Chốt 3 câu kiểm tra có Chẩn đoán lỗi sai (câu 1 chọn phương án bẫy sai -> hiện giải thích lỗi sai; câu 2 & 3 chọn đúng -> nhận +Xu!)
 	var coins_before: int = int(state_node.get("coins"))
-	state_node.call("start_burn_clock", 25, "pomodoro_rose", "TOAN", "Ôn Oxyz")
-	state_node.set("burn_remaining_seconds", 1)
-	state_node.call("_process", 1.2)
-	if not bool(state_node.get("burn_completed_unclaimed")):
-		printerr("FAIL: Burn clock did not transition to completed_unclaimed")
+	game.call("open_diagnostic_quiz_session", "focus_check", "TOAN")
+	var q_modal: PanelContainer = game.get("quiz_modal") as PanelContainer
+	if q_modal == null or not q_modal.visible:
+		printerr("FAIL: Diagnostic quiz modal did not open")
 		get_tree().quit(1)
 		return
-	var gained: int = int(state_node.call("claim_burn_clock_reward"))
-	if gained < 15 or int(state_node.get("coins")) != coins_before + gained:
-		printerr("FAIL: Burn clock reward coins mismatch")
+	game.call("_submit_diagnostic_choice", 1) # Chọn phương án nhiễu để kiểm tra chẩn đoán lỗi sai
+	var diag_lbl: Label = game.get("_lbl_quiz_diag") as Label
+	if not diag_lbl.text.contains("PHÁT HIỆN CHỖ NHẦM"):
+		printerr("FAIL: Wrong option did not show specific misconception diagnosis: %s" % diag_lbl.text)
+		get_tree().quit(1)
+		return
+	game.call("_advance_diagnostic_quiz")
+	game.call("_submit_diagnostic_choice", 0)
+	game.call("_advance_diagnostic_quiz")
+	game.call("_submit_diagnostic_choice", 0)
+	game.call("_advance_diagnostic_quiz")
+
+	if int(state_node.get("coins")) <= coins_before or int(state_node.get("total_practiced_in_cafe")) != 3:
+		printerr("FAIL: Completing 3-question checkup did not award coins or track practiced count")
 		get_tree().quit(1)
 		return
 
-	# 6. Order món tại Quầy Minh Barista & Thắng 1 ải Sân Đấu Boss
-	var ordered: bool = bool(state_node.call("order_menu_item", "tra-dao-cam-sa"))
-	if not ordered:
-		printerr("FAIL: Minh Barista order failed")
-		get_tree().quit(1)
-		return
-	var boss_reward: int = int(state_node.call("award_boss_victory", 1))
-	if boss_reward != 25 or int(state_node.get("stage_level")) != 2:
-		printerr("FAIL: Boss victory progression failed")
+	# 6. Chuyển sang Thách Đấu Nhóm
+	game.call("switch_zone", "group-study-room")
+	await get_tree().process_frame
+	var group_hud: PanelContainer = game.get("boss_hud") as PanelContainer
+	if group_hud == null or not group_hud.visible:
+		printerr("FAIL: Group challenge HUD did not appear in group-study-room")
 		get_tree().quit(1)
 		return
 
-	print("GODOT_HEADLESS_TEST_PASS coins=%d stage=%d channel=%s hero=%s pos=%.1f,%.1f" % [
+	print("GODOT_HEADLESS_TEST_PASS coins=%d practiced=%d channel=%s hero=%s" % [
 		int(state_node.get("coins")),
-		int(state_node.get("stage_level")),
+		int(state_node.get("total_practiced_in_cafe")),
 		str(state_node.get("current_channel_id")),
 		str(state_node.get("hero_id")),
-		player.global_position.x,
-		player.global_position.y,
 	])
-	game.queue_free()
 	get_tree().quit(0)

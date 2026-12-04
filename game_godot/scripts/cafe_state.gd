@@ -1,9 +1,9 @@
 class_name CafeStateModel
 extends Node
 
-## Autoload `CafeState` — Trạng thái Game Cafe Online 100%:
-## Ví chung Xu/Sao đồng bộ máy chủ, Sảnh Chờ & Kênh Quán (World Channel Sharding 24 người/kênh),
-## WebSocket 10Hz tự kết nối lại, Bong bóng Chat, Mic Bàn học, Lịch sử Hội thoại NPC nhiều lượt & Boss THPT.
+## Autoload `CafeState` (`T133`) — Đúng bản chất MindClock:
+## Kết nối Online thực 100%, Ví chung Xu/Sao, Kênh Học Nhóm 24 người/kênh,
+## Đồng hồ Pixel Tập Trung -> Chốt 3 Câu Chẩn Đoán Lỗi Sai & Thách Đấu Đề Học Nhóm.
 
 signal state_updated
 signal burn_clock_ticked(remaining_seconds: int, running: bool, completed: bool)
@@ -28,85 +28,141 @@ const SUBJECT_NAMES_VI: Dictionary = {
 }
 
 const WORLD_CHANNELS: Array[Dictionary] = [
-	{"id": "channel_01", "label": "Kênh Quán #01 · Sôi nổi", "desc": "Đông bạn ôn bài · Tối đa 24 người"},
-	{"id": "channel_02", "label": "Kênh Quán #02 · Yên tĩnh", "desc": "Tập trung sâu · Ít tiếng ồn"},
-	{"id": "channel_friends", "label": "Kênh Bạn Bè · Bàn Nhóm", "desc": "Nhảy nhanh sang bàn có bạn bè"},
+	{"id": "channel_01", "label": "Kênh #01 · Sôi nổi", "desc": "Học nhóm đông vui (tối đa 24 bạn)"},
+	{"id": "channel_02", "label": "Kênh #02 · Yên tĩnh", "desc": "Tập trung sâu · Ít tiếng ồn"},
+	{"id": "channel_friends", "label": "Kênh Bạn Bè", "desc": "Vào chung bàn cùng bạn thân"},
 ]
 
 const HERO_ROSTER: Array[Dictionary] = [
 	{"id": "an-nhien", "name": "An Nhiên", "role": "Học sinh Chuyên cần", "subject": "TOAN"},
-	{"id": "gia-huy", "name": "Gia Huy", "role": "Chiến binh Đốt giờ", "subject": "VAT_LY"},
+	{"id": "gia-huy", "name": "Gia Huy", "role": "Bạn Học Kỷ Luật", "subject": "VAT_LY"},
 	{"id": "minh-barista", "name": "Minh Barista", "role": "Chủ Quán Cafe", "subject": "HOA_HOC"},
-	{"id": "linh-ban-hoc", "name": "Linh Bạn Học", "role": "Bạn Đồng hành", "subject": "TIENG_ANH"},
-	{"id": "thay-kien-toan", "name": "Thầy Kiên Toán", "role": "Cố vấn Toán 12", "subject": "TOAN"},
+	{"id": "linh-ban-hoc", "name": "Linh Bạn Học", "role": "Bạn Cùng Bàn", "subject": "TIENG_ANH"},
+	{"id": "thay-kien-toan", "name": "Thầy Kiên Toán", "role": "Cố vấn Toán", "subject": "TOAN"},
 	{"id": "anh-hai-ly", "name": "Anh Hải Lý", "role": "Cố vấn Vật lí", "subject": "VAT_LY"},
 	{"id": "chi-trang-hoa", "name": "Chị Trang Hóa", "role": "Cố vấn Hóa học", "subject": "HOA_HOC"},
 	{"id": "ms-vy-anh", "name": "Ms Vy Anh", "role": "Cố vấn Tiếng Anh", "subject": "TIENG_ANH"},
-	{"id": "ong-hoa-ngu-van", "name": "Ông Hòa Ngữ Văn", "role": "Cố vấn Ngữ văn", "subject": "NGU_VAN"},
+	{"id": "ong-hoa-ngu-van", "name": "Ông Hòa Văn", "role": "Cố vấn Ngữ văn", "subject": "NGU_VAN"},
 	{"id": "anh-nam-sinh", "name": "Anh Nam Sinh", "role": "Cố vấn Sinh học", "subject": "SINH_HOC"},
 	{"id": "bac-minh-su", "name": "Bác Minh Sử", "role": "Cố vấn Lịch sử", "subject": "LICH_SU"},
 	{"id": "co-ha-dia", "name": "Cô Hà Địa", "role": "Cố vấn Địa lí", "subject": "DIA_LY"},
 	{"id": "anh-khoa-it", "name": "Anh Khoa IT", "role": "Cố vấn Tin học", "subject": "TIN_HOC"},
-	{"id": "coach-an-dgnl", "name": "Coach An ĐGNL", "role": "Chiến lược ĐGNL", "subject": "TOAN"},
+	{"id": "coach-an-dgnl", "name": "Coach An", "role": "Chiến lược ĐGNL", "subject": "TOAN"},
 ]
 
+# Thực đơn Quầy Nước gắn liền góc học tập (bỏ hoàn toàn chỉ số HP/Công rối mắt)
 const MENU_ITEMS: Array[Dictionary] = [
-	{"id": "ca-phe-sua-da", "name": "Cà phê sữa đá", "cost": 12, "atk_bonus": 6, "heal": 20, "desc": "+20 HP · +6 Công đánh Boss"},
-	{"id": "tra-dao-cam-sa", "name": "Trà đào cam sả", "cost": 10, "atk_bonus": 4, "heal": 25, "desc": "+25 HP · Tỉnh táo đốt giờ"},
-	{"id": "soda-viet-quat", "name": "Soda việt quất", "cost": 14, "atk_bonus": 8, "heal": 15, "desc": "+8 Công · Tăng tốc giải đề"},
-	{"id": "banh-mi-cafe", "name": "Bánh mì giòn", "cost": 15, "atk_bonus": 5, "heal": 35, "desc": "+35 HP · Hồi sức bền bỉ"},
-	{"id": "tiramisu-cup", "name": "Tiramisu kem", "cost": 18, "atk_bonus": 10, "heal": 30, "desc": "+30 HP · +10 Công Tuyệt kỹ"},
-	{"id": "combo-morning-tray", "name": "Combo Bình Minh", "cost": 25, "atk_bonus": 14, "heal": 50, "desc": "Hồi đầy HP · +14 Công"},
+	{"id": "tra-dao-cam-sa", "name": "Trà đào cam sả", "cost": 10, "desc": "Thanh mát tỉnh ngủ · Đặt lên góc bàn học"},
+	{"id": "ca-phe-sua-da", "name": "Cà phê sữa đá", "cost": 12, "desc": "Tỉnh táo giải đề · Mời bạn cùng bàn"},
+	{"id": "soda-viet-quat", "name": "Soda việt quất", "cost": 14, "desc": "Khởi động phiên mới tươi mới"},
+	{"id": "banh-mi-cafe", "name": "Bánh mì giòn", "cost": 15, "desc": "Bữa sáng kỷ luật sau báo thức"},
+	{"id": "tiramisu-cup", "name": "Bánh Tiramisu", "cost": 18, "desc": "Thưởng ngọt sau phiên 45 phút"},
+	{"id": "combo-morning-tray", "name": "Combo Bình Minh", "cost": 25, "desc": "Trọn bộ góc học tập Chuyên cần"},
 ]
 
-const THPT_BOSS_QUIZ: Array[Dictionary] = [
+# Ngân hàng câu hỏi Chẩn Đoán Lỗi Sai chuẩn THPT GDPT 2018 dùng cho Chốt Phiên & Thách Đấu Nhóm
+const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 	{
+		"id": "diag_toan12_tiem_can_01",
 		"subject": "TOAN",
-		"boss_slug": "boss-dao-ham",
-		"boss_name": "Ảo Ảnh Cực Trị Oxyz",
-		"q": "[Toán 12 GDPT 2018] Trong Oxyz, khoảng cách từ A(1;2;2) đến B(3;5;8) bằng bao nhiêu?",
-		"options": ["7", "5", "9", "11"],
-		"correct": 0
+		"grade": "Lớp 12",
+		"topic_id": "toan12_tiem_can",
+		"topic_title": "Tiệm cận đồ thị hàm phân thức",
+		"q": "Đồ thị hàm số y = (2x - 1)/(x + 3) có đường tiệm cận ngang là:",
+		"options": ["y = 2", "x = -3", "y = -3", "y = -1/3"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: lấy tỉ số hệ số của x trên tử và mẫu (2/1 = 2).",
+			"Lỗi nhầm khái niệm: x = -3 là tiệm cận ĐỨNG (nghiệm mẫu số), không phải tiệm cận ngang!",
+			"Lỗi gán nhầm nghiệm mẫu số (-3) sang tung độ y.",
+			"Lỗi lấy tỉ số hệ số tự do (-1/3) thay vì xét giới hạn khi x tiến ra vô cực."
+		],
+		"fix": "Ghi nhớ: Hàm y = (ax + b)/(cx + d) có Tiệm cận ngang y = a/c = 2 và Tiệm cận đứng x = -d/c = -3."
 	},
 	{
+		"id": "diag_toan12_oxyz_02",
 		"subject": "TOAN",
-		"boss_slug": "boss-dao-ham",
-		"boss_name": "Ma Vương Tiệm Cận",
-		"q": "[Toán 12 GDPT 2018] Đồ thị hàm số y = (2x + 1)/(x - 3) có tiệm cận ngang là đường nào?",
-		"options": ["y = 2", "y = -3", "x = 3", "y = 1/3"],
-		"correct": 0
+		"grade": "Lớp 12",
+		"topic_id": "toan12_oxyz",
+		"topic_title": "Khoảng cách trong không gian Oxyz",
+		"q": "Trong không gian Oxyz, khoảng cách giữa A(1; 2; 2) và B(3; 5; 8) bằng:",
+		"options": ["7", "49", "11", "5"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: AB = căn((3-1)² + (5-2)² + (8-2)²) = căn(4 + 9 + 36) = 7.",
+			"Lỗi quên lấy căn bậc hai: 49 là AB², cần khai căn √49 = 7!",
+			"Lỗi cộng trực tiếp |2| + |3| + |6| = 11 thay vì bình phương từng tọa độ.",
+			"Lỗi tính thiếu tọa độ cao độ z."
+		],
+		"fix": "Sửa lỗi: Tính vectơ AB = (2; 3; 6) -> AB² = 4 + 9 + 36 = 49 -> nhớ khai căn AB = 7."
 	},
 	{
+		"id": "diag_toan12_bayes_03",
+		"subject": "TOAN",
+		"grade": "Lớp 12",
+		"topic_id": "toan12_xac_suat_dk",
+		"topic_title": "Xác suất có điều kiện P(A|B)",
+		"q": "Cho P(B) = 0,4 và P(A giao B) = 0,12. Xác suất có điều kiện P(A | B) bằng:",
+		"options": ["0,3", "0,048", "0,52", "0,28"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: P(A | B) = P(A giao B) / P(B) = 0,12 / 0,4 = 0,3.",
+			"Lỗi nhân nhầm 0,12 × 0,4 = 0,048 (định nghĩa P(A|B) phải là phép CHIA cho P(B)!).",
+			"Lỗi cộng hai xác suất 0,4 + 0,12 = 0,52.",
+			"Lỗi lấy hiệu 0,4 - 0,12 = 0,28."
+		],
+		"fix": "Sửa lỗi: Biến cố đứng sau dấu | là điều kiện làm mẫu số -> P(A | B) = 0,12 / 0,4 = 0,3."
+	},
+	{
+		"id": "diag_ly12_khi_ly_tuong_01",
 		"subject": "VAT_LY",
-		"boss_slug": "boss-phan-ung",
-		"boss_name": "Lõi Từ Thông Cảm Ứng",
-		"q": "[Vật lí 12 GDPT 2018] Khí lý tưởng đẳng tích ở 27°C có p1 = 2 atm. Đun tới 177°C thì p2 bằng:",
-		"options": ["3 atm", "2,5 atm", "4 atm", "1,5 atm"],
-		"correct": 0
+		"grade": "Lớp 12",
+		"topic_id": "ly12_khi_ly_tuong",
+		"topic_title": "Khí lý tưởng & Nhiệt độ Kelvin",
+		"q": "Khí lý tưởng đẳng tích ở 27°C có p1 = 2 atm. Đun tới 177°C thì áp suất p2 bằng:",
+		"options": ["3 atm", "13,1 atm", "2,5 atm", "1,33 atm"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: T1 = 300 K, T2 = 450 K -> p2 = 2 × (450 / 300) = 3 atm.",
+			"Lỗi kinh điển quên đổi °C sang Kelvin: bạn lấy thẳng 2 × (177 / 27) = 13,1 atm!",
+			"Lỗi ước lượng nhẩm sai tỉ lệ nhiệt độ tuyệt đối.",
+			"Lỗi chia ngược tỉ lệ: đẳng tích p tỉ lệ thuận với T, không phải tỉ lệ nghịch."
+		],
+		"fix": "Sửa lỗi: Bắt buộc cộng 273 đổi ra Kelvin trước (T1=300K, T2=450K) rồi dùng p1/T1 = p2/T2."
 	},
 	{
+		"id": "diag_hoa12_este_01",
 		"subject": "HOA_HOC",
-		"boss_slug": "boss-phan-ung",
-		"boss_name": "Giả Kim Este Hóa",
-		"q": "[Hóa 12 GDPT 2018] Thủy phân hoàn toàn etyl axetat (CH3COOC2H5) trong NaOH thu được muối nào?",
-		"options": ["CH3COONa", "HCOONa", "C2H5ONa", "CH3COOK"],
-		"correct": 0
+		"grade": "Lớp 12",
+		"topic_id": "hoa12_este_lipit",
+		"topic_title": "Phản ứng Xà phòng hóa Este",
+		"q": "Thủy phân hoàn toàn 0,1 mol CH3COOC2H5 trong NaOH dư thu được bao nhiêu gam muối?",
+		"options": ["8,2 gam", "6,8 gam", "4,6 gam", "8,8 gam"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: tạo 0,1 mol muối CH3COONa (M = 82) -> m = 8,2 gam.",
+			"Lỗi nhầm gốc axit: 6,8 gam là HCOONa (M = 68), còn đề cho CH3COOC2H5 tạo CH3COONa (M = 82)!",
+			"Lỗi tính nhầm ancol: 4,6 gam là khối lượng C2H5OH, trong khi đề hỏi MUỐI.",
+			"Lỗi lấy nguyên khối lượng este ban đầu (8,8 gam)."
+		],
+		"fix": "Sửa lỗi: CH3COOC2H5 + NaOH -> CH3COONa (M=82) + C2H5OH -> m(muối) = 0,1 × 82 = 8,2g."
 	},
 	{
+		"id": "diag_anh12_dao_ngu_01",
 		"subject": "TIENG_ANH",
-		"boss_slug": "boss-ngu-phap",
-		"boss_name": "Pháp Sư Đảo Ngữ",
-		"q": "[Tiếng Anh 12 GDPT 2018] Hardly ____ the lab when the alarm rang.",
-		"options": ["had we entered", "we had entered", "did we entered", "have we enter"],
-		"correct": 0
-	},
-	{
-		"subject": "SINH_HOC",
-		"boss_slug": "boss-phan-ung",
-		"boss_name": "Thực Thể Phiên Mã",
-		"q": "[Sinh 12 GDPT 2018] Trong quá trình phiên mã, bazơ Adenin (A) trên mạch gốc ADN bắt cặp với:",
-		"options": ["Uraxin (U)", "Timin (T)", "Guanin (G)", "Xitozin (C)"],
-		"correct": 0
+		"grade": "Lớp 12",
+		"topic_id": "anh12_inversion",
+		"topic_title": "Đảo ngữ phủ định Hardly...when",
+		"q": "Chọn đáp án đúng: Hardly ____ the classroom when the bell rang.",
+		"options": ["had we entered", "we had entered", "did we entered", "had we enter"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: Hardly đứng đầu câu bắt buộc đảo ngữ 'had + S + V3/ed'.",
+			"Lỗi quên đảo ngữ: giữ nguyên trật tự 'we had entered' là sai khi Hardly đứng đầu câu!",
+			"Lỗi chia sai sau trợ động từ did và sai thì quá khứ hoàn thành.",
+			"Lỗi quên chia phân từ V3/ed sau trợ động từ had ('entered')."
+		],
+		"fix": "Sửa lỗi: Hardly + had + S + V3/ed + when + S + V2/ed -> chọn 'had we entered'."
 	},
 ]
 
@@ -120,15 +176,16 @@ var break_tickets: int = 0
 var xp: int = 0
 var streak: int = 0
 var stage_level: int = 1
+var total_practiced_in_cafe: int = 0
+var fixed_mistakes_in_cafe: int = 0
 var current_zone: String = "cafe-main"
 var api_base_url: String = ""
 var auth_token: String = ""
 
-# Trạng thái Sảnh Chờ, Kênh Thế Giới Online (KHÔNG tạo bot giả offline) & Mic Bàn học (Mặc định TẮT)
 var lobby_completed: bool = false
 var peer_id: String = ""
 var current_channel_id: String = "channel_01"
-var current_channel_label: String = "Kênh Quán #01 · Sôi nổi"
+var current_channel_label: String = "Kênh #01 · Sôi nổi"
 var mic_permission_granted: bool = false
 var mic_active: bool = false
 var voice_tts_enabled: bool = true
@@ -136,9 +193,8 @@ var muted_peer_ids: Dictionary = {}
 var friend_peer_ids: Dictionary = {}
 var remote_peers: Dictionary = {}
 var online_channel_counts: Dictionary = {}
-var npc_recent_turns: Dictionary = {} # npc_slug -> Array[Dictionary]
+var npc_recent_turns: Dictionary = {}
 
-# WebSocket Multiplayer 10Hz + HTTP Online Sync
 var _ws: WebSocketPeer = null
 var _ws_connected: bool = false
 var _ws_move_accum: float = 0.0
@@ -152,16 +208,13 @@ var _channels_http: HTTPRequest = null
 var _wallet_http: HTTPRequest = null
 var _wallet_mut_http: HTTPRequest = null
 
-# Trạng thái món đã gọi & chỉ số chiến đấu
 var served_drink_id: String = "ca-phe-sua-da"
-var bonus_atk: int = 0
-var player_hp: int = 100
-var player_max_hp: int = 100
+var owned_drinks: Dictionary = {"ca-phe-sua-da": true}
 
-# Đồng hồ Đốt giờ thực
+# Đồng hồ Pixel Tập Trung thực
 var burn_clock_skin: String = "alarm_teal"
 var burn_subject: String = "TOAN"
-var burn_goal: String = "Ôn đề THPT chương trình mới"
+var burn_goal: String = "Ôn chuyên đề & sửa lỗi sai"
 var burn_duration_minutes: int = 25
 var burn_remaining_seconds: int = 25 * 60
 var burn_running: bool = false
@@ -320,6 +373,54 @@ func get_npc_recent_turns(npc_slug: String) -> Array:
 	return []
 
 
+func record_diagnostic_answer(q_item: Dictionary, chosen_idx: int) -> Dictionary:
+	var opts: Array = q_item.get("options", [])
+	var errs: Array = q_item.get("errors", [])
+	var safe_idx: int = clampi(chosen_idx, 0, maxi(0, opts.size() - 1))
+	var correct_idx: int = clampi(int(q_item.get("correct", 0)), 0, maxi(0, opts.size() - 1))
+	var is_ok: bool = (safe_idx == correct_idx)
+	var chosen_txt: String = str(opts[safe_idx]) if safe_idx < opts.size() else ""
+	var correct_txt: String = str(opts[correct_idx]) if correct_idx < opts.size() else ""
+	var diag_txt: String = str(errs[safe_idx]) if safe_idx < errs.size() else ""
+	var fix_txt: String = str(q_item.get("fix", ""))
+
+	total_practiced_in_cafe += 1
+	emit_to_host("learningAttempt", {
+		"questionId": str(q_item.get("id", "cafe_diag")),
+		"subjectCode": str(q_item.get("subject", burn_subject)),
+		"gradeBand": grade_level,
+		"topicId": str(q_item.get("topic_id", "cafe_topic")),
+		"topicTitleVi": str(q_item.get("topic_title", "Chuyên đề THPT")),
+		"prompt": str(q_item.get("q", "")),
+		"isCorrect": is_ok,
+		"studentAnswerText": chosen_txt,
+		"correctAnswerText": correct_txt,
+		"detectedMisconceptionVi": diag_txt,
+		"stepByStepFixVi": fix_txt,
+	})
+	state_updated.emit()
+	return {
+		"is_correct": is_ok,
+		"diagnosis_vi": diag_txt,
+		"fix_vi": fix_txt,
+		"correct_text": correct_txt,
+	}
+
+
+func get_questions_for_subject(subject_code: String, count: int = 3) -> Array[Dictionary]:
+	var clean: String = subject_code.strip_edges().to_upper()
+	var matched: Array[Dictionary] = []
+	for item in DIAGNOSTIC_QUIZ_BANK:
+		if str(item["subject"]) == clean:
+			matched.append(item)
+	for item in DIAGNOSTIC_QUIZ_BANK:
+		if matched.size() >= count:
+			break
+		if not matched.has(item):
+			matched.append(item)
+	return matched.slice(0, count)
+
+
 func _process(delta: float) -> void:
 	if burn_running and burn_remaining_seconds > 0:
 		_sec_accum += delta
@@ -470,7 +571,7 @@ func _handle_ws_packet(pkt: Dictionary) -> void:
 	elif ptype == "friend_invite":
 		toast_requested.emit("%s vừa gửi lời mời Kết bạn với bạn!" % str(pkt.get("fromAlias", "Một bạn học")))
 	elif ptype == "table_invite":
-		toast_requested.emit("%s mời bạn ngồi chung Bàn Đốt Giờ!" % str(pkt.get("fromAlias", "Một bạn học")))
+		toast_requested.emit("%s mời bạn vào chung Phòng Học Nhóm!" % str(pkt.get("fromAlias", "Một bạn học")))
 	elif ptype == "whisper":
 		var from_a: String = str(pkt.get("fromAlias", "Bạn học"))
 		toast_requested.emit("[Nhắn riêng từ %s]: %s" % [from_a, str(pkt.get("textVi", ""))])
@@ -508,18 +609,18 @@ func request_or_toggle_mic() -> void:
 		if OS.has_feature("web"):
 			JavaScriptBridge.eval("if(window.MindClockHost&&window.MindClockHost.startBrowserMic){window.MindClockHost.startBrowserMic();}")
 		_ws_send_json({"type": "voice_signal", "micActive": true, "speakingLevel": 0.7})
-		toast_requested.emit("Mic Bàn học đang BẬT (chỉ truyền tới bạn cùng bàn / đứng gần <= 4m).")
+		toast_requested.emit("Mic Bàn học đang BẬT (chỉ truyền tới bạn cùng bàn <= 4m).")
 		state_updated.emit()
 		return
 
 	if OS.has_feature("web"):
 		emit_to_host("requestMicPermission", {})
 		JavaScriptBridge.eval("if(window.MindClockHost&&window.MindClockHost.startBrowserMic){window.MindClockHost.startBrowserMic();}")
-		toast_requested.emit("Đang xin quyền Microphone để trò chuyện bàn học...")
+		toast_requested.emit("Đang xin quyền Microphone để trao đổi bài...")
 	else:
 		mic_permission_granted = true
 		mic_active = true
-		toast_requested.emit("Đã bật Mic Bàn học (chỉ truyền tới bạn cùng bàn / đứng gần <= 4m).")
+		toast_requested.emit("Đã bật Mic Bàn học (truyền tới bạn đứng gần <= 4m).")
 		state_updated.emit()
 
 
@@ -539,14 +640,14 @@ func send_peer_social_action(action_type: String, target_peer_id: String, target
 	if action_type == "friend_invite":
 		friend_peer_ids[target_peer_id] = true
 		_ws_send_json({"type": "friend_invite", "targetPeerId": target_peer_id})
-		toast_requested.emit("Đã gửi lời mời Kết bạn tới %s!" % target_alias)
+		toast_requested.emit("Đã gửi lời mời Kết bạn học tập tới %s!" % target_alias)
 	elif action_type == "table_invite":
 		_ws_send_json({"type": "table_invite", "targetPeerId": target_peer_id})
-		toast_requested.emit("Đã mời %s ngồi chung Bàn Đốt Giờ!" % target_alias)
+		toast_requested.emit("Đã mời %s cùng thi giải đề học nhóm!" % target_alias)
 	elif action_type == "whisper":
-		var msg: String = text_vi if not text_vi.is_empty() else "Chào cậu, cùng ôn đề THPT nhé!"
+		var msg: String = text_vi if not text_vi.is_empty() else "Chào cậu, cùng ôn đề sửa lỗi nhé!"
 		_ws_send_json({"type": "whisper", "targetPeerId": target_peer_id, "text": msg})
-		toast_requested.emit("Đã gửi lời chào riêng tới %s." % target_alias)
+		toast_requested.emit("Đã gửi lời nhắn riêng tới %s." % target_alias)
 
 
 func speak_npc_line(text_vi: String, audio_wav_b64: String = "") -> void:
@@ -574,7 +675,7 @@ func start_burn_clock(minutes: int, skin: String, subject_code: String, goal_tex
 	burn_duration_minutes = clampi(minutes, 1, 120)
 	burn_clock_skin = skin if not skin.is_empty() else "alarm_teal"
 	burn_subject = subject_code if not subject_code.is_empty() else "TOAN"
-	burn_goal = goal_text if not goal_text.is_empty() else "Tập trung giải đề"
+	burn_goal = goal_text if not goal_text.is_empty() else "Tập trung ôn chuyên đề"
 	burn_remaining_seconds = burn_duration_minutes * 60
 	burn_running = true
 	burn_completed_unclaimed = false
@@ -601,6 +702,13 @@ func toggle_pause_burn_clock() -> void:
 	state_updated.emit()
 
 
+func finish_focus_for_checkup() -> void:
+	burn_running = false
+	burn_completed_unclaimed = true
+	burn_clock_ticked.emit(0, false, true)
+	state_updated.emit()
+
+
 func claim_burn_clock_reward() -> int:
 	if not burn_completed_unclaimed:
 		return 0
@@ -615,7 +723,7 @@ func claim_burn_clock_reward() -> int:
 		"durationMinutes": burn_duration_minutes,
 		"coins": coins,
 	})
-	toast_requested.emit("Hoàn thành phiên Đốt giờ! +%d Xu · +12 EXP" % reward_coins)
+	toast_requested.emit("Hoàn thành phiên Tập trung & Chốt bài! +%d Xu · Ghi nhận +%d phút MindClock" % [reward_coins, burn_duration_minutes])
 	burn_clock_ticked.emit(burn_remaining_seconds, false, false)
 	state_updated.emit()
 	return reward_coins
@@ -626,12 +734,11 @@ func order_menu_item(item_id: String) -> bool:
 		if item["id"] == item_id:
 			var cost := int(item["cost"])
 			if coins < cost:
-				toast_requested.emit("Chưa đủ Xu (%d/%d Xu) — ngồi bàn Đốt giờ hoặc dậy đúng Báo thức Chính để nhận Xu!" % [coins, cost])
+				toast_requested.emit("Chưa đủ Xu (%d/%d Xu) — vào Phòng Tập Trung hoặc Thách Đấu Đề để nhận thêm Xu nhé!" % [coins, cost])
 				return false
 			coins -= cost
 			served_drink_id = item_id
-			bonus_atk = maxi(bonus_atk, int(item["atk_bonus"]))
-			player_hp = mini(player_max_hp, player_hp + int(item["heal"]))
+			owned_drinks[item_id] = true
 			_post_online_cafe_buy(item_id, str(item["name"]), cost)
 			emit_to_host("orderDrink", {
 				"itemId": item_id,
@@ -639,7 +746,7 @@ func order_menu_item(item_id: String) -> bool:
 				"coins": coins,
 				"itemName": item["name"],
 			})
-			toast_requested.emit("Minh Barista đã phục vụ %s (%s)!" % [item["name"], item["desc"]])
+			toast_requested.emit("Đã mua %s (-%d Xu) & đặt lên bàn học của bạn!" % [item["name"], cost])
 			state_updated.emit()
 			return true
 	return false
@@ -650,7 +757,7 @@ func award_boss_victory(stage: int) -> int:
 	coins += reward
 	xp += 15
 	stage_level = stage + 1
-	_post_online_wallet_earn("boss_victory", "boss_stage_%d_%d" % [stage, Time.get_unix_time_from_system()], 0)
+	_post_online_wallet_earn("boss_victory", "group_match_%d_%d" % [stage, Time.get_unix_time_from_system()], 0)
 	emit_to_host("bossVictory", {
 		"stageCleared": stage,
 		"rewardCoins": reward,
@@ -746,7 +853,7 @@ func _setup_web_bridge() -> void:
 		var pending = JavaScriptBridge.eval("window.MindClockHost && window.MindClockHost.pendingState ? JSON.stringify(window.MindClockHost.pendingState) : ''")
 		if pending is String and not pending.is_empty():
 			apply_host_json(pending)
-	emit_to_host("godotReady", {"version": "godot-4.3-cafe-v2-online"})
+	emit_to_host("godotReady", {"version": "godot-4.3-mindclock-t133"})
 
 
 func _on_js_host_state(args: Array) -> void:

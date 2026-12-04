@@ -63,12 +63,20 @@ from app.services.wallet_service import (
 )
 from app.services.cafe_npc_catalog import CAFE_NPC_CATALOG, get_cafe_npc
 from app.services.cafe_world_hub import CafeWorldHub
+from app.services.morning_deck_service import (
+    compute_progressive_difficulty_band,
+    compute_user_streak_days,
+    prepare_or_get_daily_morning_deck,
+    solve_verified_archetype_item,
+)
 from app.services.speech_service import reserve_speech, synthesize_reply
 from app.schemas import (
     AlarmUpsertRequest,
     CafeChannelJoinRequest,
     CafeNpcAskRequest,
     CafeNpcDynamicLinesRequest,
+    LearningAttemptRecordRequest,
+    MorningDeckPrepareRequest,
     ConsentUpdateRequest,
     DailyReportSubmitRequest,
     FriendRequestCreate,
@@ -1029,6 +1037,90 @@ def create_v1_router(
             db.flush()
 
         def _spawn_strict_grade_challenge(eff_diff_val: str) -> dict[str, Any]:
+            if eff_diff_val != 'advanced':
+                import random as _rnd
+
+                streak_days = compute_user_streak_days(db, principal.user, target_dt)
+                prog_band, prog_label = compute_progressive_difficulty_band(
+                    streak_days=streak_days,
+                    mastery_score=mem.mastery_score if mem is not None else 50,
+                    attempts_count=mem.attempts_count if mem is not None else 0,
+                    explicit_mode=eff_diff_val if eff_diff_val != 'basic' else '',
+                )
+                past_user_prompts = set(
+                    db.scalars(
+                        select(Question.prompt)
+                        .where(Question.target_user_id == principal.user.id)
+                        .limit(120)
+                    )
+                )
+                all_blocked = blocked_prompts | past_user_prompts
+                solved = None
+                for attempt_idx in range(16):
+                    rng_seed = f'{principal.user.id}:{target_dt.isoformat()}:b{prog_band}:{attempt_idx}:{uuid.uuid4().hex[:4]}'
+                    cand = solve_verified_archetype_item(
+                        subject_code=chosen_subj,
+                        grade_band=effective_grade,
+                        difficulty_band=prog_band,
+                        rng=_rnd.Random(rng_seed),
+                    )
+                    if cand.prompt not in all_blocked or attempt_idx == 15:
+                        solved = cand
+                        break
+                assert solved is not None
+                letter = ['A', 'B', 'C', 'D'][solved.correct_index]
+                generated = Question(
+                    id=f'morning_q_{uuid.uuid4().hex[:12]}',
+                    subject_code=solved.subject_code,
+                    grade_band=solved.grade_band,
+                    topic_id=solved.topic_id,
+                    difficulty=solved.difficulty_band,
+                    prompt=solved.prompt,
+                    answer_spec_json={
+                        'accepted': [letter, letter.lower(), solved.options[solved.correct_index]],
+                        'questionFormat': 'mcq',
+                        'options': solved.options,
+                        'correctOptionIndex': solved.correct_index,
+                        'optionMisconceptionsVi': solved.option_misconceptions_vi,
+                        'stepByStepFixVi': solved.step_by_step_fix_vi,
+                        'difficultyLabelVi': prog_label,
+                        'blueprintSource': solved.blueprint_source,
+                        'subQuestions': [],
+                        'passThreshold': 1.0,
+                    },
+                    reasoning_prompt_vi=solved.key_formula_vi,
+                    rubric_json={'steps': [solved.step_by_step_fix_vi], 'hint_vi': solved.key_formula_vi},
+                    rubric_revision=1,
+                    status='draft',
+                    source_type='archetype_solver_progressive',
+                    target_user_id=principal.user.id,
+                    model_version='archetype-solver-v1',
+                    revision=1,
+                )
+                db.add(generated)
+                db.commit()
+                db.refresh(generated)
+                return {
+                    'questionId': generated.id,
+                    'questionRevision': generated.revision,
+                    'validForDate': date,
+                    'subject': generated.subject_code,
+                    'gradeBand': generated.grade_band,
+                    'topicId': generated.topic_id,
+                    'difficulty': generated.difficulty,
+                    'difficultyMode': eff_diff_val,
+                    'difficultyLabelVi': prog_label,
+                    'questionFormat': 'mcq',
+                    'options': solved.options,
+                    'subQuestions': [],
+                    'passThreshold': 1.0,
+                    'prompt': generated.prompt,
+                    'reasoningPromptVi': generated.reasoning_prompt_vi,
+                    'isServerAuthoritative': False,
+                    'sourceType': generated.source_type,
+                    'scheduleReasonVi': schedule_reason_vi,
+                }
+
             quick = build_quick_morning_challenge(
                 subject_code=chosen_subj,
                 grade_level=effective_grade,
@@ -3447,5 +3539,185 @@ def create_v1_router(
             pass
         finally:
             await cafe_world_hub.detach_websocket(shard, clean_peer)
+
+    @router.post('/learning/record-attempt')
+    def post_learning_record_attempt(
+        payload: LearningAttemptRecordRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        clean_subj = normalize_subject_code(payload.subject_code)
+        now_dt = datetime.now(timezone.utc)
+
+        tp = db.scalar(
+            select(TopicProgress).where(
+                TopicProgress.user_id == principal.user.id,
+                TopicProgress.topic_id == payload.topic_id,
+            )
+        )
+        if tp is None:
+            tp = TopicProgress(
+                user_id=principal.user.id,
+                topic_id=payload.topic_id,
+                subject_code=clean_subj,
+                attempts=0,
+                correct=0,
+            )
+            db.add(tp)
+        tp.attempts += 1
+        if payload.is_correct:
+            tp.correct += 1
+            tp.next_review_at = now_dt + timedelta(days=3)
+        else:
+            tp.next_review_at = now_dt + timedelta(hours=12)
+
+        mem = db.scalar(
+            select(SubjectMemory).where(
+                SubjectMemory.user_id == principal.user.id,
+                SubjectMemory.subject_code == clean_subj,
+            )
+        )
+        if mem is None:
+            mem = SubjectMemory(
+                user_id=principal.user.id,
+                subject_code=clean_subj,
+                grade_level=payload.grade_band or principal.user.grade_band or 'Lớp 12',
+                current_topic=payload.topic_title_vi or payload.topic_id,
+                attempts_count=0,
+                correct_count=0,
+                mastery_score=50,
+            )
+            db.add(mem)
+        mem.attempts_count += 1
+        if payload.is_correct:
+            mem.correct_count += 1
+            mem.mastery_score = min(100, mem.mastery_score + 6)
+        else:
+            mem.mastery_score = max(10, mem.mastery_score - 4)
+        if payload.topic_title_vi.strip():
+            mem.current_topic = payload.topic_title_vi.strip()[:160]
+        mem.last_practiced_at = now_dt
+
+        db.commit()
+        return {
+            'topicId': tp.topic_id,
+            'subjectCode': clean_subj,
+            'attempts': tp.attempts,
+            'correct': tp.correct,
+            'accuracyPercent': round((tp.correct * 100) / max(1, tp.attempts)),
+            'masteryScore': mem.mastery_score,
+            'dueForReview': not payload.is_correct,
+        }
+
+    @router.get('/learning/summary')
+    def get_learning_summary(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        now_dt = datetime.now(timezone.utc)
+        topics = list(
+            db.scalars(
+                select(TopicProgress)
+                .where(TopicProgress.user_id == principal.user.id)
+                .order_by(TopicProgress.updated_at.desc())
+            )
+        )
+        memories = list(
+            db.scalars(
+                select(SubjectMemory).where(SubjectMemory.user_id == principal.user.id)
+            )
+        )
+        total_attempts = sum(t.attempts for t in topics)
+        total_correct = sum(t.correct for t in topics)
+        def _as_utc(dt: datetime) -> datetime:
+            return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+
+        due_count = sum(
+            1
+            for t in topics
+            if t.next_review_at is not None
+            and _as_utc(t.next_review_at) <= now_dt + timedelta(hours=13)
+            and t.correct < t.attempts
+        )
+        return {
+            'totalPracticed': total_attempts,
+            'totalCorrect': total_correct,
+            'accuracyPercent': round((total_correct * 100) / max(1, total_attempts)) if total_attempts > 0 else 0,
+            'dueReviewCount': due_count,
+            'subjects': [
+                {
+                    'subjectCode': m.subject_code,
+                    'gradeLevel': m.grade_level,
+                    'currentTopic': m.current_topic,
+                    'masteryScore': m.mastery_score,
+                    'attemptsCount': m.attempts_count,
+                    'correctCount': m.correct_count,
+                }
+                for m in memories
+            ],
+            'topics': [
+                {
+                    'topicId': t.topic_id,
+                    'subjectCode': t.subject_code,
+                    'attempts': t.attempts,
+                    'correct': t.correct,
+                    'accuracyPercent': round((t.correct * 100) / max(1, t.attempts)),
+                    'statusVi': 'Đã nắm vững' if (t.correct >= 2 and (t.correct * 100) / max(1, t.attempts) >= 75) else ('Đang tiến bộ' if t.correct >= 1 else 'Cần ôn lại'),
+                }
+                for t in topics
+            ],
+        }
+
+    @router.post('/learning/morning-deck/prepare')
+    async def post_prepare_morning_deck(
+        payload: MorningDeckPrepareRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            target_dt = (
+                datetime.strptime(payload.target_date.strip(), '%Y-%m-%d').date()
+                if payload.target_date.strip()
+                else datetime.now(timezone.utc).date()
+            )
+        except ValueError:
+            target_dt = datetime.now(timezone.utc).date()
+        return await prepare_or_get_daily_morning_deck(
+            db,
+            user=principal.user,
+            settings=settings,
+            target_date=target_dt,
+            subject_code=payload.subject_code,
+            grade_level=payload.grade_level or principal.user.grade_band or 'Lớp 12',
+            deck_size=payload.deck_size,
+        )
+
+    @router.get('/learning/morning-deck')
+    async def get_daily_morning_deck(
+        date: str = Query(default=''),
+        subject: str = Query(default='TOAN'),
+        grade: str = Query(default=''),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            target_dt = (
+                datetime.strptime(date.strip(), '%Y-%m-%d').date()
+                if date.strip()
+                else datetime.now(timezone.utc).date()
+            )
+        except ValueError:
+            target_dt = datetime.now(timezone.utc).date()
+        return await prepare_or_get_daily_morning_deck(
+            db,
+            user=principal.user,
+            settings=settings,
+            target_date=target_dt,
+            subject_code=subject,
+            grade_level=grade or principal.user.grade_band or 'Lớp 12',
+            deck_size=4,
+        )
 
     return router

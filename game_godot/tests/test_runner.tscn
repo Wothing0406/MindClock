@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://tests/test_cafe_headless.gd" id="1_xvqlv"]
+[ext_resource type="Script" path="res://tests/test_cafe_headless.gd" id="1_5se5h"]
 
 [node name="TestRunner" type="Node"]
-script = ExtResource("1_xvqlv")
+script = ExtResource("1_5se5h")
