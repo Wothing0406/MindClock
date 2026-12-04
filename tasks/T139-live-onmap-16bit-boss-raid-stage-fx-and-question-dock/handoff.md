@@ -1,6 +1,7 @@
 # Bàn giao — T139
 
 - **Trạng thái:** `done`
+- **Nhánh & Commit đã push:** `main` (`835a3d2`)
 - **Tóm tắt thay đổi chính:**
   1. Bổ sung sprite **Đại Boss Titan 16-Bit** (`app/assets/cafe_v2/bosses/titan-raid-boss.png` & `game_godot/assets/cafe_v2/bosses/titan-raid-boss.png`, `384×384` RGBA nearest-neighbor).
   2. Xây dựng [`live_boss_raid_stage.gd`](../../game_godot/scripts/live_boss_raid_stage.gd) và nâng cấp [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd): loại bỏ `quiz_modal` che kín màn hình khi đánh Boss, mở thoáng `70%` sân đấu 2D phía trên (Đại Boss + Tổ đội 1–4 người bao quanh + thanh HP/MP mini trên đầu + Vòng Đỏ AoE Đập Đất + Lướt Né Khiên Đỡ + Tia Sáng Liên Kích + Boss Phản Đòn) và đặt **Thanh Giải Đề QĐ 764** gọn ở `30%` đáy màn hình.
