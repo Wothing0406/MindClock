@@ -16,5 +16,5 @@
 - **Rủi ro / Giới hạn trung thực:**
   - `RPG_BATTLE_HUB` hiện lưu phòng Raid / Team PvP in-memory cho 1 tiến trình worker API (đủ cho single-instance Docker hiện tại; nếu scale nhiều worker Uvicorn song song về sau cần chuyển state phòng sang Redis).
   - Cần `git pull` & restart container `api` trên VPS `api.ieltsoasis.site` để kích hoạt các route `/v1/rpg/*` và `/v1/cafe/npc/persona-greeting` trên domain thật.
-- **Git đồng bộ:** Nhánh `main` — commit SHA sẽ được ghi ngay sau khi push `origin/main`.
+- **Git đồng bộ:** Nhánh `main`, commit chính `247079c` đã push và xác minh trên `origin/main`.
 - **Điểm tiếp tục chính xác:** Kéo commit `T138` lên VPS `api.ieltsoasis.site`, restart container `api` và nghiệm thu trực tuyến ghép phòng Tổ đội `#RAID-XXXX` / Đấu Nhóm `2v2` giữa nhiều thiết bị Android cài `dist/apk/mindclock-release.apk`.
