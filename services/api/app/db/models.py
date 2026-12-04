@@ -783,3 +783,47 @@ class WalletLedger(Base):
     source_id: Mapped[str] = mapped_column(String(64), default='')
     idempotency_key: Mapped[str] = mapped_column(String(96))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class EvolvingFirestoreDoc(Base):
+    """Bảng lưu trữ đồng bộ Dual-Store cho 4 Firestore collections tiến hóa theo năm (`T136`):
+    - `vnhsge_templates`
+    - `curriculum_pacing` (`latest` & snapshots theo tuần)
+    - `exam_blueprints` (`{target_exam_year}`)
+    - `generated_questions` (`ACTIVE` | `ARCHIVED_EASY`, `attemptCount`, `correctCount`)
+    """
+
+    __tablename__ = 'evolving_firestore_docs'
+    __table_args__ = (
+        UniqueConstraint('collection_name', 'doc_id', name='uq_evolving_fs_col_doc'),
+        Index(
+            'ix_evolving_fs_lookup',
+            'collection_name',
+            'subject',
+            'grade',
+            'topic',
+            'status',
+        ),
+        Index(
+            'ix_evolving_fs_quality_sweep',
+            'collection_name',
+            'status',
+            'attempt_count',
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(96), primary_key=True, default=new_uuid)
+    collection_name: Mapped[str] = mapped_column(String(48), index=True)
+    doc_id: Mapped[str] = mapped_column(String(96), index=True)
+    subject: Mapped[str] = mapped_column(String(32), default='', index=True)
+    grade: Mapped[str] = mapped_column(String(16), default='', index=True)
+    topic: Mapped[str] = mapped_column(String(96), default='', index=True)
+    status: Mapped[str] = mapped_column(String(32), default='ACTIVE', index=True)
+    exam_year: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0)
+    correct_count: Mapped[int] = mapped_column(Integer, default=0)
+    payload_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )

@@ -26,7 +26,9 @@ const SUBJECT_NAMES_VI: Dictionary = {
 	"SINH_HOC": "Sinh học",
 	"LICH_SU": "Lịch sử",
 	"DIA_LY": "Địa lí",
+	"GDKT_PL": "GDKT&PL",
 	"TIN_HOC": "Tin học",
+	"CONG_NGHE": "Công nghệ",
 	"DGNL": "ĐGNL",
 }
 
@@ -263,62 +265,99 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"fix": "n(triolein) = 0,1 mol => n(muối) = 3 × 0,1 = 0,3 mol => m = 0,3 × 304 = 91,2 gam."
 	},
 
-	# ==================== TIẾNG ANH 12 (3 PHẦN) ====================
+	# ==================== LỊCH SỬ 12 (CHUẨN QĐ 764 KHXH: CHỈ 2 PHẦN + ĐOẠN TƯ LIỆU) ====================
 	{
-		"id": "diag_anh12_participle_p1",
+		"id": "diag_su12_hiep_dinh_p1",
+		"subject": "LICH_SU",
+		"grade": "Lớp 12",
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (CHUẨN QĐ 764 KHXH)",
+		"format": "mcq",
+		"topic_id": "su12_ngoai_giao_khang_chien",
+		"topic_title": "So sánh Hiệp định Giơ-ne-vơ 1954 & Hiệp định Pa-ri 1973",
+		"q": "Điểm tương đồng có tính nguyên tắc giữa Hiệp định Giơ-ne-vơ năm 1954 và Hiệp định Pa-ri năm 1973 là các nước tham dự đều cam kết:",
+		"options": [
+			"Tôn trọng các quyền dân tộc cơ bản: độc lập, chủ quyền, thống nhất và toàn vẹn lãnh thổ của Việt Nam",
+			"Rút toàn bộ quân đội nước ngoài và lực lượng vũ trang cách mạng ra khỏi miền Nam",
+			"Lấy vĩ tuyến 17 làm biên giới quốc gia lâu dài giữa hai nhà nước riêng biệt",
+			"Giao quyền tổ chức tổng tuyển cử cho Hội đồng Bảo an Liên hợp quốc"
+		],
+		"correct": 0,
+		"errors": [
+			"Chính xác: Cả hai văn kiện pháp lý quốc tế đều công nhận 4 quyền dân tộc cơ bản của Việt Nam.",
+			"Lỗi đánh đồng bố trí lực lượng: năm 1973 quân Mỹ rút về nước nhưng quân ta giữ nguyên vị trí ở miền Nam!",
+			"Lỗi sai bản chất lịch sử: vĩ tuyến 17 chỉ là giới tuyến quân sự tạm thời.",
+			"Lỗi sai chủ thể thực thi tổng tuyển cử."
+		],
+		"fix": "Bước 1: Đối chiếu điều khoản pháp lý mở đầu 1954 & 1973 => cùng công nhận 4 quyền dân tộc cơ bản.\nBước 2: Phân biệt điểm tiến bộ 1973 (quân ta ở lại miền Nam) để loại các phương án nhiễu."
+	},
+	{
+		"id": "diag_su12_doi_moi_p2",
+		"subject": "LICH_SU",
+		"grade": "Lớp 12",
+		"exam_part": 2,
+		"part_label": "PHẦN II — ĐÚNG / SAI CÓ ĐOẠN TƯ LIỆU DẪN NHẬP (QĐ 764)",
+		"format": "true_false_4",
+		"topic_id": "su12_cong_cuoc_doi_moi",
+		"topic_title": "Đường lối Đổi mới đất nước từ tháng 12-1986",
+		"context_passage": "ĐOẠN TƯ LIỆU: \"Đại hội VI của Đảng (12-1986) khẳng định: Đổi mới không phải là thay đổi mục tiêu chủ nghĩa xã hội mà làm cho mục tiêu ấy được thực hiện có hiệu quả bằng những hình thức, bước đi và biện pháp thích hợp; lấy đổi mới kinh tế làm trọng tâm, đồng thời từng bước đổi mới chính trị.\"",
+		"q": "Đọc đoạn tư liệu trên và xét tính Đúng / Sai của 4 nhận định lịch sử:",
+		"statements": [
+			{"key": "a", "text": "Công cuộc Đổi mới từ 1986 kiên định mục tiêu chủ nghĩa xã hội bằng bước đi phù hợp.", "is_true": true, "why": "a) Đúng: Khớp trực tiếp luận điểm mở đầu trong tư liệu."},
+			{"key": "b", "text": "Đường lối Đổi mới lấy cải tổ triệt để chính trị làm điều kiện đi trước đổi mới kinh tế.", "is_true": false, "why": "b) Sai: Tư liệu nêu rõ 'lấy đổi mới kinh tế làm trọng tâm, đồng thời từng bước đổi mới chính trị'!"},
+			{"key": "c", "text": "Việt Nam xóa bỏ cơ chế tập trung bao cấp, phát triển kinh tế hàng hóa nhiều thành phần.", "is_true": true, "why": "c) Đúng: Nội dung cốt lõi của trọng tâm đổi mới kinh tế."},
+			{"key": "d", "text": "Công cuộc Đổi mới chỉ bắt nguồn từ sức ép bên ngoài, không do nhu cầu trong nước.", "is_true": false, "why": "d) Sai: Khắc phục khủng hoảng kinh tế - xã hội trong nước là nguyên nhân quyết định."}
+		],
+		"fix": "Đổi mới 1986: Giữ vững mục tiêu CNXH + Trọng tâm là Đổi mới Kinh tế (chú ý các từ 'trọng tâm / đi trước' rất hay gài bẫy đảo vế!)."
+	},
+
+	# ==================== TIẾNG ANH 12 (CHUẨN QĐ 764: CHỈ MULTIPLE CHOICE MỚI) ====================
+	{
+		"id": "diag_anh12_leaflet_p1",
 		"subject": "TIENG_ANH",
 		"grade": "Lớp 12",
 		"exam_part": 1,
-		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
+		"part_label": "MULTIPLE CHOICE — GREEN CAMPUS LEAFLET CLOZE (QĐ 764)",
 		"format": "mcq",
-		"topic_id": "anh12_perfect_participle",
-		"topic_title": "Phân từ hoàn thành (Having + V3/ed)",
-		"q": "Choose the best option: ____ all the safety instructions carefully, the students started the chemistry experiment.",
-		"options": ["Having read", "Having been read", "To have read", "Read"],
+		"topic_id": "anh12_leaflet_cloze",
+		"topic_title": "Điền khuyết Tờ rơi Sống Xanh (Chuẩn Đề Mới)",
+		"context_passage": "GREEN CAMPUS INITIATIVE — Join our student-led campaign to (1) ____ unnecessary plastic waste! Students bringing reusable bottles to the cafe will receive a 15% discount, ____ (2) encourages everyone to build sustainable daily routines.",
+		"q": "Choose the option that best fits BOTH blanks (1) and (2) in the leaflet above:",
+		"options": [
+			"(1) cut down on  |  (2) which",
+			"(1) put up with  |  (2) that",
+			"(1) look forward to  |  (2) who",
+			"(1) run out of  |  (2) what"
+		],
 		"correct": 0,
 		"errors": [
-			"Chính xác: Chủ ngữ 'the students' chủ động đọc xong TRƯỚC khi bắt đầu thí nghiệm => Having + V3/ed.",
-			"Lỗi nhầm bị động: 'Having been read' làm câu mang nghĩa học sinh 'bị đọc'!",
-			"Lỗi dùng To-infinitive thay vì phân từ hoàn thành.",
-			"Lỗi dùng V3/ed 'Read' mang nghĩa bị động không khớp chủ ngữ."
+			"Chính xác: 'cut down on' = cắt giảm rác thải nhựa; sau dấu phẩy thay cho cả mệnh đề trước bắt buộc dùng 'which'.",
+			"Lỗi đôi: 'put up with' = chịu đựng, và sau dấu phẩy TUYỆT ĐỐI KHÔNG dùng 'that'!",
+			"Lỗi nghĩa & đại từ: 'look forward to' = mong đợi; 'who' không thay cho cả mệnh đề.",
+			"Lỗi ngữ pháp: 'what' không làm đại từ quan hệ nối tiếp sau dấu phẩy."
 		],
-		"fix": "Đồng chủ ngữ + hoàn tất trước chủ động: Having + V3/ed, S + V2/ed."
+		"fix": "Ghi nhớ: cut down on sth = reduce sth; cấu trúc '[Mệnh đề], which + V_số_ít' thay cho toàn bộ ý phía trước."
 	},
 	{
-		"id": "diag_anh12_grammar_p2",
+		"id": "diag_anh12_arrangement_p1",
 		"subject": "TIENG_ANH",
 		"grade": "Lớp 12",
-		"exam_part": 2,
-		"part_label": "PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)",
-		"format": "true_false_4",
-		"topic_id": "anh12_inversion_cleft",
-		"topic_title": "Kiểm tra ngữ pháp nâng cao: Đảo ngữ, Rút gọn MĐQH & Câu chẻ",
-		"q": "Xét tính Đúng (chuẩn ngữ pháp học thuật) hoặc Sai (có lỗi cấu trúc) của 4 câu Tiếng Anh sau:",
-		"statements": [
-			{"key": "a", "text": "Hardly had we entered the hall when the lights went out.", "is_true": true, "why": "a) Đúng: Hardly + had + S + V3/ed + when + S + V2/ed."},
-			{"key": "b", "text": "The novel writing by Nam Cao in 1941 is a masterpiece.", "is_true": false, "why": "b) Sai: Tác phẩm ĐƯỢC viết (bị động) phải rút gọn thành 'written', không dùng 'writing'!"},
-			{"key": "c", "text": "It was in this library that we prepared for the national exam.", "is_true": true, "why": "c) Đúng: Câu chẻ nhấn mạnh trạng ngữ nơi chốn 'It was + trạng ngữ + that + S + V'."},
-			{"key": "d", "text": "Not only she speaks English fluently, but she also learns Japanese.", "is_true": false, "why": "d) Sai: 'Not only' đứng đầu câu bắt buộc đảo trợ động từ 'Not only DOES she speak...'!"}
+		"exam_part": 1,
+		"part_label": "MULTIPLE CHOICE — PARAGRAPH ARRANGEMENT a-b-c-d-e (QĐ 764)",
+		"format": "mcq",
+		"topic_id": "anh12_paragraph_arrangement",
+		"topic_title": "Sắp xếp Đoạn văn Học thuật a–b–c–d–e (Chuẩn Đề Mới)",
+		"context_passage": "a. Moreover, digital flashcards space out reviews automatically.\nb. Consequently, students retain complex formulas far longer without late-night cramming.\nc. Active recall has proven far more effective than passively re-reading chapters.\nd. Instead of highlighting pages, learners test themselves on key questions.\ne. Combined with a morning routine, this method builds lasting confidence.",
+		"q": "Choose the correct logical sequence of sentences (a–e):",
+		"options": ["c - d - a - b - e", "c - a - b - d - e", "d - c - b - a - e", "a - c - d - e - b"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: c (Topic sentence) -> d (Instead of...) -> a (Moreover...) -> b (Consequently...) -> e (Kết đoạn).",
+			"Lỗi đứt mạch liên kết: đặt Moreover/Consequently trước câu giải thích d.",
+			"Lỗi thiếu câu chủ đề c mở đầu trước 'Instead of...'.",
+			"Lỗi mở đoạn bằng từ nối bổ sung 'Moreover'."
 		],
-		"fix": "Kiểm tra 2 bẫy: Rút gọn bị động dùng V3/ed ('written'); trạng từ phủ định đầu câu ('Hardly', 'Not only') bắt buộc đảo trợ động từ!"
-	},
-	{
-		"id": "diag_anh12_count_p3",
-		"subject": "TIENG_ANH",
-		"grade": "Lớp 12",
-		"exam_part": 3,
-		"part_label": "PHẦN III — TRẢ LỜI NGẮN (ĐẾM SỐ CẤU TRÚC ĐÚNG)",
-		"format": "short_answer",
-		"topic_id": "anh12_error_count",
-		"topic_title": "Nhận diện chính xác cấu trúc Đảo ngữ & Điều kiện loại 3",
-		"q": "Trong 4 câu: (1) 'No sooner had he arrived than it rained'; (2) 'Never I have seen such a view'; (3) 'Had I known the truth, I would have told you'; (4) 'Only after the test did she realized her mistake' — có bao nhiêu câu viết ĐÚNG ngữ pháp hoàn toàn?",
-		"answer": "2",
-		"accepted": ["2", "2,0", "2.0"],
-		"unit_hint": "Nhập số lượng câu viết đúng ngữ pháp (từ 0 đến 4):",
-		"traps": {
-			"3": "Coi chừng câu (4): sau trợ động từ 'did', động từ phải ở dạng nguyên mẫu 'realize' (không có -d)!"
-		},
-		"fix": "Chỉ có 2 câu đúng là (1) và (3). Câu (2) quên đảo 'have I'; câu (4) thừa '-d' sau trợ động từ 'did' ('did she realize')."
+		"fix": "Khoanh từ nối đầu câu: Topic sentence (c) -> Contrast/Detail (Instead of - d) -> Addition (Moreover - a) -> Result (Consequently - b)."
 	},
 ]
 
@@ -612,6 +651,7 @@ func record_diagnostic_answer(q_item: Dictionary, chosen_idx: int) -> Dictionary
 	_emit_learning_attempt(q_item, is_ok, chosen_txt, correct_txt, diag_txt, fix_txt)
 	return {
 		"is_correct": is_ok,
+		"student_text": chosen_txt,
 		"diagnosis_vi": diag_txt,
 		"fix_vi": fix_txt,
 		"correct_text": correct_txt,
@@ -653,9 +693,11 @@ func evaluate_true_false_4(q_item: Dictionary, choices: Array) -> Dictionary:
 	var diag_txt: String = "Xuất sắc! Phân tích đúng cả 4/4 mệnh đề (trọn 1,00 điểm chuẩn Bộ GD&ĐT)." if all_ok else ("Đạt %s. Các mệnh đề bị sập bẫy:\n%s" % [score_lbl, "\n".join(wrong_lines)])
 	var fix_txt: String = str(q_item.get("fix", ""))
 	var correct_txt: String = " · ".join(correct_parts)
-	_emit_learning_attempt(q_item, all_ok, " · ".join(chosen_parts), correct_txt, diag_txt, fix_txt)
+	var student_joined: String = " · ".join(chosen_parts)
+	_emit_learning_attempt(q_item, all_ok, student_joined, correct_txt, diag_txt, fix_txt)
 	return {
 		"is_correct": all_ok,
+		"student_text": student_joined,
 		"diagnosis_vi": diag_txt,
 		"fix_vi": fix_txt,
 		"correct_text": correct_txt,
@@ -693,6 +735,7 @@ func evaluate_short_answer(q_item: Dictionary, raw_text: String) -> Dictionary:
 	_emit_learning_attempt(q_item, is_ok, raw_text.strip_edges(), canonical, diag_txt, fix_txt)
 	return {
 		"is_correct": is_ok,
+		"student_text": raw_text.strip_edges(),
 		"diagnosis_vi": diag_txt,
 		"fix_vi": fix_txt,
 		"correct_text": canonical,
@@ -710,7 +753,21 @@ func get_questions_for_subject(subject_code: String, count: int = 3) -> Array[Di
 		for item in DIAGNOSTIC_QUIZ_BANK:
 			subj_pool.append(item)
 
-	# Xếp đúng chuẩn Đề THPT 3 Phần rõ chữ: Phần I -> Phần II (Đúng/Sai 4 mệnh đề) -> Phần III (Trả lời ngắn)
+	# Tuân thủ chuẩn QĐ 764/QĐ-BGDĐT theo nhóm môn:
+	# - LICH_SU / DIA_LY / GDKT_PL: đúng 2 phần [1, 2] (không có Phần III)
+	# - TIENG_ANH: các câu MULTIPLE_CHOICE chuẩn đề mới
+	# - TOAN / VAT_LY / HOA_HOC / SINH_HOC / TIN_HOC: đủ 3 phần [1, 2, 3]
+	if clean in ["LICH_SU", "DIA_LY", "GDKT_PL"]:
+		var soc_ordered: Array[Dictionary] = []
+		for part_num in [1, 2]:
+			for item in subj_pool:
+				if int(item.get("exam_part", 1)) == part_num and not soc_ordered.has(item):
+					soc_ordered.append(item)
+					break
+		return soc_ordered
+	if clean == "TIENG_ANH":
+		return subj_pool.slice(0, mini(2, subj_pool.size()))
+
 	var ordered: Array[Dictionary] = []
 	for part_num in [1, 2, 3]:
 		for item in subj_pool:

@@ -51,3 +51,14 @@ Mỗi môn có trạng thái `not_available`, `practice_only`, `friendly_enabled
 ## 5. QA nội dung
 
 Hai người (biên tập/reviewer) độc lập kiểm stem, đáp án, giải thích, rubric, phương án nhiễu, câu chữ `vi-VN`, bản quyền, khối/năm, thời gian ước lượng và mọi cách giải hợp lệ. Content test cho variant trùng, đơn vị, dấu thập phân, bốn ý đúng/sai đủ, đáp án thuộc lựa chọn, script injection trong stem, asset tồn tại, publish không reviewer, retire revision đang dùng. Trước ranked cần thử với người học để hiệu chuẩn tỷ lệ đúng/thời gian và đánh giá chấm công bằng. [Test matrix](../03-quality/01-ke-hoach-kiem-thu.md).
+
+## 6. Engine tiến hóa đa môn theo năm học & Vòng lặp đào thải câu dễ (`T136`)
+
+- **Khuôn mẫu tham khảo `vnhsge_templates` ([`ingest_vnhsge.py`](../../scripts/ingest_vnhsge.py), [`firestore.rules`](../../firestore.rules)):** chỉ lưu khung kiến thức đã ẩn số liệu thành `<NUM>` và loại bỏ toàn bộ lựa chọn A/B/C/D gốc (`neverServeVerbatim = true`, `allow read, write: if false;` đối với client). Tuyệt đối không phục vụ nguyên văn câu hỏi cũ từ dataset nghiên cứu cho người dùng cuối.
+- **Đồng bộ tiến độ & xu hướng năm học ([`sync_curriculum_and_blueprint.py`](../../scripts/sync_curriculum_and_blueprint.py)):** tự tính `target_exam_year = N + 1` (khi tháng `>= 9`) hoặc `N`, tuần học từ `05/09`, gọi `gemini-3.5-flash` kèm Google Search Grounding (có fallback deterministic GDPT 2018 35 tuần khi quota `HTTP 429`) lưu vào `curriculum_pacing/latest` (đủ khối `10, 11, 12`) và `exam_blueprints/{target_exam_year}`.
+- **Chuẩn định dạng QĐ 764/QĐ-BGDĐT & phân hóa độ khó ([`question_generator.py`](../../services/api/app/services/question_generator.py)):**
+  - `TOAN`, `VAT_LY`, `HOA_HOC`, `SINH_HOC`, `TIN_HOC`, `CONG_NGHE`: đủ 3 phần (`MULTIPLE_CHOICE`, `TRUE_FALSE` 4 mệnh đề `a–d`, `SHORT_ANSWER` tối đa 4 ký tự gồm chữ số, `-`, `,` kèm `roundingRuleVi`).
+  - `LICH_SU`, `DIA_LY`, `GDKT_PL`: đúng 2 phần (`MULTIPLE_CHOICE` và `TRUE_FALSE` bắt buộc có `contextPassageVi` dẫn nhập tư liệu/bảng số liệu/tình huống pháp luật; không có `SHORT_ANSWER`).
+  - `TIENG_ANH`: `MULTIPLE_CHOICE` chuẩn đề mới (`Announcement/Leaflet Cloze`, `Dialogue/Paragraph Arrangement a–e`, `Reading Comprehension`).
+  - Chủ đề đang học giữ mức `7,0–8,5 điểm`; chủ đề đã học khi ôn lại tự nâng lên `8,5–9,5+ điểm` gắn bối cảnh thực tế năm hiện hành.
+- **Vòng lặp đào thải câu quá dễ ([`quality_feedback_loop.py`](../../services/api/app/services/quality_feedback_loop.py)):** mỗi item trong `generated_questions` theo dõi `examYear`, `attemptCount`, `correctCount`, `status`; khi `attemptCount >= 20` và `correctCount / attemptCount > 0.85`, hệ thống chuyển sang `ARCHIVED_EASY` và đưa tối đa 2 mẫu vào `negative_examples` ở lần sinh tiếp theo.

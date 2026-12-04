@@ -82,6 +82,10 @@ var lbl_group_challenge_hdr: Label = null
 var quiz_modal: PanelContainer = null
 var victory_modal: PanelContainer = null
 var lbl_victory_detail: Label = null
+var exam_review_modal: PanelContainer = null
+var _exam_review_vbox: VBoxContainer = null
+var _btn_exam_review_retry_wrong: Button = null
+var _session_review_log: Array[Dictionary] = []
 
 # Điều khiển cảm ứng Joystick
 var joy_base_pos: Vector2 = Vector2(108, 608)
@@ -98,6 +102,8 @@ var _quiz_answered_current: bool = false
 var _lbl_quiz_hdr: Label = null
 var _lbl_quiz_part_badge: Label = null
 var _lbl_quiz_topic: Label = null
+var _quiz_passage_box: PanelContainer = null
+var _lbl_quiz_passage: Label = null
 var _lbl_quiz_prompt: Label = null
 var _quiz_mcq_box: VBoxContainer = null
 var _quiz_opt_buttons: Array[Button] = []
@@ -592,11 +598,12 @@ func _any_modal_open() -> bool:
 		or (npc_modal != null and npc_modal.visible)
 		or (quiz_modal != null and quiz_modal.visible)
 		or (victory_modal != null and victory_modal.visible)
+		or (exam_review_modal != null and exam_review_modal.visible)
 	)
 
 
 func _close_all_modals() -> void:
-	for m in [lobby_modal, room_cache_modal, peer_modal, menu_modal, npc_modal, quiz_modal, victory_modal]:
+	for m in [lobby_modal, room_cache_modal, peer_modal, menu_modal, npc_modal, quiz_modal, victory_modal, exam_review_modal]:
 		if m != null:
 			m.visible = false
 	_vietsub_typing = false
@@ -803,6 +810,7 @@ func _build_in_engine_hud() -> void:
 	_build_npc_dialogue_modal()
 	_build_diagnostic_quiz_modal()
 	_build_victory_banner_modal()
+	_build_exam_solution_review_modal()
 	_build_peer_social_modal()
 	_build_room_and_cache_modal()
 	_build_startup_lobby_modal()
@@ -1954,6 +1962,17 @@ func _build_diagnostic_quiz_modal() -> void:
 	_lbl_quiz_topic.add_theme_color_override("font_color", Color(0.84, 0.98, 0.94))
 	part_col.add_child(_lbl_quiz_topic)
 
+	_quiz_passage_box = PanelContainer.new()
+	_quiz_passage_box.visible = false
+	_quiz_passage_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.20, 0.16, 0.10, 0.97), Color(0.92, 0.72, 0.34)))
+	vb.add_child(_quiz_passage_box)
+
+	_lbl_quiz_passage = Label.new()
+	_lbl_quiz_passage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_quiz_passage.add_theme_font_size_override("font_size", 16)
+	_lbl_quiz_passage.add_theme_color_override("font_color", Color(0.99, 0.94, 0.84))
+	_quiz_passage_box.add_child(_lbl_quiz_passage)
+
 	_lbl_quiz_prompt = Label.new()
 	_lbl_quiz_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_quiz_prompt.custom_minimum_size = Vector2(720, 52)
@@ -2047,7 +2066,8 @@ func _build_diagnostic_quiz_modal() -> void:
 	_quiz_short_box.add_child(short_hb)
 
 	_input_quiz_short = LineEdit.new()
-	_input_quiz_short.placeholder_text = "Nhập đáp số Phần III (VD: 18 hoặc 2,7 hoặc -4,5)..."
+	_input_quiz_short.max_length = 4
+	_input_quiz_short.placeholder_text = "Nhập tối đa 4 ký tự chuẩn QĐ 764 (VD: 18 · 2,7 · -4,5)..."
 	_input_quiz_short.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_input_quiz_short.custom_minimum_size = Vector2(360, 50)
 	_input_quiz_short.add_theme_font_size_override("font_size", 20)
@@ -2091,6 +2111,7 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 		_quiz_set[0] = _online_quiz_extra.pop_front()
 	_quiz_idx = 0
 	_quiz_correct_count = 0
+	_session_review_log.clear()
 	_render_current_diagnostic_question()
 	quiz_modal.visible = true
 
@@ -2117,6 +2138,10 @@ func _render_current_diagnostic_question() -> void:
 		CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
 		str(q.get("topic_title", "Trọng tâm THPT")),
 	]
+	var passage_txt: String = str(q.get("context_passage", "")).strip_edges()
+	if _quiz_passage_box != null and _lbl_quiz_passage != null:
+		_quiz_passage_box.visible = not passage_txt.is_empty()
+		_lbl_quiz_passage.text = passage_txt
 	_lbl_quiz_prompt.text = str(q.get("q", ""))
 
 	_quiz_mcq_box.visible = (q_fmt == "mcq")
@@ -2151,22 +2176,32 @@ func _render_current_diagnostic_question() -> void:
 func _present_diagnostic_outcome(outcome: Dictionary) -> void:
 	var is_ok: bool = bool(outcome["is_correct"])
 	var score_lbl: String = str(outcome.get("score_label", ""))
+	var cur_q: Dictionary = _quiz_set[_quiz_idx] if _quiz_idx < _quiz_set.size() else {}
+	_session_review_log.append({
+		"question": cur_q,
+		"is_correct": is_ok,
+		"score_label": score_lbl,
+		"student_text": str(outcome.get("student_text", "")),
+		"correct_text": str(outcome.get("correct_text", "")),
+		"diagnosis_vi": str(outcome.get("diagnosis_vi", "")),
+		"fix_vi": str(outcome.get("fix_vi", "")),
+	})
 	if is_ok:
 		_quiz_correct_count += 1
 		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
 		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.12, 0.30, 0.24, 0.98), Color(0.46, 0.96, 0.78)))
-		_lbl_quiz_diag.text = "CHÍNH XÁC (%s)! %s\n• Ghi nhớ: %s" % [score_lbl, str(outcome["diagnosis_vi"]), str(outcome["fix_vi"])]
+		_lbl_quiz_diag.text = "CHÍNH XÁC (%s)! %s\n• Lời giải & Ghi nhớ: %s" % [score_lbl, str(outcome["diagnosis_vi"]), str(outcome["fix_vi"])]
 	else:
 		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
 		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.32, 0.19, 0.12, 0.98), Color(0.98, 0.72, 0.34)))
-		_lbl_quiz_diag.text = "PHÁT HIỆN CHỖ NHẦM CẦN SỬA (%s):\n• %s\n• Đáp án chuẩn: %s\n• %s\n(Đã lưu vào Sổ tay Lỗi sai trên Hồ sơ để bạn ôn lại!)" % [
+		_lbl_quiz_diag.text = "PHÁT HIỆN CHỖ NHẦM CẦN SỬA (%s):\n• %s\n• Đáp án chuẩn: %s\n• Cách làm đúng: %s\n(Đã lưu vào Sổ tay Lỗi sai — cuối đề có Bảng Chữa Đề Chi Tiết!)" % [
 			score_lbl,
 			str(outcome["diagnosis_vi"]),
 			str(outcome["correct_text"]),
 			str(outcome["fix_vi"]),
 		]
 	_quiz_diag_box.visible = true
-	_btn_quiz_next.text = "Hoàn tất Đề 3 Phần & Nhận Xu" if (_quiz_idx + 1 >= _quiz_set.size()) else "Sang phần tiếp theo"
+	_btn_quiz_next.text = "Hoàn tất Đề & Xem Tổng Kết / Chữa Đề" if (_quiz_idx + 1 >= _quiz_set.size()) else "Sang phần tiếp theo"
 	_btn_quiz_next.visible = true
 
 
@@ -2321,8 +2356,145 @@ func _build_victory_banner_modal() -> void:
 	lbl_victory_detail.add_theme_color_override("font_color", Color(0.96, 0.99, 0.95))
 	vb.add_child(lbl_victory_detail)
 
+	var act_hb := HBoxContainer.new()
+	act_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	act_hb.add_theme_constant_override("separation", 12)
+	vb.add_child(act_hb)
+
+	var btn_review_sheet := Button.new()
+	btn_review_sheet.text = "Xem Chữa Đề & Sửa Cách Làm Chi Tiết"
+	_style_btn(btn_review_sheet, true, 18)
+	btn_review_sheet.pressed.connect(open_post_exam_solution_review)
+	act_hb.add_child(btn_review_sheet)
+
 	var btn_next := Button.new()
 	btn_next.text = "Tiếp tục Học tập"
-	_style_btn(btn_next, true, 18)
+	_style_btn(btn_next, false, 18)
 	btn_next.pressed.connect(_close_all_modals)
-	vb.add_child(btn_next)
+	act_hb.add_child(btn_next)
+
+
+func _build_exam_solution_review_modal() -> void:
+	exam_review_modal = PanelContainer.new()
+	exam_review_modal.visible = false
+	exam_review_modal.anchor_left = 0.07
+	exam_review_modal.anchor_right = 0.93
+	exam_review_modal.anchor_top = 0.07
+	exam_review_modal.anchor_bottom = 0.94
+	exam_review_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.10, 0.13, 0.19, 0.99), Color(0.96, 0.79, 0.38)))
+	hud_layer.add_child(exam_review_modal)
+
+	var root_vb := VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 10)
+	exam_review_modal.add_child(root_vb)
+
+	var hdr_hb := HBoxContainer.new()
+	root_vb.add_child(hdr_hb)
+
+	var title := Label.new()
+	title.text = "BẢNG CHỮA ĐỀ CHI TIẾT — XEM ĐIỂM SAI & SỬA CÁCH LÀM TỪNG CÂU"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 21)
+	title.add_theme_color_override("font_color", Color(1.0, 0.91, 0.52))
+	hdr_hb.add_child(title)
+
+	var btn_close_rev := Button.new()
+	btn_close_rev.text = "Đóng"
+	_style_btn(btn_close_rev, false, 16)
+	btn_close_rev.pressed.connect(_close_all_modals)
+	hdr_hb.add_child(btn_close_rev)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vb.add_child(scroll)
+
+	_exam_review_vbox = VBoxContainer.new()
+	_exam_review_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_exam_review_vbox.add_theme_constant_override("separation", 10)
+	scroll.add_child(_exam_review_vbox)
+
+	var foot_hb := HBoxContainer.new()
+	foot_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot_hb.add_theme_constant_override("separation", 12)
+	root_vb.add_child(foot_hb)
+
+	_btn_exam_review_retry_wrong = Button.new()
+	_btn_exam_review_retry_wrong.text = "Giải Lại Riêng Các Câu Vừa Sai"
+	_style_btn(_btn_exam_review_retry_wrong, true, 18)
+	_btn_exam_review_retry_wrong.pressed.connect(_retry_wrong_questions_from_review)
+	foot_hb.add_child(_btn_exam_review_retry_wrong)
+
+	var btn_done_rev := Button.new()
+	btn_done_rev.text = "Đã Hiểu Cách Làm · Đóng"
+	_style_btn(btn_done_rev, false, 17)
+	btn_done_rev.pressed.connect(_close_all_modals)
+	foot_hb.add_child(btn_done_rev)
+
+
+func open_post_exam_solution_review() -> void:
+	_close_all_modals()
+	if _exam_review_vbox == null or exam_review_modal == null:
+		return
+	for child in _exam_review_vbox.get_children():
+		child.queue_free()
+
+	var wrong_count: int = 0
+	for idx in range(_session_review_log.size()):
+		var entry: Dictionary = _session_review_log[idx]
+		var q: Dictionary = entry.get("question", {})
+		var ok: bool = bool(entry.get("is_correct", false))
+		if not ok:
+			wrong_count += 1
+
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override(
+			"panel",
+			_make_card_style(
+				Color(0.12, 0.24, 0.20, 0.98) if ok else Color(0.25, 0.16, 0.12, 0.98),
+				Color(0.46, 0.94, 0.76) if ok else Color(0.98, 0.68, 0.34)
+			)
+		)
+		_exam_review_vbox.add_child(card)
+
+		var lbl := Label.new()
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.add_theme_font_size_override("font_size", 17)
+		lbl.add_theme_color_override("font_color", Color(0.98, 0.98, 0.95))
+		lbl.text = (
+			"CÂU %d [%s] — %s (%s)\n" % [
+				idx + 1,
+				str(q.get("part_label", "PHẦN THI")),
+				"ĐÚNG" if ok else "SAI · CẦN XEM CHỮA",
+				str(entry.get("score_label", "")),
+			]
+			+ "• Đề bài: %s\n" % str(q.get("q", ""))
+			+ "• Bài làm của bạn: %s  |  Đáp án chuẩn: %s\n" % [str(entry.get("student_text", "")), str(entry.get("correct_text", ""))]
+			+ "• Điểm sai / Phân tích: %s\n" % str(entry.get("diagnosis_vi", ""))
+			+ "• Lời giải & Cách sửa tư duy: %s" % str(entry.get("fix_vi", ""))
+		)
+		card.add_child(lbl)
+
+	if _btn_exam_review_retry_wrong != null:
+		_btn_exam_review_retry_wrong.visible = (wrong_count > 0)
+		_btn_exam_review_retry_wrong.text = "Giải Lại Riêng %d Câu Vừa Sai" % wrong_count
+
+	exam_review_modal.visible = true
+
+
+func _retry_wrong_questions_from_review() -> void:
+	var wrong_q: Array[Dictionary] = []
+	for entry in _session_review_log:
+		if not bool(entry.get("is_correct", false)):
+			var q_dict = entry.get("question")
+			if q_dict is Dictionary and not q_dict.is_empty():
+				wrong_q.append(q_dict)
+	if wrong_q.is_empty():
+		_close_all_modals()
+		return
+	_close_all_modals()
+	_quiz_set = wrong_q
+	_quiz_idx = 0
+	_quiz_correct_count = 0
+	_session_review_log.clear()
+	_render_current_diagnostic_question()
+	quiz_modal.visible = true

@@ -170,6 +170,42 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
+	# 5b. Kiểm tra Bảng Chữa Đề Chi Tiết sau khi làm xong & Giải lại riêng câu vừa sai (T136)
+	game.call("open_post_exam_solution_review")
+	var rev_modal: PanelContainer = game.get("exam_review_modal") as PanelContainer
+	var rev_vbox: VBoxContainer = game.get("_exam_review_vbox") as VBoxContainer
+	var btn_retry_wrong: Button = game.get("_btn_exam_review_retry_wrong") as Button
+	if rev_modal == null or not rev_modal.visible or rev_vbox == null or rev_vbox.get_child_count() != 3:
+		printerr("FAIL: Post-exam solution review modal did not render all 3 question solution cards")
+		get_tree().quit(1)
+		return
+	if btn_retry_wrong == null or not btn_retry_wrong.visible or not btn_retry_wrong.text.contains("1"):
+		printerr("FAIL: Retry wrong questions button did not identify the 1 wrong question")
+		get_tree().quit(1)
+		return
+	game.call("_retry_wrong_questions_from_review")
+	if not q_modal.visible or (game.get("_quiz_set") as Array).size() != 1:
+		printerr("FAIL: _retry_wrong_questions_from_review did not reload only the 1 wrong item")
+		get_tree().quit(1)
+		return
+	game.call("_close_all_modals")
+
+	# 5c. Kiểm tra chuẩn QĐ 764 nhóm môn KHXH (Lịch sử đúng 2 Phần + Đoạn Tư Liệu) & Tiếng Anh (MCQ mới)
+	var hist_set: Array = state_node.call("get_questions_for_subject", "LICH_SU", 3)
+	if hist_set.size() != 2 or str(hist_set[0].get("format", "")) != "mcq" or str(hist_set[1].get("format", "")) != "true_false_4":
+		printerr("FAIL: LICH_SU must strictly follow QĐ 764 2-part format (Part I MCQ + Part II True/False)")
+		get_tree().quit(1)
+		return
+	if str(hist_set[1].get("context_passage", "")).is_empty():
+		printerr("FAIL: LICH_SU Part II True/False must include historical context_passage")
+		get_tree().quit(1)
+		return
+	var eng_set: Array = state_node.call("get_questions_for_subject", "TIENG_ANH", 3)
+	if eng_set.is_empty() or str(eng_set[0].get("format", "")) != "mcq":
+		printerr("FAIL: TIENG_ANH must use QĐ 764 MULTIPLE_CHOICE format")
+		get_tree().quit(1)
+		return
+
 	# 6. Kiểm tra Mã Phòng Bạn Bè (#MC-8899) tự đồng bộ hostZone & Xóa Cache Phòng
 	game.call("open_room_cache_modal")
 	var rc_modal: PanelContainer = game.get("room_cache_modal") as PanelContainer

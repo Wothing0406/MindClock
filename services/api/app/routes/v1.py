@@ -69,12 +69,25 @@ from app.services.morning_deck_service import (
     prepare_or_get_daily_morning_deck,
     solve_verified_archetype_item,
 )
+from app.services.firestore_bank_store import FirestoreBankStore
+from app.services.quality_feedback_loop import (
+    record_question_attempt,
+    sweep_and_archive_easy_questions,
+)
+from app.services.question_generator import (
+    canonical_subject_code,
+    generate_exam_or_practice_set,
+    grade_and_explain_submission,
+    resolve_topic_pacing_and_difficulty,
+)
 from app.services.speech_service import reserve_speech, synthesize_reply
 from app.schemas import (
     AlarmUpsertRequest,
     CafeChannelJoinRequest,
     CafeNpcAskRequest,
     CafeNpcDynamicLinesRequest,
+    ExamGenerateRequest,
+    ExamGradeSheetRequest,
     LearningAttemptRecordRequest,
     MorningDeckPrepareRequest,
     ConsentUpdateRequest,
@@ -3613,6 +3626,14 @@ def create_v1_router(
             mem.current_topic = payload.topic_title_vi.strip()[:160]
         mem.last_practiced_at = now_dt
 
+        # Đồng bộ vòng lặp đào thải câu dễ (T136 quality_feedback_loop) nếu câu thuộc generated_questions
+        bank_store = FirestoreBankStore(db, settings=get_settings())
+        q_feedback = record_question_attempt(
+            bank_store,
+            question_id=payload.question_id,
+            is_correct=payload.is_correct,
+        )
+
         db.commit()
         return {
             'topicId': tp.topic_id,
@@ -3622,6 +3643,7 @@ def create_v1_router(
             'accuracyPercent': round((tp.correct * 100) / max(1, tp.attempts)),
             'masteryScore': mem.mastery_score,
             'dueForReview': not payload.is_correct,
+            'questionQualityStatus': q_feedback.get('status') if q_feedback else None,
         }
 
     @router.get('/learning/summary')
@@ -3734,5 +3756,176 @@ def create_v1_router(
             grade_level=grade or principal.user.grade_band or 'Lớp 12',
             deck_size=4,
         )
+
+    def _sanitize_generated_question_for_client(
+        q_doc: dict[str, Any],
+        *,
+        include_solution: bool,
+    ) -> dict[str, Any]:
+        out = {
+            'questionId': q_doc.get('questionId'),
+            'examYear': q_doc.get('examYear'),
+            'subject': q_doc.get('subject'),
+            'subjectLabelVi': q_doc.get('subjectLabelVi'),
+            'groupCode': q_doc.get('groupCode'),
+            'grade': q_doc.get('grade'),
+            'topic': q_doc.get('topic'),
+            'topicTitleVi': q_doc.get('topicTitleVi'),
+            'pacingState': q_doc.get('pacingState'),
+            'targetScoreBand': q_doc.get('targetScoreBand'),
+            'difficultyLabelVi': q_doc.get('difficultyLabelVi'),
+            'examPart': q_doc.get('examPart'),
+            'examPartLabelVi': q_doc.get('examPartLabelVi'),
+            'questionFormat': q_doc.get('questionFormat'),
+            'contextPassageVi': q_doc.get('contextPassageVi', ''),
+            'stem': q_doc.get('stem', ''),
+            'options': q_doc.get('options', []),
+            'statements': [
+                {
+                    'key': s.get('key'),
+                    'textVi': s.get('textVi'),
+                    **(
+                        {
+                            'isTrue': s.get('isTrue'),
+                            'explanationVi': s.get('explanationVi', ''),
+                        }
+                        if include_solution
+                        else {}
+                    ),
+                }
+                for s in (q_doc.get('statements') or [])
+            ],
+            'shortAnswerRule': {
+                'maxChars': (q_doc.get('shortAnswer') or {}).get('maxChars', 4),
+                'roundingRuleVi': (q_doc.get('shortAnswer') or {}).get(
+                    'roundingRuleVi', ''
+                ),
+            },
+            'status': q_doc.get('status', 'ACTIVE'),
+        }
+        if include_solution:
+            out['correctIndex'] = q_doc.get('correctIndex', 0)
+            out['optionDiagnosticsVi'] = q_doc.get('optionDiagnosticsVi', [])
+            out['shortAnswer'] = q_doc.get('shortAnswer', {})
+            out['solution'] = q_doc.get('solution', {})
+        return out
+
+    @router.get('/exams/curriculum-pacing')
+    def get_exams_curriculum_pacing(
+        subject: str = Query(default='TOAN'),
+        grade: str = Query(default='Lớp 12'),
+        topic: str = Query(default=''),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        resolved = resolve_topic_pacing_and_difficulty(
+            store,
+            subject=subject,
+            grade=grade or principal.user.grade_band or 'Lớp 12',
+            topic=topic or None,
+        )
+        pacing_doc = store.get_document('curriculum_pacing', 'latest')
+        blueprint_doc = store.get_document(
+            'exam_blueprints', str(resolved['examYear'])
+        )
+        return {
+            'success': True,
+            'data': {
+                'resolvedTopicPacing': resolved,
+                'latestPacingDoc': pacing_doc,
+                'examBlueprint': blueprint_doc,
+            },
+        }
+
+    @router.post('/exams/generate')
+    def post_exams_generate_qd764(
+        payload: ExamGenerateRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        bundle = generate_exam_or_practice_set(
+            store,
+            subject=payload.subject_code,
+            grade=payload.grade_level or principal.user.grade_band or 'Lớp 12',
+            topic=payload.topic_id or None,
+            force_review_studied=payload.force_review_studied,
+            prefer_live_gemini=payload.prefer_live_gemini,
+            settings=settings,
+        )
+        sanitized_questions = [
+            _sanitize_generated_question_for_client(
+                q, include_solution=payload.include_solution_for_practice
+            )
+            for q in bundle['questions']
+        ]
+        data = {**bundle, 'questions': sanitized_questions}
+        return {'success': True, 'data': data, **data}
+
+    @router.post('/exams/grade-and-review')
+    def post_exams_grade_and_review(
+        payload: ExamGradeSheetRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        reviews: list[dict[str, Any]] = []
+        total_earned = 0.0
+        total_max = 0.0
+        correct_count = 0
+
+        for sub in payload.submissions:
+            q_doc = store.get_document('generated_questions', sub.question_id)
+            if q_doc is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail={
+                        'code': 'QUESTION_NOT_FOUND',
+                        'message': f'Không tìm thấy câu hỏi {sub.question_id}.',
+                    },
+                )
+            rev = grade_and_explain_submission(
+                store,
+                question_doc=q_doc,
+                chosen_option_index=sub.chosen_option_index,
+                true_false_choices=sub.true_false_choices,
+                short_answer_text=sub.short_answer_text,
+            )
+            rev['stem'] = q_doc.get('stem', '')
+            rev['contextPassageVi'] = q_doc.get('contextPassageVi', '')
+            rev['examPartLabelVi'] = q_doc.get('examPartLabelVi', '')
+            rev['topicTitleVi'] = q_doc.get('topicTitleVi', '')
+            total_earned += float(rev['earnedPoints'])
+            total_max += float(rev['maxPoints'])
+            if rev['isCorrect']:
+                correct_count += 1
+            reviews.append(rev)
+
+        summary = {
+            'totalQuestions': len(reviews),
+            'correctCount': correct_count,
+            'wrongCount': len(reviews) - correct_count,
+            'totalEarnedPoints': round(total_earned, 2),
+            'totalMaxPoints': round(total_max, 2),
+            'scaledTenPointScore': (
+                round((total_earned / total_max) * 10.0, 2) if total_max > 0 else 0.0
+            ),
+            'reviews': reviews,
+        }
+        return {'success': True, 'data': summary, **summary}
+
+    @router.post('/exams/feedback-loop/sweep')
+    def post_exams_feedback_sweep(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        report = sweep_and_archive_easy_questions(store)
+        return {'success': True, 'data': report, **report}
 
     return router

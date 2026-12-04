@@ -1,24 +1,24 @@
 [gd_resource type="SpriteFrames" load_steps=11 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/cast-0.png" id="1_obc21"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/cast-1.png" id="2_4lkq2"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-0.png" id="3_cotio"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-1.png" id="4_0trdg"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-2.png" id="5_a8wp6"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-3.png" id="6_u160u"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-0.png" id="7_kefg1"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-1.png" id="8_5y1vr"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-2.png" id="9_eamkt"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-3.png" id="10_6mrxx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/cast-0.png" id="1_nxksq"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/cast-1.png" id="2_mftbl"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-0.png" id="3_08g4p"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-1.png" id="4_6to6t"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-2.png" id="5_hmpmp"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-3.png" id="6_2lfpy"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-0.png" id="7_tjwv3"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-1.png" id="8_j7t27"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-2.png" id="9_crbdf"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-3.png" id="10_2mjum"]
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_obc21")
+"texture": ExtResource("1_nxksq")
 }, {
 "duration": 1.0,
-"texture": ExtResource("2_4lkq2")
+"texture": ExtResource("2_mftbl")
 }],
 "loop": false,
 "name": &"cast",
@@ -31,16 +31,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("3_cotio")
+"texture": ExtResource("3_08g4p")
 }, {
 "duration": 1.0,
-"texture": ExtResource("4_0trdg")
+"texture": ExtResource("4_6to6t")
 }, {
 "duration": 1.0,
-"texture": ExtResource("5_a8wp6")
+"texture": ExtResource("5_hmpmp")
 }, {
 "duration": 1.0,
-"texture": ExtResource("6_u160u")
+"texture": ExtResource("6_2lfpy")
 }],
 "loop": true,
 "name": &"idle",
@@ -58,16 +58,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("7_kefg1")
+"texture": ExtResource("7_tjwv3")
 }, {
 "duration": 1.0,
-"texture": ExtResource("8_5y1vr")
+"texture": ExtResource("8_j7t27")
 }, {
 "duration": 1.0,
-"texture": ExtResource("9_eamkt")
+"texture": ExtResource("9_crbdf")
 }, {
 "duration": 1.0,
-"texture": ExtResource("10_6mrxx")
+"texture": ExtResource("10_2mjum")
 }],
 "loop": true,
 "name": &"walk",

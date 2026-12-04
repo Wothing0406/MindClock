@@ -416,10 +416,10 @@ class CafeChannelJoinRequest(ApiModel):
 
 class LearningAttemptRecordRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
-    question_id: str = Field(alias='questionId', min_length=2, max_length=64)
+    question_id: str = Field(alias='questionId', min_length=2, max_length=96)
     subject_code: str = Field(alias='subjectCode', min_length=2, max_length=32)
     grade_band: str = Field(default='Lớp 12', alias='gradeBand', max_length=24)
-    topic_id: str = Field(alias='topicId', min_length=2, max_length=64)
+    topic_id: str = Field(alias='topicId', min_length=2, max_length=96)
     topic_title_vi: str = Field(default='', alias='topicTitleVi', max_length=160)
     is_correct: bool = Field(alias='isCorrect')
     focus_minutes_delta: int = Field(default=0, alias='focusMinutesDelta', ge=0, le=180)
@@ -431,3 +431,34 @@ class MorningDeckPrepareRequest(ApiModel):
     subject_code: str = Field(default='TOAN', alias='subjectCode', max_length=32)
     grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
     deck_size: int = Field(default=4, alias='deckSize', ge=1, le=8)
+
+
+class ExamGenerateRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    subject_code: str = Field(default='TOAN', alias='subjectCode', min_length=2, max_length=32)
+    grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
+    topic_id: str = Field(default='', alias='topicId', max_length=96)
+    force_review_studied: bool = Field(default=False, alias='forceReviewStudied')
+    prefer_live_gemini: bool = Field(default=False, alias='preferLiveGemini')
+    include_solution_for_practice: bool = Field(
+        default=False, alias='includeSolutionForPractice'
+    )
+
+
+class ExamQuestionSubmissionItem(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    question_id: str = Field(alias='questionId', min_length=2, max_length=96)
+    chosen_option_index: int | None = Field(
+        default=None, alias='chosenOptionIndex', ge=0, le=3
+    )
+    true_false_choices: list[bool] | None = Field(
+        default=None, alias='trueFalseChoices', max_length=4
+    )
+    short_answer_text: str | None = Field(
+        default=None, alias='shortAnswerText', max_length=16
+    )
+
+
+class ExamGradeSheetRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    submissions: list[ExamQuestionSubmissionItem] = Field(min_length=1, max_length=40)

@@ -53,6 +53,8 @@ class DiagnosticQuestion {
     this.acceptedAnswers = const <String>[],
     this.shortAnswerUnitHintVi = '',
     this.numericTrapsVi = const <String, String>{},
+    this.contextPassageVi = '',
+    this.howToFixApproachVi = '',
   });
 
   final String id;
@@ -86,6 +88,12 @@ class DiagnosticQuestion {
   final List<String> acceptedAnswers;
   final String shortAnswerUnitHintVi;
   final Map<String, String> numericTrapsVi;
+
+  /// Đoạn tư liệu lịch sử / bảng số liệu Địa lí / tờ rơi & đoạn văn Tiếng Anh chuẩn QĐ 764 (`T136`).
+  final String contextPassageVi;
+
+  /// Hướng dẫn sửa tư duy / cách kiểm tra lại để không lặp lỗi ở lần sau (`T136`).
+  final String howToFixApproachVi;
 
   String get correctOptionText {
     if (questionFormat == 'true_false_4' && statements.isNotEmpty) {
@@ -174,6 +182,120 @@ class DiagnosticQuestion {
       acceptedAnswers: accepted,
       shortAnswerUnitHintVi:
           (json['shortAnswerUnitHintVi'] as String? ?? '').trim(),
+      contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
+      howToFixApproachVi: (json['howToFixApproachVi'] as String? ?? '').trim(),
+    );
+  }
+
+  /// Parse trực tiếp từ endpoint `/v1/exams/generate` chuẩn QĐ 764/QĐ-BGDĐT (`T136`).
+  factory DiagnosticQuestion.fromQd764Json(Map<String, dynamic> json) {
+    final String subj = DiagnosticQuestionBank.normalizeSubjectCode(
+      (json['subject'] as String? ?? json['subjectCode'] as String? ?? 'TOAN'),
+    );
+    final String rawFmt =
+        (json['questionFormat'] as String? ?? 'MULTIPLE_CHOICE').toUpperCase();
+    final String mappedFormat = rawFmt == 'TRUE_FALSE'
+        ? 'true_false_4'
+        : (rawFmt == 'SHORT_ANSWER' ? 'short_answer' : 'mcq');
+    final int part = ((json['examPart'] as num?)?.toInt() ??
+            (mappedFormat == 'true_false_4'
+                ? 2
+                : (mappedFormat == 'short_answer' ? 3 : 1)))
+        .clamp(1, 3);
+
+    final List<String> opts =
+        (json['options'] as List<dynamic>? ?? const <dynamic>[])
+            .map((dynamic e) => e.toString())
+            .toList(growable: false);
+    final List<String> diags =
+        (json['optionDiagnosticsVi'] as List<dynamic>? ?? const <dynamic>[])
+            .map((dynamic e) => e.toString())
+            .toList(growable: false);
+    final List<DiagnosticStatement> stmts =
+        (json['statements'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map(DiagnosticStatement.fromJson)
+            .toList(growable: false);
+
+    final Map<String, dynamic> sa = json['shortAnswer'] is Map<String, dynamic>
+        ? json['shortAnswer'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final Map<String, dynamic> saRule =
+        json['shortAnswerRule'] is Map<String, dynamic>
+            ? json['shortAnswerRule'] as Map<String, dynamic>
+            : const <String, dynamic>{};
+    final Map<String, dynamic> sol = json['solution'] is Map<String, dynamic>
+        ? json['solution'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+
+    final List<String> steps =
+        (sol['stepByStepVi'] as List<dynamic>? ?? const <dynamic>[])
+            .map((dynamic e) => e.toString())
+            .toList(growable: false);
+    final Map<String, String> traps = <String, String>{};
+    if (sa['numericTrapsVi'] is Map<String, dynamic>) {
+      (sa['numericTrapsVi'] as Map<String, dynamic>)
+          .forEach((String k, dynamic v) {
+        traps[k] = v.toString();
+      });
+    }
+
+    final String gradeNum = (json['grade'] as String? ?? '12').trim();
+    final String gradeLabel =
+        gradeNum.startsWith('Lớp') ? gradeNum : 'Lớp $gradeNum';
+    final bool isReview =
+        (json['pacingState'] as String? ?? '') == 'REVIEW_STUDIED';
+
+    return DiagnosticQuestion(
+      id: (json['questionId'] as String? ?? 'gq_item').trim(),
+      subjectCode: subj,
+      subjectLabelVi: DiagnosticQuestionBank.subjectLabelOf(subj),
+      gradeBand: gradeLabel,
+      topicId: (json['topic'] as String? ?? 'general').trim(),
+      topicTitleVi: (json['topicTitleVi'] as String? ?? 'Chuyên đề THPT').trim(),
+      prompt: (json['stem'] as String? ?? json['prompt'] as String? ?? '').trim(),
+      options: mappedFormat == 'mcq'
+          ? (opts.length >= 4 ? opts : const <String>['A', 'B', 'C', 'D'])
+          : opts,
+      correctIndex: ((json['correctIndex'] as num?)?.toInt() ?? 0).clamp(0, 3),
+      optionMisconceptionsVi: mappedFormat == 'mcq'
+          ? (diags.length >= 4
+              ? diags
+              : List<String>.filled(
+                  4,
+                  (sol['commonMistakeVi'] as String? ??
+                      'Đối chiếu lại công thức gốc SGK GDPT 2018.'),
+                ))
+          : diags,
+      stepByStepFixVi: steps.isNotEmpty
+          ? steps.join('\n')
+          : (sol['coreMethodVi'] as String? ?? '').trim(),
+      keyFormulaVi: (sol['keyFormulaVi'] as String? ?? '').trim(),
+      difficultyBand: isReview ? 4 : 3,
+      difficultyLabelVi: (json['difficultyLabelVi'] as String? ??
+              (isReview
+                  ? 'Vận dụng – Vận dụng cao (8,5–9,5+đ)'
+                  : 'Thông hiểu – Vận dụng (7,0–8,5đ)'))
+          .trim(),
+      examPart: part,
+      examPartLabelVi: (json['examPartLabelVi'] as String? ??
+              DiagnosticQuestionBank.examPartLabelOf(part))
+          .trim(),
+      questionFormat: mappedFormat,
+      isReviewTopic: isReview,
+      statements: stmts,
+      shortAnswerCanonical: (sa['canonical'] as String? ?? '').trim(),
+      acceptedAnswers:
+          (sa['acceptedVariants'] as List<dynamic>? ?? const <dynamic>[])
+              .map((dynamic e) => e.toString())
+              .toList(growable: false),
+      shortAnswerUnitHintVi: (sa['roundingRuleVi'] as String? ??
+              saRule['roundingRuleVi'] as String? ??
+              'Tối đa 4 ký tự (gồm chữ số, dấu - và dấu ,).')
+          .trim(),
+      numericTrapsVi: traps,
+      contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
+      howToFixApproachVi: (sol['howToFixVi'] as String? ?? '').trim(),
     );
   }
 }
@@ -187,8 +309,10 @@ class DiagnosticEvaluation {
     required this.stepByStepFixVi,
     required this.keyFormulaVi,
     this.scorePoints = 0.0,
+    this.maxPoints = 0.25,
     this.scoreLabelVi = '',
     this.matchedStatementsCount = 0,
+    this.howToFixApproachVi = '',
   });
 
   final bool isCorrect;
@@ -198,8 +322,10 @@ class DiagnosticEvaluation {
   final String stepByStepFixVi;
   final String keyFormulaVi;
   final double scorePoints;
+  final double maxPoints;
   final String scoreLabelVi;
   final int matchedStatementsCount;
+  final String howToFixApproachVi;
 }
 
 class DiagnosticQuestionBank {
@@ -210,10 +336,36 @@ class DiagnosticQuestionBank {
     'VAT_LY': 'Vật lí',
     'VAT_LI': 'Vật lí',
     'HOA_HOC': 'Hóa học',
-    'TIENG_ANH': 'Tiếng Anh',
     'SINH_HOC': 'Sinh học',
+    'TIN_HOC': 'Tin học',
+    'CONG_NGHE': 'Công nghệ',
+    'LICH_SU': 'Lịch sử',
+    'DIA_LY': 'Địa lí',
+    'GDKT_PL': 'GDKT & PL',
+    'TIENG_ANH': 'Tiếng Anh',
     'NGU_VAN': 'Ngữ văn',
   };
+
+  /// Cấu trúc phần thi chuẩn QĐ 764/QĐ-BGDĐT theo từng nhóm môn:
+  /// - Toán / Lý / Hóa / Sinh / Tin / Công nghệ: đủ 3 Phần `[1, 2, 3]`.
+  /// - Sử / Địa / GDKT&PL: chỉ gồm 2 Phần `[1, 2]` (có tư liệu dẫn nhập, không có Phần III).
+  /// - Tiếng Anh / Ngữ văn: trắc nghiệm chuyên biệt `[1]`.
+  static List<int> allowedExamPartsForSubject(String subjectCode) {
+    final String u = normalizeSubjectCode(subjectCode);
+    if (u == 'LICH_SU' || u == 'DIA_LY' || u == 'GDKT_PL') {
+      return const <int>[1, 2];
+    }
+    if (u == 'TIENG_ANH' || u == 'NGU_VAN') {
+      return const <int>[1];
+    }
+    return const <int>[1, 2, 3];
+  }
+
+  /// Tính động năm thi THPT mục tiêu (`N + 1` nếu tháng >= 9, ngược lại `N`).
+  static int targetExamYear({DateTime? now}) {
+    final DateTime d = now ?? DateTime.now();
+    return d.month >= 9 ? d.year + 1 : d.year;
+  }
 
   static String subjectLabelOf(String code) {
     final String upper = normalizeSubjectCode(code);
@@ -294,6 +446,11 @@ class DiagnosticQuestionBank {
     if (u == 'CHEMISTRY' || u == 'HOA_HOC') return 'HOA_HOC';
     if (u == 'ENGLISH' || u == 'TIENG_ANH') return 'TIENG_ANH';
     if (u == 'BIOLOGY' || u == 'SINH_HOC') return 'SINH_HOC';
+    if (u == 'INFORMATICS' || u == 'TIN_HOC') return 'TIN_HOC';
+    if (u == 'TECHNOLOGY' || u == 'CONG_NGHE') return 'CONG_NGHE';
+    if (u == 'HISTORY' || u == 'LICH_SU') return 'LICH_SU';
+    if (u == 'GEOGRAPHY' || u == 'DIA_LY') return 'DIA_LY';
+    if (u == 'GDCD' || u == 'GDKT&PL' || u == 'GDKT_PL') return 'GDKT_PL';
     if (u == 'LITERATURE' || u == 'NGU_VAN') return 'NGU_VAN';
     return 'TOAN';
   }
@@ -686,37 +843,345 @@ class DiagnosticQuestionBank {
 
     // ==================== LỚP 12 — TIẾNG ANH / SINH HỌC / NGỮ VĂN ====================
     DiagnosticQuestion(
-      id: 'diag_anh12_participle_p1',
+      id: 'diag_anh12_leaflet_p1',
       subjectCode: 'TIENG_ANH',
       subjectLabelVi: 'Tiếng Anh',
       gradeBand: 'Lớp 12',
-      topicId: 'anh12_perfect_participle',
-      topicTitleVi: 'Phân từ hoàn thành (Having + V3/ed) & Đảo ngữ',
+      topicId: 'anh12_leaflet_cloze',
+      topicTitleVi: 'Điền khuyết Tờ rơi Sống Xanh (Chuẩn QĐ 764)',
       examPart: 1,
-      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án',
+      examPartLabelVi: 'MULTIPLE CHOICE · Green Campus Leaflet Cloze',
+      questionFormat: 'mcq',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng (Chuẩn Đề Mới)',
+      contextPassageVi:
+          'GREEN CAMPUS INITIATIVE — SMALL HABITS, LASTING IMPACT!\n'
+          'Every week, thousands of single-use plastic cups are thrown away after morning classes. '
+          'Join our student-led campaign to (1) ____ unnecessary plastic waste! '
+          'Students bringing reusable bottles to the campus cafe will receive a 15% discount, '
+          '____ (2) encourages everyone to build sustainable daily routines.',
+      prompt:
+          'Choose the option that best fits BOTH blanks (1) and (2) in the leaflet above:',
+      options: <String>[
+        '(1) cut down on  |  (2) which',
+        '(1) put up with  |  (2) that',
+        '(1) look forward to  |  (2) who',
+        '(1) run out of  |  (2) what',
+      ],
+      correctIndex: 0,
+      optionMisconceptionsVi: <String>[
+        'Chính xác: "cut down on" = cắt giảm lượng rác thải nhựa; sau dấu phẩy thay cho cả mệnh đề phía trước bắt buộc dùng "which".',
+        'Lỗi đôi: "put up with" nghĩa là chịu đựng, và sau dấu phẩy TUYỆT ĐỐI KHÔNG dùng đại từ quan hệ "that"!',
+        'Lỗi nghĩa & đại từ: "look forward to" = mong đợi; "who" không thay thế cho sự việc phía trước.',
+        'Lỗi ngữ pháp: "what" không dùng làm đại từ quan hệ nối tiếp sau dấu phẩy.',
+      ],
+      stepByStepFixVi:
+          'Bước 1: Chỗ trống (1) đi với "plastic waste" trong tờ rơi sống xanh ⇒ chọn phrasal verb cắt giảm "cut down on".\n'
+          'Bước 2: Chỗ trống (2) đứng ngay sau dấu phẩy bổ sung ý cho cả mệnh đề phía trước.\n'
+          'Bước 3: Chọn "which" (loại "that", "who", "what").',
+      howToFixApproachVi:
+          'Gặp cấu trúc `[Mệnh đề hoàn chỉnh], ____ + V_số_ít`: khoanh ngay `which`, gạch bỏ `that` và `what`!',
+      keyFormulaVi: 'cut down on sth = reduce sth; `Clause, which + V(singular)`.',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_anh12_arrangement_p1',
+      subjectCode: 'TIENG_ANH',
+      subjectLabelVi: 'Tiếng Anh',
+      gradeBand: 'Lớp 12',
+      topicId: 'anh12_paragraph_arrangement',
+      topicTitleVi: 'Sắp xếp Đoạn văn Học thuật a–b–c–d–e (Chuẩn QĐ 764)',
+      examPart: 1,
+      examPartLabelVi: 'MULTIPLE CHOICE · Paragraph Arrangement (a–e)',
+      questionFormat: 'mcq',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng (Chuẩn Đề Mới)',
+      contextPassageVi:
+          'a. Moreover, digital flashcards space out reviews automatically based on how well you recall each concept.\n'
+          'b. Consequently, students retain complex formulas far longer without exhausting late-night cramming.\n'
+          'c. Active recall has proven significantly more effective than passively re-reading textbook chapters.\n'
+          'd. Instead of highlighting whole pages, learners test themselves on key questions right after class.\n'
+          'e. Combined with a consistent morning study routine, this method builds lasting exam confidence.',
+      prompt: 'Choose the correct logical sequence of sentences (a–e):',
+      options: <String>[
+        'c - d - a - b - e',
+        'c - a - b - d - e',
+        'd - c - b - a - e',
+        'a - c - d - e - b',
+      ],
+      correctIndex: 0,
+      optionMisconceptionsVi: <String>[
+        'Chính xác: c (câu chủ đề) → d (triển khai "Instead of...") → a (bổ sung "Moreover...") → b (hệ quả "Consequently...") → e (kết đoạn).',
+        'Lỗi đứt mạch: đặt "Moreover" (a) và "Consequently" (b) trước cả câu giải thích cách thực hiện (d).',
+        'Lỗi thiếu tiền đề: câu d mở đầu bằng "Instead of..." cần câu chủ đề c đứng trước.',
+        'Lỗi mở đoạn bằng liên từ bổ sung "Moreover" (a).',
+      ],
+      stepByStepFixVi:
+          'Bước 1: Tìm câu chủ đề không chứa từ nối phụ thuộc ⇒ câu c đứng đầu.\n'
+          'Bước 2: Câu d ("Instead of highlighting...") đối chiếu trực tiếp với "passively re-reading" ở cuối câu c ⇒ c - d.\n'
+          'Bước 3: Nối tiếp bổ sung a ("Moreover") → hệ quả b ("Consequently") → kết luận e ⇒ c - d - a - b - e.',
+      howToFixApproachVi:
+          'Khoanh từ nối đầu mỗi câu (`Instead of`, `Moreover`, `Consequently`) trước khi dịch chi tiết!',
+      keyFormulaVi: 'Topic Sentence → Contrast/Detail → Addition (Moreover) → Result (Consequently).',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_su12_hiep_dinh_p1',
+      subjectCode: 'LICH_SU',
+      subjectLabelVi: 'Lịch sử',
+      gradeBand: 'Lớp 12',
+      topicId: 'su12_ngoai_giao_khang_chien',
+      topicTitleVi: 'So sánh Hiệp định Giơ-ne-vơ 1954 & Hiệp định Pa-ri 1973',
+      examPart: 1,
+      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Chuẩn QĐ 764 KHXH)',
       questionFormat: 'mcq',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
       prompt:
-          'Choose the best option: ____ all the safety instructions carefully, the students started the chemistry experiment.',
+          'Điểm tương đồng có tính nguyên tắc giữa Hiệp định Giơ-ne-vơ năm 1954 về Đông Dương và Hiệp định Pa-ri năm 1973 về Việt Nam là các nước tham dự đều cam kết:',
       options: <String>[
-        'Having read',
-        'Having been read',
-        'To have read',
-        'Read',
+        'Tôn trọng các quyền dân tộc cơ bản: độc lập, chủ quyền, thống nhất và toàn vẹn lãnh thổ của Việt Nam',
+        'Rút toàn bộ quân đội nước ngoài và lực lượng vũ trang cách mạng ra khỏi miền Nam',
+        'Lấy vĩ tuyến 17 làm biên giới quốc gia lâu dài giữa hai nhà nước riêng biệt',
+        'Giao quyền tổ chức tổng tuyển cử cho Hội đồng Bảo an Liên hợp quốc',
       ],
       correctIndex: 0,
       optionMisconceptionsVi: <String>[
-        'Chính xác: Chủ ngữ "the students" chủ động đọc xong hướng dẫn TRƯỚC khi bắt đầu thí nghiệm ⇒ rút gọn bằng "Having + V3/ed" (Having read).',
-        'Lỗi nhầm sang bị động: "Having been read" mang nghĩa các học sinh "bị đọc" — sai chủ ngữ đồng quy chiếu!',
-        'Lỗi dùng To-infinitive chỉ mục đích thay vì hành động đã hoàn tất trước hành động chính.',
-        'Lỗi dùng quá khứ phân từ "Read" mang nghĩa bị động ("được đọc"), không khớp chủ ngữ "the students".',
+        'Chính xác: Cả hai văn kiện pháp lý quốc tế đều ghi nhận 4 quyền dân tộc cơ bản của Việt Nam.',
+        'Lỗi đánh đồng bố trí lực lượng: năm 1973 quân Mỹ rút về nước nhưng lực lượng vũ trang cách mạng ta giữ nguyên vị trí ở miền Nam!',
+        'Lỗi sai bản chất: vĩ tuyến 17 chỉ là giới tuyến quân sự tạm thời, không phải biên giới quốc gia.',
+        'Lỗi sai chủ thể tổ chức tổng tuyển cử.',
       ],
       stepByStepFixVi:
-          'Bước 1: Xác định chủ ngữ vế chính là "the students" (chủ động thực hiện hành động "read").\n'
-          'Bước 2: Hành động đọc xảy ra TRƯỚC hành động "started" ⇒ nhấn mạnh tính hoàn tất bằng Perfect Participle.\n'
-          'Bước 3: Chọn cấu trúc chủ động "Having + V3/ed" → "Having read".',
-      keyFormulaVi: 'Đồng chủ ngữ + hoàn tất trước chủ động: Having + V3/ed, S + V2/ed.',
+          'Bước 1: Đối chiếu điều khoản pháp lý mở đầu của cả Giơ-ne-vơ 1954 và Pa-ri 1973 ⇒ cùng công nhận 4 quyền dân tộc cơ bản.\n'
+          'Bước 2: Loại phương án B vì Pa-ri 1973 không chuyển quân tập kết hai miền như 1954.\n'
+          'Bước 3: Loại C vì vĩ tuyến 17 chỉ là giới tuyến tạm thời.',
+      howToFixApproachVi:
+          'Khi so sánh 1954 và 1973: Điểm giống = Quyền dân tộc cơ bản; Điểm khác then chốt = 1973 quân ta ở lại miền Nam.',
+      keyFormulaVi: 'Điểm chung 1954 & 1973: Công nhận Độc lập – Chủ quyền – Thống nhất – Toàn vẹn lãnh thổ.',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_su12_doi_moi_p2',
+      subjectCode: 'LICH_SU',
+      subjectLabelVi: 'Lịch sử',
+      gradeBand: 'Lớp 12',
+      topicId: 'su12_cong_cuoc_doi_moi',
+      topicTitleVi: 'Đường lối Đổi mới đất nước từ tháng 12-1986 (Có Tư liệu)',
+      examPart: 2,
+      examPartLabelVi: 'PHẦN II · Đúng / Sai có Đoạn tư liệu dẫn nhập (QĐ 764)',
+      questionFormat: 'true_false_4',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
+      contextPassageVi:
+          'ĐOẠN TƯ LIỆU:\n'
+          '"Đại hội đại biểu toàn quốc lần thứ VI của Đảng (tháng 12-1986) khẳng định: Đổi mới không phải là thay đổi mục tiêu chủ nghĩa xã hội '
+          'mà làm cho mục tiêu ấy được thực hiện có hiệu quả bằng những quan niệm đúng đắn về chủ nghĩa xã hội, những hình thức, bước đi và biện pháp thích hợp; '
+          'lấy đổi mới kinh tế làm trọng tâm, đồng thời từng bước đổi mới chính trị."',
+      prompt: 'Đọc đoạn tư liệu trên và xét tính Đúng / Sai của 4 nhận định lịch sử:',
+      statements: <DiagnosticStatement>[
+        DiagnosticStatement(
+          key: 'a',
+          textVi: 'Công cuộc Đổi mới từ năm 1986 kiên định mục tiêu chủ nghĩa xã hội trên cơ sở bước đi và biện pháp phù hợp thực tiễn.',
+          isTrue: true,
+          explanationVi: 'a) Đúng: Khớp trực tiếp luận điểm mở đầu trong đoạn tư liệu.',
+        ),
+        DiagnosticStatement(
+          key: 'b',
+          textVi: 'Đường lối Đổi mới xác định lấy cải tổ triệt để hệ thống chính trị làm điều kiện tiên quyết đi trước đổi mới kinh tế.',
+          isTrue: false,
+          explanationVi: 'b) Sai: Tư liệu khẳng định "lấy đổi mới kinh tế làm trọng tâm, đồng thời từng bước đổi mới chính trị"!',
+        ),
+        DiagnosticStatement(
+          key: 'c',
+          textVi: 'Về kinh tế, Việt Nam xóa bỏ cơ chế tập trung quan liêu bao cấp, phát triển kinh tế hàng hóa nhiều thành phần.',
+          isTrue: true,
+          explanationVi: 'c) Đúng: Đây là nội dung cốt lõi của trọng tâm đổi mới kinh tế Đại hội VI.',
+        ),
+        DiagnosticStatement(
+          key: 'd',
+          textVi: 'Công cuộc Đổi mới chỉ bắt nguồn từ sức ép bên ngoài chứ không xuất phát từ khủng hoảng kinh tế – xã hội trong nước.',
+          isTrue: false,
+          explanationVi: 'd) Sai: Yêu cầu khắc phục khủng hoảng kinh tế – xã hội trong nước là nguyên nhân khách quan quyết định.',
+        ),
+      ],
+      stepByStepFixVi:
+          'Bước 1: Đối chiếu câu 1 tư liệu ("không phải thay đổi mục tiêu CNXH") ⇒ a) Đúng.\n'
+          'Bước 2: Đối chiếu cụm "lấy đổi mới kinh tế làm trọng tâm" ⇒ b) đảo ngược thành chính trị đi trước nên Sai.\n'
+          'Bước 3: Liên hệ nội dung xóa bỏ bao cấp (c Đúng) và nguyên nhân nội tại quyết định (d Sai).',
+      howToFixApproachVi:
+          'Với câu Đúng/Sai Lịch sử có tư liệu: kiểm tra các từ chỉ thứ tự ưu tiên ("trọng tâm", "đi trước", "duy nhất") rất hay cài bẫy đảo vế!',
+      keyFormulaVi: 'Đổi mới 1986: Giữ vững mục tiêu CNXH + Trọng tâm là Đổi mới Kinh tế.',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_dia12_dbscl_p1',
+      subjectCode: 'DIA_LY',
+      subjectLabelVi: 'Địa lí',
+      gradeBand: 'Lớp 12',
+      topicId: 'dia12_vung_kinh_te',
+      topicTitleVi: 'Phát triển nông nghiệp bền vững vùng ĐBSCL',
+      examPart: 1,
+      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Chuẩn QĐ 764 KHXH)',
+      questionFormat: 'mcq',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
+      prompt:
+          'Giải pháp trọng tâm nhằm nâng cao giá trị gia tăng và thích ứng biến đổi khí hậu cho nông nghiệp vùng Đồng bằng sông Cửu Long hiện nay là:',
+      options: <String>[
+        'Chuyển đổi cơ cấu cây trồng – vật nuôi gắn với chế biến sâu và nông nghiệp phát thải thấp',
+        'Mở rộng tối đa diện tích độc canh lúa 3 vụ trên toàn bộ vùng ven biển',
+        'Khai thác rừng ngập mặn tự nhiên để mở rộng diện tích cây công nghiệp',
+        'Chỉ sản xuất nông sản thô tiêu thụ nội vùng, hạn chế xuất khẩu',
+      ],
+      correctIndex: 0,
+      optionMisconceptionsVi: <String>[
+        'Chính xác: Chuyển đổi thuận thiên kết hợp chế biến sâu vừa thích ứng xâm nhập mặn vừa nâng cao giá trị xuất khẩu.',
+        'Lỗi chạy theo diện tích thô: độc canh lúa 3 vụ ven biển gặp rủi ro lớn khi hạn mặn.',
+        'Lỗi vi phạm bảo vệ sinh thái rừng ngập mặn ven biển.',
+        'Lỗi ngược xu thế nông nghiệp hàng hóa hội nhập.',
+      ],
+      stepByStepFixVi:
+          'Bước 1: Xác định hai mục tiêu đề hỏi: "nâng cao giá trị gia tăng" và "thích ứng biến đổi khí hậu".\n'
+          'Bước 2: "Giá trị gia tăng" gắn với công nghiệp chế biến sâu; "thích ứng BĐKH" gắn với chuyển đổi cơ cấu cây trồng – thủy sản.\n'
+          'Bước 3: Chọn phương án A.',
+      howToFixApproachVi:
+          'Gạch chân cụm "nâng cao giá trị gia tăng" ⇒ luôn đi liền từ khóa "chế biến sâu / công nghệ cao / chuỗi giá trị".',
+      keyFormulaVi: 'ĐBSCL bền vững = Chuyển đổi cơ cấu thuận thiên + Chế biến sâu.',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_dia12_bang_so_lieu_p2',
+      subjectCode: 'DIA_LY',
+      subjectLabelVi: 'Địa lí',
+      gradeBand: 'Lớp 12',
+      topicId: 'dia12_cong_nghiep_nang_luong',
+      topicTitleVi: 'Phân tích Bảng số liệu cơ cấu nguồn điện Việt Nam',
+      examPart: 2,
+      examPartLabelVi: 'PHẦN II · Đúng / Sai có Bảng số liệu dẫn nhập (QĐ 764)',
+      questionFormat: 'true_false_4',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
+      contextPassageVi:
+          'BẢNG SỐ LIỆU CƠ CẤU SẢN LƯỢNG ĐIỆN PHÁT RA CỦA VIỆT NAM (Đơn vị: %)\n'
+          '• Năm 2015: Thủy điện 37,2% | Nhiệt điện 60,4% | Năng lượng tái tạo (gió, mặt trời) 0,4% | Khác 2,0%.\n'
+          '• Năm 2024: Thủy điện 28,5% | Nhiệt điện 55,0% | Năng lượng tái tạo (gió, mặt trời) 14,8% | Khác 1,7%.',
+      prompt: 'Căn cứ vào bảng số liệu trên, xét tính Đúng / Sai của 4 nhận định sau:',
+      statements: <DiagnosticStatement>[
+        DiagnosticStatement(
+          key: 'a',
+          textVi: 'Tỉ trọng năng lượng tái tạo tăng thêm 14,4 điểm phần trăm giai đoạn 2015–2024.',
+          isTrue: true,
+          explanationVi: 'a) Đúng: 14,8% - 0,4% = +14,4 điểm phần trăm.',
+        ),
+        DiagnosticStatement(
+          key: 'b',
+          textVi: 'Sản lượng thủy điện thực tế (tỉ kWh) năm 2024 chắc chắn thấp hơn năm 2015 do tỉ trọng giảm từ 37,2% xuống 28,5%.',
+          isTrue: false,
+          explanationVi: 'b) Sai: Bảng chỉ cho TỈ TRỌNG (%), không cho quy mô tổng từng năm nên không được suy ra sản lượng tuyệt đối giảm!',
+        ),
+        DiagnosticStatement(
+          key: 'c',
+          textVi: 'Cơ cấu nguồn điện chuyển dịch theo hướng tăng năng lượng sạch, phù hợp mục tiêu giảm phát thải ròng.',
+          isTrue: true,
+          explanationVi: 'c) Đúng: Tỉ trọng điện gió và mặt trời tăng nhanh.',
+        ),
+        DiagnosticStatement(
+          key: 'd',
+          textVi: 'Biểu đồ thích hợp nhất thể hiện cơ cấu nguồn điện qua 2 mốc năm 2015 và 2024 là biểu đồ đường.',
+          isTrue: false,
+          explanationVi: 'd) Sai: Thể hiện cơ cấu (%) của 2 năm phải chọn biểu đồ TRÒN hoặc CỘT CHỒNG, không dùng biểu đồ đường!',
+        ),
+      ],
+      stepByStepFixVi:
+          'Bước 1: Lấy 14,8% - 0,4% = 14,4 điểm % ⇒ a) Đúng.\n'
+          'Bước 2: Đơn vị bảng là `%` (không có tổng số tỉ kWh) ⇒ kết luận sản lượng tuyệt đối giảm ở b) là Sai.\n'
+          'Bước 3: Xu hướng năng lượng sạch (c Đúng); cơ cấu 2 năm dùng biểu đồ tròn (d Sai).',
+      howToFixApproachVi:
+          'Luôn nhìn ĐƠN VỊ góc phải bảng số liệu đầu tiên: nếu là `%`, bác bỏ ngay mọi ý khẳng định số lượng tuyệt đối tăng/giảm!',
+      keyFormulaVi: 'Bảng `%` không có tổng quy mô ⇒ Không suy diễn lượng tuyệt đối; Cơ cấu 2 năm ⇒ Biểu đồ Tròn.',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_gdktpl12_csr_p1',
+      subjectCode: 'GDKT_PL',
+      subjectLabelVi: 'GDKT & PL',
+      gradeBand: 'Lớp 12',
+      topicId: 'gdktpl12_trach_nhiem_xa_hoi',
+      topicTitleVi: 'Trách nhiệm xã hội của doanh nghiệp (Pháp lý & Kinh tế)',
+      examPart: 1,
+      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Chuẩn QĐ 764 KHXH)',
+      questionFormat: 'mcq',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
+      prompt:
+          'Doanh nghiệp X vận hành hệ thống xử lý nước thải đạt chuẩn quốc gia, nộp thuế đúng hạn và đóng đủ bảo hiểm xã hội cho người lao động. Doanh nghiệp X đang thực hiện tốt:',
+      options: <String>[
+        'Trách nhiệm pháp lý và trách nhiệm kinh tế – môi trường bền vững',
+        'Chỉ trách nhiệm nhân đạo từ thiện tự nguyện không bắt buộc',
+        'Quyền miễn trừ thanh tra của cơ quan quản lý nhà nước',
+        'Trách nhiệm hình sự đối với người tiêu dùng',
+      ],
+      correctIndex: 0,
+      optionMisconceptionsVi: <String>[
+        'Chính xác: Nộp thuế, BHXH và đạt chuẩn xả thải là nghĩa vụ pháp lý bắt buộc gắn với kinh tế bền vững.',
+        'Lỗi nhầm nghĩa vụ luật định (thuế, BHXH, môi trường) sang từ thiện tự nguyện.',
+        'Lỗi sai pháp luật: mọi doanh nghiệp đều chịu sự quản lý nhà nước theo luật.',
+        'Lỗi dùng sai thuật ngữ trách nhiệm hình sự.',
+      ],
+      stepByStepFixVi:
+          'Bước 1: Xác định nộp thuế, đóng BHXH, xử lý nước thải là quy định bắt buộc của pháp luật.\n'
+          'Bước 2: Gắn hành vi trên với trách nhiệm pháp lý và phát triển bền vững.\n'
+          'Bước 3: Chọn A.',
+      howToFixApproachVi:
+          'Phân biệt: Thuế + BHXH + Môi trường = Pháp lý bắt buộc; Ủng hộ quỹ khuyến học / đồng bào lũ lụt = Nhân văn tự nguyện.',
+      keyFormulaVi: 'CSR Pháp lý = Tuân thủ Luật Thuế, Luật Lao động – BHXH, Luật Bảo vệ Môi trường.',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_gdktpl12_bao_hiem_p2',
+      subjectCode: 'GDKT_PL',
+      subjectLabelVi: 'GDKT & PL',
+      gradeBand: 'Lớp 12',
+      topicId: 'gdktpl12_bao_hiem_an_sinh',
+      topicTitleVi: 'Tình huống Pháp luật về Bảo hiểm xã hội & Hợp đồng lao động',
+      examPart: 2,
+      examPartLabelVi: 'PHẦN II · Đúng / Sai có Tình huống dẫn nhập (QĐ 764)',
+      questionFormat: 'true_false_4',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
+      contextPassageVi:
+          'TÌNH HUỐNG:\n'
+          'Chị M ký hợp đồng lao động xác định thời hạn 24 tháng với Công ty K. Hàng tháng Công ty K trích tiền lương của chị M '
+          'và đóng phần trách nhiệm của người sử dụng lao động vào quỹ Bảo hiểm xã hội (BHXH) và Bảo hiểm y tế (BHYT). '
+          'Khi chị M nghỉ sinh con theo quy định, chị M được cơ quan BHXH chi trả chế độ thai sản.',
+      prompt: 'Dựa vào tình huống trên và quy định pháp luật hiện hành, xét tính Đúng / Sai của 4 nhận định:',
+      statements: <DiagnosticStatement>[
+        DiagnosticStatement(
+          key: 'a',
+          textVi: 'Chị M thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc theo hợp đồng lao động 24 tháng.',
+          isTrue: true,
+          explanationVi: 'a) Đúng: Người làm việc theo HĐLĐ từ đủ 1 tháng trở lên thuộc diện tham gia BHXH bắt buộc.',
+        ),
+        DiagnosticStatement(
+          key: 'b',
+          textVi: 'Toàn bộ mức đóng BHXH bắt buộc hàng tháng đều trừ 100% vào tiền lương của riêng chị M, Công ty K không phải đóng.',
+          isTrue: false,
+          explanationVi: 'b) Sai: Quỹ BHXH bắt buộc có sự đóng góp từ cả người sử dụng lao động (Công ty K) và người lao động (chị M)!',
+        ),
+        DiagnosticStatement(
+          key: 'c',
+          textVi: 'Khoản trợ cấp thai sản giúp bù đắp một phần thu nhập cho chị M trong thời gian nghỉ sinh con.',
+          isTrue: true,
+          explanationVi: 'c) Đúng: Bản chất BHXH là thay thế/bù đắp một phần thu nhập khi ốm đau, thai sản, tai nạn lao động, hưu trí.',
+        ),
+        DiagnosticStatement(
+          key: 'd',
+          textVi: 'Bảo hiểm xã hội mà chị M tham gia là loại hình bảo hiểm thương mại nhằm mục tiêu tìm kiếm lợi nhuận cho doanh nghiệp bảo hiểm.',
+          isTrue: false,
+          explanationVi: 'd) Sai: BHXH do Nhà nước tổ chức thực hiện vì mục tiêu an sinh xã hội phi lợi nhuận (khác bảo hiểm thương mại)!',
+        ),
+      ],
+      stepByStepFixVi:
+          'Bước 1: HĐLĐ 24 tháng ⇒ thuộc diện BHXH bắt buộc (a Đúng).\n'
+          'Bước 2: Cả Công ty K và chị M cùng đóng quỹ (b Sai).\n'
+          'Bước 3: Chế độ thai sản bù đắp thu nhập (c Đúng) và BHXH hoạt động phi lợi nhuận vì an sinh xã hội (d Sai).',
+      howToFixApproachVi:
+          'Nhớ 2 ranh giới: BHXH/BHYT = Nhà nước tổ chức, phi lợi nhuận, cùng đóng; Bảo hiểm thương mại = Doanh nghiệp kinh doanh có lợi nhuận, tự nguyện thỏa thuận.',
+      keyFormulaVi: 'BHXH bắt buộc: Người lao động + Người sử dụng lao động cùng đóng · Mục tiêu phi lợi nhuận.',
     ),
     DiagnosticQuestion(
       id: 'diag_sinh12_mach_bo_sung_p1',
@@ -1032,9 +1497,19 @@ class DiagnosticQuestionBank {
       pool = catalog;
     }
 
-    // Ưu tiên ghép đủ 3 Phần chuẩn THPT (Phần I -> Phần II -> Phần III) nếu đang mở đề mới
-    if (prioritizeQuestionIds.isEmpty && limit >= 3) {
-      for (final int part in const <int>[1, 2, 3]) {
+    // Ưu tiên ghép đúng cấu trúc phần thi chuẩn QĐ 764 theo từng nhóm môn:
+    // - Toán / KHTN / Tin / Công nghệ: đủ 3 Phần (Phần I -> Phần II -> Phần III)
+    // - Sử / Địa / GDKT&PL: đúng 2 Phần (Phần I -> Phần II có tư liệu, không ép Phần III)
+    // - Tiếng Anh / Ngữ văn: các câu MULTIPLE_CHOICE chuẩn đề mới
+    if (prioritizeQuestionIds.isEmpty) {
+      final List<int> targetParts = cleanSubj != null
+          ? allowedExamPartsForSubject(cleanSubj)
+          : const <int>[1, 2, 3];
+      final int effectiveMax = (cleanSubj != null && targetParts.length == 2)
+          ? 2
+          : ((cleanSubj == 'TIENG_ANH') ? 2 : limit);
+
+      for (final int part in targetParts) {
         for (final DiagnosticQuestion q in pool) {
           if (q.examPart == part &&
               !result.any((DiagnosticQuestion x) => x.id == q.id)) {
@@ -1043,24 +1518,32 @@ class DiagnosticQuestionBank {
           }
         }
       }
-      // Nếu môn đang chọn mới có Phần I, bù thêm Phần II & Phần III cùng khối lớp để đề luôn đủ 3 Phần rõ chữ
-      final List<DiagnosticQuestion> gradeFallback = catalog
-          .where((DiagnosticQuestion q) => q.gradeBand == normalizedGrade)
-          .toList(growable: false);
-      for (final int part in const <int>[1, 2, 3]) {
-        if (result.length >= limit) break;
-        if (!result.any((DiagnosticQuestion x) => x.examPart == part)) {
-          for (final DiagnosticQuestion q in gradeFallback) {
-            if (q.examPart == part &&
-                !result.any((DiagnosticQuestion x) => x.id == q.id)) {
-              result.add(q);
-              break;
+      if (targetParts.length == 3) {
+        final List<DiagnosticQuestion> gradeFallback = catalog
+            .where((DiagnosticQuestion q) => q.gradeBand == normalizedGrade)
+            .toList(growable: false);
+        for (final int part in targetParts) {
+          if (result.length >= effectiveMax) break;
+          if (!result.any((DiagnosticQuestion x) => x.examPart == part)) {
+            for (final DiagnosticQuestion q in gradeFallback) {
+              if (q.examPart == part &&
+                  !result.any((DiagnosticQuestion x) => x.id == q.id)) {
+                result.add(q);
+                break;
+              }
             }
           }
         }
       }
       result.sort((DiagnosticQuestion a, DiagnosticQuestion b) =>
           a.examPart.compareTo(b.examPart));
+      for (final DiagnosticQuestion q in pool) {
+        if (result.length >= effectiveMax) break;
+        if (!result.any((DiagnosticQuestion x) => x.id == q.id)) {
+          result.add(q);
+        }
+      }
+      return result.take(effectiveMax).toList(growable: false);
     }
 
     for (final DiagnosticQuestion q in pool) {
@@ -1094,7 +1577,11 @@ class DiagnosticQuestionBank {
       stepByStepFixVi: question.stepByStepFixVi,
       keyFormulaVi: question.keyFormulaVi,
       scorePoints: ok ? 0.25 : 0.0,
+      maxPoints: 0.25,
       scoreLabelVi: ok ? '0,25 / 0,25 điểm (Phần I)' : '0,00 / 0,25 điểm (Phần I)',
+      howToFixApproachVi: question.howToFixApproachVi.isNotEmpty
+          ? question.howToFixApproachVi
+          : 'Đối chiếu kỹ điều kiện đề bài và loại trừ phương án bẫy trước khi chốt.',
     );
   }
 
@@ -1141,8 +1628,12 @@ class DiagnosticQuestionBank {
       stepByStepFixVi: question.stepByStepFixVi,
       keyFormulaVi: question.keyFormulaVi,
       scorePoints: pts,
+      maxPoints: 1.0,
       scoreLabelVi: ptsLabel,
       matchedStatementsCount: matched,
+      howToFixApproachVi: question.howToFixApproachVi.isNotEmpty
+          ? question.howToFixApproachVi
+          : 'Kiểm tra độc lập từng mệnh đề a, b, c, d với số liệu/công thức gốc; sai 1 ý mất ngay nửa số điểm câu đó!',
     );
   }
 
@@ -1193,6 +1684,8 @@ class DiagnosticQuestionBank {
           '${diag.misconceptionVi} (Đáp số đúng chuẩn Phần III: ${question.shortAnswerCanonical}).';
     }
 
+    final double maxPts = question.subjectCode == 'TOAN' ? 0.5 : 0.25;
+    final String maxStr = maxPts.toStringAsFixed(2).replaceAll('.', ',');
     return DiagnosticEvaluation(
       isCorrect: ok,
       chosenOptionText: rawInput.trim(),
@@ -1200,8 +1693,14 @@ class DiagnosticQuestionBank {
       misconceptionVi: misconception,
       stepByStepFixVi: question.stepByStepFixVi,
       keyFormulaVi: question.keyFormulaVi,
-      scorePoints: ok ? 0.5 : 0.0,
-      scoreLabelVi: ok ? '0,50 / 0,50 điểm (Phần III)' : '0,00 / 0,50 điểm (Phần III)',
+      scorePoints: ok ? maxPts : 0.0,
+      maxPoints: maxPts,
+      scoreLabelVi: ok
+          ? '$maxStr / $maxStr điểm (Phần III)'
+          : '0,00 / $maxStr điểm (Phần III)',
+      howToFixApproachVi: question.howToFixApproachVi.isNotEmpty
+          ? question.howToFixApproachVi
+          : 'Kiểm tra hệ số công thức, đổi đơn vị chuẩn và quy tắc làm tròn tối đa 4 ký tự trước khi điền.',
     );
   }
 
