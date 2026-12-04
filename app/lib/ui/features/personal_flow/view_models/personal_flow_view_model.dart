@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../data/services/firebase_auth_gateway.dart';
 import '../../../../data/services/local_id_generator.dart';
 import '../../../../data/services/offline_text_draft_store.dart';
 import '../../../../domain/game/solo_combat_engine.dart';
@@ -35,6 +36,9 @@ class PersonalFlowViewModel extends ChangeNotifier {
 
   static const MethodChannel _googleAuthChannel =
       MethodChannel('com.mindclock.app/google_auth');
+  static const String _compiledGoogleWebClientId = String.fromEnvironment(
+    'MINDCLOCK_GOOGLE_WEB_CLIENT_ID',
+  );
 
   final AuthSessionGateway _authGateway;
   final PersonalFlowRepository _repository;
@@ -222,8 +226,21 @@ class PersonalFlowViewModel extends ChangeNotifier {
       if (_googleIdTokenProvider != null) {
         idToken = await _googleIdTokenProvider();
       } else {
-        idToken = await _googleAuthChannel
-            .invokeMethod<String>('signInWithGoogle');
+        String serverClientId = _compiledGoogleWebClientId.trim();
+        if (serverClientId.isEmpty && googleGateway is FirebaseAuthGateway) {
+          serverClientId =
+              (await googleGateway.fetchGoogleWebClientId()) ?? '';
+        }
+        if (serverClientId.isEmpty) {
+          _errorMessageVi =
+              'Chưa cấu hình Google Web Client ID (GOOGLE_OAUTH_CLIENT_ID trên máy chủ). Bạn vẫn có thể đăng nhập/đăng ký bằng email thật ở trên.';
+          notifyListeners();
+          return false;
+        }
+        idToken = await _googleAuthChannel.invokeMethod<String>(
+          'signInWithGoogle',
+          <String, dynamic>{'serverClientId': serverClientId},
+        );
       }
     } on MissingPluginException {
       _errorMessageVi =

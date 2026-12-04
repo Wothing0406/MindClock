@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -28,6 +30,9 @@ class AlarmRingService : Service() {
     private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var currentAlarmId: String? = null
+    private var previousAlarmVolume: Int? = null
+    private var alarmAudioFocusRequest: AudioFocusRequest? = null
+    private var legacyAudioFocusGranted: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -163,6 +168,8 @@ class AlarmRingService : Service() {
         val bundledFallbackUri = resolveSoundUri(AlarmSoundTarget.BUNDLED_BERMUDA, null)
         val systemFallbackUri = resolveSoundUri(AlarmSoundTarget.SYSTEM_DEFAULT, null)
 
+        ensureSafeAlarmAudioLevelAndFocus()
+
         if (primaryUri != null && startMediaPlayerLoop(primaryUri)) {
             return
         }
@@ -201,6 +208,7 @@ class AlarmRingService : Service() {
                         .build()
                 )
                 setDataSource(this@AlarmRingService, alarmUri)
+                setVolume(1.0f, 1.0f)
                 isLooping = true
                 prepare()
                 start()
@@ -257,6 +265,75 @@ class AlarmRingService : Service() {
             // Bỏ qua lỗi giải phóng player
         } finally {
             mediaPlayer = null
+            restoreAlarmAudioLevelAndFocus()
+        }
+    }
+
+    private fun ensureSafeAlarmAudioLevelAndFocus() {
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        try {
+            val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+            val targetVol = computeMinimumSafeAlarmVolume(currentVol, maxVol)
+            if (targetVol > currentVol) {
+                if (previousAlarmVolume == null) {
+                    previousAlarmVolume = currentVol
+                }
+                audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetVol, 0)
+            }
+        } catch (_: Exception) {
+            // Tôn trọng thiết bị có policy chặn chỉnh âm lượng
+        }
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(attrs)
+                    .build()
+                alarmAudioFocusRequest = req
+                audioManager.requestAudioFocus(req)
+            } else {
+                @Suppress("DEPRECATION")
+                val granted = audioManager.requestAudioFocus(
+                    null,
+                    AudioManager.STREAM_ALARM,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+                )
+                legacyAudioFocusGranted = granted == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            }
+        } catch (_: Exception) {
+            // Bỏ qua nếu không xin được audio focus
+        }
+    }
+
+    private fun restoreAlarmAudioLevelAndFocus() {
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val savedVol = previousAlarmVolume
+        previousAlarmVolume = null
+        if (savedVol != null) {
+            try {
+                audioManager.setStreamVolume(AudioManager.STREAM_ALARM, savedVol, 0)
+            } catch (_: Exception) {
+                // Bỏ qua lỗi khôi phục âm lượng
+            }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                alarmAudioFocusRequest?.let { req ->
+                    audioManager.abandonAudioFocusRequest(req)
+                }
+                alarmAudioFocusRequest = null
+            } else if (legacyAudioFocusGranted) {
+                @Suppress("DEPRECATION")
+                audioManager.abandonAudioFocus(null)
+                legacyAudioFocusGranted = false
+            }
+        } catch (_: Exception) {
+            // Bỏ qua lỗi nhả audio focus
         }
     }
 
@@ -284,6 +361,16 @@ class AlarmRingService : Service() {
         const val SOUND_OPTION_VIBRATE_ONLY = "vibrate_only"
 
         const val CHANNEL_ID = "mindclock_alarm_ring_channel"
+
+        /**
+         * Đảm bảo mức âm lượng báo thức đạt ít nhất 70% công suất tối đa khi chuông bắt đầu kêu
+         * (khôi phục lại mức cũ khi dừng) để tránh vấn nạn âm lượng báo thức bị để quá nhỏ hoặc 0.
+         */
+        fun computeMinimumSafeAlarmVolume(currentVolume: Int, maxVolume: Int): Int {
+            if (maxVolume <= 0) return 0
+            val minTarget = ((maxVolume * 70 + 99) / 100).coerceIn(1, maxVolume)
+            return if (currentVolume >= minTarget) currentVolume else minTarget
+        }
 
         fun resolveSoundTarget(
             soundEnabled: Boolean,

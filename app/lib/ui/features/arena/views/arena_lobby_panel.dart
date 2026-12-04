@@ -191,15 +191,15 @@ class ArenaLobbyChampionShowcase extends StatelessWidget {
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: mc.night,
+        color: mc.surface,
         borderRadius: BorderRadius.circular(mc.radiusCard),
-        border: Border.all(color: auraRingColor ?? mc.nightSurface, width: 1.5),
+        border: Border.all(color: auraRingColor ?? mc.outline, width: 1.5),
       ),
       child: Stack(
         children: <Widget>[
           Positioned.fill(
             child: Opacity(
-              opacity: 0.34,
+              opacity: 0.22,
               child: Image.asset(
                 CombatCatalog.mapCourtyardAssetPath,
                 fit: BoxFit.cover,
@@ -214,9 +214,9 @@ class ArenaLobbyChampionShowcase extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: <Color>[
-                    mc.night.withAlpha(180),
-                    mc.night.withAlpha(140),
-                    mc.night.withAlpha(230),
+                    mc.surface.withAlpha(205),
+                    mc.paper.withAlpha(185),
+                    mc.surface.withAlpha(235),
                   ],
                 ),
               ),
@@ -234,7 +234,7 @@ class ArenaLobbyChampionShowcase extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       'Võ Đài Danh Tướng',
-                      style: mc.sectionTitleStyle.copyWith(color: mc.nightText),
+                      style: mc.sectionTitleStyle,
                     ),
                     MindClockStatusPill(
                       label: spec.roleVi,
@@ -249,7 +249,7 @@ class ArenaLobbyChampionShowcase extends StatelessWidget {
                     Container(
                       padding: EdgeInsets.all(mc.space8),
                       decoration: BoxDecoration(
-                        color: mc.nightSurface.withAlpha(190),
+                        color: mc.primarySoft,
                         borderRadius: BorderRadius.circular(mc.radiusControl),
                         border: Border.all(
                           color: auraRingColor ?? mc.primary,
@@ -272,21 +272,19 @@ class ArenaLobbyChampionShowcase extends StatelessWidget {
                         children: <Widget>[
                           Text(
                             spec.nameVi,
-                            style: mc.sectionTitleStyle.copyWith(
-                              color: mc.nightText,
-                            ),
+                            style: mc.sectionTitleStyle,
                           ),
                           SizedBox(height: mc.space4),
                           Text(
                             spec.loreVi,
-                            style: mc.captionStyle.copyWith(color: mc.nightText),
+                            style: mc.captionStyle,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                           ),
                           SizedBox(height: mc.space8),
                           Text(
                             'Nội tại: ${spec.passiveNameVi}',
-                            style: mc.chipLabelStyle.copyWith(color: mc.sunrise),
+                            style: mc.chipLabelStyle.copyWith(color: mc.primary),
                           ),
                         ],
                       ),
@@ -311,16 +309,16 @@ class ArenaLobbyChampionShowcase extends StatelessWidget {
                           vertical: mc.space8,
                         ),
                         decoration: BoxDecoration(
-                          color: active ? mc.primary : mc.nightSurface,
+                          color: active ? mc.primary : mc.paper,
                           borderRadius: BorderRadius.circular(mc.radiusChip),
                           border: Border.all(
-                            color: active ? mc.sunrise : mc.outline,
+                            color: active ? mc.primary : mc.outline,
                           ),
                         ),
                         child: Text(
                           cSpec.nameVi,
                           style: mc.chipLabelStyle.copyWith(
-                            color: mc.nightText,
+                            color: active ? mc.onPrimary : mc.ink,
                           ),
                         ),
                       ),

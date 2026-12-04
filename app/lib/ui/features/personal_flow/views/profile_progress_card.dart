@@ -75,6 +75,21 @@ class _ProfileProgressCardState extends State<ProfileProgressCard> {
         _ => 'Điều chỉnh EXP',
       };
 
+  static String _friendlySyncErrorVi(String raw) {
+    final String lower = raw.toLowerCase();
+    if (lower.contains('cloudflare') ||
+        lower.contains('tunnel') ||
+        lower.contains('socketexception') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('<!doctype') ||
+        lower.contains('<html') ||
+        lower.contains('530') ||
+        lower.contains('502')) {
+      return 'Máy chủ đồng bộ đang tạm nghỉ — dữ liệu trên máy vẫn an toàn.';
+    }
+    return raw;
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: widget.viewModel,
@@ -145,8 +160,8 @@ class _ProfileProgressCardState extends State<ProfileProgressCard> {
                   Text('Chưa tải được tiến độ học tập.',
                       style: mc.bodyStyle),
                 if (vm.progressError != null)
-                  Text(vm.progressError!,
-                      style: mc.captionStyle.copyWith(color: mc.error)),
+                  Text(_friendlySyncErrorVi(vm.progressError!),
+                      style: mc.captionStyle),
                 SizedBox(height: mc.space12),
                 MindClockButton(
                     key: const ValueKey('profile-refresh-progress'),
@@ -175,8 +190,8 @@ class _ProfileProgressCardState extends State<ProfileProgressCard> {
                         ],
                       )),
                 if (vm.xpHistoryError != null) ...[
-                  Text(vm.xpHistoryError!,
-                      style: mc.captionStyle.copyWith(color: mc.error)),
+                  Text(_friendlySyncErrorVi(vm.xpHistoryError!),
+                      style: mc.captionStyle),
                   MindClockButton(
                       key: const ValueKey('profile-retry-history'),
                       label: 'Thử tải lịch sử lại',

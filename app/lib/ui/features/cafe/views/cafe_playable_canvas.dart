@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +9,7 @@ import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
 import '../../../../domain/cafe/cafe_asset_cache_service.dart';
 import '../../../../domain/cafe/cafe_map_spec.dart';
 import '../../../../domain/cafe/cafe_movement_engine.dart';
-import '../../../../domain/cafe/cafe_playable_roster.dart';
+import '../../../../domain/cafe/cafe_playable_roster.dart' hide CafeBossSpec;
 import '../../../../domain/models/cafe_npc_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
@@ -17,6 +18,7 @@ import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import 'cafe_in_game_overlays.dart';
 import 'cafe_npc_dialogue_sheet.dart';
 
 /// Sân chơi Quán Cafe 2D chạy logic va chạm chống cấn góc (`CafeMovementEngine`)
@@ -31,6 +33,12 @@ class CafePlayableStageCard extends StatefulWidget {
     this.gradeLevel,
     this.isAuthenticated = false,
     this.onInteractZone,
+    this.immersiveLandscape = false,
+    this.coins,
+    this.onOpenQuests,
+    this.onOpenArena,
+    this.onOpenGameSettings,
+    this.onExitLandscape,
   });
 
   final CafeGraphicsSettings cafeSettings;
@@ -39,6 +47,12 @@ class CafePlayableStageCard extends StatefulWidget {
   final String? gradeLevel;
   final bool isAuthenticated;
   final ValueChanged<CafeInteractionZone>? onInteractZone;
+  final bool immersiveLandscape;
+  final int? coins;
+  final VoidCallback? onOpenQuests;
+  final VoidCallback? onOpenArena;
+  final VoidCallback? onOpenGameSettings;
+  final VoidCallback? onExitLandscape;
 
   @override
   State<CafePlayableStageCard> createState() => _CafePlayableStageCardState();
@@ -72,6 +86,38 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   int _groupEventWave = 0;
   int _groupCheers = 0;
 
+  // RPG Engine state (parity with Web portal.js)
+  bool _followCamEnabled = false;
+  bool _isSitting = false;
+  String _servedDrinkId = 'ca-phe-sua-da';
+  int _localCoins = 60;
+  String? _fxKind;
+  int _fxFrame = 0;
+  double _fxNormX = 0.5;
+  double _fxNormY = 0.5;
+  Timer? _fxTimer;
+
+  // In-game Boss Arena state
+  bool _vsLoadingActive = false;
+  Timer? _vsLoadingTimer;
+  String _bossSubjectCode = 'TOAN';
+  int _bossStageLevel = 1;
+  final double _bossDifficulty = 1.0;
+  int _bossHp = 100;
+  int _bossMaxHp = 100;
+  int _playerHp = 100;
+  int _playerArmor = 50;
+  int _playerQi = 0;
+  int _bonusAtk = 0;
+  int _selectedSkillIdx = 0; // 0: basic, 1: skill1, 2: skill2
+  int _questionCursor = 0;
+  String? _bossFeedbackVi;
+  bool? _stageVictoryResult; // null: fighting, true: win, false: defeat
+  double _hazardNormX = 0.36;
+  double _hazardNormY = 0.62;
+  int _hazardTicksLeft = 4;
+  double _shakeDx = 0;
+
   static const List<({String id, String label})> _clockItems =
       <({String id, String label})>[
     (id: 'alarm_teal', label: 'Bình Minh'),
@@ -101,14 +147,23 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   @override
   void initState() {
     super.initState();
+    _followCamEnabled = widget.immersiveLandscape;
+    _localCoins = widget.coins ?? 60;
     _spawnAt('cafe-main', 'cafe-entrance');
     unawaited(_loadNpcs());
     if (!widget.cafeSettings.reduceMotion) {
       _npcIdleTimer = Timer.periodic(
-        const Duration(milliseconds: 480),
+        const Duration(milliseconds: 360),
         (_) {
           if (!mounted) return;
-          setState(() => _npcIdleTick = (_npcIdleTick + 1) % 4);
+          setState(() {
+            _npcIdleTick = (_npcIdleTick + 1) % 16;
+            if (_currentMap.id == 'boss-arena' &&
+                !_vsLoadingActive &&
+                _stageVictoryResult == null) {
+              _tickBossHazard();
+            }
+          });
         },
       );
     }
@@ -120,10 +175,161 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     _autoWalkTimer?.cancel();
     _roomClockTimer?.cancel();
     _npcIdleTimer?.cancel();
+    _fxTimer?.cancel();
+    _vsLoadingTimer?.cancel();
     _keyboardFocusNode.dispose();
     CafeAssetCacheService.instance
         .cleanSessionCache(tag: CafeAssetCacheService.tagCafeMap);
     super.dispose();
+  }
+
+  void _triggerFxBurst(String kind, {double? normX, double? normY}) {
+    _fxTimer?.cancel();
+    setState(() {
+      _fxKind = kind;
+      _fxFrame = 0;
+      _fxNormX = normX ?? (_actor.x / _currentMap.width);
+      _fxNormY = normY ?? (_actor.y / _currentMap.height);
+    });
+    if (widget.cafeSettings.reduceMotion) {
+      _fxTimer = Timer(const Duration(milliseconds: 180), () {
+        if (mounted) setState(() => _fxKind = null);
+      });
+      return;
+    }
+    _fxTimer = Timer.periodic(const Duration(milliseconds: 95), (Timer t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_fxFrame >= 3) {
+        t.cancel();
+        setState(() {
+          _fxKind = null;
+          _shakeDx = 0;
+        });
+      } else {
+        setState(() => _fxFrame += 1);
+      }
+    });
+  }
+
+  void _tickBossHazard() {
+    _hazardTicksLeft -= 1;
+    if (_hazardTicksLeft > 0) return;
+    final double px = _actor.x / _currentMap.width;
+    final double py = _actor.y / _currentMap.height;
+    final double dist =
+        math.sqrt((px - _hazardNormX) * (px - _hazardNormX) + (py - _hazardNormY) * (py - _hazardNormY));
+    if (dist < 0.12) {
+      final int dmg = (12 * _bossDifficulty).round();
+      final int absorbed = math.min(_playerArmor, dmg);
+      _playerArmor -= absorbed;
+      _playerHp = math.max(0, _playerHp - (dmg - absorbed));
+      _bossFeedbackVi = 'Trúng vùng chấn động của Boss (-$dmg)! Di chuyển né vòng đỏ!';
+      _triggerFxBurst('counter_amber');
+      if (_playerHp <= 0) {
+        _stageVictoryResult = false;
+      }
+    } else {
+      _bonusAtk = math.min(30, _bonusAtk + 4);
+      _bossFeedbackVi = 'Né chiêu chuẩn xác (+4 Sát thương dồn)!';
+    }
+    _hazardNormX = 0.24 + ((_npcIdleTick * 17) % 52) / 100.0;
+    _hazardNormY = 0.44 + ((_npcIdleTick * 23) % 38) / 100.0;
+    _hazardTicksLeft = 5;
+  }
+
+  void _startBossStage({int? stage, String? subjectCode}) {
+    final int nextStage = stage ?? _bossStageLevel;
+    final String subj = subjectCode ?? _bossSubjectCode;
+    final int maxHp = ((100 + (nextStage - 1) * 25) * _bossDifficulty).round();
+    _vsLoadingTimer?.cancel();
+    setState(() {
+      _bossSubjectCode = subj;
+      _bossStageLevel = nextStage;
+      _bossMaxHp = maxHp;
+      _bossHp = maxHp;
+      _playerHp = math.max(_playerHp, 100);
+      _playerArmor = math.max(_playerArmor, 50);
+      _playerQi = 0;
+      _selectedSkillIdx = 0;
+      _stageVictoryResult = null;
+      _bossFeedbackVi =
+          'Chọn thế chiêu [1/2/3] rồi bấm đáp án đúng để tung đòn!';
+      _vsLoadingActive = !widget.cafeSettings.reduceMotion;
+    });
+    if (_vsLoadingActive) {
+      _vsLoadingTimer = Timer(const Duration(milliseconds: 850), () {
+        if (mounted) setState(() => _vsLoadingActive = false);
+      });
+    }
+  }
+
+  void _submitBossAnswer(int optionIdx) {
+    if (_stageVictoryResult != null) return;
+    final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_bossSubjectCode);
+    final CafeBossQuestionSpec q =
+        boss.questions[_questionCursor % boss.questions.length];
+    final bool correct = optionIdx == q.correctIndex;
+    setState(() {
+      _questionCursor += 1;
+      if (correct) {
+        int dmg = 28 + _bonusAtk;
+        if (_selectedSkillIdx == 2 && _playerQi >= 2) {
+          dmg = 52 + _bonusAtk;
+          _playerQi -= 2;
+        } else if (_selectedSkillIdx == 1 && _playerQi >= 1) {
+          dmg = 36 + _bonusAtk;
+          _playerQi -= 1;
+          _playerArmor = math.min(80, _playerArmor + 12);
+        } else {
+          _playerQi = math.min(3, _playerQi + 1);
+          _selectedSkillIdx = 0;
+        }
+        _bossHp = math.max(0, _bossHp - dmg);
+        _shakeDx = 6;
+        _bossFeedbackVi = 'Trúng đích! -$dmg HP Boss · Khí: $_playerQi/3 Qi';
+        _triggerFxBurst('slash_teal', normX: 0.72, normY: 0.48);
+        if (_bossHp <= 0) {
+          _stageVictoryResult = true;
+          final int reward = (16 + _bossStageLevel * 4);
+          _localCoins += reward;
+          _triggerFxBurst('victory_burst', normX: 0.72, normY: 0.45);
+        }
+      } else {
+        final int bossDmg = (22 * _bossDifficulty).round();
+        final int absorbed = math.min(_playerArmor, bossDmg);
+        _playerArmor -= absorbed;
+        _playerHp = math.max(0, _playerHp - (bossDmg - absorbed));
+        _shakeDx = -6;
+        _bossFeedbackVi =
+            'Sai đáp án! Boss phản kích -$bossDmg (Giáp đỡ $absorbed).';
+        _triggerFxBurst('counter_amber');
+        if (_playerHp <= 0) {
+          _stageVictoryResult = false;
+        }
+      }
+    });
+  }
+
+  void _openBaristaOrderModal() {
+    showCafeBaristaMenuModal(
+      context: context,
+      currentCoins: widget.coins ?? _localCoins,
+      onOrderItem: (CafeMenuItemSpec item) {
+        setState(() {
+          _servedDrinkId = item.id;
+          _localCoins = math.max(0, _localCoins - item.priceCoins);
+          _playerHp = math.min(130, _playerHp + item.healHp);
+          _playerArmor = math.min(90, _playerArmor + item.bonusArmor);
+          _bonusAtk = math.min(40, _bonusAtk + item.bonusAtk);
+          _portalBannerVi =
+              'Đã gọi ${item.nameVi} (${item.effectVi}) đặt lên bàn học!';
+        });
+        _triggerFxBurst('heal_emerald');
+      },
+    );
   }
 
   String _formatClockMmSs(int sec) {
@@ -193,9 +399,13 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
       _setRoomTimerRunning(false);
     }
     setState(() {
+      _isSitting = false;
       _portalBannerVi = bannerVi;
       _spawnAt(mapId, resolvedSpawn, portalLatchId: portalLatchId);
     });
+    if (mapId == 'boss-arena') {
+      _startBossStage(stage: _bossStageLevel, subjectCode: _bossSubjectCode);
+    }
   }
 
   Future<bool?> _showStudyRoomSetupSheet({required String targetMapId}) {
@@ -631,6 +841,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
 
   void _stepMove(double inputX, double inputY, {double dtSeconds = 0.22}) {
     _cancelAutoWalk();
+    if (_isSitting) _isSitting = false;
     final CafeMoveOutcome outcome = _engine.step(
       current: _actor,
       inputX: inputX,
@@ -655,6 +866,9 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
       _actor = outcome.nextState;
       _lastOutcome = outcome;
     });
+    if (_walkTick == 1 && !widget.cafeSettings.reduceMotion && _fxKind == null) {
+      _triggerFxBurst('walk_dust');
+    }
   }
 
   void _startAutoWalk({
@@ -815,6 +1029,11 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
       _stepMove(0, 1);
       return KeyEventResult.handled;
     }
+    if (key == LogicalKeyboardKey.keyF) {
+      setState(() => _isSitting = !_isSitting);
+      if (_isSitting) _triggerFxBurst('focus_halo');
+      return KeyEventResult.handled;
+    }
     if ((key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.space) &&
         _lastOutcome.nearbyNpc != null) {
       unawaited(_openNpcDialogue(_lastOutcome.nearbyNpc!.npcId));
@@ -915,6 +1134,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     Size stageSize,
     CafePlayableCharacter activeHero,
   ) {
+    final CafeNpcActor? nearbyNpc = _lastOutcome.nearbyNpc;
     final List<({String slug, double fx, double fy, double fw, double fh})> props =
         switch (_currentMap.id) {
       'cafe-main' => const <({String slug, double fx, double fy, double fw, double fh})>[
@@ -963,55 +1183,142 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
             ),
           ),
         ),
-      for (final CafeNpcActor npc in _currentMap.npcs)
-        (
-          depthY: npc.y / _currentMap.height,
-          widget: Positioned(
-            left: (npc.x / _currentMap.width) * stageSize.width - 16,
-            top: (npc.y / _currentMap.height) * stageSize.height - 22,
-            width: 32,
-            height: 32,
-            child: IgnorePointer(
-              child: Image.asset(
-                'assets/cafe_v2/characters/${npc.npcId}/idle-${widget.cafeSettings.reduceMotion ? 0 : _npcIdleTick % 4}.png',
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.none,
-                errorBuilder: (_, __, ___) => Image.asset(
-                  CafePlayableRoster.spriteAssetForNpcOrActor(npc.npcId),
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.none,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      for (int nIdx = 0; nIdx < _currentMap.npcs.length; nIdx++)
+        () {
+          final CafeNpcActor npc = _currentMap.npcs[nIdx];
+          final double patrolDx = widget.cafeSettings.reduceMotion
+              ? 0.0
+              : math.sin((_npcIdleTick + nIdx * 3) * 0.65) * 6.0;
+          final double patrolDy = widget.cafeSettings.reduceMotion
+              ? 0.0
+              : math.cos((_npcIdleTick + nIdx * 2) * 0.55) * 3.5;
+          final double drawX =
+              ((npc.x + patrolDx) / _currentMap.width) * stageSize.width;
+          final double drawY =
+              ((npc.y + patrolDy) / _currentMap.height) * stageSize.height;
+          final bool isMoving = patrolDx.abs() > 3.2;
+          final bool isNearPlayer = nearbyNpc?.npcId == npc.npcId;
+          final String frameName = widget.cafeSettings.reduceMotion
+              ? 'idle-0'
+              : (isMoving
+                  ? 'walk-${_npcIdleTick % 4}'
+                  : 'idle-${_npcIdleTick % 4}');
+          return (
+            depthY: (npc.y + patrolDy) / _currentMap.height,
+            widget: Positioned(
+              left: drawX - 18,
+              top: drawY - 30,
+              width: 36,
+              height: 40,
+              child: IgnorePointer(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.bottomCenter,
+                  children: <Widget>[
+                    if (isNearPlayer)
+                      Positioned(
+                        top: -8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF4B95F),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Text(
+                            '!',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF1E140C),
+                            ),
+                          ),
+                        ),
+                      ),
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: Image.asset(
+                        'assets/cafe_v2/characters/${npc.npcId}/$frameName.png',
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.none,
+                        errorBuilder: (_, __, ___) => Image.asset(
+                          CafePlayableRoster.spriteAssetForNpcOrActor(npc.npcId),
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.none,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        }(),
       (
         depthY: _actor.y / _currentMap.height,
         widget: Positioned(
-          left: (_actor.x / _currentMap.width) * stageSize.width - 18,
-          top: (_actor.y / _currentMap.height) * stageSize.height - 24,
-          width: 36,
-          height: 36,
+          left: (_actor.x / _currentMap.width) * stageSize.width - 20,
+          top: (_actor.y / _currentMap.height) * stageSize.height - 26,
+          width: 40,
+          height: 40,
           child: IgnorePointer(
-            child: Transform.flip(
-              flipX: _actor.facing == 'west',
-              child: Image.asset(
-                _actor.animState == 'walk'
-                    ? CafePlayableRoster.spriteAssetForNpcOrActor(
-                        activeHero.id,
-                        walkStep: _walkTick,
-                      )
-                    : 'assets/cafe_v2/characters/${activeHero.id}/idle-${widget.cafeSettings.reduceMotion ? 0 : _npcIdleTick % 4}.png',
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.none,
-                errorBuilder: (_, __, ___) => Image.asset(
-                  CafePlayableRoster.spriteAssetForNpcOrActor(activeHero.id),
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.none,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: <Widget>[
+                if (_isSitting)
+                  Positioned.fill(
+                    child: Opacity(
+                      opacity: 0.85,
+                      child: Image.asset(
+                        'assets/cafe_v2/fx/focus_halo/fx-${_npcIdleTick % 4}.png',
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.none,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                Transform.flip(
+                  flipX: _actor.facing == 'west',
+                  child: Image.asset(
+                    _isSitting
+                        ? 'assets/cafe_v2/characters/${activeHero.id}/sit-${_npcIdleTick % 2}.png'
+                        : (_actor.animState == 'walk'
+                            ? CafePlayableRoster.spriteAssetForNpcOrActor(
+                                activeHero.id,
+                                walkStep: _walkTick,
+                              )
+                            : 'assets/cafe_v2/characters/${activeHero.id}/idle-${widget.cafeSettings.reduceMotion ? 0 : _npcIdleTick % 4}.png'),
+                    width: 36,
+                    height: 36,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.none,
+                    errorBuilder: (_, __, ___) => Image.asset(
+                      CafePlayableRoster.spriteAssetForNpcOrActor(activeHero.id),
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.none,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
                 ),
-              ),
+                if (_isSitting)
+                  Positioned(
+                    right: -10,
+                    bottom: 2,
+                    width: 18,
+                    height: 18,
+                    child: Image.asset(
+                      'assets/cafe_v2/items/$_servedDrinkId.png',
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.none,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -1045,7 +1352,654 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
         ),
       );
     }
+    if (_currentMap.id == 'boss-arena') {
+      final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_bossSubjectCode);
+      // Vòng cảnh báo đỏ dưới chân (Real-Time Hazard Zone)
+      widgets.add(
+        Positioned(
+          left: _hazardNormX * stageSize.width - 24,
+          top: _hazardNormY * stageSize.height - 14,
+          width: 48,
+          height: 28,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0x55FF3B30),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: const Color(0xFFFF5E57),
+                  width: 2,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      // Boss Sprite đứng sân
+      widgets.add(
+        Positioned(
+          left: 0.72 * stageSize.width - 30,
+          top: 0.48 * stageSize.height - 40,
+          width: 60,
+          height: 60,
+          child: IgnorePointer(
+            child: Image.asset(
+              boss.spritePath(
+                widget.cafeSettings.reduceMotion
+                    ? 'idle-0'
+                    : (_npcIdleTick % 5 == 0
+                        ? 'cast-${_npcIdleTick % 2}'
+                        : 'idle-${_npcIdleTick % 4}'),
+              ),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.none,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+    }
+    if (_fxKind != null) {
+      widgets.add(
+        Positioned(
+          left: _fxNormX * stageSize.width - 28,
+          top: _fxNormY * stageSize.height - 32,
+          width: 56,
+          height: 56,
+          child: IgnorePointer(
+            child: Image.asset(
+              'assets/cafe_v2/fx/$_fxKind/fx-${_fxFrame.clamp(0, 3)}.png',
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.none,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+    }
     return widgets.toList(growable: false);
+  }
+
+  Widget _buildInteractiveStageCanvas(
+    MindClockTheme mc,
+    CafePlayableCharacter activeHero,
+    String avatarName,
+    CafeNpcActor? nearbyNpc,
+  ) {
+    return Focus(
+      focusNode: _keyboardFocusNode,
+      onKeyEvent: _handleKeyEvent,
+      child: AspectRatio(
+        aspectRatio: _currentMap.width / _currentMap.height,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints box) {
+            final Size stageSize = Size(box.maxWidth, box.maxHeight);
+            return GestureDetector(
+              key: const ValueKey<String>('cafe-stage-gesture'),
+              onTapUp: (TapUpDetails details) =>
+                  _handleCanvasTap(details.localPosition, stageSize),
+              onPanUpdate: (DragUpdateDetails details) {
+                if (details.delta.distance > 0.5) {
+                  _stepMove(details.delta.dx, details.delta.dy,
+                      dtSeconds: 0.045);
+                }
+              },
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(
+                  widget.immersiveLandscape ? 0 : mc.radiusControl,
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: mc.paper,
+                    border: widget.immersiveLandscape
+                        ? null
+                        : Border.all(color: mc.outline, width: 1.5),
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      Transform.translate(
+                        offset: Offset(_shakeDx, 0),
+                        child: Transform.scale(
+                          scale: (_followCamEnabled &&
+                                  !widget.cafeSettings.reduceMotion)
+                              ? 1.18
+                              : 1.0,
+                          alignment: Alignment(
+                            ((_actor.x / _currentMap.width) * 2 - 1)
+                                .clamp(-0.65, 0.65),
+                            ((_actor.y / _currentMap.height) * 2 - 1)
+                                .clamp(-0.65, 0.65),
+                          ),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: <Widget>[
+                              Positioned.fill(
+                                child: Image.asset(
+                                  CafePlayableRoster.mapAssetFor(
+                                      _currentMap.id),
+                                  fit: BoxFit.cover,
+                                  filterQuality: FilterQuality.none,
+                                  errorBuilder: (_, __, ___) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                              CustomPaint(
+                                painter: _CafeStagePainter(
+                                  map: _currentMap,
+                                  actor: _actor,
+                                  avatarName: avatarName,
+                                  nearbyNpcId: nearbyNpc?.npcId,
+                                  autoWalkTarget: _autoWalkTarget,
+                                  showHitboxes: _showHitboxes,
+                                  theme: mc,
+                                ),
+                                child: const SizedBox.expand(),
+                              ),
+                              ..._buildYSortedStageLayers(
+                                  stageSize, activeHero),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (_currentMap.id == 'boss-arena' && _vsLoadingActive)
+                        Positioned.fill(
+                          child: CafeVsLoadingBanner(
+                            hero: activeHero,
+                            boss: CafeGameCatalog.bossForSubject(
+                                _bossSubjectCode),
+                            stageLevel: _bossStageLevel,
+                            onSkip: () =>
+                                setState(() => _vsLoadingActive = false),
+                          ),
+                        ),
+                      if (_currentMap.id == 'boss-arena' &&
+                          _stageVictoryResult != null)
+                        Positioned.fill(
+                          child: CafeStageResultOverlay(
+                            victory: _stageVictoryResult == true,
+                            stageLevel: _bossStageLevel,
+                            stars: _playerHp >= 80
+                                ? 3
+                                : (_playerHp >= 45 ? 2 : 1),
+                            rewardCoins: 16 + _bossStageLevel * 4,
+                            bossNameVi: CafeGameCatalog.bossForSubject(
+                                    _bossSubjectCode)
+                                .bossNameVi,
+                            onNextStage: () => _startBossStage(
+                              stage: _stageVictoryResult == true
+                                  ? _bossStageLevel + 1
+                                  : _bossStageLevel,
+                            ),
+                            onCloseToCafe: () =>
+                                unawaited(_enterMapWithSetup('cafe-main')),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImmersiveLandscape(
+    BuildContext context,
+    MindClockTheme mc,
+    CafePlayableCharacter activeHero,
+    String avatarName,
+    CafeNpcActor? nearbyNpc,
+  ) {
+    final CafeInteractionZone? nearbyZone = _lastOutcome.nearbyInteraction;
+    return ColoredBox(
+      key: const ValueKey<String>('cafe-landscape-stage'),
+      color: const Color(0xFF1F1A17),
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Center(
+            child: _buildInteractiveStageCanvas(
+              mc,
+              activeHero,
+              avatarName,
+              nearbyNpc,
+            ),
+          ),
+          // HUD RPG trên đỉnh gọn sạch
+          Positioned(
+            top: 8,
+            left: 10,
+            right: 10,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: mc.surface.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(mc.radiusControl),
+                border: Border.all(color: mc.outline),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: <Widget>[
+                          ClipOval(
+                            child: Image.asset(
+                              activeHero.portraitAssetPath,
+                              width: 28,
+                              height: 28,
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.none,
+                              errorBuilder: (_, __, ___) => MindClockIcon(
+                                MindClockIconKind.user,
+                                color: mc.primary,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(avatarName, style: mc.chipLabelStyle),
+                          if (widget.coins != null) ...<Widget>[
+                            const SizedBox(width: 6),
+                            MindClockStatusPill(
+                              label: '${widget.coins} Xu',
+                              accentWarm: true,
+                            ),
+                          ],
+                          const SizedBox(width: 6),
+                          ActionChip(
+                            key: const ValueKey<String>('cafe-open-barista-btn'),
+                            visualDensity: VisualDensity.compact,
+                            backgroundColor: mc.sunriseSoft,
+                            side: BorderSide(color: mc.sunrise),
+                            label: Text('☕ Menu Order', style: mc.chipLabelStyle),
+                            onPressed: _openBaristaOrderModal,
+                          ),
+                          const SizedBox(width: 4),
+                          ActionChip(
+                            key: const ValueKey<String>('cafe-sit-toggle-btn'),
+                            visualDensity: VisualDensity.compact,
+                            backgroundColor:
+                                _isSitting ? mc.primarySoft : mc.paper,
+                            side: BorderSide(
+                              color: _isSitting ? mc.primary : mc.outline,
+                            ),
+                            label: Text(
+                              _isSitting ? 'Đứng dậy' : 'Ngồi bàn',
+                              style: mc.chipLabelStyle,
+                            ),
+                            onPressed: () {
+                              setState(() => _isSitting = !_isSitting);
+                              if (_isSitting) _triggerFxBurst('focus_halo');
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          for (final CafeMapSpec map
+                              in CafeMapsCatalog.all.values)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: ChoiceChip(
+                                key: ValueKey<String>('cafe-map-tab-${map.id}'),
+                                visualDensity: VisualDensity.compact,
+                                selected: _currentMap.id == map.id,
+                                selectedColor: mc.primarySoft,
+                                label: Text(
+                                  switch (map.id) {
+                                    'cafe-main' => 'Sảnh',
+                                    'solo-study-room' => 'Phòng Solo',
+                                    'group-study-room' => 'Phòng Nhóm',
+                                    'boss-arena' => 'Sân Boss',
+                                    _ => map.titleVi,
+                                  },
+                                  style: mc.chipLabelStyle,
+                                ),
+                                onSelected: (_) =>
+                                    unawaited(_enterMapWithSetup(map.id)),
+                              ),
+                            ),
+                          if (_currentMap.id == 'solo-study-room' ||
+                              _currentMap.id == 'group-study-room') ...<Widget>[
+                            const SizedBox(width: 4),
+                            ActionChip(
+                              key: const ValueKey<String>(
+                                  'cafe-inroom-timer-toggle'),
+                              visualDensity: VisualDensity.compact,
+                              backgroundColor: mc.primarySoft,
+                              label: Text(
+                                '⏱ ${_formatClockMmSs(_roomSecondsLeft)} · ${_roomTimerRunning ? "Dừng" : "Chạy"}',
+                                style: mc.chipLabelStyle,
+                              ),
+                              onPressed: () =>
+                                  _setRoomTimerRunning(!_roomTimerRunning),
+                            ),
+                            if (_currentMap.id == 'group-study-room') ...<Widget>[
+                              const SizedBox(width: 4),
+                              ActionChip(
+                                key: const ValueKey<String>(
+                                    'cafe-group-mini-event-btn'),
+                                visualDensity: VisualDensity.compact,
+                                backgroundColor: mc.sunriseSoft,
+                                label: Text('Trà Sữa $_groupEventWave/3',
+                                    style: mc.chipLabelStyle),
+                                onPressed: _showGroupMiniEventSheet,
+                              ),
+                            ],
+                          ],
+                          if (widget.onOpenQuests != null) ...<Widget>[
+                            const SizedBox(width: 6),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              backgroundColor: mc.sunriseSoft,
+                              label: Text('Nhiệm vụ & Order',
+                                  style: mc.chipLabelStyle),
+                              onPressed: widget.onOpenQuests,
+                            ),
+                          ],
+                          if (widget.onOpenArena != null) ...<Widget>[
+                            const SizedBox(width: 4),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              backgroundColor: mc.primarySoft,
+                              label:
+                                  Text('Đấu trường', style: mc.chipLabelStyle),
+                              onPressed: widget.onOpenArena,
+                            ),
+                          ],
+                          if (widget.onOpenGameSettings != null) ...<Widget>[
+                            const SizedBox(width: 4),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text('Cài đặt Game',
+                                  style: mc.chipLabelStyle),
+                              onPressed: widget.onOpenGameSettings,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (widget.onExitLandscape != null) ...<Widget>[
+                    const SizedBox(width: 6),
+                    ActionChip(
+                      key: const ValueKey<String>('cafe-exit-landscape-btn'),
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: mc.paper,
+                      label: Text('✕ Về App dọc', style: mc.chipLabelStyle),
+                      onPressed: widget.onExitLandscape,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (_currentMap.id == 'boss-arena' &&
+              !_vsLoadingActive &&
+              _stageVictoryResult == null)
+            Positioned(
+              right: 12,
+              bottom: 10,
+              width: 330,
+              child: _buildBossCombatDock(mc),
+            ),
+          // Cụm D-pad góc trái dưới chuẩn game ngang di động
+          Positioned(
+            left: 14,
+            bottom: 12,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: mc.surface.withValues(alpha: 0.84),
+                borderRadius: BorderRadius.circular(mc.radiusCard),
+                border: Border.all(color: mc.outline),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    _DirectionPadButton(
+                      key: const ValueKey<String>('cafe-move-up'),
+                      label: '↑',
+                      onTap: () => _stepMove(0, -1),
+                      onHoldStart: () => _startHoldMove(0, -1),
+                      onHoldEnd: _stopHoldMove,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        _DirectionPadButton(
+                          key: const ValueKey<String>('cafe-move-left'),
+                          label: '←',
+                          onTap: () => _stepMove(-1, 0),
+                          onHoldStart: () => _startHoldMove(-1, 0),
+                          onHoldEnd: _stopHoldMove,
+                        ),
+                        const SizedBox(width: 24),
+                        _DirectionPadButton(
+                          key: const ValueKey<String>('cafe-move-right'),
+                          label: '→',
+                          onTap: () => _stepMove(1, 0),
+                          onHoldStart: () => _startHoldMove(1, 0),
+                          onHoldEnd: _stopHoldMove,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    _DirectionPadButton(
+                      key: const ValueKey<String>('cafe-move-down'),
+                      label: '↓',
+                      onTap: () => _stepMove(0, 1),
+                      onHoldStart: () => _startHoldMove(0, 1),
+                      onHoldEnd: _stopHoldMove,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Cụm nút tương tác góc phải dưới
+          if (nearbyNpc != null || nearbyZone != null)
+            Positioned(
+              right: 14,
+              bottom: 16,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (nearbyNpc != null)
+                    MindClockButton(
+                      key: const ValueKey<String>('cafe-ask-nearby-npc'),
+                      label: 'Trò chuyện: ${nearbyNpc.name}',
+                      expand: false,
+                      onPressed: () => _openNpcDialogue(nearbyNpc.npcId),
+                    ),
+                  if (nearbyZone != null && widget.onInteractZone != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    MindClockButton(
+                      key: const ValueKey<String>('cafe-interact-zone-btn'),
+                      label: nearbyZone.labelVi,
+                      variant: MindClockButtonVariant.secondary,
+                      expand: false,
+                      onPressed: () => widget.onInteractZone!(nearbyZone),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBossCombatDock(MindClockTheme mc) {
+    final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_bossSubjectCode);
+    final CafeBossQuestionSpec q =
+        boss.questions[_questionCursor % boss.questions.length];
+    return Container(
+      key: const ValueKey<String>('cafe-boss-combat-dock'),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xEB221A15),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: mc.sunrise, width: 1.4),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: <Widget>[
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFB23A48),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'Ải $_bossStageLevel · ${boss.bossNameVi}: $_bossHp/$_bossMaxHp',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Bạn: $_playerHp HP · $_playerArmor Giáp · $_playerQi/3 Qi',
+                  style: const TextStyle(
+                    color: Color(0xFFF4B95F),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: <Widget>[
+                for (final (String code, String label)
+                    in CafeGameCatalog.bossesBySubject.entries
+                        .map((e) => (e.key, e.value.subjectNameVi)))
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: ChoiceChip(
+                      visualDensity: VisualDensity.compact,
+                      selected: _bossSubjectCode == code,
+                      selectedColor: mc.sunriseSoft,
+                      backgroundColor: const Color(0xFF33271E),
+                      label: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: _bossSubjectCode == code
+                              ? const Color(0xFF1F1610)
+                              : Colors.white,
+                        ),
+                      ),
+                      onSelected: (_) => _startBossStage(
+                        stage: _bossStageLevel,
+                        subjectCode: code,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: <Widget>[
+                ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  selected: _selectedSkillIdx == 0,
+                  selectedColor: mc.primarySoft,
+                  label: const Text('[1] Đánh thường (+1 Qi)',
+                      style: TextStyle(fontSize: 11)),
+                  onSelected: (_) => setState(() => _selectedSkillIdx = 0),
+                ),
+                const SizedBox(width: 4),
+                ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  selected: _selectedSkillIdx == 1,
+                  selectedColor: mc.primarySoft,
+                  label: const Text('[2] Chiêu 1 (-1 Qi · +12 Giáp)',
+                      style: TextStyle(fontSize: 11)),
+                  onSelected: _playerQi >= 1
+                      ? (_) => setState(() => _selectedSkillIdx = 1)
+                      : null,
+                ),
+                const SizedBox(width: 4),
+                ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  selected: _selectedSkillIdx == 2,
+                  selectedColor: mc.sunriseSoft,
+                  label: const Text('[3] Tuyệt Kỹ (-2 Qi · 52 ST)',
+                      style: TextStyle(fontSize: 11)),
+                  onSelected: _playerQi >= 2
+                      ? (_) => setState(() => _selectedSkillIdx = 2)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            q.promptVi,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: <Widget>[
+              for (int i = 0; i < q.options.length; i++)
+                ElevatedButton(
+                  key: ValueKey<String>('cafe-boss-opt-$i'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF362A20),
+                    foregroundColor: const Color(0xFFFDF6E9),
+                    visualDensity: VisualDensity.compact,
+                    side: const BorderSide(color: Color(0xFF8D6B46)),
+                  ),
+                  onPressed: () => _submitBossAnswer(i),
+                  child: Text(
+                    q.options[i],
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
+            ],
+          ),
+          if (_bossFeedbackVi != null) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              _bossFeedbackVi!,
+              style: const TextStyle(
+                color: Color(0xFF5EEAD4),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
@@ -1055,6 +2009,16 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
         CafePlayableRoster.byId(widget.cafeSettings.cafeCharacterId);
     final String avatarName = activeHero.nameVi;
     final CafeNpcActor? nearbyNpc = _lastOutcome.nearbyNpc;
+
+    if (widget.immersiveLandscape) {
+      return _buildImmersiveLandscape(
+        context,
+        mc,
+        activeHero,
+        avatarName,
+        nearbyNpc,
+      );
+    }
 
     return MindClockCard(
       key: const ValueKey<String>('cafe-playable-stage-card'),
@@ -1067,9 +2031,41 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Text(_currentMap.titleVi, style: mc.sectionTitleStyle),
-              MindClockStatusPill(
-                label: avatarName,
-                accentWarm: false,
+              ActionChip(
+                key: const ValueKey<String>('cafe-open-barista-btn'),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: mc.sunriseSoft,
+                side: BorderSide(color: mc.sunrise),
+                label: Text('☕ Menu Order', style: mc.chipLabelStyle),
+                onPressed: _openBaristaOrderModal,
+              ),
+              ActionChip(
+                key: const ValueKey<String>('cafe-sit-toggle-btn'),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: _isSitting ? mc.primarySoft : mc.paper,
+                side: BorderSide(color: _isSitting ? mc.primary : mc.outline),
+                label: Text(
+                  _isSitting ? 'Đứng dậy' : 'Ngồi bàn',
+                  style: mc.chipLabelStyle,
+                ),
+                onPressed: () {
+                  setState(() => _isSitting = !_isSitting);
+                  if (_isSitting) _triggerFxBurst('focus_halo');
+                },
+              ),
+              ActionChip(
+                key: const ValueKey<String>('cafe-cam-toggle-btn'),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: _followCamEnabled ? mc.primarySoft : mc.paper,
+                side: BorderSide(
+                  color: _followCamEnabled ? mc.primary : mc.outline,
+                ),
+                label: Text(
+                  _followCamEnabled ? 'Cam RPG: Bật' : 'Cam RPG: Toàn cảnh',
+                  style: mc.chipLabelStyle,
+                ),
+                onPressed: () =>
+                    setState(() => _followCamEnabled = !_followCamEnabled),
               ),
               if (kDebugMode)
                 ActionChip(
@@ -1117,66 +2113,13 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
           ),
           SizedBox(height: mc.space12),
           // Bản đồ 2D với Hitbox chân (Foot-Hitbox), chạm để đi/nói chuyện & kéo tay
-          Focus(
-            focusNode: _keyboardFocusNode,
-            onKeyEvent: _handleKeyEvent,
-            child: AspectRatio(
-              aspectRatio: _currentMap.width / _currentMap.height,
-              child: LayoutBuilder(
-                builder: (BuildContext context, BoxConstraints box) {
-                  final Size stageSize = Size(box.maxWidth, box.maxHeight);
-                  return GestureDetector(
-                    key: const ValueKey<String>('cafe-stage-gesture'),
-                    onTapUp: (TapUpDetails details) =>
-                        _handleCanvasTap(details.localPosition, stageSize),
-                    onPanUpdate: (DragUpdateDetails details) {
-                      if (details.delta.distance > 0.5) {
-                        _stepMove(details.delta.dx, details.delta.dy,
-                            dtSeconds: 0.045);
-                      }
-                    },
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(mc.radiusControl),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: mc.paper,
-                          border: Border.all(color: mc.outline, width: 1.5),
-                        ),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: <Widget>[
-                            Positioned.fill(
-                              child: Image.asset(
-                                CafePlayableRoster.mapAssetFor(
-                                    _currentMap.id),
-                                fit: BoxFit.cover,
-                                filterQuality: FilterQuality.none,
-                                errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
-                              ),
-                            ),
-                            CustomPaint(
-                              painter: _CafeStagePainter(
-                                map: _currentMap,
-                                actor: _actor,
-                                avatarName: avatarName,
-                                nearbyNpcId: nearbyNpc?.npcId,
-                                autoWalkTarget: _autoWalkTarget,
-                                showHitboxes: _showHitboxes,
-                                theme: mc,
-                              ),
-                              child: const SizedBox.expand(),
-                            ),
-                            ..._buildYSortedStageLayers(stageSize, activeHero),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
+          _buildInteractiveStageCanvas(mc, activeHero, avatarName, nearbyNpc),
+          if (_currentMap.id == 'boss-arena' &&
+              !_vsLoadingActive &&
+              _stageVictoryResult == null) ...<Widget>[
+            SizedBox(height: mc.space8),
+            _buildBossCombatDock(mc),
+          ],
           if (_currentMap.id == 'solo-study-room' ||
               _currentMap.id == 'group-study-room') ...<Widget>[
             SizedBox(height: mc.space8),

@@ -24,6 +24,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var scheduleWidgetBridge: ScheduleWidgetBridgeHandler
     private lateinit var speechBridge: StudySpeechBridgeHandler
     private lateinit var petShareBridge: PetShareBridgeHandler
+    private lateinit var googleAuthBridge: GoogleAuthBridgeHandler
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,6 +48,7 @@ class MainActivity : FlutterActivity() {
         mediaPickerBridge = MediaPickerBridgeHandler(this)
         scheduleWidgetBridge = ScheduleWidgetBridgeHandler(this)
         petShareBridge = PetShareBridgeHandler(this)
+        googleAuthBridge = GoogleAuthBridgeHandler(this)
         val speechChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mindclock/study_speech")
         speechBridge = StudySpeechBridgeHandler(this, speechChannel)
         speechChannel.setMethodCallHandler { call, result -> speechBridge.handle(call, result) }
@@ -98,6 +100,13 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             petShareBridge.handle(call, result)
         }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            GoogleAuthBridgeHandler.CHANNEL_NAME,
+        ).setMethodCallHandler { call, result ->
+            googleAuthBridge.handleMethodCall(call, result)
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -148,6 +157,9 @@ class MainActivity : FlutterActivity() {
         if (::speechBridge.isInitialized) speechBridge.dispose()
         if (::mediaPickerBridge.isInitialized) {
             mediaPickerBridge.stopPreviewAudio()
+        }
+        if (::googleAuthBridge.isInitialized) {
+            googleAuthBridge.dispose()
         }
         super.onDestroy()
     }

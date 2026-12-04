@@ -18,6 +18,7 @@ class CafeGraphicsSettings {
     this.sfxVolume = 0.80,
     this.voiceVolume = 0.85,
     this.audioMuted = false,
+    this.darkThemeEnabled = false,
   });
 
   /// Mức đồ họa: `low`, `medium`, `high`.
@@ -44,6 +45,9 @@ class CafeGraphicsSettings {
   /// Tắt toàn bộ âm thanh Quán Cafe (không ảnh hưởng báo thức Android).
   final bool audioMuted;
 
+  /// Bật giao diện tối (mặc định `false` = giao diện Sáng ấm đặc trưng của MindClock).
+  final bool darkThemeEnabled;
+
   /// Trả về biên độ gain thực theo đường cong `slider^2` (khớp tai người) của bus `'bgm' | 'sfx' | 'voice'`.
   double effectiveGainFor(String bus) {
     if (audioMuted) return 0.0;
@@ -65,6 +69,7 @@ class CafeGraphicsSettings {
     double? sfxVolume,
     double? voiceVolume,
     bool? audioMuted,
+    bool? darkThemeEnabled,
   }) {
     return CafeGraphicsSettings(
       graphicsQuality: graphicsQuality ?? this.graphicsQuality,
@@ -75,6 +80,7 @@ class CafeGraphicsSettings {
       sfxVolume: (sfxVolume ?? this.sfxVolume).clamp(0.0, 1.0),
       voiceVolume: (voiceVolume ?? this.voiceVolume).clamp(0.0, 1.0),
       audioMuted: audioMuted ?? this.audioMuted,
+      darkThemeEnabled: darkThemeEnabled ?? this.darkThemeEnabled,
     );
   }
 
@@ -87,6 +93,7 @@ class CafeGraphicsSettings {
         'sfxVolume': sfxVolume,
         'voiceVolume': voiceVolume,
         'audioMuted': audioMuted,
+        'darkThemeEnabled': darkThemeEnabled,
       };
 
   factory CafeGraphicsSettings.fromJson(Map<String, dynamic> json) {
@@ -104,6 +111,7 @@ class CafeGraphicsSettings {
       sfxVolume: ((json['sfxVolume'] as num?)?.toDouble() ?? 0.80).clamp(0.0, 1.0),
       voiceVolume: ((json['voiceVolume'] as num?)?.toDouble() ?? 0.85).clamp(0.0, 1.0),
       audioMuted: json['audioMuted'] as bool? ?? false,
+      darkThemeEnabled: json['darkThemeEnabled'] as bool? ?? false,
     );
   }
 }

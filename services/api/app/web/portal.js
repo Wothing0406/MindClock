@@ -3197,7 +3197,22 @@
   }
 
   let authProvidersInfo = null;
+  let authProvidersPromise = null;
   let gsiInitialized = false;
+
+  async function preloadAuthProviders() {
+    if (authProvidersInfo) return authProvidersInfo;
+    if (!authProvidersPromise) {
+      authProvidersPromise = fetch('/v1/auth/providers')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data) authProvidersInfo = data;
+          return authProvidersInfo;
+        })
+        .catch(() => null);
+    }
+    return authProvidersPromise;
+  }
 
   async function exchangeGoogleCredential(credential) {
     errEl?.classList.add('hidden');
@@ -3218,43 +3233,50 @@
       dialog?.close();
       applyAuthUi();
       pushToast(`Đã đăng nhập Google (${body.email})!`);
+      if (body.isNewUser) {
+        openOnboardingWizard(body);
+      }
     } catch (_) {
       errEl.textContent = 'Không kết nối được máy chủ khi xác thực Google.';
       errEl.classList.remove('hidden');
     }
   }
 
-  async function initGoogleSignInOnModal() {
-    if (!authProvidersInfo) {
-      try {
-        const res = await fetch('/v1/auth/providers');
-        if (res.ok) authProvidersInfo = await res.json();
-      } catch (_) {}
+  function renderGoogleButtonIfReady(clientId) {
+    if (!clientId || !window.google?.accounts?.id) return false;
+    if (!gsiInitialized) {
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: (resp) => resp?.credential && exchangeGoogleCredential(resp.credential),
+        use_fedcm_for_prompt: true,
+      });
+      gsiInitialized = true;
     }
-    const clientId = authProvidersInfo?.googleClientId;
-    if (!clientId || gsiInitialized) return;
+    const slot = document.getElementById('google-gsi-btn');
+    if (slot) {
+      slot.classList.remove('hidden');
+      if (!slot.hasChildNodes()) {
+        window.google.accounts.id.renderButton(slot, { theme: 'filled_blue', size: 'large', width: 320, text: 'continue_with' });
+      }
+      document.getElementById('btn-google-signin')?.classList.add('hidden');
+    }
+    return true;
+  }
+
+  async function initGoogleSignInOnModal() {
+    const info = await preloadAuthProviders();
+    const clientId = info?.googleClientId;
+    if (!clientId) return false;
+    if (renderGoogleButtonIfReady(clientId)) return true;
     if (!document.getElementById('gsi-client-script')) {
       const s = document.createElement('script');
       s.id = 'gsi-client-script';
       s.src = 'https://accounts.google.com/gsi/client';
       s.async = true;
-      s.onload = () => {
-        if (window.google?.accounts?.id) {
-          window.google.accounts.id.initialize({
-            client_id: clientId,
-            callback: (resp) => resp?.credential && exchangeGoogleCredential(resp.credential),
-          });
-          const slot = document.getElementById('google-gsi-btn');
-          if (slot) {
-            slot.classList.remove('hidden');
-            window.google.accounts.id.renderButton(slot, { theme: 'filled_blue', size: 'large', width: 320, text: 'continue_with' });
-            document.getElementById('btn-google-signin')?.classList.add('hidden');
-          }
-          gsiInitialized = true;
-        }
-      };
+      s.onload = () => renderGoogleButtonIfReady(clientId);
       document.head.appendChild(s);
     }
+    return false;
   }
 
   async function refreshAccessToken() {
@@ -3344,6 +3366,7 @@
     const btn = document.getElementById('btn-open-auth');
     const saveStudyBtn = document.getElementById('btn-save-study');
     const customizerBtn = document.getElementById('btn-open-profile-customizer');
+    const onboardingBtn = document.getElementById('btn-open-onboarding');
     const createRoomBtn = document.getElementById('btn-create-web-room');
     if (state.auth && state.auth.idToken) {
       reloadEcoForCurrentUser();
@@ -3351,6 +3374,7 @@
       if (btn) btn.textContent = `${state.auth.alias || 'Tài khoản'} · Đăng xuất`;
       saveStudyBtn?.classList.remove('hidden');
       customizerBtn?.classList.remove('hidden');
+      onboardingBtn?.classList.remove('hidden');
       createRoomBtn?.classList.remove('hidden');
       syncProfileAndProgress();
       loadPublicRooms();
@@ -3362,6 +3386,7 @@
       if (btn) btn.textContent = 'Đăng nhập đồng bộ';
       saveStudyBtn?.classList.add('hidden');
       customizerBtn?.classList.add('hidden');
+      onboardingBtn?.classList.add('hidden');
       createRoomBtn?.classList.add('hidden');
       const badgeImg = document.getElementById('web-equipped-badge-img');
       if (badgeImg) badgeImg.src = '/cafe-assets/badges/tan_binh.png?v=t119';
@@ -3551,14 +3576,151 @@
     dialog?.showModal();
     initGoogleSignInOnModal();
   });
-  document.getElementById('btn-google-signin')?.addEventListener('click', () => {
+  document.getElementById('btn-google-signin')?.addEventListener('click', async () => {
     errEl?.classList.add('hidden');
+    await initGoogleSignInOnModal();
     if (authProvidersInfo?.googleEnabled && window.google?.accounts?.id) {
-      window.google.accounts.id.prompt();
+      renderGoogleButtonIfReady(authProvidersInfo.googleClientId);
+      window.google.accounts.id.prompt((notification) => {
+        if (notification?.isNotDisplayed?.() || notification?.isSkippedMoment?.()) {
+          errEl.textContent = 'Trình duyệt chặn bật nhanh One-Tap. Hãy bấm nút "Continue with Google" phía trên hoặc kiểm tra Google Cloud Console đã thêm origin hiện tại.';
+          errEl.classList.remove('hidden');
+        }
+      });
       return;
     }
-    errEl.textContent = 'Đăng nhập Google chưa được bật trên máy chủ (cần GOOGLE_OAUTH_CLIENT_ID trong .env). Bạn có thể đăng ký/đăng nhập bằng email thật ở trên.';
+    errEl.textContent = 'Đăng nhập Google chưa bật hoặc đang tải (kiểm tra GOOGLE_OAUTH_CLIENT_ID & Authorized JavaScript Origins). Bạn vẫn có thể đăng ký bằng email thật ngay ở trên.';
     errEl.classList.remove('hidden');
+  });
+
+  // Web Onboarding & Subject Setup 3-Step Wizard
+  const obDialog = document.getElementById('onboarding-dialog');
+  const obErrEl = document.getElementById('ob-error');
+  let obSelectedSubjects = ['TOAN', 'NGU_VAN', 'TIENG_ANH'];
+
+  function syncObSubjectButtons() {
+    document.querySelectorAll('[data-ob-subj]').forEach((chip) => {
+      const code = chip.getAttribute('data-ob-subj');
+      const active = obSelectedSubjects.includes(code);
+      chip.classList.toggle('is-active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function setOnboardingStep(stepNum) {
+    document.querySelectorAll('[data-ob-panel]').forEach((p) => {
+      p.classList.toggle('hidden', Number(p.getAttribute('data-ob-panel')) !== stepNum);
+    });
+    document.querySelectorAll('[data-ob-pill]').forEach((pill) => {
+      pill.classList.toggle('is-active', Number(pill.getAttribute('data-ob-pill')) <= stepNum);
+    });
+    if (stepNum === 3) {
+      const alias = document.getElementById('ob-alias-input')?.value.trim() || 'Học viên';
+      const grade = document.getElementById('ob-grade-select')?.value || 'Lớp 11';
+      const goal = document.getElementById('ob-goal-input')?.value.trim() || 'Vững kiến thức THPT';
+      const wake = document.getElementById('ob-wake-input')?.value || '06:00';
+      const summary = document.getElementById('ob-summary-box');
+      if (summary) {
+        const subjLabels = obSelectedSubjects.map((c) => SUBJECT_LABELS_VI[c] || c).join(', ');
+        summary.innerHTML = '';
+        const rows = [
+          `Học viên: ${alias} · ${grade}`,
+          `Môn trọng tâm (${obSelectedSubjects.length}): ${subjLabels}`,
+          `Mục tiêu: ${goal}`,
+          `Giờ dậy tham chiếu: ${wake} (cài chuông báo thức chính thức trên app Android/iOS để reo màn hình khóa)`,
+        ];
+        rows.forEach((txt) => {
+          const p = document.createElement('p');
+          p.style.margin = '4px 0';
+          p.textContent = txt;
+          summary.appendChild(p);
+        });
+      }
+    }
+  }
+
+  function openOnboardingWizard(prefill) {
+    if (!obDialog) return;
+    obErrEl?.classList.add('hidden');
+    const prof = state.meProfile || prefill || {};
+    const aliasInput = document.getElementById('ob-alias-input');
+    if (aliasInput) aliasInput.value = prof.alias || state.auth?.alias || '';
+    const gradeSelect = document.getElementById('ob-grade-select');
+    if (gradeSelect && prof.gradeLevel) gradeSelect.value = prof.gradeLevel;
+    const goalInput = document.getElementById('ob-goal-input');
+    if (goalInput && prof.goalLabel) goalInput.value = prof.goalLabel;
+    if (Array.isArray(prof.selectedSubjects) && prof.selectedSubjects.length) {
+      obSelectedSubjects = prof.selectedSubjects.slice();
+    } else {
+      obSelectedSubjects = ['TOAN', 'NGU_VAN', 'TIENG_ANH'];
+    }
+    syncObSubjectButtons();
+    setOnboardingStep(1);
+    obDialog.showModal();
+  }
+
+  document.querySelectorAll('[data-ob-subj]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const code = chip.getAttribute('data-ob-subj');
+      if (!code) return;
+      if (obSelectedSubjects.includes(code)) {
+        if (obSelectedSubjects.length > 1) {
+          obSelectedSubjects = obSelectedSubjects.filter((x) => x !== code);
+        }
+      } else {
+        obSelectedSubjects = [...obSelectedSubjects, code];
+      }
+      syncObSubjectButtons();
+    });
+  });
+  document.getElementById('btn-ob-next-1')?.addEventListener('click', () => setOnboardingStep(2));
+  document.getElementById('btn-ob-back-2')?.addEventListener('click', () => setOnboardingStep(1));
+  document.getElementById('btn-ob-next-2')?.addEventListener('click', () => setOnboardingStep(3));
+  document.getElementById('btn-ob-back-3')?.addEventListener('click', () => setOnboardingStep(2));
+  document.getElementById('btn-open-onboarding')?.addEventListener('click', () => openOnboardingWizard());
+
+  document.getElementById('onboarding-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    obErrEl?.classList.add('hidden');
+    const alias = document.getElementById('ob-alias-input')?.value.trim() || '';
+    const gradeLevel = document.getElementById('ob-grade-select')?.value || 'Lớp 11';
+    const heroId = document.getElementById('ob-hero-select')?.value || 'an-nhien';
+    const goalLabel = document.getElementById('ob-goal-input')?.value.trim() || '';
+    if (!alias) {
+      obErrEl.textContent = 'Vui lòng nhập biệt danh học tập.';
+      obErrEl.classList.remove('hidden');
+      setOnboardingStep(1);
+      return;
+    }
+    selectHero(heroId);
+    try {
+      const res = await fetchWithAuth('/v1/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          alias,
+          gradeLevel,
+          selectedSubjects: obSelectedSubjects,
+          goalLabel,
+        }),
+      });
+      const updated = await res.json();
+      if (!res.ok) {
+        obErrEl.textContent = updated?.error?.message || 'Không lưu được lộ trình lên máy chủ.';
+        obErrEl.classList.remove('hidden');
+        return;
+      }
+      state.meProfile = updated;
+      state.auth = { ...state.auth, alias: updated.alias || alias };
+      localStorage.setItem('mindclock_web_auth_v1', JSON.stringify(state.auth));
+      obDialog?.close();
+      applyAuthUi();
+      pushToast(`Đã lưu lộ trình ${gradeLevel} (${obSelectedSubjects.length} môn) & đồng bộ sang App!`);
+      document.getElementById('play-cafe')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (_) {
+      obErrEl.textContent = 'Không kết nối được máy chủ MindClock.';
+      obErrEl.classList.remove('hidden');
+    }
   });
   document.getElementById('auth-email')?.addEventListener('blur', (e) => {
     const hint = document.getElementById('auth-email-hint');
@@ -3608,7 +3770,12 @@
       localStorage.setItem('mindclock_web_auth_v1', JSON.stringify(body));
       dialog?.close();
       applyAuthUi();
-      pushToast(`Chào mừng ${body.alias || body.email}! Đã bật NPC AI & đồng bộ hồ sơ.`);
+      if (authMode === 'register' || body.isNewUser) {
+        pushToast(`Chào mừng ${body.alias || body.email}! Hãy chọn Lớp & Môn học của bạn.`);
+        openOnboardingWizard(body);
+      } else {
+        pushToast(`Chào mừng ${body.alias || body.email}! Đã bật NPC AI & đồng bộ hồ sơ.`);
+      }
     } catch (_) {
       errEl.textContent = 'Không kết nối được máy chủ MindClock.';
       errEl.classList.remove('hidden');
@@ -3619,6 +3786,7 @@
     const saved = localStorage.getItem('mindclock_web_auth_v1');
     if (saved) state.auth = JSON.parse(saved);
   } catch (_) {}
+  preloadAuthProviders();
   pickBossForSubject(state.studySubject || 'TOAN');
   saveEcoState();
   updateStoryBanner();

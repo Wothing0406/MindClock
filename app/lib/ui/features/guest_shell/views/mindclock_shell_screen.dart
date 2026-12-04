@@ -33,6 +33,7 @@ import '../../study_focus/views/study_space_screen.dart';
 import '../view_models/guest_workspace_view_model.dart';
 import 'alarm_config_screen.dart';
 import 'alarm_ring_screen.dart';
+import 'app_settings_screen.dart';
 import 'auth_screen.dart';
 import 'me_guest_screen.dart';
 import 'morning_question_popup_dialog.dart';
@@ -263,9 +264,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
         widget.personalViewModel.isDebugFixture;
     if (!_syncedInitialRoute && widget.viewModel.isLoaded && authReady) {
       _syncedInitialRoute = true;
-      final bool canEnterMain =
-          widget.viewModel.workspace.onboardingCompleted &&
-              (!requireRealAuth || isAuth);
+      final bool canEnterMain = widget.viewModel.workspace.onboardingCompleted;
       _stage = canEnterMain
           ? _GuestFlowStage.mainTabs
           : (isAuth
@@ -281,8 +280,10 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
     if (requireRealAuth &&
         !isAuth &&
         authReady &&
+        !widget.viewModel.workspace.onboardingCompleted &&
         _stage != _GuestFlowStage.welcome &&
-        _stage != _GuestFlowStage.auth) {
+        _stage != _GuestFlowStage.auth &&
+        _stage != _GuestFlowStage.onboardingSetup) {
       _stage = _GuestFlowStage.welcome;
     }
     if (_roomOwnerScope != scope || !isAuth) {
@@ -392,7 +393,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
     if (!widget.viewModel.isLoaded) {
       return Scaffold(
         key: const ValueKey<String>('app-boot-loading'),
-        backgroundColor: mc.night,
+        backgroundColor: mc.paper,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -406,16 +407,16 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                     SizedBox(height: mc.space16),
                     Text(
                       'MindClock',
-                      style: mc.screenTitleStyle.copyWith(color: mc.nightText),
+                      style: mc.screenTitleStyle,
                     ),
                     SizedBox(height: mc.space8),
                     Text(
                       'Đang tải dữ liệu trên máy...',
                       textAlign: TextAlign.center,
-                      style: mc.bodyStyle.copyWith(color: mc.nightText),
+                      style: mc.bodyStyle,
                     ),
                     SizedBox(height: mc.space16),
-                    const MindClockLoadingProgressBar(onNightSurface: true),
+                    const MindClockLoadingProgressBar(onNightSurface: false),
                   ],
                 ),
               ),
@@ -523,6 +524,14 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
             onStartAuth: () {
               setState(() => _stage = _GuestFlowStage.auth);
             },
+            onAlarmOnly: () async {
+              await widget.viewModel.completeOnboardingAsLater(alarmOnly: false);
+              if (!mounted) return;
+              setState(() {
+                _stage = _GuestFlowStage.mainTabs;
+                _selectedTabIndex = 1;
+              });
+            },
           ),
         );
 
@@ -532,6 +541,14 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
           body: AuthScreen(
             personalViewModel: widget.personalViewModel,
             preferLoginTab: widget.viewModel.workspace.onboardingCompleted,
+            onUseAlarmOnly: () async {
+              await widget.viewModel.completeOnboardingAsLater(alarmOnly: false);
+              if (!mounted) return;
+              setState(() {
+                _stage = _GuestFlowStage.mainTabs;
+                _selectedTabIndex = 1;
+              });
+            },
             onAuthenticated: (String? alias) async {
               final bool isSignedIn =
                   widget.personalViewModel.authSession.isAuthenticated;
@@ -749,7 +766,27 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               onOpenArena: widget.arenaViewModel != null
                   ? () => setState(() => _stage = _GuestFlowStage.arena)
                   : null,
-              onOpenSettingsTab: () => setState(() => _selectedTabIndex = 2),
+              onOpenSettingsTab: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AppSettingsScreen(
+                    viewModel: widget.viewModel,
+                    personalViewModel: widget.personalViewModel,
+                    onEditProfileAndTimetable: () {
+                      setState(() => _stage = _GuestFlowStage.timetableProfile);
+                    },
+                    onResetGuestData: () async {
+                      await widget.viewModel.resetLocalWorkspace();
+                      if (!mounted) return;
+                      setState(() {
+                        _todayBanner = null;
+                        _selectedTabIndex = 0;
+                        _morningPopupOpen = false;
+                        _stage = _GuestFlowStage.welcome;
+                      });
+                    },
+                  ),
+                ),
+              ),
             );
           case 2:
             body = MeGuestScreen(

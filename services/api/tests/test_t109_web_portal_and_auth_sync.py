@@ -215,8 +215,13 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert home.headers.get('x-frame-options') == 'DENY'
         assert 'content-security-policy' in home.headers
         assert "script-src 'self'" in home.headers['content-security-policy']
-        assert '/web/portal.css?v=t125' in home.text
-        assert '/web/portal.js?v=t125' in home.text
+        assert '/web/portal.css?v=t126' in home.text
+        assert '/web/portal.js?v=t126' in home.text
+        # T126: Web Google preload & 3-step onboarding setup wizard
+        for t126_id in ['onboarding-dialog', 'btn-open-onboarding', 'ob-subject-grid', 'btn-ob-finish']:
+            assert f'id="{t126_id}"' in home.text
+        for t126_js in ['preloadAuthProviders', 'openOnboardingWizard', 'setOnboardingStep', 'SUBJECT_LABELS_VI']:
+            assert t126_js in js.text
         # T125: PvP 1v1 balance & Group Room mini-event & cleaned legacy dev/cheat code
         for t125_id in [
             'boss-difficulty-select',

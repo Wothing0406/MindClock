@@ -581,8 +581,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Chuyển sang tab Tôi (index 3)
+        // Chuyển sang tab Tôi -> mở Menu Cài đặt riêng để xóa tài khoản
         await tester.tap(find.byKey(const ValueKey<String>('nav-me')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('me-open-settings-btn')));
         await tester.pumpAndSettle();
 
         final Finder deleteBtn = find.byKey(

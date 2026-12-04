@@ -133,6 +133,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             'refreshToken': refresh_token,
             'emailVerified': True,
             'provider': 'backend_postgres',
+            'isNewUser': True,
         }
 
     @router.post('/login')
@@ -176,6 +177,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             'refreshToken': refresh_token,
             'emailVerified': True,
             'provider': 'backend_postgres',
+            'isNewUser': False,
         }
 
     @router.post('/refresh')
@@ -261,12 +263,14 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
 
         account = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.email == email))
         user = db.get(User, account.user_id) if account is not None else None
+        is_new_user = False
         if user is None:
             uid = f'goog_{verified["sub"][:20]}' if len(verified['sub']) >= 8 else f'goog_{uuid.uuid4().hex[:20]}'
             existing_user = db.scalar(select(User).where(User.auth_subject == uid))
             if existing_user is not None:
                 user = existing_user
             else:
+                is_new_user = True
                 clean_alias = (
                     (payload.alias or '').strip()
                     or verified.get('name', '').strip()[:32]
@@ -291,6 +295,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
                 db.commit()
             except IntegrityError:
                 db.rollback()
+                is_new_user = False
                 account = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.email == email))
                 user = db.get(User, account.user_id) if account is not None else None
                 if user is None:
@@ -309,6 +314,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             'refreshToken': refresh_token,
             'emailVerified': True,
             'provider': 'google',
+            'isNewUser': is_new_user,
         }
 
     return router

@@ -41,7 +41,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Mặc định hiện cả 2 khu tách biệt
+      // Tab Tôi không còn nhồi nhét Cài đặt trực tiếp mà có nút mở Menu Cài đặt riêng
+      expect(find.byKey(const ValueKey<String>('me-app-settings-section')),
+          findsNothing);
+      await tester.tap(find.byKey(const ValueKey<String>('me-open-settings-btn')));
+      await tester.pumpAndSettle();
+
+      // Trong Menu Cài đặt riêng mặc định hiện cả 2 khu tách biệt
       expect(find.byKey(const ValueKey<String>('me-app-settings-section')),
           findsOneWidget);
       expect(find.byKey(const ValueKey<String>('me-game-settings-section')),
@@ -142,6 +148,45 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('30 FPS'), findsWidgets);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('TC-04: T126 Giao diện mặc định Sáng ấm (darkThemeEnabled=false) & CafeHubScreen mở Game Ngang Toàn Màn Hình', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final GuestWorkspaceViewModel vm = await createVm();
+      expect(vm.cafeSettings.darkThemeEnabled, isFalse);
+      await vm.saveCafeSettings(vm.cafeSettings.copyWith(reduceMotion: true));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MindClockTheme.buildThemeData(),
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: vm,
+              builder: (_, __) => CafeHubScreen(
+                cafeSettings: vm.cafeSettings,
+                workspaceViewModel: vm,
+                onUpdateCafeSettings: vm.saveCafeSettings,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('cafe-launch-landscape-btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey<String>('cafe-landscape-game-screen')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('cafe-landscape-stage')),
+          findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey<String>('cafe-exit-landscape-btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('cafe-hub-screen')), findsOneWidget);
     });
   });
 }

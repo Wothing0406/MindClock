@@ -369,6 +369,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('nav-me')));
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byKey(const ValueKey<String>('me-open-settings-btn')));
+      await tester.pumpAndSettle();
+
       await tester.ensureVisible(find.byKey(const ValueKey<String>('me-gfx-high')));
       await tester.tap(find.byKey(const ValueKey<String>('me-gfx-high')));
       await tester.pumpAndSettle();
@@ -440,6 +443,9 @@ void main() {
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.byKey(const ValueKey<String>('nav-me')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('me-open-settings-btn')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

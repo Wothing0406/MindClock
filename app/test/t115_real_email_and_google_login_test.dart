@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindclock_app/data/debug/debug_fixture_auth_gateway.dart';
 import 'package:mindclock_app/data/debug/debug_fixture_personal_flow_repository.dart';
@@ -14,6 +15,7 @@ import 'package:mindclock_app/domain/services/real_email_validator.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/auth_screen.dart';
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
+import 'package:mindclock_app/ui/features/personal_flow/views/account_auth_card.dart';
 
 class _DirectHttpOverrides extends HttpOverrides {}
 
@@ -120,5 +122,91 @@ void main() {
 
     expect(find.textContaining('email cá nhân đang hoạt động'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('auth-google-btn')), findsOneWidget);
+  });
+
+  testWidgets('T126: PersonalFlowViewModel lấy googleClientId qua /v1/auth/providers, truyền sang Android channel & AccountAuthCard có nút Google', (
+    WidgetTester tester,
+  ) async {
+    late HttpServer server;
+    await tester.runAsync(() async {
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((HttpRequest req) async {
+        req.response.headers.contentType = ContentType.json;
+        if (req.uri.path == '/v1/auth/providers') {
+          req.response.statusCode = 200;
+          req.response.write(jsonEncode(<String, dynamic>{
+            'googleEnabled': true,
+            'googleClientId': '123456-mockweb.apps.googleusercontent.com',
+          }));
+        } else if (req.uri.path == '/v1/auth/google') {
+          req.response.statusCode = 200;
+          req.response.write(jsonEncode(<String, dynamic>{
+            'uid': 'goog_987654321',
+            'email': 'hocvien.android@gmail.com',
+            'alias': 'Hoc Vien',
+            'idToken': 'mc_access_mock',
+            'refreshToken': 'mc_refresh_mock',
+            'emailVerified': true,
+            'isNewUser': true,
+          }));
+        } else {
+          req.response.statusCode = 404;
+        }
+        await req.response.close();
+      });
+    });
+    addTearDown(() async {
+      await tester.runAsync(() => server.close(force: true));
+    });
+
+    final List<MethodCall> capturedCalls = <MethodCall>[];
+    const MethodChannel channel = MethodChannel('com.mindclock.app/google_auth');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+      capturedCalls.add(call);
+      return 'android_google_id_token_mock';
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    final FirebaseAuthGateway gateway = FirebaseAuthGateway(
+      store: InMemoryKeyValueStore(),
+      firebaseWebApiKey: '',
+      backendBaseUri: Uri.parse('http://127.0.0.1:${server.port}'),
+      httpClientFactory: () => HttpOverrides.runWithHttpOverrides(
+        HttpClient.new,
+        _DirectHttpOverrides(),
+      ),
+    );
+    final PersonalFlowViewModel vm = PersonalFlowViewModel(
+      authGateway: gateway,
+      repository: DebugFixturePersonalFlowRepository(),
+      cameraGateway: _NoopCameraGateway(),
+      draftStore: OfflineTextDraftStore(store: InMemoryKeyValueStore()),
+    );
+    await tester.runAsync(() => vm.initialize());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MindClockTheme.buildThemeData(),
+        home: Scaffold(body: AccountAuthCard(viewModel: vm)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('account-card-google-btn')), findsOneWidget);
+    final bool? ok = await tester.runAsync(() => vm.signInWithGoogle());
+    await tester.pump();
+    expect(ok, isTrue);
+    expect(capturedCalls, hasLength(1));
+    expect(capturedCalls.single.method, 'signInWithGoogle');
+    expect(
+      (capturedCalls.single.arguments as Map<Object?, Object?>)['serverClientId'],
+      '123456-mockweb.apps.googleusercontent.com',
+    );
+    expect(vm.authSession.isAuthenticated, isTrue);
+    expect(vm.authSession.email, 'hocvien.android@gmail.com');
   });
 }

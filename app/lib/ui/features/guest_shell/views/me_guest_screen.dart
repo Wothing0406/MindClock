@@ -2,30 +2,28 @@ import 'package:flutter/material.dart';
 
 import '../../../../data/debug/debug_fixture_community_repository.dart';
 import '../../../../data/services/method_channel_media_picker_gateway.dart';
-import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/community_models.dart';
 import '../../../../domain/models/personal_flow_models.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/models/subject_catalog.dart';
-import '../../../../domain/services/alarm_scheduler_service.dart';
 import '../../../../domain/services/community_repository.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
-import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
-import '../../cafe/views/cafe_game_settings_panel.dart';
-import '../../cafe/views/cafe_quest_and_pact_sheet.dart';
-import '../../personal_flow/view_models/personal_flow_view_model.dart';
-import '../../personal_flow/views/account_auth_card.dart';
-import '../../personal_flow/views/profile_progress_card.dart';
 import '../../community/views/commitment_group_sheet.dart';
+import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/views/study_community_sheet.dart';
 import '../view_models/guest_workspace_view_model.dart';
 import '../widgets/weekly_leaderboard_sheet.dart';
+import 'app_settings_screen.dart';
 
-/// Tab Tôi: Hồ sơ học sinh, cộng đồng bạn học, đồng bộ tài khoản & quyền báo thức OS.
+enum _ProfileSubTab { all, badges, friends }
+
+/// Trang cá nhân học sinh thiết kế chuẩn mạng xã hội hiện đại (kiểu Facebook Profile):
+/// Ảnh bìa + Avatar tròn đè mép + Tên & Bio gọn + 2 nút hành động + Tab con + Xem nhanh thân thiện.
+/// Toàn bộ Cài đặt kỹ thuật & Hệ thống được tách riêng sang màn `Menu & Cài đặt` (`☰`).
 class MeGuestScreen extends StatefulWidget {
   const MeGuestScreen({
     super.key,
@@ -52,15 +50,14 @@ class MeGuestScreen extends StatefulWidget {
   State<MeGuestScreen> createState() => _MeGuestScreenState();
 }
 
-enum _MeSettingsScope { all, appOnly, gameOnly }
-
 class _MeGuestScreenState extends State<MeGuestScreen> {
-  bool _confirmingDeleteAccount = false;
-  bool _deletingAccount = false;
+  _ProfileSubTab _subTab = _ProfileSubTab.all;
   bool _pickingAvatar = false;
   bool _syncingProfile = false;
-  _MeSettingsScope _settingsScope = _MeSettingsScope.all;
   String? _avatarFeedbackVi;
+
+  GuestWorkspaceViewModel get viewModel => widget.viewModel;
+  PersonalFlowViewModel? get personalViewModel => widget.personalViewModel;
 
   Future<void> _syncRealProfileNow() async {
     final PersonalFlowViewModel? pvm = personalViewModel;
@@ -98,21 +95,12 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
           viewModel.profile.alias.isNotEmpty) {
         await pvm.syncProfileToServer(viewModel.profile);
       }
-      final remoteTimetable = await pvm.fetchRemoteTimetableIfSignedIn();
-      if (remoteTimetable != null &&
-          viewModel.timetable.days.every((d) => d.entries.isEmpty)) {
-        await viewModel.replaceEntireTimetable(remoteTimetable);
-      }
       if (!mounted) return;
-      setState(() {
-        _avatarFeedbackVi = 'Đã đồng bộ hồ sơ & tiến độ.';
-      });
+      setState(() => _avatarFeedbackVi = 'Đã đồng bộ trang cá nhân.');
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _avatarFeedbackVi =
-            'Chưa đồng bộ được lúc này. Dữ liệu trên thiết bị vẫn an toàn.';
-      });
+      setState(() =>
+          _avatarFeedbackVi = 'Đang lưu trên máy · sẽ đồng bộ khi có mạng.');
     } finally {
       if (mounted) setState(() => _syncingProfile = false);
     }
@@ -136,7 +124,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
       if (!mounted) return;
       setState(() {
         _pickingAvatar = false;
-        _avatarFeedbackVi = 'Đã cập nhật ảnh đại diện từ máy.';
+        _avatarFeedbackVi = 'Đã đổi ảnh đại diện mới.';
       });
       return;
     }
@@ -154,26 +142,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
     );
     await viewModel.saveStudyProfile(next);
     if (!mounted) return;
-    setState(() {
-      _avatarFeedbackVi = 'Đã chuyển về avatar minh họa MindClock.';
-    });
-  }
-
-  GuestWorkspaceViewModel get viewModel => widget.viewModel;
-  PersonalFlowViewModel? get personalViewModel => widget.personalViewModel;
-  VoidCallback get onEditProfileAndTimetable =>
-      widget.onEditProfileAndTimetable;
-  VoidCallback get onResetGuestData => widget.onResetGuestData;
-
-  String _permissionLabel(OsPermissionState state) {
-    switch (state) {
-      case OsPermissionState.granted:
-        return 'Đã cấp';
-      case OsPermissionState.denied:
-        return 'Chưa cấp';
-      case OsPermissionState.unknown:
-        return 'Chưa kiểm tra';
-    }
+    setState(() => _avatarFeedbackVi = 'Đã quay về avatar mặc định.');
   }
 
   Color _parseHexColor(String hex, Color fallback) {
@@ -190,7 +159,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
         (xp < 100
             ? 100
             : (xp < 300 ? 300 : (xp < 700 ? 700 : (xp < 1500 ? 1500 : null))));
-    if (target == null) return 'Đã đạt Hạng tối đa mùa này';
+    if (target == null) return 'Đã đạt bậc cao nhất mùa này';
     final int remain = (target - xp).clamp(0, 99999);
     final String nextTierName = switch (target) {
       100 => 'Bạc',
@@ -198,31 +167,35 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
       700 => 'Bạch Kim',
       _ => 'Học Bá',
     };
-    return 'Còn $remain EXP lên hạng $nextTierName ($target EXP)';
+    return 'Còn $remain điểm lên bậc $nextTierName';
   }
 
-  MindClockIconKind _stampIcon(String kind) {
-    switch (kind) {
-      case 'sunrise':
-        return MindClockIconKind.sunrise;
-      case 'book':
-        return MindClockIconKind.book;
-      default:
-        return MindClockIconKind.flame;
-    }
+  MindClockIconKind _stampIcon(String kind) => switch (kind) {
+        'sunrise' => MindClockIconKind.sunrise,
+        'book' => MindClockIconKind.book,
+        _ => MindClockIconKind.flame,
+      };
+
+  void _openMenuAndSettings(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AppSettingsScreen(
+          viewModel: viewModel,
+          personalViewModel: personalViewModel,
+          onEditProfileAndTimetable: widget.onEditProfileAndTimetable,
+          onResetGuestData: widget.onResetGuestData,
+          onDeleteAccount: widget.onDeleteAccount,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final MindClockTheme mc = context.mc;
-    final AlarmPermissionSnapshot perms = viewModel.permissionSnapshot;
     final StudyProfile profile = viewModel.profile;
     final bool isAuthed = personalViewModel?.authSession.isAuthenticated ?? false;
     final String? email = personalViewModel?.authSession.email;
-    final int enabledAlarms =
-        viewModel.alarms.where((AlarmConfig a) => a.enabled).length;
-    final int weeklyPeriods = viewModel.timetable.days
-        .fold<int>(0, (int sum, d) => sum + d.entries.length);
     final ProfileShowcase? showcase = personalViewModel?.profileShowcase;
     final ProgressSummary? progress = personalViewModel?.progressSummary;
     final int level = showcase?.level ?? progress?.level ?? 1;
@@ -233,7 +206,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
         showcase?.seasonRank.labelVi ?? 'Đồng · Khởi hành';
     final Color rankColor = showcase != null
         ? _parseHexColor(showcase.seasonRank.frameColorHex, mc.sunrise)
-        : mc.sunrise;
+        : mc.primary;
     final String titleVi =
         showcase?.equippedTitleVi ?? 'Bạn đồng hành MindClock';
     final String badgeId = showcase?.equippedBadgeId ?? 'tan_binh';
@@ -242,175 +215,407 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
         (profile.selectedSubjectCodes.isNotEmpty
             ? SubjectCatalog.nameFor(profile.selectedSubjectCodes.first)
             : 'Toán');
+
     final List<ProfileStamp> stamps = showcase?.stamps ??
         <ProfileStamp>[
           ProfileStamp(
             id: 'streak',
-            titleVi: 'Chuỗi bền bỉ',
+            titleVi: 'Chuỗi ngày',
             valueVi: '$streak ngày',
             subtitleVi: 'Kỷ lục $bestStreak ngày',
             kind: 'flame',
           ),
           ProfileStamp(
             id: 'early_bird',
-            titleVi: 'Dậy sớm tuần',
-            valueVi: '$earlyDays/7 ngày',
-            subtitleVi: 'Hoàn thành thử thách sáng',
+            titleVi: 'Dậy đúng giờ',
+            valueVi: '$earlyDays/7 sáng',
+            subtitleVi: 'Tuần này',
             kind: 'sunrise',
           ),
           ProfileStamp(
             id: 'top_subject',
-            titleVi: 'Sở trường',
-            valueVi: 'Môn $topSubjName',
+            titleVi: 'Môn yêu thích',
+            valueVi: topSubjName,
             subtitleVi: profile.gradeLevel ?? 'Lớp 11',
             kind: 'book',
           ),
         ];
 
+    final String subjectsLine = profile.selectedSubjectCodes.isNotEmpty
+        ? profile.selectedSubjectCodes.map(SubjectCatalog.nameFor).join(', ')
+        : 'Toán, Ngữ Văn, Tiếng Anh';
+
     return SingleChildScrollView(
-      padding: EdgeInsets.all(mc.space20),
+      padding: EdgeInsets.only(bottom: mc.space24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(AppStrings.navMe, style: mc.screenTitleStyle),
-          SizedBox(height: mc.space12),
-          MindClockCard(
+          // 1. Thanh tiêu đề kiểu mạng xã hội + nút ☰ Menu & Cài đặt riêng
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              mc.space16,
+              mc.space12,
+              mc.space16,
+              mc.space8,
+            ),
+            child: Wrap(
+              spacing: mc.space8,
+              runSpacing: mc.space8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('Trang cá nhân', style: mc.screenTitleStyle),
+                    Text('Hồ sơ học sinh', style: mc.captionStyle),
+                  ],
+                ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    if (isAuthed)
+                      IconButton(
+                        key: const ValueKey<String>('me-sync-profile-now'),
+                        tooltip: 'Đồng bộ ngay',
+                        onPressed: _syncingProfile ? null : _syncRealProfileNow,
+                        icon: Icon(Icons.sync_rounded, color: mc.primary),
+                      ),
+                    MindClockButton(
+                      key: const ValueKey<String>('me-open-settings-btn'),
+                      label: 'Menu & Cài đặt',
+                      variant: MindClockButtonVariant.secondary,
+                      expand: false,
+                      onPressed: () => _openMenuAndSettings(context),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // 2. Cover Photo + Avatar tròn đè mép chuẩn Facebook Profile
+          Container(
             key: const ValueKey<String>('me-profile-summary-card'),
+            color: mc.surface,
+            padding: EdgeInsets.only(bottom: mc.space16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                // Cover banner phong cách sổ tay bình minh + khung rank avatar (T085)
                 Stack(
                   clipBehavior: Clip.none,
                   children: <Widget>[
+                    // Ảnh bìa Quán Cafe Sáng ấm
                     Container(
                       width: double.infinity,
-                      height: 82,
-                      padding: EdgeInsets.all(mc.space12),
+                      height: 132,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: <Color>[mc.primarySoft, mc.sunriseSoft],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(mc.radiusControl),
-                        border: Border.all(color: mc.outline),
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Stack(
+                        fit: StackFit.expand,
                         children: <Widget>[
-                          Flexible(
-                            child: Text(
-                              'Hồ sơ học sinh',
-                              style: mc.captionStyle.copyWith(
-                                color: mc.ink,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          Opacity(
+                            opacity: 0.36,
+                            child: Image.asset(
+                              'assets/cafe_v2/maps/cafe-main.png',
+                              fit: BoxFit.cover,
+                              filterQuality: FilterQuality.none,
+                              errorBuilder: (_, __, ___) =>
+                                  const SizedBox.shrink(),
                             ),
                           ),
-                          SizedBox(width: mc.space8),
-                          Flexible(
-                            child: Wrap(
-                              spacing: mc.space8,
-                              runSpacing: mc.space4,
-                              alignment: WrapAlignment.end,
-                              children: <Widget>[
-                                MindClockStatusPill(
-                                  key: const ValueKey<String>(
-                                      'me-season-rank-pill'),
-                                  label: rankLabel,
-                                  accentWarm: true,
-                                ),
-                              ],
+                          Positioned(
+                            top: 10,
+                            right: 12,
+                            child: MindClockStatusPill(
+                              key: const ValueKey<String>('me-season-rank-pill'),
+                              label: rankLabel,
+                              accentWarm: true,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    // Avatar lớn + nút máy ảnh nhỏ góc dưới phải
                     Positioned(
-                      left: mc.space12,
-                      bottom: -24,
-                      child: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: mc.surface,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: rankColor, width: 3.5),
-                        ),
-                        child: MindClockAvatarView(
-                          avatarId: profile.avatarId,
-                          customAvatarPath: profile.customAvatarPath,
-                          size: 64,
-                          selected: true,
-                        ),
+                      left: mc.space16,
+                      bottom: -42,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: mc.surface,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: rankColor, width: 3.5),
+                            ),
+                            child: MindClockAvatarView(
+                              avatarId: profile.avatarId,
+                              customAvatarPath: profile.customAvatarPath,
+                              size: 86,
+                              selected: true,
+                            ),
+                          ),
+                          Positioned(
+                            right: -2,
+                            bottom: 2,
+                            child: Material(
+                              color: mc.paper,
+                              shape: CircleBorder(
+                                side: BorderSide(color: mc.outline),
+                              ),
+                              child: InkWell(
+                                key: const ValueKey<String>('me-pick-avatar-btn'),
+                                customBorder: const CircleBorder(),
+                                onTap: _pickingAvatar
+                                    ? null
+                                    : _pickAvatarFromDevice,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(7),
+                                  child: Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 17,
+                                    color: mc.ink,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 30),
-                Wrap(
-                  spacing: mc.space8,
-                  runSpacing: mc.space4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      profile.alias.isNotEmpty
-                          ? profile.alias
-                          : 'Học sinh MindClock',
-                      key: const ValueKey<String>('me-profile-alias'),
-                      style: mc.sectionTitleStyle,
-                    ),
-                    MindClockStatusPill(
-                      key: const ValueKey<String>('me-level-pill'),
-                      label: 'Lv.$level · $xp EXP',
-                    ),
-                  ],
-                ),
-                SizedBox(height: mc.space4 / 2),
-                Text(
-                  isAuthed
-                      ? (email ?? personalViewModel!.authSession.uid ?? 'Đã xác thực')
-                      : 'Đăng nhập ở thẻ bên dưới để đồng bộ đa thiết bị',
-                  key: const ValueKey<String>('me-profile-account'),
-                  style: mc.captionStyle,
-                ),
-                SizedBox(height: mc.space8),
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: mc.space12,
-                    vertical: mc.space8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: mc.sunriseSoft.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(mc.radiusControl),
-                    border: Border.all(color: mc.sunrise),
-                  ),
+                const SizedBox(height: 50),
+
+                // Tên, Bio học tập & 2 nút hành động ngang chuẩn FB
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: mc.space16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                      Wrap(
+                        spacing: mc.space8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
-                          ClipRRect(
-                            borderRadius:
-                                BorderRadius.circular(mc.radiusChip),
-                            child: Image.asset(
-                              'assets/cafe_v2/badges/$badgeId.png',
-                              key: const ValueKey<String>(
-                                  'me-equipped-badge-img'),
-                              width: 38,
-                              height: 38,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => MindClockIcon(
-                                MindClockIconKind.sunrise,
-                                size: 22,
-                                color: mc.ink,
+                          Text(
+                            profile.alias.isNotEmpty
+                                ? profile.alias
+                                : 'Học sinh MindClock',
+                            key: const ValueKey<String>('me-profile-alias'),
+                            style: mc.screenTitleStyle,
+                          ),
+                          MindClockStatusPill(
+                            key: const ValueKey<String>('me-level-pill'),
+                            label: 'Cấp $level · $xp điểm',
+                          ),
+                          if (viewModel.profile.customAvatarPath != null)
+                            ActionChip(
+                              key: const ValueKey<String>('me-clear-avatar-btn'),
+                              visualDensity: VisualDensity.compact,
+                              label: const Text('Ảnh gốc'),
+                              onPressed: _clearCustomAvatar,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        isAuthed
+                            ? (email ?? 'Đã kết nối tài khoản đồng bộ')
+                            : '${profile.gradeLevel ?? "Lớp 11"} · Chuỗi $streak ngày dậy sớm',
+                        key: const ValueKey<String>('me-profile-account'),
+                        style: mc.captionStyle,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        profile.goalLabel.isNotEmpty
+                            ? '🎯 ${profile.goalLabel}'
+                            : '🎯 Dậy đúng giờ mỗi sáng & chinh phục kỳ thi THPT',
+                        key: const ValueKey<String>('me-profile-goal'),
+                        style: mc.bodyStyle,
+                      ),
+                      if (_avatarFeedbackVi != null) ...<Widget>[
+                        const SizedBox(height: 6),
+                        Text(_avatarFeedbackVi!, style: mc.captionStyle),
+                      ],
+                      const SizedBox(height: 14),
+
+                      // 2 nút ngang kiểu [Thêm vào tin] [Chỉnh sửa trang cá nhân] (tự xếp dọc ở 320dp chữ 200%)
+                      LayoutBuilder(
+                        builder: (BuildContext ctx, BoxConstraints bc) {
+                          final bool stackButtons = bc.maxWidth < 330 ||
+                              MediaQuery.textScalerOf(ctx).scale(1) > 1.25;
+                          final Widget btnTitle = MindClockButton(
+                            key: const ValueKey<String>(
+                                'me-customize-title-btn'),
+                            label: 'Đổi Danh hiệu',
+                            icon: MindClockIconKind.sunrise,
+                            onPressed: () => _openTitleAndProfileCustomizer(
+                              context,
+                              profile: profile,
+                              showcase: showcase,
+                              isAuthed: isAuthed,
+                            ),
+                          );
+                          final Widget btnEdit = MindClockButton(
+                            key: const ValueKey<String>('me-edit-profile-top'),
+                            label: 'Chỉnh sửa hồ sơ',
+                            icon: MindClockIconKind.edit,
+                            variant: MindClockButtonVariant.secondary,
+                            onPressed: widget.onEditProfileAndTimetable,
+                          );
+                          if (stackButtons) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                btnTitle,
+                                SizedBox(height: mc.space8),
+                                btnEdit,
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: <Widget>[
+                              Expanded(child: btnTitle),
+                              SizedBox(width: mc.space8),
+                              Expanded(child: btnEdit),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Thanh Tab con kiểu FB: Tất cả | Huy hiệu | Bạn bè
+                      Wrap(
+                        spacing: mc.space8,
+                        children: <Widget>[
+                          ChoiceChip(
+                            selected: _subTab == _ProfileSubTab.all,
+                            selectedColor: mc.primarySoft,
+                            label: Text('Tất cả', style: mc.chipLabelStyle),
+                            onSelected: (_) =>
+                                setState(() => _subTab = _ProfileSubTab.all),
+                          ),
+                          ChoiceChip(
+                            selected: _subTab == _ProfileSubTab.badges,
+                            selectedColor: mc.primarySoft,
+                            label: Text('Huy hiệu', style: mc.chipLabelStyle),
+                            onSelected: (_) =>
+                                setState(() => _subTab = _ProfileSubTab.badges),
+                          ),
+                          ChoiceChip(
+                            selected: _subTab == _ProfileSubTab.friends,
+                            selectedColor: mc.primarySoft,
+                            label: Text('Bạn bè', style: mc.chipLabelStyle),
+                            onSelected: (_) =>
+                                setState(() => _subTab = _ProfileSubTab.friends),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          SizedBox(height: mc.space12),
+
+          // 3. Nội dung theo Tab con gọn đẹp, không từ ngữ kỹ thuật
+          if (_subTab != _ProfileSubTab.friends)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: mc.space16),
+              child: MindClockCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Wrap(
+                      spacing: mc.space8,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        Text('Xem nhanh', style: mc.sectionTitleStyle),
+                        TextButton(
+                          onPressed: widget.onEditProfileAndTimetable,
+                          child: const Text('Chỉnh sửa'),
+                        ),
+                      ],
+                    ),
+                    _QuickInfoRow(
+                      icon: Icons.school_outlined,
+                      text: 'Đang học ${profile.gradeLevel ?? "Lớp 11"}',
+                    ),
+                    _QuickInfoRow(
+                      icon: Icons.menu_book_outlined,
+                      text: 'Môn đang ôn: $subjectsLine',
+                    ),
+                    if (profile.selectedSubjectCodes.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: profile.selectedSubjectCodes
+                            .map(
+                              (String code) => Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: mc.primarySoft,
+                                  borderRadius:
+                                      BorderRadius.circular(mc.radiusChip),
+                                  border: Border.all(color: mc.outline),
+                                ),
+                                child: Text(
+                                  SubjectCatalog.nameFor(code),
+                                  style: mc.chipLabelStyle,
+                                ),
                               ),
+                            )
+                            .toList(growable: false),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                    _QuickInfoRow(
+                      icon: Icons.local_cafe_outlined,
+                      text:
+                          'Ví Quán Cafe: ${viewModel.cafeEconomy.cafeCoins} Xu',
+                    ),
+                    const SizedBox(height: 8),
+                    // Danh hiệu đang đeo
+                    Container(
+                      padding: EdgeInsets.all(mc.space12),
+                      decoration: BoxDecoration(
+                        color: mc.sunriseSoft.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(mc.radiusControl),
+                        border: Border.all(color: mc.sunrise),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Image.asset(
+                            'assets/cafe_v2/badges/$badgeId.png',
+                            key: const ValueKey<String>('me-equipped-badge-img'),
+                            width: 38,
+                            height: 38,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => MindClockIcon(
+                              MindClockIconKind.sunrise,
+                              size: 22,
+                              color: mc.ink,
                             ),
                           ),
-                          SizedBox(width: mc.space8),
+                          SizedBox(width: mc.space12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -425,641 +630,281 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                                   _nextRankProgressVi(xp, showcase?.seasonRank),
                                   key: const ValueKey<String>(
                                       'me-next-rank-hint'),
-                                  style: mc.captionStyle.copyWith(color: mc.ink),
+                                  style: mc.captionStyle,
                                 ),
                               ],
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: mc.space8),
-                Wrap(
-                  spacing: mc.space8,
-                  runSpacing: mc.space4,
-                  children: <Widget>[
-                    MindClockStatusPill(
-                      label: profile.gradeLevel ?? 'Lớp 11',
-                      accentWarm: true,
                     ),
-                    MindClockStatusPill(
-                      label: '$weeklyPeriods tiết/tuần · $enabledAlarms chuông bật',
-                    ),
-                  ],
-                ),
-                SizedBox(height: mc.space12),
-                // 3 ô Dấu ấn thành tích (Chuỗi, Dậy sớm tuần X/7, Sở trường môn)
-                Text('Dấu ấn nổi bật', style: mc.bodyStrongStyle),
-                SizedBox(height: mc.space8),
-                LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints constraints) {
-                    final double itemWidth = constraints.maxWidth >= 340
-                        ? (constraints.maxWidth - mc.space8 * 2) / 3
-                        : constraints.maxWidth;
-                    return Wrap(
-                      spacing: mc.space8,
-                      runSpacing: mc.space8,
-                      children: stamps
-                          .map(
-                            (ProfileStamp s) => SizedBox(
-                              width: itemWidth,
-                              child: Container(
-                                key: ValueKey<String>('me-stamp-${s.id}'),
-                                padding: EdgeInsets.all(mc.space8),
-                                decoration: BoxDecoration(
-                                  color: mc.paper,
-                                  borderRadius:
-                                      BorderRadius.circular(mc.radiusControl),
-                                  border: Border.all(color: mc.outline),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Wrap(
-                                      spacing: mc.space4,
+                    SizedBox(height: mc.space12),
+                    // 3 ô Dấu ấn ngắn gọn
+                    LayoutBuilder(
+                      builder:
+                          (BuildContext context, BoxConstraints constraints) {
+                        final double itemWidth = constraints.maxWidth >= 320
+                            ? (constraints.maxWidth - mc.space8 * 2) / 3
+                            : constraints.maxWidth;
+                        return Wrap(
+                          spacing: mc.space8,
+                          runSpacing: mc.space8,
+                          children: stamps
+                              .map(
+                                (ProfileStamp s) => SizedBox(
+                                  width: itemWidth,
+                                  child: Container(
+                                    key: ValueKey<String>('me-stamp-${s.id}'),
+                                    padding: EdgeInsets.all(mc.space8),
+                                    decoration: BoxDecoration(
+                                      color: mc.paper,
+                                      borderRadius: BorderRadius.circular(
+                                          mc.radiusControl),
+                                      border: Border.all(color: mc.outline),
+                                    ),
+                                    child: Column(
                                       crossAxisAlignment:
-                                          WrapCrossAlignment.center,
+                                          CrossAxisAlignment.start,
                                       children: <Widget>[
-                                        MindClockIcon(
-                                          _stampIcon(s.kind),
-                                          size: 14,
-                                          color: mc.primary,
+                                        Row(
+                                          children: <Widget>[
+                                            MindClockIcon(
+                                              _stampIcon(s.kind),
+                                              size: 14,
+                                              color: mc.primary,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Expanded(
+                                              child: Text(
+                                                s.titleVi,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: mc.captionStyle,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        Text(
-                                          s.titleVi,
-                                          style: mc.captionStyle,
-                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(s.valueVi,
+                                            style: mc.bodyStrongStyle),
+                                        Text(s.subtitleVi,
+                                            style: mc.captionStyle),
                                       ],
                                     ),
-                                    SizedBox(height: mc.space4),
-                                    Text(s.valueVi, style: mc.bodyStrongStyle),
-                                    Text(s.subtitleVi, style: mc.captionStyle),
-                                  ],
+                                  ),
                                 ),
+                              )
+                              .toList(growable: false),
+                        );
+                      },
+                    ),
+                    if (showcase != null &&
+                        showcase.groups.isNotEmpty) ...<Widget>[
+                      SizedBox(height: mc.space12),
+                      Wrap(
+                        spacing: mc.space8,
+                        runSpacing: mc.space8,
+                        children: showcase.groups
+                            .map(
+                              (ProfileShowcaseGroupItem g) => Container(
+                                key: ValueKey<String>('me-group-chip-${g.id}'),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: mc.space12,
+                                  vertical: mc.space8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: mc.primarySoft,
+                                  borderRadius:
+                                      BorderRadius.circular(mc.radiusChip),
+                                  border: Border.all(color: mc.outline),
+                                ),
+                                child: Text(
+                                  '${g.name} · ${g.streakDays} ngày (${g.memberCount}/${g.maxMembers})',
+                                  style: mc.captionStyle.copyWith(color: mc.ink),
+                                ),
+                              ),
+                            )
+                            .toList(growable: false),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+
+          if (_subTab == _ProfileSubTab.badges) ...<Widget>[
+            SizedBox(height: mc.space12),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: mc.space16),
+              child: MindClockCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('Bộ sưu tập Huy hiệu', style: mc.sectionTitleStyle),
+                    SizedBox(height: mc.space8),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: (showcase?.availableBadges ??
+                              ProfileShowcase.defaultBadgeOptions)
+                          .map(
+                            (ProfileBadgeOption b) => Container(
+                              width: 100,
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: mc.paper,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: b.id == badgeId
+                                      ? mc.sunrise
+                                      : mc.outline,
+                                ),
+                              ),
+                              child: Column(
+                                children: <Widget>[
+                                  Image.asset(
+                                    b.flutterAssetPath,
+                                    width: 44,
+                                    height: 44,
+                                    errorBuilder: (_, __, ___) =>
+                                        const SizedBox(height: 44),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    b.nameVi,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: mc.captionStyle,
+                                  ),
+                                ],
                               ),
                             ),
                           )
                           .toList(growable: false),
-                    );
-                  },
-                ),
-                if (showcase != null && showcase.groups.isNotEmpty) ...<Widget>[
-                  SizedBox(height: mc.space12),
-                  Text(
-                    'Nhóm giữ chuỗi đang tham gia (${showcase.groups.length}/3)',
-                    style: mc.bodyStrongStyle,
-                  ),
-                  SizedBox(height: mc.space8),
-                  Wrap(
-                    spacing: mc.space8,
-                    runSpacing: mc.space8,
-                    children: showcase.groups
-                        .map(
-                          (ProfileShowcaseGroupItem g) => Container(
-                            key: ValueKey<String>('me-group-chip-${g.id}'),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: mc.space12,
-                              vertical: mc.space8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: mc.primarySoft,
-                              borderRadius:
-                                  BorderRadius.circular(mc.radiusControl),
-                              border: Border.all(color: mc.outline),
-                            ),
-                            child: Text(
-                              '${g.name} · Chuỗi ${g.streakDays} ngày (${g.memberCount}/${g.maxMembers})',
-                              style: mc.captionStyle.copyWith(color: mc.ink),
-                            ),
-                          ),
-                        )
-                        .toList(growable: false),
-                  ),
-                ],
-                SizedBox(height: mc.space12),
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(mc.space12),
-                  decoration: BoxDecoration(
-                    color: mc.paper,
-                    borderRadius: BorderRadius.circular(mc.radiusControl),
-                    border: Border.all(color: mc.outline),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'Mục tiêu: ${profile.goalLabel.isNotEmpty ? profile.goalLabel : "Chưa đặt mục tiêu"}',
-                        key: const ValueKey<String>('me-profile-goal'),
-                        style: mc.bodyStrongStyle,
-                      ),
-                      SizedBox(height: mc.space8),
-                      Text('Môn học đã chọn:', style: mc.captionStyle),
-                      SizedBox(height: mc.space4),
-                      if (profile.selectedSubjectCodes.isEmpty)
-                        Text(
-                          'Chưa chọn môn học. Bấm "Chỉnh sửa hồ sơ" để thiết lập.',
-                          style: mc.captionStyle,
-                        )
-                      else
-                        Wrap(
-                          spacing: mc.space8,
-                          runSpacing: mc.space8,
-                          children: profile.selectedSubjectCodes
-                              .map(
-                                (String code) => MindClockStatusPill(
-                                  label: SubjectCatalog.nameFor(code),
-                                ),
-                              )
-                              .toList(growable: false),
-                        ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: mc.space12),
-                Wrap(
-                  spacing: mc.space8,
-                  runSpacing: mc.space8,
-                  children: <Widget>[
-                    MindClockButton(
-                      key: const ValueKey<String>('me-customize-title-btn'),
-                      label: 'Tuỳ chỉnh Danh hiệu & Huy hiệu',
-                      icon: MindClockIconKind.sunrise,
-                      expand: false,
-                      onPressed: () => _openTitleAndProfileCustomizer(
-                        context,
-                        profile: profile,
-                        showcase: showcase,
-                        isAuthed: isAuthed,
-                      ),
                     ),
-                    MindClockButton(
-                      key: const ValueKey<String>('me-edit-profile-top'),
-                      label: 'Chỉnh sửa hồ sơ & TKB',
-                      icon: MindClockIconKind.edit,
-                      variant: MindClockButtonVariant.secondary,
-                      expand: false,
-                      onPressed: onEditProfileAndTimetable,
-                    ),
-                    if (personalViewModel != null)
-                      MindClockButton(
-                        key: const ValueKey<String>(
-                            'me-open-weekly-leaderboard-btn'),
-                        label: 'BXH Học bá tuần',
-                        icon: MindClockIconKind.sunrise,
-                        variant: MindClockButtonVariant.secondary,
-                        expand: false,
-                        onPressed: () => showWeeklyLeaderboardSheet(
-                          context: context,
-                          viewModel: personalViewModel!,
-                          initialSubjectCode:
-                              profile.selectedSubjectCodes.isNotEmpty
-                                  ? profile.selectedSubjectCodes.first
-                                  : 'TOAN',
-                        ),
-                      ),
-                    if (isAuthed)
-                      MindClockButton(
-                        key: const ValueKey<String>('me-sync-profile-now'),
-                        label: _syncingProfile
-                            ? 'Đang đồng bộ...'
-                            : 'Đồng bộ hồ sơ ngay',
-                        icon: MindClockIconKind.check,
-                        variant: MindClockButtonVariant.secondary,
-                        expand: false,
-                        onPressed: _syncingProfile ? null : _syncRealProfileNow,
-                      ),
-                    MindClockButton(
-                      key: const ValueKey<String>('me-open-commitment-group'),
-                      label: 'Nhóm cam kết & Pet Mầm',
-                      icon: MindClockIconKind.shield,
-                      variant: MindClockButtonVariant.secondary,
-                      expand: false,
-                      onPressed: () => showCommitmentGroupSheet(
-                        context: context,
-                        repository: widget.communityRepository ??
-                            DebugFixtureCommunityRepository(),
-                      ),
-                    ),
-                    MindClockButton(
-                      key: const ValueKey<String>('me-pick-avatar-btn'),
-                      label: _pickingAvatar
-                          ? 'Đang mở thư viện...'
-                          : 'Đổi ảnh đại diện từ máy',
-                      icon: MindClockIconKind.user,
-                      variant: MindClockButtonVariant.subtle,
-                      expand: false,
-                      onPressed: _pickingAvatar ? null : _pickAvatarFromDevice,
-                    ),
-                    if (viewModel.profile.customAvatarPath != null)
-                      MindClockButton(
-                        key: const ValueKey<String>('me-clear-avatar-btn'),
-                        label: 'Dùng avatar mặc định',
-                        icon: MindClockIconKind.trash,
-                        variant: MindClockButtonVariant.subtle,
-                        expand: false,
-                        onPressed: _clearCustomAvatar,
-                      ),
                   ],
                 ),
-                if (_avatarFeedbackVi != null) ...<Widget>[
-                  SizedBox(height: mc.space8),
-                  Text(_avatarFeedbackVi!, style: mc.captionStyle),
-                ],
-              ],
+              ),
             ),
-          ),
-          SizedBox(height: mc.space16),
-          MindClockCard(
-            key: const ValueKey<String>('me-rules-summary-card'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text('Cách tính EXP, Chuỗi & Báo thức', style: mc.sectionTitleStyle),
-                SizedBox(height: mc.space8),
-                Text(
-                  '• Độ khó & EXP: 1 câu ngắn (+10 XP) · Vận dụng (+15 XP) · Đề ngắn >= 70% (+20 XP). Mốc Hạng: Đồng (0) -> Bạc (100) -> Vàng (300) -> Bạch Kim (700) -> Học Bá (1500).',
-                  style: mc.captionStyle.copyWith(color: mc.ink),
-                ),
-                SizedBox(height: mc.space4),
-                Text(
-                  '• Khi mất chuỗi: Bỏ lỡ 1 ngày chỉ đưa Chuỗi hiện tại về 0; không trừ EXP, Cấp, Hạng, Danh hiệu hay Kỷ lục.',
-                  style: mc.captionStyle.copyWith(color: mc.ink),
-                ),
-                SizedBox(height: mc.space4),
-                Text(
-                  '• Báo thức: Chuông sáng giữ chuỗi ngày (1 lần/ngày). Chuông ngoài giờ dậy vẫn mở thử thách & cộng XP rèn luyện mà không phải điền lại giờ ngủ.',
-                  style: mc.captionStyle.copyWith(color: mc.ink),
-                ),
-              ],
-            ),
-          ),
-          if (personalViewModel != null) ...<Widget>[
-            SizedBox(height: mc.space16),
-            AccountAuthCard(viewModel: personalViewModel!),
-            SizedBox(height: mc.space16),
-            ProfileProgressCard(viewModel: personalViewModel!),
           ],
-          SizedBox(height: mc.space16),
-          MindClockCard(
-            key: const ValueKey<String>('me-community-card'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Bạn học & Kết bạn',
-                  style: mc.sectionTitleStyle,
-                ),
-                SizedBox(height: mc.space4),
-                Text(
-                  'Tìm bạn cùng khối/môn, xem hồ sơ công khai và kết bạn. Giờ dậy, TKB chi tiết và email luôn ẩn.',
-                  style: mc.captionStyle,
-                ),
-                SizedBox(height: mc.space12),
-                Wrap(
-                  spacing: mc.space8,
-                  runSpacing: mc.space8,
+
+          if (_subTab != _ProfileSubTab.badges) ...<Widget>[
+            SizedBox(height: mc.space12),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: mc.space16),
+              child: MindClockCard(
+                key: const ValueKey<String>('me-community-card'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    MindClockButton(
-                      key: const ValueKey<String>('me-open-community-hub'),
-                      label: 'Tìm bạn & Phòng học',
-                      icon: MindClockIconKind.user,
-                      expand: false,
-                      onPressed: () async {
-                        final owner =
-                            personalViewModel?.authSession.ownerScopeKey;
-                        final CommunityRepository repo =
-                            widget.communityRepository ??
-                                DebugFixtureCommunityRepository();
-                        final room = await showStudyCommunityHub(
-                          context: context,
-                          repository: repo,
-                          currentProfile: viewModel.profile,
-                        );
-                        if (room != null &&
-                            mounted &&
-                            owner ==
-                                personalViewModel?.authSession.ownerScopeKey) {
-                          widget.onRoomJoined?.call(room);
-                        }
-                      },
-                    ),
-                    MindClockButton(
-                      key: const ValueKey<String>('me-preview-public-profile'),
-                      label: 'Xem thử hồ sơ công khai',
-                      icon: MindClockIconKind.info,
-                      variant: MindClockButtonVariant.secondary,
-                      expand: false,
-                      onPressed: () {
-                        final CommunityRepository repo =
-                            widget.communityRepository ??
-                                DebugFixtureCommunityRepository();
-                        showPublicStudentProfileDialog(
-                          context: context,
-                          profile: PublicStudentProfile(
-                            userId: personalViewModel?.authSession.uid ?? 'self',
-                            alias: viewModel.profile.alias.isNotEmpty
-                                ? viewModel.profile.alias
-                                : 'Học sinh MindClock',
-                            avatarId: viewModel.profile.avatarId,
-                            gradeLevel:
-                                viewModel.profile.gradeLevel ?? 'Lớp 11',
-                            selectedSubjects:
-                                viewModel.profile.selectedSubjectCodes,
-                            goalLabel: viewModel.profile.goalLabel,
-                            studyLevel: 'exam_prep',
-                            studyLevelLabelVi: 'Đang ôn thi',
-                            friendStatus: 'self',
-                          ),
-                          repository: repo,
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: mc.space16),
-          Wrap(
-            key: const ValueKey<String>('me-settings-scope-filter'),
-            spacing: mc.space8,
-            runSpacing: mc.space8,
-            children: <Widget>[
-              ChoiceChip(
-                key: const ValueKey<String>('me-settings-filter-all'),
-                label: const Text('Tất cả Cài đặt'),
-                selected: _settingsScope == _MeSettingsScope.all,
-                onSelected: (_) =>
-                    setState(() => _settingsScope = _MeSettingsScope.all),
-              ),
-              ChoiceChip(
-                key: const ValueKey<String>('me-settings-filter-app'),
-                label: const Text('Cài đặt App & Báo thức'),
-                selected: _settingsScope == _MeSettingsScope.appOnly,
-                onSelected: (_) =>
-                    setState(() => _settingsScope = _MeSettingsScope.appOnly),
-              ),
-              ChoiceChip(
-                key: const ValueKey<String>('me-settings-filter-game'),
-                label: const Text('Cài đặt Game Cafe'),
-                selected: _settingsScope == _MeSettingsScope.gameOnly,
-                onSelected: (_) =>
-                    setState(() => _settingsScope = _MeSettingsScope.gameOnly),
-              ),
-            ],
-          ),
-          if (_settingsScope != _MeSettingsScope.gameOnly) ...<Widget>[
-            SizedBox(height: mc.space16),
-            Container(
-              key: const ValueKey<String>('me-app-settings-section'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Wrap(
-                    spacing: mc.space8,
-                    runSpacing: mc.space4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      Text('1. Cài đặt Ứng dụng (App & Báo thức)',
-                          style: mc.sectionTitleStyle),
-                      const MindClockStatusPill(
-                        label: 'Kênh Báo thức riêng',
-                        accentWarm: false,
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: mc.space8),
-                  MindClockCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Wrap(
+                      spacing: mc.space8,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        Text('Quyền & Chuông báo thức OS',
-                            style: mc.sectionTitleStyle),
-                        SizedBox(height: mc.space8),
-                        Text(
-                          viewModel.isOsBridgeConnected
-                              ? 'Báo thức đã sẵn sàng (kênh STREAM_ALARM độc lập với Game).'
-                              : 'Báo thức hoạt động bình thường trên máy (độc lập với âm lượng Game).',
-                          style: mc.bodyStrongStyle,
+                        Text('Bạn bè & Thi đua', style: mc.sectionTitleStyle),
+                        TextButton(
+                          key: const ValueKey<String>('me-open-community-hub'),
+                          onPressed: () async {
+                            final String? owner =
+                                personalViewModel?.authSession.ownerScopeKey;
+                            final CommunityRepository repo =
+                                widget.communityRepository ??
+                                    DebugFixtureCommunityRepository();
+                            final StudyRoomDetail? room =
+                                await showStudyCommunityHub(
+                              context: context,
+                              repository: repo,
+                              currentProfile: viewModel.profile,
+                            );
+                            if (room != null &&
+                                mounted &&
+                                owner ==
+                                    personalViewModel
+                                        ?.authSession.ownerScopeKey) {
+                              widget.onRoomJoined?.call(room);
+                            }
+                          },
+                          child: const Text('Xem tất cả'),
                         ),
-                        SizedBox(height: mc.space8),
-                        Text(
-                          'Quyền báo thức chính xác: ${_permissionLabel(perms.exactAlarm)}',
-                          style: mc.captionStyle,
-                        ),
-                        Text(
-                          'Quyền thông báo: ${_permissionLabel(perms.notifications)}',
-                          style: mc.captionStyle,
-                        ),
-                        Text(
-                          'Quyền màn hình khóa: ${_permissionLabel(perms.fullScreenIntent)}',
-                          style: mc.captionStyle,
-                        ),
-                        SizedBox(height: mc.space12),
-                        if (!viewModel.isOsBridgeConnected)
-                          const MindClockNoticeBanner(
-                            message: AppStrings.alarmOsUnboundExplain,
-                            isWarm: false,
-                          )
-                        else if (viewModel.needsOsPermissions) ...<Widget>[
-                          const MindClockNoticeBanner(
-                            message: AppStrings.alarmPermissionMissingExplain,
-                          ),
-                          SizedBox(height: mc.space12),
-                          ...viewModel.missingPermissionActions.map(
-                            (AlarmPermissionAction action) => Padding(
-                              padding: EdgeInsets.only(bottom: mc.space8),
-                              child: MindClockButton(
-                                key: ValueKey<String>(
-                                    'me-perm-${action.wireAction}'),
-                                label: viewModel.labelForPermissionAction(action),
-                                icon: MindClockIconKind.warning,
-                                variant: MindClockButtonVariant.secondary,
-                                onPressed: () =>
-                                    viewModel.openPermissionSettings(action),
-                              ),
-                            ),
-                          ),
-                        ] else
-                          const MindClockNoticeBanner(
-                            message:
-                                'Đã cấp đủ quyền báo thức, thông báo và màn hình khóa.',
-                            isWarm: false,
-                          ),
-                        if (viewModel.isOsBridgeConnected) ...<Widget>[
-                          SizedBox(height: mc.space8),
-                          Text(
-                            AppStrings.batteryOptimizationNote,
-                            style: mc.captionStyle,
-                          ),
-                          SizedBox(height: mc.space8),
-                          MindClockButton(
-                            key: const ValueKey<String>('me-perm-battery'),
-                            label: viewModel.labelForPermissionAction(
-                              AlarmPermissionAction.batteryOptimizationSettings,
-                            ),
-                            icon: MindClockIconKind.clock,
-                            variant: MindClockButtonVariant.subtle,
-                            onPressed: () => viewModel.openPermissionSettings(
-                              AlarmPermissionAction.batteryOptimizationSettings,
-                            ),
-                          ),
-                          SizedBox(height: mc.space8),
-                          MindClockButton(
-                            key: const ValueKey<String>('me-refresh-os-status'),
-                            label: 'Kiểm tra lại quyền báo thức OS',
-                            icon: MindClockIconKind.check,
-                            variant: MindClockButtonVariant.subtle,
-                            onPressed: viewModel.refreshOsStatus,
-                          ),
-                        ],
                       ],
                     ),
-                  ),
-                  SizedBox(height: mc.space12),
-                  MindClockButton(
-                    key: const ValueKey<String>('me-edit-profile'),
-                    label: 'Chỉnh hồ sơ & Thời khóa biểu 7 ngày',
-                    icon: MindClockIconKind.edit,
-                    variant: MindClockButtonVariant.secondary,
-                    onPressed: onEditProfileAndTimetable,
-                  ),
-                  SizedBox(height: mc.space12),
-                  MindClockButton(
-                    key: const ValueKey<String>('me-reset-local'),
-                    label: 'Thiết lập lại dữ liệu ứng dụng',
-                    icon: MindClockIconKind.trash,
-                    variant: MindClockButtonVariant.subtle,
-                    onPressed: onResetGuestData,
-                  ),
-                  if (personalViewModel != null &&
-                      personalViewModel!.authSession.isAuthenticated &&
-                      widget.onDeleteAccount != null) ...<Widget>[
-                    SizedBox(height: mc.space16),
-                    if (!_confirmingDeleteAccount)
-                      MindClockButton(
-                        key: const ValueKey<String>('me-delete-account-btn'),
-                        label: 'Xóa tài khoản & dữ liệu trực tuyến',
-                        icon: MindClockIconKind.trash,
-                        variant: MindClockButtonVariant.subtle,
-                        onPressed: _deletingAccount
-                            ? null
-                            : () => setState(
-                                () => _confirmingDeleteAccount = true),
-                      )
-                    else
-                      MindClockCard(
-                        key: const ValueKey<String>(
-                            'me-delete-account-confirm-card'),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Xác nhận xóa tài khoản trực tuyến?',
-                              style: mc.sectionTitleStyle,
-                            ),
-                            SizedBox(height: mc.space8),
-                            Text(
-                              'Hành động này xóa tài khoản, hồ sơ và lịch học của bạn. Báo thức đã đặt trên máy vẫn được giữ nguyên.',
-                              style: mc.captionStyle,
-                            ),
-                            SizedBox(height: mc.space12),
-                            MindClockButton(
-                              key: const ValueKey<String>(
-                                  'me-delete-account-confirm'),
-                              label: _deletingAccount
-                                  ? 'Đang xóa tài khoản...'
-                                  : 'Xác nhận xóa tài khoản',
-                              icon: MindClockIconKind.trash,
-                              variant: MindClockButtonVariant.primary,
-                              onPressed: _deletingAccount
-                                  ? null
-                                  : () async {
-                                      setState(() => _deletingAccount = true);
-                                      try {
-                                        await widget.onDeleteAccount!();
-                                      } finally {
-                                        if (mounted) {
-                                          setState(() {
-                                            _deletingAccount = false;
-                                            _confirmingDeleteAccount = false;
-                                          });
-                                        }
-                                      }
-                                    },
-                            ),
-                            SizedBox(height: mc.space8),
-                            MindClockButton(
-                              key: const ValueKey<String>(
-                                  'me-delete-account-cancel'),
-                              label: 'Giữ lại tài khoản',
-                              icon: MindClockIconKind.check,
-                              variant: MindClockButtonVariant.subtle,
-                              onPressed: _deletingAccount
-                                  ? null
-                                  : () => setState(
-                                      () => _confirmingDeleteAccount = false),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-          if (_settingsScope != _MeSettingsScope.appOnly) ...<Widget>[
-            SizedBox(height: mc.space16),
-            Container(
-              key: const ValueKey<String>('me-game-settings-section'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Wrap(
-                    spacing: mc.space8,
-                    runSpacing: mc.space4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      Text('2. Cài đặt Game (Quán Cafe & Đấu trường)',
-                          style: mc.sectionTitleStyle),
-                      const MindClockStatusPill(
-                        label: 'Đồ họa & Âm lượng Game',
-                        accentWarm: true,
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: mc.space8),
-                  CafeGameSettingsPanel(
-                    settings: viewModel.cafeSettings,
-                    onChanged: viewModel.saveCafeSettings,
-                    extraFooter: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Text(
+                      'Kết bạn cùng khối lớp, vào nhóm giữ chuỗi dậy sớm và so tài bảng xếp hạng tuần.',
+                      style: mc.captionStyle,
+                    ),
+                    SizedBox(height: mc.space12),
+                    Wrap(
+                      spacing: mc.space8,
+                      runSpacing: mc.space8,
                       children: <Widget>[
-                        Text(
-                          'Ví Xu Cafe: ${viewModel.cafeEconomy.cafeCoins} Xu · Cảm xúc: ${viewModel.cafeEconomy.currentEmotion.labelVi}',
-                          key: const ValueKey<String>('me-cafe-economy-line'),
-                          style: mc.bodyStyle,
-                        ),
-                        SizedBox(height: mc.space4),
-                        TextButton.icon(
+                        if (personalViewModel != null)
+                          MindClockButton(
+                            key: const ValueKey<String>(
+                                'me-open-weekly-leaderboard-btn'),
+                            label: 'Bảng xếp hạng tuần',
+                            icon: MindClockIconKind.sunrise,
+                            variant: MindClockButtonVariant.secondary,
+                            expand: false,
+                            onPressed: () => showWeeklyLeaderboardSheet(
+                              context: context,
+                              viewModel: personalViewModel!,
+                              initialSubjectCode:
+                                  profile.selectedSubjectCodes.isNotEmpty
+                                      ? profile.selectedSubjectCodes.first
+                                      : 'TOAN',
+                            ),
+                          ),
+                        MindClockButton(
                           key: const ValueKey<String>(
-                              'me-open-quest-board-button'),
-                          onPressed: () => showCafeQuestAndPactSheet(
+                              'me-open-commitment-group'),
+                          label: 'Nhóm giữ chuỗi & Pet',
+                          icon: MindClockIconKind.shield,
+                          variant: MindClockButtonVariant.secondary,
+                          expand: false,
+                          onPressed: () => showCommitmentGroupSheet(
                             context: context,
-                            viewModel: viewModel,
+                            repository: widget.communityRepository ??
+                                DebugFixtureCommunityRepository(),
                           ),
-                          icon: const Icon(Icons.assignment_turned_in_outlined,
-                              size: 18),
-                          label:
-                              const Text('Mở Bảng Nhiệm Vụ & Khế ước Cafe'),
+                        ),
+                        MindClockButton(
+                          key: const ValueKey<String>(
+                              'me-preview-public-profile'),
+                          label: 'Xem trang công khai',
+                          icon: MindClockIconKind.user,
+                          variant: MindClockButtonVariant.subtle,
+                          expand: false,
+                          onPressed: () {
+                            final CommunityRepository repo =
+                                widget.communityRepository ??
+                                    DebugFixtureCommunityRepository();
+                            showPublicStudentProfileDialog(
+                              context: context,
+                              profile: PublicStudentProfile(
+                                userId:
+                                    personalViewModel?.authSession.uid ?? 'self',
+                                alias: profile.alias.isNotEmpty
+                                    ? profile.alias
+                                    : 'Học sinh MindClock',
+                                avatarId: profile.avatarId,
+                                gradeLevel: profile.gradeLevel ?? 'Lớp 11',
+                                selectedSubjects: profile.selectedSubjectCodes,
+                                goalLabel: profile.goalLabel,
+                                studyLevel: 'exam_prep',
+                                studyLevelLabelVi: 'Đang ôn thi',
+                                friendStatus: 'self',
+                              ),
+                              repository: repo,
+                            );
+                          },
                         ),
                       ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -1121,6 +966,30 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
           },
         );
       },
+    );
+  }
+}
+
+class _QuickInfoRow extends StatelessWidget {
+  const _QuickInfoRow({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: <Widget>[
+          Icon(icon, size: 20, color: mc.inkMuted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: mc.bodyStyle),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1206,19 +1075,9 @@ class _TitleAndBadgeCustomizerSheetState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(
-                'Tuỳ chỉnh Hồ sơ & Gắn Danh hiệu',
-                style: mc.sectionTitleStyle,
-              ),
-              SizedBox(height: mc.space4),
-              Text(
-                widget.isAuthed
-                    ? 'Lưu trực tiếp lên tài khoản dùng chung giữa Web, iOS & Android.'
-                    : 'Lưu cục bộ trên máy; đăng nhập để đồng bộ đa thiết bị.',
-                style: mc.captionStyle,
-              ),
+              Text('Chỉnh nhanh Trang cá nhân & Danh hiệu',
+                  style: mc.sectionTitleStyle),
               SizedBox(height: mc.space12),
-              // Live preview card
               Container(
                 width: double.infinity,
                 padding: EdgeInsets.all(mc.space12),
@@ -1251,10 +1110,7 @@ class _TitleAndBadgeCustomizerSheetState
                                 : 'Học sinh MindClock',
                             style: mc.bodyStrongStyle,
                           ),
-                          Text(
-                            selectedTitle.labelVi,
-                            style: mc.captionStyle.copyWith(color: mc.ink),
-                          ),
+                          Text(selectedTitle.labelVi, style: mc.captionStyle),
                         ],
                       ),
                     ),
@@ -1267,7 +1123,7 @@ class _TitleAndBadgeCustomizerSheetState
                 controller: _aliasCtrl,
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
-                  labelText: 'Biệt danh hiển thị',
+                  labelText: 'Tên hiển thị',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -1276,7 +1132,7 @@ class _TitleAndBadgeCustomizerSheetState
                 key: const ValueKey<String>('customizer-goal-input'),
                 controller: _goalCtrl,
                 decoration: const InputDecoration(
-                  labelText: 'Mục tiêu học kỳ',
+                  labelText: 'Tiểu sử / Mục tiêu học tập',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -1297,7 +1153,7 @@ class _TitleAndBadgeCustomizerSheetState
                     .toList(growable: false),
               ),
               SizedBox(height: mc.space12),
-              Text('Chọn Danh hiệu gắn Profile', style: mc.bodyStrongStyle),
+              Text('Chọn Danh hiệu', style: mc.bodyStrongStyle),
               SizedBox(height: mc.space8),
               Wrap(
                 spacing: mc.space8,
@@ -1306,9 +1162,7 @@ class _TitleAndBadgeCustomizerSheetState
                   final bool isSel = _titleId == t.id;
                   return ChoiceChip(
                     key: ValueKey<String>('customizer-title-${t.id}'),
-                    label: Text(
-                      t.unlocked ? t.labelVi : '🔒 ${t.labelVi}',
-                    ),
+                    label: Text(t.unlocked ? t.labelVi : '🔒 ${t.labelVi}'),
                     selected: isSel,
                     onSelected: t.unlocked
                         ? (_) => setState(() {
@@ -1323,7 +1177,7 @@ class _TitleAndBadgeCustomizerSheetState
                 }).toList(growable: false),
               ),
               SizedBox(height: mc.space12),
-              Text('Chọn Huy hiệu trưng bày', style: mc.bodyStrongStyle),
+              Text('Chọn Huy hiệu', style: mc.bodyStrongStyle),
               SizedBox(height: mc.space8),
               Wrap(
                 spacing: mc.space8,
@@ -1336,11 +1190,7 @@ class _TitleAndBadgeCustomizerSheetState
                       b.flutterAssetPath,
                       width: 24,
                       height: 24,
-                      errorBuilder: (_, __, ___) => MindClockIcon(
-                        MindClockIconKind.sunrise,
-                        size: 16,
-                        color: mc.ink,
-                      ),
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                     ),
                     label: Text(b.unlocked ? b.nameVi : '🔒 ${b.nameVi}'),
                     selected: isSel,
@@ -1363,7 +1213,7 @@ class _TitleAndBadgeCustomizerSheetState
               SizedBox(height: mc.space16),
               MindClockButton(
                 key: const ValueKey<String>('customizer-save-btn'),
-                label: _saving ? 'Đang lưu...' : 'Lưu Danh hiệu & Hồ sơ',
+                label: _saving ? 'Đang lưu...' : 'Lưu thay đổi',
                 onPressed: _saving
                     ? null
                     : () async {

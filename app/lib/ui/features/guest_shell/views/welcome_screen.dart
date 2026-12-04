@@ -75,6 +75,16 @@ class WelcomeScreen extends StatelessWidget {
                 icon: MindClockIconKind.user,
                 onPressed: onStartAuth,
               ),
+              if (onAlarmOnly != null) ...<Widget>[
+                SizedBox(height: mc.space8),
+                MindClockButton(
+                  key: const ValueKey<String>('welcome-quick-enter-btn'),
+                  label: 'Vào dùng & chơi Quán Cafe ngay (Chưa cần đăng nhập)',
+                  icon: MindClockIconKind.play,
+                  variant: MindClockButtonVariant.secondary,
+                  onPressed: onAlarmOnly,
+                ),
+              ],
               SizedBox(height: mc.space12),
               Container(
                 key: const ValueKey<String>('welcome-permission-guide'),

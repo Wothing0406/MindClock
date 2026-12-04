@@ -14,11 +14,11 @@ import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspac
 
 void main() {
   test(
-    'T064 TC-01: 3 tướng gốc assets/game, nativeFacingRight chuẩn, frame sequences & zero pay-to-win',
+    'T064 TC-01: 3 tướng gắn sprite cafe_v2 thật, nativeFacingRight chuẩn, frame sequences & zero pay-to-win',
     () {
       expect(
         CombatCatalog.mapCourtyardAssetPath,
-        'assets/game/maps/study-courtyard.webp',
+        'assets/cafe_v2/maps/boss-arena.png',
       );
 
       final ChampionSpec haNhan = CombatCatalog.getSpec(ChampionId.haNhan);
@@ -30,8 +30,8 @@ void main() {
       expect(tuyetDinh.nativeFacingRight, isFalse);
 
       for (final ChampionSpec spec in <ChampionSpec>[haNhan, tuyetDinh, hanBoi]) {
-        expect(spec.portraitAssetPath, contains('assets/game/characters/'));
-        expect(spec.animatedIdleAssetPath, endsWith('/runtime/idle.webp'));
+        expect(spec.portraitAssetPath, contains('assets/cafe_v2/characters/'));
+        expect(spec.animatedIdleAssetPath, endsWith('/idle-0.png'));
         for (final String action in const <String>[
           'basic',
           'skill1',

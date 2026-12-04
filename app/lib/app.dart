@@ -202,21 +202,28 @@ class _MindClockAppState extends State<MindClockApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MindClock',
-      debugShowCheckedModeBanner: false,
-      theme: MindClockTheme.buildThemeData(),
-      darkTheme: MindClockTheme.buildDarkThemeData(),
-      home: MindClockShellScreen(
-        viewModel: _viewModel,
-        personalViewModel: _personalViewModel,
-        studyViewModel: _studyFocusViewModel,
-        arenaViewModel: _arenaViewModel,
-        communityRepository: _communityRepository,
-        pvpGateway: _pvpGateway,
-        cafeNpcGateway: _cafeNpcGateway,
-        mediaPickerGateway: _mediaPickerGateway,
-      ),
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (BuildContext context, _) {
+        final bool useDark = _viewModel.cafeSettings.darkThemeEnabled;
+        return MaterialApp(
+          title: 'MindClock',
+          debugShowCheckedModeBanner: false,
+          theme: MindClockTheme.buildThemeData(),
+          darkTheme: MindClockTheme.buildDarkThemeData(),
+          themeMode: useDark ? ThemeMode.dark : ThemeMode.light,
+          home: MindClockShellScreen(
+            viewModel: _viewModel,
+            personalViewModel: _personalViewModel,
+            studyViewModel: _studyFocusViewModel,
+            arenaViewModel: _arenaViewModel,
+            communityRepository: _communityRepository,
+            pvpGateway: _pvpGateway,
+            cafeNpcGateway: _cafeNpcGateway,
+            mediaPickerGateway: _mediaPickerGateway,
+          ),
+        );
+      },
     );
   }
 }

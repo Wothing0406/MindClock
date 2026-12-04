@@ -117,32 +117,58 @@ class ChampionSpec {
   final SkillSpec skill2;
 
   String get animatedIdleAssetPath =>
-      'assets/game/characters/$assetSlug/runtime/idle.webp';
+      'assets/cafe_v2/characters/$assetSlug/idle-0.png';
 
   String poseAssetFor(String action) {
-    if (action == 'victory') {
-      return 'assets/game/characters/$assetSlug/runtime/frames/victory/f05.webp';
-    }
-    if (action == 'heal') {
-      return 'assets/game/characters/$assetSlug/runtime/frames/heal/f03.webp';
-    }
-    return 'assets/game/characters/$assetSlug/poses/$action.webp';
+    return switch (action) {
+      'victory' || 'heal' => 'assets/cafe_v2/characters/$assetSlug/cheer-0.png',
+      'skill1' || 'skill2' => 'assets/cafe_v2/characters/$assetSlug/cast-0.png',
+      'basic' => 'assets/cafe_v2/characters/$assetSlug/walk-1.png',
+      'hurt' || 'stun' => 'assets/cafe_v2/characters/$assetSlug/sit-0.png',
+      _ => 'assets/cafe_v2/characters/$assetSlug/idle-0.png',
+    };
   }
 
   List<String> framesForAction(String action) {
-    final int count = switch (action) {
-      'basic' || 'skill1' || 'skill2' || 'victory' => 6,
-      'hurt' || 'stun' || 'heal' => 4,
-      _ => 0,
+    return switch (action) {
+      'basic' => <String>[
+          'assets/cafe_v2/characters/$assetSlug/walk-0.png',
+          'assets/cafe_v2/characters/$assetSlug/walk-1.png',
+          'assets/cafe_v2/characters/$assetSlug/walk-2.png',
+          'assets/cafe_v2/characters/$assetSlug/walk-3.png',
+          'assets/cafe_v2/characters/$assetSlug/cast-0.png',
+          'assets/cafe_v2/characters/$assetSlug/idle-0.png',
+        ],
+      'skill1' || 'skill2' => <String>[
+          'assets/cafe_v2/characters/$assetSlug/cast-0.png',
+          'assets/cafe_v2/characters/$assetSlug/cast-1.png',
+          'assets/cafe_v2/characters/$assetSlug/cast-0.png',
+          'assets/cafe_v2/characters/$assetSlug/cast-1.png',
+          'assets/cafe_v2/characters/$assetSlug/cheer-0.png',
+          'assets/cafe_v2/characters/$assetSlug/idle-0.png',
+        ],
+      'victory' => <String>[
+          'assets/cafe_v2/characters/$assetSlug/cheer-0.png',
+          'assets/cafe_v2/characters/$assetSlug/cheer-1.png',
+          'assets/cafe_v2/characters/$assetSlug/cheer-0.png',
+          'assets/cafe_v2/characters/$assetSlug/cheer-1.png',
+          'assets/cafe_v2/characters/$assetSlug/cheer-0.png',
+          'assets/cafe_v2/characters/$assetSlug/cheer-1.png',
+        ],
+      'hurt' || 'stun' => <String>[
+          'assets/cafe_v2/characters/$assetSlug/sit-0.png',
+          'assets/cafe_v2/characters/$assetSlug/sit-1.png',
+          'assets/cafe_v2/characters/$assetSlug/idle-1.png',
+          'assets/cafe_v2/characters/$assetSlug/idle-0.png',
+        ],
+      'heal' => <String>[
+          'assets/cafe_v2/characters/$assetSlug/cheer-0.png',
+          'assets/cafe_v2/characters/$assetSlug/cheer-1.png',
+          'assets/cafe_v2/characters/$assetSlug/idle-2.png',
+          'assets/cafe_v2/characters/$assetSlug/idle-0.png',
+        ],
+      _ => <String>[portraitAssetPath],
     };
-    if (count == 0) {
-      return <String>[portraitAssetPath];
-    }
-    return List<String>.generate(
-      count,
-      (int idx) =>
-          'assets/game/characters/$assetSlug/runtime/frames/$action/f0$idx.webp',
-    );
   }
 
   int durationMsForAction(String action) {
@@ -170,20 +196,20 @@ class CombatCatalog {
   const CombatCatalog._();
 
   static const String mapCourtyardAssetPath =
-      'assets/game/maps/study-courtyard.webp';
+      'assets/cafe_v2/maps/boss-arena.png';
   static const String basicAttackAssetPath = 'assets/arena/skill_basic.png';
 
   static const Map<ChampionId, ChampionSpec> champions =
       <ChampionId, ChampionSpec>{
     ChampionId.haNhan: ChampionSpec(
       id: ChampionId.haNhan,
-      assetSlug: 'ha-nhan',
+      assetSlug: 'an-nhien',
       nativeFacingRight: true,
       nameVi: 'Hà Nhân',
       roleVi: 'Bền bỉ, burst thấp',
       loreVi:
           'Môn sinh giữ nhịp học đều đặn mỗi sáng. Mạnh ở khả năng hồi giáp, hồi phục ổn định qua từng vòng giải đúng liên tiếp.',
-      portraitAssetPath: 'assets/game/characters/ha-nhan/poses/idle.webp',
+      portraitAssetPath: 'assets/cafe_v2/characters/an-nhien/idle-0.png',
       passiveNameVi: 'Kiên Định',
       passiveDescriptionVi:
           '2 round đúng liên tiếp hồi 8 giáp sau settle, tối đa 2 lần/trận.',
@@ -212,13 +238,13 @@ class CombatCatalog {
     ),
     ChampionId.tuyetDinh: ChampionSpec(
       id: ChampionId.tuyetDinh,
-      assetSlug: 'tuyet-dinh',
+      assetSlug: 'gia-huy',
       nativeFacingRight: false,
       nameVi: 'Tuyệt Đỉnh',
       roleVi: 'Sát thương, ít thủ',
       loreVi:
           'Kiếm sĩ thư pháp chú trọng tốc độ tư duy và độ sắc bén. Dứt điểm nhanh khi duy trì được chuỗi trả lời đúng chính xác.',
-      portraitAssetPath: 'assets/game/characters/tuyet-dinh/poses/idle.webp',
+      portraitAssetPath: 'assets/cafe_v2/characters/gia-huy/idle-0.png',
       passiveNameVi: 'Tập Trung Đột Phá',
       passiveDescriptionVi:
           '2 round đúng liên tiếp buff Đánh thường kế +6 damage, tối đa 2 lần, không dồn.',
@@ -247,13 +273,13 @@ class CombatCatalog {
     ),
     ChampionId.hanBoiPhap: ChampionSpec(
       id: ChampionId.hanBoiPhap,
-      assetSlug: 'han-boi-phap',
+      assetSlug: 'linh-ban-hoc',
       nativeFacingRight: true,
       nameVi: 'Hàn Bối Pháp',
       roleVi: 'Tanker, kết trận chậm',
       loreVi:
           'Hộ vệ giữ cổ thư với lớp Chắn và Giáp dày. Chịu đòn tốt ở nửa đầu trận rồi áp đảo bằng lượng phòng ngự vượt trội về cuối.',
-      portraitAssetPath: 'assets/game/characters/han-boi-phap/poses/idle.webp',
+      portraitAssetPath: 'assets/cafe_v2/characters/linh-ban-hoc/idle-0.png',
       passiveNameVi: 'Bích Chướng Cổ Giới',
       passiveDescriptionVi:
           'Giáp về 0 lần đầu tạo 12 ward round kế, một lần/trận.',

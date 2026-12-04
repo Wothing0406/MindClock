@@ -157,6 +157,15 @@ class _AccountAuthCardState extends State<AccountAuthCard> {
               icon: MindClockIconKind.user,
               onPressed: widget.viewModel.isBusy ? null : _submit,
             ),
+            SizedBox(height: mc.space8),
+            MindClockButton(
+              key: const ValueKey<String>('account-card-google-btn'),
+              label: 'Tiếp tục với Google',
+              variant: MindClockButtonVariant.secondary,
+              onPressed: widget.viewModel.isBusy
+                  ? null
+                  : () => widget.viewModel.signInWithGoogle(),
+            ),
           ],
           if (widget.viewModel.errorMessageVi != null &&
               !session.isAuthenticated) ...<Widget>[

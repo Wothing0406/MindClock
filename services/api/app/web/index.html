@@ -17,7 +17,7 @@
   <meta name="site-kind" content="gaming" />
   <link rel="canonical" href="https://api.ieltsoasis.site/" />
   <title>MindClock Study Cafe — Học trên Web &amp; Tải App iOS / Android</title>
-  <link rel="stylesheet" href="/web/portal.css?v=t125" />
+  <link rel="stylesheet" href="/web/portal.css?v=t126" />
 </head>
 <body>
   <header class="nav" role="banner">
@@ -116,6 +116,9 @@
             <span class="metric-pill" id="metric-streak">Chuỗi: —</span>
             <span class="metric-pill" id="metric-level">Cấp: Tân binh</span>
             <span class="metric-pill" id="metric-sessions">Phiên: —</span>
+            <button type="button" id="btn-open-onboarding" class="btn btn--sm btn--teal hidden">
+              Thiết lập Lớp / Môn
+            </button>
             <button type="button" id="btn-open-profile-customizer" class="btn btn--sm btn--sunrise hidden">
               Đổi Danh hiệu
             </button>
@@ -1029,9 +1032,90 @@
     </div>
   </dialog>
 
+  <!-- ONBOARDING & SUBJECT SETUP WIZARD DIALOG -->
+  <dialog id="onboarding-dialog" class="auth-dialog auth-dialog--wide" aria-labelledby="onboarding-title">
+    <form method="dialog" class="auth-dialog__head">
+      <h3 id="onboarding-title">Thiết lập Lộ trình Học &amp; Báo thức MindClock</h3>
+      <button type="submit" class="btn-icon" aria-label="Đóng thiết lập lộ trình">✕</button>
+    </form>
+    <p class="auth-dialog__note">Chọn Khối lớp, Môn THPT trọng tâm và Mục tiêu để đồng bộ lộ trình giữa Web và App điện thoại.</p>
+    <div class="ob-steps" id="ob-step-pills">
+      <span class="ob-step-pill is-active" data-ob-pill="1">1. Hồ sơ &amp; Lớp</span>
+      <span class="ob-step-pill" data-ob-pill="2">2. Chọn Môn &amp; Mục tiêu</span>
+      <span class="ob-step-pill" data-ob-pill="3">3. Xác nhận Lộ trình</span>
+    </div>
+    <form id="onboarding-form" class="auth-form">
+      <div class="ob-panel" data-ob-panel="1">
+        <label class="field-col">
+          <span>Biệt danh học tập</span>
+          <input id="ob-alias-input" type="text" maxlength="40" placeholder="VD: Minh Anh 12A" required />
+        </label>
+        <label class="field-col">
+          <span>Khối lớp hiện tại (THPT)</span>
+          <select id="ob-grade-select" class="field-select">
+            <option value="Lớp 10">Lớp 10</option>
+            <option value="Lớp 11" selected>Lớp 11</option>
+            <option value="Lớp 12">Lớp 12</option>
+          </select>
+        </label>
+        <label class="field-col">
+          <span>Nhân vật đồng hành chính</span>
+          <select id="ob-hero-select" class="field-select">
+            <option value="an-nhien">An Nhiên (Học Bá)</option>
+            <option value="gia-huy">Gia Huy (Tốc Độ)</option>
+            <option value="linh-ban-hoc">Linh Bạn Học (Khiên)</option>
+            <option value="anh-khoa-it">Anh Khoa IT (Logic)</option>
+            <option value="thay-kien-toan">Thầy Kiên (Toán)</option>
+            <option value="ms-vy-anh">Ms. Vy (Tiếng Anh)</option>
+          </select>
+        </label>
+        <div class="room-hub-row">
+          <button type="button" id="btn-ob-next-1" class="btn btn--pill btn--sunrise">Tiếp tục: Chọn Môn →</button>
+        </div>
+      </div>
+      <div class="ob-panel hidden" data-ob-panel="2">
+        <div class="field-col">
+          <span>Chọn các môn bạn muốn ôn (ít nhất 1 môn)</span>
+          <div id="ob-subject-grid" class="ob-subject-grid">
+            <button type="button" class="ob-subject-chip is-active" data-ob-subj="TOAN" aria-pressed="true">Toán</button>
+            <button type="button" class="ob-subject-chip is-active" data-ob-subj="NGU_VAN" aria-pressed="true">Ngữ Văn</button>
+            <button type="button" class="ob-subject-chip is-active" data-ob-subj="TIENG_ANH" aria-pressed="true">Tiếng Anh</button>
+            <button type="button" class="ob-subject-chip" data-ob-subj="VAT_LY" aria-pressed="false">Vật Lý</button>
+            <button type="button" class="ob-subject-chip" data-ob-subj="HOA_HOC" aria-pressed="false">Hóa Học</button>
+            <button type="button" class="ob-subject-chip" data-ob-subj="SINH_HOC" aria-pressed="false">Sinh Học</button>
+            <button type="button" class="ob-subject-chip" data-ob-subj="LICH_SU" aria-pressed="false">Lịch Sử</button>
+            <button type="button" class="ob-subject-chip" data-ob-subj="DIA_LY" aria-pressed="false">Địa Lý</button>
+            <button type="button" class="ob-subject-chip" data-ob-subj="TIN_HOC" aria-pressed="false">Tin Học</button>
+            <button type="button" class="ob-subject-chip" data-ob-subj="GDCD" aria-pressed="false">GDCD</button>
+          </div>
+        </div>
+        <label class="field-col">
+          <span>Mục tiêu học kỳ / điểm số</span>
+          <input id="ob-goal-input" type="text" maxlength="120" value="Dậy đúng 06:00 &amp; giữ chuỗi 14 ngày" />
+        </label>
+        <label class="field-col">
+          <span>Giờ báo thức sáng mục tiêu (đồng bộ gợi ý app)</span>
+          <input id="ob-wake-input" type="time" value="06:00" />
+        </label>
+        <div class="room-hub-row">
+          <button type="button" id="btn-ob-back-2" class="btn btn--sm btn--outline">← Quay lại</button>
+          <button type="button" id="btn-ob-next-2" class="btn btn--pill btn--sunrise">Xem Lộ trình →</button>
+        </div>
+      </div>
+      <div class="ob-panel hidden" data-ob-panel="3">
+        <div id="ob-summary-box" class="ob-summary-box"></div>
+        <p id="ob-error" class="auth-error hidden" role="alert"></p>
+        <div class="room-hub-row">
+          <button type="button" id="btn-ob-back-3" class="btn btn--sm btn--outline">← Sửa môn/mục tiêu</button>
+          <button type="submit" id="btn-ob-finish" class="btn btn--pill btn--sunrise">Lưu Lộ trình &amp; Vào Học</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <!-- FLOATING NOTIFICATION TOASTS -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/web/portal.js?v=t125" defer></script>
+  <script src="/web/portal.js?v=t126" defer></script>
 </body>
 </html>

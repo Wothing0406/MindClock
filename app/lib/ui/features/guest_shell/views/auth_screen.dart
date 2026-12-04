@@ -498,6 +498,15 @@ class _AuthScreenState extends State<AuthScreen> {
                               }
                             },
                     ),
+                    if (widget.onUseAlarmOnly != null) ...<Widget>[
+                      SizedBox(height: mc.space8),
+                      MindClockButton(
+                        key: const ValueKey<String>('auth-quick-enter-btn'),
+                        label: 'Bỏ qua · Vào dùng & chơi ngay',
+                        variant: MindClockButtonVariant.subtle,
+                        onPressed: isBusy ? null : widget.onUseAlarmOnly,
+                      ),
+                    ],
                   ],
                 ),
               ),

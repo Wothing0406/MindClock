@@ -312,6 +312,34 @@ class FirebaseAuthGateway
     return next;
   }
 
+  /// Lấy Google Web Client ID công khai từ backend `/v1/auth/providers` (nếu có).
+  Future<String?> fetchGoogleWebClientId() async {
+    final Uri? base = backendBaseUri;
+    if (base == null) return null;
+    final Uri endpoint = _buildBackendEndpoint(base, 'v1/auth/providers');
+    final HttpClient client = _httpClientFactory();
+    try {
+      final HttpClientRequest request =
+          await client.getUrl(endpoint).timeout(requestTimeout);
+      final HttpClientResponse res =
+          await request.close().timeout(requestTimeout);
+      final String bodyText = await utf8.decoder.bind(res).join();
+      if (res.statusCode < 200 || res.statusCode >= 300) return null;
+      final Object? decoded = jsonDecode(bodyText);
+      if (decoded is Map<String, dynamic>) {
+        final Object? raw = decoded['googleClientId'];
+        if (raw is String && raw.trim().isNotEmpty) {
+          return raw.trim();
+        }
+      }
+      return null;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   Uri _buildBackendEndpoint(Uri base, String suffix) {
     final String cleanBase = base.path.endsWith('/')
         ? base.path.substring(0, base.path.length - 1)

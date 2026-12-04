@@ -120,6 +120,12 @@ def test_t115_google_oauth_login_links_user_and_blocks_password_abuse(
         assert g_json['email'] == 'minhanh.12a1@gmail.com'
         assert g_json['provider'] == 'google'
         assert g_json['emailVerified'] is True
+        assert g_json['isNewUser'] is True
+
+        # Đăng nhập Google lần thứ 2 -> isNewUser phải là False
+        g_res_2 = client.post('/v1/auth/google', json={'idToken': valid_token})
+        assert g_res_2.status_code == 200
+        assert g_res_2.json()['isNewUser'] is False
 
         # Token vừa cấp gọi /v1/me được ngay
         me = client.get('/v1/me', headers={'Authorization': f'Bearer {g_json["idToken"]}'})

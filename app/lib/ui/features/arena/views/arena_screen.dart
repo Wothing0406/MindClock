@@ -229,8 +229,10 @@ class _ArenaScreenState extends State<ArenaScreen>
 
   @override
   Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    final Widget content;
     if (_showPvp1v1) {
-      return ArenaPvpLobby(
+      content = ArenaPvpLobby(
         viewModel: _pvpVm,
         profile: widget.guestViewModel.profile,
         userId:
@@ -239,20 +241,20 @@ class _ArenaScreenState extends State<ArenaScreen>
                 : 'debug_user_a',
         onBackToHub: () => setState(() => _showPvp1v1 = false),
       );
+    } else {
+      final SoloArenaViewModel vm = widget.arenaViewModel;
+      content = switch (vm.section) {
+        ArenaSection.hub => _buildHub(context, vm),
+        ArenaSection.setup => _buildSetup(context, vm),
+        ArenaSection.loading => _buildLoading(context, vm),
+        ArenaSection.battle => _buildBattle(context, vm),
+        ArenaSection.summary => _buildSummary(context, vm),
+      };
     }
-    final SoloArenaViewModel vm = widget.arenaViewModel;
-    switch (vm.section) {
-      case ArenaSection.hub:
-        return _buildHub(context, vm);
-      case ArenaSection.setup:
-        return _buildSetup(context, vm);
-      case ArenaSection.loading:
-        return _buildLoading(context, vm);
-      case ArenaSection.battle:
-        return _buildBattle(context, vm);
-      case ArenaSection.summary:
-        return _buildSummary(context, vm);
-    }
+    return Scaffold(
+      backgroundColor: mc.paper,
+      body: SafeArea(child: content),
+    );
   }
 
   Widget _buildHub(BuildContext context, SoloArenaViewModel vm) {

@@ -1343,6 +1343,53 @@ html, body {
   border-color: var(--sunrise);
   background: rgba(244, 185, 95, 0.14);
 }
+.ob-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ob-step-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--outline);
+  color: var(--ink-muted);
+}
+.ob-step-pill.is-active {
+  background: rgba(20, 184, 166, 0.18);
+  border-color: var(--teal);
+  color: var(--ink);
+}
+.ob-subject-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ob-subject-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--outline);
+  background: rgba(16, 26, 48, 0.85);
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ob-subject-chip.is-active {
+  border-color: var(--sunrise);
+  background: rgba(244, 185, 95, 0.2);
+  color: var(--sunrise);
+}
+.ob-summary-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--outline);
+  background: rgba(16, 26, 48, 0.72);
+  font-size: 14px;
+  line-height: 1.55;
+}
 
 /* Reveal, Micro-interactions & Reduced Motion */
 [data-enter] { animation: heroRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }

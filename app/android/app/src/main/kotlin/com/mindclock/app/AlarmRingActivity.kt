@@ -8,10 +8,13 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 
 /**
  * Màn hình chuông reo nền đêm native hiển thị ngay trên màn hình khóa.
@@ -24,6 +27,7 @@ import android.widget.TextView
 class AlarmRingActivity : Activity() {
     private lateinit var payload: RingPayloadRecord
     private var receiverRegistered = false
+    private var backInvokedCallback: Any? = null
 
     private val ringStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -44,6 +48,7 @@ class AlarmRingActivity : Activity() {
         payload = resolvePayload(intent)
         bindViews()
         registerRingReceiver()
+        registerBackGuard()
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -56,6 +61,7 @@ class AlarmRingActivity : Activity() {
     }
 
     override fun onDestroy() {
+        unregisterBackGuard()
         if (receiverRegistered) {
             try {
                 unregisterReceiver(ringStateReceiver)
@@ -229,6 +235,46 @@ class AlarmRingActivity : Activity() {
         triggerNativeEmergencyStop()
     }
 
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (shouldConsumeHardKeyWhileRinging(keyCode)) {
+            findViewById<TextView>(R.id.txtAlarmHint)?.text =
+                "Phím cứng tạm khóa khi chuông reo — bấm Mở câu để học hoặc Dừng khẩn cấp."
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        findViewById<TextView>(R.id.txtAlarmHint)?.text =
+            "Không thể thoát nhanh bằng Back khi chuông đang reo — bấm Mở câu hoặc Dừng khẩn cấp."
+    }
+
+    private fun registerBackGuard() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val callback = OnBackInvokedCallback {
+            findViewById<TextView>(R.id.txtAlarmHint)?.text =
+                "Không thể vuốt Back thoát chuông — bấm Mở câu hoặc Dừng khẩn cấp."
+        }
+        backInvokedCallback = callback
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+            callback,
+        )
+    }
+
+    private fun unregisterBackGuard() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val callback = backInvokedCallback as? OnBackInvokedCallback ?: return
+        try {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
+        } catch (_: Exception) {
+            // Bỏ qua nếu đã hủy
+        } finally {
+            backInvokedCallback = null
+        }
+    }
+
     private fun triggerNativeEmergencyStop() {
         val stopIntent = Intent(this, AlarmRingService::class.java).apply {
             action = AlarmRingService.ACTION_EMERGENCY_STOP
@@ -252,5 +298,17 @@ class AlarmRingActivity : Activity() {
     companion object {
         const val SNOOZE_MINUTES = 5
         const val EXTRA_LAUNCHED_FROM_ALARM = "extra_launched_from_alarm"
+
+        fun shouldConsumeHardKeyWhileRinging(keyCode: Int): Boolean {
+            return when (keyCode) {
+                KeyEvent.KEYCODE_VOLUME_DOWN,
+                KeyEvent.KEYCODE_VOLUME_UP,
+                KeyEvent.KEYCODE_VOLUME_MUTE,
+                KeyEvent.KEYCODE_MUTE,
+                KeyEvent.KEYCODE_HEADSETHOOK,
+                KeyEvent.KEYCODE_BACK -> true
+                else -> false
+            }
+        }
     }
 }
