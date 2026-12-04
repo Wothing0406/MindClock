@@ -39,6 +39,8 @@ class PersonalFlowViewModel extends ChangeNotifier {
   static const String _compiledGoogleWebClientId = String.fromEnvironment(
     'MINDCLOCK_GOOGLE_WEB_CLIENT_ID',
   );
+  static const String defaultFirebaseGoogleWebClientId =
+      '357973416738-f7tjs798n28il77ach29n84jjqqpj2nc.apps.googleusercontent.com';
 
   final AuthSessionGateway _authGateway;
   final PersonalFlowRepository _repository;
@@ -232,10 +234,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
               (await googleGateway.fetchGoogleWebClientId()) ?? '';
         }
         if (serverClientId.isEmpty) {
-          _errorMessageVi =
-              'Chưa cấu hình Google Web Client ID (GOOGLE_OAUTH_CLIENT_ID trên máy chủ). Bạn vẫn có thể đăng nhập/đăng ký bằng email thật ở trên.';
-          notifyListeners();
-          return false;
+          serverClientId = defaultFirebaseGoogleWebClientId;
         }
         idToken = await _googleAuthChannel.invokeMethod<String>(
           'signInWithGoogle',

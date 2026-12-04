@@ -274,6 +274,45 @@ class FirebaseAuthGateway
         messageVi: 'Thiếu mã xác thực Google.',
       );
     }
+
+    if (isConfigured) {
+      try {
+        final Uri idpEndpoint =
+            _buildEndpoint(_identityBaseUri, 'accounts:signInWithIdp');
+        final Map<String, dynamic> idpRes = await _postJson(
+          idpEndpoint,
+          <String, dynamic>{
+            'postBody':
+                'id_token=${Uri.encodeQueryComponent(cleanToken)}&providerId=google.com',
+            'requestUri': 'http://localhost',
+            'returnIdpCredential': true,
+            'returnSecureToken': true,
+          },
+        );
+        final Object? rawUid = idpRes['localId'];
+        final Object? rawEmail = idpRes['email'];
+        final Object? rawIdToken = idpRes['idToken'];
+        final Object? rawRefreshToken = idpRes['refreshToken'];
+        final AuthSession firebaseNext = AuthSession(
+          status: AuthStatus.authenticated,
+          uid: rawUid is String ? rawUid : null,
+          email: rawEmail is String ? rawEmail.toLowerCase() : null,
+          idToken: rawIdToken is String ? rawIdToken : null,
+          refreshToken: rawRefreshToken is String ? rawRefreshToken : null,
+          emailVerified: idpRes['emailVerified'] != false,
+          isDebugFixture: false,
+        );
+        if (firebaseNext.isAuthenticated) {
+          await _persistSession(firebaseNext);
+          return firebaseNext;
+        }
+      } on AuthException catch (e) {
+        if (!_shouldFallbackToBackend(e, isSignUp: false)) {
+          rethrow;
+        }
+      }
+    }
+
     final Uri? base = backendBaseUri;
     if (base == null) {
       throw const AuthException(
@@ -363,7 +402,9 @@ class FirebaseAuthGateway
     }
 
     if (backendBaseUri != null &&
-        ((current.uid?.startsWith('loc_') ?? false) || !isConfigured)) {
+        ((current.uid?.startsWith('loc_') ?? false) ||
+            (current.uid?.startsWith('goog_') ?? false) ||
+            !isConfigured)) {
       try {
         final Uri endpoint =
             _buildBackendEndpoint(backendBaseUri!, 'v1/auth/refresh');

@@ -272,7 +272,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             else:
                 is_new_user = True
                 clean_alias = (
-                    (payload.alias or '').strip()
+                    (payload.alias or '').strip()[:32]
                     or verified.get('name', '').strip()[:32]
                     or email.split('@', 1)[0][:32]
                 )

@@ -1,5 +1,14 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T127: Cập nhật Google Web Client ID mới (`357973416738-f7tjs...`), Provisioning `com.mindclock.app` + SHA-1/SHA-256 trên Firebase & Security Audit
+
+- **Đăng ký `com.mindclock.app` + SHA-1/SHA-256 trực tiếp trên Firebase `mindclock` ([`firebase.json`](../../firebase.json), `app/android/app/google-services.json`):**
+  - Tạo chính thức Android App `com.mindclock.app` (`1:357973416738:android:94c90cdd25a3226505a37b`), đăng ký cả `SHA-1` (`FD:7C:A4:64:73:9F:AE:28:21:09:25:24:45:3E:D8:B4:FE:20:3C:94`) và `SHA-256` (`E4:AE:51:EB:2E:E9:70:A0:04:CA:B6:4A:08:4F:CA:76:18:6C:A2:2B:95:2A:BA:EB:70:BF:E6:9D:F1:C6:04:F7`), tải mới `google-services.json` có đủ `client_type: 1` (Android OAuth Client) và `client_type: 3` (`357973416738-f7tjs798n28il77ach29n84jjqqpj2nc.apps.googleusercontent.com`).
+- **Đồng bộ Web Client ID mới & Firebase Identity Toolkit `signInWithIdp` ([`firebase_auth_gateway.dart`](../../app/lib/data/services/firebase_auth_gateway.dart), [`personal_flow_view_model.dart`](../../app/lib/ui/features/personal_flow/view_models/personal_flow_view_model.dart), [`auth.py`](../../services/api/app/routes/auth.py)):**
+  - Cập nhật `services/api/.env`, `services/api/.env.example`, `app/.env`, `app/.env.example` sang `357973416738-f7tjs798n28il77ach29n84jjqqpj2nc.apps.googleusercontent.com`.
+  - `FirebaseAuthGateway.signInWithGoogleIdToken` gọi trực tiếp Firebase Identity Toolkit `accounts:signInWithIdp` (`providerId=google.com`) khi có `firebaseWebApiKey` (đăng nhập Google trên máy Android hoạt động ngay cả khi tunnel backend local đang tắt, fallback mượt sang `/v1/auth/google`), sửa `refreshIdToken` cho `goog_`, và xác nhận Firebase `mindclock` không mở Firestore công khai (`No databases found`).
+- **Xuất lại Product APK (`04/12/2026`):** `app/build/app/outputs/flutter-apk/app-release.apk` (`71,546,775` bytes / `68.2MB`, SHA256 `0962105EBB303407067EDC6719EA0535090D3FF512A7C6EBA6C4B58A06C2D36A`), `flutter analyze` (**0 issues**), `flutter test` (**9 passed**), `pytest` (**5 passed**).
+
 ## Cập nhật 04/12/2026 — T126: Google Login (Web & Android), Setup Lộ trình Web, Bảo vệ Chuông Màn Khóa, Game 2D Mobile 16:9 & Tách Profile / Menu Cài đặt
 
 - **Google Login Đồng bộ Web & Android + Wizard Setup Môn/Lớp Web ([`auth.py`](../../services/api/app/routes/auth.py), [`index.html`](../../services/api/app/web/index.html), [`portal.js`](../../services/api/app/web/portal.js) `?v=t126`, [`GoogleAuthBridgeHandler.kt`](../../app/android/app/src/main/kotlin/com/mindclock/app/GoogleAuthBridgeHandler.kt), [`MainActivity.kt`](../../app/android/app/src/main/kotlin/com/mindclock/app/MainActivity.kt), [`firebase_auth_gateway.dart`](../../app/lib/data/services/firebase_auth_gateway.dart), [`account_auth_card.dart`](../../app/lib/ui/features/personal_flow/views/account_auth_card.dart)):**

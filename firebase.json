@@ -4,7 +4,7 @@
       "android": {
         "default": {
           "projectId": "mindclock",
-          "appId": "1:357973416738:android:5e09df39793b206a05a37b",
+          "appId": "1:357973416738:android:94c90cdd25a3226505a37b",
           "fileOutput": "app/android/app/google-services.json"
         }
       }

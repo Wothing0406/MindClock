@@ -209,4 +209,59 @@ void main() {
     expect(vm.authSession.isAuthenticated, isTrue);
     expect(vm.authSession.email, 'hocvien.android@gmail.com');
   });
+
+  test('T127: FirebaseAuthGateway.signInWithGoogleIdToken gọi Firebase signInWithIdp khi có firebaseWebApiKey & fallback Web Client ID mới khi offline', () async {
+    late HttpServer idpServer;
+    idpServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => idpServer.close(force: true));
+
+    String? capturedPath;
+    Map<String, dynamic>? capturedBody;
+    idpServer.listen((HttpRequest req) async {
+      capturedPath = req.uri.path;
+      final String raw = await utf8.decoder.bind(req).join();
+      capturedBody = jsonDecode(raw) as Map<String, dynamic>;
+      req.response.headers.contentType = ContentType.json;
+      req.response.statusCode = 200;
+      req.response.write(jsonEncode(<String, dynamic>{
+        'localId': 'fb_uid_google_127',
+        'email': 'quang.firebase@gmail.com',
+        'idToken': 'firebase_rs256_jwt_mock',
+        'refreshToken': 'firebase_refresh_mock',
+        'emailVerified': true,
+      }));
+      await req.response.close();
+    });
+
+    final FirebaseAuthGateway gateway = FirebaseAuthGateway(
+      store: InMemoryKeyValueStore(),
+      firebaseWebApiKey: 'AIzaTestFakeKey127',
+      identityBaseUri: Uri.parse('http://127.0.0.1:${idpServer.port}/v1'),
+      backendBaseUri: Uri.parse('http://127.0.0.1:9'), // offline backend
+      requestTimeout: const Duration(milliseconds: 250),
+      httpClientFactory: () => HttpOverrides.runWithHttpOverrides(
+        HttpClient.new,
+        _DirectHttpOverrides(),
+      ),
+    );
+
+    final String? fetchedWhenOffline = await gateway.fetchGoogleWebClientId();
+    expect(fetchedWhenOffline, isNull);
+    expect(
+      PersonalFlowViewModel.defaultFirebaseGoogleWebClientId,
+      '357973416738-f7tjs798n28il77ach29n84jjqqpj2nc.apps.googleusercontent.com',
+    );
+
+    final AuthSession session = await gateway.signInWithGoogleIdToken(
+      idToken: 'real_google_credential_token',
+    );
+    expect(capturedPath, '/v1/accounts:signInWithIdp');
+    expect(
+      capturedBody?['postBody'],
+      contains('id_token=real_google_credential_token&providerId=google.com'),
+    );
+    expect(session.isAuthenticated, isTrue);
+    expect(session.uid, 'fb_uid_google_127');
+    expect(session.email, 'quang.firebase@gmail.com');
+  });
 }
