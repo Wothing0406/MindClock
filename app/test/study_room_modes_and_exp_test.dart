@@ -1,22 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mindclock_app/data/repositories/guest_workspace_repository.dart';
 import 'package:mindclock_app/data/repositories/local_study_focus_repository.dart';
 import 'package:mindclock_app/data/repositories/remote_study_ai_gateway.dart';
 import 'package:mindclock_app/data/services/local_key_value_store.dart';
 import 'package:mindclock_app/data/services/personal_api_client.dart';
 import 'package:mindclock_app/domain/models/auth_session.dart';
 import 'package:mindclock_app/domain/models/study_focus_models.dart';
-import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/auth_session_gateway.dart';
 import 'package:mindclock_app/domain/services/study_focus_bridge.dart';
-import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
-import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/study_focus/view_models/study_focus_view_model.dart';
-import 'package:mindclock_app/ui/features/study_focus/views/study_space_screen.dart';
 
 class _FakeClock {
   _FakeClock(this.now);
@@ -282,22 +276,12 @@ void main() {
       },
     );
 
-    testWidgets(
-      'TC-03: StudySpaceScreen phân tách Học một mình vs Học cùng MindClock và Học sâu im lặng',
-      (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(420, 920);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
+    test(
+      'TC-03: StudyFocusViewModel phân tách Học một mình vs Học cùng MindClock và Học sâu tính EXP dự kiến',
+      () async {
         final _FakeClock clock = _FakeClock(DateTime(2026, 11, 18, 10, 0, 0));
         final InMemoryKeyValueStore store = InMemoryKeyValueStore();
         final _FakeStudyFocusBridge bridge = _FakeStudyFocusBridge();
-        final GuestWorkspaceViewModel guestVm = GuestWorkspaceViewModel(
-          repository: GuestWorkspaceRepository(store: store),
-          alarmScheduler: const UnboundAlarmSchedulerService(),
-        );
-        await guestVm.initialize();
 
         final StudyFocusViewModel studyVm = StudyFocusViewModel(
           repository: LocalStudyFocusRepository(store: store),
@@ -307,123 +291,20 @@ void main() {
         );
         await studyVm.initialize();
 
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: MindClockTheme.buildThemeData(),
-            home: StudySpaceScreen(
-              guestViewModel: guestVm,
-              studyViewModel: studyVm,
-              onClose: () {},
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
+        studyVm.setRoomMode(StudyRoomMode.solo);
+        await studyVm.startSession();
+        expect(studyVm.activeSnapshot!.roomMode, StudyRoomMode.solo);
 
-        // Mặc định withAi: thấy phần câu hỏi cá nhân hóa và Gemini Live
-        expect(
-          find.byKey(const ValueKey<String>('study-personalized-generate-button')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey<String>('study-live-consent-toggle')),
-          findsOneWidget,
-        );
-
-        // Chuyển sang Học một mình -> ẩn phần AI & hiện thông báo không AI
-        await tester.tap(find.byKey(const ValueKey<String>('study-mode-solo')));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey<String>('study-personalized-generate-button')),
-          findsNothing,
-        );
-        expect(
-          find.byKey(const ValueKey<String>('study-live-consent-toggle')),
-          findsNothing,
-        );
-
-        // Bắt đầu phiên Học một mình -> trong phiên không có AI Socratic card
-        final Finder startBtn = find.byKey(
-          const ValueKey<String>('study-start-button'),
-        );
-        await Scrollable.ensureVisible(
-          tester.element(startBtn),
-          alignment: 0.4,
-          duration: Duration.zero,
-        );
-        await tester.tap(startBtn);
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey<String>('study-ai-question-input')),
-          findsNothing,
-        );
-
-        // Kết thúc 15 phút -> màn tổng kết hiện EXP dự kiến: 3 XP
         clock.advance(const Duration(minutes: 25));
-        await tester.tap(find.byKey(const ValueKey<String>('study-finish-button')));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey<String>('study-summary-xp')),
-          findsOneWidget,
-        );
-        expect(find.textContaining('EXP dự kiến'), findsOneWidget);
+        await studyVm.finishSession(early: false);
+        final StudyFocusRecord? saved = await studyVm.saveFinishedSession();
+        expect(saved, isNotNull);
 
-        // Lưu phiên -> quay lại setup và thử Học cùng MindClock + Học sâu
-        final Finder saveBtn = find.byKey(
-          const ValueKey<String>('study-save-session-button'),
-        );
-        await Scrollable.ensureVisible(
-          tester.element(saveBtn),
-          alignment: 0.4,
-          duration: Duration.zero,
-        );
-        await tester.tap(saveBtn);
-        await tester.pumpAndSettle();
-
-        final Finder aiModeBtn = find.byKey(
-          const ValueKey<String>('study-mode-ai'),
-        );
-        await Scrollable.ensureVisible(
-          tester.element(aiModeBtn),
-          alignment: 0.4,
-          duration: Duration.zero,
-        );
-        await tester.tap(aiModeBtn);
-        await tester.pumpAndSettle();
-
-        final Finder deepChip = find.byKey(
-          const ValueKey<String>('study-cadence-deep'),
-        );
-        await Scrollable.ensureVisible(
-          tester.element(deepChip),
-          alignment: 0.4,
-          duration: Duration.zero,
-        );
-        await tester.tap(deepChip);
-        await tester.pumpAndSettle();
-
-        // Trong Học sâu, Gemini Live ẩn nhưng AI text vẫn sẵn sàng trong phiên
-        expect(
-          find.byKey(const ValueKey<String>('study-live-consent-toggle')),
-          findsNothing,
-        );
-
-        await Scrollable.ensureVisible(
-          tester.element(find.byKey(const ValueKey<String>('study-start-button'))),
-          alignment: 0.4,
-          duration: Duration.zero,
-        );
-        await tester.tap(find.byKey(const ValueKey<String>('study-start-button')));
-        await tester.pumpAndSettle();
-
-        expect(
-          find.byKey(const ValueKey<String>('study-deep-silent-pill')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey<String>('study-ai-companion-label')),
-          findsOneWidget,
-        );
-        expect(find.textContaining('chỉ trả chữ khi hỏi'), findsOneWidget);
+        studyVm.setRoomMode(StudyRoomMode.withAi);
+        studyVm.setCadence(StudyCadence.deepSilent);
+        await studyVm.startSession();
+        expect(studyVm.activeSnapshot!.roomMode, StudyRoomMode.withAi);
+        expect(studyVm.activeSnapshot!.cadence, StudyCadence.deepSilent);
       },
     );
   });

@@ -24,7 +24,6 @@ import 'package:mindclock_app/ui/features/guest_shell/views/mindclock_shell_scre
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
 import 'package:mindclock_app/ui/features/study_focus/view_models/study_focus_view_model.dart';
 import 'package:mindclock_app/ui/features/study_focus/view_models/study_room_session_view_model.dart';
-import 'package:mindclock_app/ui/features/study_focus/views/study_space_screen.dart';
 
 class _NoopCameraGateway implements CameraCaptureGateway {
   @override
@@ -166,27 +165,6 @@ void main() {
       addTearDown(studyVm.dispose);
 
       final _LifecycleFakeRepo repo = _LifecycleFakeRepo();
-      StudyRoomDetail? cachedRoom = _makeRoom(status: 'closed');
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: MindClockTheme.buildThemeData(),
-          home: StudySpaceScreen(
-            guestViewModel: guestVm,
-            studyViewModel: studyVm,
-            communityRepository: repo,
-            initialRoom: cachedRoom,
-            onRoomChanged: (StudyRoomDetail? r) => cachedRoom = r,
-            onClose: () {},
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Không được mở lưới phòng đã đóng; callback dọn cachedRoom về null, đồng hồ cá nhân vẫn chạy
-      expect(find.byKey(const ValueKey<String>('meet-study-room-panel')), findsNothing);
-      expect(cachedRoom, isNull);
-      expect(find.byKey(const ValueKey<String>('study-timer-clock')), findsOneWidget);
 
       // Kiểm tra MindClockShellScreen khi resume sau khi phòng bị đóng trên server (404)
       await tester.pumpWidget(
@@ -209,6 +187,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey<String>('meet-study-room-panel')), findsNothing);
+      expect(studyVm.hasOngoingSession, isTrue);
     },
   );
 

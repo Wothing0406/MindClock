@@ -23,13 +23,11 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../../arena/view_models/solo_arena_view_model.dart';
-import '../../arena/views/arena_screen.dart';
 import '../../cafe/views/cafe_hub_screen.dart';
 import '../../community/views/floating_mini_pet_overlay.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
 import '../../study_focus/views/study_community_sheet.dart';
-import '../../study_focus/views/study_space_screen.dart';
 import '../view_models/guest_workspace_view_model.dart';
 import 'alarm_config_screen.dart';
 import 'alarm_ring_screen.dart';
@@ -49,8 +47,6 @@ enum _GuestFlowStage {
   mainTabs,
   alarmConfig,
   timetableProfile,
-  studySpace,
-  arena,
 }
 
 /// Khung điều hướng chính 3 tab (Hôm nay, Quán Cafe, Tôi) theo `V2-01`.
@@ -84,7 +80,6 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
     with WidgetsBindingObserver {
   _GuestFlowStage _stage = _GuestFlowStage.welcome;
   int _selectedTabIndex = 0;
-  int _studyReturnTabIndex = 0;
   StudyRoomDetail? _joinedCommunityRoom;
   String? _roomOwnerScope;
   AlarmConfig? _editingAlarm;
@@ -669,62 +664,6 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
           },
         );
 
-      case _GuestFlowStage.studySpace:
-        final StudyFocusViewModel? studyVm = widget.studyViewModel;
-        if (studyVm == null) {
-          return Scaffold(
-            backgroundColor: mc.paper,
-            body: Center(
-              child: Text('Không gian học chưa được khởi tạo.',
-                  style: mc.bodyStyle),
-            ),
-          );
-        }
-        return StudySpaceScreen(
-          key: ValueKey(
-              'study-space-${widget.personalViewModel.authSession.ownerScopeKey}'),
-          guestViewModel: widget.viewModel,
-          studyViewModel: studyVm,
-          communityRepository: widget.communityRepository,
-          initialRoom: _joinedCommunityRoom,
-          onRoomChanged: (room) => _joinedCommunityRoom = room,
-          mediaPickerGateway:
-              widget.mediaPickerGateway ?? MethodChannelMediaPickerGateway(),
-          backLabelVi: _studyReturnTabIndex == 1
-              ? 'Về Quán Cafe'
-              : (_studyReturnTabIndex == 2 ? 'Về Tôi' : 'Về Hôm nay'),
-          onClose: () {
-            setState(() {
-              _stage = _GuestFlowStage.mainTabs;
-              _selectedTabIndex = _studyReturnTabIndex;
-            });
-          },
-        );
-
-      case _GuestFlowStage.arena:
-        final SoloArenaViewModel? arenaVm = widget.arenaViewModel;
-        if (arenaVm == null) {
-          return Scaffold(
-            backgroundColor: mc.paper,
-            body: Center(
-              child: Text('Đấu trường chưa được khởi tạo.', style: mc.bodyStyle),
-            ),
-          );
-        }
-        return ArenaScreen(
-          guestViewModel: widget.viewModel,
-          arenaViewModel: arenaVm,
-          pvpGateway: widget.pvpGateway,
-          currentUserId: widget.personalViewModel.authSession.uid,
-          cafeCharacterId: widget.viewModel.cafeSettings.cafeCharacterId,
-          onClose: () {
-            setState(() {
-              _stage = _GuestFlowStage.mainTabs;
-              _selectedTabIndex = 1;
-            });
-          },
-        );
-
       case _GuestFlowStage.mainTabs:
         final int safeTabIndex = _selectedTabIndex.clamp(0, 2);
         final Widget body;
@@ -737,14 +676,9 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               cafeNpcGateway: widget.cafeNpcGateway,
               mediaPickerGateway: widget.mediaPickerGateway,
               gradeLevel: widget.viewModel.profile.gradeLevel,
-              isAuthenticated: widget.personalViewModel.authSession.isAuthenticated,
+              isAuthenticated:
+                  widget.personalViewModel.authSession.isAuthenticated,
               onUpdateCafeSettings: widget.viewModel.saveCafeSettings,
-              onOpenStudySpace: widget.studyViewModel != null
-                  ? () => setState(() {
-                        _studyReturnTabIndex = 1;
-                        _stage = _GuestFlowStage.studySpace;
-                      })
-                  : null,
               onOpenFriendRooms: widget.studyViewModel != null
                   ? () async {
                       final StudyRoomDetail? joined =
@@ -755,16 +689,9 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                         currentProfile: widget.viewModel.profile,
                       );
                       if (joined != null && mounted) {
-                        setState(() {
-                          _joinedCommunityRoom = joined;
-                          _studyReturnTabIndex = 1;
-                          _stage = _GuestFlowStage.studySpace;
-                        });
+                        setState(() => _joinedCommunityRoom = joined);
                       }
                     }
-                  : null,
-              onOpenArena: widget.arenaViewModel != null
-                  ? () => setState(() => _stage = _GuestFlowStage.arena)
                   : null,
               onOpenSettingsTab: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -796,8 +723,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               onRoomJoined: (room) {
                 setState(() {
                   _joinedCommunityRoom = room;
-                  _studyReturnTabIndex = 2;
-                  _stage = _GuestFlowStage.studySpace;
+                  _selectedTabIndex = 1;
                 });
               },
               mediaPickerGateway: widget.mediaPickerGateway ??
@@ -879,12 +805,9 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               onOpenTimetableAndProfile: () {
                 setState(() => _stage = _GuestFlowStage.timetableProfile);
               },
-              onOpenStudySpace: widget.studyViewModel != null
-                  ? () => setState(() {
-                        _studyReturnTabIndex = 0;
-                        _stage = _GuestFlowStage.studySpace;
-                      })
-                  : null,
+              onOpenStudySpace: () {
+                setState(() => _selectedTabIndex = 1);
+              },
             );
         }
 

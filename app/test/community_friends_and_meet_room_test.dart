@@ -9,10 +9,13 @@ import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/study_focus_bridge.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/core/widgets/mindclock_cards.dart';
+import 'package:mindclock_app/data/debug/debug_fixture_cafe_npc_gateway.dart';
+import 'package:mindclock_app/domain/models/community_models.dart';
+import 'package:mindclock_app/domain/models/guest_workspace.dart';
+import 'package:mindclock_app/ui/features/cafe/views/cafe_hub_screen.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/study_focus/view_models/study_focus_view_model.dart';
 import 'package:mindclock_app/ui/features/study_focus/views/study_community_sheet.dart';
-import 'package:mindclock_app/ui/features/study_focus/views/study_space_screen.dart';
 
 void main() {
   testWidgets(
@@ -48,6 +51,7 @@ void main() {
       final DebugFixtureCommunityRepository communityRepo =
           DebugFixtureCommunityRepository();
 
+      StudyRoomDetail? joinedRoom;
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(
@@ -57,30 +61,53 @@ void main() {
           ),
           child: MaterialApp(
             theme: MindClockTheme.buildThemeData(),
-            home: StudySpaceScreen(
-              guestViewModel: guestVm,
-              studyViewModel: studyVm,
-              communityRepository: communityRepo,
-              onClose: () {},
+            home: StatefulBuilder(
+              builder: (BuildContext ctx, StateSetter setLocal) => Scaffold(
+                body: joinedRoom != null
+                    ? SingleChildScrollView(
+                        child: MeetStudyRoomGrid(
+                          room: joinedRoom!,
+                          repository: communityRepo,
+                          controlsEnabled: true,
+                          mediaAvailable: false,
+                          animateAi: false,
+                          onToggleMic: () {},
+                          onToggleCam: () {},
+                          onToggleAi: () {},
+                          onLeaveRoom: () => setLocal(() => joinedRoom = null),
+                        ),
+                      )
+                    : CafeHubScreen(
+                        workspaceViewModel: guestVm,
+                        studyViewModel: studyVm,
+                        cafeSettings: const CafeGraphicsSettings(),
+                        cafeNpcGateway: const DebugFixtureCafeNpcGateway(),
+                        onUpdateCafeSettings: (_) {},
+                        onOpenFriendRooms: () async {
+                          final StudyRoomDetail? r =
+                              await showStudyCommunityHub(
+                            context: ctx,
+                            repository: communityRepo,
+                            currentProfile: guestVm.profile,
+                          );
+                          if (r != null) {
+                            setLocal(() => joinedRoom = r);
+                          }
+                        },
+                      ),
+              ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      // 1. Chọn nhánh Học cùng bạn -> Mở sảnh phòng học cùng bạn
+      // 1. Mở sảnh phòng học bạn bè trực tiếp từ Game Cafe
       await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('study-mode-friends')),
+        find.byKey(const ValueKey<String>('cafe-open-friend-rooms')),
       );
       await tester.tap(
-        find.byKey(const ValueKey<String>('study-mode-friends')),
-      );
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('study-open-community-hub')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('study-open-community-hub')),
+        find.byKey(const ValueKey<String>('cafe-open-friend-rooms')),
       );
       await tester.pumpAndSettle();
       expect(

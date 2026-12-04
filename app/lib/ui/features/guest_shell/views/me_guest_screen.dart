@@ -304,97 +304,108 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: <Widget>[
-                    // Ảnh bìa Quán Cafe Sáng ấm
-                    Container(
-                      width: double.infinity,
-                      height: 132,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: <Color>[mc.primarySoft, mc.sunriseSoft],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                SizedBox(
+                  width: double.infinity,
+                  height: 174,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: <Widget>[
+                      // Ảnh bìa Quán Cafe Sáng ấm
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: 132,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: <Color>[mc.primarySoft, mc.sunriseSoft],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                          ),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: <Widget>[
+                              Opacity(
+                                opacity: 0.36,
+                                child: Image.asset(
+                                  'assets/cafe_v2/maps/cafe-main.png',
+                                  fit: BoxFit.cover,
+                                  filterQuality: FilterQuality.none,
+                                  errorBuilder: (_, __, ___) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                              Positioned(
+                                top: 10,
+                                right: 12,
+                                child: MindClockStatusPill(
+                                  key: const ValueKey<String>(
+                                      'me-season-rank-pill'),
+                                  label: rankLabel,
+                                  accentWarm: true,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: <Widget>[
-                          Opacity(
-                            opacity: 0.36,
-                            child: Image.asset(
-                              'assets/cafe_v2/maps/cafe-main.png',
-                              fit: BoxFit.cover,
-                              filterQuality: FilterQuality.none,
-                              errorBuilder: (_, __, ___) =>
-                                  const SizedBox.shrink(),
-                            ),
-                          ),
-                          Positioned(
-                            top: 10,
-                            right: 12,
-                            child: MindClockStatusPill(
-                              key: const ValueKey<String>('me-season-rank-pill'),
-                              label: rankLabel,
-                              accentWarm: true,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Avatar lớn + nút máy ảnh nhỏ góc dưới phải
-                    Positioned(
-                      left: mc.space16,
-                      bottom: -42,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: <Widget>[
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: mc.surface,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: rankColor, width: 3.5),
-                            ),
-                            child: MindClockAvatarView(
-                              avatarId: profile.avatarId,
-                              customAvatarPath: profile.customAvatarPath,
-                              size: 86,
-                              selected: true,
-                            ),
-                          ),
-                          Positioned(
-                            right: -2,
-                            bottom: 2,
-                            child: Material(
-                              color: mc.paper,
-                              shape: CircleBorder(
-                                side: BorderSide(color: mc.outline),
+                      // Avatar lớn + nút máy ảnh nhỏ góc dưới phải nằm trọn trong vùng hit-test
+                      Positioned(
+                        left: mc.space16,
+                        bottom: 0,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: <Widget>[
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: mc.surface,
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: rankColor, width: 3.5),
                               ),
-                              child: InkWell(
-                                key: const ValueKey<String>('me-pick-avatar-btn'),
-                                customBorder: const CircleBorder(),
-                                onTap: _pickingAvatar
-                                    ? null
-                                    : _pickAvatarFromDevice,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(7),
-                                  child: Icon(
-                                    Icons.camera_alt_rounded,
-                                    size: 17,
-                                    color: mc.ink,
+                              child: MindClockAvatarView(
+                                avatarId: profile.avatarId,
+                                customAvatarPath: profile.customAvatarPath,
+                                size: 86,
+                                selected: true,
+                              ),
+                            ),
+                            Positioned(
+                              right: -2,
+                              bottom: 2,
+                              child: Material(
+                                color: mc.paper,
+                                shape: CircleBorder(
+                                  side: BorderSide(color: mc.outline),
+                                ),
+                                child: InkWell(
+                                  key: const ValueKey<String>(
+                                      'me-pick-avatar-btn'),
+                                  customBorder: const CircleBorder(),
+                                  onTap: _pickingAvatar
+                                      ? null
+                                      : _pickAvatarFromDevice,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(7),
+                                    child: Icon(
+                                      Icons.camera_alt_rounded,
+                                      size: 17,
+                                      color: mc.ink,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 50),
+                const SizedBox(height: 8),
 
                 // Tên, Bio học tập & 2 nút hành động ngang chuẩn FB
                 Padding(
@@ -436,12 +447,28 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                         style: mc.captionStyle,
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        profile.goalLabel.isNotEmpty
-                            ? '🎯 ${profile.goalLabel}'
-                            : '🎯 Dậy đúng giờ mỗi sáng & chinh phục kỳ thi THPT',
-                        key: const ValueKey<String>('me-profile-goal'),
-                        style: mc.bodyStyle,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Icon(
+                              Icons.flag_rounded,
+                              size: 17,
+                              color: mc.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              profile.goalLabel.isNotEmpty
+                                  ? profile.goalLabel
+                                  : 'Dậy đúng giờ mỗi sáng & chinh phục kỳ thi THPT',
+                              key: const ValueKey<String>('me-profile-goal'),
+                              style: mc.bodyStyle,
+                            ),
+                          ),
+                        ],
                       ),
                       if (_avatarFeedbackVi != null) ...<Widget>[
                         const SizedBox(height: 6),

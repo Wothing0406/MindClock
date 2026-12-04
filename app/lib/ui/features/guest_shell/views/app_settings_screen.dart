@@ -250,7 +250,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                             'settings-theme-light'),
                                         selected: !cafeSettings.darkThemeEnabled,
                                         selectedColor: mc.primarySoft,
-                                        label: Text('☀ Sáng ấm (Khuyên dùng)',
+                                        avatar: Icon(
+                                          Icons.wb_sunny_rounded,
+                                          size: 16,
+                                          color: mc.sunrise,
+                                        ),
+                                        label: Text('Sáng ấm (Khuyên dùng)',
                                             style: mc.chipLabelStyle),
                                         onSelected: (_) => vm.saveCafeSettings(
                                           cafeSettings.copyWith(
@@ -262,7 +267,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                             'settings-theme-dark'),
                                         selected: cafeSettings.darkThemeEnabled,
                                         selectedColor: mc.primarySoft,
-                                        label: Text('🌙 Chế độ tối',
+                                        avatar: Icon(
+                                          Icons.nightlight_round,
+                                          size: 15,
+                                          color: mc.primary,
+                                        ),
+                                        label: Text('Chế độ tối',
                                             style: mc.chipLabelStyle),
                                         onSelected: (_) => vm.saveCafeSettings(
                                           cafeSettings.copyWith(

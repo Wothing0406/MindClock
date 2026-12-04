@@ -6,18 +6,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
+import '../../../../data/repositories/local_study_focus_repository.dart';
+import '../../../../data/services/local_key_value_store.dart';
 import '../../../../domain/cafe/cafe_asset_cache_service.dart';
 import '../../../../domain/cafe/cafe_map_spec.dart';
 import '../../../../domain/cafe/cafe_movement_engine.dart';
 import '../../../../domain/cafe/cafe_playable_roster.dart' hide CafeBossSpec;
 import '../../../../domain/models/cafe_npc_models.dart';
+import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
+import '../../../../domain/models/study_focus_models.dart';
+import '../../../../domain/models/subject_catalog.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../../domain/services/cafe_realtime_dialogue_service.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
+import '../../../../domain/services/study_focus_bridge.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import '../../guest_shell/view_models/guest_workspace_view_model.dart';
+import '../../study_focus/view_models/study_focus_view_model.dart';
 import 'cafe_in_game_overlays.dart';
 import 'cafe_npc_dialogue_sheet.dart';
 
@@ -29,6 +37,8 @@ class CafePlayableStageCard extends StatefulWidget {
     super.key,
     required this.cafeSettings,
     required this.npcGateway,
+    this.workspaceViewModel,
+    this.studyViewModel,
     this.mediaPickerGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
@@ -36,6 +46,7 @@ class CafePlayableStageCard extends StatefulWidget {
     this.immersiveLandscape = false,
     this.coins,
     this.onOpenQuests,
+    this.onOpenFriendRooms,
     this.onOpenArena,
     this.onOpenGameSettings,
     this.onExitLandscape,
@@ -43,6 +54,8 @@ class CafePlayableStageCard extends StatefulWidget {
 
   final CafeGraphicsSettings cafeSettings;
   final CafeNpcGateway npcGateway;
+  final GuestWorkspaceViewModel? workspaceViewModel;
+  final StudyFocusViewModel? studyViewModel;
   final MediaPickerGateway? mediaPickerGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
@@ -50,6 +63,7 @@ class CafePlayableStageCard extends StatefulWidget {
   final bool immersiveLandscape;
   final int? coins;
   final VoidCallback? onOpenQuests;
+  final VoidCallback? onOpenFriendRooms;
   final VoidCallback? onOpenArena;
   final VoidCallback? onOpenGameSettings;
   final VoidCallback? onExitLandscape;
@@ -78,13 +92,25 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   Timer? _npcIdleTimer;
   String _roomClockTheme = 'alarm_teal';
   String _roomSubjectCode = 'TOAN';
-  String _roomGoalVi = 'Hoàn thành 10 câu trọng tâm';
+  String _roomGoalVi = 'Hoàn thành bài trọng tâm';
   int _roomDurationMins = 25;
-  int _roomSecondsLeft = 25 * 60;
-  bool _roomTimerRunning = false;
-  Timer? _roomClockTimer;
+  late final StudyFocusViewModel _fallbackStudyVm;
+  bool _showMiniPadOverlay = false;
   int _groupEventWave = 0;
   int _groupCheers = 0;
+
+  StudyFocusViewModel get _studyVm => widget.studyViewModel ?? _fallbackStudyVm;
+
+  bool get _hasActiveBurnSession => _studyVm.activeSnapshot != null;
+
+  bool get _isBurnClockTicking {
+    final StudyFocusSessionSnapshot? s = _studyVm.activeSnapshot;
+    return s != null &&
+        s.status == StudyFocusStatus.running &&
+        !s.commitmentAwaitingResume;
+  }
+
+  int get _effectiveBurnSeconds => _studyVm.displayClockSeconds;
 
   // RPG Engine state (parity with Web portal.js)
   bool _followCamEnabled = false;
@@ -147,9 +173,19 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   @override
   void initState() {
     super.initState();
+    _fallbackStudyVm = StudyFocusViewModel(
+      repository: LocalStudyFocusRepository(store: InMemoryKeyValueStore()),
+      bridge: const UnboundStudyFocusBridge(),
+      enablePeriodicTicker: !widget.cafeSettings.reduceMotion,
+    );
+    unawaited(_fallbackStudyVm.initialize());
     _followCamEnabled = widget.immersiveLandscape;
     _localCoins = widget.coins ?? 60;
     _spawnAt('cafe-main', 'cafe-entrance');
+    if (_hasActiveBurnSession) {
+      _isSitting = true;
+      _seatActorAtStudyDesk();
+    }
     unawaited(_loadNpcs());
     if (!widget.cafeSettings.reduceMotion) {
       _npcIdleTimer = Timer.periodic(
@@ -173,10 +209,10 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   void dispose() {
     _holdTimer?.cancel();
     _autoWalkTimer?.cancel();
-    _roomClockTimer?.cancel();
     _npcIdleTimer?.cancel();
     _fxTimer?.cancel();
     _vsLoadingTimer?.cancel();
+    _fallbackStudyVm.dispose();
     _keyboardFocusNode.dispose();
     CafeAssetCacheService.instance
         .cleanSessionCache(tag: CafeAssetCacheService.tagCafeMap);
@@ -293,8 +329,19 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
         _triggerFxBurst('slash_teal', normX: 0.72, normY: 0.48);
         if (_bossHp <= 0) {
           _stageVictoryResult = true;
-          final int reward = (16 + _bossStageLevel * 4);
+          final int reward = 16 + _bossStageLevel * 4;
           _localCoins += reward;
+          if (widget.workspaceViewModel != null) {
+            unawaited(
+              widget.workspaceViewModel!.recordPactOutcome(
+                mode: CafePactMode.deep60,
+                rewardCoins: reward,
+                reasonVi: 'Vượt Ải Boss $_bossStageLevel (${boss.bossNameVi})',
+                nextEmotion: CafeCharacterEmotion.happy,
+                countDailyPact: false,
+              ),
+            );
+          }
           _triggerFxBurst('victory_burst', normX: 0.72, normY: 0.45);
         }
       } else {
@@ -314,10 +361,24 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   }
 
   void _openBaristaOrderModal() {
+    final int availableCoins =
+        widget.workspaceViewModel?.cafeEconomy.cafeCoins ??
+            widget.coins ??
+            _localCoins;
     showCafeBaristaMenuModal(
       context: context,
-      currentCoins: widget.coins ?? _localCoins,
+      currentCoins: availableCoins,
       onOrderItem: (CafeMenuItemSpec item) {
+        if (widget.workspaceViewModel != null) {
+          unawaited(
+            widget.workspaceViewModel!.spendCafeCoins(
+              cost: item.priceCoins,
+              reasonVi: 'Gọi món ${item.nameVi} tại Quầy Barista',
+              nextEmotion: CafeCharacterEmotion.happy,
+              category: 'barista',
+            ),
+          );
+        }
         setState(() {
           _servedDrinkId = item.id;
           _localCoins = math.max(0, _localCoins - item.priceCoins);
@@ -339,33 +400,132 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   }
 
   String _deskClockFrameName() {
-    if (_roomTimerRunning && _roomSecondsLeft <= 10) {
-      return _roomSecondsLeft.isEven ? 'ring-l' : 'ring-r';
+    final int secs = _effectiveBurnSeconds;
+    final bool running = _isBurnClockTicking;
+    if (running && secs <= 10) {
+      return secs.isEven ? 'ring-l' : 'ring-r';
     }
-    if (_roomTimerRunning) {
-      return _roomSecondsLeft.isEven ? 'tick-12' : 'tick-3';
+    if (running) {
+      return secs.isEven ? 'tick-12' : 'tick-3';
     }
     return 'tick-12';
   }
 
-  void _setRoomTimerRunning(bool run) {
-    _roomClockTimer?.cancel();
-    _roomClockTimer = null;
-    setState(() => _roomTimerRunning = run);
-    if (!run) return;
-    _roomClockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      if (_roomSecondsLeft <= 1) {
-        _roomClockTimer?.cancel();
-        _roomClockTimer = null;
-        setState(() {
-          _roomSecondsLeft = 0;
-          _roomTimerRunning = false;
-        });
-        return;
-      }
-      setState(() => _roomSecondsLeft -= 1);
+  Future<void> _startRealBurnClock({
+    int? minutes,
+    String? subjectCode,
+    String? goalVi,
+  }) async {
+    final int resolvedMins = minutes ?? _roomDurationMins;
+    final String resolvedSubj = subjectCode ?? _roomSubjectCode;
+    final String resolvedGoal = (goalVi != null && goalVi.trim().isNotEmpty)
+        ? goalVi.trim()
+        : '${SubjectCatalog.nameFor(resolvedSubj)} · $_roomGoalVi';
+    _studyVm.setDurationMinutes(resolvedMins);
+    _studyVm.setDraftSubjectCode(resolvedSubj);
+    await _studyVm.startSession(
+      overrideTaskTitle: resolvedGoal,
+      overrideSubjectCode: resolvedSubj,
+    );
+    final StudyFocusSessionSnapshot? started = _studyVm.activeSnapshot;
+    if (started != null && widget.workspaceViewModel != null) {
+      unawaited(
+        widget.workspaceViewModel!.recordStudyRoomCheckin(
+          sessionId: started.sessionId,
+          durationMinutes: resolvedMins,
+        ),
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _roomDurationMins = resolvedMins;
+      _roomSubjectCode = resolvedSubj;
+      _isSitting = true;
+      _seatActorAtStudyDesk();
+      _portalBannerVi =
+          'Đang ngồi bàn đốt đồng hồ ${resolvedMins}p (${SubjectCatalog.nameFor(resolvedSubj)})!';
     });
+    _triggerFxBurst('focus_halo');
+  }
+
+  void _seatActorAtStudyDesk() {
+    if (_currentMap.id == 'solo-study-room') {
+      _actor = _actor.copyWith(
+        x: _currentMap.width * 0.50,
+        y: _currentMap.height * 0.49,
+        facing: 'south',
+        animState: 'idle',
+      );
+    } else if (_currentMap.id == 'group-study-room') {
+      _actor = _actor.copyWith(
+        x: _currentMap.width * 0.44,
+        y: _currentMap.height * 0.56,
+        facing: 'south',
+        animState: 'idle',
+      );
+    } else if (_currentMap.id == 'cafe-main' &&
+        (_actor.y > 240 || _actor.x < 145)) {
+      _actor = _actor.copyWith(
+        x: 214,
+        y: 204,
+        facing: 'south',
+        animState: 'idle',
+      );
+    }
+  }
+
+  Future<void> _toggleRealBurnClockPauseResume() async {
+    if (!_hasActiveBurnSession) {
+      await _startRealBurnClock();
+      return;
+    }
+    if (_isBurnClockTicking) {
+      await _studyVm.pauseSession();
+    } else {
+      await _studyVm.resumeSession();
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _finishRealBurnClockAndClaimCoins() async {
+    final StudyFocusSessionSnapshot? snap = _studyVm.activeSnapshot;
+    if (snap == null) return;
+    final int secsLeft = _effectiveBurnSeconds;
+    final bool completedFull =
+        secsLeft <= 0 || snap.status == StudyFocusStatus.completed;
+    final int focusedSec = snap.inAppFocusSecondsAt(_studyVm.currentTime);
+    if (snap.status.isOngoing) {
+      await _studyVm.finishSession(early: !completedFull);
+    }
+    final StudyFocusRecord? saved = await _studyVm.saveFinishedSession();
+    final int effectiveFocusSec = saved?.inAppFocusSeconds ?? focusedSec;
+    final int rewardCoins = completedFull
+        ? snap.durationMinutes
+        : (effectiveFocusSec >= 60 ? math.max(2, effectiveFocusSec ~/ 60) : 0);
+    if (rewardCoins > 0 && widget.workspaceViewModel != null) {
+      await widget.workspaceViewModel!.recordPactOutcome(
+        mode: CafePactMode.deep60,
+        rewardCoins: rewardCoins,
+        reasonVi:
+            'Đốt giờ tại bàn học (${snap.subjectCode ?? _roomSubjectCode})',
+        nextEmotion: CafeCharacterEmotion.happy,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _isSitting = false;
+      if (rewardCoins > 0) {
+        _localCoins += rewardCoins;
+        _portalBannerVi =
+            'Hoàn thành phiên đốt giờ! +$rewardCoins Xu Cafe · Ghé Quầy Barista hoặc Sân Boss nhé!';
+      } else {
+        _portalBannerVi =
+            'Đã dừng đồng hồ (cần ngồi học tối thiểu 1 phút để tích Xu Cafe).';
+      }
+    });
+    if (rewardCoins > 0) {
+      _triggerFxBurst('victory_burst');
+    }
   }
 
   Future<void> _enterMapWithSetup(
@@ -382,26 +542,42 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     final bool isStudyRoom =
         mapId == 'solo-study-room' || mapId == 'group-study-room';
 
-    if (isStudyRoom && _currentMap.id != mapId) {
+    if (isStudyRoom && _currentMap.id != mapId && !_hasActiveBurnSession) {
       final bool? startImmediately =
           await _showStudyRoomSetupSheet(targetMapId: mapId);
       if (!mounted || startImmediately == null) return;
       setState(() {
-        _portalBannerVi = bannerVi ?? 'Đã chuẩn bị xong · Chúc bạn học tốt!';
+        _portalBannerVi = bannerVi ?? 'Đã vào bàn học · Bắt đầu tập trung!';
         _spawnAt(mapId, resolvedSpawn, portalLatchId: portalLatchId);
-        _roomSecondsLeft = _roomDurationMins * 60;
+        _isSitting = startImmediately;
       });
-      _setRoomTimerRunning(startImmediately);
+      if (startImmediately) {
+        await _startRealBurnClock(
+          minutes: _roomDurationMins,
+          subjectCode: _roomSubjectCode,
+          goalVi: _roomGoalVi,
+        );
+      } else {
+        _studyVm.setDurationMinutes(_roomDurationMins);
+        _studyVm.setDraftSubjectCode(_roomSubjectCode);
+      }
       return;
     }
 
-    if (!isStudyRoom && _roomTimerRunning) {
-      _setRoomTimerRunning(false);
-    }
     setState(() {
-      _isSitting = false;
+      _isSitting = _hasActiveBurnSession && mapId != 'boss-arena';
       _portalBannerVi = bannerVi;
       _spawnAt(mapId, resolvedSpawn, portalLatchId: portalLatchId);
+      if (mapId == 'boss-arena') {
+        _actor = _actor.copyWith(
+          x: _currentMap.width * 0.30,
+          y: _currentMap.height * 0.54,
+          facing: 'east',
+          animState: 'idle',
+        );
+      } else if (_isSitting) {
+        _seatActorAtStudyDesk();
+      }
     });
     if (mapId == 'boss-arena') {
       _startBossStage(stage: _bossStageLevel, subjectCode: _bossSubjectCode);
@@ -1328,13 +1504,20 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     entries.sort((a, b) => a.depthY.compareTo(b.depthY));
     final List<Widget> widgets = entries.map((e) => e.widget).toList();
     if (_currentMap.id == 'solo-study-room' ||
-        _currentMap.id == 'group-study-room') {
-      final double cx =
-          (_currentMap.id == 'solo-study-room' ? 0.50 : 0.505) *
-              stageSize.width;
-      final double cy =
-          (_currentMap.id == 'solo-study-room' ? 0.39 : 0.56) *
-              stageSize.height;
+        _currentMap.id == 'group-study-room' ||
+        (_currentMap.id == 'cafe-main' && (_hasActiveBurnSession || _isSitting))) {
+      final double cx = (_currentMap.id == 'solo-study-room'
+              ? 0.50
+              : (_currentMap.id == 'group-study-room'
+                  ? 0.505
+                  : (_actor.x / _currentMap.width + 0.05).clamp(0.15, 0.85))) *
+          stageSize.width;
+      final double cy = (_currentMap.id == 'solo-study-room'
+              ? 0.39
+              : (_currentMap.id == 'group-study-room'
+                  ? 0.56
+                  : (_actor.y / _currentMap.height - 0.04).clamp(0.20, 0.85))) *
+          stageSize.height;
       widgets.add(
         Positioned(
           left: cx - 14,
@@ -1493,6 +1676,9 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                   autoWalkTarget: _autoWalkTarget,
                                   showHitboxes: _showHitboxes,
                                   theme: mc,
+                                  defaultFontFamily: DefaultTextStyle.of(
+                                    context,
+                                  ).style.fontFamily,
                                 ),
                                 child: const SizedBox.expand(),
                               ),
@@ -1568,17 +1754,17 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               nearbyNpc,
             ),
           ),
-          // HUD RPG trên đỉnh gọn sạch
+          // HUD RPG trên đỉnh gọn sạch tông gỗ tối
           Positioned(
             top: 8,
             left: 10,
             right: 10,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: mc.surface.withValues(alpha: 0.92),
+                color: const Color(0xDC221A14),
                 borderRadius: BorderRadius.circular(mc.radiusControl),
-                border: Border.all(color: mc.outline),
+                border: Border.all(color: const Color(0xFF8D6B46)),
               ),
               child: Row(
                 children: <Widget>[
@@ -1590,19 +1776,25 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                           ClipOval(
                             child: Image.asset(
                               activeHero.portraitAssetPath,
-                              width: 28,
-                              height: 28,
+                              width: 26,
+                              height: 26,
                               fit: BoxFit.contain,
                               filterQuality: FilterQuality.none,
                               errorBuilder: (_, __, ___) => MindClockIcon(
                                 MindClockIconKind.user,
-                                color: mc.primary,
+                                color: mc.sunrise,
                                 size: 18,
                               ),
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(avatarName, style: mc.chipLabelStyle),
+                          Text(
+                            avatarName,
+                            style: mc.chipLabelStyle.copyWith(
+                              color: const Color(0xFFFDF6E9),
+                              fontSize: 12,
+                            ),
+                          ),
                           if (widget.coins != null) ...<Widget>[
                             const SizedBox(width: 6),
                             MindClockStatusPill(
@@ -1613,110 +1805,141 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                           const SizedBox(width: 6),
                           ActionChip(
                             key: const ValueKey<String>('cafe-open-barista-btn'),
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                             visualDensity: VisualDensity.compact,
-                            backgroundColor: mc.sunriseSoft,
+                            backgroundColor: const Color(0xFF3A2D23),
                             side: BorderSide(color: mc.sunrise),
-                            label: Text('☕ Menu Order', style: mc.chipLabelStyle),
+                            label: const Text(
+                              'Menu Order',
+                              style: TextStyle(
+                                color: Color(0xFFFDF6E9),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                             onPressed: _openBaristaOrderModal,
                           ),
                           const SizedBox(width: 4),
                           ActionChip(
                             key: const ValueKey<String>('cafe-sit-toggle-btn'),
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                             visualDensity: VisualDensity.compact,
-                            backgroundColor:
-                                _isSitting ? mc.primarySoft : mc.paper,
-                            side: BorderSide(
-                              color: _isSitting ? mc.primary : mc.outline,
-                            ),
+                            backgroundColor: _isSitting
+                                ? mc.sunrise
+                                : const Color(0xFF33271E),
+                            side: const BorderSide(color: Color(0xFF8D6B46)),
                             label: Text(
                               _isSitting ? 'Đứng dậy' : 'Ngồi bàn',
-                              style: mc.chipLabelStyle,
+                              style: TextStyle(
+                                color: _isSitting
+                                    ? const Color(0xFF1F1610)
+                                    : const Color(0xFFFDF6E9),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             onPressed: () {
                               setState(() => _isSitting = !_isSitting);
                               if (_isSitting) _triggerFxBurst('focus_halo');
                             },
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           for (final CafeMapSpec map
                               in CafeMapsCatalog.all.values)
                             Padding(
                               padding: const EdgeInsets.only(right: 4),
                               child: ChoiceChip(
                                 key: ValueKey<String>('cafe-map-tab-${map.id}'),
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
                                 visualDensity: VisualDensity.compact,
                                 selected: _currentMap.id == map.id,
-                                selectedColor: mc.primarySoft,
+                                backgroundColor: const Color(0xFF33271E),
+                                selectedColor: mc.sunrise,
                                 label: Text(
                                   switch (map.id) {
                                     'cafe-main' => 'Sảnh',
-                                    'solo-study-room' => 'Phòng Solo',
-                                    'group-study-room' => 'Phòng Nhóm',
+                                    'solo-study-room' => 'Bàn Đơn',
+                                    'group-study-room' => 'Bàn Nhóm',
                                     'boss-arena' => 'Sân Boss',
                                     _ => map.titleVi,
                                   },
-                                  style: mc.chipLabelStyle,
+                                  style: TextStyle(
+                                    color: _currentMap.id == map.id
+                                        ? const Color(0xFF1F1610)
+                                        : const Color(0xFFFDF6E9),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                                 onSelected: (_) =>
                                     unawaited(_enterMapWithSetup(map.id)),
                               ),
                             ),
-                          if (_currentMap.id == 'solo-study-room' ||
+                          if (_hasActiveBurnSession ||
+                              _currentMap.id == 'solo-study-room' ||
                               _currentMap.id == 'group-study-room') ...<Widget>[
                             const SizedBox(width: 4),
                             ActionChip(
                               key: const ValueKey<String>(
                                   'cafe-inroom-timer-toggle'),
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
                               visualDensity: VisualDensity.compact,
-                              backgroundColor: mc.primarySoft,
+                              backgroundColor: mc.primary,
                               label: Text(
-                                '⏱ ${_formatClockMmSs(_roomSecondsLeft)} · ${_roomTimerRunning ? "Dừng" : "Chạy"}',
-                                style: mc.chipLabelStyle,
+                                '${_formatClockMmSs(_effectiveBurnSeconds)} · ${_isBurnClockTicking ? "Dừng" : "Chạy"}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                               onPressed: () =>
-                                  _setRoomTimerRunning(!_roomTimerRunning),
+                                  unawaited(_toggleRealBurnClockPauseResume()),
                             ),
+                            if (_hasActiveBurnSession) ...<Widget>[
+                              const SizedBox(width: 4),
+                              ActionChip(
+                                key: const ValueKey<String>(
+                                    'cafe-burn-finish-btn'),
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
+                                backgroundColor: mc.sunrise,
+                                label: const Text(
+                                  'Chốt Xu',
+                                  style: TextStyle(
+                                    color: Color(0xFF1F1610),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                onPressed: () => unawaited(
+                                    _finishRealBurnClockAndClaimCoins()),
+                              ),
+                            ],
                             if (_currentMap.id == 'group-study-room') ...<Widget>[
                               const SizedBox(width: 4),
                               ActionChip(
                                 key: const ValueKey<String>(
                                     'cafe-group-mini-event-btn'),
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
                                 visualDensity: VisualDensity.compact,
-                                backgroundColor: mc.sunriseSoft,
-                                label: Text('Trà Sữa $_groupEventWave/3',
-                                    style: mc.chipLabelStyle),
+                                backgroundColor: const Color(0xFF3A2D23),
+                                label: Text(
+                                  'Trà Sữa $_groupEventWave/3',
+                                  style: const TextStyle(
+                                    color: Color(0xFFFDF6E9),
+                                    fontSize: 11,
+                                  ),
+                                ),
                                 onPressed: _showGroupMiniEventSheet,
                               ),
                             ],
-                          ],
-                          if (widget.onOpenQuests != null) ...<Widget>[
-                            const SizedBox(width: 6),
-                            ActionChip(
-                              visualDensity: VisualDensity.compact,
-                              backgroundColor: mc.sunriseSoft,
-                              label: Text('Nhiệm vụ & Order',
-                                  style: mc.chipLabelStyle),
-                              onPressed: widget.onOpenQuests,
-                            ),
-                          ],
-                          if (widget.onOpenArena != null) ...<Widget>[
-                            const SizedBox(width: 4),
-                            ActionChip(
-                              visualDensity: VisualDensity.compact,
-                              backgroundColor: mc.primarySoft,
-                              label:
-                                  Text('Đấu trường', style: mc.chipLabelStyle),
-                              onPressed: widget.onOpenArena,
-                            ),
-                          ],
-                          if (widget.onOpenGameSettings != null) ...<Widget>[
-                            const SizedBox(width: 4),
-                            ActionChip(
-                              visualDensity: VisualDensity.compact,
-                              label: Text('Cài đặt Game',
-                                  style: mc.chipLabelStyle),
-                              onPressed: widget.onOpenGameSettings,
-                            ),
                           ],
                         ],
                       ),
@@ -1726,9 +1949,18 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                     const SizedBox(width: 6),
                     ActionChip(
                       key: const ValueKey<String>('cafe-exit-landscape-btn'),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
-                      backgroundColor: mc.paper,
-                      label: Text('✕ Về App dọc', style: mc.chipLabelStyle),
+                      backgroundColor: const Color(0xFF3A2D23),
+                      side: const BorderSide(color: Color(0xFF8D6B46)),
+                      label: const Text(
+                        'Về App dọc',
+                        style: TextStyle(
+                          color: Color(0xFFFDF6E9),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       onPressed: widget.onExitLandscape,
                     ),
                   ],
@@ -1745,18 +1977,18 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               width: 330,
               child: _buildBossCombatDock(mc),
             ),
-          // Cụm D-pad góc trái dưới chuẩn game ngang di động
+          // Cụm D-pad góc trái dưới tông gỗ tối RPG không che bản đồ
           Positioned(
-            left: 14,
-            bottom: 12,
+            left: 12,
+            bottom: 10,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: mc.surface.withValues(alpha: 0.84),
-                borderRadius: BorderRadius.circular(mc.radiusCard),
-                border: Border.all(color: mc.outline),
+                color: const Color(0xB81C1510),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFF8D6B46)),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(5),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
@@ -1767,7 +1999,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       onHoldStart: () => _startHoldMove(0, -1),
                       onHoldEnd: _stopHoldMove,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 3),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
@@ -1778,7 +2010,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                           onHoldStart: () => _startHoldMove(-1, 0),
                           onHoldEnd: _stopHoldMove,
                         ),
-                        const SizedBox(width: 24),
+                        const SizedBox(width: 14),
                         _DirectionPadButton(
                           key: const ValueKey<String>('cafe-move-right'),
                           label: '→',
@@ -1788,7 +2020,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 3),
                     _DirectionPadButton(
                       key: const ValueKey<String>('cafe-move-down'),
                       label: '↓',
@@ -1851,37 +2083,36 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: <Widget>[
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFB23A48),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    'Ải $_bossStageLevel · ${boss.bossNameVi}: $_bossHp/$_bossMaxHp',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFB23A48),
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  'Bạn: $_playerHp HP · $_playerArmor Giáp · $_playerQi/3 Qi',
+                child: Text(
+                  'Ải $_bossStageLevel · ${boss.bossNameVi}: $_bossHp/$_bossMaxHp',
                   style: const TextStyle(
-                    color: Color(0xFFF4B95F),
+                    color: Colors.white,
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              ],
-            ),
+              ),
+              Text(
+                'Bạn: $_playerHp HP · $_playerArmor Giáp · $_playerQi/3 Qi',
+                style: const TextStyle(
+                  color: Color(0xFFF4B95F),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           SingleChildScrollView(
@@ -2002,307 +2233,815 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final MindClockTheme mc = context.mc;
-    final CafePlayableCharacter activeHero =
-        CafePlayableRoster.byId(widget.cafeSettings.cafeCharacterId);
-    final String avatarName = activeHero.nameVi;
-    final CafeNpcActor? nearbyNpc = _lastOutcome.nearbyNpc;
-
-    if (widget.immersiveLandscape) {
-      return _buildImmersiveLandscape(
-        context,
-        mc,
-        activeHero,
-        avatarName,
-        nearbyNpc,
-      );
-    }
-
-    return MindClockCard(
-      key: const ValueKey<String>('cafe-playable-stage-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Wrap(
-            spacing: mc.space8,
-            runSpacing: mc.space8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              Text(_currentMap.titleVi, style: mc.sectionTitleStyle),
-              ActionChip(
-                key: const ValueKey<String>('cafe-open-barista-btn'),
-                visualDensity: VisualDensity.compact,
-                backgroundColor: mc.sunriseSoft,
-                side: BorderSide(color: mc.sunrise),
-                label: Text('☕ Menu Order', style: mc.chipLabelStyle),
-                onPressed: _openBaristaOrderModal,
-              ),
-              ActionChip(
-                key: const ValueKey<String>('cafe-sit-toggle-btn'),
-                visualDensity: VisualDensity.compact,
-                backgroundColor: _isSitting ? mc.primarySoft : mc.paper,
-                side: BorderSide(color: _isSitting ? mc.primary : mc.outline),
-                label: Text(
-                  _isSitting ? 'Đứng dậy' : 'Ngồi bàn',
-                  style: mc.chipLabelStyle,
-                ),
-                onPressed: () {
-                  setState(() => _isSitting = !_isSitting);
-                  if (_isSitting) _triggerFxBurst('focus_halo');
-                },
-              ),
-              ActionChip(
-                key: const ValueKey<String>('cafe-cam-toggle-btn'),
-                visualDensity: VisualDensity.compact,
-                backgroundColor: _followCamEnabled ? mc.primarySoft : mc.paper,
-                side: BorderSide(
-                  color: _followCamEnabled ? mc.primary : mc.outline,
-                ),
-                label: Text(
-                  _followCamEnabled ? 'Cam RPG: Bật' : 'Cam RPG: Toàn cảnh',
-                  style: mc.chipLabelStyle,
-                ),
-                onPressed: () =>
-                    setState(() => _followCamEnabled = !_followCamEnabled),
-              ),
-              if (kDebugMode)
-                ActionChip(
-                  key: const ValueKey<String>('cafe-toggle-hitboxes'),
-                  backgroundColor:
-                      _showHitboxes ? mc.sunriseSoft : mc.paper,
-                  side: BorderSide(
-                    color: _showHitboxes ? mc.sunrise : mc.outline,
+  Future<void> _showMentorPickerSheet() {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF231B16),
+      isScrollControlled: true,
+      builder: (BuildContext ctx) {
+        final MindClockTheme mc = ctx.mc;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              key: const ValueKey<String>('cafe-mentor-picker-sheet'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Chọn Cố Vấn AI trong Quán Cafe',
+                  style: mc.sectionTitleStyle.copyWith(
+                    color: const Color(0xFFFDF6E9),
                   ),
-                  label: Text(
-                    _showHitboxes ? 'Hitbox: Bật' : 'Hitbox: Tắt',
-                    style: mc.chipLabelStyle,
-                  ),
-                  onPressed: () {
-                    setState(() => _showHitboxes = !_showHitboxes);
-                  },
                 ),
-            ],
-          ),
-          SizedBox(height: mc.space8),
-          Wrap(
-            spacing: mc.space4,
-            runSpacing: mc.space4,
-            children: <Widget>[
-              for (final CafeMapSpec map in CafeMapsCatalog.all.values)
-                ChoiceChip(
-                  key: ValueKey<String>('cafe-map-tab-${map.id}'),
-                  selected: _currentMap.id == map.id,
-                  selectedColor: mc.primarySoft,
-                  label: Text(
-                    switch (map.id) {
-                      'cafe-main' => 'Sảnh Cafe',
-                      'solo-study-room' => 'Phòng Solo',
-                      'group-study-room' => 'Phòng Nhóm',
-                      'boss-arena' => 'Sân Boss',
-                      _ => map.titleVi,
-                    },
-                    style: mc.chipLabelStyle,
-                  ),
-                  onSelected: (bool _) {
-                    unawaited(_enterMapWithSetup(map.id));
-                  },
+                const SizedBox(height: 4),
+                Text(
+                  'Chạm trực tiếp vào NPC trên bản đồ hoặc chọn nhanh theo môn:',
+                  style: mc.captionStyle.copyWith(color: const Color(0xFFD7C2AA)),
                 ),
-            ],
-          ),
-          SizedBox(height: mc.space12),
-          // Bản đồ 2D với Hitbox chân (Foot-Hitbox), chạm để đi/nói chuyện & kéo tay
-          _buildInteractiveStageCanvas(mc, activeHero, avatarName, nearbyNpc),
-          if (_currentMap.id == 'boss-arena' &&
-              !_vsLoadingActive &&
-              _stageVictoryResult == null) ...<Widget>[
-            SizedBox(height: mc.space8),
-            _buildBossCombatDock(mc),
-          ],
-          if (_currentMap.id == 'solo-study-room' ||
-              _currentMap.id == 'group-study-room') ...<Widget>[
-            SizedBox(height: mc.space8),
-            Container(
-              key: const ValueKey<String>('cafe-inroom-clock-bar'),
-              width: double.infinity,
-              padding: EdgeInsets.all(mc.space8),
-              decoration: BoxDecoration(
-                color: mc.primarySoft,
-                borderRadius: BorderRadius.circular(mc.radiusControl),
-                border: Border.all(color: mc.primary, width: 1.25),
-              ),
-              child: Wrap(
-                spacing: mc.space8,
-                runSpacing: mc.space8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  Image.asset(
-                    'assets/cafe_v2/clocks/$_roomClockTheme/${_deskClockFrameName()}.png',
-                    width: 34,
-                    height: 34,
-                    filterQuality: FilterQuality.none,
-                    errorBuilder: (_, __, ___) => MindClockIcon(
-                      MindClockIconKind.clock,
-                      color: mc.primary,
+                const SizedBox(height: 12),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        for (final CafeNpcProfile npc in _npcCatalog)
+                          ActionChip(
+                            key: ValueKey<String>('cafe-npc-quick-${npc.npcId}'),
+                            backgroundColor: const Color(0xFF33271E),
+                            side: const BorderSide(color: Color(0xFF8D6B46)),
+                            avatar: Image.asset(
+                              CafePlayableRoster.spriteAssetForNpcOrActor(
+                                npc.npcId,
+                              ),
+                              width: 22,
+                              height: 22,
+                              filterQuality: FilterQuality.none,
+                              errorBuilder: (_, __, ___) =>
+                                  const SizedBox.shrink(),
+                            ),
+                            label: Text(
+                              npc.subjectCode == null
+                                  ? npc.name
+                                  : '${npc.name} (${npc.subjectCode})',
+                              style: const TextStyle(
+                                color: Color(0xFFFDF6E9),
+                                fontSize: 12,
+                              ),
+                            ),
+                            onPressed: () {
+                              Navigator.of(ctx).pop();
+                              _openNpcDialogue(npc.npcId);
+                            },
+                          ),
+                      ],
                     ),
                   ),
-                  Column(
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBurnClockDock(MindClockTheme mc, CafeNpcActor? nearbyNpc) {
+    final bool hasActive = _hasActiveBurnSession;
+    final bool inStudyRoom = _currentMap.id == 'solo-study-room' ||
+        _currentMap.id == 'group-study-room';
+    final int secs = _effectiveBurnSeconds;
+    final StudyFocusSessionSnapshot? activeSnap = _studyVm.activeSnapshot;
+    final String activeSubj = activeSnap?.subjectCode ?? _roomSubjectCode;
+    final String subjLabel = SubjectCatalog.nameFor(activeSubj);
+
+    // Khi đang đốt giờ HOẶC đang ở Phòng Solo / Phòng Nhóm -> Hiện Bảng Đồng Hồ Đang Chạy
+    if (hasActive || inStudyRoom) {
+      return Container(
+        key: const ValueKey<String>('cafe-inroom-clock-bar'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF281F19),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: mc.sunrise, width: 1.4),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Image.asset(
+                  'assets/cafe_v2/clocks/$_roomClockTheme/${_deskClockFrameName()}.png',
+                  width: 42,
+                  height: 42,
+                  filterQuality: FilterQuality.none,
+                  errorBuilder: (_, __, ___) => MindClockIcon(
+                    MindClockIconKind.clock,
+                    color: mc.sunrise,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'Đồng hồ phòng học · ${_formatClockMmSs(_roomSecondsLeft)}',
-                        style: mc.sectionTitleStyle,
+                        'Đồng hồ phòng học · ${_formatClockMmSs(secs)}',
+                        key: const ValueKey<String>('cafe-burn-live-clock'),
+                        style: mc.sectionTitleStyle.copyWith(
+                          color: const Color(0xFFFDF6E9),
+                          fontSize: 18,
+                        ),
                       ),
                       Text(
-                        'Mục tiêu: $_roomGoalVi ($_roomSubjectCode)',
-                        style: mc.captionStyle,
+                        hasActive
+                            ? '${_isBurnClockTicking ? "Đang đốt giờ" : "Đang tạm dừng"} · $subjLabel (+${activeSnap!.durationMinutes} Xu)'
+                            : 'Bàn học sẵn sàng · $subjLabel ($_roomDurationMins phút)',
+                        style: mc.captionStyle.copyWith(
+                          color: const Color(0xFFD7C2AA),
+                        ),
                       ),
                     ],
                   ),
+                ),
+              ],
+            ),
+            if (hasActive) ...<Widget>[
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: _studyVm.progressFraction,
+                  minHeight: 6,
+                  backgroundColor: const Color(0xFF3E3026),
+                  valueColor: AlwaysStoppedAnimation<Color>(mc.sunrise),
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                MindClockButton(
+                  key: const ValueKey<String>('cafe-inroom-timer-toggle'),
+                  label: _isBurnClockTicking ? 'Tạm dừng' : 'Bắt đầu đốt giờ',
+                  expand: false,
+                  icon: _isBurnClockTicking
+                      ? MindClockIconKind.pause
+                      : MindClockIconKind.play,
+                  onPressed: () => unawaited(_toggleRealBurnClockPauseResume()),
+                ),
+                if (hasActive)
                   MindClockButton(
-                    key: const ValueKey<String>('cafe-inroom-timer-toggle'),
-                    label: _roomTimerRunning ? 'Tạm dừng' : 'Bắt đầu',
-                    expand: false,
-                    icon: _roomTimerRunning
-                        ? MindClockIconKind.pause
-                        : MindClockIconKind.play,
-                    onPressed: () =>
-                        _setRoomTimerRunning(!_roomTimerRunning),
-                  ),
-                  MindClockButton(
-                    key: const ValueKey<String>('cafe-inroom-setup-btn'),
-                    label: 'Đổi Đồng hồ',
+                    key: const ValueKey<String>('cafe-burn-finish-btn'),
+                    label: secs <= 0
+                        ? 'Nhận +${activeSnap!.durationMinutes} Xu!'
+                        : 'Chốt phiên (+Xu)',
                     expand: false,
                     variant: MindClockButtonVariant.secondary,
+                    icon: MindClockIconKind.check,
                     onPressed: () =>
-                        _showStudyRoomSetupSheet(targetMapId: _currentMap.id),
+                        unawaited(_finishRealBurnClockAndClaimCoins()),
                   ),
-                  if (_currentMap.id == 'group-study-room')
-                    MindClockButton(
-                      key: const ValueKey<String>('cafe-group-mini-event-btn'),
-                      label: 'Mini-Event Nhóm ($_groupEventWave/3)',
-                      expand: false,
-                      variant: MindClockButtonVariant.secondary,
-                      onPressed: _showGroupMiniEventSheet,
+                MindClockButton(
+                  key: const ValueKey<String>('cafe-inroom-setup-btn'),
+                  label: 'Đổi Đồng hồ',
+                  expand: false,
+                  variant: MindClockButtonVariant.secondary,
+                  onPressed: () async {
+                    final bool? runNow = await _showStudyRoomSetupSheet(
+                      targetMapId: inStudyRoom
+                          ? _currentMap.id
+                          : 'solo-study-room',
+                    );
+                    if (runNow == true) {
+                      await _startRealBurnClock(
+                        minutes: _roomDurationMins,
+                        subjectCode: _roomSubjectCode,
+                        goalVi: _roomGoalVi,
+                      );
+                    }
+                  },
+                ),
+                if (_currentMap.id == 'group-study-room')
+                  MindClockButton(
+                    key: const ValueKey<String>('cafe-group-mini-event-btn'),
+                    label: 'Trà Sữa Nhóm ($_groupEventWave/3)',
+                    expand: false,
+                    variant: MindClockButtonVariant.secondary,
+                    onPressed: _showGroupMiniEventSheet,
+                  ),
+                ActionChip(
+                  key: const ValueKey<String>('cafe-open-barista-btn'),
+                  backgroundColor: const Color(0xFF3A2D23),
+                  side: BorderSide(color: mc.sunrise),
+                  label: const Text(
+                    'Gọi Nước',
+                    style: TextStyle(
+                      color: Color(0xFFFDF6E9),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                     ),
-                ],
-              ),
+                  ),
+                  onPressed: _openBaristaOrderModal,
+                ),
+                ActionChip(
+                  key: const ValueKey<String>('cafe-open-mentor-btn'),
+                  backgroundColor: const Color(0xFF3A2D23),
+                  side: const BorderSide(color: Color(0xFF8D6B46)),
+                  label: Text(
+                    nearbyNpc != null ? 'Hỏi ${nearbyNpc.name}' : 'Hỏi AI',
+                    style: const TextStyle(
+                      color: Color(0xFFFDF6E9),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onPressed: () => nearbyNpc != null
+                      ? _openNpcDialogue(nearbyNpc.npcId)
+                      : _showMentorPickerSheet(),
+                ),
+              ],
             ),
           ],
-          if (kDebugMode) ...<Widget>[
-            SizedBox(height: mc.space8),
-            Container(
-              key: const ValueKey<String>('cafe-collision-status'),
-              width: double.infinity,
-              padding: EdgeInsets.all(mc.space8),
-              decoration: BoxDecoration(
-                color: _lastOutcome.isBlocked ? mc.sunriseSoft : mc.primarySoft,
-                borderRadius: BorderRadius.circular(mc.radiusChip),
-                border: Border.all(
-                  color: _lastOutcome.isBlocked ? mc.error : mc.primary,
-                ),
-              ),
-              child: Text(
-                _movementDiagnosticMessage(),
-                style: mc.captionStyle.copyWith(
-                  color: mc.ink,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-          SizedBox(height: mc.space12),
-          // Điều khiển D-pad + nút hỏi NPC đứng gần
+        ),
+      );
+    }
+
+    // Trạng thái chuẩn bị ở Sảnh Cafe: Bảng Đặt Giờ Ngồi Bàn Đốt Giờ Trung Tâm
+    return Container(
+      key: const ValueKey<String>('cafe-burn-clock-dock'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF281F19),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF8D6B46), width: 1.3),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          // Dòng 1: Đồng hồ Pixel + Thời lượng lớn + Môn học (co giãn an toàn ở 320dp chữ 200%)
           Wrap(
-            spacing: mc.space8,
-            runSpacing: mc.space8,
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              _DirectionPadButton(
-                key: const ValueKey<String>('cafe-move-left'),
-                label: '← Trái',
-                onTap: () => _stepMove(-1, 0),
-                onHoldStart: () => _startHoldMove(-1, 0),
-                onHoldEnd: _stopHoldMove,
-              ),
-              _DirectionPadButton(
-                key: const ValueKey<String>('cafe-move-up'),
-                label: '↑ Lên',
-                onTap: () => _stepMove(0, -1),
-                onHoldStart: () => _startHoldMove(0, -1),
-                onHoldEnd: _stopHoldMove,
-              ),
-              _DirectionPadButton(
-                key: const ValueKey<String>('cafe-move-down'),
-                label: '↓ Xuống',
-                onTap: () => _stepMove(0, 1),
-                onHoldStart: () => _startHoldMove(0, 1),
-                onHoldEnd: _stopHoldMove,
-              ),
-              _DirectionPadButton(
-                key: const ValueKey<String>('cafe-move-right'),
-                label: '→ Phải',
-                onTap: () => _stepMove(1, 0),
-                onHoldStart: () => _startHoldMove(1, 0),
-                onHoldEnd: _stopHoldMove,
-              ),
-              if (nearbyNpc != null)
-                MindClockButton(
-                  key: const ValueKey<String>('cafe-ask-nearby-npc'),
-                  label: 'Hỏi ${nearbyNpc.name}',
-                  icon: MindClockIconKind.book,
-                  expand: false,
-                  onPressed: () => _openNpcDialogue(nearbyNpc.npcId),
+              InkWell(
+                key: const ValueKey<String>('cafe-clock-skin-btn'),
+                borderRadius: BorderRadius.circular(10),
+                onTap: () {
+                  final int curIdx = _clockItems
+                      .indexWhere((c) => c.id == _roomClockTheme);
+                  final int nextIdx = (curIdx + 1) % _clockItems.length;
+                  setState(() => _roomClockTheme = _clockItems[nextIdx].id);
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Image.asset(
+                      'assets/cafe_v2/clocks/$_roomClockTheme/tick-12.png',
+                      width: 38,
+                      height: 38,
+                      filterQuality: FilterQuality.none,
+                      errorBuilder: (_, __, ___) => MindClockIcon(
+                        MindClockIconKind.clock,
+                        color: mc.sunrise,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '$_roomDurationMins:00 phút',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: mc.sectionTitleStyle.copyWith(
+                              color: const Color(0xFFFDF6E9),
+                              fontSize: 18,
+                            ),
+                          ),
+                          Text(
+                            'Thưởng +$_roomDurationMins Xu · Đổi đồng hồ',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: mc.captionStyle.copyWith(
+                              color: const Color(0xFFF4B95F),
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              if (_lastOutcome.nearbyInteraction != null &&
-                  widget.onInteractZone != null)
-                MindClockButton(
-                  key: const ValueKey<String>('cafe-interact-zone-button'),
-                  label: 'Mở: ${_lastOutcome.nearbyInteraction!.labelVi}',
-                  icon: MindClockIconKind.sunrise,
-                  variant: MindClockButtonVariant.secondary,
-                  expand: false,
-                  onPressed: () =>
-                      widget.onInteractZone!(_lastOutcome.nearbyInteraction!),
+              ),
+              // Chọn nhanh Môn ôn tập gọn
+              PopupMenuButton<String>(
+                key: const ValueKey<String>('cafe-burn-subject-menu'),
+                color: const Color(0xFF2E231C),
+                onSelected: (String code) =>
+                    setState(() => _roomSubjectCode = code),
+                itemBuilder: (_) => _studySubjects
+                    .map(
+                      (s) => PopupMenuItem<String>(
+                        value: s.code,
+                        child: Text(
+                          s.label,
+                          style: const TextStyle(color: Color(0xFFFDF6E9)),
+                        ),
+                      ),
+                    )
+                    .toList(growable: false),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3A2D23),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: const Color(0xFF8D6B46)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Flexible(
+                        child: Text(
+                          'Môn: $subjLabel',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFFDF6E9),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.arrow_drop_down,
+                        size: 18,
+                        color: Color(0xFFF4B95F),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          // Dòng 2: 4 mốc thời gian đốt giờ (15p · 25p · 45p · 60p)
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: <Widget>[
+              for (final int m in const <int>[15, 25, 45, 60])
+                ChoiceChip(
+                  key: ValueKey<String>('cafe-burn-dur-$m'),
+                  visualDensity: VisualDensity.compact,
+                  selected: _roomDurationMins == m,
+                  backgroundColor: const Color(0xFF362A20),
+                  selectedColor: mc.sunrise,
+                  label: Text(
+                    '$m phút',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: _roomDurationMins == m
+                          ? const Color(0xFF1F1610)
+                          : const Color(0xFFFDF6E9),
+                    ),
+                  ),
+                  onSelected: (_) => setState(() => _roomDurationMins = m),
                 ),
             ],
           ),
-          SizedBox(height: mc.space12),
-          Text(
-            'Hỏi trực tiếp 14 NPC Gemini theo môn THPT/ĐGNL:',
-            style: mc.chipLabelStyle,
-          ),
-          SizedBox(height: mc.space8),
-          Wrap(
-            spacing: mc.space4,
-            runSpacing: mc.space4,
-            children: <Widget>[
-              for (final CafeNpcProfile npc in _npcCatalog)
-                ActionChip(
-                  key: ValueKey<String>('cafe-npc-quick-${npc.npcId}'),
-                  backgroundColor:
-                      nearbyNpc?.npcId == npc.npcId ? mc.sunriseSoft : mc.surface,
-                  side: BorderSide(
-                    color: nearbyNpc?.npcId == npc.npcId
-                        ? mc.sunrise
-                        : mc.outline,
-                  ),
-                  label: Text(
-                    npc.subjectCode == null
-                        ? npc.name
-                        : '${npc.name} (${npc.subjectCode})',
-                    style: mc.captionStyle.copyWith(
-                      color: mc.ink,
-                      fontSize: 12,
+          const SizedBox(height: 10),
+
+          // Dòng 3: Nút Lõi — NGỒI BÀN ĐỐT GIỜ
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              key: const ValueKey<String>('cafe-burn-start-btn'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: mc.primary,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: () => unawaited(_startRealBurnClock()),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  const Icon(Icons.timer_rounded, size: 19),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'NGỒI BÀN ĐỐT GIỜ ($_roomDurationMins PHÚT · +$_roomDurationMins XU)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
-                  onPressed: () => _openNpcDialogue(npc.npcId),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // Dòng 4: 3 hoạt động trong Quán Cafe dùng Xu vừa đốt giờ kiếm được
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: <Widget>[
+              ActionChip(
+                key: const ValueKey<String>('cafe-open-barista-btn'),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: const Color(0xFF3A2D23),
+                side: BorderSide(color: mc.sunrise),
+                label: const Text(
+                  'Order Nước',
+                  style: TextStyle(
+                    color: Color(0xFFFDF6E9),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onPressed: _openBaristaOrderModal,
+              ),
+              ActionChip(
+                key: const ValueKey<String>('cafe-enter-boss-btn'),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: const Color(0xFF3A2D23),
+                side: const BorderSide(color: Color(0xFFB23A48)),
+                label: const Text(
+                  'Đấu Boss',
+                  style: TextStyle(
+                    color: Color(0xFFFDF6E9),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onPressed: () => unawaited(_enterMapWithSetup('boss-arena')),
+              ),
+              ActionChip(
+                key: ValueKey<String>(
+                  nearbyNpc != null
+                      ? 'cafe-ask-nearby-npc'
+                      : 'cafe-open-mentor-btn',
+                ),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: const Color(0xFF3A2D23),
+                side: const BorderSide(color: Color(0xFF8D6B46)),
+                label: Text(
+                  nearbyNpc != null ? 'Hỏi ${nearbyNpc.name}' : 'Hỏi NPC AI',
+                  style: const TextStyle(
+                    color: Color(0xFFFDF6E9),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onPressed: () => nearbyNpc != null
+                    ? _openNpcDialogue(nearbyNpc.npcId)
+                    : _showMentorPickerSheet(),
+              ),
+              if (widget.onOpenQuests != null)
+                ActionChip(
+                  key: const ValueKey<String>('cafe-open-quest-board'),
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: const Color(0xFF3A2D23),
+                  side: const BorderSide(color: Color(0xFF8D6B46)),
+                  label: const Text(
+                    'Nhiệm vụ',
+                    style: TextStyle(
+                      color: Color(0xFFFDF6E9),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onPressed: widget.onOpenQuests,
+                ),
+              if (widget.onOpenFriendRooms != null)
+                ActionChip(
+                  key: const ValueKey<String>('cafe-open-friend-rooms'),
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: const Color(0xFF3A2D23),
+                  side: const BorderSide(color: Color(0xFF8D6B46)),
+                  label: const Text(
+                    'Phòng Bạn Bè',
+                    style: TextStyle(
+                      color: Color(0xFFFDF6E9),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onPressed: widget.onOpenFriendRooms,
                 ),
             ],
           ),
         ],
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _studyVm,
+      builder: (BuildContext context, _) {
+        final MindClockTheme mc = context.mc;
+        final CafePlayableCharacter activeHero =
+            CafePlayableRoster.byId(widget.cafeSettings.cafeCharacterId);
+        final String avatarName = activeHero.nameVi;
+        final CafeNpcActor? nearbyNpc = _lastOutcome.nearbyNpc;
+
+        if (widget.immersiveLandscape) {
+          return _buildImmersiveLandscape(
+            context,
+            mc,
+            activeHero,
+            avatarName,
+            nearbyNpc,
+          );
+        }
+
+        return Container(
+          key: const ValueKey<String>('cafe-playable-stage-card'),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF231B16),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFF8D6B46), width: 1.3),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              // 1. Thanh Khu Vực Game 1 dòng ngang gọn (không tràn 4 hàng chip)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: <Widget>[
+                    for (final CafeMapSpec map in CafeMapsCatalog.all.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: InkWell(
+                          key: ValueKey<String>('cafe-map-tab-${map.id}'),
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => unawaited(_enterMapWithSetup(map.id)),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: _currentMap.id == map.id
+                                  ? mc.sunrise
+                                  : const Color(0xFF33271E),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: _currentMap.id == map.id
+                                    ? mc.sunrise
+                                    : const Color(0xFF8D6B46),
+                              ),
+                            ),
+                            child: Text(
+                              switch (map.id) {
+                                'cafe-main' => 'Sảnh Cafe',
+                                'solo-study-room' => 'Bàn Đơn',
+                                'group-study-room' => 'Bàn Nhóm',
+                                'boss-arena' => 'Sân Boss',
+                                _ => map.titleVi,
+                              },
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: _currentMap.id == map.id
+                                    ? const Color(0xFF1F1610)
+                                    : const Color(0xFFFDF6E9),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ActionChip(
+                      key: const ValueKey<String>('cafe-cam-toggle-btn'),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      backgroundColor: _followCamEnabled
+                          ? mc.primarySoft
+                          : const Color(0xFF33271E),
+                      side: const BorderSide(color: Color(0xFF8D6B46)),
+                      label: Text(
+                        _followCamEnabled ? 'Cam Gần' : 'Toàn Cảnh',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: _followCamEnabled
+                              ? const Color(0xFF1F1610)
+                              : const Color(0xFFFDF6E9),
+                        ),
+                      ),
+                      onPressed: () =>
+                          setState(() => _followCamEnabled = !_followCamEnabled),
+                    ),
+                    const SizedBox(width: 5),
+                    ActionChip(
+                      key: const ValueKey<String>('cafe-dpad-toggle-btn'),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      backgroundColor: _showMiniPadOverlay
+                          ? mc.sunriseSoft
+                          : const Color(0xFF33271E),
+                      side: const BorderSide(color: Color(0xFF8D6B46)),
+                      label: Text(
+                        'Phím Đi',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: _showMiniPadOverlay
+                              ? const Color(0xFF1F1610)
+                              : const Color(0xFFFDF6E9),
+                        ),
+                      ),
+                      onPressed: () => setState(
+                          () => _showMiniPadOverlay = !_showMiniPadOverlay),
+                    ),
+                    if (kDebugMode) ...<Widget>[
+                      const SizedBox(width: 5),
+                      ActionChip(
+                        key: const ValueKey<String>('cafe-toggle-hitboxes'),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        labelPadding:
+                            const EdgeInsets.symmetric(horizontal: 3),
+                        backgroundColor: _showHitboxes
+                            ? mc.sunriseSoft
+                            : const Color(0xFF33271E),
+                        label: Text(
+                          _showHitboxes ? 'Hitbox' : 'Ẩn HB',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: _showHitboxes
+                                ? const Color(0xFF1F1610)
+                                : Colors.white,
+                          ),
+                        ),
+                        onPressed: () =>
+                            setState(() => _showHitboxes = !_showHitboxes),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // 2. Thế giới 2D (Chạm sàn để đi, chạm NPC để hỏi bài, kéo để lướt)
+              Stack(
+                children: <Widget>[
+                  _buildInteractiveStageCanvas(
+                    mc,
+                    activeHero,
+                    avatarName,
+                    nearbyNpc,
+                  ),
+                  if (_portalBannerVi != null)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      right: 8,
+                      child: IgnorePointer(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xD91E1611),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: mc.sunrise),
+                          ),
+                          child: Text(
+                            _portalBannerVi!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFFDF6E9),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (_showMiniPadOverlay)
+                    Positioned(
+                      left: 8,
+                      bottom: 8,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: const Color(0xCC1E1611),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF8D6B46)),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              _DirectionPadButton(
+                                key: const ValueKey<String>('cafe-move-left'),
+                                label: '←',
+                                onTap: () => _stepMove(-1, 0),
+                                onHoldStart: () => _startHoldMove(-1, 0),
+                                onHoldEnd: _stopHoldMove,
+                              ),
+                              const SizedBox(width: 4),
+                              _DirectionPadButton(
+                                key: const ValueKey<String>('cafe-move-up'),
+                                label: '↑',
+                                onTap: () => _stepMove(0, -1),
+                                onHoldStart: () => _startHoldMove(0, -1),
+                                onHoldEnd: _stopHoldMove,
+                              ),
+                              const SizedBox(width: 4),
+                              _DirectionPadButton(
+                                key: const ValueKey<String>('cafe-move-down'),
+                                label: '↓',
+                                onTap: () => _stepMove(0, 1),
+                                onHoldStart: () => _startHoldMove(0, 1),
+                                onHoldEnd: _stopHoldMove,
+                              ),
+                              const SizedBox(width: 4),
+                              _DirectionPadButton(
+                                key: const ValueKey<String>('cafe-move-right'),
+                                label: '→',
+                                onTap: () => _stepMove(1, 0),
+                                onHoldStart: () => _startHoldMove(1, 0),
+                                onHoldEnd: _stopHoldMove,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (_lastOutcome.nearbyInteraction != null &&
+                      widget.onInteractZone != null)
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: MindClockButton(
+                        key: const ValueKey<String>('cafe-interact-zone-button'),
+                        label: _lastOutcome.nearbyInteraction!.labelVi,
+                        expand: false,
+                        variant: MindClockButtonVariant.secondary,
+                        onPressed: () => widget
+                            .onInteractZone!(_lastOutcome.nearbyInteraction!),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              // 3. Bảng Lõi dưới bản đồ: Đồng Hồ Đốt Giờ (ở Quán/Phòng) HOẶC Bảng Đấu Boss (ở Sân Boss)
+              if (_currentMap.id == 'boss-arena') ...<Widget>[
+                if (!_vsLoadingActive && _stageVictoryResult == null)
+                  _buildBossCombatDock(mc),
+              ] else
+                _buildBurnClockDock(mc, nearbyNpc),
+
+              if (kDebugMode && _showHitboxes) ...<Widget>[
+                const SizedBox(height: 6),
+                Container(
+                  key: const ValueKey<String>('cafe-collision-status'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(6),
+                  color: const Color(0xFF33271E),
+                  child: Text(
+                    _movementDiagnosticMessage(),
+                    style: const TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -2323,22 +3062,30 @@ class _DirectionPadButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final MindClockTheme mc = context.mc;
     return GestureDetector(
       onLongPressStart: (_) => onHoldStart(),
       onLongPressEnd: (_) => onHoldEnd(),
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
-          minimumSize: Size(48, mc.minTouchTarget),
-          padding: EdgeInsets.symmetric(horizontal: mc.space12),
-          foregroundColor: mc.ink,
-          side: BorderSide(color: mc.outline, width: 1.25),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          minimumSize: const Size(38, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          backgroundColor: const Color(0xCC2C2119),
+          foregroundColor: const Color(0xFFFDF6E9),
+          side: const BorderSide(color: Color(0xFF8D6B46), width: 1.1),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(mc.radiusControl),
+            borderRadius: BorderRadius.circular(10),
           ),
         ),
-        child: Text(label, style: mc.chipLabelStyle),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFFFDF6E9),
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ),
     );
   }
@@ -2353,6 +3100,7 @@ class _CafeStagePainter extends CustomPainter {
     required this.autoWalkTarget,
     required this.showHitboxes,
     required this.theme,
+    this.defaultFontFamily,
   });
 
   final CafeMapSpec map;
@@ -2362,6 +3110,7 @@ class _CafeStagePainter extends CustomPainter {
   final Offset? autoWalkTarget;
   final bool showHitboxes;
   final MindClockTheme theme;
+  final String? defaultFontFamily;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2391,18 +3140,25 @@ class _CafeStagePainter extends CustomPainter {
       }
     }
 
-    // 2. Cổng chuyển phòng (vòng sáng RPG gọn)
+    // 2. Cổng chuyển phòng (vòng sáng RPG + nhãn đen mờ chuẩn game 2D)
     final Paint portalPaint = Paint()
-      ..color = theme.sunrise.withValues(alpha: 0.24);
+      ..color = const Color(0xFFF4B95F).withValues(alpha: 0.16);
     final Paint portalStroke = Paint()
-      ..color = theme.sunrise.withValues(alpha: 0.85)
+      ..color = const Color(0xFFF4B95F).withValues(alpha: 0.72)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
+      ..strokeWidth = 1.3;
     for (final CafePortal portal in map.portals) {
       final Rect pr =
           toCanvas(portal.x, portal.y, portal.width, portal.height);
       canvas.drawOval(pr, portalPaint);
       canvas.drawOval(pr, portalStroke);
+      _drawTag(
+        canvas,
+        size,
+        portal.labelVi,
+        Offset(pr.center.dx, pr.center.dy - 4),
+        highlighted: false,
+      );
     }
 
     // 3. Hitbox đồ nội thất khi debug
@@ -2418,7 +3174,7 @@ class _CafeStagePainter extends CustomPainter {
       }
     }
 
-    // 4. Vòng tương tác NPC gần nhất + nhãn gọn
+    // 4. Vòng tương tác NPC gần nhất + nhãn đen mờ dưới chân (không che mặt sprite)
     for (final CafeNpcActor npc in map.npcs) {
       final Offset center = Offset(npc.x * sx, npc.y * sy);
       final bool isNear = npc.npcId == nearbyNpcId;
@@ -2439,12 +3195,18 @@ class _CafeStagePainter extends CustomPainter {
         canvas.drawRect(toCanvas(sr.x, sr.y, sr.width, sr.height), hitboxStroke);
       }
 
-      _drawTag(
-        canvas,
-        npc.name,
-        Offset(center.dx, center.dy - 14),
-        isNear ? theme.sunriseSoft : theme.surface,
-      );
+      if (map.npcs.length <= 4 ||
+          isNear ||
+          showHitboxes ||
+          npc.npcId == 'minh-barista') {
+        _drawTag(
+          canvas,
+          size,
+          npc.name,
+          Offset(center.dx, center.dy + 13),
+          highlighted: isNear,
+        );
+      }
     }
 
     // 5. Foot-Hitbox khi debug (ẩn chấm tròn thừa dưới chân sprite)
@@ -2463,7 +3225,13 @@ class _CafeStagePainter extends CustomPainter {
         hitboxStroke,
       );
     }
-    _drawTag(canvas, avatarName, Offset(pCenter.dx, pCenter.dy + 10), theme.sunriseSoft);
+    _drawTag(
+      canvas,
+      size,
+      avatarName,
+      Offset(pCenter.dx, pCenter.dy + 13),
+      highlighted: true,
+    );
 
     if (autoWalkTarget != null) {
       final Offset targetOffset =
@@ -2479,30 +3247,60 @@ class _CafeStagePainter extends CustomPainter {
     }
   }
 
-  void _drawTag(Canvas canvas, String text, Offset anchor, Color bg) {
+  void _drawTag(
+    Canvas canvas,
+    Size canvasSize,
+    String text,
+    Offset anchor, {
+    required bool highlighted,
+  }) {
     final TextPainter tp = TextPainter(
       text: TextSpan(
         text: text,
         style: theme.captionStyle.copyWith(
-          color: theme.ink,
-          fontSize: 9.5,
+          fontFamily: defaultFontFamily,
+          color: highlighted ? const Color(0xFFF8D284) : const Color(0xFFFDF6E9),
+          fontSize: 9.0,
           fontWeight: FontWeight.w700,
         ),
       ),
       textDirection: TextDirection.ltr,
       maxLines: 1,
-    )..layout(maxWidth: 110);
+    )..layout(maxWidth: 112);
 
+    final double w = tp.width + 8;
+    final double h = tp.height + 3;
+    final double clampedDx = anchor.dx.clamp(
+      w / 2 + 4,
+      math.max(w / 2 + 4, canvasSize.width - w / 2 - 4),
+    );
+    final double clampedDy = anchor.dy.clamp(
+      h / 2 + 3,
+      math.max(h / 2 + 3, canvasSize.height - h / 2 - 3),
+    );
     final Rect pill = Rect.fromCenter(
-      center: anchor,
-      width: tp.width + 6,
-      height: tp.height + 2,
+      center: Offset(clampedDx, clampedDy),
+      width: w,
+      height: h,
     );
+    final RRect rrect = RRect.fromRectAndRadius(pill, const Radius.circular(5));
     canvas.drawRRect(
-      RRect.fromRectAndRadius(pill, const Radius.circular(3)),
-      Paint()..color = bg.withValues(alpha: 0.92),
+      rrect,
+      Paint()
+        ..color = highlighted
+            ? const Color(0xE01A1410)
+            : const Color(0xCF141820),
     );
-    tp.paint(canvas, Offset(pill.left + 3, pill.top + 1));
+    if (highlighted) {
+      canvas.drawRRect(
+        rrect,
+        Paint()
+          ..color = const Color(0xAAECAF53)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.8,
+      );
+    }
+    tp.paint(canvas, Offset(pill.left + 4, pill.top + 1.5));
   }
 
   @override

@@ -5,9 +5,10 @@ import 'package:mindclock_app/data/repositories/guest_workspace_repository.dart'
 import 'package:mindclock_app/data/services/local_key_value_store.dart';
 import 'package:mindclock_app/domain/models/commitment_group_models.dart';
 import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
+import 'package:mindclock_app/data/debug/debug_fixture_cafe_npc_gateway.dart';
+import 'package:mindclock_app/domain/models/guest_workspace.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
-import 'package:mindclock_app/ui/features/arena/view_models/solo_arena_view_model.dart';
-import 'package:mindclock_app/ui/features/arena/views/arena_screen.dart';
+import 'package:mindclock_app/ui/features/cafe/views/cafe_hub_screen.dart';
 import 'package:mindclock_app/ui/features/community/views/commitment_group_sheet.dart';
 import 'package:mindclock_app/ui/features/community/views/today_pet_card.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
@@ -178,16 +179,15 @@ void main() {
         alarmScheduler: const UnboundAlarmSchedulerService(),
       );
       await guestVm.initialize();
-      final SoloArenaViewModel arenaVm = SoloArenaViewModel();
-
       await tester.pumpWidget(
         MaterialApp(
           theme: MindClockTheme.buildThemeData(),
           home: Scaffold(
-            body: ArenaScreen(
-              guestViewModel: guestVm,
-              arenaViewModel: arenaVm,
-              currentUserId: 'self_user',
+            body: CafeHubScreen(
+              workspaceViewModel: guestVm,
+              cafeSettings: const CafeGraphicsSettings(reduceMotion: true),
+              cafeNpcGateway: const DebugFixtureCafeNpcGateway(),
+              onUpdateCafeSettings: (_) {},
             ),
           ),
         ),
@@ -224,60 +224,15 @@ void main() {
         }
       }
 
-      expect(find.text('Đấu trường'), findsOneWidget);
-      assertCleanTexts('Sảnh Đấu trường');
-
+      assertCleanTexts('Sảnh Game Cafe');
       await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('arena-toggle-rules')),
+        find.byKey(const ValueKey<String>('cafe-enter-boss-btn')),
       );
       await tester.tap(
-        find.byKey(const ValueKey<String>('arena-toggle-rules')),
+        find.byKey(const ValueKey<String>('cafe-enter-boss-btn')),
       );
-      await tester.pumpAndSettle();
-      assertCleanTexts('Luật đấu');
-
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('arena-lobby-tab-leaderboard')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('arena-lobby-tab-leaderboard')),
-      );
-      await tester.pumpAndSettle();
-      assertCleanTexts('Bảng xếp hạng');
-
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('arena-lobby-tab-lobby')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('arena-lobby-tab-lobby')),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('arena-enter-solo')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('arena-enter-solo')),
-      );
-      await tester.pumpAndSettle();
-      assertCleanTexts('Thiết lập Luyện đơn');
-
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('arena-setup-back')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('arena-setup-back')),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('arena-enter-1v1')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('arena-enter-1v1')),
-      );
-      await tester.pumpAndSettle();
-      assertCleanTexts('Sảnh PvP 1v1');
+      await tester.pump(const Duration(seconds: 2));
+      assertCleanTexts('Sân Boss');
     },
   );
 }

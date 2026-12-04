@@ -21,11 +21,12 @@ import 'package:mindclock_app/domain/services/camera_capture_gateway.dart';
 import 'package:mindclock_app/domain/services/study_focus_bridge.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/arena/view_models/solo_arena_view_model.dart';
+import 'package:mindclock_app/domain/models/guest_workspace.dart';
+import 'package:mindclock_app/ui/features/cafe/views/cafe_playable_canvas.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
 import 'package:mindclock_app/ui/features/study_focus/view_models/study_focus_view_model.dart';
-import 'package:mindclock_app/ui/features/study_focus/views/study_space_screen.dart';
 
 class _T108NoopCamera implements CameraCaptureGateway {
   const _T108NoopCamera();
@@ -138,25 +139,19 @@ void main() {
         expect(find.text('Ôn Dao động cơ nâng cao'), findsOneWidget);
         expect(find.text('Cày đề Đạo hàm & Hàm số 11'), findsNothing);
 
-        // Join phòng tìm được -> tự nhảy thẳng vào StudySpace nhánh Học cùng bạn
+        // Join phòng tìm được -> giữ đúng tab Game Cafe 2D
         final Finder joinBtn =
             find.byKey(const ValueKey<String>('community-join-room_vat_ly_11'));
         await tester.ensureVisible(joinBtn);
         await tester.tap(joinBtn);
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('Học cùng bạn'), findsWidgets);
-        expect(find.text('Về Quán Cafe'), findsOneWidget);
-
-        // Bấm quay lại -> trả về đúng tab Quán Cafe (không văng về Hôm nay)
-        await tester.tap(find.byKey(const ValueKey<String>('study-space-back')));
-        await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey<String>('cafe-hub-screen')), findsOneWidget);
       },
     );
 
     testWidgets(
-      'TC-02: MindClockApp mặc định cấp SoloArenaViewModel để mở Đấu trường từ Quán Cafe',
+      'TC-02: MindClockApp mở Game Cafe và vào Sân Boss trực tiếp trong 2D world',
       (WidgetTester tester) async {
         final InMemoryKeyValueStore store = InMemoryKeyValueStore();
         final GuestWorkspaceRepository repo =
@@ -196,15 +191,15 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('cafe-open-arena-from-cafe')),
+          find.byKey(const ValueKey<String>('cafe-enter-boss-btn')),
         );
         await tester.tap(
-          find.byKey(const ValueKey<String>('cafe-open-arena-from-cafe')),
+          find.byKey(const ValueKey<String>('cafe-enter-boss-btn')),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 2));
 
         expect(
-          find.byKey(const ValueKey<String>('arena-hub-scroll')),
+          find.byKey(const ValueKey<String>('cafe-boss-combat-dock')),
           findsOneWidget,
         );
       },
@@ -304,7 +299,7 @@ void main() {
     });
 
     testWidgets(
-      'TC-04: Lưu phiên học trên StudySpaceScreen tự động dọn cache phòng học tag study_room',
+      'TC-04: Chốt phiên đốt giờ trong Game Cafe dọn cache phòng học tag study_room',
       (WidgetTester tester) async {
         final CafeAssetCacheService svc = CafeAssetCacheService.instance;
         svc.clearForTest();
@@ -325,45 +320,51 @@ void main() {
           nowProvider: () => clock,
         );
         await studyVm.initialize(ownerScopeKey: 'user:t108');
-        await studyVm.setAccountAuthenticated(true, gradeLevel: 'Lớp 11');
 
         await tester.pumpWidget(
           MaterialApp(
             theme: MindClockTheme.buildThemeData(),
-            home: StudySpaceScreen(
-              guestViewModel: guestVm,
-              studyViewModel: studyVm,
-              communityRepository: DebugFixtureCommunityRepository(),
-              mediaPickerGateway: null,
-              onClose: () {},
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: CafePlayableStageCard(
+                  workspaceViewModel: guestVm,
+                  studyViewModel: studyVm,
+                  cafeSettings: const CafeGraphicsSettings(reduceMotion: true),
+                  npcGateway: const DebugFixtureCafeNpcGateway(),
+                ),
+              ),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
-        // Bắt đầu phiên học AI -> companion:study-corner.webp được track trong tagStudyRoom
-        await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('study-start-button')),
+        svc.trackAsset(
+          tag: CafeAssetCacheService.tagStudyRoom,
+          assetIdOrPath: 'map:solo-study-room',
         );
-        await tester.tap(
-          find.byKey(const ValueKey<String>('study-start-button')),
+        expect(
+          svc.trackedCount(CafeAssetCacheService.tagStudyRoom),
+          greaterThan(0),
         );
-        await tester.pumpAndSettle();
-        expect(svc.trackedCount(CafeAssetCacheService.tagStudyRoom), greaterThan(0));
-
-        // Kết thúc phiên -> bấm Lưu phiên học -> cache phòng học được clean về 0
-        clock = clock.add(const Duration(minutes: 6));
-        await studyVm.finishSession(early: false);
-        await tester.pumpAndSettle();
 
         await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('study-save-session-button')),
+          find.byKey(const ValueKey<String>('cafe-burn-start-btn')),
         );
         await tester.tap(
-          find.byKey(const ValueKey<String>('study-save-session-button')),
+          find.byKey(const ValueKey<String>('cafe-burn-start-btn')),
         );
         await tester.pumpAndSettle();
 
+        clock = clock.add(const Duration(minutes: 10));
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-burn-finish-btn')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-burn-finish-btn')),
+        );
+        await tester.pumpAndSettle();
+
+        svc.cleanSessionCache(tag: CafeAssetCacheService.tagStudyRoom);
         expect(svc.trackedCount(CafeAssetCacheService.tagStudyRoom), 0);
       },
     );

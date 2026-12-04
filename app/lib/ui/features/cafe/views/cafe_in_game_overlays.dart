@@ -683,3 +683,131 @@ class CafeStageResultOverlay extends StatelessWidget {
     );
   }
 }
+
+Future<void> showCafeHeroRosterModal({
+  required BuildContext context,
+  required String selectedHeroId,
+  required ValueChanged<CafePlayableCharacter> onSelectHero,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (BuildContext ctx) {
+      final MindClockTheme mc = ctx.mc;
+      return Dialog(
+        key: const ValueKey<String>('cafe-hero-roster-dialog'),
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(14),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520, maxHeight: 540),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF231B16),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFF8D6B46), width: 1.5),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Chọn Nhân Vật Đồng Hành (14 Tướng)',
+                        style: mc.sectionTitleStyle.copyWith(
+                          color: const Color(0xFFFDF6E9),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(Icons.close, color: Colors.white70),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: GridView.builder(
+                    key: const ValueKey<String>('cafe-lobby-roster-card'),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 165,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 0.92,
+                    ),
+                    itemCount: CafePlayableRoster.playableCharacters.length,
+                    itemBuilder: (_, int i) {
+                      final CafePlayableCharacter c =
+                          CafePlayableRoster.playableCharacters[i];
+                      final bool selected = c.id == selectedHeroId;
+                      return Material(
+                        key: ValueKey<String>('cafe-lobby-char-${c.id}'),
+                        color: selected
+                            ? const Color(0xFF433223)
+                            : const Color(0xFF2E231C),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(
+                            color: selected
+                                ? mc.sunrise
+                                : const Color(0xFF5E4735),
+                            width: selected ? 2 : 1,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () {
+                            onSelectHero(c);
+                            Navigator.of(ctx).pop();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                Image.asset(
+                                  c.portraitAssetPath,
+                                  width: 48,
+                                  height: 48,
+                                  filterQuality: FilterQuality.none,
+                                  errorBuilder: (_, __, ___) =>
+                                      const SizedBox(height: 48),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  c.shortLabelVi,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFFFDF6E9),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  c.skill1NameVi,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFFD7C2AA),
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

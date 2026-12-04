@@ -19,8 +19,6 @@ import 'package:mindclock_app/domain/services/morning_question_selector.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/arena/view_models/pvp_arena_view_model.dart';
 import 'package:mindclock_app/ui/features/arena/view_models/solo_arena_view_model.dart';
-import 'package:mindclock_app/ui/features/arena/views/arena_pvp_lobby.dart';
-import 'package:mindclock_app/ui/features/arena/views/arena_screen.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
@@ -175,101 +173,31 @@ void main() {
         );
       });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: MindClockTheme.buildThemeData(),
-          home: Scaffold(
-            body: ArenaScreen(
-              guestViewModel: GuestWorkspaceViewModel(
-                repository:
-                    GuestWorkspaceRepository(store: InMemoryKeyValueStore()),
-                alarmScheduler: const UnboundAlarmSchedulerService(),
-              ),
-              arenaViewModel: soloVm,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Vào setup Luyện đơn & chọn thời gian 30s/lượt
       soloVm.openSoloSetup();
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('arena-timer-30')),
-      );
-      await tester.tap(find.byKey(const ValueKey<String>('arena-timer-30')));
-      await tester.pumpAndSettle();
+      soloVm.selectRoundTimeLimit(30);
       expect(soloVm.noTimeLimit, isFalse);
       expect(soloVm.roundTimeLimitSeconds, 30);
 
       soloVm.startSoloMatch(showLoadingScreen: true);
-      await tester.pump();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('arena-enter-battle-now')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('arena-enter-battle-now')),
-      );
-      await tester.pumpAndSettle();
+      soloVm.completeArenaLoading();
+      expect(soloVm.remainingRoundSeconds, 30);
 
-      // Đồng hồ round hiện đúng 30s
-      expect(
-        find.byKey(const ValueKey<String>('arena-round-countdown')),
-        findsOneWidget,
-      );
-      expect(find.text('Thời gian còn: 30s'), findsOneWidget);
-
-      // Kích hoạt hết giờ -> sang trạng thái uncertain an toàn & đổi câu liên tục (nhận câu AI vừa nạp)
       final String firstArenaQ = soloVm.currentQuestion!.id;
       soloVm.triggerRoundTimeout();
-      await tester.pumpAndSettle();
       expect(soloVm.phase, SoloBattlePhase.gradedUncertain);
       soloVm.swapQuestionOnUncertain();
-      await tester.pumpAndSettle();
       expect(soloVm.phase, SoloBattlePhase.answering);
       expect(soloVm.currentQuestion!.id, isNot(firstArenaQ));
 
-      // Kiểm tra PvP Lobby: đếm ngược deadlineAtIso & sạch chữ Demo/Mẫu PvP
       final PvpArenaViewModel pvpVm = PvpArenaViewModel(
         gateway: DebugFixturePvpGateway(),
         enableAutoPolling: false,
       );
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: MindClockTheme.buildThemeData(),
-          home: Scaffold(
-            body: ArenaPvpLobby(
-              viewModel: pvpVm,
-              profile: const StudyProfile(
-                gradeLevel: 'Lớp 12',
-                selectedSubjectCodes: <String>['math'],
-              ),
-              userId: 'debug_user_a',
-              onBackToHub: () {},
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Demo'), findsNothing);
-      expect(find.textContaining('Mẫu PvP'), findsNothing);
-      expect(find.text('Đấu trường PvP'), findsOneWidget);
-
-      // Ghép trận (lần 1 queue -> pollOnce ra trận) -> thấy countdown Còn ...s
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('pvp-find-match-btn')),
-      );
-      await tester
-          .tap(find.byKey(const ValueKey<String>('pvp-find-match-btn')));
-      await tester.pumpAndSettle();
+      pvpVm.configureSubjectAndGrade(subjectCode: 'math', gradeBand: 'Lớp 12');
+      await pvpVm.startMatchmake();
       await pvpVm.pollOnce();
-      await tester.pumpAndSettle();
       expect(pvpVm.stage, PvpUiStage.inMatch);
-      expect(
-        find.byKey(const ValueKey<String>('pvp-round-countdown')),
-        findsOneWidget,
-      );
+      expect(pvpVm.snapshot!.currentRoundInfo!.deadlineAtIso, isNotEmpty);
     },
   );
 

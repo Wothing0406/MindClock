@@ -12,11 +12,13 @@ import 'package:mindclock_app/domain/models/alarm_config.dart';
 import 'package:mindclock_app/domain/models/study_focus_models.dart';
 import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/study_focus_bridge.dart';
+import 'package:mindclock_app/data/debug/debug_fixture_cafe_npc_gateway.dart';
+import 'package:mindclock_app/domain/models/guest_workspace.dart';
 import 'package:mindclock_app/ui/core/strings/app_strings.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
+import 'package:mindclock_app/ui/features/cafe/views/cafe_hub_screen.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/study_focus/view_models/study_focus_view_model.dart';
-import 'package:mindclock_app/ui/features/study_focus/views/study_space_screen.dart';
 
 class _FakeClock {
   _FakeClock(this.now);
@@ -482,49 +484,37 @@ void main() {
               ),
               child: MaterialApp(
                 theme: MindClockTheme.buildThemeData(),
-                home: StudySpaceScreen(
-                  guestViewModel: guestVm,
-                  studyViewModel: studyVm,
-                  onClose: () {},
+                home: Scaffold(
+                  body: CafeHubScreen(
+                    workspaceViewModel: guestVm,
+                    studyViewModel: studyVm,
+                    cafeSettings: const CafeGraphicsSettings(reduceMotion: true),
+                    cafeNpcGateway: const DebugFixtureCafeNpcGateway(),
+                    onUpdateCafeSettings: (_) {},
+                  ),
                 ),
               ),
             ),
           );
           await tester.pumpAndSettle();
 
-          expect(find.text(AppStrings.studySpaceTitle), findsOneWidget);
-          expect(find.textContaining('không khóa các ứng dụng khác'), findsOneWidget);
+          expect(find.byKey(const ValueKey<String>('cafe-hub-screen')), findsOneWidget);
           expect(tester.takeException(), isNull);
         }
 
-        // Bấm mở Digital Wellbeing khi thiết bị trả về unavailable -> báo trung thực & không crash
-        await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('study-open-digital-wellbeing')),
-        );
-        await tester.tap(
-          find.byKey(const ValueKey<String>('study-open-digital-wellbeing')),
-        );
-        await tester.pumpAndSettle();
+        await studyVm.openDigitalWellbeingFocusSettings();
         expect(bridge.openWellbeingCalls, 1);
-        expect(
-          find.byKey(const ValueKey<String>('study-wellbeing-feedback')),
-          findsOneWidget,
-        );
+        expect(studyVm.wellbeingFeedbackVi, isNotNull);
 
-        // Bắt đầu phiên với Reduce Motion -> không vẽ progress ring, có Semantics timer & nút Tạm nghỉ / Kết thúc
+        // Bắt đầu phiên Đốt giờ ngay trong Game Cafe
         await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('study-start-button')),
+          find.byKey(const ValueKey<String>('cafe-burn-start-btn')),
         );
-        await tester.tap(find.byKey(const ValueKey<String>('study-start-button')));
+        await tester.tap(find.byKey(const ValueKey<String>('cafe-burn-start-btn')));
         await tester.pumpAndSettle();
 
-        expect(
-          find.byKey(const ValueKey<String>('study-progress-ring')),
-          findsNothing,
-        );
-        expect(find.byKey(const ValueKey<String>('study-timer-clock')), findsOneWidget);
-        expect(find.byKey(const ValueKey<String>('study-pause-button')), findsOneWidget);
-        expect(find.byKey(const ValueKey<String>('study-finish-button')), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('cafe-inroom-clock-bar')), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('cafe-burn-live-clock')), findsOneWidget);
 
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
@@ -532,7 +522,7 @@ void main() {
     );
 
     testWidgets(
-      'SF-TC-08 (F02): từ Hôm nay mở Không gian học, chuông báo thức vẫn ưu tiên reo trên đầu và Dừng khẩn cấp hoạt động',
+      'SF-TC-08 (F02): từ Báo thức mở Game Cafe đốt giờ, chuông báo thức vẫn ưu tiên reo trên đầu và Dừng khẩn cấp hoạt động',
       (WidgetTester tester) async {
         final InMemoryKeyValueStore kv = InMemoryKeyValueStore();
         final _StubAlarmScheduler alarmScheduler = _StubAlarmScheduler();
@@ -558,7 +548,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Đăng ký tài khoản nhanh -> bỏ qua plan onboarding -> vào Hôm nay -> mở Không gian học
+        // Đăng ký tài khoản nhanh -> bỏ qua plan onboarding -> vào Báo thức -> sang Game Cafe đốt giờ
         await tester.ensureVisible(
           find.byKey(const ValueKey<String>('welcome-auth-start')),
         );
@@ -606,23 +596,16 @@ void main() {
           find.byKey(const ValueKey<String>('today-dir-cafe')),
         );
         await tester.pumpAndSettle();
-        await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('cafe-open-study-space')),
-        );
-        await tester.tap(
-          find.byKey(const ValueKey<String>('cafe-open-study-space')),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text(AppStrings.studySpaceTitle), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('cafe-hub-screen')), findsOneWidget);
 
         await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('study-start-button')),
+          find.byKey(const ValueKey<String>('cafe-burn-start-btn')),
         );
-        await tester.tap(find.byKey(const ValueKey<String>('study-start-button')));
+        await tester.tap(find.byKey(const ValueKey<String>('cafe-burn-start-btn')));
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey<String>('study-timer-clock')), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('cafe-inroom-clock-bar')), findsOneWidget);
 
-        // Giả lập báo thức reo khi người dùng đang mở ứng dụng -> AlarmRingScreen đè lên trên
+        // Giả lập báo thức reo khi người dùng đang mở Game Cafe -> AlarmRingScreen đè lên trên
         alarmScheduler.pendingRing = const AlarmRingPayload(
           alarmId: 'morning_alarm',
           formattedTime: '06:00',
@@ -637,9 +620,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(alarmScheduler.emergencyStopCalled, isTrue);
-        // Quay lại Hôm nay vẫn thấy ô Quán Cafe 2D duy nhất báo trạng thái đang mở
+        await tester.tap(find.byKey(const ValueKey<String>('nav-today')));
+        await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey<String>('today-dir-cafe')), findsOneWidget);
-        expect(find.textContaining('Đang mở · '), findsOneWidget);
+        expect(find.textContaining('Đang đốt giờ'), findsOneWidget);
       },
     );
 

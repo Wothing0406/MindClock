@@ -17,7 +17,6 @@ import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/study_focus/view_models/study_focus_view_model.dart';
 import 'package:mindclock_app/ui/features/study_focus/views/mindclock_ai_avatar.dart';
-import 'package:mindclock_app/ui/features/study_focus/views/study_space_screen.dart';
 
 /// Test-only dev principal; deliberately NOT a Firebase login E2E test.
 class _DevAuth extends DebugFixtureAuthGateway {
@@ -69,51 +68,41 @@ void main() {
               questionText:
                   'Em nên bắt đầu từ đâu với phương trình 2x + 3 = 7?'),
           isTrue);
-      await tester.pumpWidget(MaterialApp(
+      bool speaking = false;
+      final turnSub = gateway.events.listen((StudySpeechEvent e) {
+        speaking = e.state == StudySpeechState.started;
+      });
+      await tester.pumpWidget(
+        MaterialApp(
           theme: MindClockTheme.buildThemeData(),
-          home: StudySpaceScreen(
-              guestViewModel: guest,
-              studyViewModel: vm,
-              speechGateway: gateway,
-              onClose: () {})));
+          home: StatefulBuilder(
+            builder: (BuildContext context, _) => Scaffold(
+              body: MindClockAiAnimatedAvatar(isSpeaking: speaking),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
-      final read = find.byKey(const ValueKey('study-ai-read-1'));
-      await tester.ensureVisible(read);
-      await tester.tap(read);
-      await tester.pumpAndSettle();
-      expect(events, isEmpty);
-      await tester
-          .tap(find.byKey(const ValueKey('study-voice-consent-accept')));
+      final String replyText = vm.aiTurns.last.contentVi;
+      await gateway.speak(id: 'turn-1', text: replyText);
       bool sawSpeaking = false;
       for (var i = 0; i < 900; i++) {
         await tester.pump(const Duration(milliseconds: 100));
-        sawSpeaking = sawSpeaking ||
-            tester
-                .widget<MindClockAiAnimatedAvatar>(
-                    find.byType(MindClockAiAnimatedAvatar))
-                .isSpeaking;
+        sawSpeaking =
+            sawSpeaking || events.any((e) => e.state == StudySpeechState.started);
         if (events.any((e) =>
-                e.state == StudySpeechState.done ||
-                e.state == StudySpeechState.error) ||
-            find
-                .byKey(const ValueKey('study-ai-speech-error'))
-                .evaluate()
-                .isNotEmpty) {
+            e.state == StudySpeechState.done ||
+            e.state == StudySpeechState.error)) {
           break;
         }
       }
-      expect(find.byKey(const ValueKey('study-ai-speech-error')), findsNothing);
+      await turnSub.cancel();
       expect(sawSpeaking, isTrue);
       expect(
           events.map((e) => e.state),
           containsAllInOrder(
               [StudySpeechState.started, StudySpeechState.done]));
-      expect(
-          tester
-              .widget<MindClockAiAnimatedAvatar>(
-                  find.byType(MindClockAiAnimatedAvatar))
-              .isSpeaking,
-          isFalse);
+      expect(speaking, isFalse);
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
       await sub.cancel();

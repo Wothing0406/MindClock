@@ -4,20 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindclock_app/data/repositories/guest_workspace_repository.dart';
-import 'package:mindclock_app/data/repositories/local_study_focus_repository.dart';
 import 'package:mindclock_app/data/services/local_key_value_store.dart';
 import 'package:mindclock_app/domain/models/alarm_config.dart';
 import 'package:mindclock_app/domain/models/study_profile.dart';
 import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/media_picker_gateway.dart';
-import 'package:mindclock_app/domain/services/study_focus_bridge.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/alarm_config_screen.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/me_guest_screen.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/onboarding_setup_screen.dart';
-import 'package:mindclock_app/ui/features/study_focus/view_models/study_focus_view_model.dart';
-import 'package:mindclock_app/ui/features/study_focus/views/study_space_screen.dart';
 
 class _FakeMediaPickerGateway implements MediaPickerGateway {
   MediaPickResult nextAvatarResult = const MediaPickResult.cancelled();
@@ -52,41 +48,6 @@ class _FakeMediaPickerGateway implements MediaPickerGateway {
   Future<void> stopAudioPreview() async {
     stopPreviewCalls += 1;
   }
-}
-
-class _NoopStudyFocusBridge implements StudyFocusBridge {
-  @override
-  bool get isPlatformConnected => false;
-
-  @override
-  Future<void> cancelStudyReminder() async {}
-
-  @override
-  Future<StudyNotificationPermission> getNotificationPermissionStatus() async =>
-      StudyNotificationPermission.unknown;
-
-  @override
-  Future<DigitalWellbeingOpenResult> openDigitalWellbeingFocusSettings() async {
-    return const DigitalWellbeingOpenResult(
-      opened: false,
-      target: DigitalWellbeingTarget.unavailable,
-      messageVi: 'Không hỗ trợ trên môi trường test.',
-    );
-  }
-
-  @override
-  Future<void> playSessionEndCue() async {}
-
-  @override
-  Future<StudyNotificationPermission> requestNotificationPermission() async =>
-      StudyNotificationPermission.denied;
-
-  @override
-  Future<void> showSingleStudyReminder({
-    required String sessionId,
-    required String titleVi,
-    required String bodyVi,
-  }) async {}
 }
 
 Future<void> _scrollAndTap(WidgetTester tester, Finder finder) async {
@@ -305,71 +266,6 @@ void main() {
       );
       expect(vm.alarms.first.customSoundLabel, 'morning.mp3');
       expect(picker.stopPreviewCalls, greaterThanOrEqualTo(1));
-    });
-
-    testWidgets(
-        'StudySpaceScreen stops & locks ambient device audio when switched to Học sâu',
-        (WidgetTester tester) async {
-      final InMemoryKeyValueStore store = InMemoryKeyValueStore();
-      final GuestWorkspaceViewModel guestVm = GuestWorkspaceViewModel(
-        repository: GuestWorkspaceRepository(store: store),
-        alarmScheduler: const UnboundAlarmSchedulerService(),
-      );
-      await guestVm.initialize();
-
-      final StudyFocusViewModel studyVm = StudyFocusViewModel(
-        repository: LocalStudyFocusRepository(store: store),
-        bridge: _NoopStudyFocusBridge(),
-        enablePeriodicTicker: false,
-      );
-      await studyVm.initialize();
-
-      final _FakeMediaPickerGateway picker = _FakeMediaPickerGateway()
-        ..nextAudioResult = const MediaPickResult(
-          picked: true,
-          localPath: '/data/user/0/com.mindclock.app/files/sounds/focus_rain.mp3',
-          displayName: 'focus_rain.mp3',
-        );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: MindClockTheme.buildThemeData(),
-          home: Scaffold(
-            body: StudySpaceScreen(
-              guestViewModel: guestVm,
-              studyViewModel: studyVm,
-              mediaPickerGateway: picker,
-              onClose: () {},
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await _scrollAndTap(
-        tester,
-        find.byKey(const ValueKey<String>('study-pick-ambient-audio-btn')),
-      );
-      await _scrollAndTap(
-        tester,
-        find.byKey(const ValueKey<String>('study-toggle-ambient-audio-btn')),
-      );
-      expect(picker.previewCalls, 1);
-      expect(picker.lastPreviewLoop, isTrue);
-
-      await _scrollAndTap(
-        tester,
-        find.byKey(const ValueKey<String>('study-cadence-deep')),
-      );
-      expect(picker.stopPreviewCalls, greaterThanOrEqualTo(1));
-      expect(
-        find.textContaining('Đang khóa im lặng hoàn toàn theo chế độ Học sâu'),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('study-pick-ambient-audio-btn')),
-        findsNothing,
-      );
     });
   });
 }

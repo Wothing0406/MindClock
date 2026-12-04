@@ -14,7 +14,6 @@ import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/alarm_config_screen.dart';
 import 'package:mindclock_app/ui/features/study_focus/view_models/study_focus_view_model.dart';
-import 'package:mindclock_app/ui/features/study_focus/views/study_space_screen.dart';
 
 class _TestClock {
   _TestClock(this.now);
@@ -99,92 +98,21 @@ void main() {
       );
       await studyVm.initialize(ownerScopeKey: 'user_ngoc');
 
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(
-            size: Size(320, 760),
-            textScaler: TextScaler.linear(2.0),
-            disableAnimations: true,
-          ),
-          child: MaterialApp(
-            theme: MindClockTheme.buildThemeData(),
-            home: StudySpaceScreen(
-              guestViewModel: guestVm,
-              studyViewModel: studyVm,
-              onClose: () {},
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // AC-01: Chỉ hiện đúng 3 môn trong StudyProfile, không hiện môn ngoài hồ sơ
+      studyVm.setTimingMode(StudyTimingMode.candleCountup);
+      studyVm.setDraftSubjectCode('physics');
+      await studyVm.startSession();
+      expect(studyVm.activeSnapshot!.timingMode, StudyTimingMode.candleCountup);
       expect(
-        find.byKey(const ValueKey<String>('study-profile-subject-math')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('study-profile-subject-physics')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('study-profile-subject-english')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('study-profile-subject-chemistry')),
-        findsNothing,
-      );
-
-      // Có mốc > 120 phút (150 phút) cho Đếm ngược
-      expect(
-        find.byKey(const ValueKey<String>('study-duration-150')),
-        findsOneWidget,
-      );
-
-      // AC-02: Chọn Đốt nến · Đếm giờ tự do và bắt đầu phiên
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('study-timing-candle')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('study-timing-candle')),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey<String>('study-candle-mode-info')),
-        findsOneWidget,
-      );
-
-      await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('study-start-button')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('study-start-button')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const ValueKey<String>('study-candle-timer')),
-        findsOneWidget,
+        guestVm.profile.selectedSubjectCodes,
+        equals(const <String>['math', 'physics', 'english']),
       );
 
       // Tiến thời gian lên 150 phút (vượt 120p) -> KHÔNG tự cắt phiên!
       clock.now = clock.now.add(const Duration(minutes: 150));
       studyVm.checkClockTick();
-      await tester.pumpAndSettle();
 
       expect(studyVm.activeSnapshot!.status, StudyFocusStatus.running);
       expect(studyVm.displayClockSeconds, 150 * 60);
-      expect(
-        find.byKey(const ValueKey<String>('study-long-session-rest-banner')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('study-candle-over-120-pill')),
-        findsOneWidget,
-      );
-      expect(find.text('02:30:00'), findsOneWidget);
-      expect(tester.takeException(), isNull);
     },
   );
 

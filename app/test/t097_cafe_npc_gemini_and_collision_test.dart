@@ -229,7 +229,7 @@ void main() {
         expect(find.byKey(const ValueKey<String>('cafe-playable-stage-card')), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        // 1. Bật chế độ soi Hitbox
+        // 1. Bật chế độ soi Hitbox + Phím Đi
         await tester.ensureVisible(
           find.byKey(const ValueKey<String>('cafe-toggle-hitboxes')),
         );
@@ -237,7 +237,14 @@ void main() {
           find.byKey(const ValueKey<String>('cafe-toggle-hitboxes')),
         );
         await tester.pump();
-        expect(find.text('Hitbox: Bật'), findsOneWidget);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-dpad-toggle-btn')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-dpad-toggle-btn')),
+        );
+        await tester.pump();
+        expect(find.text('Hitbox'), findsOneWidget);
 
         // 2. Đi thẳng lên trên từ spawn (112, 300) đụng Quầy Minh Barista (y=252)
         final Finder upBtn = find.byKey(const ValueKey<String>('cafe-move-up'));
@@ -257,7 +264,20 @@ void main() {
         }
         expect(find.byKey(const ValueKey<String>('cafe-ask-nearby-npc')), findsOneWidget);
 
-        // 4. Chọn hỏi Anh Khoa IT từ thanh 14 NPC & gửi câu hỏi tới Gateway
+        // 4. Lùi sang trái rời vùng gần Minh Barista rồi mở bảng chọn Cố Vấn AI hỏi Anh Khoa IT
+        final Finder leftBtn = find.byKey(const ValueKey<String>('cafe-move-left'));
+        for (int i = 0; i < 5; i++) {
+          await tester.tap(leftBtn);
+          await tester.pump();
+        }
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-open-mentor-btn')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-open-mentor-btn')),
+        );
+        await tester.pumpAndSettle();
+
         final Finder itChip =
             find.byKey(const ValueKey<String>('cafe-npc-quick-anh-khoa-it'));
         await tester.ensureVisible(itChip);

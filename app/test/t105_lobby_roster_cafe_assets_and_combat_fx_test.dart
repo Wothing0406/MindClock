@@ -20,7 +20,6 @@ import 'package:mindclock_app/domain/services/camera_capture_gateway.dart';
 import 'package:mindclock_app/domain/services/study_focus_bridge.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/arena/view_models/solo_arena_view_model.dart';
-import 'package:mindclock_app/ui/features/arena/views/arena_stage_widget.dart';
 import 'package:mindclock_app/ui/features/cafe/views/cafe_game_settings_panel.dart';
 import 'package:mindclock_app/ui/features/cafe/views/cafe_hub_screen.dart';
 import 'package:mindclock_app/ui/features/cafe/views/cafe_playable_canvas.dart';
@@ -179,7 +178,6 @@ void main() {
                     cafeNpcGateway: const DebugFixtureCafeNpcGateway(),
                     onUpdateCafeSettings: (CafeGraphicsSettings next) =>
                         setLocal(() => settings = next),
-                    onOpenArena: () {},
                   ),
                 );
               },
@@ -188,6 +186,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-open-roster-btn')),
+        );
+        await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey<String>('cafe-lobby-roster-card')), findsOneWidget);
         await tester.ensureVisible(
           find.byKey(const ValueKey<String>('cafe-lobby-char-anh-khoa-it')),
@@ -286,32 +288,35 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Chuyển sang tab Quán Cafe
+        // Chuyển sang tab Game Cafe
         await tester.tap(find.byKey(const ValueKey<String>('nav-cafe')));
         await tester.pumpAndSettle();
 
-        // Mở Đấu trường từ nút trong Lobby Cafe
+        // Mở Sân Boss trực tiếp ngay trong Game Cafe 2D
         await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('cafe-open-arena-from-cafe')),
+          find.byKey(const ValueKey<String>('cafe-enter-boss-btn')),
         );
         await tester.tap(
-          find.byKey(const ValueKey<String>('cafe-open-arena-from-cafe')),
+          find.byKey(const ValueKey<String>('cafe-enter-boss-btn')),
+        );
+        await tester.pump(const Duration(seconds: 2));
+        expect(find.byKey(const ValueKey<String>('cafe-boss-combat-dock')), findsOneWidget);
+
+        // Quay lại Sảnh Cafe
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-map-tab-cafe-main')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-map-tab-cafe-main')),
         );
         await tester.pumpAndSettle();
-
-        expect(find.byKey(const ValueKey<String>('arena-hub-scroll')), findsOneWidget);
-        expect(find.byKey(const ValueKey<String>('arena-close-back')), findsOneWidget);
-
-        // Quay lại Quán Cafe
-        await tester.tap(find.byKey(const ValueKey<String>('arena-close-back')));
-        await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey<String>('cafe-hub-screen')), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('cafe-burn-clock-dock')), findsOneWidget);
       },
     );
 
-    testWidgets(
-      'TC-04: ArenaStageWidget hiện đường đạn năng lượng + va chạm & floating damage',
-      (WidgetTester tester) async {
+    test(
+      'TC-04: settleSoloRound tính sát thương chuẩn theo luật Qi & Giáp',
+      () {
         const SoloCombatantState p = SoloCombatantState(
           actorId: 'local_student',
           displayName: 'An Nhiên',
@@ -347,47 +352,7 @@ void main() {
           ),
           isSecretRound: false,
         );
-        final int botDmg = res.settle.playerBDelta.damageTaken;
-        expect(botDmg, greaterThan(0));
-
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: MindClockTheme.buildThemeData(),
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: ArenaStageWidget(
-                  playerState: res.nextPlayerState,
-                  botState: res.nextBotState,
-                  compact: false,
-                  reduceMotion: false,
-                  skipEffects: false,
-                  soundEnabled: false,
-                  assetFallbackMode: false,
-                  lastResolution: res,
-                  playerLane: 0,
-                  botAttackLane: 1,
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(
-          find.byKey(const ValueKey<String>('arena-projectile-player-skill_1')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey<String>('arena-hit-impact-bot')),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('arena-hit-impact-bot')),
-            matching: find.text('-$botDmg'),
-          ),
-          findsOneWidget,
-        );
+        expect(res.settle.playerBDelta.damageTaken, greaterThan(0));
       },
     );
 

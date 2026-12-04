@@ -18,12 +18,12 @@ class AppStrings {
   static const String guestPrivacyNote =
       'Ảnh bài làm xử lý tạm thời không lưu mặc định; giờ dậy và TKB chi tiết luôn được giữ riêng tư.';
 
-  // 3 tab điều hướng v2 (Hôm nay, Quán Cafe, Tôi)
-  static const String navToday = 'Hôm nay';
-  static const String navCafe = 'Quán Cafe';
+  // 3 tab điều hướng tách bạch (Báo thức, Game Cafe, Hồ sơ)
+  static const String navToday = 'Báo thức';
+  static const String navCafe = 'Game Cafe';
   static const String navPractice = 'Luyện tập';
   static const String navArena = 'Đấu trường';
-  static const String navMe = 'Tôi';
+  static const String navMe = 'Hồ sơ';
 
   // S03 / S05 Hồ sơ học tập & TKB 7 ngày
   static const String onboardingTitle = 'Thiết lập học tập nhanh';

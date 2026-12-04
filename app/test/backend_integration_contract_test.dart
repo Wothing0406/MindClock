@@ -23,7 +23,6 @@ import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/today_screen.dart';
 import 'package:mindclock_app/ui/features/study_focus/view_models/study_focus_view_model.dart';
-import 'package:mindclock_app/ui/features/study_focus/views/study_space_screen.dart';
 
 import 'support/loopback_v1_contract_server.dart';
 
@@ -410,80 +409,30 @@ void main() {
         await h.studyVm.waitForPendingRemoteWork();
       });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: MindClockTheme.buildThemeData(),
-          home: AnimatedBuilder(
-            animation: h.studyVm,
-            builder: (_, __) => StudySpaceScreen(
-              guestViewModel: h.guestVm,
-              studyViewModel: h.studyVm,
-              onClose: () {},
-            ),
-          ),
-        ),
-      );
-
-      // 1) Giả lập HTTP 429: giữ nguyên text người dùng nhập
+      // 1) Giả lập HTTP 429: StudyFocusViewModel báo rateLimited và không tự gửi lại
       server.rateLimitNextStudyHelp = true;
-      final Finder inputFinder =
-          find.byKey(const ValueKey<String>('study-ai-question-input'));
-      await tester.ensureVisible(inputFinder);
-      await tester.enterText(inputFinder, 'Làm sao khử ẩn y trước?');
-
-      final Finder sendBtn =
-          find.byKey(const ValueKey<String>('study-ai-send-button'));
-      await tester.ensureVisible(sendBtn);
       await tester.runAsync(() async {
-        await tester.tap(sendBtn);
-        while (h.studyVm.aiStatus == StudyAiRequestStatus.loading) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
+        await h.studyVm.requestAiHelp(questionText: 'Làm sao khử ẩn y trước?');
       });
-      await tester.pumpAndSettle();
-
       expect(h.studyVm.aiStatus, StudyAiRequestStatus.rateLimited);
-      expect(
-        find.byKey(const ValueKey<String>('study-ai-error-banner')),
-        findsOneWidget,
-      );
-      final TextField fieldAfter429 = tester.widget<TextField>(
-        find.byKey(const ValueKey<String>('study-ai-question-input')),
-      );
-      expect(fieldAfter429.controller?.text, 'Làm sao khử ẩn y trước?');
 
-      // Không tự gửi lại khi cập nhật trạng thái auth
       final int helpRequestsAfter429 = server.studyHelpRequests.length;
       await h.studyVm.setAccountAuthenticated(true, gradeLevel: 'Lớp 9');
       expect(server.studyHelpRequests.length, helpRequestsAfter429);
 
-      // 2) Giả lập Timeout (>120ms): câu hỏi vẫn giữ nguyên
+      // 2) Giả lập Timeout (>120ms)
       server.artificialStudyHelpDelay = const Duration(milliseconds: 300);
-      final Finder retryBtn =
-          find.byKey(const ValueKey<String>('study-ai-retry-button'));
-      await tester.ensureVisible(retryBtn);
       await tester.runAsync(() async {
-        await tester.tap(retryBtn);
-        while (h.studyVm.aiStatus == StudyAiRequestStatus.loading) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
+        await h.studyVm.requestAiHelp(questionText: 'Làm sao khử ẩn y trước?');
       });
-      await tester.pumpAndSettle();
       expect(h.studyVm.aiStatus, StudyAiRequestStatus.timeout);
-      expect(fieldAfter429.controller?.text, 'Làm sao khử ẩn y trước?');
 
-      // 3) Thử lại thành công -> xóa ô nhập & hiển thị gợi ý Socratic
+      // 3) Thử lại thành công -> hiển thị gợi ý Socratic
       server.artificialStudyHelpDelay = Duration.zero;
-      await tester.ensureVisible(retryBtn);
       await tester.runAsync(() async {
-        await tester.tap(retryBtn);
-        while (h.studyVm.aiStatus == StudyAiRequestStatus.loading) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
+        await h.studyVm.requestAiHelp(questionText: 'Làm sao khử ẩn y trước?');
       });
-      await tester.pumpAndSettle();
       expect(h.studyVm.aiStatus, StudyAiRequestStatus.ready);
-      expect(fieldAfter429.controller?.text, '');
       expect(h.studyVm.aiTurns.length, 2);
 
       // Gửi thêm 2 câu hỏi nữa để kiểm tra cắt recentTurns tối đa 3 lượt gần nhất
@@ -642,33 +591,11 @@ void main() {
         );
       });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: MindClockTheme.buildThemeData(),
-          home: StudySpaceScreen(
-            guestViewModel: h.guestVm,
-            studyViewModel: h.studyVm,
-            onClose: () {},
-          ),
-        ),
-      );
-      await tester.pump();
-
-      final Finder genBtn =
-          find.byKey(const ValueKey<String>('study-personalized-generate-button'));
-      await tester.ensureVisible(genBtn);
       await tester.runAsync(() async {
-        await tester.tap(genBtn);
-        while (h.studyVm.personalizedStatus == StudyAiRequestStatus.loading) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
+        h.studyVm.setDraftSubjectCode('physics');
+        await h.studyVm.generatePersonalizedQuestion(subjectCode: 'physics');
       });
-      await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const ValueKey<String>('study-personalized-result-card')),
-        findsOneWidget,
-      );
       expect(h.studyVm.personalizedQuestion, isNotNull);
       expect(h.studyVm.personalizedQuestion!.gradeBand, 'Lớp 11');
       expect(h.studyVm.personalizedQuestion!.xpAwarded, 0);
@@ -699,41 +626,11 @@ void main() {
           throwsA(isA<PersonalApiException>()
               .having((PersonalApiException e) => e.isForbidden, 'isForbidden', true)),
         );
+
+        h.studyVm.setLiveConsentGranted(true);
+        await h.studyVm.requestGeminiLiveToken(subjectCode: 'math');
       });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: MindClockTheme.buildThemeData(),
-          home: StudySpaceScreen(
-            guestViewModel: h.guestVm,
-            studyViewModel: h.studyVm,
-            onClose: () {},
-          ),
-        ),
-      );
-      await tester.pump();
-
-      final Finder consentToggle =
-          find.byKey(const ValueKey<String>('study-live-consent-toggle'));
-      await tester.ensureVisible(consentToggle);
-      await tester.tap(consentToggle);
-      await tester.pump();
-
-      final Finder tokenBtn =
-          find.byKey(const ValueKey<String>('study-live-token-button'));
-      await tester.ensureVisible(tokenBtn);
-      await tester.runAsync(() async {
-        await tester.tap(tokenBtn);
-        while (h.studyVm.liveTokenStatus == StudyAiRequestStatus.loading) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-      });
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const ValueKey<String>('study-live-token-card')),
-        findsOneWidget,
-      );
       expect(h.studyVm.liveToken, isNotNull);
       expect(h.studyVm.liveToken!.model, 'gemini-3.8-live');
       expect(h.studyVm.liveToken!.wsUrl, contains('BidiGenerateContentConstrained'));

@@ -4,46 +4,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
-import '../../../../domain/cafe/cafe_map_spec.dart';
-import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
+import '../../study_focus/view_models/study_focus_view_model.dart';
 import 'cafe_game_settings_panel.dart';
 import 'cafe_playable_canvas.dart';
 import 'cafe_quest_and_pact_sheet.dart';
 
-/// Màn hình Chơi Quán Cafe 2D Xoay Ngang Toàn Màn Hình (`16:9 Landscape RPG`).
+/// Màn hình Chơi Game Cafe 2D Xoay Ngang Toàn Màn Hình (`16:9 Landscape`).
 ///
-/// Tự động chuyển hướng thiết bị sang ngang (`landscapeLeft`/`landscapeRight`) khi vào
-/// và khôi phục dọc (`portraitUp`) khi thoát về ứng dụng.
+/// Dùng chung `StudyFocusViewModel` nên xoay ngang/dọc vẫn giữ nguyên từng giây đốt giờ.
 class CafeLandscapeGameScreen extends StatefulWidget {
   const CafeLandscapeGameScreen({
     super.key,
     required this.cafeSettings,
     this.workspaceViewModel,
+    this.studyViewModel,
     this.cafeNpcGateway,
     this.mediaPickerGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
     this.onUpdateCafeSettings,
-    this.onOpenStudySpace,
-    this.onOpenArena,
+    this.onOpenFriendRooms,
   });
 
   final CafeGraphicsSettings cafeSettings;
   final GuestWorkspaceViewModel? workspaceViewModel;
+  final StudyFocusViewModel? studyViewModel;
   final CafeNpcGateway? cafeNpcGateway;
   final MediaPickerGateway? mediaPickerGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
   final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
-  final VoidCallback? onOpenStudySpace;
-  final VoidCallback? onOpenArena;
+  final VoidCallback? onOpenFriendRooms;
 
   @override
-  State<CafeLandscapeGameScreen> createState() => _CafeLandscapeGameScreenState();
+  State<CafeLandscapeGameScreen> createState() =>
+      _CafeLandscapeGameScreenState();
 }
 
 class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
@@ -66,9 +65,7 @@ class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
         DeviceOrientation.landscapeRight,
       ]);
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    } catch (_) {
-      // Giữ an toàn trong môi trường widget test không có SystemChrome native.
-    }
+    } catch (_) {}
   }
 
   Future<void> _restorePortraitMode() async {
@@ -77,9 +74,7 @@ class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
       await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
         DeviceOrientation.portraitUp,
       ]);
-    } catch (_) {
-      // Giữ an toàn trong môi trường widget test.
-    }
+    } catch (_) {}
   }
 
   Future<void> _exitToApp() async {
@@ -103,12 +98,15 @@ class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
             child: CafePlayableStageCard(
               immersiveLandscape: true,
               cafeSettings: currentSettings,
+              workspaceViewModel: vm,
+              studyViewModel: widget.studyViewModel,
               coins: vm?.cafeEconomy.cafeCoins,
               npcGateway:
                   widget.cafeNpcGateway ?? const DebugFixtureCafeNpcGateway(),
               mediaPickerGateway: widget.mediaPickerGateway,
               gradeLevel: widget.gradeLevel,
               isAuthenticated: widget.isAuthenticated,
+              onOpenFriendRooms: widget.onOpenFriendRooms,
               onOpenQuests: vm != null
                   ? () => showCafeQuestAndPactSheet(
                         context: ctx,
@@ -117,49 +115,17 @@ class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
                         openPactRunnerTab: false,
                       )
                   : null,
-              onOpenArena: widget.onOpenArena != null
-                  ? () async {
-                      await _exitToApp();
-                      widget.onOpenArena?.call();
-                    }
-                  : null,
-              onOpenGameSettings: (widget.onUpdateCafeSettings ?? vm?.saveCafeSettings) != null
+              onOpenGameSettings: widget.onUpdateCafeSettings != null
                   ? () => showCafeGameSettingsSheet(
                         context: ctx,
                         initialSettings: currentSettings,
-                        onChanged:
-                            (widget.onUpdateCafeSettings ?? vm!.saveCafeSettings),
+                        onChanged: widget.onUpdateCafeSettings!,
                         listenable: vm,
                         currentSettingsReader:
                             vm != null ? () => vm.cafeSettings : null,
                       )
                   : null,
               onExitLandscape: _exitToApp,
-              onInteractZone: (CafeInteractionZone zone) async {
-                if (widget.onOpenArena != null &&
-                    (zone.id.contains('portal') ||
-                        zone.id.contains('boss') ||
-                        zone.id.contains('arena'))) {
-                  await _exitToApp();
-                  widget.onOpenArena!();
-                } else if (vm != null &&
-                    (zone.id.contains('barista') ||
-                        zone.id.contains('jukebox') ||
-                        zone.id.contains('table'))) {
-                  await showCafeQuestAndPactSheet(
-                    context: ctx,
-                    viewModel: vm,
-                    cafeNpcGateway: widget.cafeNpcGateway,
-                    initialPactMode: zone.id.contains('group')
-                        ? CafePactMode.milkTeaGroupFund
-                        : CafePactMode.deep60,
-                    openPactRunnerTab: !zone.id.contains('barista'),
-                  );
-                } else if (widget.onOpenStudySpace != null) {
-                  await _exitToApp();
-                  widget.onOpenStudySpace!();
-                }
-              },
             ),
           ),
         );
