@@ -18,4 +18,4 @@
 - **Điểm tiếp tục chính xác:**
   1. Cài `app/build/app/outputs/flutter-apk/app-release.apk` (hoặc `dist/apk/mindclock-release.apk`) lên máy Android thật để trải nghiệm Game 2D màn ngang 16:9, Profile/Menu mới và chuông màn khóa.
   2. Thêm SHA-1 `FD:7C:A4:64:73:9F:AE:28:21:09:25:24:45:3E:D8:B4:FE:20:3C:94` vào Firebase Console project `mindclock` và khởi động Docker Desktop (`docker compose up -d --build api`) để đẩy Web `?v=t126` + APK mới lên `https://api.ieltsoasis.site`.
-- **Git / Remote:** Nhánh `main` (cập nhật SHA ngay sau commit & push).
+- **Git / Remote:** Đã commit & push lên `origin/main` (commit code `1aa995c`).
