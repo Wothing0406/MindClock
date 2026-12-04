@@ -31,6 +31,9 @@ flutter:
     - assets/cafe_v2/badges/
     - assets/cafe_v2/ui/
     - assets/cafe_v2/props/
+    - assets/cafe_v2/clocks/alarm_teal/
+    - assets/cafe_v2/clocks/deep_gold/
+    - assets/cafe_v2/clocks/pomodoro_rose/
     - assets/cafe_v2/fx/slash_teal/
     - assets/cafe_v2/fx/counter_amber/
     - assets/cafe_v2/fx/heal_emerald/

@@ -17,7 +17,7 @@
   <meta name="site-kind" content="gaming" />
   <link rel="canonical" href="https://api.ieltsoasis.site/" />
   <title>MindClock Study Cafe — Học trên Web &amp; Tải App iOS / Android</title>
-  <link rel="stylesheet" href="/web/portal.css?v=t123" />
+  <link rel="stylesheet" href="/web/portal.css?v=t124" />
 </head>
 <body>
   <header class="nav" role="banner">
@@ -292,6 +292,23 @@
                 </div>
               </div>
               <div class="canvas-hud-overlay" id="hud-position">Sảnh Cafe · Bấm [E] trò chuyện · [F] ngồi bàn</div>
+
+              <!-- In-Room Study Clock Item & Quick Control Bar -->
+              <div class="inroom-clock-widget hidden" id="inroom-clock-widget" aria-label="Đồng hồ học tập trong phòng">
+                <img id="inroom-clock-img" class="inroom-clock-widget__icon" src="/cafe-assets/clocks/alarm_teal/tick-12.png" alt="Item đồng hồ học tập" />
+                <div class="inroom-clock-widget__meta">
+                  <div class="inroom-clock-widget__top">
+                    <strong id="inroom-clock-time">25:00</strong>
+                    <span id="inroom-clock-subj" class="rpg-pill rpg-pill--teal">Toán</span>
+                  </div>
+                  <p id="inroom-clock-goal" class="inroom-clock-widget__goal">Mục tiêu: Tập trung trọn phiên</p>
+                </div>
+                <div class="inroom-clock-widget__btns">
+                  <button type="button" id="btn-inroom-timer-toggle" class="btn btn--xs btn--sunrise">Bắt đầu</button>
+                  <button type="button" id="btn-inroom-setup" class="btn btn--xs btn--outline">Đổi đồng hồ</button>
+                  <button type="button" id="btn-inroom-chat" class="btn btn--xs btn--teal">Hỏi bạn học</button>
+                </div>
+              </div>
 
               <!-- Engine Boot Splash & Real Asset Preloader -->
               <div class="stage-boot" id="stage-boot-overlay" role="status" aria-live="polite">
@@ -894,9 +911,98 @@
     <div id="room-hub-list" class="story-list"></div>
   </dialog>
 
+  <!-- PRE-ENTRY STUDY ROOM SETUP & NPC CHAT DIALOG -->
+  <dialog id="room-entry-dialog" class="auth-dialog auth-dialog--wide" aria-labelledby="entry-dialog-title">
+    <form method="dialog" class="auth-dialog__head">
+      <h3 id="entry-dialog-title">Chuẩn Bị Trước Khi Vào Phòng Học</h3>
+      <button type="submit" id="btn-entry-cancel" class="btn-icon" aria-label="Hủy vào phòng">✕</button>
+    </form>
+    <div class="entry-npc-card">
+      <img id="entry-npc-avatar" src="/cafe-assets/characters/linh-ban-hoc/talk-0.png" alt="Bạn học AI hướng dẫn" />
+      <div>
+        <strong id="entry-npc-name">Linh Bạn Học</strong>
+        <p id="entry-npc-prompt">Trước khi vào bàn học, cậu chốt môn, mục tiêu và chọn một chiếc Đồng hồ đặt trên bàn nhé — có thể hỏi mình trước khi bắt đầu!</p>
+      </div>
+    </div>
+
+    <div class="entry-chat-box">
+      <div class="entry-chat-box__row">
+        <input id="entry-chat-input" type="text" maxlength="180" placeholder="Hỏi nhanh bạn học trước khi vào phòng (VD: Hôm nay nên ôn phần nào trước?)..." />
+        <button type="button" id="btn-entry-chat-ask" class="btn btn--sm btn--teal">Hỏi trước</button>
+      </div>
+      <p id="entry-chat-reply" class="entry-chat-reply hidden" aria-live="polite"></p>
+    </div>
+
+    <form id="room-entry-form" class="room-hub-form">
+      <div class="room-hub-row">
+        <label class="field-col" style="flex:1;min-width:170px;">
+          <span>Chế độ phòng</span>
+          <select id="entry-room-mode" class="field-select">
+            <option value="solo-study-room">Phòng Solo (Tập trung 1 mình + AI)</option>
+            <option value="group-study-room">Phòng Nhóm (Cùng bạn bè · Mic/Cam tắt mặc định)</option>
+          </select>
+        </label>
+        <label class="field-col" style="flex:1;min-width:140px;">
+          <span>Môn học</span>
+          <select id="entry-subject-select" class="field-select">
+            <option value="TOAN">Toán THPT</option>
+            <option value="NGU_VAN">Ngữ Văn</option>
+            <option value="TIENG_ANH">Tiếng Anh</option>
+            <option value="VAT_LY">Vật Lý</option>
+            <option value="HOA_HOC">Hóa Học</option>
+            <option value="SINH_HOC">Sinh Học</option>
+            <option value="LICH_SU">Lịch Sử</option>
+            <option value="DIA_LY">Địa Lý</option>
+            <option value="TIN_HOC">Tin Học</option>
+            <option value="GDCD">GDCD</option>
+          </select>
+        </label>
+        <label class="field-col" style="min-width:120px;">
+          <span>Thời lượng đồng hồ</span>
+          <select id="entry-minutes-select" class="field-select">
+            <option value="15">15 phút</option>
+            <option value="25" selected>25 phút (Pomodoro)</option>
+            <option value="45">45 phút (Chuyên sâu)</option>
+            <option value="60">60 phút (Giải đề)</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="field-col">
+        <span>Mục tiêu buổi học hôm nay</span>
+        <input id="entry-goal-input" type="text" maxlength="100" value="Giải trọn 10 câu trọng tâm &amp; ghi công thức" placeholder="VD: Ôn công thức đạo hàm, làm 15 câu trắc nghiệm..." />
+      </label>
+
+      <div class="field-col">
+        <span>Chọn Item Đồng hồ đếm giờ đặt trên bàn học</span>
+        <div class="clock-picker-grid" id="clock-picker-grid" role="radiogroup" aria-label="Chọn mẫu đồng hồ học tập">
+          <button type="button" class="clock-pick-card is-active" data-pick-clock="alarm_teal" aria-checked="true">
+            <img src="/cafe-assets/clocks/alarm_teal/tick-12.png" alt="Đồng hồ Bình Minh" />
+            <span>Đồng hồ Bình Minh</span>
+          </button>
+          <button type="button" class="clock-pick-card" data-pick-clock="pomodoro_rose" aria-checked="false">
+            <img src="/cafe-assets/clocks/pomodoro_rose/tick-12.png" alt="Cà chua Pomodoro" />
+            <span>Pomodoro Sức Bền</span>
+          </button>
+          <button type="button" class="clock-pick-card" data-pick-clock="deep_gold" aria-checked="false">
+            <img src="/cafe-assets/clocks/deep_gold/tick-12.png" alt="Đồng hồ Vàng 60p" />
+            <span>Đồng hồ Chuyên Sâu</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="muted-small">Quyền riêng tư: Mic &amp; Camera tắt mặc định. Bạn luôn có thể đổi môn hoặc dừng bất kỳ lúc nào.</p>
+
+      <div class="room-hub-row">
+        <button type="submit" id="btn-entry-start-room" class="btn btn--pill btn--sunrise">Vào Phòng &amp; Chạy Đồng Hồ</button>
+        <button type="button" id="btn-entry-prep-room" class="btn btn--pill btn--outline">Chỉ Vào Chuẩn Bị</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- FLOATING NOTIFICATION TOASTS -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/web/portal.js?v=t123" defer></script>
+  <script src="/web/portal.js?v=t124" defer></script>
 </body>
 </html>

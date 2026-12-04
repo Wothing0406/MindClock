@@ -215,8 +215,23 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert home.headers.get('x-frame-options') == 'DENY'
         assert 'content-security-policy' in home.headers
         assert "script-src 'self'" in home.headers['content-security-policy']
-        assert '/web/portal.css?v=t123' in home.text
-        assert '/web/portal.js?v=t123' in home.text
+        assert '/web/portal.css?v=t124' in home.text
+        assert '/web/portal.js?v=t124' in home.text
+        for clock_theme in ['alarm_teal', 'pomodoro_rose', 'deep_gold']:
+            for clock_frame in ['tick-12', 'tick-3', 'ring-l', 'ring-r']:
+                clk = client.get(f'/cafe-assets/clocks/{clock_theme}/{clock_frame}.png')
+                assert clk.status_code == 200 and len(clk.content) > 200
+        for t124_id in [
+            'room-entry-dialog',
+            'inroom-clock-widget',
+            'btn-entry-chat-ask',
+            'entry-goal-input',
+            'btn-inroom-timer-toggle',
+        ]:
+            assert f'id="{t124_id}"' in home.text
+        assert 'data-pick-clock="alarm_teal"' in home.text
+        for t124_js in ['openRoomEntrySetup', 'applyRoomEntryAndEnter', 'syncInRoomClockUi']:
+            assert t124_js in js.text
         assert 'playFxBurst' in js.text
         for prop_slug in [
             'chalkboard-parabola',

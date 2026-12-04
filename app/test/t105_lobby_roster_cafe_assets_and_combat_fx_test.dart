@@ -23,6 +23,7 @@ import 'package:mindclock_app/ui/features/arena/view_models/solo_arena_view_mode
 import 'package:mindclock_app/ui/features/arena/views/arena_stage_widget.dart';
 import 'package:mindclock_app/ui/features/cafe/views/cafe_game_settings_panel.dart';
 import 'package:mindclock_app/ui/features/cafe/views/cafe_hub_screen.dart';
+import 'package:mindclock_app/ui/features/cafe/views/cafe_playable_canvas.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
@@ -94,6 +95,22 @@ void main() {
       expect(propFiles.length, 8);
       for (final FileSystemEntity f in <FileSystemEntity>[...itemFiles, ...badgeFiles, ...uiFiles, ...propFiles]) {
         expect(File(f.path).lengthSync(), greaterThan(2000), reason: f.path);
+      }
+      for (final String clk in const <String>[
+        'alarm_teal',
+        'pomodoro_rose',
+        'deep_gold',
+      ]) {
+        for (final String cf in const <String>[
+          'tick-12',
+          'tick-3',
+          'ring-l',
+          'ring-r',
+        ]) {
+          final File cfFile = File('assets/cafe_v2/clocks/$clk/$cf.png');
+          expect(cfFile.existsSync(), isTrue, reason: cfFile.path);
+          expect(cfFile.lengthSync(), greaterThan(200), reason: cfFile.path);
+        }
       }
 
       // Boss & Cố vấn khớp từng môn học + đủ 14 nhân vật playable (gồm 8 nhân vật mới đủ 16 frame)
@@ -371,6 +388,66 @@ void main() {
           ),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'TC-05: T124 vào Phòng Solo mở bảng Setup + Chat trước khi vào & hiện Item Đồng hồ trong phòng',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: MindClockTheme.buildThemeData(),
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                child: CafePlayableStageCard(
+                  cafeSettings: CafeGraphicsSettings(),
+                  npcGateway: DebugFixtureCafeNpcGateway(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey<String>('cafe-inroom-clock-bar')), findsNothing);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-map-tab-solo-study-room')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-map-tab-solo-study-room')),
+        );
+        await tester.pumpAndSettle();
+
+        // Bắt buộc hiện bảng Setup + Chat trước khi vào phòng
+        expect(find.byKey(const ValueKey<String>('cafe-room-setup-sheet')), findsOneWidget);
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('cafe-room-setup-chat-input')),
+          'Hôm nay nên ôn phần nào?',
+        );
+        await tester.tap(find.byKey(const ValueKey<String>('cafe-room-setup-chat-send')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Linh Bạn Học:'), findsWidgets);
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-clock-choice-pomodoro_rose')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-clock-choice-pomodoro_rose')),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-room-setup-start')),
+        );
+        await tester.tap(find.byKey(const ValueKey<String>('cafe-room-setup-start')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey<String>('cafe-inroom-clock-bar')), findsOneWidget);
+        expect(find.textContaining('Đồng hồ phòng học'), findsOneWidget);
       },
     );
   });

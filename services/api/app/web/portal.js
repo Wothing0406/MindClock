@@ -788,6 +788,9 @@
     hazardZones: [],
     hazardSpawnTimer: 3.2,
     servedDrinkId: null,
+    clockStyle: 'alarm_teal',
+    studyGoal: 'Giải trọn 10 câu trọng tâm & ghi công thức',
+    pendingRoomTarget: null,
     autoTarget: null,
     autoPath: [],
     pendingNpc: null,
@@ -1332,8 +1335,17 @@
     return best;
   }
 
-  async function switchMap(mapId) {
+  async function switchMap(mapId, opts = {}) {
     if (!MAPS[mapId]) return;
+    if ((mapId === 'solo-study-room' || mapId === 'group-study-room') && !opts.confirmed && state.mapId !== mapId) {
+      state.autoTarget = null;
+      state.autoPath = [];
+      state.keys.clear();
+      const sel = document.getElementById('select-map');
+      if (sel) sel.value = state.mapId;
+      openRoomEntrySetup(mapId);
+      return;
+    }
     state.seated = null;
     state.autoTarget = null;
     state.autoPath = [];
@@ -1351,7 +1363,16 @@
     if (sel) sel.value = mapId;
     const keep = new Set([`map:${mapId}`, `hero:${state.heroId}:idle`, `hero:${state.heroId}:walk0`, `hero:${state.heroId}:walk1`]);
     WebAssetCache.cleanInactive(keep);
+    syncInRoomClockUi();
     if (mapId === 'group-study-room') completeStoryChapter('c3');
+    if (mapId === 'solo-study-room' || mapId === 'group-study-room') {
+      const guide = MAPS[mapId].npcs[0];
+      if (guide) {
+        showVietsub(guide.name, `Đã đặt Đồng hồ lên bàn (${SUBJECT_LABELS_VI[state.studySubject] || state.studySubject}). Mục tiêu: ${state.studyGoal}`);
+        state.activeNpc = guide;
+        renderNpcRoleplayActions(guide);
+      }
+    }
   }
 
   // AI Boss Battle (subject-matched random Boss + Mentor NPC + /v1/questions/personalized + stage scaling)
@@ -2153,6 +2174,35 @@
         ctx.font = 'bold 22px system-ui';
         ctx.fillText(state.impact.label, state.impact.x, state.impact.y - (1 - state.impact.life) * 28);
       }
+
+      // Desk Study Clock Item rendered live inside Solo / Group study rooms
+      if (state.mapId === 'solo-study-room' || state.mapId === 'group-study-room') {
+        const deskPos = state.mapId === 'solo-study-room' ? { x: 480, y: 206 } : { x: 486, y: 298 };
+        const theme = state.clockStyle || 'alarm_teal';
+        const cFrame = (state.timerRunning && state.timerSec <= 10)
+          ? (Math.floor(ts / 220) % 2 === 0 ? 'ring-l' : 'ring-r')
+          : (state.timerRunning ? (Math.floor(ts / 1000) % 2 === 0 ? 'tick-12' : 'tick-3') : 'tick-12');
+        const cImg = WebAssetCache.getImage(`clock:${theme}:${cFrame}`, `/cafe-assets/clocks/${theme}/${cFrame}.png`);
+        if (state.timerRunning && !reduceMotion) {
+          ctx.beginPath();
+          ctx.arc(deskPos.x, deskPos.y, 24 + Math.sin(ts / 320) * 3, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(20, 184, 166, 0.22)';
+          ctx.fill();
+        }
+        if (cImg.complete && cImg.naturalWidth > 0) {
+          ctx.drawImage(cImg, deskPos.x - 18, deskPos.y - 22, 36, 36);
+        }
+        const mm = String(Math.floor(state.timerSec / 60)).padStart(2, '0');
+        const ss = String(state.timerSec % 60).padStart(2, '0');
+        ctx.fillStyle = state.timerRunning ? '#14b8a6' : 'rgba(13, 20, 38, 0.90)';
+        ctx.beginPath();
+        ctx.roundRect(deskPos.x - 24, deskPos.y - 38, 48, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = state.timerRunning ? '#0d1426' : '#f4b95f';
+        ctx.font = 'bold 11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${mm}:${ss}`, deskPos.x, deskPos.y - 26);
+      }
       ctx.restore();
 
       const hudPos = document.getElementById('hud-position');
@@ -2462,7 +2512,179 @@
     if (el) el.textContent = str;
     const mini = document.getElementById('hud-timer-mini');
     if (mini) mini.textContent = str;
+    const inRoomTime = document.getElementById('inroom-clock-time');
+    if (inRoomTime) inRoomTime.textContent = str;
+    const inRoomImg = document.getElementById('inroom-clock-img');
+    if (inRoomImg) {
+      const theme = state.clockStyle || 'alarm_teal';
+      const frameName = state.timerRunning ? (sec % 2 === 0 ? 'tick-12' : 'tick-3') : 'tick-12';
+      inRoomImg.src = `/cafe-assets/clocks/${theme}/${frameName}.png`;
+    }
   }
+
+  function syncInRoomClockUi() {
+    const box = document.getElementById('inroom-clock-widget');
+    if (!box) return;
+    const inStudy = state.mapId === 'solo-study-room' || state.mapId === 'group-study-room';
+    box.classList.toggle('hidden', !inStudy);
+    if (!inStudy) return;
+    const subjEl = document.getElementById('inroom-clock-subj');
+    if (subjEl) subjEl.textContent = SUBJECT_LABELS_VI[state.studySubject] || state.studySubject || 'Toán';
+    const goalEl = document.getElementById('inroom-clock-goal');
+    if (goalEl) goalEl.textContent = `Mục tiêu: ${state.studyGoal || 'Tập trung trọn phiên'}`;
+    const toggleBtn = document.getElementById('btn-inroom-timer-toggle');
+    if (toggleBtn) toggleBtn.textContent = state.timerRunning ? 'Tạm dừng' : 'Bắt đầu';
+    formatTimer(state.timerSec);
+  }
+
+  function updateEntryGuideMeta(roomMode) {
+    const isGroup = roomMode === 'group-study-room';
+    const npcId = isGroup ? 'anh-khoa-it' : 'linh-ban-hoc';
+    const img = document.getElementById('entry-npc-avatar');
+    const name = document.getElementById('entry-npc-name');
+    const prompt = document.getElementById('entry-npc-prompt');
+    if (img) img.src = `/cafe-assets/characters/${npcId}/talk-0.png`;
+    if (name) name.textContent = isGroup ? 'Anh Khoa IT · Chủ bàn Phòng Nhóm' : 'Linh Bạn Học · Đồng hành Phòng Solo';
+    if (prompt) {
+      prompt.textContent = isGroup
+        ? 'Trước khi vào Phòng Nhóm, bạn chốt môn học, mục tiêu, mẫu Đồng hồ trên bàn và hỏi mình bất kỳ điều gì trước nhé!'
+        : 'Trước khi vào bàn Tự học, cậu chọn môn, mục tiêu, thời lượng & mẫu Đồng hồ đặt bàn rồi bấm Vào Phòng nhé!';
+    }
+  }
+
+  function openRoomEntrySetup(targetMapId = 'solo-study-room') {
+    const dlg = document.getElementById('room-entry-dialog');
+    if (!dlg) {
+      switchMap(targetMapId, { confirmed: true });
+      return;
+    }
+    state.pendingRoomTarget = targetMapId;
+    const modeSel = document.getElementById('entry-room-mode');
+    if (modeSel) modeSel.value = targetMapId === 'group-study-room' ? 'group-study-room' : 'solo-study-room';
+    const subjSel = document.getElementById('entry-subject-select');
+    if (subjSel) subjSel.value = state.studySubject || 'TOAN';
+    const minSel = document.getElementById('entry-minutes-select');
+    const mainMins = document.getElementById('study-minutes-select')?.value || '25';
+    if (minSel) minSel.value = mainMins;
+    const goalInput = document.getElementById('entry-goal-input');
+    if (goalInput && state.studyGoal) goalInput.value = state.studyGoal;
+    document.querySelectorAll('[data-pick-clock]').forEach((btn) => {
+      const ok = btn.getAttribute('data-pick-clock') === (state.clockStyle || 'alarm_teal');
+      btn.classList.toggle('is-active', ok);
+      btn.setAttribute('aria-checked', String(ok));
+    });
+    const replyEl = document.getElementById('entry-chat-reply');
+    if (replyEl) { replyEl.classList.add('hidden'); replyEl.textContent = ''; }
+    updateEntryGuideMeta(modeSel?.value || targetMapId);
+    if (!dlg.open) dlg.showModal();
+  }
+
+  async function applyRoomEntryAndEnter({ autoStartTimer }) {
+    const modeSel = document.getElementById('entry-room-mode');
+    const subjSel = document.getElementById('entry-subject-select');
+    const minSel = document.getElementById('entry-minutes-select');
+    const goalInput = document.getElementById('entry-goal-input');
+    const targetMap = modeSel?.value || state.pendingRoomTarget || 'solo-study-room';
+    const subj = subjSel?.value || 'TOAN';
+    const mins = Number(minSel?.value || 25);
+    const goal = (goalInput?.value || '').trim() || 'Tập trung trọn phiên học';
+
+    state.studySubject = subj;
+    state.studyGoal = goal;
+    const mainSubj = document.getElementById('study-subject-select');
+    if (mainSubj) mainSubj.value = subj;
+    const mainMin = document.getElementById('study-minutes-select');
+    if (mainMin) mainMin.value = String(mins);
+    const npcSubj = document.getElementById('npc-subject-select');
+    if (npcSubj) npcSubj.value = subj;
+    state.timerRunning = false;
+    state.studyStartSec = mins * 60;
+    state.timerSec = mins * 60;
+    formatTimer(state.timerSec);
+
+    document.getElementById('room-entry-dialog')?.close();
+    await switchMap(targetMap, { confirmed: true });
+
+    if (autoStartTimer) {
+      ensureBgm();
+      state.timerRunning = true;
+      const tBtn = document.getElementById('btn-timer-toggle');
+      if (tBtn) tBtn.textContent = 'Tạm dừng học';
+      if (state.mapId === 'solo-study-room') completeStoryChapter('c2');
+      if (state.auth?.idToken) ensureWebStudySessionStarted();
+    }
+    syncInRoomClockUi();
+  }
+
+  document.getElementById('entry-room-mode')?.addEventListener('change', (e) => {
+    updateEntryGuideMeta(e.target.value);
+  });
+  document.querySelectorAll('[data-pick-clock]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.clockStyle = btn.getAttribute('data-pick-clock') || 'alarm_teal';
+      document.querySelectorAll('[data-pick-clock]').forEach((b) => {
+        const ok = b === btn;
+        b.classList.toggle('is-active', ok);
+        b.setAttribute('aria-checked', String(ok));
+      });
+      syncInRoomClockUi();
+      playSfx('chat_pop.wav');
+    });
+  });
+  document.getElementById('btn-entry-chat-ask')?.addEventListener('click', async () => {
+    const inp = document.getElementById('entry-chat-input');
+    const replyEl = document.getElementById('entry-chat-reply');
+    const q = inp?.value.trim() || '';
+    if (!q || !replyEl) return;
+    inp.value = '';
+    const isGroup = document.getElementById('entry-room-mode')?.value === 'group-study-room';
+    const npcStub = {
+      id: isGroup ? 'anh-khoa-it' : 'linh-ban-hoc',
+      name: isGroup ? 'Anh Khoa IT' : 'Linh Bạn Học',
+    };
+    const subj = document.getElementById('entry-subject-select')?.value || state.studySubject || 'TOAN';
+    replyEl.classList.remove('hidden');
+    replyEl.textContent = `${npcStub.name}: Đang chuẩn bị gợi ý môn ${SUBJECT_LABELS_VI[subj] || subj}...`;
+    if (state.auth?.idToken) {
+      try {
+        const res = await fetchWithAuth('/v1/cafe/npc/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            npcId: npcStub.id,
+            questionText: q,
+            gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
+            subjectCode: subj,
+            recentTurns: [],
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const line = data.replyTextVi || (Array.isArray(data.vietsubLines) ? data.vietsubLines.join(' ') : '');
+          replyEl.textContent = `${npcStub.name}: ${[line, data.followUpHintVi].filter(Boolean).join(' ') || buildContextualNpcReply(npcStub, q)}`;
+          return;
+        }
+      } catch (_) {}
+    }
+    replyEl.textContent = buildContextualNpcReply(npcStub, q);
+  });
+  document.getElementById('room-entry-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await applyRoomEntryAndEnter({ autoStartTimer: true });
+  });
+  document.getElementById('btn-entry-prep-room')?.addEventListener('click', async () => {
+    await applyRoomEntryAndEnter({ autoStartTimer: false });
+  });
+  document.getElementById('btn-inroom-timer-toggle')?.addEventListener('click', () => {
+    document.getElementById('btn-timer-toggle')?.click();
+  });
+  document.getElementById('btn-inroom-setup')?.addEventListener('click', () => {
+    openRoomEntrySetup(state.mapId === 'group-study-room' ? 'group-study-room' : 'solo-study-room');
+  });
+  document.getElementById('btn-inroom-chat')?.addEventListener('click', () => {
+    const guide = MAPS[state.mapId]?.npcs?.[0];
+    if (guide) openNpc(guide);
+  });
 
   async function ensureWebStudySessionStarted() {
     if (!state.auth?.idToken || state.activeStudySessionId) return;
@@ -2740,6 +2962,7 @@
       if (state.mapId === 'solo-study-room') completeStoryChapter('c2');
       if (state.auth?.idToken) ensureWebStudySessionStarted();
     }
+    syncInRoomClockUi();
   });
   document.getElementById('btn-save-study')?.addEventListener('click', finishWebStudySession);
 

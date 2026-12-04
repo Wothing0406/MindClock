@@ -1,5 +1,13 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T124: Bảng Hỏi Đáp + Setup Trước Khi Vào Phòng Học & Item Đồng Hồ Đếm Giờ Trong Phòng (Web & Flutter)
+
+- **Bộ 3 Item Đồng hồ Đếm giờ Pixel (`app/assets/cafe_v2/clocks/`, [`pubspec.yaml`](../../app/pubspec.yaml)):** Đóng gói `12` PNG RGBA `96×96` từ `assets/cafe_v2/clocks/runtime/` cho 3 mẫu `alarm_teal` (Bình Minh), `pomodoro_rose` (Pomodoro) và `deep_gold` (Chuyên Sâu) với 4 frame `tick-12`, `tick-3`, `ring-l`, `ring-r`, phục vụ trực tiếp trên Flutter và `/cafe-assets/clocks/...`.
+- **Luồng Hỏi Đáp & Setup Trước Khi Vào Phòng ([`index.html`](../../services/api/app/web/index.html), [`portal.js`](../../services/api/app/web/portal.js) `?v=t124`, [`cafe_playable_canvas.dart`](../../app/lib/ui/features/cafe/views/cafe_playable_canvas.dart)):**
+  - Chặn mọi lối vào thẳng `solo-study-room` / `group-study-room` (đi qua cổng, đổi dropdown hoặc bấm chip phòng) bằng bảng Setup + Chat (`#room-entry-dialog` trên Web; `_showStudyRoomSetupSheet` trên Flutter) có Linh Bạn Học / Anh Khoa IT chào, cho chat hỏi nhanh AI trước khi vào phòng, chọn môn học, mục tiêu buổi học, thời lượng (`15/25/45/60p`), mẫu Đồng hồ đặt trên bàn (mic/camera tắt mặc định).
+- **Item Đồng hồ Đếm Giờ Trong Phòng Học:** Khi ở trong `solo-study-room` hoặc `group-study-room`, cả Web Canvas và Flutter `CafePlayableStageCard` hiển thị **Item Đồng hồ pixel động ngay trên mặt bàn học** kèm thanh điều khiển đồng hồ trong phòng (`#inroom-clock-widget` / `cafe-inroom-clock-bar`: Start/Pause, Đổi Đồng hồ/Setup, Hỏi Bạn học).
+- **Kết quả kiểm chứng (`04/12/2026`):** `node --check` PASS · `pytest -q` (`test_t109` gồm 12 frame clock HTTP `200 OK` + `test_t115`, `test_t085`, `test_t088`, `test_cafe_npc_gemini`) **13 passed** · `flutter analyze --no-pub` **0 issues** · 13 suite `flutter test --no-pub` (gồm `t105` TC-05 test mở Setup + Chat + Clock Bar) **51 passed**.
+
 ## Cập nhật 04/12/2026 — T123: Hoàn thiện Đủ 8 Nhân vật 16-Frame (`idle/walk/sit/talk/cast/cheer`), Engine Bundles & Playable Roster 14 Nhân vật Web/Flutter
 
 - **Đồng bộ Pipeline `generate2dsprite` Cho Cả 8 Nhân vật Còn thiếu ([`build_t123_char_bundles.py`](../../scripts/build_t123_char_bundles.py), `assets/cafe_v2/manifest.json`, `app/assets/cafe_v2/characters/`):**
