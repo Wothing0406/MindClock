@@ -1,0 +1,8 @@
+# Kế hoạch và kết quả kiểm thử — T134
+
+| ID | Liên kết AC | Kịch bản/đầu vào | Kết quả mong đợi | Cách chạy/môi trường | Kết quả thực/ngày |
+| --- | --- | --- | --- | --- | --- |
+| TC-01 | AC-01, AC-02 | Kiểm tra `firebase-bom:35.2.0`, `firebase-auth`, `firebase-config`, `credentials:1.3.0`, `googleid:1.1.1` trong Gradle + đối chiếu `SHA-1` / `SHA-256` trên Firebase `mindclock` và `google-services.json` | Build & unit test Kotlin PASS, SHA-1 khớp `fd7ca464739fae2821092524453ed8b4fe203c94` | `gradlew :app:testDebugUnitTest` + `firebase-tools apps:android:sha:list` | **PASS** — `05/12/2026` |
+| TC-02 | AC-03, AC-04 | Kiểm thử `PersonalFlowViewModel.signInWithGoogle` & `signOut` (`com.mindclock.app/google_auth`), `FirebaseRemoteConfigBridgeHandler` defaults, cú pháp `portal.js` GIS 3P | `flutter analyze` `0 issues`, `flutter test` (`t134`, `t133`, `t132`, `t115` — `9/9` cases) + `node --check` PASS | Windows 11 / Flutter 3.50 / Node 24 | **PASS (`9/9` Flutter, `0` analyze issues)** — `05/12/2026` |
+| TC-03 | AC-05 | Kiểm thử live API `GeminiService.ask_cafe_npc` câu `"cách tạo bảng html"` + `generate_socratic_help` + bộ `pytest` (`test_t134`, `test_cafe_npc_gemini`, `test_t1*`) | Live API trả `is_fallback=False`, `model=gemini-3.5-flash` (~1.6s, hướng dẫn chuẩn thẻ `<table><tr><th><td>`); `pytest` `24 passed` | Python 3.13 venv / Live Google Gemini API | **PASS (`24 passed` + Live `200 OK`)** — `05/12/2026` |
+| TC-04 | AC-01..05 | Xuất Godot 4.3 WebGL2 (`build_godot_cafe.py`) & đóng gói `dist/apk/mindclock-release.apk` tích hợp `firebase-bom:35.2.0` + `firebase-auth` + `firebase-config` | `GODOT_HEADLESS_TEST_PASS`, `BUILD SUCCESSFUL`, APK kèm SHA256 mới | Gradle `assembleRelease` | **PASS** — `05/12/2026` |

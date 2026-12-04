@@ -697,22 +697,8 @@
       return arr[idx];
     }
 
-    if (id === 'minh-barista' || q.includes('mua') || q.includes('bán') || q.includes('xu') || q.includes('đồ')) {
-      return 'Tại Quầy Barista, bạn mở "Cửa hàng & Đồ" để mua Cold Brew/Matcha bằng Xu Cafe, hoặc bấm nút Bán hoàn 60% Xu bất kỳ lúc nào!';
-    }
-    if (id === 'thay-kien-toan' || q.includes('toán') || q.includes('đạo hàm') || q.includes('pt') || q.includes('tính')) {
-      return `Thầy nhận câu "${userQuestion.slice(0, 36)}": Bước 1 đặt ĐKXĐ rõ ràng; Bước 2 rút gọn đưa về dạng chuẩn hoặc đạo hàm y'=0. Muốn thầy AI giải chi tiết hơn hãy Đăng nhập App ở góc trên!`;
-    }
-    if (id === 'ong-hoa-ngu-van' || q.includes('văn') || q.includes('thơ') || q.includes('nghị luận')) {
-      return `Về "${userQuestion.slice(0, 32)}": Ta khuyên trò nêu rõ 1 luận điểm chính trước, ghép kèm 1 dẫn chứng đắt từ tác phẩm rồi bình nghệ thuật.`;
-    }
-    if (id === 'anh-khoa-it' || q.includes('code') || q.includes('tin') || q.includes('thuật toán')) {
-      return `Với bài "${userQuestion.slice(0, 32)}": Kiểm tra độ phức tạp thời gian & điều kiện dừng đệ quy/vòng lặp trước khi tối ưu cấu trúc dữ liệu.`;
-    }
-    if (id === 'ms-vy-anh' || q.includes('anh') || q.includes('english') || q.includes('từ vựng')) {
-      return `Tip Tiếng Anh cho "${userQuestion.slice(0, 30)}": Xác định thì của câu và loại từ (N/V/Adj/Adv) quanh chỗ trống trước khi chọn nghĩa.`;
-    }
-    return `${npc.name}: Đã ghi nhận "${userQuestion.slice(0, 42)}". Hãy mở Phòng Solo ngồi ghế [F] hoặc vào Đấu Boss AI luyện trực tiếp — đăng nhập App để bật gia sư Gemini AI đầy đủ!`;
+    // Khi chưa đăng nhập hoặc mất kết nối tới backend AI, thông báo trung thực thay vì giả câu trả lời AI lệch chủ đề!
+    return `[Chưa kết nối Gemini AI] Vui lòng Đăng nhập ở góc trên (hoặc kiểm tra kết nối máy chủ api.ieltsoasis.site) để ${npc.name} trả lời trực tiếp câu hỏi "${userQuestion.slice(0, 48)}" bằng AI thật!`;
   }
 
   // Asset Cache Manager
@@ -2778,29 +2764,35 @@
     };
     const subj = document.getElementById('entry-subject-select')?.value || state.studySubject || 'TOAN';
     replyEl.classList.remove('hidden');
-    replyEl.textContent = `${npcStub.name}: Đang chuẩn bị gợi ý môn ${SUBJECT_LABELS_VI[subj] || subj}...`;
-    if (state.auth?.idToken) {
-      try {
-        const res = await fetchWithAuth('/v1/cafe/npc/ask', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            npcId: npcStub.id,
-            questionText: q,
-            gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
-            subjectCode: subj,
-            recentTurns: [],
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const line = data.replyTextVi || (Array.isArray(data.vietsubLines) ? data.vietsubLines.join(' ') : '');
-          replyEl.textContent = `${npcStub.name}: ${[line, data.followUpHintVi].filter(Boolean).join(' ') || buildContextualNpcReply(npcStub, q)}`;
-          return;
-        }
-      } catch (_) {}
+    if (!state.auth || !state.auth.idToken) {
+      replyEl.textContent = 'Vui lòng Đăng nhập tài khoản (Google 1 chạm hoặc Email) trước khi hỏi Cố vấn Gemini AI trực tuyến.';
+      dialog?.showModal();
+      initGoogleSignInOnModal();
+      return;
     }
-    replyEl.textContent = buildContextualNpcReply(npcStub, q);
+    try {
+      const res = await fetchWithAuth('/v1/cafe/npc/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          npcId: npcStub.id,
+          questionText: q,
+          gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
+          subjectCode: subj,
+          recentTurns: [],
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const line = data.replyTextVi || (Array.isArray(data.vietsubLines) ? data.vietsubLines.join(' ') : '');
+        const aiTag = data.isFallback ? '[Dự phòng]' : `[Gemini AI · ${data.modelVersion || 'live'}]`;
+        replyEl.textContent = `${npcStub.name} ${aiTag}: ${[line, data.followUpHintVi].filter(Boolean).join(' ')}`;
+        return;
+      }
+      replyEl.textContent = `Máy chủ AI trả lỗi HTTP ${res.status} — vui lòng đăng nhập lại hoặc thử lại sau ít giây.`;
+    } catch (_) {
+      replyEl.textContent = 'Chưa kết nối được tới máy chủ FastAPI (api.ieltsoasis.site / localhost:8000) để gọi Gemini AI.';
+    }
   });
   document.getElementById('room-entry-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -3125,35 +3117,53 @@
     const npcId = state.activeNpc.id;
     const hist = npcHistories[npcId] || [];
     const askSubject = document.getElementById('npc-subject-select')?.value || state.studySubject || 'TOAN';
-    if (state.auth && state.auth.idToken) {
-      showVietsub(state.activeNpc.name, `Đang suy nghĩ gợi ý môn ${SUBJECT_LABELS_VI[askSubject] || askSubject}...`);
-      try {
-        const res = await fetchWithAuth('/v1/cafe/npc/ask', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            npcId,
-            questionText: q,
-            gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
-            subjectCode: askSubject,
-            recentTurns: hist.slice(-3),
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const line = data.replyTextVi || (Array.isArray(data.vietsubLines) ? data.vietsubLines.join(' ') : '');
-          const reply = [line, data.followUpHintVi].filter(Boolean).join(' ') || buildContextualNpcReply(state.activeNpc, q);
-          hist.push(
-            { role: 'user', contentVi: q.slice(0, 390) },
-            { role: 'assistant', contentVi: (line || reply).slice(0, 390) }
-          );
-          npcHistories[npcId] = hist.slice(-6);
-          showVietsub(state.activeNpc.name, reply);
-          return;
-        }
-      } catch (_) {}
+    if (!state.auth || !state.auth.idToken) {
+      showVietsub(
+        state.activeNpc.name,
+        'Bạn hãy bấm Đăng nhập (Google 1 chạm hoặc Email) để trò chuyện trực tiếp với Gemini AI nhé!'
+      );
+      dialog?.showModal();
+      initGoogleSignInOnModal();
+      return;
     }
-    showVietsub(state.activeNpc.name, buildContextualNpcReply(state.activeNpc, q));
+    showVietsub(state.activeNpc.name, `Đang gọi Gemini AI môn ${SUBJECT_LABELS_VI[askSubject] || askSubject}...`);
+    try {
+      const res = await fetchWithAuth('/v1/cafe/npc/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          npcId,
+          questionText: q,
+          gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
+          subjectCode: askSubject,
+          recentTurns: hist.slice(-3),
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const line = data.replyTextVi || (Array.isArray(data.vietsubLines) ? data.vietsubLines.join(' ') : '');
+        const reply = [line, data.followUpHintVi].filter(Boolean).join(' ');
+        hist.push(
+          { role: 'user', contentVi: q.slice(0, 390) },
+          { role: 'assistant', contentVi: (line || reply).slice(0, 390) }
+        );
+        npcHistories[npcId] = hist.slice(-6);
+        const speakerLabel = data.isFallback
+          ? `${state.activeNpc.name} (Dự phòng)`
+          : `${state.activeNpc.name} · Gemini AI`;
+        showVietsub(speakerLabel, reply);
+        return;
+      }
+      showVietsub(
+        state.activeNpc.name,
+        `Máy chủ AI trả mã HTTP ${res.status}. Vui lòng kiểm tra phiên đăng nhập hoặc thử lại sau ít giây.`
+      );
+    } catch (_) {
+      showVietsub(
+        state.activeNpc.name,
+        'Không kết nối được tới máy chủ FastAPI để gọi Gemini AI. Hãy kiểm tra backend hoặc mạng internet.'
+      );
+    }
   });
 
   // Auth Sync with App
@@ -3276,19 +3286,35 @@
     return true;
   }
 
+  const DEFAULT_GOOGLE_WEB_CLIENT_ID =
+    '357973416738-f7tjs798n28il77ach29n84jjqqpj2nc.apps.googleusercontent.com';
+
+  function initGoogleOAuthTokenClient(scope, callback, clientIdOverride) {
+    const clientId = clientIdOverride || authProvidersInfo?.googleClientId || DEFAULT_GOOGLE_WEB_CLIENT_ID;
+    if (!clientId || !window.google?.accounts?.oauth2?.initTokenClient) return null;
+    return window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: scope || 'openid email profile',
+      callback,
+    });
+  }
+
   async function initGoogleSignInOnModal() {
     const info = await preloadAuthProviders();
-    const clientId = info?.googleClientId;
+    const clientId = info?.googleClientId || DEFAULT_GOOGLE_WEB_CLIENT_ID;
     if (!clientId) return false;
     if (renderGoogleButtonIfReady(clientId)) return true;
-    if (!document.getElementById('gsi-client-script')) {
-      const s = document.createElement('script');
-      s.id = 'gsi-client-script';
-      s.src = 'https://accounts.google.com/gsi/client';
-      s.async = true;
-      s.onload = () => renderGoogleButtonIfReady(clientId);
-      document.head.appendChild(s);
+    const existingScript = document.getElementById('gsi-client-script');
+    if (existingScript) {
+      existingScript.addEventListener('load', () => renderGoogleButtonIfReady(clientId), { once: true });
+      return false;
     }
+    const s = document.createElement('script');
+    s.id = 'gsi-client-script';
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => renderGoogleButtonIfReady(clientId);
+    document.head.appendChild(s);
     return false;
   }
 

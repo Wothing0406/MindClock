@@ -1556,9 +1556,11 @@ func _local_smart_npc_reply(_slug: String, subj_vi: String, q_text: String) -> S
 		return "Bẫy số 1 chương Khí lý tưởng là quên cộng 273 để đổi độ C sang Kelvin: T(K) = t(°C) + 273! Đổi xong đặt p1/T1 = p2/T2 là bấm máy chuẩn đét ngay."
 	if lq.contains("este") or lq.contains("naoh"):
 		return "Nhớ kỹ nha: thủy phân este trong axit H+ là thuận nghịch 2 chiều, còn gặp NaOH là xà phòng hóa 1 chiều! Đặc biệt este của phenol sẽ ăn 2 mol NaOH tạo 2 muối + nước."
+	if lq.contains("html") or lq.contains("bảng") or lq.contains("table") or lq.contains("css"):
+		return "Trong Tin học 12 (Chủ đề Tạo trang web HTML): để tạo bảng bạn dùng cặp thẻ <table>...</table> bọc ngoài, mỗi hàng dùng <tr>, ô tiêu đề cột dùng <th> và ô dữ liệu dùng <td> (kèm CSS border-collapse để kẻ viền gọn đẹp)!"
 	if lq.contains("chọn món") or lq.contains("nhận xu") or lq.contains("kiếm xu"):
 		return "Dậy đúng Báo thức Sáng Chính nhận +30 Xu, hoàn thành Phòng Tập Trung nhận +15..40 Xu, sửa lỗi sai nhận +5 Xu! Bấm nút Quầy Nước trên đầu màn hình là chọn đồ uống 1 chạm được ngay."
-	return "Câu hỏi '%s' thuộc trọng tâm %s (%s)! Hãy viết điều kiện xác định và công thức gốc ra nháp trước, hoặc bấm 'Luyện 3 câu' ngay góc trên để kiểm tra xem có vướng bẫy nào không nhé!" % [q_text.substr(0, 56), subj_vi, cs.grade_level]
+	return "[Chưa kết nối được máy chủ Gemini AI] Hãy kiểm tra mạng hoặc khởi động backend API để Cố vấn giải đáp trực tiếp câu hỏi '%s' nhé!" % q_text.substr(0, 56)
 
 
 func _send_npc_question() -> void:
@@ -1612,6 +1614,11 @@ func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedSt
 			var reply_txt: String = str(parsed.get("replyTextVi", parsed.get("replyVi", ""))).strip_edges()
 			var hint_txt: String = str(parsed.get("followUpHintVi", "")).strip_edges()
 			var wav_b64: String = str(parsed.get("audioWavBase64", "")) if parsed.get("audioWavBase64") != null else ""
+			var is_fb: bool = bool(parsed.get("isFallback", false))
+			var model_ver: String = str(parsed.get("modelVersion", "gemini-3.5-flash"))
+			var npc_disp: String = str(parsed.get("npcName", active_dialogue_npc.get("display_name") if active_dialogue_npc != null else "Cố vấn"))
+			if lbl_npc_title != null:
+				lbl_npc_title.text = ("%s — Môn %s · Dự phòng cục bộ" % [npc_disp, subj_vi]) if is_fb else ("%s — Môn %s · Gemini AI (%s)" % [npc_disp, subj_vi, model_ver])
 			if not reply_txt.is_empty():
 				var combined: String = "%s %s" % [reply_txt, hint_txt] if (not hint_txt.is_empty() and not reply_txt.contains(hint_txt)) else reply_txt
 				cs.append_npc_turn(slug, "assistant", combined)

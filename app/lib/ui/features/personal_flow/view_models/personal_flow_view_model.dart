@@ -321,6 +321,11 @@ class PersonalFlowViewModel extends ChangeNotifier {
 
   Future<void> signOut() async {
     await _authGateway.signOut();
+    try {
+      await _googleAuthChannel.invokeMethod<Object?>('signOut');
+    } catch (_) {
+      // Bỏ qua trong môi trường test widget hoặc nền tảng không có kênh native Android.
+    }
     _authSession = const AuthSession.guest();
     _resetAccountScopedMemory();
     _savedDraft = await _draftStore.loadDraft(_authSession.ownerScopeKey);

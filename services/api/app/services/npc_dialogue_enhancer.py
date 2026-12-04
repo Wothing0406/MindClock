@@ -121,6 +121,20 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'wave_hi',
     ),
     (
+        ('html', 'bảng html', 'table', 'css', 'trang web', 'thẻ tr', 'thẻ td'),
+        'Trong Tin học 12 (Chủ đề Tạo trang web HTML): để tạo bảng bạn dùng cặp thẻ <table>...</table> bọc ngoài, mỗi hàng dùng <tr>, ô tiêu đề cột dùng <th> và ô dữ liệu thường dùng <td> (thêm thuộc tính border hoặc CSS border-collapse để kẻ viền rõ nét)!',
+        'Bạn muốn tạo bảng gồm mấy cột tiêu đề để anh viết khung <table> mẫu cho xem nhé?',
+        'happy',
+        'talk',
+    ),
+    (
+        ('sql', 'cơ sở dữ liệu', 'select', 'primary key', 'khóa chính', 'khóa ngoại', 'join'),
+        'Trong CSDL quan hệ Tin học THPT: Khóa chính (PRIMARY KEY) xác định duy nhất mỗi bản ghi, Khóa ngoại (FOREIGN KEY) liên kết hai bảng; khi truy vấn nhớ thứ tự chuẩn SELECT ... FROM ... JOIN ... ON ... WHERE ... GROUP BY!',
+        'Hai bảng trong bài CSDL của bạn đang nối với nhau qua trường khóa nào?',
+        'neutral',
+        'talk',
+    ),
+    (
         ('đạo hàm', 'cực trị', 'đồng biến', 'nghịch biến', 'đơn điệu', 'bảng biến thiên', 'giá trị lớn nhất', 'gtln', 'gtnn'),
         'Với hàm số GDPT 2018: (1) Chốt tập xác định D trước tiên; (2) Tính y\' và tìm các điểm làm y\'=0 hoặc không xác định; (3) Lập bảng xét dấu y\' để đọc ngay khoảng đơn điệu và điểm cực trị mà không sót nghiệm bội chẵn.',
         'Em đọc hàm số y = f(x) đề cho lên đây, rồi tính thử y\' bước đầu xem ra biểu thức gì?',
@@ -261,8 +275,8 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
-        ('độ phức tạp', 'quy hoạch động', 'đệ quy', 'sql', 'python', 'c++', 'vòng lặp', 'mảng', 'nhị phân'),
-        'Nhìn ràng buộc N của đề trước khi code bạn ơi: N ≤ 10^3 thì O(N^2) chạy tốt; còn N ≥ 10^5 bắt buộc hạ xuống O(N log N) bằng Sort / Binary Search / Prefix Sum hoặc Hash Map, kẻo dính TLE ngay test lớn!',
+        ('độ phức tạp', 'quy hoạch động', 'đệ quy', 'quicksort', 'tle', 'python', 'c++', 'vòng lặp', 'mảng', 'nhị phân'),
+        'Nhìn ràng buộc N và kiểm tra điều kiện biên trước khi code bạn ơi: N ≤ 10^3 thì O(N^2) ổn; còn N ≥ 10^5 hoặc mảng đã sort sẵn bắt buộc trace chốt trục ngẫu nhiên / hạ xuống O(N log N) kẻo dính TLE!',
         'Giới hạn N tối đa của bài là bao nhiêu và bạn đang định dùng mấy vòng lặp lồng nhau?',
         'smirk',
         'nod',
@@ -296,11 +310,11 @@ AMBIENT_CAFE_LINES_BY_NPC: dict[str, dict[str, list[str]]] = {
             'Câu xác suất sáng nay cậu tính ra mấy đó?',
             'Học chung có người canh giờ đỡ buồn ngủ hẳn!',
         ],
-        'deep60_pass': ['Đỉnh chóp luôn cậu ơi! +Xu về ví gọn ơ!'],
-        'deep60_fail': ['Thiếu xíu nữa thôi, tụi mình nháp lại 1 câu!'],
-        'break5m_ask': ['Cứu tớ 1 câu 30 giây trước khi nghỉ nha!'],
-        'break5m_nag': ['Ơ kìa đừng lướt điện thoại, sắp hết 5p nghỉ!'],
-        'milk_tea_hero': ['Cậu gánh team bàn học xuất sắc luôn đó!'],
+        'deep60_pass': ['Đỉnh chóp luôn cậu ơi! +Xu về ví gọn ơ!', 'Qua mốc 60% mượt ghê, giữ đà này nha!'],
+        'deep60_fail': ['Thiếu xíu nữa thôi, tụi mình nháp lại 1 câu!', 'Đừng nản, soi lại chỗ nhầm rồi gỡ ngay!'],
+        'break5m_ask': ['Cứu tớ 1 câu 30 giây trước khi nghỉ nha!', 'Giải nhanh 1 câu lấy +5 Xu uống trà nào!'],
+        'break5m_nag': ['Ơ kìa đừng lướt điện thoại, sắp hết 5p nghỉ!', 'Vào phiên mới là tớ tự im liền nha cậu!'],
+        'milk_tea_hero': ['Cậu gánh team bàn học xuất sắc luôn đó!', 'Quỹ Trà Sữa bàn mình an toàn rồi nha!'],
     },
     'khoi-chuyen-sinh': {
         'cafe_greeting': [

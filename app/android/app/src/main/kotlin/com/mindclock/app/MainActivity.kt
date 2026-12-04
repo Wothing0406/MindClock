@@ -25,6 +25,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var speechBridge: StudySpeechBridgeHandler
     private lateinit var petShareBridge: PetShareBridgeHandler
     private lateinit var googleAuthBridge: GoogleAuthBridgeHandler
+    private lateinit var remoteConfigBridge: FirebaseRemoteConfigBridgeHandler
     private var pendingMicPermResult: MethodChannel.Result? = null
 
     companion object {
@@ -54,6 +55,7 @@ class MainActivity : FlutterActivity() {
         scheduleWidgetBridge = ScheduleWidgetBridgeHandler(this)
         petShareBridge = PetShareBridgeHandler(this)
         googleAuthBridge = GoogleAuthBridgeHandler(this)
+        remoteConfigBridge = FirebaseRemoteConfigBridgeHandler(this).also { it.initializeAsync() }
         val speechChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mindclock/study_speech")
         speechBridge = StudySpeechBridgeHandler(this, speechChannel)
         speechChannel.setMethodCallHandler { call, result -> speechBridge.handle(call, result) }
@@ -111,6 +113,13 @@ class MainActivity : FlutterActivity() {
             GoogleAuthBridgeHandler.CHANNEL_NAME,
         ).setMethodCallHandler { call, result ->
             googleAuthBridge.handleMethodCall(call, result)
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            FirebaseRemoteConfigBridgeHandler.CHANNEL_NAME,
+        ).setMethodCallHandler { call, result ->
+            remoteConfigBridge.handleMethodCall(call, result)
         }
 
         MethodChannel(

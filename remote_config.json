@@ -1,0 +1,47 @@
+{
+  "conditions": [],
+  "parameters": {
+    "google_web_client_id": {
+      "defaultValue": {
+        "value": "357973416738-f7tjs798n28il77ach29n84jjqqpj2nc.apps.googleusercontent.com"
+      },
+      "description": "Google OAuth 2.0 Web Client ID dùng cho Credential Manager (Android) và Google Identity Services (Web).",
+      "valueType": "STRING"
+    },
+    "api_base_url": {
+      "defaultValue": {
+        "value": "https://api.ieltsoasis.site"
+      },
+      "description": "Địa chỉ máy chủ API chính thức của MindClock cho đồng bộ trực tuyến và Game Cafe.",
+      "valueType": "STRING"
+    },
+    "enable_google_sign_in": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Bật/tắt cổng đăng nhập Google 1 chạm qua Firebase Authentication.",
+      "valueType": "BOOLEAN"
+    },
+    "cafe_live_voice_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Cờ bật/tắt tính năng Mic bàn học khoảng cách gần và đọc thoại TTS trong Game Cafe.",
+      "valueType": "BOOLEAN"
+    },
+    "morning_deck_progressive_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Bật bộ đề sáng Hybrid Archetype + Python Solver tăng dần 4 bậc độ khó theo chuỗi ngày.",
+      "valueType": "BOOLEAN"
+    },
+    "alarm_challenge_seconds": {
+      "defaultValue": {
+        "value": "120"
+      },
+      "description": "Thời gian làm câu hỏi báo thức sáng chính trước khi kích hoạt reo lại chuông (giây).",
+      "valueType": "NUMBER"
+    }
+  }
+}

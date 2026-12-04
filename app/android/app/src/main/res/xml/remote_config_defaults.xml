@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap>
+    <entry>
+        <key>google_web_client_id</key>
+        <value>357973416738-f7tjs798n28il77ach29n84jjqqpj2nc.apps.googleusercontent.com</value>
+    </entry>
+    <entry>
+        <key>api_base_url</key>
+        <value>https://api.ieltsoasis.site</value>
+    </entry>
+    <entry>
+        <key>enable_google_sign_in</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>cafe_live_voice_enabled</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>morning_deck_progressive_enabled</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>alarm_challenge_seconds</key>
+        <value>120</value>
+    </entry>
+</defaultsMap>
