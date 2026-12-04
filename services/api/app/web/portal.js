@@ -733,10 +733,6 @@
           cleaned += 1;
         }
       }
-      const badge = document.getElementById('web-cache-status');
-      if (badge) {
-        badge.textContent = `Đang giữ ${this.images.size} ảnh · Đã dọn ${cleaned} ảnh cũ`;
-      }
       return cleaned;
     },
   };
@@ -813,6 +809,11 @@
     bossMaxHp: 100,
     bossHp: 100,
     playerHp: 100,
+    playerArmor: 50,
+    playerQi: 0,
+    selectedSkillSlot: 'basic',
+    bossDifficulty: 1.0,
+    groupEventWave: 0,
     currentBossQ: null,
     projectile: null,
     impact: null,
@@ -1453,9 +1454,11 @@
     panel.classList.remove('hidden');
     const bossTitle = state.activeBoss?.bossName || q.sourceLabel;
     document.getElementById('boss-name').textContent = `Ải ${state.stageLevel} · ${bossTitle}`;
-    document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/${state.bossMaxHp} · Bạn: ${state.playerHp} HP${state.activeBuffAtk ? ` (+${state.activeBuffAtk} ATK)` : ''}`;
+    document.getElementById('boss-hp-text').textContent =
+      `Boss: ${state.bossHp}/${state.bossMaxHp} HP · Bạn: ${state.playerHp} HP · Giáp: ${state.playerArmor}/50 · Qi: ${state.playerQi}/3${state.activeBuffAtk ? ` (+${state.activeBuffAtk} ATK)` : ''}`;
     document.getElementById('boss-question-prompt').textContent = q.prompt;
     document.getElementById('boss-feedback').textContent = `Cố vấn ${state.activeMentorNpc?.name || 'MindClock'}: ${q.hintVi}`;
+    updateBossSkillButtons();
     renderBossBuffBar();
 
     const opts = document.getElementById('boss-options');
@@ -1468,6 +1471,39 @@
       b.addEventListener('click', () => resolveBossAttempt(idx === q.correctIdx));
       opts.appendChild(b);
     });
+  }
+
+  function updateBossSkillButtons() {
+    const s0 = document.getElementById('btn-skill-0');
+    const s1 = document.getElementById('btn-skill-1');
+    const s2 = document.getElementById('btn-skill-2');
+    if (!s0 || !s1 || !s2) return;
+    if (state.selectedSkillSlot === 'skill1' && state.playerQi < 1) state.selectedSkillSlot = 'basic';
+    if (state.selectedSkillSlot === 'skill2' && state.playerQi < 2) state.selectedSkillSlot = 'basic';
+    const slots = [
+      [s0, 'basic', true],
+      [s1, 'skill1', state.playerQi >= 1],
+      [s2, 'skill2', state.playerQi >= 2],
+    ];
+    for (const [btn, key, enabled] of slots) {
+      const active = state.selectedSkillSlot === key;
+      btn.disabled = !enabled;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList.toggle('btn--primary', active);
+    }
+  }
+
+  function selectBossSkillSlot(slot) {
+    if (slot === 'skill1' && state.playerQi < 1) {
+      pushToast('Cần tối thiểu 1 Qi (trả lời đúng 1 câu Đánh thường để tích Qi).');
+      return;
+    }
+    if (slot === 'skill2' && state.playerQi < 2) {
+      pushToast('Cần tối thiểu 2 Qi cho Tuyệt Kỹ (52 ST).');
+      return;
+    }
+    state.selectedSkillSlot = slot;
+    updateBossSkillButtons();
   }
 
   function showStageResult({ won, boss, coinsEarned = 0, stars = 3 }) {
@@ -1515,12 +1551,17 @@
     if (randomize || !state.activeBoss || state.activeBoss.subjectCode !== subj) {
       pickBossForSubject(subj, state.activeBoss?.bossName || '');
     }
+    const diffMult = Number(document.getElementById('boss-difficulty-select')?.value || 1.0);
+    state.bossDifficulty = diffMult;
     state.bossActive = true;
-    state.bossMaxHp = 100 + (state.stageLevel - 1) * 25;
+    state.bossMaxHp = Math.round((100 + (state.stageLevel - 1) * 25) * diffMult);
     state.bossHp = state.bossMaxHp;
     state.playerHp = 100;
+    state.playerArmor = 50;
+    state.playerQi = 0;
+    state.selectedSkillSlot = 'basic';
     state.hazardZones = [];
-    state.hazardSpawnTimer = 3.2;
+    state.hazardSpawnTimer = Math.max(1.8, 3.2 / Math.max(0.8, diffMult));
     state.hitStopUntil = 0;
     state.bossHitFlashUntil = 0;
     saveEcoState();
@@ -1532,26 +1573,46 @@
     const fb = document.getElementById('boss-feedback');
     const q = state.currentBossQ;
     const boss = state.activeBoss || pickBossForSubject(state.studySubject || 'TOAN').boss;
+    const diffMult = state.bossDifficulty || 1.0;
     if (isCorrect) {
       playSfx('skill_hit.wav');
-      const dmg = 35 + state.activeBuffAtk;
+      let baseDmg = 28;
+      let armorGain = 0;
+      let hitStopMs = 65;
+      if (state.selectedSkillSlot === 'skill1' && state.playerQi >= 1) {
+        state.playerQi -= 1;
+        baseDmg = 36;
+        armorGain = 12;
+      } else if (state.selectedSkillSlot === 'skill2' && state.playerQi >= 2) {
+        state.playerQi -= 2;
+        baseDmg = 52;
+        hitStopMs = 85;
+      } else {
+        state.playerQi = Math.min(3, state.playerQi + 1);
+      }
+      state.playerArmor = Math.min(50, state.playerArmor + armorGain);
+      const dmg = baseDmg + state.activeBuffAtk;
       state.activeBuffAtk = 0;
+      state.selectedSkillSlot = 'basic';
       state.bossHp = Math.max(0, state.bossHp - dmg);
       state.playerAnim = { pose: 'cast', until: performance.now() + 560 };
-      state.hitStopUntil = performance.now() + 65;
+      state.hitStopUntil = performance.now() + hitStopMs;
       state.bossHitFlashUntil = performance.now() + 145;
       state.projectile = { t: 0, fromX: state.x, fromY: state.y - 24, toX: 480, toY: 220 };
       state.impact = { x: 480, y: 195, label: `-${dmg}`, life: 1.0 };
       spawnParticles(480, 210, '#f4b95f', 24, 150);
-      playFxBurst('slash_teal', 480, 212, 144, 11);
+      playFxBurst(hitStopMs >= 85 ? 'victory_burst' : 'slash_teal', 480, 212, 144, 11);
       triggerBossPanelShake(0.24);
       const stepNote = q?.steps?.length ? ` · Giải thích: ${q.steps.join(' -> ')}` : '';
-      fb.textContent = `Chuẩn xác! Gây -${dmg} sát thương.${stepNote}`;
+      fb.textContent = `Chuẩn xác! Gây -${dmg} ST${armorGain ? ` (+${armorGain} Giáp)` : ''} · Qi: ${state.playerQi}/3.${stepNote}`;
       saveEcoState();
-      document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/${state.bossMaxHp} · Bạn: ${state.playerHp} HP`;
+      updateBossSkillButtons();
+      document.getElementById('boss-hp-text').textContent =
+        `Boss: ${state.bossHp}/${state.bossMaxHp} HP · Bạn: ${state.playerHp} HP · Giáp: ${state.playerArmor}/50 · Qi: ${state.playerQi}/3`;
       if (state.bossHp <= 0) {
         playSfx('victory_fanfare.wav');
-        const bonus = 18 + (state.stageLevel - 1) * 4 + state.activeBuffCoin;
+        const diffRewardScale = diffMult >= 1.5 ? 1.5 : (diffMult >= 1.25 ? 1.25 : 1.0);
+        const bonus = Math.round((18 + (state.stageLevel - 1) * 4) * diffRewardScale) + state.activeBuffCoin;
         state.activeBuffCoin = 0;
         state.coins += bonus;
         state.clearedStages += 1;
@@ -1570,14 +1631,19 @@
       setTimeout(() => loadBossQuestion({ showLoading: false }), 780);
     } else {
       playSfx('defeat_warn.wav');
-      const bossHit = 20 + Math.min(10, (state.stageLevel - 1) * 2);
-      state.playerHp = Math.max(0, state.playerHp - bossHit);
+      const rawBossHit = Math.round((20 + Math.min(10, (state.stageLevel - 1) * 2)) * diffMult);
+      const absorbedArmor = Math.min(state.playerArmor, rawBossHit);
+      state.playerArmor -= absorbedArmor;
+      const hpLoss = rawBossHit - absorbedArmor;
+      state.playerHp = Math.max(0, state.playerHp - hpLoss);
       state.npcAnim = { pose: 'cast', until: performance.now() + 650 };
       spawnParticles(state.x, state.y - 24, '#e86a7d', 14, 110);
       playFxBurst('counter_amber', state.x, state.y - 24, 138, 10);
       triggerBossPanelShake(0.20);
-      fb.textContent = `Chưa chính xác! ${boss.bossName} phản đòn -${bossHit} HP. Gợi ý: ${q?.hintVi || boss.tip}`;
-      document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/${state.bossMaxHp} · Bạn: ${state.playerHp} HP`;
+      fb.textContent = `Chưa chính xác! ${boss.bossName} phản đòn ${rawBossHit} ST (Giáp đỡ ${absorbedArmor}, HP -${hpLoss}). Gợi ý: ${q?.hintVi || boss.tip}`;
+      saveEcoState();
+      document.getElementById('boss-hp-text').textContent =
+        `Boss: ${state.bossHp}/${state.bossMaxHp} HP · Bạn: ${state.playerHp} HP · Giáp: ${state.playerArmor}/50 · Qi: ${state.playerQi}/3`;
       if (state.playerHp <= 0) {
         setTimeout(() => showStageResult({ won: false, boss, coinsEarned: 0, stars: 0 }), 540);
       }
@@ -2237,18 +2303,16 @@
       if (npc) openNpc(npc);
     }
     if (e.code === 'KeyF') toggleSitNearest();
-    if (e.code === 'KeyB') {
+    if (e.code === 'KeyB' && new URLSearchParams(window.location.search).get('debug') === '1') {
       state.showHitboxes = !state.showHitboxes;
-      const hb = document.getElementById('btn-hitbox-toggle');
-      if (hb) hb.setAttribute('aria-pressed', String(state.showHitboxes));
     }
     if (e.code === 'KeyM') {
       state.muted = !state.muted;
       applyAudioVolumes();
     }
-    if (state.bossActive && (e.code === 'Digit1' || e.code === 'Digit2')) {
-      resolveBossAttempt(true);
-    }
+    if (state.bossActive && e.code === 'Digit1') selectBossSkillSlot('basic');
+    if (state.bossActive && e.code === 'Digit2') selectBossSkillSlot('skill1');
+    if (state.bossActive && e.code === 'Digit3') selectBossSkillSlot('skill2');
   });
 
   window.addEventListener('keyup', (e) => {
@@ -2280,10 +2344,6 @@
     if (npc) openNpc(npc);
   });
   document.getElementById('btn-sit-toggle')?.addEventListener('click', toggleSitNearest);
-  document.getElementById('btn-hitbox-toggle')?.addEventListener('click', (e) => {
-    state.showHitboxes = !state.showHitboxes;
-    e.currentTarget.setAttribute('aria-pressed', String(state.showHitboxes));
-  });
   document.getElementById('btn-sprint-toggle')?.addEventListener('click', (e) => {
     state.sprint = !state.sprint;
     e.currentTarget.setAttribute('aria-pressed', String(state.sprint));
@@ -2388,10 +2448,12 @@
     document.getElementById('stage-result-overlay')?.classList.add('hidden');
     switchMap('cafe-main');
   });
-  document.getElementById('btn-skill-1')?.addEventListener('click', () => resolveBossAttempt(true));
-  document.getElementById('btn-skill-2')?.addEventListener('click', () => {
-    state.activeBuffAtk += 15;
-    resolveBossAttempt(true);
+  document.getElementById('btn-skill-0')?.addEventListener('click', () => selectBossSkillSlot('basic'));
+  document.getElementById('btn-skill-1')?.addEventListener('click', () => selectBossSkillSlot('skill1'));
+  document.getElementById('btn-skill-2')?.addEventListener('click', () => selectBossSkillSlot('skill2'));
+  document.getElementById('boss-difficulty-select')?.addEventListener('change', (e) => {
+    state.bossDifficulty = Number(e.target.value || 1.0);
+    if (state.bossActive) startBossMode({ randomize: false });
   });
   document.getElementById('btn-boss-exit')?.addEventListener('click', () => {
     state.bossActive = false;
@@ -2408,9 +2470,6 @@
     resolveBossAttempt(ok);
   });
 
-  document.getElementById('btn-clean-cache')?.addEventListener('click', () => {
-    WebAssetCache.cleanInactive(new Set([`map:${state.mapId}`, `hero:${state.heroId}:idle-0`]));
-  });
   document.getElementById('btn-close-dialogue')?.addEventListener('click', () => {
     document.getElementById('vietsub-box').classList.add('hidden');
   });
@@ -2534,8 +2593,70 @@
     if (goalEl) goalEl.textContent = `Mục tiêu: ${state.studyGoal || 'Tập trung trọn phiên'}`;
     const toggleBtn = document.getElementById('btn-inroom-timer-toggle');
     if (toggleBtn) toggleBtn.textContent = state.timerRunning ? 'Tạm dừng' : 'Bắt đầu';
+    const grpBtn = document.getElementById('btn-group-event');
+    if (grpBtn) grpBtn.classList.toggle('hidden', state.mapId !== 'group-study-room');
     formatTimer(state.timerSec);
   }
+
+  function openGroupMiniEventDialog() {
+    const dlg = document.getElementById('group-event-dialog');
+    if (!dlg) return;
+    const progEl = document.getElementById('group-event-progress');
+    const promptEl = document.getElementById('group-event-prompt');
+    const optsEl = document.getElementById('group-event-options');
+    const fbEl = document.getElementById('group-event-feedback');
+    const subjName = SUBJECT_LABELS_VI[state.studySubject] || state.studySubject || 'Toán';
+    if (progEl) progEl.textContent = `Sóng đồng đội: ${state.groupEventWave} / 3`;
+    if (promptEl) {
+      promptEl.textContent = state.groupEventWave >= 3
+        ? `Nhóm đã đạt 3/3 Sóng Đồng Đội môn ${subjName}! Có thể cổ vũ tiếp hoặc tiếp tục tập trung.`
+        : `Câu đồng đội (${subjName}): Quy tắc nào giúp bạn & nhóm giảm sai sót khi giải đề nhất?`;
+    }
+    if (fbEl) fbEl.textContent = '';
+    if (optsEl) {
+      optsEl.replaceChildren();
+      const choices = [
+        ['Kiểm tra điều kiện, đơn vị & từ khóa đề trước khi chọn', true],
+        ['Chọn đại cho nhanh rồi tính sau', false],
+      ];
+      choices.forEach(([label, ok]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn--sm btn--outline';
+        b.textContent = label;
+        b.addEventListener('click', () => advanceGroupEventWave(ok, fbEl, progEl));
+        optsEl.appendChild(b);
+      });
+    }
+    dlg.showModal();
+  }
+
+  function advanceGroupEventWave(bonusClear, fbEl, progEl) {
+    state.groupEventWave = Math.min(3, (state.groupEventWave || 0) + (bonusClear ? 1 : 1));
+    state.npcAnim = { pose: 'cheer', until: performance.now() + 1100 };
+    state.playerAnim = { pose: 'cheer', until: performance.now() + 900 };
+    playFxBurst('heal_emerald', state.x, state.y - 24, 128, 10);
+    playSfx('chat_pop.wav');
+    if (progEl) progEl.textContent = `Sóng đồng đội: ${state.groupEventWave} / 3`;
+    if (state.groupEventWave >= 3) {
+      state.coins += 12;
+      state.inventory['milk-tea-group-pot'] = (state.inventory['milk-tea-group-pot'] || 0) + 1;
+      saveEcoState();
+      playFxBurst('victory_burst', 480, 300, 150, 9);
+      playSfx('victory_fanfare.wav');
+      if (fbEl) fbEl.textContent = '🎉 Đạt 3/3 Sóng Đồng Đội! +12 Xu Cafe & +1 Ấm Trà Sữa Nhóm!';
+      pushToast('🎉 Mini-Event Phòng Nhóm hoàn tất: +12 Xu & Ấm Trà Sữa Nhóm!');
+    } else if (fbEl) {
+      fbEl.textContent = `Đã đẩy Sóng Đồng Đội lên ${state.groupEventWave}/3!`;
+    }
+  }
+
+  document.getElementById('btn-group-event')?.addEventListener('click', openGroupMiniEventDialog);
+  document.getElementById('btn-group-cheer')?.addEventListener('click', () => {
+    const fbEl = document.getElementById('group-event-feedback');
+    const progEl = document.getElementById('group-event-progress');
+    advanceGroupEventWave(true, fbEl, progEl);
+  });
 
   function updateEntryGuideMeta(roomMode) {
     const isGroup = roomMode === 'group-study-room';

@@ -17,7 +17,7 @@
   <meta name="site-kind" content="gaming" />
   <link rel="canonical" href="https://api.ieltsoasis.site/" />
   <title>MindClock Study Cafe — Học trên Web &amp; Tải App iOS / Android</title>
-  <link rel="stylesheet" href="/web/portal.css?v=t124" />
+  <link rel="stylesheet" href="/web/portal.css?v=t125" />
 </head>
 <body>
   <header class="nav" role="banner">
@@ -307,6 +307,7 @@
                   <button type="button" id="btn-inroom-timer-toggle" class="btn btn--xs btn--sunrise">Bắt đầu</button>
                   <button type="button" id="btn-inroom-setup" class="btn btn--xs btn--outline">Đổi đồng hồ</button>
                   <button type="button" id="btn-inroom-chat" class="btn btn--xs btn--teal">Hỏi bạn học</button>
+                  <button type="button" id="btn-group-event" class="btn btn--xs btn--sunrise hidden">Mini-Event Nhóm</button>
                 </div>
               </div>
 
@@ -424,10 +425,17 @@
                       <option value="TIN_HOC">Tin Học AI</option>
                       <option value="GDCD">GDCD AI</option>
                     </select>
+                    <select id="boss-difficulty-select" class="field-select field-select--compact" aria-label="Chọn độ khó đấu trí 1v1">
+                      <option value="0.8">Tập sự (0.8x)</option>
+                      <option value="1.0" selected>Chuẩn THPT (1.0x)</option>
+                      <option value="1.3">Cao Thủ (1.3x)</option>
+                      <option value="1.55">Thách Đấu (1.55x)</option>
+                    </select>
                     <button type="button" id="btn-random-boss" class="btn btn--sm btn--outline">Đổi Boss</button>
                     <button type="button" id="btn-boss-ai-regen" class="btn btn--sm btn--teal">Tạo câu Boss AI</button>
-                    <button type="button" id="btn-skill-1" class="btn btn--sm btn--outline">[1] Đánh nhanh</button>
-                    <button type="button" id="btn-skill-2" class="btn btn--sm btn--sunrise">[2] Chiêu Buff</button>
+                    <button type="button" id="btn-skill-0" class="btn btn--sm btn--primary" aria-pressed="true">[1] Đánh thường (0 Qi)</button>
+                    <button type="button" id="btn-skill-1" class="btn btn--sm btn--outline" aria-pressed="false">[2] Chiêu 1 (-1 Qi · +12 Giáp)</button>
+                    <button type="button" id="btn-skill-2" class="btn btn--sm btn--sunrise" aria-pressed="false">[3] Tuyệt Kỹ (-2 Qi · 52 ST)</button>
                     <button type="button" id="btn-boss-exit" class="btn btn--sm btn--subtle">Thoát Boss</button>
                   </div>
                 </div>
@@ -1000,9 +1008,30 @@
     </form>
   </dialog>
 
+  <!-- GROUP STUDY ROOM MINI-EVENT DIALOG -->
+  <dialog id="group-event-dialog" class="auth-dialog auth-dialog--wide" aria-labelledby="group-event-title">
+    <form method="dialog" class="auth-dialog__head">
+      <h3 id="group-event-title">Mini-Event Phòng Nhóm · Sóng Đồng Đội Trà Sữa</h3>
+      <button type="submit" class="btn-icon" aria-label="Đóng mini-event">✕</button>
+    </form>
+    <p class="auth-dialog__note">Hoàn thành câu đồng đội &amp; cổ vũ để nhận +12 Xu Cafe và Ấm Trà Sữa Nhóm (+18 ATK). Không phạt nếu bỏ qua hoặc rời phòng.</p>
+    <div class="entry-npc-card">
+      <img src="/cafe-assets/items/milk-tea-group-pot.png" alt="Ấm Trà Sữa Nhóm" />
+      <div>
+        <strong id="group-event-progress">Sóng đồng đội: 0 / 3</strong>
+        <p id="group-event-prompt">Chốt 1 câu nhanh cùng Anh Khoa IT để tích điểm đồng đội!</p>
+      </div>
+    </div>
+    <div id="group-event-options" class="boss-options"></div>
+    <div class="room-hub-row" style="margin-top: 10px;">
+      <button type="button" id="btn-group-cheer" class="btn btn--sm btn--teal">Cổ vũ Bạn bàn (+1 Sóng)</button>
+      <span id="group-event-feedback" class="muted-small"></span>
+    </div>
+  </dialog>
+
   <!-- FLOATING NOTIFICATION TOASTS -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/web/portal.js?v=t124" defer></script>
+  <script src="/web/portal.js?v=t125" defer></script>
 </body>
 </html>

@@ -261,5 +261,69 @@ void main() {
       expect(vm.playerState.hp, maxHp);
       expect(vm.botState.hp, maxHp);
     });
+
+    test('T125 BotDifficulty.caoThu (92%) và cơ chế hồi 1 Khí phản đòn cân bằng PvP', () {
+      expect(BotDifficulty.caoThu.accuracyPercent, 92);
+      expect(BotDifficulty.values, contains(BotDifficulty.caoThu));
+
+      const SoloCombatantState botActor = SoloCombatantState(
+        actorId: 'bot',
+        displayName: 'Cao thủ',
+        championId: ChampionId.haNhan,
+        isBot: true,
+        qi: 2,
+        hp: 50,
+      );
+      BotRoundDecision? correctDecision;
+      for (int s = 1; s <= 15; s++) {
+        final BotRoundDecision candidate = const DeterministicTrainingBot(
+          seed: 42,
+          difficulty: BotDifficulty.caoThu,
+        ).decideRound(roundNo: s, botState: botActor);
+        if (candidate.grade == SoloGradeStatus.correct) {
+          correctDecision = candidate;
+          break;
+        }
+      }
+      expect(correctDecision, isNotNull);
+      expect(correctDecision!.chosenAction, CombatActionType.skill2);
+
+      // Khi player đỡ >=12 Khiên trước đòn thô >=35 ST và bật enableBalancedCounter -> hồi +1 Qi phản đòn
+      const SoloCombatantState tankPlayer = SoloCombatantState(
+        actorId: 'student',
+        displayName: 'Bạn',
+        championId: ChampionId.hanBoiPhap,
+        isBot: false,
+        hp: 100,
+        armor: 20,
+        passivePendingWard: 14,
+        qi: 0,
+      );
+      const SoloCombatantState strongBot = SoloCombatantState(
+        actorId: 'bot',
+        displayName: 'Cao thủ',
+        championId: ChampionId.tuyetDinh,
+        isBot: true,
+        hp: 100,
+        qi: 2,
+      );
+      final SoloRoundResolution balancedRes = settleSoloRound(
+        roundNo: 2,
+        playerState: tankPlayer,
+        botState: strongBot,
+        playerGrade: SoloGradeStatus.incorrect,
+        playerActionRequested: CombatActionType.basic,
+        botDecision: const BotRoundDecision(
+          roundNo: 2,
+          rollPercent: 5,
+          grade: SoloGradeStatus.correct,
+          chosenAction: CombatActionType.skill2, // 46 raw damage
+          summaryVi: 'Cao thủ tung Tuyệt kỹ',
+        ),
+        enableBalancedCounter: true,
+      );
+      expect(balancedRes.nextPlayerState.hp, greaterThan(0));
+      expect(balancedRes.nextPlayerState.qi, 1);
+    });
   });
 }

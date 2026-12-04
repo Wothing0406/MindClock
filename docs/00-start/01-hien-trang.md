@@ -1,5 +1,17 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T125: Cân bằng PvP 1v1, Mini-Event Phòng Nhóm, Dọn sạch Lối tắt Cũ & Xuất Product Android APK
+
+- **Dọn sạch Code/Cheat Cũ Dư thừa ([`portal.js`](../../services/api/app/web/portal.js), [`index.html`](../../services/api/app/web/index.html) `?v=t125`):**
+  - Gỡ hoàn toàn lối tắt/cheat tự thắng Boss không cần trả lời câu (`resolveBossAttempt(true)` trên `#btn-skill-1`/`#btn-skill-2`/`Digit1`/`Digit2`), xóa 3 DOM listener chết (`#btn-hitbox-toggle`, `#btn-clean-cache`, `#web-cache-status`), khóa phím `[B]` hitbox chỉ chạy khi `?debug=1`.
+  - Ghi nhận minh bạch phần tồn đọng nhỏ ngoài Web/Cafe: [`combat_catalog.dart`](../../app/lib/domain/game/combat_catalog.dart) của màn `ArenaScreen` (`ha_nhan`, `tuyet_dinh`, `han_boi_phap`) vẫn dùng đường dẫn legacy `assets/game/characters/...` tách riêng với bộ 14 tướng `assets/cafe_v2/` của Quán Cafe; đồng thời Docker Desktop trên máy host đang tắt.
+- **Cân bằng Chiêu & Độ khó PvP 1v1 (Flutter + Web):**
+  - **Flutter ([`solo_combat_engine.dart`](../../app/lib/domain/game/solo_combat_engine.dart)):** Bổ sung mức khó thứ 4 `BotDifficulty.caoThu` (`92%` chính xác, ưu tiên `skill2 -> skill1 -> basic`) và tham số `enableBalancedCounter` hồi `+1 Qi` phản đòn khi hứng sát thương thô `>= 35` trên `Ward >= 12` (giữ nguyên tương thích ngược `solo-three-v0.1`).
+  - **Web (`#boss-difficulty-select`, `#btn-skill-0/1/2`):** Thay nút cheat bằng 3 thế chiêu chiến thuật kết hợp **Giáp (`50/50`)** + **Khí (`0..3`)** (`[1] Đánh thường +1 Qi · 28 ST`, `[2] Chiêu 1 -1 Qi · 36 ST + 12 Giáp`, `[3] Tuyệt Kỹ -2 Qi · 52 ST + Hit-Stop 85ms`) và 4 mức độ khó `0.8x / 1.0x / 1.3x / 1.55x`.
+- **Mini-Event Phòng Nhóm & Animation NPC Flutter ([`cafe_playable_canvas.dart`](../../app/lib/ui/features/cafe/views/cafe_playable_canvas.dart), Web `#btn-group-event`, `#group-event-dialog`):**
+  - Bổ sung Mini-Event **"Sóng Đồng Đội Trà Sữa"** trong `group-study-room` (câu hỏi nhanh theo môn + nút Cổ vũ nâng đồng hồ đồng đội `0/3 -> 3/3`, thưởng `+12 Xu` & `+1 Ấm Trà Sữa Nhóm`, không phạt khi bỏ qua/rời phòng). Bật nhịp thở `idle-0..3` cho 14 NPC + Hero trên Flutter khi không `reduceMotion`.
+- **Xuất Product Android APK (`04/12/2026`):** `flutter build apk --release --no-pub --dart-define=MINDCLOCK_API_BASE_URL=https://api.ieltsoasis.site` -> tạo thành công `app/build/app/outputs/flutter-apk/app-release.apk` (`71,018,886` bytes / `67.7MB`, SHA256 `AC04E8392823B0CE60AAC01D3EF87FAFFC80D2ABC59844A2F8DA068B3408CA20`), kèm `pytest` (**21 passed, 1 skipped**), `flutter analyze` (**0 issues**) và `17` suite `flutter test` (**70 passed**).
+
 ## Cập nhật 04/12/2026 — T124: Bảng Hỏi Đáp + Setup Trước Khi Vào Phòng Học & Item Đồng Hồ Đếm Giờ Trong Phòng (Web & Flutter)
 
 - **Bộ 3 Item Đồng hồ Đếm giờ Pixel (`app/assets/cafe_v2/clocks/`, [`pubspec.yaml`](../../app/pubspec.yaml)):** Đóng gói `12` PNG RGBA `96×96` từ `assets/cafe_v2/clocks/runtime/` cho 3 mẫu `alarm_teal` (Bình Minh), `pomodoro_rose` (Pomodoro) và `deep_gold` (Chuyên Sâu) với 4 frame `tick-12`, `tick-3`, `ring-l`, `ring-r`, phục vụ trực tiếp trên Flutter và `/cafe-assets/clocks/...`.

@@ -450,5 +450,68 @@ void main() {
         expect(find.textContaining('Đồng hồ phòng học'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'TC-06: T125 Phòng nhóm hiện Mini-event Sóng Đồng Đội Trà Sữa và tăng 0/3 -> 1/3 khi cổ vũ',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: MindClockTheme.buildThemeData(),
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                child: CafePlayableStageCard(
+                  cafeSettings: CafeGraphicsSettings(reduceMotion: true),
+                  npcGateway: DebugFixtureCafeNpcGateway(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-map-tab-group-study-room')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-map-tab-group-study-room')),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-room-setup-start')),
+        );
+        await tester.tap(find.byKey(const ValueKey<String>('cafe-room-setup-start')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('cafe-group-mini-event-btn')),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('cafe-group-mini-event-btn')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-group-mini-event-btn')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('cafe-group-mini-event-sheet')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('0/3'), findsWidgets);
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('cafe-group-event-cheer-btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('1/3'), findsWidgets);
+      },
+    );
   });
 }

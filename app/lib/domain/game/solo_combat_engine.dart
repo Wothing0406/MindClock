@@ -17,7 +17,8 @@ enum SoloGradeStatus {
 enum BotDifficulty {
   coBan('co_ban', 'Cơ bản', 55, 'Máy tập trả lời đúng khoảng 55% lượt, ưu tiên Đánh thường.'),
   tieuChuan('tieu_chuan', 'Tiêu chuẩn', 70, 'Máy tập trả lời đúng khoảng 70% lượt, biết dùng Chiêu 1/Chiêu 2 khi đủ Qi.'),
-  thuThach('thu_thach', 'Thử thách', 85, 'Máy tập trả lời đúng khoảng 85% lượt, tận dụng tối đa Qi và nội tại.');
+  thuThach('thu_thach', 'Thử thách', 85, 'Máy tập trả lời đúng khoảng 85% lượt, tận dụng tối đa Qi và nội tại.'),
+  caoThu('cao_thu', 'Cao thủ', 92, 'Máy tập trả lời đúng khoảng 92% lượt, ưu tiên kết liễu bằng Chiêu 2 và tối đa hóa Qi.');
 
   const BotDifficulty(
     this.code,
@@ -221,7 +222,8 @@ class DeterministicTrainingBot {
     );
 
     CombatActionType picked = CombatActionType.basic;
-    if (difficulty == BotDifficulty.thuThach) {
+    if (difficulty == BotDifficulty.thuThach ||
+        difficulty == BotDifficulty.caoThu) {
       if (skill2.enabled) {
         picked = CombatActionType.skill2;
       } else if (skill1.enabled) {
@@ -357,6 +359,7 @@ SoloRoundResolution settleSoloRound({
   required CombatActionType playerActionRequested,
   required BotRoundDecision botDecision,
   bool isSecretRound = false,
+  bool enableBalancedCounter = false,
 }) {
   final ChampionSpec specA = CombatCatalog.getSpec(playerState.championId);
   final ChampionSpec specB = CombatCatalog.getSpec(botState.championId);
@@ -487,11 +490,25 @@ SoloRoundResolution settleSoloRound({
           ? passiveB.nextBasicBonus
           : botState.buffNextBasicBonus);
 
-  // 8. Cộng Qi sau settle (tối đa 3; secret round +1 bonus qi)
+  // 8. Cộng Qi sau settle (tối đa 3; secret round +1 bonus qi; balanced Ward counter +1 Qi)
+  final int counterQiA = (enableBalancedCounter &&
+          finalHpA > 0 &&
+          effectiveWardA >= 12 &&
+          rawDmgB >= 35)
+      ? 1
+      : 0;
+  final int counterQiB = (enableBalancedCounter &&
+          finalHpB > 0 &&
+          effectiveWardB >= 12 &&
+          rawDmgA >= 35)
+      ? 1
+      : 0;
   final int qiGainedA =
-      playerGrade == SoloGradeStatus.correct ? (isSecretRound ? 2 : 1) : 0;
+      (playerGrade == SoloGradeStatus.correct ? (isSecretRound ? 2 : 1) : 0) +
+          counterQiA;
   final int qiGainedB =
-      botDecision.grade == SoloGradeStatus.correct ? (isSecretRound ? 2 : 1) : 0;
+      (botDecision.grade == SoloGradeStatus.correct ? (isSecretRound ? 2 : 1) : 0) +
+          counterQiB;
 
   final int finalQiA =
       ((playerState.qi - actA.qiSpent).clamp(0, maxQi) + qiGainedA)

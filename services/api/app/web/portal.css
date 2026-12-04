@@ -934,6 +934,10 @@ html, body {
 }
 .boss-hp { font-weight: 700; color: var(--sunrise); }
 .boss-skills { display: flex; flex-wrap: wrap; gap: 6px; }
+.boss-skills .btn[aria-pressed="true"] {
+  outline: 2px solid #ffd166;
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.25);
+}
 .boss-question { margin: 6px 0 10px; font-weight: 600; }
 .boss-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .boss-feedback { margin: 8px 0 0; font-size: 14px; color: var(--teal); font-weight: 600; }

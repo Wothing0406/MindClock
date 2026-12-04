@@ -60,6 +60,8 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   CafeNpcActor? _pendingTalkTargetNpc;
   int _stalledTicks = 0;
   int _walkTick = 0;
+  int _npcIdleTick = 0;
+  Timer? _npcIdleTimer;
   String _roomClockTheme = 'alarm_teal';
   String _roomSubjectCode = 'TOAN';
   String _roomGoalVi = 'Hoàn thành 10 câu trọng tâm';
@@ -67,6 +69,8 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   int _roomSecondsLeft = 25 * 60;
   bool _roomTimerRunning = false;
   Timer? _roomClockTimer;
+  int _groupEventWave = 0;
+  int _groupCheers = 0;
 
   static const List<({String id, String label})> _clockItems =
       <({String id, String label})>[
@@ -99,6 +103,15 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     super.initState();
     _spawnAt('cafe-main', 'cafe-entrance');
     unawaited(_loadNpcs());
+    if (!widget.cafeSettings.reduceMotion) {
+      _npcIdleTimer = Timer.periodic(
+        const Duration(milliseconds: 480),
+        (_) {
+          if (!mounted) return;
+          setState(() => _npcIdleTick = (_npcIdleTick + 1) % 4);
+        },
+      );
+    }
   }
 
   @override
@@ -106,6 +119,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     _holdTimer?.cancel();
     _autoWalkTimer?.cancel();
     _roomClockTimer?.cancel();
+    _npcIdleTimer?.cancel();
     _keyboardFocusNode.dispose();
     CafeAssetCacheService.instance
         .cleanSessionCache(tag: CafeAssetCacheService.tagCafeMap);
@@ -434,6 +448,112 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       ),
                     ],
                   ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showGroupMiniEventSheet() {
+    final bool solvedQuick = _groupEventWave >= 3;
+    final String subjLabel = _studySubjects
+        .firstWhere(
+          (s) => s.code == _roomSubjectCode,
+          orElse: () => _studySubjects.first,
+        )
+        .label;
+    String? feedbackVi;
+
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext sheetCtx) {
+        final MindClockTheme mc = sheetCtx.mc;
+        return StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setSheetState) {
+            void bumpWave({required bool isAnswer}) {
+              setState(() {
+                _groupCheers += 1;
+                _groupEventWave = (_groupEventWave + 1).clamp(0, 3);
+              });
+              setSheetState(() {
+                if (_groupEventWave >= 3) {
+                  feedbackVi =
+                      'Hoàn thành Sóng Đồng Đội 3/3! +12 Xu Cafe & +1 Ấm Trà Sữa Nhóm.';
+                } else {
+                  feedbackVi = isAnswer
+                      ? 'Chuẩn xác! Đã đẩy Sóng Đồng Đội lên $_groupEventWave/3.'
+                      : 'Cả nhóm đã cùng cổ vũ! Tiến độ $_groupEventWave/3.';
+                }
+              });
+            }
+
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.all(mc.space16),
+                child: Column(
+                  key: const ValueKey<String>('cafe-group-mini-event-sheet'),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Image.asset(
+                          'assets/cafe_v2/items/milk-tea-group-pot.png',
+                          width: 44,
+                          height: 44,
+                          filterQuality: FilterQuality.none,
+                        ),
+                        SizedBox(width: mc.space8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                'Mini-Event Phòng Nhóm · Trà Sữa Đồng Đội',
+                                style: mc.sectionTitleStyle,
+                              ),
+                              Text(
+                                'Sóng $_groupEventWave / 3 · Cổ vũ: $_groupCheers lần · Không phạt nếu bỏ qua.',
+                                style: mc.captionStyle,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: mc.space12),
+                    Text(
+                      solvedQuick
+                          ? 'Nhóm đã đủ 3/3 Sóng Đồng Đội trong phiên này! Bạn có thể tiếp tục tập trung hoặc cổ vũ thêm.'
+                          : 'Thử thách nhanh ($subjLabel): Trước khi chốt đáp án trắc nghiệm THPT, bước nào giúp giảm sai sót nhất?',
+                      style: mc.bodyStyle,
+                    ),
+                    if (!solvedQuick) ...<Widget>[
+                      SizedBox(height: mc.space8),
+                      MindClockButton(
+                        key: const ValueKey<String>(
+                            'cafe-group-event-answer-btn'),
+                        label: 'Kiểm tra lại ĐKXĐ / đơn vị & gạch từ khóa đề',
+                        onPressed: () => bumpWave(isAnswer: true),
+                      ),
+                    ],
+                    SizedBox(height: mc.space8),
+                    MindClockButton(
+                      key: const ValueKey<String>('cafe-group-event-cheer-btn'),
+                      label: 'Cổ vũ Bạn bàn (+1 Sóng Đồng Đội)',
+                      icon: MindClockIconKind.sunrise,
+                      variant: MindClockButtonVariant.secondary,
+                      onPressed: () => bumpWave(isAnswer: false),
+                    ),
+                    if (feedbackVi != null) ...<Widget>[
+                      SizedBox(height: mc.space8),
+                      MindClockNoticeBanner(message: feedbackVi!),
+                    ],
+                  ],
                 ),
               ),
             );
@@ -853,10 +973,15 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
             height: 32,
             child: IgnorePointer(
               child: Image.asset(
-                CafePlayableRoster.spriteAssetForNpcOrActor(npc.npcId),
+                'assets/cafe_v2/characters/${npc.npcId}/idle-${widget.cafeSettings.reduceMotion ? 0 : _npcIdleTick % 4}.png',
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.none,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                errorBuilder: (_, __, ___) => Image.asset(
+                  CafePlayableRoster.spriteAssetForNpcOrActor(npc.npcId),
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.none,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
               ),
             ),
           ),
@@ -872,13 +997,20 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
             child: Transform.flip(
               flipX: _actor.facing == 'west',
               child: Image.asset(
-                CafePlayableRoster.spriteAssetForNpcOrActor(
-                  activeHero.id,
-                  walkStep: _actor.animState == 'walk' ? _walkTick : 0,
-                ),
+                _actor.animState == 'walk'
+                    ? CafePlayableRoster.spriteAssetForNpcOrActor(
+                        activeHero.id,
+                        walkStep: _walkTick,
+                      )
+                    : 'assets/cafe_v2/characters/${activeHero.id}/idle-${widget.cafeSettings.reduceMotion ? 0 : _npcIdleTick % 4}.png',
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.none,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                errorBuilder: (_, __, ___) => Image.asset(
+                  CafePlayableRoster.spriteAssetForNpcOrActor(activeHero.id),
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.none,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
               ),
             ),
           ),
@@ -1103,6 +1235,14 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                     onPressed: () =>
                         _showStudyRoomSetupSheet(targetMapId: _currentMap.id),
                   ),
+                  if (_currentMap.id == 'group-study-room')
+                    MindClockButton(
+                      key: const ValueKey<String>('cafe-group-mini-event-btn'),
+                      label: 'Mini-Event Nhóm ($_groupEventWave/3)',
+                      expand: false,
+                      variant: MindClockButtonVariant.secondary,
+                      onPressed: _showGroupMiniEventSheet,
+                    ),
                 ],
               ),
             ),
