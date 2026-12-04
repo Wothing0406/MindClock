@@ -101,6 +101,14 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
             badge_res = client.get(f'/cafe-assets/badges/{badge_slug}.png')
             assert badge_res.status_code == 200 and len(badge_res.content) > 2000
 
+        all_16_poses = [
+            'idle-0', 'idle-1', 'idle-2', 'idle-3',
+            'walk-0', 'walk-1', 'walk-2', 'walk-3',
+            'sit-0', 'sit-1',
+            'talk-0', 'talk-1',
+            'cast-0', 'cast-1',
+            'cheer-0', 'cheer-1',
+        ]
         for char_slug in [
             'ms-vy-anh',
             'chi-trang-hoa',
@@ -111,7 +119,7 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
             'khoi-chuyen-sinh',
             'bao-thach-thuc',
         ]:
-            for pose in ['idle-0', 'walk-1', 'sit-0', 'cast-0', 'cheer-1']:
+            for pose in all_16_poses:
                 c_res = client.get(f'/cafe-assets/characters/{char_slug}/{pose}.png')
                 assert c_res.status_code == 200 and len(c_res.content) > 2000
 
@@ -207,8 +215,8 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert home.headers.get('x-frame-options') == 'DENY'
         assert 'content-security-policy' in home.headers
         assert "script-src 'self'" in home.headers['content-security-policy']
-        assert '/web/portal.css?v=t122' in home.text
-        assert '/web/portal.js?v=t122' in home.text
+        assert '/web/portal.css?v=t123' in home.text
+        assert '/web/portal.js?v=t123' in home.text
         assert 'playFxBurst' in js.text
         for prop_slug in [
             'chalkboard-parabola',
@@ -270,8 +278,18 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert 'validateRealEmailClient' in js.text
         assert 'renderNpcRoleplayActions' in js.text
         assert 'openRoomHubDialog' in js.text
-        assert 'khoi-chuyen-sinh' not in js.text
-        assert 'bao-thach-thuc' not in js.text
+        for full_slug in [
+            'ms-vy-anh',
+            'chi-trang-hoa',
+            'anh-nam-sinh',
+            'bac-minh-su',
+            'co-ha-dia',
+            'coach-an-dgnl',
+            'khoi-chuyen-sinh',
+            'bao-thach-thuc',
+        ]:
+            assert f'data-pick-hero="{full_slug}"' in home.text
+            assert full_slug in js.text
         assert 'heroDrift' in css.text
         assert 'public, max-age=300' in css.headers.get('cache-control', '')
 

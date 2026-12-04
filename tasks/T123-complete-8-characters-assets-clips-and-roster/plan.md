@@ -1,0 +1,6 @@
+# Plan T123
+
+1. [x] Viết `scripts/build_t123_char_bundles.py` chạy `build_animation_clips.py` & `export_engine.py` sinh đầy đủ `frames_src`, `approved`, `animations`, `engine_export` cho 8 nhân vật trong `assets/cafe_v2/characters/<slug>/`, kiểm tra chéo 128 file PNG trong `app/assets/cafe_v2/characters/<slug>/` và cập nhật `assets/cafe_v2/manifest.json`.
+2. [x] Cập nhật Web (`services/api/app/web/index.html`, `portal.js`): thêm đủ 8 nhân vật vào Hero Picker & `#select-hero` (14 nhân vật) + showcase `#roster`, đặt đủ 8 NPC lên 4 map sạch collider (`AUDIT ERRORS: 0`), bật pose `talk-0..1` khi hội thoại và bổ sung `renderNpcRoleplayActions` + nhãn tên HUD cho cả 14 nhân vật.
+3. [x] Cập nhật Flutter (`app/lib/domain/cafe/cafe_playable_roster.dart`): mở rộng `CafePlayableRoster.playableCharacters` lên đủ 14 nhân vật (gồm 8 nhân vật còn lại), dùng chung `byId(...)` với `mentorForSubject` và hỗ trợ `pose` trên `spriteAssetForNpcOrActor`.
+4. [x] Cập nhật test (`test_t109_web_portal_and_auth_sync.py`, `t105_lobby_roster_cafe_assets_and_combat_fx_test.dart`), chạy toàn bộ kiểm tra (`node --check`, `pytest`, `flutter analyze`, `flutter test`, `check_docs_links.py`, `check_task_records.py`), cập nhật `docs/00-start/01-hien-trang.md`, commit & push `origin/main`.

@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T123: Hoàn thiện Đủ 8 Nhân vật 16-Frame (`idle/walk/sit/talk/cast/cheer`), Engine Bundles & Playable Roster 14 Nhân vật Web/Flutter
+
+- **Đồng bộ Pipeline `generate2dsprite` Cho Cả 8 Nhân vật Còn thiếu ([`build_t123_char_bundles.py`](../../scripts/build_t123_char_bundles.py), `assets/cafe_v2/manifest.json`, `app/assets/cafe_v2/characters/`):**
+  - Xác nhận đủ `128` file PNG (`112x112`, `> 2KB`) cho 8 nhân vật (`ms-vy-anh`, `chi-trang-hoa`, `anh-nam-sinh`, `bac-minh-su`, `co-ha-dia`, `coach-an-dgnl`, `khoi-chuyen-sinh`, `bao-thach-thuc`) đủ toàn bộ 16 pose `idle-0..3`, `walk-0..3`, `sit-0..1`, `talk-0..1`, `cast-0..1`, `cheer-0..1`.
+  - Dựng đầy đủ `frames_src`, `approved/master_rgba.png`, `animations` (`contact-sheet.png`, `clips/*.webp`, `animation-clips.json`) và `engine_export` (Aseprite + Godot) trong `assets/cafe_v2/characters/<slug>/` + cập nhật `assets/cafe_v2/manifest.json` (`19/19` nhân vật đạt `rig_16_passed_plus_host_master_ready`).
+- **Tích hợp Playable Roster 14 Nhân vật & NPC Bản đồ Trên Web + Flutter ([`index.html`](../../services/api/app/web/index.html), [`portal.js`](../../services/api/app/web/portal.js), [`cafe_playable_roster.dart`](../../app/lib/domain/cafe/cafe_playable_roster.dart)):**
+  - Web `?v=t123`: mở rộng Hero Picker `#hero-picker-strip`, `#select-hero` và showcase `#roster` lên đủ 14 nhân vật; phân bố cả 8 nhân vật lên 4 bản đồ (`cafe-main`, `solo-study-room`, `group-study-room`, `boss-arena`, kiểm tra `AUDIT ERRORS: 0` không trùng collider), bật pose `talk-0..1` khi đối thoại và thêm đầy đủ `renderNpcRoleplayActions`.
+  - Flutter: mở rộng `CafePlayableRoster.playableCharacters` lên đủ 14 nhân vật (gồm 8 nhân vật mới), dùng chung `byId(...)` trong `mentorForSubject`, và hỗ trợ `pose` trong `spriteAssetForNpcOrActor`.
+- **Kết quả kiểm chứng (`04/12/2026`):** `node --check` + collider audit PASS (`AUDIT ERRORS: 0`) · `pytest -q` (`test_t109` kiểm tra đủ `8 x 16 = 128` frame + `test_t115`, `test_t085`, `test_t088`, `test_cafe_npc_gemini`) **13 passed** · `flutter analyze --no-pub` **0 issues** · 13 suite `flutter test --no-pub` (**50 passed**).
+
 ## Cập nhật 04/12/2026 — T122 (`verifying`): Nâng cấp Engine Game 2D Thực thụ (Fullscreen RPG HUD, Prop Y-Sort, Vật lý Quán tính + Follow-Cam, NPC A* FSM & Boss Hazards)
 
 - **Kho Prop Tiền cảnh & Bố cục Game Fullscreen (`app/assets/cafe_v2/props/`, [`pubspec.yaml`](../../app/pubspec.yaml), [`index.html`](../../services/api/app/web/index.html), [`portal.css`](../../services/api/app/web/portal.css)):**

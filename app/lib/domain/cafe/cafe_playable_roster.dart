@@ -111,6 +111,86 @@ class CafePlayableRoster {
       skill2NameVi: 'Cực Trị Parabol',
       projectileTheme: 'parabola',
     ),
+    CafePlayableCharacter(
+      id: 'ms-vy-anh',
+      nameVi: 'Ms. Vy Anh',
+      shortLabelVi: 'Ms. Vy (Anh)',
+      roleVi: 'Cố vấn Tiếng Anh THPT',
+      lobbyQuoteVi: 'Quét từ khóa và kiểm tra thì động từ trước khi chốt đáp án!',
+      skill1NameVi: 'Flashcard Nhanh',
+      skill2NameVi: 'Reading Scan',
+      projectileTheme: 'sunrise',
+    ),
+    CafePlayableCharacter(
+      id: 'chi-trang-hoa',
+      nameVi: 'Chị Trang Hóa',
+      shortLabelVi: 'Chị Trang (Hóa)',
+      roleVi: 'Cố vấn Hóa Học THPT',
+      lobbyQuoteVi: 'Cân bằng mol và bảo toàn khối lượng thật chuẩn nhé!',
+      skill1NameVi: 'Chuẩn Độ Dung Dịch',
+      skill2NameVi: 'Bảo Toàn Electron',
+      projectileTheme: 'teal',
+    ),
+    CafePlayableCharacter(
+      id: 'anh-nam-sinh',
+      nameVi: 'Anh Nam Sinh',
+      shortLabelVi: 'Anh Nam (Sinh)',
+      roleVi: 'Cố vấn Sinh Học THPT',
+      lobbyQuoteVi: 'Đối chiếu A-T, G-X và quy luật di truyền từng bước nhé!',
+      skill1NameVi: 'Soi Mẫu Lá',
+      skill2NameVi: 'Xoắn Kép ADN',
+      projectileTheme: 'mint',
+    ),
+    CafePlayableCharacter(
+      id: 'bac-minh-su',
+      nameVi: 'Bác Minh Sử',
+      shortLabelVi: 'Bác Minh (Sử)',
+      roleVi: 'Cố vấn Lịch Sử THPT',
+      lobbyQuoteVi: 'Gắn sự kiện vào đúng mốc năm 1945–1975 trước khi chọn!',
+      skill1NameVi: 'Cuộn Sử Ký',
+      skill2NameVi: 'La Bàn Thời Gian',
+      projectileTheme: 'gold',
+    ),
+    CafePlayableCharacter(
+      id: 'co-ha-dia',
+      nameVi: 'Cô Hà Địa',
+      shortLabelVi: 'Cô Hà (Địa)',
+      roleVi: 'Cố vấn Địa Lý THPT',
+      lobbyQuoteVi: 'Đọc kỹ Atlat, gió mùa và đặc trưng từng miền đất nước nhé!',
+      skill1NameVi: 'Quay Địa Cầu',
+      skill2NameVi: 'La Bàn Gió Mùa',
+      projectileTheme: 'teal',
+    ),
+    CafePlayableCharacter(
+      id: 'coach-an-dgnl',
+      nameVi: 'Coach An ĐGNL',
+      shortLabelVi: 'Coach An (GDCD)',
+      roleVi: 'Cố vấn GDCD & ĐGNL',
+      lobbyQuoteVi: 'Xác định rõ chủ thể, quyền và nghĩa vụ pháp lý trước khi chốt!',
+      skill1NameVi: 'Logic 30 Giây',
+      skill2NameVi: 'Phân Tích Tình Huống',
+      projectileTheme: 'sunrise',
+    ),
+    CafePlayableCharacter(
+      id: 'khoi-chuyen-sinh',
+      nameVi: 'Khôi Chuyển Sinh',
+      shortLabelVi: 'Khôi (Chuyển Sinh)',
+      roleVi: 'Cổng Thế giới Song song',
+      lobbyQuoteVi: 'Bước qua cổng ánh sáng để vào Sân Boss Co-op cùng bạn!',
+      skill1NameVi: 'Khối Lập Phương',
+      skill2NameVi: 'Mở Cổng Boss',
+      projectileTheme: 'cyan',
+    ),
+    CafePlayableCharacter(
+      id: 'bao-thach-thuc',
+      nameVi: 'Bảo Thách Thức',
+      shortLabelVi: 'Bảo (Thách Thức)',
+      roleVi: 'Trọng tài Đấu Nhanh',
+      lobbyQuoteVi: 'Sẵn sàng phất cờ vào kèo đấu trí 1v1 chưa?',
+      skill1NameVi: 'Phất Cờ Khai Cuộc',
+      skill2NameVi: 'Còi Tốc Chiến',
+      projectileTheme: 'sunrise',
+    ),
   ];
 
   static const List<CafeBossSpec> academicBosses = <CafeBossSpec>[
@@ -153,11 +233,15 @@ class CafePlayableRoster {
     return playableCharacters.first;
   }
 
-  static String spriteAssetForNpcOrActor(String slug, {int walkStep = 0}) {
+  static String spriteAssetForNpcOrActor(
+    String slug, {
+    int walkStep = 0,
+    String pose = 'idle',
+  }) {
     if (walkStep > 0) {
       return 'assets/cafe_v2/characters/$slug/walk-${walkStep % 4}.png';
     }
-    return 'assets/cafe_v2/characters/$slug/idle-0.png';
+    return 'assets/cafe_v2/characters/$slug/$pose-0.png';
   }
 
   static CafeBossSpec bossForSubject(String subjectCode, {int seed = 0}) {
@@ -199,78 +283,12 @@ class CafePlayableRoster {
     if (key == 'literature' || key == 'ngu_van') {
       return byId('ong-hoa-ngu-van');
     }
-    if (key == 'english' || key == 'tieng_anh') {
-      return const CafePlayableCharacter(
-        id: 'ms-vy-anh',
-        nameVi: 'Ms. Vy Anh',
-        shortLabelVi: 'Ms. Vy (Anh)',
-        roleVi: 'Cố vấn Tiếng Anh THPT',
-        lobbyQuoteVi: 'Quét từ khóa và kiểm tra thì động từ trước khi chốt đáp án!',
-        skill1NameVi: 'Flashcard Nhanh',
-        skill2NameVi: 'Reading Scan',
-        projectileTheme: 'sunrise',
-      );
-    }
-    if (key == 'chemistry' || key == 'hoa_hoc') {
-      return const CafePlayableCharacter(
-        id: 'chi-trang-hoa',
-        nameVi: 'Chị Trang Hóa',
-        shortLabelVi: 'Chị Trang (Hóa)',
-        roleVi: 'Cố vấn Hóa Học THPT',
-        lobbyQuoteVi: 'Cân bằng mol và bảo toàn khối lượng thật chuẩn nhé!',
-        skill1NameVi: 'Chuẩn Độ Dung Dịch',
-        skill2NameVi: 'Bảo Toàn Electron',
-        projectileTheme: 'teal',
-      );
-    }
-    if (key == 'biology' || key == 'sinh_hoc') {
-      return const CafePlayableCharacter(
-        id: 'anh-nam-sinh',
-        nameVi: 'Anh Nam Sinh',
-        shortLabelVi: 'Anh Nam (Sinh)',
-        roleVi: 'Cố vấn Sinh Học THPT',
-        lobbyQuoteVi: 'Đối chiếu A-T, G-X và quy luật di truyền từng bước nhé!',
-        skill1NameVi: 'Soi Mẫu Lá',
-        skill2NameVi: 'Xoắn Kép ADN',
-        projectileTheme: 'mint',
-      );
-    }
-    if (key == 'history' || key == 'lich_su') {
-      return const CafePlayableCharacter(
-        id: 'bac-minh-su',
-        nameVi: 'Bác Minh Sử',
-        shortLabelVi: 'Bác Minh (Sử)',
-        roleVi: 'Cố vấn Lịch Sử THPT',
-        lobbyQuoteVi: 'Gắn sự kiện vào đúng mốc năm 1945–1975 trước khi chọn!',
-        skill1NameVi: 'Cuộn Sử Ký',
-        skill2NameVi: 'La Bàn Thời Gian',
-        projectileTheme: 'gold',
-      );
-    }
-    if (key == 'geography' || key == 'dia_ly') {
-      return const CafePlayableCharacter(
-        id: 'co-ha-dia',
-        nameVi: 'Cô Hà Địa',
-        shortLabelVi: 'Cô Hà (Địa)',
-        roleVi: 'Cố vấn Địa Lý THPT',
-        lobbyQuoteVi: 'Đọc kỹ Atlat, gió mùa và đặc trưng từng miền đất nước nhé!',
-        skill1NameVi: 'Quay Địa Cầu',
-        skill2NameVi: 'La Bàn Gió Mùa',
-        projectileTheme: 'teal',
-      );
-    }
-    if (key == 'civic' || key == 'gdcd') {
-      return const CafePlayableCharacter(
-        id: 'coach-an-dgnl',
-        nameVi: 'Coach An ĐGNL',
-        shortLabelVi: 'Coach An (GDCD)',
-        roleVi: 'Cố vấn GDCD & ĐGNL',
-        lobbyQuoteVi: 'Xác định rõ chủ thể, quyền và nghĩa vụ pháp lý trước khi chốt!',
-        skill1NameVi: 'Logic 30 Giây',
-        skill2NameVi: 'Phân Tích Tình Huống',
-        projectileTheme: 'sunrise',
-      );
-    }
+    if (key == 'english' || key == 'tieng_anh') return byId('ms-vy-anh');
+    if (key == 'chemistry' || key == 'hoa_hoc') return byId('chi-trang-hoa');
+    if (key == 'biology' || key == 'sinh_hoc') return byId('anh-nam-sinh');
+    if (key == 'history' || key == 'lich_su') return byId('bac-minh-su');
+    if (key == 'geography' || key == 'dia_ly') return byId('co-ha-dia');
+    if (key == 'civic' || key == 'gdcd') return byId('coach-an-dgnl');
     if (key == 'physics' || key == 'vat_ly') {
       return const CafePlayableCharacter(
         id: 'anh-hai-ly',

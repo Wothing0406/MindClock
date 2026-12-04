@@ -96,7 +96,36 @@ void main() {
         expect(File(f.path).lengthSync(), greaterThan(2000), reason: f.path);
       }
 
-      // Boss & Cố vấn khớp từng môn học
+      // Boss & Cố vấn khớp từng môn học + đủ 14 nhân vật playable (gồm 8 nhân vật mới đủ 16 frame)
+      const List<String> required16Poses = <String>[
+        'idle-0', 'idle-1', 'idle-2', 'idle-3',
+        'walk-0', 'walk-1', 'walk-2', 'walk-3',
+        'sit-0', 'sit-1',
+        'talk-0', 'talk-1',
+        'cast-0', 'cast-1',
+        'cheer-0', 'cheer-1',
+      ];
+      const List<String> expanded8Slugs = <String>[
+        'ms-vy-anh',
+        'chi-trang-hoa',
+        'anh-nam-sinh',
+        'bac-minh-su',
+        'co-ha-dia',
+        'coach-an-dgnl',
+        'khoi-chuyen-sinh',
+        'bao-thach-thuc',
+      ];
+      final Set<String> playableIds =
+          CafePlayableRoster.playableCharacters.map((c) => c.id).toSet();
+      expect(CafePlayableRoster.playableCharacters.length, 14);
+      for (final String slug in expanded8Slugs) {
+        expect(playableIds.contains(slug), isTrue, reason: 'Playable missing $slug');
+        for (final String pose in required16Poses) {
+          final File f = File('assets/cafe_v2/characters/$slug/$pose.png');
+          expect(f.existsSync(), isTrue, reason: '$slug/$pose.png');
+          expect(f.lengthSync(), greaterThan(2000), reason: '$slug/$pose.png');
+        }
+      }
       expect(CafePlayableRoster.bossForSubject('TOAN').id, 'boss-dao-ham');
       expect(CafePlayableRoster.bossForSubject('NGU_VAN').id, 'boss-ngu-phap');
       expect(CafePlayableRoster.bossForSubject('VAT_LY').id, 'boss-phan-ung');

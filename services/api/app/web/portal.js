@@ -301,6 +301,9 @@
         { id: 'linh-ban-hoc', name: 'Linh Bạn Học', x: 478, y: 354, role: 'Đồng hành Phòng Học', greeting: 'Muốn học nhóm hay tự học? Cậu bấm Mở Phòng học hoặc ngồi ghế [F] cùng tớ nhé!' },
         { id: 'thay-kien-toan', name: 'Thầy Kiên Toán', x: 748, y: 274, role: 'Cố vấn Toán THPT', greeting: 'Trước khi vào Cổng Boss, hãy gõ bài toán em đang vướng hoặc bấm Đấu Boss Toán AI ngay!' },
         { id: 'gia-huy', name: 'Gia Huy', x: 646, y: 394, role: 'Dẫn đường Cổng Boss', greeting: 'Bước vào vòng sáng cổng phía phải để đấu Boss kiến thức AI và nhận Xu Cafe!' },
+        { id: 'ms-vy-anh', name: 'Ms. Vy Anh', x: 554, y: 198, role: 'Cố vấn Tiếng Anh THPT', greeting: 'Soi kỹ thì động từ, từ khóa câu điều kiện và collocation để đánh gục Boss Tiếng Anh nhé!' },
+        { id: 'coach-an-dgnl', name: 'Coach An ĐGNL', x: 476, y: 204, role: 'Cố vấn GDCD & ĐGNL', greeting: 'Cần luyện phản xạ ĐGNL hay hỏi nhanh câu GDCD? Bấm [E] chọn môn cùng tôi ngay!' },
+        { id: 'khoi-chuyen-sinh', name: 'Khôi Chuyển Sinh', x: 648, y: 456, role: 'Cổng Thế giới Song song', greeting: 'Cánh cổng Sân Boss AI đang mở sáng rực bên phải! Sẵn sàng bước vào trận thử thách chưa?' },
       ],
       portals: [
         { x: 266, y: 170, w: 64, h: 36, toMap: 'solo-study-room', label: 'Phòng Solo' },
@@ -330,6 +333,8 @@
       npcs: [
         { id: 'linh-ban-hoc', name: 'Linh Bạn Học', x: 330, y: 310, role: 'Canh đồng hồ Pomodoro', greeting: 'Ngồi vào ghế [F] rồi bấm Bắt đầu học 25p để tích Xu và EXP nhé!' },
         { id: 'ong-hoa-ngu-van', name: 'Ông Hòa Văn', x: 635, y: 295, role: 'Cố vấn Ngữ Văn', greeting: 'Chậm một nhịp đọc kỹ đề, trò hãy thử hỏi ta ý chính bài văn đang ôn.' },
+        { id: 'chi-trang-hoa', name: 'Chị Trang Hóa', x: 235, y: 424, role: 'Cố vấn Hóa Học THPT', greeting: 'Đừng quên cân bằng mol và bảo toàn electron trước khi nộp đáp án nhé!' },
+        { id: 'anh-nam-sinh', name: 'Anh Nam Sinh', x: 480, y: 424, role: 'Cố vấn Sinh Học THPT', greeting: 'Cần giải nhanh bài tập ADN, ARN hay quy luật Menđen? Hỏi anh ngay ở đây nhé!' },
       ],
       portals: [
         { x: 60, y: 245, w: 56, h: 108, toMap: 'cafe-main', label: 'Về Sảnh Cafe' },
@@ -359,6 +364,8 @@
       npcs: [
         { id: 'anh-khoa-it', name: 'Anh Khoa IT', x: 280, y: 325, role: 'Cố vấn Tin học & Logic', greeting: 'Team đang chờ bạn đấy! Mở Phòng học để tạo hoặc nhập mã mời phòng bạn bè nhé.' },
         { id: 'anh-hai-ly', name: 'Anh Hải Lý', x: 682, y: 256, role: 'Cố vấn Vật Lý THPT', greeting: 'Cần ôn dao động, điện xoay chiều hay công thức Lý? Gõ ngay câu hỏi hoặc đấu Boss Lý AI!' },
+        { id: 'bac-minh-su', name: 'Bác Minh Sử', x: 690, y: 320, role: 'Cố vấn Lịch Sử THPT', greeting: 'Nhớ gắn mỗi chiến dịch vào đúng mốc năm và ý nghĩa lịch sử cốt lõi nhé cháu!' },
+        { id: 'co-ha-dia', name: 'Cô Hà Địa', x: 486, y: 444, role: 'Cố vấn Địa Lý THPT', greeting: 'Soi kỹ Atlat và đặc trưng gió mùa từng vùng kinh tế trọng điểm để ghi điểm tuyệt đối nhé!' },
       ],
       portals: [
         { x: 56, y: 245, w: 56, h: 105, toMap: 'cafe-main', label: 'Về Sảnh Cafe' },
@@ -384,6 +391,7 @@
       npcs: [
         { id: 'boss-dao-ham', name: 'Boss Tri Thức AI', x: 480, y: 244, role: 'Boss Sinh Câu Hỏi AI', greeting: 'Ta triệu hồi câu hỏi theo môn bạn chọn! Thắng ta để nhận Xu & Danh hiệu.' },
         { id: 'thay-kien-toan', name: 'Thầy Kiên (Trọng tài)', x: 298, y: 290, role: 'Cố vấn Sân Đấu', greeting: 'Đừng quên dùng Cold Brew / Matcha trong Cửa hàng để tăng sát thương Boss!' },
+        { id: 'bao-thach-thuc', name: 'Bảo Thách Thức', x: 644, y: 290, role: 'Trọng tài Đấu Nhanh', greeting: 'Né vùng nguy hiểm đỏ để tích +5 ATK phản công! Bấm Đấu Nhanh hoặc Đổi Boss bất cứ lúc nào!' },
       ],
       portals: [
         { x: 68, y: 215, w: 62, h: 120, toMap: 'cafe-main', label: 'Về Sảnh Cafe' },
@@ -851,7 +859,11 @@
     const miniAvatar = document.getElementById('hud-hero-avatar');
     if (miniAvatar) miniAvatar.src = `/cafe-assets/characters/${state.heroId}/idle-0.png`;
     const miniLabel = document.getElementById('hud-hero-label');
-    if (miniLabel && state.meProfile?.alias) miniLabel.textContent = state.meProfile.alias;
+    if (miniLabel) {
+      const heroSel = document.getElementById('select-hero');
+      const heroOpt = heroSel?.selectedOptions?.[0]?.textContent?.split('(')[0]?.trim();
+      miniLabel.textContent = state.meProfile?.alias || heroOpt || 'Bạn';
+    }
   }
 
   function pushToast(message) {
@@ -1120,6 +1132,18 @@
       b.addEventListener('click', fn);
       bar.appendChild(b);
     };
+    const subjMap = {
+      'thay-kien-toan': 'TOAN',
+      'ong-hoa-ngu-van': 'NGU_VAN',
+      'anh-hai-ly': 'VAT_LY',
+      'gia-huy': 'TIENG_ANH',
+      'ms-vy-anh': 'TIENG_ANH',
+      'chi-trang-hoa': 'HOA_HOC',
+      'anh-nam-sinh': 'SINH_HOC',
+      'bac-minh-su': 'LICH_SU',
+      'co-ha-dia': 'DIA_LY',
+      'coach-an-dgnl': 'GDCD',
+    };
     if (npc.id === 'minh-barista') {
       addAct('Mở Quầy Mua/Bán Đồ', 'btn--sunrise', () => {
         renderShop();
@@ -1144,14 +1168,23 @@
         document.getElementById('vietsub-box')?.classList.add('hidden');
         if (!state.timerRunning) document.getElementById('btn-timer-toggle')?.click();
       });
-    } else if (npc.id === 'thay-kien-toan' || npc.id === 'ong-hoa-ngu-van' || npc.id === 'anh-hai-ly' || npc.id === 'gia-huy') {
-      const subjMap = {
-        'thay-kien-toan': 'TOAN',
-        'ong-hoa-ngu-van': 'NGU_VAN',
-        'anh-hai-ly': 'VAT_LY',
-        'gia-huy': 'TIENG_ANH',
-      };
-      const subj = subjMap[npc.id] || 'TOAN';
+    } else if (npc.id === 'khoi-chuyen-sinh') {
+      addAct('Bước vào Sân Boss AI', 'btn--sunrise', () => {
+        document.getElementById('vietsub-box')?.classList.add('hidden');
+        switchMap('boss-arena');
+      });
+      addAct('Mở Hub Phòng Học', 'btn--teal', () => openRoomHubDialog());
+    } else if (npc.id === 'bao-thach-thuc') {
+      addAct('Khai Cuộc Boss Ngay', 'btn--sunrise', () => {
+        document.getElementById('vietsub-box')?.classList.add('hidden');
+        startBossMode({ randomize: true });
+      });
+      addAct('Mở Cửa hàng Buff', 'btn--outline', () => {
+        renderShop();
+        document.getElementById('shop-dialog')?.showModal();
+      });
+    } else if (subjMap[npc.id]) {
+      const subj = subjMap[npc.id];
       addAct(`Đấu Boss AI (${subj})`, 'btn--sunrise', () => {
         const bSel = document.getElementById('boss-subject-select');
         if (bSel) bSel.value = subj;
@@ -1978,8 +2011,12 @@
               npcPose = `cheer-${subIdx}`;
             }
           }
+          const isTalking = state.activeNpc && state.activeNpc.id === npc.id &&
+            !document.getElementById('vietsub-box')?.classList.contains('hidden');
           if (!npcPose) {
-            if (npc.isMoving) {
+            if (isTalking) {
+              npcPose = `talk-${Math.floor(ts / 220) % 2}`;
+            } else if (npc.isMoving) {
               npcPose = `walk-${Math.floor((ts / 160) + actor.idx) % 4}`;
             } else if (npc.fsmState === 'sit_study') {
               npcPose = `sit-${Math.floor(ts / 450) % 2}`;
