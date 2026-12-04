@@ -25,6 +25,11 @@ class MainActivity : FlutterActivity() {
     private lateinit var speechBridge: StudySpeechBridgeHandler
     private lateinit var petShareBridge: PetShareBridgeHandler
     private lateinit var googleAuthBridge: GoogleAuthBridgeHandler
+    private var pendingMicPermResult: MethodChannel.Result? = null
+
+    companion object {
+        private const val REQ_RECORD_AUDIO = 1044
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,6 +113,40 @@ class MainActivity : FlutterActivity() {
             googleAuthBridge.handleMethodCall(call, result)
         }
 
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.mindclock.app/mic_permission",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "checkRecordAudio" -> {
+                    val granted = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.RECORD_AUDIO,
+                    ) == PackageManager.PERMISSION_GRANTED
+                    result.success(granted)
+                }
+                "requestRecordAudio" -> {
+                    val alreadyGranted = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.RECORD_AUDIO,
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (alreadyGranted) {
+                        result.success(true)
+                    } else if (pendingMicPermResult != null) {
+                        result.success(false)
+                    } else {
+                        pendingMicPermResult = result
+                        ActivityCompat.requestPermissions(
+                            this,
+                            arrayOf(Manifest.permission.RECORD_AUDIO),
+                            REQ_RECORD_AUDIO,
+                        )
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         flutterEngine
             .platformViewsController
             .registry
@@ -122,6 +161,13 @@ class MainActivity : FlutterActivity() {
         permissions: Array<out String>,
         grantResults: IntArray,
     ) {
+        if (requestCode == REQ_RECORD_AUDIO) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            pendingMicPermResult?.success(granted)
+            pendingMicPermResult = null
+            return
+        }
         if (::cameraBridge.isInitialized &&
             cameraBridge.onRequestPermissionsResult(requestCode, grantResults)
         ) {

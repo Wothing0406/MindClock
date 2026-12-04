@@ -1,7 +1,8 @@
 extends Node2D
 
-## Bộ điều khiển trung tâm Thế giới Game Cafe 2D RPG (`main_game.tscn`).
-## Chạy 100% bên trong Engine Godot 4.3 (không dùng bất kỳ thẻ form ngoài game nào).
+## Bộ điều khiển trung tâm Thế giới Game Cafe 2D RPG (`main_game.tscn` — `T131`).
+## Gồm: Sảnh Chờ (Popup Chọn Nhân Vật + Chọn Kênh Quán), Kênh Thế Giới nhiều người,
+## Bong bóng Chat trên đầu, Menu Kết bạn / Mời bàn / Mute và Mic Bàn học khoảng cách gần.
 
 const ZONE_MAPS: Dictionary = {
 	"cafe-main": "res://assets/cafe_v2/maps/cafe-main.png",
@@ -26,8 +27,10 @@ const ZONE_TITLES: Dictionary = {
 @onready var npc_http: HTTPRequest = $NpcHttpRequest
 
 var npc_scene: PackedScene = preload("res://scenes/npc_actor.tscn")
+var peer_script: GDScript = preload("res://scripts/peer_actor.gd")
 @onready var cs: CafeStateModel = get_node("/root/CafeState") as CafeStateModel
 var spawned_npcs: Array[Node2D] = []
+var spawned_peers: Dictionary = {} # peer_id -> Node2D
 var desk_clock_sprite: AnimatedSprite2D = null
 var served_drink_sprite: Sprite2D = null
 var study_seat_pos: Vector2 = Vector2(760, 445)
@@ -36,13 +39,26 @@ var nearest_npc: Node2D = null
 
 # UI Nodes trên HudLayer
 var lbl_stats: Label = null
+var btn_lobby_channel: Button = null
+var btn_mic: Button = null
 var lbl_clock_pill: Button = null
 var btn_action: Button = null
+var chat_bar: PanelContainer = null
+var input_cafe_chat: LineEdit = null
 var toast_panel: PanelContainer = null
 var toast_label: Label = null
 var toast_timer: float = 0.0
 
 # Overlays trong game
+var lobby_modal: PanelContainer = null
+var lbl_lobby_selected: Label = null
+var _draft_lobby_hero: String = "an-nhien"
+var _draft_lobby_channel: String = "channel_01"
+var peer_modal: PanelContainer = null
+var lbl_peer_modal_title: Label = null
+var btn_peer_mute: Button = null
+var _selected_peer_id: String = ""
+var _selected_peer_alias: String = ""
 var burn_modal: PanelContainer = null
 var menu_modal: PanelContainer = null
 var npc_modal: PanelContainer = null
@@ -51,7 +67,7 @@ var boss_hud: PanelContainer = null
 var boss_quiz_modal: PanelContainer = null
 
 # Điều khiển cảm ứng Joystick
-var joy_base_pos: Vector2 = Vector2(112, 608)
+var joy_base_pos: Vector2 = Vector2(108, 608)
 var joy_knob_offset: Vector2 = Vector2.ZERO
 var joy_touch_idx: int = -1
 var joy_canvas: Control = null
@@ -77,14 +93,34 @@ var input_npc_ask: LineEdit = null
 
 
 func _ready() -> void:
+	_draft_lobby_hero = cs.hero_id
+	_draft_lobby_channel = cs.current_channel_id
 	_build_in_engine_hud()
 	if npc_http != null:
 		npc_http.request_completed.connect(_on_npc_http_completed)
 	cs.state_updated.connect(_refresh_hud_labels)
 	cs.burn_clock_ticked.connect(_on_burn_clock_ticked)
 	cs.toast_requested.connect(show_toast)
+	cs.channel_peers_changed.connect(_sync_remote_peer_nodes)
+	cs.chat_bubble_received.connect(_on_chat_bubble_received)
+	cs.speech_recognized.connect(_on_speech_recognized)
 	switch_zone("cafe-main")
 	_refresh_hud_labels()
+	if not cs.lobby_completed and lobby_modal != null:
+		lobby_modal.visible = true
+		_refresh_lobby_selection_label()
+
+
+func enter_cafe_from_lobby(chosen_hero_id: String = "", chosen_channel_id: String = "") -> void:
+	var final_hero: String = chosen_hero_id if not chosen_hero_id.is_empty() else _draft_lobby_hero
+	var final_channel: String = chosen_channel_id if not chosen_channel_id.is_empty() else _draft_lobby_channel
+	cs.set_hero(final_hero)
+	cs.lobby_completed = true
+	cs.join_world_channel(final_channel)
+	_close_all_modals()
+	_sync_remote_peer_nodes()
+	_refresh_hud_labels()
+	show_toast("Chào mừng vào %s! Chạm bạn học để Kết bạn hoặc ngồi bàn Đốt giờ." % cs.current_channel_label)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -104,7 +140,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				joy_touch_idx = st.index
 				_update_joy(vp_pt)
 				return
-			if vp_pt.y > 76.0 and vp_pt.y < 640.0:
+			if vp_pt.y > 76.0 and vp_pt.y < 632.0:
 				var world_pt: Vector2 = get_canvas_transform().affine_inverse() * vp_pt
 				_handle_world_tap(world_pt)
 		else:
@@ -121,7 +157,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			if mb.position.distance_to(joy_base_pos) > 88.0 and mb.position.y > 76.0 and mb.position.y < 648.0:
+			if mb.position.distance_to(joy_base_pos) > 88.0 and mb.position.y > 76.0 and mb.position.y < 632.0:
 				var wpt: Vector2 = get_canvas_transform().affine_inverse() * mb.position
 				_handle_world_tap(wpt)
 
@@ -138,17 +174,26 @@ func _update_joy(screen_pt: Vector2) -> void:
 
 
 func _handle_world_tap(world_pt: Vector2) -> void:
-	# Nếu chạm trực tiếp lên NPC ở gần -> mở thoại ngay
+	# 1. Chạm vào người chơi khác trong cùng Kênh Quán -> mở bảng Kết bạn / Mời chung bàn / Mute
+	for pid in spawned_peers.keys():
+		var pnode: Node2D = spawned_peers[pid] as Node2D
+		if is_instance_valid(pnode) and world_pt.distance_to(pnode.global_position + Vector2(0, -32)) <= 56.0:
+			_open_peer_social_modal(str(pid), str(pnode.get("alias")), str(pnode.get("grade_level")))
+			return
+
+	# 2. Chạm trực tiếp lên NPC ở gần -> mở thoại ngay
 	for npc in spawned_npcs:
 		if is_instance_valid(npc) and world_pt.distance_to(npc.global_position + Vector2(0, -32)) <= 56.0:
-			if player.global_position.distance_to(npc.global_position) <= 165.0:
+			if player.global_position.distance_to(npc.global_position) <= 185.0:
 				_interact_with_npc(npc)
 				return
-	# Nếu chạm lên bàn Đốt giờ
+
+	# 3. Chạm lên bàn Đốt giờ
 	if world_pt.distance_to(study_seat_pos) <= 72.0 and cs.current_zone != "boss-arena":
-		if player.global_position.distance_to(study_seat_pos) <= 170.0:
+		if player.global_position.distance_to(study_seat_pos) <= 185.0:
 			_open_burn_clock_modal()
 			return
+
 	player.call("move_to_world_point", world_pt)
 
 
@@ -262,8 +307,57 @@ func switch_zone(zone_id: String) -> void:
 
 	if boss_hud != null:
 		boss_hud.visible = (zone_id == "boss-arena")
+	if chat_bar != null:
+		chat_bar.visible = (zone_id != "boss-arena")
+	_sync_remote_peer_nodes()
 	_sync_desk_visuals()
 	_refresh_hud_labels()
+
+
+func _sync_remote_peer_nodes() -> void:
+	# Xóa peer đã rời kênh hoặc đổi sang zone khác
+	var active_ids: Dictionary = {}
+	for pid in cs.remote_peers.keys():
+		var pd: Dictionary = cs.remote_peers[pid]
+		if str(pd.get("zone", "cafe-main")) == cs.current_zone:
+			active_ids[pid] = pd
+
+	for existing_id in spawned_peers.keys():
+		if not active_ids.has(existing_id):
+			var old_node: Node2D = spawned_peers[existing_id] as Node2D
+			if is_instance_valid(old_node):
+				old_node.queue_free()
+			spawned_peers.erase(existing_id)
+
+	for pid in active_ids.keys():
+		var pd: Dictionary = active_ids[pid]
+		var pnode: Node2D = null
+		if spawned_peers.has(pid) and is_instance_valid(spawned_peers[pid]):
+			pnode = spawned_peers[pid] as Node2D
+		else:
+			pnode = Node2D.new()
+			pnode.set_script(peer_script)
+			pnode.position = Vector2(float(pd.get("x", 740.0)), float(pd.get("y", 475.0)))
+			actors_layer.add_child(pnode)
+			spawned_peers[pid] = pnode
+			var init_chat: String = str(pd.get("lastChatVi", ""))
+			if not init_chat.is_empty():
+				pnode.call_deferred("show_speech_bubble", init_chat, 6.0)
+		pnode.set("is_muted", cs.muted_peer_ids.has(pid))
+		pnode.call("apply_peer_dict", pd)
+
+
+func _on_chat_bubble_received(spk_peer_id: String, _alias: String, text_vi: String) -> void:
+	if spk_peer_id != "self" and spawned_peers.has(spk_peer_id):
+		var pnode: Node2D = spawned_peers[spk_peer_id] as Node2D
+		if is_instance_valid(pnode):
+			pnode.call("show_speech_bubble", text_vi, 5.5)
+
+
+func _on_speech_recognized(question_vi: String) -> void:
+	if input_npc_ask != null and npc_modal != null and npc_modal.visible:
+		input_npc_ask.text = question_vi
+		_send_npc_question()
 
 
 func _populate_cafe_main() -> void:
@@ -289,7 +383,7 @@ func _populate_study_room(is_group: bool) -> void:
 	_add_study_table_ensemble(study_seat_pos)
 
 	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "TIENG_ANH", "mentor", Vector2(450, 415), Vector2.ZERO,
-		"Chạm vào mặt bàn để bật Đồng hồ Đốt giờ 15/25/45 phút! Đếm về 00:00 là tụi mình nhận ngay +8 Xu.")
+		"Chạm vào mặt bàn để bật Đồng hồ Đốt giờ 15/25/45 phút! Đếm về 00:00 là tụi mình nhận ngay +15 đến +40 Xu.")
 	if is_group:
 		_spawn_npc("anh-hai-ly", "Anh Hải Lý", "VAT_LY", "mentor", Vector2(885, 405), Vector2(0, 28),
 			"Phòng học nhóm đang ôn Cảm ứng điện từ và Khí lý tưởng Vật lí 12. Hỏi nhanh bất kỳ chỗ nào đang vướng!")
@@ -375,11 +469,11 @@ func _add_prop(tex_path: String, pos: Vector2, sc: Vector2, solid: bool) -> void
 		sp.scale = sc
 		sp.position = Vector2(0, -24)
 		sb.add_child(sp)
-		var cs := CollisionShape2D.new()
+		var col := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()
 		rect.size = Vector2(68, 32)
-		cs.shape = rect
-		sb.add_child(cs)
+		col.shape = rect
+		sb.add_child(col)
 		props_layer.add_child(sb)
 	else:
 		var sp2 := Sprite2D.new()
@@ -445,7 +539,9 @@ func _draw() -> void:
 
 func _any_modal_open() -> bool:
 	return (
-		(burn_modal != null and burn_modal.visible)
+		(lobby_modal != null and lobby_modal.visible)
+		or (peer_modal != null and peer_modal.visible)
+		or (burn_modal != null and burn_modal.visible)
 		or (menu_modal != null and menu_modal.visible)
 		or (npc_modal != null and npc_modal.visible)
 		or (hero_modal != null and hero_modal.visible)
@@ -454,7 +550,7 @@ func _any_modal_open() -> bool:
 
 
 func _close_all_modals() -> void:
-	for m in [burn_modal, menu_modal, npc_modal, hero_modal, boss_quiz_modal]:
+	for m in [lobby_modal, peer_modal, burn_modal, menu_modal, npc_modal, hero_modal, boss_quiz_modal]:
 		if m != null:
 			m.visible = false
 	if toast_panel != null:
@@ -463,6 +559,7 @@ func _close_all_modals() -> void:
 	if active_dialogue_npc != null and is_instance_valid(active_dialogue_npc):
 		active_dialogue_npc.call("set_talking", false)
 	active_dialogue_npc = null
+	cs.stop_npc_voice()
 
 
 func _make_card_style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -484,55 +581,81 @@ func _style_btn(btn: Button, primary: bool = false) -> void:
 	var sb_n: StyleBoxFlat = _make_card_style(bg, bd)
 	sb_n.content_margin_left = 10
 	sb_n.content_margin_right = 10
-	sb_n.content_margin_top = 8
-	sb_n.content_margin_bottom = 8
+	sb_n.content_margin_top = 7
+	sb_n.content_margin_bottom = 7
 	var sb_h: StyleBoxFlat = _make_card_style(bg.lightened(0.1), bd)
 	sb_h.content_margin_left = 10
 	sb_h.content_margin_right = 10
-	sb_h.content_margin_top = 8
-	sb_h.content_margin_bottom = 8
+	sb_h.content_margin_top = 7
+	sb_h.content_margin_bottom = 7
 	var sb_p: StyleBoxFlat = _make_card_style(bg.darkened(0.12), bd)
 	sb_p.content_margin_left = 10
 	sb_p.content_margin_right = 10
-	sb_p.content_margin_top = 8
-	sb_p.content_margin_bottom = 8
+	sb_p.content_margin_top = 7
+	sb_p.content_margin_bottom = 7
 	btn.add_theme_stylebox_override("normal", sb_n)
 	btn.add_theme_stylebox_override("hover", sb_h)
 	btn.add_theme_stylebox_override("pressed", sb_p)
 	btn.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
-	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_font_size_override("font_size", 13)
+
+
+func _load_hero_portrait_icon(slug: String) -> Texture2D:
+	var sheet_path: String = "res://assets/cafe_v2/characters/%s/idle.png" % slug
+	if not ResourceLoader.exists(sheet_path):
+		return null
+	var tex: Texture2D = load(sheet_path)
+	if tex == null or tex.get_width() < 64:
+		return null
+	var atlas := AtlasTexture.new()
+	atlas.atlas = tex
+	var fw: float = float(tex.get_width()) / 4.0
+	var fh: float = float(tex.get_height()) / 4.0
+	atlas.region = Rect2(0.0, 0.0, fw, fh)
+	return atlas
 
 
 func _build_in_engine_hud() -> void:
 	# 1. Thanh HUD Gỗ-Đồng trên đỉnh màn hình
 	var top_bar := PanelContainer.new()
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_left = 12
-	top_bar.offset_top = 10
-	top_bar.offset_right = -12
-	top_bar.offset_bottom = 66
-	top_bar.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.10, 0.08, 0.92), Color(0.76, 0.58, 0.30)))
+	top_bar.offset_left = 10
+	top_bar.offset_top = 8
+	top_bar.offset_right = -10
+	top_bar.offset_bottom = 62
+	top_bar.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.10, 0.08, 0.93), Color(0.76, 0.58, 0.30)))
 	hud_layer.add_child(top_bar)
 
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 8)
+	top_row.add_theme_constant_override("separation", 6)
 	top_bar.add_child(top_row)
 
-	var btn_hero := Button.new()
-	btn_hero.text = "Đổi Nhân vật"
-	_style_btn(btn_hero, false)
-	btn_hero.pressed.connect(func() -> void:
+	btn_lobby_channel = Button.new()
+	btn_lobby_channel.text = "Sảnh & Kênh"
+	_style_btn(btn_lobby_channel, false)
+	btn_lobby_channel.pressed.connect(func() -> void:
 		_close_all_modals()
-		hero_modal.visible = true
+		_draft_lobby_hero = cs.hero_id
+		_draft_lobby_channel = cs.current_channel_id
+		_refresh_lobby_selection_label()
+		lobby_modal.visible = true
 	)
-	top_row.add_child(btn_hero)
+	top_row.add_child(btn_lobby_channel)
+
+	btn_mic = Button.new()
+	btn_mic.text = "Mic: Tắt"
+	_style_btn(btn_mic, false)
+	btn_mic.pressed.connect(func() -> void:
+		cs.request_or_toggle_mic()
+	)
+	top_row.add_child(btn_mic)
 
 	lbl_stats = Label.new()
 	lbl_stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_stats.clip_text = true
 	lbl_stats.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl_stats.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
-	lbl_stats.add_theme_font_size_override("font_size", 14)
+	lbl_stats.add_theme_font_size_override("font_size", 13)
 	top_row.add_child(lbl_stats)
 
 	lbl_clock_pill = Button.new()
@@ -551,22 +674,24 @@ func _build_in_engine_hud() -> void:
 		)
 		top_row.add_child(zb)
 
-	# 2. Canvas vẽ Joystick bên trái dưới + nút Tương tác bên phải dưới
+	# 2. Canvas vẽ Joystick bên trái dưới + Thanh Chat Bong bóng ở giữa dưới + nút Tương tác bên phải dưới
 	joy_canvas = Control.new()
 	joy_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	joy_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	joy_canvas.draw.connect(_draw_joystick)
 	hud_layer.add_child(joy_canvas)
 
+	_build_bottom_chat_bar()
+
 	btn_action = Button.new()
 	btn_action.anchor_left = 1.0
 	btn_action.anchor_top = 1.0
 	btn_action.anchor_right = 1.0
 	btn_action.anchor_bottom = 1.0
-	btn_action.offset_left = -260
-	btn_action.offset_top = -78
-	btn_action.offset_right = -18
-	btn_action.offset_bottom = -18
+	btn_action.offset_left = -255
+	btn_action.offset_top = -72
+	btn_action.offset_right = -14
+	btn_action.offset_bottom = -14
 	_style_btn(btn_action, true)
 	btn_action.pressed.connect(_trigger_context_action)
 	hud_layer.add_child(btn_action)
@@ -574,20 +699,22 @@ func _build_in_engine_hud() -> void:
 	# 3. Boss Combat HUD (chỉ hiện khi ở boss-arena)
 	_build_boss_hud()
 
-	# 4. Bốn bảng tương tác RPG ngay trong Godot
+	# 4. Sảnh Chờ (Lobby) + các bảng tương tác RPG ngay trong Godot
 	_build_burn_clock_modal()
 	_build_menu_order_modal()
 	_build_npc_dialogue_modal()
 	_build_hero_picker_modal()
 	_build_boss_quiz_modal()
+	_build_peer_social_modal()
+	_build_startup_lobby_modal()
 
 	# 5. Toast thông báo gọn giữa màn hình
 	toast_panel = PanelContainer.new()
 	toast_panel.visible = false
 	toast_panel.anchor_left = 0.25
 	toast_panel.anchor_right = 0.75
-	toast_panel.anchor_top = 0.12
-	toast_panel.anchor_bottom = 0.19
+	toast_panel.anchor_top = 0.11
+	toast_panel.anchor_bottom = 0.18
 	toast_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.28, 0.25, 0.96), Color(0.96, 0.80, 0.36)))
 	toast_label = Label.new()
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -595,6 +722,238 @@ func _build_in_engine_hud() -> void:
 	toast_label.add_theme_color_override("font_color", Color(1, 0.98, 0.9))
 	toast_panel.add_child(toast_label)
 	hud_layer.add_child(toast_panel)
+
+
+func _build_bottom_chat_bar() -> void:
+	chat_bar = PanelContainer.new()
+	chat_bar.anchor_left = 0.22
+	chat_bar.anchor_right = 0.76
+	chat_bar.anchor_top = 1.0
+	chat_bar.anchor_bottom = 1.0
+	chat_bar.offset_top = -64
+	chat_bar.offset_bottom = -12
+	chat_bar.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.10, 0.08, 0.90), Color(0.68, 0.52, 0.28)))
+	hud_layer.add_child(chat_bar)
+
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	chat_bar.add_child(hb)
+
+	input_cafe_chat = LineEdit.new()
+	input_cafe_chat.placeholder_text = "Nhắn bong bóng chat cùng các bạn trong quán..."
+	input_cafe_chat.max_length = 90
+	input_cafe_chat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	input_cafe_chat.text_submitted.connect(func(_txt: String) -> void:
+		_submit_cafe_chat()
+	)
+	hb.add_child(input_cafe_chat)
+
+	var btn_send_chat := Button.new()
+	btn_send_chat.text = "Gửi Chat"
+	_style_btn(btn_send_chat, true)
+	btn_send_chat.pressed.connect(_submit_cafe_chat)
+	hb.add_child(btn_send_chat)
+
+	var btn_quick := Button.new()
+	btn_quick.text = "Cùng đốt 25p!"
+	_style_btn(btn_quick, false)
+	btn_quick.pressed.connect(func() -> void:
+		cs.send_cafe_chat("Mình vừa ngồi bàn Đốt giờ 25 phút, ai học chung không?")
+	)
+	hb.add_child(btn_quick)
+
+
+func _submit_cafe_chat() -> void:
+	if input_cafe_chat == null:
+		return
+	var txt: String = input_cafe_chat.text.strip_edges()
+	if txt.is_empty():
+		return
+	input_cafe_chat.text = ""
+	cs.send_cafe_chat(txt)
+
+
+func _build_startup_lobby_modal() -> void:
+	lobby_modal = PanelContainer.new()
+	lobby_modal.visible = false
+	lobby_modal.anchor_left = 0.09
+	lobby_modal.anchor_right = 0.91
+	lobby_modal.anchor_top = 0.08
+	lobby_modal.anchor_bottom = 0.91
+	lobby_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.09, 0.07, 0.98), Color(0.95, 0.76, 0.36)))
+	hud_layer.add_child(lobby_modal)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	lobby_modal.add_child(vb)
+
+	var title := Label.new()
+	title.text = "SẢNH CHỜ MINDCLOCK CAFE — CHỌN NHÂN VẬT & KÊNH QUÁN"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
+	vb.add_child(title)
+
+	lbl_lobby_selected = Label.new()
+	lbl_lobby_selected.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_lobby_selected.add_theme_color_override("font_color", Color(0.86, 0.98, 0.92))
+	lbl_lobby_selected.add_theme_font_size_override("font_size", 14)
+	vb.add_child(lbl_lobby_selected)
+
+	# Hàng chọn Kênh Quán (World Channel Sharding 24 người/kênh + Nhảy kênh bạn bè)
+	var ch_row := HBoxContainer.new()
+	ch_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	ch_row.add_theme_constant_override("separation", 8)
+	vb.add_child(ch_row)
+	for ch in CafeStateModel.WORLD_CHANNELS:
+		var cb := Button.new()
+		cb.custom_minimum_size = Vector2(280, 48)
+		cb.text = "%s\n%s" % [str(ch["label"]), str(ch["desc"])]
+		_style_btn(cb, str(ch["id"]) == "channel_01")
+		var cid: String = str(ch["id"])
+		cb.pressed.connect(func() -> void:
+			_draft_lobby_channel = cid
+			_refresh_lobby_selection_label()
+		)
+		ch_row.add_child(cb)
+
+	# Lưới chọn 14 Nhân vật có hình Sprite thực & tên môn tiếng Việt chuẩn
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(scroll)
+
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	scroll.add_child(grid)
+
+	for h in CafeStateModel.HERO_ROSTER:
+		var hid: String = str(h["id"])
+		var hname: String = str(h["name"])
+		var subj_vi: String = CafeStateModel.subject_label_vi(str(h["subject"]))
+		var hb := Button.new()
+		hb.custom_minimum_size = Vector2(232, 58)
+		hb.text = "%s\n%s · %s" % [hname, str(h["role"]), subj_vi]
+		var portrait: Texture2D = _load_hero_portrait_icon(hid)
+		if portrait != null:
+			hb.icon = portrait
+			hb.expand_icon = true
+		_style_btn(hb, hid == _draft_lobby_hero)
+		hb.pressed.connect(func() -> void:
+			_draft_lobby_hero = hid
+			_refresh_lobby_selection_label()
+		)
+		grid.add_child(hb)
+
+	var enter_row := HBoxContainer.new()
+	enter_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	enter_row.add_theme_constant_override("separation", 12)
+	vb.add_child(enter_row)
+
+	var btn_enter := Button.new()
+	btn_enter.custom_minimum_size = Vector2(360, 48)
+	btn_enter.text = "BƯỚC VÀO QUÁN HỌC BÀI NGAY"
+	_style_btn(btn_enter, true)
+	btn_enter.pressed.connect(func() -> void:
+		enter_cafe_from_lobby(_draft_lobby_hero, _draft_lobby_channel)
+	)
+	enter_row.add_child(btn_enter)
+
+
+func _refresh_lobby_selection_label() -> void:
+	if lbl_lobby_selected == null:
+		return
+	var h_name: String = _draft_lobby_hero
+	for h in CafeStateModel.HERO_ROSTER:
+		if str(h["id"]) == _draft_lobby_hero:
+			h_name = "%s (%s)" % [str(h["name"]), CafeStateModel.subject_label_vi(str(h["subject"]))]
+			break
+	var ch_name: String = _draft_lobby_channel
+	for ch in CafeStateModel.WORLD_CHANNELS:
+		if str(ch["id"]) == _draft_lobby_channel:
+			ch_name = str(ch["label"])
+			break
+	lbl_lobby_selected.text = "Đang chọn: Nhân vật %s  |  %s  |  Ví chung: %d Xu · %d Sao (Mic mặc định Tắt)" % [
+		h_name,
+		ch_name,
+		cs.coins,
+		cs.stars,
+	]
+
+
+func _build_peer_social_modal() -> void:
+	peer_modal = PanelContainer.new()
+	peer_modal.visible = false
+	peer_modal.anchor_left = 0.28
+	peer_modal.anchor_right = 0.72
+	peer_modal.anchor_top = 0.22
+	peer_modal.anchor_bottom = 0.68
+	peer_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.11, 0.09, 0.98), Color(0.88, 0.68, 0.34)))
+	hud_layer.add_child(peer_modal)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	peer_modal.add_child(vb)
+
+	lbl_peer_modal_title = Label.new()
+	lbl_peer_modal_title.add_theme_font_size_override("font_size", 18)
+	lbl_peer_modal_title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.54))
+	vb.add_child(lbl_peer_modal_title)
+
+	var b_friend := Button.new()
+	b_friend.text = "Kết bạn học tập"
+	_style_btn(b_friend, true)
+	b_friend.pressed.connect(func() -> void:
+		cs.send_peer_social_action("friend_invite", _selected_peer_id, _selected_peer_alias)
+		_close_all_modals()
+	)
+	vb.add_child(b_friend)
+
+	var b_table := Button.new()
+	b_table.text = "Mời ngồi chung Bàn Đốt Giờ"
+	_style_btn(b_table, false)
+	b_table.pressed.connect(func() -> void:
+		cs.send_peer_social_action("table_invite", _selected_peer_id, _selected_peer_alias)
+		_close_all_modals()
+	)
+	vb.add_child(b_table)
+
+	var b_hi := Button.new()
+	b_hi.text = "Nhắn chào hỏi riêng"
+	_style_btn(b_hi, false)
+	b_hi.pressed.connect(func() -> void:
+		cs.send_peer_social_action("whisper", _selected_peer_id, _selected_peer_alias, "Chào cậu, cùng đốt giờ 25 phút nhé!")
+		_close_all_modals()
+	)
+	vb.add_child(b_hi)
+
+	btn_peer_mute = Button.new()
+	btn_peer_mute.text = "Tắt tiếng (Mute) người này"
+	_style_btn(btn_peer_mute, false)
+	btn_peer_mute.pressed.connect(func() -> void:
+		cs.send_peer_social_action("mute_peer", _selected_peer_id, _selected_peer_alias)
+		_close_all_modals()
+	)
+	vb.add_child(btn_peer_mute)
+
+	var b_close := Button.new()
+	b_close.text = "Đóng"
+	_style_btn(b_close, false)
+	b_close.pressed.connect(_close_all_modals)
+	vb.add_child(b_close)
+
+
+func _open_peer_social_modal(pid: String, palias: String, pgrade: String) -> void:
+	_close_all_modals()
+	_selected_peer_id = pid
+	_selected_peer_alias = palias
+	if lbl_peer_modal_title != null:
+		lbl_peer_modal_title.text = "%s · %s (Cùng kênh quán)" % [palias, pgrade]
+	if btn_peer_mute != null:
+		btn_peer_mute.text = "Bỏ Mute người này" if cs.muted_peer_ids.has(pid) else "Tắt tiếng (Mute) người này"
+	peer_modal.visible = true
 
 
 func _draw_joystick() -> void:
@@ -614,13 +973,20 @@ func _on_clock_pill_pressed() -> void:
 
 
 func _refresh_hud_labels() -> void:
+	if btn_lobby_channel != null:
+		var short_ch: String = "#01" if cs.current_channel_id == "channel_01" else ("#02" if cs.current_channel_id == "channel_02" else "Bạn bè")
+		btn_lobby_channel.text = "Sảnh · Kênh %s" % short_ch
+	if btn_mic != null:
+		btn_mic.text = "Mic Bàn: Bật" if cs.mic_active else "Mic: Tắt"
+		_style_btn(btn_mic, cs.mic_active)
 	if lbl_stats != null:
-		lbl_stats.text = "%s (%s) · %d Xu · Chuỗi %d ngày · %s" % [
+		var star_txt: String = (" · %d Sao" % cs.stars) if cs.stars > 0 else ""
+		lbl_stats.text = "%s (%s) · %d Xu%s · Chuỗi %d ngày" % [
 			cs.player_alias,
 			cs.grade_level,
 			cs.coins,
+			star_txt,
 			cs.streak,
-			str(ZONE_TITLES.get(cs.current_zone, "Quán Cafe")),
 		]
 	_on_burn_clock_ticked(cs.burn_remaining_seconds, cs.burn_running, cs.burn_completed_unclaimed)
 	_sync_desk_visuals()
@@ -630,7 +996,7 @@ func _on_burn_clock_ticked(rem_sec: int, running: bool, completed: bool) -> void
 	if lbl_clock_pill == null:
 		return
 	if completed:
-		lbl_clock_pill.text = "00:00 · Nhận +8 Xu!"
+		lbl_clock_pill.text = "00:00 · Nhận +Xu!"
 	elif running:
 		lbl_clock_pill.text = "Đang đốt giờ %s" % cs.format_mmss(rem_sec)
 	else:
@@ -653,13 +1019,13 @@ func _build_burn_clock_modal() -> void:
 	burn_modal.add_child(vb)
 
 	var title := Label.new()
-	title.text = "Bàn Học & Đồng hồ Đốt giờ (+Xu thật)"
+	title.text = "Bàn Học & Đồng hồ Đốt giờ (+15..40 Xu thật)"
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.56))
 	vb.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Chọn thời lượng và mẫu đồng hồ đặt trên mặt bàn. Khi về 00:00 bạn nhận ngay +8 đến +12 Xu để gọi nước & đấu Boss."
+	sub.text = "Chọn thời lượng và mẫu đồng hồ đặt trên mặt bàn. Khi về 00:00 bạn nhận ngay +15 đến +40 Xu vào Ví Chung."
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(sub)
 
@@ -826,7 +1192,8 @@ func _interact_with_npc(npc: Node2D) -> void:
 	_close_all_modals()
 	active_dialogue_npc = npc
 	npc.call("set_talking", true)
-	lbl_npc_title.text = "%s · Cố vấn THPT" % str(npc.get("display_name"))
+	var subj_vi: String = CafeStateModel.subject_label_vi(str(npc.get("subject_code")))
+	lbl_npc_title.text = "%s · Cố vấn %s" % [str(npc.get("display_name")), subj_vi]
 	lbl_npc_speech.text = str(npc.get("greeting_vi"))
 	input_npc_ask.text = ""
 	npc_modal.visible = true
@@ -838,6 +1205,7 @@ func _send_npc_question() -> void:
 		return
 	var slug: String = str(active_dialogue_npc.get("npc_slug"))
 	var subj: String = str(active_dialogue_npc.get("subject_code"))
+	var subj_vi: String = CafeStateModel.subject_label_vi(subj)
 	lbl_npc_speech.text = "Đang suy nghĩ gợi ý từng bước..."
 
 	if not cs.api_base_url.is_empty() and npc_http != null and npc_http.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
@@ -847,7 +1215,7 @@ func _send_npc_question() -> void:
 			headers.append("Authorization: Bearer " + cs.auth_token)
 		var body := JSON.stringify({
 			"npcId": slug,
-			"question": q_text,
+			"questionText": q_text,
 			"gradeLevel": cs.grade_level,
 			"subjectCode": subj,
 		})
@@ -855,7 +1223,7 @@ func _send_npc_question() -> void:
 		if err == OK:
 			return
 
-	lbl_npc_speech.text = "Gợi ý nhanh (%s): Hãy tóm tắt các đại lượng đề cho, viết công thức gốc GDPT 2018 rồi kiểm tra đơn vị trước khi thay số cho câu \"%s\" nhé!" % [subj, q_text]
+	lbl_npc_speech.text = "Gợi ý nhanh (%s): Hãy tóm tắt các đại lượng đề cho, viết công thức gốc GDPT 2018 rồi kiểm tra đơn vị trước khi thay số cho câu \"%s\" nhé!" % [subj_vi, q_text]
 
 
 func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -1069,10 +1437,10 @@ func _resolve_boss_answer(chosen_idx: int) -> void:
 func _create_centered_modal() -> PanelContainer:
 	var p := PanelContainer.new()
 	p.visible = false
-	p.anchor_left = 0.20
-	p.anchor_right = 0.80
+	p.anchor_left = 0.18
+	p.anchor_right = 0.82
 	p.anchor_top = 0.12
-	p.anchor_bottom = 0.76
+	p.anchor_bottom = 0.78
 	p.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.10, 0.08, 0.97), Color(0.88, 0.68, 0.34)))
 	hud_layer.add_child(p)
 	return p

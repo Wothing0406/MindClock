@@ -1,7 +1,7 @@
 extends CharacterBody2D
 
 ## Bộ điều khiển nhân vật chính Top-Down RPG (theo chuẩn `Godot-MCP` `character_handler.gd`).
-## Hỗ trợ: WASD / Phím mũi tên / Joystick cảm ứng / Chạm bản đồ để đi (Tap-to-Walk) / Ngồi bàn học / Tung chiêu.
+## Hỗ trợ: WASD / Phím mũi tên / Joystick cảm ứng / Chạm bản đồ để đi / Ngồi bàn học / Bong bóng Chat / Vòng Mic gần.
 
 @export var speed: float = 215.0
 @export var acceleration: float = 1450.0
@@ -14,6 +14,11 @@ var is_sitting_study: bool = false
 var action_pose_timer: float = 0.0
 var action_pose_name: String = ""
 var camera_trauma: float = 0.0
+var active_bubble_text: String = ""
+var _bubble_timer: float = 0.0
+var _mic_ring_phase: float = 0.0
+var _bubble_panel: PanelContainer = null
+var _bubble_label: Label = null
 
 @onready var anim_sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var focus_halo: AnimatedSprite2D = $FocusHalo
@@ -28,10 +33,54 @@ func _state() -> Node:
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	_build_overhead_bubble()
 	var st: Node = _state()
 	if st != null:
 		apply_hero_skin(str(st.get("hero_id")))
 		st.connect("state_updated", _on_cafe_state_updated)
+		if st.has_signal("chat_bubble_received"):
+			st.connect("chat_bubble_received", _on_chat_bubble_received)
+		_on_cafe_state_updated()
+
+
+func _build_overhead_bubble() -> void:
+	_bubble_panel = PanelContainer.new()
+	_bubble_panel.visible = false
+	_bubble_panel.position = Vector2(-120, -146)
+	_bubble_panel.custom_minimum_size = Vector2(240, 34)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1.0, 0.98, 0.92, 0.97)
+	sb.border_color = Color(0.92, 0.68, 0.28)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	_bubble_panel.add_theme_stylebox_override("panel", sb)
+
+	_bubble_label = Label.new()
+	_bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble_label.add_theme_font_size_override("font_size", 12)
+	_bubble_label.add_theme_color_override("font_color", Color(0.12, 0.09, 0.07))
+	_bubble_panel.add_child(_bubble_label)
+	add_child(_bubble_panel)
+
+
+func _on_chat_bubble_received(spk_peer_id: String, _alias: String, text_vi: String) -> void:
+	if spk_peer_id == "self":
+		show_speech_bubble(text_vi, 5.5)
+
+
+func show_speech_bubble(text_vi: String, duration: float = 5.5) -> void:
+	var clean: String = text_vi.strip_edges()
+	if clean.is_empty() or _bubble_panel == null or _bubble_label == null:
+		return
+	active_bubble_text = clean
+	_bubble_label.text = clean
+	_bubble_panel.visible = true
+	_bubble_timer = duration
 
 
 func _on_cafe_state_updated() -> void:
@@ -40,7 +89,9 @@ func _on_cafe_state_updated() -> void:
 		return
 	apply_hero_skin(str(st.get("hero_id")))
 	if name_label != null:
-		name_label.text = str(st.get("player_alias"))
+		var mic_tag: String = " [Mic]" if bool(st.get("mic_active")) else ""
+		name_label.text = "%s%s" % [str(st.get("player_alias")), mic_tag]
+	queue_redraw()
 
 
 func apply_hero_skin(slug: String) -> void:
@@ -63,6 +114,9 @@ func set_sitting_study(sitting: bool, seat_pos: Vector2 = Vector2.ZERO) -> void:
 		if sitting and focus_halo.sprite_frames != null:
 			focus_halo.play("loop")
 	_play_pose(_current_desired_pose())
+	var st: Node = _state()
+	if st != null and st.has_method("queue_player_move"):
+		st.call("queue_player_move", global_position, _current_desired_pose(), "main_table" if sitting else "")
 
 
 func move_to_world_point(world_pt: Vector2) -> void:
@@ -87,6 +141,16 @@ func add_camera_shake(amount: float = 0.35) -> void:
 func _physics_process(delta: float) -> void:
 	if action_pose_timer > 0.0:
 		action_pose_timer = maxf(0.0, action_pose_timer - delta)
+
+	if _bubble_timer > 0.0:
+		_bubble_timer = maxf(0.0, _bubble_timer - delta)
+		if _bubble_timer == 0.0 and _bubble_panel != null:
+			_bubble_panel.visible = false
+
+	var st: Node = _state()
+	if st != null and bool(st.get("mic_active")):
+		_mic_ring_phase += delta * 4.5
+		queue_redraw()
 
 	if follow_cam != null:
 		if camera_trauma > 0.0:
@@ -126,9 +190,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
 
+	var prev_pos: Vector2 = global_position
 	if not is_sitting_study:
 		move_and_slide()
 		global_position = global_position.clamp(Vector2(80.0, 118.0), Vector2(1200.0, 665.0))
+
+	if st != null and prev_pos.distance_squared_to(global_position) > 0.25 and st.has_method("queue_player_move"):
+		st.call("queue_player_move", global_position, _current_desired_pose(), "")
 
 	if anim_sprite != null and absf(velocity.x) > 8.0:
 		anim_sprite.flip_h = velocity.x < 0.0
@@ -140,6 +208,14 @@ func _physics_process(delta: float) -> void:
 			dust_fx.play("loop")
 
 	_play_pose(_current_desired_pose())
+
+
+func _draw() -> void:
+	var st: Node = _state()
+	if st != null and bool(st.get("mic_active")):
+		var r: float = 28.0 + 6.0 * (0.5 + 0.5 * sin(_mic_ring_phase))
+		draw_arc(Vector2(0, -4), r, 0.0, TAU, 32, Color(0.18, 0.90, 0.68, 0.82), 2.5)
+		draw_arc(Vector2(0, -4), 220.0, 0.0, TAU, 64, Color(0.18, 0.90, 0.68, 0.14), 1.5)
 
 
 func _current_desired_pose() -> String:
@@ -158,5 +234,5 @@ func _play_pose(pose: String) -> void:
 	var target: StringName = StringName(pose)
 	if not anim_sprite.sprite_frames.has_animation(target):
 		target = &"idle"
-	if anim_sprite.animation != target or not anim_sprite.is_playing():
+	if anim_sprite.animation != target:
 		anim_sprite.play(target)

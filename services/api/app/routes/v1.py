@@ -5,7 +5,7 @@ from typing import Any, Callable
 import uuid
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Response, UploadFile, File, Form, status
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Response, UploadFile, File, Form, WebSocket, WebSocketDisconnect, status
 from sqlalchemy import delete, desc, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -62,9 +62,11 @@ from app.services.wallet_service import (
     wallet_to_wire,
 )
 from app.services.cafe_npc_catalog import CAFE_NPC_CATALOG, get_cafe_npc
+from app.services.cafe_world_hub import CafeWorldHub
 from app.services.speech_service import reserve_speech, synthesize_reply
 from app.schemas import (
     AlarmUpsertRequest,
+    CafeChannelJoinRequest,
     CafeNpcAskRequest,
     CafeNpcDynamicLinesRequest,
     ConsentUpdateRequest,
@@ -3357,5 +3359,77 @@ def create_v1_router(
         return {
             'wallet': wallet_to_wire(db, wallet),
         }
+
+    cafe_world_hub = CafeWorldHub()
+
+    @router.get('/cafe/channels')
+    def get_cafe_world_channels(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        friend_rows = list(
+            db.scalars(
+                select(Friendship).where(
+                    (Friendship.user_low_id == principal.user.id)
+                    | (Friendship.user_high_id == principal.user.id)
+                )
+            )
+        )
+        friend_ids: set[str] = set()
+        for row in friend_rows:
+            other_id = (
+                row.user_high_id
+                if row.user_low_id == principal.user.id
+                else row.user_low_id
+            )
+            friend_ids.add(other_id)
+        return cafe_world_hub.list_channels_snapshot(friend_ids)
+
+    @router.post('/cafe/channels/join')
+    async def post_join_cafe_channel(
+        payload: CafeChannelJoinRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        return await cafe_world_hub.reserve_or_join_channel(
+            requested_channel_id=payload.channel_id,
+            peer_id=payload.peer_id,
+            user_id=principal.user.id,
+            alias=payload.alias or principal.user.display_name or 'Học sinh',
+            hero_id=payload.hero_id,
+            grade_level=payload.grade_level or principal.user.grade_band or 'Lớp 12',
+        )
+
+    @router.websocket('/cafe/ws/{channel_id}')
+    async def cafe_world_channel_websocket(
+        websocket: WebSocket,
+        channel_id: str,
+        peer_id: str = Query(default=''),
+        alias: str = Query(default='Học sinh'),
+        hero_id: str = Query(default='an-nhien'),
+        grade: str = Query(default='Lớp 12'),
+        user_id: str = Query(default=''),
+    ) -> None:
+        await websocket.accept()
+        clean_peer = (peer_id or f'peer_{uuid.uuid4().hex[:10]}').strip()[:48]
+        shard, session = await cafe_world_hub.attach_websocket(
+            channel_id=channel_id,
+            peer_id=clean_peer,
+            user_id=user_id.strip()[:36] or None,
+            alias=alias,
+            hero_id=hero_id,
+            grade_level=grade,
+            websocket=websocket,
+        )
+        try:
+            while True:
+                data = await websocket.receive_json()
+                if isinstance(data, dict):
+                    await cafe_world_hub.handle_client_packet(shard, session, data)
+        except WebSocketDisconnect:
+            pass
+        except Exception:
+            pass
+        finally:
+            await cafe_world_hub.detach_websocket(shard, clean_peer)
 
     return router

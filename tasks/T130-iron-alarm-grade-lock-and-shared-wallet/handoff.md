@@ -15,5 +15,5 @@
 - **Test chưa chạy/giới hạn:** Kiểm chứng vật lý trên điện thoại Android OEM (Xiaomi/Samsung) đối với `onTaskRemoved` + `setAlarmClock` `10s`.
 - **Rủi ro còn lại:** Chế độ tiết kiệm pin cực đoan của một số ROM Android tùy biến cần cấp quyền AutoStart/Unrestricted Battery trên máy thật.
 - **Điểm tiếp tục chính xác:** Chuyển sang **Chặng 2 (`T131`)**: Sảnh Chờ Godot (`Popup Chọn Nhân vật` + `Chọn Kênh Quán`), WebSocket World Channel Sharding, Bong bóng Chat trên đầu nhân vật, Kết bạn và Quyền Mic Android (`RECORD_AUDIO`) theo bàn học.
-- **Git:** Nhánh `main` (commit kèm `T129 + T130` và push `origin/main`).
+- **Git:** Nhánh `main`, commit `dfb4b19` đã push lên `origin/main`.
 - **Quyết định phải xin người phụ trách:** Không còn.

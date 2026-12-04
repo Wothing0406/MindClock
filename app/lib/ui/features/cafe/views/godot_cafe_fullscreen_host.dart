@@ -46,7 +46,16 @@ class GodotCafeFullscreenHost extends StatefulWidget {
 }
 
 class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
+  static const MethodChannel _micPermChannel =
+      MethodChannel('com.mindclock.app/mic_permission');
+  static const MethodChannel _speechChannel =
+      MethodChannel('mindclock/study_speech');
+
   MethodChannel? _bridgeChannel;
+  bool _micPermissionGranted = false;
+  bool _micActive = false;
+  String _selectedChannelId = 'channel_01';
+  String _recognizedSpeechVi = '';
 
   @override
   void initState() {
@@ -91,6 +100,11 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
       'stars': wvm?.cafeEconomy.stars ?? 0,
       'breakTickets': wvm?.cafeEconomy.breakTickets ?? 0,
       'streak': wvm?.hasCompletedAlarmToday == true ? 1 : 0,
+      'channelId': _selectedChannelId,
+      'micPermissionGranted': _micPermissionGranted,
+      'micActive': _micActive,
+      if (_recognizedSpeechVi.isNotEmpty)
+        'recognizedQuestionVi': _recognizedSpeechVi,
       'apiBaseUrl': PersonalApiClient.runtimeOverrideUrlString ?? '',
       'activeBurnSeconds': activeSnap != null ? svm!.displayClockSeconds : 0,
       'activeBurnRunning': activeSnap?.status.isOngoing ?? false,
@@ -197,9 +211,78 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
       case 'bossVictory':
         final int stage = (data['stageCleared'] as num?)?.toInt() ?? 1;
         await wvm?.recordStudyRoomCheckin(
-          sessionId: 'godot_boss_${stage}_${DateTime.now().millisecondsSinceEpoch}',
+          sessionId:
+              'godot_boss_${stage}_${DateTime.now().millisecondsSinceEpoch}',
           durationMinutes: 15,
         );
+      case 'channelSelected':
+        final String cid = (data['channelId'] ?? '').toString().trim();
+        if (cid.isNotEmpty) {
+          _selectedChannelId = cid;
+          _pushLatestStateToGodot();
+        }
+      case 'requestMicPermission':
+        try {
+          final bool granted =
+              (await _micPermChannel.invokeMethod<bool>('requestRecordAudio')) ??
+                  false;
+          _micPermissionGranted = granted;
+          _micActive = granted;
+        } catch (_) {
+          _micPermissionGranted = false;
+          _micActive = false;
+        }
+        _pushLatestStateToGodot();
+      case 'toggleMicState':
+        final bool wantActive = data['active'] == true;
+        if (!wantActive) {
+          _micActive = false;
+          _pushLatestStateToGodot();
+        } else if (_micPermissionGranted) {
+          _micActive = true;
+          _pushLatestStateToGodot();
+        } else {
+          try {
+            final bool granted = (await _micPermChannel
+                    .invokeMethod<bool>('requestRecordAudio')) ??
+                false;
+            _micPermissionGranted = granted;
+            _micActive = granted;
+          } catch (_) {
+            _micPermissionGranted = false;
+            _micActive = false;
+          }
+          _pushLatestStateToGodot();
+        }
+      case 'npcSpeakVi':
+        final String textVi = (data['textVi'] ?? '').toString().trim();
+        if (textVi.isNotEmpty) {
+          try {
+            await _speechChannel.invokeMethod<void>('speak', <String, dynamic>{
+              'bridgeVersion': 1,
+              'id': 'npc_${DateTime.now().millisecondsSinceEpoch}',
+              'text': textVi,
+            });
+          } catch (_) {}
+        }
+      case 'npcStopSpeak':
+        try {
+          await _speechChannel.invokeMethod<void>('stop', <String, dynamic>{
+            'bridgeVersion': 1,
+          });
+        } catch (_) {}
+      case 'npcVoiceRecognize':
+        try {
+          final String? spoken = await _speechChannel
+              .invokeMethod<String>('recognizeQuestion', <String, dynamic>{
+            'bridgeVersion': 1,
+          });
+          if (spoken != null && spoken.trim().isNotEmpty) {
+            _recognizedSpeechVi = spoken.trim();
+            _pushLatestStateToGodot();
+            _recognizedSpeechVi = '';
+          }
+        } catch (_) {}
     }
     return true;
   }

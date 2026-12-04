@@ -401,3 +401,12 @@ class WalletUseBreakTicketRequest(ApiModel):
     session_id: str | None = Field(default=None, alias='sessionId', max_length=64)
     use_coins_directly: bool = Field(default=False, alias='useCoinsDirectly')
     idempotency_key: str | None = Field(default=None, alias='idempotencyKey', min_length=4, max_length=96)
+
+
+class CafeChannelJoinRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    channel_id: str | None = Field(default=None, alias='channelId', max_length=32)
+    peer_id: str | None = Field(default=None, alias='peerId', max_length=48)
+    alias: str = Field(default='Học sinh', max_length=40)
+    hero_id: str = Field(default='an-nhien', alias='heroId', max_length=40)
+    grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
