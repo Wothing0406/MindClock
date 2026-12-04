@@ -1,0 +1,58 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_p28tg"]
+[ext_resource type="SpriteFrames" path="res://resources/fx/walk_dust.tres" id="2_53x0e"]
+[ext_resource type="SpriteFrames" path="res://resources/fx/focus_halo.tres" id="3_4h73f"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/an-nhien.tres" id="4_xld61"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_svgw4"]
+radius = 15.0
+
+[node name="Player" type="CharacterBody2D"]
+script = ExtResource("1_p28tg")
+speed = 215.0
+acceleration = 1450.0
+friction = 1250.0
+
+[node name="WalkDust" type="AnimatedSprite2D" parent="."]
+visible = false
+position = Vector2(0, 8)
+scale = Vector2(0.8, 0.8)
+sprite_frames = ExtResource("2_53x0e")
+animation = &"loop"
+
+[node name="FocusHalo" type="AnimatedSprite2D" parent="."]
+visible = false
+position = Vector2(0, -34)
+sprite_frames = ExtResource("3_4h73f")
+animation = &"loop"
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -36)
+scale = Vector2(1.08, 1.08)
+sprite_frames = ExtResource("4_xld61")
+animation = &"cast"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_svgw4")
+
+[node name="FollowCamera2D" type="Camera2D" parent="."]
+limit_left = 0
+limit_top = 0
+limit_right = 1280
+limit_bottom = 720
+position_smoothing_enabled = true
+position_smoothing_speed = 6.0
+
+[node name="NameTag" type="Label" parent="."]
+custom_minimum_size = Vector2(120, 22)
+offset_left = -60.0
+offset_top = -96.0
+offset_right = -60.0
+offset_bottom = -96.0
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.07, 0.05, 1)
+theme_override_constants/outline_size = 4
+text = "Học sinh"
+horizontal_alignment = 1

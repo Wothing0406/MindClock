@@ -37,6 +37,12 @@ class MediaPickerBridgeHandler(private val activity: Activity) {
                 mimeType = "audio/*",
                 result = result,
             )
+            "pickScheduleFile" -> launchDocumentPicker(
+                requestCode = REQUEST_CODE_PICK_SCHEDULE,
+                mimeType = "*/*",
+                extraMimeTypes = arrayOf("image/*", "application/pdf", "text/*", "application/json"),
+                result = result,
+            )
             "previewAudio" -> {
                 val args = call.arguments as? Map<*, *>
                 val soundOption = args?.get("soundOption") as? String ?: "gentle_dawn"
@@ -58,6 +64,7 @@ class MediaPickerBridgeHandler(private val activity: Activity) {
         requestCode: Int,
         mimeType: String,
         result: MethodChannel.Result,
+        extraMimeTypes: Array<String>? = null,
     ) {
         if (pendingPickResult != null) {
             result.error("PICK_IN_PROGRESS", "Đang mở hộp thoại chọn tệp.", null)
@@ -66,6 +73,9 @@ class MediaPickerBridgeHandler(private val activity: Activity) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = mimeType
+            if (extraMimeTypes != null) {
+                putExtra(Intent.EXTRA_MIME_TYPES, extraMimeTypes)
+            }
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         return try {
@@ -86,12 +96,23 @@ class MediaPickerBridgeHandler(private val activity: Activity) {
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != REQUEST_CODE_PICK_AVATAR && requestCode != REQUEST_CODE_PICK_AUDIO) {
+        if (requestCode != REQUEST_CODE_PICK_AVATAR &&
+            requestCode != REQUEST_CODE_PICK_AUDIO &&
+            requestCode != REQUEST_CODE_PICK_SCHEDULE
+        ) {
             return false
         }
         val callback = pendingPickResult ?: return true
-        val targetFolder = if (requestCode == REQUEST_CODE_PICK_AVATAR) "avatars" else "sounds"
-        val defaultExt = if (requestCode == REQUEST_CODE_PICK_AVATAR) "jpg" else "mp3"
+        val targetFolder = when (requestCode) {
+            REQUEST_CODE_PICK_AVATAR -> "avatars"
+            REQUEST_CODE_PICK_SCHEDULE -> "schedules"
+            else -> "sounds"
+        }
+        val defaultExt = when (requestCode) {
+            REQUEST_CODE_PICK_AVATAR -> "jpg"
+            REQUEST_CODE_PICK_SCHEDULE -> "jpg"
+            else -> "mp3"
+        }
         pendingPickResult = null
         pendingRequestCode = 0
 
@@ -245,5 +266,6 @@ class MediaPickerBridgeHandler(private val activity: Activity) {
         const val CHANNEL_NAME = "mindclock/media_picker"
         private const val REQUEST_CODE_PICK_AVATAR = 4501
         private const val REQUEST_CODE_PICK_AUDIO = 4502
+        private const val REQUEST_CODE_PICK_SCHEDULE = 4503
     }
 }

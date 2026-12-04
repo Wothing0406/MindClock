@@ -145,10 +145,22 @@ _CURRICULUM_TOPICS: dict[str, dict[str, list[tuple[str, str]]]] = {
     },
 }
 
+def normalize_grade_band(raw: str | None, default: str = 'Lớp 12') -> str:
+    clean = (raw or '').strip().lower()
+    if '10' in clean:
+        return 'Lớp 10'
+    if '11' in clean:
+        return 'Lớp 11'
+    if '12' in clean:
+        return 'Lớp 12'
+    return default
+
+
 # Kho câu hỏi nhỏ buổi sáng (ABCD) theo môn & trình độ — đồng bộ trực tiếp với SubjectMemory & độ khó.
 _MORNING_MCQ_BANK: dict[str, list[dict[str, Any]]] = {
     'TOAN': [
         {
+            'grade': 'Lớp 12',
             'prompt': 'Đạo hàm của hàm số y = x^3 - 3x tại điểm x = 2 bằng bao nhiêu?',
             'options': ['3', '6', '9', '12'],
             'correctIndex': 2,
@@ -156,6 +168,23 @@ _MORNING_MCQ_BANK: dict[str, list[dict[str, Any]]] = {
             'hintVi': 'Tính y\' = 3x^2 - 3 trước rồi thay x = 2.',
         },
         {
+            'grade': 'Lớp 12',
+            'prompt': 'Trong không gian Oxyz, khoảng cách từ điểm M(3; -4; 0) đến gốc tọa độ O bằng:',
+            'options': ['3', '4', '5', '7'],
+            'correctIndex': 2,
+            'steps': ['OM = sqrt(3^2 + (-4)^2 + 0^2) = sqrt(25) = 5.'],
+            'hintVi': 'Áp dụng OM = căn(x^2 + y^2 + z^2).',
+        },
+        {
+            'grade': 'Lớp 12',
+            'prompt': 'Đường tiệm cận ngang của đồ thị hàm số y = (3x - 1)/(x + 2) là đường thẳng:',
+            'options': ['y = -2', 'y = 3', 'y = -1/2', 'x = -2'],
+            'correctIndex': 1,
+            'steps': ['lim_{x->+-oo} (3x - 1)/(x + 2) = 3/1 = 3 => tiệm cận ngang y = 3.'],
+            'hintVi': 'Lấy tỉ số hệ số của x trên tử và dưới mẫu.',
+        },
+        {
+            'grade': 'Lớp 11',
             'prompt': 'Trong cấp số cộng có u_1 = 2 và công sai d = 3, số hạng u_4 bằng:',
             'options': ['8', '11', '14', '17'],
             'correctIndex': 1,
@@ -163,6 +192,7 @@ _MORNING_MCQ_BANK: dict[str, list[dict[str, Any]]] = {
             'hintVi': 'Nhớ công thức u_n = u_1 + (n - 1)d.',
         },
         {
+            'grade': 'Lớp 11',
             'prompt': 'Giá trị của giới hạn lim (2n + 1) / (n + 3) khi n tiến tới dương vô cực là:',
             'options': ['0', '1/3', '2', '3'],
             'correctIndex': 2,
@@ -170,11 +200,12 @@ _MORNING_MCQ_BANK: dict[str, list[dict[str, Any]]] = {
             'hintVi': 'Chia cả tử và mẫu cho bậc cao nhất là n.',
         },
         {
-            'prompt': 'Phương trình sin(x) = 1 có một nghiệm thuộc khoảng [0; pi] là:',
-            'options': ['0', 'pi/6', 'pi/4', 'pi/2'],
-            'correctIndex': 3,
-            'steps': ['Trên [0; pi], sin(x) đạt giá trị 1 duy nhất tại x = pi/2.'],
-            'hintVi': 'Góc nào có sin bằng 1 trong nửa đường tròn trên?',
+            'grade': 'Lớp 10',
+            'prompt': 'Tập hợp A = {1; 2; 3; 4} có bao nhiêu tập hợp con gồm 2 phần tử?',
+            'options': ['4', '6', '8', '12'],
+            'correctIndex': 1,
+            'steps': ['Số tập con 2 phần tử của 4 phần tử là C(4, 2) = 6.'],
+            'hintVi': 'Dùng tổ hợp chập 2 của 4 phần tử.',
         },
     ],
     'NGU_VAN': [
@@ -519,7 +550,7 @@ def _generate_parametric_item(
 ) -> dict[str, Any] | None:
     """Sinh câu hỏi chuyển số theo tham số (10k+ biến thể) khớp lớp & tuần học."""
     norm = normalize_subject_code(subject_code)
-    clean_grade = grade_level.strip()
+    clean_grade = normalize_grade_band(grade_level)
 
     if norm == 'TOAN':
         if clean_grade == 'Lớp 10':
@@ -648,23 +679,34 @@ def build_quick_morning_challenge(
     memory: SubjectMemory | None,
     difficulty: str = 'basic',
     seed_hint: str = '',
+    exclude_prompts: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Tạo câu hỏi buổi sáng nhỏ gọn (ABCD 1 chạm hoặc đề ngắn >= 70%), kết hợp chuyển số theo lớp."""
+    """Tạo câu hỏi buổi sáng nhỏ gọn (ABCD 1 chạm hoặc đề ngắn >= 70%), khóa cứng theo khối lớp."""
     norm = normalize_subject_code(subject_code)
-    items = list(_MORNING_MCQ_BANK.get(norm) or _MORNING_MCQ_BANK['TOAN'])
+    effective_grade = normalize_grade_band(grade_level)
+    raw_items = list(_MORNING_MCQ_BANK.get(norm) or _MORNING_MCQ_BANK['TOAN'])
+    grade_matched = [
+        it for it in raw_items if (it.get('grade') is None or it.get('grade') == effective_grade)
+    ]
+    items = grade_matched if grade_matched else raw_items
     week = memory.current_week if memory else compute_school_week()
-    chapter = memory.current_chapter if (memory and memory.current_chapter) else resolve_curriculum_for_week(norm, grade_level, week)[0]
+    chapter = (
+        memory.current_chapter
+        if (memory and memory.current_chapter and memory.grade_level == effective_grade)
+        else resolve_curriculum_for_week(norm, effective_grade, week)[0]
+    )
 
     clean_diff = difficulty.strip().lower()
-    rng = random.Random(f'{norm}:{grade_level}:{week}:{seed_hint}')
+    rng = random.Random(f'{norm}:{effective_grade}:{week}:{seed_hint}')
+    blocked = exclude_prompts or set()
 
     if clean_diff == 'advanced':
         # Đề ngắn 4 câu trắc nghiệm, đạt >= 70% (tức >= 3/4 câu đúng), ưu tiên sinh chuyển số khác nhau
         selected: list[dict[str, Any]] = []
         seen_prompts: set[str] = set()
         for attempt_idx in range(6):
-            sub_rng = random.Random(f'{norm}:{grade_level}:{week}:{seed_hint}:adv:{attempt_idx}')
-            gen = _generate_parametric_item(norm, grade_level, week, sub_rng)
+            sub_rng = random.Random(f'{norm}:{effective_grade}:{week}:{seed_hint}:adv:{attempt_idx}')
+            gen = _generate_parametric_item(norm, effective_grade, week, sub_rng)
             if gen is not None and gen['prompt'] not in seen_prompts:
                 seen_prompts.add(gen['prompt'])
                 selected.append(gen)
@@ -693,7 +735,7 @@ def build_quick_morning_challenge(
             'questionFormat': 'mini_quiz',
             'difficultyMode': 'advanced',
             'passThreshold': 0.7,
-            'prompt': f'Đề ngắn {len(sub_questions)} câu ({grade_level} · Tuần {week} · {chapter}): đạt tối thiểu 70% để hoàn thành.',
+            'prompt': f'Đề ngắn {len(sub_questions)} câu ({effective_grade} · Tuần {week} · {chapter}): đạt tối thiểu 70% để hoàn thành.',
             'reasoningPromptVi': 'Chọn nhanh đáp án A/B/C/D cho từng câu bên dưới (đạt >= 70%).',
             'options': [],
             'correctOptionIndex': None,
@@ -704,9 +746,18 @@ def build_quick_morning_challenge(
             'topicId': chapter,
         }
 
-    # Ưu tiên câu chuyển số đúng lớp cho Toán/Lý/Hóa (~75% cơ hội hoặc fallback bank khi cần)
-    parametric = _generate_parametric_item(norm, grade_level, week, rng)
-    picked = parametric if parametric is not None else items[rng.randrange(len(items))]
+    # Ưu tiên câu chuyển số đúng lớp cho Toán/Lý/Hóa và tránh câu đã đổi (reroll)
+    picked: dict[str, Any] | None = None
+    for try_idx in range(6):
+        try_rng = random.Random(f'{norm}:{effective_grade}:{week}:{seed_hint}:p:{try_idx}')
+        cand = _generate_parametric_item(norm, effective_grade, week, try_rng)
+        if cand is not None and cand['prompt'] not in blocked:
+            picked = cand
+            break
+    if picked is None:
+        non_blocked = [it for it in items if it['prompt'] not in blocked]
+        pool = non_blocked if non_blocked else items
+        picked = pool[rng.randrange(len(pool))]
     correct_idx = int(picked['correctIndex'])
     correct_label = picked['options'][correct_idx]
     letter = ['A', 'B', 'C', 'D'][correct_idx]

@@ -1,0 +1,39 @@
+[gd_resource type="SpriteFrames" load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/pomodoro_rose/tick-12.png" id="1_tiscv"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/pomodoro_rose/ring-l.png" id="2_4u35g"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/pomodoro_rose/ring-r.png" id="3_0h27r"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/pomodoro_rose/tick-3.png" id="4_0rkbf"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_tiscv")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 2.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_4u35g")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_0h27r")
+}],
+"loop": true,
+"name": &"ring",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_tiscv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_0rkbf")
+}],
+"loop": true,
+"name": &"tick",
+"speed": 2.5
+}]

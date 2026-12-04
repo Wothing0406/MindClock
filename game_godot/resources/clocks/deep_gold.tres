@@ -1,0 +1,39 @@
+[gd_resource type="SpriteFrames" load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/deep_gold/tick-12.png" id="1_d78uo"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/deep_gold/ring-l.png" id="2_a4waj"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/deep_gold/ring-r.png" id="3_o3ief"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/deep_gold/tick-3.png" id="4_gwx11"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_d78uo")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 2.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_a4waj")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_o3ief")
+}],
+"loop": true,
+"name": &"ring",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_d78uo")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_gwx11")
+}],
+"loop": true,
+"name": &"tick",
+"speed": 2.5
+}]

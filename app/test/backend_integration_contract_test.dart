@@ -111,6 +111,16 @@ class _RecordingAlarmScheduler implements AlarmSchedulerService {
   }
 
   @override
+  Future<void> armChallengeWatchdog(String? alarmId) async {
+    callLog.add('arm_watchdog:${alarmId ?? "none"}');
+  }
+
+  @override
+  Future<void> retriggerChallengeAlarm(String? alarmId) async {
+    callLog.add('retrigger:${alarmId ?? "none"}');
+  }
+
+  @override
   Future<bool> openPermissionSettings(AlarmPermissionAction action) async =>
       true;
 
@@ -284,7 +294,7 @@ void main() {
       );
 
       expect(find.text('Đã sẵn sàng'), findsOneWidget);
-      expect(find.text('Thử thách'), findsOneWidget);
+      expect(find.text('Báo thức Sáng Chính'), findsOneWidget);
 
       // Đồng bộ lại thành công
       await tester.runAsync(() async {

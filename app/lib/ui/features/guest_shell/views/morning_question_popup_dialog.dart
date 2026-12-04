@@ -1,8 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/personal_flow_models.dart';
 import '../../../../domain/models/subject_catalog.dart';
-import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/math_input_keypad.dart';
@@ -11,18 +13,23 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 
-/// Popup câu hỏi báo thức duy nhất hiển thị trực tiếp trên màn `Hôm nay` (`V2-01` / `V2-AC01`).
-///
-/// Quy tắc:
-/// - Chỉ chứa câu hỏi đang mở, 1 vùng trả lời, nút `Gửi` và `Dừng khẩn cấp`.
-/// - Không hiển thị thanh chọn độ khó, tự luyện, hay thẻ tiến độ phụ.
-/// - Gợi ý mở từ lần sai rõ thứ 3; nút `Bỏ cuộc` chỉ xuất hiện từ lần sai rõ thứ 5.
+/// Popup câu hỏi Báo thức Sáng Chính — Chế độ Kỷ luật thép (`T130`):
+/// - Đếm ngược **`02:00`** (`120s`): hết giờ chưa giải xong -> chuông nổ lại ngay lập tức.
+/// - Vuốt tắt app ngầm -> `AlarmManager.setAlarmClock` tự reo lại sau `10 giây`.
+/// - Không có nút Skip miễn phí: bí đề được `Đổi câu khác` cùng lớp (tối đa `2` lần),
+///   hoặc tiêu `1 Vé Phá Chuông` / `-100 Xu` tích lũy từ hôm trước (`0 Chuỗi · 0 EXP`).
 class MorningQuestionPopupModal extends StatefulWidget {
   const MorningQuestionPopupModal({
     super.key,
     required this.personalViewModel,
     required this.onEmergencyStop,
     required this.onDismissAbandoned,
+    this.onCountdownExpired,
+    this.onRerollQuestion,
+    this.onUseBreakTicketOrCoins,
+    this.breakTickets = 0,
+    this.cafeCoins = 0,
+    this.solveWindowSeconds = 120,
     this.subjectCodeHint,
     this.gradeLevelLabel,
   });
@@ -30,6 +37,12 @@ class MorningQuestionPopupModal extends StatefulWidget {
   final PersonalFlowViewModel personalViewModel;
   final VoidCallback onEmergencyStop;
   final VoidCallback onDismissAbandoned;
+  final VoidCallback? onCountdownExpired;
+  final Future<void> Function()? onRerollQuestion;
+  final Future<void> Function()? onUseBreakTicketOrCoins;
+  final int breakTickets;
+  final int cafeCoins;
+  final int solveWindowSeconds;
   final String? subjectCodeHint;
   final String? gradeLevelLabel;
 
@@ -43,20 +56,91 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
   final Map<int, int> _miniQuizSelections = <int, int>{};
   bool _showMathKeypad = false;
   String? _lastQuestionId;
+  late int _remainingSeconds;
+  bool _timeoutFired = false;
+  Timer? _countdownTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _remainingSeconds = widget.solveWindowSeconds;
+    _startCountdownTimer();
+  }
+
+  void _startCountdownTimer() {
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      final PersonalFlowViewModel pvm = widget.personalViewModel;
+      final bool solvedOrAbandoned =
+          pvm.lastResult?.verdict == GradingVerdict.correct ||
+              pvm.activeSession?.state == 'completed' ||
+              pvm.activeSession?.state == 'abandoned';
+      if (solvedOrAbandoned) {
+        t.cancel();
+        return;
+      }
+      if (_remainingSeconds > 0) {
+        setState(() {
+          _remainingSeconds -= 1;
+        });
+      }
+      if (_remainingSeconds <= 0 && !_timeoutFired) {
+        _timeoutFired = true;
+        t.cancel();
+        widget.onCountdownExpired?.call();
+      }
+    });
+  }
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     _answerController.dispose();
     super.dispose();
   }
 
   void _syncQuestionChange(ChallengeQuestion? question) {
     if (question != null && question.questionId != _lastQuestionId) {
+      final bool wasLoadedBefore = _lastQuestionId != null;
       _lastQuestionId = question.questionId;
       _answerController.clear();
       _miniQuizSelections.clear();
       _showMathKeypad = false;
+      if (wasLoadedBefore) {
+        _remainingSeconds = widget.solveWindowSeconds;
+        _timeoutFired = false;
+        _startCountdownTimer();
+      }
     }
+  }
+
+  String _formatMmSs(int totalSeconds) {
+    final int clamped = totalSeconds.clamp(0, 3599);
+    final int m = clamped ~/ 60;
+    final int s = clamped % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  bool _isTrueFalseQuestion(ChallengeQuestion q) {
+    final String lower = q.prompt.toLowerCase();
+    return lower.contains('đúng/sai') ||
+        lower.contains('đssđ') ||
+        lower.contains('4 mệnh đề');
+  }
+
+  void _appendTrueFalseChar(String ch) {
+    final String cur = _answerController.text.trim().toUpperCase();
+    if (cur.length >= 4) return;
+    setState(() {
+      _answerController.text = '$cur$ch';
+      _answerController.selection = TextSelection.fromPosition(
+        TextPosition(offset: _answerController.text.length),
+      );
+    });
   }
 
   @override
@@ -75,7 +159,7 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
 
     return Positioned.fill(
       child: Material(
-        color: mc.night.withValues(alpha: 0.72),
+        color: mc.night.withValues(alpha: 0.78),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -95,22 +179,36 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
                           MindClockStatusPill(
-                            label: 'Câu hỏi báo thức · $subjectName',
+                            label: 'Báo thức Sáng Chính · $subjectName',
                             accentWarm: true,
                           ),
-                          if (widget.gradeLevelLabel != null &&
-                              widget.gradeLevelLabel!.isNotEmpty)
-                            MindClockStatusPill(
-                              label: widget.gradeLevelLabel!,
-                              accentWarm: false,
-                            ),
+                          MindClockStatusPill(
+                            key: const ValueKey<String>('popup-grade-pill'),
+                            label: (question?.gradeBand != null &&
+                                    question!.gradeBand!.trim().isNotEmpty)
+                                ? question.gradeBand!
+                                : ((widget.gradeLevelLabel != null &&
+                                        widget.gradeLevelLabel!.isNotEmpty)
+                                    ? widget.gradeLevelLabel!
+                                    : 'Lớp 12'),
+                            accentWarm: false,
+                          ),
+                          MindClockStatusPill(
+                            key: const ValueKey<String>('popup-countdown-timer'),
+                            label: 'Còn ${_formatMmSs(_remainingSeconds)}',
+                            accentWarm: _remainingSeconds <= 30,
+                          ),
                         ],
+                      ),
+                      SizedBox(height: mc.space8),
+                      Text(
+                        'Chuông tạm im ${_formatMmSs(widget.solveWindowSeconds)} để giải đề · Tắt app ngầm chuông tự nổ lại sau 10s · Giải đúng nhận +1 Chuỗi, +EXP, +${CafeEconomyState.wakeBaseRewardCoins + CafeEconomyState.wakeChallengeBonusCoins} Xu.',
+                        style: mc.captionStyle.copyWith(color: mc.primary),
                       ),
                       SizedBox(height: mc.space12),
                       if (question == null) ...<Widget>[
                         Text(
-                          pvm.errorMessageVi ??
-                              'Đang tải câu hỏi buổi sáng...',
+                          'Đang chuẩn bị đề THPT chương trình mới...',
                           style: mc.bodyStyle,
                         ),
                         SizedBox(height: mc.space12),
@@ -129,8 +227,7 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                               Padding(
                                 padding: EdgeInsets.only(bottom: mc.space8),
                                 child: MindClockButton(
-                                  key: ValueKey<String>(
-                                      'popup-mcq-option-$i'),
+                                  key: ValueKey<String>('popup-mcq-option-$i'),
                                   label:
                                       '${<String>['A', 'B', 'C', 'D', 'E'][i % 5]}. ${question.options[i]}',
                                   variant: MindClockButtonVariant.secondary,
@@ -152,7 +249,7 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                                         CrossAxisAlignment.start,
                                     children: <Widget>[
                                       Text(
-                                        'Câu ${sq.index + 1}: ${sq.prompt}',
+                                        'Ý ${sq.index + 1}: ${sq.prompt}',
                                         style: mc.bodyStrongStyle,
                                       ),
                                       SizedBox(height: mc.space8),
@@ -188,7 +285,7 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                               key: const ValueKey<String>(
                                   'popup-submit-mini-quiz'),
                               label:
-                                  'Gửi (${_miniQuizSelections.length}/${question.subQuestions.length} câu)',
+                                  'Nộp đáp án (${_miniQuizSelections.length}/${question.subQuestions.length} ý)',
                               icon: MindClockIconKind.check,
                               onPressed: pvm.isBusy ||
                                       _miniQuizSelections.length <
@@ -218,7 +315,9 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                               },
                               decoration: InputDecoration(
                                 labelText: 'Đáp án của bạn',
-                                hintText: 'Nhập đáp án (VD: x = 3, 12, A...)',
+                                hintText: _isTrueFalseQuestion(question)
+                                    ? 'Nhập 4 ký tự Đ/S cho a,b,c,d (VD: ĐSSĐ)'
+                                    : 'Nhập giá trị số hoặc chữ cái (VD: 2, 14,5, A...)',
                                 border: OutlineInputBorder(
                                   borderRadius:
                                       BorderRadius.circular(mc.radiusControl),
@@ -226,13 +325,38 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                               ),
                             ),
                             SizedBox(height: mc.space8),
-                            FilterChip(
-                              key: const ValueKey<String>(
-                                  'popup-toggle-keypad'),
-                              label: const Text('Ký hiệu toán'),
-                              selected: _showMathKeypad,
-                              onSelected: (bool next) =>
-                                  setState(() => _showMathKeypad = next),
+                            Wrap(
+                              spacing: mc.space8,
+                              runSpacing: mc.space8,
+                              children: <Widget>[
+                                if (_isTrueFalseQuestion(question)) ...<Widget>[
+                                  ActionChip(
+                                    key: const ValueKey<String>('popup-tf-add-d'),
+                                    label: const Text('+ Đ (Đúng)'),
+                                    onPressed: () => _appendTrueFalseChar('Đ'),
+                                  ),
+                                  ActionChip(
+                                    key: const ValueKey<String>('popup-tf-add-s'),
+                                    label: const Text('+ S (Sai)'),
+                                    onPressed: () => _appendTrueFalseChar('S'),
+                                  ),
+                                  ActionChip(
+                                    key: const ValueKey<String>('popup-tf-clear'),
+                                    label: const Text('Xoá'),
+                                    onPressed: () => setState(
+                                      () => _answerController.clear(),
+                                    ),
+                                  ),
+                                ],
+                                FilterChip(
+                                  key: const ValueKey<String>(
+                                      'popup-toggle-keypad'),
+                                  label: const Text('Ký hiệu toán'),
+                                  selected: _showMathKeypad,
+                                  onSelected: (bool next) =>
+                                      setState(() => _showMathKeypad = next),
+                                ),
+                              ],
                             ),
                             if (_showMathKeypad) ...<Widget>[
                               SizedBox(height: mc.space8),
@@ -244,9 +368,7 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                             SizedBox(height: mc.space12),
                             MindClockButton(
                               key: const ValueKey<String>('popup-submit-text'),
-                              label: pvm.hasRetryableTextFailure
-                                  ? 'Thử gửi lại'
-                                  : 'Gửi',
+                              label: pvm.isBusy ? 'Đang chấm bài...' : 'Nộp đáp án',
                               icon: MindClockIconKind.check,
                               onPressed: pvm.isBusy
                                   ? null
@@ -255,28 +377,14 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                                         reasoningText: '',
                                       ),
                             ),
-                            if ((pvm.activeSession?.isOfflineLocal ?? false) &&
-                                pvm.hasOfflineAnswerKey) ...<Widget>[
-                              SizedBox(height: mc.space8),
-                              MindClockButton(
-                                key: const ValueKey<String>(
-                                  'popup-check-offline-bank',
-                                ),
-                                label: 'Kiểm tra đáp án',
-                                icon: MindClockIconKind.book,
-                                variant: MindClockButtonVariant.secondary,
-                                onPressed: pvm.isBusy
-                                    ? null
-                                    : () => pvm.checkOfflineBankAnswer(
-                                          answerValue: _answerController.text,
-                                          reasoningText: '',
-                                        ),
-                              ),
-                            ],
                           ],
                         ],
                       ],
-                      if (pvm.errorMessageVi != null && question != null) ...<Widget>[
+                      if (pvm.errorMessageVi != null &&
+                          question != null &&
+                          !pvm.errorMessageVi!
+                              .toLowerCase()
+                              .contains('cloudflare')) ...<Widget>[
                         SizedBox(height: mc.space12),
                         MindClockNoticeBanner(message: pvm.errorMessageVi!),
                       ],
@@ -293,48 +401,94 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                         SizedBox(height: mc.space8),
                         MindClockNoticeBanner(
                           key: const ValueKey<String>('popup-method-hint'),
-                          message: 'Gợi ý: ${result!.hintVi}',
+                          message: 'Gợi ý 1 bước: ${result!.hintVi}',
                         ),
                       ],
-                      if (pvm.canAbandonCurrentSession &&
-                          !isAbandoned &&
+                      if (!isAbandoned &&
+                          question != null &&
                           pvm.activeSession?.state != 'completed') ...<Widget>[
                         SizedBox(height: mc.space8),
-                        MindClockButton(
-                          key: const ValueKey<String>('popup-abandon-session'),
-                          label: 'Bỏ cuộc (0 EXP · xem lời giải)',
-                          icon: MindClockIconKind.clock,
-                          variant: MindClockButtonVariant.secondary,
-                          onPressed:
-                              pvm.isBusy ? null : pvm.abandonActiveSession,
+                        Wrap(
+                          spacing: mc.space8,
+                          runSpacing: mc.space8,
+                          children: <Widget>[
+                            MindClockButton(
+                              key: const ValueKey<String>(
+                                  'popup-reroll-question'),
+                              label:
+                                  'Đổi câu khác (còn ${pvm.rerollsRemaining}/${PersonalFlowViewModel.maxRerollsPerAlarm})',
+                              icon: MindClockIconKind.sunrise,
+                              variant: MindClockButtonVariant.secondary,
+                              expand: false,
+                              onPressed: (pvm.isBusy ||
+                                      pvm.rerollsRemaining <= 0)
+                                  ? null
+                                  : () async {
+                                      if (widget.onRerollQuestion != null) {
+                                        await widget.onRerollQuestion!();
+                                      } else {
+                                        await pvm.rerollCurrentAlarmQuestion(
+                                          subjectCode: widget.subjectCodeHint,
+                                          gradeLevel: widget.gradeLevelLabel,
+                                        );
+                                      }
+                                    },
+                            ),
+                            if (widget.breakTickets > 0 ||
+                                widget.cafeCoins >=
+                                    CafeEconomyState.breakTicketCostCoins)
+                              MindClockButton(
+                                key: const ValueKey<String>(
+                                    'popup-use-break-ticket'),
+                                label: widget.breakTickets > 0
+                                    ? 'Dùng Vé Phá Chuông (${widget.breakTickets}/1 · 0 Chuỗi)'
+                                    : 'Phá chuông (-${CafeEconomyState.breakTicketCostCoins} Xu · 0 Chuỗi)',
+                                icon: MindClockIconKind.clock,
+                                variant: MindClockButtonVariant.subtle,
+                                expand: false,
+                                onPressed: pvm.isBusy
+                                    ? null
+                                    : () async {
+                                        if (widget.onUseBreakTicketOrCoins !=
+                                            null) {
+                                          await widget
+                                              .onUseBreakTicketOrCoins!();
+                                        }
+                                      },
+                              ),
+                          ],
                         ),
+                        if (widget.breakTickets <= 0 &&
+                            widget.cafeCoins <
+                                CafeEconomyState.breakTicketCostCoins) ...<Widget>[
+                          SizedBox(height: mc.space8),
+                          Text(
+                            'Không có nút bỏ qua miễn phí · Cần 1 Vé Phá Chuông hoặc ${CafeEconomyState.breakTicketCostCoins} Xu để tắt mà không giải.',
+                            key: const ValueKey<String>(
+                                'popup-no-free-skip-hint'),
+                            style: mc.captionStyle.copyWith(color: mc.inkMuted),
+                          ),
+                        ],
                       ],
-                      if (isAbandoned &&
-                          pvm.postAttemptRevealVi != null &&
-                          pvm.postAttemptRevealVi!.isNotEmpty) ...<Widget>[
-                        SizedBox(height: mc.space8),
-                        MindClockNoticeBanner(
-                          key: const ValueKey<String>(
-                              'popup-post-attempt-reveal'),
-                          message: 'Lời giải: ${pvm.postAttemptRevealVi}',
-                          isWarm: false,
-                        ),
+                      if (isAbandoned) ...<Widget>[
+                        if (pvm.postAttemptRevealVi != null &&
+                            pvm.postAttemptRevealVi!.isNotEmpty) ...<Widget>[
+                          SizedBox(height: mc.space8),
+                          MindClockNoticeBanner(
+                            key: const ValueKey<String>(
+                                'popup-post-attempt-reveal'),
+                            message: 'Lời giải: ${pvm.postAttemptRevealVi}',
+                            isWarm: false,
+                          ),
+                        ],
                         SizedBox(height: mc.space8),
                         MindClockButton(
                           key: const ValueKey<String>('popup-close-abandoned'),
-                          label: 'Đóng về Hôm nay',
+                          label: 'Đóng về Báo thức',
                           icon: MindClockIconKind.check,
                           onPressed: widget.onDismissAbandoned,
                         ),
                       ],
-                      SizedBox(height: mc.space12),
-                      MindClockButton(
-                        key: const ValueKey<String>('popup-emergency-stop'),
-                        label: AppStrings.ringEmergencyStop,
-                        icon: MindClockIconKind.warning,
-                        variant: MindClockButtonVariant.subtle,
-                        onPressed: widget.onEmergencyStop,
-                      ),
                     ],
                   ),
                 ),

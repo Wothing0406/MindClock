@@ -31,6 +31,8 @@ class _TrackingPersonalRepository extends DebugFixturePersonalFlowRepository {
     String? subjectCode,
     String mode = 'bank',
     String? difficulty,
+    String? gradeLevel,
+    List<String> excludeQuestionIds = const <String>[],
   }) {
     fetchedDifficulties.add(difficulty);
     fetchedModes.add(mode);
@@ -39,6 +41,8 @@ class _TrackingPersonalRepository extends DebugFixturePersonalFlowRepository {
       subjectCode: subjectCode,
       mode: mode,
       difficulty: difficulty,
+      gradeLevel: gradeLevel,
+      excludeQuestionIds: excludeQuestionIds,
     );
   }
 }
@@ -126,18 +130,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Đã có chuông sáng -> thêm chuông mới tự coi là chuông ngoài giờ dậy và thu gọn vòng ngủ
+        // T129: Gọn sạch màn hình đặt báo thức (bỏ vòng ngủ rườm rà), mặc định thêm Báo thức phụ khi đã có Báo thức Sáng Chính
         expect(find.byType(CircularSleepClockPicker), findsNothing);
         expect(
-          find.byKey(const ValueKey<String>('alarm-wake-suggestion-toggle')),
+          find.byKey(const ValueKey<String>('alarm-mode-normal')),
           findsOneWidget,
         );
-
-        // Chọn dạng 1 đề ngắn >= 70% (+20 XP)
-        await tester.tap(
-          find.byKey(const ValueKey<String>('alarm-challenge-style-advanced')),
-        );
-        await tester.pump();
 
         await tester.ensureVisible(
           find.byKey(const ValueKey<String>('save-alarm-config')),
@@ -148,9 +146,8 @@ void main() {
         expect(saved, isTrue);
         expect(vm.alarms.length, 2);
         final AlarmConfig created = vm.alarms.last;
-        expect(created.id.startsWith('extra:'), isTrue);
-        expect(created.isExtraChallenge, isTrue);
-        expect(created.challengeStyle, AlarmChallengeStyle.miniQuiz);
+        expect(created.mode, AlarmMode.normal);
+        expect(created.isExtraChallenge, isFalse);
       },
     );
 
@@ -279,11 +276,10 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.byKey(const ValueKey<String>('me-rules-summary-card')),
+          find.byKey(const ValueKey<String>('me-open-settings-btn')),
           findsOneWidget,
         );
-        expect(find.textContaining('Còn 100 EXP lên hạng Bạc'), findsOneWidget);
-        expect(find.textContaining('không trừ EXP, Cấp, Hạng'), findsOneWidget);
+        expect(find.textContaining('Còn 100 điểm lên bậc Bạc'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

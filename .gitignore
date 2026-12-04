@@ -39,3 +39,10 @@ app/build/
 app/android/.gradle/
 app/android/local.properties
 app/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+app/android/app/src/main/assets/godot_cafe/
+
+# Godot 4 local import cache, synced asset mirror & generated web export
+/game_godot/.godot/
+/game_godot/assets/
+/game_godot/build/
+/deploy/selfhost/.env

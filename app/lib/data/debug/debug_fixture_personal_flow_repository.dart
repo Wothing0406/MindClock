@@ -47,21 +47,31 @@ class DebugFixturePersonalFlowRepository implements PersonalFlowRepository {
     String? subjectCode,
     String mode = 'bank',
     String? difficulty,
+    String? gradeLevel,
+    List<String> excludeQuestionIds = const <String>[],
   }) async {
     final bool aiRegen = mode.trim().toLowerCase() == 'ai_regen';
+    final int rerollIdx = excludeQuestionIds.length;
     return ChallengeQuestion(
-      questionId: aiRegen ? 'fixture-ai-regen-002' : 'fixture-math9-linear-001',
+      questionId: aiRegen
+          ? (rerollIdx == 0
+              ? 'fixture-ai-regen-002'
+              : 'fixture-ai-regen-00${2 + rerollIdx}')
+          : 'fixture-math9-linear-001',
       questionRevision: aiRegen ? 1 : 3,
       validForDate: localDate,
       subjectCode: subjectCode ?? 'TOAN',
       topicId: 'linear_equation_1var',
       difficulty: aiRegen ? 2 : 1,
+      gradeBand: gradeLevel ?? 'Lớp 12',
       prompt: aiRegen
-          ? 'Giải phương trình 3(x - 2) = 15 (tái tạo từ đề gốc).'
+          ? (rerollIdx == 0
+              ? 'Giải phương trình 3(x - 2) = 15 (tái tạo từ đề gốc).'
+              : 'Tính giá trị đạo hàm f\'(2) của f(x) = x^3 - 4x (đề đổi #${rerollIdx + 1}).')
           : 'Giải phương trình 2(x − 3) = 10.',
       reasoningPromptVi: 'Viết 1–2 bước biến đổi bạn đã làm.',
       offlinePolicy: 'ungraded_only',
-      estimatedSeconds: 75,
+      estimatedSeconds: 120,
       fallback: false,
       isDebugFixture: true,
     );

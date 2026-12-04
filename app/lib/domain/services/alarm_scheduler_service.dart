@@ -195,6 +195,10 @@ abstract interface class AlarmSchedulerService {
 
   Future<AlarmScheduleResult> triggerEmergencyStop(String? alarmId);
 
+  Future<void> armChallengeWatchdog(String? alarmId);
+
+  Future<void> retriggerChallengeAlarm(String? alarmId);
+
   Future<bool> openPermissionSettings(AlarmPermissionAction action);
 
   Future<AlarmRingPayload?> consumePendingRingLaunch();
@@ -282,6 +286,12 @@ class UnboundAlarmSchedulerService implements AlarmSchedulerService {
       permissionSnapshot: AlarmPermissionSnapshot.unbound(),
     );
   }
+
+  @override
+  Future<void> armChallengeWatchdog(String? alarmId) async {}
+
+  @override
+  Future<void> retriggerChallengeAlarm(String? alarmId) async {}
 
   @override
   Future<bool> openPermissionSettings(AlarmPermissionAction action) async {
@@ -525,6 +535,26 @@ class AndroidMethodChannelAlarmSchedulerService
         permissionSnapshot: AlarmPermissionSnapshot.unbound(),
       );
     }
+  }
+
+  @override
+  Future<void> armChallengeWatchdog(String? alarmId) async {
+    try {
+      await _channel.invokeMapMethod<dynamic, dynamic>(
+        'armChallengeWatchdog',
+        _versionedArgs(<String, dynamic>{'alarmId': alarmId ?? ''}),
+      );
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> retriggerChallengeAlarm(String? alarmId) async {
+    try {
+      await _channel.invokeMapMethod<dynamic, dynamic>(
+        'retriggerChallengeAlarm',
+        _versionedArgs(<String, dynamic>{'alarmId': alarmId ?? ''}),
+      );
+    } catch (_) {}
   }
 
   @override

@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mindclock}
+      POSTGRES_USER: ${POSTGRES_USER:-mindclock}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Hay_dien_POSTGRES_PASSWORD_trong_file_env}
+    volumes:
+      - mindclock_selfhost_pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mindclock} -d ${POSTGRES_DB:-mindclock}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - mindclock_internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - mindclock_selfhost_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - mindclock_internal
+
+  api:
+    build:
+      context: ../../services/api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mindclock}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mindclock}
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - ../../dist/apk:/app/dist/apk:ro
+      - ../../docs/download:/app/docs/download:ro
+      - ../../app/assets/cafe_v2:/app/app_assets/cafe_v2:ro
+      - ../../assets/cafe_v2/audio:/app/app_assets/cafe_audio:ro
+      - ../../game_godot/build/web:/app/godot_web:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - mindclock_internal
+      - mindclock_public
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TUNNEL_TOKEN:-}
+    depends_on:
+      - api
+    networks:
+      - mindclock_public
+
+networks:
+  mindclock_internal:
+    driver: bridge
+    internal: true
+  mindclock_public:
+    driver: bridge
+
+volumes:
+  mindclock_selfhost_pgdata:
+  mindclock_selfhost_redis:

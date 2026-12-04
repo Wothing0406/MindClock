@@ -15,6 +15,8 @@ interface AlarmSchedulerBridgeContract {
         const val METHOD_CANCEL_ALARM = "cancelAlarm"
         const val METHOD_SNOOZE_ALARM = "snoozeAlarm"
         const val METHOD_EMERGENCY_STOP = "emergencyStop"
+        const val METHOD_ARM_CHALLENGE_WATCHDOG = "armChallengeWatchdog"
+        const val METHOD_RETRIGGER_CHALLENGE_ALARM = "retriggerChallengeAlarm"
         const val METHOD_OPEN_PERMISSION_SETTINGS = "openPermissionSettings"
         const val METHOD_CONSUME_PENDING_RING_LAUNCH = "consumePendingRingLaunch"
 
@@ -45,6 +47,8 @@ interface AlarmSchedulerBridgeContract {
     fun cancelAlarm(alarmId: String): Map<String, Any>
     fun snoozeAlarm(payload: Map<String, Any>): Map<String, Any>
     fun emergencyStop(alarmId: String?): Map<String, Any>
+    fun armChallengeWatchdog(alarmId: String?): Map<String, Any>
+    fun retriggerChallengeAlarm(alarmId: String?): Map<String, Any>
     fun openPermissionSettings(action: String): Map<String, Any>
     fun consumePendingRingLaunch(): Map<String, Any?>
 }

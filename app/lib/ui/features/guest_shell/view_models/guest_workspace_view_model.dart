@@ -558,6 +558,10 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     bool hasSyncError = false,
   }) async {
     _activeRingPayload = null;
+    final AlarmConfig? targetAlarm = alarmById(alarmId);
+    if (targetAlarm == null || targetAlarm.mode == AlarmMode.challenge) {
+      await _alarmScheduler.armChallengeWatchdog(alarmId);
+    }
     final AlarmOccurrenceRecord? prev = occurrenceForToday(alarmId);
     return _upsertOccurrence(
       AlarmOccurrenceRecord(
@@ -572,6 +576,37 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
         triggeredAtEpochMs: prev?.triggeredAtEpochMs,
       ),
     );
+  }
+
+  /// Hết giờ `02:00` mà chưa giải xong câu hỏi báo thức chính -> bật chuông nổ lại ngay lập tức (`T130`).
+  Future<void> retriggerChallengeAlarmOnTimeout(String alarmId) async {
+    final AlarmOccurrenceRecord? occ = occurrenceForToday(alarmId);
+    final AlarmConfig cfg = alarmById(alarmId) ??
+        _workspace.primaryAlarm ??
+        AlarmConfig(
+          id: alarmId,
+          hour: 6,
+          minute: 0,
+          mode: AlarmMode.challenge,
+          subjectCode: occ?.subjectCode,
+        );
+    _activeRingPayload = AlarmRingPayload(
+      alarmId: alarmId,
+      mode: AlarmMode.challenge,
+      formattedTime: cfg.formattedTime,
+      triggeredAtEpochMillis: _nowProvider().millisecondsSinceEpoch,
+      subjectCode: occ?.subjectCode ?? cfg.subjectCode,
+      label: cfg.label.isNotEmpty
+          ? cfg.label
+          : 'Hết giờ 02:00 — Giải câu hỏi để tắt chuông!',
+    );
+    await _alarmScheduler.retriggerChallengeAlarm(alarmId);
+    notifyListeners();
+  }
+
+  /// Gia hạn thêm 120s watchdog trên OS khi học sinh bấm `Đổi câu khác` (`T130`).
+  Future<void> refreshChallengeWatchdog(String alarmId) async {
+    await _alarmScheduler.armChallengeWatchdog(alarmId);
   }
 
   Future<void> markAlarmOccurrenceSubmitted({
@@ -644,7 +679,9 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
       _activeRingPayload = null;
     }
     await _alarmScheduler.triggerEmergencyStop(alarmId);
-    await awardWakeOnTimeIfEligible(isChallenge: true);
+    if (!alreadyCompletedAnother && !isExtra) {
+      await awardWakeOnTimeIfEligible(isChallenge: true);
+    }
   }
 
   Future<void> markAlarmOccurrenceSkipped({
@@ -671,7 +708,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
       _activeRingPayload = null;
     }
     await _alarmScheduler.triggerEmergencyStop(alarmId);
-    await awardWakeOnTimeIfEligible(isChallenge: true);
   }
 
   AlarmConfig _findAlarmForRing(AlarmRingPayload? ring) {
@@ -1270,8 +1306,11 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Thưởng Xu Cafe cho hành vi **Dậy đúng giờ** (`+10 Xu`, thêm `+5 Xu` nếu vượt thử thách).
-  Future<int> awardWakeOnTimeIfEligible({bool isChallenge = false}) async {
+  /// Thưởng Xu & Sao vào Ví chung cho hành vi **Dậy đúng giờ** (`+20 Xu`, thêm `+10 Xu` nếu vượt thử thách = `+30 Xu`; `+5 Sao` ở mốc Chuỗi chia hết cho 7).
+  Future<int> awardWakeOnTimeIfEligible({
+    bool isChallenge = false,
+    int currentStreak = 1,
+  }) async {
     final DateTime now = _nowProvider();
     final CafeEconomyState current =
         _workspace.cafeEconomy.normalizedForDate(now);
@@ -1282,9 +1321,14 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     }
     final int reward = CafeEconomyState.wakeBaseRewardCoins +
         (isChallenge ? CafeEconomyState.wakeChallengeBonusCoins : 0);
+    final int milestoneStars =
+        (isChallenge && currentStreak > 0 && currentStreak % 7 == 0)
+            ? CafeEconomyState.streakMilestoneStars
+            : 0;
     final CafeEconomyState updated = current
         .copyWith(
           cafeCoins: current.cafeCoins + reward,
+          stars: current.stars + milestoneStars,
           currentEmotion: CafeCharacterEmotion.happy,
           wakeOnTimeCountToday: current.wakeOnTimeCountToday + 1,
           awardedEventKeys: <String>[...current.awardedEventKeys, eventKey],
@@ -1294,7 +1338,7 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
             id: eventKey,
             delta: reward,
             reasonVi: isChallenge
-                ? 'Dậy đúng giờ + Vượt thử thách sáng'
+                ? 'Giải Báo thức Sáng Chính (+$reward Xu${milestoneStars > 0 ? ' · +$milestoneStars Sao' : ''})'
                 : 'Dậy đúng giờ buổi sáng',
             category: 'wake',
             createdAtIso: now.toIso8601String(),
@@ -1302,6 +1346,105 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
         );
     await _saveCafeEconomy(updated);
     return reward;
+  }
+
+  /// Mua trước **1 Vé Phá Chuông** (`100 Xu`, tối đa giữ `1/1` vé trong túi để chống tích trữ ngủ nướng — `T130`).
+  /// Trả về `null` nếu thành công, hoặc thông báo lỗi tiếng Việt rõ ràng.
+  Future<String?> buyBreakTicketWithCoins() async {
+    final DateTime now = _nowProvider();
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(now);
+    if (current.breakTickets >= CafeEconomyState.maxBreakTickets) {
+      return 'Túi chỉ chứa tối đa 1 Vé Phá Chuông — hãy dùng hết trước khi mua mới.';
+    }
+    if (current.cafeCoins < CafeEconomyState.breakTicketCostCoins) {
+      return 'Cần ${CafeEconomyState.breakTicketCostCoins} Xu để mua 1 Vé Phá Chuông.';
+    }
+    final CafeEconomyState updated = current
+        .copyWith(
+          cafeCoins: current.cafeCoins - CafeEconomyState.breakTicketCostCoins,
+          breakTickets: current.breakTickets + 1,
+          currentEmotion: CafeCharacterEmotion.relieved,
+        )
+        .appendTransaction(
+          CafeCoinTransaction(
+            id: 'buy-break-${now.microsecondsSinceEpoch}',
+            delta: -CafeEconomyState.breakTicketCostCoins,
+            reasonVi: 'Mua 1 Vé Phá Chuông (tối đa 1/1 trong túi)',
+            category: 'bribe',
+            createdAtIso: now.toIso8601String(),
+          ),
+        );
+    await _saveCafeEconomy(updated);
+    return null;
+  }
+
+  /// Tiêu **1 Vé Phá Chuông** (hoặc trừ trực tiếp **100 Xu** tích lũy từ hôm trước) để tắt Báo thức Sáng Chính
+  /// mà không giải câu hỏi (`0 Chuỗi · 0 EXP` hôm nay — `T130`).
+  Future<bool> consumeBreakTicketOrCoinsForAlarm({
+    required String alarmId,
+    String? sessionId,
+  }) async {
+    final DateTime now = _nowProvider();
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(now);
+    CafeEconomyState? updated;
+    if (current.breakTickets > 0) {
+      updated = current
+          .copyWith(
+            breakTickets: current.breakTickets - 1,
+            currentEmotion: CafeCharacterEmotion.relieved,
+          )
+          .appendTransaction(
+            CafeCoinTransaction(
+              id: 'use-ticket-${now.microsecondsSinceEpoch}',
+              delta: 0,
+              reasonVi: 'Dùng 1 Vé Phá Chuông tắt báo thức sáng (0 Chuỗi)',
+              category: 'bribe',
+              createdAtIso: now.toIso8601String(),
+            ),
+          );
+    } else if (current.cafeCoins >= CafeEconomyState.breakTicketCostCoins) {
+      updated = current
+          .copyWith(
+            cafeCoins:
+                current.cafeCoins - CafeEconomyState.breakTicketCostCoins,
+            currentEmotion: CafeCharacterEmotion.relieved,
+          )
+          .appendTransaction(
+            CafeCoinTransaction(
+              id: 'break-coins-${now.microsecondsSinceEpoch}',
+              delta: -CafeEconomyState.breakTicketCostCoins,
+              reasonVi:
+                  'Phá chuông khẩn cấp (-${CafeEconomyState.breakTicketCostCoins} Xu · 0 Chuỗi)',
+              category: 'bribe',
+              createdAtIso: now.toIso8601String(),
+            ),
+          );
+    }
+    if (updated == null) return false;
+    await _saveCafeEconomy(updated);
+    await markAlarmOccurrenceSkipped(alarmId: alarmId, sessionId: sessionId);
+    return true;
+  }
+
+  /// Đồng bộ Ví chung từ `/v1/wallet` khi đăng nhập tài khoản thật (`T130`).
+  Future<void> applyRemoteWalletSnapshot(Map<String, dynamic> wire) async {
+    final DateTime now = _nowProvider();
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(now);
+    final int? coins = (wire['coins'] as num?)?.toInt();
+    final int? stars = (wire['stars'] as num?)?.toInt();
+    final int? tickets = (wire['breakTickets'] as num?)?.toInt();
+    final int? shields = (wire['streakShields'] as num?)?.toInt();
+    await _saveCafeEconomy(
+      current.copyWith(
+        cafeCoins: coins ?? current.cafeCoins,
+        stars: stars ?? current.stars,
+        breakTickets: tickets ?? current.breakTickets,
+        streakShields: shields ?? current.streakShields,
+      ),
+    );
   }
 
   /// Thưởng Xu Cafe khi **Chăm vào phòng học** (`+8 Xu/phiên`, tối đa 4 lần/ngày).

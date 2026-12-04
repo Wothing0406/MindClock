@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../data/services/personal_api_client.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/services/alarm_scheduler_service.dart';
@@ -46,6 +47,16 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   bool _expandHelp = false;
   bool _confirmingDeleteAccount = false;
   bool _deletingAccount = false;
+  late final TextEditingController _selfHostUrlCtrl = TextEditingController(
+    text: PersonalApiClient.runtimeOverrideUrlString ?? '',
+  );
+  String? _selfHostSavedNoticeVi;
+
+  @override
+  void dispose() {
+    _selfHostUrlCtrl.dispose();
+    super.dispose();
+  }
 
   String _permissionLabel(OsPermissionState state) => switch (state) {
         OsPermissionState.granted => 'Đã bật',
@@ -289,6 +300,80 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                         viewModel: widget.personalViewModel!),
                                     SizedBox(height: mc.space16),
                                   ],
+
+                                  // Mục con B2: Máy chủ Tự Host (Laptop phụ 24/7)
+                                  Text(
+                                    'Máy chủ Tự Host (Laptop phụ 24/7)',
+                                    style: mc.bodyStrongStyle,
+                                  ),
+                                  SizedBox(height: mc.space4),
+                                  Text(
+                                    'Nhập tên miền Cloudflare Tunnel hoặc IP mạng LAN của laptop phụ để dùng AI & đồng bộ trực tuyến.',
+                                    style: mc.captionStyle,
+                                  ),
+                                  SizedBox(height: mc.space8),
+                                  Row(
+                                    children: <Widget>[
+                                      Expanded(
+                                        child: TextField(
+                                          key: const ValueKey<String>(
+                                              'settings-selfhost-url-input'),
+                                          controller: _selfHostUrlCtrl,
+                                          decoration: InputDecoration(
+                                            hintText:
+                                                'https://api.ieltsoasis.site hoặc http://192.168.1.50:8080',
+                                            isDense: true,
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                      mc.radiusControl),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(width: mc.space8),
+                                      MindClockButton(
+                                        key: const ValueKey<String>(
+                                            'settings-selfhost-save-btn'),
+                                        label: 'Lưu',
+                                        icon: MindClockIconKind.check,
+                                        expand: false,
+                                        onPressed: () async {
+                                          final String raw =
+                                              _selfHostUrlCtrl.text.trim();
+                                          final bool ok = PersonalApiClient
+                                              .setRuntimeOverrideUrl(raw);
+                                          if (!ok) {
+                                            setState(() {
+                                              _selfHostSavedNoticeVi =
+                                                  'URL chưa hợp lệ (cần bắt đầu bằng http:// hoặc https://).';
+                                            });
+                                            return;
+                                          }
+                                          await vm.repository.store.writeString(
+                                            PersonalApiClient.selfHostUrlPrefsKey,
+                                            PersonalApiClient
+                                                    .runtimeOverrideUrlString ??
+                                                '',
+                                          );
+                                          if (!mounted) return;
+                                          setState(() {
+                                            _selfHostSavedNoticeVi = raw.isEmpty
+                                                ? 'Đã khôi phục địa chỉ máy chủ mặc định.'
+                                                : 'Đã lưu máy chủ tự host: ${PersonalApiClient.runtimeOverrideUrlString}';
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                  if (_selfHostSavedNoticeVi != null) ...<Widget>[
+                                    SizedBox(height: mc.space8),
+                                    MindClockNoticeBanner(
+                                      message: _selfHostSavedNoticeVi!,
+                                      isWarm: false,
+                                    ),
+                                  ],
+                                  SizedBox(height: mc.space16),
 
                                   // Mục con C: Chuông báo thức
                                   Text('Chuông báo thức màn hình khóa',

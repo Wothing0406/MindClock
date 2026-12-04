@@ -174,6 +174,11 @@ class _MindClockAppState extends State<MindClockApp> {
   }
 
   Future<void> _initializeAll() async {
+    final String? savedSelfHostUrl = await widget.repository.store
+        .readString(PersonalApiClient.selfHostUrlPrefsKey);
+    if (savedSelfHostUrl != null && savedSelfHostUrl.trim().isNotEmpty) {
+      PersonalApiClient.setRuntimeOverrideUrl(savedSelfHostUrl);
+    }
     await _personalViewModel.initialize();
     await _viewModel.initialize();
     await _viewModel.setAccountContext(

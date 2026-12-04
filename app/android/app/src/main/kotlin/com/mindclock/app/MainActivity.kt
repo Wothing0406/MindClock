@@ -107,6 +107,14 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             googleAuthBridge.handleMethodCall(call, result)
         }
+
+        flutterEngine
+            .platformViewsController
+            .registry
+            .registerViewFactory(
+                GodotCafeViewFactory.VIEW_TYPE,
+                GodotCafeViewFactory(flutterEngine.dartExecutor.binaryMessenger),
+            )
     }
 
     override fun onRequestPermissionsResult(
@@ -154,6 +162,14 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        val activeRing = NativeAlarmStore(this).getActiveRingPayload()
+        if (activeRing != null && activeRing.mode == NativeAlarmRecord.MODE_CHALLENGE) {
+            AlarmRingService.scheduleReringWatchdogStatic(
+                this,
+                activeRing.alarmId,
+                AlarmRingService.SWIPE_KILL_RERING_DELAY_MS,
+            )
+        }
         if (::speechBridge.isInitialized) speechBridge.dispose()
         if (::mediaPickerBridge.isInitialized) {
             mediaPickerBridge.stopPreviewAudio()
@@ -203,6 +219,16 @@ class MainActivity : FlutterActivity() {
             AlarmSchedulerBridgeContract.METHOD_EMERGENCY_STOP -> {
                 val alarmId = typedArgs["alarmId"] as? String
                 result.success(schedulerBridge.emergencyStop(alarmId))
+            }
+
+            AlarmSchedulerBridgeContract.METHOD_ARM_CHALLENGE_WATCHDOG -> {
+                val alarmId = typedArgs["alarmId"] as? String
+                result.success(schedulerBridge.armChallengeWatchdog(alarmId))
+            }
+
+            AlarmSchedulerBridgeContract.METHOD_RETRIGGER_CHALLENGE_ALARM -> {
+                val alarmId = typedArgs["alarmId"] as? String
+                result.success(schedulerBridge.retriggerChallengeAlarm(alarmId))
             }
 
             AlarmSchedulerBridgeContract.METHOD_OPEN_PERMISSION_SETTINGS -> {

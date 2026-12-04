@@ -37,6 +37,8 @@ class _T083FakeRepo extends DebugFixturePersonalFlowRepository {
     String? subjectCode,
     String mode = 'bank',
     String? difficulty,
+    String? gradeLevel,
+    List<String> excludeQuestionIds = const <String>[],
   }) async {
     return ChallengeQuestion(
       questionId: 'q_t083_mcq',

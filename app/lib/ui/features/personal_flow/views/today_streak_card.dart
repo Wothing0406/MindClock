@@ -7,7 +7,6 @@ import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../view_models/personal_flow_view_model.dart';
-import 'daily_report_sheet.dart';
 import 'streak_detail_sheet.dart';
 
 /// Card Trending Streak & Báo cáo ngày trên màn `Hôm nay` (`T077`).
@@ -100,17 +99,6 @@ class _TodayStreakCardState extends State<TodayStreakCard> {
     });
   }
 
-  Future<void> _openReport() async {
-    final DailyReportSubmitResult? result = await showDailyReportSheet(
-      context: context,
-      viewModel: widget.personalViewModel,
-      workspaceViewModel: widget.workspaceViewModel,
-    );
-    if (result != null) {
-      widget.onReportSubmitted?.call();
-    }
-  }
-
   void _openDetail() {
     showStreakDetailSheet(
       context: context,
@@ -189,8 +177,8 @@ class _TodayStreakCardState extends State<TodayStreakCard> {
                         SizedBox(height: mc.space4 / 2),
                         Text(
                           isSignedIn
-                              ? 'Kỷ lục ${summary.bestStreak} ngày · Hoàn thành 1 báo cáo = +1 streak'
-                              : 'Đăng nhập ở tab Tôi để giữ streak bằng báo cáo ngày và theo dõi lịch 14 ngày.',
+                              ? 'Kỷ lục ${summary.bestStreak} ngày · Chỉ Báo thức Sáng Chính giữ Chuỗi'
+                              : 'Giải câu hỏi Báo thức Sáng Chính mỗi sáng để giữ Chuỗi ngày (+EXP · +Xu).',
                           style: mc.captionStyle,
                         ),
                       ],
@@ -283,17 +271,8 @@ class _TodayStreakCardState extends State<TodayStreakCard> {
                   runSpacing: mc.space8,
                   children: <Widget>[
                     MindClockButton(
-                      key: const ValueKey<String>('today-open-daily-report'),
-                      label: summary.todayReportSubmitted
-                          ? 'Đã báo cáo · Xem lại'
-                          : 'Hoàn thành báo cáo hôm nay',
-                      icon: MindClockIconKind.check,
-                      expand: false,
-                      onPressed: _openReport,
-                    ),
-                    MindClockButton(
                       key: const ValueKey<String>('today-open-streak-detail'),
-                      label: 'Xem chuỗi',
+                      label: 'Xem lịch chuỗi 14 ngày',
                       icon: MindClockIconKind.calendar,
                       variant: MindClockButtonVariant.secondary,
                       expand: false,

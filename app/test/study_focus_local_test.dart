@@ -165,6 +165,12 @@ class _StubAlarmScheduler implements AlarmSchedulerService {
   }
 
   @override
+  Future<void> armChallengeWatchdog(String? alarmId) async {}
+
+  @override
+  Future<void> retriggerChallengeAlarm(String? alarmId) async {}
+
+  @override
   Future<bool> openPermissionSettings(AlarmPermissionAction action) async =>
       true;
 
@@ -615,8 +621,8 @@ void main() {
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
         await tester.pumpAndSettle();
 
-        expect(find.text(AppStrings.ringEmergencyStop), findsOneWidget);
-        await tester.tap(find.text(AppStrings.ringEmergencyStop));
+        expect(find.byKey(const ValueKey<String>('ring-dismiss-alarm')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey<String>('ring-dismiss-alarm')));
         await tester.pumpAndSettle();
 
         expect(alarmScheduler.emergencyStopCalled, isTrue);

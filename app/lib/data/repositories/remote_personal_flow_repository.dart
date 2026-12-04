@@ -4,6 +4,7 @@ import '../../domain/models/study_profile.dart';
 import '../../domain/models/subject_catalog.dart';
 import '../../domain/models/timetable.dart';
 import '../../domain/services/personal_flow_repository.dart';
+import '../services/local_id_generator.dart';
 import '../services/personal_api_client.dart';
 
 /// Repository thật gọi FastAPI `/v1` theo đúng hợp đồng `docs/07`.
@@ -166,12 +167,18 @@ class RemotePersonalFlowRepository implements PersonalFlowRepository {
     String? subjectCode,
     String mode = 'bank',
     String? difficulty,
+    String? gradeLevel,
+    List<String> excludeQuestionIds = const <String>[],
   }) async {
     final Map<String, String> query = <String, String>{
       'date': localDate,
       if (mode.trim().isNotEmpty) 'mode': mode.trim(),
       if (difficulty != null && difficulty.trim().isNotEmpty)
         'difficulty': difficulty.trim(),
+      if (gradeLevel != null && gradeLevel.trim().isNotEmpty)
+        'grade': gradeLevel.trim(),
+      if (excludeQuestionIds.isNotEmpty)
+        'exclude_ids': excludeQuestionIds.join(','),
     };
     if (subjectCode != null && subjectCode.trim().isNotEmpty) {
       query['subject'] = subjectCode.trim();
@@ -439,5 +446,43 @@ class RemotePersonalFlowRepository implements PersonalFlowRepository {
       },
     );
     return WeeklySubjectLeaderboard.fromJson(json);
+  }
+
+  Future<Map<String, dynamic>> fetchSharedWallet() {
+    return _apiClient.getJson('/wallet');
+  }
+
+  Future<Map<String, dynamic>> buySharedWalletItem({
+    required String itemType,
+    String payWith = 'coins',
+    int? costOverride,
+    String? itemName,
+    String? idempotencyKey,
+  }) {
+    return _apiClient.postJson(
+      '/wallet/buy-item',
+      idempotencyKey: idempotencyKey ?? LocalIdGenerator.nextUuidV4(),
+      body: <String, dynamic>{
+        'itemType': itemType,
+        'payWith': payWith,
+        if (costOverride != null) 'costOverride': costOverride,
+        if (itemName != null) 'itemName': itemName,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> useSharedBreakTicket({
+    String? sessionId,
+    bool useCoinsDirectly = false,
+    String? idempotencyKey,
+  }) {
+    return _apiClient.postJson(
+      '/wallet/use-break-ticket',
+      idempotencyKey: idempotencyKey ?? LocalIdGenerator.nextUuidV4(),
+      body: <String, dynamic>{
+        if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
+        'useCoinsDirectly': useCoinsDirectly,
+      },
+    );
   }
 }

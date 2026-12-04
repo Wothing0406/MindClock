@@ -15,6 +15,7 @@ import 'cafe_in_game_overlays.dart';
 import 'cafe_landscape_game_screen.dart';
 import 'cafe_playable_canvas.dart';
 import 'cafe_quest_and_pact_sheet.dart';
+import 'godot_cafe_fullscreen_host.dart';
 
 /// Màn hình chính `Game Cafe` (trung tâm Đồng hồ Đốt giờ + Thế giới Cafe 2D + Order Nước + Sân Boss).
 ///
@@ -67,6 +68,23 @@ class CafeHubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (GodotCafeFullscreenHost.shouldUseNativeGodotView) {
+      return SizedBox.expand(
+        key: const ValueKey<String>('cafe-hub-screen'),
+        child: ColoredBox(
+          color: const Color(0xFF1C1613),
+          child: GodotCafeFullscreenHost(
+            cafeSettings: cafeSettings,
+            workspaceViewModel: workspaceViewModel,
+            studyViewModel: studyViewModel,
+            gradeLevel: gradeLevel,
+            onUpdateCafeSettings: onUpdateCafeSettings,
+            onToggleLandscape: () => _launchLandscapeGame(context),
+          ),
+        ),
+      );
+    }
+
     final MindClockTheme mc = context.mc;
     final CafePlayableCharacter activeHero =
         CafePlayableRoster.byId(cafeSettings.cafeCharacterId);

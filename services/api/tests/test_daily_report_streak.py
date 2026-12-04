@@ -51,7 +51,7 @@ def test_daily_report_creates_one_streak_day_idempotent_and_isolated(tmp_path: P
         )
         assert bad.status_code == 422
 
-        # Nộp báo cáo lần 1 -> 1 ngày streak + 5 XP + chăm Pet nhóm
+        # T129: Nộp báo cáo ngày chỉ lưu nhật ký & chăm Pet nhóm, KHÔNG tự cộng Streak hay XP (Streak chỉ từ Báo thức Sáng Chính)
         submit_1 = client.post(
             '/v1/progress/daily-report',
             headers={**_h('student_a'), 'Idempotency-Key': 'dr-idem-1'},
@@ -64,17 +64,16 @@ def test_daily_report_creates_one_streak_day_idempotent_and_isolated(tmp_path: P
         assert submit_1.status_code == 200
         body_1 = submit_1.json()
         assert body_1['alreadyReportedToday'] is False
-        assert body_1['xpAwarded'] == 5
-        assert body_1['streakAwardedToday'] is True
+        assert body_1['xpAwarded'] == 0
+        assert body_1['streakAwardedToday'] is False
         assert body_1['report']['tasksCompleted'] == 4
         assert body_1['report']['feeling'] == 'focused'
-        assert body_1['summary']['streak'] == 1
-        assert body_1['summary']['bestStreak'] == 1
-        assert body_1['summary']['totalActiveDays'] == 1
-        assert body_1['summary']['todayCompleted'] is True
+        assert body_1['summary']['streak'] == 0
+        assert body_1['summary']['bestStreak'] == 0
+        assert body_1['summary']['totalActiveDays'] == 0
+        assert body_1['summary']['todayCompleted'] is False
         assert body_1['summary']['todayReportSubmitted'] is True
-        assert 'daily_report' in body_1['summary']['todaySources']
-        assert body_1['summary']['xp'] == 5
+        assert body_1['summary']['xp'] == 0
         assert body_1['groupCare'][0]['recorded'] is True
 
         # Retry cùng Idempotency-Key trả lại đúng kết quả không cộng thêm
@@ -88,9 +87,9 @@ def test_daily_report_creates_one_streak_day_idempotent_and_isolated(tmp_path: P
             },
         )
         assert replay.status_code == 200
-        assert replay.json()['xpAwarded'] == 5
+        assert replay.json()['xpAwarded'] == 0
 
-        # Nộp lại lần 2 trong cùng ngày với key mới -> cập nhật ghi chú, 0 XP thêm, streak giữ nguyên = 1
+        # Nộp lại lần 2 trong cùng ngày với key mới -> cập nhật ghi chú, 0 XP thêm, streak vẫn = 0
         submit_2 = client.post(
             '/v1/progress/daily-report',
             headers={**_h('student_a'), 'Idempotency-Key': 'dr-idem-2'},
@@ -107,8 +106,8 @@ def test_daily_report_creates_one_streak_day_idempotent_and_isolated(tmp_path: P
         assert body_2['streakAwardedToday'] is False
         assert body_2['report']['tasksCompleted'] == 5
         assert body_2['report']['reflectionNote'] == 'Bổ sung thêm bài tập Lý.'
-        assert body_2['summary']['streak'] == 1
-        assert body_2['summary']['xp'] == 5
+        assert body_2['summary']['streak'] == 0
+        assert body_2['summary']['xp'] == 0
 
         # Pet nhóm nhận care từ báo cáo ngày (+10 EXP nhóm, streak 1 ngày)
         pet = client.get('/v1/commitment-groups/me', headers=_h('student_a')).json()['group']['pet']
@@ -155,7 +154,7 @@ def test_morning_challenge_alone_feeds_group_pet_streak_and_multiday_sources(tmp
         assert pet['totalCareDays'] == 1
         assert pet['totalXp'] == 20
 
-        # Kiểm tra chuỗi nhiều ngày kết hợp study_time_v0_1 + photo_challenge_correct + daily_report
+        # T129: Kiểm tra chuỗi nhiều ngày CHỈ tính từ challenge_correct / photo_challenge_correct (study_time & daily_report không bơm Streak ảo)
         user_id = client.get('/v1/me', headers=_h('morning_only')).json()['id']
         now_utc = datetime.now(timezone.utc)
         engine = create_engine(cfg.database_url)
@@ -163,10 +162,10 @@ def test_morning_challenge_alone_feeds_group_pet_streak_and_multiday_sources(tmp
             with Session(engine) as db:
                 db.add(XpLedger(
                     user_id=user_id,
-                    source_type='study_session',
-                    source_id='st_prev_1',
-                    reason='study_time_v0_1',
-                    delta=6,
+                    source_type='alarm_session',
+                    source_id='chal_prev_1',
+                    reason='challenge_correct',
+                    delta=10,
                     created_at=now_utc - timedelta(days=1),
                 ))
                 db.add(XpLedger(
@@ -177,18 +176,26 @@ def test_morning_challenge_alone_feeds_group_pet_streak_and_multiday_sources(tmp
                     delta=10,
                     created_at=now_utc - timedelta(days=2),
                 ))
-                # Cùng ngày hôm qua thêm 1 daily_report -> vẫn chỉ tính 1 ngày, tổng chuỗi = 3
-                yesterday_vn = (now_utc - timedelta(days=1)).astimezone(timezone(timedelta(hours=7))).date().isoformat()
+                # Thêm study_time & daily_report cách 4 ngày -> KHÔNG tăng totalActiveDays của Streak
+                four_days_ago_vn = (now_utc - timedelta(days=4)).astimezone(timezone(timedelta(hours=7))).date().isoformat()
+                db.add(XpLedger(
+                    user_id=user_id,
+                    source_type='study_session',
+                    source_id='st_prev_4',
+                    reason='study_time_v0_1',
+                    delta=6,
+                    created_at=now_utc - timedelta(days=4),
+                ))
                 db.add(DailyReport(
                     user_id=user_id,
-                    local_date=yesterday_vn,
+                    local_date=four_days_ago_vn,
                     study_minutes=30,
                     tasks_completed=2,
                     challenge_completed=False,
                     feeling='steady',
                     reflection_note='Ôn đều.',
-                    xp_awarded=5,
-                    created_at=now_utc - timedelta(days=1),
+                    xp_awarded=0,
+                    created_at=now_utc - timedelta(days=4),
                 ))
                 db.commit()
         finally:

@@ -140,6 +140,7 @@ class AlarmSchedulerImpl(private val context: Context) : AlarmSchedulerBridgeCon
     }
 
     override fun emergencyStop(alarmId: String?): Map<String, Any> {
+        AlarmRingService.cancelReringWatchdogStatic(appContext)
         val cleanId = alarmId?.takeIf { it.isNotBlank() }
         val stopIntent = Intent(appContext, AlarmRingService::class.java).apply {
             action = AlarmRingService.ACTION_EMERGENCY_STOP
@@ -160,7 +161,74 @@ class AlarmSchedulerImpl(private val context: Context) : AlarmSchedulerBridgeCon
         return buildResponse(
             status = AlarmSchedulerBridgeContract.STATUS_SAVED_CONFIG_ONLY,
             errorCode = AlarmSchedulerBridgeContract.ERROR_OK,
-            messageVi = "Đã dừng khẩn cấp âm thanh và rung báo thức.",
+            messageVi = "Đã dừng âm thanh và rung báo thức.",
+            permissions = readPermissions(),
+        )
+    }
+
+    override fun armChallengeWatchdog(alarmId: String?): Map<String, Any> {
+        val active = store.getActiveRingPayload()
+        val resolvedId = alarmId?.takeIf { it.isNotBlank() } ?: active?.alarmId ?: "primary_morning"
+        val stopSoundIntent = Intent(appContext, AlarmRingService::class.java).apply {
+            action = AlarmRingService.ACTION_STOP_SOUND_FOR_QUESTION
+            putExtra(AlarmRingService.EXTRA_ALARM_ID, resolvedId)
+        }
+        try {
+            appContext.startService(stopSoundIntent)
+        } catch (_: Exception) {
+            AlarmRingService.scheduleReringWatchdogStatic(
+                appContext,
+                resolvedId,
+                AlarmRingService.QUESTION_SOLVE_WINDOW_MS,
+            )
+        }
+        return buildResponse(
+            status = AlarmSchedulerBridgeContract.STATUS_SCHEDULED_READY,
+            errorCode = AlarmSchedulerBridgeContract.ERROR_OK,
+            messageVi = "Đã bật đồng hồ canh gác 02:00 cho câu hỏi sáng.",
+            permissions = readPermissions(),
+        )
+    }
+
+    override fun retriggerChallengeAlarm(alarmId: String?): Map<String, Any> {
+        val active = store.getActiveRingPayload()
+        val resolvedId = alarmId?.takeIf { it.isNotBlank() } ?: active?.alarmId ?: "primary_morning"
+        val record = store.getAlarm(resolvedId)
+        val payload = active?.copy(ringState = RingPayloadRecord.STATE_RINGING) ?: RingPayloadRecord(
+            alarmId = resolvedId,
+            formattedTime = record?.formattedTime ?: "06:00",
+            mode = NativeAlarmRecord.MODE_CHALLENGE,
+            label = record?.label ?: "Báo thức Sáng Chính",
+            subjectCode = record?.subjectCode,
+            triggeredAtEpochMillis = System.currentTimeMillis(),
+            ringState = RingPayloadRecord.STATE_RINGING,
+        )
+        store.setActiveRingPayload(payload)
+        val startIntent = Intent(appContext, AlarmRingService::class.java).apply {
+            action = AlarmRingService.ACTION_START_RING
+            putExtra(AlarmRingService.EXTRA_ALARM_ID, payload.alarmId)
+            putExtra(AlarmRingService.EXTRA_FORMATTED_TIME, payload.formattedTime)
+            putExtra(AlarmRingService.EXTRA_MODE, payload.mode)
+            putExtra(AlarmRingService.EXTRA_LABEL, payload.label)
+            putExtra(AlarmRingService.EXTRA_SUBJECT_CODE, payload.subjectCode)
+            putExtra(AlarmRingService.EXTRA_SOUND_ENABLED, record?.soundEnabled ?: true)
+            putExtra(AlarmRingService.EXTRA_VIBRATE_ENABLED, record?.vibrateEnabled ?: true)
+            putExtra(AlarmRingService.EXTRA_SOUND_OPTION, record?.soundOption ?: "gentle_dawn")
+            putExtra(AlarmRingService.EXTRA_CUSTOM_SOUND_PATH, record?.customSoundPath)
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                appContext.startForegroundService(startIntent)
+            } else {
+                appContext.startService(startIntent)
+            }
+        } catch (_: Exception) {
+            AlarmRingService.scheduleReringWatchdogStatic(appContext, resolvedId, 3_000L)
+        }
+        return buildResponse(
+            status = AlarmSchedulerBridgeContract.STATUS_SCHEDULED_READY,
+            errorCode = AlarmSchedulerBridgeContract.ERROR_OK,
+            messageVi = "Hết 02:00 chưa giải xong — chuông báo thức reo trở lại.",
             permissions = readPermissions(),
         )
     }
@@ -229,10 +297,13 @@ class AlarmSchedulerImpl(private val context: Context) : AlarmSchedulerBridgeCon
             store.getActiveRingPayload()?.let { active ->
                 val isFresh = active.triggeredAtEpochMillis <= 0L || (nowMs - active.triggeredAtEpochMillis) <= maxRingAgeMs
                 val isStillRinging = active.ringState == RingPayloadRecord.STATE_RINGING
-                if (isFresh && isStillRinging) {
+                if (!isFresh) {
+                    store.setActiveRingPayload(null)
+                    null
+                } else if (isStillRinging) {
                     active
                 } else {
-                    store.setActiveRingPayload(null)
+                    // Đang ở trạng thái STATE_SOUND_STOPPED_REVIEW_ACTIVE: giữ nguyên để watchdog 10s/02:00 hoạt động!
                     null
                 }
             }

@@ -229,6 +229,9 @@ class CafeQuestViewItem {
 class CafeEconomyState {
   const CafeEconomyState({
     this.cafeCoins = 20,
+    this.stars = 0,
+    this.breakTickets = 0,
+    this.streakShields = 0,
     this.currentEmotion = CafeCharacterEmotion.neutral,
     this.dailyDateKey = '',
     this.weeklyDateKey = '',
@@ -247,8 +250,14 @@ class CafeEconomyState {
   static const int bacXiuBribeCost = 5;
   static const int croissantBribeCost = 3;
   static const int milkTeaMemberAnteCost = 2;
-  static const int wakeBaseRewardCoins = 10;
-  static const int wakeChallengeBonusCoins = 5;
+  static const int wakeBaseRewardCoins = 20;
+  static const int wakeChallengeBonusCoins = 10;
+  static const int streakMilestoneStars = 5;
+  static const int maxBreakTickets = 1;
+  static const int breakTicketCostCoins = 100;
+  static const int breakTicketCostStars = 2;
+  static const int streakShieldCostCoins = 150;
+  static const int streakShieldCostStars = 3;
   static const int studyCheckinRewardCoins = 8;
   static const int maxStudyCheckinsRewardedPerDay = 4;
   static const int deep60RewardCoins = 15;
@@ -292,6 +301,9 @@ class CafeEconomyState {
   ];
 
   final int cafeCoins;
+  final int stars;
+  final int breakTickets;
+  final int streakShields;
   final CafeCharacterEmotion currentEmotion;
   final String dailyDateKey;
   final String weeklyDateKey;
@@ -372,6 +384,9 @@ class CafeEconomyState {
 
   CafeEconomyState copyWith({
     int? cafeCoins,
+    int? stars,
+    int? breakTickets,
+    int? streakShields,
     CafeCharacterEmotion? currentEmotion,
     String? dailyDateKey,
     String? weeklyDateKey,
@@ -388,6 +403,10 @@ class CafeEconomyState {
   }) {
     return CafeEconomyState(
       cafeCoins: (cafeCoins ?? this.cafeCoins).clamp(0, 999999),
+      stars: (stars ?? this.stars).clamp(0, 999999),
+      breakTickets:
+          (breakTickets ?? this.breakTickets).clamp(0, maxBreakTickets),
+      streakShields: (streakShields ?? this.streakShields).clamp(0, 9999),
       currentEmotion: currentEmotion ?? this.currentEmotion,
       dailyDateKey: dailyDateKey ?? this.dailyDateKey,
       weeklyDateKey: weeklyDateKey ?? this.weeklyDateKey,
@@ -410,6 +429,9 @@ class CafeEconomyState {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'cafeCoins': cafeCoins,
+        'stars': stars,
+        'breakTickets': breakTickets,
+        'streakShields': streakShields,
         'currentEmotion': currentEmotion.wireValue,
         'dailyDateKey': dailyDateKey,
         'weeklyDateKey': weeklyDateKey,
@@ -434,6 +456,11 @@ class CafeEconomyState {
         json['transactions'] as List<dynamic>? ?? <dynamic>[];
     return CafeEconomyState(
       cafeCoins: ((json['cafeCoins'] as num?)?.toInt() ?? 20).clamp(0, 999999),
+      stars: ((json['stars'] as num?)?.toInt() ?? 0).clamp(0, 999999),
+      breakTickets:
+          ((json['breakTickets'] as num?)?.toInt() ?? 0).clamp(0, maxBreakTickets),
+      streakShields:
+          ((json['streakShields'] as num?)?.toInt() ?? 0).clamp(0, 9999),
       currentEmotion:
           CafeCharacterEmotion.fromWire(json['currentEmotion'] as String?),
       dailyDateKey: json['dailyDateKey'] as String? ?? '',

@@ -284,18 +284,18 @@ void main() {
 
         expect(find.text('05:45'), findsOneWidget);
         expect(find.text(AppStrings.ringOpenQuestion), findsOneWidget);
-        expect(find.text(AppStrings.ringEmergencyStop), findsOneWidget);
+        expect(find.text(AppStrings.ringEmergencyStop), findsNothing);
         expect(find.text(AppStrings.ringSnooze5m), findsNothing);
         expect(tester.takeException(), isNull);
 
-        await tester.ensureVisible(find.text(AppStrings.ringEmergencyStop));
-        await tester.tap(find.text(AppStrings.ringEmergencyStop));
+        await tester.ensureVisible(find.text(AppStrings.ringOpenQuestion));
+        await tester.tap(find.text(AppStrings.ringOpenQuestion));
         await tester.pumpAndSettle();
-        expect(emergencyCalled, isTrue);
-        expect(openQuestionCalled, isFalse);
+        expect(openQuestionCalled, isTrue);
+        expect(emergencyCalled, isFalse);
         expect(snoozeCalled, isFalse);
 
-        // Chế độ thường phải có nút Hoãn 5 phút
+        // Chế độ thường (Báo thức phụ) phải có nút Tắt chuông 1 chạm và Hoãn 5 phút
         await tester.pumpWidget(
           MediaQuery(
             data: const MediaQueryData(size: Size(360, 780)),
@@ -319,9 +319,15 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text(AppStrings.ringSnooze5m), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('ring-dismiss-alarm')),
+            findsOneWidget);
         await tester.tap(find.text(AppStrings.ringSnooze5m));
         await tester.pumpAndSettle();
         expect(snoozeCalled, isTrue);
+        await tester
+            .tap(find.byKey(const ValueKey<String>('ring-dismiss-alarm')));
+        await tester.pumpAndSettle();
+        expect(emergencyCalled, isTrue);
       },
     );
 

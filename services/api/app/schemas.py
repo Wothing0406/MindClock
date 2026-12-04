@@ -376,3 +376,28 @@ class CafeNpcDynamicLinesRequest(ApiModel):
         max_length=8,
     )
 
+
+
+
+class WalletEarnRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    source_type: str = Field(alias='sourceType', pattern=r'^(burn_clock|boss_victory|group_study)$')
+    source_id: str = Field(alias='sourceId', min_length=1, max_length=64)
+    duration_minutes: int = Field(default=25, alias='durationMinutes', ge=1, le=240)
+    idempotency_key: str | None = Field(default=None, alias='idempotencyKey', min_length=4, max_length=96)
+
+
+class WalletBuyItemRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    item_type: str = Field(alias='itemType', pattern=r'^(break_ticket|streak_shield|cafe_item)$')
+    pay_with: str = Field(default='coins', alias='payWith', pattern=r'^(coins|stars)$')
+    cost_override: int | None = Field(default=None, alias='costOverride', ge=5, le=500)
+    item_name: str | None = Field(default=None, alias='itemName', max_length=80)
+    idempotency_key: str | None = Field(default=None, alias='idempotencyKey', min_length=4, max_length=96)
+
+
+class WalletUseBreakTicketRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    session_id: str | None = Field(default=None, alias='sessionId', max_length=64)
+    use_coins_directly: bool = Field(default=False, alias='useCoinsDirectly')
+    idempotency_key: str | None = Field(default=None, alias='idempotencyKey', min_length=4, max_length=96)

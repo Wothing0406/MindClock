@@ -1,0 +1,262 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../../data/services/personal_api_client.dart';
+import '../../../../domain/models/guest_workspace.dart';
+import '../../../../domain/models/study_focus_models.dart';
+import '../../guest_shell/view_models/guest_workspace_view_model.dart';
+import '../../study_focus/view_models/study_focus_view_model.dart';
+
+/// Widget nhúng **100% toàn màn hình** Engine **Godot 4.3** (`com.mindclock.app/godot_cafe_view`)
+/// trên Android thực thụ, nối đồng bộ hai chiều với `StudyFocusViewModel` và `GuestWorkspaceViewModel`.
+class GodotCafeFullscreenHost extends StatefulWidget {
+  const GodotCafeFullscreenHost({
+    super.key,
+    required this.cafeSettings,
+    this.workspaceViewModel,
+    this.studyViewModel,
+    this.gradeLevel,
+    this.onUpdateCafeSettings,
+    this.onToggleLandscape,
+    this.isLandscapeFullscreen = false,
+  });
+
+  final CafeGraphicsSettings cafeSettings;
+  final GuestWorkspaceViewModel? workspaceViewModel;
+  final StudyFocusViewModel? studyViewModel;
+  final String? gradeLevel;
+  final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
+  final VoidCallback? onToggleLandscape;
+  final bool isLandscapeFullscreen;
+
+  static bool get shouldUseNativeGodotView =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      !Platform.environment.containsKey('FLUTTER_TEST');
+
+  @override
+  State<GodotCafeFullscreenHost> createState() =>
+      _GodotCafeFullscreenHostState();
+}
+
+class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
+  MethodChannel? _bridgeChannel;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.workspaceViewModel?.addListener(_pushLatestStateToGodot);
+    widget.studyViewModel?.addListener(_pushLatestStateToGodot);
+  }
+
+  @override
+  void didUpdateWidget(covariant GodotCafeFullscreenHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.workspaceViewModel != widget.workspaceViewModel) {
+      oldWidget.workspaceViewModel?.removeListener(_pushLatestStateToGodot);
+      widget.workspaceViewModel?.addListener(_pushLatestStateToGodot);
+    }
+    if (oldWidget.studyViewModel != widget.studyViewModel) {
+      oldWidget.studyViewModel?.removeListener(_pushLatestStateToGodot);
+      widget.studyViewModel?.addListener(_pushLatestStateToGodot);
+    }
+    _pushLatestStateToGodot();
+  }
+
+  @override
+  void dispose() {
+    widget.workspaceViewModel?.removeListener(_pushLatestStateToGodot);
+    widget.studyViewModel?.removeListener(_pushLatestStateToGodot);
+    _bridgeChannel?.setMethodCallHandler(null);
+    super.dispose();
+  }
+
+  Map<String, dynamic> _buildHostStatePayload() {
+    final GuestWorkspaceViewModel? wvm = widget.workspaceViewModel;
+    final StudyFocusViewModel? svm = widget.studyViewModel;
+    final StudyFocusSessionSnapshot? activeSnap = svm?.activeSnapshot;
+    return <String, dynamic>{
+      'heroId': widget.cafeSettings.cafeCharacterId,
+      'alias': (wvm?.profile.alias.isNotEmpty ?? false)
+          ? wvm!.profile.alias
+          : 'Học sinh',
+      'gradeLevel': widget.gradeLevel ?? wvm?.profile.gradeLevel ?? 'Lớp 12',
+      'coins': wvm?.cafeEconomy.cafeCoins ?? 30,
+      'stars': wvm?.cafeEconomy.stars ?? 0,
+      'breakTickets': wvm?.cafeEconomy.breakTickets ?? 0,
+      'streak': wvm?.hasCompletedAlarmToday == true ? 1 : 0,
+      'apiBaseUrl': PersonalApiClient.runtimeOverrideUrlString ?? '',
+      'activeBurnSeconds': activeSnap != null ? svm!.displayClockSeconds : 0,
+      'activeBurnRunning': activeSnap?.status.isOngoing ?? false,
+      'activeBurnCompleted':
+          activeSnap?.status == StudyFocusStatus.completed,
+    };
+  }
+
+  void _pushLatestStateToGodot() {
+    final MethodChannel? ch = _bridgeChannel;
+    if (ch == null) return;
+    unawaited(ch.invokeMethod<void>('syncState', _buildHostStatePayload()));
+  }
+
+  void _onPlatformViewCreated(int viewId) {
+    final MethodChannel ch = MethodChannel(
+      'com.mindclock.app/godot_cafe_bridge_$viewId',
+    );
+    _bridgeChannel = ch;
+    ch.setMethodCallHandler(_handleGodotCall);
+    _pushLatestStateToGodot();
+  }
+
+  Future<dynamic> _handleGodotCall(MethodCall call) async {
+    if (call.method != 'onGodotEvent') return null;
+    final String rawJson = (call.arguments ?? '').toString();
+    if (rawJson.isEmpty) return null;
+    Map<String, dynamic> decoded;
+    try {
+      final Object? obj = jsonDecode(rawJson);
+      if (obj is! Map<String, dynamic>) return null;
+      decoded = obj;
+    } catch (_) {
+      return null;
+    }
+    final String event = (decoded['event'] ?? '').toString();
+    final Map<String, dynamic> data = decoded['data'] is Map<String, dynamic>
+        ? decoded['data'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+
+    final GuestWorkspaceViewModel? wvm = widget.workspaceViewModel;
+    final StudyFocusViewModel? svm = widget.studyViewModel;
+
+    switch (event) {
+      case 'godotReady':
+        _pushLatestStateToGodot();
+      case 'heroSelected':
+        final String hid = (data['heroId'] ?? '').toString().trim();
+        if (hid.isNotEmpty && widget.onUpdateCafeSettings != null) {
+          widget.onUpdateCafeSettings!(
+            widget.cafeSettings.copyWith(cafeCharacterId: hid),
+          );
+        }
+      case 'burnClockStart':
+        if (svm != null) {
+          final int mins = ((data['durationMinutes'] as num?)?.toInt() ?? 25)
+              .clamp(5, 120);
+          final String subj = (data['subjectCode'] ?? 'TOAN').toString();
+          final String goal =
+              (data['taskTitle'] ?? 'Tập trung tại Game Cafe').toString();
+          svm.setDurationMinutes(mins);
+          svm.setDraftSubjectCode(subj);
+          svm.setCustomTaskTitle(goal);
+          await svm.startSession();
+        }
+      case 'burnClockToggle':
+        if (svm != null) {
+          final StudyFocusSessionSnapshot? snap = svm.activeSnapshot;
+          if (snap != null) {
+            if (snap.status == StudyFocusStatus.running) {
+              await svm.pauseSession();
+            } else if (snap.status == StudyFocusStatus.paused) {
+              await svm.resumeSession();
+            }
+          }
+        }
+      case 'burnClockClaim':
+        if (svm != null) {
+          final StudyFocusSessionSnapshot? snap = svm.activeSnapshot;
+          final String sid = snap?.sessionId ??
+              'godot_${DateTime.now().millisecondsSinceEpoch}';
+          final int mins = ((data['durationMinutes'] as num?)?.toInt() ?? 25)
+              .clamp(5, 120);
+          if (snap != null && snap.status.isOngoing) {
+            await svm.finishSession(early: false);
+          }
+          await wvm?.recordStudyRoomCheckin(
+            sessionId: sid,
+            durationMinutes: mins,
+          );
+          await svm.discardActiveSession();
+        }
+      case 'orderDrink':
+        final int cost = (data['cost'] as num?)?.toInt() ?? 0;
+        final String itemName =
+            (data['itemName'] ?? 'Món Quán Cafe').toString();
+        if (cost > 0 && wvm != null) {
+          await wvm.spendCafeCoins(
+            cost: cost,
+            reasonVi: 'Gọi món Godot Cafe: $itemName',
+            category: 'cafe_menu_order',
+          );
+        }
+      case 'bossVictory':
+        final int stage = (data['stageCleared'] as num?)?.toInt() ?? 1;
+        await wvm?.recordStudyRoomCheckin(
+          sessionId: 'godot_boss_${stage}_${DateTime.now().millisecondsSinceEpoch}',
+          durationMinutes: 15,
+        );
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      key: const ValueKey<String>('godot-cafe-fullscreen-host'),
+      fit: StackFit.expand,
+      children: <Widget>[
+        AndroidView(
+          viewType: 'com.mindclock.app/godot_cafe_view',
+          creationParams: _buildHostStatePayload(),
+          creationParamsCodec: const StandardMessageCodec(),
+          gestureRecognizers: const <Factory<OneSequenceGestureRecognizer>>{
+            Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new),
+          },
+          onPlatformViewCreated: _onPlatformViewCreated,
+        ),
+        if (widget.onToggleLandscape != null)
+          Positioned(
+            right: 10,
+            bottom: 84,
+            child: Material(
+              color: const Color(0xCC1F1712),
+              borderRadius: BorderRadius.circular(20),
+              child: InkWell(
+                key: const ValueKey<String>('godot-toggle-landscape-btn'),
+                borderRadius: BorderRadius.circular(20),
+                onTap: widget.onToggleLandscape,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const Icon(
+                        Icons.screen_rotation_rounded,
+                        size: 16,
+                        color: Color(0xFFF4B95F),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        widget.isLandscapeFullscreen ? 'Thu gọn' : '16:9 Ngang',
+                        style: const TextStyle(
+                          color: Color(0xFFFDF6E9),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

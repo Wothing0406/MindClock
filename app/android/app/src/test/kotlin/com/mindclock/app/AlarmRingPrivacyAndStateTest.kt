@@ -80,4 +80,10 @@ class AlarmRingPrivacyAndStateTest {
         assertEquals(RingPayloadRecord.STATE_SOUND_STOPPED_REVIEW_ACTIVE, restored?.ringState)
         assertTrue(stopped.toBridgeMap()["ringState"] == RingPayloadRecord.STATE_SOUND_STOPPED_REVIEW_ACTIVE)
     }
+
+    @Test
+    fun ironDisciplineConstantsMatchTwoMinuteWindowAndTenSecondAntiKill() {
+        assertEquals(125_000L, AlarmRingService.QUESTION_SOLVE_WINDOW_MS)
+        assertEquals(10_000L, AlarmRingService.SWIPE_KILL_RERING_DELAY_MS)
+    }
 }

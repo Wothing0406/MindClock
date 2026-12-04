@@ -1,0 +1,52 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc_actor.gd" id="1_8cqop"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/minh-barista.tres" id="2_clohn"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_wde5q"]
+radius = 16.0
+
+[node name="NpcActor" type="CharacterBody2D"]
+script = ExtResource("1_8cqop")
+npc_slug = "minh-barista"
+display_name = "Minh Barista"
+subject_code = "HOA_HOC"
+interact_kind = "barista"
+greeting_vi = "Chào buổi sáng! Hôm nay bạn muốn gọi món gì để bắt đầu phiên Đốt giờ?"
+patrol_span = Vector2(0, 0)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -36)
+scale = Vector2(1.05, 1.05)
+sprite_frames = ExtResource("2_clohn")
+animation = &"cast"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_wde5q")
+
+[node name="NameTag" type="Label" parent="."]
+custom_minimum_size = Vector2(150, 22)
+offset_left = -75.0
+offset_top = -94.0
+offset_right = -75.0
+offset_bottom = -94.0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.95, 0.92, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.05, 1)
+theme_override_constants/outline_size = 4
+text = "Minh Barista"
+horizontal_alignment = 1
+
+[node name="PromptBadge" type="Label" parent="."]
+visible = false
+custom_minimum_size = Vector2(100, 20)
+offset_left = -50.0
+offset_top = -114.0
+offset_right = -50.0
+offset_bottom = -114.0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 0.82, 0.32, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 4
+text = "[Chạm / F]"
+horizontal_alignment = 1

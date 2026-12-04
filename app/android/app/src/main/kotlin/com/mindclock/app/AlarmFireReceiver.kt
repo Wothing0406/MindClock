@@ -15,6 +15,11 @@ class AlarmFireReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent == null) return
         val store = NativeAlarmStore(context)
+        if (intent.action == AlarmRingService.ACTION_RERING_IF_UNSOLVED) {
+            val active = store.getActiveRingPayload() ?: return
+            val requestedId = intent.getStringExtra(AlarmRingService.EXTRA_ALARM_ID)
+            if (!requestedId.isNullOrBlank() && active.alarmId != requestedId) return
+        }
         val alarmId = intent.getStringExtra(AlarmRingService.EXTRA_ALARM_ID) ?: "primary_morning"
         val isSnooze = intent.getBooleanExtra(EXTRA_IS_SNOOZE, false)
         val record = store.getAlarm(alarmId)

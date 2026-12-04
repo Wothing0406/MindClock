@@ -49,6 +49,10 @@ abstract interface class MediaPickerGateway {
   Future<void> stopAudioPreview();
 }
 
+extension MediaPickerScheduleExtension on MediaPickerGateway {
+  Future<MediaPickResult> pickScheduleDocument() => pickAvatarImage();
+}
+
 /// Gateway dự phòng khi chưa nối native Android (ví dụ môi trường widget test hoặc desktop).
 class UnboundMediaPickerGateway implements MediaPickerGateway {
   const UnboundMediaPickerGateway();

@@ -137,81 +137,47 @@ PersonalFlowViewModel _makeVm(_StreakRepo repo) => PersonalFlowViewModel(
 
 void main() {
   testWidgets(
-      'T077 nộp báo cáo ngày nâng thành 1 streak, cập nhật UI và xem được lịch sử',
+      'T077/T129 TodayStreakCard ẩn nút cày Streak ảo từ báo cáo ngày và mở được lịch 14 ngày',
       (WidgetTester tester) async {
-    final _StreakRepo repo = _StreakRepo();
+    final _StreakRepo repo = _StreakRepo()
+      ..reportedToday = true
+      ..streak = 2
+      ..lastNote = 'Hoàn thành xong mục tiêu Toán hôm nay.';
     final PersonalFlowViewModel vm = _makeVm(repo);
     addTearDown(vm.dispose);
     await vm.signIn(email: 'hs@example.test', password: 'Password@123');
-    int petRefreshed = 0;
+    await vm.submitDailyReport(
+      tasksCompleted: 3,
+      feeling: 'focused',
+      reflectionNote: 'Hoàn thành xong mục tiêu Toán hôm nay.',
+    );
 
     await tester.pumpWidget(
       MaterialApp(
         theme: MindClockTheme.buildThemeData(),
         home: Scaffold(
           body: SingleChildScrollView(
-            child: TodayStreakCard(
-              personalViewModel: vm,
-              onReportSubmitted: () => petRefreshed += 1,
-            ),
+            child: TodayStreakCard(personalViewModel: vm),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('0 ngày Streak'), findsOneWidget);
-    expect(find.text('Chưa giữ hôm nay'), findsOneWidget);
-
-    await tester
-        .tap(find.byKey(const ValueKey<String>('today-open-daily-report')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Báo cáo học tập hôm nay'), findsOneWidget);
-    final Finder incBtn =
-        find.byKey(const ValueKey<String>('daily-report-tasks-inc'));
-    await tester.ensureVisible(incBtn);
-    await tester.tap(incBtn);
-    await tester.pumpAndSettle();
-
-    final Finder feelingBtn =
-        find.byKey(const ValueKey<String>('daily-report-feeling-focused'));
-    await tester.ensureVisible(feelingBtn);
-    await tester.tap(feelingBtn);
-    await tester.pumpAndSettle();
-
-    final Finder noteField =
-        find.byKey(const ValueKey<String>('daily-report-note'));
-    await tester.ensureVisible(noteField);
-    await tester.enterText(
-      noteField,
-      'Hoàn thành xong mục tiêu Toán hôm nay.',
+    expect(
+      find.byKey(const ValueKey<String>('today-open-daily-report')),
+      findsNothing,
     );
-    await tester.pumpAndSettle();
-
-    final Finder submitBtn =
-        find.byKey(const ValueKey<String>('daily-report-submit'));
-    await tester.ensureVisible(submitBtn);
-    await tester.tap(submitBtn);
-    await tester.pumpAndSettle();
-
-    expect(petRefreshed, 1);
-    expect(find.text('1 ngày Streak'), findsOneWidget);
-    expect(find.text('Đã giữ hôm nay'), findsOneWidget);
+    expect(
+      find.textContaining('Chỉ Báo thức Sáng Chính giữ Chuỗi'),
+      findsOneWidget,
+    );
 
     await tester
         .tap(find.byKey(const ValueKey<String>('today-open-streak-detail')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Chuỗi Streak & Báo cáo ngày'), findsOneWidget);
     expect(find.text('Lịch 14 ngày gần nhất'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Hoàn thành xong mục tiêu Toán hôm nay.'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Nhật ký Báo cáo ngày'), findsOneWidget);
-    expect(find.text('Hoàn thành xong mục tiêu Toán hôm nay.'), findsOneWidget);
   });
 
   testWidgets('T077 StreakDetailSheet & TodayStreakCard fit 320dp và chữ 200%',

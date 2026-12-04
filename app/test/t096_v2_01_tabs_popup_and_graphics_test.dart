@@ -60,6 +60,8 @@ class _T096PopupRepo extends DebugFixturePersonalFlowRepository {
     String? subjectCode,
     String mode = 'bank',
     String? difficulty,
+    String? gradeLevel,
+    List<String> excludeQuestionIds = const <String>[],
   }) async {
     return ChallengeQuestion(
       questionId: 'q_t096_popup',
@@ -275,7 +277,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey<String>('cafe-hub-screen')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('cafe-open-study-space')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('cafe-burn-clock-dock')), findsOneWidget);
     });
 
     testWidgets('TC-02 & TC-03: Mở câu hỏi bật đúng 1 Popup trên Hôm nay; sai 3 hiện gợi ý, sai 5 mới hiện Bỏ cuộc, uncertain không tính sai, restart khôi phục được', (WidgetTester tester) async {
@@ -305,7 +307,7 @@ void main() {
       expect(find.byKey(const ValueKey<String>('morning-question-popup-dialog')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('popup-question-prompt')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('practice-diff-basic')), findsNothing);
-      expect(find.byKey(const ValueKey<String>('popup-emergency-stop')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('popup-emergency-stop')), findsNothing);
 
       // Lần sai 1 & 2: chưa có gợi ý, chưa có Bỏ cuộc.
       for (int i = 1; i <= 2; i++) {
@@ -336,11 +338,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey<String>('popup-abandon-session')), findsNothing);
 
-      // Lần sai 5: mới hiện Bỏ cuộc.
+      // Lần sai 5: theo Kỷ luật thép (T130) vẫn KHÔNG có Bỏ cuộc miễn phí, chỉ có Đổi câu khác & nhắc Vé Phá Chuông.
       await tester.enterText(find.byKey(const ValueKey<String>('popup-answer-field')), '4');
       await tester.tap(find.byKey(const ValueKey<String>('popup-submit-text')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey<String>('popup-abandon-session')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('popup-abandon-session')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('popup-reroll-question')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('popup-no-free-skip-hint')), findsOneWidget);
 
       // Giả lập đóng mở lại app khi occurrence vẫn đang open -> khôi phục lại Popup trên Hôm nay.
       await tester.pumpWidget(const SizedBox.shrink());
@@ -352,7 +356,7 @@ void main() {
         repo: repo,
       );
       expect(find.byKey(const ValueKey<String>('morning-question-popup-dialog')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('popup-emergency-stop')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('popup-emergency-stop')), findsNothing);
 
       // Trả lời đúng "6" -> đóng Popup và hiện thông báo chúc mừng trên Hôm nay.
       await tester.enterText(find.byKey(const ValueKey<String>('popup-answer-field')), '6');
@@ -434,7 +438,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.byKey(const ValueKey<String>('popup-emergency-stop')));
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('popup-answer-field')),
+        '6',
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey<String>('popup-submit-text')),
+      );
+      await tester.tap(find.byKey(const ValueKey<String>('popup-submit-text')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 

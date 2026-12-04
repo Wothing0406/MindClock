@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import mimetypes
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Response
@@ -29,6 +30,10 @@ _CAFE_ASSETS_DIR = _find_dir(
 _CAFE_AUDIO_DIR = _find_dir(
     ('assets', 'cafe_v2', 'audio'),
     ('app_assets', 'cafe_audio'),
+)
+_GODOT_WEB_DIR = _find_dir(
+    ('game_godot', 'build', 'web'),
+    ('godot_web',),
 )
 _WEB_ASSETS_DIR = _WEB_DIR / 'assets'
 
@@ -118,5 +123,33 @@ def create_web_portal_router() -> APIRouter:
     def serve_cafe_audio(audio_path: str) -> FileResponse:
         file_path = _safe_child(_CAFE_AUDIO_DIR, audio_path)
         return FileResponse(file_path, headers={'Cache-Control': 'public, max-age=3600'})
+
+    @router.api_route('/godot-game', methods=['GET', 'HEAD'], include_in_schema=False)
+    @router.api_route('/godot-game/', methods=['GET', 'HEAD'], include_in_schema=False)
+    def serve_godot_game_index() -> FileResponse:
+        file_path = _safe_child(_GODOT_WEB_DIR, 'index.html')
+        return FileResponse(
+            file_path,
+            media_type='text/html; charset=utf-8',
+            headers={'Cache-Control': 'no-cache'},
+        )
+
+    @router.api_route('/godot-game/{godot_path:path}', methods=['GET', 'HEAD'], include_in_schema=False)
+    def serve_godot_game_asset(godot_path: str) -> FileResponse:
+        file_path = _safe_child(_GODOT_WEB_DIR, godot_path)
+        lower = file_path.name.lower()
+        if lower.endswith('.wasm'):
+            media_type = 'application/wasm'
+        elif lower.endswith('.js'):
+            media_type = 'application/javascript'
+        elif lower.endswith('.pck'):
+            media_type = 'application/octet-stream'
+        else:
+            media_type = mimetypes.guess_type(file_path.name)[0] or 'application/octet-stream'
+        return FileResponse(
+            file_path,
+            media_type=media_type,
+            headers={'Cache-Control': 'public, max-age=300'},
+        )
 
     return router

@@ -133,9 +133,10 @@ void main() {
       find.byKey(const ValueKey<String>('morning-question-popup-dialog')),
       findsOneWidget,
     );
+    // T129: Báo thức Sáng Chính không hiện nút Dừng khẩn cấp bypass
     expect(
       find.byKey(const ValueKey<String>('popup-emergency-stop')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.textContaining('Đăng xuất'), findsNothing);
     expect(find.textContaining('Mở Không gian học tập trung (local)'), findsNothing);
@@ -223,7 +224,7 @@ void main() {
         apiClient: PersonalApiClient(
           baseUri: server.baseUri,
           authGateway: auth,
-          requestTimeout: const Duration(milliseconds: 180),
+          requestTimeout: const Duration(milliseconds: 450),
         ),
       ),
       cameraGateway: _NoopCamera(),
@@ -292,7 +293,7 @@ void main() {
     expect(vm.activeSession!.sessionId, initialSessionId);
 
     // Giả lập timeout khi bấm trắc nghiệm ABCD -> đánh dấu Lỗi đồng bộ & giữ nguyên Idempotency-Key
-    server.artificialGradeDelay = const Duration(milliseconds: 500);
+    server.artificialGradeDelay = const Duration(seconds: 4);
     final GradingResult? timeoutMcq = await vm.submitMcqAnswer(0);
     expect(timeoutMcq, isNull);
     final String? lockedKey = vm.activeIdempotencyKey;

@@ -106,6 +106,7 @@ class ChallengeQuestion {
     this.sourceScheduleReasonVi,
     this.schoolWeek,
     this.currentChapter,
+    this.gradeBand,
   });
 
   final String questionId;
@@ -129,6 +130,7 @@ class ChallengeQuestion {
   final String? sourceScheduleReasonVi;
   final int? schoolWeek;
   final String? currentChapter;
+  final String? gradeBand;
 
   factory ChallengeQuestion.fromJson(
     Map<String, dynamic> json, {
@@ -166,6 +168,7 @@ class ChallengeQuestion {
       sourceScheduleReasonVi: json['sourceScheduleReasonVi'] as String?,
       schoolWeek: (json['schoolWeek'] as num?)?.toInt(),
       currentChapter: json['currentChapter'] as String?,
+      gradeBand: json['gradeBand'] as String?,
     );
   }
 
@@ -189,6 +192,7 @@ class ChallengeQuestion {
           'sourceScheduleReasonVi': sourceScheduleReasonVi,
         if (schoolWeek != null) 'schoolWeek': schoolWeek,
         if (currentChapter != null) 'currentChapter': currentChapter,
+        if (gradeBand != null) 'gradeBand': gradeBand,
       };
 }
 

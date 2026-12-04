@@ -10,10 +10,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 STREAK_XP_REASONS = frozenset({
     'challenge_correct',
     'photo_challenge_correct',
-    'study_time_v0_1',
-    'daily_report',
 })
-DAILY_REPORT_XP = 5
+DAILY_REPORT_XP = 0
 
 _WEEKDAY_VI = ('T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN')
 
@@ -117,9 +115,9 @@ def build_streak_snapshot(
             continue
         if parsed <= today:
             parsed_report_dates.add(parsed)
-            day_sources[parsed].add('daily_report')
 
-    active_days = {day for day, sources in day_sources.items() if sources}
+    # Chuỗi Streak chỉ tính duy nhất từ Báo thức Sáng Chính (challenge_correct / photo_challenge_correct)
+    active_days = {day for day, sources in day_sources.items() if 'challenge' in sources}
     cursor = today if today in active_days else today - timedelta(days=1)
     current_streak = 0
     while cursor in active_days:

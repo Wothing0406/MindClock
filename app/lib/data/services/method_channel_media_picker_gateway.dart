@@ -17,6 +17,11 @@ class MethodChannelMediaPickerGateway implements MediaPickerGateway {
   Future<MediaPickResult> pickAlarmAudio() =>
       _invokePicker('pickAlarmAudio', fallbackErrorVi: 'Không mở được tệp âm thanh trên máy.');
 
+  Future<MediaPickResult> pickScheduleFileOrImage() => _invokePicker(
+        'pickScheduleFile',
+        fallbackErrorVi: 'Không mở được trình chọn ảnh/file thời khóa biểu.',
+      );
+
   Future<MediaPickResult> _invokePicker(
     String method, {
     required String fallbackErrorVi,

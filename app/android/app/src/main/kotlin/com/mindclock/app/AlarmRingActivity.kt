@@ -129,15 +129,30 @@ class AlarmRingActivity : Activity() {
         val isChallenge = payload.mode == NativeAlarmRecord.MODE_CHALLENGE
         val isKeyguardLocked =
             (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
-        txtModeBadge.text = if (isChallenge) "Chế độ thử thách" else "Chế độ thường"
+        txtModeBadge.text = if (isChallenge) "Báo thức Sáng Chính · Giữ Chuỗi" else "Báo thức phụ"
         txtAlarmTime.text = payload.formattedTime
         txtAlarmLabel.text = LockScreenPrivacyFormatter.formatRingLabel(payload, isKeyguardLocked)
-        txtAlarmHint.text = getString(
-            if (isChallenge) R.string.alarm_challenge_note else R.string.alarm_normal_note
-        )
+        txtAlarmHint.text = if (isChallenge) {
+            "Kỷ luật thép: Mở câu tạm im chuông trong 02:00 (vuốt tắt app chuông nổ lại sau 10s)."
+        } else {
+            getString(R.string.alarm_normal_note)
+        }
+
+        btnOpenQuestion.visibility = if (isChallenge) View.VISIBLE else View.GONE
+        btnOpenQuestion.isEnabled = isChallenge
+        if (isChallenge) {
+            btnOpenQuestion.text = "Mở câu hỏi để tắt chuông (+1 Chuỗi)"
+        }
 
         btnSnooze5Min.visibility = if (isChallenge) View.GONE else View.VISIBLE
         btnSnooze5Min.isEnabled = !isChallenge
+
+        // T129: Báo thức Sáng Chính không hiện nút Dừng khẩn cấp bypass; Báo thức phụ tắt 1 chạm bình thường.
+        btnEmergencyStop.visibility = if (isChallenge) View.GONE else View.VISIBLE
+        btnEmergencyStop.isEnabled = !isChallenge
+        if (!isChallenge) {
+            btnEmergencyStop.text = "Tắt chuông"
+        }
 
         btnOpenQuestion.setOnClickListener {
             openQuestionInMainApp()

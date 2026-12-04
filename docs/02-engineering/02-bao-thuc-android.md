@@ -1,6 +1,6 @@
 # Báo thức Android local và thử thách
 
-**Owner:** Android/Flutter. **P0 safety invariant:** `Dừng khẩn cấp` dừng âm và rung ngay một chạm kể cả offline, token hết hạn, app không có UI Flutter, đang chấm hoặc camera lỗi. Không khóa thiết bị, chặn gỡ app, tự mở khóa màn hình hoặc hứa che nút Dừng của OS. [PRD](../01-product/01-prd.md), [UX](../01-product/02-hanh-trinh-ux.md).
+**Owner:** Android/Flutter. **P0 platform boundary:** Báo thức Phụ (`mode = normal`) luôn tắt hoặc hoãn 1 chạm trực tiếp ở tầng native kể cả offline, token hết hạn hay chưa mở UI Flutter. Báo thức Sáng Chính (`mode = challenge`) chạy **Chế độ Kỷ luật thép (`T130`)**: bấm `Mở câu hỏi` tạm dừng nhạc/rung nhưng giữ `AlarmRingService` canh gác (`START_STICKY`) và đặt `AlarmManager.setAlarmClock` -> `AlarmFireReceiver` (`ACTION_RERING_IF_UNSOLVED`) cho hạn **`02:00`** (`125s`); nếu người dùng vuốt đóng app khỏi Recents (`onTaskRemoved`), `setAlarmClock` tự động kích nổ chuông lại sau **`10 giây`** (miễn trừ hợp lệ khỏi giới hạn background FGS của Android 12–15). Không có nút dừng/skip miễn phí trên thử thách sáng: người học được đổi đề cùng khối lớp tối đa `2` lần, giải đúng 1 chạm (online hoặc offline bank đúng `Lớp 10/11/12`), hoặc dùng `1 Vé Phá Chuông` / `-100 Xu` để tắt chuông (`0 Streak`). Không khóa thiết bị, chặn gỡ app, tự mở khóa màn hình hoặc hứa che nút điều hướng của OS. [PRD](../01-product/01-prd.md), [UX](../01-product/02-hanh-trinh-ux.md).
 
 ## 1. Cấu hình và trạng thái
 

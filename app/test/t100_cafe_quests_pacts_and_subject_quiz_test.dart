@@ -9,7 +9,6 @@ import 'package:mindclock_app/domain/models/study_profile.dart';
 import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/cafe_subject_quiz_service.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
-import 'package:mindclock_app/ui/features/cafe/views/cafe_hub_screen.dart';
 import 'package:mindclock_app/ui/features/cafe/views/cafe_quest_and_pact_sheet.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 
@@ -124,19 +123,19 @@ void main() {
       final GuestWorkspaceViewModel vm = await createVm();
       expect(vm.cafeEconomy.cafeCoins, 20);
 
-      // 1. Hoàn thành báo thức sáng -> tự động thưởng +15 Xu & tick quest daily_wake_on_time
+      // 1. Hoàn thành báo thức sáng -> tự động thưởng +30 Xu & tick quest daily_wake_on_time
       await vm.markAlarmOccurrenceCompleted(
         alarmId: 'primary_morning',
         questionId: 'q1',
       );
-      expect(vm.cafeEconomy.cafeCoins, 35);
+      expect(vm.cafeEconomy.cafeCoins, 50);
       expect(vm.cafeEconomy.wakeOnTimeCountToday, 1);
       expect(vm.cafeEconomy.currentEmotion, CafeCharacterEmotion.happy);
 
       // Gọi lặp lại trong cùng ngày -> idempotent (+0 Xu)
       final int dupWake = await vm.awardWakeOnTimeIfEligible(isChallenge: true);
       expect(dupWake, 0);
-      expect(vm.cafeEconomy.cafeCoins, 35);
+      expect(vm.cafeEconomy.cafeCoins, 50);
 
       // 2. Chăm vào phòng học -> +8 Xu & chống cộng trùng cùng sessionId
       final int studyReward = await vm.recordStudyRoomCheckin(
@@ -144,18 +143,18 @@ void main() {
         durationMinutes: 25,
       );
       expect(studyReward, 8);
-      expect(vm.cafeEconomy.cafeCoins, 43);
+      expect(vm.cafeEconomy.cafeCoins, 58);
       final int dupStudy = await vm.recordStudyRoomCheckin(
         sessionId: 'sess-001',
         durationMinutes: 25,
       );
       expect(dupStudy, 0);
-      expect(vm.cafeEconomy.cafeCoins, 43);
+      expect(vm.cafeEconomy.cafeCoins, 58);
 
       // 3. Claim Quest trên Bảng Nhiệm Vụ
       final int wakeQuest = await vm.claimCafeQuest('daily_wake_on_time');
       expect(wakeQuest, 10);
-      expect(vm.cafeEconomy.cafeCoins, 53);
+      expect(vm.cafeEconomy.cafeCoins, 68);
       expect(vm.cafeEconomy.currentEmotion, CafeCharacterEmotion.proud);
       final int dupClaim = await vm.claimCafeQuest('daily_wake_on_time');
       expect(dupClaim, 0);
@@ -163,12 +162,12 @@ void main() {
       // 4. JSON round-trip & rollover sang ngày mới giữ nguyên Xu Cafe
       final GuestWorkspace decoded =
           GuestWorkspace.fromJson(vm.workspace.toJson());
-      expect(decoded.cafeEconomy.cafeCoins, 53);
+      expect(decoded.cafeEconomy.cafeCoins, 68);
       expect(decoded.cafeEconomy.claimedQuestKeys.length, 1);
 
       final CafeEconomyState nextDay =
           decoded.cafeEconomy.normalizedForDate(DateTime(2026, 12, 4, 7, 0));
-      expect(nextDay.cafeCoins, 53);
+      expect(nextDay.cafeCoins, 68);
       expect(nextDay.wakeOnTimeCountToday, 0);
       expect(nextDay.studyCheckinCountToday, 0);
     });
@@ -339,22 +338,16 @@ void main() {
         MaterialApp(
           theme: MindClockTheme.buildThemeData(),
           home: Scaffold(
-            body: CafeHubScreen(
-              cafeSettings: vm.cafeSettings,
-              workspaceViewModel: vm,
-              gradeLevel: vm.profile.gradeLevel,
+            body: SingleChildScrollView(
+              child: CafeQuestAndPactPanel(
+                viewModel: vm,
+                initialSubjectCode: 'math',
+                initialTabIndex: 1,
+              ),
             ),
           ),
         ),
       );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const ValueKey<String>('cafe-hub-coins-pill')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('cafe-hub-emotion-pill')), findsOneWidget);
-
-      // Mở runner Quỹ Trà Sữa từ CafeHubScreen
-      await tester.ensureVisible(find.byKey(const ValueKey<String>('cafe-open-pact-runner')));
-      await tester.tap(find.byKey(const ValueKey<String>('cafe-open-pact-runner')));
       await tester.pumpAndSettle();
 
       // Góp 2 Xu Quỹ Trà Sữa (20 -> 18 Xu)

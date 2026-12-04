@@ -1,0 +1,9 @@
+{
+  "name": "godot-mcp",
+  "author": "bebabin (MIT) - MindClock Workspace Integration",
+  "homepage": "https://github.com/bebabinlarsson-blip/Godot-MCP",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bebabinlarsson-blip/Godot-MCP.git"
+  }
+}

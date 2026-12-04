@@ -1,0 +1,67 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/cafe_main_controller.gd" id="1_eom1s"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/maps/cafe-main.png" id="2_lhql1"]
+[ext_resource type="PackedScene" path="res://scenes/player_actor.tscn" id="3_s8752"]
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="4_vkw4f"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_yipbx"]
+size = Vector2(1280, 102)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_j201t"]
+size = Vector2(1280, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vf1rl"]
+size = Vector2(56, 720)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_h7bwh"]
+size = Vector2(56, 720)
+
+[node name="MainGame" type="Node2D"]
+script = ExtResource("1_eom1s")
+
+[node name="MapBackground" type="Sprite2D" parent="."]
+scale = Vector2(2, 2)
+texture = ExtResource("2_lhql1")
+centered = false
+
+[node name="BoundaryWalls" type="StaticBody2D" parent="."]
+
+[node name="Wall_0" type="CollisionShape2D" parent="BoundaryWalls"]
+position = Vector2(640, 51)
+shape = SubResource("RectangleShape2D_yipbx")
+
+[node name="Wall_1" type="CollisionShape2D" parent="BoundaryWalls"]
+position = Vector2(640, 712)
+shape = SubResource("RectangleShape2D_j201t")
+
+[node name="Wall_2" type="CollisionShape2D" parent="BoundaryWalls"]
+position = Vector2(28, 360)
+shape = SubResource("RectangleShape2D_vf1rl")
+
+[node name="Wall_3" type="CollisionShape2D" parent="BoundaryWalls"]
+position = Vector2(1252, 360)
+shape = SubResource("RectangleShape2D_h7bwh")
+
+[node name="YSortWorld" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="PropsLayer" type="Node2D" parent="YSortWorld"]
+y_sort_enabled = true
+
+[node name="ActorsLayer" type="Node2D" parent="YSortWorld"]
+y_sort_enabled = true
+
+[node name="Player" type="CharacterBody2D" parent="YSortWorld/ActorsLayer" instance=ExtResource("3_s8752")]
+position = Vector2(640, 460)
+script = ExtResource("4_vkw4f")
+speed = 215.0
+acceleration = 1450.0
+friction = 1250.0
+
+[node name="CombatFxLayer" type="Node2D" parent="."]
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="NpcHttpRequest" type="HTTPRequest" parent="."]

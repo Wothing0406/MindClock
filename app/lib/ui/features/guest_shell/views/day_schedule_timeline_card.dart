@@ -1,38 +1,460 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
+import '../../../../data/services/method_channel_media_picker_gateway.dart';
 import '../../../../domain/models/daily_todo_task.dart';
 import '../../../../domain/models/subject_catalog.dart';
 import '../../../../domain/models/timetable.dart';
+import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
+import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../view_models/guest_workspace_view_model.dart';
 
-/// Card Lịch trình & To-do theo giờ trong ngày trên `TodayScreen`.
-class DayScheduleTimelineCard extends StatelessWidget {
+/// Card `Lịch trình hằng tuần` tối giản (`T129`):
+/// - Dải chọn ngày `T2..CN`.
+/// - Không tính Streak (chỉ để xem hôm đó học gì / làm gì).
+/// - Thêm nhanh 1 dòng (`VD: 07:00 Toán, 19:30 Học thêm Lý`) + **`Up ảnh / Up file`** tự bóc lịch học cả tuần.
+class DayScheduleTimelineCard extends StatefulWidget {
   const DayScheduleTimelineCard({
     super.key,
     required this.viewModel,
     required this.selectedDate,
     required this.now,
     required this.onSelectWeekday,
+    this.personalViewModel,
+    this.mediaPickerGateway,
+    this.onOpenFullTimetable,
   });
 
   final GuestWorkspaceViewModel viewModel;
   final DateTime selectedDate;
   final DateTime now;
   final ValueChanged<int> onSelectWeekday;
+  final PersonalFlowViewModel? personalViewModel;
+  final MediaPickerGateway? mediaPickerGateway;
+  final VoidCallback? onOpenFullTimetable;
+
+  /// Bộ bóc lịch thông minh từ văn bản / file `.txt` / `.csv` / `.json` (hỗ trợ cả online và offline).
+  static List<({int weekday, int startMinutes, String subjectCode, String title})>
+      parseScheduleText(String rawText, {required int defaultWeekday}) {
+    final List<({int weekday, int startMinutes, String subjectCode, String title})>
+        results =
+        <({int weekday, int startMinutes, String subjectCode, String title})>[];
+    final String trimmed = rawText.trim();
+    if (trimmed.isEmpty) return results;
+
+    // 1. Hỗ trợ JSON mảng slot nếu người dùng up file .json
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      try {
+        final dynamic decoded = jsonDecode(trimmed);
+        final List<dynamic> items = decoded is List
+            ? decoded
+            : ((decoded is Map && decoded['slots'] is List)
+                ? decoded['slots'] as List<dynamic>
+                : const <dynamic>[]);
+        for (final dynamic raw in items) {
+          if (raw is! Map) continue;
+          final int w = ((raw['weekday'] as num?)?.toInt() ?? defaultWeekday)
+              .clamp(1, 7);
+          final int pos = ((raw['position'] as num?)?.toInt() ?? 1).clamp(1, 12);
+          final String code =
+              inferSubjectCode((raw['subjectCode'] ?? raw['title'] ?? '').toString()) ??
+                  'TOAN';
+          results.add((
+            weekday: w,
+            startMinutes: 420 + (pos - 1) * 50,
+            subjectCode: code,
+            title: (raw['title'] ?? SubjectCatalog.nameFor(code)).toString(),
+          ));
+        }
+        if (results.isNotEmpty) return results;
+      } catch (_) {
+        // Tiếp tục parse theo dòng văn bản
+      }
+    }
+
+    int activeDay = defaultWeekday.clamp(1, 7);
+    final List<String> lines = trimmed.split(RegExp(r'[\r\n;]+'));
+    for (String line in lines) {
+      String clean = line.trim();
+      if (clean.isEmpty) continue;
+
+      final RegExp dayPrefix = RegExp(
+        r'^(?:thứ\s*([2-7])|t([2-7])|chủ\s*nhật|cn)\s*[:\-–,]?\s*(.*)$',
+        caseSensitive: false,
+      );
+      final RegExpMatch? dm = dayPrefix.firstMatch(clean);
+      if (dm != null) {
+        final String? g1 = dm.group(1) ?? dm.group(2);
+        activeDay = g1 != null ? int.parse(g1) : 7;
+        clean = (dm.group(3) ?? '').trim();
+        if (clean.isEmpty) continue;
+      }
+
+      // Một dòng có thể chứa nhiều môn cách nhau bởi dấu phẩy: "T2: 07:00 Toán, 08:00 Lý, Anh"
+      final List<String> chunks = clean.split(',');
+      int slotIdx = 0;
+      for (final String rawChunk in chunks) {
+        final String item = rawChunk.trim();
+        if (item.isEmpty) continue;
+        final ({int startMinutes, String title}) parsedTime =
+            parseInlineTaskTime(item, fallbackMinutes: 420 + slotIdx * 55);
+        final String? subj = inferSubjectCode(parsedTime.title);
+        results.add((
+          weekday: activeDay,
+          startMinutes: parsedTime.startMinutes,
+          subjectCode: subj ?? 'TOAN',
+          title: parsedTime.title,
+        ));
+        slotIdx += 1;
+      }
+    }
+    return results;
+  }
+
+  static ({int startMinutes, String title}) parseInlineTaskTime(
+    String input, {
+    int fallbackMinutes = 19 * 60 + 30,
+  }) {
+    final RegExp timeRe = RegExp(r'^(\d{1,2})[:hH](\d{0,2})\s*[-–:]?\s*(.+)$');
+    final RegExpMatch? m = timeRe.firstMatch(input.trim());
+    if (m != null) {
+      final int h = (int.tryParse(m.group(1) ?? '') ?? 19).clamp(0, 23);
+      final int min = (int.tryParse(m.group(2) ?? '') ?? 0).clamp(0, 59);
+      final String rest = (m.group(3) ?? '').trim();
+      if (rest.isNotEmpty) {
+        return (startMinutes: h * 60 + min, title: rest);
+      }
+    }
+    return (startMinutes: fallbackMinutes, title: input.trim());
+  }
+
+  static String? inferSubjectCode(String text) {
+    final String lower = text.toLowerCase();
+    if (lower.contains('toán') || lower.contains('math') || lower.contains('toan')) {
+      return 'TOAN';
+    }
+    if (lower.contains('lý') || lower.contains('lí') || lower.contains('vat_ly')) {
+      return 'VAT_LY';
+    }
+    if (lower.contains('hóa') || lower.contains('hoá') || lower.contains('hoa')) {
+      return 'HOA_HOC';
+    }
+    if (lower.contains('anh') || lower.contains('ielts') || lower.contains('english')) {
+      return 'TIENG_ANH';
+    }
+    if (lower.contains('văn') || lower.contains('ngu_van')) {
+      return 'NGU_VAN';
+    }
+    if (lower.contains('sinh')) return 'SINH_HOC';
+    if (lower.contains('sử') || lower.contains('lich_su')) return 'LICH_SU';
+    if (lower.contains('địa') || lower.contains('dia_ly')) return 'DIA_LY';
+    if (lower.contains('tin') || lower.contains('it')) return 'TIN_HOC';
+    if (lower.contains('đgnl') || lower.contains('dgnl')) return 'GDCD';
+    return null;
+  }
+
+  @override
+  State<DayScheduleTimelineCard> createState() =>
+      _DayScheduleTimelineCardState();
+}
+
+class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
+  final TextEditingController _quickAddController = TextEditingController();
+  bool _uploadingSchedule = false;
+  String? _uploadFeedbackVi;
+
+  @override
+  void dispose() {
+    _quickAddController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitQuickLine() async {
+    final String raw = _quickAddController.text.trim();
+    if (raw.isEmpty) return;
+    _quickAddController.clear();
+
+    // Nếu người dùng gõ nhiều môn / có tiền tố T2..CN -> bóc tự động luôn
+    if (raw.contains(',') ||
+        RegExp(r'^(thứ|t[2-7]|cn)', caseSensitive: false).hasMatch(raw)) {
+      final items = DayScheduleTimelineCard.parseScheduleText(
+        raw,
+        defaultWeekday: widget.selectedDate.weekday,
+      );
+      for (final item in items) {
+        final DateTime targetDate = widget.selectedDate.add(
+          Duration(days: item.weekday - widget.selectedDate.weekday),
+        );
+        await widget.viewModel.addDailyTodoTask(
+          title: item.title,
+          date: targetDate,
+          startMinutes: item.startMinutes,
+          subjectCode: DayScheduleTimelineCard.inferSubjectCode(item.title),
+        );
+      }
+      if (mounted) {
+        setState(() {
+          _uploadFeedbackVi = 'Đã thêm ${items.length} lịch học.';
+        });
+      }
+      return;
+    }
+
+    final ({int startMinutes, String title}) parsed =
+        DayScheduleTimelineCard.parseInlineTaskTime(raw);
+    await widget.viewModel.addDailyTodoTask(
+      title: parsed.title,
+      date: widget.selectedDate,
+      startMinutes: parsed.startMinutes,
+      subjectCode: DayScheduleTimelineCard.inferSubjectCode(parsed.title),
+    );
+  }
+
+  Future<void> _handleUploadImageOrFile() async {
+    if (_uploadingSchedule) return;
+    setState(() {
+      _uploadingSchedule = true;
+      _uploadFeedbackVi = null;
+    });
+
+    try {
+      final MediaPickerGateway picker =
+          widget.mediaPickerGateway ?? MethodChannelMediaPickerGateway();
+      final MediaPickResult picked = picker is MethodChannelMediaPickerGateway
+          ? await picker.pickScheduleFileOrImage()
+          : await picker.pickScheduleDocument();
+
+      if (picked.cancelled) {
+        if (!mounted) return;
+        setState(() => _uploadingSchedule = false);
+        return;
+      }
+
+      if (!picked.picked || picked.localPath == null) {
+        if (!mounted) return;
+        setState(() => _uploadingSchedule = false);
+        await _showPasteScheduleSheet(
+          reasonVi: picked.errorMessageVi,
+        );
+        return;
+      }
+
+      final File file = File(picked.localPath!);
+      if (!await file.exists()) {
+        if (!mounted) return;
+        setState(() {
+          _uploadingSchedule = false;
+          _uploadFeedbackVi = 'Không đọc được tệp vừa chọn.';
+        });
+        return;
+      }
+
+      final String lowerName =
+          (picked.displayName ?? picked.localPath!).toLowerCase();
+      final bool isTextSchedule = lowerName.endsWith('.txt') ||
+          lowerName.endsWith('.csv') ||
+          lowerName.endsWith('.json') ||
+          lowerName.endsWith('.md') ||
+          lowerName.endsWith('.ics');
+
+      if (isTextSchedule) {
+        final String content = await file.readAsString();
+        final int applied = await _applyParsedTextItems(content);
+        if (!mounted) return;
+        setState(() {
+          _uploadingSchedule = false;
+          _uploadFeedbackVi = applied > 0
+              ? 'Đã tự động bóc $applied mục lịch học từ file ${picked.displayName ?? "đã chọn"}.'
+              : 'File chưa có dòng lịch hợp lệ (VD: T2: 07:00 Toán, Lý).';
+        });
+        return;
+      }
+
+      // Tệp ảnh / PDF -> gửi qua Gemini OCR trên máy chủ tự host
+      final List<int> bytes = await file.readAsBytes();
+      final String mimeType = lowerName.endsWith('.pdf')
+          ? 'application/pdf'
+          : (lowerName.endsWith('.png') ? 'image/png' : 'image/jpeg');
+      final PersonalFlowViewModel? pvm = widget.personalViewModel;
+      if (pvm != null && pvm.authSession.isAuthenticated && bytes.isNotEmpty) {
+        final List<Map<String, dynamic>> slots = await pvm.parseTimetableImage(
+          imageBase64: base64Encode(bytes),
+          mimeType: mimeType,
+        );
+        if (slots.isNotEmpty) {
+          await _applyAiSlotsToTimetable(slots);
+          if (!mounted) return;
+          setState(() {
+            _uploadingSchedule = false;
+            _uploadFeedbackVi =
+                'Đã tự bóc ${slots.length} tiết học từ ảnh/file vào lịch tuần!';
+          });
+          return;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() => _uploadingSchedule = false);
+      await _showPasteScheduleSheet(
+        reasonVi:
+            'Máy chủ nhận diện ảnh đang ngoại tuyến — bạn có thể dán nhanh chữ lịch học vào đây để bóc tự động:',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _uploadingSchedule = false);
+      await _showPasteScheduleSheet(
+        reasonVi:
+            'Máy chủ nhận diện ảnh đang ngoại tuyến — dán nhanh lịch tuần (VD: T2: Toán, Lý) để tự bóc ngay:',
+      );
+    }
+  }
+
+  Future<int> _applyParsedTextItems(String content) async {
+    final items = DayScheduleTimelineCard.parseScheduleText(
+      content,
+      defaultWeekday: widget.selectedDate.weekday,
+    );
+    if (items.isEmpty) return 0;
+
+    WeeklyTimetable nextTimetable = widget.viewModel.timetable;
+    for (final item in items) {
+      final DaySchedule day = nextTimetable.dayFor(item.weekday);
+      final TimetableEntry entry = TimetableEntry(
+        id: 'up_${item.weekday}_${DateTime.now().microsecondsSinceEpoch}_${day.entries.length}',
+        subjectCode: item.subjectCode,
+        startMinutes: item.startMinutes,
+        note: item.title,
+      );
+      nextTimetable = nextTimetable.updateDay(
+        day.copyWith(
+          isRestDay: false,
+          entries: <TimetableEntry>[...day.entries, entry],
+        ),
+      );
+    }
+    await widget.viewModel.replaceEntireTimetable(nextTimetable);
+    final PersonalFlowViewModel? pvm = widget.personalViewModel;
+    if (pvm != null && pvm.authSession.isAuthenticated) {
+      await pvm.syncTimetableToServer(nextTimetable);
+    }
+    return items.length;
+  }
+
+  Future<void> _applyAiSlotsToTimetable(List<Map<String, dynamic>> slots) async {
+    final Map<int, List<TimetableEntry>> byDay = <int, List<TimetableEntry>>{
+      for (int w = 1; w <= 7; w++)
+        w: List<TimetableEntry>.from(widget.viewModel.timetable.dayFor(w).entries),
+    };
+    for (final Map<String, dynamic> s in slots) {
+      final int w = ((s['weekday'] as num?)?.toInt() ?? 1).clamp(1, 7);
+      final int pos = ((s['position'] as num?)?.toInt() ?? 1).clamp(1, 12);
+      final String rawCode = (s['subjectCode'] as String? ?? 'TOAN').trim();
+      final String code =
+          DayScheduleTimelineCard.inferSubjectCode(rawCode) ?? rawCode.toUpperCase();
+      byDay[w]!.add(
+        TimetableEntry(
+          id: 'ocr_${w}_${pos}_${DateTime.now().microsecondsSinceEpoch}',
+          subjectCode: code,
+          startMinutes: 420 + (pos - 1) * 50,
+        ),
+      );
+    }
+    final WeeklyTimetable updated = WeeklyTimetable(
+      days: List<DaySchedule>.generate(7, (int idx) {
+        final int w = idx + 1;
+        final List<TimetableEntry> entries = byDay[w]!;
+        return DaySchedule(
+          weekday: w,
+          isRestDay: entries.isEmpty && w == 7,
+          entries: entries,
+        );
+      }),
+    );
+    await widget.viewModel.replaceEntireTimetable(updated);
+    final PersonalFlowViewModel? pvm = widget.personalViewModel;
+    if (pvm != null && pvm.authSession.isAuthenticated) {
+      await pvm.syncTimetableToServer(updated);
+    }
+  }
+
+  Future<void> _showPasteScheduleSheet({String? reasonVi}) async {
+    final TextEditingController pasteCtrl = TextEditingController();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: context.mc.paper,
+      builder: (BuildContext ctx) {
+        final MindClockTheme mc = ctx.mc;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            mc.space20,
+            mc.space16,
+            mc.space20,
+            MediaQuery.of(ctx).viewInsets.bottom + mc.space20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('Bóc lịch tuần tự động', style: mc.sectionTitleStyle),
+              if (reasonVi != null && reasonVi.isNotEmpty) ...<Widget>[
+                SizedBox(height: mc.space4),
+                Text(reasonVi, style: mc.captionStyle),
+              ],
+              SizedBox(height: mc.space8),
+              TextField(
+                key: const ValueKey<String>('schedule-paste-text-input'),
+                controller: pasteCtrl,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  hintText:
+                      'T2: 07:00 Toán, 08:00 Vật lí, 19:30 Học thêm Anh\nT3: 07:00 Hóa học, Ngữ văn',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(mc.radiusControl),
+                  ),
+                ),
+              ),
+              SizedBox(height: mc.space12),
+              MindClockButton(
+                key: const ValueKey<String>('schedule-paste-apply-btn'),
+                label: 'Tự bóc vào lịch T2..CN',
+                icon: MindClockIconKind.check,
+                onPressed: () async {
+                  final int count =
+                      await _applyParsedTextItems(pasteCtrl.text);
+                  if (ctx.mounted) {
+                    Navigator.of(ctx).pop();
+                  }
+                  if (mounted) {
+                    setState(() {
+                      _uploadFeedbackVi = count > 0
+                          ? 'Đã bóc tự động $count tiết/việc vào lịch tuần.'
+                          : null;
+                    });
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final MindClockTheme mc = context.mc;
     final List<DayScheduleBlock> blocks =
-        viewModel.timelineForDate(selectedDate);
-    final int doneCount =
-        blocks.where((DayScheduleBlock b) => b.isDone).length;
-    final bool isViewingToday =
-        formatDateIso(selectedDate) == formatDateIso(now);
+        widget.viewModel.timelineForDate(widget.selectedDate);
+    final int selectedWeekday = widget.selectedDate.weekday;
+    final int todayWeekday = widget.now.weekday;
 
     return MindClockCard(
       key: const ValueKey<String>('today-todo-timeline-card'),
@@ -45,930 +467,206 @@ class DayScheduleTimelineCard extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              Text(
-                'Lịch trình & To-do',
-                style: mc.sectionTitleStyle,
-              ),
-              MindClockStatusPill(
-                label: blocks.isEmpty
-                    ? '0 việc'
-                    : '$doneCount/${blocks.length} việc xong',
-                accentWarm: blocks.isNotEmpty && doneCount < blocks.length,
-              ),
-            ],
-          ),
-          SizedBox(height: mc.space4),
-          Text(
-            isViewingToday
-                ? 'Hôm nay (${selectedDate.day.toString().padLeft(2, '0')}/${selectedDate.month.toString().padLeft(2, '0')}) · Gộp TKB, học thêm và To-do.'
-                : '${WeeklyTimetable.weekdayLabel(selectedDate.weekday)} (${selectedDate.day.toString().padLeft(2, '0')}/${selectedDate.month.toString().padLeft(2, '0')})',
-            style: mc.captionStyle,
-          ),
-          SizedBox(height: mc.space12),
-          Wrap(
-            spacing: mc.space8,
-            runSpacing: mc.space8,
-            children: <Widget>[
-              MindClockButton(
-                key: const ValueKey<String>('todo-add-btn'),
-                label: 'Thêm việc / học thêm',
-                icon: MindClockIconKind.plus,
-                expand: false,
-                onPressed: () => showAddDailyTaskSheet(
-                  context: context,
-                  viewModel: viewModel,
-                  initialDate: selectedDate,
-                ),
-              ),
-              MindClockButton(
-                key: const ValueKey<String>('todo-open-calendar-timeline'),
-                label: 'Xem lịch theo giờ',
-                icon: MindClockIconKind.calendar,
-                variant: MindClockButtonVariant.secondary,
-                expand: false,
-                onPressed: () => showDayCalendarTimelineSheet(
-                  context: context,
-                  viewModel: viewModel,
-                  initialDate: selectedDate,
-                  now: now,
-                  onWeekdayChanged: onSelectWeekday,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: mc.space12),
-          if (blocks.isEmpty)
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(mc.space12),
-              decoration: BoxDecoration(
-                color: mc.paper,
-                borderRadius: BorderRadius.circular(mc.radiusControl),
-                border: Border.all(color: mc.outline),
-              ),
-              child: Text(
-                'Chưa có tiết học hay việc tự thêm trong ngày này. Bấm "Thêm việc / học thêm" để lên lịch giờ và nhắc thông báo.',
-                style: mc.captionStyle.copyWith(color: mc.ink),
-              ),
-            )
-          else
-            Column(
-              children: blocks.map((DayScheduleBlock block) {
-                return Padding(
-                  padding: EdgeInsets.only(bottom: mc.space8),
-                  child: _ScheduleBlockTile(
-                    block: block,
-                    status: block.statusAt(now, selectedDate),
-                    onToggleDone: () =>
-                        viewModel.toggleBlockDone(block, selectedDate),
-                    onDelete: block.isFromTimetable
-                        ? null
-                        : () => viewModel.deleteDailyTodoTask(block.id),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('Lịch tuần của bạn', style: mc.sectionTitleStyle),
+                  Text(
+                    'Xem ngày đó học gì · Không tính Chuỗi',
+                    style: mc.captionStyle,
                   ),
-                );
-              }).toList(growable: false),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ScheduleBlockTile extends StatelessWidget {
-  const _ScheduleBlockTile({
-    required this.block,
-    required this.status,
-    required this.onToggleDone,
-    this.onDelete,
-  });
-
-  final DayScheduleBlock block;
-  final ScheduleBlockStatus status;
-  final VoidCallback onToggleDone;
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final MindClockTheme mc = context.mc;
-    final bool isDone = status == ScheduleBlockStatus.done;
-    final bool isOngoing = status == ScheduleBlockStatus.ongoing;
-    final bool isOverdue = status == ScheduleBlockStatus.overdue;
-
-    final Color accentColor = isDone
-        ? mc.primary
-        : (isOngoing
-            ? mc.sunrise
-            : (isOverdue ? mc.error : mc.inkMuted));
-
-    final String statusLabel = switch (status) {
-      ScheduleBlockStatus.done => 'Đã xong',
-      ScheduleBlockStatus.ongoing => 'Đang diễn ra',
-      ScheduleBlockStatus.overdue => 'Quá giờ',
-      ScheduleBlockStatus.upcoming => 'Sắp tới',
-    };
-
-    return Container(
-      key: ValueKey<String>('todo-block-${block.id}'),
-      padding: EdgeInsets.all(mc.space12),
-      decoration: BoxDecoration(
-        color: isDone ? mc.primarySoft : mc.paper,
-        borderRadius: BorderRadius.circular(mc.radiusControl),
-        border: Border.all(
-          color: isOngoing ? mc.sunrise : (isDone ? mc.primary : mc.outline),
-          width: isOngoing ? 1.5 : 1,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 4,
-            height: 44,
-            decoration: BoxDecoration(
-              color: accentColor,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          SizedBox(width: mc.space8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Wrap(
-                  spacing: mc.space8,
-                  runSpacing: mc.space4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      block.formattedTimeRange,
-                      style: mc.captionStyle.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: mc.ink,
+                ],
+              ),
+              Wrap(
+                spacing: mc.space8,
+                runSpacing: mc.space4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  if (widget.onOpenFullTimetable != null)
+                    MindClockPressable(
+                      key: const ValueKey<String>('today-edit-timetable-profile'),
+                      semanticLabel: 'Quét TKB tuần',
+                      onPressed: widget.onOpenFullTimetable,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: mc.space8,
+                          vertical: mc.space4,
+                        ),
+                        child: Text(
+                          'TKB tuần',
+                          style: mc.captionStyle.copyWith(
+                            color: mc.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
-                    Text(
-                      '${block.category.labelVi} · $statusLabel',
-                      style: mc.captionStyle.copyWith(color: accentColor),
-                    ),
-                  ],
-                ),
-                SizedBox(height: mc.space4),
-                Text(
-                  block.title,
-                  style: mc.bodyStrongStyle.copyWith(
-                    decoration:
-                        isDone ? TextDecoration.lineThrough : null,
+                  MindClockButton(
+                    key: const ValueKey<String>('today-add-daily-task-button'),
+                    label: _uploadingSchedule
+                        ? 'Đang đọc lịch...'
+                        : 'Up ảnh / Up file',
+                    icon: MindClockIconKind.calendar,
+                    variant: MindClockButtonVariant.secondary,
+                    expand: false,
+                    onPressed:
+                        _uploadingSchedule ? null : _handleUploadImageOrFile,
                   ),
-                ),
-                if (block.note.isNotEmpty) ...<Widget>[
-                  SizedBox(height: mc.space4),
-                  Text(block.note, style: mc.captionStyle),
                 ],
-              ],
+              ),
+            ],
+          ),
+          SizedBox(height: mc.space12),
+
+          // Dải T2..CN gọn 1 hàng
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: List<Widget>.generate(7, (int index) {
+                final int weekday = index + 1;
+                final bool isSelected = weekday == selectedWeekday;
+                final bool isToday = weekday == todayWeekday;
+                final String label = WeeklyTimetable.shortWeekdayLabel(weekday);
+                return Padding(
+                  padding: EdgeInsets.only(right: mc.space8),
+                  child: MindClockPressable(
+                    key: ValueKey<String>('weekday-picker-$weekday'),
+                    semanticLabel: WeeklyTimetable.weekdayLabel(weekday),
+                    selected: isSelected,
+                    onPressed: () => widget.onSelectWeekday(weekday),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: mc.space12,
+                        vertical: mc.space8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? mc.primary
+                            : (isToday ? mc.sunriseSoft : mc.paper),
+                        borderRadius: BorderRadius.circular(mc.radiusChip),
+                        border: Border.all(
+                          color: isSelected
+                              ? mc.primary
+                              : (isToday ? mc.sunrise : mc.outline),
+                        ),
+                      ),
+                      child: Text(
+                        label,
+                        style: mc.chipLabelStyle.copyWith(
+                          color: isSelected ? mc.onPrimary : mc.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
             ),
           ),
-          SizedBox(width: mc.space8),
-          Column(
-            mainAxisSize: MainAxisSize.min,
+          SizedBox(height: mc.space12),
+
+          // Ô thêm nhanh 1 dòng (gõ Enter là xong, không mở form 6 trường)
+          Row(
             children: <Widget>[
-              MindClockPressable(
-                key: ValueKey<String>('todo-toggle-${block.id}'),
-                selected: isDone,
-                semanticLabel:
-                    isDone ? 'Bỏ đánh dấu xong ${block.title}' : 'Đánh dấu Done ${block.title}',
-                onPressed: onToggleDone,
+              Expanded(
+                child: TextField(
+                  key: const ValueKey<String>('schedule-quick-input'),
+                  controller: _quickAddController,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submitQuickLine(),
+                  decoration: InputDecoration(
+                    hintText: 'Thêm nhanh: 07:00 Toán, 19:30 Học thêm Lý...',
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: mc.space12,
+                      vertical: mc.space8 + 2,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(mc.radiusControl),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: mc.space8),
+              IconButton.filled(
+                key: const ValueKey<String>('schedule-quick-add-btn'),
+                tooltip: 'Thêm việc',
+                onPressed: _submitQuickLine,
+                icon: const Icon(Icons.add_rounded, size: 20),
+              ),
+            ],
+          ),
+
+          if (_uploadFeedbackVi != null) ...<Widget>[
+            SizedBox(height: mc.space8),
+            MindClockNoticeBanner(
+              message: _uploadFeedbackVi!,
+              isWarm: false,
+            ),
+          ],
+
+          SizedBox(height: mc.space12),
+          if (blocks.isEmpty)
+            Text(
+              'Chưa có tiết học hay việc nào trong ${WeeklyTimetable.weekdayLabel(selectedWeekday)}. Bấm "Up ảnh / Up file" hoặc gõ nhanh 1 dòng ở trên.',
+              style: mc.captionStyle,
+            )
+          else
+            for (final DayScheduleBlock block in blocks)
+              Padding(
+                padding: EdgeInsets.only(bottom: mc.space8),
                 child: Container(
+                  key: ValueKey<String>('timeline-block-${block.id}'),
                   padding: EdgeInsets.symmetric(
                     horizontal: mc.space12,
                     vertical: mc.space8,
                   ),
                   decoration: BoxDecoration(
-                    color: isDone ? mc.primary : mc.surface,
-                    borderRadius: BorderRadius.circular(mc.radiusChip),
+                    color: block.isDone ? mc.primarySoft : mc.paper,
+                    borderRadius: BorderRadius.circular(mc.radiusControl),
                     border: Border.all(
-                      color: isDone ? mc.primary : mc.outline,
+                      color: block.isDone ? mc.primary : mc.outline,
                     ),
                   ),
-                  child: Text(
-                    isDone ? 'Done' : 'Xong',
-                    style: mc.chipLabelStyle.copyWith(
-                      color: isDone ? mc.onPrimary : mc.ink,
-                    ),
-                  ),
-                ),
-              ),
-              if (onDelete != null) ...<Widget>[
-                SizedBox(height: mc.space4),
-                MindClockPressable(
-                  key: ValueKey<String>('todo-delete-${block.id}'),
-                  semanticLabel: 'Xóa ${block.title}',
-                  onPressed: onDelete,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: mc.space8,
-                      vertical: mc.space4,
-                    ),
-                    child: Text(
-                      'Xóa',
-                      style: mc.captionStyle.copyWith(color: mc.error),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// BottomSheet thêm công việc / lịch học thêm / tự học trong ngày.
-Future<void> showAddDailyTaskSheet({
-  required BuildContext context,
-  required GuestWorkspaceViewModel viewModel,
-  required DateTime initialDate,
-}) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: context.mc.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(context.mc.radiusPaper),
-      ),
-    ),
-    builder: (BuildContext sheetContext) {
-      return _AddDailyTaskSheetBody(
-        viewModel: viewModel,
-        targetDate: initialDate,
-      );
-    },
-  );
-}
-
-class _AddDailyTaskSheetBody extends StatefulWidget {
-  const _AddDailyTaskSheetBody({
-    required this.viewModel,
-    required this.targetDate,
-  });
-
-  final GuestWorkspaceViewModel viewModel;
-  final DateTime targetDate;
-
-  @override
-  State<_AddDailyTaskSheetBody> createState() => _AddDailyTaskSheetBodyState();
-}
-
-class _AddDailyTaskSheetBodyState extends State<_AddDailyTaskSheetBody> {
-  final TextEditingController _titleController = TextEditingController();
-  final TextEditingController _noteController = TextEditingController();
-  DailyTodoCategory _category = DailyTodoCategory.extraClass;
-  String? _subjectCode;
-  int _startMinutes = 19 * 60 + 30;
-  int _durationMinutes = 60;
-  bool _remindOnTime = true;
-  String? _errorVi;
-
-  @override
-  void initState() {
-    super.initState();
-    final List<String> selected = widget.viewModel.profile.selectedSubjectCodes;
-    _subjectCode = selected.isNotEmpty ? selected.first : 'math';
-  }
-
-  @override
-  void dispose() {
-    _titleController.dispose();
-    _noteController.dispose();
-    super.dispose();
-  }
-
-  void _shiftStart(int delta) {
-    setState(() {
-      _startMinutes = ((_startMinutes + delta) % 1440 + 1440) % 1440;
-    });
-  }
-
-  Future<void> _submit() async {
-    final String title = _titleController.text.trim();
-    if (title.isEmpty) {
-      setState(() {
-        _errorVi = 'Nhập tên công việc hoặc buổi học thêm trước khi lưu.';
-      });
-      return;
-    }
-    await widget.viewModel.addDailyTodoTask(
-      title: title,
-      date: widget.targetDate,
-      startMinutes: _startMinutes,
-      durationMinutes: _durationMinutes,
-      subjectCode: _subjectCode,
-      category: _category,
-      remindOnTime: _remindOnTime,
-      note: _noteController.text,
-    );
-    if (!mounted) return;
-    Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final MindClockTheme mc = context.mc;
-    return Padding(
-      padding: EdgeInsets.only(
-        left: mc.space20,
-        right: mc.space20,
-        top: mc.space20,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + mc.space20,
-      ),
-      child: SingleChildScrollView(
-        key: const ValueKey<String>('todo-add-sheet'),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text('Thêm lịch việc trong ngày', style: mc.sectionTitleStyle),
-            SizedBox(height: mc.space4),
-            Text(
-              '${WeeklyTimetable.weekdayLabel(widget.targetDate.weekday)} · ${widget.targetDate.day.toString().padLeft(2, '0')}/${widget.targetDate.month.toString().padLeft(2, '0')}/${widget.targetDate.year}',
-              style: mc.captionStyle,
-            ),
-            SizedBox(height: mc.space12),
-            TextField(
-              key: const ValueKey<String>('todo-title-input'),
-              controller: _titleController,
-              decoration: InputDecoration(
-                labelText: 'Tên việc / lớp học thêm',
-                hintText: 'VD: Học thêm Toán thầy Minh, Làm 1 đề Hóa...',
-                filled: true,
-                fillColor: mc.paper,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(mc.radiusControl),
-                ),
-              ),
-            ),
-            SizedBox(height: mc.space12),
-            Text('Loại việc:', style: mc.bodyStrongStyle),
-            SizedBox(height: mc.space8),
-            Wrap(
-              spacing: mc.space8,
-              runSpacing: mc.space8,
-              children: <DailyTodoCategory>[
-                DailyTodoCategory.extraClass,
-                DailyTodoCategory.selfStudy,
-              ].map((DailyTodoCategory cat) {
-                final bool selected = _category == cat;
-                return MindClockPressable(
-                  key: ValueKey<String>('todo-cat-${cat.id}'),
-                  selected: selected,
-                  semanticLabel: cat.labelVi,
-                  onPressed: () => setState(() => _category = cat),
-                  child: _SheetChoiceChip(
-                    label: cat.labelVi,
-                    selected: selected,
-                  ),
-                );
-              }).toList(growable: false),
-            ),
-            SizedBox(height: mc.space12),
-            Text('Giờ bắt đầu & thời lượng:', style: mc.bodyStrongStyle),
-            SizedBox(height: mc.space8),
-            Container(
-              padding: EdgeInsets.all(mc.space12),
-              decoration: BoxDecoration(
-                color: mc.night,
-                borderRadius: BorderRadius.circular(mc.radiusControl),
-              ),
-              child: Column(
-                children: <Widget>[
-                  Text(
-                    '${formatMinutesClock(_startMinutes)} - ${formatMinutesClock(_startMinutes + _durationMinutes)}',
-                    style: mc.sectionTitleStyle.copyWith(color: mc.nightText),
-                  ),
-                  SizedBox(height: mc.space8),
-                  Wrap(
-                    spacing: mc.space8,
-                    runSpacing: mc.space8,
-                    alignment: WrapAlignment.center,
+                  child: Row(
                     children: <Widget>[
-                      _TimeDeltaChip(label: '-15p', onPressed: () => _shiftStart(-15)),
-                      _TimeDeltaChip(label: '+15p', onPressed: () => _shiftStart(15)),
-                      _TimeDeltaChip(label: '+1g', onPressed: () => _shiftStart(60)),
+                      Checkbox(
+                        key: ValueKey<String>('timeline-toggle-${block.id}'),
+                        value: block.isDone,
+                        onChanged: (_) => widget.viewModel
+                            .toggleBlockDone(block, widget.selectedDate),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              block.title,
+                              style: mc.bodyStrongStyle.copyWith(
+                                decoration: block.isDone
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
+                            Text(
+                              block.formattedStart,
+                              style: mc.captionStyle,
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!block.isFromTimetable)
+                        IconButton(
+                          key: ValueKey<String>('timeline-delete-${block.id}'),
+                          tooltip: 'Xoá việc này',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () =>
+                              widget.viewModel.deleteDailyTodoTask(block.id),
+                        ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            SizedBox(height: mc.space8),
-            Wrap(
-              spacing: mc.space8,
-              runSpacing: mc.space8,
-              children: const <int>[30, 45, 60, 90].map((int mins) {
-                return mins;
-              }).map((int mins) {
-                final bool selected = _durationMinutes == mins;
-                return MindClockPressable(
-                  key: ValueKey<String>('todo-dur-$mins'),
-                  selected: selected,
-                  semanticLabel: '$mins phút',
-                  onPressed: () => setState(() => _durationMinutes = mins),
-                  child: _SheetChoiceChip(
-                    label: '$mins phút',
-                    selected: selected,
-                  ),
-                );
-              }).toList(growable: false),
-            ),
-            SizedBox(height: mc.space12),
-            Text('Môn liên quan (tùy chọn):', style: mc.bodyStrongStyle),
-            SizedBox(height: mc.space8),
-            Wrap(
-              spacing: mc.space8,
-              runSpacing: mc.space8,
-              children: SubjectCatalog.allSubjects.take(6).map((SubjectInfo s) {
-                final bool selected = _subjectCode == s.code;
-                return MindClockPressable(
-                  selected: selected,
-                  semanticLabel: s.nameVi,
-                  onPressed: () => setState(() => _subjectCode = s.code),
-                  child: _SheetChoiceChip(
-                    label: s.nameVi,
-                    selected: selected,
-                  ),
-                );
-              }).toList(growable: false),
-            ),
-            SizedBox(height: mc.space12),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    'Thông báo nhắc khi tới giờ',
-                    style: mc.bodyStyle,
-                  ),
-                ),
-                MindClockPressable(
-                  key: const ValueKey<String>('todo-remind-toggle'),
-                  selected: _remindOnTime,
-                  semanticLabel: 'Thông báo nhắc khi tới giờ',
-                  onPressed: () => setState(() => _remindOnTime = !_remindOnTime),
-                  child: _SheetChoiceChip(
-                    label: _remindOnTime ? 'Đang bật' : 'Tắt',
-                    selected: _remindOnTime,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: mc.space12),
-            TextField(
-              controller: _noteController,
-              decoration: InputDecoration(
-                labelText: 'Ghi chú (tùy chọn)',
-                filled: true,
-                fillColor: mc.paper,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(mc.radiusControl),
                 ),
               ),
-            ),
-            if (_errorVi != null) ...<Widget>[
-              SizedBox(height: mc.space8),
-              MindClockNoticeBanner(message: _errorVi!),
-            ],
-            SizedBox(height: mc.space16),
-            MindClockButton(
-              key: const ValueKey<String>('todo-save-btn'),
-              label: 'Lưu việc vào lịch',
-              icon: MindClockIconKind.check,
-              onPressed: _submit,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Màn xem lịch trình ngày theo trục giờ Calendar 06:00–22:00 (phong cách Ảnh 1).
-Future<void> showDayCalendarTimelineSheet({
-  required BuildContext context,
-  required GuestWorkspaceViewModel viewModel,
-  required DateTime initialDate,
-  required DateTime now,
-  required ValueChanged<int> onWeekdayChanged,
-}) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: context.mc.night,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(context.mc.radiusPaper),
-      ),
-    ),
-    builder: (BuildContext sheetContext) {
-      return _CalendarDayTimelineSheet(
-        viewModel: viewModel,
-        initialDate: initialDate,
-        now: now,
-        onWeekdayChanged: onWeekdayChanged,
-      );
-    },
-  );
-}
-
-class _CalendarDayTimelineSheet extends StatefulWidget {
-  const _CalendarDayTimelineSheet({
-    required this.viewModel,
-    required this.initialDate,
-    required this.now,
-    required this.onWeekdayChanged,
-  });
-
-  final GuestWorkspaceViewModel viewModel;
-  final DateTime initialDate;
-  final DateTime now;
-  final ValueChanged<int> onWeekdayChanged;
-
-  @override
-  State<_CalendarDayTimelineSheet> createState() =>
-      _CalendarDayTimelineSheetState();
-}
-
-class _CalendarDayTimelineSheetState extends State<_CalendarDayTimelineSheet> {
-  late DateTime _selectedDate;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedDate = widget.initialDate;
-    widget.viewModel.addListener(_onChanged);
-  }
-
-  @override
-  void dispose() {
-    widget.viewModel.removeListener(_onChanged);
-    super.dispose();
-  }
-
-  void _onChanged() {
-    if (mounted) setState(() {});
-  }
-
-  void _pickWeekday(int weekday) {
-    final int delta = weekday - _selectedDate.weekday;
-    setState(() {
-      _selectedDate = _selectedDate.add(Duration(days: delta));
-    });
-    widget.onWeekdayChanged(weekday);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final MindClockTheme mc = context.mc;
-    final List<DayScheduleBlock> blocks =
-        widget.viewModel.timelineForDate(_selectedDate);
-    final int mondayOffset = _selectedDate.weekday - 1;
-    final DateTime monday = _selectedDate.subtract(Duration(days: mondayOffset));
-
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.86,
-        child: Column(
-          key: const ValueKey<String>('calendar-day-timeline-sheet'),
-          children: <Widget>[
-            Expanded(
-              child: CustomScrollView(
-                slivers: <Widget>[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.all(mc.space16),
-                      child: Wrap(
-                        spacing: mc.space12,
-                        runSpacing: mc.space8,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Text(
-                                'Tháng ${_selectedDate.month} · ${_selectedDate.year}',
-                                style: mc.sectionTitleStyle.copyWith(
-                                  color: mc.nightText,
-                                ),
-                              ),
-                              Text(
-                                '${WeeklyTimetable.weekdayLabel(_selectedDate.weekday)}, ${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}',
-                                style: mc.captionStyle.copyWith(
-                                  color: mc.sunrise,
-                                ),
-                              ),
-                            ],
-                          ),
-                          MindClockButton(
-                            key: const ValueKey<String>('calendar-timeline-add'),
-                            label: 'Thêm việc',
-                            icon: MindClockIconKind.plus,
-                            expand: false,
-                            onPressed: () => showAddDailyTaskSheet(
-                              context: context,
-                              viewModel: widget.viewModel,
-                              initialDate: _selectedDate,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Dải T2..CN giống header Calendar (Ảnh 1), cuộn ngang an toàn ở 320dp/200%
-                  SliverToBoxAdapter(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(horizontal: mc.space12),
-                      child: Row(
-                        children: List<Widget>.generate(7, (int idx) {
-                          final DateTime d = monday.add(Duration(days: idx));
-                          final bool isSel = d.weekday == _selectedDate.weekday;
-                          final String shortW = idx == 6 ? 'CN' : 'T${idx + 2}';
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: MindClockPressable(
-                              selected: isSel,
-                              semanticLabel: '$shortW ngày ${d.day}',
-                              onPressed: () => _pickWeekday(d.weekday),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(minWidth: 50),
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: mc.space8,
-                                    vertical: mc.space8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSel ? mc.primary : mc.nightSurface,
-                                    borderRadius:
-                                        BorderRadius.circular(mc.radiusControl),
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: <Widget>[
-                                      Text(
-                                        shortW,
-                                        style: mc.captionStyle.copyWith(
-                                          color: mc.nightText,
-                                        ),
-                                      ),
-                                      Text(
-                                        '${d.day}',
-                                        style: mc.bodyStrongStyle.copyWith(
-                                          color: mc.nightText,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(child: SizedBox(height: mc.space12)),
-                  // Trục giờ 06:00 -> 22:00
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: mc.space16),
-                    sliver: SliverList.builder(
-                      itemCount: 17, // 06:00 đến 22:00
-                      itemBuilder: (BuildContext ctx, int idx) {
-                        final int hour = 6 + idx;
-                        final int slotStart = hour * 60;
-                        final int slotEnd = (hour + 1) * 60;
-                        final List<DayScheduleBlock> hourBlocks = blocks
-                            .where(
-                              (DayScheduleBlock b) =>
-                                  b.startMinutes >= slotStart &&
-                                  b.startMinutes < slotEnd,
-                            )
-                            .toList(growable: false);
-
-                        return Container(
-                          padding: EdgeInsets.symmetric(vertical: mc.space8),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              top: BorderSide(color: mc.nightSurface, width: 1),
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(minWidth: 52),
-                                child: Text(
-                                  '${hour.toString().padLeft(2, '0')}:00',
-                                  style: mc.captionStyle.copyWith(
-                                    color: mc.nightText,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: mc.space8),
-                              Expanded(
-                                child: hourBlocks.isEmpty
-                                    ? const SizedBox(height: 28)
-                                    : Column(
-                                        children: hourBlocks.map(
-                                          (DayScheduleBlock b) {
-                                            final bool done = b.isDone;
-                                            return Container(
-                                              width: double.infinity,
-                                              margin: EdgeInsets.only(
-                                                bottom: mc.space4,
-                                              ),
-                                              padding: EdgeInsets.all(mc.space8),
-                                              decoration: BoxDecoration(
-                                                color: done
-                                                    ? mc.primary
-                                                    : mc.nightSurface,
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                  mc.radiusChip,
-                                                ),
-                                                border: Border(
-                                                  left: BorderSide(
-                                                    color: done
-                                                        ? mc.sunrise
-                                                        : mc.primary,
-                                                    width: 4,
-                                                  ),
-                                                ),
-                                              ),
-                                              child: Wrap(
-                                                spacing: mc.space8,
-                                                runSpacing: mc.space8,
-                                                alignment:
-                                                    WrapAlignment.spaceBetween,
-                                                crossAxisAlignment:
-                                                    WrapCrossAlignment.center,
-                                                children: <Widget>[
-                                                  Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: <Widget>[
-                                                      Text(
-                                                        '${b.formattedTimeRange} · ${b.category.labelVi}',
-                                                        style: mc.captionStyle
-                                                            .copyWith(
-                                                          color: mc.sunrise,
-                                                        ),
-                                                      ),
-                                                      Text(
-                                                        b.title,
-                                                        style: mc
-                                                            .bodyStrongStyle
-                                                            .copyWith(
-                                                          color: mc.nightText,
-                                                          decoration: done
-                                                              ? TextDecoration
-                                                                  .lineThrough
-                                                              : null,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  MindClockPressable(
-                                                    semanticLabel:
-                                                        'Đánh dấu Done ${b.title}',
-                                                    onPressed: () => widget
-                                                        .viewModel
-                                                        .toggleBlockDone(
-                                                      b,
-                                                      _selectedDate,
-                                                    ),
-                                                    child: Container(
-                                                      padding:
-                                                          EdgeInsets.symmetric(
-                                                        horizontal: mc.space8,
-                                                        vertical: mc.space4,
-                                                      ),
-                                                      decoration: BoxDecoration(
-                                                        color: done
-                                                            ? mc.sunrise
-                                                            : mc.night,
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(
-                                                          mc.radiusChip,
-                                                        ),
-                                                      ),
-                                                      child: Text(
-                                                        done ? 'Done' : 'Xong',
-                                                        style: mc.captionStyle
-                                                            .copyWith(
-                                                          color: done
-                                                              ? mc.ink
-                                                              : mc.nightText,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            );
-                                          },
-                                        ).toList(growable: false),
-                                      ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(mc.space16),
-              child: MindClockButton(
-                key: const ValueKey<String>('calendar-timeline-close'),
-                label: 'Đóng lịch ngày',
-                variant: MindClockButtonVariant.secondary,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SheetChoiceChip extends StatelessWidget {
-  const _SheetChoiceChip({
-    required this.label,
-    required this.selected,
-  });
-
-  final String label;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final MindClockTheme mc = context.mc;
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: mc.space12,
-        vertical: mc.space8,
-      ),
-      decoration: BoxDecoration(
-        color: selected ? mc.primarySoft : mc.paper,
-        borderRadius: BorderRadius.circular(mc.radiusChip),
-        border: Border.all(
-          color: selected ? mc.primary : mc.outline,
-          width: selected ? 1.5 : 1,
-        ),
-      ),
-      child: Text(label, style: mc.chipLabelStyle),
-    );
-  }
-}
-
-class _TimeDeltaChip extends StatelessWidget {
-  const _TimeDeltaChip({
-    required this.label,
-    required this.onPressed,
-  });
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final MindClockTheme mc = context.mc;
-    return MindClockPressable(
-      onPressed: onPressed,
-      semanticLabel: label,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: mc.space12,
-          vertical: mc.space8,
-        ),
-        decoration: BoxDecoration(
-          color: mc.nightSurface,
-          borderRadius: BorderRadius.circular(mc.radiusChip),
-          border: Border.all(color: mc.sunrise),
-        ),
-        child: Text(
-          label,
-          style: mc.chipLabelStyle.copyWith(color: mc.nightText),
-        ),
+        ],
       ),
     );
   }

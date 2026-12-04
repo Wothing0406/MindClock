@@ -1,5 +1,6 @@
 package com.mindclock.app
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -47,11 +48,16 @@ class AlarmRingService : Service() {
             ACTION_LOWER_VOLUME -> {
                 val alarmId = intent.getStringExtra(EXTRA_ALARM_ID) ?: currentAlarmId
                 handleStopSoundForQuestion(alarmId)
-                return START_NOT_STICKY
+                return START_STICKY
+            }
+            ACTION_RERING_IF_UNSOLVED -> {
+                val alarmId = intent.getStringExtra(EXTRA_ALARM_ID)
+                handleReringIfUnsolved(alarmId)
+                return START_STICKY
             }
             ACTION_START_RING -> {
                 startAlarmRinging(intent)
-                return START_NOT_STICKY
+                return START_STICKY
             }
             else -> {
                 stopPlaybackAndForeground()
@@ -59,6 +65,14 @@ class AlarmRingService : Service() {
                 return START_NOT_STICKY
             }
         }
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val active = NativeAlarmStore(this).getActiveRingPayload()
+        if (active != null && active.mode == NativeAlarmRecord.MODE_CHALLENGE) {
+            scheduleReringWatchdogStatic(this, active.alarmId, SWIPE_KILL_RERING_DELAY_MS)
+        }
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
@@ -123,6 +137,7 @@ class AlarmRingService : Service() {
     }
 
     private fun handleEmergencyStop(alarmId: String?) {
+        cancelReringWatchdogStatic(this)
         val store = NativeAlarmStore(this)
         store.setActiveRingPayload(null)
         store.setPendingRingLaunch(null)
@@ -137,22 +152,66 @@ class AlarmRingService : Service() {
     }
 
     /**
-     * Khi người dùng bấm `Mở câu`: dừng ngay âm thanh và rung cục bộ (`sound_stopped_review_active`)
-     * trước khi phát cảnh/mở câu trong Flutter; lượt học chưa hoàn thành nên chưa cấp thưởng.
+     * Chế độ Kỷ luật thép (`T130`): khi bấm `Mở câu hỏi`, dừng nhạc & rung cục bộ trong `02:00` (`125s`)
+     * nhưng giữ Foreground Service canh gác (`START_STICKY`) + đặt `AlarmManager.setAlarmClock` qua
+     * `AlarmFireReceiver`. Nếu vuốt tắt app (`onTaskRemoved`), chuông nổ lại sau `10s`; nếu hết `02:00`
+     * chưa giải xong, chuông nổ lại ngay lập tức.
      */
     private fun handleStopSoundForQuestion(alarmId: String?) {
         val store = NativeAlarmStore(this)
         val active = store.getActiveRingPayload()
+        val resolvedId = alarmId ?: active?.alarmId ?: "primary_morning"
+        stopSoundOnly()
+        stopVibrationOnly()
         if (active != null) {
-            store.setActiveRingPayload(active.markSoundStoppedForReview())
+            val updated = active.markSoundStoppedForReview()
+            store.setActiveRingPayload(updated)
+            if (active.mode == NativeAlarmRecord.MODE_CHALLENGE) {
+                scheduleReringWatchdogStatic(this, resolvedId, QUESTION_SOLVE_WINDOW_MS)
+                val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                manager?.notify(NOTIFICATION_ID, buildAlarmNotification(this, updated))
+                store.recordLocalAlarmEvent(
+                    alarmId = resolvedId,
+                    eventType = "sound_stopped_review_active",
+                    timestampMillis = System.currentTimeMillis(),
+                )
+                return
+            }
         }
         store.recordLocalAlarmEvent(
-            alarmId = alarmId ?: active?.alarmId ?: "unknown",
+            alarmId = resolvedId,
             eventType = "sound_stopped_review_active",
             timestampMillis = System.currentTimeMillis(),
         )
         stopPlaybackAndForeground()
         stopSelf()
+    }
+
+    private fun handleReringIfUnsolved(alarmId: String?) {
+        val store = NativeAlarmStore(this)
+        val active = store.getActiveRingPayload()
+        if (active == null) {
+            stopSelf()
+            return
+        }
+        if (!alarmId.isNullOrBlank() && active.alarmId != alarmId) {
+            stopSelf()
+            return
+        }
+        val record = store.getAlarm(active.alarmId)
+        val restartIntent = Intent(this, AlarmRingService::class.java).apply {
+            action = ACTION_START_RING
+            putExtra(EXTRA_ALARM_ID, active.alarmId)
+            putExtra(EXTRA_FORMATTED_TIME, active.formattedTime)
+            putExtra(EXTRA_MODE, active.mode)
+            putExtra(EXTRA_LABEL, active.label)
+            putExtra(EXTRA_SUBJECT_CODE, active.subjectCode)
+            putExtra(EXTRA_SOUND_ENABLED, record?.soundEnabled ?: true)
+            putExtra(EXTRA_VIBRATE_ENABLED, record?.vibrateEnabled ?: true)
+            putExtra(EXTRA_SOUND_OPTION, record?.soundOption ?: "gentle_dawn")
+            putExtra(EXTRA_CUSTOM_SOUND_PATH, record?.customSoundPath)
+        }
+        startAlarmRinging(restartIntent)
     }
 
     private fun startAlarmSound(soundOption: String, customSoundPath: String? = null) {
@@ -393,10 +452,70 @@ class AlarmRingService : Service() {
             return AlarmSoundTarget.SYSTEM_DEFAULT
         }
         const val NOTIFICATION_ID = 4109
+        const val QUESTION_SOLVE_WINDOW_MS = 125_000L
+        const val SWIPE_KILL_RERING_DELAY_MS = 10_000L
+
+        fun scheduleReringWatchdogStatic(
+            context: Context,
+            alarmId: String,
+            delayMs: Long,
+        ) {
+            val appCtx = context.applicationContext
+            val alarmManager = appCtx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val fireIntent = Intent(appCtx, AlarmFireReceiver::class.java).apply {
+                action = ACTION_RERING_IF_UNSOLVED
+                putExtra(EXTRA_ALARM_ID, alarmId)
+                putExtra(AlarmFireReceiver.EXTRA_IS_SNOOZE, true)
+            }
+            val firePi = PendingIntent.getBroadcast(
+                appCtx,
+                NOTIFICATION_ID + 7,
+                fireIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val showIntent = Intent(appCtx, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            val showPi = PendingIntent.getActivity(
+                appCtx,
+                NOTIFICATION_ID + 8,
+                showIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val triggerAt = System.currentTimeMillis() + delayMs.coerceAtLeast(3_000L)
+            try {
+                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, showPi), firePi)
+            } catch (_: Exception) {
+                try {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, firePi)
+                } catch (_: Exception) {
+                    alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, firePi)
+                }
+            }
+        }
+
+        fun cancelReringWatchdogStatic(context: Context) {
+            val appCtx = context.applicationContext
+            val alarmManager = appCtx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val fireIntent = Intent(appCtx, AlarmFireReceiver::class.java).apply {
+                action = ACTION_RERING_IF_UNSOLVED
+            }
+            val pi = PendingIntent.getBroadcast(
+                appCtx,
+                NOTIFICATION_ID + 7,
+                fireIntent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
+            if (pi != null) {
+                alarmManager.cancel(pi)
+                pi.cancel()
+            }
+        }
 
         const val ACTION_START_RING = "com.mindclock.app.action.START_RING"
         const val ACTION_STOP_SOUND_FOR_QUESTION = "com.mindclock.app.action.STOP_SOUND_FOR_QUESTION"
         const val ACTION_LOWER_VOLUME = "com.mindclock.app.action.LOWER_VOLUME"
+        const val ACTION_RERING_IF_UNSOLVED = "com.mindclock.app.action.RERING_IF_UNSOLVED"
         const val ACTION_EMERGENCY_STOP = "com.mindclock.app.action.EMERGENCY_STOP"
         const val ACTION_RING_STATE_CHANGED = "com.mindclock.app.action.RING_STATE_CHANGED"
 
@@ -465,11 +584,17 @@ class AlarmRingService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
 
-            val modeLabel = if (payload.mode == NativeAlarmRecord.MODE_CHALLENGE) {
-                "Chế độ thử thách"
+            val isChallenge = payload.mode == NativeAlarmRecord.MODE_CHALLENGE
+            val isReviewing = payload.ringState == RingPayloadRecord.STATE_SOUND_STOPPED_REVIEW_ACTIVE
+            val modeLabel = if (isChallenge && isReviewing) {
+                "Đang giải câu sáng (hạn 02:00) • Tắt app chuông nổ lại sau 10s"
+            } else if (isChallenge) {
+                "Báo thức Sáng Chính · Giải 1 câu giữ Chuỗi (+30 Xu)"
             } else {
-                "Chế độ thường"
+                "Báo thức phụ"
             }
+            val actionLabel = if (isChallenge) "Mở câu hỏi (+1 Chuỗi)" else "Tắt chuông"
+            val actionIntent = if (isChallenge) fullScreenPendingIntent else stopPendingIntent
 
             fun newBuilder(): Notification.Builder {
                 return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -490,8 +615,8 @@ class AlarmRingService : Service() {
                 .addAction(
                     Notification.Action.Builder(
                         null,
-                        context.getString(R.string.alarm_emergency_stop),
-                        stopPendingIntent,
+                        actionLabel,
+                        actionIntent,
                     ).build()
                 )
                 .build()
@@ -510,8 +635,8 @@ class AlarmRingService : Service() {
                 .addAction(
                     Notification.Action.Builder(
                         null,
-                        context.getString(R.string.alarm_emergency_stop),
-                        stopPendingIntent,
+                        actionLabel,
+                        actionIntent,
                     ).build()
                 )
                 .build()

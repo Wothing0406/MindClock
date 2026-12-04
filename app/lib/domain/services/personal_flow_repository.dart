@@ -43,6 +43,8 @@ abstract interface class PersonalFlowRepository {
     String? subjectCode,
     String mode = 'bank',
     String? difficulty,
+    String? gradeLevel,
+    List<String> excludeQuestionIds = const <String>[],
   });
 
   Future<StudySessionRecord> createOrSyncSession({

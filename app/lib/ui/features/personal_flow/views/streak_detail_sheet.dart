@@ -7,7 +7,6 @@ import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../view_models/personal_flow_view_model.dart';
-import 'daily_report_sheet.dart';
 
 Future<void> showStreakDetailSheet({
   required BuildContext context,
@@ -179,8 +178,8 @@ class _StreakDetailSheetState extends State<StreakDetailSheet> {
                                   ),
                                   Text(
                                     summary.todayCompleted
-                                        ? 'Hôm nay đã giữ nhịp thành công.'
-                                        : 'Hoàn thành 1 báo cáo ngày, phiên học 5p hoặc câu sáng để giữ streak hôm nay.',
+                                        ? 'Hôm nay đã giải Báo thức Sáng Chính — Chuỗi được giữ vững.'
+                                        : 'Giải câu hỏi Báo thức Sáng Chính mỗi sáng để +1 ngày Chuỗi, +EXP và +Xu.',
                                     style: mc.captionStyle,
                                   ),
                                 ],
@@ -198,35 +197,9 @@ class _StreakDetailSheetState extends State<StreakDetailSheet> {
                               accentWarm: summary.bestStreak > 0,
                             ),
                             MindClockStatusPill(
-                              label: 'Tổng ${summary.totalActiveDays} ngày',
-                            ),
-                            MindClockStatusPill(
-                              label: summary.todayReportSubmitted
-                                  ? 'Báo cáo hôm nay: Đã nộp'
-                                  : 'Báo cáo hôm nay: Chưa nộp',
-                              accentWarm: !summary.todayReportSubmitted,
+                              label: 'Tổng ${summary.totalActiveDays} sáng dậy chuẩn',
                             ),
                           ],
-                        ),
-                        SizedBox(height: mc.space12),
-                        MindClockButton(
-                          key: const ValueKey<String>(
-                              'streak-detail-open-report'),
-                          label: summary.todayReportSubmitted
-                              ? 'Xem / Sửa báo cáo hôm nay'
-                              : 'Hoàn thành báo cáo hôm nay',
-                          icon: MindClockIconKind.check,
-                          onPressed: () async {
-                            final DailyReportSubmitResult? res =
-                                await showDailyReportSheet(
-                              context: context,
-                              viewModel: vm,
-                              workspaceViewModel: widget.workspaceViewModel,
-                            );
-                            if (res != null) {
-                              widget.onReportSubmitted?.call();
-                            }
-                          },
                         ),
                       ],
                     ),

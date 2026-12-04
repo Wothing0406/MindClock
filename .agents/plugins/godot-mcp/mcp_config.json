@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "godot-mcp": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/bebabinlarsson-blip/Godot-MCP.git",
+        "godot-ai"
+      ],
+      "env": {
+        "GODOT_AI_ALLOW_HEADLESS": "1"
+      }
+    }
+  }
+}

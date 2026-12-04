@@ -1,26 +1,30 @@
 import 'dart:async';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/alarm_occurrence.dart';
+import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/study_focus_models.dart';
 import '../../../../domain/models/study_profile.dart';
-import '../../../../domain/models/subject_catalog.dart';
 import '../../../../domain/models/timetable.dart';
-import '../../../../domain/services/morning_question_selector.dart';
 import '../../../../domain/services/community_repository.dart';
+import '../../../../domain/services/media_picker_gateway.dart';
+import '../../../../domain/services/morning_question_selector.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
-import '../../study_focus/view_models/study_focus_view_model.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
+import '../../study_focus/view_models/study_focus_view_model.dart';
 import '../view_models/guest_workspace_view_model.dart';
 import 'day_schedule_timeline_card.dart';
 
-/// Màn hình `S04` Hôm nay (Dashboard cá nhân hóa đa môn & TKB tuần).
+/// Màn hình Tab `Báo thức` tối giản cho học sinh (`T129`):
+/// 1. Đồng hồ thực + **1 Báo thức Sáng Chính** (duy nhất Giữ Chuỗi + EXP + Xu).
+/// 2. **Báo thức Phụ** không giới hạn (thêm nhanh 2 giây, tắt 1 chạm, không tính Chuỗi).
+/// 3. **Lịch trình hằng tuần (`T2..CN`)** kèm nhập nhanh 1 dòng & `Up ảnh / Up file` tự bóc TKB.
 class TodayScreen extends StatefulWidget {
   const TodayScreen({
     super.key,
@@ -31,6 +35,7 @@ class TodayScreen extends StatefulWidget {
     this.personalViewModel,
     this.studyViewModel,
     this.communityRepository,
+    this.mediaPickerGateway,
     this.onOpenStudySpace,
     this.onOpenMorningQuestionPopup,
     this.onSelectTab,
@@ -44,6 +49,7 @@ class TodayScreen extends StatefulWidget {
   final PersonalFlowViewModel? personalViewModel;
   final StudyFocusViewModel? studyViewModel;
   final CommunityRepository? communityRepository;
+  final MediaPickerGateway? mediaPickerGateway;
   final VoidCallback? onOpenStudySpace;
   final VoidCallback? onOpenMorningQuestionPopup;
   final ValueChanged<int>? onSelectTab;
@@ -99,12 +105,195 @@ class _TodayScreenState extends State<TodayScreen> {
     final int minutes = diff.inMinutes % 60;
     final int seconds = diff.inSeconds % 60;
     if (hours > 0) {
-      return 'Còn $hours giờ $minutes phút $seconds giây';
+      return 'Còn $hours giờ $minutes phút';
     } else if (minutes > 0) {
       return 'Còn $minutes phút $seconds giây';
     } else {
       return 'Còn $seconds giây chuẩn bị reo!';
     }
+  }
+
+  Future<void> _showQuickSecondaryAlarmSheet(BuildContext context) async {
+    int hour = (_currentTime.hour + 1) % 24;
+    int minute = 0;
+    final Set<int> repeatDays = <int>{};
+    final TextEditingController labelCtrl = TextEditingController();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: context.mc.paper,
+      builder: (BuildContext sheetCtx) {
+        return StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setSheetState) {
+            final MindClockTheme mc = ctx.mc;
+            void step({int dh = 0, int dm = 0}) {
+              final int next =
+                  (((hour * 60 + minute) + dh * 60 + dm) % 1440 + 1440) % 1440;
+              setSheetState(() {
+                hour = next ~/ 60;
+                minute = next % 60;
+              });
+            }
+
+            final String hm =
+                '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                mc.space20,
+                mc.space16,
+                mc.space20,
+                MediaQuery.of(ctx).viewInsets.bottom + mc.space20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            'Thêm báo thức phụ (2 giây)',
+                            style: mc.sectionTitleStyle,
+                          ),
+                        ),
+                        const MindClockStatusPill(
+                          label: 'Không tính Chuỗi',
+                          accentWarm: false,
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: mc.space12),
+                    Wrap(
+                      spacing: mc.space8,
+                      runSpacing: mc.space8,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        MindClockPressable(
+                          key: const ValueKey<String>(
+                              'quick-secondary-time-tap'),
+                          onPressed: () async {
+                            final TimeOfDay? picked = await showTimePicker(
+                              context: ctx,
+                              initialTime: TimeOfDay(hour: hour, minute: minute),
+                            );
+                            if (picked != null) {
+                              setSheetState(() {
+                                hour = picked.hour;
+                                minute = picked.minute;
+                              });
+                            }
+                          },
+                          child: Text(
+                            hm,
+                            key: const ValueKey<String>(
+                                'quick-secondary-time-text'),
+                            style: mc.alarmHeroStyle.copyWith(color: mc.ink),
+                          ),
+                        ),
+                        Wrap(
+                          spacing: mc.space4,
+                          children: <Widget>[
+                            ActionChip(
+                              key: const ValueKey<String>(
+                                  'quick-sec-hour-minus'),
+                              label: const Text('-1g'),
+                              onPressed: () => step(dh: -1),
+                            ),
+                            ActionChip(
+                              key:
+                                  const ValueKey<String>('quick-sec-hour-plus'),
+                              label: const Text('+1g'),
+                              onPressed: () => step(dh: 1),
+                            ),
+                            ActionChip(
+                              key: const ValueKey<String>(
+                                  'quick-sec-min-minus-5'),
+                              label: const Text('-5p'),
+                              onPressed: () => step(dm: -5),
+                            ),
+                            ActionChip(
+                              key:
+                                  const ValueKey<String>('quick-sec-min-plus-5'),
+                              label: const Text('+5p'),
+                              onPressed: () => step(dm: 5),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: mc.space8),
+                    TextField(
+                      key: const ValueKey<String>('quick-secondary-label'),
+                      controller: labelCtrl,
+                      decoration: InputDecoration(
+                        hintText: 'Nhãn ngắn (VD: Đi học thêm, Nghỉ trưa...)',
+                        isDense: true,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(mc.radiusControl),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: mc.space8),
+                    Wrap(
+                      spacing: mc.space4,
+                      runSpacing: mc.space4,
+                      children: List<Widget>.generate(7, (int idx) {
+                        final int d = idx + 1;
+                        final bool sel = repeatDays.contains(d);
+                        return FilterChip(
+                          key: ValueKey<String>('quick-sec-day-$d'),
+                          label: Text(WeeklyTimetable.shortWeekdayLabel(d)),
+                          selected: sel,
+                          onSelected: (bool next) {
+                            setSheetState(() {
+                              if (next) {
+                                repeatDays.add(d);
+                              } else {
+                                repeatDays.remove(d);
+                              }
+                            });
+                          },
+                        );
+                      }),
+                    ),
+                    SizedBox(height: mc.space12),
+                    MindClockButton(
+                      key: const ValueKey<String>('quick-secondary-save'),
+                      label: 'Lưu báo thức phụ ($hm)',
+                      icon: MindClockIconKind.check,
+                      onPressed: () async {
+                        final List<int> sorted = repeatDays.toList()..sort();
+                        final String rawLabel = labelCtrl.text.trim();
+                        final AlarmConfig draft = AlarmConfig(
+                          id: 'sec_${DateTime.now().microsecondsSinceEpoch}',
+                          hour: hour,
+                          minute: minute,
+                          repeatWeekdays: sorted,
+                          enabled: true,
+                          mode: AlarmMode.normal,
+                          isExtraChallenge: false,
+                          subjectRule: AlarmSubjectRule.none,
+                          label: rawLabel.isNotEmpty ? rawLabel : 'Báo thức phụ',
+                        );
+                        await widget.viewModel.saveAlarm(draft);
+                        if (sheetCtx.mounted) {
+                          Navigator.of(sheetCtx).pop();
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -113,29 +302,48 @@ class _TodayScreenState extends State<TodayScreen> {
     final StudyProfile profile = widget.viewModel.profile;
     final List<AlarmConfig> alarms = widget.viewModel.alarms;
 
-    final int currentRealWeekday = DateTime.now().weekday;
-    final DaySchedule selectedDaySchedule =
-        widget.viewModel.timetable.dayFor(_selectedWeekday);
+    AlarmConfig? primaryAlarm;
+    final List<AlarmConfig> secondaryAlarms = <AlarmConfig>[];
+    for (final AlarmConfig a in alarms) {
+      if (primaryAlarm == null &&
+          a.mode == AlarmMode.challenge &&
+          !a.isExtraChallenge) {
+        primaryAlarm = a;
+      } else {
+        secondaryAlarms.add(a);
+      }
+    }
 
-    final AlarmConfig? activeAlarm = alarms.cast<AlarmConfig?>().firstWhere(
-          (AlarmConfig? a) => a?.enabled == true,
-          orElse: () => alarms.isNotEmpty ? alarms.first : null,
-        );
+    final AlarmConfig? nextEnabledAlarm = (primaryAlarm != null &&
+            primaryAlarm.enabled)
+        ? primaryAlarm
+        : alarms.cast<AlarmConfig?>().firstWhere(
+              (AlarmConfig? a) => a?.enabled == true,
+              orElse: () => primaryAlarm ?? (alarms.isNotEmpty ? alarms.first : null),
+            );
 
-    final MorningQuestionProposal? morningProposal = activeAlarm != null
+    final MorningQuestionProposal? morningProposal = primaryAlarm != null
         ? MorningQuestionSelector.resolveForAlarm(
-            alarm: activeAlarm,
+            alarm: primaryAlarm,
             profile: profile,
             timetable: widget.viewModel.timetable,
             weekday: _selectedWeekday,
           )
         : null;
 
+    final int currentStreak = widget.personalViewModel?.progressSummary.streak ??
+        (widget.viewModel.hasCompletedAlarmToday ? 1 : 0);
+    final CafeEconomyState econ = widget.viewModel.cafeEconomy;
+    final int cafeCoins = econ.cafeCoins;
+    final int stars = econ.stars;
+    final int breakTickets = econ.breakTickets;
+
     return SingleChildScrollView(
       padding: EdgeInsets.all(mc.space20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // Header gọn: Avatar + Báo thức + Chuỗi & Ví Chung (Xu / Sao / Vé Phá Chuông tối đa 1/1)
           Wrap(
             spacing: mc.space8,
             runSpacing: mc.space8,
@@ -149,18 +357,60 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
               Text(AppStrings.navToday, style: mc.screenTitleStyle),
               MindClockStatusPill(
-                label:
-                    '${profile.alias.isNotEmpty ? profile.alias : "Học sinh"} · ${profile.gradeLevel ?? "Lớp 11"}',
+                key: const ValueKey<String>('today-header-streak-pill'),
+                label: 'Chuỗi $currentStreak ngày',
                 accentWarm: true,
               ),
-              if (widget.personalViewModel?.isDebugFixture == true)
-                const MindClockStatusPill(
-                  label: AppStrings.debugFixtureLabel,
+              MindClockStatusPill(
+                key: const ValueKey<String>('today-header-coins-pill'),
+                label: '$cafeCoins Xu',
+                accentWarm: false,
+              ),
+              if (stars > 0)
+                MindClockStatusPill(
+                  key: const ValueKey<String>('today-header-stars-pill'),
+                  label: '$stars Sao',
                   accentWarm: true,
+                ),
+              MindClockStatusPill(
+                key: const ValueKey<String>('today-header-break-ticket-pill'),
+                label:
+                    'Vé Phá Chuông $breakTickets/${CafeEconomyState.maxBreakTickets}',
+                accentWarm: breakTickets > 0,
+              ),
+              if (breakTickets < CafeEconomyState.maxBreakTickets)
+                ActionChip(
+                  key: const ValueKey<String>('today-buy-break-ticket'),
+                  label: const Text(
+                    'Mua Vé Phá Chuông (100 Xu · tối đa 1/1)',
+                  ),
+                  onPressed: () async {
+                    final String? err =
+                        await widget.viewModel.buyBreakTicketWithCoins();
+                    if (err == null) {
+                      final Map<String, dynamic>? remoteWallet = await widget
+                          .personalViewModel
+                          ?.buyRemoteBreakTicketIfSignedIn();
+                      if (remoteWallet != null && mounted) {
+                        await widget.viewModel
+                            .applyRemoteWalletSnapshot(remoteWallet);
+                      }
+                    }
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          err ??
+                              'Đã mua 1 Vé Phá Chuông dự phòng (tối đa giữ 1/1 vé trong túi).',
+                        ),
+                      ),
+                    );
+                  },
                 ),
             ],
           ),
-          // 0. Khung đồng hồ thời gian thực (Realtime Clock Hero - đồng bộ trang vở sáng)
+
+          // Đồng hồ thời gian thực gọn sạch
           Container(
             width: double.infinity,
             margin: EdgeInsets.only(top: mc.space12, bottom: mc.space12),
@@ -170,131 +420,82 @@ class _TodayScreenState extends State<TodayScreen> {
               borderRadius: BorderRadius.circular(mc.radiusCard),
               border: Border.all(color: mc.outline),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: <Widget>[
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: mc.space8,
-                  runSpacing: mc.space8,
-                  children: <Widget>[
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: <Widget>[
-                          Text(
-                            '${_currentTime.hour.toString().padLeft(2, '0')}:${_currentTime.minute.toString().padLeft(2, '0')}',
-                            key: const ValueKey<String>(
-                                'today-realtime-clock-hm'),
-                            style: mc.alarmHeroStyle.copyWith(
-                              fontSize: 32,
-                              letterSpacing: -1,
-                              color: mc.ink,
-                            ),
-                          ),
-                          SizedBox(width: mc.space4),
-                          Text(
-                            ':${_currentTime.second.toString().padLeft(2, '0')}',
-                            key: const ValueKey<String>(
-                                'today-realtime-clock-sec'),
-                            style: mc.alarmHeroStyle.copyWith(
-                              fontSize: 20,
-                              color: mc.primary,
-                            ),
-                          ),
-                        ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Thời gian thực',
+                        style: mc.captionStyle.copyWith(color: mc.inkMuted),
                       ),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: mc.primarySoft,
-                          borderRadius: BorderRadius.circular(mc.radiusChip),
-                          border: Border.all(
-                              color: mc.primary.withValues(alpha: 0.3)),
-                        ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
                           children: <Widget>[
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: mc.primary,
-                                shape: BoxShape.circle,
+                            Text(
+                              '${_currentTime.hour.toString().padLeft(2, '0')}:${_currentTime.minute.toString().padLeft(2, '0')}',
+                              key: const ValueKey<String>(
+                                  'today-realtime-clock-hm'),
+                              style: mc.alarmHeroStyle.copyWith(
+                                fontSize: 32,
+                                letterSpacing: -1,
+                                color: mc.ink,
                               ),
                             ),
-                            const SizedBox(width: 6),
+                            SizedBox(width: mc.space4),
                             Text(
-                              'Thời gian thực',
-                              style:
-                                  mc.captionStyle.copyWith(color: mc.primary),
+                              ':${_currentTime.second.toString().padLeft(2, '0')}',
+                              key: const ValueKey<String>(
+                                  'today-realtime-clock-sec'),
+                              style: mc.alarmHeroStyle.copyWith(
+                                fontSize: 18,
+                                color: mc.primary,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: mc.space4),
-                Text(
-                  '${WeeklyTimetable.weekdayLabel(_currentTime.weekday)}, ngày ${_currentTime.day.toString().padLeft(2, '0')}/${_currentTime.month.toString().padLeft(2, '0')}/${_currentTime.year}',
-                  style: mc.bodyStyle.copyWith(color: mc.inkMuted),
-                ),
-                SizedBox(height: mc.space12),
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(
-                      horizontal: mc.space12, vertical: mc.space8),
-                  decoration: BoxDecoration(
-                    color: mc.sunriseSoft,
-                    borderRadius: BorderRadius.circular(mc.radiusControl),
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      MindClockIcon(
-                        MindClockIconKind.bell,
-                        color: mc.primary,
-                        size: 18,
+                      Text(
+                        '${WeeklyTimetable.weekdayLabel(_currentTime.weekday)}, ${_currentTime.day.toString().padLeft(2, '0')}/${_currentTime.month.toString().padLeft(2, '0')}',
+                        style: mc.captionStyle.copyWith(color: mc.inkMuted),
                       ),
-                      SizedBox(width: mc.space8),
-                      Expanded(
-                        child: Text(
-                          activeAlarm != null && activeAlarm.enabled
-                              ? '${_formatAlarmCountdown(activeAlarm, _currentTime)} · Chuông ${activeAlarm.formattedTime}'
-                              : 'Báo thức đang tắt · Chạm thẻ bên dưới để bật giờ dậy',
-                          style: mc.captionStyle.copyWith(
-                            color: mc.ink,
-                            fontWeight: FontWeight.w600,
+                      if (nextEnabledAlarm != null && nextEnabledAlarm.enabled)
+                        Padding(
+                          padding: EdgeInsets.only(top: mc.space4),
+                          child: Text(
+                            '${_formatAlarmCountdown(nextEnabledAlarm, _currentTime)} (${nextEnabledAlarm.formattedTime})',
+                            style: mc.captionStyle.copyWith(
+                              color: mc.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
+                _buildCompactCafeShortcut(mc),
               ],
             ),
           ),
+
           if (widget.lastActionBanner != null) ...<Widget>[
-            SizedBox(height: mc.space12),
             MindClockNoticeBanner(
               message: widget.lastActionBanner!,
               isWarm: false,
             ),
-          ],
-          if (widget.viewModel.needsOsPermissions) ...<Widget>[
             SizedBox(height: mc.space12),
+          ],
+
+          if (widget.viewModel.needsOsPermissions) ...<Widget>[
             Container(
               width: double.infinity,
+              margin: EdgeInsets.only(bottom: mc.space12),
               padding: EdgeInsets.all(mc.space12),
               decoration: BoxDecoration(
                 color: mc.sunriseSoft,
@@ -311,7 +512,7 @@ class _TodayScreenState extends State<TodayScreen> {
                   SizedBox(width: mc.space8),
                   Expanded(
                     child: Text(
-                      'Cần cấp quyền hệ thống để chuông reo đúng giờ.',
+                      'Cấp quyền hệ thống để chuông reo trên màn khóa.',
                       style: mc.captionStyle.copyWith(
                         color: mc.ink,
                         fontWeight: FontWeight.w600,
@@ -344,219 +545,20 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ),
           ],
-          if (widget.viewModel.scheduleChangedSinceAlarmSave &&
-              alarms.isNotEmpty) ...<Widget>[
-            SizedBox(height: mc.space12),
-            const MindClockNoticeBanner(
-              message: AppStrings.wakeScheduleChangedNotice,
-            ),
-          ],
-          SizedBox(height: mc.space12),
-          // Nút nhanh nhảy sang Game Cafe khi đang có hoặc muốn mở phiên Đốt Giờ
-          _buildCafeBurnClockBanner(mc),
-          SizedBox(height: mc.space16),
-          // 1. DANH SÁCH BÁO THỨC ĐẶT NGAY ĐẦU MÀN BÁO THỨC (không chôn dưới 4 thẻ phụ)
-          Text('Chuông báo thức của bạn', style: mc.sectionTitleStyle),
-          SizedBox(height: mc.space8),
-          _buildAlarmsSection(mc, alarms, activeAlarm, morningProposal),
+
+          // 1. BÁO THỨC SÁNG CHÍNH (1 CHUÔNG DUY NHẤT GIỮ CHUỖI · +EXP · +XU)
+          _buildPrimaryAlarmSection(mc, primaryAlarm, morningProposal),
           SizedBox(height: mc.space16),
 
-          // 2. Dải chọn ngày trong tuần (TKB 7 ngày)
-          Text('Thời khóa biểu & Chuẩn bị bài', style: mc.sectionTitleStyle),
-          SizedBox(height: mc.space8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: List<Widget>.generate(7, (int index) {
-                final int weekday = index + 1;
-                final bool isSelected = weekday == _selectedWeekday;
-                final bool isToday = weekday == currentRealWeekday;
-                final String label = WeeklyTimetable.shortWeekdayLabel(weekday);
-                return Padding(
-                  padding: EdgeInsets.only(right: mc.space8),
-                  child: MindClockPressable(
-                    key: ValueKey<String>('weekday-picker-$weekday'),
-                    semanticLabel: WeeklyTimetable.weekdayLabel(weekday),
-                    selected: isSelected,
-                    onPressed: () => setState(() => _selectedWeekday = weekday),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: mc.space12,
-                        vertical: mc.space8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? mc.primary
-                            : (isToday ? mc.sunriseSoft : mc.surface),
-                        borderRadius: BorderRadius.circular(mc.radiusChip),
-                        border: Border.all(
-                          color: isSelected
-                              ? mc.primary
-                              : (isToday ? mc.sunrise : mc.outline),
-                          width: isSelected || isToday ? 1.5 : 1.0,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            label,
-                            style: mc.chipLabelStyle.copyWith(
-                              color: isSelected
-                                  ? mc.onPrimary
-                                  : (isToday ? mc.ink : mc.bodyStyle.color),
-                              fontWeight: isSelected || isToday
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                          if (isToday)
-                            Container(
-                              margin: const EdgeInsets.only(top: 2),
-                              width: 4,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: isSelected ? mc.onPrimary : mc.sunrise,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ),
-          SizedBox(height: mc.space12),
+          // 2. BÁO THỨC PHỤ (KHÔNG GIỚI HẠN, TẠO 2 GIÂY, KHÔNG TÍNH CHUỖI)
+          _buildSecondaryAlarmsSection(context, mc, secondaryAlarms),
+          SizedBox(height: mc.space16),
 
-          // 2. Thẻ chi tiết tiết học & Chuẩn bị bài của ngày được chọn
-          MindClockCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Wrap(
-                  spacing: mc.space8,
-                  runSpacing: mc.space8,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      WeeklyTimetable.weekdayLabel(_selectedWeekday),
-                      style: mc.sectionTitleStyle,
-                    ),
-                    if (_selectedWeekday == currentRealWeekday)
-                      const MindClockStatusPill(
-                        label: 'Hôm nay',
-                        accentWarm: true,
-                      ),
-                  ],
-                ),
-                SizedBox(height: mc.space8),
-                if (profile.alarmOnlyMode)
-                  Text(
-                    'Đang ở chế độ Chỉ báo thức. Bạn có thể bổ sung lớp và môn bất kỳ lúc nào.',
-                    style: mc.bodyStyle,
-                  )
-                else ...<Widget>[
-                  Text(
-                    'Lớp: ${profile.gradeLevel ?? "Chưa chọn"} · Mục tiêu: '
-                    '${profile.goalLabel.isEmpty ? "Chưa đặt" : profile.goalLabel}',
-                    style: mc.bodyStyle,
-                  ),
-                  SizedBox(height: mc.space4),
-                  Text(
-                    profile.selectedSubjectCodes.isEmpty
-                        ? 'Môn học: Chưa chọn môn'
-                        : 'Môn học: ${profile.selectedSubjectCodes.map(SubjectCatalog.nameFor).join(", ")}',
-                    style: mc.captionStyle,
-                  ),
-                  SizedBox(height: mc.space8),
-                ],
-                if (selectedDaySchedule.isRestDay)
-                  Text(
-                    'Ngày nghỉ: Không có lịch học cố định. Bạn có thể tự học hoặc dành thời gian phục hồi năng lượng.',
-                    style: mc.bodyStyle,
-                  )
-                else if (selectedDaySchedule.entries.isEmpty)
-                  Text(
-                    'Chưa có lịch học trên lớp cho ngày này. Bạn có thể tự học hoặc tạo phiên tập trung.',
-                    style: mc.bodyStyle,
-                  )
-                else
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: selectedDaySchedule.sortedEntries
-                        .map((TimetableEntry entry) {
-                      return Padding(
-                        padding: EdgeInsets.symmetric(vertical: mc.space4),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Container(
-                              width: 52,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: mc.primarySoft,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                entry.formattedStartTime,
-                                textAlign: TextAlign.center,
-                                style: mc.captionStyle.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: mc.ink,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: mc.space8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    SubjectCatalog.nameFor(entry.subjectCode),
-                                    style: mc.bodyStyle.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  if (entry.note.isNotEmpty)
-                                    Text(
-                                      entry.note,
-                                      style: mc.captionStyle.copyWith(
-                                        color: mc.ink,
-                                      ),
-                                    )
-                                  else
-                                    Text(
-                                      'Ôn nhanh công thức & bài tập trước giờ vào lớp',
-                                      style: mc.captionStyle,
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                SizedBox(height: mc.space12),
-                MindClockButton(
-                  key: const ValueKey<String>('today-edit-timetable-profile'),
-                  label: 'Sửa thời khóa biểu 7 ngày & hồ sơ',
-                  icon: MindClockIconKind.calendar,
-                  variant: MindClockButtonVariant.subtle,
-                  onPressed: widget.onOpenTimetableAndProfile,
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: mc.space12),
+          // 3. LỊCH TRÌNH HẰNG TUẦN (T2..CN + UP ẢNH / UP FILE TỰ BÓC TKB, KHÔNG TÍNH CHUỖI)
           DayScheduleTimelineCard(
             viewModel: widget.viewModel,
+            personalViewModel: widget.personalViewModel,
+            mediaPickerGateway: widget.mediaPickerGateway,
             selectedDate: _currentTime.add(
               Duration(days: _selectedWeekday - _currentTime.weekday),
             ),
@@ -564,6 +566,7 @@ class _TodayScreenState extends State<TodayScreen> {
             onSelectWeekday: (int weekday) {
               setState(() => _selectedWeekday = weekday);
             },
+            onOpenFullTimetable: widget.onOpenTimetableAndProfile,
           ),
           const SizedBox(height: 64),
         ],
@@ -571,8 +574,8 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
-  Widget _buildCafeBurnClockBanner(MindClockTheme mc) {
-    Widget renderBanner() {
+  Widget _buildCompactCafeShortcut(MindClockTheme mc) {
+    Widget buildChip() {
       final StudyFocusSessionSnapshot? activeStudy =
           widget.studyViewModel?.activeSnapshot;
       final bool ongoing = activeStudy != null && activeStudy.status.isOngoing;
@@ -581,81 +584,81 @@ class _TodayScreenState extends State<TodayScreen> {
           '${(secs ~/ 60).toString().padLeft(2, '0')}:${(secs % 60).toString().padLeft(2, '0')}';
       return MindClockPressable(
         key: const ValueKey<String>('today-dir-cafe'),
-        semanticLabel: 'Mở Game Cafe Đốt Giờ',
+        semanticLabel: 'Mở Game Cafe',
         onPressed: widget.onSelectTab != null
             ? () => widget.onSelectTab!(1)
             : widget.onOpenStudySpace,
         child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(mc.space12),
-          decoration: BoxDecoration(
-            color: ongoing ? mc.sunriseSoft : mc.surface,
-            borderRadius: BorderRadius.circular(mc.radiusControl),
-            border: Border.all(color: ongoing ? mc.sunrise : mc.outline),
+          padding: EdgeInsets.symmetric(
+            horizontal: mc.space12,
+            vertical: mc.space8,
           ),
-          child: Row(
+          decoration: BoxDecoration(
+            color: ongoing ? mc.sunriseSoft : mc.primarySoft,
+            borderRadius: BorderRadius.circular(mc.radiusControl),
+            border: Border.all(color: ongoing ? mc.sunrise : mc.primary),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               MindClockIcon(
                 MindClockIconKind.book,
                 color: mc.primary,
                 size: 20,
               ),
-              SizedBox(width: mc.space8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      ongoing
-                          ? 'Đang đốt giờ tại Game Cafe · $mmss'
-                          : 'Vào Game Cafe ngồi bàn đốt giờ (+Xu)',
-                      style: mc.bodyStrongStyle,
-                    ),
-                    Text(
-                      ongoing
-                          ? '${activeStudy.taskTitle} · Chạm để quay lại bàn học'
-                          : 'Đặt đồng hồ tập trung nhận Xu gọi nước & vượt ải Boss',
-                      style: mc.captionStyle,
-                    ),
-                  ],
-                ),
+              SizedBox(height: mc.space4),
+              Text(
+                ongoing ? 'Đang đốt giờ $mmss' : 'Vào Cafe',
+                style: mc.chipLabelStyle.copyWith(color: mc.ink),
               ),
             ],
           ),
         ),
       );
     }
+
     if (widget.studyViewModel != null) {
       return ListenableBuilder(
         listenable: widget.studyViewModel!,
-        builder: (_, __) => renderBanner(),
+        builder: (_, __) => buildChip(),
       );
     }
-    return renderBanner();
+    return buildChip();
   }
 
-  Widget _buildAlarmsSection(
+  Widget _buildPrimaryAlarmSection(
     MindClockTheme mc,
-    List<AlarmConfig> alarms,
-    AlarmConfig? activeAlarm,
-    MorningQuestionProposal? morningProposal,
+    AlarmConfig? primary,
+    MorningQuestionProposal? proposal,
   ) {
-    if (alarms.isEmpty) {
+    if (primary == null) {
       return MindClockCard(
+        key: const ValueKey<String>('today-primary-alarm-card'),
         highlighted: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Chưa có báo thức nào', style: mc.sectionTitleStyle),
+            Wrap(
+              spacing: mc.space8,
+              runSpacing: mc.space4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                Text('Báo thức Sáng Chính', style: mc.sectionTitleStyle),
+                const MindClockStatusPill(
+                  label: 'Giữ Chuỗi · +EXP · +30 Xu',
+                  accentWarm: true,
+                ),
+              ],
+            ),
             SizedBox(height: mc.space8),
             Text(
-              'Đặt giờ báo thức và xem gợi ý giờ dậy phù hợp với thời khóa biểu hôm nay.',
+              'Đặt 1 giờ dậy sáng cố định. Giải xong 1 câu THPT khi chuông reo để giữ Chuỗi ngày và nhận thưởng.',
               style: mc.bodyStyle,
             ),
             SizedBox(height: mc.space12),
             MindClockButton(
               key: const ValueKey<String>('today-add-first-alarm'),
-              label: 'Đặt báo thức đầu tiên',
+              label: 'Đặt Báo thức Sáng Chính',
               icon: MindClockIconKind.bell,
               onPressed: widget.onCreateAlarm,
             ),
@@ -663,221 +666,239 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        if (morningProposal != null && activeAlarm != null) ...<Widget>[
-          Builder(
-            builder: (BuildContext context) {
-              final AlarmOccurrenceRecord? todayOcc =
-                  widget.viewModel.occurrenceForToday(activeAlarm.id);
-              final String occLabel =
-                  todayOcc?.dashboardStatusLabelVi ?? 'Đang chờ';
-              final bool isDone =
-                  todayOcc?.state == AlarmOccurrenceState.completed;
-              final bool isWaitingAnswer =
-                  todayOcc?.isWaitingQuestion ?? false;
-              final bool isEndedWithoutReward =
-                  todayOcc?.state == AlarmOccurrenceState.skipped ||
-                      todayOcc?.state == AlarmOccurrenceState.dismissed;
-              return MindClockCard(
-                key: const ValueKey<String>('today-morning-occurrence-card'),
-                highlighted: isWaitingAnswer,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Wrap(
-                      spacing: mc.space8,
-                      runSpacing: mc.space8,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: <Widget>[
-                        Text('Câu hỏi buổi sáng', style: mc.sectionTitleStyle),
-                        MindClockStatusPill(
-                          key: const ValueKey<String>(
-                            'today-morning-occurrence-status',
-                          ),
-                          label: occLabel,
-                          accentWarm: isWaitingAnswer ||
-                              (todayOcc?.hasSyncError ?? false),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: mc.space8),
-                    Text(
-                      '${morningProposal.subjectNameVi} · ${morningProposal.topicNameVi}',
-                      style: mc.bodyStyle.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    SizedBox(height: mc.space4),
-                    Text(
-                      isDone
-                          ? 'Bạn đã hoàn thành câu sáng hôm nay. Không cần làm lại.'
-                          : isEndedWithoutReward
-                              ? 'Lượt chuông hôm nay đã khép lại ($occLabel).'
-                              : isWaitingAnswer
-                                  ? (todayOcc?.hasSyncError == true
-                                      ? 'Bài làm chưa đồng bộ được. Mở lại để gửi tiếp mà không mất lượt.'
-                                      : 'Câu sáng đang mở. Chạm bên dưới để hoàn thành.')
-                                  : 'Hiện câu hỏi ngay khi chuông ${activeAlarm.formattedTime} reo.',
-                      style: mc.captionStyle.copyWith(color: mc.ink),
-                    ),
-                    if (isWaitingAnswer &&
-                        (widget.onOpenMorningQuestionPopup != null ||
-                            widget.onSelectTab != null)) ...<Widget>[
-                      SizedBox(height: mc.space12),
-                      MindClockButton(
-                        key: const ValueKey<String>(
-                          'today-resume-morning-question',
-                        ),
-                        label: 'Tiếp tục câu hỏi buổi sáng',
-                        icon: MindClockIconKind.book,
-                        onPressed: widget.onOpenMorningQuestionPopup ??
-                            () => widget.onSelectTab!(0),
-                      ),
-                    ],
-                  ],
-                ),
-              );
-            },
+
+    final AlarmOccurrenceRecord? todayOcc =
+        widget.viewModel.occurrenceForToday(primary.id);
+    final bool isDone = todayOcc?.state == AlarmOccurrenceState.completed ||
+        widget.viewModel.hasCompletedAlarmToday;
+    final bool isWaitingAnswer = todayOcc?.isWaitingQuestion ?? false;
+    final String repeatText = primary.repeatWeekdays.isEmpty
+        ? 'Một lần'
+        : primary.repeatWeekdays.map(WeeklyTimetable.shortWeekdayLabel).join(', ');
+    final String subjectText = proposal != null
+        ? '${proposal.subjectNameVi} · ${proposal.topicNameVi}'
+        : widget.viewModel.explainAlarmModeAndSubject(primary);
+
+    return MindClockCard(
+      key: const ValueKey<String>('today-primary-alarm-card'),
+      highlighted: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: mc.space8,
+            runSpacing: mc.space4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text('Báo thức Sáng Chính', style: mc.sectionTitleStyle),
+              MindClockStatusPill(
+                key: const ValueKey<String>('today-morning-occurrence-status'),
+                label: isDone
+                    ? 'Đã hoàn thành hôm nay · +1 Chuỗi'
+                    : (isWaitingAnswer
+                        ? 'Đang mở câu sáng'
+                        : 'Giữ Chuỗi · +EXP · +30 Xu'),
+                accentWarm: !isDone,
+              ),
+            ],
+          ),
+          SizedBox(height: mc.space8),
+          Wrap(
+            spacing: mc.space12,
+            runSpacing: mc.space8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                primary.formattedTime,
+                key: ValueKey<String>('alarm-card-time-${primary.id}'),
+                style: mc.alarmHeroStyle.copyWith(color: mc.ink),
+              ),
+              MindClockStatusPill(
+                key: ValueKey<String>('alarm-os-status-${primary.id}'),
+                label: widget.viewModel.statusLabelForAlarm(primary),
+                accentWarm: !widget.viewModel.isOsBridgeConnected ||
+                    primary.syncStatus != AlarmSyncStatus.scheduledReady ||
+                    !widget.viewModel.permissionSnapshot.allGranted,
+              ),
+            ],
+          ),
+          SizedBox(height: mc.space4),
+          Text(
+            '$repeatText · $subjectText',
+            style: mc.captionStyle.copyWith(
+              color: mc.primary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           SizedBox(height: mc.space12),
-        ],
-        ...alarms.map((AlarmConfig alarm) {
-          final String statusText = widget.viewModel.statusLabelForAlarm(alarm);
-          final String repeatText = alarm.repeatWeekdays.isEmpty
-              ? 'Một lần'
-              : alarm.repeatWeekdays
-                  .map(WeeklyTimetable.shortWeekdayLabel)
-                  .join(', ');
-          return Padding(
-            padding: EdgeInsets.only(bottom: mc.space12),
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(mc.space16),
-              decoration: BoxDecoration(
-                color: mc.surface,
-                borderRadius: BorderRadius.circular(mc.radiusCard),
-                border: Border.all(
-                  color: alarm.enabled ? mc.primary : mc.outline,
-                  width: alarm.enabled ? 1.5 : 1,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Wrap(
-                    spacing: mc.space8,
-                    runSpacing: mc.space8,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      Text(
-                        alarm.formattedTime,
-                        key: ValueKey<String>('alarm-card-time-${alarm.id}'),
-                        style: mc.alarmHeroStyle.copyWith(color: mc.ink),
-                      ),
-                      Wrap(
-                        spacing: mc.space8,
-                        runSpacing: mc.space8,
-                        children: <Widget>[
-                          MindClockStatusPill(
-                            label: alarm.mode == AlarmMode.challenge
-                                ? 'Thử thách'
-                                : 'Thường',
-                            accentWarm: alarm.mode == AlarmMode.challenge,
-                          ),
-                          MindClockStatusPill(
-                            key: ValueKey<String>('alarm-os-status-${alarm.id}'),
-                            label: statusText,
-                            accentWarm: !widget.viewModel.isOsBridgeConnected ||
-                                alarm.syncStatus !=
-                                    AlarmSyncStatus.scheduledReady ||
-                                !widget.viewModel.permissionSnapshot.allGranted,
-                          ),
-                        ],
-                      ),
-                    ],
+          Wrap(
+            spacing: mc.space8,
+            runSpacing: mc.space8,
+            children: <Widget>[
+              MindClockPressable(
+                key: ValueKey<String>('alarm-toggle-${primary.id}'),
+                semanticLabel:
+                    primary.enabled ? 'Tắt báo thức chính' : 'Bật báo thức chính',
+                onPressed: () => widget.viewModel
+                    .toggleAlarmEnabled(primary.id, !primary.enabled),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: mc.space12,
+                    vertical: mc.space8,
                   ),
-                  SizedBox(height: mc.space8),
-                  Text(
-                    '$repeatText · ${alarm.soundOption.labelVi} · '
-                    '${alarm.vibrateEnabled ? "Có rung" : "Không rung"}',
-                    style: mc.captionStyle.copyWith(color: mc.inkMuted),
-                  ),
-                  SizedBox(height: mc.space4),
-                  Text(
-                    widget.viewModel.explainAlarmModeAndSubject(alarm),
-                    style: mc.captionStyle.copyWith(
-                      color: mc.primary,
-                      fontWeight: FontWeight.w600,
+                  decoration: BoxDecoration(
+                    color: primary.enabled ? mc.primary : mc.paper,
+                    borderRadius: BorderRadius.circular(mc.radiusChip),
+                    border: Border.all(
+                      color: primary.enabled ? mc.primary : mc.outline,
                     ),
                   ),
-                  SizedBox(height: mc.space12),
-                  Wrap(
-                    spacing: mc.space8,
-                    runSpacing: mc.space8,
-                    children: <Widget>[
-                      MindClockPressable(
-                        key: ValueKey<String>('alarm-toggle-${alarm.id}'),
-                        semanticLabel:
-                            alarm.enabled ? 'Tắt báo thức' : 'Bật báo thức',
-                        onPressed: () => widget.viewModel
-                            .toggleAlarmEnabled(alarm.id, !alarm.enabled),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: mc.space12,
-                            vertical: mc.space8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: alarm.enabled ? mc.primary : mc.paper,
-                            borderRadius: BorderRadius.circular(mc.radiusChip),
-                            border: Border.all(
-                              color: alarm.enabled ? mc.primary : mc.outline,
-                            ),
-                          ),
-                          child: Text(
-                            alarm.enabled ? 'Đang bật' : 'Đang tắt',
-                            style: mc.chipLabelStyle.copyWith(
-                              color: alarm.enabled ? mc.onPrimary : mc.ink,
-                            ),
-                          ),
-                        ),
-                      ),
-                      MindClockPressable(
-                        key: ValueKey<String>('alarm-edit-${alarm.id}'),
-                        semanticLabel: 'Sửa báo thức',
-                        onPressed: () => widget.onEditAlarm(alarm),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: mc.space12,
-                            vertical: mc.space8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: mc.paper,
-                            borderRadius: BorderRadius.circular(mc.radiusChip),
-                            border: Border.all(color: mc.outline),
-                          ),
-                          child: Text(
-                            'Sửa báo thức',
-                            style: mc.chipLabelStyle.copyWith(color: mc.ink),
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    primary.enabled ? 'Đang bật' : 'Đang tắt',
+                    style: mc.chipLabelStyle.copyWith(
+                      color: primary.enabled ? mc.onPrimary : mc.ink,
+                    ),
+                  ),
+                ),
+              ),
+              MindClockPressable(
+                key: ValueKey<String>('alarm-edit-${primary.id}'),
+                semanticLabel: 'Sửa Báo thức Sáng Chính',
+                onPressed: () => widget.onEditAlarm(primary),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: mc.space12,
+                    vertical: mc.space8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: mc.paper,
+                    borderRadius: BorderRadius.circular(mc.radiusChip),
+                    border: Border.all(color: mc.outline),
+                  ),
+                  child: Text(
+                    'Đổi giờ / môn',
+                    style: mc.chipLabelStyle.copyWith(color: mc.ink),
+                  ),
+                ),
+              ),
+              if (isWaitingAnswer && widget.onOpenMorningQuestionPopup != null)
+                MindClockButton(
+                  key: const ValueKey<String>('today-resume-morning-question'),
+                  label: 'Giải câu sáng ngay',
+                  icon: MindClockIconKind.book,
+                  expand: false,
+                  onPressed: widget.onOpenMorningQuestionPopup,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSecondaryAlarmsSection(
+    BuildContext context,
+    MindClockTheme mc,
+    List<AlarmConfig> secondaryAlarms,
+  ) {
+    return MindClockCard(
+      key: const ValueKey<String>('today-secondary-alarms-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: mc.space8,
+            runSpacing: mc.space8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('Báo thức phụ', style: mc.sectionTitleStyle),
+                  Text(
+                    'Đặt bao nhiêu tuỳ ý · Tắt 1 chạm · Không tính Chuỗi',
+                    style: mc.captionStyle,
                   ),
                 ],
               ),
-            ),
-          );
-        }),
-        MindClockButton(
-          key: const ValueKey<String>('today-add-another-alarm'),
-          label: 'Thêm báo thức mới',
-          icon: MindClockIconKind.plus,
-          variant: MindClockButtonVariant.secondary,
-          onPressed: widget.onCreateAlarm,
-        ),
-      ],
+              MindClockButton(
+                key: const ValueKey<String>('today-add-another-alarm'),
+                label: '+ Thêm nhanh',
+                icon: MindClockIconKind.plus,
+                variant: MindClockButtonVariant.secondary,
+                expand: false,
+                onPressed: () => _showQuickSecondaryAlarmSheet(context),
+              ),
+            ],
+          ),
+          if (secondaryAlarms.isNotEmpty) ...<Widget>[
+            SizedBox(height: mc.space12),
+            for (final AlarmConfig alarm in secondaryAlarms)
+              Container(
+                margin: EdgeInsets.only(bottom: mc.space8),
+                padding: EdgeInsets.all(mc.space12),
+                decoration: BoxDecoration(
+                  color: mc.paper,
+                  borderRadius: BorderRadius.circular(mc.radiusControl),
+                  border: Border.all(
+                    color: alarm.enabled ? mc.primary : mc.outline,
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: MindClockPressable(
+                        key: ValueKey<String>('alarm-edit-${alarm.id}'),
+                        semanticLabel: 'Sửa ${alarm.label}',
+                        onPressed: () => widget.onEditAlarm(alarm),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              alarm.formattedTime,
+                              key: ValueKey<String>(
+                                  'alarm-card-time-${alarm.id}'),
+                              style: mc.sectionTitleStyle.copyWith(
+                                fontSize: 22,
+                                color: alarm.enabled ? mc.ink : mc.inkMuted,
+                              ),
+                            ),
+                            Text(
+                              '${alarm.label} · ${alarm.repeatWeekdays.isEmpty ? "Một lần" : alarm.repeatWeekdays.map(WeeklyTimetable.shortWeekdayLabel).join(", ")}',
+                              style: mc.captionStyle,
+                            ),
+                            Text(
+                              widget.viewModel.statusLabelForAlarm(alarm),
+                              style: mc.captionStyle.copyWith(
+                                color: mc.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Switch(
+                      key: ValueKey<String>('alarm-toggle-${alarm.id}'),
+                      value: alarm.enabled,
+                      onChanged: (bool next) =>
+                          widget.viewModel.toggleAlarmEnabled(alarm.id, next),
+                    ),
+                    IconButton(
+                      key: ValueKey<String>('alarm-delete-${alarm.id}'),
+                      tooltip: 'Xoá báo thức phụ',
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      onPressed: () => widget.viewModel.deleteAlarm(alarm.id),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
     );
   }
 }

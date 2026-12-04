@@ -12,6 +12,7 @@ import '../../study_focus/view_models/study_focus_view_model.dart';
 import 'cafe_game_settings_panel.dart';
 import 'cafe_playable_canvas.dart';
 import 'cafe_quest_and_pact_sheet.dart';
+import 'godot_cafe_fullscreen_host.dart';
 
 /// Màn hình Chơi Game Cafe 2D Xoay Ngang Toàn Màn Hình (`16:9 Landscape`).
 ///
@@ -95,7 +96,17 @@ class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
           key: const ValueKey<String>('cafe-landscape-game-screen'),
           backgroundColor: const Color(0xFF1F1A17),
           body: SafeArea(
-            child: CafePlayableStageCard(
+            child: GodotCafeFullscreenHost.shouldUseNativeGodotView
+                ? GodotCafeFullscreenHost(
+                    cafeSettings: currentSettings,
+                    workspaceViewModel: vm,
+                    studyViewModel: widget.studyViewModel,
+                    gradeLevel: widget.gradeLevel,
+                    onUpdateCafeSettings: widget.onUpdateCafeSettings,
+                    onToggleLandscape: _exitToApp,
+                    isLandscapeFullscreen: true,
+                  )
+                : CafePlayableStageCard(
               immersiveLandscape: true,
               cafeSettings: currentSettings,
               workspaceViewModel: vm,

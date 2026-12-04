@@ -1,0 +1,75 @@
+[gd_resource type="SpriteFrames" load_steps=11 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/cast-0.png" id="1_pdvu6"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/cast-1.png" id="2_etpvx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-0.png" id="3_1osh8"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-1.png" id="4_12gdw"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-2.png" id="5_x4sbk"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/idle-3.png" id="6_3malf"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-0.png" id="7_x1ud1"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-1.png" id="8_me530"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-2.png" id="9_q5o5k"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-phan-ung/walk-3.png" id="10_sa85a"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_pdvu6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_etpvx")
+}],
+"loop": false,
+"name": &"cast",
+"speed": 8.0
+}, {
+"frames": [],
+"loop": true,
+"name": &"cheer",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_1osh8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_12gdw")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_x4sbk")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_3malf")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.5
+}, {
+"frames": [],
+"loop": true,
+"name": &"sit",
+"speed": 3.0
+}, {
+"frames": [],
+"loop": true,
+"name": &"talk",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("7_x1ud1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_me530")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_q5o5k")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_sa85a")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 8.5
+}]

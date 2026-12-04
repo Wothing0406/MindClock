@@ -172,50 +172,35 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Mở sheet thêm việc mới
+        // Thêm nhanh 1 dòng (không mở form 6 trường)
         await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('todo-add-btn')),
+          find.byKey(const ValueKey<String>('schedule-quick-input')),
         );
-        await tester.tap(find.byKey(const ValueKey<String>('todo-add-btn')));
-        await tester.pumpAndSettle();
-
         await tester.enterText(
-          find.byKey(const ValueKey<String>('todo-title-input')),
-          'Làm đề Toán 45 phút',
+          find.byKey(const ValueKey<String>('schedule-quick-input')),
+          '19:30 Làm đề Toán 45 phút',
         );
         await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('todo-save-btn')),
+          find.byKey(const ValueKey<String>('schedule-quick-add-btn')),
         );
-        await tester.tap(find.byKey(const ValueKey<String>('todo-save-btn')));
+        await tester.tap(
+          find.byKey(const ValueKey<String>('schedule-quick-add-btn')),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('Làm đề Toán 45 phút'), findsOneWidget);
-        expect(find.text('0/1 việc xong'), findsOneWidget);
+        expect(vm.dailyTasks.first.isDone, isFalse);
 
         // Tick Done
         final String taskId = vm.dailyTasks.first.id;
         await tester.ensureVisible(
-          find.byKey(ValueKey<String>('todo-toggle-$taskId')),
+          find.byKey(ValueKey<String>('timeline-toggle-$taskId')),
         );
         await tester.tap(
-          find.byKey(ValueKey<String>('todo-toggle-$taskId')),
+          find.byKey(ValueKey<String>('timeline-toggle-$taskId')),
         );
         await tester.pumpAndSettle();
-        expect(find.text('1/1 việc xong'), findsOneWidget);
-
-        // Mở Calendar Timeline theo giờ
-        await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('todo-open-calendar-timeline')),
-        );
-        await tester.tap(
-          find.byKey(const ValueKey<String>('todo-open-calendar-timeline')),
-        );
-        await tester.pumpAndSettle();
-
-        expect(
-          find.byKey(const ValueKey<String>('calendar-day-timeline-sheet')),
-          findsOneWidget,
-        );
+        expect(vm.dailyTasks.first.isDone, isTrue);
         expect(tester.takeException(), isNull);
       },
     );

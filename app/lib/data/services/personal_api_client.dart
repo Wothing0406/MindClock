@@ -27,9 +27,42 @@ class PersonalApiClient {
   final HttpClient Function() _httpClientFactory;
   final Duration requestTimeout;
 
+  static const String selfHostUrlPrefsKey = 'mindclock.selfhost_api_base_url';
+  static Uri? _runtimeOverrideBaseUri;
+
+  static Uri? get runtimeOverrideBaseUri => _runtimeOverrideBaseUri;
+
+  static String? get runtimeOverrideUrlString =>
+      _runtimeOverrideBaseUri?.toString();
+
+  static bool setRuntimeOverrideUrl(String? rawUrl) {
+    final String clean = (rawUrl ?? '').trim();
+    if (clean.isEmpty) {
+      _runtimeOverrideBaseUri = null;
+      return true;
+    }
+    final Uri? parsed = Uri.tryParse(clean);
+    if (parsed == null ||
+        !(parsed.scheme == 'http' || parsed.scheme == 'https') ||
+        parsed.host.isEmpty) {
+      return false;
+    }
+    String normalized = parsed.toString();
+    if (normalized.endsWith('/')) {
+      normalized = normalized.substring(0, normalized.length - 1);
+    }
+    if (normalized.endsWith('/v1')) {
+      normalized = normalized.substring(0, normalized.length - 3);
+    }
+    _runtimeOverrideBaseUri = Uri.parse(normalized);
+    return true;
+  }
+
+  Uri? get effectiveBaseUri => _runtimeOverrideBaseUri ?? baseUri;
+
   Uri _resolvePath(String relativePath,
       [Map<String, String>? queryParameters]) {
-    final Uri? base = baseUri;
+    final Uri? base = effectiveBaseUri;
     if (base == null || base.host.isEmpty) {
       throw const PersonalApiException(
         code: 'BACKEND_NOT_CONFIGURED',
@@ -436,6 +469,24 @@ class PersonalApiClient {
     final String serverMessage =
         (err?['message']?.toString() ?? (rawErr is String ? rawErr : ''))
             .trim();
+    final String lowerRaw = '${rawBody.toLowerCase()} ${serverMessage.toLowerCase()}';
+    final bool isCloudflareOrHtmlGatewayError = statusCode >= 520 ||
+        lowerRaw.contains('cloudflare') ||
+        lowerRaw.contains('<!doctype') ||
+        lowerRaw.contains('<html') ||
+        lowerRaw.contains('bad gateway') ||
+        lowerRaw.contains('unable to reach');
+
+    if (isCloudflareOrHtmlGatewayError) {
+      throw PersonalApiException(
+        code: 'SERVER_TUNNEL_OFFLINE',
+        httpStatus: statusCode,
+        retryable: true,
+        isNetworkError: true,
+        messageVi:
+            'Máy chủ tự host đang ngoại tuyến — đã tự chuyển sang bộ đề & chấm trên máy.',
+      );
+    }
 
     throw PersonalApiException(
       code: code,

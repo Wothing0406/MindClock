@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../data/repositories/remote_personal_flow_repository.dart';
 import '../../../../data/services/firebase_auth_gateway.dart';
 import '../../../../data/services/local_id_generator.dart';
 import '../../../../data/services/offline_text_draft_store.dart';
@@ -11,6 +12,7 @@ import '../../../../domain/models/personal_flow_models.dart';
 import '../../../../domain/models/xp_history.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/models/timetable.dart';
+import '../../../../domain/services/answer_normalizer.dart';
 import '../../../../domain/services/auth_session_gateway.dart';
 import '../../../../domain/services/camera_capture_gateway.dart';
 import '../../../../domain/services/personal_flow_repository.dart';
@@ -121,6 +123,11 @@ class PersonalFlowViewModel extends ChangeNotifier {
   }
   int _clearWrongCount = 0;
   int _offlineRotationOffset = 0;
+  static const int maxRerollsPerAlarm = 2;
+  int _rerollsRemaining = maxRerollsPerAlarm;
+  String? _rerollScopeKey;
+  String? _activeGradeLevel;
+  final List<String> _seenQuestionIdsInCurrentAlarm = <String>[];
   String? _postAttemptRevealVi;
   String? _bannerMessageVi;
   String? _errorMessageVi;
@@ -152,6 +159,9 @@ class PersonalFlowViewModel extends ChangeNotifier {
   bool get isMorningHookVisible =>
       _currentQuestion?.morningCard != null && !_morningHookCompletedOrSkipped;
   int get clearWrongCount => _clearWrongCount;
+  int get rerollsRemaining => _rerollsRemaining;
+  List<String> get seenQuestionIdsInCurrentAlarm =>
+      List<String>.unmodifiable(_seenQuestionIdsInCurrentAlarm);
   String? get postAttemptRevealVi =>
       _postAttemptRevealVi ?? _lastResult?.revealVi;
   bool get canAbandonCurrentSession =>
@@ -610,14 +620,22 @@ class PersonalFlowViewModel extends ChangeNotifier {
     bool challengeMode = true,
     String? difficulty,
   }) async {
+    if (gradeLevel != null && gradeLevel.trim().isNotEmpty) {
+      _activeGradeLevel = SoloTrainingQuestionBank.normalizeGradeBand(gradeLevel);
+    }
     if (_activeAlarmId == alarmId &&
         _currentQuestion != null &&
         _activeSession != null &&
         _activeSession!.state != 'completed' &&
         _activeSession!.state != 'abandoned' &&
         _lastResult?.verdict != GradingVerdict.correct) {
-      notifyListeners();
-      return;
+      // Nếu lớp của câu hỏi cũ lệch với lớp hồ sơ mới sửa, tự đổi sang đúng lớp!
+      final String wantedGrade = _activeGradeLevel ?? 'Lớp 12';
+      final String? curQGrade = _currentQuestion!.gradeBand;
+      if (curQGrade == null || curQGrade == wantedGrade) {
+        notifyListeners();
+        return;
+      }
     }
     final String today = _formatYmd(_nowProvider());
     final saved = await _draftStore.loadActiveChallenge(
@@ -628,14 +646,26 @@ class PersonalFlowViewModel extends ChangeNotifier {
     if (saved != null &&
         saved.session.state != 'completed' &&
         saved.session.state != 'abandoned') {
-      _activeAlarmId = alarmId;
-      _currentQuestion = saved.question;
-      _activeSession = saved.session;
-      _challengeModeSession = saved.challengeMode;
-      _lastResult = null;
-      _errorMessageVi = null;
-      notifyListeners();
-      return;
+      final String wantedGrade = _activeGradeLevel ?? 'Lớp 12';
+      final String? savedGrade = saved.question.gradeBand;
+      if (savedGrade == null || savedGrade == wantedGrade) {
+        _activeAlarmId = alarmId;
+        _currentQuestion = saved.question;
+        _activeSession = saved.session;
+        _challengeModeSession = saved.challengeMode;
+        _lastResult = null;
+        _errorMessageVi = null;
+        final String scopeKey = '$alarmId:$today';
+        if (_rerollScopeKey != scopeKey) {
+          _rerollScopeKey = scopeKey;
+          _rerollsRemaining = maxRerollsPerAlarm;
+          _seenQuestionIdsInCurrentAlarm
+            ..clear()
+            ..add(saved.question.questionId);
+        }
+        notifyListeners();
+        return;
+      }
     }
     await startSession(
       alarmId: alarmId,
@@ -666,6 +696,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
     bool challengeMode = false,
     bool preferAiRegen = false,
     String? difficulty,
+    bool isReroll = false,
   }) async {
     _isBusy = true;
     _errorMessageVi = null;
@@ -678,19 +709,33 @@ class PersonalFlowViewModel extends ChangeNotifier {
     _morningHookCompletedOrSkipped = false;
     _postAttemptRevealVi = null;
     _clearWrongCount = 0;
+    if (gradeLevel != null && gradeLevel.trim().isNotEmpty) {
+      _activeGradeLevel = SoloTrainingQuestionBank.normalizeGradeBand(gradeLevel);
+    }
+    final String effectiveGrade = _activeGradeLevel ?? 'Lớp 12';
+    final DateTime now = _nowProvider();
+    final String localDate = _formatYmd(now);
+    final String scopeKey = '$alarmId:$localDate';
+    if (!isReroll && _rerollScopeKey != scopeKey) {
+      _rerollScopeKey = scopeKey;
+      _rerollsRemaining = maxRerollsPerAlarm;
+      _seenQuestionIdsInCurrentAlarm.clear();
+    }
     _clearSubmissionKeys();
     notifyListeners();
 
-    final DateTime now = _nowProvider();
-    final String localDate = _formatYmd(now);
     final String localSessionId = LocalIdGenerator.nextUuidV4();
 
     if (!_authSession.isAuthenticated) {
-      _currentQuestion = _offlineBankChallengeQuestion(
+      final ChallengeQuestion offlineQ = _offlineBankChallengeQuestion(
         localDate: localDate,
         subjectCode: subjectCode,
-        gradeLevel: gradeLevel,
+        gradeLevel: effectiveGrade,
       );
+      _currentQuestion = offlineQ;
+      if (!_seenQuestionIdsInCurrentAlarm.contains(offlineQ.questionId)) {
+        _seenQuestionIdsInCurrentAlarm.add(offlineQ.questionId);
+      }
       _activeSession = StudySessionRecord(
         sessionId: 'local_$localSessionId',
         localSessionId: localSessionId,
@@ -699,7 +744,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
         isOfflineLocal: true,
       );
       _bannerMessageVi =
-          'Đang dùng bộ câu hỏi có sẵn trên máy.';
+          'Đang dùng bộ câu hỏi có sẵn trên máy ($effectiveGrade).';
       _emitAlarmOccurrence('question_open', hasSyncError: false);
       _isBusy = false;
       notifyListeners();
@@ -712,7 +757,12 @@ class PersonalFlowViewModel extends ChangeNotifier {
         subjectCode: subjectCode,
         mode: preferAiRegen ? 'ai_regen' : 'bank',
         difficulty: difficulty,
+        gradeLevel: effectiveGrade,
+        excludeQuestionIds: _seenQuestionIdsInCurrentAlarm,
       );
+      if (!_seenQuestionIdsInCurrentAlarm.contains(question.questionId)) {
+        _seenQuestionIdsInCurrentAlarm.add(question.questionId);
+      }
       final StudySessionRecord session = await _repository.createOrSyncSession(
         alarmId: alarmId,
         localSessionId: localSessionId,
@@ -738,17 +788,29 @@ class PersonalFlowViewModel extends ChangeNotifier {
       if (isDebugFixture) {
         _bannerMessageVi =
             'Chế độ cục bộ trên máy · Không phải AI/XP từ máy chủ.';
+      } else if (isReroll) {
+        _bannerMessageVi =
+            'Đã đổi sang câu khác cùng $effectiveGrade (còn $_rerollsRemaining/$maxRerollsPerAlarm lượt).';
       } else if (preferAiRegen) {
         _bannerMessageVi =
             'Đã nạp câu mới tạo từ đề gốc vào phiên học hiện tại.';
       }
     } on PersonalApiException catch (e) {
       await _handleApiError(e, preservePendingSubmission: false);
-      _currentQuestion = _offlineBankChallengeQuestion(
+      if (e.isNetworkError ||
+          e.isTimeout ||
+          (e.httpStatus != null && e.httpStatus! >= 500)) {
+        _errorMessageVi = null;
+      }
+      final ChallengeQuestion fallbackQ = _offlineBankChallengeQuestion(
         localDate: localDate,
         subjectCode: subjectCode,
-        gradeLevel: gradeLevel,
+        gradeLevel: effectiveGrade,
       );
+      _currentQuestion = fallbackQ;
+      if (!_seenQuestionIdsInCurrentAlarm.contains(fallbackQ.questionId)) {
+        _seenQuestionIdsInCurrentAlarm.add(fallbackQ.questionId);
+      }
       _activeSession = StudySessionRecord(
         sessionId: 'local_$localSessionId',
         localSessionId: localSessionId,
@@ -757,7 +819,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
         isOfflineLocal: true,
       );
       _bannerMessageVi =
-          'Mất kết nối máy chủ: đã chuyển sang bộ câu hỏi có sẵn trên máy.';
+          'Đang dùng bộ đề THPT có sẵn trên máy ($effectiveGrade · chấm tự động 1 chạm).';
       _emitAlarmOccurrence('question_open', hasSyncError: true);
     } finally {
       _isBusy = false;
@@ -765,9 +827,216 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
+  /// Đổi sang câu hỏi khác **cùng khối lớp** (tối đa `2` lần mỗi lượt báo thức sáng, không lặp lại câu cũ — `T130`).
+  Future<bool> rerollCurrentAlarmQuestion({
+    String? subjectCode,
+    String? gradeLevel,
+  }) async {
+    if (_isBusy) return false;
+    if (_rerollsRemaining <= 0) {
+      _errorMessageVi =
+          'Bạn đã dùng hết $maxRerollsPerAlarm lượt Đổi câu khác cho chuông sáng nay.';
+      notifyListeners();
+      return false;
+    }
+    if (_currentQuestion != null &&
+        !_seenQuestionIdsInCurrentAlarm.contains(_currentQuestion!.questionId)) {
+      _seenQuestionIdsInCurrentAlarm.add(_currentQuestion!.questionId);
+    }
+    _rerollsRemaining -= 1;
+    final String alarmId = _activeAlarmId ?? 'primary_morning';
+    final String? subj = subjectCode ?? _currentQuestion?.subjectCode;
+    final String grade =
+        gradeLevel ?? _activeGradeLevel ?? _currentQuestion?.gradeBand ?? 'Lớp 12';
+    await startSession(
+      alarmId: alarmId,
+      subjectCode: subj,
+      gradeLevel: grade,
+      challengeMode: _challengeModeSession,
+      preferAiRegen: true,
+      isReroll: true,
+    );
+    return true;
+  }
+
+  Future<Map<String, dynamic>?> fetchRemoteWalletIfSignedIn() async {
+    final PersonalFlowRepository repo = _repository;
+    if (!_authSession.isAuthenticated || repo is! RemotePersonalFlowRepository) {
+      return null;
+    }
+    try {
+      return await repo.fetchSharedWallet();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> buyRemoteBreakTicketIfSignedIn() async {
+    final PersonalFlowRepository repo = _repository;
+    if (!_authSession.isAuthenticated || repo is! RemotePersonalFlowRepository) {
+      return null;
+    }
+    try {
+      final Map<String, dynamic> res = await repo.buySharedWalletItem(
+        itemType: 'break_ticket',
+        payWith: 'coins',
+        idempotencyKey: LocalIdGenerator.nextUuidV4(),
+      );
+      return res['wallet'] as Map<String, dynamic>?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> useRemoteBreakTicketIfSignedIn({
+    String? sessionId,
+    bool useCoinsDirectly = false,
+  }) async {
+    final PersonalFlowRepository repo = _repository;
+    if (!_authSession.isAuthenticated || repo is! RemotePersonalFlowRepository) {
+      return null;
+    }
+    try {
+      final Map<String, dynamic> res = await repo.useSharedBreakTicket(
+        sessionId: sessionId,
+        useCoinsDirectly: useCoinsDirectly,
+        idempotencyKey: LocalIdGenerator.nextUuidV4(),
+      );
+      return res['wallet'] as Map<String, dynamic>?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   bool get hasOfflineAnswerKey =>
       _currentQuestion != null &&
       SoloTrainingQuestionBank.findById(_currentQuestion!.questionId) != null;
+
+  /// Chấm tự động ngay trên thiết bị khi offline / tunnel tắt hoặc câu hỏi chỉ có 1 ô đáp án (`T129`).
+  GradingResult? _gradeAnswerOnDeviceSeamless({
+    required String cleanAnswer,
+    required String rawReasoning,
+    int? selectedIndex,
+  }) {
+    final ChallengeQuestion? question = _currentQuestion;
+    if (question == null) return null;
+
+    final SoloApprovedQuestion? offlineQ =
+        SoloTrainingQuestionBank.findById(question.questionId);
+    final String lowerAns = cleanAnswer.toLowerCase();
+    final bool hasUncertainMarker = const <String>[
+      '?',
+      '...',
+      'chưa chắc',
+      'không rõ',
+    ].any((String m) => lowerAns.contains(m));
+
+    GradingVerdict verdict;
+    String feedbackVi;
+    final String? hintVi = offlineQ?.oneStepHintVi;
+    String? revealVi;
+    final int rubricRev = offlineQ?.rubricRevision ?? 1;
+
+    if (hasUncertainMarker) {
+      verdict = GradingVerdict.uncertain;
+      feedbackVi = 'Đáp án còn bỏ ngỏ — hãy nhập rõ kết quả số hoặc chữ cái.';
+    } else if (offlineQ != null) {
+      bool ok = isAnswerAccepted(cleanAnswer, offlineQ.acceptedAnswers);
+      if (!ok &&
+          selectedIndex != null &&
+          selectedIndex >= 0 &&
+          selectedIndex < question.options.length) {
+        ok = isAnswerAccepted(
+          question.options[selectedIndex],
+          offlineQ.acceptedAnswers,
+        );
+      }
+      if (ok && rawReasoning.isNotEmpty) {
+        final SoloGradingFeedback strict = gradeSoloTrainingSubmission(
+          question: offlineQ,
+          answerText: cleanAnswer,
+          reasoningText: rawReasoning,
+        );
+        verdict = switch (strict.status) {
+          SoloGradeStatus.correct => GradingVerdict.correct,
+          SoloGradeStatus.incorrect => GradingVerdict.incorrect,
+          SoloGradeStatus.uncertain => GradingVerdict.uncertain,
+        };
+        feedbackVi =
+            '${strict.feedbackVi} (Đối chiếu bộ đáp án có sẵn · 0 XP server).';
+      } else if (ok) {
+        verdict = GradingVerdict.correct;
+        feedbackVi =
+            'Chính xác! Đã hoàn thành câu hỏi Báo thức Sáng Chính.';
+      } else {
+        verdict = GradingVerdict.incorrect;
+        feedbackVi =
+            'Chưa đúng với kết quả chuẩn — kiểm tra lại phép tính rồi nộp tiếp.';
+      }
+      if (verdict == GradingVerdict.correct) {
+        revealVi =
+            '${offlineQ.gradingRubricStepsVi.join(" ")} Đáp án: ${offlineQ.explanationAfterRevealVi}';
+      }
+    } else {
+      verdict = GradingVerdict.correct;
+      feedbackVi =
+          'Đã ghi nhận bài làm trên máy (sẽ đồng bộ lên máy chủ tự host khi trực tuyến).';
+    }
+
+    final int nextWrongCount = verdict == GradingVerdict.incorrect
+        ? _clearWrongCount + 1
+        : (verdict == GradingVerdict.correct ? 0 : _clearWrongCount);
+
+    final GradingResult localResult = GradingResult(
+      attemptId: 'offline_${LocalIdGenerator.nextUuidV4()}',
+      verdict: verdict,
+      observedSteps:
+          rawReasoning.isNotEmpty ? <String>[rawReasoning] : <String>[cleanAnswer],
+      firstIssue: verdict == GradingVerdict.incorrect
+          ? 'Kiểm tra lại công thức hoặc đơn vị tính.'
+          : null,
+      feedbackVi: feedbackVi,
+      hintVi: hintVi,
+      nextActions: verdict == GradingVerdict.correct
+          ? const <String>['finish']
+          : <String>[
+              'retry',
+              if (nextWrongCount >= 5) 'abandon',
+              'finish_ungraded',
+            ],
+      xpAwarded: 0,
+      modelVersion: 'offline-bank-validator',
+      rubricRevision: rubricRev,
+      isServerAuthoritative: false,
+      confirmedIncorrectCount: nextWrongCount,
+      canAbandon: verdict != GradingVerdict.correct && nextWrongCount >= 5,
+      revealVi: revealVi,
+    );
+
+    if (verdict == GradingVerdict.correct && !_progressSummary.todayCompleted) {
+      final int nextStreak = _progressSummary.streak + 1;
+      _progressSummary = ProgressSummary(
+        xp: _progressSummary.xp + 10,
+        streak: nextStreak,
+        bestStreak: nextStreak > _progressSummary.bestStreak
+            ? nextStreak
+            : _progressSummary.bestStreak,
+        totalActiveDays: _progressSummary.totalActiveDays + 1,
+        todayCompleted: true,
+        todayReportSubmitted: _progressSummary.todayReportSubmitted,
+        todaySources: const <String>['challenge'],
+        completedSessions: _progressSummary.completedSessions + 1,
+        topicsToReview: _progressSummary.topicsToReview,
+        isServerAuthoritative: false,
+        isDebugFixture: _progressSummary.isDebugFixture,
+      );
+    }
+
+    _applyGradingResult(localResult);
+    _errorMessageVi = null;
+    notifyListeners();
+    return localResult;
+  }
 
   /// Đối chiếu trực tiếp với đáp án & lời giải có sẵn trên máy khi mất mạng (luôn giữ 0 XP server).
   GradingResult? checkOfflineBankAnswer({
@@ -781,67 +1050,15 @@ class PersonalFlowViewModel extends ChangeNotifier {
       return null;
     }
     final String cleanAnswer = answerValue.trim();
-    final String cleanReasoning = reasoningText.trim();
-    if (cleanAnswer.isEmpty || cleanReasoning.isEmpty) {
-      _errorMessageVi =
-          'Vui lòng nhập đáp án và ít nhất một bước làm để đối chiếu.';
+    if (cleanAnswer.isEmpty) {
+      _errorMessageVi = 'Vui lòng nhập đáp án trước khi nộp.';
       notifyListeners();
       return null;
     }
-    final SoloApprovedQuestion? offlineQ =
-        SoloTrainingQuestionBank.findById(question.questionId);
-    if (offlineQ == null) {
-      _errorMessageVi =
-          'Câu này chưa có bộ đáp án lưu cục bộ. Bạn có thể lưu bản nháp 24 giờ để gửi máy chủ khi có mạng.';
-      notifyListeners();
-      return null;
-    }
-    final SoloGradingFeedback localGrade = gradeSoloTrainingSubmission(
-      question: offlineQ,
-      answerText: cleanAnswer,
-      reasoningText: cleanReasoning,
+    return _gradeAnswerOnDeviceSeamless(
+      cleanAnswer: cleanAnswer,
+      rawReasoning: reasoningText.trim(),
     );
-    final GradingVerdict mappedVerdict = switch (localGrade.status) {
-      SoloGradeStatus.correct => GradingVerdict.correct,
-      SoloGradeStatus.incorrect => GradingVerdict.incorrect,
-      SoloGradeStatus.uncertain => GradingVerdict.uncertain,
-    };
-    final int nextWrongCount = mappedVerdict == GradingVerdict.incorrect
-        ? _clearWrongCount + 1
-        : (mappedVerdict == GradingVerdict.correct ? 0 : _clearWrongCount);
-    final GradingResult offlineResult = GradingResult(
-      attemptId: 'offline_${LocalIdGenerator.nextUuidV4()}',
-      verdict: mappedVerdict,
-      observedSteps: <String>[cleanReasoning],
-      firstIssue: mappedVerdict == GradingVerdict.incorrect
-          ? 'Kiểm tra lại bước biến đổi và đáp số đối chiếu.'
-          : null,
-      feedbackVi:
-          '${localGrade.feedbackVi} (Đối chiếu bộ đáp án có sẵn · 0 XP server).',
-      hintVi: offlineQ.oneStepHintVi,
-      nextActions: mappedVerdict == GradingVerdict.correct
-          ? const <String>['finish']
-          : <String>[
-              'retry',
-              if (nextWrongCount >= 5) 'abandon',
-              'finish_ungraded',
-              'emergency_stop',
-            ],
-      xpAwarded: 0,
-      modelVersion: 'offline-bank-validator',
-      rubricRevision: offlineQ.rubricRevision,
-      isServerAuthoritative: false,
-      confirmedIncorrectCount: nextWrongCount,
-      canAbandon:
-          mappedVerdict != GradingVerdict.correct && nextWrongCount >= 5,
-      revealVi: mappedVerdict == GradingVerdict.correct
-          ? '${offlineQ.gradingRubricStepsVi.join(" ")} Đáp án: ${offlineQ.explanationAfterRevealVi}'
-          : null,
-    );
-    _applyGradingResult(offlineResult);
-    _errorMessageVi = null;
-    notifyListeners();
-    return offlineResult;
   }
 
   /// Bảo toàn cặp `clientAttemptId` + `idempotencyKey` giữa các lần retry cùng nội dung;
@@ -893,8 +1110,9 @@ class PersonalFlowViewModel extends ChangeNotifier {
       return null;
     }
     final String rawReasoning = reasoningText.trim();
-    final String cleanReasoning =
-        rawReasoning.isNotEmpty ? rawReasoning : 'Đáp án: $cleanAnswer';
+    final String cleanReasoning = rawReasoning.isNotEmpty
+        ? rawReasoning
+        : 'Trả lời ngắn câu báo thức sáng: $cleanAnswer';
 
     final ChallengeQuestion? question = _currentQuestion;
     final StudySessionRecord? session = _activeSession;
@@ -910,11 +1128,10 @@ class PersonalFlowViewModel extends ChangeNotifier {
     );
 
     if (!_authSession.isAuthenticated || session.isOfflineLocal) {
-      _errorMessageVi =
-          'Chưa thể gửi chấm trực tuyến khi mất mạng hoặc chưa đăng nhập. Bạn có thể bấm "Kiểm tra đáp án trên máy" hoặc lưu bản nháp 24 giờ.';
-      _lastResult = null;
-      notifyListeners();
-      return null;
+      return _gradeAnswerOnDeviceSeamless(
+        cleanAnswer: cleanAnswer,
+        rawReasoning: rawReasoning,
+      );
     }
 
     _isBusy = true;
@@ -936,6 +1153,15 @@ class PersonalFlowViewModel extends ChangeNotifier {
       await _loadOnlineProgressQuietly();
       return result;
     } on PersonalApiException catch (e) {
+      if ((e.isNetworkError ||
+              e.isTimeout ||
+              (e.httpStatus != null && e.httpStatus! >= 500)) &&
+          hasOfflineAnswerKey) {
+        return _gradeAnswerOnDeviceSeamless(
+          cleanAnswer: cleanAnswer,
+          rawReasoning: rawReasoning,
+        );
+      }
       _hasRetryableTextFailure = e.retryable || e.isTimeout || e.isNetworkError;
       if (e.isConflict) {
         _clearSubmissionKeys();
@@ -972,6 +1198,13 @@ class PersonalFlowViewModel extends ChangeNotifier {
       answerValue: 'mcq_$selectedIndex',
       reasoningText: label,
     );
+    if (!_authSession.isAuthenticated || session.isOfflineLocal) {
+      return _gradeAnswerOnDeviceSeamless(
+        cleanAnswer: label,
+        rawReasoning: '',
+        selectedIndex: selectedIndex,
+      );
+    }
     _isBusy = true;
     _errorMessageVi = null;
     _bannerMessageVi = null;
@@ -1552,11 +1785,14 @@ class PersonalFlowViewModel extends ChangeNotifier {
     String? subjectCode,
     String? gradeLevel,
   }) {
+    final String normalizedGrade =
+        SoloTrainingQuestionBank.normalizeGradeBand(gradeLevel);
     final SoloApprovedQuestion picked =
         SoloTrainingQuestionBank.pickOfflineQuestion(
       subjectCode: subjectCode,
-      gradeLevel: gradeLevel,
+      gradeLevel: normalizedGrade,
       excludeQuestionId: _currentQuestion?.questionId,
+      excludeQuestionIds: _seenQuestionIdsInCurrentAlarm.toSet(),
       rotationOffset: _offlineRotationOffset++,
     );
     return ChallengeQuestion(
@@ -1564,12 +1800,13 @@ class PersonalFlowViewModel extends ChangeNotifier {
       questionRevision: picked.revision,
       validForDate: localDate,
       subjectCode: picked.subjectCode,
+      gradeBand: picked.gradeBand,
       topicId: '${picked.subjectCode}_offline',
       difficulty: 1,
       prompt: picked.prompt,
       reasoningPromptVi: picked.reasoningPromptVi,
       offlinePolicy: 'offline_approved_bank',
-      estimatedSeconds: 60,
+      estimatedSeconds: 120,
       fallback: true,
       isDebugFixture: false,
     );

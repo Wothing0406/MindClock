@@ -747,3 +747,39 @@ class CommitmentGroupBusyDay(Base):
     month_key: Mapped[str] = mapped_column(String(7), index=True)
     reason: Mapped[str] = mapped_column(String(64), default='busy')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+
+class UserWallet(Base):
+    __tablename__ = 'user_wallets'
+
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), primary_key=True
+    )
+    coins: Mapped[int] = mapped_column(Integer, default=30)
+    stars: Mapped[int] = mapped_column(Integer, default=0)
+    break_tickets: Mapped[int] = mapped_column(Integer, default=0)
+    streak_shields: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class WalletLedger(Base):
+    __tablename__ = 'wallet_ledgers'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'idempotency_key', name='uq_wallet_ledger_idemp'),
+        Index('ix_wallet_ledgers_user_created', 'user_id', 'created_at'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+    )
+    currency: Mapped[str] = mapped_column(String(24))
+    delta: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(160))
+    source_type: Mapped[str] = mapped_column(String(32), default='system')
+    source_id: Mapped[str] = mapped_column(String(64), default='')
+    idempotency_key: Mapped[str] = mapped_column(String(96))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

@@ -234,16 +234,23 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
       return;
     }
     _celebratedPopupSessionId = sid;
-    final int xp = result!.authoritativeXpAwarded;
-    final int streak = pvm.progressSummary.streak;
-    final String streakMsg = streak > 0
-        ? 'Chuỗi $streak ngày được giữ vững!'
-        : 'Ngọn lửa chuỗi hôm nay đã được thắp sáng!';
+    final int xp = result!.authoritativeXpAwarded > 0
+        ? result.authoritativeXpAwarded
+        : 10;
+    final int streak = pvm.progressSummary.streak > 0
+        ? pvm.progressSummary.streak
+        : 1;
     _morningPopupOpen = false;
     _morningPopupSubjectHint = null;
-    _todayBanner = xp > 0
-        ? 'Chúc mừng +$xp EXP! $streakMsg'
-        : 'Hoàn thành câu sáng! $streakMsg';
+    _todayBanner =
+        'Hoàn thành Báo thức Sáng Chính! +$xp EXP · +30 Xu · Chuỗi $streak ngày!';
+    unawaited(
+      widget.viewModel.awardWakeOnTimeIfEligible(
+        isChallenge: true,
+        currentStreak: streak,
+      ),
+    );
+    unawaited(_syncRemoteWalletQuietly());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       pvm.clearFinishedSession();
@@ -350,22 +357,39 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
         (remoteProfile.selectedSubjectCodes.isNotEmpty ||
             remoteProfile.alias.isNotEmpty)) {
       final StudyProfile current = widget.viewModel.profile;
+      final bool isRemoteDefaultPlaceholder =
+          remoteProfile.alias.trim().isEmpty ||
+          remoteProfile.alias.trim() == 'Học sinh MindClock';
+      final String? resolvedGrade =
+          (current.gradeLevel != null &&
+                  current.gradeLevel!.trim().isNotEmpty &&
+                  isRemoteDefaultPlaceholder)
+              ? current.gradeLevel
+              : (remoteProfile.gradeLevel ?? current.gradeLevel);
       final StudyProfile merged = current.copyWith(
-        alias: remoteProfile.alias.isNotEmpty
+        alias: (!isRemoteDefaultPlaceholder && remoteProfile.alias.isNotEmpty)
             ? remoteProfile.alias
-            : current.alias,
+            : (current.alias.isNotEmpty ? current.alias : remoteProfile.alias),
         avatarId: remoteProfile.avatarId.isNotEmpty
             ? remoteProfile.avatarId
             : current.avatarId,
-        gradeLevel: remoteProfile.gradeLevel ?? current.gradeLevel,
-        selectedSubjectCodes: remoteProfile.selectedSubjectCodes.isNotEmpty
-            ? remoteProfile.selectedSubjectCodes
-            : current.selectedSubjectCodes,
+        gradeLevel: resolvedGrade,
+        selectedSubjectCodes: (current.selectedSubjectCodes.isNotEmpty &&
+                isRemoteDefaultPlaceholder)
+            ? current.selectedSubjectCodes
+            : (remoteProfile.selectedSubjectCodes.isNotEmpty
+                ? remoteProfile.selectedSubjectCodes
+                : current.selectedSubjectCodes),
         goalLabel: remoteProfile.goalLabel.isNotEmpty
             ? remoteProfile.goalLabel
             : current.goalLabel,
       );
       await widget.viewModel.saveStudyProfile(merged);
+      if (isRemoteDefaultPlaceholder &&
+          merged.gradeLevel != null &&
+          merged.gradeLevel!.trim().isNotEmpty) {
+        unawaited(widget.personalViewModel.syncProfileToServer(merged));
+      }
     }
 
     final WeeklyTimetable? remoteTimetable =
@@ -379,6 +403,14 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
             .every((DaySchedule d) => d.entries.isEmpty)) {
       await widget.viewModel.replaceEntireTimetable(remoteTimetable);
     }
+    await _syncRemoteWalletQuietly();
+  }
+
+  Future<void> _syncRemoteWalletQuietly() async {
+    final Map<String, dynamic>? wire =
+        await widget.personalViewModel.fetchRemoteWalletIfSignedIn();
+    if (!mounted || wire == null) return;
+    await widget.viewModel.applyRemoteWalletSnapshot(wire);
   }
 
   @override
@@ -766,6 +798,8 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               personalViewModel: widget.personalViewModel,
               studyViewModel: widget.studyViewModel,
               communityRepository: widget.communityRepository,
+              mediaPickerGateway: widget.mediaPickerGateway ??
+                  MethodChannelMediaPickerGateway(),
               lastActionBanner: _todayBanner,
               onSelectTab: (int tabIdx) {
                 setState(() => _selectedTabIndex = tabIdx.clamp(0, 2));
@@ -838,29 +872,23 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         Text(
-                          AppStrings.ringSoundStoppedReviewNotice,
+                          'Câu hỏi Báo thức Sáng Chính đang mở — giải xong để tắt hẳn chuông và +1 Chuỗi.',
                           style: mc.captionStyle.copyWith(color: mc.nightText),
                         ),
                         MindClockButton(
                           key: const ValueKey<String>(
-                            'shell-emergency-stop-bar',
+                            'shell-reopen-morning-question-bar',
                           ),
-                          label: AppStrings.ringEmergencyStop,
-                          icon: MindClockIconKind.warning,
+                          label: 'Mở lại câu hỏi',
+                          icon: MindClockIconKind.book,
                           variant: MindClockButtonVariant.secondary,
                           expand: false,
-                          onPressed: () async {
-                            await widget.viewModel.triggerEmergencyStop(
-                              alarmId: openAlarmOcc.alarmId,
-                              activeSessionId: widget
-                                  .personalViewModel.activeSession?.sessionId,
-                            );
-                            if (!mounted) return;
-                            widget.personalViewModel.clearFinishedSession();
+                          onPressed: () {
                             setState(() {
-                              _todayBanner = 'Đã dừng chuông báo thức.';
-                              _morningPopupOpen = false;
-                              _morningPopupSubjectHint = null;
+                              _selectedTabIndex = 0;
+                              _morningPopupSubjectHint =
+                                  openAlarmOcc.subjectCode;
+                              _morningPopupOpen = true;
                             });
                           },
                         ),
@@ -884,6 +912,67 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                           subjectCodeHint: _morningPopupSubjectHint ??
                               openAlarmOcc?.subjectCode,
                           gradeLevelLabel: widget.viewModel.profile.gradeLevel,
+                          breakTickets:
+                              widget.viewModel.cafeEconomy.breakTickets,
+                          cafeCoins: widget.viewModel.cafeEconomy.cafeCoins,
+                          onCountdownExpired: () {
+                            final String alarmId = openAlarmOcc?.alarmId ??
+                                widget.personalViewModel.activeAlarmId ??
+                                'primary_morning';
+                            unawaited(
+                              widget.viewModel
+                                  .retriggerChallengeAlarmOnTimeout(alarmId),
+                            );
+                          },
+                          onRerollQuestion: () async {
+                            final String alarmId = openAlarmOcc?.alarmId ??
+                                widget.personalViewModel.activeAlarmId ??
+                                'primary_morning';
+                            final bool ok = await widget.personalViewModel
+                                .rerollCurrentAlarmQuestion(
+                              subjectCode: _morningPopupSubjectHint ??
+                                  openAlarmOcc?.subjectCode,
+                              gradeLevel: widget.viewModel.profile.gradeLevel,
+                            );
+                            if (ok) {
+                              await widget.viewModel
+                                  .refreshChallengeWatchdog(alarmId);
+                            }
+                          },
+                          onUseBreakTicketOrCoins: () async {
+                            final String alarmId = openAlarmOcc?.alarmId ??
+                                widget.personalViewModel.activeAlarmId ??
+                                'primary_morning';
+                            final String? sid = widget
+                                .personalViewModel.activeSession?.sessionId;
+                            final bool hadTicket =
+                                widget.viewModel.cafeEconomy.breakTickets > 0;
+                            final bool ok = await widget.viewModel
+                                .consumeBreakTicketOrCoinsForAlarm(
+                              alarmId: alarmId,
+                              sessionId: sid,
+                            );
+                            if (!ok || !mounted) return;
+                            final Map<String, dynamic>? remoteWallet = await widget
+                                .personalViewModel
+                                .useRemoteBreakTicketIfSignedIn(
+                              sessionId: sid,
+                              useCoinsDirectly: !hadTicket,
+                            );
+                            if (remoteWallet != null && mounted) {
+                              await widget.viewModel
+                                  .applyRemoteWalletSnapshot(remoteWallet);
+                            }
+                            widget.personalViewModel.clearFinishedSession();
+                            if (!mounted) return;
+                            setState(() {
+                              _todayBanner = hadTicket
+                                  ? 'Đã dùng 1 Vé Phá Chuông để tắt báo thức (0 Chuỗi · 0 EXP hôm nay).'
+                                  : 'Đã trừ 100 Xu phá chuông khẩn cấp (0 Chuỗi · 0 EXP hôm nay).';
+                              _morningPopupOpen = false;
+                              _morningPopupSubjectHint = null;
+                            });
+                          },
                           onEmergencyStop: () async {
                             final String alarmId = openAlarmOcc?.alarmId ??
                                 widget.personalViewModel.activeAlarmId ??

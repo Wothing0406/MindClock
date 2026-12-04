@@ -50,6 +50,16 @@ from app.services.progression import (
     STREAK_XP_REASONS,
     build_streak_snapshot,
     progress_level,
+    review_streak,
+)
+from app.services.wallet_service import (
+    WalletDomainError,
+    award_morning_alarm_wallet,
+    buy_wallet_item,
+    consume_break_ticket_or_coins_for_alarm,
+    earn_wallet_reward,
+    get_or_create_wallet,
+    wallet_to_wire,
 )
 from app.services.cafe_npc_catalog import CAFE_NPC_CATALOG, get_cafe_npc
 from app.services.speech_service import reserve_speech, synthesize_reply
@@ -90,6 +100,9 @@ from app.schemas import (
     TimetablePutRequest,
     TimetableParseImageRequest,
     UserBlockRequest,
+    WalletBuyItemRequest,
+    WalletEarnRequest,
+    WalletUseBreakTicketRequest,
     PvpMatchmakeRequest,
     PvpRoundSubmitRequest,
     PvpRoundActionRequest,
@@ -128,6 +141,7 @@ from app.services.subject_memory_service import (
     build_quick_morning_challenge,
     compute_school_week,
     ensure_memories_for_user,
+    normalize_grade_band,
     pick_today_subject_from_timetable,
     record_attempt_outcome,
     resolve_curriculum_for_week,
@@ -276,8 +290,11 @@ def _select_published_question(
     user_id: str,
     subject_code: str,
     grade_band: str,
+    exclude_ids: set[str] | None = None,
 ) -> Question | None:
     clean_subject = normalize_subject_code(subject_code)
+    target_grade = normalize_grade_band(grade_band)
+    blocked = exclude_ids or set()
     weak_topic_ids = list(
         db.scalars(
             select(TopicProgress.topic_id)
@@ -289,31 +306,22 @@ def _select_published_question(
             .order_by(TopicProgress.updated_at.asc())
         )
     )
-    candidates = list(
-        db.scalars(
+    candidates = [
+        q
+        for q in db.scalars(
             select(Question).where(
                 Question.status == 'published',
                 Question.source_type == 'approved_bank',
                 Question.subject_code == clean_subject,
+                Question.grade_band == target_grade,
             )
         )
-    )
-    if not candidates:
-        candidates = list(
-            db.scalars(
-                select(Question).where(
-                    Question.status == 'published',
-                    Question.source_type == 'approved_bank',
-                )
-            )
-        )
+        if q.id not in blocked
+    ]
     if not candidates:
         return None
     for q in candidates:
-        if q.grade_band == grade_band and q.topic_id in weak_topic_ids:
-            return q
-    for q in candidates:
-        if q.grade_band == grade_band:
+        if q.topic_id in weak_topic_ids:
             return q
     return candidates[0]
 
@@ -961,6 +969,8 @@ def create_v1_router(
         date: str = Query(default='2026-11-14'),
         mode: str = Query(default='bank'),
         difficulty: str = Query(default=''),
+        grade: str = Query(default=''),
+        exclude_ids: str = Query(default=''),
         principal: AuthenticatedPrincipal = Depends(get_current_user),
         db: Session = Depends(get_db),
         settings: Settings = Depends(get_settings),
@@ -968,6 +978,22 @@ def create_v1_router(
         clean_subj = subject.strip()
         clean_mode = mode.strip().lower()
         clean_diff = difficulty.strip().lower()
+        blocked_ids = {s.strip() for s in exclude_ids.split(',') if s.strip()}
+
+        effective_grade = (
+            normalize_grade_band(grade)
+            if grade.strip()
+            else normalize_grade_band(principal.user.grade_band, default='Lớp 12')
+        )
+        if grade.strip() and principal.user.grade_band != effective_grade:
+            principal.user.grade_band = effective_grade
+            db.flush()
+
+        blocked_prompts: set[str] = set()
+        if blocked_ids:
+            blocked_prompts = set(
+                db.scalars(select(Question.prompt).where(Question.id.in_(blocked_ids)))
+            )
 
         try:
             target_dt = datetime.strptime(date.strip(), '%Y-%m-%d').date()
@@ -991,27 +1017,30 @@ def create_v1_router(
                 SubjectMemory.subject_code == chosen_subj,
             )
         )
+        if mem is not None and mem.grade_level != effective_grade:
+            mem.grade_level = effective_grade
+            auto_ch, auto_tp = resolve_curriculum_for_week(
+                chosen_subj, effective_grade, mem.current_week
+            )
+            mem.current_chapter = auto_ch
+            mem.current_topic = auto_tp
+            db.flush()
 
-        # Luồng câu hỏi buổi sáng nhanh (ABCD 1 chạm hoặc Đề ngắn >= 70% theo TKB & Bộ nhớ tuần)
-        # Khi client yêu cầu mode='ai_regen', ưu tiên gọi Gemini AI sinh câu mới phù hợp lớp/môn/TKB.
-        if clean_mode != 'ai_regen' and (
-            clean_subj.lower() == 'auto' or clean_mode == 'quick_morning' or clean_diff in {'basic', 'advanced'}
-        ):
-            eff_diff = clean_diff if clean_diff in {'basic', 'advanced'} else 'basic'
-            grade_level = (principal.user.grade_band or 'Lớp 11').strip()
+        def _spawn_strict_grade_challenge(eff_diff_val: str) -> dict[str, Any]:
             quick = build_quick_morning_challenge(
                 subject_code=chosen_subj,
-                grade_level=grade_level,
+                grade_level=effective_grade,
                 memory=mem,
-                difficulty=eff_diff,
+                difficulty=eff_diff_val,
                 seed_hint=f'{principal.user.id}:{target_dt.isoformat()}:{uuid.uuid4().hex[:6]}',
+                exclude_prompts=blocked_prompts,
             )
             generated = Question(
                 id=f'morning_q_{uuid.uuid4().hex[:12]}',
                 subject_code=chosen_subj,
-                grade_band=grade_level,
+                grade_band=effective_grade,
                 topic_id=quick['topicId'],
-                difficulty=1 if eff_diff == 'basic' else 2,
+                difficulty=1 if eff_diff_val == 'basic' else 2,
                 prompt=quick['prompt'],
                 answer_spec_json={
                     'accepted': quick['accepted'],
@@ -1041,7 +1070,7 @@ def create_v1_router(
                 'gradeBand': generated.grade_band,
                 'topicId': generated.topic_id,
                 'difficulty': generated.difficulty,
-                'difficultyMode': eff_diff,
+                'difficultyMode': eff_diff_val,
                 'questionFormat': quick['questionFormat'],
                 'options': quick['options'],
                 'subQuestions': [
@@ -1059,28 +1088,30 @@ def create_v1_router(
                 'prompt': generated.prompt,
                 'reasoningPromptVi': generated.reasoning_prompt_vi,
                 'offlinePolicy': 'ungraded_only',
-                'estimatedSeconds': 25 if eff_diff == 'basic' else 90,
+                'estimatedSeconds': 120,
                 'fallback': False,
                 'aiGenerated': True,
                 'seedQuestionId': None,
                 'morningCard': extract_public_morning_card(generated),
             }
 
+        # Luồng câu hỏi buổi sáng nhanh (ABCD 1 chạm hoặc Đề ngắn >= 70% theo TKB & Bộ nhớ tuần)
+        if clean_mode != 'ai_regen' and (
+            clean_subj.lower() == 'auto' or clean_mode == 'quick_morning' or clean_diff in {'basic', 'advanced'}
+        ):
+            eff_diff = clean_diff if clean_diff in {'basic', 'advanced'} else 'basic'
+            return _spawn_strict_grade_challenge(eff_diff)
+
         selected = _select_published_question(
             db,
             user_id=principal.user.id,
             subject_code=chosen_subj,
-            grade_band=principal.user.grade_band,
+            grade_band=effective_grade,
+            exclude_ids=blocked_ids,
         )
-        if selected is None:
-            raise _api_error(404, 'QUESTION_NOT_FOUND', 'Chưa có câu hỏi đã duyệt.')
 
-        ai_generated = False
-        seed_question_id = selected.id
-        active_question = selected
-        if mode.strip().lower() == 'ai_regen':
+        if clean_mode == 'ai_regen':
             gemini = _get_gemini(settings)
-            user_grade = (principal.user.grade_band or selected.grade_band or 'Lớp 11').strip()
             user_xp = int(getattr(principal.user, 'xp', 0) or 0)
             if clean_diff == 'advanced' or user_xp >= 150:
                 scaled_diff = 3
@@ -1091,27 +1122,23 @@ def create_v1_router(
             else:
                 scaled_diff = 1
                 scaled_stage = 'foundational'
-            same_grade_seed = (
-                selected.grade_band.strip().lower() == user_grade.lower()
-                and selected.subject_code == chosen_subj
-            )
             try:
                 draft = await gemini.generate_personalized_question(
                     alias=principal.user.alias,
-                    grade_level=user_grade,
+                    grade_level=effective_grade,
                     subject_code=chosen_subj,
-                    weak_topics=[mem.current_chapter] if mem and mem.current_chapter else ([selected.topic_id] if same_grade_seed and selected.topic_id else []),
-                    topic_hint=(mem.current_chapter if mem and mem.current_chapter else (selected.topic_id if same_grade_seed else None)),
+                    weak_topics=[mem.current_chapter] if mem and mem.current_chapter else ([selected.topic_id] if selected and selected.topic_id else []),
+                    topic_hint=(mem.current_chapter if mem and mem.current_chapter else (selected.topic_id if selected else None)),
                     difficulty=scaled_diff,
                     stage=scaled_stage,
-                    seed_question_id=selected.id if same_grade_seed else None,
-                    seed_prompt=selected.prompt if same_grade_seed else None,
-                    seed_steps=(selected.rubric_json or {}).get('steps', []) if same_grade_seed else None,
+                    seed_question_id=selected.id if selected else None,
+                    seed_prompt=selected.prompt if selected else None,
+                    seed_steps=(selected.rubric_json or {}).get('steps', []) if selected else None,
                 )
                 generated = Question(
                     id=f'ai_q_{uuid.uuid4().hex[:12]}',
-                    subject_code=selected.subject_code,
-                    grade_band=(principal.user.grade_band or selected.grade_band).strip(),
+                    subject_code=chosen_subj,
+                    grade_band=effective_grade,
                     topic_id=draft.topic_id,
                     difficulty=draft.difficulty,
                     prompt=draft.prompt,
@@ -1128,26 +1155,45 @@ def create_v1_router(
                 db.add(generated)
                 db.commit()
                 db.refresh(generated)
-                active_question = generated
-                ai_generated = True
+                return {
+                    'questionId': generated.id,
+                    'questionRevision': generated.revision,
+                    'validForDate': date,
+                    'subject': generated.subject_code,
+                    'gradeBand': generated.grade_band,
+                    'topicId': generated.topic_id,
+                    'difficulty': generated.difficulty,
+                    'prompt': generated.prompt,
+                    'reasoningPromptVi': generated.reasoning_prompt_vi,
+                    'offlinePolicy': 'ungraded_only',
+                    'estimatedSeconds': 120,
+                    'fallback': False,
+                    'aiGenerated': True,
+                    'seedQuestionId': selected.id if selected else None,
+                    'morningCard': extract_public_morning_card(selected) if selected else None,
+                }
             except GeminiServiceError:
-                active_question = selected
+                if selected is None:
+                    return _spawn_strict_grade_challenge('basic')
+
+        if selected is None:
+            return _spawn_strict_grade_challenge('basic')
 
         return {
-            'questionId': active_question.id,
-            'questionRevision': active_question.revision,
+            'questionId': selected.id,
+            'questionRevision': selected.revision,
             'validForDate': date,
-            'subject': active_question.subject_code,
-            'gradeBand': active_question.grade_band,
-            'topicId': active_question.topic_id,
-            'difficulty': active_question.difficulty,
-            'prompt': active_question.prompt,
-            'reasoningPromptVi': active_question.reasoning_prompt_vi,
+            'subject': selected.subject_code,
+            'gradeBand': selected.grade_band,
+            'topicId': selected.topic_id,
+            'difficulty': selected.difficulty,
+            'prompt': selected.prompt,
+            'reasoningPromptVi': selected.reasoning_prompt_vi,
             'offlinePolicy': 'ungraded_only',
-            'estimatedSeconds': 75,
+            'estimatedSeconds': 120,
             'fallback': False,
-            'aiGenerated': ai_generated,
-            'seedQuestionId': seed_question_id,
+            'aiGenerated': False,
+            'seedQuestionId': selected.id,
             'morningCard': extract_public_morning_card(selected),
         }
 
@@ -1599,6 +1645,8 @@ def create_v1_router(
                 model_version='deterministic-validator',
             )
         )
+        coins_awarded = 0
+        stars_awarded = 0
         if xp_delta > 0:
             db.add(
                 XpLedger(
@@ -1609,6 +1657,27 @@ def create_v1_router(
                     delta=xp_delta,
                 )
             )
+            db.flush()
+            if not str(session.alarm_id or '').startswith('extra:'):
+                streak_events = list(
+                    db.scalars(
+                        select(XpLedger.created_at).where(
+                            XpLedger.user_id == principal.user.id,
+                            XpLedger.reason.in_(STREAK_XP_REASONS),
+                        )
+                    )
+                )
+                cur_streak = review_streak(
+                    streak_events,
+                    principal.user.time_zone or 'Asia/Ho_Chi_Minh',
+                    datetime.now(timezone.utc),
+                )
+                coins_awarded, stars_awarded = award_morning_alarm_wallet(
+                    db,
+                    user_id=principal.user.id,
+                    session_id=session.id,
+                    current_streak=cur_streak,
+                )
         updated_memory = None
         if question and result in {'correct', 'incorrect'}:
             updated_memory = record_attempt_outcome(
@@ -1648,6 +1717,8 @@ def create_v1_router(
             'canAbandon': can_abandon,
             'revealVi': reveal_vi,
             'xpAwarded': xp_delta,
+            'coinsAwarded': coins_awarded,
+            'starsAwarded': stars_awarded,
             'groupCare': group_care,
             'scorePercent': score_percent,
             'masteryScore': updated_memory.mastery_score if updated_memory else None,
@@ -1804,6 +1875,8 @@ def create_v1_router(
                 model_version=grade.model_version,
             )
         )
+        photo_coins_awarded = 0
+        photo_stars_awarded = 0
         if xp_delta > 0:
             db.add(
                 XpLedger(
@@ -1814,6 +1887,27 @@ def create_v1_router(
                     delta=xp_delta,
                 )
             )
+            db.flush()
+            if not str(session.alarm_id or '').startswith('extra:'):
+                streak_events = list(
+                    db.scalars(
+                        select(XpLedger.created_at).where(
+                            XpLedger.user_id == principal.user.id,
+                            XpLedger.reason.in_(STREAK_XP_REASONS),
+                        )
+                    )
+                )
+                cur_streak = review_streak(
+                    streak_events,
+                    principal.user.time_zone or 'Asia/Ho_Chi_Minh',
+                    datetime.now(timezone.utc),
+                )
+                photo_coins_awarded, photo_stars_awarded = award_morning_alarm_wallet(
+                    db,
+                    user_id=principal.user.id,
+                    session_id=session.id,
+                    current_streak=cur_streak,
+                )
         if question and grade.result in {'correct', 'incorrect'}:
             tp = db.get(TopicProgress, (principal.user.id, question.topic_id))
             if tp is None:
@@ -1849,6 +1943,8 @@ def create_v1_router(
             'canAbandon': can_abandon,
             'revealVi': reveal_vi,
             'xpAwarded': xp_delta,
+            'coinsAwarded': photo_coins_awarded,
+            'starsAwarded': photo_stars_awarded,
             'groupCare': group_care,
             'modelVersion': grade.model_version,
             'rubricRevision': question.rubric_revision if question else 1,
@@ -2120,10 +2216,6 @@ def create_v1_router(
             )
         )
 
-        # Kiểm tra trước khi lưu báo cáo xem hôm nay user đã từng có điểm streak chưa.
-        prior_summary = _build_progress_summary_payload(db, principal.user)
-        had_streak_today = bool(prior_summary.get('todayCompleted'))
-
         xp_awarded_now = 0
         already_reported = existing is not None
         if existing is None:
@@ -2135,29 +2227,10 @@ def create_v1_router(
                 challenge_completed=challenge_done,
                 feeling=payload.feeling,
                 reflection_note=clean_note,
-                xp_awarded=DAILY_REPORT_XP,
+                xp_awarded=0,
             )
             db.add(report)
             db.flush()
-            existing_xp = db.scalar(
-                select(XpLedger.id).where(
-                    XpLedger.user_id == principal.user.id,
-                    XpLedger.source_type == 'daily_report',
-                    XpLedger.source_id == local_date,
-                    XpLedger.reason == 'daily_report',
-                )
-            )
-            if existing_xp is None:
-                db.add(
-                    XpLedger(
-                        user_id=principal.user.id,
-                        source_type='daily_report',
-                        source_id=local_date,
-                        reason='daily_report',
-                        delta=DAILY_REPORT_XP,
-                    )
-                )
-                xp_awarded_now = DAILY_REPORT_XP
             group_care = CommitmentGroupService(db).record_daily_report(
                 principal.user.id,
                 report.id,
@@ -2182,7 +2255,7 @@ def create_v1_router(
             'report': _serialize_daily_report(report),
             'alreadyReportedToday': already_reported,
             'xpAwarded': xp_awarded_now,
-            'streakAwardedToday': (not had_streak_today) and bool(summary.get('todayCompleted')),
+            'streakAwardedToday': False,
             'groupCare': group_care,
             'summary': summary,
         }
@@ -3186,6 +3259,103 @@ def create_v1_router(
             'linesByScenario': lines_by_scenario,
             'modelVersion': model_version,
             'isFallback': is_fallback,
+        }
+
+    @router.get('/wallet')
+    def get_shared_wallet(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        wallet = get_or_create_wallet(db, principal.user.id)
+        db.commit()
+        return wallet_to_wire(db, wallet)
+
+    @router.post('/wallet/earn')
+    def post_wallet_earn(
+        payload: WalletEarnRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+        idempotency_key: str | None = Header(default=None, alias='Idempotency-Key'),
+    ) -> dict[str, Any]:
+        idem = (
+            idempotency_key
+            or payload.idempotency_key
+            or f'earn:{payload.source_type}:{payload.source_id}'
+        ).strip()[:96]
+        try:
+            wallet, earned = earn_wallet_reward(
+                db,
+                user_id=principal.user.id,
+                source_type=payload.source_type,
+                source_id=payload.source_id,
+                duration_minutes=payload.duration_minutes,
+                idempotency_key=idem,
+            )
+            db.commit()
+        except WalletDomainError as err:
+            db.rollback()
+            raise _api_error(err.status_code, err.code, err.message_vi)
+        return {
+            'earnedCoins': earned,
+            'wallet': wallet_to_wire(db, wallet),
+        }
+
+    @router.post('/wallet/buy-item')
+    def post_wallet_buy_item(
+        payload: WalletBuyItemRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+        idempotency_key: str | None = Header(default=None, alias='Idempotency-Key'),
+    ) -> dict[str, Any]:
+        idem = (
+            idempotency_key
+            or payload.idempotency_key
+            or f'buy:{payload.item_type}:{uuid.uuid4().hex[:12]}'
+        ).strip()[:96]
+        try:
+            wallet = buy_wallet_item(
+                db,
+                user_id=principal.user.id,
+                item_type=payload.item_type,
+                pay_with=payload.pay_with,
+                cost_override=payload.cost_override,
+                item_name=payload.item_name,
+                idempotency_key=idem,
+            )
+            db.commit()
+        except WalletDomainError as err:
+            db.rollback()
+            raise _api_error(err.status_code, err.code, err.message_vi)
+        return {
+            'wallet': wallet_to_wire(db, wallet),
+        }
+
+    @router.post('/wallet/use-break-ticket')
+    def post_wallet_use_break_ticket(
+        payload: WalletUseBreakTicketRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+        idempotency_key: str | None = Header(default=None, alias='Idempotency-Key'),
+    ) -> dict[str, Any]:
+        idem = (
+            idempotency_key
+            or payload.idempotency_key
+            or f'use_break:{payload.session_id or uuid.uuid4().hex[:12]}'
+        ).strip()[:96]
+        try:
+            wallet = consume_break_ticket_or_coins_for_alarm(
+                db,
+                user_id=principal.user.id,
+                session_id=payload.session_id,
+                use_coins_directly=payload.use_coins_directly,
+                idempotency_key=idem,
+            )
+            db.commit()
+        except WalletDomainError as err:
+            db.rollback()
+            raise _api_error(err.status_code, err.code, err.message_vi)
+        return {
+            'wallet': wallet_to_wire(db, wallet),
         }
 
     return router
