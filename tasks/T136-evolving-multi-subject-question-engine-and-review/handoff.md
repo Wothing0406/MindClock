@@ -21,3 +21,4 @@
 - **Điểm tiếp tục chính xác:**
   1. Người dùng xác nhận region Cloud Firestore mong muốn (khuyến nghị `asia-southeast1` Singapore) để chạy `npx -y firebase-tools@latest firestore:databases:create "(default)" --location <region> --project mindclock --non-interactive` và `firebase deploy --only firestore`.
   2. Trên VPS `api.ieltsoasis.site`: chạy `git pull`, `alembic upgrade head`, nạp `python scripts/ingest_vnhsge.py --limit-per-subject 150` và cài cron `0 0 * * *` cho `scripts/sync_curriculum_and_blueprint.py --mode daily`.
+- **Git Commit & Remote:** Nhánh `main`, commit `c89d203` (đã push lên `origin/main`).
