@@ -9,5 +9,5 @@
   - `node --check services/api/app/web/portal.js` & `pytest` (`13 passed`)
   - `flutter analyze --no-pub` (`0 issues`) & `flutter test --no-pub` trên 14 suite (`45/45 PASS`)
   - Live `https://api.ieltsoasis.site` (`LIVE_T121_OK (66 URLs verified)`)
-- **Commit & Nhánh:** Đang hoàn tất commit & push lên `origin/main`.
+- **Commit & Nhánh:** `16b0464` (`16b04646c6a33abd636e7ea906a0ff531687ca81`) trên nhánh `main` (`origin/main`).
 - **Điểm tiếp tục chính xác:** Toàn bộ kho asset nhân vật (19/19 × 16+ frame) và hiệu ứng FX nhân vật (6 chuỗi × 4 frame) đã hoàn chỉnh trên repo & Web live. Nếu quyết định nâng cấp sâu thành Game 2D theo Hướng A (Fullscreen HUD, Tilemap 3 lớp tách Props Y-sort, FSM NPC + Boss AI né đòn thời gian thực), tạo task `T122`.
