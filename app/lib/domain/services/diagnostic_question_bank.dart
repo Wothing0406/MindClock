@@ -352,10 +352,10 @@ class DiagnosticQuestionBank {
   /// - Tiếng Anh / Ngữ văn: trắc nghiệm chuyên biệt `[1]`.
   static List<int> allowedExamPartsForSubject(String subjectCode) {
     final String u = normalizeSubjectCode(subjectCode);
-    if (u == 'LICH_SU' || u == 'DIA_LY' || u == 'GDKT_PL') {
+    if (u == 'LICH_SU' || u == 'DIA_LY' || u == 'GDKT_PL' || u == 'NGU_VAN') {
       return const <int>[1, 2];
     }
-    if (u == 'TIENG_ANH' || u == 'NGU_VAN') {
+    if (u == 'TIENG_ANH') {
       return const <int>[1];
     }
     return const <int>[1, 2, 3];
@@ -1243,6 +1243,154 @@ class DiagnosticQuestionBank {
           'Bước 2: Xét mối quan hệ giữa "Áo chàm" và "người dân Việt Bắc": trang phục đi liền với con người (quan hệ gần gũi).\n'
           'Bước 3: Quan hệ gần gũi ⇒ kết luận là Hoán dụ (còn quan hệ tương đồng mới là Ẩn dụ).',
       keyFormulaVi: 'Tương đồng (giống nhau) → Ẩn dụ; Gần gũi (bộ phận, trang phục) → Hoán dụ.',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_van12_nghi_luan_p2',
+      subjectCode: 'NGU_VAN',
+      subjectLabelVi: 'Ngữ văn',
+      gradeBand: 'Lớp 12',
+      topicId: 'van12_doc_hieu_nghi_luan',
+      topicTitleVi: 'Đọc hiểu văn bản nghị luận hiện đại (Đúng / Sai có ngữ liệu)',
+      examPart: 2,
+      examPartLabelVi: 'PHẦN II · Đúng / Sai có Ngữ liệu dẫn nhập (QĐ 764)',
+      questionFormat: 'true_false_4',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
+      contextPassageVi:
+          'NGỮ LIỆU NGHỊ LUẬN:\n'
+          '"Kỷ luật tự giác không phải chiếc lồng giam hãm tự do sáng tạo, mà chính là đường ray giúp đoàn tàu khát vọng '
+          'không trật bánh trước những xao nhãng ngắn hạn của đời sống số."',
+      prompt: 'Đọc đoạn ngữ liệu nghị luận trên và xét tính Đúng / Sai của 4 nhận định:',
+      statements: <DiagnosticStatement>[
+        DiagnosticStatement(
+          key: 'a',
+          textVi: 'Đoạn trích kết hợp thao tác bác bỏ định kiến ("không phải...") và khẳng định ("mà chính là...").',
+          isTrue: true,
+          explanationVi: 'a) Đúng: Cấu trúc "không phải A mà chính là B" xác lập luận điểm sắc bén.',
+        ),
+        DiagnosticStatement(
+          key: 'b',
+          textVi: 'Hình ảnh ẩn dụ "đường ray" khuyên người trẻ từ bỏ hoàn toàn tự do sáng tạo.',
+          isTrue: false,
+          explanationVi: 'b) Sai: Kỷ luật được ví như đường ray bảo vệ và nâng đỡ khát vọng sáng tạo!',
+        ),
+        DiagnosticStatement(
+          key: 'c',
+          textVi: 'Cụm từ "xao nhãng ngắn hạn của đời sống số" gắn luận điểm với bối cảnh thực tiễn hiện đại.',
+          isTrue: true,
+          explanationVi: 'c) Đúng: Tăng tính thời sự và sức thuyết phục cho văn bản nghị luận.',
+        ),
+        DiagnosticStatement(
+          key: 'd',
+          textVi: 'Phương thức biểu đạt chính của đoạn trích là hành chính – công vụ.',
+          isTrue: false,
+          explanationVi: 'd) Sai: Phương thức biểu đạt chính là Nghị luận.',
+        ),
+      ],
+      stepByStepFixVi:
+          'Bước 1: Xác định cấu trúc bác bỏ kết hợp khẳng định (a Đúng).\n'
+          'Bước 2: Giải mã ẩn dụ "đường ray giữ đoàn tàu không trật bánh" ⇒ bổ trợ cho khát vọng (b Sai).\n'
+          'Bước 3: Nhận diện tính thời sự đời sống số (c Đúng) và phương thức nghị luận (d Sai).',
+      keyFormulaVi: 'Cấu trúc "Không phải A, mà chính là B" = Bác bỏ nhận thức sai + Khẳng định bản chất.',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_tin12_binsearch_p1',
+      subjectCode: 'TIN_HOC',
+      subjectLabelVi: 'Tin học',
+      gradeBand: 'Lớp 12',
+      topicId: 'tin12_thuat_toan_ai',
+      topicTitleVi: 'Tìm kiếm nhị phân O(log n) trong Hệ thống Kho vận thực tế',
+      examPart: 1,
+      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Chuẩn QĐ 764)',
+      questionFormat: 'mcq',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng thực tế',
+      prompt:
+          'Hệ thống điều phối kho vận thông minh tra cứu mã kiện hàng bằng thuật toán Tìm kiếm nhị phân trên danh sách đã sắp xếp gồm 4.096 mã. Trong trường hợp xấu nhất, cần tối đa bao nhiêu phép so sánh?',
+      options: <String>['13', '12', '2048', '64'],
+      correctIndex: 0,
+      optionMisconceptionsVi: <String>[
+        'Chính xác: Với N = 4096 = 2¹², số phép so sánh tối đa là ⌊log₂(4096)⌋ + 1 = 12 + 1 = 13 bước.',
+        'Lỗi quên cộng 1 bước kiểm tra phần tử duy nhất còn lại khi đoạn tìm kiếm thu về [mid..mid]!',
+        'Lỗi nhầm sang chia đôi tuyến tính N/2.',
+        'Lỗi nhầm sang căn bậc hai √4096 = 64.',
+      ],
+      stepByStepFixVi:
+          'Bước 1: Phân tích 4.096 = 2¹².\n'
+          'Bước 2: Mỗi lần chia đôi giảm kích thước miền tìm kiếm đi một nửa; sau 12 lần còn 1 phần tử.\n'
+          'Bước 3: Cộng 1 phép so sánh tại phần tử cuối ⇒ tối đa 12 + 1 = 13 phép so sánh.',
+      keyFormulaVi: 'Số phép so sánh tối đa Tìm kiếm nhị phân: ⌊log₂(N)⌋ + 1.',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_tin12_html_sql_p2',
+      subjectCode: 'TIN_HOC',
+      subjectLabelVi: 'Tin học',
+      gradeBand: 'Lớp 12',
+      topicId: 'tin12_html_csdl_sql',
+      topicTitleVi: 'Thiết kế Bảng HTML5 & Khóa ngoại CSDL Quan hệ SQL',
+      examPart: 2,
+      examPartLabelVi: 'PHẦN II · Đúng / Sai thực hành Web & CSDL (QĐ 764)',
+      questionFormat: 'true_false_4',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng thực tế',
+      prompt:
+          'Nhóm học sinh xây dựng cổng tra cứu điểm thi THPT bằng bảng HTML kết nối CSDL quan hệ gồm bảng THISINH(SBD, HoTen) và DIEMTHI(SBD, MaMon, Diem). Xét tính Đúng / Sai của 4 mệnh đề:',
+      statements: <DiagnosticStatement>[
+        DiagnosticStatement(
+          key: 'a',
+          textVi: 'Trong HTML5, cặp thẻ <table> bọc bảng, mỗi hàng dùng <tr> và ô tiêu đề cột dùng <th>.',
+          isTrue: true,
+          explanationVi: 'a) Đúng: Đúng chuẩn cấu trúc bảng ngữ nghĩa HTML5.',
+        ),
+        DiagnosticStatement(
+          key: 'b',
+          textVi: 'Trong bảng DIEMTHI, một mình cột SBD đủ làm khóa chính cho thí sinh dự thi 4 môn.',
+          isTrue: false,
+          explanationVi: 'b) Sai: Một thí sinh có 4 dòng điểm nên SBD bị lặp; khóa chính phải là cặp (SBD, MaMon)!',
+        ),
+        DiagnosticStatement(
+          key: 'c',
+          textVi: 'Thuộc tính CSS border-collapse: collapse giúp gộp viền đôi của bảng thành một nét liền.',
+          isTrue: true,
+          explanationVi: 'c) Đúng: Chuẩn CSS định dạng viền bảng.',
+        ),
+        DiagnosticStatement(
+          key: 'd',
+          textVi: 'Truy vấn SQL nối hai bảng không cần điều kiện THISINH.SBD = DIEMTHI.SBD vẫn cho kết quả đúng.',
+          isTrue: false,
+          explanationVi: 'd) Sai: Bỏ điều kiện khóa ngoại sẽ tạo tích Đề-các ghép sai điểm giữa các thí sinh!',
+        ),
+      ],
+      stepByStepFixVi:
+          'Bước 1: Kiểm tra cấu trúc thẻ bảng HTML5 <table>/<tr>/<th> (a Đúng) và CSS border-collapse (c Đúng).\n'
+          'Bước 2: Xét quan hệ 1-nhiều giữa THISINH và DIEMTHI ⇒ khóa chính DIEMTHI là khóa ghép (SBD, MaMon) (b Sai).\n'
+          'Bước 3: Nối 2 bảng bắt buộc chỉ định điều kiện khóa ngoại (d Sai).',
+      keyFormulaVi: 'Bảng chi tiết quan hệ 1-N dùng khóa ghép; JOIN luôn kèm ON khóa_chính = khóa_ngoại.',
+    ),
+    DiagnosticQuestion(
+      id: 'diag_tin12_subnet_p3',
+      subjectCode: 'TIN_HOC',
+      subjectLabelVi: 'Tin học',
+      gradeBand: 'Lớp 12',
+      topicId: 'tin12_mang_may_tinh',
+      topicTitleVi: 'Quy hoạch địa chỉ IPv4 phòng máy thực tế',
+      examPart: 3,
+      examPartLabelVi: 'PHẦN III · Trả lời ngắn (Tối đa 4 ký tự QĐ 764)',
+      questionFormat: 'short_answer',
+      difficultyBand: 3,
+      difficultyLabelVi: 'Bậc 3/4 · Vận dụng thực tế',
+      prompt:
+          'Phòng máy thực hành AI của trường được cấp dải mạng con IPv4 có tiền tố /27 (subnet mask 255.255.255.224). Sau khi trừ địa chỉ mạng (Network) và địa chỉ quảng bá (Broadcast), có tối đa bao nhiêu địa chỉ IP hợp lệ gán được cho các máy trạm?',
+      shortAnswerCanonical: '30',
+      acceptedAnswers: <String>['30'],
+      shortAnswerUnitHintVi: 'Điền số lượng địa chỉ IP máy trạm hợp lệ.',
+      numericTrapsVi: <String, String>{
+        '32': 'Lỗi quên trừ 2 địa chỉ dành riêng (Network và Broadcast): 2⁵ - 2 = 30!',
+      },
+      stepByStepFixVi:
+          'Bước 1: Tiền tố /27 còn 32 - 27 = 5 bit dành cho phần Host ⇒ tổng 2⁵ = 32 địa chỉ.\n'
+          'Bước 2: Trừ 1 địa chỉ Network và 1 địa chỉ Broadcast ⇒ 32 - 2 = 30 máy trạm.',
+      keyFormulaVi: 'Số host hợp lệ của mạng /n = 2^(32 - n) - 2.',
     ),
 
     // ==================== LỚP 11 (ĐỀ CHUẨN 3 PHẦN THÁNG 12: GIỚI HẠN & QUAN HỆ SONG SONG) ====================

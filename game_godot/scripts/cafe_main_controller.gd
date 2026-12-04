@@ -12,13 +12,14 @@ const ZONE_MAPS: Dictionary = {
 	"cafe-main": "res://assets/cafe_v2/maps/cafe-main.png",
 	"solo-study-room": "res://assets/cafe_v2/maps/solo-study-room.png",
 	"group-study-room": "res://assets/cafe_v2/maps/group-study-room.png",
-	"boss-arena": "res://assets/cafe_v2/maps/group-study-room.png",
+	"boss-arena": "res://assets/cafe_v2/maps/boss-arena.png",
 }
 
 const ZONE_TITLES: Dictionary = {
 	"cafe-main": "Sảnh Quán",
 	"solo-study-room": "Phòng Tập Trung",
 	"group-study-room": "Thách Đấu Nhóm",
+	"boss-arena": "Sân Boss 9 Môn",
 }
 
 @onready var map_bg: Sprite2D = $MapBackground
@@ -357,6 +358,8 @@ func _trigger_context_action() -> void:
 		switch_zone("solo-study-room")
 	elif cs.current_zone == "solo-study-room":
 		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
+	elif cs.current_zone == "boss-arena":
+		open_diagnostic_quiz_session("boss_battle", cs.active_boss_subject)
 	else:
 		open_diagnostic_quiz_session("group_challenge", cs.burn_subject)
 
@@ -364,7 +367,7 @@ func _trigger_context_action() -> void:
 func switch_zone(zone_id: String) -> void:
 	if not ZONE_MAPS.has(zone_id):
 		return
-	var normalized_zone: String = "group-study-room" if zone_id == "boss-arena" else zone_id
+	var normalized_zone: String = zone_id
 	cs.current_zone = zone_id
 	var map_path: String = str(ZONE_MAPS[zone_id])
 	if ResourceLoader.exists(map_path) and map_bg != null:
@@ -392,16 +395,21 @@ func switch_zone(zone_id: String) -> void:
 		player.global_position = Vector2(735, 475)
 		study_seat_pos = Vector2(745, 435)
 		_populate_focus_room()
+	elif normalized_zone == "boss-arena":
+		player.global_position = Vector2(360, 445)
+		study_seat_pos = Vector2(360, 445)
+		_populate_boss_arena_room()
+		_fetch_online_quiz_questions(cs.active_boss_subject)
 	else:
 		player.global_position = Vector2(540, 485)
 		study_seat_pos = Vector2(650, 430)
 		_populate_group_challenge_room()
-		_fetch_online_quiz_questions()
+		_fetch_online_quiz_questions(cs.burn_subject)
 
 	if focus_room_panel != null:
 		focus_room_panel.visible = (normalized_zone == "solo-study-room")
 	if boss_hud != null:
-		boss_hud.visible = (normalized_zone == "group-study-room")
+		boss_hud.visible = (normalized_zone == "group-study-room" or normalized_zone == "boss-arena")
 	if chat_bar != null:
 		chat_bar.visible = (normalized_zone == "cafe-main")
 
@@ -498,6 +506,44 @@ func _populate_group_challenge_room() -> void:
 	_spawn_npc("chi-trang-hoa", "Chị Trang Hóa", "HOA_HOC", "mentor", Vector2(855, 535), Vector2(36, -12),
 		"Học nhóm vui nhất là phát hiện lỗi sai cho nhau! Bấm nút Bắt đầu Giải Bộ Đề Nhóm bên dưới để thử sức nào.")
 	_refresh_group_challenge_banner()
+
+
+func _populate_boss_arena_room() -> void:
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
+	var bsprite: String = str(bspec.get("sprite", "boss-dao-ham"))
+	var bname: String = str(bspec.get("name", "Thống Lĩnh Không Gian Oxyz"))
+	var mslug: String = str(bspec.get("mentor", "thay-kien-toan"))
+	var mname: String = str(bspec.get("mentor_name", "Thầy Kiên Toán"))
+	var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
+
+	_spawn_npc(mslug, mname, cs.active_boss_subject, "mentor", Vector2(520, 360), Vector2(18, 0),
+		"Trọng tài %s môn %s đây! Hãy chọn bất kỳ môn nào trong 9 môn THPT trên bảng bên dưới để đổi Boss và khiêu chiến ngay!" % [mname, subj_vi])
+
+	_spawn_npc(bsprite, "%s (Boss %s · Cấp %d)" % [bname, subj_vi, cs.stage_level], cs.active_boss_subject, "boss", Vector2(890, 390), Vector2(0, 14),
+		"Ta là %s! Muốn vượt Cấp %d môn %s thì phải giải trọn vẹn bộ câu hỏi mô hình hóa thực tế QĐ 764!" % [bname, cs.stage_level, subj_vi])
+	if not spawned_npcs.is_empty():
+		var boss_actor: Node2D = spawned_npcs.back()
+		boss_actor.scale = Vector2(1.32, 1.32)
+
+	_refresh_group_challenge_banner()
+
+
+func select_boss_subject(subject_code: String) -> void:
+	var clean: String = subject_code.strip_edges().to_upper()
+	if not CafeStateModel.SUBJECT_BOSS_ROSTER.has(clean):
+		return
+	cs.active_boss_subject = clean
+	cs.burn_subject = clean
+	if cs.current_zone == "boss-arena":
+		for npc in spawned_npcs:
+			if is_instance_valid(npc):
+				npc.queue_free()
+		spawned_npcs.clear()
+		_populate_boss_arena_room()
+	_fetch_online_quiz_questions(clean)
+	_refresh_group_challenge_banner()
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(clean)
+	show_toast("Đã triệu hồi %s (Boss môn %s · Cấp %d)!" % [str(bspec["name"]), CafeStateModel.subject_label_vi(clean), cs.stage_level])
 
 
 func _add_study_table_ensemble(center_pos: Vector2, large_pixel_clock: bool) -> void:
@@ -768,10 +814,10 @@ func _build_in_engine_hud() -> void:
 	btn_quick_shop.pressed.connect(_open_menu_modal)
 	top_row.add_child(btn_quick_shop)
 
-	for z_key in ["cafe-main", "solo-study-room", "group-study-room"]:
+	for z_key in ["cafe-main", "solo-study-room", "group-study-room", "boss-arena"]:
 		var zb := Button.new()
 		zb.text = str(ZONE_TITLES[z_key])
-		_style_btn(zb, z_key == "solo-study-room", 16)
+		_style_btn(zb, z_key == "boss-arena", 15)
 		var captured_zone: String = z_key
 		zb.pressed.connect(func() -> void:
 			_close_all_modals()
@@ -1863,50 +1909,83 @@ func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedSt
 
 
 func _build_group_challenge_hud() -> void:
-	# Bảng Thách Đấu Đề Học Nhóm (thay hoàn toàn HUD đánh máu cũ bằng thi đua giải đề phát hiện lỗi sai)
+	# Bảng Đấu Boss Đa Môn 9 Môn THPT & Thách Đấu Đề Học Nhóm (mở khóa đủ 9 môn, không khóa cứng Boss Tiếng Anh — T137)
 	boss_hud = PanelContainer.new()
 	boss_hud.visible = false
-	boss_hud.anchor_left = 0.14
-	boss_hud.anchor_right = 0.86
+	boss_hud.anchor_left = 0.08
+	boss_hud.anchor_right = 0.92
 	boss_hud.anchor_bottom = 1.0
 	boss_hud.anchor_top = 1.0
-	boss_hud.offset_top = -142
-	boss_hud.offset_bottom = -12
+	boss_hud.offset_top = -178
+	boss_hud.offset_bottom = -10
 	boss_hud.add_theme_stylebox_override("panel", _make_frame_texture_style("boss-hud-frame.png", 48.0, 28.0, Color(0.14, 0.16, 0.22, 0.97)))
 	hud_layer.add_child(boss_hud)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 6)
 	boss_hud.add_child(vb)
 
 	lbl_group_challenge_hdr = Label.new()
 	lbl_group_challenge_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_group_challenge_hdr.add_theme_font_size_override("font_size", 18)
+	lbl_group_challenge_hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_group_challenge_hdr.add_theme_font_size_override("font_size", 17)
 	lbl_group_challenge_hdr.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
 	vb.add_child(lbl_group_challenge_hdr)
 
-	var btn_row := HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 10)
-	vb.add_child(btn_row)
+	var subj_row := HBoxContainer.new()
+	subj_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	subj_row.add_theme_constant_override("separation", 6)
+	vb.add_child(subj_row)
 
-	for scode in ["TOAN", "VAT_LY", "HOA_HOC", "TIENG_ANH"]:
-		var b := Button.new()
-		b.text = "Thách Đấu 3 Câu %s (+25 Xu)" % CafeStateModel.subject_label_vi(scode)
-		_style_btn(b, scode == "TOAN", 16)
+	for scode in CafeStateModel.CORE_9_BOSS_SUBJECTS:
+		var sb := Button.new()
+		sb.text = "Boss %s" % CafeStateModel.subject_label_vi(scode)
+		_style_btn(sb, scode == cs.active_boss_subject, 15)
 		var cap_s: String = scode
-		b.pressed.connect(func() -> void:
-			open_diagnostic_quiz_session("group_challenge", cap_s)
+		sb.pressed.connect(func() -> void:
+			select_boss_subject(cap_s)
 		)
-		btn_row.add_child(b)
+		subj_row.add_child(sb)
+
+	var fight_row := HBoxContainer.new()
+	fight_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	fight_row.add_theme_constant_override("separation", 12)
+	vb.add_child(fight_row)
+
+	var btn_fight_boss := Button.new()
+	btn_fight_boss.custom_minimum_size = Vector2(440, 44)
+	btn_fight_boss.text = "KHIÊU CHIẾN BOSS HIỆN TẠI · ĐỀ QĐ 764 LIVE AI (+Xu)"
+	_style_btn(btn_fight_boss, true, 17)
+	btn_fight_boss.pressed.connect(func() -> void:
+		open_diagnostic_quiz_session("boss_battle", cs.active_boss_subject)
+	)
+	fight_row.add_child(btn_fight_boss)
+
+	var btn_raise_lv := Button.new()
+	btn_raise_lv.custom_minimum_size = Vector2(230, 44)
+	btn_raise_lv.text = "Tăng Cấp Độ Boss (+Lv)"
+	_style_btn(btn_raise_lv, false, 16)
+	btn_raise_lv.pressed.connect(func() -> void:
+		cs.stage_level = mini(20, cs.stage_level + 1)
+		if cs.current_zone == "boss-arena":
+			select_boss_subject(cs.active_boss_subject)
+		else:
+			_refresh_group_challenge_banner()
+	)
+	fight_row.add_child(btn_raise_lv)
 
 
 func _refresh_group_challenge_banner() -> void:
 	if lbl_group_challenge_hdr != null:
-		lbl_group_challenge_hdr.text = "BÀN THÁCH ĐẤU ĐỀ THPT 3 PHẦN · Đợt %d (%s) — Đủ Phần I (A-D) · Phần II (Đúng/Sai) · Phần III (Trả lời ngắn)!" % [
+		var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
+		var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
+		lbl_group_challenge_hdr.text = "SÂN ĐẤU BOSS 9 MÔN THPT · CẤP BOSS Lv.%d (%s) — Đang chọn: %s (%s · Tuyệt kỹ: %s)" % [
 			cs.stage_level,
 			cs.grade_level,
+			str(bspec.get("name", "Boss THPT")),
+			subj_vi,
+			str(bspec.get("skill", "QĐ 764")),
 		]
 
 
@@ -2106,9 +2185,16 @@ func _build_diagnostic_quiz_modal() -> void:
 func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 	_close_all_modals()
 	_quiz_mode = mode
-	_quiz_set = cs.get_questions_for_subject(subject_code, 3)
+	var clean_subj_open: String = subject_code.strip_edges().to_upper()
+	_quiz_set = cs.get_questions_for_subject(clean_subj_open, 3)
 	if not _online_quiz_extra.is_empty():
-		_quiz_set[0] = _online_quiz_extra.pop_front()
+		var matching_live: Array[Dictionary] = []
+		for oq in _online_quiz_extra:
+			if str(oq.get("subject", "")).to_upper() == clean_subj_open:
+				matching_live.append(oq)
+		if not matching_live.is_empty():
+			_quiz_set = matching_live
+			_online_quiz_extra.clear()
 	_quiz_idx = 0
 	_quiz_correct_count = 0
 	_session_review_log.clear()
@@ -2271,23 +2357,28 @@ func _advance_diagnostic_quiz() -> void:
 		victory_modal.visible = true
 
 
-func _fetch_online_quiz_questions() -> void:
+func _fetch_online_quiz_questions(subject_override: String = "") -> void:
 	var base: String = cs.resolve_effective_api_base()
 	if base.is_empty() or cs.auth_token.is_empty() or boss_http == null:
 		return
 	if boss_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
 		return
-	var subj_q: String = cs.burn_subject if not cs.burn_subject.is_empty() else "TOAN"
-	var url: String = "%s/v1/challenges/next?subject=%s&grade=%s&mode=ai_regen" % [
-		base,
-		subj_q.uri_encode(),
-		cs.grade_level.uri_encode(),
-	]
+	var subj_q: String = subject_override if not subject_override.is_empty() else (cs.active_boss_subject if cs.current_zone == "boss-arena" else cs.burn_subject)
+	if subj_q.is_empty():
+		subj_q = "TOAN"
+	var url: String = "%s/v1/bosses/encounter" % base
 	var headers := PackedStringArray([
 		"Content-Type: application/json",
 		"Authorization: Bearer " + cs.auth_token,
 	])
-	boss_http.request(url, headers, HTTPClient.METHOD_GET)
+	var payload_str := JSON.stringify({
+		"subjectCode": subj_q,
+		"gradeLevel": cs.grade_level,
+		"bossLevel": cs.stage_level,
+		"playerLevel": maxi(1, 1 + int(cs.xp / 100)),
+		"includeSolutionForPractice": true,
+	})
+	boss_http.request(url, headers, HTTPClient.METHOD_POST, payload_str)
 
 
 func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -2296,26 +2387,67 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 	var parsed = JSON.parse_string(body.get_string_from_utf8())
 	if not (parsed is Dictionary):
 		return
-	var q_dict: Dictionary = parsed.get("question", parsed) if parsed.get("question") is Dictionary else parsed
-	var opts = q_dict.get("options", [])
-	var prompt_txt: String = str(q_dict.get("prompt", "")).strip_edges()
-	if not prompt_txt.is_empty() and opts is Array and opts.size() >= 4:
-		var c_idx: int = clampi(int(q_dict.get("correctOptionIndex", 0)), 0, 3)
-		var errs: Array = []
-		for i in range(4):
-			errs.append("Chính xác!" if i == c_idx else "Phương án này chưa khớp điều kiện/công thức gốc của đề bài.")
-		_online_quiz_extra.append({
-			"id": str(q_dict.get("questionId", "online_q")),
-			"subject": str(q_dict.get("subjectCode", cs.burn_subject)),
+	var qs_arr = parsed.get("questions", [])
+	if not (qs_arr is Array) or qs_arr.is_empty():
+		return
+	var live_batch: Array[Dictionary] = []
+	for raw_q in qs_arr:
+		if not (raw_q is Dictionary):
+			continue
+		var q_fmt_raw: String = str(raw_q.get("questionFormat", "MULTIPLE_CHOICE")).to_upper()
+		var mapped_fmt: String = "true_false_4" if q_fmt_raw == "TRUE_FALSE" else ("short_answer" if q_fmt_raw == "SHORT_ANSWER" else "mcq")
+		var sol_dict: Dictionary = raw_q.get("solution", {}) if raw_q.get("solution") is Dictionary else {}
+		var steps_arr: Array = sol_dict.get("stepByStepVi", []) if sol_dict.get("stepByStepVi") is Array else []
+		var fix_joined: String = "\n".join(PackedStringArray(steps_arr)) if not steps_arr.is_empty() else str(sol_dict.get("howToFixVi", ""))
+		var item_out: Dictionary = {
+			"id": str(raw_q.get("questionId", "live_ai_q")),
+			"subject": str(raw_q.get("subject", cs.active_boss_subject)),
 			"grade": cs.grade_level,
-			"topic_id": str(q_dict.get("topicId", "online_topic")),
-			"topic_title": "Câu hỏi trực tuyến máy chủ",
-			"q": prompt_txt,
-			"options": [str(opts[0]), str(opts[1]), str(opts[2]), str(opts[3])],
-			"correct": c_idx,
-			"errors": errs,
-			"fix": str(q_dict.get("reasoningPromptVi", "Kiểm tra lại công thức trọng tâm SGK GDPT 2018.")),
-		})
+			"exam_part": int(raw_q.get("examPart", 1)),
+			"part_label": str(raw_q.get("examPartLabelVi", "PHẦN THI QĐ 764 LIVE AI")),
+			"format": mapped_fmt,
+			"topic_id": str(raw_q.get("topic", "live_topic")),
+			"topic_title": "%s (%s)" % [str(raw_q.get("topicTitleVi", "Trọng tâm tuần thực")), str(raw_q.get("difficultyLabelVi", "Vận dụng"))],
+			"context_passage": str(raw_q.get("contextPassageVi", "")),
+			"q": str(raw_q.get("stem", "")),
+			"fix": fix_joined,
+		}
+		if mapped_fmt == "mcq":
+			var opts: Array = raw_q.get("options", [])
+			if opts.size() < 4:
+				continue
+			item_out["options"] = [str(opts[0]), str(opts[1]), str(opts[2]), str(opts[3])]
+			item_out["correct"] = clampi(int(raw_q.get("correctIndex", 0)), 0, 3)
+			var diags: Array = raw_q.get("optionDiagnosticsVi", [])
+			item_out["errors"] = [
+				str(diags[0]) if diags.size() > 0 else "Đối chiếu công thức gốc.",
+				str(diags[1]) if diags.size() > 1 else "Đối chiếu công thức gốc.",
+				str(diags[2]) if diags.size() > 2 else "Đối chiếu công thức gốc.",
+				str(diags[3]) if diags.size() > 3 else "Đối chiếu công thức gốc.",
+			]
+		elif mapped_fmt == "true_false_4":
+			var stmts_in: Array = raw_q.get("statements", [])
+			if stmts_in.size() < 4:
+				continue
+			var stmts_out: Array = []
+			for st in stmts_in:
+				if st is Dictionary:
+					stmts_out.append({
+						"key": str(st.get("key", "a")),
+						"text": str(st.get("textVi", "")),
+						"is_true": bool(st.get("isTrue", false)),
+						"why": str(st.get("explanationVi", "")),
+					})
+			item_out["statements"] = stmts_out
+		elif mapped_fmt == "short_answer":
+			var sa_d: Dictionary = raw_q.get("shortAnswer", {}) if raw_q.get("shortAnswer") is Dictionary else {}
+			item_out["canonical_answer"] = str(sa_d.get("canonical", ""))
+			item_out["accepted_answers"] = sa_d.get("acceptedVariants", [str(sa_d.get("canonical", ""))])
+			item_out["unit_hint"] = str(sa_d.get("roundingRuleVi", "Tối đa 4 ký tự chuẩn QĐ 764."))
+			item_out["traps"] = sa_d.get("numericTrapsVi", {})
+		live_batch.append(item_out)
+	if not live_batch.is_empty():
+		_online_quiz_extra = live_batch
 
 
 func _build_victory_banner_modal() -> void:

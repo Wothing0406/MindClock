@@ -117,12 +117,13 @@ void main() {
         profile: mockProfile,
         timetable: mockTimetable,
         weekday: 2,
+        referenceDate: DateTime(2026, 12, 5),
       );
 
       expect(proposal.ruleApplied, AlarmSubjectRule.priorityWeak);
       expect(proposal.subjectCode, 'math');
       expect(proposal.hasApprovedQuestions, isTrue);
-      expect(proposal.topicId, 'function_monotonicity');
+      expect(proposal.topicId, 'vecto_khong_gian_oxyz');
       expect(proposal.explanationVi, contains('Ưu tiên môn trọng tâm trong hồ sơ'));
     });
 
@@ -132,7 +133,7 @@ void main() {
         hour: 6,
         minute: 0,
         subjectRule: AlarmSubjectRule.fixedSubject,
-        subjectCode: 'physics', // Vật lí: hasApprovedQuestions == false
+        subjectCode: 'technology', // Công nghệ: hasApprovedQuestions == false
       );
 
       final MorningQuestionProposal proposal = MorningQuestionSelector.resolveForAlarm(
@@ -143,7 +144,7 @@ void main() {
       );
 
       expect(proposal.hasApprovedQuestions, isFalse);
-      expect(proposal.subjectCode, 'physics');
+      expect(proposal.subjectCode, 'technology');
       expect(proposal.explanationVi, contains('chưa có bộ câu hỏi được kiểm duyệt trong ngân hàng'));
       expect(proposal.suggestedApprovedSubjectCode, 'math');
     });
@@ -163,6 +164,7 @@ void main() {
         timetable: mockTimetable,
         weekday: 1,
         lastCompletedQuestionId: null,
+        referenceDate: DateTime(2026, 12, 5),
       );
 
       final MorningQuestionProposal proposal2 = MorningQuestionSelector.resolveForAlarm(
@@ -170,11 +172,11 @@ void main() {
         profile: mockProfile,
         timetable: mockTimetable,
         weekday: 1,
-        lastCompletedQuestionId: 'mc-math-12-001',
+        lastCompletedQuestionId: proposal1.questionId,
+        referenceDate: DateTime(2026, 12, 5),
       );
 
-      expect(proposal1.questionId, 'mc-math-12-001');
-      expect(proposal2.questionId, 'mc-math-12-002');
+      expect(proposal1.questionId, isNot(equals(proposal2.questionId)));
       expect(proposal1.topicId, isNot(equals(proposal2.topicId)));
     });
   });

@@ -227,6 +227,7 @@ class FirestoreBankStore:
         status: str | None = None,
         exam_year: int | None = None,
         min_attempts: int | None = None,
+        user_id: str | None = None,
         limit: int = 50,
         order_desc_updated: bool = True,
     ) -> list[dict[str, Any]]:
@@ -245,6 +246,8 @@ class FirestoreBankStore:
             stmt = stmt.where(EvolvingFirestoreDoc.exam_year == int(exam_year))
         if min_attempts is not None:
             stmt = stmt.where(EvolvingFirestoreDoc.attempt_count >= int(min_attempts))
+        if user_id is not None:
+            stmt = stmt.where(EvolvingFirestoreDoc.doc_id.like(f'{user_id.strip()}_%'))
 
         if order_desc_updated:
             stmt = stmt.order_by(EvolvingFirestoreDoc.updated_at.desc())
@@ -254,13 +257,19 @@ class FirestoreBankStore:
 
         rows = list(self.db.scalars(stmt))
         if rows:
-            return [dict(r.payload_json or {}) for r in rows]
+            out_rows = [dict(r.payload_json or {}) for r in rows]
+            if user_id is not None:
+                clean_uid = user_id.strip()
+                out_rows = [d for d in out_rows if str(d.get('userId') or '') == clean_uid]
+            return out_rows
 
         if self._fs_client is not None:
             try:
                 from google.cloud.firestore import FieldFilter  # type: ignore[import-untyped]
 
                 q = self._fs_client.collection(collection.strip())
+                if user_id is not None:
+                    q = q.where(filter=FieldFilter('userId', '==', user_id.strip()))
                 if subject is not None:
                     q = q.where(filter=FieldFilter('subject', '==', subject.strip().upper()))
                 if grade is not None:

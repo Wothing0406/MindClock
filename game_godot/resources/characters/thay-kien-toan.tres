@@ -1,30 +1,30 @@
 [gd_resource type="SpriteFrames" load_steps=17 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/cast-0.png" id="1_tsrfr"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/cast-1.png" id="2_2d3gm"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/cheer-0.png" id="3_7tggd"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/cheer-1.png" id="4_a0s3q"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/idle-0.png" id="5_sd0ms"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/idle-1.png" id="6_ptnhr"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/idle-2.png" id="7_pfels"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/idle-3.png" id="8_vs4mi"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/sit-0.png" id="9_05n16"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/sit-1.png" id="10_2ieka"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/talk-0.png" id="11_glcr2"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/talk-1.png" id="12_wv515"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/walk-0.png" id="13_0ogvy"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/walk-1.png" id="14_cn63a"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/walk-2.png" id="15_lu6p7"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/walk-3.png" id="16_4bp7l"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/cast-0.png" id="1_8kequ"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/cast-1.png" id="2_b7vx5"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/cheer-0.png" id="3_itywu"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/cheer-1.png" id="4_71qyt"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/idle-0.png" id="5_al5av"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/idle-1.png" id="6_s8e63"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/idle-2.png" id="7_egcxy"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/idle-3.png" id="8_oqtxk"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/sit-0.png" id="9_0128v"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/sit-1.png" id="10_84oj4"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/talk-0.png" id="11_c3y2d"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/talk-1.png" id="12_u4xu1"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/walk-0.png" id="13_cqkro"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/walk-1.png" id="14_sd7u4"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/walk-2.png" id="15_bqu41"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/thay-kien-toan/walk-3.png" id="16_b1cfx"]
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_tsrfr")
+"texture": ExtResource("1_8kequ")
 }, {
 "duration": 1.0,
-"texture": ExtResource("2_2d3gm")
+"texture": ExtResource("2_b7vx5")
 }],
 "loop": false,
 "name": &"cast",
@@ -32,10 +32,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("3_7tggd")
+"texture": ExtResource("3_itywu")
 }, {
 "duration": 1.0,
-"texture": ExtResource("4_a0s3q")
+"texture": ExtResource("4_71qyt")
 }],
 "loop": true,
 "name": &"cheer",
@@ -43,16 +43,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("5_sd0ms")
+"texture": ExtResource("5_al5av")
 }, {
 "duration": 1.0,
-"texture": ExtResource("6_ptnhr")
+"texture": ExtResource("6_s8e63")
 }, {
 "duration": 1.0,
-"texture": ExtResource("7_pfels")
+"texture": ExtResource("7_egcxy")
 }, {
 "duration": 1.0,
-"texture": ExtResource("8_vs4mi")
+"texture": ExtResource("8_oqtxk")
 }],
 "loop": true,
 "name": &"idle",
@@ -60,10 +60,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("9_05n16")
+"texture": ExtResource("9_0128v")
 }, {
 "duration": 1.0,
-"texture": ExtResource("10_2ieka")
+"texture": ExtResource("10_84oj4")
 }],
 "loop": true,
 "name": &"sit",
@@ -71,10 +71,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("11_glcr2")
+"texture": ExtResource("11_c3y2d")
 }, {
 "duration": 1.0,
-"texture": ExtResource("12_wv515")
+"texture": ExtResource("12_u4xu1")
 }],
 "loop": true,
 "name": &"talk",
@@ -82,16 +82,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("13_0ogvy")
+"texture": ExtResource("13_cqkro")
 }, {
 "duration": 1.0,
-"texture": ExtResource("14_cn63a")
+"texture": ExtResource("14_sd7u4")
 }, {
 "duration": 1.0,
-"texture": ExtResource("15_lu6p7")
+"texture": ExtResource("15_bqu41")
 }, {
 "duration": 1.0,
-"texture": ExtResource("16_4bp7l")
+"texture": ExtResource("16_b1cfx")
 }],
 "loop": true,
 "name": &"walk",

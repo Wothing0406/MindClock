@@ -206,6 +206,32 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
+	# 5d. Kiểm tra Sân Boss 9 Môn THPT đã mở khóa đầy đủ (không khóa cứng ở Boss Tiếng Anh — T137)
+	if CafeStateModel.CORE_9_BOSS_SUBJECTS.size() != 9:
+		printerr("FAIL: CORE_9_BOSS_SUBJECTS must contain all 9 THPT subjects")
+		get_tree().quit(1)
+		return
+	game.call("switch_zone", "boss-arena")
+	await get_tree().process_frame
+	var b_hud: PanelContainer = game.get("boss_hud") as PanelContainer
+	if b_hud == null or not b_hud.visible:
+		printerr("FAIL: boss_hud must be visible inside boss-arena")
+		get_tree().quit(1)
+		return
+	for b_subj in CafeStateModel.CORE_9_BOSS_SUBJECTS:
+		var b_spec: Dictionary = CafeStateModel.get_boss_for_subject(b_subj)
+		if b_subj != "TIENG_ANH" and str(b_spec.get("sprite", "")) == "boss-ngu-phap":
+			printerr("FAIL: Non-English subject %s wrongly locked to boss-ngu-phap" % b_subj)
+			get_tree().quit(1)
+			return
+	game.call("select_boss_subject", "TIN_HOC")
+	await get_tree().process_frame
+	var tin_set: Array = state_node.call("get_questions_for_subject", "TIN_HOC", 3)
+	if str(state_node.get("active_boss_subject")) != "TIN_HOC" or tin_set.size() != 3:
+		printerr("FAIL: Switching Boss to TIN_HOC did not load 3-part Informatics exam")
+		get_tree().quit(1)
+		return
+
 	# 6. Kiểm tra Mã Phòng Bạn Bè (#MC-8899) tự đồng bộ hostZone & Xóa Cache Phòng
 	game.call("open_room_cache_modal")
 	var rc_modal: PanelContainer = game.get("room_cache_modal") as PanelContainer

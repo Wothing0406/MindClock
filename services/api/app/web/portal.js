@@ -454,73 +454,71 @@
   // Subject-matched Random Boss pools + Mentor Referee NPCs (10 THPT subjects)
   const SUBJECT_BOSS_POOLS = {
     TOAN: {
-      mentor: { id: 'thay-kien-toan', name: 'Thầy Kiên (Toán)', role: 'Trọng tài Toán THPT', greeting: 'Nhớ kiểm tra ĐKXĐ và đạo hàm cẩn thận trước khi tung đòn vào Boss Toán!' },
+      mentor: { id: 'thay-kien-toan', name: 'Thầy Kiên (Toán)', role: 'Trọng tài Toán THPT', greeting: 'Nhớ kiểm tra ĐKXĐ, vectơ pháp tuyến Oxyz và tâm tỉ cự trước khi tung đòn vào Boss Toán!' },
       bosses: [
-        { bossSpriteId: 'boss-dao-ham', bossName: 'Hộ Vệ Đạo Hàm', skill: 'Laze Parabol Cực Trị', tip: 'Xét dấu y\' chính xác để bẻ khóa lá chắn cực trị!' },
-        { bossSpriteId: 'boss-dao-ham', bossName: 'Cự Thú Hình Học', skill: 'Lưới Tọa Độ Oxyz', tip: 'Viết phương trình véc-tơ pháp tuyến nhanh ra nháp.' },
-        { bossSpriteId: 'boss-phan-ung', bossName: 'Ma Trận Xác Suất', skill: 'Xung Nhịp Tổ Hợp', tip: 'Tách biến cố đối để tính xác suất nhanh hơn.' },
+        { bossSpriteId: 'boss-dao-ham', bossName: 'Thống Lĩnh Không Gian Oxyz', skill: 'Lưới Tọa Độ Oxyz', tip: 'Viết phương trình vectơ pháp tuyến và hình chiếu vuông góc nhanh ra nháp!' },
+        { bossSpriteId: 'boss-dao-ham', bossName: 'Hộ Vệ Đạo Hàm Thực Tế', skill: 'Laze Parabol Cực Trị', tip: 'Mô hình hóa hàm mục tiêu và kiểm tra điều kiện biên thực tế.' },
       ],
     },
     NGU_VAN: {
       mentor: { id: 'ong-hoa-ngu-van', name: 'Ông Hòa (Ngữ Văn)', role: 'Trọng tài Ngữ Văn THPT', greeting: 'Đọc thật kỹ ngữ liệu, bắt trúng biện pháp tu từ và luận điểm chính nhé trò!' },
       bosses: [
-        { bossSpriteId: 'boss-ngu-phap', bossName: 'Kiến Trúc Sư Ngữ Văn', skill: 'Cơn Lốc Ẩn Dụ', tip: 'Phân biệt rõ Nhân hóa, Ẩn dụ và Hoán dụ trong câu hỏi.' },
-        { bossSpriteId: 'boss-ngu-phap', bossName: 'Thủ Hộ Nghị Luận', skill: 'Bút Tháp Phản Biện', tip: 'Chọn luận điểm bám sát thông điệp chính của văn bản.' },
+        { bossSpriteId: 'ong-hoa-ngu-van', bossName: 'Mê Cung Điển Tích Văn Chương', skill: 'Trường Ngữ Nghĩa Ẩn Dụ', tip: 'Phân biệt rõ Nhân hóa, Ẩn dụ (tương đồng) và Hoán dụ (gần gũi).' },
+        { bossSpriteId: 'ong-hoa-ngu-van', bossName: 'Thủ Hộ Nghị Luận Hiện Đại', skill: 'Bút Tháp Phản Biện', tip: 'Chọn luận điểm bám sát thông điệp chính của văn bản.' },
       ],
     },
     TIENG_ANH: {
-      mentor: { id: 'ms-vy-anh', name: 'Ms. Vy (Tiếng Anh)', role: 'Trọng tài Tiếng Anh THPT', greeting: 'Soi kỹ thì động từ, từ khóa câu điều kiện và collocation để đánh gục Boss Anh!' },
+      mentor: { id: 'ms-vy-anh', name: 'Ms. Vy (Tiếng Anh)', role: 'Trọng tài Tiếng Anh THPT', greeting: 'Soi kỹ Discourse Markers, Leaflet Cloze và đảo ngữ để đánh gục Boss Anh!' },
       bosses: [
-        { bossSpriteId: 'boss-ngu-phap', bossName: 'Pháp Sư Ngữ Pháp', skill: 'Bão Thì Quá Khứ', tip: 'Kiểm tra time marker và mệnh đề If loại 2/3.' },
-        { bossSpriteId: 'boss-ngu-phap', bossName: 'Warden Đọc Hiểu', skill: 'Khóa Từ Đồng Nghĩa', tip: 'Quét ngữ cảnh quanh từ khóa thay vì dịch từng từ.' },
+        { bossSpriteId: 'boss-ngu-phap', bossName: 'Pháp Sư Học Thuật Ngữ Pháp', skill: 'Mê Cung Leaflet Cloze', tip: 'Kiểm tra đại từ quan hệ sau dấu phẩy và liên từ nối đoạn a–e.' },
+        { bossSpriteId: 'boss-ngu-phap', bossName: 'Warden Đọc Hiểu Học Thuật', skill: 'Khóa Suy Luận Ngữ Cảnh', tip: 'Quét ngữ cảnh quanh từ khóa thay vì dịch từng từ.' },
       ],
     },
     VAT_LY: {
-      mentor: { id: 'anh-hai-ly', name: 'Anh Hải Lý', role: 'Trọng tài Vật Lý THPT', greeting: 'Nhớ quy đổi đơn vị chuẩn SI (m, kg, s, Hz) trước khi chốt đòn Vật Lý!' },
+      mentor: { id: 'anh-hai-ly', name: 'Anh Hải Lý', role: 'Trọng tài Vật Lý THPT', greeting: 'Nhớ quy đổi đơn vị chuẩn SI (Kelvin T = t + 273, Tesla, mét) trước khi chốt đòn Vật Lý!' },
       bosses: [
-        { bossSpriteId: 'boss-phan-ung', bossName: 'Hạch Dao Động Điện', skill: 'Sóng Dừng Cộng Hưởng', tip: 'Dùng đúng công thức f = N / t và T = 2π/ω.' },
-        { bossSpriteId: 'boss-phan-ung', bossName: 'Lõi Từ Trường Cao Áp', skill: 'Xung Cảm Ứng Từ', tip: 'Kiểm tra chiều dòng điện và dấu biến thiên từ thông.' },
+        { bossSpriteId: 'anh-hai-ly', bossName: 'Lõi Cảm Ứng Từ Cao Áp', skill: 'Xung Từ Thông Faraday', tip: 'Kiểm tra góc hợp bởi vectơ pháp tuyến n và cảm ứng từ B.' },
+        { bossSpriteId: 'anh-hai-ly', bossName: 'Hạch Khí Áp Nhiệt Động', skill: ' Áp Suất Đẳng Tích', tip: 'Luôn đổi nhiệt độ sang Kelvin trước khi lập tỉ số p/T.' },
       ],
     },
     HOA_HOC: {
       mentor: { id: 'chi-trang-hoa', name: 'Chị Trang (Hóa)', role: 'Trọng tài Hóa Học THPT', greeting: 'Cân bằng hệ số phản ứng và bảo toàn electron/khối lượng thật chuẩn nhé!' },
       bosses: [
-        { bossSpriteId: 'boss-phan-ung', bossName: 'Hạch Phản Ứng Hóa', skill: 'Nổ Tinh Thể Axit-Bazơ', tip: 'Tính nhanh số mol n = m / M trước khi viết tỉ lệ.' },
-        { bossSpriteId: 'boss-phan-ung', bossName: 'Bậc Thầy Este - Kim Loại', skill: 'Mưa Xúc Tác', tip: 'Áp dụng bảo toàn khối lượng để rút gọn bước tính.' },
+        { bossSpriteId: 'boss-phan-ung', bossName: 'Giả Kim Đại Sư Phản Ứng', skill: 'Bão Thủy Phân Este', tip: 'Chú ý tỉ lệ 1:2 của este phenol và kiềm dư trong chất rắn khan.' },
+        { bossSpriteId: 'boss-phan-ung', bossName: 'Bậc Thầy Điện Hóa Pin', skill: 'Mưa Điện Phân Faraday', tip: 'Áp dụng bảo toàn electron n_e = I·t / F.' },
       ],
     },
     SINH_HOC: {
-      mentor: { id: 'anh-nam-sinh', name: 'Anh Nam (Sinh)', role: 'Trọng tài Sinh Học THPT', greeting: 'Nắm vững nguyên tắc bổ sung A-T, G-X và quy luật Menđen để thắng Boss Sinh!' },
+      mentor: { id: 'anh-nam-sinh', name: 'Anh Nam (Sinh)', role: 'Trọng tài Sinh Học THPT', greeting: 'Nắm vững chiều mạch gốc 3\'→5\', Operon Lac và di truyền quần thể để thắng Boss Sinh!' },
       bosses: [
-        { bossSpriteId: 'boss-phan-ung', bossName: 'Thực Thể Chuỗi ADN', skill: 'Xung Đột Biến Dị', tip: 'Đối chiếu A liên kết T (U với ARN), G liên kết X.' },
-        { bossSpriteId: 'boss-ngu-phap', bossName: 'Vệ Thần Di Truyền', skill: 'Ma Trận Giao Tử', tip: 'Tách từng cặp tính trạng nhân lại theo xác suất.' },
+        { bossSpriteId: 'anh-nam-sinh', bossName: 'Chúa Tể Mã Di Truyền Operon', skill: 'Xoắn Kép Phiên Mã', tip: 'Đề cho mạch bổ sung 5\'→3\' thì mARN chỉ thay T bằng U!' },
+        { bossSpriteId: 'anh-nam-sinh', bossName: 'Vệ Thần Quần Thể Hardy', skill: 'Ma Trận Tần Số Alen', tip: 'Kiểm tra p + q = 1 và cấu trúc cân bằng p² + 2pq + q² = 1.' },
       ],
     },
     LICH_SU: {
-      mentor: { id: 'bac-minh-su', name: 'Bác Minh (Sử)', role: 'Trọng tài Lịch Sử THPT', greeting: 'Gắn sự kiện với mốc năm và ý nghĩa lịch sử cốt lõi để phản công Boss Sử!' },
+      mentor: { id: 'bac-minh-su', name: 'Bác Minh (Sử)', role: 'Trọng tài Lịch Sử THPT', greeting: 'Đọc kỹ tư liệu gốc, đối chiếu tính chất pháp lý và thế trận để phản công Boss Sử!' },
       bosses: [
-        { bossSpriteId: 'boss-ngu-phap', bossName: 'Thủ Hộ Niên Biểu', skill: 'Dấu Ấn Cách Mạng', tip: 'Xác định đúng giai đoạn 1945, 1954 hay 1975 trước khi chọn.' },
-        { bossSpriteId: 'boss-dao-ham', bossName: 'Kỵ Sĩ Sử Việt', skill: 'Khiên Sử Ký', tip: 'Loại trừ các sự kiện diễn ra ở giai đoạn khác.' },
+        { bossSpriteId: 'bac-minh-su', bossName: 'Chiến Thần Biên Niên Sử', skill: 'Dấu Ấn Ngoại Giao 1954–1973', tip: 'Phân biệt bố trí lực lượng giữa Giơ-ne-vơ 1954 và Pa-ri 1973.' },
+        { bossSpriteId: 'bac-minh-su', bossName: 'Kỵ Sĩ Công Cuộc Đổi Mới', skill: 'Trọng Tâm Kinh Tế 1986', tip: 'Đổi mới giữ vững mục tiêu CNXH, lấy kinh tế làm trọng tâm.' },
       ],
     },
     DIA_LY: {
-      mentor: { id: 'co-ha-dia', name: 'Cô Hà (Địa)', role: 'Trọng tài Địa Lý THPT', greeting: 'Phân biệt gió mùa, vùng kinh tế trọng điểm và đọc nhanh số liệu Atlat nhé!' },
+      mentor: { id: 'co-ha-dia', name: 'Cô Hà (Địa)', role: 'Trọng tài Địa Lý THPT', greeting: 'Nhìn kỹ đơn vị bảng số liệu (% cơ cấu khác sản lượng thực) trước khi tung đòn Địa Lý!' },
       bosses: [
-        { bossSpriteId: 'boss-ngu-phap', bossName: 'Đế Chế Bản Đồ', skill: 'Lốc Xoáy Gió Mùa', tip: 'Nhớ rõ hướng gió mùa Đông Bắc và Tây Nam ở Việt Nam.' },
-        { bossSpriteId: 'boss-phan-ung', bossName: 'Hộ Vệ Atlat Địa Lý', skill: 'Mạch Địa Hình Việt', tip: 'Gắn đặc điểm tự nhiên với từng miền khí hậu Bắc - Nam.' },
+        { bossSpriteId: 'co-ha-dia', bossName: 'Đế Chế Khí Áp & Vùng Kinh Tế', skill: 'Ma Trận Bảng Số Liệu', tip: 'Bảng chỉ cho tỉ trọng % thì không suy diễn sản lượng tuyệt đối giảm!' },
+        { bossSpriteId: 'co-ha-dia', bossName: 'Hộ Vệ Nông Nghiệp Xanh ĐBSCL', skill: 'Chuyển Đổi Thuận Thiên', tip: 'Nâng cao giá trị gia tăng luôn gắn với chế biến sâu.' },
       ],
     },
     TIN_HOC: {
-      mentor: { id: 'anh-khoa-it', name: 'Anh Khoa IT', role: 'Trọng tài Tin Học & Logic', greeting: 'Phân tích độ phức tạp O(log n), O(n) và trace luồng rẽ nhánh trước khi Gửi!' },
+      mentor: { id: 'anh-khoa-it', name: 'Anh Khoa IT', role: 'Trọng tài Tin Học & AI', greeting: 'Phân tích độ phức tạp O(log n), cấu trúc HTML/CSS và khóa ngoại SQL trước khi Gửi!' },
       bosses: [
-        { bossSpriteId: 'boss-phan-ung', bossName: 'Lõi Thuật Toán O(n)', skill: 'Đệ Quy Vô Tận', tip: 'Tính log2(N) cho Tìm kiếm nhị phân và đếm vòng lặp lồng.' },
-        { bossSpriteId: 'boss-dao-ham', bossName: 'Kiến Trúc Sư Dữ Liệu', skill: 'Tường Lửa Mảng Động', tip: 'Chú ý chỉ số mảng bắt đầu từ 0 và điều kiện dừng.' },
+        { bossSpriteId: 'anh-khoa-it', bossName: 'Kiến Trúc Sư Thuật Toán & AI', skill: 'Tường Lửa Đệ Quy O(n log n)', tip: 'Tính log2(N) cho Tìm kiếm nhị phân và kiểm tra điều kiện JOIN SQL.' },
       ],
     },
     GDCD: {
-      mentor: { id: 'coach-an-dgnl', name: 'Coach An (GDCD)', role: 'Trọng tài GDCD & ĐGNL', greeting: 'Phân biệt rõ trách nhiệm hình sự, dân sự, hành chính và quyền công dân nhé!' },
+      mentor: { id: 'coach-an-dgnl', name: 'Coach An (GDKT&PL)', role: 'Trọng tài Kinh tế & Pháp luật', greeting: 'Phân biệt rõ nghĩa vụ pháp lý bắt buộc (Thuế, BHXH) và bảo hiểm phi lợi nhuận nhé!' },
       bosses: [
-        { bossSpriteId: 'boss-ngu-phap', bossName: 'Cán Cân Hiến Pháp', skill: 'Phiên Tòa Phản Biện', tip: 'Xác định đúng chủ thể vi phạm và loại trách nhiệm pháp lý.' },
+        { bossSpriteId: 'bao-thach-thuc', bossName: 'Phán Quan Kinh Tế & Pháp Chế', skill: 'Cán Cân An Sinh Xã Hội', tip: 'BHXH bắt buộc do cả người lao động và doanh nghiệp cùng đóng.' },
       ],
     },
   };
@@ -1393,34 +1391,34 @@
     let qObj = null;
     if (state.auth?.idToken) {
       try {
-        const res = await fetchWithAuth('/v1/questions/personalized', {
+        const res = await fetchWithAuth('/v1/bosses/encounter', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             subjectCode: subj,
-            gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
-            difficulty: Math.min(3, 1 + Math.floor((state.stageLevel || 1) / 2)),
-            stage: 'applied',
-            saveToBank: false,
+            gradeLevel: state.meProfile?.gradeLevel || 'Lớp 12',
+            bossLevel: state.stageLevel || 1,
+            playerLevel: Math.max(1, Number(state.meProfile?.level || 1)),
+            includeSolutionForPractice: true,
           }),
         });
         if (res.ok) {
           const data = await res.json();
-          const ansList = Array.isArray(data.acceptedAnswers) ? data.acceptedAnswers : [];
-          const primaryAns = String(ansList[0] || 'Đúng');
-          qObj = {
-            prompt: `[${data.sourceType === 'ai_personalized_draft' ? 'AI' : 'Ngân hàng chuẩn'} · ${SUBJECT_LABELS_VI[subj] || subj}] ${data.prompt}`,
-            options: ansList.length ? [primaryAns, 'Đáp án nhiễu A', 'Đáp án nhiễu B'] : [],
-            accepted: ansList.map((x) => String(x).trim().toLowerCase()),
-            correctIdx: 0,
-            hintVi: data.hintVi || boss.tip || 'Viết bước biến đổi đầu tiên ra nháp trước.',
-            steps: Array.isArray(data.steps) ? data.steps : [],
-            sourceLabel: boss.bossName,
-          };
-          if (qObj.options.length === 3) {
-            const pairs = qObj.options.map((t, i) => ({ t, ok: i === 0 })).sort(() => Math.random() - 0.5);
-            qObj.options = pairs.map((p) => p.t);
-            qObj.correctIdx = pairs.findIndex((p) => p.ok);
+          const qs = Array.isArray(data.questions) ? data.questions : [];
+          const mcqItem = qs.find((it) => it.questionFormat === 'MULTIPLE_CHOICE') || qs[0];
+          if (mcqItem && Array.isArray(mcqItem.options) && mcqItem.options.length >= 4) {
+            const cIdx = Number(mcqItem.correctIndex || 0);
+            const passagePrefix = mcqItem.contextPassageVi ? `${mcqItem.contextPassageVi}\n` : '';
+            const solSteps = Array.isArray(mcqItem.solution?.stepByStepVi) ? mcqItem.solution.stepByStepVi : [];
+            qObj = {
+              prompt: `[${data.aiGenerated ? 'Gemini AI Live' : 'QĐ 764 Chuẩn'} · Tuần ${data.schoolWeek || 14} · ${mcqItem.topicTitleVi || subj}] ${passagePrefix}${mcqItem.stem}`,
+              options: mcqItem.options.slice(0, 4),
+              accepted: [String(mcqItem.options[cIdx] || '').trim().toLowerCase()],
+              correctIdx: cIdx,
+              hintVi: mcqItem.solution?.howToFixVi || boss.tip || 'Phân tích dữ kiện thực tế từng bước.',
+              steps: solSteps,
+              sourceLabel: data.boss?.bossNameVi || boss.bossName,
+            };
           }
         }
       } catch (_) {}

@@ -35,8 +35,8 @@ def test_t134_default_models_and_fallback_over_429_to_gemini_3_5_flash() -> None
         gemini_fast_model='gemini-3.5-flash',
     )
     default_s = Settings(_env_file=None)
-    assert default_s.gemini_primary_model == 'gemini-3.5-flash'
-    assert default_s.gemini_fast_model == 'gemini-flash-lite-latest'
+    assert default_s.gemini_primary_model == 'gemini-3-flash-preview'
+    assert default_s.gemini_fast_model == 'gemini-3.5-flash-lite'
     assert default_s.gemini_tts_model == 'gemini-2.5-flash-preview-tts'
 
     called_paths: list[str] = []
@@ -89,6 +89,6 @@ def test_t134_default_models_and_fallback_over_429_to_gemini_3_5_flash() -> None
         )
     )
     assert ans.is_fallback is False
-    assert ans.model_version == 'gemini-3.5-flash'
+    assert ans.model_version == 'gemini-3-flash-preview'
     assert '<table>' in ans.reply_text_vi
     assert len(called_paths) == 2

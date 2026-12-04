@@ -1,15 +1,15 @@
 [gd_resource type="SpriteFrames" load_steps=5 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/alarm_teal/tick-12.png" id="1_nuis3"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/alarm_teal/ring-l.png" id="2_l1lds"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/alarm_teal/ring-r.png" id="3_4or4r"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/alarm_teal/tick-3.png" id="4_f3bju"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/alarm_teal/tick-12.png" id="1_6rcrx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/alarm_teal/ring-l.png" id="2_77m74"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/alarm_teal/ring-r.png" id="3_0mfst"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/clocks/alarm_teal/tick-3.png" id="4_no0mw"]
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_nuis3")
+"texture": ExtResource("1_6rcrx")
 }],
 "loop": true,
 "name": &"idle",
@@ -17,10 +17,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("2_l1lds")
+"texture": ExtResource("2_77m74")
 }, {
 "duration": 1.0,
-"texture": ExtResource("3_4or4r")
+"texture": ExtResource("3_0mfst")
 }],
 "loop": true,
 "name": &"ring",
@@ -28,10 +28,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_nuis3")
+"texture": ExtResource("1_6rcrx")
 }, {
 "duration": 1.0,
-"texture": ExtResource("4_f3bju")
+"texture": ExtResource("4_no0mw")
 }],
 "loop": true,
 "name": &"tick",

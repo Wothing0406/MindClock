@@ -69,12 +69,10 @@ void main() {
         expect(item.durationMinutes, inInclusiveRange(10, 25));
       }
 
-      // Ngữ văn (examPrep) đứng đầu nhưng ghi rõ chưa có câu ôn được duyệt
+      // Ngữ văn (examPrep) và Tiếng Anh (beginner) đều đã mở khóa bộ đề chuẩn QĐ 764 (T137)
       expect(plan.items.first.subjectCode, 'literature');
-      expect(plan.items.first.hasApprovedQuestions, isFalse);
-      expect(plan.items.first.reasonVi, contains('Chưa có câu ôn được duyệt'));
+      expect(plan.items.first.hasApprovedQuestions, isTrue);
 
-      // Tiếng Anh (beginner) có câu duyệt trong SubjectCatalog
       expect(plan.items[1].subjectCode, 'english');
       expect(plan.items[1].hasApprovedQuestions, isTrue);
     });

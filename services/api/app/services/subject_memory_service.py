@@ -37,10 +37,10 @@ _CURRICULUM_TOPICS: dict[str, dict[str, list[tuple[str, str]]]] = {
             ('Chương IX: Đạo hàm', 'Quy tắc tính đạo hàm & Tiếp tuyến'),
         ],
         'Lớp 12': [
-            ('Chương I: Ứng dụng đạo hàm khảo sát hàm số', 'Tính đơn điệu & Cực trị hàm số'),
-            ('Chương II: Vectơ & Hệ tọa độ trong không gian', 'Tọa độ Oxyz'),
-            ('Chương IV: Nguyên hàm & Tích phân', 'Nguyên hàm cơ bản & Tích phân'),
-            ('Chương VI: Xác suất có điều kiện', 'Công thức Bayes & Xác suất'),
+            ('Chương I: Ứng dụng đạo hàm khảo sát hàm số', 'Ứng dụng đạo hàm & Tối ưu thực tế'),
+            ('Chương II: Vectơ và hệ tọa độ trong không gian', 'Vectơ và hệ tọa độ trong không gian Oxyz'),
+            ('Chương IV: Nguyên hàm & Tích phân', 'Nguyên hàm, Tích phân & Ứng dụng hình học'),
+            ('Chương VI: Xác suất có điều kiện', 'Công thức Bayes & Xác suất có điều kiện'),
         ],
     },
     'NGU_VAN': {
@@ -138,12 +138,93 @@ _CURRICULUM_TOPICS: dict[str, dict[str, list[tuple[str, str]]]] = {
         ],
         'Lớp 12': [
             ('Thế giới trong và sau Chiến tranh lạnh', 'Trật tự thế giới hai cực Ianta & Liên hợp quốc'),
-            ('ASEAN & Cách mạng tháng Tám 1945', 'Tổng khởi nghĩa tháng 8/1945'),
+            ('ASEAN & Cách mạng tháng Tám 1945', 'Tổng khởi nghĩa tháng 8/1945 & Kháng chiến 1945–1975'),
             ('Kháng chiến chống Pháp & chống Mỹ', 'Điện Biên Phủ 1954 & Đại thắng Xuân 1975'),
-            ('Công cuộc Đổi mới 1986 đến nay', 'Thành tựu Đổi mới & Hội nhập'),
+            ('Công cuộc Đổi mới 1986 đến nay', 'Thành tựu Đổi mới & Hội nhập quốc tế'),
+        ],
+    },
+    'SINH_HOC': {
+        'Lớp 10': [
+            ('Thành phần hóa học của tế bào', 'Protein, Nucleic acid & Cấu trúc tế bào'),
+            ('Trao đổi chất và chuyển hóa năng lượng tế bào', 'Enzyme, Hô hấp tế bào & Quang hợp'),
+            ('Chu kỳ tế bào & Phân bào', 'Nguyên phân, Giảm phân & Công nghệ tế bào'),
+            ('Sinh học vi sinh vật & Virus', 'Quá trình sinh trưởng vi sinh vật & Miễn dịch'),
+        ],
+        'Lớp 11': [
+            ('Trao đổi chất và chuyển hóa năng lượng ở thực vật', 'Quang hợp C3, C4, CAM & Hô hấp thực vật'),
+            ('Trao đổi chất và tuần hoàn ở động vật', 'Hệ tuần hoàn, Huyết áp & Cân bằng nội môi'),
+            ('Cảm ứng ở thực vật và động vật', 'Dẫn truyền xung thần kinh qua Synapse & Tập tính'),
+            ('Sinh trưởng, phát triển và sinh sản', 'Cơ chế điều hòa hormone & Sinh sản hữu tính'),
+        ],
+        'Lớp 12': [
+            ('Di truyền phân tử & Điều hòa biểu hiện gene', 'Tái bản DNA, Phiên mã, Dịch mã & Operon Lac'),
+            ('Quy luật di truyền & Di truyền quần thể', 'Liên kết gene, Hoán vị gene & Cân bằng Hardy-Weinberg'),
+            ('Bằng chứng và Cơ chế Tiến hóa', 'Học thuyết tiến hóa tổng hợp hiện đại & Hình thành loài'),
+            ('Sinh thái học & Phục hồi hệ sinh thái', 'Dòng năng lượng hệ sinh thái & Phát triển bền vững'),
+        ],
+    },
+    'DIA_LY': {
+        'Lớp 10': [
+            ('Bản đồ và Trái Đất', 'Hệ quả chuyển động Trái Đất & Khí quyển'),
+            ('Thủy quyển, Thổ nhưỡng & Sinh quyển', 'Quy luật địa đới và phi địa đới'),
+            ('Địa lí dân cư & Nguồn lực kinh tế', 'Cơ cấu dân số, Đô thị hóa & Cơ cấu kinh tế'),
+            ('Địa lí các ngành kinh tế thế giới', 'Nông nghiệp công nghệ cao, Công nghiệp & Dịch vụ'),
+        ],
+        'Lớp 11': [
+            ('Khái quát kinh tế - xã hội thế giới', 'Toàn cầu hóa, Khu vực hóa & An ninh toàn cầu'),
+            ('Khu vực Mỹ La-tinh, EU & Đông Nam Á', 'Liên minh châu Âu (EU) & Cộng đồng kinh tế ASEAN'),
+            ('Tây Nam Á & Hoa Kỳ', 'Kinh tế tri thức và phân bố công nghiệp Hoa Kỳ'),
+            ('Liên bang Nga, Nhật Bản & Trung Quốc', 'Chuyển dịch cơ cấu kinh tế Đông Á hiện đại'),
+        ],
+        'Lớp 12': [
+            ('Địa lí tự nhiên Việt Nam', 'Thiên nhiên nhiệt đới ẩm gió mùa & Ứng phó biến đổi khí hậu'),
+            ('Địa lí dân cư & Các ngành kinh tế Việt Nam', 'Chuyển dịch cơ cấu năng lượng, Nông nghiệp xanh & Logistics'),
+            ('Sự phân hóa lãnh thổ & Vùng kinh tế (Phần 1)', 'Đồng bằng sông Hồng, Trung du miền núi Bắc Bộ & Bắc Trung Bộ'),
+            ('Các vùng kinh tế trọng điểm & Biển Đông', 'Đông Nam Bộ, ĐBSCL thích ứng hạn mặn & Kinh tế biển đảo'),
+        ],
+    },
+    'TIN_HOC': {
+        'Lớp 10': [
+            ('Máy tính và xã hội tri thức', 'Biểu diễn dữ liệu nhị phân, Logic Boole & Mạng internet'),
+            ('Đạo đức pháp luật số & Phần mềm thiết kế', 'An toàn không gian mạng & Đồ họa vectơ'),
+            ('Lập trình Python cơ bản', 'Cấu trúc rẽ nhánh, Vòng lặp & Xử lý xâu/danh sách'),
+            ('Hàm, Gỡ lỗi & Bài toán thực tế Python', 'Thiết kế chương trình con & Độ phức tạp cơ bản'),
+        ],
+        'Lớp 11': [
+            ('Hệ điều hành, Phần mềm nguồn mở & CPU', 'Kiến trúc máy tính, Cổng logic & Hệ điều hành'),
+            ('Cơ sở dữ liệu & Mô hình quan hệ', 'Khóa chính, Khóa ngoại & Ngôn ngữ truy vấn SQL'),
+            ('Cấu trúc dữ liệu mảng 1D/2D & Tìm kiếm', 'Tìm kiếm tuần tự, Tìm kiếm nhị phân O(log n)'),
+            ('Thuật toán sắp xếp & Thiết kế thuật toán', 'Sắp xếp chọn/chèn/nổi bọt & Chia để trị'),
+        ],
+        'Lớp 12': [
+            ('Trí tuệ nhân tạo (AI) & Giao thức mạng', 'Ứng dụng AI hiện đại, TCP/IP & Thiết bị mạng'),
+            ('Tạo trang web bằng HTML5 & CSS3', 'Cấu trúc bảng/biểu mẫu HTML & Bộ chọn CSS Box Model'),
+            ('Khoa học dữ liệu & Truy vấn SQL nâng cao', 'Kết nối nhiều bảng JOIN, GROUP BY & Phân tích dữ liệu'),
+            ('Hướng nghiệp Tin học & Hệ thống nhúng/mạng', 'Quản trị hệ thống, An ninh mạng & Dự án thực tế'),
+        ],
+    },
+    'GDCD': {
+        'Lớp 10': [
+            ('Nền kinh tế & Cơ chế thị trường', 'Chức năng thị trường, Cung - Cầu & Giá cả'),
+            ('Ngân sách nhà nước, Thuế & Tín dụng', 'Các loại thuế, Tín dụng ngân hàng & Lập kế hoạch tài chính'),
+            ('Hệ thống chính trị & Hiến pháp Việt Nam', 'Bản chất Hiến pháp & Quyền con người, quyền công dân'),
+            ('Hệ thống pháp luật & Thực hiện pháp luật', 'Tuân thủ, Thi hành, Sử dụng và Áp dụng pháp luật'),
+        ],
+        'Lớp 11': [
+            ('Cạnh tranh, Cung - Cầu, Lạm phát & Thất nghiệp', 'Kiềm chế lạm phát & Thị trường lao động - việc làm'),
+            ('Ý tưởng kinh doanh & Đạo đức kinh doanh', 'Năng lực người kinh doanh & Văn hóa tiêu dùng'),
+            ('Quyền bình đẳng của công dân trước pháp luật', 'Bình đẳng giới, dân tộc, tôn giáo'),
+            ('Các quyền dân chủ & Tự do cơ bản của công dân', 'Quyền bầu cử, khiếu nại, tố cáo & Bất khả xâm phạm'),
+        ],
+        'Lớp 12': [
+            ('Tăng trưởng kinh tế & Hội nhập kinh tế quốc tế', 'Các chỉ tiêu GDP/GNI, Phát triển bền vững & FTA'),
+            ('Bảo hiểm, An sinh xã hội & Quản lý thu chi', 'Bảo hiểm xã hội, BHYT, BHTN & Lập kế hoạch kinh doanh'),
+            ('Quyền và nghĩa vụ công dân về Kinh tế - Xã hội', 'Trách nhiệm xã hội của doanh nghiệp (CSR) & Quyền sở hữu'),
+            ('Một số vấn đề cơ bản của Pháp luật quốc tế', 'Công pháp quốc tế, Luật biển UNCLOS 1982 & WTO'),
         ],
     },
 }
+_CURRICULUM_TOPICS['GDKT_PL'] = _CURRICULUM_TOPICS['GDCD']
 
 def normalize_grade_band(raw: str | None, default: str = 'Lớp 12') -> str:
     clean = (raw or '').strip().lower()
@@ -428,8 +509,8 @@ def ensure_memories_for_user(
     }
     changed = False
     for code in normalized_codes:
+        chapter, topic = resolve_curriculum_for_week(code, grade, week)
         if code not in existing:
-            chapter, topic = resolve_curriculum_for_week(code, grade, week)
             row = SubjectMemory(
                 user_id=user.id,
                 subject_code=code,
@@ -442,6 +523,14 @@ def ensure_memories_for_user(
             db.add(row)
             existing[code] = row
             changed = True
+        else:
+            row = existing[code]
+            if row.grade_level != grade or row.current_week < week:
+                row.grade_level = grade
+                row.current_week = week
+                row.current_chapter = chapter
+                row.current_topic = topic
+                changed = True
     if changed:
         db.flush()
     return sorted(existing.values(), key=lambda x: x.subject_code)

@@ -1,24 +1,24 @@
 [gd_resource type="SpriteFrames" load_steps=11 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/cast-0.png" id="1_6nb6j"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/cast-1.png" id="2_5krml"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/idle-0.png" id="3_cvqxd"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/idle-1.png" id="4_s10p5"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/idle-2.png" id="5_bn3yl"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/idle-3.png" id="6_0ttcs"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/walk-0.png" id="7_qfbus"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/walk-1.png" id="8_7qin7"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/walk-2.png" id="9_rjj7y"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/walk-3.png" id="10_t1vfv"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/cast-0.png" id="1_allcr"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/cast-1.png" id="2_dyjfy"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/idle-0.png" id="3_cht7p"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/idle-1.png" id="4_3vuj2"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/idle-2.png" id="5_u46kl"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/idle-3.png" id="6_fmw88"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/walk-0.png" id="7_mt4kt"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/walk-1.png" id="8_iltm8"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/walk-2.png" id="9_8amvn"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-ngu-phap/walk-3.png" id="10_27ygq"]
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_6nb6j")
+"texture": ExtResource("1_allcr")
 }, {
 "duration": 1.0,
-"texture": ExtResource("2_5krml")
+"texture": ExtResource("2_dyjfy")
 }],
 "loop": false,
 "name": &"cast",
@@ -31,16 +31,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("3_cvqxd")
+"texture": ExtResource("3_cht7p")
 }, {
 "duration": 1.0,
-"texture": ExtResource("4_s10p5")
+"texture": ExtResource("4_3vuj2")
 }, {
 "duration": 1.0,
-"texture": ExtResource("5_bn3yl")
+"texture": ExtResource("5_u46kl")
 }, {
 "duration": 1.0,
-"texture": ExtResource("6_0ttcs")
+"texture": ExtResource("6_fmw88")
 }],
 "loop": true,
 "name": &"idle",
@@ -58,16 +58,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("7_qfbus")
+"texture": ExtResource("7_mt4kt")
 }, {
 "duration": 1.0,
-"texture": ExtResource("8_7qin7")
+"texture": ExtResource("8_iltm8")
 }, {
 "duration": 1.0,
-"texture": ExtResource("9_rjj7y")
+"texture": ExtResource("9_8amvn")
 }, {
 "duration": 1.0,
-"texture": ExtResource("10_t1vfv")
+"texture": ExtResource("10_27ygq")
 }],
 "loop": true,
 "name": &"walk",

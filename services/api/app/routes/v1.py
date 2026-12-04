@@ -80,9 +80,14 @@ from app.services.question_generator import (
     grade_and_explain_submission,
     resolve_topic_pacing_and_difficulty,
 )
+from app.services.boss_arena_service import (
+    create_boss_encounter_bundle,
+    list_unlocked_subject_bosses,
+)
 from app.services.speech_service import reserve_speech, synthesize_reply
 from app.schemas import (
     AlarmUpsertRequest,
+    BossEncounterRequest,
     CafeChannelJoinRequest,
     CafeNpcAskRequest,
     CafeNpcDynamicLinesRequest,
@@ -3847,13 +3852,32 @@ def create_v1_router(
         db: Session = Depends(get_db),
     ) -> dict[str, Any]:
         store = FirestoreBankStore(db, settings=settings)
+        clean_subj = canonical_subject_code(payload.subject_code)
+        db_weak_topics = list(
+            db.scalars(
+                select(TopicProgress.topic_id).where(
+                    TopicProgress.user_id == principal.user.id,
+                    TopicProgress.subject_code == clean_subj,
+                    TopicProgress.attempts > TopicProgress.correct,
+                )
+            )
+        )
+        merged_weak = list(dict.fromkeys([*payload.weak_topics, *db_weak_topics]))
+        derived_level = max(
+            payload.player_level,
+            int(progress_level(int(getattr(principal.user, 'xp', 0) or 0)).get('level', 1)),
+        )
         bundle = generate_exam_or_practice_set(
             store,
-            subject=payload.subject_code,
+            subject=clean_subj,
             grade=payload.grade_level or principal.user.grade_band or 'Lớp 12',
             topic=payload.topic_id or None,
             force_review_studied=payload.force_review_studied,
             prefer_live_gemini=payload.prefer_live_gemini,
+            user_id=principal.user.id,
+            player_level=derived_level,
+            boss_level=payload.boss_level,
+            weak_topics=merged_weak,
             settings=settings,
         )
         sanitized_questions = [
@@ -3863,6 +3887,71 @@ def create_v1_router(
             for q in bundle['questions']
         ]
         data = {**bundle, 'questions': sanitized_questions}
+        return {'success': True, 'data': data, **data}
+
+    @router.get('/bosses/roster')
+    def get_bosses_roster(
+        boss_level: int = Query(default=1, alias='bossLevel', ge=1, le=100),
+        player_level: int = Query(default=1, alias='playerLevel', ge=1, le=200),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        eff_player_lv = max(
+            player_level,
+            int(progress_level(int(getattr(principal.user, 'xp', 0) or 0)).get('level', 1)),
+        )
+        items = list_unlocked_subject_bosses(
+            player_level=eff_player_lv,
+            boss_level=boss_level,
+        )
+        data = {
+            'totalUnlocked': len(items),
+            'playerLevel': eff_player_lv,
+            'bossLevel': boss_level,
+            'bosses': items,
+        }
+        return {'success': True, 'data': data, **data}
+
+    @router.post('/bosses/encounter')
+    def post_boss_encounter(
+        payload: BossEncounterRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        clean_subj = canonical_subject_code(payload.subject_code)
+        db_weak_topics = list(
+            db.scalars(
+                select(TopicProgress.topic_id).where(
+                    TopicProgress.user_id == principal.user.id,
+                    TopicProgress.subject_code == clean_subj,
+                    TopicProgress.attempts > TopicProgress.correct,
+                )
+            )
+        )
+        merged_weak = list(dict.fromkeys([*payload.weak_topics, *db_weak_topics]))
+        eff_player_lv = max(
+            payload.player_level,
+            int(progress_level(int(getattr(principal.user, 'xp', 0) or 0)).get('level', 1)),
+        )
+        encounter = create_boss_encounter_bundle(
+            store,
+            subject_code=clean_subj,
+            grade_level=payload.grade_level or principal.user.grade_band or 'Lớp 12',
+            user_id=principal.user.id,
+            player_level=eff_player_lv,
+            boss_level=payload.boss_level,
+            weak_topics=merged_weak,
+            prefer_live_gemini=payload.prefer_live_gemini,
+            settings=settings,
+        )
+        sanitized_questions = [
+            _sanitize_generated_question_for_client(
+                q, include_solution=payload.include_solution_for_practice
+            )
+            for q in encounter['questions']
+        ]
+        data = {**encounter, 'questions': sanitized_questions}
         return {'success': True, 'data': data, **data}
 
     @router.post('/exams/grade-and-review')
@@ -3894,6 +3983,9 @@ def create_v1_router(
                 chosen_option_index=sub.chosen_option_index,
                 true_false_choices=sub.true_false_choices,
                 short_answer_text=sub.short_answer_text,
+                handwritten_image_base64=sub.handwritten_image_base64,
+                handwritten_mime_type=sub.handwritten_mime_type,
+                settings=settings,
             )
             rev['stem'] = q_doc.get('stem', '')
             rev['contextPassageVi'] = q_doc.get('contextPassageVi', '')

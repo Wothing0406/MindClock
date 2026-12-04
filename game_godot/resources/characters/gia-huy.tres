@@ -1,29 +1,29 @@
 [gd_resource type="SpriteFrames" load_steps=16 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/cast-0.png" id="1_v40ix"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/cast-1.png" id="2_est8g"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/cheer-0.png" id="3_2yl2r"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/idle-0.png" id="4_yas1e"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/idle-1.png" id="5_xuk6t"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/idle-2.png" id="6_x5pqd"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/idle-3.png" id="7_8t7si"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/sit-0.png" id="8_ittgf"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/sit-1.png" id="9_8twrg"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/talk-0.png" id="10_2t4r4"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/talk-1.png" id="11_a7gn5"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/walk-0.png" id="12_0y1we"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/walk-1.png" id="13_khlyt"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/walk-2.png" id="14_kww52"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/walk-3.png" id="15_8stwk"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/cast-0.png" id="1_r3hit"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/cast-1.png" id="2_nmlt6"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/cheer-0.png" id="3_gaq1b"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/idle-0.png" id="4_xjb2u"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/idle-1.png" id="5_sytao"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/idle-2.png" id="6_yiir5"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/idle-3.png" id="7_rudxu"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/sit-0.png" id="8_vox3c"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/sit-1.png" id="9_hpht0"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/talk-0.png" id="10_rdlq0"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/talk-1.png" id="11_dh80n"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/walk-0.png" id="12_inbi2"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/walk-1.png" id="13_20qr0"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/walk-2.png" id="14_6t2ap"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/gia-huy/walk-3.png" id="15_rv1h0"]
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_v40ix")
+"texture": ExtResource("1_r3hit")
 }, {
 "duration": 1.0,
-"texture": ExtResource("2_est8g")
+"texture": ExtResource("2_nmlt6")
 }],
 "loop": false,
 "name": &"cast",
@@ -31,7 +31,7 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("3_2yl2r")
+"texture": ExtResource("3_gaq1b")
 }],
 "loop": true,
 "name": &"cheer",
@@ -39,16 +39,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("4_yas1e")
+"texture": ExtResource("4_xjb2u")
 }, {
 "duration": 1.0,
-"texture": ExtResource("5_xuk6t")
+"texture": ExtResource("5_sytao")
 }, {
 "duration": 1.0,
-"texture": ExtResource("6_x5pqd")
+"texture": ExtResource("6_yiir5")
 }, {
 "duration": 1.0,
-"texture": ExtResource("7_8t7si")
+"texture": ExtResource("7_rudxu")
 }],
 "loop": true,
 "name": &"idle",
@@ -56,10 +56,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("8_ittgf")
+"texture": ExtResource("8_vox3c")
 }, {
 "duration": 1.0,
-"texture": ExtResource("9_8twrg")
+"texture": ExtResource("9_hpht0")
 }],
 "loop": true,
 "name": &"sit",
@@ -67,10 +67,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("10_2t4r4")
+"texture": ExtResource("10_rdlq0")
 }, {
 "duration": 1.0,
-"texture": ExtResource("11_a7gn5")
+"texture": ExtResource("11_dh80n")
 }],
 "loop": true,
 "name": &"talk",
@@ -78,16 +78,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("12_0y1we")
+"texture": ExtResource("12_inbi2")
 }, {
 "duration": 1.0,
-"texture": ExtResource("13_khlyt")
+"texture": ExtResource("13_20qr0")
 }, {
 "duration": 1.0,
-"texture": ExtResource("14_kww52")
+"texture": ExtResource("14_6t2ap")
 }, {
 "duration": 1.0,
-"texture": ExtResource("15_8stwk")
+"texture": ExtResource("15_rv1h0")
 }],
 "loop": true,
 "name": &"walk",

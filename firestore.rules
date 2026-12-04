@@ -68,6 +68,25 @@ rules_version = '2';
 //      - createdAt: timestamp|string (required, ISO 8601 or timestamp, immutable) - creation timestamp
 //      - updatedAt: timestamp|string (required, ISO 8601 or timestamp) - last update timestamp
 //
+// 5. Collection: user_question_history
+//    Document ID: {historyId} (deterministic server-generated ID, e.g., '{userId}_{exactHash}')
+//    Access Model: Strictly server-only (Firebase Admin SDK / FastAPI server store).
+//                  Clients NEVER read or write directly so users cannot tamper with
+//                  anti-duplication history or enumerate question pools.
+//    PII: Contains internal userId scoping and seen-question cryptographic hashes/embeddings;
+//         locked down to server-only access.
+//    Fields:
+//      - userId: string (required, 1..128 chars, immutable) - owning learner identifier
+//      - questionId: string (optional, 1..128 chars, immutable) - source question ID
+//      - subject: string (required, 1..64 chars, immutable) - THPT subject code
+//      - grade: string|int (optional, '10'|'11'|'12' or 10..12, immutable) - grade level
+//      - topic: string (optional, 1..256 chars) - curriculum topic identifier
+//      - exactHash: string (required, 16..128 chars, immutable) - normalized stem SHA-256 hash
+//      - skeletonHash: string (required, 16..128 chars, immutable) - structural skeleton hash
+//      - embedding64: list<number> (required, exact 64 floats) - L2-normalized semantic vector
+//      - createdAt: timestamp|string (required, ISO 8601 or timestamp, immutable) - first seen time
+//      - updatedAt: timestamp|string (required, ISO 8601 or timestamp) - last seen sync timestamp
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -212,6 +231,27 @@ service cloud.firestore {
         isValidTimestampOrIso(data.updatedAt);
     }
 
+    function isValidUserQuestionHistory(data) {
+      return hasRequiredFields([
+          'userId', 'subject', 'exactHash', 'skeletonHash',
+          'embedding64', 'createdAt', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'userId', 'questionId', 'subject', 'grade', 'topic',
+          'exactHash', 'skeletonHash', 'embedding64', 'createdAt', 'updatedAt'
+        ]) &&
+        validStringLength('userId', 1, 128) &&
+        (!('questionId' in data) || validStringLength('questionId', 1, 128)) &&
+        validStringLength('subject', 1, 64) &&
+        (!('grade' in data) || isValidGrade(data.grade)) &&
+        (!('topic' in data) || validStringLength('topic', 1, 256)) &&
+        validStringLength('exactHash', 16, 128) &&
+        validStringLength('skeletonHash', 16, 128) &&
+        data.embedding64 is list && data.embedding64.size() == 64 &&
+        isValidTimestampOrIso(data.createdAt) &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
     // ===============================================================
     // Collection Security Rules
     // ===============================================================
@@ -243,7 +283,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // 5. Default Catch-All Deny: Deny all reads and writes to any other path by default.
+    // 5. Per-User Seen Question Anti-Duplication History (exactHash, skeletonHash, embedding64):
+    //    Strictly server-only. Question deduplication hashes and embeddings are managed
+    //    exclusively by the backend Admin SDK / server store so clients cannot tamper with
+    //    seen-question records or enumerate question pools.
+    match /user_question_history/{historyId} {
+      allow read, write: if false;
+    }
+
+    // 6. Default Catch-All Deny: Deny all reads and writes to any other path by default.
     match /{document=**} {
       allow read, write: if false;
     }

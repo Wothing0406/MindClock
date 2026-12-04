@@ -32,19 +32,19 @@ class SubjectCatalog {
 
   static const List<SubjectInfo> allSubjects = <SubjectInfo>[
     SubjectInfo(code: 'math', nameVi: 'Toán', hasApprovedQuestions: true),
-    SubjectInfo(code: 'literature', nameVi: 'Ngữ văn', hasApprovedQuestions: false),
+    SubjectInfo(code: 'literature', nameVi: 'Ngữ văn', hasApprovedQuestions: true),
     SubjectInfo(code: 'english', nameVi: 'Tiếng Anh', hasApprovedQuestions: true),
-    SubjectInfo(code: 'physics', nameVi: 'Vật lí', hasApprovedQuestions: false),
-    SubjectInfo(code: 'chemistry', nameVi: 'Hóa học', hasApprovedQuestions: false),
+    SubjectInfo(code: 'physics', nameVi: 'Vật lí', hasApprovedQuestions: true),
+    SubjectInfo(code: 'chemistry', nameVi: 'Hóa học', hasApprovedQuestions: true),
     SubjectInfo(code: 'biology', nameVi: 'Sinh học', hasApprovedQuestions: true),
-    SubjectInfo(code: 'history', nameVi: 'Lịch sử', hasApprovedQuestions: false),
-    SubjectInfo(code: 'geography', nameVi: 'Địa lí', hasApprovedQuestions: false),
-    SubjectInfo(code: 'informatics', nameVi: 'Tin học', hasApprovedQuestions: false),
+    SubjectInfo(code: 'history', nameVi: 'Lịch sử', hasApprovedQuestions: true),
+    SubjectInfo(code: 'geography', nameVi: 'Địa lí', hasApprovedQuestions: true),
+    SubjectInfo(code: 'informatics', nameVi: 'Tin học', hasApprovedQuestions: true),
     SubjectInfo(code: 'technology', nameVi: 'Công nghệ', hasApprovedQuestions: false),
     SubjectInfo(
       code: 'civic_econ',
       nameVi: 'Giáo dục kinh tế và pháp luật',
-      hasApprovedQuestions: false,
+      hasApprovedQuestions: true,
     ),
   ];
 

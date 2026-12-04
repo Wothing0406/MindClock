@@ -64,6 +64,23 @@ const MENU_ITEMS: Array[Dictionary] = [
 	{"id": "combo-morning-tray", "name": "Combo Bình Minh", "cost": 25, "desc": "Trọn bộ góc học tập Chuyên cần"},
 ]
 
+# Danh mục Đầy Đủ 9+ Boss Môn Học THPT (mỗi môn 1 Boss độc lập, xóa bỏ khóa cứng Boss Tiếng Anh — T137)
+const SUBJECT_BOSS_ROSTER: Dictionary = {
+	"TOAN": {"boss_id": "boss_toan", "name": "Thống Lĩnh Không Gian Oxyz", "sprite": "boss-dao-ham", "mentor": "thay-kien-toan", "mentor_name": "Thầy Kiên Toán", "skill": "Lưới Tọa Độ Oxyz & Laze Cực Trị"},
+	"VAT_LY": {"boss_id": "boss_ly", "name": "Lõi Cảm Ứng Từ Cao Áp", "sprite": "anh-hai-ly", "mentor": "anh-hai-ly", "mentor_name": "Anh Hải Lý", "skill": "Xung Từ Thông Faraday & Khí Áp"},
+	"HOA_HOC": {"boss_id": "boss_hoa", "name": "Giả Kim Đại Sư Phản Ứng", "sprite": "boss-phan-ung", "mentor": "chi-trang-hoa", "mentor_name": "Chị Trang Hóa", "skill": "Bão Thủy Phân Este & Điện Phân"},
+	"SINH_HOC": {"boss_id": "boss_sinh", "name": "Chúa Tể Mã Di Truyền Operon", "sprite": "anh-nam-sinh", "mentor": "anh-nam-sinh", "mentor_name": "Anh Nam Sinh", "skill": "Xoắn Kép Phiên Mã & Lưới Phả Hệ"},
+	"NGU_VAN": {"boss_id": "boss_van", "name": "Mê Cung Điển Tích Văn Chương", "sprite": "ong-hoa-ngu-van", "mentor": "ong-hoa-ngu-van", "mentor_name": "Ông Hòa Văn", "skill": "Trường Ngữ Nghĩa Ẩn Dụ & Phản Biện"},
+	"LICH_SU": {"boss_id": "boss_su", "name": "Chiến Thần Biên Niên Sử", "sprite": "bac-minh-su", "mentor": "bac-minh-su", "mentor_name": "Bác Minh Sử", "skill": "Dấu Ấn Ngoại Giao & Thế Trận Dân Tộc"},
+	"DIA_LY": {"boss_id": "boss_dia", "name": "Đế Chế Khí Áp & Vùng Kinh Tế", "sprite": "co-ha-dia", "mentor": "co-ha-dia", "mentor_name": "Cô Hà Địa", "skill": "Ma Trận Bảng Số Liệu & Xoáy Thuận"},
+	"TIN_HOC": {"boss_id": "boss_tin", "name": "Kiến Trúc Sư Thuật Toán & AI", "sprite": "anh-khoa-it", "mentor": "anh-khoa-it", "mentor_name": "Anh Khoa IT", "skill": "Tường Lửa Đệ Quy O(n log n) & SQL"},
+	"TIENG_ANH": {"boss_id": "boss_anh", "name": "Pháp Sư Học Thuật Ngữ Pháp", "sprite": "boss-ngu-phap", "mentor": "ms-vy-anh", "mentor_name": "Ms Vy Anh", "skill": "Mê Cung Leaflet Cloze & Đảo Ngữ"},
+}
+
+const CORE_9_BOSS_SUBJECTS: Array[String] = [
+	"TOAN", "VAT_LY", "HOA_HOC", "SINH_HOC", "NGU_VAN", "LICH_SU", "DIA_LY", "TIN_HOC", "TIENG_ANH"
+]
+
 # Ngân hàng Đề Chuẩn THPT GDPT 2018 đủ 3 Phần rõ chữ (Phần I · Phần II Đúng/Sai a,b,c,d · Phần III Trả lời ngắn)
 # Bám sát tiến độ Tháng 12 (Vectơ không gian & Oxyz, Cảm ứng điện từ, Este phenol/Tinh bột, Phân từ hoàn thành)
 # Xóa bỏ hoàn toàn câu tiệm cận cơ bản 1 bước y = (2x - 1)/(x + 3)!
@@ -359,6 +376,173 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		],
 		"fix": "Khoanh từ nối đầu câu: Topic sentence (c) -> Contrast/Detail (Instead of - d) -> Addition (Moreover - a) -> Result (Consequently - b)."
 	},
+	# ==================== SINH HỌC / NGỮ VĂN / ĐỊA LÍ / TIN HỌC (ĐỦ 9 MÔN BOSS THPT — T137) ====================
+	{
+		"id": "diag_sinh12_operon_p1",
+		"subject": "SINH_HOC",
+		"grade": "Lớp 12",
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
+		"format": "mcq",
+		"topic_id": "sinh12_di_truyen_phan_tu",
+		"topic_title": "Mạch bổ sung 5'->3' & Phiên mã mARN thực nghiệm",
+		"q": "Trong thí nghiệm giải trình tự gene vi khuẩn, đoạn MẠCH BỔ SUNG (không làm khuôn) có trình tự 5' - A T G X G T - 3'. Phân tử mARN phiên mã từ đoạn gene này có trình tự là:",
+		"options": ["5' - A U G X G U - 3'", "5' - U A X G X A - 3'", "3' - A U G X G U - 5'", "5' - A T G X G T - 3'"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: Mạch bổ sung 5'->3' có trình tự giống hệt mARN 5'->3' khi thay T bằng U!",
+			"Lỗi sập bẫy đề bài: tưởng đề cho mạch gốc 3'->5' nên đem bắt cặp bổ sung một lần nữa!",
+			"Lỗi ghi ngược chiều 3'->5' của mARN.",
+			"Lỗi quên thay Timin (T) bằng Uraxin (U)."
+		],
+		"fix": "Bước 1: Đề cho MẠCH BỔ SUNG 5'->3' => mạch gốc là 3'-TAXGXA-5'.\nBước 2: Phiên mã ra mARN 5'-AUGXGU-3' (chỉ thay T -> U trên mạch bổ sung)."
+	},
+	{
+		"id": "diag_van12_nghi_luan_p1",
+		"subject": "NGU_VAN",
+		"grade": "Lớp 12",
+		"exam_part": 1,
+		"part_label": "PHẦN I — ĐỌC HIỂU NGỮ LIỆU NGHỊ LUẬN (QĐ 764)",
+		"format": "mcq",
+		"topic_id": "van12_doc_hieu_nghi_luan",
+		"topic_title": "Giải mã Ẩn dụ nghị luận & Lập luận bác bỏ",
+		"context_passage": "NGỮ LIỆU: \"Kỷ luật tự giác không phải chiếc lồng giam hãm tự do sáng tạo, mà chính là đường ray giúp đoàn tàu khát vọng không trật bánh trước những xao nhãng ngắn hạn của đời sống số.\"",
+		"q": "Hiệu quả nổi bật của phép lập luận kết hợp ẩn dụ 'đường ray – đoàn tàu khát vọng' trong ngữ liệu trên là:",
+		"options": [
+			"Bác bỏ định kiến về kỷ luật và cụ thể hóa vai trò dẫn đường bảo vệ mục tiêu dài hạn",
+			"Khuyên người trẻ từ bỏ hoàn toàn công nghệ số để sống khép kín",
+			"Miêu tả quy trình kỹ thuật vận hành đường sắt đô thị hiện đại",
+			"Phủ nhận vai trò của tự do sáng tạo trong học tập"
+		],
+		"correct": 0,
+		"errors": [
+			"Chính xác: Cấu trúc 'không phải A mà là B' bác bỏ định kiến và khẳng định vai trò nâng đỡ của kỷ luật.",
+			"Lỗi cực đoan hóa thông điệp: văn bản nói vượt qua xao nhãng số chứ không phủ nhận công nghệ.",
+			"Lỗi hiểu theo nghĩa đen vật lý mà bỏ qua nghĩa biểu trưng.",
+			"Lỗi đọc ngược ý tác giả."
+		],
+		"fix": "Bám sát cấu trúc 'Không phải A, mà chính là B' = Bác bỏ nhận thức sai lệch + Khẳng định bản chất bằng hình ảnh giàu sức gợi."
+	},
+	{
+		"id": "diag_van12_nghi_luan_p2",
+		"subject": "NGU_VAN",
+		"grade": "Lớp 12",
+		"exam_part": 2,
+		"part_label": "PHẦN II — PHÂN TÍCH NGỮ LIỆU ĐỌC HIỂU (ĐÚNG / SAI)",
+		"format": "true_false_4",
+		"topic_id": "van12_doc_hieu_nghi_luan",
+		"topic_title": "Thao tác lập luận & Ngôn ngữ nghị luận hiện đại",
+		"context_passage": "NGỮ LIỆU: \"Trong kỷ nguyên AI, dữ kiện tra cứu chỉ mất một giây, nhưng năng lực tự vấn và sự thấu cảm lại như mạch nước ngầm âm thầm nuôi dưỡng cội rễ nhân cách người trẻ.\"",
+		"q": "Đọc ngữ liệu trên và xét tính Đúng / Sai của 4 nhận định:",
+		"statements": [
+			{"key": "a", "text": "Tác giả đặt phép đối sánh giữa tốc độ tra cứu công nghệ và chiều sâu bồi đắp nhân cách.", "is_true": true, "why": "a) Đúng: Đối lập 'chỉ mất một giây' với 'âm thầm nuôi dưỡng cội rễ'."},
+			{"key": "b", "text": "Hình ảnh so sánh 'như mạch nước ngầm' khẳng định AI hoàn toàn vô dụng cần loại bỏ.", "is_true": false, "why": "b) Sai: Tác giả đề cao chiều sâu nội tâm chứ không phủ nhận giá trị công cụ của AI."},
+			{"key": "c", "text": "Từ láy 'âm thầm' nhấn mạnh tính bền bỉ, lâu dài của quá trình rèn luyện bản lĩnh và thấu cảm.", "is_true": true, "why": "c) Đúng: Gợi sự tích lũy sâu lắng bên trong."},
+			{"key": "d", "text": "Phương thức biểu đạt chính của đoạn trích là hành chính - công vụ.", "is_true": false, "why": "d) Sai: Phương thức biểu đạt chính là Nghị luận."}
+		],
+		"fix": "Đọc kỹ cặp liên từ đối lập 'nhưng' để nắm đúng trọng tâm luận điểm mà không rơi vào bẫy cực đoan hóa."
+	},
+	{
+		"id": "diag_dia12_dbscl_p1",
+		"subject": "DIA_LY",
+		"grade": "Lớp 12",
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (QĐ 764 KHXH)",
+		"format": "mcq",
+		"topic_id": "dia12_vung_kinh_te",
+		"topic_title": "Nông nghiệp bền vững thích ứng hạn mặn vùng ĐBSCL",
+		"q": "Giải pháp trọng tâm nhằm nâng cao giá trị gia tăng và thích ứng biến đổi khí hậu cho nông nghiệp vùng ĐBSCL hiện nay là:",
+		"options": [
+			"Chuyển đổi cơ cấu cây trồng – thủy sản thuận thiên gắn với chế biến sâu và giảm phát thải",
+			"Mở rộng tối đa diện tích độc canh lúa 3 vụ trên toàn vùng ven biển",
+			"Phá rừng ngập mặn tự nhiên để trồng cây công nghiệp ngắn ngày",
+			"Chỉ sản xuất nông sản thô tiêu thụ nội vùng, ngừng xuất khẩu"
+		],
+		"correct": 0,
+		"errors": [
+			"Chính xác: Chuyển đổi thuận thiên + chế biến sâu vừa thích ứng xâm nhập mặn vừa tăng giá trị xuất khẩu.",
+			"Lỗi chạy theo sản lượng thô dễ thiệt hại nặng khi hạn mặn.",
+			"Lỗi phá vỡ hệ sinh thái phòng hộ ven biển.",
+			"Lỗi đi ngược xu thế kinh tế hàng hóa."
+		],
+		"fix": "Gặp từ khóa 'nâng cao giá trị gia tăng' ở Địa lí kinh tế => luôn gắn với 'chế biến sâu + công nghệ cao + chuỗi giá trị'."
+	},
+	{
+		"id": "diag_dia12_dien_p2",
+		"subject": "DIA_LY",
+		"grade": "Lớp 12",
+		"exam_part": 2,
+		"part_label": "PHẦN II — ĐÚNG / SAI CÓ BẢNG SỐ LIỆU DẪN NHẬP (QĐ 764)",
+		"format": "true_false_4",
+		"topic_id": "dia12_nang_luong",
+		"topic_title": "Phân tích Bảng số liệu cơ cấu nguồn điện Việt Nam",
+		"context_passage": "BẢNG SỐ LIỆU CƠ CẤU ĐIỆN PHÁT RA VIỆT NAM (%): Năm 2015: Thủy điện 37,2% | Nhiệt điện 60,4% | Tái tạo 0,4% | Khác 2,0%. Năm 2024: Thủy điện 28,5% | Nhiệt điện 55,0% | Tái tạo 14,8% | Khác 1,7%.",
+		"q": "Căn cứ bảng số liệu trên, xét tính Đúng / Sai của 4 nhận định:",
+		"statements": [
+			{"key": "a", "text": "Tỉ trọng năng lượng tái tạo tăng thêm 14,4 điểm phần trăm giai đoạn 2015–2024.", "is_true": true, "why": "a) Đúng: 14,8% - 0,4% = +14,4 điểm %."},
+			{"key": "b", "text": "Sản lượng thủy điện thực tế (tỉ kWh) năm 2024 chắc chắn giảm vì tỉ trọng giảm từ 37,2% xuống 28,5%.", "is_true": false, "why": "b) Sai: Bảng chỉ cho tỉ trọng %, không có tổng sản lượng nên không được suy diễn lượng tuyệt đối giảm!"},
+			{"key": "c", "text": "Xu hướng tăng điện tái tạo phù hợp chuyển dịch năng lượng xanh giảm phát thải ròng.", "is_true": true, "why": "c) Đúng: Khớp định hướng chuyển dịch năng lượng bền vững."},
+			{"key": "d", "text": "Biểu đồ thích hợp nhất thể hiện cơ cấu nguồn điện 2 năm 2015 và 2024 là biểu đồ đường.", "is_true": false, "why": "d) Sai: Cơ cấu (%) của 2 năm phải vẽ biểu đồ Tròn hoặc Cột chồng."}
+		],
+		"fix": "Nhìn đơn vị bảng ngay đầu tiên: bảng chỉ cho `%` => bác bỏ mọi ý kết luận sản lượng tuyệt đối tăng/giảm."
+	},
+	{
+		"id": "diag_tin12_thuat_toan_p1",
+		"subject": "TIN_HOC",
+		"grade": "Lớp 12",
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
+		"format": "mcq",
+		"topic_id": "tin12_thuat_toan_html_sql",
+		"topic_title": "Tìm kiếm nhị phân O(log n) trong Hệ thống Kho vận",
+		"q": "Hệ thống điều phối kho vận tự động tra cứu mã kiện hàng bằng thuật toán Tìm kiếm nhị phân trên danh sách đã sắp xếp gồm 4.096 mã. Trong trường hợp xấu nhất, cần tối đa bao nhiêu phép so sánh?",
+		"options": ["13", "12", "2048", "64"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: Với N = 4096 = 2^12, số bước so sánh tối đa của tìm kiếm nhị phân là floor(log2(4096)) + 1 = 12 + 1 = 13 bước!",
+			"Lỗi quên cộng 1 bước kiểm tra phần tử cuối cùng khi thu hẹp đoạn [left..right] về 1 phần tử (log2(4096) = 12, nhưng số phép so sánh tối đa là 12 + 1 = 13)!",
+			"Lỗi nhầm sang chia đôi tuyến tính N/2.",
+			"Lỗi nhầm sang căn bậc hai √4096 = 64."
+		],
+		"fix": "Ghi nhớ công thức số lần so sánh tối đa Tìm kiếm nhị phân trên N phần tử: floor(log2(N)) + 1. Với N = 2^12 => 12 + 1 = 13."
+	},
+	{
+		"id": "diag_tin12_html_sql_p2",
+		"subject": "TIN_HOC",
+		"grade": "Lớp 12",
+		"exam_part": 2,
+		"part_label": "PHẦN II — ĐÚNG / SAI KỸ THUẬT WEB HTML/CSS & SQL",
+		"format": "true_false_4",
+		"topic_id": "tin12_html_sql",
+		"topic_title": "Thiết kế Bảng HTML5 & Truy vấn CSDL Quan hệ",
+		"q": "Một nhóm học sinh xây dựng cổng tra cứu điểm thi THPT bằng bảng HTML kết nối CSDL quan hệ gồm bảng THISINH(SBD, HoTen) và DIEMTHI(SBD, MaMon, Diem). Xét tính Đúng / Sai của 4 mệnh đề:",
+		"statements": [
+			{"key": "a", "text": "Trong HTML5, cặp thẻ <table> bọc toàn bộ bảng, mỗi hàng dùng <tr> và ô tiêu đề cột dùng <th>.", "is_true": true, "why": "a) Đúng: Chuẩn ngữ nghĩa bảng HTML5."},
+			{"key": "b", "text": "Trong bảng DIEMTHI, một mình cột SBD đủ làm khóa chính (Primary Key) cho trường hợp thí sinh thi 4 môn.", "is_true": false, "why": "b) Sai: 1 thí sinh thi nhiều môn nên SBD lặp lại; khóa chính phải là cặp (SBD, MaMon)!"},
+			{"key": "c", "text": "Thuộc tính CSS 'border-collapse: collapse;' giúp gộp viền đôi của các ô bảng thành 1 nét liền gọn gàng.", "is_true": true, "why": "c) Đúng: Thuộc tính chuẩn CSS định dạng bảng."},
+			{"key": "d", "text": "Câu lệnh SQL nối hai bảng theo SBD không cần mệnh đề ON hoặc WHERE vẫn tránh được tích Đề-các.", "is_true": false, "why": "d) Sai: Thiếu điều kiện nối THISINH.SBD = DIEMTHI.SBD sẽ sinh tích Đề-các sai lệch!"}
+		],
+		"fix": "Khóa chính bảng điểm nhiều môn luôn là khóa ghép (SBD, MaMon); nối JOIN luôn phải chỉ rõ điều kiện khóa ngoại."
+	},
+	{
+		"id": "diag_tin12_mang_p3",
+		"subject": "TIN_HOC",
+		"grade": "Lớp 12",
+		"exam_part": 3,
+		"part_label": "PHẦN III — TRẢ LỜI NGẮN (TỐI ĐA 4 KÝ TỰ QĐ 764)",
+		"format": "short_answer",
+		"topic_id": "tin12_mang_may_tinh",
+		"topic_title": "Tính dung lượng mạng IPv4 Subnet thực tế",
+		"q": "Phòng máy thực hành của trường được cấp dải mạng con IPv4 có tiền tố /27 (mask 255.255.255.224). Sau khi trừ đi địa chỉ mạng (Network) và địa chỉ quảng bá (Broadcast), có tối đa bao nhiêu địa chỉ IP hợp lệ gán được cho các máy trạm?",
+		"canonical_answer": "30",
+		"accepted_answers": ["30"],
+		"unit_hint": "Điền số lượng địa chỉ IP máy trạm hợp lệ (tối đa 4 ký tự).",
+		"traps": {
+			"32": "Lỗi quên trừ 2 địa chỉ đặc biệt (1 địa chỉ Network và 1 địa chỉ Broadcast): 2^5 - 2 = 30!",
+			"62": "Lỗi tính nhầm số bit host của /27 thành 32 - 26 = 6 bit."
+		},
+		"fix": "Bước 1: Tiền tố /27 còn lại 32 - 27 = 5 bit phần host => tổng 2^5 = 32 địa chỉ.\nBước 2: Trừ địa chỉ Network và Broadcast => 32 - 2 = 30 máy trạm."
+	},
 ]
 
 var hero_id: String = "an-nhien"
@@ -371,6 +555,7 @@ var break_tickets: int = 0
 var xp: int = 0
 var streak: int = 0
 var stage_level: int = 1
+var active_boss_subject: String = "TOAN"
 var total_practiced_in_cafe: int = 0
 var fixed_mistakes_in_cafe: int = 0
 var current_zone: String = "cafe-main"
@@ -424,6 +609,13 @@ static func subject_label_vi(code: String) -> String:
 	if SUBJECT_NAMES_VI.has(clean):
 		return str(SUBJECT_NAMES_VI[clean])
 	return code if not code.is_empty() else "Tổng hợp"
+
+
+static func get_boss_for_subject(code: String) -> Dictionary:
+	var clean: String = code.strip_edges().to_upper()
+	if SUBJECT_BOSS_ROSTER.has(clean):
+		return SUBJECT_BOSS_ROSTER[clean]
+	return SUBJECT_BOSS_ROSTER["TOAN"]
 
 
 static func normalize_numeric_answer(raw_str: String) -> String:
@@ -757,7 +949,7 @@ func get_questions_for_subject(subject_code: String, count: int = 3) -> Array[Di
 	# - LICH_SU / DIA_LY / GDKT_PL: đúng 2 phần [1, 2] (không có Phần III)
 	# - TIENG_ANH: các câu MULTIPLE_CHOICE chuẩn đề mới
 	# - TOAN / VAT_LY / HOA_HOC / SINH_HOC / TIN_HOC: đủ 3 phần [1, 2, 3]
-	if clean in ["LICH_SU", "DIA_LY", "GDKT_PL"]:
+	if clean in ["LICH_SU", "DIA_LY", "GDKT_PL", "NGU_VAN"]:
 		var soc_ordered: Array[Dictionary] = []
 		for part_num in [1, 2]:
 			for item in subj_pool:

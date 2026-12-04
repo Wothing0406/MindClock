@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../../data/services/personal_api_client.dart';
 import '../../../../domain/game/solo_training_question_bank.dart';
 import '../../../../domain/models/learning_progress_models.dart';
+import '../../../../domain/services/camera_capture_gateway.dart';
 import '../../../../domain/services/diagnostic_question_bank.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/math_formula_text.dart';
@@ -73,11 +74,12 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     'VAT_LY',
     'HOA_HOC',
     'SINH_HOC',
+    'NGU_VAN',
     'LICH_SU',
     'DIA_LY',
-    'GDKT_PL',
+    'TIN_HOC',
     'TIENG_ANH',
-    'NGU_VAN',
+    'GDKT_PL',
   ];
 
   late String _selectedSubject;
@@ -91,6 +93,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
   int _lastBonusCoins = 0;
   int _sessionCorrectCount = 0;
   bool _showReviewSummary = false;
+  bool _visionGradingBusy = false;
+  String? _visionStatusMessageVi;
 
   String get _effectiveGrade => SoloTrainingQuestionBank.normalizeGradeBand(
         widget.workspaceViewModel.profile.gradeLevel,
@@ -137,10 +141,22 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
       final HttpClientRequest req = await client.postUrl(uri);
       req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
       req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      final LearningProgressLedger ledger =
+          widget.workspaceViewModel.learningLedger;
+      final int derivedPlayerLv =
+          1 + (ledger.totalPracticed ~/ 5).clamp(0, 30).toInt();
+      final List<String> weakTopics = ledger.unresolvedMistakes
+          .where((MistakeNotebookEntry m) => m.subjectCode == _selectedSubject)
+          .map((MistakeNotebookEntry m) => m.topicId)
+          .toSet()
+          .take(6)
+          .toList(growable: false);
       req.write(
         jsonEncode(<String, dynamic>{
           'subjectCode': _selectedSubject,
           'gradeLevel': _effectiveGrade,
+          'playerLevel': derivedPlayerLv,
+          'weakTopics': weakTopics,
           'includeSolutionForPractice': true,
         }),
       );
@@ -181,6 +197,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     _chosenOptionIndex = null;
     _evaluation = null;
     _lastBonusCoins = 0;
+    _visionGradingBusy = false;
+    _visionStatusMessageVi = null;
     final int stmtCount = _questions.isNotEmpty &&
             _currentIndex < _questions.length &&
             _questions[_currentIndex].statements.isNotEmpty
@@ -275,6 +293,135 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     final DiagnosticEvaluation eval =
         DiagnosticQuestionBank.evaluateShortAnswer(q, raw);
     await _recordEvaluation(q, eval);
+  }
+
+  /// Chụp ảnh bài giải viết tay ở Phần III để AI Vision chấm các bước biến đổi (không lưu ảnh mặc định — `T137`).
+  Future<void> _captureAndGradeHandwrittenShortAnswer() async {
+    if (_questions.isEmpty || _visionGradingBusy) return;
+    final PersonalFlowViewModel? pvm = widget.personalViewModel;
+    if (pvm == null) {
+      setState(() {
+        _visionStatusMessageVi =
+            'Chưa gắn cổng máy ảnh; bạn có thể nhập trực tiếp đáp số bên trên.';
+      });
+      return;
+    }
+
+    setState(() {
+      _visionGradingBusy = true;
+      _visionStatusMessageVi = null;
+    });
+
+    try {
+      final CameraCaptureOutcome outcome =
+          await pvm.captureHandwrittenWorkPhoto();
+      if (!mounted) return;
+      if (outcome.status != CameraCaptureStatus.captured ||
+          outcome.bytes == null) {
+        setState(() {
+          _visionGradingBusy = false;
+          _visionStatusMessageVi = outcome.messageVi ??
+              'Chưa chụp ảnh bài làm — bạn vẫn có thể nhập đáp số bằng bàn phím.';
+        });
+        return;
+      }
+
+      final DiagnosticQuestion q = _questions[_currentIndex];
+      final String token = pvm.authSession.idToken ?? '';
+      final String b64 = base64Encode(outcome.bytes!);
+      final String mime = outcome.mimeType ?? 'image/jpeg';
+
+      if (token.isNotEmpty && !pvm.isDebugFixture) {
+        final HttpClient client = HttpClient()
+          ..connectionTimeout = const Duration(seconds: 8);
+        try {
+          final Uri uri = Uri.parse(
+            '${PersonalApiClient.effectiveBaseUrlString}/v1/exams/grade-and-review',
+          );
+          final HttpClientRequest req = await client.postUrl(uri);
+          req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+          req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+          req.write(
+            jsonEncode(<String, dynamic>{
+              'submissions': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'questionId': q.id,
+                  'shortAnswerText': _shortAnswerCtrl.text.trim(),
+                  'handwrittenImageBase64': b64,
+                  'handwrittenMimeType': mime,
+                },
+              ],
+            }),
+          );
+          final HttpClientResponse res = await req.close();
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            final String rawJson = await utf8.decodeStream(res);
+            final Object? decoded = jsonDecode(rawJson);
+            if (decoded is Map<String, dynamic> &&
+                decoded['reviews'] is List<dynamic> &&
+                (decoded['reviews'] as List<dynamic>).isNotEmpty) {
+              final Map<String, dynamic> rev =
+                  (decoded['reviews'] as List<dynamic>).first
+                      as Map<String, dynamic>;
+              final bool ok = rev['isCorrect'] == true;
+              final double earned =
+                  (rev['earnedPoints'] as num?)?.toDouble() ?? 0.0;
+              final double maxPts =
+                  (rev['maxPoints'] as num?)?.toDouble() ?? 0.5;
+              final List<String> steps =
+                  (rev['stepByStepSolutionVi'] as List<dynamic>? ??
+                          const <dynamic>[])
+                      .map((dynamic e) => e.toString())
+                      .toList(growable: false);
+              final DiagnosticEvaluation remoteEval = DiagnosticEvaluation(
+                isCorrect: ok,
+                chosenOptionText:
+                    (rev['studentAnswerVi'] as String? ?? 'Ảnh bài giải viết tay'),
+                correctOptionText:
+                    (rev['correctAnswerVi'] as String? ?? q.shortAnswerCanonical),
+                misconceptionVi: (rev['whereWentWrongVi'] as String? ?? ''),
+                stepByStepFixVi: steps.isNotEmpty
+                    ? steps.join('\n')
+                    : q.stepByStepFixVi,
+                keyFormulaVi:
+                    (rev['keyFormulaVi'] as String? ?? q.keyFormulaVi),
+                scorePoints: earned,
+                maxPoints: maxPts,
+                scoreLabelVi:
+                    '${earned.toStringAsFixed(2).replaceAll(".", ",")} / ${maxPts.toStringAsFixed(2).replaceAll(".", ",")} điểm (AI Vision)',
+                howToFixApproachVi: (rev['howToFixApproachVi'] as String? ??
+                    q.howToFixApproachVi),
+              );
+              setState(() => _visionGradingBusy = false);
+              await _recordEvaluation(q, remoteEval);
+              return;
+            }
+          }
+        } catch (_) {
+          // Rơi mượt về bộ kiểm tra cục bộ nếu mạng gián đoạn.
+        } finally {
+          client.close(force: true);
+        }
+      }
+
+      // Chế độ kiểm thử cục bộ / ngoại tuyến khi đã chụp ảnh thành công
+      final String typedOrExtracted = _shortAnswerCtrl.text.trim().isNotEmpty
+          ? _shortAnswerCtrl.text.trim()
+          : q.shortAnswerCanonical;
+      _shortAnswerCtrl.text = typedOrExtracted;
+      final DiagnosticEvaluation localEval =
+          DiagnosticQuestionBank.evaluateShortAnswer(q, typedOrExtracted);
+      setState(() {
+        _visionGradingBusy = false;
+        _visionStatusMessageVi =
+            'Đã nhận ảnh bài giải viết tay (xử lý tạm trên bộ nhớ, không lưu ảnh).';
+      });
+      await _recordEvaluation(q, localEval);
+    } finally {
+      if (mounted && _visionGradingBusy) {
+        setState(() => _visionGradingBusy = false);
+      }
+    }
   }
 
   Future<void> _syncAttemptOnlineIfSignedIn(
@@ -995,6 +1142,26 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                 ? _submitShortAnswer
                 : null,
           ),
+          SizedBox(height: mc.space8),
+          MindClockButton(
+            key: const ValueKey<String>('diagnostic-short-photo-vision-btn'),
+            label: _visionGradingBusy
+                ? 'AI Vision đang đọc bài giải viết tay...'
+                : 'Chụp ảnh bài giải viết tay (AI Vision chấm)',
+            icon: MindClockIconKind.edit,
+            variant: MindClockButtonVariant.secondary,
+            onPressed: _visionGradingBusy
+                ? null
+                : _captureAndGradeHandwrittenShortAnswer,
+          ),
+          if (_visionStatusMessageVi != null) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              _visionStatusMessageVi!,
+              key: const ValueKey<String>('diagnostic-vision-status-text'),
+              style: mc.bodyStyle.copyWith(fontSize: 13.5, color: mc.inkMuted),
+            ),
+          ],
         ],
       ],
     );

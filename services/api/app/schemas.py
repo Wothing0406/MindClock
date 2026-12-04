@@ -439,9 +439,25 @@ class ExamGenerateRequest(ApiModel):
     grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
     topic_id: str = Field(default='', alias='topicId', max_length=96)
     force_review_studied: bool = Field(default=False, alias='forceReviewStudied')
-    prefer_live_gemini: bool = Field(default=False, alias='preferLiveGemini')
+    prefer_live_gemini: bool | None = Field(default=None, alias='preferLiveGemini')
+    player_level: int = Field(default=1, alias='playerLevel', ge=1, le=200)
+    boss_level: int = Field(default=1, alias='bossLevel', ge=1, le=100)
+    weak_topics: list[str] = Field(default_factory=list, alias='weakTopics', max_length=20)
     include_solution_for_practice: bool = Field(
         default=False, alias='includeSolutionForPractice'
+    )
+
+
+class BossEncounterRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    subject_code: str = Field(default='TOAN', alias='subjectCode', min_length=2, max_length=32)
+    grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
+    player_level: int = Field(default=1, alias='playerLevel', ge=1, le=200)
+    boss_level: int = Field(default=1, alias='bossLevel', ge=1, le=100)
+    weak_topics: list[str] = Field(default_factory=list, alias='weakTopics', max_length=20)
+    prefer_live_gemini: bool | None = Field(default=None, alias='preferLiveGemini')
+    include_solution_for_practice: bool = Field(
+        default=True, alias='includeSolutionForPractice'
     )
 
 
@@ -456,6 +472,12 @@ class ExamQuestionSubmissionItem(ApiModel):
     )
     short_answer_text: str | None = Field(
         default=None, alias='shortAnswerText', max_length=16
+    )
+    handwritten_image_base64: str | None = Field(
+        default=None, alias='handwrittenImageBase64', max_length=4_500_000
+    )
+    handwritten_mime_type: str = Field(
+        default='image/jpeg', alias='handwrittenMimeType', max_length=48
     )
 
 

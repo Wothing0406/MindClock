@@ -143,8 +143,10 @@ void main() {
         }
       }
       expect(CafePlayableRoster.bossForSubject('TOAN').id, 'boss-dao-ham');
-      expect(CafePlayableRoster.bossForSubject('NGU_VAN').id, 'boss-ngu-phap');
-      expect(CafePlayableRoster.bossForSubject('VAT_LY').id, 'boss-phan-ung');
+      expect(CafePlayableRoster.bossForSubject('NGU_VAN').id, 'ong-hoa-ngu-van');
+      expect(CafePlayableRoster.bossForSubject('VAT_LY').id, 'anh-hai-ly');
+      expect(CafePlayableRoster.bossForSubject('HOA_HOC').id, 'boss-phan-ung');
+      expect(CafePlayableRoster.bossForSubject('TIENG_ANH').id, 'boss-ngu-phap');
       expect(CafePlayableRoster.mentorForSubject('TOAN').id, 'thay-kien-toan');
       expect(CafePlayableRoster.mentorForSubject('NGU_VAN').id, 'ong-hoa-ngu-van');
       expect(CafePlayableRoster.mentorForSubject('HOA_HOC').id, 'chi-trang-hoa');

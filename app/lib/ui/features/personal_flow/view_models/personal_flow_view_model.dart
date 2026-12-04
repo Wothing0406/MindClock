@@ -1311,6 +1311,10 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
+  /// Xin quyền camera đúng lúc người dùng bấm chụp bài giải viết tay ở Phần III QĐ 764 (không lưu Gallery mặc định).
+  Future<CameraCaptureOutcome> captureHandwrittenWorkPhoto() =>
+      _cameraGateway.captureHandwrittenPhoto();
+
   /// Xin quyền camera đúng lúc người dùng bấm chụp và đưa sang màn xem lại trước upload.
   Future<void> capturePhotoForReview() async {
     _errorMessageVi = null;

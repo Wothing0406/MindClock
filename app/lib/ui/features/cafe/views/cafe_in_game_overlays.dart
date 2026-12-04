@@ -117,129 +117,137 @@ class CafeGameCatalog {
     'TOAN': CafeBossSpec(
       subjectCode: 'TOAN',
       subjectNameVi: 'Toán',
-      bossNameVi: 'Hộ Vệ Đạo Hàm',
+      bossNameVi: 'Thống Lĩnh Không Gian Oxyz',
       bossSlug: 'boss-dao-ham',
       mentorSlug: 'thay-kien-toan',
       questions: <CafeBossQuestionSpec>[
         CafeBossQuestionSpec(
           subjectCode: 'TOAN',
-          promptVi: 'Đạo hàm của f(x) = x³ - 3x + 2 tại x = 2 bằng bao nhiêu?',
-          options: <String>['9', '6', '12', '3'],
+          promptVi:
+              'Trong không gian Oxyz (km), hai trạm phát đặt tại A(1; 2; 3) và B(4; -1; 6). Điểm M(a; b; 0) trên mặt đất (Oxy) làm |MA + 2MB| nhỏ nhất có a + b bằng:',
+          options: <String>['3', '5', '6', '2'],
           correctIndex: 0,
         ),
         CafeBossQuestionSpec(
           subjectCode: 'TOAN',
-          promptVi: 'Nghiệm của phương trình 2^x = 16 là:',
-          options: <String>['x = 3', 'x = 4', 'x = 8', 'x = 2'],
-          correctIndex: 1,
-        ),
-      ],
-    ),
-    'NGU_VAN': CafeBossSpec(
-      subjectCode: 'NGU_VAN',
-      subjectNameVi: 'Ngữ Văn',
-      bossNameVi: 'Mê Cung Ngữ Pháp',
-      bossSlug: 'boss-ngu-phap',
-      mentorSlug: 'ong-hoa-ngu-van',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'NGU_VAN',
-          promptVi: 'Biện pháp tu từ nổi bật trong "Mặt trời của mẹ em nằm trên lưng"?',
-          options: <String>['Ẩn dụ', 'Hoán dụ', 'Nói quá', 'Liệt kê'],
-          correctIndex: 0,
-        ),
-      ],
-    ),
-    'TIENG_ANH': CafeBossSpec(
-      subjectCode: 'TIENG_ANH',
-      subjectNameVi: 'Tiếng Anh',
-      bossNameVi: 'Kỵ Sĩ Mệnh Đề',
-      bossSlug: 'boss-ngu-phap',
-      mentorSlug: 'ms-vy-anh',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'TIENG_ANH',
-          promptVi: 'If she ___ earlier, she would not have missed the bus.',
-          options: <String>['had woken', 'woke', 'wakes', 'has woken'],
+          promptVi:
+              'Hình hộp ABCD.A\'B\'C\'D\' có A(1; 0; 1), B(2; 1; 2), D(1; -1; 1), A\'(3; 2; 0). Tọa độ đỉnh C\' là:',
+          options: <String>['(4; 2; 1)', '(6; 2; 3)', '(2; 0; -1)', '(4; 0; 1)'],
           correctIndex: 0,
         ),
       ],
     ),
     'VAT_LY': CafeBossSpec(
       subjectCode: 'VAT_LY',
-      subjectNameVi: 'Vật Lý',
-      bossNameVi: 'Lõi Sóng Điện Từ',
-      bossSlug: 'boss-dao-ham',
+      subjectNameVi: 'Vật lí',
+      bossNameVi: 'Lõi Cảm Ứng Từ Cao Áp',
+      bossSlug: 'anh-hai-ly',
       mentorSlug: 'anh-hai-ly',
       questions: <CafeBossQuestionSpec>[
         CafeBossQuestionSpec(
           subjectCode: 'VAT_LY',
-          promptVi: 'Chu kỳ dao động con lắc lò xo T = 2π√(m/k) tăng mấy lần khi m tăng 4 lần?',
-          options: <String>['Tăng 2 lần', 'Tăng 4 lần', 'Giảm 2 lần', 'Không đổi'],
+          promptVi:
+              'Bình kín đẳng tích chứa khí lý tưởng ở 27°C, áp suất 1,50 atm. Khi nhiệt độ tăng lên 87°C thì áp suất khí bằng:',
+          options: <String>['1,80 atm', '4,83 atm', '1,25 atm', '2,10 atm'],
           correctIndex: 0,
         ),
       ],
     ),
     'HOA_HOC': CafeBossSpec(
       subjectCode: 'HOA_HOC',
-      subjectNameVi: 'Hóa Học',
-      bossNameVi: 'Giả Kim Phản Ứng',
+      subjectNameVi: 'Hóa học',
+      bossNameVi: 'Giả Kim Đại Sư Phản Ứng',
       bossSlug: 'boss-phan-ung',
       mentorSlug: 'chi-trang-hoa',
       questions: <CafeBossQuestionSpec>[
         CafeBossQuestionSpec(
           subjectCode: 'HOA_HOC',
-          promptVi: 'Kim loại nào tác dụng mãnh liệt với nước ở nhiệt độ thường?',
-          options: <String>['Na', 'Cu', 'Ag', 'Fe'],
+          promptVi:
+              'Thủy phân hoàn toàn 0,1 mol phenyl axetat (CH₃COOC₆H₅) trong 250 ml NaOH 1M, cô cạn dung dịch thu được bao nhiêu gam chất rắn khan?',
+          options: <String>['21,8 gam', '19,8 gam', '12,2 gam', '23,6 gam'],
           correctIndex: 0,
         ),
       ],
     ),
     'SINH_HOC': CafeBossSpec(
       subjectCode: 'SINH_HOC',
-      subjectNameVi: 'Sinh Học',
-      bossNameVi: 'Thủ Lĩnh Phiên Mã',
-      bossSlug: 'boss-phan-ung',
+      subjectNameVi: 'Sinh học',
+      bossNameVi: 'Chúa Tể Mã Di Truyền Operon',
+      bossSlug: 'anh-nam-sinh',
       mentorSlug: 'anh-nam-sinh',
       questions: <CafeBossQuestionSpec>[
         CafeBossQuestionSpec(
           subjectCode: 'SINH_HOC',
-          promptVi: 'Bào quan thực hiện chức năng hô hấp tạo ATP trong tế bào nhân thực?',
-          options: <String>['Ti thể', 'Ribosome', 'Bộ máy Golgi', 'Không bào'],
+          promptVi:
+              'Đoạn mạch bổ sung (5\'→3\') của gen cấu trúc là 5\'-ATGXGT-3\'. Phân tử mARN phiên mã từ gen này có trình tự:',
+          options: <String>[
+            '5\'-AUGXGU-3\'',
+            '5\'-UAXGXA-3\'',
+            '3\'-AUGXGU-5\'',
+            '5\'-ATGXGT-3\''
+          ],
+          correctIndex: 0,
+        ),
+      ],
+    ),
+    'NGU_VAN': CafeBossSpec(
+      subjectCode: 'NGU_VAN',
+      subjectNameVi: 'Ngữ văn',
+      bossNameVi: 'Mê Cung Điển Tích Văn Chương',
+      bossSlug: 'ong-hoa-ngu-van',
+      mentorSlug: 'ong-hoa-ngu-van',
+      questions: <CafeBossQuestionSpec>[
+        CafeBossQuestionSpec(
+          subjectCode: 'NGU_VAN',
+          promptVi:
+              'Trong câu "Kỷ luật tự giác không phải chiếc lồng giam hãm tự do, mà là đường ray giữ đoàn tàu khát vọng không trật bánh", tác giả kết hợp thao tác nào?',
+          options: <String>[
+            'Bác bỏ định kiến kết hợp ẩn dụ khẳng định',
+            'Liệt kê số liệu thống kê hành chính',
+            'Tự sự hư cấu ngôi thứ nhất',
+            'Chứng minh bằng trích dẫn cổ văn'
+          ],
           correctIndex: 0,
         ),
       ],
     ),
     'LICH_SU': CafeBossSpec(
       subjectCode: 'LICH_SU',
-      subjectNameVi: 'Lịch Sử',
-      bossNameVi: 'Chiến Thần Sử Biên',
-      bossSlug: 'boss-ngu-phap',
+      subjectNameVi: 'Lịch sử',
+      bossNameVi: 'Chiến Thần Biên Niên Sử',
+      bossSlug: 'bac-minh-su',
       mentorSlug: 'bac-minh-su',
       questions: <CafeBossQuestionSpec>[
         CafeBossQuestionSpec(
           subjectCode: 'LICH_SU',
-          promptVi: 'Chiến thắng Điện Biên Phủ kết thúc thắng lợi vào năm nào?',
-          options: <String>['1954', '1945', '1968', '1975'],
+          promptVi:
+              'Điểm khác biệt cốt lõi về bố trí lực lượng vũ trang ở miền Nam trong Hiệp định Pa-ri (1973) so với Hiệp định Giơ-ne-vơ (1954) là:',
+          options: <String>[
+            'Quân Mỹ rút về nước, lực lượng vũ trang cách mạng ta giữ nguyên vị trí ở miền Nam',
+            'Hai bên tập kết chuyển quân hoàn toàn về hai miền qua vĩ tuyến 17',
+            'Quân đội Pháp tiếp tục đóng giữ miền Nam chờ tổng tuyển cử',
+            'Giao toàn quyền quân sự cho lực lượng gìn giữ Liên hợp quốc'
+          ],
           correctIndex: 0,
         ),
       ],
     ),
     'DIA_LY': CafeBossSpec(
       subjectCode: 'DIA_LY',
-      subjectNameVi: 'Địa Lý',
-      bossNameVi: 'Bão Gió Mùa Đông',
-      bossSlug: 'boss-dao-ham',
+      subjectNameVi: 'Địa lí',
+      bossNameVi: 'Đế Chế Khí Áp & Vùng Kinh Tế',
+      bossSlug: 'co-ha-dia',
       mentorSlug: 'co-ha-dia',
       questions: <CafeBossQuestionSpec>[
         CafeBossQuestionSpec(
           subjectCode: 'DIA_LY',
-          promptVi: 'Đặc điểm khí hậu miền Bắc Việt Nam có mùa đông lạnh là do:',
+          promptVi:
+              'Giải pháp trọng tâm để nâng cao giá trị gia tăng và thích ứng xâm nhập mặn cho nông nghiệp vùng ĐBSCL hiện nay là:',
           options: <String>[
-            'Gió mùa Đông Bắc',
-            'Tín phong bán cầu Nam',
-            'Gió Tây khô nóng',
-            'Dòng biển nóng'
+            'Chuyển đổi cơ cấu cây trồng – thủy sản thuận thiên gắn với chế biến sâu',
+            'Mở rộng tối đa diện tích độc canh lúa 3 vụ ven biển',
+            'Khai thác rừng ngập mặn để trồng cây công nghiệp ngắn ngày',
+            'Chỉ sản xuất nông sản thô tiêu thụ nội vùng'
           ],
           correctIndex: 0,
         ),
@@ -247,34 +255,52 @@ class CafeGameCatalog {
     ),
     'TIN_HOC': CafeBossSpec(
       subjectCode: 'TIN_HOC',
-      subjectNameVi: 'Tin Học',
-      bossNameVi: 'Kiến Trúc Đệ Quy',
-      bossSlug: 'boss-dao-ham',
+      subjectNameVi: 'Tin học',
+      bossNameVi: 'Kiến Trúc Sư Thuật Toán & AI',
+      bossSlug: 'anh-khoa-it',
       mentorSlug: 'anh-khoa-it',
       questions: <CafeBossQuestionSpec>[
         CafeBossQuestionSpec(
           subjectCode: 'TIN_HOC',
-          promptVi: 'Độ phức tạp thời gian của Tìm kiếm nhị phân trên mảng n phần tử đã sắp xếp?',
-          options: <String>['O(log n)', 'O(n²)', 'O(n!)', 'O(2^n)'],
+          promptVi:
+              'Hệ thống kho vận thông minh tra cứu mã kiện hàng bằng Tìm kiếm nhị phân trên mảng đã sắp xếp gồm 4.096 phần tử. Số phép so sánh tối đa trong trường hợp xấu nhất là:',
+          options: <String>['13', '2048', '4096', '64'],
+          correctIndex: 0,
+        ),
+      ],
+    ),
+    'TIENG_ANH': CafeBossSpec(
+      subjectCode: 'TIENG_ANH',
+      subjectNameVi: 'Tiếng Anh',
+      bossNameVi: 'Pháp Sư Học Thuật Ngữ Pháp',
+      bossSlug: 'boss-ngu-phap',
+      mentorSlug: 'ms-vy-anh',
+      questions: <CafeBossQuestionSpec>[
+        CafeBossQuestionSpec(
+          subjectCode: 'TIENG_ANH',
+          promptVi:
+              'Students bringing reusable cups receive a 15% discount, ____ encourages everyone to cut down on plastic waste.',
+          options: <String>['which', 'that', 'what', 'who'],
           correctIndex: 0,
         ),
       ],
     ),
     'GDCD': CafeBossSpec(
       subjectCode: 'GDCD',
-      subjectNameVi: 'GDCD',
-      bossNameVi: 'Phán Quan Pháp Chế',
-      bossSlug: 'boss-ngu-phap',
+      subjectNameVi: 'GDKT & PL',
+      bossNameVi: 'Phán Quan Kinh Tế & Pháp Chế',
+      bossSlug: 'bao-thach-thuc',
       mentorSlug: 'coach-an-dgnl',
       questions: <CafeBossQuestionSpec>[
         CafeBossQuestionSpec(
           subjectCode: 'GDCD',
-          promptVi: 'Công dân sử dụng đúng đắn các quyền của mình là hình thức thực hiện pháp luật nào?',
+          promptVi:
+              'Doanh nghiệp X vận hành hệ thống xử lý nước thải đạt chuẩn, nộp thuế đúng hạn và đóng đủ BHXH cho người lao động là thực hiện:',
           options: <String>[
-            'Sử dụng pháp luật',
-            'Thi hành pháp luật',
-            'Tuân thủ pháp luật',
-            'Áp dụng pháp luật'
+            'Trách nhiệm pháp lý và trách nhiệm kinh tế – môi trường bền vững',
+            'Chỉ trách nhiệm nhân đạo tự nguyện không bắt buộc',
+            'Quyền miễn trừ thanh tra thuế của Nhà nước',
+            'Trách nhiệm hình sự đối với người tiêu dùng'
           ],
           correctIndex: 0,
         ),

@@ -279,15 +279,17 @@ class GeminiService:
         ordered = (
             (
                 self._settings.gemini_primary_model,
-                'gemini-3.5-flash',
+                'gemini-3-flash-preview',
+                'gemini-3.5-flash-lite',
                 self._settings.gemini_fast_model,
-                'gemini-flash-latest',
                 'gemini-flash-lite-latest',
+                'gemini-flash-latest',
             )
             if prefer_vision
             else (
                 self._settings.gemini_primary_model,
-                'gemini-3.5-flash',
+                'gemini-3-flash-preview',
+                'gemini-3.5-flash-lite',
                 self._settings.gemini_fast_model,
                 'gemini-flash-lite-latest',
                 'gemini-flash-latest',
@@ -295,6 +297,9 @@ class GeminiService:
         )
         for candidate in ordered:
             clean = (candidate or '').strip()
+            # Tránh model gemini-3.5-flash bản thường đang bị treo ReadTimeout trên v1beta
+            if clean == 'gemini-3.5-flash':
+                clean = 'gemini-3-flash-preview'
             if clean and clean not in candidates:
                 candidates.append(clean)
 

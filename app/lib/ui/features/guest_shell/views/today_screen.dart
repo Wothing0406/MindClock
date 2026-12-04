@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/alarm_occurrence.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
+import '../../../../domain/models/daily_study_plan.dart';
 import '../../../../domain/models/learning_progress_models.dart';
 import '../../../../domain/models/study_focus_models.dart';
 import '../../../../domain/models/study_profile.dart';
@@ -486,6 +487,50 @@ class _TodayScreenState extends State<TodayScreen> {
               ],
             ),
           ),
+
+          if (widget.viewModel.profile.confirmedPlan != null &&
+              widget.viewModel.profile.confirmedPlan!.isConfirmed)
+            Container(
+              key: const ValueKey<String>('today-confirmed-plan-card'),
+              width: double.infinity,
+              margin: EdgeInsets.only(bottom: mc.space12),
+              padding: EdgeInsets.all(mc.space12),
+              decoration: BoxDecoration(
+                color: mc.surface,
+                borderRadius: BorderRadius.circular(mc.radiusCard),
+                border: Border.all(color: mc.outline),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          'Kế hoạch hôm nay đã xác nhận',
+                          style: mc.sectionTitleStyle,
+                        ),
+                      ),
+                      MindClockStatusPill(
+                        label:
+                            '${widget.viewModel.profile.confirmedPlan!.items.length} việc',
+                        accentWarm: false,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: mc.space4),
+                  for (final DailyPlanItem item
+                      in widget.viewModel.profile.confirmedPlan!.items)
+                    Padding(
+                      padding: EdgeInsets.only(top: mc.space4),
+                      child: Text(
+                        '• ${item.subjectNameVi} (${item.durationMinutes} phút): ${item.titleVi}',
+                        style: mc.captionStyle.copyWith(color: mc.ink),
+                      ),
+                    ),
+                ],
+              ),
+            ),
 
           if (widget.lastActionBanner != null) ...<Widget>[
             MindClockNoticeBanner(

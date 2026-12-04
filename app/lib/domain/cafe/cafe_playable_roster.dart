@@ -196,24 +196,73 @@ class CafePlayableRoster {
   static const List<CafeBossSpec> academicBosses = <CafeBossSpec>[
     CafeBossSpec(
       id: 'boss-dao-ham',
-      nameVi: 'Hộ Vệ Đạo Hàm',
+      nameVi: 'Thống Lĩnh Không Gian Oxyz',
       subjectLabelVi: 'Toán THPT',
-      signatureSkillVi: 'Laze Parabol & Cực Trị Khóa Làn',
-      counterStrategyVi: 'Tính đúng ĐKXĐ & né làn đỏ để phá giáp.',
+      signatureSkillVi: 'Lưới Tọa Độ Oxyz & Laze Cực Trị',
+      counterStrategyVi: 'Tính đúng vectơ pháp tuyến, tâm tỉ cự & điều kiện biên.',
     ),
     CafeBossSpec(
-      id: 'boss-ngu-phap',
-      nameVi: 'Kiến Trúc Sư Ngữ Pháp',
-      subjectLabelVi: 'Tiếng Anh & Ngữ văn',
-      signatureSkillVi: 'Lưỡi Liềm Mực Vàng & Bão Mực Đỏ',
-      counterStrategyVi: 'Soi time marker + giải đúng liên tiếp tích Combo.',
+      id: 'anh-hai-ly',
+      nameVi: 'Lõi Cảm Ứng Từ Cao Áp',
+      subjectLabelVi: 'Vật lí THPT',
+      signatureSkillVi: 'Xung Từ Thông Faraday & Khí Áp Nhiệt Động',
+      counterStrategyVi: 'Đổi chuẩn đơn vị SI (Kelvin T = t + 273) trước khi tính.',
     ),
     CafeBossSpec(
       id: 'boss-phan-ung',
-      nameVi: 'Hạch Phản Ứng',
-      subjectLabelVi: 'Lý · Hóa · Sinh',
-      signatureSkillVi: 'Tia Ngọc Lục Bảo & Nổ Tinh Thể',
-      counterStrategyVi: 'Cân bằng mol/bảo toàn năng lượng & giữ Khiên.',
+      nameVi: 'Giả Kim Đại Sư Phản Ứng',
+      subjectLabelVi: 'Hóa học THPT',
+      signatureSkillVi: 'Bão Thủy Phân Este & Mưa Điện Phân',
+      counterStrategyVi: 'Bảo toàn khối lượng, bảo toàn e & tính kiềm dư.',
+    ),
+    CafeBossSpec(
+      id: 'anh-nam-sinh',
+      nameVi: 'Chúa Tể Mã Di Truyền Operon',
+      subjectLabelVi: 'Sinh học THPT',
+      signatureSkillVi: 'Xoắn Kép Phiên Mã & Lưới Phả Hệ',
+      counterStrategyVi: 'Soi chiều mạch gốc 3\'→5\' & cân bằng Hardy-Weinberg.',
+    ),
+    CafeBossSpec(
+      id: 'ong-hoa-ngu-van',
+      nameVi: 'Mê Cung Điển Tích Văn Chương',
+      subjectLabelVi: 'Ngữ văn THPT',
+      signatureSkillVi: 'Trường Ngữ Nghĩa Ẩn Dụ & Bút Pháp Phản Biện',
+      counterStrategyVi: 'Bám sát ngữ liệu, phân biệt Ẩn dụ và Hoán dụ.',
+    ),
+    CafeBossSpec(
+      id: 'bac-minh-su',
+      nameVi: 'Chiến Thần Biên Niên Sử',
+      subjectLabelVi: 'Lịch sử THPT',
+      signatureSkillVi: 'Dấu Ấn Ngoại Giao & Thế Trận Dân Tộc',
+      counterStrategyVi: 'Đối chiếu tư liệu gốc 1954, 1973 và Đổi mới 1986.',
+    ),
+    CafeBossSpec(
+      id: 'co-ha-dia',
+      nameVi: 'Đế Chế Khí Áp & Vùng Kinh Tế',
+      subjectLabelVi: 'Địa lí THPT',
+      signatureSkillVi: 'Ma Trận Số Liệu Vùng & Xoáy Nhiệt Đới',
+      counterStrategyVi: 'Tách bạch tỉ trọng (%) với sản lượng tuyệt đối.',
+    ),
+    CafeBossSpec(
+      id: 'anh-khoa-it',
+      nameVi: 'Kiến Trúc Sư Thuật Toán & AI',
+      subjectLabelVi: 'Tin học THPT',
+      signatureSkillVi: 'Tường Lửa Đệ Quy O(n log n) & Truy Vấn SQL',
+      counterStrategyVi: 'Tính bước chia đôi log₂(N) và điều kiện JOIN SQL.',
+    ),
+    CafeBossSpec(
+      id: 'boss-ngu-phap',
+      nameVi: 'Pháp Sư Học Thuật Ngữ Pháp',
+      subjectLabelVi: 'Tiếng Anh THPT',
+      signatureSkillVi: 'Mê Cung Leaflet Cloze & Đảo Ngữ',
+      counterStrategyVi: 'Khóa Discourse Markers (Instead of, Moreover) & which.',
+    ),
+    CafeBossSpec(
+      id: 'bao-thach-thuc',
+      nameVi: 'Phán Quan Kinh Tế & Pháp Chế',
+      subjectLabelVi: 'GDKT & PL THPT',
+      signatureSkillVi: 'Cán Cân An Sinh & Chế Tài Pháp Lý',
+      counterStrategyVi: 'Phân biệt nghĩa vụ pháp lý bắt buộc với tự nguyện.',
     ),
   ];
 
@@ -246,32 +295,43 @@ class CafePlayableRoster {
 
   static CafeBossSpec bossForSubject(String subjectCode, {int seed = 0}) {
     final String key = subjectCode.trim().toLowerCase();
-    if (key == 'math' || key == 'toan') {
-      return academicBosses[0];
+    switch (key) {
+      case 'math':
+      case 'toan':
+        return academicBosses[0];
+      case 'physics':
+      case 'vat_ly':
+      case 'vat_li':
+        return academicBosses[1];
+      case 'chemistry':
+      case 'hoa_hoc':
+        return academicBosses[2];
+      case 'biology':
+      case 'sinh_hoc':
+        return academicBosses[3];
+      case 'literature':
+      case 'ngu_van':
+        return academicBosses[4];
+      case 'history':
+      case 'lich_su':
+        return academicBosses[5];
+      case 'geography':
+      case 'dia_ly':
+        return academicBosses[6];
+      case 'informatics':
+      case 'tin_hoc':
+        return academicBosses[7];
+      case 'english':
+      case 'tieng_anh':
+        return academicBosses[8];
+      case 'civic':
+      case 'civic_econ':
+      case 'gdcd':
+      case 'gdkt_pl':
+        return academicBosses[9];
+      default:
+        return academicBosses[seed.abs() % academicBosses.length];
     }
-    if (key == 'literature' ||
-        key == 'ngu_van' ||
-        key == 'english' ||
-        key == 'tieng_anh' ||
-        key == 'history' ||
-        key == 'lich_su' ||
-        key == 'geography' ||
-        key == 'dia_ly' ||
-        key == 'civic' ||
-        key == 'gdcd') {
-      return academicBosses[1];
-    }
-    if (key == 'physics' ||
-        key == 'vat_ly' ||
-        key == 'chemistry' ||
-        key == 'hoa_hoc' ||
-        key == 'biology' ||
-        key == 'sinh_hoc' ||
-        key == 'informatics' ||
-        key == 'tin_hoc') {
-      return academicBosses[2];
-    }
-    return academicBosses[seed.abs() % academicBosses.length];
   }
 
   static String fxFramePath(String fxId, int frameIndex) =>
