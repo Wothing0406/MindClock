@@ -22,6 +22,7 @@ abstract interface class CafeSubjectAskGateway implements CafeNpcGateway {
     String? subjectCode,
     List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
     String? imageBase64,
+    CafePlayerPersonaContext? playerContext,
   });
 }
 

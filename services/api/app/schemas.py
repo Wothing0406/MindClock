@@ -349,6 +349,18 @@ class CafeNpcTurnIn(ApiModel):
     content_vi: str = Field(alias='contentVi', min_length=1, max_length=400)
 
 
+class CafePlayerContextIn(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    win_streak: int = Field(default=0, alias='winStreak', ge=0, le=500)
+    study_streak_days: int = Field(default=0, alias='studyStreakDays', ge=0, le=1000)
+    consecutive_wrong: int = Field(default=0, alias='consecutiveWrong', ge=0, le=100)
+    days_inactive: int = Field(default=0, alias='daysInactive', ge=0, le=365)
+    just_defeated_boss_id: str | None = Field(default=None, alias='justDefeatedBossId', max_length=64)
+    just_defeated_boss_level: int = Field(default=0, alias='justDefeatedBossLevel', ge=0, le=100)
+    active_party_size: int = Field(default=1, alias='activePartySize', ge=1, le=6)
+    last_battle_result: str | None = Field(default=None, alias='lastBattleResult', max_length=32)
+
+
 class CafeNpcAskRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     npc_id: str = Field(alias='npcId', min_length=2, max_length=48)
@@ -358,6 +370,7 @@ class CafeNpcAskRequest(ApiModel):
     recent_turns: list[CafeNpcTurnIn] = Field(default_factory=list, alias='recentTurns', max_length=6)
     image_base64: str | None = Field(default=None, alias='imageBase64', max_length=2800000)
     include_audio: bool = Field(default=False, alias='includeAudio')
+    player_context: CafePlayerContextIn | None = Field(default=None, alias='playerContext')
 
 
 class CafeNpcDynamicLinesRequest(ApiModel):
@@ -484,3 +497,75 @@ class ExamQuestionSubmissionItem(ApiModel):
 class ExamGradeSheetRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     submissions: list[ExamQuestionSubmissionItem] = Field(min_length=1, max_length=40)
+
+
+class RaidRoomCreateRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    subject_code: str = Field(default='TOAN', alias='subjectCode', min_length=2, max_length=32)
+    grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
+    boss_level: int = Field(default=1, alias='bossLevel', ge=1, le=20)
+    mode: str = Field(default='coop', pattern=r'^(solo|coop)$')
+    max_party_size: int = Field(default=4, alias='maxPartySize', ge=1, le=4)
+    hero_id: str = Field(default='an-nhien', alias='heroId', max_length=48)
+    fill_ai_party_to: int = Field(default=0, alias='fillAiPartyTo', ge=0, le=4)
+
+
+class RaidJoinRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    hero_id: str = Field(default='gia-huy', alias='heroId', max_length=48)
+
+
+class RaidReadyRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    is_ready: bool = Field(default=True, alias='isReady')
+
+
+class RaidStartRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    prefer_live_gemini: bool | None = Field(default=None, alias='preferLiveGemini')
+
+
+class RaidAnswerRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    question_index: int | None = Field(default=None, alias='questionIndex', ge=0, le=20)
+    selected_index: int | None = Field(default=None, alias='selectedIndex', ge=0, le=3)
+    tf_choices: list[bool] | None = Field(default=None, alias='tfChoices', max_length=4)
+    short_answer_text: str | None = Field(default=None, alias='shortAnswerText', max_length=16)
+    elapsed_ms: int | None = Field(default=None, alias='elapsedMs', ge=0, le=300_000)
+    use_ultimate: bool = Field(default=False, alias='useUltimate')
+
+
+class TeamPvpCreateRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    format_mode: str = Field(default='2v2', alias='formatMode', pattern=r'^(1v1|2v2|3v3)$')
+    subject_code: str = Field(default='TOAN', alias='subjectCode', min_length=2, max_length=32)
+    grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
+    hero_id: str = Field(default='an-nhien', alias='heroId', max_length=48)
+    auto_fill_bots: bool = Field(default=False, alias='autoFillBots')
+
+
+class TeamPvpJoinRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    hero_id: str = Field(default='gia-huy', alias='heroId', max_length=48)
+    preferred_team: str | None = Field(default=None, alias='preferredTeam', pattern=r'^(ALPHA|OMEGA)$')
+    is_ready: bool = Field(default=True, alias='isReady')
+
+
+class TeamPvpStartRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    prefer_live_gemini: bool | None = Field(default=None, alias='preferLiveGemini')
+
+
+class TeamPvpAnswerRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    question_index: int = Field(alias='questionIndex', ge=0, le=20)
+    selected_index: int | None = Field(default=None, alias='selectedIndex', ge=0, le=3)
+    tf_choices: list[bool] | None = Field(default=None, alias='tfChoices', max_length=4)
+    short_answer_text: str | None = Field(default=None, alias='shortAnswerText', max_length=16)
+    elapsed_ms: int | None = Field(default=None, alias='elapsedMs', ge=0, le=300_000)
+
+
+class PersonaGreetingRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    actor_id: str = Field(alias='actorId', min_length=2, max_length=64)
+    player_context: CafePlayerContextIn | None = Field(default=None, alias='playerContext')

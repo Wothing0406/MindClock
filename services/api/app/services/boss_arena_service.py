@@ -15,6 +15,7 @@ from typing import Any
 
 from app.config import Settings, get_settings
 from app.services.firestore_bank_store import FirestoreBankStore
+from app.services.npc_persona_engine import build_boss_battle_barks, get_persona_profile
 from app.services.question_generator import (
     canonical_subject_code,
     compute_challenge_difficulty_tier,
@@ -181,6 +182,7 @@ def list_unlocked_subject_bosses(*, player_level: int = 1, boss_level: int = 1) 
         spec = dict(THPT_SUBJECT_BOSS_ROSTER[code])
         scaled_hp = int(round(spec['baseHp'] * (1.0 + 0.22 * (b_lv - 1) + 0.08 * (p_lv - 1))))
         reward_coins = 20 + 6 * b_lv + 2 * min(p_lv, 10)
+        persona = get_persona_profile(spec['bossId'])
         out.append(
             {
                 **spec,
@@ -191,6 +193,9 @@ def list_unlocked_subject_bosses(*, player_level: int = 1, boss_level: int = 1) 
                 'difficultyTier': tier_info['tier'],
                 'targetScoreBand': tier_info['scoreBand'],
                 'difficultyLabelVi': tier_info['labelVi'],
+                'personaArchetype': persona.archetype,
+                'personaLabelVi': persona.archetype_label_vi,
+                'barks': build_boss_battle_barks(spec['bossId'], b_lv),
             }
         )
     return out

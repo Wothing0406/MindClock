@@ -269,6 +269,48 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
+	# 7. T138: Kiểm tra Phòng Tổ Đội Boss Raid 16-Bit (3 người -> Ready Gate -> Crit & Counterattack), Đấu Nhóm 2v2 & NPC Persona
+	game.call("switch_zone", "boss-arena")
+	game.call("open_raid_party_lobby", "coop", 3)
+	await get_tree().process_frame
+	if bool(state_node.call("can_start_raid_battle")):
+		printerr("FAIL: Co-op Raid must require leader Ready before starting")
+		get_tree().quit(1)
+		return
+	state_node.call("toggle_player_raid_ready")
+	if not bool(state_node.call("can_start_raid_battle")):
+		printerr("FAIL: Co-op Raid should be ready once all 3 party members are Ready")
+		get_tree().quit(1)
+		return
+	state_node.call("start_raid_battle")
+	var boss_hp_init: int = int(state_node.get("raid_boss_hp"))
+	var turn_crit: Dictionary = state_node.call("resolve_raid_combat_turn", true, 100, 6000, false)
+	if not bool(turn_crit["is_crit"]) or int(state_node.get("raid_boss_hp")) >= boss_hp_init or int(state_node.get("raid_party_combo")) != 1:
+		printerr("FAIL: Fast accurate Raid answer must trigger Crit damage and Combo x1")
+		get_tree().quit(1)
+		return
+	var turn_wrong: Dictionary = state_node.call("resolve_raid_combat_turn", false, 0, 12000, false)
+	if int(turn_wrong["counter_damage"]) <= 0 or int(state_node.get("raid_party_combo")) != 0:
+		printerr("FAIL: Wrong Raid answer must reset Combo to 0 and trigger Boss Counterattack")
+		get_tree().quit(1)
+		return
+
+	# Đấu Nhóm 2v2 & Persona Engine
+	game.call("start_team_pvp_battle_screen", "2v2", "TOAN")
+	await get_tree().process_frame
+	var sb_2v2: Dictionary = state_node.call("record_team_pvp_turn", 0, true, 100, 9000)
+	if int(sb_2v2["alpha_score"]) <= 100 or int(sb_2v2["alpha_count"]) != 2 or int(sb_2v2["omega_count"]) != 2:
+		printerr("FAIL: 2v2 Team PvP scoreboard did not aggregate accuracy + speed bonus properly")
+		get_tree().quit(1)
+		return
+	state_node.set("just_defeated_boss_level", 4)
+	var gruff_line: String = str(state_node.call("get_npc_contextual_greeting", "bao-thach-thuc", ""))
+	var cheerful_line: String = str(state_node.call("get_npc_contextual_greeting", "minh-barista", ""))
+	if gruff_line == cheerful_line or not gruff_line.contains("Cấp 4"):
+		printerr("FAIL: NPC Persona Engine did not differentiate Gruff vs Cheerful boss-victory greeting")
+		get_tree().quit(1)
+		return
+
 	print("GODOT_HEADLESS_TEST_PASS coins=%d practiced=%d room=%s zone=%s hero=%s" % [
 		int(state_node.get("coins")),
 		int(state_node.get("total_practiced_in_cafe")),

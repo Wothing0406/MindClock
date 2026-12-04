@@ -191,6 +191,75 @@ class DebugFixtureCafeNpcGateway
     return 'step';
   }
 
+  static String _archetypeForNpc(String npcId) {
+    return switch (npcId) {
+      'bao-thach-thuc' || 'anh-hai-ly' || 'anh-khoa-it' => 'GRUFF_WARMHEART',
+      'khoi-chuyen-sinh' ||
+      'ong-hoa-ngu-van' ||
+      'bac-minh-su' ||
+      'anh-nam-sinh' ||
+      'co-ha-dia' =>
+        'CALM_SCHOLAR',
+      'thay-kien-toan' || 'coach-an-dgnl' => 'STRICT_MASTER',
+      _ => 'CHEERFUL_ENTHUSIAST',
+    };
+  }
+
+  static String _contextualLead(String arch, CafePlayerPersonaContext? ctx) {
+    if (ctx == null) return '';
+    if (ctx.justDefeatedBossLevel >= 1 || ctx.lastBattleResult == 'victory') {
+      return switch (arch) {
+        'GRUFF_WARMHEART' =>
+          'Hừ, hạ được Boss Cấp ${ctx.justDefeatedBossLevel} là cũng ra dáng cao thủ đấy! ',
+        'CALM_SCHOLAR' =>
+          'Một chiến thắng Cấp ${ctx.justDefeatedBossLevel} rất điềm tĩnh và sâu sắc. ',
+        'STRICT_MASTER' =>
+          'Khá lắm! Đánh bại Boss Cấp ${ctx.justDefeatedBossLevel} chứng tỏ em rèn luyện rất nghiêm túc. ',
+        _ =>
+          'Đỉnh quá bạn ơi! Vừa hạ Boss Cấp ${ctx.justDefeatedBossLevel} xong mình khao trà đào ăn mừng nha! ',
+      };
+    }
+    if (ctx.consecutiveWrong >= 2) {
+      return switch (arch) {
+        'GRUFF_WARMHEART' =>
+          'Hừ, hấp tấp sai liền ${ctx.consecutiveWrong} câu thấy chưa?! Thôi kéo ghế lại đây tôi chỉ tận tay cho! ',
+        'CALM_SCHOLAR' =>
+          'Chệch nhịp ${ctx.consecutiveWrong} câu liền là tấm gương chỉ chỗ cần bồi đắp gốc. ',
+        'STRICT_MASTER' =>
+          'Dừng bút lại! Sai ${ctx.consecutiveWrong} câu liền là do chưa khóa chặt điều kiện gốc. ',
+        _ =>
+          'Khoan buồn nha! Vấp ${ctx.consecutiveWrong} câu chỉ là cần hít sâu 1 nhịp gỡ từng bước thôi! ',
+      };
+    }
+    if (ctx.daysInactive >= 3) {
+      return switch (arch) {
+        'GRUFF_WARMHEART' =>
+          'Chậc, lặn mất ${ctx.daysInactive} ngày mới thấy mặt! Cà phê ấm pha sẵn rồi, khởi động lại đi! ',
+        'CALM_SCHOLAR' =>
+          'Sau ${ctx.daysInactive} ngày tạm nghỉ, chỉ cần khơi nhẹ 1 bài là mạch nhớ tự chảy lại. ',
+        'STRICT_MASTER' =>
+          'Vắng mặt ${ctx.daysInactive} ngày làm phản xạ chùng xuống, nhưng biết quay lại hôm nay là đáng quý. ',
+        _ =>
+          'Mừng bạn quay lại quán sau ${ctx.daysInactive} ngày! Ghế quen vẫn chờ bạn nè! ',
+      };
+    }
+    final int s = ctx.winStreak > ctx.studyStreakDays
+        ? ctx.winStreak
+        : ctx.studyStreakDays;
+    if (s >= 3) {
+      return switch (arch) {
+        'GRUFF_WARMHEART' =>
+          'Thắng thông $s lượt rồi nhưng cấm chủ quan trước bẫy đơn vị nhé! ',
+        'CALM_SCHOLAR' =>
+          'Chuỗi $s nhịp chính xác liên tiếp cho thấy tư duy hệ thống rất vững. ',
+        'STRICT_MASTER' =>
+          'Giữ vững mạch $s lượt chuẩn xác là tốt, càng thắng dài càng phải chắc tay. ',
+        _ => 'Chuỗi thắng $s lượt cháy rực rỡ luôn bạn ơi! ',
+      };
+    }
+    return '';
+  }
+
   @override
   Future<CafeNpcAskResult> askNpcWithSubject({
     required String npcId,
@@ -199,6 +268,7 @@ class DebugFixtureCafeNpcGateway
     String? subjectCode,
     List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
     String? imageBase64,
+    CafePlayerPersonaContext? playerContext,
   }) async {
     final CafeNpcAskResult base = await askNpc(
       npcId: npcId,
@@ -206,6 +276,7 @@ class DebugFixtureCafeNpcGateway
       gradeLevel: gradeLevel,
       recentTurns: recentTurns,
       imageBase64: imageBase64,
+      playerContext: playerContext,
     );
     final String? cleanSubj = subjectCode?.trim().toUpperCase();
     if (cleanSubj == null || cleanSubj.isEmpty) return base;
@@ -218,6 +289,9 @@ class DebugFixtureCafeNpcGateway
       followUpHintVi: base.followUpHintVi,
       expression: base.expression,
       gesture: base.gesture,
+      personaArchetype: base.personaArchetype,
+      personaArchetypeLabelVi: base.personaArchetypeLabelVi,
+      contextState: base.contextState,
       voiceProfile: base.voiceProfile,
       signatureChime: base.signatureChime,
       modelVersion: base.modelVersion,
@@ -232,16 +306,17 @@ class DebugFixtureCafeNpcGateway
     String? gradeLevel,
     List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
     String? imageBase64,
+    CafePlayerPersonaContext? playerContext,
   }) async {
     final CafeNpcProfile npc = findById(npcId);
+    final String arch = _archetypeForNpc(npc.npcId);
+    final String lead = _contextualLead(arch, playerContext);
     final String gradeLabel =
         (gradeLevel == null || gradeLevel.trim().isEmpty) ? 'THPT' : gradeLevel;
     final String cleanQ = questionText.trim();
     final String intent = _inferIntent(cleanQ);
     final String photoNote =
-        (imageBase64 != null && imageBase64.trim().isNotEmpty)
-            ? '[Đã nhận ảnh đề] '
-            : '';
+        '${imageBase64 != null && imageBase64.trim().isNotEmpty ? '[Đã nhận ảnh đề] ' : ''}$lead';
 
     final String reply = switch (npc.npcId) {
       'minh-barista' =>
@@ -349,6 +424,8 @@ class DebugFixtureCafeNpcGateway
       gesture: npc.defaultGesture,
       voiceProfile: npc.voiceProfile,
       signatureChime: npc.signatureChime,
+      personaArchetype: arch,
+      contextState: lead.isEmpty ? 'default' : 'contextual',
       modelVersion: 'offline-persona-fallback',
       isFallback: true,
     );

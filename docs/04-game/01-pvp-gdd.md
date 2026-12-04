@@ -55,3 +55,11 @@ Giao hữu không đổi RP. Ranked chỉ mở theo môn/khối/pool khi chấm 
 ## 6. Cổng playtest
 
 Ít nhất hai thiết bị/tài khoản, cùng câu/rubric/deadline, đáp án đúng nhưng bước sai, bước đúng nhưng kết quả sai, ảnh mờ/permission từ chối, `uncertain`, duplicate submit/action, disconnect/reconnect, simultaneous KO, qi/ward/heal, round 6, secret, rule version, ledger/idempotency/appeal. Theo dõi win rate từng tướng theo cùng trình độ và thứ tự đi; chỉnh kit bằng rule version sau playtest, không cân bằng chỉ bằng cảm giác. Quyền tên/hình/sprite/audio và độ trễ trên máy yếu phải được duyệt trước phát hành. [Test plan](../03-quality/01-ke-hoach-kiem-thu.md).
+
+## 7. Mở rộng Battle Loop 16-Bit RPG (Co-op Raid 2–4 & Đấu Nhóm Giao Hữu `1v1 / 2v2 / 3v3` — `T138`)
+
+- **Tổ Đội Săn Boss 16-Bit (`BossRaidSession` — [`rpg_battle_arena_service.py`](../../services/api/app/services/rpg_battle_arena_service.py), `/v1/rpg/raids/*`):**
+  - Luồng vào trận 4 chặng: **Chọn môn/Boss (9+ môn THPT) → Tạo phòng hoặc nhập mã Tổ đội (`Solo 1` hoặc `Party 2–4 người`, mã `#RAID-XXXX`) → Toàn đội bấm `Sẵn sàng (Ready)` → Vào màn hình chiến đấu 16-bit**.
+  - Hiển thị trực quan **Thanh HP Boss**, **Thanh HP & Năng lượng (`MP 0..100`) của từng thành viên**, **Bộ đếm `COMBO xN`** và sát thương thời gian thực do server chốt: trả lời đúng và nhanh (`<= 18s` MCQ / `<= 35s` Đúng-Sai & Trả lời ngắn) nổ **Đòn Chí Mạng (`CRIT 1.5x`)**; đủ `100 MP` mở **Tuyệt Kỹ Tổ Đội (`2.0x` + hồi HP)**; trả lời sai làm gãy `Combo = 0` và Boss tung **Đòn Phản Kích** trừ HP cả đội (chỉ trừ HP trong ván game, không trừ EXP học tập đã có).
+- **Thách Thức Đối Kháng & Đấu Nhóm Giao Hữu (`TeamPvpSession` — `1v1`, `2v2`, `3v3`, `/v1/rpg/team-pvp/*`):**
+  - Hai đội (`Đội Đỏ · Alpha` vs `Đội Xanh · Omega`) giải **chung một bộ đề QĐ 764** thời gian thực; tổng **Điểm Chính xác (`accuracyScore`) + Điểm Tốc độ hoàn thành hợp lệ (`speedBonusScore` chỉ cộng khi làm đúng)** của cả nhóm quyết định đội thắng cuộc + `MVP` và chia thưởng **EXP rèn luyện + Xu Cafe + Vật phẩm Quán mỹ thuật** (giữ nguyên bất biến giao hữu: không đổi RP xếp hạng, không bán sức mạnh).

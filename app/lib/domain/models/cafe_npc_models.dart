@@ -24,6 +24,40 @@ class CafeNpcVoiceProfile {
   }
 }
 
+class CafePlayerPersonaContext {
+  const CafePlayerPersonaContext({
+    this.winStreak = 0,
+    this.studyStreakDays = 0,
+    this.consecutiveWrong = 0,
+    this.daysInactive = 0,
+    this.justDefeatedBossId,
+    this.justDefeatedBossLevel = 0,
+    this.activePartySize = 1,
+    this.lastBattleResult,
+  });
+
+  final int winStreak;
+  final int studyStreakDays;
+  final int consecutiveWrong;
+  final int daysInactive;
+  final String? justDefeatedBossId;
+  final int justDefeatedBossLevel;
+  final int activePartySize;
+  final String? lastBattleResult;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'winStreak': winStreak,
+        'studyStreakDays': studyStreakDays,
+        'consecutiveWrong': consecutiveWrong,
+        'daysInactive': daysInactive,
+        if (justDefeatedBossId != null)
+          'justDefeatedBossId': justDefeatedBossId,
+        'justDefeatedBossLevel': justDefeatedBossLevel,
+        'activePartySize': activePartySize,
+        if (lastBattleResult != null) 'lastBattleResult': lastBattleResult,
+      };
+}
+
 class CafeNpcProfile {
   const CafeNpcProfile({
     required this.npcId,
@@ -32,6 +66,8 @@ class CafeNpcProfile {
     this.subjectCode,
     required this.zone,
     required this.speechRegister,
+    this.personaArchetype = 'CHEERFUL_ENTHUSIAST',
+    this.personaArchetypeLabelVi = 'Vui vẻ nhiệt huyết',
     this.voiceProfile = const CafeNpcVoiceProfile(),
     this.signatureChime = '',
     this.signatureMotif = '',
@@ -45,6 +81,8 @@ class CafeNpcProfile {
   final String? subjectCode;
   final String zone;
   final String speechRegister;
+  final String personaArchetype;
+  final String personaArchetypeLabelVi;
   final CafeNpcVoiceProfile voiceProfile;
   final String signatureChime;
   final String signatureMotif;
@@ -62,6 +100,10 @@ class CafeNpcProfile {
       subjectCode: json['subjectCode'] as String?,
       zone: (json['zone'] as String?) ?? '',
       speechRegister: (json['speechRegister'] as String?) ?? '',
+      personaArchetype:
+          (json['personaArchetype'] as String?) ?? 'CHEERFUL_ENTHUSIAST',
+      personaArchetypeLabelVi:
+          (json['personaArchetypeLabelVi'] as String?) ?? 'Vui vẻ nhiệt huyết',
       voiceProfile: CafeNpcVoiceProfile.fromJson(voiceMap),
       signatureChime: (json['signatureChime'] as String?) ?? '',
       signatureMotif: (json['signatureMotif'] as String?) ?? '',
@@ -97,6 +139,9 @@ class CafeNpcAskResult {
     required this.followUpHintVi,
     required this.expression,
     required this.gesture,
+    this.personaArchetype = 'CHEERFUL_ENTHUSIAST',
+    this.personaArchetypeLabelVi = 'Vui vẻ nhiệt huyết',
+    this.contextState = 'default',
     this.voiceProfile = const CafeNpcVoiceProfile(),
     this.signatureChime = '',
     this.modelVersion = 'gemini-fallback',
@@ -111,6 +156,9 @@ class CafeNpcAskResult {
   final String followUpHintVi;
   final String expression;
   final String gesture;
+  final String personaArchetype;
+  final String personaArchetypeLabelVi;
+  final String contextState;
   final CafeNpcVoiceProfile voiceProfile;
   final String signatureChime;
   final String modelVersion;
@@ -137,6 +185,11 @@ class CafeNpcAskResult {
       followUpHintVi: (json['followUpHintVi'] as String?) ?? '',
       expression: (json['expression'] as String?) ?? 'happy',
       gesture: (json['gesture'] as String?) ?? 'nod',
+      personaArchetype:
+          (json['personaArchetype'] as String?) ?? 'CHEERFUL_ENTHUSIAST',
+      personaArchetypeLabelVi:
+          (json['personaArchetypeLabelVi'] as String?) ?? 'Vui vẻ nhiệt huyết',
+      contextState: (json['contextState'] as String?) ?? 'default',
       voiceProfile: CafeNpcVoiceProfile.fromJson(voiceMap),
       signatureChime: (json['signatureChime'] as String?) ?? '',
       modelVersion: (json['modelVersion'] as String?) ?? 'gemini',

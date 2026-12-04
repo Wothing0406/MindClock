@@ -48,6 +48,7 @@ class RemoteCafeNpcGateway
     String? subjectCode,
     List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
     String? imageBase64,
+    CafePlayerPersonaContext? playerContext,
   }) async {
     return _askNpcInternal(
       npcId: npcId,
@@ -56,6 +57,7 @@ class RemoteCafeNpcGateway
       subjectCode: subjectCode,
       recentTurns: recentTurns,
       imageBase64: imageBase64,
+      playerContext: playerContext,
     );
   }
 
@@ -66,6 +68,7 @@ class RemoteCafeNpcGateway
     String? gradeLevel,
     List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
     String? imageBase64,
+    CafePlayerPersonaContext? playerContext,
   }) =>
       _askNpcInternal(
         npcId: npcId,
@@ -73,6 +76,7 @@ class RemoteCafeNpcGateway
         gradeLevel: gradeLevel,
         recentTurns: recentTurns,
         imageBase64: imageBase64,
+        playerContext: playerContext,
       );
 
   Future<CafeNpcAskResult> _askNpcInternal({
@@ -82,6 +86,7 @@ class RemoteCafeNpcGateway
     String? subjectCode,
     List<CafeNpcTurn> recentTurns = const <CafeNpcTurn>[],
     String? imageBase64,
+    CafePlayerPersonaContext? playerContext,
   }) async {
     final String idemp =
         'cafe-npc-$npcId-${DateTime.now().microsecondsSinceEpoch}-${_counter++}';
@@ -99,6 +104,7 @@ class RemoteCafeNpcGateway
             .toList(),
       if (imageBase64 != null && imageBase64.isNotEmpty)
         'imageBase64': imageBase64,
+      if (playerContext != null) 'playerContext': playerContext.toJson(),
     };
     try {
       final Map<String, dynamic> json = await _apiClient.postJson(
@@ -116,6 +122,7 @@ class RemoteCafeNpcGateway
         subjectCode: subjectCode,
         recentTurns: recentTurns,
         imageBase64: imageBase64,
+        playerContext: playerContext,
       );
     } catch (_) {
       return _fallback.askNpcWithSubject(
@@ -125,6 +132,7 @@ class RemoteCafeNpcGateway
         subjectCode: subjectCode,
         recentTurns: recentTurns,
         imageBase64: imageBase64,
+        playerContext: playerContext,
       );
     }
   }

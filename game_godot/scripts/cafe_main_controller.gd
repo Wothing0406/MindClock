@@ -88,6 +88,33 @@ var _exam_review_vbox: VBoxContainer = null
 var _btn_exam_review_retry_wrong: Button = null
 var _session_review_log: Array[Dictionary] = []
 
+# --- T138: UI Nodes cho 16-Bit Boss Raid Co-op (1..4) & Đấu Nhóm PvP (1v1/2v2/3v3) ---
+var raid_lobby_modal: PanelContainer = null
+var _lbl_raid_lobby_title: Label = null
+var _lbl_raid_lobby_code: Label = null
+var _raid_party_cards_hb: HBoxContainer = null
+var _btn_raid_ready: Button = null
+var _btn_raid_start_battle: Button = null
+
+var _rpg_battle_hud_box: PanelContainer = null
+var _lbl_rpg_boss_title: Label = null
+var _bar_rpg_boss_hp: ProgressBar = null
+var _lbl_rpg_combo_badge: Label = null
+var _lbl_rpg_boss_bark: Label = null
+var _rpg_party_strip_hb: HBoxContainer = null
+var _btn_rpg_ultimate: Button = null
+var _armed_ultimate: bool = false
+
+var _team_pvp_hud_box: PanelContainer = null
+var _lbl_team_pvp_score: Label = null
+var _team_pvp_mode_row: HBoxContainer = null
+var _btn_boss_hud_primary: Button = null
+var _btn_boss_hud_secondary: Button = null
+
+var _question_opened_msec: int = 0
+var _battle_trauma: float = 0.0
+var _trauma_time: float = 0.0
+
 # Điều khiển cảm ứng Joystick
 var joy_base_pos: Vector2 = Vector2(108, 608)
 var joy_knob_offset: Vector2 = Vector2.ZERO
@@ -308,6 +335,13 @@ func _process(delta: float) -> void:
 
 	_tick_vietsub_typewriter(delta)
 	_update_proximity_prompt()
+	if _battle_trauma > 0.0:
+		_battle_trauma = maxf(0.0, _battle_trauma - 1.45 * delta)
+		_trauma_time += delta * 34.0
+		var sh: float = _battle_trauma * _battle_trauma
+		position = Vector2(10.0 * sh * sin(_trauma_time * 1.7), 7.0 * sh * sin(_trauma_time * 2.3))
+		if _battle_trauma == 0.0:
+			position = Vector2.ZERO
 
 
 func _update_proximity_prompt() -> void:
@@ -642,6 +676,7 @@ func _any_modal_open() -> bool:
 		or (peer_modal != null and peer_modal.visible)
 		or (menu_modal != null and menu_modal.visible)
 		or (npc_modal != null and npc_modal.visible)
+		or (raid_lobby_modal != null and raid_lobby_modal.visible)
 		or (quiz_modal != null and quiz_modal.visible)
 		or (victory_modal != null and victory_modal.visible)
 		or (exam_review_modal != null and exam_review_modal.visible)
@@ -649,7 +684,7 @@ func _any_modal_open() -> bool:
 
 
 func _close_all_modals() -> void:
-	for m in [lobby_modal, room_cache_modal, peer_modal, menu_modal, npc_modal, quiz_modal, victory_modal, exam_review_modal]:
+	for m in [lobby_modal, room_cache_modal, peer_modal, menu_modal, npc_modal, raid_lobby_modal, quiz_modal, victory_modal, exam_review_modal]:
 		if m != null:
 			m.visible = false
 	_vietsub_typing = false
@@ -854,6 +889,7 @@ func _build_in_engine_hud() -> void:
 	# 4. Các hộp thoại chữ lớn rõ nét
 	_build_menu_order_modal()
 	_build_npc_dialogue_modal()
+	_build_raid_party_lobby_modal()
 	_build_diagnostic_quiz_modal()
 	_build_victory_banner_modal()
 	_build_exam_solution_review_modal()
@@ -1777,7 +1813,8 @@ func _open_npc_chat_direct(npc: Node2D) -> void:
 	var slug: String = str(npc.get("npc_slug"))
 	var subj_code: String = str(npc.get("subject_code"))
 	var subj_vi: String = CafeStateModel.subject_label_vi(subj_code)
-	lbl_npc_title.text = "%s · Cố vấn %s (%s)" % [str(npc.get("display_name")), subj_vi, cs.grade_level]
+	var persona_badge: String = cs.get_npc_persona_badge_vi(slug)
+	lbl_npc_title.text = "%s — [%s] (%s)" % [str(npc.get("display_name")), persona_badge, cs.grade_level]
 	if btn_npc_role_boss != null:
 		btn_npc_role_boss.text = "Luyện 3 câu %s" % subj_vi
 
@@ -1803,7 +1840,8 @@ func _open_npc_chat_direct(npc: Node2D) -> void:
 
 	input_npc_ask.text = ""
 	npc_modal.visible = true
-	_start_vietsub_line(str(npc.get("greeting_vi")))
+	var contextual_greet: String = cs.get_npc_contextual_greeting(slug, str(npc.get("greeting_vi")))
+	_start_vietsub_line(contextual_greet)
 
 
 func _on_npc_starter_chip_pressed(chip_idx: int) -> void:
@@ -1870,6 +1908,7 @@ func _send_npc_question() -> void:
 			"subjectCode": subj,
 			"recentTurns": prior_turns,
 			"includeAudio": cs.voice_tts_enabled,
+			"playerContext": cs.get_player_persona_context_payload(),
 		})
 		npc_http.set_meta("last_slug", slug)
 		npc_http.set_meta("last_subj_vi", subj_vi)
@@ -1909,38 +1948,38 @@ func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedSt
 
 
 func _build_group_challenge_hud() -> void:
-	# Bảng Đấu Boss Đa Môn 9 Môn THPT & Thách Đấu Đề Học Nhóm (mở khóa đủ 9 môn, không khóa cứng Boss Tiếng Anh — T137)
+	# Bảng Sân Boss 9 Môn 16-Bit RPG (Co-op 2–4 & Solo) & Đài Thách Đấu Đối Kháng / Đấu Nhóm (1v1 · 2v2 · 3v3)
 	boss_hud = PanelContainer.new()
 	boss_hud.visible = false
-	boss_hud.anchor_left = 0.08
-	boss_hud.anchor_right = 0.92
+	boss_hud.anchor_left = 0.06
+	boss_hud.anchor_right = 0.94
 	boss_hud.anchor_bottom = 1.0
 	boss_hud.anchor_top = 1.0
-	boss_hud.offset_top = -178
-	boss_hud.offset_bottom = -10
-	boss_hud.add_theme_stylebox_override("panel", _make_frame_texture_style("boss-hud-frame.png", 48.0, 28.0, Color(0.14, 0.16, 0.22, 0.97)))
+	boss_hud.offset_top = -196
+	boss_hud.offset_bottom = -8
+	boss_hud.add_theme_stylebox_override("panel", _make_frame_texture_style("boss-hud-frame.png", 48.0, 26.0, Color(0.14, 0.16, 0.22, 0.97)))
 	hud_layer.add_child(boss_hud)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 5)
 	boss_hud.add_child(vb)
 
 	lbl_group_challenge_hdr = Label.new()
 	lbl_group_challenge_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_group_challenge_hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_group_challenge_hdr.add_theme_font_size_override("font_size", 17)
+	lbl_group_challenge_hdr.add_theme_font_size_override("font_size", 16)
 	lbl_group_challenge_hdr.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
 	vb.add_child(lbl_group_challenge_hdr)
 
 	var subj_row := HBoxContainer.new()
 	subj_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	subj_row.add_theme_constant_override("separation", 6)
+	subj_row.add_theme_constant_override("separation", 5)
 	vb.add_child(subj_row)
 
 	for scode in CafeStateModel.CORE_9_BOSS_SUBJECTS:
 		var sb := Button.new()
-		sb.text = "Boss %s" % CafeStateModel.subject_label_vi(scode)
+		sb.text = CafeStateModel.subject_label_vi(scode)
 		_style_btn(sb, scode == cs.active_boss_subject, 15)
 		var cap_s: String = scode
 		sb.pressed.connect(func() -> void:
@@ -1948,45 +1987,268 @@ func _build_group_challenge_hud() -> void:
 		)
 		subj_row.add_child(sb)
 
+	_team_pvp_mode_row = HBoxContainer.new()
+	_team_pvp_mode_row.visible = false
+	_team_pvp_mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_team_pvp_mode_row.add_theme_constant_override("separation", 8)
+	vb.add_child(_team_pvp_mode_row)
+	for fmt_spec in [
+		{"id": "1v1", "label": "Đấu Đơn 1v1"},
+		{"id": "2v2", "label": "Đấu Đôi 2v2"},
+		{"id": "3v3", "label": "Đấu Đội 3v3"},
+	]:
+		var fb := Button.new()
+		fb.text = str(fmt_spec["label"])
+		_style_btn(fb, str(fmt_spec["id"]) == cs.team_pvp_format, 15)
+		var cap_f: String = str(fmt_spec["id"])
+		fb.pressed.connect(func() -> void:
+			cs.setup_team_pvp_lobby(cap_f, cs.burn_subject)
+			_refresh_group_challenge_banner()
+			show_toast("Đã lập phòng %s (%s) — Hai đội cùng giải chung 1 bộ đề QĐ 764!" % [cap_f.to_upper(), cs.team_pvp_code])
+		)
+		_team_pvp_mode_row.add_child(fb)
+
 	var fight_row := HBoxContainer.new()
 	fight_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	fight_row.add_theme_constant_override("separation", 12)
+	fight_row.add_theme_constant_override("separation", 10)
 	vb.add_child(fight_row)
 
-	var btn_fight_boss := Button.new()
-	btn_fight_boss.custom_minimum_size = Vector2(440, 44)
-	btn_fight_boss.text = "KHIÊU CHIẾN BOSS HIỆN TẠI · ĐỀ QĐ 764 LIVE AI (+Xu)"
-	_style_btn(btn_fight_boss, true, 17)
-	btn_fight_boss.pressed.connect(func() -> void:
-		open_diagnostic_quiz_session("boss_battle", cs.active_boss_subject)
-	)
-	fight_row.add_child(btn_fight_boss)
-
-	var btn_raise_lv := Button.new()
-	btn_raise_lv.custom_minimum_size = Vector2(230, 44)
-	btn_raise_lv.text = "Tăng Cấp Độ Boss (+Lv)"
-	_style_btn(btn_raise_lv, false, 16)
-	btn_raise_lv.pressed.connect(func() -> void:
-		cs.stage_level = mini(20, cs.stage_level + 1)
-		if cs.current_zone == "boss-arena":
-			select_boss_subject(cs.active_boss_subject)
+	_btn_boss_hud_primary = Button.new()
+	_btn_boss_hud_primary.custom_minimum_size = Vector2(450, 42)
+	_btn_boss_hud_primary.text = "LẬP TỔ ĐỘI CO-OP (2–4) / SOLO SĂN BOSS 16-BIT"
+	_style_btn(_btn_boss_hud_primary, true, 16)
+	_btn_boss_hud_primary.pressed.connect(func() -> void:
+		if cs.current_zone == "group-study-room":
+			start_team_pvp_battle_screen(cs.team_pvp_format, cs.burn_subject)
 		else:
-			_refresh_group_challenge_banner()
+			open_raid_party_lobby("coop", 3)
 	)
-	fight_row.add_child(btn_raise_lv)
+	fight_row.add_child(_btn_boss_hud_primary)
+
+	_btn_boss_hud_secondary = Button.new()
+	_btn_boss_hud_secondary.custom_minimum_size = Vector2(230, 42)
+	_btn_boss_hud_secondary.text = "Tăng Cấp Độ Boss (+Lv)"
+	_style_btn(_btn_boss_hud_secondary, false, 15)
+	_btn_boss_hud_secondary.pressed.connect(func() -> void:
+		if cs.current_zone == "group-study-room":
+			var next_fmt: String = "3v3" if cs.team_pvp_format == "2v2" else ("1v1" if cs.team_pvp_format == "3v3" else "2v2")
+			cs.setup_team_pvp_lobby(next_fmt, cs.burn_subject)
+			_refresh_group_challenge_banner()
+		else:
+			cs.stage_level = mini(20, cs.stage_level + 1)
+			select_boss_subject(cs.active_boss_subject)
+	)
+	fight_row.add_child(_btn_boss_hud_secondary)
 
 
 func _refresh_group_challenge_banner() -> void:
+	if _team_pvp_mode_row != null:
+		_team_pvp_mode_row.visible = (cs.current_zone == "group-study-room")
+	if cs.current_zone == "group-study-room":
+		if cs.team_alpha_members.is_empty():
+			cs.setup_team_pvp_lobby(cs.team_pvp_format, cs.burn_subject)
+		if lbl_group_challenge_hdr != null:
+			lbl_group_challenge_hdr.text = "ĐÀI THÁCH THỨC & ĐẤU NHÓM %s (%s) — Môn %s · Đội Đỏ Alpha (%d) vs Đội Xanh Omega (%d) · Chung 1 bộ đề thời gian thực" % [
+				cs.team_pvp_format.to_upper(),
+				cs.team_pvp_code,
+				CafeStateModel.subject_label_vi(cs.burn_subject),
+				cs.team_alpha_members.size(),
+				cs.team_omega_members.size(),
+			]
+		if _btn_boss_hud_primary != null:
+			_btn_boss_hud_primary.text = "KHAI CUỘC ĐẤU %s · ĐUA ĐỀ CHUNG (+EXP/XU/VẬT PHẨM)" % cs.team_pvp_format.to_upper()
+		if _btn_boss_hud_secondary != null:
+			_btn_boss_hud_secondary.text = "Đổi Thể Thức (1v1/2v2/3v3)"
+		return
+
 	if lbl_group_challenge_hdr != null:
 		var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
 		var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
-		lbl_group_challenge_hdr.text = "SÂN ĐẤU BOSS 9 MÔN THPT · CẤP BOSS Lv.%d (%s) — Đang chọn: %s (%s · Tuyệt kỹ: %s)" % [
+		lbl_group_challenge_hdr.text = "SÂN ĐẤU BOSS 16-BIT · Lv.%d (%s) — %s (%s · Tuyệt kỹ: %s)" % [
 			cs.stage_level,
 			cs.grade_level,
 			str(bspec.get("name", "Boss THPT")),
 			subj_vi,
 			str(bspec.get("skill", "QĐ 764")),
 		]
+	if _btn_boss_hud_primary != null:
+		_btn_boss_hud_primary.text = "LẬP TỔ ĐỘI CO-OP (2–4) / SOLO SĂN BOSS 16-BIT"
+	if _btn_boss_hud_secondary != null:
+		_btn_boss_hud_secondary.text = "Tăng Cấp Độ Boss (+Lv)"
+
+
+func _build_raid_party_lobby_modal() -> void:
+	raid_lobby_modal = PanelContainer.new()
+	raid_lobby_modal.visible = false
+	raid_lobby_modal.anchor_left = 0.08
+	raid_lobby_modal.anchor_right = 0.92
+	raid_lobby_modal.anchor_top = 0.10
+	raid_lobby_modal.anchor_bottom = 0.90
+	raid_lobby_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.10, 0.12, 0.18, 0.99), Color(0.97, 0.80, 0.36)))
+	hud_layer.add_child(raid_lobby_modal)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	raid_lobby_modal.add_child(vb)
+
+	var top_hb := HBoxContainer.new()
+	vb.add_child(top_hb)
+
+	_lbl_raid_lobby_title = Label.new()
+	_lbl_raid_lobby_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_raid_lobby_title.add_theme_font_size_override("font_size", 21)
+	_lbl_raid_lobby_title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.50))
+	top_hb.add_child(_lbl_raid_lobby_title)
+
+	var btn_close_rl := Button.new()
+	btn_close_rl.text = "Đóng"
+	_style_btn(btn_close_rl, false, 16)
+	btn_close_rl.pressed.connect(_close_all_modals)
+	top_hb.add_child(btn_close_rl)
+
+	_lbl_raid_lobby_code = Label.new()
+	_lbl_raid_lobby_code.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_raid_lobby_code.add_theme_font_size_override("font_size", 16)
+	_lbl_raid_lobby_code.add_theme_color_override("font_color", Color(0.76, 0.96, 0.90))
+	vb.add_child(_lbl_raid_lobby_code)
+
+	var mode_hb := HBoxContainer.new()
+	mode_hb.add_theme_constant_override("separation", 8)
+	vb.add_child(mode_hb)
+	for m_opt in [
+		{"mode": "solo", "sz": 1, "label": "Đánh Đơn (Solo 1)"},
+		{"mode": "coop", "sz": 2, "label": "Tổ Đội 2 Người"},
+		{"mode": "coop", "sz": 3, "label": "Tổ Đội 3 Người"},
+		{"mode": "coop", "sz": 4, "label": "Tổ Đội 4 Người"},
+	]:
+		var mb := Button.new()
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mb.text = str(m_opt["label"])
+		_style_btn(mb, int(m_opt["sz"]) == 3, 16)
+		var c_mode: String = str(m_opt["mode"])
+		var c_sz: int = int(m_opt["sz"])
+		mb.pressed.connect(func() -> void:
+			cs.setup_raid_lobby(c_mode, c_sz, cs.active_boss_subject)
+			_refresh_raid_lobby_ui()
+		)
+		mode_hb.add_child(mb)
+
+	_raid_party_cards_hb = HBoxContainer.new()
+	_raid_party_cards_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_raid_party_cards_hb.add_theme_constant_override("separation", 10)
+	vb.add_child(_raid_party_cards_hb)
+
+	var foot_hb := HBoxContainer.new()
+	foot_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot_hb.add_theme_constant_override("separation", 12)
+	vb.add_child(foot_hb)
+
+	_btn_raid_ready = Button.new()
+	_btn_raid_ready.custom_minimum_size = Vector2(280, 48)
+	_btn_raid_ready.text = "BẤM SẴN SÀNG (READY)"
+	_style_btn(_btn_raid_ready, false, 18)
+	_btn_raid_ready.pressed.connect(func() -> void:
+		cs.toggle_player_raid_ready()
+		_refresh_raid_lobby_ui()
+	)
+	foot_hb.add_child(_btn_raid_ready)
+
+	_btn_raid_start_battle = Button.new()
+	_btn_raid_start_battle.custom_minimum_size = Vector2(460, 48)
+	_btn_raid_start_battle.text = "XUẤT TRẬN CHIẾN ĐẤU BOSS CHÍNH THỨC"
+	_style_btn(_btn_raid_start_battle, true, 17)
+	_btn_raid_start_battle.pressed.connect(func() -> void:
+		if not cs.can_start_raid_battle():
+			show_toast("Hãy bấm SẴN SÀNG (READY) cho toàn bộ thành viên trước khi vào trận Boss!")
+			return
+		cs.start_raid_battle()
+		open_diagnostic_quiz_session("boss_battle", cs.active_boss_subject)
+	)
+	foot_hb.add_child(_btn_raid_start_battle)
+
+
+func open_raid_party_lobby(mode_str: String = "coop", party_size: int = 3) -> void:
+	_close_all_modals()
+	cs.setup_raid_lobby(mode_str, party_size, cs.active_boss_subject)
+	_refresh_raid_lobby_ui()
+	raid_lobby_modal.visible = true
+
+
+func _refresh_raid_lobby_ui() -> void:
+	if raid_lobby_modal == null:
+		return
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
+	var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
+	_lbl_raid_lobby_title.text = "PHÒNG TỔ ĐỘI SĂN BOSS 16-BIT — %s (Môn %s · Lv.%d · HP %d)" % [
+		str(bspec.get("name", "Boss THPT")),
+		subj_vi,
+		cs.stage_level,
+		cs.raid_boss_max_hp,
+	]
+	_lbl_raid_lobby_code.text = "Mã mời Tổ đội: #%s · Quy tắc RPG: Trả lời Đúng & Nhanh (<=18s) nổ Đòn Chí Mạng CRIT 1.5x · Tích 100 MP mở Tuyệt Kỹ 2.0x · Trả lời Sai mất Combo & bị Boss phản đòn trừ HP cả đội!" % cs.raid_room_code
+
+	for child in _raid_party_cards_hb.get_children():
+		child.queue_free()
+
+	for m in cs.raid_members:
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var rdy: bool = bool(m.get("is_ready", false))
+		card.add_theme_stylebox_override(
+			"panel",
+			_make_card_style(
+				Color(0.13, 0.25, 0.22, 0.97) if rdy else Color(0.22, 0.16, 0.14, 0.97),
+				Color(0.46, 0.96, 0.78) if rdy else Color(0.92, 0.66, 0.34)
+			)
+		)
+		_raid_party_cards_hb.add_child(card)
+
+		var cvb := VBoxContainer.new()
+		cvb.alignment = BoxContainer.ALIGNMENT_CENTER
+		cvb.add_theme_constant_override("separation", 6)
+		card.add_child(cvb)
+
+		var icon_tex: Texture2D = _load_hero_portrait_icon(str(m.get("hero_id", "an-nhien")))
+		if icon_tex != null:
+			var tr := TextureRect.new()
+			tr.texture = icon_tex
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			tr.custom_minimum_size = Vector2(88, 88)
+			cvb.add_child(tr)
+
+		var l_name := Label.new()
+		l_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l_name.add_theme_font_size_override("font_size", 18)
+		l_name.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
+		l_name.text = str(m.get("alias", "Thành viên"))
+		cvb.add_child(l_name)
+
+		var l_role := Label.new()
+		l_role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l_role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l_role.add_theme_font_size_override("font_size", 15)
+		l_role.add_theme_color_override("font_color", Color(0.82, 0.94, 0.98))
+		l_role.text = "%s\nHP %d/%d · MP %d/100\n%s" % [
+			str(m.get("role", "Chiến binh")),
+			int(m.get("hp", 100)),
+			int(m.get("max_hp", 100)),
+			int(m.get("mp", 40)),
+			"[ĐÃ SẴN SÀNG]" if rdy else "[CHỜ SẴN SÀNG]",
+		]
+		cvb.add_child(l_role)
+
+	var leader_rdy: bool = not cs.raid_members.is_empty() and bool(cs.raid_members[0].get("is_ready", false))
+	_btn_raid_ready.text = "ĐÃ SẴN SÀNG [OK] (Bấm để hủy)" if leader_rdy else "BẤM SẴN SÀNG (READY)"
+	_style_btn(_btn_raid_ready, leader_rdy, 17)
+	_btn_raid_start_battle.disabled = not cs.can_start_raid_battle()
+
+
+func start_team_pvp_battle_screen(fmt: String = "2v2", subject_code: String = "TOAN") -> void:
+	cs.setup_team_pvp_lobby(fmt, subject_code)
+	cs.start_team_pvp_race()
+	open_diagnostic_quiz_session("team_pvp", cs.burn_subject)
 
 
 func _build_diagnostic_quiz_modal() -> void:
@@ -2022,6 +2284,76 @@ func _build_diagnostic_quiz_modal() -> void:
 	_style_btn(close_q, false, 16)
 	close_q.pressed.connect(_close_all_modals)
 	top_r.add_child(close_q)
+
+	# --- T138: Khung Chiến Đấu 16-Bit RPG (HP Boss, HP/MP từng thành viên, Combo & Tuyệt Kỹ) ---
+	_rpg_battle_hud_box = PanelContainer.new()
+	_rpg_battle_hud_box.visible = false
+	_rpg_battle_hud_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.22, 0.11, 0.14, 0.98), Color(0.98, 0.72, 0.32)))
+	vb.add_child(_rpg_battle_hud_box)
+
+	var rpg_vb := VBoxContainer.new()
+	rpg_vb.add_theme_constant_override("separation", 5)
+	_rpg_battle_hud_box.add_child(rpg_vb)
+
+	var boss_top_hb := HBoxContainer.new()
+	rpg_vb.add_child(boss_top_hb)
+
+	_lbl_rpg_boss_title = Label.new()
+	_lbl_rpg_boss_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_rpg_boss_title.add_theme_font_size_override("font_size", 18)
+	_lbl_rpg_boss_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.56))
+	boss_top_hb.add_child(_lbl_rpg_boss_title)
+
+	_lbl_rpg_combo_badge = Label.new()
+	_lbl_rpg_combo_badge.add_theme_font_size_override("font_size", 18)
+	_lbl_rpg_combo_badge.add_theme_color_override("font_color", Color(0.50, 1.0, 0.84))
+	boss_top_hb.add_child(_lbl_rpg_combo_badge)
+
+	_bar_rpg_boss_hp = ProgressBar.new()
+	_bar_rpg_boss_hp.custom_minimum_size = Vector2(680, 22)
+	_bar_rpg_boss_hp.show_percentage = false
+	var hp_bg := StyleBoxFlat.new()
+	hp_bg.bg_color = Color(0.14, 0.06, 0.08, 0.95)
+	hp_bg.set_corner_radius_all(6)
+	var hp_fill := StyleBoxFlat.new()
+	hp_fill.bg_color = Color(0.90, 0.22, 0.26, 0.98)
+	hp_fill.set_corner_radius_all(6)
+	_bar_rpg_boss_hp.add_theme_stylebox_override("background", hp_bg)
+	_bar_rpg_boss_hp.add_theme_stylebox_override("fill", hp_fill)
+	rpg_vb.add_child(_bar_rpg_boss_hp)
+
+	_lbl_rpg_boss_bark = Label.new()
+	_lbl_rpg_boss_bark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_rpg_boss_bark.add_theme_font_size_override("font_size", 15)
+	_lbl_rpg_boss_bark.add_theme_color_override("font_color", Color(0.98, 0.92, 0.86))
+	rpg_vb.add_child(_lbl_rpg_boss_bark)
+
+	_rpg_party_strip_hb = HBoxContainer.new()
+	_rpg_party_strip_hb.add_theme_constant_override("separation", 8)
+	rpg_vb.add_child(_rpg_party_strip_hb)
+
+	_btn_rpg_ultimate = Button.new()
+	_btn_rpg_ultimate.visible = false
+	_btn_rpg_ultimate.text = "NẠP ĐẦY 100 MP: BẬT TUYỆT KỸ TỔ ĐỘI CHO ĐÒN NÀY (x2.0 SÁT THƯƠNG + HỒI HP)"
+	_style_btn(_btn_rpg_ultimate, true, 16)
+	_btn_rpg_ultimate.pressed.connect(func() -> void:
+		_armed_ultimate = not _armed_ultimate
+		_refresh_rpg_battle_hud()
+	)
+	rpg_vb.add_child(_btn_rpg_ultimate)
+
+	# --- T138: Bảng Tỷ Số Đấu Nhóm Thời Gian Thực (1v1 / 2v2 / 3v3) ---
+	_team_pvp_hud_box = PanelContainer.new()
+	_team_pvp_hud_box.visible = false
+	_team_pvp_hud_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.12, 0.19, 0.28, 0.98), Color(0.52, 0.86, 1.0)))
+	vb.add_child(_team_pvp_hud_box)
+
+	_lbl_team_pvp_score = Label.new()
+	_lbl_team_pvp_score.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_team_pvp_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_team_pvp_score.add_theme_font_size_override("font_size", 17)
+	_lbl_team_pvp_score.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
+	_team_pvp_hud_box.add_child(_lbl_team_pvp_score)
 
 	var part_banner := PanelContainer.new()
 	part_banner.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.28, 0.26, 0.98), Color(0.48, 0.95, 0.82)))
@@ -2185,7 +2517,16 @@ func _build_diagnostic_quiz_modal() -> void:
 func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 	_close_all_modals()
 	_quiz_mode = mode
+	_armed_ultimate = false
 	var clean_subj_open: String = subject_code.strip_edges().to_upper()
+	if _quiz_mode == "boss_battle" and cs.raid_status != "IN_BATTLE":
+		cs.setup_raid_lobby("coop", 3, clean_subj_open)
+		cs.raid_members[0]["is_ready"] = true
+		cs.start_raid_battle()
+	elif _quiz_mode == "team_pvp" and cs.team_pvp_status != "IN_PROGRESS":
+		cs.setup_team_pvp_lobby(cs.team_pvp_format, clean_subj_open)
+		cs.start_team_pvp_race()
+
 	_quiz_set = cs.get_questions_for_subject(clean_subj_open, 3)
 	if not _online_quiz_extra.is_empty():
 		var matching_live: Array[Dictionary] = []
@@ -2202,6 +2543,68 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 	quiz_modal.visible = true
 
 
+func _refresh_rpg_battle_hud() -> void:
+	if _rpg_battle_hud_box == null:
+		return
+	var show_raid: bool = (_quiz_mode == "boss_battle")
+	_rpg_battle_hud_box.visible = show_raid
+	if _team_pvp_hud_box != null:
+		_team_pvp_hud_box.visible = (_quiz_mode == "team_pvp")
+		if _quiz_mode == "team_pvp":
+			var sb: Dictionary = cs.get_team_pvp_scoreboard()
+			_lbl_team_pvp_score.text = "ĐUA ĐỀ CHUNG %s (%s) — ĐỘI ĐỎ · ALPHA: %d điểm  [VS]  ĐỘI XANH · OMEGA: %d điểm (Chính xác + Tốc độ)" % [
+				str(sb["format"]).to_upper(),
+				str(sb["code"]),
+				int(sb["alpha_score"]),
+				int(sb["omega_score"]),
+			]
+	if not show_raid:
+		return
+
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
+	_lbl_rpg_boss_title.text = "BOSS: %s (Lv.%d) — HP: %d / %d" % [
+		str(bspec.get("name", "Boss THPT")),
+		cs.stage_level,
+		cs.raid_boss_hp,
+		cs.raid_boss_max_hp,
+	]
+	_lbl_rpg_combo_badge.text = "COMBO ĐỘI x%d · CRIT <=18s" % cs.raid_party_combo
+	_bar_rpg_boss_hp.max_value = maxi(1, cs.raid_boss_max_hp)
+	_bar_rpg_boss_hp.value = clampi(cs.raid_boss_hp, 0, cs.raid_boss_max_hp)
+	_lbl_rpg_boss_bark.text = cs.raid_last_bark_vi
+
+	for ch in _rpg_party_strip_hb.get_children():
+		ch.queue_free()
+	for m in cs.raid_members:
+		var p_card := PanelContainer.new()
+		p_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var alive: bool = int(m.get("hp", 0)) > 0
+		p_card.add_theme_stylebox_override(
+			"panel",
+			_make_card_style(
+				Color(0.14, 0.20, 0.26, 0.96) if alive else Color(0.24, 0.10, 0.10, 0.96),
+				Color(0.46, 0.88, 0.78) if alive else Color(0.86, 0.34, 0.34)
+			)
+		)
+		_rpg_party_strip_hb.add_child(p_card)
+
+		var pl := Label.new()
+		pl.add_theme_font_size_override("font_size", 14)
+		pl.add_theme_color_override("font_color", Color(0.98, 0.98, 0.94))
+		pl.text = "%s\nHP %d/%d · MP %d/100" % [
+			str(m.get("alias", "Đội viên")),
+			int(m.get("hp", 0)),
+			int(m.get("max_hp", 100)),
+			int(m.get("mp", 0)),
+		]
+		p_card.add_child(pl)
+
+	var leader_mp: int = int(cs.raid_members[0].get("mp", 0)) if not cs.raid_members.is_empty() else 0
+	_btn_rpg_ultimate.visible = (leader_mp >= 100)
+	if leader_mp >= 100:
+		_btn_rpg_ultimate.text = "ĐÃ BẬT TUYỆT KỸ TỔ ĐỘI 2.0x CHO ĐÒN NÀY!" if _armed_ultimate else "NẠP ĐẦY 100 MP: BẤM KÍCH HOẠT TUYỆT KỸ TỔ ĐỘI (x2.0 SÁT THƯƠNG + HỒI HP)"
+
+
 func _set_quiz_tf_choice(stmt_idx: int, val: bool) -> void:
 	if _quiz_answered_current or stmt_idx < 0 or stmt_idx >= 4:
 		return
@@ -2216,8 +2619,14 @@ func _render_current_diagnostic_question() -> void:
 	_quiz_answered_current = false
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var q_fmt: String = str(q.get("format", "mcq"))
-	var mode_title: String = "ĐỀ CHUẨN THPT 3 PHẦN" if _quiz_mode == "focus_check" else "THÁCH ĐẤU ĐỀ NHÓM 3 PHẦN"
-	_lbl_quiz_hdr.text = "%s — Câu %d/%d (%s)" % [mode_title, _quiz_idx + 1, _quiz_set.size(), cs.grade_level]
+	var mode_title: String = "ĐỀ CHUẨN THPT 3 PHẦN"
+	if _quiz_mode == "boss_battle":
+		mode_title = "CHIẾN ĐẤU BOSS 16-BIT (%s)" % ("TỔ ĐỘI CO-OP" if cs.raid_mode == "coop" else "SOLO")
+	elif _quiz_mode == "team_pvp":
+		mode_title = "ĐẤU NHÓM %s THỜI GIAN THỰC" % cs.team_pvp_format.to_upper()
+	_lbl_quiz_hdr.text = "%s — Hiệp %d/%d (%s)" % [mode_title, _quiz_idx + 1, _quiz_set.size(), cs.grade_level]
+	_question_opened_msec = Time.get_ticks_msec()
+	_refresh_rpg_battle_hud()
 	if _lbl_quiz_part_badge != null:
 		_lbl_quiz_part_badge.text = str(q.get("part_label", "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN"))
 	_lbl_quiz_topic.text = "Môn %s · Chuyên đề: %s" % [
@@ -2272,22 +2681,50 @@ func _present_diagnostic_outcome(outcome: Dictionary) -> void:
 		"diagnosis_vi": str(outcome.get("diagnosis_vi", "")),
 		"fix_vi": str(outcome.get("fix_vi", "")),
 	})
+	var elapsed_ms: int = maxi(400, Time.get_ticks_msec() - _question_opened_msec)
+	var combat_banner: String = ""
+	if _quiz_mode == "boss_battle":
+		var r_turn: Dictionary = cs.resolve_raid_combat_turn(is_ok, 100 if is_ok else 0, elapsed_ms, _armed_ultimate)
+		_armed_ultimate = false
+		if is_ok:
+			_battle_trauma = 0.65 if bool(r_turn["is_crit"]) else 0.35
+			combat_banner = "[ĐÒN ĐÁNH] %s GÂY -%d HP BOSS (COMBO x%d · %.1fs)!\n" % [
+				"TUYỆT KỸ CHÍ MẠNG!" if (bool(r_turn["is_ultimate"]) and bool(r_turn["is_crit"])) else ("CHÍ MẠNG CRIT 1.5x!" if bool(r_turn["is_crit"]) else "LIÊN KÍCH TỔ ĐỘI!"),
+				int(r_turn["total_damage"]),
+				int(r_turn["combo"]),
+				float(elapsed_ms) / 1000.0,
+			]
+		else:
+			_battle_trauma = 0.55
+			combat_banner = "[BOSS PHẢN ĐÒN] -%d HP TOÀN TỔ ĐỘI · GÃY CHUỖI COMBO!\n" % int(r_turn["counter_damage"])
+		_refresh_rpg_battle_hud()
+	elif _quiz_mode == "team_pvp":
+		var sb_now: Dictionary = cs.record_team_pvp_turn(_quiz_idx, is_ok, 100 if is_ok else 0, elapsed_ms)
+		combat_banner = "[TỶ SỐ ĐUA ĐỀ %s] Đội Đỏ Alpha %d điểm vs Đội Xanh Omega %d điểm!\n" % [
+			str(sb_now["format"]).to_upper(),
+			int(sb_now["alpha_score"]),
+			int(sb_now["omega_score"]),
+		]
+		_refresh_rpg_battle_hud()
+
 	if is_ok:
 		_quiz_correct_count += 1
 		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
 		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.12, 0.30, 0.24, 0.98), Color(0.46, 0.96, 0.78)))
-		_lbl_quiz_diag.text = "CHÍNH XÁC (%s)! %s\n• Lời giải & Ghi nhớ: %s" % [score_lbl, str(outcome["diagnosis_vi"]), str(outcome["fix_vi"])]
+		_lbl_quiz_diag.text = "%sCHÍNH XÁC (%s)! %s\n• Lời giải & Ghi nhớ: %s" % [combat_banner, score_lbl, str(outcome["diagnosis_vi"]), str(outcome["fix_vi"])]
 	else:
 		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
 		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.32, 0.19, 0.12, 0.98), Color(0.98, 0.72, 0.34)))
-		_lbl_quiz_diag.text = "PHÁT HIỆN CHỖ NHẦM CẦN SỬA (%s):\n• %s\n• Đáp án chuẩn: %s\n• Cách làm đúng: %s\n(Đã lưu vào Sổ tay Lỗi sai — cuối đề có Bảng Chữa Đề Chi Tiết!)" % [
+		_lbl_quiz_diag.text = "%sPHÁT HIỆN CHỖ NHẦM CẦN SỬA (%s):\n• %s\n• Đáp án chuẩn: %s\n• Cách làm đúng: %s\n(Đã lưu vào Sổ tay Lỗi sai — cuối đề có Bảng Chữa Đề Chi Tiết!)" % [
+			combat_banner,
 			score_lbl,
 			str(outcome["diagnosis_vi"]),
 			str(outcome["correct_text"]),
 			str(outcome["fix_vi"]),
 		]
 	_quiz_diag_box.visible = true
-	_btn_quiz_next.text = "Hoàn tất Đề & Xem Tổng Kết / Chữa Đề" if (_quiz_idx + 1 >= _quiz_set.size()) else "Sang phần tiếp theo"
+	var raid_ended: bool = (_quiz_mode == "boss_battle" and cs.raid_status in ["VICTORY", "DEFEAT"])
+	_btn_quiz_next.text = "Hoàn tất Trận & Nhận Thưởng / Chữa Đề" if (raid_ended or _quiz_idx + 1 >= _quiz_set.size()) else "Sang hiệp tiếp theo"
 	_btn_quiz_next.visible = true
 
 
@@ -2333,7 +2770,8 @@ func _submit_diagnostic_short_answer(override_text: String = "") -> void:
 
 
 func _advance_diagnostic_quiz() -> void:
-	if _quiz_idx + 1 < _quiz_set.size():
+	var raid_finished_early: bool = (_quiz_mode == "boss_battle" and cs.raid_status in ["VICTORY", "DEFEAT"])
+	if not raid_finished_early and _quiz_idx + 1 < _quiz_set.size():
 		_quiz_idx += 1
 		_render_current_diagnostic_question()
 		return
@@ -2341,19 +2779,27 @@ func _advance_diagnostic_quiz() -> void:
 	_close_all_modals()
 	_play_cafe_audio("sfx/sfx_combo_burst.wav", sfx_fx_player)
 	var gained: int = 0
+	var detail_msg: String = ""
 	if _quiz_mode == "focus_check":
 		cs.finish_focus_for_checkup()
 		gained = cs.claim_burn_clock_reward()
+		detail_msg = "Bạn làm đúng %d/%d câu · Đã cập nhật vào Hồ sơ Chuyên đề & Sổ tay Lỗi sai · Nhận +%d Xu!" % [_quiz_correct_count, _quiz_set.size(), gained]
+	elif _quiz_mode == "team_pvp":
+		var pvp_res: Dictionary = cs.finalize_team_pvp_result()
+		gained = int(pvp_res["reward_coins"])
+		detail_msg = str(pvp_res["summary_vi"])
 	else:
 		gained = cs.award_boss_victory(cs.stage_level)
+		detail_msg = "CHIẾN THẮNG BOSS 16-BIT (Combo đỉnh x%d · HP Boss %d/%d)!\nĐội của bạn nhận +%d Xu, +EXP & Ấn Chiến Thắng!" % [
+			cs.raid_max_combo,
+			cs.raid_boss_hp,
+			cs.raid_boss_max_hp,
+			gained,
+		]
 	player.call("trigger_action_pose", "cheer", 1.1)
 	_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
 	if victory_modal != null and lbl_victory_detail != null:
-		lbl_victory_detail.text = "Bạn làm đúng %d/%d câu · Đã cập nhật vào Hồ sơ Chuyên đề & Sổ tay Lỗi sai · Nhận +%d Xu!" % [
-			_quiz_correct_count,
-			_quiz_set.size(),
-			gained,
-		]
+		lbl_victory_detail.text = detail_msg
 		victory_modal.visible = true
 
 

@@ -962,22 +962,36 @@ class GeminiService:
         recent_turns: list[dict[str, str]],
         image_base64: str | None = None,
         subject_code: str | None = None,
+        player_context: Any | None = None,
     ) -> CafeNpcAnswerResult:
-        """Gọi Gemini đúng văn phong NPC và đúng môn học người dùng chọn (`V2-05`)."""
+        """Gọi Gemini đúng văn phong NPC, nhóm tính cách Persona Engine và ngữ cảnh thực của người học (`T138`)."""
+        from app.services.npc_persona_engine import (
+            PlayerPersonaContext,
+            build_contextual_opening_line,
+            build_gemini_persona_prompt_block,
+        )
+
+        persona_ctx = (
+            player_context
+            if isinstance(player_context, PlayerPersonaContext)
+            else PlayerPersonaContext.from_dict(player_context if isinstance(player_context, dict) else None)
+        )
         clean_subj = (subject_code or '').strip().upper() or None
         active_subject = clean_subj or npc.subject_code or 'TOAN'
         clean_q = (question_text or '').strip()
         if not clean_q:
+            ctx_open = build_contextual_opening_line(npc.npc_id, persona_ctx)
+            open_txt = str(ctx_open.get('openingLineVi') or npc.fallback_greeting_vi)
             return CafeNpcAnswerResult(
                 npc_id=npc.npc_id,
                 npc_name=npc.name,
                 subject_code=clean_subj or npc.subject_code,
-                reply_text_vi=npc.fallback_greeting_vi,
-                vietsub_lines=wrap_pixel_vietsub_lines(npc.fallback_greeting_vi),
+                reply_text_vi=open_txt,
+                vietsub_lines=wrap_pixel_vietsub_lines(open_txt),
                 follow_up_hint_vi=npc.fallback_follow_up_vi,
-                expression=npc.default_expression,
-                gesture=npc.default_gesture,
-                model_version='empty-prompt-fallback',
+                expression=str(ctx_open.get('expression') or npc.default_expression),
+                gesture=str(ctx_open.get('gesture') or npc.default_gesture),
+                model_version='persona-opening',
                 is_fallback=True,
             )
 
@@ -988,6 +1002,7 @@ class GeminiService:
                 grade_level=grade_level,
                 subject_code=clean_subj or active_subject,
                 recent_turns=recent_turns,
+                player_context=persona_ctx,
             )
             return CafeNpcAnswerResult(
                 npc_id=npc.npc_id,
@@ -1014,8 +1029,10 @@ class GeminiService:
             )
             eduskills_block = f'\nNGUYÊN TẮC SƯ PHẠM MÔN ({_subject_name_vi(active_subject)}):\n{spec.system_instruction_vi}'
 
+        persona_block = build_gemini_persona_prompt_block(npc.npc_id, persona_ctx)
         system_prompt = (
             f'Bạn đang sống thật trong vai NPC "{npc.name}" tại MindClock Study Cafe Online ({grade_level} · Môn đang trao đổi: {_subject_name_vi(active_subject)}).\n'
+            f'{persona_block}\n'
             f'TÍNH CÁCH & XƯNG HÔ ĐẶC TRƯNG: {npc.speech_register}\n'
             f'LOGIC TRẢ LỜI 3 BƯỚC THEO TÍNH CÁCH: {npc.persona_logic_vi or npc.speech_register}\n'
             f'{eduskills_block}\n'

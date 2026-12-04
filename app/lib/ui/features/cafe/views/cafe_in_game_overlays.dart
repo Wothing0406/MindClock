@@ -837,3 +837,532 @@ Future<void> showCafeHeroRosterModal({
     },
   );
 }
+
+/// Thành viên trong Tổ Đội Boss Raid 16-Bit (Solo hoặc Co-op 2–4 người — `T138`).
+class CafeRaidPartyMemberState {
+  CafeRaidPartyMemberState({
+    required this.alias,
+    required this.heroId,
+    required this.roleVi,
+    this.hp = 100,
+    this.maxHp = 100,
+    this.mp = 40,
+    this.maxMp = 100,
+    this.baseAtk = 40,
+    this.isReady = false,
+  });
+
+  final String alias;
+  final String heroId;
+  final String roleVi;
+  int hp;
+  final int maxHp;
+  int mp;
+  final int maxMp;
+  final int baseAtk;
+  bool isReady;
+}
+
+/// Màn hình Tổ Đội Boss Raid 16-Bit (Co-op 2–4 & Solo) + Đấu Nhóm Thời Gian Thực (`1v1 / 2v2 / 3v3` — `T138`).
+class CafeRpgBattleAndTeamPvpDialog extends StatefulWidget {
+  const CafeRpgBattleAndTeamPvpDialog({
+    super.key,
+    this.initialSubjectCode = 'TOAN',
+    this.initialTab = 0,
+    this.bossLevel = 2,
+    this.fastCritOverride,
+  });
+
+  final String initialSubjectCode;
+  final int initialTab; // 0 = Boss Raid Co-op/Solo, 1 = Team PvP 1v1/2v2/3v3
+  final int bossLevel;
+  final bool? fastCritOverride;
+
+  @override
+  State<CafeRpgBattleAndTeamPvpDialog> createState() =>
+      _CafeRpgBattleAndTeamPvpDialogState();
+}
+
+class _CafeRpgBattleAndTeamPvpDialogState
+    extends State<CafeRpgBattleAndTeamPvpDialog> {
+  late int _activeTab;
+  late String _subjectCode;
+
+  // --- Boss Raid 16-Bit State ---
+  int _partySize = 3; // 1 = Solo, 2..4 = Co-op
+  bool _inRaidBattle = false;
+  late int _bossMaxHp;
+  late int _bossHp;
+  int _partyCombo = 0;
+  int _raidQuestionIdx = 0;
+  bool _armedUltimate = false;
+  String _combatFeedVi =
+      'Chọn môn/Boss -> Mời Tổ đội 2–4 người -> Sẵn sàng -> Xuất trận!';
+  late List<CafeRaidPartyMemberState> _party;
+  DateTime _questionOpenedAt = DateTime.now();
+
+  // --- Team PvP (1v1 / 2v2 / 3v3) State ---
+  String _pvpFormat = '2v2';
+  bool _inPvpRace = false;
+  bool _pvpFinished = false;
+  int _pvpQuestionIdx = 0;
+  int _alphaScore = 0;
+  int _omegaScore = 0;
+  String _pvpRewardSummaryVi = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _activeTab = widget.initialTab;
+    _subjectCode = widget.initialSubjectCode;
+    _rebuildRaidLobby();
+  }
+
+  void _rebuildRaidLobby() {
+    final int scaleHp =
+        _partySize == 1 ? 130 : (_partySize == 2 ? 190 : (_partySize == 3 ? 240 : 290));
+    _bossMaxHp = scaleHp + (widget.bossLevel - 1) * 30;
+    _bossHp = _bossMaxHp;
+    _partyCombo = 0;
+    _raidQuestionIdx = 0;
+    _inRaidBattle = false;
+    _armedUltimate = false;
+    _party = <CafeRaidPartyMemberState>[
+      CafeRaidPartyMemberState(
+        alias: 'Đội trưởng (Bạn)',
+        heroId: 'an-nhien',
+        roleVi: 'Kiếm Sư Tốc Độ',
+        baseAtk: 46,
+        isReady: _partySize == 1,
+      ),
+      if (_partySize >= 2)
+        CafeRaidPartyMemberState(
+          alias: 'Gia Huy',
+          heroId: 'gia-huy',
+          roleVi: 'Hộ Vệ Giáp Sắt',
+          hp: 115,
+          maxHp: 115,
+          baseAtk: 34,
+          isReady: true,
+        ),
+      if (_partySize >= 3)
+        CafeRaidPartyMemberState(
+          alias: 'Linh Bạn Học',
+          heroId: 'linh-ban-hoc',
+          roleVi: 'Pháp Sư Giải Đề',
+          hp: 95,
+          maxHp: 95,
+          baseAtk: 38,
+          isReady: true,
+        ),
+      if (_partySize >= 4)
+        CafeRaidPartyMemberState(
+          alias: 'Minh Khôi',
+          heroId: 'khoi-chuyen-sinh',
+          roleVi: 'Chiến Thuật Gia',
+          hp: 105,
+          maxHp: 105,
+          baseAtk: 36,
+          isReady: true,
+        ),
+    ];
+  }
+
+  bool get _allPartyReady => _party.every((CafeRaidPartyMemberState m) => m.isReady);
+
+  void _handleRaidAnswer(int chosenIndex) {
+    final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_subjectCode);
+    final CafeBossQuestionSpec q =
+        boss.questions[_raidQuestionIdx % boss.questions.length];
+    final bool isOk = chosenIndex == q.correctIndex;
+    final int elapsedMs = DateTime.now().difference(_questionOpenedAt).inMilliseconds;
+    final bool isCrit =
+        isOk && (widget.fastCritOverride ?? (elapsedMs <= 18000));
+
+    setState(() {
+      final CafeRaidPartyMemberState leader = _party.first;
+      if (isOk) {
+        _partyCombo += 1;
+        bool didUlt = false;
+        if (_armedUltimate && leader.mp >= 100) {
+          didUlt = true;
+          leader.mp = 0;
+          for (final CafeRaidPartyMemberState m in _party) {
+            if (m.hp > 0) m.hp = (m.hp + 12).clamp(0, m.maxHp);
+          }
+        } else {
+          leader.mp = (leader.mp + (isCrit ? 35 : 30)).clamp(0, leader.maxMp);
+        }
+        _armedUltimate = false;
+        final double mult = (isCrit ? 1.5 : 1.0) *
+            (didUlt ? 2.0 : 1.0) *
+            (1.0 + (_partyCombo - 1) * 0.14);
+        final int allyBonus = (_party.length - 1) * 16;
+        final int dmg = (leader.baseAtk * mult).round() + allyBonus;
+        _bossHp = (_bossHp - dmg).clamp(0, _bossMaxHp);
+        _combatFeedVi =
+            '${didUlt ? "TUYỆT KỸ TỔ ĐỘI 2.0x" : (isCrit ? "ĐÒN CHÍ MẠNG CRIT 1.5x" : "Đòn đánh chuẩn")}! -$dmg HP Boss · Chuỗi Combo x$_partyCombo!';
+      } else {
+        final int lostCombo = _partyCombo;
+        _partyCombo = 0;
+        final int counter = 18 + widget.bossLevel * 3;
+        for (final CafeRaidPartyMemberState m in _party) {
+          m.hp = (m.hp - counter).clamp(0, m.maxHp);
+        }
+        _combatFeedVi =
+            'BOSS PHẢN ĐÒN! Trả lời sai làm mất Combo x$lostCombo & trừ -$counter HP cả đội!';
+      }
+      _raidQuestionIdx += 1;
+      _questionOpenedAt = DateTime.now();
+    });
+  }
+
+  void _handlePvpAnswer(int chosenIndex) {
+    final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_subjectCode);
+    final CafeBossQuestionSpec q =
+        boss.questions[_pvpQuestionIdx % boss.questions.length];
+    final bool isOk = chosenIndex == q.correctIndex;
+    final int elapsedMs =
+        DateTime.now().difference(_questionOpenedAt).inMilliseconds;
+    final int accPts = isOk ? 100 : 0;
+    final int spdPts =
+        isOk ? (40 * (1.0 - (elapsedMs / 45000.0)).clamp(0.15, 1.0)).round() : 0;
+    final int teamSize = int.parse(_pvpFormat[0]);
+
+    setState(() {
+      _alphaScore += (accPts + spdPts) + (teamSize - 1) * 115;
+      _omegaScore += teamSize * 95;
+      if (_pvpQuestionIdx + 1 >= boss.questions.length) {
+        _pvpFinished = true;
+        final bool alphaWon = _alphaScore >= _omegaScore;
+        _pvpRewardSummaryVi = alphaWon
+            ? 'ĐỘI ĐỎ · ALPHA CHIẾN THẮNG ($_alphaScore vs $_omegaScore điểm)! Chia thưởng: +55 EXP · +32 Xu · Vật phẩm [Trà Đào Hồi Sức 16-Bit]!'
+            : 'ĐỘI XANH · OMEGA THẮNG ($_omegaScore vs $_alphaScore điểm)! Thưởng nỗ lực: +25 EXP · +16 Xu!';
+      } else {
+        _pvpQuestionIdx += 1;
+        _questionOpenedAt = DateTime.now();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_subjectCode);
+    return Dialog(
+      key: const ValueKey<String>('cafe-rpg-battle-dialog'),
+      backgroundColor: const Color(0xFF17131D),
+      insetPadding: const EdgeInsets.all(12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620, maxHeight: 680),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    ChoiceChip(
+                      key: const ValueKey<String>('rpg-tab-boss-raid'),
+                      label: const Text('Tổ Đội Săn Boss (1–4)'),
+                      selected: _activeTab == 0,
+                      onSelected: (_) => setState(() => _activeTab = 0),
+                    ),
+                    ChoiceChip(
+                      key: const ValueKey<String>('rpg-tab-team-pvp'),
+                      label: const Text('Đấu Nhóm 1v1 / 2v2 / 3v3'),
+                      selected: _activeTab == 1,
+                      onSelected: (_) => setState(() => _activeTab = 1),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close, color: Colors.white70),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: CafeGameCatalog.bossesBySubject.keys
+                      .map(
+                        (String code) => ChoiceChip(
+                          key: ValueKey<String>('rpg-subject-$code'),
+                          label: Text(
+                            CafeGameCatalog.bossForSubject(code).subjectNameVi,
+                          ),
+                          selected: _subjectCode == code,
+                          onSelected: (_) => setState(() {
+                            _subjectCode = code;
+                            _rebuildRaidLobby();
+                          }),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 10),
+                if (_activeTab == 0)
+                  _buildRaidView(mc, boss)
+                else
+                  _buildTeamPvpView(mc, boss),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRaidView(MindClockTheme mc, CafeBossSpec boss) {
+    if (!_inRaidBattle) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'PHÒNG TỔ ĐỘI SĂN BOSS — ${boss.bossNameVi} (HP $_bossMaxHp)',
+            style: mc.sectionTitleStyle.copyWith(color: mc.sunrise),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            children: <int>[1, 2, 3, 4]
+                .map(
+                  (int sz) => ChoiceChip(
+                    key: ValueKey<String>('raid-party-size-$sz'),
+                    label: Text(sz == 1 ? 'Solo (1)' : 'Tổ đội $sz người'),
+                    selected: _partySize == sz,
+                    onSelected: (_) => setState(() {
+                      _partySize = sz;
+                      _rebuildRaidLobby();
+                    }),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 8),
+          for (int i = 0; i < _party.length; i++)
+            Container(
+              key: ValueKey<String>('raid-member-card-$i'),
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF241E2E),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: _party[i].isReady ? Colors.tealAccent : mc.sunrise,
+                ),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      '${_party[i].alias} · ${_party[i].roleVi} (HP ${_party[i].hp}/${_party[i].maxHp} · MP ${_party[i].mp}/100)',
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  Text(
+                    _party[i].isReady ? 'SẴN SÀNG' : 'CHƯA SẴN SÀNG',
+                    style: TextStyle(
+                      color: _party[i].isReady
+                          ? Colors.tealAccent
+                          : Colors.orangeAccent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: <Widget>[
+              ElevatedButton(
+                key: const ValueKey<String>('raid-ready-toggle-btn'),
+                onPressed: () => setState(() {
+                  _party.first.isReady = !_party.first.isReady;
+                }),
+                child: Text(
+                  _party.first.isReady ? 'Hủy Sẵn sàng' : 'Bấm Sẵn sàng',
+                ),
+              ),
+              ElevatedButton(
+                key: const ValueKey<String>('raid-start-battle-btn'),
+                onPressed: _allPartyReady
+                    ? () => setState(() {
+                          _inRaidBattle = true;
+                          _questionOpenedAt = DateTime.now();
+                        })
+                    : null,
+                child: const Text('Vào Màn Chiến Đấu Chính Thức'),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    final CafeBossQuestionSpec curQ =
+        boss.questions[_raidQuestionIdx % boss.questions.length];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                key: const ValueKey<String>('raid-boss-hp-label'),
+                '${boss.bossNameVi} — HP: $_bossHp / $_bossMaxHp',
+                style: mc.sectionTitleStyle.copyWith(
+                  color: const Color(0xFFFF8A8A),
+                ),
+              ),
+            ),
+            Text(
+              key: const ValueKey<String>('raid-combo-label'),
+              'COMBO x$_partyCombo',
+              style: const TextStyle(
+                color: Colors.tealAccent,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        LinearProgressIndicator(
+          value: _bossHp / _bossMaxHp,
+          minHeight: 12,
+          color: Colors.redAccent,
+          backgroundColor: Colors.white12,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: _party
+              .map(
+                (CafeRaidPartyMemberState m) => Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF222938),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '${m.alias}: HP ${m.hp}/${m.maxHp} · MP ${m.mp}/${m.maxMp}',
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+        if (_party.first.mp >= 100) ...<Widget>[
+          const SizedBox(height: 6),
+          ElevatedButton(
+            key: const ValueKey<String>('raid-ultimate-btn'),
+            onPressed: () => setState(() => _armedUltimate = !_armedUltimate),
+            child: Text(
+              _armedUltimate
+                  ? 'ĐÃ BẬT TUYỆT KỸ 2.0x!'
+                  : 'Kích hoạt Tuyệt Kỹ Tổ Đội (100 MP)',
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          key: const ValueKey<String>('raid-combat-feed'),
+          _combatFeedVi,
+          style: const TextStyle(color: Colors.amberAccent),
+        ),
+        const SizedBox(height: 10),
+        Text(curQ.promptVi, style: const TextStyle(color: Colors.white)),
+        const SizedBox(height: 8),
+        for (int i = 0; i < curQ.options.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                key: ValueKey<String>('raid-answer-option-$i'),
+                onPressed: _bossHp > 0 ? () => _handleRaidAnswer(i) : null,
+                child: Text(curQ.options[i]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildTeamPvpView(MindClockTheme mc, CafeBossSpec boss) {
+    final CafeBossQuestionSpec curQ =
+        boss.questions[_pvpQuestionIdx % boss.questions.length];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Wrap(
+          spacing: 8,
+          children: <String>['1v1', '2v2', '3v3']
+              .map(
+                (String fmt) => ChoiceChip(
+                  key: ValueKey<String>('team-pvp-format-$fmt'),
+                  label: Text('Đấu $fmt'),
+                  selected: _pvpFormat == fmt,
+                  onSelected: !_inPvpRace
+                      ? (_) => setState(() => _pvpFormat = fmt)
+                      : null,
+                ),
+              )
+              .toList(),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          key: const ValueKey<String>('team-pvp-scoreboard'),
+          'Đội Đỏ Alpha: $_alphaScore điểm  | VS |  Đội Xanh Omega: $_omegaScore điểm (Chính xác + Tốc độ)',
+          style: mc.sectionTitleStyle.copyWith(color: Colors.lightBlueAccent),
+        ),
+        const SizedBox(height: 8),
+        if (!_inPvpRace)
+          ElevatedButton(
+            key: const ValueKey<String>('team-pvp-start-btn'),
+            onPressed: () => setState(() {
+              _inPvpRace = true;
+              _pvpFinished = false;
+              _alphaScore = 0;
+              _omegaScore = 0;
+              _pvpQuestionIdx = 0;
+              _questionOpenedAt = DateTime.now();
+            }),
+            child: Text('Khai Cuộc Đấu $_pvpFormat · Chung Bộ Đề QĐ 764'),
+          )
+        else if (_pvpFinished)
+          Text(
+            key: const ValueKey<String>('team-pvp-reward-summary'),
+            _pvpRewardSummaryVi,
+            style: const TextStyle(
+              color: Colors.greenAccent,
+              fontWeight: FontWeight.w700,
+            ),
+          )
+        else ...<Widget>[
+          Text(curQ.promptVi, style: const TextStyle(color: Colors.white)),
+          const SizedBox(height: 8),
+          for (int i = 0; i < curQ.options.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  key: ValueKey<String>('team-pvp-option-$i'),
+                  onPressed: () => _handlePvpAnswer(i),
+                  child: Text(curQ.options[i]),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}

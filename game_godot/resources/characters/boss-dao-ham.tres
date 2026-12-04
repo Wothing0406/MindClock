@@ -1,28 +1,28 @@
 [gd_resource type="SpriteFrames" load_steps=15 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/cast-0.png" id="1_o4br7"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/cast-1.png" id="2_btpdg"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/idle-0.png" id="3_pca68"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/idle-1.png" id="4_26n3n"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/idle-2.png" id="5_fcd2t"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/idle-3.png" id="6_scndg"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/sit-0.png" id="7_uvinj"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/sit-1.png" id="8_txyhf"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/talk-0.png" id="9_m8mns"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/talk-1.png" id="10_buj04"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/walk-0.png" id="11_eye8w"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/walk-1.png" id="12_m1l6t"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/walk-2.png" id="13_vmds8"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/walk-3.png" id="14_5f5m1"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/cast-0.png" id="1_hthne"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/cast-1.png" id="2_2a674"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/idle-0.png" id="3_y02rx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/idle-1.png" id="4_f6cer"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/idle-2.png" id="5_uwo6w"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/idle-3.png" id="6_duh7m"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/sit-0.png" id="7_2me63"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/sit-1.png" id="8_vtnx8"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/talk-0.png" id="9_dqg5n"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/talk-1.png" id="10_6o3dc"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/walk-0.png" id="11_kub82"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/walk-1.png" id="12_v680d"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/walk-2.png" id="13_hpeqm"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-dao-ham/walk-3.png" id="14_2q6kb"]
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_o4br7")
+"texture": ExtResource("1_hthne")
 }, {
 "duration": 1.0,
-"texture": ExtResource("2_btpdg")
+"texture": ExtResource("2_2a674")
 }],
 "loop": false,
 "name": &"cast",
@@ -35,16 +35,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("3_pca68")
+"texture": ExtResource("3_y02rx")
 }, {
 "duration": 1.0,
-"texture": ExtResource("4_26n3n")
+"texture": ExtResource("4_f6cer")
 }, {
 "duration": 1.0,
-"texture": ExtResource("5_fcd2t")
+"texture": ExtResource("5_uwo6w")
 }, {
 "duration": 1.0,
-"texture": ExtResource("6_scndg")
+"texture": ExtResource("6_duh7m")
 }],
 "loop": true,
 "name": &"idle",
@@ -52,10 +52,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("7_uvinj")
+"texture": ExtResource("7_2me63")
 }, {
 "duration": 1.0,
-"texture": ExtResource("8_txyhf")
+"texture": ExtResource("8_vtnx8")
 }],
 "loop": true,
 "name": &"sit",
@@ -63,10 +63,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("9_m8mns")
+"texture": ExtResource("9_dqg5n")
 }, {
 "duration": 1.0,
-"texture": ExtResource("10_buj04")
+"texture": ExtResource("10_6o3dc")
 }],
 "loop": true,
 "name": &"talk",
@@ -74,16 +74,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("11_eye8w")
+"texture": ExtResource("11_kub82")
 }, {
 "duration": 1.0,
-"texture": ExtResource("12_m1l6t")
+"texture": ExtResource("12_v680d")
 }, {
 "duration": 1.0,
-"texture": ExtResource("13_vmds8")
+"texture": ExtResource("13_hpeqm")
 }, {
 "duration": 1.0,
-"texture": ExtResource("14_5f5m1")
+"texture": ExtResource("14_2q6kb")
 }],
 "loop": true,
 "name": &"walk",

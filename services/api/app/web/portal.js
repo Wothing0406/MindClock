@@ -2778,6 +2778,12 @@
           gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
           subjectCode: subj,
           recentTurns: [],
+          playerContext: {
+            winStreak: Number(state.combatWinStreak || 0),
+            studyStreakDays: Number(state.meProfile?.streakDays || 0),
+            consecutiveWrong: Number(state.consecutiveWrongAnswers || 0),
+            justDefeatedBossLevel: Number(state.justDefeatedBossLevel || 0),
+          },
         }),
       });
       if (res.ok) {
@@ -3135,6 +3141,12 @@
           gradeLevel: state.meProfile?.gradeLevel || 'Lớp 11',
           subjectCode: askSubject,
           recentTurns: hist.slice(-3),
+          playerContext: {
+            winStreak: Number(state.combatWinStreak || 0),
+            studyStreakDays: Number(state.meProfile?.streakDays || 0),
+            consecutiveWrong: Number(state.consecutiveWrongAnswers || 0),
+            justDefeatedBossLevel: Number(state.justDefeatedBossLevel || 0),
+          },
         }),
       });
       if (res.ok) {
@@ -3146,9 +3158,10 @@
           { role: 'assistant', contentVi: (line || reply).slice(0, 390) }
         );
         npcHistories[npcId] = hist.slice(-6);
+        const personaTag = data.personaArchetypeLabelVi ? ` [${data.personaArchetypeLabelVi}]` : '';
         const speakerLabel = data.isFallback
-          ? `${state.activeNpc.name} (Dự phòng)`
-          : `${state.activeNpc.name} · Gemini AI`;
+          ? `${state.activeNpc.name}${personaTag} (Dự phòng)`
+          : `${state.activeNpc.name}${personaTag} · Gemini AI`;
         showVietsub(speakerLabel, reply);
         return;
       }

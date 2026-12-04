@@ -30,13 +30,19 @@ class CafeNpcSpec:
             AMBIENT_CAFE_LINES_BY_NPC,
             NPC_STARTER_PROMPTS_VI,
         )
+        from app.services.npc_persona_engine import get_persona_profile
 
+        persona = get_persona_profile(self.npc_id)
         return {
             'npcId': self.npc_id,
             'name': self.name,
             'category': self.category,
             'subjectCode': self.subject_code,
             'zone': self.zone,
+            'personaArchetype': persona.archetype,
+            'personaArchetypeLabelVi': persona.archetype_label_vi,
+            'roleKind': persona.role_kind,
+            'catchphraseVi': persona.catchphrase_vi,
             'speechRegister': self.speech_register,
             'personaLogicVi': self.persona_logic_vi or self.speech_register,
             'starterPromptsVi': NPC_STARTER_PROMPTS_VI.get(self.npc_id, []),

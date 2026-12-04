@@ -84,6 +84,15 @@ from app.services.boss_arena_service import (
     create_boss_encounter_bundle,
     list_unlocked_subject_bosses,
 )
+from app.services.npc_persona_engine import (
+    PlayerPersonaContext,
+    build_contextual_opening_line,
+    get_persona_profile,
+)
+from app.services.rpg_battle_arena_service import (
+    RPG_BATTLE_HUB,
+    RpgArenaError,
+)
 from app.services.speech_service import reserve_speech, synthesize_reply
 from app.schemas import (
     AlarmUpsertRequest,
@@ -95,6 +104,16 @@ from app.schemas import (
     ExamGradeSheetRequest,
     LearningAttemptRecordRequest,
     MorningDeckPrepareRequest,
+    PersonaGreetingRequest,
+    RaidAnswerRequest,
+    RaidJoinRequest,
+    RaidReadyRequest,
+    RaidRoomCreateRequest,
+    RaidStartRequest,
+    TeamPvpAnswerRequest,
+    TeamPvpCreateRequest,
+    TeamPvpJoinRequest,
+    TeamPvpStartRequest,
     ConsentUpdateRequest,
     DailyReportSubmitRequest,
     FriendRequestCreate,
@@ -3306,6 +3325,7 @@ def create_v1_router(
         payload: CafeNpcAskRequest,
         principal: AuthenticatedPrincipal = Depends(get_current_user),
         settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
     ) -> dict[str, Any]:
         npc = get_cafe_npc(payload.npc_id)
         if npc is None:
@@ -3317,6 +3337,22 @@ def create_v1_router(
         gemini = _get_gemini(settings)
         grade_level = (payload.grade_level or principal.user.grade_band or 'Lớp 11').strip()
         clipped_turns = [t.model_dump(by_alias=True) for t in payload.recent_turns[-3:]]
+
+        # Tự động kết hợp ngữ cảnh chiến đấu / chuỗi học từ server + client gửi lên
+        server_mem = RPG_BATTLE_HUB.get_user_persona_memory(principal.user.id)
+        db_streak = compute_user_streak_days(db, principal.user, datetime.now(timezone.utc).date())
+        merged_ctx_dict: dict[str, Any] = {
+            **server_mem,
+            'studyStreakDays': db_streak,
+        }
+        if payload.player_context is not None:
+            client_ctx = payload.player_context.model_dump(by_alias=True)
+            for k, v in client_ctx.items():
+                if v not in (None, 0, '') or k not in merged_ctx_dict:
+                    merged_ctx_dict[k] = v
+        persona_ctx = PlayerPersonaContext.from_dict(merged_ctx_dict)
+        ctx_meta = build_contextual_opening_line(npc.npc_id, persona_ctx)
+
         result = await gemini.ask_cafe_npc(
             npc=npc,
             grade_level=grade_level,
@@ -3324,6 +3360,7 @@ def create_v1_router(
             question_text=payload.question_text,
             recent_turns=clipped_turns,
             image_base64=payload.image_base64,
+            player_context=persona_ctx,
         )
         audio_wav_b64: str | None = None
         tts_model: str | None = None
@@ -3342,6 +3379,9 @@ def create_v1_router(
             'npcId': result.npc_id,
             'npcName': result.npc_name,
             'subjectCode': result.subject_code,
+            'personaArchetype': ctx_meta['archetype'],
+            'personaArchetypeLabelVi': ctx_meta['archetypeLabelVi'],
+            'contextState': ctx_meta['contextState'],
             'replyTextVi': result.reply_text_vi,
             'replyVi': result.reply_text_vi,
             'vietsubLines': result.vietsub_lines,
@@ -3355,6 +3395,25 @@ def create_v1_router(
             'modelVersion': result.model_version,
             'isFallback': result.is_fallback,
         }
+
+    @router.post('/cafe/npc/persona-greeting')
+    def post_cafe_npc_persona_greeting(
+        payload: PersonaGreetingRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        server_mem = RPG_BATTLE_HUB.get_user_persona_memory(principal.user.id)
+        merged: dict[str, Any] = {
+            **server_mem,
+            'studyStreakDays': compute_user_streak_days(db, principal.user, datetime.now(timezone.utc).date()),
+        }
+        if payload.player_context is not None:
+            for k, v in payload.player_context.model_dump(by_alias=True).items():
+                if v not in (None, 0, '') or k not in merged:
+                    merged[k] = v
+        ctx = PlayerPersonaContext.from_dict(merged)
+        data = build_contextual_opening_line(payload.actor_id, ctx)
+        return {'success': True, 'data': data, **data}
 
     @router.post('/cafe/npc/dynamic-lines')
     async def generate_cafe_npc_dynamic_lines_endpoint(
@@ -4019,5 +4078,217 @@ def create_v1_router(
         store = FirestoreBankStore(db, settings=settings)
         report = sweep_and_archive_easy_questions(store)
         return {'success': True, 'data': report, **report}
+
+    # -------------------- T138: 16-BIT RPG BOSS RAID (CO-OP 2–4 & SOLO) & TEAM PVP (1v1/2v2/3v3) --------------------
+
+    @router.post('/rpg/raids')
+    def post_create_raid_room(
+        payload: RaidRoomCreateRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        eff_lv = int(progress_level(int(getattr(principal.user, 'xp', 0) or 0)).get('level', 1))
+        try:
+            session = RPG_BATTLE_HUB.create_raid_room(
+                host_user_id=principal.user.id,
+                host_alias=principal.user.alias or 'Đội trưởng',
+                host_hero_id=payload.hero_id,
+                subject_code=payload.subject_code,
+                grade_level=payload.grade_level or principal.user.grade_band or 'Lớp 12',
+                boss_level=payload.boss_level,
+                player_level=eff_lv,
+                mode=payload.mode,
+                max_party_size=payload.max_party_size,
+                fill_ai_party_to=payload.fill_ai_party_to,
+            )
+            data = session.to_wire()
+            return {'success': True, 'data': data, **data}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.get('/rpg/raids/{raid_id_or_code}')
+    def get_raid_room_state(
+        raid_id_or_code: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        try:
+            session = RPG_BATTLE_HUB.get_raid(raid_id_or_code)
+            data = session.to_wire(include_solutions=session.status in {'VICTORY', 'DEFEAT'})
+            return {'success': True, 'data': data, **data}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/rpg/raids/{raid_id_or_code}/join')
+    def post_join_raid_room(
+        raid_id_or_code: str,
+        payload: RaidJoinRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        eff_lv = int(progress_level(int(getattr(principal.user, 'xp', 0) or 0)).get('level', 1))
+        try:
+            session = RPG_BATTLE_HUB.join_raid_room(
+                raid_id_or_code,
+                user_id=principal.user.id,
+                alias=principal.user.alias or 'Đồng đội',
+                hero_id=payload.hero_id,
+                player_level=eff_lv,
+            )
+            data = session.to_wire()
+            return {'success': True, 'data': data, **data}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/rpg/raids/{raid_id_or_code}/ready')
+    def post_ready_raid_room(
+        raid_id_or_code: str,
+        payload: RaidReadyRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        try:
+            session = RPG_BATTLE_HUB.set_raid_member_ready(
+                raid_id_or_code,
+                user_id=principal.user.id,
+                is_ready=payload.is_ready,
+            )
+            data = session.to_wire()
+            return {'success': True, 'data': data, **data}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/rpg/raids/{raid_id_or_code}/start')
+    def post_start_raid_battle(
+        raid_id_or_code: str,
+        payload: RaidStartRequest | None = None,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        try:
+            session = RPG_BATTLE_HUB.start_raid_battle(
+                raid_id_or_code,
+                user_id=principal.user.id,
+                store=store,
+                prefer_live_gemini=(payload.prefer_live_gemini if payload else None),
+                settings=settings,
+            )
+            data = session.to_wire()
+            return {'success': True, 'data': data, **data}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/rpg/raids/{raid_id_or_code}/answer')
+    def post_submit_raid_answer(
+        raid_id_or_code: str,
+        payload: RaidAnswerRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        try:
+            result = RPG_BATTLE_HUB.submit_raid_answer(
+                raid_id_or_code,
+                user_id=principal.user.id,
+                question_index=payload.question_index,
+                selected_index=payload.selected_index,
+                tf_choices=payload.tf_choices,
+                short_answer_text=payload.short_answer_text,
+                elapsed_ms=payload.elapsed_ms,
+                use_ultimate=payload.use_ultimate,
+            )
+            return {'success': True, 'data': result, **result}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/rpg/team-pvp/matches')
+    def post_create_team_pvp_match(
+        payload: TeamPvpCreateRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        try:
+            session = RPG_BATTLE_HUB.create_team_pvp_match(
+                host_user_id=principal.user.id,
+                host_alias=principal.user.alias or 'Đội trưởng',
+                host_hero_id=payload.hero_id,
+                format_mode=payload.format_mode,
+                subject_code=payload.subject_code,
+                grade_level=payload.grade_level or principal.user.grade_band or 'Lớp 12',
+                auto_fill_bots=payload.auto_fill_bots,
+            )
+            data = session.to_wire()
+            return {'success': True, 'data': data, **data}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.get('/rpg/team-pvp/matches/{match_id_or_code}')
+    def get_team_pvp_match_state(
+        match_id_or_code: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        try:
+            session = RPG_BATTLE_HUB.get_team_pvp_match(match_id_or_code)
+            data = session.to_wire()
+            return {'success': True, 'data': data, **data}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/rpg/team-pvp/matches/{match_id_or_code}/join')
+    def post_join_team_pvp_match(
+        match_id_or_code: str,
+        payload: TeamPvpJoinRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        try:
+            session = RPG_BATTLE_HUB.join_team_pvp_match(
+                match_id_or_code,
+                user_id=principal.user.id,
+                alias=principal.user.alias or 'Đấu thủ',
+                hero_id=payload.hero_id,
+                preferred_team=payload.preferred_team,
+                is_ready=payload.is_ready,
+            )
+            data = session.to_wire()
+            return {'success': True, 'data': data, **data}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/rpg/team-pvp/matches/{match_id_or_code}/start')
+    def post_start_team_pvp_match(
+        match_id_or_code: str,
+        payload: TeamPvpStartRequest | None = None,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        try:
+            session = RPG_BATTLE_HUB.start_team_pvp_match(
+                match_id_or_code,
+                user_id=principal.user.id,
+                store=store,
+                prefer_live_gemini=(payload.prefer_live_gemini if payload else None),
+                settings=settings,
+            )
+            data = session.to_wire()
+            return {'success': True, 'data': data, **data}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/rpg/team-pvp/matches/{match_id_or_code}/submit')
+    def post_submit_team_pvp_answer(
+        match_id_or_code: str,
+        payload: TeamPvpAnswerRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        try:
+            result = RPG_BATTLE_HUB.submit_team_pvp_answer(
+                match_id_or_code,
+                user_id=principal.user.id,
+                question_index=payload.question_index,
+                selected_index=payload.selected_index,
+                tf_choices=payload.tf_choices,
+                short_answer_text=payload.short_answer_text,
+                elapsed_ms=payload.elapsed_ms,
+            )
+            return {'success': True, 'data': result, **result}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
 
     return router

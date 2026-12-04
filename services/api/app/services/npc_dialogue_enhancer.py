@@ -4,6 +4,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.services.cafe_npc_catalog import CafeNpcSpec
+from app.services.npc_persona_engine import (
+    CONTEXT_DEFAULT,
+    PlayerPersonaContext,
+    build_contextual_opening_line,
+)
 
 
 @dataclass(frozen=True)
@@ -535,18 +540,30 @@ def build_smart_npc_reply(
     grade_level: str,
     subject_code: str | None,
     recent_turns: list[dict[str, str]] | None = None,
+    player_context: PlayerPersonaContext | None = None,
 ) -> EnhancedNpcTurn:
-    """Sinh câu trả lời thông minh, đúng tính cách NPC và khớp chuyên đề THPT/tâm lý học sinh."""
+    """Sinh câu trả lời thông minh, đúng tính cách NPC và khớp chuyên đề THPT/ngữ cảnh động của người học."""
 
     clean_q = (question_text or '').strip()
     lower_q = clean_q.lower()
     turns = recent_turns or []
     voice = _PERSONA_VOICE.get(npc.npc_id, _PERSONA_VOICE['thay-kien-toan'])
+    ctx_opening = build_contextual_opening_line(npc.npc_id, player_context)
+    has_special_ctx = ctx_opening['contextState'] != CONTEXT_DEFAULT
+    dynamic_lead = f'{ctx_opening["openingLineVi"]} ' if has_special_ctx else ''
 
     # 1. Xử lý chào hỏi / bắt chuyện tự nhiên
     if clean_q in {'', 'chào', 'hello', 'hi', 'xin chào', 'ê', 'alo'} or (
         len(clean_q) <= 18 and any(w in lower_q for w in ('chào ', 'hello', 'xin chào', 'đang làm gì'))
     ):
+        if has_special_ctx:
+            reply = f"{ctx_opening['openingLineVi']} Hôm nay ở chương trình {grade_level} có dạng bài nào cần gỡ không?"
+            return EnhancedNpcTurn(
+                reply_text_vi=reply[:310],
+                follow_up_hint_vi=voice['follow'],
+                expression=ctx_opening['expression'],
+                gesture=ctx_opening['gesture'],
+            )
         greet_pool = AMBIENT_CAFE_LINES_BY_NPC.get(npc.npc_id, {}).get('cafe_greeting') or [npc.fallback_greeting_vi]
         reply = f"{voice['greet']} {greet_pool[0]} Hôm nay ở chương trình {grade_level} có dạng bài nào làm khó bạn không?"
         return EnhancedNpcTurn(
@@ -562,13 +579,13 @@ def build_smart_npc_reply(
             is_mood = expr == 'happy' and gest in {'cheer', 'wave_hi'} and any(
                 m in lower_q for m in ('buồn ngủ', 'mệt', 'nản', 'áp lực', 'stress')
             )
-            prefix = voice['encourage'] if is_mood else voice['greet']
+            prefix = dynamic_lead.strip() if has_special_ctx else (voice['encourage'] if is_mood else voice['greet'])
             reply = f'{prefix} {core_guidance}'
             return EnhancedNpcTurn(
-                reply_text_vi=reply[:295],
+                reply_text_vi=reply[:320],
                 follow_up_hint_vi=follow_up[:140],
-                expression=expr,
-                gesture=gest,
+                expression=ctx_opening['expression'] if has_special_ctx else expr,
+                gesture=ctx_opening['gesture'] if has_special_ctx else gest,
             )
 
     # 3. Nếu học sinh đang gửi kết quả / hỏi bước tiếp theo trong mạch hội thoại nhiều lượt
@@ -612,13 +629,14 @@ def build_smart_npc_reply(
     }
     subj_key = (subject_code or npc.subject_code or 'TOAN').strip().upper()
     method_vi = per_subject_method.get(subj_key, per_subject_method['TOAN'])
+    lead_txt = dynamic_lead.strip() if has_special_ctx else voice['greet']
     reply = (
-        f'{voice["greet"]} Với câu hỏi "{snippet}" ({grade_level}), '
+        f'{lead_txt} Với câu hỏi "{snippet}" ({grade_level}), '
         f'chìa khóa gỡ nhanh nhất là {method_vi}. Đừng nhảy cóc bước đầu kẻo sập bẫy đề nhé!'
     )
     return EnhancedNpcTurn(
-        reply_text_vi=reply[:295],
+        reply_text_vi=reply[:320],
         follow_up_hint_vi=voice['follow'],
-        expression=npc.default_expression,
-        gesture='talk',
+        expression=ctx_opening['expression'] if has_special_ctx else npc.default_expression,
+        gesture=ctx_opening['gesture'] if has_special_ctx else 'talk',
     )

@@ -81,6 +81,24 @@ const CORE_9_BOSS_SUBJECTS: Array[String] = [
 	"TOAN", "VAT_LY", "HOA_HOC", "SINH_HOC", "NGU_VAN", "LICH_SU", "DIA_LY", "TIN_HOC", "TIENG_ANH"
 ]
 
+# --- T138: Hệ thống Tính cách NPC Sống Động (Persona Engine 4 Archetypes) ---
+const NPC_PERSONA_ARCHETYPES: Dictionary = {
+	"minh-barista": {"arch": "CHEERFUL_ENTHUSIAST", "label": "Vui vẻ nhiệt huyết · Chủ quán"},
+	"linh-ban-hoc": {"arch": "CHEERFUL_ENTHUSIAST", "label": "Vui vẻ nhiệt huyết · Bạn đồng hành"},
+	"ms-vy-anh": {"arch": "CHEERFUL_ENTHUSIAST", "label": "Vui vẻ nhiệt huyết · Cố vấn Anh"},
+	"chi-trang-hoa": {"arch": "CHEERFUL_ENTHUSIAST", "label": "Vui vẻ nhiệt huyết · Cố vấn Hóa"},
+	"bao-thach-thuc": {"arch": "GRUFF_WARMHEART", "label": "Bộc trực càu nhàu nhưng tốt bụng · Giao nhiệm vụ"},
+	"anh-hai-ly": {"arch": "GRUFF_WARMHEART", "label": "Bộc trực càu nhàu nhưng tốt bụng · Cố vấn Lý"},
+	"anh-khoa-it": {"arch": "GRUFF_WARMHEART", "label": "Bộc trực càu nhàu nhưng tốt bụng · Cố vấn Tin"},
+	"khoi-chuyen-sinh": {"arch": "CALM_SCHOLAR", "label": "Trầm tĩnh uyên bác · Gác Cổng Raid"},
+	"ong-hoa-ngu-van": {"arch": "CALM_SCHOLAR", "label": "Trầm tĩnh uyên bác · Cố vấn Văn"},
+	"bac-minh-su": {"arch": "CALM_SCHOLAR", "label": "Trầm tĩnh uyên bác · Cố vấn Sử"},
+	"anh-nam-sinh": {"arch": "CALM_SCHOLAR", "label": "Trầm tĩnh uyên bác · Cố vấn Sinh"},
+	"co-ha-dia": {"arch": "CALM_SCHOLAR", "label": "Trầm tĩnh uyên bác · Cố vấn Địa"},
+	"thay-kien-toan": {"arch": "STRICT_MASTER", "label": "Nghiêm khắc kiểu sư phụ · Đại sư Toán"},
+	"coach-an-dgnl": {"arch": "STRICT_MASTER", "label": "Nghiêm khắc kiểu sư phụ · Chiến lược gia"},
+}
+
 # Ngân hàng Đề Chuẩn THPT GDPT 2018 đủ 3 Phần rõ chữ (Phần I · Phần II Đúng/Sai a,b,c,d · Phần III Trả lời ngắn)
 # Bám sát tiến độ Tháng 12 (Vectơ không gian & Oxyz, Cảm ứng điện từ, Este phenol/Tinh bột, Phân từ hoàn thành)
 # Xóa bỏ hoàn toàn câu tiệm cận cơ bản 1 bước y = (2x - 1)/(x + 3)!
@@ -602,6 +620,32 @@ var burn_running: bool = false
 var burn_completed_unclaimed: bool = false
 var _sec_accum: float = 0.0
 var _js_callback_ref = null
+
+# --- T138: Trạng thái Persona Ngữ Cảnh Động, Tổ Đội Boss Raid 16-Bit (1..4) & Đấu Nhóm PvP (1v1/2v2/3v3) ---
+var combat_win_streak: int = 0
+var consecutive_wrong_answers: int = 0
+var days_inactive: int = 0
+var just_defeated_boss_level: int = 0
+var last_battle_result: String = ""
+
+var raid_mode: String = "coop" # solo | coop
+var raid_target_party_size: int = 3
+var raid_room_code: String = "RAID-8824"
+var raid_status: String = "LOBBY" # LOBBY | IN_BATTLE | VICTORY | DEFEAT
+var raid_boss_hp: int = 240
+var raid_boss_max_hp: int = 240
+var raid_party_combo: int = 0
+var raid_max_combo: int = 0
+var raid_members: Array[Dictionary] = []
+var raid_last_bark_vi: String = ""
+
+var team_pvp_format: String = "2v2" # 1v1 | 2v2 | 3v3
+var team_pvp_code: String = "PVP-4096"
+var team_pvp_status: String = "LOBBY" # LOBBY | IN_PROGRESS | FINISHED
+var team_alpha_members: Array[Dictionary] = []
+var team_omega_members: Array[Dictionary] = []
+var team_pvp_winner: String = ""
+var team_pvp_last_reward_vi: String = ""
 
 
 static func subject_label_vi(code: String) -> String:
@@ -1396,9 +1440,13 @@ func order_menu_item(item_id: String) -> bool:
 
 
 func award_boss_victory(stage: int) -> int:
-	var reward := 25
+	var reward := 25 + stage * 4
 	coins += reward
-	xp += 15
+	xp += 20 + stage * 5
+	just_defeated_boss_level = stage
+	last_battle_result = "victory"
+	combat_win_streak += 1
+	consecutive_wrong_answers = 0
 	stage_level = stage + 1
 	_post_online_wallet_earn("boss_victory", "group_match_%d_%d" % [stage, Time.get_unix_time_from_system()], 0)
 	emit_to_host("bossVictory", {
@@ -1408,6 +1456,398 @@ func award_boss_victory(stage: int) -> int:
 	})
 	state_updated.emit()
 	return reward
+
+
+# ==================== T138: PERSONA ENGINE, RAID PARTY 1..4 & TEAM PVP 1v1/2v2/3v3 ====================
+
+func get_npc_persona_badge_vi(slug: String) -> String:
+	var meta: Dictionary = NPC_PERSONA_ARCHETYPES.get(slug, {"label": "Cố vấn đồng hành"})
+	return str(meta.get("label", "Cố vấn đồng hành"))
+
+
+func get_player_persona_context_payload() -> Dictionary:
+	return {
+		"winStreak": maxi(combat_win_streak, streak),
+		"studyStreakDays": streak,
+		"consecutiveWrong": consecutive_wrong_answers,
+		"daysInactive": days_inactive,
+		"justDefeatedBossLevel": just_defeated_boss_level,
+		"activePartySize": maxi(1, raid_members.size()),
+		"lastBattleResult": last_battle_result if not last_battle_result.is_empty() else null,
+	}
+
+
+func get_npc_contextual_greeting(slug: String, fallback_default: String = "") -> String:
+	var meta: Dictionary = NPC_PERSONA_ARCHETYPES.get(slug, {"arch": "CHEERFUL_ENTHUSIAST"})
+	var arch: String = str(meta.get("arch", "CHEERFUL_ENTHUSIAST"))
+
+	if just_defeated_boss_level >= 1 or last_battle_result == "victory":
+		match arch:
+			"GRUFF_WARMHEART":
+				return "Hừ... hạ gục được Boss Cấp %d là cũng ra dáng cao thủ rồi đấy! Cầm cốc nước mát nghỉ tay chút đi, đừng có phổng mũi chủ quan ở ải kế nghe chưa!" % maxi(1, just_defeated_boss_level)
+			"CALM_SCHOLAR":
+				return "Một chiến thắng Cấp %d rất điềm tĩnh và sắc sảo. Khi nắm chắc quy luật cốt lõi, không thế trận nào làm khó được bạn." % maxi(1, just_defeated_boss_level)
+			"STRICT_MASTER":
+				return "Khá lắm! Vượt ải Boss Cấp %d bằng thực lực suy luận là điều thầy rất ghi nhận. Giữ vững kỷ luật này cho chương tiếp theo!" % maxi(1, just_defeated_boss_level)
+			_:
+				return "Đỉnh nóc kịch trần luôn bạn ơi! Vừa đánh bại Boss Cấp %d xong khí thế bừng bừng — mình khao trà đào ăn mừng chiến công ngay nhé!" % maxi(1, just_defeated_boss_level)
+
+	if consecutive_wrong_answers >= 2:
+		match arch:
+			"GRUFF_WARMHEART":
+				return "Hừ, hấp tấp cho lắm vào rồi sai liền %d câu thấy chưa?! Thôi đừng xị mặt ra đó, kéo ghế lại đây anh chỉ tận tay chỗ bẫy vừa vấp cho mà phục thù!" % consecutive_wrong_answers
+			"CALM_SCHOLAR":
+				return "Chệch nhịp %d câu liên tiếp chỉ là tấm gương chỉ đúng chỗ khái niệm cần bồi đắp. Lắng lòng một nhịp, ta gỡ lại từ dữ kiện gốc nhé." % consecutive_wrong_answers
+			"STRICT_MASTER":
+				return "Dừng bút lại ngay! Sai %d câu liền là do tâm đang vội mà điều kiện gốc chưa khóa chặt. Viết lại bước 1 thật chuẩn cùng thầy." % consecutive_wrong_answers
+			_:
+				return "Khoan buồn nha cậu! Vấp %d câu liền chỉ là não đang cần hít sâu 1 nhịp thôi — tụi mình chia nhỏ từng bước gỡ lại liền nè!" % consecutive_wrong_answers
+
+	if days_inactive >= 3:
+		match arch:
+			"GRUFF_WARMHEART":
+				return "Chậc, lặn mất tăm %d ngày tưởng quên đường tới quán rồi chứ! Vào đây, ly cà phê nóng pha sẵn rồi, khởi động nhẹ 1 bài lấy lại cảm giác đi!" % days_inactive
+			"CALM_SCHOLAR":
+				return "Sau %d ngày tạm nghỉ, tri thức như mặt hồ lặng — chỉ cần khơi đúng một câu hỏi trọng tâm là mạch nhớ sẽ chảy lại tự nhiên." % days_inactive
+			"STRICT_MASTER":
+				return "Vắng mặt %d ngày làm phản xạ chùng xuống đôi chút, nhưng biết quay lại rèn luyện hôm nay là đáng quý. Ngồi ngay ngắn vào bàn nào." % days_inactive
+			_:
+				return "Ôi mừng bạn quay lại quán sau %d ngày! Ghế quen cạnh cửa sổ mình vẫn giữ sạch chờ bạn nè, khởi động vui vẻ nha!" % days_inactive
+
+	var eff_streak: int = maxi(combat_win_streak, streak)
+	if eff_streak >= 3:
+		match arch:
+			"GRUFF_WARMHEART":
+				return "Chà, thắng thông %d lượt liên tiếp rồi cơ đấy! Giỏi thì giữ vững cái đầu lạnh đó trước bẫy đơn vị của đề QĐ 764 tiếp theo xem!" % eff_streak
+			"CALM_SCHOLAR":
+				return "Mạch %d lượt chuẩn xác liên tiếp cho thấy tư duy hệ thống của bạn đã vào guồng rất đẹp." % eff_streak
+			"STRICT_MASTER":
+				return "Chuỗi %d lượt chính xác là đáng khen, nhưng bậc cao thủ càng thắng dài càng phải cẩn trọng từng dấu biến đổi." % eff_streak
+			_:
+				return "Chuỗi thắng %d lượt cháy rực rỡ luôn bạn ơi! Đà này vào Sân Boss là nổ Crit liên hoàn chắc luôn!" % eff_streak
+
+	return fallback_default
+
+
+func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String) -> void:
+	raid_mode = "solo" if mode_str == "solo" else "coop"
+	raid_target_party_size = 1 if raid_mode == "solo" else clampi(party_size, 2, 4)
+	active_boss_subject = subject_code.strip_edges().to_upper()
+	if not SUBJECT_BOSS_ROSTER.has(active_boss_subject):
+		active_boss_subject = "TOAN"
+	raid_room_code = "RAID-%04d" % (1000 + ( abs(active_boss_subject.hash() + stage_level * 137) % 8999 ))
+	raid_status = "LOBBY"
+	raid_party_combo = 0
+	raid_max_combo = 0
+
+	var base_hp: int = 130 + (stage_level - 1) * 32
+	var party_mult: float = 1.0 if raid_mode == "solo" else (1.5 if raid_target_party_size == 2 else (1.9 if raid_target_party_size == 3 else 2.25))
+	raid_boss_max_hp = int(round(base_hp * party_mult))
+	raid_boss_hp = raid_boss_max_hp
+
+	var bspec: Dictionary = get_boss_for_subject(active_boss_subject)
+	raid_last_bark_vi = "%s: \"Muốn vượt ải Cấp %d môn %s thì hãy điểm danh Tổ đội và chứng minh tốc độ giải đề QĐ 764!\"" % [
+		str(bspec.get("name", "Boss THPT")),
+		stage_level,
+		subject_label_vi(active_boss_subject),
+	]
+
+	raid_members.clear()
+	raid_members.append({
+		"alias": player_alias,
+		"hero_id": hero_id,
+		"role": "Kiếm Sư Tốc Độ (Đội trưởng)",
+		"hp": 100,
+		"max_hp": 100,
+		"mp": 40,
+		"max_mp": 100,
+		"atk": 42 + stage_level * 3,
+		"is_ready": raid_mode == "solo",
+		"is_bot": false,
+		"total_damage": 0,
+	})
+
+	var preset_allies: Array[Dictionary] = [
+		{"alias": "Gia Huy", "hero_id": "gia-huy", "role": "Hộ Vệ Giáp Sắt", "hp": 115, "atk": 32},
+		{"alias": "Linh Bạn Học", "hero_id": "linh-ban-hoc", "role": "Pháp Sư Giải Đề", "hp": 95, "atk": 38},
+		{"alias": "Minh Khôi", "hero_id": "khoi-chuyen-sinh", "role": "Chiến Thuật Gia", "hp": 105, "atk": 35},
+	]
+	for idx in range(raid_target_party_size - 1):
+		var p: Dictionary = preset_allies[idx % preset_allies.size()]
+		raid_members.append({
+			"alias": str(p["alias"]),
+			"hero_id": str(p["hero_id"]),
+			"role": str(p["role"]),
+			"hp": int(p["hp"]),
+			"max_hp": int(p["hp"]),
+			"mp": 35,
+			"max_mp": 100,
+			"atk": int(p["atk"]) + stage_level * 2,
+			"is_ready": true,
+			"is_bot": true,
+			"total_damage": 0,
+		})
+	state_updated.emit()
+
+
+func toggle_player_raid_ready() -> bool:
+	if raid_members.is_empty():
+		setup_raid_lobby("coop", 3, active_boss_subject)
+	raid_members[0]["is_ready"] = not bool(raid_members[0]["is_ready"])
+	state_updated.emit()
+	return bool(raid_members[0]["is_ready"])
+
+
+func can_start_raid_battle() -> bool:
+	if raid_members.is_empty():
+		return false
+	for m in raid_members:
+		if not bool(m.get("is_ready", false)):
+			return false
+	return true
+
+
+func start_raid_battle() -> bool:
+	if not can_start_raid_battle():
+		return false
+	raid_status = "IN_BATTLE"
+	raid_party_combo = 0
+	raid_boss_hp = raid_boss_max_hp
+	var bspec: Dictionary = get_boss_for_subject(active_boss_subject)
+	raid_last_bark_vi = "%s xuất hiện! Giải đúng & nhanh (<=18s) để nổ Đòn Chí Mạng CRIT 1.5x, tích 100 MP mở Tuyệt Kỹ Tổ Đội!" % str(bspec.get("name", "Boss THPT"))
+	state_updated.emit()
+	return true
+
+
+func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: int, use_ultimate: bool = false) -> Dictionary:
+	if raid_members.is_empty():
+		setup_raid_lobby("solo", 1, active_boss_subject)
+		raid_status = "IN_BATTLE"
+
+	var leader: Dictionary = raid_members[0]
+	var bspec: Dictionary = get_boss_for_subject(active_boss_subject)
+	var is_crit: bool = false
+	var did_ult: bool = false
+	var total_dmg: int = 0
+	var counter_dmg: int = 0
+
+	if is_correct:
+		raid_party_combo += 1
+		raid_max_combo = maxi(raid_max_combo, raid_party_combo)
+		combat_win_streak += 1
+		consecutive_wrong_answers = 0
+		is_crit = (elapsed_ms <= 18000 and accuracy_pts >= 100)
+
+		if use_ultimate and int(leader["mp"]) >= 100:
+			did_ult = true
+			leader["mp"] = 0
+			for m in raid_members:
+				if int(m["hp"]) > 0:
+					m["hp"] = mini(int(m["max_hp"]), int(m["hp"]) + 12)
+		else:
+			leader["mp"] = mini(100, int(leader["mp"]) + (35 if is_crit else 30))
+
+		var crit_mult: float = 1.5 if is_crit else 1.0
+		var ult_mult: float = 2.0 if did_ult else 1.0
+		var combo_mult: float = 1.0 + float(mini(raid_party_combo - 1, 8)) * 0.14
+		var player_hit: int = int(round(float(leader["atk"]) * crit_mult * ult_mult * combo_mult))
+		var ally_chain: int = 0
+		for i in range(1, raid_members.size()):
+			var ally: Dictionary = raid_members[i]
+			if int(ally["hp"]) > 0:
+				var c_hit: int = int(round(float(ally["atk"]) * 0.45))
+				ally["total_damage"] = int(ally["total_damage"]) + c_hit
+				ally["mp"] = mini(100, int(ally["mp"]) + 20)
+				ally_chain += c_hit
+
+		total_dmg = player_hit + ally_chain
+		leader["total_damage"] = int(leader["total_damage"]) + player_hit
+		raid_boss_hp = maxi(0, raid_boss_hp - total_dmg)
+
+		if raid_boss_hp <= 0:
+			raid_status = "VICTORY"
+			raid_last_bark_vi = "%s: \"Khá lắm! Tư duy và tốc độ phối hợp của tổ đội thật đáng nể — phần thưởng thuộc về các ngươi!\"" % str(bspec.get("name", "Boss"))
+		elif is_crit or did_ult:
+			raid_last_bark_vi = "%s: \"Gừ!! Đòn %s vừa rồi xuyên thủng giáp phòng ngự của ta rồi!\"" % [
+				str(bspec.get("name", "Boss")),
+				"TUYỆT KỸ TỔ ĐỘI 2.0x" if did_ult else "CHÍ MẠNG CRIT 1.5x",
+			]
+		else:
+			raid_last_bark_vi = "Tổ đội liên kích chuẩn xác (-%d HP Boss · Chuỗi Combo x%d)!" % [total_dmg, raid_party_combo]
+	else:
+		var lost_combo: int = raid_party_combo
+		raid_party_combo = 0
+		combat_win_streak = 0
+		consecutive_wrong_answers += 1
+		counter_dmg = 16 + stage_level * 3
+		for m in raid_members:
+			m["hp"] = maxi(0, int(m["hp"]) - counter_dmg)
+		raid_last_bark_vi = "%s phản đòn! Lộ sơ hở kiến thức -> Gãy chuỗi Combo x%d & trừ -%d HP toàn đội!" % [
+			str(bspec.get("name", "Boss")),
+			lost_combo,
+			counter_dmg,
+		]
+		var all_down: bool = true
+		for m in raid_members:
+			if int(m["hp"]) > 0:
+				all_down = false
+				break
+		if all_down:
+			raid_status = "DEFEAT"
+			last_battle_result = "defeat"
+
+	state_updated.emit()
+	return {
+		"is_correct": is_correct,
+		"is_crit": is_crit,
+		"is_ultimate": did_ult,
+		"total_damage": total_dmg,
+		"counter_damage": counter_dmg,
+		"combo": raid_party_combo,
+		"boss_hp": raid_boss_hp,
+		"boss_max_hp": raid_boss_max_hp,
+		"raid_status": raid_status,
+		"bark_vi": raid_last_bark_vi,
+	}
+
+
+func setup_team_pvp_lobby(fmt: String, subject_code: String) -> void:
+	team_pvp_format = fmt if fmt in ["1v1", "2v2", "3v3"] else "2v2"
+	var t_size: int = int(team_pvp_format.substr(0, 1))
+	burn_subject = subject_code.strip_edges().to_upper()
+	if not SUBJECT_BOSS_ROSTER.has(burn_subject):
+		burn_subject = "TOAN"
+	team_pvp_code = "PVP-%04d" % (1000 + (abs(burn_subject.hash() + t_size * 313) % 8999))
+	team_pvp_status = "LOBBY"
+	team_pvp_winner = ""
+	team_pvp_last_reward_vi = ""
+
+	team_alpha_members = [{
+		"alias": player_alias,
+		"hero_id": hero_id,
+		"accuracy_pts": 0,
+		"speed_pts": 0,
+		"score": 0,
+		"is_ready": true,
+		"is_bot": false,
+	}]
+	var alpha_pool: Array[String] = ["Gia Huy", "Minh Khôi"]
+	for i in range(t_size - 1):
+		team_alpha_members.append({
+			"alias": alpha_pool[i % alpha_pool.size()],
+			"hero_id": "gia-huy",
+			"accuracy_pts": 0,
+			"speed_pts": 0,
+			"score": 0,
+			"is_ready": true,
+			"is_bot": true,
+		})
+
+	team_omega_members.clear()
+	var omega_pool: Array[String] = ["Bảo Trân", "Quốc Anh", "Thảo Vy"]
+	for j in range(t_size):
+		team_omega_members.append({
+			"alias": omega_pool[j % omega_pool.size()],
+			"hero_id": "linh-ban-hoc",
+			"accuracy_pts": 0,
+			"speed_pts": 0,
+			"score": 0,
+			"is_ready": true,
+			"is_bot": true,
+		})
+	state_updated.emit()
+
+
+func start_team_pvp_race() -> void:
+	if team_alpha_members.is_empty() or team_omega_members.is_empty():
+		setup_team_pvp_lobby(team_pvp_format, burn_subject)
+	team_pvp_status = "IN_PROGRESS"
+	for m in team_alpha_members:
+		m["accuracy_pts"] = 0
+		m["speed_pts"] = 0
+		m["score"] = 0
+	for m in team_omega_members:
+		m["accuracy_pts"] = 0
+		m["speed_pts"] = 0
+		m["score"] = 0
+	state_updated.emit()
+
+
+func record_team_pvp_turn(q_idx: int, is_correct: bool, acc_pts: int, elapsed_ms: int) -> Dictionary:
+	if team_alpha_members.is_empty() or team_omega_members.is_empty():
+		setup_team_pvp_lobby(team_pvp_format, burn_subject)
+		team_pvp_status = "IN_PROGRESS"
+
+	var spd_pts: int = maxi(6, int(round(40.0 * maxf(0.0, 1.0 - float(elapsed_ms) / 45000.0)))) if acc_pts >= 50 else 0
+	team_alpha_members[0]["accuracy_pts"] = int(team_alpha_members[0]["accuracy_pts"]) + acc_pts
+	team_alpha_members[0]["speed_pts"] = int(team_alpha_members[0]["speed_pts"]) + spd_pts
+	team_alpha_members[0]["score"] = int(team_alpha_members[0]["score"]) + acc_pts + spd_pts
+
+	# Đồng đội Alpha & đối thủ Omega cùng giải đúng bộ đề chung ở nhịp thời gian thực
+	var seed_base: int = abs((team_pvp_code + str(q_idx)).hash())
+	for i in range(1, team_alpha_members.size()):
+		var a_hit: bool = ((seed_base + i) % 4) != 0
+		var a_gain: int = (100 + 22) if a_hit else 0
+		team_alpha_members[i]["score"] = int(team_alpha_members[i]["score"]) + a_gain
+	for j in range(team_omega_members.size()):
+		var o_hit: bool = ((seed_base + j + 1) % 3) != 0
+		var o_gain: int = (100 + 18) if o_hit else 0
+		team_omega_members[j]["score"] = int(team_omega_members[j]["score"]) + o_gain
+
+	state_updated.emit()
+	return get_team_pvp_scoreboard()
+
+
+func get_team_pvp_scoreboard() -> Dictionary:
+	var a_total: int = 0
+	for m in team_alpha_members:
+		a_total += int(m.get("score", 0))
+	var o_total: int = 0
+	for m in team_omega_members:
+		o_total += int(m.get("score", 0))
+	return {
+		"format": team_pvp_format,
+		"code": team_pvp_code,
+		"alpha_score": a_total,
+		"omega_score": o_total,
+		"alpha_count": team_alpha_members.size(),
+		"omega_count": team_omega_members.size(),
+	}
+
+
+func finalize_team_pvp_result() -> Dictionary:
+	var sb: Dictionary = get_team_pvp_scoreboard()
+	var a_sc: int = int(sb["alpha_score"])
+	var o_sc: int = int(sb["omega_score"])
+	team_pvp_status = "FINISHED"
+	var won: bool = a_sc >= o_sc
+	team_pvp_winner = "ALPHA" if won else "OMEGA"
+	var reward_coins: int = 32 if won else 16
+	var reward_xp: int = 55 if won else 25
+	var item_vi: String = "Huy Hiệu Đồng Đội 16-Bit & Trà Đào Hồi Sức" if won else "Kẹo Bạc Hà Tỉnh Táo"
+	coins += reward_coins
+	xp += reward_xp
+	if won:
+		combat_win_streak += 1
+		last_battle_result = "pvp_win"
+	team_pvp_last_reward_vi = "ĐỘI THẮNG: %s (%d vs %d điểm) · Thưởng đội của bạn: +%d EXP, +%d Xu & [%s]!" % [
+		"ĐỘI ĐỎ · ALPHA" if won else "ĐỘI XANH · OMEGA",
+		a_sc,
+		o_sc,
+		reward_xp,
+		reward_coins,
+		item_vi,
+	]
+	state_updated.emit()
+	return {
+		"winner": team_pvp_winner,
+		"alpha_score": a_sc,
+		"omega_score": o_sc,
+		"reward_coins": reward_coins,
+		"reward_xp": reward_xp,
+		"reward_item_vi": item_vi,
+		"summary_vi": team_pvp_last_reward_vi,
+	}
 
 
 func set_hero(next_hero_id: String) -> void:
