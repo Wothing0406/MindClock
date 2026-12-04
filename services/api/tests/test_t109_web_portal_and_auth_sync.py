@@ -101,6 +101,31 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
             badge_res = client.get(f'/cafe-assets/badges/{badge_slug}.png')
             assert badge_res.status_code == 200 and len(badge_res.content) > 2000
 
+        for char_slug in [
+            'ms-vy-anh',
+            'chi-trang-hoa',
+            'anh-nam-sinh',
+            'bac-minh-su',
+            'co-ha-dia',
+            'coach-an-dgnl',
+            'khoi-chuyen-sinh',
+            'bao-thach-thuc',
+        ]:
+            for pose in ['idle-0', 'walk-1', 'sit-0', 'cast-0', 'cheer-1']:
+                c_res = client.get(f'/cafe-assets/characters/{char_slug}/{pose}.png')
+                assert c_res.status_code == 200 and len(c_res.content) > 2000
+
+        for fx_slug in [
+            'slash_teal',
+            'counter_amber',
+            'heal_emerald',
+            'victory_burst',
+            'focus_halo',
+            'walk_dust',
+        ]:
+            fx_res = client.get(f'/cafe-assets/fx/{fx_slug}/fx-1.png')
+            assert fx_res.status_code == 200 and len(fx_res.content) > 2000
+
         for ui_slug in [
             'menu-order-board-frame',
             'dialogue-box-frame',
@@ -182,8 +207,9 @@ def test_t109_web_portal_serves_rockstar_ui_and_assets_safely(tmp_path: Path) ->
         assert home.headers.get('x-frame-options') == 'DENY'
         assert 'content-security-policy' in home.headers
         assert "script-src 'self'" in home.headers['content-security-policy']
-        assert '/web/portal.css?v=t120' in home.text
-        assert '/web/portal.js?v=t120' in home.text
+        assert '/web/portal.css?v=t121' in home.text
+        assert '/web/portal.js?v=t121' in home.text
+        assert 'playFxBurst' in js.text
         for t120_id in [
             'hud-stage',
             'stage-boot-overlay',

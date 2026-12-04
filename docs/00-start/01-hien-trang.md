@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 04/12/2026 — T121: Hoàn thiện Đủ 19 Nhân vật 16-frame & Bộ 24 Hiệu ứng Nhân vật FX Rõ nét
+
+- **Hoàn thiện 100% 8 Nhân vật 16-frame còn thiếu ([`slice_t121_sprites_and_fx.py`](../../scripts/slice_t121_sprites_and_fx.py), `app/assets/cafe_v2/characters/`):**
+  - Sinh và tách nền RGBA (`112x112` căn chân đồng tâm) nâng cấp toàn bộ 8 nhân vật trước đây chỉ có 1 placeholder `~600B` lên đủ **16 frame thật** (`idle-0..3`, `walk-0..3`, `sit-0..1`, `talk-0..1`, `cast-0..1`, `cheer-0..1`, nhỏ nhất `4,729B`): `ms-vy-anh`, `chi-trang-hoa`, `anh-nam-sinh`, `bac-minh-su`, `co-ha-dia`, `coach-an-dgnl`, `khoi-chuyen-sinh`, `bao-thach-thuc`. Đủ `19/19` thư mục nhân vật/boss đạt chuẩn 16+ frame thật.
+- **Bộ 24 Hiệu ứng Nhân vật & Chiến đấu FX (`app/assets/cafe_v2/fx/`, `4KB–29KB` RGBA):**
+  - Tạo mới 6 chuỗi × 4 frame = `24` PNG RGBA phát sáng sạch nền đen: `slash_teal`, `counter_amber`, `heal_emerald`, `victory_burst`, `focus_halo`, `walk_dust` (đồng bộ nâng cấp stub `126–233B` trong `assets/cafe_v2/fx/runtime/`).
+- **Tích hợp Animation & FX ([`portal.js`](../../services/api/app/web/portal.js), [`cafe_playable_roster.dart`](../../app/lib/domain/cafe/cafe_playable_roster.dart), [`pubspec.yaml`](../../app/pubspec.yaml)):**
+  - Web Canvas phát animation `idle-0..3`/`sit-0..1`/`cast-0..1`/`cheer-0..1` cho cả người chơi, NPC và Boss; chạy `playFxBurst` hiển thị sprite FX khi đánh Boss (`slash_teal`), phản đòn (`counter_amber`), uống nước/buff (`heal_emerald`), vượt ải (`victory_burst`), ngồi học (`focus_halo`) và bước chân (`walk_dust`); gắn đúng 8 cố vấn môn mới (`ms-vy-anh`, `chi-trang-hoa`, `anh-nam-sinh`, `bac-minh-su`, `co-ha-dia`, `coach-an-dgnl`) vào `SUBJECT_BOSS_POOLS` và `CafePlayableRoster.mentorForSubject`.
+- **Kết quả kiểm chứng (`04/12/2026`):** `pytest -q` (`13 passed`), `flutter analyze --no-pub` (`0 issues`), `flutter test --no-pub` trên 14 suite (`45/45 PASS`), rebuild Docker `api-api-1` & verify live **`https://api.ieltsoasis.site`** (**`LIVE_T121_OK (66 URLs verified)`**).
+
 ## Cập nhật 04/12/2026 — T120: Khung Chiến thắng/Vượt ải, Random Boss theo Môn-NPC & Luồng Khởi động / Loading Vào Trận
 
 - **Bộ 4 Khung Kết quả & Huy hiệu VS (`app/assets/cafe_v2/ui/`, `83KB–214KB` RGBA):** Bổ sung [`victory-banner-frame.png`](../../app/assets/cafe_v2/ui/victory-banner-frame.png), [`stage-clear-frame.png`](../../app/assets/cafe_v2/ui/stage-clear-frame.png), [`defeat-banner-frame.png`](../../app/assets/cafe_v2/ui/defeat-banner-frame.png) và [`match-vs-crest.png`](../../app/assets/cafe_v2/ui/match-vs-crest.png) tách từ [`slice_t119_cafe_assets.py`](../../scripts/slice_t119_cafe_assets.py). *(Ghi chú kiến trúc theo `AGENTS.md §1, §5`: MindClock chạy trên Flutter Canvas + HTML5 2D Canvas, không nhúng runtime Unity ngoài chuẩn; các màn Boot Preloader, VS Loading và Vượt ải chuẩn game được cài đặt trực tiếp trên 2 engine hiện có.)*

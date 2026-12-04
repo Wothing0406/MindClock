@@ -42,13 +42,34 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('T105 — Lobby Chọn 6 Nhân Vật, Asset cafe_v2 & Hiệu ứng Chiêu thức', () {
-    test('TC-01: Asset cafe_v2 runtime tồn tại đủ 19 nhân vật/boss, 5 map, 32 item, 8 ui frame, 6 badge thật', () {
+    test('TC-01: Asset cafe_v2 runtime tồn tại đủ 19 nhân vật/boss (16+ frame thật), 5 map, 32 item, 8 ui frame, 6 fx & 6 badge thật', () {
       for (final CafePlayableCharacter c in CafePlayableRoster.playableCharacters) {
         expect(File(c.portraitAssetPath).existsSync(), isTrue, reason: c.id);
         expect(File(c.castAssetPath).existsSync(), isTrue, reason: c.id);
       }
       for (final CafeBossSpec b in CafePlayableRoster.academicBosses) {
         expect(File(b.portraitAssetPath).existsSync(), isTrue, reason: b.id);
+      }
+      for (final Directory charDir in Directory('assets/cafe_v2/characters').listSync().whereType<Directory>()) {
+        final List<FileSystemEntity> frames = charDir.listSync().where((FileSystemEntity e) => e.path.endsWith('.png')).toList();
+        expect(frames.length, greaterThanOrEqualTo(16), reason: charDir.path);
+        for (final FileSystemEntity f in frames) {
+          expect(File(f.path).lengthSync(), greaterThan(2000), reason: f.path);
+        }
+      }
+      for (final String fxSlug in const <String>[
+        'slash_teal',
+        'counter_amber',
+        'heal_emerald',
+        'victory_burst',
+        'focus_halo',
+        'walk_dust',
+      ]) {
+        for (int i = 0; i < 4; i++) {
+          final File fxFile = File(CafePlayableRoster.fxFramePath(fxSlug, i));
+          expect(fxFile.existsSync(), isTrue, reason: fxFile.path);
+          expect(fxFile.lengthSync(), greaterThan(2000), reason: fxFile.path);
+        }
       }
       for (final String m in const <String>[
         'cafe-main',
@@ -78,6 +99,8 @@ void main() {
       expect(CafePlayableRoster.bossForSubject('VAT_LY').id, 'boss-phan-ung');
       expect(CafePlayableRoster.mentorForSubject('TOAN').id, 'thay-kien-toan');
       expect(CafePlayableRoster.mentorForSubject('NGU_VAN').id, 'ong-hoa-ngu-van');
+      expect(CafePlayableRoster.mentorForSubject('HOA_HOC').id, 'chi-trang-hoa');
+      expect(CafePlayableRoster.mentorForSubject('TIENG_ANH').id, 'ms-vy-anh');
 
       // Round-trip CafeGraphicsSettings hỗ trợ cả nhân vật mới ngoài an-nhien/gia-huy
       const CafeGraphicsSettings raw =

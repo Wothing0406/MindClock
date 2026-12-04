@@ -197,7 +197,7 @@
       ],
     },
     TIENG_ANH: {
-      mentor: { id: 'gia-huy', name: 'Gia Huy (IELTS/Anh)', role: 'Trọng tài Tiếng Anh THPT', greeting: 'Soi kỹ thì động từ, từ khóa câu điều kiện và collocation để đánh gục Boss Anh!' },
+      mentor: { id: 'ms-vy-anh', name: 'Ms. Vy (Tiếng Anh)', role: 'Trọng tài Tiếng Anh THPT', greeting: 'Soi kỹ thì động từ, từ khóa câu điều kiện và collocation để đánh gục Boss Anh!' },
       bosses: [
         { bossSpriteId: 'boss-ngu-phap', bossName: 'Pháp Sư Ngữ Pháp', skill: 'Bão Thì Quá Khứ', tip: 'Kiểm tra time marker và mệnh đề If loại 2/3.' },
         { bossSpriteId: 'boss-ngu-phap', bossName: 'Warden Đọc Hiểu', skill: 'Khóa Từ Đồng Nghĩa', tip: 'Quét ngữ cảnh quanh từ khóa thay vì dịch từng từ.' },
@@ -211,28 +211,28 @@
       ],
     },
     HOA_HOC: {
-      mentor: { id: 'linh-ban-hoc', name: 'Linh Bạn Học', role: 'Cố vấn Hóa · Sinh', greeting: 'Cân bằng hệ số phản ứng và bảo toàn electron/khối lượng thật chuẩn nhé!' },
+      mentor: { id: 'chi-trang-hoa', name: 'Chị Trang (Hóa)', role: 'Trọng tài Hóa Học THPT', greeting: 'Cân bằng hệ số phản ứng và bảo toàn electron/khối lượng thật chuẩn nhé!' },
       bosses: [
         { bossSpriteId: 'boss-phan-ung', bossName: 'Hạch Phản Ứng Hóa', skill: 'Nổ Tinh Thể Axit-Bazơ', tip: 'Tính nhanh số mol n = m / M trước khi viết tỉ lệ.' },
         { bossSpriteId: 'boss-phan-ung', bossName: 'Bậc Thầy Este - Kim Loại', skill: 'Mưa Xúc Tác', tip: 'Áp dụng bảo toàn khối lượng để rút gọn bước tính.' },
       ],
     },
     SINH_HOC: {
-      mentor: { id: 'linh-ban-hoc', name: 'Linh Bạn Học', role: 'Cố vấn Sinh Học THPT', greeting: 'Nắm vững nguyên tắc bổ sung A-T, G-X và quy luật Menđen để thắng Boss Sinh!' },
+      mentor: { id: 'anh-nam-sinh', name: 'Anh Nam (Sinh)', role: 'Trọng tài Sinh Học THPT', greeting: 'Nắm vững nguyên tắc bổ sung A-T, G-X và quy luật Menđen để thắng Boss Sinh!' },
       bosses: [
         { bossSpriteId: 'boss-phan-ung', bossName: 'Thực Thể Chuỗi ADN', skill: 'Xung Đột Biến Dị', tip: 'Đối chiếu A liên kết T (U với ARN), G liên kết X.' },
         { bossSpriteId: 'boss-ngu-phap', bossName: 'Vệ Thần Di Truyền', skill: 'Ma Trận Giao Tử', tip: 'Tách từng cặp tính trạng nhân lại theo xác suất.' },
       ],
     },
     LICH_SU: {
-      mentor: { id: 'ong-hoa-ngu-van', name: 'Ông Hòa (Sử · Văn)', role: 'Trọng tài Lịch Sử THPT', greeting: 'Gắn sự kiện với mốc năm và ý nghĩa lịch sử cốt lõi để phản công Boss Sử!' },
+      mentor: { id: 'bac-minh-su', name: 'Bác Minh (Sử)', role: 'Trọng tài Lịch Sử THPT', greeting: 'Gắn sự kiện với mốc năm và ý nghĩa lịch sử cốt lõi để phản công Boss Sử!' },
       bosses: [
         { bossSpriteId: 'boss-ngu-phap', bossName: 'Thủ Hộ Niên Biểu', skill: 'Dấu Ấn Cách Mạng', tip: 'Xác định đúng giai đoạn 1945, 1954 hay 1975 trước khi chọn.' },
         { bossSpriteId: 'boss-dao-ham', bossName: 'Kỵ Sĩ Sử Việt', skill: 'Khiên Sử Ký', tip: 'Loại trừ các sự kiện diễn ra ở giai đoạn khác.' },
       ],
     },
     DIA_LY: {
-      mentor: { id: 'an-nhien', name: 'An Nhiên (Địa · Tổng hợp)', role: 'Trọng tài Địa Lý THPT', greeting: 'Phân biệt gió mùa, vùng kinh tế trọng điểm và đọc nhanh số liệu Atlat nhé!' },
+      mentor: { id: 'co-ha-dia', name: 'Cô Hà (Địa)', role: 'Trọng tài Địa Lý THPT', greeting: 'Phân biệt gió mùa, vùng kinh tế trọng điểm và đọc nhanh số liệu Atlat nhé!' },
       bosses: [
         { bossSpriteId: 'boss-ngu-phap', bossName: 'Đế Chế Bản Đồ', skill: 'Lốc Xoáy Gió Mùa', tip: 'Nhớ rõ hướng gió mùa Đông Bắc và Tây Nam ở Việt Nam.' },
         { bossSpriteId: 'boss-phan-ung', bossName: 'Hộ Vệ Atlat Địa Lý', skill: 'Mạch Địa Hình Việt', tip: 'Gắn đặc điểm tự nhiên với từng miền khí hậu Bắc - Nam.' },
@@ -246,7 +246,7 @@
       ],
     },
     GDCD: {
-      mentor: { id: 'an-nhien', name: 'An Nhiên (GDCD)', role: 'Trọng tài GDCD & Pháp Luật', greeting: 'Phân biệt rõ trách nhiệm hình sự, dân sự, hành chính và quyền công dân nhé!' },
+      mentor: { id: 'coach-an-dgnl', name: 'Coach An (GDCD)', role: 'Trọng tài GDCD & ĐGNL', greeting: 'Phân biệt rõ trách nhiệm hình sự, dân sự, hành chính và quyền công dân nhé!' },
       bosses: [
         { bossSpriteId: 'boss-ngu-phap', bossName: 'Cán Cân Hiến Pháp', skill: 'Phiên Tòa Phản Biện', tip: 'Xác định đúng chủ thể vi phạm và loại trách nhiệm pháp lý.' },
       ],
@@ -530,6 +530,9 @@
     projectile: null,
     impact: null,
     particles: [],
+    fxBursts: [],
+    playerAnim: { pose: null, until: 0 },
+    npcAnim: { pose: null, until: 0 },
     shakeTime: 0,
     dustCooldown: 0,
     bgmVol: 0.55,
@@ -625,6 +628,12 @@
       '/cafe-assets/ui/stage-clear-frame.png',
       '/cafe-assets/ui/defeat-banner-frame.png',
       '/cafe-assets/ui/match-vs-crest.png',
+      '/cafe-assets/fx/slash_teal/fx-1.png',
+      '/cafe-assets/fx/counter_amber/fx-1.png',
+      '/cafe-assets/fx/heal_emerald/fx-1.png',
+      '/cafe-assets/fx/victory_burst/fx-1.png',
+      '/cafe-assets/fx/focus_halo/fx-2.png',
+      '/cafe-assets/fx/walk_dust/fx-1.png',
     ];
     let done = 0;
     let skipped = false;
@@ -1175,9 +1184,11 @@
       const dmg = 35 + state.activeBuffAtk;
       state.activeBuffAtk = 0;
       state.bossHp = Math.max(0, state.bossHp - dmg);
+      state.playerAnim = { pose: 'cast', until: performance.now() + 560 };
       state.projectile = { t: 0, fromX: state.x, fromY: state.y - 24, toX: 480, toY: 220 };
       state.impact = { x: 480, y: 195, label: `-${dmg}`, life: 1.0 };
       spawnParticles(480, 210, '#f4b95f', 24, 150);
+      playFxBurst('slash_teal', 480, 212, 144, 11);
       triggerBossPanelShake(0.24);
       const stepNote = q?.steps?.length ? ` · Giải thích: ${q.steps.join(' -> ')}` : '';
       fb.textContent = `Chuẩn xác! Gây -${dmg} sát thương.${stepNote}`;
@@ -1189,11 +1200,15 @@
         state.coins += bonus;
         state.clearedStages += 1;
         saveEcoState();
+        state.playerAnim = { pose: 'cheer', until: performance.now() + 1200 };
+        state.npcAnim = { pose: 'cheer', until: performance.now() + 1200 };
         spawnParticles(480, 200, '#14b8a6', 36, 220);
+        playFxBurst('victory_burst', 480, 200, 168, 9);
+        playFxBurst('victory_burst', state.x, state.y - 24, 128, 9);
         completeStoryChapter('c4');
         const stars = state.playerHp >= 75 ? 3 : (state.playerHp >= 45 ? 2 : 1);
         pushToast(`🏆 Vượt Ải ${state.stageLevel} (+${bonus} Xu Cafe)!`);
-        setTimeout(() => showStageResult({ won: true, boss, coinsEarned: bonus, stars }), 620);
+        setTimeout(() => showStageResult({ won: true, boss, coinsEarned: bonus, stars }), 680);
         return;
       }
       setTimeout(() => loadBossQuestion({ showLoading: false }), 780);
@@ -1201,7 +1216,9 @@
       playSfx('defeat_warn.wav');
       const bossHit = 20 + Math.min(10, (state.stageLevel - 1) * 2);
       state.playerHp = Math.max(0, state.playerHp - bossHit);
+      state.npcAnim = { pose: 'cast', until: performance.now() + 650 };
       spawnParticles(state.x, state.y - 24, '#e86a7d', 14, 110);
+      playFxBurst('counter_amber', state.x, state.y - 24, 138, 10);
       triggerBossPanelShake(0.20);
       fb.textContent = `Chưa chính xác! ${boss.bossName} phản đòn -${bossHit} HP. Gợi ý: ${q?.hintVi || boss.tip}`;
       document.getElementById('boss-hp-text').textContent = `HP Boss: ${state.bossHp}/${state.bossMaxHp} · Bạn: ${state.playerHp} HP`;
@@ -1213,6 +1230,12 @@
 
   const prefersReducedMotion = () =>
     Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function playFxBurst(fxId, x, y, size = 128, fps = 10) {
+    if (prefersReducedMotion()) return;
+    state.fxBursts.push({ fxId, x, y, size, elapsed: 0, duration: 4 / fps });
+    if (state.fxBursts.length > 24) state.fxBursts.splice(0, state.fxBursts.length - 24);
+  }
 
   function spawnParticles(x, y, color, count = 12, spread = 110) {
     if (prefersReducedMotion()) return;
@@ -1336,6 +1359,7 @@
     if (item.kind === 'heal') state.playerHp = Math.min(100, state.playerHp + item.power);
     if (item.kind === 'coin') state.activeBuffCoin += item.power;
     playSfx('order_drink.wav');
+    playFxBurst('heal_emerald', state.x, state.y - 22, 128, 10);
     saveEcoState();
     pushToast(`Đã kích hoạt ${item.name}!`);
     if (state.bossActive) renderBossPanel();
@@ -1362,6 +1386,11 @@
       if (state.walkTimer > 0.14) {
         state.walkFrame = (state.walkFrame + 1) % 4;
         state.walkTimer = 0;
+      }
+      state.dustCooldown -= dt;
+      if (state.dustCooldown <= 0) {
+        state.dustCooldown = 0.28;
+        playFxBurst('walk_dust', state.x, state.y + 2, 48, 11);
       }
     } else if (state.autoTarget) {
       const dx = state.autoTarget.x - state.x;
@@ -1524,9 +1553,21 @@
             ctx.lineWidth = 2;
             ctx.stroke();
           }
-          const nImg = WebAssetCache.getImage(`npc:${npc.id}`, `/cafe-assets/characters/${npc.id}/idle-0.png`);
-          if (nImg.complete && nImg.naturalWidth > 0) {
-            ctx.drawImage(nImg, npc.x - 32, npc.y - 60 + bob, 64, 64);
+          const nowMs = performance.now();
+          let npcPose = `idle-${Math.floor((ts / 260) + actor.idx) % 4}`;
+          if (state.npcAnim.pose && state.npcAnim.until > nowMs) {
+            const subIdx = Math.floor(ts / 180) % 2;
+            if (npc.id.startsWith('boss-') && state.npcAnim.pose === 'cast') {
+              npcPose = `cast-${subIdx}`;
+            } else if (!npc.id.startsWith('boss-') && state.npcAnim.pose === 'cheer') {
+              npcPose = `cheer-${subIdx}`;
+            }
+          }
+          const nImg = WebAssetCache.getImage(`npc:${npc.id}:${npcPose}`, `/cafe-assets/characters/${npc.id}/${npcPose}.png`);
+          const nFallback = WebAssetCache.getImage(`npc:${npc.id}:idle-0`, `/cafe-assets/characters/${npc.id}/idle-0.png`);
+          const nDraw = (nImg.complete && nImg.naturalWidth > 0) ? nImg : nFallback;
+          if (nDraw.complete && nDraw.naturalWidth > 0) {
+            ctx.drawImage(nDraw, npc.x - 32, npc.y - 60 + bob, 64, 64);
           }
           ctx.fillStyle = isNear ? '#f4b95f' : 'rgba(13, 20, 38, 0.88)';
           ctx.fillRect(npc.x - 50, npc.y + 6, 100, 18);
@@ -1541,9 +1582,17 @@
           ctx.ellipse(state.x, state.y + 4, 18, 6, 0, 0, Math.PI * 2);
           ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
           ctx.fill();
-          const spriteName = state.seated
-            ? 'sit-0'
-            : (moving ? `walk-${state.walkFrame}` : 'idle-0');
+          const nowHeroMs = performance.now();
+          let spriteName;
+          if (state.playerAnim.pose && state.playerAnim.until > nowHeroMs) {
+            spriteName = `${state.playerAnim.pose}-${Math.floor(ts / 160) % 2}`;
+          } else if (state.seated) {
+            spriteName = `sit-${Math.floor(ts / 450) % 2}`;
+          } else if (moving) {
+            spriteName = `walk-${state.walkFrame}`;
+          } else {
+            spriteName = `idle-${Math.floor(ts / 260) % 4}`;
+          }
           const pImg = WebAssetCache.getImage(
             `hero:${state.heroId}:${spriteName}`,
             `/cafe-assets/characters/${state.heroId}/${spriteName}.png`
@@ -1566,6 +1615,28 @@
           ctx.font = 'bold 11px system-ui';
           ctx.textAlign = 'center';
           ctx.fillText(state.seated ? 'Đang ngồi' : 'Bạn', state.x, state.y + 18);
+        }
+      }
+
+      for (let i = state.fxBursts.length - 1; i >= 0; i--) {
+        const fx = state.fxBursts[i];
+        fx.elapsed += dt;
+        if (fx.elapsed >= fx.duration) {
+          state.fxBursts.splice(i, 1);
+          continue;
+        }
+        const fIdx = Math.min(3, Math.floor((fx.elapsed / fx.duration) * 4));
+        const fxImg = WebAssetCache.getImage(`fx:${fx.fxId}:${fIdx}`, `/cafe-assets/fx/${fx.fxId}/fx-${fIdx}.png`);
+        if (fxImg.complete && fxImg.naturalWidth > 0) {
+          ctx.drawImage(fxImg, fx.x - fx.size / 2, fx.y - fx.size / 2, fx.size, fx.size);
+        }
+      }
+
+      if (state.seated && state.timerRunning) {
+        const hIdx = Math.floor(ts / 220) % 4;
+        const hImg = WebAssetCache.getImage(`fx:focus_halo:${hIdx}`, `/cafe-assets/fx/focus_halo/fx-${hIdx}.png`);
+        if (hImg.complete && hImg.naturalWidth > 0) {
+          ctx.drawImage(hImg, state.x - 42, state.y - 64, 84, 84);
         }
       }
 

@@ -190,22 +190,100 @@ class CafePlayableRoster {
     return academicBosses[seed.abs() % academicBosses.length];
   }
 
+  static String fxFramePath(String fxId, int frameIndex) =>
+      'assets/cafe_v2/fx/$fxId/fx-${frameIndex.clamp(0, 3)}.png';
+
   static CafePlayableCharacter mentorForSubject(String subjectCode) {
     final String key = subjectCode.trim().toLowerCase();
     if (key == 'math' || key == 'toan') return byId('thay-kien-toan');
     if (key == 'literature' || key == 'ngu_van') {
       return byId('ong-hoa-ngu-van');
     }
-    if (key == 'informatics' || key == 'tin_hoc') return byId('anh-khoa-it');
-    if (key == 'english' || key == 'tieng_anh') return byId('gia-huy');
-    if (key == 'physics' ||
-        key == 'vat_ly' ||
-        key == 'chemistry' ||
-        key == 'hoa_hoc' ||
-        key == 'biology' ||
-        key == 'sinh_hoc') {
-      return byId('linh-ban-hoc');
+    if (key == 'english' || key == 'tieng_anh') {
+      return const CafePlayableCharacter(
+        id: 'ms-vy-anh',
+        nameVi: 'Ms. Vy Anh',
+        shortLabelVi: 'Ms. Vy (Anh)',
+        roleVi: 'Cố vấn Tiếng Anh THPT',
+        lobbyQuoteVi: 'Quét từ khóa và kiểm tra thì động từ trước khi chốt đáp án!',
+        skill1NameVi: 'Flashcard Nhanh',
+        skill2NameVi: 'Reading Scan',
+        projectileTheme: 'sunrise',
+      );
     }
+    if (key == 'chemistry' || key == 'hoa_hoc') {
+      return const CafePlayableCharacter(
+        id: 'chi-trang-hoa',
+        nameVi: 'Chị Trang Hóa',
+        shortLabelVi: 'Chị Trang (Hóa)',
+        roleVi: 'Cố vấn Hóa Học THPT',
+        lobbyQuoteVi: 'Cân bằng mol và bảo toàn khối lượng thật chuẩn nhé!',
+        skill1NameVi: 'Chuẩn Độ Dung Dịch',
+        skill2NameVi: 'Bảo Toàn Electron',
+        projectileTheme: 'teal',
+      );
+    }
+    if (key == 'biology' || key == 'sinh_hoc') {
+      return const CafePlayableCharacter(
+        id: 'anh-nam-sinh',
+        nameVi: 'Anh Nam Sinh',
+        shortLabelVi: 'Anh Nam (Sinh)',
+        roleVi: 'Cố vấn Sinh Học THPT',
+        lobbyQuoteVi: 'Đối chiếu A-T, G-X và quy luật di truyền từng bước nhé!',
+        skill1NameVi: 'Soi Mẫu Lá',
+        skill2NameVi: 'Xoắn Kép ADN',
+        projectileTheme: 'mint',
+      );
+    }
+    if (key == 'history' || key == 'lich_su') {
+      return const CafePlayableCharacter(
+        id: 'bac-minh-su',
+        nameVi: 'Bác Minh Sử',
+        shortLabelVi: 'Bác Minh (Sử)',
+        roleVi: 'Cố vấn Lịch Sử THPT',
+        lobbyQuoteVi: 'Gắn sự kiện vào đúng mốc năm 1945–1975 trước khi chọn!',
+        skill1NameVi: 'Cuộn Sử Ký',
+        skill2NameVi: 'La Bàn Thời Gian',
+        projectileTheme: 'gold',
+      );
+    }
+    if (key == 'geography' || key == 'dia_ly') {
+      return const CafePlayableCharacter(
+        id: 'co-ha-dia',
+        nameVi: 'Cô Hà Địa',
+        shortLabelVi: 'Cô Hà (Địa)',
+        roleVi: 'Cố vấn Địa Lý THPT',
+        lobbyQuoteVi: 'Đọc kỹ Atlat, gió mùa và đặc trưng từng miền đất nước nhé!',
+        skill1NameVi: 'Quay Địa Cầu',
+        skill2NameVi: 'La Bàn Gió Mùa',
+        projectileTheme: 'teal',
+      );
+    }
+    if (key == 'civic' || key == 'gdcd') {
+      return const CafePlayableCharacter(
+        id: 'coach-an-dgnl',
+        nameVi: 'Coach An ĐGNL',
+        shortLabelVi: 'Coach An (GDCD)',
+        roleVi: 'Cố vấn GDCD & ĐGNL',
+        lobbyQuoteVi: 'Xác định rõ chủ thể, quyền và nghĩa vụ pháp lý trước khi chốt!',
+        skill1NameVi: 'Logic 30 Giây',
+        skill2NameVi: 'Phân Tích Tình Huống',
+        projectileTheme: 'sunrise',
+      );
+    }
+    if (key == 'physics' || key == 'vat_ly') {
+      return const CafePlayableCharacter(
+        id: 'anh-hai-ly',
+        nameVi: 'Anh Hải Lý',
+        shortLabelVi: 'Anh Hải (Lý)',
+        roleVi: 'Cố vấn Vật Lý THPT',
+        lobbyQuoteVi: 'Nhớ quy đổi đơn vị chuẩn SI trước khi bấm tính công thức!',
+        skill1NameVi: 'Sóng Dừng',
+        skill2NameVi: 'Cộng Hưởng',
+        projectileTheme: 'cyan',
+      );
+    }
+    if (key == 'informatics' || key == 'tin_hoc') return byId('anh-khoa-it');
     return byId('an-nhien');
   }
 
