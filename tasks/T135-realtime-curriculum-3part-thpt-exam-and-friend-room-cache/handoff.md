@@ -16,3 +16,5 @@
   - Release APK: `dist/apk/mindclock-release.apk` (`88,792,398` bytes / `84.7 MB`, SHA256 `6E244621D54B6575A3238BEA51FCDFD909E638ED74B1F9DA39860D1FFC386088`).
 - **Rủi ro & Điểm tiếp tục chính xác:**
   - Cần `git pull` & restart container `api` trên VPS `api.ieltsoasis.site` để mở live endpoint `POST /v1/cafe/rooms/{channel_id}/clear-cache` và đề 3 phần mới trên môi trường server thực; đồng thời chờ người dùng xác nhận `"deploy"` nếu muốn đẩy `remote_config.json` của `T134` lên Firebase Remote Config.
+
+- **Git Commit & Remote:** Nh�nh `main`, commit `e6cc563` (d� push l�n `origin/main`).
