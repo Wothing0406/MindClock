@@ -17,5 +17,5 @@
 - **Rủi ro / Giới hạn trung thực:**
   - Cần `git pull`, cập nhật `GEMINI_PRIMARY_MODEL=gemini-3-flash-preview` + `GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite` trong `.env` trên VPS `api.ieltsoasis.site` và restart container `api` để mở live endpoints `/v1/bosses/*` trên domain thật.
   - Cloud Firestore database trên dự án Firebase `mindclock` chưa tạo GCP region (hiện đang vận hành đầy đủ trên SQLAlchemy PostgreSQL/SQLite mirror của `FirestoreBankStore`).
-- **Git đồng bộ:** Nhánh `main` — commit SHA sẽ được ghi ngay sau khi push `origin/main`.
+- **Git đồng bộ:** Nhánh `main`, commit chính `8a9d03f` đã push và xác minh trên `origin/main`.
 - **Điểm tiếp tục chính xác:** Kéo commit `T137` lên VPS `api.ieltsoasis.site`, cập nhật biến môi trường `GEMINI_PRIMARY_MODEL=gemini-3-flash-preview` rồi kiểm tra trực tuyến `/v1/bosses/roster`, `/v1/bosses/encounter` và cài `dist/apk/mindclock-release.apk` trên thiết bị Android thật để nghiệm thu chụp ảnh viết tay Phần III QĐ 764.
