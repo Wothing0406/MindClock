@@ -1,6 +1,7 @@
 # Bàn giao nhiệm vụ — T133
 
 - **Trạng thái cuối:** `done`
+- **Commit & Nhánh từ xa:** `2d0c079` trên `origin/main` (đã xác minh push GitHub thành công).
 - **Tóm tắt thay đổi:**
   1. **Backend FastAPI (`morning_deck_service.py`, `schemas.py`, `routes/v1.py`):** Xây dựng engine sinh Bộ Đề Sáng Hybrid (`POST /v1/learning/morning-deck/prepare`, `GET /v1/learning/morning-deck`) kết hợp khung Archetype chuyên đề THPT đội biên soạn + **Exact Python Solver** tính đáp án chính xác 100% + 3 phương án nhiễu gắn đúng bẫy sai thực tế + khóa số liệu khi AI diễn đạt (`maybe_polish_stem_with_gemini`) + khử trùng lặp `SHA256 content_hash` và tự động nâng dần **Bậc 1 Nhận biết → Bậc 4 Vận dụng cao** theo chuỗi sáng & mastery (0% copy nguyên văn corpus bên thứ ba chưa duyệt bản quyền). Bổ sung `POST /v1/learning/record-attempt` & `GET /v1/learning/summary`.
   2. **Flutter App (`learning_progress_models.dart`, `diagnostic_question_bank.dart`, `diagnostic_practice_sheet.dart`, `today_screen.dart`, `me_guest_screen.dart`, `morning_question_popup_dialog.dart`, `godot_cafe_fullscreen_host.dart`):** Lưu bền vững Sổ tay Lỗi sai & Chuyên đề đã học, thưởng `+5 Xu` khi tự sửa lỗi sai, hiển thị rõ `Câu đã rèn luyện` · `Độ chính xác %` · `Phút tập trung MindClock` · `Lỗi sai đã khắc phục` · `Chuyên đề đã học` trên `MeGuestScreen`.
