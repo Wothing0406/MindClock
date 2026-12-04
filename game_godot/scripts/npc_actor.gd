@@ -1,6 +1,73 @@
 extends CharacterBody2D
 
-## Thực thể NPC Cố vấn / Barista / Boss trên bản đồ 2D.
+## Thực thể NPC Cố vấn / Barista / Boss trên bản đồ 2D với FSM sinh hoạt sống động:
+## Đi dạo đa điểm (multi-waypoint stroll), dừng xem sách/pha chế, xoay mặt chào khi người chơi lại gần,
+## và tự bật bong bóng suy nghĩ / mẹo học tập ngắn trên đầu để quán luôn sống động, không đứng đơ cứng.
+
+enum NpcRoutineState {
+	IDLE_PAUSE,
+	STROLL_WAYPOINT,
+	WORK_GESTURE,
+	GREET_PLAYER,
+}
+
+const AMBIENT_BUBBLE_LINES: Dictionary = {
+	"minh-barista": [
+		"Mẻ Cà phê sữa đá mới pha thơm lừng đây!",
+		"Ngồi bàn Đốt giờ 25p nhận Xu gọi nước nhé!",
+		"Trà đào cam sả mát lạnh tỉnh ngủ liền!",
+	],
+	"thay-kien-toan": [
+		"Nhớ đặt ĐKXĐ trước khi đạo hàm nhé các em!",
+		"Bài xác suất Bayes vẽ sơ đồ cây là sáng ngay.",
+		"Cần gợi ý Oxyz hay Tiệm cận cứ gọi thầy!",
+	],
+	"ms-vy-anh": [
+		"Gặp Hardly đầu câu là nhớ đảo ngữ liền nha!",
+		"Soi time marker trước là ẵm trọn điểm chia thì!",
+		"Cần gỡ mệnh đề quan hệ ghé chị chỉ mẹo 5s!",
+	],
+	"linh-ban-hoc": [
+		"Ngồi chung bàn Đốt giờ 25 phút với tớ nha!",
+		"Học có bạn canh đồng hồ đỡ buồn ngủ hẳn!",
+		"Xong phiên nhớ nhẩm lại 1 công thức cùng tớ!",
+	],
+	"anh-hai-ly": [
+		"Nhớ cộng 273 đổi °C sang Kelvin trước nha!",
+		"Cẩn thận góc hợp với pháp tuyến trong từ thông!",
+		"Đơn vị chuẩn SI là khiên chống bẫy Vật lí!",
+	],
+	"chi-trang-hoa": [
+		"Este của phenol ăn 2 NaOH, đừng nhầm tỉ lệ nha!",
+		"Đặt Bảo toàn electron là bài toán gọn hẳn!",
+		"Viết sơ đồ chất trước khi bấm số mol nhé!",
+	],
+	"coach-an-dgnl": [
+		"Đọc câu hỏi cuối cùng trước khi đọc đoạn dài!",
+		"Kỷ luật 30–45s/câu, câu cứng đánh dấu lướt!",
+		"Loại ngay phương án có từ tuyệt đối hóa nhé!",
+	],
+	"ong-hoa-ngu-van": [
+		"Đoạn 200 chữ quý ở ý sâu chứ chẳng cần dài.",
+		"Giữ một hình ảnh đắt giá làm trụ cột bài viết.",
+	],
+	"anh-nam-sinh": [
+		"Phiên mã tạo mARN dùng Uraxin (U) thay Timin!",
+		"Tách riêng từng cặp gen rồi mới nhân xác suất!",
+	],
+	"bac-minh-su": [
+		"Nhớ trục vàng: Nguyên nhân → Bước ngoặt → Ý nghĩa!",
+		"Hiểu bối cảnh thời cuộc sẽ không nhầm mốc!",
+	],
+	"co-ha-dia": [
+		"Tốc độ tăng trưởng (%) thì vẽ biểu đồ Đường!",
+		"Soi kỹ đơn vị bảng số liệu trước khi chọn!",
+	],
+	"anh-khoa-it": [
+		"Test biên N=0 và N=1 trước khi nộp bài nhé!",
+		"N lên 10^5 nhớ hạ xuống O(N log N) kẻo TLE!",
+	],
+}
 
 @export var npc_slug: String = "minh-barista"
 @export var display_name: String = "Minh Barista"
@@ -10,8 +77,21 @@ extends CharacterBody2D
 @export var patrol_span: Vector2 = Vector2.ZERO
 
 var home_pos: Vector2 = Vector2.ZERO
-var _patrol_phase: float = 0.0
 var is_talking: bool = false
+var active_ambient_text: String = ""
+
+var _routine_state: int = NpcRoutineState.IDLE_PAUSE
+var _state_timer: float = 1.8
+var _waypoints: Array[Vector2] = []
+var _wp_idx: int = 0
+var _bubble_cooldown: float = 3.5
+var _bubble_visible_timer: float = 0.0
+var _line_cursor: int = 0
+var _near_player: bool = false
+var _player_world_pos: Vector2 = Vector2.ZERO
+
+var _bubble_panel: PanelContainer = null
+var _bubble_label: Label = null
 
 @onready var anim_sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var name_label: Label = $NameTag
@@ -21,11 +101,75 @@ var is_talking: bool = false
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	home_pos = global_position
-	_patrol_phase = float(absi(npc_slug.hash()) % 100) * 0.05
+	var seed_offset: int = absi(npc_slug.hash()) % 100
+	_state_timer = 1.2 + float(seed_offset % 25) * 0.1
+	_bubble_cooldown = 2.0 + float(seed_offset % 40) * 0.12
+	_line_cursor = seed_offset % 3
+	_rebuild_waypoints()
+	_build_ambient_bubble_ui()
 	refresh_visuals()
 
 
+func _rebuild_waypoints() -> void:
+	_waypoints.clear()
+	_waypoints.append(home_pos)
+	if interact_kind == "boss":
+		_waypoints.append(home_pos + Vector2(0, -38))
+		_waypoints.append(home_pos + Vector2(-28, 22))
+		_waypoints.append(home_pos + Vector2(0, 38))
+	elif patrol_span.length() > 4.0:
+		_waypoints.append(home_pos + patrol_span)
+		_waypoints.append(home_pos + Vector2(patrol_span.x * 0.45, -24.0))
+		_waypoints.append(home_pos - patrol_span * 0.65)
+	elif interact_kind == "barista":
+		# Barista di chuyển nhẹ dọc quầy pha chế (espresso <-> quầy order)
+		_waypoints.append(home_pos + Vector2(-22.0, -6.0))
+		_waypoints.append(home_pos + Vector2(20.0, 4.0))
+	else:
+		# Cố vấn đứng cạnh bàn vẫn đi vài bước tự nhiên quanh kệ sách / bàn học
+		_waypoints.append(home_pos + Vector2(18.0, -10.0))
+		_waypoints.append(home_pos + Vector2(-16.0, 8.0))
+
+
+func _build_ambient_bubble_ui() -> void:
+	_bubble_panel = PanelContainer.new()
+	_bubble_panel.visible = false
+	_bubble_panel.position = Vector2(-118, -138)
+	_bubble_panel.custom_minimum_size = Vector2(236, 30)
+	_bubble_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.99, 0.96, 0.89, 0.95)
+	sb.border_color = Color(0.56, 0.39, 0.20, 0.95)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	_bubble_panel.add_theme_stylebox_override("panel", sb)
+
+	_bubble_label = Label.new()
+	_bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble_label.add_theme_font_size_override("font_size", 11)
+	_bubble_label.add_theme_color_override("font_color", Color(0.16, 0.11, 0.08))
+	_bubble_panel.add_child(_bubble_label)
+	add_child(_bubble_panel)
+
+
+func show_ambient_bubble(text_vi: String, duration_sec: float = 4.6) -> void:
+	var clean: String = text_vi.strip_edges()
+	if clean.is_empty() or _bubble_panel == null or _bubble_label == null:
+		return
+	active_ambient_text = clean
+	_bubble_label.text = clean
+	_bubble_panel.visible = true
+	_bubble_visible_timer = duration_sec
+
+
 func refresh_visuals() -> void:
+	home_pos = global_position
+	_rebuild_waypoints()
 	if name_label != null:
 		name_label.text = display_name
 	var frames_path: String = "res://resources/characters/%s.tres" % npc_slug
@@ -38,30 +182,114 @@ func refresh_visuals() -> void:
 
 func set_talking(talking: bool) -> void:
 	is_talking = talking
+	if talking and _bubble_panel != null:
+		_bubble_panel.visible = false
 	if anim_sprite != null and anim_sprite.sprite_frames != null:
 		var anim_name: StringName = &"talk" if talking and anim_sprite.sprite_frames.has_animation(&"talk") else &"idle"
 		anim_sprite.play(anim_name)
 
 
-func set_highlighted(near_player: bool) -> void:
+func set_highlighted(near_player: bool, player_pos: Vector2 = Vector2.ZERO) -> void:
+	var became_near: bool = near_player and not _near_player
+	_near_player = near_player
+	if player_pos != Vector2.ZERO:
+		_player_world_pos = player_pos
 	if prompt_badge != null:
 		prompt_badge.visible = near_player
+	if became_near and not is_talking and interact_kind != "boss":
+		_routine_state = NpcRoutineState.GREET_PLAYER
+		_state_timer = 1.6
+		_play_anim_safe(&"cheer" if interact_kind == "barista" else &"talk")
+		_pop_next_ambient_line(3.8)
+
+
+func _pop_next_ambient_line(duration_sec: float = 4.5) -> void:
+	var pool: Array = AMBIENT_BUBBLE_LINES.get(npc_slug, [])
+	if pool.is_empty():
+		show_ambient_bubble(greeting_vi.substr(0, 56), duration_sec)
+		return
+	var line: String = str(pool[_line_cursor % pool.size()])
+	_line_cursor += 1
+	show_ambient_bubble(line, duration_sec)
+
+
+func _play_anim_safe(anim_name: StringName) -> void:
+	if anim_sprite == null or anim_sprite.sprite_frames == null:
+		return
+	if anim_sprite.sprite_frames.has_animation(anim_name):
+		if anim_sprite.animation != anim_name:
+			anim_sprite.play(anim_name)
+	elif anim_sprite.sprite_frames.has_animation(&"idle") and anim_sprite.animation != &"idle":
+		anim_sprite.play(&"idle")
 
 
 func _physics_process(delta: float) -> void:
-	if is_talking or patrol_span == Vector2.ZERO:
-		return
-	_patrol_phase += delta * 0.85
-	var target: Vector2 = home_pos + patrol_span * sin(_patrol_phase)
-	var step: Vector2 = target - global_position
-	if step.length() > 2.0:
-		velocity = step.normalized() * 42.0
-		move_and_slide()
-		if anim_sprite != null:
-			anim_sprite.flip_h = velocity.x < -2.0
-			if anim_sprite.sprite_frames != null and anim_sprite.animation != &"walk":
-				anim_sprite.play(&"walk")
-	else:
+	if _bubble_visible_timer > 0.0:
+		_bubble_visible_timer -= delta
+		if _bubble_visible_timer <= 0.0 and _bubble_panel != null:
+			_bubble_panel.visible = false
+
+	if is_talking:
 		velocity = Vector2.ZERO
-		if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.animation != &"idle":
-			anim_sprite.play(&"idle")
+		if _player_world_pos != Vector2.ZERO and anim_sprite != null:
+			anim_sprite.flip_h = (_player_world_pos.x < global_position.x - 4.0)
+		return
+
+	# Tự động bật bong bóng suy nghĩ quán cafe định kỳ để không gian luôn có sức sống
+	if interact_kind != "boss":
+		_bubble_cooldown -= delta
+		if _bubble_cooldown <= 0.0:
+			_bubble_cooldown = randf_range(9.5, 15.5)
+			_pop_next_ambient_line(4.4)
+
+	if _near_player and _player_world_pos != Vector2.ZERO and anim_sprite != null:
+		anim_sprite.flip_h = (_player_world_pos.x < global_position.x - 4.0)
+
+	_state_timer -= delta
+	match _routine_state:
+		NpcRoutineState.GREET_PLAYER:
+			velocity = Vector2.ZERO
+			if _state_timer <= 0.0:
+				_routine_state = NpcRoutineState.IDLE_PAUSE
+				_state_timer = randf_range(2.0, 3.4)
+				_play_anim_safe(&"idle")
+
+		NpcRoutineState.IDLE_PAUSE:
+			velocity = Vector2.ZERO
+			_play_anim_safe(&"idle")
+			if _state_timer <= 0.0:
+				if randf() < 0.38:
+					_routine_state = NpcRoutineState.WORK_GESTURE
+					_state_timer = randf_range(1.4, 2.3)
+					_play_anim_safe(&"talk")
+				else:
+					_wp_idx = (_wp_idx + 1) % maxi(1, _waypoints.size())
+					_routine_state = NpcRoutineState.STROLL_WAYPOINT
+					_state_timer = 5.5
+
+		NpcRoutineState.WORK_GESTURE:
+			velocity = Vector2.ZERO
+			if _state_timer <= 0.0:
+				_wp_idx = (_wp_idx + 1) % maxi(1, _waypoints.size())
+				_routine_state = NpcRoutineState.STROLL_WAYPOINT
+				_state_timer = 5.5
+
+		NpcRoutineState.STROLL_WAYPOINT:
+			if _waypoints.is_empty():
+				_routine_state = NpcRoutineState.IDLE_PAUSE
+				_state_timer = 2.5
+				return
+			var target: Vector2 = _waypoints[_wp_idx]
+			var step: Vector2 = target - global_position
+			if step.length() <= 4.0 or _state_timer <= 0.0:
+				velocity = Vector2.ZERO
+				_routine_state = NpcRoutineState.IDLE_PAUSE
+				_state_timer = randf_range(2.2, 4.2)
+				_play_anim_safe(&"idle")
+			else:
+				var move_speed: float = 36.0 if interact_kind == "barista" else 46.0
+				velocity = step.normalized() * move_speed
+				move_and_slide()
+				if anim_sprite != null and not _near_player:
+					anim_sprite.flip_h = velocity.x < -2.0
+				_play_anim_safe(&"walk")

@@ -8,7 +8,9 @@ import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
+import '../../../core/widgets/mindclock_icon.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
+import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
 import 'cafe_game_settings_panel.dart';
 import 'cafe_in_game_overlays.dart';
@@ -27,11 +29,13 @@ class CafeHubScreen extends StatelessWidget {
     super.key,
     required this.cafeSettings,
     this.workspaceViewModel,
+    this.personalViewModel,
     this.studyViewModel,
     this.cafeNpcGateway,
     this.mediaPickerGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
+    this.onRequireOnlineAuth,
     this.onUpdateCafeSettings,
     this.onOpenFriendRooms,
     this.onOpenSettingsTab,
@@ -39,11 +43,13 @@ class CafeHubScreen extends StatelessWidget {
 
   final CafeGraphicsSettings cafeSettings;
   final GuestWorkspaceViewModel? workspaceViewModel;
+  final PersonalFlowViewModel? personalViewModel;
   final StudyFocusViewModel? studyViewModel;
   final CafeNpcGateway? cafeNpcGateway;
   final MediaPickerGateway? mediaPickerGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
+  final VoidCallback? onRequireOnlineAuth;
   final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
   final VoidCallback? onOpenFriendRooms;
   final VoidCallback? onOpenSettingsTab;
@@ -54,6 +60,7 @@ class CafeHubScreen extends StatelessWidget {
         builder: (_) => CafeLandscapeGameScreen(
           cafeSettings: cafeSettings,
           workspaceViewModel: workspaceViewModel,
+          personalViewModel: personalViewModel,
           studyViewModel: studyViewModel,
           cafeNpcGateway: cafeNpcGateway,
           mediaPickerGateway: mediaPickerGateway,
@@ -68,6 +75,57 @@ class CafeHubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool requireOnlineLogin = personalViewModel != null &&
+        !personalViewModel!.isDebugFixture &&
+        !personalViewModel!.authSession.isAuthenticated;
+    if (requireOnlineLogin) {
+      final MindClockTheme mc = context.mc;
+      return SizedBox.expand(
+        key: const ValueKey<String>('cafe-online-auth-gate'),
+        child: ColoredBox(
+          color: const Color(0xFF1C1613),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: MindClockCard(
+                  highlighted: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const MindClockStatusPill(
+                        label: 'Game Cafe Trực Tuyến · Thời Gian Thực',
+                        accentWarm: true,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Đăng nhập để bước vào Quán Cafe Online',
+                        style: mc.sectionTitleStyle,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Thế giới Game Cafe kết nối trực tiếp máy chủ: Sảnh Chờ Kênh Quán nhiều người, Ví Xu/Sao đồng bộ thời gian thực, Mic Bàn học & Cố vấn NPC AI. (Chỉ riêng Báo thức Sáng có chế độ dự phòng khi mất mạng).',
+                        style: mc.bodyStyle,
+                      ),
+                      const SizedBox(height: 16),
+                      MindClockButton(
+                        key: const ValueKey<String>('cafe-gate-login-btn'),
+                        label: 'Đăng nhập / Đăng ký Vào Game Ngay',
+                        icon: MindClockIconKind.user,
+                        onPressed: onRequireOnlineAuth,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     if (GodotCafeFullscreenHost.shouldUseNativeGodotView) {
       return SizedBox.expand(
         key: const ValueKey<String>('cafe-hub-screen'),
@@ -76,6 +134,7 @@ class CafeHubScreen extends StatelessWidget {
           child: GodotCafeFullscreenHost(
             cafeSettings: cafeSettings,
             workspaceViewModel: workspaceViewModel,
+            personalViewModel: personalViewModel,
             studyViewModel: studyViewModel,
             gradeLevel: gradeLevel,
             onUpdateCafeSettings: onUpdateCafeSettings,

@@ -71,7 +71,7 @@ class WelcomeScreen extends StatelessWidget {
               SizedBox(height: mc.space12),
               MindClockButton(
                 key: const ValueKey<String>('welcome-auth-start'),
-                label: 'Bắt đầu ngay (Đăng ký / Đăng nhập)',
+                label: 'Đăng nhập / Đăng ký Trực tuyến (Vào App & Game)',
                 icon: MindClockIconKind.user,
                 onPressed: onStartAuth,
               ),
@@ -79,8 +79,8 @@ class WelcomeScreen extends StatelessWidget {
                 SizedBox(height: mc.space8),
                 MindClockButton(
                   key: const ValueKey<String>('welcome-quick-enter-btn'),
-                  label: 'Vào dùng & chơi Quán Cafe ngay (Chưa cần đăng nhập)',
-                  icon: MindClockIconKind.play,
+                  label: 'Chỉ đặt Báo thức dự phòng (khi mất mạng)',
+                  icon: MindClockIconKind.clock,
                   variant: MindClockButtonVariant.secondary,
                   onPressed: onAlarmOnly,
                 ),

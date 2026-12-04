@@ -3215,17 +3215,33 @@ def create_v1_router(
             recent_turns=clipped_turns,
             image_base64=payload.image_base64,
         )
+        audio_wav_b64: str | None = None
+        tts_model: str | None = None
+        if payload.include_audio and result.reply_text_vi.strip():
+            try:
+                raw_wav, tts_model = await synthesize_reply(
+                    gemini,
+                    result.reply_text_vi.strip()[:800],
+                )
+                audio_wav_b64 = base64.b64encode(raw_wav).decode('ascii')
+            except Exception:
+                audio_wav_b64 = None
+                tts_model = None
+
         return {
             'npcId': result.npc_id,
             'npcName': result.npc_name,
             'subjectCode': result.subject_code,
             'replyTextVi': result.reply_text_vi,
+            'replyVi': result.reply_text_vi,
             'vietsubLines': result.vietsub_lines,
             'followUpHintVi': result.follow_up_hint_vi,
             'expression': result.expression,
             'gesture': result.gesture,
             'voiceProfile': npc.to_public_dict()['voiceProfile'],
             'signatureChime': npc.signature_chime,
+            'audioWavBase64': audio_wav_b64,
+            'ttsModel': tts_model,
             'modelVersion': result.model_version,
             'isFallback': result.is_fallback,
         }

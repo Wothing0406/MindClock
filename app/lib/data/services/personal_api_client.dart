@@ -28,12 +28,26 @@ class PersonalApiClient {
   final Duration requestTimeout;
 
   static const String selfHostUrlPrefsKey = 'mindclock.selfhost_api_base_url';
+  static const String compiledDefaultApiBaseUrl = String.fromEnvironment(
+    'MINDCLOCK_API_BASE_URL',
+    defaultValue: 'https://api.ieltsoasis.site',
+  );
   static Uri? _runtimeOverrideBaseUri;
 
   static Uri? get runtimeOverrideBaseUri => _runtimeOverrideBaseUri;
 
   static String? get runtimeOverrideUrlString =>
       _runtimeOverrideBaseUri?.toString();
+
+  static String get effectiveBaseUrlString {
+    final String? override = runtimeOverrideUrlString;
+    if (override != null && override.trim().isNotEmpty) {
+      return override.trim();
+    }
+    return compiledDefaultApiBaseUrl.trim().isNotEmpty
+        ? compiledDefaultApiBaseUrl.trim()
+        : 'https://api.ieltsoasis.site';
+  }
 
   static bool setRuntimeOverrideUrl(String? rawUrl) {
     final String clean = (rawUrl ?? '').trim();

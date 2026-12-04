@@ -11,4 +11,4 @@
   - Godot 4.3 `--headless res://tests/test_runner.tscn`: `GODOT_HEADLESS_TEST_PASS coins=65 stage=2 channel=channel_02 hero=gia-huy`
   - `flutter test test/t131_lobby_channels_and_mic_bridge_test.dart`: PASS
 - **Điểm tiếp tục chính xác:** Chuyển sang **Chặng 3 (`T132`)**: NPC AI dùng khung asset vẽ thật (`dialogue-box-frame.png`, `menu-order-board-frame.png`, `boss-hud-frame.png`, `stage-clear-frame.png`), Vietsub chạy chữ gõ nhịp + chuông/blip âm thanh và giọng đọc TTS tự nhiên.
-- **Git:** Nhánh `main`, commit & push lên `origin/main`.
+- **Git:** Nhánh `main`, commit `4ecc746` đã push lên `origin/main`.

@@ -552,11 +552,11 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               setState(() => _stage = _GuestFlowStage.auth);
             },
             onAlarmOnly: () async {
-              await widget.viewModel.completeOnboardingAsLater(alarmOnly: false);
+              await widget.viewModel.completeOnboardingAsLater(alarmOnly: true);
               if (!mounted) return;
               setState(() {
                 _stage = _GuestFlowStage.mainTabs;
-                _selectedTabIndex = 1;
+                _selectedTabIndex = 0;
               });
             },
           ),
@@ -569,11 +569,11 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
             personalViewModel: widget.personalViewModel,
             preferLoginTab: widget.viewModel.workspace.onboardingCompleted,
             onUseAlarmOnly: () async {
-              await widget.viewModel.completeOnboardingAsLater(alarmOnly: false);
+              await widget.viewModel.completeOnboardingAsLater(alarmOnly: true);
               if (!mounted) return;
               setState(() {
                 _stage = _GuestFlowStage.mainTabs;
-                _selectedTabIndex = 1;
+                _selectedTabIndex = 0;
               });
             },
             onAuthenticated: (String? alias) async {
@@ -704,12 +704,16 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
             body = CafeHubScreen(
               cafeSettings: widget.viewModel.cafeSettings,
               workspaceViewModel: widget.viewModel,
+              personalViewModel: widget.personalViewModel,
               studyViewModel: widget.studyViewModel,
               cafeNpcGateway: widget.cafeNpcGateway,
               mediaPickerGateway: widget.mediaPickerGateway,
               gradeLevel: widget.viewModel.profile.gradeLevel,
               isAuthenticated:
                   widget.personalViewModel.authSession.isAuthenticated,
+              onRequireOnlineAuth: () {
+                setState(() => _stage = _GuestFlowStage.auth);
+              },
               onUpdateCafeSettings: widget.viewModel.saveCafeSettings,
               onOpenFriendRooms: widget.studyViewModel != null
                   ? () async {

@@ -1,8 +1,9 @@
 class_name CafeStateModel
 extends Node
 
-## Autoload `CafeState` — Ví chung Xu/Sao, Sảnh Chờ & Kênh Quán (World Channel Sharding 24 người/kênh),
-## WebSocket 10Hz, Bong bóng Chat, Mic Bàn học, Đồng hồ Đốt giờ, Menu Barista & Boss THPT GDPT 2018.
+## Autoload `CafeState` — Trạng thái Game Cafe Online 100%:
+## Ví chung Xu/Sao đồng bộ máy chủ, Sảnh Chờ & Kênh Quán (World Channel Sharding 24 người/kênh),
+## WebSocket 10Hz tự kết nối lại, Bong bóng Chat, Mic Bàn học, Lịch sử Hội thoại NPC nhiều lượt & Boss THPT.
 
 signal state_updated
 signal burn_clock_ticked(remaining_seconds: int, running: bool, completed: bool)
@@ -23,6 +24,7 @@ const SUBJECT_NAMES_VI: Dictionary = {
 	"LICH_SU": "Lịch sử",
 	"DIA_LY": "Địa lí",
 	"TIN_HOC": "Tin học",
+	"DGNL": "ĐGNL",
 }
 
 const WORLD_CHANNELS: Array[Dictionary] = [
@@ -110,6 +112,7 @@ const THPT_BOSS_QUIZ: Array[Dictionary] = [
 
 var hero_id: String = "an-nhien"
 var player_alias: String = "Học sinh"
+var user_id: String = ""
 var grade_level: String = "Lớp 12"
 var coins: int = 30
 var stars: int = 0
@@ -121,7 +124,7 @@ var current_zone: String = "cafe-main"
 var api_base_url: String = ""
 var auth_token: String = ""
 
-# Trạng thái Sảnh Chờ, Kênh Thế Giới & Mic Bàn học (Mặc định TẮT)
+# Trạng thái Sảnh Chờ, Kênh Thế Giới Online (KHÔNG tạo bot giả offline) & Mic Bàn học (Mặc định TẮT)
 var lobby_completed: bool = false
 var peer_id: String = ""
 var current_channel_id: String = "channel_01"
@@ -132,15 +135,22 @@ var voice_tts_enabled: bool = true
 var muted_peer_ids: Dictionary = {}
 var friend_peer_ids: Dictionary = {}
 var remote_peers: Dictionary = {}
+var online_channel_counts: Dictionary = {}
+var npc_recent_turns: Dictionary = {} # npc_slug -> Array[Dictionary]
 
-# WebSocket Multiplayer 10Hz
+# WebSocket Multiplayer 10Hz + HTTP Online Sync
 var _ws: WebSocketPeer = null
 var _ws_connected: bool = false
 var _ws_move_accum: float = 0.0
+var _ws_reconnect_accum: float = 0.0
 var _pending_move_pos: Vector2 = Vector2(610, 490)
 var _pending_move_pose: String = "idle"
 var _pending_sitting_table: String = ""
 var _pending_move_dirty: bool = false
+
+var _channels_http: HTTPRequest = null
+var _wallet_http: HTTPRequest = null
+var _wallet_mut_http: HTTPRequest = null
 
 # Trạng thái món đã gọi & chỉ số chiến đấu
 var served_drink_id: String = "ca-phe-sua-da"
@@ -170,8 +180,144 @@ static func subject_label_vi(code: String) -> String:
 func _ready() -> void:
 	randomize()
 	peer_id = "mc_%06d" % (randi() % 900000 + 100000)
-	_seed_default_channel_peers("channel_01")
+	_setup_http_nodes()
 	_setup_web_bridge()
+
+
+func _setup_http_nodes() -> void:
+	_channels_http = HTTPRequest.new()
+	_channels_http.timeout = 8.0
+	add_child(_channels_http)
+	_channels_http.request_completed.connect(_on_channels_http_completed)
+
+	_wallet_http = HTTPRequest.new()
+	_wallet_http.timeout = 8.0
+	add_child(_wallet_http)
+	_wallet_http.request_completed.connect(_on_wallet_http_completed)
+
+	_wallet_mut_http = HTTPRequest.new()
+	_wallet_mut_http.timeout = 8.0
+	add_child(_wallet_mut_http)
+	_wallet_mut_http.request_completed.connect(_on_wallet_http_completed)
+
+
+func is_online_connected() -> bool:
+	return _ws_connected
+
+
+func resolve_effective_api_base() -> String:
+	var base: String = api_base_url.strip_edges().trim_suffix("/")
+	if base.is_empty() and OS.has_feature("web"):
+		var origin = JavaScriptBridge.eval("window.location && window.location.origin ? window.location.origin : ''")
+		if origin is String and origin.begins_with("http") and not origin.contains("cafe.mindclock.local"):
+			base = str(origin).trim_suffix("/")
+	return base
+
+
+func _auth_headers(extra_idem_key: String = "") -> PackedStringArray:
+	var h := PackedStringArray(["Content-Type: application/json"])
+	if not auth_token.is_empty():
+		h.append("Authorization: Bearer " + auth_token)
+	if not extra_idem_key.is_empty():
+		h.append("Idempotency-Key: " + extra_idem_key)
+	return h
+
+
+func fetch_online_channels() -> void:
+	var base: String = resolve_effective_api_base()
+	if base.is_empty() or auth_token.is_empty() or _channels_http == null:
+		return
+	if _channels_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		return
+	_channels_http.request(base + "/v1/cafe/channels", _auth_headers(), HTTPClient.METHOD_GET)
+
+
+func fetch_online_wallet() -> void:
+	var base: String = resolve_effective_api_base()
+	if base.is_empty() or auth_token.is_empty() or _wallet_http == null:
+		return
+	if _wallet_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		return
+	_wallet_http.request(base + "/v1/wallet", _auth_headers(), HTTPClient.METHOD_GET)
+
+
+func _post_online_wallet_earn(source_type: String, source_id: String, minutes: int = 0) -> void:
+	var base: String = resolve_effective_api_base()
+	if base.is_empty() or auth_token.is_empty() or _wallet_mut_http == null:
+		return
+	if _wallet_mut_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		return
+	var idem: String = "godot_%s_%s" % [source_type, source_id]
+	var body := JSON.stringify({
+		"sourceType": source_type,
+		"sourceId": source_id,
+		"durationMinutes": minutes,
+		"idempotencyKey": idem,
+	})
+	_wallet_mut_http.request(base + "/v1/wallet/earn", _auth_headers(idem), HTTPClient.METHOD_POST, body)
+
+
+func _post_online_cafe_buy(item_id: String, item_name: String, cost: int) -> void:
+	var base: String = resolve_effective_api_base()
+	if base.is_empty() or auth_token.is_empty() or _wallet_mut_http == null:
+		return
+	if _wallet_mut_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		return
+	var idem: String = "godot_buy_%s_%d" % [item_id, Time.get_unix_time_from_system()]
+	var body := JSON.stringify({
+		"itemType": "cafe_item",
+		"payWith": "coins",
+		"costOverride": cost,
+		"itemName": item_name,
+		"idempotencyKey": idem,
+	})
+	_wallet_mut_http.request(base + "/v1/wallet/buy-item", _auth_headers(idem), HTTPClient.METHOD_POST, body)
+
+
+func _on_channels_http_completed(_res: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if code < 200 or code >= 300:
+		return
+	var parsed = JSON.parse_string(body.get_string_from_utf8())
+	if parsed is Dictionary and parsed.get("channels") is Array:
+		for ch in parsed["channels"]:
+			if ch is Dictionary and ch.has("channelId"):
+				online_channel_counts[str(ch["channelId"])] = int(ch.get("peerCount", 0))
+		state_updated.emit()
+
+
+func _on_wallet_http_completed(_res: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if code < 200 or code >= 300:
+		return
+	var parsed = JSON.parse_string(body.get_string_from_utf8())
+	if not (parsed is Dictionary):
+		return
+	var w: Dictionary = parsed.get("wallet", parsed) if parsed.get("wallet") is Dictionary else parsed
+	if w.has("coins"):
+		coins = int(w["coins"])
+	if w.has("stars"):
+		stars = int(w["stars"])
+	if w.has("breakTickets"):
+		break_tickets = int(w["breakTickets"])
+	state_updated.emit()
+
+
+func append_npc_turn(npc_slug: String, role: String, content_vi: String) -> void:
+	var clean: String = content_vi.strip_edges()
+	if clean.is_empty():
+		return
+	if not npc_recent_turns.has(npc_slug):
+		npc_recent_turns[npc_slug] = []
+	var arr: Array = npc_recent_turns[npc_slug]
+	arr.append({"role": role, "contentVi": clean.substr(0, 260)})
+	while arr.size() > 6:
+		arr.pop_front()
+	npc_recent_turns[npc_slug] = arr
+
+
+func get_npc_recent_turns(npc_slug: String) -> Array:
+	if npc_recent_turns.has(npc_slug) and npc_recent_turns[npc_slug] is Array:
+		return npc_recent_turns[npc_slug]
+	return []
 
 
 func _process(delta: float) -> void:
@@ -188,6 +334,11 @@ func _process(delta: float) -> void:
 			burn_clock_ticked.emit(burn_remaining_seconds, burn_running, burn_completed_unclaimed)
 
 	_poll_websocket(delta)
+	if lobby_completed and _ws == null and not resolve_effective_api_base().is_empty():
+		_ws_reconnect_accum += delta
+		if _ws_reconnect_accum >= 3.0:
+			_ws_reconnect_accum = 0.0
+			_connect_ws_if_available()
 
 
 func join_world_channel(channel_id: String, channel_label: String = "") -> void:
@@ -199,67 +350,12 @@ func join_world_channel(channel_id: String, channel_label: String = "") -> void:
 			if str(ch["id"]) == current_channel_id:
 				current_channel_label = str(ch["label"])
 				break
+	remote_peers.clear()
 	emit_to_host("channelSelected", {"channelId": current_channel_id})
 	_connect_ws_if_available()
-	if not _ws_connected:
-		_seed_default_channel_peers(current_channel_id)
+	fetch_online_channels()
 	state_updated.emit()
 	channel_peers_changed.emit()
-
-
-func _seed_default_channel_peers(channel_id: String) -> void:
-	remote_peers.clear()
-	if channel_id == "channel_01":
-		remote_peers["peer_khanh_12"] = {
-			"peerId": "peer_khanh_12",
-			"alias": "Khánh Vy 12A1",
-			"heroId": "linh-ban-hoc",
-			"gradeLevel": "Lớp 12",
-			"zone": "cafe-main",
-			"x": 760.0,
-			"y": 472.0,
-			"pose": "sit",
-			"micActive": false,
-			"lastChatVi": "Ai đốt giờ Toán 12 chung bàn không?",
-		}
-		remote_peers["peer_minh_11"] = {
-			"peerId": "peer_minh_11",
-			"alias": "Đức Minh 11B2",
-			"heroId": "khoi-chuyen-sinh",
-			"gradeLevel": "Lớp 11",
-			"zone": "cafe-main",
-			"x": 520.0,
-			"y": 420.0,
-			"pose": "idle",
-			"micActive": false,
-			"lastChatVi": "",
-		}
-	elif channel_id == "channel_02":
-		remote_peers["peer_thao_12"] = {
-			"peerId": "peer_thao_12",
-			"alias": "Phương Thảo 12D",
-			"heroId": "an-nhien",
-			"gradeLevel": "Lớp 12",
-			"zone": "cafe-main",
-			"x": 855.0,
-			"y": 468.0,
-			"pose": "sit",
-			"micActive": false,
-			"lastChatVi": "Kênh yên tĩnh ôn đề 45 phút nhé!",
-		}
-	else:
-		remote_peers["peer_nam_friend"] = {
-			"peerId": "peer_nam_friend",
-			"alias": "Hoàng Nam (Bạn cùng lớp)",
-			"heroId": "gia-huy",
-			"gradeLevel": grade_level,
-			"zone": "cafe-main",
-			"x": 785.0,
-			"y": 485.0,
-			"pose": "sit",
-			"micActive": true,
-			"lastChatVi": "Vào chung bàn bật Mic ôn Lý đi cậu!",
-		}
 
 
 func _connect_ws_if_available() -> void:
@@ -267,21 +363,18 @@ func _connect_ws_if_available() -> void:
 		_ws.close()
 		_ws = null
 	_ws_connected = false
-	var base: String = api_base_url.strip_edges().trim_suffix("/")
-	if base.is_empty() and OS.has_feature("web"):
-		var origin = JavaScriptBridge.eval("window.location && window.location.origin ? window.location.origin : ''")
-		if origin is String and origin.begins_with("http") and not origin.contains("cafe.mindclock.local"):
-			base = str(origin).trim_suffix("/")
+	var base: String = resolve_effective_api_base()
 	if base.is_empty():
 		return
 	var ws_base: String = base.replace("https://", "wss://").replace("http://", "ws://")
-	var ws_url: String = "%s/v1/cafe/ws/%s?peer_id=%s&alias=%s&hero_id=%s&grade=%s" % [
+	var ws_url: String = "%s/v1/cafe/ws/%s?peer_id=%s&alias=%s&hero_id=%s&grade=%s&user_id=%s" % [
 		ws_base,
 		current_channel_id.uri_encode(),
 		peer_id.uri_encode(),
 		player_alias.uri_encode(),
 		hero_id.uri_encode(),
 		grade_level.uri_encode(),
+		user_id.uri_encode(),
 	]
 	_ws = WebSocketPeer.new()
 	var err: int = _ws.connect_to_url(ws_url)
@@ -297,6 +390,7 @@ func _poll_websocket(delta: float) -> void:
 	if st == WebSocketPeer.STATE_OPEN:
 		if not _ws_connected:
 			_ws_connected = true
+			state_updated.emit()
 		while _ws.get_available_packet_count() > 0:
 			var raw: String = _ws.get_packet().get_string_from_utf8()
 			var parsed = JSON.parse_string(raw)
@@ -318,8 +412,13 @@ func _poll_websocket(delta: float) -> void:
 				"micActive": mic_active,
 			})
 	elif st == WebSocketPeer.STATE_CLOSED:
+		var was_conn: bool = _ws_connected
 		_ws_connected = false
 		_ws = null
+		remote_peers.clear()
+		if was_conn:
+			channel_peers_changed.emit()
+			state_updated.emit()
 
 
 func _ws_send_json(payload: Dictionary) -> void:
@@ -336,18 +435,24 @@ func _handle_ws_packet(pkt: Dictionary) -> void:
 			for p in arr:
 				if p is Dictionary and str(p.get("peerId", "")) != peer_id:
 					remote_peers[str(p["peerId"])] = p
+		online_channel_counts[current_channel_id] = remote_peers.size() + 1
 		channel_peers_changed.emit()
+		state_updated.emit()
 	elif ptype == "peer_joined" or ptype == "peer_state":
 		var peer = pkt.get("peer")
 		if peer is Dictionary:
 			var pid: String = str(peer.get("peerId", ""))
 			if not pid.is_empty() and pid != peer_id:
 				remote_peers[pid] = peer
+				online_channel_counts[current_channel_id] = remote_peers.size() + 1
 				channel_peers_changed.emit()
+				state_updated.emit()
 	elif ptype == "peer_left":
 		var pid_left: String = str(pkt.get("peerId", ""))
 		if remote_peers.erase(pid_left):
+			online_channel_counts[current_channel_id] = remote_peers.size() + 1
 			channel_peers_changed.emit()
+			state_updated.emit()
 	elif ptype == "chat_bubble":
 		var spk_id: String = str(pkt.get("peerId", ""))
 		if muted_peer_ids.has(spk_id):
@@ -444,11 +549,11 @@ func send_peer_social_action(action_type: String, target_peer_id: String, target
 		toast_requested.emit("Đã gửi lời chào riêng tới %s." % target_alias)
 
 
-func speak_npc_line(text_vi: String) -> void:
+func speak_npc_line(text_vi: String, audio_wav_b64: String = "") -> void:
 	if not voice_tts_enabled or text_vi.strip_edges().is_empty():
 		return
 	var clean: String = text_vi.strip_edges()
-	emit_to_host("npcSpeakVi", {"textVi": clean})
+	emit_to_host("npcSpeakVi", {"textVi": clean, "audioWavBase64": audio_wav_b64})
 	if OS.has_feature("web"):
 		var esc: String = clean.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ")
 		JavaScriptBridge.eval("if(window.MindClockHost&&window.MindClockHost.speakWebVi){window.MindClockHost.speakWebVi('%s');}" % esc)
@@ -504,6 +609,7 @@ func claim_burn_clock_reward() -> int:
 	coins += reward_coins
 	xp += 12
 	burn_remaining_seconds = burn_duration_minutes * 60
+	_post_online_wallet_earn("burn_clock", "%s_%d" % [peer_id, Time.get_unix_time_from_system()], burn_duration_minutes)
 	emit_to_host("burnClockClaim", {
 		"rewardCoins": reward_coins,
 		"durationMinutes": burn_duration_minutes,
@@ -526,6 +632,7 @@ func order_menu_item(item_id: String) -> bool:
 			served_drink_id = item_id
 			bonus_atk = maxi(bonus_atk, int(item["atk_bonus"]))
 			player_hp = mini(player_max_hp, player_hp + int(item["heal"]))
+			_post_online_cafe_buy(item_id, str(item["name"]), cost)
 			emit_to_host("orderDrink", {
 				"itemId": item_id,
 				"cost": cost,
@@ -543,6 +650,7 @@ func award_boss_victory(stage: int) -> int:
 	coins += reward
 	xp += 15
 	stage_level = stage + 1
+	_post_online_wallet_earn("boss_victory", "boss_stage_%d_%d" % [stage, Time.get_unix_time_from_system()], 0)
 	emit_to_host("bossVictory", {
 		"stageCleared": stage,
 		"rewardCoins": reward,
@@ -576,6 +684,8 @@ func apply_host_json(json_str: String) -> void:
 		hero_id = str(d["heroId"])
 	if d.has("alias") and str(d["alias"]).length() > 0:
 		player_alias = str(d["alias"])
+	if d.has("userId") and str(d["userId"]).length() > 0:
+		user_id = str(d["userId"])
 	if d.has("gradeLevel") and str(d["gradeLevel"]).length() > 0:
 		grade_level = str(d["gradeLevel"])
 	if d.has("coins"):
@@ -588,14 +698,15 @@ func apply_host_json(json_str: String) -> void:
 		xp = int(d["xp"])
 	if d.has("streak"):
 		streak = int(d["streak"])
+	var should_refresh_online: bool = false
 	if d.has("apiBaseUrl") and str(d["apiBaseUrl"]).length() > 0:
 		var next_api := str(d["apiBaseUrl"])
 		if next_api != api_base_url:
 			api_base_url = next_api
-			if lobby_completed:
-				_connect_ws_if_available()
-	if d.has("authToken"):
+			should_refresh_online = true
+	if d.has("authToken") and str(d["authToken"]) != auth_token:
 		auth_token = str(d["authToken"])
+		should_refresh_online = true
 	if d.has("channelId") and str(d["channelId"]).length() > 0:
 		current_channel_id = str(d["channelId"])
 	if d.has("micPermissionGranted"):
@@ -608,6 +719,11 @@ func apply_host_json(json_str: String) -> void:
 		burn_remaining_seconds = int(d["activeBurnSeconds"])
 		burn_running = bool(d.get("activeBurnRunning", false))
 		burn_completed_unclaimed = bool(d.get("activeBurnCompleted", false))
+	if should_refresh_online:
+		fetch_online_channels()
+		fetch_online_wallet()
+		if lobby_completed:
+			_connect_ws_if_available()
 	state_updated.emit()
 	burn_clock_ticked.emit(burn_remaining_seconds, burn_running, burn_completed_unclaimed)
 
@@ -630,7 +746,7 @@ func _setup_web_bridge() -> void:
 		var pending = JavaScriptBridge.eval("window.MindClockHost && window.MindClockHost.pendingState ? JSON.stringify(window.MindClockHost.pendingState) : ''")
 		if pending is String and not pending.is_empty():
 			apply_host_json(pending)
-	emit_to_host("godotReady", {"version": "godot-4.3-cafe-v2"})
+	emit_to_host("godotReady", {"version": "godot-4.3-cafe-v2-online"})
 
 
 func _on_js_host_state(args: Array) -> void:

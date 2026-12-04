@@ -13,6 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 GAME_DIR = ROOT / "game_godot"
 APP_CAFE_ASSETS = ROOT / "app" / "assets" / "cafe_v2"
+ROOT_CAFE_ASSETS = ROOT / "assets" / "cafe_v2"
 ANDROID_GODOT_ASSETS = ROOT / "app" / "android" / "app" / "src" / "main" / "assets" / "godot_cafe"
 WEB_BUILD_DIR = GAME_DIR / "build" / "web"
 GODOT_MCP_DOWNLOAD = Path(
@@ -63,9 +64,13 @@ def sync_addons_and_assets() -> None:
                     shutil.rmtree(dst_sub)
                 shutil.copytree(src_sub, dst_sub)
 
-    # 2. Đồng bộ nguyên vẹn kho asset cafe_v2 (giữ nguyên .import đã sinh, KHÔNG xóa bất kỳ asset gốc nào)
+    # 2. Đồng bộ nguyên vẹn kho asset cafe_v2 (kèm kho audio & dialogue CC0 ở root assets/cafe_v2)
     dst_cafe = GAME_DIR / "assets" / "cafe_v2"
     shutil.copytree(APP_CAFE_ASSETS, dst_cafe, dirs_exist_ok=True)
+    for extra_sub in ("audio", "dialogue"):
+        src_extra = ROOT_CAFE_ASSETS / extra_sub
+        if src_extra.is_dir():
+            shutil.copytree(src_extra, dst_cafe / extra_sub, dirs_exist_ok=True)
 
     # 3. Font tiếng Việt rõ nét (Roboto Medium Apache-2.0)
     fonts_dir = GAME_DIR / "ui" / "fonts"

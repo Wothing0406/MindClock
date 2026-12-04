@@ -41,11 +41,21 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
-	# Chọn nhân vật Gia Huy + Kênh #02 rồi bước vào quán
+	# Chọn nhân vật Gia Huy + Kênh #02 rồi bước vào quán (Online-First: 0 bot giả khi chưa có WS peer thật)
+	var initial_peers: Dictionary = state_node.get("remote_peers")
+	if not initial_peers.is_empty():
+		printerr("FAIL: Online-first CafeState must not seed fake offline peer bots")
+		get_tree().quit(1)
+		return
 	game.call("enter_cafe_from_lobby", "gia-huy", "channel_02")
 	await get_tree().process_frame
 	if lobby.visible or str(state_node.get("hero_id")) != "gia-huy" or str(state_node.get("current_channel_id")) != "channel_02":
 		printerr("FAIL: enter_cafe_from_lobby did not apply hero/channel or hide lobby")
+		get_tree().quit(1)
+		return
+	var after_join_peers: Dictionary = state_node.get("remote_peers")
+	if not after_join_peers.is_empty():
+		printerr("FAIL: join_world_channel seeded fake offline bots instead of waiting for real WS peers")
 		get_tree().quit(1)
 		return
 
@@ -73,7 +83,51 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
-	# 4. Chuyển qua đủ 4 bản đồ
+	# 4. Kiểm tra NPC AI khung asset thật (StyleBoxTexture dialogue-box-frame.png) + Vietsub gõ nhịp + nhãn Tiếng Việt không lọt TIENG_ANH
+	game.call("switch_zone", "cafe-main")
+	await get_tree().process_frame
+	var npcs: Array = game.get("spawned_npcs")
+	var vy_npc: Node2D = null
+	for n in npcs:
+		if str(n.get("npc_slug")) == "ms-vy-anh":
+			vy_npc = n
+			break
+	if vy_npc == null:
+		printerr("FAIL: Ms Vy Anh NPC missing in cafe-main")
+		get_tree().quit(1)
+		return
+	vy_npc.call("set_highlighted", true, player.global_position)
+	if str(vy_npc.get("active_ambient_text")).is_empty():
+		printerr("FAIL: Living NPC did not emit ambient speech bubble when player approached")
+		get_tree().quit(1)
+		return
+	game.call("_interact_with_npc", vy_npc)
+	var npc_modal: PanelContainer = game.get("npc_modal") as PanelContainer
+	var panel_sb: StyleBox = npc_modal.get_theme_stylebox("panel")
+	if not npc_modal.visible or not (panel_sb is StyleBoxTexture):
+		printerr("FAIL: npc_modal did not bind real dialogue-box-frame.png StyleBoxTexture")
+		get_tree().quit(1)
+		return
+	var role_btn: Button = game.get("btn_npc_role_boss") as Button
+	if role_btn.text.contains("TIENG_ANH") or not role_btn.text.contains("Tiếng Anh"):
+		printerr("FAIL: NPC role button still showed raw TIENG_ANH instead of Tiếng Anh: %s" % role_btn.text)
+		get_tree().quit(1)
+		return
+	game.call("_on_npc_starter_chip_pressed", 0)
+	game.call("reveal_full_vietsub")
+	var speech_lbl: Label = game.get("lbl_npc_speech") as Label
+	if speech_lbl.visible_characters != -1 or not speech_lbl.text.contains("Hardly"):
+		printerr("FAIL: Starter chip did not produce smart Inversion reply: %s" % speech_lbl.text)
+		get_tree().quit(1)
+		return
+	var turns_saved: Array = state_node.call("get_npc_recent_turns", "ms-vy-anh")
+	if turns_saved.size() < 2:
+		printerr("FAIL: Multi-turn NPC history was not recorded")
+		get_tree().quit(1)
+		return
+	game.call("_close_all_modals")
+
+	# 4b. Chuyển qua đủ 4 bản đồ
 	for zone_id in ["solo-study-room", "group-study-room", "boss-arena", "cafe-main"]:
 		game.call("switch_zone", zone_id)
 		await get_tree().process_frame

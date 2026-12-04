@@ -357,6 +357,7 @@ class CafeNpcAskRequest(ApiModel):
     question_text: str = Field(alias='questionText', min_length=1, max_length=600)
     recent_turns: list[CafeNpcTurnIn] = Field(default_factory=list, alias='recentTurns', max_length=6)
     image_base64: str | None = Field(default=None, alias='imageBase64', max_length=2800000)
+    include_audio: bool = Field(default=False, alias='includeAudio')
 
 
 class CafeNpcDynamicLinesRequest(ApiModel):

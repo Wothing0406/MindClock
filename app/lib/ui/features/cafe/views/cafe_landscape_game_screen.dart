@@ -8,6 +8,7 @@ import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
+import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
 import 'cafe_game_settings_panel.dart';
 import 'cafe_playable_canvas.dart';
@@ -22,6 +23,7 @@ class CafeLandscapeGameScreen extends StatefulWidget {
     super.key,
     required this.cafeSettings,
     this.workspaceViewModel,
+    this.personalViewModel,
     this.studyViewModel,
     this.cafeNpcGateway,
     this.mediaPickerGateway,
@@ -33,6 +35,7 @@ class CafeLandscapeGameScreen extends StatefulWidget {
 
   final CafeGraphicsSettings cafeSettings;
   final GuestWorkspaceViewModel? workspaceViewModel;
+  final PersonalFlowViewModel? personalViewModel;
   final StudyFocusViewModel? studyViewModel;
   final CafeNpcGateway? cafeNpcGateway;
   final MediaPickerGateway? mediaPickerGateway;
@@ -100,6 +103,7 @@ class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
                 ? GodotCafeFullscreenHost(
                     cafeSettings: currentSettings,
                     workspaceViewModel: vm,
+                    personalViewModel: widget.personalViewModel,
                     studyViewModel: widget.studyViewModel,
                     gradeLevel: widget.gradeLevel,
                     onUpdateCafeSettings: widget.onUpdateCafeSettings,

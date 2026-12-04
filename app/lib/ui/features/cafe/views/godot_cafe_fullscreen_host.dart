@@ -11,15 +11,17 @@ import '../../../../data/services/personal_api_client.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_focus_models.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
+import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
 
 /// Widget nhúng **100% toàn màn hình** Engine **Godot 4.3** (`com.mindclock.app/godot_cafe_view`)
-/// trên Android thực thụ, nối đồng bộ hai chiều với `StudyFocusViewModel` và `GuestWorkspaceViewModel`.
+/// trên Android thực thụ, nối đồng bộ trực tuyến hai chiều (JWT, API Base URL, Ví Xu/Sao, Kênh Quán & Mic).
 class GodotCafeFullscreenHost extends StatefulWidget {
   const GodotCafeFullscreenHost({
     super.key,
     required this.cafeSettings,
     this.workspaceViewModel,
+    this.personalViewModel,
     this.studyViewModel,
     this.gradeLevel,
     this.onUpdateCafeSettings,
@@ -29,6 +31,7 @@ class GodotCafeFullscreenHost extends StatefulWidget {
 
   final CafeGraphicsSettings cafeSettings;
   final GuestWorkspaceViewModel? workspaceViewModel;
+  final PersonalFlowViewModel? personalViewModel;
   final StudyFocusViewModel? studyViewModel;
   final String? gradeLevel;
   final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
@@ -61,6 +64,7 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
   void initState() {
     super.initState();
     widget.workspaceViewModel?.addListener(_pushLatestStateToGodot);
+    widget.personalViewModel?.addListener(_pushLatestStateToGodot);
     widget.studyViewModel?.addListener(_pushLatestStateToGodot);
   }
 
@@ -70,6 +74,10 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
     if (oldWidget.workspaceViewModel != widget.workspaceViewModel) {
       oldWidget.workspaceViewModel?.removeListener(_pushLatestStateToGodot);
       widget.workspaceViewModel?.addListener(_pushLatestStateToGodot);
+    }
+    if (oldWidget.personalViewModel != widget.personalViewModel) {
+      oldWidget.personalViewModel?.removeListener(_pushLatestStateToGodot);
+      widget.personalViewModel?.addListener(_pushLatestStateToGodot);
     }
     if (oldWidget.studyViewModel != widget.studyViewModel) {
       oldWidget.studyViewModel?.removeListener(_pushLatestStateToGodot);
@@ -81,6 +89,7 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
   @override
   void dispose() {
     widget.workspaceViewModel?.removeListener(_pushLatestStateToGodot);
+    widget.personalViewModel?.removeListener(_pushLatestStateToGodot);
     widget.studyViewModel?.removeListener(_pushLatestStateToGodot);
     _bridgeChannel?.setMethodCallHandler(null);
     super.dispose();
@@ -88,10 +97,15 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
 
   Map<String, dynamic> _buildHostStatePayload() {
     final GuestWorkspaceViewModel? wvm = widget.workspaceViewModel;
+    final PersonalFlowViewModel? pvm = widget.personalViewModel;
     final StudyFocusViewModel? svm = widget.studyViewModel;
     final StudyFocusSessionSnapshot? activeSnap = svm?.activeSnapshot;
+    final int liveStreak = (pvm != null && pvm.progressSummary.streak > 0)
+        ? pvm.progressSummary.streak
+        : (wvm?.hasCompletedAlarmToday == true ? 1 : 0);
     return <String, dynamic>{
       'heroId': widget.cafeSettings.cafeCharacterId,
+      'userId': pvm?.authSession.uid ?? '',
       'alias': (wvm?.profile.alias.isNotEmpty ?? false)
           ? wvm!.profile.alias
           : 'Học sinh',
@@ -99,13 +113,14 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
       'coins': wvm?.cafeEconomy.cafeCoins ?? 30,
       'stars': wvm?.cafeEconomy.stars ?? 0,
       'breakTickets': wvm?.cafeEconomy.breakTickets ?? 0,
-      'streak': wvm?.hasCompletedAlarmToday == true ? 1 : 0,
+      'streak': liveStreak,
       'channelId': _selectedChannelId,
       'micPermissionGranted': _micPermissionGranted,
       'micActive': _micActive,
       if (_recognizedSpeechVi.isNotEmpty)
         'recognizedQuestionVi': _recognizedSpeechVi,
-      'apiBaseUrl': PersonalApiClient.runtimeOverrideUrlString ?? '',
+      'apiBaseUrl': PersonalApiClient.effectiveBaseUrlString,
+      'authToken': pvm?.authSession.idToken ?? '',
       'activeBurnSeconds': activeSnap != null ? svm!.displayClockSeconds : 0,
       'activeBurnRunning': activeSnap?.status.isOngoing ?? false,
       'activeBurnCompleted':
@@ -256,11 +271,23 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
         }
       case 'npcSpeakVi':
         final String textVi = (data['textVi'] ?? '').toString().trim();
+        final String wavB64 = (data['audioWavBase64'] ?? '').toString().trim();
+        final String uttId = 'npc_${DateTime.now().millisecondsSinceEpoch}';
+        if (wavB64.isNotEmpty) {
+          try {
+            await _speechChannel.invokeMethod<void>('playWav', <String, dynamic>{
+              'bridgeVersion': 1,
+              'id': uttId,
+              'wavBase64': wavB64,
+            });
+            break;
+          } catch (_) {}
+        }
         if (textVi.isNotEmpty) {
           try {
             await _speechChannel.invokeMethod<void>('speak', <String, dynamic>{
               'bridgeVersion': 1,
-              'id': 'npc_${DateTime.now().millisecondsSinceEpoch}',
+              'id': uttId,
               'text': textVi,
             });
           } catch (_) {}

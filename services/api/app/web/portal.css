@@ -879,12 +879,17 @@ html, body {
 
 /* Vietsub Box & Boss Overlay */
 .vietsub-box {
-  background: rgba(10, 15, 29, 0.96);
+  background: rgba(10, 15, 29, 0.97) url('/cafe-assets/ui/dialogue-box-frame.png') center / 100% 100% no-repeat;
   border-top: 2px solid var(--sunrise);
-  padding: 14px 16px;
+  padding: 20px 30px;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 .vietsub-box__head {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 6px;
@@ -895,6 +900,9 @@ html, body {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 15px;
   min-height: 22px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 .vietsub-box__form {
   display: flex;

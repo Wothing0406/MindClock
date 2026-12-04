@@ -26,6 +26,11 @@ class CafeNpcSpec:
     persona_logic_vi: str = ''
 
     def to_public_dict(self) -> dict[str, Any]:
+        from app.services.npc_dialogue_enhancer import (
+            AMBIENT_CAFE_LINES_BY_NPC,
+            NPC_STARTER_PROMPTS_VI,
+        )
+
         return {
             'npcId': self.npc_id,
             'name': self.name,
@@ -34,6 +39,10 @@ class CafeNpcSpec:
             'zone': self.zone,
             'speechRegister': self.speech_register,
             'personaLogicVi': self.persona_logic_vi or self.speech_register,
+            'starterPromptsVi': NPC_STARTER_PROMPTS_VI.get(self.npc_id, []),
+            'ambientLinesVi': AMBIENT_CAFE_LINES_BY_NPC.get(self.npc_id, {}).get(
+                'cafe_greeting', [self.fallback_greeting_vi]
+            ),
             'voiceProfile': {
                 'provider': 'gemini_voice',
                 'timbre': self.voice_timbre,

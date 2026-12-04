@@ -1,13 +1,13 @@
 [gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://scripts/npc_actor.gd" id="1_8cqop"]
-[ext_resource type="SpriteFrames" path="res://resources/characters/minh-barista.tres" id="2_clohn"]
+[ext_resource type="Script" path="res://scripts/npc_actor.gd" id="1_h77ge"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/minh-barista.tres" id="2_5jie6"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_wde5q"]
+[sub_resource type="CircleShape2D" id="CircleShape2D_7jng6"]
 radius = 16.0
 
 [node name="NpcActor" type="CharacterBody2D"]
-script = ExtResource("1_8cqop")
+script = ExtResource("1_h77ge")
 npc_slug = "minh-barista"
 display_name = "Minh Barista"
 subject_code = "HOA_HOC"
@@ -18,11 +18,11 @@ patrol_span = Vector2(0, 0)
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 position = Vector2(0, -36)
 scale = Vector2(1.05, 1.05)
-sprite_frames = ExtResource("2_clohn")
+sprite_frames = ExtResource("2_5jie6")
 animation = &"cast"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("CircleShape2D_wde5q")
+shape = SubResource("CircleShape2D_7jng6")
 
 [node name="NameTag" type="Label" parent="."]
 custom_minimum_size = Vector2(150, 22)

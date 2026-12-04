@@ -1189,17 +1189,30 @@
       });
     } else if (subjMap[npc.id]) {
       const subj = subjMap[npc.id];
-      addAct(`Đấu Boss AI (${subj})`, 'btn--sunrise', () => {
+      const subjLabelMap = {
+        TOAN: 'Toán',
+        VAT_LY: 'Vật lí',
+        VAT_LI: 'Vật lí',
+        HOA_HOC: 'Hóa học',
+        TIENG_ANH: 'Tiếng Anh',
+        NGU_VAN: 'Ngữ văn',
+        SINH_HOC: 'Sinh học',
+        LICH_SU: 'Lịch sử',
+        DIA_LY: 'Địa lí',
+        TIN_HOC: 'Tin học',
+      };
+      const subjVi = subjLabelMap[subj] || subj;
+      addAct(`Đấu Boss AI (${subjVi})`, 'btn--sunrise', () => {
         const bSel = document.getElementById('boss-subject-select');
         if (bSel) bSel.value = subj;
         document.getElementById('vietsub-box')?.classList.add('hidden');
         startBossMode();
       });
-      addAct(`Đặt đồng hồ môn ${subj}`, 'btn--outline', () => {
+      addAct(`Đặt đồng hồ môn ${subjVi}`, 'btn--outline', () => {
         const sSel = document.getElementById('study-subject-select');
         if (sSel) sSel.value = subj;
         state.studySubject = subj;
-        pushToast(`Đã chọn môn ${subj} cho bộ đếm giờ học!`);
+        pushToast(`Đã chọn môn ${subjVi} cho bộ đếm giờ học!`);
       });
     } else if (npc.id.startsWith('boss-')) {
       addAct('Chiến Đấu Boss AI', 'btn--sunrise', () => startBossMode());

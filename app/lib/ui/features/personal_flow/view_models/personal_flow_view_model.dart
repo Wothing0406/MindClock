@@ -725,8 +725,18 @@ class PersonalFlowViewModel extends ChangeNotifier {
     notifyListeners();
 
     final String localSessionId = LocalIdGenerator.nextUuidV4();
+    final bool isAlarmBackupEligible = _activeAlarmId != null || isDebugFixture;
 
     if (!_authSession.isAuthenticated) {
+      if (!isAlarmBackupEligible) {
+        _currentQuestion = null;
+        _activeSession = null;
+        _errorMessageVi =
+            'Vui lòng đăng nhập trực tuyến để luyện đề trên máy chủ (chỉ Báo thức Sáng có câu hỏi dự phòng khi mất mạng).';
+        _isBusy = false;
+        notifyListeners();
+        return;
+      }
       final ChallengeQuestion offlineQ = _offlineBankChallengeQuestion(
         localDate: localDate,
         subjectCode: subjectCode,
@@ -744,7 +754,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
         isOfflineLocal: true,
       );
       _bannerMessageVi =
-          'Đang dùng bộ câu hỏi có sẵn trên máy ($effectiveGrade).';
+          'Chế độ dự phòng Báo thức Sáng khi mất mạng ($effectiveGrade).';
       _emitAlarmOccurrence('question_open', hasSyncError: false);
       _isBusy = false;
       notifyListeners();
@@ -797,6 +807,13 @@ class PersonalFlowViewModel extends ChangeNotifier {
       }
     } on PersonalApiException catch (e) {
       await _handleApiError(e, preservePendingSubmission: false);
+      if (!isAlarmBackupEligible) {
+        _currentQuestion = null;
+        _activeSession = null;
+        _errorMessageVi =
+            'Không thể kết nối máy chủ trực tuyến (${e.messageVi}). Vui lòng kiểm tra kết nối mạng (chỉ Báo thức Sáng có câu hỏi dự phòng khi mất mạng).';
+        return;
+      }
       if (e.isNetworkError ||
           e.isTimeout ||
           (e.httpStatus != null && e.httpStatus! >= 500)) {
@@ -819,7 +836,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
         isOfflineLocal: true,
       );
       _bannerMessageVi =
-          'Đang dùng bộ đề THPT có sẵn trên máy ($effectiveGrade · chấm tự động 1 chạm).';
+          'Báo thức dự phòng khi mất mạng ($effectiveGrade · chấm tự động trên máy).';
       _emitAlarmOccurrence('question_open', hasSyncError: true);
     } finally {
       _isBusy = false;
