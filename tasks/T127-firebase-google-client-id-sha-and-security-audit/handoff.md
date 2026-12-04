@@ -12,4 +12,4 @@
   - Nếu triển khai Web lên tên miền riêng (`api.ieltsoasis.site`), đảm bảo `api.ieltsoasis.site` nằm trong **Firebase Console > Authentication > Settings > Authorized domains** và **Google Cloud Console > OAuth 2.0 Web Client > Authorized JavaScript origins**.
 - **Điểm tiếp tục chính xác:**
   - Cài `app/build/app/outputs/flutter-apk/app-release.apk` lên điện thoại Android thật để bấm **Tiếp tục với Google** ngay (không cần thêm SHA-1 thủ công nữa) và khởi động lại Docker (`docker compose up -d --build api`) khi mở máy chủ Web.
-- **Git / Remote:** Nhánh `main` (cập nhật SHA ngay sau commit & push).
+- **Git / Remote:** Đã commit & push lên `origin/main` (commit code `b8242a9`).
