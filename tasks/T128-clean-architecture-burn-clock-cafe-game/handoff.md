@@ -1,6 +1,7 @@
 # Handoff T128
 
 - **Trạng thái:** `done`
+- **Git / Nhánh đã đồng bộ:** `origin/main` — commit `9874fe1` (`T128`).
 - **Tóm tắt thay đổi:**
   - Xóa triệt để 7 file UI cũ trùng lặp (`study_space_screen.dart`, `arena_screen.dart`, `arena_stage_widget.dart`, `arena_lobby_panel.dart`, `arena_pvp_lobby.dart`, `arena_sprite_stage.dart`, `arena_skill_hand.dart` — tổng ~7.820 dòng) và xóa dải 14 chip chữ NPC + 4 nút chữ D-pad + đồng hồ giả `int _roomSecondsLeft` dưới bản đồ, giữ nguyên 100% file asset trong repo.
   - Tổ chức lại 3 tab rõ chức năng: `Báo thức` (đồng hồ thực & danh sách báo thức ngay đầu màn) · `Game Cafe` (lõi `StudyFocusViewModel` đốt giờ thật thưởng Xu thật -> gọi nước Quầy Minh Barista / đấu Sân Boss ngay trong thế giới 2D dọc & ngang `16:9`) · `Hồ sơ` (tách riêng màn `Menu & Cài đặt`).
