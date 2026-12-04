@@ -1,5 +1,22 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 05/12/2026 — T135: Đề Chuẩn THPT GDPT 2018 Đủ 3 Phần Rõ Chữ (`Phần I · II · III`), Tiến Độ Thực Tế Tháng 12 (`Vectơ Không Gian Oxyz` & Ôn Bài Cũ Nâng Lên Vận Dụng), Mã Phòng Bạn Bè (`#MC-XXXX`) & Xóa Cache Phòng
+
+- **Phân phối chương trình theo tháng thực tế + Xóa sạch câu cơ bản 1 bước ([`morning_deck_service.py`](../../services/api/app/services/morning_deck_service.py), [`diagnostic_question_bank.dart`](../../app/lib/domain/services/diagnostic_question_bank.dart), [`solo_training_question_bank.dart`](../../app/lib/domain/game/solo_training_question_bank.dart), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd)):**
+  - Bổ sung `get_realtime_curriculum_focus(grade_band, month)` & `currentCurriculumBannerVi`: ở **Tháng 12**, Lớp 12 ưu tiên **Vectơ trong không gian, Hệ trục tọa độ `Oxyz` & Các số đặc trưng mẫu số liệu ghép nhóm ($\Delta_Q$)**; Lớp 11 ưu tiên **Giới hạn - Hàm số liên tục & Quan hệ song song**; Lớp 10 ưu tiên **Hệ thức lượng tam giác, Vectơ & Tích vô hướng**.
+  - Gỡ vĩnh viễn câu nhẩm 1 dòng kiểu `y = (2x-1)/(x+3)` / `y = (2x+1)/(x-3)`; khi rút chuyên đề cũ để ôn tập (`isReviewTopic / force_review_old_topic`), tự động nâng lên **Vận dụng (`difficultyBand >= 3`)** (bẫy triệt tiêu căn thức dạng `0/0` khi đếm tiệm cận, tiệm cận xiên tham số tạo tam giác diện tích cho trước).
+  - Giữ đúng ranh giới nguồn `VNHSGE` (`data/research/raw/vnhsge` — `406` file / `17.054` câu chương trình cũ 2006 chưa có Phần II & III, cách ly bản quyền theo `AGENTS.md §3`); sinh đề bằng `gdpt2018_3part_solver` + `gemini-3.5-flash` kiểm chứng số học 100%.
+- **Đề Chuẩn Tốt Nghiệp THPT Đủ 3 Phần Rõ Chữ ([`diagnostic_practice_sheet.dart`](../../app/lib/ui/features/guest_shell/views/diagnostic_practice_sheet.dart), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd)):**
+  - **PHẦN I — Trắc nghiệm 4 phương án lựa chọn (`A, B, C, D`):** chỉ đích danh lỗi sai riêng của từng phương án nhiễu.
+  - **PHẦN II — Trắc nghiệm Đúng / Sai (`4 mệnh đề a), b), c), d)`):** chọn `ĐÚNG` / `SAI` độc lập cho cả 4 ý, chấm chuẩn thang điểm Bộ GD&ĐT (`0,10 / 0,25 / 0,50 / 1,00 điểm`).
+  - **PHẦN III — Trắc nghiệm Trả lời ngắn:** tự tính và điền đáp số thực (chấp nhận cả dấu `,` và `.`), bắt bẫy quên hệ số tâm tỉ cự / quên đổi Kelvin / thiếu hệ số cân bằng.
+- **Mã Phòng Bạn Bè (`#MC-XXXX`) Tự Đồng Bộ Khu Vực & Xóa Cache Phòng ([`cafe_world_hub.py`](../../services/api/app/services/cafe_world_hub.py), [`v1.py`](../../services/api/app/routes/v1.py), [`GodotCafePlatformView.kt`](../../app/android/app/src/main/kotlin/com/mindclock/app/GodotCafePlatformView.kt), [`godot_cafe_fullscreen_host.dart`](../../app/lib/ui/features/cafe/views/godot_cafe_fullscreen_host.dart)):**
+  - Nút **`Mời Bạn & Cache`** ngay trên thanh đầu màn Game Cafe mở bảng tạo/sao chép mã `#MC-XXXX` (`room_MCXXXX`) và ô nhập mã bạn bè; gói `channel_welcome` trả `hostZone` để bạn bè vào sau tự chuyển thẳng sang đúng `Phòng Tập Trung` / `Thách Đấu Nhóm` nơi chủ phòng đang ngồi.
+  - Nút **`Xóa Cache Phòng & Làm Mới Kết Nối`** dọn ghost peers theo TTL + `POST /v1/cafe/rooms/{channel_id}/clear-cache` + `webView.clearCache(true)` trên Android WebView và tái kết nối WebSocket sạch.
+- **Bằng chứng kiểm chứng (`05/12/2026`):**
+  - `pytest` (`test_t13*.py`): **`15 passed`** · `flutter analyze --no-pub`: **`0 issues`** · 8 bộ `flutter test --no-pub`: **`11/11 PASS`** · Gradle `:app:testDebugUnitTest`: **`BUILD SUCCESSFUL`** · Godot 4.3 `GODOT_HEADLESS_TEST_PASS room=MC-8899 zone=group-study-room` + WebGL2 `43.12 MB` + 4 ảnh OpenGL 3.3 (`t135_01..04.png`).
+  - Xuất Product APK: `dist/apk/mindclock-release.apk` (`88,792,398` bytes / `84.7 MB`, SHA256 `6E244621D54B6575A3238BEA51FCDFD909E638ED74B1F9DA39860D1FFC386088`). *(Lưu ý trung thực: cần `git pull` & restart container `api` trên VPS `api.ieltsoasis.site` để mở live endpoint `clear-cache` & đề 3 phần từ server).*
+
 ## Cập nhật 05/12/2026 — T134: Firebase Android BoM `35.2.0` (`firebase-auth` + `CredentialManager` + `firebase-config`), Thư Viện GIS 3P Web & Sửa Triệt Để Root-Cause `gemini-3.5-flash`
 
 - **Firebase Agent Skills, BoM `35.2.0`, Native `FirebaseAuth` + `CredentialManager` & `Remote Config` (`T134`, commit `5c498bd`):**

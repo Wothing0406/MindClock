@@ -44,6 +44,7 @@ var nearest_npc: Node2D = null
 # UI Nodes trên HudLayer (Chữ lớn rõ nét, không lặp nút)
 var lbl_stats: Label = null
 var btn_lobby_channel: Button = null
+var btn_friend_room: Button = null
 var btn_mic: Button = null
 var btn_quick_shop: Button = null
 var btn_action: Button = null
@@ -62,8 +63,12 @@ var btn_focus_finish_quiz: Button = null
 # Overlays trong game
 var lobby_modal: PanelContainer = null
 var lbl_lobby_selected: Label = null
+var input_lobby_room_code: LineEdit = null
 var _draft_lobby_hero: String = "an-nhien"
 var _draft_lobby_channel: String = "channel_01"
+var room_cache_modal: PanelContainer = null
+var lbl_room_cache_info: Label = null
+var input_join_room_code: LineEdit = null
 var peer_modal: PanelContainer = null
 var lbl_peer_modal_title: Label = null
 var btn_peer_mute: Button = null
@@ -84,16 +89,28 @@ var joy_knob_offset: Vector2 = Vector2.ZERO
 var joy_touch_idx: int = -1
 var joy_canvas: Control = null
 
-# Trạng thái Bộ Đề Chẩn Đoán Lỗi Sai (Chốt Phiên & Thách Đấu Nhóm)
+# Trạng thái Bộ Đề Chuẩn THPT 3 Phần (Phần I · Phần II Đúng/Sai · Phần III Trả lời ngắn)
 var _quiz_mode: String = "focus_check" # focus_check | group_challenge
 var _quiz_set: Array[Dictionary] = []
 var _quiz_idx: int = 0
 var _quiz_correct_count: int = 0
 var _quiz_answered_current: bool = false
 var _lbl_quiz_hdr: Label = null
+var _lbl_quiz_part_badge: Label = null
 var _lbl_quiz_topic: Label = null
 var _lbl_quiz_prompt: Label = null
+var _quiz_mcq_box: VBoxContainer = null
 var _quiz_opt_buttons: Array[Button] = []
+var _quiz_tf_box: VBoxContainer = null
+var _quiz_tf_stmt_labels: Array[Label] = []
+var _quiz_tf_true_btns: Array[Button] = []
+var _quiz_tf_false_btns: Array[Button] = []
+var _quiz_tf_choices: Array = [null, null, null, null]
+var _btn_quiz_submit_tf: Button = null
+var _quiz_short_box: VBoxContainer = null
+var _lbl_quiz_short_hint: Label = null
+var _input_quiz_short: LineEdit = null
+var _btn_quiz_submit_short: Button = null
 var _quiz_diag_box: PanelContainer = null
 var _lbl_quiz_diag: Label = null
 var _btn_quiz_next: Button = null
@@ -146,8 +163,8 @@ const NPC_STARTER_CHIPS: Dictionary = {
 		{"short": "Học nhóm mở Mic?", "full": "Cách học nhóm mở Mic trong quán thế nào?"},
 	],
 	"thay-kien-toan": [
-		{"short": "Xác suất Bayes?", "full": "Mẹo phân biệt xác suất có điều kiện và Bayes?"},
-		{"short": "Tìm 3 tiệm cận?", "full": "Cách tìm nhanh 3 đường tiệm cận hàm phân thức?"},
+		{"short": "Hình hộp Oxyz?", "full": "Quy tắc tìm đỉnh C' hình hộp Oxyz nhanh nhất?"},
+		{"short": "Bẫy tiệm cận căn?", "full": "Cách tránh bẫy đếm thừa tiệm cận đứng hàm chứa căn?"},
 		{"short": "Mặt phẳng Oxyz?", "full": "Lập phương trình mặt phẳng Oxyz cần chú ý gì?"},
 	],
 	"ms-vy-anh": [
@@ -190,6 +207,7 @@ func _ready() -> void:
 	cs.channel_peers_changed.connect(_sync_remote_peer_nodes)
 	cs.chat_bubble_received.connect(_on_chat_bubble_received)
 	cs.speech_recognized.connect(_on_speech_recognized)
+	cs.host_zone_synced.connect(_on_host_zone_synced)
 	switch_zone("cafe-main")
 	_refresh_hud_labels()
 	if not cs.lobby_completed and lobby_modal != null:
@@ -314,7 +332,7 @@ func _update_proximity_prompt() -> void:
 			btn_action.text = "Vào Phòng Tập Trung"
 			btn_action.visible = true
 		elif cs.current_zone == "solo-study-room":
-			btn_action.text = "Làm 3 Câu Kiểm Tra"
+			btn_action.text = "Làm Đề 3 Phần THPT"
 			btn_action.visible = true
 		else:
 			btn_action.text = "Thi Đua Đề Nhóm"
@@ -568,6 +586,7 @@ func _spawn_fx_burst(fx_name: String, world_pos: Vector2) -> void:
 func _any_modal_open() -> bool:
 	return (
 		(lobby_modal != null and lobby_modal.visible)
+		or (room_cache_modal != null and room_cache_modal.visible)
 		or (peer_modal != null and peer_modal.visible)
 		or (menu_modal != null and menu_modal.visible)
 		or (npc_modal != null and npc_modal.visible)
@@ -577,7 +596,7 @@ func _any_modal_open() -> bool:
 
 
 func _close_all_modals() -> void:
-	for m in [lobby_modal, peer_modal, menu_modal, npc_modal, quiz_modal, victory_modal]:
+	for m in [lobby_modal, room_cache_modal, peer_modal, menu_modal, npc_modal, quiz_modal, victory_modal]:
 		if m != null:
 			m.visible = false
 	_vietsub_typing = false
@@ -714,6 +733,12 @@ func _build_in_engine_hud() -> void:
 	)
 	top_row.add_child(btn_lobby_channel)
 
+	btn_friend_room = Button.new()
+	btn_friend_room.text = "Mời Bạn & Cache"
+	_style_btn(btn_friend_room, true, 16)
+	btn_friend_room.pressed.connect(open_room_cache_modal)
+	top_row.add_child(btn_friend_room)
+
 	btn_mic = Button.new()
 	btn_mic.text = "Mic: Tắt"
 	_style_btn(btn_mic, false, 16)
@@ -779,6 +804,7 @@ func _build_in_engine_hud() -> void:
 	_build_diagnostic_quiz_modal()
 	_build_victory_banner_modal()
 	_build_peer_social_modal()
+	_build_room_and_cache_modal()
 	_build_startup_lobby_modal()
 
 	# 5. Toast thông báo chữ to 17px
@@ -967,7 +993,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 
 	btn_focus_finish_quiz = Button.new()
 	btn_focus_finish_quiz.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_focus_finish_quiz.text = "Bước 3: Chốt 3 Câu & Sửa Lỗi (+Xu)"
+	btn_focus_finish_quiz.text = "Bước 3: Đề 3 Phần THPT (+Xu)"
 	_style_btn(btn_focus_finish_quiz, true, 16)
 	btn_focus_finish_quiz.pressed.connect(func() -> void:
 		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
@@ -1050,16 +1076,213 @@ func _build_startup_lobby_modal() -> void:
 
 	var enter_row := HBoxContainer.new()
 	enter_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	enter_row.add_theme_constant_override("separation", 12)
 	vb.add_child(enter_row)
 
+	input_lobby_room_code = LineEdit.new()
+	input_lobby_room_code.placeholder_text = "Có Mã Phòng bạn bè? Nhập ở đây (VD: MC-8899)"
+	input_lobby_room_code.custom_minimum_size = Vector2(360, 50)
+	input_lobby_room_code.add_theme_font_size_override("font_size", 16)
+	enter_row.add_child(input_lobby_room_code)
+
 	var btn_enter := Button.new()
-	btn_enter.custom_minimum_size = Vector2(400, 54)
+	btn_enter.custom_minimum_size = Vector2(380, 54)
 	btn_enter.text = "VÀO KHÔNG GIAN HỌC TẬP NGAY"
 	_style_btn(btn_enter, true, 19)
 	btn_enter.pressed.connect(func() -> void:
+		var custom_rc: String = input_lobby_room_code.text.strip_edges() if input_lobby_room_code != null else ""
+		if not custom_rc.is_empty():
+			var norm_r: Dictionary = CafeStateModel.normalize_room_code_to_channel(custom_rc)
+			if not str(norm_r.get("channel_id", "")).is_empty():
+				enter_cafe_from_lobby(_draft_lobby_hero, str(norm_r["channel_id"]))
+				return
 		enter_cafe_from_lobby(_draft_lobby_hero, _draft_lobby_channel)
 	)
 	enter_row.add_child(btn_enter)
+
+
+func _build_room_and_cache_modal() -> void:
+	room_cache_modal = PanelContainer.new()
+	room_cache_modal.visible = false
+	room_cache_modal.anchor_left = 0.13
+	room_cache_modal.anchor_right = 0.87
+	room_cache_modal.anchor_top = 0.12
+	room_cache_modal.anchor_bottom = 0.88
+	room_cache_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.15, 0.21, 0.99), Color(0.96, 0.79, 0.38)))
+	hud_layer.add_child(room_cache_modal)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	room_cache_modal.add_child(vb)
+
+	var hdr_row := HBoxContainer.new()
+	vb.add_child(hdr_row)
+
+	var title := Label.new()
+	title.text = "MỜI BẠN BÈ VÀO ĐÚNG PHÒNG & QUẢN LÝ CACHE PHÒNG"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(1.0, 0.91, 0.52))
+	hdr_row.add_child(title)
+
+	var close_rc := Button.new()
+	close_rc.text = "Đóng"
+	_style_btn(close_rc, false, 16)
+	close_rc.pressed.connect(_close_all_modals)
+	hdr_row.add_child(close_rc)
+
+	var info_card := PanelContainer.new()
+	info_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.16, 0.22, 0.28, 0.98), Color(0.45, 0.88, 0.78)))
+	vb.add_child(info_card)
+
+	lbl_room_cache_info = Label.new()
+	lbl_room_cache_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_room_cache_info.add_theme_font_size_override("font_size", 17)
+	lbl_room_cache_info.add_theme_color_override("font_color", Color(0.96, 0.99, 0.98))
+	info_card.add_child(lbl_room_cache_info)
+
+	# 1. Tạo & Sao chép Mã Phòng Bạn Bè để bạn vào đúng khu vực đang ngồi
+	var create_row := HBoxContainer.new()
+	create_row.add_theme_constant_override("separation", 10)
+	vb.add_child(create_row)
+
+	var btn_create_code := Button.new()
+	btn_create_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_create_code.custom_minimum_size = Vector2(280, 50)
+	btn_create_code.text = "Tạo Mã Phòng Nhóm Mới (#MC-XXXX)"
+	_style_btn(btn_create_code, true, 17)
+	btn_create_code.pressed.connect(func() -> void:
+		var new_code: String = cs.create_friend_room_code()
+		_refresh_room_cache_modal()
+		show_toast("Đã tạo %s tại %s! Gửi mã này cho bạn bè để vào ngồi học chung ngay." % [new_code, str(ZONE_TITLES.get(cs.current_zone, "Phòng Tập Trung"))])
+	)
+	create_row.add_child(btn_create_code)
+
+	var btn_copy_code := Button.new()
+	btn_copy_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_copy_code.custom_minimum_size = Vector2(260, 50)
+	btn_copy_code.text = "Sao Chép Mã Phòng Mời Bạn"
+	_style_btn(btn_copy_code, false, 17)
+	btn_copy_code.pressed.connect(func() -> void:
+		cs.copy_current_room_code()
+		_refresh_room_cache_modal()
+	)
+	create_row.add_child(btn_copy_code)
+
+	# 2. Nhập Mã Phòng của bạn bè để nhảy thẳng vào đúng phòng & khu vực bạn đang ngồi
+	var join_lbl := Label.new()
+	join_lbl.text = "Bạn bè đang ở trong phòng? Nhập Mã Phòng bạn gửi để vào ngồi học chung ngay:"
+	join_lbl.add_theme_font_size_override("font_size", 17)
+	join_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.72))
+	vb.add_child(join_lbl)
+
+	var join_row := HBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 10)
+	vb.add_child(join_row)
+
+	input_join_room_code = LineEdit.new()
+	input_join_room_code.placeholder_text = "Nhập Mã Phòng (VD: MC-8899 hoặc 8899)..."
+	input_join_room_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	input_join_room_code.custom_minimum_size = Vector2(340, 48)
+	input_join_room_code.add_theme_font_size_override("font_size", 18)
+	input_join_room_code.text_submitted.connect(func(txt: String) -> void:
+		join_friend_room_from_ui(txt)
+	)
+	join_row.add_child(input_join_room_code)
+
+	var btn_join_friend := Button.new()
+	btn_join_friend.custom_minimum_size = Vector2(280, 48)
+	btn_join_friend.text = "Vào Đúng Phòng Bạn Bè"
+	_style_btn(btn_join_friend, true, 17)
+	btn_join_friend.pressed.connect(func() -> void:
+		join_friend_room_from_ui(input_join_room_code.text if input_join_room_code != null else "")
+	)
+	join_row.add_child(btn_join_friend)
+
+	# 3. Xóa Cache Phòng (dọn bóng ma peer kẹt, lịch sử câu hỏi/chat cũ, cache WebView & làm mới kết nối)
+	var cache_lbl := Label.new()
+	cache_lbl.text = "Phòng bị lag, kẹt bóng nhân vật cũ hoặc muốn làm mới sạch dữ liệu tạm của phòng:"
+	cache_lbl.add_theme_font_size_override("font_size", 16)
+	cache_lbl.add_theme_color_override("font_color", Color(0.86, 0.93, 0.98))
+	vb.add_child(cache_lbl)
+
+	var cache_row := HBoxContainer.new()
+	cache_row.add_theme_constant_override("separation", 10)
+	vb.add_child(cache_row)
+
+	var btn_clear_cache := Button.new()
+	btn_clear_cache.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_clear_cache.custom_minimum_size = Vector2(340, 50)
+	btn_clear_cache.text = "Xóa Cache Phòng & Làm Mới Kết Nối"
+	_style_btn(btn_clear_cache, false, 17)
+	btn_clear_cache.pressed.connect(clear_room_cache_from_ui)
+	cache_row.add_child(btn_clear_cache)
+
+	var btn_back_public := Button.new()
+	btn_back_public.custom_minimum_size = Vector2(240, 50)
+	btn_back_public.text = "Về Kênh Chung #01"
+	_style_btn(btn_back_public, false, 16)
+	btn_back_public.pressed.connect(func() -> void:
+		cs.join_world_channel("channel_01", "Kênh #01 · Sôi nổi")
+		_refresh_room_cache_modal()
+		_close_all_modals()
+		show_toast("Đã chuyển về Kênh Chung #01 · Sôi nổi.")
+	)
+	cache_row.add_child(btn_back_public)
+
+
+func open_room_cache_modal() -> void:
+	_close_all_modals()
+	_refresh_room_cache_modal()
+	if room_cache_modal != null:
+		room_cache_modal.visible = true
+
+
+func _refresh_room_cache_modal() -> void:
+	if lbl_room_cache_info == null:
+		return
+	var z_name: String = str(ZONE_TITLES.get(cs.current_zone, "Sảnh Quán"))
+	var online_n: int = cs.remote_peers.size() + 1
+	var code_txt: String = cs.get_shareable_room_code()
+	var guide_line: String = (
+		"Mã mời bạn bè hiện tại: #%s  (Bạn bè nhập mã này sẽ tự vào thẳng '%s' cùng bạn!)" % [code_txt, z_name]
+		if cs.current_channel_id.begins_with("room_")
+		else "Đang ở kênh công cộng (%s). Bấm 'Tạo Mã Phòng Nhóm Mới' hoặc 'Sao Chép Mã Phòng' để lấy mã riêng #MC-XXXX mời bạn!" % cs.current_channel_label
+	)
+	lbl_room_cache_info.text = "• Khu vực đang ngồi: %s  |  Phòng/Kênh: %s (%d/24 bạn)\n• %s" % [
+		z_name,
+		cs.current_channel_label,
+		online_n,
+		guide_line,
+	]
+
+
+func join_friend_room_from_ui(raw_code: String) -> bool:
+	var ok: bool = cs.join_friend_room_by_code(raw_code)
+	if ok:
+		if input_join_room_code != null:
+			input_join_room_code.text = ""
+		_refresh_room_cache_modal()
+		_close_all_modals()
+	return ok
+
+
+func clear_room_cache_from_ui() -> void:
+	_online_quiz_extra.clear()
+	for pid in spawned_peers.keys():
+		var pnode: Node = spawned_peers[pid]
+		if is_instance_valid(pnode):
+			pnode.queue_free()
+	spawned_peers.clear()
+	cs.clear_cafe_room_cache()
+	_refresh_room_cache_modal()
+	_close_all_modals()
+
+
+func _on_host_zone_synced(target_zone: String) -> void:
+	if ZONE_MAPS.has(target_zone) and target_zone != cs.current_zone:
+		switch_zone(target_zone)
+		show_toast("Đã tự động chuyển sang %s để ngồi học cùng bạn bè trong phòng!" % str(ZONE_TITLES.get(target_zone, target_zone)))
 
 
 func _refresh_lobby_selection_label() -> void:
@@ -1169,9 +1392,11 @@ func _draw_joystick() -> void:
 
 func _refresh_hud_labels() -> void:
 	if btn_lobby_channel != null:
-		var short_ch: String = "#01" if cs.current_channel_id == "channel_01" else ("#02" if cs.current_channel_id == "channel_02" else "Bạn bè")
+		var short_ch: String = "#01" if cs.current_channel_id == "channel_01" else ("#02" if cs.current_channel_id == "channel_02" else ("#" + cs.get_shareable_room_code() if cs.current_channel_id.begins_with("room_") else "Bạn bè"))
 		var online_n: int = cs.remote_peers.size() + 1
-		btn_lobby_channel.text = "Kênh %s (%d/24)" % [short_ch, online_n]
+		btn_lobby_channel.text = "Phòng %s (%d/24)" % [short_ch, online_n]
+	if btn_friend_room != null:
+		btn_friend_room.text = ("Mã: %s · Cache" % cs.get_shareable_room_code()) if cs.current_channel_id.begins_with("room_") else "Mời Bạn & Cache"
 	if btn_mic != null:
 		btn_mic.text = "Mic: Bật" if cs.mic_active else "Mic: Tắt"
 		_style_btn(btn_mic, cs.mic_active, 16)
@@ -1671,20 +1896,20 @@ func _build_group_challenge_hud() -> void:
 
 func _refresh_group_challenge_banner() -> void:
 	if lbl_group_challenge_hdr != null:
-		lbl_group_challenge_hdr.text = "BÀN THÁCH ĐẤU ĐỀ HỌC NHÓM · Đợt %d (%s) — Thi giải 3 câu phát hiện & sửa lỗi sai cùng bạn bè!" % [
+		lbl_group_challenge_hdr.text = "BÀN THÁCH ĐẤU ĐỀ THPT 3 PHẦN · Đợt %d (%s) — Đủ Phần I (A-D) · Phần II (Đúng/Sai) · Phần III (Trả lời ngắn)!" % [
 			cs.stage_level,
 			cs.grade_level,
 		]
 
 
 func _build_diagnostic_quiz_modal() -> void:
-	# Bảng Câu Hỏi Chẩn Đoán Lỗi Sai chữ lớn (20px câu hỏi, 18px đáp án, hộp giải thích chỗ nhầm rõ nét)
+	# Bảng Đề Chuẩn THPT GDPT 2018 đủ 3 Phần rõ chữ (Phần I · Phần II Đúng/Sai a,b,c,d · Phần III Trả lời ngắn)
 	quiz_modal = PanelContainer.new()
 	quiz_modal.visible = false
-	quiz_modal.anchor_left = 0.09
-	quiz_modal.anchor_right = 0.91
-	quiz_modal.anchor_top = 0.08
-	quiz_modal.anchor_bottom = 0.93
+	quiz_modal.anchor_left = 0.07
+	quiz_modal.anchor_right = 0.93
+	quiz_modal.anchor_top = 0.06
+	quiz_modal.anchor_bottom = 0.95
 	quiz_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.14, 0.20, 0.99), Color(0.95, 0.78, 0.38)))
 	hud_layer.add_child(quiz_modal)
 
@@ -1693,7 +1918,7 @@ func _build_diagnostic_quiz_modal() -> void:
 
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 8)
 	scroll.add_child(vb)
 
 	var top_r := HBoxContainer.new()
@@ -1701,7 +1926,7 @@ func _build_diagnostic_quiz_modal() -> void:
 
 	_lbl_quiz_hdr = Label.new()
 	_lbl_quiz_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lbl_quiz_hdr.add_theme_font_size_override("font_size", 22)
+	_lbl_quiz_hdr.add_theme_font_size_override("font_size", 21)
 	_lbl_quiz_hdr.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
 	top_r.add_child(_lbl_quiz_hdr)
 
@@ -1711,30 +1936,132 @@ func _build_diagnostic_quiz_modal() -> void:
 	close_q.pressed.connect(_close_all_modals)
 	top_r.add_child(close_q)
 
+	var part_banner := PanelContainer.new()
+	part_banner.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.28, 0.26, 0.98), Color(0.48, 0.95, 0.82)))
+	vb.add_child(part_banner)
+
+	var part_col := VBoxContainer.new()
+	part_col.add_theme_constant_override("separation", 2)
+	part_banner.add_child(part_col)
+
+	_lbl_quiz_part_badge = Label.new()
+	_lbl_quiz_part_badge.add_theme_font_size_override("font_size", 19)
+	_lbl_quiz_part_badge.add_theme_color_override("font_color", Color(1.0, 0.94, 0.58))
+	part_col.add_child(_lbl_quiz_part_badge)
+
 	_lbl_quiz_topic = Label.new()
-	_lbl_quiz_topic.add_theme_font_size_override("font_size", 17)
-	_lbl_quiz_topic.add_theme_color_override("font_color", Color(0.56, 0.95, 0.86))
-	vb.add_child(_lbl_quiz_topic)
+	_lbl_quiz_topic.add_theme_font_size_override("font_size", 16)
+	_lbl_quiz_topic.add_theme_color_override("font_color", Color(0.84, 0.98, 0.94))
+	part_col.add_child(_lbl_quiz_topic)
 
 	_lbl_quiz_prompt = Label.new()
 	_lbl_quiz_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_quiz_prompt.custom_minimum_size = Vector2(680, 58)
-	_lbl_quiz_prompt.add_theme_font_size_override("font_size", 20)
+	_lbl_quiz_prompt.custom_minimum_size = Vector2(720, 52)
+	_lbl_quiz_prompt.add_theme_font_size_override("font_size", 19)
 	_lbl_quiz_prompt.add_theme_color_override("font_color", Color(0.99, 0.98, 0.95))
 	vb.add_child(_lbl_quiz_prompt)
 
+	# --- Khối PHẦN I: 4 phương án A, B, C, D ---
+	_quiz_mcq_box = VBoxContainer.new()
+	_quiz_mcq_box.add_theme_constant_override("separation", 8)
+	vb.add_child(_quiz_mcq_box)
 	_quiz_opt_buttons.clear()
 	for idx in range(4):
 		var ob := Button.new()
-		ob.custom_minimum_size = Vector2(680, 48)
+		ob.custom_minimum_size = Vector2(720, 46)
 		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_style_btn(ob, false, 18)
 		var captured_idx: int = idx
 		ob.pressed.connect(func() -> void:
 			_submit_diagnostic_choice(captured_idx)
 		)
-		vb.add_child(ob)
+		_quiz_mcq_box.add_child(ob)
 		_quiz_opt_buttons.append(ob)
+
+	# --- Khối PHẦN II: 4 mệnh đề Đúng / Sai a), b), c), d) ---
+	_quiz_tf_box = VBoxContainer.new()
+	_quiz_tf_box.visible = false
+	_quiz_tf_box.add_theme_constant_override("separation", 6)
+	vb.add_child(_quiz_tf_box)
+	_quiz_tf_stmt_labels.clear()
+	_quiz_tf_true_btns.clear()
+	_quiz_tf_false_btns.clear()
+	for s_idx in range(4):
+		var row_card := PanelContainer.new()
+		row_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.16, 0.20, 0.27, 0.96), Color(0.55, 0.68, 0.82)))
+		_quiz_tf_box.add_child(row_card)
+
+		var row_hb := HBoxContainer.new()
+		row_hb.add_theme_constant_override("separation", 10)
+		row_card.add_child(row_hb)
+
+		var slbl := Label.new()
+		slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		slbl.add_theme_font_size_override("font_size", 17)
+		slbl.add_theme_color_override("font_color", Color(0.98, 0.98, 0.96))
+		row_hb.add_child(slbl)
+		_quiz_tf_stmt_labels.append(slbl)
+
+		var bt := Button.new()
+		bt.custom_minimum_size = Vector2(96, 40)
+		bt.text = "ĐÚNG"
+		_style_btn(bt, false, 16)
+		var cap_si: int = s_idx
+		bt.pressed.connect(func() -> void:
+			_set_quiz_tf_choice(cap_si, true)
+		)
+		row_hb.add_child(bt)
+		_quiz_tf_true_btns.append(bt)
+
+		var bf := Button.new()
+		bf.custom_minimum_size = Vector2(96, 40)
+		bf.text = "SAI"
+		_style_btn(bf, false, 16)
+		bf.pressed.connect(func() -> void:
+			_set_quiz_tf_choice(cap_si, false)
+		)
+		row_hb.add_child(bf)
+		_quiz_tf_false_btns.append(bf)
+
+	_btn_quiz_submit_tf = Button.new()
+	_btn_quiz_submit_tf.custom_minimum_size = Vector2(420, 48)
+	_btn_quiz_submit_tf.text = "Chấm Phần II (4 mệnh đề a, b, c, d)"
+	_style_btn(_btn_quiz_submit_tf, true, 18)
+	_btn_quiz_submit_tf.pressed.connect(_submit_diagnostic_true_false)
+	_quiz_tf_box.add_child(_btn_quiz_submit_tf)
+
+	# --- Khối PHẦN III: Trả lời ngắn (tự tính & điền đáp số) ---
+	_quiz_short_box = VBoxContainer.new()
+	_quiz_short_box.visible = false
+	_quiz_short_box.add_theme_constant_override("separation", 8)
+	vb.add_child(_quiz_short_box)
+
+	_lbl_quiz_short_hint = Label.new()
+	_lbl_quiz_short_hint.add_theme_font_size_override("font_size", 16)
+	_lbl_quiz_short_hint.add_theme_color_override("font_color", Color(0.68, 0.96, 0.88))
+	_quiz_short_box.add_child(_lbl_quiz_short_hint)
+
+	var short_hb := HBoxContainer.new()
+	short_hb.add_theme_constant_override("separation", 10)
+	_quiz_short_box.add_child(short_hb)
+
+	_input_quiz_short = LineEdit.new()
+	_input_quiz_short.placeholder_text = "Nhập đáp số Phần III (VD: 18 hoặc 2,7 hoặc -4,5)..."
+	_input_quiz_short.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_input_quiz_short.custom_minimum_size = Vector2(360, 50)
+	_input_quiz_short.add_theme_font_size_override("font_size", 20)
+	_input_quiz_short.text_submitted.connect(func(_t: String) -> void:
+		_submit_diagnostic_short_answer()
+	)
+	short_hb.add_child(_input_quiz_short)
+
+	_btn_quiz_submit_short = Button.new()
+	_btn_quiz_submit_short.custom_minimum_size = Vector2(260, 50)
+	_btn_quiz_submit_short.text = "Chấm Đáp Số Phần III"
+	_style_btn(_btn_quiz_submit_short, true, 18)
+	_btn_quiz_submit_short.pressed.connect(_submit_diagnostic_short_answer)
+	short_hb.add_child(_btn_quiz_submit_short)
 
 	_quiz_diag_box = PanelContainer.new()
 	_quiz_diag_box.visible = false
@@ -1750,7 +2077,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	_btn_quiz_next = Button.new()
 	_btn_quiz_next.visible = false
 	_btn_quiz_next.custom_minimum_size = Vector2(320, 48)
-	_btn_quiz_next.text = "Câu tiếp theo"
+	_btn_quiz_next.text = "Sang phần tiếp theo"
 	_style_btn(_btn_quiz_next, true, 18)
 	_btn_quiz_next.pressed.connect(_advance_diagnostic_quiz)
 	vb.add_child(_btn_quiz_next)
@@ -1768,25 +2095,79 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 	quiz_modal.visible = true
 
 
+func _set_quiz_tf_choice(stmt_idx: int, val: bool) -> void:
+	if _quiz_answered_current or stmt_idx < 0 or stmt_idx >= 4:
+		return
+	_quiz_tf_choices[stmt_idx] = val
+	_style_btn(_quiz_tf_true_btns[stmt_idx], val == true, 16)
+	_style_btn(_quiz_tf_false_btns[stmt_idx], val == false, 16)
+
+
 func _render_current_diagnostic_question() -> void:
 	if _quiz_set.is_empty():
 		return
 	_quiz_answered_current = false
 	var q: Dictionary = _quiz_set[_quiz_idx]
-	var mode_title: String = "CHỐT PHIÊN TẬP TRUNG" if _quiz_mode == "focus_check" else "THÁCH ĐẤU ĐỀ HỌC NHÓM"
+	var q_fmt: String = str(q.get("format", "mcq"))
+	var mode_title: String = "ĐỀ CHUẨN THPT 3 PHẦN" if _quiz_mode == "focus_check" else "THÁCH ĐẤU ĐỀ NHÓM 3 PHẦN"
 	_lbl_quiz_hdr.text = "%s — Câu %d/%d (%s)" % [mode_title, _quiz_idx + 1, _quiz_set.size(), cs.grade_level]
+	if _lbl_quiz_part_badge != null:
+		_lbl_quiz_part_badge.text = str(q.get("part_label", "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN"))
 	_lbl_quiz_topic.text = "Môn %s · Chuyên đề: %s" % [
 		CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
 		str(q.get("topic_title", "Trọng tâm THPT")),
 	]
 	_lbl_quiz_prompt.text = str(q.get("q", ""))
-	var opts: Array = q.get("options", [])
-	for i in range(4):
-		var b: Button = _quiz_opt_buttons[i]
-		b.text = "%s. %s" % [["A", "B", "C", "D"][i], str(opts[i]) if i < opts.size() else ""]
-		_style_btn(b, false, 18)
+
+	_quiz_mcq_box.visible = (q_fmt == "mcq")
+	_quiz_tf_box.visible = (q_fmt == "true_false_4")
+	_quiz_short_box.visible = (q_fmt == "short_answer")
+
+	if q_fmt == "mcq":
+		var opts: Array = q.get("options", [])
+		for i in range(4):
+			var b: Button = _quiz_opt_buttons[i]
+			b.text = "%s. %s" % [["A", "B", "C", "D"][i], str(opts[i]) if i < opts.size() else ""]
+			_style_btn(b, false, 18)
+	elif q_fmt == "true_false_4":
+		_quiz_tf_choices = [null, null, null, null]
+		var stmts: Array = q.get("statements", [])
+		for i in range(4):
+			var s_dict: Dictionary = stmts[i] if i < stmts.size() else {}
+			_quiz_tf_stmt_labels[i].text = "%s) %s" % [str(s_dict.get("key", ["a", "b", "c", "d"][i])), str(s_dict.get("text", ""))]
+			_style_btn(_quiz_tf_true_btns[i], false, 16)
+			_style_btn(_quiz_tf_false_btns[i], false, 16)
+		_btn_quiz_submit_tf.visible = true
+	elif q_fmt == "short_answer":
+		_lbl_quiz_short_hint.text = str(q.get("unit_hint", "Tự tính toán và điền đáp số ngắn gọn (không có A/B/C/D để khoanh bừa):"))
+		_input_quiz_short.text = ""
+		_input_quiz_short.editable = true
+		_btn_quiz_submit_short.visible = true
+
 	_quiz_diag_box.visible = false
 	_btn_quiz_next.visible = false
+
+
+func _present_diagnostic_outcome(outcome: Dictionary) -> void:
+	var is_ok: bool = bool(outcome["is_correct"])
+	var score_lbl: String = str(outcome.get("score_label", ""))
+	if is_ok:
+		_quiz_correct_count += 1
+		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
+		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.12, 0.30, 0.24, 0.98), Color(0.46, 0.96, 0.78)))
+		_lbl_quiz_diag.text = "CHÍNH XÁC (%s)! %s\n• Ghi nhớ: %s" % [score_lbl, str(outcome["diagnosis_vi"]), str(outcome["fix_vi"])]
+	else:
+		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
+		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.32, 0.19, 0.12, 0.98), Color(0.98, 0.72, 0.34)))
+		_lbl_quiz_diag.text = "PHÁT HIỆN CHỖ NHẦM CẦN SỬA (%s):\n• %s\n• Đáp án chuẩn: %s\n• %s\n(Đã lưu vào Sổ tay Lỗi sai trên Hồ sơ để bạn ôn lại!)" % [
+			score_lbl,
+			str(outcome["diagnosis_vi"]),
+			str(outcome["correct_text"]),
+			str(outcome["fix_vi"]),
+		]
+	_quiz_diag_box.visible = true
+	_btn_quiz_next.text = "Hoàn tất Đề 3 Phần & Nhận Xu" if (_quiz_idx + 1 >= _quiz_set.size()) else "Sang phần tiếp theo"
+	_btn_quiz_next.visible = true
 
 
 func _submit_diagnostic_choice(chosen_idx: int) -> void:
@@ -1795,24 +2176,39 @@ func _submit_diagnostic_choice(chosen_idx: int) -> void:
 	_quiz_answered_current = true
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var outcome: Dictionary = cs.record_diagnostic_answer(q, chosen_idx)
-	var is_ok: bool = bool(outcome["is_correct"])
-	if is_ok:
-		_quiz_correct_count += 1
-		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
-		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.12, 0.30, 0.24, 0.98), Color(0.46, 0.96, 0.78)))
-		_lbl_quiz_diag.text = "CHÍNH XÁC! %s\n%s" % [str(outcome["diagnosis_vi"]), str(outcome["fix_vi"])]
-	else:
-		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
-		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.32, 0.19, 0.12, 0.98), Color(0.98, 0.72, 0.34)))
-		_lbl_quiz_diag.text = "PHÁT HIỆN CHỖ NHẦM CẦN SỬA:\n• %s\n• Đáp án đúng: %s\n• %s\n(Đã lưu vào Sổ tay Lỗi sai trên Hồ sơ để bạn ôn lại!)" % [
-			str(outcome["diagnosis_vi"]),
-			str(outcome["correct_text"]),
-			str(outcome["fix_vi"]),
-		]
 	_style_btn(_quiz_opt_buttons[int(q.get("correct", 0))], true, 18)
-	_quiz_diag_box.visible = true
-	_btn_quiz_next.text = "Xem kết quả & Nhận Xu" if (_quiz_idx + 1 >= _quiz_set.size()) else "Sang câu tiếp theo"
-	_btn_quiz_next.visible = true
+	_present_diagnostic_outcome(outcome)
+
+
+func _submit_diagnostic_true_false() -> void:
+	if _quiz_set.is_empty() or _quiz_answered_current:
+		return
+	for c in _quiz_tf_choices:
+		if c == null:
+			show_toast("Hãy chọn đủ ĐÚNG hoặc SAI cho cả 4 mệnh đề a, b, c, d trước khi chấm!")
+			return
+	_quiz_answered_current = true
+	_btn_quiz_submit_tf.visible = false
+	var q: Dictionary = _quiz_set[_quiz_idx]
+	var outcome: Dictionary = cs.evaluate_true_false_4(q, _quiz_tf_choices)
+	_present_diagnostic_outcome(outcome)
+
+
+func _submit_diagnostic_short_answer(override_text: String = "") -> void:
+	if _quiz_set.is_empty() or _quiz_answered_current:
+		return
+	var raw: String = override_text if not override_text.is_empty() else (_input_quiz_short.text.strip_edges() if _input_quiz_short != null else "")
+	if raw.is_empty():
+		show_toast("Hãy nhập đáp số tính được vào ô Trả lời ngắn!")
+		return
+	_quiz_answered_current = true
+	if _input_quiz_short != null:
+		_input_quiz_short.text = raw
+		_input_quiz_short.editable = false
+	_btn_quiz_submit_short.visible = false
+	var q: Dictionary = _quiz_set[_quiz_idx]
+	var outcome: Dictionary = cs.evaluate_short_answer(q, raw)
+	_present_diagnostic_outcome(outcome)
 
 
 func _advance_diagnostic_quiz() -> void:

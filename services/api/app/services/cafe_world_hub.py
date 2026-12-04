@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from dataclasses import dataclass, field
 import math
 import re
@@ -13,14 +14,35 @@ from fastapi import WebSocket
 MAX_PEERS_PER_CHANNEL = 24
 PROXIMITY_VOICE_RADIUS_PX = 220.0
 MAX_VOICE_NEIGHBORS = 6
+STALE_DISCONNECTED_TTL_SECONDS = 30.0
+STALE_IDLE_TTL_SECONDS = 120.0
 
 _CONTROL_RE = re.compile(r'[\x00-\x1f\x7f]+')
+_ALNUM_CODE_RE = re.compile(r'[^A-Z0-9]')
 
 
 def sanitize_cafe_chat(raw: str, max_len: int = 120) -> str:
     cleaned = _CONTROL_RE.sub(' ', (raw or '')).strip()
     cleaned = re.sub(r'\s+', ' ', cleaned)
     return cleaned[:max_len]
+
+
+def normalize_room_channel_id(raw: str | None) -> tuple[str, str, bool]:
+    """Chuẩn hóa mã kênh công cộng hoặc Mã Phòng Bạn Bè riêng (`MC-4821` -> `room_MC4821`).
+    Trả về `(channel_id, room_code, is_private_room)`."""
+    text = (raw or '').strip()
+    if not text:
+        return 'channel_01', '', False
+    lower = text.lower()
+    if re.match(r'^channel_\d{2,4}$', lower):
+        return lower, '', False
+    if lower == 'channel_friends':
+        return 'channel_02', '', False
+    stripped = re.sub(r'^room[_-]?', '', text, flags=re.IGNORECASE)
+    code = _ALNUM_CODE_RE.sub('', stripped.upper())[:10]
+    if not code:
+        return 'channel_01', '', False
+    return f'room_{code}', code, True
 
 
 @dataclass
@@ -59,10 +81,21 @@ class CafePeerSession:
 
 
 class CafeChannelShard:
-    def __init__(self, channel_id: str, label_vi: str, capacity: int = MAX_PEERS_PER_CHANNEL) -> None:
+    def __init__(
+        self,
+        channel_id: str,
+        label_vi: str,
+        capacity: int = MAX_PEERS_PER_CHANNEL,
+        *,
+        room_code: str = '',
+        is_private_room: bool = False,
+    ) -> None:
         self.channel_id = channel_id
         self.label_vi = label_vi
         self.capacity = capacity
+        self.room_code = room_code
+        self.is_private_room = is_private_room
+        self.host_zone: str = 'cafe-main'
         self.peers: dict[str, CafePeerSession] = {}
 
     @property
@@ -73,6 +106,13 @@ class CafeChannelShard:
     def is_full(self) -> bool:
         return len(self.peers) >= self.capacity
 
+    @property
+    def active_zone(self) -> str:
+        zones = [p.zone for p in self.peers.values() if p.zone]
+        if not zones:
+            return self.host_zone or 'cafe-main'
+        return Counter(zones).most_common(1)[0][0]
+
     def summary_to_wire(self) -> dict[str, Any]:
         return {
             'channelId': self.channel_id,
@@ -80,11 +120,15 @@ class CafeChannelShard:
             'onlineCount': self.online_count,
             'capacity': self.capacity,
             'isFull': self.is_full,
+            'roomCode': self.room_code,
+            'isPrivateRoom': self.is_private_room,
+            'hostZone': self.active_zone,
         }
 
 
 class CafeWorldHub:
-    """Quản lý phân kênh thế giới Cafe (24 người/kênh) + đồng bộ vị trí 10Hz, Bong bóng Chat & Proximity Voice."""
+    """Quản lý phân kênh thế giới Cafe (24 người/kênh) + Phòng Bạn Bè theo Mã (`room_XXXX`),
+    đồng bộ vị trí 10Hz, nhảy thẳng tới khu vực chủ phòng (`hostZone`), Bong bóng Chat, Proximity Voice & Xóa Cache Phòng."""
 
     def __init__(self) -> None:
         self._lock = asyncio.Lock()
@@ -93,35 +137,76 @@ class CafeWorldHub:
             'channel_02': CafeChannelShard('channel_02', 'Kênh Quán #02 · Yên tĩnh'),
         }
 
+    def _prune_stale_peers_unlocked(self, now_mono: float | None = None) -> int:
+        now = now_mono if now_mono is not None else time.monotonic()
+        evicted = 0
+        empty_private_ids: list[str] = []
+        for cid, shard in self._channels.items():
+            stale_pids = [
+                pid
+                for pid, p in shard.peers.items()
+                if (p.websocket is None and (now - p.updated_at) > STALE_DISCONNECTED_TTL_SECONDS)
+                or ((now - p.updated_at) > STALE_IDLE_TTL_SECONDS and p.websocket is None)
+            ]
+            for pid in stale_pids:
+                shard.peers.pop(pid, None)
+                evicted += 1
+            if shard.is_private_room and len(shard.peers) == 0:
+                empty_private_ids.append(cid)
+        for cid in empty_private_ids:
+            self._channels.pop(cid, None)
+        return evicted
+
     def _ensure_channel_unlocked(self, channel_id: str) -> CafeChannelShard:
         shard = self._channels.get(channel_id)
         if shard is not None:
             return shard
-        num_match = re.search(r'(\d+)$', channel_id)
+        norm_id, room_code, is_priv = normalize_room_channel_id(channel_id)
+        if norm_id in self._channels:
+            return self._channels[norm_id]
+        if is_priv:
+            shard = CafeChannelShard(
+                norm_id,
+                f'Phòng Bạn Bè #{room_code}',
+                room_code=room_code,
+                is_private_room=True,
+            )
+            self._channels[norm_id] = shard
+            return shard
+        num_match = re.search(r'(\d+)$', norm_id)
         num_label = num_match.group(1) if num_match else str(len(self._channels) + 1).zfill(2)
-        shard = CafeChannelShard(channel_id, f'Kênh Quán #{num_label}')
-        self._channels[channel_id] = shard
+        shard = CafeChannelShard(norm_id, f'Kênh Quán #{num_label}')
+        self._channels[norm_id] = shard
         return shard
 
     def _pick_available_channel_unlocked(self, requested_id: str | None) -> CafeChannelShard:
+        self._prune_stale_peers_unlocked()
         if requested_id:
-            clean = requested_id.strip()[:32]
-            if clean in self._channels and not self._channels[clean].is_full:
-                return self._channels[clean]
-            if clean not in self._channels and re.match(r'^channel_\d{2,4}$', clean):
-                return self._ensure_channel_unlocked(clean)
+            norm_id, room_code, is_priv = normalize_room_channel_id(requested_id)
+            if is_priv:
+                shard = self._ensure_channel_unlocked(norm_id)
+                if not shard.is_full:
+                    return shard
+            elif norm_id in self._channels and not self._channels[norm_id].is_full:
+                return self._channels[norm_id]
+            elif norm_id not in self._channels and re.match(r'^channel_\d{2,4}$', norm_id):
+                return self._ensure_channel_unlocked(norm_id)
 
         for shard in self._channels.values():
-            if not shard.is_full:
+            if not shard.is_private_room and not shard.is_full:
                 return shard
 
-        next_idx = len(self._channels) + 1
-        new_id = f'channel_{next_idx:02d}'
+        public_count = sum(1 for s in self._channels.values() if not s.is_private_room)
+        new_id = f'channel_{public_count + 1:02d}'
         return self._ensure_channel_unlocked(new_id)
 
     def list_channels_snapshot(self, friend_user_ids: set[str] | None = None) -> dict[str, Any]:
         friends = friend_user_ids or set()
-        channels_wire = [s.summary_to_wire() for s in self._channels.values()]
+        channels_wire = [
+            s.summary_to_wire()
+            for s in self._channels.values()
+            if not s.is_private_room or s.online_count > 0
+        ]
         friend_locations: list[dict[str, Any]] = []
         if friends:
             for shard in self._channels.values():
@@ -134,6 +219,7 @@ class CafeWorldHub:
                                 'alias': peer.alias,
                                 'heroId': peer.hero_id,
                                 'channelId': shard.channel_id,
+                                'roomCode': shard.room_code,
                                 'channelLabelVi': shard.label_vi,
                                 'zone': peer.zone,
                             }
@@ -145,6 +231,57 @@ class CafeWorldHub:
             'proximityVoiceRadiusPx': PROXIMITY_VOICE_RADIUS_PX,
         }
 
+    async def clear_room_cache(
+        self,
+        channel_id: str,
+        *,
+        requester_peer_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Xóa cache phòng: loại bỏ toàn bộ ghost peer không còn socket sống, xóa lịch sử bong bóng chat cũ,
+        và tự hủy phòng riêng nếu rỗng."""
+        norm_id, room_code, _ = normalize_room_channel_id(channel_id)
+        evicted_count = 0
+        room_deleted = False
+        active_remaining = 0
+        target_shard: CafeChannelShard | None = None
+
+        async with self._lock:
+            evicted_count += self._prune_stale_peers_unlocked()
+            shard = self._channels.get(norm_id)
+            if shard is not None:
+                target_shard = shard
+                for pid, peer in list(shard.peers.items()):
+                    if peer.websocket is None and pid != requester_peer_id:
+                        shard.peers.pop(pid, None)
+                        evicted_count += 1
+                    else:
+                        peer.last_chat_vi = ''
+                active_remaining = len(shard.peers)
+                if shard.is_private_room and active_remaining == 0:
+                    self._channels.pop(norm_id, None)
+                    room_deleted = True
+                    target_shard = None
+
+        if target_shard is not None:
+            await self._broadcast_channel(
+                target_shard,
+                {
+                    'type': 'room_cache_cleared',
+                    'channelId': norm_id,
+                    'roomCode': room_code,
+                    'evictedGhostPeers': evicted_count,
+                    'peers': [p.to_wire() for p in target_shard.peers.values()],
+                },
+            )
+
+        return {
+            'channelId': norm_id,
+            'roomCode': room_code,
+            'evictedGhostPeers': evicted_count,
+            'activePeersRemaining': active_remaining,
+            'roomDeleted': room_deleted,
+        }
+
     async def reserve_or_join_channel(
         self,
         *,
@@ -154,14 +291,23 @@ class CafeWorldHub:
         alias: str,
         hero_id: str,
         grade_level: str,
+        preferred_zone: str | None = None,
     ) -> dict[str, Any]:
         async with self._lock:
             pid = (peer_id or f'peer_{uuid.uuid4().hex[:10]}').strip()[:48]
-            # Gỡ bản ghi cũ nếu peer nhảy sang kênh khác
-            for old_shard in self._channels.values():
+            for old_shard in list(self._channels.values()):
                 if pid in old_shard.peers and old_shard.peers[pid].websocket is None:
                     old_shard.peers.pop(pid, None)
             shard = self._pick_available_channel_unlocked(requested_channel_id)
+            other_peers = [p for p in shard.peers.values() if p.peer_id != pid]
+            resolved_zone = (
+                other_peers[0].zone
+                if other_peers
+                else ((preferred_zone or '').strip()[:32] or shard.host_zone or 'cafe-main')
+            )
+            if not other_peers and preferred_zone:
+                shard.host_zone = resolved_zone
+
             existing = shard.peers.get(pid)
             if existing is None:
                 existing = CafePeerSession(
@@ -170,16 +316,20 @@ class CafeWorldHub:
                     alias=(alias or 'Học sinh').strip()[:40] or 'Học sinh',
                     hero_id=(hero_id or 'an-nhien').strip()[:40] or 'an-nhien',
                     grade_level=(grade_level or 'Lớp 12').strip()[:24] or 'Lớp 12',
+                    zone=resolved_zone,
                 )
                 shard.peers[pid] = existing
             else:
                 existing.alias = (alias or existing.alias).strip()[:40]
                 existing.hero_id = (hero_id or existing.hero_id).strip()[:40]
                 existing.grade_level = (grade_level or existing.grade_level).strip()[:24]
+                existing.zone = resolved_zone
                 existing.updated_at = time.monotonic()
 
             return {
                 'assignedChannel': shard.summary_to_wire(),
+                'hostZone': shard.active_zone,
+                'roomCode': shard.room_code,
                 'selfPeer': existing.to_wire(),
                 'peers': [p.to_wire() for p in shard.peers.values() if p.peer_id != pid],
             }
@@ -194,9 +344,19 @@ class CafeWorldHub:
         hero_id: str,
         grade_level: str,
         websocket: WebSocket,
+        initial_zone: str = '',
     ) -> tuple[CafeChannelShard, CafePeerSession]:
         async with self._lock:
             shard = self._pick_available_channel_unlocked(channel_id)
+            other_peers = [p for p in shard.peers.values() if p.peer_id != peer_id]
+            target_zone = (
+                other_peers[0].zone
+                if other_peers
+                else (initial_zone.strip()[:32] or shard.host_zone or 'cafe-main')
+            )
+            if not other_peers and initial_zone.strip():
+                shard.host_zone = target_zone
+
             session = shard.peers.get(peer_id)
             if session is None:
                 session = CafePeerSession(
@@ -205,6 +365,7 @@ class CafeWorldHub:
                     alias=(alias or 'Học sinh').strip()[:40] or 'Học sinh',
                     hero_id=(hero_id or 'an-nhien').strip()[:40] or 'an-nhien',
                     grade_level=(grade_level or 'Lớp 12').strip()[:24] or 'Lớp 12',
+                    zone=target_zone,
                     websocket=websocket,
                 )
                 shard.peers[peer_id] = session
@@ -214,6 +375,7 @@ class CafeWorldHub:
                 session.alias = (alias or session.alias).strip()[:40]
                 session.hero_id = (hero_id or session.hero_id).strip()[:40]
                 session.grade_level = (grade_level or session.grade_level).strip()[:24]
+                session.zone = target_zone
                 session.updated_at = time.monotonic()
 
         await self._send_safe(
@@ -221,6 +383,8 @@ class CafeWorldHub:
             {
                 'type': 'channel_welcome',
                 'channel': shard.summary_to_wire(),
+                'hostZone': shard.active_zone,
+                'roomCode': shard.room_code,
                 'selfPeer': session.to_wire(),
                 'peers': [p.to_wire() for p in shard.peers.values() if p.peer_id != peer_id],
             },
@@ -238,6 +402,8 @@ class CafeWorldHub:
             if peer_id in shard.peers:
                 shard.peers.pop(peer_id, None)
                 removed = True
+            if shard.is_private_room and len(shard.peers) == 0:
+                self._channels.pop(shard.channel_id, None)
         if removed:
             await self._broadcast_channel(
                 shard,
@@ -259,6 +425,7 @@ class CafeWorldHub:
             sender.y = float(packet.get('y', sender.y))
             if packet.get('zone'):
                 sender.zone = str(packet['zone'])[:32]
+                shard.host_zone = sender.zone
             if packet.get('pose'):
                 sender.pose = str(packet['pose'])[:24]
             if 'sittingTable' in packet:
@@ -274,6 +441,9 @@ class CafeWorldHub:
                 {'type': 'peer_state', 'peer': sender.to_wire()},
                 exclude_peer_id=sender.peer_id,
             )
+
+        elif msg_type == 'clear_room_cache':
+            await self.clear_room_cache(shard.channel_id, requester_peer_id=sender.peer_id)
 
         elif msg_type == 'chat':
             text_vi = sanitize_cafe_chat(str(packet.get('text') or ''))
@@ -294,7 +464,6 @@ class CafeWorldHub:
             )
 
         elif msg_type == 'voice_signal':
-            # Smart Proximity / Table Voice: CHỈ định tuyến tới tối đa 6 người cùng bàn hoặc trong bán kính <= 220px!
             sender.mic_active = bool(packet.get('micActive', True))
             target_peer_id = str(packet.get('targetPeerId') or '').strip()
             candidates: list[tuple[float, CafePeerSession]] = []

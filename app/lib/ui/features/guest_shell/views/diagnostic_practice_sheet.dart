@@ -15,9 +15,10 @@ import '../../../core/widgets/mindclock_icon.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../view_models/guest_workspace_view_model.dart';
 
-/// Mở bảng Rèn luyện & Sửa lỗi sai chuẩn THPT GDPT 2018 (`T133`).
-/// Chữ lớn dễ nhìn (`16–20sp`), phát hiện đúng nguyên nhân sai của từng phương án nhiễu
-/// và lưu trực tiếp vào Sổ tay Lỗi sai & Bản đồ Chuyên đề Đã học.
+/// Mở bảng Luyện Đề Chuẩn THPT GDPT 2018 đủ **3 Phần rõ chữ** (`T135`):
+/// - **PHẦN I:** Trắc nghiệm 4 phương án lựa chọn (`A, B, C, D`)
+/// - **PHẦN II:** Trắc nghiệm Đúng / Sai (`4 mệnh đề a), b), c), d)` chấm thang `0,1 / 0,25 / 0,5 / 1,0đ`)
+/// - **PHẦN III:** Trắc nghiệm Trả lời ngắn (tự tính & điền đáp số)
 Future<void> showDiagnosticPracticeSheet({
   required BuildContext context,
   required GuestWorkspaceViewModel workspaceViewModel,
@@ -32,7 +33,7 @@ Future<void> showDiagnosticPracticeSheet({
     backgroundColor: context.mc.paper,
     builder: (BuildContext ctx) {
       return FractionallySizedBox(
-        heightFactor: 0.92,
+        heightFactor: 0.94,
         child: DiagnosticPracticeSheet(
           workspaceViewModel: workspaceViewModel,
           personalViewModel: personalViewModel,
@@ -77,6 +78,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
   late List<DiagnosticQuestion> _questions;
   int _currentIndex = 0;
   int? _chosenOptionIndex;
+  List<bool?> _tfChoices = <bool?>[null, null, null, null];
+  final TextEditingController _shortAnswerCtrl = TextEditingController();
   DiagnosticEvaluation? _evaluation;
   int _lastBonusCoins = 0;
   int _sessionCorrectCount = 0;
@@ -84,6 +87,12 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
   String get _effectiveGrade => SoloTrainingQuestionBank.normalizeGradeBand(
         widget.workspaceViewModel.profile.gradeLevel,
       );
+
+  bool get _hasStartedCurrentQuestion =>
+      _chosenOptionIndex != null ||
+      _evaluation != null ||
+      _tfChoices.any((bool? v) => v != null) ||
+      _shortAnswerCtrl.text.trim().isNotEmpty;
 
   @override
   void initState() {
@@ -98,6 +107,12 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     if (widget.focusMistakeQuestionIds.isEmpty) {
       unawaited(_fetchOnlineMorningDeckIfSignedIn());
     }
+  }
+
+  @override
+  void dispose() {
+    _shortAnswerCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchOnlineMorningDeckIfSignedIn() async {
@@ -116,31 +131,52 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
       if (res.statusCode >= 200 && res.statusCode < 300) {
         final String raw = await utf8.decodeStream(res);
         final Object? decoded = jsonDecode(raw);
-        if (decoded is Map<String, dynamic> && decoded['items'] is List<dynamic>) {
-          final List<DiagnosticQuestion> remoteItems = (decoded['items'] as List<dynamic>)
-              .whereType<Map<String, dynamic>>()
-              .map(DiagnosticQuestion.fromMorningDeckJson)
-              .where((DiagnosticQuestion q) => q.prompt.isNotEmpty)
-              .toList(growable: false);
-          if (mounted && remoteItems.isNotEmpty && _chosenOptionIndex == null) {
+        if (decoded is Map<String, dynamic> &&
+            decoded['items'] is List<dynamic>) {
+          final List<DiagnosticQuestion> remoteItems =
+              (decoded['items'] as List<dynamic>)
+                  .whereType<Map<String, dynamic>>()
+                  .map(DiagnosticQuestion.fromMorningDeckJson)
+                  .where((DiagnosticQuestion q) => q.prompt.isNotEmpty)
+                  .toList(growable: false);
+          if (mounted &&
+              remoteItems.isNotEmpty &&
+              !_hasStartedCurrentQuestion) {
+            final List<DiagnosticQuestion> threePartSlice =
+                remoteItems.length >= 4
+                    ? remoteItems.skip(1).take(3).toList(growable: false)
+                    : remoteItems.take(3).toList(growable: false);
             setState(() {
-              _questions = remoteItems.take(3).toList(growable: false);
+              _questions = threePartSlice;
               _currentIndex = 0;
+              _resetAnswerInputsForQuestion();
             });
           }
         }
       }
     } catch (_) {
-      // Giữ bộ câu hỏi chẩn đoán chuẩn trên máy nếu mạng chập chờn.
+      // Giữ bộ đề 3 Phần chuẩn trên máy nếu mạng chập chờn.
     } finally {
       client.close(force: true);
     }
   }
 
+  void _resetAnswerInputsForQuestion() {
+    _chosenOptionIndex = null;
+    _evaluation = null;
+    _lastBonusCoins = 0;
+    final int stmtCount = _questions.isNotEmpty &&
+            _currentIndex < _questions.length &&
+            _questions[_currentIndex].statements.isNotEmpty
+        ? _questions[_currentIndex].statements.length
+        : 4;
+    _tfChoices = List<bool?>.filled(stmtCount, null);
+    _shortAnswerCtrl.clear();
+  }
+
   void _reloadQuestions({bool useMistakeIds = false}) {
-    final List<String> mistakeIds = useMistakeIds
-        ? widget.focusMistakeQuestionIds
-        : <String>[];
+    final List<String> mistakeIds =
+        useMistakeIds ? widget.focusMistakeQuestionIds : <String>[];
     _questions = DiagnosticQuestionBank.questionsFor(
       gradeBand: _effectiveGrade,
       subjectCode: mistakeIds.isNotEmpty ? null : _selectedSubject,
@@ -148,17 +184,15 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
       limit: mistakeIds.isNotEmpty ? mistakeIds.length.clamp(1, 5) : 3,
     );
     _currentIndex = 0;
-    _chosenOptionIndex = null;
-    _evaluation = null;
-    _lastBonusCoins = 0;
     _sessionCorrectCount = 0;
+    _resetAnswerInputsForQuestion();
   }
 
-  Future<void> _selectOption(int optionIdx) async {
-    if (_questions.isEmpty) return;
-    final DiagnosticQuestion q = _questions[_currentIndex];
-    final DiagnosticEvaluation eval =
-        DiagnosticQuestionBank.evaluateChoice(q, optionIdx);
+  Future<void> _recordEvaluation(
+    DiagnosticQuestion q,
+    DiagnosticEvaluation eval, {
+    int? chosenOptionIdx,
+  }) async {
     final int bonus =
         await widget.workspaceViewModel.recordLearningQuestionOutcome(
       questionId: q.id,
@@ -176,13 +210,44 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     unawaited(_syncAttemptOnlineIfSignedIn(q, eval.isCorrect));
     if (!mounted) return;
     setState(() {
-      _chosenOptionIndex = optionIdx;
+      if (chosenOptionIdx != null) {
+        _chosenOptionIndex = chosenOptionIdx;
+      }
       _evaluation = eval;
       _lastBonusCoins = bonus;
       if (eval.isCorrect) {
         _sessionCorrectCount += 1;
       }
     });
+  }
+
+  Future<void> _selectOption(int optionIdx) async {
+    if (_questions.isEmpty) return;
+    final DiagnosticQuestion q = _questions[_currentIndex];
+    final DiagnosticEvaluation eval =
+        DiagnosticQuestionBank.evaluateChoice(q, optionIdx);
+    await _recordEvaluation(q, eval, chosenOptionIdx: optionIdx);
+  }
+
+  Future<void> _submitTrueFalse4() async {
+    if (_questions.isEmpty) return;
+    final DiagnosticQuestion q = _questions[_currentIndex];
+    if (_tfChoices.any((bool? c) => c == null)) return;
+    final List<bool> finalized =
+        _tfChoices.map((bool? c) => c ?? false).toList(growable: false);
+    final DiagnosticEvaluation eval =
+        DiagnosticQuestionBank.evaluateTrueFalse4(q, finalized);
+    await _recordEvaluation(q, eval);
+  }
+
+  Future<void> _submitShortAnswer() async {
+    if (_questions.isEmpty) return;
+    final String raw = _shortAnswerCtrl.text.trim();
+    if (raw.isEmpty) return;
+    final DiagnosticQuestion q = _questions[_currentIndex];
+    final DiagnosticEvaluation eval =
+        DiagnosticQuestionBank.evaluateShortAnswer(q, raw);
+    await _recordEvaluation(q, eval);
   }
 
   Future<void> _syncAttemptOnlineIfSignedIn(
@@ -224,9 +289,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     if (_currentIndex + 1 < _questions.length) {
       setState(() {
         _currentIndex += 1;
-        _chosenOptionIndex = null;
-        _evaluation = null;
-        _lastBonusCoins = 0;
+        _resetAnswerInputsForQuestion();
       });
     } else {
       Navigator.of(context).pop();
@@ -259,7 +322,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                 child: Text(
                   repairMode
                       ? 'Sửa Lỗi Sai Đã Phát Hiện ($_effectiveGrade)'
-                      : 'Rèn Luyện & Phát Hiện Lỗi Sai ($_effectiveGrade)',
+                      : 'Đề Chuẩn THPT 3 Phần ($_effectiveGrade)',
                   style: mc.sectionTitleStyle.copyWith(fontSize: 20),
                 ),
               ),
@@ -273,7 +336,13 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
           ),
           Text(
             'Đã luyện ${ledger.totalPracticed} câu · Chính xác ${ledger.accuracyPercent}% · Câu ${_currentIndex + 1}/${_questions.length}',
-            style: mc.bodyStyle.copyWith(color: mc.primary),
+            style: mc.bodyStrongStyle.copyWith(color: mc.primary, fontSize: 15),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            DiagnosticQuestionBank.currentCurriculumBannerVi(_effectiveGrade),
+            key: const ValueKey<String>('diagnostic-curriculum-banner'),
+            style: mc.captionStyle.copyWith(fontSize: 13.5, height: 1.35),
           ),
           SizedBox(height: mc.space8),
           if (!repairMode)
@@ -305,29 +374,43 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                     .toList(growable: false),
               ),
             ),
-          SizedBox(height: mc.space12),
+          SizedBox(height: mc.space8),
           if (currentQ != null)
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    // Băng tiêu đề PHẦN I / PHẦN II / PHẦN III rõ chữ
                     Container(
+                      key: const ValueKey<String>('diagnostic-exam-part-badge'),
+                      width: double.infinity,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
+                        horizontal: 14,
+                        vertical: 10,
                       ),
                       decoration: BoxDecoration(
                         color: mc.primarySoft,
-                        borderRadius: BorderRadius.circular(mc.radiusChip),
-                        border: Border.all(color: mc.outline),
+                        borderRadius: BorderRadius.circular(mc.radiusControl),
+                        border: Border.all(color: mc.primary, width: 1.5),
                       ),
-                      child: Text(
-                        '${currentQ.subjectLabelVi} · ${currentQ.difficultyLabelVi} · ${currentQ.topicTitleVi}',
-                        style: mc.bodyStrongStyle.copyWith(
-                          fontSize: 15,
-                          color: mc.primary,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            currentQ.examPartLabelVi.toUpperCase(),
+                            style: mc.sectionTitleStyle.copyWith(
+                              fontSize: 17,
+                              color: mc.primary,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${currentQ.subjectLabelVi} · ${currentQ.difficultyLabelVi} · ${currentQ.topicTitleVi}',
+                            style: mc.bodyStrongStyle.copyWith(fontSize: 14.5),
+                          ),
+                        ],
                       ),
                     ),
                     SizedBox(height: mc.space12),
@@ -341,19 +424,26 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                       ),
                       child: MathFormulaText(
                         currentQ.prompt,
-                        key: const ValueKey<String>('diagnostic-question-prompt'),
+                        key:
+                            const ValueKey<String>('diagnostic-question-prompt'),
                         style: mc.sectionTitleStyle.copyWith(
-                          fontSize: 19,
-                          height: 1.42,
+                          fontSize: 18.5,
+                          height: 1.44,
                         ),
                       ),
                     ),
                     SizedBox(height: mc.space12),
-                    for (int i = 0; i < currentQ.options.length; i++)
-                      Padding(
-                        padding: EdgeInsets.only(bottom: mc.space8),
-                        child: _buildOptionTile(mc, currentQ, i),
-                      ),
+                    if (currentQ.questionFormat == 'true_false_4' &&
+                        currentQ.statements.isNotEmpty)
+                      _buildPart2TrueFalseSection(mc, currentQ)
+                    else if (currentQ.questionFormat == 'short_answer')
+                      _buildPart3ShortAnswerSection(mc, currentQ)
+                    else
+                      for (int i = 0; i < currentQ.options.length; i++)
+                        Padding(
+                          padding: EdgeInsets.only(bottom: mc.space8),
+                          child: _buildOptionTile(mc, currentQ, i),
+                        ),
                     if (_evaluation != null) ...<Widget>[
                       SizedBox(height: mc.space8),
                       _buildDiagnosticFeedbackCard(mc, _evaluation!),
@@ -365,12 +455,11 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                               child: MindClockButton(
                                 key: const ValueKey<String>(
                                     'diagnostic-retry-same-btn'),
-                                label: 'Tự chọn lại để sửa lỗi',
+                                label: 'Tự làm lại để sửa lỗi',
                                 variant: MindClockButtonVariant.secondary,
                                 onPressed: () {
                                   setState(() {
-                                    _chosenOptionIndex = null;
-                                    _evaluation = null;
+                                    _resetAnswerInputsForQuestion();
                                   });
                                 },
                               ),
@@ -381,8 +470,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                             child: MindClockButton(
                               key: const ValueKey<String>('diagnostic-next-btn'),
                               label: _currentIndex + 1 < _questions.length
-                                  ? 'Sang câu tiếp theo'
-                                  : 'Hoàn tất phiên ($_sessionCorrectCount/${_questions.length})',
+                                  ? 'Sang phần tiếp theo'
+                                  : 'Hoàn tất đề 3 Phần ($_sessionCorrectCount/${_questions.length})',
                               icon: MindClockIconKind.check,
                               onPressed: _nextQuestion,
                             ),
@@ -430,13 +519,196 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(mc.radiusControl),
-          border: Border.all(color: border, width: isSelected || (hasEvaluated && isRightOption) ? 2 : 1),
+          border: Border.all(
+            color: border,
+            width: isSelected || (hasEvaluated && isRightOption) ? 2 : 1,
+          ),
         ),
         child: Text(
           '${const <String>['A', 'B', 'C', 'D'][idx]}. ${q.options[idx]}',
           style: mc.bodyStrongStyle.copyWith(fontSize: 17, height: 1.35),
         ),
       ),
+    );
+  }
+
+  Widget _buildPart2TrueFalseSection(
+    MindClockTheme mc,
+    DiagnosticQuestion q,
+  ) {
+    final bool allSelected = _tfChoices.every((bool? c) => c != null);
+    final bool hasEval = _evaluation != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'Chọn ĐÚNG hoặc SAI cho đủ cả 4 mệnh đề a), b), c), d) (Thang điểm Bộ GD&ĐT: 0,1 · 0,25 · 0,5 · 1,0đ):',
+          style: mc.bodyStrongStyle.copyWith(fontSize: 15, color: mc.primary),
+        ),
+        SizedBox(height: mc.space8),
+        for (int i = 0; i < q.statements.length; i++)
+          Container(
+            key: ValueKey<String>('diagnostic-tf-row-$i'),
+            margin: EdgeInsets.only(bottom: mc.space8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: mc.surface,
+              borderRadius: BorderRadius.circular(mc.radiusControl),
+              border: Border.all(
+                color: hasEval
+                    ? ((_tfChoices[i] == q.statements[i].isTrue)
+                        ? mc.primary
+                        : mc.error)
+                    : mc.outline,
+                width: hasEval ? 1.8 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '${q.statements[i].key}) ${q.statements[i].textVi}',
+                  style: mc.bodyStrongStyle.copyWith(fontSize: 16.5, height: 1.38),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: ChoiceChip(
+                        key: ValueKey<String>('diagnostic-tf-true-$i'),
+                        label: const SizedBox(
+                          width: double.infinity,
+                          child: Text(
+                            'ĐÚNG',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15.5,
+                            ),
+                          ),
+                        ),
+                        selected: _tfChoices[i] == true,
+                        selectedColor: mc.primarySoft,
+                        onSelected: hasEval
+                            ? null
+                            : (_) {
+                                setState(() {
+                                  _tfChoices[i] = true;
+                                });
+                              },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ChoiceChip(
+                        key: ValueKey<String>('diagnostic-tf-false-$i'),
+                        label: const SizedBox(
+                          width: double.infinity,
+                          child: Text(
+                            'SAI',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15.5,
+                            ),
+                          ),
+                        ),
+                        selected: _tfChoices[i] == false,
+                        selectedColor: mc.sunriseSoft,
+                        onSelected: hasEval
+                            ? null
+                            : (_) {
+                                setState(() {
+                                  _tfChoices[i] = false;
+                                });
+                              },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        if (!hasEval)
+          MindClockButton(
+            key: const ValueKey<String>('diagnostic-submit-tf-btn'),
+            label: allSelected
+                ? 'Chấm Phần II (4 mệnh đề a, b, c, d)'
+                : 'Hãy chọn đủ Đúng/Sai cho 4 mệnh đề',
+            icon: MindClockIconKind.check,
+            onPressed: allSelected ? _submitTrueFalse4 : null,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPart3ShortAnswerSection(
+    MindClockTheme mc,
+    DiagnosticQuestion q,
+  ) {
+    final bool hasEval = _evaluation != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          q.shortAnswerUnitHintVi.isNotEmpty
+              ? q.shortAnswerUnitHintVi
+              : 'Tự tính toán và điền đáp số ngắn gọn (không có A/B/C/D để khoanh bừa):',
+          style: mc.bodyStrongStyle.copyWith(fontSize: 15, color: mc.primary),
+        ),
+        SizedBox(height: mc.space8),
+        TextField(
+          key: const ValueKey<String>('diagnostic-short-input'),
+          controller: _shortAnswerCtrl,
+          enabled: !hasEval,
+          keyboardType: const TextInputType.numberWithOptions(
+            signed: true,
+            decimal: true,
+          ),
+          style: mc.sectionTitleStyle.copyWith(fontSize: 22),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _submitShortAnswer(),
+          decoration: InputDecoration(
+            hintText: 'Nhập đáp số (VD: 18 hoặc 2,7 hoặc -4,5)',
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(mc.radiusControl),
+            ),
+          ),
+        ),
+        SizedBox(height: mc.space8),
+        if (!hasEval) ...<Widget>[
+          Wrap(
+            spacing: 8,
+            children: <Widget>[
+              for (final String sym in const <String>['-', ',', '.'])
+                ActionChip(
+                  label: Text(
+                    'Chèn "$sym"',
+                    style: mc.chipLabelStyle.copyWith(fontSize: 14),
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _shortAnswerCtrl.text = '${_shortAnswerCtrl.text}$sym';
+                      _shortAnswerCtrl.selection = TextSelection.fromPosition(
+                        TextPosition(offset: _shortAnswerCtrl.text.length),
+                      );
+                    });
+                  },
+                ),
+            ],
+          ),
+          SizedBox(height: mc.space8),
+          MindClockButton(
+            key: const ValueKey<String>('diagnostic-submit-short-btn'),
+            label: 'Chấm Đáp Số Phần III',
+            icon: MindClockIconKind.check,
+            onPressed: _shortAnswerCtrl.text.trim().isNotEmpty
+                ? _submitShortAnswer
+                : null,
+          ),
+        ],
+      ],
     );
   }
 
@@ -472,10 +744,20 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
               color: eval.isCorrect ? mc.primary : mc.ink,
             ),
           ),
+          if (eval.scoreLabelVi.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              'Điểm thành phần: ${eval.scoreLabelVi} · Đáp án chuẩn: ${eval.correctOptionText}',
+              style: mc.bodyStrongStyle.copyWith(
+                fontSize: 15,
+                color: mc.primary,
+              ),
+            ),
+          ],
           SizedBox(height: mc.space8),
           Text(
             eval.misconceptionVi,
-            style: mc.bodyStrongStyle.copyWith(fontSize: 16, height: 1.4),
+            style: mc.bodyStrongStyle.copyWith(fontSize: 16, height: 1.42),
           ),
           SizedBox(height: mc.space12),
           Text(

@@ -1,30 +1,30 @@
 [gd_resource type="SpriteFrames" load_steps=17 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/cast-0.png" id="1_mp7jf"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/cast-1.png" id="2_mcaey"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/cheer-0.png" id="3_gx6v2"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/cheer-1.png" id="4_106jt"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/idle-0.png" id="5_m7d01"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/idle-1.png" id="6_el1et"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/idle-2.png" id="7_n85y4"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/idle-3.png" id="8_2jxnb"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/sit-0.png" id="9_cf2v1"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/sit-1.png" id="10_2mmlr"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/talk-0.png" id="11_nicn3"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/talk-1.png" id="12_7rb0d"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/walk-0.png" id="13_y8q86"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/walk-1.png" id="14_g02no"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/walk-2.png" id="15_ob5hg"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/walk-3.png" id="16_xwokk"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/cast-0.png" id="1_l5hdq"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/cast-1.png" id="2_x7jo2"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/cheer-0.png" id="3_gikef"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/cheer-1.png" id="4_2l3hk"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/idle-0.png" id="5_aqo2b"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/idle-1.png" id="6_egra1"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/idle-2.png" id="7_1aspb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/idle-3.png" id="8_b0oaw"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/sit-0.png" id="9_wkcr6"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/sit-1.png" id="10_p2tmt"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/talk-0.png" id="11_j5l1c"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/talk-1.png" id="12_1jivb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/walk-0.png" id="13_unqhx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/walk-1.png" id="14_t0gf7"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/walk-2.png" id="15_8igci"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/bac-minh-su/walk-3.png" id="16_2fxp2"]
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_mp7jf")
+"texture": ExtResource("1_l5hdq")
 }, {
 "duration": 1.0,
-"texture": ExtResource("2_mcaey")
+"texture": ExtResource("2_x7jo2")
 }],
 "loop": false,
 "name": &"cast",
@@ -32,10 +32,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("3_gx6v2")
+"texture": ExtResource("3_gikef")
 }, {
 "duration": 1.0,
-"texture": ExtResource("4_106jt")
+"texture": ExtResource("4_2l3hk")
 }],
 "loop": true,
 "name": &"cheer",
@@ -43,16 +43,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("5_m7d01")
+"texture": ExtResource("5_aqo2b")
 }, {
 "duration": 1.0,
-"texture": ExtResource("6_el1et")
+"texture": ExtResource("6_egra1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("7_n85y4")
+"texture": ExtResource("7_1aspb")
 }, {
 "duration": 1.0,
-"texture": ExtResource("8_2jxnb")
+"texture": ExtResource("8_b0oaw")
 }],
 "loop": true,
 "name": &"idle",
@@ -60,10 +60,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("9_cf2v1")
+"texture": ExtResource("9_wkcr6")
 }, {
 "duration": 1.0,
-"texture": ExtResource("10_2mmlr")
+"texture": ExtResource("10_p2tmt")
 }],
 "loop": true,
 "name": &"sit",
@@ -71,10 +71,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("11_nicn3")
+"texture": ExtResource("11_j5l1c")
 }, {
 "duration": 1.0,
-"texture": ExtResource("12_7rb0d")
+"texture": ExtResource("12_1jivb")
 }],
 "loop": true,
 "name": &"talk",
@@ -82,16 +82,16 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("13_y8q86")
+"texture": ExtResource("13_unqhx")
 }, {
 "duration": 1.0,
-"texture": ExtResource("14_g02no")
+"texture": ExtResource("14_t0gf7")
 }, {
 "duration": 1.0,
-"texture": ExtResource("15_ob5hg")
+"texture": ExtResource("15_8igci")
 }, {
 "duration": 1.0,
-"texture": ExtResource("16_xwokk")
+"texture": ExtResource("16_2fxp2")
 }],
 "loop": true,
 "name": &"walk",

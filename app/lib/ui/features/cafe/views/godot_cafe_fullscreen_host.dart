@@ -255,6 +255,35 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
           _selectedChannelId = cid;
           _pushLatestStateToGodot();
         }
+      case 'copyRoomCode':
+        final String roomCode = (data['roomCode'] ?? '').toString().trim();
+        if (roomCode.isNotEmpty) {
+          await Clipboard.setData(ClipboardData(text: roomCode));
+        }
+      case 'clearCafeRoomCache':
+        try {
+          await _bridgeChannel?.invokeMethod<void>('clearRoomCache');
+        } catch (_) {}
+        final String cid =
+            (data['channelId'] ?? _selectedChannelId).toString().trim();
+        final String token = widget.personalViewModel?.authSession.idToken ?? '';
+        if (cid.isNotEmpty && token.isNotEmpty) {
+          final HttpClient client = HttpClient()
+            ..connectionTimeout = const Duration(seconds: 4);
+          try {
+            final Uri uri = Uri.parse(
+              '${PersonalApiClient.effectiveBaseUrlString}/v1/cafe/rooms/${Uri.encodeComponent(cid)}/clear-cache',
+            );
+            final HttpClientRequest req = await client.postUrl(uri);
+            req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+            final HttpClientResponse res = await req.close();
+            await res.drain<void>();
+          } catch (_) {
+          } finally {
+            client.close(force: true);
+          }
+        }
+        _pushLatestStateToGodot();
       case 'requestMicPermission':
         try {
           final bool granted =

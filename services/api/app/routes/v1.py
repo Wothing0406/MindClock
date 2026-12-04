@@ -3505,6 +3505,19 @@ def create_v1_router(
             alias=payload.alias or principal.user.display_name or 'Học sinh',
             hero_id=payload.hero_id,
             grade_level=payload.grade_level or principal.user.grade_band or 'Lớp 12',
+            preferred_zone=payload.preferred_zone,
+        )
+
+    @router.post('/cafe/rooms/{channel_id}/clear-cache')
+    async def post_clear_cafe_room_cache(
+        channel_id: str,
+        peer_id: str = Query(default=''),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        _ = principal
+        return await cafe_world_hub.clear_room_cache(
+            channel_id,
+            requester_peer_id=peer_id.strip()[:48] or None,
         )
 
     @router.websocket('/cafe/ws/{channel_id}')
@@ -3516,6 +3529,7 @@ def create_v1_router(
         hero_id: str = Query(default='an-nhien'),
         grade: str = Query(default='Lớp 12'),
         user_id: str = Query(default=''),
+        zone: str = Query(default=''),
     ) -> None:
         await websocket.accept()
         clean_peer = (peer_id or f'peer_{uuid.uuid4().hex[:10]}').strip()[:48]
@@ -3527,6 +3541,7 @@ def create_v1_router(
             hero_id=hero_id,
             grade_level=grade,
             websocket=websocket,
+            initial_zone=zone,
         )
         try:
             while True:

@@ -411,6 +411,7 @@ class CafeChannelJoinRequest(ApiModel):
     alias: str = Field(default='Học sinh', max_length=40)
     hero_id: str = Field(default='an-nhien', alias='heroId', max_length=40)
     grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
+    preferred_zone: str | None = Field(default=None, alias='preferredZone', max_length=32)
 
 
 class LearningAttemptRecordRequest(ApiModel):

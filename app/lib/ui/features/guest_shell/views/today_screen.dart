@@ -936,7 +936,7 @@ class _TodayScreenState extends State<TodayScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Text(
-                'Rèn luyện & Sửa lỗi hôm nay',
+                'Đề chuẩn THPT 3 Phần & Sửa lỗi hôm nay',
                 style: mc.sectionTitleStyle.copyWith(fontSize: 19),
               ),
               MindClockStatusPill(
@@ -947,12 +947,19 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Đã luyện ${ledger.totalPracticed} câu (Đúng ${ledger.accuracyPercent}%) · Bộ đề tạo mới mỗi sáng, tăng dần độ khó & không lặp lại.',
+            'Đã luyện ${ledger.totalPracticed} câu (Đúng ${ledger.accuracyPercent}%) · Đủ 3 Phần: Phần I (A-D) · Phần II (Đúng/Sai a,b,c,d) · Phần III (Trả lời ngắn).',
             style: mc.captionStyle.copyWith(
               color: mc.primary,
               fontWeight: FontWeight.w600,
               fontSize: 13.5,
             ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            DiagnosticQuestionBank.currentCurriculumBannerVi(
+              widget.viewModel.profile.gradeLevel,
+            ),
+            style: mc.captionStyle.copyWith(fontSize: 13, height: 1.35),
           ),
           SizedBox(height: mc.space8),
           Text(
@@ -983,7 +990,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               MindClockButton(
                 key: const ValueKey<String>('today-start-diagnostic-btn'),
-                label: 'Luyện 3 câu phát hiện lỗi',
+                label: 'Luyện đề 3 Phần chuẩn THPT',
                 icon: MindClockIconKind.book,
                 variant: openMistakes.isEmpty
                     ? MindClockButtonVariant.primary

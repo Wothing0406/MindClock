@@ -1,6 +1,6 @@
 extends Node
 
-## Kiểm thử Headless tự động dự án Godot 4.3 `game_godot/` (`T131` + `T132` + `T133`).
+## Kiểm thử Headless tự động dự án Godot 4.3 `game_godot/` (`T131` + `T132` + `T133` + `T135`).
 
 func _ready() -> void:
 	call_deferred("_run_suite")
@@ -17,6 +17,14 @@ func _run_suite() -> void:
 		printerr("FAIL: Character or Pixel Clock SpriteFrames .tres missing")
 		get_tree().quit(1)
 		return
+
+	# 0. Kiểm tra xóa sạch câu tiệm cận cơ bản 1 bước
+	for q_item in CafeStateModel.DIAGNOSTIC_QUIZ_BANK:
+		var prompt_s: String = str(q_item.get("q", ""))
+		if prompt_s.contains("2x - 1)/(x + 3)") or prompt_s.contains("2x + 1)/(x - 3)"):
+			printerr("FAIL: Trivial 1-step asymptote question still present in DIAGNOSTIC_QUIZ_BANK")
+			get_tree().quit(1)
+			return
 
 	var main_packed: PackedScene = load("res://scenes/main_game.tscn")
 	if main_packed == null:
@@ -101,7 +109,7 @@ func _run_suite() -> void:
 		return
 	game.call("_close_all_modals")
 
-	# 4. Vào Phòng Tập Trung -> hiện Đồng hồ Pixel lớn trên mặt bàn + Bảng 3 bước rõ ràng
+	# 4. Vào Phòng Tập Trung -> hiện Đồng hồ Pixel trên bàn + Bảng 3 bước rõ ràng
 	game.call("switch_zone", "solo-study-room")
 	await get_tree().process_frame
 	var focus_panel: PanelContainer = game.get("focus_room_panel") as PanelContainer
@@ -110,46 +118,100 @@ func _run_suite() -> void:
 		printerr("FAIL: Focus room did not display large Pixel Clock and 3-step panel")
 		get_tree().quit(1)
 		return
-	state_node.call("start_burn_clock", 25, "pomodoro_rose", "TOAN", "Ôn Tiệm cận")
+	state_node.call("start_burn_clock", 25, "pomodoro_rose", "TOAN", "Ôn Vectơ Oxyz")
 
-	# 5. Chốt 3 câu kiểm tra có Chẩn đoán lỗi sai (câu 1 chọn phương án bẫy sai -> hiện giải thích lỗi sai; câu 2 & 3 chọn đúng -> nhận +Xu!)
+	# 5. Kiểm tra Đề Chuẩn THPT đủ 3 Phần rõ chữ (PHẦN I -> PHẦN II Đúng/Sai a,b,c,d -> PHẦN III Trả lời ngắn)
 	var coins_before: int = int(state_node.get("coins"))
 	game.call("open_diagnostic_quiz_session", "focus_check", "TOAN")
 	var q_modal: PanelContainer = game.get("quiz_modal") as PanelContainer
-	if q_modal == null or not q_modal.visible:
-		printerr("FAIL: Diagnostic quiz modal did not open")
+	var part_badge: Label = game.get("_lbl_quiz_part_badge") as Label
+	if q_modal == null or not q_modal.visible or not part_badge.text.contains("PHẦN I"):
+		printerr("FAIL: Quiz Part I header missing")
 		get_tree().quit(1)
 		return
-	game.call("_submit_diagnostic_choice", 1) # Chọn phương án nhiễu để kiểm tra chẩn đoán lỗi sai
+	game.call("_submit_diagnostic_choice", 1) # Chọn phương án nhiễu B ở Phần I
 	var diag_lbl: Label = game.get("_lbl_quiz_diag") as Label
 	if not diag_lbl.text.contains("PHÁT HIỆN CHỖ NHẦM"):
-		printerr("FAIL: Wrong option did not show specific misconception diagnosis: %s" % diag_lbl.text)
+		printerr("FAIL: Wrong option in Part I did not show misconception diagnosis: %s" % diag_lbl.text)
 		get_tree().quit(1)
 		return
+
+	# Sang PHẦN II: Đúng / Sai 4 mệnh đề a, b, c, d
 	game.call("_advance_diagnostic_quiz")
-	game.call("_submit_diagnostic_choice", 0)
+	if not part_badge.text.contains("PHẦN II") or not (game.get("_quiz_tf_box") as Control).visible:
+		printerr("FAIL: Quiz Part II True/False 4-statement UI did not appear")
+		get_tree().quit(1)
+		return
+	game.call("_set_quiz_tf_choice", 0, true)
+	game.call("_set_quiz_tf_choice", 1, false)
+	game.call("_set_quiz_tf_choice", 2, true)
+	game.call("_set_quiz_tf_choice", 3, false)
+	game.call("_submit_diagnostic_true_false")
+	if not diag_lbl.text.contains("1,00 / 1,00 điểm"):
+		printerr("FAIL: Part II True/False 4/4 did not award 1,00 score: %s" % diag_lbl.text)
+		get_tree().quit(1)
+		return
+
+	# Sang PHẦN III: Trả lời ngắn (tự điền đáp số 18)
 	game.call("_advance_diagnostic_quiz")
-	game.call("_submit_diagnostic_choice", 0)
+	if not part_badge.text.contains("PHẦN III") or not (game.get("_quiz_short_box") as Control).visible:
+		printerr("FAIL: Quiz Part III Short Answer UI did not appear")
+		get_tree().quit(1)
+		return
+	game.call("_submit_diagnostic_short_answer", "18")
+	if not diag_lbl.text.contains("0,50 / 0,50 điểm"):
+		printerr("FAIL: Part III Short Answer '18' did not evaluate as correct: %s" % diag_lbl.text)
+		get_tree().quit(1)
+		return
 	game.call("_advance_diagnostic_quiz")
 
 	if int(state_node.get("coins")) <= coins_before or int(state_node.get("total_practiced_in_cafe")) != 3:
-		printerr("FAIL: Completing 3-question checkup did not award coins or track practiced count")
+		printerr("FAIL: Completing 3-Part THPT exam did not award coins or track practiced count")
 		get_tree().quit(1)
 		return
 
-	# 6. Chuyển sang Thách Đấu Nhóm
-	game.call("switch_zone", "group-study-room")
+	# 6. Kiểm tra Mã Phòng Bạn Bè (#MC-8899) tự đồng bộ hostZone & Xóa Cache Phòng
+	game.call("open_room_cache_modal")
+	var rc_modal: PanelContainer = game.get("room_cache_modal") as PanelContainer
+	if rc_modal == null or not rc_modal.visible:
+		printerr("FAIL: room_cache_modal did not open")
+		get_tree().quit(1)
+		return
+	var joined_ok: bool = bool(game.call("join_friend_room_from_ui", "MC-8899"))
+	if not joined_ok or str(state_node.get("current_channel_id")) != "room_MC8899" or str(state_node.call("get_shareable_room_code")) != "MC-8899":
+		printerr("FAIL: Joining friend room code MC-8899 failed")
+		get_tree().quit(1)
+		return
+
+	# Giả lập nhận gói channel_welcome từ phòng bạn bè đang ngồi ở Thách Đấu Nhóm (group-study-room)
+	state_node.call("_handle_ws_packet", {
+		"type": "channel_welcome",
+		"channelId": "room_MC8899",
+		"isPrivateRoom": true,
+		"hostZone": "group-study-room",
+		"peers": [
+			{"peerId": "friend_01", "alias": "Minh 12A1", "heroId": "an-nhien", "gradeLevel": "Lớp 12", "zone": "group-study-room", "x": 520, "y": 460}
+		]
+	})
 	await get_tree().process_frame
-	var group_hud: PanelContainer = game.get("boss_hud") as PanelContainer
-	if group_hud == null or not group_hud.visible:
-		printerr("FAIL: Group challenge HUD did not appear in group-study-room")
+	if str(state_node.get("current_zone")) != "group-study-room" or (state_node.get("remote_peers") as Dictionary).size() != 1:
+		printerr("FAIL: Joining friend room did not auto-sync to hostZone 'group-study-room'")
 		get_tree().quit(1)
 		return
 
-	print("GODOT_HEADLESS_TEST_PASS coins=%d practiced=%d channel=%s hero=%s" % [
+	# Xóa Cache Phòng -> dọn sạch bóng ma peer & lịch sử tạm
+	game.call("clear_room_cache_from_ui")
+	await get_tree().process_frame
+	if not (state_node.get("remote_peers") as Dictionary).is_empty():
+		printerr("FAIL: clear_room_cache_from_ui did not purge cached remote_peers")
+		get_tree().quit(1)
+		return
+
+	print("GODOT_HEADLESS_TEST_PASS coins=%d practiced=%d room=%s zone=%s hero=%s" % [
 		int(state_node.get("coins")),
 		int(state_node.get("total_practiced_in_cafe")),
-		str(state_node.get("current_channel_id")),
+		str(state_node.call("get_shareable_room_code")),
+		str(state_node.get("current_zone")),
 		str(state_node.get("hero_id")),
 	])
 	get_tree().quit(0)

@@ -1,9 +1,11 @@
 class_name CafeStateModel
 extends Node
 
-## Autoload `CafeState` (`T133`) — Đúng bản chất MindClock:
-## Kết nối Online thực 100%, Ví chung Xu/Sao, Kênh Học Nhóm 24 người/kênh,
-## Đồng hồ Pixel Tập Trung -> Chốt 3 Câu Chẩn Đoán Lỗi Sai & Thách Đấu Đề Học Nhóm.
+## Autoload `CafeState` (`T135`) — Thế giới MindClock Cafe Online:
+## 1. Đề chuẩn THPT GDPT 2018 đủ 3 Phần rõ chữ (Phần I A-D · Phần II Đúng/Sai a,b,c,d · Phần III Trả lời ngắn),
+##    bám sát phân phối chương trình thực tế Tháng 12 (Vectơ không gian & Oxyz, bài ôn cũ nâng lên Vận dụng).
+## 2. Mã Phòng Bạn Bè (`#MC-XXXX` -> `room_MCXXXX`) tự đồng bộ khu vực (`hostZone`) để bạn bè vào đúng phòng đang ngồi.
+## 3. Xóa Cache Phòng (`clear_cafe_room_cache`) dọn dẹp bóng ma kết nối, dữ liệu tạm cũ & làm mới phiên ngay.
 
 signal state_updated
 signal burn_clock_ticked(remaining_seconds: int, running: bool, completed: bool)
@@ -12,6 +14,7 @@ signal channel_peers_changed
 signal chat_bubble_received(peer_id: String, alias: String, text_vi: String)
 signal voice_signal_received(from_peer_id: String, speaking_level: float)
 signal speech_recognized(question_vi: String)
+signal host_zone_synced(target_zone: String)
 
 const SUBJECT_NAMES_VI: Dictionary = {
 	"TOAN": "Toán",
@@ -30,7 +33,7 @@ const SUBJECT_NAMES_VI: Dictionary = {
 const WORLD_CHANNELS: Array[Dictionary] = [
 	{"id": "channel_01", "label": "Kênh #01 · Sôi nổi", "desc": "Học nhóm đông vui (tối đa 24 bạn)"},
 	{"id": "channel_02", "label": "Kênh #02 · Yên tĩnh", "desc": "Tập trung sâu · Ít tiếng ồn"},
-	{"id": "channel_friends", "label": "Kênh Bạn Bè", "desc": "Vào chung bàn cùng bạn thân"},
+	{"id": "channel_friends", "label": "Kênh Bạn Bè", "desc": "Nhập hoặc Tạo Mã Phòng #MC-XXXX cùng bạn thân"},
 ]
 
 const HERO_ROSTER: Array[Dictionary] = [
@@ -50,7 +53,6 @@ const HERO_ROSTER: Array[Dictionary] = [
 	{"id": "coach-an-dgnl", "name": "Coach An", "role": "Chiến lược ĐGNL", "subject": "TOAN"},
 ]
 
-# Thực đơn Quầy Nước gắn liền góc học tập (bỏ hoàn toàn chỉ số HP/Công rối mắt)
 const MENU_ITEMS: Array[Dictionary] = [
 	{"id": "tra-dao-cam-sa", "name": "Trà đào cam sả", "cost": 10, "desc": "Thanh mát tỉnh ngủ · Đặt lên góc bàn học"},
 	{"id": "ca-phe-sua-da", "name": "Cà phê sữa đá", "cost": 12, "desc": "Tỉnh táo giải đề · Mời bạn cùng bàn"},
@@ -60,109 +62,263 @@ const MENU_ITEMS: Array[Dictionary] = [
 	{"id": "combo-morning-tray", "name": "Combo Bình Minh", "cost": 25, "desc": "Trọn bộ góc học tập Chuyên cần"},
 ]
 
-# Ngân hàng câu hỏi Chẩn Đoán Lỗi Sai chuẩn THPT GDPT 2018 dùng cho Chốt Phiên & Thách Đấu Nhóm
+# Ngân hàng Đề Chuẩn THPT GDPT 2018 đủ 3 Phần rõ chữ (Phần I · Phần II Đúng/Sai a,b,c,d · Phần III Trả lời ngắn)
+# Bám sát tiến độ Tháng 12 (Vectơ không gian & Oxyz, Cảm ứng điện từ, Este phenol/Tinh bột, Phân từ hoàn thành)
+# Xóa bỏ hoàn toàn câu tiệm cận cơ bản 1 bước y = (2x - 1)/(x + 3)!
 const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
+	# ==================== TOÁN 12 (3 PHẦN THÁNG 12: VECTƠ KHÔNG GIAN & OXYZ) ====================
 	{
-		"id": "diag_toan12_tiem_can_01",
+		"id": "diag_toan12_oxyz_hop_p1",
 		"subject": "TOAN",
 		"grade": "Lớp 12",
-		"topic_id": "toan12_tiem_can",
-		"topic_title": "Tiệm cận đồ thị hàm phân thức",
-		"q": "Đồ thị hàm số y = (2x - 1)/(x + 3) có đường tiệm cận ngang là:",
-		"options": ["y = 2", "x = -3", "y = -3", "y = -1/3"],
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
+		"format": "mcq",
+		"topic_id": "toan12_vecto_khong_gian_oxyz",
+		"topic_title": "Vectơ không gian & Tọa độ đỉnh hình hộp Oxyz (Trọng tâm Tháng 12 · Vận dụng)",
+		"q": "Trong không gian Oxyz, cho hình hộp ABCD.A'B'C'D' có A(1; 0; 1), B(2; 1; 2), D(1; -1; 1) và A'(3; 2; 0). Tọa độ đỉnh C' của hình hộp là:",
+		"options": ["(4; 2; 1)", "(6; 2; 3)", "(5; 2; 2)", "(2; 0; 1)"],
 		"correct": 0,
 		"errors": [
-			"Chính xác: lấy tỉ số hệ số của x trên tử và mẫu (2/1 = 2).",
-			"Lỗi nhầm khái niệm: x = -3 là tiệm cận ĐỨNG (nghiệm mẫu số), không phải tiệm cận ngang!",
-			"Lỗi gán nhầm nghiệm mẫu số (-3) sang tung độ y.",
-			"Lỗi lấy tỉ số hệ số tự do (-1/3) thay vì xét giới hạn khi x tiến ra vô cực."
+			"Chính xác: Theo quy tắc hình hộp AC' = AB + AD + AA' => C' = B + D + A' - 2A = (4; 2; 1).",
+			"Lỗi quên trừ 2 lần tọa độ gốc A: bạn đã lấy B + D + A' = (6; 2; 3) mà quên trừ 2A khi đổi từ đẳng thức vectơ sang tọa độ điểm!",
+			"Lỗi nhầm sang quy tắc hình bình hành phẳng: bạn mới trừ 1 lần điểm A (B + D + A' - A) thay vì trừ 2A cho 3 vectơ chung gốc A.",
+			"Lỗi dừng ở mặt đáy: (2; 0; 1) mới là đỉnh C = B + D - A ở đáy ABCD, quên cộng vectơ cạnh bên AA'!"
 		],
-		"fix": "Ghi nhớ: Hàm y = (ax + b)/(cx + d) có Tiệm cận ngang y = a/c = 2 và Tiệm cận đứng x = -d/c = -3."
+		"fix": "Ghi nhớ quy tắc hình hộp xuất phát từ A: C' = B + D + A' - 2A = (2+1+3-2; 1-1+2-0; 2+1+0-2) = (4; 2; 1)."
 	},
 	{
-		"id": "diag_toan12_oxyz_02",
+		"id": "diag_toan12_oxyz_uav_p2",
 		"subject": "TOAN",
 		"grade": "Lớp 12",
-		"topic_id": "toan12_oxyz",
-		"topic_title": "Khoảng cách trong không gian Oxyz",
-		"q": "Trong không gian Oxyz, khoảng cách giữa A(1; 2; 2) và B(3; 5; 8) bằng:",
-		"options": ["7", "49", "11", "5"],
-		"correct": 0,
-		"errors": [
-			"Chính xác: AB = căn((3-1)² + (5-2)² + (8-2)²) = căn(4 + 9 + 36) = 7.",
-			"Lỗi quên lấy căn bậc hai: 49 là AB², cần khai căn √49 = 7!",
-			"Lỗi cộng trực tiếp |2| + |3| + |6| = 11 thay vì bình phương từng tọa độ.",
-			"Lỗi tính thiếu tọa độ cao độ z."
+		"exam_part": 2,
+		"part_label": "PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)",
+		"format": "true_false_4",
+		"topic_id": "toan12_vecto_khong_gian_oxyz",
+		"topic_title": "Chuyển động UAV & Hình chiếu trong không gian Oxyz (Thang điểm 0,1 · 0,25 · 0,5 · 1,0đ)",
+		"q": "Trong không gian Oxyz (đơn vị: mét, mặt phẳng (Oxy) là mặt đất), thiết bị bay UAV xuất phát từ M(2; 1; 3) chuyển động thẳng đều với vectơ vận tốc v = (1; 2; -1) (m/s). Xét tính Đúng / Sai của 4 mệnh đề:",
+		"statements": [
+			{"key": "a", "text": "Sau t = 2 giây kể từ lúc ở M, UAV bay tới vị trí N(4; 5; 1).", "is_true": true, "why": "a) Đúng: r(2) = M + 2v = (2+2; 1+4; 3-2) = (4; 5; 1)."},
+			{"key": "b", "text": "Tốc độ chuyển động của UAV bằng 4 m/s.", "is_true": false, "why": "b) Sai: Tốc độ |v| = căn(1² + 2² + (-1)²) = căn(6) ≈ 2,45 m/s (bẫy cộng trị tuyệt đối 1+2+1 = 4!)."},
+			{"key": "c", "text": "Tại thời điểm t = 3 giây, UAV chạm mặt đất (Oxy).", "is_true": true, "why": "c) Đúng: Cao độ z(t) = 3 - t = 0 <=> t = 3 giây."},
+			{"key": "d", "text": "Khoảng cách từ M(2; 1; 3) đến trục cao độ Oz bằng 3 m.", "is_true": false, "why": "d) Sai: Hình chiếu lên Oz là H(0; 0; 3) => d(M, Oz) = căn(2² + 1²) = căn(5) m (3 m là khoảng cách tới mặt phẳng (Oxy)!)."}
 		],
-		"fix": "Sửa lỗi: Tính vectơ AB = (2; 3; 6) -> AB² = 4 + 9 + 36 = 49 -> nhớ khai căn AB = 7."
+		"fix": "Ghi nhớ: d(M, Oz) = căn(xM² + yM²); còn d(M, (Oxy)) = |zM| — tuyệt đối không nhầm chiếu lên trục và chiếu lên mặt phẳng!"
 	},
 	{
-		"id": "diag_toan12_bayes_03",
+		"id": "diag_toan12_oxyz_cuctri_p3",
 		"subject": "TOAN",
 		"grade": "Lớp 12",
-		"topic_id": "toan12_xac_suat_dk",
-		"topic_title": "Xác suất có điều kiện P(A|B)",
-		"q": "Cho P(B) = 0,4 và P(A giao B) = 0,12. Xác suất có điều kiện P(A | B) bằng:",
-		"options": ["0,3", "0,048", "0,52", "0,28"],
-		"correct": 0,
-		"errors": [
-			"Chính xác: P(A | B) = P(A giao B) / P(B) = 0,12 / 0,4 = 0,3.",
-			"Lỗi nhân nhầm 0,12 × 0,4 = 0,048 (định nghĩa P(A|B) phải là phép CHIA cho P(B)!).",
-			"Lỗi cộng hai xác suất 0,4 + 0,12 = 0,52.",
-			"Lỗi lấy hiệu 0,4 - 0,12 = 0,28."
-		],
-		"fix": "Sửa lỗi: Biến cố đứng sau dấu | là điều kiện làm mẫu số -> P(A | B) = 0,12 / 0,4 = 0,3."
+		"exam_part": 3,
+		"part_label": "PHẦN III — TRẮC NGHIỆM TRẢ LỜI NGẮN (TỰ TÍNH & ĐIỀN ĐÁP SỐ)",
+		"format": "short_answer",
+		"topic_id": "toan12_cuc_tri_vecto_oxyz",
+		"topic_title": "Cực trị Vectơ tâm tỉ cự trên mặt phẳng (Oxy) (Vận dụng cao)",
+		"q": "Trong không gian Oxyz, cho A(1; 2; 3) và B(4; -1; 6). Gọi M(a; b; 0) thuộc mặt phẳng (Oxy) sao cho độ dài vectơ |MA + 2MB| đạt giá trị nhỏ nhất. Tính giá trị biểu thức T = a + b + |MA + 2MB|_min.",
+		"answer": "18",
+		"accepted": ["18", "18,0", "18.0"],
+		"unit_hint": "Tự tính và nhập đáp số (chấp nhận cả dấu phẩy ',' và dấu chấm '.'):",
+		"traps": {
+			"8": "Lỗi bỏ quên hệ số tổng tâm tỉ cự k = 1 + 2 = 3: bạn đã lấy MI_min = 5 thay vì |MA + 2MB|_min = 3 × MI_min = 15 (nên ra 3 + 0 + 5 = 8 thay vì 18)!",
+			"15": "Bạn mới tính đúng |MA + 2MB|_min = 15 nhưng quên cộng a + b = 3 + 0 của điểm hình chiếu M(3; 0; 0)!"
+		},
+		"fix": "Tâm tỉ cự I = (A + 2B)/3 = (3; 0; 5). Hình chiếu của I lên (Oxy) là M(3; 0; 0) => MI_min = 5 => |MA + 2MB|_min = 3 × 5 = 15 => T = 3 + 0 + 15 = 18."
 	},
 	{
-		"id": "diag_ly12_khi_ly_tuong_01",
+		"id": "diag_toan12_tiem_can_review_b3",
+		"subject": "TOAN",
+		"grade": "Lớp 12",
+		"exam_part": 1,
+		"part_label": "PHẦN I — ÔN TẬP CHUYÊN ĐỀ CŨ NÂNG ĐỘ KHÓ (VẬN DỤNG)",
+		"format": "mcq",
+		"topic_id": "toan12_tiem_can_nang_cao",
+		"topic_title": "Ôn tập Vận dụng: Bẫy triệt tiêu căn thức khi đếm Tiệm cận",
+		"q": "[Ôn tập Vận dụng] Tổng số đường tiệm cận đứng và tiệm cận ngang của đồ thị hàm số y = [căn(x² + 9) - 3] / (x² - 4x) là:",
+		"options": ["2", "3", "1", "4"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: Có 1 TCN y = 0 và chỉ có 1 TCĐ x = 4 (nghiệm x = 0 bị triệt tiêu dạng 0/0 sau khi nhân liên hợp).",
+			"Lỗi sập bẫy đếm luôn nghiệm mẫu x = 0: tại x = 0 tử cũng bằng 0, nhân liên hợp khử mất x nên x = 0 KHÔNG là tiệm cận đứng!",
+			"Lỗi bỏ sót tiệm cận ngang y = 0 khi x tiến ra vô cực.",
+			"Lỗi đếm thừa cả tiệm cận ngang và nghiệm mẫu bị triệt tiêu."
+		],
+		"fix": "Khi ôn tập Tiệm cận nâng cao: nghiệm mẫu làm tử bằng 0 bắt buộc nhân liên hợp kiểm tra khử dạng 0/0 trước khi kết luận TCĐ!"
+	},
+
+	# ==================== VẬT LÍ 12 (3 PHẦN) ====================
+	{
+		"id": "diag_ly12_tu_thong_p1",
 		"subject": "VAT_LY",
 		"grade": "Lớp 12",
-		"topic_id": "ly12_khi_ly_tuong",
-		"topic_title": "Khí lý tưởng & Nhiệt độ Kelvin",
-		"q": "Khí lý tưởng đẳng tích ở 27°C có p1 = 2 atm. Đun tới 177°C thì áp suất p2 bằng:",
-		"options": ["3 atm", "13,1 atm", "2,5 atm", "1,33 atm"],
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
+		"format": "mcq",
+		"topic_id": "ly12_cam_ung_dien_tu",
+		"topic_title": "Cảm ứng điện từ Faraday & Bẫy góc mặt phẳng khung (Tháng 12)",
+		"q": "Cuộn dây N = 100 vòng, diện tích mỗi vòng S = 20 cm² đặt trong từ trường đều B hợp với MẶT PHẲNG khung góc 30°. Cho B giảm đều từ 0,4 T về 0 trong 0,05 s. Độ lớn suất điện động cảm ứng là:",
+		"options": ["0,8 V", "1,39 V", "8000 V", "1,6 V"],
 		"correct": 0,
 		"errors": [
-			"Chính xác: T1 = 300 K, T2 = 450 K -> p2 = 2 × (450 / 300) = 3 atm.",
-			"Lỗi kinh điển quên đổi °C sang Kelvin: bạn lấy thẳng 2 × (177 / 27) = 13,1 atm!",
-			"Lỗi ước lượng nhẩm sai tỉ lệ nhiệt độ tuyệt đối.",
-			"Lỗi chia ngược tỉ lệ: đẳng tích p tỉ lệ thuận với T, không phải tỉ lệ nghịch."
+			"Chính xác: S = 0,002 m², góc pháp tuyến alpha = 90° - 30° = 60° => |ec| = 100 × 0,4 × 0,002 × cos60° / 0,05 = 0,8 V.",
+			"Lỗi sập bẫy góc 30°: bạn thay thẳng cos30° thay vì góc hợp với vectơ pháp tuyến alpha = 90° - 30° = 60°!",
+			"Lỗi quên đổi 20 cm² sang 0,002 m² (1 cm² = 10^-4 m²).",
+			"Lỗi bỏ quên hệ số cos60° = 0,5."
 		],
-		"fix": "Sửa lỗi: Bắt buộc cộng 273 đổi ra Kelvin trước (T1=300K, T2=450K) rồi dùng p1/T1 = p2/T2."
+		"fix": "Đề cho góc beta hợp với MẶT PHẲNG khung => bắt buộc lấy góc pháp tuyến alpha = 90° - beta = 60°!"
 	},
 	{
-		"id": "diag_hoa12_este_01",
+		"id": "diag_ly12_luc_tu_p2",
+		"subject": "VAT_LY",
+		"grade": "Lớp 12",
+		"exam_part": 2,
+		"part_label": "PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)",
+		"format": "true_false_4",
+		"topic_id": "ly12_tu_truong",
+		"topic_title": "Lực từ tác dụng lên đoạn dây dẫn mang dòng điện",
+		"q": "Đoạn dây dẫn thẳng dài L = 50 cm mang dòng điện I = 4 A đặt trong từ trường đều B = 0,2 T, hợp với đường sức từ góc alpha = 30°. Xét 4 mệnh đề:",
+		"statements": [
+			{"key": "a", "text": "Chiều dài đoạn dây theo đơn vị SI là L = 0,5 m.", "is_true": true, "why": "a) Đúng: 50 cm = 0,5 m."},
+			{"key": "b", "text": "Độ lớn lực từ tác dụng lên đoạn dây là F = 0,2 N.", "is_true": true, "why": "b) Đúng: F = B·I·L·sin30° = 0,2 × 4 × 0,5 × 0,5 = 0,2 N."},
+			{"key": "c", "text": "Khi xoay dây song song với đường sức từ (alpha = 0°), lực từ đạt cực đại 0,4 N.", "is_true": false, "why": "c) Sai: Khi alpha = 0° thì sin0° = 0 => F = 0 N!"},
+			{"key": "d", "text": "Vectơ lực từ nằm trong mặt phẳng chứa dòng điện và vectơ B.", "is_true": false, "why": "d) Sai: Lực từ F vuông góc với mặt phẳng chứa dây dẫn và vectơ B!"}
+		],
+		"fix": "F = B·I·L·sin(alpha) vuông góc mặt phẳng (I, B); song song từ trường thì F = 0."
+	},
+	{
+		"id": "diag_ly12_khi_kelvin_p3",
+		"subject": "VAT_LY",
+		"grade": "Lớp 12",
+		"exam_part": 3,
+		"part_label": "PHẦN III — TRẮC NGHIỆM TRẢ LỜI NGẮN (TỰ TÍNH & ĐIỀN ĐÁP SỐ)",
+		"format": "short_answer",
+		"topic_id": "ly12_khi_ly_tuong",
+		"topic_title": "Định luật Charles đẳng tích đổi nhiệt độ Kelvin (Ôn tập Vận dụng)",
+		"q": "Một khối khí lý tưởng trong bình kín dung tích không đổi ở 27°C có áp suất 1,8 atm. Đun nóng khối khí tới 177°C thì áp suất bằng bao nhiêu atm?",
+		"answer": "2,7",
+		"accepted": ["2,7", "2.7", "2,70", "2.70"],
+		"unit_hint": "Điền đáp số theo đơn vị atm (VD: 2,7):",
+		"traps": {
+			"11.8": "Lỗi quên đổi °C sang Kelvin: bạn lấy 1,8 × (177/27) = 11,8 thay vì T1 = 300 K và T2 = 450 K!",
+			"11,8": "Lỗi quên đổi °C sang Kelvin: bạn lấy 1,8 × (177/27) = 11,8 thay vì T1 = 300 K và T2 = 450 K!"
+		},
+		"fix": "T1 = 27 + 273 = 300 K, T2 = 177 + 273 = 450 K => p2 = 1,8 × (450 / 300) = 2,7 atm."
+	},
+
+	# ==================== HÓA HỌC 12 (3 PHẦN) ====================
+	{
+		"id": "diag_hoa12_tinh_bot_p1",
 		"subject": "HOA_HOC",
 		"grade": "Lớp 12",
-		"topic_id": "hoa12_este_lipit",
-		"topic_title": "Phản ứng Xà phòng hóa Este",
-		"q": "Thủy phân hoàn toàn 0,1 mol CH3COOC2H5 trong NaOH dư thu được bao nhiêu gam muối?",
-		"options": ["8,2 gam", "6,8 gam", "4,6 gam", "8,8 gam"],
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
+		"format": "mcq",
+		"topic_id": "hoa12_carbohydrate_polymer",
+		"topic_title": "Lên men Tinh bột có hiệu suất H = 75%",
+		"q": "Lên men 324 gam tinh bột thành ancol etylic (C2H5OH) với hiệu suất toàn quá trình đạt 75%. Khối lượng C2H5OH thu được là:",
+		"options": ["138 gam", "184 gam", "69 gam", "245,3 gam"],
 		"correct": 0,
 		"errors": [
-			"Chính xác: tạo 0,1 mol muối CH3COONa (M = 82) -> m = 8,2 gam.",
-			"Lỗi nhầm gốc axit: 6,8 gam là HCOONa (M = 68), còn đề cho CH3COOC2H5 tạo CH3COONa (M = 82)!",
-			"Lỗi tính nhầm ancol: 4,6 gam là khối lượng C2H5OH, trong khi đề hỏi MUỐI.",
-			"Lỗi lấy nguyên khối lượng este ban đầu (8,8 gam)."
+			"Chính xác: n(C6H10O5) = 324/162 = 2 mol => n(ancol) = 2 × 2 × 0,75 = 3 mol => m = 3 × 46 = 138 gam.",
+			"Lỗi quên nhân hiệu suất 75% (184 gam là khi H = 100%).",
+			"Lỗi quên hệ số 2 phân tử C2H5OH sinh ra từ 1 mắt xích tinh bột!",
+			"Lỗi chia cho hiệu suất 0,75 thay vì nhân 0,75."
 		],
-		"fix": "Sửa lỗi: CH3COOC2H5 + NaOH -> CH3COONa (M=82) + C2H5OH -> m(muối) = 0,1 × 82 = 8,2g."
+		"fix": "1 mắt xích C6H10O5 (162) -> 2 C2H5OH (46); tính sản phẩm thuận chiều nhớ NHÂN hiệu suất H%."
 	},
 	{
-		"id": "diag_anh12_dao_ngu_01",
+		"id": "diag_hoa12_este_phenol_p2",
+		"subject": "HOA_HOC",
+		"grade": "Lớp 12",
+		"exam_part": 2,
+		"part_label": "PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)",
+		"format": "true_false_4",
+		"topic_id": "hoa12_ester_phenol",
+		"topic_title": "Bẫy tỉ lệ mol 1:2 của Este của Phenol với NaOH dư",
+		"q": "Cho 0,1 mol phenyl axetat (CH3COOC6H5) tác dụng hoàn toàn với dung dịch chứa 0,25 mol NaOH đun nóng, cô cạn dung dịch sau phản ứng. Xét 4 mệnh đề:",
+		"statements": [
+			{"key": "a", "text": "Phenyl axetat phản ứng với NaOH theo tỉ lệ mol 1 : 2 tạo hai muối và nước.", "is_true": true, "why": "a) Đúng: CH3COOC6H5 + 2NaOH -> CH3COONa + C6H5ONa + H2O."},
+			{"key": "b", "text": "Phản ứng sinh ra ancol benzylic.", "is_true": false, "why": "b) Sai: Este của phenol không sinh ra ancol!"},
+			{"key": "c", "text": "Số mol NaOH còn dư sau phản ứng là 0,05 mol.", "is_true": true, "why": "c) Đúng: n(NaOH pư) = 0,20 mol => dư 0,25 - 0,20 = 0,05 mol."},
+			{"key": "d", "text": "Khối lượng chất rắn khan sau cô cạn là 19,8 gam.", "is_true": false, "why": "d) Sai: m(rắn khan) = 19,8 g muối + 2,0 g NaOH dư = 21,8 gam!"}
+		],
+		"fix": "Cô cạn dung dịch kiềm dư: m(rắn khan) = m(các muối) + m(kiềm dư) = 21,8 gam."
+	},
+	{
+		"id": "diag_hoa12_xa_phong_p3",
+		"subject": "HOA_HOC",
+		"grade": "Lớp 12",
+		"exam_part": 3,
+		"part_label": "PHẦN III — TRẮC NGHIỆM TRẢ LỜI NGẮN (TỰ TÍNH & ĐIỀN ĐÁP SỐ)",
+		"format": "short_answer",
+		"topic_id": "hoa12_lipid_xa_phong",
+		"topic_title": "Xà phòng hóa Triolein thu muối Natri oleat",
+		"q": "Xà phòng hóa hoàn toàn 88,4 gam triolein (M = 884) bằng dung dịch NaOH vừa đủ. Tính khối lượng muối natri oleat (M = 304) thu được (theo gam).",
+		"answer": "91,2",
+		"accepted": ["91,2", "91.2"],
+		"unit_hint": "Điền khối lượng muối theo đơn vị gam (VD: 91,2):",
+		"traps": {
+			"30.4": "Lỗi quên hệ số 3 gốc axit béo: 1 mol triolein tạo ra 3 mol muối!",
+			"30,4": "Lỗi quên hệ số 3 gốc axit béo: 1 mol triolein tạo ra 3 mol muối!"
+		},
+		"fix": "n(triolein) = 0,1 mol => n(muối) = 3 × 0,1 = 0,3 mol => m = 0,3 × 304 = 91,2 gam."
+	},
+
+	# ==================== TIẾNG ANH 12 (3 PHẦN) ====================
+	{
+		"id": "diag_anh12_participle_p1",
 		"subject": "TIENG_ANH",
 		"grade": "Lớp 12",
-		"topic_id": "anh12_inversion",
-		"topic_title": "Đảo ngữ phủ định Hardly...when",
-		"q": "Chọn đáp án đúng: Hardly ____ the classroom when the bell rang.",
-		"options": ["had we entered", "we had entered", "did we entered", "had we enter"],
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
+		"format": "mcq",
+		"topic_id": "anh12_perfect_participle",
+		"topic_title": "Phân từ hoàn thành (Having + V3/ed)",
+		"q": "Choose the best option: ____ all the safety instructions carefully, the students started the chemistry experiment.",
+		"options": ["Having read", "Having been read", "To have read", "Read"],
 		"correct": 0,
 		"errors": [
-			"Chính xác: Hardly đứng đầu câu bắt buộc đảo ngữ 'had + S + V3/ed'.",
-			"Lỗi quên đảo ngữ: giữ nguyên trật tự 'we had entered' là sai khi Hardly đứng đầu câu!",
-			"Lỗi chia sai sau trợ động từ did và sai thì quá khứ hoàn thành.",
-			"Lỗi quên chia phân từ V3/ed sau trợ động từ had ('entered')."
+			"Chính xác: Chủ ngữ 'the students' chủ động đọc xong TRƯỚC khi bắt đầu thí nghiệm => Having + V3/ed.",
+			"Lỗi nhầm bị động: 'Having been read' làm câu mang nghĩa học sinh 'bị đọc'!",
+			"Lỗi dùng To-infinitive thay vì phân từ hoàn thành.",
+			"Lỗi dùng V3/ed 'Read' mang nghĩa bị động không khớp chủ ngữ."
 		],
-		"fix": "Sửa lỗi: Hardly + had + S + V3/ed + when + S + V2/ed -> chọn 'had we entered'."
+		"fix": "Đồng chủ ngữ + hoàn tất trước chủ động: Having + V3/ed, S + V2/ed."
+	},
+	{
+		"id": "diag_anh12_grammar_p2",
+		"subject": "TIENG_ANH",
+		"grade": "Lớp 12",
+		"exam_part": 2,
+		"part_label": "PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)",
+		"format": "true_false_4",
+		"topic_id": "anh12_inversion_cleft",
+		"topic_title": "Kiểm tra ngữ pháp nâng cao: Đảo ngữ, Rút gọn MĐQH & Câu chẻ",
+		"q": "Xét tính Đúng (chuẩn ngữ pháp học thuật) hoặc Sai (có lỗi cấu trúc) của 4 câu Tiếng Anh sau:",
+		"statements": [
+			{"key": "a", "text": "Hardly had we entered the hall when the lights went out.", "is_true": true, "why": "a) Đúng: Hardly + had + S + V3/ed + when + S + V2/ed."},
+			{"key": "b", "text": "The novel writing by Nam Cao in 1941 is a masterpiece.", "is_true": false, "why": "b) Sai: Tác phẩm ĐƯỢC viết (bị động) phải rút gọn thành 'written', không dùng 'writing'!"},
+			{"key": "c", "text": "It was in this library that we prepared for the national exam.", "is_true": true, "why": "c) Đúng: Câu chẻ nhấn mạnh trạng ngữ nơi chốn 'It was + trạng ngữ + that + S + V'."},
+			{"key": "d", "text": "Not only she speaks English fluently, but she also learns Japanese.", "is_true": false, "why": "d) Sai: 'Not only' đứng đầu câu bắt buộc đảo trợ động từ 'Not only DOES she speak...'!"}
+		],
+		"fix": "Kiểm tra 2 bẫy: Rút gọn bị động dùng V3/ed ('written'); trạng từ phủ định đầu câu ('Hardly', 'Not only') bắt buộc đảo trợ động từ!"
+	},
+	{
+		"id": "diag_anh12_count_p3",
+		"subject": "TIENG_ANH",
+		"grade": "Lớp 12",
+		"exam_part": 3,
+		"part_label": "PHẦN III — TRẢ LỜI NGẮN (ĐẾM SỐ CẤU TRÚC ĐÚNG)",
+		"format": "short_answer",
+		"topic_id": "anh12_error_count",
+		"topic_title": "Nhận diện chính xác cấu trúc Đảo ngữ & Điều kiện loại 3",
+		"q": "Trong 4 câu: (1) 'No sooner had he arrived than it rained'; (2) 'Never I have seen such a view'; (3) 'Had I known the truth, I would have told you'; (4) 'Only after the test did she realized her mistake' — có bao nhiêu câu viết ĐÚNG ngữ pháp hoàn toàn?",
+		"answer": "2",
+		"accepted": ["2", "2,0", "2.0"],
+		"unit_hint": "Nhập số lượng câu viết đúng ngữ pháp (từ 0 đến 4):",
+		"traps": {
+			"3": "Coi chừng câu (4): sau trợ động từ 'did', động từ phải ở dạng nguyên mẫu 'realize' (không có -d)!"
+		},
+		"fix": "Chỉ có 2 câu đúng là (1) và (3). Câu (2) quên đảo 'have I'; câu (4) thừa '-d' sau trợ động từ 'did' ('did she realize')."
 	},
 ]
 
@@ -207,6 +363,7 @@ var _pending_move_dirty: bool = false
 var _channels_http: HTTPRequest = null
 var _wallet_http: HTTPRequest = null
 var _wallet_mut_http: HTTPRequest = null
+var _room_cache_http: HTTPRequest = null
 
 var served_drink_id: String = "ca-phe-sua-da"
 var owned_drinks: Dictionary = {"ca-phe-sua-da": true}
@@ -228,6 +385,53 @@ static func subject_label_vi(code: String) -> String:
 	if SUBJECT_NAMES_VI.has(clean):
 		return str(SUBJECT_NAMES_VI[clean])
 	return code if not code.is_empty() else "Tổng hợp"
+
+
+static func normalize_numeric_answer(raw_str: String) -> String:
+	var s: String = raw_str.strip_edges().to_lower().replace(" ", "").replace(",", ".")
+	for p in ["x=", "y=", "t=", "p=", "s=", "m="]:
+		if s.begins_with(p):
+			s = s.substr(p.length())
+	if s.ends_with(".0"):
+		s = s.substr(0, s.length() - 2)
+	return s
+
+
+static func normalize_room_code_to_channel(raw_input: String) -> Dictionary:
+	var raw: String = raw_input.strip_edges()
+	if raw == "channel_01":
+		return {"channel_id": "channel_01", "label": "Kênh #01 · Sôi nổi", "share_code": "channel_01"}
+	if raw == "channel_02":
+		return {"channel_id": "channel_02", "label": "Kênh #02 · Yên tĩnh", "share_code": "channel_02"}
+	if raw == "channel_friends":
+		return {"channel_id": "channel_friends", "label": "Kênh Bạn Bè", "share_code": "channel_friends"}
+
+	var stripped: String = raw.trim_prefix("#").trim_prefix("room_").trim_prefix("ROOM_").to_upper()
+	var alnum: String = ""
+	for i in range(stripped.length()):
+		var ch: String = stripped.substr(i, 1)
+		if (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9"):
+			alnum += ch
+	if alnum.length() < 3:
+		return {"channel_id": "", "label": "", "share_code": ""}
+	alnum = alnum.substr(0, mini(12, alnum.length()))
+	if not alnum.begins_with("MC"):
+		alnum = "MC" + alnum.substr(0, mini(8, alnum.length()))
+	var pretty_code: String = "MC-" + alnum.substr(2) if alnum.length() > 2 else alnum
+	return {
+		"channel_id": "room_" + alnum,
+		"label": "Phòng Bạn Bè #%s" % pretty_code,
+		"share_code": pretty_code,
+	}
+
+
+func get_shareable_room_code() -> String:
+	if current_channel_id.begins_with("room_"):
+		var core: String = current_channel_id.trim_prefix("room_").to_upper()
+		if core.begins_with("MC") and core.length() > 2:
+			return "MC-" + core.substr(2)
+		return core
+	return current_channel_id
 
 
 func _ready() -> void:
@@ -252,6 +456,10 @@ func _setup_http_nodes() -> void:
 	_wallet_mut_http.timeout = 8.0
 	add_child(_wallet_mut_http)
 	_wallet_mut_http.request_completed.connect(_on_wallet_http_completed)
+
+	_room_cache_http = HTTPRequest.new()
+	_room_cache_http.timeout = 6.0
+	add_child(_room_cache_http)
 
 
 func is_online_connected() -> bool:
@@ -373,6 +581,24 @@ func get_npc_recent_turns(npc_slug: String) -> Array:
 	return []
 
 
+func _emit_learning_attempt(q_item: Dictionary, is_ok: bool, student_txt: String, correct_txt: String, diag_txt: String, fix_txt: String) -> void:
+	total_practiced_in_cafe += 1
+	emit_to_host("learningAttempt", {
+		"questionId": str(q_item.get("id", "cafe_diag")),
+		"subjectCode": str(q_item.get("subject", burn_subject)),
+		"gradeBand": grade_level,
+		"topicId": str(q_item.get("topic_id", "cafe_topic")),
+		"topicTitleVi": str(q_item.get("topic_title", "Chuyên đề THPT")),
+		"prompt": str(q_item.get("q", "")),
+		"isCorrect": is_ok,
+		"studentAnswerText": student_txt,
+		"correctAnswerText": correct_txt,
+		"detectedMisconceptionVi": diag_txt,
+		"stepByStepFixVi": fix_txt,
+	})
+	state_updated.emit()
+
+
 func record_diagnostic_answer(q_item: Dictionary, chosen_idx: int) -> Dictionary:
 	var opts: Array = q_item.get("options", [])
 	var errs: Array = q_item.get("errors", [])
@@ -383,42 +609,133 @@ func record_diagnostic_answer(q_item: Dictionary, chosen_idx: int) -> Dictionary
 	var correct_txt: String = str(opts[correct_idx]) if correct_idx < opts.size() else ""
 	var diag_txt: String = str(errs[safe_idx]) if safe_idx < errs.size() else ""
 	var fix_txt: String = str(q_item.get("fix", ""))
-
-	total_practiced_in_cafe += 1
-	emit_to_host("learningAttempt", {
-		"questionId": str(q_item.get("id", "cafe_diag")),
-		"subjectCode": str(q_item.get("subject", burn_subject)),
-		"gradeBand": grade_level,
-		"topicId": str(q_item.get("topic_id", "cafe_topic")),
-		"topicTitleVi": str(q_item.get("topic_title", "Chuyên đề THPT")),
-		"prompt": str(q_item.get("q", "")),
-		"isCorrect": is_ok,
-		"studentAnswerText": chosen_txt,
-		"correctAnswerText": correct_txt,
-		"detectedMisconceptionVi": diag_txt,
-		"stepByStepFixVi": fix_txt,
-	})
-	state_updated.emit()
+	_emit_learning_attempt(q_item, is_ok, chosen_txt, correct_txt, diag_txt, fix_txt)
 	return {
 		"is_correct": is_ok,
 		"diagnosis_vi": diag_txt,
 		"fix_vi": fix_txt,
 		"correct_text": correct_txt,
+		"score_label": "0,25 / 0,25 điểm (Phần I)" if is_ok else "0,00 / 0,25 điểm (Phần I)",
+	}
+
+
+func evaluate_true_false_4(q_item: Dictionary, choices: Array) -> Dictionary:
+	var stmts: Array = q_item.get("statements", [])
+	var matched: int = 0
+	var wrong_lines: Array[String] = []
+	var chosen_parts: Array[String] = []
+	var correct_parts: Array[String] = []
+
+	for i in range(stmts.size()):
+		var s: Dictionary = stmts[i]
+		var skey: String = str(s.get("key", ["a", "b", "c", "d"][i]))
+		var expect_t: bool = bool(s.get("is_true", false))
+		var picked_t: bool = bool(choices[i]) if i < choices.size() else false
+		chosen_parts.append("%s)%s" % [skey, "Đúng" if picked_t else "Sai"])
+		correct_parts.append("%s)%s" % [skey, "Đúng" if expect_t else "Sai"])
+		if picked_t == expect_t:
+			matched += 1
+		else:
+			wrong_lines.append("• %s" % str(s.get("why", "")))
+
+	var pts_str: String = "0,00"
+	if matched == 4:
+		pts_str = "1,00"
+	elif matched == 3:
+		pts_str = "0,50"
+	elif matched == 2:
+		pts_str = "0,25"
+	elif matched == 1:
+		pts_str = "0,10"
+
+	var all_ok: bool = (matched == stmts.size() and stmts.size() > 0)
+	var score_lbl: String = "%s / 1,00 điểm (Đúng %d/%d mệnh đề)" % [pts_str, matched, stmts.size()]
+	var diag_txt: String = "Xuất sắc! Phân tích đúng cả 4/4 mệnh đề (trọn 1,00 điểm chuẩn Bộ GD&ĐT)." if all_ok else ("Đạt %s. Các mệnh đề bị sập bẫy:\n%s" % [score_lbl, "\n".join(wrong_lines)])
+	var fix_txt: String = str(q_item.get("fix", ""))
+	var correct_txt: String = " · ".join(correct_parts)
+	_emit_learning_attempt(q_item, all_ok, " · ".join(chosen_parts), correct_txt, diag_txt, fix_txt)
+	return {
+		"is_correct": all_ok,
+		"diagnosis_vi": diag_txt,
+		"fix_vi": fix_txt,
+		"correct_text": correct_txt,
+		"score_label": score_lbl,
+	}
+
+
+func evaluate_short_answer(q_item: Dictionary, raw_text: String) -> Dictionary:
+	var norm_user: String = normalize_numeric_answer(raw_text)
+	var canonical: String = str(q_item.get("answer", ""))
+	var accepted_arr: Array = q_item.get("accepted", [canonical])
+	var is_ok: bool = false
+	for acc in accepted_arr:
+		var norm_acc: String = normalize_numeric_answer(str(acc))
+		if not norm_user.is_empty() and norm_user == norm_acc:
+			is_ok = true
+			break
+		if norm_user.is_valid_float() and norm_acc.is_valid_float():
+			if absf(norm_user.to_float() - norm_acc.to_float()) <= 0.001:
+				is_ok = true
+				break
+
+	var traps: Dictionary = q_item.get("traps", {}) if q_item.get("traps") is Dictionary else {}
+	var diag_txt: String = ""
+	if is_ok:
+		diag_txt = "Chính xác tuyệt đối! Đáp số %s khớp chuẩn Phần III Trả lời ngắn." % canonical
+	elif traps.has(raw_text.strip_edges()):
+		diag_txt = str(traps[raw_text.strip_edges()])
+	elif traps.has(norm_user):
+		diag_txt = str(traps[norm_user])
+	else:
+		diag_txt = "Đáp số '%s' lệch bước biến đổi trung gian hoặc thiếu hệ số/đơn vị chuẩn." % raw_text.strip_edges()
+
+	var fix_txt: String = str(q_item.get("fix", ""))
+	_emit_learning_attempt(q_item, is_ok, raw_text.strip_edges(), canonical, diag_txt, fix_txt)
+	return {
+		"is_correct": is_ok,
+		"diagnosis_vi": diag_txt,
+		"fix_vi": fix_txt,
+		"correct_text": canonical,
+		"score_label": "0,50 / 0,50 điểm (Phần III)" if is_ok else "0,00 / 0,50 điểm (Phần III)",
 	}
 
 
 func get_questions_for_subject(subject_code: String, count: int = 3) -> Array[Dictionary]:
 	var clean: String = subject_code.strip_edges().to_upper()
-	var matched: Array[Dictionary] = []
+	var subj_pool: Array[Dictionary] = []
 	for item in DIAGNOSTIC_QUIZ_BANK:
 		if str(item["subject"]) == clean:
-			matched.append(item)
-	for item in DIAGNOSTIC_QUIZ_BANK:
-		if matched.size() >= count:
+			subj_pool.append(item)
+	if subj_pool.is_empty():
+		for item in DIAGNOSTIC_QUIZ_BANK:
+			subj_pool.append(item)
+
+	# Xếp đúng chuẩn Đề THPT 3 Phần rõ chữ: Phần I -> Phần II (Đúng/Sai 4 mệnh đề) -> Phần III (Trả lời ngắn)
+	var ordered: Array[Dictionary] = []
+	for part_num in [1, 2, 3]:
+		for item in subj_pool:
+			if int(item.get("exam_part", 1)) == part_num and not ordered.has(item):
+				ordered.append(item)
+				break
+	for part_num in [1, 2, 3]:
+		if ordered.size() >= count:
 			break
-		if not matched.has(item):
-			matched.append(item)
-	return matched.slice(0, count)
+		var has_p: bool = false
+		for x in ordered:
+			if int(x.get("exam_part", 1)) == part_num:
+				has_p = true
+				break
+		if not has_p:
+			for item in DIAGNOSTIC_QUIZ_BANK:
+				if int(item.get("exam_part", 1)) == part_num and not ordered.has(item):
+					ordered.append(item)
+					break
+	for item in subj_pool:
+		if ordered.size() >= count:
+			break
+		if not ordered.has(item):
+			ordered.append(item)
+	return ordered.slice(0, count)
 
 
 func _process(delta: float) -> void:
@@ -442,15 +759,76 @@ func _process(delta: float) -> void:
 			_connect_ws_if_available()
 
 
+func create_friend_room_code(custom_suffix: String = "") -> String:
+	var raw: String = custom_suffix.strip_edges()
+	if raw.is_empty():
+		raw = "MC-%04d" % (randi() % 9000 + 1000)
+	var info: Dictionary = normalize_room_code_to_channel(raw)
+	if str(info["channel_id"]).is_empty():
+		info = normalize_room_code_to_channel("MC-8899")
+	join_world_channel(str(info["channel_id"]), str(info["label"]))
+	return str(info["share_code"])
+
+
+func join_friend_room_by_code(raw_code: String) -> bool:
+	var info: Dictionary = normalize_room_code_to_channel(raw_code)
+	var cid: String = str(info.get("channel_id", ""))
+	if cid.is_empty():
+		toast_requested.emit("Mã phòng chưa hợp lệ! Hãy nhập ít nhất 3 ký tự chữ/số (VD: MC-8899).")
+		return false
+	join_world_channel(cid, str(info.get("label", cid)))
+	toast_requested.emit("Đã vào %s! Hệ thống tự đồng bộ sang đúng phòng bạn bè đang học." % current_channel_label)
+	return true
+
+
+func copy_current_room_code() -> String:
+	var code: String = get_shareable_room_code()
+	if code.begins_with("channel_"):
+		code = create_friend_room_code()
+	if not OS.has_feature("headless"):
+		DisplayServer.clipboard_set(code)
+	emit_to_host("copyRoomCode", {"roomCode": code, "channelId": current_channel_id})
+	toast_requested.emit("Đã sao chép Mã Phòng %s! Gửi cho bạn bè nhập vào để ngồi học chung bàn ngay." % code)
+	return code
+
+
+func clear_cafe_room_cache() -> void:
+	# 1. Xóa sạch dữ liệu tạm trên client Godot (bóng ma peer cũ, lịch sử chat NPC tạm, mute cũ)
+	remote_peers.clear()
+	online_channel_counts.erase(current_channel_id)
+	npc_recent_turns.clear()
+	muted_peer_ids.clear()
+	_pending_move_dirty = true
+
+	# 2. Gửi lệnh dọn dẹp phòng lên WebSocket & HTTP API
+	_ws_send_json({"type": "clear_room_cache"})
+	var base: String = resolve_effective_api_base()
+	if not base.is_empty() and _room_cache_http != null and _room_cache_http.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
+		var url: String = "%s/v1/cafe/rooms/%s/clear-cache" % [base, current_channel_id.uri_encode()]
+		_room_cache_http.request(url, _auth_headers(), HTTPClient.METHOD_POST, "{}")
+
+	# 3. Yêu cầu Android WebView xóa cache tài nguyên tạm & tái kết nối sạch WebSocket
+	emit_to_host("clearCafeRoomCache", {"channelId": current_channel_id})
+	_connect_ws_if_available()
+	fetch_online_channels()
+	channel_peers_changed.emit()
+	state_updated.emit()
+	toast_requested.emit("Đã xóa sạch Cache phòng (%s) & làm mới kết nối đồng bộ!" % get_shareable_room_code())
+
+
 func join_world_channel(channel_id: String, channel_label: String = "") -> void:
 	current_channel_id = channel_id if not channel_id.is_empty() else "channel_01"
 	if not channel_label.is_empty():
 		current_channel_label = channel_label
 	else:
+		var found: bool = false
 		for ch in WORLD_CHANNELS:
 			if str(ch["id"]) == current_channel_id:
 				current_channel_label = str(ch["label"])
+				found = true
 				break
+		if not found:
+			current_channel_label = "Phòng Bạn Bè #%s" % get_shareable_room_code()
 	remote_peers.clear()
 	emit_to_host("channelSelected", {"channelId": current_channel_id})
 	_connect_ws_if_available()
@@ -468,7 +846,7 @@ func _connect_ws_if_available() -> void:
 	if base.is_empty():
 		return
 	var ws_base: String = base.replace("https://", "wss://").replace("http://", "ws://")
-	var ws_url: String = "%s/v1/cafe/ws/%s?peer_id=%s&alias=%s&hero_id=%s&grade=%s&user_id=%s" % [
+	var ws_url: String = "%s/v1/cafe/ws/%s?peer_id=%s&alias=%s&hero_id=%s&grade=%s&user_id=%s&zone=%s" % [
 		ws_base,
 		current_channel_id.uri_encode(),
 		peer_id.uri_encode(),
@@ -476,6 +854,7 @@ func _connect_ws_if_available() -> void:
 		hero_id.uri_encode(),
 		grade_level.uri_encode(),
 		user_id.uri_encode(),
+		current_zone.uri_encode(),
 	]
 	_ws = WebSocketPeer.new()
 	var err: int = _ws.connect_to_url(ws_url)
@@ -537,6 +916,20 @@ func _handle_ws_packet(pkt: Dictionary) -> void:
 				if p is Dictionary and str(p.get("peerId", "")) != peer_id:
 					remote_peers[str(p["peerId"])] = p
 		online_channel_counts[current_channel_id] = remote_peers.size() + 1
+		# Nếu vào bằng Mã Phòng bạn bè và trong phòng đã có bạn đang ngồi học -> tự chuyển sang đúng khu vực bạn đang ngồi!
+		var host_z: String = str(pkt.get("hostZone", ""))
+		if bool(pkt.get("isPrivateRoom", false)) and remote_peers.size() > 0 and not host_z.is_empty() and host_z != current_zone:
+			host_zone_synced.emit(host_z)
+		channel_peers_changed.emit()
+		state_updated.emit()
+	elif ptype == "room_cache_cleared":
+		remote_peers.clear()
+		var fresh_arr = pkt.get("peers", [])
+		if fresh_arr is Array:
+			for p in fresh_arr:
+				if p is Dictionary and str(p.get("peerId", "")) != peer_id:
+					remote_peers[str(p["peerId"])] = p
+		online_channel_counts[current_channel_id] = remote_peers.size() + 1
 		channel_peers_changed.emit()
 		state_updated.emit()
 	elif ptype == "peer_joined" or ptype == "peer_state":
@@ -571,7 +964,8 @@ func _handle_ws_packet(pkt: Dictionary) -> void:
 	elif ptype == "friend_invite":
 		toast_requested.emit("%s vừa gửi lời mời Kết bạn với bạn!" % str(pkt.get("fromAlias", "Một bạn học")))
 	elif ptype == "table_invite":
-		toast_requested.emit("%s mời bạn vào chung Phòng Học Nhóm!" % str(pkt.get("fromAlias", "Một bạn học")))
+		var inv_room: String = str(pkt.get("roomCode", get_shareable_room_code()))
+		toast_requested.emit("%s mời bạn vào chung Phòng Học Nhóm (%s)!" % [str(pkt.get("fromAlias", "Một bạn học")), inv_room])
 	elif ptype == "whisper":
 		var from_a: String = str(pkt.get("fromAlias", "Bạn học"))
 		toast_requested.emit("[Nhắn riêng từ %s]: %s" % [from_a, str(pkt.get("textVi", ""))])
@@ -642,10 +1036,10 @@ func send_peer_social_action(action_type: String, target_peer_id: String, target
 		_ws_send_json({"type": "friend_invite", "targetPeerId": target_peer_id})
 		toast_requested.emit("Đã gửi lời mời Kết bạn học tập tới %s!" % target_alias)
 	elif action_type == "table_invite":
-		_ws_send_json({"type": "table_invite", "targetPeerId": target_peer_id})
+		_ws_send_json({"type": "table_invite", "targetPeerId": target_peer_id, "roomCode": get_shareable_room_code()})
 		toast_requested.emit("Đã mời %s cùng thi giải đề học nhóm!" % target_alias)
 	elif action_type == "whisper":
-		var msg: String = text_vi if not text_vi.is_empty() else "Chào cậu, cùng ôn đề sửa lỗi nhé!"
+		var msg: String = text_vi if not text_vi.is_empty() else "Chào cậu, cùng ôn đề 3 Phần sửa lỗi nhé!"
 		_ws_send_json({"type": "whisper", "targetPeerId": target_peer_id, "text": msg})
 		toast_requested.emit("Đã gửi lời nhắn riêng tới %s." % target_alias)
 
@@ -723,7 +1117,7 @@ func claim_burn_clock_reward() -> int:
 		"durationMinutes": burn_duration_minutes,
 		"coins": coins,
 	})
-	toast_requested.emit("Hoàn thành phiên Tập trung & Chốt bài! +%d Xu · Ghi nhận +%d phút MindClock" % [reward_coins, burn_duration_minutes])
+	toast_requested.emit("Hoàn thành Đề 3 Phần chuẩn THPT! +%d Xu · Ghi nhận +%d phút MindClock" % [reward_coins, burn_duration_minutes])
 	burn_clock_ticked.emit(burn_remaining_seconds, false, false)
 	state_updated.emit()
 	return reward_coins
@@ -734,7 +1128,7 @@ func order_menu_item(item_id: String) -> bool:
 		if item["id"] == item_id:
 			var cost := int(item["cost"])
 			if coins < cost:
-				toast_requested.emit("Chưa đủ Xu (%d/%d Xu) — vào Phòng Tập Trung hoặc Thách Đấu Đề để nhận thêm Xu nhé!" % [coins, cost])
+				toast_requested.emit("Chưa đủ Xu (%d/%d Xu) — vào Phòng Tập Trung hoặc Thách Đấu Đề 3 Phần để nhận thêm Xu nhé!" % [coins, cost])
 				return false
 			coins -= cost
 			served_drink_id = item_id
@@ -853,7 +1247,7 @@ func _setup_web_bridge() -> void:
 		var pending = JavaScriptBridge.eval("window.MindClockHost && window.MindClockHost.pendingState ? JSON.stringify(window.MindClockHost.pendingState) : ''")
 		if pending is String and not pending.is_empty():
 			apply_host_json(pending)
-	emit_to_host("godotReady", {"version": "godot-4.3-mindclock-t133"})
+	emit_to_host("godotReady", {"version": "godot-4.3-mindclock-t135"})
 
 
 func _on_js_host_state(args: Array) -> void:

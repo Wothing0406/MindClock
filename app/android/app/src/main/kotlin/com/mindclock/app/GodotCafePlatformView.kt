@@ -175,6 +175,13 @@ class GodotCafePlatformView(
                 }
                 result.success(true)
             }
+            "clearRoomCache" -> {
+                webView.post {
+                    webView.clearCache(true)
+                    webView.clearHistory()
+                }
+                result.success(true)
+            }
             else -> result.notImplemented()
         }
     }
