@@ -127,11 +127,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Cố tình làm SAI Câu 1 (chọn phương án B thay vì A) để kiểm tra phần chỉ điểm sai
+      // Cố tình làm SAI Câu 1 để kiểm tra phần chỉ điểm sai
+      final List<DiagnosticQuestion> activeExam =
+          DiagnosticQuestionBank.lastGeneratedSet;
+      final int wrongOptIdx = (activeExam.first.correctIndex + 1) % 4;
       await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('diagnostic-option-1')),
+        find.byKey(ValueKey<String>('diagnostic-option-$wrongOptIdx')),
       );
-      await tester.tap(find.byKey(const ValueKey<String>('diagnostic-option-1')));
+      await tester.tap(
+        find.byKey(ValueKey<String>('diagnostic-option-$wrongOptIdx')),
+      );
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey<String>('diagnostic-error-card')),
@@ -187,7 +192,7 @@ void main() {
 
       await tester.enterText(
         find.byKey(const ValueKey<String>('diagnostic-short-input')),
-        '18',
+        activeExam[2].shortAnswerCanonical,
       );
       await tester.pumpAndSettle();
       await tester.ensureVisible(

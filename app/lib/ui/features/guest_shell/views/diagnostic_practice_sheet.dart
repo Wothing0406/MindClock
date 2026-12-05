@@ -94,6 +94,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
   int _sessionCorrectCount = 0;
   bool _showReviewSummary = false;
   bool _visionGradingBusy = false;
+  bool _liveAiGenerating = false;
   String? _visionStatusMessageVi;
 
   String get _effectiveGrade => SoloTrainingQuestionBank.normalizeGradeBand(
@@ -128,68 +129,83 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     super.dispose();
   }
 
-  Future<void> _fetchOnlineQd764ExamIfSignedIn() async {
+  Future<void> _fetchOnlineQd764ExamIfSignedIn({bool forceReplace = false}) async {
+    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
     final PersonalFlowViewModel? pvm = widget.personalViewModel;
     final String token = pvm?.authSession.idToken ?? '';
-    if (token.isEmpty || (pvm?.isDebugFixture ?? true)) return;
+    if (mounted) {
+      setState(() => _liveAiGenerating = true);
+    }
     final HttpClient client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 5);
+      ..connectionTimeout = const Duration(seconds: 18);
     try {
-      final Uri uri = Uri.parse(
-        '${PersonalApiClient.effectiveBaseUrlString}/v1/exams/generate',
-      );
-      final HttpClientRequest req = await client.postUrl(uri);
-      req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
-      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-      final LearningProgressLedger ledger =
-          widget.workspaceViewModel.learningLedger;
-      final int derivedPlayerLv =
-          1 + (ledger.totalPracticed ~/ 5).clamp(0, 30).toInt();
-      final List<String> weakTopics = ledger.unresolvedMistakes
-          .where((MistakeNotebookEntry m) => m.subjectCode == _selectedSubject)
-          .map((MistakeNotebookEntry m) => m.topicId)
-          .toSet()
-          .take(6)
-          .toList(growable: false);
-      req.write(
-        jsonEncode(<String, dynamic>{
-          'subjectCode': _selectedSubject,
-          'gradeLevel': _effectiveGrade,
-          'playerLevel': derivedPlayerLv,
-          'weakTopics': weakTopics,
-          'includeSolutionForPractice': true,
-        }),
-      );
-      final HttpClientResponse res = await req.close();
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final String raw = await utf8.decodeStream(res);
-        final Object? decoded = jsonDecode(raw);
-        if (decoded is Map<String, dynamic> &&
-            decoded['questions'] is List<dynamic>) {
-          final List<DiagnosticQuestion> remoteItems =
-              (decoded['questions'] as List<dynamic>)
-                  .whereType<Map<String, dynamic>>()
-                  .map(DiagnosticQuestion.fromQd764Json)
-                  .where((DiagnosticQuestion q) => q.prompt.isNotEmpty)
-                  .toList(growable: false);
-          if (mounted &&
-              remoteItems.isNotEmpty &&
-              !_hasStartedCurrentQuestion) {
-            setState(() {
-              _questions = remoteItems;
-              _sessionEvaluations =
-                  List<DiagnosticEvaluation?>.filled(_questions.length, null);
-              _currentIndex = 0;
-              _showReviewSummary = false;
-              _resetAnswerInputsForQuestion();
-            });
+      final String baseUrl = PersonalApiClient.effectiveBaseUrlString;
+      final List<String> candidatePaths = token.isNotEmpty
+          ? const <String>['/v1/exams/generate', '/v1/exams/generate-practice']
+          : const <String>['/v1/exams/generate-practice'];
+
+      for (final String path in candidatePaths) {
+        final Uri uri = Uri.parse('$baseUrl$path');
+        final HttpClientRequest req = await client.postUrl(uri);
+        req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+        if (token.isNotEmpty) {
+          req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+        }
+        final LearningProgressLedger ledger =
+            widget.workspaceViewModel.learningLedger;
+        final int derivedPlayerLv =
+            1 + (ledger.totalPracticed ~/ 5).clamp(0, 30).toInt();
+        final List<String> weakTopics = ledger.unresolvedMistakes
+            .where((MistakeNotebookEntry m) => m.subjectCode == _selectedSubject)
+            .map((MistakeNotebookEntry m) => m.topicId)
+            .toSet()
+            .take(6)
+            .toList(growable: false);
+        req.write(
+          jsonEncode(<String, dynamic>{
+            'subjectCode': _selectedSubject,
+            'gradeLevel': _effectiveGrade,
+            'playerLevel': derivedPlayerLv,
+            'weakTopics': weakTopics,
+            'includeSolutionForPractice': true,
+          }),
+        );
+        final HttpClientResponse res =
+            await req.close().timeout(const Duration(seconds: 22));
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          final String raw = await utf8.decodeStream(res);
+          final Object? decoded = jsonDecode(raw);
+          if (decoded is Map<String, dynamic> &&
+              decoded['questions'] is List<dynamic>) {
+            final List<DiagnosticQuestion> remoteItems =
+                (decoded['questions'] as List<dynamic>)
+                    .whereType<Map<String, dynamic>>()
+                    .map(DiagnosticQuestion.fromQd764Json)
+                    .where((DiagnosticQuestion q) => q.prompt.isNotEmpty)
+                    .toList(growable: false);
+            if (mounted &&
+                remoteItems.isNotEmpty &&
+                (forceReplace || !_hasStartedCurrentQuestion)) {
+              setState(() {
+                _questions = remoteItems;
+                _sessionEvaluations =
+                    List<DiagnosticEvaluation?>.filled(_questions.length, null);
+                _currentIndex = 0;
+                _showReviewSummary = false;
+                _resetAnswerInputsForQuestion();
+              });
+              return;
+            }
           }
         }
       }
     } catch (_) {
-      // Giữ bộ đề QĐ 764 chuẩn trên máy nếu mạng chập chờn.
+      // Giữ bộ đề động VNHSGE đa chuyên đề trên máy nếu mạng chập chờn.
     } finally {
       client.close(force: true);
+      if (mounted) {
+        setState(() => _liveAiGenerating = false);
+      }
     }
   }
 
@@ -540,11 +556,48 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
           if (_showReviewSummary)
             Expanded(child: _buildPostExamReviewScreen(mc))
           else ...<Widget>[
-            Text(
-              'Đã luyện ${ledger.totalPracticed} câu · Chính xác ${ledger.accuracyPercent}% · Câu ${_currentIndex + 1}/${_questions.length}',
-              style:
-                  mc.bodyStrongStyle.copyWith(color: mc.primary, fontSize: 15),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    'Đã luyện ${ledger.totalPracticed} câu · Chính xác ${ledger.accuracyPercent}% · Câu ${_currentIndex + 1}/${_questions.length}',
+                    style: mc.bodyStrongStyle.copyWith(
+                      color: mc.primary,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                if (!repairMode)
+                  TextButton.icon(
+                    key: const ValueKey<String>('practice-regenerate-exam-btn'),
+                    onPressed: _liveAiGenerating
+                        ? null
+                        : () {
+                            setState(() => _reloadQuestions());
+                            unawaited(
+                              _fetchOnlineQd764ExamIfSignedIn(
+                                forceReplace: true,
+                              ),
+                            );
+                          },
+                    icon: const Icon(Icons.refresh, size: 17),
+                    label: Text(
+                      _liveAiGenerating ? 'Đang sinh AI...' : 'Sinh đề mới',
+                    ),
+                  ),
+              ],
             ),
+            if (currentQ != null) ...<Widget>[
+              const SizedBox(height: 2),
+              Text(
+                'Nguồn đề: ${currentQ.sourceLabelVi}',
+                key: const ValueKey<String>('practice-question-source-badge'),
+                style: mc.captionStyle.copyWith(
+                  color: mc.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             const SizedBox(height: 4),
             Text(
               DiagnosticQuestionBank.currentCurriculumBannerVi(_effectiveGrade),

@@ -21,7 +21,14 @@ class Settings(BaseSettings):
     app_host: str = '0.0.0.0'
     app_port: int = 8000
     log_level: str = 'INFO'
-    cors_allow_origins: str = 'http://localhost:3000,http://10.0.2.2:8000'
+    cors_allow_origins: str = (
+        'https://cafe.mindclock.local,'
+        'https://appassets.androidplatform.net,'
+        'https://api.ieltsoasis.site,'
+        'http://localhost:8000,'
+        'http://localhost:3000,'
+        'http://10.0.2.2:8000'
+    )
 
     database_url: str = 'sqlite+pysqlite:///./mindclock_local.db'
 

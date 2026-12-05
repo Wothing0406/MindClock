@@ -450,7 +450,7 @@ class ExamGenerateRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     subject_code: str = Field(default='TOAN', alias='subjectCode', min_length=2, max_length=32)
     grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
-    topic_id: str = Field(default='', alias='topicId', max_length=96)
+    topic_id: str | None = Field(default='', alias='topicId', max_length=96)
     force_review_studied: bool = Field(default=False, alias='forceReviewStudied')
     prefer_live_gemini: bool | None = Field(default=None, alias='preferLiveGemini')
     player_level: int = Field(default=1, alias='playerLevel', ge=1, le=200)

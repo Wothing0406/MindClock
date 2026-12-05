@@ -94,7 +94,11 @@ def create_app(
             if path.startswith('/v1/auth/'):
                 limit = cfg.rate_limit_auth_per_min
                 bucket_scope = 'auth'
-            elif path.startswith('/v1/cafe/npc/') or path == '/v1/questions/personalized':
+            elif (
+                path.startswith('/v1/cafe/npc/')
+                or path == '/v1/questions/personalized'
+                or path.startswith('/v1/exams/generate')
+            ):
                 limit = cfg.rate_limit_ai_per_min
                 bucket_scope = 'ai'
             if limit > 0:

@@ -17,9 +17,9 @@ const ZONE_MAPS: Dictionary = {
 
 const ZONE_TITLES: Dictionary = {
 	"cafe-main": "Sảnh Quán",
-	"solo-study-room": "Phòng Tập Trung",
-	"group-study-room": "Thách Đấu Nhóm",
-	"boss-arena": "Sân Boss 9 Môn",
+	"solo-study-room": "Phòng Solo",
+	"group-study-room": "Học Nhóm",
+	"boss-arena": "Sân Boss",
 }
 
 @onready var map_bg: Sprite2D = $MapBackground
@@ -60,6 +60,11 @@ var focus_room_panel: PanelContainer = null
 var lbl_focus_big_timer: Label = null
 var lbl_focus_step_guide: Label = null
 var btn_focus_finish_quiz: Button = null
+var _btn_solo_spaced: Button = null
+var _btn_solo_deep: Button = null
+var _solo_spaced_dur_row: HBoxContainer = null
+var _solo_deep_box: VBoxContainer = null
+var _solo_deep_topic_row: HBoxContainer = null
 
 # Overlays trong game
 var lobby_modal: PanelContainer = null
@@ -275,9 +280,10 @@ func _ready() -> void:
 	if npc_http != null:
 		npc_http.request_completed.connect(_on_npc_http_completed)
 	boss_http = HTTPRequest.new()
-	boss_http.timeout = 8.0
+	boss_http.timeout = 32.0
 	add_child(boss_http)
 	boss_http.request_completed.connect(_on_online_quiz_http_completed)
+	cs.native_http_completed.connect(_on_native_http_completed)
 	cs.state_updated.connect(_refresh_hud_labels)
 	cs.burn_clock_ticked.connect(_on_burn_clock_ticked)
 	cs.toast_requested.connect(show_toast)
@@ -487,10 +493,16 @@ func switch_zone(zone_id: String) -> void:
 
 	if focus_room_panel != null:
 		focus_room_panel.visible = (normalized_zone == "solo-study-room")
+		if focus_room_panel.visible:
+			_refresh_solo_mode_controls()
 	if boss_hud != null:
 		boss_hud.visible = (normalized_zone == "group-study-room" or normalized_zone == "boss-arena")
 	if chat_bar != null:
-		chat_bar.visible = (normalized_zone == "cafe-main")
+		chat_bar.visible = (normalized_zone == "cafe-main" or normalized_zone == "group-study-room")
+	if btn_mic != null:
+		btn_mic.visible = (normalized_zone != "solo-study-room")
+	if btn_friend_room != null:
+		btn_friend_room.visible = (normalized_zone == "group-study-room" or normalized_zone == "boss-arena")
 
 	_sync_remote_peer_nodes()
 	_sync_desk_visuals()
@@ -498,6 +510,15 @@ func switch_zone(zone_id: String) -> void:
 
 
 func _sync_remote_peer_nodes() -> void:
+	# Tách biệt 100% Phòng Học Solo 1 Mình với Sảnh Quán Chung: không bao giờ vẽ người chơi khác trong Phòng Solo!
+	if cs.current_zone == "solo-study-room":
+		for existing_id in spawned_peers.keys():
+			var solo_old: Node2D = spawned_peers[existing_id] as Node2D
+			if is_instance_valid(solo_old):
+				solo_old.queue_free()
+		spawned_peers.clear()
+		return
+
 	var active_ids: Dictionary = {}
 	for pid in cs.remote_peers.keys():
 		var pd: Dictionary = cs.remote_peers[pid]
@@ -543,19 +564,11 @@ func _on_speech_recognized(question_vi: String) -> void:
 
 
 func _populate_cafe_main() -> void:
-	_add_prop("res://assets/cafe_v2/props/sunlit-window.png", Vector2(640, 155), Vector2(0.85, 0.85), false)
-	_add_prop("res://assets/cafe_v2/props/espresso-machine.png", Vector2(315, 255), Vector2(0.78, 0.78), true)
-	_add_prop("res://assets/cafe_v2/props/oak-bookshelf.png", Vector2(1065, 250), Vector2(0.82, 0.82), true)
-	_add_prop("res://assets/cafe_v2/props/retro-jukebox.png", Vector2(165, 340), Vector2(0.76, 0.76), true)
-	_add_prop("res://assets/cafe_v2/props/monstera-pot.png", Vector2(1140, 520), Vector2(0.75, 0.75), false)
-	_add_study_table_ensemble(study_seat_pos, false)
-
-	_spawn_npc("minh-barista", "Minh Barista", "HOA_HOC", "barista", Vector2(325, 325), Vector2(22, 0),
-		"Chào bạn! Bạn có thể bấm nút Quầy Nước ngay trên đầu màn hình để chọn đồ uống đặt lên bàn học chỉ với 1 chạm nhé!")
-	_spawn_npc("thay-kien-toan", "Thầy Kiên Toán", "TOAN", "mentor", Vector2(960, 355), Vector2(44, -18),
-		"Chào em! Muốn phát hiện sớm lỗi nhầm Tiệm cận, Oxyz hay Xác suất Bayes thì hỏi thầy hoặc vào Phòng Tập Trung chốt 3 câu nhé!")
-	_spawn_npc("ms-vy-anh", "Ms Vy Anh", "TIENG_ANH", "mentor", Vector2(465, 535), Vector2(52, -16),
-		"Hey em! Có câu Tiếng Anh nào phân vân giữa đảo ngữ Hardly hay rút gọn phân từ thì bấm hỏi chị sửa lỗi liền nha!")
+	# Sảnh Quán Chung (Lobby) tối giản, thoáng rộng & thoải mái: tận dụng trực tiếp nội thất vẽ sẵn của cafe-main.png, 0 prop thừa đè chồng!
+	_spawn_npc("minh-barista", "Minh Barista", "HOA_HOC", "barista", Vector2(248, 452), Vector2(14, 0),
+		"Chào bạn! Sảnh Quán hôm nay rộng thoáng mát mẻ lắm — gọi ly nước mát giao lưu hoặc sang Phòng Solo học yên tĩnh 1 mình nhé!")
+	_spawn_npc("ms-vy-anh", "Ms Vy Anh", "TIENG_ANH", "mentor", Vector2(980, 345), Vector2(24, -10),
+		"Hey em! Cần chị giải đáp câu hỏi Tiếng Anh hay mẹo học bài trực tiếp bằng Gemini AI thì chạm vào chị hỏi liền nha!")
 
 
 func _populate_focus_room() -> void:
@@ -1009,44 +1022,69 @@ func _submit_cafe_chat() -> void:
 
 
 func _build_focus_room_pixel_clock_panel() -> void:
-	# Bảng điều khiển Phòng Tập Trung: Đồng hồ Pixel lớn + Số đếm 34px + Vòng lặp 3 bước MindClock rõ ràng
+	# Bảng điều khiển PHÒNG SOLO 1 MÌNH: Tách biệt 100% khỏi Lobby & chia rõ 2 chế độ Học Ngắt Quãng (Pomodoro) vs Học Chuyên Sâu (Deep Work)
 	focus_room_panel = PanelContainer.new()
 	focus_room_panel.visible = false
 	focus_room_panel.anchor_left = 0.02
-	focus_room_panel.anchor_right = 0.43
-	focus_room_panel.anchor_top = 0.12
-	focus_room_panel.anchor_bottom = 0.72
-	focus_room_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.12, 0.15, 0.20, 0.96), Color(0.94, 0.76, 0.36)))
+	focus_room_panel.anchor_right = 0.46
+	focus_room_panel.anchor_top = 0.11
+	focus_room_panel.anchor_bottom = 0.64
+	focus_room_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.14, 0.20, 0.96), Color(0.94, 0.76, 0.36)))
 	hud_layer.add_child(focus_room_panel)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 8)
 	focus_room_panel.add_child(vb)
 
 	var title := Label.new()
-	title.text = "ĐỒNG HỒ TẬP TRUNG MINDCLOCK"
-	title.add_theme_font_size_override("font_size", 21)
+	title.text = "PHÒNG SOLO 1 MÌNH (RIÊNG TƯ · 0 NGƯỜI LẠ)"
+	title.add_theme_font_size_override("font_size", 19)
 	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
 	vb.add_child(title)
 
-	# Hàng hiển thị Đồng hồ Pixel cỡ lớn (1.15x) + Số đếm ngược 34px cực rõ
+	# Chọn 1 trong 2 phương pháp học khoa học: Học Ngắt Quãng vs Học Chuyên Sâu
+	var mode_row := HBoxContainer.new()
+	mode_row.add_theme_constant_override("separation", 6)
+	vb.add_child(mode_row)
+
+	_btn_solo_spaced = Button.new()
+	_btn_solo_spaced.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_solo_spaced.text = "Học Ngắt Quãng (25p/5p)"
+	_style_btn(_btn_solo_spaced, true, 15)
+	_btn_solo_spaced.pressed.connect(func() -> void:
+		cs.set_solo_study_mode("spaced_pomodoro")
+		_refresh_solo_mode_controls()
+	)
+	mode_row.add_child(_btn_solo_spaced)
+
+	_btn_solo_deep = Button.new()
+	_btn_solo_deep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_solo_deep.text = "Học Chuyên Sâu (45–90p)"
+	_style_btn(_btn_solo_deep, false, 15)
+	_btn_solo_deep.pressed.connect(func() -> void:
+		cs.set_solo_study_mode("deep_work")
+		_refresh_solo_mode_controls()
+	)
+	mode_row.add_child(_btn_solo_deep)
+
+	# Hàng hiển thị Đồng hồ Pixel + Số đếm ngược 32px cực rõ
 	var clock_row := HBoxContainer.new()
-	clock_row.add_theme_constant_override("separation", 16)
+	clock_row.add_theme_constant_override("separation", 14)
 	vb.add_child(clock_row)
 
 	var clock_box := PanelContainer.new()
-	clock_box.custom_minimum_size = Vector2(104, 96)
+	clock_box.custom_minimum_size = Vector2(96, 88)
 	clock_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.18, 0.23, 0.30, 0.96), Color(0.45, 0.82, 0.74)))
 	clock_row.add_child(clock_box)
 
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(80, 76)
+	holder.custom_minimum_size = Vector2(76, 72)
 	clock_box.add_child(holder)
 
 	hud_pixel_clock_sprite = AnimatedSprite2D.new()
 	hud_pixel_clock_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	hud_pixel_clock_sprite.position = Vector2(40, 40)
-	hud_pixel_clock_sprite.scale = Vector2(0.95, 0.95)
+	hud_pixel_clock_sprite.position = Vector2(38, 36)
+	hud_pixel_clock_sprite.scale = Vector2(0.92, 0.92)
 	holder.add_child(hud_pixel_clock_sprite)
 
 	var timer_col := VBoxContainer.new()
@@ -1055,17 +1093,17 @@ func _build_focus_room_pixel_clock_panel() -> void:
 
 	lbl_focus_big_timer = Label.new()
 	lbl_focus_big_timer.text = "25:00"
-	lbl_focus_big_timer.add_theme_font_size_override("font_size", 34)
+	lbl_focus_big_timer.add_theme_font_size_override("font_size", 32)
 	lbl_focus_big_timer.add_theme_color_override("font_color", Color(0.52, 0.98, 0.88))
 	timer_col.add_child(lbl_focus_big_timer)
 
 	lbl_focus_step_guide = Label.new()
 	lbl_focus_step_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_focus_step_guide.add_theme_font_size_override("font_size", 16)
+	lbl_focus_step_guide.add_theme_font_size_override("font_size", 14)
 	lbl_focus_step_guide.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
 	timer_col.add_child(lbl_focus_step_guide)
 
-	# Bước 1: Chọn môn đang ôn
+	# Chọn môn đang ôn
 	var subj_row := HBoxContainer.new()
 	subj_row.add_theme_constant_override("separation", 6)
 	vb.add_child(subj_row)
@@ -1073,60 +1111,81 @@ func _build_focus_room_pixel_clock_panel() -> void:
 		var sb := Button.new()
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sb.text = CafeStateModel.subject_label_vi(scode)
-		_style_btn(sb, scode == cs.burn_subject, 16)
+		_style_btn(sb, scode == cs.burn_subject, 15)
 		var captured_s: String = scode
 		sb.pressed.connect(func() -> void:
 			cs.burn_subject = captured_s
+			var t_list: Array = CafeStateModel.DEEP_WORK_TOPICS_BY_SUBJECT.get(captured_s, [])
+			if not t_list.is_empty():
+				cs.deep_focus_topic_id = str(t_list[0]["id"])
+			_refresh_solo_mode_controls()
 			_refresh_hud_labels()
-			show_toast("Đã chọn ôn môn %s (%s)." % [CafeStateModel.subject_label_vi(captured_s), cs.grade_level])
+			_fetch_online_quiz_questions(captured_s)
 		)
 		subj_row.add_child(sb)
 
-	# Đổi mẫu Đồng hồ Pixel (Bình Minh / Pomodoro / Chuyên Sâu)
-	var skin_row := HBoxContainer.new()
-	skin_row.add_theme_constant_override("separation", 6)
-	vb.add_child(skin_row)
-	for sk in [
-		{"id": "alarm_teal", "label": "Mẫu Bình Minh"},
-		{"id": "pomodoro_rose", "label": "Mẫu Pomodoro"},
-		{"id": "deep_gold", "label": "Mẫu Vàng Cổ"},
-	]:
-		var sk_b := Button.new()
-		sk_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sk_b.text = str(sk["label"])
-		_style_btn(sk_b, false, 15)
-		var sid: String = str(sk["id"])
-		sk_b.pressed.connect(func() -> void:
-			cs.burn_clock_skin = sid
-			_sync_desk_visuals()
-		)
-		skin_row.add_child(sk_b)
+	# Khung điều khiển Chế độ 1: HỌC NGẮT QUÃNG (Pomodoro 25p học / 5p nghỉ giải lao)
+	_solo_spaced_dur_row = HBoxContainer.new()
+	_solo_spaced_dur_row.add_theme_constant_override("separation", 6)
+	vb.add_child(_solo_spaced_dur_row)
 
-	# Bước 2: Bấm thời lượng chạy Đồng hồ Pixel
-	var dur_row := HBoxContainer.new()
-	dur_row.add_theme_constant_override("separation", 6)
-	vb.add_child(dur_row)
-	for mins in [15, 25, 45]:
+	var b_pomo_25 := Button.new()
+	b_pomo_25.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_pomo_25.text = "Chạy 25p Học Ngắt Quãng"
+	_style_btn(b_pomo_25, true, 15)
+	b_pomo_25.pressed.connect(func() -> void:
+		cs.pomodoro_phase = "FOCUS"
+		cs.start_burn_clock(25, "pomodoro_rose", cs.burn_subject, "Pomodoro #%d · %s" % [cs.pomodoro_cycle, CafeStateModel.subject_label_vi(cs.burn_subject)])
+		player.call("set_sitting_study", true, study_seat_pos + Vector2(0, 26))
+		_refresh_solo_mode_controls()
+	)
+	_solo_spaced_dur_row.add_child(b_pomo_25)
+
+	var b_pomo_break := Button.new()
+	b_pomo_break.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_pomo_break.text = "Nghỉ 5p Hồi Sức"
+	_style_btn(b_pomo_break, false, 15)
+	b_pomo_break.pressed.connect(func() -> void:
+		cs.start_pomodoro_break_5m()
+		player.call("set_sitting_study", false)
+		_refresh_solo_mode_controls()
+	)
+	_solo_spaced_dur_row.add_child(b_pomo_break)
+
+	# Khung điều khiển Chế độ 2: HỌC CHUYÊN SÂU (Deep Work 45p / 60p / 90p + Chọn Chuyên đề sâu)
+	_solo_deep_box = VBoxContainer.new()
+	_solo_deep_box.visible = false
+	_solo_deep_box.add_theme_constant_override("separation", 6)
+	vb.add_child(_solo_deep_box)
+
+	_solo_deep_topic_row = HBoxContainer.new()
+	_solo_deep_topic_row.add_theme_constant_override("separation", 5)
+	_solo_deep_box.add_child(_solo_deep_topic_row)
+
+	var deep_dur_row := HBoxContainer.new()
+	deep_dur_row.add_theme_constant_override("separation", 6)
+	_solo_deep_box.add_child(deep_dur_row)
+	for d_mins in [45, 60, 90]:
 		var db := Button.new()
 		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		db.text = "Chạy %d phút" % mins
-		_style_btn(db, mins == 25, 16)
-		var m_cap: int = mins
+		db.text = "Sâu %d phút" % d_mins
+		_style_btn(db, d_mins == 60, 15)
+		var dm_cap: int = d_mins
 		db.pressed.connect(func() -> void:
-			cs.start_burn_clock(m_cap, cs.burn_clock_skin, cs.burn_subject, "Ôn %s" % CafeStateModel.subject_label_vi(cs.burn_subject))
+			cs.start_burn_clock(dm_cap, "deep_gold", cs.burn_subject, "Chuyên sâu %dp · %s" % [dm_cap, cs.deep_focus_topic_id])
 			player.call("set_sitting_study", true, study_seat_pos + Vector2(0, 26))
-			show_toast("Đồng hồ Pixel %d phút bắt đầu chạy! Xong phiên nhớ chốt 3 câu kiểm tra." % m_cap)
+			_refresh_solo_mode_controls()
 		)
-		dur_row.add_child(db)
+		deep_dur_row.add_child(db)
 
-	# Bước 3: Tạm dừng hoặc Chốt 3 câu kiểm tra phát hiện lỗi sai nhận Xu
+	# Bước 3: Tạm dừng hoặc Sinh Đề Mới (Gemini AI / Đa Chuyên Đề) nhận Xu
 	var act_row := HBoxContainer.new()
 	act_row.add_theme_constant_override("separation", 8)
 	vb.add_child(act_row)
 
 	var btn_pause := Button.new()
 	btn_pause.text = "Tạm dừng"
-	_style_btn(btn_pause, false, 16)
+	_style_btn(btn_pause, false, 15)
 	btn_pause.pressed.connect(func() -> void:
 		cs.toggle_pause_burn_clock()
 	)
@@ -1134,12 +1193,43 @@ func _build_focus_room_pixel_clock_panel() -> void:
 
 	btn_focus_finish_quiz = Button.new()
 	btn_focus_finish_quiz.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_focus_finish_quiz.text = "Bước 3: Đề 3 Phần THPT (+Xu)"
-	_style_btn(btn_focus_finish_quiz, true, 16)
+	btn_focus_finish_quiz.text = "Sinh Đề Mới & Kiểm Tra (+Xu)"
+	_style_btn(btn_focus_finish_quiz, true, 15)
 	btn_focus_finish_quiz.pressed.connect(func() -> void:
 		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
 	)
 	act_row.add_child(btn_focus_finish_quiz)
+
+
+func _refresh_solo_mode_controls() -> void:
+	var is_spaced: bool = (cs.solo_study_mode == "spaced_pomodoro")
+	if _btn_solo_spaced != null:
+		_style_btn(_btn_solo_spaced, is_spaced, 15)
+	if _btn_solo_deep != null:
+		_style_btn(_btn_solo_deep, not is_spaced, 15)
+	if _solo_spaced_dur_row != null:
+		_solo_spaced_dur_row.visible = is_spaced
+	if _solo_deep_box != null:
+		_solo_deep_box.visible = not is_spaced
+	if _solo_deep_topic_row != null and not is_spaced:
+		for ch in _solo_deep_topic_row.get_children():
+			ch.queue_free()
+		var topics_arr: Array = CafeStateModel.DEEP_WORK_TOPICS_BY_SUBJECT.get(cs.burn_subject, [])
+		for t_item in topics_arr.slice(0, 3):
+			var tid: String = str(t_item["id"])
+			var tb := Button.new()
+			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tb.clip_text = true
+			tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			tb.text = str(t_item["label"])
+			_style_btn(tb, tid == cs.deep_focus_topic_id, 13)
+			tb.pressed.connect(func() -> void:
+				cs.deep_focus_topic_id = tid
+				_refresh_solo_mode_controls()
+				_fetch_online_quiz_questions(cs.burn_subject)
+			)
+			_solo_deep_topic_row.add_child(tb)
+	_on_burn_clock_ticked(cs.burn_remaining_seconds, cs.burn_running, cs.burn_completed_unclaimed)
 
 
 func _build_startup_lobby_modal() -> void:
@@ -1563,11 +1653,19 @@ func _on_burn_clock_ticked(rem_sec: int, running: bool, completed: bool) -> void
 	if lbl_focus_step_guide != null:
 		var subj_vi: String = CafeStateModel.subject_label_vi(cs.burn_subject)
 		if completed:
-			lbl_focus_step_guide.text = "Đã hết giờ! Bấm Bước 3 để làm 3 câu %s & nhận +Xu." % subj_vi
-		elif running:
-			lbl_focus_step_guide.text = "Bước 2: Đang tập trung môn %s (%s)..." % [subj_vi, cs.grade_level]
+			lbl_focus_step_guide.text = "Hoàn thành phiên! Bấm Sinh Đề Mới bên dưới để kiểm tra & nhận +Xu."
+		elif cs.solo_study_mode == "spaced_pomodoro":
+			if cs.pomodoro_phase == "BREAK":
+				lbl_focus_step_guide.text = "[Ngắt Quãng · Nghỉ 5p] Thả lỏng mắt & uống nước trước Chu kỳ #%d." % (cs.pomodoro_cycle + 1)
+			elif running:
+				lbl_focus_step_guide.text = "[Ngắt Quãng · Chu kỳ #%d] Đang tập trung %s (xong ôn rải đều nhiều chương)." % [cs.pomodoro_cycle, subj_vi]
+			else:
+				lbl_focus_step_guide.text = "Chế độ Ngắt Quãng: 25p học xen kẽ 5p nghỉ · Ôn trộn đa chương chống quên."
 		else:
-			lbl_focus_step_guide.text = "Bước 1: Chọn môn (%s) & bấm 15/25/45 phút để chạy Đồng hồ Pixel." % subj_vi
+			if running:
+				lbl_focus_step_guide.text = "[Chuyên Sâu · %dp] Khóa sâu chuyên đề %s (%s) · 0 thông báo làm phiền." % [cs.burn_duration_minutes, cs.deep_focus_topic_id, subj_vi]
+			else:
+				lbl_focus_step_guide.text = "Chế độ Chuyên Sâu: Chọn 1 chuyên đề trọng tâm & cày sâu 45–90p liên tục."
 	_sync_desk_visuals()
 
 
@@ -1947,11 +2045,9 @@ func _send_npc_question() -> void:
 	_vietsub_typing = false
 
 	var base: String = cs.resolve_effective_api_base()
-	if not base.is_empty() and npc_http != null and npc_http.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
-		var url: String = base + "/v1/cafe/npc/ask"
-		var headers := PackedStringArray(["Content-Type: application/json"])
-		if not cs.auth_token.is_empty():
-			headers.append("Authorization: Bearer " + cs.auth_token)
+	if not base.is_empty():
+		var npc_endpoint: String = "/v1/cafe/npc/ask" if not cs.auth_token.is_empty() else "/v1/cafe/npc/ask-guest"
+		var url: String = base + npc_endpoint
 		var body := JSON.stringify({
 			"npcId": slug,
 			"questionText": q_text,
@@ -1961,12 +2057,20 @@ func _send_npc_question() -> void:
 			"includeAudio": cs.voice_tts_enabled,
 			"playerContext": cs.get_player_persona_context_payload(),
 		})
-		npc_http.set_meta("last_slug", slug)
-		npc_http.set_meta("last_subj_vi", subj_vi)
-		npc_http.set_meta("last_question", q_text)
-		var err: int = npc_http.request(url, headers, HTTPClient.METHOD_POST, body)
-		if err == OK:
+		if npc_http != null:
+			npc_http.set_meta("last_slug", slug)
+			npc_http.set_meta("last_subj_vi", subj_vi)
+			npc_http.set_meta("last_question", q_text)
+		# Trên Android APK: đi qua cầu nối Native HttpURLConnection (miễn nhiễm 100% lỗi CORS 400 của WebView!)
+		if cs.post_api_json_cors_safe("npc_ask", base + "/v1/cafe/npc/ask", body):
 			return
+		if npc_http != null and npc_http.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
+			var headers := PackedStringArray(["Content-Type: application/json"])
+			if not cs.auth_token.is_empty():
+				headers.append("Authorization: Bearer " + cs.auth_token)
+			var err: int = npc_http.request(url, headers, HTTPClient.METHOD_POST, body)
+			if err == OK:
+				return
 
 	var smart_local: String = _local_smart_npc_reply(slug, subj_vi, q_text)
 	cs.append_npc_turn(slug, "assistant", smart_local)
@@ -2314,6 +2418,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	hud_layer.add_child(quiz_modal)
 
 	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	quiz_modal.add_child(scroll)
 
 	var vb := VBoxContainer.new()
@@ -2329,6 +2434,16 @@ func _build_diagnostic_quiz_modal() -> void:
 	_lbl_quiz_hdr.add_theme_font_size_override("font_size", 21)
 	_lbl_quiz_hdr.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
 	top_r.add_child(_lbl_quiz_hdr)
+
+	var regen_q := Button.new()
+	regen_q.text = "Sinh Đề Mới"
+	_style_btn(regen_q, true, 16)
+	regen_q.pressed.connect(func() -> void:
+		var cur_s: String = str(_quiz_set[0].get("subject", cs.burn_subject)) if not _quiz_set.is_empty() else cs.burn_subject
+		_online_quiz_extra.clear()
+		open_diagnostic_quiz_session(_quiz_mode, cur_s)
+	)
+	top_r.add_child(regen_q)
 
 	var close_q := Button.new()
 	close_q.text = "Đóng"
@@ -2415,11 +2530,13 @@ func _build_diagnostic_quiz_modal() -> void:
 	part_banner.add_child(part_col)
 
 	_lbl_quiz_part_badge = Label.new()
+	_lbl_quiz_part_badge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_quiz_part_badge.add_theme_font_size_override("font_size", 19)
 	_lbl_quiz_part_badge.add_theme_color_override("font_color", Color(1.0, 0.94, 0.58))
 	part_col.add_child(_lbl_quiz_part_badge)
 
 	_lbl_quiz_topic = Label.new()
+	_lbl_quiz_topic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_quiz_topic.add_theme_font_size_override("font_size", 16)
 	_lbl_quiz_topic.add_theme_color_override("font_color", Color(0.84, 0.98, 0.94))
 	part_col.add_child(_lbl_quiz_topic)
@@ -2582,6 +2699,7 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 		cs.start_team_pvp_race()
 
 	_quiz_set = cs.get_questions_for_subject(clean_subj_open, 3)
+	var had_cached_live: bool = false
 	if not _online_quiz_extra.is_empty():
 		var matching_live: Array[Dictionary] = []
 		for oq in _online_quiz_extra:
@@ -2590,6 +2708,9 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 		if not matching_live.is_empty():
 			_quiz_set = matching_live
 			_online_quiz_extra.clear()
+			had_cached_live = true
+	if not had_cached_live:
+		_fetch_online_quiz_questions(clean_subj_open)
 	_quiz_idx = 0
 	_quiz_correct_count = 0
 	_session_review_log.clear()
@@ -2683,10 +2804,19 @@ func _render_current_diagnostic_question() -> void:
 	_refresh_rpg_battle_hud()
 	if _lbl_quiz_part_badge != null:
 		_lbl_quiz_part_badge.text = str(q.get("part_label", "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN"))
-	_lbl_quiz_topic.text = "Môn %s · Chuyên đề: %s" % [
-		CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
-		str(q.get("topic_title", "Trọng tâm THPT")),
-	]
+	var topic_raw_str: String = str(q.get("topic_title", "Trọng tâm THPT"))
+	var src_lbl: String = str(q.get("source_label", "Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu) + Bộ Giải Động"))
+	if topic_raw_str.contains("VNHSGE") or topic_raw_str.contains("Gemini"):
+		_lbl_quiz_topic.text = "Môn %s · Chuyên đề: %s" % [
+			CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
+			topic_raw_str,
+		]
+	else:
+		_lbl_quiz_topic.text = "Môn %s · Chuyên đề: %s · Nguồn: %s" % [
+			CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
+			topic_raw_str,
+			src_lbl,
+		]
 	var passage_txt: String = str(q.get("context_passage", "")).strip_edges()
 	if _quiz_passage_box != null and _lbl_quiz_passage != null:
 		_quiz_passage_box.visible = not passage_txt.is_empty()
@@ -2857,28 +2987,40 @@ func _advance_diagnostic_quiz() -> void:
 		victory_modal.visible = true
 
 
+func _on_native_http_completed(req_id: String, status_code: int, body_str: String) -> void:
+	if req_id == "npc_ask":
+		_on_npc_http_completed(0, status_code, PackedStringArray(), body_str.to_utf8_buffer())
+	elif req_id == "exam_gen":
+		_on_online_quiz_http_completed(0, status_code, PackedStringArray(), body_str.to_utf8_buffer())
+
+
 func _fetch_online_quiz_questions(subject_override: String = "") -> void:
 	var base: String = cs.resolve_effective_api_base()
-	if base.is_empty() or cs.auth_token.is_empty() or boss_http == null:
-		return
-	if boss_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+	if base.is_empty():
 		return
 	var subj_q: String = subject_override if not subject_override.is_empty() else (cs.active_boss_subject if cs.current_zone == "boss-arena" else cs.burn_subject)
 	if subj_q.is_empty():
 		subj_q = "TOAN"
-	var url: String = "%s/v1/bosses/encounter" % base
-	var headers := PackedStringArray([
-		"Content-Type: application/json",
-		"Authorization: Bearer " + cs.auth_token,
-	])
+	var topic_filter: String = cs.deep_focus_topic_id if (cs.current_zone == "solo-study-room" and cs.solo_study_mode == "deep_work") else ""
 	var payload_str := JSON.stringify({
 		"subjectCode": subj_q,
 		"gradeLevel": cs.grade_level,
+		"topicId": topic_filter,
 		"bossLevel": cs.stage_level,
 		"playerLevel": maxi(1, 1 + int(cs.xp / 100)),
 		"includeSolutionForPractice": true,
 	})
-	boss_http.request(url, headers, HTTPClient.METHOD_POST, payload_str)
+	var endpoint_path: String = "/v1/exams/generate" if not cs.auth_token.is_empty() else "/v1/exams/generate-practice"
+	if cs.post_api_json_cors_safe("exam_gen", base + endpoint_path, payload_str):
+		return
+	if boss_http == null:
+		return
+	if boss_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		boss_http.cancel_request()
+	var headers := PackedStringArray(["Content-Type: application/json"])
+	if not cs.auth_token.is_empty():
+		headers.append("Authorization: Bearer " + cs.auth_token)
+	boss_http.request(base + endpoint_path, headers, HTTPClient.METHOD_POST, payload_str)
 
 
 func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -2908,6 +3050,7 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 			"format": mapped_fmt,
 			"topic_id": str(raw_q.get("topic", "live_topic")),
 			"topic_title": "%s (%s)" % [str(raw_q.get("topicTitleVi", "Trọng tâm tuần thực")), str(raw_q.get("difficultyLabelVi", "Vận dụng"))],
+			"source_label": str(raw_q.get("sourceLabelVi", "Gemini AI Thời Gian Thực")),
 			"context_passage": str(raw_q.get("contextPassageVi", "")),
 			"q": str(raw_q.get("stem", "")),
 			"fix": fix_joined,
@@ -2947,6 +3090,19 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 			item_out["traps"] = sa_d.get("numericTrapsVi", {})
 		live_batch.append(item_out)
 	if not live_batch.is_empty():
+		var batch_subj: String = str(live_batch[0].get("subject", "")).to_upper()
+		if quiz_modal != null and quiz_modal.visible and _quiz_idx == 0 and not _quiz_answered_current:
+			var cur_subj_q: String = str(_quiz_set[0].get("subject", "")).to_upper() if not _quiz_set.is_empty() else ""
+			if cur_subj_q.is_empty() or cur_subj_q == batch_subj:
+				_quiz_set = live_batch
+				_render_current_diagnostic_question()
+				return
+		if _live_raid_active and _quiz_idx == 0 and not _quiz_answered_current:
+			var cur_subj_r: String = str(_quiz_set[0].get("subject", "")).to_upper() if not _quiz_set.is_empty() else ""
+			if cur_subj_r.is_empty() or cur_subj_r == batch_subj:
+				_quiz_set = live_batch
+				_render_live_dock_question()
+				return
 		_online_quiz_extra = live_batch
 
 
@@ -3428,6 +3584,7 @@ func start_live_onmap_boss_raid(subject_code: String) -> void:
 		_raid_ally_nodes.append(inst)
 
 	_quiz_set = cs.get_questions_for_subject(subject_code, 3)
+	var had_cached_raid: bool = false
 	if not _online_quiz_extra.is_empty():
 		var matching_live: Array[Dictionary] = []
 		for oq in _online_quiz_extra:
@@ -3436,6 +3593,9 @@ func start_live_onmap_boss_raid(subject_code: String) -> void:
 		if not matching_live.is_empty():
 			_quiz_set = matching_live
 			_online_quiz_extra.clear()
+			had_cached_raid = true
+	if not had_cached_raid:
+		_fetch_online_quiz_questions(subject_code)
 
 	_quiz_idx = 0
 	_quiz_correct_count = 0
@@ -3637,10 +3797,12 @@ func _render_live_dock_question() -> void:
 	_question_opened_msec = Time.get_ticks_msec()
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var q_fmt: String = str(q.get("format", "mcq"))
-	_lbl_dock_q_badge.text = "[Hiệp %d/%d · %s] — Giải đúng & nhanh để chém CRIT / Phá chiêu Boss!" % [
+	var src_dock: String = str(q.get("source_label", "Kho Backup VNHSGE (17.054 mẫu)"))
+	_lbl_dock_q_badge.text = "[Hiệp %d/%d · %s · %s] — Giải đúng & nhanh để chém CRIT!" % [
 		_quiz_idx + 1,
 		_quiz_set.size(),
 		str(q.get("part_label", "PHẦN I QĐ 764")),
+		src_dock,
 	]
 	var passage_s: String = str(q.get("context_passage", "")).strip_edges()
 	_lbl_dock_q_stem.text = ("%s\n%s" % [passage_s, str(q.get("q", ""))]) if not passage_s.is_empty() else str(q.get("q", ""))

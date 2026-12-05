@@ -14,6 +14,7 @@ kèm Phân hóa độ khó theo tiến độ năm học & Chấm chữa đề ch
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 import hashlib
 import json
@@ -36,6 +37,11 @@ from app.services.quality_feedback_loop import (
     get_recent_archived_easy_examples,
     normalize_grade_number,
     record_question_attempt,
+)
+from app.services.vnhsge_dynamic_backup import (
+    build_diverse_vnhsge_backup_question,
+    load_vnhsge_blueprint_index,
+    lookup_vnhsge_blueprint_meta,
 )
 
 logger = logging.getLogger(__name__)
@@ -396,7 +402,28 @@ def select_60_40_topic_plan(
     studied_pool: list[dict[str, Any]] = list(base.get('studiedTopicsPool') or [])
     weak_clean = [str(w).strip() for w in (weak_topics or []) if str(w).strip()]
 
+    # Bổ sung đầy đủ các chuyên đề cùng khối từ chỉ mục 17.054 mẫu VNHSGE để xoay vòng đa chương (không kẹt ở mỗi Oxyz!)
+    bp_idx = load_vnhsge_blueprint_index()
+    bp_topics = (bp_idx.get('subjects', {}).get(base['subject'], {}) or {}).get('topics', {})
+    existing_tids = {
+        str(x.get('topicId') or '')
+        for x in (*current_pool, *studied_pool)
+        if isinstance(x, dict)
+    }
+    for tid_k, t_meta in bp_topics.items():
+        if str(t_meta.get('grade') or '12') == str(base['grade']) and tid_k not in existing_tids:
+            studied_pool.append(
+                {
+                    'topicId': tid_k,
+                    'titleVi': str(t_meta.get('topicTitleVi') or tid_k),
+                }
+            )
+
     rng = random.Random(rng_seed) if rng_seed is not None else random.Random()
+    if len(current_pool) > 1:
+        rng.shuffle(current_pool)
+    if len(studied_pool) > 1:
+        rng.shuffle(studied_pool)
     n = max(1, int(total_slots))
 
     # Nếu chỉ bốc 1 câu đơn lẻ (ví dụ mỗi đòn Boss): xác suất đúng 60% Current / 40% Review-Weak
@@ -409,7 +436,19 @@ def select_60_40_topic_plan(
         if not studied_pool and not weak_clean:
             current_count, review_count = n, 0
         slot_modes = (['CURRENT_60'] * current_count) + (['SPACED_REVIEW_40'] * review_count)
+        rng.shuffle(slot_modes)
 
+    # Khi sinh 1 bộ đề nhiều phần (n >= 2), đảm bảo mỗi phần rơi vào 1 CHƯƠNG KHÁC NHAU (không lặp 2 câu cùng Vectơ Oxyz!)
+    all_diverse_pool: list[dict[str, Any]] = []
+    seen_pool_tids: set[str] = set()
+    for item_p in (*current_pool, *studied_pool):
+        if isinstance(item_p, dict):
+            tid_p = str(item_p.get('topicId') or '').strip()
+            if tid_p and tid_p not in seen_pool_tids:
+                seen_pool_tids.add(tid_p)
+                all_diverse_pool.append(item_p)
+
+    used_in_this_exam: set[str] = set()
     plan: list[dict[str, Any]] = []
     for idx, mode in enumerate(slot_modes):
         if mode == 'SPACED_REVIEW_40':
@@ -427,10 +466,13 @@ def select_60_40_topic_plan(
                 )
                 chosen_tid = resolved_w['topic']
                 chosen_title = resolved_w['topicTitleVi']
-            elif studied_pool:
-                picked = studied_pool[idx % len(studied_pool)]
-                chosen_tid = str(picked.get('topicId') or '')
-                chosen_title = str(picked.get('titleVi') or '')
+            if not chosen_tid or chosen_tid in used_in_this_exam:
+                for cand_d in (*studied_pool, *all_diverse_pool):
+                    ctid = str(cand_d.get('topicId') or '')
+                    if ctid and ctid not in used_in_this_exam:
+                        chosen_tid = ctid
+                        chosen_title = str(cand_d.get('titleVi') or '')
+                        break
 
             slot_pacing = resolve_topic_pacing_and_difficulty(
                 store,
@@ -443,10 +485,19 @@ def select_60_40_topic_plan(
             if chosen_title:
                 slot_pacing['topicTitleVi'] = chosen_title
             slot_pacing['mixBucket'] = 'SPACED_REVIEW_40'
+            used_in_this_exam.add(str(slot_pacing['topic']))
             plan.append(slot_pacing)
         else:
-            picked_cur = current_pool[idx % len(current_pool)] if current_pool else {}
+            picked_cur: dict[str, Any] = {}
+            for cand_c in (*current_pool, *all_diverse_pool):
+                ctid = str(cand_c.get('topicId') or '')
+                if ctid and ctid not in used_in_this_exam:
+                    picked_cur = cand_c
+                    break
+            if not picked_cur and current_pool:
+                picked_cur = current_pool[idx % len(current_pool)]
             cur_tid = str(picked_cur.get('topicId') or base['topic'])
+            cur_title = str(picked_cur.get('titleVi') or '')
             slot_pacing = resolve_topic_pacing_and_difficulty(
                 store,
                 subject=subject,
@@ -455,7 +506,10 @@ def select_60_40_topic_plan(
                 force_review_studied=False,
                 ref_date=ref_date,
             )
+            if cur_title:
+                slot_pacing['topicTitleVi'] = cur_title
             slot_pacing['mixBucket'] = 'CURRENT_WEEK_60'
+            used_in_this_exam.add(str(slot_pacing['topic']))
             plan.append(slot_pacing)
     return plan
 
@@ -532,12 +586,19 @@ def is_duplicate_in_user_history(
         limit=250,
     )
     recent_stems: list[str] = []
+    stem_only_hash = hashlib.sha256(
+        re.sub(r'\s+', ' ', (stem or '').strip().lower()).encode('utf-8')
+    ).hexdigest()
     for doc in seen_docs:
         prev_stem = str(doc.get('stemPreview') or '').strip()
         if prev_stem:
             recent_stems.append(prev_stem)
-        if str(doc.get('exactHash') or '') == sig['exactHash']:
+        if str(doc.get('exactHash') or '') in {sig['exactHash'], stem_only_hash} or (
+            prev_stem and prev_stem.lower() == (stem or '').strip()[:220].lower()
+        ):
             return True, 'EXACT_HASH_MATCH', recent_stems[:8]
+
+    for doc in seen_docs:
         if (
             not allow_same_skeleton_if_different_numbers
             and str(doc.get('skeletonHash') or '') == sig['skeletonHash']
@@ -1463,11 +1524,11 @@ def _synthesize_unique_parameterized_item(
 def _resolve_live_gemini_candidates(settings: Settings) -> list[str]:
     candidates: list[str] = []
     for raw in (
-        settings.gemini_primary_model,
-        'gemini-3-flash-preview',
+        'gemini-flash-lite-latest',
         'gemini-3.5-flash-lite',
         settings.gemini_fast_model,
-        'gemini-flash-lite-latest',
+        settings.gemini_primary_model,
+        'gemini-3-flash-preview',
     ):
         clean = (raw or '').strip()
         if clean == 'gemini-3.5-flash':
@@ -1535,7 +1596,7 @@ def _call_gemini_for_qd764_question(
     )
 
     candidate_models = _resolve_live_gemini_candidates(settings)
-    per_try_timeout = min(max(float(settings.gemini_timeout_seconds), 8.0), 14.0)
+    per_try_timeout = min(max(float(settings.gemini_timeout_seconds), 7.5), 10.5)
 
     try:
         with httpx.Client(timeout=per_try_timeout) as client:
@@ -1581,6 +1642,25 @@ def _call_gemini_for_qd764_question(
                 ok_anti, _anti_reason = validate_anti_triviality(parsed, tier=int(eff_tier['tier']))
                 if not ok_anti:
                     continue
+                if (
+                    str(parsed.get('questionFormat') or q_format).upper()
+                    == FORMAT_MULTIPLE_CHOICE
+                    and isinstance(parsed.get('options'), list)
+                    and len(parsed['options']) == 4
+                ):
+                    opts_orig = [str(o) for o in parsed['options']]
+                    diags_orig = [
+                        str(d) for d in (parsed.get('optionDiagnosticsVi') or ['', '', '', ''])
+                    ]
+                    while len(diags_orig) < 4:
+                        diags_orig.append('Đối chiếu lại điều kiện và công thức gốc.')
+                    c_orig = max(0, min(3, int(parsed.get('correctIndex', 0) or 0)))
+                    perm = [0, 1, 2, 3]
+                    shift_n = int(hashlib.md5(str(parsed.get('stem', '')).encode('utf-8')).hexdigest()[:4], 16) % 4
+                    perm = perm[shift_n:] + perm[:shift_n]
+                    parsed['options'] = [opts_orig[i] for i in perm]
+                    parsed['optionDiagnosticsVi'] = [diags_orig[i] for i in perm]
+                    parsed['correctIndex'] = perm.index(c_orig)
                 return parsed, model_name
     except Exception as exc:
         logger.warning('Live Gemini question generation fallback triggered: %s', exc)
@@ -1682,6 +1762,7 @@ def generate_exam_or_practice_set(
     generated_items: list[dict[str, Any]] = []
     live_ai_count = 0
 
+    slot_contexts: list[dict[str, Any]] = []
     for slot_idx, q_fmt in enumerate(target_slots):
         pacing = slot_pacings[slot_idx]
         tier_info = compute_challenge_difficulty_tier(
@@ -1702,7 +1783,6 @@ def generate_exam_or_practice_set(
                 subject=pacing['subject'],
                 limit=3,
             )
-
         neg_examples = get_recent_archived_easy_examples(
             store,
             subject=pacing['subject'],
@@ -1710,46 +1790,73 @@ def generate_exam_or_practice_set(
             topic=pacing['topic'],
             limit=2,
         )
-
-        # Đọc danh sách câu user đã làm để cấm trùng từ trong prompt Gemini
         _, _, seen_stems = is_duplicate_in_user_history(
             store,
             user_id=user_id,
             subject=pacing['subject'],
             stem='__probe__',
         )
+        slot_contexts.append(
+            {
+                'slot_idx': slot_idx,
+                'q_fmt': q_fmt,
+                'pacing': pacing,
+                'tier_info': tier_info,
+                'refs': refs,
+                'neg_examples': neg_examples,
+                'seen_stems': seen_stems,
+            }
+        )
 
-        raw_item: dict[str, Any] | None = None
-        used_model = ''
-        if use_live_gemini:
-            raw_item, used_model = _call_gemini_for_qd764_question(
+    live_results: list[tuple[dict[str, Any] | None, str]] = [
+        (None, '') for _ in slot_contexts
+    ]
+    if use_live_gemini and slot_contexts:
+        def _run_slot_gemini(ctx: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+            return _call_gemini_for_qd764_question(
                 cfg,
                 subject_spec=subj_spec,
-                pacing_info=pacing,
-                q_format=q_fmt,
-                reference_templates=refs,
-                negative_examples=neg_examples,
-                tier_info=tier_info,
-                forbidden_seen_stems=seen_stems,
+                pacing_info=ctx['pacing'],
+                q_format=ctx['q_fmt'],
+                reference_templates=ctx['refs'],
+                negative_examples=ctx['neg_examples'],
+                tier_info=ctx['tier_info'],
+                forbidden_seen_stems=ctx['seen_stems'],
             )
-            if raw_item is not None and user_id:
-                is_dup_ai, _, _ = is_duplicate_in_user_history(
-                    store,
-                    user_id=user_id,
-                    subject=pacing['subject'],
-                    stem=str(raw_item.get('stem') or ''),
-                    context_passage=str(raw_item.get('contextPassageVi') or ''),
-                )
-                if is_dup_ai:
-                    raw_item = None
-                    used_model = ''
 
+        with ThreadPoolExecutor(max_workers=min(4, len(slot_contexts))) as pool:
+            live_results = list(pool.map(_run_slot_gemini, slot_contexts))
+
+    for slot_idx, ctx in enumerate(slot_contexts):
+        q_fmt = ctx['q_fmt']
+        pacing = ctx['pacing']
+        tier_info = ctx['tier_info']
+        refs = ctx['refs']
+        neg_examples = ctx['neg_examples']
+        raw_item, used_model = live_results[slot_idx]
+        if raw_item is not None and user_id:
+            is_dup_ai, _, _ = is_duplicate_in_user_history(
+                store,
+                user_id=user_id,
+                subject=pacing['subject'],
+                stem=str(raw_item.get('stem') or ''),
+                context_passage=str(raw_item.get('contextPassageVi') or ''),
+            )
+            if is_dup_ai:
+                raw_item = None
+                used_model = ''
+
+        bp_meta = lookup_vnhsge_blueprint_meta(pacing['subject'], pacing['topic'])
         if raw_item is not None:
             live_ai_count += 1
             gen_source = 'live_gemini'
-        else:
+            raw_item['sourceLabelVi'] = (
+                f'Gemini AI Thời Gian Thực ({used_model}) · Khuôn mẫu {bp_meta["blueprintId"]}'
+            )
+        elif topic is not None and str(topic).strip():
+            # Khi caller khóa cứng 1 topicId cụ thể (VD: kiểm thử định danh hoặc ôn 1 mẫu chuẩn), thử mẫu chuẩn trước rồi mới sinh động nếu trùng!
             gen_source = 'verified_qd764_bank'
-            raw_item = _build_verified_qd764_fallback_item(
+            cand_fixed = _build_verified_qd764_fallback_item(
                 subject=pacing['subject'],
                 grade=pacing['grade'],
                 topic=pacing['topic'],
@@ -1761,38 +1868,85 @@ def generate_exam_or_practice_set(
                 real_context_vi=pacing['realWorldContextVi'],
                 variant_slot=slot_idx,
             )
+            cand_fixed['sourceLabelVi'] = f'Kho Backup Khuôn Mẫu VNHSGE ({bp_meta["blueprintId"]})'
+            is_dup_fixed = False
             if user_id:
-                is_dup_fb, _, _ = is_duplicate_in_user_history(
+                is_dup_fixed, _, _ = is_duplicate_in_user_history(
                     store,
                     user_id=user_id,
                     subject=pacing['subject'],
-                    stem=str(raw_item.get('stem') or ''),
-                    context_passage=str(raw_item.get('contextPassageVi') or ''),
+                    stem=str(cand_fixed.get('stem') or ''),
+                    context_passage=str(cand_fixed.get('contextPassageVi') or ''),
                 )
-                if is_dup_fb:
-                    gen_source = 'parameterized_realtime_solver'
-                    for nonce_try in range(1, 32):
-                        cand_param = _synthesize_unique_parameterized_item(
-                            subject=pacing['subject'],
-                            grade=pacing['grade'],
-                            topic_title_vi=pacing['topicTitleVi'],
-                            q_format=q_fmt,
-                            exam_year=pacing['examYear'],
-                            player_level=player_level,
-                            boss_level=boss_level,
-                            seed_nonce=nonce_try + int(uuid.uuid4().int % 100000),
-                        )
-                        dup_p, _, _ = is_duplicate_in_user_history(
-                            store,
-                            user_id=user_id,
-                            subject=pacing['subject'],
-                            stem=str(cand_param.get('stem') or ''),
-                            context_passage=str(cand_param.get('contextPassageVi') or ''),
-                            allow_same_skeleton_if_different_numbers=True,
-                        )
-                        if not dup_p:
-                            raw_item = cand_param
-                            break
+            if not is_dup_fixed:
+                raw_item = cand_fixed
+            else:
+                gen_source = 'vnhsge_dynamic_backup'
+                raw_item = build_diverse_vnhsge_backup_question(
+                    subject=pacing['subject'],
+                    grade=pacing['grade'],
+                    topic=pacing['topic'],
+                    topic_title_vi=pacing['topicTitleVi'],
+                    q_format=q_fmt,
+                    exam_year=pacing['examYear'],
+                    player_level=player_level,
+                    boss_level=boss_level,
+                    seed_nonce=int(uuid.uuid4().int % 1_000_000),
+                )
+        else:
+            gen_source = 'vnhsge_dynamic_backup'
+            for nonce_try in range(1, 36):
+                cand_backup = build_diverse_vnhsge_backup_question(
+                    subject=pacing['subject'],
+                    grade=pacing['grade'],
+                    topic=pacing['topic'],
+                    topic_title_vi=pacing['topicTitleVi'],
+                    q_format=q_fmt,
+                    exam_year=pacing['examYear'],
+                    player_level=player_level,
+                    boss_level=boss_level,
+                    seed_nonce=nonce_try * 131 + int(uuid.uuid4().int % 1_000_000),
+                )
+                ok_cand, _ = validate_qd764_question_payload(cand_backup, subject_spec=subj_spec)
+                if not ok_cand:
+                    continue
+                if user_id:
+                    dup_b, _, _ = is_duplicate_in_user_history(
+                        store,
+                        user_id=user_id,
+                        subject=pacing['subject'],
+                        stem=str(cand_backup.get('stem') or ''),
+                        context_passage=str(cand_backup.get('contextPassageVi') or ''),
+                        allow_same_skeleton_if_different_numbers=True,
+                    )
+                    if dup_b:
+                        continue
+                raw_item = cand_backup
+                if cand_backup.get('topic'):
+                    pacing = {
+                        **pacing,
+                        'topic': str(cand_backup['topic']),
+                        'topicTitleVi': str(cand_backup.get('topicTitleVi') or pacing['topicTitleVi']),
+                    }
+                break
+
+            if raw_item is None:
+                gen_source = 'verified_qd764_bank'
+                raw_item = _build_verified_qd764_fallback_item(
+                    subject=pacing['subject'],
+                    grade=pacing['grade'],
+                    topic=pacing['topic'],
+                    topic_title_vi=pacing['topicTitleVi'],
+                    q_format=q_fmt,
+                    pacing_state=pacing['pacingState'],
+                    score_band=tier_info['scoreBand'],
+                    exam_year=pacing['examYear'],
+                    real_context_vi=pacing['realWorldContextVi'],
+                    variant_slot=slot_idx,
+                )
+                raw_item['sourceLabelVi'] = (
+                    f'Kho Backup Khuôn Mẫu VNHSGE ({bp_meta["blueprintId"]})'
+                )
 
         ok, reason = validate_qd764_question_payload(raw_item, subject_spec=subj_spec)
         if not ok:
@@ -1821,6 +1975,11 @@ def generate_exam_or_practice_set(
                 if (player_level > 1 or boss_level > 1)
                 else pacing['difficultyLabelVi']
             )
+            part_lbl_default = {
+                FORMAT_MULTIPLE_CHOICE: 'PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN',
+                FORMAT_TRUE_FALSE: 'PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)',
+                FORMAT_SHORT_ANSWER: 'PHẦN III — TRẮC NGHIỆM TRẢ LỜI NGẮN (QĐ 764)',
+            }.get(q_fmt, f'PHẦN {slot_idx + 1} · QĐ 764')
             base_doc: dict[str, Any] = {
                 'questionId': qid,
                 'subject': pacing['subject'],
@@ -1835,10 +1994,11 @@ def generate_exam_or_practice_set(
                 'difficultyTier': tier_info['tier'],
                 'difficultyLabelVi': eff_diff_label,
                 'generationSource': gen_source,
-                'modelVersion': used_model or ('parameterized-v2' if gen_source != 'verified_qd764_bank' else 'qd764-verified-v2'),
+                'modelVersion': used_model or ('vnhsge-dynamic-solver-v3' if gen_source == 'vnhsge_dynamic_backup' else 'qd764-verified-v2'),
+                'sourceLabelVi': str(raw_item.get('sourceLabelVi') or bp_meta['blueprintId']),
                 'examPart': int(raw_item.get('examPart') or (slot_idx + 1)),
                 'examPartLabelVi': str(
-                    raw_item.get('examPartLabelVi') or f'PHẦN {slot_idx + 1} · {q_fmt}'
+                    raw_item.get('examPartLabelVi') or part_lbl_default
                 ),
                 'questionFormat': q_fmt,
                 'contextPassageVi': str(raw_item.get('contextPassageVi') or '').strip(),

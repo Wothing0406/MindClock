@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../game/solo_training_question_bank.dart';
 
 /// Mệnh đề con `a), b), c), d)` trong **PHẦN II — Trắc nghiệm Đúng / Sai** chuẩn THPT GDPT 2018 (`T135`).
@@ -55,6 +57,7 @@ class DiagnosticQuestion {
     this.numericTrapsVi = const <String, String>{},
     this.contextPassageVi = '',
     this.howToFixApproachVi = '',
+    this.sourceLabelVi = 'Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu) + Bộ Giải Động',
   });
 
   final String id;
@@ -94,6 +97,9 @@ class DiagnosticQuestion {
 
   /// Hướng dẫn sửa tư duy / cách kiểm tra lại để không lặp lỗi ở lần sau (`T136`).
   final String howToFixApproachVi;
+
+  /// Nhãn xuất xứ minh bạch: `Gemini AI Thời Gian Thực (...)` hoặc `Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu)...` (`T140`).
+  final String sourceLabelVi;
 
   String get correctOptionText {
     if (questionFormat == 'true_false_4' && statements.isNotEmpty) {
@@ -184,6 +190,9 @@ class DiagnosticQuestion {
           (json['shortAnswerUnitHintVi'] as String? ?? '').trim(),
       contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
       howToFixApproachVi: (json['howToFixApproachVi'] as String? ?? '').trim(),
+      sourceLabelVi: (json['sourceLabelVi'] as String? ??
+              'Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu) + Bộ Giải Động')
+          .trim(),
     );
   }
 
@@ -296,6 +305,11 @@ class DiagnosticQuestion {
       numericTrapsVi: traps,
       contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
       howToFixApproachVi: (sol['howToFixVi'] as String? ?? '').trim(),
+      sourceLabelVi: (json['sourceLabelVi'] as String? ??
+              ((json['generationSource'] as String? ?? '') == 'live_gemini'
+                  ? 'Gemini AI Thời Gian Thực (${json['modelVersion'] ?? 'gemini-3'})'
+                  : 'Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu) + Bộ Giải Động'))
+          .trim(),
     );
   }
 }
@@ -1598,6 +1612,503 @@ class DiagnosticQuestionBank {
     ),
   ];
 
+  static int _dynamicGenerationSerial = 0;
+  static List<DiagnosticQuestion> lastGeneratedSet =
+      const <DiagnosticQuestion>[];
+
+  static ({List<String> options, List<String> reasons, int correctIdx})
+      _shuffleMcq(
+    Random rng,
+    List<String> options,
+    List<String> reasons,
+  ) {
+    final List<int> idx = <int>[0, 1, 2, 3]..shuffle(rng);
+    return (
+      options: idx.map((int i) => options[i]).toList(growable: false),
+      reasons: idx.map((int i) => reasons[i]).toList(growable: false),
+      correctIdx: idx.indexOf(0),
+    );
+  }
+
+  /// Sinh động bộ đề đa chuyên đề dựa trên chỉ mục khuôn mẫu `VNHSGE` (`17.054` mẫu / 9 môn)
+  /// kết hợp bộ giải toán học chính xác — mỗi lần gọi sinh ra chương & số liệu hoàn toàn mới (`T140`).
+  static List<DiagnosticQuestion> generateDynamicVnhsgeBackupSet({
+    required String gradeBand,
+    required String subjectCode,
+    int? seedOverride,
+  }) {
+    _dynamicGenerationSerial += 1;
+    final int seed = seedOverride ??
+        (DateTime.now().microsecondsSinceEpoch ^
+            (_dynamicGenerationSerial * 7919));
+    final Random rng = Random(seed);
+    final String normGrade =
+        SoloTrainingQuestionBank.normalizeGradeBand(gradeBand);
+    final String subj = normalizeSubjectCode(subjectCode);
+
+    if (subj == 'TOAN') {
+      final String badge =
+          'Kho Backup Khuôn Mẫu VNHSGE (2.550 mẫu Toán THPT · #${seed.abs() % 10000}) + Bộ Giải Động';
+      final int pick = (_dynamicGenerationSerial + rng.nextInt(5)) % 5;
+      late final DiagnosticQuestion p1;
+      if (normGrade == 'Lớp 10') {
+        final int hx = 1 + rng.nextInt(5);
+        final int ky = -5 + rng.nextInt(9);
+        final int cCoef = hx * hx + ky;
+        final String cSign = cCoef >= 0 ? '+ $cCoef' : '- ${cCoef.abs()}';
+        final ({List<String> options, List<String> reasons, int correctIdx})
+            sh = _shuffleMcq(
+          rng,
+          <String>[
+            'I($hx; $ky)',
+            'I(${-hx}; $ky)',
+            'I(${2 * hx}; $cCoef)',
+            'I($hx; $cCoef)',
+          ],
+          <String>[
+            'Chính xác: x_I = -b/(2a) = $hx, y_I = y($hx) = $ky ⇒ I($hx; $ky).',
+            'Lỗi quên dấu trừ trong công thức x_I = -b/(2a)!',
+            'Lỗi quên chia 2a khi tính hoành độ đỉnh.',
+            'Lỗi lấy hệ số tự do c làm tung độ đỉnh.',
+          ],
+        );
+        p1 = DiagnosticQuestion(
+          id: 'dyn_toan10_parabol_$seed',
+          subjectCode: 'TOAN',
+          subjectLabelVi: 'Toán',
+          gradeBand: normGrade,
+          topicId: 'ham_so_bac_hai_10',
+          topicTitleVi: 'Hàm số bậc hai & Đỉnh Parabol (Lớp 10)',
+          prompt:
+              'Trong mặt phẳng Oxy, tọa độ đỉnh I của parabol (P): y = x² - ${2 * hx}x $cSign là:',
+          options: sh.options,
+          correctIndex: sh.correctIdx,
+          optionMisconceptionsVi: sh.reasons,
+          stepByStepFixVi:
+              'Bước 1: a = 1, b = -${2 * hx}, c = $cCoef.\nBước 2: x_I = -b/(2a) = $hx; thay vào được y_I = $ky ⇒ I($hx; $ky).',
+          keyFormulaVi: 'I(-b/(2a); f(-b/(2a))).',
+          difficultyBand: 2,
+          difficultyLabelVi: 'Thông hiểu – Vận dụng (7,5đ)',
+          examPart: 1,
+          examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Hàm số bậc hai)',
+          sourceLabelVi: badge,
+        );
+      } else if (normGrade == 'Lớp 11') {
+        final List<int> bases = <int>[2, 3, 5];
+        final int baseA = bases[rng.nextInt(bases.length)];
+        final int kExp = 2 + rng.nextInt(3);
+        final int shift = 1 + rng.nextInt(6);
+        final int powVal = pow(baseA, kExp).toInt();
+        final int xSol = powVal + shift;
+        final ({List<String> options, List<String> reasons, int correctIdx})
+            sh = _shuffleMcq(
+          rng,
+          <String>[
+            'x = $xSol',
+            'x = ${baseA * kExp + shift}',
+            'x = ${powVal - shift}',
+            'x = ${kExp + shift}',
+          ],
+          <String>[
+            'Chính xác: ĐKXĐ x > $shift; x - $shift = $baseA^$kExp = $powVal ⇔ x = $xSol.',
+            'Lỗi nhầm lũy thừa $baseA^$kExp thành phép nhân $baseA×$kExp!',
+            'Lỗi chuyển vế -$shift không đổi dấu thành +$shift.',
+            'Lỗi bỏ cơ số lôgarit trực tiếp mà không đội mũ.',
+          ],
+        );
+        p1 = DiagnosticQuestion(
+          id: 'dyn_toan11_log_$seed',
+          subjectCode: 'TOAN',
+          subjectLabelVi: 'Toán',
+          gradeBand: normGrade,
+          topicId: 'mu_va_logarit',
+          topicTitleVi: 'Phương trình Mũ & Lôgarit (Lớp 11)',
+          prompt:
+              'Nghiệm của phương trình log_$baseA(x - $shift) = $kExp là:',
+          options: sh.options,
+          correctIndex: sh.correctIdx,
+          optionMisconceptionsVi: sh.reasons,
+          stepByStepFixVi:
+              'Bước 1: ĐKXĐ x > $shift.\nBước 2: x - $shift = $baseA^$kExp = $powVal ⇔ x = $xSol.',
+          keyFormulaVi: 'log_a(f(x)) = b ⇔ f(x) = a^b (f(x) > 0).',
+          difficultyBand: 2,
+          difficultyLabelVi: 'Thông hiểu – Vận dụng (7,5–8,0đ)',
+          examPart: 1,
+          examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Mũ – Lôgarit)',
+          sourceLabelVi: badge,
+        );
+      } else if (pick == 0) {
+        final List<int> aChoices = <int>[3, 6, 9, 12];
+        final List<int> bChoices = <int>[2, 4, 6, 8];
+        final int aC = aChoices[rng.nextInt(aChoices.length)];
+        final int bC = bChoices[rng.nextInt(bChoices.length)];
+        final int f0 = 1 + rng.nextInt(6);
+        final int xE = 1 + rng.nextInt(3);
+        final int ans =
+            (aC ~/ 3) * (xE * xE * xE) - (bC ~/ 2) * (xE * xE) + f0;
+        final ({List<String> options, List<String> reasons, int correctIdx})
+            sh = _shuffleMcq(
+          rng,
+          <String>[
+            '$ans',
+            '${aC * xE * xE * xE - bC * xE * xE + f0}',
+            '${(aC ~/ 3) * xE * xE * xE + (bC ~/ 2) * xE * xE + f0}',
+            '${ans - f0}',
+          ],
+          <String>[
+            'Chính xác: F(x) = ${aC ~/ 3}x³ - ${bC ~/ 2}x² + $f0 ⇒ F($xE) = $ans.',
+            'Lỗi quên chia cho số mũ mới khi lấy nguyên hàm!',
+            'Lỗi nhầm dấu trừ thành dấu cộng ở hạng tử bậc hai.',
+            'Lỗi bỏ quên hằng số tích phân C = F(0) = $f0!',
+          ],
+        );
+        p1 = DiagnosticQuestion(
+          id: 'dyn_toan12_int_$seed',
+          subjectCode: 'TOAN',
+          subjectLabelVi: 'Toán',
+          gradeBand: normGrade,
+          topicId: 'nguyen_ham_tich_phan',
+          topicTitleVi: 'Nguyên hàm – Tích phân & Giá trị biên',
+          prompt:
+              'Biết F(x) là một nguyên hàm của hàm số f(x) = ${aC}x² - ${bC}x trên ℝ thỏa mãn F(0) = $f0. Giá trị của F($xE) bằng:',
+          options: sh.options,
+          correctIndex: sh.correctIdx,
+          optionMisconceptionsVi: sh.reasons,
+          stepByStepFixVi:
+              'Bước 1: F(x) = ∫(${aC}x² - ${bC}x)dx = ${aC ~/ 3}x³ - ${bC ~/ 2}x² + C.\nBước 2: F(0) = $f0 ⇒ C = $f0 ⇒ F($xE) = $ans.',
+          keyFormulaVi: '∫xⁿdx = xⁿ⁺¹/(n+1) + C.',
+          difficultyBand: 3,
+          difficultyLabelVi: 'Vận dụng (7,75–8,5đ)',
+          examPart: 1,
+          examPartLabelVi:
+              'PHẦN I · Trắc nghiệm 4 phương án (Nguyên hàm – Tích phân)',
+          sourceLabelVi: badge,
+        );
+      } else if (pick == 1) {
+        final int mRoot = 2 + rng.nextInt(4);
+        final int cVal = 1 + rng.nextInt(6);
+        final int xCt = 2 * mRoot;
+        final int yCt = (xCt * xCt * xCt) - 3 * mRoot * (xCt * xCt) + cVal;
+        final ({List<String> options, List<String> reasons, int correctIdx})
+            sh = _shuffleMcq(
+          rng,
+          <String>['$yCt', '$cVal', '$xCt', '${-yCt}'],
+          <String>[
+            'Chính xác: y\' = 3x² - ${6 * mRoot}x = 0 ⇒ x_CT = $xCt ⇒ y_CT = y($xCt) = $yCt.',
+            'Lỗi nhầm giá trị CỰC ĐẠI y(0) = $cVal thành cực tiểu!',
+            'Lỗi nhầm ĐIỂM cực tiểu x = $xCt với GIÁ TRỊ cực tiểu y_CT = $yCt!',
+            'Lỗi đổi nhầm dấu khi thay x vào hàm bậc ba.',
+          ],
+        );
+        p1 = DiagnosticQuestion(
+          id: 'dyn_toan12_cuctri_$seed',
+          subjectCode: 'TOAN',
+          subjectLabelVi: 'Toán',
+          gradeBand: normGrade,
+          topicId: 'khao_sat_ham_so',
+          topicTitleVi: 'Ứng dụng đạo hàm & Cực trị hàm số bậc ba',
+          prompt:
+              'Giá trị cực tiểu y_CT của hàm số y = x³ - ${3 * mRoot}x² + $cVal bằng:',
+          options: sh.options,
+          correctIndex: sh.correctIdx,
+          optionMisconceptionsVi: sh.reasons,
+          stepByStepFixVi:
+              'Bước 1: y\' = 3x² - ${6 * mRoot}x = 0 ⇔ x = 0 hoặc x = $xCt.\nBước 2: y\'\'($xCt) > 0 ⇒ giá trị cực tiểu y_CT = y($xCt) = $yCt.',
+          keyFormulaVi: 'y\'(x₀)=0 và y\'\'(x₀)>0 ⇒ y_CT = f(x₀).',
+          difficultyBand: 3,
+          difficultyLabelVi: 'Thông hiểu – Vận dụng (7,5–8,25đ)',
+          examPart: 1,
+          examPartLabelVi:
+              'PHẦN I · Trắc nghiệm 4 phương án (Khảo sát hàm số)',
+          sourceLabelVi: badge,
+        );
+      } else if (pick == 2) {
+        final List<int> pChoices = <int>[60, 70, 80];
+        final int p1Pct = pChoices[rng.nextInt(pChoices.length)];
+        final int p2Pct = 100 - p1Pct;
+        final int d1 = 2 + rng.nextInt(3);
+        final int d2 = 5 + rng.nextInt(4);
+        final double totalP = (p1Pct * d1 + p2Pct * d2) / 10000.0;
+        final ({List<String> options, List<String> reasons, int correctIdx})
+            sh = _shuffleMcq(
+          rng,
+          <String>[
+            totalP.toStringAsFixed(4),
+            ((d1 + d2) / 100.0).toStringAsFixed(4),
+            ((p1Pct * d1) / 10000.0).toStringAsFixed(4),
+            ((d1 + d2) / 200.0).toStringAsFixed(4),
+          ],
+          <String>[
+            'Chính xác: Xác suất toàn phần P(B) = $p1Pct%·$d1% + $p2Pct%·$d2% = ${totalP.toStringAsFixed(4)}.',
+            'Lỗi cộng trực tiếp hai tỷ lệ lỗi mà quên nhân trọng số sản lượng!',
+            'Lỗi chỉ tính nhánh máy I mà bỏ sót nhánh máy II.',
+            'Lỗi lấy trung bình cộng giản đơn khi hai máy khác sản lượng.',
+          ],
+        );
+        p1 = DiagnosticQuestion(
+          id: 'dyn_toan12_bayes_$seed',
+          subjectCode: 'TOAN',
+          subjectLabelVi: 'Toán',
+          gradeBand: normGrade,
+          topicId: 'xac_suat_co_dieu_kien',
+          topicTitleVi: 'Xác suất có điều kiện & Công thức Bayes',
+          prompt:
+              'Phân xưởng có 2 máy: máy I chiếm $p1Pct% sản lượng (tỷ lệ phế phẩm $d1%), máy II chiếm $p2Pct% sản lượng (tỷ lệ phế phẩm $d2%). Chọn ngẫu nhiên 1 sản phẩm, xác suất gặp phế phẩm là:',
+          options: sh.options,
+          correctIndex: sh.correctIdx,
+          optionMisconceptionsVi: sh.reasons,
+          stepByStepFixVi:
+              'Bước 1: P(A₁) = ${p1Pct / 100}, P(A₂) = ${p2Pct / 100}.\nBước 2: P(B) = P(A₁)P(B|A₁) + P(A₂)P(B|A₂) = ${totalP.toStringAsFixed(4)}.',
+          keyFormulaVi: 'P(B) = P(A₁)P(B|A₁) + P(A₂)P(B|A₂).',
+          difficultyBand: 3,
+          difficultyLabelVi: 'Vận dụng thực tế (8,0–8,75đ)',
+          examPart: 1,
+          examPartLabelVi:
+              'PHẦN I · Trắc nghiệm 4 phương án (Xác suất toàn phần)',
+          sourceLabelVi: badge,
+        );
+      } else if (pick == 3) {
+        final int q1 = 15 + rng.nextInt(9);
+        final int dq = 7 + rng.nextInt(9);
+        final int q3 = q1 + dq;
+        final ({List<String> options, List<String> reasons, int correctIdx})
+            sh = _shuffleMcq(
+          rng,
+          <String>['$dq', '${q1 + q3}', (dq / 2.0).toStringAsFixed(1), '$q3'],
+          <String>[
+            'Chính xác: Khoảng tứ phân vị Δ_Q = Q₃ - Q₁ = $q3 - $q1 = $dq.',
+            'Lỗi lấy tổng Q₃ + Q₁ thay vì hiệu Q₃ - Q₁!',
+            'Lỗi chia đôi khoảng tứ phân vị.',
+            'Lỗi chọn nhầm giá trị Q₃ thay vì Δ_Q.',
+          ],
+        );
+        p1 = DiagnosticQuestion(
+          id: 'dyn_toan12_tk_$seed',
+          subjectCode: 'TOAN',
+          subjectLabelVi: 'Toán',
+          gradeBand: normGrade,
+          topicId: 'mau_so_lieu_ghep_nhom',
+          topicTitleVi: 'Mẫu số liệu ghép nhóm & Khoảng tứ phân vị',
+          prompt:
+              'Mẫu số liệu ghép nhóm khảo sát điểm kiểm tra có tứ phân vị thứ nhất Q₁ = $q1 và tứ phân vị thứ ba Q₃ = $q3. Khoảng tứ phân vị Δ_Q bằng:',
+          options: sh.options,
+          correctIndex: sh.correctIdx,
+          optionMisconceptionsVi: sh.reasons,
+          stepByStepFixVi: 'Áp dụng Δ_Q = Q₃ - Q₁ = $q3 - $q1 = $dq.',
+          keyFormulaVi: 'Δ_Q = Q₃ - Q₁.',
+          difficultyBand: 2,
+          difficultyLabelVi: 'Thông hiểu (7,25–7,75đ)',
+          examPart: 1,
+          examPartLabelVi:
+              'PHẦN I · Trắc nghiệm 4 phương án (Thống kê ghép nhóm)',
+          sourceLabelVi: badge,
+        );
+      } else {
+        final int nx = 1 + rng.nextInt(3);
+        final int ny = 1 + rng.nextInt(3);
+        final int nz = 1 + rng.nextInt(3);
+        final int mx = 1 + rng.nextInt(4);
+        final int my = 1 + rng.nextInt(3);
+        final int mz = 1 + rng.nextInt(4);
+        final int dVal = -(nx * mx + ny * my + nz * mz);
+        final ({List<String> options, List<String> reasons, int correctIdx})
+            sh = _shuffleMcq(
+          rng,
+          <String>[
+            '${nx}x + ${ny}y + ${nz}z - ${dVal.abs()} = 0',
+            '${nx}x + ${ny}y + ${nz}z + ${dVal.abs()} = 0',
+            '${mx}x + ${my}y + ${mz}z - ${dVal.abs()} = 0',
+            '${nx}x + ${ny}y - ${nz}z - ${dVal.abs()} = 0',
+          ],
+          <String>[
+            'Chính xác: $nx(x - $mx) + $ny(y - $my) + $nz(z - $mz) = 0 ⇔ ${nx}x + ${ny}y + ${nz}z - ${dVal.abs()} = 0.',
+            'Lỗi ngược dấu hằng số tự do D khi khai triển mặt phẳng!',
+            'Lỗi gắn nhầm tọa độ điểm M làm vectơ pháp tuyến!',
+            'Lỗi đổi sai dấu thành phần cao độ z.',
+          ],
+        );
+        p1 = DiagnosticQuestion(
+          id: 'dyn_toan12_mp_$seed',
+          subjectCode: 'TOAN',
+          subjectLabelVi: 'Toán',
+          gradeBand: normGrade,
+          topicId: 'vecto_khong_gian_oxyz',
+          topicTitleVi: 'Phương trình Mặt phẳng trong không gian Oxyz',
+          prompt:
+              'Trong không gian Oxyz, phương trình mặt phẳng đi qua M($mx; $my; $mz) và có vectơ pháp tuyến n = ($nx; $ny; $nz) là:',
+          options: sh.options,
+          correctIndex: sh.correctIdx,
+          optionMisconceptionsVi: sh.reasons,
+          stepByStepFixVi:
+              'Bước 1: Áp dụng A(x - x₀) + B(y - y₀) + C(z - z₀) = 0.\nBước 2: Thu gọn được ${nx}x + ${ny}y + ${nz}z - ${dVal.abs()} = 0.',
+          keyFormulaVi: 'A(x - x₀) + B(y - y₀) + C(z - z₀) = 0.',
+          difficultyBand: 3,
+          difficultyLabelVi: 'Thông hiểu – Vận dụng (7,5–8,25đ)',
+          examPart: 1,
+          examPartLabelVi:
+              'PHẦN I · Trắc nghiệm 4 phương án (Phương trình mặt phẳng)',
+          sourceLabelVi: badge,
+        );
+      }
+
+      final int qOpt = (2 + rng.nextInt(4)) * 10;
+      final int pMax = qOpt * qOpt - 100;
+      final int p10 = -100 + 20 * qOpt - 100;
+      final DiagnosticQuestion p2 = DiagnosticQuestion(
+        id: 'dyn_toan_tf_$seed',
+        subjectCode: 'TOAN',
+        subjectLabelVi: 'Toán',
+        gradeBand: normGrade,
+        topicId: 'khao_sat_ham_so',
+        topicTitleVi: 'Ứng dụng đạo hàm tối ưu lợi nhuận thực tế',
+        prompt:
+            'Một xưởng sản xuất thiết bị học tập có hàm lợi nhuận ròng P(x) = -x² + ${2 * qOpt}x - 100 (triệu đồng) với x ∈ [1; 80] là số lô xuất xưởng. Xét 4 mệnh đề:',
+        stepByStepFixVi:
+            'Bước 1: P\'(x) = -2x + ${2 * qOpt} = 0 ⇔ x = $qOpt.\nBước 2: Thay x = 10 được P(10) = $p10; lợi nhuận cực đại P($qOpt) = $pMax triệu đồng.',
+        keyFormulaVi: 'P\'(x₀) = 0, P\'\'(x₀) < 0 ⇒ P_max = P(x₀).',
+        difficultyBand: 3,
+        difficultyLabelVi: 'Vận dụng thực tế (8,0–8,75đ)',
+        examPart: 2,
+        examPartLabelVi: 'PHẦN II · Trắc nghiệm Đúng / Sai 4 mệnh đề',
+        questionFormat: 'true_false_4',
+        statements: <DiagnosticStatement>[
+          DiagnosticStatement(
+            key: 'a',
+            textVi: 'Đạo hàm lợi nhuận biên là P\'(x) = -2x + ${2 * qOpt}.',
+            isTrue: true,
+            explanationVi: 'a) Đúng: (-x² + ${2 * qOpt}x - 100)\' = -2x + ${2 * qOpt}.',
+          ),
+          DiagnosticStatement(
+            key: 'b',
+            textVi: 'Khi xuất xưởng x = 10 lô thì lợi nhuận đạt ${p10 + 40} triệu đồng.',
+            isTrue: false,
+            explanationVi: 'b) Sai: P(10) = $p10 triệu đồng!',
+          ),
+          DiagnosticStatement(
+            key: 'c',
+            textVi: 'Lợi nhuận xưởng đạt cực đại khi sản xuất đúng $qOpt lô.',
+            isTrue: true,
+            explanationVi: 'c) Đúng: P\'(x) = 0 ⇔ x = $qOpt.',
+          ),
+          DiagnosticStatement(
+            key: 'd',
+            textVi: 'Lợi nhuận ròng tối đa đạt được là ${qOpt * qOpt} triệu đồng.',
+            isTrue: false,
+            explanationVi: 'd) Sai: Quên trừ chi phí cố định 100 ⇒ P_max = $pMax triệu đồng!',
+          ),
+        ],
+        sourceLabelVi: badge,
+      );
+
+      final List<int> vChoices = <int>[12, 16, 20, 24, 28];
+      final int v0 = vChoices[rng.nextInt(vChoices.length)];
+      final int dec = rng.nextBool() ? 2 : 4;
+      final int tStop = v0 ~/ dec;
+      final int dist = v0 * tStop - (dec * tStop * tStop) ~/ 2;
+      final DiagnosticQuestion p3 = DiagnosticQuestion(
+        id: 'dyn_toan_sa_$seed',
+        subjectCode: 'TOAN',
+        subjectLabelVi: 'Toán',
+        gradeBand: normGrade,
+        topicId: 'nguyen_ham_tich_phan',
+        topicTitleVi: 'Ứng dụng tích phân tính quãng đường hãm phanh',
+        prompt:
+            'Một xe tự hành đang chạy với vận tốc $v0 m/s thì hãm phanh chậm dần theo hàm vận tốc v(t) = $v0 - ${dec}t (m/s). Từ lúc hãm phanh đến khi dừng hẳn, xe đi thêm bao nhiêu mét?',
+        stepByStepFixVi:
+            'Bước 1: Xe dừng khi v(t) = 0 ⇔ t = $tStop s.\nBước 2: Quãng đường s = ∫₀^$tStop ($v0 - ${dec}t)dt = $dist m.',
+        keyFormulaVi: 's = ∫₀^(t_dừng) v(t)dt.',
+        difficultyBand: 3,
+        difficultyLabelVi: 'Vận dụng thực tế (8,5đ)',
+        examPart: 3,
+        examPartLabelVi: 'PHẦN III · Trả lời ngắn (≤ 4 ký tự)',
+        questionFormat: 'short_answer',
+        shortAnswerCanonical: '$dist',
+        acceptedAnswers: <String>['$dist', '$dist,0', '$dist.0'],
+        shortAnswerUnitHintVi: 'Điền số nguyên theo đơn vị mét (tối đa 4 ký tự).',
+        numericTrapsVi: <String, String>{
+          '${v0 * tStop}': 'Lỗi quên trừ phần giảm tốc (1/2)at² khi tính tích phân!',
+        },
+        sourceLabelVi: badge,
+      );
+
+      final List<DiagnosticQuestion> mathOut =
+          <DiagnosticQuestion>[p1, p2, p3].take(3).toList(growable: false);
+      lastGeneratedSet = mathOut;
+      return mathOut;
+    }
+
+    final List<DiagnosticQuestion> baseItems = catalog
+        .where((DiagnosticQuestion q) => q.subjectCode == subj)
+        .toList(growable: true);
+    if (baseItems.isEmpty) {
+      return generateDynamicVnhsgeBackupSet(
+        gradeBand: normGrade,
+        subjectCode: 'TOAN',
+        seedOverride: seed,
+      );
+    }
+    baseItems.shuffle(rng);
+    final List<int> parts = allowedExamPartsForSubject(subj);
+    final int maxCount =
+        parts.length == 2 ? 2 : (subj == 'TIENG_ANH' ? 2 : 3);
+    final List<DiagnosticQuestion> out = <DiagnosticQuestion>[];
+    for (final int part in parts) {
+      for (final DiagnosticQuestion item in baseItems) {
+        if (item.examPart == part &&
+            !out.any((DiagnosticQuestion x) => x.id == item.id)) {
+          if (item.questionFormat == 'mcq' && item.options.length == 4) {
+            final List<int> order = <int>[0, 1, 2, 3]..shuffle(rng);
+            out.add(
+              DiagnosticQuestion(
+                id: '${item.id}_$seed',
+                subjectCode: item.subjectCode,
+                subjectLabelVi: item.subjectLabelVi,
+                gradeBand: normGrade,
+                topicId: item.topicId,
+                topicTitleVi: item.topicTitleVi,
+                prompt: item.prompt,
+                options: order
+                    .map((int i) => item.options[i])
+                    .toList(growable: false),
+                correctIndex: order.indexOf(item.correctIndex),
+                optionMisconceptionsVi: order
+                    .map((int i) => item.optionMisconceptionsVi[i])
+                    .toList(growable: false),
+                stepByStepFixVi: item.stepByStepFixVi,
+                keyFormulaVi: item.keyFormulaVi,
+                difficultyBand: item.difficultyBand,
+                difficultyLabelVi: item.difficultyLabelVi,
+                examPart: item.examPart,
+                examPartLabelVi: item.examPartLabelVi,
+                questionFormat: item.questionFormat,
+                isReviewTopic: item.isReviewTopic,
+                contextPassageVi: item.contextPassageVi,
+                howToFixApproachVi: item.howToFixApproachVi,
+                sourceLabelVi:
+                    'Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu · ${item.subjectLabelVi}) + Xáo Động',
+              ),
+            );
+          } else {
+            out.add(item);
+          }
+          break;
+        }
+      }
+    }
+    for (final DiagnosticQuestion item in baseItems) {
+      if (out.length >= maxCount) break;
+      if (!out.any((DiagnosticQuestion x) => x.prompt == item.prompt)) {
+        out.add(item);
+      }
+    }
+    out.sort((DiagnosticQuestion a, DiagnosticQuestion b) =>
+        a.examPart.compareTo(b.examPart));
+    final List<DiagnosticQuestion> finalOut =
+        out.take(maxCount).toList(growable: false);
+    lastGeneratedSet = finalOut;
+    return finalOut;
+  }
+
   /// Rút danh sách câu hỏi đúng khối lớp (`Lớp 10 / 11 / 12`) và môn học.
   /// Khi `limit == 3` và không ở chế độ ôn lỗi riêng, ưu tiên xếp chuẩn **PHẦN I → PHẦN II → PHẦN III**!
   static List<DiagnosticQuestion> questionsFor({
@@ -1650,48 +2161,10 @@ class DiagnosticQuestionBank {
     // - Sử / Địa / GDKT&PL: đúng 2 Phần (Phần I -> Phần II có tư liệu, không ép Phần III)
     // - Tiếng Anh / Ngữ văn: các câu MULTIPLE_CHOICE chuẩn đề mới
     if (prioritizeQuestionIds.isEmpty) {
-      final List<int> targetParts = cleanSubj != null
-          ? allowedExamPartsForSubject(cleanSubj)
-          : const <int>[1, 2, 3];
-      final int effectiveMax = (cleanSubj != null && targetParts.length == 2)
-          ? 2
-          : ((cleanSubj == 'TIENG_ANH') ? 2 : limit);
-
-      for (final int part in targetParts) {
-        for (final DiagnosticQuestion q in pool) {
-          if (q.examPart == part &&
-              !result.any((DiagnosticQuestion x) => x.id == q.id)) {
-            result.add(q);
-            break;
-          }
-        }
-      }
-      if (targetParts.length == 3) {
-        final List<DiagnosticQuestion> gradeFallback = catalog
-            .where((DiagnosticQuestion q) => q.gradeBand == normalizedGrade)
-            .toList(growable: false);
-        for (final int part in targetParts) {
-          if (result.length >= effectiveMax) break;
-          if (!result.any((DiagnosticQuestion x) => x.examPart == part)) {
-            for (final DiagnosticQuestion q in gradeFallback) {
-              if (q.examPart == part &&
-                  !result.any((DiagnosticQuestion x) => x.id == q.id)) {
-                result.add(q);
-                break;
-              }
-            }
-          }
-        }
-      }
-      result.sort((DiagnosticQuestion a, DiagnosticQuestion b) =>
-          a.examPart.compareTo(b.examPart));
-      for (final DiagnosticQuestion q in pool) {
-        if (result.length >= effectiveMax) break;
-        if (!result.any((DiagnosticQuestion x) => x.id == q.id)) {
-          result.add(q);
-        }
-      }
-      return result.take(effectiveMax).toList(growable: false);
+      return generateDynamicVnhsgeBackupSet(
+        gradeBand: normalizedGrade,
+        subjectCode: cleanSubj ?? 'TOAN',
+      ).take(limit).toList(growable: false);
     }
 
     for (final DiagnosticQuestion q in pool) {

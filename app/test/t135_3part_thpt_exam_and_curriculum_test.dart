@@ -68,14 +68,19 @@ void main() {
       expect(eval3.scorePoints, 0.5);
       expect(eval3.misconceptionVi, contains('d) Sai'));
 
-      // Kiểm tra Phần III chấp nhận dấu phẩy/chấm và phát hiện bẫy tâm tỉ cự
+      // Kiểm tra Phần III chấp nhận dấu phẩy/chấm và phát hiện bẫy sai số học
       final DiagnosticQuestion p3 = exam12[2];
+      final String trapInput = p3.numericTrapsVi.keys.isNotEmpty
+          ? p3.numericTrapsVi.keys.first
+          : '9999';
       final DiagnosticEvaluation trapEval =
-          DiagnosticQuestionBank.evaluateShortAnswer(p3, '8');
+          DiagnosticQuestionBank.evaluateShortAnswer(p3, trapInput);
       expect(trapEval.isCorrect, isFalse);
-      expect(trapEval.misconceptionVi, contains('tâm tỉ cự'));
       expect(
-        DiagnosticQuestionBank.evaluateShortAnswer(p3, '18,0').isCorrect,
+        DiagnosticQuestionBank.evaluateShortAnswer(
+          p3,
+          '${p3.shortAnswerCanonical},0',
+        ).isCorrect,
         isTrue,
       );
     },
@@ -130,12 +135,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // --- PHẦN I: Trắc nghiệm 4 phương án (Oxyz Hình hộp) ---
+      // --- PHẦN I: Trắc nghiệm 4 phương án (Sinh động đa chuyên đề) ---
       expect(find.textContaining('PHẦN I'), findsWidgets);
+      final List<DiagnosticQuestion> activeExam =
+          DiagnosticQuestionBank.lastGeneratedSet;
+      final int rightOptIdx = activeExam.first.correctIndex;
       await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('diagnostic-option-0')),
+        find.byKey(ValueKey<String>('diagnostic-option-$rightOptIdx')),
       );
-      await tester.tap(find.byKey(const ValueKey<String>('diagnostic-option-0')));
+      await tester.tap(
+        find.byKey(ValueKey<String>('diagnostic-option-$rightOptIdx')),
+      );
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey<String>('diagnostic-correct-card')),
@@ -206,7 +216,7 @@ void main() {
       );
       await tester.enterText(
         find.byKey(const ValueKey<String>('diagnostic-short-input')),
-        '18',
+        activeExam[2].shortAnswerCanonical,
       );
       await tester.pumpAndSettle();
 

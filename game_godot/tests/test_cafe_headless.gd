@@ -109,16 +109,57 @@ func _run_suite() -> void:
 		return
 	game.call("_close_all_modals")
 
-	# 4. Vào Phòng Tập Trung -> hiện Đồng hồ Pixel trên bàn + Bảng 3 bước rõ ràng
+	# 4. Kiểm tra Sảnh Quán gọn thoáng vs Phòng Solo 1 Mình (0 remote peers + Học Ngắt Quãng 25p/5p vs Học Chuyên Sâu 45-90p)
+	if game.get("desk_clock_sprite") != null or (game.get("spawned_npcs") as Array).size() > 2:
+		printerr("FAIL: Cafe Lobby (cafe-main) must be decluttered (no burn-clock desk or excess NPCs)")
+		get_tree().quit(1)
+		return
+
+	# Giả lập có người chơi khác đang ở solo-study-room -> khi ta vào Phòng Solo vẫn phải ẩn sạch 100% (0 spawned_peers)!
+	(state_node.get("remote_peers") as Dictionary)["stranger_01"] = {
+		"peerId": "stranger_01",
+		"alias": "Người lạ",
+		"heroId": "gia-huy",
+		"gradeLevel": "Lớp 12",
+		"zone": "solo-study-room",
+		"x": 620,
+		"y": 460,
+	}
 	game.call("switch_zone", "solo-study-room")
 	await get_tree().process_frame
 	var focus_panel: PanelContainer = game.get("focus_room_panel") as PanelContainer
 	var desk_clk: AnimatedSprite2D = game.get("desk_clock_sprite") as AnimatedSprite2D
 	if focus_panel == null or not focus_panel.visible or desk_clk == null or desk_clk.scale.x < 0.8 or desk_clk.z_index < 1:
-		printerr("FAIL: Focus room did not display large Pixel Clock and 3-step panel")
+		printerr("FAIL: Focus room did not display large Pixel Clock and Solo study panel")
 		get_tree().quit(1)
 		return
-	state_node.call("start_burn_clock", 25, "pomodoro_rose", "TOAN", "Ôn Vectơ Oxyz")
+	if not (game.get("spawned_peers") as Dictionary).is_empty() or (game.get("chat_bar") as Control).visible:
+		printerr("FAIL: Solo Study Room must strictly isolate 1 player (0 remote peers, chat_bar hidden)")
+		get_tree().quit(1)
+		return
+	(state_node.get("remote_peers") as Dictionary).clear()
+
+	# Kiểm tra chuyển đổi Học Ngắt Quãng (25p học / 5p nghỉ) & Học Chuyên Sâu (45-90p khóa chuyên đề)
+	state_node.call("start_pomodoro_break_5m")
+	if str(state_node.get("pomodoro_phase")) != "BREAK" or int(state_node.get("burn_remaining_seconds")) != 300:
+		printerr("FAIL: Spaced Pomodoro 5m break did not set BREAK phase with 300s")
+		get_tree().quit(1)
+		return
+	state_node.call("set_solo_study_mode", "deep_work")
+	state_node.set("deep_focus_topic_id", "xac_suat_co_dieu_kien")
+	var deep_qset: Array = state_node.call("get_questions_for_subject", "TOAN", 3)
+	if str(deep_qset[0].get("topic_id", "")) != "xac_suat_co_dieu_kien":
+		printerr("FAIL: Deep Work mode did not lock generated Part I question to chosen deep_focus_topic_id")
+		get_tree().quit(1)
+		return
+	state_node.call("set_solo_study_mode", "spaced_pomodoro")
+	var dyn_set_1: Array = state_node.call("get_questions_for_subject", "TOAN", 3)
+	var dyn_set_2: Array = state_node.call("get_questions_for_subject", "TOAN", 3)
+	if str(dyn_set_1[0].get("q", "")) == str(dyn_set_2[0].get("q", "")) or not str(dyn_set_1[0].get("source_label", "")).contains("VNHSGE"):
+		printerr("FAIL: Consecutive Math question sets must rotate topics/parameters dynamically with VNHSGE provenance")
+		get_tree().quit(1)
+		return
+	state_node.call("start_burn_clock", 25, "pomodoro_rose", "TOAN", "Pomodoro Toán")
 
 	# 5. Kiểm tra Đề Chuẩn THPT đủ 3 Phần rõ chữ (PHẦN I -> PHẦN II Đúng/Sai a,b,c,d -> PHẦN III Trả lời ngắn)
 	var coins_before: int = int(state_node.get("coins"))
@@ -129,7 +170,9 @@ func _run_suite() -> void:
 		printerr("FAIL: Quiz Part I header missing")
 		get_tree().quit(1)
 		return
-	game.call("_submit_diagnostic_choice", 1) # Chọn phương án nhiễu B ở Phần I
+	var active_qset: Array = game.get("_quiz_set") as Array
+	var wrong_p1_idx: int = (int(active_qset[0].get("correct", 0)) + 1) % 4
+	game.call("_submit_diagnostic_choice", wrong_p1_idx)
 	var diag_lbl: Label = game.get("_lbl_quiz_diag") as Label
 	if not diag_lbl.text.contains("PHÁT HIỆN CHỖ NHẦM"):
 		printerr("FAIL: Wrong option in Part I did not show misconception diagnosis: %s" % diag_lbl.text)
@@ -152,15 +195,16 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
-	# Sang PHẦN III: Trả lời ngắn (tự điền đáp số 18)
+	# Sang PHẦN III: Trả lời ngắn (điền đáp số chuẩn của bài động vừa sinh)
 	game.call("_advance_diagnostic_quiz")
 	if not part_badge.text.contains("PHẦN III") or not (game.get("_quiz_short_box") as Control).visible:
 		printerr("FAIL: Quiz Part III Short Answer UI did not appear")
 		get_tree().quit(1)
 		return
-	game.call("_submit_diagnostic_short_answer", "18")
+	var expected_sa: String = str(active_qset[2].get("answer", "18"))
+	game.call("_submit_diagnostic_short_answer", expected_sa)
 	if not diag_lbl.text.contains("0,50 / 0,50 điểm"):
-		printerr("FAIL: Part III Short Answer '18' did not evaluate as correct: %s" % diag_lbl.text)
+		printerr("FAIL: Part III Short Answer '%s' did not evaluate as correct: %s" % [expected_sa, diag_lbl.text])
 		get_tree().quit(1)
 		return
 	game.call("_advance_diagnostic_quiz")
@@ -311,7 +355,8 @@ func _run_suite() -> void:
 	# Kiểm tra Trả lời ĐÚNG ngay tại Thanh Đáy -> Lao lên chém CRIT + Tia Sáng Tổ Đội + Phá Chiêu Boss
 	var boss_hp_init: int = int(state_node.get("raid_boss_hp"))
 	vfx_stage.set("aoe_active", true)
-	game.call("_submit_live_dock_mcq", 0)
+	var raid_q0_correct: int = int((game.get("_quiz_set") as Array)[0].get("correct", 0))
+	game.call("_submit_live_dock_mcq", raid_q0_correct)
 	if int(state_node.get("raid_boss_hp")) >= boss_hp_init or int(state_node.get("raid_party_combo")) != 1 or bool(vfx_stage.get("aoe_active")):
 		printerr("FAIL: Correct answer in bottom dock must deal Crit damage, increment Combo, and interrupt Boss AoE")
 		get_tree().quit(1)

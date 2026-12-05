@@ -3396,6 +3396,55 @@ def create_v1_router(
             'isFallback': result.is_fallback,
         }
 
+    @router.post('/cafe/npc/ask-guest')
+    async def ask_cafe_npc_guest_endpoint(
+        payload: CafeNpcAskRequest,
+        settings: Settings = Depends(get_settings),
+    ) -> dict[str, Any]:
+        npc = get_cafe_npc(payload.npc_id)
+        if npc is None:
+            raise _api_error(
+                404,
+                'CAFE_NPC_NOT_FOUND',
+                f'Không tìm thấy NPC Quán Cafe "{payload.npc_id}".',
+            )
+        gemini = _get_gemini(settings)
+        grade_level = (payload.grade_level or 'Lớp 12').strip()
+        clipped_turns = [t.model_dump(by_alias=True) for t in payload.recent_turns[-3:]]
+        ctx_dict = payload.player_context.model_dump(by_alias=True) if payload.player_context else {}
+        persona_ctx = PlayerPersonaContext.from_dict(ctx_dict)
+        ctx_meta = build_contextual_opening_line(npc.npc_id, persona_ctx)
+
+        result = await gemini.ask_cafe_npc(
+            npc=npc,
+            grade_level=grade_level,
+            subject_code=payload.subject_code,
+            question_text=payload.question_text,
+            recent_turns=clipped_turns,
+            image_base64=payload.image_base64,
+            player_context=persona_ctx,
+        )
+        return {
+            'npcId': result.npc_id,
+            'npcName': result.npc_name,
+            'subjectCode': result.subject_code,
+            'personaArchetype': ctx_meta['archetype'],
+            'personaArchetypeLabelVi': ctx_meta['archetypeLabelVi'],
+            'contextState': ctx_meta['contextState'],
+            'replyTextVi': result.reply_text_vi,
+            'replyVi': result.reply_text_vi,
+            'vietsubLines': result.vietsub_lines,
+            'followUpHintVi': result.follow_up_hint_vi,
+            'expression': result.expression,
+            'gesture': result.gesture,
+            'voiceProfile': npc.to_public_dict()['voiceProfile'],
+            'signatureChime': npc.signature_chime,
+            'audioWavBase64': None,
+            'ttsModel': None,
+            'modelVersion': result.model_version,
+            'isFallback': result.is_fallback,
+        }
+
     @router.post('/cafe/npc/persona-greeting')
     def post_cafe_npc_persona_greeting(
         payload: PersonaGreetingRequest,
@@ -3865,6 +3914,10 @@ def create_v1_router(
                     'roundingRuleVi', ''
                 ),
             },
+            'generationSource': q_doc.get('generationSource', 'verified_qd764_bank'),
+            'modelVersion': q_doc.get('modelVersion', ''),
+            'sourceLabelVi': q_doc.get('sourceLabelVi', ''),
+            'referenceTemplateIds': q_doc.get('referenceTemplateIds', []),
             'status': q_doc.get('status', 'ACTIVE'),
         }
         if include_solution:
@@ -3942,6 +3995,47 @@ def create_v1_router(
         sanitized_questions = [
             _sanitize_generated_question_for_client(
                 q, include_solution=payload.include_solution_for_practice
+            )
+            for q in bundle['questions']
+        ]
+        data = {**bundle, 'questions': sanitized_questions}
+        return {'success': True, 'data': data, **data}
+
+    @router.post('/exams/generate-practice')
+    def post_exams_generate_practice_public(
+        payload: ExamGenerateRequest,
+        authorization: str | None = Header(default=None),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        clean_subj = canonical_subject_code(payload.subject_code)
+        resolved_uid: str | None = None
+        if authorization and authorization.startswith('Bearer '):
+            try:
+                from app.auth.verify_token import resolve_or_create_user, verify_bearer_token
+
+                auth_sub = verify_bearer_token(authorization, settings)
+                resolved_uid = resolve_or_create_user(db, auth_sub).id
+            except Exception:
+                resolved_uid = None
+
+        bundle = generate_exam_or_practice_set(
+            store,
+            subject=clean_subj,
+            grade=payload.grade_level or 'Lớp 12',
+            topic=payload.topic_id or None,
+            force_review_studied=payload.force_review_studied,
+            prefer_live_gemini=payload.prefer_live_gemini,
+            user_id=resolved_uid,
+            player_level=payload.player_level,
+            boss_level=payload.boss_level,
+            weak_topics=list(payload.weak_topics),
+            settings=settings,
+        )
+        sanitized_questions = [
+            _sanitize_generated_question_for_client(
+                q, include_solution=True
             )
             for q in bundle['questions']
         ]

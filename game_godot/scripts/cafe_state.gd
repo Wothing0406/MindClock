@@ -15,6 +15,7 @@ signal chat_bubble_received(peer_id: String, alias: String, text_vi: String)
 signal voice_signal_received(from_peer_id: String, speaking_level: float)
 signal speech_recognized(question_vi: String)
 signal host_zone_synced(target_zone: String)
+signal native_http_completed(req_id: String, status_code: int, body_str: String)
 
 const SUBJECT_NAMES_VI: Dictionary = {
 	"TOAN": "Toán",
@@ -647,6 +648,38 @@ var team_omega_members: Array[Dictionary] = []
 var team_pvp_winner: String = ""
 var team_pvp_last_reward_vi: String = ""
 
+# --- T140: Phòng Solo 1 Mình (Học Ngắt Quãng Pomodoro 25p/5p vs Học Chuyên Sâu Deep Work 45/60/90p) & Kho Động VNHSGE ---
+var solo_study_mode: String = "spaced_pomodoro" # spaced_pomodoro | deep_work
+var pomodoro_phase: String = "FOCUS" # FOCUS | BREAK
+var pomodoro_cycle: int = 1
+var deep_focus_topic_id: String = "nguyen_ham_tich_phan"
+var _dyn_exam_serial: int = 0
+var _js_native_http_ref: Variant = null
+
+const DEEP_WORK_TOPICS_BY_SUBJECT: Dictionary = {
+	"TOAN": [
+		{"id": "nguyen_ham_tich_phan", "label": "Nguyên hàm – Tích phân"},
+		{"id": "khao_sat_ham_so", "label": "Đạo hàm & Cực trị"},
+		{"id": "xac_suat_co_dieu_kien", "label": "Xác suất & Bayes"},
+		{"id": "mau_so_lieu_ghep_nhom", "label": "Thống kê ghép nhóm"},
+		{"id": "vecto_khong_gian_oxyz", "label": "Mặt phẳng & Oxyz"},
+	],
+	"VAT_LY": [
+		{"id": "vat_ly_nhiet", "label": "Vật lí nhiệt"},
+		{"id": "khi_ly_tuong", "label": "Khí lý tưởng"},
+		{"id": "tu_truong_cam_ung", "label": "Cảm ứng điện từ"},
+	],
+	"HOA_HOC": [
+		{"id": "este_lipid", "label": "Ester – Lipid"},
+		{"id": "carbohydrate", "label": "Carbohydrate"},
+		{"id": "dien_hoa_kim_loai", "label": "Pin điện & Điện phân"},
+	],
+	"TIENG_ANH": [
+		{"id": "grammar_inversion", "label": "Đảo ngữ & Phân từ"},
+		{"id": "leaflet_cloze", "label": "Leaflet Cloze QĐ 764"},
+	],
+}
+
 
 static func subject_label_vi(code: String) -> String:
 	var clean: String = code.strip_edges().to_upper()
@@ -979,15 +1012,280 @@ func evaluate_short_answer(q_item: Dictionary, raw_text: String) -> Dictionary:
 	}
 
 
+func _shuffle_mcq_dict(rng: RandomNumberGenerator, opts: Array[String], errs: Array[String], orig_correct: int = 0) -> Dictionary:
+	var order: Array[int] = [0, 1, 2, 3]
+	for i in range(3, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: int = order[i]
+		order[i] = order[j]
+		order[j] = tmp
+	var new_opts: Array[String] = []
+	var new_errs: Array[String] = []
+	var new_c: int = 0
+	for pos in range(4):
+		var oi: int = order[pos]
+		new_opts.append(opts[oi])
+		new_errs.append(errs[oi])
+		if oi == orig_correct:
+			new_c = pos
+	return {"options": new_opts, "errors": new_errs, "correct": new_c}
+
+
 func get_questions_for_subject(subject_code: String, count: int = 3) -> Array[Dictionary]:
 	var clean: String = subject_code.strip_edges().to_upper()
+	_dyn_exam_serial += 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(Time.get_ticks_usec()) ^ (_dyn_exam_serial * 7919) ^ clean.hash()
+
+	# 1. Môn TOÁN: Bộ Sinh Đề Đa Chuyên Đề Động dựa trên Khuôn Mẫu VNHSGE (2.550 mẫu Toán) — xóa bỏ khóa cứng ở mỗi Vectơ Oxyz!
+	if clean == "TOAN":
+		var bp_src: String = "Kho Backup Khuôn Mẫu VNHSGE (2.550 mẫu Toán THPT · #%d) + Bộ Giải Động" % (_dyn_exam_serial + 100)
+		var topics_order: Array[String] = [
+			"nguyen_ham_tich_phan",
+			"khao_sat_ham_so",
+			"xac_suat_co_dieu_kien",
+			"mau_so_lieu_ghep_nhom",
+			"vecto_khong_gian_oxyz",
+		]
+		var chosen_t: String = deep_focus_topic_id if (current_zone == "solo-study-room" and solo_study_mode == "deep_work" and topics_order.has(deep_focus_topic_id)) else topics_order[(_dyn_exam_serial - 1) % topics_order.size()]
+		var mode_tag: String = "Chuyên sâu 8,0–9,5đ" if (current_zone == "solo-study-room" and solo_study_mode == "deep_work") else "Ôn đa chương"
+
+		var p1: Dictionary = {}
+		if chosen_t == "nguyen_ham_tich_phan":
+			var a_c: int = [3, 6, 9, 12][rng.randi_range(0, 3)]
+			var b_c: int = [2, 4, 6, 8][rng.randi_range(0, 3)]
+			var f0: int = rng.randi_range(1, 7)
+			var xe: int = rng.randi_range(1, 3)
+			var ans: int = int(a_c / 3) * (xe * xe * xe) - int(b_c / 2) * (xe * xe) + f0
+			var sh: Dictionary = _shuffle_mcq_dict(
+				rng,
+				[str(ans), str(a_c * xe * xe * xe - b_c * xe * xe + f0), str(int(a_c / 3) * xe * xe * xe + int(b_c / 2) * xe * xe + f0), str(ans - f0)],
+				[
+					"PHÁT HIỆN ĐÚNG: F(x) = %dx³ - %dx² + %d => F(%d) = %d." % [int(a_c / 3), int(b_c / 2), f0, xe, ans],
+					"PHÁT HIỆN CHỖ NHẦM: Quên chia số mũ mới khi lấy nguyên hàm của x² và x!",
+					"PHÁT HIỆN CHỖ NHẦM: Đổi nhầm dấu trừ thành dấu cộng ở hạng tử bậc hai!",
+					"PHÁT HIỆN CHỖ NHẦM: Bỏ quên hằng số tích phân C = F(0) = %d!" % f0,
+				]
+			)
+			p1 = {
+				"id": "dyn_toan_int_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 1,
+				"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Nguyên hàm)" % mode_tag,
+				"format": "mcq",
+				"topic_id": "nguyen_ham_tich_phan",
+				"topic_title": "Nguyên hàm – Tích phân & Giá trị biên (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Biết F(x) là một nguyên hàm của hàm số f(x) = %dx² - %dx trên ℝ thỏa mãn F(0) = %d. Giá trị của F(%d) bằng:" % [a_c, b_c, f0, xe],
+				"options": sh["options"],
+				"correct": sh["correct"],
+				"errors": sh["errors"],
+				"fix": "Bước 1: F(x) = %dx³ - %dx² + C. Bước 2: F(0) = %d => C = %d => F(%d) = %d." % [int(a_c / 3), int(b_c / 2), f0, f0, xe, ans],
+			}
+		elif chosen_t == "khao_sat_ham_so":
+			var mr: int = rng.randi_range(2, 5)
+			var cv: int = rng.randi_range(1, 6)
+			var x_ct: int = 2 * mr
+			var y_ct: int = (x_ct * x_ct * x_ct) - 3 * mr * (x_ct * x_ct) + cv
+			var sh2: Dictionary = _shuffle_mcq_dict(
+				rng,
+				[str(y_ct), str(cv), str(x_ct), str(-y_ct)],
+				[
+					"PHÁT HIỆN ĐÚNG: y' = 3x² - %dx = 0 => x_CT = %d => y_CT = %d." % [6 * mr, x_ct, y_ct],
+					"PHÁT HIỆN CHỖ NHẦM: Nhầm giá trị CỰC ĐẠI y(0) = %d thành giá trị cực tiểu!" % cv,
+					"PHÁT HIỆN CHỖ NHẦM: Nhầm ĐIỂM cực tiểu x = %d với GIÁ TRỊ cực tiểu y_CT = %d!" % [x_ct, y_ct],
+					"PHÁT HIỆN CHỖ NHẦM: Đổi sai dấu khi thay x_CT vào hàm bậc ba!",
+				]
+			)
+			p1 = {
+				"id": "dyn_toan_ks_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 1,
+				"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Khảo sát hàm số)" % mode_tag,
+				"format": "mcq",
+				"topic_id": "khao_sat_ham_so",
+				"topic_title": "Ứng dụng đạo hàm & Cực trị hàm số (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Giá trị cực tiểu y_CT của hàm số y = x³ - %dx² + %d bằng:" % [3 * mr, cv],
+				"options": sh2["options"],
+				"correct": sh2["correct"],
+				"errors": sh2["errors"],
+				"fix": "Giải y' = 3x² - %dx = 0 => x = 0 (CĐ), x = %d (CT) => y_CT = y(%d) = %d." % [6 * mr, x_ct, x_ct, y_ct],
+			}
+		elif chosen_t == "xac_suat_co_dieu_kien":
+			var pm1: int = [60, 70, 80][rng.randi_range(0, 2)]
+			var pm2: int = 100 - pm1
+			var d1: int = rng.randi_range(2, 4)
+			var d2: int = rng.randi_range(5, 8)
+			var p_tot: float = float(pm1 * d1 + pm2 * d2) / 10000.0
+			var sh3: Dictionary = _shuffle_mcq_dict(
+				rng,
+				["%.4f" % p_tot, "%.4f" % (float(d1 + d2) / 100.0), "%.4f" % (float(pm1 * d1) / 10000.0), "%.4f" % (float(d1 + d2) / 200.0)],
+				[
+					"PHÁT HIỆN ĐÚNG: P(B) = %d%%·%d%% + %d%%·%d%% = %.4f." % [pm1, d1, pm2, d2, p_tot],
+					"PHÁT HIỆN CHỖ NHẦM: Cộng trực tiếp 2 tỷ lệ phế phẩm mà quên nhân trọng số sản lượng!",
+					"PHÁT HIỆN CHỖ NHẦM: Chỉ tính nhánh dây chuyền I mà bỏ sót dây chuyền II!",
+					"PHÁT HIỆN CHỖ NHẦM: Lấy trung bình cộng giản đơn khi 2 dây chuyền khác tỷ trọng!",
+				]
+			)
+			p1 = {
+				"id": "dyn_toan_xs_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 1,
+				"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Xác suất toàn phần)" % mode_tag,
+				"format": "mcq",
+				"topic_id": "xac_suat_co_dieu_kien",
+				"topic_title": "Xác suất có điều kiện & Công thức Bayes (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Nhà máy có 2 dây chuyền: dây chuyền I chiếm %d%% sản lượng (lỗi %d%%), dây chuyền II chiếm %d%% sản lượng (lỗi %d%%). Chọn ngẫu nhiên 1 sản phẩm, xác suất gặp sản phẩm lỗi là:" % [pm1, d1, pm2, d2],
+				"options": sh3["options"],
+				"correct": sh3["correct"],
+				"errors": sh3["errors"],
+				"fix": "Áp dụng xác suất toàn phần: P(B) = P(A1)P(B|A1) + P(A2)P(B|A2) = %.4f." % p_tot,
+			}
+		elif chosen_t == "mau_so_lieu_ghep_nhom":
+			var q1v: int = rng.randi_range(14, 23)
+			var dqv: int = rng.randi_range(6, 15)
+			var q3v: int = q1v + dqv
+			var sh4: Dictionary = _shuffle_mcq_dict(
+				rng,
+				[str(dqv), str(q1v + q3v), "%.1f" % (float(dqv) * 0.5), str(q3v)],
+				[
+					"PHÁT HIỆN ĐÚNG: Khoảng tứ phân vị Δ_Q = Q3 - Q1 = %d - %d = %d." % [q3v, q1v, dqv],
+					"PHÁT HIỆN CHỖ NHẦM: Cộng Q3 + Q1 thay vì lấy hiệu Q3 - Q1!",
+					"PHÁT HIỆN CHỖ NHẦM: Chia đôi khoảng tứ phân vị!",
+					"PHÁT HIỆN CHỖ NHẦM: Chọn nhầm giá trị Q3 thay vì Δ_Q!",
+				]
+			)
+			p1 = {
+				"id": "dyn_toan_tk_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 1,
+				"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Thống kê ghép nhóm)" % mode_tag,
+				"format": "mcq",
+				"topic_id": "mau_so_lieu_ghep_nhom",
+				"topic_title": "Mẫu số liệu ghép nhóm & Khoảng tứ phân vị (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Mẫu số liệu ghép nhóm khảo sát thời gian tự học có tứ phân vị Q1 = %d và Q3 = %d. Khoảng tứ phân vị Δ_Q bằng:" % [q1v, q3v],
+				"options": sh4["options"],
+				"correct": sh4["correct"],
+				"errors": sh4["errors"],
+				"fix": "Khoảng tứ phân vị Δ_Q = Q3 - Q1 = %d - %d = %d." % [q3v, q1v, dqv],
+			}
+		else:
+			var nx: int = rng.randi_range(1, 3)
+			var ny: int = rng.randi_range(1, 3)
+			var nz: int = rng.randi_range(1, 3)
+			var mx: int = rng.randi_range(1, 4)
+			var my: int = rng.randi_range(1, 3)
+			var mz: int = rng.randi_range(1, 4)
+			var d_abs: int = nx * mx + ny * my + nz * mz
+			var sh5: Dictionary = _shuffle_mcq_dict(
+				rng,
+				[
+					"%dx + %dy + %dz - %d = 0" % [nx, ny, nz, d_abs],
+					"%dx + %dy + %dz + %d = 0" % [nx, ny, nz, d_abs],
+					"%dx + %dy + %dz - %d = 0" % [mx, my, mz, d_abs],
+					"%dx + %dy - %dz - %d = 0" % [nx, ny, nz, d_abs],
+				],
+				[
+					"PHÁT HIỆN ĐÚNG: %d(x - %d) + %d(y - %d) + %d(z - %d) = 0 <=> %dx + %dy + %dz - %d = 0." % [nx, mx, ny, my, nz, mz, nx, ny, nz, d_abs],
+					"PHÁT HIỆN CHỖ NHẦM: Ngược dấu hằng số tự do D khi khai triển mặt phẳng!",
+					"PHÁT HIỆN CHỖ NHẦM: Gắn nhầm tọa độ điểm M làm vectơ pháp tuyến!",
+					"PHÁT HIỆN CHỖ NHẦM: Đổi sai dấu thành phần cao độ z!",
+				]
+			)
+			p1 = {
+				"id": "dyn_toan_mp_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 1,
+				"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Mặt phẳng Oxyz)" % mode_tag,
+				"format": "mcq",
+				"topic_id": "vecto_khong_gian_oxyz",
+				"topic_title": "Phương trình Mặt phẳng Oxyz (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Trong không gian Oxyz, phương trình mặt phẳng đi qua M(%d; %d; %d) và có vectơ pháp tuyến n = (%d; %d; %d) là:" % [mx, my, mz, nx, ny, nz],
+				"options": sh5["options"],
+				"correct": sh5["correct"],
+				"errors": sh5["errors"],
+				"fix": "Áp dụng A(x - x0) + B(y - y0) + C(z - z0) = 0 => %dx + %dy + %dz - %d = 0." % [nx, ny, nz, d_abs],
+			}
+
+		var q_opt: int = rng.randi_range(2, 5) * 10
+		var p_max: int = q_opt * q_opt - 100
+		var p_10: int = -100 + 20 * q_opt - 100
+		var p2: Dictionary = {
+			"id": "dyn_toan_tf_%d" % _dyn_exam_serial,
+			"subject": "TOAN",
+			"grade": grade_level,
+			"exam_part": 2,
+			"part_label": "PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ · Tối ưu đạo hàm)",
+			"format": "true_false_4",
+			"topic_id": "khao_sat_ham_so",
+			"topic_title": "Ứng dụng đạo hàm tối ưu lợi nhuận (%s)" % bp_src,
+			"source_label": bp_src,
+			"q": "Xưởng chế tạo thiết bị có hàm lợi nhuận ròng P(x) = -x² + %dx - 100 (triệu đồng) với x thuộc [1; 80] là số lô sản xuất. Xét 4 mệnh đề:" % (2 * q_opt),
+			"statements": [
+				{"key": "a", "text": "Đạo hàm lợi nhuận biên theo sản lượng là P'(x) = -2x + %d." % (2 * q_opt), "is_true": true, "why": "a) Đúng: P'(x) = -2x + %d." % (2 * q_opt)},
+				{"key": "b", "text": "Khi sản xuất x = 10 lô thì lợi nhuận ròng đạt %d triệu đồng." % (p_10 + 40), "is_true": false, "why": "b) Sai: P(10) = %d triệu đồng!" % p_10},
+				{"key": "c", "text": "Lợi nhuận của xưởng đạt cực đại khi sản xuất đúng %d lô." % q_opt, "is_true": true, "why": "c) Đúng: P'(x) = 0 <=> x = %d." % q_opt},
+				{"key": "d", "text": "Lợi nhuận ròng tối đa đạt được là %d triệu đồng." % (q_opt * q_opt), "is_true": false, "why": "d) Sai: Quên trừ chi phí cố định 100 => P_max = %d triệu đồng!" % p_max},
+			],
+			"fix": "P'(x) = -2x + %d = 0 <=> x = %d => P_max = P(%d) = %d triệu đồng." % [2 * q_opt, q_opt, q_opt, p_max],
+		}
+
+		var v0: int = [12, 16, 20, 24][rng.randi_range(0, 3)]
+		var dec: int = 2 if rng.randi_range(0, 1) == 0 else 4
+		var t_st: int = int(v0 / dec)
+		var dist: int = v0 * t_st - int((dec * t_st * t_st) / 2)
+		var p3: Dictionary = {
+			"id": "dyn_toan_sa_%d" % _dyn_exam_serial,
+			"subject": "TOAN",
+			"grade": grade_level,
+			"exam_part": 3,
+			"part_label": "PHẦN III — TRẢ LỜI NGẮN (Ứng dụng tích phân quãng đường)",
+			"format": "short_answer",
+			"topic_id": "nguyen_ham_tich_phan",
+			"topic_title": "Tích phân chuyển động chậm dần (%s)" % bp_src,
+			"source_label": bp_src,
+			"q": "Một ô tô điện đang chạy với vận tốc %d m/s thì hãm phanh chậm dần theo hàm vận tốc v(t) = %d - %dt (m/s). Từ lúc đạp phanh đến khi dừng hẳn, xe đi thêm bao nhiêu mét?" % [v0, v0, dec],
+			"answer": str(dist),
+			"accepted": [str(dist), "%d,0" % dist, "%d.0" % dist],
+			"unit_hint": "Điền số nguyên theo đơn vị mét (tối đa 4 ký tự):",
+			"traps": {
+				str(v0 * t_st): "Lỗi quên trừ phần giảm tốc (1/2)at² khi tính tích phân quãng đường!",
+			},
+			"fix": "Xe dừng khi v(t) = 0 <=> t = %d s => Quãng đường s = ∫(%d - %dt)dt từ 0 đến %d = %d m." % [t_st, v0, dec, t_st, dist],
+		}
+		var math_arr: Array[Dictionary] = [p1, p2, p3]
+		return math_arr.slice(0, mini(count, 3))
+
 	var subj_pool: Array[Dictionary] = []
 	for item in DIAGNOSTIC_QUIZ_BANK:
 		if str(item["subject"]) == clean:
-			subj_pool.append(item)
+			var cloned: Dictionary = item.duplicate(true)
+			cloned["source_label"] = "Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu · %s) + Bộ Giải Động" % subject_label_vi(clean)
+			if str(cloned.get("format", "")) == "mcq" and (cloned.get("options") is Array) and (cloned["options"] as Array).size() == 4:
+				var opts_in: Array[String] = []
+				var errs_in: Array[String] = []
+				for k_i in range(4):
+					opts_in.append(str(cloned["options"][k_i]))
+					var orig_e: String = str(cloned["errors"][k_i]) if (cloned.get("errors") is Array and k_i < (cloned["errors"] as Array).size()) else ""
+					if k_i != int(cloned.get("correct", 0)) and not orig_e.begins_with("PHÁT HIỆN"):
+						orig_e = "PHÁT HIỆN CHỖ NHẦM: " + orig_e
+					errs_in.append(orig_e)
+				var sh_other: Dictionary = _shuffle_mcq_dict(rng, opts_in, errs_in, int(cloned.get("correct", 0)))
+				cloned["options"] = sh_other["options"]
+				cloned["errors"] = sh_other["errors"]
+				cloned["correct"] = sh_other["correct"]
+			subj_pool.append(cloned)
 	if subj_pool.is_empty():
-		for item in DIAGNOSTIC_QUIZ_BANK:
-			subj_pool.append(item)
+		return get_questions_for_subject("TOAN", count)
 
 	# Tuân thủ chuẩn QĐ 764/QĐ-BGDĐT theo nhóm môn:
 	# - LICH_SU / DIA_LY / GDKT_PL: đúng 2 phần [1, 2] (không có Phần III)
@@ -1039,9 +1337,21 @@ func _process(delta: float) -> void:
 			_sec_accum -= float(ticks)
 			burn_remaining_seconds = max(0, burn_remaining_seconds - ticks)
 			if burn_remaining_seconds == 0:
-				burn_running = false
-				burn_completed_unclaimed = true
-				emit_to_host("burnClockFinished", {"durationMinutes": burn_duration_minutes})
+				if solo_study_mode == "spaced_pomodoro" and pomodoro_phase == "FOCUS":
+					# Tự động chuyển sang 5 phút Nghỉ Ngắt Quãng (Pomodoro Break) hoặc mở chốt câu hỏi ôn ngắt quãng
+					burn_running = false
+					burn_completed_unclaimed = true
+					emit_to_host("burnClockFinished", {"durationMinutes": burn_duration_minutes, "mode": "spaced_pomodoro"})
+				elif solo_study_mode == "spaced_pomodoro" and pomodoro_phase == "BREAK":
+					pomodoro_phase = "FOCUS"
+					pomodoro_cycle += 1
+					burn_running = false
+					burn_remaining_seconds = 25 * 60
+					toast_requested.emit("Đã hết 5 phút nghỉ! Bắt đầu Chu kỳ Pomodoro #%d tươi tỉnh nhé!" % pomodoro_cycle)
+				else:
+					burn_running = false
+					burn_completed_unclaimed = true
+					emit_to_host("burnClockFinished", {"durationMinutes": burn_duration_minutes, "mode": "deep_work"})
 			burn_clock_ticked.emit(burn_remaining_seconds, burn_running, burn_completed_unclaimed)
 
 	_poll_websocket(delta)
@@ -1356,6 +1666,52 @@ func stop_npc_voice() -> void:
 func request_voice_question() -> void:
 	emit_to_host("npcVoiceRecognize", {})
 	toast_requested.emit("Hãy nói câu hỏi bài tập của bạn vào Microphone...")
+
+
+func set_solo_study_mode(mode_id: String) -> void:
+	solo_study_mode = "deep_work" if mode_id == "deep_work" else "spaced_pomodoro"
+	pomodoro_phase = "FOCUS"
+	burn_running = false
+	burn_completed_unclaimed = false
+	if solo_study_mode == "spaced_pomodoro":
+		burn_clock_skin = "pomodoro_rose"
+		burn_duration_minutes = 25
+	else:
+		burn_clock_skin = "deep_gold"
+		burn_duration_minutes = 45
+	burn_remaining_seconds = burn_duration_minutes * 60
+	burn_clock_ticked.emit(burn_remaining_seconds, false, false)
+	state_updated.emit()
+
+
+func start_pomodoro_break_5m() -> void:
+	solo_study_mode = "spaced_pomodoro"
+	pomodoro_phase = "BREAK"
+	burn_duration_minutes = 5
+	burn_remaining_seconds = 5 * 60
+	burn_running = true
+	burn_completed_unclaimed = false
+	_sec_accum = 0.0
+	burn_clock_ticked.emit(burn_remaining_seconds, true, false)
+	state_updated.emit()
+
+
+func has_native_http_bridge() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	var res = JavaScriptBridge.eval("window.MindClockHost && window.MindClockHost.hasNativeHttp ? window.MindClockHost.hasNativeHttp() : false")
+	return bool(res)
+
+
+func post_api_json_cors_safe(req_id: String, full_url: String, body_json: String) -> bool:
+	if not has_native_http_bridge():
+		return false
+	var esc_id: String = req_id.replace("\\", "\\\\").replace("'", "\\'")
+	var esc_url: String = full_url.replace("\\", "\\\\").replace("'", "\\'")
+	var esc_tok: String = auth_token.replace("\\", "\\\\").replace("'", "\\'")
+	var esc_body: String = body_json.replace("\\", "\\\\").replace("'", "\\'")
+	var ok = JavaScriptBridge.eval("window.MindClockHost.postBackendJson('%s','%s','%s','%s')" % [esc_id, esc_url, esc_tok, esc_body])
+	return bool(ok)
 
 
 func start_burn_clock(minutes: int, skin: String, subject_code: String, goal_text: String) -> void:
@@ -1930,13 +2286,27 @@ func _setup_web_bridge() -> void:
 	if not OS.has_feature("web"):
 		return
 	_js_callback_ref = JavaScriptBridge.create_callback(_on_js_host_state)
+	_js_native_http_ref = JavaScriptBridge.create_callback(_on_js_native_http)
 	var win := JavaScriptBridge.get_interface("window")
 	if win != null:
 		win._godotReceiveHostState = _js_callback_ref
+		win._godotReceiveNativeHttp = _js_native_http_ref
 		var pending = JavaScriptBridge.eval("window.MindClockHost && window.MindClockHost.pendingState ? JSON.stringify(window.MindClockHost.pendingState) : ''")
 		if pending is String and not pending.is_empty():
 			apply_host_json(pending)
-	emit_to_host("godotReady", {"version": "godot-4.3-mindclock-t135"})
+	emit_to_host("godotReady", {"version": "godot-4.3-mindclock-t140"})
+
+
+func _on_js_native_http(args: Array) -> void:
+	if args.is_empty():
+		return
+	var parsed = JSON.parse_string(str(args[0]))
+	if parsed is Dictionary:
+		native_http_completed.emit(
+			str(parsed.get("reqId", "")),
+			int(parsed.get("status", 0)),
+			str(parsed.get("body", ""))
+		)
 
 
 func _on_js_host_state(args: Array) -> void:
