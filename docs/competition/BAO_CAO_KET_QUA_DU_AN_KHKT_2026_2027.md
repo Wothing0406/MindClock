@@ -88,9 +88,9 @@ Hệ thống gồm 3 phân hệ liên kết chặt chẽ:
 
 ### 2. Hình ảnh minh chứng sản phẩm thực tế
 
-| ![Màn hình báo thức và đề xuất giờ dậy](images/t129_app_01_tab_bao_thuc_light.png) | ![Màn hình chuông thử thách và nút Dừng khẩn cấp](images/t129_app_03_morning_popup_1btn.png) | ![AI đọc thời khóa biểu từ ảnh chụp](images/screenshot_ai_timetable_applied_success.png) | ![Hồ sơ tiến độ học tập và Sổ tay lỗi sai](images/t128_07_tab_ho_so.png) |
+| ![Màn hình báo thức nền sáng](images/t129_app_01_tab_bao_thuc_light.png) | ![Màn hình báo thức nền tối](images/t129_app_02_tab_bao_thuc_dark.png) | ![Câu ôn sáng theo quy tắc và báo thức](images/screen_live_alarm.png) | ![Kiểm tra quyền báo thức Android và đồng bộ](images/mindclock_android_emulator_me.png) |
 | :---: | :---: | :---: | :---: |
-| *Hình 2a. Màn hình báo thức và tính giờ dậy theo TKB.* | *Hình 2b. Chuông thử thách và nút Dừng khẩn cấp cục bộ.* | *Hình 2c. AI chuyển đổi ảnh thời khóa biểu thành lịch học.* | *Hình 2d. Hồ sơ thống kê tiến độ và lỗi sai đã khắc phục.* |
+| *Hình 2a. Màn hình báo thức Sáng Chính và lịch tuần.* | *Hình 2b. Giao diện nền tối dịu mắt và báo thức phụ.* | *Hình 2c. Câu ôn sáng theo quy tắc gắn với giờ chuông.* | *Hình 2d. Kiểm tra quyền báo thức OS và đồng bộ tài khoản.* |
 
 *Chú thích: Các ảnh Hình 2a–2d là ảnh chụp màn hình ứng dụng Android do nhóm thực hiện tự chụp trong quá trình kiểm thử.*
 

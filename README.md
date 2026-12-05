@@ -34,9 +34,9 @@ tasks/                Nhật ký kỹ thuật & truy vết Acceptance Criteria <
 
 ### 2.1. Báo thức thông minh, Lịch học AI & Hồ sơ tiến độ (Flutter Android)
 
-| Báo thức thông minh & Đề xuất giờ dậy | Màn chuông thử thách & Dừng khẩn cấp | AI đọc Thời khóa biểu từ ảnh | Hồ sơ tiến độ & Sổ tay lỗi sai |
+| Báo thức thông minh (Nền sáng) | Báo thức & Lịch tuần (Nền tối) | Câu ôn sáng & Chuông quy tắc | Quyền OS & Đồng bộ tài khoản |
 | :---: | :---: | :---: | :---: |
-| ![Báo thức thông minh](docs/competition/images/t129_app_01_tab_bao_thuc_light.png) | ![Chuông thử thách](docs/competition/images/t129_app_03_morning_popup_1btn.png) | ![AI đọc TKB](docs/competition/images/screenshot_ai_timetable_applied_success.png) | ![Hồ sơ tiến độ](docs/competition/images/t128_07_tab_ho_so.png) |
+| ![Báo thức thông minh](docs/competition/images/t129_app_01_tab_bao_thuc_light.png) | ![Báo thức nền tối](docs/competition/images/t129_app_02_tab_bao_thuc_dark.png) | ![Câu ôn sáng](docs/competition/images/screen_live_alarm.png) | ![Quyền OS và đồng bộ](docs/competition/images/mindclock_android_emulator_me.png) |
 
 ### 2.2. MindClock Cafe 2D, Phòng Solo 2 Chế Độ & Đề Chuẩn QĐ 764 (Godot 4.3 + Live Gemini)
 
