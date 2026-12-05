@@ -12,12 +12,8 @@
       { id: 'round-study-table', src: '/cafe-assets/props/round-study-table.png', x: 400, y: 462, w: 96, h: 74 },
       { id: 'round-study-table', src: '/cafe-assets/props/round-study-table.png', x: 562, y: 462, w: 96, h: 74 },
     ],
-    'solo-study-room': [
-      { id: 'retro-jukebox', src: '/cafe-assets/props/retro-jukebox.png', x: 184, y: 256, w: 76, h: 96 },
-      { id: 'round-study-table', src: '/cafe-assets/props/round-study-table.png', x: 480, y: 248, w: 112, h: 80 },
-      { id: 'oak-bookshelf', src: '/cafe-assets/props/oak-bookshelf.png', x: 816, y: 248, w: 120, h: 120 },
-      { id: 'monstera-pot', src: '/cafe-assets/props/monstera-pot.png', x: 92, y: 500, w: 62, h: 76 },
-    ],
+    // solo-study-room.png đã có sẵn bàn học chữ nhật, ghế, jukebox, kệ sách & cây xanh đúng tỉ lệ 960x540 (không chèn prop thừa đè lên bàn).
+    'solo-study-room': [],
     'group-study-room': [
       { id: 'retro-jukebox', src: '/cafe-assets/props/retro-jukebox.png', x: 146, y: 220, w: 72, h: 88 },
       { id: 'rolling-whiteboard', src: '/cafe-assets/props/rolling-whiteboard.png', x: 672, y: 196, w: 132, h: 98 },
@@ -328,13 +324,10 @@
         { x: 0, y: 504, w: 960, h: 36, label: 'Tường Nam' },
       ],
       seats: [
-        { id: 'solo-desk', x: 480, y: 278, label: 'Ghế Bàn Tập Trung' },
+        { id: 'solo-desk', x: 480, y: 244, label: 'Ghế Bàn Tập Trung' },
       ],
       npcs: [
-        { id: 'linh-ban-hoc', name: 'Linh Bạn Học', x: 330, y: 310, role: 'Canh đồng hồ Pomodoro', greeting: 'Ngồi vào ghế [F] rồi bấm Bắt đầu học 25p để tích Xu và EXP nhé!' },
-        { id: 'ong-hoa-ngu-van', name: 'Ông Hòa Văn', x: 635, y: 295, role: 'Cố vấn Ngữ Văn', greeting: 'Chậm một nhịp đọc kỹ đề, trò hãy thử hỏi ta ý chính bài văn đang ôn.' },
-        { id: 'chi-trang-hoa', name: 'Chị Trang Hóa', x: 235, y: 424, role: 'Cố vấn Hóa Học THPT', greeting: 'Đừng quên cân bằng mol và bảo toàn electron trước khi nộp đáp án nhé!' },
-        { id: 'anh-nam-sinh', name: 'Anh Nam Sinh', x: 480, y: 424, role: 'Cố vấn Sinh Học THPT', greeting: 'Cần giải nhanh bài tập ADN, ARN hay quy luật Menđen? Hỏi anh ngay ở đây nhé!' },
+        { id: 'thay-kien-toan', name: 'Thầy Kiên Toán', subjectCode: 'TOAN', x: 678, y: 315, role: 'Cố vấn Toán THPT', greeting: 'Tập trung 1 môn thật sâu nhé! Có câu Toán nào vướng cứ chạm hỏi thầy ngay bên cạnh.' },
       ],
       portals: [
         { x: 60, y: 245, w: 56, h: 108, toMap: 'cafe-main', label: 'Về Sảnh Cafe' },
@@ -762,7 +755,7 @@
     camX: 480,
     camY: 270,
     camZoom: 1.0,
-    camRpgMode: true,
+    camRpgMode: false,
     hitStopUntil: 0,
     bossHitFlashUntil: 0,
     hazardZones: [],
@@ -1333,6 +1326,30 @@
     return best;
   }
 
+  const SOLO_MENTOR_BY_SUBJECT = {
+    TOAN: { id: 'thay-kien-toan', name: 'Thầy Kiên Toán', role: 'Cố vấn Toán THPT', greeting: 'Phòng yên tĩnh rồi! Thầy phụ trách đồng hành môn Toán cùng em trong phiên này.' },
+    VAT_LY: { id: 'anh-hai-ly', name: 'Anh Hải Lý', role: 'Cố vấn Vật lí THPT', greeting: 'Đặt đồng hồ xong chưa? Vướng công thức Lý hay dao động/điện cứ gọi anh.' },
+    VAT_LI: { id: 'anh-hai-ly', name: 'Anh Hải Lý', role: 'Cố vấn Vật lí THPT', greeting: 'Đặt đồng hồ xong chưa? Vướng công thức Lý hay dao động/điện cứ gọi anh.' },
+    HOA_HOC: { id: 'chi-trang-hoa', name: 'Chị Trang Hóa', role: 'Cố vấn Hóa học THPT', greeting: 'Chào em! Phiên này mình chỉ tập trung Hóa học — cần cân bằng phương trình cứ hỏi chị nhé.' },
+    SINH_HOC: { id: 'anh-nam-sinh', name: 'Anh Nam Sinh', role: 'Cố vấn Sinh học THPT', greeting: 'Anh ở đây hỗ trợ riêng môn Sinh học — cứ bình tĩnh giải trọn đề.' },
+    NGU_VAN: { id: 'ong-hoa-ngu-van', name: 'Ông Hòa Văn', role: 'Cố vấn Ngữ văn THPT', greeting: 'Chậm một nhịp đọc kỹ ngữ liệu Ngữ văn nhé, cần gợi ý dàn ý cứ hỏi ta.' },
+    LICH_SU: { id: 'bac-minh-su', name: 'Bác Minh Sử', role: 'Cố vấn Lịch sử THPT', greeting: 'Gắn từng mốc sự kiện thật chắc, cần rà lại bối cảnh Lịch sử thì gọi bác.' },
+    DIA_LY: { id: 'co-ha-dia', name: 'Cô Hà Địa', role: 'Cố vấn Địa lí THPT', greeting: 'Soi kỹ Atlat và bảng số liệu Địa lí nhé, cô hỗ trợ ngay tại đây.' },
+    TIN_HOC: { id: 'anh-khoa-it', name: 'Anh Khoa IT', role: 'Cố vấn Tin học THPT', greeting: 'Cần rà thuật toán hay SQL/Python cứ hỏi anh trực tiếp trong phòng Solo này.' },
+    TIENG_ANH: { id: 'ms-vy-anh', name: 'Ms. Vy Anh', role: 'Cố vấn Tiếng Anh THPT', greeting: 'Focus strictly on English today — hỏi chị bất kỳ câu ngữ pháp hoặc đọc hiểu nào!' },
+    GDCD: { id: 'coach-an-dgnl', name: 'Coach An ĐGNL', role: 'Cố vấn GDKT & PL', greeting: 'Ôn GDKT&PL / ĐGNL trọn phiên thật tập trung nhé!' },
+  };
+
+  function syncSoloRoomSubjectNpc() {
+    const soloMap = MAPS['solo-study-room'];
+    if (!soloMap) return;
+    const subj = (state.studySubject || 'TOAN').toUpperCase();
+    const spec = SOLO_MENTOR_BY_SUBJECT[subj] || SOLO_MENTOR_BY_SUBJECT.TOAN;
+    soloMap.npcs = [
+      { id: spec.id, name: spec.name, subjectCode: subj, x: 678, y: 315, role: spec.role, greeting: spec.greeting },
+    ];
+  }
+
   async function switchMap(mapId, opts = {}) {
     if (!MAPS[mapId]) return;
     if ((mapId === 'solo-study-room' || mapId === 'group-study-room') && !opts.confirmed && state.mapId !== mapId) {
@@ -1353,6 +1370,7 @@
     state.vy = 0;
     await showStageLoading(`Đang vào ${MAPS[mapId].title}...`, 340);
     state.mapId = mapId;
+    if (mapId === 'solo-study-room') syncSoloRoomSubjectNpc();
     state.x = MAPS[mapId].spawn.x;
     state.y = MAPS[mapId].spawn.y;
     state.camX = state.x;
@@ -1997,16 +2015,17 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Compact floating pill label
+        // Compact floating pill label (luôn kẹp gọn trong khung 960px để không bao giờ bị cắt chữ 2 mép)
         ctx.font = 'bold 11px system-ui';
         const tw = ctx.measureText(p.label).width + 16;
-        ctx.fillStyle = distToPlayer < 130 ? 'rgba(244, 185, 95, 0.92)' : 'rgba(13, 20, 38, 0.76)';
+        const clampedCx = Math.max(tw / 2 + 8, Math.min(960 - tw / 2 - 8, cx));
+        ctx.fillStyle = distToPlayer < 130 ? 'rgba(244, 185, 95, 0.92)' : 'rgba(16, 26, 48, 0.86)';
         ctx.beginPath();
-        ctx.roundRect(cx - tw / 2, cy - 26, tw, 20, 10);
+        ctx.roundRect(clampedCx - tw / 2, cy - 26, tw, 20, 10);
         ctx.fill();
-        ctx.fillStyle = distToPlayer < 130 ? '#0d1426' : '#f6f8fc';
+        ctx.fillStyle = distToPlayer < 130 ? '#101a30' : '#f7faff';
         ctx.textAlign = 'center';
-        ctx.fillText(p.label, cx, cy - 12);
+        ctx.fillText(p.label, clampedCx, cy - 12);
         ctx.restore();
       }
 
@@ -2238,9 +2257,9 @@
         ctx.fillText(state.impact.label, state.impact.x, state.impact.y - (1 - state.impact.life) * 28);
       }
 
-      // Desk Study Clock Item rendered live inside Solo / Group study rooms
+      // Desk Study Clock Item rendered live directly on top of Solo/Group study desk
       if (state.mapId === 'solo-study-room' || state.mapId === 'group-study-room') {
-        const deskPos = state.mapId === 'solo-study-room' ? { x: 480, y: 206 } : { x: 486, y: 298 };
+        const deskPos = state.mapId === 'solo-study-room' ? { x: 480, y: 196 } : { x: 486, y: 298 };
         const theme = state.clockStyle || 'alarm_teal';
         const cFrame = (state.timerRunning && state.timerSec <= 10)
           ? (Math.floor(ts / 220) % 2 === 0 ? 'ring-l' : 'ring-r')
@@ -2580,8 +2599,12 @@
 
   function syncInRoomClockUi() {
     const box = document.getElementById('inroom-clock-widget');
-    if (!box) return;
     const inStudy = state.mapId === 'solo-study-room' || state.mapId === 'group-study-room';
+    const hudTimerMini = document.getElementById('hud-timer-mini');
+    // Trong phòng học đã có Đồng hồ Pixel ngay trên bàn -> ẩn pill giờ trùng ở góc trên phải
+    if (hudTimerMini) hudTimerMini.classList.toggle('hidden', inStudy);
+    if (state.mapId === 'solo-study-room') syncSoloRoomSubjectNpc();
+    if (!box) return;
     box.classList.toggle('hidden', !inStudy);
     if (!inStudy) return;
     const subjEl = document.getElementById('inroom-clock-subj');

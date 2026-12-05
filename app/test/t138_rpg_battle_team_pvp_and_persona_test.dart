@@ -28,15 +28,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Đang ở Phòng Tổ Đội 3 người: chưa Sẵn sàng thì nút Xuất trận bị khóa
+      // 1. Mặc định Đánh Đơn Solo (1 mình, 0 bot tự chèn); chuyển sang Tổ Đội 3 -> hiện slot trống chờ bạn bè
       expect(find.byKey(const ValueKey<String>('raid-member-card-0')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('raid-member-card-2')), findsOneWidget);
-      final ElevatedButton startBeforeReady = tester.widget<ElevatedButton>(
-        find.byKey(const ValueKey<String>('raid-start-battle-btn')),
-      );
-      expect(startBeforeReady.onPressed, isNull);
+      expect(find.byKey(const ValueKey<String>('raid-member-card-1')), findsNothing);
 
-      // 2. Bấm Sẵn sàng -> Xuất trận vào màn chiến đấu chính thức!
       Future<void> scrollTap(Key k) async {
         final Finder f = find.byKey(k);
         await tester.ensureVisible(f);
@@ -45,6 +40,19 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      await scrollTap(const ValueKey<String>('raid-party-size-3'));
+      expect(find.byKey(const ValueKey<String>('raid-member-card-2')), findsOneWidget);
+      expect(find.textContaining('CHỜ BẠN'), findsAtLeastNWidgets(2));
+      final ElevatedButton startBeforeAi = tester.widget<ElevatedButton>(
+        find.byKey(const ValueKey<String>('raid-start-battle-btn')),
+      );
+      expect(startBeforeAi.onPressed, isNull);
+
+      // Chủ động bấm + Ghép AI Đồng hành -> mới thêm Gia Huy [AI] & Linh Bạn Học [AI]
+      await scrollTap(const ValueKey<String>('raid-ai-allies-toggle'));
+      expect(find.textContaining('AI Đồng hành'), findsAtLeastNWidgets(2));
+
+      // 2. Bấm Sẵn sàng -> Xuất trận vào màn chiến đấu chính thức!
       await scrollTap(const ValueKey<String>('raid-ready-toggle-btn'));
       await scrollTap(const ValueKey<String>('raid-start-battle-btn'));
 

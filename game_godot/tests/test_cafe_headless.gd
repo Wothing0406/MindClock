@@ -148,6 +148,11 @@ func _run_suite() -> void:
 		printerr("FAIL: Solo Study Room must strictly isolate 1 player (0 remote peers, chat_bar hidden)")
 		get_tree().quit(1)
 		return
+	var solo_npcs: Array = game.get("spawned_npcs") as Array
+	if solo_npcs.size() != 1 or str((solo_npcs[0] as Node2D).get("subject_code")) != str(state_node.get("burn_subject")):
+		printerr("FAIL: T144 Solo Study Room must spawn strictly 1 mentor NPC matching selected subject")
+		get_tree().quit(1)
+		return
 	(state_node.get("remote_peers") as Dictionary).clear()
 	await _maybe_capture("t141_01_solo_room_warm_cafe.png")
 
@@ -327,12 +332,24 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
-	# 7. T138 + T139: Kiểm tra Phòng Tổ Đội Boss Raid 16-Bit -> Sân Khấu Trực Tiếp Trên Map (Không che modal) + Vòng Đỏ AoE + Né Đòn + Phản Đòn
+	# 7. T138 + T139 + T144: Kiểm tra Phòng Tổ Đội Boss Raid 16-Bit (mặc định slot trống chờ bạn thật, chỉ ghép AI khi chủ động bật +Ghép AI)
 	game.call("switch_zone", "boss-arena")
 	game.call("open_raid_party_lobby", "coop", 3)
 	await get_tree().process_frame
+	var coop_members_default: Array = state_node.get("raid_members") as Array
+	if coop_members_default.size() != 3 or not bool(coop_members_default[1].get("is_empty_slot", false)):
+		printerr("FAIL: T144 Co-op Raid must NOT auto-fill AI bots before user invites or opts in")
+		get_tree().quit(1)
+		return
 	if bool(state_node.call("can_start_raid_battle")):
-		printerr("FAIL: Co-op Raid must require leader Ready before starting")
+		printerr("FAIL: Co-op Raid with empty slots must require inviting friends or toggling AI companions")
+		get_tree().quit(1)
+		return
+	state_node.call("toggle_raid_ai_allies", true)
+	game.call("_refresh_raid_lobby_ui")
+	await get_tree().process_frame
+	if bool(state_node.call("can_start_raid_battle")):
+		printerr("FAIL: Co-op Raid must still require leader Ready before starting")
 		get_tree().quit(1)
 		return
 	state_node.call("toggle_player_raid_ready")

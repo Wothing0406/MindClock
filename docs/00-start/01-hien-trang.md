@@ -1,5 +1,16 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 05/12/2026 — T144: Sửa Sảnh Co-op Không Tự Chèn Đồng Đội, Gọn Đồng Hồ Phòng Học, Lọc 1 NPC Theo Đúng Môn & Chuẩn Hóa Tỉ Lệ Phòng Solo
+
+- **Sảnh Tổ Đội Co-op (`T144` — [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_in_game_overlays.dart`](../../app/lib/ui/features/cafe/views/cafe_in_game_overlays.dart)):**
+  - Mở mặc định ở **Solo 1** (`0` bot tự chèn); khi chuyển sang `2–4` người hiện slot trống chờ bạn bè thật và chỉ thêm AI đồng hành (`Gia Huy [AI]`, `Linh Bạn Học [AI]`, `Minh Khôi [AI]`) khi người chơi chủ động bật `+ Ghép AI Đồng hành`. Hoàn tất đồng bộ màu thẻ `raid_lobby_modal` về `Midnight Study Indigo` + `Study Teal`.
+- **Gọn HUD Đồng Hồ, 1 NPC Theo Môn & Chuẩn Hóa Tỉ Lệ Phòng Solo ([`index.html`](../../services/api/app/web/index.html), [`portal.css`](../../services/api/app/web/portal.css), [`portal.js`](../../services/api/app/web/portal.js), [`cafe_playable_canvas.dart`](../../app/lib/ui/features/cafe/views/cafe_playable_canvas.dart), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd)):**
+  - Ẩn pill đồng hồ trùng trên góc trên phải Web (`#hud-timer-mini`) và chuyển thanh thao tác sang góc đáy trái gọn nhẹ khi đồng hồ bàn đang hiển thị trực tiếp.
+  - Phòng Solo (`solo-study-room`) trên cả Web, Godot và Flutter chỉ hiển thị **1 Cố vấn khớp đúng môn đã chọn** (`TOAN -> Thầy Kiên Toán`, `HOA_HOC -> Chị Trang Hóa`...); gỡ prop bàn tròn/kệ/jukebox thừa đè lên ảnh nền `solo-study-room.png`, mặc định camera toàn cảnh `1.0x` và kẹp nhãn cổng hai mép không bị cắt chữ.
+- **Bằng chứng kiểm chứng (`05/12/2026`):**
+  - `flutter analyze --no-pub`: **`0 issues`** · `flutter test` (`t144` + `t143` + `t142` + `t141` + `t138` + `t137` + `t105`): **`19/19 passed`** · `pytest` (`T137`, `T138`, `T142`): **`8 passed`** · `node --check portal.js` OK · Godot 4.3 `GODOT_HEADLESS_TEST_PASS` + WebGL2 **`43.34 MB`** + ảnh OpenGL 3.3 kiểm tra trực quan đạt.
+  - Rebuild live container `api-api-1` (phục vụ bản web mới) và xuất APK: `dist/apk/mindclock-release.apk` (`89,788,167` bytes / `85.6 MB`, SHA256 `5244342C13F10D8C482589225302D926A60405EFC4980C3F179A96766A6B68B4`, `https://api.ieltsoasis.site/download/mindclock-android.apk?v=t144` HTTP 200 OK).
+
 ## Cập nhật 05/12/2026 — T143: Tái Cấu Tạo Hệ Màu Game Cafe Đồng Bộ MindClock (*Midnight Study Indigo* + *Notebook Paper* Dịu Mắt Cho Học Tập)
 
 - **Thống nhất Design Token Flutter & Godot 4.3 ([`cafe_palette.dart`](../../app/lib/ui/features/cafe/cafe_palette.dart), [`cafe_hub_screen.dart`](../../app/lib/ui/features/cafe/views/cafe_hub_screen.dart), [`cafe_landscape_game_screen.dart`](../../app/lib/ui/features/cafe/views/cafe_landscape_game_screen.dart), [`cafe_in_game_overlays.dart`](../../app/lib/ui/features/cafe/views/cafe_in_game_overlays.dart), [`cafe_playable_canvas.dart`](../../app/lib/ui/features/cafe/views/cafe_playable_canvas.dart), [`godot_cafe_fullscreen_host.dart`](../../app/lib/ui/features/cafe/views/godot_cafe_fullscreen_host.dart), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd)):**

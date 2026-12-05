@@ -297,20 +297,18 @@
               </div>
               <div class="canvas-hud-overlay" id="hud-position">Sảnh Cafe · Bấm [E] trò chuyện · [F] ngồi bàn</div>
 
-              <!-- In-Room Study Clock Item & Quick Control Bar -->
-              <div class="inroom-clock-widget hidden" id="inroom-clock-widget" aria-label="Đồng hồ học tập trong phòng">
-                <img id="inroom-clock-img" class="inroom-clock-widget__icon" src="/cafe-assets/clocks/alarm_teal/tick-12.png" alt="Item đồng hồ học tập" />
+              <!-- Thanh thao tác gọn trong Phòng Học (chỉ hiển thị môn/mục tiêu + nút; đồng hồ đã hiển thị ngay trên bàn) -->
+              <div class="inroom-clock-widget hidden" id="inroom-clock-widget" aria-label="Điều khiển nhanh trong phòng học">
                 <div class="inroom-clock-widget__meta">
                   <div class="inroom-clock-widget__top">
-                    <strong id="inroom-clock-time">25:00</strong>
                     <span id="inroom-clock-subj" class="rpg-pill rpg-pill--teal">Toán</span>
+                    <p id="inroom-clock-goal" class="inroom-clock-widget__goal">Mục tiêu: Tập trung trọn phiên</p>
                   </div>
-                  <p id="inroom-clock-goal" class="inroom-clock-widget__goal">Mục tiêu: Tập trung trọn phiên</p>
                 </div>
                 <div class="inroom-clock-widget__btns">
                   <button type="button" id="btn-inroom-timer-toggle" class="btn btn--xs btn--sunrise">Bắt đầu</button>
                   <button type="button" id="btn-inroom-setup" class="btn btn--xs btn--outline">Đổi đồng hồ</button>
-                  <button type="button" id="btn-inroom-chat" class="btn btn--xs btn--teal">Hỏi bạn học</button>
+                  <button type="button" id="btn-inroom-chat" class="btn btn--xs btn--teal">Hỏi cố vấn</button>
                   <button type="button" id="btn-group-event" class="btn btn--xs btn--sunrise hidden">Mini-Event Nhóm</button>
                 </div>
               </div>

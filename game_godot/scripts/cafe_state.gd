@@ -629,8 +629,9 @@ var days_inactive: int = 0
 var just_defeated_boss_level: int = 0
 var last_battle_result: String = ""
 
-var raid_mode: String = "coop" # solo | coop
-var raid_target_party_size: int = 3
+var raid_mode: String = "solo" # solo | coop
+var raid_target_party_size: int = 1
+var raid_include_ai_allies: bool = false
 var raid_room_code: String = "RAID-8824"
 var raid_status: String = "LOBBY" # LOBBY | IN_BATTLE | VICTORY | DEFEAT
 var raid_boss_hp: int = 240
@@ -2007,9 +2008,17 @@ func get_npc_contextual_greeting(slug: String, fallback_default: String = "") ->
 	return fallback_default
 
 
-func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String) -> void:
+func toggle_raid_ai_allies(force_val = null) -> bool:
+	raid_include_ai_allies = bool(force_val) if force_val != null else (not raid_include_ai_allies)
+	setup_raid_lobby(raid_mode, raid_target_party_size, active_boss_subject, raid_include_ai_allies)
+	return raid_include_ai_allies
+
+
+func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String, include_ai = null) -> void:
 	raid_mode = "solo" if mode_str == "solo" else "coop"
 	raid_target_party_size = 1 if raid_mode == "solo" else clampi(party_size, 2, 4)
+	if include_ai != null:
+		raid_include_ai_allies = bool(include_ai)
 	active_boss_subject = subject_code.strip_edges().to_upper()
 	if not SUBJECT_BOSS_ROSTER.has(active_boss_subject):
 		active_boss_subject = "TOAN"
@@ -2024,7 +2033,7 @@ func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String) -
 	raid_boss_hp = raid_boss_max_hp
 
 	var bspec: Dictionary = get_boss_for_subject(active_boss_subject)
-	raid_last_bark_vi = "%s: \"Muốn vượt ải Cấp %d môn %s thì hãy điểm danh Tổ đội và chứng minh tốc độ giải đề QĐ 764!\"" % [
+	raid_last_bark_vi = "%s: \"Muốn vượt ải Cấp %d môn %s thì hãy điểm danh và chứng minh tốc độ giải đề QĐ 764!\"" % [
 		str(bspec.get("name", "Boss THPT")),
 		stage_level,
 		subject_label_vi(active_boss_subject),
@@ -2042,35 +2051,54 @@ func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String) -
 		"atk": 42 + stage_level * 3,
 		"is_ready": raid_mode == "solo",
 		"is_bot": false,
+		"is_empty_slot": false,
 		"total_damage": 0,
 	})
 
-	var preset_allies: Array[Dictionary] = [
-		{"alias": "Gia Huy", "hero_id": "gia-huy", "role": "Hộ Vệ Giáp Sắt", "hp": 115, "atk": 32},
-		{"alias": "Linh Bạn Học", "hero_id": "linh-ban-hoc", "role": "Pháp Sư Giải Đề", "hp": 95, "atk": 38},
-		{"alias": "Minh Khôi", "hero_id": "khoi-chuyen-sinh", "role": "Chiến Thuật Gia", "hp": 105, "atk": 35},
-	]
-	for idx in range(raid_target_party_size - 1):
-		var p: Dictionary = preset_allies[idx % preset_allies.size()]
-		raid_members.append({
-			"alias": str(p["alias"]),
-			"hero_id": str(p["hero_id"]),
-			"role": str(p["role"]),
-			"hp": int(p["hp"]),
-			"max_hp": int(p["hp"]),
-			"mp": 35,
-			"max_mp": 100,
-			"atk": int(p["atk"]) + stage_level * 2,
-			"is_ready": true,
-			"is_bot": true,
-			"total_damage": 0,
-		})
+	if raid_mode == "coop":
+		var preset_allies: Array[Dictionary] = [
+			{"alias": "Gia Huy", "hero_id": "gia-huy", "role": "Hộ Vệ Giáp Sắt", "hp": 115, "atk": 32},
+			{"alias": "Linh Bạn Học", "hero_id": "linh-ban-hoc", "role": "Pháp Sư Giải Đề", "hp": 95, "atk": 38},
+			{"alias": "Minh Khôi", "hero_id": "khoi-chuyen-sinh", "role": "Chiến Thuật Gia", "hp": 105, "atk": 35},
+		]
+		for idx in range(raid_target_party_size - 1):
+			if raid_include_ai_allies:
+				var p: Dictionary = preset_allies[idx % preset_allies.size()]
+				raid_members.append({
+					"alias": "%s [AI]" % str(p["alias"]),
+					"hero_id": str(p["hero_id"]),
+					"role": "%s · Đồng hành AI" % str(p["role"]),
+					"hp": int(p["hp"]),
+					"max_hp": int(p["hp"]),
+					"mp": 35,
+					"max_mp": 100,
+					"atk": int(p["atk"]) + stage_level * 2,
+					"is_ready": true,
+					"is_bot": true,
+					"is_empty_slot": false,
+					"total_damage": 0,
+				})
+			else:
+				raid_members.append({
+					"alias": "Vị trí #%d · Trống" % (idx + 2),
+					"hero_id": "",
+					"role": "Chờ bạn bè nhập mã #%s\n(Hoặc bấm + Ghép AI)" % raid_room_code,
+					"hp": 100,
+					"max_hp": 100,
+					"mp": 0,
+					"max_mp": 100,
+					"atk": 0,
+					"is_ready": false,
+					"is_bot": false,
+					"is_empty_slot": true,
+					"total_damage": 0,
+				})
 	state_updated.emit()
 
 
 func toggle_player_raid_ready() -> bool:
 	if raid_members.is_empty():
-		setup_raid_lobby("coop", 3, active_boss_subject)
+		setup_raid_lobby("solo", 1, active_boss_subject)
 	raid_members[0]["is_ready"] = not bool(raid_members[0]["is_ready"])
 	state_updated.emit()
 	return bool(raid_members[0]["is_ready"])
@@ -2080,6 +2108,8 @@ func can_start_raid_battle() -> bool:
 	if raid_members.is_empty():
 		return false
 	for m in raid_members:
+		if bool(m.get("is_empty_slot", false)):
+			return false
 		if not bool(m.get("is_ready", false)):
 			return false
 	return true

@@ -121,6 +121,8 @@ var raid_lobby_modal: PanelContainer = null
 var _lbl_raid_lobby_title: Label = null
 var _lbl_raid_lobby_code: Label = null
 var _raid_party_cards_hb: HBoxContainer = null
+var _raid_mode_btns: Array[Button] = []
+var _btn_raid_ai_toggle: Button = null
 var _btn_raid_ready: Button = null
 var _btn_raid_start_battle: Button = null
 
@@ -600,18 +602,36 @@ func _populate_cafe_main() -> void:
 		"Hey em! Cần chị giải đáp câu hỏi Tiếng Anh hay mẹo học bài trực tiếp bằng Gemini AI thì chạm vào chị hỏi liền nha!")
 
 
-func _populate_focus_room() -> void:
-	_add_prop("res://assets/cafe_v2/props/chalkboard-parabola.png", Vector2(760, 170), Vector2(0.88, 0.88), false)
-	_add_prop("res://assets/cafe_v2/props/oak-bookshelf.png", Vector2(1090, 265), Vector2(0.84, 0.84), true)
-	_add_prop("res://assets/cafe_v2/props/monstera-pot.png", Vector2(1120, 520), Vector2(0.78, 0.78), false)
-	# Bàn học trung tâm với Đồng hồ Pixel cỡ lớn (1.55x) rõ từng nét!
-	_add_study_table_ensemble(study_seat_pos, true)
+func _spawn_focus_room_subject_mentor() -> void:
+	for npc in spawned_npcs:
+		if is_instance_valid(npc):
+			npc.queue_free()
+	spawned_npcs.clear()
+	var subj_code: String = str(cs.burn_subject).strip_edges().to_upper()
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(subj_code)
+	var mslug: String = str(bspec.get("mentor", "thay-kien-toan"))
+	var mname: String = str(bspec.get("mentor_name", "Thầy Kiên Toán"))
+	var subj_vi: String = CafeStateModel.subject_label_vi(subj_code)
+	_spawn_npc(
+		mslug,
+		mname,
+		subj_code,
+		"mentor",
+		Vector2(900, 418),
+		Vector2(-18, 12),
+		"Mình là %s — Cố vấn môn %s của phòng Solo hôm nay! Chọn thời lượng ở bảng bên trái hoặc chạm hỏi bài mình bất cứ lúc nào." % [mname, subj_vi]
+	)
 
-	_spawn_npc("coach-an-dgnl", "Coach An", "TOAN", "mentor", Vector2(980, 445), Vector2(-24, 16),
-		"Vòng lặp MindClock rất gọn: 1) Chọn môn & bấm 15/25/45p trên bảng bên trái; 2) Tập trung theo Đồng hồ Pixel; 3) Làm 3 câu phát hiện & sửa lỗi sai nhận +Xu!")
+
+func _populate_focus_room() -> void:
+	# Sử dụng trực tiếp bàn học, kệ sách, jukebox & cây xanh có sẵn trên solo-study-room.png (không chồng prop thừa).
+	# Chỉ đặt Đồng hồ Pixel + Ly nước gọn gàng ngay trên mặt bàn học trung tâm.
+	study_seat_pos = Vector2(640, 290)
+	_add_study_table_ensemble(study_seat_pos, true, false)
+	_spawn_focus_room_subject_mentor()
 
 	player.z_index = 3
-	player.call("set_sitting_study", true, study_seat_pos + Vector2(0, 42))
+	player.call("set_sitting_study", true, Vector2(640, 326))
 
 
 func _populate_group_challenge_room() -> void:
@@ -666,21 +686,22 @@ func select_boss_subject(subject_code: String) -> void:
 	show_toast("Đã triệu hồi %s (Boss môn %s · Cấp %d)!" % [str(bspec["name"]), CafeStateModel.subject_label_vi(clean), cs.stage_level])
 
 
-func _add_study_table_ensemble(center_pos: Vector2, large_pixel_clock: bool) -> void:
-	_add_prop("res://assets/cafe_v2/props/round-study-table.png", center_pos, Vector2(0.92, 0.92) if large_pixel_clock else Vector2(0.84, 0.84), true)
+func _add_study_table_ensemble(center_pos: Vector2, large_pixel_clock: bool, include_round_table_prop: bool = true) -> void:
+	if include_round_table_prop:
+		_add_prop("res://assets/cafe_v2/props/round-study-table.png", center_pos, Vector2(0.92, 0.92) if large_pixel_clock else Vector2(0.84, 0.84), true)
 
 	desk_clock_sprite = AnimatedSprite2D.new()
 	desk_clock_sprite.z_index = 1
 	desk_clock_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	desk_clock_sprite.position = center_pos + (Vector2(-32, -52) if large_pixel_clock else Vector2(-24, -38))
+	desk_clock_sprite.position = center_pos + (Vector2(-24, -46) if large_pixel_clock else Vector2(-24, -38))
 	desk_clock_sprite.scale = Vector2(0.84, 0.84) if large_pixel_clock else Vector2(0.68, 0.68)
 	props_layer.add_child(desk_clock_sprite)
 
 	served_drink_sprite = Sprite2D.new()
 	served_drink_sprite.z_index = 1
 	served_drink_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	served_drink_sprite.position = center_pos + (Vector2(36, -48) if large_pixel_clock else Vector2(28, -36))
-	served_drink_sprite.scale = Vector2(0.38, 0.38) if large_pixel_clock else Vector2(0.34, 0.34)
+	served_drink_sprite.position = center_pos + (Vector2(34, -44) if large_pixel_clock else Vector2(28, -36))
+	served_drink_sprite.scale = Vector2(0.36, 0.36) if large_pixel_clock else Vector2(0.34, 0.34)
 	props_layer.add_child(served_drink_sprite)
 
 
@@ -1103,8 +1124,8 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	# Bảng điều khiển PHÒNG SOLO 1 MÌNH: Tone Cafe Gỗ Ấm thống nhất, chừa margin rộng chống cắt chữ & nút >= 48px
 	focus_room_panel = PanelContainer.new()
 	focus_room_panel.visible = false
-	focus_room_panel.anchor_left = 0.03
-	focus_room_panel.anchor_right = 0.48
+	focus_room_panel.anchor_left = 0.02
+	focus_room_panel.anchor_right = 0.41
 	focus_room_panel.anchor_top = 0.11
 	focus_room_panel.anchor_bottom = 0.68
 	var solo_style: StyleBoxFlat = _make_card_style(C_HUD, C_BORDER_WARM)
@@ -1206,6 +1227,8 @@ func _build_focus_room_pixel_clock_panel() -> void:
 				cs.deep_focus_topic_id = str(t_list[0]["id"])
 			_refresh_solo_mode_controls()
 			_refresh_hud_labels()
+			if cs.current_zone == "solo-study-room":
+				_spawn_focus_room_subject_mentor()
 			_fetch_online_quiz_questions(captured_s)
 		)
 		subj_row.add_child(sb)
@@ -2259,7 +2282,7 @@ func _build_group_challenge_hud() -> void:
 		if cs.current_zone == "group-study-room":
 			start_team_pvp_battle_screen(cs.team_pvp_format, cs.burn_subject)
 		else:
-			open_raid_party_lobby("coop", 3)
+			open_raid_party_lobby("solo", 1)
 	)
 	fight_row.add_child(_btn_boss_hud_primary)
 
@@ -2376,6 +2399,7 @@ func _build_raid_party_lobby_modal() -> void:
 	var mode_hb := HBoxContainer.new()
 	mode_hb.add_theme_constant_override("separation", 8)
 	vb.add_child(mode_hb)
+	_raid_mode_btns.clear()
 	for m_opt in [
 		{"mode": "solo", "sz": 1, "label": "Đánh Đơn (Solo 1)"},
 		{"mode": "coop", "sz": 2, "label": "Tổ Đội 2 Người"},
@@ -2385,7 +2409,8 @@ func _build_raid_party_lobby_modal() -> void:
 		var mb := Button.new()
 		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mb.text = str(m_opt["label"])
-		_style_btn(mb, int(m_opt["sz"]) == 3, 16)
+		mb.set_meta("party_sz", int(m_opt["sz"]))
+		_style_btn(mb, int(m_opt["sz"]) == cs.raid_target_party_size, 16)
 		var c_mode: String = str(m_opt["mode"])
 		var c_sz: int = int(m_opt["sz"])
 		mb.pressed.connect(func() -> void:
@@ -2393,6 +2418,7 @@ func _build_raid_party_lobby_modal() -> void:
 			_refresh_raid_lobby_ui()
 		)
 		mode_hb.add_child(mb)
+		_raid_mode_btns.append(mb)
 
 	_raid_party_cards_hb = HBoxContainer.new()
 	_raid_party_cards_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -2401,13 +2427,23 @@ func _build_raid_party_lobby_modal() -> void:
 
 	var foot_hb := HBoxContainer.new()
 	foot_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	foot_hb.add_theme_constant_override("separation", 12)
+	foot_hb.add_theme_constant_override("separation", 10)
 	vb.add_child(foot_hb)
 
+	_btn_raid_ai_toggle = Button.new()
+	_btn_raid_ai_toggle.custom_minimum_size = Vector2(240, 48)
+	_btn_raid_ai_toggle.text = "+ Ghép AI Đồng hành"
+	_style_btn(_btn_raid_ai_toggle, false, 15)
+	_btn_raid_ai_toggle.pressed.connect(func() -> void:
+		cs.toggle_raid_ai_allies()
+		_refresh_raid_lobby_ui()
+	)
+	foot_hb.add_child(_btn_raid_ai_toggle)
+
 	_btn_raid_ready = Button.new()
-	_btn_raid_ready.custom_minimum_size = Vector2(280, 48)
+	_btn_raid_ready.custom_minimum_size = Vector2(250, 48)
 	_btn_raid_ready.text = "BẤM SẴN SÀNG (READY)"
-	_style_btn(_btn_raid_ready, false, 18)
+	_style_btn(_btn_raid_ready, false, 16)
 	_btn_raid_ready.pressed.connect(func() -> void:
 		cs.toggle_player_raid_ready()
 		_refresh_raid_lobby_ui()
@@ -2415,12 +2451,15 @@ func _build_raid_party_lobby_modal() -> void:
 	foot_hb.add_child(_btn_raid_ready)
 
 	_btn_raid_start_battle = Button.new()
-	_btn_raid_start_battle.custom_minimum_size = Vector2(460, 48)
+	_btn_raid_start_battle.custom_minimum_size = Vector2(360, 48)
 	_btn_raid_start_battle.text = "XUẤT TRẬN CHIẾN ĐẤU BOSS CHÍNH THỨC"
-	_style_btn(_btn_raid_start_battle, true, 17)
+	_style_btn(_btn_raid_start_battle, true, 16)
 	_btn_raid_start_battle.pressed.connect(func() -> void:
 		if not cs.can_start_raid_battle():
-			show_toast("Hãy bấm SẴN SÀNG (READY) cho toàn bộ thành viên trước khi vào trận Boss!")
+			if cs.raid_mode == "coop" and not cs.raid_include_ai_allies:
+				show_toast("Chưa có bạn bè vào vị trí trống — hãy bấm '+ Ghép AI Đồng hành' hoặc chọn 'Đánh Đơn (Solo 1)'!")
+			else:
+				show_toast("Hãy bấm SẴN SÀNG (READY) trước khi vào trận Boss!")
 			return
 		cs.start_raid_battle()
 		open_diagnostic_quiz_session("boss_battle", cs.active_boss_subject)
@@ -2428,7 +2467,7 @@ func _build_raid_party_lobby_modal() -> void:
 	foot_hb.add_child(_btn_raid_start_battle)
 
 
-func open_raid_party_lobby(mode_str: String = "coop", party_size: int = 3) -> void:
+func open_raid_party_lobby(mode_str: String = "solo", party_size: int = 1) -> void:
 	_close_all_modals()
 	cs.setup_raid_lobby(mode_str, party_size, cs.active_boss_subject)
 	_refresh_raid_lobby_ui()
@@ -2446,7 +2485,16 @@ func _refresh_raid_lobby_ui() -> void:
 		cs.stage_level,
 		cs.raid_boss_max_hp,
 	]
-	_lbl_raid_lobby_code.text = "Mã mời Tổ đội: #%s · Quy tắc RPG: Trả lời Đúng & Nhanh (<=18s) nổ Đòn Chí Mạng CRIT 1.5x · Tích 100 MP mở Tuyệt Kỹ 2.0x · Trả lời Sai mất Combo & bị Boss phản đòn trừ HP cả đội!" % cs.raid_room_code
+	_lbl_raid_lobby_code.text = "Mã mời bạn bè: #%s · Mặc định đánh đơn; khi lập đội 2–4 người cần mời bạn thật hoặc chủ động bật '+ Ghép AI Đồng hành'." % cs.raid_room_code
+
+	for mb in _raid_mode_btns:
+		if is_instance_valid(mb):
+			_style_btn(mb, int(mb.get_meta("party_sz", 1)) == cs.raid_target_party_size, 15)
+
+	if _btn_raid_ai_toggle != null:
+		_btn_raid_ai_toggle.visible = (cs.raid_mode == "coop")
+		_btn_raid_ai_toggle.text = "Đã ghép AI [Bấm tắt]" if cs.raid_include_ai_allies else "+ Ghép AI Đồng hành"
+		_style_btn(_btn_raid_ai_toggle, cs.raid_include_ai_allies, 15)
 
 	if _raid_lobby_subj_row != null:
 		var children_s: Array = _raid_lobby_subj_row.get_children()
@@ -2462,13 +2510,10 @@ func _refresh_raid_lobby_ui() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var rdy: bool = bool(m.get("is_ready", false))
-		card.add_theme_stylebox_override(
-			"panel",
-			_make_card_style(
-				Color(0.13, 0.25, 0.22, 0.97) if rdy else Color(0.22, 0.16, 0.14, 0.97),
-				Color(0.46, 0.96, 0.78) if rdy else Color(0.92, 0.66, 0.34)
-			)
-		)
+		var is_empty: bool = bool(m.get("is_empty_slot", false))
+		var card_bg: Color = C_NIGHT if is_empty else (C_TEAL if rdy else C_HUD_ELEVATED)
+		var card_bd: Color = C_BORDER_SUBTLE if is_empty else (C_TEAL_BRIGHT if rdy else C_BORDER_WARM)
+		card.add_theme_stylebox_override("panel", _make_card_style(card_bg, card_bd))
 		_raid_party_cards_hb.add_child(card)
 
 		var cvb := VBoxContainer.new()
@@ -2476,7 +2521,8 @@ func _refresh_raid_lobby_ui() -> void:
 		cvb.add_theme_constant_override("separation", 6)
 		card.add_child(cvb)
 
-		var icon_tex: Texture2D = _load_hero_portrait_icon(str(m.get("hero_id", "an-nhien")))
+		var h_slug: String = str(m.get("hero_id", ""))
+		var icon_tex: Texture2D = _load_hero_portrait_icon(h_slug) if (not is_empty and not h_slug.is_empty()) else null
 		if icon_tex != null:
 			var tr := TextureRect.new()
 			tr.texture = icon_tex
@@ -2489,27 +2535,30 @@ func _refresh_raid_lobby_ui() -> void:
 		var l_name := Label.new()
 		l_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l_name.add_theme_font_size_override("font_size", 18)
-		l_name.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
+		l_name.add_theme_color_override("font_color", C_HUD_MUTED if is_empty else C_SUNRISE_SOFT)
 		l_name.text = str(m.get("alias", "Thành viên"))
 		cvb.add_child(l_name)
 
 		var l_role := Label.new()
 		l_role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l_role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l_role.add_theme_font_size_override("font_size", 15)
-		l_role.add_theme_color_override("font_color", Color(0.82, 0.94, 0.98))
-		l_role.text = "%s\nHP %d/%d · MP %d/100\n%s" % [
-			str(m.get("role", "Chiến binh")),
-			int(m.get("hp", 100)),
-			int(m.get("max_hp", 100)),
-			int(m.get("mp", 40)),
-			"[ĐÃ SẴN SÀNG]" if rdy else "[CHỜ SẴN SÀNG]",
-		]
+		l_role.add_theme_font_size_override("font_size", 14)
+		l_role.add_theme_color_override("font_color", C_HUD_MUTED if is_empty else C_HUD_TEXT)
+		if is_empty:
+			l_role.text = str(m.get("role", "Chờ mời bạn bè"))
+		else:
+			l_role.text = "%s\nHP %d/%d · MP %d/100\n%s" % [
+				str(m.get("role", "Chiến binh")),
+				int(m.get("hp", 100)),
+				int(m.get("max_hp", 100)),
+				int(m.get("mp", 40)),
+				"[ĐÃ SẴN SÀNG]" if rdy else "[CHỜ SẴN SÀNG]",
+			]
 		cvb.add_child(l_role)
 
 	var leader_rdy: bool = not cs.raid_members.is_empty() and bool(cs.raid_members[0].get("is_ready", false))
 	_btn_raid_ready.text = "ĐÃ SẴN SÀNG [OK] (Bấm để hủy)" if leader_rdy else "BẤM SẴN SÀNG (READY)"
-	_style_btn(_btn_raid_ready, leader_rdy, 17)
+	_style_btn(_btn_raid_ready, leader_rdy, 16)
 	_btn_raid_start_battle.disabled = not cs.can_start_raid_battle()
 
 

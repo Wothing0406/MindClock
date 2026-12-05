@@ -728,6 +728,8 @@ class CafeRaidPartyMemberState {
     this.maxMp = 100,
     this.baseAtk = 40,
     this.isReady = false,
+    this.isBotCompanion = false,
+    this.isEmptySlot = false,
   });
 
   final String alias;
@@ -739,6 +741,8 @@ class CafeRaidPartyMemberState {
   final int maxMp;
   final int baseAtk;
   bool isReady;
+  final bool isBotCompanion;
+  final bool isEmptySlot;
 }
 
 /// Màn hình Tổ Đội Boss Raid 16-Bit (Co-op 2–4 & Solo) + Đấu Nhóm Thời Gian Thực (`1v1 / 2v2 / 3v3` — `T138`).
@@ -769,7 +773,8 @@ class _CafeRpgBattleAndTeamPvpDialogState
   late String _subjectCode;
 
   // --- Boss Raid 16-Bit State ---
-  int _partySize = 3; // 1 = Solo, 2..4 = Co-op
+  int _partySize = 1; // Mặc định Đánh Đơn 1 mình (không tự chèn Bot khi chưa mời); 2..4 = Co-op
+  bool _includeAiAllies = false;
   bool _inRaidBattle = false;
   late int _bossMaxHp;
   late int _bossHp;
@@ -888,42 +893,74 @@ class _CafeRpgBattleAndTeamPvpDialogState
         heroId: 'an-nhien',
         roleVi: 'Kiếm Sư Tốc Độ',
         baseAtk: 46,
-        isReady: _partySize == 1,
+        isReady: false,
       ),
       if (_partySize >= 2)
-        CafeRaidPartyMemberState(
-          alias: 'Gia Huy',
-          heroId: 'gia-huy',
-          roleVi: 'Hộ Vệ Giáp Sắt',
-          hp: 115,
-          maxHp: 115,
-          baseAtk: 34,
-          isReady: true,
-        ),
+        _includeAiAllies
+            ? CafeRaidPartyMemberState(
+                alias: 'Gia Huy [AI]',
+                heroId: 'gia-huy',
+                roleVi: 'Hộ Vệ Giáp Sắt · AI Đồng hành',
+                hp: 115,
+                maxHp: 115,
+                baseAtk: 34,
+                isReady: true,
+                isBotCompanion: true,
+              )
+            : CafeRaidPartyMemberState(
+                alias: 'Vị trí #2 · Trống',
+                heroId: '',
+                roleVi: 'Chờ mời bạn bè hoặc bật + Ghép AI Đồng hành',
+                baseAtk: 0,
+                isReady: false,
+                isEmptySlot: true,
+              ),
       if (_partySize >= 3)
-        CafeRaidPartyMemberState(
-          alias: 'Linh Bạn Học',
-          heroId: 'linh-ban-hoc',
-          roleVi: 'Pháp Sư Giải Đề',
-          hp: 95,
-          maxHp: 95,
-          baseAtk: 38,
-          isReady: true,
-        ),
+        _includeAiAllies
+            ? CafeRaidPartyMemberState(
+                alias: 'Linh Bạn Học [AI]',
+                heroId: 'linh-ban-hoc',
+                roleVi: 'Pháp Sư Giải Đề · AI Đồng hành',
+                hp: 95,
+                maxHp: 95,
+                baseAtk: 38,
+                isReady: true,
+                isBotCompanion: true,
+              )
+            : CafeRaidPartyMemberState(
+                alias: 'Vị trí #3 · Trống',
+                heroId: '',
+                roleVi: 'Chờ mời bạn bè hoặc bật + Ghép AI Đồng hành',
+                baseAtk: 0,
+                isReady: false,
+                isEmptySlot: true,
+              ),
       if (_partySize >= 4)
-        CafeRaidPartyMemberState(
-          alias: 'Minh Khôi',
-          heroId: 'khoi-chuyen-sinh',
-          roleVi: 'Chiến Thuật Gia',
-          hp: 105,
-          maxHp: 105,
-          baseAtk: 36,
-          isReady: true,
-        ),
+        _includeAiAllies
+            ? CafeRaidPartyMemberState(
+                alias: 'Minh Khôi [AI]',
+                heroId: 'khoi-chuyen-sinh',
+                roleVi: 'Chiến Thuật Gia · AI Đồng hành',
+                hp: 105,
+                maxHp: 105,
+                baseAtk: 36,
+                isReady: true,
+                isBotCompanion: true,
+              )
+            : CafeRaidPartyMemberState(
+                alias: 'Vị trí #4 · Trống',
+                heroId: '',
+                roleVi: 'Chờ mời bạn bè hoặc bật + Ghép AI Đồng hành',
+                baseAtk: 0,
+                isReady: false,
+                isEmptySlot: true,
+              ),
     ];
   }
 
-  bool get _allPartyReady => _party.every((CafeRaidPartyMemberState m) => m.isReady);
+  bool get _allPartyReady =>
+      _party.isNotEmpty &&
+      _party.every((CafeRaidPartyMemberState m) => m.isReady && !m.isEmptySlot);
 
   void _handleDodgeAoe() {
     setState(() {
@@ -1189,6 +1226,34 @@ class _CafeRpgBattleAndTeamPvpDialogState
                 )
                 .toList(),
           ),
+          if (_partySize >= 2) ...<Widget>[
+            const SizedBox(height: 8),
+            ActionChip(
+              key: const ValueKey<String>('raid-ai-allies-toggle'),
+              backgroundColor: _includeAiAllies
+                  ? CafeStudyPalette.studyTeal
+                  : CafeStudyPalette.hudSurfaceElevated,
+              side: BorderSide(
+                color: _includeAiAllies
+                    ? CafeStudyPalette.studyTealBright
+                    : CafeStudyPalette.hudBorderSubtle,
+              ),
+              label: Text(
+                _includeAiAllies
+                    ? 'Đã ghép AI Đồng hành (Bấm tắt)'
+                    : '+ Ghép AI Đồng hành (${_partySize - 1} Bot)',
+                style: const TextStyle(
+                  color: CafeStudyPalette.hudText,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+              onPressed: () => setState(() {
+                _includeAiAllies = !_includeAiAllies;
+                _rebuildRaidLobby();
+              }),
+            ),
+          ],
           const SizedBox(height: 10),
           for (int i = 0; i < _party.length; i++)
             Container(
@@ -1196,7 +1261,9 @@ class _CafeRpgBattleAndTeamPvpDialogState
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: CafeStudyPalette.hudSurface,
+                color: _party[i].isEmptySlot
+                    ? CafeStudyPalette.backdropNight
+                    : CafeStudyPalette.hudSurface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: _party[i].isReady
@@ -1208,16 +1275,26 @@ class _CafeRpgBattleAndTeamPvpDialogState
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      '${_party[i].alias} · ${_party[i].roleVi} (HP ${_party[i].hp}/${_party[i].maxHp} · MP ${_party[i].mp}/100)',
-                      style: const TextStyle(color: CafeStudyPalette.hudText),
+                      _party[i].isEmptySlot
+                          ? '${_party[i].alias} · ${_party[i].roleVi}'
+                          : '${_party[i].alias} · ${_party[i].roleVi} (HP ${_party[i].hp}/${_party[i].maxHp} · MP ${_party[i].mp}/100)',
+                      style: TextStyle(
+                        color: _party[i].isEmptySlot
+                            ? CafeStudyPalette.hudTextMuted
+                            : CafeStudyPalette.hudText,
+                      ),
                     ),
                   ),
                   Text(
-                    _party[i].isReady ? 'SẴN SÀNG' : 'CHƯA SẴN SÀNG',
+                    _party[i].isEmptySlot
+                        ? 'CHỜ BẠN'
+                        : (_party[i].isReady ? 'SẴN SÀNG' : 'CHƯA SẴN SÀNG'),
                     style: TextStyle(
-                      color: _party[i].isReady
-                          ? CafeStudyPalette.studyTealBright
-                          : CafeStudyPalette.sunriseGold,
+                      color: _party[i].isEmptySlot
+                          ? CafeStudyPalette.hudTextMuted
+                          : (_party[i].isReady
+                              ? CafeStudyPalette.studyTealBright
+                              : CafeStudyPalette.sunriseGold),
                       fontWeight: FontWeight.w700,
                     ),
                   ),

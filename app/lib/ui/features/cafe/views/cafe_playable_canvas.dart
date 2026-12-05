@@ -1472,11 +1472,35 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
         'Vị trí (${_actor.x.round()}, ${_actor.y.round()}) · Hướng ${_actor.facing}';
   }
 
+  List<CafeNpcActor> _visibleMapNpcs() {
+    if (_currentMap.id != 'solo-study-room') {
+      return _currentMap.npcs;
+    }
+    final CafeNpcProfile matched = _npcCatalog.firstWhere(
+      (CafeNpcProfile p) => p.subjectCode == _roomSubjectCode,
+      orElse: () => _npcCatalog.firstWhere(
+        (CafeNpcProfile p) => p.npcId == 'linh-ban-hoc',
+        orElse: () => _npcCatalog.first,
+      ),
+    );
+    return <CafeNpcActor>[
+      CafeNpcActor(
+        npcId: matched.npcId,
+        name: matched.name,
+        subjectLabelVi: SubjectCatalog.nameFor(_roomSubjectCode),
+        x: 268,
+        y: 164,
+        category: 'mentor',
+      ),
+    ];
+  }
+
   List<Widget> _buildYSortedStageLayers(
     Size stageSize,
     CafePlayableCharacter activeHero,
   ) {
     final CafeNpcActor? nearbyNpc = _lastOutcome.nearbyNpc;
+    final List<CafeNpcActor> activeNpcs = _visibleMapNpcs();
     final List<({String slug, double fx, double fy, double fw, double fh})> props =
         switch (_currentMap.id) {
       'cafe-main' => const <({String slug, double fx, double fy, double fw, double fh})>[
@@ -1489,12 +1513,8 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
           (slug: 'round-study-table', fx: 0.416, fy: 0.85, fw: 0.10, fh: 0.135),
           (slug: 'round-study-table', fx: 0.585, fy: 0.85, fw: 0.10, fh: 0.135),
         ],
-      'solo-study-room' => const <({String slug, double fx, double fy, double fw, double fh})>[
-          (slug: 'retro-jukebox', fx: 0.19, fy: 0.47, fw: 0.08, fh: 0.17),
-          (slug: 'round-study-table', fx: 0.50, fy: 0.46, fw: 0.115, fh: 0.15),
-          (slug: 'oak-bookshelf', fx: 0.85, fy: 0.46, fw: 0.125, fh: 0.22),
-          (slug: 'monstera-pot', fx: 0.095, fy: 0.92, fw: 0.065, fh: 0.14),
-        ],
+      // solo-study-room.png đã vẽ sẵn bàn học chữ nhật, kệ sách, jukebox & cây xanh; tránh đặt bàn tròn đè lên bàn gốc.
+      'solo-study-room' => const <({String slug, double fx, double fy, double fw, double fh})>[],
       'group-study-room' => const <({String slug, double fx, double fy, double fw, double fh})>[
           (slug: 'retro-jukebox', fx: 0.15, fy: 0.41, fw: 0.075, fh: 0.16),
           (slug: 'rolling-whiteboard', fx: 0.70, fy: 0.36, fw: 0.135, fh: 0.18),
@@ -1525,9 +1545,9 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
             ),
           ),
         ),
-      for (int nIdx = 0; nIdx < _currentMap.npcs.length; nIdx++)
+      for (int nIdx = 0; nIdx < activeNpcs.length; nIdx++)
         () {
-          final CafeNpcActor npc = _currentMap.npcs[nIdx];
+          final CafeNpcActor npc = activeNpcs[nIdx];
           final double patrolDx = widget.cafeSettings.reduceMotion
               ? 0.0
               : math.sin((_npcIdleTick + nIdx * 3) * 0.65) * 6.0;
@@ -1548,11 +1568,14 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
           return (
             depthY: (npc.y + patrolDy) / _currentMap.height,
             widget: Positioned(
+              key: ValueKey<String>('cafe-npc-sprite-${npc.npcId}'),
               left: drawX - 18,
               top: drawY - 30,
               width: 36,
               height: 40,
-              child: IgnorePointer(
+              child: Semantics(
+                label: '${npc.name} (${npc.subjectLabelVi})',
+                child: IgnorePointer(
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.bottomCenter,
@@ -1597,6 +1620,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                   ],
                 ),
               ),
+            ),
             ),
           );
         }(),
@@ -1870,6 +1894,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                               CustomPaint(
                                 painter: _CafeStagePainter(
                                   map: _currentMap,
+                                  visibleNpcs: _visibleMapNpcs(),
                                   actor: _actor,
                                   avatarName: avatarName,
                                   nearbyNpcId: nearbyNpc?.npcId,
@@ -3420,6 +3445,7 @@ class _DirectionPadButton extends StatelessWidget {
 class _CafeStagePainter extends CustomPainter {
   const _CafeStagePainter({
     required this.map,
+    required this.visibleNpcs,
     required this.actor,
     required this.avatarName,
     required this.nearbyNpcId,
@@ -3430,6 +3456,7 @@ class _CafeStagePainter extends CustomPainter {
   });
 
   final CafeMapSpec map;
+  final List<CafeNpcActor> visibleNpcs;
   final CafeActorState actor;
   final String avatarName;
   final String? nearbyNpcId;
@@ -3501,7 +3528,7 @@ class _CafeStagePainter extends CustomPainter {
     }
 
     // 4. Vòng tương tác NPC gần nhất + nhãn đen mờ dưới chân (không che mặt sprite)
-    for (final CafeNpcActor npc in map.npcs) {
+    for (final CafeNpcActor npc in visibleNpcs) {
       final Offset center = Offset(npc.x * sx, npc.y * sy);
       final bool isNear = npc.npcId == nearbyNpcId;
 
@@ -3521,7 +3548,7 @@ class _CafeStagePainter extends CustomPainter {
         canvas.drawRect(toCanvas(sr.x, sr.y, sr.width, sr.height), hitboxStroke);
       }
 
-      if (map.npcs.length <= 4 ||
+      if (visibleNpcs.length <= 4 ||
           isNear ||
           showHitboxes ||
           npc.npcId == 'minh-barista') {
