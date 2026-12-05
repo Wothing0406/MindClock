@@ -19,4 +19,4 @@
 - **Test chưa chạy/giới hạn:** Chưa test chạm Floating Joystick bằng ngón tay trên máy Android vật lý; `last30days.py` gặp Reddit HTTP 403 trên mạng hiện tại nên phần dữ liệu thị trường dùng `search_web` bổ sung (đã ghi rõ trong phản hồi cuối).
 - **Rủi ro còn lại:** Chưa cập nhật chuỗi assertion cũ ở `app/test/t133_error_diagnosis_and_mastery_ledger_test.dart` (`quên trừ 2 lần tọa độ gốc A`) vốn lỗi từ `T142`; cần xử lý ở task dọn test Flutter riêng nếu muốn `73/73`.
 - **Điểm tiếp tục chính xác:** Cài `dist/apk/mindclock-release.apk` lên máy Android thật, vào `Phòng Solo`, bấm chạy 25p rồi thử `Tạm dừng` / kéo joystick đa vị trí.
-- **Git:** Đang chuẩn bị commit & push `T146` lên `origin/main`.
+- **Git:** Nhánh `main` — commit chính `8ed55b4f6460431fa2e884b483e1844cd1214868` đã push và xác minh trên `origin/main` (`4f13c61..8ed55b4`).
