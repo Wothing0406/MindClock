@@ -493,7 +493,7 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
         );
         await _refreshPendingEventCount();
       }
-      _serverSyncMessageVi = 'Đã lưu trạng thái Dừng khẩn cấp (không phát lại chuông).';
+      _serverSyncMessageVi = 'Đã ghi nhận tắt chuông báo thức.';
       notifyListeners();
     } catch (_) {
       // Lỗi mạng/token/server không ảnh hưởng đến việc chuông đã tắt an toàn trên máy.

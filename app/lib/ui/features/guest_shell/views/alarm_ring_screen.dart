@@ -12,7 +12,7 @@ import '../../../core/widgets/mindclock_icon.dart';
 ///
 /// Quy tắc:
 /// - Nền đêm `mc.night`, giờ cỡ lớn `mc.alarmHeroStyle`.
-/// - `Dừng khẩn cấp` luôn hiện ở mọi chế độ.
+/// - `Báo thức Sáng Chính` không có nút Dừng khẩn cấp miễn phí; âm lượng tăng dần và tự tắt sau 15 phút nếu không giải.
 /// - `Hoãn 5 phút` CHỈ hiện ở `AlarmMode.normal`; ẩn hoàn toàn ở `AlarmMode.challenge`.
 class AlarmRingScreen extends StatelessWidget {
   const AlarmRingScreen({

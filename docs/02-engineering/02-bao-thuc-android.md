@@ -1,6 +1,6 @@
 # Báo thức Android local và thử thách
 
-**Owner:** Android/Flutter. **P0 platform boundary:** Báo thức Phụ (`mode = normal`) luôn tắt hoặc hoãn 1 chạm trực tiếp ở tầng native kể cả offline, token hết hạn hay chưa mở UI Flutter. Báo thức Sáng Chính (`mode = challenge`) chạy **Chế độ Kỷ luật thép (`T130`)**: bấm `Mở câu hỏi` tạm dừng nhạc/rung nhưng giữ `AlarmRingService` canh gác (`START_STICKY`) và đặt `AlarmManager.setAlarmClock` -> `AlarmFireReceiver` (`ACTION_RERING_IF_UNSOLVED`) cho hạn **`02:00`** (`125s`); nếu người dùng vuốt đóng app khỏi Recents (`onTaskRemoved`), `setAlarmClock` tự động kích nổ chuông lại sau **`10 giây`** (miễn trừ hợp lệ khỏi giới hạn background FGS của Android 12–15). Không có nút dừng/skip miễn phí trên thử thách sáng: người học được đổi đề cùng khối lớp tối đa `2` lần, giải đúng 1 chạm (online hoặc offline bank đúng `Lớp 10/11/12`), hoặc dùng `1 Vé Phá Chuông` / `-100 Xu` để tắt chuông (`0 Streak`). Không khóa thiết bị, chặn gỡ app, tự mở khóa màn hình hoặc hứa che nút điều hướng của OS. [PRD](../01-product/01-prd.md), [UX](../01-product/02-hanh-trinh-ux.md).
+**Owner:** Android/Flutter. **P0 platform boundary:** Báo thức Phụ (`mode = normal`) luôn tắt hoặc hoãn 1 chạm trực tiếp ở tầng native kể cả offline, token hết hạn hay chưa mở UI Flutter. Báo thức Sáng Chính (`mode = challenge`) chạy **Chế độ Kỷ luật thép (`T130`/`T148`)**: không có nút `Dừng khẩn cấp` miễn phí trên màn khóa hay popup; chuông tăng dần âm lượng (`60s` từ `20%` lên `100%`) và reo/rung liên tục tối đa **`15 phút` (`900_000 ms`)** rồi tự động tắt (`auto_timeout_15m`, `0 Chuỗi · 0 EXP`) nếu người học không mở/hoàn thành câu hỏi. Bấm `Mở câu hỏi` tạm dừng nhạc/rung nhưng giữ `AlarmRingService` canh gác (`START_STICKY`) và đặt `AlarmManager.setAlarmClock` -> `AlarmFireReceiver` (`ACTION_RERING_IF_UNSOLVED`) cho hạn **`02:00`** (`125s`); nếu người dùng vuốt đóng app khỏi Recents (`onTaskRemoved`), `setAlarmClock` tự động kích nổ chuông lại sau **`10 giây`** (miễn trừ hợp lệ khỏi giới hạn background FGS của Android 12–15). Người học được đổi đề cùng khối lớp tối đa `2` lần, giải đúng 1 chạm (online hoặc offline bank đúng `Lớp 10/11/12`), hoặc dùng `1 Vé Phá Chuông` / `-100 Xu` để tắt chuông (`0 Streak`). Không khóa thiết bị, chặn gỡ app, tự mở khóa màn hình hoặc hứa che nút điều hướng của OS. [PRD](../01-product/01-prd.md), [UX](../01-product/02-hanh-trinh-ux.md).
 
 ## 1. Cấu hình và trạng thái
 
@@ -34,7 +34,7 @@ Kotlin dùng khả năng OS phù hợp với phiên bản/quyền thiết bị, 
 | Hành vi | Thường | Thử thách |
 | --- | --- | --- |
 | Hoãn | Có nếu người dùng bật, local | Không có nút Hoãn |
-| Dừng khẩn cấp | Luôn có | Luôn có |
+| Tắt chuông 1 chạm | Luôn có (`Tắt chuông`) | Không có nút tắt miễn phí (tăng dần âm lượng, tự tắt sau 15p reo liên tục hoặc dùng `Vé Phá Chuông`/`100 Xu`) |
 | Câu hỏi | Có thể ôn sau | Câu ngắn đã duyệt/cache, chọn theo môn hôm nay |
 | Sai rõ 1–2 lần | Thử lại | Thử lại, không lộ hint/đáp án qua UI/API |
 | Sai rõ từ lần 3 | Gợi ý theo luồng học | Có gợi ý bước đầu, không đáp án cuối |

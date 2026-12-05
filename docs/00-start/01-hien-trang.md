@@ -1,5 +1,18 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 05/12/2026 — T148: Tự Tắt Sau 15 Phút Reo Liên Tục (Tăng Dần Âm Lượng) & Bỏ Nhắc Dừng Khẩn Cấp Ở Báo Thức Sáng Chính
+
+- **Native Android ([`AlarmRingService.kt`](../../app/android/app/src/main/kotlin/com/mindclock/app/AlarmRingService.kt), [`AlarmRingActivity.kt`](../../app/android/app/src/main/kotlin/com/mindclock/app/AlarmRingActivity.kt)):**
+  - Bổ sung cơ chế tăng dần âm lượng (`CRESCENDO_DURATION_MS = 60_000L`, từ `20%` lên `100%`) và giới hạn reo/rung liên tục tối đa **`15 phút` (`MAX_CONTINUOUS_RING_MS = 900_000L`)** với `ACTION_AUTO_TIMEOUT`: nếu người học không mở hoặc không hoàn thành câu hỏi sau 15 phút reo liên tục, service tự động tắt âm/rung, hủy notification, đóng `AlarmRingActivity`, và ghi nhận `auto_timeout_15m` (`0 Chuỗi · 0 EXP`); tự động hủy timer khi bấm `Mở câu hỏi` hoặc tắt báo thức phụ.
+  - Dọn sạch toàn bộ thông báo/hint phím cứng & Back trên `AlarmRingActivity` ở chế độ `challenge` (chỉ hướng dẫn bấm `Mở câu hỏi` và tự tắt sau 15 phút, không nhắc `Dừng khẩn cấp`).
+- **Flutter & Docs ([`app_strings.dart`](../../app/lib/ui/core/strings/app_strings.dart), [`practice_session_screen.dart`](../../app/lib/ui/features/personal_flow/views/practice_session_screen.dart), [`AGENTS.md`](../../AGENTS.md)):**
+  - Loại bỏ toàn bộ chuỗi nhắc `Dừng khẩn cấp` ở mode thử thách, cập nhật tài liệu canonical và bổ sung unit tests Kotlin + Flutter.
+- **Bằng chứng kiểm chứng (`05/12/2026`):**
+  - Android Kotlin `:app:testDebugUnitTest --no-daemon`: **`BUILD SUCCESSFUL`** (`AlarmRingPrivacyAndStateTest` kiểm tra `900_000L`, `60_000L`, `computeCrescendoGain`).
+  - `flutter analyze --no-pub`: **`0 issues`** · `flutter test` (`t148_alarm_autostop_and_clean_ring_test.dart`, `t147_decor_streak_shield_test.dart`): **All passed**.
+  - Xuất Product APK: `dist/apk/mindclock-release.apk` (`89,822,935` bytes / `85.7 MB`, SHA256 `DDDAAF60EB6EAC98B9FCFF31C97AFB9B866E8E2B3B7BE8D503C3D6B49278D2B8`).
+  - `check_docs_links.py` (`1140` files) & `check_task_records.py`: **PASS**.
+
 ## Cập nhật 05/12/2026 — T147: Vá Lỗi Lõi Real-Device, Shop Decor Phòng Solo Lưu Bền, Thẻ Bảo Lưu Chuỗi (`45 Xu`) & Hiệu Ứng Ngọn Lửa Chuỗi
 
 - **Vá lỗ hổng vận hành thực tế (`wall-clock` timer, khóa lách `Đóng`, sync Ví & Warmup `05:00`):**

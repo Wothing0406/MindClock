@@ -327,7 +327,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                     const MindClockNoticeBanner(
                       key: ValueKey<String>('practice-rering-warning'),
                       message:
-                          'Bạn vừa rời màn hình khi câu sáng chưa hoàn thành. Hãy trả lời hoặc bấm Dừng khẩn cấp.',
+                          'Bạn vừa rời màn hình khi câu sáng chưa hoàn thành. Hãy trả lời để giữ Chuỗi.',
                       isWarm: true,
                     ),
                     SizedBox(height: mc.space12),

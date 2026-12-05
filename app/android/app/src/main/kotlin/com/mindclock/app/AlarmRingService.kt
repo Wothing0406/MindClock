@@ -16,7 +16,9 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -34,6 +36,10 @@ class AlarmRingService : Service() {
     private var previousAlarmVolume: Int? = null
     private var alarmAudioFocusRequest: AudioFocusRequest? = null
     private var legacyAudioFocusGranted: Boolean = false
+    private val autoTimeoutHandler = Handler(Looper.getMainLooper())
+    private var autoTimeoutRunnable: Runnable? = null
+    private var crescendoRunnable: Runnable? = null
+    private var ringStartedAtMs: Long = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -42,6 +48,11 @@ class AlarmRingService : Service() {
             ACTION_EMERGENCY_STOP -> {
                 val alarmId = intent.getStringExtra(EXTRA_ALARM_ID) ?: currentAlarmId
                 handleEmergencyStop(alarmId)
+                return START_NOT_STICKY
+            }
+            ACTION_AUTO_TIMEOUT -> {
+                val alarmId = intent.getStringExtra(EXTRA_ALARM_ID) ?: currentAlarmId
+                handleAutoTimeout(alarmId)
                 return START_NOT_STICKY
             }
             ACTION_STOP_SOUND_FOR_QUESTION,
@@ -76,6 +87,7 @@ class AlarmRingService : Service() {
     }
 
     override fun onDestroy() {
+        cancelAutoTimeout()
         stopPlaybackAndForeground()
         super.onDestroy()
     }
@@ -125,6 +137,7 @@ class AlarmRingService : Service() {
         if (vibrateEnabled) {
             startAlarmVibration()
         }
+        scheduleAutoTimeout(alarmId)
 
         // Thử đưa màn hình chuông báo thức lên (trên Android khóa màn hình/bị hạn chế
         // background launch thì fullScreenIntent trong notification sẽ đảm nhiệm).
@@ -137,6 +150,7 @@ class AlarmRingService : Service() {
     }
 
     private fun handleEmergencyStop(alarmId: String?) {
+        cancelAutoTimeout()
         cancelReringWatchdogStatic(this)
         val store = NativeAlarmStore(this)
         store.setActiveRingPayload(null)
@@ -152,12 +166,72 @@ class AlarmRingService : Service() {
     }
 
     /**
+     * T148: Nếu chuông reo/rung liên tục quá 15 phút (`MAX_CONTINUOUS_RING_MS`) mà người học
+     * không mở hoặc không hoàn thành câu hỏi, tự động tắt chuông (0 Chuỗi · 0 EXP).
+     */
+    private fun handleAutoTimeout(alarmId: String?) {
+        cancelAutoTimeout()
+        cancelReringWatchdogStatic(this)
+        val store = NativeAlarmStore(this)
+        store.setActiveRingPayload(null)
+        store.setPendingRingLaunch(null)
+        store.recordLocalAlarmEvent(
+            alarmId = alarmId ?: "unknown",
+            eventType = "auto_timeout_15m",
+            timestampMillis = System.currentTimeMillis(),
+        )
+        stopPlaybackAndForeground()
+        sendBroadcast(Intent(ACTION_RING_STATE_CHANGED).setPackage(packageName))
+        stopSelf()
+    }
+
+    private fun scheduleAutoTimeout(alarmId: String) {
+        cancelAutoTimeout()
+        ringStartedAtMs = System.currentTimeMillis()
+        val runnable = Runnable {
+            handleAutoTimeout(alarmId)
+        }
+        autoTimeoutRunnable = runnable
+        autoTimeoutHandler.postDelayed(runnable, MAX_CONTINUOUS_RING_MS)
+        scheduleCrescendoStep()
+    }
+
+    private fun scheduleCrescendoStep() {
+        crescendoRunnable?.let { autoTimeoutHandler.removeCallbacks(it) }
+        val step = object : Runnable {
+            override fun run() {
+                val player = mediaPlayer ?: return
+                val elapsed = (System.currentTimeMillis() - ringStartedAtMs).coerceAtLeast(0L)
+                val gain = computeCrescendoGain(elapsed)
+                try {
+                    player.setVolume(gain, gain)
+                } catch (_: Exception) {
+                    return
+                }
+                if (elapsed < CRESCENDO_DURATION_MS) {
+                    autoTimeoutHandler.postDelayed(this, CRESCENDO_STEP_MS)
+                }
+            }
+        }
+        crescendoRunnable = step
+        autoTimeoutHandler.postDelayed(step, CRESCENDO_STEP_MS)
+    }
+
+    private fun cancelAutoTimeout() {
+        autoTimeoutRunnable?.let { autoTimeoutHandler.removeCallbacks(it) }
+        autoTimeoutRunnable = null
+        crescendoRunnable?.let { autoTimeoutHandler.removeCallbacks(it) }
+        crescendoRunnable = null
+    }
+
+    /**
      * Chế độ Kỷ luật thép (`T130`): khi bấm `Mở câu hỏi`, dừng nhạc & rung cục bộ trong `02:00` (`125s`)
      * nhưng giữ Foreground Service canh gác (`START_STICKY`) + đặt `AlarmManager.setAlarmClock` qua
      * `AlarmFireReceiver`. Nếu vuốt tắt app (`onTaskRemoved`), chuông nổ lại sau `10s`; nếu hết `02:00`
      * chưa giải xong, chuông nổ lại ngay lập tức.
      */
     private fun handleStopSoundForQuestion(alarmId: String?) {
+        cancelAutoTimeout()
         val store = NativeAlarmStore(this)
         val active = store.getActiveRingPayload()
         val resolvedId = alarmId ?: active?.alarmId ?: "primary_morning"
@@ -267,7 +341,8 @@ class AlarmRingService : Service() {
                         .build()
                 )
                 setDataSource(this@AlarmRingService, alarmUri)
-                setVolume(1.0f, 1.0f)
+                val initialGain = computeCrescendoGain(0L)
+                setVolume(initialGain, initialGain)
                 isLooping = true
                 prepare()
                 start()
@@ -454,6 +529,19 @@ class AlarmRingService : Service() {
         const val NOTIFICATION_ID = 4109
         const val QUESTION_SOLVE_WINDOW_MS = 125_000L
         const val SWIPE_KILL_RERING_DELAY_MS = 10_000L
+        const val MAX_CONTINUOUS_RING_MS = 900_000L
+        const val CRESCENDO_DURATION_MS = 60_000L
+        const val CRESCENDO_STEP_MS = 2_000L
+        const val CRESCENDO_MIN_GAIN = 0.20f
+
+        fun shouldAutoStopAfter(elapsedMs: Long): Boolean = elapsedMs >= MAX_CONTINUOUS_RING_MS
+
+        fun computeCrescendoGain(elapsedMs: Long): Float {
+            if (elapsedMs <= 0L) return CRESCENDO_MIN_GAIN
+            if (elapsedMs >= CRESCENDO_DURATION_MS) return 1.0f
+            val progress = elapsedMs.toFloat() / CRESCENDO_DURATION_MS.toFloat()
+            return CRESCENDO_MIN_GAIN + (1.0f - CRESCENDO_MIN_GAIN) * progress
+        }
 
         fun scheduleReringWatchdogStatic(
             context: Context,
@@ -517,6 +605,7 @@ class AlarmRingService : Service() {
         const val ACTION_LOWER_VOLUME = "com.mindclock.app.action.LOWER_VOLUME"
         const val ACTION_RERING_IF_UNSOLVED = "com.mindclock.app.action.RERING_IF_UNSOLVED"
         const val ACTION_EMERGENCY_STOP = "com.mindclock.app.action.EMERGENCY_STOP"
+        const val ACTION_AUTO_TIMEOUT = "com.mindclock.app.action.AUTO_TIMEOUT"
         const val ACTION_RING_STATE_CHANGED = "com.mindclock.app.action.RING_STATE_CHANGED"
 
         const val EXTRA_ALARM_ID = "extra_alarm_id"

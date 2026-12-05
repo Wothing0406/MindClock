@@ -54,10 +54,10 @@ class AppStrings {
   static const String alarmVibrateLabel = 'Rung khi chuông reo';
   static const String alarmEnabledLabel = 'Bật cấu hình báo thức này';
   static const String normalModeTitle = 'Báo thức thường';
-  static const String normalModeDesc = 'Có nút Hoãn 5 phút và Dừng khẩn cấp.';
+  static const String normalModeDesc = 'Có nút Hoãn 5 phút và Tắt chuông.';
   static const String challengeModeTitle = 'Báo thức thử thách';
   static const String challengeModeNotice =
-      'Không có nút Hoãn. Bạn sẽ làm một câu ngắn để hoàn thành. Dừng khẩn cấp luôn có 1 chạm.';
+      'Không có nút Hoãn hay tắt miễn phí. Âm lượng tăng dần và tự tắt sau 15 phút nếu chưa mở câu hỏi.';
   static const String saveAlarmButton = 'Lưu cấu hình báo thức';
 
   // Trạng thái dịch vụ báo thức
@@ -74,11 +74,11 @@ class AppStrings {
   // S07 Màn chuông đang reo
   static const String ringOpenQuestion = 'Mở câu hỏi';
   static const String ringSnooze5m = 'Hoãn 5 phút';
-  static const String ringEmergencyStop = 'Dừng khẩn cấp';
+  static const String ringEmergencyStop = 'Tắt chuông';
   static const String ringSoundStoppedReviewNotice =
       'Đã dừng âm báo · Hoàn thành câu ôn để nhận thưởng.';
   static const String ringChallengeHint =
-      'Chế độ thử thách không hỗ trợ Hoãn. Dừng khẩn cấp luôn hoạt động 1 chạm.';
+      'Chế độ thử thách không có nút Hoãn hay tắt miễn phí. Mở câu hỏi để giữ Chuỗi, hoặc chuông tự tắt sau 15 phút.';
   static const String ringNormalHint =
       'Chế độ thường: bạn có thể Hoãn 5 phút hoặc dừng chuông ngay.';
 

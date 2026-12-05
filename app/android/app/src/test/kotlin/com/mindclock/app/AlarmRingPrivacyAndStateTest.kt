@@ -85,5 +85,14 @@ class AlarmRingPrivacyAndStateTest {
     fun ironDisciplineConstantsMatchTwoMinuteWindowAndTenSecondAntiKill() {
         assertEquals(125_000L, AlarmRingService.QUESTION_SOLVE_WINDOW_MS)
         assertEquals(10_000L, AlarmRingService.SWIPE_KILL_RERING_DELAY_MS)
+        assertEquals(900_000L, AlarmRingService.MAX_CONTINUOUS_RING_MS)
+        assertEquals(60_000L, AlarmRingService.CRESCENDO_DURATION_MS)
+        assertEquals("com.mindclock.app.action.AUTO_TIMEOUT", AlarmRingService.ACTION_AUTO_TIMEOUT)
+        assertFalse(AlarmRingService.shouldAutoStopAfter(899_999L))
+        assertTrue(AlarmRingService.shouldAutoStopAfter(900_000L))
+        assertEquals(0.20f, AlarmRingService.computeCrescendoGain(0L), 0.001f)
+        assertEquals(0.60f, AlarmRingService.computeCrescendoGain(30_000L), 0.001f)
+        assertEquals(1.00f, AlarmRingService.computeCrescendoGain(60_000L), 0.001f)
+        assertEquals(1.00f, AlarmRingService.computeCrescendoGain(120_000L), 0.001f)
     }
 }

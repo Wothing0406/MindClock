@@ -133,7 +133,7 @@ class AlarmRingActivity : Activity() {
         txtAlarmTime.text = payload.formattedTime
         txtAlarmLabel.text = LockScreenPrivacyFormatter.formatRingLabel(payload, isKeyguardLocked)
         txtAlarmHint.text = if (isChallenge) {
-            "Kỷ luật thép: Mở câu tạm im chuông trong 02:00 (vuốt tắt app chuông nổ lại sau 10s)."
+            "Mở câu hỏi để tạm im chuông trong 02:00 (âm lượng tăng dần, tự tắt sau 15 phút nếu không trả lời)."
         } else {
             getString(R.string.alarm_normal_note)
         }
@@ -252,8 +252,12 @@ class AlarmRingActivity : Activity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (shouldConsumeHardKeyWhileRinging(keyCode)) {
-            findViewById<TextView>(R.id.txtAlarmHint)?.text =
-                "Phím cứng tạm khóa khi chuông reo — bấm Mở câu để học hoặc Dừng khẩn cấp."
+            val isChallenge = payload.mode == NativeAlarmRecord.MODE_CHALLENGE
+            findViewById<TextView>(R.id.txtAlarmHint)?.text = if (isChallenge) {
+                "Phím cứng tạm khóa — hãy bấm Mở câu hỏi (chuông tự tắt sau 15 phút)."
+            } else {
+                "Bấm Tắt chuông hoặc Hoãn 5 phút trên màn hình."
+            }
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -261,15 +265,23 @@ class AlarmRingActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        findViewById<TextView>(R.id.txtAlarmHint)?.text =
-            "Không thể thoát nhanh bằng Back khi chuông đang reo — bấm Mở câu hoặc Dừng khẩn cấp."
+        val isChallenge = payload.mode == NativeAlarmRecord.MODE_CHALLENGE
+        findViewById<TextView>(R.id.txtAlarmHint)?.text = if (isChallenge) {
+            "Không thể thoát nhanh bằng Back — hãy bấm Mở câu hỏi (chuông tự tắt sau 15 phút)."
+        } else {
+            "Bấm Tắt chuông hoặc Hoãn 5 phút trên màn hình."
+        }
     }
 
     private fun registerBackGuard() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val callback = OnBackInvokedCallback {
-            findViewById<TextView>(R.id.txtAlarmHint)?.text =
-                "Không thể vuốt Back thoát chuông — bấm Mở câu hoặc Dừng khẩn cấp."
+            val isChallenge = payload.mode == NativeAlarmRecord.MODE_CHALLENGE
+            findViewById<TextView>(R.id.txtAlarmHint)?.text = if (isChallenge) {
+                "Không thể vuốt Back thoát chuông — hãy bấm Mở câu hỏi (chuông tự tắt sau 15 phút)."
+            } else {
+                "Bấm Tắt chuông hoặc Hoãn 5 phút trên màn hình."
+            }
         }
         backInvokedCallback = callback
         onBackInvokedDispatcher.registerOnBackInvokedCallback(
