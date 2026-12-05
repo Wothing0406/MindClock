@@ -22,6 +22,29 @@ const ZONE_TITLES: Dictionary = {
 	"boss-arena": "Sân Boss",
 }
 
+# Bảng màu đồng bộ MindClock (`CafeStudyPalette` — "bình minh trên trang vở"):
+# Lớp 1: Midnight Study Indigo cho khung ngoài, HUD & modal (dịu mắt, tập trung)
+# Lớp 2: Notebook Paper cho thẻ đề, đáp án & ô nhập liệu (tương phản chữ >= 12:1)
+const C_NIGHT := Color(0.063, 0.102, 0.188, 0.96)        # #101A30 backdropNight
+const C_HUD := Color(0.110, 0.161, 0.267, 0.96)          # #1C2944 hudSurface
+const C_HUD_ELEVATED := Color(0.141, 0.204, 0.337, 0.97) # #243456 hudSurfaceElevated
+const C_HUD_TEXT := Color(0.969, 0.980, 1.000)           # #F7FAFF hudText
+const C_HUD_MUTED := Color(0.706, 0.753, 0.847)          # #B4C0D8 hudTextMuted
+const C_BORDER_SUBTLE := Color(0.227, 0.306, 0.463)      # #3A4E76 hudBorderSubtle
+const C_BORDER_WARM := Color(0.910, 0.722, 0.427)        # #E8B86D hudBorderWarm
+const C_PAPER := Color(0.969, 0.969, 0.949, 0.99)        # #F7F7F2 studyPaper
+const C_CARD := Color(1.000, 1.000, 1.000, 0.99)         # #FFFFFF studyCard
+const C_INK := Color(0.106, 0.153, 0.255)                # #1B2741 studyInk
+const C_INK_MUTED := Color(0.322, 0.376, 0.471)          # #526078 studyInkMuted
+const C_OUTLINE := Color(0.843, 0.875, 0.898)            # #D7DFE5 studyOutline
+const C_TEAL := Color(0.071, 0.435, 0.451, 0.98)         # #126F73 studyTeal
+const C_TEAL_BRIGHT := Color(0.122, 0.651, 0.627)        # #1FA6A0 studyTealBright
+const C_TEAL_SOFT := Color(0.906, 0.949, 0.937, 0.99)    # #E7F2EF studyTealSoft
+const C_SUNRISE := Color(0.957, 0.725, 0.373)            # #F4B95F sunriseGold
+const C_SUNRISE_SOFT := Color(0.988, 0.902, 0.737)       # #FCE6BC sunriseSoft
+const C_CORAL := Color(0.698, 0.227, 0.282, 0.98)        # #B23A48 alertCoral
+const C_CORAL_SOFT := Color(1.000, 0.914, 0.925, 0.98)   # #FFE9EC alertCoralSoft
+
 @onready var map_bg: Sprite2D = $MapBackground
 @onready var props_layer: Node2D = $YSortWorld/PropsLayer
 @onready var actors_layer: Node2D = $YSortWorld/ActorsLayer
@@ -793,13 +816,14 @@ func _play_cafe_audio(rel_path: String, player_node: AudioStreamPlayer) -> void:
 			player_node.play()
 
 
-func _make_frame_texture_style(ui_filename: String, margin_h: float = 46.0, margin_v: float = 34.0, fallback_bg: Color = Color(0.10, 0.13, 0.19, 0.97)) -> StyleBox:
+func _make_frame_texture_style(ui_filename: String, margin_h: float = 46.0, margin_v: float = 34.0, fallback_bg: Color = C_HUD) -> StyleBox:
 	var path: String = "res://assets/cafe_v2/ui/%s" % ui_filename
 	if ResourceLoader.exists(path):
 		var tex: Texture2D = load(path)
 		if tex != null:
 			var sbt := StyleBoxTexture.new()
 			sbt.texture = tex
+			sbt.modulate_color = Color(0.68, 0.82, 1.0, 0.98)
 			sbt.texture_margin_left = margin_h
 			sbt.texture_margin_right = margin_h
 			sbt.texture_margin_top = margin_v
@@ -809,7 +833,7 @@ func _make_frame_texture_style(ui_filename: String, margin_h: float = 46.0, marg
 			sbt.content_margin_top = margin_v - 2.0
 			sbt.content_margin_bottom = margin_v - 2.0
 			return sbt
-	return _make_card_style(fallback_bg, Color(0.88, 0.68, 0.34))
+	return _make_card_style(fallback_bg, C_BORDER_WARM)
 
 
 func _make_card_style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -826,19 +850,19 @@ func _make_card_style(bg: Color, border: Color) -> StyleBoxFlat:
 
 
 func _style_btn(btn: Button, primary: bool = false, font_px: int = 17) -> void:
-	var bg: Color = Color(0.13, 0.54, 0.46, 0.97) if primary else Color(0.21, 0.15, 0.12, 0.95)
-	var bd: Color = Color(0.97, 0.79, 0.38) if primary else Color(0.68, 0.53, 0.35)
+	var bg: Color = C_TEAL if primary else C_HUD_ELEVATED
+	var bd: Color = C_TEAL_BRIGHT if primary else C_BORDER_SUBTLE
 	var sb_n: StyleBoxFlat = _make_card_style(bg, bd)
 	sb_n.content_margin_left = 12
 	sb_n.content_margin_right = 12
 	sb_n.content_margin_top = 8
 	sb_n.content_margin_bottom = 8
-	var sb_h: StyleBoxFlat = _make_card_style(bg.lightened(0.1), bd)
+	var sb_h: StyleBoxFlat = _make_card_style(bg.lightened(0.09), bd)
 	sb_h.content_margin_left = 12
 	sb_h.content_margin_right = 12
 	sb_h.content_margin_top = 8
 	sb_h.content_margin_bottom = 8
-	var sb_p: StyleBoxFlat = _make_card_style(bg.darkened(0.12), bd)
+	var sb_p: StyleBoxFlat = _make_card_style(bg.darkened(0.10), bd)
 	sb_p.content_margin_left = 12
 	sb_p.content_margin_right = 12
 	sb_p.content_margin_top = 8
@@ -846,8 +870,53 @@ func _style_btn(btn: Button, primary: bool = false, font_px: int = 17) -> void:
 	btn.add_theme_stylebox_override("normal", sb_n)
 	btn.add_theme_stylebox_override("hover", sb_h)
 	btn.add_theme_stylebox_override("pressed", sb_p)
-	btn.add_theme_color_override("font_color", Color(0.99, 0.97, 0.92))
+	btn.add_theme_color_override("font_color", C_HUD_TEXT)
+	btn.add_theme_color_override("font_hover_color", C_HUD_TEXT)
+	btn.add_theme_color_override("font_pressed_color", C_HUD_TEXT)
 	btn.add_theme_font_size_override("font_size", font_px)
+
+
+func _style_paper_btn(btn: Button, font_px: int = 16) -> void:
+	var sb_n: StyleBoxFlat = _make_card_style(C_CARD, C_OUTLINE)
+	sb_n.content_margin_left = 14
+	sb_n.content_margin_right = 14
+	sb_n.content_margin_top = 10
+	sb_n.content_margin_bottom = 10
+	var sb_h: StyleBoxFlat = _make_card_style(C_TEAL_SOFT, C_TEAL)
+	sb_h.content_margin_left = 14
+	sb_h.content_margin_right = 14
+	sb_h.content_margin_top = 10
+	sb_h.content_margin_bottom = 10
+	var sb_p: StyleBoxFlat = _make_card_style(C_SUNRISE_SOFT, C_SUNRISE)
+	sb_p.content_margin_left = 14
+	sb_p.content_margin_right = 14
+	sb_p.content_margin_top = 10
+	sb_p.content_margin_bottom = 10
+	btn.add_theme_stylebox_override("normal", sb_n)
+	btn.add_theme_stylebox_override("hover", sb_h)
+	btn.add_theme_stylebox_override("pressed", sb_p)
+	btn.add_theme_color_override("font_color", C_INK)
+	btn.add_theme_color_override("font_hover_color", C_INK)
+	btn.add_theme_color_override("font_pressed_color", C_INK)
+	btn.add_theme_font_size_override("font_size", font_px)
+
+
+func _style_paper_input(le: LineEdit) -> void:
+	var sb_n: StyleBoxFlat = _make_card_style(C_CARD, C_OUTLINE)
+	sb_n.content_margin_left = 12
+	sb_n.content_margin_right = 12
+	sb_n.content_margin_top = 8
+	sb_n.content_margin_bottom = 8
+	var sb_f: StyleBoxFlat = _make_card_style(C_CARD, C_TEAL)
+	sb_f.content_margin_left = 12
+	sb_f.content_margin_right = 12
+	sb_f.content_margin_top = 8
+	sb_f.content_margin_bottom = 8
+	le.add_theme_stylebox_override("normal", sb_n)
+	le.add_theme_stylebox_override("focus", sb_f)
+	le.add_theme_color_override("font_color", C_INK)
+	le.add_theme_color_override("font_placeholder_color", C_INK_MUTED)
+	le.add_theme_color_override("caret_color", C_TEAL)
 
 
 func _load_hero_portrait_icon(slug: String) -> Texture2D:
@@ -874,7 +943,7 @@ func _build_in_engine_hud() -> void:
 	top_bar.offset_top = 8
 	top_bar.offset_right = -10
 	top_bar.offset_bottom = 68
-	top_bar.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.10, 0.08, 0.95), Color(0.80, 0.62, 0.32)))
+	top_bar.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_SUBTLE))
 	hud_layer.add_child(top_bar)
 
 	var top_row := HBoxContainer.new()
@@ -977,12 +1046,12 @@ func _build_in_engine_hud() -> void:
 	toast_panel.anchor_right = 0.78
 	toast_panel.anchor_top = 0.11
 	toast_panel.anchor_bottom = 0.19
-	toast_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.30, 0.26, 0.97), Color(0.97, 0.81, 0.38)))
+	toast_panel.add_theme_stylebox_override("panel", _make_card_style(C_TEAL, C_BORDER_WARM))
 	toast_label = Label.new()
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_label.add_theme_font_size_override("font_size", 17)
-	toast_label.add_theme_color_override("font_color", Color(1, 0.98, 0.92))
+	toast_label.add_theme_color_override("font_color", C_HUD_TEXT)
 	toast_panel.add_child(toast_label)
 	hud_layer.add_child(toast_panel)
 
@@ -995,7 +1064,7 @@ func _build_bottom_chat_bar() -> void:
 	chat_bar.anchor_bottom = 1.0
 	chat_bar.offset_top = -68
 	chat_bar.offset_bottom = -12
-	chat_bar.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.10, 0.08, 0.92), Color(0.70, 0.54, 0.30)))
+	chat_bar.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_SUBTLE))
 	hud_layer.add_child(chat_bar)
 
 	var hb := HBoxContainer.new()
@@ -1038,7 +1107,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	focus_room_panel.anchor_right = 0.48
 	focus_room_panel.anchor_top = 0.11
 	focus_room_panel.anchor_bottom = 0.68
-	var solo_style: StyleBoxFlat = _make_card_style(Color(0.13, 0.10, 0.08, 0.96), Color(0.96, 0.74, 0.36))
+	var solo_style: StyleBoxFlat = _make_card_style(C_HUD, C_BORDER_WARM)
 	solo_style.content_margin_left = 18
 	solo_style.content_margin_right = 18
 	solo_style.content_margin_top = 14
@@ -1091,7 +1160,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 
 	var clock_box := PanelContainer.new()
 	clock_box.custom_minimum_size = Vector2(96, 88)
-	clock_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.18, 0.23, 0.30, 0.96), Color(0.45, 0.82, 0.74)))
+	clock_box.add_theme_stylebox_override("panel", _make_card_style(C_HUD_ELEVATED, C_TEAL_BRIGHT))
 	clock_row.add_child(clock_box)
 
 	var holder := Control.new()
@@ -1261,7 +1330,7 @@ func _build_startup_lobby_modal() -> void:
 	lobby_modal.anchor_right = 0.93
 	lobby_modal.anchor_top = 0.09
 	lobby_modal.anchor_bottom = 0.92
-	lobby_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.09, 0.07, 0.98), Color(0.95, 0.76, 0.36)))
+	lobby_modal.add_theme_stylebox_override("panel", _make_card_style(C_NIGHT, C_BORDER_WARM))
 	hud_layer.add_child(lobby_modal)
 
 	var vb := VBoxContainer.new()
@@ -1361,7 +1430,7 @@ func _build_room_and_cache_modal() -> void:
 	room_cache_modal.anchor_right = 0.87
 	room_cache_modal.anchor_top = 0.12
 	room_cache_modal.anchor_bottom = 0.88
-	room_cache_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.15, 0.21, 0.99), Color(0.96, 0.79, 0.38)))
+	room_cache_modal.add_theme_stylebox_override("panel", _make_card_style(C_NIGHT, C_BORDER_WARM))
 	hud_layer.add_child(room_cache_modal)
 
 	var vb := VBoxContainer.new()
@@ -1375,7 +1444,7 @@ func _build_room_and_cache_modal() -> void:
 	title.text = "MỜI BẠN BÈ VÀO ĐÚNG PHÒNG & QUẢN LÝ CACHE PHÒNG"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(1.0, 0.91, 0.52))
+	title.add_theme_color_override("font_color", C_SUNRISE)
 	hdr_row.add_child(title)
 
 	var close_rc := Button.new()
@@ -1385,7 +1454,7 @@ func _build_room_and_cache_modal() -> void:
 	hdr_row.add_child(close_rc)
 
 	var info_card := PanelContainer.new()
-	info_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.16, 0.22, 0.28, 0.98), Color(0.45, 0.88, 0.78)))
+	info_card.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_TEAL_BRIGHT))
 	vb.add_child(info_card)
 
 	lbl_room_cache_info = Label.new()
@@ -1570,7 +1639,7 @@ func _build_peer_social_modal() -> void:
 	peer_modal.anchor_right = 0.74
 	peer_modal.anchor_top = 0.20
 	peer_modal.anchor_bottom = 0.72
-	peer_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.11, 0.09, 0.98), Color(0.88, 0.68, 0.34)))
+	peer_modal.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_WARM))
 	hud_layer.add_child(peer_modal)
 
 	var vb := VBoxContainer.new()
@@ -1707,7 +1776,7 @@ func _build_menu_order_modal() -> void:
 	menu_modal.anchor_right = 0.90
 	menu_modal.anchor_top = 0.11
 	menu_modal.anchor_bottom = 0.87
-	menu_modal.add_theme_stylebox_override("panel", _make_frame_texture_style("menu-order-board-frame.png", 46.0, 36.0, Color(0.14, 0.18, 0.16, 0.98)))
+	menu_modal.add_theme_stylebox_override("panel", _make_card_style(C_NIGHT, C_BORDER_WARM))
 	hud_layer.add_child(menu_modal)
 
 	var vb := VBoxContainer.new()
@@ -1718,14 +1787,14 @@ func _build_menu_order_modal() -> void:
 	lbl_menu_wallet_title.text = "QUẦY NƯỚC MINH BARISTA — VÍ HIỆN CÓ: 30 XU"
 	lbl_menu_wallet_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_menu_wallet_title.add_theme_font_size_override("font_size", 22)
-	lbl_menu_wallet_title.add_theme_color_override("font_color", Color(1.0, 0.91, 0.54))
+	lbl_menu_wallet_title.add_theme_color_override("font_color", C_SUNRISE)
 	vb.add_child(lbl_menu_wallet_title)
 
 	var hint_lbl := Label.new()
 	hint_lbl.text = "Chạm 1 lần vào món bất kỳ để mua ngay & bày lên góc bàn học của bạn:"
 	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_lbl.add_theme_font_size_override("font_size", 16)
-	hint_lbl.add_theme_color_override("font_color", Color(0.90, 0.96, 0.92))
+	hint_lbl.add_theme_color_override("font_color", C_HUD_TEXT)
 	vb.add_child(hint_lbl)
 
 	var grid := GridContainer.new()
@@ -1735,7 +1804,6 @@ func _build_menu_order_modal() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	vb.add_child(grid)
 
-	var card_style: StyleBox = _make_frame_texture_style("order-card-frame.png", 18.0, 14.0, Color(0.92, 0.84, 0.70, 0.98))
 	for item in CafeStateModel.MENU_ITEMS:
 		var item_btn := Button.new()
 		item_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1745,14 +1813,7 @@ func _build_menu_order_modal() -> void:
 		if ResourceLoader.exists(icon_path):
 			item_btn.icon = load(icon_path)
 			item_btn.expand_icon = true
-		_style_btn(item_btn, false, 17)
-		item_btn.add_theme_stylebox_override("normal", card_style)
-		item_btn.add_theme_stylebox_override("hover", card_style)
-		item_btn.add_theme_stylebox_override("pressed", card_style)
-		item_btn.add_theme_color_override("font_color", Color(0.16, 0.09, 0.04))
-		item_btn.add_theme_color_override("font_hover_color", Color(0.08, 0.04, 0.02))
-		item_btn.add_theme_color_override("font_pressed_color", Color(0.08, 0.04, 0.02))
-		item_btn.add_theme_color_override("font_focus_color", Color(0.16, 0.09, 0.04))
+		_style_paper_btn(item_btn, 17)
 		var iid: String = str(item["id"])
 		item_btn.pressed.connect(func() -> void:
 			if cs.order_menu_item(iid):
@@ -1802,7 +1863,7 @@ func _build_npc_dialogue_modal() -> void:
 	npc_modal.anchor_right = 0.94
 	npc_modal.anchor_top = 0.40
 	npc_modal.anchor_bottom = 0.95
-	npc_modal.add_theme_stylebox_override("panel", _make_frame_texture_style("dialogue-box-frame.png", 44.0, 30.0, Color(0.08, 0.11, 0.18, 0.98)))
+	npc_modal.add_theme_stylebox_override("panel", _make_frame_texture_style("dialogue-box-frame.png", 44.0, 30.0, C_NIGHT))
 	hud_layer.add_child(npc_modal)
 
 	var root_hb := HBoxContainer.new()
@@ -1812,7 +1873,7 @@ func _build_npc_dialogue_modal() -> void:
 	var portrait_card := PanelContainer.new()
 	portrait_card.custom_minimum_size = Vector2(124, 132)
 	portrait_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	portrait_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.17, 0.25, 0.95), Color(0.92, 0.72, 0.34)))
+	portrait_card.add_theme_stylebox_override("panel", _make_card_style(C_HUD_ELEVATED, C_BORDER_WARM))
 	root_hb.add_child(portrait_card)
 
 	var portrait_holder := Control.new()
@@ -2134,7 +2195,7 @@ func _build_group_challenge_hud() -> void:
 	boss_hud.anchor_top = 1.0
 	boss_hud.offset_top = -196
 	boss_hud.offset_bottom = -8
-	boss_hud.add_theme_stylebox_override("panel", _make_frame_texture_style("boss-hud-frame.png", 48.0, 26.0, Color(0.15, 0.11, 0.08, 0.97)))
+	boss_hud.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_WARM))
 	hud_layer.add_child(boss_hud)
 
 	var vb := VBoxContainer.new()
@@ -2261,7 +2322,7 @@ func _build_raid_party_lobby_modal() -> void:
 	raid_lobby_modal.anchor_right = 0.92
 	raid_lobby_modal.anchor_top = 0.10
 	raid_lobby_modal.anchor_bottom = 0.90
-	raid_lobby_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.10, 0.08, 0.98), Color(0.96, 0.74, 0.36)))
+	raid_lobby_modal.add_theme_stylebox_override("panel", _make_card_style(C_NIGHT, C_BORDER_WARM))
 	hud_layer.add_child(raid_lobby_modal)
 
 	var vb := VBoxContainer.new()
@@ -2466,7 +2527,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	quiz_modal.anchor_right = 0.93
 	quiz_modal.anchor_top = 0.06
 	quiz_modal.anchor_bottom = 0.95
-	quiz_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.10, 0.08, 0.98), Color(0.96, 0.74, 0.36)))
+	quiz_modal.add_theme_stylebox_override("panel", _make_card_style(C_NIGHT, C_BORDER_WARM))
 	hud_layer.add_child(quiz_modal)
 
 	var scroll := ScrollContainer.new()
@@ -2484,7 +2545,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	_lbl_quiz_hdr = Label.new()
 	_lbl_quiz_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_quiz_hdr.add_theme_font_size_override("font_size", 21)
-	_lbl_quiz_hdr.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
+	_lbl_quiz_hdr.add_theme_color_override("font_color", C_SUNRISE)
 	top_r.add_child(_lbl_quiz_hdr)
 
 	var regen_q := Button.new()
@@ -2506,7 +2567,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	# --- T138: Khung Chiến Đấu 16-Bit RPG (HP Boss, HP/MP từng thành viên, Combo & Tuyệt Kỹ) ---
 	_rpg_battle_hud_box = PanelContainer.new()
 	_rpg_battle_hud_box.visible = false
-	_rpg_battle_hud_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.20, 0.13, 0.09, 0.98), Color(0.96, 0.74, 0.36)))
+	_rpg_battle_hud_box.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_WARM))
 	vb.add_child(_rpg_battle_hud_box)
 
 	var rpg_vb := VBoxContainer.new()
@@ -2519,22 +2580,22 @@ func _build_diagnostic_quiz_modal() -> void:
 	_lbl_rpg_boss_title = Label.new()
 	_lbl_rpg_boss_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_rpg_boss_title.add_theme_font_size_override("font_size", 18)
-	_lbl_rpg_boss_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.56))
+	_lbl_rpg_boss_title.add_theme_color_override("font_color", C_SUNRISE)
 	boss_top_hb.add_child(_lbl_rpg_boss_title)
 
 	_lbl_rpg_combo_badge = Label.new()
 	_lbl_rpg_combo_badge.add_theme_font_size_override("font_size", 18)
-	_lbl_rpg_combo_badge.add_theme_color_override("font_color", Color(0.50, 1.0, 0.84))
+	_lbl_rpg_combo_badge.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	boss_top_hb.add_child(_lbl_rpg_combo_badge)
 
 	_bar_rpg_boss_hp = ProgressBar.new()
 	_bar_rpg_boss_hp.custom_minimum_size = Vector2(680, 22)
 	_bar_rpg_boss_hp.show_percentage = false
 	var hp_bg := StyleBoxFlat.new()
-	hp_bg.bg_color = Color(0.14, 0.06, 0.08, 0.95)
+	hp_bg.bg_color = C_NIGHT
 	hp_bg.set_corner_radius_all(6)
 	var hp_fill := StyleBoxFlat.new()
-	hp_fill.bg_color = Color(0.90, 0.22, 0.26, 0.98)
+	hp_fill.bg_color = C_CORAL
 	hp_fill.set_corner_radius_all(6)
 	_bar_rpg_boss_hp.add_theme_stylebox_override("background", hp_bg)
 	_bar_rpg_boss_hp.add_theme_stylebox_override("fill", hp_fill)
@@ -2543,7 +2604,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	_lbl_rpg_boss_bark = Label.new()
 	_lbl_rpg_boss_bark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_rpg_boss_bark.add_theme_font_size_override("font_size", 15)
-	_lbl_rpg_boss_bark.add_theme_color_override("font_color", Color(0.98, 0.92, 0.86))
+	_lbl_rpg_boss_bark.add_theme_color_override("font_color", C_HUD_TEXT)
 	rpg_vb.add_child(_lbl_rpg_boss_bark)
 
 	_rpg_party_strip_hb = HBoxContainer.new()
@@ -2563,18 +2624,18 @@ func _build_diagnostic_quiz_modal() -> void:
 	# --- T138: Bảng Tỷ Số Đấu Nhóm Thời Gian Thực (1v1 / 2v2 / 3v3) ---
 	_team_pvp_hud_box = PanelContainer.new()
 	_team_pvp_hud_box.visible = false
-	_team_pvp_hud_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.12, 0.19, 0.28, 0.98), Color(0.52, 0.86, 1.0)))
+	_team_pvp_hud_box.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_TEAL_BRIGHT))
 	vb.add_child(_team_pvp_hud_box)
 
 	_lbl_team_pvp_score = Label.new()
 	_lbl_team_pvp_score.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_team_pvp_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_team_pvp_score.add_theme_font_size_override("font_size", 17)
-	_lbl_team_pvp_score.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
+	_lbl_team_pvp_score.add_theme_color_override("font_color", C_HUD_TEXT)
 	_team_pvp_hud_box.add_child(_lbl_team_pvp_score)
 
 	var part_banner := PanelContainer.new()
-	part_banner.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.28, 0.26, 0.98), Color(0.48, 0.95, 0.82)))
+	part_banner.add_theme_stylebox_override("panel", _make_card_style(C_TEAL, C_TEAL_BRIGHT))
 	vb.add_child(part_banner)
 
 	var part_col := VBoxContainer.new()
@@ -2584,43 +2645,52 @@ func _build_diagnostic_quiz_modal() -> void:
 	_lbl_quiz_part_badge = Label.new()
 	_lbl_quiz_part_badge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_quiz_part_badge.add_theme_font_size_override("font_size", 19)
-	_lbl_quiz_part_badge.add_theme_color_override("font_color", Color(1.0, 0.94, 0.58))
+	_lbl_quiz_part_badge.add_theme_color_override("font_color", C_SUNRISE_SOFT)
 	part_col.add_child(_lbl_quiz_part_badge)
 
 	_lbl_quiz_topic = Label.new()
 	_lbl_quiz_topic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_quiz_topic.add_theme_font_size_override("font_size", 16)
-	_lbl_quiz_topic.add_theme_color_override("font_color", Color(0.84, 0.98, 0.94))
+	_lbl_quiz_topic.add_theme_color_override("font_color", C_HUD_TEXT)
 	part_col.add_child(_lbl_quiz_topic)
 
 	_quiz_passage_box = PanelContainer.new()
 	_quiz_passage_box.visible = false
-	_quiz_passage_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.20, 0.16, 0.10, 0.97), Color(0.92, 0.72, 0.34)))
+	_quiz_passage_box.add_theme_stylebox_override("panel", _make_card_style(C_CARD, C_BORDER_WARM))
 	vb.add_child(_quiz_passage_box)
 
 	_lbl_quiz_passage = Label.new()
 	_lbl_quiz_passage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_quiz_passage.add_theme_font_size_override("font_size", 16)
-	_lbl_quiz_passage.add_theme_color_override("font_color", Color(0.99, 0.94, 0.84))
+	_lbl_quiz_passage.add_theme_color_override("font_color", C_INK)
 	_quiz_passage_box.add_child(_lbl_quiz_passage)
+
+	# Lớp Trang Giấy Đọc Đề Dịu Mắt (#F7F7F2 + chữ #1B2741)
+	var quiz_paper_card := PanelContainer.new()
+	quiz_paper_card.add_theme_stylebox_override("panel", _make_card_style(C_PAPER, C_OUTLINE))
+	vb.add_child(quiz_paper_card)
+
+	var paper_vb := VBoxContainer.new()
+	paper_vb.add_theme_constant_override("separation", 10)
+	quiz_paper_card.add_child(paper_vb)
 
 	_lbl_quiz_prompt = Label.new()
 	_lbl_quiz_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_quiz_prompt.custom_minimum_size = Vector2(720, 52)
 	_lbl_quiz_prompt.add_theme_font_size_override("font_size", 19)
-	_lbl_quiz_prompt.add_theme_color_override("font_color", Color(0.99, 0.98, 0.95))
-	vb.add_child(_lbl_quiz_prompt)
+	_lbl_quiz_prompt.add_theme_color_override("font_color", C_INK)
+	paper_vb.add_child(_lbl_quiz_prompt)
 
 	# --- Khối PHẦN I: 4 phương án A, B, C, D ---
 	_quiz_mcq_box = VBoxContainer.new()
 	_quiz_mcq_box.add_theme_constant_override("separation", 10)
-	vb.add_child(_quiz_mcq_box)
+	paper_vb.add_child(_quiz_mcq_box)
 	_quiz_opt_buttons.clear()
 	for idx in range(4):
 		var ob := Button.new()
 		ob.custom_minimum_size = Vector2(720, 48)
 		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_style_btn(ob, false, 18)
+		_style_paper_btn(ob, 18)
 		var captured_idx: int = idx
 		ob.pressed.connect(func() -> void:
 			_submit_diagnostic_choice(captured_idx)
@@ -2632,13 +2702,13 @@ func _build_diagnostic_quiz_modal() -> void:
 	_quiz_tf_box = VBoxContainer.new()
 	_quiz_tf_box.visible = false
 	_quiz_tf_box.add_theme_constant_override("separation", 6)
-	vb.add_child(_quiz_tf_box)
+	paper_vb.add_child(_quiz_tf_box)
 	_quiz_tf_stmt_labels.clear()
 	_quiz_tf_true_btns.clear()
 	_quiz_tf_false_btns.clear()
 	for s_idx in range(4):
 		var row_card := PanelContainer.new()
-		row_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.16, 0.20, 0.27, 0.96), Color(0.55, 0.68, 0.82)))
+		row_card.add_theme_stylebox_override("panel", _make_card_style(C_CARD, C_OUTLINE))
 		_quiz_tf_box.add_child(row_card)
 
 		var row_hb := HBoxContainer.new()
@@ -2649,14 +2719,14 @@ func _build_diagnostic_quiz_modal() -> void:
 		slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		slbl.add_theme_font_size_override("font_size", 17)
-		slbl.add_theme_color_override("font_color", Color(0.98, 0.98, 0.96))
+		slbl.add_theme_color_override("font_color", C_INK)
 		row_hb.add_child(slbl)
 		_quiz_tf_stmt_labels.append(slbl)
 
 		var bt := Button.new()
 		bt.custom_minimum_size = Vector2(96, 48)
 		bt.text = "ĐÚNG"
-		_style_btn(bt, false, 16)
+		_style_paper_btn(bt, 16)
 		var cap_si: int = s_idx
 		bt.pressed.connect(func() -> void:
 			_set_quiz_tf_choice(cap_si, true)
@@ -2667,7 +2737,7 @@ func _build_diagnostic_quiz_modal() -> void:
 		var bf := Button.new()
 		bf.custom_minimum_size = Vector2(96, 48)
 		bf.text = "SAI"
-		_style_btn(bf, false, 16)
+		_style_paper_btn(bf, 16)
 		bf.pressed.connect(func() -> void:
 			_set_quiz_tf_choice(cap_si, false)
 		)
@@ -2685,11 +2755,11 @@ func _build_diagnostic_quiz_modal() -> void:
 	_quiz_short_box = VBoxContainer.new()
 	_quiz_short_box.visible = false
 	_quiz_short_box.add_theme_constant_override("separation", 8)
-	vb.add_child(_quiz_short_box)
+	paper_vb.add_child(_quiz_short_box)
 
 	_lbl_quiz_short_hint = Label.new()
 	_lbl_quiz_short_hint.add_theme_font_size_override("font_size", 16)
-	_lbl_quiz_short_hint.add_theme_color_override("font_color", Color(0.68, 0.96, 0.88))
+	_lbl_quiz_short_hint.add_theme_color_override("font_color", C_TEAL)
 	_quiz_short_box.add_child(_lbl_quiz_short_hint)
 
 	var short_hb := HBoxContainer.new()
@@ -2702,6 +2772,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	_input_quiz_short.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_input_quiz_short.custom_minimum_size = Vector2(360, 50)
 	_input_quiz_short.add_theme_font_size_override("font_size", 20)
+	_style_paper_input(_input_quiz_short)
 	_input_quiz_short.text_submitted.connect(func(_t: String) -> void:
 		_submit_diagnostic_short_answer()
 	)
@@ -2716,13 +2787,13 @@ func _build_diagnostic_quiz_modal() -> void:
 
 	_quiz_diag_box = PanelContainer.new()
 	_quiz_diag_box.visible = false
-	_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.18, 0.24, 0.20, 0.98), Color(0.52, 0.94, 0.76)))
+	_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(C_TEAL_SOFT, C_TEAL))
 	vb.add_child(_quiz_diag_box)
 
 	_lbl_quiz_diag = Label.new()
 	_lbl_quiz_diag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_quiz_diag.add_theme_font_size_override("font_size", 17)
-	_lbl_quiz_diag.add_theme_color_override("font_color", Color(0.98, 0.98, 0.94))
+	_lbl_quiz_diag.add_theme_color_override("font_color", C_INK)
 	_quiz_diag_box.add_child(_lbl_quiz_diag)
 
 	_btn_quiz_next = Button.new()
@@ -2836,8 +2907,12 @@ func _set_quiz_tf_choice(stmt_idx: int, val: bool) -> void:
 	if _quiz_answered_current or stmt_idx < 0 or stmt_idx >= 4:
 		return
 	_quiz_tf_choices[stmt_idx] = val
-	_style_btn(_quiz_tf_true_btns[stmt_idx], val == true, 16)
-	_style_btn(_quiz_tf_false_btns[stmt_idx], val == false, 16)
+	if val:
+		_style_btn(_quiz_tf_true_btns[stmt_idx], true, 16)
+		_style_paper_btn(_quiz_tf_false_btns[stmt_idx], 16)
+	else:
+		_style_paper_btn(_quiz_tf_true_btns[stmt_idx], 16)
+		_style_btn(_quiz_tf_false_btns[stmt_idx], true, 16)
 
 
 func _render_current_diagnostic_question() -> void:
@@ -2884,15 +2959,15 @@ func _render_current_diagnostic_question() -> void:
 		for i in range(4):
 			var b: Button = _quiz_opt_buttons[i]
 			b.text = "%s. %s" % [["A", "B", "C", "D"][i], str(opts[i]) if i < opts.size() else ""]
-			_style_btn(b, false, 18)
+			_style_paper_btn(b, 18)
 	elif q_fmt == "true_false_4":
 		_quiz_tf_choices = [null, null, null, null]
 		var stmts: Array = q.get("statements", [])
 		for i in range(4):
 			var s_dict: Dictionary = stmts[i] if i < stmts.size() else {}
 			_quiz_tf_stmt_labels[i].text = "%s) %s" % [str(s_dict.get("key", ["a", "b", "c", "d"][i])), str(s_dict.get("text", ""))]
-			_style_btn(_quiz_tf_true_btns[i], false, 16)
-			_style_btn(_quiz_tf_false_btns[i], false, 16)
+			_style_paper_btn(_quiz_tf_true_btns[i], 16)
+			_style_paper_btn(_quiz_tf_false_btns[i], 16)
 		_btn_quiz_submit_tf.visible = true
 	elif q_fmt == "short_answer":
 		_lbl_quiz_short_hint.text = str(q.get("unit_hint", "Tự tính toán và điền đáp số ngắn gọn (không có A/B/C/D để khoanh bừa):"))
@@ -2946,11 +3021,11 @@ func _present_diagnostic_outcome(outcome: Dictionary) -> void:
 	if is_ok:
 		_quiz_correct_count += 1
 		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
-		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.12, 0.30, 0.24, 0.98), Color(0.46, 0.96, 0.78)))
+		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(C_TEAL_SOFT, C_TEAL))
 		_lbl_quiz_diag.text = "%sCHÍNH XÁC (%s)! %s\n• Lời giải & Ghi nhớ: %s" % [combat_banner, score_lbl, str(outcome["diagnosis_vi"]), str(outcome["fix_vi"])]
 	else:
 		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
-		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.32, 0.19, 0.12, 0.98), Color(0.98, 0.72, 0.34)))
+		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(C_CORAL_SOFT, C_CORAL))
 		_lbl_quiz_diag.text = "%sPHÁT HIỆN CHỖ NHẦM CẦN SỬA (%s):\n• %s\n• Đáp án chuẩn: %s\n• Cách làm đúng: %s\n(Đã lưu vào Sổ tay Lỗi sai — cuối đề có Bảng Chữa Đề Chi Tiết!)" % [
 			combat_banner,
 			score_lbl,
@@ -3187,7 +3262,7 @@ func _build_victory_banner_modal() -> void:
 	victory_modal.anchor_right = 0.80
 	victory_modal.anchor_top = 0.18
 	victory_modal.anchor_bottom = 0.72
-	victory_modal.add_theme_stylebox_override("panel", _make_frame_texture_style("stage-clear-frame.png", 44.0, 34.0, Color(0.12, 0.18, 0.14, 0.98)))
+	victory_modal.add_theme_stylebox_override("panel", _make_card_style(C_NIGHT, C_BORDER_WARM))
 	hud_layer.add_child(victory_modal)
 
 	var vb := VBoxContainer.new()
@@ -3243,7 +3318,7 @@ func _build_exam_solution_review_modal() -> void:
 	exam_review_modal.anchor_right = 0.93
 	exam_review_modal.anchor_top = 0.07
 	exam_review_modal.anchor_bottom = 0.94
-	exam_review_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.10, 0.13, 0.19, 0.99), Color(0.96, 0.79, 0.38)))
+	exam_review_modal.add_theme_stylebox_override("panel", _make_card_style(C_NIGHT, C_BORDER_WARM))
 	hud_layer.add_child(exam_review_modal)
 
 	var root_vb := VBoxContainer.new()
@@ -3446,7 +3521,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	live_boss_top_hud.anchor_right = 0.97
 	live_boss_top_hud.offset_top = 8
 	live_boss_top_hud.offset_bottom = 84
-	live_boss_top_hud.add_theme_stylebox_override("panel", _make_card_style(Color(0.15, 0.11, 0.08, 0.95), Color(0.96, 0.74, 0.36)))
+	live_boss_top_hud.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_WARM))
 	hud_layer.add_child(live_boss_top_hud)
 
 	var top_vb := VBoxContainer.new()
@@ -3459,23 +3534,30 @@ func _build_live_onmap_boss_battle_hud() -> void:
 
 	_lbl_live_boss_name = Label.new()
 	_lbl_live_boss_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lbl_live_boss_name.add_theme_font_size_override("font_size", 16)
-	_lbl_live_boss_name.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
+	_lbl_live_boss_name.size_flags_stretch_ratio = 1.2
+	_lbl_live_boss_name.clip_text = true
+	_lbl_live_boss_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_lbl_live_boss_name.add_theme_font_size_override("font_size", 15)
+	_lbl_live_boss_name.add_theme_color_override("font_color", C_SUNRISE)
 	top_hb.add_child(_lbl_live_boss_name)
 
 	_lbl_live_boss_scope = Label.new()
-	_lbl_live_boss_scope.add_theme_font_size_override("font_size", 14)
-	_lbl_live_boss_scope.add_theme_color_override("font_color", Color(0.56, 0.98, 0.88))
+	_lbl_live_boss_scope.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_live_boss_scope.size_flags_stretch_ratio = 1.0
+	_lbl_live_boss_scope.clip_text = true
+	_lbl_live_boss_scope.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_lbl_live_boss_scope.add_theme_font_size_override("font_size", 13)
+	_lbl_live_boss_scope.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	top_hb.add_child(_lbl_live_boss_scope)
 
 	_lbl_live_boss_cast = Label.new()
 	_lbl_live_boss_cast.add_theme_font_size_override("font_size", 15)
-	_lbl_live_boss_cast.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
+	_lbl_live_boss_cast.add_theme_color_override("font_color", Color(1.0, 0.72, 0.68))
 	top_hb.add_child(_lbl_live_boss_cast)
 
 	_lbl_live_boss_combo = Label.new()
 	_lbl_live_boss_combo.add_theme_font_size_override("font_size", 16)
-	_lbl_live_boss_combo.add_theme_color_override("font_color", Color(0.46, 1.0, 0.84))
+	_lbl_live_boss_combo.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	top_hb.add_child(_lbl_live_boss_combo)
 
 	var btn_retreat := Button.new()
@@ -3491,10 +3573,10 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_bar_live_boss_hp.custom_minimum_size = Vector2(960, 12)
 	_bar_live_boss_hp.show_percentage = false
 	var hp_bg := StyleBoxFlat.new()
-	hp_bg.bg_color = Color(0.08, 0.03, 0.05, 0.95)
+	hp_bg.bg_color = C_NIGHT
 	hp_bg.set_corner_radius_all(5)
 	var hp_fill := StyleBoxFlat.new()
-	hp_fill.bg_color = Color(0.94, 0.20, 0.24, 0.99)
+	hp_fill.bg_color = C_CORAL
 	hp_fill.set_corner_radius_all(5)
 	_bar_live_boss_hp.add_theme_stylebox_override("background", hp_bg)
 	_bar_live_boss_hp.add_theme_stylebox_override("fill", hp_fill)
@@ -3507,7 +3589,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	live_boss_dock.anchor_right = 0.96
 	live_boss_dock.anchor_top = 0.62
 	live_boss_dock.anchor_bottom = 0.99
-	live_boss_dock.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.10, 0.08, 0.96), Color(0.96, 0.74, 0.36)))
+	live_boss_dock.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_WARM))
 	hud_layer.add_child(live_boss_dock)
 
 	var dock_scroll := ScrollContainer.new()
@@ -3529,7 +3611,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_lbl_dock_q_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_dock_q_badge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_dock_q_badge.add_theme_font_size_override("font_size", 15)
-	_lbl_dock_q_badge.add_theme_color_override("font_color", Color(1.0, 0.90, 0.48))
+	_lbl_dock_q_badge.add_theme_color_override("font_color", C_SUNRISE)
 	hdr_row.add_child(_lbl_dock_q_badge)
 
 	_btn_dock_dodge = Button.new()
@@ -3558,18 +3640,27 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	)
 	hdr_row.add_child(_btn_dock_expand)
 
+	# Lớp Trang Giấy Dịu Mắt (#F7F7F2 + nút trắng + chữ #1B2741) cho phần đọc đề & bấm đáp án >= 48px
+	var dock_paper := PanelContainer.new()
+	dock_paper.add_theme_stylebox_override("panel", _make_card_style(C_PAPER, C_OUTLINE))
+	dvb.add_child(dock_paper)
+
+	var paper_dvb := VBoxContainer.new()
+	paper_dvb.add_theme_constant_override("separation", 8)
+	dock_paper.add_child(paper_dvb)
+
 	_lbl_dock_q_stem = Label.new()
 	_lbl_dock_q_stem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_dock_q_stem.add_theme_font_size_override("font_size", 16)
-	_lbl_dock_q_stem.add_theme_color_override("font_color", Color(0.99, 0.99, 0.96))
-	dvb.add_child(_lbl_dock_q_stem)
+	_lbl_dock_q_stem.add_theme_color_override("font_color", C_INK)
+	paper_dvb.add_child(_lbl_dock_q_stem)
 
 	# Lưới 2x2 cho PHẦN I (A, B, C, D) gọn trong 2 hàng — chạm tối thiểu 48px, cách đều 10px
 	_dock_mcq_grid = GridContainer.new()
 	_dock_mcq_grid.columns = 2
 	_dock_mcq_grid.add_theme_constant_override("h_separation", 10)
 	_dock_mcq_grid.add_theme_constant_override("v_separation", 10)
-	dvb.add_child(_dock_mcq_grid)
+	paper_dvb.add_child(_dock_mcq_grid)
 	_dock_mcq_btns.clear()
 	for idx in range(4):
 		var mb := Button.new()
@@ -3578,7 +3669,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 		mb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		mb.clip_text = true
 		mb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_style_btn(mb, false, 15)
+		_style_paper_btn(mb, 15)
 		var c_idx: int = idx
 		mb.pressed.connect(func() -> void:
 			_submit_live_dock_mcq(c_idx)
@@ -3590,7 +3681,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_dock_tf_box = VBoxContainer.new()
 	_dock_tf_box.visible = false
 	_dock_tf_box.add_theme_constant_override("separation", 10)
-	dvb.add_child(_dock_tf_box)
+	paper_dvb.add_child(_dock_tf_box)
 
 	var tf_grid := GridContainer.new()
 	tf_grid.columns = 2
@@ -3605,7 +3696,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 		tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tb.clip_text = true
 		tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_style_btn(tb, true, 14)
+		_style_paper_btn(tb, 14)
 		var cap_si: int = s_i
 		tb.pressed.connect(func() -> void:
 			if _quiz_answered_current:
@@ -3628,13 +3719,14 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_dock_short_hb = HBoxContainer.new()
 	_dock_short_hb.visible = false
 	_dock_short_hb.add_theme_constant_override("separation", 10)
-	dvb.add_child(_dock_short_hb)
+	paper_dvb.add_child(_dock_short_hb)
 
 	_input_dock_short = LineEdit.new()
 	_input_dock_short.max_length = 4
 	_input_dock_short.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_input_dock_short.placeholder_text = "Nhập đáp số <= 4 ký tự chuẩn QĐ 764 (VD: 18 · 2,7 · -4,5) để chưởng Boss..."
 	_input_dock_short.add_theme_font_size_override("font_size", 17)
+	_style_paper_input(_input_dock_short)
 	_input_dock_short.text_submitted.connect(func(_t: String) -> void:
 		_submit_live_dock_short()
 	)
@@ -3968,7 +4060,7 @@ func _render_live_dock_question() -> void:
 			var b: Button = _dock_mcq_btns[i]
 			b.disabled = false
 			b.text = "[%s] %s" % [["A", "B", "C", "D"][i], str(opts[i]) if i < opts.size() else ""]
-			_style_btn(b, false, 15)
+			_style_paper_btn(b, 15)
 	elif q_fmt == "true_false_4":
 		_btn_dock_submit_tf.visible = true
 		_dock_tf_vals = [true, false, true, false]
@@ -3997,7 +4089,10 @@ func _refresh_dock_tf_labels() -> void:
 			state_tag,
 			str(s_dict.get("text", "")),
 		]
-		_style_btn(_dock_tf_btns[i], _dock_tf_vals[i], 14)
+		if _dock_tf_vals[i]:
+			_style_btn(_dock_tf_btns[i], true, 14)
+		else:
+			_style_paper_btn(_dock_tf_btns[i], 14)
 
 
 func _submit_live_dock_mcq(chosen_idx: int) -> void:

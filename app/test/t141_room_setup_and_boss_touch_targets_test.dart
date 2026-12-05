@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mindclock_app/data/debug/debug_fixture_cafe_npc_gateway.dart';
 import 'package:mindclock_app/domain/models/guest_workspace.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
+import 'package:mindclock_app/ui/features/cafe/cafe_palette.dart';
 import 'package:mindclock_app/ui/features/cafe/views/cafe_in_game_overlays.dart';
 import 'package:mindclock_app/ui/features/cafe/views/cafe_playable_canvas.dart';
 
@@ -149,7 +150,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final Dialog dlg = tester.widget<Dialog>(find.byType(Dialog));
-      expect(dlg.backgroundColor, const Color(0xFF1D1510));
+      expect(dlg.backgroundColor, CafeStudyPalette.backdropNight);
 
       Future<void> scrollTap(Key k) async {
         final Finder f = find.byKey(k);

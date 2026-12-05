@@ -11,6 +11,7 @@ import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
 import 'cafe_game_settings_panel.dart';
+import '../cafe_palette.dart';
 import 'cafe_playable_canvas.dart';
 import 'cafe_quest_and_pact_sheet.dart';
 import 'godot_cafe_fullscreen_host.dart';
@@ -97,7 +98,7 @@ class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
             vm?.cafeSettings ?? widget.cafeSettings;
         return Scaffold(
           key: const ValueKey<String>('cafe-landscape-game-screen'),
-          backgroundColor: const Color(0xFF1F1A17),
+          backgroundColor: CafeStudyPalette.backdropNight,
           body: SafeArea(
             child: GodotCafeFullscreenHost.shouldUseNativeGodotView
                 ? GodotCafeFullscreenHost(

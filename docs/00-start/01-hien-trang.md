@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 05/12/2026 — T143: Tái Cấu Tạo Hệ Màu Game Cafe Đồng Bộ MindClock (*Midnight Study Indigo* + *Notebook Paper* Dịu Mắt Cho Học Tập)
+
+- **Thống nhất Design Token Flutter & Godot 4.3 ([`cafe_palette.dart`](../../app/lib/ui/features/cafe/cafe_palette.dart), [`cafe_hub_screen.dart`](../../app/lib/ui/features/cafe/views/cafe_hub_screen.dart), [`cafe_landscape_game_screen.dart`](../../app/lib/ui/features/cafe/views/cafe_landscape_game_screen.dart), [`cafe_in_game_overlays.dart`](../../app/lib/ui/features/cafe/views/cafe_in_game_overlays.dart), [`cafe_playable_canvas.dart`](../../app/lib/ui/features/cafe/views/cafe_playable_canvas.dart), [`godot_cafe_fullscreen_host.dart`](../../app/lib/ui/features/cafe/views/godot_cafe_fullscreen_host.dart), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd)):**
+  - Loại bỏ toàn bộ màu nâu tối đục / tím tối rời rạc (`#1D1510`, `#231B16`, `#1C1613`, `#2B2018`, `#2E2219`, `#120F16`), hợp nhất về bảng màu học tập *"Bình minh trên trang vở"* (`MindClockTheme`):
+    - **Khung HUD & Sân đấu 2D (`Midnight Study Indigo`):** `#101A30` (`backdropNight`), `#1C2944` (`hudSurface`), `#243456` (`hudSurfaceElevated`), chữ `#F7FAFF`, nhấn Study Teal (`#126F73` / `#1FA6A0`) và Sunrise Gold dịu (`#E8B86D` / `#F4B95F`).
+    - **Vùng Đọc Đề, Đáp Án & Form Học Tập (`Notebook Paper`):** `#F7F7F2` (`studyPaper`) / `#FFFFFF` (`studyCard`) với mực `#1B2741` (`studyInk`) và viền `#D7DFE5` (`studyOutline`), nâng độ tương phản chữ đọc công thức/ngữ liệu lâu không mỏi mắt đồng thời giữ nguyên `>= 48dp` touch target & khoảng cách `>= 10dp`.
+- **Bằng chứng kiểm chứng (`05/12/2026`):**
+  - `flutter analyze --no-pub`: **`0 issues`** · `flutter test` (`t143` + `t142` + `t141` + `t138` + `t137` + `t105`): **`18/18 passed`** · Godot 4.3 `GODOT_HEADLESS_TEST_PASS` + WebGL2 **`43.33 MB`** + 3 ảnh OpenGL 3.3 (`t141_01..03.png`) kiểm tra trực quan đạt chuẩn.
+  - Xuất Product APK: `dist/apk/mindclock-release.apk` (`89,769,683` bytes / `85.6 MB`, SHA256 `298E07B094266B0C062F00CCEECD1BCC1F63FC80C13BB8206CA29596749F02B9`, `http://127.0.0.1:8000/download/mindclock-android.apk` `HTTP/1.1 200 OK`).
+
 ## Cập nhật 05/12/2026 — T142: Diệt Lỗi Lặp 2 Câu Hỏi Đánh Boss, Nối AI Batch 10 Câu Có `askedQuestionIds` Prefetch, Badge Phạm Vi Header & Chọn Nhanh Môn Học
 
 - **Xóa mảng fallback 2 câu lặp & Nối Batch AI 10 câu có `askedQuestionIds` ([`question_generator.py`](../../services/api/app/services/question_generator.py), [`vnhsge_dynamic_backup.py`](../../services/api/app/services/vnhsge_dynamic_backup.py), [`boss_question_pool.dart`](../../app/lib/domain/cafe/boss_question_pool.dart), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd)):**

@@ -26,6 +26,7 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
+import '../cafe_palette.dart';
 import 'cafe_in_game_overlays.dart';
 import 'cafe_npc_dialogue_sheet.dart';
 
@@ -643,10 +644,10 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1D1510),
+      backgroundColor: CafeStudyPalette.studyPaper,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        side: BorderSide(color: Color(0xFFF4B95F), width: 1.4),
+        side: BorderSide(color: CafeStudyPalette.studyTeal, width: 1.4),
       ),
       builder: (BuildContext sheetCtx) {
         final MindClockTheme mc = sheetCtx.mc;
@@ -673,10 +674,11 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             height: 44,
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF2E2219),
+                              color: CafeStudyPalette.studyCard,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                  color: const Color(0xFFF4B95F), width: 1.2),
+                                  color: CafeStudyPalette.studyOutline,
+                                  width: 1.2),
                             ),
                             child: Image.asset(
                               CafePlayableRoster.spriteAssetForNpcOrActor(
@@ -688,7 +690,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                               filterQuality: FilterQuality.none,
                               errorBuilder: (_, __, ___) => const Icon(
                                 Icons.menu_book_rounded,
-                                color: Color(0xFFF4B95F),
+                                color: CafeStudyPalette.studyTeal,
                               ),
                             ),
                           ),
@@ -702,7 +704,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: mc.sectionTitleStyle.copyWith(
-                                    color: const Color(0xFFFDF6E9),
+                                    color: CafeStudyPalette.studyInk,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -711,7 +713,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: mc.captionStyle.copyWith(
-                                    color: const Color(0xFFD7C2AA),
+                                    color: CafeStudyPalette.studyInkMuted,
                                   ),
                                 ),
                               ],
@@ -727,7 +729,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Color(0xFFF4B95F),
+                          color: CafeStudyPalette.studyTeal,
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
@@ -754,14 +756,18 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: pickedRoomMode == modeId
-                                      ? const Color(0xFF1F1610)
-                                      : const Color(0xFFFDF6E9),
+                                      ? Colors.white
+                                      : CafeStudyPalette.studyInk,
                                 ),
                               ),
                               selected: pickedRoomMode == modeId,
-                              backgroundColor: const Color(0xFF2E2219),
-                              selectedColor: const Color(0xFFF4B95F),
-                              side: const BorderSide(color: Color(0xFF8D6B46)),
+                              backgroundColor: CafeStudyPalette.studyCard,
+                              selectedColor: CafeStudyPalette.studyTeal,
+                              side: BorderSide(
+                                color: pickedRoomMode == modeId
+                                    ? CafeStudyPalette.studyTeal
+                                    : CafeStudyPalette.studyOutline,
+                              ),
                               onSelected: (_) => setSheetState(() {
                                 pickedRoomMode = modeId;
                                 if (modeId == 'solo_spaced') {
@@ -792,16 +798,16 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                   fontWeight: FontWeight.w700,
                                   color: pickedSubject == s.code
                                       ? Colors.white
-                                      : const Color(0xFFFDF6E9),
+                                      : CafeStudyPalette.studyInk,
                                 ),
                               ),
                               selected: pickedSubject == s.code,
-                              backgroundColor: const Color(0xFF2E2219),
-                              selectedColor: const Color(0xFF166E64),
+                              backgroundColor: CafeStudyPalette.studyCard,
+                              selectedColor: CafeStudyPalette.studyTeal,
                               side: BorderSide(
                                 color: pickedSubject == s.code
-                                    ? const Color(0xFF5EEAD4)
-                                    : const Color(0xFF8D6B46),
+                                    ? CafeStudyPalette.studyTeal
+                                    : CafeStudyPalette.studyOutline,
                               ),
                               onSelected: (_) => setSheetState(
                                 () => pickedSubject = s.code,
@@ -817,7 +823,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Color(0xFFF4B95F),
+                          color: CafeStudyPalette.studyTeal,
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
@@ -834,15 +840,15 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                 style: OutlinedButton.styleFrom(
                                   minimumSize: const Size.fromHeight(48),
                                   backgroundColor: pickedMinutes == m
-                                      ? const Color(0xFFF4B95F)
-                                      : const Color(0xFF2E2219),
+                                      ? CafeStudyPalette.studyTeal
+                                      : CafeStudyPalette.studyCard,
                                   foregroundColor: pickedMinutes == m
-                                      ? const Color(0xFF1F1610)
-                                      : const Color(0xFFFDF6E9),
+                                      ? Colors.white
+                                      : CafeStudyPalette.studyInk,
                                   side: BorderSide(
                                     color: pickedMinutes == m
-                                        ? const Color(0xFFF4B95F)
-                                        : const Color(0xFF8D6B46),
+                                        ? CafeStudyPalette.studyTeal
+                                        : CafeStudyPalette.studyOutline,
                                     width: 1.4,
                                   ),
                                   shape: RoundedRectangleBorder(
@@ -872,7 +878,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Color(0xFFF4B95F),
+                          color: CafeStudyPalette.studyTeal,
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
@@ -881,25 +887,30 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       TextField(
                         key: const ValueKey<String>('cafe-room-setup-goal'),
                         controller: goalCtrl,
-                        style: const TextStyle(color: Color(0xFFFDF6E9)),
+                        style: const TextStyle(color: CafeStudyPalette.studyInk),
                         decoration: InputDecoration(
                           hintText: 'VD: Hoàn thành 10 câu Nguyên hàm THPT',
-                          hintStyle: const TextStyle(color: Color(0xFFA8927B)),
+                          hintStyle: const TextStyle(
+                            color: CafeStudyPalette.studyInkMuted,
+                          ),
                           filled: true,
-                          fillColor: const Color(0xFF2B2018),
+                          fillColor: CafeStudyPalette.studyCard,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 14,
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                const BorderSide(color: Color(0xFF8D6B46)),
+                            borderSide: const BorderSide(
+                              color: CafeStudyPalette.studyOutline,
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: const BorderSide(
-                                color: Color(0xFFF4B95F), width: 1.5),
+                              color: CafeStudyPalette.studyTeal,
+                              width: 1.6,
+                            ),
                           ),
                         ),
                       ),
@@ -913,7 +924,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                   'cafe-room-setup-start'),
                               style: ElevatedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
-                                backgroundColor: const Color(0xFF166E64),
+                                backgroundColor: CafeStudyPalette.studyTeal,
                                 foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -950,10 +961,12 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                   'cafe-room-setup-prep'),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
-                                backgroundColor: const Color(0xFF2E2219),
-                                foregroundColor: const Color(0xFFFDF6E9),
+                                backgroundColor: CafeStudyPalette.studyCard,
+                                foregroundColor: CafeStudyPalette.studyInk,
                                 side: const BorderSide(
-                                    color: Color(0xFFF4B95F), width: 1.2),
+                                  color: CafeStudyPalette.studyOutline,
+                                  width: 1.2,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -1553,7 +1566,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             vertical: 1,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF4B95F),
+                            color: CafeStudyPalette.sunriseGold,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: const Text(
@@ -1561,7 +1574,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF1E140C),
+                              color: CafeStudyPalette.hudOnAccent,
                             ),
                           ),
                         ),
@@ -1929,7 +1942,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     final CafeInteractionZone? nearbyZone = _lastOutcome.nearbyInteraction;
     return ColoredBox(
       key: const ValueKey<String>('cafe-landscape-stage'),
-      color: const Color(0xFF1F1A17),
+      color: CafeStudyPalette.backdropNight,
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
@@ -1941,7 +1954,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               nearbyNpc,
             ),
           ),
-          // HUD RPG trên đỉnh gọn sạch tông gỗ tối
+          // HUD trên đỉnh gọn sạch tông Midnight Study Indigo
           Positioned(
             top: 8,
             left: 10,
@@ -1949,9 +1962,9 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xDC221A14),
+                color: CafeStudyPalette.hudSurfaceTranslucent,
                 borderRadius: BorderRadius.circular(mc.radiusControl),
-                border: Border.all(color: const Color(0xFF8D6B46)),
+                border: Border.all(color: CafeStudyPalette.hudBorderSubtle),
               ),
               child: Row(
                 children: <Widget>[
@@ -1978,7 +1991,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                           Text(
                             avatarName,
                             style: mc.chipLabelStyle.copyWith(
-                              color: const Color(0xFFFDF6E9),
+                              color: CafeStudyPalette.hudText,
                               fontSize: 12,
                             ),
                           ),
@@ -1995,12 +2008,12 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,
                             visualDensity: VisualDensity.compact,
-                            backgroundColor: const Color(0xFF3A2D23),
+                            backgroundColor: CafeStudyPalette.hudSurfaceElevated,
                             side: BorderSide(color: mc.sunrise),
                             label: const Text(
                               'Menu Order',
                               style: TextStyle(
-                                color: Color(0xFFFDF6E9),
+                                color: CafeStudyPalette.hudText,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -2015,14 +2028,16 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             visualDensity: VisualDensity.compact,
                             backgroundColor: _isSitting
                                 ? mc.sunrise
-                                : const Color(0xFF33271E),
-                            side: const BorderSide(color: Color(0xFF8D6B46)),
+                                : CafeStudyPalette.hudSurfaceElevated,
+                            side: const BorderSide(
+                              color: CafeStudyPalette.hudBorderSubtle,
+                            ),
                             label: Text(
                               _isSitting ? 'Đứng dậy' : 'Ngồi bàn',
                               style: TextStyle(
                                 color: _isSitting
-                                    ? const Color(0xFF1F1610)
-                                    : const Color(0xFFFDF6E9),
+                                    ? CafeStudyPalette.hudOnAccent
+                                    : CafeStudyPalette.hudText,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -2043,7 +2058,8 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                     MaterialTapTargetSize.shrinkWrap,
                                 visualDensity: VisualDensity.compact,
                                 selected: _currentMap.id == map.id,
-                                backgroundColor: const Color(0xFF33271E),
+                                backgroundColor:
+                                    CafeStudyPalette.hudSurfaceElevated,
                                 selectedColor: mc.sunrise,
                                 label: Text(
                                   switch (map.id) {
@@ -2055,8 +2071,8 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                   },
                                   style: TextStyle(
                                     color: _currentMap.id == map.id
-                                        ? const Color(0xFF1F1610)
-                                        : const Color(0xFFFDF6E9),
+                                        ? CafeStudyPalette.hudOnAccent
+                                        : CafeStudyPalette.hudText,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -2099,7 +2115,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                 label: const Text(
                                   'Chốt Xu',
                                   style: TextStyle(
-                                    color: Color(0xFF1F1610),
+                                    color: CafeStudyPalette.hudOnAccent,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -2116,11 +2132,12 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                 materialTapTargetSize:
                                     MaterialTapTargetSize.shrinkWrap,
                                 visualDensity: VisualDensity.compact,
-                                backgroundColor: const Color(0xFF3A2D23),
+                                backgroundColor:
+                                    CafeStudyPalette.hudSurfaceElevated,
                                 label: Text(
                                   'Trà Sữa $_groupEventWave/3',
                                   style: const TextStyle(
-                                    color: Color(0xFFFDF6E9),
+                                    color: CafeStudyPalette.hudText,
                                     fontSize: 11,
                                   ),
                                 ),
@@ -2138,12 +2155,14 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       key: const ValueKey<String>('cafe-exit-landscape-btn'),
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
-                      backgroundColor: const Color(0xFF3A2D23),
-                      side: const BorderSide(color: Color(0xFF8D6B46)),
+                      backgroundColor: CafeStudyPalette.hudSurfaceElevated,
+                      side: const BorderSide(
+                        color: CafeStudyPalette.hudBorderSubtle,
+                      ),
                       label: const Text(
                         'Về App dọc',
                         style: TextStyle(
-                          color: Color(0xFFFDF6E9),
+                          color: CafeStudyPalette.hudText,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -2164,15 +2183,15 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               width: 330,
               child: _buildBossCombatDock(mc),
             ),
-          // Cụm D-pad góc trái dưới tông gỗ tối RPG không che bản đồ
+          // Cụm D-pad góc trái dưới Midnight Study Indigo
           Positioned(
             left: 12,
             bottom: 10,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: const Color(0xB81C1510),
+                color: CafeStudyPalette.hudSurfaceTranslucent,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF8D6B46)),
+                border: Border.all(color: CafeStudyPalette.hudBorderSubtle),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(5),
@@ -2261,9 +2280,9 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
       key: const ValueKey<String>('cafe-boss-combat-dock'),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xEB221A15),
+        color: CafeStudyPalette.hudSurfaceTranslucent,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: mc.sunrise, width: 1.4),
+        border: Border.all(color: CafeStudyPalette.hudBorderWarm, width: 1.4),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2278,7 +2297,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFB23A48),
+                  color: CafeStudyPalette.alertCoral,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -2295,10 +2314,10 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF166E64),
+                  color: CafeStudyPalette.studyTeal,
                   borderRadius: BorderRadius.circular(999),
-                  border:
-                      Border.all(color: const Color(0xFF5EEAD4), width: 1.0),
+                  border: Border.all(
+                      color: CafeStudyPalette.studyTealBright, width: 1.0),
                 ),
                 child: Text(
                   q.scopeBadgeVi.isNotEmpty
@@ -2316,7 +2335,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               Text(
                 'Bạn: $_playerHp HP · $_playerArmor Giáp · $_playerQi/3 Qi · Đã hỏi ${_bossPool.askedQuestionIds.length}',
                 style: const TextStyle(
-                  color: Color(0xFFF4B95F),
+                  color: CafeStudyPalette.sunriseGold,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
@@ -2337,15 +2356,18 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       visualDensity: VisualDensity.compact,
                       selected: _bossSubjectCode == code,
                       selectedColor: mc.sunriseSoft,
-                      backgroundColor: const Color(0xFF33271E),
+                      backgroundColor: CafeStudyPalette.hudSurfaceElevated,
+                      side: const BorderSide(
+                        color: CafeStudyPalette.hudBorderSubtle,
+                      ),
                       label: Text(
                         label,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: _bossSubjectCode == code
-                              ? const Color(0xFF1F1610)
-                              : Colors.white,
+                              ? CafeStudyPalette.hudOnAccent
+                              : CafeStudyPalette.hudText,
                         ),
                       ),
                       onSelected: (_) => _startBossStage(
@@ -2365,18 +2387,36 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                 ChoiceChip(
                   visualDensity: VisualDensity.compact,
                   selected: _selectedSkillIdx == 0,
-                  selectedColor: mc.primarySoft,
-                  label: const Text('[1] Đánh thường (+1 Qi)',
-                      style: TextStyle(fontSize: 11)),
+                  selectedColor: CafeStudyPalette.studyTealSoft,
+                  backgroundColor: CafeStudyPalette.hudSurfaceElevated,
+                  label: Text(
+                    '[1] Đánh thường (+1 Qi)',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: _selectedSkillIdx == 0
+                          ? CafeStudyPalette.hudOnAccent
+                          : CafeStudyPalette.hudText,
+                    ),
+                  ),
                   onSelected: (_) => setState(() => _selectedSkillIdx = 0),
                 ),
                 const SizedBox(width: 4),
                 ChoiceChip(
                   visualDensity: VisualDensity.compact,
                   selected: _selectedSkillIdx == 1,
-                  selectedColor: mc.primarySoft,
-                  label: const Text('[2] Chiêu 1 (-1 Qi · +12 Giáp)',
-                      style: TextStyle(fontSize: 11)),
+                  selectedColor: CafeStudyPalette.studyTealSoft,
+                  backgroundColor: CafeStudyPalette.hudSurfaceElevated,
+                  label: Text(
+                    '[2] Chiêu 1 (-1 Qi · +12 Giáp)',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: _selectedSkillIdx == 1
+                          ? CafeStudyPalette.hudOnAccent
+                          : CafeStudyPalette.hudText,
+                    ),
+                  ),
                   onSelected: _playerQi >= 1
                       ? (_) => setState(() => _selectedSkillIdx = 1)
                       : null,
@@ -2386,8 +2426,17 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                   visualDensity: VisualDensity.compact,
                   selected: _selectedSkillIdx == 2,
                   selectedColor: mc.sunriseSoft,
-                  label: const Text('[3] Tuyệt Kỹ (-2 Qi · 52 ST)',
-                      style: TextStyle(fontSize: 11)),
+                  backgroundColor: CafeStudyPalette.hudSurfaceElevated,
+                  label: Text(
+                    '[3] Tuyệt Kỹ (-2 Qi · 52 ST)',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: _selectedSkillIdx == 2
+                          ? CafeStudyPalette.hudOnAccent
+                          : CafeStudyPalette.hudText,
+                    ),
+                  ),
                   onSelected: _playerQi >= 2
                       ? (_) => setState(() => _selectedSkillIdx = 2)
                       : null,
@@ -2395,64 +2444,85 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               ],
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            q.promptVi,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: CafeStudyPalette.studyPaper,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: CafeStudyPalette.studyOutline,
+                width: 1.2,
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Column(
-            children: <Widget>[
-              for (int i = 0; i < q.options.length; i++)
-                Padding(
-                  padding: EdgeInsets.only(
-                      bottom: i == q.options.length - 1 ? 0 : 10),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      key: ValueKey<String>('cafe-boss-opt-$i'),
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                        backgroundColor: const Color(0xFF362A20),
-                        foregroundColor: const Color(0xFFFDF6E9),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 12),
-                        side: const BorderSide(
-                            color: Color(0xFFF4B95F), width: 1.2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () => _submitBossAnswer(i),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          q.options[i],
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  q.promptVi,
+                  style: const TextStyle(
+                    color: CafeStudyPalette.studyInk,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Column(
+                  children: <Widget>[
+                    for (int i = 0; i < q.options.length; i++)
+                      Padding(
+                        padding: EdgeInsets.only(
+                            bottom: i == q.options.length - 1 ? 0 : 10),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            key: ValueKey<String>('cafe-boss-opt-$i'),
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                              backgroundColor: CafeStudyPalette.studyCard,
+                              foregroundColor: CafeStudyPalette.studyInk,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 12),
+                              side: const BorderSide(
+                                  color: CafeStudyPalette.studyOutline,
+                                  width: 1.2),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () => _submitBossAnswer(i),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                q.options[i],
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: CafeStudyPalette.studyInk,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                  ],
                 ),
-            ],
+              ],
+            ),
           ),
           if (_bossFeedbackVi != null) ...<Widget>[
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               _bossFeedbackVi!,
               style: const TextStyle(
-                color: Color(0xFF5EEAD4),
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+                color: CafeStudyPalette.studyTealBright,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -2464,7 +2534,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   Future<void> _showMentorPickerSheet() {
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF231B16),
+      backgroundColor: CafeStudyPalette.hudSurface,
       isScrollControlled: true,
       builder: (BuildContext ctx) {
         final MindClockTheme mc = ctx.mc;
@@ -2479,13 +2549,14 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                 Text(
                   'Chọn Cố Vấn AI trong Quán Cafe',
                   style: mc.sectionTitleStyle.copyWith(
-                    color: const Color(0xFFFDF6E9),
+                    color: CafeStudyPalette.hudText,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Chạm trực tiếp vào NPC trên bản đồ hoặc chọn nhanh theo môn:',
-                  style: mc.captionStyle.copyWith(color: const Color(0xFFD7C2AA)),
+                  style: mc.captionStyle
+                      .copyWith(color: CafeStudyPalette.hudTextMuted),
                 ),
                 const SizedBox(height: 12),
                 Flexible(
@@ -2497,8 +2568,10 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                         for (final CafeNpcProfile npc in _npcCatalog)
                           ActionChip(
                             key: ValueKey<String>('cafe-npc-quick-${npc.npcId}'),
-                            backgroundColor: const Color(0xFF33271E),
-                            side: const BorderSide(color: Color(0xFF8D6B46)),
+                            backgroundColor: CafeStudyPalette.hudSurfaceElevated,
+                            side: const BorderSide(
+                              color: CafeStudyPalette.hudBorderSubtle,
+                            ),
                             avatar: Image.asset(
                               CafePlayableRoster.spriteAssetForNpcOrActor(
                                 npc.npcId,
@@ -2514,7 +2587,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                   ? npc.name
                                   : '${npc.name} (${npc.subjectCode})',
                               style: const TextStyle(
-                                color: Color(0xFFFDF6E9),
+                                color: CafeStudyPalette.hudText,
                                 fontSize: 12,
                               ),
                             ),
@@ -2551,7 +2624,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFF281F19),
+          color: CafeStudyPalette.hudSurfaceElevated,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: mc.sunrise, width: 1.4),
         ),
@@ -2579,7 +2652,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                         'Đồng hồ phòng học · ${_formatClockMmSs(secs)}',
                         key: const ValueKey<String>('cafe-burn-live-clock'),
                         style: mc.sectionTitleStyle.copyWith(
-                          color: const Color(0xFFFDF6E9),
+                          color: CafeStudyPalette.hudText,
                           fontSize: 18,
                         ),
                       ),
@@ -2588,7 +2661,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             ? '${_isBurnClockTicking ? "Đang đốt giờ" : "Đang tạm dừng"} · $subjLabel (+${activeSnap!.durationMinutes} Xu)'
                             : 'Bàn học sẵn sàng · $subjLabel ($_roomDurationMins phút)',
                         style: mc.captionStyle.copyWith(
-                          color: const Color(0xFFD7C2AA),
+                          color: CafeStudyPalette.hudTextMuted,
                         ),
                       ),
                     ],
@@ -2603,7 +2676,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                 child: LinearProgressIndicator(
                   value: _studyVm.progressFraction,
                   minHeight: 6,
-                  backgroundColor: const Color(0xFF3E3026),
+                  backgroundColor: CafeStudyPalette.backdropNight,
                   valueColor: AlwaysStoppedAnimation<Color>(mc.sunrise),
                 ),
               ),
@@ -2664,12 +2737,12 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                   ),
                 ActionChip(
                   key: const ValueKey<String>('cafe-open-barista-btn'),
-                  backgroundColor: const Color(0xFF3A2D23),
+                  backgroundColor: CafeStudyPalette.hudSurface,
                   side: BorderSide(color: mc.sunrise),
                   label: const Text(
                     'Gọi Nước',
                     style: TextStyle(
-                      color: Color(0xFFFDF6E9),
+                      color: CafeStudyPalette.hudText,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -2678,12 +2751,14 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                 ),
                 ActionChip(
                   key: const ValueKey<String>('cafe-open-mentor-btn'),
-                  backgroundColor: const Color(0xFF3A2D23),
-                  side: const BorderSide(color: Color(0xFF8D6B46)),
+                  backgroundColor: CafeStudyPalette.hudSurface,
+                  side: const BorderSide(
+                    color: CafeStudyPalette.hudBorderSubtle,
+                  ),
                   label: Text(
                     nearbyNpc != null ? 'Hỏi ${nearbyNpc.name}' : 'Hỏi AI',
                     style: const TextStyle(
-                      color: Color(0xFFFDF6E9),
+                      color: CafeStudyPalette.hudText,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -2705,9 +2780,12 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF281F19),
+        color: CafeStudyPalette.hudSurfaceElevated,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF8D6B46), width: 1.3),
+        border: Border.all(
+          color: CafeStudyPalette.hudBorderSubtle,
+          width: 1.3,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2751,7 +2829,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: mc.sectionTitleStyle.copyWith(
-                              color: const Color(0xFFFDF6E9),
+                              color: CafeStudyPalette.hudText,
                               fontSize: 18,
                             ),
                           ),
@@ -2760,7 +2838,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: mc.captionStyle.copyWith(
-                              color: const Color(0xFFF4B95F),
+                              color: CafeStudyPalette.sunriseGold,
                               fontSize: 11,
                             ),
                           ),
@@ -2773,7 +2851,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               // Chọn nhanh Môn ôn tập gọn
               PopupMenuButton<String>(
                 key: const ValueKey<String>('cafe-burn-subject-menu'),
-                color: const Color(0xFF2E231C),
+                color: CafeStudyPalette.hudSurface,
                 onSelected: (String code) =>
                     setState(() => _roomSubjectCode = code),
                 itemBuilder: (_) => _studySubjects
@@ -2782,7 +2860,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                         value: s.code,
                         child: Text(
                           s.label,
-                          style: const TextStyle(color: Color(0xFFFDF6E9)),
+                          style: const TextStyle(color: CafeStudyPalette.hudText),
                         ),
                       ),
                     )
@@ -2791,9 +2869,11 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF3A2D23),
+                    color: CafeStudyPalette.hudSurface,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0xFF8D6B46)),
+                    border: Border.all(
+                      color: CafeStudyPalette.hudBorderSubtle,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -2804,7 +2884,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Color(0xFFFDF6E9),
+                            color: CafeStudyPalette.hudText,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -2814,7 +2894,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       const Icon(
                         Icons.arrow_drop_down,
                         size: 18,
-                        color: Color(0xFFF4B95F),
+                        color: CafeStudyPalette.sunriseGold,
                       ),
                     ],
                   ),
@@ -2834,7 +2914,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                   key: ValueKey<String>('cafe-burn-dur-$m'),
                   visualDensity: VisualDensity.compact,
                   selected: _roomDurationMins == m,
-                  backgroundColor: const Color(0xFF362A20),
+                  backgroundColor: CafeStudyPalette.hudSurface,
                   selectedColor: mc.sunrise,
                   label: Text(
                     '$m phút',
@@ -2842,8 +2922,8 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: _roomDurationMins == m
-                          ? const Color(0xFF1F1610)
-                          : const Color(0xFFFDF6E9),
+                          ? CafeStudyPalette.hudOnAccent
+                          : CafeStudyPalette.hudText,
                     ),
                   ),
                   onSelected: (_) => setState(() => _roomDurationMins = m),
@@ -2895,12 +2975,12 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               ActionChip(
                 key: const ValueKey<String>('cafe-open-barista-btn'),
                 visualDensity: VisualDensity.compact,
-                backgroundColor: const Color(0xFF3A2D23),
+                backgroundColor: CafeStudyPalette.hudSurface,
                 side: BorderSide(color: mc.sunrise),
                 label: const Text(
                   'Order Nước',
                   style: TextStyle(
-                    color: Color(0xFFFDF6E9),
+                    color: CafeStudyPalette.hudText,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -2910,12 +2990,12 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               ActionChip(
                 key: const ValueKey<String>('cafe-enter-boss-btn'),
                 visualDensity: VisualDensity.compact,
-                backgroundColor: const Color(0xFF3A2D23),
-                side: const BorderSide(color: Color(0xFFB23A48)),
+                backgroundColor: CafeStudyPalette.hudSurface,
+                side: const BorderSide(color: CafeStudyPalette.alertCoral),
                 label: const Text(
                   'Đấu Boss',
                   style: TextStyle(
-                    color: Color(0xFFFDF6E9),
+                    color: CafeStudyPalette.hudText,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -2929,12 +3009,14 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       : 'cafe-open-mentor-btn',
                 ),
                 visualDensity: VisualDensity.compact,
-                backgroundColor: const Color(0xFF3A2D23),
-                side: const BorderSide(color: Color(0xFF8D6B46)),
+                backgroundColor: CafeStudyPalette.hudSurface,
+                side: const BorderSide(
+                  color: CafeStudyPalette.hudBorderSubtle,
+                ),
                 label: Text(
                   nearbyNpc != null ? 'Hỏi ${nearbyNpc.name}' : 'Hỏi NPC AI',
                   style: const TextStyle(
-                    color: Color(0xFFFDF6E9),
+                    color: CafeStudyPalette.hudText,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -2947,12 +3029,14 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                 ActionChip(
                   key: const ValueKey<String>('cafe-open-quest-board'),
                   visualDensity: VisualDensity.compact,
-                  backgroundColor: const Color(0xFF3A2D23),
-                  side: const BorderSide(color: Color(0xFF8D6B46)),
+                  backgroundColor: CafeStudyPalette.hudSurface,
+                  side: const BorderSide(
+                    color: CafeStudyPalette.hudBorderSubtle,
+                  ),
                   label: const Text(
                     'Nhiệm vụ',
                     style: TextStyle(
-                      color: Color(0xFFFDF6E9),
+                      color: CafeStudyPalette.hudText,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -2963,12 +3047,14 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                 ActionChip(
                   key: const ValueKey<String>('cafe-open-friend-rooms'),
                   visualDensity: VisualDensity.compact,
-                  backgroundColor: const Color(0xFF3A2D23),
-                  side: const BorderSide(color: Color(0xFF8D6B46)),
+                  backgroundColor: CafeStudyPalette.hudSurface,
+                  side: const BorderSide(
+                    color: CafeStudyPalette.hudBorderSubtle,
+                  ),
                   label: const Text(
                     'Phòng Bạn Bè',
                     style: TextStyle(
-                      color: Color(0xFFFDF6E9),
+                      color: CafeStudyPalette.hudText,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -3007,9 +3093,12 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
           key: const ValueKey<String>('cafe-playable-stage-card'),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFF231B16),
+            color: CafeStudyPalette.hudSurface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF8D6B46), width: 1.3),
+            border: Border.all(
+              color: CafeStudyPalette.hudBorderSubtle,
+              width: 1.3,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -3032,12 +3121,12 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             decoration: BoxDecoration(
                               color: _currentMap.id == map.id
                                   ? mc.sunrise
-                                  : const Color(0xFF33271E),
+                                  : CafeStudyPalette.hudSurfaceElevated,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: _currentMap.id == map.id
                                     ? mc.sunrise
-                                    : const Color(0xFF8D6B46),
+                                    : CafeStudyPalette.hudBorderSubtle,
                               ),
                             ),
                             child: Text(
@@ -3052,8 +3141,8 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: _currentMap.id == map.id
-                                    ? const Color(0xFF1F1610)
-                                    : const Color(0xFFFDF6E9),
+                                    ? CafeStudyPalette.hudOnAccent
+                                    : CafeStudyPalette.hudText,
                               ),
                             ),
                           ),
@@ -3068,16 +3157,18 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                       backgroundColor: _followCamEnabled
                           ? mc.primarySoft
-                          : const Color(0xFF33271E),
-                      side: const BorderSide(color: Color(0xFF8D6B46)),
+                          : CafeStudyPalette.hudSurfaceElevated,
+                      side: const BorderSide(
+                        color: CafeStudyPalette.hudBorderSubtle,
+                      ),
                       label: Text(
                         _followCamEnabled ? 'Cam Gần' : 'Toàn Cảnh',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: _followCamEnabled
-                              ? const Color(0xFF1F1610)
-                              : const Color(0xFFFDF6E9),
+                              ? CafeStudyPalette.hudOnAccent
+                              : CafeStudyPalette.hudText,
                         ),
                       ),
                       onPressed: () =>
@@ -3093,16 +3184,18 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                       backgroundColor: _showMiniPadOverlay
                           ? mc.sunriseSoft
-                          : const Color(0xFF33271E),
-                      side: const BorderSide(color: Color(0xFF8D6B46)),
+                          : CafeStudyPalette.hudSurfaceElevated,
+                      side: const BorderSide(
+                        color: CafeStudyPalette.hudBorderSubtle,
+                      ),
                       label: Text(
                         'Phím Đi',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: _showMiniPadOverlay
-                              ? const Color(0xFF1F1610)
-                              : const Color(0xFFFDF6E9),
+                              ? CafeStudyPalette.hudOnAccent
+                              : CafeStudyPalette.hudText,
                         ),
                       ),
                       onPressed: () => setState(
@@ -3120,14 +3213,14 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             const EdgeInsets.symmetric(horizontal: 3),
                         backgroundColor: _showHitboxes
                             ? mc.sunriseSoft
-                            : const Color(0xFF33271E),
+                            : CafeStudyPalette.hudSurfaceElevated,
                         label: Text(
                           _showHitboxes ? 'Hitbox' : 'Ẩn HB',
                           style: TextStyle(
                             fontSize: 10,
                             color: _showHitboxes
-                                ? const Color(0xFF1F1610)
-                                : Colors.white,
+                                ? CafeStudyPalette.hudOnAccent
+                                : CafeStudyPalette.hudText,
                           ),
                         ),
                         onPressed: () =>
@@ -3160,7 +3253,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xD91E1611),
+                            color: CafeStudyPalette.hudSurfaceTranslucent,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: mc.sunrise),
                           ),
@@ -3169,7 +3262,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Color(0xFFFDF6E9),
+                              color: CafeStudyPalette.hudText,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -3183,9 +3276,11 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                       bottom: 8,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: const Color(0xCC1E1611),
+                          color: CafeStudyPalette.hudSurfaceTranslucent,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFF8D6B46)),
+                          border: Border.all(
+                            color: CafeStudyPalette.hudBorderSubtle,
+                          ),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(4),
@@ -3259,7 +3354,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                   key: const ValueKey<String>('cafe-collision-status'),
                   width: double.infinity,
                   padding: const EdgeInsets.all(6),
-                  color: const Color(0xFF33271E),
+                  color: CafeStudyPalette.hudSurfaceElevated,
                   child: Text(
                     _movementDiagnosticMessage(),
                     style: const TextStyle(color: Colors.white70, fontSize: 10),
@@ -3299,9 +3394,12 @@ class _DirectionPadButton extends StatelessWidget {
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           minimumSize: const Size(38, 36),
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          backgroundColor: const Color(0xCC2C2119),
-          foregroundColor: const Color(0xFFFDF6E9),
-          side: const BorderSide(color: Color(0xFF8D6B46), width: 1.1),
+          backgroundColor: CafeStudyPalette.hudSurfaceElevated,
+          foregroundColor: CafeStudyPalette.hudText,
+          side: const BorderSide(
+            color: CafeStudyPalette.hudBorderSubtle,
+            width: 1.1,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
@@ -3309,7 +3407,7 @@ class _DirectionPadButton extends StatelessWidget {
         child: Text(
           label,
           style: const TextStyle(
-            color: Color(0xFFFDF6E9),
+            color: CafeStudyPalette.hudText,
             fontSize: 13,
             fontWeight: FontWeight.w800,
           ),
@@ -3487,7 +3585,9 @@ class _CafeStagePainter extends CustomPainter {
         text: text,
         style: theme.captionStyle.copyWith(
           fontFamily: defaultFontFamily,
-          color: highlighted ? const Color(0xFFF8D284) : const Color(0xFFFDF6E9),
+          color: highlighted
+              ? CafeStudyPalette.sunriseSoft
+              : CafeStudyPalette.hudText,
           fontSize: 9.0,
           fontWeight: FontWeight.w700,
         ),
@@ -3516,14 +3616,14 @@ class _CafeStagePainter extends CustomPainter {
       rrect,
       Paint()
         ..color = highlighted
-            ? const Color(0xE01A1410)
-            : const Color(0xCF141820),
+            ? const Color(0xE6101A30)
+            : const Color(0xD81C2944),
     );
     if (highlighted) {
       canvas.drawRRect(
         rrect,
         Paint()
-          ..color = const Color(0xAAECAF53)
+          ..color = CafeStudyPalette.sunriseGold.withValues(alpha: 0.72)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 0.8,
       );

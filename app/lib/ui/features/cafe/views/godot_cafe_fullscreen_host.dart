@@ -13,6 +13,7 @@ import '../../../../domain/models/study_focus_models.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
+import '../cafe_palette.dart';
 
 /// Widget nhúng **100% toàn màn hình** Engine **Godot 4.3** (`com.mindclock.app/godot_cafe_view`)
 /// trên Android thực thụ, nối đồng bộ trực tuyến hai chiều (JWT, API Base URL, Ví Xu/Sao, Kênh Quán & Mic).
@@ -382,7 +383,7 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
             right: 10,
             bottom: 84,
             child: Material(
-              color: const Color(0xCC1F1712),
+              color: CafeStudyPalette.hudSurfaceTranslucent,
               borderRadius: BorderRadius.circular(20),
               child: InkWell(
                 key: const ValueKey<String>('godot-toggle-landscape-btn'),
@@ -397,13 +398,13 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
                       const Icon(
                         Icons.screen_rotation_rounded,
                         size: 16,
-                        color: Color(0xFFF4B95F),
+                        color: CafeStudyPalette.sunriseGold,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         widget.isLandscapeFullscreen ? 'Thu gọn' : '16:9 Ngang',
                         style: const TextStyle(
-                          color: Color(0xFFFDF6E9),
+                          color: CafeStudyPalette.hudText,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),

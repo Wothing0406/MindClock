@@ -7,6 +7,7 @@ import '../../../../domain/cafe/boss_question_pool.dart';
 import '../../../../domain/cafe/cafe_playable_roster.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
+import '../cafe_palette.dart';
 
 export '../../../../domain/cafe/boss_question_pool.dart';
 
@@ -207,7 +208,7 @@ Future<void> showCafeBaristaMenuModal({
             child: Stack(
               children: <Widget>[
                 const Positioned.fill(
-                  child: ColoredBox(color: Color(0xFF231B16)),
+                  child: ColoredBox(color: CafeStudyPalette.backdropNight),
                 ),
                 Positioned.fill(
                   child: Opacity(
@@ -238,7 +239,7 @@ Future<void> showCafeBaristaMenuModal({
                             child: Text(
                               'Quầy Minh Barista · Menu Order',
                               style: mc.sectionTitleStyle.copyWith(
-                                color: const Color(0xFFFDF6E9),
+                                color: CafeStudyPalette.hudText,
                               ),
                             ),
                           ),
@@ -248,7 +249,7 @@ Future<void> showCafeBaristaMenuModal({
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF3A2C1E),
+                              color: CafeStudyPalette.hudSurfaceElevated,
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(color: mc.sunrise),
                             ),
@@ -278,7 +279,7 @@ Future<void> showCafeBaristaMenuModal({
                             onPressed: () => Navigator.of(ctx).pop(),
                             icon: const Icon(
                               Icons.close,
-                              color: Color(0xFFFDF6E9),
+                              color: CafeStudyPalette.hudText,
                             ),
                           ),
                         ],
@@ -300,10 +301,10 @@ Future<void> showCafeBaristaMenuModal({
                             return Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF2F241D),
+                                color: CafeStudyPalette.hudSurface,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: const Color(0xFF8C6B48),
+                                  color: CafeStudyPalette.hudBorderSubtle,
                                 ),
                               ),
                               child: Column(
@@ -330,7 +331,7 @@ Future<void> showCafeBaristaMenuModal({
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: mc.bodyStrongStyle.copyWith(
-                                                color: const Color(0xFFFDF6E9),
+                                                color: CafeStudyPalette.hudText,
                                                 fontSize: 14,
                                               ),
                                             ),
@@ -339,7 +340,7 @@ Future<void> showCafeBaristaMenuModal({
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: mc.captionStyle.copyWith(
-                                                color: const Color(0xFFD9C7B2),
+                                                color: CafeStudyPalette.hudTextMuted,
                                                 fontSize: 11,
                                               ),
                                             ),
@@ -356,7 +357,7 @@ Future<void> showCafeBaristaMenuModal({
                                           'barista-buy-${item.id}'),
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: mc.sunrise,
-                                        foregroundColor: const Color(0xFF1F1610),
+                                        foregroundColor: CafeStudyPalette.studyInk,
                                         visualDensity: VisualDensity.compact,
                                       ),
                                       onPressed: () {
@@ -410,7 +411,7 @@ class CafeVsLoadingBanner extends StatelessWidget {
     final MindClockTheme mc = context.mc;
     return ColoredBox(
       key: const ValueKey<String>('cafe-vs-loading-overlay'),
-      color: const Color(0xEB120F16),
+      color: CafeStudyPalette.hudSurfaceTranslucent,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -513,7 +514,7 @@ class CafeStageResultOverlay extends StatelessWidget {
     final MindClockTheme mc = context.mc;
     return ColoredBox(
       key: const ValueKey<String>('cafe-stage-result-overlay'),
-      color: const Color(0xEB120F16),
+      color: CafeStudyPalette.hudSurfaceTranslucent,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
@@ -521,7 +522,7 @@ class CafeStageResultOverlay extends StatelessWidget {
             margin: const EdgeInsets.all(14),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF251D17),
+              color: CafeStudyPalette.hudSurface,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: victory ? mc.sunrise : mc.error,
@@ -602,9 +603,12 @@ Future<void> showCafeHeroRosterModal({
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF231B16),
+              color: CafeStudyPalette.backdropNight,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF8D6B46), width: 1.5),
+              border: Border.all(
+                color: CafeStudyPalette.hudBorderSubtle,
+                width: 1.5,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -615,7 +619,7 @@ Future<void> showCafeHeroRosterModal({
                       child: Text(
                         'Chọn Nhân Vật Đồng Hành (14 Tướng)',
                         style: mc.sectionTitleStyle.copyWith(
-                          color: const Color(0xFFFDF6E9),
+                          color: CafeStudyPalette.hudText,
                         ),
                       ),
                     ),
@@ -644,14 +648,14 @@ Future<void> showCafeHeroRosterModal({
                       return Material(
                         key: ValueKey<String>('cafe-lobby-char-${c.id}'),
                         color: selected
-                            ? const Color(0xFF433223)
-                            : const Color(0xFF2E231C),
+                            ? CafeStudyPalette.hudSurfaceElevated
+                            : CafeStudyPalette.hudSurface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                           side: BorderSide(
                             color: selected
                                 ? mc.sunrise
-                                : const Color(0xFF5E4735),
+                                : CafeStudyPalette.hudBorderSubtle,
                             width: selected ? 2 : 1,
                           ),
                         ),
@@ -680,7 +684,7 @@ Future<void> showCafeHeroRosterModal({
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    color: Color(0xFFFDF6E9),
+                                    color: CafeStudyPalette.hudText,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -691,7 +695,7 @@ Future<void> showCafeHeroRosterModal({
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    color: Color(0xFFD7C2AA),
+                                    color: CafeStudyPalette.hudTextMuted,
                                     fontSize: 10,
                                   ),
                                 ),
@@ -1021,10 +1025,13 @@ class _CafeRpgBattleAndTeamPvpDialogState
     final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_subjectCode);
     return Dialog(
       key: const ValueKey<String>('cafe-rpg-battle-dialog'),
-      backgroundColor: const Color(0xFF1D1510),
+      backgroundColor: CafeStudyPalette.backdropNight,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xFFF4B95F), width: 1.5),
+        side: const BorderSide(
+          color: CafeStudyPalette.hudBorderSubtle,
+          width: 1.5,
+        ),
       ),
       insetPadding: const EdgeInsets.all(12),
       child: ConstrainedBox(
@@ -1042,16 +1049,18 @@ class _CafeRpgBattleAndTeamPvpDialogState
                   children: <Widget>[
                     ChoiceChip(
                       key: const ValueKey<String>('rpg-tab-boss-raid'),
-                      backgroundColor: const Color(0xFF2E2219),
-                      selectedColor: const Color(0xFFF4B95F),
-                      side: const BorderSide(color: Color(0xFF8D6B46)),
+                      backgroundColor: CafeStudyPalette.hudSurface,
+                      selectedColor: CafeStudyPalette.sunriseGold,
+                      side: const BorderSide(
+                        color: CafeStudyPalette.hudBorderSubtle,
+                      ),
                       label: Text(
                         'Tổ Đội Săn Boss (1–4)',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: _activeTab == 0
-                              ? const Color(0xFF1F1610)
-                              : const Color(0xFFFDF6E9),
+                              ? CafeStudyPalette.studyInk
+                              : CafeStudyPalette.hudText,
                         ),
                       ),
                       selected: _activeTab == 0,
@@ -1059,16 +1068,18 @@ class _CafeRpgBattleAndTeamPvpDialogState
                     ),
                     ChoiceChip(
                       key: const ValueKey<String>('rpg-tab-team-pvp'),
-                      backgroundColor: const Color(0xFF2E2219),
-                      selectedColor: const Color(0xFFF4B95F),
-                      side: const BorderSide(color: Color(0xFF8D6B46)),
+                      backgroundColor: CafeStudyPalette.hudSurface,
+                      selectedColor: CafeStudyPalette.sunriseGold,
+                      side: const BorderSide(
+                        color: CafeStudyPalette.hudBorderSubtle,
+                      ),
                       label: Text(
                         'Đấu Nhóm 1v1 / 2v2 / 3v3',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: _activeTab == 1
-                              ? const Color(0xFF1F1610)
-                              : const Color(0xFFFDF6E9),
+                              ? CafeStudyPalette.studyInk
+                              : CafeStudyPalette.hudText,
                         ),
                       ),
                       selected: _activeTab == 1,
@@ -1076,7 +1087,10 @@ class _CafeRpgBattleAndTeamPvpDialogState
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close, color: Color(0xFFFDF6E9)),
+                      icon: const Icon(
+                        Icons.close,
+                        color: CafeStudyPalette.hudText,
+                      ),
                     ),
                   ],
                 ),
@@ -1084,7 +1098,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
                 const Text(
                   'Chọn nhanh Môn học trước khi vào phòng:',
                   style: TextStyle(
-                    color: Color(0xFFF4B95F),
+                    color: CafeStudyPalette.sunriseGold,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
@@ -1097,12 +1111,12 @@ class _CafeRpgBattleAndTeamPvpDialogState
                       .map(
                         (String code) => ChoiceChip(
                           key: ValueKey<String>('rpg-subject-$code'),
-                          backgroundColor: const Color(0xFF2E2219),
-                          selectedColor: const Color(0xFF166E64),
+                          backgroundColor: CafeStudyPalette.hudSurface,
+                          selectedColor: CafeStudyPalette.studyTeal,
                           side: BorderSide(
                             color: _subjectCode == code
-                                ? const Color(0xFF5EEAD4)
-                                : const Color(0xFF8D6B46),
+                                ? CafeStudyPalette.studyTealBright
+                                : CafeStudyPalette.hudBorderSubtle,
                           ),
                           label: Text(
                             CafeGameCatalog.bossForSubject(code).subjectNameVi,
@@ -1110,7 +1124,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
                               fontWeight: FontWeight.w700,
                               color: _subjectCode == code
                                   ? Colors.white
-                                  : const Color(0xFFFDF6E9),
+                                  : CafeStudyPalette.hudText,
                             ),
                           ),
                           selected: _subjectCode == code,
@@ -1152,16 +1166,18 @@ class _CafeRpgBattleAndTeamPvpDialogState
                 .map(
                   (int sz) => ChoiceChip(
                     key: ValueKey<String>('raid-party-size-$sz'),
-                    backgroundColor: const Color(0xFF2E2219),
-                    selectedColor: const Color(0xFFF4B95F),
-                    side: const BorderSide(color: Color(0xFF8D6B46)),
+                    backgroundColor: CafeStudyPalette.hudSurface,
+                    selectedColor: CafeStudyPalette.sunriseGold,
+                    side: const BorderSide(
+                      color: CafeStudyPalette.hudBorderSubtle,
+                    ),
                     label: Text(
                       sz == 1 ? 'Solo (1)' : 'Tổ đội $sz người',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: _partySize == sz
-                            ? const Color(0xFF1F1610)
-                            : const Color(0xFFFDF6E9),
+                            ? CafeStudyPalette.studyInk
+                            : CafeStudyPalette.hudText,
                       ),
                     ),
                     selected: _partySize == sz,
@@ -1180,12 +1196,12 @@ class _CafeRpgBattleAndTeamPvpDialogState
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF2B2018),
+                color: CafeStudyPalette.hudSurface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: _party[i].isReady
-                      ? const Color(0xFF5EEAD4)
-                      : const Color(0xFF8D6B46),
+                      ? CafeStudyPalette.studyTealBright
+                      : CafeStudyPalette.hudBorderSubtle,
                 ),
               ),
               child: Row(
@@ -1193,15 +1209,15 @@ class _CafeRpgBattleAndTeamPvpDialogState
                   Expanded(
                     child: Text(
                       '${_party[i].alias} · ${_party[i].roleVi} (HP ${_party[i].hp}/${_party[i].maxHp} · MP ${_party[i].mp}/100)',
-                      style: const TextStyle(color: Color(0xFFFDF6E9)),
+                      style: const TextStyle(color: CafeStudyPalette.hudText),
                     ),
                   ),
                   Text(
                     _party[i].isReady ? 'SẴN SÀNG' : 'CHƯA SẴN SÀNG',
                     style: TextStyle(
                       color: _party[i].isReady
-                          ? const Color(0xFF5EEAD4)
-                          : const Color(0xFFF4B95F),
+                          ? CafeStudyPalette.studyTealBright
+                          : CafeStudyPalette.sunriseGold,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1217,9 +1233,12 @@ class _CafeRpgBattleAndTeamPvpDialogState
                 key: const ValueKey<String>('raid-ready-toggle-btn'),
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(150, 48),
-                  backgroundColor: const Color(0xFF2E2219),
-                  foregroundColor: const Color(0xFFFDF6E9),
-                  side: const BorderSide(color: Color(0xFFF4B95F), width: 1.2),
+                  backgroundColor: CafeStudyPalette.hudSurfaceElevated,
+                  foregroundColor: CafeStudyPalette.hudText,
+                  side: const BorderSide(
+                    color: CafeStudyPalette.hudBorderWarm,
+                    width: 1.2,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -1236,10 +1255,10 @@ class _CafeRpgBattleAndTeamPvpDialogState
                 key: const ValueKey<String>('raid-start-battle-btn'),
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(220, 48),
-                  backgroundColor: const Color(0xFF166E64),
+                  backgroundColor: CafeStudyPalette.studyTeal,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: const Color(0xFF3A2D23),
-                  disabledForegroundColor: const Color(0xFF9E8A78),
+                  disabledBackgroundColor: CafeStudyPalette.hudSurface,
+                  disabledForegroundColor: CafeStudyPalette.hudTextMuted,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -1274,9 +1293,12 @@ class _CafeRpgBattleAndTeamPvpDialogState
               key: const ValueKey<String>('raid-question-scope-badge'),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFF166E64),
+                color: CafeStudyPalette.studyTeal,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: const Color(0xFF5EEAD4), width: 1.0),
+                border: Border.all(
+                  color: CafeStudyPalette.studyTealBright,
+                  width: 1.0,
+                ),
               ),
               child: Text(
                 curQ.scopeBadgeVi.isNotEmpty
@@ -1294,7 +1316,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
             Text(
               'Câu #${_raidQuestionCount + 1} · Còn ${_bossPool.remainingUnaskedCount} câu chưa hỏi${curQ.isAiGenerated ? " · Gemini AI" : ""}',
               style: const TextStyle(
-                color: Color(0xFFD7C2AA),
+                color: CafeStudyPalette.hudTextMuted,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
@@ -1309,7 +1331,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
                 key: const ValueKey<String>('raid-boss-hp-label'),
                 '${boss.bossNameVi} — HP: $_bossHp / $_bossMaxHp',
                 style: mc.sectionTitleStyle.copyWith(
-                  color: const Color(0xFFFF8A8A),
+                  color: CafeStudyPalette.sunriseGold,
                 ),
               ),
             ),
@@ -1317,7 +1339,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
               key: const ValueKey<String>('raid-combo-label'),
               'COMBO x$_partyCombo',
               style: const TextStyle(
-                color: Colors.tealAccent,
+                color: CafeStudyPalette.studyTealBright,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -1327,24 +1349,24 @@ class _CafeRpgBattleAndTeamPvpDialogState
         LinearProgressIndicator(
           value: _bossHp / _bossMaxHp,
           minHeight: 10,
-          color: Colors.redAccent,
-          backgroundColor: Colors.white12,
+          color: CafeStudyPalette.alertCoral,
+          backgroundColor: CafeStudyPalette.hudSurfaceElevated,
         ),
         const SizedBox(height: 8),
-        // Sân Khấu Đánh Boss 16-Bit Trực Tiếp Trên Map (Đồng bộ màu Game Cafe + Hào quang & Animation theo môn)
+        // Sân Khấu Đánh Boss 16-Bit Trực Tiếp Trên Map (Focus Midnight Indigo + Hào quang dịu mắt theo môn)
         Container(
           key: const ValueKey<String>('raid-live-arena-stage'),
           width: double.infinity,
           height: 204,
           decoration: BoxDecoration(
-            color: const Color(0xFF231A14),
+            color: CafeStudyPalette.hudSurface,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: _lastVisualEvent == 'BOSS_COUNTER'
-                  ? Colors.redAccent
+                  ? CafeStudyPalette.alertCoral
                   : (_lastVisualEvent == 'CRIT_SLASH'
-                      ? const Color(0xFFF4B95F)
-                      : const Color(0xFF8D6B46)),
+                      ? CafeStudyPalette.sunriseGold
+                      : CafeStudyPalette.hudBorderSubtle),
               width: 2,
             ),
             image: const DecorationImage(
@@ -1452,12 +1474,12 @@ class _CafeRpgBattleAndTeamPvpDialogState
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xDD1D1510),
+                      color: CafeStudyPalette.hudSurfaceTranslucent,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: _lastVisualEvent == 'BOSS_COUNTER'
-                            ? Colors.redAccent
-                            : const Color(0xFF5EEAD4),
+                            ? CafeStudyPalette.alertCoral
+                            : CafeStudyPalette.studyTealBright,
                       ),
                     ),
                     child: Text(
@@ -1468,8 +1490,8 @@ class _CafeRpgBattleAndTeamPvpDialogState
                               : 'KHIÊN LƯỚT NÉ VÒNG ĐỎ!'),
                       style: TextStyle(
                         color: _lastVisualEvent == 'BOSS_COUNTER'
-                            ? const Color(0xFFFF8A8A)
-                            : const Color(0xFFF4B95F),
+                            ? const Color(0xFFFF9EA8)
+                            : CafeStudyPalette.sunriseGold,
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                       ),
@@ -1492,18 +1514,18 @@ class _CafeRpgBattleAndTeamPvpDialogState
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xDD2A2018),
+                            color: CafeStudyPalette.hudSurfaceTranslucent,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: _shieldEvadeActive
-                                  ? const Color(0xFF5EEAD4)
-                                  : const Color(0xFF8D6B46),
+                                  ? CafeStudyPalette.studyTealBright
+                                  : CafeStudyPalette.hudBorderSubtle,
                             ),
                           ),
                           child: Text(
                             '${m.alias}: HP ${m.hp}/${m.maxHp} · MP ${m.mp}',
                             style: const TextStyle(
-                              color: Color(0xFFFDF6E9),
+                              color: CafeStudyPalette.hudText,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1525,9 +1547,12 @@ class _CafeRpgBattleAndTeamPvpDialogState
               key: const ValueKey<String>('raid-dodge-aoe-btn'),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(180, 48),
-                backgroundColor: const Color(0xFF2E2219),
-                foregroundColor: const Color(0xFFFDF6E9),
-                side: const BorderSide(color: Color(0xFFF4B95F), width: 1.2),
+                backgroundColor: CafeStudyPalette.hudSurface,
+                foregroundColor: CafeStudyPalette.hudText,
+                side: const BorderSide(
+                  color: CafeStudyPalette.hudBorderSubtle,
+                  width: 1.2,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -1545,8 +1570,8 @@ class _CafeRpgBattleAndTeamPvpDialogState
                 key: const ValueKey<String>('raid-ultimate-btn'),
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(200, 48),
-                  backgroundColor: const Color(0xFFF4B95F),
-                  foregroundColor: const Color(0xFF1F1610),
+                  backgroundColor: CafeStudyPalette.sunriseGold,
+                  foregroundColor: CafeStudyPalette.studyInk,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -1567,7 +1592,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
           key: const ValueKey<String>('raid-combat-feed'),
           _combatFeedVi,
           style: const TextStyle(
-            color: Color(0xFFF4B95F),
+            color: CafeStudyPalette.sunriseGold,
             fontSize: 13,
             fontWeight: FontWeight.w700,
           ),
@@ -1577,9 +1602,12 @@ class _CafeRpgBattleAndTeamPvpDialogState
           key: const ValueKey<String>('raid-bottom-question-dock'),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF2B2018),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFF4B95F), width: 1.3),
+            color: CafeStudyPalette.studyPaper,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: CafeStudyPalette.studyTeal,
+              width: 1.4,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1587,9 +1615,10 @@ class _CafeRpgBattleAndTeamPvpDialogState
               Text(
                 curQ.promptVi,
                 style: const TextStyle(
-                  color: Color(0xFFFDF6E9),
-                  fontSize: 14,
+                  color: CafeStudyPalette.studyInk,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
+                  height: 1.4,
                 ),
               ),
               const SizedBox(height: 12),
@@ -1604,13 +1633,16 @@ class _CafeRpgBattleAndTeamPvpDialogState
                         child: ElevatedButton(
                           key: ValueKey<String>('raid-answer-option-$i'),
                           style: ElevatedButton.styleFrom(
+                            elevation: 0,
                             minimumSize: const Size.fromHeight(48),
-                            backgroundColor: const Color(0xFF3A2D23),
-                            foregroundColor: const Color(0xFFFDF6E9),
+                            backgroundColor: CafeStudyPalette.studyCard,
+                            foregroundColor: CafeStudyPalette.studyInk,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 12),
                             side: const BorderSide(
-                                color: Color(0xFFF4B95F), width: 1.1),
+                              color: CafeStudyPalette.studyOutline,
+                              width: 1.2,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -1651,9 +1683,12 @@ class _CafeRpgBattleAndTeamPvpDialogState
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
-            color: const Color(0xFF166E64),
+            color: CafeStudyPalette.studyTeal,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: const Color(0xFF5EEAD4), width: 1.0),
+            border: Border.all(
+              color: CafeStudyPalette.studyTealBright,
+              width: 1.0,
+            ),
           ),
           child: Text(
             curQ.scopeBadgeVi.isNotEmpty
@@ -1675,16 +1710,18 @@ class _CafeRpgBattleAndTeamPvpDialogState
               .map(
                 (String fmt) => ChoiceChip(
                   key: ValueKey<String>('team-pvp-format-$fmt'),
-                  backgroundColor: const Color(0xFF2E2219),
-                  selectedColor: const Color(0xFFF4B95F),
-                  side: const BorderSide(color: Color(0xFF8D6B46)),
+                  backgroundColor: CafeStudyPalette.hudSurface,
+                  selectedColor: CafeStudyPalette.sunriseGold,
+                  side: const BorderSide(
+                    color: CafeStudyPalette.hudBorderSubtle,
+                  ),
                   label: Text(
                     'Đấu $fmt',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: _pvpFormat == fmt
-                          ? const Color(0xFF1F1610)
-                          : const Color(0xFFFDF6E9),
+                          ? CafeStudyPalette.studyInk
+                          : CafeStudyPalette.hudText,
                     ),
                   ),
                   selected: _pvpFormat == fmt,
@@ -1699,7 +1736,9 @@ class _CafeRpgBattleAndTeamPvpDialogState
         Text(
           key: const ValueKey<String>('team-pvp-scoreboard'),
           'Đội Đỏ Alpha: $_alphaScore điểm  | VS |  Đội Xanh Omega: $_omegaScore điểm (Chính xác + Tốc độ)',
-          style: mc.sectionTitleStyle.copyWith(color: const Color(0xFFF4B95F)),
+          style: mc.sectionTitleStyle.copyWith(
+            color: CafeStudyPalette.sunriseGold,
+          ),
         ),
         const SizedBox(height: 10),
         if (!_inPvpRace)
@@ -1707,7 +1746,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
             key: const ValueKey<String>('team-pvp-start-btn'),
             style: ElevatedButton.styleFrom(
               minimumSize: const Size(240, 48),
-              backgroundColor: const Color(0xFF166E64),
+              backgroundColor: CafeStudyPalette.studyTeal,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -1731,56 +1770,76 @@ class _CafeRpgBattleAndTeamPvpDialogState
             key: const ValueKey<String>('team-pvp-reward-summary'),
             _pvpRewardSummaryVi,
             style: const TextStyle(
-              color: Color(0xFF5EEAD4),
+              color: CafeStudyPalette.studyTealBright,
               fontWeight: FontWeight.w700,
             ),
           )
-        else ...<Widget>[
-          Text(
-            curQ.promptVi,
-            style: const TextStyle(
-              color: Color(0xFFFDF6E9),
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+        else
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: CafeStudyPalette.studyPaper,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: CafeStudyPalette.studyTeal,
+                width: 1.4,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          for (int i = 0; i < curQ.options.length; i++)
-            Padding(
-              padding: EdgeInsets.only(
-                  bottom: i == curQ.options.length - 1 ? 0 : 10),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  key: ValueKey<String>('team-pvp-option-$i'),
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    backgroundColor: const Color(0xFF3A2D23),
-                    foregroundColor: const Color(0xFFFDF6E9),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                    side: const BorderSide(color: Color(0xFFF4B95F), width: 1.1),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  curQ.promptVi,
+                  style: const TextStyle(
+                    color: CafeStudyPalette.studyInk,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    height: 1.4,
                   ),
-                  onPressed: () => _handlePvpAnswer(i),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '${<String>["A", "B", "C", "D"][i % 4]}. ${curQ.options[i]}',
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                ),
+                const SizedBox(height: 12),
+                for (int i = 0; i < curQ.options.length; i++)
+                  Padding(
+                    padding: EdgeInsets.only(
+                        bottom: i == curQ.options.length - 1 ? 0 : 10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        key: ValueKey<String>('team-pvp-option-$i'),
+                        style: ElevatedButton.styleFrom(
+                          elevation: 0,
+                          minimumSize: const Size.fromHeight(48),
+                          backgroundColor: CafeStudyPalette.studyCard,
+                          foregroundColor: CafeStudyPalette.studyInk,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          side: const BorderSide(
+                            color: CafeStudyPalette.studyOutline,
+                            width: 1.2,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () => _handlePvpAnswer(i),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '${<String>["A", "B", "C", "D"][i % 4]}. ${curQ.options[i]}',
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
+              ],
             ),
-        ],
+          ),
       ],
     );
   }

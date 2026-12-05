@@ -1,0 +1,10 @@
+# Nhật ký thực hiện — T143
+
+- **05/12/2026 — Khởi tạo & Audit hệ màu:**
+  1. Phát hiện 47 điểm dùng màu nâu đục/tím tối (`0xFF1D1510`, `0xFF2E2219`, `0xFF2B2018`, `0xFF1C1613`, `0xEB120F16`, `0xFF231B16`) trong `app/lib/ui/features/cafe/views/` và các panel `Color(0.11, 0.14, 0.20)` / `Color(0.14, 0.10, 0.08)` rời rạc trong `game_godot/scripts/cafe_main_controller.gd`, lệch với hệ thiết kế `"Bình minh trên trang vở"` của `MindClockTheme`.
+  2. Thiết kế `CafeStudyPalette` hợp nhất hai lớp: `Midnight Study Indigo` (`#101A30` / `#1C2944`) cho thanh HUD & nền game, kết hợp `Notebook Paper` (`#F7F7F2` / `#FFFFFF` + chữ `#1B2741` + điểm nhấn Study Teal `#126F73` & Sunrise Gold `#F4B95F`) cho toàn bộ vùng đọc đề, phương án A/B/C/D và form thiết lập học tập.
+- **05/12/2026 — Tái cấu trúc Flutter & Godot + Kiểm chứng OpenGL 3.3:**
+  1. Tạo `app/lib/ui/features/cafe/cafe_palette.dart` và chuyển toàn bộ `cafe_hub_screen.dart`, `cafe_landscape_game_screen.dart`, `cafe_in_game_overlays.dart`, `cafe_playable_canvas.dart`, `godot_cafe_fullscreen_host.dart` sang `CafeStudyPalette`.
+  2. Cập nhật `game_godot/scripts/cafe_main_controller.gd` với các hằng số `C_NIGHT`..`C_CORAL_SOFT` và helper `_style_paper_btn`, `_style_paper_input`; bọc khối đề & đáp án trong thẻ giấy `#F7F7F2`/`#FFFFFF` ở cả `live_boss_dock` lẫn `quiz_modal`.
+  3. Lần chạy `build_godot_cafe.py` đầu báo `FAIL: npc_modal did not bind real dialogue-box-frame.png StyleBoxTexture` -> khôi phục `StyleBoxTexture` với `modulate_color = Color(0.68, 0.82, 1.0, 0.98)` trên `npc_modal`, giữ `_make_card_style(C_HUD, C_BORDER_WARM)` cho `boss_hud`/`menu_modal`/`victory_modal`, đồng thời thêm `clip_text` cho header `live_boss_top_hud` để nút `Rút lui` không chạm mép phải (đã kiểm tra lại bằng ảnh `t141_01..03.png`).
+  4. `flutter analyze --no-pub`: `No issues found!`; `flutter test` 6 suite (`t143`, `t142`, `t141`, `t138`, `t137`, `t105`): `18/18 passed`; build `dist/apk/mindclock-release.apk` (`89,769,683` bytes, SHA256 `298E07B094266B0C062F00CCEECD1BCC1F63FC80C13BB8206CA29596749F02B9`).

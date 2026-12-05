@@ -9,6 +9,7 @@ import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import '../cafe_palette.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
@@ -83,7 +84,7 @@ class CafeHubScreen extends StatelessWidget {
       return SizedBox.expand(
         key: const ValueKey<String>('cafe-online-auth-gate'),
         child: ColoredBox(
-          color: const Color(0xFF1C1613),
+          color: CafeStudyPalette.backdropNight,
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -130,7 +131,7 @@ class CafeHubScreen extends StatelessWidget {
       return SizedBox.expand(
         key: const ValueKey<String>('cafe-hub-screen'),
         child: ColoredBox(
-          color: const Color(0xFF1C1613),
+          color: CafeStudyPalette.backdropNight,
           child: GodotCafeFullscreenHost(
             cafeSettings: cafeSettings,
             workspaceViewModel: workspaceViewModel,
@@ -150,7 +151,7 @@ class CafeHubScreen extends StatelessWidget {
 
     return SizedBox.expand(
       child: ColoredBox(
-        color: const Color(0xFF1B1512),
+        color: CafeStudyPalette.backdropNight,
         child: SingleChildScrollView(
           key: const ValueKey<String>('cafe-hub-screen'),
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 14),
@@ -161,9 +162,12 @@ class CafeHubScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF281F19),
+                color: CafeStudyPalette.hudSurface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF8D6B46), width: 1.3),
+                border: Border.all(
+                  color: CafeStudyPalette.hudBorderSubtle,
+                  width: 1.3,
+                ),
               ),
               child: Wrap(
                 spacing: 8,
@@ -193,7 +197,7 @@ class CafeHubScreen extends StatelessWidget {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF3A2D23),
+                            color: CafeStudyPalette.hudSurfaceElevated,
                             borderRadius: BorderRadius.circular(11),
                             border: Border.all(color: mc.sunrise, width: 1.5),
                           ),
@@ -219,7 +223,7 @@ class CafeHubScreen extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: mc.bodyStrongStyle.copyWith(
-                                        color: const Color(0xFFFDF6E9),
+                                        color: CafeStudyPalette.hudText,
                                       ),
                                     ),
                                   ),
@@ -227,7 +231,7 @@ class CafeHubScreen extends StatelessWidget {
                                   const Icon(
                                     Icons.swap_horiz_rounded,
                                     size: 15,
-                                    color: Color(0xFFF4B95F),
+                                    color: CafeStudyPalette.sunriseGold,
                                   ),
                                 ],
                               ),
@@ -236,7 +240,7 @@ class CafeHubScreen extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: mc.captionStyle.copyWith(
-                                  color: const Color(0xFFD7C2AA),
+                                  color: CafeStudyPalette.hudTextMuted,
                                   fontSize: 11,
                                 ),
                               ),
@@ -270,12 +274,12 @@ class CafeHubScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 2),
                         labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                        backgroundColor: const Color(0xFF3A2D23),
+                        backgroundColor: CafeStudyPalette.hudSurfaceElevated,
                         side: BorderSide(color: mc.sunrise),
                         label: Text(
                           cafeSettings.audioMuted ? 'Tắt tiếng' : 'Âm thanh',
                           style: mc.chipLabelStyle.copyWith(
-                            color: const Color(0xFFFDF6E9),
+                            color: CafeStudyPalette.hudText,
                             fontSize: 11,
                           ),
                         ),
@@ -298,12 +302,14 @@ class CafeHubScreen extends StatelessWidget {
                               horizontal: 6, vertical: 2),
                           labelPadding:
                               const EdgeInsets.symmetric(horizontal: 4),
-                          backgroundColor: const Color(0xFF3A2D23),
-                          side: const BorderSide(color: Color(0xFF8D6B46)),
+                          backgroundColor: CafeStudyPalette.hudSurfaceElevated,
+                          side: const BorderSide(
+                            color: CafeStudyPalette.hudBorderSubtle,
+                          ),
                           label: Text(
                             '${cafeSettings.targetFps} FPS',
                             style: mc.chipLabelStyle.copyWith(
-                              color: const Color(0xFFFDF6E9),
+                              color: CafeStudyPalette.hudText,
                               fontSize: 11,
                             ),
                           ),
@@ -329,7 +335,7 @@ class CafeHubScreen extends StatelessWidget {
                         label: Text(
                           '16:9 Ngang',
                           style: mc.chipLabelStyle.copyWith(
-                            color: const Color(0xFF1D140E),
+                            color: CafeStudyPalette.studyInk,
                             fontWeight: FontWeight.w800,
                             fontSize: 11,
                           ),
