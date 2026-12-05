@@ -12,4 +12,5 @@
   - `python scripts/build_godot_cafe.py`: `GODOT_HEADLESS_TEST_PASS` + `GODOT_WEB_EXPORT_READY total_mb=43.32` + 3 ảnh OpenGL 3.3 (`t141_01..03.png`) xác minh không tràn/cắt chữ và hào quang Boss sống động.
   - `flutter build apk --release --dart-define=MINDCLOCK_API_BASE_URL=https://api.ieltsoasis.site`: `dist/apk/mindclock-release.apk` (`89,564,583` bytes / `85.4 MB`, SHA256 `86EC428B4A24E09D68E826AF14B765722680D7A4175A99C4EBCC4690CE6906AA`).
 - **Rủi ro / lưu ý còn lại:** Cần đồng bộ container web/API (`/download` mount `./dist/apk` trên VPS/Docker nếu người dùng muốn tải ngay bản APK `T141` qua HTTPS).
-- **Điểm tiếp tục chính xác:** Kiểm tra docs links (`check_docs_links.py`), task records (`check_task_records.py`), commit các file `T141` lên `origin/main` và cập nhật SHA sau push.
+- **Git remote (`origin/main`):** Đã push commit `3bf0e66fd4a6961c451139f5e28ea07b50537afd` lên nhánh `main` (`https://github.com/Wothing0406/MindClock.git`).
+- **Điểm tiếp tục chính xác:** Mở rộng/sử dụng trực tiếp trong bản APK `T141` (`dist/apk/mindclock-release.apk`); xem thêm kiểm chứng hình ảnh `t141_01..03.png`.
