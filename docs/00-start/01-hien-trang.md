@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 05/12/2026 — T142: Diệt Lỗi Lặp 2 Câu Hỏi Đánh Boss, Nối AI Batch 10 Câu Có `askedQuestionIds` Prefetch, Badge Phạm Vi Header & Chọn Nhanh Môn Học
+
+- **Xóa mảng fallback 2 câu lặp & Nối Batch AI 10 câu có `askedQuestionIds` ([`question_generator.py`](../../services/api/app/services/question_generator.py), [`vnhsge_dynamic_backup.py`](../../services/api/app/services/vnhsge_dynamic_backup.py), [`boss_question_pool.dart`](../../app/lib/domain/cafe/boss_question_pool.dart), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd)):**
+  - Gỡ bỏ mảng 2 câu hardcoded ở `CafeGameCatalog.bossesBySubject`; mở rộng `/v1/exams/generate`, `/v1/exams/generate-practice`, `/v1/bosses/encounter` hỗ trợ `questionCount=10`, `excludeQuestionIds`, `mcqOnly` và `_call_gemini_batch_for_qd764_questions` kết hợp bộ sinh động VNHSGE tạo batch 10 câu hoàn toàn khác nhau.
+  - Flutter (`BossQuestionPoolController`) và Godot (`_asked_boss_question_ids`) duy trì toàn bộ ID đã hỏi suốt trận; khi số câu chưa hỏi còn `< 3`, tự động gọi ngầm API sinh thêm batch 10 câu mới (`excludeQuestionIds`).
+- **Badge phạm vi trên Header & Chọn nhanh Môn học ([`cafe_in_game_overlays.dart`](../../app/lib/ui/features/cafe/views/cafe_in_game_overlays.dart), [`cafe_playable_canvas.dart`](../../app/lib/ui/features/cafe/views/cafe_playable_canvas.dart), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd)):**
+  - Hiển thị badge `scopeBadgeVi` ngắn gọn ngay trên header trận Boss (VD: `Hóa 12 • Chương Pin điện - Điện phân • Mức: Vận dụng`) và thanh chọn nhanh 9+ Môn học trước khi vào trận ở cả Flutter lẫn Godot `raid_lobby_modal`.
+- **Bằng chứng kiểm chứng (`05/12/2026`):**
+  - `pytest` (`test_t142` + `t136..140`): **`14 passed`** · Live container `api-api-1` (`https://api.ieltsoasis.site/v1/exams/generate-practice`): **`COUNT=10, AI_GEN=True, LIVE_GEMINI=6`** · `flutter analyze --no-pub`: **`0 issues`** · `flutter test` (`t142`, `t141`, `t138`, `t137`, `t105`): **`16/16 passed`** · Godot 4.3 `GODOT_HEADLESS_TEST_PASS` (`coins=40 practiced=8`) + WebGL2 **`43.33 MB`**.
+
 ## Cập nhật 05/12/2026 — T141: Sửa Tràn/Cắt Chữ Form Tạo Phòng, Gộp Chọn Đồng Hồ Còn 3 Trường Gọn, Nâng Vùng Bấm Đánh Boss `>= 48dp`, Đồng Bộ Bảng Màu Cafe & Boss Động Theo Từng Môn
 
 - **Sửa tràn/cắt chữ & Gộp trùng lặp form Tạo phòng học ([`cafe_playable_canvas.dart`](../../app/lib/ui/features/cafe/views/cafe_playable_canvas.dart), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd)):**

@@ -3887,6 +3887,7 @@ def create_v1_router(
             'pacingState': q_doc.get('pacingState'),
             'targetScoreBand': q_doc.get('targetScoreBand'),
             'difficultyLabelVi': q_doc.get('difficultyLabelVi'),
+            'scopeBadgeVi': q_doc.get('scopeBadgeVi', ''),
             'examPart': q_doc.get('examPart'),
             'examPartLabelVi': q_doc.get('examPartLabelVi'),
             'questionFormat': q_doc.get('questionFormat'),
@@ -3990,6 +3991,9 @@ def create_v1_router(
             player_level=derived_level,
             boss_level=payload.boss_level,
             weak_topics=merged_weak,
+            question_count=payload.question_count,
+            exclude_question_ids=list(payload.exclude_question_ids),
+            mcq_only=payload.mcq_only,
             settings=settings,
         )
         sanitized_questions = [
@@ -4031,6 +4035,9 @@ def create_v1_router(
             player_level=payload.player_level,
             boss_level=payload.boss_level,
             weak_topics=list(payload.weak_topics),
+            question_count=payload.question_count,
+            exclude_question_ids=list(payload.exclude_question_ids),
+            mcq_only=payload.mcq_only,
             settings=settings,
         )
         sanitized_questions = [
@@ -4095,6 +4102,9 @@ def create_v1_router(
             player_level=eff_player_lv,
             boss_level=payload.boss_level,
             weak_topics=merged_weak,
+            question_count=payload.question_count,
+            exclude_question_ids=list(payload.exclude_question_ids),
+            mcq_only=payload.mcq_only,
             prefer_live_gemini=payload.prefer_live_gemini,
             settings=settings,
         )

@@ -50,6 +50,7 @@ class CafePlayableStageCard extends StatefulWidget {
     this.onOpenArena,
     this.onOpenGameSettings,
     this.onExitLandscape,
+    this.bossBatchFetcher,
   });
 
   final CafeGraphicsSettings cafeSettings;
@@ -67,6 +68,7 @@ class CafePlayableStageCard extends StatefulWidget {
   final VoidCallback? onOpenArena;
   final VoidCallback? onOpenGameSettings;
   final VoidCallback? onExitLandscape;
+  final BossBatchFetcher? bossBatchFetcher;
 
   @override
   State<CafePlayableStageCard> createState() => _CafePlayableStageCardState();
@@ -136,7 +138,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   int _playerQi = 0;
   int _bonusAtk = 0;
   int _selectedSkillIdx = 0; // 0: basic, 1: skill1, 2: skill2
-  int _questionCursor = 0;
+  late final BossQuestionPoolController _bossPool;
   String? _bossFeedbackVi;
   bool? _stageVictoryResult; // null: fighting, true: win, false: defeat
   double _hazardNormX = 0.36;
@@ -173,6 +175,11 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   @override
   void initState() {
     super.initState();
+    _bossPool = BossQuestionPoolController(
+      subjectCode: _bossSubjectCode,
+      bossLevel: _bossStageLevel,
+      batchFetcher: widget.bossBatchFetcher,
+    );
     _fallbackStudyVm = StudyFocusViewModel(
       repository: LocalStudyFocusRepository(store: InMemoryKeyValueStore()),
       bridge: const UnboundStudyFocusBridge(),
@@ -281,6 +288,13 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     final String subj = subjectCode ?? _bossSubjectCode;
     final int maxHp = ((100 + (nextStage - 1) * 25) * _bossDifficulty).round();
     _vsLoadingTimer?.cancel();
+    _bossPool.switchSubject(
+      subj,
+      bossLevel: nextStage,
+      onBatchArrived: () {
+        if (mounted) setState(() {});
+      },
+    );
     setState(() {
       _bossSubjectCode = subj;
       _bossStageLevel = nextStage;
@@ -305,11 +319,12 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
   void _submitBossAnswer(int optionIdx) {
     if (_stageVictoryResult != null) return;
     final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_bossSubjectCode);
-    final CafeBossQuestionSpec q =
-        boss.questions[_questionCursor % boss.questions.length];
+    final CafeBossQuestionSpec q = _bossPool.currentQuestion;
     final bool correct = optionIdx == q.correctIndex;
     setState(() {
-      _questionCursor += 1;
+      _bossPool.advanceToNextQuestion(onBatchArrived: () {
+        if (mounted) setState(() {});
+      });
       if (correct) {
         int dmg = 28 + _bonusAtk;
         if (_selectedSkillIdx == 2 && _playerQi >= 2) {
@@ -914,6 +929,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                       ? 'Tập trung trọn phiên'
                                       : goalCtrl.text.trim();
                                 });
+                                _bossPool.switchSubject(pickedSubject);
                                 Navigator.of(sheetCtx).pop(true);
                               },
                               child: const Text(
@@ -945,6 +961,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                               onPressed: () {
                                 setState(() {
                                   _roomSubjectCode = pickedSubject;
+                                  _bossSubjectCode = pickedSubject;
                                   _roomDurationMins = pickedMinutes;
                                   _roomClockTheme =
                                       _clockThemeForMinutes(pickedMinutes);
@@ -952,6 +969,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                                       ? 'Tập trung trọn phiên'
                                       : goalCtrl.text.trim();
                                 });
+                                _bossPool.switchSubject(pickedSubject);
                                 Navigator.of(sheetCtx).pop(false);
                               },
                               child: const Text(
@@ -2238,8 +2256,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
 
   Widget _buildBossCombatDock(MindClockTheme mc) {
     final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_bossSubjectCode);
-    final CafeBossQuestionSpec q =
-        boss.questions[_questionCursor % boss.questions.length];
+    final CafeBossQuestionSpec q = _bossPool.currentQuestion;
     return Container(
       key: const ValueKey<String>('cafe-boss-combat-dock'),
       padding: const EdgeInsets.all(10),
@@ -2273,8 +2290,31 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                   ),
                 ),
               ),
+              Container(
+                key: const ValueKey<String>('boss-question-scope-badge'),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF166E64),
+                  borderRadius: BorderRadius.circular(999),
+                  border:
+                      Border.all(color: const Color(0xFF5EEAD4), width: 1.0),
+                ),
+                child: Text(
+                  q.scopeBadgeVi.isNotEmpty
+                      ? q.scopeBadgeVi
+                      : '${boss.subjectNameVi} 12 • Mức: Vận dụng',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
               Text(
-                'Bạn: $_playerHp HP · $_playerArmor Giáp · $_playerQi/3 Qi',
+                'Bạn: $_playerHp HP · $_playerArmor Giáp · $_playerQi/3 Qi · Đã hỏi ${_bossPool.askedQuestionIds.length}',
                 style: const TextStyle(
                   color: Color(0xFFF4B95F),
                   fontSize: 11,

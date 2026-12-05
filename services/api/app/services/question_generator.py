@@ -1700,6 +1700,129 @@ def build_generation_prompt_preview(
     }
 
 
+def build_scope_badge_vi(
+    *,
+    subject_label_vi: str,
+    grade: str,
+    topic_title_vi: str,
+    difficulty_label_vi: str,
+) -> str:
+    """Tạo badge ngắn gọn hiển thị phạm vi câu hỏi trên Header trận Đánh Boss.
+
+    VD: `Hóa 12 • Chương Pin điện - Điện phân • Mức: Vận dụng`
+    """
+    short_subj = (
+        str(subject_label_vi or 'Toán')
+        .replace('Hóa học', 'Hóa')
+        .replace('Vật lí', 'Lí')
+        .replace('Sinh học', 'Sinh')
+        .replace('Ngữ văn', 'Văn')
+        .replace('Lịch sử', 'Sử')
+        .replace('Địa lí', 'Địa')
+        .replace('Tin học', 'Tin')
+        .strip()
+    )
+    grade_num = '10' if '10' in str(grade) else ('11' if '11' in str(grade) else '12')
+    raw_topic = re.sub(r'\s*\([^)]*\)', '', str(topic_title_vi or 'Trọng tâm GDPT 2018')).strip()
+    if len(raw_topic) > 40:
+        raw_topic = raw_topic[:37].rstrip(' ,·–-') + '...'
+    topic_part = (
+        raw_topic
+        if raw_topic.lower().startswith(('chương', 'chuyên đề', 'bài'))
+        else f'Chương {raw_topic}'
+    )
+    clean_diff = re.sub(r'\s*\([^)]*\)', '', str(difficulty_label_vi or 'Vận dụng')).strip()
+    diff_parts = [p.strip() for p in clean_diff.split('·') if p.strip()]
+    short_diff = diff_parts[-1] if diff_parts else 'Vận dụng'
+    for canon_d in ('Vận dụng cao', 'Vận dụng', 'Thông hiểu', 'Nhận biết'):
+        if canon_d.lower() in clean_diff.lower():
+            short_diff = canon_d
+            break
+    return f'{short_subj} {grade_num} • {topic_part} • Mức: {short_diff}'
+
+
+def _call_gemini_batch_for_qd764_questions(
+    settings: Settings,
+    *,
+    subject_spec: dict[str, Any],
+    pacing_info: dict[str, Any],
+    batch_size: int,
+    q_format: str,
+    reference_templates: list[dict[str, Any]],
+    tier_info: dict[str, Any],
+    forbidden_seen_stems: list[str] | None = None,
+) -> tuple[list[dict[str, Any]], str]:
+    """Sinh nhanh tối đa 5-6 câu hỏi QĐ 764 khác nhau trong 1 lượt gọi Gemini cho Boss Batch."""
+    if settings.gemini_mock_mode or not settings.has_gemini_key or batch_size <= 0:
+        return [], ''
+    target_n = max(1, min(int(batch_size), 6))
+    ref_lines = [
+        f'- {t.get("conceptSummaryVi", "")} | {t.get("structuralSkeletonVi", "")}'
+        for t in reference_templates[:3]
+    ]
+    ref_block = '\n'.join(ref_lines) if ref_lines else '- Bám sát chương trình GDPT 2018 mới nhất.'
+    seen_bullets = '\n'.join(f'  * "{s[:120]}"' for s in (forbidden_seen_stems or [])[:8])
+    prompt = (
+        f'Bạn là chuyên gia ra đề THPT năm {pacing_info["examYear"]} chuẩn QĐ 764/QĐ-BGDĐT.\n'
+        f'Hãy sinh ĐÚNG {target_n} câu hỏi {q_format} HOÀN TOÀN KHÁC NHAU (khác bối cảnh, khác số liệu, khác dạng ý hỏi) '
+        f'cho môn {subject_spec["subjectLabelVi"]} ({pacing_info["grade"]}), '
+        f'chủ đề trọng tâm & ôn tập quanh: {pacing_info["topicTitleVi"]}, độ khó: {tier_info["labelVi"]}.\n'
+        f'Khuôn mẫu tham khảo (cấm chép nguyên văn):\n{ref_block}\n'
+        + (f'CẤM TRÙNG các câu đã hỏi sau:\n{seen_bullets}\n' if seen_bullets else '')
+        + 'Yêu cầu:\n'
+        '- Dùng Unicode trực tiếp (√, π, Δ, x², ∫, →), tuyệt đối không dùng \\ thừa làm hỏng JSON.\n'
+        '- Mỗi câu phải có `stem`, `options` đúng 4 phương án A/B/C/D khác nhau, `correctIndex` (0..3), `optionDiagnosticsVi` (4 giải thích ngắn), '
+        '`topicTitleVi` (tên chương ngắn gọn của câu đó) và `solution` (`coreMethodVi`, `stepByStepVi`, `howToFixVi`).\n'
+        'Trả về duy nhất JSON: {"items": [{"questionFormat": "MULTIPLE_CHOICE", "topicTitleVi": "...", "contextPassageVi": "...", "stem": "...", "options": ["...","...","...","..."], "correctIndex": 0, "optionDiagnosticsVi": ["...","...","...","..."], "solution": {"coreMethodVi":"...", "stepByStepVi":["Bước 1: ...","Bước 2: ..."], "commonMistakeVi":"...", "howToFixVi":"...", "keyFormulaVi":"..."}}]}'
+    )
+    candidate_models = _resolve_live_gemini_candidates(settings)
+    per_try_timeout = min(max(float(settings.gemini_timeout_seconds), 8.0), 12.0)
+    try:
+        with httpx.Client(timeout=per_try_timeout) as client:
+            for model_name in candidate_models:
+                url = f'{settings.gemini_api_base_url.rstrip("/")}/v1beta/models/{model_name}:generateContent'
+                payload: dict[str, Any] = {
+                    'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
+                    'generationConfig': {
+                        'temperature': 0.55,
+                        'maxOutputTokens': 6144,
+                        'responseMimeType': 'application/json',
+                    },
+                }
+                if model_name.startswith('gemini-3'):
+                    payload['generationConfig']['thinkingConfig'] = {'thinkingLevel': 'low'}
+                try:
+                    resp = client.post(
+                        url,
+                        headers={
+                            'x-goog-api-key': settings.get_gemini_secret(),
+                            'Content-Type': 'application/json',
+                        },
+                        json=payload,
+                    )
+                    if resp.status_code >= 400:
+                        continue
+                    parsed = _parse_json_object(_extract_candidate_text(resp.json()))
+                except Exception:
+                    continue
+                items_raw = parsed.get('items') if isinstance(parsed, dict) else None
+                if not isinstance(items_raw, list):
+                    continue
+                valid_out: list[dict[str, Any]] = []
+                for it in items_raw:
+                    if not isinstance(it, dict):
+                        continue
+                    it.setdefault('questionFormat', q_format)
+                    ok, _ = validate_qd764_question_payload(it, subject_spec=subject_spec)
+                    if ok:
+                        valid_out.append(it)
+                if valid_out:
+                    return valid_out, model_name
+    except Exception as exc:
+        logger.warning('Gemini batch generation fallback: %s', exc)
+    return [], ''
+
+
 def generate_exam_or_practice_set(
     store: FirestoreBankStore,
     *,
@@ -1712,6 +1835,9 @@ def generate_exam_or_practice_set(
     player_level: int = 1,
     boss_level: int = 1,
     weak_topics: list[str] | None = None,
+    question_count: int | None = None,
+    exclude_question_ids: list[str] | None = None,
+    mcq_only: bool = False,
     use_60_40_mix: bool = True,
     settings: Settings | None = None,
     ref_date: date | None = None,
@@ -1740,11 +1866,23 @@ def generate_exam_or_practice_set(
     )
 
     allowed_formats: list[str] = list(subj_spec['allowedFormats'])
-    target_slots: list[str] = (
-        [FORMAT_MULTIPLE_CHOICE, FORMAT_MULTIPLE_CHOICE]
-        if allowed_formats == [FORMAT_MULTIPLE_CHOICE]
-        else allowed_formats
-    )
+    if mcq_only:
+        desired_n = max(1, min(int(question_count or 10), 12))
+        target_slots = [FORMAT_MULTIPLE_CHOICE for _ in range(desired_n)]
+    elif question_count is not None and int(question_count) > 0:
+        desired_n = max(1, min(int(question_count), 12))
+        base_cycle = (
+            [FORMAT_MULTIPLE_CHOICE, FORMAT_MULTIPLE_CHOICE]
+            if allowed_formats == [FORMAT_MULTIPLE_CHOICE]
+            else allowed_formats
+        )
+        target_slots = [base_cycle[i % len(base_cycle)] for i in range(desired_n)]
+    else:
+        target_slots = (
+            [FORMAT_MULTIPLE_CHOICE, FORMAT_MULTIPLE_CHOICE]
+            if allowed_formats == [FORMAT_MULTIPLE_CHOICE]
+            else allowed_formats
+        )
 
     if topic or force_review_studied or not use_60_40_mix:
         slot_pacings = [base_pacing for _ in target_slots]
@@ -1761,6 +1899,13 @@ def generate_exam_or_practice_set(
 
     generated_items: list[dict[str, Any]] = []
     live_ai_count = 0
+    exclude_id_set = {
+        str(qid).strip()
+        for qid in (exclude_question_ids or [])
+        if str(qid).strip()
+    }
+    batch_seen_ids: set[str] = set()
+    batch_seen_stems: set[str] = set()
 
     slot_contexts: list[dict[str, Any]] = []
     for slot_idx, q_fmt in enumerate(target_slots):
@@ -1812,20 +1957,35 @@ def generate_exam_or_practice_set(
         (None, '') for _ in slot_contexts
     ]
     if use_live_gemini and slot_contexts:
-        def _run_slot_gemini(ctx: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
-            return _call_gemini_for_qd764_question(
+        if len(slot_contexts) >= 5 and mcq_only:
+            batch_ai_items, batch_ai_model = _call_gemini_batch_for_qd764_questions(
                 cfg,
                 subject_spec=subj_spec,
-                pacing_info=ctx['pacing'],
-                q_format=ctx['q_fmt'],
-                reference_templates=ctx['refs'],
-                negative_examples=ctx['neg_examples'],
-                tier_info=ctx['tier_info'],
-                forbidden_seen_stems=ctx['seen_stems'],
+                pacing_info=slot_contexts[0]['pacing'],
+                batch_size=min(len(slot_contexts), 6),
+                q_format=FORMAT_MULTIPLE_CHOICE,
+                reference_templates=slot_contexts[0]['refs'],
+                tier_info=slot_contexts[0]['tier_info'],
+                forbidden_seen_stems=slot_contexts[0]['seen_stems'],
             )
+            for bi_idx, bi_item in enumerate(batch_ai_items):
+                if bi_idx < len(live_results):
+                    live_results[bi_idx] = (bi_item, batch_ai_model)
+        else:
+            def _run_slot_gemini(ctx: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+                return _call_gemini_for_qd764_question(
+                    cfg,
+                    subject_spec=subj_spec,
+                    pacing_info=ctx['pacing'],
+                    q_format=ctx['q_fmt'],
+                    reference_templates=ctx['refs'],
+                    negative_examples=ctx['neg_examples'],
+                    tier_info=ctx['tier_info'],
+                    forbidden_seen_stems=ctx['seen_stems'],
+                )
 
-        with ThreadPoolExecutor(max_workers=min(4, len(slot_contexts))) as pool:
-            live_results = list(pool.map(_run_slot_gemini, slot_contexts))
+            with ThreadPoolExecutor(max_workers=min(4, len(slot_contexts))) as pool:
+                live_results = list(pool.map(_run_slot_gemini, slot_contexts))
 
     for slot_idx, ctx in enumerate(slot_contexts):
         q_fmt = ctx['q_fmt']
@@ -1834,6 +1994,11 @@ def generate_exam_or_practice_set(
         refs = ctx['refs']
         neg_examples = ctx['neg_examples']
         raw_item, used_model = live_results[slot_idx]
+        if raw_item is not None:
+            raw_sig = f'{str(raw_item.get("contextPassageVi") or "").strip()}::{str(raw_item.get("stem") or "").strip()}'
+            if raw_sig in batch_seen_stems:
+                raw_item = None
+                used_model = ''
         if raw_item is not None and user_id:
             is_dup_ai, _, _ = is_duplicate_in_user_history(
                 store,
@@ -1853,6 +2018,11 @@ def generate_exam_or_practice_set(
             raw_item['sourceLabelVi'] = (
                 f'Gemini AI Thời Gian Thực ({used_model}) · Khuôn mẫu {bp_meta["blueprintId"]}'
             )
+            if str(raw_item.get('topicTitleVi') or '').strip():
+                pacing = {
+                    **pacing,
+                    'topicTitleVi': str(raw_item['topicTitleVi']).strip(),
+                }
         elif topic is not None and str(topic).strip():
             # Khi caller khóa cứng 1 topicId cụ thể (VD: kiểm thử định danh hoặc ôn 1 mẫu chuẩn), thử mẫu chuẩn trước rồi mới sinh động nếu trùng!
             gen_source = 'verified_qd764_bank'
@@ -1895,7 +2065,7 @@ def generate_exam_or_practice_set(
                 )
         else:
             gen_source = 'vnhsge_dynamic_backup'
-            for nonce_try in range(1, 36):
+            for nonce_try in range(1, 52):
                 cand_backup = build_diverse_vnhsge_backup_question(
                     subject=pacing['subject'],
                     grade=pacing['grade'],
@@ -1905,10 +2075,13 @@ def generate_exam_or_practice_set(
                     exam_year=pacing['examYear'],
                     player_level=player_level,
                     boss_level=boss_level,
-                    seed_nonce=nonce_try * 131 + int(uuid.uuid4().int % 1_000_000),
+                    seed_nonce=nonce_try * 197 + slot_idx * 43 + int(uuid.uuid4().int % 1_000_000),
                 )
                 ok_cand, _ = validate_qd764_question_payload(cand_backup, subject_spec=subj_spec)
                 if not ok_cand:
+                    continue
+                cand_sig = f'{str(cand_backup.get("contextPassageVi") or "").strip()}::{str(cand_backup.get("stem") or "").strip()}'
+                if cand_sig in batch_seen_stems:
                     continue
                 if user_id:
                     dup_b, _, _ = is_duplicate_in_user_history(
@@ -1958,23 +2131,34 @@ def generate_exam_or_practice_set(
             )
         ).hexdigest()[:12]
         qid = f'gq_{pacing["examYear"]}_{pacing["subject"].lower()}_{q_fmt.lower()[:4]}_{stem_hash}'
+        if qid in exclude_id_set or qid in batch_seen_ids:
+            qid = f'{qid}_{uuid.uuid4().hex[:6]}'
+
+        eff_score_band = (
+            tier_info['scoreBand']
+            if (player_level > 1 or boss_level > 1)
+            else pacing['targetScoreBand']
+        )
+        eff_diff_label = (
+            tier_info['labelVi']
+            if (player_level > 1 or boss_level > 1)
+            else pacing['difficultyLabelVi']
+        )
+        scope_badge_vi = build_scope_badge_vi(
+            subject_label_vi=subj_spec['subjectLabelVi'],
+            grade=pacing['grade'],
+            topic_title_vi=pacing['topicTitleVi'],
+            difficulty_label_vi=eff_diff_label,
+        )
 
         existing = store.get_document('generated_questions', qid)
-        if existing is not None and str(existing.get('status')) == STATUS_ACTIVE:
-            full_doc = existing
+        if existing is not None and str(existing.get('status')) == STATUS_ACTIVE and qid not in exclude_id_set:
+            full_doc = dict(existing)
+            if not str(full_doc.get('scopeBadgeVi') or '').strip():
+                full_doc['scopeBadgeVi'] = scope_badge_vi
         else:
             if existing is not None:
                 qid = f'{qid}_{uuid.uuid4().hex[:6]}'
-            eff_score_band = (
-                tier_info['scoreBand']
-                if (player_level > 1 or boss_level > 1)
-                else pacing['targetScoreBand']
-            )
-            eff_diff_label = (
-                tier_info['labelVi']
-                if (player_level > 1 or boss_level > 1)
-                else pacing['difficultyLabelVi']
-            )
             part_lbl_default = {
                 FORMAT_MULTIPLE_CHOICE: 'PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN',
                 FORMAT_TRUE_FALSE: 'PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)',
@@ -1993,6 +2177,7 @@ def generate_exam_or_practice_set(
                 'targetScoreBand': eff_score_band,
                 'difficultyTier': tier_info['tier'],
                 'difficultyLabelVi': eff_diff_label,
+                'scopeBadgeVi': scope_badge_vi,
                 'generationSource': gen_source,
                 'modelVersion': used_model or ('vnhsge-dynamic-solver-v3' if gen_source == 'vnhsge_dynamic_backup' else 'qd764-verified-v2'),
                 'sourceLabelVi': str(raw_item.get('sourceLabelVi') or bp_meta['blueprintId']),
@@ -2022,6 +2207,8 @@ def generate_exam_or_practice_set(
             )
             store.set_document('generated_questions', qid, full_doc, merge=True)
 
+        batch_seen_ids.add(str(full_doc.get('questionId') or qid))
+        batch_seen_stems.add(f'{str(full_doc.get("contextPassageVi") or "").strip()}::{str(full_doc.get("stem") or "").strip()}')
         if user_id:
             record_question_in_user_history(store, user_id=user_id, question_doc=full_doc)
 
@@ -2031,6 +2218,11 @@ def generate_exam_or_practice_set(
         player_level=player_level,
         boss_level=boss_level,
         pacing_state=base_pacing['pacingState'],
+    )
+    top_diff_label = (
+        top_tier['labelVi']
+        if (player_level > 1 or boss_level > 1)
+        else base_pacing['difficultyLabelVi']
     )
     return {
         'examYear': base_pacing['examYear'],
@@ -2042,6 +2234,12 @@ def generate_exam_or_practice_set(
         'grade': base_pacing['grade'],
         'topic': base_pacing['topic'],
         'topicTitleVi': base_pacing['topicTitleVi'],
+        'scopeBadgeVi': build_scope_badge_vi(
+            subject_label_vi=subj_spec['subjectLabelVi'],
+            grade=base_pacing['grade'],
+            topic_title_vi=base_pacing['topicTitleVi'],
+            difficulty_label_vi=top_diff_label,
+        ),
         'pacingState': base_pacing['pacingState'],
         'targetScoreBand': (
             top_tier['scoreBand']
@@ -2049,11 +2247,7 @@ def generate_exam_or_practice_set(
             else base_pacing['targetScoreBand']
         ),
         'difficultyTier': top_tier['tier'],
-        'difficultyLabelVi': (
-            top_tier['labelVi']
-            if (player_level > 1 or boss_level > 1)
-            else base_pacing['difficultyLabelVi']
-        ),
+        'difficultyLabelVi': top_diff_label,
         'realWorldContextVi': base_pacing['realWorldContextVi'],
         'liveGeminiCount': live_ai_count,
         'aiGenerated': live_ai_count > 0,

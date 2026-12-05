@@ -647,6 +647,207 @@ def build_diverse_vnhsge_backup_question(
                 },
             }
 
+    # ==================== 2. HÓA HỌC / VẬT LÍ / SINH HỌC / TIN HỌC ĐA CHƯƠNG (MCQ) ====================
+    if subject == 'HOA_HOC' and q_format == 'MULTIPLE_CHOICE':
+        chem_arch = rng.choice(['pin_dien_12', 'este_xa_phong_12', 'amino_axit_12', 'dien_phan_12'])
+        if chem_arch == 'pin_dien_12':
+            pairs = [
+                ('Zn²⁺/Zn', -0.76, 'Cu²⁺/Cu', 0.34),
+                ('Fe²⁺/Fe', -0.44, 'Ag⁺/Ag', 0.80),
+                ('Zn²⁺/Zn', -0.76, 'Ag⁺/Ag', 0.80),
+                ('Mg²⁺/Mg', -2.37, 'Cu²⁺/Cu', 0.34),
+                ('Al³⁺/Al', -1.66, 'Fe²⁺/Fe', -0.44),
+                ('Ni²⁺/Ni', -0.26, 'Ag⁺/Ag', 0.80),
+                ('Cu²⁺/Cu', 0.34, 'Ag⁺/Ag', 0.80),
+            ]
+            anode_lbl, e_an, cathode_lbl, e_cat = rng.choice(pairs)
+            temp_tag = rng.choice(['25°C', 'điều kiện chuẩn 298K'])
+            e_pin = round(e_cat - e_an, 2)
+            w_sum = round(abs(e_cat + e_an), 2)
+            w_neg = round(-e_pin, 2)
+            w_half = round(e_pin / 2.0, 2)
+            opts, diags, c_i = _shuffle_mcq_options(
+                rng,
+                [f'{e_pin:.2f} V', f'{w_sum:.2f} V', f'{w_neg:.2f} V', f'{w_half:.2f} V'],
+                [
+                    f'Chính xác: E°_pin = E°_cathode - E°_anode = ({e_cat:.2f}) - ({e_an:.2f}) = {e_pin:.2f} V.',
+                    'Lỗi cộng trị tuyệt đối hai thế điện cực chuẩn hoặc quên dấu âm ở cực anode!',
+                    'Lỗi trừ ngược E°_anode - E°_cathode làm sức điện động âm!',
+                    'Lỗi chia đôi sức điện động chuẩn của pin Galvani!',
+                ],
+            )
+            return {
+                'topic': 'pin_dien_hoa_12',
+                'topicTitleVi': 'Pin điện hóa & Thế điện cực chuẩn (Hóa học 12)',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'MULTIPLE_CHOICE',
+                'examPart': 1,
+                'examPartLabelVi': 'PHẦN I · Trắc nghiệm 4 phương án (Pin điện - Điện phân)',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Ở {temp_tag}, ghép hai điện cực chuẩn {anode_lbl} (E° = {e_an:+.2f} V) '
+                    f'và {cathode_lbl} (E° = {e_cat:+.2f} V) thành pin Galvani. Sức điện động chuẩn E°_pin của pin bằng:'
+                ),
+                'options': opts,
+                'correctIndex': c_i,
+                'optionDiagnosticsVi': diags,
+                'solution': {
+                    'coreMethodVi': 'Xác định cực cathode có E° lớn hơn, anode có E° nhỏ hơn rồi tính E°_pin = E°(+) - E°(-).',
+                    'stepByStepVi': [
+                        f'Bước 1: Vì {e_cat:+.2f} V > {e_an:+.2f} V nên cathode là {cathode_lbl}, anode là {anode_lbl}.',
+                        f'Bước 2: E°_pin = E°_cathode - E°_anode = {e_cat:.2f} - ({e_an:.2f}) = {e_pin:.2f} V.',
+                    ],
+                    'commonMistakeVi': 'Lấy tổng hoặc trừ ngược dấu âm thế điện cực chuẩn.',
+                    'howToFixVi': 'Luôn viết rõ hai nửa phản ứng oxi hóa - khử và dùng hiệu số E°(lớn) - E°(nhỏ).',
+                    'keyFormulaVi': 'E°_pin = E°_cathode - E°_anode.',
+                },
+            }
+        if chem_arch == 'este_xa_phong_12':
+            mol_e = rng.choice([0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5])
+            est_name, m_mol_e, salt_name, m_mol_s = rng.choice([
+                ('methyl acetate (CH₃COOCH₃)', 74, 'CH₃COONa', 82),
+                ('ethyl acetate (CH₃COOC₂H₅)', 88, 'CH₃COONa', 82),
+                ('methyl formate (HCOOCH₃)', 60, 'HCOONa', 68),
+                ('ethyl propionate (C₂H₅COOC₂H₅)', 102, 'C₂H₅COONa', 96),
+            ])
+            m_in = round(mol_e * m_mol_e, 2)
+            m_salt = round(mol_e * m_mol_s, 2)
+            opts, diags, c_i = _shuffle_mcq_options(
+                rng,
+                [
+                    f'{m_salt:.2f} gam'.replace('.00', ''),
+                    f'{round(m_in + mol_e * 40, 2):.2f} gam'.replace('.00', ''),
+                    f'{round(m_salt * 0.5, 2):.2f} gam'.replace('.00', ''),
+                    f'{round(mol_e * 60, 2):.2f} gam'.replace('.00', ''),
+                ],
+                [
+                    f'Chính xác: n_ester = {m_in}/{m_mol_e} = {mol_e} mol ⇒ m_{salt_name} = {mol_e}×{m_mol_s} = {m_salt} g.',
+                    'Lỗi cộng thẳng khối lượng NaOH vào ester mà quên trừ khối lượng ancol bay hơi!',
+                    'Lỗi chia đôi số mol phản ứng 1:1!',
+                    'Lỗi lấy nhầm phân tử khối acid 60 thay vì muối natri.',
+                ],
+            )
+            return {
+                'topic': 'ester_lipid_12',
+                'topicTitleVi': 'Ester – Lipid & Phản ứng xà phòng hóa (Hóa học 12)',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'MULTIPLE_CHOICE',
+                'examPart': 1,
+                'examPartLabelVi': 'PHẦN I · Trắc nghiệm 4 phương án (Ester - Xà phòng hóa)',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Đun nóng hoàn toàn {m_in:g} gam {est_name} với dung dịch NaOH vừa đủ. '
+                    f'Cô cạn cẩn thận dung dịch sau phản ứng thu được bao nhiêu gam muối khan {salt_name}?'
+                ),
+                'options': opts,
+                'correctIndex': c_i,
+                'optionDiagnosticsVi': diags,
+                'solution': {
+                    'coreMethodVi': 'Tính số mol ester n = m / M_ester, suy ra n_muối = n_ester rồi nhân M_muối.',
+                    'stepByStepVi': [
+                        f'Bước 1: n = {m_in:g} / {m_mol_e} = {mol_e} mol.',
+                        f'Bước 2: m({salt_name}) = {mol_e} × {m_mol_s} = {m_salt:g} gam.',
+                    ],
+                    'commonMistakeVi': 'Nhầm phân tử khối muối với acid tương ứng hoặc quên ancol.',
+                    'howToFixVi': 'Kiểm tra nguyên tử khối Na = 23 khi tính M_muối RCOONa.',
+                    'keyFormulaVi': 'n(RCOONa) = n(RCOOR\').',
+                },
+            }
+        if chem_arch == 'dien_phan_12':
+            i_amp = rng.choice([2.0, 2.5, 4.0, 5.0, 8.0, 10.0])
+            t_min = rng.choice([16, 32, 48, 64])
+            # CuSO4 -> Cu (M=64, n=2): m = (64 * I * t) / (2 * 96500)
+            t_sec = t_min * 60 + 5 * (t_min // 16)
+            ne_val = round((i_amp * t_sec) / 96500.0, 3)
+            m_cu = round((64.0 * ne_val) / 2.0, 2)
+            opts, diags, c_i = _shuffle_mcq_options(
+                rng,
+                [f'{m_cu:.2f} gam', f'{m_cu * 2:.2f} gam', f'{m_cu * 0.5:.2f} gam', f'{round(m_cu + 1.6, 2):.2f} gam'],
+                [
+                    f'Chính xác: m_Cu = (64 × I × t) / (2 × 96500) ≈ {m_cu:.2f} gam.',
+                    'Lỗi quên chia hóa trị n = 2 của ion Cu²⁺ trong công thức Faraday!',
+                    'Lỗi chia dư thêm 2 lần thời gian điện phân.',
+                    'Lỗi nhầm nguyên tử khối Cu = 64 với Zn hoặc Fe.',
+                ],
+            )
+            return {
+                'topic': 'dien_phan_12',
+                'topicTitleVi': 'Điện phân dung dịch & Định luật Faraday (Hóa học 12)',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'MULTIPLE_CHOICE',
+                'examPart': 1,
+                'examPartLabelVi': 'PHẦN I · Trắc nghiệm 4 phương án (Pin điện - Điện phân)',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Điện phân dung dịch CuSO₄ dư bằng điện cực trơ với cường độ dòng điện không đổi I = {i_amp:g} A '
+                    f'trong thời gian t = {t_sec} giây (F = 96500 C/mol). Khối lượng Cu (M = 64) bám lên cathode gần nhất với giá trị nào?'
+                ),
+                'options': opts,
+                'correctIndex': c_i,
+                'optionDiagnosticsVi': diags,
+                'solution': {
+                    'coreMethodVi': 'Áp dụng công thức Faraday m = (A·I·t) / (n·F) với A_Cu = 64, n = 2.',
+                    'stepByStepVi': [
+                        f'Bước 1: Số mol electron trao đổi n_e = (I·t)/F = ({i_amp:g}×{t_sec})/96500 ≈ {ne_val:.3f} mol.',
+                        f'Bước 2: n_Cu = n_e / 2 ⇒ m_Cu = 64 × ({ne_val:.3f}/2) ≈ {m_cu:.2f} gam.',
+                    ],
+                    'commonMistakeVi': 'Quên hệ số trao đổi n = 2 của Cu²⁺ + 2e → Cu.',
+                    'howToFixVi': 'Luôn viết bán phản ứng cathode Cu²⁺ + 2e → Cu trước khi thế số.',
+                    'keyFormulaVi': 'm = (A · I · t) / (n · F).',
+                },
+            }
+        # amino_axit_12
+        aa_name, m_aa, m_salt_hcl = rng.choice([
+            ('Glycine (Gly, M = 75)', 75, 111.5),
+            ('Alanine (Ala, M = 89)', 89, 125.5),
+            ('Valine (Val, M = 117)', 117, 153.5),
+            ('Lysine (Lys, M = 146, 2 nhóm -NH₂)', 146, 219.0),
+        ])
+        mol_aa = rng.choice([0.1, 0.12, 0.2, 0.25, 0.3, 0.4])
+        m_aa_in = round(mol_aa * m_aa, 2)
+        m_hcl_salt = round(mol_aa * m_salt_hcl, 2)
+        opts, diags, c_i = _shuffle_mcq_options(
+            rng,
+            [
+                f'{m_hcl_salt:.2f} gam'.replace('.00', ''),
+                f'{round(m_aa_in + mol_aa * 18.0, 2):.2f} gam'.replace('.00', ''),
+                f'{round(m_hcl_salt - 3.65, 2):.2f} gam'.replace('.00', ''),
+                f'{round(m_aa_in * 1.15, 2):.2f} gam'.replace('.00', ''),
+            ],
+            [
+                f'Chính xác: n_aa = {m_aa_in:g}/{m_aa} = {mol_aa} mol ⇒ m_muối = {mol_aa}×{m_salt_hcl} = {m_hcl_salt:g} gam.',
+                'Lỗi cộng khối lượng nước thay vì HCl (M = 36,5)!',
+                'Lỗi tính sai phân tử khối HCl.',
+                'Lỗi tính nhầm hệ số phản ứng acid-base.',
+            ],
+        )
+        return {
+            'topic': 'amine_amino_axit_12',
+            'topicTitleVi': 'Amine, Amino acid & Peptide (Hóa học 12)',
+            'sourceLabelVi': bp_badge,
+            'questionFormat': 'MULTIPLE_CHOICE',
+            'examPart': 1,
+            'examPartLabelVi': 'PHẦN I · Trắc nghiệm 4 phương án (Amino acid - Peptide)',
+            'contextPassageVi': '',
+            'stem': (
+                f'Cho {m_aa_in:g} gam {aa_name} tác dụng hoàn toàn với dung dịch HCl dư. '
+                'Cô cạn dung dịch sau phản ứng thu được bao nhiêu gam muối clorua khan?'
+            ),
+            'options': opts,
+            'correctIndex': c_i,
+            'optionDiagnosticsVi': diags,
+            'solution': {
+                'coreMethodVi': 'Bảo toàn khối lượng m_muối = m_amino acid + m_HCl phản ứng.',
+                'stepByStepVi': [
+                    f'Bước 1: n(amino acid) = {m_aa_in:g} / {m_aa} = {mol_aa} mol.',
+                    f'Bước 2: m_muối = {mol_aa} × {m_salt_hcl} = {m_hcl_salt:g} gam.',
+                ],
+                'commonMistakeVi': 'Quên kiểm tra số nhóm -NH₂ của Lysine (cộng 2 phân tử HCl).',
+                'howToFixVi': 'Đếm số nhóm -NH₂ trước khi tính số mol HCl phản ứng.',
+                'keyFormulaVi': 'm_muối = m_aa + n_NH2 · 36,5.',
+            },
+        }
+
     # Mặc định các môn còn lại hoặc TRUE_FALSE đa môn: sinh tham số tăng trưởng / hiệu suất thực tế kèm xáo đáp án
     if q_format == 'TRUE_FALSE':
         eff_pct = rng.randint(60, 95)
@@ -713,7 +914,7 @@ def build_diverse_vnhsge_backup_question(
             f'TƯ LIỆU PHÂN TÍCH {exam_year} ({bp["topicTitleVi"]}): Chỉ số cơ sở ban đầu đạt {p0} đơn vị chuẩn, '
             f'tốc độ biến đổi gộp đạt +{r_pct}% sau mỗi chu kỳ.'
         ),
-        'stem': f'Sau đúng {cyc} chu kỳ liên tiếp, giá trị chỉ số đạt mức nào sau đây?',
+        'stem': f'[{bp["topicTitleVi"]}] Với chỉ số ban đầu {p0} đơn vị chuẩn và tốc độ tăng gộp +{r_pct}%/chu kỳ, sau đúng {cyc} chu kỳ liên tiếp giá trị đạt mức nào sau đây?',
         'options': opts,
         'correctIndex': c_i,
         'optionDiagnosticsVi': diags,

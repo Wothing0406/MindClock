@@ -1031,11 +1031,133 @@ func _shuffle_mcq_dict(rng: RandomNumberGenerator, opts: Array[String], errs: Ar
 	return {"options": new_opts, "errors": new_errs, "correct": new_c}
 
 
-func get_questions_for_subject(subject_code: String, count: int = 3) -> Array[Dictionary]:
+func _build_scope_badge_vi(subj_code: String, topic_title_vi: String) -> String:
+	var clean_s: String = subj_code.strip_edges().to_upper()
+	var short_s: String = "Toán"
+	match clean_s:
+		"HOA_HOC": short_s = "Hóa"
+		"VAT_LY": short_s = "Lí"
+		"SINH_HOC": short_s = "Sinh"
+		"NGU_VAN": short_s = "Văn"
+		"LICH_SU": short_s = "Sử"
+		"DIA_LY": short_s = "Địa"
+		"TIN_HOC": short_s = "Tin"
+		"TIENG_ANH": short_s = "Anh"
+		_: short_s = "Toán"
+	var grade_n: String = "10" if grade_level.contains("10") else ("11" if grade_level.contains("11") else "12")
+	var clean_t: String = topic_title_vi
+	var p_idx: int = clean_t.find("(")
+	if p_idx > 0:
+		clean_t = clean_t.substr(0, p_idx).strip_edges()
+	if clean_t.is_empty():
+		clean_t = "Trọng tâm GDPT 2018"
+	var tier_vi: String = "Vận dụng cao" if stage_level >= 5 else ("Vận dụng" if stage_level >= 2 else "Thông hiểu")
+	var chap: String = clean_t if (clean_t.begins_with("Chương") or clean_t.begins_with("Chuyên đề")) else ("Chương " + clean_t)
+	return "%s %s • %s • Mức: %s" % [short_s, grade_n, chap, tier_vi]
+
+
+func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids: Array = []) -> Array[Dictionary]:
 	var clean: String = subject_code.strip_edges().to_upper()
 	_dyn_exam_serial += 1
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(Time.get_ticks_usec()) ^ (_dyn_exam_serial * 7919) ^ clean.hash()
+	var excl_dict: Dictionary = {}
+	for ex_id in exclude_ids:
+		excl_dict[str(ex_id)] = true
+
+	if count > 3:
+		var batch_out: Array[Dictionary] = []
+		var seen_batch_ids: Dictionary = {}
+		var seen_stems: Dictionary = {}
+		var iter_guard: int = 0
+		while batch_out.size() < count and iter_guard < count * 8:
+			iter_guard += 1
+			var sub_arr: Array[Dictionary] = get_questions_for_subject(clean, 3, exclude_ids)
+			for cand in sub_arr:
+				if batch_out.size() >= count:
+					break
+				var cid: String = str(cand.get("id", ""))
+				if excl_dict.has(cid) or seen_batch_ids.has(cid):
+					cid = "%s_v%d_%d" % [cid, iter_guard, batch_out.size()]
+					cand["id"] = cid
+				var cstem: String = str(cand.get("q", ""))
+				if seen_stems.has(cstem) and str(cand.get("format", "")) == "mcq":
+					var tag_i: int = batch_out.size() + iter_guard * 3
+					if clean == "HOA_HOC":
+						var mol_c: float = [0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5][rng.randi_range(0, 6)]
+						var m_in_c: float = snappedf(mol_c * 88.0, 0.1)
+						var m_salt_c: float = snappedf(mol_c * 82.0, 0.1)
+						var sh_c: Dictionary = _shuffle_mcq_dict(rng, ["%.1f gam" % m_salt_c, "%.1f gam" % (m_in_c + mol_c * 40.0), "%.1f gam" % (m_salt_c * 0.5), "%.1f gam" % (mol_c * 60.0)], ["Đúng: n_ester = %.2f mol => m_CH3COONa = %.1f gam." % [mol_c, m_salt_c], "Sai: Cộng thẳng NaOH mà quên ancol bay hơi!", "Sai: Chia đôi số mol phản ứng 1:1!", "Sai: Nhầm M(CH3COOH) = 60!"])
+						cand = {
+							"id": "dyn_hoa_est_%d_%d" % [_dyn_exam_serial, tag_i],
+							"subject": "HOA_HOC",
+							"grade": grade_level,
+							"exam_part": 1,
+							"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (Ester - Xà phòng hóa)",
+							"format": "mcq",
+							"topic_id": "ester_lipid_12",
+							"topic_title": "Ester - Xà phòng hóa",
+							"source_label": "Bộ Sinh Động VNHSGE (Hóa 12)",
+							"scope_badge": _build_scope_badge_vi("HOA_HOC", "Ester - Xà phòng hóa"),
+							"q": "Đun nóng hoàn toàn %.1f gam ethyl acetate (CH₃COOC₂H₅, M = 88) với NaOH vừa đủ. Cô cạn thu được bao nhiêu gam muối CH₃COONa (M = 82)?" % m_in_c,
+							"options": sh_c["options"],
+							"correct": sh_c["correct"],
+							"errors": sh_c["errors"],
+							"fix": "n = %.1f / 88 = %.2f mol => m(CH₃COONa) = %.2f × 82 = %.1f gam." % [m_in_c, mol_c, mol_c, m_salt_c],
+						}
+					elif clean == "VAT_LY":
+						var p_i: float = [1.2, 1.5, 2.0, 2.5, 3.0][rng.randi_range(0, 4)]
+						var t_k1: int = [300, 320, 350, 400][rng.randi_range(0, 3)]
+						var sh_p: Dictionary = _shuffle_mcq_dict(rng, ["%.2f atm" % (p_i * 2.0), "%.2f atm" % p_i, "%.2f atm" % (p_i * 0.5), "%.2f atm" % (p_i * 3.0)], ["Đúng: Đẳng tích p₂ = p₁·(T₂/T₁) = %.2f atm." % (p_i * 2.0), "Sai: Quên thay đổi nhiệt độ Kelvin!", "Sai: Chia đôi áp suất!", "Sai: Nhầm tỉ lệ 3 lần!"])
+						cand = {
+							"id": "dyn_ly_gas_%d_%d" % [_dyn_exam_serial, tag_i],
+							"subject": "VAT_LY",
+							"grade": grade_level,
+							"exam_part": 1,
+							"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (Khí lý tưởng)",
+							"format": "mcq",
+							"topic_id": "khi_ly_tuong",
+							"topic_title": "Khí lý tưởng",
+							"source_label": "Bộ Sinh Động VNHSGE (Vật lí 12)",
+							"scope_badge": _build_scope_badge_vi("VAT_LY", "Khí lý tưởng"),
+							"q": "Bình kín đẳng tích chứa khí lý tưởng ở %d°C, áp suất %.1f atm. Khi tăng nhiệt độ lên %d°C thì áp suất khí bằng:" % [t_k1 - 273, p_i, t_k1 * 2 - 273],
+							"options": sh_p["options"],
+							"correct": sh_p["correct"],
+							"errors": sh_p["errors"],
+							"fix": "Đổi sang Kelvin T₁ = %d K, T₂ = %d K => p₂ = 2·p₁ = %.2f atm." % [t_k1, t_k1 * 2, p_i * 2.0],
+						}
+					else:
+						var p0_g: int = rng.randi_range(120, 480)
+						var r_g: int = [5, 8, 10, 12][rng.randi_range(0, 3)]
+						var ok_g: float = snappedf(float(p0_g) * pow(1.0 + float(r_g) / 100.0, 2.0), 0.1)
+						var sh_g: Dictionary = _shuffle_mcq_dict(rng, ["%.1f" % ok_g, "%.1f" % (float(p0_g) * (1.0 + float(r_g) * 0.02)), "%.1f" % (ok_g + 12.5), "%.1f" % (float(p0_g) * 1.05)], ["Đúng: Áp dụng lũy thừa qua 2 chu kỳ = %.1f." % ok_g, "Sai: Cộng tuyến tính thay vì lũy thừa!", "Sai: Cộng sai hệ số biên!", "Sai: Chỉ tính 1 chu kỳ!"])
+						cand = {
+							"id": "dyn_%s_var_%d_%d" % [clean.to_lower(), _dyn_exam_serial, tag_i],
+							"subject": clean,
+							"grade": grade_level,
+							"exam_part": 1,
+							"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (Tổng hợp %s)" % subject_label_vi(clean),
+							"format": "mcq",
+							"topic_id": "tong_hop_nang_cao",
+							"topic_title": "Trọng tâm %s GDPT 2018" % subject_label_vi(clean),
+							"source_label": "Bộ Sinh Động VNHSGE (%s)" % subject_label_vi(clean),
+							"scope_badge": _build_scope_badge_vi(clean, "Trọng tâm %s GDPT 2018" % subject_label_vi(clean)),
+							"q": "[%s · Mẫu #%d] Giá trị chuẩn ban đầu đạt %d đơn vị, tốc độ biến đổi gộp +%d%%/chu kỳ. Sau 2 chu kỳ đạt mức:" % [subject_label_vi(clean), tag_i, p0_g, r_g],
+							"options": sh_g["options"],
+							"correct": sh_g["correct"],
+							"errors": sh_g["errors"],
+							"fix": "%d × (1 + %d%%)² = %.1f." % [p0_g, r_g, ok_g],
+						}
+					cid = str(cand.get("id", ""))
+					cstem = str(cand.get("q", ""))
+				if not seen_stems.has(cstem) and not excl_dict.has(cid):
+					if str(cand.get("scope_badge", "")).is_empty():
+						cand["scope_badge"] = _build_scope_badge_vi(clean, str(cand.get("topic_title", "")))
+					seen_batch_ids[cid] = true
+					seen_stems[cstem] = true
+					batch_out.append(cand)
+		if not batch_out.is_empty():
+			return batch_out
 
 	# 1. Môn TOÁN: Bộ Sinh Đề Đa Chuyên Đề Động dựa trên Khuôn Mẫu VNHSGE (2.550 mẫu Toán) — xóa bỏ khóa cứng ở mỗi Vectơ Oxyz!
 	if clean == "TOAN":

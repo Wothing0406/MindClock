@@ -3,9 +3,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../domain/cafe/boss_question_pool.dart';
 import '../../../../domain/cafe/cafe_playable_roster.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
+
+export '../../../../domain/cafe/boss_question_pool.dart';
 
 class CafeMenuItemSpec {
   const CafeMenuItemSpec({
@@ -29,20 +32,6 @@ class CafeMenuItemSpec {
   String get assetPath => 'assets/cafe_v2/items/$id.png';
 }
 
-class CafeBossQuestionSpec {
-  const CafeBossQuestionSpec({
-    required this.subjectCode,
-    required this.promptVi,
-    required this.options,
-    required this.correctIndex,
-  });
-
-  final String subjectCode;
-  final String promptVi;
-  final List<String> options;
-  final int correctIndex;
-}
-
 class CafeBossSpec {
   const CafeBossSpec({
     required this.subjectCode,
@@ -50,7 +39,6 @@ class CafeBossSpec {
     required this.bossNameVi,
     required this.bossSlug,
     required this.mentorSlug,
-    required this.questions,
   });
 
   final String subjectCode;
@@ -58,7 +46,12 @@ class CafeBossSpec {
   final String bossNameVi;
   final String bossSlug;
   final String mentorSlug;
-  final List<CafeBossQuestionSpec> questions;
+
+  List<CafeBossQuestionSpec> get questions =>
+      BossDynamicSynthesisEngine.generateBatch(
+        subjectCode: subjectCode,
+        count: 10,
+      );
 
   String spritePath(String pose) =>
       'assets/cafe_v2/characters/$bossSlug/$pose.png';
@@ -123,22 +116,6 @@ class CafeGameCatalog {
       bossNameVi: 'Thống Lĩnh Không Gian Oxyz',
       bossSlug: 'boss-dao-ham',
       mentorSlug: 'thay-kien-toan',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'TOAN',
-          promptVi:
-              'Trong không gian Oxyz (km), hai trạm phát đặt tại A(1; 2; 3) và B(4; -1; 6). Điểm M(a; b; 0) trên mặt đất (Oxy) làm |MA + 2MB| nhỏ nhất có a + b bằng:',
-          options: <String>['3', '5', '6', '2'],
-          correctIndex: 0,
-        ),
-        CafeBossQuestionSpec(
-          subjectCode: 'TOAN',
-          promptVi:
-              'Hình hộp ABCD.A\'B\'C\'D\' có A(1; 0; 1), B(2; 1; 2), D(1; -1; 1), A\'(3; 2; 0). Tọa độ đỉnh C\' là:',
-          options: <String>['(4; 2; 1)', '(6; 2; 3)', '(2; 0; -1)', '(4; 0; 1)'],
-          correctIndex: 0,
-        ),
-      ],
     ),
     'VAT_LY': CafeBossSpec(
       subjectCode: 'VAT_LY',
@@ -146,15 +123,6 @@ class CafeGameCatalog {
       bossNameVi: 'Lõi Cảm Ứng Từ Cao Áp',
       bossSlug: 'anh-hai-ly',
       mentorSlug: 'anh-hai-ly',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'VAT_LY',
-          promptVi:
-              'Bình kín đẳng tích chứa khí lý tưởng ở 27°C, áp suất 1,50 atm. Khi nhiệt độ tăng lên 87°C thì áp suất khí bằng:',
-          options: <String>['1,80 atm', '4,83 atm', '1,25 atm', '2,10 atm'],
-          correctIndex: 0,
-        ),
-      ],
     ),
     'HOA_HOC': CafeBossSpec(
       subjectCode: 'HOA_HOC',
@@ -162,15 +130,6 @@ class CafeGameCatalog {
       bossNameVi: 'Giả Kim Đại Sư Phản Ứng',
       bossSlug: 'boss-phan-ung',
       mentorSlug: 'chi-trang-hoa',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'HOA_HOC',
-          promptVi:
-              'Thủy phân hoàn toàn 0,1 mol phenyl axetat (CH₃COOC₆H₅) trong 250 ml NaOH 1M, cô cạn dung dịch thu được bao nhiêu gam chất rắn khan?',
-          options: <String>['21,8 gam', '19,8 gam', '12,2 gam', '23,6 gam'],
-          correctIndex: 0,
-        ),
-      ],
     ),
     'SINH_HOC': CafeBossSpec(
       subjectCode: 'SINH_HOC',
@@ -178,20 +137,6 @@ class CafeGameCatalog {
       bossNameVi: 'Chúa Tể Mã Di Truyền Operon',
       bossSlug: 'anh-nam-sinh',
       mentorSlug: 'anh-nam-sinh',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'SINH_HOC',
-          promptVi:
-              'Đoạn mạch bổ sung (5\'→3\') của gen cấu trúc là 5\'-ATGXGT-3\'. Phân tử mARN phiên mã từ gen này có trình tự:',
-          options: <String>[
-            '5\'-AUGXGU-3\'',
-            '5\'-UAXGXA-3\'',
-            '3\'-AUGXGU-5\'',
-            '5\'-ATGXGT-3\''
-          ],
-          correctIndex: 0,
-        ),
-      ],
     ),
     'NGU_VAN': CafeBossSpec(
       subjectCode: 'NGU_VAN',
@@ -199,20 +144,6 @@ class CafeGameCatalog {
       bossNameVi: 'Mê Cung Điển Tích Văn Chương',
       bossSlug: 'ong-hoa-ngu-van',
       mentorSlug: 'ong-hoa-ngu-van',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'NGU_VAN',
-          promptVi:
-              'Trong câu "Kỷ luật tự giác không phải chiếc lồng giam hãm tự do, mà là đường ray giữ đoàn tàu khát vọng không trật bánh", tác giả kết hợp thao tác nào?',
-          options: <String>[
-            'Bác bỏ định kiến kết hợp ẩn dụ khẳng định',
-            'Liệt kê số liệu thống kê hành chính',
-            'Tự sự hư cấu ngôi thứ nhất',
-            'Chứng minh bằng trích dẫn cổ văn'
-          ],
-          correctIndex: 0,
-        ),
-      ],
     ),
     'LICH_SU': CafeBossSpec(
       subjectCode: 'LICH_SU',
@@ -220,20 +151,6 @@ class CafeGameCatalog {
       bossNameVi: 'Chiến Thần Biên Niên Sử',
       bossSlug: 'bac-minh-su',
       mentorSlug: 'bac-minh-su',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'LICH_SU',
-          promptVi:
-              'Điểm khác biệt cốt lõi về bố trí lực lượng vũ trang ở miền Nam trong Hiệp định Pa-ri (1973) so với Hiệp định Giơ-ne-vơ (1954) là:',
-          options: <String>[
-            'Quân Mỹ rút về nước, lực lượng vũ trang cách mạng ta giữ nguyên vị trí ở miền Nam',
-            'Hai bên tập kết chuyển quân hoàn toàn về hai miền qua vĩ tuyến 17',
-            'Quân đội Pháp tiếp tục đóng giữ miền Nam chờ tổng tuyển cử',
-            'Giao toàn quyền quân sự cho lực lượng gìn giữ Liên hợp quốc'
-          ],
-          correctIndex: 0,
-        ),
-      ],
     ),
     'DIA_LY': CafeBossSpec(
       subjectCode: 'DIA_LY',
@@ -241,20 +158,6 @@ class CafeGameCatalog {
       bossNameVi: 'Đế Chế Khí Áp & Vùng Kinh Tế',
       bossSlug: 'co-ha-dia',
       mentorSlug: 'co-ha-dia',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'DIA_LY',
-          promptVi:
-              'Giải pháp trọng tâm để nâng cao giá trị gia tăng và thích ứng xâm nhập mặn cho nông nghiệp vùng ĐBSCL hiện nay là:',
-          options: <String>[
-            'Chuyển đổi cơ cấu cây trồng – thủy sản thuận thiên gắn với chế biến sâu',
-            'Mở rộng tối đa diện tích độc canh lúa 3 vụ ven biển',
-            'Khai thác rừng ngập mặn để trồng cây công nghiệp ngắn ngày',
-            'Chỉ sản xuất nông sản thô tiêu thụ nội vùng'
-          ],
-          correctIndex: 0,
-        ),
-      ],
     ),
     'TIN_HOC': CafeBossSpec(
       subjectCode: 'TIN_HOC',
@@ -262,15 +165,6 @@ class CafeGameCatalog {
       bossNameVi: 'Kiến Trúc Sư Thuật Toán & AI',
       bossSlug: 'anh-khoa-it',
       mentorSlug: 'anh-khoa-it',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'TIN_HOC',
-          promptVi:
-              'Hệ thống kho vận thông minh tra cứu mã kiện hàng bằng Tìm kiếm nhị phân trên mảng đã sắp xếp gồm 4.096 phần tử. Số phép so sánh tối đa trong trường hợp xấu nhất là:',
-          options: <String>['13', '2048', '4096', '64'],
-          correctIndex: 0,
-        ),
-      ],
     ),
     'TIENG_ANH': CafeBossSpec(
       subjectCode: 'TIENG_ANH',
@@ -278,15 +172,6 @@ class CafeGameCatalog {
       bossNameVi: 'Pháp Sư Học Thuật Ngữ Pháp',
       bossSlug: 'boss-ngu-phap',
       mentorSlug: 'ms-vy-anh',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'TIENG_ANH',
-          promptVi:
-              'Students bringing reusable cups receive a 15% discount, ____ encourages everyone to cut down on plastic waste.',
-          options: <String>['which', 'that', 'what', 'who'],
-          correctIndex: 0,
-        ),
-      ],
     ),
     'GDCD': CafeBossSpec(
       subjectCode: 'GDCD',
@@ -294,20 +179,6 @@ class CafeGameCatalog {
       bossNameVi: 'Phán Quan Kinh Tế & Pháp Chế',
       bossSlug: 'bao-thach-thuc',
       mentorSlug: 'coach-an-dgnl',
-      questions: <CafeBossQuestionSpec>[
-        CafeBossQuestionSpec(
-          subjectCode: 'GDCD',
-          promptVi:
-              'Doanh nghiệp X vận hành hệ thống xử lý nước thải đạt chuẩn, nộp thuế đúng hạn và đóng đủ BHXH cho người lao động là thực hiện:',
-          options: <String>[
-            'Trách nhiệm pháp lý và trách nhiệm kinh tế – môi trường bền vững',
-            'Chỉ trách nhiệm nhân đạo tự nguyện không bắt buộc',
-            'Quyền miễn trừ thanh tra thuế của Nhà nước',
-            'Trách nhiệm hình sự đối với người tiêu dùng'
-          ],
-          correctIndex: 0,
-        ),
-      ],
     ),
   };
 
@@ -874,12 +745,14 @@ class CafeRpgBattleAndTeamPvpDialog extends StatefulWidget {
     this.initialTab = 0,
     this.bossLevel = 2,
     this.fastCritOverride,
+    this.bossBatchFetcher,
   });
 
   final String initialSubjectCode;
   final int initialTab; // 0 = Boss Raid Co-op/Solo, 1 = Team PvP 1v1/2v2/3v3
   final int bossLevel;
   final bool? fastCritOverride;
+  final BossBatchFetcher? bossBatchFetcher;
 
   @override
   State<CafeRpgBattleAndTeamPvpDialog> createState() =>
@@ -897,7 +770,9 @@ class _CafeRpgBattleAndTeamPvpDialogState
   late int _bossMaxHp;
   late int _bossHp;
   int _partyCombo = 0;
-  int _raidQuestionIdx = 0;
+  int _raidQuestionCount = 0;
+  late final BossQuestionPoolController _bossPool;
+  late final BossQuestionPoolController _pvpPool;
   bool _armedUltimate = false;
   String _combatFeedVi =
       'Chọn môn/Boss -> Mời Tổ đội 2–4 người -> Sẵn sàng -> Xuất trận!';
@@ -948,6 +823,20 @@ class _CafeRpgBattleAndTeamPvpDialogState
     super.initState();
     _activeTab = widget.initialTab;
     _subjectCode = widget.initialSubjectCode;
+    final bool keepFirstZero =
+        widget.fastCritOverride == true && widget.bossBatchFetcher == null;
+    _bossPool = BossQuestionPoolController(
+      subjectCode: _subjectCode,
+      bossLevel: widget.bossLevel,
+      batchFetcher: widget.bossBatchFetcher,
+      forceFirstIndexZeroForTest: keepFirstZero,
+    );
+    _pvpPool = BossQuestionPoolController(
+      subjectCode: _subjectCode,
+      bossLevel: widget.bossLevel,
+      batchFetcher: widget.bossBatchFetcher,
+      forceFirstIndexZeroForTest: keepFirstZero,
+    );
     _rebuildRaidLobby();
     _bossAnimTimer = Timer.periodic(const Duration(milliseconds: 520), (_) {
       if (!mounted) return;
@@ -969,12 +858,26 @@ class _CafeRpgBattleAndTeamPvpDialogState
     _bossMaxHp = scaleHp + (widget.bossLevel - 1) * 30;
     _bossHp = _bossMaxHp;
     _partyCombo = 0;
-    _raidQuestionIdx = 0;
+    _raidQuestionCount = 0;
     _inRaidBattle = false;
     _armedUltimate = false;
     _lastVisualEvent = 'IDLE';
     _aoeWarningActive = true;
     _shieldEvadeActive = false;
+    _bossPool.switchSubject(
+      _subjectCode,
+      bossLevel: widget.bossLevel,
+      onBatchArrived: () {
+        if (mounted) setState(() {});
+      },
+    );
+    _pvpPool.switchSubject(
+      _subjectCode,
+      bossLevel: widget.bossLevel,
+      onBatchArrived: () {
+        if (mounted) setState(() {});
+      },
+    );
     _party = <CafeRaidPartyMemberState>[
       CafeRaidPartyMemberState(
         alias: 'Đội trưởng (Bạn)',
@@ -1029,9 +932,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
   }
 
   void _handleRaidAnswer(int chosenIndex) {
-    final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_subjectCode);
-    final CafeBossQuestionSpec q =
-        boss.questions[_raidQuestionIdx % boss.questions.length];
+    final CafeBossQuestionSpec q = _bossPool.currentQuestion;
     final bool isOk = chosenIndex == q.correctIndex;
     final int elapsedMs = DateTime.now().difference(_questionOpenedAt).inMilliseconds;
     final bool isCrit =
@@ -1077,15 +978,16 @@ class _CafeRpgBattleAndTeamPvpDialogState
         _combatFeedVi =
             'BOSS PHẢN ĐÒN! Trả lời sai làm mất Combo x$lostCombo & trừ -$counter HP cả đội!';
       }
-      _raidQuestionIdx += 1;
+      _raidQuestionCount += 1;
+      _bossPool.advanceToNextQuestion(onBatchArrived: () {
+        if (mounted) setState(() {});
+      });
       _questionOpenedAt = DateTime.now();
     });
   }
 
   void _handlePvpAnswer(int chosenIndex) {
-    final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_subjectCode);
-    final CafeBossQuestionSpec q =
-        boss.questions[_pvpQuestionIdx % boss.questions.length];
+    final CafeBossQuestionSpec q = _pvpPool.currentQuestion;
     final bool isOk = chosenIndex == q.correctIndex;
     final int elapsedMs =
         DateTime.now().difference(_questionOpenedAt).inMilliseconds;
@@ -1097,7 +999,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
     setState(() {
       _alphaScore += (accPts + spdPts) + (teamSize - 1) * 115;
       _omegaScore += teamSize * 95;
-      if (_pvpQuestionIdx + 1 >= boss.questions.length) {
+      if (_pvpQuestionIdx + 1 >= 2) {
         _pvpFinished = true;
         final bool alphaWon = _alphaScore >= _omegaScore;
         _pvpRewardSummaryVi = alphaWon
@@ -1105,6 +1007,9 @@ class _CafeRpgBattleAndTeamPvpDialogState
             : 'ĐỘI XANH · OMEGA THẮNG ($_omegaScore vs $_alphaScore điểm)! Thưởng nỗ lực: +25 EXP · +16 Xu!';
       } else {
         _pvpQuestionIdx += 1;
+        _pvpPool.advanceToNextQuestion(onBatchArrived: () {
+          if (mounted) setState(() {});
+        });
         _questionOpenedAt = DateTime.now();
       }
     });
@@ -1176,6 +1081,15 @@ class _CafeRpgBattleAndTeamPvpDialogState
                   ],
                 ),
                 const SizedBox(height: 10),
+                const Text(
+                  'Chọn nhanh Môn học trước khi vào phòng:',
+                  style: TextStyle(
+                    color: Color(0xFFF4B95F),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -1347,11 +1261,47 @@ class _CafeRpgBattleAndTeamPvpDialogState
       );
     }
 
-    final CafeBossQuestionSpec curQ =
-        boss.questions[_raidQuestionIdx % boss.questions.length];
+    final CafeBossQuestionSpec curQ = _bossPool.currentQuestion;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            Container(
+              key: const ValueKey<String>('raid-question-scope-badge'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF166E64),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: const Color(0xFF5EEAD4), width: 1.0),
+              ),
+              child: Text(
+                curQ.scopeBadgeVi.isNotEmpty
+                    ? curQ.scopeBadgeVi
+                    : '${boss.subjectNameVi} 12 • Mức: Vận dụng',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Text(
+              'Câu #${_raidQuestionCount + 1} · Còn ${_bossPool.remainingUnaskedCount} câu chưa hỏi${curQ.isAiGenerated ? " · Gemini AI" : ""}',
+              style: const TextStyle(
+                color: Color(0xFFD7C2AA),
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
         Row(
           children: <Widget>[
             Expanded(
@@ -1692,11 +1642,32 @@ class _CafeRpgBattleAndTeamPvpDialogState
   }
 
   Widget _buildTeamPvpView(MindClockTheme mc, CafeBossSpec boss) {
-    final CafeBossQuestionSpec curQ =
-        boss.questions[_pvpQuestionIdx % boss.questions.length];
+    final CafeBossQuestionSpec curQ = _pvpPool.currentQuestion;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        Container(
+          key: const ValueKey<String>('team-pvp-scope-badge'),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: const Color(0xFF166E64),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: const Color(0xFF5EEAD4), width: 1.0),
+          ),
+          child: Text(
+            curQ.scopeBadgeVi.isNotEmpty
+                ? curQ.scopeBadgeVi
+                : '${boss.subjectNameVi} 12 • Mức: Vận dụng',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
         Wrap(
           spacing: 10,
           runSpacing: 10,

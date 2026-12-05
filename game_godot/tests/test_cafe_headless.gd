@@ -355,6 +355,20 @@ func _run_suite() -> void:
 		printerr("FAIL: 3-member Co-op Raid must spawn 2 visible ally heroes around the Giant Titan Boss")
 		get_tree().quit(1)
 		return
+	var lobby_subj_row: HBoxContainer = game.get("_raid_lobby_subj_row") as HBoxContainer
+	if lobby_subj_row == null or lobby_subj_row.get_child_count() != 9:
+		printerr("FAIL: T142 raid_lobby_modal must show 9 subject buttons before battle")
+		get_tree().quit(1)
+		return
+	var scope_lbl: Label = game.get("_lbl_live_boss_scope") as Label
+	if scope_lbl == null or not scope_lbl.text.contains("Toán") or not scope_lbl.text.contains("Mức:"):
+		printerr("FAIL: T142 live_boss_top_hud must show concise scope badge on Boss header")
+		get_tree().quit(1)
+		return
+	if (game.get("_quiz_set") as Array).size() < 8:
+		printerr("FAIL: T142 live raid must load >= 8-10 distinct questions up front instead of looping 2 hardcoded items")
+		get_tree().quit(1)
+		return
 
 	# T141: Kiểm tra Boss theo môn có AnimatedSprite2D + Hào quang đổi màu theo môn + nút đáp án >= 48px
 	var subj_boss_av: AnimatedSprite2D = game.get("_subject_boss_avatar") as AnimatedSprite2D
@@ -408,6 +422,31 @@ func _run_suite() -> void:
 	var leader_hp_after_counter: int = int((state_node.get("raid_members") as Array)[0]["hp"])
 	if leader_hp_after_counter >= leader_hp_before_counter or int(state_node.get("raid_party_combo")) != 0:
 		printerr("FAIL: Wrong answer in bottom dock must trigger Boss Counterattack (-HP to party) and reset Combo to 0")
+		get_tree().quit(1)
+		return
+	# T142: Trả lời tiếp thêm 3 hiệp nữa (nâng HP Boss lên 900 để không kết thúc sớm trước hiệp 5) -> kiểm chứng 5 ID khác nhau
+	state_node.set("raid_boss_max_hp", 900)
+	state_node.set("raid_boss_hp", 900)
+	for _extra_w in range(3):
+		game.call("_advance_live_raid_wave")
+		var cur_q_arr: Array = game.get("_quiz_set") as Array
+		if cur_q_arr.is_empty():
+			printerr("FAIL: T142 Boss wave ran out of questions")
+			get_tree().quit(1)
+			return
+		var cur_w_q: Dictionary = cur_q_arr[0]
+		if str(cur_w_q.get("format", "")) == "short_answer":
+			game.call("_submit_live_dock_short", str(cur_w_q.get("answer", "1")))
+		elif str(cur_w_q.get("format", "")) == "true_false_4":
+			game.call("_submit_live_dock_tf")
+		else:
+			game.call("_submit_live_dock_mcq", int(cur_w_q.get("correct", 0)))
+	var asked_ids: Array = game.get("_asked_boss_question_ids") as Array
+	var unique_asked: Dictionary = {}
+	for aid in asked_ids:
+		unique_asked[str(aid)] = true
+	if asked_ids.size() < 5 or unique_asked.size() != asked_ids.size():
+		printerr("FAIL: T142 Boss combat repeated question IDs! asked=%s" % str(asked_ids))
 		get_tree().quit(1)
 		return
 	game.call("_stop_live_onmap_boss_raid")

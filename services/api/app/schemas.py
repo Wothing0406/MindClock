@@ -456,6 +456,11 @@ class ExamGenerateRequest(ApiModel):
     player_level: int = Field(default=1, alias='playerLevel', ge=1, le=200)
     boss_level: int = Field(default=1, alias='bossLevel', ge=1, le=100)
     weak_topics: list[str] = Field(default_factory=list, alias='weakTopics', max_length=20)
+    question_count: int | None = Field(default=None, alias='questionCount', ge=1, le=12)
+    exclude_question_ids: list[str] = Field(
+        default_factory=list, alias='excludeQuestionIds', max_length=120
+    )
+    mcq_only: bool = Field(default=False, alias='mcqOnly')
     include_solution_for_practice: bool = Field(
         default=False, alias='includeSolutionForPractice'
     )
@@ -468,6 +473,11 @@ class BossEncounterRequest(ApiModel):
     player_level: int = Field(default=1, alias='playerLevel', ge=1, le=200)
     boss_level: int = Field(default=1, alias='bossLevel', ge=1, le=100)
     weak_topics: list[str] = Field(default_factory=list, alias='weakTopics', max_length=20)
+    question_count: int | None = Field(default=None, alias='questionCount', ge=1, le=12)
+    exclude_question_ids: list[str] = Field(
+        default_factory=list, alias='excludeQuestionIds', max_length=120
+    )
+    mcq_only: bool = Field(default=False, alias='mcqOnly')
     prefer_live_gemini: bool | None = Field(default=None, alias='preferLiveGemini')
     include_solution_for_practice: bool = Field(
         default=True, alias='includeSolutionForPractice'

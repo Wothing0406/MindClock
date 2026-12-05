@@ -138,9 +138,12 @@ var _raid_ally_nodes: Array[Node2D] = []
 var live_boss_top_hud: PanelContainer = null
 var top_nav_bar: PanelContainer = null
 var _lbl_live_boss_name: Label = null
+var _lbl_live_boss_scope: Label = null
 var _bar_live_boss_hp: ProgressBar = null
 var _lbl_live_boss_combo: Label = null
 var _lbl_live_boss_cast: Label = null
+var _asked_boss_question_ids: Array[String] = []
+var _raid_lobby_subj_row: HBoxContainer = null
 
 var live_boss_dock: PanelContainer = null
 var _dock_expanded: bool = false
@@ -2286,6 +2289,29 @@ func _build_raid_party_lobby_modal() -> void:
 	_lbl_raid_lobby_code.add_theme_color_override("font_color", Color(0.76, 0.96, 0.90))
 	vb.add_child(_lbl_raid_lobby_code)
 
+	var subj_pick_lbl := Label.new()
+	subj_pick_lbl.text = "Chọn nhanh Môn học trước khi vào trận Boss:"
+	subj_pick_lbl.add_theme_font_size_override("font_size", 15)
+	subj_pick_lbl.add_theme_color_override("font_color", Color(0.98, 0.85, 0.52))
+	vb.add_child(subj_pick_lbl)
+
+	_raid_lobby_subj_row = HBoxContainer.new()
+	_raid_lobby_subj_row.add_theme_constant_override("separation", 6)
+	vb.add_child(_raid_lobby_subj_row)
+	for scode in CafeStateModel.CORE_9_BOSS_SUBJECTS:
+		var s_btn := Button.new()
+		s_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s_btn.custom_minimum_size = Vector2(0, 42)
+		s_btn.text = CafeStateModel.subject_label_vi(scode)
+		_style_btn(s_btn, scode == cs.active_boss_subject, 14)
+		var cap_scode: String = scode
+		s_btn.pressed.connect(func() -> void:
+			select_boss_subject(cap_scode)
+			cs.setup_raid_lobby("coop" if cs.raid_members.size() > 1 else "solo", maxi(1, cs.raid_members.size()), cap_scode)
+			_refresh_raid_lobby_ui()
+		)
+		_raid_lobby_subj_row.add_child(s_btn)
+
 	var mode_hb := HBoxContainer.new()
 	mode_hb.add_theme_constant_override("separation", 8)
 	vb.add_child(mode_hb)
@@ -2360,6 +2386,13 @@ func _refresh_raid_lobby_ui() -> void:
 		cs.raid_boss_max_hp,
 	]
 	_lbl_raid_lobby_code.text = "Mã mời Tổ đội: #%s · Quy tắc RPG: Trả lời Đúng & Nhanh (<=18s) nổ Đòn Chí Mạng CRIT 1.5x · Tích 100 MP mở Tuyệt Kỹ 2.0x · Trả lời Sai mất Combo & bị Boss phản đòn trừ HP cả đội!" % cs.raid_room_code
+
+	if _raid_lobby_subj_row != null:
+		var children_s: Array = _raid_lobby_subj_row.get_children()
+		for si in range(mini(children_s.size(), CafeStateModel.CORE_9_BOSS_SUBJECTS.size())):
+			var s_btn: Button = children_s[si] as Button
+			if s_btn != null:
+				_style_btn(s_btn, CafeStateModel.CORE_9_BOSS_SUBJECTS[si] == cs.active_boss_subject, 14)
 
 	for child in _raid_party_cards_hb.get_children():
 		child.queue_free()
@@ -3013,7 +3046,7 @@ func _on_native_http_completed(req_id: String, status_code: int, body_str: Strin
 		_on_online_quiz_http_completed(0, status_code, PackedStringArray(), body_str.to_utf8_buffer())
 
 
-func _fetch_online_quiz_questions(subject_override: String = "") -> void:
+func _fetch_online_quiz_questions(subject_override: String = "", requested_count: int = 0) -> void:
 	var base: String = cs.resolve_effective_api_base()
 	if base.is_empty():
 		return
@@ -3021,14 +3054,18 @@ func _fetch_online_quiz_questions(subject_override: String = "") -> void:
 	if subj_q.is_empty():
 		subj_q = "TOAN"
 	var topic_filter: String = cs.deep_focus_topic_id if (cs.current_zone == "solo-study-room" and cs.solo_study_mode == "deep_work") else ""
-	var payload_str := JSON.stringify({
+	var req_count: int = requested_count if requested_count > 0 else (10 if (cs.current_zone == "boss-arena" or _live_raid_active) else 3)
+	var payload_dict: Dictionary = {
 		"subjectCode": subj_q,
 		"gradeLevel": cs.grade_level,
 		"topicId": topic_filter,
 		"bossLevel": cs.stage_level,
 		"playerLevel": maxi(1, 1 + int(cs.xp / 100)),
+		"questionCount": req_count,
+		"excludeQuestionIds": _asked_boss_question_ids,
 		"includeSolutionForPractice": true,
-	})
+	}
+	var payload_str := JSON.stringify(payload_dict)
 	var endpoint_path: String = "/v1/exams/generate" if not cs.auth_token.is_empty() else "/v1/exams/generate-practice"
 	if cs.post_api_json_cors_safe("exam_gen", base + endpoint_path, payload_str):
 		return
@@ -3051,17 +3088,24 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 	var qs_arr = parsed.get("questions", [])
 	if not (qs_arr is Array) or qs_arr.is_empty():
 		return
+	var bundle_scope: String = str(parsed.get("scopeBadgeVi", ""))
 	var live_batch: Array[Dictionary] = []
 	for raw_q in qs_arr:
 		if not (raw_q is Dictionary):
+			continue
+		var qid_str: String = str(raw_q.get("questionId", "live_ai_q"))
+		if _asked_boss_question_ids.has(qid_str):
 			continue
 		var q_fmt_raw: String = str(raw_q.get("questionFormat", "MULTIPLE_CHOICE")).to_upper()
 		var mapped_fmt: String = "true_false_4" if q_fmt_raw == "TRUE_FALSE" else ("short_answer" if q_fmt_raw == "SHORT_ANSWER" else "mcq")
 		var sol_dict: Dictionary = raw_q.get("solution", {}) if raw_q.get("solution") is Dictionary else {}
 		var steps_arr: Array = sol_dict.get("stepByStepVi", []) if sol_dict.get("stepByStepVi") is Array else []
 		var fix_joined: String = "\n".join(PackedStringArray(steps_arr)) if not steps_arr.is_empty() else str(sol_dict.get("howToFixVi", ""))
+		var q_scope: String = str(raw_q.get("scopeBadgeVi", "")).strip_edges()
+		if q_scope.is_empty():
+			q_scope = bundle_scope
 		var item_out: Dictionary = {
-			"id": str(raw_q.get("questionId", "live_ai_q")),
+			"id": qid_str,
 			"subject": str(raw_q.get("subject", cs.active_boss_subject)),
 			"grade": cs.grade_level,
 			"exam_part": int(raw_q.get("examPart", 1)),
@@ -3069,6 +3113,7 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 			"format": mapped_fmt,
 			"topic_id": str(raw_q.get("topic", "live_topic")),
 			"topic_title": "%s (%s)" % [str(raw_q.get("topicTitleVi", "Trọng tâm tuần thực")), str(raw_q.get("difficultyLabelVi", "Vận dụng"))],
+			"scope_badge": q_scope,
 			"source_label": str(raw_q.get("sourceLabelVi", "Gemini AI Thời Gian Thực")),
 			"context_passage": str(raw_q.get("contextPassageVi", "")),
 			"q": str(raw_q.get("stem", "")),
@@ -3116,11 +3161,21 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 				_quiz_set = live_batch
 				_render_current_diagnostic_question()
 				return
-		if _live_raid_active and _quiz_idx == 0 and not _quiz_answered_current:
+		if _live_raid_active:
 			var cur_subj_r: String = str(_quiz_set[0].get("subject", "")).to_upper() if not _quiz_set.is_empty() else ""
 			if cur_subj_r.is_empty() or cur_subj_r == batch_subj:
-				_quiz_set = live_batch
-				_render_live_dock_question()
+				if _quiz_idx == 0 and not _quiz_answered_current:
+					_quiz_set = live_batch
+					_render_live_dock_question()
+				else:
+					var cur_ids: Dictionary = {}
+					for cur_item in _quiz_set:
+						cur_ids[str(cur_item.get("id", ""))] = true
+					for inc in live_batch:
+						var inc_id: String = str(inc.get("id", ""))
+						if not cur_ids.has(inc_id) and not _asked_boss_question_ids.has(inc_id):
+							_quiz_set.append(inc)
+							cur_ids[inc_id] = true
 				return
 		_online_quiz_extra = live_batch
 
@@ -3390,7 +3445,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	live_boss_top_hud.anchor_left = 0.03
 	live_boss_top_hud.anchor_right = 0.97
 	live_boss_top_hud.offset_top = 8
-	live_boss_top_hud.offset_bottom = 66
+	live_boss_top_hud.offset_bottom = 84
 	live_boss_top_hud.add_theme_stylebox_override("panel", _make_card_style(Color(0.15, 0.11, 0.08, 0.95), Color(0.96, 0.74, 0.36)))
 	hud_layer.add_child(live_boss_top_hud)
 
@@ -3407,6 +3462,11 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_lbl_live_boss_name.add_theme_font_size_override("font_size", 16)
 	_lbl_live_boss_name.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
 	top_hb.add_child(_lbl_live_boss_name)
+
+	_lbl_live_boss_scope = Label.new()
+	_lbl_live_boss_scope.add_theme_font_size_override("font_size", 14)
+	_lbl_live_boss_scope.add_theme_color_override("font_color", Color(0.56, 0.98, 0.88))
+	top_hb.add_child(_lbl_live_boss_scope)
 
 	_lbl_live_boss_cast = Label.new()
 	_lbl_live_boss_cast.add_theme_font_size_override("font_size", 15)
@@ -3654,19 +3714,20 @@ func start_live_onmap_boss_raid(subject_code: String) -> void:
 		inst.call("refresh_visuals")
 		_raid_ally_nodes.append(inst)
 
-	_quiz_set = cs.get_questions_for_subject(subject_code, 3)
+	_quiz_set = cs.get_questions_for_subject(subject_code, 10, _asked_boss_question_ids)
 	var had_cached_raid: bool = false
 	if not _online_quiz_extra.is_empty():
 		var matching_live: Array[Dictionary] = []
 		for oq in _online_quiz_extra:
-			if str(oq.get("subject", "")).to_upper() == subject_code:
+			var oq_id: String = str(oq.get("id", ""))
+			if str(oq.get("subject", "")).to_upper() == subject_code and not _asked_boss_question_ids.has(oq_id):
 				matching_live.append(oq)
 		if not matching_live.is_empty():
 			_quiz_set = matching_live
 			_online_quiz_extra.clear()
 			had_cached_raid = true
-	if not had_cached_raid:
-		_fetch_online_quiz_questions(subject_code)
+	if not had_cached_raid or _quiz_set.size() < 5:
+		_fetch_online_quiz_questions(subject_code, 10)
 
 	_quiz_idx = 0
 	_quiz_correct_count = 0
@@ -3882,11 +3943,16 @@ func _render_live_dock_question() -> void:
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var q_fmt: String = str(q.get("format", "mcq"))
 	var src_dock: String = str(q.get("source_label", "Kho Backup VNHSGE (17.054 mẫu)"))
-	_lbl_dock_q_badge.text = "[Hiệp %d/%d · %s · %s] — Giải đúng & nhanh để chém CRIT!" % [
+	var scope_vi: String = str(q.get("scope_badge", "")).strip_edges()
+	if scope_vi.is_empty():
+		scope_vi = cs._build_scope_badge_vi(str(q.get("subject", cs.active_boss_subject)), str(q.get("topic_title", "")))
+	if _lbl_live_boss_scope != null:
+		_lbl_live_boss_scope.text = "[%s]" % scope_vi
+	_lbl_dock_q_badge.text = "[Hiệp %d · %s · %s] — %s" % [
 		_quiz_idx + 1,
-		_quiz_set.size(),
-		str(q.get("part_label", "PHẦN I QĐ 764")),
+		scope_vi,
 		src_dock,
+		str(q.get("part_label", "PHẦN I QĐ 764")),
 	]
 	var passage_s: String = str(q.get("context_passage", "")).strip_edges()
 	_lbl_dock_q_stem.text = ("%s\n%s" % [passage_s, str(q.get("q", ""))]) if not passage_s.is_empty() else str(q.get("q", ""))
@@ -3971,6 +4037,9 @@ func _submit_live_dock_short(override_txt: String = "") -> void:
 
 
 func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void:
+	var qid_asked: String = str(q.get("id", "")).strip_edges()
+	if not qid_asked.is_empty() and not _asked_boss_question_ids.has(qid_asked):
+		_asked_boss_question_ids.append(qid_asked)
 	var is_ok: bool = bool(outcome["is_correct"])
 	var elapsed_ms: int = maxi(400, Time.get_ticks_msec() - _question_opened_msec)
 	_session_review_log.append({
@@ -4054,15 +4123,26 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 		_lbl_dock_feedback.text = "[BỊ PHẢN ĐÒN -%d HP ĐỘI] Đáp án chuẩn: %s — %s" % [c_dmg, str(outcome["correct_text"]), str(outcome["diagnosis_vi"])]
 
 	_refresh_live_raid_top_and_party()
-	var raid_done: bool = (cs.raid_status in ["VICTORY", "DEFEAT"] or _quiz_idx + 1 >= _quiz_set.size())
+	var raid_done: bool = (cs.raid_status in ["VICTORY", "DEFEAT"])
 	_btn_dock_next.text = "Tổng Kết & Xem Chữa Đề" if raid_done else "Sang Hiệp Tiếp Theo ->"
 	_dock_feedback_hb.visible = true
 
 
 func _advance_live_raid_wave() -> void:
-	var raid_done: bool = (cs.raid_status in ["VICTORY", "DEFEAT"] or _quiz_idx + 1 >= _quiz_set.size())
+	var raid_done: bool = (cs.raid_status in ["VICTORY", "DEFEAT"])
 	if not raid_done:
-		_quiz_idx += 1
+		var next_candidates: Array[Dictionary] = []
+		for cand in _quiz_set:
+			var cid: String = str(cand.get("id", ""))
+			if not _asked_boss_question_ids.has(cid):
+				next_candidates.append(cand)
+		# Nếu số câu chưa hỏi còn < 3, gọi ngầm API sinh thêm batch 10 câu mới ngay lập tức!
+		if next_candidates.size() < 3:
+			_fetch_online_quiz_questions(cs.active_boss_subject, 10)
+		if next_candidates.is_empty():
+			next_candidates = cs.get_questions_for_subject(cs.active_boss_subject, 10, _asked_boss_question_ids)
+		_quiz_set = next_candidates
+		_quiz_idx = 0
 		_render_live_dock_question()
 		return
 
