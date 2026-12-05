@@ -4,6 +4,11 @@
 
 > **Nguyên tắc an toàn & minh bạch:** Dừng khẩn cấp báo thức hoạt động 100% cục bộ không phụ thuộc mạng hay AI; không lưu ảnh bài giải cá nhân; mọi số liệu kiểm thử dưới đây được phân biệt rõ giữa **đo đạc thực tế trên hệ thống (`Measured`)**, **khảo sát người học (`User-provided`)** và **giới hạn cần kiểm chứng tiếp trên thiết bị thật**.
 
+### Hồ sơ Báo cáo & Nhật ký Nghiên cứu KHKT 2026–2027
+- **[Báo cáo Kết quả Dự án KHKT (Phụ lục 3 & 4 — Ẩn danh chuẩn thi)](docs/competition/BAO_CAO_KET_QUA_DU_AN_KHKT_2026_2027.md)**
+- **[Nhật ký Nghiên cứu & Phiếu Khai báo AI (Phụ lục 6 & 7)](docs/competition/NHAT_KY_NGHIEN_CUU_VA_KHAI_BAO_AI_2026_2027.md)**
+- **[Nhật ký Kỹ thuật & Truy vết Test Cases (`tasks/README.md`)](tasks/README.md)**
+
 ---
 
 ## 1. Kiến trúc tổng thể & Lõi công nghệ
