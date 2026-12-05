@@ -82,7 +82,7 @@ void main() {
       expect(find.byKey(const ValueKey<String>('welcome-auth-start')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('welcome-quick-enter-btn')), findsOneWidget);
       expect(find.textContaining('Trực tuyến'), findsWidgets);
-      expect(find.textContaining('khi mất mạng'), findsOneWidget);
+      expect(find.textContaining('Chỉ đặt Báo thức trên máy'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey<String>('welcome-auth-start')));
       expect(authTapped, isTrue);
@@ -138,7 +138,7 @@ void main() {
         challengeMode: false,
       );
       expect(prodPvm.currentQuestion, isNull);
-      expect(prodPvm.errorMessageVi, contains('chỉ Báo thức Sáng có câu hỏi dự phòng'));
+      expect(prodPvm.errorMessageVi, contains('Báo thức Sáng vẫn hoạt động bình thường'));
 
       // 5. Ngược lại, Báo thức Sáng thực (`alarmId: 'primary_morning'`) khi rớt mạng BẮT BUỘC có câu hỏi dự phòng đúng Lớp 12 để tắt chuông!
       await prodPvm.startSession(

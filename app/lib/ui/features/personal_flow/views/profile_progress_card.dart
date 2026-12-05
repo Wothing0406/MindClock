@@ -85,7 +85,7 @@ class _ProfileProgressCardState extends State<ProfileProgressCard> {
         lower.contains('<html') ||
         lower.contains('530') ||
         lower.contains('502')) {
-      return 'Máy chủ đồng bộ đang tạm nghỉ — dữ liệu trên máy vẫn an toàn.';
+      return 'Mạng đang tạm nghỉ — dữ liệu học tập trên máy vẫn an toàn.';
     }
     return raw;
   }

@@ -689,7 +689,7 @@ class _StudyCommunityHubBodyState extends State<_StudyCommunityHubBody> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _statusMessage = 'Chưa chạy được AI ghép nhóm lúc này.';
+        _statusMessage = 'Mạng hơi chập chờn, chưa gợi ý được nhóm lúc này.';
       });
     }
   }
@@ -796,7 +796,7 @@ class _StudyCommunityHubBodyState extends State<_StudyCommunityHubBody> {
                       children: <Widget>[
                         MindClockButton(
                           key: const ValueKey<String>('community-tab-rooms'),
-                          label: 'Phòng công khai & AI ghép nhóm',
+                          label: 'Phòng công khai & Gợi ý nhóm',
                           variant: _tabIndex == 0
                               ? MindClockButtonVariant.primary
                               : MindClockButtonVariant.secondary,
@@ -934,7 +934,7 @@ class _StudyCommunityHubBodyState extends State<_StudyCommunityHubBody> {
           children: <Widget>[
             MindClockButton(
               key: const ValueKey<String>('community-ai-match-btn'),
-              label: 'AI ghép nhóm theo trình độ',
+              label: 'Tìm nhóm hợp trình độ',
               icon: MindClockIconKind.sunrise,
               expand: false,
               onPressed: _runAiMatch,
@@ -1069,7 +1069,7 @@ class _StudyCommunityHubBodyState extends State<_StudyCommunityHubBody> {
         if (_aiMatch != null) ...<Widget>[
           SizedBox(height: mc.space16),
           Text(
-            'Gợi ý phù hợp trình độ của bạn (AI Matching)',
+            'Gợi ý phù hợp trình độ của bạn',
             key: const ValueKey<String>('community-ai-match-heading'),
             style: mc.bodyStrongStyle,
           ),
@@ -1293,7 +1293,7 @@ class _RoomTile extends StatelessWidget {
             if (room.matchReasonVi != null) ...<Widget>[
               SizedBox(height: mc.space4),
               Text(
-                'AI gợi ý: ${room.matchReasonVi}',
+                'Gợi ý: ${room.matchReasonVi}',
                 style: mc.captionStyle.copyWith(
                   color: mc.primary,
                   fontWeight: FontWeight.w700,

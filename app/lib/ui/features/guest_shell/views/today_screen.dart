@@ -431,7 +431,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'Thời gian thực',
+                        'Giờ hiện tại',
                         style: mc.captionStyle.copyWith(color: mc.inkMuted),
                       ),
                       FittedBox(

@@ -172,8 +172,8 @@ func _run_suite() -> void:
 	state_node.call("set_solo_study_mode", "spaced_pomodoro")
 	var dyn_set_1: Array = state_node.call("get_questions_for_subject", "TOAN", 3)
 	var dyn_set_2: Array = state_node.call("get_questions_for_subject", "TOAN", 3)
-	if str(dyn_set_1[0].get("q", "")) == str(dyn_set_2[0].get("q", "")) or not str(dyn_set_1[0].get("source_label", "")).contains("VNHSGE"):
-		printerr("FAIL: Consecutive Math question sets must rotate topics/parameters dynamically with VNHSGE provenance")
+	if str(dyn_set_1[0].get("q", "")) == str(dyn_set_2[0].get("q", "")) or not str(dyn_set_1[0].get("source_label", "")).contains("Bộ đề") or str(dyn_set_1[0].get("source_label", "")).contains("VNHSGE"):
+		printerr("FAIL: Consecutive Math question sets must rotate topics/parameters cleanly without VNHSGE jargon")
 		get_tree().quit(1)
 		return
 	state_node.call("start_burn_clock", 25, "pomodoro_rose", "TOAN", "Pomodoro Toán")
@@ -378,8 +378,8 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 	var scope_lbl: Label = game.get("_lbl_live_boss_scope") as Label
-	if scope_lbl == null or not scope_lbl.text.contains("Toán") or not scope_lbl.text.contains("Mức:"):
-		printerr("FAIL: T142 live_boss_top_hud must show concise scope badge on Boss header")
+	if scope_lbl == null or not scope_lbl.text.contains("Toán") or scope_lbl.text.contains("Mức:") or scope_lbl.text.contains("Gemini"):
+		printerr("FAIL: T142 live_boss_top_hud must show clean student-friendly scope badge on Boss header")
 		get_tree().quit(1)
 		return
 	if (game.get("_quiz_set") as Array).size() < 8:

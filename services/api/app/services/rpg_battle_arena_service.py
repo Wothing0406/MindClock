@@ -45,7 +45,7 @@ ALLY_COMPANION_PRESETS: tuple[dict[str, str], ...] = (
 )
 
 TEAM_PVP_REWARD_ITEMS: tuple[dict[str, Any], ...] = (
-    {'itemId': 'tra_dao_hoi_suc', 'nameVi': 'Trà Đào Hồi Sức 16-Bit', 'rarity': 'rare'},
+    {'itemId': 'tra_dao_hoi_suc', 'nameVi': 'Trà Đào Hồi Sức', 'rarity': 'rare'},
     {'itemId': 'ca_phe_tinh_tao', 'nameVi': 'Espresso Tỉnh Táo Tổ Đội', 'rarity': 'rare'},
     {'itemId': 'huy_hieu_dong_doi', 'nameVi': 'Huy Hiệu Đồng Đội Vàng', 'rarity': 'epic'},
 )
@@ -890,7 +890,7 @@ class RpgBattleArenaHub:
         session.questions = bundle['questions']
         session.status = 'IN_PROGRESS'
         session.started_at_ms = _now_ms()
-        session.event_feed.append(f'Trận {session.format_mode.upper()} chính thức phát đề chung ({len(session.questions)} phần QĐ 764)!')
+        session.event_feed.append(f'Trận {session.format_mode.upper()} bắt đầu! Cùng giải chung {len(session.questions)} câu nhé!')
 
         # Nếu phòng có đấu thủ bot luyện tập, mô phỏng kết quả hợp lý để trận nhóm có bảng điểm đối chiếu ngay
         rng = random.Random(session.match_id)

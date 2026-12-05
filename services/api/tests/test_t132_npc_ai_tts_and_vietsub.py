@@ -47,6 +47,7 @@ def test_t132_portal_js_no_longer_renders_raw_subject_enum() -> None:
     portal_js = (
         Path(__file__).resolve().parents[1] / 'app' / 'web' / 'portal.js'
     ).read_text(encoding='utf-8')
-    assert 'Đấu Boss AI (${subjVi})' in portal_js
+    assert 'Đấu Boss (${subjVi})' in portal_js
     assert 'Đặt đồng hồ môn ${subjVi}' in portal_js
-    assert 'Đấu Boss AI (${subj})' not in portal_js
+    assert 'Đấu Boss AI' not in portal_js
+    assert 'Đấu Boss (${subj})' not in portal_js

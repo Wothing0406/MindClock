@@ -242,7 +242,7 @@ class CafeMapsCatalog {
       CafeNpcActor(npcId: 'minh-barista', name: 'Minh Barista', subjectLabelVi: 'Phục vụ · Order · Ghép bàn', x: 176, y: 238, category: 'service'),
       CafeNpcActor(npcId: 'linh-ban-hoc', name: 'Linh Bạn Học', subjectLabelVi: 'Kiểm tra phiên Ngắt quãng', x: 316, y: 210, category: 'service'),
       CafeNpcActor(npcId: 'khoi-chuyen-sinh', name: 'Khôi Chuyển Sinh', subjectLabelVi: 'Cổng Boss Co-op', x: 598, y: 240, category: 'service'),
-      CafeNpcActor(npcId: 'bao-thach-thuc', name: 'Bảo Thách Thức', subjectLabelVi: 'Trọng tài PvP Elo', x: 598, y: 290, category: 'service'),
+      CafeNpcActor(npcId: 'bao-thach-thuc', name: 'Bảo Thách Thức', subjectLabelVi: 'Trọng tài Đấu Nhóm', x: 598, y: 290, category: 'service'),
       CafeNpcActor(npcId: 'thay-kien-toan', name: 'Thầy Kiên', subjectLabelVi: 'Toán THPT', x: 460, y: 142),
       CafeNpcActor(npcId: 'ong-hoa-ngu-van', name: 'Ông Hòa Hoài Cổ', subjectLabelVi: 'Ngữ văn THPT', x: 496, y: 142),
       CafeNpcActor(npcId: 'ms-vy-anh', name: 'Ms. Vy', subjectLabelVi: 'Tiếng Anh THPT', x: 534, y: 142),

@@ -57,7 +57,7 @@ class DiagnosticQuestion {
     this.numericTrapsVi = const <String, String>{},
     this.contextPassageVi = '',
     this.howToFixApproachVi = '',
-    this.sourceLabelVi = 'Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu) + Bộ Giải Động',
+    this.sourceLabelVi = 'Bộ đề ôn tập THPT',
   });
 
   final String id;
@@ -191,7 +191,7 @@ class DiagnosticQuestion {
       contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
       howToFixApproachVi: (json['howToFixApproachVi'] as String? ?? '').trim(),
       sourceLabelVi: (json['sourceLabelVi'] as String? ??
-              'Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu) + Bộ Giải Động')
+              'Bộ đề ôn tập THPT')
           .trim(),
     );
   }
@@ -305,11 +305,7 @@ class DiagnosticQuestion {
       numericTrapsVi: traps,
       contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
       howToFixApproachVi: (sol['howToFixVi'] as String? ?? '').trim(),
-      sourceLabelVi: (json['sourceLabelVi'] as String? ??
-              ((json['generationSource'] as String? ?? '') == 'live_gemini'
-                  ? 'Gemini AI Thời Gian Thực (${json['modelVersion'] ?? 'gemini-3'})'
-                  : 'Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu) + Bộ Giải Động'))
-          .trim(),
+      sourceLabelVi: (json['sourceLabelVi'] as String? ?? 'Bộ đề ôn tập THPT').trim(),
     );
   }
 }
@@ -862,7 +858,7 @@ class DiagnosticQuestionBank {
       subjectLabelVi: 'Tiếng Anh',
       gradeBand: 'Lớp 12',
       topicId: 'anh12_leaflet_cloze',
-      topicTitleVi: 'Điền khuyết Tờ rơi Sống Xanh (Chuẩn QĐ 764)',
+      topicTitleVi: 'Điền khuyết Tờ rơi Sống Xanh',
       examPart: 1,
       examPartLabelVi: 'MULTIPLE CHOICE · Green Campus Leaflet Cloze',
       questionFormat: 'mcq',
@@ -903,7 +899,7 @@ class DiagnosticQuestionBank {
       subjectLabelVi: 'Tiếng Anh',
       gradeBand: 'Lớp 12',
       topicId: 'anh12_paragraph_arrangement',
-      topicTitleVi: 'Sắp xếp Đoạn văn Học thuật a–b–c–d–e (Chuẩn QĐ 764)',
+      topicTitleVi: 'Sắp xếp Đoạn văn Học thuật a–b–c–d–e',
       examPart: 1,
       examPartLabelVi: 'MULTIPLE CHOICE · Paragraph Arrangement (a–e)',
       questionFormat: 'mcq',
@@ -945,7 +941,7 @@ class DiagnosticQuestionBank {
       topicId: 'su12_ngoai_giao_khang_chien',
       topicTitleVi: 'So sánh Hiệp định Giơ-ne-vơ 1954 & Hiệp định Pa-ri 1973',
       examPart: 1,
-      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Chuẩn QĐ 764 KHXH)',
+      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 đáp án',
       questionFormat: 'mcq',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
@@ -980,7 +976,7 @@ class DiagnosticQuestionBank {
       topicId: 'su12_cong_cuoc_doi_moi',
       topicTitleVi: 'Đường lối Đổi mới đất nước từ tháng 12-1986 (Có Tư liệu)',
       examPart: 2,
-      examPartLabelVi: 'PHẦN II · Đúng / Sai có Đoạn tư liệu dẫn nhập (QĐ 764)',
+      examPartLabelVi: 'PHẦN II · Đúng / Sai có Đoạn tư liệu',
       questionFormat: 'true_false_4',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
@@ -1032,7 +1028,7 @@ class DiagnosticQuestionBank {
       topicId: 'dia12_vung_kinh_te',
       topicTitleVi: 'Phát triển nông nghiệp bền vững vùng ĐBSCL',
       examPart: 1,
-      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Chuẩn QĐ 764 KHXH)',
+      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 đáp án',
       questionFormat: 'mcq',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
@@ -1067,7 +1063,7 @@ class DiagnosticQuestionBank {
       topicId: 'dia12_cong_nghiep_nang_luong',
       topicTitleVi: 'Phân tích Bảng số liệu cơ cấu nguồn điện Việt Nam',
       examPart: 2,
-      examPartLabelVi: 'PHẦN II · Đúng / Sai có Bảng số liệu dẫn nhập (QĐ 764)',
+      examPartLabelVi: 'PHẦN II · Đúng / Sai có Bảng số liệu',
       questionFormat: 'true_false_4',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
@@ -1118,7 +1114,7 @@ class DiagnosticQuestionBank {
       topicId: 'gdktpl12_trach_nhiem_xa_hoi',
       topicTitleVi: 'Trách nhiệm xã hội của doanh nghiệp (Pháp lý & Kinh tế)',
       examPart: 1,
-      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Chuẩn QĐ 764 KHXH)',
+      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 đáp án',
       questionFormat: 'mcq',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
@@ -1153,7 +1149,7 @@ class DiagnosticQuestionBank {
       topicId: 'gdktpl12_bao_hiem_an_sinh',
       topicTitleVi: 'Tình huống Pháp luật về Bảo hiểm xã hội & Hợp đồng lao động',
       examPart: 2,
-      examPartLabelVi: 'PHẦN II · Đúng / Sai có Tình huống dẫn nhập (QĐ 764)',
+      examPartLabelVi: 'PHẦN II · Đúng / Sai theo Tình huống',
       questionFormat: 'true_false_4',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
@@ -1266,7 +1262,7 @@ class DiagnosticQuestionBank {
       topicId: 'van12_doc_hieu_nghi_luan',
       topicTitleVi: 'Đọc hiểu văn bản nghị luận hiện đại (Đúng / Sai có ngữ liệu)',
       examPart: 2,
-      examPartLabelVi: 'PHẦN II · Đúng / Sai có Ngữ liệu dẫn nhập (QĐ 764)',
+      examPartLabelVi: 'PHẦN II · Đúng / Sai theo Ngữ liệu',
       questionFormat: 'true_false_4',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
@@ -1315,7 +1311,7 @@ class DiagnosticQuestionBank {
       topicId: 'tin12_thuat_toan_ai',
       topicTitleVi: 'Tìm kiếm nhị phân O(log n) trong Hệ thống Kho vận thực tế',
       examPart: 1,
-      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Chuẩn QĐ 764)',
+      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 đáp án',
       questionFormat: 'mcq',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng thực tế',
@@ -1343,7 +1339,7 @@ class DiagnosticQuestionBank {
       topicId: 'tin12_html_csdl_sql',
       topicTitleVi: 'Thiết kế Bảng HTML5 & Khóa ngoại CSDL Quan hệ SQL',
       examPart: 2,
-      examPartLabelVi: 'PHẦN II · Đúng / Sai thực hành Web & CSDL (QĐ 764)',
+      examPartLabelVi: 'PHẦN II · Đúng / Sai thực hành Web & CSDL',
       questionFormat: 'true_false_4',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng thực tế',
@@ -1389,7 +1385,7 @@ class DiagnosticQuestionBank {
       topicId: 'tin12_mang_may_tinh',
       topicTitleVi: 'Quy hoạch địa chỉ IPv4 phòng máy thực tế',
       examPart: 3,
-      examPartLabelVi: 'PHẦN III · Trả lời ngắn (Tối đa 4 ký tự QĐ 764)',
+      examPartLabelVi: 'PHẦN III · Trả lời ngắn (Tối đa 4 ký tự)',
       questionFormat: 'short_answer',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng thực tế',
@@ -1647,8 +1643,7 @@ class DiagnosticQuestionBank {
     final String subj = normalizeSubjectCode(subjectCode);
 
     if (subj == 'TOAN') {
-      final String badge =
-          'Kho Backup Khuôn Mẫu VNHSGE (2.550 mẫu Toán THPT · #${seed.abs() % 10000}) + Bộ Giải Động';
+      const String badge = 'Bộ đề Toán THPT';
       final int pick = (_dynamicGenerationSerial + rng.nextInt(5)) % 5;
       late final DiagnosticQuestion p1;
       if (normGrade == 'Lớp 10') {
@@ -2084,8 +2079,7 @@ class DiagnosticQuestionBank {
                 isReviewTopic: item.isReviewTopic,
                 contextPassageVi: item.contextPassageVi,
                 howToFixApproachVi: item.howToFixApproachVi,
-                sourceLabelVi:
-                    'Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu · ${item.subjectLabelVi}) + Xáo Động',
+                sourceLabelVi: 'Bộ đề ${item.subjectLabelVi}',
               ),
             );
           } else {

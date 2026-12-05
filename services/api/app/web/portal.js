@@ -295,16 +295,16 @@
       npcs: [
         { id: 'minh-barista', name: 'Minh Barista', x: 312, y: 370, role: 'Quầy Barista · Mua/Bán đồ', greeting: 'Quán vừa pha mẻ Cold Brew mới! Chọn Mở Cửa hàng bên dưới để mua/bán đồ uống tăng lực nhé.' },
         { id: 'linh-ban-hoc', name: 'Linh Bạn Học', x: 478, y: 354, role: 'Đồng hành Phòng Học', greeting: 'Muốn học nhóm hay tự học? Cậu bấm Mở Phòng học hoặc ngồi ghế [F] cùng tớ nhé!' },
-        { id: 'thay-kien-toan', name: 'Thầy Kiên Toán', x: 748, y: 274, role: 'Cố vấn Toán THPT', greeting: 'Trước khi vào Cổng Boss, hãy gõ bài toán em đang vướng hoặc bấm Đấu Boss Toán AI ngay!' },
-        { id: 'gia-huy', name: 'Gia Huy', x: 646, y: 394, role: 'Dẫn đường Cổng Boss', greeting: 'Bước vào vòng sáng cổng phía phải để đấu Boss kiến thức AI và nhận Xu Cafe!' },
-        { id: 'ms-vy-anh', name: 'Ms. Vy Anh', x: 554, y: 198, role: 'Cố vấn Tiếng Anh THPT', greeting: 'Soi kỹ thì động từ, từ khóa câu điều kiện và collocation để đánh gục Boss Tiếng Anh nhé!' },
-        { id: 'coach-an-dgnl', name: 'Coach An ĐGNL', x: 476, y: 204, role: 'Cố vấn GDCD & ĐGNL', greeting: 'Cần luyện phản xạ ĐGNL hay hỏi nhanh câu GDCD? Bấm [E] chọn môn cùng tôi ngay!' },
-        { id: 'khoi-chuyen-sinh', name: 'Khôi Chuyển Sinh', x: 648, y: 456, role: 'Cổng Thế giới Song song', greeting: 'Cánh cổng Sân Boss AI đang mở sáng rực bên phải! Sẵn sàng bước vào trận thử thách chưa?' },
+        { id: 'thay-kien-toan', name: 'Thầy Kiên Toán', x: 748, y: 274, role: 'Bạn học Toán', greeting: 'Trước khi vào Cổng Boss, hãy gửi bài toán em đang vướng hoặc bấm Đấu Boss ngay!' },
+        { id: 'gia-huy', name: 'Gia Huy', x: 646, y: 394, role: 'Dẫn đường Cổng Boss', greeting: 'Bước vào vòng sáng cổng phía phải để đấu Boss và nhận Xu Cafe!' },
+        { id: 'ms-vy-anh', name: 'Ms. Vy Anh', x: 554, y: 198, role: 'Bạn học Tiếng Anh', greeting: 'Soi kỹ thì động từ, từ khóa câu điều kiện và collocation để đánh gục Boss Tiếng Anh nhé!' },
+        { id: 'coach-an-dgnl', name: 'Coach An ĐGNL', x: 476, y: 204, role: 'Bạn học GDCD & ĐGNL', greeting: 'Cần luyện phản xạ ĐGNL hay hỏi nhanh câu GDCD? Bấm [E] chọn môn cùng tôi ngay!' },
+        { id: 'khoi-chuyen-sinh', name: 'Khôi Chuyển Sinh', x: 648, y: 456, role: 'Cổng Thế giới Song song', greeting: 'Cánh cổng Sân Boss đang mở sáng rực bên phải! Sẵn sàng thử sức chưa?' },
       ],
       portals: [
         { x: 266, y: 170, w: 64, h: 36, toMap: 'solo-study-room', label: 'Phòng Solo' },
         { x: 654, y: 186, w: 50, h: 40, toMap: 'group-study-room', label: 'Phòng Nhóm' },
-        { x: 786, y: 414, w: 56, h: 48, toMap: 'boss-arena', label: 'Sân Boss AI' },
+        { x: 786, y: 414, w: 56, h: 48, toMap: 'boss-arena', label: 'Sân Boss' },
       ],
     },
     'solo-study-room': {
@@ -356,7 +356,7 @@
       ],
       npcs: [
         { id: 'anh-khoa-it', name: 'Anh Khoa IT', x: 280, y: 325, role: 'Cố vấn Tin học & Logic', greeting: 'Team đang chờ bạn đấy! Mở Phòng học để tạo hoặc nhập mã mời phòng bạn bè nhé.' },
-        { id: 'anh-hai-ly', name: 'Anh Hải Lý', x: 682, y: 256, role: 'Cố vấn Vật Lý THPT', greeting: 'Cần ôn dao động, điện xoay chiều hay công thức Lý? Gõ ngay câu hỏi hoặc đấu Boss Lý AI!' },
+        { id: 'anh-hai-ly', name: 'Anh Hải Lý', x: 682, y: 256, role: 'Bạn học Vật Lý', greeting: 'Cần ôn dao động, điện xoay chiều hay công thức Lý? Gửi ngay câu hỏi hoặc đấu Boss Lý!' },
         { id: 'bac-minh-su', name: 'Bác Minh Sử', x: 690, y: 320, role: 'Cố vấn Lịch Sử THPT', greeting: 'Nhớ gắn mỗi chiến dịch vào đúng mốc năm và ý nghĩa lịch sử cốt lõi nhé cháu!' },
         { id: 'co-ha-dia', name: 'Cô Hà Địa', x: 486, y: 444, role: 'Cố vấn Địa Lý THPT', greeting: 'Soi kỹ Atlat và đặc trưng gió mùa từng vùng kinh tế trọng điểm để ghi điểm tuyệt đối nhé!' },
       ],
@@ -382,7 +382,7 @@
       ],
       seats: [],
       npcs: [
-        { id: 'boss-dao-ham', name: 'Boss Tri Thức AI', x: 480, y: 244, role: 'Boss Sinh Câu Hỏi AI', greeting: 'Ta triệu hồi câu hỏi theo môn bạn chọn! Thắng ta để nhận Xu & Danh hiệu.' },
+        { id: 'boss-dao-ham', name: 'Boss Tri Thức', x: 480, y: 244, role: 'Boss Môn Học', greeting: 'Ta triệu hồi câu hỏi theo môn bạn chọn! Thắng ta để nhận Xu & Danh hiệu.' },
         { id: 'thay-kien-toan', name: 'Thầy Kiên (Trọng tài)', x: 298, y: 290, role: 'Cố vấn Sân Đấu', greeting: 'Đừng quên dùng Cold Brew / Matcha trong Cửa hàng để tăng sát thương Boss!' },
         { id: 'bao-thach-thuc', name: 'Bảo Thách Thức', x: 644, y: 290, role: 'Trọng tài Đấu Nhanh', greeting: 'Né vùng nguy hiểm đỏ để tích +5 ATK phản công! Bấm Đấu Nhanh hoặc Đổi Boss bất cứ lúc nào!' },
       ],
@@ -399,9 +399,9 @@
     { id: 'soda-viet-quat', category: 'order', name: 'Soda Việt Quất', buy: 10, kind: 'heal', power: 26, desc: 'Sảng khoái tập trung: hồi +26 HP cho bạn' },
     { id: 'banh-mi-cafe', category: 'order', name: 'Bánh Mì Kẹp Giòn', buy: 11, kind: 'heal', power: 30, desc: 'Chắc bụng học sâu: hồi +30 HP phiên sáng' },
     { id: 'tiramisu-cup', category: 'order', name: 'Tiramisu Cacao', buy: 12, kind: 'atk', power: 18, desc: 'Ngọt dịu tỉnh táo: +18 sát thương trả lời Boss' },
-    { id: 'combo-morning-tray', category: 'order', name: 'Combo Bàn Sáng', buy: 20, kind: 'atk', power: 28, desc: 'Khay Cà phê & Croissant: +28 sát thương Boss AI' },
+    { id: 'combo-morning-tray', category: 'order', name: 'Combo Bàn Sáng', buy: 20, kind: 'atk', power: 28, desc: 'Khay Cà phê & Croissant: +28 sát thương đánh Boss' },
     { id: 'battle-cold-brew', category: 'arena', name: 'Cold Brew Tỉnh Táo', buy: 12, kind: 'atk', power: 20, desc: '+20 sát thương mỗi đòn đúng khi đánh Boss' },
-    { id: 'battle-matcha', category: 'arena', name: 'Matcha Tập Trung', buy: 10, kind: 'heal', power: 30, desc: 'Hồi +30 HP cho bạn giữa trận Boss AI' },
+    { id: 'battle-matcha', category: 'arena', name: 'Matcha Tập Trung', buy: 10, kind: 'heal', power: 30, desc: 'Hồi +30 HP cho bạn giữa trận đánh Boss' },
     { id: 'golden-fountain-pen', category: 'arena', name: 'Bút Máy Hoàng Kim', buy: 18, kind: 'coin', power: 10, desc: 'Thưởng thêm +10 Xu Cafe khi hạ Boss' },
     { id: 'streak-shield', category: 'arena', name: 'Khiên Giữ Chuỗi', buy: 16, kind: 'heal', power: 50, desc: 'Bảo toàn +50 HP & chặn phản đòn Boss' },
     { id: 'study-candle', category: 'arena', name: 'Nến Học Đêm', buy: 8, kind: 'atk', power: 12, desc: '+12 sát thương trí tuệ ở Phòng Solo / Boss' },
@@ -440,7 +440,7 @@
       { id: 'c1', title: `Chương 1: Khởi Động Sảnh Cafe (${grade})`, desc: `Chào ${heroCall}! Ghé Minh Barista [E] hoặc chuẩn bị đồ uống cho ca ôn ${subjs}.`, rewardCoins: 15 },
       { id: 'c2', title: `Chương 2: Block Tập Trung ${subjs}`, desc: `Vào Phòng Solo, ngồi ghế [F] và bắt đầu 1 phiên học ${subjs} ${grade}${goalHint}.`, rewardCoins: 20 },
       { id: 'c3', title: `Chương 3: Phòng Học Nhóm (${grade})`, desc: `Mở Hub Phòng học hoặc vào Phòng Nhóm ôn ${subjs} cùng bạn bè và xem BXH Tuần.`, rewardCoins: 20 },
-      { id: 'c4', title: `Chương 4: Boss Tri Thức ${subjs}`, desc: `Sang Sân Đấu Boss và hạ Boss bằng câu hỏi AI chuẩn trình độ ${grade}.`, rewardCoins: 30 },
+      { id: 'c4', title: `Chương 4: Boss Tri Thức ${subjs}`, desc: `Sang Sân Đấu Boss và hạ Boss bằng câu hỏi môn ${subjs} ${grade}.`, rewardCoins: 30 },
     ];
   }
 
@@ -503,9 +503,9 @@
       ],
     },
     TIN_HOC: {
-      mentor: { id: 'anh-khoa-it', name: 'Anh Khoa IT', role: 'Trọng tài Tin Học & AI', greeting: 'Phân tích độ phức tạp O(log n), cấu trúc HTML/CSS và khóa ngoại SQL trước khi Gửi!' },
+      mentor: { id: 'anh-khoa-it', name: 'Anh Khoa IT', role: 'Trọng tài Tin Học', greeting: 'Phân tích độ phức tạp O(log n), cấu trúc HTML/CSS và khóa ngoại SQL trước khi gửi!' },
       bosses: [
-        { bossSpriteId: 'anh-khoa-it', bossName: 'Kiến Trúc Sư Thuật Toán & AI', skill: 'Tường Lửa Đệ Quy O(n log n)', tip: 'Tính log2(N) cho Tìm kiếm nhị phân và kiểm tra điều kiện JOIN SQL.' },
+        { bossSpriteId: 'anh-khoa-it', bossName: 'Kiến Trúc Sư Thuật Toán', skill: 'Tường Lửa Đệ Quy', tip: 'Tính log2(N) cho Tìm kiếm nhị phân và kiểm tra điều kiện JOIN SQL.' },
       ],
     },
     GDCD: {
@@ -636,7 +636,7 @@
     const xVal = b;
     const rhs = a * xVal + 3;
     return {
-      prompt: `[Toán AI] Tìm nghiệm x của phương trình bậc nhất ${a}x + 3 = ${rhs} (hoặc cực trị f'(x) = ${a}x - ${a * xVal} = 0):`,
+      prompt: `Tìm nghiệm x của phương trình bậc nhất ${a}x + 3 = ${rhs} (hoặc cực trị f'(x) = ${a}x - ${a * xVal} = 0):`,
       options: [`x = ${xVal}`, `x = ${xVal + 2}`, `x = ${Math.max(0, xVal - 1)}`],
       accepted: [String(xVal), `x=${xVal}`, `x = ${xVal}`],
       correctIdx: 0,
@@ -664,7 +664,7 @@
         ],
         'thay-kien-toan': [
           'Toán 10–12 hay mất điểm vì quên ĐKXĐ (mẫu khác 0, biểu thức trong căn >= 0). Hãy kiểm tra trước khi biến đổi!',
-          'Thử bước vào Cổng Sáng sang Sân Đấu Boss rồi bấm "Tạo câu Boss AI" môn Toán cùng thầy nhé.',
+          'Thử bước vào Cổng Sáng sang Sân Đấu Boss rồi bấm "Đổi câu khác" môn Toán cùng thầy nhé.',
         ],
         'ong-hoa-ngu-van': [
           'Nghị luận văn học hay nằm ở dẫn chứng nguyên văn ngắn mà đắt. Trò đừng kể lể tóm tắt lại cốt truyện!',
@@ -688,8 +688,8 @@
       return arr[idx];
     }
 
-    // Khi chưa đăng nhập hoặc mất kết nối tới backend AI, thông báo trung thực thay vì giả câu trả lời AI lệch chủ đề!
-    return `[Chưa kết nối Gemini AI] Vui lòng Đăng nhập ở góc trên (hoặc kiểm tra kết nối máy chủ api.ieltsoasis.site) để ${npc.name} trả lời trực tiếp câu hỏi "${userQuestion.slice(0, 48)}" bằng AI thật!`;
+    // Khi chưa đăng nhập hoặc mất kết nối, thông báo tự nhiên cho học sinh
+    return `Bạn hãy đăng nhập để hỏi trực tiếp ${npc.name} về "${userQuestion.slice(0, 48)}" nhé!`;
   }
 
   // Asset Cache Manager
@@ -1150,7 +1150,7 @@
         if (!state.timerRunning) document.getElementById('btn-timer-toggle')?.click();
       });
     } else if (npc.id === 'khoi-chuyen-sinh') {
-      addAct('Bước vào Sân Boss AI', 'btn--sunrise', () => {
+      addAct('Bước vào Sân Boss', 'btn--sunrise', () => {
         document.getElementById('vietsub-box')?.classList.add('hidden');
         switchMap('boss-arena');
       });
@@ -1179,7 +1179,7 @@
         TIN_HOC: 'Tin học',
       };
       const subjVi = subjLabelMap[subj] || subj;
-      addAct(`Đấu Boss AI (${subjVi})`, 'btn--sunrise', () => {
+      addAct(`Đấu Boss (${subjVi})`, 'btn--sunrise', () => {
         const bSel = document.getElementById('boss-subject-select');
         if (bSel) bSel.value = subj;
         document.getElementById('vietsub-box')?.classList.add('hidden');
@@ -1192,7 +1192,7 @@
         pushToast(`Đã chọn môn ${subjVi} cho bộ đếm giờ học!`);
       });
     } else if (npc.id.startsWith('boss-')) {
-      addAct('Chiến Đấu Boss AI', 'btn--sunrise', () => startBossMode());
+      addAct('Chiến Đấu Boss', 'btn--sunrise', () => startBossMode());
       addAct('Mở Cửa hàng Buff', 'btn--outline', () => {
         renderShop();
         document.getElementById('shop-dialog')?.showModal();
@@ -1327,17 +1327,17 @@
   }
 
   const SOLO_MENTOR_BY_SUBJECT = {
-    TOAN: { id: 'thay-kien-toan', name: 'Thầy Kiên Toán', role: 'Cố vấn Toán THPT', greeting: 'Phòng yên tĩnh rồi! Thầy phụ trách đồng hành môn Toán cùng em trong phiên này.' },
-    VAT_LY: { id: 'anh-hai-ly', name: 'Anh Hải Lý', role: 'Cố vấn Vật lí THPT', greeting: 'Đặt đồng hồ xong chưa? Vướng công thức Lý hay dao động/điện cứ gọi anh.' },
-    VAT_LI: { id: 'anh-hai-ly', name: 'Anh Hải Lý', role: 'Cố vấn Vật lí THPT', greeting: 'Đặt đồng hồ xong chưa? Vướng công thức Lý hay dao động/điện cứ gọi anh.' },
-    HOA_HOC: { id: 'chi-trang-hoa', name: 'Chị Trang Hóa', role: 'Cố vấn Hóa học THPT', greeting: 'Chào em! Phiên này mình chỉ tập trung Hóa học — cần cân bằng phương trình cứ hỏi chị nhé.' },
-    SINH_HOC: { id: 'anh-nam-sinh', name: 'Anh Nam Sinh', role: 'Cố vấn Sinh học THPT', greeting: 'Anh ở đây hỗ trợ riêng môn Sinh học — cứ bình tĩnh giải trọn đề.' },
-    NGU_VAN: { id: 'ong-hoa-ngu-van', name: 'Ông Hòa Văn', role: 'Cố vấn Ngữ văn THPT', greeting: 'Chậm một nhịp đọc kỹ ngữ liệu Ngữ văn nhé, cần gợi ý dàn ý cứ hỏi ta.' },
-    LICH_SU: { id: 'bac-minh-su', name: 'Bác Minh Sử', role: 'Cố vấn Lịch sử THPT', greeting: 'Gắn từng mốc sự kiện thật chắc, cần rà lại bối cảnh Lịch sử thì gọi bác.' },
-    DIA_LY: { id: 'co-ha-dia', name: 'Cô Hà Địa', role: 'Cố vấn Địa lí THPT', greeting: 'Soi kỹ Atlat và bảng số liệu Địa lí nhé, cô hỗ trợ ngay tại đây.' },
-    TIN_HOC: { id: 'anh-khoa-it', name: 'Anh Khoa IT', role: 'Cố vấn Tin học THPT', greeting: 'Cần rà thuật toán hay SQL/Python cứ hỏi anh trực tiếp trong phòng Solo này.' },
-    TIENG_ANH: { id: 'ms-vy-anh', name: 'Ms. Vy Anh', role: 'Cố vấn Tiếng Anh THPT', greeting: 'Focus strictly on English today — hỏi chị bất kỳ câu ngữ pháp hoặc đọc hiểu nào!' },
-    GDCD: { id: 'coach-an-dgnl', name: 'Coach An ĐGNL', role: 'Cố vấn GDKT & PL', greeting: 'Ôn GDKT&PL / ĐGNL trọn phiên thật tập trung nhé!' },
+    TOAN: { id: 'thay-kien-toan', name: 'Thầy Kiên Toán', role: 'Bạn học Toán', greeting: 'Phòng yên tĩnh rồi! Thầy phụ trách đồng hành môn Toán cùng em trong phiên này.' },
+    VAT_LY: { id: 'anh-hai-ly', name: 'Anh Hải Lý', role: 'Bạn học Vật lí', greeting: 'Đặt đồng hồ xong chưa? Vướng công thức Lý hay dao động/điện cứ gọi anh.' },
+    VAT_LI: { id: 'anh-hai-ly', name: 'Anh Hải Lý', role: 'Bạn học Vật lí', greeting: 'Đặt đồng hồ xong chưa? Vướng công thức Lý hay dao động/điện cứ gọi anh.' },
+    HOA_HOC: { id: 'chi-trang-hoa', name: 'Chị Trang Hóa', role: 'Bạn học Hóa học', greeting: 'Chào em! Phiên này mình chỉ tập trung Hóa học — cần cân bằng phương trình cứ hỏi chị nhé.' },
+    SINH_HOC: { id: 'anh-nam-sinh', name: 'Anh Nam Sinh', role: 'Bạn học Sinh học', greeting: 'Anh ở đây hỗ trợ riêng môn Sinh học — cứ bình tĩnh giải trọn đề.' },
+    NGU_VAN: { id: 'ong-hoa-ngu-van', name: 'Ông Hòa Văn', role: 'Bạn học Ngữ văn', greeting: 'Chậm một nhịp đọc kỹ ngữ liệu Ngữ văn nhé, cần gợi ý dàn ý cứ hỏi ta.' },
+    LICH_SU: { id: 'bac-minh-su', name: 'Bác Minh Sử', role: 'Bạn học Lịch sử', greeting: 'Gắn từng mốc sự kiện thật chắc, cần rà lại bối cảnh Lịch sử thì gọi bác.' },
+    DIA_LY: { id: 'co-ha-dia', name: 'Cô Hà Địa', role: 'Bạn học Địa lí', greeting: 'Soi kỹ Atlat và bảng số liệu Địa lí nhé, cô hỗ trợ ngay tại đây.' },
+    TIN_HOC: { id: 'anh-khoa-it', name: 'Anh Khoa IT', role: 'Bạn học Tin học', greeting: 'Cần rà thuật toán hay SQL/Python cứ hỏi anh trực tiếp trong phòng Solo này.' },
+    TIENG_ANH: { id: 'ms-vy-anh', name: 'Ms. Vy Anh', role: 'Bạn học Tiếng Anh', greeting: 'Focus strictly on English today — hỏi chị bất kỳ câu ngữ pháp hoặc đọc hiểu nào!' },
+    GDCD: { id: 'coach-an-dgnl', name: 'Coach An ĐGNL', role: 'Bạn học GDKT & PL', greeting: 'Ôn GDKT&PL / ĐGNL trọn phiên thật tập trung nhé!' },
   };
 
   function syncSoloRoomSubjectNpc() {
@@ -1429,7 +1429,7 @@
             const passagePrefix = mcqItem.contextPassageVi ? `${mcqItem.contextPassageVi}\n` : '';
             const solSteps = Array.isArray(mcqItem.solution?.stepByStepVi) ? mcqItem.solution.stepByStepVi : [];
             qObj = {
-              prompt: `[${data.aiGenerated ? 'Gemini AI Live' : 'QĐ 764 Chuẩn'} · Tuần ${data.schoolWeek || 14} · ${mcqItem.topicTitleVi || subj}] ${passagePrefix}${mcqItem.stem}`,
+              prompt: `[${mcqItem.topicTitleVi || subj}] ${passagePrefix}${mcqItem.stem}`,
               options: mcqItem.options.slice(0, 4),
               accepted: [String(mcqItem.options[cIdx] || '').trim().toLowerCase()],
               correctIdx: cIdx,
@@ -2786,7 +2786,7 @@
     const subj = document.getElementById('entry-subject-select')?.value || state.studySubject || 'TOAN';
     replyEl.classList.remove('hidden');
     if (!state.auth || !state.auth.idToken) {
-      replyEl.textContent = 'Vui lòng Đăng nhập tài khoản (Google 1 chạm hoặc Email) trước khi hỏi Cố vấn Gemini AI trực tuyến.';
+      replyEl.textContent = 'Bạn hãy đăng nhập trước khi hỏi bạn học nhé!';
       dialog?.showModal();
       initGoogleSignInOnModal();
       return;
@@ -2812,13 +2812,12 @@
       if (res.ok) {
         const data = await res.json();
         const line = data.replyTextVi || (Array.isArray(data.vietsubLines) ? data.vietsubLines.join(' ') : '');
-        const aiTag = data.isFallback ? '[Dự phòng]' : `[Gemini AI · ${data.modelVersion || 'live'}]`;
-        replyEl.textContent = `${npcStub.name} ${aiTag}: ${[line, data.followUpHintVi].filter(Boolean).join(' ')}`;
+        replyEl.textContent = `${npcStub.name}: ${[line, data.followUpHintVi].filter(Boolean).join(' ')}`;
         return;
       }
-      replyEl.textContent = `Máy chủ AI trả lỗi HTTP ${res.status} — vui lòng đăng nhập lại hoặc thử lại sau ít giây.`;
+      replyEl.textContent = 'Mạng hơi chập chờn hoặc hết phiên đăng nhập, bạn thử lại nhé!';
     } catch (_) {
-      replyEl.textContent = 'Chưa kết nối được tới máy chủ FastAPI (api.ieltsoasis.site / localhost:8000) để gọi Gemini AI.';
+      replyEl.textContent = 'Mạng hơi chập chờn, bạn kiểm tra kết nối rồi thử lại nhé!';
     }
   });
   document.getElementById('room-entry-form')?.addEventListener('submit', async (e) => {
@@ -3028,7 +3027,7 @@
         pushToast(d?.error?.message || 'Không thể vào phòng học này.');
       }
     } catch (_) {
-      pushToast('Lỗi kết nối khi tham gia phòng.');
+      pushToast('Mạng hơi chập chờn, thử lại nhé!');
     }
   }
 
@@ -3071,7 +3070,7 @@
         pushToast(data?.error?.message || 'Không tạo được phòng học.');
       }
     } catch (_) {
-      pushToast('Lỗi mạng khi tạo phòng.');
+      pushToast('Mạng hơi chập chờn, thử lại nhé!');
     }
   });
 
@@ -3093,7 +3092,7 @@
           return;
         }
       }
-      pushToast(`Không tìm thấy phòng công khai có mã "${code}".`);
+      pushToast(`Phòng "${code}" đã đóng hoặc không tồn tại.`);
     } catch (_) {}
   });
 
@@ -3147,13 +3146,13 @@
     if (!state.auth || !state.auth.idToken) {
       showVietsub(
         state.activeNpc.name,
-        'Bạn hãy bấm Đăng nhập (Google 1 chạm hoặc Email) để trò chuyện trực tiếp với Gemini AI nhé!'
+        'Bạn hãy đăng nhập để trò chuyện trực tiếp cùng bạn học nhé!'
       );
       dialog?.showModal();
       initGoogleSignInOnModal();
       return;
     }
-    showVietsub(state.activeNpc.name, `Đang gọi Gemini AI môn ${SUBJECT_LABELS_VI[askSubject] || askSubject}...`);
+    showVietsub(state.activeNpc.name, `Đang suy nghĩ câu ${SUBJECT_LABELS_VI[askSubject] || askSubject}...`);
     try {
       const res = await fetchWithAuth('/v1/cafe/npc/ask', {
         method: 'POST',
@@ -3181,21 +3180,17 @@
           { role: 'assistant', contentVi: (line || reply).slice(0, 390) }
         );
         npcHistories[npcId] = hist.slice(-6);
-        const personaTag = data.personaArchetypeLabelVi ? ` [${data.personaArchetypeLabelVi}]` : '';
-        const speakerLabel = data.isFallback
-          ? `${state.activeNpc.name}${personaTag} (Dự phòng)`
-          : `${state.activeNpc.name}${personaTag} · Gemini AI`;
-        showVietsub(speakerLabel, reply);
+        showVietsub(state.activeNpc.name, reply);
         return;
       }
       showVietsub(
         state.activeNpc.name,
-        `Máy chủ AI trả mã HTTP ${res.status}. Vui lòng kiểm tra phiên đăng nhập hoặc thử lại sau ít giây.`
+        'Mạng hơi chập chờn hoặc phiên đăng nhập vừa hết, bạn thử lại nhé!'
       );
     } catch (_) {
       showVietsub(
         state.activeNpc.name,
-        'Không kết nối được tới máy chủ FastAPI để gọi Gemini AI. Hãy kiểm tra backend hoặc mạng internet.'
+        'Mạng hơi chập chờn, kiểm tra kết nối rồi thử lại nhé!'
       );
     }
   });
@@ -3590,7 +3585,7 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       const rooms = Array.isArray(data.rooms) ? data.rooms : [];
-      if (hintEl) hintEl.textContent = `Đã đồng bộ ${rooms.length} phòng công khai từ máy chủ App.`;
+      if (hintEl) hintEl.textContent = `Hiện có ${rooms.length} phòng công khai đang mở.`;
       if (listEl) {
         listEl.replaceChildren();
         if (rooms.length === 0) {
@@ -3612,7 +3607,7 @@
         }
       }
     } catch (_) {
-      if (hintEl) hintEl.textContent = 'Không tải được danh sách phòng từ máy chủ lúc này.';
+      if (hintEl) hintEl.textContent = 'Mạng hơi chập chờn, chưa tải được danh sách phòng.';
     }
   }
 
@@ -3847,7 +3842,7 @@
         pushToast(`Chào mừng ${body.alias || body.email}! Hãy chọn Lớp & Môn học của bạn.`);
         openOnboardingWizard(body);
       } else {
-        pushToast(`Chào mừng ${body.alias || body.email}! Đã bật NPC AI & đồng bộ hồ sơ.`);
+        pushToast(`Chào mừng ${body.alias || body.email}! Hồ sơ đã sẵn sàng.`);
       }
     } catch (_) {
       errEl.textContent = 'Không kết nối được máy chủ MindClock.';

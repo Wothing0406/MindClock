@@ -224,7 +224,7 @@ class GeminiService:
         if not self._settings.has_gemini_key:
             raise GeminiServiceError(
                 code='GEMINI_KEY_MISSING',
-                message_vi='Chưa cấu hình GEMINI_API_KEY ở backend.',
+                message_vi='Tính năng trợ giúp đang tạm bảo trì, bạn thử lại sau nhé!',
                 status_code=503,
                 retryable=False,
             )
@@ -240,14 +240,14 @@ class GeminiService:
         except httpx.TimeoutException as exc:
             raise GeminiServiceError(
                 code='AI_TIMEOUT',
-                message_vi='Máy chủ Gemini phản hồi quá thời hạn.',
+                message_vi='Mạng hơi chập chờn, thử lại nhé!',
                 status_code=504,
                 retryable=True,
             ) from exc
         except httpx.HTTPError as exc:
             raise GeminiServiceError(
                 code='AI_UPSTREAM_UNAVAILABLE',
-                message_vi='Không kết nối được tới máy chủ Gemini.',
+                message_vi='Kết nối đang gián đoạn, bạn kiểm tra mạng rồi thử lại nhé!',
                 status_code=503,
                 retryable=True,
             ) from exc
@@ -255,14 +255,14 @@ class GeminiService:
         if response.status_code == 429:
             raise GeminiServiceError(
                 code='RATE_LIMITED',
-                message_vi='Gemini đang giới hạn lượt gọi (429). Vui lòng thử lại sau.',
+                message_vi='Bạn thao tác hơi nhanh rồi, chờ vài giây rồi thử lại nhé!',
                 status_code=429,
                 retryable=True,
             )
         if response.status_code >= 400:
             raise GeminiServiceError(
                 code='AI_UPSTREAM_ERROR',
-                message_vi=f'Gemini API trả mã lỗi HTTP {response.status_code}.',
+                message_vi='Hệ thống đang bận một chút, bạn thử lại sau nhé!',
                 status_code=502 if response.status_code >= 500 else 503,
                 retryable=response.status_code >= 500,
             )
@@ -949,7 +949,7 @@ class GeminiService:
         except Exception:
             return (
                 'uncertain',
-                'Hệ thống AI đang bận, chưa thể chấm câu tự luận lúc này.',
+                'Chưa chấm được câu này lúc này, bạn thử gửi lại nhé!',
                 None,
             )
 

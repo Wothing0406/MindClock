@@ -1044,7 +1044,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
         _pvpFinished = true;
         final bool alphaWon = _alphaScore >= _omegaScore;
         _pvpRewardSummaryVi = alphaWon
-            ? 'ĐỘI ĐỎ · ALPHA CHIẾN THẮNG ($_alphaScore vs $_omegaScore điểm)! Chia thưởng: +55 EXP · +32 Xu · Vật phẩm [Trà Đào Hồi Sức 16-Bit]!'
+            ? 'ĐỘI ĐỎ · ALPHA CHIẾN THẮNG ($_alphaScore vs $_omegaScore điểm)! Chia thưởng: +55 EXP · +32 Xu · Vật phẩm [Trà Đào Hồi Sức]!'
             : 'ĐỘI XANH · OMEGA THẮNG ($_omegaScore vs $_alphaScore điểm)! Thưởng nỗ lực: +25 EXP · +16 Xu!';
       } else {
         _pvpQuestionIdx += 1;
@@ -1380,7 +1380,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
               child: Text(
                 curQ.scopeBadgeVi.isNotEmpty
                     ? curQ.scopeBadgeVi
-                    : '${boss.subjectNameVi} 12 • Mức: Vận dụng',
+                    : '${boss.subjectNameVi} 12',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -1391,7 +1391,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
               ),
             ),
             Text(
-              'Câu #${_raidQuestionCount + 1} · Còn ${_bossPool.remainingUnaskedCount} câu chưa hỏi${curQ.isAiGenerated ? " · Gemini AI" : ""}',
+              'Câu #${_raidQuestionCount + 1} · Còn ${_bossPool.remainingUnaskedCount} câu chưa hỏi',
               style: const TextStyle(
                 color: CafeStudyPalette.hudTextMuted,
                 fontSize: 11,
@@ -1770,7 +1770,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
           child: Text(
             curQ.scopeBadgeVi.isNotEmpty
                 ? curQ.scopeBadgeVi
-                : '${boss.subjectNameVi} 12 • Mức: Vận dụng',
+                : '${boss.subjectNameVi} 12',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -1838,7 +1838,7 @@ class _CafeRpgBattleAndTeamPvpDialogState
               _questionOpenedAt = DateTime.now();
             }),
             child: Text(
-              'Khai Cuộc Đấu $_pvpFormat · Chung Bộ Đề QĐ 764',
+              'Khai Cuộc Đấu $_pvpFormat · Cùng 1 bộ đề',
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           )

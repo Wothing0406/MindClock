@@ -34,7 +34,7 @@ class StudyFocusViewModel extends ChangeNotifier {
         snapshot.remoteSessionId == null) {
       throw const PersonalApiException(
           code: 'VOICE_NOT_READY',
-          messageVi: 'Phiên học chưa sẵn sàng phát giọng AI.');
+          messageVi: 'Phiên học chưa sẵn sàng phát giọng nói.');
     }
     return (gateway as StudyReplyVoiceSource)
         .synthesizeReply(sessionId: snapshot.remoteSessionId!, text: text);
@@ -562,7 +562,7 @@ class StudyFocusViewModel extends ChangeNotifier {
     if (!_isAuthenticated) {
       _aiStatus = StudyAiRequestStatus.authExpired;
       _aiErrorVi =
-          'Đăng nhập để trò chuyện với AI. Bạn vẫn giữ câu hỏi vừa nhập và học bình thường.';
+          'Đăng nhập để trò chuyện thêm nhé! Bạn vẫn giữ câu hỏi vừa nhập và học bình thường.';
       notifyListeners();
       return false;
     }
@@ -571,7 +571,7 @@ class StudyFocusViewModel extends ChangeNotifier {
     if (gateway == null) {
       _aiStatus = StudyAiRequestStatus.offline;
       _aiErrorVi =
-          'Chưa kết nối được trợ lý AI lúc này. ${StudyHelpResponse.offlineFallbackMessageVi}';
+          'Mạng hơi chập chờn nên chưa gửi được câu hỏi. ${StudyHelpResponse.offlineFallbackMessageVi}';
       notifyListeners();
       return false;
     }
@@ -648,7 +648,7 @@ class StudyFocusViewModel extends ChangeNotifier {
       if (_ownerScopeKey != scopeAtStart) return false;
       _aiStatus = StudyAiRequestStatus.error;
       _aiErrorVi =
-          'Không gọi được AI lúc này. ${StudyHelpResponse.offlineFallbackMessageVi}';
+          'Mạng hơi chập chờn, thử lại nhé! ${StudyHelpResponse.offlineFallbackMessageVi}';
       notifyListeners();
       return false;
     }
@@ -670,16 +670,16 @@ class StudyFocusViewModel extends ChangeNotifier {
 
   String _formatAiErrorVi(PersonalApiException error) {
     if (error.httpStatus == 429) {
-      return 'Bạn đang hỏi hơi nhanh (vượt giới hạn lượt). Chờ một lát rồi bấm Thử lại.';
+      return 'Bạn đang hỏi hơi nhanh, chờ vài giây rồi bấm Thử lại nhé!';
     }
     if (error.isTimeout) {
-      return 'AI phản hồi hơi chậm. Câu hỏi của bạn vẫn được giữ nguyên để thử lại.';
+      return 'Mạng hơi chập chờn, câu hỏi vẫn được giữ nguyên để bạn thử lại nhé!';
     }
     if (error.isNetworkError) {
-      return 'Kết nối mạng không ổn định nên chưa hỏi được AI. ${StudyHelpResponse.offlineFallbackMessageVi}';
+      return 'Kết nối hơi yếu nên chưa gửi được câu hỏi. ${StudyHelpResponse.offlineFallbackMessageVi}';
     }
     if (error.isAuthExpired) {
-      return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại rồi bấm Thử lại.';
+      return 'Phiên đăng nhập đã hết hạn, bạn đăng nhập lại rồi bấm Thử lại nhé!';
     }
     return '${error.messageVi} (${StudyHelpResponse.offlineFallbackMessageVi})';
   }
@@ -694,7 +694,7 @@ class StudyFocusViewModel extends ChangeNotifier {
     final StudyAiGateway? gateway = _aiGateway;
     if (gateway == null) {
       _personalizedStatus = StudyAiRequestStatus.offline;
-      _personalizedErrorVi = 'Chưa kết nối được AI để tạo câu luyện.';
+      _personalizedErrorVi = 'Mạng hơi chập chờn, chưa tạo được câu luyện mới.';
       notifyListeners();
       return null;
     }
@@ -762,14 +762,14 @@ class StudyFocusViewModel extends ChangeNotifier {
     if (!_liveConsentGranted) {
       _liveTokenStatus = StudyAiRequestStatus.error;
       _liveTokenErrorVi =
-          'Bạn cần bật đồng ý dùng trợ lý giọng nói Gemini Live trước.';
+          'Bạn cần bật đồng ý dùng trợ lý giọng nói trước nhé.';
       notifyListeners();
       return null;
     }
     final StudyAiGateway? gateway = _aiGateway;
     if (gateway == null) {
       _liveTokenStatus = StudyAiRequestStatus.offline;
-      _liveTokenErrorVi = 'Chưa kết nối được trợ lý giọng nói AI.';
+      _liveTokenErrorVi = 'Chưa kết nối được trợ lý giọng nói lúc này.';
       notifyListeners();
       return null;
     }
@@ -818,7 +818,7 @@ class StudyFocusViewModel extends ChangeNotifier {
     } catch (_) {
       if (_ownerScopeKey != scopeAtStart) return null;
       _liveTokenStatus = StudyAiRequestStatus.error;
-      _liveTokenErrorVi = 'Không xin được phiên Gemini Live lúc này.';
+      _liveTokenErrorVi = 'Mạng hơi chập chờn, chưa mở được phòng thoại lúc này.';
       notifyListeners();
       return null;
     }

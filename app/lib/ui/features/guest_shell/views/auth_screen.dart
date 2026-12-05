@@ -221,7 +221,7 @@ class _AuthScreenState extends State<AuthScreen> {
               SizedBox(height: mc.space4),
               Text(
                 _isSignUp
-                    ? 'Đồng bộ kế hoạch học tập THPT, lưu kết quả làm bài sáng và kích hoạt trợ lý học tập AI.'
+                    ? 'Lưu kế hoạch học tập, kết quả bài sáng và đồng hành cùng MindClock mỗi ngày.'
                     : 'Đăng nhập để khôi phục lộ trình học, lịch sử câu hỏi và tiếp tục chuỗi ngày.',
                 style: mc.captionStyle,
               ),

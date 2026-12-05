@@ -989,7 +989,7 @@ def _build_verified_qd764_fallback_item(
                 'stepByStepVi': [
                     'Bước 1: Đổi nhiệt độ sang Kelvin: T₁ = 27 + 273 = 300 K; T₂ = 177 + 273 = 450 K.',
                     'Bước 2: Bình kín dung tích không đổi (đẳng tích): p₂ / p₁ = T₂ / T₁.',
-                    'Bước 3: Tính p₂ = 1,8 × (450 / 300) = 2,7 atm (3 ký tự, thỏa chuẩn ≤ 4 ký tự QĐ 764).',
+                    'Bước 3: Tính p₂ = 1,8 × (450 / 300) = 2,7 atm (hợp lệ tối đa 4 ký tự).',
                 ],
                 'commonMistakeVi': 'Lấy trực tiếp tỉ số độ Celsius 177/27 làm sai số vọt gấp 4 lần.',
                 'howToFixVi': 'Ghi T(K) = t(°C) + 273 ngay cạnh dữ kiện nhiệt độ trước khi bấm máy tính.',
@@ -1707,9 +1707,9 @@ def build_scope_badge_vi(
     topic_title_vi: str,
     difficulty_label_vi: str,
 ) -> str:
-    """Tạo badge ngắn gọn hiển thị phạm vi câu hỏi trên Header trận Đánh Boss.
+    """Tạo nhãn ngắn gọn hiển thị môn học và chủ đề trên Header trận Đánh Boss.
 
-    VD: `Hóa 12 • Chương Pin điện - Điện phân • Mức: Vận dụng`
+    VD: `Hóa 12 • Pin điện & Điện phân`
     """
     short_subj = (
         str(subject_label_vi or 'Toán')
@@ -1724,21 +1724,11 @@ def build_scope_badge_vi(
     )
     grade_num = '10' if '10' in str(grade) else ('11' if '11' in str(grade) else '12')
     raw_topic = re.sub(r'\s*\([^)]*\)', '', str(topic_title_vi or 'Trọng tâm GDPT 2018')).strip()
-    if len(raw_topic) > 40:
-        raw_topic = raw_topic[:37].rstrip(' ,·–-') + '...'
-    topic_part = (
-        raw_topic
-        if raw_topic.lower().startswith(('chương', 'chuyên đề', 'bài'))
-        else f'Chương {raw_topic}'
-    )
-    clean_diff = re.sub(r'\s*\([^)]*\)', '', str(difficulty_label_vi or 'Vận dụng')).strip()
-    diff_parts = [p.strip() for p in clean_diff.split('·') if p.strip()]
-    short_diff = diff_parts[-1] if diff_parts else 'Vận dụng'
-    for canon_d in ('Vận dụng cao', 'Vận dụng', 'Thông hiểu', 'Nhận biết'):
-        if canon_d.lower() in clean_diff.lower():
-            short_diff = canon_d
-            break
-    return f'{short_subj} {grade_num} • {topic_part} • Mức: {short_diff}'
+    raw_topic = re.sub(r'^Chương\s+(?![0-9IVX]+[:\s-])', '', raw_topic, flags=re.IGNORECASE).strip()
+    raw_topic = raw_topic.replace(' - ', ' & ')
+    if len(raw_topic) > 36:
+        raw_topic = raw_topic[:33].rstrip(' ,·–-') + '...'
+    return f'{short_subj} {grade_num} • {raw_topic}'
 
 
 def _call_gemini_batch_for_qd764_questions(
@@ -2016,7 +2006,7 @@ def generate_exam_or_practice_set(
             live_ai_count += 1
             gen_source = 'live_gemini'
             raw_item['sourceLabelVi'] = (
-                f'Gemini AI Thời Gian Thực ({used_model}) · Khuôn mẫu {bp_meta["blueprintId"]}'
+                f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
             )
             if str(raw_item.get('topicTitleVi') or '').strip():
                 pacing = {
@@ -2038,7 +2028,7 @@ def generate_exam_or_practice_set(
                 real_context_vi=pacing['realWorldContextVi'],
                 variant_slot=slot_idx,
             )
-            cand_fixed['sourceLabelVi'] = f'Kho Backup Khuôn Mẫu VNHSGE ({bp_meta["blueprintId"]})'
+            cand_fixed['sourceLabelVi'] = f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
             is_dup_fixed = False
             if user_id:
                 is_dup_fixed, _, _ = is_duplicate_in_user_history(
@@ -2118,7 +2108,7 @@ def generate_exam_or_practice_set(
                     variant_slot=slot_idx,
                 )
                 raw_item['sourceLabelVi'] = (
-                    f'Kho Backup Khuôn Mẫu VNHSGE ({bp_meta["blueprintId"]})'
+                    f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
                 )
 
         ok, reason = validate_qd764_question_payload(raw_item, subject_spec=subj_spec)
@@ -2160,10 +2150,10 @@ def generate_exam_or_practice_set(
             if existing is not None:
                 qid = f'{qid}_{uuid.uuid4().hex[:6]}'
             part_lbl_default = {
-                FORMAT_MULTIPLE_CHOICE: 'PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN',
-                FORMAT_TRUE_FALSE: 'PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)',
-                FORMAT_SHORT_ANSWER: 'PHẦN III — TRẮC NGHIỆM TRẢ LỜI NGẮN (QĐ 764)',
-            }.get(q_fmt, f'PHẦN {slot_idx + 1} · QĐ 764')
+                FORMAT_MULTIPLE_CHOICE: 'PHẦN I — TRẮC NGHIỆM 4 ĐÁP ÁN',
+                FORMAT_TRUE_FALSE: 'PHẦN II — ĐÚNG / SAI (4 Ý)',
+                FORMAT_SHORT_ANSWER: 'PHẦN III — TRẢ LỜI NGẮN',
+            }.get(q_fmt, f'PHẦN {slot_idx + 1}')
             base_doc: dict[str, Any] = {
                 'questionId': qid,
                 'subject': pacing['subject'],
@@ -2368,7 +2358,7 @@ def grade_handwritten_solution_with_vision(
         'visionUsed': False,
         'extractedAnswer': '',
         'observedStepsVi': [],
-        'firstIssueVi': 'AI Vision tạm thời không đọc được ảnh chụp — bạn có thể nhập đáp số trực tiếp bằng bàn phím.',
+        'firstIssueVi': 'Chưa đọc được rõ chữ trong ảnh — bạn chụp lại rõ hơn hoặc nhập thẳng đáp số nhé!',
         'modelVersion': 'vision-unavailable',
     }
 
@@ -2483,7 +2473,7 @@ def grade_and_explain_submission(
                 raw_ans = str(vision_feedback['extractedAnswer']).strip()
 
         student_display = (
-            f'{raw_ans} (Đọc từ ảnh viết tay AI Vision)'
+            f'{raw_ans} (Từ ảnh bài làm)'
             if vision_feedback and vision_feedback.get('visionUsed') and raw_ans
             else (raw_ans or '(Bỏ trống)')
         )
@@ -2504,9 +2494,9 @@ def grade_and_explain_submission(
         earned_points = max_points if is_correct else 0.0
         traps: dict[str, Any] = dict(sa_cfg.get('numericTrapsVi') or {})
         if is_correct:
-            where_went_wrong_vi = f'Đáp số {canonical} chính xác tuyệt đối và đúng chuẩn ≤ 4 ký tự QĐ 764.'
+            where_went_wrong_vi = f'Chính xác! Đáp số chuẩn là {canonical}.'
         elif vision_feedback and str(vision_feedback.get('firstIssueVi') or '').strip():
-            where_went_wrong_vi = f'[AI Vision chấm bài viết tay] {vision_feedback["firstIssueVi"]}'
+            where_went_wrong_vi = f'Gợi ý từ ảnh bài làm: {vision_feedback["firstIssueVi"]}'
         elif raw_ans in traps:
             where_went_wrong_vi = str(traps[raw_ans])
         elif norm_user in traps:

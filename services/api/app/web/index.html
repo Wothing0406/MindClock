@@ -261,7 +261,7 @@
               <span class="stat-chip" id="hud-coins">Xu Cafe: 20</span>
               <button type="button" id="btn-open-shop" class="btn btn--sm btn--sunrise">Menu Order</button>
               <button type="button" id="btn-open-rooms-hub" class="btn btn--sm btn--teal">Phòng học</button>
-              <button type="button" id="btn-boss-toggle" class="btn btn--sm btn--outline">Đấu Boss AI</button>
+              <button type="button" id="btn-boss-toggle" class="btn btn--sm btn--outline">Đấu Boss</button>
               <button type="button" id="btn-open-story" class="btn btn--sm btn--outline">Cốt truyện (1/4)</button>
               <button type="button" id="btn-open-leaderboard" class="btn btn--sm btn--outline">BXH Tuần</button>
               <button type="button" id="btn-cam-toggle" class="btn btn--sm btn--outline" aria-pressed="true">Cam RPG: Bật</button>
@@ -402,8 +402,8 @@
                 <p id="vietsub-line-2" class="vietsub-box__line"></p>
                 <div id="vietsub-roleplay-actions" class="vietsub-roleplay-actions"></div>
                 <form id="npc-ask-form" class="vietsub-box__form">
-                  <input id="npc-ask-input" type="text" maxlength="200" placeholder="Hỏi NPC về bài học, công thức hoặc cách qua màn..." />
-                  <button type="submit" class="btn btn--sm btn--primary">Hỏi AI (Enter)</button>
+                  <input id="npc-ask-input" type="text" maxlength="200" placeholder="Hỏi bài, công thức hoặc gợi ý..." />
+                  <button type="submit" class="btn btn--sm btn--primary">Gửi câu hỏi</button>
                 </form>
               </div>
 
@@ -415,26 +415,26 @@
                     <span id="boss-hp-text" class="boss-hp">HP Boss: 100 / 100 · Bạn: 100 HP</span>
                   </div>
                   <div class="boss-skills">
-                    <select id="boss-subject-select" class="field-select field-select--compact" aria-label="Chọn môn sinh câu Boss">
-                      <option value="TOAN">Toán AI</option>
-                      <option value="NGU_VAN">Ngữ Văn AI</option>
-                      <option value="TIENG_ANH">Tiếng Anh AI</option>
-                      <option value="VAT_LY">Vật Lý AI</option>
-                      <option value="HOA_HOC">Hóa Học AI</option>
-                      <option value="SINH_HOC">Sinh Học AI</option>
-                      <option value="LICH_SU">Lịch Sử AI</option>
-                      <option value="DIA_LY">Địa Lý AI</option>
-                      <option value="TIN_HOC">Tin Học AI</option>
-                      <option value="GDCD">GDCD AI</option>
+                    <select id="boss-subject-select" class="field-select field-select--compact" aria-label="Chọn môn đánh Boss">
+                      <option value="TOAN">Toán</option>
+                      <option value="NGU_VAN">Ngữ Văn</option>
+                      <option value="TIENG_ANH">Tiếng Anh</option>
+                      <option value="VAT_LY">Vật Lý</option>
+                      <option value="HOA_HOC">Hóa Học</option>
+                      <option value="SINH_HOC">Sinh Học</option>
+                      <option value="LICH_SU">Lịch Sử</option>
+                      <option value="DIA_LY">Địa Lý</option>
+                      <option value="TIN_HOC">Tin Học</option>
+                      <option value="GDCD">GDCD</option>
                     </select>
                     <select id="boss-difficulty-select" class="field-select field-select--compact" aria-label="Chọn độ khó đấu trí 1v1">
-                      <option value="0.8">Tập sự (0.8x)</option>
-                      <option value="1.0" selected>Chuẩn THPT (1.0x)</option>
-                      <option value="1.3">Cao Thủ (1.3x)</option>
-                      <option value="1.55">Thách Đấu (1.55x)</option>
+                      <option value="0.8">Cơ bản</option>
+                      <option value="1.0" selected>Vừa sức</option>
+                      <option value="1.3">Nâng cao</option>
+                      <option value="1.55">Thử thách</option>
                     </select>
                     <button type="button" id="btn-random-boss" class="btn btn--sm btn--outline">Đổi Boss</button>
-                    <button type="button" id="btn-boss-ai-regen" class="btn btn--sm btn--teal">Tạo câu Boss AI</button>
+                    <button type="button" id="btn-boss-ai-regen" class="btn btn--sm btn--teal">Đổi câu khác</button>
                     <button type="button" id="btn-skill-0" class="btn btn--sm btn--primary" aria-pressed="true">[1] Đánh thường (0 Qi)</button>
                     <button type="button" id="btn-skill-1" class="btn btn--sm btn--outline" aria-pressed="false">[2] Chiêu 1 (-1 Qi · +12 Giáp)</button>
                     <button type="button" id="btn-skill-2" class="btn btn--sm btn--sunrise" aria-pressed="false">[3] Tuyệt Kỹ (-2 Qi · 52 ST)</button>
@@ -445,8 +445,8 @@
                 <p id="boss-question-prompt" class="boss-question"></p>
                 <div id="boss-options" class="boss-options"></div>
                 <form id="boss-free-answer-form" class="vietsub-box__form">
-                  <input id="boss-free-input" type="text" maxlength="120" placeholder="Hoặc gõ trực tiếp đáp án câu AI (tự luận / số)..." />
-                  <button type="submit" class="btn btn--sm btn--sunrise">Nộp đòn AI</button>
+                  <input id="boss-free-input" type="text" maxlength="120" placeholder="Hoặc nhập đáp án của bạn..." />
+                  <button type="submit" class="btn btn--sm btn--sunrise">Gửi đáp án</button>
                 </form>
                 <p id="boss-feedback" class="boss-feedback"></p>
               </div>
@@ -725,7 +725,7 @@
           <article class="card platform-card">
             <span class="platform-badge platform-badge--ios">Trình duyệt Web · PC &amp; Mac</span>
             <h3>Quán Cafe Học Tập &amp; Luyện Đề</h3>
-            <p>Vào nhanh Quán Cafe 2D, đặt đồng hồ tập trung theo môn, hỏi cố vấn AI mọi môn THPT, lập phòng học nhóm &amp; đấu Boss trên màn hình lớn. (Không chạy báo thức nền khi tắt tab.)</p>
+            <p>Vào nhanh Quán Cafe 2D, đặt đồng hồ tập trung theo môn, hỏi bạn học gợi ý mọi môn THPT, lập phòng học nhóm &amp; đấu Boss trên màn hình lớn. (Không chạy báo thức nền khi tắt tab.)</p>
             <a class="btn btn--sm btn--outline" href="#play-cafe">Học ngay trên Web ↑</a>
           </article>
           <article class="card platform-card">
@@ -737,7 +737,7 @@
           <article class="card platform-card" id="ios-download">
             <span class="platform-badge platform-badge--ios">iPhone · iOS TestFlight</span>
             <h3>Đồng bộ trọn vẹn trên iPhone</h3>
-            <p>Đồng bộ chung tài khoản, lộ trình học theo lớp/môn, phòng nhóm &amp; Quán Cafe AI cùng Web và Android; nhắc lịch dậy &amp; ôn bài bằng thông báo ưu tiên iOS.</p>
+            <p>Đồng bộ chung tài khoản, lộ trình học theo lớp/môn, phòng nhóm &amp; Quán Cafe cùng Web và Android; nhắc lịch dậy &amp; ôn bài bằng thông báo ưu tiên iOS.</p>
             <a class="btn btn--sm btn--teal" href="/download#ios">Hướng dẫn cài iOS</a>
           </article>
         </div>
@@ -928,16 +928,16 @@
       <button type="submit" id="btn-entry-cancel" class="btn-icon" aria-label="Hủy vào phòng">✕</button>
     </form>
     <div class="entry-npc-card">
-      <img id="entry-npc-avatar" src="/cafe-assets/characters/linh-ban-hoc/talk-0.png" alt="Bạn học AI hướng dẫn" />
+      <img id="entry-npc-avatar" src="/cafe-assets/characters/linh-ban-hoc/talk-0.png" alt="Bạn học đồng hành" />
       <div>
         <strong id="entry-npc-name">Linh Bạn Học</strong>
-        <p id="entry-npc-prompt">Trước khi vào bàn học, cậu chốt môn, mục tiêu và chọn một chiếc Đồng hồ đặt trên bàn nhé — có thể hỏi mình trước khi bắt đầu!</p>
+        <p id="entry-npc-prompt">Trước khi vào bàn học, cậu chọn môn, thời lượng và mục tiêu cho buổi học nhé!</p>
       </div>
     </div>
 
     <div class="entry-chat-box">
       <div class="entry-chat-box__row">
-        <input id="entry-chat-input" type="text" maxlength="180" placeholder="Hỏi nhanh bạn học trước khi vào phòng (VD: Hôm nay nên ôn phần nào trước?)..." />
+        <input id="entry-chat-input" type="text" maxlength="180" placeholder="Hỏi nhanh trước khi vào phòng..." />
         <button type="button" id="btn-entry-chat-ask" class="btn btn--sm btn--teal">Hỏi trước</button>
       </div>
       <p id="entry-chat-reply" class="entry-chat-reply hidden" aria-live="polite"></p>
@@ -948,8 +948,8 @@
         <label class="field-col" style="flex:1;min-width:170px;">
           <span>Chế độ phòng</span>
           <select id="entry-room-mode" class="field-select">
-            <option value="solo-study-room">Phòng Solo (Tập trung 1 mình + AI)</option>
-            <option value="group-study-room">Phòng Nhóm (Cùng bạn bè · Mic/Cam tắt mặc định)</option>
+            <option value="solo-study-room">Phòng Solo (Tự học tập trung)</option>
+            <option value="group-study-room">Phòng Nhóm (Cùng bạn bè)</option>
           </select>
         </label>
         <label class="field-col" style="flex:1;min-width:140px;">
@@ -979,8 +979,8 @@
       </div>
 
       <label class="field-col">
-        <span>Mục tiêu buổi học hôm nay</span>
-        <input id="entry-goal-input" type="text" maxlength="100" value="Giải trọn 10 câu trọng tâm &amp; ghi công thức" placeholder="VD: Ôn công thức đạo hàm, làm 15 câu trắc nghiệm..." />
+        <span>Mục tiêu hôm nay</span>
+        <input id="entry-goal-input" type="text" maxlength="100" value="Làm xong 10 câu trọng tâm" placeholder="VD: Làm xong 10 câu Hóa, Ôn chương 2..." />
       </label>
 
       <div class="field-col">

@@ -535,7 +535,7 @@ class FirebaseAuthGateway
           throw AuthException(
             code: 'AUTH_INVALID_JSON_${res.statusCode}',
             messageVi:
-                'Phản hồi xác thực chưa đúng định dạng (HTTP ${res.statusCode}).',
+                'Mạng hơi chập chờn hoặc phản hồi chưa hợp lệ, thử lại nhé!',
           );
         }
       }
@@ -616,6 +616,6 @@ class FirebaseAuthGateway
     if (code.contains('TOO_MANY_ATTEMPTS')) {
       return 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.';
     }
-    return 'Không thể xác thực tài khoản lúc này ($code).';
+    return 'Chưa xác thực được tài khoản lúc này, bạn thử lại nhé!';
   }
 }

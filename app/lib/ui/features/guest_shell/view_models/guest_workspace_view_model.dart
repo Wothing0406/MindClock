@@ -493,7 +493,7 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
         );
         await _refreshPendingEventCount();
       }
-      _serverSyncMessageVi = 'Đã ghi nhận Dừng khẩn cấp lên server (không phát lại chuông).';
+      _serverSyncMessageVi = 'Đã lưu trạng thái Dừng khẩn cấp (không phát lại chuông).';
       notifyListeners();
     } catch (_) {
       // Lỗi mạng/token/server không ảnh hưởng đến việc chuông đã tắt an toàn trên máy.
@@ -1074,7 +1074,7 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
       _workspace = await _repository.save(_workspace);
       _serverSyncMessageVi = gateway.isDebugFixture
           ? 'Đã lưu cấu hình báo thức trên máy.'
-          : 'Đã đồng bộ cấu hình báo thức lên server.';
+          : 'Đã lưu cấu hình báo thức.';
       notifyListeners();
     } on PersonalApiException catch (error) {
       if (_ownerScopeKey != scopeAtStart) return;
@@ -1083,7 +1083,7 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
       if (_ownerScopeKey != scopeAtStart) return;
       await _markAlarmSyncFailed(
         alarmId,
-        'Không thể đồng bộ server lúc này. Chuông local vẫn hoạt động bình thường.',
+        'Mạng hơi chập chờn — báo thức trên máy vẫn hoạt động bình thường.',
       );
     }
   }

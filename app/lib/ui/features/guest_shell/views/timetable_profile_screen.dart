@@ -90,7 +90,7 @@ class _TimetableProfileScreenState extends State<TimetableProfileScreen> {
         setState(() {
           _isScanningAi = false;
           _feedbackMessage =
-              'Cần đăng nhập tài khoản để gửi ảnh thời khóa biểu cho AI phân tích.';
+              'Bạn cần đăng nhập để gửi ảnh thời khóa biểu tự động điền.';
         });
         return;
       }
@@ -110,7 +110,7 @@ class _TimetableProfileScreenState extends State<TimetableProfileScreen> {
       setState(() {
         _isScanningAi = false;
         _feedbackMessage =
-            'Chưa thể phân tích ảnh thời khóa biểu lúc này. Bạn có thể thử lại hoặc nhập thủ công.';
+            'Chưa đọc được ảnh thời khóa biểu lúc này. Bạn thử chụp lại rõ hơn hoặc tự điền nhé!';
       });
     }
   }
@@ -152,7 +152,7 @@ class _TimetableProfileScreenState extends State<TimetableProfileScreen> {
     setState(() {
       _aiParsedDraftSlots = null;
       _feedbackMessage =
-          'Đã cập nhật thời khóa biểu từ AI thành công. Giờ báo thức cũ vẫn giữ nguyên.';
+          'Đã cập nhật thời khóa biểu từ ảnh thành công. Giờ báo thức cũ vẫn giữ nguyên.';
     });
   }
 
@@ -501,8 +501,8 @@ class _TimetableProfileScreenState extends State<TimetableProfileScreen> {
                         MindClockButton(
                           key: const ValueKey<String>('scan-timetable-photo-ai'),
                           label: _isScanningAi
-                              ? 'AI đang phân tích ảnh thời khóa biểu...'
-                              : 'Quét ảnh thời khóa biểu (AI tự động điền)',
+                              ? 'Đang đọc ảnh thời khóa biểu...'
+                              : 'Quét ảnh thời khóa biểu (Tự động điền)',
                           icon: MindClockIconKind.calendar,
                           onPressed: _isScanningAi ? null : _scanTimetableFromPhoto,
                         ),
@@ -529,7 +529,7 @@ class _TimetableProfileScreenState extends State<TimetableProfileScreen> {
                                     SizedBox(width: mc.space8),
                                     Expanded(
                                       child: Text(
-                                        'Bản nháp AI nhận diện (${_aiParsedDraftSlots!.length} tiết)',
+                                        'Đã nhận diện (${_aiParsedDraftSlots!.length} tiết)',
                                         style: mc.sectionTitleStyle.copyWith(color: mc.ink),
                                       ),
                                     ),
@@ -537,7 +537,7 @@ class _TimetableProfileScreenState extends State<TimetableProfileScreen> {
                                 ),
                                 SizedBox(height: mc.space8),
                                 Text(
-                                  'AI đã quét xong các tiết học từ ảnh. Báo thức sáng sẽ tự động cập nhật môn ôn theo từng ngày sau khi bạn bấm xác nhận.',
+                                  'Đã quét xong các tiết học từ ảnh. Báo thức sáng sẽ cập nhật môn ôn theo từng ngày sau khi bạn xác nhận.',
                                   style: mc.captionStyle.copyWith(color: mc.ink),
                                 ),
                                 SizedBox(height: mc.space12),

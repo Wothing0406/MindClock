@@ -737,7 +737,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
         _currentQuestion = null;
         _activeSession = null;
         _errorMessageVi =
-            'Vui lòng đăng nhập trực tuyến để luyện đề trên máy chủ (chỉ Báo thức Sáng có câu hỏi dự phòng khi mất mạng).';
+            'Bạn hãy đăng nhập để luyện đề trực tuyến nhé! (Báo thức Sáng vẫn hoạt động khi mất mạng).';
         _isBusy = false;
         notifyListeners();
         return;
@@ -759,7 +759,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
         isOfflineLocal: true,
       );
       _bannerMessageVi =
-          'Chế độ dự phòng Báo thức Sáng khi mất mạng ($effectiveGrade).';
+          'Đề ôn Báo thức Sáng ($effectiveGrade · chạy trên máy).';
       _emitAlarmOccurrence('question_open', hasSyncError: false);
       _isBusy = false;
       notifyListeners();
@@ -801,8 +801,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
       }
       _emitAlarmOccurrence('question_open', hasSyncError: false);
       if (isDebugFixture) {
-        _bannerMessageVi =
-            'Chế độ cục bộ trên máy · Không phải AI/XP từ máy chủ.';
+        _bannerMessageVi = 'Chế độ thử nghiệm trên máy.';
       } else if (isReroll) {
         _bannerMessageVi =
             'Đã đổi sang câu khác cùng $effectiveGrade (còn $_rerollsRemaining/$maxRerollsPerAlarm lượt).';
@@ -816,7 +815,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
         _currentQuestion = null;
         _activeSession = null;
         _errorMessageVi =
-            'Không thể kết nối máy chủ trực tuyến (${e.messageVi}). Vui lòng kiểm tra kết nối mạng (chỉ Báo thức Sáng có câu hỏi dự phòng khi mất mạng).';
+            'Mạng hơi chập chờn, bạn kiểm tra kết nối rồi thử lại nhé! (Báo thức Sáng vẫn hoạt động bình thường).';
         return;
       }
       if (e.isNetworkError ||
@@ -841,7 +840,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
         isOfflineLocal: true,
       );
       _bannerMessageVi =
-          'Báo thức dự phòng khi mất mạng ($effectiveGrade · chấm tự động trên máy).';
+          'Đề ôn Báo thức Sáng ($effectiveGrade · tự động chấm trên máy).';
       _emitAlarmOccurrence('question_open', hasSyncError: true);
     } finally {
       _isBusy = false;
@@ -984,8 +983,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
           SoloGradeStatus.incorrect => GradingVerdict.incorrect,
           SoloGradeStatus.uncertain => GradingVerdict.uncertain,
         };
-        feedbackVi =
-            '${strict.feedbackVi} (Đối chiếu bộ đáp án có sẵn · 0 XP server).';
+        feedbackVi = '${strict.feedbackVi} (Lưu trên máy).';
       } else if (ok) {
         verdict = GradingVerdict.correct;
         feedbackVi =
@@ -1002,7 +1000,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
     } else {
       verdict = GradingVerdict.correct;
       feedbackVi =
-          'Đã ghi nhận bài làm trên máy (sẽ đồng bộ lên máy chủ tự host khi trực tuyến).';
+          'Đã lưu bài làm trên máy, sẽ tự cập nhật khi có mạng.';
     }
 
     final int nextWrongCount = verdict == GradingVerdict.incorrect

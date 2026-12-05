@@ -498,7 +498,7 @@ class PersonalApiClient {
         retryable: true,
         isNetworkError: true,
         messageVi:
-            'Máy chủ tự host đang ngoại tuyến — đã tự chuyển sang bộ đề & chấm trên máy.',
+            'Mạng hơi chập chờn — đã chuyển sang dùng bộ đề trên máy nhé!',
       );
     }
 
@@ -532,9 +532,9 @@ class PersonalApiClient {
       case 502:
       case 503:
       case 504:
-        return 'Chưa thể chấm lúc này do dịch vụ AI tạm gián đoạn. Bạn có thể kết thúc báo thức.';
+        return 'Mạng hơi chập chờn, thử lại nhé! Bạn vẫn có thể kết thúc báo thức bình thường.';
       default:
-        return 'Máy chủ trả lỗi ($statusCode). Bạn vẫn dùng báo thức local bình thường.';
+        return 'Kết nối hơi gián đoạn, thử lại nhé! Báo thức trên máy vẫn chạy bình thường.';
     }
   }
 }

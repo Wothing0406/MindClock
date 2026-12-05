@@ -209,7 +209,7 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                       SizedBox(height: mc.space12),
                       if (question == null) ...<Widget>[
                         Text(
-                          'Đang chuẩn bị đề THPT chương trình mới...',
+                          'Đang chuẩn bị đề cho bạn...',
                           style: mc.bodyStyle,
                         ),
                         SizedBox(height: mc.space12),

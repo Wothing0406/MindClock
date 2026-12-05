@@ -44,15 +44,15 @@ const HERO_ROSTER: Array[Dictionary] = [
 	{"id": "gia-huy", "name": "Gia Huy", "role": "Bạn Học Kỷ Luật", "subject": "VAT_LY"},
 	{"id": "minh-barista", "name": "Minh Barista", "role": "Chủ Quán Cafe", "subject": "HOA_HOC"},
 	{"id": "linh-ban-hoc", "name": "Linh Bạn Học", "role": "Bạn Cùng Bàn", "subject": "TIENG_ANH"},
-	{"id": "thay-kien-toan", "name": "Thầy Kiên Toán", "role": "Cố vấn Toán", "subject": "TOAN"},
-	{"id": "anh-hai-ly", "name": "Anh Hải Lý", "role": "Cố vấn Vật lí", "subject": "VAT_LY"},
-	{"id": "chi-trang-hoa", "name": "Chị Trang Hóa", "role": "Cố vấn Hóa học", "subject": "HOA_HOC"},
-	{"id": "ms-vy-anh", "name": "Ms Vy Anh", "role": "Cố vấn Tiếng Anh", "subject": "TIENG_ANH"},
-	{"id": "ong-hoa-ngu-van", "name": "Ông Hòa Văn", "role": "Cố vấn Ngữ văn", "subject": "NGU_VAN"},
-	{"id": "anh-nam-sinh", "name": "Anh Nam Sinh", "role": "Cố vấn Sinh học", "subject": "SINH_HOC"},
-	{"id": "bac-minh-su", "name": "Bác Minh Sử", "role": "Cố vấn Lịch sử", "subject": "LICH_SU"},
-	{"id": "co-ha-dia", "name": "Cô Hà Địa", "role": "Cố vấn Địa lí", "subject": "DIA_LY"},
-	{"id": "anh-khoa-it", "name": "Anh Khoa IT", "role": "Cố vấn Tin học", "subject": "TIN_HOC"},
+	{"id": "thay-kien-toan", "name": "Thầy Kiên Toán", "role": "Bạn học Toán", "subject": "TOAN"},
+	{"id": "anh-hai-ly", "name": "Anh Hải Lý", "role": "Bạn học Vật lí", "subject": "VAT_LY"},
+	{"id": "chi-trang-hoa", "name": "Chị Trang Hóa", "role": "Bạn học Hóa học", "subject": "HOA_HOC"},
+	{"id": "ms-vy-anh", "name": "Ms Vy Anh", "role": "Bạn học Tiếng Anh", "subject": "TIENG_ANH"},
+	{"id": "ong-hoa-ngu-van", "name": "Ông Hòa Văn", "role": "Bạn học Ngữ văn", "subject": "NGU_VAN"},
+	{"id": "anh-nam-sinh", "name": "Anh Nam Sinh", "role": "Bạn học Sinh học", "subject": "SINH_HOC"},
+	{"id": "bac-minh-su", "name": "Bác Minh Sử", "role": "Bạn học Lịch sử", "subject": "LICH_SU"},
+	{"id": "co-ha-dia", "name": "Cô Hà Địa", "role": "Bạn học Địa lí", "subject": "DIA_LY"},
+	{"id": "anh-khoa-it", "name": "Anh Khoa IT", "role": "Bạn học Tin học", "subject": "TIN_HOC"},
 	{"id": "coach-an-dgnl", "name": "Coach An", "role": "Chiến lược ĐGNL", "subject": "TOAN"},
 ]
 
@@ -307,7 +307,7 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"subject": "LICH_SU",
 		"grade": "Lớp 12",
 		"exam_part": 1,
-		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (CHUẨN QĐ 764 KHXH)",
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 ĐÁP ÁN",
 		"format": "mcq",
 		"topic_id": "su12_ngoai_giao_khang_chien",
 		"topic_title": "So sánh Hiệp định Giơ-ne-vơ 1954 & Hiệp định Pa-ri 1973",
@@ -332,7 +332,7 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"subject": "LICH_SU",
 		"grade": "Lớp 12",
 		"exam_part": 2,
-		"part_label": "PHẦN II — ĐÚNG / SAI CÓ ĐOẠN TƯ LIỆU DẪN NHẬP (QĐ 764)",
+		"part_label": "PHẦN II — ĐÚNG / SAI CÓ ĐOẠN TƯ LIỆU",
 		"format": "true_false_4",
 		"topic_id": "su12_cong_cuoc_doi_moi",
 		"topic_title": "Đường lối Đổi mới đất nước từ tháng 12-1986",
@@ -353,7 +353,7 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"subject": "TIENG_ANH",
 		"grade": "Lớp 12",
 		"exam_part": 1,
-		"part_label": "MULTIPLE CHOICE — GREEN CAMPUS LEAFLET CLOZE (QĐ 764)",
+		"part_label": "MULTIPLE CHOICE — GREEN CAMPUS LEAFLET CLOZE",
 		"format": "mcq",
 		"topic_id": "anh12_leaflet_cloze",
 		"topic_title": "Điền khuyết Tờ rơi Sống Xanh (Chuẩn Đề Mới)",
@@ -379,7 +379,7 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"subject": "TIENG_ANH",
 		"grade": "Lớp 12",
 		"exam_part": 1,
-		"part_label": "MULTIPLE CHOICE — PARAGRAPH ARRANGEMENT a-b-c-d-e (QĐ 764)",
+		"part_label": "MULTIPLE CHOICE — PARAGRAPH ARRANGEMENT a-b-c-d-e",
 		"format": "mcq",
 		"topic_id": "anh12_paragraph_arrangement",
 		"topic_title": "Sắp xếp Đoạn văn Học thuật a–b–c–d–e (Chuẩn Đề Mới)",
@@ -421,7 +421,7 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"subject": "NGU_VAN",
 		"grade": "Lớp 12",
 		"exam_part": 1,
-		"part_label": "PHẦN I — ĐỌC HIỂU NGỮ LIỆU NGHỊ LUẬN (QĐ 764)",
+		"part_label": "PHẦN I — ĐỌC HIỂU NGỮ LIỆU NGHỊ LUẬN",
 		"format": "mcq",
 		"topic_id": "van12_doc_hieu_nghi_luan",
 		"topic_title": "Giải mã Ẩn dụ nghị luận & Lập luận bác bỏ",
@@ -466,7 +466,7 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"subject": "DIA_LY",
 		"grade": "Lớp 12",
 		"exam_part": 1,
-		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (QĐ 764 KHXH)",
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 ĐÁP ÁN",
 		"format": "mcq",
 		"topic_id": "dia12_vung_kinh_te",
 		"topic_title": "Nông nghiệp bền vững thích ứng hạn mặn vùng ĐBSCL",
@@ -491,7 +491,7 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"subject": "DIA_LY",
 		"grade": "Lớp 12",
 		"exam_part": 2,
-		"part_label": "PHẦN II — ĐÚNG / SAI CÓ BẢNG SỐ LIỆU DẪN NHẬP (QĐ 764)",
+		"part_label": "PHẦN II — ĐÚNG / SAI CÓ BẢNG SỐ LIỆU",
 		"format": "true_false_4",
 		"topic_id": "dia12_nang_luong",
 		"topic_title": "Phân tích Bảng số liệu cơ cấu nguồn điện Việt Nam",
@@ -548,7 +548,7 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"subject": "TIN_HOC",
 		"grade": "Lớp 12",
 		"exam_part": 3,
-		"part_label": "PHẦN III — TRẢ LỜI NGẮN (TỐI ĐA 4 KÝ TỰ QĐ 764)",
+		"part_label": "PHẦN III — TRẢ LỜI NGẮN",
 		"format": "short_answer",
 		"topic_id": "tin12_mang_may_tinh",
 		"topic_title": "Tính dung lượng mạng IPv4 Subnet thực tế",
@@ -677,7 +677,7 @@ const DEEP_WORK_TOPICS_BY_SUBJECT: Dictionary = {
 	],
 	"TIENG_ANH": [
 		{"id": "grammar_inversion", "label": "Đảo ngữ & Phân từ"},
-		{"id": "leaflet_cloze", "label": "Leaflet Cloze QĐ 764"},
+		{"id": "leaflet_cloze", "label": "Leaflet Cloze"},
 	],
 }
 
@@ -1052,9 +1052,8 @@ func _build_scope_badge_vi(subj_code: String, topic_title_vi: String) -> String:
 		clean_t = clean_t.substr(0, p_idx).strip_edges()
 	if clean_t.is_empty():
 		clean_t = "Trọng tâm GDPT 2018"
-	var tier_vi: String = "Vận dụng cao" if stage_level >= 5 else ("Vận dụng" if stage_level >= 2 else "Thông hiểu")
-	var chap: String = clean_t if (clean_t.begins_with("Chương") or clean_t.begins_with("Chuyên đề")) else ("Chương " + clean_t)
-	return "%s %s • %s • Mức: %s" % [short_s, grade_n, chap, tier_vi]
+	var clean_chap: String = clean_t.replace("Chương ", "").replace(" - ", " & ").strip_edges()
+	return "%s %s • %s" % [short_s, grade_n, clean_chap]
 
 
 func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids: Array = []) -> Array[Dictionary]:
@@ -1098,7 +1097,7 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 							"format": "mcq",
 							"topic_id": "ester_lipid_12",
 							"topic_title": "Ester - Xà phòng hóa",
-							"source_label": "Bộ Sinh Động VNHSGE (Hóa 12)",
+							"source_label": "Bộ đề Hóa 12",
 							"scope_badge": _build_scope_badge_vi("HOA_HOC", "Ester - Xà phòng hóa"),
 							"q": "Đun nóng hoàn toàn %.1f gam ethyl acetate (CH₃COOC₂H₅, M = 88) với NaOH vừa đủ. Cô cạn thu được bao nhiêu gam muối CH₃COONa (M = 82)?" % m_in_c,
 							"options": sh_c["options"],
@@ -1119,7 +1118,7 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 							"format": "mcq",
 							"topic_id": "khi_ly_tuong",
 							"topic_title": "Khí lý tưởng",
-							"source_label": "Bộ Sinh Động VNHSGE (Vật lí 12)",
+							"source_label": "Bộ đề Vật lí 12",
 							"scope_badge": _build_scope_badge_vi("VAT_LY", "Khí lý tưởng"),
 							"q": "Bình kín đẳng tích chứa khí lý tưởng ở %d°C, áp suất %.1f atm. Khi tăng nhiệt độ lên %d°C thì áp suất khí bằng:" % [t_k1 - 273, p_i, t_k1 * 2 - 273],
 							"options": sh_p["options"],
@@ -1141,7 +1140,7 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 							"format": "mcq",
 							"topic_id": "tong_hop_nang_cao",
 							"topic_title": "Trọng tâm %s GDPT 2018" % subject_label_vi(clean),
-							"source_label": "Bộ Sinh Động VNHSGE (%s)" % subject_label_vi(clean),
+							"source_label": "Bộ đề %s" % subject_label_vi(clean),
 							"scope_badge": _build_scope_badge_vi(clean, "Trọng tâm %s GDPT 2018" % subject_label_vi(clean)),
 							"q": "[%s · Mẫu #%d] Giá trị chuẩn ban đầu đạt %d đơn vị, tốc độ biến đổi gộp +%d%%/chu kỳ. Sau 2 chu kỳ đạt mức:" % [subject_label_vi(clean), tag_i, p0_g, r_g],
 							"options": sh_g["options"],
@@ -1162,7 +1161,7 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 
 	# 1. Môn TOÁN: Bộ Sinh Đề Đa Chuyên Đề Động dựa trên Khuôn Mẫu VNHSGE (2.550 mẫu Toán) — xóa bỏ khóa cứng ở mỗi Vectơ Oxyz!
 	if clean == "TOAN":
-		var bp_src: String = "Kho Backup Khuôn Mẫu VNHSGE (2.550 mẫu Toán THPT · #%d) + Bộ Giải Động" % (_dyn_exam_serial + 100)
+		var bp_src: String = "Bộ đề Toán THPT"
 		var topics_order: Array[String] = [
 			"nguyen_ham_tich_phan",
 			"khao_sat_ham_so",
@@ -1392,7 +1391,7 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 	for item in DIAGNOSTIC_QUIZ_BANK:
 		if str(item["subject"]) == clean:
 			var cloned: Dictionary = item.duplicate(true)
-			cloned["source_label"] = "Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu · %s) + Bộ Giải Động" % subject_label_vi(clean)
+			cloned["source_label"] = "Bộ đề %s" % subject_label_vi(clean)
 			if str(cloned.get("format", "")) == "mcq" and (cloned.get("options") is Array) and (cloned["options"] as Array).size() == 4:
 				var opts_in: Array[String] = []
 				var errs_in: Array[String] = []
@@ -1503,7 +1502,7 @@ func join_friend_room_by_code(raw_code: String) -> bool:
 		toast_requested.emit("Mã phòng chưa hợp lệ! Hãy nhập ít nhất 3 ký tự chữ/số (VD: MC-8899).")
 		return false
 	join_world_channel(cid, str(info.get("label", cid)))
-	toast_requested.emit("Đã vào %s! Hệ thống tự đồng bộ sang đúng phòng bạn bè đang học." % current_channel_label)
+	toast_requested.emit("Đã vào %s cùng bạn bè!" % current_channel_label)
 	return true
 
 
@@ -1539,7 +1538,7 @@ func clear_cafe_room_cache() -> void:
 	fetch_online_channels()
 	channel_peers_changed.emit()
 	state_updated.emit()
-	toast_requested.emit("Đã xóa sạch Cache phòng (%s) & làm mới kết nối đồng bộ!" % get_shareable_room_code())
+	toast_requested.emit("Đã làm mới phòng (%s)!" % get_shareable_room_code())
 
 
 func join_world_channel(channel_id: String, channel_label: String = "") -> void:
@@ -1997,7 +1996,7 @@ func get_npc_contextual_greeting(slug: String, fallback_default: String = "") ->
 	if eff_streak >= 3:
 		match arch:
 			"GRUFF_WARMHEART":
-				return "Chà, thắng thông %d lượt liên tiếp rồi cơ đấy! Giỏi thì giữ vững cái đầu lạnh đó trước bẫy đơn vị của đề QĐ 764 tiếp theo xem!" % eff_streak
+				return "Chà, thắng thông %d lượt liên tiếp rồi cơ đấy! Giữ vững phong độ cho câu bẫy đơn vị tiếp theo xem nào!" % eff_streak
 			"CALM_SCHOLAR":
 				return "Mạch %d lượt chuẩn xác liên tiếp cho thấy tư duy hệ thống của bạn đã vào guồng rất đẹp." % eff_streak
 			"STRICT_MASTER":
@@ -2033,7 +2032,7 @@ func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String, i
 	raid_boss_hp = raid_boss_max_hp
 
 	var bspec: Dictionary = get_boss_for_subject(active_boss_subject)
-	raid_last_bark_vi = "%s: \"Muốn vượt ải Cấp %d môn %s thì hãy điểm danh và chứng minh tốc độ giải đề QĐ 764!\"" % [
+	raid_last_bark_vi = "%s: \"Muốn vượt ải Cấp %d môn %s thì hãy điểm danh và thử tốc độ giải đề xem nào!\"" % [
 		str(bspec.get("name", "Boss THPT")),
 		stage_level,
 		subject_label_vi(active_boss_subject),
@@ -2332,7 +2331,7 @@ func finalize_team_pvp_result() -> Dictionary:
 	team_pvp_winner = "ALPHA" if won else "OMEGA"
 	var reward_coins: int = 32 if won else 16
 	var reward_xp: int = 55 if won else 25
-	var item_vi: String = "Huy Hiệu Đồng Đội 16-Bit & Trà Đào Hồi Sức" if won else "Kẹo Bạc Hà Tỉnh Táo"
+	var item_vi: String = "Huy Hiệu Đồng Đội & Trà Đào Hồi Sức" if won else "Kẹo Bạc Hà Tỉnh Táo"
 	coins += reward_coins
 	xp += reward_xp
 	if won:

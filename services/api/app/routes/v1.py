@@ -814,7 +814,7 @@ def create_v1_router(
             raise _api_error(
                 status.HTTP_400_BAD_REQUEST,
                 'IMAGE_TOO_SMALL',
-                'Kích thước ảnh quá nhỏ, không thể phân tích thời khóa biểu.',
+                'Ảnh hơi nhỏ hoặc mờ, bạn chọn ảnh rõ hơn nhé!',
             )
         gemini = _get_gemini(settings)
         try:
@@ -2663,7 +2663,7 @@ def create_v1_router(
             raise _api_error(
                 403,
                 'CONSENT_REQUIRED',
-                'Cần người dùng bật đồng ý rõ ràng trước khi mở Gemini Live.',
+                'Bạn cần bật đồng ý dùng trợ lý giọng nói trước nhé.',
             )
         if payload.consent_granted and not _has_granted_consent(
             db, u.id, 'gemini_live_opt_in'

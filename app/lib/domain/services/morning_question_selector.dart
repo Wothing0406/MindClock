@@ -360,7 +360,7 @@ class MorningQuestionSelector {
       ),
       'english': (
         topicId: 'leaflet_cloze_paragraph_arrangement',
-        topicVi: 'Leaflet Cloze & Paragraph Arrangement (Chuẩn QĐ 764)',
+        topicVi: 'Leaflet Cloze & Paragraph Arrangement',
         outcomeVi: 'Xác định liên từ học thuật, cụm động từ và sắp xếp mạch đoạn văn a–e',
         sampleVi: 'Choose the best phrasal verb and non-defining relative pronoun to complete the Green Campus leaflet.',
       ),

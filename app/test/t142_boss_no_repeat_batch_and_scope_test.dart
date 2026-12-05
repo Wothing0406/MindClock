@@ -24,9 +24,9 @@ List<CafeBossQuestionSpec> _makeFakeAiBatch({
         'Nhiễu #${i}C',
       ],
       correctIndex: i % 4,
-      scopeBadgeVi: 'Hóa 12 • Chương Pin điện - Điện phân • Mức: Vận dụng',
+      scopeBadgeVi: 'Hóa 12 • Pin điện & Điện phân',
       isAiGenerated: true,
-      sourceLabelVi: 'Gemini AI Thời Gian Thực',
+      sourceLabelVi: 'Bộ đề Hóa học · Lớp 12',
     ),
   );
 }
@@ -145,11 +145,13 @@ void main() {
       await tester.tap(startBtn);
       await tester.pumpAndSettle();
 
-      // 3. Kiểm tra Badge phạm vi trên header trận Boss
+      // 3. Kiểm tra Badge phạm vi ngắn gọn trên header trận Boss (không có jargon Mức:/Gemini)
       final Finder scopeBadge =
           find.byKey(const ValueKey<String>('raid-question-scope-badge'));
       expect(scopeBadge, findsOneWidget);
-      expect(find.textContaining('Hóa 12 • Chương Pin điện - Điện phân • Mức: Vận dụng'), findsOneWidget);
+      expect(find.textContaining('Hóa 12 • Pin điện & Điện phân'), findsOneWidget);
+      expect(find.textContaining('Mức:'), findsNothing);
+      expect(find.textContaining('Gemini'), findsNothing);
 
       // 4. Đánh liên tiếp 5 câu hỏi -> thu 5 câu hoàn toàn khác nhau, 0 câu lặp lại 2 câu
       final Set<String> observedOption0Labels = <String>{};

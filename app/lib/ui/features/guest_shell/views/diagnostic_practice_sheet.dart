@@ -404,7 +404,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                 scorePoints: earned,
                 maxPoints: maxPts,
                 scoreLabelVi:
-                    '${earned.toStringAsFixed(2).replaceAll(".", ",")} / ${maxPts.toStringAsFixed(2).replaceAll(".", ",")} điểm (AI Vision)',
+                    '${earned.toStringAsFixed(2).replaceAll(".", ",")} / ${maxPts.toStringAsFixed(2).replaceAll(".", ",")} điểm (Chấm ảnh bài làm)',
                 howToFixApproachVi: (rev['howToFixApproachVi'] as String? ??
                     q.howToFixApproachVi),
               );
@@ -541,7 +541,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                       ? 'Chữa Đề & Sửa Cách Làm Chi Tiết ($_effectiveGrade)'
                       : (repairMode
                           ? 'Sửa Lỗi Sai Đã Phát Hiện ($_effectiveGrade)'
-                          : 'Đề Chuẩn THPT $targetYear · QĐ 764 ($_effectiveGrade)'),
+                          : 'Luyện Đề THPT $targetYear ($_effectiveGrade)'),
                   style: mc.sectionTitleStyle.copyWith(fontSize: 19.5),
                 ),
               ),
@@ -582,15 +582,15 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                           },
                     icon: const Icon(Icons.refresh, size: 17),
                     label: Text(
-                      _liveAiGenerating ? 'Đang sinh AI...' : 'Sinh đề mới',
+                      _liveAiGenerating ? 'Đang chuẩn bị đề...' : 'Đổi đề mới',
                     ),
                   ),
               ],
             ),
-            if (currentQ != null) ...<Widget>[
+            if (currentQ != null && currentQ.topicTitleVi.isNotEmpty) ...<Widget>[
               const SizedBox(height: 2),
               Text(
-                'Nguồn đề: ${currentQ.sourceLabelVi}',
+                '${currentQ.subjectLabelVi} · ${currentQ.topicTitleVi}',
                 key: const ValueKey<String>('practice-question-source-badge'),
                 style: mc.captionStyle.copyWith(
                   color: mc.primary,
@@ -1139,7 +1139,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
       children: <Widget>[
         Text(
           q.shortAnswerUnitHintVi.isNotEmpty
-              ? '${q.shortAnswerUnitHintVi} (Chuẩn QĐ 764: tối đa 4 ký tự)'
+              ? '${q.shortAnswerUnitHintVi} (Tối đa 4 ký tự)'
               : 'Tự tính toán và điền đáp số tối đa 4 ký tự (chữ số, dấu - và dấu ,):',
           style: mc.bodyStrongStyle.copyWith(fontSize: 15, color: mc.primary),
         ),
@@ -1199,8 +1199,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
           MindClockButton(
             key: const ValueKey<String>('diagnostic-short-photo-vision-btn'),
             label: _visionGradingBusy
-                ? 'AI Vision đang đọc bài giải viết tay...'
-                : 'Chụp ảnh bài giải viết tay (AI Vision chấm)',
+                ? 'Đang đọc ảnh bài làm...'
+                : 'Chụp ảnh bài giải viết tay để chấm',
             icon: MindClockIconKind.edit,
             variant: MindClockButtonVariant.secondary,
             onPressed: _visionGradingBusy

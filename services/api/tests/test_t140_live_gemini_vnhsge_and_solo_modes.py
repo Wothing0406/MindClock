@@ -54,7 +54,9 @@ def test_t140_cors_allows_android_webview_cafe_origin_and_guest_endpoints() -> N
         # Không lặp 2 câu cùng 1 chuyên đề trong 1 bộ đề 3 phần khi sinh tổng hợp!
         assert len({q['topic'] for q in qs}) >= 2
         for q in qs:
-            assert 'VNHSGE' in q['sourceLabelVi']
+            assert 'Bộ đề' in q['sourceLabelVi']
+            assert 'VNHSGE' not in q['sourceLabelVi']
+            assert 'Gemini' not in q['sourceLabelVi']
             assert "A(1; 0; 1), B(2; 1; 2)" not in q['stem']
 
 
@@ -79,7 +81,8 @@ def test_t140_vnhsge_17054_blueprint_index_and_multi_chapter_rotation() -> None:
         )
         seen_topics.add(item['topic'])
         seen_stems.add(item['stem'])
-        assert 'VNHSGE' in item['sourceLabelVi']
+        assert 'Bộ đề' in item['sourceLabelVi']
+        assert 'VNHSGE' not in item['sourceLabelVi']
         assert len(item['options']) == 4
         assert 0 <= item['correctIndex'] <= 3
 

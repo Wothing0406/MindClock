@@ -209,7 +209,7 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
         subjectCode: widget.npc.subjectCode,
         replyTextVi: instantThinkingLines.join(' '),
         vietsubLines: instantThinkingLines,
-        followUpHintVi: 'Đang lấy phản hồi realtime từ ${widget.npc.name}...',
+        followUpHintVi: '${widget.npc.name} đang xem câu hỏi của bạn...',
         expression: 'thinking',
         gesture: 'talk',
         voiceProfile: widget.npc.voiceProfile,
@@ -333,7 +333,7 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                             MindClockStatusPill(
                               label: active.isFallback
                                   ? 'Gợi ý nhanh'
-                                  : 'Cố vấn AI',
+                                  : 'Hỏi bài',
                               accentWarm: active.isFallback,
                             ),
                           ],
@@ -395,7 +395,7 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                           padding: EdgeInsets.only(bottom: mc.space8),
                           child: const MindClockNoticeBanner(
                             message:
-                                'Bạn đang dùng chế độ khách. Đăng nhập để cố vấn AI gợi ý chi tiết theo đúng lớp & môn của bạn.',
+                                'Bạn đang dùng chế độ khách. Đăng nhập để nhận gợi ý chi tiết theo đúng lớp & môn của bạn.',
                             isWarm: true,
                           ),
                         ),
@@ -453,7 +453,7 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                                 Text(
                                   msg.role == 'user'
                                       ? 'Bạn'
-                                      : '${widget.npc.name}${msg.isFallback ? " (offline)" : ""}',
+                                      : widget.npc.name,
                                   style: mc.chipLabelStyle.copyWith(
                                     color: msg.role == 'user'
                                         ? mc.primary

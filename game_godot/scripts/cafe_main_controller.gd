@@ -599,7 +599,7 @@ func _populate_cafe_main() -> void:
 	_spawn_npc("minh-barista", "Minh Barista", "HOA_HOC", "barista", Vector2(248, 452), Vector2(14, 0),
 		"Chào bạn! Sảnh Quán hôm nay rộng thoáng mát mẻ lắm — gọi ly nước mát giao lưu hoặc sang Phòng Solo học yên tĩnh 1 mình nhé!")
 	_spawn_npc("ms-vy-anh", "Ms Vy Anh", "TIENG_ANH", "mentor", Vector2(980, 345), Vector2(24, -10),
-		"Hey em! Cần chị giải đáp câu hỏi Tiếng Anh hay mẹo học bài trực tiếp bằng Gemini AI thì chạm vào chị hỏi liền nha!")
+		"Hey em! Cần chị giải đáp câu Tiếng Anh hay mẹo học bài thì chạm vào chị hỏi liền nha!")
 
 
 func _spawn_focus_room_subject_mentor() -> void:
@@ -619,7 +619,7 @@ func _spawn_focus_room_subject_mentor() -> void:
 		"mentor",
 		Vector2(900, 418),
 		Vector2(-18, 12),
-		"Mình là %s — Cố vấn môn %s của phòng Solo hôm nay! Chọn thời lượng ở bảng bên trái hoặc chạm hỏi bài mình bất cứ lúc nào." % [mname, subj_vi]
+		"Mình là %s — Bạn học môn %s hôm nay! Chọn thời lượng rồi bắt đầu học, cần hỏi bài cứ chạm mình nhé." % [mname, subj_vi]
 	)
 
 
@@ -984,7 +984,7 @@ func _build_in_engine_hud() -> void:
 	top_row.add_child(btn_lobby_channel)
 
 	btn_friend_room = Button.new()
-	btn_friend_room.text = "Mời Bạn & Cache"
+	btn_friend_room.text = "Mời Bạn & Làm Mới"
 	_style_btn(btn_friend_room, true, 16)
 	btn_friend_room.pressed.connect(open_room_cache_modal)
 	top_row.add_child(btn_friend_room)
@@ -1464,7 +1464,7 @@ func _build_room_and_cache_modal() -> void:
 	vb.add_child(hdr_row)
 
 	var title := Label.new()
-	title.text = "MỜI BẠN BÈ VÀO ĐÚNG PHÒNG & QUẢN LÝ CACHE PHÒNG"
+	title.text = "MỜI BẠN BÈ & LÀM MỚI PHÒNG"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", C_SUNRISE)
@@ -1546,7 +1546,7 @@ func _build_room_and_cache_modal() -> void:
 
 	# 3. Xóa Cache Phòng (dọn bóng ma peer kẹt, lịch sử câu hỏi/chat cũ, cache WebView & làm mới kết nối)
 	var cache_lbl := Label.new()
-	cache_lbl.text = "Phòng bị lag, kẹt bóng nhân vật cũ hoặc muốn làm mới sạch dữ liệu tạm của phòng:"
+	cache_lbl.text = "Phòng bị giật hoặc hiển thị chưa khớp? Bấm làm mới lại phòng ngay:"
 	cache_lbl.add_theme_font_size_override("font_size", 16)
 	cache_lbl.add_theme_color_override("font_color", Color(0.86, 0.93, 0.98))
 	vb.add_child(cache_lbl)
@@ -1558,7 +1558,7 @@ func _build_room_and_cache_modal() -> void:
 	var btn_clear_cache := Button.new()
 	btn_clear_cache.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_clear_cache.custom_minimum_size = Vector2(340, 50)
-	btn_clear_cache.text = "Xóa Cache Phòng & Làm Mới Kết Nối"
+	btn_clear_cache.text = "Làm Mới Phòng Học"
 	_style_btn(btn_clear_cache, false, 17)
 	btn_clear_cache.pressed.connect(clear_room_cache_from_ui)
 	cache_row.add_child(btn_clear_cache)
@@ -1741,7 +1741,7 @@ func _refresh_hud_labels() -> void:
 		var online_n: int = cs.remote_peers.size() + 1
 		btn_lobby_channel.text = "Phòng %s (%d/24)" % [short_ch, online_n]
 	if btn_friend_room != null:
-		btn_friend_room.text = ("Mã: %s · Cache" % cs.get_shareable_room_code()) if cs.current_channel_id.begins_with("room_") else "Mời Bạn & Cache"
+		btn_friend_room.text = ("Mã: %s · Phòng" % cs.get_shareable_room_code()) if cs.current_channel_id.begins_with("room_") else "Mời Bạn & Làm Mới"
 	if btn_mic != null:
 		btn_mic.text = "Mic: Bật" if cs.mic_active else "Mic: Tắt"
 		_style_btn(btn_mic, cs.mic_active, 16)
@@ -2132,7 +2132,7 @@ func _local_smart_npc_reply(_slug: String, subj_vi: String, q_text: String) -> S
 		return "Trong Tin học 12 (Chủ đề Tạo trang web HTML): để tạo bảng bạn dùng cặp thẻ <table>...</table> bọc ngoài, mỗi hàng dùng <tr>, ô tiêu đề cột dùng <th> và ô dữ liệu dùng <td> (kèm CSS border-collapse để kẻ viền gọn đẹp)!"
 	if lq.contains("chọn món") or lq.contains("nhận xu") or lq.contains("kiếm xu"):
 		return "Dậy đúng Báo thức Sáng Chính nhận +30 Xu, hoàn thành Phòng Tập Trung nhận +15..40 Xu, sửa lỗi sai nhận +5 Xu! Bấm nút Quầy Nước trên đầu màn hình là chọn đồ uống 1 chạm được ngay."
-	return "[Chưa kết nối được máy chủ Gemini AI] Hãy kiểm tra mạng hoặc khởi động backend API để Cố vấn giải đáp trực tiếp câu hỏi '%s' nhé!" % q_text.substr(0, 56)
+	return "Mạng hơi chập chờn, kiểm tra kết nối rồi hỏi lại câu '%s' nhé!" % q_text.substr(0, 56)
 
 
 func _send_npc_question() -> void:
@@ -2147,7 +2147,7 @@ func _send_npc_question() -> void:
 	cs.append_npc_turn(slug, "user", q_text)
 	if lbl_npc_speech != null:
 		lbl_npc_speech.visible_characters = -1
-		lbl_npc_speech.text = "%s đang phân tích câu hỏi của bạn..." % str(active_dialogue_npc.get("display_name"))
+		lbl_npc_speech.text = "%s đang suy nghĩ..." % str(active_dialogue_npc.get("display_name"))
 	_vietsub_typing = false
 
 	var base: String = cs.resolve_effective_api_base()
@@ -2195,9 +2195,9 @@ func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedSt
 			var wav_b64: String = str(parsed.get("audioWavBase64", "")) if parsed.get("audioWavBase64") != null else ""
 			var is_fb: bool = bool(parsed.get("isFallback", false))
 			var model_ver: String = str(parsed.get("modelVersion", "gemini-3.5-flash"))
-			var npc_disp: String = str(parsed.get("npcName", active_dialogue_npc.get("display_name") if active_dialogue_npc != null else "Cố vấn"))
+			var npc_disp: String = str(parsed.get("npcName", active_dialogue_npc.get("display_name") if active_dialogue_npc != null else "Bạn học"))
 			if lbl_npc_title != null:
-				lbl_npc_title.text = ("%s — Môn %s · Dự phòng cục bộ" % [npc_disp, subj_vi]) if is_fb else ("%s — Môn %s · Gemini AI (%s)" % [npc_disp, subj_vi, model_ver])
+				lbl_npc_title.text = "%s — Môn %s" % [npc_disp, subj_vi]
 			if not reply_txt.is_empty():
 				var combined: String = "%s %s" % [reply_txt, hint_txt] if (not hint_txt.is_empty() and not reply_txt.contains(hint_txt)) else reply_txt
 				cs.append_npc_turn(slug, "assistant", combined)
@@ -2265,7 +2265,7 @@ func _build_group_challenge_hud() -> void:
 		fb.pressed.connect(func() -> void:
 			cs.setup_team_pvp_lobby(cap_f, cs.burn_subject)
 			_refresh_group_challenge_banner()
-			show_toast("Đã lập phòng %s (%s) — Hai đội cùng giải chung 1 bộ đề QĐ 764!" % [cap_f.to_upper(), cs.team_pvp_code])
+			show_toast("Đã lập phòng %s (%s) — Hai đội cùng giải chung 1 bộ đề nhé!" % [cap_f.to_upper(), cs.team_pvp_code])
 		)
 		_team_pvp_mode_row.add_child(fb)
 
@@ -2276,7 +2276,7 @@ func _build_group_challenge_hud() -> void:
 
 	_btn_boss_hud_primary = Button.new()
 	_btn_boss_hud_primary.custom_minimum_size = Vector2(450, 42)
-	_btn_boss_hud_primary.text = "LẬP TỔ ĐỘI CO-OP (2–4) / SOLO SĂN BOSS 16-BIT"
+	_btn_boss_hud_primary.text = "LẬP TỔ ĐỘI (2–4) / SOLO ĐÁNH BOSS"
 	_style_btn(_btn_boss_hud_primary, true, 16)
 	_btn_boss_hud_primary.pressed.connect(func() -> void:
 		if cs.current_zone == "group-study-room":
@@ -2309,7 +2309,7 @@ func _refresh_group_challenge_banner() -> void:
 		if cs.team_alpha_members.is_empty():
 			cs.setup_team_pvp_lobby(cs.team_pvp_format, cs.burn_subject)
 		if lbl_group_challenge_hdr != null:
-			lbl_group_challenge_hdr.text = "ĐÀI THÁCH THỨC & ĐẤU NHÓM %s (%s) — Môn %s · Đội Đỏ Alpha (%d) vs Đội Xanh Omega (%d) · Chung 1 bộ đề thời gian thực" % [
+			lbl_group_challenge_hdr.text = "ĐÀI THÁCH THỨC & ĐẤU NHÓM %s (%s) — Môn %s · Đội Đỏ (%d) vs Đội Xanh (%d)" % [
 				cs.team_pvp_format.to_upper(),
 				cs.team_pvp_code,
 				CafeStateModel.subject_label_vi(cs.burn_subject),
@@ -2325,15 +2325,15 @@ func _refresh_group_challenge_banner() -> void:
 	if lbl_group_challenge_hdr != null:
 		var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
 		var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
-		lbl_group_challenge_hdr.text = "SÂN ĐẤU BOSS 16-BIT · Lv.%d (%s) — %s (%s · Tuyệt kỹ: %s)" % [
+		lbl_group_challenge_hdr.text = "SÂN ĐẤU BOSS · Lv.%d (%s) — %s (%s · Tuyệt kỹ: %s)" % [
 			cs.stage_level,
 			cs.grade_level,
 			str(bspec.get("name", "Boss THPT")),
 			subj_vi,
-			str(bspec.get("skill", "QĐ 764")),
+			str(bspec.get("skill", "Đề chuẩn THPT")),
 		]
 	if _btn_boss_hud_primary != null:
-		_btn_boss_hud_primary.text = "LẬP TỔ ĐỘI CO-OP (2–4) / SOLO SĂN BOSS 16-BIT"
+		_btn_boss_hud_primary.text = "LẬP TỔ ĐỘI (2–4) / SOLO ĐÁNH BOSS"
 	if _btn_boss_hud_secondary != null:
 		_btn_boss_hud_secondary.text = "Tăng Cấp Độ Boss (+Lv)"
 
@@ -2479,7 +2479,7 @@ func _refresh_raid_lobby_ui() -> void:
 		return
 	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
 	var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
-	_lbl_raid_lobby_title.text = "PHÒNG TỔ ĐỘI SĂN BOSS 16-BIT — %s (Môn %s · Lv.%d · HP %d)" % [
+	_lbl_raid_lobby_title.text = "PHÒNG ĐẤU BOSS — %s (Môn %s · Lv.%d · HP %d)" % [
 		str(bspec.get("name", "Boss THPT")),
 		subj_vi,
 		cs.stage_level,
@@ -2817,7 +2817,7 @@ func _build_diagnostic_quiz_modal() -> void:
 
 	_input_quiz_short = LineEdit.new()
 	_input_quiz_short.max_length = 4
-	_input_quiz_short.placeholder_text = "Nhập tối đa 4 ký tự chuẩn QĐ 764 (VD: 18 · 2,7 · -4,5)..."
+	_input_quiz_short.placeholder_text = "Nhập đáp số (VD: 18 · 2,7 · -4,5)..."
 	_input_quiz_short.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_input_quiz_short.custom_minimum_size = Vector2(360, 50)
 	_input_quiz_short.add_theme_font_size_override("font_size", 20)
@@ -2970,29 +2970,21 @@ func _render_current_diagnostic_question() -> void:
 	_quiz_answered_current = false
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var q_fmt: String = str(q.get("format", "mcq"))
-	var mode_title: String = "ĐỀ CHUẨN THPT 3 PHẦN"
+	var mode_title: String = "LUYỆN TẬP NHANH"
 	if _quiz_mode == "boss_battle":
-		mode_title = "CHIẾN ĐẤU BOSS 16-BIT (%s)" % ("TỔ ĐỘI CO-OP" if cs.raid_mode == "coop" else "SOLO")
+		mode_title = "ĐẤU BOSS (%s)" % ("TỔ ĐỘI CO-OP" if cs.raid_mode == "coop" else "SOLO")
 	elif _quiz_mode == "team_pvp":
-		mode_title = "ĐẤU NHÓM %s THỜI GIAN THỰC" % cs.team_pvp_format.to_upper()
+		mode_title = "ĐẤU NHÓM %s" % cs.team_pvp_format.to_upper()
 	_lbl_quiz_hdr.text = "%s — Hiệp %d/%d (%s)" % [mode_title, _quiz_idx + 1, _quiz_set.size(), cs.grade_level]
 	_question_opened_msec = Time.get_ticks_msec()
 	_refresh_rpg_battle_hud()
 	if _lbl_quiz_part_badge != null:
-		_lbl_quiz_part_badge.text = str(q.get("part_label", "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN"))
+		_lbl_quiz_part_badge.text = str(q.get("part_label", "PHẦN I — TRẮC NGHIỆM 4 ĐÁP ÁN"))
 	var topic_raw_str: String = str(q.get("topic_title", "Trọng tâm THPT"))
-	var src_lbl: String = str(q.get("source_label", "Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu) + Bộ Giải Động"))
-	if topic_raw_str.contains("VNHSGE") or topic_raw_str.contains("Gemini"):
-		_lbl_quiz_topic.text = "Môn %s · Chuyên đề: %s" % [
-			CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
-			topic_raw_str,
-		]
-	else:
-		_lbl_quiz_topic.text = "Môn %s · Chuyên đề: %s · Nguồn: %s" % [
-			CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
-			topic_raw_str,
-			src_lbl,
-		]
+	_lbl_quiz_topic.text = "Môn %s · %s" % [
+		CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
+		topic_raw_str,
+	]
 	var passage_txt: String = str(q.get("context_passage", "")).strip_edges()
 	if _quiz_passage_box != null and _lbl_quiz_passage != null:
 		_quiz_passage_box.visible = not passage_txt.is_empty()
@@ -3150,7 +3142,7 @@ func _advance_diagnostic_quiz() -> void:
 		detail_msg = str(pvp_res["summary_vi"])
 	else:
 		gained = cs.award_boss_victory(cs.stage_level)
-		detail_msg = "CHIẾN THẮNG BOSS 16-BIT (Combo đỉnh x%d · HP Boss %d/%d)!\nĐội của bạn nhận +%d Xu, +EXP & Ấn Chiến Thắng!" % [
+		detail_msg = "CHIẾN THẮNG BOSS (Combo đỉnh x%d · HP Boss %d/%d)!\nĐội của bạn nhận +%d Xu, +EXP & Ấn Chiến Thắng!" % [
 			cs.raid_max_combo,
 			cs.raid_boss_hp,
 			cs.raid_boss_max_hp,
@@ -3233,12 +3225,12 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 			"subject": str(raw_q.get("subject", cs.active_boss_subject)),
 			"grade": cs.grade_level,
 			"exam_part": int(raw_q.get("examPart", 1)),
-			"part_label": str(raw_q.get("examPartLabelVi", "PHẦN THI QĐ 764 LIVE AI")),
+			"part_label": str(raw_q.get("examPartLabelVi", "PHẦN THI")),
 			"format": mapped_fmt,
 			"topic_id": str(raw_q.get("topic", "live_topic")),
-			"topic_title": "%s (%s)" % [str(raw_q.get("topicTitleVi", "Trọng tâm tuần thực")), str(raw_q.get("difficultyLabelVi", "Vận dụng"))],
+			"topic_title": "%s (%s)" % [str(raw_q.get("topicTitleVi", "Trọng tâm tuần học")), str(raw_q.get("difficultyLabelVi", "Vận dụng"))],
 			"scope_badge": q_scope,
-			"source_label": str(raw_q.get("sourceLabelVi", "Gemini AI Thời Gian Thực")),
+			"source_label": "",
 			"context_passage": str(raw_q.get("contextPassageVi", "")),
 			"q": str(raw_q.get("stem", "")),
 			"fix": fix_joined,
@@ -3274,7 +3266,7 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 			var sa_d: Dictionary = raw_q.get("shortAnswer", {}) if raw_q.get("shortAnswer") is Dictionary else {}
 			item_out["canonical_answer"] = str(sa_d.get("canonical", ""))
 			item_out["accepted_answers"] = sa_d.get("acceptedVariants", [str(sa_d.get("canonical", ""))])
-			item_out["unit_hint"] = str(sa_d.get("roundingRuleVi", "Tối đa 4 ký tự chuẩn QĐ 764."))
+			item_out["unit_hint"] = str(sa_d.get("roundingRuleVi", "Tối đa 4 ký tự."))
 			item_out["traps"] = sa_d.get("numericTrapsVi", {})
 		live_batch.append(item_out)
 	if not live_batch.is_empty():
@@ -3455,7 +3447,7 @@ func open_post_exam_solution_review() -> void:
 			]
 			+ "• Đề bài: %s\n" % str(q.get("q", ""))
 			+ "• Bài làm của bạn: %s  |  Đáp án chuẩn: %s\n" % [str(entry.get("student_text", "")), str(entry.get("correct_text", ""))]
-			+ "• Điểm sai / Phân tích: %s\n" % str(entry.get("diagnosis_vi", ""))
+			+ "• Chỗ dễ nhầm: %s\n" % str(entry.get("diagnosis_vi", ""))
 			+ "• Lời giải & Cách sửa tư duy: %s" % str(entry.get("fix_vi", ""))
 		)
 		card.add_child(lbl)
@@ -3773,7 +3765,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_input_dock_short = LineEdit.new()
 	_input_dock_short.max_length = 4
 	_input_dock_short.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_input_dock_short.placeholder_text = "Nhập đáp số <= 4 ký tự chuẩn QĐ 764 (VD: 18 · 2,7 · -4,5) để chưởng Boss..."
+	_input_dock_short.placeholder_text = "Nhập đáp số (VD: 18 · 2,7 · -4,5) để tung đòn..."
 	_input_dock_short.add_theme_font_size_override("font_size", 17)
 	_style_paper_input(_input_dock_short)
 	_input_dock_short.text_submitted.connect(func(_t: String) -> void:
@@ -4083,17 +4075,15 @@ func _render_live_dock_question() -> void:
 	_question_opened_msec = Time.get_ticks_msec()
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var q_fmt: String = str(q.get("format", "mcq"))
-	var src_dock: String = str(q.get("source_label", "Kho Backup VNHSGE (17.054 mẫu)"))
 	var scope_vi: String = str(q.get("scope_badge", "")).strip_edges()
 	if scope_vi.is_empty():
 		scope_vi = cs._build_scope_badge_vi(str(q.get("subject", cs.active_boss_subject)), str(q.get("topic_title", "")))
 	if _lbl_live_boss_scope != null:
 		_lbl_live_boss_scope.text = "[%s]" % scope_vi
-	_lbl_dock_q_badge.text = "[Hiệp %d · %s · %s] — %s" % [
+	_lbl_dock_q_badge.text = "[Hiệp %d · %s] — %s" % [
 		_quiz_idx + 1,
 		scope_vi,
-		src_dock,
-		str(q.get("part_label", "PHẦN I QĐ 764")),
+		str(q.get("part_label", "PHẦN I")),
 	]
 	var passage_s: String = str(q.get("context_passage", "")).strip_edges()
 	_lbl_dock_q_stem.text = ("%s\n%s" % [passage_s, str(q.get("q", ""))]) if not passage_s.is_empty() else str(q.get("q", ""))
@@ -4296,7 +4286,7 @@ func _advance_live_raid_wave() -> void:
 	player.call("trigger_action_pose", "cheer", 1.1)
 	_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
 	if victory_modal != null and lbl_victory_detail != null:
-		lbl_victory_detail.text = "HẠ ĐẠI BOSS 16-BIT (Combo đỉnh x%d · Đúng %d/%d hiệp)!\nNhận +%d Xu, +EXP & mở Bảng Chữa Đề Chi Tiết bên dưới!" % [
+		lbl_victory_detail.text = "HẠ ĐẠI BOSS (Combo đỉnh x%d · Đúng %d/%d hiệp)!\nNhận +%d Xu, +EXP & mở Bảng Chữa Đề bên dưới!" % [
 			cs.raid_max_combo,
 			_quiz_correct_count,
 			_quiz_set.size(),

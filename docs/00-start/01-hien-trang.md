@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 05/12/2026 — T145: Dọn Sạch Thuật Ngữ Kỹ Thuật & Tối Ưu Câu Chữ Giao Diện Cho Học Sinh THPT
+
+- **Xóa thuật ngữ kỹ thuật & nhãn khoe AI khỏi toàn bộ UI ([`question_generator.py`](../../services/api/app/services/question_generator.py), [`gemini_service.py`](../../services/api/app/services/gemini_service.py), [`v1.py`](../../services/api/app/routes/v1.py), [`portal.js`](../../services/api/app/web/portal.js), [`index.html`](../../services/api/app/web/index.html), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd), [`boss_question_pool.dart`](../../app/lib/domain/cafe/boss_question_pool.dart), [`diagnostic_practice_sheet.dart`](../../app/lib/ui/features/guest_shell/views/diagnostic_practice_sheet.dart), [`cafe_in_game_overlays.dart`](../../app/lib/ui/features/cafe/views/cafe_in_game_overlays.dart), [`timetable_profile_screen.dart`](../../app/lib/ui/features/guest_shell/views/timetable_profile_screen.dart)):**
+  - Gỡ bỏ `Gemini AI`, `Gemini AI Thời Gian Thực`, `VNHSGE`, `QĐ 764`, `Kho Backup Khuôn Mẫu`, `16-Bit`, `AI Vision`, `Dự phòng cục bộ`, `FastAPI`, `HTTP ...`, `Mời Bạn & Cache` -> chuyển sang câu chữ thân thiện học sinh THPT (`Mời Bạn & Làm Mới`, `Đang chuẩn bị đề...`, `Chụp ảnh bài giải viết tay để chấm`, `Mạng hơi chập chờn, thử lại nhé!`, `Phòng "..." đã đóng hoặc không tồn tại`).
+  - Chuẩn hóa badge phạm vi header Đánh Boss trên cả API, Flutter & Godot thành dạng ngắn gọn (`Hóa 12 • Pin điện & Điện phân`), xóa badge khoe `Nguồn đề:` / `Gemini AI` trên UI học sinh và rút gọn nhãn mục tiêu (`3. Mục tiêu hôm nay`, `VD: Làm xong 10 câu Hóa, Ôn chương 2`).
+- **Bằng chứng kiểm chứng (`05/12/2026`):**
+  - `flutter analyze --no-pub`: **`0 issues`** · 12 suite `flutter test` (`t097`, `t132`, `t136`, `t137`, `t138`, `t140`, `t141`, `t142`, `timetable_ocr*`, `onboarding_plan*`, `community_friends*`, `study_focus_local_test`): **`38/38 passed`** · `node --check portal.js` OK · `pytest` (`T132`, `T135`, `T136`, `T138`, `T140`, `T142`): **`14/14 passed`**.
+  - Godot 4.3 `GODOT_HEADLESS_TEST_PASS` (`coins=40 practiced=8`) + WebGL2 **`43.33 MB`** · Live Docker `api-api-1` (`/v1/health` 200 OK, `/v1/exams/generate-practice` trả `scopeBadgeVi: Hóa 12 • Hợp chất chứa Nitrogen`).
+  - Xuất Product APK: `dist/apk/mindclock-release.apk` (`89,786,951` bytes / `85.6 MB`, SHA256 `F687A70CF3682AB9CFFD731209D61CF6D642F496BC6A84051EDB604F7E488741`).
+
 ## Cập nhật 05/12/2026 — T144: Sửa Sảnh Co-op Không Tự Chèn Đồng Đội, Gọn Đồng Hồ Phòng Học, Lọc 1 NPC Theo Đúng Môn & Chuẩn Hóa Tỉ Lệ Phòng Solo
 
 - **Sảnh Tổ Đội Co-op (`T144` — [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_in_game_overlays.dart`](../../app/lib/ui/features/cafe/views/cafe_in_game_overlays.dart)):**

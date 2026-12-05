@@ -34,7 +34,8 @@ void main() {
           limit: 3,
         );
         expect(set12.length, 3);
-        expect(set12[0].sourceLabelVi, contains('VNHSGE'));
+        expect(set12[0].sourceLabelVi, contains('Bộ đề'));
+        expect(set12[0].sourceLabelVi.contains('VNHSGE'), isFalse);
         expect(set12[0].prompt.contains('A(1; 0; 1), B(2; 1; 2)'), isFalse);
         topics12.add(set12[0].topicId);
         prompts12.add(set12[0].prompt);
@@ -107,7 +108,9 @@ void main() {
         find.byKey(const ValueKey<String>('practice-question-source-badge')),
         findsOneWidget,
       );
-      expect(find.textContaining('Nguồn đề:'), findsOneWidget);
+      expect(find.textContaining('Nguồn đề:'), findsNothing);
+      expect(find.textContaining('VNHSGE'), findsNothing);
+      expect(find.textContaining('Gemini'), findsNothing);
 
       final String promptBefore =
           DiagnosticQuestionBank.lastGeneratedSet.first.prompt;

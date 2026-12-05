@@ -36,7 +36,8 @@ def test_t142_boss_batch_10_no_repeat_and_scope_badge(tmp_path: Path) -> None:
         d1 = r1.json()['data']
         assert len(d1['questions']) == 10
         assert d1['scopeBadgeVi'].startswith('Hóa 12 • ')
-        assert 'Mức:' in d1['scopeBadgeVi']
+        assert 'Mức:' not in d1['scopeBadgeVi']
+        assert 'Chương ' not in d1['scopeBadgeVi']
 
         ids1 = [q['questionId'] for q in d1['questions']]
         stems1 = [q['stem'] for q in d1['questions']]
@@ -46,7 +47,7 @@ def test_t142_boss_batch_10_no_repeat_and_scope_badge(tmp_path: Path) -> None:
             assert q['questionFormat'] == 'MULTIPLE_CHOICE'
             assert len(q['options']) == 4
             assert q['scopeBadgeVi'].startswith('Hóa 12 • ')
-            assert 'Mức:' in q['scopeBadgeVi']
+            assert 'Mức:' not in q['scopeBadgeVi']
             assert 'correctIndex' in q
 
         # 2. Prefetch batch tiếp theo (10 câu) kèm excludeQuestionIds -> 0 ID trùng

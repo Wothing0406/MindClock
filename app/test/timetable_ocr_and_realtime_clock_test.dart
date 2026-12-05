@@ -87,7 +87,7 @@ void main() {
       // Kiểm tra widget đồng hồ thời gian thực xuất hiện
       expect(find.byKey(const ValueKey<String>('today-realtime-clock-hm')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('today-realtime-clock-sec')), findsOneWidget);
-      expect(find.text('Thời gian thực'), findsOneWidget);
+      expect(find.text('Giờ hiện tại'), findsOneWidget);
 
       // Tích tắc thời gian
       await tester.pump(const Duration(seconds: 1));
@@ -138,7 +138,7 @@ void main() {
       );
 
       // Đã cập nhật thành công
-      expect(find.textContaining('Đã cập nhật thời khóa biểu từ AI thành công'), findsOneWidget);
+      expect(find.textContaining('Đã cập nhật thời khóa biểu từ ảnh thành công'), findsOneWidget);
     },
   );
 

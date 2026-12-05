@@ -297,7 +297,7 @@ void main() {
         expect(fakeGateway.calls.first['npcId'], equals('anh-khoa-it'));
         expect(fakeGateway.calls.first['gradeLevel'], equals('Lớp 11'));
         expect(find.text('Mảng đã sort khiến Quicksort rơi về O(n^2).'), findsOneWidget);
-        expect(find.text('Cố vấn AI'), findsOneWidget);
+        expect(find.text('Hỏi bài'), findsAtLeastNWidgets(1));
         expect(find.byKey(const ValueKey<String>('cafe-npc-subject-HOA_HOC')), findsOneWidget);
         expect(tester.takeException(), isNull);
       },

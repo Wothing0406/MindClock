@@ -216,15 +216,16 @@ class BossDynamicSynthesisEngine {
       'TIENG_ANH' => 'Anh',
       _ => 'GDKT&PL',
     };
+    final String cleanChap = chapter.replaceFirst(RegExp(r'^Chương\s+', caseSensitive: false), '').replaceAll(' - ', ' & ');
     return CafeBossQuestionSpec(
       questionId: 'dyn_${subjectCode.toLowerCase()}_$idSuffix',
       subjectCode: subjectCode,
       promptVi: prompt,
       options: opts,
       correctIndex: cIdx,
-      scopeBadgeVi: '$shortSubj 12 • Chương $chapter • Mức: $diffLabel',
+      scopeBadgeVi: '$shortSubj 12 • $cleanChap',
       isAiGenerated: false,
-      sourceLabelVi: 'Bộ Sinh Động VNHSGE ($chapter)',
+      sourceLabelVi: 'Bộ đề $shortSubj 12',
     );
   }
 
@@ -622,7 +623,7 @@ class BossDynamicSynthesisEngine {
         bank[variant % bank.length];
     return _pack(
       subjectCode: 'TIENG_ANH',
-      chapter: 'Ngữ pháp & Đọc hiểu QĐ 764',
+      chapter: 'Ngữ pháp & Đọc hiểu',
       diffLabel: diffLabel,
       idSuffix: 'en_${variant}_${rng.nextInt(999)}',
       prompt: 'Choose the best option (#$variant): $sent',

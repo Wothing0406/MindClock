@@ -97,17 +97,17 @@ class CafeHubScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       const MindClockStatusPill(
-                        label: 'Game Cafe Trực Tuyến · Thời Gian Thực',
+                        label: 'Quán Cafe Học Tập',
                         accentWarm: true,
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Đăng nhập để bước vào Quán Cafe Online',
+                        'Đăng nhập để bước vào Quán Cafe',
                         style: mc.sectionTitleStyle,
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Thế giới Game Cafe kết nối trực tiếp máy chủ: Sảnh Chờ Kênh Quán nhiều người, Ví Xu/Sao đồng bộ thời gian thực, Mic Bàn học & Cố vấn NPC AI. (Chỉ riêng Báo thức Sáng có chế độ dự phòng khi mất mạng).',
+                        'Cùng vào sảnh Quán Cafe học tập trung, tích Xu Cafe, bật Mic Bàn học & hỏi bài cùng bạn học các môn THPT nhé!',
                         style: mc.bodyStyle,
                       ),
                       const SizedBox(height: 16),

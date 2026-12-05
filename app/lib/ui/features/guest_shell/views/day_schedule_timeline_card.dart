@@ -303,14 +303,14 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
       setState(() => _uploadingSchedule = false);
       await _showPasteScheduleSheet(
         reasonVi:
-            'Máy chủ nhận diện ảnh đang ngoại tuyến — bạn có thể dán nhanh chữ lịch học vào đây để bóc tự động:',
+            'Chưa đọc được ảnh lúc này — bạn có thể dán nhanh chữ lịch học vào đây nhé:',
       );
     } catch (_) {
       if (!mounted) return;
       setState(() => _uploadingSchedule = false);
       await _showPasteScheduleSheet(
         reasonVi:
-            'Máy chủ nhận diện ảnh đang ngoại tuyến — dán nhanh lịch tuần (VD: T2: Toán, Lý) để tự bóc ngay:',
+            'Chưa đọc được ảnh lúc này — dán nhanh lịch tuần (VD: T2: Toán, Lý) để tự điền nhé:',
       );
     }
   }

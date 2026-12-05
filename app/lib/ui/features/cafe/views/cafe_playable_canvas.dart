@@ -874,7 +874,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
 
                       // Trường 3: [Mục tiêu buổi học]
                       const Text(
-                        '3. Mục tiêu buổi học',
+                        '3. Mục tiêu hôm nay',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -889,7 +889,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                         controller: goalCtrl,
                         style: const TextStyle(color: CafeStudyPalette.studyInk),
                         decoration: InputDecoration(
-                          hintText: 'VD: Hoàn thành 10 câu Nguyên hàm THPT',
+                          hintText: 'VD: Làm xong 10 câu Hóa, Ôn chương 2',
                           hintStyle: const TextStyle(
                             color: CafeStudyPalette.studyInkMuted,
                           ),
@@ -2347,7 +2347,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                 child: Text(
                   q.scopeBadgeVi.isNotEmpty
                       ? q.scopeBadgeVi
-                      : '${boss.subjectNameVi} 12 • Mức: Vận dụng',
+                      : '${boss.subjectNameVi} 12',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -2572,7 +2572,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'Chọn Cố Vấn AI trong Quán Cafe',
+                  'Hỏi bạn học theo môn trong Quán Cafe',
                   style: mc.sectionTitleStyle.copyWith(
                     color: CafeStudyPalette.hudText,
                   ),
@@ -2781,7 +2781,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                     color: CafeStudyPalette.hudBorderSubtle,
                   ),
                   label: Text(
-                    nearbyNpc != null ? 'Hỏi ${nearbyNpc.name}' : 'Hỏi AI',
+                    nearbyNpc != null ? 'Hỏi ${nearbyNpc.name}' : 'Hỏi bài',
                     style: const TextStyle(
                       color: CafeStudyPalette.hudText,
                       fontSize: 12,
@@ -3039,7 +3039,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                   color: CafeStudyPalette.hudBorderSubtle,
                 ),
                 label: Text(
-                  nearbyNpc != null ? 'Hỏi ${nearbyNpc.name}' : 'Hỏi NPC AI',
+                  nearbyNpc != null ? 'Hỏi ${nearbyNpc.name}' : 'Hỏi bài',
                   style: const TextStyle(
                     color: CafeStudyPalette.hudText,
                     fontSize: 12,

@@ -100,9 +100,7 @@ def build_diverse_vnhsge_backup_question(
     """Sinh câu hỏi động đa chương & đúng trình độ từ khung khuôn mẫu `VNHSGE` (`17.054` mẫu)."""
     rng = random.Random(seed_nonce) if seed_nonce is not None else random.Random()
     bp = lookup_vnhsge_blueprint_meta(subject, topic)
-    bp_badge = (
-        f'Kho Backup Khuôn Mẫu VNHSGE ({bp["blueprintId"]} · {bp["subjectEntries"]} mẫu môn học) + Bộ Giải Động'
-    )
+    bp_badge = f'Bộ đề ôn tập {subject}'
     grade_num = '10' if '10' in str(grade) else ('11' if '11' in str(grade) else '12')
     diff_scale = max(1, player_level + boss_level - 1)
 

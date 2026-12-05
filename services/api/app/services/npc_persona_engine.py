@@ -363,7 +363,7 @@ _CONTEXTUAL_LINES_BY_ARCHETYPE: dict[str, dict[str, tuple[str, str, str]]] = {
             'cheer',
         ),
         CONTEXT_LONG_WIN_STREAK: (
-            'Chuỗi thắng {streak} lượt liên tiếp cháy quá trời! Giữ đúng cái đà tỉnh táo này là đề QĐ 764 nào bạn cũng cân đẹp!',
+            'Chuỗi thắng {streak} lượt liên tiếp cháy quá trời! Giữ đúng phong độ này là câu nào bạn cũng cân đẹp!',
             'happy',
             'cheer',
         ),

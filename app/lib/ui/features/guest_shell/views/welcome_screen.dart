@@ -62,7 +62,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     SizedBox(height: mc.space4),
                     Text(
-                      'Báo thức kỷ luật, câu hỏi ôn tập theo môn mỗi sáng và không gian học tập trung cùng AI.',
+                      'Báo thức kỷ luật, câu hỏi ôn tập theo môn mỗi sáng và không gian học tập trung.',
                       style: mc.bodyStyle.copyWith(color: mc.inkMuted),
                     ),
                   ],
@@ -79,7 +79,7 @@ class WelcomeScreen extends StatelessWidget {
                 SizedBox(height: mc.space8),
                 MindClockButton(
                   key: const ValueKey<String>('welcome-quick-enter-btn'),
-                  label: 'Chỉ đặt Báo thức dự phòng (khi mất mạng)',
+                  label: 'Chỉ đặt Báo thức trên máy',
                   icon: MindClockIconKind.clock,
                   variant: MindClockButtonVariant.secondary,
                   onPressed: onAlarmOnly,

@@ -50,7 +50,7 @@ void main() {
       // Đủ 3 trường gọn gàng, nhãn bên trái nằm trong margin an toàn (>= 16dp) không bị cắt chữ
       final Finder f1 = find.text('1. Chế độ phòng & Môn học');
       final Finder f2 = find.text('2. Thời lượng (25p / 45p / 60p)');
-      final Finder f3 = find.text('3. Mục tiêu buổi học');
+      final Finder f3 = find.text('3. Mục tiêu hôm nay');
       expect(f1, findsOneWidget);
       expect(f2, findsOneWidget);
       expect(f3, findsOneWidget);
