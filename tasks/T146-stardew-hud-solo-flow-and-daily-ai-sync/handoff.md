@@ -1,0 +1,22 @@
+# Bàn giao nhiệm vụ T146
+
+- **Trạng thái cuối:** `done`
+- **Đã làm:**
+  - Nâng cấp HUD Godot 4.3 sang bố cục Stardew tối giản (pill `Phòng #02` góc trái trên, Thẻ trạng thái Stardew góc phải trên với Khối/Môn, `!`, `Cài`, đồng hồ đếm & nút `Tạm dừng`, ví `Xu` + Chuỗi; Hotbar đáy gọn không đè `boss_hud`).
+  - Tự đóng `focus_room_panel` ngay khi bấm chạy 25p hoặc 45–90p; bấm `Nghỉ 5p` / `Tạm dừng` khiến NPC Cố vấn tự đi lại bàn kiểm tra nhanh 1 câu (`break_check`), sai/bỏ qua có lựa chọn mời `-5 Xu Cafe` hoặc bị NPC đi quanh bàn nhắc bài vui vẻ (`0` mất EXP/tiền thật).
+  - Sửa tọa độ ngồi bàn học (`Vector2(640, 342)`), dời đồng hồ bàn & ly nước sang hai góc (`±74px`), hạ `NameTag` xuống `offset_top = 34` để hết che mặt bàn/ghế; mở rộng tuần tra NPC.
+  - Chuyển Joystick sang **Floating Dynamic Joystick** nhận chạm/kéo bất kỳ trong vùng trái dưới (`_is_in_floating_joy_zone`).
+  - Cài đặt đồng bộ tuần học AI **1 lần/ngày** (`sync_daily_curriculum_with_ai_if_needed` cache `daily_curriculum_sync/{YYYY-MM-DD}_{grade}_{subject}`), xóa nhãn `Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao` và thêm `pick_random_challenge_angle()` biến thiên đề ngẫu nhiên.
+  - Soạn chiến lược giữ chân & bảng [`content-matrix-2026-12-05.md`](../../content-matrix-2026-12-05.md).
+- **File/code/docs thay đổi:** `game_godot/scripts/{cafe_main_controller.gd,player_controller.gd,npc_actor.gd,cafe_state.gd}`, `game_godot/tests/test_cafe_headless.gd`, `app/android/app/src/main/assets/godot_cafe/*`, `services/api/app/services/{question_generator.py,morning_deck_service.py,gemini_service.py}`, `services/api/app/routes/v1.py`, `services/api/tests/{test_t146_daily_ai_sync_and_random_questions.py,test_gemini_regen_and_grading.py}`, `docs/00-start/01-hien-trang.md`, `content-matrix-2026-12-05.md`, `tasks/T146-stardew-hud-solo-flow-and-daily-ai-sync/*`.
+- **Test đã chạy (`2026-12-05`):**
+  - `services/api/.venv/Scripts/python.exe -m pytest tests/test_t1*.py -q`: **37 passed**.
+  - `python scripts/build_godot_cafe.py`: **GODOT_HEADLESS_TEST_PASS (`coins=35 practiced=9`) + WebGL2 `43.34 MB`**, ảnh OpenGL 3.3 kiểm tra visual hết đè HUD/ngồi.
+  - `flutter analyze --no-pub`: **0 issues**; `flutter test --no-pub test/t1*.dart test/study_focus_local_test.dart`: **72/73 passed** (`t133_error_diagnosis_and_mastery_ledger_test` pre-existing từ `T142`).
+  - Live Docker `api-api-1` rebuilt (`/v1/health` HTTP 200 OK, `/v1/exams/generate-practice` trả `DIFF=Bám sát tuần học · Tình huống thực tế (7,0 – 8,5 điểm)`).
+  - Release APK: `dist/apk/mindclock-release.apk` (`89,799,043` bytes / `85.6 MB`, SHA256 `A31823210060E878D9F75A9A8395EA62DF00D356B58E8BEEFDAC7EB3CA5B2DED`).
+  - `python scripts/check_docs_links.py` & `python scripts/check_task_records.py`: **PASS**.
+- **Test chưa chạy/giới hạn:** Chưa test chạm Floating Joystick bằng ngón tay trên máy Android vật lý; `last30days.py` gặp Reddit HTTP 403 trên mạng hiện tại nên phần dữ liệu thị trường dùng `search_web` bổ sung (đã ghi rõ trong phản hồi cuối).
+- **Rủi ro còn lại:** Chưa cập nhật chuỗi assertion cũ ở `app/test/t133_error_diagnosis_and_mastery_ledger_test.dart` (`quên trừ 2 lần tọa độ gốc A`) vốn lỗi từ `T142`; cần xử lý ở task dọn test Flutter riêng nếu muốn `73/73`.
+- **Điểm tiếp tục chính xác:** Cài `dist/apk/mindclock-release.apk` lên máy Android thật, vào `Phòng Solo`, bấm chạy 25p rồi thử `Tạm dừng` / kéo joystick đa vị trí.
+- **Git:** Đang chuẩn bị commit & push `T146` lên `origin/main`.

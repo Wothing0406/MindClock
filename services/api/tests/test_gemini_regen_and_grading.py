@@ -95,7 +95,8 @@ def test_t060_default_models_and_staged_bank_regeneration(tmp_path: Path) -> Non
         assert 'AQ.FAKE_TEST_SECRET' not in json.dumps(data)
         assert captured_prompts
         assert '<seed_bank_question' in captured_prompts[-1]
-        assert 'Vận dụng cao' in captured_prompts[-1]
+        assert 'Thử thách chuyên sâu' in captured_prompts[-1]
+        assert 'Vận dụng cao' not in captured_prompts[-1]
 
 
 def test_t060_grading_symbolic_math_fractions_percentages_and_three_states(tmp_path: Path) -> None:

@@ -1867,6 +1867,21 @@ func toggle_pause_burn_clock() -> void:
 	state_updated.emit()
 
 
+var npc_annoy_active: bool = false
+
+
+func resolve_break_check_fee_or_annoy(pay_coin_fee: bool) -> Dictionary:
+	# Hình thức nhắc nhở vui bằng Xu Cafe trong game (0 trừ tiền thật, 0 trừ EXP/Chuỗi).
+	if pay_coin_fee and coins >= 5:
+		coins -= 5
+		npc_annoy_active = false
+		state_updated.emit()
+		return {"paid": true, "cost": 5, "annoying": false, "coins": coins}
+	npc_annoy_active = true
+	state_updated.emit()
+	return {"paid": false, "cost": 0, "annoying": true, "coins": coins}
+
+
 func finish_focus_for_checkup() -> void:
 	burn_running = false
 	burn_completed_unclaimed = true

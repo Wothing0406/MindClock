@@ -156,6 +156,72 @@ func _run_suite() -> void:
 	(state_node.get("remote_peers") as Dictionary).clear()
 	await _maybe_capture("t141_01_solo_room_warm_cafe.png")
 
+	# T146: Kiểm tra Stardew HUD + Hotbar đáy + Ngồi đúng ghế & NameTag không đè đồng hồ/ly nước + Floating Joystick
+	var sw_panel: PanelContainer = game.get("stardew_hud_panel") as PanelContainer
+	var b_hotbar: PanelContainer = game.get("bottom_hotbar") as PanelContainer
+	var top_pill: PanelContainer = game.get("top_nav_bar") as PanelContainer
+	if sw_panel == null or not sw_panel.visible or b_hotbar == null or not b_hotbar.visible or top_pill.size.x > 240.0:
+		printerr("FAIL: T146 Stardew HUD + bottom_hotbar + compact top_nav_bar pill failed layout check")
+		get_tree().quit(1)
+		return
+	var name_lbl: Label = player.get_node("NameTag") as Label
+	var drink_sp: Sprite2D = game.get("served_drink_sprite") as Sprite2D
+	if name_lbl.offset_top < 0.0 or drink_sp == null or absf(desk_clk.position.x - 640.0) < 60.0 or absf(drink_sp.position.x - 640.0) < 60.0:
+		printerr("FAIL: T146 Sitting NameTag or desk props still overlap center seat")
+		get_tree().quit(1)
+		return
+
+	# T146: Kiểm tra Tự đóng bảng Solo khi bắt đầu học + NPC kiểm tra khi Nghỉ 5p / Tạm dừng
+	game.call("start_solo_focus_from_ui", 25, "spaced_pomodoro")
+	if focus_panel.visible or not bool(state_node.get("burn_running")):
+		printerr("FAIL: T146 Starting Solo clock did not auto-hide focus_room_panel")
+		get_tree().quit(1)
+		return
+	game.call("_request_break_or_pause_with_npc_check", "pause")
+	await get_tree().process_frame
+	var break_q_modal: PanelContainer = game.get("quiz_modal") as PanelContainer
+	if not break_q_modal.visible or (game.get("_quiz_set") as Array).size() != 1:
+		printerr("FAIL: T146 Pausing running timer did not open 1-question NPC break check")
+		get_tree().quit(1)
+		return
+	var bq: Array = game.get("_quiz_set") as Array
+	var bq_wrong: int = (int(bq[0].get("correct", 0)) + 1) % 4
+	game.call("_submit_diagnostic_choice", bq_wrong)
+	game.call("_advance_diagnostic_quiz")
+	var pen_modal: PanelContainer = game.get("break_penalty_modal") as PanelContainer
+	if pen_modal == null or not pen_modal.visible:
+		printerr("FAIL: T146 Wrong break check did not prompt coin/annoyance penalty choice")
+		get_tree().quit(1)
+		return
+	var exp_before_pen: int = int(state_node.get("streak"))
+	game.call("resolve_break_penalty_choice", false)
+	if not bool(state_node.get("npc_annoy_active")) or not bool((solo_npcs[0] as Node2D).get("is_annoying_player")) or int(state_node.get("streak")) != exp_before_pen:
+		printerr("FAIL: T146 Choosing annoyance mode did not activate NPC desk nagging cleanly")
+		get_tree().quit(1)
+		return
+	var coins_before_fee: int = int(state_node.get("coins"))
+	game.call("resolve_break_penalty_choice", true)
+	if int(state_node.get("coins")) != coins_before_fee - 5 or bool(state_node.get("npc_annoy_active")):
+		printerr("FAIL: T146 Paying 5 Xu treat did not settle NPC annoyance cleanly")
+		get_tree().quit(1)
+		return
+
+	# T146: Kiểm tra Floating Joystick di chuyển theo vị trí ngón tay
+	var touch_ev := InputEventScreenTouch.new()
+	touch_ev.index = 1
+	touch_ev.pressed = true
+	touch_ev.position = Vector2(238, 520)
+	game.call("_unhandled_input", touch_ev)
+	if Vector2(game.get("joy_base_pos")).distance_to(Vector2(238, 520)) > 2.0:
+		printerr("FAIL: T146 Floating joystick did not snap base to touch point")
+		get_tree().quit(1)
+		return
+	var rel_ev := InputEventScreenTouch.new()
+	rel_ev.index = 1
+	rel_ev.pressed = false
+	rel_ev.position = Vector2(238, 520)
+	game.call("_unhandled_input", rel_ev)
+
 	# Kiểm tra chuyển đổi Học Ngắt Quãng (25p học / 5p nghỉ) & Học Chuyên Sâu (45-90p khóa chuyên đề)
 	state_node.call("start_pomodoro_break_5m")
 	if str(state_node.get("pomodoro_phase")) != "BREAK" or int(state_node.get("burn_remaining_seconds")) != 300:
@@ -180,6 +246,7 @@ func _run_suite() -> void:
 
 	# 5. Kiểm tra Đề Chuẩn THPT đủ 3 Phần rõ chữ (PHẦN I -> PHẦN II Đúng/Sai a,b,c,d -> PHẦN III Trả lời ngắn)
 	var coins_before: int = int(state_node.get("coins"))
+	var practiced_before: int = int(state_node.get("total_practiced_in_cafe"))
 	game.call("open_diagnostic_quiz_session", "focus_check", "TOAN")
 	var q_modal: PanelContainer = game.get("quiz_modal") as PanelContainer
 	var part_badge: Label = game.get("_lbl_quiz_part_badge") as Label
@@ -226,7 +293,7 @@ func _run_suite() -> void:
 		return
 	game.call("_advance_diagnostic_quiz")
 
-	if int(state_node.get("coins")) <= coins_before or int(state_node.get("total_practiced_in_cafe")) != 3:
+	if int(state_node.get("coins")) <= coins_before or int(state_node.get("total_practiced_in_cafe")) != practiced_before + 3:
 		printerr("FAIL: Completing 3-Part THPT exam did not award coins or track practiced count")
 		get_tree().quit(1)
 		return

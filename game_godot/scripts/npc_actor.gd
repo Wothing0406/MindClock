@@ -9,6 +9,7 @@ enum NpcRoutineState {
 	STROLL_WAYPOINT,
 	WORK_GESTURE,
 	GREET_PLAYER,
+	APPROACH_PLAYER,
 }
 
 const AMBIENT_BUBBLE_LINES: Dictionary = {
@@ -81,6 +82,33 @@ var is_talking: bool = false
 var active_ambient_text: String = ""
 
 var _routine_state: int = NpcRoutineState.IDLE_PAUSE
+var is_annoying_player: bool = false
+var _approach_target: Vector2 = Vector2.ZERO
+var _annoy_cooldown: float = 4.0
+
+const ANNOY_LINES: Array[String] = [
+	"Ê, trả lời đúng 1 câu hoặc mời 5 Xu trà đào rồi mới nghỉ nha!",
+	"Tớ đứng ngay bên cạnh nhắc cho tới khi bạn chốt xong 1 câu đó!",
+	"Nghỉ/tạm dừng đột xuất không qua đề là tớ lượn quanh bàn nhắc hoài à!",
+]
+
+
+func approach_player_for_check(target_pos: Vector2, line_vi: String, start_annoy: bool = false) -> void:
+	_approach_target = target_pos.clamp(Vector2(140.0, 220.0), Vector2(1140.0, 620.0))
+	is_annoying_player = start_annoy
+	_routine_state = NpcRoutineState.APPROACH_PLAYER
+	_state_timer = 4.5
+	_annoy_cooldown = 5.2
+	show_ambient_bubble(line_vi, 5.2)
+
+
+func clear_annoyance(happy_line: String = "") -> void:
+	is_annoying_player = false
+	_routine_state = NpcRoutineState.IDLE_PAUSE
+	_state_timer = 1.6
+	_play_anim_safe(&"cheer")
+	if not happy_line.is_empty():
+		show_ambient_bubble(happy_line, 4.2)
 var _state_timer: float = 1.8
 var _waypoints: Array[Vector2] = []
 var _wp_idx: int = 0
@@ -237,16 +265,45 @@ func _physics_process(delta: float) -> void:
 
 	# Tự động bật bong bóng suy nghĩ quán cafe định kỳ để không gian luôn có sức sống
 	if interact_kind != "boss":
-		_bubble_cooldown -= delta
-		if _bubble_cooldown <= 0.0:
-			_bubble_cooldown = randf_range(9.5, 15.5)
-			_pop_next_ambient_line(4.4)
+		if is_annoying_player:
+			_annoy_cooldown -= delta
+			if _annoy_cooldown <= 0.0:
+				_annoy_cooldown = 5.4
+				show_ambient_bubble(ANNOY_LINES[_line_cursor % ANNOY_LINES.size()], 4.2)
+				_line_cursor += 1
+		else:
+			_bubble_cooldown -= delta
+			if _bubble_cooldown <= 0.0:
+				_bubble_cooldown = randf_range(9.5, 15.5)
+				_pop_next_ambient_line(4.4)
 
 	if _near_player and _player_world_pos != Vector2.ZERO and anim_sprite != null:
 		anim_sprite.flip_h = (_player_world_pos.x < global_position.x - 4.0)
 
 	_state_timer -= delta
 	match _routine_state:
+		NpcRoutineState.APPROACH_PLAYER:
+			var step_ap: Vector2 = _approach_target - global_position
+			if step_ap.length() <= 6.0:
+				velocity = Vector2.ZERO
+				if _player_world_pos != Vector2.ZERO and anim_sprite != null:
+					anim_sprite.flip_h = (_player_world_pos.x < global_position.x - 4.0)
+				_play_anim_safe(&"talk")
+				if is_annoying_player and _state_timer <= 0.0:
+					# Lượn nhẹ qua lại ngay cạnh bàn để gây chú ý nhẹ nhàng
+					var side_off: Vector2 = Vector2(randf_range(-56.0, 56.0), randf_range(-16.0, 26.0))
+					_approach_target = (home_pos if _player_world_pos == Vector2.ZERO else _player_world_pos + Vector2(68.0, 10.0) + side_off).clamp(Vector2(140.0, 220.0), Vector2(1140.0, 620.0))
+					_state_timer = 3.2
+				elif not is_annoying_player and _state_timer <= 0.0:
+					_routine_state = NpcRoutineState.IDLE_PAUSE
+					_state_timer = 2.0
+			else:
+				velocity = step_ap.normalized() * 88.0
+				move_and_slide()
+				if anim_sprite != null:
+					anim_sprite.flip_h = velocity.x < -2.0
+				_play_anim_safe(&"walk")
+
 		NpcRoutineState.GREET_PLAYER:
 			velocity = Vector2.ZERO
 			if _state_timer <= 0.0:

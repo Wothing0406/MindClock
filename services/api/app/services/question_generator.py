@@ -22,7 +22,7 @@ import logging
 import math
 import random
 import re
-from typing import Any
+from typing import Any, Callable
 import uuid
 
 import httpx
@@ -168,6 +168,161 @@ def validate_qd764_short_answer(raw: str) -> tuple[bool, str]:
     return True, norm
 
 
+_RANDOM_CHALLENGE_ANGLES: tuple[str, ...] = (
+    'Bối cảnh đời sống – công nghệ mới gắn nhiều bước suy luận thực tế',
+    'Dữ kiện ngược yêu cầu tìm tham số ẩn hoặc kiểm chứng điều kiện biên',
+    'Kết hợp kiến thức trọng tâm tuần với liên hệ chương trước đó',
+    'Tình huống thí nghiệm / bảng số liệu có bẫy đổi đơn vị tự nhiên',
+    'Bài toán tối ưu hóa thực tiễn nhiều nhánh lập luận độc lập',
+)
+
+
+def pick_random_challenge_angle(rng: random.Random | None = None) -> str:
+    """Chọn ngẫu nhiên góc tiếp cận để câu hỏi không bị cứng theo khuôn mẫu lặp."""
+    picker = rng or random
+    return picker.choice(_RANDOM_CHALLENGE_ANGLES)
+
+
+def sync_daily_curriculum_with_ai_if_needed(
+    store: FirestoreBankStore,
+    *,
+    settings: Settings | None = None,
+    subject: str,
+    grade: str = '12',
+    ref_date: date | None = None,
+    force_live: bool = False,
+    client_factory: Callable[[], httpx.Client] | None = None,
+) -> dict[str, Any]:
+    """Đồng bộ lộ trình tuần học bằng AI tối đa **1 lần mỗi ngày** theo `(ngày, khối, môn)`.
+
+    - Kết quả được lưu cache tại `daily_curriculum_sync/{YYYY-MM-DD}_{grade}_{subject}` để các
+      lượt tạo đề/chơi trong cùng ngày tái sử dụng ngay, không spam gọi lại Gemini.
+    - Trả về dữ liệu baseline tuần học nếu offline/chế độ mock hoặc thiếu API key.
+    """
+    subj = canonical_subject_code(subject)
+    g_num = normalize_grade_number(grade)
+    target_d = ref_date or datetime.now(timezone.utc).date()
+    today_iso = target_d.isoformat()
+    doc_id = f'{today_iso}_{g_num}_{subj}'
+
+    cached = store.get_document('daily_curriculum_sync', doc_id)
+    if cached and str(cached.get('syncedDate') or '') == today_iso:
+        return cached
+
+    exam_year, school_week, acad_year = _compute_fallback_exam_year(target_d)
+    pacing_doc = store.get_document('curriculum_pacing', 'latest')
+    if pacing_doc and int(pacing_doc.get('schoolWeek') or 0) > 0:
+        school_week = int(pacing_doc['schoolWeek'])
+    subj_pacing = (((pacing_doc or {}).get('grades') or {}).get(g_num) or {}).get(subj) or {}
+    current_topics = [
+        str(t.get('titleVi') or '')
+        for t in (subj_pacing.get('currentTopics') or [])
+        if str(t.get('titleVi') or '').strip()
+    ]
+    baseline_topic = (
+        current_topics[0]
+        if current_topics
+        else f'Kiến thức trọng tâm tuần {school_week} môn {SUBJECT_LABELS_VI[subj]}'
+    )
+
+    result_doc: dict[str, Any] = {
+        'docId': doc_id,
+        'syncedDate': today_iso,
+        'academicYear': acad_year,
+        'examYear': exam_year,
+        'schoolWeek': school_week,
+        'subject': subj,
+        'grade': g_num,
+        'confirmedWeekTopicTitleVi': baseline_topic,
+        'freshSubtopics': current_topics[:3] or [baseline_topic],
+        'trainingHintsVi': (
+            f'Ưu tiên câu hỏi đa dạng độ khó ngẫu nhiên quanh trọng tâm tuần {school_week}, '
+            'gắn tình huống thực tế mới và tránh lặp lại mẫu câu đã quen.'
+        ),
+        'freshRealWorldContextVi': (
+            f'Tình huống học tập – công nghệ – đời sống Việt Nam năm {target_d.year}'
+        ),
+        'aiSynced': False,
+        'aiCallCount': 0,
+        'syncMode': 'baseline_local',
+        'modelVersion': 'local-pacing-v1',
+    }
+
+    cfg = settings or get_settings()
+    should_call_ai = (client_factory is not None) or (
+        (force_live or not cfg.gemini_mock_mode) and cfg.has_gemini_key
+    )
+    if not should_call_ai:
+        store.set_document('daily_curriculum_sync', doc_id, result_doc, merge=True)
+        return result_doc
+
+    prompt = (
+        f'Hôm nay là {today_iso} (Tuần học thứ {school_week} năm học {acad_year} tại Việt Nam theo GDPT 2018).\n'
+        f'Hãy xác nhận môn {SUBJECT_LABELS_VI[subj]} Khối {g_num} tính đến tuần {school_week} đang học nội dung trọng tâm nào '
+        'và gợi ý hướng luyện đề ngày hôm nay với độ khó đa dạng ngẫu nhiên (KHÔNG dùng các nhãn Nhận biết / Thông hiểu / Vận dụng).\n'
+        f'Gợi ý hiện có: {baseline_topic}.\n'
+        'Trả về DUY NHẤT JSON: '
+        '{"confirmedWeekTopicTitleVi": "...", "freshSubtopics": ["...", "...", "..."], '
+        '"trainingHintsVi": "...", "freshRealWorldContextVi": "..."}'
+    )
+    candidate_models = _resolve_live_gemini_candidates(cfg)
+    try:
+        client_cm = (
+            client_factory()
+            if client_factory is not None
+            else httpx.Client(timeout=min(max(float(cfg.gemini_timeout_seconds), 6.0), 10.0))
+        )
+        with client_cm as client:
+            for model_name in candidate_models:
+                url = f'{cfg.gemini_api_base_url.rstrip("/")}/v1beta/models/{model_name}:generateContent'
+                resp = client.post(
+                    url,
+                    headers={
+                        'x-goog-api-key': cfg.get_gemini_secret() or 'test-key',
+                        'Content-Type': 'application/json',
+                    },
+                    json={
+                        'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
+                        'generationConfig': {
+                            'temperature': 0.5,
+                            'maxOutputTokens': 1024,
+                            'responseMimeType': 'application/json',
+                        },
+                    },
+                )
+                if resp.status_code >= 400:
+                    continue
+                parsed = _parse_json_object(_extract_candidate_text(resp.json()))
+                if not isinstance(parsed, dict):
+                    continue
+                topic_vi = str(parsed.get('confirmedWeekTopicTitleVi') or '').strip()
+                subtopics = [
+                    str(s).strip()
+                    for s in (parsed.get('freshSubtopics') or [])
+                    if str(s).strip()
+                ]
+                hints = str(parsed.get('trainingHintsVi') or '').strip()
+                ctx_vi = str(parsed.get('freshRealWorldContextVi') or '').strip()
+                if topic_vi:
+                    result_doc['confirmedWeekTopicTitleVi'] = topic_vi[:140]
+                if subtopics:
+                    result_doc['freshSubtopics'] = subtopics[:4]
+                if hints:
+                    result_doc['trainingHintsVi'] = hints[:260]
+                if ctx_vi:
+                    result_doc['freshRealWorldContextVi'] = ctx_vi[:180]
+                result_doc['aiSynced'] = True
+                result_doc['aiCallCount'] = 1
+                result_doc['syncMode'] = 'daily_ai_synced'
+                result_doc['modelVersion'] = model_name
+                break
+    except Exception as exc:
+        logger.warning('Daily curriculum AI sync skipped (%s/%s): %s', subj, g_num, exc)
+
+    store.set_document('daily_curriculum_sync', doc_id, result_doc, merge=True)
+    return result_doc
+
+
 def _compute_fallback_exam_year(ref_date: date | None = None) -> tuple[int, int, str]:
     d = ref_date or datetime.now(timezone.utc).date()
     if d.month >= 9:
@@ -189,14 +344,18 @@ def resolve_topic_pacing_and_difficulty(
     topic: str | None = None,
     force_review_studied: bool = False,
     ref_date: date | None = None,
+    settings: Settings | None = None,
 ) -> dict[str, Any]:
-    """Đối chiếu chuyên đề người học chọn với `curriculum_pacing/latest` và `exam_blueprints/{year}`:
-    - `CURRENT_STUDYING`: Mức `7.0-8.5` (Thông hiểu – Vận dụng).
-    - `REVIEW_STUDIED` (chuyên đề cũ đã học): Bắt buộc nâng lên `8.5-9.5+` (Vận dụng – Vận dụng cao,
-      lồng ghép bối cảnh thực tế năm hiện tại, nhiều bước tư duy tổng hợp).
-    """
+    """Đối chiếu chuyên đề người học chọn với `curriculum_pacing/latest`, đồng bộ ngày AI 1x/ngày và `exam_blueprints/{year}`."""
     subj = canonical_subject_code(subject)
     g_num = normalize_grade_number(grade)
+    daily_sync = sync_daily_curriculum_with_ai_if_needed(
+        store,
+        settings=settings,
+        subject=subj,
+        grade=g_num,
+        ref_date=ref_date,
+    )
     pacing_doc = store.get_document('curriculum_pacing', 'latest')
 
     if pacing_doc is None:
@@ -281,12 +440,12 @@ def resolve_topic_pacing_and_difficulty(
     if pacing_state == PACING_REVIEW_STUDIED:
         score_band = '8.5-9.5+'
         difficulty_label_vi = (
-            'Vận dụng – Vận dụng cao (8,5 – 9,5+ điểm · Ôn tập chuyên đề đã học nâng cao)'
+            'Ôn chuyên đề đã học · Thử thách nhiều bước (8,5 – 9,5+ điểm)'
         )
     else:
         score_band = '7.0-8.5'
         difficulty_label_vi = (
-            'Thông hiểu – Vận dụng (7,0 – 8,5 điểm · Bám sát bài đang học trên lớp)'
+            'Bám sát tuần học · Tình huống thực tế (7,0 – 8,5 điểm)'
         )
 
     return {
@@ -299,7 +458,10 @@ def resolve_topic_pacing_and_difficulty(
         'pacingState': pacing_state,
         'targetScoreBand': score_band,
         'difficultyLabelVi': difficulty_label_vi,
-        'realWorldContextVi': chosen_context,
+        'realWorldContextVi': str(
+            daily_sync.get('freshRealWorldContextVi') or chosen_context
+        ),
+        'dailyAiSync': daily_sync,
         'studiedTopicsPool': studied_list,
         'currentTopicsPool': current_list,
     }
@@ -335,8 +497,8 @@ def compute_challenge_difficulty_tier(
             'tier': 4,
             'scoreBand': '8.75-9.75+',
             'labelVi': (
-                f'Vận dụng cao Thực chiến (8,75 – 9,75+ điểm · Lv.{p_lv} / Boss Cấp {b_lv} · '
-                'Mô hình hóa thực tế đa bước, bẫy nhiễu tinh vi, cấm câu nhận biết)'
+                f'Thử thách chuyên sâu (8,75 – 9,75+ điểm · Lv.{p_lv} / Boss Cấp {b_lv} · '
+                'Mô hình hóa thực tế nhiều bước, bẫy nhiễu tự nhiên)'
             ),
             'forbidSimpleRecognition': True,
             'minReasoningSteps': 3,
@@ -346,7 +508,7 @@ def compute_challenge_difficulty_tier(
             'tier': 3,
             'scoreBand': '8.0-9.0',
             'labelVi': (
-                f'Vận dụng Thực tế (8,0 – 9,0 điểm · Lv.{p_lv} / Boss Cấp {b_lv} · '
+                f'Thử thách thực tế (8,0 – 9,0 điểm · Lv.{p_lv} / Boss Cấp {b_lv} · '
                 'Tình huống đời sống/kỹ thuật 2–3 bước)'
             ),
             'forbidSimpleRecognition': True,
@@ -356,7 +518,7 @@ def compute_challenge_difficulty_tier(
         'tier': 2,
         'scoreBand': '7.25-8.25',
         'labelVi': (
-            f'Thông hiểu – Vận dụng Thực tế (7,25 – 8,25 điểm · Lv.{p_lv} / Boss Cấp {b_lv})'
+            f'Trọng tâm tuần học (7,25 – 8,25 điểm · Lv.{p_lv} / Boss Cấp {b_lv})'
         ),
         'forbidSimpleRecognition': False,
         'minReasoningSteps': 2,
@@ -364,20 +526,20 @@ def compute_challenge_difficulty_tier(
 
 
 def validate_anti_triviality(item: dict[str, Any], *, tier: int) -> tuple[bool, str]:
-    """Cấm tuyệt đối câu hỏi nhận biết 1 bước quá dễ ở level cao (`tier >= 3`)."""
+    """Chặn câu hỏi quá ngắn hoặc quá đơn giản một bước ở cấp độ thử thách (`tier >= 3`)."""
     stem = str(item.get('stem') or '').strip()
     passage = str(item.get('contextPassageVi') or '').strip()
     combined_text = f'{passage}\n{stem}'.strip()
 
     if tier >= 3:
         if len(combined_text) < 55:
-            return False, 'Đề bài quá ngắn, thiếu bối cảnh mô hình hóa thực tế cho cấp độ Vận dụng/VDC'
+            return False, 'Đề bài quá ngắn, thiếu bối cảnh thực tế nhiều bước'
         for pat in _TRIVIAL_RECOGNITION_PATTERNS:
             if pat.search(combined_text):
-                return False, 'Phát hiện mẫu câu nhận biết 1 bước bị cấm ở level cao'
+                return False, 'Phát hiện mẫu câu một bước quá đơn giản ở thử thách cao'
         steps = (item.get('solution') or {}).get('stepByStepVi') or []
         if len(steps) < 3:
-            return False, 'Câu hỏi level cao phải có tối thiểu 3 bước lập luận trong lời giải'
+            return False, 'Câu hỏi thử thách cao phải có tối thiểu 3 bước lập luận trong lời giải'
     return True, 'OK'
 
 
@@ -1569,17 +1731,24 @@ def _call_gemini_for_qd764_question(
             f'{seen_bullets}\n'
         )
 
+    daily_sync = dict(pacing_info.get('dailyAiSync') or {})
+    daily_hints = str(daily_sync.get('trainingHintsVi') or '').strip()
+    daily_subtopics = ', '.join(str(x) for x in (daily_sync.get('freshSubtopics') or [])[:3])
+    random_angle = pick_random_challenge_angle()
+
     prompt = (
-        f'Bạn là chuyên gia biên soạn đề thi Tốt nghiệp THPT năm {pacing_info["examYear"]} theo đúng QĐ 764/QĐ-BGDĐT.\n'
+        f'Bạn là chuyên gia biên soạn đề thi Tốt nghiệp THPT năm {pacing_info["examYear"]} theo chuẩn Bộ GD&ĐT mới nhất.\n'
         f'- Môn: {subject_spec["subjectLabelVi"]} ({subject_spec["subject"]}) · Khối {pacing_info["grade"]}\n'
         f'- Chuyên đề tuần {pacing_info["schoolWeek"]} năm học {pacing_info["examYear"] - 1}–{pacing_info["examYear"]}: {pacing_info["topicTitleVi"]}\n'
-        f'- Nhóm phân bổ 60/40: {pacing_info.get("mixBucket", "CURRENT_WEEK_60")} · Mức độ bắt buộc: {eff_tier["labelVi"]}\n'
+        + (f'- Mạch kiến thức vừa cập nhật trong ngày: {daily_subtopics}\n' if daily_subtopics else '')
+        + (f'- Định hướng luyện tập hôm nay: {daily_hints}\n' if daily_hints else '')
+        + f'- Nhóm phân bổ 60/40: {pacing_info.get("mixBucket", "CURRENT_WEEK_60")} · Góc tiếp cận ngẫu nhiên: {random_angle}\n'
         f'- Bối cảnh thực tế năm {pacing_info["examYear"]} BẮT BUỘC mô hình hóa vào đề bài: {pacing_info["realWorldContextVi"]}\n'
         f'- Định dạng câu hỏi cần tạo: {q_format}\n'
         f'- Khuôn mẫu kiến thức tham khảo (TUYỆT ĐỐI KHÔNG chép nguyên văn câu cũ):\n{ref_block}\n'
         f'{neg_block}{seen_block}\n'
         'Yêu cầu bắt buộc:\n'
-        '1. BẮT BUỘC gắn bài toán thực tế (mô hình hóa tình huống đời sống, kỹ thuật, công nghệ, kinh tế, y sinh). TUYỆT ĐỐI CẤM sinh câu hỏi nhận biết 1 bước đơn điệu!\n'
+        '1. BẮT BUỘC gắn bài toán thực tế (tình huống đời sống, kỹ thuật, công nghệ, kinh tế, y sinh) và tự biến thiên độ khó tự nhiên theo góc tiếp cận ở trên. KHÔNG gắn mác "Nhận biết / Thông hiểu / Vận dụng" và tránh câu 1 bước đơn điệu!\n'
         '2. Nếu là SHORT_ANSWER: đáp số `shortAnswer.canonical` TỐI ĐA 4 KÝ TỰ (chỉ gồm chữ số, dấu `-`, dấu phẩy `,`), kèm `roundingRuleVi` rõ ràng.\n'
         '3. Nếu là TRUE_FALSE cho Lịch sử/Địa lí/GDKT&PL/Ngữ văn: bắt buộc có `contextPassageVi` (đoạn tư liệu, ngữ liệu hoặc bảng số liệu dẫn nhập dài >= 40 từ).\n'
         '4. Nếu là TIENG_ANH: chỉ sinh MULTIPLE_CHOICE dạng thông báo/tờ rơi điền khuyết, sắp xếp hội thoại/đoạn văn a-b-c-d-e hoặc đọc hiểu học thuật trong `contextPassageVi`.\n'
@@ -1605,7 +1774,7 @@ def _call_gemini_for_qd764_question(
                 payload: dict[str, Any] = {
                     'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
                     'generationConfig': {
-                        'temperature': 0.45,
+                        'temperature': 0.68,
                         'maxOutputTokens': 4096,
                         'responseMimeType': 'application/json',
                     },
@@ -1752,12 +1921,15 @@ def _call_gemini_batch_for_qd764_questions(
     ]
     ref_block = '\n'.join(ref_lines) if ref_lines else '- Bám sát chương trình GDPT 2018 mới nhất.'
     seen_bullets = '\n'.join(f'  * "{s[:120]}"' for s in (forbidden_seen_stems or [])[:8])
+    daily_sync = dict(pacing_info.get('dailyAiSync') or {})
+    daily_hints = str(daily_sync.get('trainingHintsVi') or '').strip()
     prompt = (
-        f'Bạn là chuyên gia ra đề THPT năm {pacing_info["examYear"]} chuẩn QĐ 764/QĐ-BGDĐT.\n'
-        f'Hãy sinh ĐÚNG {target_n} câu hỏi {q_format} HOÀN TOÀN KHÁC NHAU (khác bối cảnh, khác số liệu, khác dạng ý hỏi) '
+        f'Bạn là chuyên gia ra đề THPT năm {pacing_info["examYear"]} chuẩn Bộ GD&ĐT.\n'
+        f'Hãy sinh ĐÚNG {target_n} câu hỏi {q_format} HOÀN TOÀN KHÁC NHAU (khác bối cảnh, khác số liệu, khác dạng ý hỏi và tự nhiên phân bố nhiều độ khó khác nhau — từ vừa sức tới thử thách sâu) '
         f'cho môn {subject_spec["subjectLabelVi"]} ({pacing_info["grade"]}), '
-        f'chủ đề trọng tâm & ôn tập quanh: {pacing_info["topicTitleVi"]}, độ khó: {tier_info["labelVi"]}.\n'
-        f'Khuôn mẫu tham khảo (cấm chép nguyên văn):\n{ref_block}\n'
+        f'chủ đề trọng tâm & ôn tập quanh: {pacing_info["topicTitleVi"]} (không ghi chữ "Nhận biết / Thông hiểu / Vận dụng" trong đề).\n'
+        + (f'Ghi chú luyện tập trong ngày: {daily_hints}\n' if daily_hints else '')
+        + f'Khuôn mẫu tham khảo (cấm chép nguyên văn):\n{ref_block}\n'
         + (f'CẤM TRÙNG các câu đã hỏi sau:\n{seen_bullets}\n' if seen_bullets else '')
         + 'Yêu cầu:\n'
         '- Dùng Unicode trực tiếp (√, π, Δ, x², ∫, →), tuyệt đối không dùng \\ thừa làm hỏng JSON.\n'
@@ -1774,7 +1946,7 @@ def _call_gemini_batch_for_qd764_questions(
                 payload: dict[str, Any] = {
                     'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
                     'generationConfig': {
-                        'temperature': 0.55,
+                        'temperature': 0.72,
                         'maxOutputTokens': 6144,
                         'responseMimeType': 'application/json',
                     },
@@ -1853,6 +2025,7 @@ def generate_exam_or_practice_set(
         topic=topic,
         force_review_studied=force_review_studied,
         ref_date=ref_date,
+        settings=cfg,
     )
 
     allowed_formats: list[str] = list(subj_spec['allowedFormats'])

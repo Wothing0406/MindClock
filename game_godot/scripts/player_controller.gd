@@ -103,12 +103,27 @@ func apply_hero_skin(slug: String) -> void:
 			_play_pose(_current_desired_pose())
 
 
+func _sync_sitting_name_tag(sitting: bool) -> void:
+	if name_label == null:
+		return
+	if sitting:
+		# Đưa nhãn tên xuống dưới chân ghế khi đang ngồi học để không che đồng hồ bàn, ly nước hay thanh ghế
+		name_label.offset_top = 34.0
+		name_label.offset_bottom = 56.0
+		name_label.modulate = Color(1.0, 1.0, 1.0, 0.78)
+	else:
+		name_label.offset_top = -96.0
+		name_label.offset_bottom = -74.0
+		name_label.modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+
 func set_sitting_study(sitting: bool, seat_pos: Vector2 = Vector2.ZERO) -> void:
 	is_sitting_study = sitting
 	has_tap_target = false
 	velocity = Vector2.ZERO
 	if sitting and seat_pos != Vector2.ZERO:
 		global_position = seat_pos
+	_sync_sitting_name_tag(sitting)
 	if focus_halo != null:
 		focus_halo.visible = sitting
 		if sitting and focus_halo.sprite_frames != null:
@@ -122,6 +137,7 @@ func set_sitting_study(sitting: bool, seat_pos: Vector2 = Vector2.ZERO) -> void:
 func move_to_world_point(world_pt: Vector2) -> void:
 	if is_sitting_study:
 		is_sitting_study = false
+		_sync_sitting_name_tag(false)
 		if focus_halo != null:
 			focus_halo.visible = false
 	tap_target = world_pt.clamp(Vector2(90.0, 125.0), Vector2(1190.0, 655.0))

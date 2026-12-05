@@ -79,6 +79,7 @@ from app.services.question_generator import (
     generate_exam_or_practice_set,
     grade_and_explain_submission,
     resolve_topic_pacing_and_difficulty,
+    sync_daily_curriculum_with_ai_if_needed,
 )
 from app.services.boss_arena_service import (
     create_boss_encounter_bundle,
@@ -948,13 +949,25 @@ def create_v1_router(
     @router.get('/curriculum/memory')
     def list_subject_memories(
         principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
         db: Session = Depends(get_db),
     ) -> dict[str, Any]:
         memories = ensure_memories_for_user(db, principal.user)
+        store = FirestoreBankStore(db, settings=settings)
+        daily_syncs: dict[str, Any] = {}
+        grade_str = (principal.user.grade_band or 'Lớp 11').strip()
+        for m in memories[:4]:
+            daily_syncs[m.subject_code] = sync_daily_curriculum_with_ai_if_needed(
+                store,
+                settings=settings,
+                subject=m.subject_code,
+                grade=grade_str,
+            )
         db.commit()
         return {
-            'gradeLevel': (principal.user.grade_band or 'Lớp 11').strip(),
+            'gradeLevel': grade_str,
             'schoolWeek': compute_school_week(),
+            'dailySync': daily_syncs,
             'items': [
                 {
                     'subjectCode': m.subject_code,

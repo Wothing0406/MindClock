@@ -433,14 +433,14 @@ class GeminiService:
         weak_str = ', '.join(weak_topics) if weak_topics else 'chưa có dữ liệu điểm yếu'
         stage_norm = stage if stage in {'foundational', 'applied', 'advanced'} else 'applied'
         stage_guide = {
-            'foundational': 'Giai đoạn 1 (Nền tảng): 1–2 bước biến đổi cốt lõi theo chuẩn SGK, gắn ví dụ gần gũi.',
-            'applied': 'Giai đoạn 2 (Vận dụng thực tế): bài toán bối cảnh đời sống/thí nghiệm/tài chính có số liệu mới, rõ đơn vị.',
-            'advanced': 'Giai đoạn 3 (Vận dụng cao / Thử thách khó): bài toán thực tế nhiều bước hoặc cực trị/tối ưu hóa, đòi hỏi lập mô hình toán học.',
+            'foundational': 'Giai đoạn 1 (Cơ bản): 1–2 bước biến đổi cốt lõi theo chuẩn SGK, gắn ví dụ gần gũi.',
+            'applied': 'Giai đoạn 2 (Thực tế đa bước): bài toán bối cảnh đời sống/thí nghiệm/tài chính có số liệu mới, rõ đơn vị.',
+            'advanced': 'Giai đoạn 3 (Thử thách chuyên sâu): bài toán thực tế nhiều bước hoặc cực trị/tối ưu hóa, đòi hỏi lập mô hình toán học.',
         }[stage_norm]
 
         if self._settings.gemini_mock_mode or not self._settings.has_gemini_key:
             topic_slug = (topic_hint or f'{subject_code.lower()}_review').strip()[:48]
-            stage_label = {'foundational': 'Nền tảng', 'applied': 'Vận dụng thực tế', 'advanced': 'Vận dụng cao'}[stage_norm]
+            stage_label = {'foundational': 'Cơ bản', 'applied': 'Thực tế đa bước', 'advanced': 'Thử thách chuyên sâu'}[stage_norm]
             anchor_note = f' (tái tạo từ {seed_question_id})' if seed_question_id else ''
             return PersonalizedQuestionDraft(
                 topic_id=topic_slug,
@@ -470,7 +470,7 @@ class GeminiService:
             'YÊU CẦU CHUẨN ĐỀ THI TỐT NGHIỆP THPT MỚI (GDPT 2018 TỪ 2025+) & ĐGNL:\n'
             f'1. {stage_guide} BẮT BUỘC ra đề đúng tầm học sinh THPT ({grade_level}), TUYỆT ĐỐI KHÔNG ra các phép tính số học cấp 1–2 quá dễ (như 2x=10, 3/4+0,25, F=m*a thay số đơn điệu).\n'
             '2. Ưu tiên 1 trong 2 cấu trúc thực chiến đề minh họa Bộ GD&ĐT 2025+:\n'
-            '   - Dạng Phần III (Trả lời ngắn vận dụng thực tế): bài toán tối ưu chi phí, Oxyz thực tế, xác suất có điều kiện Bayes, tích phân chuyển động, cảm ứng điện từ, khí lý tưởng, hiệu suất este/điện phân, di truyền quần thể hoặc ngữ pháp học thuật THPT — đáp số là 1 giá trị số hoặc từ khóa chính xác.\n'
+            '   - Dạng Phần III (Trả lời ngắn tình huống thực tế): bài toán tối ưu chi phí, Oxyz thực tế, xác suất có điều kiện Bayes, tích phân chuyển động, cảm ứng điện từ, khí lý tưởng, hiệu suất este/điện phân, di truyền quần thể hoặc ngữ pháp học thuật THPT — đáp số là 1 giá trị số hoặc từ khóa chính xác.\n'
             '   - Dạng Phần II (Đúng/Sai 4 mệnh đề a, b, c, d): nêu dữ kiện thực tế rồi cho 4 mệnh đề a,b,c,d và yêu cầu nhập chuỗi 4 ký tự Đ/S (ví dụ "ĐSĐS").\n'
             '3. Đề bài tự đủ dữ kiện (không tham chiếu "bài trên/hình bên dưới"), ngắn gọn rõ đơn vị, không emoji, không tự nhận XP.\n'
             f'{regen_rule}'

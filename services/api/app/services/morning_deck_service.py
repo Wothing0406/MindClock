@@ -18,10 +18,10 @@ from app.services.progression import STREAK_XP_REASONS, review_streak
 from app.services.subject_memory_service import normalize_grade_band
 
 DIFFICULTY_BAND_LABELS_VI: dict[int, str] = {
-    1: 'Bậc 1/4 · Thông hiểu nền tảng THPT',
-    2: 'Bậc 2/4 · Thông hiểu sâu',
-    3: 'Bậc 3/4 · Vận dụng thực tế',
-    4: 'Bậc 4/4 · Vận dụng cao (8.5–10đ)',
+    1: 'Bậc 1/4 · Khởi động nền tảng THPT',
+    2: 'Bậc 2/4 · Hiểu sâu & liên hệ',
+    3: 'Bậc 3/4 · Tình huống thực tế nhiều bước',
+    4: 'Bậc 4/4 · Thử thách tổng hợp (8.5–10đ)',
 }
 
 EXAM_PART_LABELS_VI: dict[int, str] = {
