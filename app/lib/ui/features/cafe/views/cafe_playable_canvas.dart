@@ -584,71 +584,66 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     }
   }
 
+  String _clockThemeForMinutes(int minutes) {
+    if (minutes <= 25) return 'pomodoro_rose';
+    if (minutes >= 60) return 'deep_gold';
+    return 'alarm_teal';
+  }
+
+  Color _bossAuraColorForSubject(String code) {
+    switch (code.trim().toUpperCase()) {
+      case 'TOAN':
+        return const Color(0xFF2DD4BF);
+      case 'VAT_LY':
+        return const Color(0xFF38BDF8);
+      case 'HOA_HOC':
+        return const Color(0xFFC084FC);
+      case 'SINH_HOC':
+        return const Color(0xFF4ADE80);
+      case 'NGU_VAN':
+        return const Color(0xFFFBBF24);
+      case 'LICH_SU':
+        return const Color(0xFFFB7185);
+      case 'DIA_LY':
+        return const Color(0xFF22D3EE);
+      case 'TIN_HOC':
+        return const Color(0xFF34D399);
+      case 'TIENG_ANH':
+        return const Color(0xFFFB923C);
+      default:
+        return const Color(0xFFF4B95F);
+    }
+  }
+
   Future<bool?> _showStudyRoomSetupSheet({required String targetMapId}) {
-    final bool isGroup = targetMapId == 'group-study-room';
-    final String guideNpcId = isGroup ? 'anh-khoa-it' : 'linh-ban-hoc';
-    final String guideName = isGroup ? 'Anh Khoa IT' : 'Linh Bạn Học';
+    String pickedRoomMode =
+        targetMapId == 'group-study-room' ? 'group' : 'solo_spaced';
     String pickedSubject = _roomSubjectCode;
-    int pickedMinutes = _roomDurationMins;
-    String pickedClock = _roomClockTheme;
+    int pickedMinutes = <int>[25, 45, 60].contains(_roomDurationMins)
+        ? _roomDurationMins
+        : 25;
     final TextEditingController goalCtrl =
         TextEditingController(text: _roomGoalVi);
-    final TextEditingController chatCtrl = TextEditingController();
-    String? chatReplyVi;
-    bool asking = false;
 
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: const Color(0xFF1D1510),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        side: BorderSide(color: Color(0xFFF4B95F), width: 1.4),
+      ),
       builder: (BuildContext sheetCtx) {
         final MindClockTheme mc = sheetCtx.mc;
         return StatefulBuilder(
           builder: (BuildContext ctx, StateSetter setSheetState) {
-            Future<void> sendQuickAsk() async {
-              final String q = chatCtrl.text.trim();
-              if (q.isEmpty || asking) return;
-              chatCtrl.clear();
-              setSheetState(() {
-                asking = true;
-                chatReplyVi = '$guideName đang chuẩn bị gợi ý...';
-              });
-              try {
-                final CafeNpcAskResult res =
-                    widget.npcGateway is CafeSubjectAskGateway
-                        ? await (widget.npcGateway as CafeSubjectAskGateway)
-                            .askNpcWithSubject(
-                            npcId: guideNpcId,
-                            questionText: q,
-                            gradeLevel: widget.gradeLevel,
-                            subjectCode: pickedSubject,
-                          )
-                        : await widget.npcGateway.askNpc(
-                            npcId: guideNpcId,
-                            questionText: q,
-                            gradeLevel: widget.gradeLevel,
-                          );
-                if (!ctx.mounted) return;
-                setSheetState(() {
-                  asking = false;
-                  chatReplyVi = '$guideName: ${res.replyTextVi}';
-                });
-              } catch (_) {
-                if (!ctx.mounted) return;
-                setSheetState(() {
-                  asking = false;
-                  chatReplyVi =
-                      '$guideName: Cậu cứ vào bàn đặt đồng hồ $pickedMinutes phút, lát hỏi tiếp nhé!';
-                });
-              }
-            }
-
             return SafeArea(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
-                  mc.space16,
-                  mc.space16,
-                  mc.space16,
-                  MediaQuery.of(ctx).viewInsets.bottom + mc.space16,
+                  20,
+                  16,
+                  20,
+                  MediaQuery.of(ctx).viewInsets.bottom + 20,
                 ),
                 child: SingleChildScrollView(
                   key: const ValueKey<String>('cafe-room-setup-sheet'),
@@ -658,176 +653,316 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
                     children: <Widget>[
                       Row(
                         children: <Widget>[
-                          Image.asset(
-                            CafePlayableRoster.spriteAssetForNpcOrActor(
-                              guideNpcId,
-                              pose: 'talk',
-                            ),
+                          Container(
                             width: 44,
                             height: 44,
-                            filterQuality: FilterQuality.none,
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2E2219),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                  color: const Color(0xFFF4B95F), width: 1.2),
+                            ),
+                            child: Image.asset(
+                              CafePlayableRoster.spriteAssetForNpcOrActor(
+                                pickedRoomMode == 'group'
+                                    ? 'anh-khoa-it'
+                                    : 'linh-ban-hoc',
+                                pose: 'talk',
+                              ),
+                              filterQuality: FilterQuality.none,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.menu_book_rounded,
+                                color: Color(0xFFF4B95F),
+                              ),
+                            ),
                           ),
-                          SizedBox(width: mc.space8),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                                 Text(
-                                  isGroup
-                                      ? 'Setup trước khi vào Phòng Nhóm'
-                                      : 'Setup trước khi vào Phòng Solo',
-                                  style: mc.sectionTitleStyle,
+                                  'Tạo phòng học MindClock',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: mc.sectionTitleStyle.copyWith(
+                                    color: const Color(0xFFFDF6E9),
+                                  ),
                                 ),
+                                const SizedBox(height: 2),
                                 Text(
-                                  '$guideName: "Chốt môn, mục tiêu & chọn Đồng hồ đặt trên bàn trước khi vào nhé!"',
-                                  style: mc.captionStyle,
+                                  'Chốt 3 bước gọn gàng rồi bắt đầu ngay.',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: mc.captionStyle.copyWith(
+                                    color: const Color(0xFFD7C2AA),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         ],
                       ),
-                      SizedBox(height: mc.space12),
-                      Row(
+                      const SizedBox(height: 16),
+
+                      // Trường 1: [Chế độ phòng] + [Môn học]
+                      const Text(
+                        '1. Chế độ phòng & Môn học',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(0xFFF4B95F),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
                         children: <Widget>[
-                          Expanded(
-                            child: TextField(
-                              key: const ValueKey<String>(
-                                  'cafe-room-setup-chat-input'),
-                              controller: chatCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Chat hỏi bạn học trước khi vào',
-                                isDense: true,
+                          for (final (String modeId, String modeLabel)
+                              in const <(String, String)>[
+                            ('solo_spaced', 'Solo · Ngắt quãng (25p/5p)'),
+                            ('solo_deep', 'Solo · Chuyên sâu'),
+                            ('group', 'Phòng Nhóm'),
+                          ])
+                            ChoiceChip(
+                              key: ValueKey<String>(
+                                  'cafe-room-mode-choice-$modeId'),
+                              label: Text(
+                                modeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: pickedRoomMode == modeId
+                                      ? const Color(0xFF1F1610)
+                                      : const Color(0xFFFDF6E9),
+                                ),
                               ),
-                              onSubmitted: (_) => sendQuickAsk(),
+                              selected: pickedRoomMode == modeId,
+                              backgroundColor: const Color(0xFF2E2219),
+                              selectedColor: const Color(0xFFF4B95F),
+                              side: const BorderSide(color: Color(0xFF8D6B46)),
+                              onSelected: (_) => setSheetState(() {
+                                pickedRoomMode = modeId;
+                                if (modeId == 'solo_spaced') {
+                                  pickedMinutes = 25;
+                                } else if (modeId == 'solo_deep' &&
+                                    pickedMinutes < 45) {
+                                  pickedMinutes = 45;
+                                }
+                              }),
                             ),
-                          ),
-                          SizedBox(width: mc.space8),
-                          MindClockButton(
-                            key: const ValueKey<String>(
-                                'cafe-room-setup-chat-send'),
-                            label: 'Hỏi',
-                            expand: false,
-                            variant: MindClockButtonVariant.secondary,
-                            onPressed: sendQuickAsk,
-                          ),
                         ],
                       ),
-                      if (chatReplyVi != null) ...<Widget>[
-                        SizedBox(height: mc.space8),
-                        MindClockNoticeBanner(message: chatReplyVi!),
-                      ],
-                      SizedBox(height: mc.space12),
-                      Text('Môn ôn tập', style: mc.chipLabelStyle),
-                      SizedBox(height: mc.space4),
+                      const SizedBox(height: 10),
                       Wrap(
-                        spacing: mc.space4,
-                        runSpacing: mc.space4,
+                        spacing: 10,
+                        runSpacing: 10,
                         children: <Widget>[
                           for (final s in _studySubjects)
                             ChoiceChip(
-                              label: Text(s.label, style: mc.chipLabelStyle),
+                              key: ValueKey<String>(
+                                  'cafe-room-subject-${s.code}'),
+                              label: Text(
+                                s.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: pickedSubject == s.code
+                                      ? Colors.white
+                                      : const Color(0xFFFDF6E9),
+                                ),
+                              ),
                               selected: pickedSubject == s.code,
-                              selectedColor: mc.primarySoft,
+                              backgroundColor: const Color(0xFF2E2219),
+                              selectedColor: const Color(0xFF166E64),
+                              side: BorderSide(
+                                color: pickedSubject == s.code
+                                    ? const Color(0xFF5EEAD4)
+                                    : const Color(0xFF8D6B46),
+                              ),
                               onSelected: (_) => setSheetState(
                                 () => pickedSubject = s.code,
                               ),
                             ),
                         ],
                       ),
-                      SizedBox(height: mc.space8),
+                      const SizedBox(height: 14),
+
+                      // Trường 2: [Thời lượng (25p / 45p / 60p)] (gộp chọn đồng hồ)
+                      const Text(
+                        '2. Thời lượng (25p / 45p / 60p)',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(0xFFF4B95F),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: <Widget>[
+                          for (final int m in const <int>[25, 45, 60]) ...<Widget>[
+                            Expanded(
+                              child: OutlinedButton(
+                                key: ValueKey<String>('cafe-room-dur-$m'),
+                                onPressed: () =>
+                                    setSheetState(() => pickedMinutes = m),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(48),
+                                  backgroundColor: pickedMinutes == m
+                                      ? const Color(0xFFF4B95F)
+                                      : const Color(0xFF2E2219),
+                                  foregroundColor: pickedMinutes == m
+                                      ? const Color(0xFF1F1610)
+                                      : const Color(0xFFFDF6E9),
+                                  side: BorderSide(
+                                    color: pickedMinutes == m
+                                        ? const Color(0xFFF4B95F)
+                                        : const Color(0xFF8D6B46),
+                                    width: 1.4,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: Text(
+                                  '$m phút',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (m != 60) const SizedBox(width: 10),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Trường 3: [Mục tiêu buổi học]
+                      const Text(
+                        '3. Mục tiêu buổi học',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(0xFFF4B95F),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       TextField(
                         key: const ValueKey<String>('cafe-room-setup-goal'),
                         controller: goalCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Mục tiêu phiên học',
-                          isDense: true,
+                        style: const TextStyle(color: Color(0xFFFDF6E9)),
+                        decoration: InputDecoration(
+                          hintText: 'VD: Hoàn thành 10 câu Nguyên hàm THPT',
+                          hintStyle: const TextStyle(color: Color(0xFFA8927B)),
+                          filled: true,
+                          fillColor: const Color(0xFF2B2018),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide:
+                                const BorderSide(color: Color(0xFF8D6B46)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                                color: Color(0xFFF4B95F), width: 1.5),
+                          ),
                         ),
                       ),
-                      SizedBox(height: mc.space8),
-                      Text('Thời lượng đồng hồ', style: mc.chipLabelStyle),
-                      SizedBox(height: mc.space4),
-                      Wrap(
-                        spacing: mc.space4,
-                        children: <Widget>[
-                          for (final int m in const <int>[15, 25, 45, 60])
-                            ChoiceChip(
-                              label: Text('$m phút', style: mc.chipLabelStyle),
-                              selected: pickedMinutes == m,
-                              selectedColor: mc.sunriseSoft,
-                              onSelected: (_) =>
-                                  setSheetState(() => pickedMinutes = m),
-                            ),
-                        ],
-                      ),
-                      SizedBox(height: mc.space8),
-                      Text('Chọn Item Đồng hồ đặt trên bàn',
-                          style: mc.chipLabelStyle),
-                      SizedBox(height: mc.space4),
-                      Wrap(
-                        spacing: mc.space8,
-                        children: <Widget>[
-                          for (final c in _clockItems)
-                            ChoiceChip(
-                              key: ValueKey<String>(
-                                  'cafe-clock-choice-${c.id}'),
-                              avatar: Image.asset(
-                                'assets/cafe_v2/clocks/${c.id}/tick-12.png',
-                                filterQuality: FilterQuality.none,
-                              ),
-                              label: Text(c.label, style: mc.chipLabelStyle),
-                              selected: pickedClock == c.id,
-                              selectedColor: mc.primarySoft,
-                              onSelected: (_) =>
-                                  setSheetState(() => pickedClock = c.id),
-                            ),
-                        ],
-                      ),
-                      SizedBox(height: mc.space8),
-                      Text(
-                        'Mic & Camera tắt mặc định. Bạn luôn có thể đổi cài đặt trong phòng.',
-                        style: mc.captionStyle,
-                      ),
-                      SizedBox(height: mc.space12),
+                      const SizedBox(height: 16),
+
                       Row(
                         children: <Widget>[
                           Expanded(
-                            child: MindClockButton(
+                            child: ElevatedButton(
                               key: const ValueKey<String>(
                                   'cafe-room-setup-start'),
-                              label: 'Vào & Chạy Đồng hồ',
-                              icon: MindClockIconKind.play,
+                              style: ElevatedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                                backgroundColor: const Color(0xFF166E64),
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
                               onPressed: () {
                                 setState(() {
                                   _roomSubjectCode = pickedSubject;
                                   _roomDurationMins = pickedMinutes;
-                                  _roomClockTheme = pickedClock;
+                                  _roomClockTheme =
+                                      _clockThemeForMinutes(pickedMinutes);
                                   _roomGoalVi = goalCtrl.text.trim().isEmpty
                                       ? 'Tập trung trọn phiên'
                                       : goalCtrl.text.trim();
                                 });
                                 Navigator.of(sheetCtx).pop(true);
                               },
+                              child: const Text(
+                                'Vào & Chạy ngay',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                ),
+                              ),
                             ),
                           ),
-                          SizedBox(width: mc.space8),
+                          const SizedBox(width: 10),
                           Expanded(
-                            child: MindClockButton(
+                            child: OutlinedButton(
                               key: const ValueKey<String>(
                                   'cafe-room-setup-prep'),
-                              label: 'Vào Chuẩn bị',
-                              variant: MindClockButtonVariant.secondary,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                                backgroundColor: const Color(0xFF2E2219),
+                                foregroundColor: const Color(0xFFFDF6E9),
+                                side: const BorderSide(
+                                    color: Color(0xFFF4B95F), width: 1.2),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
                               onPressed: () {
                                 setState(() {
                                   _roomSubjectCode = pickedSubject;
                                   _roomDurationMins = pickedMinutes;
-                                  _roomClockTheme = pickedClock;
+                                  _roomClockTheme =
+                                      _clockThemeForMinutes(pickedMinutes);
                                   _roomGoalVi = goalCtrl.text.trim().isEmpty
                                       ? 'Tập trung trọn phiên'
                                       : goalCtrl.text.trim();
                                 });
                                 Navigator.of(sheetCtx).pop(false);
                               },
+                              child: const Text(
+                                'Vào Chuẩn bị',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -1537,6 +1672,11 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
     }
     if (_currentMap.id == 'boss-arena') {
       final CafeBossSpec boss = CafeGameCatalog.bossForSubject(_bossSubjectCode);
+      final Color auraColor = _bossAuraColorForSubject(_bossSubjectCode);
+      final bool reduceMotion = widget.cafeSettings.reduceMotion;
+      final double bobDy =
+          reduceMotion ? 0.0 : math.sin(_npcIdleTick * 0.65) * 6.0;
+      final double lungeDx = _fxKind == 'counter_amber' ? -16.0 : 0.0;
       // Vòng cảnh báo đỏ dưới chân (Real-Time Hazard Zone)
       widgets.add(
         Positioned(
@@ -1558,25 +1698,54 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
           ),
         ),
       );
-      // Boss Sprite đứng sân
+      // Hào quang nguyên tố riêng theo môn + Boss chuyển động sống động
       widgets.add(
-        Positioned(
-          left: 0.72 * stageSize.width - 30,
-          top: 0.48 * stageSize.height - 40,
-          width: 60,
-          height: 60,
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          left: 0.72 * stageSize.width - 42 + lungeDx,
+          top: 0.48 * stageSize.height - 46 + bobDy,
+          width: 84,
+          height: 84,
           child: IgnorePointer(
-            child: Image.asset(
-              boss.spritePath(
-                widget.cafeSettings.reduceMotion
-                    ? 'idle-0'
-                    : (_npcIdleTick % 5 == 0
-                        ? 'cast-${_npcIdleTick % 2}'
-                        : 'idle-${_npcIdleTick % 4}'),
-              ),
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.none,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            child: Stack(
+              alignment: Alignment.center,
+              children: <Widget>[
+                Container(
+                  key: ValueKey<String>('stage-boss-aura-$_bossSubjectCode'),
+                  width: 78 + (reduceMotion ? 0.0 : (_npcIdleTick % 2) * 5.0),
+                  height: 78 + (reduceMotion ? 0.0 : (_npcIdleTick % 2) * 5.0),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: auraColor.withValues(alpha: 0.22),
+                    border: Border.all(
+                      color: auraColor.withValues(alpha: 0.85),
+                      width: 2.2,
+                    ),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: auraColor.withValues(alpha: 0.45),
+                        blurRadius: 16,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                ),
+                Image.asset(
+                  boss.spritePath(
+                    reduceMotion
+                        ? 'idle-0'
+                        : (_npcIdleTick % 5 == 0
+                            ? 'cast-${_npcIdleTick % 2}'
+                            : 'idle-${_npcIdleTick % 4}'),
+                  ),
+                  width: 68,
+                  height: 68,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.none,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ],
             ),
           ),
         ),
@@ -2195,24 +2364,43 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+          const SizedBox(height: 10),
+          Column(
             children: <Widget>[
               for (int i = 0; i < q.options.length; i++)
-                ElevatedButton(
-                  key: ValueKey<String>('cafe-boss-opt-$i'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF362A20),
-                    foregroundColor: const Color(0xFFFDF6E9),
-                    visualDensity: VisualDensity.compact,
-                    side: const BorderSide(color: Color(0xFF8D6B46)),
-                  ),
-                  onPressed: () => _submitBossAnswer(i),
-                  child: Text(
-                    q.options[i],
-                    style: const TextStyle(fontSize: 11),
+                Padding(
+                  padding: EdgeInsets.only(
+                      bottom: i == q.options.length - 1 ? 0 : 10),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      key: ValueKey<String>('cafe-boss-opt-$i'),
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        backgroundColor: const Color(0xFF362A20),
+                        foregroundColor: const Color(0xFFFDF6E9),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        side: const BorderSide(
+                            color: Color(0xFFF4B95F), width: 1.2),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => _submitBossAnswer(i),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          q.options[i],
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
             ],

@@ -124,6 +124,7 @@ var _trauma_time: float = 0.0
 var live_raid_vfx: LiveBossRaidStage = null
 var _live_raid_active: bool = false
 var _titan_boss_sprite: Sprite2D = null
+var _subject_boss_avatar: AnimatedSprite2D = null
 var _titan_boss_base_pos: Vector2 = Vector2(640, 226)
 var _titan_boss_lunge_t: float = 0.0
 var _titan_boss_flash_t: float = 0.0
@@ -469,6 +470,8 @@ func switch_zone(zone_id: String) -> void:
 	spawned_npcs.clear()
 	desk_clock_sprite = null
 	served_drink_sprite = null
+	_titan_boss_sprite = null
+	_subject_boss_avatar = null
 
 	player.z_index = 0
 	player.call("set_sitting_study", false)
@@ -607,8 +610,11 @@ func _populate_boss_arena_room() -> void:
 	var mname: String = str(bspec.get("mentor_name", "Thầy Kiên Toán"))
 	var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
 
-	# Đặt Đại Boss Khổng Lồ 16-Bit sừng sững ngay giữa vòng ma pháp Sân Đấu!
+	# Đặt Đại Boss Khổng Lồ + Avatar Boss theo từng môn có hào quang động ngay giữa Sân Đấu!
 	_ensure_titan_boss_on_arena()
+	if live_raid_vfx != null:
+		live_raid_vfx.boss_pos = _titan_boss_base_pos
+		live_raid_vfx.set_subject_aura(true, _subject_aura_color(cs.active_boss_subject), 5)
 
 	_spawn_npc(mslug, mname, cs.active_boss_subject, "mentor", Vector2(365, 350), Vector2(14, 0),
 		"Trọng tài %s môn %s đây! Đại Boss %s đang trấn giữ vòng ma pháp — bấm Lập Tổ Đội bên dưới để vây đánh trực tiếp trên sàn đấu!" % [mname, subj_vi, bname])
@@ -1022,33 +1028,40 @@ func _submit_cafe_chat() -> void:
 
 
 func _build_focus_room_pixel_clock_panel() -> void:
-	# Bảng điều khiển PHÒNG SOLO 1 MÌNH: Tách biệt 100% khỏi Lobby & chia rõ 2 chế độ Học Ngắt Quãng (Pomodoro) vs Học Chuyên Sâu (Deep Work)
+	# Bảng điều khiển PHÒNG SOLO 1 MÌNH: Tone Cafe Gỗ Ấm thống nhất, chừa margin rộng chống cắt chữ & nút >= 48px
 	focus_room_panel = PanelContainer.new()
 	focus_room_panel.visible = false
-	focus_room_panel.anchor_left = 0.02
-	focus_room_panel.anchor_right = 0.46
+	focus_room_panel.anchor_left = 0.03
+	focus_room_panel.anchor_right = 0.48
 	focus_room_panel.anchor_top = 0.11
-	focus_room_panel.anchor_bottom = 0.64
-	focus_room_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.14, 0.20, 0.96), Color(0.94, 0.76, 0.36)))
+	focus_room_panel.anchor_bottom = 0.68
+	var solo_style: StyleBoxFlat = _make_card_style(Color(0.13, 0.10, 0.08, 0.96), Color(0.96, 0.74, 0.36))
+	solo_style.content_margin_left = 18
+	solo_style.content_margin_right = 18
+	solo_style.content_margin_top = 14
+	solo_style.content_margin_bottom = 14
+	focus_room_panel.add_theme_stylebox_override("panel", solo_style)
 	hud_layer.add_child(focus_room_panel)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 10)
 	focus_room_panel.add_child(vb)
 
 	var title := Label.new()
 	title.text = "PHÒNG SOLO 1 MÌNH (RIÊNG TƯ · 0 NGƯỜI LẠ)"
-	title.add_theme_font_size_override("font_size", 19)
-	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color(0.98, 0.85, 0.52))
 	vb.add_child(title)
 
 	# Chọn 1 trong 2 phương pháp học khoa học: Học Ngắt Quãng vs Học Chuyên Sâu
 	var mode_row := HBoxContainer.new()
-	mode_row.add_theme_constant_override("separation", 6)
+	mode_row.add_theme_constant_override("separation", 10)
 	vb.add_child(mode_row)
 
 	_btn_solo_spaced = Button.new()
 	_btn_solo_spaced.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_solo_spaced.custom_minimum_size = Vector2(0, 48)
 	_btn_solo_spaced.text = "Học Ngắt Quãng (25p/5p)"
 	_style_btn(_btn_solo_spaced, true, 15)
 	_btn_solo_spaced.pressed.connect(func() -> void:
@@ -1059,6 +1072,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 
 	_btn_solo_deep = Button.new()
 	_btn_solo_deep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_solo_deep.custom_minimum_size = Vector2(0, 48)
 	_btn_solo_deep.text = "Học Chuyên Sâu (45–90p)"
 	_style_btn(_btn_solo_deep, false, 15)
 	_btn_solo_deep.pressed.connect(func() -> void:
@@ -1126,11 +1140,12 @@ func _build_focus_room_pixel_clock_panel() -> void:
 
 	# Khung điều khiển Chế độ 1: HỌC NGẮT QUÃNG (Pomodoro 25p học / 5p nghỉ giải lao)
 	_solo_spaced_dur_row = HBoxContainer.new()
-	_solo_spaced_dur_row.add_theme_constant_override("separation", 6)
+	_solo_spaced_dur_row.add_theme_constant_override("separation", 10)
 	vb.add_child(_solo_spaced_dur_row)
 
 	var b_pomo_25 := Button.new()
 	b_pomo_25.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_pomo_25.custom_minimum_size = Vector2(0, 48)
 	b_pomo_25.text = "Chạy 25p Học Ngắt Quãng"
 	_style_btn(b_pomo_25, true, 15)
 	b_pomo_25.pressed.connect(func() -> void:
@@ -1143,6 +1158,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 
 	var b_pomo_break := Button.new()
 	b_pomo_break.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_pomo_break.custom_minimum_size = Vector2(0, 48)
 	b_pomo_break.text = "Nghỉ 5p Hồi Sức"
 	_style_btn(b_pomo_break, false, 15)
 	b_pomo_break.pressed.connect(func() -> void:
@@ -1163,11 +1179,12 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	_solo_deep_box.add_child(_solo_deep_topic_row)
 
 	var deep_dur_row := HBoxContainer.new()
-	deep_dur_row.add_theme_constant_override("separation", 6)
+	deep_dur_row.add_theme_constant_override("separation", 10)
 	_solo_deep_box.add_child(deep_dur_row)
 	for d_mins in [45, 60, 90]:
 		var db := Button.new()
 		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		db.custom_minimum_size = Vector2(0, 48)
 		db.text = "Sâu %d phút" % d_mins
 		_style_btn(db, d_mins == 60, 15)
 		var dm_cap: int = d_mins
@@ -1180,10 +1197,11 @@ func _build_focus_room_pixel_clock_panel() -> void:
 
 	# Bước 3: Tạm dừng hoặc Sinh Đề Mới (Gemini AI / Đa Chuyên Đề) nhận Xu
 	var act_row := HBoxContainer.new()
-	act_row.add_theme_constant_override("separation", 8)
+	act_row.add_theme_constant_override("separation", 10)
 	vb.add_child(act_row)
 
 	var btn_pause := Button.new()
+	btn_pause.custom_minimum_size = Vector2(110, 48)
 	btn_pause.text = "Tạm dừng"
 	_style_btn(btn_pause, false, 15)
 	btn_pause.pressed.connect(func() -> void:
@@ -1193,6 +1211,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 
 	btn_focus_finish_quiz = Button.new()
 	btn_focus_finish_quiz.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_focus_finish_quiz.custom_minimum_size = Vector2(0, 48)
 	btn_focus_finish_quiz.text = "Sinh Đề Mới & Kiểm Tra (+Xu)"
 	_style_btn(btn_focus_finish_quiz, true, 15)
 	btn_focus_finish_quiz.pressed.connect(func() -> void:
@@ -2112,7 +2131,7 @@ func _build_group_challenge_hud() -> void:
 	boss_hud.anchor_top = 1.0
 	boss_hud.offset_top = -196
 	boss_hud.offset_bottom = -8
-	boss_hud.add_theme_stylebox_override("panel", _make_frame_texture_style("boss-hud-frame.png", 48.0, 26.0, Color(0.14, 0.16, 0.22, 0.97)))
+	boss_hud.add_theme_stylebox_override("panel", _make_frame_texture_style("boss-hud-frame.png", 48.0, 26.0, Color(0.15, 0.11, 0.08, 0.97)))
 	hud_layer.add_child(boss_hud)
 
 	var vb := VBoxContainer.new()
@@ -2239,7 +2258,7 @@ func _build_raid_party_lobby_modal() -> void:
 	raid_lobby_modal.anchor_right = 0.92
 	raid_lobby_modal.anchor_top = 0.10
 	raid_lobby_modal.anchor_bottom = 0.90
-	raid_lobby_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.10, 0.12, 0.18, 0.99), Color(0.97, 0.80, 0.36)))
+	raid_lobby_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.10, 0.08, 0.98), Color(0.96, 0.74, 0.36)))
 	hud_layer.add_child(raid_lobby_modal)
 
 	var vb := VBoxContainer.new()
@@ -2414,7 +2433,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	quiz_modal.anchor_right = 0.93
 	quiz_modal.anchor_top = 0.06
 	quiz_modal.anchor_bottom = 0.95
-	quiz_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.14, 0.20, 0.99), Color(0.95, 0.78, 0.38)))
+	quiz_modal.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.10, 0.08, 0.98), Color(0.96, 0.74, 0.36)))
 	hud_layer.add_child(quiz_modal)
 
 	var scroll := ScrollContainer.new()
@@ -2454,7 +2473,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	# --- T138: Khung Chiến Đấu 16-Bit RPG (HP Boss, HP/MP từng thành viên, Combo & Tuyệt Kỹ) ---
 	_rpg_battle_hud_box = PanelContainer.new()
 	_rpg_battle_hud_box.visible = false
-	_rpg_battle_hud_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.22, 0.11, 0.14, 0.98), Color(0.98, 0.72, 0.32)))
+	_rpg_battle_hud_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.20, 0.13, 0.09, 0.98), Color(0.96, 0.74, 0.36)))
 	vb.add_child(_rpg_battle_hud_box)
 
 	var rpg_vb := VBoxContainer.new()
@@ -2561,12 +2580,12 @@ func _build_diagnostic_quiz_modal() -> void:
 
 	# --- Khối PHẦN I: 4 phương án A, B, C, D ---
 	_quiz_mcq_box = VBoxContainer.new()
-	_quiz_mcq_box.add_theme_constant_override("separation", 8)
+	_quiz_mcq_box.add_theme_constant_override("separation", 10)
 	vb.add_child(_quiz_mcq_box)
 	_quiz_opt_buttons.clear()
 	for idx in range(4):
 		var ob := Button.new()
-		ob.custom_minimum_size = Vector2(720, 46)
+		ob.custom_minimum_size = Vector2(720, 48)
 		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_style_btn(ob, false, 18)
 		var captured_idx: int = idx
@@ -2602,7 +2621,7 @@ func _build_diagnostic_quiz_modal() -> void:
 		_quiz_tf_stmt_labels.append(slbl)
 
 		var bt := Button.new()
-		bt.custom_minimum_size = Vector2(96, 40)
+		bt.custom_minimum_size = Vector2(96, 48)
 		bt.text = "ĐÚNG"
 		_style_btn(bt, false, 16)
 		var cap_si: int = s_idx
@@ -2613,7 +2632,7 @@ func _build_diagnostic_quiz_modal() -> void:
 		_quiz_tf_true_btns.append(bt)
 
 		var bf := Button.new()
-		bf.custom_minimum_size = Vector2(96, 40)
+		bf.custom_minimum_size = Vector2(96, 48)
 		bf.text = "SAI"
 		_style_btn(bf, false, 16)
 		bf.pressed.connect(func() -> void:
@@ -3293,18 +3312,44 @@ func _retry_wrong_questions_from_review() -> void:
 func _subject_titan_tint(subject_code: String) -> Color:
 	match subject_code.strip_edges().to_upper():
 		"TOAN", "TIN_HOC":
-			return Color(1.04, 0.94, 0.92)
+			return Color(0.95, 0.98, 1.06)
 		"VAT_LY", "HOA_HOC":
-			return Color(1.10, 0.88, 0.84)
+			return Color(1.06, 0.94, 0.88)
 		"SINH_HOC", "DIA_LY":
-			return Color(0.92, 1.06, 0.94)
+			return Color(0.90, 1.06, 0.94)
 		_:
-			return Color(1.0, 0.94, 1.04)
+			return Color(1.04, 0.96, 0.90)
+
+
+func _subject_aura_color(subject_code: String) -> Color:
+	match subject_code.strip_edges().to_upper():
+		"TOAN":
+			return Color(0.24, 0.78, 0.96)
+		"VAT_LY":
+			return Color(0.98, 0.54, 0.24)
+		"HOA_HOC":
+			return Color(0.32, 0.86, 0.60)
+		"SINH_HOC":
+			return Color(0.42, 0.88, 0.36)
+		"NGU_VAN":
+			return Color(0.96, 0.48, 0.56)
+		"LICH_SU":
+			return Color(0.94, 0.72, 0.26)
+		"DIA_LY":
+			return Color(0.26, 0.74, 0.82)
+		"TIN_HOC":
+			return Color(0.28, 0.92, 0.80)
+		"TIENG_ANH":
+			return Color(0.96, 0.78, 0.34)
+		_:
+			return Color(0.96, 0.72, 0.32)
 
 
 func _ensure_titan_boss_on_arena() -> void:
 	if _titan_boss_sprite != null and is_instance_valid(_titan_boss_sprite):
 		_titan_boss_sprite.queue_free()
+	if _subject_boss_avatar != null and is_instance_valid(_subject_boss_avatar):
+		_subject_boss_avatar.queue_free()
 	_titan_boss_sprite = Sprite2D.new()
 	_titan_boss_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var tpath: String = "res://assets/cafe_v2/bosses/titan-raid-boss.png"
@@ -3317,6 +3362,26 @@ func _ensure_titan_boss_on_arena() -> void:
 	_titan_boss_sprite.modulate = _subject_titan_tint(cs.active_boss_subject)
 	props_layer.add_child(_titan_boss_sprite)
 
+	# Avatar Boss đặc trưng từng môn (động liên tục với SpriteFrames idle/cast để không bao giờ bị đơ cứng!)
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
+	var bslug: String = str(bspec.get("sprite", "boss-dao-ham"))
+	var frames_path: String = "res://resources/characters/%s.tres" % bslug
+	if ResourceLoader.exists(frames_path):
+		_subject_boss_avatar = AnimatedSprite2D.new()
+		_subject_boss_avatar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_subject_boss_avatar.sprite_frames = load(frames_path) as SpriteFrames
+		_subject_boss_avatar.position = _titan_boss_base_pos + Vector2(0.0, 96.0)
+		_subject_boss_avatar.scale = Vector2(1.45, 1.45)
+		_subject_boss_avatar.z_index = 3
+		if _subject_boss_avatar.sprite_frames != null and _subject_boss_avatar.sprite_frames.has_animation("cast"):
+			_subject_boss_avatar.play("cast")
+		elif _subject_boss_avatar.sprite_frames != null and _subject_boss_avatar.sprite_frames.has_animation("idle"):
+			_subject_boss_avatar.play("idle")
+		props_layer.add_child(_subject_boss_avatar)
+	if live_raid_vfx != null:
+		live_raid_vfx.boss_pos = _titan_boss_base_pos
+		live_raid_vfx.set_subject_aura(true, _subject_aura_color(cs.active_boss_subject), 5)
+
 
 func _build_live_onmap_boss_battle_hud() -> void:
 	# 1. Thanh Đỉnh Mảnh (52px, y = 52..104): Thanh Máu HP Đại Boss + Đếm Combo + Đếm Nhịp Boss Đập Đất AoE
@@ -3326,7 +3391,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	live_boss_top_hud.anchor_right = 0.97
 	live_boss_top_hud.offset_top = 8
 	live_boss_top_hud.offset_bottom = 66
-	live_boss_top_hud.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.07, 0.10, 0.92), Color(0.98, 0.72, 0.30)))
+	live_boss_top_hud.add_theme_stylebox_override("panel", _make_card_style(Color(0.15, 0.11, 0.08, 0.95), Color(0.96, 0.74, 0.36)))
 	hud_layer.add_child(live_boss_top_hud)
 
 	var top_vb := VBoxContainer.new()
@@ -3380,12 +3445,13 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	live_boss_dock.visible = false
 	live_boss_dock.anchor_left = 0.04
 	live_boss_dock.anchor_right = 0.96
-	live_boss_dock.anchor_top = 0.68
+	live_boss_dock.anchor_top = 0.62
 	live_boss_dock.anchor_bottom = 0.99
-	live_boss_dock.add_theme_stylebox_override("panel", _make_card_style(Color(0.08, 0.11, 0.17, 0.91), Color(0.95, 0.78, 0.36)))
+	live_boss_dock.add_theme_stylebox_override("panel", _make_card_style(Color(0.13, 0.10, 0.08, 0.96), Color(0.96, 0.74, 0.36)))
 	hud_layer.add_child(live_boss_dock)
 
 	var dock_scroll := ScrollContainer.new()
+	dock_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	dock_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dock_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	live_boss_dock.add_child(dock_scroll)
@@ -3401,6 +3467,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 
 	_lbl_dock_q_badge = Label.new()
 	_lbl_dock_q_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_dock_q_badge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_dock_q_badge.add_theme_font_size_override("font_size", 15)
 	_lbl_dock_q_badge.add_theme_color_override("font_color", Color(1.0, 0.90, 0.48))
 	hdr_row.add_child(_lbl_dock_q_badge)
@@ -3426,7 +3493,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_style_btn(_btn_dock_expand, false, 14)
 	_btn_dock_expand.pressed.connect(func() -> void:
 		_dock_expanded = not _dock_expanded
-		live_boss_dock.anchor_top = 0.42 if _dock_expanded else 0.68
+		live_boss_dock.anchor_top = 0.40 if _dock_expanded else 0.62
 		_btn_dock_expand.text = "Thu gọn đề" if _dock_expanded else "Mở rộng đề"
 	)
 	hdr_row.add_child(_btn_dock_expand)
@@ -3437,18 +3504,20 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_lbl_dock_q_stem.add_theme_color_override("font_color", Color(0.99, 0.99, 0.96))
 	dvb.add_child(_lbl_dock_q_stem)
 
-	# Lưới 2x2 cho PHẦN I (A, B, C, D) gọn trong 2 hàng
+	# Lưới 2x2 cho PHẦN I (A, B, C, D) gọn trong 2 hàng — chạm tối thiểu 48px, cách đều 10px
 	_dock_mcq_grid = GridContainer.new()
 	_dock_mcq_grid.columns = 2
-	_dock_mcq_grid.add_theme_constant_override("h_separation", 8)
-	_dock_mcq_grid.add_theme_constant_override("v_separation", 6)
+	_dock_mcq_grid.add_theme_constant_override("h_separation", 10)
+	_dock_mcq_grid.add_theme_constant_override("v_separation", 10)
 	dvb.add_child(_dock_mcq_grid)
 	_dock_mcq_btns.clear()
 	for idx in range(4):
 		var mb := Button.new()
 		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mb.custom_minimum_size = Vector2(460, 36)
+		mb.custom_minimum_size = Vector2(0, 48)
 		mb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		mb.clip_text = true
+		mb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_style_btn(mb, false, 15)
 		var c_idx: int = idx
 		mb.pressed.connect(func() -> void:
@@ -3460,18 +3529,19 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	# Lưới 2x2 cho PHẦN II (Đúng/Sai 4 ý a, b, c, d)
 	_dock_tf_box = VBoxContainer.new()
 	_dock_tf_box.visible = false
-	_dock_tf_box.add_theme_constant_override("separation", 5)
+	_dock_tf_box.add_theme_constant_override("separation", 10)
 	dvb.add_child(_dock_tf_box)
 
 	var tf_grid := GridContainer.new()
 	tf_grid.columns = 2
-	tf_grid.add_theme_constant_override("h_separation", 8)
-	tf_grid.add_theme_constant_override("v_separation", 5)
+	tf_grid.add_theme_constant_override("h_separation", 10)
+	tf_grid.add_theme_constant_override("v_separation", 10)
 	_dock_tf_box.add_child(tf_grid)
 	_dock_tf_btns.clear()
 	for s_i in range(4):
 		var tb := Button.new()
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.custom_minimum_size = Vector2(0, 48)
 		tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tb.clip_text = true
 		tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -3488,6 +3558,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 
 	var btn_fire_tf := Button.new()
 	_btn_dock_submit_tf = btn_fire_tf
+	btn_fire_tf.custom_minimum_size = Vector2(0, 48)
 	btn_fire_tf.text = "CHỐT 4 MỆNH ĐỀ & TUNG ĐÒN LIÊN KÍCH VÀO BOSS!"
 	_style_btn(btn_fire_tf, true, 15)
 	btn_fire_tf.pressed.connect(_submit_live_dock_tf)
@@ -3510,7 +3581,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_dock_short_hb.add_child(_input_dock_short)
 
 	var btn_fire_short := Button.new()
-	btn_fire_short.custom_minimum_size = Vector2(280, 38)
+	btn_fire_short.custom_minimum_size = Vector2(280, 48)
 	btn_fire_short.text = "TUNG ĐÒN ĐÁP SỐ PHẦN III!"
 	_style_btn(btn_fire_short, true, 15)
 	btn_fire_short.pressed.connect(_submit_live_dock_short)
@@ -3530,7 +3601,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_dock_feedback_hb.add_child(_lbl_dock_feedback)
 
 	_btn_dock_next = Button.new()
-	_btn_dock_next.custom_minimum_size = Vector2(230, 36)
+	_btn_dock_next.custom_minimum_size = Vector2(230, 48)
 	_btn_dock_next.text = "Sang Hiệp Tiếp Theo ->"
 	_style_btn(_btn_dock_next, true, 15)
 	_btn_dock_next.pressed.connect(_advance_live_raid_wave)
@@ -3604,7 +3675,7 @@ func start_live_onmap_boss_raid(subject_code: String) -> void:
 	if joy_canvas != null:
 		joy_canvas.queue_redraw()
 	_dock_expanded = false
-	live_boss_dock.anchor_top = 0.68
+	live_boss_dock.anchor_top = 0.62
 	_aoe_cast_cooldown = 1.6
 	_aoe_cast_elapsed = 0.0
 	_player_shield_t = 0.0
@@ -3612,6 +3683,7 @@ func start_live_onmap_boss_raid(subject_code: String) -> void:
 		live_raid_vfx.clear_all()
 		live_raid_vfx.active = true
 		live_raid_vfx.boss_pos = _titan_boss_base_pos
+		live_raid_vfx.set_subject_aura(true, _subject_aura_color(subject_code), 6)
 
 	live_boss_top_hud.visible = true
 	live_boss_dock.visible = true
@@ -3642,8 +3714,8 @@ func _stop_live_onmap_boss_raid() -> void:
 
 
 func _tick_live_raid_combat(delta: float) -> void:
+	var breath: float = sin(Time.get_ticks_msec() * 0.0036)
 	if _titan_boss_sprite != null and is_instance_valid(_titan_boss_sprite):
-		var breath: float = sin(Time.get_ticks_msec() * 0.0036)
 		var base_sc: float = 0.76 + 0.018 * breath
 		_titan_boss_sprite.scale = Vector2(base_sc, base_sc - 0.012 * breath)
 		if _titan_boss_lunge_t > 0.0:
@@ -3658,6 +3730,18 @@ func _tick_live_raid_combat(delta: float) -> void:
 			_titan_boss_sprite.modulate = Color(2.6, 2.2, 1.9, 1.0)
 		else:
 			_titan_boss_sprite.modulate = _subject_titan_tint(cs.active_boss_subject)
+
+	if _subject_boss_avatar != null and is_instance_valid(_subject_boss_avatar):
+		var float_y: float = 96.0 + 7.0 * sin(Time.get_ticks_msec() * 0.0048)
+		var sway_x: float = 6.0 * cos(Time.get_ticks_msec() * 0.0024)
+		var lunge_av: float = sin(_titan_boss_lunge_t * PI) * 52.0 if _titan_boss_lunge_t > 0.0 else 0.0
+		_subject_boss_avatar.position = _titan_boss_base_pos + Vector2(sway_x, float_y + lunge_av)
+		var av_sc: float = 1.45 + 0.045 * breath
+		_subject_boss_avatar.scale = Vector2(av_sc, av_sc)
+		if _titan_boss_flash_t > 0.0:
+			_subject_boss_avatar.modulate = Color(2.4, 2.0, 1.8, 1.0)
+		else:
+			_subject_boss_avatar.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 	if _player_flash_t > 0.0 and player != null:
 		_player_flash_t = maxf(0.0, _player_flash_t - delta * 4.0)

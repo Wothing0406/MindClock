@@ -9,6 +9,9 @@ extends Node2D
 ## 4. Vòng Sóng Chấn Động (`Shockwave Ring`) khi Boss đập đất & Thanh HP/MP mini ngay trên đầu từng nhân vật + Chữ Sát Thương Bay 16-Bit!
 
 var active: bool = false
+var aura_active: bool = false
+var aura_color: Color = Color(0.28, 0.88, 0.78)
+var orbit_count: int = 4
 var boss_pos: Vector2 = Vector2(640, 236)
 var boss_enraged: bool = false
 var anim_time: float = 0.0
@@ -34,11 +37,19 @@ var party_markers: Array[Dictionary] = []
 
 func clear_all() -> void:
 	active = false
+	aura_active = false
 	aoe_active = false
 	projectiles.clear()
 	shockwaves.clear()
 	floating_texts.clear()
 	party_markers.clear()
+	queue_redraw()
+
+
+func set_subject_aura(enabled: bool, color: Color, orbs: int = 4) -> void:
+	aura_active = enabled
+	aura_color = color
+	orbit_count = clampi(orbs, 2, 8)
 	queue_redraw()
 
 
@@ -80,7 +91,7 @@ func spawn_floating_text(world_pt: Vector2, txt: String, col: Color, fsize: int 
 
 
 func _process(delta: float) -> void:
-	if not active and projectiles.is_empty() and shockwaves.is_empty() and floating_texts.is_empty():
+	if not active and not aura_active and projectiles.is_empty() and shockwaves.is_empty() and floating_texts.is_empty():
 		return
 
 	anim_time += delta
@@ -107,16 +118,25 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var font: Font = ThemeDB.fallback_font
 
-	# 1. Vòng Lửa Dung Nham Isometric 2.5D nằm sát dưới chân / eo Đại Boss Khổng Lồ (không đè lên ngực Boss!)
-	if active:
+	# 1. Vòng Lửa & Hào Quang Nguyên Tố Theo Môn (xoay mượt cả khi đứng chờ & khi vào trận)
+	if active or aura_active:
 		var pulse: float = 0.90 + 0.10 * sin(anim_time * 4.2)
 		var base_center: Vector2 = boss_pos + Vector2(0.0, 126.0)
-		var core_col: Color = Color(1.0, 0.26, 0.14, 0.34 * pulse) if boss_enraged else Color(1.0, 0.46, 0.12, 0.28 * pulse)
-		draw_set_transform(base_center, 0.0, Vector2(1.0, 0.32))
-		draw_circle(Vector2.ZERO, 132.0 * pulse, core_col)
-		draw_arc(Vector2.ZERO, 136.0 * pulse, 0.0, TAU, 48, Color(1.0, 0.68, 0.20, 0.88), 4.5)
-		draw_arc(Vector2.ZERO, 104.0, anim_time * 1.5, anim_time * 1.5 + PI * 1.4, 32, Color(1.0, 0.28, 0.18, 0.82), 3.5)
+		var ring_col: Color = Color(1.0, 0.26, 0.14) if boss_enraged else aura_color
+		var alpha_scale: float = 1.0 if active else 0.72
+		draw_set_transform(base_center, 0.0, Vector2(1.0, 0.34))
+		draw_circle(Vector2.ZERO, 134.0 * pulse, Color(ring_col.r, ring_col.g, ring_col.b, 0.26 * pulse * alpha_scale))
+		draw_arc(Vector2.ZERO, 138.0 * pulse, 0.0, TAU, 48, Color(ring_col.r, ring_col.g, ring_col.b, 0.88 * alpha_scale), 4.2)
+		draw_arc(Vector2.ZERO, 106.0, anim_time * 1.5, anim_time * 1.5 + PI * 1.4, 32, Color(1.0, 0.82, 0.38, 0.82 * alpha_scale), 3.2)
+		for oi in range(orbit_count):
+			var ang: float = anim_time * 1.9 + float(oi) * (TAU / float(orbit_count))
+			var orb_p := Vector2(cos(ang) * 124.0, sin(ang) * 124.0)
+			draw_circle(orb_p, 6.5 * pulse, Color(ring_col.r, ring_col.g, ring_col.b, 0.92 * alpha_scale))
+			draw_circle(orb_p, 3.0, Color(1.0, 0.97, 0.86, 0.96 * alpha_scale))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Hào quang lơ lửng quanh thân Boss theo từng môn học
+		var halo_center: Vector2 = boss_pos + Vector2(0.0, 4.0 * sin(anim_time * 3.1))
+		draw_arc(halo_center, 86.0 + 5.0 * sin(anim_time * 3.8), anim_time * 0.9, anim_time * 0.9 + PI * 1.55, 36, Color(ring_col.r, ring_col.g, ring_col.b, 0.45 * alpha_scale), 2.8)
 
 	# 2. Vòng Cảnh Báo Đỏ AoE Đập Đất Isometric trên mặt sàn đấu
 	if active and aoe_active:

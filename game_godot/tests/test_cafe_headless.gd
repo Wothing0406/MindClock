@@ -6,6 +6,17 @@ func _ready() -> void:
 	call_deferred("_run_suite")
 
 
+func _maybe_capture(fname: String) -> void:
+	var cdir: String = OS.get_environment("MINDCLOCK_CAPTURE_DIR").strip_edges()
+	if cdir.is_empty():
+		return
+	for _i in range(10):
+		await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png(cdir.path_join(fname))
+
+
 func _run_suite() -> void:
 	var state_node: Node = get_node_or_null("/root/CafeState")
 	if state_node == null:
@@ -138,6 +149,7 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 	(state_node.get("remote_peers") as Dictionary).clear()
+	await _maybe_capture("t141_01_solo_room_warm_cafe.png")
 
 	# Kiểm tra chuyển đổi Học Ngắt Quãng (25p học / 5p nghỉ) & Học Chuyên Sâu (45-90p khóa chuyên đề)
 	state_node.call("start_pomodoro_break_5m")
@@ -275,6 +287,8 @@ func _run_suite() -> void:
 		printerr("FAIL: Switching Boss to TIN_HOC did not load 3-part Informatics exam")
 		get_tree().quit(1)
 		return
+	game.call("select_boss_subject", "HOA_HOC")
+	await _maybe_capture("t141_02_boss_arena_hoa_aura.png")
 
 	# 6. Kiểm tra Mã Phòng Bạn Bè (#MC-8899) tự đồng bộ hostZone & Xóa Cache Phòng
 	game.call("open_room_cache_modal")
@@ -342,6 +356,25 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
+	# T141: Kiểm tra Boss theo môn có AnimatedSprite2D + Hào quang đổi màu theo môn + nút đáp án >= 48px
+	var subj_boss_av: AnimatedSprite2D = game.get("_subject_boss_avatar") as AnimatedSprite2D
+	if subj_boss_av == null or not subj_boss_av.is_playing():
+		printerr("FAIL: T141 Subject Boss AnimatedSprite2D must exist and actively animate")
+		get_tree().quit(1)
+		return
+	var toan_aura: Color = vfx_stage.get("aura_color")
+	vfx_stage.call("set_subject_aura", true, game.call("_subject_aura_color", "HOA_HOC"), 5)
+	var hoa_aura: Color = vfx_stage.get("aura_color")
+	if toan_aura.is_equal_approx(hoa_aura) or not bool(vfx_stage.get("aura_active")):
+		printerr("FAIL: T141 Subject Boss aura must be active and distinct per subject")
+		get_tree().quit(1)
+		return
+	var dock_mcq_btns: Array = game.get("_dock_mcq_btns") as Array
+	if dock_mcq_btns.size() != 4 or (dock_mcq_btns[0] as Button).custom_minimum_size.y < 48.0:
+		printerr("FAIL: T141 live_boss_dock MCQ touch buttons must be >= 48px tall")
+		get_tree().quit(1)
+		return
+
 	# Kiểm tra cơ chế Né / Khiên Đỡ Vòng Đỏ AoE Đập Đất của Boss
 	vfx_stage.set("aoe_active", true)
 	vfx_stage.set("aoe_center", (game.get("player") as Node2D).global_position)
@@ -353,6 +386,7 @@ func _run_suite() -> void:
 		return
 
 	# Kiểm tra Trả lời ĐÚNG ngay tại Thanh Đáy -> Lao lên chém CRIT + Tia Sáng Tổ Đội + Phá Chiêu Boss
+	await _maybe_capture("t141_03_live_boss_combat_touch_dock.png")
 	var boss_hp_init: int = int(state_node.get("raid_boss_hp"))
 	vfx_stage.set("aoe_active", true)
 	var raid_q0_correct: int = int((game.get("_quiz_set") as Array)[0].get("correct", 0))

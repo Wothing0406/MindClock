@@ -390,21 +390,16 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Bắt buộc hiện bảng Setup + Chat trước khi vào phòng
+        // Bắt buộc hiện bảng Setup 3 trường gọn gàng (bỏ trùng lặp Chọn đồng hồ & chat rườm rà)
         expect(find.byKey(const ValueKey<String>('cafe-room-setup-sheet')), findsOneWidget);
-        await tester.enterText(
-          find.byKey(const ValueKey<String>('cafe-room-setup-chat-input')),
-          'Hôm nay nên ôn phần nào?',
-        );
-        await tester.tap(find.byKey(const ValueKey<String>('cafe-room-setup-chat-send')));
-        await tester.pumpAndSettle();
-        expect(find.textContaining('Linh Bạn Học:'), findsWidgets);
+        expect(find.byKey(const ValueKey<String>('cafe-clock-choice-pomodoro_rose')), findsNothing);
+        expect(find.textContaining('Chọn Item Đồng hồ'), findsNothing);
 
         await tester.ensureVisible(
-          find.byKey(const ValueKey<String>('cafe-clock-choice-pomodoro_rose')),
+          find.byKey(const ValueKey<String>('cafe-room-dur-25')),
         );
         await tester.tap(
-          find.byKey(const ValueKey<String>('cafe-clock-choice-pomodoro_rose')),
+          find.byKey(const ValueKey<String>('cafe-room-dur-25')),
         );
         await tester.pumpAndSettle();
         await tester.ensureVisible(
