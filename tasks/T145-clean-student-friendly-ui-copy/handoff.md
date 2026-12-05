@@ -13,5 +13,5 @@
   - Live API `http://127.0.0.1:8000/v1/exams/generate-practice`: `scopeBadgeVi: Hóa 12 • Hợp chất chứa Nitrogen`
   - `python scripts/check_docs_links.py` & `python scripts/check_task_records.py`: PASS (`1122 Markdown files`, `Task records OK`)
 - **Rủi ro / lưu ý nhỏ:** Một số test di sản cũ không thuộc `T145` trong full `pytest`/`flutter test` toàn repo trước đó có lỗi cấu trúc cũ (`Lớp 9`, `gemini-3.8`, `t067` timeout ở môi trường local, `t099`/`t095`/`t080` cũ); toàn bộ test liên quan `T145` đều pass 100% sau sửa đổi cuối. Phần cấu hình nâng cao trong `app_settings_screen.dart` vẫn giữ chữ `"Máy chủ Tự Host"` vì dành riêng cho developer tự cấu hình endpoint LAN/Tunnel.
-- **Branch / Commit:** `main` · *(cập nhật SHA sau push)*
+- **Branch / Commit:** `main` · `a41440cdfe421c483bad97106b8b00f5bb67aa98` (`a41440c`)
 - **Điểm tiếp tục:** Đã xong trọn vẹn `T145`; task kế tiếp có thể rà tiếp copy ở phần cài đặt nâng cao nếu muốn đổi nhãn developer.
