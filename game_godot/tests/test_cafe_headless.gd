@@ -206,6 +206,41 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
+	# T147: Kiểm tra nút Đóng không được lách break_check + Shop Decor Phòng Solo + Thẻ Bảo Lưu Chuỗi + Wall-Clock 00:00
+	game.call("start_solo_focus_from_ui", 25, "spaced_pomodoro")
+	game.call("_request_break_or_pause_with_npc_check", "pause")
+	game.call("_on_quiz_close_pressed")
+	if not pen_modal.visible:
+		printerr("FAIL: T147 Closing break_check via Đóng button must route to break_penalty_modal instead of bypassing")
+		get_tree().quit(1)
+		return
+	pen_modal.visible = false
+
+	state_node.set("coins", int(state_node.get("coins")) + 120)
+	var decor_res: Dictionary = state_node.call("order_decor_item", "den_am_sunset")
+	if not bool(decor_res.get("equipped", false)):
+		decor_res = state_node.call("order_decor_item", "den_am_sunset")
+	var cat_res: Dictionary = state_node.call("order_decor_item", "meo_ngu_ban")
+	if not bool(cat_res.get("equipped", false)):
+		cat_res = state_node.call("order_decor_item", "meo_ngu_ban")
+	var shield_res: Dictionary = state_node.call("buy_streak_shield")
+	game.call("_sync_desk_visuals")
+	var decor_group: Node2D = game.get("_solo_decor_group") as Node2D
+	if not bool(decor_res.get("ok", false)) or not bool(cat_res.get("ok", false)) or not bool(shield_res.get("ok", false)) or decor_group == null or decor_group.get_child_count() < 2:
+		printerr("FAIL: T147 Solo Decor Shop, Streak Shield, or desk decor visual group failed")
+		get_tree().quit(1)
+		return
+
+	game.call("_close_all_modals")
+	game.call("start_solo_focus_from_ui", 25, "spaced_pomodoro")
+	state_node.call("debug_rewind_wall_clock_seconds", 1600.0)
+	await get_tree().process_frame
+	if int(state_node.get("burn_remaining_seconds")) != 0 or not bool(state_node.get("burn_completed_unclaimed")) or not break_q_modal.visible:
+		printerr("FAIL: T147 Wall-clock timer reaching 00:00 did not auto-trigger focus_check quiz")
+		get_tree().quit(1)
+		return
+	game.call("_close_all_modals")
+
 	# T146: Kiểm tra Floating Joystick di chuyển theo vị trí ngón tay
 	var touch_ev := InputEventScreenTouch.new()
 	touch_ev.index = 1

@@ -1381,6 +1381,83 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     return null;
   }
 
+  /// Mua **1 Thẻ Bảo Lưu Chuỗi (Khiên Chuỗi)** bằng `45 Xu` (`T147`).
+  Future<String?> buyStreakShieldWithCoins() async {
+    final DateTime now = _nowProvider();
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(now);
+    const int cost = CafeEconomyState.streakShieldCostCoins;
+    if (current.cafeCoins < cost) {
+      return 'Cần $cost Xu để mua 1 Thẻ Bảo Lưu Chuỗi (hiện có ${current.cafeCoins} Xu).';
+    }
+    final CafeEconomyState updated = current
+        .copyWith(
+          cafeCoins: current.cafeCoins - cost,
+          streakShields: current.streakShields + 1,
+          currentEmotion: CafeCharacterEmotion.proud,
+        )
+        .appendTransaction(
+          CafeCoinTransaction(
+            id: 'buy-shield-${now.microsecondsSinceEpoch}',
+            delta: -cost,
+            reasonVi: 'Mua 1 Thẻ Bảo Lưu Chuỗi',
+            category: 'shield',
+            createdAtIso: now.toIso8601String(),
+          ),
+        );
+    await _saveCafeEconomy(updated);
+    return null;
+  }
+
+  /// Mua (nếu chưa sở hữu) hoặc Bật/Tắt trang bị vật phẩm Decor Phòng Solo (`T147`).
+  Future<String?> buyOrToggleDecorWithCoins({
+    required String decorId,
+    required String itemNameVi,
+    required int cost,
+  }) async {
+    final String cleanId = decorId.trim();
+    if (cleanId.isEmpty) return 'Mã vật phẩm không hợp lệ.';
+    final DateTime now = _nowProvider();
+    final CafeEconomyState current =
+        _workspace.cafeEconomy.normalizedForDate(now);
+    final List<String> owned = List<String>.from(current.ownedDecorIds);
+    final List<String> equipped = List<String>.from(current.equippedDecorIds);
+
+    if (owned.contains(cleanId)) {
+      if (equipped.contains(cleanId)) {
+        equipped.remove(cleanId);
+      } else {
+        equipped.add(cleanId);
+      }
+      await _saveCafeEconomy(current.copyWith(equippedDecorIds: equipped));
+      return null;
+    }
+
+    if (current.cafeCoins < cost) {
+      return 'Cần $cost Xu để mở khóa $itemNameVi (hiện có ${current.cafeCoins} Xu).';
+    }
+    owned.add(cleanId);
+    equipped.add(cleanId);
+    final CafeEconomyState updated = current
+        .copyWith(
+          cafeCoins: current.cafeCoins - cost,
+          ownedDecorIds: owned,
+          equippedDecorIds: equipped,
+          currentEmotion: CafeCharacterEmotion.happy,
+        )
+        .appendTransaction(
+          CafeCoinTransaction(
+            id: 'buy-decor-${now.microsecondsSinceEpoch}',
+            delta: -cost,
+            reasonVi: 'Decor Phòng Solo: $itemNameVi',
+            category: 'cafe_decor',
+            createdAtIso: now.toIso8601String(),
+          ),
+        );
+    await _saveCafeEconomy(updated);
+    return null;
+  }
+
   /// Tiêu **1 Vé Phá Chuông** (hoặc trừ trực tiếp **100 Xu** tích lũy từ hôm trước) để tắt Báo thức Sáng Chính
   /// mà không giải câu hỏi (`0 Chuỗi · 0 EXP` hôm nay — `T130`).
   Future<bool> consumeBreakTicketOrCoinsForAlarm({

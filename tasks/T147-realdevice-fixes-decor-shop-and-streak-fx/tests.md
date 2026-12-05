@@ -1,0 +1,11 @@
+# Kế hoạch và kết quả kiểm thử T147
+
+| ID | Liên kết AC | Kịch bản/đầu vào | Kết quả mong đợi | Cách chạy/môi trường | Kết quả thực/ngày |
+| --- | --- | --- | --- | --- | --- |
+| TC-01 | AC-01 | Kiểm tra `_burn_end_unix` lùi 1600s (`debug_rewind_wall_clock_seconds`) | `burn_remaining_seconds == 0`, `burn_completed_unclaimed == true`, tự mở quiz | `python -u scripts/build_godot_cafe.py` (Godot 4.3 headless) | **PASS** (`GODOT_HEADLESS_TEST_PASS coins=110 practiced=9`) — `2026-12-05` |
+| TC-02 | AC-02 | Mở `break_check` rồi gọi `_on_quiz_close_pressed` | `break_penalty_modal.visible == true`, không cho thoát suông | `python -u scripts/build_godot_cafe.py` | **PASS** — `2026-12-05` |
+| TC-03 | AC-03 | `buyOrToggleDecorWithCoins`, `buyStreakShieldWithCoins`, JSON round-trip | Lưu bền `ownedDecorIds`, `equippedDecorIds`, `streakShields == 1` | `flutter test --no-pub test/t147_decor_streak_shield_test.dart` | **PASS** (`+1: All tests passed!`) — `2026-12-05` |
+| TC-04 | AC-04 | Mua & trang bị `den_am_sunset`, `meo_ngu_ban`, `buy_streak_shield` trong Godot | Lưu `user://mindclock_cafe_meta.cfg` qua các lần chạy & vẽ `_solo_decor_group` quanh bàn | Godot 4.3 headless (`test_cafe_headless.gd`) | **PASS** (`total_mb=43.35`) — `2026-12-05` |
+| TC-05 | AC-05 | Render `TodayScreen` với `MindClockStreakFlameBanner` + `Khiên: 1` | Hiện ngọn lửa theo cấp Chuỗi + nút `Mua Thẻ Bảo Lưu Chuỗi (45 Xu)` | `flutter test --no-pub test/t147_decor_streak_shield_test.dart` | **PASS** (`+1: All tests passed!`) — `2026-12-05` |
+| TC-06 | AC-06 | `POST /v1/wallet/buy-item` (`streak_shield`) & `run_daily_curriculum_warmup` | Giá `45 Xu`; warmup 2 môn chỉ gọi mock Gemini đúng `2` lần dù chạy 2 vòng | `services/api/.venv/Scripts/python.exe -m pytest tests/test_t147_warmup_and_wallet_shield.py tests/test_t146_daily_ai_sync_and_random_questions.py tests/test_t130_iron_alarm_grade_and_wallet.py -q` | **6 passed** — `2026-12-05` |
+| TC-07 | - | Docker `api-api-1` + APK release + docs integrity | Docker 200 OK; APK build thành công; links & task records OK | `docker compose up -d --build api`; `flutter build apk --release --no-pub`; `check_docs_links.py`; `check_task_records.py` | **PASS** (APK `89,822,935` bytes, SHA256 `11423EF7C83A9C2BA7A89479A60CCF5A64988008236453C3F0AF6C6726E4B0A1`; `1134` md PASS) — `2026-12-05` |

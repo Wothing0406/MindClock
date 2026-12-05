@@ -1,5 +1,22 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 05/12/2026 — T147: Vá Lỗi Lõi Real-Device, Shop Decor Phòng Solo Lưu Bền, Thẻ Bảo Lưu Chuỗi (`45 Xu`) & Hiệu Ứng Ngọn Lửa Chuỗi
+
+- **Vá lỗ hổng vận hành thực tế (`wall-clock` timer, khóa lách `Đóng`, sync Ví & Warmup `05:00`):**
+  - [cafe_state.gd](../../game_godot/scripts/cafe_state.gd): neo thời gian đếm ngược theo `Time.get_unix_time_from_system()` (`_burn_end_unix`) chống trôi khi WebView bị bóp FPS lúc khóa màn hình; chạm `00:00` phát `burn_clock_completed` để NPC tự tiếp cận và mở kiểm tra chốt phiên (`focus_check`); đồng bộ ngược `-5 Xu`, mua `Khiên Chuỗi` (`45 Xu`) và Decor về Flutter qua `emit_to_host` + `ConfigFile` (`user://mindclock_cafe_meta.cfg`).
+  - [cafe_main_controller.gd](../../game_godot/scripts/cafe_main_controller.gd): chặn bấm nút `Đóng` lách câu kiểm tra `break_check` (đẩy thẳng vào `_present_break_penalty_dialog`); [godot_cafe_fullscreen_host.dart](../../app/lib/ui/features/cafe/views/godot_cafe_fullscreen_host.dart) xử lý đầy đủ `spendCafeCoins`, `buyStreakShield`, `buyOrToggleDecor` để lưu bền.
+  - [main.py](../../services/api/app/main.py) & [question_generator.py](../../services/api/app/services/question_generator.py): bổ sung vòng lặp làm ấm `run_daily_curriculum_warmup` lúc `05:00` sáng (`Asia/Ho_Chi_Minh`, tối đa `1 lần/ngày`).
+- **Meta-Game giữ chân (Shop Decor Phòng Solo, Khiên Chuỗi `45 Xu` & Ngọn Lửa Chuỗi bùng nổ):**
+  - [wallet_service.py](../../services/api/app/services/wallet_service.py) & [cafe_pact_quest_models.dart](../../app/lib/domain/models/cafe_pact_quest_models.dart): đồng bộ `STREAK_SHIELD_COST_COINS = 45`, bổ sung danh mục `soloDecorCatalog` (`den_am_sunset`, `chau_sen_da`, `dia_lofi_vinyl`, `meo_ngu_ban`, `bo_sach_thu_khoa`) cùng `ownedDecorIds` / `equippedDecorIds`.
+  - [cafe_main_controller.gd](../../game_godot/scripts/cafe_main_controller.gd): nâng cấp `menu_modal` thành **Quầy Nước, Decor Solo & Khiên Chuỗi**, vẽ Decor trang bị trực tiếp quanh bàn học Solo (`_solo_decor_group`), thêm hiệu ứng `celebrate_streak_upgrade` (hào quang + `victory_burst` + đổi cấp màu lửa trên Stardew HUD).
+  - [mindclock_streak_badge.dart](../../app/lib/ui/core/widgets/mindclock_streak_badge.dart) & [today_screen.dart](../../app/lib/ui/features/guest_shell/views/today_screen.dart): thay nhãn tĩnh `"Chuỗi X ngày"` bằng `MindClockStreakFlameBanner` (lửa nhịp đập theo tier, thanh tiến độ mốc +Sao, badge `Khiên Chuỗi` & nút mua 1 chạm `45 Xu`).
+- **Bằng chứng kiểm chứng (`05/12/2026`):**
+  - `pytest` (`test_t147`, `test_t146`, `test_t130`): **`6 passed`** · Live Docker `api-api-1` rebuilt (`/v1/health` HTTP 200 OK).
+  - Godot 4.3 `python -u scripts/build_godot_cafe.py`: **`GODOT_HEADLESS_TEST_PASS coins=110 practiced=9`** + WebGL2 **`43.35 MB`**.
+  - `flutter analyze --no-pub`: **`0 issues`** · `flutter test` (`t147_decor_streak_shield_test.dart`): **All passed** (cùng `t100`, `t141..t144`, `study_focus_local_test`: `+20 passed` ở lần chạy trước khi sửa constructor test `t147`).
+  - Xuất Product APK: `dist/apk/mindclock-release.apk` (`89,822,935` bytes / `85.7 MB`, SHA256 `11423EF7C83A9C2BA7A89479A60CCF5A64988008236453C3F0AF6C6726E4B0A1`).
+  - `check_docs_links.py` & `check_task_records.py`: **PASS**.
+
 ## Cập nhật 05/12/2026 — T146: Stardew HUD Tối Giản, Tự Đóng Bảng Solo + NPC Kiểm Tra Nghỉ/Tạm Dừng, Sửa Tư Thế Ngồi, Floating Joystick & Đồng Bộ Chương Trình AI 1 Lần/Ngày
 
 - **Stardew HUD tối giản, Tự Đóng Bảng Solo & Vòng Kiểm Tra NPC Lúc Nghỉ/Tạm Dừng ([`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`npc_actor.gd`](../../game_godot/scripts/npc_actor.gd), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd)):**

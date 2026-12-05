@@ -173,6 +173,9 @@ var break_penalty_modal: PanelContainer = null
 var _lbl_break_penalty_msg: Label = null
 var _btn_break_pay_coin: Button = null
 var _pending_break_reason: String = ""
+var _solo_decor_group: Node2D = null
+var _decor_buttons: Dictionary = {}
+var _btn_shop_streak_shield: Button = null
 var _lbl_live_boss_name: Label = null
 var _lbl_live_boss_scope: Label = null
 var _bar_live_boss_hp: ProgressBar = null
@@ -328,6 +331,7 @@ func _ready() -> void:
 	cs.native_http_completed.connect(_on_native_http_completed)
 	cs.state_updated.connect(_refresh_hud_labels)
 	cs.burn_clock_ticked.connect(_on_burn_clock_ticked)
+	cs.burn_clock_completed.connect(_on_burn_clock_completed)
 	cs.toast_requested.connect(show_toast)
 	cs.channel_peers_changed.connect(_sync_remote_peer_nodes)
 	cs.chat_bubble_received.connect(_on_chat_bubble_received)
@@ -784,6 +788,52 @@ func _sync_desk_visuals() -> void:
 		var dpath: String = "res://assets/cafe_v2/items/%s.png" % cs.served_drink_id
 		if ResourceLoader.exists(dpath):
 			served_drink_sprite.texture = load(dpath)
+
+	# Render các món Decor Phòng Solo đang trang bị (Đèn ấm, Sen đá, Đĩa Lo-Fi, Mèo ngủ, Sách thủ khoa)
+	if _solo_decor_group != null and is_instance_valid(_solo_decor_group):
+		_solo_decor_group.queue_free()
+		_solo_decor_group = null
+	if cs.current_zone == "solo-study-room" and props_layer != null:
+		_solo_decor_group = Node2D.new()
+		_solo_decor_group.z_index = 2
+		props_layer.add_child(_solo_decor_group)
+		var base_desk := study_seat_pos
+		if cs.equipped_decor_ids.has("den_am_sunset"):
+			var halo := ColorRect.new()
+			halo.position = base_desk + Vector2(68, -72)
+			halo.size = Vector2(44, 44)
+			halo.color = Color(1.0, 0.72, 0.25, 0.34)
+			_solo_decor_group.add_child(halo)
+		if cs.equipped_decor_ids.has("chau_sen_da") and ResourceLoader.exists("res://assets/cafe_v2/props/monstera-pot.png"):
+			var plant := Sprite2D.new()
+			plant.texture = load("res://assets/cafe_v2/props/monstera-pot.png")
+			plant.position = base_desk + Vector2(-108, -32)
+			plant.scale = Vector2(0.32, 0.32)
+			_solo_decor_group.add_child(plant)
+		if cs.equipped_decor_ids.has("dia_lofi_vinyl"):
+			var vinyl := Label.new()
+			vinyl.position = base_desk + Vector2(180, -80)
+			vinyl.text = "[Lo-Fi ♪]"
+			vinyl.add_theme_font_size_override("font_size", 14)
+			vinyl.add_theme_color_override("font_color", C_SUNRISE)
+			_solo_decor_group.add_child(vinyl)
+		if cs.equipped_decor_ids.has("meo_ngu_ban"):
+			var cat_box := PanelContainer.new()
+			cat_box.position = base_desk + Vector2(-130, 56)
+			cat_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.95, 0.65, 0.28, 0.94), C_BORDER_WARM))
+			var cat_lbl := Label.new()
+			cat_lbl.text = "Mèo Mướp Zzz"
+			cat_lbl.add_theme_font_size_override("font_size", 12)
+			cat_lbl.add_theme_color_override("font_color", Color(0.18, 0.10, 0.04))
+			cat_box.add_child(cat_lbl)
+			_solo_decor_group.add_child(cat_box)
+		if cs.equipped_decor_ids.has("bo_sach_thu_khoa"):
+			var book_lbl := Label.new()
+			book_lbl.position = base_desk + Vector2(-16, -24)
+			book_lbl.text = "[Sách Thủ Khoa]"
+			book_lbl.add_theme_font_size_override("font_size", 12)
+			book_lbl.add_theme_color_override("font_color", C_TEAL_BRIGHT)
+			_solo_decor_group.add_child(book_lbl)
 
 
 func _add_prop(tex_path: String, pos: Vector2, sc: Vector2, solid: bool) -> void:
@@ -2062,6 +2112,45 @@ func resolve_break_penalty_choice(pay_coin_fee: bool) -> void:
 		show_toast("Cố vấn đang đi quanh bàn nhắc bài! Bấm ! để giải lại hoặc bắt đầu phiên học.")
 
 
+func _present_break_penalty_dialog() -> void:
+	if break_penalty_modal == null or _lbl_break_penalty_msg == null:
+		return
+	_lbl_break_penalty_msg.text = (
+		"Bạn chưa hoàn thành câu kiểm tra trước khi %s!\n"
+		+ "Chọn 1 cách giải quyết nhẹ nhàng (không trừ EXP hay Chuỗi học):\n"
+		+ "• Mời Cố vấn trà bánh (-5 Xu Quán — ví hiện có %d Xu)\n"
+		+ "• Hoặc chịu để Cố vấn đi quanh bàn nhắc bài cho tới khi giải lại đúng."
+	) % [("nghỉ 5 phút" if _pending_break_reason == "break_5m" else "tạm dừng"), cs.coins]
+	if _btn_break_pay_coin != null:
+		_btn_break_pay_coin.disabled = (cs.coins < 5)
+	break_penalty_modal.visible = true
+
+
+func celebrate_streak_upgrade(new_streak: int) -> void:
+	cs.streak = maxi(cs.streak, new_streak)
+	_play_cafe_audio("sfx/sfx_combo_burst.wav", sfx_fx_player)
+	if player != null:
+		player.call("trigger_action_pose", "cheer", 1.2)
+		_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -44))
+	_refresh_hud_labels()
+	show_toast("BÙNG CHÁY CHUỖI %d NGÀY! Tiếp tục giữ vững nhịp độ nhé!" % cs.streak)
+
+
+func _on_burn_clock_completed(_dur_mins: int, _mode_id: String) -> void:
+	for npc in spawned_npcs:
+		if is_instance_valid(npc) and npc.has_method("approach_player_for_check"):
+			npc.call(
+				"approach_player_for_check",
+				player.global_position + Vector2(78, 8),
+				"Hết giờ tập trung rồi! Giải nhanh bộ câu chốt phiên để nhận +Xu & đốt Chuỗi nha!",
+				false
+			)
+			break
+	celebrate_streak_upgrade(maxi(1, cs.streak))
+	if not _any_modal_open():
+		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
+
+
 func _refresh_hud_labels() -> void:
 	if btn_lobby_channel != null:
 		var short_ch: String = "#01" if cs.current_channel_id == "channel_01" else ("#02" if cs.current_channel_id == "channel_02" else ("#" + cs.get_shareable_room_code() if cs.current_channel_id.begins_with("room_") else "Bạn bè"))
@@ -2073,9 +2162,9 @@ func _refresh_hud_labels() -> void:
 		btn_mic.text = "Mic: Bật" if cs.mic_active else "Mic: Tắt"
 		_style_btn(btn_mic, cs.mic_active, 14)
 	if btn_quick_shop != null:
-		btn_quick_shop.text = "Quầy Nước (%d Xu)" % cs.coins
+		btn_quick_shop.text = "Quầy Nước & Decor (%d Xu)" % cs.coins
 	if lbl_menu_wallet_title != null:
-		lbl_menu_wallet_title.text = "QUẦY NƯỚC MINH BARISTA — VÍ HIỆN CÓ: %d XU" % cs.coins
+		lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR SOLO & KHIÊN CHUỖI — VÍ: %d XU · KHIÊN: %d" % [cs.coins, cs.streak_shields]
 	if lbl_stats != null:
 		lbl_stats.text = "%s (%s) · Chuỗi %d ngày · Đã luyện %d câu" % [
 			cs.player_alias,
@@ -2086,7 +2175,10 @@ func _refresh_hud_labels() -> void:
 	if lbl_stardew_day_subj != null:
 		lbl_stardew_day_subj.text = "%s · %s" % [cs.grade_level, CafeStateModel.subject_label_vi(cs.burn_subject)]
 	if lbl_stardew_coins != null:
-		lbl_stardew_coins.text = "%d Xu · Chuỗi %dd · %d câu" % [cs.coins, cs.streak, cs.total_practiced_in_cafe]
+		var flame_tier: String = "Lửa Rực" if cs.streak >= 3 else ("Nhen Lửa" if cs.streak >= 1 else "Chuỗi")
+		lbl_stardew_coins.text = "%d Xu · %s %dd · Khiên %d" % [cs.coins, flame_tier, cs.streak, cs.streak_shields]
+		var streak_color: Color = Color(0.05, 0.45, 0.44) if cs.streak >= 7 else (Color(0.76, 0.28, 0.04) if cs.streak >= 1 else Color(0.45, 0.34, 0.18))
+		lbl_stardew_coins.add_theme_color_override("font_color", streak_color)
 	_on_burn_clock_ticked(cs.burn_remaining_seconds, cs.burn_running, cs.burn_completed_unclaimed)
 	_refresh_group_challenge_banner()
 	_sync_desk_visuals()
@@ -2129,51 +2221,110 @@ func show_toast(msg: String) -> void:
 
 
 func _build_menu_order_modal() -> void:
-	# Bảng Quầy Nước 1 chạm — chữ lớn 18px cực dễ nhìn & mua ngay
+	# Bảng Quầy Nước + Shop Decor Phòng Solo lưu bền + Thẻ Bảo Lưu Chuỗi (T147)
 	menu_modal = PanelContainer.new()
 	menu_modal.visible = false
-	menu_modal.anchor_left = 0.10
-	menu_modal.anchor_right = 0.90
-	menu_modal.anchor_top = 0.11
-	menu_modal.anchor_bottom = 0.87
+	menu_modal.anchor_left = 0.08
+	menu_modal.anchor_right = 0.92
+	menu_modal.anchor_top = 0.08
+	menu_modal.anchor_bottom = 0.90
 	menu_modal.add_theme_stylebox_override("panel", _make_card_style(C_NIGHT, C_BORDER_WARM))
 	hud_layer.add_child(menu_modal)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 8)
 	menu_modal.add_child(vb)
 
 	lbl_menu_wallet_title = Label.new()
-	lbl_menu_wallet_title.text = "QUẦY NƯỚC MINH BARISTA — VÍ HIỆN CÓ: 30 XU"
+	lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR SOLO & KHIÊN CHUỖI — VÍ: 30 XU"
 	lbl_menu_wallet_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_menu_wallet_title.add_theme_font_size_override("font_size", 22)
+	lbl_menu_wallet_title.add_theme_font_size_override("font_size", 20)
 	lbl_menu_wallet_title.add_theme_color_override("font_color", C_SUNRISE)
 	vb.add_child(lbl_menu_wallet_title)
 
-	var hint_lbl := Label.new()
-	hint_lbl.text = "Chạm 1 lần vào món bất kỳ để mua ngay & bày lên góc bàn học của bạn:"
-	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint_lbl.add_theme_font_size_override("font_size", 16)
-	hint_lbl.add_theme_color_override("font_color", C_HUD_TEXT)
-	vb.add_child(hint_lbl)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(scroll)
+
+	var svb := VBoxContainer.new()
+	svb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	svb.add_theme_constant_override("separation", 10)
+	scroll.add_child(svb)
+
+	var shield_hdr := Label.new()
+	shield_hdr.text = "1. BẢO VỆ CHUỖI HỌC TẬP (KHIÊN CHUỖI):"
+	shield_hdr.add_theme_font_size_override("font_size", 16)
+	shield_hdr.add_theme_color_override("font_color", C_TEAL_BRIGHT)
+	svb.add_child(shield_hdr)
+
+	_btn_shop_streak_shield = Button.new()
+	_btn_shop_streak_shield.custom_minimum_size = Vector2(360, 52)
+	_btn_shop_streak_shield.text = "Mua Thẻ Bảo Lưu Chuỗi — 45 Xu (Giữ chuỗi tự động khi lỡ 1 sáng)"
+	_style_btn(_btn_shop_streak_shield, true, 16)
+	_btn_shop_streak_shield.pressed.connect(func() -> void:
+		var sres: Dictionary = cs.buy_streak_shield()
+		if bool(sres.get("ok", false)):
+			_play_cafe_audio("sfx/sfx_combo_burst.wav", sfx_fx_player)
+			_spawn_fx_burst("heal_emerald", player.global_position + Vector2(0, -36))
+			_refresh_menu_modal_items()
+			_refresh_hud_labels()
+	)
+	svb.add_child(_btn_shop_streak_shield)
+
+	var decor_hdr := Label.new()
+	decor_hdr.text = "2. DECOR PHÒNG SOLO (MUA 1 LẦN · LƯU BỀN VỮNG):"
+	decor_hdr.add_theme_font_size_override("font_size", 16)
+	decor_hdr.add_theme_color_override("font_color", C_SUNRISE)
+	svb.add_child(decor_hdr)
+
+	var decor_grid := GridContainer.new()
+	decor_grid.columns = 2
+	decor_grid.add_theme_constant_override("h_separation", 10)
+	decor_grid.add_theme_constant_override("v_separation", 8)
+	svb.add_child(decor_grid)
+
+	_decor_buttons.clear()
+	for dec in CafeStateModel.DECOR_CATALOG:
+		var did: String = str(dec["id"])
+		var dbtn := Button.new()
+		dbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dbtn.custom_minimum_size = Vector2(280, 62)
+		_style_paper_btn(dbtn, 15)
+		dbtn.pressed.connect(func() -> void:
+			var dres: Dictionary = cs.order_decor_item(did)
+			if bool(dres.get("ok", false)):
+				_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
+				_spawn_fx_burst("heal_emerald", player.global_position + Vector2(0, -36))
+				_sync_desk_visuals()
+				_refresh_menu_modal_items()
+				_refresh_hud_labels()
+		)
+		decor_grid.add_child(dbtn)
+		_decor_buttons[did] = dbtn
+
+	var drink_hdr := Label.new()
+	drink_hdr.text = "3. ĐỒ UỐNG BÀN HỌC MINH BARISTA:"
+	drink_hdr.add_theme_font_size_override("font_size", 16)
+	drink_hdr.add_theme_color_override("font_color", C_HUD_TEXT)
+	svb.add_child(drink_hdr)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 10)
-	vb.add_child(grid)
+	svb.add_child(grid)
 
 	for item in CafeStateModel.MENU_ITEMS:
 		var item_btn := Button.new()
 		item_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		item_btn.custom_minimum_size = Vector2(300, 74)
+		item_btn.custom_minimum_size = Vector2(300, 66)
 		item_btn.text = "%s — %d Xu\n%s" % [str(item["name"]), int(item["cost"]), str(item["desc"])]
 		var icon_path: String = "res://assets/cafe_v2/items/%s.png" % str(item["id"])
 		if ResourceLoader.exists(icon_path):
 			item_btn.icon = load(icon_path)
 			item_btn.expand_icon = true
-		_style_paper_btn(item_btn, 17)
+		_style_paper_btn(item_btn, 16)
 		var iid: String = str(item["id"])
 		item_btn.pressed.connect(func() -> void:
 			if cs.order_menu_item(iid):
@@ -2191,7 +2342,7 @@ func _build_menu_order_modal() -> void:
 
 	var talk_barista_b := Button.new()
 	talk_barista_b.text = "Trò chuyện cùng Minh Barista"
-	_style_btn(talk_barista_b, true, 17)
+	_style_btn(talk_barista_b, true, 16)
 	talk_barista_b.pressed.connect(func() -> void:
 		for n in spawned_npcs:
 			if is_instance_valid(n) and str(n.get("npc_slug")) == "minh-barista":
@@ -2202,16 +2353,32 @@ func _build_menu_order_modal() -> void:
 	menu_footer.add_child(talk_barista_b)
 
 	var close_b := Button.new()
-	close_b.text = "Đóng Quầy Nước"
-	_style_btn(close_b, false, 17)
+	close_b.text = "Đóng Quầy & Decor"
+	_style_btn(close_b, false, 16)
 	close_b.pressed.connect(_close_all_modals)
 	menu_footer.add_child(close_b)
+	_refresh_menu_modal_items()
+
+
+func _refresh_menu_modal_items() -> void:
+	if _btn_shop_streak_shield != null:
+		_btn_shop_streak_shield.text = "Mua Thẻ Bảo Lưu Chuỗi — %d Xu (Đang giữ: %d Khiên)" % [CafeStateModel.STREAK_SHIELD_COST_COINS, cs.streak_shields]
+	for dec in CafeStateModel.DECOR_CATALOG:
+		var did: String = str(dec["id"])
+		if not _decor_buttons.has(did):
+			continue
+		var dbtn: Button = _decor_buttons[did] as Button
+		var owned: bool = cs.owned_decor_ids.has(did)
+		var equipped: bool = cs.equipped_decor_ids.has(did)
+		var tag: String = "[Đang đặt ✓ · Bấm cất]" if equipped else ("[Đã sở hữu · Bấm đặt]" if owned else "%d Xu · Mở khóa" % int(dec["cost"]))
+		dbtn.text = "%s (%s)\n%s" % [str(dec["name"]), tag, str(dec["desc"])]
 
 
 func _open_menu_modal() -> void:
 	_close_all_modals()
+	_refresh_menu_modal_items()
 	if lbl_menu_wallet_title != null:
-		lbl_menu_wallet_title.text = "QUẦY NƯỚC MINH BARISTA — VÍ HIỆN CÓ: %d XU" % cs.coins
+		lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR SOLO & KHIÊN CHUỖI — VÍ: %d XU · KHIÊN: %d" % [cs.coins, cs.streak_shields]
 	_play_cafe_audio("npc_chimes/chime_minh_barista.wav", sfx_chime_player)
 	menu_modal.visible = true
 
@@ -2947,7 +3114,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	var close_q := Button.new()
 	close_q.text = "Đóng"
 	_style_btn(close_q, false, 16)
-	close_q.pressed.connect(_close_all_modals)
+	close_q.pressed.connect(_on_quiz_close_pressed)
 	top_r.add_child(close_q)
 
 	# --- T138: Khung Chiến Đấu 16-Bit RPG (HP Boss, HP/MP từng thành viên, Combo & Tuyệt Kỹ) ---
@@ -3461,6 +3628,15 @@ func _submit_diagnostic_short_answer(override_text: String = "") -> void:
 	_present_diagnostic_outcome(outcome)
 
 
+func _on_quiz_close_pressed() -> void:
+	if _quiz_mode == "break_check":
+		if quiz_modal != null:
+			quiz_modal.visible = false
+		_present_break_penalty_dialog()
+		return
+	_close_all_modals()
+
+
 func _advance_diagnostic_quiz() -> void:
 	var raid_finished_early: bool = (_quiz_mode == "boss_battle" and cs.raid_status in ["VICTORY", "DEFEAT"])
 	if not raid_finished_early and _quiz_idx + 1 < _quiz_set.size():
@@ -3488,17 +3664,8 @@ func _advance_diagnostic_quiz() -> void:
 			_refresh_hud_labels()
 			return
 		# Nếu trả lời chưa đúng khi xin nghỉ/tạm dừng -> hiện lựa chọn Trả phí 5 Xu hoặc bị NPC nhắc quanh bàn
-		if break_penalty_modal != null and _lbl_break_penalty_msg != null:
-			_lbl_break_penalty_msg.text = (
-				"Bạn chưa vượt qua câu kiểm tra trước khi %s!\n"
-				+ "Chọn 1 cách giải quyết nhẹ nhàng (không trừ EXP hay Chuỗi học):\n"
-				+ "• Mời Cố vấn trà bánh (-5 Xu Quán — ví hiện có %d Xu)\n"
-				+ "• Hoặc chịu để Cố vấn đi quanh bàn nhắc bài cho tới khi giải lại đúng."
-			) % [("nghỉ 5 phút" if _pending_break_reason == "break_5m" else "tạm dừng"), cs.coins]
-			if _btn_break_pay_coin != null:
-				_btn_break_pay_coin.disabled = (cs.coins < 5)
-			break_penalty_modal.visible = true
-			return
+		_present_break_penalty_dialog()
+		return
 	elif _quiz_mode == "focus_check":
 		cs.finish_focus_for_checkup()
 		gained = cs.claim_burn_clock_reward()

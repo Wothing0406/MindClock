@@ -19,6 +19,7 @@ import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
+import '../../../core/widgets/mindclock_streak_badge.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
 import '../view_models/guest_workspace_view_model.dart';
@@ -341,13 +342,14 @@ class _TodayScreenState extends State<TodayScreen> {
     final int cafeCoins = econ.cafeCoins;
     final int stars = econ.stars;
     final int breakTickets = econ.breakTickets;
+    final int streakShields = econ.streakShields;
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(mc.space20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Header gọn: Avatar + Báo thức + Chuỗi & Ví Chung (Xu / Sao / Vé Phá Chuông tối đa 1/1)
+          // Header gọn: Avatar + Báo thức + Ví Chung (Xu / Sao / Vé Phá Chuông tối đa 1/1)
           Wrap(
             spacing: mc.space8,
             runSpacing: mc.space8,
@@ -360,11 +362,6 @@ class _TodayScreenState extends State<TodayScreen> {
                 selected: true,
               ),
               Text(AppStrings.navToday, style: mc.screenTitleStyle),
-              MindClockStatusPill(
-                key: const ValueKey<String>('today-header-streak-pill'),
-                label: 'Chuỗi $currentStreak ngày',
-                accentWarm: true,
-              ),
               MindClockStatusPill(
                 key: const ValueKey<String>('today-header-coins-pill'),
                 label: '$cafeCoins Xu',
@@ -412,6 +409,37 @@ class _TodayScreenState extends State<TodayScreen> {
                   },
                 ),
             ],
+          ),
+
+          // Banner Ngọn Lửa Chuỗi Sinh Động + Tiến Độ Mốc + Mua Thẻ Bảo Lưu Chuỗi (T147)
+          MindClockStreakFlameBanner(
+            pillKey: const ValueKey<String>('today-header-streak-pill'),
+            streakDays: currentStreak,
+            streakShields: streakShields,
+            shieldCostCoins: CafeEconomyState.streakShieldCostCoins,
+            cafeCoins: cafeCoins,
+            onBuyShield: () async {
+              final String? err =
+                  await widget.viewModel.buyStreakShieldWithCoins();
+              if (err == null) {
+                final Map<String, dynamic>? remoteWallet = await widget
+                    .personalViewModel
+                    ?.buyRemoteStreakShieldIfSignedIn();
+                if (remoteWallet != null && mounted) {
+                  await widget.viewModel
+                      .applyRemoteWalletSnapshot(remoteWallet);
+                }
+              }
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    err ??
+                        'Đã trang bị thêm 1 Thẻ Bảo Lưu Chuỗi! Chuỗi sáng của bạn đã được bảo vệ.',
+                  ),
+                ),
+              );
+            },
           ),
 
           // Đồng hồ thời gian thực gọn sạch

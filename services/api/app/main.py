@@ -1,5 +1,7 @@
+import asyncio
 from collections import deque
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import time
 from typing import Callable
@@ -22,7 +24,9 @@ except ImportError:  # pragma: no cover
     create_product_router = None
 from app.routes.auth import create_auth_router
 from app.routes.v1 import create_v1_router
+from app.services.firestore_bank_store import FirestoreBankStore
 from app.services.gemini_service import GeminiService
+from app.services.question_generator import run_daily_curriculum_warmup
 from app.web_portal import create_web_portal_router
 
 
@@ -51,8 +55,51 @@ def create_app(
                 Base.metadata.create_all(bind=engine)
             with session_factory() as db:
                 seed_approved_questions(db)
-        yield
-        engine.dispose()
+
+        warmup_task: asyncio.Task[None] | None = None
+        if cfg.app_env.lower() != 'test':
+            async def _daily_0500_warmup_loop() -> None:
+                vn_tz = timezone(timedelta(hours=7))
+                while True:
+                    try:
+                        now_vn = datetime.now(vn_tz)
+                        if now_vn.hour >= 5:
+                            def _run_once() -> None:
+                                with session_factory() as db:
+                                    store = FirestoreBankStore(db, settings=cfg)
+                                    run_daily_curriculum_warmup(
+                                        store,
+                                        settings=cfg,
+                                        ref_date=now_vn.date(),
+                                    )
+                                    db.commit()
+                            await asyncio.to_thread(_run_once)
+                            next_run = (now_vn + timedelta(days=1)).replace(
+                                hour=5, minute=0, second=5, microsecond=0
+                            )
+                        else:
+                            next_run = now_vn.replace(
+                                hour=5, minute=0, second=5, microsecond=0
+                            )
+                        sleep_s = max(60.0, (next_run - datetime.now(vn_tz)).total_seconds())
+                        await asyncio.sleep(min(sleep_s, 3600.0))
+                    except asyncio.CancelledError:
+                        break
+                    except Exception:
+                        await asyncio.sleep(300.0)
+
+            warmup_task = asyncio.create_task(_daily_0500_warmup_loop())
+
+        try:
+            yield
+        finally:
+            if warmup_task is not None:
+                warmup_task.cancel()
+                try:
+                    await warmup_task
+                except asyncio.CancelledError:
+                    pass
+            engine.dispose()
 
     app = FastAPI(
         title='MindClock API v1',

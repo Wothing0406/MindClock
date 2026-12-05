@@ -9,6 +9,7 @@ extends Node
 
 signal state_updated
 signal burn_clock_ticked(remaining_seconds: int, running: bool, completed: bool)
+signal burn_clock_completed(duration_minutes: int, mode_id: String)
 signal toast_requested(message_vi: String)
 signal channel_peers_changed
 signal chat_bubble_received(peer_id: String, alias: String, text_vi: String)
@@ -63,6 +64,15 @@ const MENU_ITEMS: Array[Dictionary] = [
 	{"id": "banh-mi-cafe", "name": "Bánh mì giòn", "cost": 15, "desc": "Bữa sáng kỷ luật sau báo thức"},
 	{"id": "tiramisu-cup", "name": "Bánh Tiramisu", "cost": 18, "desc": "Thưởng ngọt sau phiên 45 phút"},
 	{"id": "combo-morning-tray", "name": "Combo Bình Minh", "cost": 25, "desc": "Trọn bộ góc học tập Chuyên cần"},
+]
+
+const STREAK_SHIELD_COST_COINS: int = 45
+const DECOR_CATALOG: Array[Dictionary] = [
+	{"id": "den_am_sunset", "name": "Đèn Hoàng Hôn Ấm", "cost": 25, "desc": "Tỏa ánh sáng vàng ấm góc bàn học Solo"},
+	{"id": "chau_sen_da", "name": "Chậu Sen Đá Học Bài", "cost": 20, "desc": "Chậu cây nhỏ đặt gọn mép trái bàn"},
+	{"id": "dia_lofi_vinyl", "name": "Đĩa Lo-Fi Thư Giãn", "cost": 30, "desc": "Biểu tượng đĩa nhạc chill bên kệ sách"},
+	{"id": "meo_ngu_ban", "name": "Mèo Mướp Ngủ Gật", "cost": 45, "desc": "Mèo pixel ngủ cạnh thảm đồng hành mỗi tối"},
+	{"id": "bo_sach_thu_khoa", "name": "Giá Sách Thủ Khoa", "cost": 35, "desc": "Chồng sách tham khảo đặt ngay mép bàn"},
 ]
 
 # Danh mục Đầy Đủ 9+ Boss Môn Học THPT (mỗi môn 1 Boss độc lập, xóa bỏ khóa cứng Boss Tiếng Anh — T137)
@@ -571,8 +581,11 @@ var grade_level: String = "Lớp 12"
 var coins: int = 30
 var stars: int = 0
 var break_tickets: int = 0
+var streak_shields: int = 0
 var xp: int = 0
 var streak: int = 0
+var owned_decor_ids: Array[String] = []
+var equipped_decor_ids: Array[String] = []
 var stage_level: int = 1
 var active_boss_subject: String = "TOAN"
 var total_practiced_in_cafe: int = 0
@@ -620,6 +633,7 @@ var burn_remaining_seconds: int = 25 * 60
 var burn_running: bool = false
 var burn_completed_unclaimed: bool = false
 var _sec_accum: float = 0.0
+var _burn_end_unix: float = 0.0
 var _js_callback_ref = null
 
 # --- T138: Trạng thái Persona Ngữ Cảnh Động, Tổ Đội Boss Raid 16-Bit (1..4) & Đấu Nhóm PvP (1v1/2v2/3v3) ---
@@ -746,8 +760,45 @@ func get_shareable_room_code() -> String:
 func _ready() -> void:
 	randomize()
 	peer_id = "mc_%06d" % (randi() % 900000 + 100000)
+	_load_local_meta()
 	_setup_http_nodes()
 	_setup_web_bridge()
+
+
+const LOCAL_META_CFG_PATH: String = "user://mindclock_cafe_meta.cfg"
+
+
+func _save_local_meta() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "streak_shields", streak_shields)
+	cfg.set_value("meta", "owned_decor_ids", owned_decor_ids)
+	cfg.set_value("meta", "equipped_decor_ids", equipped_decor_ids)
+	cfg.set_value("meta", "served_drink_id", served_drink_id)
+	cfg.save(LOCAL_META_CFG_PATH)
+
+
+func _load_local_meta() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(LOCAL_META_CFG_PATH) != OK:
+		return
+	streak_shields = int(cfg.get_value("meta", "streak_shields", streak_shields))
+	var raw_owned = cfg.get_value("meta", "owned_decor_ids", [])
+	if raw_owned is Array:
+		owned_decor_ids.clear()
+		for it in raw_owned:
+			var s := str(it).strip_edges()
+			if not s.is_empty() and not owned_decor_ids.has(s):
+				owned_decor_ids.append(s)
+	var raw_eq = cfg.get_value("meta", "equipped_decor_ids", [])
+	if raw_eq is Array:
+		equipped_decor_ids.clear()
+		for it in raw_eq:
+			var s := str(it).strip_edges()
+			if not s.is_empty() and owned_decor_ids.has(s) and not equipped_decor_ids.has(s):
+				equipped_decor_ids.append(s)
+	var saved_drink := str(cfg.get_value("meta", "served_drink_id", "")).strip_edges()
+	if not saved_drink.is_empty():
+		served_drink_id = saved_drink
 
 
 func _setup_http_nodes() -> void:
@@ -868,6 +919,8 @@ func _on_wallet_http_completed(_res: int, code: int, _headers: PackedStringArray
 		stars = int(w["stars"])
 	if w.has("breakTickets"):
 		break_tickets = int(w["breakTickets"])
+	if w.has("streakShields"):
+		streak_shields = int(w["streakShields"])
 	state_updated.emit()
 
 
@@ -1451,19 +1504,28 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 	return ordered.slice(0, count)
 
 
+func debug_rewind_wall_clock_seconds(delta_sec: float) -> void:
+	# Dùng trong test / đồng bộ: lùi mốc _burn_end_unix để mô phỏng thiết bị bị khóa màn hình thực tế.
+	if _burn_end_unix > 0.0:
+		_burn_end_unix -= delta_sec
+	_process(0.05)
+
+
 func _process(delta: float) -> void:
 	if burn_running and burn_remaining_seconds > 0:
-		_sec_accum += delta
-		if _sec_accum >= 1.0:
-			var ticks := int(_sec_accum)
-			_sec_accum -= float(ticks)
-			burn_remaining_seconds = max(0, burn_remaining_seconds - ticks)
+		var now_unix: float = Time.get_unix_time_from_system()
+		if _burn_end_unix <= 0.0:
+			_burn_end_unix = now_unix + float(burn_remaining_seconds)
+		var wall_rem: int = maxi(0, int(ceil(_burn_end_unix - now_unix)))
+		if wall_rem != burn_remaining_seconds:
+			burn_remaining_seconds = wall_rem
 			if burn_remaining_seconds == 0:
+				_burn_end_unix = 0.0
 				if solo_study_mode == "spaced_pomodoro" and pomodoro_phase == "FOCUS":
-					# Tự động chuyển sang 5 phút Nghỉ Ngắt Quãng (Pomodoro Break) hoặc mở chốt câu hỏi ôn ngắt quãng
 					burn_running = false
 					burn_completed_unclaimed = true
 					emit_to_host("burnClockFinished", {"durationMinutes": burn_duration_minutes, "mode": "spaced_pomodoro"})
+					burn_clock_completed.emit(burn_duration_minutes, "spaced_pomodoro")
 				elif solo_study_mode == "spaced_pomodoro" and pomodoro_phase == "BREAK":
 					pomodoro_phase = "FOCUS"
 					pomodoro_cycle += 1
@@ -1474,6 +1536,7 @@ func _process(delta: float) -> void:
 					burn_running = false
 					burn_completed_unclaimed = true
 					emit_to_host("burnClockFinished", {"durationMinutes": burn_duration_minutes, "mode": "deep_work"})
+					burn_clock_completed.emit(burn_duration_minutes, "deep_work")
 			burn_clock_ticked.emit(burn_remaining_seconds, burn_running, burn_completed_unclaimed)
 
 	_poll_websocket(delta)
@@ -1814,6 +1877,7 @@ func start_pomodoro_break_5m() -> void:
 	burn_running = true
 	burn_completed_unclaimed = false
 	_sec_accum = 0.0
+	_burn_end_unix = Time.get_unix_time_from_system() + float(burn_remaining_seconds)
 	burn_clock_ticked.emit(burn_remaining_seconds, true, false)
 	state_updated.emit()
 
@@ -1845,6 +1909,7 @@ func start_burn_clock(minutes: int, skin: String, subject_code: String, goal_tex
 	burn_running = true
 	burn_completed_unclaimed = false
 	_sec_accum = 0.0
+	_burn_end_unix = Time.get_unix_time_from_system() + float(burn_remaining_seconds)
 	emit_to_host("burnClockStart", {
 		"durationMinutes": burn_duration_minutes,
 		"clockSkin": burn_clock_skin,
@@ -1859,6 +1924,12 @@ func toggle_pause_burn_clock() -> void:
 	if burn_completed_unclaimed:
 		return
 	burn_running = not burn_running
+	if burn_running:
+		_burn_end_unix = Time.get_unix_time_from_system() + float(burn_remaining_seconds)
+	else:
+		if _burn_end_unix > 0.0:
+			burn_remaining_seconds = maxi(0, int(ceil(_burn_end_unix - Time.get_unix_time_from_system())))
+		_burn_end_unix = 0.0
 	emit_to_host("burnClockToggle", {
 		"running": burn_running,
 		"remainingSeconds": burn_remaining_seconds,
@@ -1871,15 +1942,67 @@ var npc_annoy_active: bool = false
 
 
 func resolve_break_check_fee_or_annoy(pay_coin_fee: bool) -> Dictionary:
-	# Hình thức nhắc nhở vui bằng Xu Cafe trong game (0 trừ tiền thật, 0 trừ EXP/Chuỗi).
+	# Hình thức nhắc nhở vui bằng Xu Cafe trong game (0 trừ tiền thật, 0 trừ EXP/Chuỗi) & đồng bộ về host.
 	if pay_coin_fee and coins >= 5:
 		coins -= 5
 		npc_annoy_active = false
+		emit_to_host("spendCafeCoins", {"cost": 5, "reasonVi": "Mời Cố vấn trà bánh lúc tạm dừng/nghỉ"})
+		_save_local_meta()
 		state_updated.emit()
 		return {"paid": true, "cost": 5, "annoying": false, "coins": coins}
 	npc_annoy_active = true
 	state_updated.emit()
 	return {"paid": false, "cost": 0, "annoying": true, "coins": coins}
+
+
+func buy_streak_shield() -> Dictionary:
+	if coins < STREAK_SHIELD_COST_COINS:
+		toast_requested.emit("Cần %d Xu để mua 1 Thẻ Bảo Lưu Chuỗi (hiện có %d Xu)." % [STREAK_SHIELD_COST_COINS, coins])
+		return {"ok": false, "streak_shields": streak_shields, "coins": coins}
+	coins -= STREAK_SHIELD_COST_COINS
+	streak_shields += 1
+	emit_to_host("buyStreakShield", {"cost": STREAK_SHIELD_COST_COINS, "streakShields": streak_shields, "coins": coins})
+	_save_local_meta()
+	toast_requested.emit("Đã mua 1 Thẻ Bảo Lưu Chuỗi (-%d Xu)! Đang giữ: %d Khiên." % [STREAK_SHIELD_COST_COINS, streak_shields])
+	state_updated.emit()
+	return {"ok": true, "streak_shields": streak_shields, "coins": coins}
+
+
+func order_decor_item(decor_id: String) -> Dictionary:
+	var target: Dictionary = {}
+	for d in DECOR_CATALOG:
+		if str(d.get("id", "")) == decor_id:
+			target = d
+			break
+	if target.is_empty():
+		return {"ok": false, "owned": false, "equipped": false}
+	var item_name: String = str(target.get("name", "Decor"))
+	var cost: int = int(target.get("cost", 20))
+	if owned_decor_ids.has(decor_id):
+		var now_eq: bool = false
+		if equipped_decor_ids.has(decor_id):
+			equipped_decor_ids.erase(decor_id)
+		else:
+			equipped_decor_ids.append(decor_id)
+			now_eq = true
+		emit_to_host("buyOrToggleDecor", {"decorId": decor_id, "itemName": item_name, "cost": 0, "equipped": now_eq})
+		_save_local_meta()
+		toast_requested.emit("%s: %s!" % [("Đã đặt lên bàn Solo" if now_eq else "Đã cất gọn"), item_name])
+		state_updated.emit()
+		return {"ok": true, "owned": true, "equipped": now_eq}
+
+	if coins < cost:
+		toast_requested.emit("Cần %d Xu để mở khóa %s (hiện có %d Xu)." % [cost, item_name, coins])
+		return {"ok": false, "owned": false, "equipped": false}
+	coins -= cost
+	owned_decor_ids.append(decor_id)
+	equipped_decor_ids.append(decor_id)
+	_post_online_cafe_buy(decor_id, "Decor: " + item_name, cost)
+	emit_to_host("buyOrToggleDecor", {"decorId": decor_id, "itemName": item_name, "cost": cost, "equipped": true})
+	_save_local_meta()
+	toast_requested.emit("Đã mở khóa & đặt %s lên bàn học (-%d Xu)!" % [item_name, cost])
+	state_updated.emit()
+	return {"ok": true, "owned": true, "equipped": true}
 
 
 func finish_focus_for_checkup() -> void:
@@ -2406,6 +2529,19 @@ func apply_host_json(json_str: String) -> void:
 		stars = int(d["stars"])
 	if d.has("breakTickets"):
 		break_tickets = int(d["breakTickets"])
+	if d.has("streakShields"):
+		streak_shields = int(d["streakShields"])
+	if d.get("ownedDecorIds") is Array:
+		for did in d["ownedDecorIds"]:
+			var sd := str(did).strip_edges()
+			if not sd.is_empty() and not owned_decor_ids.has(sd):
+				owned_decor_ids.append(sd)
+	if d.get("equippedDecorIds") is Array:
+		equipped_decor_ids.clear()
+		for eid in d["equippedDecorIds"]:
+			var se := str(eid).strip_edges()
+			if not se.is_empty() and owned_decor_ids.has(se) and not equipped_decor_ids.has(se):
+				equipped_decor_ids.append(se)
 	if d.has("xp"):
 		xp = int(d["xp"])
 	if d.has("streak"):

@@ -114,6 +114,10 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
       'coins': wvm?.cafeEconomy.cafeCoins ?? 30,
       'stars': wvm?.cafeEconomy.stars ?? 0,
       'breakTickets': wvm?.cafeEconomy.breakTickets ?? 0,
+      'streakShields': wvm?.cafeEconomy.streakShields ?? 0,
+      'ownedDecorIds': wvm?.cafeEconomy.ownedDecorIds ?? const <String>[],
+      'equippedDecorIds':
+          wvm?.cafeEconomy.equippedDecorIds ?? const <String>[],
       'streak': liveStreak,
       'channelId': _selectedChannelId,
       'micPermissionGranted': _micPermissionGranted,
@@ -242,6 +246,54 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
             reasonVi: 'Gọi món Godot Cafe: $itemName',
             category: 'cafe_menu_order',
           );
+          await widget.personalViewModel?.buyRemoteCafeItemIfSignedIn(
+            itemNameVi: itemName,
+            cost: cost,
+          );
+        }
+      case 'spendCafeCoins':
+        final int cost = (data['cost'] as num?)?.toInt() ?? 0;
+        final String reason =
+            (data['reasonVi'] ?? 'Phí nhắc nghỉ giải lao').toString();
+        if (cost > 0 && wvm != null) {
+          await wvm.spendCafeCoins(
+            cost: cost,
+            reasonVi: reason,
+            category: 'bribe',
+          );
+        }
+      case 'buyStreakShield':
+        if (wvm != null) {
+          final String? err = await wvm.buyStreakShieldWithCoins();
+          if (err == null) {
+            final Map<String, dynamic>? rw = await widget
+                .personalViewModel
+                ?.buyRemoteStreakShieldIfSignedIn();
+            if (rw != null && mounted) {
+              await wvm.applyRemoteWalletSnapshot(rw);
+            }
+          }
+          _pushLatestStateToGodot();
+        }
+      case 'buyOrToggleDecor':
+        final String did = (data['decorId'] ?? '').toString().trim();
+        final String dname = (data['itemName'] ?? 'Decor Phòng Solo').toString();
+        final int dcost = (data['cost'] as num?)?.toInt() ?? 20;
+        if (did.isNotEmpty && wvm != null) {
+          final bool wasOwned =
+              wvm.cafeEconomy.ownedDecorIds.contains(did);
+          final String? err = await wvm.buyOrToggleDecorWithCoins(
+            decorId: did,
+            itemNameVi: dname,
+            cost: dcost,
+          );
+          if (err == null && !wasOwned) {
+            await widget.personalViewModel?.buyRemoteCafeItemIfSignedIn(
+              itemNameVi: 'Decor: $dname',
+              cost: dcost,
+            );
+          }
+          _pushLatestStateToGodot();
         }
       case 'bossVictory':
         final int stage = (data['stageCleared'] as num?)?.toInt() ?? 1;

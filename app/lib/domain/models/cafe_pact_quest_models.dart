@@ -232,6 +232,8 @@ class CafeEconomyState {
     this.stars = 0,
     this.breakTickets = 0,
     this.streakShields = 0,
+    this.ownedDecorIds = const <String>[],
+    this.equippedDecorIds = const <String>[],
     this.currentEmotion = CafeCharacterEmotion.neutral,
     this.dailyDateKey = '',
     this.weeklyDateKey = '',
@@ -256,8 +258,43 @@ class CafeEconomyState {
   static const int maxBreakTickets = 1;
   static const int breakTicketCostCoins = 100;
   static const int breakTicketCostStars = 2;
-  static const int streakShieldCostCoins = 150;
+  static const int streakShieldCostCoins = 45;
   static const int streakShieldCostStars = 3;
+
+  /// Danh mục Decor góc học tập Phòng Solo mua bằng Xu & lưu bền vững (`T147`).
+  static const List<Map<String, dynamic>> soloDecorCatalog =
+      <Map<String, dynamic>>[
+    <String, dynamic>{
+      'id': 'den_am_sunset',
+      'name': 'Đèn Hoàng Hôn Ấm',
+      'cost': 25,
+      'desc': 'Tỏa ánh sáng dịu góc bàn học Solo khi ôn đêm.',
+    },
+    <String, dynamic>{
+      'id': 'chau_sen_da',
+      'name': 'Chậu Sen Đá Học Bài',
+      'cost': 20,
+      'desc': 'Cây xanh nhỏ đặt góc bàn tăng cảm hứng tập trung.',
+    },
+    <String, dynamic>{
+      'id': 'dia_lofi_vinyl',
+      'name': 'Đĩa Lo-Fi Thư Giãn',
+      'cost': 30,
+      'desc': 'Mở hiệu ứng đĩa nhạc chill xoay nhẹ bên góc học.',
+    },
+    <String, dynamic>{
+      'id': 'meo_ngu_ban',
+      'name': 'Mèo Mướp Ngủ Gật',
+      'cost': 45,
+      'desc': 'Chú mèo pixel nằm ngủ đồng hành suốt phiên tập trung.',
+    },
+    <String, dynamic>{
+      'id': 'bo_sach_thu_khoa',
+      'name': 'Giá Sách Thủ Khoa',
+      'cost': 35,
+      'desc': 'Chồng sách tham khảo đặt ngay mép bàn học Solo.',
+    },
+  ];
   static const int studyCheckinRewardCoins = 8;
   static const int maxStudyCheckinsRewardedPerDay = 4;
   static const int deep60RewardCoins = 15;
@@ -304,6 +341,8 @@ class CafeEconomyState {
   final int stars;
   final int breakTickets;
   final int streakShields;
+  final List<String> ownedDecorIds;
+  final List<String> equippedDecorIds;
   final CafeCharacterEmotion currentEmotion;
   final String dailyDateKey;
   final String weeklyDateKey;
@@ -387,6 +426,8 @@ class CafeEconomyState {
     int? stars,
     int? breakTickets,
     int? streakShields,
+    List<String>? ownedDecorIds,
+    List<String>? equippedDecorIds,
     CafeCharacterEmotion? currentEmotion,
     String? dailyDateKey,
     String? weeklyDateKey,
@@ -407,6 +448,8 @@ class CafeEconomyState {
       breakTickets:
           (breakTickets ?? this.breakTickets).clamp(0, maxBreakTickets),
       streakShields: (streakShields ?? this.streakShields).clamp(0, 9999),
+      ownedDecorIds: ownedDecorIds ?? this.ownedDecorIds,
+      equippedDecorIds: equippedDecorIds ?? this.equippedDecorIds,
       currentEmotion: currentEmotion ?? this.currentEmotion,
       dailyDateKey: dailyDateKey ?? this.dailyDateKey,
       weeklyDateKey: weeklyDateKey ?? this.weeklyDateKey,
@@ -432,6 +475,8 @@ class CafeEconomyState {
         'stars': stars,
         'breakTickets': breakTickets,
         'streakShields': streakShields,
+        'ownedDecorIds': ownedDecorIds,
+        'equippedDecorIds': equippedDecorIds,
         'currentEmotion': currentEmotion.wireValue,
         'dailyDateKey': dailyDateKey,
         'weeklyDateKey': weeklyDateKey,
@@ -452,6 +497,10 @@ class CafeEconomyState {
         json['claimedQuestKeys'] as List<dynamic>? ?? <dynamic>[];
     final List<dynamic> rawEvents =
         json['awardedEventKeys'] as List<dynamic>? ?? <dynamic>[];
+    final List<dynamic> rawOwnedDecor =
+        json['ownedDecorIds'] as List<dynamic>? ?? <dynamic>[];
+    final List<dynamic> rawEquippedDecor =
+        json['equippedDecorIds'] as List<dynamic>? ?? <dynamic>[];
     final List<dynamic> rawTx =
         json['transactions'] as List<dynamic>? ?? <dynamic>[];
     return CafeEconomyState(
@@ -461,6 +510,10 @@ class CafeEconomyState {
           ((json['breakTickets'] as num?)?.toInt() ?? 0).clamp(0, maxBreakTickets),
       streakShields:
           ((json['streakShields'] as num?)?.toInt() ?? 0).clamp(0, 9999),
+      ownedDecorIds:
+          rawOwnedDecor.whereType<String>().toList(growable: false),
+      equippedDecorIds:
+          rawEquippedDecor.whereType<String>().toList(growable: false),
       currentEmotion:
           CafeCharacterEmotion.fromWire(json['currentEmotion'] as String?),
       dailyDateKey: json['dailyDateKey'] as String? ?? '',

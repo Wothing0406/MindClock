@@ -323,6 +323,39 @@ def sync_daily_curriculum_with_ai_if_needed(
     return result_doc
 
 
+def run_daily_curriculum_warmup(
+    store: FirestoreBankStore,
+    *,
+    settings: Settings | None = None,
+    grade_levels: tuple[str, ...] = ('12', '11'),
+    subjects: tuple[str, ...] = ('TOAN', 'VAT_LY', 'HOA_HOC', 'TIENG_ANH'),
+    ref_date: date | None = None,
+    client_factory: Callable[[], httpx.Client] | None = None,
+) -> dict[str, Any]:
+    """Làm ấm đồng bộ tuần học lúc 05:00 sáng trên server để học sinh mở app 0ms không chờ AI."""
+    target_d = ref_date or datetime.now(timezone.utc).date()
+    synced = 0
+    ai_calls = 0
+    for g in grade_levels:
+        for s in subjects:
+            doc = sync_daily_curriculum_with_ai_if_needed(
+                store,
+                settings=settings,
+                subject=s,
+                grade=g,
+                ref_date=target_d,
+                client_factory=client_factory,
+            )
+            synced += 1
+            if bool(doc.get('aiSynced')):
+                ai_calls += 1
+    return {
+        'syncedDate': target_d.isoformat(),
+        'pairsChecked': synced,
+        'aiSyncedPairs': ai_calls,
+    }
+
+
 def _compute_fallback_exam_year(ref_date: date | None = None) -> tuple[int, int, str]:
     d = ref_date or datetime.now(timezone.utc).date()
     if d.month >= 9:

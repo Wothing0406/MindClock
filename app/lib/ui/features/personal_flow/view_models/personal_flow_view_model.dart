@@ -909,6 +909,45 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>?> buyRemoteStreakShieldIfSignedIn() async {
+    final PersonalFlowRepository repo = _repository;
+    if (!_authSession.isAuthenticated || repo is! RemotePersonalFlowRepository) {
+      return null;
+    }
+    try {
+      final Map<String, dynamic> res = await repo.buySharedWalletItem(
+        itemType: 'streak_shield',
+        payWith: 'coins',
+        idempotencyKey: LocalIdGenerator.nextUuidV4(),
+      );
+      return res['wallet'] as Map<String, dynamic>?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> buyRemoteCafeItemIfSignedIn({
+    required String itemNameVi,
+    required int cost,
+  }) async {
+    final PersonalFlowRepository repo = _repository;
+    if (!_authSession.isAuthenticated || repo is! RemotePersonalFlowRepository) {
+      return null;
+    }
+    try {
+      final Map<String, dynamic> res = await repo.buySharedWalletItem(
+        itemType: 'cafe_item',
+        payWith: 'coins',
+        costOverride: cost,
+        itemName: itemNameVi,
+        idempotencyKey: LocalIdGenerator.nextUuidV4(),
+      );
+      return res['wallet'] as Map<String, dynamic>?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>?> useRemoteBreakTicketIfSignedIn({
     String? sessionId,
     bool useCoinsDirectly = false,
