@@ -15,4 +15,4 @@
   - `check_docs_links.py` (`1134` md) & `check_task_records.py`: **PASS**.
 - **Test chưa chạy/giới hạn:** Chưa test WebRTC voice stream trên 2 máy Android thật (vì tính năng live audio relay giữa peers chưa nối WebRTC SDP/ICE & sink).
 - **Điểm tiếp tục chính xác:** Nếu muốn Live Room Mic truyền tiếng nói thật giữa bạn bè trong `Nhóm`, cần task riêng nối `RTCPeerConnection` SDP/ICE qua `cafe_world_hub.py` + `flutter_webrtc` hoặc LiveKit.
-- **Git:** Đang chuẩn bị commit & push `T147` lên `origin/main`.
+- **Git:** Nhánh `main` — commit chính `6843231f06348c7d5d2bf8a2087b86ce1ccc5439` đã push và xác minh trên `origin/main` (`77b6c25..6843231`).
