@@ -1,6 +1,7 @@
 # Bàn giao — T140
 
 - **Trạng thái:** `done`
+- **Git đồng bộ:** Nhánh `main`, commit `5c3f0d0` (đã xác minh trên `origin/main`).
 - **Thay đổi chính:**
   1. **Native Android HTTP Bridge & Live Gemini Song Song:** `GodotCafePlatformView.kt` (`@JavascriptInterface postBackendJson` qua `HttpURLConnection`, miễn nhiễm chặn preflight CORS `HTTP 400` trên `https://cafe.mindclock.local`), `services/api/app/config.py`, `services/api/app/routes/v1.py` (`/v1/cafe/npc/ask-guest`, `/v1/exams/generate-practice`), `services/api/app/schemas.py`, `services/api/app/services/question_generator.py` (`ThreadPoolExecutor` chạy song song 3 câu trên `gemini-flash-lite-latest` / `gemini-3.5-flash-lite` / `gemini-3-flash-preview`).
   2. **Chỉ mục Khuôn mẫu `VNHSGE` (`17.054` mục / 9 môn) + Đa chuyên đề động:** `services/api/app/data/vnhsge_blueprint_index.json` (`neverServeVerbatim: true`), `services/api/app/services/vnhsge_dynamic_backup.py`, `app/lib/domain/services/diagnostic_question_bank.dart`, `app/lib/ui/features/guest_shell/views/diagnostic_practice_sheet.dart`, `game_godot/scripts/cafe_state.gd`, `game_godot/scripts/cafe_main_controller.gd` (xoay vòng đa chương, trộn A/B/C/D, gắn nhãn `Nguồn` và nút `Sinh Đề Mới`).
