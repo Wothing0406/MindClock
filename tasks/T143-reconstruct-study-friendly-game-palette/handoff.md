@@ -11,4 +11,4 @@
   - OpenGL 3.3 visual capture (`t141_01_solo_room_warm_cafe.png`, `t141_02_boss_arena_hoa_aura.png`, `t141_03_live_boss_combat_touch_dock.png`): Đã soi trực quan đạt chuẩn tương phản, không còn khung nâu đục hay nút chạm mép.
   - Release APK: `dist/apk/mindclock-release.apk` & `dist/apk/mindclock-android.apk` (`89,769,683` bytes / `85.6 MB`, SHA256 `298E07B094266B0C062F00CCEECD1BCC1F63FC80C13BB8206CA29596749F02B9`); `http://127.0.0.1:8000/download/mindclock-android.apk` -> `HTTP/1.1 200 OK` (`etag: "411156bbe2d0bf73e24648366a20e39b"`).
 - **Rủi ro / Ghi chú:** Cloudflare CDN edge cache cũ có `Age: 2668` / `max-age=14400` trên URL không query string; dùng query cache-buster (`?v=t143`) hoặc sau khi TTL hết hạn sẽ phục vụ bản APK mới.
-- **Điểm tiếp tục:** Đã đồng bộ & push nhánh `main` (chờ ghi SHA commit cuối).
+- **Điểm tiếp tục:** Đã đồng bộ & push nhánh `main` (`origin/main` SHA triển khai: `f646efc81bfd0a0f5456e2f39946242c7640c4c7`).
