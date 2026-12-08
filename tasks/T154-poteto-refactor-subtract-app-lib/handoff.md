@@ -17,4 +17,4 @@
 - **Test chưa chạy/giới hạn:** Chưa cài trực tiếp bản APK mới lên thiết bị Android vật lý trong phiên CLI này (đã xuất sẵn `dist/apk/mindclock-release.apk`).
 - **Rủi ro còn lại:** Không có rủi ro mở trên `app/lib`; nếu cần cắt sâu hơn nữa (lên 40–45%) ở vòng sau có thể chuyển ngân hàng câu tĩnh trong `diagnostic_question_bank.dart` sang tệp JSON asset nén.
 - **Điểm tiếp tục chính xác:** Kiểm thử smoke APK `dist/apk/mindclock-release.apk` (`82,25 MB`) trên máy Android thật hoặc áp dụng `/poteto-mode` sang thư mục kế tiếp (`services/api` / `game_godot`).
-- **Git:** Nhánh `main`, đã đồng bộ và push lên `origin/main`.
+- **Git:** Nhánh `main`, commit `7c7e8ac` đã đồng bộ và push thành công lên `origin/main`.
