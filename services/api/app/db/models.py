@@ -827,3 +827,110 @@ class EvolvingFirestoreDoc(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )
+
+
+class IosAlarmSyncState(Base):
+    """Trạng thái đồng bộ từng báo thức với ứng dụng Đồng hồ mặc định trên iPhone qua Phím tắt (`T153`)."""
+
+    __tablename__ = 'ios_alarm_sync_states'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'alarm_id', name='uq_ios_alarm_sync_user_alarm'),
+        Index('ix_ios_alarm_sync_user_status', 'user_id', 'sync_status'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+    )
+    alarm_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('alarms.id', ondelete='CASCADE'), index=True
+    )
+    shortcut_name: Mapped[str] = mapped_column(String(80), default='MindClock_Alarm')
+    sync_status: Mapped[str] = mapped_column(String(24), default='not_installed')
+    last_shortcut_payload: Mapped[str] = mapped_column(String(255), default='')
+    last_triggered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class GroupStudySchedule(Base):
+    """Lịch hẹn học chung / báo thức nhóm đồng bộ 2 chiều Android ↔ Web iPhone (`T153`)."""
+
+    __tablename__ = 'group_study_schedules'
+    __table_args__ = (
+        Index('ix_group_study_schedules_group_status', 'group_id', 'status', 'local_time'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    group_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey('commitment_groups.id', ondelete='CASCADE'), index=True
+    )
+    creator_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+    )
+    local_time: Mapped[str] = mapped_column(String(8))
+    time_zone: Mapped[str] = mapped_column(String(64), default='Asia/Ho_Chi_Minh')
+    weekdays_json: Mapped[list[int]] = mapped_column(
+        JSON, default=lambda: [1, 2, 3, 4, 5, 6, 7]
+    )
+    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
+    label: Mapped[str] = mapped_column(String(120), default='Hẹn học nhóm')
+    status: Mapped[str] = mapped_column(String(16), default='active', index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class GroupStudyScheduleMember(Base):
+    """Phản hồi nhận kèo hẹn học và trạng thái hoàn thành trong ngày của từng thành viên (`T153`)."""
+
+    __tablename__ = 'group_study_schedule_members'
+    __table_args__ = (
+        UniqueConstraint('schedule_id', 'user_id', name='uq_group_schedule_member'),
+        Index('ix_group_schedule_member_user_decision', 'user_id', 'decision'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    schedule_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey('group_study_schedules.id', ondelete='CASCADE'), index=True
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+    )
+    decision: Mapped[str] = mapped_column(String(16), default='pending')
+    linked_alarm_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey('alarms.id', ondelete='SET NULL'), nullable=True
+    )
+    ios_sync_status: Mapped[str] = mapped_column(String(24), default='not_installed')
+    last_completed_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    responded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class WebAuthHandoff(Base):
+    """Mã chuyển phiên dùng 1 lần (15 phút) giữa Safari thường và biểu tượng Màn hình chính iPhone (`T153`)."""
+
+    __tablename__ = 'web_auth_handoffs'
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    consumed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

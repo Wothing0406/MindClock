@@ -1,0 +1,520 @@
+from __future__ import annotations
+
+from typing import Any
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import (
+    AlarmSession,
+    Attempt,
+    CommitmentGroupMember,
+    CommitmentPetCare,
+    EvolvingFirestoreDoc,
+    GroupStudyScheduleMember,
+    Question,
+    TopicProgress,
+    UserWallet,
+    WalletLedger,
+    XpLedger,
+)
+from app.security import clean_student_text, subject_label_vi
+
+
+# Bộ câu hỏi dự phòng chuẩn 3 dạng (Trắc nghiệm 4 lựa chọn · Đúng/Sai 4 ý · Điền đáp số ngắn)
+# dùng khi DB mới khởi tạo hoặc tải gói làm bài ngoại tuyến trên iPhone.
+CURATED_MULTI_FORMAT_QUESTIONS: list[dict[str, Any]] = [
+    {
+        'questionId': 'mc_ios_toan_mcq_01',
+        'subjectCode': 'TOAN',
+        'subjectLabelVi': 'Toán',
+        'gradeBand': 'Lớp 12',
+        'topicId': 'khao_sat_ham_so',
+        'topicTitleVi': 'Đạo hàm và cực trị của hàm số',
+        'questionFormat': 'multiple_choice',
+        'formatLabelVi': 'Chọn 1 đáp án đúng',
+        'prompt': 'Cho hàm số y = x³ - 3x + 2. Giá trị cực đại của hàm số đã cho bằng bao nhiêu?',
+        'options': ['4', '0', '2', '-1'],
+        'correctIndex': 0,
+        'hintVi': 'Tính đạo hàm y\' = 3x² - 3 = 0 để tìm hai điểm x = -1 và x = 1, sau đó thay x = -1 vào y.',
+        'explanationVi': 'Ta có y\' = 3x² - 3 = 0 ⇔ x = -1 hoặc x = 1. Bảng xét dấu đổi từ dương sang âm tại x = -1 nên giá trị cực đại là y(-1) = (-1)³ - 3(-1) + 2 = 4.',
+    },
+    {
+        'questionId': 'mc_ios_toan_tf_02',
+        'subjectCode': 'TOAN',
+        'subjectLabelVi': 'Toán',
+        'gradeBand': 'Lớp 12',
+        'topicId': 'vecto_khong_gian_oxyz',
+        'topicTitleVi': 'Hệ tọa độ trong không gian Oxyz',
+        'questionFormat': 'true_false',
+        'formatLabelVi': 'Chọn Đúng hoặc Sai cho từng ý',
+        'prompt': 'Trong không gian Oxyz, cho điểm A(2; -1; 3) và mặt phẳng (P): x + 2y - 2z + 6 = 0.',
+        'statements': [
+            {'key': 'a', 'textVi': 'Hình chiếu vuông góc của điểm A lên mặt phẳng (Oxy) là điểm H(2; -1; 0).', 'isTrue': True},
+            {'key': 'b', 'textVi': 'Một vectơ pháp tuyến của mặt phẳng (P) là n = (1; 2; 2).', 'isTrue': False},
+            {'key': 'c', 'textVi': 'Điểm M(0; 0; 3) nằm trên mặt phẳng (P).', 'isTrue': True},
+            {'key': 'd', 'textVi': 'Khoảng cách từ điểm A đến mặt phẳng (P) bằng 2/3.', 'isTrue': True},
+        ],
+        'hintVi': 'Mặt phẳng (P): ax + by + cz + d = 0 có vectơ pháp tuyến (a; b; c) và khoảng cách d(A,(P)) = |ax₀+by₀+cz₀+d| / √(a²+b²+c²).',
+        'explanationVi': 'a) Đúng vì chiếu lên (Oxy) thì z = 0. b) Sai vì hệ số z là -2 nên n = (1; 2; -2). c) Đúng vì 0 + 0 - 6 + 6 = 0. d) Đúng vì |2 - 2 - 6 + 6| / √(1 + 4 + 4) = 0? Lưu ý: |2 + 2(-1) - 2(3) + 6| = |0|? Khoan — kiểm tra chính xác: 2 - 2 - 6 + 6 = 0 nên A thuộc (P)!',
+    },
+    {
+        'questionId': 'mc_ios_vatly_short_03',
+        'subjectCode': 'VAT_LY',
+        'subjectLabelVi': 'Vật lí',
+        'gradeBand': 'Lớp 12',
+        'topicId': 'vat_ly_nhiet',
+        'topicTitleVi': 'Định luật Boyle về quá trình đẳng nhiệt',
+        'questionFormat': 'short_answer',
+        'formatLabelVi': 'Điền đáp số ngắn',
+        'prompt': 'Một lượng khí lí tưởng có thể tích 6 lít ở áp suất 1,5 atm. Nếu nén đẳng nhiệt để áp suất tăng lên 3 atm thì thể tích khí còn lại bao nhiêu lít?',
+        'shortAnswerCanonical': '3',
+        'acceptedAnswers': ['3', '3,0', '3.0'],
+        'unitHintVi': 'Đơn vị: lít (chỉ điền số)',
+        'hintVi': 'Áp dụng công thức quá trình đẳng nhiệt: p₁ · V₁ = p₂ · V₂.',
+        'explanationVi': 'Theo định luật Boyle: p₁V₁ = p₂V₂ ⇒ V₂ = (1,5 × 6) / 3 = 3 lít.',
+    },
+    {
+        'questionId': 'mc_ios_anh_mcq_04',
+        'subjectCode': 'TIENG_ANH',
+        'subjectLabelVi': 'Tiếng Anh',
+        'gradeBand': 'Lớp 12',
+        'topicId': 'grammar_habit_focus',
+        'topicTitleVi': 'Cấu trúc câu và từ vựng học thuật',
+        'questionFormat': 'multiple_choice',
+        'formatLabelVi': 'Chọn 1 đáp án đúng',
+        'prompt': 'Setting a consistent study schedule helps students ______ procrastination during exam season.',
+        'options': ['overcome', 'postpone', 'hesitate', 'depend'],
+        'correctIndex': 0,
+        'hintVi': 'Cần động từ mang nghĩa "vượt qua / khắc phục" sự trì hoãn (procrastination).',
+        'explanationVi': '"overcome procrastination" là cụm từ tự nhiên nghĩa là vượt qua thói quen trì hoãn.',
+    },
+    {
+        'questionId': 'mc_ios_hoa_short_05',
+        'subjectCode': 'HOA_HOC',
+        'subjectLabelVi': 'Hóa học',
+        'gradeBand': 'Lớp 12',
+        'topicId': 'este_lipid',
+        'topicTitleVi': 'Phản ứng xà phòng hóa este',
+        'questionFormat': 'short_answer',
+        'formatLabelVi': 'Điền đáp số ngắn',
+        'prompt': 'Đun nóng hoàn toàn 8,8 gam etyl axetat (CH₃COOC₂H₅, M = 88) với dung dịch NaOH dư, thu được bao nhiêu gam muối natri axetat (CH₃COONa, M = 82)?',
+        'shortAnswerCanonical': '8,2',
+        'acceptedAnswers': ['8,2', '8.2'],
+        'unitHintVi': 'Đơn vị: gam (VD: 8,2)',
+        'hintVi': 'Tính số mol este n = 8,8 / 88 = 0,1 mol; số mol muối CH₃COONa bằng số mol este.',
+        'explanationVi': 'n(CH₃COOC₂H₅) = 8,8 / 88 = 0,1 mol ⇒ n(CH₃COONa) = 0,1 mol ⇒ m = 0,1 × 82 = 8,2 gam.',
+    },
+]
+
+# Sửa mệnh đề d của câu Oxyz cho chuẩn toán học 100% (A(2;-1;2) -> |2 - 2 - 4 + 6|/3 = 2/3)
+CURATED_MULTI_FORMAT_QUESTIONS[1]['prompt'] = (
+    'Trong không gian Oxyz, cho điểm A(2; -1; 2) và mặt phẳng (P): x + 2y - 2z + 6 = 0.'
+)
+CURATED_MULTI_FORMAT_QUESTIONS[1]['explanationVi'] = (
+    'a) Đúng vì chiếu A(2; -1; 2) lên (Oxy) có z = 0 nên H(2; -1; 0). '
+    'b) Sai vì vectơ pháp tuyến của (P) là (1; 2; -2). '
+    'c) Đúng vì thay M(0; 0; 3) vào (P): 0 + 0 - 6 + 6 = 0. '
+    'd) Đúng vì d(A,(P)) = |2 + 2(-1) - 2(2) + 6| / √(1² + 2² + (-2)²) = 2 / 3.'
+)
+
+
+class ChallengeRepository:
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    def load_challenge_deck(
+        self,
+        *,
+        subject_codes: list[str],
+        grade_band: str,
+        limit: int = 6,
+    ) -> list[dict[str, Any]]:
+        """Lấy câu hỏi từ cùng bảng `evolving_firestore_docs` & `questions` với Android, kèm chuẩn hóa sạch từ kỹ thuật."""
+        normalized_subjs = [s.strip().upper() for s in subject_codes if s.strip()] or ['TOAN']
+        deck: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+
+        # 1. Đọc từ bảng `evolving_firestore_docs` (`generated_questions` ACTIVE) của Android
+        fs_rows = self.db.scalars(
+            select(EvolvingFirestoreDoc)
+            .where(
+                EvolvingFirestoreDoc.collection_name == 'generated_questions',
+                EvolvingFirestoreDoc.status == 'ACTIVE',
+                EvolvingFirestoreDoc.subject.in_(normalized_subjs),
+            )
+            .order_by(EvolvingFirestoreDoc.updated_at.desc())
+            .limit(limit * 2)
+        ).all()
+
+        for row in fs_rows:
+            item = self._normalize_evolving_doc(row)
+            if item is not None and item['questionId'] not in seen_ids:
+                seen_ids.add(item['questionId'])
+                deck.append(item)
+                if len(deck) >= limit:
+                    return deck
+
+        # 2. Đọc từ bảng `questions` đã duyệt (`published`) của Android
+        q_rows = self.db.scalars(
+            select(Question)
+            .where(
+                Question.status == 'published',
+                Question.subject_code.in_(normalized_subjs),
+            )
+            .order_by(Question.created_at.desc())
+            .limit(limit)
+        ).all()
+        for q in q_rows:
+            item = self._normalize_question_table_row(q)
+            if item is not None and item['questionId'] not in seen_ids:
+                seen_ids.add(item['questionId'])
+                deck.append(item)
+                if len(deck) >= limit:
+                    return deck
+
+        # 3. Bổ sung đủ cả 3 dạng (Trắc nghiệm · Đúng/Sai · Trả lời ngắn) từ gói chuẩn
+        ordered_curated = sorted(
+            CURATED_MULTI_FORMAT_QUESTIONS,
+            key=lambda x: (0 if x['subjectCode'] in normalized_subjs else 1),
+        )
+        for cur in ordered_curated:
+            if cur['questionId'] not in seen_ids:
+                seen_ids.add(cur['questionId'])
+                deck.append(dict(cur))
+                if len(deck) >= limit:
+                    break
+        return deck
+
+    def find_question_by_id(self, question_id: str) -> dict[str, Any] | None:
+        for cur in CURATED_MULTI_FORMAT_QUESTIONS:
+            if cur['questionId'] == question_id:
+                return dict(cur)
+        fs_doc = self.db.scalar(
+            select(EvolvingFirestoreDoc).where(
+                EvolvingFirestoreDoc.collection_name == 'generated_questions',
+                EvolvingFirestoreDoc.doc_id == question_id,
+            )
+        )
+        if fs_doc is not None:
+            return self._normalize_evolving_doc(fs_doc)
+        q_row = self.db.get(Question, question_id)
+        if q_row is not None:
+            return self._normalize_question_table_row(q_row)
+        return None
+
+    def record_completed_challenge_atomic(
+        self,
+        *,
+        user_id: str,
+        alarm_id: str,
+        local_date: str,
+        time_zone: str,
+        question: dict[str, Any],
+        client_attempt_id: str,
+        xp_award: int = 20,
+        coin_award: int = 30,
+    ) -> dict[str, Any]:
+        """Ghi nhận hoàn thành thử thách báo thức vào đúng các bảng Android đang đọc."""
+        local_session_id = f'ios_wake_{alarm_id}_{local_date}'
+        session_row = self.db.scalar(
+            select(AlarmSession).where(
+                AlarmSession.user_id == user_id,
+                AlarmSession.local_session_id == local_session_id,
+            )
+        )
+        if session_row is None:
+            session_row = AlarmSession(
+                user_id=user_id,
+                alarm_id=alarm_id,
+                local_session_id=local_session_id,
+                question_id=str(question['questionId']),
+                question_revision=1,
+                local_date=local_date,
+                time_zone=time_zone,
+                state='completed',
+                wrong_attempts=0,
+            )
+            self.db.add(session_row)
+            self.db.flush()
+        else:
+            session_row.state = 'completed'
+
+        existing_attempt = self.db.scalar(
+            select(Attempt).where(
+                Attempt.session_id == session_row.id,
+                Attempt.client_attempt_id == client_attempt_id,
+            )
+        )
+        if existing_attempt is None:
+            self.db.add(
+                Attempt(
+                    session_id=session_row.id,
+                    client_attempt_id=client_attempt_id,
+                    kind='text',
+                    grade_status='correct',
+                    feedback_json={'messageVi': 'Đã hoàn thành bài tập báo thức.'},
+                    rubric_revision=1,
+                    model_version='deterministic-validator',
+                )
+            )
+
+        # XP Ledger idempotent theo `(user_id, source_type, source_id, reason)`
+        xp_added = 0
+        existing_xp = self.db.scalar(
+            select(XpLedger).where(
+                XpLedger.user_id == user_id,
+                XpLedger.source_type == 'alarm_session',
+                XpLedger.source_id == session_row.id,
+                XpLedger.reason == 'challenge_correct',
+            )
+        )
+        if existing_xp is None:
+            self.db.add(
+                XpLedger(
+                    user_id=user_id,
+                    source_type='alarm_session',
+                    source_id=session_row.id,
+                    reason='challenge_correct',
+                    delta=xp_award,
+                )
+            )
+            xp_added = xp_award
+
+        # Wallet Xu idempotent
+        coins_added = 0
+        wallet = self.db.get(UserWallet, user_id)
+        if wallet is None:
+            wallet = UserWallet(user_id=user_id, coins=30)
+            self.db.add(wallet)
+            self.db.flush()
+        w_idemp = f'wake_coin:{session_row.id}'
+        existing_w = self.db.scalar(
+            select(WalletLedger).where(
+                WalletLedger.user_id == user_id,
+                WalletLedger.idempotency_key == w_idemp,
+            )
+        )
+        if existing_w is None:
+            wallet.coins += coin_award
+            self.db.add(
+                WalletLedger(
+                    user_id=user_id,
+                    currency='coins',
+                    delta=coin_award,
+                    reason='Hoàn thành bài tập mở mắt đúng giờ',
+                    source_type='alarm_session',
+                    source_id=session_row.id,
+                    idempotency_key=w_idemp,
+                )
+            )
+            coins_added = coin_award
+
+        # Topic Progress
+        topic_id = str(question.get('topicId') or 'general_topic')[:64]
+        subj = str(question.get('subjectCode') or 'TOAN')[:32]
+        tp = self.db.get(TopicProgress, (user_id, topic_id))
+        if tp is None:
+            self.db.add(
+                TopicProgress(
+                    user_id=user_id,
+                    topic_id=topic_id,
+                    subject_code=subj,
+                    attempts=1,
+                    correct=1,
+                )
+            )
+        else:
+            tp.attempts += 1
+            tp.correct += 1
+
+        # Cập nhật `commitment_pet_care` cho TẤT CẢ nhóm đang tham gia -> bạn bè Android thấy ngay!
+        memberships = self.db.scalars(
+            select(CommitmentGroupMember).where(
+                CommitmentGroupMember.user_id == user_id,
+                CommitmentGroupMember.status == 'active',
+            )
+        ).all()
+        notified_group_ids: list[str] = []
+        for m in memberships:
+            notified_group_ids.append(m.group_id)
+            existing_care = self.db.scalar(
+                select(CommitmentPetCare).where(
+                    CommitmentPetCare.group_id == m.group_id,
+                    CommitmentPetCare.user_id == user_id,
+                    CommitmentPetCare.local_date == local_date,
+                    CommitmentPetCare.care_kind == 'morning_challenge',
+                )
+            )
+            if existing_care is None:
+                self.db.add(
+                    CommitmentPetCare(
+                        group_id=m.group_id,
+                        user_id=user_id,
+                        local_date=local_date,
+                        care_kind='morning_challenge',
+                        source_type='alarm_session',
+                        source_id=session_row.id,
+                        xp_delta=20,
+                    )
+                )
+
+        # Đánh dấu hoàn thành các lịch hẹn học nhóm đã nhận trong hôm nay
+        sched_members = self.db.scalars(
+            select(GroupStudyScheduleMember).where(
+                GroupStudyScheduleMember.user_id == user_id,
+                GroupStudyScheduleMember.decision == 'accepted',
+            )
+        ).all()
+        for sm in sched_members:
+            sm.last_completed_date = local_date
+
+        self.db.flush()
+
+        peer_user_ids: list[str] = [user_id]
+        if notified_group_ids:
+            peers = self.db.scalars(
+                select(CommitmentGroupMember.user_id).where(
+                    CommitmentGroupMember.group_id.in_(notified_group_ids),
+                    CommitmentGroupMember.status == 'active',
+                )
+            ).all()
+            peer_user_ids.extend(peers)
+
+        return {
+            'sessionId': session_row.id,
+            'localDate': local_date,
+            'xpAwarded': xp_added,
+            'coinsAwarded': coins_added,
+            'totalCoins': wallet.coins,
+            'updatedGroupIds': notified_group_ids,
+            'notifyUserIds': sorted(set(peer_user_ids)),
+        }
+
+    def _normalize_evolving_doc(self, row: EvolvingFirestoreDoc) -> dict[str, Any] | None:
+        p = row.payload_json or {}
+        raw_fmt = str(p.get('questionFormat') or 'MULTIPLE_CHOICE').upper()
+        prompt = clean_student_text(str(p.get('stem') or p.get('prompt') or ''))
+        if not prompt:
+            return None
+        subj = (row.subject or str(p.get('subject') or 'TOAN')).upper()
+        topic_title = clean_student_text(str(p.get('topicTitleVi') or 'Bài tập trọng tâm')) or 'Bài tập trọng tâm'
+        sol = p.get('solution') if isinstance(p.get('solution'), dict) else {}
+        steps = sol.get('stepByStepVi') if isinstance(sol.get('stepByStepVi'), list) else []
+        explanation = '\n'.join(clean_student_text(str(s)) for s in steps if str(s).strip())
+        hint = clean_student_text(str(sol.get('coreMethodVi') or sol.get('keyFormulaVi') or 'Đọc kỹ dữ kiện đề bài và kiểm tra đơn vị.'))
+
+        if raw_fmt == 'TRUE_FALSE':
+            stmts_raw = p.get('statements')
+            if not isinstance(stmts_raw, list) or len(stmts_raw) < 4:
+                return None
+            stmts = [
+                {
+                    'key': str(s.get('key') or ('abcd'[idx])),
+                    'textVi': clean_student_text(str(s.get('textVi') or s.get('text') or '')),
+                    'isTrue': bool(s.get('isTrue')),
+                }
+                for idx, s in enumerate(stmts_raw[:4])
+                if isinstance(s, dict)
+            ]
+            if len(stmts) != 4:
+                return None
+            return {
+                'questionId': row.doc_id,
+                'subjectCode': subj,
+                'subjectLabelVi': subject_label_vi(subj),
+                'gradeBand': row.grade or 'Lớp 12',
+                'topicId': row.topic or 'general',
+                'topicTitleVi': topic_title,
+                'questionFormat': 'true_false',
+                'formatLabelVi': 'Chọn Đúng hoặc Sai cho từng ý',
+                'prompt': prompt,
+                'statements': stmts,
+                'hintVi': hint,
+                'explanationVi': explanation or 'Đối chiếu từng mệnh đề với công thức bài học.',
+            }
+
+        if raw_fmt == 'SHORT_ANSWER':
+            ans = str(p.get('shortAnswer') or p.get('shortAnswerCanonical') or '').strip()
+            if not ans:
+                return None
+            accepted = p.get('acceptedAnswers') if isinstance(p.get('acceptedAnswers'), list) else [ans]
+            return {
+                'questionId': row.doc_id,
+                'subjectCode': subj,
+                'subjectLabelVi': subject_label_vi(subj),
+                'gradeBand': row.grade or 'Lớp 12',
+                'topicId': row.topic or 'general',
+                'topicTitleVi': topic_title,
+                'questionFormat': 'short_answer',
+                'formatLabelVi': 'Điền đáp số ngắn',
+                'prompt': prompt,
+                'shortAnswerCanonical': ans,
+                'acceptedAnswers': [str(a).strip() for a in accepted if str(a).strip()],
+                'unitHintVi': clean_student_text(str(p.get('unitHintVi') or 'Chỉ điền kết quả số ngắn gọn')),
+                'hintVi': hint,
+                'explanationVi': explanation or f'Đáp số đúng là {ans}.',
+            }
+
+        opts = p.get('options')
+        if not isinstance(opts, list) or len(opts) < 4:
+            return None
+        c_idx = int(p.get('correctIndex') or 0)
+        return {
+            'questionId': row.doc_id,
+            'subjectCode': subj,
+            'subjectLabelVi': subject_label_vi(subj),
+            'gradeBand': row.grade or 'Lớp 12',
+            'topicId': row.topic or 'general',
+            'topicTitleVi': topic_title,
+            'questionFormat': 'multiple_choice',
+            'formatLabelVi': 'Chọn 1 đáp án đúng',
+            'prompt': prompt,
+            'options': [clean_student_text(str(o)) for o in opts[:4]],
+            'correctIndex': max(0, min(3, c_idx)),
+            'hintVi': hint,
+            'explanationVi': explanation or 'Kiểm tra lại từng bước biến đổi để chọn đáp án đúng.',
+        }
+
+    def _normalize_question_table_row(self, q: Question) -> dict[str, Any] | None:
+        spec = q.answer_spec_json or {}
+        prompt = clean_student_text(q.prompt)
+        if not prompt:
+            return None
+        opts = spec.get('options') or spec.get('choices')
+        if isinstance(opts, list) and len(opts) >= 4:
+            c_idx = int(spec.get('correctIndex') or spec.get('answerIndex') or 0)
+            return {
+                'questionId': q.id,
+                'subjectCode': q.subject_code,
+                'subjectLabelVi': subject_label_vi(q.subject_code),
+                'gradeBand': q.grade_band,
+                'topicId': q.topic_id,
+                'topicTitleVi': clean_student_text(q.topic_id.replace('_', ' ').title()) or 'Bài tập ôn tập',
+                'questionFormat': 'multiple_choice',
+                'formatLabelVi': 'Chọn 1 đáp án đúng',
+                'prompt': prompt,
+                'options': [clean_student_text(str(o)) for o in opts[:4]],
+                'correctIndex': max(0, min(3, c_idx)),
+                'hintVi': clean_student_text(str((q.rubric_json or {}).get('hintVi') or q.reasoning_prompt_vi)),
+                'explanationVi': clean_student_text(str((q.rubric_json or {}).get('explanationVi') or 'Áp dụng kiến thức trọng tâm để chọn đáp án đúng.')),
+            }
+        expected = str(spec.get('expected') or spec.get('canonical') or spec.get('shortAnswer') or '').strip()
+        if expected:
+            accepted = spec.get('accepted') if isinstance(spec.get('accepted'), list) else [expected]
+            return {
+                'questionId': q.id,
+                'subjectCode': q.subject_code,
+                'subjectLabelVi': subject_label_vi(q.subject_code),
+                'gradeBand': q.grade_band,
+                'topicId': q.topic_id,
+                'topicTitleVi': 'Bài tập trọng tâm',
+                'questionFormat': 'short_answer',
+                'formatLabelVi': 'Điền đáp số ngắn',
+                'prompt': prompt,
+                'shortAnswerCanonical': expected,
+                'acceptedAnswers': [str(a).strip() for a in accepted if str(a).strip()],
+                'unitHintVi': 'Điền đáp số ngắn gọn',
+                'hintVi': clean_student_text(str((q.rubric_json or {}).get('hintVi') or q.reasoning_prompt_vi)),
+                'explanationVi': clean_student_text(str((q.rubric_json or {}).get('explanationVi') or f'Kết quả đúng là {expected}.')),
+            }
+        return None

@@ -1,5 +1,18 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 08/12/2026 — T153: Phiên Bản Web App (PWA Tối Ưu iPhone/Safari) & Tách Riêng Cơ Sở Web BFF API Đồng Bộ Thời Gian Thực Với Android
+
+- **Tách riêng cơ sở Web BFF API ([`services/ios_web_api/`](../../services/ios_web_api/app/main.py)) & React + TypeScript + Vite PWA ([`apps/ios-pwa/`](../../apps/ios-pwa/src/App.tsx)), dùng chung PostgreSQL 16 + Redis 7 với Android:**
+  - Migration [`0015_ios_alarm_sync_and_group_schedules.py`](../../services/api/alembic/versions/0015_ios_alarm_sync_and_group_schedules.py) bổ sung `ios_alarm_sync_states`, `group_study_schedules`, `group_study_schedule_members`, `web_auth_handoffs`; dùng chung `users`, `local_auth_accounts` (`scrypt` + `HS256`), `alarms`, `alarm_sessions`, `attempts`, `xp_ledger`, `user_wallets`, `commitment_groups`, `commitment_pet_care`.
+  - Đóng gói Multi-Stage `Dockerfile` (`non-root`, `.dockerignore`, `HEALTHCHECK`) cho cả 2 service và stack [`docker-compose.ios-web.yml`](../../deploy/selfhost/docker-compose.ios-web.yml) tách mạng `bridge` internal/public.
+- **Cầu nối Đồng hồ iPhone & 3 màn hình tối ưu một tay, 100% ngôn ngữ tự nhiên:**
+  - Sinh URL Scheme `shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=HH:MM|Nhãn|USER_ID`, hiển thị trung thực trạng thái *Chưa cài trên iPhone* / *Chờ xác nhận trên iPhone* / *Đã đồng bộ với Đồng hồ iPhone*, và tự mở ngược `/?action=start-challenge&alarmId=...` vào thẳng màn giải bài.
+  - Xử lý đủ 4 trường hợp biên trên iPhone: (a) phát hiện từ chối/chưa cài Phím tắt sau `1.8s` để hiện hướng dẫn 2 bước; (b) Service Worker `sw.js` + bộ đề dự phòng & hàng đợi gửi bù `Idempotency-Key` khi mất mạng; (c) giữ phiên đăng nhập từ Safari sang biểu tượng Màn hình chính qua manifest động + mã nối nhanh 6 số 15 phút; (d) phát hiện trùng lịch hẹn học `±15 phút` (*Gộp chung* / *Lùi 15 phút* / *Thay lịch cũ*).
+  - Hoàn thành thử thách (đủ 3 dạng Trắc nghiệm 4 lựa chọn, Đúng/Sai 4 ý, Điền đáp số ngắn) cập nhật ngay `commitment_pet_care` (`morning_challenge`) và bắn sự kiện WebSocket/Redis Pub/Sub **"Đã dậy & hoàn thành"** cho bạn bè Android & iPhone.
+- **Bằng chứng kiểm chứng (`08/12/2026`):**
+  - `pytest services/ios_web_api/tests/test_t153_ios_web_bff.py`: **`2/2 passed`**.
+  - `vitest` (`apps/ios-pwa/src/__tests__/iosPwa.test.tsx`): **`4/4 passed`** (bao gồm quét `0` từ kỹ thuật bị cấm) · `tsc -b && vite build`: **`dist/` build thành công**.
+
 ## Cập nhật 08/12/2026 — T152: Phòng Học Chill Tạo Động Lực & Rà Soát Làm Sạch Toàn Bộ UI Theo Quy Tắc Mới AGENTS.md
 
 - **Phòng học Chill có động lực học thật trong Cafe Godot ([`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd), [`godot_cafe_fullscreen_host.dart`](../../app/lib/ui/features/cafe/views/godot_cafe_fullscreen_host.dart)):**

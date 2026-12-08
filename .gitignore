@@ -46,3 +46,9 @@ app/android/app/src/main/assets/godot_cafe/
 /game_godot/assets/
 /game_godot/build/
 /deploy/selfhost/.env
+/services/ios_web_api/.env
+/services/ios_web_api/.venv/
+/apps/ios-pwa/node_modules/
+/apps/ios-pwa/dist/
+/apps/ios-pwa/.env
+*.tsbuildinfo

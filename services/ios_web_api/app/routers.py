@@ -1,0 +1,376 @@
+from __future__ import annotations
+
+from typing import Any, Callable
+
+from fastapi import APIRouter, Depends, Header, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+
+from app.config import IosWebApiSettings
+from app.db import User
+from app.envelope import AppError, ok_envelope
+from app.realtime import RealtimeHub
+from app.schemas import (
+    AlarmIosStatusBody,
+    AlarmUpsertBody,
+    ChallengeSubmitBody,
+    GroupCreateBody,
+    GroupInviteRespondBody,
+    GroupJoinByCodeBody,
+    GroupScheduleAcceptBody,
+    GroupScheduleCreateBody,
+    HandoffRedeemRequest,
+    LoginRequest,
+    RefreshRequest,
+    RegisterRequest,
+)
+from app.security import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
+from app.services.alarm_group_service import AlarmAndGroupService
+from app.services.auth_service import AuthService
+from app.services.challenge_service import ChallengeService
+
+
+def _attach_auth_cookies(
+    resp: JSONResponse,
+    *,
+    access_token: str,
+    refresh_token: str,
+    cfg: IosWebApiSettings,
+) -> JSONResponse:
+    secure_cookie = cfg.app_env.lower() == 'production'
+    resp.set_cookie(
+        key=ACCESS_COOKIE_NAME,
+        value=access_token,
+        max_age=cfg.local_auth_access_ttl_seconds,
+        httponly=True,
+        samesite='lax',
+        secure=secure_cookie,
+        path='/',
+    )
+    resp.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=refresh_token,
+        max_age=cfg.local_auth_refresh_ttl_seconds,
+        httponly=True,
+        samesite='lax',
+        secure=secure_cookie,
+        path='/',
+    )
+    return resp
+
+
+def build_api_router(
+    *,
+    get_db: Callable[..., Any],
+    cfg: IosWebApiSettings,
+    hub: RealtimeHub,
+) -> APIRouter:
+    router = APIRouter()
+
+    def get_current_user(
+        request: Request,
+        authorization: str | None = Header(default=None),
+        db: Session = Depends(get_db),
+    ) -> User:
+        raw_token = ''
+        if authorization and authorization.lower().startswith('bearer '):
+            raw_token = authorization[7:].strip()
+        elif request.cookies.get(ACCESS_COOKIE_NAME):
+            raw_token = request.cookies.get(ACCESS_COOKIE_NAME) or ''
+        return AuthService(db, cfg).authenticate_token(raw_token)
+
+    # --- Health & Dynamic PWA Manifest ---
+
+    @router.get('/api/v1/health')
+    def health() -> JSONResponse:
+        return ok_envelope({'status': 'ok', 'service': 'mindclock-ios-web-api'})
+
+    @router.get('/api/v1/pwa/manifest.webmanifest')
+    def dynamic_pwa_manifest(ht: str = Query(default='', max_length=256)) -> JSONResponse:
+        """Manifest động nhúng mã chuyển phiên 1 lần để Thêm ra Màn hình chính không mất đăng nhập."""
+        start_url = f'/?handoff={ht.strip()}' if ht.strip() else '/'
+        manifest = {
+            'name': 'MindClock',
+            'short_name': 'MindClock',
+            'description': 'Hẹn giờ học nhóm & đánh thức buổi sáng trên iPhone',
+            'lang': 'vi-VN',
+            'start_url': start_url,
+            'scope': '/',
+            'display': 'standalone',
+            'orientation': 'portrait',
+            'background_color': '#FAF5EB',
+            'theme_color': '#1F6E58',
+            'icons': [
+                {
+                    'src': '/icons/icon-192.svg',
+                    'sizes': '192x192',
+                    'type': 'image/svg+xml',
+                    'purpose': 'any maskable',
+                },
+                {
+                    'src': '/icons/icon-512.svg',
+                    'sizes': '512x512',
+                    'type': 'image/svg+xml',
+                    'purpose': 'any maskable',
+                },
+            ],
+        }
+        return JSONResponse(
+            content=manifest,
+            media_type='application/manifest+json',
+            headers={'Cache-Control': 'no-store'},
+        )
+
+    # --- Auth & Safari -> Home Screen Handoff ---
+
+    @router.post('/api/v1/auth/register')
+    def register(body: RegisterRequest, db: Session = Depends(get_db)) -> JSONResponse:
+        res = AuthService(db, cfg).register(body)
+        return _attach_auth_cookies(
+            ok_envelope(res, status_code=201),
+            access_token=res['idToken'],
+            refresh_token=res['refreshToken'],
+            cfg=cfg,
+        )
+
+    @router.post('/api/v1/auth/login')
+    def login(body: LoginRequest, db: Session = Depends(get_db)) -> JSONResponse:
+        res = AuthService(db, cfg).login(body)
+        return _attach_auth_cookies(
+            ok_envelope(res),
+            access_token=res['idToken'],
+            refresh_token=res['refreshToken'],
+            cfg=cfg,
+        )
+
+    @router.post('/api/v1/auth/refresh')
+    def refresh(
+        request: Request,
+        body: RefreshRequest,
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        raw_rt = body.refresh_token or (request.cookies.get(REFRESH_COOKIE_NAME) or '')
+        res = AuthService(db, cfg).refresh(raw_rt)
+        return _attach_auth_cookies(
+            ok_envelope(res),
+            access_token=res['idToken'],
+            refresh_token=res['refreshToken'],
+            cfg=cfg,
+        )
+
+    @router.post('/api/v1/auth/logout')
+    def logout() -> JSONResponse:
+        resp = ok_envelope({'loggedOut': True})
+        resp.delete_cookie(ACCESS_COOKIE_NAME, path='/')
+        resp.delete_cookie(REFRESH_COOKIE_NAME, path='/')
+        return resp
+
+    @router.get('/api/v1/auth/me')
+    def me(
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope({'user': AuthService(db, cfg).serialize_user(user)})
+
+    @router.post('/api/v1/auth/handoff')
+    def create_handoff(
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(AuthService(db, cfg).create_safari_handoff(user), status_code=201)
+
+    @router.post('/api/v1/auth/handoff/redeem')
+    def redeem_handoff(
+        body: HandoffRedeemRequest,
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        res = AuthService(db, cfg).redeem_safari_handoff(body)
+        return _attach_auth_cookies(
+            ok_envelope(res),
+            access_token=res['idToken'],
+            refresh_token=res['refreshToken'],
+            cfg=cfg,
+        )
+
+    # --- Hub, Personal Alarms & iPhone Shortcut Sync ---
+
+    @router.get('/api/v1/hub')
+    def get_hub(
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(AlarmAndGroupService(db, cfg, hub).get_full_hub(user))
+
+    @router.post('/api/v1/alarms')
+    async def create_alarm(
+        body: AlarmUpsertBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+        idempotency_key: str | None = Header(default=None, alias='Idempotency-Key'),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).create_alarm(
+            user, body, idempotency_key=idempotency_key
+        )
+        return ok_envelope(data, status_code=201)
+
+    @router.patch('/api/v1/alarms/{alarm_id}')
+    async def update_alarm(
+        alarm_id: str,
+        body: AlarmUpsertBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).update_alarm(user, alarm_id, body)
+        return ok_envelope(data)
+
+    @router.delete('/api/v1/alarms/{alarm_id}')
+    async def delete_alarm(
+        alarm_id: str,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).delete_alarm(user, alarm_id)
+        return ok_envelope(data)
+
+    @router.post('/api/v1/alarms/{alarm_id}/ios-status')
+    async def update_alarm_ios_status(
+        alarm_id: str,
+        body: AlarmIosStatusBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).set_alarm_ios_status(user, alarm_id, body)
+        return ok_envelope(data)
+
+    # --- Groups, Invites & Shared Study Schedules ---
+
+    @router.post('/api/v1/groups')
+    async def create_group(
+        body: GroupCreateBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).create_group(user, body)
+        return ok_envelope(data, status_code=201)
+
+    @router.post('/api/v1/groups/join-code')
+    async def join_group_by_code(
+        body: GroupJoinByCodeBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).join_group_by_code(user, body)
+        return ok_envelope(data)
+
+    @router.post('/api/v1/group-invites/{invite_id}/respond')
+    async def respond_group_invite(
+        invite_id: str,
+        body: GroupInviteRespondBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).respond_group_invite(user, invite_id, body)
+        return ok_envelope(data)
+
+    @router.post('/api/v1/groups/{group_id}/schedules')
+    async def create_group_schedule(
+        group_id: str,
+        body: GroupScheduleCreateBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).create_group_schedule(user, group_id, body)
+        return ok_envelope(data, status_code=201)
+
+    @router.post('/api/v1/group-schedules/{schedule_id}/accept')
+    async def accept_group_schedule(
+        schedule_id: str,
+        body: GroupScheduleAcceptBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).accept_group_schedule(
+            user, schedule_id, body
+        )
+        return ok_envelope(data)
+
+    @router.get('/api/v1/groups/wakeup-feed')
+    def list_wakeup_feed(
+        cursor: str | None = Query(default=None),
+        limit: int = Query(default=15, ge=1, le=50),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(
+            AlarmAndGroupService(db, cfg, hub).list_wakeup_feed(user, cursor=cursor, limit=limit)
+        )
+
+    # --- Wake-up Study Challenge (3 Formats + Offline Deck) ---
+
+    @router.get('/api/v1/challenges/wake')
+    def get_wake_challenge(
+        alarm_id: str = Query(default='morning_default', alias='alarmId'),
+        subject_code: str | None = Query(default=None, alias='subjectCode'),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(
+            ChallengeService(db, cfg, hub).get_wake_challenge(
+                user, alarm_id=alarm_id, subject_code=subject_code
+            )
+        )
+
+    @router.get('/api/v1/challenges/offline-deck')
+    def get_offline_deck(
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(ChallengeService(db, cfg, hub).get_offline_deck(user))
+
+    @router.post('/api/v1/challenges/submit')
+    async def submit_challenge(
+        body: ChallengeSubmitBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+        idempotency_key: str | None = Header(default=None, alias='Idempotency-Key'),
+    ) -> JSONResponse:
+        data = await ChallengeService(db, cfg, hub).submit_challenge(
+            user, body, idempotency_key=idempotency_key
+        )
+        return ok_envelope(data)
+
+    # --- Realtime WebSocket (`/ws/realtime?token=...`) ---
+
+    @router.websocket('/ws/realtime')
+    async def realtime_ws(
+        websocket: WebSocket,
+        token: str = Query(default=''),
+        db: Session = Depends(get_db),
+    ) -> None:
+        raw_tok = token.strip() or (websocket.cookies.get(ACCESS_COOKIE_NAME) or '')
+        try:
+            user = AuthService(db, cfg).authenticate_token(raw_tok)
+        except AppError:
+            await websocket.close(code=4401)
+            return
+
+        await hub.register(user.id, websocket)
+        try:
+            await websocket.send_json(
+                {
+                    'event': 'connected',
+                    'data': {'userId': user.id, 'alias': user.alias},
+                }
+            )
+            while True:
+                msg = await websocket.receive_text()
+                if msg.strip().lower() == 'ping':
+                    await websocket.send_json({'event': 'pong'})
+        except WebSocketDisconnect:
+            pass
+        except Exception:
+            pass
+        finally:
+            hub.unregister(user.id, websocket)
+
+    return router
