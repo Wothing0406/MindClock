@@ -117,7 +117,7 @@ class CafeHubScreen extends StatelessWidget {
                       const SizedBox(height: 16),
                       MindClockButton(
                         key: const ValueKey<String>('cafe-gate-login-btn'),
-                        label: 'Đăng nhập / Đăng ký Vào Game Ngay',
+                        label: 'Đăng nhập',
                         icon: MindClockIconKind.user,
                         onPressed: onRequireOnlineAuth,
                       ),
@@ -311,7 +311,9 @@ class CafeHubScreen extends StatelessWidget {
                             color: CafeStudyPalette.hudBorderSubtle,
                           ),
                           label: Text(
-                            '${cafeSettings.targetFps} FPS',
+                            cafeSettings.targetFps == 30
+                                ? 'Cài đặt · Tiết kiệm'
+                                : 'Cài đặt quán',
                             style: mc.chipLabelStyle.copyWith(
                               color: CafeStudyPalette.hudText,
                               fontSize: 11,
@@ -337,7 +339,7 @@ class CafeHubScreen extends StatelessWidget {
                         backgroundColor: mc.sunrise,
                         side: BorderSide(color: mc.sunrise),
                         label: Text(
-                          '16:9 Ngang',
+                          'Xoay ngang',
                           style: mc.chipLabelStyle.copyWith(
                             color: CafeStudyPalette.studyInk,
                             fontWeight: FontWeight.w800,

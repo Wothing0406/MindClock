@@ -120,6 +120,13 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
       'equippedDecorIds':
           wvm?.cafeEconomy.equippedDecorIds ?? const <String>[],
       'streak': liveStreak,
+      'todayFocusMinutes': wvm?.learningLedger.focusMinutes ?? 0,
+      'totalPracticedCount': wvm?.learningLedger.totalPracticed ?? 0,
+      'audioMuted': widget.cafeSettings.audioMuted,
+      'bgmVolume': widget.cafeSettings.bgmVolume,
+      'sfxVolume': widget.cafeSettings.sfxVolume,
+      'voiceVolume': widget.cafeSettings.voiceVolume,
+      'reduceMotion': widget.cafeSettings.reduceMotion,
       'channelId': _selectedChannelId,
       'micPermissionGranted': _micPermissionGranted,
       'micActive': _micActive,
@@ -177,6 +184,13 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
         if (hid.isNotEmpty && widget.onUpdateCafeSettings != null) {
           widget.onUpdateCafeSettings!(
             widget.cafeSettings.copyWith(cafeCharacterId: hid),
+          );
+        }
+      case 'cafeAudioToggled':
+        if (widget.onUpdateCafeSettings != null) {
+          final bool muted = data['audioMuted'] == true;
+          widget.onUpdateCafeSettings!(
+            widget.cafeSettings.copyWith(audioMuted: muted),
           );
         }
       case 'burnClockStart':
@@ -468,7 +482,7 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        widget.isLandscapeFullscreen ? 'Thu gọn' : '16:9 Ngang',
+                        widget.isLandscapeFullscreen ? 'Thu gọn' : 'Xoay ngang',
                         style: const TextStyle(
                           color: CafeStudyPalette.hudText,
                           fontSize: 11,

@@ -601,6 +601,12 @@ var current_channel_label: String = "Kênh #01 · Sôi nổi"
 var mic_permission_granted: bool = false
 var mic_active: bool = false
 var voice_tts_enabled: bool = true
+var audio_muted: bool = false
+var bgm_volume: float = 0.65
+var sfx_volume: float = 0.80
+var voice_volume: float = 0.85
+var reduce_motion: bool = false
+var today_focus_minutes: int = 0
 var muted_peer_ids: Dictionary = {}
 var friend_peer_ids: Dictionary = {}
 var remote_peers: Dictionary = {}
@@ -782,6 +788,12 @@ func _save_local_meta() -> void:
 	cfg.set_value("meta", "owned_decor_ids", owned_decor_ids)
 	cfg.set_value("meta", "equipped_decor_ids", equipped_decor_ids)
 	cfg.set_value("meta", "served_drink_id", served_drink_id)
+	cfg.set_value("meta", "audio_muted", audio_muted)
+	cfg.set_value("meta", "bgm_volume", bgm_volume)
+	cfg.set_value("meta", "sfx_volume", sfx_volume)
+	cfg.set_value("meta", "voice_volume", voice_volume)
+	cfg.set_value("meta", "reduce_motion", reduce_motion)
+	cfg.set_value("meta", "today_focus_minutes", today_focus_minutes)
 	cfg.save(LOCAL_META_CFG_PATH)
 
 
@@ -807,6 +819,20 @@ func _load_local_meta() -> void:
 	var saved_drink := str(cfg.get_value("meta", "served_drink_id", "")).strip_edges()
 	if not saved_drink.is_empty():
 		served_drink_id = saved_drink
+	audio_muted = bool(cfg.get_value("meta", "audio_muted", audio_muted))
+	bgm_volume = clampf(float(cfg.get_value("meta", "bgm_volume", bgm_volume)), 0.0, 1.0)
+	sfx_volume = clampf(float(cfg.get_value("meta", "sfx_volume", sfx_volume)), 0.0, 1.0)
+	voice_volume = clampf(float(cfg.get_value("meta", "voice_volume", voice_volume)), 0.0, 1.0)
+	reduce_motion = bool(cfg.get_value("meta", "reduce_motion", reduce_motion))
+	today_focus_minutes = maxi(0, int(cfg.get_value("meta", "today_focus_minutes", today_focus_minutes)))
+
+
+func toggle_chill_bgm() -> bool:
+	audio_muted = not audio_muted
+	_save_local_meta()
+	emit_to_host("cafeAudioToggled", {"audioMuted": audio_muted})
+	state_updated.emit()
+	return not audio_muted
 
 
 func _setup_http_nodes() -> void:
@@ -1914,7 +1940,7 @@ func speak_npc_line(text_vi: String, audio_wav_b64: String = "", voice_profile: 
 		_npc_tts_player.stop()
 	var clean: String = text_vi.strip_edges()
 	var clean_b64: String = audio_wav_b64.strip_edges()
-	if not voice_tts_enabled or clean.is_empty():
+	if not voice_tts_enabled or audio_muted or clean.is_empty():
 		npc_tts_active = false
 		return false
 
@@ -1924,6 +1950,7 @@ func speak_npc_line(text_vi: String, audio_wav_b64: String = "", voice_profile: 
 			var wav_stream: AudioStreamWAV = parse_wav_bytes_to_stream(raw_wav)
 			if wav_stream != null:
 				var tts_player: AudioStreamPlayer = _ensure_npc_tts_player()
+				tts_player.volume_db = linear_to_db(clampf(voice_volume, 0.05, 1.0))
 				tts_player.stream = wav_stream
 				tts_player.play()
 				npc_tts_active = true
@@ -2129,14 +2156,16 @@ func claim_burn_clock_reward() -> int:
 	var reward_coins := 15 if burn_duration_minutes < 25 else (20 if burn_duration_minutes < 45 else 40)
 	coins += reward_coins
 	xp += 12
+	today_focus_minutes += burn_duration_minutes
 	burn_remaining_seconds = burn_duration_minutes * 60
+	_save_local_meta()
 	_post_online_wallet_earn("burn_clock", "%s_%d" % [peer_id, Time.get_unix_time_from_system()], burn_duration_minutes)
 	emit_to_host("burnClockClaim", {
 		"rewardCoins": reward_coins,
 		"durationMinutes": burn_duration_minutes,
 		"coins": coins,
 	})
-	toast_requested.emit("Hoàn thành Đề 3 Phần chuẩn THPT! +%d Xu · Ghi nhận +%d phút MindClock" % [reward_coins, burn_duration_minutes])
+	toast_requested.emit("Hoàn thành phiên học! +%d Xu · +%d phút tập trung" % [reward_coins, burn_duration_minutes])
 	burn_clock_ticked.emit(burn_remaining_seconds, false, false)
 	state_updated.emit()
 	return reward_coins
@@ -2656,6 +2685,20 @@ func apply_host_json(json_str: String) -> void:
 		xp = int(d["xp"])
 	if d.has("streak"):
 		streak = int(d["streak"])
+	if d.has("todayFocusMinutes"):
+		today_focus_minutes = maxi(today_focus_minutes, int(d["todayFocusMinutes"]))
+	if d.has("totalPracticedCount"):
+		total_practiced_in_cafe = maxi(total_practiced_in_cafe, int(d["totalPracticedCount"]))
+	if d.has("audioMuted"):
+		audio_muted = bool(d["audioMuted"])
+	if d.has("bgmVolume"):
+		bgm_volume = clampf(float(d["bgmVolume"]), 0.0, 1.0)
+	if d.has("sfxVolume"):
+		sfx_volume = clampf(float(d["sfxVolume"]), 0.0, 1.0)
+	if d.has("voiceVolume"):
+		voice_volume = clampf(float(d["voiceVolume"]), 0.0, 1.0)
+	if d.has("reduceMotion"):
+		reduce_motion = bool(d["reduceMotion"])
 	var should_refresh_online: bool = false
 	if d.has("apiBaseUrl") and str(d["apiBaseUrl"]).length() > 0:
 		var next_api := str(d["apiBaseUrl"])

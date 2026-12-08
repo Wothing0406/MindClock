@@ -269,7 +269,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     SizedBox(height: mc.space12),
                     MindClockButton(
                       key: const ValueKey<String>('quick-secondary-save'),
-                      label: 'Lưu báo thức phụ ($hm)',
+                      label: 'Lưu báo thức',
                       icon: MindClockIconKind.check,
                       onPressed: () async {
                         final List<int> sorted = repeatDays.toList()..sort();
@@ -382,9 +382,7 @@ class _TodayScreenState extends State<TodayScreen> {
               if (breakTickets < CafeEconomyState.maxBreakTickets)
                 ActionChip(
                   key: const ValueKey<String>('today-buy-break-ticket'),
-                  label: const Text(
-                    'Mua Vé Phá Chuông (100 Xu · tối đa 1/1)',
-                  ),
+                  label: const Text('Mua vé (100 Xu)'),
                   onPressed: () async {
                     final String? err =
                         await widget.viewModel.buyBreakTicketWithCoins();
@@ -738,7 +736,7 @@ class _TodayScreenState extends State<TodayScreen> {
             SizedBox(height: mc.space12),
             MindClockButton(
               key: const ValueKey<String>('today-add-first-alarm'),
-              label: 'Đặt Báo thức Sáng Chính',
+              label: 'Đặt báo thức',
               icon: MindClockIconKind.bell,
               onPressed: widget.onCreateAlarm,
             ),
@@ -866,7 +864,7 @@ class _TodayScreenState extends State<TodayScreen> {
               if (isWaitingAnswer && widget.onOpenMorningQuestionPopup != null)
                 MindClockButton(
                   key: const ValueKey<String>('today-resume-morning-question'),
-                  label: 'Giải câu sáng ngay',
+                  label: 'Giải câu sáng',
                   icon: MindClockIconKind.book,
                   expand: false,
                   onPressed: widget.onOpenMorningQuestionPopup,
@@ -894,16 +892,7 @@ class _TodayScreenState extends State<TodayScreen> {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text('Báo thức phụ', style: mc.sectionTitleStyle),
-                  Text(
-                    'Đặt bao nhiêu tuỳ ý · Tắt 1 chạm · Không tính Chuỗi',
-                    style: mc.captionStyle,
-                  ),
-                ],
-              ),
+              Text('Báo thức phụ', style: mc.sectionTitleStyle),
               MindClockButton(
                 key: const ValueKey<String>('today-add-another-alarm'),
                 label: '+ Thêm nhanh',
@@ -1009,7 +998,7 @@ class _TodayScreenState extends State<TodayScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Text(
-                'Đề chuẩn THPT 3 Phần & Sửa lỗi hôm nay',
+                'Luyện đề & Sửa lỗi',
                 style: mc.sectionTitleStyle.copyWith(fontSize: 19),
               ),
               MindClockStatusPill(
@@ -1020,25 +1009,18 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Đã luyện ${ledger.totalPracticed} câu (Đúng ${ledger.accuracyPercent}%) · Đủ 3 Phần: Phần I (A-D) · Phần II (Đúng/Sai a,b,c,d) · Phần III (Trả lời ngắn).',
+            'Đã luyện ${ledger.totalPracticed} câu · Chính xác ${ledger.accuracyPercent}%',
             style: mc.captionStyle.copyWith(
               color: mc.primary,
               fontWeight: FontWeight.w600,
               fontSize: 13.5,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            DiagnosticQuestionBank.currentCurriculumBannerVi(
-              widget.viewModel.profile.gradeLevel,
-            ),
-            style: mc.captionStyle.copyWith(fontSize: 13, height: 1.35),
-          ),
           SizedBox(height: mc.space8),
           Text(
             openMistakes.isNotEmpty
-                ? 'Phát hiện ${openMistakes.length} lỗi sai cần khắc phục (${openMistakes.first.topicTitleVi}). Sửa đúng nhận ngay +5 Xu/lỗi!'
-                : 'Luyện 3 câu chuẩn khối lớp mỗi ngày để phát hiện sớm chỗ nhầm công thức/đơn vị và nắm vững chuyên đề.',
+                ? 'Còn ${openMistakes.length} câu sai cần ôn lại (${DiagnosticQuestion.cleanStudentUiText(openMistakes.first.topicTitleVi)}).'
+                : 'Luyện nhanh theo môn mỗi ngày để phát hiện sớm lỗi sai và nắm chắc bài học.',
             style: mc.bodyStyle.copyWith(fontSize: 15, height: 1.4),
           ),
           SizedBox(height: mc.space12),
@@ -1049,7 +1031,7 @@ class _TodayScreenState extends State<TodayScreen> {
               if (openMistakes.isNotEmpty)
                 MindClockButton(
                   key: const ValueKey<String>('today-fix-mistakes-btn'),
-                  label: 'Sửa ${openMistakes.length} lỗi sai ngay (+5 Xu)',
+                  label: 'Sửa lỗi (+5 Xu)',
                   icon: MindClockIconKind.check,
                   expand: false,
                   onPressed: () => showDiagnosticPracticeSheet(
@@ -1063,7 +1045,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               MindClockButton(
                 key: const ValueKey<String>('today-start-diagnostic-btn'),
-                label: 'Luyện đề 3 Phần chuẩn THPT',
+                label: 'Làm đề mới',
                 icon: MindClockIconKind.book,
                 variant: openMistakes.isEmpty
                     ? MindClockButtonVariant.primary
@@ -1078,7 +1060,7 @@ class _TodayScreenState extends State<TodayScreen> {
               if (widget.onSelectTab != null)
                 MindClockButton(
                   key: const ValueKey<String>('today-open-group-study-btn'),
-                  label: 'Học nhóm & Thách đấu đề',
+                  label: 'Vào quán học',
                   icon: MindClockIconKind.user,
                   variant: MindClockButtonVariant.subtle,
                   expand: false,

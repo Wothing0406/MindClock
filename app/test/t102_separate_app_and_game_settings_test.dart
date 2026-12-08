@@ -142,11 +142,12 @@ void main() {
       expect(vm.cafeSettings.targetFps, 30);
       expect(vm.cafeSettings.cafeCharacterId, 'gia-huy');
 
-      // Đóng sheet -> badge trên CafeHubScreen phản ánh ngay 30 FPS
+      // Đóng sheet -> badge trên CafeHubScreen phản ánh ngay chế độ Tiết kiệm (30fps nội bộ, không lộ thuật ngữ kỹ thuật FPS)
       await tester.tap(
           find.byKey(const ValueKey<String>('cafe-game-settings-close')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('30 FPS'), findsWidgets);
+      expect(find.textContaining('Cài đặt · Tiết kiệm'), findsWidgets);
+      expect(find.textContaining('FPS'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

@@ -15,6 +15,8 @@ import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
+import '../../guest_shell/view_models/guest_workspace_view_model.dart';
+import '../../guest_shell/views/diagnostic_practice_sheet.dart';
 
 /// Màn hình Nhóm cam kết chuyên biệt (phong cách bình minh trên trang vở + Hero thẻ tối).
 class CommitmentGroupScreen extends StatefulWidget {
@@ -23,12 +25,14 @@ class CommitmentGroupScreen extends StatefulWidget {
     required this.repository,
     this.initialGroupId,
     this.alarmScheduler,
+    this.workspaceViewModel,
     this.onOpenGroupRaceExam,
   });
 
   final CommunityRepository repository;
   final String? initialGroupId;
   final AlarmSchedulerService? alarmScheduler;
+  final GuestWorkspaceViewModel? workspaceViewModel;
   final VoidCallback? onOpenGroupRaceExam;
 
   @override
@@ -53,7 +57,9 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
   CommitmentGroupHub? _hub;
   List<PublicStudentProfile> _friends = const <PublicStudentProfile>[];
   bool _loading = true;
+  bool _loadFailed = false;
   bool _saving = false;
+  bool _schedulingAlarm = false;
   String? _feedback;
   String? _selectedGroupId;
 
@@ -63,7 +69,6 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
   String _agreedSubjectCode = 'TOAN';
   AlarmSyncStatus? _groupAlarmSyncStatus;
   String? _groupAlarmStatusNoteVi;
-  bool _selfCheckedInTable = false;
 
   @override
   void initState() {
@@ -87,7 +92,10 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
     try {
       final CommitmentGroupHub hub =
           await widget.repository.fetchCommitmentGroupHub();
@@ -98,6 +106,7 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
       if (!mounted) return;
       setState(() {
         _hub = hub;
+        _loadFailed = false;
         _selectedGroupId = hub.groups.any((CommitmentGroupDetail item) =>
                 item.groupId == _selectedGroupId)
             ? _selectedGroupId
@@ -109,7 +118,8 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _feedback = 'Chưa tải được dữ liệu nhóm. Hãy kiểm tra kết nối.';
+        _loadFailed = true;
+        _feedback = 'Chưa tải được nhóm. Kiểm tra mạng rồi thử lại.';
       });
     }
   }
@@ -426,7 +436,9 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
                         ),
                       SizedBox(height: mc.space12),
                     ],
-                    if (groups.isEmpty)
+                    if (_loadFailed && _hub == null)
+                      _buildErrorStateCard(mc)
+                    else if (groups.isEmpty)
                       _buildEmptyHero(mc)
                     else ...<Widget>[
                       _buildGroupSwitcher(mc, groups, group!, limit),
@@ -446,6 +458,40 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
     );
   }
 
+  Widget _buildErrorStateCard(MindClockTheme mc) {
+    return Container(
+      key: const ValueKey<String>('group-screen-error-card'),
+      padding: EdgeInsets.all(mc.space20),
+      decoration: BoxDecoration(
+        color: mc.surface,
+        borderRadius: BorderRadius.circular(mc.radiusPaper),
+        border: Border.all(color: mc.error),
+      ),
+      child: Column(
+        children: <Widget>[
+          Text(
+            'Chưa tải được nhóm',
+            textAlign: TextAlign.center,
+            style: mc.sectionTitleStyle.copyWith(color: mc.ink),
+          ),
+          SizedBox(height: mc.space8),
+          Text(
+            'Kiểm tra mạng rồi bấm thử lại để tải danh sách nhóm của bạn.',
+            textAlign: TextAlign.center,
+            style: mc.captionStyle.copyWith(color: mc.inkMuted),
+          ),
+          SizedBox(height: mc.space16),
+          MindClockButton(
+            key: const ValueKey<String>('group-retry-load-btn'),
+            label: 'Thử lại',
+            icon: MindClockIconKind.check,
+            onPressed: _load,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildEmptyHero(MindClockTheme mc) {
     return Container(
       key: const ValueKey<String>('group-screen-empty-hero'),
@@ -460,27 +506,27 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
           const MamPetView(stage: 1, reaction: MamPetReaction.idle, size: 108),
           SizedBox(height: mc.space12),
           Text(
-            'Nuôi Pet & Giữ Chuỗi cùng bạn bè',
+            'Giữ chuỗi cùng bạn bè',
             textAlign: TextAlign.center,
             style: mc.sectionTitleStyle.copyWith(color: mc.ink),
           ),
           SizedBox(height: mc.space8),
           Text(
-            'Mỗi nhóm tối đa 4 người. Cả nhóm cùng học hoặc báo cáo ngày để tăng Chuỗi 1 → Chuỗi 100+.',
+            'Mỗi nhóm tối đa 4 người cùng hẹn giờ học mỗi ngày.',
             textAlign: TextAlign.center,
             style: mc.captionStyle.copyWith(color: mc.inkMuted),
           ),
           SizedBox(height: mc.space16),
           MindClockButton(
             key: const ValueKey<String>('group-empty-create-btn'),
-            label: 'Tạo nhóm mới',
+            label: 'Tạo nhóm',
             icon: MindClockIconKind.plus,
             onPressed: _saving ? null : _openCreateGroupDialog,
           ),
           SizedBox(height: mc.space8),
           MindClockButton(
             key: const ValueKey<String>('group-empty-join-btn'),
-            label: 'Nhập mã vào nhóm',
+            label: 'Nhập mã nhóm',
             icon: MindClockIconKind.lock,
             variant: MindClockButtonVariant.secondary,
             onPressed: _saving ? null : _openJoinByCodeDialog,
@@ -676,9 +722,7 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
           SizedBox(height: mc.space12),
           MindClockButton(
             key: const ValueKey<String>('group-busy-today-btn'),
-            label: pet.busyTodayByMe
-                ? 'Đã báo bận hôm nay (${pet.myBusyQuotaUsed}/${pet.myBusyQuotaLimit})'
-                : 'Báo bận hôm nay (còn ${pet.myBusyQuotaLimit - pet.myBusyQuotaUsed}/${pet.myBusyQuotaLimit} lượt)',
+            label: pet.busyTodayByMe ? 'Đã báo bận' : 'Báo bận hôm nay',
             icon: MindClockIconKind.shield,
             variant: MindClockButtonVariant.secondary,
             onPressed: (_saving ||
@@ -690,7 +734,7 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
           if (!group.isPrimary) ...<Widget>[
             SizedBox(height: mc.space12),
             MindClockButton(
-              label: 'Chọn làm Pet chính ngoài màn hình',
+              label: 'Đặt làm nhóm chính',
               icon: MindClockIconKind.sunrise,
               variant: MindClockButtonVariant.secondary,
               onPressed: _saving
@@ -842,35 +886,50 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
       '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 
   Future<void> _scheduleAgreedGroupAlarm(CommitmentGroupDetail group) async {
-    final String timeLabel = _formatHhMm(_agreedHour, _agreedMinute);
-    final String subjLabel =
-        DiagnosticQuestionBank.subjectLabelOf(_agreedSubjectCode);
-    final AlarmConfig config = AlarmConfig(
-      id: 'group_study_${group.groupId}',
-      hour: _agreedHour,
-      minute: _agreedMinute,
-      repeatWeekdays: const <int>[1, 2, 3, 4, 5, 6, 7],
-      enabled: true,
-      mode: AlarmMode.challenge,
-      challengeStyle: AlarmChallengeStyle.miniQuiz,
-      subjectRule: AlarmSubjectRule.fixedSubject,
-      subjectCode: _agreedSubjectCode,
-      label: 'Giờ học nhóm ${group.name} · Môn $subjLabel',
-    );
-    final AlarmScheduleResult res =
-        await _effectiveAlarmScheduler.scheduleAlarm(config);
-    if (!mounted) return;
-    setState(() {
-      _groupAlarmSyncStatus = res.status;
-      if (res.status == AlarmSyncStatus.scheduledReady) {
-        _groupAlarmStatusNoteVi =
-            'Đã đặt chuông hệ thống lúc $timeLabel (Môn $subjLabel) cho nhóm ${group.name}. Đến giờ chuông sẽ gọi cả nhóm vào bàn.';
+    if (_schedulingAlarm) return;
+    setState(() => _schedulingAlarm = true);
+    try {
+      final String timeLabel = _formatHhMm(_agreedHour, _agreedMinute);
+      final String subjLabel =
+          DiagnosticQuestionBank.subjectLabelOf(_agreedSubjectCode);
+      final AlarmConfig config = AlarmConfig(
+        id: 'group_study_${group.groupId}',
+        hour: _agreedHour,
+        minute: _agreedMinute,
+        repeatWeekdays: const <int>[1, 2, 3, 4, 5, 6, 7],
+        enabled: true,
+        mode: AlarmMode.challenge,
+        challengeStyle: AlarmChallengeStyle.miniQuiz,
+        subjectRule: AlarmSubjectRule.fixedSubject,
+        subjectCode: _agreedSubjectCode,
+        label: 'Giờ học nhóm ${group.name} · Môn $subjLabel',
+      );
+      final AlarmScheduleResult res;
+      if (widget.workspaceViewModel != null && widget.alarmScheduler == null) {
+        res = await widget.workspaceViewModel!.saveAlarm(config);
       } else {
-        _groupAlarmStatusNoteVi =
-            'Đã chốt giờ học nhóm lúc $timeLabel (Môn $subjLabel) trên máy · ${res.messageVi}';
+        res = await _effectiveAlarmScheduler.scheduleAlarm(config);
+        if (widget.workspaceViewModel != null) {
+          await widget.workspaceViewModel!.saveAlarm(config);
+        }
       }
-      _feedback = _groupAlarmStatusNoteVi;
-    });
+      if (!mounted) return;
+      setState(() {
+        _groupAlarmSyncStatus = res.status;
+        if (res.status == AlarmSyncStatus.scheduledReady) {
+          _groupAlarmStatusNoteVi =
+              'Đã đặt chuông lúc $timeLabel (Môn $subjLabel) cho nhóm ${group.name}.';
+        } else {
+          _groupAlarmStatusNoteVi =
+              'Đã lưu giờ học nhóm lúc $timeLabel (Môn $subjLabel) · ${res.messageVi}';
+        }
+        _feedback = _groupAlarmStatusNoteVi;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _schedulingAlarm = false);
+      }
+    }
   }
 
   Future<void> _pickCustomGroupTime() async {
@@ -892,41 +951,12 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
     final String timeStr = _formatHhMm(_agreedHour, _agreedMinute);
     final String subjLabel =
         DiagnosticQuestionBank.subjectLabelOf(_agreedSubjectCode);
-    final int baseDone = group.pet.todayCareCount;
+    final int doneCount = group.pet.todayCareCount;
     final int totalMembers = group.members.isEmpty ? 1 : group.members.length;
-    final int checkedInCount =
-        (_selfCheckedInTable ? (baseDone == 0 ? 1 : baseDone) : baseDone)
-            .clamp(0, totalMembers);
     final bool qualifiesGroupStreak =
-        totalMembers == 1 ? checkedInCount >= 1 : checkedInCount >= 2;
-
-    final List<({String alias, bool checkedIn, double score, int avgSec, bool isSelf})>
-        raceRows =
-        <({String alias, bool checkedIn, double score, int avgSec, bool isSelf})>[];
-    for (int i = 0; i < group.members.length; i++) {
-      final CommitmentGroupMemberItem m = group.members[i];
-      final bool memberHere =
-          (m.isSelf && _selfCheckedInTable) || (i < baseDone);
-      final double score = memberHere
-          ? (m.isSelf ? 9.0 : (8.8 - (i * 0.4)).clamp(6.8, 9.4))
-          : 0.0;
-      final int avgSec = memberHere ? (m.isSelf ? 39 : 42 + i * 5) : 0;
-      raceRows.add((
-        alias: m.alias,
-        checkedIn: memberHere,
-        score: score,
-        avgSec: avgSec,
-        isSelf: m.isSelf,
-      ));
-    }
-    raceRows.sort((a, b) {
-      if (a.checkedIn != b.checkedIn) {
-        return a.checkedIn ? -1 : 1;
-      }
-      final int byScore = b.score.compareTo(a.score);
-      if (byScore != 0) return byScore;
-      return a.avgSec.compareTo(b.avgSec);
-    });
+        totalMembers == 1 ? doneCount >= 1 : doneCount >= 2;
+    final bool canLaunchExam =
+        widget.onOpenGroupRaceExam != null || widget.workspaceViewModel != null;
 
     return Container(
       key: const ValueKey<String>('group-study-schedule-card'),
@@ -940,17 +970,12 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            'Hẹn Chuông Học Chung & Đua Đề Nhóm',
+            'Hẹn Chuông Học Nhóm',
             style: mc.sectionTitleStyle.copyWith(color: mc.ink),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Chốt khung giờ cố định để chuông đồng loạt gọi cả nhóm vào bàn, điểm danh đúng giờ và đua tốc độ giải cùng 1 bộ đề.',
-            style: mc.captionStyle.copyWith(color: mc.inkMuted),
           ),
           SizedBox(height: mc.space12),
           Text(
-            'Khung giờ hẹn cả nhóm ($timeStr):',
+            'Giờ hẹn ($timeStr):',
             style: mc.bodyStrongStyle.copyWith(fontSize: 14),
           ),
           const SizedBox(height: 6),
@@ -985,7 +1010,7 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
           ),
           SizedBox(height: mc.space8),
           Text(
-            'Môn đua đề chung ($subjLabel):',
+            'Môn học chung ($subjLabel):',
             style: mc.bodyStrongStyle.copyWith(fontSize: 14),
           ),
           const SizedBox(height: 6),
@@ -1011,9 +1036,10 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
           SizedBox(height: mc.space12),
           MindClockButton(
             key: const ValueKey<String>('group-schedule-alarm-btn'),
-            label: 'Bật chuông hẹn giờ học nhóm ($timeStr · $subjLabel)',
+            label: _schedulingAlarm ? 'Đang đặt chuông...' : 'Bật chuông nhóm',
             icon: MindClockIconKind.bell,
-            onPressed: () => _scheduleAgreedGroupAlarm(group),
+            onPressed:
+                _schedulingAlarm ? null : () => _scheduleAgreedGroupAlarm(group),
           ),
           if (_groupAlarmStatusNoteVi != null) ...<Widget>[
             SizedBox(height: mc.space8),
@@ -1058,7 +1084,7 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
                   children: <Widget>[
                     Expanded(
                       child: Text(
-                        'Bàn học nhóm: $checkedInCount/$totalMembers đã điểm danh',
+                        'Tiến độ hôm nay: $doneCount/$totalMembers thành viên',
                         style: mc.bodyStrongStyle.copyWith(
                           fontSize: 14.5,
                           color: qualifiesGroupStreak ? mc.primary : mc.ink,
@@ -1066,69 +1092,69 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
                       ),
                     ),
                     Text(
-                      qualifiesGroupStreak
-                          ? 'Đủ điều kiện +1 Chuỗi Nhóm'
-                          : 'Cần >= 2 bạn vào bàn',
+                      group.pet.allMembersDoneToday
+                          ? 'Đã xong hôm nay'
+                          : 'Hẹn lúc $timeStr',
                       style: mc.captionStyle.copyWith(
-                        color: qualifiesGroupStreak ? mc.primary : mc.sunrise,
+                        color: group.pet.allMembersDoneToday
+                            ? mc.primary
+                            : mc.sunrise,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                for (int idx = 0; idx < raceRows.length; idx++)
+                for (final CommitmentGroupMemberItem m in group.members)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Row(
                       children: <Widget>[
-                        Text(
-                          '#${idx + 1}',
-                          style: mc.bodyStrongStyle.copyWith(fontSize: 13.5),
-                        ),
-                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            raceRows[idx].alias,
+                            m.alias,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: mc.bodyStrongStyle.copyWith(
                               fontSize: 13.5,
-                              color: raceRows[idx].isSelf ? mc.primary : mc.ink,
+                              color: m.isSelf ? mc.primary : mc.ink,
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
-                          raceRows[idx].checkedIn
-                              ? '${raceRows[idx].score.toStringAsFixed(1).replaceAll(".", ",")}đ · ${raceRows[idx].avgSec}s/câu'
-                              : 'Chờ vào bàn ($timeStr)',
+                          m.role == 'owner' ? 'Trưởng nhóm' : 'Thành viên',
                           style: mc.captionStyle.copyWith(
-                            color: raceRows[idx].checkedIn
-                                ? mc.primary
-                                : mc.inkMuted,
-                            fontWeight: FontWeight.w700,
+                            color: mc.inkMuted,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
                   ),
-                const SizedBox(height: 6),
-                MindClockButton(
-                  key: const ValueKey<String>('group-checkin-table-btn'),
-                  label: _selfCheckedInTable
-                      ? 'Đã điểm danh vào bàn · Mở bộ đề đua nhóm'
-                      : 'Điểm danh vào bàn học nhóm ngay',
-                  icon: MindClockIconKind.check,
-                  variant: _selfCheckedInTable
-                      ? MindClockButtonVariant.secondary
-                      : MindClockButtonVariant.primary,
-                  onPressed: () {
-                    setState(() {
-                      _selfCheckedInTable = true;
-                      _feedback =
-                          'Bạn đã điểm danh vào bàn học nhóm ${group.name} môn $subjLabel!';
-                    });
-                    widget.onOpenGroupRaceExam?.call();
-                  },
-                ),
+                if (canLaunchExam) ...<Widget>[
+                  const SizedBox(height: 6),
+                  MindClockButton(
+                    key: const ValueKey<String>('group-open-race-exam-btn'),
+                    label: 'Làm đề nhóm',
+                    icon: MindClockIconKind.check,
+                    onPressed: () {
+                      if (widget.onOpenGroupRaceExam != null) {
+                        widget.onOpenGroupRaceExam!();
+                        return;
+                      }
+                      if (widget.workspaceViewModel != null) {
+                        showDiagnosticPracticeSheet(
+                          context: context,
+                          workspaceViewModel: widget.workspaceViewModel!,
+                          initialSubjectCode: _agreedSubjectCode,
+                          initialQuestionCount: 12,
+                          initialTimedTransition: true,
+                        );
+                      }
+                    },
+                  ),
+                ],
               ],
             ),
           ),

@@ -77,6 +77,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // T128+: Cài đặt nằm trong màn Cài đặt mở từ nút me-open-settings-btn
+      await tester.tap(find.byKey(const ValueKey<String>('me-open-settings-btn')));
+      await tester.pumpAndSettle();
+      final Finder gameTabChip = find.byKey(const ValueKey<String>('me-settings-filter-game'));
+      if (gameTabChip.evaluate().isNotEmpty) {
+        await tester.tap(gameTabChip);
+        await tester.pumpAndSettle();
+      }
+
       expect(find.byKey(const ValueKey<String>('me-audio-settings-section')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('me-bgm-volume-slider')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('me-sfx-volume-slider')), findsOneWidget);
@@ -131,12 +140,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('BGM 65% · SFX 80%'), findsOneWidget);
+      expect(find.text('Âm thanh'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('cafe-quick-mute-toggle')));
       await tester.pumpAndSettle();
 
       expect(vm.cafeSettings.audioMuted, isTrue);
-      expect(find.text('Âm Cafe: Tắt'), findsOneWidget);
+      expect(find.text('Tắt tiếng'), findsOneWidget);
     });
   });
 }

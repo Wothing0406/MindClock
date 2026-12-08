@@ -268,6 +268,12 @@ var _vietsub_total_ms: float = 0.0
 var sfx_chime_player: AudioStreamPlayer = null
 var sfx_blip_player: AudioStreamPlayer = null
 var sfx_fx_player: AudioStreamPlayer = null
+var bgm_player: AudioStreamPlayer = null
+var _current_bgm_track: String = ""
+var btn_stardew_chill_bgm: Button = null
+var chill_ambiance_canvas: Node2D = null
+var _chill_time: float = 0.0
+var _npc_ask_in_flight: bool = false
 
 const NPC_CHIME_MAP: Dictionary = {
 	"minh-barista": "chime_minh_barista.wav",
@@ -329,6 +335,11 @@ func _ready() -> void:
 	live_raid_vfx = LiveBossRaidStage.new()
 	live_raid_vfx.z_index = 8
 	fx_layer.add_child(live_raid_vfx)
+	chill_ambiance_canvas = Node2D.new()
+	chill_ambiance_canvas.name = "ChillAmbianceCanvas"
+	chill_ambiance_canvas.z_index = 4
+	chill_ambiance_canvas.draw.connect(_draw_chill_study_ambiance)
+	$YSortWorld.add_child(chill_ambiance_canvas)
 	_setup_audio_players()
 	_build_in_engine_hud()
 	if npc_http != null:
@@ -485,6 +496,11 @@ func _process(delta: float) -> void:
 	_tick_vietsub_typewriter(delta)
 	_update_proximity_prompt()
 	_tick_live_raid_combat(delta)
+	_sync_bgm_volume_ducking()
+	if chill_ambiance_canvas != null and (cs.current_zone == "solo-study-room" or cs.current_zone == "cafe-main"):
+		if not cs.reduce_motion:
+			_chill_time += delta
+			chill_ambiance_canvas.queue_redraw()
 	if _battle_trauma > 0.0:
 		_battle_trauma = maxf(0.0, _battle_trauma - 1.45 * delta)
 		_trauma_time += delta * 34.0
@@ -511,22 +527,22 @@ func _update_proximity_prompt() -> void:
 
 	if btn_action != null:
 		if cs.burn_completed_unclaimed:
-			btn_action.text = "Chốt 3 Câu & Nhận +Xu"
+			btn_action.text = "Chốt đề (+Xu)"
 			btn_action.visible = true
 		elif nearest_target_kind == "barista":
 			btn_action.text = "Mở Quầy Nước"
 			btn_action.visible = true
 		elif nearest_npc != null and nearest_target_kind != "boss":
-			btn_action.text = "Hỏi bài %s" % str(nearest_npc.get("display_name"))
+			btn_action.text = "Hỏi bài"
 			btn_action.visible = true
 		elif cs.current_zone == "cafe-main":
-			btn_action.text = "Vào Phòng Tập Trung"
+			btn_action.text = "Vào Phòng Học"
 			btn_action.visible = true
 		elif cs.current_zone == "solo-study-room":
-			btn_action.text = "Làm Đề 3 Phần THPT"
+			btn_action.text = "Làm đề nhanh"
 			btn_action.visible = true
 		else:
-			btn_action.text = "Thi Đua Đề Nhóm"
+			btn_action.text = "Đua đề nhóm"
 			btn_action.visible = false
 
 
@@ -613,6 +629,10 @@ func switch_zone(zone_id: String) -> void:
 
 	_sync_remote_peer_nodes()
 	_sync_desk_visuals()
+	_sync_zone_bgm()
+	if chill_ambiance_canvas != null:
+		chill_ambiance_canvas.visible = (normalized_zone == "solo-study-room" or normalized_zone == "cafe-main")
+		chill_ambiance_canvas.queue_redraw()
 	_refresh_hud_labels()
 
 
@@ -695,7 +715,7 @@ func _spawn_focus_room_subject_mentor() -> void:
 		"mentor",
 		Vector2(895, 418),
 		Vector2(-56, 22),
-		"Mình là %s — Bạn học môn %s hôm nay! Chọn thời lượng rồi bắt đầu học, bấm nghỉ hoặc tạm dừng là mình kiểm tra bài ngay nha." % [mname, subj_vi]
+		"Ngồi vào bàn thả lỏng nhé. Khi nào vướng bài %s cứ gọi mình." % subj_vi
 	)
 
 
@@ -949,16 +969,108 @@ func _setup_audio_players() -> void:
 	sfx_fx_player.volume_db = -5.0
 	add_child(sfx_fx_player)
 
+	bgm_player = AudioStreamPlayer.new()
+	bgm_player.name = "ChillBgmPlayer"
+	bgm_player.volume_db = -11.0
+	bgm_player.finished.connect(func() -> void:
+		if bgm_player != null and not cs.audio_muted and bgm_player.stream != null:
+			bgm_player.play()
+	)
+	add_child(bgm_player)
+
 
 func _play_cafe_audio(rel_path: String, player_node: AudioStreamPlayer) -> void:
-	if player_node == null:
+	if player_node == null or cs.audio_muted or cs.sfx_volume <= 0.01:
 		return
 	var full_path: String = "res://assets/cafe_v2/audio/%s" % rel_path
 	if ResourceLoader.exists(full_path):
 		var st: Resource = load(full_path)
 		if st is AudioStream:
+			var base_db: float = -12.0 if player_node == sfx_blip_player else (-6.0 if player_node == sfx_chime_player else -5.0)
+			player_node.volume_db = base_db + linear_to_db(clampf(cs.sfx_volume, 0.05, 1.0))
 			player_node.stream = st
 			player_node.play()
+
+
+func _sync_zone_bgm() -> void:
+	if bgm_player == null:
+		return
+	var want_track: String = "bgm/lofi_cafe_loop.wav"
+	if cs.current_zone == "boss-arena":
+		want_track = "bgm/boss_focus_loop.wav"
+	elif cs.current_zone == "group-study-room":
+		want_track = "bgm/pvp_duel_loop.wav"
+	if _current_bgm_track != want_track or bgm_player.stream == null:
+		var full_bgm: String = "res://assets/cafe_v2/audio/%s" % want_track
+		if ResourceLoader.exists(full_bgm):
+			var loaded_res: Resource = load(full_bgm)
+			if loaded_res is AudioStreamWAV:
+				var wav_copy: AudioStreamWAV = (loaded_res as AudioStreamWAV).duplicate() as AudioStreamWAV
+				wav_copy.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				var bytes_per_frame: int = (2 if wav_copy.format == AudioStreamWAV.FORMAT_16_BITS else 1) * (2 if wav_copy.stereo else 1)
+				wav_copy.loop_begin = 0
+				wav_copy.loop_end = maxi(1, int(wav_copy.data.size() / maxi(1, bytes_per_frame)))
+				bgm_player.stream = wav_copy
+			elif loaded_res is AudioStream:
+				bgm_player.stream = loaded_res
+			_current_bgm_track = want_track
+	_sync_bgm_volume_ducking()
+
+
+func _sync_bgm_volume_ducking() -> void:
+	if bgm_player == null or bgm_player.stream == null:
+		return
+	if cs.audio_muted or cs.bgm_volume <= 0.01:
+		if bgm_player.playing:
+			bgm_player.stop()
+		return
+	var duck_db: float = -10.0 if (_has_active_tts_audio or cs.npc_tts_active) else 0.0
+	bgm_player.volume_db = -10.0 + linear_to_db(clampf(cs.bgm_volume, 0.05, 1.0)) + duck_db
+	if not bgm_player.playing:
+		bgm_player.play()
+
+
+func _draw_chill_study_ambiance() -> void:
+	if chill_ambiance_canvas == null:
+		return
+	var is_solo: bool = (cs.current_zone == "solo-study-room")
+	if not is_solo and cs.current_zone != "cafe-main":
+		return
+	var pulse: float = 0.0 if cs.reduce_motion else (0.5 + 0.5 * sin(_chill_time * 1.6))
+
+	# 1. Vệt nắng chiều ấm dịu xiên qua bàn học
+	var ray_alpha: float = 0.085 + 0.025 * pulse if is_solo else 0.055
+	var sun_pts := PackedVector2Array([
+		Vector2(380, 0),
+		Vector2(690, 0),
+		Vector2(910, 520),
+		Vector2(520, 520),
+	])
+	chill_ambiance_canvas.draw_colored_polygon(sun_pts, Color(1.0, 0.90, 0.58, ray_alpha))
+
+	# 2. Quầng đèn bàn ấm quanh chỗ ngồi tập trung + vòng tập trung khi đồng hồ đang chạy
+	var desk_center: Vector2 = study_seat_pos + Vector2(0, -14)
+	chill_ambiance_canvas.draw_circle(desk_center, 132.0 + 6.0 * pulse, Color(1.0, 0.80, 0.38, 0.11 + 0.03 * pulse))
+	chill_ambiance_canvas.draw_circle(desk_center, 74.0 + 3.0 * pulse, Color(1.0, 0.88, 0.56, 0.10))
+	if cs.burn_running and is_solo:
+		var clk_center: Vector2 = study_seat_pos + Vector2(-74, -42)
+		chill_ambiance_canvas.draw_arc(clk_center, 34.0 + 3.0 * pulse, 0.0, TAU, 36, Color(0.16, 0.72, 0.62, 0.34), 2.5)
+
+	# 3. Làn khói ấm bay chậm từ ly nước trên bàn
+	if served_drink_sprite != null and is_instance_valid(served_drink_sprite):
+		var cup_top: Vector2 = served_drink_sprite.position + Vector2(0, -22)
+		for wi in range(3):
+			var phase: float = fmod(_chill_time * 0.55 + float(wi) * 0.33, 1.0) if not cs.reduce_motion else (0.25 + float(wi) * 0.25)
+			var sway: float = sin(phase * TAU + float(wi)) * 5.0 if not cs.reduce_motion else (float(wi - 1) * 3.0)
+			var wy: float = -phase * 26.0
+			var wa: float = (1.0 - phase) * 0.36
+			chill_ambiance_canvas.draw_circle(cup_top + Vector2(sway, wy), 3.2 + phase * 2.4, Color(1.0, 0.97, 0.90, wa))
+
+	# 4. Hạt nắng bụi vàng lơ lửng dịu mắt trong phòng học
+	for di in range(6):
+		var dx: float = 470.0 + float(di) * 76.0 + (0.0 if cs.reduce_motion else sin(_chill_time * 0.7 + float(di) * 1.3) * 14.0)
+		var dy: float = 170.0 + float((di * 53) % 210) + (0.0 if cs.reduce_motion else cos(_chill_time * 0.5 + float(di)) * 10.0)
+		chill_ambiance_canvas.draw_circle(Vector2(dx, dy), 2.2, Color(1.0, 0.93, 0.68, 0.30))
 
 
 func _make_frame_texture_style(ui_filename: String, margin_h: float = 46.0, margin_v: float = 34.0, fallback_bg: Color = C_HUD) -> StyleBox:
@@ -1186,6 +1298,18 @@ func _build_in_engine_hud() -> void:
 		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
 	)
 	sw_row1.add_child(btn_sw_quest)
+
+	btn_stardew_chill_bgm = Button.new()
+	btn_stardew_chill_bgm.custom_minimum_size = Vector2(54, 26)
+	btn_stardew_chill_bgm.text = "Im" if cs.audio_muted else "Nhạc"
+	_style_btn(btn_stardew_chill_bgm, not cs.audio_muted, 12)
+	btn_stardew_chill_bgm.pressed.connect(func() -> void:
+		var now_playing: bool = cs.toggle_chill_bgm()
+		_sync_zone_bgm()
+		_refresh_hud_labels()
+		show_toast("Đã bật nhạc Lo-Fi phòng học." if now_playing else "Đã chuyển sang yên tĩnh.")
+	)
+	sw_row1.add_child(btn_stardew_chill_bgm)
 
 	btn_stardew_solo_cfg = Button.new()
 	btn_stardew_solo_cfg.custom_minimum_size = Vector2(34, 26)
@@ -1424,7 +1548,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	focus_room_panel.add_child(vb)
 
 	var title := Label.new()
-	title.text = "PHÒNG SOLO 1 MÌNH (RIÊNG TƯ · 0 NGƯỜI LẠ)"
+	title.text = "GÓC HỌC TẬP RIÊNG · YÊN TĨNH"
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_color", C_SUNRISE)
@@ -1438,7 +1562,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	_btn_solo_spaced = Button.new()
 	_btn_solo_spaced.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_solo_spaced.custom_minimum_size = Vector2(0, 48)
-	_btn_solo_spaced.text = "Học Ngắt Quãng (25p/5p)"
+	_btn_solo_spaced.text = "Ngắt quãng 25p"
 	_style_btn(_btn_solo_spaced, true, 15)
 	_btn_solo_spaced.pressed.connect(func() -> void:
 		cs.set_solo_study_mode("spaced_pomodoro")
@@ -1449,7 +1573,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	_btn_solo_deep = Button.new()
 	_btn_solo_deep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_solo_deep.custom_minimum_size = Vector2(0, 48)
-	_btn_solo_deep.text = "Học Chuyên Sâu (45–90p)"
+	_btn_solo_deep.text = "Chuyên sâu 45–90p"
 	_style_btn(_btn_solo_deep, false, 15)
 	_btn_solo_deep.pressed.connect(func() -> void:
 		cs.set_solo_study_mode("deep_work")
@@ -1524,7 +1648,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	var b_pomo_25 := Button.new()
 	b_pomo_25.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_pomo_25.custom_minimum_size = Vector2(0, 48)
-	b_pomo_25.text = "Chạy 25p Học Ngắt Quãng"
+	b_pomo_25.text = "Bắt đầu 25 phút"
 	_style_btn(b_pomo_25, true, 15)
 	b_pomo_25.pressed.connect(func() -> void:
 		start_solo_focus_from_ui(25, "spaced_pomodoro")
@@ -1534,7 +1658,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	var b_pomo_break := Button.new()
 	b_pomo_break.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_pomo_break.custom_minimum_size = Vector2(0, 48)
-	b_pomo_break.text = "Nghỉ 5p Hồi Sức"
+	b_pomo_break.text = "Nghỉ 5 phút"
 	_style_btn(b_pomo_break, false, 15)
 	b_pomo_break.pressed.connect(func() -> void:
 		_request_break_or_pause_with_npc_check("break_5m")
@@ -1583,7 +1707,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	btn_focus_finish_quiz = Button.new()
 	btn_focus_finish_quiz.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_focus_finish_quiz.custom_minimum_size = Vector2(0, 48)
-	btn_focus_finish_quiz.text = "Làm Đề Mới & Kiểm Tra (+Xu)"
+	btn_focus_finish_quiz.text = "Làm đề mới"
 	_style_btn(btn_focus_finish_quiz, true, 15)
 	btn_focus_finish_quiz.pressed.connect(func() -> void:
 		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
@@ -1770,19 +1894,19 @@ func _build_room_and_cache_modal() -> void:
 	var btn_create_code := Button.new()
 	btn_create_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_create_code.custom_minimum_size = Vector2(280, 50)
-	btn_create_code.text = "Tạo Mã Phòng Nhóm Mới (#MC-XXXX)"
+	btn_create_code.text = "Tạo mã phòng"
 	_style_btn(btn_create_code, true, 17)
 	btn_create_code.pressed.connect(func() -> void:
 		var new_code: String = cs.create_friend_room_code()
 		_refresh_room_cache_modal()
-		show_toast("Đã tạo %s tại %s! Gửi mã này cho bạn bè để vào ngồi học chung ngay." % [new_code, str(ZONE_TITLES.get(cs.current_zone, "Phòng Tập Trung"))])
+		show_toast("Đã tạo %s tại %s! Gửi mã này cho bạn bè để vào ngồi học chung." % [new_code, str(ZONE_TITLES.get(cs.current_zone, "Phòng Học"))])
 	)
 	create_row.add_child(btn_create_code)
 
 	var btn_copy_code := Button.new()
 	btn_copy_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_copy_code.custom_minimum_size = Vector2(260, 50)
-	btn_copy_code.text = "Sao Chép Mã Phòng Mời Bạn"
+	btn_copy_code.text = "Chép mã phòng"
 	_style_btn(btn_copy_code, false, 17)
 	btn_copy_code.pressed.connect(func() -> void:
 		cs.copy_current_room_code()
@@ -1814,7 +1938,7 @@ func _build_room_and_cache_modal() -> void:
 
 	var btn_join_friend := Button.new()
 	btn_join_friend.custom_minimum_size = Vector2(280, 48)
-	btn_join_friend.text = "Vào Đúng Phòng Bạn Bè"
+	btn_join_friend.text = "Vào phòng"
 	_style_btn(btn_join_friend, true, 17)
 	btn_join_friend.pressed.connect(func() -> void:
 		join_friend_room_from_ui(input_join_room_code.text if input_join_room_code != null else "")
@@ -1835,7 +1959,7 @@ func _build_room_and_cache_modal() -> void:
 	var btn_clear_cache := Button.new()
 	btn_clear_cache.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_clear_cache.custom_minimum_size = Vector2(340, 50)
-	btn_clear_cache.text = "Làm Mới Phòng Học"
+	btn_clear_cache.text = "Tải lại phòng"
 	_style_btn(btn_clear_cache, false, 17)
 	btn_clear_cache.pressed.connect(clear_room_cache_from_ui)
 	cache_row.add_child(btn_clear_cache)
@@ -2206,11 +2330,16 @@ func _refresh_hud_labels() -> void:
 			cs.streak,
 			cs.total_practiced_in_cafe,
 		]
+	if btn_stardew_chill_bgm != null:
+		btn_stardew_chill_bgm.text = "Im" if cs.audio_muted else "Nhạc"
+		_style_btn(btn_stardew_chill_bgm, not cs.audio_muted, 12)
 	if lbl_stardew_day_subj != null:
 		lbl_stardew_day_subj.text = "%s · %s" % [cs.grade_level, CafeStateModel.subject_label_vi(cs.burn_subject)]
 	if lbl_stardew_coins != null:
-		var flame_tier: String = "Lửa Rực" if cs.streak >= 3 else ("Nhen Lửa" if cs.streak >= 1 else "Chuỗi")
-		lbl_stardew_coins.text = "%d Xu · %s %dd · Khiên %d" % [cs.coins, flame_tier, cs.streak, cs.streak_shields]
+		if cs.today_focus_minutes > 0:
+			lbl_stardew_coins.text = "%d Xu · Chuỗi %dd · %dp học" % [cs.coins, cs.streak, cs.today_focus_minutes]
+		else:
+			lbl_stardew_coins.text = "%d Xu · Chuỗi %dd · Khiên %d" % [cs.coins, cs.streak, cs.streak_shields]
 		var streak_color: Color = Color(0.05, 0.45, 0.44) if cs.streak >= 7 else (Color(0.76, 0.28, 0.04) if cs.streak >= 1 else Color(0.45, 0.34, 0.18))
 		lbl_stardew_coins.add_theme_color_override("font_color", streak_color)
 	_on_burn_clock_ticked(cs.burn_remaining_seconds, cs.burn_running, cs.burn_completed_unclaimed)
@@ -2230,19 +2359,19 @@ func _on_burn_clock_ticked(rem_sec: int, running: bool, completed: bool) -> void
 	if lbl_focus_step_guide != null:
 		var subj_vi: String = CafeStateModel.subject_label_vi(cs.burn_subject)
 		if completed:
-			lbl_focus_step_guide.text = "Hoàn thành phiên! Bấm Làm Đề Mới bên dưới để kiểm tra & nhận +Xu."
+			lbl_focus_step_guide.text = "Đã đủ giờ tập trung! Bấm Làm đề mới để nhận thưởng."
 		elif cs.solo_study_mode == "spaced_pomodoro":
 			if cs.pomodoro_phase == "BREAK":
-				lbl_focus_step_guide.text = "[Ngắt Quãng · Nghỉ 5p] Thả lỏng mắt & uống nước trước Chu kỳ #%d." % (cs.pomodoro_cycle + 1)
+				lbl_focus_step_guide.text = "Đang nghỉ 5 phút · Thả lỏng mắt và uống nước nhé."
 			elif running:
-				lbl_focus_step_guide.text = "[Ngắt Quãng · Chu kỳ #%d] Đang tập trung %s (xong ôn rải đều nhiều chương)." % [cs.pomodoro_cycle, subj_vi]
+				lbl_focus_step_guide.text = "Đang tập trung môn %s · Nhạc Lo-Fi dịu nhẹ." % subj_vi
 			else:
-				lbl_focus_step_guide.text = "Chế độ Ngắt Quãng: 25p học xen kẽ 5p nghỉ · Ôn trộn đa chương chống quên."
+				lbl_focus_step_guide.text = "25 phút tập trung xen 5 phút nghỉ thư giãn."
 		else:
 			if running:
-				lbl_focus_step_guide.text = "[Chuyên Sâu · %dp] Khóa sâu chuyên đề %s (%s) · 0 thông báo làm phiền." % [cs.burn_duration_minutes, cs.deep_focus_topic_id, subj_vi]
+				lbl_focus_step_guide.text = "Đang học sâu %d phút môn %s · Yên tĩnh tuyệt đối." % [cs.burn_duration_minutes, subj_vi]
 			else:
-				lbl_focus_step_guide.text = "Chế độ Chuyên Sâu: Chọn 1 chuyên đề trọng tâm & cày sâu 45–90p liên tục."
+				lbl_focus_step_guide.text = "Chọn bài bên dưới để ngồi học sâu 45–90 phút."
 	_sync_desk_visuals()
 
 
@@ -2778,6 +2907,8 @@ func _local_smart_npc_reply(_slug: String, subj_vi: String, q_text: String) -> S
 
 
 func _send_npc_question() -> void:
+	if _npc_ask_in_flight:
+		return
 	var q_text: String = input_npc_ask.text.strip_edges()
 	if q_text.is_empty() or active_dialogue_npc == null:
 		return
@@ -2789,7 +2920,7 @@ func _send_npc_question() -> void:
 	cs.append_npc_turn(slug, "user", q_text)
 	if lbl_npc_speech != null:
 		lbl_npc_speech.visible_characters = -1
-		lbl_npc_speech.text = "%s đang suy nghĩ..." % str(active_dialogue_npc.get("display_name"))
+		lbl_npc_speech.text = "%s đang xem bài..." % str(active_dialogue_npc.get("display_name"))
 	_vietsub_typing = false
 
 	var base: String = cs.resolve_effective_api_base()
@@ -2811,8 +2942,8 @@ func _send_npc_question() -> void:
 			npc_http.set_meta("last_subj_vi", subj_vi)
 			npc_http.set_meta("last_question", q_text)
 			npc_http.set_meta("last_endpoint", npc_endpoint)
-		# Trên Android APK: đi qua cầu nối Native HttpURLConnection (miễn nhiễm 100% lỗi CORS 400 của WebView!)
 		if cs.post_api_json_cors_safe("npc_ask", url, body):
+			_npc_ask_in_flight = true
 			return
 		if npc_http != null and npc_http.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
 			var headers := PackedStringArray(["Content-Type: application/json"])
@@ -2820,6 +2951,7 @@ func _send_npc_question() -> void:
 				headers.append("Authorization: Bearer " + cs.auth_token)
 			var err: int = npc_http.request(url, headers, HTTPClient.METHOD_POST, body)
 			if err == OK:
+				_npc_ask_in_flight = true
 				return
 
 	var smart_local: String = _local_smart_npc_reply(slug, subj_vi, q_text)
@@ -2828,6 +2960,7 @@ func _send_npc_question() -> void:
 
 
 func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	_npc_ask_in_flight = false
 	var slug: String = str(npc_http.get_meta("last_slug", "thay-kien-toan")) if npc_http != null else "thay-kien-toan"
 	var subj_vi: String = str(npc_http.get_meta("last_subj_vi", "Toán")) if npc_http != null else "Toán"
 	var last_q: String = str(npc_http.get_meta("last_question", "")) if npc_http != null else ""
@@ -2934,7 +3067,7 @@ func _build_group_challenge_hud() -> void:
 
 	_btn_boss_hud_primary = Button.new()
 	_btn_boss_hud_primary.custom_minimum_size = Vector2(450, 42)
-	_btn_boss_hud_primary.text = "LẬP TỔ ĐỘI (2–4) / SOLO ĐÁNH BOSS"
+	_btn_boss_hud_primary.text = "Đấu Boss"
 	_style_btn(_btn_boss_hud_primary, true, 16)
 	_btn_boss_hud_primary.pressed.connect(func() -> void:
 		if cs.current_zone == "group-study-room":
@@ -2975,25 +3108,24 @@ func _refresh_group_challenge_banner() -> void:
 				cs.team_omega_members.size(),
 			]
 		if _btn_boss_hud_primary != null:
-			_btn_boss_hud_primary.text = "KHAI CUỘC ĐẤU %s · ĐUA ĐỀ CHUNG (+EXP/XU/VẬT PHẨM)" % cs.team_pvp_format.to_upper()
+			_btn_boss_hud_primary.text = "Đua đề %s" % cs.team_pvp_format.to_upper()
 		if _btn_boss_hud_secondary != null:
-			_btn_boss_hud_secondary.text = "Đổi Thể Thức (1v1/2v2/3v3)"
+			_btn_boss_hud_secondary.text = "Đổi thể thức"
 		return
 
 	if lbl_group_challenge_hdr != null:
 		var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
 		var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
-		lbl_group_challenge_hdr.text = "SÂN ĐẤU BOSS · Lv.%d (%s) — %s (%s · Tuyệt kỹ: %s)" % [
+		lbl_group_challenge_hdr.text = "SÂN ĐẤU BOSS · Cấp %d (%s) — %s (%s)" % [
 			cs.stage_level,
 			cs.grade_level,
-			str(bspec.get("name", "Boss THPT")),
+			str(bspec.get("name", "Boss")),
 			subj_vi,
-			str(bspec.get("skill", "Đề chuẩn THPT")),
 		]
 	if _btn_boss_hud_primary != null:
-		_btn_boss_hud_primary.text = "LẬP TỔ ĐỘI (2–4) / SOLO ĐÁNH BOSS"
+		_btn_boss_hud_primary.text = "Đấu Boss"
 	if _btn_boss_hud_secondary != null:
-		_btn_boss_hud_secondary.text = "Tăng Cấp Độ Boss (+Lv)"
+		_btn_boss_hud_secondary.text = "Tăng cấp Boss"
 
 
 func _build_raid_party_lobby_modal() -> void:
@@ -3110,7 +3242,7 @@ func _build_raid_party_lobby_modal() -> void:
 
 	_btn_raid_start_battle = Button.new()
 	_btn_raid_start_battle.custom_minimum_size = Vector2(360, 48)
-	_btn_raid_start_battle.text = "XUẤT TRẬN CHIẾN ĐẤU BOSS CHÍNH THỨC"
+	_btn_raid_start_battle.text = "Vào đấu Boss"
 	_style_btn(_btn_raid_start_battle, true, 16)
 	_btn_raid_start_battle.pressed.connect(func() -> void:
 		if not cs.can_start_raid_battle():
@@ -3911,6 +4043,8 @@ func _clean_student_copy_gd(raw_text: String) -> String:
 
 func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if code < 200 or code >= 300:
+		if quiz_modal != null and quiz_modal.visible:
+			show_toast("Mạng yếu · Đang dùng câu hỏi trên máy.")
 		return
 	var parsed = JSON.parse_string(body.get_string_from_utf8())
 	if not (parsed is Dictionary):
@@ -4058,7 +4192,7 @@ func _build_victory_banner_modal() -> void:
 	vb.add_child(act_hb)
 
 	var btn_review_sheet := Button.new()
-	btn_review_sheet.text = "Xem Chữa Đề & Sửa Cách Làm Chi Tiết"
+	btn_review_sheet.text = "Xem lời giải"
 	_style_btn(btn_review_sheet, true, 18)
 	btn_review_sheet.pressed.connect(open_post_exam_solution_review)
 	act_hb.add_child(btn_review_sheet)
@@ -4115,7 +4249,7 @@ func _build_exam_solution_review_modal() -> void:
 	root_vb.add_child(foot_hb)
 
 	_btn_exam_review_retry_wrong = Button.new()
-	_btn_exam_review_retry_wrong.text = "Giải Lại Riêng Các Câu Vừa Sai"
+	_btn_exam_review_retry_wrong.text = "Làm lại câu sai"
 	_style_btn(_btn_exam_review_retry_wrong, true, 18)
 	_btn_exam_review_retry_wrong.pressed.connect(_retry_wrong_questions_from_review)
 	foot_hb.add_child(_btn_exam_review_retry_wrong)

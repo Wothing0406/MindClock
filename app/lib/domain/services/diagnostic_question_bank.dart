@@ -131,11 +131,18 @@ class DiagnosticQuestion {
     for (final RegExp pat in patterns) {
       txt = txt.replaceAll(pat, '');
     }
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
+      txt = txt.replaceAll(
+        RegExp(
+          r'\s*\([^()]*(?:điểm|bám sát|tuần học|phần\s+[i123]|gemini|vnhsge|khuôn\s*mẫu)[^()]*\)',
+          caseSensitive: false,
+        ),
+        '',
+      );
       txt = txt.replaceAll(RegExp(r'\(\s*[·,–-]?\s*\)'), '');
     }
     txt = txt.replaceAll(RegExp(r'(?:\s*[·•–-]\s*){2,}'), ' · ');
-    txt = txt.replaceAll(RegExp(r'^[ ·•–-,]+|[ ·•–-,]+$'), '');
+    txt = txt.replaceAll(RegExp(r'^[ ·•–,-]+|[ ·•–,-]+$'), '');
     return txt.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
   }
 

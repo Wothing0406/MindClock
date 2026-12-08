@@ -42,7 +42,7 @@ Future<void> showCafeGameSettingsSheet({
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            'Cài đặt riêng Game Quán Cafe',
+                            'Cài đặt quán học',
                             style: ctx.mc.sectionTitleStyle,
                           ),
                         ),
@@ -64,7 +64,7 @@ Future<void> showCafeGameSettingsSheet({
                             SizedBox(height: ctx.mc.space4),
                             const MindClockNoticeBanner(
                               message:
-                                  'Cấu hình dưới đây CHỈ áp dụng cho Quán Cafe 2D & Đấu trường; không ảnh hưởng giờ reo hay chuông Báo thức App.',
+                                  'Tùy chỉnh hình ảnh và âm thanh riêng cho quán học; không ảnh hưởng chuông báo thức.',
                               isWarm: false,
                             ),
                             SizedBox(height: ctx.mc.space12),
@@ -121,16 +121,11 @@ class CafeGameSettingsPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            'Đồ họa, Nhân vật & Âm thanh Game',
+            'Hình ảnh & Âm thanh',
             style: mc.sectionTitleStyle,
           ),
-          SizedBox(height: mc.space4),
-          Text(
-            'Tùy chỉnh riêng cho Quán Cafe 2D & Đấu trường (không ảnh hưởng báo thức App).',
-            style: mc.captionStyle,
-          ),
           SizedBox(height: mc.space12),
-          Text('Chất lượng đồ họa 2D', style: mc.bodyStrongStyle),
+          Text('Độ nét hình ảnh', style: mc.bodyStrongStyle),
           SizedBox(height: mc.space8),
           Wrap(
             spacing: mc.space8,
@@ -169,7 +164,7 @@ class CafeGameSettingsPanel extends StatelessWidget {
             ],
           ),
           SizedBox(height: mc.space12),
-          Text('Mục tiêu khung hình (FPS)', style: mc.bodyStrongStyle),
+          Text('Độ mượt chuyển động', style: mc.bodyStrongStyle),
           SizedBox(height: mc.space8),
           Wrap(
             spacing: mc.space8,
@@ -177,7 +172,7 @@ class CafeGameSettingsPanel extends StatelessWidget {
             children: <Widget>[
               MindClockButton(
                 key: const ValueKey<String>('me-fps-30'),
-                label: '30 FPS',
+                label: 'Tiết kiệm pin',
                 variant: settings.targetFps == 30
                     ? MindClockButtonVariant.primary
                     : MindClockButtonVariant.secondary,
@@ -186,7 +181,7 @@ class CafeGameSettingsPanel extends StatelessWidget {
               ),
               MindClockButton(
                 key: const ValueKey<String>('me-fps-60'),
-                label: '60 FPS',
+                label: 'Mượt',
                 variant: settings.targetFps == 60
                     ? MindClockButtonVariant.primary
                     : MindClockButtonVariant.secondary,
@@ -199,8 +194,8 @@ class CafeGameSettingsPanel extends StatelessWidget {
           MindClockButton(
             key: const ValueKey<String>('me-reduce-motion-toggle'),
             label: settings.reduceMotion
-                ? 'Giảm chuyển động (Reduce Motion): Bật'
-                : 'Giảm chuyển động (Reduce Motion): Tắt',
+                ? 'Giảm chuyển động: Bật'
+                : 'Giảm chuyển động: Tắt',
             icon: MindClockIconKind.check,
             variant: settings.reduceMotion
                 ? MindClockButtonVariant.primary
@@ -210,7 +205,7 @@ class CafeGameSettingsPanel extends StatelessWidget {
             ),
           ),
           SizedBox(height: mc.space12),
-          Text('Nhân vật đại diện trong Game', style: mc.bodyStrongStyle),
+          Text('Nhân vật trong quán', style: mc.bodyStrongStyle),
           SizedBox(height: mc.space8),
           Wrap(
             spacing: mc.space8,
@@ -241,21 +236,14 @@ class CafeGameSettingsPanel extends StatelessWidget {
           ],
           SizedBox(height: mc.space12),
           Text(
-            'Âm lượng Game 3 bus (tách khỏi chuông Báo thức App)',
+            'Âm lượng quán học',
             key: const ValueKey<String>('me-audio-settings-section'),
             style: mc.bodyStrongStyle,
-          ),
-          SizedBox(height: mc.space4),
-          Text(
-            'Tắt hoặc giảm âm thanh game không làm tắt chuông báo thức sáng.',
-            style: mc.captionStyle,
           ),
           SizedBox(height: mc.space8),
           MindClockButton(
             key: const ValueKey<String>('me-audio-mute-toggle'),
-            label: settings.audioMuted
-                ? 'Âm thanh Game: Đang tắt (Chạm để bật)'
-                : 'Âm thanh Game: Đang bật (Chạm để tắt nhanh)',
+            label: settings.audioMuted ? 'Bật tiếng quán' : 'Tắt tiếng quán',
             icon: settings.audioMuted
                 ? MindClockIconKind.volumeOff
                 : MindClockIconKind.volumeOn,
@@ -310,7 +298,7 @@ class CafeGameSettingsPanel extends StatelessWidget {
           SizedBox(height: mc.space8),
           _AudioBusSliderRow(
             sliderKey: const ValueKey<String>('me-bgm-volume-slider'),
-            label: 'Nhạc nền Lo-fi (BGM)',
+            label: 'Nhạc nền',
             value: settings.bgmVolume,
             muted: settings.audioMuted,
             onChanged: (double v) => onChanged(
@@ -319,7 +307,7 @@ class CafeGameSettingsPanel extends StatelessWidget {
           ),
           _AudioBusSliderRow(
             sliderKey: const ValueKey<String>('me-sfx-volume-slider'),
-            label: 'Hiệu ứng (SFX)',
+            label: 'Tiếng động',
             value: settings.sfxVolume,
             muted: settings.audioMuted,
             onChanged: (double v) => onChanged(
@@ -328,7 +316,7 @@ class CafeGameSettingsPanel extends StatelessWidget {
           ),
           _AudioBusSliderRow(
             sliderKey: const ValueKey<String>('me-voice-volume-slider'),
-            label: 'Thoại & Nhạc hiệu NPC',
+            label: 'Giọng đọc',
             value: settings.voiceVolume,
             muted: settings.audioMuted,
             onChanged: (double v) => onChanged(

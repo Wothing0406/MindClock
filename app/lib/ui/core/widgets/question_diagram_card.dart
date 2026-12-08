@@ -238,13 +238,13 @@ class _QuestionDiagramPainter extends CustomPainter {
         _drawArrow(
             canvas, Offset(18, cy), Offset(size.width - 16, cy), axisPaint);
         _drawArrow(
-            canvas, Offset(36, size.height - 12), Offset(36, 12), axisPaint);
+            canvas, Offset(36, size.height - 12), const Offset(36, 12), axisPaint);
         _drawLabel(canvas, 'O', Offset(20, cy + 4), axisColor);
-        _drawLabel(canvas, '+A', Offset(12, 16), primaryColor);
+        _drawLabel(canvas, '+A', const Offset(12, 16), primaryColor);
         _drawLabel(canvas, '-A', Offset(12, size.height - 28), primaryColor);
         _drawLabel(canvas, 't', Offset(size.width - 22, cy + 6), axisColor);
         canvas.drawLine(
-            Offset(36, 26), Offset(size.width - 24, 26), dashedGrid);
+            const Offset(36, 26), Offset(size.width - 24, 26), dashedGrid);
         canvas.drawLine(Offset(36, size.height - 22),
             Offset(size.width - 24, size.height - 22), dashedGrid);
         final Path wave = Path();
@@ -266,7 +266,7 @@ class _QuestionDiagramPainter extends CustomPainter {
         final double base = size.height - 24;
         _drawArrow(
             canvas, Offset(28, base), Offset(size.width - 16, base), axisPaint);
-        _drawArrow(canvas, Offset(28, base), Offset(28, 14), axisPaint);
+        _drawArrow(canvas, Offset(28, base), const Offset(28, 14), axisPaint);
         final List<double> ratios = <double>[0.45, 0.78, 0.62, 0.90];
         final double slot = (size.width - 64) / ratios.length;
         for (int i = 0; i < ratios.length; i++) {

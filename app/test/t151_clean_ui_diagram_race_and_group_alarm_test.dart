@@ -285,9 +285,10 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('BẢNG ĐUA ĐIỂM SỐ & TỐC ĐỘ CÙNG KHỐI'),
+        find.textContaining('TỐC ĐỘ & KẾT QUẢ LƯỢT NÀY'),
         findsOneWidget,
       );
+      expect(find.textContaining('Minh Khoa'), findsNothing);
     },
   );
 
@@ -362,19 +363,19 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Đã đặt chuông hệ thống lúc 20:30'),
+        find.textContaining('Đã đặt chuông lúc 20:30'),
         findsOneWidget,
       );
 
-      // Check in to group table -> triggers race callback
-      final Finder checkinBtn =
-          find.byKey(const ValueKey<String>('group-checkin-table-btn'));
+      // Mở bộ đề đua nhóm -> kích hoạt callback thật
+      final Finder openRaceExamBtn =
+          find.byKey(const ValueKey<String>('group-open-race-exam-btn'));
       await tester.scrollUntilVisible(
-        checkinBtn,
+        openRaceExamBtn,
         180.0,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(checkinBtn);
+      await tester.tap(openRaceExamBtn);
       await tester.pump(const Duration(milliseconds: 80));
 
       expect(openedRaceExamCount, 1);

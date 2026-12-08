@@ -753,6 +753,56 @@ func _run_suite() -> void:
 		return
 	game.call("_close_all_modals")
 
+	# 10. T152: Phòng Học Chill (Lo-Fi BGM loop + Chill Ambiance Canvas + Reduce Motion + Real Daily Focus Minutes + Zero "Cache" jargon)
+	game.call("switch_zone", "solo-study-room")
+	state_node.call("apply_host_json", JSON.stringify({
+		"todayFocusMinutes": 135,
+		"audioMuted": false,
+		"bgmVolume": 0.65,
+		"sfxVolume": 0.80,
+		"voiceVolume": 0.85,
+		"reduceMotion": false,
+	}))
+	await get_tree().create_timer(0.1).timeout
+	var bgm_p: AudioStreamPlayer = game.get("bgm_player") as AudioStreamPlayer
+	if bgm_p == null or bgm_p.stream == null:
+		printerr("FAIL: T152 bgm_player must load real lofi_cafe_loop.wav stream in solo-study-room")
+		get_tree().quit(1)
+		return
+	var stardew_coins_lbl: Label = game.get("lbl_stardew_coins") as Label
+	if stardew_coins_lbl == null or not stardew_coins_lbl.text.contains("135p học"):
+		printerr("FAIL: T152 stardew HUD must display real todayFocusMinutes ('135p học'), got: %s" % [stardew_coins_lbl.text if stardew_coins_lbl != null else "null"])
+		get_tree().quit(1)
+		return
+	var btn_chill_bgm: Button = game.get("btn_stardew_chill_bgm") as Button
+	if btn_chill_bgm == null or btn_chill_bgm.text != "Nhạc":
+		printerr("FAIL: T152 btn_stardew_chill_bgm should show 'Nhạc' when unmuted")
+		get_tree().quit(1)
+		return
+	btn_chill_bgm.emit_signal("pressed")
+	await get_tree().process_frame
+	if not bool(state_node.get("audio_muted")) or btn_chill_bgm.text != "Im" or bgm_p.playing:
+		printerr("FAIL: T152 toggling btn_stardew_chill_bgm must mute BGM and show 'Im'")
+		get_tree().quit(1)
+		return
+	# Kiểm tra Reduce Motion đóng băng chuyển động nắng/khói trà
+	state_node.set("reduce_motion", true)
+	var chill_before: float = float(game.get("_chill_time"))
+	await get_tree().create_timer(0.12).timeout
+	var chill_after: float = float(game.get("_chill_time"))
+	if absf(chill_after - chill_before) > 0.001:
+		printerr("FAIL: T152 _chill_time must freeze when reduce_motion is true")
+		get_tree().quit(1)
+		return
+	var cache_modal_p: PanelContainer = game.get("room_cache_modal") as PanelContainer
+	if cache_modal_p != null:
+		for node_d in cache_modal_p.find_children("*", "Label", true, false):
+			var ltxt: String = (node_d as Label).text
+			if ltxt.contains("Cache") or ltxt.contains("cache"):
+				printerr("FAIL: T152 room_cache_modal leaked technical word 'Cache': %s" % ltxt)
+				get_tree().quit(1)
+				return
+
 	print("GODOT_HEADLESS_TEST_PASS coins=%d practiced=%d room=%s zone=%s hero=%s" % [
 		int(state_node.get("coins")),
 		int(state_node.get("total_practiced_in_cafe")),

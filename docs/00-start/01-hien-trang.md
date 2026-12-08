@@ -1,5 +1,22 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 08/12/2026 — T152: Phòng Học Chill Tạo Động Lực & Rà Soát Làm Sạch Toàn Bộ UI Theo Quy Tắc Mới AGENTS.md
+
+- **Phòng học Chill có động lực học thật trong Cafe Godot ([`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd), [`godot_cafe_fullscreen_host.dart`](../../app/lib/ui/features/cafe/views/godot_cafe_fullscreen_host.dart)):**
+  - Nối đồng bộ hai chiều `todayFocusMinutes`, `audioMuted`, `bgmVolume`, `sfxVolume`, `voiceVolume`, `reduceMotion` giữa Flutter `CafeGraphicsSettings` và Godot (`cafeAudioToggled`).
+  - Khởi tạo `ChillBgmPlayer` phát vòng lặp âm thanh thật đã nhập (`bgm/lofi_cafe_loop.wav` cho phòng học cá nhân & sảnh quán, `pvp_duel_loop.wav` cho phòng nhóm, `boss_focus_loop.wav` cho đấu trường), tự hạ `-10 dB` khi phát giọng đọc bài và có nút `Nhạc` / `Im` 1 chạm ngay trên thanh góc kèm số phút học thật trong ngày (`%dp học`).
+  - Vẽ lớp không gian chill `_draw_chill_study_ambiance`: vệt nắng chiều ấm, quầng đèn bàn dịu quanh ghế ngồi học, làn khói trà/cà phê bay chậm trên ly nước và vòng tập trung êm khi đang bấm giờ — tự đứng yên tĩnh ấm khi `reduce_motion = true`.
+- **Xóa 100% số liệu giả, nhãn kỹ thuật & rút gọn microcopy nút 2–4 từ ([`diagnostic_question_bank.dart`](../../app/lib/domain/services/diagnostic_question_bank.dart), [`diagnostic_practice_sheet.dart`](../../app/lib/ui/features/guest_shell/views/diagnostic_practice_sheet.dart), [`commitment_group_screen.dart`](../../app/lib/ui/features/community/views/commitment_group_screen.dart), [`cafe_hub_screen.dart`](../../app/lib/ui/features/cafe/views/cafe_hub_screen.dart), [`cafe_game_settings_panel.dart`](../../app/lib/ui/features/cafe/views/cafe_game_settings_panel.dart), [`today_screen.dart`](../../app/lib/ui/features/guest_shell/views/today_screen.dart), [`me_guest_screen.dart`](../../app/lib/ui/features/guest_shell/views/me_guest_screen.dart)):**
+  - Tăng cường `DiagnosticQuestion.cleanStudentUiText` quét lặp 4 vòng xử lý cả ngoặc lồng `((7,0 – 8,5 điểm · Bám sát...))` cùng mọi từ `Gemini`, `VNHSGE`, `MULTIPLE_CHOICE`, `Nguồn:`, `Khuôn mẫu`.
+  - Xóa hoàn toàn 4 đối thủ giả trong `DiagnosticPracticeSheet` và điểm/giây giả trong `CommitmentGroupScreen`; chỉ hiển thị số liệu thật từ `learningLedger`, `weeklyLeaderboard.entries` (khi có) và `CommitmentGroupDetail`, ẩn nút `Làm đề nhóm` khi chưa gắn callback/workspace thật.
+  - Đổi toàn bộ nhãn kỹ thuật (`FPS`, `BGM`, `SFX`, `3 bus`, `Reduce Motion`, `16:9 Ngang`, `Cache`) sang tiếng Việt đời thường, bỏ các dòng subtitle giải thích dài dòng dưới tiêu đề và rút gọn nút bấm về 2–4 từ hành động trực tiếp.
+- **Hoàn thiện đủ 4 trạng thái UI (`Đang tải`, `Rỗng`, `Lỗi/mất mạng`, `Dài/bấm liên tục`):**
+  - Tách riêng thẻ lỗi mạng `group-screen-error-card` (`Thử lại`) khỏi trạng thái chưa có nhóm trên `CommitmentGroupScreen`; bổ sung thẻ rỗng `diagnostic-empty-state-card` (`Tải lại đề`) và banner offline `diagnostic-offline-fallback-banner` (`Thử lại`) trên `DiagnosticPracticeSheet`; cắt tràn `ellipsis` cho tên dài và khóa chống bấm đúp (`_submittingAnswer`, `_schedulingAlarm`, `_npc_ask_in_flight`).
+- **Bằng chứng kiểm chứng (`08/12/2026`):**
+  - `flutter analyze --no-pub`: **`No issues found!`** · `flutter test --no-pub` (`t099`, `t102`, `t128`, `t151`, `t152`): **`22/22 passed`**.
+  - `python -u scripts/build_godot_cafe.py`: **`GODOT_HEADLESS_TEST_PASS`** + WebGL2 export `43.38 MB` · Android Kotlin `:app:testDebugUnitTest --no-daemon`: **`BUILD SUCCESSFUL`**.
+  - Xuất Product APK mới: `dist/apk/mindclock-release.apk` (`90,422,827` bytes / `86.2 MB`, SHA256 `64569C57B2CD8E11B0C6DDE042BF92ED73F87DE35C19DAE8B4E5C9A86ACBCCF8`).
+
 ## Cập nhật 08/12/2026 — T151: Xoá 100% Từ Kỹ Thuật Trên UI, Hình Minh Họa Vector, Đua Đề 12–22 Câu Đủ 3 Phần, Chuông Hẹn Giờ Học Nhóm & Đồng Bộ Pixel Art Gỗ-Kem
 
 - **Xoá 100% nhãn kỹ thuật, tên AI/model & tên chuẩn trên toàn bộ App, Game & DB Cache ([`question_generator.py`](../../services/api/app/services/question_generator.py), [`v1.py`](../../services/api/app/routes/v1.py), [`diagnostic_question_bank.dart`](../../app/lib/domain/services/diagnostic_question_bank.dart), [`diagnostic_practice_sheet.dart`](../../app/lib/ui/features/guest_shell/views/diagnostic_practice_sheet.dart), [`cafe_npc_dialogue_sheet.dart`](../../app/lib/ui/features/cafe/views/cafe_npc_dialogue_sheet.dart), [`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd)):**

@@ -267,13 +267,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text('Trang cá nhân', style: mc.screenTitleStyle),
-                    Text('Hồ sơ học sinh', style: mc.captionStyle),
-                  ],
-                ),
+                Text('Trang cá nhân', style: mc.screenTitleStyle),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -288,7 +282,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                       ),
                     MindClockButton(
                       key: const ValueKey<String>('me-open-settings-btn'),
-                      label: 'Menu & Cài đặt',
+                      label: 'Cài đặt',
                       variant: MindClockButtonVariant.secondary,
                       expand: false,
                       onPressed: () => _openMenuAndSettings(context),
@@ -487,7 +481,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                           final Widget btnTitle = MindClockButton(
                             key: const ValueKey<String>(
                                 'me-customize-title-btn'),
-                            label: 'Đổi Danh hiệu',
+                            label: 'Đổi danh hiệu',
                             icon: MindClockIconKind.sunrise,
                             onPressed: () => _openTitleAndProfileCustomizer(
                               context,
@@ -498,7 +492,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                           );
                           final Widget btnEdit = MindClockButton(
                             key: const ValueKey<String>('me-edit-profile-top'),
-                            label: 'Chỉnh sửa hồ sơ',
+                            label: 'Sửa hồ sơ',
                             icon: MindClockIconKind.edit,
                             variant: MindClockButtonVariant.secondary,
                             onPressed: widget.onEditProfileAndTimetable,
@@ -867,10 +861,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                         ),
                       ],
                     ),
-                    Text(
-                      'Kết bạn cùng khối lớp, vào nhóm giữ chuỗi dậy sớm và so tài bảng xếp hạng tuần.',
-                      style: mc.captionStyle,
-                    ),
                     SizedBox(height: mc.space12),
                     Wrap(
                       spacing: mc.space8,
@@ -880,7 +870,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                           MindClockButton(
                             key: const ValueKey<String>(
                                 'me-open-weekly-leaderboard-btn'),
-                            label: 'Bảng xếp hạng tuần',
+                            label: 'Bảng xếp hạng',
                             icon: MindClockIconKind.sunrise,
                             variant: MindClockButtonVariant.secondary,
                             expand: false,
@@ -896,7 +886,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                         MindClockButton(
                           key: const ValueKey<String>(
                               'me-open-commitment-group'),
-                          label: 'Nhóm giữ chuỗi & Pet',
+                          label: 'Nhóm giữ chuỗi',
                           icon: MindClockIconKind.shield,
                           variant: MindClockButtonVariant.secondary,
                           expand: false,
@@ -909,7 +899,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                         MindClockButton(
                           key: const ValueKey<String>(
                               'me-preview-public-profile'),
-                          label: 'Xem trang công khai',
+                          label: 'Hồ sơ công khai',
                           icon: MindClockIconKind.user,
                           variant: MindClockButtonVariant.subtle,
                           expand: false,
@@ -1059,12 +1049,12 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Text(
-                'Đã luyện tập & Học được những gì',
+                'Tiến độ rèn luyện',
                 style: mc.sectionTitleStyle.copyWith(fontSize: 19),
               ),
               MindClockButton(
                 key: const ValueKey<String>('me-open-diagnostic-btn'),
-                label: 'Rèn luyện thêm',
+                label: 'Rèn luyện',
                 icon: MindClockIconKind.book,
                 variant: MindClockButtonVariant.secondary,
                 expand: false,
@@ -1157,7 +1147,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                       alignment: WrapAlignment.spaceBetween,
                       children: <Widget>[
                         Text(
-                          '${DiagnosticQuestionBank.subjectLabelOf(topic.subjectCode)} · ${topic.topicTitleVi}',
+                          '${DiagnosticQuestionBank.subjectLabelOf(topic.subjectCode)} · ${DiagnosticQuestion.cleanStudentUiText(topic.topicTitleVi)}',
                           style: mc.bodyStrongStyle.copyWith(fontSize: 15),
                         ),
                         MindClockStatusPill(
@@ -1204,7 +1194,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      '${DiagnosticQuestionBank.subjectLabelOf(m.subjectCode)} · ${m.topicTitleVi}',
+                      '${DiagnosticQuestionBank.subjectLabelOf(m.subjectCode)} · ${DiagnosticQuestion.cleanStudentUiText(m.topicTitleVi)}',
                       style: mc.bodyStrongStyle.copyWith(fontSize: 15),
                     ),
                     const SizedBox(height: 4),
@@ -1215,7 +1205,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                     SizedBox(height: mc.space8),
                     MindClockButton(
                       key: ValueKey<String>('me-fix-mistake-${m.questionId}'),
-                      label: 'Luyện sửa lỗi này (+5 Xu)',
+                      label: 'Sửa lỗi này',
                       icon: MindClockIconKind.check,
                       expand: false,
                       onPressed: () => showDiagnosticPracticeSheet(
