@@ -35,4 +35,4 @@
 - **Test chưa chạy/giới hạn:** Kiểm chứng trực quan chuông nhóm reo đồng thời trên 2 thiết bị Android vật lý.
 - **Rủi ro còn lại:** Đồng bộ bảng điểm danh/đua đề nhóm realtime qua máy chủ cho nhiều thành viên ở mạng khác nhau có thể nối thêm WebSocket/REST event ở lát cắt kế tiếp nếu cần đồng bộ giây-theo-giây.
 - **Điểm tiếp tục chính xác:** Cài đặt `dist/apk/mindclock-release.apk` lên điện thoại Android thật để trải nghiệm luồng Luyện đề 22 câu có hình vẽ + Đua tốc độ, Chuông hẹn giờ nhóm và Cafe Pixel Art gỗ-kem mới.
-- **Git:** Nhánh `main` (commit & push `T151`).
+- **Git:** Nhánh `main` · Commit `9a4b4bf` (`9a4b4bf656bab179c6b865cb35fb1caa6232a424`, đã xác minh trên `origin/main`).
