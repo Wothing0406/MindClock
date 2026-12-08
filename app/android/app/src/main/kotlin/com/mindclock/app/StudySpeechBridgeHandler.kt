@@ -121,12 +121,25 @@ class StudySpeechBridgeHandler(
                     engine = null
                     return@post
                 }
+                val viLocale = Locale.forLanguageTag("vi-VN")
+                val langAvailable = tts.isLanguageAvailable(viLocale)
                 val voice = tts.voices?.filter {
-                    it.locale.language == "vi" && !it.isNetworkConnectionRequired &&
-                        !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
-                }?.sortedBy { it.name }?.firstOrNull()
-                if (voice == null || tts.setLanguage(Locale.forLanguageTag("vi-VN")) < 0 ||
-                    tts.setVoice(voice) != TextToSpeech.SUCCESS) {
+                    it.locale?.language == "vi" &&
+                        it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
+                }?.sortedWith(
+                    compareBy<android.speech.tts.Voice> { it.isNetworkConnectionRequired }
+                        .thenByDescending { it.locale?.country?.equals("VN", ignoreCase = true) == true }
+                        .thenBy { it.name }
+                )?.firstOrNull()
+                val setLangRes = tts.setLanguage(viLocale)
+                val voiceOk = if (voice != null) {
+                    tts.setVoice(voice) == TextToSpeech.SUCCESS ||
+                        setLangRes >= TextToSpeech.LANG_AVAILABLE
+                } else {
+                    langAvailable >= TextToSpeech.LANG_AVAILABLE &&
+                        setLangRes >= TextToSpeech.LANG_AVAILABLE
+                }
+                if (!voiceOk) {
                     fail("VI_VOICE_MISSING", "Cần cài giọng tiếng Việt ngoại tuyến trong Cài đặt chuyển văn bản thành giọng nói.")
                     tts.shutdown()
                     engine = null
@@ -181,7 +194,21 @@ class StudySpeechBridgeHandler(
 
     private fun playWav(call: MethodCall, result: MethodChannel.Result) {
         val id = call.argument<String>("id")
-        val bytes = call.argument<ByteArray>("wav")
+        val rawBytes = call.argument<ByteArray>("wav")
+        val bytes = if (rawBytes != null && rawBytes.isNotEmpty()) {
+            rawBytes
+        } else {
+            val wavBase64 = call.argument<String>("wavBase64")?.trim()
+            if (!wavBase64.isNullOrEmpty()) {
+                try {
+                    android.util.Base64.decode(wavBase64, android.util.Base64.DEFAULT)
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+            } else {
+                null
+            }
+        }
         if (!foreground || destroyed || id.isNullOrBlank() || id.length > 80 ||
             bytes == null || bytes.size !in 45..4194304 ||
             String(bytes, 0, 4, Charsets.US_ASCII) != "RIFF" ||

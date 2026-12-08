@@ -39,7 +39,7 @@ def test_provider_audio_and_no_storage_request(tmp_path):
         assert request.url.path == '/v1beta/interactions'
         payload = json.loads(request.content)
         assert payload['store'] is False
-        assert payload['model'] == 'gemini-3.8-flash-tts'
+        assert payload['model'] == settings(tmp_path).gemini_tts_model
         assert payload['response_format'] == {'type': 'audio'}
         return httpx.Response(200, json={'steps': [{'type': 'model_output', 'content': [
             {'type': 'audio', 'data': base64.b64encode(sample_wav()).decode()}]}]})

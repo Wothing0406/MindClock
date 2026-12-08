@@ -141,6 +141,40 @@ def wrap_pixel_vietsub_lines(
     return lines[:max_lines]
 
 
+def build_vietsub_segments(
+    reply_text_vi: str,
+    vietsub_lines: list[str],
+    *,
+    speech_rate: float = 1.0,
+) -> list[dict[str, Any]]:
+    """Tạo danh sách đoạn phụ đề Vietsub có mốc thời gian (`startMs`, `endMs`) khớp tốc độ nói NPC."""
+    rate = max(0.7, min(1.4, float(speech_rate or 1.0)))
+    clean_lines = [
+        re.sub(r'\s+', ' ', str(line).strip())
+        for line in (vietsub_lines or [])
+        if str(line).strip()
+    ]
+    if not clean_lines:
+        clean_lines = wrap_pixel_vietsub_lines(reply_text_vi)
+
+    segments: list[dict[str, Any]] = []
+    cursor_ms = 0
+    for idx, line_txt in enumerate(clean_lines):
+        # ~62ms/ký tự ở tốc độ 1.0, tối thiểu 900ms/đoạn để dễ đọc trên pixel modal
+        raw_dur = round((max(len(line_txt), 12) * 62.0) / rate)
+        dur_ms = max(900, min(6500, raw_dur))
+        segments.append(
+            {
+                'index': idx,
+                'textVi': line_txt,
+                'startMs': cursor_ms,
+                'endMs': cursor_ms + dur_ms,
+            }
+        )
+        cursor_ms += dur_ms
+    return segments
+
+
 def _subject_name_vi(subject_code: str) -> str:
     norm = normalize_subject_code(subject_code)
     mapping = {
@@ -309,8 +343,8 @@ class GeminiService:
             gen_cfg = dict(req_body.get('generationConfig', {}))
             if model_id.startswith('gemini-3'):
                 gen_cfg.setdefault('thinkingConfig', {'thinkingLevel': 'low'})
-                if isinstance(gen_cfg.get('maxOutputTokens'), int) and gen_cfg['maxOutputTokens'] < 900:
-                    gen_cfg['maxOutputTokens'] = 900
+                if isinstance(gen_cfg.get('maxOutputTokens'), int) and gen_cfg['maxOutputTokens'] < 1500:
+                    gen_cfg['maxOutputTokens'] = 1500
             req_body['generationConfig'] = gen_cfg
 
             is_last = idx == len(candidates) - 1
@@ -1076,7 +1110,7 @@ class GeminiService:
             'contents': [{'role': 'user', 'parts': parts}],
             'generationConfig': {
                 'temperature': 0.65,
-                'maxOutputTokens': 900,
+                'maxOutputTokens': 2048,
                 'responseMimeType': 'application/json',
             },
         }

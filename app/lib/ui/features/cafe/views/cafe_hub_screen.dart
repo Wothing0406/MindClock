@@ -6,6 +6,7 @@ import '../../../../domain/cafe/cafe_playable_roster.dart' hide CafeBossSpec;
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
+import '../../../../domain/services/study_speech_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
@@ -34,6 +35,7 @@ class CafeHubScreen extends StatelessWidget {
     this.studyViewModel,
     this.cafeNpcGateway,
     this.mediaPickerGateway,
+    this.speechGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
     this.onRequireOnlineAuth,
@@ -48,6 +50,7 @@ class CafeHubScreen extends StatelessWidget {
   final StudyFocusViewModel? studyViewModel;
   final CafeNpcGateway? cafeNpcGateway;
   final MediaPickerGateway? mediaPickerGateway;
+  final StudySpeechGateway? speechGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
   final VoidCallback? onRequireOnlineAuth;
@@ -65,6 +68,7 @@ class CafeHubScreen extends StatelessWidget {
           studyViewModel: studyViewModel,
           cafeNpcGateway: cafeNpcGateway,
           mediaPickerGateway: mediaPickerGateway,
+          speechGateway: speechGateway,
           gradeLevel: gradeLevel,
           isAuthenticated: isAuthenticated,
           onUpdateCafeSettings: onUpdateCafeSettings,
@@ -357,6 +361,7 @@ class CafeHubScreen extends StatelessWidget {
               coins: workspaceViewModel?.cafeEconomy.cafeCoins,
               npcGateway: cafeNpcGateway ?? const DebugFixtureCafeNpcGateway(),
               mediaPickerGateway: mediaPickerGateway,
+              speechGateway: speechGateway,
               gradeLevel: gradeLevel,
               isAuthenticated: isAuthenticated,
               onOpenFriendRooms: onOpenFriendRooms,

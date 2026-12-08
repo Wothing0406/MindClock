@@ -93,6 +93,7 @@ class RemoteCafeNpcGateway
     final Map<String, dynamic> body = <String, dynamic>{
       'npcId': npcId,
       'questionText': questionText.trim(),
+      'includeAudio': true,
       if (gradeLevel != null && gradeLevel.trim().isNotEmpty)
         'gradeLevel': gradeLevel.trim(),
       if (subjectCode != null && subjectCode.trim().isNotEmpty)

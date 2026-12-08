@@ -43,6 +43,8 @@ from app.services.vnhsge_dynamic_backup import (
     load_vnhsge_blueprint_index,
     lookup_vnhsge_blueprint_meta,
 )
+from app.services.vnhsge_corpus_analyzer import get_subject_corpus_insights
+from app.services.learning_profile_service import synthesize_subject_learning_profile
 
 logger = logging.getLogger(__name__)
 
@@ -166,6 +168,55 @@ def validate_qd764_short_answer(raw: str) -> tuple[bool, str]:
     if not SHORT_ANSWER_QD764_RE.fullmatch(norm):
         return False, norm
     return True, norm
+
+
+QD764_FULL_DURATION_MINUTES: dict[str, int] = {
+    'TOAN': 90,
+    'NGU_VAN': 120,
+    'VAT_LY': 50,
+    'HOA_HOC': 50,
+    'SINH_HOC': 50,
+    'TIN_HOC': 50,
+    'CONG_NGHE': 50,
+    'LICH_SU': 50,
+    'DIA_LY': 50,
+    'GDKT_PL': 50,
+    'TIENG_ANH': 50,
+}
+
+QD764_FULL_QUESTION_COUNTS: dict[str, int] = {
+    'TOAN': 22,
+    'NGU_VAN': 7,
+    'TIENG_ANH': 40,
+    'VAT_LY': 28,
+    'HOA_HOC': 28,
+    'SINH_HOC': 28,
+    'TIN_HOC': 28,
+    'CONG_NGHE': 28,
+    'LICH_SU': 28,
+    'DIA_LY': 28,
+    'GDKT_PL': 28,
+}
+
+
+def compute_qd764_exam_duration(
+    subject_code: str,
+    *,
+    question_count: int | None = None,
+) -> dict[str, int]:
+    """Tính thời lượng chuẩn QĐ 764 (`TOAN=90`, `NGU_VAN=120`, các môn khác=50) và bản rút gọn cho Bộ đề chuyển."""
+    subj = canonical_subject_code(subject_code)
+    full_minutes = int(QD764_FULL_DURATION_MINUTES.get(subj, 50))
+    full_q = int(QD764_FULL_QUESTION_COUNTS.get(subj, 28))
+    if question_count is not None and 0 < int(question_count) < full_q:
+        scaled = max(5, round(full_minutes * int(question_count) / full_q))
+    else:
+        scaled = full_minutes
+    return {
+        'examDurationMinutes': scaled,
+        'fullExamDurationMinutes': full_minutes,
+        'fullQuestionCount': full_q,
+    }
 
 
 _RANDOM_CHALLENGE_ANGLES: tuple[str, ...] = (
@@ -583,10 +634,16 @@ def select_60_40_topic_plan(
     grade: str,
     total_slots: int = 1,
     weak_topics: list[str] | None = None,
+    strong_topics: list[str] | None = None,
+    npc_asked_topics: list[str] | None = None,
+    corpus_topic_weights: dict[str, float] | None = None,
+    transition_mode: bool = False,
     rng_seed: str | None = None,
     ref_date: date | None = None,
 ) -> list[dict[str, Any]]:
-    """Phân bổ thông minh **60% kiến thức tuần học hiện tại trên lớp + 40% kiến thức cũ ôn tập ngắt quãng / hay sai** (`T137 §2`)."""
+    """Phân bổ thông minh **60% kiến thức tuần học hiện tại trên lớp + 40% kiến thức cũ ôn tập ngắt quãng / hay sai** (`T137 §2`),
+    hoặc ở chế độ Bộ đề chuyển (`transition_mode=True` khi có tín hiệu học tập):
+    **~60% lỗ hổng & chủ đề vừa hỏi NPC + ~40% ưu điểm & trọng tâm tuần học** (`T149`)."""
     base = resolve_topic_pacing_and_difficulty(
         store,
         subject=subject,
@@ -596,6 +653,8 @@ def select_60_40_topic_plan(
     current_pool: list[dict[str, Any]] = list(base.get('currentTopicsPool') or [])
     studied_pool: list[dict[str, Any]] = list(base.get('studiedTopicsPool') or [])
     weak_clean = [str(w).strip() for w in (weak_topics or []) if str(w).strip()]
+    npc_clean = [str(n).strip() for n in (npc_asked_topics or []) if str(n).strip()]
+    strong_clean = [str(s).strip() for s in (strong_topics or []) if str(s).strip()]
 
     # Bổ sung đầy đủ các chuyên đề cùng khối từ chỉ mục 17.054 mẫu VNHSGE để xoay vòng đa chương (không kẹt ở mỗi Oxyz!)
     bp_idx = load_vnhsge_blueprint_index()
@@ -614,12 +673,117 @@ def select_60_40_topic_plan(
                 }
             )
 
+    weights_map = corpus_topic_weights or {}
     rng = random.Random(rng_seed) if rng_seed is not None else random.Random()
     if len(current_pool) > 1:
         rng.shuffle(current_pool)
     if len(studied_pool) > 1:
-        rng.shuffle(studied_pool)
+        if weights_map:
+            # Ưu tiên nhẹ các chuyên đề trọng tâm theo phân bố ~17k VNHSGE nhưng vẫn giữ tính đa dạng
+            studied_pool.sort(
+                key=lambda x: float(weights_map.get(str(x.get('topicId') or ''), 0.0)) + rng.random() * 0.15,
+                reverse=True,
+            )
+        else:
+            rng.shuffle(studied_pool)
     n = max(1, int(total_slots))
+
+    use_transition_split = bool(transition_mode and (weak_clean or npc_clean))
+
+    # Khi sinh 1 bộ đề nhiều phần (n >= 2), đảm bảo mỗi phần rơi vào 1 CHƯƠNG KHÁC NHAU (không lặp 2 câu cùng Vectơ Oxyz!)
+    all_diverse_pool: list[dict[str, Any]] = []
+    seen_pool_tids: set[str] = set()
+    for item_p in (*current_pool, *studied_pool):
+        if isinstance(item_p, dict):
+            tid_p = str(item_p.get('topicId') or '').strip()
+            if tid_p and tid_p not in seen_pool_tids:
+                seen_pool_tids.add(tid_p)
+                all_diverse_pool.append(item_p)
+
+    if use_transition_split:
+        weak_npc_targets = list(dict.fromkeys([*weak_clean, *npc_clean]))
+        if n == 1:
+            slot_modes = ['WEAK_NPC_60' if rng.random() < 0.60 else 'STRENGTH_CURRENT_40']
+        else:
+            weak_cnt = max(1, int(round(n * 0.60)))
+            str_cnt = max(0, n - weak_cnt)
+            slot_modes = (['WEAK_NPC_60'] * weak_cnt) + (['STRENGTH_CURRENT_40'] * str_cnt)
+            rng.shuffle(slot_modes)
+
+        used_in_this_exam: set[str] = set()
+        plan: list[dict[str, Any]] = []
+        for idx, mode in enumerate(slot_modes):
+            if mode == 'WEAK_NPC_60':
+                chosen_tid = ''
+                chosen_title = ''
+                for cand_w in weak_npc_targets:
+                    resolved_w = resolve_topic_pacing_and_difficulty(
+                        store,
+                        subject=subject,
+                        grade=grade,
+                        topic=cand_w,
+                        force_review_studied=True,
+                        ref_date=ref_date,
+                    )
+                    if resolved_w['topic'] not in used_in_this_exam:
+                        chosen_tid = resolved_w['topic']
+                        chosen_title = resolved_w['topicTitleVi']
+                        break
+                if not chosen_tid and weak_npc_targets:
+                    cand_w = weak_npc_targets[idx % len(weak_npc_targets)]
+                    resolved_w = resolve_topic_pacing_and_difficulty(
+                        store,
+                        subject=subject,
+                        grade=grade,
+                        topic=cand_w,
+                        force_review_studied=True,
+                        ref_date=ref_date,
+                    )
+                    chosen_tid = resolved_w['topic']
+                    chosen_title = resolved_w['topicTitleVi']
+                slot_pacing = resolve_topic_pacing_and_difficulty(
+                    store,
+                    subject=subject,
+                    grade=grade,
+                    topic=chosen_tid or None,
+                    force_review_studied=True,
+                    ref_date=ref_date,
+                )
+                if chosen_title:
+                    slot_pacing['topicTitleVi'] = chosen_title
+                slot_pacing['mixBucket'] = 'TRANSITION_WEAK_NPC_60'
+                slot_pacing['difficultyBoost'] = 0.5
+                used_in_this_exam.add(str(slot_pacing['topic']))
+                plan.append(slot_pacing)
+            else:
+                picked_tid = ''
+                picked_title = ''
+                for cand_s in strong_clean:
+                    if cand_s not in used_in_this_exam:
+                        picked_tid = cand_s
+                        break
+                if not picked_tid:
+                    for cand_c in (*current_pool, *all_diverse_pool):
+                        ctid = str(cand_c.get('topicId') or '')
+                        if ctid and ctid not in used_in_this_exam:
+                            picked_tid = ctid
+                            picked_title = str(cand_c.get('titleVi') or '')
+                            break
+                slot_pacing = resolve_topic_pacing_and_difficulty(
+                    store,
+                    subject=subject,
+                    grade=grade,
+                    topic=picked_tid or base['topic'],
+                    force_review_studied=bool(picked_tid in strong_clean),
+                    ref_date=ref_date,
+                )
+                if picked_title:
+                    slot_pacing['topicTitleVi'] = picked_title
+                slot_pacing['mixBucket'] = 'TRANSITION_STRENGTH_CURRENT_40'
+                slot_pacing['difficultyBoost'] = 1.0
+                used_in_this_exam.add(str(slot_pacing['topic']))
+                plan.append(slot_pacing)
+        return plan
 
     # Nếu chỉ bốc 1 câu đơn lẻ (ví dụ mỗi đòn Boss): xác suất đúng 60% Current / 40% Review-Weak
     if n == 1:
@@ -633,18 +797,8 @@ def select_60_40_topic_plan(
         slot_modes = (['CURRENT_60'] * current_count) + (['SPACED_REVIEW_40'] * review_count)
         rng.shuffle(slot_modes)
 
-    # Khi sinh 1 bộ đề nhiều phần (n >= 2), đảm bảo mỗi phần rơi vào 1 CHƯƠNG KHÁC NHAU (không lặp 2 câu cùng Vectơ Oxyz!)
-    all_diverse_pool: list[dict[str, Any]] = []
-    seen_pool_tids: set[str] = set()
-    for item_p in (*current_pool, *studied_pool):
-        if isinstance(item_p, dict):
-            tid_p = str(item_p.get('topicId') or '').strip()
-            if tid_p and tid_p not in seen_pool_tids:
-                seen_pool_tids.add(tid_p)
-                all_diverse_pool.append(item_p)
-
-    used_in_this_exam: set[str] = set()
-    plan: list[dict[str, Any]] = []
+    used_in_this_exam = set()
+    plan = []
     for idx, mode in enumerate(slot_modes):
         if mode == 'SPACED_REVIEW_40':
             chosen_tid = ''
@@ -2034,6 +2188,9 @@ def generate_exam_or_practice_set(
     exclude_question_ids: list[str] | None = None,
     mcq_only: bool = False,
     use_60_40_mix: bool = True,
+    adaptive_mode: str = 'transition',
+    timed_exam: bool = False,
+    db: Any | None = None,
     settings: Settings | None = None,
     ref_date: date | None = None,
 ) -> dict[str, Any]:
@@ -2041,16 +2198,47 @@ def generate_exam_or_practice_set(
     - Toán / Lý / Hóa / Sinh / Tin / Công nghệ: 3 câu đại diện đủ 3 Phần (`MULTIPLE_CHOICE`, `TRUE_FALSE`, `SHORT_ANSWER`).
     - Sử / Địa / GDKT&PL / Ngữ văn: 2 câu đại diện đúng 2 Phần (`MULTIPLE_CHOICE`, `TRUE_FALSE` kèm tư liệu/bảng số liệu).
     - Tiếng Anh: 2 câu `MULTIPLE_CHOICE` chuẩn đề mới (`Leaflet Cloze` & `Dialogue/Paragraph Arrangement`).
-    - Mặc định bật Live Gemini (`prefer_live_gemini=None -> True` khi có API key), chia tỷ lệ `60% hiện tại + 40% ôn tập/hay sai`,
-      leo thang độ khó theo `player_level`/`boss_level`, và chống trùng `100%` bằng `user_question_history`.
+    - Tích hợp `vnhsge_corpus_profiles` (~17k VNHSGE) và `user_learning_profiles` (lỗi sai + ưu điểm + câu hỏi NPC)
+      để sinh **Bộ đề chuyển** (`adaptive_mode='transition'`) cùng thời lượng chuẩn QĐ 764 (`examDurationMinutes`).
     """
     cfg = settings or get_settings()
+    clean_adaptive_mode = 'standard' if str(adaptive_mode or '').strip().lower() == 'standard' else 'transition'
     use_live_gemini = (
         bool(prefer_live_gemini)
         if prefer_live_gemini is not None
         else (cfg.has_gemini_key and not cfg.gemini_mock_mode)
     )
     subj_spec = get_qd764_subject_spec(subject)
+    corpus_insights = get_subject_corpus_insights(
+        store,
+        subject_code=subj_spec['subject'],
+        grade_level=grade,
+    )
+    corpus_topic_weights: dict[str, float] = dict(corpus_insights.get('topicWeights') or {})
+    corpus_keywords: list[str] = list(corpus_insights.get('conceptKeywords') or [])
+    corpus_diff_mix: dict[str, float] = dict(corpus_insights.get('difficultyMix') or {})
+
+    eff_db = db if db is not None else getattr(store, 'db', None)
+    learning_profile: dict[str, Any] | None = None
+    profile_weak: list[str] = []
+    profile_strong: list[str] = []
+    profile_npc: list[str] = []
+    if user_id and eff_db is not None and clean_adaptive_mode == 'transition':
+        try:
+            learning_profile = synthesize_subject_learning_profile(
+                store,
+                eff_db,
+                user_id=user_id,
+                subject_code=subj_spec['subject'],
+                grade_level=grade,
+            )
+            profile_weak = list(learning_profile.get('weakTopics') or [])
+            profile_strong = list(learning_profile.get('strongTopics') or [])
+            profile_npc = list(learning_profile.get('npcTopicIds') or [])
+        except Exception:
+            learning_profile = None
+
+    merged_weak_topics = list(dict.fromkeys([*(weak_topics or []), *profile_weak]))
     base_pacing = resolve_topic_pacing_and_difficulty(
         store,
         subject=subj_spec['subject'],
@@ -2088,7 +2276,11 @@ def generate_exam_or_practice_set(
             subject=subj_spec['subject'],
             grade=grade,
             total_slots=len(target_slots),
-            weak_topics=weak_topics,
+            weak_topics=merged_weak_topics,
+            strong_topics=profile_strong,
+            npc_asked_topics=profile_npc,
+            corpus_topic_weights=corpus_topic_weights,
+            transition_mode=(clean_adaptive_mode == 'transition'),
             rng_seed=f'{user_id or "anon"}:{subj_spec["subject"]}:{uuid.uuid4().hex[:6]}',
             ref_date=ref_date,
         )
@@ -2420,6 +2612,47 @@ def generate_exam_or_practice_set(
         if (player_level > 1 or boss_level > 1)
         else base_pacing['difficultyLabelVi']
     )
+    duration_info = compute_qd764_exam_duration(
+        subj_spec['subject'],
+        question_count=question_count,
+    )
+    weak_npc_slot_count = sum(
+        1
+        for p in slot_pacings
+        if str(p.get('mixBucket') or '') in {'TRANSITION_WEAK_NPC_60', 'SPACED_REVIEW_40'}
+    )
+    strong_cur_slot_count = max(0, len(slot_pacings) - weak_npc_slot_count)
+    has_transition_boost = bool(
+        clean_adaptive_mode == 'transition'
+        and not topic
+        and (merged_weak_topics or profile_npc or profile_strong)
+    )
+    transition_exam_meta = {
+        'adaptiveMode': clean_adaptive_mode,
+        'timedExam': bool(timed_exam),
+        'examDurationMinutes': duration_info['examDurationMinutes'],
+        'fullExamDurationMinutes': duration_info['fullExamDurationMinutes'],
+        'fullQuestionCount': duration_info['fullQuestionCount'],
+        'questionCount': len(generated_items),
+        'targetDifficultyBoost': '+0.5..+1.0' if has_transition_boost else '+0.0',
+        'targetTopicsMix': {
+            'weakOrNpcCount': weak_npc_slot_count,
+            'strongOrCurrentCount': strong_cur_slot_count,
+            'weakTopicIds': merged_weak_topics[:6],
+            'npcTopicIds': profile_npc[:6],
+            'strongTopicIds': profile_strong[:6],
+        },
+        'corpusBackedCount': len(generated_items),
+        'corpusSourceMode': corpus_insights.get('sourceMode', 'blueprint_fallback'),
+        'corpusReferenceEntries': int(corpus_insights.get('totalReferenceEntries') or 17054),
+        'conceptKeywords': corpus_keywords[:6],
+        'difficultyMix': corpus_diff_mix,
+        'recommendedTransitionFocus': (
+            str(learning_profile.get('recommendedTransitionFocus') or '')
+            if learning_profile
+            else ''
+        ),
+    }
     return {
         'examYear': base_pacing['examYear'],
         'schoolWeek': base_pacing['schoolWeek'],
@@ -2451,6 +2684,9 @@ def generate_exam_or_practice_set(
             (len(q.get('negativeExampleIdsUsed') or []) for q in generated_items),
             default=0,
         ),
+        'examDurationMinutes': duration_info['examDurationMinutes'],
+        'fullExamDurationMinutes': duration_info['fullExamDurationMinutes'],
+        'transitionExamMeta': transition_exam_meta,
         'questions': generated_items,
     }
 
@@ -2722,6 +2958,10 @@ def grade_and_explain_submission(
 
     out_rev: dict[str, Any] = {
         'questionId': qid,
+        'subject': question_doc.get('subject', ''),
+        'topic': question_doc.get('topic', ''),
+        'topicId': question_doc.get('topic', ''),
+        'topicTitleVi': question_doc.get('topicTitleVi', ''),
         'questionFormat': q_fmt,
         'isCorrect': is_correct,
         'earnedPoints': earned_points,

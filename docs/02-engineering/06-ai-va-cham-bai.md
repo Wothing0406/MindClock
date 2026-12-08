@@ -33,3 +33,17 @@ Realtime audio/camera chỉ opt-in, giới hạn phiên/lượt, có nút dừng
 ## 4. Bộ đánh giá trước pilot
 
 Tập bài do người dạy chấm độc lập, đa môn/khối/ánh sáng/chữ/cách giải, có ca sai rõ, đúng nhiều cách, thiếu bước, prompt injection trong ảnh, ảnh người khác, câu không rubric. Báo `false_correct`, `false_incorrect`, `uncertain_rate`, latency p50/p95, cost/attempt, sai lệch theo nhóm. Ngưỡng release chốt **trước** khi xem kết quả; nếu chưa đạt, giảm phạm vi dạng câu/môn, trả uncertain hoặc tắt chấm ảnh. Test không lấy output Gemini tự chấm chính nó làm nhãn chuẩn. Ranked chỉ mở cho cohort câu/dạng đã đạt và khi `uncertain` void trận, không tính RP. [Quality](../03-quality/01-ke-hoach-kiem-thu.md).
+
+## 5. Chống khoanh lụi (`elapsedMs`), Đo Delta hiệu quả & Hợp đồng NPC TTS + Vietsub (`T149`)
+
+- **Quy tắc chống khoanh lụi `elapsedMs < 2500ms` (`evaluate_submission_anti_guessing`):**
+  - Client đo `elapsedMs` từng câu và `totalElapsedMs` + `blurCount` trong phiên luyện đề; gửi kèm `reasoningNote` (nếu có) tới `POST /v1/exams/grade-and-review`.
+  - Ở chế độ luyện tập tiêu chuẩn, lần chạm nhanh đầu tiên (`elapsedMs < 2500`) chỉ ghi nhận cờ audit nhẹ (`fastTapCount += 1`, `guessingAuditFlagged = true`) mà không chặn hiển thị phản hồi. Khi xuất hiện **`>= 2` lần chạm nhanh liên tiếp** (`consecutiveFastTapCount >= 2`) **hoặc** đang ở **Bộ đề chuyển bấm giờ (`timed_transition`)**, UI bật micro-checkpoint hỏi nhanh 1 bước công thức/lý do trước khi chấm.
+  - **Không quy chụp gian lận đơn phương:** Backend chỉ xuất `antiGuessingAudit` (`flaggedCount`, `fastGuessCount`, `verifiedReasoningCount`) và bỏ qua cộng mastery/bonus sửa lỗi cho các lượt bị gắn cờ khoanh lụi chưa giải thích, tuyệt đối không trừ EXP hay chuỗi đang có.
+- **Đầu ra `effectivenessDelta` (`compute_post_exam_effectiveness_delta`):**
+  - Sau khi nộp bài qua `POST /v1/exams/grade-and-review`, server trả về `summary.effectivenessDelta` gồm `preMastery`, `postMastery`, `masteryDelta`, danh sách `resolvedWeakTopics` (lỗi cũ đã vá), `reinforcedStrongTopics` (ưu điểm duy trì) và khuyến nghị Bộ đề chuyển tiếp theo.
+- **Hợp đồng NPC TTS/Voice thật & `vietsubSegments` (`speech_service.py`, `gemini_service.py`, `routes/v1.py`):**
+  - `POST /v1/cafe/npc/ask` và `/v1/cafe/npc/ask-guest` nhận `includeAudio: bool` và trả `{audioWavBase64, ttsModel, ttsVoice, ttsStatus, vietsubSegments[]}`.
+  - `NPC_TTS_VOICE_PROFILES` map 14 NPC vào tập `GEMINI_PREBUILT_VOICES` hợp lệ (`{"Kore", "Aoede", "Puck", "Charon", "Fenrir", "Zephyr", "Leda", "Orus"}`). Audio ưu tiên qua `/v1beta/interactions` và fallback sang `/v1beta/models/{gemini_tts_model}:generateContent` (`responseModalities=["AUDIO"]`); nếu `inlineData` là PCM16 thô (`audio/L16;rate=24000`), tự động đóng gói thành WAV header `RIFF` qua `pcm16_to_wav_bytes`.
+  - `build_vietsub_segments` chia câu thoại thành các phân đoạn phụ đề đồng bộ thời lượng ước tính theo `speech_rate` của từng NPC.
+  - **Bảo vệ quota & Fallback an toàn:** `/v1/cafe/npc/ask-guest` giới hạn văn bản tổng hợp TTS `<= 280` ký tự (giữ nguyên `replyTextVi` + `vietsubSegments` đầy đủ) và rate-limit theo IP. Ở Android, `godot_cafe_fullscreen_host.dart` khóa ngưỡng Binder IPC **`<= 850 KB`**: nếu WAV vượt ngưỡng, offline hoặc lỗi TTS provider, hệ thống hạ cấp an toàn về TTS cục bộ (`speak`) hoặc `ttsStatus = "fallback_text_only"` chỉ hiển thị Vietsub chữ, không làm treo NPC.

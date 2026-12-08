@@ -21,6 +21,7 @@ import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../../domain/services/cafe_realtime_dialogue_service.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../../domain/services/study_focus_bridge.dart';
+import '../../../../domain/services/study_speech_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
@@ -41,6 +42,7 @@ class CafePlayableStageCard extends StatefulWidget {
     this.workspaceViewModel,
     this.studyViewModel,
     this.mediaPickerGateway,
+    this.speechGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
     this.onInteractZone,
@@ -59,6 +61,7 @@ class CafePlayableStageCard extends StatefulWidget {
   final GuestWorkspaceViewModel? workspaceViewModel;
   final StudyFocusViewModel? studyViewModel;
   final MediaPickerGateway? mediaPickerGateway;
+  final StudySpeechGateway? speechGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
   final ValueChanged<CafeInteractionZone>? onInteractZone;
@@ -1446,6 +1449,7 @@ class _CafePlayableStageCardState extends State<CafePlayableStageCard> {
       npc: npc,
       gateway: widget.npcGateway,
       mediaPickerGateway: widget.mediaPickerGateway,
+      speechGateway: widget.speechGateway,
       gradeLevel: widget.gradeLevel,
       isAuthenticated: widget.isAuthenticated,
       reduceMotion: widget.cafeSettings.reduceMotion,

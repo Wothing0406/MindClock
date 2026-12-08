@@ -13,7 +13,7 @@
 
 ## Bản đồ nguồn chuẩn
 
-| Tiến độ EXP/level và thứ tự triển khai bạn bè/nhóm/phòng/pet: [kế hoạch hiện hành](01-product/13-tien-do-va-cong-dong-trien-khai.md). Tài liệu tái cấu trúc v2: [Quán Cafe 2D & Popup Báo thức](01-product/14-tai-cau-truc-cafe-2d-va-popup-bao-thuc.md) · [Lộ trình v2](00-start/09-lo-trinh-tai-cau-truc-v2.md).
+| Tiến độ EXP/level và thứ tự triển khai bạn bè/nhóm/phòng/pet: [kế hoạch hiện hành](01-product/13-tien-do-va-cong-dong-trien-khai.md). Tài liệu tái cấu trúc v3 (`T149`): [Tái thiết kế toàn diện THPT v3](00-start/10-tai-thiet-ke-toan-dien-thpt-v3.md) · v2: [Quán Cafe 2D & Popup Báo thức](01-product/14-tai-cau-truc-cafe-2d-va-popup-bao-thuc.md) · [Lộ trình v2](00-start/09-lo-trinh-tai-cau-truc-v2.md).
 
 | Khi làm | Nguồn hành vi/thiết kế | Contract/kỹ thuật | Test/cổng |
 | --- | --- | --- | --- |

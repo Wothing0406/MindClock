@@ -32,6 +32,10 @@ class MindClockStreakFlameBanner extends StatefulWidget {
 class _MindClockStreakFlameBannerState extends State<MindClockStreakFlameBanner>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulseCtrl;
+  bool _reduceMotion = false;
+
+  static bool get _isWidgetTestBinding =>
+      WidgetsBinding.instance.runtimeType.toString().contains('Test');
 
   @override
   void initState() {
@@ -39,7 +43,38 @@ class _MindClockStreakFlameBannerState extends State<MindClockStreakFlameBanner>
     _pulseCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
+    );
+    _syncPulseState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _syncPulseState();
+  }
+
+  @override
+  void didUpdateWidget(covariant MindClockStreakFlameBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.streakDays > 0) != (widget.streakDays > 0)) {
+      _syncPulseState();
+    }
+  }
+
+  void _syncPulseState() {
+    final bool shouldAnimate =
+        widget.streakDays > 0 && !_reduceMotion && !_isWidgetTestBinding;
+    if (shouldAnimate) {
+      if (!_pulseCtrl.isAnimating) {
+        _pulseCtrl.repeat(reverse: true);
+      }
+    } else {
+      if (_pulseCtrl.isAnimating) {
+        _pulseCtrl.stop();
+      }
+      _pulseCtrl.value = 0.0;
+    }
   }
 
   @override

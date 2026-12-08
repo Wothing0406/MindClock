@@ -1,78 +1,64 @@
-# MindClock v2 GDD — Quán Cafe Pixel 2D & Thế Giới Song Song (Boss / PvP)
+# MindClock v2/v3 GDD — Quán Cafe Pixel 2D (Godot 4.3) & Đấu Trường Boss / Solo ELO
 
-**Vai trò:** tài liệu thiết kế game cho **Unity 2D URP** tích hợp trong MindClock Android. Thay thế hoàn toàn mô hình Đấu trường tu tiên cũ. PRD tổng thể xem tại [Tái cấu trúc Cafe 2D](../01-product/14-tai-cau-truc-cafe-2d-va-popup-bao-thuc.md), cầu nối kỹ thuật xem tại [Kiến trúc Unity/WS/LiveKit](../02-engineering/14-kien-truc-unity-bridge-websocket-va-livekit.md), quy tắc PvP gốc xem tại [PvP GDD gốc](01-pvp-gdd.md).
+**Vai trò:** tài liệu thiết kế game cho **Godot 4.3 2D** (`game_godot/`) tích hợp trong MindClock Android (`Flutter + Kotlin WebView/Native Bridge`). Thay thế hoàn toàn mô hình Đấu trường tu tiên/kiếm hiệp cũ và cập nhật đồng bộ từ giai đoạn nghiên cứu Unity ban đầu sang engine thực tế **Godot 4.3**. PRD tổng thể xem tại [Tái cấu trúc Cafe 2D & Popup](../01-product/14-tai-cau-truc-cafe-2d-va-popup-bao-thuc.md), chiến lược v3 xem tại [Tái thiết kế toàn diện THPT v3](../00-start/10-tai-thiet-ke-toan-dien-thpt-v3.md), quy tắc PvP gốc xem tại [PvP GDD gốc](01-pvp-gdd.md).
 
-## 1. Thẩm mỹ & Bố cục Map 2D Pixel (Màn hình ngang)
+## 1. Thẩm mỹ sáng sủa & Bố cục Map 2D Pixel (Màn hình ngang, R3)
 
-- **Thế giới:** 2D Pixel Art top-down/isometric nhẹ (`Y-Sort` theo trục Y), tông màu quán cafe học bài ấm áp, vibe học sinh GenZ hiện đại.
-- **5 khu vực trên một bản đồ liền mạch:**
-  1. **Cửa & Quầy Barista (Minh):** nơi xuất hiện khi vào quán, menu chọn Học 1 mình / Ghép nhóm mở, quầy Order nước & Shop vật phẩm.
-  2. **Khu Bàn Solo (Yên tĩnh):** các bàn 1 chỗ ngồi cạnh cửa sổ cho phiên Học một mình.
-  3. **Khu Bàn Nhóm / Ghép Mở:** bàn 2–4 chỗ có bảng môn học, trạng thái khóa/mở và biểu tượng loa (tắt mặc định).
-  4. **Góc Chuyên Môn:** khu vực đứng của **10 NPC bộ môn THPT & ĐGNL**, có bảng tên + biểu tượng môn rõ ràng để user đi tới hỏi hoặc bấm nút gọi tới bàn.
-  5. **Cổng Thế Giới Song Song (Khôi Chuyển Sinh & Bảo Thách Thức):** lối vào Boss Raid và PvP.
+- **Thế giới sáng sủa, thân thiện (loại bỏ u tối & lobby phức tạp):** 2D Pixel Art màn hình ngang (`Y-Sort` theo trục Y) sử dụng bảng màu học tập sáng sủa và dịu mắt (*Bình minh trên trang vở* + gỗ ấm sáng, ánh đèn cửa sổ ban ngày/tối), tạo cảm giác bước vào quán cafe học bài quen thuộc của học sinh THPT GenZ.
+- **Chuyển động map & 5 khu vực liền mạch:**
+  1. **Cửa & Quầy Minh Barista:** Điểm xuất hiện đầu tiên; **Minh Barista** hỏi rõ *Học một mình* hay *Học nhóm / Đã có bàn chưa* để mở bàn solo hoặc ghép phòng mở (`#MC-XXXX`) dễ dàng; kèm quầy Order nước, Decor bàn Solo, `Khiên Chuỗi` và máy **Jukebox**.
+  2. **Khu Bàn Solo (Yên tĩnh):** Bàn 1 chỗ ngồi cạnh cửa sổ cho phiên Ngắt quãng/Chuyên sâu; hiển thị đồng hồ bàn, ly nước đã order và các vật phẩm Decor đang trang bị (`_solo_decor_group`).
+  3. **Khu Bàn Nhóm / Ghép Mở:** Bàn 2–4 chỗ có bảng môn học, trạng thái khóa/mở, danh sách thành viên thật (không tự chèn bot khi đang ở Solo) và trạng thái Mic (tắt mặc định).
+  4. **Góc Chuyên Môn:** Khu đứng của **10+ NPC bộ môn THPT & ĐGNL** với chuyển động `idle/walk/talk` sống động; học sinh di chuyển tới hỏi hoặc bấm nút gọi thẳng NPC tới bàn trong lúc học/di chuyển.
+  5. **Cổng Đấu Trường (Khôi Chuyển Sinh & Bảo Thách Thức):** Lối vào **Boss Co-op / Solo** và **PvP ELO** hậu phiên học (tuyệt đối không dùng motif tu tiên).
 
-## 2. HUD & Điều khiển trong quán
+## 2. HUD, Điều khiển & Chống xao nhãng chủ động (*Active Anti-Distraction*, R3)
 
-- **Góc trái dưới:** Joystick ảo mượt để di chuyển 8 hướng (hỗ trợ cả phím mũi tên/WASD khi test giả lập), kèm nút tương tác ngữ cảnh (hiện khi đứng gần bàn học hoặc NPC).
-- **Góc phải dưới:** Hàng nút nhanh gồm **Bảng Emoji** (vẫy tay, cố lên, đang cháy máy, buồn ngủ...), nút **Gọi NPC chuyên môn**, nút **Mic thoại nhóm** (tắt mặc định, hiện rõ trạng thái tắt/bật).
-- **Thanh trên cùng:** Đồng hồ phiên học realtime (`MM:SS`, trạng thái Ngắt quãng/Chuyên sâu), số dư `Xu Cafe` + `Vé Thử Thách`, nút **Tạm dừng / Kết thúc & Rời quán**.
-- **Góc trái trên (thu gọn được):** Khung Chat realtime của bàn/quán và nút mở nhanh **Cài đặt đồ họa/FPS**.
+- **Góc trái dưới:** **Floating Dynamic Joystick** mượt (nhận chạm/kéo linh hoạt ở góc trái dưới, hỗ trợ WASD/phím mũi tên khi chạy desktop/test) + nút tương tác ngữ cảnh khi đứng cạnh bàn hoặc NPC.
+- **Góc phải dưới:** Hàng nút nhanh gồm **Bảng Emoji** (vẫy tay, cố lên, tập trung, buồn ngủ...), nút **Gọi NPC chuyên môn**, nút **Mic thoại nhóm** (luôn **TẮT mặc định**, chỉ bật khi user chủ động chạm và có quyền `RECORD_AUDIO`).
+- **Thanh trên cùng / Thẻ Trạng Thái gọn:** Đồng hồ phiên học realtime neo theo `wall-clock` (`MM:SS`, trạng thái `Ngắt quãng` / `Chuyên sâu`), số dư `Xu Cafe` + `Vé Thử Thách` + Chuỗi ngày, nút **Tạm dừng / Nghỉ 5p / Kết thúc**.
+- **Góc trái trên:** Pill mã phòng (`Phòng #02`), khung **Chat chữ realtime** thu gọn được và nút **Cài đặt đồ họa / FPS**.
+- **Rút lui yếu tố nhiễu khi đếm giờ học:** Ngay khi học sinh bắt đầu đếm giờ phiên tập trung (`burn_clock`), `focus_room_panel`, khung chat tự do và các badge thừa tự động thu ẩn để bảo vệ sự tập trung.
+- **Nhịp kiểm tra học thật:**
+  - *Ngắt quãng (`25p` hoặc tùy chỉnh):* Khi vào quãng nghỉ hoặc bấm `Nghỉ 5p`/`Tạm dừng`, **Linh Bạn Học** tới bàn hỏi nhanh kiến thức/công thức/cách vận hành môn đang học (chặn nút `Đóng` lách kiểm tra).
+  - *Chuyên sâu:* Sau khi hoàn thành phần việc/mục tiêu, **Linh Bạn Học** kiểm tra 1 đề ngắn trước khi chốt phiên + thưởng.
+- **Cài đặt đồ họa & FPS (đồng bộ tab `Tôi` ↔ Godot):**
+  - Chất lượng: `Thấp` (giảm hiệu ứng hạt/ánh sáng) · `Trung bình` (mặc định) · `Cao` (đầy đủ ánh sáng quán và hiệu ứng skill).
+  - Tốc độ khung hình: `30 FPS` (tiết kiệm pin) · `60 FPS` (mượt mà).
+  - `Reduce Motion`: tắt rung camera (`trauma shake`) và hạt lấp lánh khi bật.
 
-## 3. Thế giới song song — Chế độ Boss Raid (Nhóm & Solo)
+## 3. Hệ thống NPC Voice TTS thật + Vietsub (`cafe_state.gd` & `cafe_main_controller.gd`)
 
-- **Đồ uống trận đấu (tùy chọn):** Trước khi khóa đội hình, mỗi người chơi được chọn tối đa **1 đồ uống/trận** đã mua bằng `Xu Cafe` (`Cold Brew Tốc Độ` +3s thời gian trả lời mỗi lượt, hoặc `Matcha Tập Trung` +10% sát thương combo); biểu tượng đồ uống hiển thị công khai trên HUD đồng đội và server tính/clamp toàn bộ chỉ số.
-- **Cách vào:** Sau khi xong phiên học qua **NPC Chuyển Sinh** hoặc vào thẳng qua **NPC Thách Thức** trong quán (tiêu tốn `Vé Thử Thách` theo quy định).
-- **Cơ chế Boss (Server-authoritative):**
-  - Mỗi Boss đại diện cho một chủ đề ôn luyện THPT/ĐGNL (ví dụ: *Boss Giải Tích*, *Boss Ngữ Pháp*, *Boss Tổ Hợp*).
-  - **Cơ chế ra đề:** Boss tung ra loạt câu hỏi theo 4 nấc **Nhận biết → Thông hiểu → Vận dụng → Vận dụng cao**, khớp đúng lớp và môn của phòng.
-  - **Co-op Nhóm (2–4 người):** Trên màn hình hiện bảng câu hỏi của lượt; mỗi thành viên chủ động chọn 1 câu phù hợp sức mình để giải. Khi **tất cả thành viên trong nhóm đều trả lời đúng** trong lượt:
-    - Trừ lượng máu lớn của Boss theo tổng độ khó câu hỏi vừa giải.
-    - Kích hoạt **Combo Skill đồng đội** (hiệu ứng pixel toàn màn hình).
-    - Nếu có người sai/hết giờ, Boss phản đòn nhẹ vào thanh khiên chung và hiện giải thích ngắn để cả nhóm rút kinh nghiệm.
-  - **Solo (1 người):** Boss tung chuỗi 3–5 câu tăng dần độ khó; người chơi giải liên tiếp đúng để tích **Combo** và tung chiêu kết liễu Boss.
+- **10+ NPC GenZ chuyên môn & 4 NPC điều phối:** `Minh Barista`, `Linh Bạn Học`, `Khôi Chuyển Sinh`, `Bảo Thách Thức` cùng `Thầy Kiên` (Toán), `Ông Hòa Hoài Cổ` (Ngữ văn), `Ms. Vy` (Tiếng Anh), `Anh Hải` (Vật lí), `Chị Trang` (Hóa học), `Anh Nam` (Sinh học), `Bác Minh` (Lịch sử), `Cô Hà` (Địa lí), `Anh Khoa IT` (Tin học), `Coach An` (ĐGNL).
+- **Kỹ thuật phát Audio & Vietsub đồng bộ (không dội 2 tiếng, không lỗi offset):**
+  - Mỗi phản hồi từ `/v1/cafe/npc/ask` hoặc `/v1/cafe/npc/ask-guest` (khi `includeAudio: true`) trả về `audioWavBase64`, `ttsVoice`, `ttsStatus` và `vietsubSegments[]`.
+  - **Loại trừ phát kép (Mutual Exclusion):** Trên Web/Desktop không có native bridge (`not has_native_http_bridge()`), Godot giải mã `audioWavBase64` qua `parse_wav_bytes_to_stream()` (duyệt chuẩn từng RIFF subchunk `"fmt "` và `"data"`, **không** hardcode offset `44` byte) để phát trên `_npc_tts_player: AudioStreamPlayer`. Trên Android APK (`has_native_http_bridge()`), Godot ủy quyền hoàn toàn qua `emit_to_host("npcSpeakVi", ...)` để `StudySpeechBridgeHandler.kt` phát sạch, không phát trùng ở Godot và không phát tiếng blip đè lên giọng TTS.
+  - **Fallback an toàn:** Khi offline, quá quota hoặc WAV vượt ngưỡng Android Binder IPC (`850 KB`), hệ thống tự chuyển sang TTS cục bộ (`speak`) hoặc hiển thị sạch `Vietsub` tiếng Việt.
 
-## 4. Thế giới song song — Chế độ PvP (Solo 1v1 & Đội)
+## 4. Đấu trường hậu phiên — Boss Co-op & Solo ELO (R4, không tu tiên)
 
-- **Loại bỏ hoàn toàn chủ đề tu tiên / kiếm hiệp.** Thiết kế theo chủ đề **Thi đấu Học Bá trực diện**: 2 bên đối đầu bằng tốc độ tư duy, sát thương chính xác và kỹ năng phản xạ.
-- **3 trụ cột chiến đấu:**
-  1. **Tốc độ trả lời:** cùng nhận 1 câu hỏi và rubric từ server; trả lời đúng càng nhanh, lực sát thương cơ bản và điểm tích nộ càng cao.
-  2. **Sát thương & Combo:** trả lời đúng liên tiếp mở khóa kỹ năng công (Đòn chuẩn, Đột phá, Combo dồn sát thương).
-  3. **Né chiêu / Khiên (Phản xạ thực):** khi đối thủ tung chiêu mạnh, người chơi có cửa sổ ngắn trả lời câu phản xạ nhanh hoặc dùng kỹ năng Khiên đã tích để né/giảm sát thương.
-- **Công bằng, Đồ uống trận đấu & Ghép trận (Bắt buộc):**
-  - Ghép cặp theo **Rank Elo, Level tài khoản, Lớp đang học (10/11/12/ĐGNL) và cùng môn thi đấu**.
-  - Hai bên luôn nhận **cùng 1 bộ câu hỏi + rubric** do backend chốt; AI không tự sửa rubric giữa trận.
-  - Được phép mang tối đa **1 đồ uống/trận/người** (kể cả PvP Ranked: `Cold Brew Tốc Độ` +3s mỗi lượt hoặc `Matcha Tập Trung` +10% sát thương combo). `Xu Cafe` mua đồ uống chỉ kiếm từ học thật (không bán tiền thật), loại đồ uống hiển thị **công khai trên HUD đối thủ** ngay đầu trận và server kiểm soát trần/tính toán 100%.
-  - Chế độ **Ranked** chỉ mở sau khi kiểm chứng đủ: ghép trận 2–4 máy thật, chấm bài server ổn định và test cân bằng sát thương/né chiêu (xem cổng ở [PvP GDD gốc](01-pvp-gdd.md)).
+- **Cổng vào & Đồ uống trận đấu:**
+  - Vào qua **Khôi Chuyển Sinh** sau khi hoàn thành phiên học hoặc trực tiếp qua **Bảo Thách Thức** trong quán (tiêu thụ `Vé Thử Thách`).
+  - Mỗi người mang tối đa **1 đồ uống/trận** mua bằng `Xu Cafe` (`Cold Brew Tốc Độ` +3s trả lời mỗi lượt, hoặc `Matcha Tập Trung` +10% sát thương combo), hiển thị **công khai trên HUD** hai phía và server tính/clamp chỉ số 100%.
+  - Mọi bất biến báo thức (`T148` — không có nút `Dừng khẩn cấp` miễn phí trên báo thức thử thách, tự tắt sau 15 phút) luôn ưu tiên cắt ngang phiên game sạch sẽ qua `pushAlarmInterrupt` khi chuông kêu.
+- **Ghép trận công bằng (`Matchmaking`):**
+  - Ghép cặp dựa trên **Rank ELO**, **Level tài khoản**, **Khối lớp (`10 / 11 / 12 / ĐGNL`)** và **cùng Môn thi đấu**. Hai bên nhận **cùng 1 bộ câu hỏi QĐ 764 + rubric** từ backend.
+- **Cơ chế Boss Co-op (2–4 người) & Boss Solo:**
+  - **Loạt câu hỏi chuẩn THPT:** Boss tung hàng loạt câu hỏi theo mức độ và chủ đề môn học (`live_boss_raid_stage.gd`, prefetch 10 câu chống trùng).
+  - **Co-op đồng đội & Combo Skill:** Mỗi thành viên chọn câu phù hợp trong lượt để giải; khi **cả đội / các thành viên cùng trả lời đúng**, trừ lượng HP lớn của Boss theo tổng độ khó và kích hoạt **Combo Skill Tổ Đội** (`2.0x` sát thương + hồi HP/tạo khiên). Nếu sai hoặc đứng trong **Vòng Đỏ AoE** đến `100%`, Boss phản đòn trừ HP đội trong trận và gãy chuỗi Combo (`= 0`), **không** trừ EXP học tập.
+- **Cơ chế Solo ELO / Đối kháng tốc độ:**
+  - **4 trụ cột rõ ràng:** (1) **Tốc độ trả lời** đúng càng nhanh sát thương cơ bản càng cao (`<= 18s` nổ `CRIT 1.5x`); (2) **Sát thương & Nạp nộ MP (`0..100`)** tung kỹ năng; (3) **Né chiêu / Khiên (`Lướt Né / Khiên Đỡ`)** trong cửa sổ cảnh báo phản đòn của đối thủ/Boss; (4) **Khóa tấn công / Phá chiêu** khi giải đúng câu phản xạ nhanh cắt nhịp tung skill của đối phương.
+  - Chế độ **Ranked ELO** chỉ mở khi đạt đủ test cân bằng, kiểm chứng 2–4 thiết bị Android thật và chống rematch spam cùng cặp.
+- **Bảng xếp hạng minh bạch, Vai trò, Danh hiệu & Thông báo:**
+  - **Bảng xếp hạng minh bạch:** Tách rõ theo **Khối + Môn**, hiển thị ELO, tỷ lệ trả lời chính xác, số lỗi sai đã vá (tuyệt đối không xếp hạng theo giờ dậy sớm).
+  - **Phân công vai trò Tổ đội:** Gắn vai trò hiển thị rõ trên HUD phòng Co-op (`Trưởng nhóm`, `Chủ công tốc độ`, `Chốt câu khó`, `Giữ nhịp khiên`).
+  - **6 Danh hiệu Học Bá:** *Tân Binh Quán Cafe*, *Thợ Săn Bình Minh*, *Chiến Thần Ngắt Quãng*, *Học Bá Chuyên Sâu*, *Cao Thủ Giải Đề*, *Huyền Thoại Học Bá*.
+  - **Thông báo trận & tiến độ:** Thông báo rõ khi mở cổng Đấu trường hậu phiên, có bạn bè mời vào bàn/tổ đội `#MC-XXXX` hoặc `#RAID-XXXX`, lên bậc ELO mới và nhận danh hiệu mới.
 
-## 5. Asset Pipeline, Gán Khung xương User Nam/Nữ & Cấu hình Đồ họa / FPS
+## 5. Asset Pipeline Godot 4.3, Nhân vật Nam/Nữ & Âm thanh
 
-- **Phân biệt User Nam / Nữ & Tùy biến nhiều người (`user_customization_catalog.json`):**
-  - Ngay từ Onboarding (và đổi lại tại tab `Tôi`), mỗi tài khoản chọn **`bodyType` (`female` — dáng váy/cardigan An Nhiên · `male` — dáng quần/hoodie Gia Huy)** + **`presetId`** (màu áo/tóc, mở khóa bằng `Xu Cafe`) + **Huy hiệu Học Bá**.
-  - Trong Unity 2D URP, mọi học sinh & NPC dùng chung **1 `AnimatorController` (`StudentAvatar.controller`)** với 4 tham số (`Speed`, `IsSitting`, `IsTalking`, `Cast`) và lật hướng bằng `SpriteRenderer.flipX`. Để đổi Nam/Nữ và trang phục cho từng user khi vào phòng (`initSession` & WebSocket `room_roster`), Unity đổi **`SpriteLibraryAsset`** (hoặc Palette Swap Material) theo `bodyType + presetId`, đảm bảo 4 người cùng bàn có hình dáng Nam/Nữ và màu sắc khác biệt mà không phải nhân bản code Animator.
-- **Sprite & TileMap:**
-  - Nhân vật (User & 14 NPC): sprite sheet/khung xương pixel `64×64` (`PPU = 32`, `Filter = Point`, `Pivot` chân `[32, 59]`) với đủ 5 clip `idle`, `walk` (8f IK), `sit`, `talk`, `cast`.
-  - Map Quán Cafe, Phòng Solo, Phòng Nhóm & Sân Boss/PvP: Unity TileMap URP 2D + `2D Light` nhẹ cho đèn quán.
-- **Cài đặt đồ họa & FPS (đặt trong tab `Tôi` và truy cập nhanh trong Unity):**
-  - **Chất lượng đồ họa:** `Thấp` (tắt đèn 2D/hạt, giảm shader) · `Trung bình` (mặc định) · `Cao` (đầy đủ ánh sáng quán và hiệu ứng skill).
-  - **Giới hạn FPS:** `30 FPS` (tiết kiệm pin máy yếu) · `60 FPS` (mượt).
-  - **Giảm chuyển động (Reduce Motion):** đồng bộ cờ từ app chính để tắt rung màn hình và hạt lấp lánh khi cần.
-
-## 6. Bộ Asset & Âm thanh MindClock v2 (Thay thế hoàn toàn dàn Tu tiên cũ)
-
-- **Chấm dứt dùng bộ Tu tiên cũ:** Thư mục `assets/game/` (`ha-nhan`, `han-boi-phap`, `tuyet-dinh`) chỉ còn giữ tạm cho bản legacy trong `pubspec.yaml` cho tới khi dọn sạch Đấu trường cũ ở `V2-01`. Toàn bộ asset mới đặt tại `assets/cafe_v2/`.
-- **Danh sách Nhân vật & Boss mới:**
-  - **Học sinh chơi được (Playable):** **An Nhiên** (nữ sinh cardigan xanh teal MindClock, tai nghe cổ), **Gia Huy** (nam sinh bomber kem-teal đeo balo). Có thể mở khóa thêm skin bằng `Xu Cafe`.
-  - **4 NPC điều phối:** **Minh Barista** (Quầy nước & Jukebox), **Linh Bạn Học** (Kiểm tra phiên học), **Khôi Chuyển Sinh** (Cổng Boss/PvP), **Bảo Thách Thức** (Trọng tài đấu ngay).
-  - **10 NPC bộ môn THPT & ĐGNL:** **Thầy Kiên** (Toán), **Ông Hòa Hoài Cổ** (Ngữ văn — ngôn ngữ ông cụ hoài cổ), **Ms. Vy** (Tiếng Anh), **Anh Hải** (Vật lí), **Chị Trang** (Hóa học), **Anh Nam** (Sinh học), **Bác Minh** (Lịch sử), **Cô Hà** (Địa lí), **Anh Khoa IT** (Tin học — anh IT ngồi cafe quanh năm với laptop), **Coach An** (ĐGNL).
-  - **Boss Học Tập (thay Boss ma/kiếm hiệp):** *Hộ Vệ Đạo Hàm* (Boss Giải Tích dạng cổ máy hologram toán học), *Kiến Trúc Sư Ngữ Pháp*, *Hạch Phản Ứng*.
-- **Bộ Đồng hồ & Huy hiệu Danh hiệu (`Profile Tab Tôi`):**
-  - **Đồng hồ MindClock:** Đồng hồ treo tường Quán Cafe, Đồng hồ Báo thức thử thách, Đồng hồ Pomodoro 25p, Đồng hồ cát Chuyên sâu.
-  - **6 Huy hiệu Danh hiệu Học Bá:** *Tân Binh Quán Cafe*, *Thợ Săn Bình Minh*, *Chiến Thần Ngắt Quãng*, *Học Bá Chuyên Sâu*, *Cao Thủ Giải Đề*, *Huyền Thoại Học Bá*.
-- **Cấu hình Chuyển động, Multimodal & Musical AI (`assets/cafe_v2/npc_ai_config.json`):**
-  - Mỗi nhân vật/NPC có bộ trạng thái hoạt ảnh chuẩn: `idle` (thở nhẹ 4 frame, ~5 FPS), `walk` (bước 4 frame + `step_l`/`step_r`, 8–10 FPS), `sit` (ngồi bàn ghi chép/uống nước), `talk_emote` (gật đầu/nháy sáng khi Voice AI nói), `cast` (tung chiêu tại Thế giới song song).
-  - Mỗi NPC có **Musical Leitmotif (`signatureChime`)** riêng (`assets/cafe_v2/audio/npc_chimes/`), **giọng TTS (`voiceProfile`)** riêng, **ngữ điệu nhân vật (`speechRegister`)**, và cấu hình **Multimodal** (nhận text + ảnh đề + audio thoại, trả lời Voice + Vietsub).
-- **Âm thanh & Jukebox trong quán:**
-  - **BGM gốc (`assets/cafe_v2/audio/`):** `lofi_cafe_loop.wav` (nhạc nền Lo-fi ấm), `boss_focus_loop.wav` (nhạc trận đấu tốc độ).
-  - **SFX & NPC Chimes:** `sfx_alarm_chime.wav`, `sfx_order_drink.wav`, `sfx_shield_save.wav`, `sfx_skill_hit.wav`, `sfx_jukebox_on.wav`, cùng nhạc hiệu chào từng NPC.
-  - **Jukebox YouTube (mua theo thời lượng bằng `Xu Cafe`):** Máy Jukebox cạnh quầy Barista mở **YouTube Official Player / IFrame** cho phép nghe nhạc theo gói `30p / 60p / Cả phiên` với cơ chế tự `ducking` khi có Voice NPC hoặc Mic nhóm.
+- **Nhân vật chơi được & Tùy biến (`An Nhiên` / `Gia Huy`):**
+  - `bodyType` (`female` — An Nhiên · `male` — Gia Huy) + `presetId` + `badgeId` đồng bộ từ tab `Tôi` vào Godot qua `initSession`, dùng `AnimatedSprite2D` + `SpriteFrames` (`idle`, `walk`, `sit`, `talk`, `cast`) và `Y-Sort`.
+- **Bộ Asset `assets/cafe_v2/` & Headless Test:**
+  - Chấm dứt hoàn toàn sử dụng bộ Tu tiên cũ trong `assets/game/`. Mọi sprite 16-bit, nhạc nền Lo-fi/Boss (`lofi_cafe_loop.wav`, `boss_focus_loop.wav`), nhạc hiệu 14 NPC (`audio/npc_chimes/`) và cấu hình nằm trong `app/assets/cafe_v2/` & `game_godot/`.
+  - Kiểm chứng tự động qua `game_godot/tests/test_cafe_headless.gd` và script xuất WebGL2 `scripts/build_godot_cafe.py`.

@@ -1,16 +1,26 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../../../data/services/method_channel_study_speech_gateway.dart';
 import '../../../../domain/models/cafe_npc_models.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../../domain/services/cafe_realtime_dialogue_service.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
+import '../../../../domain/services/study_speech_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import 'retro_typewriter_vietsub_box.dart';
+
+/// Giao diện mở rộng cho `StudySpeechGateway` hỗ trợ phát thẳng buffer WAV (`playWav`).
+abstract interface class CafeWavSpeechGateway implements StudySpeechGateway {
+  Future<void> playWav({required String id, required Uint8List wavBytes});
+}
 
 /// Mở hộp thoại hỏi đáp Gemini AI + Vietsub 2 dòng chuẩn pixel cho 1 NPC Quán Cafe.
 Future<void> showCafeNpcDialogueDialog({
@@ -18,6 +28,7 @@ Future<void> showCafeNpcDialogueDialog({
   required CafeNpcProfile npc,
   required CafeNpcGateway gateway,
   MediaPickerGateway? mediaPickerGateway,
+  StudySpeechGateway? speechGateway,
   String? gradeLevel,
   bool isAuthenticated = false,
   bool reduceMotion = false,
@@ -30,6 +41,7 @@ Future<void> showCafeNpcDialogueDialog({
         npc: npc,
         gateway: gateway,
         mediaPickerGateway: mediaPickerGateway,
+        speechGateway: speechGateway,
         gradeLevel: gradeLevel,
         isAuthenticated: isAuthenticated,
         reduceMotion: reduceMotion,
@@ -44,6 +56,7 @@ class CafeNpcDialogueDialog extends StatefulWidget {
     required this.npc,
     required this.gateway,
     this.mediaPickerGateway,
+    this.speechGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
     this.reduceMotion = false,
@@ -52,6 +65,7 @@ class CafeNpcDialogueDialog extends StatefulWidget {
   final CafeNpcProfile npc;
   final CafeNpcGateway gateway;
   final MediaPickerGateway? mediaPickerGateway;
+  final StudySpeechGateway? speechGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
   final bool reduceMotion;
@@ -61,15 +75,29 @@ class CafeNpcDialogueDialog extends StatefulWidget {
 }
 
 class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
+  static const int maxBinderWavBytes = 850 * 1024;
+  static const MethodChannel _nativeSpeechChannel =
+      MethodChannel('mindclock/study_speech');
+
   final TextEditingController _questionController = TextEditingController();
   final List<_NpcMessageEntry> _messages = <_NpcMessageEntry>[];
+  final List<Timer> _segmentTimers = <Timer>[];
   CafeNpcAskResult? _latestResult;
+  StudySpeechGateway? _effectiveSpeechGateway;
+  bool _ownsSpeechGateway = false;
+  bool _playedDirectChannelWav = false;
+  bool _voiceEnabled = true;
+  int _activeSegmentIndex = 0;
   bool _sending = false;
   bool _pickingPhoto = false;
   String? _attachedPhotoName;
   String? _attachedImageBase64;
   String? _errorText;
   late String? _selectedSubjectCode;
+
+  static bool get _isFlutterTest =>
+      const bool.fromEnvironment('FLUTTER_TEST') ||
+      (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST'));
 
   static const List<({String code, String label})> _subjectChoices =
       <({String code, String label})>[
@@ -89,6 +117,13 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
   void initState() {
     super.initState();
     _selectedSubjectCode = widget.npc.subjectCode;
+    if (widget.speechGateway != null) {
+      _effectiveSpeechGateway = widget.speechGateway;
+      _ownsSpeechGateway = false;
+    } else if (!_isFlutterTest) {
+      _effectiveSpeechGateway = MethodChannelStudySpeechGateway();
+      _ownsSpeechGateway = true;
+    }
     final List<String> dynamicIntro =
         CafeRealtimeDialogueService.instance.nextDynamicLines(
       npcId: widget.npc.npcId,
@@ -131,8 +166,119 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
 
   @override
   void dispose() {
+    _cancelSegmentTimers();
+    if (_playedDirectChannelWav) {
+      _playedDirectChannelWav = false;
+      unawaited(
+        _nativeSpeechChannel
+            .invokeMethod<void>('stop', const <String, Object>{'bridgeVersion': 1})
+            .catchError((_) {}),
+      );
+    }
+    final Future<void>? stopFuture = _effectiveSpeechGateway?.stop();
+    if (stopFuture != null) {
+      unawaited(stopFuture.catchError((_) {}));
+    }
+    if (_ownsSpeechGateway) {
+      _effectiveSpeechGateway?.dispose();
+    }
     _questionController.dispose();
     super.dispose();
+  }
+
+  void _cancelSegmentTimers() {
+    for (final Timer timer in _segmentTimers) {
+      timer.cancel();
+    }
+    _segmentTimers.clear();
+  }
+
+  void _scheduleVietsubSegments(CafeNpcAskResult res) {
+    _cancelSegmentTimers();
+    _activeSegmentIndex = 0;
+    final List<VietsubSegment> segs = res.vietsubSegments;
+    if (segs.length <= 1 || widget.reduceMotion) return;
+    for (int i = 1; i < segs.length; i++) {
+      final int delayMs = segs[i].startMs.clamp(50, 20000);
+      _segmentTimers.add(
+        Timer(Duration(milliseconds: delayMs), () {
+          if (!mounted) return;
+          setState(() {
+            _activeSegmentIndex = i;
+          });
+        }),
+      );
+    }
+  }
+
+  Future<void> _stopCurrentVoice() async {
+    if (_playedDirectChannelWav) {
+      _playedDirectChannelWav = false;
+      try {
+        await _nativeSpeechChannel.invokeMethod<void>(
+          'stop',
+          const <String, Object>{'bridgeVersion': 1},
+        );
+      } catch (_) {}
+    }
+    try {
+      await _effectiveSpeechGateway?.stop();
+    } catch (_) {}
+  }
+
+  Future<void> _playNpcReplyVoice(CafeNpcAskResult res) async {
+    if (!_voiceEnabled || !mounted) return;
+    final String replyText = res.replyTextVi.trim();
+    if (replyText.isEmpty) return;
+    final String uttId =
+        'cafe_npc_${widget.npc.npcId}_${DateTime.now().millisecondsSinceEpoch}';
+    final String wavB64 = (res.audioWavBase64 ?? '').trim();
+    Uint8List? wavBytes;
+    if (wavB64.isNotEmpty) {
+      try {
+        final Uint8List decoded = base64Decode(wavB64);
+        if (decoded.isNotEmpty &&
+            decoded.lengthInBytes <= maxBinderWavBytes) {
+          wavBytes = decoded;
+        }
+      } catch (_) {
+        wavBytes = null;
+      }
+    }
+
+    if (wavBytes != null) {
+      final StudySpeechGateway? gw = _effectiveSpeechGateway;
+      if (gw is CafeWavSpeechGateway) {
+        try {
+          await gw.playWav(id: uttId, wavBytes: wavBytes);
+          return;
+        } catch (_) {}
+      }
+      if (widget.speechGateway == null && !_isFlutterTest) {
+        try {
+          _playedDirectChannelWav = true;
+          await _nativeSpeechChannel.invokeMethod<void>(
+            'playWav',
+            <String, dynamic>{
+              'bridgeVersion': 1,
+              'id': uttId,
+              'wav': wavBytes,
+            },
+          );
+          return;
+        } catch (_) {
+          _playedDirectChannelWav = false;
+        }
+      }
+    }
+
+    final StudySpeechGateway? gw = _effectiveSpeechGateway;
+    if (gw == null) return;
+    try {
+      await gw.speak(id: uttId, text: replyText);
+    } catch (_) {
+      // Bỏ qua lỗi missing plugin / TTS offline để hộp thoại luôn ổn định.
+    }
   }
 
   Future<void> _pickQuestionPhoto() async {
@@ -243,12 +389,16 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
         _attachedPhotoName = null;
         _attachedImageBase64 = null;
         _latestResult = res;
+        _scheduleVietsubSegments(res);
         _messages.add(_NpcMessageEntry(
           role: 'npc',
           text: res.replyTextVi,
           isFallback: res.isFallback,
         ));
       });
+      if (_voiceEnabled) {
+        unawaited(_playNpcReplyVoice(res));
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -336,9 +486,39 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                                   : 'Hỏi bài',
                               accentWarm: active.isFallback,
                             ),
+                            if ((active.ttsVoice ?? '').isNotEmpty ||
+                                active.ttsStatus == 'ok')
+                              MindClockStatusPill(
+                                key: const ValueKey<String>(
+                                  'cafe-npc-tts-badge',
+                                ),
+                                label: active.ttsStatus == 'ok'
+                                    ? 'Giọng AI · ${active.ttsVoice ?? widget.npc.voiceProfile.timbre}'
+                                    : 'Chữ · ${active.ttsVoice ?? "TTS"}',
+                                accentWarm: active.ttsStatus != 'ok',
+                              ),
                           ],
                         ),
                       ],
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey<String>('cafe-npc-voice-toggle'),
+                    tooltip: _voiceEnabled ? 'Tắt giọng NPC' : 'Bật giọng NPC',
+                    onPressed: () {
+                      setState(() {
+                        _voiceEnabled = !_voiceEnabled;
+                      });
+                      if (!_voiceEnabled) {
+                        unawaited(_stopCurrentVoice());
+                      }
+                    },
+                    icon: Icon(
+                      _voiceEnabled
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                      color: _voiceEnabled ? mc.primary : mc.inkMuted,
+                      size: 20,
                     ),
                   ),
                   IconButton(
@@ -367,11 +547,30 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                         badgeText: active.signatureChime.isNotEmpty
                             ? 'Chime: ${widget.npc.signatureMotif}'
                             : null,
-                        lines: active.vietsubLines.take(2).toList(),
+                        lines: active.vietsubLines.isNotEmpty
+                            ? active.vietsubLines.take(2).toList()
+                            : active.vietsubSegments
+                                .map((VietsubSegment s) => s.textVi)
+                                .take(2)
+                                .toList(),
                         reduceMotion: widget.reduceMotion,
                         borderColor: mc.sunrise,
                         speakerColor: mc.sunrise,
                       ),
+                      if (active.vietsubSegments.isNotEmpty) ...<Widget>[
+                        SizedBox(height: mc.space4),
+                        Text(
+                          'Vietsub ${_activeSegmentIndex.clamp(0, active.vietsubSegments.length - 1) + 1}/${active.vietsubSegments.length}: '
+                          '${active.vietsubSegments[_activeSegmentIndex.clamp(0, active.vietsubSegments.length - 1)].textVi}',
+                          key: const ValueKey<String>(
+                            'cafe-npc-vietsub-segment-active',
+                          ),
+                          style: mc.captionStyle.copyWith(
+                            color: mc.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                       SizedBox(height: mc.space8),
                       if (widget.npc.speechRegister.isNotEmpty) ...<Widget>[
                         Container(

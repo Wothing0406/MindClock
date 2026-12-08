@@ -18,10 +18,10 @@
   "formatType": "short_answer",
   "stem": "Giải 2x + 4 = 10.",
   "reasoningPromptVi": "Viết một bước biến đổi bạn đã làm.",
-  "answerSpec": {"canonicalValue": "3", "acceptedVariants": ["x=3"]},
-  "rubric": {"requiredCheckpoints": ["trừ 4 hai vế", "chia 2 hai vế"]},
+  "answerSpec": { "canonicalValue": "3", "acceptedVariants": ["x=3"] },
+  "rubric": { "requiredCheckpoints": ["trừ 4 hai vế", "chia 2 hai vế"] },
   "modeEligibility": ["practice", "alarm"],
-  "source": {"kind": "team_authored", "licenseScope": "team_owned"},
+  "source": { "kind": "team_authored", "licenseScope": "team_owned" },
   "status": "draft"
 }
 ```
@@ -77,11 +77,16 @@ Hai người (biên tập/reviewer) độc lập kiểm stem, đáp án, giải 
   - Phần III (`SHORT_ANSWER`) trên [`diagnostic_practice_sheet.dart`](../../app/lib/ui/features/guest_shell/views/diagnostic_practice_sheet.dart) tích hợp nút **Chụp ảnh bài giải viết tay (AI Vision chấm)** song song với ô nhập bàn phím; `grade_handwritten_solution_with_vision` đọc chữ viết tay trên RAM qua Gemini Vision, trích đáp số cuối cùng + chẩn đoán bước nhầm và **không lưu/log ảnh gốc** đúng quy tắc `AGENTS.md §3`.
   - Mọi câu đã phát cho người dùng được lưu chữ ký `exactHash` (`SHA-256`), `skeletonHash` (ẩn tham số số học) và vector `embedding64` chuẩn hóa L2 vào collection `user_question_history` (`allow read, write: if false;` trên [`firestore.rules`](../../firestore.rules)), loại bỏ `100%` câu trùng hoặc tương tự ngữ nghĩa (`cosine >= 0.92`).
 
-## 8. Cầu nối HTTP Native Miễn Nhiễm CORS, Sinh Đề Song Song & Kho Backup Động Từ `17.054` Khuôn Mẫu `VNHSGE` (`T140`)
+## 8. Pipeline phân tích ~17k VNHSGE, Hồ sơ Lỗi sai/Ưu điểm & Bộ đề chuyển (`T149`)
 
-- **Cầu nối HTTP Native Android & Sinh đề song song ([`GodotCafePlatformView.kt`](../../app/android/app/src/main/kotlin/com/mindclock/app/GodotCafePlatformView.kt), [`config.py`](../../services/api/app/config.py), [`v1.py`](../../services/api/app/routes/v1.py), [`question_generator.py`](../../services/api/app/services/question_generator.py)):**
-  - Trên Android WebView (`https://cafe.mindclock.local`), phương thức `@JavascriptInterface postBackendJson` thực thi HTTP POST trực tiếp qua `HttpURLConnection` của hệ điều hành Android (bỏ qua hoàn toàn chặn preflight CORS `HTTP 400` của WebView và tự động cấp phiên JWT học tập dự phòng khi máy chủ trả `401`).
-  - Backend bổ sung `/v1/cafe/npc/ask-guest`, `/v1/exams/generate-practice` và chạy song song (`ThreadPoolExecutor`) các lượt gọi `gemini-flash-lite-latest` / `gemini-3.5-flash-lite` / `gemini-3-flash-preview`, kèm trộn thứ tự phương án đúng `A/B/C/D` và xoay vòng đều các chương trong cùng một đề.
-- **Chỉ mục Khuôn mẫu `VNHSGE` (`17.054` mục / 9 môn) + Bộ giải tham số động ([`vnhsge_blueprint_index.json`](../../services/api/app/data/vnhsge_blueprint_index.json), [`vnhsge_dynamic_backup.py`](../../services/api/app/services/vnhsge_dynamic_backup.py), [`diagnostic_question_bank.dart`](../../app/lib/domain/services/diagnostic_question_bank.dart)):**
-  - Trích xuất chỉ mục cấu trúc không nguyên văn (`neverServeVerbatim = true`, `0%` chép đề/đáp án gốc có bản quyền) từ `406` file JSON (`17.054` mục) kết hợp bộ giải toán học tham số động đa chương (`Nguyên hàm – Tích phân`, `Khảo sát hàm số & Cực trị`, `Xác suất Bayes`, `Thống kê ghép nhóm`, `Mũ – Lôgarit`, `Hàm bậc hai`, `Oxyz`, `Nhiệt/Khí`, `Ester`, `Đảo ngữ`...).
-  - Mọi màn luyện đề trên Flutter ([`diagnostic_practice_sheet.dart`](../../app/lib/ui/features/guest_shell/views/diagnostic_practice_sheet.dart)) và Godot ([`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd)) đều hiển thị rõ nhãn **`Nguồn: Gemini AI Thời Gian Thực (...)`** hoặc **`Nguồn: Kho Backup Khuôn Mẫu VNHSGE (...)`** cùng nút **`Sinh Đề Mới`**.
+- **Runtime Corpus Analyzer tự chứa (`services/api/app/services/vnhsge_corpus_analyzer.py`):**
+  - Đóng gói hoàn toàn trong `services/api/app/` (không import `scripts/ingest_vnhsge.py` để chạy sạch trong Docker container).
+  - Khi thư mục raw `data/research/raw/vnhsge/Dataset/VNHSGE-V/JSON format` tồn tại cục bộ, chỉ đọc metadata cấu trúc (môn, khối, độ dài `stem`/`explanation`, `hasDiagramInSource`, phân bậc `THONG_HIEU`/`VAN_DUNG`/`VAN_DUNG_CAO` và từ khóa khái niệm `conceptKeywords`). **Tuyệt đối không** lưu hoặc trả nguyên văn `Question`, `Choice`, `Explanation` (`neverServeVerbatim = True`, tuân thủ `local_research_only` trong [`data/sources/registry.json`](../../data/sources/registry.json)).
+  - Khi môi trường deploy/CI không có raw corpus trên đĩa, tự động dùng fallback tất định từ `services/api/app/data/vnhsge_blueprint_index.json` và [`data/research/research-manifest.json`](../../data/research/research-manifest.json) (`17.054` mục / `406` file). Lưu profile tại `vnhsge_corpus_profiles/latest` và mở qua `GET /v1/exams/corpus-insights?subject=...&grade=...`.
+- **Hồ sơ Lỗi sai & Ưu điểm từng môn (`services/api/app/services/learning_profile_service.py`):**
+  - Tổng hợp liên tục 3 nguồn: `SubjectMemory`/`TopicProgress`, kết quả luyện đề (`record_practice_outcome_signal`) và lịch sử hỏi NPC chuyên môn tại Quán Cafe (`/v1/cafe/npc/ask` → `record_npc_question_signal`).
+  - Lưu bền trong `user_learning_profiles` với khóa bắt buộc `doc_id = f"{user_id}_{subject_code}"` (sử dụng UUID nội bộ `User.id` 36 ký tự để đảm bảo tổng chiều dài dưới ngưỡng `String(96)` của `EvolvingFirestoreDoc.id`), cung cấp endpoint `GET /v1/learning/subject-profile?subject=...&grade=...` trả về `weakTopics`, `strongTopics`, `npcAskedTopics`, `masteryPercent` và `recommendedTargetTier`.
+- **Tái cấu trúc Luyện đề thành "Bộ đề chuyển" trên mẫu sẵn có (`DiagnosticPracticeSheet` + `/v1/exams/*`):**
+  - Giữ nguyên contract cũ của `POST /v1/exams/generate` và `POST /v1/exams/generate-practice`, đồng thời hỗ trợ `adaptiveMode = "transition" | "standard"` và `timedExam: bool`.
+  - `select_60_40_topic_plan` và trình sinh đề kết hợp `vnhsge_corpus_profiles` + `user_learning_profiles`: **~60%** câu tập trung vào `weakTopics` + `npcAskedTopics` (vá lỗi sai & kiến thức vừa hỏi NPC), **~40%** câu từ `strongTopics` + tuần học hiện tại để giữ ưu điểm và nâng tầm `+0,5–1,0` điểm.
+  - **Thời lượng chuẩn QĐ 764 (`transitionExamMeta`):** `TOAN = 90` phút, `NGU_VAN = 120` phút, các môn thi trắc nghiệm còn lại = `50` phút (`fullExamDurationMinutes`); đề chuyển rút gọn tính `examDurationMinutes = max(5, round(fullExamDurationMinutes * questionCount / fullQuestionCount))`. Khi `adaptiveMode == "transition"` và `timedExam == True`, API đặt `includeSolutionForPractice = False` khi phát đề, chỉ mở đáp án, lời giải và `effectivenessDelta` khi nộp qua `POST /v1/exams/grade-and-review`.

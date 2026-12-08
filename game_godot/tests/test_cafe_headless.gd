@@ -586,6 +586,136 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
+	# 8. T149 M3: Kiểm tra parse_wav_bytes_to_stream (RIFF subchunk JUNK/LIST + PCM16/PCM8 + invalid -> null)
+	var sample_pcm16 := PackedByteArray([0x00, 0x00, 0x10, 0x20, 0xF0, 0xDF, 0x01, 0x02])
+	var wav_junk: PackedByteArray = _build_test_wav_with_junk(24000, 1, 16, sample_pcm16)
+	var parsed_stream = state_node.call("parse_wav_bytes_to_stream", wav_junk)
+	if not (parsed_stream is AudioStreamWAV):
+		printerr("FAIL: T149 parse_wav_bytes_to_stream failed on valid PCM16 WAV with JUNK subchunk")
+		get_tree().quit(1)
+		return
+	var wav_st: AudioStreamWAV = parsed_stream as AudioStreamWAV
+	if wav_st.mix_rate != 24000 or wav_st.format != AudioStreamWAV.FORMAT_16_BITS or wav_st.stereo or wav_st.data != sample_pcm16:
+		printerr("FAIL: T149 parsed AudioStreamWAV metadata/data mismatch: mix=%d fmt=%d len=%d" % [wav_st.mix_rate, wav_st.format, wav_st.data.size()])
+		get_tree().quit(1)
+		return
+
+	var sample_pcm8 := PackedByteArray([0x80, 0x90, 0xA0, 0x70])
+	var wav_8bit_stereo: PackedByteArray = _build_test_wav_with_junk(16000, 2, 8, sample_pcm8)
+	var parsed_8 = state_node.call("parse_wav_bytes_to_stream", wav_8bit_stereo)
+	if not (parsed_8 is AudioStreamWAV) or (parsed_8 as AudioStreamWAV).format != AudioStreamWAV.FORMAT_8_BITS or not (parsed_8 as AudioStreamWAV).stereo or (parsed_8 as AudioStreamWAV).mix_rate != 16000:
+		printerr("FAIL: T149 parse_wav_bytes_to_stream failed on 8-bit stereo WAV")
+		get_tree().quit(1)
+		return
+
+	if state_node.call("parse_wav_bytes_to_stream", PackedByteArray()) != null or state_node.call("parse_wav_bytes_to_stream", "NOT_RIFF_GARBAGE".to_utf8_buffer()) != null:
+		printerr("FAIL: T149 parse_wav_bytes_to_stream must return null for invalid/corrupted bytes")
+		get_tree().quit(1)
+		return
+	var truncated_wav: PackedByteArray = wav_junk.slice(0, wav_junk.size() - 3)
+	if state_node.call("parse_wav_bytes_to_stream", truncated_wav) != null:
+		printerr("FAIL: T149 parse_wav_bytes_to_stream must return null for truncated WAV subchunk")
+		get_tree().quit(1)
+		return
+
+	# 8b. T149 M3: Kiểm tra loại trừ phát kép (Mutual Exclusion) giữa Web/Desktop (_npc_tts_player) và Android Bridge (npcSpeakVi)
+	var wav_b64_ok: String = Marshalls.raw_to_base64(wav_junk)
+	state_node.set("_native_http_bridge_override", false)
+	state_node.set("voice_tts_enabled", true)
+	state_node.set("last_host_event_name", "")
+	var played_local: bool = bool(state_node.call("speak_npc_line", "Chào em, cùng giải nhanh câu Oxyz nhé!", wav_b64_ok, {"voice": "Aoede"}, []))
+	var local_player: AudioStreamPlayer = state_node.get("_npc_tts_player") as AudioStreamPlayer
+	if not played_local or local_player == null or local_player.stream == null or str(state_node.get("last_host_event_name")) == "npcSpeakVi":
+		printerr("FAIL: T149 Web/Desktop speak_npc_line must play via _npc_tts_player without emitting npcSpeakVi")
+		get_tree().quit(1)
+		return
+
+	state_node.set("_native_http_bridge_override", true)
+	state_node.set("last_host_event_name", "")
+	state_node.set("last_host_event_data", {})
+	var delegated_bridge: bool = bool(state_node.call("speak_npc_line", "Câu này nhớ công thức nguyên hàm nha!", wav_b64_ok, {"voice": "Kore"}, [{"index": 0, "textVi": "Câu này nhớ công thức nguyên hàm nha!", "startMs": 0, "endMs": 1400}]))
+	var host_evt: Dictionary = state_node.get("last_host_event_data") as Dictionary
+	if not delegated_bridge or str(state_node.get("last_host_event_name")) != "npcSpeakVi" or str(host_evt.get("wavBase64", "")) != wav_b64_ok or local_player.playing:
+		printerr("FAIL: T149 Native bridge speak_npc_line must delegate exclusively via npcSpeakVi without playing _npc_tts_player")
+		get_tree().quit(1)
+		return
+	state_node.set("_native_http_bridge_override", null)
+	state_node.call("stop_npc_voice")
+
+	# 8c. T149 M3: Kiểm tra _on_npc_http_completed với audioWavBase64 + vietsubSegments và fallback audioWavBase64: null
+	game.call("switch_zone", "cafe-main")
+	await get_tree().process_frame
+	var cafe_npcs: Array = game.get("spawned_npcs") as Array
+	var vy_for_tts: Node2D = null
+	for n in cafe_npcs:
+		if str(n.get("npc_slug")) == "ms-vy-anh":
+			vy_for_tts = n
+			break
+	if vy_for_tts != null:
+		game.call("_interact_with_npc", vy_for_tts)
+	var http_payload_ok := JSON.stringify({
+		"npcId": "ms-vy-anh",
+		"npcName": "Ms Vy Anh",
+		"replyTextVi": "Nhớ đảo trợ động từ had lên trước chủ ngữ với Hardly nhé.",
+		"followUpHintVi": "Thử tự đặt 1 câu đảo ngữ ngay nào!",
+		"audioWavBase64": wav_b64_ok,
+		"ttsModel": "gemini-2.5-flash-preview-tts",
+		"ttsVoice": "Aoede",
+		"ttsStatus": "ok",
+		"voiceProfile": {"voice": "Aoede", "rate": 1.0},
+		"vietsubSegments": [
+			{"index": 0, "textVi": "Nhớ đảo trợ động từ had lên trước chủ ngữ", "startMs": 0, "endMs": 1800},
+			{"index": 1, "textVi": "với Hardly nhé.", "startMs": 1800, "endMs": 2900},
+		],
+	})
+	game.call("_on_npc_http_completed", 0, 200, PackedStringArray(), http_payload_ok.to_utf8_buffer())
+	var voice_status_lbl: Label = game.get("lbl_npc_voice_status") as Label
+	if not bool(game.get("_has_active_tts_audio")) or voice_status_lbl == null or not voice_status_lbl.text.contains("Aoede"):
+		printerr("FAIL: T149 _on_npc_http_completed with audioWavBase64 did not activate TTS + voice status label")
+		get_tree().quit(1)
+		return
+	if (game.get("_vietsub_timeline") as Array).size() < 2:
+		printerr("FAIL: T149 _on_npc_http_completed did not build vietsubSegments timeline")
+		get_tree().quit(1)
+		return
+	var blip_pl: AudioStreamPlayer = game.get("sfx_blip_player") as AudioStreamPlayer
+	if blip_pl != null:
+		blip_pl.stop()
+	game.call("_tick_vietsub_typewriter", 0.5)
+	if blip_pl != null and blip_pl.playing:
+		printerr("FAIL: T149 blip_mentor_f.wav must be suppressed while active TTS audio is playing")
+		get_tree().quit(1)
+		return
+	game.call("reveal_full_vietsub")
+	if not speech_lbl.text.contains("Hardly"):
+		printerr("FAIL: T149 Vietsub speech label missing reply text after audio response")
+		get_tree().quit(1)
+		return
+
+	# Fallback text-only khi audioWavBase64 là null
+	var http_payload_fb := JSON.stringify({
+		"npcId": "ms-vy-anh",
+		"npcName": "Ms Vy Anh",
+		"replyTextVi": "Mạng TTS đang bận, đọc nhanh bản chữ Vietsub này nha em!",
+		"audioWavBase64": null,
+		"ttsModel": null,
+		"ttsVoice": "Aoede",
+		"ttsStatus": "fallback_text_only",
+		"vietsubSegments": [
+			{"index": 0, "textVi": "Mạng TTS đang bận, đọc nhanh bản chữ Vietsub này nha em!", "startMs": 0, "endMs": 2200},
+		],
+	})
+	game.call("_on_npc_http_completed", 0, 200, PackedStringArray(), http_payload_fb.to_utf8_buffer())
+	if bool(game.get("_has_active_tts_audio")) or bool(state_node.get("npc_tts_active")):
+		printerr("FAIL: T149 fallback_text_only with audioWavBase64: null must deactivate active TTS audio")
+		get_tree().quit(1)
+		return
+	if not speech_lbl.text.contains("Vietsub") or voice_status_lbl == null or not voice_status_lbl.text.contains("fallback_text_only"):
+		printerr("FAIL: T149 fallback_text_only did not degrade cleanly to Vietsub text fallback")
+		get_tree().quit(1)
+		return
+	game.call("_close_all_modals")
+
 	print("GODOT_HEADLESS_TEST_PASS coins=%d practiced=%d room=%s zone=%s hero=%s" % [
 		int(state_node.get("coins")),
 		int(state_node.get("total_practiced_in_cafe")),
@@ -594,3 +724,46 @@ func _run_suite() -> void:
 		str(state_node.get("hero_id")),
 	])
 	get_tree().quit(0)
+
+
+func _u16_le(v: int) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(2)
+	b.encode_u16(0, v)
+	return b
+
+
+func _u32_le(v: int) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(4)
+	b.encode_u32(0, v)
+	return b
+
+
+func _build_test_wav_with_junk(sample_rate: int, channels: int, bits_per_sample: int, pcm_bytes: PackedByteArray) -> PackedByteArray:
+	var block_align: int = channels * int(bits_per_sample / 8)
+	var byte_rate: int = sample_rate * block_align
+	var junk_payload := PackedByteArray([0x4D, 0x43, 0x4B, 0x31, 0x32]) # 5 bytes (odd) -> tests word alignment padding
+	var body := PackedByteArray()
+	body.append_array("WAVE".to_ascii_buffer())
+	body.append_array("fmt ".to_ascii_buffer())
+	body.append_array(_u32_le(16))
+	body.append_array(_u16_le(1))
+	body.append_array(_u16_le(channels))
+	body.append_array(_u32_le(sample_rate))
+	body.append_array(_u32_le(byte_rate))
+	body.append_array(_u16_le(block_align))
+	body.append_array(_u16_le(bits_per_sample))
+	body.append_array("JUNK".to_ascii_buffer())
+	body.append_array(_u32_le(junk_payload.size()))
+	body.append_array(junk_payload)
+	body.append(0)
+	body.append_array("data".to_ascii_buffer())
+	body.append_array(_u32_le(pcm_bytes.size()))
+	body.append_array(pcm_bytes)
+
+	var out := PackedByteArray()
+	out.append_array("RIFF".to_ascii_buffer())
+	out.append_array(_u32_le(body.size()))
+	out.append_array(body)
+	return out

@@ -461,6 +461,10 @@ class ExamGenerateRequest(ApiModel):
         default_factory=list, alias='excludeQuestionIds', max_length=120
     )
     mcq_only: bool = Field(default=False, alias='mcqOnly')
+    adaptive_mode: str = Field(
+        default='transition', alias='adaptiveMode', pattern=r'^(transition|standard)$'
+    )
+    timed_exam: bool = Field(default=False, alias='timedExam')
     include_solution_for_practice: bool = Field(
         default=False, alias='includeSolutionForPractice'
     )
@@ -502,11 +506,15 @@ class ExamQuestionSubmissionItem(ApiModel):
     handwritten_mime_type: str = Field(
         default='image/jpeg', alias='handwrittenMimeType', max_length=48
     )
+    elapsed_ms: int | None = Field(default=None, alias='elapsedMs', ge=0, le=3_600_000)
+    reasoning_note: str | None = Field(default=None, alias='reasoningNote', max_length=400)
 
 
 class ExamGradeSheetRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     submissions: list[ExamQuestionSubmissionItem] = Field(min_length=1, max_length=40)
+    blur_count: int | None = Field(default=None, alias='blurCount', ge=0, le=500)
+    total_elapsed_ms: int | None = Field(default=None, alias='totalElapsedMs', ge=0, le=18_000_000)
 
 
 class RaidRoomCreateRequest(ApiModel):

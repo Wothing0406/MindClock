@@ -129,6 +129,29 @@ class CafeNpcTurn {
       };
 }
 
+class VietsubSegment {
+  const VietsubSegment({
+    required this.index,
+    required this.textVi,
+    required this.startMs,
+    required this.endMs,
+  });
+
+  final int index;
+  final String textVi;
+  final int startMs;
+  final int endMs;
+
+  factory VietsubSegment.fromJson(Map<String, dynamic> json) {
+    return VietsubSegment(
+      index: (json['index'] as num?)?.toInt() ?? 0,
+      textVi: (json['textVi'] as String?) ?? '',
+      startMs: (json['startMs'] as num?)?.toInt() ?? 0,
+      endMs: (json['endMs'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 class CafeNpcAskResult {
   const CafeNpcAskResult({
     required this.npcId,
@@ -144,6 +167,11 @@ class CafeNpcAskResult {
     this.contextState = 'default',
     this.voiceProfile = const CafeNpcVoiceProfile(),
     this.signatureChime = '',
+    this.audioWavBase64,
+    this.ttsModel,
+    this.ttsVoice,
+    this.ttsStatus = 'fallback_text_only',
+    this.vietsubSegments = const <VietsubSegment>[],
     this.modelVersion = 'gemini-fallback',
     this.isFallback = false,
   });
@@ -161,6 +189,11 @@ class CafeNpcAskResult {
   final String contextState;
   final CafeNpcVoiceProfile voiceProfile;
   final String signatureChime;
+  final String? audioWavBase64;
+  final String? ttsModel;
+  final String? ttsVoice;
+  final String ttsStatus;
+  final List<VietsubSegment> vietsubSegments;
   final String modelVersion;
   final bool isFallback;
 
@@ -174,6 +207,14 @@ class CafeNpcAskResult {
     final Map<String, dynamic> voiceMap =
         (json['voiceProfile'] as Map?)?.cast<String, dynamic>() ??
             const <String, dynamic>{};
+    final List<VietsubSegment> parsedSegments =
+        ((json['vietsubSegments'] as List<dynamic>?) ?? const <dynamic>[])
+            .whereType<Map<dynamic, dynamic>>()
+            .map((Map<dynamic, dynamic> item) =>
+                VietsubSegment.fromJson(item.cast<String, dynamic>()))
+            .where((VietsubSegment s) => s.textVi.trim().isNotEmpty)
+            .toList(growable: false);
+    final String? rawWav = (json['audioWavBase64'] as String?)?.trim();
 
     return CafeNpcAskResult(
       npcId: (json['npcId'] as String?) ?? '',
@@ -192,6 +233,13 @@ class CafeNpcAskResult {
       contextState: (json['contextState'] as String?) ?? 'default',
       voiceProfile: CafeNpcVoiceProfile.fromJson(voiceMap),
       signatureChime: (json['signatureChime'] as String?) ?? '',
+      audioWavBase64: (rawWav != null && rawWav.isNotEmpty) ? rawWav : null,
+      ttsModel: (json['ttsModel'] as String?)?.trim(),
+      ttsVoice: (json['ttsVoice'] as String?)?.trim(),
+      ttsStatus: (json['ttsStatus'] as String?)?.trim().isNotEmpty == true
+          ? (json['ttsStatus'] as String).trim()
+          : 'fallback_text_only',
+      vietsubSegments: parsedSegments,
       modelVersion: (json['modelVersion'] as String?) ?? 'gemini',
       isFallback: (json['isFallback'] as bool?) ?? false,
     );

@@ -1,11 +1,13 @@
+from collections import deque
 from datetime import datetime, timedelta, timezone, tzinfo
 import base64
 import hashlib
+import time
 from typing import Any, Callable
 import uuid
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Response, UploadFile, File, Form, WebSocket, WebSocketDisconnect, status
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Request, Response, UploadFile, File, Form, WebSocket, WebSocketDisconnect, status
 from sqlalchemy import delete, desc, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -24,6 +26,7 @@ from app.db.models import (
     CommitmentGroupMember,
     CommitmentPetCare,
     DailyReport,
+    EvolvingFirestoreDoc,
     FriendRequest,
     Friendship,
     IdempotencyRecord,
@@ -94,7 +97,20 @@ from app.services.rpg_battle_arena_service import (
     RPG_BATTLE_HUB,
     RpgArenaError,
 )
-from app.services.speech_service import reserve_speech, synthesize_reply
+from app.services.speech_service import (
+    reserve_speech,
+    resolve_npc_tts_voice,
+    synthesize_npc_reply,
+    synthesize_reply,
+)
+from app.services.vnhsge_corpus_analyzer import get_subject_corpus_insights
+from app.services.learning_profile_service import (
+    compute_post_exam_effectiveness_delta,
+    evaluate_submission_anti_guessing,
+    record_npc_question_signal,
+    record_practice_outcome_signal,
+    synthesize_subject_learning_profile,
+)
 from app.schemas import (
     AlarmUpsertRequest,
     BossEncounterRequest,
@@ -183,6 +199,7 @@ from app.services.gemini_service import (
     OFFLINE_HELP_FALLBACK_VI,
     GeminiService,
     GeminiServiceError,
+    build_vietsub_segments,
     normalize_subject_code,
 )
 from app.services.subject_memory_service import (
@@ -520,6 +537,30 @@ def _has_granted_consent(db: Session, user_id: str, scope: str) -> bool:
     return bool(latest and latest.granted)
 
 
+def _clip_tts_text_boundary(text: str, max_chars: int = 280) -> str:
+    clean = ' '.join((text or '').split()).strip()
+    if len(clean) <= max_chars:
+        return clean
+    window = clean[: max_chars + 1]
+    min_cut = max_chars // 2
+    for sep in ('. ', '! ', '? ', '… '):
+        pos = window.rfind(sep)
+        if pos >= min_cut:
+            return window[: pos + 1].strip()
+    space_pos = window.rfind(' ')
+    if space_pos >= min_cut:
+        return window[:space_pos].strip()
+    return clean[:max_chars].strip()
+
+
+def _resolve_request_client_ip(request: Request) -> str:
+    return (
+        request.headers.get('cf-connecting-ip')
+        or (request.headers.get('x-forwarded-for') or '').split(',')[0].strip()
+        or (request.client.host if request.client else 'local')
+    )
+
+
 def create_v1_router(
     *,
     get_db: Callable[..., Any],
@@ -527,6 +568,46 @@ def create_v1_router(
     gemini_factory: Callable[[Settings], GeminiService] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix='/v1')
+    guest_tts_buckets: dict[str, deque[float]] = {}
+    guest_tts_limit_per_min = 10
+    max_guest_tts_buckets = 4096
+
+    def _prune_guest_tts_buckets(now: float) -> None:
+        expired_ips: list[str] = []
+        for k_ip, dq in guest_tts_buckets.items():
+            while dq and now - dq[0] >= 60.0:
+                dq.popleft()
+            if not dq:
+                expired_ips.append(k_ip)
+        for k_ip in expired_ips:
+            guest_tts_buckets.pop(k_ip, None)
+        if len(guest_tts_buckets) >= max_guest_tts_buckets:
+            # Evict oldest buckets by their earliest timestamp
+            overflow = len(guest_tts_buckets) - max_guest_tts_buckets + 1
+            oldest = sorted(
+                guest_tts_buckets.items(),
+                key=lambda kv: kv[1][0] if kv[1] else 0.0,
+            )[:overflow]
+            for k_ip, _ in oldest:
+                guest_tts_buckets.pop(k_ip, None)
+
+    def _allow_guest_tts(request: Request) -> bool:
+        ip = _resolve_request_client_ip(request)
+        now = time.monotonic()
+        if len(guest_tts_buckets) > 256:
+            _prune_guest_tts_buckets(now)
+        bucket = guest_tts_buckets.get(ip)
+        if bucket is None:
+            if len(guest_tts_buckets) >= max_guest_tts_buckets:
+                _prune_guest_tts_buckets(now)
+            bucket = deque()
+            guest_tts_buckets[ip] = bucket
+        while bucket and now - bucket[0] >= 60.0:
+            bucket.popleft()
+        if len(bucket) >= guest_tts_limit_per_min:
+            return False
+        bucket.append(now)
+        return True
 
     def _get_gemini(settings: Settings) -> GeminiService:
         if gemini_factory is not None:
@@ -720,6 +801,17 @@ def create_v1_router(
         db.execute(delete(RoundAction).where(RoundAction.user_id == uid))
         db.execute(delete(RoundSubmission).where(RoundSubmission.user_id == uid))
         db.execute(delete(MatchPlayer).where(MatchPlayer.user_id == uid))
+        db.execute(
+            delete(EvolvingFirestoreDoc).where(
+                EvolvingFirestoreDoc.collection_name.in_(
+                    ('user_learning_profiles', 'user_question_history')
+                ),
+                (
+                    EvolvingFirestoreDoc.doc_id.like(f'{uid}_%')
+                    | (EvolvingFirestoreDoc.doc_id == uid)
+                ),
+            )
+        )
         db.execute(delete(Question).where(Question.target_user_id == uid))
         db.execute(delete(IdempotencyRecord).where(IdempotencyRecord.user_id == uid))
         db.execute(delete(DailyReport).where(DailyReport.user_id == uid))
@@ -3375,18 +3467,52 @@ def create_v1_router(
             image_base64=payload.image_base64,
             player_context=persona_ctx,
         )
+
+        # Ghi nhận tín hiệu chủ đề vừa hỏi NPC vào hồ sơ môn để Bộ đề chuyển kiểm tra lại
+        if payload.question_text.strip():
+            try:
+                npc_store = FirestoreBankStore(db, settings=settings)
+                record_npc_question_signal(
+                    npc_store,
+                    db,
+                    user_id=principal.user.id,
+                    subject_code=result.subject_code or payload.subject_code or npc.subject_code or 'TOAN',
+                    grade_level=grade_level,
+                    question_text=payload.question_text,
+                    npc_id=npc.npc_id,
+                )
+                db.commit()
+            except Exception:
+                db.rollback()
+
+        voice_prof = resolve_npc_tts_voice(npc.npc_id, settings.gemini_tts_voice)
+        tts_voice = str(voice_prof['voice'])
+        vietsub_segments = build_vietsub_segments(
+            result.reply_text_vi,
+            result.vietsub_lines,
+            speech_rate=float(npc.voice_rate or 1.0),
+        )
         audio_wav_b64: str | None = None
         tts_model: str | None = None
+        tts_status = 'fallback_text_only'
+
         if payload.include_audio and result.reply_text_vi.strip():
-            try:
-                raw_wav, tts_model = await synthesize_reply(
-                    gemini,
-                    result.reply_text_vi.strip()[:800],
-                )
-                audio_wav_b64 = base64.b64encode(raw_wav).decode('ascii')
-            except Exception:
-                audio_wav_b64 = None
-                tts_model = None
+            if settings.gemini_mock_mode or not settings.has_gemini_key:
+                tts_status = 'mock_mode'
+            else:
+                try:
+                    raw_wav, tts_model, tts_voice = await synthesize_npc_reply(
+                        gemini,
+                        result.reply_text_vi.strip()[:800],
+                        npc_id=npc.npc_id,
+                        speech_register=npc.speech_register,
+                    )
+                    audio_wav_b64 = base64.b64encode(raw_wav).decode('ascii')
+                    tts_status = 'ok'
+                except Exception:
+                    audio_wav_b64 = None
+                    tts_model = None
+                    tts_status = 'fallback_text_only'
 
         return {
             'npcId': result.npc_id,
@@ -3398,6 +3524,7 @@ def create_v1_router(
             'replyTextVi': result.reply_text_vi,
             'replyVi': result.reply_text_vi,
             'vietsubLines': result.vietsub_lines,
+            'vietsubSegments': vietsub_segments,
             'followUpHintVi': result.follow_up_hint_vi,
             'expression': result.expression,
             'gesture': result.gesture,
@@ -3405,6 +3532,8 @@ def create_v1_router(
             'signatureChime': npc.signature_chime,
             'audioWavBase64': audio_wav_b64,
             'ttsModel': tts_model,
+            'ttsVoice': tts_voice,
+            'ttsStatus': tts_status,
             'modelVersion': result.model_version,
             'isFallback': result.is_fallback,
         }
@@ -3412,6 +3541,7 @@ def create_v1_router(
     @router.post('/cafe/npc/ask-guest')
     async def ask_cafe_npc_guest_endpoint(
         payload: CafeNpcAskRequest,
+        request: Request,
         settings: Settings = Depends(get_settings),
     ) -> dict[str, Any]:
         npc = get_cafe_npc(payload.npc_id)
@@ -3437,6 +3567,39 @@ def create_v1_router(
             image_base64=payload.image_base64,
             player_context=persona_ctx,
         )
+
+        voice_prof = resolve_npc_tts_voice(npc.npc_id, settings.gemini_tts_voice)
+        tts_voice = str(voice_prof['voice'])
+        vietsub_segments = build_vietsub_segments(
+            result.reply_text_vi,
+            result.vietsub_lines,
+            speech_rate=float(npc.voice_rate or 1.0),
+        )
+        audio_wav_b64: str | None = None
+        tts_model: str | None = None
+        tts_status = 'fallback_text_only'
+
+        if payload.include_audio and result.reply_text_vi.strip():
+            if settings.gemini_mock_mode or not settings.has_gemini_key:
+                tts_status = 'mock_mode'
+            elif not _allow_guest_tts(request):
+                tts_status = 'fallback_text_only'
+            else:
+                tts_snippet = _clip_tts_text_boundary(result.reply_text_vi, max_chars=280)
+                try:
+                    raw_wav, tts_model, tts_voice = await synthesize_npc_reply(
+                        gemini,
+                        tts_snippet,
+                        npc_id=npc.npc_id,
+                        speech_register=npc.speech_register,
+                    )
+                    audio_wav_b64 = base64.b64encode(raw_wav).decode('ascii')
+                    tts_status = 'ok'
+                except Exception:
+                    audio_wav_b64 = None
+                    tts_model = None
+                    tts_status = 'fallback_text_only'
+
         return {
             'npcId': result.npc_id,
             'npcName': result.npc_name,
@@ -3447,13 +3610,16 @@ def create_v1_router(
             'replyTextVi': result.reply_text_vi,
             'replyVi': result.reply_text_vi,
             'vietsubLines': result.vietsub_lines,
+            'vietsubSegments': vietsub_segments,
             'followUpHintVi': result.follow_up_hint_vi,
             'expression': result.expression,
             'gesture': result.gesture,
             'voiceProfile': npc.to_public_dict()['voiceProfile'],
             'signatureChime': npc.signature_chime,
-            'audioWavBase64': None,
-            'ttsModel': None,
+            'audioWavBase64': audio_wav_b64,
+            'ttsModel': tts_model,
+            'ttsVoice': tts_voice,
+            'ttsStatus': tts_status,
             'modelVersion': result.model_version,
             'isFallback': result.is_fallback,
         }
@@ -3941,6 +4107,39 @@ def create_v1_router(
             out['solution'] = q_doc.get('solution', {})
         return out
 
+    @router.get('/exams/corpus-insights')
+    def get_exams_corpus_insights(
+        subject: str = Query(default='TOAN'),
+        grade: str = Query(default=''),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        insights = get_subject_corpus_insights(
+            store,
+            subject_code=subject,
+            grade_level=grade or None,
+        )
+        return {'success': True, 'data': insights, **insights}
+
+    @router.get('/learning/subject-profile')
+    def get_learning_subject_profile(
+        subject: str = Query(default='TOAN'),
+        grade: str = Query(default=''),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        profile = synthesize_subject_learning_profile(
+            store,
+            db,
+            user_id=principal.user.id,
+            subject_code=subject,
+            grade_level=grade or principal.user.grade_band or 'Lớp 12',
+        )
+        return {'success': True, 'data': profile, **profile}
+
     @router.get('/exams/curriculum-pacing')
     def get_exams_curriculum_pacing(
         subject: str = Query(default='TOAN'),
@@ -4007,11 +4206,15 @@ def create_v1_router(
             question_count=payload.question_count,
             exclude_question_ids=list(payload.exclude_question_ids),
             mcq_only=payload.mcq_only,
+            adaptive_mode=payload.adaptive_mode,
+            timed_exam=payload.timed_exam,
+            db=db,
             settings=settings,
         )
+        include_sol = False if payload.timed_exam else payload.include_solution_for_practice
         sanitized_questions = [
             _sanitize_generated_question_for_client(
-                q, include_solution=payload.include_solution_for_practice
+                q, include_solution=include_sol
             )
             for q in bundle['questions']
         ]
@@ -4028,34 +4231,58 @@ def create_v1_router(
         store = FirestoreBankStore(db, settings=settings)
         clean_subj = canonical_subject_code(payload.subject_code)
         resolved_uid: str | None = None
+        resolved_grade = payload.grade_level or 'Lớp 12'
+        db_weak_topics: list[str] = []
         if authorization and authorization.startswith('Bearer '):
             try:
                 from app.auth.verify_token import resolve_or_create_user, verify_bearer_token
 
                 auth_sub = verify_bearer_token(authorization, settings)
-                resolved_uid = resolve_or_create_user(db, auth_sub).id
+                resolved_user = resolve_or_create_user(db, auth_sub)
+                resolved_uid = resolved_user.id
+                if not payload.grade_level and resolved_user.grade_band:
+                    resolved_grade = resolved_user.grade_band
+                db_weak_topics = list(
+                    db.scalars(
+                        select(TopicProgress.topic_id).where(
+                            TopicProgress.user_id == resolved_uid,
+                            TopicProgress.subject_code == clean_subj,
+                            TopicProgress.attempts > TopicProgress.correct,
+                        )
+                    )
+                )
             except Exception:
                 resolved_uid = None
 
+        merged_weak = list(dict.fromkeys([*payload.weak_topics, *db_weak_topics]))
         bundle = generate_exam_or_practice_set(
             store,
             subject=clean_subj,
-            grade=payload.grade_level or 'Lớp 12',
+            grade=resolved_grade,
             topic=payload.topic_id or None,
             force_review_studied=payload.force_review_studied,
             prefer_live_gemini=payload.prefer_live_gemini,
             user_id=resolved_uid,
             player_level=payload.player_level,
             boss_level=payload.boss_level,
-            weak_topics=list(payload.weak_topics),
+            weak_topics=merged_weak,
             question_count=payload.question_count,
             exclude_question_ids=list(payload.exclude_question_ids),
             mcq_only=payload.mcq_only,
+            adaptive_mode=payload.adaptive_mode,
+            timed_exam=payload.timed_exam,
+            db=db,
             settings=settings,
         )
+        if payload.timed_exam:
+            include_sol = False
+        elif 'include_solution_for_practice' in payload.model_fields_set:
+            include_sol = payload.include_solution_for_practice
+        else:
+            include_sol = True
         sanitized_questions = [
             _sanitize_generated_question_for_client(
-                q, include_solution=True
+                q, include_solution=include_sol
             )
             for q in bundle['questions']
         ]
@@ -4142,7 +4369,10 @@ def create_v1_router(
         total_earned = 0.0
         total_max = 0.0
         correct_count = 0
+        flagged_question_ids: list[str] = []
 
+        # Nạp trước toàn bộ câu hỏi và snapshot pre-mastery theo môn
+        q_docs: list[dict[str, Any]] = []
         for sub in payload.submissions:
             q_doc = store.get_document('generated_questions', sub.question_id)
             if q_doc is None:
@@ -4153,6 +4383,30 @@ def create_v1_router(
                         'message': f'Không tìm thấy câu hỏi {sub.question_id}.',
                     },
                 )
+            q_docs.append(q_doc)
+
+        primary_subject = canonical_subject_code(
+            str(q_docs[0].get('subject') or 'TOAN')
+        )
+        pre_mem = db.scalar(
+            select(SubjectMemory).where(
+                SubjectMemory.user_id == principal.user.id,
+                SubjectMemory.subject_code == primary_subject,
+            )
+        )
+        pre_mastery = int(pre_mem.mastery_score if pre_mem is not None else 50)
+
+        for sub, q_doc in zip(payload.submissions, q_docs):
+            q_fmt = str(q_doc.get('questionFormat') or 'MULTIPLE_CHOICE').upper()
+            anti_guess = evaluate_submission_anti_guessing(
+                question_format=q_fmt,
+                elapsed_ms=sub.elapsed_ms,
+                reasoning_note=sub.reasoning_note,
+                chosen_option_index=sub.chosen_option_index,
+            )
+            if anti_guess['guessingFlagged']:
+                flagged_question_ids.append(sub.question_id)
+
             rev = grade_and_explain_submission(
                 store,
                 question_doc=q_doc,
@@ -4167,11 +4421,72 @@ def create_v1_router(
             rev['contextPassageVi'] = q_doc.get('contextPassageVi', '')
             rev['examPartLabelVi'] = q_doc.get('examPartLabelVi', '')
             rev['topicTitleVi'] = q_doc.get('topicTitleVi', '')
+            rev['antiGuessing'] = anti_guess
+            rev['elapsedMs'] = sub.elapsed_ms
+
+            q_subj = canonical_subject_code(str(q_doc.get('subject') or primary_subject))
+            q_grade = str(q_doc.get('grade') or principal.user.grade_band or 'Lớp 12')
+            q_topic = str(q_doc.get('topic') or f'{q_subj.lower()}_core')
+            q_topic_title = str(q_doc.get('topicTitleVi') or q_topic)
+            record_practice_outcome_signal(
+                store,
+                db,
+                user_id=principal.user.id,
+                subject_code=q_subj,
+                grade_level=q_grade,
+                topic_id=q_topic,
+                topic_title_vi=q_topic_title,
+                is_correct=bool(rev['isCorrect']),
+                misconception_vi='' if rev['isCorrect'] else str(rev.get('whereWentWrongVi') or ''),
+                elapsed_ms=sub.elapsed_ms,
+                guessing_flagged=bool(anti_guess['guessingFlagged']),
+            )
+
             total_earned += float(rev['earnedPoints'])
             total_max += float(rev['maxPoints'])
             if rev['isCorrect']:
                 correct_count += 1
             reviews.append(rev)
+
+        db.commit()
+
+        blur_cnt = int(payload.blur_count or 0)
+        flagged_cnt = len(flagged_question_ids)
+        fast_tap_rate = round(flagged_cnt / max(1, len(reviews)), 2)
+        trust_status = 'flagged' if (flagged_cnt > 0 or blur_cnt >= 3) else 'verified'
+        if flagged_cnt > 0 and blur_cnt >= 3:
+            audit_note_vi = (
+                f'Phát hiện {flagged_cnt} câu khoanh dưới 2,5 giây chưa kèm bước suy nghĩ '
+                f'và {blur_cnt} lần rời màn hình (không tính mastery câu nghi ngờ).'
+            )
+        elif flagged_cnt > 0:
+            audit_note_vi = (
+                f'Phát hiện {flagged_cnt} câu khoanh dưới 2,5 giây chưa kèm bước suy nghĩ (không tính vào mastery).'
+            )
+        elif blur_cnt >= 3:
+            audit_note_vi = (
+                f'Phát hiện rời màn hình {blur_cnt} lần khi làm bài; hãy giữ tập trung trong giờ thi.'
+            )
+        else:
+            audit_note_vi = 'Nhịp làm bài tự nhiên, đủ thời gian đọc và suy luận.'
+
+        anti_guessing_audit = {
+            'flaggedCount': flagged_cnt,
+            'flaggedQuestionIds': flagged_question_ids,
+            'fastTapRate': fast_tap_rate,
+            'blurCount': blur_cnt,
+            'totalElapsedMs': payload.total_elapsed_ms,
+            'trustStatus': trust_status,
+            'noteVi': audit_note_vi,
+        }
+        effectiveness_delta = compute_post_exam_effectiveness_delta(
+            store,
+            db,
+            user_id=principal.user.id,
+            subject_code=primary_subject,
+            reviews=reviews,
+            pre_mastery=pre_mastery,
+        )
 
         summary = {
             'totalQuestions': len(reviews),
@@ -4182,6 +4497,8 @@ def create_v1_router(
             'scaledTenPointScore': (
                 round((total_earned / total_max) * 10.0, 2) if total_max > 0 else 0.0
             ),
+            'antiGuessingAudit': anti_guessing_audit,
+            'effectivenessDelta': effectiveness_delta,
             'reviews': reviews,
         }
         return {'success': True, 'data': summary, **summary}

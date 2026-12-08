@@ -243,6 +243,7 @@ var _btn_quiz_next: Button = null
 var active_dialogue_npc: Node2D = null
 var npc_portrait_anim: AnimatedSprite2D = null
 var lbl_npc_title: Label = null
+var lbl_npc_voice_status: Label = null
 var lbl_npc_speech: Label = null
 var btn_npc_voice_toggle: Button = null
 var btn_npc_role_boss: Button = null
@@ -255,6 +256,16 @@ var _vietsub_full_text: String = ""
 var _vietsub_char_float: float = 0.0
 var _vietsub_typing: bool = false
 var _vietsub_blip_cd: float = 0.0
+var _has_active_tts_audio: bool = false
+var _last_npc_wav_b64: String = ""
+var _last_npc_voice_profile: Dictionary = {}
+var _last_npc_vietsub_segments: Array = []
+var _last_npc_tts_status: String = ""
+var _last_npc_tts_voice: String = ""
+var _last_npc_tts_model: String = ""
+var _vietsub_timeline: Array[Dictionary] = []
+var _vietsub_elapsed_ms: float = 0.0
+var _vietsub_total_ms: float = 0.0
 
 var sfx_chime_player: AudioStreamPlayer = null
 var sfx_blip_player: AudioStreamPlayer = null
@@ -917,6 +928,7 @@ func _close_all_modals() -> void:
 		if m != null:
 			m.visible = false
 	_vietsub_typing = false
+	_has_active_tts_audio = false
 	if toast_panel != null:
 		toast_panel.visible = false
 		toast_timer = 0.0
@@ -2440,15 +2452,20 @@ func _build_npc_dialogue_modal() -> void:
 
 	btn_npc_voice_toggle = Button.new()
 	btn_npc_voice_toggle.text = "Giọng AI: Bật"
-	_style_btn(btn_npc_voice_toggle, false, 16)
+	_style_btn(btn_npc_voice_toggle, cs.voice_tts_enabled, 16)
 	btn_npc_voice_toggle.pressed.connect(func() -> void:
 		cs.voice_tts_enabled = not cs.voice_tts_enabled
-		btn_npc_voice_toggle.text = "Giọng AI: Bật" if cs.voice_tts_enabled else "Giọng AI: Tắt"
-		_style_btn(btn_npc_voice_toggle, cs.voice_tts_enabled, 16)
 		if not cs.voice_tts_enabled:
 			cs.stop_npc_voice()
+			_has_active_tts_audio = false
 		elif not _vietsub_full_text.is_empty():
-			cs.speak_npc_line(_vietsub_full_text)
+			_has_active_tts_audio = cs.speak_npc_line(
+				_vietsub_full_text,
+				_last_npc_wav_b64,
+				_last_npc_voice_profile,
+				_last_npc_vietsub_segments
+			)
+		_sync_npc_voice_ui()
 	)
 	head_row.add_child(btn_npc_voice_toggle)
 
@@ -2457,6 +2474,12 @@ func _build_npc_dialogue_modal() -> void:
 	_style_btn(btn_skip_type, false, 16)
 	btn_skip_type.pressed.connect(reveal_full_vietsub)
 	head_row.add_child(btn_skip_type)
+
+	lbl_npc_voice_status = Label.new()
+	lbl_npc_voice_status.add_theme_font_size_override("font_size", 13)
+	lbl_npc_voice_status.add_theme_color_override("font_color", C_TEAL_BRIGHT)
+	lbl_npc_voice_status.text = "Giọng AI · Vietsub sẵn sàng"
+	vb.add_child(lbl_npc_voice_status)
 
 	lbl_npc_speech = Label.new()
 	lbl_npc_speech.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2518,17 +2541,86 @@ func _build_npc_dialogue_modal() -> void:
 	ask_row.add_child(btn_close)
 
 
-func _start_vietsub_line(text_vi: String, audio_wav_b64: String = "") -> void:
+func _sync_npc_voice_ui() -> void:
+	if btn_npc_voice_toggle != null:
+		btn_npc_voice_toggle.text = "Giọng AI: Bật" if cs.voice_tts_enabled else "Giọng AI: Tắt"
+		_style_btn(btn_npc_voice_toggle, cs.voice_tts_enabled, 16)
+	if lbl_npc_voice_status != null:
+		if not cs.voice_tts_enabled:
+			lbl_npc_voice_status.text = "Giọng AI: Tắt · Đang hiển thị Vietsub"
+			lbl_npc_voice_status.add_theme_color_override("font_color", C_HUD_MUTED)
+		elif _has_active_tts_audio:
+			var voice_tag: String = _last_npc_tts_voice if not _last_npc_tts_voice.is_empty() else "AI"
+			lbl_npc_voice_status.text = "Giọng AI (%s) · Vietsub đồng bộ" % voice_tag
+			lbl_npc_voice_status.add_theme_color_override("font_color", C_TEAL_BRIGHT)
+		elif _last_npc_tts_status == "fallback_text_only" or _last_npc_tts_status == "mock_mode":
+			lbl_npc_voice_status.text = "Vietsub chữ · Chế độ dự phòng (%s)" % _last_npc_tts_status
+			lbl_npc_voice_status.add_theme_color_override("font_color", C_SUNRISE)
+		else:
+			lbl_npc_voice_status.text = "Vietsub sẵn sàng"
+			lbl_npc_voice_status.add_theme_color_override("font_color", C_HUD_MUTED)
+
+
+func _build_vietsub_timeline(segments: Array, total_chars: int) -> void:
+	_vietsub_timeline.clear()
+	_vietsub_elapsed_ms = 0.0
+	_vietsub_total_ms = 0.0
+	if segments.is_empty() or total_chars <= 0:
+		return
+	var char_cursor: int = 0
+	var max_end_ms: float = 0.0
+	for seg in segments:
+		if not (seg is Dictionary):
+			continue
+		var seg_text: String = str(seg.get("textVi", "")).strip_edges()
+		var start_ms: float = float(seg.get("startMs", max_end_ms))
+		var end_ms: float = maxf(start_ms + 120.0, float(seg.get("endMs", start_ms + 900.0)))
+		var next_char: int = mini(total_chars, char_cursor + maxi(1, seg_text.length() + 1))
+		_vietsub_timeline.append({
+			"start_ms": start_ms,
+			"end_ms": end_ms,
+			"start_char": char_cursor,
+			"end_char": next_char,
+		})
+		char_cursor = next_char
+		max_end_ms = maxf(max_end_ms, end_ms)
+	if not _vietsub_timeline.is_empty():
+		if char_cursor < total_chars:
+			var extra_chars: int = total_chars - char_cursor
+			var tail_end: float = max_end_ms + float(extra_chars) * 22.0
+			_vietsub_timeline.append({
+				"start_ms": max_end_ms,
+				"end_ms": tail_end,
+				"start_char": char_cursor,
+				"end_char": total_chars,
+			})
+			max_end_ms = tail_end
+		else:
+			_vietsub_timeline[_vietsub_timeline.size() - 1]["end_char"] = total_chars
+		_vietsub_total_ms = max_end_ms
+
+
+func _start_vietsub_line(text_vi: String, audio_wav_b64: String = "", voice_profile: Dictionary = {}, vietsub_segments: Array = [], tts_status: String = "", tts_voice: String = "", tts_model: String = "") -> void:
 	_vietsub_full_text = text_vi.strip_edges()
+	_last_npc_wav_b64 = audio_wav_b64.strip_edges()
+	_last_npc_voice_profile = voice_profile.duplicate(true)
+	_last_npc_vietsub_segments = vietsub_segments.duplicate(true)
+	_last_npc_tts_status = tts_status
+	_last_npc_tts_voice = tts_voice
+	_last_npc_tts_model = tts_model
 	if lbl_npc_speech != null:
 		lbl_npc_speech.text = _vietsub_full_text
 		lbl_npc_speech.visible_characters = 0
 	_vietsub_char_float = 0.0
+	_build_vietsub_timeline(_last_npc_vietsub_segments, _vietsub_full_text.length())
 	_vietsub_typing = _vietsub_full_text.length() > 0
 	if npc_portrait_anim != null and npc_portrait_anim.sprite_frames != null:
 		var anim_name: StringName = &"talk" if npc_portrait_anim.sprite_frames.has_animation(&"talk") else &"idle"
 		npc_portrait_anim.play(anim_name)
-	cs.speak_npc_line(_vietsub_full_text, audio_wav_b64)
+	_has_active_tts_audio = cs.speak_npc_line(_vietsub_full_text, _last_npc_wav_b64, _last_npc_voice_profile, _last_npc_vietsub_segments)
+	if _has_active_tts_audio and sfx_blip_player != null and sfx_blip_player.playing:
+		sfx_blip_player.stop()
+	_sync_npc_voice_ui()
 
 
 func reveal_full_vietsub() -> void:
@@ -2544,17 +2636,34 @@ func reveal_full_vietsub() -> void:
 func _tick_vietsub_typewriter(delta: float) -> void:
 	if not _vietsub_typing or lbl_npc_speech == null:
 		return
-	_vietsub_char_float += delta * 48.0
-	var shown: int = int(_vietsub_char_float)
 	var total_chars: int = _vietsub_full_text.length()
-	if shown >= total_chars:
-		reveal_full_vietsub()
-		return
+	var shown: int = 0
+	if not _vietsub_timeline.is_empty() and _vietsub_total_ms > 0.0:
+		_vietsub_elapsed_ms += delta * 1000.0
+		if _vietsub_elapsed_ms >= _vietsub_total_ms:
+			reveal_full_vietsub()
+			return
+		for seg_info in _vietsub_timeline:
+			var s_ms: float = float(seg_info["start_ms"])
+			var e_ms: float = float(seg_info["end_ms"])
+			if _vietsub_elapsed_ms >= e_ms:
+				shown = int(seg_info["end_char"])
+			elif _vietsub_elapsed_ms >= s_ms:
+				var frac: float = clampf((_vietsub_elapsed_ms - s_ms) / maxf(1.0, e_ms - s_ms), 0.0, 1.0)
+				shown = int(lerpf(float(seg_info["start_char"]), float(seg_info["end_char"]), frac))
+				break
+	else:
+		_vietsub_char_float += delta * 48.0
+		shown = int(_vietsub_char_float)
+		if shown >= total_chars:
+			reveal_full_vietsub()
+			return
 	lbl_npc_speech.visible_characters = shown
 	_vietsub_blip_cd -= delta
 	if _vietsub_blip_cd <= 0.0:
 		_vietsub_blip_cd = 0.075
-		_play_cafe_audio("dialogue_blips/blip_mentor_f.wav", sfx_blip_player)
+		if not _has_active_tts_audio and not cs.npc_tts_active:
+			_play_cafe_audio("dialogue_blips/blip_mentor_f.wav", sfx_blip_player)
 
 
 func _interact_with_npc(npc: Node2D) -> void:
@@ -2599,6 +2708,7 @@ func _open_npc_chat_direct(npc: Node2D) -> void:
 
 	input_npc_ask.text = ""
 	npc_modal.visible = true
+	_sync_npc_voice_ui()
 	var contextual_greet: String = cs.get_npc_contextual_greeting(slug, str(npc.get("greeting_vi")))
 	_start_vietsub_line(contextual_greet)
 
@@ -2656,7 +2766,8 @@ func _send_npc_question() -> void:
 
 	var base: String = cs.resolve_effective_api_base()
 	if not base.is_empty():
-		var npc_endpoint: String = "/v1/cafe/npc/ask" if not cs.auth_token.is_empty() else "/v1/cafe/npc/ask-guest"
+		var is_authed: bool = not cs.auth_token.strip_edges().is_empty()
+		var npc_endpoint: String = "/v1/cafe/npc/ask" if is_authed else "/v1/cafe/npc/ask-guest"
 		var url: String = base + npc_endpoint
 		var body := JSON.stringify({
 			"npcId": slug,
@@ -2664,19 +2775,20 @@ func _send_npc_question() -> void:
 			"gradeLevel": cs.grade_level,
 			"subjectCode": subj,
 			"recentTurns": prior_turns,
-			"includeAudio": cs.voice_tts_enabled,
+			"includeAudio": true,
 			"playerContext": cs.get_player_persona_context_payload(),
 		})
 		if npc_http != null:
 			npc_http.set_meta("last_slug", slug)
 			npc_http.set_meta("last_subj_vi", subj_vi)
 			npc_http.set_meta("last_question", q_text)
+			npc_http.set_meta("last_endpoint", npc_endpoint)
 		# Trên Android APK: đi qua cầu nối Native HttpURLConnection (miễn nhiễm 100% lỗi CORS 400 của WebView!)
-		if cs.post_api_json_cors_safe("npc_ask", base + "/v1/cafe/npc/ask", body):
+		if cs.post_api_json_cors_safe("npc_ask", url, body):
 			return
 		if npc_http != null and npc_http.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
 			var headers := PackedStringArray(["Content-Type: application/json"])
-			if not cs.auth_token.is_empty():
+			if is_authed:
 				headers.append("Authorization: Bearer " + cs.auth_token)
 			var err: int = npc_http.request(url, headers, HTTPClient.METHOD_POST, body)
 			if err == OK:
@@ -2684,7 +2796,7 @@ func _send_npc_question() -> void:
 
 	var smart_local: String = _local_smart_npc_reply(slug, subj_vi, q_text)
 	cs.append_npc_turn(slug, "assistant", smart_local)
-	_start_vietsub_line(smart_local)
+	_start_vietsub_line(smart_local, "", {}, [], "fallback_text_only")
 
 
 func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -2694,22 +2806,36 @@ func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedSt
 	if response_code >= 200 and response_code < 300:
 		var parsed = JSON.parse_string(body.get_string_from_utf8())
 		if parsed is Dictionary:
-			var reply_txt: String = str(parsed.get("replyTextVi", parsed.get("replyVi", ""))).strip_edges()
-			var hint_txt: String = str(parsed.get("followUpHintVi", "")).strip_edges()
-			var wav_b64: String = str(parsed.get("audioWavBase64", "")) if parsed.get("audioWavBase64") != null else ""
-			var is_fb: bool = bool(parsed.get("isFallback", false))
-			var model_ver: String = str(parsed.get("modelVersion", "gemini-3.5-flash"))
-			var npc_disp: String = str(parsed.get("npcName", active_dialogue_npc.get("display_name") if active_dialogue_npc != null else "Bạn học"))
+			var raw_reply = parsed.get("replyTextVi", parsed.get("replyVi", ""))
+			var reply_txt: String = str(raw_reply).strip_edges() if raw_reply != null else ""
+			var raw_hint = parsed.get("followUpHintVi", "")
+			var hint_txt: String = str(raw_hint).strip_edges() if raw_hint != null else ""
+			var raw_wav = parsed.get("audioWavBase64", null)
+			var wav_b64: String = str(raw_wav).strip_edges() if raw_wav != null else ""
+			var raw_model = parsed.get("ttsModel", "")
+			var tts_model: String = str(raw_model).strip_edges() if raw_model != null else ""
+			var raw_voice = parsed.get("ttsVoice", "")
+			var tts_voice: String = str(raw_voice).strip_edges() if raw_voice != null else ""
+			var raw_status = parsed.get("ttsStatus", "")
+			var tts_status: String = str(raw_status).strip_edges() if raw_status != null else ""
+			if tts_status.is_empty() and wav_b64.is_empty():
+				tts_status = "fallback_text_only"
+			var voice_prof: Dictionary = parsed.get("voiceProfile", {}) if parsed.get("voiceProfile") is Dictionary else {}
+			var segments: Array = parsed.get("vietsubSegments", []) if parsed.get("vietsubSegments") is Array else []
+			var raw_npc_name = parsed.get("npcName", null)
+			var npc_disp: String = str(raw_npc_name).strip_edges() if raw_npc_name != null else ""
+			if npc_disp.is_empty():
+				npc_disp = str(active_dialogue_npc.get("display_name")) if active_dialogue_npc != null else "Cố vấn"
 			if lbl_npc_title != null:
 				lbl_npc_title.text = "%s — Môn %s" % [npc_disp, subj_vi]
 			if not reply_txt.is_empty():
 				var combined: String = "%s %s" % [reply_txt, hint_txt] if (not hint_txt.is_empty() and not reply_txt.contains(hint_txt)) else reply_txt
 				cs.append_npc_turn(slug, "assistant", combined)
-				_start_vietsub_line(combined, wav_b64)
+				_start_vietsub_line(combined, wav_b64, voice_prof, segments, tts_status, tts_voice, tts_model)
 				return
 	var fallback_txt: String = _local_smart_npc_reply(slug, subj_vi, last_q)
 	cs.append_npc_turn(slug, "assistant", fallback_txt)
-	_start_vietsub_line(fallback_txt)
+	_start_vietsub_line(fallback_txt, "", {}, [], "fallback_text_only")
 
 
 func _build_group_challenge_hud() -> void:

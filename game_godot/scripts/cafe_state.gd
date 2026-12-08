@@ -671,6 +671,14 @@ var deep_focus_topic_id: String = "nguyen_ham_tich_phan"
 var _dyn_exam_serial: int = 0
 var _js_native_http_ref: Variant = null
 
+# --- T149: Real NPC TTS Player + Mutual-Exclusion Bridge ---
+var _npc_tts_player: AudioStreamPlayer = null
+var npc_tts_active: bool = false
+var _native_http_bridge_override: Variant = null
+var last_host_event_name: String = ""
+var last_host_event_data: Dictionary = {}
+var host_event_log: Array[Dictionary] = []
+
 const DEEP_WORK_TOPICS_BY_SUBJECT: Dictionary = {
 	"TOAN": [
 		{"id": "nguyen_ham_tich_phan", "label": "Nguyên hàm – Tích phân"},
@@ -1832,18 +1840,118 @@ func send_peer_social_action(action_type: String, target_peer_id: String, target
 		toast_requested.emit("Đã gửi lời nhắn riêng tới %s." % target_alias)
 
 
-func speak_npc_line(text_vi: String, audio_wav_b64: String = "") -> void:
-	if not voice_tts_enabled or text_vi.strip_edges().is_empty():
-		return
+func _ensure_npc_tts_player() -> AudioStreamPlayer:
+	if _npc_tts_player == null or not is_instance_valid(_npc_tts_player):
+		_npc_tts_player = AudioStreamPlayer.new()
+		_npc_tts_player.name = "NpcTtsPlayer"
+		_npc_tts_player.volume_db = 0.0
+		_npc_tts_player.finished.connect(func() -> void:
+			npc_tts_active = false
+		)
+		add_child(_npc_tts_player)
+	return _npc_tts_player
+
+
+func parse_wav_bytes_to_stream(wav_bytes: PackedByteArray) -> AudioStreamWAV:
+	if wav_bytes.size() < 12:
+		return null
+	if wav_bytes.slice(0, 4).get_string_from_ascii() != "RIFF":
+		return null
+	if wav_bytes.slice(8, 12).get_string_from_ascii() != "WAVE":
+		return null
+
+	var found_fmt: bool = false
+	var found_data: bool = false
+	var audio_format: int = 0
+	var channels: int = 0
+	var sample_rate: int = 0
+	var bits_per_sample: int = 0
+	var pcm_data := PackedByteArray()
+
+	var offset: int = 12
+	var total_size: int = wav_bytes.size()
+	while offset + 8 <= total_size:
+		var chunk_id: String = wav_bytes.slice(offset, offset + 4).get_string_from_ascii()
+		var chunk_size: int = wav_bytes.decode_u32(offset + 4)
+		var data_start: int = offset + 8
+		if chunk_size < 0 or data_start + chunk_size > total_size:
+			return null
+		if chunk_id == "fmt ":
+			if chunk_size < 16:
+				return null
+			audio_format = wav_bytes.decode_u16(data_start)
+			channels = wav_bytes.decode_u16(data_start + 2)
+			sample_rate = wav_bytes.decode_u32(data_start + 4)
+			bits_per_sample = wav_bytes.decode_u16(data_start + 14)
+			found_fmt = true
+		elif chunk_id == "data":
+			pcm_data = wav_bytes.slice(data_start, data_start + chunk_size)
+			found_data = true
+
+		var padded_size: int = chunk_size + (chunk_size & 1)
+		var next_offset: int = data_start + padded_size
+		if next_offset <= offset:
+			return null
+		offset = next_offset
+
+	if not found_fmt or not found_data or pcm_data.is_empty():
+		return null
+	if audio_format != 1 or channels <= 0 or sample_rate <= 0:
+		return null
+	if bits_per_sample != 16 and bits_per_sample != 8:
+		return null
+
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS if bits_per_sample == 16 else AudioStreamWAV.FORMAT_8_BITS
+	stream.stereo = channels >= 2
+	stream.mix_rate = sample_rate
+	stream.data = pcm_data
+	return stream
+
+
+func speak_npc_line(text_vi: String, audio_wav_b64: String = "", voice_profile: Dictionary = {}, vietsub_segments: Array = []) -> bool:
+	if _npc_tts_player != null and is_instance_valid(_npc_tts_player):
+		_npc_tts_player.stop()
 	var clean: String = text_vi.strip_edges()
-	emit_to_host("npcSpeakVi", {"textVi": clean, "audioWavBase64": audio_wav_b64})
-	if OS.has_feature("web"):
-		var esc: String = clean.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ")
-		JavaScriptBridge.eval("if(window.MindClockHost&&window.MindClockHost.speakWebVi){window.MindClockHost.speakWebVi('%s');}" % esc)
+	var clean_b64: String = audio_wav_b64.strip_edges()
+	if not voice_tts_enabled or clean.is_empty():
+		npc_tts_active = false
+		return false
+
+	if not has_native_http_bridge():
+		if not clean_b64.is_empty():
+			var raw_wav: PackedByteArray = Marshalls.base64_to_raw(clean_b64)
+			var wav_stream: AudioStreamWAV = parse_wav_bytes_to_stream(raw_wav)
+			if wav_stream != null:
+				var tts_player: AudioStreamPlayer = _ensure_npc_tts_player()
+				tts_player.stream = wav_stream
+				tts_player.play()
+				npc_tts_active = true
+				return true
+		npc_tts_active = false
+		if OS.has_feature("web"):
+			var esc: String = clean.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ")
+			JavaScriptBridge.eval("if(window.MindClockHost&&window.MindClockHost.speakWebVi){window.MindClockHost.speakWebVi('%s');}" % esc)
+		return false
+
+	# Android APK host bridge: ủy quyền phát âm thanh độc quyền qua Flutter/Kotlin, không phát song song _npc_tts_player.
+	emit_to_host("npcSpeakVi", {
+		"textVi": clean,
+		"audioWavBase64": clean_b64,
+		"wavBase64": clean_b64,
+		"voiceProfile": voice_profile,
+		"vietsubSegments": vietsub_segments,
+	})
+	npc_tts_active = not clean_b64.is_empty()
+	return npc_tts_active
 
 
 func stop_npc_voice() -> void:
+	npc_tts_active = false
+	if _npc_tts_player != null and is_instance_valid(_npc_tts_player):
+		_npc_tts_player.stop()
 	emit_to_host("npcStopSpeak", {})
+	emit_to_host("stopNpcVoice", {})
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("if(window.MindClockHost&&window.MindClockHost.stopWebSpeak){window.MindClockHost.stopWebSpeak();}")
 
@@ -1883,6 +1991,8 @@ func start_pomodoro_break_5m() -> void:
 
 
 func has_native_http_bridge() -> bool:
+	if _native_http_bridge_override != null:
+		return bool(_native_http_bridge_override)
 	if not OS.has_feature("web"):
 		return false
 	var res = JavaScriptBridge.eval("window.MindClockHost && window.MindClockHost.hasNativeHttp ? window.MindClockHost.hasNativeHttp() : false")
@@ -2577,6 +2687,11 @@ func apply_host_json(json_str: String) -> void:
 
 
 func emit_to_host(event_type: String, data: Dictionary) -> void:
+	last_host_event_name = event_type
+	last_host_event_data = data.duplicate(true)
+	host_event_log.append({"event": event_type, "data": last_host_event_data})
+	if host_event_log.size() > 16:
+		host_event_log.pop_front()
 	if not OS.has_feature("web"):
 		return
 	var payload := JSON.stringify({"event": event_type, "data": data})

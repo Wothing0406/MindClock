@@ -54,6 +54,7 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
       MethodChannel('com.mindclock.app/mic_permission');
   static const MethodChannel _speechChannel =
       MethodChannel('mindclock/study_speech');
+  static const int maxBinderWavBytes = 850 * 1024;
 
   MethodChannel? _bridgeChannel;
   bool _micPermissionGranted = false;
@@ -374,12 +375,24 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
         final String textVi = (data['textVi'] ?? '').toString().trim();
         final String wavB64 = (data['audioWavBase64'] ?? '').toString().trim();
         final String uttId = 'npc_${DateTime.now().millisecondsSinceEpoch}';
+        Uint8List? wavBytes;
         if (wavB64.isNotEmpty) {
+          try {
+            final Uint8List decodedBytes = base64Decode(wavB64);
+            if (decodedBytes.isNotEmpty &&
+                decodedBytes.lengthInBytes <= maxBinderWavBytes) {
+              wavBytes = decodedBytes;
+            }
+          } catch (_) {
+            wavBytes = null;
+          }
+        }
+        if (wavBytes != null) {
           try {
             await _speechChannel.invokeMethod<void>('playWav', <String, dynamic>{
               'bridgeVersion': 1,
               'id': uttId,
-              'wavBase64': wavB64,
+              'wav': wavBytes,
             });
             break;
           } catch (_) {}
@@ -394,6 +407,7 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
           } catch (_) {}
         }
       case 'npcStopSpeak':
+      case 'stopNpcVoice':
         try {
           await _speechChannel.invokeMethod<void>('stop', <String, dynamic>{
             'bridgeVersion': 1,

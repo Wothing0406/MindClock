@@ -7,6 +7,7 @@ import '../../../../data/debug/debug_fixture_cafe_npc_gateway.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
+import '../../../../domain/services/study_speech_gateway.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
@@ -28,6 +29,7 @@ class CafeLandscapeGameScreen extends StatefulWidget {
     this.studyViewModel,
     this.cafeNpcGateway,
     this.mediaPickerGateway,
+    this.speechGateway,
     this.gradeLevel,
     this.isAuthenticated = false,
     this.onUpdateCafeSettings,
@@ -40,6 +42,7 @@ class CafeLandscapeGameScreen extends StatefulWidget {
   final StudyFocusViewModel? studyViewModel;
   final CafeNpcGateway? cafeNpcGateway;
   final MediaPickerGateway? mediaPickerGateway;
+  final StudySpeechGateway? speechGateway;
   final String? gradeLevel;
   final bool isAuthenticated;
   final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
@@ -120,6 +123,7 @@ class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
               npcGateway:
                   widget.cafeNpcGateway ?? const DebugFixtureCafeNpcGateway(),
               mediaPickerGateway: widget.mediaPickerGateway,
+              speechGateway: widget.speechGateway,
               gradeLevel: widget.gradeLevel,
               isAuthenticated: widget.isAuthenticated,
               onOpenFriendRooms: widget.onOpenFriendRooms,

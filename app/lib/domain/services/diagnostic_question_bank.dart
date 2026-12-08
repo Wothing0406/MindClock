@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../game/solo_training_question_bank.dart';
+import '../models/learning_progress_models.dart';
 
 /// Mệnh đề con `a), b), c), d)` trong **PHẦN II — Trắc nghiệm Đúng / Sai** chuẩn THPT GDPT 2018 (`T135`).
 class DiagnosticStatement {
@@ -58,6 +59,7 @@ class DiagnosticQuestion {
     this.contextPassageVi = '',
     this.howToFixApproachVi = '',
     this.sourceLabelVi = 'Bộ đề ôn tập THPT',
+    this.hasSolutionRevealed = true,
   });
 
   final String id;
@@ -100,6 +102,46 @@ class DiagnosticQuestion {
 
   /// Nhãn xuất xứ minh bạch: `Gemini AI Thời Gian Thực (...)` hoặc `Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu)...` (`T140`).
   final String sourceLabelVi;
+
+  /// `false` khi máy chủ ẩn đáp án/lời giải (`timedExam == true`, `includeSolutionForPractice == false`) cho tới lúc nộp bài.
+  final bool hasSolutionRevealed;
+
+  DiagnosticQuestion copyWith({
+    String? stepByStepFixVi,
+    String? keyFormulaVi,
+    String? howToFixApproachVi,
+    bool? hasSolutionRevealed,
+  }) {
+    return DiagnosticQuestion(
+      id: id,
+      subjectCode: subjectCode,
+      subjectLabelVi: subjectLabelVi,
+      gradeBand: gradeBand,
+      topicId: topicId,
+      topicTitleVi: topicTitleVi,
+      prompt: prompt,
+      options: options,
+      correctIndex: correctIndex,
+      optionMisconceptionsVi: optionMisconceptionsVi,
+      stepByStepFixVi: stepByStepFixVi ?? this.stepByStepFixVi,
+      keyFormulaVi: keyFormulaVi ?? this.keyFormulaVi,
+      difficultyBand: difficultyBand,
+      difficultyLabelVi: difficultyLabelVi,
+      examPart: examPart,
+      examPartLabelVi: examPartLabelVi,
+      questionFormat: questionFormat,
+      isReviewTopic: isReviewTopic,
+      statements: statements,
+      shortAnswerCanonical: shortAnswerCanonical,
+      acceptedAnswers: acceptedAnswers,
+      shortAnswerUnitHintVi: shortAnswerUnitHintVi,
+      numericTrapsVi: numericTrapsVi,
+      contextPassageVi: contextPassageVi,
+      howToFixApproachVi: howToFixApproachVi ?? this.howToFixApproachVi,
+      sourceLabelVi: sourceLabelVi,
+      hasSolutionRevealed: hasSolutionRevealed ?? this.hasSolutionRevealed,
+    );
+  }
 
   String get correctOptionText {
     if (questionFormat == 'true_false_4' && statements.isNotEmpty) {
@@ -220,11 +262,25 @@ class DiagnosticQuestion {
         (json['optionDiagnosticsVi'] as List<dynamic>? ?? const <dynamic>[])
             .map((dynamic e) => e.toString())
             .toList(growable: false);
-    final List<DiagnosticStatement> stmts =
-        (json['statements'] as List<dynamic>? ?? const <dynamic>[])
-            .whereType<Map<String, dynamic>>()
-            .map(DiagnosticStatement.fromJson)
-            .toList(growable: false);
+    final List<dynamic> rawStmtList =
+        (json['statements'] as List<dynamic>? ?? const <dynamic>[]);
+    final List<DiagnosticStatement> stmts = rawStmtList
+        .whereType<Map<dynamic, dynamic>>()
+        .map((Map<dynamic, dynamic> s) =>
+            DiagnosticStatement.fromJson(s.cast<String, dynamic>()))
+        .toList(growable: false);
+
+    final bool mcqStripped =
+        mappedFormat == 'mcq' && json['correctIndex'] == null;
+    final bool tfStripped = mappedFormat == 'true_false_4' &&
+        (rawStmtList.isEmpty ||
+            rawStmtList.any(
+              (dynamic s) => s is! Map || s['isTrue'] == null,
+            ));
+    final bool saStripped = mappedFormat == 'short_answer' &&
+        json['shortAnswer'] == null &&
+        json['shortAnswerCanonical'] == null;
+    final bool solutionRevealed = !(mcqStripped || tfStripped || saStripped);
 
     final Map<String, dynamic> sa = json['shortAnswer'] is Map<String, dynamic>
         ? json['shortAnswer'] as Map<String, dynamic>
@@ -306,6 +362,7 @@ class DiagnosticQuestion {
       contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
       howToFixApproachVi: (sol['howToFixVi'] as String? ?? '').trim(),
       sourceLabelVi: (json['sourceLabelVi'] as String? ?? 'Bộ đề ôn tập THPT').trim(),
+      hasSolutionRevealed: solutionRevealed,
     );
   }
 }
@@ -380,6 +437,133 @@ class DiagnosticQuestionBank {
   static String subjectLabelOf(String code) {
     final String upper = normalizeSubjectCode(code);
     return subjectNamesVi[upper] ?? 'Tổng hợp';
+  }
+
+  static const int fastGuessThresholdMs = 2500;
+
+  static const Map<String, int> qd764FullDurationMinutes = <String, int>{
+    'TOAN': 90,
+    'NGU_VAN': 120,
+    'VAT_LY': 50,
+    'HOA_HOC': 50,
+    'SINH_HOC': 50,
+    'TIN_HOC': 50,
+    'CONG_NGHE': 50,
+    'LICH_SU': 50,
+    'DIA_LY': 50,
+    'GDKT_PL': 50,
+    'TIENG_ANH': 50,
+  };
+
+  static const Map<String, int> qd764FullQuestionCounts = <String, int>{
+    'TOAN': 22,
+    'NGU_VAN': 7,
+    'TIENG_ANH': 40,
+    'VAT_LY': 28,
+    'HOA_HOC': 28,
+    'SINH_HOC': 28,
+    'TIN_HOC': 28,
+    'CONG_NGHE': 28,
+    'LICH_SU': 28,
+    'DIA_LY': 28,
+    'GDKT_PL': 28,
+  };
+
+  /// Thời lượng thi chuẩn QĐ 764 (`TOAN=90p`, `NGU_VAN=120p`, các môn khác=50p) và bản rút gọn cho Bộ đề chuyển.
+  static ({
+    int examDurationMinutes,
+    int fullExamDurationMinutes,
+    int fullQuestionCount,
+  }) computeQd764ExamDuration(
+    String subjectCode, {
+    int? questionCount,
+  }) {
+    final String subj = normalizeSubjectCode(subjectCode);
+    final int fullMins = qd764FullDurationMinutes[subj] ?? 50;
+    final int fullQ = qd764FullQuestionCounts[subj] ?? 28;
+    final int scaled =
+        (questionCount != null && questionCount > 0 && questionCount < fullQ)
+            ? max(5, (fullMins * questionCount / fullQ).round())
+            : fullMins;
+    return (
+      examDurationMinutes: scaled,
+      fullExamDurationMinutes: fullMins,
+      fullQuestionCount: fullQ,
+    );
+  }
+
+  /// Tạo **Bộ đề chuyển** cục bộ theo hồ sơ Ưu điểm & Lỗi sai (~60% vá lỗi / ~40% giữ ưu điểm).
+  static ({
+    List<DiagnosticQuestion> questions,
+    TransitionExamMeta meta,
+  }) buildTransitionExamSet({
+    required String gradeBand,
+    required String subjectCode,
+    required SubjectLearningProfile profile,
+    int limit = 3,
+    bool timedExam = false,
+  }) {
+    final String normSubj = normalizeSubjectCode(subjectCode);
+    final List<DiagnosticQuestion> base = questionsFor(
+      gradeBand: gradeBand,
+      subjectCode: normSubj,
+      limit: limit,
+    );
+    final List<DiagnosticQuestion> prioritized = <DiagnosticQuestion>[];
+    final Set<String> weakSet = profile.weakTopics.toSet();
+    final Set<String> strongSet = profile.strongTopics.toSet();
+    final Set<String> npcSet =
+        profile.npcAskedTopics.map((NpcAskedTopicSignal n) => n.topicId).toSet();
+
+    for (final DiagnosticQuestion q in base) {
+      if (weakSet.contains(q.topicId) || npcSet.contains(q.topicId)) {
+        prioritized.add(q);
+      }
+    }
+    for (final DiagnosticQuestion q in base) {
+      if (!prioritized.any((DiagnosticQuestion x) => x.id == q.id)) {
+        prioritized.add(q);
+      }
+    }
+
+    final List<DiagnosticQuestion> finalQs =
+        prioritized.take(limit).toList(growable: false);
+    final ({
+      int examDurationMinutes,
+      int fullExamDurationMinutes,
+      int fullQuestionCount,
+    }) dur = computeQd764ExamDuration(
+      normSubj,
+      questionCount: finalQs.length,
+    );
+    int weakCount = 0;
+    for (final DiagnosticQuestion q in finalQs) {
+      if (weakSet.contains(q.topicId) || npcSet.contains(q.topicId)) {
+        weakCount += 1;
+      }
+    }
+    final int strongCount = max(0, finalQs.length - weakCount);
+
+    return (
+      questions: finalQs,
+      meta: TransitionExamMeta(
+        adaptiveMode: 'transition',
+        timedExam: timedExam,
+        examDurationMinutes: dur.examDurationMinutes,
+        fullExamDurationMinutes: dur.fullExamDurationMinutes,
+        questionCount: finalQs.length,
+        targetDifficultyBoost:
+            (weakSet.isNotEmpty || strongSet.isNotEmpty || npcSet.isNotEmpty)
+                ? '+0.5..+1.0'
+                : '+0.0',
+        weakOrNpcCount: weakCount,
+        strongOrCurrentCount: strongCount,
+        weakTopicIds: profile.weakTopics.take(6).toList(growable: false),
+        npcTopicIds: npcSet.take(6).toList(growable: false),
+        strongTopicIds: profile.strongTopics.take(6).toList(growable: false),
+        recommendedTransitionFocus: profile.recommendedTransitionFocus,
+      ),
+    );
   }
 
   static String examPartLabelOf(int examPart) => switch (examPart.clamp(1, 3)) {

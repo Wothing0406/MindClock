@@ -16,6 +16,25 @@ import '../../../core/widgets/mindclock_icon.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../view_models/guest_workspace_view_model.dart';
 
+typedef DiagnosticExamFetcher = Future<Map<String, dynamic>?> Function({
+  required String subjectCode,
+  required String gradeLevel,
+  required int playerLevel,
+  required List<String> weakTopics,
+  required bool timedExam,
+});
+
+typedef DiagnosticExamGrader = Future<Map<String, dynamic>?> Function({
+  required List<Map<String, dynamic>> submissions,
+  required int blurCount,
+  required int totalElapsedMs,
+});
+
+typedef DiagnosticSubjectProfileFetcher = Future<SubjectLearningProfile?> Function({
+  required String subjectCode,
+  required String gradeLevel,
+});
+
 /// Bảng Luyện Đề Tiến Hóa Đa Môn Chuẩn QĐ 764/QĐ-BGDĐT & **Xem Chữa Đề Chi Tiết Sau Khi Làm Xong** (`T136`):
 /// - Hỗ trợ đủ 4 nhóm môn QĐ 764:
 ///   1) Toán / Lý / Hóa / Sinh / Tin: 3 Phần (`PHẦN I` A-D · `PHẦN II` Đúng/Sai a,b,c,d · `PHẦN III` Trả lời ngắn `<= 4 ký tự`)
@@ -29,6 +48,12 @@ Future<void> showDiagnosticPracticeSheet({
   PersonalFlowViewModel? personalViewModel,
   String? initialSubjectCode,
   List<String> focusMistakeQuestionIds = const <String>[],
+  bool initialTimedTransition = false,
+  DateTime Function()? nowProvider,
+  SubjectLearningProfile? initialSubjectProfile,
+  DiagnosticExamFetcher? onlineExamFetcher,
+  DiagnosticExamGrader? onlineExamGrader,
+  DiagnosticSubjectProfileFetcher? onlineSubjectProfileFetcher,
 }) async {
   await showModalBottomSheet<void>(
     context: context,
@@ -43,6 +68,12 @@ Future<void> showDiagnosticPracticeSheet({
           personalViewModel: personalViewModel,
           initialSubjectCode: initialSubjectCode,
           focusMistakeQuestionIds: focusMistakeQuestionIds,
+          initialTimedTransition: initialTimedTransition,
+          nowProvider: nowProvider,
+          initialSubjectProfile: initialSubjectProfile,
+          onlineExamFetcher: onlineExamFetcher,
+          onlineExamGrader: onlineExamGrader,
+          onlineSubjectProfileFetcher: onlineSubjectProfileFetcher,
         ),
       );
     },
@@ -56,19 +87,32 @@ class DiagnosticPracticeSheet extends StatefulWidget {
     this.personalViewModel,
     this.initialSubjectCode,
     this.focusMistakeQuestionIds = const <String>[],
+    this.initialTimedTransition = false,
+    this.nowProvider,
+    this.initialSubjectProfile,
+    this.onlineExamFetcher,
+    this.onlineExamGrader,
+    this.onlineSubjectProfileFetcher,
   });
 
   final GuestWorkspaceViewModel workspaceViewModel;
   final PersonalFlowViewModel? personalViewModel;
   final String? initialSubjectCode;
   final List<String> focusMistakeQuestionIds;
+  final bool initialTimedTransition;
+  final DateTime Function()? nowProvider;
+  final SubjectLearningProfile? initialSubjectProfile;
+  final DiagnosticExamFetcher? onlineExamFetcher;
+  final DiagnosticExamGrader? onlineExamGrader;
+  final DiagnosticSubjectProfileFetcher? onlineSubjectProfileFetcher;
 
   @override
   State<DiagnosticPracticeSheet> createState() =>
       _DiagnosticPracticeSheetState();
 }
 
-class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
+class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
+    with WidgetsBindingObserver {
   static const List<String> _subjects = <String>[
     'TOAN',
     'VAT_LY',
@@ -85,17 +129,48 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
   late String _selectedSubject;
   late List<DiagnosticQuestion> _questions;
   late List<DiagnosticEvaluation?> _sessionEvaluations;
+  late List<int?> _chosenOptionIndices;
+  late List<List<bool>?> _submittedTrueFalseChoices;
+  late List<String?> _submittedShortAnswers;
+  late List<bool> _awaitingServerGrade;
+  late List<int?> _questionElapsedMs;
+  late List<bool> _questionGuessingFlagged;
+  late List<String> _questionReasoningNotes;
+  late SubjectLearningProfile _subjectProfile;
+  TransitionExamMeta? _transitionMeta;
   int _currentIndex = 0;
   int? _chosenOptionIndex;
   List<bool?> _tfChoices = <bool?>[null, null, null, null];
   final TextEditingController _shortAnswerCtrl = TextEditingController();
+  final TextEditingController _checkpointNoteCtrl = TextEditingController();
   DiagnosticEvaluation? _evaluation;
   int _lastBonusCoins = 0;
   int _sessionCorrectCount = 0;
   bool _showReviewSummary = false;
   bool _visionGradingBusy = false;
   bool _liveAiGenerating = false;
+  bool _gradingOnlineBusy = false;
   String? _visionStatusMessageVi;
+
+  bool _timedTransitionMode = false;
+  Timer? _examCountdownTimer;
+  int _remainingSeconds = 0;
+  int _blurCount = 0;
+  late DateTime _examStartedAt;
+  late DateTime _questionShownAt;
+  int _consecutiveFastTapCount = 0;
+  int _preExamMastery = 50;
+  int? _pendingFastOptionIndex;
+  int? _pendingFastElapsedMs;
+  String? _selectedCheckpointChip;
+  EffectivenessDelta? _remoteEffectivenessDelta;
+  AntiGuessingAudit? _remoteAntiGuessingAudit;
+  int? _remoteCorrectCount;
+  double? _remoteEarnedPoints;
+  double? _remoteMaxPoints;
+  double? _remoteScaledTenScore;
+
+  DateTime _now() => widget.nowProvider?.call() ?? DateTime.now();
 
   String get _effectiveGrade => SoloTrainingQuestionBank.normalizeGradeBand(
         widget.workspaceViewModel.profile.gradeLevel,
@@ -104,6 +179,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
   bool get _hasStartedCurrentQuestion =>
       _chosenOptionIndex != null ||
       _evaluation != null ||
+      _awaitingServerGrade.any((bool v) => v) ||
       _tfChoices.any((bool? v) => v != null) ||
       _shortAnswerCtrl.text.trim().isNotEmpty ||
       _sessionEvaluations.any((DiagnosticEvaluation? e) => e != null);
@@ -111,25 +187,186 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final List<String> userSubjs =
         widget.workspaceViewModel.profile.selectedSubjectCodes;
     _selectedSubject = DiagnosticQuestionBank.normalizeSubjectCode(
       widget.initialSubjectCode ??
           (userSubjs.isNotEmpty ? userSubjs.first : 'TOAN'),
     );
+    _timedTransitionMode =
+        widget.initialTimedTransition && widget.focusMistakeQuestionIds.isEmpty;
+    _refreshLocalSubjectProfile();
     _reloadQuestions(useMistakeIds: widget.focusMistakeQuestionIds.isNotEmpty);
+    if (_timedTransitionMode) {
+      _startCountdownTimer();
+    }
     if (widget.focusMistakeQuestionIds.isEmpty) {
+      unawaited(_fetchOnlineSubjectProfileIfSignedIn());
       unawaited(_fetchOnlineQd764ExamIfSignedIn());
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _examCountdownTimer?.cancel();
     _shortAnswerCtrl.dispose();
+    _checkpointNoteCtrl.dispose();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_timedTransitionMode &&
+        !_showReviewSummary &&
+        state == AppLifecycleState.paused) {
+      _blurCount += 1;
+    }
+  }
+
+  void _refreshLocalSubjectProfile() {
+    final SubjectLearningProfile? provided = widget.initialSubjectProfile;
+    if (provided != null &&
+        DiagnosticQuestionBank.normalizeSubjectCode(provided.subjectCode) ==
+            _selectedSubject) {
+      _subjectProfile = provided;
+    } else {
+      _subjectProfile = SubjectLearningProfile.fromLedger(
+        ledger: widget.workspaceViewModel.learningLedger,
+        subjectCode: _selectedSubject,
+        gradeLevel: _effectiveGrade,
+      );
+    }
+    _preExamMastery = _subjectProfile.masteryScore;
+  }
+
+  Future<void> _fetchOnlineSubjectProfileIfSignedIn() async {
+    if (widget.onlineSubjectProfileFetcher != null) {
+      try {
+        final SubjectLearningProfile? fetched =
+            await widget.onlineSubjectProfileFetcher!(
+          subjectCode: _selectedSubject,
+          gradeLevel: _effectiveGrade,
+        );
+        if (fetched != null && mounted) {
+          setState(() {
+            _subjectProfile = fetched;
+            _preExamMastery = fetched.masteryScore;
+          });
+        }
+      } catch (_) {}
+      return;
+    }
+    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    final PersonalFlowViewModel? pvm = widget.personalViewModel;
+    final String token = pvm?.authSession.idToken ?? '';
+    if (token.isEmpty || (pvm?.isDebugFixture ?? true)) return;
+    final HttpClient client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 6);
+    try {
+      final Uri uri = Uri.parse(
+        '${PersonalApiClient.effectiveBaseUrlString}/v1/learning/subject-profile'
+        '?subject=${Uri.encodeQueryComponent(_selectedSubject)}'
+        '&grade=${Uri.encodeQueryComponent(_effectiveGrade)}',
+      );
+      final HttpClientRequest req = await client.getUrl(uri);
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      final HttpClientResponse res = await req.close();
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final String raw = await utf8.decodeStream(res);
+        final Object? decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic> && mounted) {
+          setState(() {
+            _subjectProfile = SubjectLearningProfile.fromJson(decoded);
+            _preExamMastery = _subjectProfile.masteryScore;
+          });
+        }
+      }
+    } catch (_) {
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  void _startCountdownTimer() {
+    _examCountdownTimer?.cancel();
+    final int mins = _transitionMeta?.examDurationMinutes ??
+        DiagnosticQuestionBank.computeQd764ExamDuration(
+          _selectedSubject,
+          questionCount: _questions.length,
+        ).examDurationMinutes;
+    _remainingSeconds = mins * 60;
+    _examCountdownTimer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
+      if (!mounted || !_timedTransitionMode || _showReviewSummary) {
+        t.cancel();
+        return;
+      }
+      if (_remainingSeconds <= 1) {
+        t.cancel();
+        _finishExamToSummary(timedOut: true);
+      } else {
+        setState(() {
+          _remainingSeconds -= 1;
+        });
+      }
+    });
+  }
+
+  void _toggleTimedTransitionMode() {
+    setState(() {
+      _timedTransitionMode = !_timedTransitionMode;
+      _reloadQuestions();
+      if (_timedTransitionMode) {
+        _startCountdownTimer();
+      } else {
+        _examCountdownTimer?.cancel();
+        _remainingSeconds = 0;
+      }
+    });
+    unawaited(_fetchOnlineQd764ExamIfSignedIn(forceReplace: true));
+  }
+
+  String _formatCountdownMmSs(int totalSeconds) {
+    final int mins = totalSeconds ~/ 60;
+    final int secs = totalSeconds % 60;
+    return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+  }
+
   Future<void> _fetchOnlineQd764ExamIfSignedIn({bool forceReplace = false}) async {
+    if (widget.onlineExamFetcher != null) {
+      if (mounted) {
+        setState(() => _liveAiGenerating = true);
+      }
+      try {
+        final LearningProgressLedger ledger =
+            widget.workspaceViewModel.learningLedger;
+        final int derivedPlayerLv =
+            1 + (ledger.totalPracticed ~/ 5).clamp(0, 30).toInt();
+        final List<String> weakTopics = ledger.unresolvedMistakes
+            .where((MistakeNotebookEntry m) => m.subjectCode == _selectedSubject)
+            .map((MistakeNotebookEntry m) => m.topicId)
+            .toSet()
+            .take(6)
+            .toList(growable: false);
+        final Map<String, dynamic>? decoded = await widget.onlineExamFetcher!(
+          subjectCode: _selectedSubject,
+          gradeLevel: _effectiveGrade,
+          playerLevel: derivedPlayerLv,
+          weakTopics: weakTopics,
+          timedExam: _timedTransitionMode,
+        );
+        if (decoded != null && decoded['questions'] is List<dynamic>) {
+          _applyRemoteExamBundle(decoded, forceReplace: forceReplace);
+        }
+      } catch (_) {
+      } finally {
+        if (mounted) {
+          setState(() => _liveAiGenerating = false);
+        }
+      }
+      return;
+    }
     if (Platform.environment.containsKey('FLUTTER_TEST')) return;
     final PersonalFlowViewModel? pvm = widget.personalViewModel;
     final String token = pvm?.authSession.idToken ?? '';
@@ -167,7 +404,9 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
             'gradeLevel': _effectiveGrade,
             'playerLevel': derivedPlayerLv,
             'weakTopics': weakTopics,
-            'includeSolutionForPractice': true,
+            'adaptiveMode': 'transition',
+            'timedExam': _timedTransitionMode,
+            'includeSolutionForPractice': !_timedTransitionMode,
           }),
         );
         final HttpClientResponse res =
@@ -177,23 +416,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
           final Object? decoded = jsonDecode(raw);
           if (decoded is Map<String, dynamic> &&
               decoded['questions'] is List<dynamic>) {
-            final List<DiagnosticQuestion> remoteItems =
-                (decoded['questions'] as List<dynamic>)
-                    .whereType<Map<String, dynamic>>()
-                    .map(DiagnosticQuestion.fromQd764Json)
-                    .where((DiagnosticQuestion q) => q.prompt.isNotEmpty)
-                    .toList(growable: false);
-            if (mounted &&
-                remoteItems.isNotEmpty &&
-                (forceReplace || !_hasStartedCurrentQuestion)) {
-              setState(() {
-                _questions = remoteItems;
-                _sessionEvaluations =
-                    List<DiagnosticEvaluation?>.filled(_questions.length, null);
-                _currentIndex = 0;
-                _showReviewSummary = false;
-                _resetAnswerInputsForQuestion();
-              });
+            if (_applyRemoteExamBundle(decoded, forceReplace: forceReplace)) {
               return;
             }
           }
@@ -215,6 +438,11 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     _lastBonusCoins = 0;
     _visionGradingBusy = false;
     _visionStatusMessageVi = null;
+    _pendingFastOptionIndex = null;
+    _pendingFastElapsedMs = null;
+    _selectedCheckpointChip = null;
+    _checkpointNoteCtrl.clear();
+    _questionShownAt = _now();
     final int stmtCount = _questions.isNotEmpty &&
             _currentIndex < _questions.length &&
             _questions[_currentIndex].statements.isNotEmpty
@@ -228,30 +456,187 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     bool useMistakeIds = false,
     List<DiagnosticQuestion>? customQuestionSubset,
   }) {
+    _refreshLocalSubjectProfile();
     if (customQuestionSubset != null && customQuestionSubset.isNotEmpty) {
       _questions = List<DiagnosticQuestion>.from(customQuestionSubset);
+      _transitionMeta = null;
     } else {
       final List<String> mistakeIds =
           useMistakeIds ? widget.focusMistakeQuestionIds : <String>[];
-      _questions = DiagnosticQuestionBank.questionsFor(
-        gradeBand: _effectiveGrade,
-        subjectCode: mistakeIds.isNotEmpty ? null : _selectedSubject,
-        prioritizeQuestionIds: mistakeIds,
-        limit: mistakeIds.isNotEmpty ? mistakeIds.length.clamp(1, 5) : 3,
-      );
+      if (mistakeIds.isNotEmpty) {
+        _questions = DiagnosticQuestionBank.questionsFor(
+          gradeBand: _effectiveGrade,
+          subjectCode: null,
+          prioritizeQuestionIds: mistakeIds,
+          limit: mistakeIds.length.clamp(1, 5),
+        );
+        _transitionMeta = null;
+      } else if (_timedTransitionMode) {
+        final ({
+          List<DiagnosticQuestion> questions,
+          TransitionExamMeta meta,
+        }) bundle = DiagnosticQuestionBank.buildTransitionExamSet(
+          gradeBand: _effectiveGrade,
+          subjectCode: _selectedSubject,
+          profile: _subjectProfile,
+          limit: 3,
+          timedExam: true,
+        );
+        _questions = bundle.questions;
+        _transitionMeta = bundle.meta;
+      } else {
+        _questions = DiagnosticQuestionBank.questionsFor(
+          gradeBand: _effectiveGrade,
+          subjectCode: _selectedSubject,
+          limit: 3,
+        );
+        final dur = DiagnosticQuestionBank.computeQd764ExamDuration(
+          _selectedSubject,
+          questionCount: _questions.length,
+        );
+        _transitionMeta = TransitionExamMeta(
+          adaptiveMode: 'transition',
+          timedExam: false,
+          examDurationMinutes: dur.examDurationMinutes,
+          fullExamDurationMinutes: dur.fullExamDurationMinutes,
+          questionCount: _questions.length,
+          weakTopicIds: _subjectProfile.weakTopics,
+          strongTopicIds: _subjectProfile.strongTopics,
+          recommendedTransitionFocus:
+              _subjectProfile.recommendedTransitionFocus,
+        );
+      }
     }
     _sessionEvaluations =
         List<DiagnosticEvaluation?>.filled(_questions.length, null);
+    _chosenOptionIndices = List<int?>.filled(_questions.length, null);
+    _submittedTrueFalseChoices =
+        List<List<bool>?>.filled(_questions.length, null);
+    _submittedShortAnswers = List<String?>.filled(_questions.length, null);
+    _awaitingServerGrade = List<bool>.filled(_questions.length, false);
+    _questionElapsedMs = List<int?>.filled(_questions.length, null);
+    _questionGuessingFlagged = List<bool>.filled(_questions.length, false);
+    _questionReasoningNotes = List<String>.filled(_questions.length, '');
     _currentIndex = 0;
     _sessionCorrectCount = 0;
+    _consecutiveFastTapCount = 0;
+    _blurCount = 0;
+    _examStartedAt = _now();
+    _gradingOnlineBusy = false;
+    _remoteEffectivenessDelta = null;
+    _remoteAntiGuessingAudit = null;
+    _remoteCorrectCount = null;
+    _remoteEarnedPoints = null;
+    _remoteMaxPoints = null;
+    _remoteScaledTenScore = null;
     _showReviewSummary = false;
     _resetAnswerInputsForQuestion();
+  }
+
+  bool _applyRemoteExamBundle(
+    Map<String, dynamic> decoded, {
+    required bool forceReplace,
+  }) {
+    final List<DiagnosticQuestion> remoteItems =
+        (decoded['questions'] as List<dynamic>)
+            .whereType<Map<dynamic, dynamic>>()
+            .map((Map<dynamic, dynamic> raw) =>
+                DiagnosticQuestion.fromQd764Json(raw.cast<String, dynamic>()))
+            .where((DiagnosticQuestion q) => q.prompt.isNotEmpty)
+            .toList(growable: false);
+    final TransitionExamMeta? parsedMeta =
+        decoded['transitionExamMeta'] is Map<dynamic, dynamic>
+            ? TransitionExamMeta.fromJson(
+                (decoded['transitionExamMeta'] as Map<dynamic, dynamic>)
+                    .cast<String, dynamic>(),
+              )
+            : null;
+    if (!mounted ||
+        remoteItems.isEmpty ||
+        (!forceReplace && _hasStartedCurrentQuestion)) {
+      return false;
+    }
+    setState(() {
+      _questions = remoteItems;
+      _transitionMeta = parsedMeta;
+      _sessionEvaluations =
+          List<DiagnosticEvaluation?>.filled(_questions.length, null);
+      _chosenOptionIndices = List<int?>.filled(_questions.length, null);
+      _submittedTrueFalseChoices =
+          List<List<bool>?>.filled(_questions.length, null);
+      _submittedShortAnswers = List<String?>.filled(_questions.length, null);
+      _awaitingServerGrade = List<bool>.filled(_questions.length, false);
+      _questionElapsedMs = List<int?>.filled(_questions.length, null);
+      _questionGuessingFlagged = List<bool>.filled(_questions.length, false);
+      _questionReasoningNotes = List<String>.filled(_questions.length, '');
+      _currentIndex = 0;
+      _sessionCorrectCount = 0;
+      _consecutiveFastTapCount = 0;
+      _blurCount = 0;
+      _examStartedAt = _now();
+      _gradingOnlineBusy = false;
+      _remoteEffectivenessDelta = null;
+      _remoteAntiGuessingAudit = null;
+      _remoteCorrectCount = null;
+      _remoteEarnedPoints = null;
+      _remoteMaxPoints = null;
+      _remoteScaledTenScore = null;
+      _showReviewSummary = false;
+      _resetAnswerInputsForQuestion();
+      if (_timedTransitionMode) {
+        _startCountdownTimer();
+      }
+    });
+    return true;
+  }
+
+  void _clearPendingFastCheckpoint() {
+    _pendingFastOptionIndex = null;
+    _pendingFastElapsedMs = null;
+    _selectedCheckpointChip = null;
+    _checkpointNoteCtrl.clear();
+  }
+
+  void _recordPendingServerSubmission({
+    int? chosenOptionIdx,
+    List<bool>? trueFalseChoices,
+    String? shortAnswerText,
+    int? elapsedMs,
+    bool guessingFlagged = false,
+    String reasoningNote = '',
+  }) {
+    if (!mounted) return;
+    setState(() {
+      _clearPendingFastCheckpoint();
+      if (chosenOptionIdx != null) {
+        _chosenOptionIndex = chosenOptionIdx;
+        _chosenOptionIndices[_currentIndex] = chosenOptionIdx;
+      }
+      if (trueFalseChoices != null) {
+        _submittedTrueFalseChoices[_currentIndex] =
+            List<bool>.from(trueFalseChoices);
+      }
+      if (shortAnswerText != null) {
+        _submittedShortAnswers[_currentIndex] = shortAnswerText;
+      }
+      _evaluation = null;
+      _sessionEvaluations[_currentIndex] = null;
+      _awaitingServerGrade[_currentIndex] = true;
+      _questionElapsedMs[_currentIndex] = elapsedMs;
+      _questionGuessingFlagged[_currentIndex] = guessingFlagged;
+      _questionReasoningNotes[_currentIndex] = reasoningNote;
+    });
   }
 
   Future<void> _recordEvaluation(
     DiagnosticQuestion q,
     DiagnosticEvaluation eval, {
     int? chosenOptionIdx,
+    List<bool>? trueFalseChoices,
+    String? shortAnswerText,
+    int? elapsedMs,
+    bool guessingFlagged = false,
+    String reasoningNote = '',
   }) async {
     final int bonus =
         await widget.workspaceViewModel.recordLearningQuestionOutcome(
@@ -267,14 +652,30 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
       detectedMisconceptionVi: eval.misconceptionVi,
       stepByStepFixVi: eval.stepByStepFixVi,
     );
-    unawaited(_syncAttemptOnlineIfSignedIn(q, eval.isCorrect));
+    // Không ghi đè kép câu `gq_*` (chấm theo batch qua `/v1/exams/grade-and-review`) và không sync lượt khoanh lụi.
+    if (!q.id.startsWith('gq_') && !guessingFlagged && q.hasSolutionRevealed) {
+      unawaited(_syncAttemptOnlineIfSignedIn(q, eval.isCorrect));
+    }
     if (!mounted) return;
     setState(() {
+      _clearPendingFastCheckpoint();
       if (chosenOptionIdx != null) {
         _chosenOptionIndex = chosenOptionIdx;
+        _chosenOptionIndices[_currentIndex] = chosenOptionIdx;
       }
+      if (trueFalseChoices != null) {
+        _submittedTrueFalseChoices[_currentIndex] =
+            List<bool>.from(trueFalseChoices);
+      }
+      if (shortAnswerText != null) {
+        _submittedShortAnswers[_currentIndex] = shortAnswerText;
+      }
+      _awaitingServerGrade[_currentIndex] = false;
       _evaluation = eval;
       _sessionEvaluations[_currentIndex] = eval;
+      _questionElapsedMs[_currentIndex] = elapsedMs;
+      _questionGuessingFlagged[_currentIndex] = guessingFlagged;
+      _questionReasoningNotes[_currentIndex] = reasoningNote;
       _lastBonusCoins = bonus;
       _sessionCorrectCount = _sessionEvaluations
           .where((DiagnosticEvaluation? e) => e != null && e.isCorrect)
@@ -283,32 +684,160 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
   }
 
   Future<void> _selectOption(int optionIdx) async {
-    if (_questions.isEmpty) return;
+    if (_questions.isEmpty ||
+        _evaluation != null ||
+        _awaitingServerGrade[_currentIndex]) {
+      return;
+    }
     final DiagnosticQuestion q = _questions[_currentIndex];
+    final int elapsedMs =
+        _now().difference(_questionShownAt).inMilliseconds.clamp(0, 3600000);
+    final bool isFastTap =
+        elapsedMs < DiagnosticQuestionBank.fastGuessThresholdMs;
+    if (isFastTap) {
+      _consecutiveFastTapCount += 1;
+      final bool shouldBlockWithCheckpoint =
+          _timedTransitionMode || _consecutiveFastTapCount >= 2;
+      if (shouldBlockWithCheckpoint) {
+        setState(() {
+          _pendingFastOptionIndex = optionIdx;
+          _pendingFastElapsedMs = elapsedMs;
+          _selectedCheckpointChip = null;
+          _checkpointNoteCtrl.clear();
+        });
+        return;
+      }
+      if (!q.hasSolutionRevealed) {
+        _recordPendingServerSubmission(
+          chosenOptionIdx: optionIdx,
+          elapsedMs: elapsedMs,
+          guessingFlagged: true,
+        );
+        return;
+      }
+      // Lần chạm nhanh đầu tiên ở chế độ thường: chỉ ghi nhận telemetry không chặn
+      // để giữ tương thích hoàn toàn với các bài kiểm tra nhanh hiện hữu.
+      final DiagnosticEvaluation eval =
+          DiagnosticQuestionBank.evaluateChoice(q, optionIdx);
+      await _recordEvaluation(
+        q,
+        eval,
+        chosenOptionIdx: optionIdx,
+        elapsedMs: elapsedMs,
+        guessingFlagged: true,
+      );
+      return;
+    }
+
+    _consecutiveFastTapCount = 0;
+    if (!q.hasSolutionRevealed) {
+      _recordPendingServerSubmission(
+        chosenOptionIdx: optionIdx,
+        elapsedMs: elapsedMs,
+        guessingFlagged: false,
+      );
+      return;
+    }
     final DiagnosticEvaluation eval =
         DiagnosticQuestionBank.evaluateChoice(q, optionIdx);
-    await _recordEvaluation(q, eval, chosenOptionIdx: optionIdx);
+    await _recordEvaluation(
+      q,
+      eval,
+      chosenOptionIdx: optionIdx,
+      elapsedMs: elapsedMs,
+      guessingFlagged: false,
+    );
+  }
+
+  Future<void> _confirmAntiGuessingCheckpoint() async {
+    final int? pendingIdx = _pendingFastOptionIndex;
+    if (pendingIdx == null || _questions.isEmpty) return;
+    final String note = _checkpointNoteCtrl.text.trim().isNotEmpty
+        ? _checkpointNoteCtrl.text.trim()
+        : (_selectedCheckpointChip ?? '');
+    if (note.length < 3) return;
+    final DiagnosticQuestion q = _questions[_currentIndex];
+    final int elapsedMs = _pendingFastElapsedMs ??
+        _now().difference(_questionShownAt).inMilliseconds.clamp(0, 3600000);
+    _consecutiveFastTapCount = 0;
+    if (!q.hasSolutionRevealed) {
+      _recordPendingServerSubmission(
+        chosenOptionIdx: pendingIdx,
+        elapsedMs: elapsedMs,
+        guessingFlagged: false,
+        reasoningNote: note,
+      );
+      return;
+    }
+    final DiagnosticEvaluation eval =
+        DiagnosticQuestionBank.evaluateChoice(q, pendingIdx);
+    await _recordEvaluation(
+      q,
+      eval,
+      chosenOptionIdx: pendingIdx,
+      elapsedMs: elapsedMs,
+      guessingFlagged: false,
+      reasoningNote: note,
+    );
   }
 
   Future<void> _submitTrueFalse4() async {
-    if (_questions.isEmpty) return;
+    if (_questions.isEmpty ||
+        _evaluation != null ||
+        _awaitingServerGrade[_currentIndex]) {
+      return;
+    }
     final DiagnosticQuestion q = _questions[_currentIndex];
     if (_tfChoices.any((bool? c) => c == null)) return;
+    final int elapsedMs =
+        _now().difference(_questionShownAt).inMilliseconds.clamp(0, 3600000);
+    _consecutiveFastTapCount = 0;
     final List<bool> finalized =
         _tfChoices.map((bool? c) => c ?? false).toList(growable: false);
+    if (!q.hasSolutionRevealed) {
+      _recordPendingServerSubmission(
+        trueFalseChoices: finalized,
+        elapsedMs: elapsedMs,
+      );
+      return;
+    }
     final DiagnosticEvaluation eval =
         DiagnosticQuestionBank.evaluateTrueFalse4(q, finalized);
-    await _recordEvaluation(q, eval);
+    await _recordEvaluation(
+      q,
+      eval,
+      trueFalseChoices: finalized,
+      elapsedMs: elapsedMs,
+    );
   }
 
   Future<void> _submitShortAnswer() async {
-    if (_questions.isEmpty) return;
+    if (_questions.isEmpty ||
+        _evaluation != null ||
+        _awaitingServerGrade[_currentIndex]) {
+      return;
+    }
     final String raw = _shortAnswerCtrl.text.trim();
     if (raw.isEmpty) return;
+    final int elapsedMs =
+        _now().difference(_questionShownAt).inMilliseconds.clamp(0, 3600000);
+    _consecutiveFastTapCount = 0;
     final DiagnosticQuestion q = _questions[_currentIndex];
+    if (!q.hasSolutionRevealed) {
+      _recordPendingServerSubmission(
+        shortAnswerText: raw,
+        elapsedMs: elapsedMs,
+      );
+      return;
+    }
     final DiagnosticEvaluation eval =
         DiagnosticQuestionBank.evaluateShortAnswer(q, raw);
-    await _recordEvaluation(q, eval);
+    await _recordEvaluation(
+      q,
+      eval,
+      shortAnswerText: raw,
+      elapsedMs: elapsedMs,
+    );
   }
 
   /// Chụp ảnh bài giải viết tay ở Phần III để AI Vision chấm các bước biến đổi (không lưu ảnh mặc định — `T137`).
@@ -421,6 +950,22 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
       }
 
       // Chế độ kiểm thử cục bộ / ngoại tuyến khi đã chụp ảnh thành công
+      if (!q.hasSolutionRevealed) {
+        final String typedText = _shortAnswerCtrl.text.trim();
+        final int elapsedMs =
+            _now().difference(_questionShownAt).inMilliseconds.clamp(0, 3600000);
+        setState(() {
+          _visionGradingBusy = false;
+          _visionStatusMessageVi =
+              'Đã nhận ảnh bài giải viết tay (xử lý tạm trên bộ nhớ, không lưu ảnh); kết quả sẽ được máy chủ chấm khi nộp bài.';
+        });
+        _recordPendingServerSubmission(
+          shortAnswerText: typedText,
+          elapsedMs: elapsedMs,
+          reasoningNote: 'handwritten_photo',
+        );
+        return;
+      }
       final String typedOrExtracted = _shortAnswerCtrl.text.trim().isNotEmpty
           ? _shortAnswerCtrl.text.trim()
           : q.shortAnswerCanonical;
@@ -475,6 +1020,300 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     }
   }
 
+  void _finishExamToSummary({bool timedOut = false}) {
+    _examCountdownTimer?.cancel();
+    setState(() {
+      _showReviewSummary = true;
+    });
+    unawaited(_submitOnlineGradeAndReviewIfApplicable());
+  }
+
+  Future<void> _submitOnlineGradeAndReviewIfApplicable() async {
+    final bool hasCustomGrader = widget.onlineExamGrader != null;
+    final PersonalFlowViewModel? pvm = widget.personalViewModel;
+    final String token = pvm?.authSession.idToken ?? '';
+    final bool canUseHttpGrader =
+        !Platform.environment.containsKey('FLUTTER_TEST') &&
+            token.isNotEmpty &&
+            !(pvm?.isDebugFixture ?? true);
+    final bool needsServerGrade = _questions.isNotEmpty &&
+        (_questions.any((DiagnosticQuestion q) => !q.hasSolutionRevealed) ||
+            _questions.every((DiagnosticQuestion q) => q.id.startsWith('gq_')));
+    if (!hasCustomGrader && (!canUseHttpGrader || !needsServerGrade)) {
+      return;
+    }
+
+    if (mounted) {
+      setState(() => _gradingOnlineBusy = true);
+    }
+
+    final int totalElapsedMs =
+        _now().difference(_examStartedAt).inMilliseconds.clamp(0, 18000000);
+    final List<Map<String, dynamic>> subs = <Map<String, dynamic>>[];
+    for (int i = 0; i < _questions.length; i++) {
+      final DiagnosticQuestion q = _questions[i];
+      final DiagnosticEvaluation? ev = _sessionEvaluations[i];
+      final Map<String, dynamic> item = <String, dynamic>{
+        'questionId': q.id,
+        if (_questionElapsedMs[i] != null) 'elapsedMs': _questionElapsedMs[i],
+        if (_questionReasoningNotes[i].isNotEmpty)
+          'reasoningNote': _questionReasoningNotes[i],
+      };
+      if (q.questionFormat == 'mcq') {
+        final int? idx = _chosenOptionIndices[i] ??
+            (ev != null ? q.options.indexOf(ev.chosenOptionText) : null);
+        if (idx != null && idx >= 0) {
+          item['chosenOptionIndex'] = idx;
+        }
+      } else if (q.questionFormat == 'true_false_4') {
+        final List<bool>? tf = _submittedTrueFalseChoices[i];
+        if (tf != null) {
+          item['trueFalseChoices'] = tf;
+        }
+      } else if (q.questionFormat == 'short_answer') {
+        item['shortAnswerText'] =
+            _submittedShortAnswers[i] ?? ev?.chosenOptionText ?? '';
+      }
+      subs.add(item);
+    }
+
+    Map<String, dynamic>? decoded;
+    if (hasCustomGrader) {
+      try {
+        decoded = await widget.onlineExamGrader!(
+          submissions: subs,
+          blurCount: _blurCount,
+          totalElapsedMs: totalElapsedMs,
+        );
+      } catch (_) {
+        decoded = null;
+      }
+    } else {
+      final HttpClient client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 8);
+      try {
+        final Uri uri = Uri.parse(
+          '${PersonalApiClient.effectiveBaseUrlString}/v1/exams/grade-and-review',
+        );
+        final HttpClientRequest req = await client.postUrl(uri);
+        req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+        req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+        req.write(
+          jsonEncode(<String, dynamic>{
+            'submissions': subs,
+            'blurCount': _blurCount,
+            'totalElapsedMs': totalElapsedMs,
+          }),
+        );
+        final HttpClientResponse res = await req.close();
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          final String raw = await utf8.decodeStream(res);
+          final Object? parsed = jsonDecode(raw);
+          if (parsed is Map<String, dynamic>) {
+            decoded = parsed;
+          }
+        }
+      } catch (_) {
+      } finally {
+        client.close(force: true);
+      }
+    }
+
+    if (decoded != null) {
+      await _hydrateServerGradeAndReviews(decoded);
+    }
+
+    if (mounted) {
+      setState(() => _gradingOnlineBusy = false);
+    }
+  }
+
+  Future<void> _hydrateServerGradeAndReviews(
+    Map<String, dynamic> decoded,
+  ) async {
+    final List<dynamic> rawReviews =
+        (decoded['reviews'] as List<dynamic>?) ?? const <dynamic>[];
+    for (int i = 0; i < rawReviews.length && i < _questions.length; i++) {
+      final Object? rObj = rawReviews[i];
+      if (rObj is! Map<dynamic, dynamic>) continue;
+      final Map<String, dynamic> rev = rObj.cast<String, dynamic>();
+      final String revQid = (rev['questionId'] as String? ?? '').trim();
+      int targetIdx = i;
+      if (revQid.isNotEmpty && _questions[i].id != revQid) {
+        final int found = _questions.indexWhere((q) => q.id == revQid);
+        if (found >= 0) targetIdx = found;
+      }
+
+      final DiagnosticQuestion q = _questions[targetIdx];
+      final bool isCorrect = rev['isCorrect'] == true;
+      final double earned = (rev['earnedPoints'] as num?)?.toDouble() ?? 0.0;
+      final double maxPts = (rev['maxPoints'] as num?)?.toDouble() ?? 0.25;
+      final String chosenVi =
+          (rev['studentAnswerVi'] as String? ?? '(Chưa trả lời)').trim();
+      final String correctVi =
+          (rev['correctAnswerVi'] as String? ?? q.correctOptionText).trim();
+      final String wrongVi = (rev['whereWentWrongVi'] as String? ?? '').trim();
+      final List<String> steps =
+          ((rev['stepByStepSolutionVi'] as List<dynamic>?) ?? const <dynamic>[])
+              .map((dynamic e) => e.toString())
+              .toList(growable: false);
+      final String stepText =
+          steps.isNotEmpty ? steps.join('\n') : q.stepByStepFixVi;
+      final String keyFormula =
+          (rev['keyFormulaVi'] as String? ?? q.keyFormulaVi).trim();
+      final String howToFix =
+          (rev['howToFixApproachVi'] as String? ?? q.howToFixApproachVi).trim();
+
+      final DiagnosticEvaluation hydratedEval = DiagnosticEvaluation(
+        isCorrect: isCorrect,
+        chosenOptionText: chosenVi,
+        correctOptionText: correctVi,
+        misconceptionVi: wrongVi,
+        stepByStepFixVi: stepText,
+        keyFormulaVi: keyFormula,
+        scorePoints: earned,
+        maxPoints: maxPts,
+        scoreLabelVi:
+            '${earned.toStringAsFixed(2).replaceAll(".", ",")} / ${maxPts.toStringAsFixed(2).replaceAll(".", ",")} điểm',
+        howToFixApproachVi: howToFix,
+      );
+
+      final bool wasPendingLocal = _awaitingServerGrade[targetIdx];
+      _sessionEvaluations[targetIdx] = hydratedEval;
+      _questions[targetIdx] = q.copyWith(
+        stepByStepFixVi: stepText,
+        keyFormulaVi: keyFormula,
+        howToFixApproachVi: howToFix,
+        hasSolutionRevealed: true,
+      );
+      _awaitingServerGrade[targetIdx] = false;
+
+      if (wasPendingLocal) {
+        await widget.workspaceViewModel.recordLearningQuestionOutcome(
+          questionId: q.id,
+          subjectCode: q.subjectCode,
+          gradeBand: q.gradeBand,
+          topicId: q.topicId,
+          topicTitleVi: q.topicTitleVi,
+          prompt: q.prompt,
+          isCorrect: isCorrect,
+          studentAnswerText: chosenVi,
+          correctAnswerText: correctVi,
+          detectedMisconceptionVi: wrongVi,
+          stepByStepFixVi: stepText,
+        );
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _sessionCorrectCount = _sessionEvaluations
+          .where((DiagnosticEvaluation? e) => e != null && e.isCorrect)
+          .length;
+      if (decoded['correctCount'] is num) {
+        _remoteCorrectCount = (decoded['correctCount'] as num).toInt();
+        _sessionCorrectCount = _remoteCorrectCount!;
+      }
+      if (decoded['totalEarnedPoints'] is num) {
+        _remoteEarnedPoints = (decoded['totalEarnedPoints'] as num).toDouble();
+      }
+      if (decoded['totalMaxPoints'] is num) {
+        _remoteMaxPoints = (decoded['totalMaxPoints'] as num).toDouble();
+      }
+      if (decoded['scaledTenPointScore'] is num) {
+        _remoteScaledTenScore =
+            (decoded['scaledTenPointScore'] as num).toDouble();
+      }
+      if (decoded['effectivenessDelta'] is Map<dynamic, dynamic>) {
+        _remoteEffectivenessDelta = EffectivenessDelta.fromJson(
+          (decoded['effectivenessDelta'] as Map<dynamic, dynamic>)
+              .cast<String, dynamic>(),
+        );
+      }
+      if (decoded['antiGuessingAudit'] is Map<dynamic, dynamic>) {
+        _remoteAntiGuessingAudit = AntiGuessingAudit.fromJson(
+          (decoded['antiGuessingAudit'] as Map<dynamic, dynamic>)
+              .cast<String, dynamic>(),
+        );
+      }
+    });
+  }
+
+  EffectivenessDelta _computeLocalEffectivenessDelta() {
+    if (_remoteEffectivenessDelta != null) {
+      return _remoteEffectivenessDelta!;
+    }
+    final SubjectLearningProfile postProfile = SubjectLearningProfile.fromLedger(
+      ledger: widget.workspaceViewModel.learningLedger,
+      subjectCode: _selectedSubject,
+      gradeLevel: _effectiveGrade,
+    );
+    final int delta = postProfile.masteryScore - _preExamMastery;
+    final double scoreBefore = 5.0 + (_preExamMastery / 100.0) * 4.75;
+    final double scoreAfter = 5.0 + (postProfile.masteryScore / 100.0) * 4.75;
+    final Set<String> prevErrorTopics =
+        _subjectProfile.errors.map((SubjectErrorEntry e) => e.topicId).toSet();
+    final List<String> resolved = <String>[];
+    final List<String> reinforced = <String>[];
+    final List<String> newErrs = <String>[];
+    for (int i = 0; i < _questions.length; i++) {
+      final DiagnosticQuestion q = _questions[i];
+      final DiagnosticEvaluation? ev = _sessionEvaluations[i];
+      if (ev == null) continue;
+      if (ev.isCorrect && !_questionGuessingFlagged[i]) {
+        if (prevErrorTopics.contains(q.topicId)) {
+          if (!resolved.contains(q.topicTitleVi)) resolved.add(q.topicTitleVi);
+        } else {
+          if (!reinforced.contains(q.topicTitleVi)) {
+            reinforced.add(q.topicTitleVi);
+          }
+        }
+      } else if (!ev.isCorrect) {
+        if (!newErrs.contains(q.topicTitleVi)) newErrs.add(q.topicTitleVi);
+      }
+    }
+    return EffectivenessDelta(
+      subjectCode: _selectedSubject,
+      preMastery: _preExamMastery,
+      postMastery: postProfile.masteryScore,
+      masteryDelta: delta,
+      estimatedScoreBefore: double.parse(scoreBefore.toStringAsFixed(2)),
+      estimatedScoreAfter: double.parse(scoreAfter.toStringAsFixed(2)),
+      scoreBandDelta:
+          double.parse((scoreAfter - scoreBefore).toStringAsFixed(2)),
+      resolvedErrors: resolved,
+      reinforcedStrengths: reinforced,
+      newErrors: newErrs,
+      nextTransitionFocus: postProfile.recommendedTransitionFocus,
+    );
+  }
+
+  AntiGuessingAudit _computeLocalAntiGuessingAudit() {
+    if (_remoteAntiGuessingAudit != null) {
+      return _remoteAntiGuessingAudit!;
+    }
+    final List<String> flaggedIds = <String>[];
+    for (int i = 0; i < _questions.length; i++) {
+      if (_questionGuessingFlagged[i]) {
+        flaggedIds.add(_questions[i].id);
+      }
+    }
+    final int totalMs =
+        _now().difference(_examStartedAt).inMilliseconds.clamp(0, 18000000);
+    return AntiGuessingAudit(
+      flaggedCount: flaggedIds.length,
+      flaggedQuestionIds: flaggedIds,
+      fastTapRate: flaggedIds.length / (_questions.isEmpty ? 1 : _questions.length),
+      blurCount: _blurCount,
+      totalElapsedMs: totalMs,
+      trustStatus:
+          (flaggedIds.isNotEmpty || _blurCount >= 3) ? 'flagged' : 'verified',
+      noteVi: flaggedIds.isEmpty
+          ? 'Nhịp làm bài tự nhiên, đủ thời gian đọc và lập luận.'
+          : 'Ghi nhận ${flaggedIds.length} lượt chọn nhanh dưới 2,5 giây; hệ thống đã đối soát tư duy.',
+    );
+  }
+
   void _nextQuestion() {
     if (_currentIndex + 1 < _questions.length) {
       setState(() {
@@ -493,9 +1332,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
       return;
     }
     // Chuyển sang Bảng Xem Chữa Đề & Sửa Cách Làm Chi Tiết cho toàn bộ đề vừa làm!
-    setState(() {
-      _showReviewSummary = true;
-    });
+    _finishExamToSummary();
   }
 
   void _retryWrongQuestionsOnly() {
@@ -573,7 +1410,12 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                     onPressed: _liveAiGenerating
                         ? null
                         : () {
-                            setState(() => _reloadQuestions());
+                            setState(() {
+                              _reloadQuestions();
+                              if (_timedTransitionMode) {
+                                _startCountdownTimer();
+                              }
+                            });
                             unawaited(
                               _fetchOnlineQd764ExamIfSignedIn(
                                 forceReplace: true,
@@ -604,6 +1446,10 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
               key: const ValueKey<String>('diagnostic-curriculum-banner'),
               style: mc.captionStyle.copyWith(fontSize: 13.5, height: 1.35),
             ),
+            if (!repairMode) ...<Widget>[
+              SizedBox(height: mc.space8),
+              _buildSubjectProfileAndTransitionBanner(mc),
+            ],
             SizedBox(height: mc.space8),
             if (!repairMode)
               SingleChildScrollView(
@@ -625,7 +1471,11 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                               setState(() {
                                 _selectedSubject = subj;
                                 _reloadQuestions();
+                                if (_timedTransitionMode) {
+                                  _startCountdownTimer();
+                                }
                               });
+                              unawaited(_fetchOnlineSubjectProfileIfSignedIn());
                               unawaited(_fetchOnlineQd764ExamIfSignedIn());
                             },
                           ),
@@ -726,6 +1576,39 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                             padding: EdgeInsets.only(bottom: mc.space8),
                             child: _buildOptionTile(mc, currentQ, i),
                           ),
+                      if (_pendingFastOptionIndex != null) ...<Widget>[
+                        SizedBox(height: mc.space8),
+                        _buildAntiGuessingCheckpointCard(mc, currentQ),
+                      ],
+                      if (_awaitingServerGrade[_currentIndex]) ...<Widget>[
+                        SizedBox(height: mc.space8),
+                        Container(
+                          key: const ValueKey<String>(
+                            'diagnostic-awaiting-server-grade-card',
+                          ),
+                          width: double.infinity,
+                          padding: EdgeInsets.all(mc.space12),
+                          decoration: BoxDecoration(
+                            color: mc.primarySoft,
+                            borderRadius:
+                                BorderRadius.circular(mc.radiusControl),
+                            border: Border.all(color: mc.primary),
+                          ),
+                          child: Text(
+                            'Đã ghi nhận bài làm câu ${_currentIndex + 1}. Đáp án và lời giải chuẩn sẽ được máy chủ chấm ngay sau khi bạn nộp toàn bộ đề.',
+                            style: mc.bodyStrongStyle.copyWith(fontSize: 14.5),
+                          ),
+                        ),
+                        SizedBox(height: mc.space12),
+                        MindClockButton(
+                          key: const ValueKey<String>('diagnostic-next-btn'),
+                          label: _currentIndex + 1 < _questions.length
+                              ? 'Sang phần tiếp theo'
+                              : 'Nộp bài & Chấm điểm máy chủ',
+                          icon: MindClockIconKind.check,
+                          onPressed: _nextQuestion,
+                        ),
+                      ],
                       if (_evaluation != null) ...<Widget>[
                         SizedBox(height: mc.space8),
                         _buildDiagnosticFeedbackCard(mc, _evaluation!),
@@ -790,14 +1673,36 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
         wrongCount += 1;
       }
     }
-    final double tenScale =
-        maxPts > 0 ? (earnedPts / maxPts) * 10.0 : 0.0;
+    if (_remoteEarnedPoints != null) earnedPts = _remoteEarnedPoints!;
+    if (_remoteMaxPoints != null) maxPts = _remoteMaxPoints!;
+    final int displayCorrect = _remoteCorrectCount ?? _sessionCorrectCount;
+    final double tenScale = _remoteScaledTenScore ??
+        (maxPts > 0 ? (earnedPts / maxPts) * 10.0 : 0.0);
+    final EffectivenessDelta delta = _computeLocalEffectivenessDelta();
+    final AntiGuessingAudit audit = _computeLocalAntiGuessingAudit();
 
     return SingleChildScrollView(
       key: const ValueKey<String>('diagnostic-post-exam-review-screen'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          if (_gradingOnlineBusy) ...<Widget>[
+            Container(
+              key: const ValueKey<String>('diagnostic-server-grading-banner'),
+              width: double.infinity,
+              margin: EdgeInsets.only(bottom: mc.space12),
+              padding: EdgeInsets.all(mc.space12),
+              decoration: BoxDecoration(
+                color: mc.primarySoft,
+                borderRadius: BorderRadius.circular(mc.radiusControl),
+                border: Border.all(color: mc.primary),
+              ),
+              child: Text(
+                'Đang gửi bài lên máy chủ chấm điểm và tổng hợp Delta tiến bộ...',
+                style: mc.bodyStrongStyle.copyWith(fontSize: 14.5),
+              ),
+            ),
+          ],
           Container(
             width: double.infinity,
             padding: EdgeInsets.all(mc.space16),
@@ -821,13 +1726,15 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Đúng trọn vẹn $_sessionCorrectCount/${_questions.length} câu (${earnedPts.toStringAsFixed(2).replaceAll(".", ",")} / ${maxPts.toStringAsFixed(2).replaceAll(".", ",")} điểm thành phần) · '
+                  'Đúng trọn vẹn $displayCorrect/${_questions.length} câu (${earnedPts.toStringAsFixed(2).replaceAll(".", ",")} / ${maxPts.toStringAsFixed(2).replaceAll(".", ",")} điểm thành phần) · '
                   '${wrongCount == 0 ? "Không có lỗi sai tồn đọng!" : "Có $wrongCount câu cần xem kỹ điểm sai & sửa cách làm bên dưới."}',
                   style: mc.bodyStrongStyle.copyWith(fontSize: 15, height: 1.4),
                 ),
               ],
             ),
           ),
+          SizedBox(height: mc.space12),
+          _buildEffectivenessDeltaCard(mc, delta, audit),
           SizedBox(height: mc.space12),
           for (int i = 0; i < _questions.length; i++)
             _buildQuestionSolutionReviewCard(
@@ -980,6 +1887,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
   ) {
     final bool isSelected = _chosenOptionIndex == idx;
     final bool hasEvaluated = _evaluation != null;
+    final bool isPendingServer = _awaitingServerGrade[_currentIndex];
     final bool isRightOption = idx == q.correctIndex;
 
     Color bg = mc.surface;
@@ -992,6 +1900,9 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
         bg = mc.sunriseSoft;
         border = mc.error;
       }
+    } else if (isPendingServer && isSelected) {
+      bg = mc.primarySoft;
+      border = mc.primary;
     }
 
     return InkWell(
@@ -1023,6 +1934,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
   ) {
     final bool allSelected = _tfChoices.every((bool? c) => c != null);
     final bool hasEval = _evaluation != null;
+    final bool locked = hasEval || _awaitingServerGrade[_currentIndex];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1076,7 +1988,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                         ),
                         selected: _tfChoices[i] == true,
                         selectedColor: mc.primarySoft,
-                        onSelected: hasEval
+                        onSelected: locked
                             ? null
                             : (_) {
                                 setState(() {
@@ -1102,7 +2014,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
                         ),
                         selected: _tfChoices[i] == false,
                         selectedColor: mc.sunriseSoft,
-                        onSelected: hasEval
+                        onSelected: locked
                             ? null
                             : (_) {
                                 setState(() {
@@ -1116,7 +2028,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
               ],
             ),
           ),
-        if (!hasEval)
+        if (!locked)
           MindClockButton(
             key: const ValueKey<String>('diagnostic-submit-tf-btn'),
             label: allSelected
@@ -1133,7 +2045,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
     MindClockTheme mc,
     DiagnosticQuestion q,
   ) {
-    final bool hasEval = _evaluation != null;
+    final bool locked =
+        _evaluation != null || _awaitingServerGrade[_currentIndex];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1147,7 +2060,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
         TextField(
           key: const ValueKey<String>('diagnostic-short-input'),
           controller: _shortAnswerCtrl,
-          enabled: !hasEval,
+          enabled: !locked,
           maxLength: 4,
           keyboardType: const TextInputType.numberWithOptions(
             signed: true,
@@ -1164,7 +2077,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
           ),
         ),
         SizedBox(height: mc.space8),
-        if (!hasEval) ...<Widget>[
+        if (!locked) ...<Widget>[
           Wrap(
             spacing: 8,
             children: <Widget>[
@@ -1301,6 +2214,245 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet> {
               style: mc.bodyStrongStyle.copyWith(fontSize: 15),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubjectProfileAndTransitionBanner(MindClockTheme mc) {
+    final String subjLabel =
+        DiagnosticQuestionBank.subjectLabelOf(_selectedSubject);
+    final int fullDur = DiagnosticQuestionBank.computeQd764ExamDuration(
+      _selectedSubject,
+      questionCount: _questions.length,
+    ).fullExamDurationMinutes;
+    final int shortDur = _transitionMeta?.examDurationMinutes ??
+        DiagnosticQuestionBank.computeQd764ExamDuration(
+          _selectedSubject,
+          questionCount: _questions.length,
+        ).examDurationMinutes;
+
+    return Container(
+      key: const ValueKey<String>('diagnostic-subject-profile-banner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: mc.surface,
+        borderRadius: BorderRadius.circular(mc.radiusControl),
+        border: Border.all(color: _timedTransitionMode ? mc.primary : mc.outline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                'Hồ sơ $subjLabel · Ngưỡng ${_subjectProfile.scoreBandEstimate}đ',
+                style: mc.bodyStrongStyle.copyWith(fontSize: 14),
+              ),
+              MindClockStatusPill(
+                label: 'Ưu điểm: ${_subjectProfile.strengths.length}',
+                accentWarm: false,
+              ),
+              MindClockStatusPill(
+                label: 'Lỗi cần vá: ${_subjectProfile.errors.length}',
+                accentWarm: _subjectProfile.errors.isNotEmpty,
+              ),
+              if (_subjectProfile.npcAskedTopics.isNotEmpty)
+                MindClockStatusPill(
+                  label: 'Đã hỏi NPC: ${_subjectProfile.npcAskedTopics.length}',
+                  accentWarm: false,
+                ),
+            ],
+          ),
+          if (_subjectProfile.recommendedTransitionFocus.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              _subjectProfile.recommendedTransitionFocus,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: mc.captionStyle.copyWith(fontSize: 12.5),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              ChoiceChip(
+                key: const ValueKey<String>('practice-timed-transition-btn'),
+                selected: _timedTransitionMode,
+                selectedColor: mc.primarySoft,
+                label: Text(
+                  _timedTransitionMode
+                      ? 'Đang bấm giờ Bộ đề chuyển (${shortDur}p)'
+                      : 'Bộ đề chuyển · Bấm giờ QĐ 764 (${shortDur}p / ${fullDur}p)',
+                  style: mc.chipLabelStyle.copyWith(fontSize: 13),
+                ),
+                onSelected: (_) => _toggleTimedTransitionMode(),
+              ),
+              if (_timedTransitionMode)
+                Container(
+                  key: const ValueKey<String>('practice-exam-timer-pill'),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: mc.sunriseSoft,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: mc.sunrise),
+                  ),
+                  child: Text(
+                    'Còn ${_formatCountdownMmSs(_remainingSeconds)}',
+                    style: mc.bodyStrongStyle.copyWith(
+                      fontSize: 13.5,
+                      color: mc.ink,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAntiGuessingCheckpointCard(
+    MindClockTheme mc,
+    DiagnosticQuestion q,
+  ) {
+    final List<String> quickReasons = <String>[
+      if (q.keyFormulaVi.trim().isNotEmpty)
+        'Áp dụng công thức: ${q.keyFormulaVi.trim()}',
+      'Đã kiểm tra điều kiện xác định & đơn vị',
+      'Đã loại trừ các phương án nhiễu',
+    ];
+    final bool canConfirm =
+        _selectedCheckpointChip != null ||
+        _checkpointNoteCtrl.text.trim().length >= 3;
+
+    return Container(
+      key: const ValueKey<String>('diagnostic-anti-guessing-checkpoint'),
+      width: double.infinity,
+      padding: EdgeInsets.all(mc.space12),
+      decoration: BoxDecoration(
+        color: mc.sunriseSoft,
+        borderRadius: BorderRadius.circular(mc.radiusControl),
+        border: Border.all(color: mc.sunrise, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'Khoan chốt vội — chọn nhanh 1 bước tư duy / công thức gốc:',
+            style: mc.bodyStrongStyle.copyWith(fontSize: 14.5),
+          ),
+          SizedBox(height: mc.space8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: <Widget>[
+              for (int i = 0; i < quickReasons.length; i++)
+                ChoiceChip(
+                  key: ValueKey<String>('anti-guessing-chip-$i'),
+                  selected: _selectedCheckpointChip == quickReasons[i],
+                  selectedColor: mc.primarySoft,
+                  label: Text(
+                    quickReasons[i],
+                    style: mc.captionStyle.copyWith(fontSize: 12.5),
+                  ),
+                  onSelected: (_) => setState(() {
+                    _selectedCheckpointChip = quickReasons[i];
+                  }),
+                ),
+            ],
+          ),
+          SizedBox(height: mc.space8),
+          TextField(
+            key: const ValueKey<String>('anti-guessing-reasoning-input'),
+            controller: _checkpointNoteCtrl,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'Hoặc ghi nhanh 1 dòng công thức / lý do chọn...',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(mc.radiusControl),
+              ),
+            ),
+          ),
+          SizedBox(height: mc.space8),
+          MindClockButton(
+            key: const ValueKey<String>('anti-guessing-confirm-btn'),
+            label: 'Xác nhận bước suy nghĩ & Chấm',
+            icon: MindClockIconKind.check,
+            onPressed: canConfirm ? _confirmAntiGuessingCheckpoint : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEffectivenessDeltaCard(
+    MindClockTheme mc,
+    EffectivenessDelta delta,
+    AntiGuessingAudit audit,
+  ) {
+    final String deltaSign = delta.masteryDelta >= 0 ? '+' : '';
+    final String bandSign = delta.scoreBandDelta >= 0 ? '+' : '';
+    return Container(
+      key: const ValueKey<String>('diagnostic-effectiveness-delta-card'),
+      width: double.infinity,
+      padding: EdgeInsets.all(mc.space12),
+      decoration: BoxDecoration(
+        color: mc.paper,
+        borderRadius: BorderRadius.circular(mc.radiusControl),
+        border: Border.all(color: mc.primary, width: 1.4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'DELTA HIỆU QUẢ TIẾN BỘ (${DiagnosticQuestionBank.subjectLabelOf(delta.subjectCode)})',
+            style: mc.bodyStrongStyle.copyWith(
+              color: mc.primary,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Mastery: ${delta.preMastery}% → ${delta.postMastery}% ($deltaSign${delta.masteryDelta}%) · '
+            'Ngưỡng điểm QĐ 764: $bandSign${delta.scoreBandDelta.toStringAsFixed(2).replaceAll(".", ",")}đ',
+            style: mc.bodyStrongStyle.copyWith(fontSize: 14),
+          ),
+          if (delta.resolvedErrors.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              'Lỗi đã sửa thành công: ${delta.resolvedErrors.join(", ")}',
+              style: mc.captionStyle.copyWith(color: mc.primary),
+            ),
+          ],
+          if (delta.reinforcedStrengths.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 2),
+            Text(
+              'Ưu điểm tiếp tục củng cố: ${delta.reinforcedStrengths.join(", ")}',
+              style: mc.captionStyle,
+            ),
+          ],
+          const SizedBox(height: 4),
+          Text(
+            'Kiểm định nhịp làm bài: ${audit.trustStatus == "verified" ? "Tự nhiên" : "Có chọn nhanh"} · ${audit.noteVi}',
+            style: mc.captionStyle,
+          ),
+          if (delta.nextTransitionFocus.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              'Bước tiếp theo đề xuất: ${delta.nextTransitionFocus}',
+              style: mc.captionStyle.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ],
         ],
       ),
     );
