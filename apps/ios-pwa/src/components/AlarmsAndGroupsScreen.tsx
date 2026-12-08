@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
 import { launchShortcutWithPermissionGuard } from '../lib/iosBridge';
 import { loadOfflineDeck } from '../lib/offlineStore';
@@ -24,6 +24,7 @@ interface AlarmsAndGroupsScreenProps {
   onOpenSetupGuide: () => void;
   onStartWakeChallengeNow: (alarmId: string) => void;
   onTriggerAlarmRing?: (alarm: AlarmItem) => void;
+  onOpenFocusShift?: () => void;
 }
 
 const WEEKDAY_LABELS: Array<{ day: number; label: string }> = [
@@ -44,18 +45,70 @@ const SUBJECT_OPTIONS: Array<{ code: string; name: string }> = [
   { code: 'NGU_VAN', name: 'Ngữ văn' },
 ];
 
+const QUICK_STUDY_SLOTS = ['14:00', '19:30', '20:00', '20:30', '21:00'];
+
+function isStudyScheduleAlarm(alarm: AlarmItem): boolean {
+  if (/hẹn học|học cùng|giờ học|nhóm/i.test(alarm.label || '')) {
+    return true;
+  }
+  const hour = Number((alarm.localTime || '06:00').split(':')[0]);
+  return Number.isFinite(hour) && hour >= 12;
+}
+
+function formatAlarmCountdownVi(localTime: string, weekdays: number[], now: Date): string {
+  const [rawH, rawM] = (localTime || '20:00').split(':');
+  const h = Number(rawH) || 0;
+  const m = Number(rawM) || 0;
+  const days = weekdays?.length ? weekdays : [1, 2, 3, 4, 5, 6, 7];
+
+  let candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+  for (let offset = 0; offset < 8; offset += 1) {
+    const testDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, h, m, 0);
+    const jsDay = testDate.getDay();
+    const isoDay = jsDay === 0 ? 7 : jsDay;
+    if (days.includes(isoDay) && testDate.getTime() > now.getTime()) {
+      candidate = testDate;
+      break;
+    }
+  }
+  const diffSec = Math.max(0, Math.floor((candidate.getTime() - now.getTime()) / 1000));
+  const hours = Math.floor(diffSec / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+  const secs = diffSec % 60;
+  if (hours > 0) {
+    return `Còn ${hours} giờ ${mins} phút sẽ reo chuông`;
+  }
+  if (mins > 0) {
+    return `Còn ${mins} phút ${secs} giây sẽ reo chuông`;
+  }
+  return `Còn ${secs} giây chuẩn bị reo!`;
+}
+
 export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
   hub,
   onRefreshHub,
   onOpenSetupGuide,
   onStartWakeChallengeNow,
   onTriggerAlarmRing,
+  onOpenFocusShift,
 }) => {
+  const [nowClock, setNowClock] = useState<Date>(() => new Date());
   const [newTime, setNewTime] = useState('05:45');
   const [newLabel, setNewLabel] = useState('Dậy ôn bài sáng');
   const [newSubject, setNewSubject] = useState('TOAN');
   const [newDays, setNewDays] = useState<number[]>([1, 2, 3, 4, 5, 6]);
   const [showCreateAlarm, setShowCreateAlarm] = useState(false);
+
+  const [showCreateStudyAlarm, setShowCreateStudyAlarm] = useState(false);
+  const [studyTime, setStudyTime] = useState('20:00');
+  const [studyLabel, setStudyLabel] = useState('Tự học buổi tối');
+  const [studySubject, setStudySubject] = useState('TOAN');
+  const [studyDays, setStudyDays] = useState<number[]>([1, 2, 3, 4, 5, 6, 7]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowClock(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const [showGroupTools, setShowGroupTools] = useState(false);
   const [groupName, setGroupName] = useState('');
@@ -100,6 +153,57 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
       setShortcutBlockedHelp(true);
     });
   };
+
+  const toggleStudyDay = (d: number) => {
+    setStudyDays((prev) =>
+      prev.includes(d)
+        ? prev.length > 1
+          ? prev.filter((x) => x !== d)
+          : prev
+        : [...prev, d].sort()
+    );
+  };
+
+  const handleCreateStudyScheduleAlarm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busyActionId) return;
+    setBusyActionId('create-study-alarm');
+    setFeedbackVi(null);
+    try {
+      const idemp = `ios_study_sched_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const cleanNote = studyLabel.trim() || 'Tự học buổi tối';
+      const prefixedLabel = /^hẹn học/i.test(cleanNote) ? cleanNote : `Hẹn học: ${cleanNote}`;
+      const created = await iosApi.createAlarm(
+        {
+          localTime: studyTime,
+          weekdays: studyDays,
+          enabled: true,
+          label: prefixedLabel,
+          subjectCode: studySubject,
+        },
+        idemp
+      );
+      setShowCreateStudyAlarm(false);
+      await onRefreshHub();
+      setFeedbackVi(
+        `Đã đặt chuông hẹn giờ học lúc ${created.localTime}. Đến giờ hệ thống sẽ tự reo chuông gọi vào bàn học!`
+      );
+      runShortcutForAlarm(created.shortcutUrl);
+    } catch (err) {
+      setFeedbackVi(err instanceof Error ? err.message : 'Chưa đặt được lịch hẹn giờ học.');
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const studyScheduleAlarms = hub.alarms.filter(isStudyScheduleAlarm);
+  const morningWakeAlarms = hub.alarms.filter((a) => !isStudyScheduleAlarm(a));
+  const acceptedGroupSchedules = hub.groups.flatMap((g) =>
+    (g.schedules || [])
+      .filter((sc) => sc.myDecision === 'accepted')
+      .filter((sc) => !sc.myLinkedAlarmId || !hub.alarms.some((a) => a.alarmId === sc.myLinkedAlarmId))
+      .map((sc) => ({ groupName: g.name, schedule: sc }))
+  );
 
   const handleCreatePersonalAlarm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -431,15 +535,300 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
         </section>
       )}
 
+      <section className="card card-highlight" aria-label="Lịch hẹn giờ học reo chuông">
+        <div className="section-heading">
+          <span>Lịch hẹn giờ học (Reo chuông)</span>
+          <button
+            type="button"
+            className="btn btn-primary btn-compact"
+            onClick={() => setShowCreateStudyAlarm((v) => !v)}
+          >
+            {showCreateStudyAlarm ? 'Đóng' : '+ Đặt hẹn giờ học'}
+          </button>
+        </div>
+
+        <p style={{ margin: '0 0 12px 0', fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
+          Đặt giờ tự học chiều/tối hoặc nhận kèo nhóm — đúng giờ máy tự reo chuông tăng dần âm lượng như báo thức để gọi bạn vào bàn học.
+        </p>
+
+        {showCreateStudyAlarm && (
+          <form onSubmit={handleCreateStudyScheduleAlarm} className="sub-box-soft" style={{ marginBottom: 12 }}>
+            <div style={{ marginBottom: 10 }}>
+              <span className="field-label">Chọn nhanh khung giờ học</span>
+              <div className="weekday-row" style={{ marginBottom: 8 }}>
+                {QUICK_STUDY_SLOTS.map((slot) => (
+                  <button
+                    key={slot}
+                    type="button"
+                    className={`day-chip ${studyTime === slot ? 'day-chip-active' : ''}`}
+                    style={{ padding: '0 10px' }}
+                    onClick={() => setStudyTime(slot)}
+                  >
+                    {slot}
+                  </button>
+                ))}
+              </div>
+              <label className="field-label" htmlFor="new-study-time">
+                Hoặc chọn giờ bất kỳ
+              </label>
+              <input
+                id="new-study-time"
+                type="time"
+                className="input-field"
+                value={studyTime}
+                onChange={(e) => setStudyTime(e.target.value)}
+                required
+              />
+            </div>
+
+            <div style={{ marginBottom: 10 }}>
+              <span className="field-label">Môn học khi chuông reo</span>
+              <div className="weekday-row">
+                {SUBJECT_OPTIONS.map((s) => (
+                  <button
+                    key={s.code}
+                    type="button"
+                    className={`day-chip ${studySubject === s.code ? 'day-chip-active' : ''}`}
+                    style={{ padding: '0 12px' }}
+                    onClick={() => setStudySubject(s.code)}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ marginBottom: 10 }}>
+              <label className="field-label" htmlFor="new-study-label">
+                Nội dung buổi học
+              </label>
+              <input
+                id="new-study-label"
+                className="input-field"
+                value={studyLabel}
+                onChange={(e) => setStudyLabel(e.target.value)}
+                maxLength={50}
+                placeholder="VD: Ôn hàm số Toán 12, Giải đề Vật lí..."
+              />
+            </div>
+
+            <div style={{ marginBottom: 14 }}>
+              <span className="field-label">Lặp lại các ngày</span>
+              <div className="weekday-row">
+                {WEEKDAY_LABELS.map((w) => (
+                  <button
+                    key={w.day}
+                    type="button"
+                    className={`day-chip ${studyDays.includes(w.day) ? 'day-chip-active' : ''}`}
+                    onClick={() => toggleStudyDay(w.day)}
+                  >
+                    {w.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary btn-full"
+              disabled={busyActionId === 'create-study-alarm'}
+            >
+              {busyActionId === 'create-study-alarm' ? 'Đang đặt chuông...' : 'Lưu & Bật chuông hẹn học'}
+            </button>
+          </form>
+        )}
+
+        {studyScheduleAlarms.length === 0 && acceptedGroupSchedules.length === 0 ? (
+          <div className="sub-box-soft" style={{ textAlign: 'center', padding: '12px 10px' }}>
+            <div style={{ fontWeight: 700, marginBottom: 6 }}>
+              Chưa có lịch hẹn giờ học nào đang bật chuông
+            </div>
+            <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginBottom: 10 }}>
+              Bấm &quot;+ Đặt hẹn giờ học&quot; để chọn khung giờ (VD: 19:30, 20:00) cho máy tự reo chuông nhắc vào bàn học.
+            </div>
+            {!showCreateStudyAlarm && (
+              <button
+                type="button"
+                className="btn btn-amber btn-compact"
+                onClick={() => setShowCreateStudyAlarm(true)}
+              >
+                Đặt chuông 20:00 tối nay
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            {studyScheduleAlarms.map((alarm) => (
+              <div
+                key={alarm.alarmId}
+                className="sub-box"
+                style={{
+                  borderColor: alarm.enabled ? 'var(--amber-main)' : 'var(--border-warm)',
+                  background: alarm.enabled ? '#FFFFFF' : 'var(--bg-soft)',
+                }}
+              >
+                <div className="row-between" style={{ alignItems: 'flex-start' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="alarm-time-large">{alarm.localTime}</div>
+                    <div className="truncate-1" style={{ fontWeight: 700, marginTop: 4 }}>
+                      {alarm.label}
+                    </div>
+                    {alarm.enabled && (
+                      <div
+                        style={{
+                          fontSize: '0.84rem',
+                          color: 'var(--green-main)',
+                          fontWeight: 700,
+                          marginTop: 4,
+                        }}
+                      >
+                        {formatAlarmCountdownVi(alarm.localTime, alarm.weekdays, nowClock)}
+                      </div>
+                    )}
+                    <div style={{ marginTop: 6 }}>
+                      <span
+                        className={`pill ${
+                          alarm.iosSyncStatus === 'synced'
+                            ? 'pill-green'
+                            : alarm.iosSyncStatus === 'pending_confirm'
+                              ? 'pill-amber'
+                              : 'pill-neutral'
+                        }`}
+                      >
+                        {alarm.iosSyncLabelVi}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={`btn btn-compact ${alarm.enabled ? 'btn-primary' : 'btn-secondary'}`}
+                    disabled={busyActionId === alarm.alarmId}
+                    onClick={() => handleToggleAlarm(alarm)}
+                  >
+                    {alarm.enabled ? 'Chuông bật' : 'Đang tắt'}
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+                  {alarm.enabled && alarm.iosSyncStatus !== 'synced' && (
+                    <button
+                      type="button"
+                      className="btn btn-amber btn-compact"
+                      onClick={() => runShortcutForAlarm(alarm.shortcutUrl)}
+                    >
+                      Cài vào Đồng hồ iPhone
+                    </button>
+                  )}
+                  {onTriggerAlarmRing && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-compact"
+                      onClick={() => onTriggerAlarmRing(alarm)}
+                    >
+                      Kêu thử &amp; Mở câu
+                    </button>
+                  )}
+                  {onOpenFocusShift && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-compact"
+                      onClick={onOpenFocusShift}
+                    >
+                      Vào ca học
+                    </button>
+                  )}
+                  <a
+                    href={iosApi.getAlarmIcsHref(alarm.alarmId)}
+                    className="btn btn-secondary btn-compact"
+                  >
+                    Tải lịch chuông
+                  </a>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-compact"
+                    style={{ color: 'var(--danger-main)', marginLeft: 'auto' }}
+                    onClick={() => handleDeleteAlarm(alarm.alarmId)}
+                  >
+                    Xóa
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            {acceptedGroupSchedules.map(({ groupName: gName, schedule: sc }) => (
+              <div
+                key={sc.scheduleId}
+                className="sub-box"
+                style={{ borderColor: 'var(--green-main)', background: '#FFFFFF' }}
+              >
+                <div className="row-between">
+                  <div>
+                    <div className="alarm-time-large">{sc.localTime}</div>
+                    <div style={{ fontWeight: 700, marginTop: 4 }}>
+                      Hẹn học nhóm {gName} · Môn {sc.subjectLabelVi}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '0.84rem',
+                        color: 'var(--green-main)',
+                        fontWeight: 700,
+                        marginTop: 4,
+                      }}
+                    >
+                      {formatAlarmCountdownVi(sc.localTime, sc.weekdays, nowClock)}
+                    </div>
+                  </div>
+                  <span className="pill pill-green">Chuông nhóm bật</span>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                  {onTriggerAlarmRing && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-compact"
+                      onClick={() =>
+                        onTriggerAlarmRing({
+                          alarmId: sc.myLinkedAlarmId || `group_sched_${sc.scheduleId}`,
+                          localTime: sc.localTime,
+                          timeZone: 'Asia/Ho_Chi_Minh',
+                          weekdays: sc.weekdays,
+                          enabled: true,
+                          label: `Hẹn học nhóm ${gName} · Môn ${sc.subjectLabelVi}`,
+                          subjectCode: sc.subjectCode,
+                          revision: 1,
+                          iosSyncStatus: sc.iosSyncStatus,
+                          iosSyncLabelVi: sc.iosSyncLabelVi,
+                          shortcutUrl: sc.shortcutUrl,
+                          wakeChallengeUrl: '',
+                        })
+                      }
+                    >
+                      Kêu thử &amp; Mở câu
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    onClick={() => runShortcutForAlarm(sc.shortcutUrl)}
+                  >
+                    Đặt lại chuông iPhone
+                  </button>
+                </div>
+              </div>
+            ))}
+          </>
+        )}
+      </section>
+
       <section className="card" aria-label="Lịch báo thức của bạn">
         <div className="section-heading">
-          <span>Báo thức của bạn</span>
+          <span>Báo thức buổi sáng</span>
           <button
             type="button"
             className="btn btn-primary btn-compact"
             onClick={() => setShowCreateAlarm((v) => !v)}
           >
-            {showCreateAlarm ? 'Đóng' : '+ Thêm giờ mới'}
+            {showCreateAlarm ? 'Đóng' : '+ Thêm giờ dậy'}
           </button>
         </div>
 
@@ -516,10 +905,10 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
           </form>
         )}
 
-        {hub.alarms.length === 0 ? (
+        {morningWakeAlarms.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '14px 6px', color: 'var(--ink-muted)' }}>
             <p style={{ margin: '0 0 10px 0' }}>
-              Bạn chưa có lịch báo thức nào. Đặt một giờ cố định để sáng dậy giải 1 câu khởi động nhé!
+              Bạn chưa có báo thức buổi sáng nào. Đặt một giờ cố định để sáng dậy giải 1 câu khởi động nhé!
             </p>
             {!showCreateAlarm && (
               <button
@@ -532,7 +921,7 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
             )}
           </div>
         ) : (
-          hub.alarms.map((alarm) => (
+          morningWakeAlarms.map((alarm) => (
             <div
               key={alarm.alarmId}
               className="sub-box"
@@ -547,6 +936,18 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
                   <div className="truncate-1" style={{ fontWeight: 700, marginTop: 4 }}>
                     {alarm.label}
                   </div>
+                  {alarm.enabled && (
+                    <div
+                      style={{
+                        fontSize: '0.84rem',
+                        color: 'var(--green-main)',
+                        fontWeight: 700,
+                        marginTop: 4,
+                      }}
+                    >
+                      {formatAlarmCountdownVi(alarm.localTime, alarm.weekdays, nowClock)}
+                    </div>
+                  )}
                   <div style={{ marginTop: 6 }}>
                     <span
                       className={`pill ${

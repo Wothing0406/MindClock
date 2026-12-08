@@ -141,19 +141,51 @@ export const App: React.FC = () => {
   }, [session, loadHubData, pushAppNotification]);
 
   useEffect(() => {
-    if (!session || !hub?.alarms?.length) return;
+    if (!session || !hub) return;
     const checkDueAlarms = () => {
       if (ringingAlarm || activeTab === 'challenge') return;
       const now = new Date();
       const jsDay = now.getDay();
       const isoDay = jsDay === 0 ? 7 : jsDay;
-      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const nowMins = now.getHours() * 60 + now.getMinutes();
       const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-      for (const alarm of hub.alarms) {
-        if (!alarm.enabled || alarm.localTime !== hhmm) continue;
+      const candidates: AlarmItem[] = [...(hub.alarms || [])];
+      for (const grp of hub.groups || []) {
+        for (const sc of grp.schedules || []) {
+          if (sc.myDecision !== 'accepted') continue;
+          if (sc.myLinkedAlarmId && candidates.some((a) => a.alarmId === sc.myLinkedAlarmId)) {
+            continue;
+          }
+          candidates.push({
+            alarmId: sc.myLinkedAlarmId || `group_sched_${sc.scheduleId}`,
+            localTime: sc.localTime,
+            timeZone: 'Asia/Ho_Chi_Minh',
+            weekdays: sc.weekdays,
+            enabled: true,
+            label: `Hẹn học nhóm ${grp.name} · Môn ${sc.subjectLabelVi}`,
+            subjectCode: sc.subjectCode,
+            revision: 1,
+            iosSyncStatus: sc.iosSyncStatus,
+            iosSyncLabelVi: sc.iosSyncLabelVi,
+            shortcutUrl: sc.shortcutUrl,
+            wakeChallengeUrl: '',
+          });
+        }
+      }
+
+      for (const alarm of candidates) {
+        if (!alarm.enabled) continue;
         if (alarm.weekdays?.length && !alarm.weekdays.includes(isoDay)) continue;
-        const firedKey = `mindclock.web.rang.${alarm.alarmId}.${ymd}.${hhmm}`;
+        const [rawH, rawM] = (alarm.localTime || '').split(':');
+        const schedH = Number(rawH);
+        const schedM = Number(rawM);
+        if (!Number.isFinite(schedH) || !Number.isFinite(schedM)) continue;
+        const schedMins = schedH * 60 + schedM;
+        const diffMins = nowMins - schedMins;
+        if (diffMins < 0 || diffMins > 2) continue;
+
+        const firedKey = `mindclock.web.rang.${alarm.alarmId}.${ymd}.${alarm.localTime}`;
         try {
           if (localStorage.getItem(firedKey) === '1') continue;
           localStorage.setItem(firedKey, '1');
@@ -161,8 +193,9 @@ export const App: React.FC = () => {
           return;
         }
         setRingingAlarm(alarm);
+        const isStudy = /hẹn học|học cùng|giờ học|nhóm/i.test(alarm.label || '');
         void showSystemNotification(
-          `Chuông báo thức ${alarm.localTime}`,
+          isStudy ? `Đến giờ hẹn học ${alarm.localTime}!` : `Chuông báo thức ${alarm.localTime}`,
           `${alarm.label || 'Đến giờ học bài'} — Chạm để mở câu hỏi tắt chuông!`,
           `/?action=start-challenge&alarmId=${encodeURIComponent(alarm.alarmId)}`
         );
@@ -172,8 +205,17 @@ export const App: React.FC = () => {
 
     checkDueAlarms();
     const timer = window.setInterval(checkDueAlarms, 1000);
-    return () => window.clearInterval(timer);
-  }, [session, hub?.alarms, ringingAlarm, activeTab]);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        checkDueAlarms();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [session, hub, ringingAlarm, activeTab]);
 
   if (bootstrapping) {
     return (
@@ -407,6 +449,9 @@ export const App: React.FC = () => {
               onTriggerAlarmRing={(alarm) => {
                 setRingingAlarm(alarm);
               }}
+              onOpenFocusShift={() => {
+                setActiveTab('focus');
+              }}
             />
           )}
         </>
@@ -419,7 +464,7 @@ export const App: React.FC = () => {
             className={`btn btn-compact ${activeTab === 'alarms' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab('alarms')}
           >
-            Báo thức
+            Hẹn giờ &amp; Nhóm
           </button>
           <button
             type="button"

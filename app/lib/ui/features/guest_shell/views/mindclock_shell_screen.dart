@@ -21,6 +21,7 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../../cafe/views/cafe_hub_screen.dart';
+import '../../community/views/commitment_group_screen.dart';
 import '../../community/views/floating_mini_pet_overlay.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
@@ -895,6 +896,16 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                           widget.personalViewModel.authSession.isAuthenticated)
                         FloatingMiniPetOverlay(
                           repository: widget.communityRepository!,
+                          onOpenGroupScreen: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => CommitmentGroupScreen(
+                                  repository: widget.communityRepository!,
+                                  workspaceViewModel: widget.viewModel,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       if (showPopupNow)
                         MorningQuestionPopupModal(

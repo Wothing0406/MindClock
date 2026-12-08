@@ -66,6 +66,13 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
 
   useEffect(() => {
     playChimePulse(0);
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate([240, 120, 240]);
+      } catch {
+        // Bỏ qua trên trình duyệt không hỗ trợ rung
+      }
+    }
     const interval = window.setInterval(() => {
       setElapsedSec((prev) => {
         const next = prev + 1;
@@ -75,6 +82,13 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
         }
         if (next % 2 === 0) {
           playChimePulse(Math.min(1, next / 45));
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            try {
+              navigator.vibrate([180, 90, 180]);
+            } catch {
+              // ignore
+            }
+          }
         }
         return next;
       });
@@ -90,12 +104,15 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
   }, [alarm.alarmId]);
 
   const minsLeft = Math.max(0, Math.ceil((MAX_RING_SECONDS - elapsedSec) / 60));
+  const isStudySchedule = /hẹn học|học cùng|giờ học|nhóm/i.test(alarm.label || '');
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Chuông báo thức đang kêu">
       <div className="modal-sheet" style={{ borderColor: 'var(--amber-main)', borderWidth: 2 }}>
         <div className="row-between" style={{ marginBottom: 8 }}>
-          <span className="pill pill-amber">Đến giờ báo thức</span>
+          <span className="pill pill-amber">
+            {isStudySchedule ? 'Đến giờ hẹn học!' : 'Đến giờ báo thức'}
+          </span>
           <span className="pill pill-green">Tự tắt sau {minsLeft} phút</span>
         </div>
 
@@ -103,12 +120,12 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
           {alarm.localTime}
         </div>
         <div style={{ textAlign: 'center', fontWeight: 800, fontSize: '1.1rem', marginBottom: 10 }}>
-          {alarm.label || 'Đến giờ dậy ôn bài'}
+          {alarm.label || (isStudySchedule ? 'Đến giờ vào bàn học bài' : 'Đến giờ dậy ôn bài')}
         </div>
 
         <div className="sub-box-soft" style={{ fontSize: '0.9rem', lineHeight: 1.45, marginBottom: 14 }}>
-          <strong>Luồng tắt chuông thử thách:</strong> Bấm <em>Mở câu hỏi tắt chuông</em> để tạm im chuông trong{' '}
-          <strong>02:00</strong> và giải đúng 1 câu hỏi mở mắt để tắt hẳn chuông, cộng EXP &amp; Xu.
+          <strong>{isStudySchedule ? 'Chuông gọi vào ca học:' : 'Luồng tắt chuông thử thách:'}</strong>{' '}
+          Bấm <em>Mở câu hỏi tắt chuông</em> để tạm im chuông trong <strong>02:00</strong> và giải đúng 1 câu khởi động để tắt hẳn chuông, cộng EXP &amp; Xu.
         </div>
 
         {soundMutedByBrowser && (

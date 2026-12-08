@@ -276,6 +276,8 @@ describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/B
 
     expect(screen.getByText('Cài Phím tắt báo thức')).toBeInTheDocument();
     expect(screen.getByText('Bật thông báo')).toBeInTheDocument();
+    expect(screen.getByText('Lịch hẹn giờ học (Reo chuông)')).toBeInTheDocument();
+    expect(screen.getByText('+ Đặt hẹn giờ học')).toBeInTheDocument();
     expect(screen.getByText('Nhận kèo & Cài báo thức iPhone')).toBeInTheDocument();
     expect(screen.getByText(/Hũ Kèo 20 Xu/)).toBeInTheDocument();
     expect(screen.getByText('Bảng Cứu Bồ Lỗi Sai (+15 Xu)')).toBeInTheDocument();

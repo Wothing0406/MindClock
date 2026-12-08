@@ -33,6 +33,7 @@ export interface AlarmItem {
   weekdays: number[];
   enabled: boolean;
   label: string;
+  subjectCode?: string;
   revision: number;
   iosSyncStatus: IosSyncStatus;
   iosSyncLabelVi: string;

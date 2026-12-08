@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../../data/services/method_channel_media_picker_gateway.dart';
+import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/daily_todo_task.dart';
 import '../../../../domain/models/subject_catalog.dart';
 import '../../../../domain/models/timetable.dart';
@@ -159,7 +160,81 @@ class DayScheduleTimelineCard extends StatefulWidget {
 class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
   final TextEditingController _quickAddController = TextEditingController();
   bool _uploadingSchedule = false;
+  bool _autoRingAlarm = true;
   String? _uploadFeedbackVi;
+
+  String _blockAlarmId(DayScheduleBlock block) => 'sched_ring_${block.id}';
+
+  AlarmConfig? _findAlarmForBlock(DayScheduleBlock block, int weekday) {
+    final String exactId = _blockAlarmId(block);
+    final AlarmConfig? byId = widget.viewModel.alarmById(exactId);
+    if (byId != null) return byId;
+    final int h = (block.startMinutes ~/ 60).clamp(0, 23);
+    final int m = (block.startMinutes % 60).clamp(0, 59);
+    for (final AlarmConfig a in widget.viewModel.alarms) {
+      if (a.hour == h &&
+          a.minute == m &&
+          (a.repeatWeekdays.isEmpty || a.repeatWeekdays.contains(weekday))) {
+        return a;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _armStudyAlarmForSlot({
+    required String alarmId,
+    required String title,
+    required int startMinutes,
+    required List<int> repeatWeekdays,
+    String? subjectCode,
+  }) async {
+    final String resolvedSubj = subjectCode ??
+        DayScheduleTimelineCard.inferSubjectCode(title) ??
+        'TOAN';
+    final int h = (startMinutes ~/ 60).clamp(0, 23);
+    final int m = (startMinutes % 60).clamp(0, 59);
+    final AlarmConfig draft = AlarmConfig(
+      id: alarmId,
+      hour: h,
+      minute: m,
+      repeatWeekdays: repeatWeekdays,
+      enabled: true,
+      mode: AlarmMode.challenge,
+      isExtraChallenge: true,
+      challengeStyle: AlarmChallengeStyle.quickQuestion,
+      subjectRule: AlarmSubjectRule.fixedSubject,
+      subjectCode: resolvedSubj,
+      label: 'Hẹn giờ học: $title',
+    );
+    await widget.viewModel.saveAlarm(draft);
+  }
+
+  Future<void> _toggleBlockAlarm(DayScheduleBlock block, int weekday) async {
+    final String exactId = _blockAlarmId(block);
+    final AlarmConfig? byId = widget.viewModel.alarmById(exactId);
+    if (byId != null) {
+      await widget.viewModel.toggleAlarmEnabled(byId.id, !byId.enabled);
+      return;
+    }
+    final AlarmConfig? matched = _findAlarmForBlock(block, weekday);
+    if (matched != null && matched.id != 'primary_morning') {
+      await widget.viewModel.toggleAlarmEnabled(matched.id, !matched.enabled);
+      return;
+    }
+    await _armStudyAlarmForSlot(
+      alarmId: exactId,
+      title: block.title,
+      startMinutes: block.startMinutes,
+      repeatWeekdays: block.isFromTimetable ? <int>[weekday] : const <int>[],
+      subjectCode: block.subjectCode,
+    );
+    if (mounted) {
+      setState(() {
+        _uploadFeedbackVi =
+            'Đã bật chuông hẹn giờ học lúc ${block.formattedStart} (${block.title}).';
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -187,11 +262,37 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
           date: targetDate,
           startMinutes: item.startMinutes,
           subjectCode: DayScheduleTimelineCard.inferSubjectCode(item.title),
+          remindOnTime: _autoRingAlarm,
         );
+        if (_autoRingAlarm) {
+          final List<DayScheduleBlock> updatedBlocks =
+              widget.viewModel.timelineForDate(targetDate);
+          final DayScheduleBlock? createdBlock = updatedBlocks
+              .cast<DayScheduleBlock?>()
+              .lastWhere(
+                (DayScheduleBlock? b) =>
+                    b != null &&
+                    !b.isFromTimetable &&
+                    b.title == item.title &&
+                    b.startMinutes == item.startMinutes,
+                orElse: () => null,
+              );
+          if (createdBlock != null) {
+            await _armStudyAlarmForSlot(
+              alarmId: _blockAlarmId(createdBlock),
+              title: createdBlock.title,
+              startMinutes: createdBlock.startMinutes,
+              repeatWeekdays: <int>[item.weekday],
+              subjectCode: createdBlock.subjectCode,
+            );
+          }
+        }
       }
       if (mounted) {
         setState(() {
-          _uploadFeedbackVi = 'Đã thêm ${items.length} lịch học.';
+          _uploadFeedbackVi = _autoRingAlarm
+              ? 'Đã thêm ${items.length} lịch học & bật chuông reo đúng giờ.'
+              : 'Đã thêm ${items.length} lịch học.';
         });
       }
       return;
@@ -199,12 +300,43 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
 
     final ({int startMinutes, String title}) parsed =
         DayScheduleTimelineCard.parseInlineTaskTime(raw);
+    final String? subj = DayScheduleTimelineCard.inferSubjectCode(parsed.title);
     await widget.viewModel.addDailyTodoTask(
       title: parsed.title,
       date: widget.selectedDate,
       startMinutes: parsed.startMinutes,
-      subjectCode: DayScheduleTimelineCard.inferSubjectCode(parsed.title),
+      subjectCode: subj,
+      remindOnTime: _autoRingAlarm,
     );
+    if (_autoRingAlarm) {
+      final List<DayScheduleBlock> updatedBlocks =
+          widget.viewModel.timelineForDate(widget.selectedDate);
+      final DayScheduleBlock? createdBlock = updatedBlocks
+          .cast<DayScheduleBlock?>()
+          .lastWhere(
+            (DayScheduleBlock? b) =>
+                b != null &&
+                !b.isFromTimetable &&
+                b.title == parsed.title &&
+                b.startMinutes == parsed.startMinutes,
+            orElse: () => null,
+          );
+      if (createdBlock != null) {
+        await _armStudyAlarmForSlot(
+          alarmId: _blockAlarmId(createdBlock),
+          title: createdBlock.title,
+          startMinutes: createdBlock.startMinutes,
+          repeatWeekdays: const <int>[],
+          subjectCode: subj,
+        );
+        if (mounted) {
+          setState(() {
+            _uploadFeedbackVi =
+                'Đã đặt chuông hẹn học lúc ${createdBlock.formattedStart} (${createdBlock.title}).';
+          });
+        }
+      }
+    }
   }
 
   Future<void> _handleUploadImageOrFile() async {
@@ -460,9 +592,9 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('Lịch tuần của bạn', style: mc.sectionTitleStyle),
+                  Text('Lịch tuần & Hẹn giờ học', style: mc.sectionTitleStyle),
                   Text(
-                    'Xem ngày đó học gì · Không tính Chuỗi',
+                    'Đến giờ tự reo chuông nhắc học · Bấm biểu tượng chuông từng môn',
                     style: mc.captionStyle,
                   ),
                 ],
@@ -577,9 +709,36 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
               SizedBox(width: mc.space8),
               IconButton.filled(
                 key: const ValueKey<String>('schedule-quick-add-btn'),
-                tooltip: 'Thêm việc',
+                tooltip: 'Thêm lịch hẹn học',
                 onPressed: _submitQuickLine,
                 icon: const Icon(Icons.add_rounded, size: 20),
+              ),
+            ],
+          ),
+          SizedBox(height: mc.space8),
+          Wrap(
+            spacing: mc.space8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              FilterChip(
+                key: const ValueKey<String>('schedule-auto-alarm-toggle'),
+                selected: _autoRingAlarm,
+                onSelected: (bool next) =>
+                    setState(() => _autoRingAlarm = next),
+                avatar: MindClockIcon(
+                  MindClockIconKind.bell,
+                  size: 16,
+                  color: _autoRingAlarm ? mc.primary : mc.inkMuted,
+                ),
+                label: Text(
+                  _autoRingAlarm
+                      ? 'Tự reo chuông khi đến giờ học'
+                      : 'Chỉ ghi lịch (không reo chuông)',
+                  style: mc.captionStyle.copyWith(
+                    color: mc.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ],
           ),
@@ -623,33 +782,89 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
                         onChanged: (_) => widget.viewModel
                             .toggleBlockDone(block, widget.selectedDate),
                       ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              block.title,
-                              style: mc.bodyStrongStyle.copyWith(
-                                decoration: block.isDone
-                                    ? TextDecoration.lineThrough
-                                    : null,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                block.title,
+                                style: mc.bodyStrongStyle.copyWith(
+                                  decoration: block.isDone
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
                               ),
-                            ),
-                            Text(
-                              block.formattedStart,
-                              style: mc.captionStyle,
-                            ),
-                          ],
+                              Text(
+                                block.formattedStart,
+                                style: mc.captionStyle,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      if (!block.isFromTimetable)
-                        IconButton(
-                          key: ValueKey<String>('timeline-delete-${block.id}'),
-                          tooltip: 'Xoá việc này',
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () =>
-                              widget.viewModel.deleteDailyTodoTask(block.id),
+                        Builder(
+                          builder: (BuildContext context) {
+                            final AlarmConfig? linkedAlarm =
+                                _findAlarmForBlock(block, selectedWeekday);
+                            final bool armed =
+                                linkedAlarm != null && linkedAlarm.enabled;
+                            return MindClockPressable(
+                              key: ValueKey<String>('timeline-bell-${block.id}'),
+                              semanticLabel: armed
+                                  ? 'Tắt chuông ${block.title}'
+                                  : 'Bật chuông ${block.title}',
+                              onPressed: () =>
+                                  _toggleBlockAlarm(block, selectedWeekday),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: mc.space8 + 2,
+                                  vertical: mc.space4 + 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: armed ? mc.sunriseSoft : mc.surface,
+                                  borderRadius:
+                                      BorderRadius.circular(mc.radiusChip),
+                                  border: Border.all(
+                                    color: armed ? mc.sunrise : mc.outline,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    MindClockIcon(
+                                      MindClockIconKind.bell,
+                                      size: 15,
+                                      color: armed ? mc.ink : mc.inkMuted,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      armed ? 'Đang bật chuông' : 'Bật chuông',
+                                      style: mc.captionStyle.copyWith(
+                                        color: armed ? mc.ink : mc.inkMuted,
+                                        fontWeight: armed
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
                         ),
+                        if (!block.isFromTimetable)
+                          IconButton(
+                            key: ValueKey<String>('timeline-delete-${block.id}'),
+                            tooltip: 'Xoá việc này',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () async {
+                              final String alarmId = _blockAlarmId(block);
+                              if (widget.viewModel.alarmById(alarmId) != null) {
+                                await widget.viewModel.deleteAlarm(alarmId);
+                              }
+                              await widget.viewModel
+                                  .deleteDailyTodoTask(block.id);
+                            },
+                          ),
                     ],
                   ),
                 ),

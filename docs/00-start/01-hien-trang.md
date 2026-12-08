@@ -1,5 +1,17 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 09/12/2026 — T161: Lịch Hẹn Giờ Học Reo Chuông Đúng Cơ Chế Báo Thức Trên Cả Android App & Web PWA (Đặt Hẹn Nhanh + Gắn Chuông Trực Tiếp Lịch Tuần + Chuông Nhóm Học)
+
+- **Thẻ `Lịch hẹn giờ học` & gắn chuông báo thức thật trên Android App ([`today_screen.dart`](../../app/lib/ui/features/guest_shell/views/today_screen.dart), [`day_schedule_timeline_card.dart`](../../app/lib/ui/features/guest_shell/views/day_schedule_timeline_card.dart), [`mindclock_shell_screen.dart`](../../app/lib/ui/features/guest_shell/views/mindclock_shell_screen.dart)):**
+  - Nâng cấp mục hẹn giờ ngay trên màn hình chính (`TodayScreen`) thành thẻ **`Lịch hẹn giờ học`** có đồng hồ đếm ngược tới giờ reo, nút **`+ Đặt hẹn học`** (khung giờ nhanh `14:00`, `19:30`, `20:00`, `20:30`, `21:00`, chọn môn, chọn chế độ **`Giải 1 câu tắt chuông`** `AlarmMode.challenge` `isExtraChallenge: true` reo âm lượng tăng dần trên màn khóa mà không ghi đè `Báo thức Sáng Chính`, hoặc **`Tắt 1 chạm`** `AlarmMode.normal`) và nút **`Hẹn nhóm`** mở thẳng `CommitmentGroupScreen` đồng bộ chuông nhóm vào danh sách.
+  - Gắn trực tiếp cơ chế chuông báo thức vào **`Lịch tuần & Hẹn giờ học`** (`DayScheduleTimelineCard`): bật sẵn chip **`Tự reo chuông khi đến giờ học`** khi thêm nhanh lịch (VD: `19:30 Học thêm Lý`) và thêm nút Chuông 1 chạm (**`Đang bật chuông`** / **`Bật chuông`**) trên từng dòng tiết học/lịch học; tự hủy chuông liên kết khi xóa dòng lịch.
+- **Thẻ `Lịch hẹn giờ học (Reo chuông)` & bộ canh chuông vào ca học trên Web PWA ([`AlarmsAndGroupsScreen.tsx`](../../apps/ios-pwa/src/components/AlarmsAndGroupsScreen.tsx), [`WebAlarmRingerModal.tsx`](../../apps/ios-pwa/src/components/WebAlarmRingerModal.tsx), [`App.tsx`](../../apps/ios-pwa/src/App.tsx), [`sw.js`](../../apps/ios-pwa/public/sw.js)):**
+  - Đổi nhãn điều hướng dưới thành **`Hẹn giờ & Nhóm`**, bổ sung thẻ nổi bật **`Lịch hẹn giờ học (Reo chuông)`** ngay đầu màn hình (khung giờ nhanh `14:00..21:00`, chọn môn, đếm ngược sống từng giây, hiển thị gộp cả lịch hẹn cá nhân lẫn lịch hẹn nhóm đã nhận, nút `Kêu thử & Mở câu`, `Vào ca học`, `Cài vào Đồng hồ iPhone`).
+  - Nâng cấp bộ canh giờ `App.tsx` & `WebAlarmRingerModal.tsx`: theo dõi cả `hub.alarms` và `hub.groups[].schedules` đã nhận (có cửa sổ bù 2 phút khi mở lại tab `visibilitychange`), khi đến giờ hẹn bật chuông âm lượng tăng dần + rung thiết bị (`navigator.vibrate`) + thông báo hệ thống + tự tắt sau 15 phút với tiêu đề **`Đến giờ hẹn học!`**.
+- **Bằng chứng kiểm chứng (`09/12/2026`):**
+  - Android Flutter: `flutter analyze --no-pub` **`No issues found!`** · `flutter test` (`t161`, `t129`, `guest_flow_widget_test`) **`6/6 passed`** · Product APK `dist/apk/mindclock-release.apk` & `dist/apk/mindclock-android.apk` (**`90,774,926` bytes / `86.57 MB`**, SHA256 `53A39CDD6A63323D78B33043A811CA39626EA202E9D92BEDCC561AB10EABD1C7`).
+  - Web PWA Live trên link tạm Docker (`https://corpus-suddenly-cons-patrol.trycloudflare.com`): `vitest run` **`5/5 passed`** · `tsc -b && vite build` sạch lỗi · `sw.js` `mindclock-ios-shell-v5` & `5/5` endpoint `200 OK`.
+
 ## Cập nhật 08/12/2026 — T160: Deploy Web App, Game Godot 4.3, API/WebSocket & Tải APK Lên Link HTTPS Tạm Thời Từ Docker (`temp-tunnel`) Trong Lúc Chờ Máy Chủ Tự Host Thật Sự
 
 - **Container `temp-tunnel` cấp link HTTPS công khai tự động từ Docker ([`docker-compose.yml`](../../services/api/docker-compose.yml), [`nginx.conf`](../../apps/ios-pwa/nginx.conf), [`get_temp_docker_url.py`](../../scripts/get_temp_docker_url.py)):**
