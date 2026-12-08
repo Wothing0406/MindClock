@@ -447,6 +447,21 @@ class MathFormulaText extends StatelessWidget {
 
   static String _preprocessProseAutoLatex(String prose) {
     if (prose.isEmpty) return prose;
+    final String trimmedWhole = prose.trim();
+
+    // Phương án chọn hoặc biểu thức độc lập dạng phân số thuần (VD: "-3/5", "A. -3/5", "3a/2")
+    final RegExpMatch? optFracMatch = RegExp(
+      r'^([A-E]\.\s*)?(-?(?:[0-9]+|[0-9]*[a-zA-Z]))\s*/\s*([0-9]+|[0-9]*[a-zA-Z])$',
+    ).firstMatch(trimmedWhole);
+    if (optFracMatch != null) {
+      final String prefix = optFracMatch.group(1) ?? '';
+      final String rawNum = optFracMatch.group(2)!;
+      final String rawDen = optFracMatch.group(3)!;
+      final String sign = rawNum.startsWith('-') ? '-' : '';
+      final String cleanNum = rawNum.startsWith('-') ? rawNum.substring(1) : rawNum;
+      return '$prefix\$$sign\\frac{$cleanNum}{$rawDen}\$';
+    }
+
     String s = _wrapBareTexRunsInProse(prose);
 
     final List<String> protectedBlocks = <String>[];
@@ -461,9 +476,88 @@ class MathFormulaText extends StatelessWidget {
       (Match m) => protect(m.group(1)!),
     );
 
+    // Số viết dạng khoa học: 3.10^8, 3·10^8, 2,5.10^-4, 6,02·10^{23}
     s = s.replaceAllMapped(
       RegExp(
-        r'\b(véc-tơ|vectơ)(\s+(?:chỉ phương|pháp tuyến|đơn vị|vận tốc|gia tốc|lực|cảm ứng từ|điện trường|độ dịch chuyển))?\s+([A-Z]{2}|[a-zA-Z])(?=\s*(?:=|\(|,|;|\.|\s|$))',
+        r'(\d+(?:[.,]\d+)?)\s*[.·×]\s*10\s*\^\s*(?:\{([^{}]+)\}|(-?\d+))',
+      ),
+      (Match m) {
+        final String mantissa = m.group(1)!.replaceAll(',', '{,}');
+        final String expPart = m.group(2) ?? m.group(3) ?? '0';
+        return protect('$mantissa \\cdot 10^{$expPart}');
+      },
+    );
+
+    // Tọa độ điểm không gian / mặt phẳng: M(1; 2; 3), A(2; 1; 5), I(-2; 3)
+    s = s.replaceAllMapped(
+      RegExp(
+        r'\b([A-Z])\s*\(\s*(-?\d+(?:[.,]\d+)?(?:\s*;\s*-?\d+(?:[.,]\d+)?){1,2})\s*\)',
+      ),
+      (Match m) {
+        final String pt = m.group(1)!;
+        final String coords = m
+            .group(2)!
+            .split(';')
+            .map((String c) => c.trim().replaceAll(',', '{,}'))
+            .join(r';\,');
+        return protect('$pt($coords)');
+      },
+    );
+
+    // Mặt phẳng tọa độ chuẩn: (Oxy), (Oyz), (Oxz)
+    s = s.replaceAllMapped(
+      RegExp(r'\((Oxy|Oyz|Oxz)\)'),
+      (Match m) => protect('(${m.group(1)})'),
+    );
+
+    // Ký hiệu hình học: △ABC, ∠ABC, SA ⊥ (ABCD), AB ⊥ CD, d ∥ (P), góc 60°
+    s = s.replaceAllMapped(
+      RegExp(r'[△∆]\s*([A-Z]{3})\b'),
+      (Match m) => protect('\\triangle ${m.group(1)}'),
+    );
+    s = s.replaceAllMapped(
+      RegExp(r'∠\s*([A-Z]{3})\b'),
+      (Match m) => protect('\\widehat{${m.group(1)}}'),
+    );
+    s = s.replaceAllMapped(
+      RegExp(
+        r'\b([A-Z]{1,2}|\([A-Z]{3,4}\))\s*([⊥∥])\s*([A-Z]{1,2}|\([A-Z]{3,4}\))',
+      ),
+      (Match m) {
+        final String op = m.group(2) == '⊥' ? r'\perp' : r'\parallel';
+        return protect('${m.group(1)} $op ${m.group(3)}');
+      },
+    );
+    s = s.replaceAllMapped(
+      RegExp(r'(\d+(?:[.,]\d+)?)\s*°(?!\s*[CFK]\b)'),
+      (Match m) =>
+          protect('${m.group(1)!.replaceAll(',', '{,}')}^{\\circ}'),
+    );
+
+    // Độ dài / trị tuyệt đối: |v|, |AB|, |x - 1|
+    s = s.replaceAllMapped(
+      RegExp(r'\|([A-Za-z0-9+\-*/^\s]{1,12})\|'),
+      (Match m) => protect('|${m.group(1)!.trim()}|'),
+    );
+
+    // Phân số đứng ngay sau dấu "=" (không theo sau bởi từ đếm đời thường): "= 1/2", "= -3/5"
+    s = s.replaceAllMapped(
+      RegExp(
+        r'(=\s*)(-?\d+)\s*/\s*(\d+)(?!\s*(?:câu|ý|ngày|sáng|người|vé|điểm|vững|lỗi|phút|giờ|thành|bạn)\b)',
+      ),
+      (Match m) {
+        final String rawNum = m.group(2)!;
+        final String rawDen = m.group(3)!;
+        final String sign = rawNum.startsWith('-') ? '-' : '';
+        final String cleanNum =
+            rawNum.startsWith('-') ? rawNum.substring(1) : rawNum;
+        return '${m.group(1)}${protect('$sign\\frac{$cleanNum}{$rawDen}')}';
+      },
+    );
+
+    s = s.replaceAllMapped(
+      RegExp(
+        r'\b(véc-tơ|vectơ)(\s+(?:chỉ phương|pháp tuyến|đơn vị|vận tốc|gia tốc|lực|cảm ứng từ|điện trường|độ dịch chuyển))?\s+([A-Z]{2}|[a-zA-Z])(\s*=\s*\(\s*-?\d+(?:[.,]\d+)?(?:\s*;\s*-?\d+(?:[.,]\d+)?){1,2}\s*\))?(?=\s*(?:=|\(|,|;|\.|\s|$))',
         caseSensitive: false,
       ),
       (Match m) {
@@ -471,7 +565,39 @@ class MathFormulaText extends StatelessWidget {
         final String cmd = (sym.length == 2 && sym == sym.toUpperCase())
             ? '\\overrightarrow{$sym}'
             : '\\vec{$sym}';
+        final String? rawTuple = m.group(4);
+        if (rawTuple != null && rawTuple.trim().isNotEmpty) {
+          final String inner = rawTuple
+              .substring(rawTuple.indexOf('(') + 1, rawTuple.lastIndexOf(')'))
+              .split(';')
+              .map((String c) => c.trim().replaceAll(',', '{,}'))
+              .join(r';\,');
+          return '${m.group(1)}${m.group(2) ?? ''} ${protect('$cmd = ($inner)')}';
+        }
         return '${m.group(1)}${m.group(2) ?? ''} ${protect(cmd)}';
+      },
+    );
+
+    // Ký hiệu chữ cái Hy Lạp đứng độc lập trong câu (VD: "đường thẳng Δ", "góc α", "chu kỳ T = 2π")
+    const Map<String, String> standaloneGreekTex = <String, String>{
+      'Δ': r'\Delta',
+      'π': r'\pi',
+      'Ω': r'\Omega',
+      'α': r'\alpha',
+      'β': r'\beta',
+      'γ': r'\gamma',
+      'ω': r'\omega',
+      'φ': r'\varphi',
+      'λ': r'\lambda',
+      'μ': r'\mu',
+      'θ': r'\theta',
+    };
+    s = s.replaceAllMapped(
+      RegExp(r'(^|[\s(,;:=+\-*/0-9])([ΔπΩαβγωφλμθ])(?=$|[\s).,;:=+\-*/?!])'),
+      (Match m) {
+        final String? texSym = standaloneGreekTex[m.group(2)!];
+        if (texSym == null) return m.group(0)!;
+        return '${m.group(1)}${protect(texSym)}';
       },
     );
 
@@ -641,7 +767,8 @@ class MathFormulaText extends StatelessWidget {
 
   static bool containsFormula(String raw) {
     if (raw.isEmpty) return false;
-    if (RegExp(r'[\$\\^_√]|<=>|=>|->|>=\s|<=\s|!=').hasMatch(raw)) {
+    if (RegExp(r'[\$\\^_√△∆∠⊥∥°|ΔπΩαβγωφλμθ]|<=>|=>|->|>=\s|<=\s|!=')
+        .hasMatch(raw)) {
       return true;
     }
     final List<MathTextSegment> segs = tokenizeSegments(raw);

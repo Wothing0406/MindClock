@@ -847,12 +847,29 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
-	# T156: Kiểm tra định dạng LaTeX Toán - Lý - Hóa (format_math_chem_vi) & quiz_modal sáng ấm
-	var formatted_mc: String = CafeStateModel.format_math_chem_vi("Đun CH3COOC2H5 với H2SO4; véc-tơ chỉ phương u = (1; -2; 2); $\\frac{x^2+1}{x-1}$ và $\\sqrt{14}$, B = 10^-6 T.")
-	if formatted_mc.contains("\\frac") or formatted_mc.contains("\\sqrt") or not formatted_mc.contains("CH₃COOC₂H₅") or not formatted_mc.contains("H₂SO₄") or not formatted_mc.contains("u⃗") or not formatted_mc.contains("10⁻⁶"):
-		printerr("FAIL: T156 format_math_chem_vi did not format Math/Physics/Chemistry formulas cleanly: %s" % formatted_mc)
+	# T156 & T158: Kiểm tra định dạng LaTeX Toán - Lý - Hóa, lọc ngoặc lồng + biểu đồ + đếm giờ đốt giờ học thật
+	var formatted_mc: String = CafeStateModel.format_math_chem_vi("Đun CH3COOC2H5 với H2SO4; véc-tơ chỉ phương u = (1; -2; 2); $\\frac{x^2+1}{x-1}$ và $\\sqrt{14}$, B = 10^-6 T, c = 3·10^8 m/s, SA \\perp (ABCD).")
+	if formatted_mc.contains("\\frac") or formatted_mc.contains("\\sqrt") or not formatted_mc.contains("CH₃COOC₂H₅") or not formatted_mc.contains("H₂SO₄") or not formatted_mc.contains("u⃗") or not formatted_mc.contains("10⁻⁶") or not formatted_mc.contains("3·10⁸") or not formatted_mc.contains("⊥"):
+		printerr("FAIL: T158 format_math_chem_vi did not format Math/Physics/Chemistry formulas cleanly: %s" % formatted_mc)
 		get_tree().quit(1)
 		return
+	var nested_cleaned: String = str(game.call("_clean_student_copy_gd", "Chuyên đề: Vectơ và hệ trục tọa độ trong không gian Oxyz (Thông hiểu – Vận dụng (7,0 – 8,5 điểm · Bám sát bài đang học trên lớp)) · Nguồn: Gemini AI Thời Gian Thực (gemini-flash-lite-latest) · Khuôn mẫu VNHSGE-TOAN-G12-VECTO_KHONG_GIAN"))
+	if nested_cleaned.contains("Gemini") or nested_cleaned.contains("VNHSGE") or nested_cleaned.contains("Thông hiểu") or nested_cleaned.contains("7,0") or nested_cleaned.contains("Nguồn"):
+		printerr("FAIL: T158 _clean_student_copy_gd leaked nested technical metadata: %s" % nested_cleaned)
+		get_tree().quit(1)
+		return
+	game.call("open_diagnostic_quiz_session", "quick_practice", "TOAN")
+	if (game.get("chat_bar") as Control).visible:
+		printerr("FAIL: T158 chat_bar must hide while quiz_modal is open to avoid overlap")
+		get_tree().quit(1)
+		return
+	game.call("_tick_quiz_practice_burn_timer", 45.0)
+	var burn_lbl_txt: String = (game.get("_lbl_quiz_burn_timer") as Label).text
+	if not burn_lbl_txt.contains("00:45"):
+		printerr("FAIL: T158 quiz burn timer did not tick to 00:45: %s" % burn_lbl_txt)
+		get_tree().quit(1)
+		return
+	game.call("_close_all_modals")
 
 	state_node.set("today_focus_minutes", 0)
 	state_node.set("audio_muted", false)

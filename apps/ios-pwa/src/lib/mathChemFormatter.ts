@@ -92,30 +92,129 @@ export function chemicalTokenToLatex(token: string): string {
   return `\\mathrm{${formattedBody}}`;
 }
 
+const GREEK_TO_TEX: Record<string, string> = {
+  'Δ': '\\Delta',
+  'π': '\\pi',
+  'Ω': '\\Omega',
+  'α': '\\alpha',
+  'β': '\\beta',
+  'γ': '\\gamma',
+  'ω': '\\omega',
+  'φ': '\\varphi',
+  'λ': '\\lambda',
+  'μ': '\\mu',
+  'θ': '\\theta',
+};
+
 function preprocessProseAutoMath(prose: string): string {
   if (!prose) return prose;
+  const trimmed = prose.trim();
+  const optFrac = trimmed.match(
+    /^([A-E]\.\s*)?(-?(?:[0-9]+|[0-9]*[a-zA-Z]))\s*\/\s*([0-9]+|[0-9]*[a-zA-Z])$/
+  );
+  if (optFrac) {
+    const prefix = optFrac[1] || '';
+    const rawNum = optFrac[2];
+    const rawDen = optFrac[3];
+    const sign = rawNum.startsWith('-') ? '-' : '';
+    const cleanNum = rawNum.startsWith('-') ? rawNum.slice(1) : rawNum;
+    return `${prefix}$${sign}\\frac{${cleanNum}}{${rawDen}}$`;
+  }
+
   let s = prose;
 
+  const protectedBlocks: string[] = [];
+  const protect = (tex: string): string => {
+    const idx = protectedBlocks.length;
+    protectedBlocks.push(tex);
+    return `\uE000${idx}\uE001`;
+  };
+
   s = s.replace(
-    /\b(véc-tơ|vectơ)(\s+(?:chỉ phương|pháp tuyến|đơn vị|vận tốc|gia tốc|lực|cảm ứng từ|điện trường|độ dịch chuyển))?\s+([A-Z]{2}|[a-zA-Z])(?=\s*(?:=|\(|,|;|\.|\s|$))/gi,
-    (_m, kw: string, role: string | undefined, sym: string) => {
-      const cmd = sym.length === 2 && sym === sym.toUpperCase() ? `\\overrightarrow{${sym}}` : `\\vec{${sym}}`;
-      return `${kw}${role || ''} $${cmd}$`;
+    /(\\(?:frac|sqrt|vec|overrightarrow|int|sum|lim|log|ln|sin|cos|tan|Delta|alpha|beta|gamma|omega|varphi|pi|lambda|mu|Omega|leq|geq|neq|pm|times|cdot|rightarrow|rightleftharpoons|perp|parallel|triangle|widehat)(?:\s*\[[^\]]*\])?(?:\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*)/g,
+    (_m, expr: string) => protect(expr)
+  );
+
+  // Số viết chuẩn khoa học: 3.10^8, 3·10^8, 2,5.10^-4, 6,02·10^{23}
+  s = s.replace(
+    /(\d+(?:[.,]\d+)?)\s*[.·×]\s*10\s*\^\s*(?:\{([^{}]+)\}|(-?\d+))/g,
+    (_m, mantissa: string, bracedExp: string | undefined, plainExp: string | undefined) => {
+      const mClean = mantissa.replace(',', '{,}');
+      const eClean = bracedExp ?? plainExp ?? '0';
+      return protect(`${mClean} \\cdot 10^{${eClean}}`);
     }
   );
 
-  s = s.replace(/(\d*)\s*√\(([^()]+)\)/g, (_m, coef: string, inner: string) => {
-    return `$${coef}\\sqrt{${inner}}$`;
-  });
-  s = s.replace(/(\d*)\s*√(\d+[A-Za-z0-9]*)/g, (_m, coef: string, rad: string) => {
-    return `$${coef}\\sqrt{${rad}}$`;
-  });
+  // Véc-tơ kèm hoặc không kèm tọa độ: "véc-tơ chỉ phương u = (1; -2; 2)"
+  s = s.replace(
+    /\b(véc-tơ|vectơ)(\s+(?:chỉ phương|pháp tuyến|đơn vị|vận tốc|gia tốc|lực|cảm ứng từ|điện trường|độ dịch chuyển))?\s+([A-Z]{2}|[a-zA-Z])(\s*=\s*\(\s*-?\d+(?:[.,]\d+)?(?:\s*;\s*-?\d+(?:[.,]\d+)?){1,2}\s*\))?(?=\s*(?:=|\(|,|;|\.|\s|$))/gi,
+    (_m, kw: string, role: string | undefined, sym: string, rawTuple: string | undefined) => {
+      const cmd =
+        sym.length === 2 && sym === sym.toUpperCase()
+          ? `\\overrightarrow{${sym}}`
+          : `\\vec{${sym}}`;
+      if (rawTuple && rawTuple.trim()) {
+        const inner = rawTuple
+          .slice(rawTuple.indexOf('(') + 1, rawTuple.lastIndexOf(')'))
+          .split(';')
+          .map((c) => c.trim().replace(',', '{,}'))
+          .join(';\\,');
+        return `${kw}${role || ''} ${protect(`${cmd} = (${inner})`)}`;
+      }
+      return `${kw}${role || ''} ${protect(cmd)}`;
+    }
+  );
+
+  // Tọa độ điểm M(1; 2; 3), A(2; 1; 5), I(-2; 3) & hệ mặt phẳng (Oxy), (Oyz), (Oxz)
+  s = s.replace(
+    /\b([A-Z])\s*\(\s*(-?\d+(?:[.,]\d+)?(?:\s*;\s*-?\d+(?:[.,]\d+)?){1,2})\s*\)/g,
+    (_m, pt: string, coordsRaw: string) => {
+      const coords = coordsRaw
+        .split(';')
+        .map((c) => c.trim().replace(',', '{,}'))
+        .join(';\\,');
+      return protect(`${pt}(${coords})`);
+    }
+  );
+  s = s.replace(/\((Oxy|Oyz|Oxz|Oxyz)\)/g, (_m, pl: string) => protect(`(${pl})`));
+
+  // Ký hiệu hình học: △ABC, ∠ABC, SA ⊥ (ABCD), d ∥ (P), 60°, |v|
+  s = s.replace(/[△∆]\s*([A-Z]{3})\b/g, (_m, tri: string) => protect(`\\triangle ${tri}`));
+  s = s.replace(/∠\s*([A-Z]{3})\b/g, (_m, ang: string) => protect(`\\widehat{${ang}}`));
+  s = s.replace(
+    /\b([A-Z]{1,2}|\([A-Z]{3,4}\))\s*([⊥∥])\s*([A-Z]{1,2}|\([A-Z]{3,4}\))/g,
+    (_m, lhs: string, op: string, rhs: string) =>
+      protect(`${lhs} ${op === '⊥' ? '\\perp' : '\\parallel'} ${rhs}`)
+  );
+  s = s.replace(/(\d+(?:[.,]\d+)?)\s*°(?!\s*[CFK]\b)/g, (_m, deg: string) =>
+    protect(`${deg.replace(',', '{,}')}^{\\circ}`)
+  );
+  s = s.replace(/\|([A-Za-z0-9+\-*/^\s]{1,12})\|/g, (_m, inner: string) =>
+    protect(`|${inner.trim()}|`)
+  );
+
+  // Phân số sau dấu "=" (không phải số đếm đời thường): "= -3/5"
+  s = s.replace(
+    /(=\s*)(-?\d+)\s*\/\s*(\d+)(?!\s*(?:câu|ý|ngày|sáng|người|vé|điểm|vững|lỗi|phút|giờ|thành|bạn)\b)/g,
+    (_m, eq: string, rawNum: string, rawDen: string) => {
+      const sign = rawNum.startsWith('-') ? '-' : '';
+      const cleanNum = rawNum.startsWith('-') ? rawNum.slice(1) : rawNum;
+      return `${eq}${protect(`${sign}\\frac{${cleanNum}}{${rawDen}}`)}`;
+    }
+  );
+
+  s = s.replace(/(\d*)\s*√\(([^()]+)\)/g, (_m, coef: string, inner: string) =>
+    protect(`${coef}\\sqrt{${inner}}`)
+  );
+  s = s.replace(/(\d*)\s*√(\d+[A-Za-z0-9]*)/g, (_m, coef: string, rad: string) =>
+    protect(`${coef}\\sqrt{${rad}}`)
+  );
 
   s = s.replace(
     /\(([0-9A-Za-z+\-*/^\s]+)\)\s*\/\s*\(([0-9A-Za-z+\-*/^\s]+)\)/g,
     (full, num: string, den: string) => {
       if (!/[xyztmnabRr]/i.test(num + den)) return full;
-      return `$\\frac{${num.trim()}}{${den.trim()}}$`;
+      return protect(`\\frac{${num.trim()}}{${den.trim()}}`);
     }
   );
 
@@ -123,7 +222,7 @@ function preprocessProseAutoMath(prose: string): string {
     /(^|[\s(,;:])([A-Z][A-Za-z0-9()[\]₀-₉⁰-⁹⁺⁻^+-]{1,28})(?=$|[\s).,;:?!])/g,
     (full, lead: string, candidate: string) => {
       if (isValidChemicalFormula(candidate)) {
-        return `${lead}$${chemicalTokenToLatex(candidate)}$`;
+        return `${lead}${protect(chemicalTokenToLatex(candidate))}`;
       }
       return full;
     }
@@ -135,16 +234,20 @@ function preprocessProseAutoMath(prose: string): string {
       const latexExpr = expr
         .replace(/\^\s*(-?\d+|[A-Za-z])/g, '^{$1}')
         .replace(/_\s*(-?\d+|[A-Za-z])/g, '_{$1}');
-      return `${lead}$${latexExpr}$`;
+      return `${lead}${protect(latexExpr)}`;
     }
   );
 
+  // Chữ cái Hy Lạp độc lập: Δ, π, Ω, α, β, γ, ω, φ, λ, μ, θ
   s = s.replace(
-    /(\\(?:frac|sqrt|vec|overrightarrow|int|sum|lim|log|ln|sin|cos|tan|Delta|alpha|beta|gamma|omega|varphi|pi|lambda|mu|Omega|leq|geq|neq|pm|times|cdot|rightarrow|rightleftharpoons)(?:\s*\[[^\]]*\])?(?:\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*)/g,
-    '$$$1$$'
+    /(^|[\s(,;:=+\-*/0-9])([ΔπΩαβγωφλμθ])(?=$|[\s).,;:=+\-*/?!])/g,
+    (full, lead: string, gr: string) => {
+      const texSym = GREEK_TO_TEX[gr];
+      return texSym ? `${lead}${protect(texSym)}` : full;
+    }
   );
 
-  return s;
+  return s.replace(/\uE000(\d+)\uE001/g, (_m, idxStr: string) => `$${protectedBlocks[Number(idxStr)]}$`);
 }
 
 export function splitIntoMathSegments(rawText: string): MathSegment[] {

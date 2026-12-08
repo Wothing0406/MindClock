@@ -563,23 +563,17 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        Text('Xem nhanh', style: mc.sectionTitleStyle),
+                        Text(
+                          '${profile.gradeLevel ?? "Lớp 11"} · ${viewModel.cafeEconomy.cafeCoins} Xu',
+                          style: mc.bodyStrongStyle,
+                        ),
                         TextButton(
                           onPressed: widget.onEditProfileAndTimetable,
                           child: const Text('Chỉnh sửa'),
                         ),
                       ],
                     ),
-                    _QuickInfoRow(
-                      icon: Icons.school_outlined,
-                      text: 'Đang học ${profile.gradeLevel ?? "Lớp 11"}',
-                    ),
-                    _QuickInfoRow(
-                      icon: Icons.menu_book_outlined,
-                      text: 'Môn đang ôn: $subjectsLine',
-                    ),
                     if (profile.selectedSubjectCodes.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 4),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
@@ -604,14 +598,14 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                             )
                             .toList(growable: false),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
+                    ] else ...<Widget>[
+                      Text(
+                        subjectsLine,
+                        style: mc.captionStyle,
+                      ),
+                      const SizedBox(height: 8),
                     ],
-                    _QuickInfoRow(
-                      icon: Icons.local_cafe_outlined,
-                      text:
-                          'Ví Quán Cafe: ${viewModel.cafeEconomy.cafeCoins} Xu',
-                    ),
-                    const SizedBox(height: 8),
                     Container(
                       padding: EdgeInsets.all(mc.space12),
                       decoration: BoxDecoration(
@@ -994,7 +988,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
     final LearningProgressLedger ledger = viewModel.learningLedger;
     final List<MistakeNotebookEntry> openMistakes = ledger.unresolvedMistakes;
 
-    Widget buildStatTile({
+    Widget buildCompactStatCell({
       required String keyId,
       required String labelVi,
       required String valueVi,
@@ -1002,26 +996,36 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
     }) {
       return Container(
         key: ValueKey<String>(keyId),
-        padding: EdgeInsets.all(mc.space12),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
           color: highlight ? mc.primarySoft : mc.paper,
           borderRadius: BorderRadius.circular(mc.radiusControl),
-          border: Border.all(color: highlight ? mc.primary : mc.outline),
+          border: Border.all(
+            color: highlight ? mc.primary : mc.outline,
+            width: 1,
+          ),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            Text(
-              valueVi,
-              style: mc.sectionTitleStyle.copyWith(
-                fontSize: 21,
-                color: highlight ? mc.primary : mc.ink,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                valueVi,
+                style: mc.bodyStrongStyle.copyWith(
+                  fontSize: 16,
+                  color: highlight ? mc.primary : mc.ink,
+                ),
               ),
             ),
             const SizedBox(height: 2),
             Text(
               labelVi,
-              style: mc.bodyStyle.copyWith(fontSize: 14),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: mc.captionStyle.copyWith(fontSize: 12),
             ),
           ],
         ),
@@ -1030,7 +1034,8 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
 
     return MindClockCard(
       key: const ValueKey<String>('me-learning-mastery-card'),
-      highlighted: true,
+      padding: EdgeInsets.all(mc.space12),
+      highlighted: openMistakes.isNotEmpty,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -1041,12 +1046,12 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Text(
-                'Tiến độ rèn luyện',
-                style: mc.sectionTitleStyle.copyWith(fontSize: 19),
+                'Tiến độ học',
+                style: mc.sectionTitleStyle.copyWith(fontSize: 17.5),
               ),
               MindClockButton(
                 key: const ValueKey<String>('me-open-diagnostic-btn'),
-                label: 'Rèn luyện',
+                label: 'Làm đề',
                 icon: MindClockIconKind.book,
                 variant: MindClockButtonVariant.secondary,
                 expand: false,
@@ -1058,71 +1063,74 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
               ),
             ],
           ),
-          SizedBox(height: mc.space12),
+          SizedBox(height: mc.space8),
           LayoutBuilder(
             builder: (BuildContext ctx, BoxConstraints bc) {
-              final double tileW = bc.maxWidth >= 300
-                  ? (bc.maxWidth - mc.space8) / 2
-                  : bc.maxWidth;
-              return Wrap(
-                spacing: mc.space8,
-                runSpacing: mc.space8,
+              final double scale = MediaQuery.textScalerOf(ctx).scale(1.0);
+              final bool twoRows = bc.maxWidth < 270 || scale > 1.35;
+              final List<Widget> cells = <Widget>[
+                buildCompactStatCell(
+                  keyId: 'me-stat-practiced',
+                  labelVi: 'Đã làm',
+                  valueVi: '${ledger.totalPracticed} câu',
+                  highlight: ledger.totalPracticed > 0,
+                ),
+                buildCompactStatCell(
+                  keyId: 'me-stat-accuracy',
+                  labelVi: 'Đúng',
+                  valueVi: '${ledger.accuracyPercent}%',
+                ),
+                buildCompactStatCell(
+                  keyId: 'me-stat-focus-mins',
+                  labelVi: 'Giờ học',
+                  valueVi: '${ledger.focusMinutes} phút',
+                  highlight: ledger.focusMinutes > 0,
+                ),
+                buildCompactStatCell(
+                  keyId: 'me-stat-fixed-mistakes',
+                  labelVi: 'Đã sửa',
+                  valueVi: '${ledger.resolvedMistakeCount} lỗi',
+                  highlight: ledger.resolvedMistakeCount > 0,
+                ),
+              ];
+              if (twoRows) {
+                final double cellW = bc.maxWidth >= 180
+                    ? (bc.maxWidth - 6) / 2
+                    : bc.maxWidth;
+                return Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: cells
+                      .map((Widget c) => SizedBox(width: cellW, child: c))
+                      .toList(growable: false),
+                );
+              }
+              return Row(
                 children: <Widget>[
-                  SizedBox(
-                    width: tileW,
-                    child: buildStatTile(
-                      keyId: 'me-stat-practiced',
-                      labelVi: 'Câu đã rèn luyện',
-                      valueVi: '${ledger.totalPracticed} câu',
-                      highlight: true,
-                    ),
-                  ),
-                  SizedBox(
-                    width: tileW,
-                    child: buildStatTile(
-                      keyId: 'me-stat-accuracy',
-                      labelVi: 'Độ chính xác',
-                      valueVi: '${ledger.accuracyPercent}%',
-                    ),
-                  ),
-                  SizedBox(
-                    width: tileW,
-                    child: buildStatTile(
-                      keyId: 'me-stat-focus-mins',
-                      labelVi: 'Phút tập trung MindClock',
-                      valueVi: '${ledger.focusMinutes} phút',
-                    ),
-                  ),
-                  SizedBox(
-                    width: tileW,
-                    child: buildStatTile(
-                      keyId: 'me-stat-fixed-mistakes',
-                      labelVi: 'Lỗi sai đã khắc phục',
-                      valueVi: '${ledger.resolvedMistakeCount} lỗi',
-                      highlight: ledger.resolvedMistakeCount > 0,
-                    ),
-                  ),
+                  for (int i = 0; i < cells.length; i++) ...<Widget>[
+                    Expanded(child: cells[i]),
+                    if (i + 1 < cells.length) const SizedBox(width: 6),
+                  ],
                 ],
               );
             },
           ),
-          SizedBox(height: mc.space16),
-          Text(
-            'Chuyên đề đã học (${ledger.masteredTopicCount}/${ledger.topics.length} vững):',
-            style: mc.bodyStrongStyle.copyWith(fontSize: 16),
-          ),
-          SizedBox(height: mc.space8),
-          if (ledger.topics.isEmpty)
+          if (ledger.topics.isNotEmpty) ...<Widget>[
+            SizedBox(height: mc.space12),
             Text(
-              'Chưa có chuyên đề nào được ghi nhận — hãy bấm "Rèn luyện thêm" để kiểm tra 3 câu đầu tiên nhé!',
-              style: mc.bodyStyle.copyWith(color: mc.inkMuted),
-            )
-          else
-            for (final TopicMasteryRecord topic in ledger.topics.take(6))
+              'Chuyên đề (${ledger.masteredTopicCount}/${ledger.topics.length} vững)',
+              style: mc.captionStyle.copyWith(
+                fontWeight: FontWeight.w700,
+                color: mc.ink,
+              ),
+            ),
+            const SizedBox(height: 6),
+            for (final TopicMasteryRecord topic in ledger.topics.take(4))
               Container(
                 key: ValueKey<String>('me-topic-row-${topic.topicId}'),
-                margin: EdgeInsets.only(bottom: mc.space8),
-                padding: EdgeInsets.all(mc.space12),
+                margin: const EdgeInsets.only(bottom: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 decoration: BoxDecoration(
                   color: mc.paper,
                   borderRadius: BorderRadius.circular(mc.radiusControl),
@@ -1133,50 +1141,55 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      alignment: WrapAlignment.spaceBetween,
+                    Row(
                       children: <Widget>[
-                        MathFormulaText(
-                          '${DiagnosticQuestionBank.subjectLabelOf(topic.subjectCode)} · ${DiagnosticQuestion.cleanStudentUiText(topic.topicTitleVi)}',
-                          style: mc.bodyStrongStyle.copyWith(fontSize: 15),
+                        Expanded(
+                          child: MathFormulaText(
+                            '${DiagnosticQuestionBank.subjectLabelOf(topic.subjectCode)} · ${DiagnosticQuestion.cleanStudentUiText(topic.topicTitleVi)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: mc.bodyStrongStyle.copyWith(fontSize: 13.5),
+                          ),
                         ),
-                        MindClockStatusPill(
-                          label:
-                              '${topic.statusLabelVi} (${topic.correctCount}/${topic.attemptsCount})',
-                          accentWarm: !topic.isMastered,
+                        const SizedBox(width: 8),
+                        Text(
+                          '${topic.correctCount}/${topic.attemptsCount}',
+                          style: mc.captionStyle.copyWith(
+                            color: topic.isMastered ? mc.primary : mc.inkMuted,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
                         value: (topic.accuracyPercent / 100.0).clamp(0.0, 1.0),
-                        minHeight: 7,
-                        backgroundColor: mc.outline.withValues(alpha: 0.3),
+                        minHeight: 4,
+                        backgroundColor: mc.outline.withValues(alpha: 0.25),
                         color: topic.isMastered ? mc.primary : mc.sunrise,
                       ),
                     ),
                   ],
                 ),
               ),
+          ],
           if (openMistakes.isNotEmpty) ...<Widget>[
             SizedBox(height: mc.space12),
             Text(
-              'Sổ tay Lỗi sai cần sửa (${openMistakes.length}):',
+              'Cần sửa (${openMistakes.length}):',
               style: mc.bodyStrongStyle.copyWith(
-                fontSize: 16,
+                fontSize: 14.5,
                 color: mc.error,
               ),
             ),
-            SizedBox(height: mc.space8),
-            for (final MistakeNotebookEntry m in openMistakes.take(4))
+            const SizedBox(height: 6),
+            for (final MistakeNotebookEntry m in openMistakes.take(3))
               Container(
                 key: ValueKey<String>('me-mistake-row-${m.questionId}'),
-                margin: EdgeInsets.only(bottom: mc.space8),
-                padding: EdgeInsets.all(mc.space12),
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: mc.sunriseSoft,
                   borderRadius: BorderRadius.circular(mc.radiusControl),
@@ -1185,56 +1198,42 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    MathFormulaText(
-                      '${DiagnosticQuestionBank.subjectLabelOf(m.subjectCode)} · ${DiagnosticQuestion.cleanStudentUiText(m.topicTitleVi)}',
-                      style: mc.bodyStrongStyle.copyWith(fontSize: 15),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        MathFormulaText(
+                          '${DiagnosticQuestionBank.subjectLabelOf(m.subjectCode)} · ${DiagnosticQuestion.cleanStudentUiText(m.topicTitleVi)}',
+                          style: mc.bodyStrongStyle.copyWith(fontSize: 14),
+                        ),
+                        MindClockButton(
+                          key: ValueKey<String>(
+                              'me-fix-mistake-${m.questionId}'),
+                          label: 'Sửa ngay',
+                          icon: MindClockIconKind.check,
+                          expand: false,
+                          onPressed: () => showDiagnosticPracticeSheet(
+                            context: context,
+                            workspaceViewModel: viewModel,
+                            personalViewModel: personalViewModel,
+                            focusMistakeQuestionIds: <String>[m.questionId],
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 4),
                     MathFormulaText(
                       m.detectedMisconceptionVi,
-                      style: mc.bodyStyle.copyWith(fontSize: 14, height: 1.35),
-                    ),
-                    SizedBox(height: mc.space8),
-                    MindClockButton(
-                      key: ValueKey<String>('me-fix-mistake-${m.questionId}'),
-                      label: 'Sửa lỗi này',
-                      icon: MindClockIconKind.check,
-                      expand: false,
-                      onPressed: () => showDiagnosticPracticeSheet(
-                        context: context,
-                        workspaceViewModel: viewModel,
-                        personalViewModel: personalViewModel,
-                        focusMistakeQuestionIds: <String>[m.questionId],
-                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: mc.bodyStyle.copyWith(fontSize: 13.5, height: 1.35),
                     ),
                   ],
                 ),
               ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickInfoRow extends StatelessWidget {
-  const _QuickInfoRow({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final MindClockTheme mc = context.mc;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, size: 20, color: mc.inkMuted),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(text, style: mc.bodyStyle),
-          ),
         ],
       ),
     );

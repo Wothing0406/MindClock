@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'mindclock-ios-shell-v2';
+const SHELL_CACHE = 'mindclock-ios-shell-v3';
 const CORE_URLS = ['/', '/index.html', '/icons/icon-192.svg'];
 
 self.addEventListener('install', (event) => {
@@ -52,7 +52,23 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws/')) {
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws/') || url.pathname.startsWith('/v1/')) {
+    return;
+  }
+
+  // Luôn lấy bản Godot Cafe & bundle JS/CSS mới nhất từ mạng trước (chỉ dùng cache khi mất mạng)
+  if (url.pathname.startsWith('/godot-cafe/') || url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200 && url.origin === self.location.origin) {
+            const clone = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put(req, clone)).catch(() => undefined);
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
     return;
   }
 

@@ -1,0 +1,9 @@
+# Kế hoạch thực hiện — T158
+
+| Bước | Việc làm và file dự kiến | Điều kiện xong | Trạng thái |
+| --- | --- | --- | --- |
+| 1 | Khởi tạo `tasks/T158-clean-profile-clear-exam-burn-timer-and-diagram-latex/`, chốt `[Phân tích & Mở rộng]` và đối chiếu `/blast-radius` toàn bộ test Profile & Luyện đề | Đủ AC ↔ TC và danh sách key bảo toàn | [x] |
+| 2 | Nâng cấp `math_formula_text.dart`, `question_diagram_card.dart`, `diagnostic_question_bank.dart`, `mathChemFormatter.ts`, `QuestionDiagramCard.tsx`, `cafe_state.gd` (nhãn KaTeX trên hình vẽ, hình chóp 3D `space_pyramid`, tọa độ điểm, phương trình vectơ, phân số, số mũ khoa học, ký hiệu hình học `△`/`⊥`/`∥`/`∠`/`°` và chữ Hy Lạp `Δ/π/Ω/α`) | Hình vẽ và số/ký hiệu hiển thị chuẩn LaTeX rõ nét trên cả App, Web & Godot | [x] |
+| 3 | Thu gọn `me_guest_screen.dart` (thanh chỉ số ngang 4 cột siêu gọn thay 4 hộp dọc khổng lồ, dòng chuyên đề mảnh gọn, xóa dòng môn học lặp thừa) | Màn Profile gọn sạch, không tràn ở `320dp @ 200%` | [x] |
+| 4 | Thiết kế lại `diagnostic_practice_sheet.dart` & Godot `quiz_modal` (bỏ lặp chuyên đề, thu gọn banner phụ, tách thẻ đề thoáng rõ + huy hiệu tròn `A/B/C/D`, ẩn `chat_bar` khi mở đề, chạy đồng hồ đốt giờ thật `_liveStudyTicker` / `_lbl_quiz_burn_timer` cộng vào `focusMinutes`), quét sạch `71` bản ghi PostgreSQL cũ và nâng `sw.js` lên `v3` | Đề thoáng dễ đọc, đồng hồ đếm giây sống và cộng phút học thật vào Profile, không còn cache cũ | [x] |
+| 5 | Viết `app/test/t158_clean_profile_exam_timer_and_diagram_latex_test.dart`, cập nhật `iosPwa.test.tsx` & `test_cafe_headless.gd` & `t078`, chạy `flutter analyze`, full `flutter test` (`192/192`), `vitest` (`5/5`), Godot headless + export, build APK `dist/apk/mindclock-release.apk`, redeploy `ios-pwa`, cập nhật `01-hien-trang.md` & `handoff.md`, commit & push `origin/main` | `0` lỗi analyze, 100% test PASS, APK & SHA trên `origin/main` | [x] |

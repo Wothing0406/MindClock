@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 
 import '../theme/mindclock_theme.dart';
 import 'math_formula_text.dart';
@@ -10,25 +11,262 @@ class QuestionDiagramCard extends StatelessWidget {
     super.key,
     required this.kind,
     this.titleVi,
+    this.promptContext,
   });
 
   final String kind;
   final String? titleVi;
+  final String? promptContext;
 
   static String defaultTitleFor(String kind) {
     switch (kind) {
       case 'space_oxyz':
-        return 'Hình minh họa hệ trục không gian Oxyz';
+        return r'Hệ trục không gian $Oxyz$';
+      case 'space_pyramid':
+        return r'Hình không gian $S.ABC$';
       case 'variation_table':
-        return 'Bảng xét dấu và chiều biến thiên';
+        return r'Bảng xét dấu $y^\prime$ & chiều biến thiên $y$';
       case 'function_graph':
-        return 'Hình minh họa hệ trục Oxy & đồ thị';
+        return r'Hệ trục $Oxy$ & đồ thị $y = f(x)$';
       case 'wave_circuit':
-        return 'Hình minh họa đồ thị dao động';
+        return r'Đồ thị li độ $x(t)$ theo thời gian';
       case 'bar_chart':
         return 'Biểu đồ đối chiếu số liệu';
       default:
         return 'Hình minh họa trực quan';
+    }
+  }
+
+  static List<String> extractContextBadges(String? rawPrompt) {
+    if (rawPrompt == null || rawPrompt.trim().isEmpty) {
+      return const <String>[];
+    }
+    final String src = rawPrompt.trim();
+    final List<String> badges = <String>[];
+
+    void addUnique(String item) {
+      final String clean = item.trim();
+      if (clean.isEmpty || badges.length >= 3) return;
+      if (!badges.contains(clean)) {
+        badges.add(clean);
+      }
+    }
+
+    for (final RegExpMatch m in RegExp(
+      r'\b([A-Z])\s*\(\s*(-?\d+(?:[.,]\d+)?(?:\s*;\s*-?\d+(?:[.,]\d+)?){1,2})\s*\)',
+    ).allMatches(src)) {
+      addUnique(m.group(0)!);
+    }
+
+    for (final RegExpMatch m in RegExp(
+      r'(?:véc-tơ|vectơ)(?:\s+(?:chỉ phương|pháp tuyến|vận tốc))?\s+([a-zA-Z])\s*=\s*\([^()\n]+\)',
+      caseSensitive: false,
+    ).allMatches(src)) {
+      final String sym = m.group(1)!;
+      final String rhs =
+          m.group(0)!.substring(m.group(0)!.indexOf('=')).trim();
+      addUnique('\$\\vec{$sym} $rhs\$');
+    }
+
+    for (final RegExpMatch m in RegExp(
+      r'\$([^$\n]{3,36})\$',
+    ).allMatches(src)) {
+      addUnique('\$${m.group(1)!.trim()}\$');
+    }
+
+    return badges;
+  }
+
+  Widget _texOverlay(
+    String tex,
+    Color color, {
+    double fontSize = 12.5,
+  }) {
+    return ExcludeSemantics(
+      child: Math.tex(
+        tex,
+        mathStyle: MathStyle.text,
+        textStyle: TextStyle(
+          color: color,
+          fontSize: fontSize,
+          fontWeight: FontWeight.w700,
+        ),
+        onErrorFallback: (_) => Text(
+          tex,
+          style: TextStyle(
+            color: color,
+            fontSize: fontSize,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildKatexOverlays(MindClockTheme mc, Size boxSize) {
+    final double w = boxSize.width;
+    final double h = boxSize.height;
+    switch (kind) {
+      case 'space_oxyz':
+        final double ox = w * 0.42;
+        final double oy = h * 0.66;
+        return <Widget>[
+          Positioned(left: ox - 17, top: oy - 6, child: _texOverlay('O', mc.ink)),
+          Positioned(left: ox + 6, top: 4, child: _texOverlay('z', mc.ink)),
+          Positioned(left: w - 22, top: oy + 3, child: _texOverlay('y', mc.ink)),
+          Positioned(
+            left: (ox - 98).clamp(4.0, w - 30),
+            top: h - 26,
+            child: _texOverlay('x', mc.ink),
+          ),
+          Positioned(
+            left: (ox + 48).clamp(8.0, w - 92),
+            top: (oy - 50).clamp(4.0, h - 24),
+            child: _texOverlay(r'M(x;\,y;\,z)', mc.primary, fontSize: 12),
+          ),
+        ];
+
+      case 'space_pyramid':
+        final double sx = w * 0.46;
+        const double sy = 10;
+        final double ax = w * 0.16;
+        final double ay = h * 0.72;
+        final double bx = w * 0.56;
+        final double by = h - 18;
+        final double cx = w * 0.84;
+        final double cy = h * 0.66;
+        final double hx = w * 0.46;
+        final double hy = h * 0.74;
+        return <Widget>[
+          Positioned(left: sx + 5, top: sy - 4, child: _texOverlay('S', mc.primary)),
+          Positioned(left: ax - 15, top: ay - 6, child: _texOverlay('A', mc.ink)),
+          Positioned(left: bx + 4, top: by - 12, child: _texOverlay('B', mc.ink)),
+          Positioned(left: cx + 4, top: cy - 8, child: _texOverlay('C', mc.ink)),
+          Positioned(
+            left: hx + 5,
+            top: hy - 14,
+            child: _texOverlay('H', mc.sunrise, fontSize: 11.5),
+          ),
+        ];
+
+      case 'variation_table':
+        const double left = 10;
+        const double top = 8;
+        const double c1 = left + 44;
+        const double r1 = top + 32;
+        const double r2 = top + 66;
+        final double span = (w - 20) - 44;
+        return <Widget>[
+          Positioned(left: left + 16, top: top + 6, child: _texOverlay('x', mc.ink)),
+          Positioned(
+            left: left + 13,
+            top: r1 + 6,
+            child: _texOverlay(r"y'", mc.ink),
+          ),
+          Positioned(left: left + 16, top: r2 + 22, child: _texOverlay('y', mc.ink)),
+          Positioned(
+            left: c1 + 6,
+            top: top + 6,
+            child: _texOverlay(r'-\infty', mc.ink, fontSize: 11.5),
+          ),
+          Positioned(
+            left: c1 + span * 0.34,
+            top: top + 6,
+            child: _texOverlay(r'x_1', mc.ink, fontSize: 12),
+          ),
+          Positioned(
+            left: c1 + span * 0.67,
+            top: top + 6,
+            child: _texOverlay(r'x_2', mc.ink, fontSize: 12),
+          ),
+          Positioned(
+            left: w - 42,
+            top: top + 6,
+            child: _texOverlay(r'+\infty', mc.ink, fontSize: 11.5),
+          ),
+          Positioned(
+            left: c1 + span * 0.16,
+            top: r1 + 6,
+            child: _texOverlay('+', mc.primary),
+          ),
+          Positioned(
+            left: c1 + span * 0.35,
+            top: r1 + 6,
+            child: _texOverlay('0', mc.ink),
+          ),
+          Positioned(
+            left: c1 + span * 0.50,
+            top: r1 + 6,
+            child: _texOverlay('-', mc.sunrise),
+          ),
+          Positioned(
+            left: c1 + span * 0.68,
+            top: r1 + 6,
+            child: _texOverlay('0', mc.ink),
+          ),
+          Positioned(
+            left: c1 + span * 0.82,
+            top: r1 + 6,
+            child: _texOverlay('+', mc.primary),
+          ),
+        ];
+
+      case 'wave_circuit':
+        final double cy = h * 0.52;
+        return <Widget>[
+          Positioned(left: 18, top: cy + 3, child: _texOverlay('O', mc.ink)),
+          Positioned(
+            left: 6,
+            top: 14,
+            child: _texOverlay('+A', mc.primary, fontSize: 11.5),
+          ),
+          Positioned(
+            left: 6,
+            top: h - 28,
+            child: _texOverlay('-A', mc.primary, fontSize: 11.5),
+          ),
+          Positioned(
+            left: w - 24,
+            top: cy + 4,
+            child: _texOverlay('t', mc.ink),
+          ),
+          Positioned(
+            right: 14,
+            top: 6,
+            child: _texOverlay(
+              r'x = A\cos(\omega t + \varphi)',
+              mc.primary,
+              fontSize: 11.5,
+            ),
+          ),
+        ];
+
+      case 'bar_chart':
+        final double base = h - 24;
+        final double slot = (w - 64) / 4;
+        return <Widget>[
+          for (int i = 0; i < 4; i++)
+            Positioned(
+              left: 44 + i * slot,
+              top: base + 3,
+              child: _texOverlay('N_${i + 1}', mc.ink, fontSize: 11),
+            ),
+        ];
+
+      case 'function_graph':
+      default:
+        final double cx = w * 0.48;
+        final double cy = h * 0.54;
+        return <Widget>[
+          Positioned(left: cx - 15, top: cy + 3, child: _texOverlay('O', mc.ink)),
+          Positioned(left: w - 22, top: cy + 4, child: _texOverlay('x', mc.ink)),
+          Positioned(left: cx + 6, top: 6, child: _texOverlay('y', mc.ink)),
+          Positioned(
+            right: 14,
+            top: 8,
+            child: _texOverlay(r'y = f(x)', mc.primary, fontSize: 12),
+          ),
+        ];
     }
   }
 
@@ -38,6 +276,7 @@ class QuestionDiagramCard extends StatelessWidget {
     final String heading = (titleVi != null && titleVi!.trim().isNotEmpty)
         ? titleVi!.trim()
         : defaultTitleFor(kind);
+    final List<String> badges = extractContextBadges(promptContext);
 
     return Container(
       key: const ValueKey<String>('diagnostic-question-diagram-card'),
@@ -63,16 +302,61 @@ class QuestionDiagramCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             height: 152,
-            child: CustomPaint(
-              painter: _QuestionDiagramPainter(
-                kind: kind,
-                axisColor: mc.ink,
-                primaryColor: mc.primary,
-                accentColor: mc.sunrise,
-                gridColor: mc.outline,
-              ),
+            child: LayoutBuilder(
+              builder: (BuildContext ctx, BoxConstraints bc) {
+                final double boxW =
+                    bc.maxWidth.isFinite && bc.maxWidth > 40 ? bc.maxWidth : 280;
+                const double boxH = 152;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _QuestionDiagramPainter(
+                          kind: kind,
+                          axisColor: mc.ink,
+                          primaryColor: mc.primary,
+                          accentColor: mc.sunrise,
+                          gridColor: mc.outline,
+                        ),
+                      ),
+                    ),
+                    ..._buildKatexOverlays(mc, Size(boxW, boxH)),
+                  ],
+                );
+              },
             ),
           ),
+          if (badges.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: badges
+                  .map(
+                    (String b) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: mc.surface,
+                        borderRadius: BorderRadius.circular(mc.radiusChip),
+                        border: Border.all(color: mc.outline),
+                      ),
+                      child: MathFormulaText(
+                        b,
+                        style: mc.captionStyle.copyWith(
+                          color: mc.ink,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          ],
         ],
       ),
     );
@@ -94,22 +378,6 @@ class _QuestionDiagramPainter extends CustomPainter {
   final Color accentColor;
   final Color gridColor;
 
-  void _drawLabel(Canvas canvas, String text, Offset pos, Color color,
-      {double fontSize = 12, FontWeight weight = FontWeight.w700}) {
-    final TextPainter tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: color,
-          fontSize: fontSize,
-          fontWeight: weight,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, pos);
-  }
-
   void _drawArrow(Canvas canvas, Offset from, Offset to, Paint paint) {
     canvas.drawLine(from, to, paint);
     final double angle = math.atan2(to.dy - from.dy, to.dx - from.dx);
@@ -126,6 +394,20 @@ class _QuestionDiagramPainter extends CustomPainter {
     canvas.drawLine(to, p2, paint);
   }
 
+  void _drawDashedLine(Canvas canvas, Offset a, Offset b, Paint paint) {
+    final double dist = (b - a).distance;
+    if (dist <= 1) return;
+    const double dash = 5.0;
+    const double gap = 4.0;
+    final Offset dir = (b - a) / dist;
+    double d = 0;
+    while (d < dist) {
+      final double end = math.min(d + dash, dist);
+      canvas.drawLine(a + dir * d, a + dir * end, paint);
+      d += dash + gap;
+    }
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final Paint axisPaint = Paint()
@@ -134,7 +416,7 @@ class _QuestionDiagramPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     final Paint curvePaint = Paint()
       ..color = primaryColor
-      ..strokeWidth = 2.4
+      ..strokeWidth = 2.3
       ..style = PaintingStyle.stroke;
     final Paint accentPaint = Paint()
       ..color = accentColor
@@ -142,7 +424,7 @@ class _QuestionDiagramPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     final Paint dashedGrid = Paint()
       ..color = gridColor
-      ..strokeWidth = 1.0
+      ..strokeWidth = 1.1
       ..style = PaintingStyle.stroke;
 
     switch (kind) {
@@ -154,10 +436,6 @@ class _QuestionDiagramPainter extends CustomPainter {
         _drawArrow(canvas, o, oz, axisPaint);
         _drawArrow(canvas, o, oy, axisPaint);
         _drawArrow(canvas, o, ox, axisPaint);
-        _drawLabel(canvas, 'O', Offset(o.dx - 16, o.dy - 6), axisColor);
-        _drawLabel(canvas, 'z', Offset(oz.dx + 6, oz.dy - 4), axisColor);
-        _drawLabel(canvas, 'y', Offset(oy.dx - 10, oy.dy + 4), axisColor);
-        _drawLabel(canvas, 'x', Offset(ox.dx - 12, ox.dy - 14), axisColor);
 
         final Offset a = Offset(o.dx - 52, o.dy + 26);
         final Offset b = Offset(o.dx + 88, o.dy);
@@ -170,15 +448,47 @@ class _QuestionDiagramPainter extends CustomPainter {
         canvas.drawPath(
           plane,
           Paint()
-            ..color = primaryColor.withValues(alpha: 0.14)
+            ..color = primaryColor.withValues(alpha: 0.12)
             ..style = PaintingStyle.fill,
         );
         canvas.drawPath(plane, curvePaint);
         final Offset m = Offset(o.dx + 46, o.dy - 36);
+        _drawDashedLine(canvas, Offset(m.dx, o.dy), m, dashedGrid);
         _drawArrow(canvas, o, m, accentPaint);
         canvas.drawCircle(m, 3.5, Paint()..color = accentColor);
-        _drawLabel(
-            canvas, 'M(x;y;z)', Offset(m.dx + 6, m.dy - 10), primaryColor);
+        break;
+
+      case 'space_pyramid':
+        final Offset s = Offset(size.width * 0.46, 16);
+        final Offset a = Offset(size.width * 0.16, size.height * 0.74);
+        final Offset b = Offset(size.width * 0.56, size.height - 16);
+        final Offset c = Offset(size.width * 0.84, size.height * 0.68);
+        final Offset h = Offset(size.width * 0.46, size.height * 0.75);
+
+        final Path faceSab = Path()
+          ..moveTo(s.dx, s.dy)
+          ..lineTo(a.dx, a.dy)
+          ..lineTo(b.dx, b.dy)
+          ..close();
+        canvas.drawPath(
+          faceSab,
+          Paint()
+            ..color = primaryColor.withValues(alpha: 0.09)
+            ..style = PaintingStyle.fill,
+        );
+        _drawDashedLine(canvas, a, c, axisPaint);
+        _drawDashedLine(canvas, s, h, accentPaint);
+        canvas.drawLine(s, a, curvePaint);
+        canvas.drawLine(s, b, curvePaint);
+        canvas.drawLine(s, c, curvePaint);
+        canvas.drawLine(a, b, curvePaint);
+        canvas.drawLine(b, c, curvePaint);
+        // Ký hiệu góc vuông tại chân đường cao H
+        final Path rightAngle = Path()
+          ..moveTo(h.dx, h.dy - 7)
+          ..lineTo(h.dx + 7, h.dy - 7)
+          ..lineTo(h.dx + 7, h.dy);
+        canvas.drawPath(rightAngle, accentPaint);
         break;
 
       case 'variation_table':
@@ -191,27 +501,14 @@ class _QuestionDiagramPainter extends CustomPainter {
         canvas.drawLine(Offset(box.left, r1), Offset(box.right, r1), axisPaint);
         canvas.drawLine(Offset(box.left, r2), Offset(box.right, r2), axisPaint);
         canvas.drawLine(Offset(c1, box.top), Offset(c1, box.bottom), axisPaint);
-        _drawLabel(canvas, 'x', Offset(box.left + 16, box.top + 8), axisColor);
-        _drawLabel(canvas, "y'", Offset(box.left + 15, r1 + 8), axisColor);
-        _drawLabel(canvas, 'y', Offset(box.left + 16, r2 + 24), axisColor);
 
         final double w = box.right - c1;
-        final List<String> xs = <String>['-∞', 'x₁', 'x₂', '+∞'];
         final List<double> xPos = <double>[
           c1 + 10,
           c1 + w * 0.34,
           c1 + w * 0.67,
           box.right - 28,
         ];
-        for (int i = 0; i < xs.length; i++) {
-          _drawLabel(canvas, xs[i], Offset(xPos[i], box.top + 8), axisColor);
-        }
-        _drawLabel(canvas, '+', Offset(c1 + w * 0.16, r1 + 8), primaryColor);
-        _drawLabel(canvas, '0', Offset(xPos[1] + 2, r1 + 8), axisColor);
-        _drawLabel(canvas, '−', Offset(c1 + w * 0.50, r1 + 8), accentColor);
-        _drawLabel(canvas, '0', Offset(xPos[2] + 2, r1 + 8), axisColor);
-        _drawLabel(canvas, '+', Offset(c1 + w * 0.82, r1 + 8), primaryColor);
-
         _drawArrow(
           canvas,
           Offset(c1 + 18, box.bottom - 14),
@@ -238,13 +535,9 @@ class _QuestionDiagramPainter extends CustomPainter {
             canvas, Offset(18, cy), Offset(size.width - 16, cy), axisPaint);
         _drawArrow(
             canvas, Offset(36, size.height - 12), const Offset(36, 12), axisPaint);
-        _drawLabel(canvas, 'O', Offset(20, cy + 4), axisColor);
-        _drawLabel(canvas, '+A', const Offset(12, 16), primaryColor);
-        _drawLabel(canvas, '-A', Offset(12, size.height - 28), primaryColor);
-        _drawLabel(canvas, 't', Offset(size.width - 22, cy + 6), axisColor);
-        canvas.drawLine(
-            const Offset(36, 26), Offset(size.width - 24, 26), dashedGrid);
-        canvas.drawLine(Offset(36, size.height - 22),
+        _drawDashedLine(
+            canvas, const Offset(36, 26), Offset(size.width - 24, 26), dashedGrid);
+        _drawDashedLine(canvas, Offset(36, size.height - 22),
             Offset(size.width - 24, size.height - 22), dashedGrid);
         final Path wave = Path();
         final double span = size.width - 64;
@@ -283,13 +576,6 @@ class _QuestionDiagramPainter extends CustomPainter {
                   ? primaryColor.withValues(alpha: 0.78)
                   : accentColor.withValues(alpha: 0.85),
           );
-          _drawLabel(
-            canvas,
-            'N${i + 1}',
-            Offset(r.left + 4, base + 4),
-            axisColor,
-            fontSize: 11,
-          );
         }
         break;
 
@@ -301,9 +587,6 @@ class _QuestionDiagramPainter extends CustomPainter {
             canvas, Offset(18, cy), Offset(size.width - 18, cy), axisPaint);
         _drawArrow(
             canvas, Offset(cx, size.height - 10), Offset(cx, 12), axisPaint);
-        _drawLabel(canvas, 'O', Offset(cx - 15, cy + 4), axisColor);
-        _drawLabel(canvas, 'x', Offset(size.width - 24, cy + 6), axisColor);
-        _drawLabel(canvas, 'y', Offset(cx + 6, 10), axisColor);
         final Path cubic = Path();
         for (int i = -40; i <= 40; i++) {
           final double u = i / 18.0;

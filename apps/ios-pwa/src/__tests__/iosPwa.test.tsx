@@ -5,6 +5,7 @@ import { AuthScreen } from '../components/AuthScreen';
 import { FocusShiftScreen } from '../components/FocusShiftScreen';
 import { IosOnboardingGuide } from '../components/IosOnboardingGuide';
 import { MathText } from '../components/MathText';
+import { QuestionDiagramCard } from '../components/QuestionDiagramCard';
 import { WebAlarmRingerModal } from '../components/WebAlarmRingerModal';
 import {
   buildIosShortcutUrl,
@@ -314,5 +315,33 @@ describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/B
     const openBtn = screen.getByRole('button', { name: 'Mở câu hỏi tắt chuông' });
     openBtn.click();
     expect(openedAlarmId).toBe(SAMPLE_HUB.alarms[0].alarmId);
+
+    const { container: cSym } = render(
+      <MathText
+        text={
+          'Cho điểm M(1; 2; 3), SA ⊥ (ABCD), △ABC có góc 60°, tốc độ ánh sáng 3·10^8 m/s và hệ số = -3/5.'
+        }
+      />
+    );
+    expect(cSym.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(5);
+
+    const { container: cDiag } = render(
+      <QuestionDiagramCard
+        question={{
+          questionId: 'q_diag_1',
+          subjectCode: 'TOAN',
+          subjectLabelVi: 'Toán',
+          gradeBand: 'Lớp 12',
+          topicTitleVi: 'Vectơ và hệ trục tọa độ trong không gian Oxyz',
+          questionFormat: 'multiple_choice',
+          formatLabelVi: 'Chọn 1 đáp án',
+          prompt:
+            'Trong không gian Oxyz, cho điểm M(1; 2; 3) và đường thẳng Δ đi qua điểm A(2; 1; 5) có véc-tơ chỉ phương u = (1; -2; 2).',
+          options: ['√14', '2√2', '√19', '3'],
+        }}
+      />
+    );
+    expect(cDiag.querySelector('svg')).not.toBeNull();
+    expect(cDiag.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2);
   });
 });

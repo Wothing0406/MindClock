@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChallengeQuestion, QuestionAnswerDraft } from '../types';
 import { MathText } from './MathText';
+import { QuestionDiagramCard } from './QuestionDiagramCard';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -42,6 +43,7 @@ export const QuestionFields: React.FC<QuestionFieldsProps> = ({
   if (question.questionFormat === 'multiple_choice') {
     return (
       <>
+        <QuestionDiagramCard question={question} />
         {(question.options || []).map((opt, idx) => {
           const active = draft.chosenOptionIndex === idx;
           return (
@@ -64,6 +66,7 @@ export const QuestionFields: React.FC<QuestionFieldsProps> = ({
   if (question.questionFormat === 'true_false') {
     return (
       <>
+        <QuestionDiagramCard question={question} />
         {(question.statements || []).map((st, idx) => (
           <div key={`${question.questionId}-tf-${st.key}`} className="sub-box">
             <div style={{ fontWeight: 600, lineHeight: 1.42, marginBottom: 10 }}>
@@ -109,6 +112,7 @@ export const QuestionFields: React.FC<QuestionFieldsProps> = ({
 
   return (
     <div style={{ marginBottom: 12 }}>
+      <QuestionDiagramCard question={question} />
       <label htmlFor={`short-${question.questionId}`} className="field-label">
         {question.unitHintVi || 'Điền kết quả ngắn gọn'}
       </label>

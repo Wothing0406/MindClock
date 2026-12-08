@@ -870,8 +870,29 @@ static func format_math_chem_vi(raw: String) -> String:
 		s = s.substr(0, mv.get_start()) + repl_v + s.substr(mv.get_end())
 		offset_v = mv.get_start() + repl_v.length()
 
+	var rx_hat := RegEx.new()
+	rx_hat.compile("\\\\widehat\\{([^{}]+)\\}")
+	for _k in range(4):
+		var m_h := rx_hat.search(s)
+		if m_h == null:
+			break
+		s = s.substr(0, m_h.get_start()) + "∠" + m_h.get_string(1) + s.substr(m_h.get_end())
+
+	var rx_sci := RegEx.new()
+	rx_sci.compile("(\\d+(?:[.,]\\d+)?)\\s*[.·×]\\s*10\\s*\\^\\s*(?:\\{([0-9+-]+)\\}|(-?[0-9]+))")
+	var off_sci: int = 0
+	while true:
+		var m_sc := rx_sci.search(s, off_sci)
+		if m_sc == null:
+			break
+		var e_sc: String = m_sc.get_string(2) if not m_sc.get_string(2).is_empty() else m_sc.get_string(3)
+		var r_sc: String = m_sc.get_string(1) + "·10" + _to_sup_gd(e_sc)
+		s = s.substr(0, m_sc.get_start()) + r_sc + s.substr(m_sc.get_end())
+		off_sci = m_sc.get_start() + r_sc.length()
+
 	var rep_pairs: Array = [
 		["^{\\circ}", "°"], ["^\\circ", "°"], ["\\circ", "°"],
+		["\\perp", "⊥"], ["\\parallel", "∥"], ["\\triangle", "△"],
 		["\\leq", "≤"], ["\\geq", "≥"], ["\\neq", "≠"], ["\\approx", "≈"],
 		["\\rightleftharpoons", "⇌"], ["\\rightarrow", "→"], ["\\Rightarrow", "⇒"],
 		["\\Leftrightarrow", "⇔"], ["\\Delta", "Δ"], ["\\delta", "δ"],

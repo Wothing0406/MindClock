@@ -165,6 +165,11 @@ class DiagnosticQuestion {
           hay.contains('trục oz')) {
         return 'space_oxyz';
       }
+      if (hay.contains('hình chóp') ||
+          hay.contains('tứ diện') ||
+          hay.contains('lăng trụ')) {
+        return 'space_pyramid';
+      }
       if (hay.contains('bảng biến thiên')) {
         return 'variation_table';
       }

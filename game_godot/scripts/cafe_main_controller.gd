@@ -218,8 +218,15 @@ var _quiz_idx: int = 0
 var _quiz_correct_count: int = 0
 var _quiz_answered_current: bool = false
 var _lbl_quiz_hdr: Label = null
+var _lbl_quiz_burn_timer: Label = null
 var _lbl_quiz_part_badge: Label = null
 var _lbl_quiz_topic: Label = null
+var _quiz_diagram_box: PanelContainer = null
+var _quiz_diagram_canvas: Control = null
+var _quiz_diagram_kind: String = ""
+var _quiz_burn_accum_sec: float = 0.0
+var _quiz_current_q_sec: float = 0.0
+var _quiz_answered_total: int = 0
 var _quiz_passage_box: PanelContainer = null
 var _lbl_quiz_passage: Label = null
 var _lbl_quiz_prompt: Label = null
@@ -499,6 +506,7 @@ func _process(delta: float) -> void:
 	_update_proximity_prompt()
 	_tick_live_raid_combat(delta)
 	_tick_focus_checkout_countdown()
+	_tick_quiz_practice_burn_timer(delta)
 	_sync_bgm_volume_ducking()
 	if chill_ambiance_canvas != null and (cs.current_zone == "solo-study-room" or cs.current_zone == "cafe-main"):
 		if not cs.reduce_motion:
@@ -957,6 +965,8 @@ func _close_all_modals() -> void:
 		active_dialogue_npc.call("set_talking", false)
 	active_dialogue_npc = null
 	cs.stop_npc_voice()
+	if chat_bar != null and not _live_raid_active:
+		chat_bar.visible = (cs.current_zone == "cafe-main" or cs.current_zone == "group-study-room")
 
 
 func _setup_audio_players() -> void:
@@ -3383,7 +3393,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	quiz_modal.anchor_left = 0.07
 	quiz_modal.anchor_right = 0.93
 	quiz_modal.anchor_top = 0.06
-	quiz_modal.anchor_bottom = 0.95
+	quiz_modal.anchor_bottom = 0.89
 	quiz_modal.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_WARM))
 	hud_layer.add_child(quiz_modal)
 
@@ -3397,13 +3407,20 @@ func _build_diagnostic_quiz_modal() -> void:
 	scroll.add_child(vb)
 
 	var top_r := HBoxContainer.new()
+	top_r.add_theme_constant_override("separation", 8)
 	vb.add_child(top_r)
 
 	_lbl_quiz_hdr = Label.new()
 	_lbl_quiz_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lbl_quiz_hdr.add_theme_font_size_override("font_size", 21)
+	_lbl_quiz_hdr.add_theme_font_size_override("font_size", 19)
 	_lbl_quiz_hdr.add_theme_color_override("font_color", C_SUNRISE)
 	top_r.add_child(_lbl_quiz_hdr)
+
+	_lbl_quiz_burn_timer = Label.new()
+	_lbl_quiz_burn_timer.text = "00:00"
+	_lbl_quiz_burn_timer.add_theme_font_size_override("font_size", 16)
+	_lbl_quiz_burn_timer.add_theme_color_override("font_color", C_TEAL_BRIGHT)
+	top_r.add_child(_lbl_quiz_burn_timer)
 
 	var regen_q := Button.new()
 	regen_q.text = "Đổi Đề Mới"
@@ -3492,23 +3509,23 @@ func _build_diagnostic_quiz_modal() -> void:
 	_team_pvp_hud_box.add_child(_lbl_team_pvp_score)
 
 	var part_banner := PanelContainer.new()
-	part_banner.add_theme_stylebox_override("panel", _make_card_style(C_TEAL, C_TEAL_BRIGHT))
+	part_banner.add_theme_stylebox_override("panel", _make_card_style(C_TEAL_SOFT, C_TEAL))
 	vb.add_child(part_banner)
 
-	var part_col := VBoxContainer.new()
-	part_col.add_theme_constant_override("separation", 2)
+	var part_col := HBoxContainer.new()
+	part_col.add_theme_constant_override("separation", 10)
 	part_banner.add_child(part_col)
 
 	_lbl_quiz_part_badge = Label.new()
-	_lbl_quiz_part_badge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_quiz_part_badge.add_theme_font_size_override("font_size", 19)
-	_lbl_quiz_part_badge.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
+	_lbl_quiz_part_badge.add_theme_font_size_override("font_size", 15)
+	_lbl_quiz_part_badge.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	part_col.add_child(_lbl_quiz_part_badge)
 
 	_lbl_quiz_topic = Label.new()
+	_lbl_quiz_topic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_quiz_topic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_quiz_topic.add_theme_font_size_override("font_size", 16)
-	_lbl_quiz_topic.add_theme_color_override("font_color", Color(0.96, 0.99, 0.97))
+	_lbl_quiz_topic.add_theme_font_size_override("font_size", 15)
+	_lbl_quiz_topic.add_theme_color_override("font_color", C_INK)
 	part_col.add_child(_lbl_quiz_topic)
 
 	_quiz_passage_box = PanelContainer.new()
@@ -3530,6 +3547,17 @@ func _build_diagnostic_quiz_modal() -> void:
 	var paper_vb := VBoxContainer.new()
 	paper_vb.add_theme_constant_override("separation", 10)
 	quiz_paper_card.add_child(paper_vb)
+
+	_quiz_diagram_box = PanelContainer.new()
+	_quiz_diagram_box.visible = false
+	_quiz_diagram_box.add_theme_stylebox_override("panel", _make_card_style(C_CARD, C_OUTLINE))
+	paper_vb.add_child(_quiz_diagram_box)
+
+	_quiz_diagram_canvas = Control.new()
+	_quiz_diagram_canvas.custom_minimum_size = Vector2(540, 118)
+	_quiz_diagram_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_quiz_diagram_canvas.draw.connect(_draw_quiz_diagram_canvas)
+	_quiz_diagram_box.add_child(_quiz_diagram_canvas)
 
 	_lbl_quiz_prompt = Label.new()
 	_lbl_quiz_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3696,8 +3724,13 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 		_fetch_online_quiz_questions(clean_subj_open)
 	_quiz_idx = 0
 	_quiz_correct_count = 0
+	_quiz_burn_accum_sec = 0.0
+	_quiz_current_q_sec = 0.0
+	_quiz_answered_total = 0
 	_session_review_log.clear()
 	_focus_checkout_opened_msec = Time.get_ticks_msec() if _quiz_mode == "focus_check" else 0
+	if chat_bar != null:
+		chat_bar.visible = false
 	_render_current_diagnostic_question()
 	quiz_modal.visible = true
 
@@ -3791,27 +3824,159 @@ func _set_quiz_tf_choice(stmt_idx: int, val: bool) -> void:
 		_style_btn(_quiz_tf_false_btns[stmt_idx], true, 16)
 
 
+func _detect_quiz_diagram_kind(q: Dictionary) -> String:
+	var subj: String = str(q.get("subject", "TOAN")).to_upper()
+	var blob: String = (str(q.get("topic_title", "")) + " " + str(q.get("q", ""))).to_lower()
+	if subj == "TOAN":
+		if blob.contains("oxyz") or blob.contains("tọa độ trong không gian") or blob.contains("véc-tơ") or blob.contains("vectơ"):
+			return "oxyz_axes"
+		if blob.contains("hình chóp") or blob.contains("tứ diện") or blob.contains("lăng trụ"):
+			return "space_pyramid"
+		if blob.contains("bảng biến thiên") or blob.contains("cực trị") or blob.contains("đồng biến") or blob.contains("tiệm cận"):
+			return "function_curve"
+	elif subj == "VAT_LY":
+		if blob.contains("dao động") or blob.contains("con lắc") or blob.contains("sóng"):
+			return "harmonic_wave"
+	return ""
+
+
+func _draw_quiz_diagram_canvas() -> void:
+	if _quiz_diagram_canvas == null or _quiz_diagram_kind.is_empty():
+		return
+	var w: float = maxf(320.0, _quiz_diagram_canvas.size.x)
+	var h: float = maxf(110.0, _quiz_diagram_canvas.size.y)
+	var fnt: Font = ThemeDB.fallback_font
+	if _quiz_diagram_kind == "oxyz_axes":
+		var orig := Vector2(w * 0.34, h * 0.62)
+		var z_tip := Vector2(orig.x, 12.0)
+		var y_tip := Vector2(w * 0.78, orig.y)
+		var x_tip := Vector2(orig.x - 86.0, h - 12.0)
+		_quiz_diagram_canvas.draw_line(orig, z_tip, C_INK, 2.0)
+		_quiz_diagram_canvas.draw_line(orig, y_tip, C_INK, 2.0)
+		_quiz_diagram_canvas.draw_line(orig, x_tip, C_INK, 2.0)
+		var m_pt := Vector2(orig.x + 62.0, orig.y - 36.0)
+		var m_xy := Vector2(orig.x + 62.0, orig.y + 18.0)
+		_quiz_diagram_canvas.draw_dashed_line(m_pt, m_xy, C_OUTLINE, 1.5, 4.0)
+		_quiz_diagram_canvas.draw_dashed_line(orig, m_xy, C_OUTLINE, 1.5, 4.0)
+		_quiz_diagram_canvas.draw_line(orig, m_pt, C_TEAL, 2.5)
+		_quiz_diagram_canvas.draw_circle(m_pt, 4.5, C_CORAL)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, z_tip + Vector2(6, 10), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, y_tip + Vector2(-14, -6), "y", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, x_tip + Vector2(-14, -2), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, orig + Vector2(-16, 4), "O", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, m_pt + Vector2(8, -4), "M(x; y; z)", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_TEAL_BRIGHT)
+	elif _quiz_diagram_kind == "space_pyramid":
+		var s_pt := Vector2(w * 0.46, 14.0)
+		var a_pt := Vector2(w * 0.24, h * 0.76)
+		var b_pt := Vector2(w * 0.52, h - 12.0)
+		var c_pt := Vector2(w * 0.74, h * 0.70)
+		var h_pt := Vector2(w * 0.46, h * 0.76)
+		_quiz_diagram_canvas.draw_dashed_line(a_pt, c_pt, C_OUTLINE, 1.5, 5.0)
+		_quiz_diagram_canvas.draw_dashed_line(s_pt, h_pt, C_SUNRISE, 1.8, 4.0)
+		_quiz_diagram_canvas.draw_line(a_pt, b_pt, C_INK, 2.0)
+		_quiz_diagram_canvas.draw_line(b_pt, c_pt, C_INK, 2.0)
+		_quiz_diagram_canvas.draw_line(s_pt, a_pt, C_TEAL, 2.2)
+		_quiz_diagram_canvas.draw_line(s_pt, b_pt, C_TEAL, 2.2)
+		_quiz_diagram_canvas.draw_line(s_pt, c_pt, C_TEAL, 2.2)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, s_pt + Vector2(6, 4), "S", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, a_pt + Vector2(-16, 4), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, b_pt + Vector2(6, 2), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, c_pt + Vector2(6, 4), "C", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, h_pt + Vector2(5, -4), "H", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_SUNRISE)
+	elif _quiz_diagram_kind == "harmonic_wave":
+		var mid_y: float = h * 0.54
+		_quiz_diagram_canvas.draw_line(Vector2(28, mid_y), Vector2(w - 28, mid_y), C_INK, 1.6)
+		_quiz_diagram_canvas.draw_line(Vector2(44, 14), Vector2(44, h - 12), C_INK, 1.6)
+		var prev := Vector2(44, mid_y)
+		for step_i in range(1, 49):
+			var t_f: float = float(step_i) / 48.0
+			var px: float = 44.0 + t_f * (w - 84.0)
+			var py: float = mid_y - sin(t_f * TAU * 1.5) * (h * 0.32)
+			var cur := Vector2(px, py)
+			_quiz_diagram_canvas.draw_line(prev, cur, C_TEAL, 2.4)
+			prev = cur
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(14, 24), "+A", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(16, h - 14), "-A", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 26, mid_y - 6), "t", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+	else:
+		var ox: float = w * 0.44
+		var oy: float = h * 0.56
+		_quiz_diagram_canvas.draw_line(Vector2(28, oy), Vector2(w - 28, oy), C_INK, 1.6)
+		_quiz_diagram_canvas.draw_line(Vector2(ox, 12), Vector2(ox, h - 10), C_INK, 1.6)
+		var prev_f := Vector2.ZERO
+		for step_i in range(41):
+			var u: float = -1.7 + (3.4 * float(step_i) / 40.0)
+			var px: float = ox + u * 54.0
+			var py: float = oy - (0.35 * u * u * u - 0.85 * u) * 34.0
+			var cur_f := Vector2(px, clampf(py, 12.0, h - 12.0))
+			if step_i > 0:
+				_quiz_diagram_canvas.draw_line(prev_f, cur_f, C_TEAL, 2.4)
+			prev_f = cur_f
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(ox + 6, 22), "y", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 26, oy - 6), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+
+
+func _tick_quiz_practice_burn_timer(delta: float) -> void:
+	if quiz_modal == null or not quiz_modal.visible:
+		return
+	if not _quiz_answered_current and _quiz_current_q_sec < 180.0:
+		var step: float = minf(delta, 180.0 - _quiz_current_q_sec)
+		_quiz_current_q_sec += step
+		_quiz_burn_accum_sec += step
+	if _lbl_quiz_burn_timer != null:
+		var tot_s: int = int(_quiz_burn_accum_sec)
+		_lbl_quiz_burn_timer.text = "Đếm giờ %02d:%02d" % [int(tot_s / 60), tot_s % 60]
+
+
+func _credit_quiz_practice_burned_minutes() -> int:
+	if _quiz_mode == "focus_check" or _quiz_answered_total <= 0:
+		return 0
+	var active_sec: int = int(_quiz_burn_accum_sec)
+	if active_sec < 30:
+		return 0
+	var mins: int = clampi(int(round(float(active_sec) / 60.0)), 1, 90)
+	cs.today_focus_minutes += mins
+	cs._emit_host_event("burnClockClaim", {
+		"minutes": mins,
+		"coinsEarned": 0,
+		"subjectCode": cs.burn_subject,
+		"source": "quiz_practice_timer",
+	})
+	_quiz_burn_accum_sec = 0.0
+	return mins
+
+
 func _render_current_diagnostic_question() -> void:
 	if _quiz_set.is_empty():
 		return
 	_quiz_answered_current = false
+	_quiz_current_q_sec = 0.0
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var q_fmt: String = str(q.get("format", "mcq"))
-	var mode_title: String = "CHỐT CA 3 CÂU (90s)" if _quiz_mode == "focus_check" else "LUYỆN TẬP NHANH"
+	var mode_title: String = "Chốt ca 3 câu (90s)" if _quiz_mode == "focus_check" else "Luyện đề"
 	if _quiz_mode == "boss_battle":
-		mode_title = "ĐẤU BOSS (%s)" % ("TỔ ĐỘI CO-OP" if cs.raid_mode == "coop" else "SOLO")
+		mode_title = "Đấu Boss (%s)" % ("Tổ đội" if cs.raid_mode == "coop" else "Solo")
 	elif _quiz_mode == "team_pvp":
-		mode_title = "ĐẤU NHÓM %s" % cs.team_pvp_format.to_upper()
-	_lbl_quiz_hdr.text = "%s — Hiệp %d/%d (%s)" % [mode_title, _quiz_idx + 1, _quiz_set.size(), cs.grade_level]
+		mode_title = "Đua đề nhóm %s" % cs.team_pvp_format.to_upper()
+	_lbl_quiz_hdr.text = "%s · Câu %d/%d (%s)" % [mode_title, _quiz_idx + 1, _quiz_set.size(), cs.grade_level]
 	_question_opened_msec = Time.get_ticks_msec()
 	_refresh_rpg_battle_hud()
 	if _lbl_quiz_part_badge != null:
-		_lbl_quiz_part_badge.text = _clean_student_copy_gd(str(q.get("part_label", "PHẦN I · Chọn 1 đáp án đúng")))
+		_lbl_quiz_part_badge.text = _clean_student_copy_gd(str(q.get("part_label", "Phần 1 · Chọn 1 đáp án")))
 	var topic_raw_str: String = _clean_student_copy_gd(str(q.get("topic_title", "Bài học trong tuần")))
-	_lbl_quiz_topic.text = "Môn %s · %s" % [
+	_lbl_quiz_topic.text = "%s · %s" % [
 		CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
 		topic_raw_str,
 	]
+	_quiz_diagram_kind = _detect_quiz_diagram_kind(q)
+	if _quiz_diagram_box != null and _quiz_diagram_canvas != null:
+		_quiz_diagram_box.visible = not _quiz_diagram_kind.is_empty()
+		if _quiz_diagram_box.visible:
+			_quiz_diagram_canvas.queue_redraw()
 	var passage_txt: String = CafeStateModel.format_math_chem_vi(str(q.get("context_passage", "")).strip_edges())
 	if _quiz_passage_box != null and _lbl_quiz_passage != null:
 		_quiz_passage_box.visible = not passage_txt.is_empty()
@@ -3850,6 +4015,7 @@ func _render_current_diagnostic_question() -> void:
 
 
 func _present_diagnostic_outcome(outcome: Dictionary) -> void:
+	_quiz_answered_total += 1
 	var is_ok: bool = bool(outcome["is_correct"])
 	var score_lbl: String = str(outcome.get("score_label", ""))
 	var cur_q: Dictionary = _quiz_set[_quiz_idx] if _quiz_idx < _quiz_set.size() else {}
@@ -3959,7 +4125,11 @@ func _on_quiz_close_pressed() -> void:
 			quiz_modal.visible = false
 		_present_break_penalty_dialog()
 		return
+	var mins_saved: int = _credit_quiz_practice_burned_minutes()
 	_close_all_modals()
+	if mins_saved > 0:
+		_refresh_hud_labels()
+		show_toast("Đã cộng +%d phút học thật vào hồ sơ!" % mins_saved)
 
 
 func _advance_diagnostic_quiz() -> void:
@@ -4006,17 +4176,20 @@ func _advance_diagnostic_quiz() -> void:
 			detail_msg = "Đúng %d/%d câu (%ds) — chưa đạt mốc chốt ca 90 giây nên nhận 0 phút học thật & 0 Xu." % [_quiz_correct_count, _quiz_set.size(), elapsed_checkout_sec]
 		_refresh_hud_labels()
 	elif _quiz_mode == "team_pvp":
+		var mins_pvp: int = _credit_quiz_practice_burned_minutes()
 		var pvp_res: Dictionary = cs.finalize_team_pvp_result()
 		gained = int(pvp_res["reward_coins"])
-		detail_msg = str(pvp_res["summary_vi"])
+		detail_msg = str(pvp_res["summary_vi"]) + ("\nĐã cộng +%d phút học thật!" % mins_pvp if mins_pvp > 0 else "")
 	else:
+		var mins_prac: int = _credit_quiz_practice_burned_minutes()
 		gained = cs.award_boss_victory(cs.stage_level)
-		detail_msg = "CHIẾN THẮNG BOSS (Combo đỉnh x%d · HP Boss %d/%d)!\nĐội của bạn nhận +%d Xu, +EXP & Ấn Chiến Thắng!" % [
-			cs.raid_max_combo,
-			cs.raid_boss_hp,
-			cs.raid_boss_max_hp,
+		detail_msg = "Hoàn thành bài luyện (Đúng %d/%d câu)!\nNhận +%d Xu%s!" % [
+			_quiz_correct_count,
+			_quiz_set.size(),
 			gained,
+			(" & +%d phút học thật" % mins_prac) if mins_prac > 0 else "",
 		]
+	_refresh_hud_labels()
 	player.call("trigger_action_pose", "cheer", 1.1)
 	_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
 	if victory_modal != null and lbl_victory_detail != null:
@@ -4068,25 +4241,24 @@ func _clean_student_copy_gd(raw_text: String) -> String:
 	var txt: String = raw_text.strip_edges()
 	if txt.is_empty():
 		return ""
-	var cut_markers: Array[String] = ["· Nguồn:", "Nguồn:", "· Khuôn mẫu", "Khuôn mẫu", "VNHSGE-"]
+	var cut_markers: Array[String] = ["· Nguồn:", "Nguồn:", "· Khuôn mẫu", "Khuôn mẫu", "VNHSGE-", "Gemini AI", "gemini-flash"]
 	for mk in cut_markers:
-		var idx_m: int = txt.find(mk)
+		var idx_m: int = txt.findn(mk)
 		if idx_m >= 0:
 			txt = txt.substr(0, idx_m).strip_edges()
-	txt = txt.replace("MULTIPLE_CHOICE", "Chọn 1 đáp án đúng")
-	txt = txt.replace("MULTIPLE CHOICE", "Chọn 1 đáp án đúng")
-	txt = txt.replace("TRUE_FALSE", "Đúng / Sai 4 ý a, b, c, d")
-	txt = txt.replace("SHORT_ANSWER", "Tự tính & điền đáp số")
-	for paren_tag in [
-		"(Thông hiểu – Vận dụng (7,0 – 8,5 điểm · Bám sát bài đang học trên lớp))",
-		"(Thông hiểu – Vận dụng)",
-		"(Vận dụng)",
-		"(Thông hiểu)",
-		"(Nhận biết)",
-		"(Vận dụng cao)",
-		"(Chuẩn Đề Mới)",
-	]:
-		txt = txt.replace(paren_tag, "").strip_edges()
+	txt = txt.replace("MULTIPLE_CHOICE", "Chọn 1 đáp án")
+	txt = txt.replace("MULTIPLE CHOICE", "Chọn 1 đáp án")
+	txt = txt.replace("TRUE_FALSE_4", "Đúng / Sai 4 ý")
+	txt = txt.replace("TRUE_FALSE", "Đúng / Sai 4 ý")
+	txt = txt.replace("SHORT_ANSWER", "Điền đáp số")
+	var rx_meta_paren := RegEx.new()
+	rx_meta_paren.compile("(?i)\\((?:Thông hiểu|Nhận biết|Vận dụng|Chuẩn Đề|QĐ\\s*764|Bám sát|\\d[,\\.]\\d\\s*[–-]\\s*\\d[,\\.]\\d)[^()]*\\)")
+	for _pass in range(3):
+		txt = rx_meta_paren.sub(txt, "", true).strip_edges()
+	while txt.ends_with("·") or txt.ends_with("-") or txt.ends_with(")") and not txt.contains("("):
+		txt = txt.substr(0, txt.length() - 1).strip_edges()
+	if txt.begins_with("Chuyên đề:"):
+		txt = txt.trim_prefix("Chuyên đề:").strip_edges()
 	return txt
 
 
@@ -4342,14 +4514,14 @@ func open_post_exam_solution_review() -> void:
 		lbl.text = (
 			"CÂU %d [%s] — %s (%s)\n" % [
 				idx + 1,
-				str(q.get("part_label", "PHẦN THI")),
+				_clean_student_copy_gd(str(q.get("part_label", "PHẦN THI"))),
 				"ĐÚNG" if ok else "SAI · CẦN XEM CHỮA",
 				str(entry.get("score_label", "")),
 			]
-			+ "• Đề bài: %s\n" % str(q.get("q", ""))
-			+ "• Bài làm của bạn: %s  |  Đáp án chuẩn: %s\n" % [str(entry.get("student_text", "")), str(entry.get("correct_text", ""))]
-			+ "• Chỗ dễ nhầm: %s\n" % str(entry.get("diagnosis_vi", ""))
-			+ "• Lời giải & Cách sửa tư duy: %s" % str(entry.get("fix_vi", ""))
+			+ "• Đề bài: %s\n" % CafeStateModel.format_math_chem_vi(str(q.get("q", "")))
+			+ "• Bài làm của bạn: %s  |  Đáp án chuẩn: %s\n" % [CafeStateModel.format_math_chem_vi(str(entry.get("student_text", ""))), CafeStateModel.format_math_chem_vi(str(entry.get("correct_text", "")))]
+			+ "• Chỗ dễ nhầm: %s\n" % CafeStateModel.format_math_chem_vi(str(entry.get("diagnosis_vi", "")))
+			+ "• Lời giải & Cách sửa: %s" % CafeStateModel.format_math_chem_vi(str(entry.get("fix_vi", "")))
 		)
 		card.add_child(lbl)
 
@@ -4992,11 +5164,12 @@ func _render_live_dock_question() -> void:
 		_lbl_live_boss_scope.text = "[%s]" % scope_vi
 	_lbl_dock_q_badge.text = "[Hiệp %d · %s] — %s" % [
 		_quiz_idx + 1,
-		scope_vi,
-		str(q.get("part_label", "PHẦN I")),
+		_clean_student_copy_gd(scope_vi),
+		_clean_student_copy_gd(str(q.get("part_label", "Phần 1"))),
 	]
-	var passage_s: String = str(q.get("context_passage", "")).strip_edges()
-	_lbl_dock_q_stem.text = ("%s\n%s" % [passage_s, str(q.get("q", ""))]) if not passage_s.is_empty() else str(q.get("q", ""))
+	var passage_s: String = CafeStateModel.format_math_chem_vi(str(q.get("context_passage", "")).strip_edges())
+	var stem_s: String = CafeStateModel.format_math_chem_vi(str(q.get("q", "")))
+	_lbl_dock_q_stem.text = ("%s\n%s" % [passage_s, stem_s]) if not passage_s.is_empty() else stem_s
 
 	_dock_mcq_grid.visible = (q_fmt == "mcq")
 	_dock_tf_box.visible = (q_fmt == "true_false_4")
@@ -5008,7 +5181,7 @@ func _render_live_dock_question() -> void:
 		for i in range(4):
 			var b: Button = _dock_mcq_btns[i]
 			b.disabled = false
-			b.text = "[%s] %s" % [["A", "B", "C", "D"][i], str(opts[i]) if i < opts.size() else ""]
+			b.text = "[%s] %s" % [["A", "B", "C", "D"][i], CafeStateModel.format_math_chem_vi(str(opts[i])) if i < opts.size() else ""]
 			_style_paper_btn(b, 15)
 	elif q_fmt == "true_false_4":
 		_btn_dock_submit_tf.visible = true
@@ -5036,7 +5209,7 @@ func _refresh_dock_tf_labels() -> void:
 		_dock_tf_btns[i].text = "%s) %s %s" % [
 			str(s_dict.get("key", ["a", "b", "c", "d"][i])),
 			state_tag,
-			str(s_dict.get("text", "")),
+			CafeStateModel.format_math_chem_vi(str(s_dict.get("text", ""))),
 		]
 		if _dock_tf_vals[i]:
 			_style_btn(_dock_tf_btns[i], true, 14)
