@@ -705,9 +705,19 @@ const DEEP_WORK_TOPICS_BY_SUBJECT: Dictionary = {
 	],
 	"TIENG_ANH": [
 		{"id": "grammar_inversion", "label": "Đảo ngữ & Phân từ"},
-		{"id": "leaflet_cloze", "label": "Leaflet Cloze"},
+		{"id": "leaflet_cloze", "label": "Đọc điền thông báo"},
 	],
 }
+
+static func topic_label_vi(subject_code: String, topic_id: String) -> String:
+	var clean: String = subject_code.strip_edges().to_upper()
+	var arr: Array = DEEP_WORK_TOPICS_BY_SUBJECT.get(clean, [])
+	for item in arr:
+		if str(item.get("id", "")) == topic_id:
+			return str(item.get("label", ""))
+	if not arr.is_empty():
+		return str(arr[0].get("label", "Chuyên đề ôn tập"))
+	return "Chuyên đề ôn tập"
 
 
 static func subject_label_vi(code: String) -> String:
@@ -731,6 +741,200 @@ static func normalize_numeric_answer(raw_str: String) -> String:
 			s = s.substr(p.length())
 	if s.ends_with(".0"):
 		s = s.substr(0, s.length() - 2)
+	return s
+
+
+const _CHEM_ELEMENTS_GD: Array[String] = [
+	"He", "Li", "Be", "Ne", "Na", "Mg", "Al", "Si", "Cl", "Ar", "Ca", "Cr", "Mn",
+	"Fe", "Co", "Ni", "Cu", "Zn", "Br", "Ag", "Cd", "Sn", "Sb", "Ba", "Pt", "Au",
+	"Hg", "Pb", "H", "B", "C", "N", "O", "F", "P", "S", "K", "I",
+]
+
+const _SUB_DIGITS_GD: Dictionary = {
+	"0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
+	"5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉",
+}
+
+const _SUP_CHARS_GD: Dictionary = {
+	"0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+	"5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
+	"+": "⁺", "-": "⁻", "n": "ⁿ",
+}
+
+
+static func _to_sub_gd(raw: String) -> String:
+	var out: String = ""
+	for i in range(raw.length()):
+		var c: String = raw.substr(i, 1)
+		out += str(_SUB_DIGITS_GD.get(c, c))
+	return out
+
+
+static func _to_sup_gd(raw: String) -> String:
+	var out: String = ""
+	for i in range(raw.length()):
+		var c: String = raw.substr(i, 1)
+		if not _SUP_CHARS_GD.has(c):
+			return "^" + raw
+		out += str(_SUP_CHARS_GD[c])
+	return out
+
+
+static func _is_chem_token_gd(tok: String) -> bool:
+	if tok.length() < 2 or tok.length() > 28:
+		return false
+	var has_digit: bool = false
+	for i in range(tok.length()):
+		var cu: int = tok.unicode_at(i)
+		if cu >= 48 and cu <= 57:
+			has_digit = true
+			break
+	if not has_digit:
+		return false
+	var first_cu: int = tok.unicode_at(0)
+	if not ((first_cu >= 65 and first_cu <= 90) or tok.begins_with("(") or tok.begins_with("[")):
+		return false
+	var idx: int = 0
+	var elem_cnt: int = 0
+	while idx < tok.length():
+		var ch: String = tok.substr(idx, 1)
+		var cu: int = tok.unicode_at(idx)
+		if ch in ["(", ")", "[", "]"] or (cu >= 48 and cu <= 57):
+			idx += 1
+			continue
+		if cu >= 65 and cu <= 90:
+			var two: String = tok.substr(idx, 2)
+			if two.length() == 2 and _CHEM_ELEMENTS_GD.has(two):
+				elem_cnt += 1
+				idx += 2
+				continue
+			if _CHEM_ELEMENTS_GD.has(ch):
+				elem_cnt += 1
+				idx += 1
+				continue
+			return false
+		return false
+	return elem_cnt >= 1
+
+
+static func format_math_chem_vi(raw: String) -> String:
+	if raw.is_empty():
+		return raw
+	var s: String = raw
+	var rx_frac := RegEx.new()
+	rx_frac.compile("\\\\frac\\{([^{}]+)\\}\\{([^{}]+)\\}")
+	for _k in range(4):
+		var m_f := rx_frac.search(s)
+		if m_f == null:
+			break
+		var n_str: String = m_f.get_string(1)
+		var d_str: String = m_f.get_string(2)
+		var n_w: String = n_str if n_str.length() <= 2 else ("(" + n_str + ")")
+		var d_w: String = d_str if d_str.length() <= 2 else ("(" + d_str + ")")
+		s = s.substr(0, m_f.get_start()) + n_w + "⁄" + d_w + s.substr(m_f.get_end())
+
+	var rx_sqrt := RegEx.new()
+	rx_sqrt.compile("\\\\sqrt\\{([^{}]+)\\}")
+	for _k in range(4):
+		var m_s := rx_sqrt.search(s)
+		if m_s == null:
+			break
+		var inner_s: String = m_s.get_string(1)
+		var wrapped_s: String = ("√" + inner_s) if inner_s.is_valid_int() else ("√(" + inner_s + ")")
+		s = s.substr(0, m_s.get_start()) + wrapped_s + s.substr(m_s.get_end())
+
+	var rx_vec := RegEx.new()
+	rx_vec.compile("\\\\(?:vec|overrightarrow)\\{([^{}]+)\\}")
+	for _k in range(4):
+		var m_v := rx_vec.search(s)
+		if m_v == null:
+			break
+		s = s.substr(0, m_v.get_start()) + m_v.get_string(1) + "⃗" + s.substr(m_v.get_end())
+
+	var rx_text := RegEx.new()
+	rx_text.compile("\\\\(?:mathrm|text|mathbf)\\{([^{}]*)\\}")
+	for _k in range(4):
+		var m_t := rx_text.search(s)
+		if m_t == null:
+			break
+		s = s.substr(0, m_t.get_start()) + m_t.get_string(1) + s.substr(m_t.get_end())
+
+	var rx_vi_vec := RegEx.new()
+	rx_vi_vec.compile("(?i)(véc-tơ|vectơ)(\\s+(?:chỉ phương|pháp tuyến|đơn vị|vận tốc|gia tốc|lực|cảm ứng từ|điện trường))?\\s+([A-Za-z]{1,2})(?=\\s*(?:=|\\(|,|;|\\.|$))")
+	var offset_v: int = 0
+	while true:
+		var mv := rx_vi_vec.search(s, offset_v)
+		if mv == null:
+			break
+		var repl_v: String = mv.get_string(1) + mv.get_string(2) + " " + mv.get_string(3) + "⃗"
+		s = s.substr(0, mv.get_start()) + repl_v + s.substr(mv.get_end())
+		offset_v = mv.get_start() + repl_v.length()
+
+	var rep_pairs: Array = [
+		["^{\\circ}", "°"], ["^\\circ", "°"], ["\\circ", "°"],
+		["\\leq", "≤"], ["\\geq", "≥"], ["\\neq", "≠"], ["\\approx", "≈"],
+		["\\rightleftharpoons", "⇌"], ["\\rightarrow", "→"], ["\\Rightarrow", "⇒"],
+		["\\Leftrightarrow", "⇔"], ["\\Delta", "Δ"], ["\\delta", "δ"],
+		["\\alpha", "α"], ["\\beta", "β"], ["\\gamma", "γ"], ["\\omega", "ω"],
+		["\\Omega", "Ω"], ["\\varphi", "φ"], ["\\phi", "φ"], ["\\lambda", "λ"],
+		["\\mu", "μ"], ["\\pi", "π"], ["\\theta", "θ"], ["\\infty", "∞"],
+		["\\int", "∫"], ["\\sum", "∑"], ["\\times", "×"], ["\\cdot", "·"],
+		["\\pm", "±"], ["\\le", "≤"], ["\\ge", "≥"], ["\\ne", "≠"],
+		["\\left", ""], ["\\right", ""], ["\\,", " "], ["\\;", " "],
+		["->", "→"], ["<=", "≤"], [">=", "≥"], ["!=", "≠"], ["$", ""],
+	]
+	for pair in rep_pairs:
+		s = s.replace(str(pair[0]), str(pair[1]))
+
+	var rx_sup := RegEx.new()
+	rx_sup.compile("\\^(?:\\{([0-9+-n]+)\\}|(-?[0-9]+))")
+	var off_sup: int = 0
+	while true:
+		var ms := rx_sup.search(s, off_sup)
+		if ms == null:
+			break
+		var val_s: String = ms.get_string(1) if not ms.get_string(1).is_empty() else ms.get_string(2)
+		var r_sup: String = _to_sup_gd(val_s)
+		s = s.substr(0, ms.get_start()) + r_sup + s.substr(ms.get_end())
+		off_sup = ms.get_start() + r_sup.length()
+
+	var rx_sub := RegEx.new()
+	rx_sub.compile("_(?:\\{([0-9]+)\\}|([0-9]+))")
+	var off_sub: int = 0
+	while true:
+		var mb := rx_sub.search(s, off_sub)
+		if mb == null:
+			break
+		var val_b: String = mb.get_string(1) if not mb.get_string(1).is_empty() else mb.get_string(2)
+		var r_sub: String = _to_sub_gd(val_b)
+		s = s.substr(0, mb.get_start()) + r_sub + s.substr(mb.get_end())
+		off_sub = mb.get_start() + r_sub.length()
+
+	var rx_chem := RegEx.new()
+	rx_chem.compile("(^|[\\s(,;:])([A-Z][A-Za-z0-9()\\[\\]]{1,24})(?=$|[\\s).,;:?!])")
+	var rx_chem_num := RegEx.new()
+	rx_chem_num.compile("([A-Za-z)\\]])([0-9]+)")
+	var off_c: int = 0
+	while true:
+		var mc := rx_chem.search(s, off_c)
+		if mc == null:
+			break
+		var cand: String = mc.get_string(2)
+		if _is_chem_token_gd(cand):
+			var c_out: String = cand
+			var off_cn: int = 0
+			while true:
+				var mcn := rx_chem_num.search(c_out, off_cn)
+				if mcn == null:
+					break
+				var r_cn: String = mcn.get_string(1) + _to_sub_gd(mcn.get_string(2))
+				c_out = c_out.substr(0, mcn.get_start()) + r_cn + c_out.substr(mcn.get_end())
+				off_cn = mcn.get_start() + r_cn.length()
+			var full_rep: String = mc.get_string(1) + c_out
+			s = s.substr(0, mc.get_start()) + full_rep + s.substr(mc.get_end())
+			off_c = mc.get_start() + full_rep.length()
+		else:
+			off_c = mc.get_end()
 	return s
 
 
@@ -1800,7 +2004,14 @@ func queue_player_move(world_pos: Vector2, pose: String, sitting_table: String =
 	_pending_move_dirty = true
 
 
+func is_chat_locked_by_focus() -> bool:
+	return burn_running and pomodoro_phase != "BREAK"
+
+
 func send_cafe_chat(raw_text: String) -> void:
+	if is_chat_locked_by_focus():
+		toast_requested.emit("Đang trong ca tập trung — khung chat mở lại khi tạm nghỉ hoặc chốt ca.")
+		return
 	var clean: String = raw_text.strip_edges().substr(0, 100)
 	if clean.is_empty():
 		return
@@ -2149,26 +2360,52 @@ func finish_focus_for_checkup() -> void:
 	state_updated.emit()
 
 
-func claim_burn_clock_reward() -> int:
+func complete_focus_checkout(correct_count: int, elapsed_sec: int) -> Dictionary:
 	if not burn_completed_unclaimed:
-		return 0
+		return {"reward_coins": 0, "awarded_minutes": 0, "ratio": 0.0}
+	burn_running = false
 	burn_completed_unclaimed = false
-	var reward_coins := 15 if burn_duration_minutes < 25 else (20 if burn_duration_minutes < 45 else 40)
+	var ratio: float = 0.0
+	if elapsed_sec <= 90 and correct_count >= 2:
+		ratio = 1.0
+	elif elapsed_sec <= 90 and correct_count == 1:
+		ratio = 0.5
+	var full_coins: int = 15 if burn_duration_minutes < 25 else (20 if burn_duration_minutes < 45 else 40)
+	var reward_coins: int = int(round(float(full_coins) * ratio))
+	var awarded_minutes: int = int(round(float(burn_duration_minutes) * ratio))
 	coins += reward_coins
-	xp += 12
-	today_focus_minutes += burn_duration_minutes
+	if ratio >= 1.0:
+		xp += 12
+	elif ratio > 0.0:
+		xp += 6
+	today_focus_minutes += awarded_minutes
 	burn_remaining_seconds = burn_duration_minutes * 60
 	_save_local_meta()
-	_post_online_wallet_earn("burn_clock", "%s_%d" % [peer_id, Time.get_unix_time_from_system()], burn_duration_minutes)
+	if awarded_minutes > 0:
+		_post_online_wallet_earn("burn_clock", "%s_%d" % [peer_id, Time.get_unix_time_from_system()], awarded_minutes)
 	emit_to_host("burnClockClaim", {
 		"rewardCoins": reward_coins,
-		"durationMinutes": burn_duration_minutes,
+		"durationMinutes": awarded_minutes,
+		"awardedMinutes": awarded_minutes,
+		"correctCount": correct_count,
+		"elapsedSeconds": elapsed_sec,
 		"coins": coins,
 	})
-	toast_requested.emit("Hoàn thành phiên học! +%d Xu · +%d phút tập trung" % [reward_coins, burn_duration_minutes])
+	if reward_coins > 0:
+		toast_requested.emit("Chốt ca %d/3 câu! +%d Xu · +%d phút học thật" % [correct_count, reward_coins, awarded_minutes])
+	else:
+		toast_requested.emit("Chưa đạt bài chốt ca 90 giây nên ca này không cộng phút học thật và Xu.")
 	burn_clock_ticked.emit(burn_remaining_seconds, false, false)
 	state_updated.emit()
-	return reward_coins
+	return {
+		"reward_coins": reward_coins,
+		"awarded_minutes": awarded_minutes,
+		"ratio": ratio,
+	}
+
+
+func claim_burn_clock_reward() -> int:
+	return int(complete_focus_checkout(3, 30).get("reward_coins", 0))
 
 
 func order_menu_item(item_id: String) -> bool:

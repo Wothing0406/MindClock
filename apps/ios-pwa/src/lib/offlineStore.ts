@@ -23,16 +23,20 @@ export function loadStoredSession(): StoredAuthSession | null {
   }
 }
 
-export function saveStoredSession(session: StoredAuthSession | null): void {
+function safeStorageWrite(key: string, value: string | null): void {
   try {
-    if (!session) {
-      localStorage.removeItem(AUTH_KEY);
-      return;
+    if (value === null) {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, value);
     }
-    localStorage.setItem(AUTH_KEY, JSON.stringify(session));
   } catch {
-    // Safari Private Mode fallback
+    return;
   }
+}
+
+export function saveStoredSession(session: StoredAuthSession | null): void {
+  safeStorageWrite(AUTH_KEY, session ? JSON.stringify(session) : null);
 }
 
 export function isOnboardingHidden(): boolean {
@@ -44,24 +48,12 @@ export function isOnboardingHidden(): boolean {
 }
 
 export function setOnboardingHidden(hidden: boolean): void {
-  try {
-    if (hidden) {
-      localStorage.setItem(GUIDE_HIDDEN_KEY, '1');
-    } else {
-      localStorage.removeItem(GUIDE_HIDDEN_KEY);
-    }
-  } catch {
-    // ignore
-  }
+  safeStorageWrite(GUIDE_HIDDEN_KEY, hidden ? '1' : null);
 }
 
 export function saveOfflineDeck(items: ChallengeQuestion[]): void {
-  try {
-    if (!items.length) return;
-    localStorage.setItem(OFFLINE_DECK_KEY, JSON.stringify(items));
-  } catch {
-    // ignore
-  }
+  if (!items.length) return;
+  safeStorageWrite(OFFLINE_DECK_KEY, JSON.stringify(items));
 }
 
 export function loadOfflineDeck(): ChallengeQuestion[] {
@@ -91,20 +83,12 @@ export function enqueuePendingCompletion(item: PendingOfflineCompletion): void {
   if (current.some((x) => x.idempotencyKey === item.idempotencyKey)) {
     return;
   }
-  try {
-    localStorage.setItem(OUTBOX_KEY, JSON.stringify([...current, item]));
-  } catch {
-    // ignore
-  }
+  safeStorageWrite(OUTBOX_KEY, JSON.stringify([...current, item]));
 }
 
 export function removePendingCompletion(idempotencyKey: string): void {
   const next = loadPendingOutbox().filter((x) => x.idempotencyKey !== idempotencyKey);
-  try {
-    localStorage.setItem(OUTBOX_KEY, JSON.stringify(next));
-  } catch {
-    // ignore
-  }
+  safeStorageWrite(OUTBOX_KEY, JSON.stringify(next));
 }
 
 function normalizeShortText(val: string): string {

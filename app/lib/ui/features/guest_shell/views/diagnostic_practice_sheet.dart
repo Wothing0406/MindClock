@@ -2017,7 +2017,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             ),
           ),
           const SizedBox(height: 2),
-          Text(
+          MathFormulaText(
             eval?.misconceptionVi ?? '',
             style: mc.bodyStyle.copyWith(fontSize: 15, height: 1.42),
           ),
@@ -2030,7 +2030,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             ),
           ),
           const SizedBox(height: 2),
-          Text(
+          MathFormulaText(
             question.stepByStepFixVi,
             style: mc.bodyStyle.copyWith(fontSize: 15, height: 1.45),
           ),
@@ -2051,7 +2051,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
               borderRadius: BorderRadius.circular(mc.radiusControl),
               border: Border.all(color: mc.outline),
             ),
-            child: Text(
+            child: MathFormulaText(
               'Công thức / Quy tắc cốt lõi: ${question.keyFormulaVi}',
               style: mc.bodyStrongStyle.copyWith(fontSize: 14.5),
             ),
@@ -2101,7 +2101,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             width: isSelected || (hasEvaluated && isRightOption) ? 2 : 1,
           ),
         ),
-        child: Text(
+        child: MathFormulaText(
           '${const <String>['A', 'B', 'C', 'D'][idx]}. ${q.options[idx]}',
           style: mc.bodyStrongStyle.copyWith(fontSize: 17, height: 1.35),
         ),
@@ -2145,7 +2145,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
+                MathFormulaText(
                   '${q.statements[i].key}) ${q.statements[i].textVi}',
                   style:
                       mc.bodyStrongStyle.copyWith(fontSize: 16.5, height: 1.38),

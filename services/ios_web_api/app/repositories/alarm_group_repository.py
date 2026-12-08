@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import secrets
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, aliased
 
 from app.db import (
     Alarm,
@@ -12,11 +12,16 @@ from app.db import (
     CommitmentGroupInvite,
     CommitmentGroupMember,
     CommitmentPetCare,
+    FocusShiftSession,
+    GroupMistakeBounty,
     GroupStudySchedule,
     GroupStudyScheduleMember,
     IosAlarmSyncState,
     User,
+    UserWallet,
+    WalletLedger,
 )
+from app.envelope import AppError
 
 
 class AlarmAndGroupRepository:
@@ -312,3 +317,98 @@ class AlarmAndGroupRepository:
             tail_care = rows[-1][0]
             next_cursor = f'{tail_care.created_at.isoformat()}|{tail_care.id}'
         return [(r[0], r[1], r[2]) for r in rows], next_cursor
+
+    def get_wallet_coins(self, user_id: str) -> int:
+        w = self.db.get(UserWallet, user_id)
+        return w.coins if w is not None else 30
+
+    def adjust_wallet_coins_atomic(
+        self,
+        *,
+        user_id: str,
+        delta: int,
+        reason: str,
+        source_type: str,
+        source_id: str,
+        idempotency_key: str,
+    ) -> int:
+        wallet = self.db.get(UserWallet, user_id)
+        if wallet is None:
+            wallet = UserWallet(user_id=user_id, coins=30)
+            self.db.add(wallet)
+            self.db.flush()
+
+        existing = self.db.scalar(
+            select(WalletLedger).where(
+                WalletLedger.user_id == user_id,
+                WalletLedger.idempotency_key == idempotency_key,
+            )
+        )
+        if existing is not None:
+            return wallet.coins
+
+        if delta < 0 and wallet.coins + delta < 0:
+            raise AppError(
+                422,
+                'INSUFFICIENT_COINS',
+                f'Cần {-delta} Xu để góp Hũ Kèo (bạn đang có {wallet.coins} Xu). Vào hoàn thành 1 ca học để nhận thêm Xu nhé!',
+            )
+        wallet.coins += delta
+        self.db.add(
+            WalletLedger(
+                user_id=user_id,
+                currency='coins',
+                delta=delta,
+                reason=reason[:160],
+                source_type=source_type[:32],
+                source_id=source_id[:64],
+                idempotency_key=idempotency_key[:96],
+            )
+        )
+        self.db.flush()
+        return wallet.coins
+
+    def batch_load_group_bounties(
+        self, group_ids: list[str]
+    ) -> dict[str, list[tuple[GroupMistakeBounty, User, User | None]]]:
+        if not group_ids:
+            return {}
+        RescuerUser = aliased(User)
+        stmt = (
+            select(GroupMistakeBounty, User, RescuerUser)
+            .join(User, User.id == GroupMistakeBounty.author_user_id)
+            .outerjoin(RescuerUser, RescuerUser.id == GroupMistakeBounty.rescuer_user_id)
+            .where(GroupMistakeBounty.group_id.in_(group_ids))
+            .order_by(
+                GroupMistakeBounty.status.asc(),
+                GroupMistakeBounty.created_at.desc(),
+            )
+        )
+        by_group: dict[str, list[tuple[GroupMistakeBounty, User, User | None]]] = {
+            gid: [] for gid in group_ids
+        }
+        for bounty, author, rescuer in self.db.execute(stmt).all():
+            bucket = by_group.setdefault(bounty.group_id, [])
+            if len(bucket) < 12:
+                bucket.append((bounty, author, rescuer))
+        return by_group
+
+    def get_today_focus_minutes(self, user_id: str, day_start_utc: datetime) -> int:
+        total = self.db.scalar(
+            select(func.coalesce(func.sum(FocusShiftSession.awarded_minutes), 0)).where(
+                FocusShiftSession.user_id == user_id,
+                FocusShiftSession.state == 'completed',
+                FocusShiftSession.completed_at >= day_start_utc,
+            )
+        )
+        return int(total or 0)
+
+    def get_active_focus_shift(self, user_id: str) -> FocusShiftSession | None:
+        return self.db.scalar(
+            select(FocusShiftSession)
+            .where(
+                FocusShiftSession.user_id == user_id,
+                FocusShiftSession.state.in_(['running', 'checkout_pending']),
+            )
+            .order_by(FocusShiftSession.started_at.desc())
+        )

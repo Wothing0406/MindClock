@@ -21,6 +21,20 @@ services:
       - mindclock_internal
       - mindclock_public
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - mindclock_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - mindclock_internal
+
   api:
     build:
       context: .
@@ -30,6 +44,7 @@ services:
       - .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mindclock}:${POSTGRES_PASSWORD:-mindclock_local_dev}@postgres:5432/${POSTGRES_DB:-mindclock}
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "${APP_PORT:-8000}:8000"
     volumes:
@@ -45,14 +60,58 @@ services:
       - mindclock_internal
       - mindclock_public
 
+  ios-web-api:
+    build:
+      context: ../ios_web_api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mindclock}:${POSTGRES_PASSWORD:-mindclock_local_dev}@postgres:5432/${POSTGRES_DB:-mindclock}
+      REDIS_URL: redis://redis:6379/0
+      LOCAL_AUTH_JWT_SECRET: ${LOCAL_AUTH_JWT_SECRET:-mindclock-local-auth-dev-secret-change-me}
+      IOS_SHORTCUT_NAME: ${IOS_SHORTCUT_NAME:-MindClock_Alarm}
+      IOS_SHORTCUT_ICLOUD_URL: ${IOS_SHORTCUT_ICLOUD_URL:-}
+      IOS_WEB_PUBLIC_URL: ${IOS_WEB_PUBLIC_URL:-https://mindclock.ieltsoasis.site}
+      CORS_ALLOW_ORIGINS: ${IOS_CORS_ALLOW_ORIGINS:-https://mindclock.ieltsoasis.site,https://web.ieltsoasis.site,http://localhost:8088,http://localhost:5174}
+    ports:
+      - "127.0.0.1:${IOS_WEB_API_PORT:-8010}:8010"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - mindclock_internal
+      - mindclock_public
+
+  ios-pwa:
+    build:
+      context: ../../apps/ios-pwa
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${IOS_PWA_PORT:-8088}:8080"
+    volumes:
+      - ../../game_godot/build/web:/usr/share/nginx/godot_web:ro
+    depends_on:
+      ios-web-api:
+        condition: service_healthy
+    networks:
+      - mindclock_public
+
   tunnel:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
-    command: tunnel --no-autoupdate run --credentials-file /etc/cloudflared/c5d3eeea-c197-4d05-8cb8-d893fa9d49b4.json --url http://api:8000 mindclock-exam
+    command: tunnel --no-autoupdate --config /etc/cloudflared-config/config.yml run
     volumes:
       - ${USERPROFILE}/.cloudflared:/etc/cloudflared:ro
+      - ../../deploy/selfhost/cloudflared-mindclock.yml:/etc/cloudflared-config/config.yml:ro
     depends_on:
       - api
+      - ios-pwa
     networks:
       - mindclock_public
 
@@ -65,3 +124,4 @@ networks:
 
 volumes:
   mindclock_pgdata:
+  mindclock_redis:

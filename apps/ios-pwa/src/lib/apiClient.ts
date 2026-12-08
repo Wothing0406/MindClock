@@ -1,6 +1,8 @@
 import {
+  ActiveFocusShift,
   AlarmItem,
   ChallengeQuestion,
+  GroupMistakeBountyItem,
   HubData,
   IosSyncStatus,
   PendingOfflineCompletion,
@@ -142,7 +144,8 @@ export const iosApi = {
     try {
       await requestJson('/api/v1/auth/logout', { method: 'POST' }, false);
     } catch {
-      // ignore offline logout
+      saveStoredSession(null);
+      return;
     }
     saveStoredSession(null);
   },
@@ -267,11 +270,15 @@ export const iosApi = {
       weekdays: number[];
       subjectCode: string;
       label: string;
+      stakeCoins?: number;
     }
   ): Promise<{
     scheduleId: string;
     alarmId: string;
     localTime: string;
+    stakeCoins?: number;
+    potTotalCoins?: number;
+    walletCoins?: number;
     shortcutUrl: string;
   }> {
     return requestJson(`/api/v1/groups/${encodeURIComponent(groupId)}/schedules`, {
@@ -288,11 +295,107 @@ export const iosApi = {
     conflict?: ScheduleConflictInfo;
     alarmId?: string;
     localTime?: string;
+    stakeCoins?: number;
+    potTotalCoins?: number;
+    walletCoins?: number;
     shortcutUrl?: string;
   }> {
     return requestJson(`/api/v1/group-schedules/${encodeURIComponent(scheduleId)}/accept`, {
       method: 'POST',
       body: JSON.stringify({ conflictResolution }),
+    });
+  },
+
+  getAlarmIcsHref(alarmId: string): string {
+    const tok = loadStoredSession()?.idToken || '';
+    const qs = tok ? `?token=${encodeURIComponent(tok)}` : '';
+    return `${API_BASE}/api/v1/alarms/${encodeURIComponent(alarmId)}/calendar.ics${qs}`;
+  },
+
+  async createGroupBounty(
+    groupId: string,
+    params: { questionId: string; noteVi?: string }
+  ): Promise<GroupMistakeBountyItem> {
+    return requestJson(`/api/v1/groups/${encodeURIComponent(groupId)}/bounties`, {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async rescueGroupBounty(
+    groupId: string,
+    bountyId: string,
+    params: {
+      chosenOptionIndex?: number;
+      trueFalseChoices?: boolean[];
+      shortAnswerText?: string;
+      explanationVi: string;
+    }
+  ): Promise<{
+    bounty: GroupMistakeBountyItem;
+    rewardCoins: number;
+    walletCoins: number;
+    messageVi: string;
+  }> {
+    return requestJson(
+      `/api/v1/groups/${encodeURIComponent(groupId)}/bounties/${encodeURIComponent(bountyId)}/rescue`,
+      {
+        method: 'POST',
+        body: JSON.stringify(params),
+      }
+    );
+  },
+
+  async startFocusShift(params: {
+    subjectCode: string;
+    topicId: string;
+    topicLabelVi?: string;
+    plannedMinutes: number;
+  }): Promise<ActiveFocusShift> {
+    return requestJson('/api/v1/focus-shifts/start', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async openFocusShiftCheckout(shiftId: string): Promise<{
+    shift: ActiveFocusShift;
+    checkoutWindowSeconds: number;
+    remainingSeconds: number;
+    questions: ChallengeQuestion[];
+  }> {
+    return requestJson(`/api/v1/focus-shifts/${encodeURIComponent(shiftId)}/open-checkout`, {
+      method: 'POST',
+    });
+  },
+
+  async submitFocusShiftCheckout(
+    shiftId: string,
+    params: {
+      elapsedSeconds: number;
+      answers: Array<{
+        questionId: string;
+        chosenOptionIndex?: number;
+        trueFalseChoices?: boolean[];
+        shortAnswerText?: string;
+      }>;
+    },
+    idempotencyKey: string
+  ): Promise<{
+    shiftId: string;
+    timedOut: boolean;
+    correctCount: number;
+    totalQuestions: number;
+    awardedMinutes: number;
+    awardedCoins: number;
+    walletCoins: number;
+    wrongQuestionIds: string[];
+    messageVi: string;
+  }> {
+    return requestJson(`/api/v1/focus-shifts/${encodeURIComponent(shiftId)}/submit`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify(params),
     });
   },
 
@@ -316,7 +419,7 @@ export const iosApi = {
         saveOfflineDeck(res.items);
       }
     } catch {
-      // keep existing local backup deck
+      return;
     }
   },
 
@@ -374,7 +477,9 @@ export const iosApi = {
   },
 };
 
-export function connectRealtimeUpdates(onEvent: (event: string) => void): () => void {
+export function connectRealtimeUpdates(
+  onEvent: (event: string, data: Record<string, unknown>) => void
+): () => void {
   const session = loadStoredSession();
   if (!session?.idToken || typeof WebSocket === 'undefined') {
     return () => undefined;
@@ -393,12 +498,15 @@ export function connectRealtimeUpdates(onEvent: (event: string) => void): () => 
       ws = new WebSocket(`${baseWs}/ws/realtime?token=${encodeURIComponent(session.idToken)}`);
       ws.onmessage = (ev) => {
         try {
-          const parsed = JSON.parse(String(ev.data)) as { event?: string };
+          const parsed = JSON.parse(String(ev.data)) as {
+            event?: string;
+            data?: Record<string, unknown>;
+          };
           if (parsed.event && parsed.event !== 'connected' && parsed.event !== 'pong') {
-            onEvent(parsed.event);
+            onEvent(parsed.event, parsed.data || {});
           }
         } catch {
-          // ignore malformed frame
+          return;
         }
       };
       ws.onclose = () => {

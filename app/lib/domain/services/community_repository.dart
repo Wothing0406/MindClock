@@ -121,4 +121,25 @@ abstract interface class CommunityRepository {
     String groupId, {
     String reason = 'exam',
   });
+  Future<Map<String, dynamic>> createGroupSchedule(
+    String groupId, {
+    required String localTime,
+    required String subjectCode,
+    String label = 'Hẹn học nhóm',
+    int stakeCoins = 20,
+  });
+  Future<Map<String, dynamic>> acceptGroupSchedule(
+    String scheduleId, {
+    bool joinPot = true,
+  });
+  Future<CommitmentMistakeBountyItem> createGroupBounty(
+    String groupId, {
+    required String questionId,
+  });
+  Future<Map<String, dynamic>> rescueGroupBounty(
+    String groupId,
+    String bountyId, {
+    required Object answerPayload,
+    required String explanationVi,
+  });
 }

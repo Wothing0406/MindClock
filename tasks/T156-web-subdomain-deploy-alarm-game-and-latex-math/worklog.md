@@ -1,0 +1,8 @@
+# Nhật ký thực hiện — T156
+
+| Vòng/ngày | Bước | Ghi chú |
+| --- | --- | --- |
+| 1 / 2026-12-08 | Khởi tạo `T156` & rà hạ tầng domain `ieltsoasis.site` + lỗi công thức Toán/Lý/Hóa | Xác nhận `mindclock.ieltsoasis.site` và `web.ieltsoasis.site` khả dụng trên Cloudflare Tunnel `mindclock-exam`; phát hiện `MathFormulaText` thiếu xử lý ngoặc lồng nhau/công thức Hóa/đáp án và Web/Godot chưa có bộ render công thức. |
+| 2 / 2026-12-08 | Triển khai KaTeX Web (`<MathText />`), `WebAlarmRingerModal.tsx`, `CafeGameScreen.tsx`, `MathFormulaText` Flutter & `format_math_chem_vi` Godot | Dùng `output: 'html'` trong KaTeX để không rò mã TeX ẩn trong `<annotation>`; nâng cấp `MathFormulaText` hỗ trợ phân số 2 tầng, căn có gạch đỉnh, vectơ & chỉ số Hóa mà vẫn giữ tương thích ngữ nghĩa TalkBack `t060`/`t065`; đổi `quiz_modal` Godot sang nền kem ấm. |
+| 3 / 2026-12-08 | Migrate PostgreSQL `0016_focus_pot_bounties`, dựng cụm Docker `ios-pwa` + `ios-web-api` & mở Cloudflare Tunnel multi-ingress | Sửa độ dài revision ID `0016_focus_pot_bounties` (`23 <= 32` ký tự cho PostgreSQL `alembic_version`), bỏ khai báo MIME `wasm` trùng trong `nginx.conf`, đồng bộ `LOCAL_AUTH_JWT_SECRET` giữa `api` và `ios-web-api`. Xác minh live HTTPS `200 OK` trên cả `mindclock.ieltsoasis.site`, `web.ieltsoasis.site` và `api.ieltsoasis.site` cùng luồng tạo báo thức Web → đồng bộ sang Android API → mở câu hỏi thử thách & tải `.ics`. |
+| 4 / 2026-12-08 | Hoàn tất full test suite & xuất Product APK | `vitest` `5/5`, `pytest` `11/11`, `flutter analyze` `0 issues`, `flutter test` `185/185`, Godot headless + WebGL2 `43.39 MB`, `dist/apk/mindclock-release.apk` (`87,098,605` bytes, SHA256 `51EF9AFEC108D73621E914D9A27B50AE2A58BCF2577B3CFCBD5A90A03C89650F`). |

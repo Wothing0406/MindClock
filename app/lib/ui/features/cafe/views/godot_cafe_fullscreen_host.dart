@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../data/services/personal_api_client.dart';
+import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_focus_models.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
@@ -215,20 +216,36 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
           }
         }
       case 'burnClockClaim':
-        final int mins =
-            ((data['durationMinutes'] as num?)?.toInt() ?? 25).clamp(5, 120);
-        await wvm?.addMindClockFocusMinutes(mins);
+        final int mins = (data.containsKey('awardedMinutes')
+                ? (data['awardedMinutes'] as num?)?.toInt() ?? 0
+                : ((data['durationMinutes'] as num?)?.toInt() ?? 25))
+            .clamp(0, 120);
+        final int rewardCoins =
+            ((data['rewardCoins'] as num?)?.toInt() ?? mins).clamp(0, 200);
+        if (mins > 0) {
+          await wvm?.addMindClockFocusMinutes(mins);
+        }
+        if (rewardCoins > 0) {
+          await wvm?.recordPactOutcome(
+            mode: CafePactMode.deep60,
+            rewardCoins: rewardCoins,
+            reasonVi: 'Chốt ca ${mins}p tại Quán Cafe',
+            nextEmotion: CafeCharacterEmotion.proud,
+          );
+        }
         if (svm != null) {
           final StudyFocusSessionSnapshot? snap = svm.activeSnapshot;
           final String sid = snap?.sessionId ??
               'godot_${DateTime.now().millisecondsSinceEpoch}';
           if (snap != null && snap.status.isOngoing) {
-            await svm.finishSession(early: false);
+            await svm.finishSession(early: mins == 0);
           }
-          await wvm?.recordStudyRoomCheckin(
-            sessionId: sid,
-            durationMinutes: mins,
-          );
+          if (mins > 0) {
+            await wvm?.recordStudyRoomCheckin(
+              sessionId: sid,
+              durationMinutes: mins,
+            );
+          }
           await svm.discardActiveSession();
         }
       case 'learningAttempt':

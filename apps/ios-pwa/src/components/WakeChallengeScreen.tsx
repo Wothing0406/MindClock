@@ -5,17 +5,27 @@ import {
   gradeQuestionLocally,
   loadOfflineDeck,
 } from '../lib/offlineStore';
-import { ChallengeQuestion } from '../types';
+import { ChallengeQuestion, GroupItem, QuestionAnswerDraft } from '../types';
+import {
+  QuestionFields,
+  createEmptyAnswerDraft,
+  isAnswerDraftComplete,
+} from './QuestionFields';
+import { MathText } from './MathText';
 
 interface WakeChallengeScreenProps {
   alarmId: string;
+  groups?: GroupItem[];
+  fromRingingAlarm?: boolean;
+  onSolveWindowExpired?: () => void;
   onFinishedAndBack: () => void;
 }
 
-const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
-
 export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
   alarmId,
+  groups = [],
+  fromRingingAlarm = false,
+  onSolveWindowExpired,
   onFinishedAndBack,
 }) => {
   const [question, setQuestion] = useState<ChallengeQuestion | null>(null);
@@ -23,11 +33,10 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
   const [loading, setLoading] = useState(true);
   const [usingOfflineDeck, setUsingOfflineDeck] = useState(false);
 
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [tfChoices, setTfChoices] = useState<Array<boolean | null>>([null, null, null, null]);
-  const [shortInput, setShortInput] = useState('');
-
+  const [draft, setDraft] = useState<QuestionAnswerDraft>(() => createEmptyAnswerDraft(null));
   const [submitting, setSubmitting] = useState(false);
+  const [postingBounty, setPostingBounty] = useState(false);
+  const [bountyNoticeVi, setBountyNoticeVi] = useState<string | null>(null);
   const [wrongCount, setWrongCount] = useState(0);
   const [feedbackVi, setFeedbackVi] = useState<string | null>(null);
   const [hintVi, setHintVi] = useState<string | null>(null);
@@ -36,13 +45,28 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
     explanationVi: string;
     savedOffline: boolean;
   } | null>(null);
+  const [muteSecLeft, setMuteSecLeft] = useState<number>(120);
+
+  useEffect(() => {
+    if (!fromRingingAlarm || completedInfo) return;
+    setMuteSecLeft(120);
+    const id = window.setInterval(() => {
+      setMuteSecLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(id);
+          onSolveWindowExpired?.();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [fromRingingAlarm, completedInfo, alarmId]);
 
   const resetInputs = (q: ChallengeQuestion | null) => {
-    setSelectedOption(null);
-    const len = q?.statements?.length || 4;
-    setTfChoices(Array(len).fill(null));
-    setShortInput('');
+    setDraft(createEmptyAnswerDraft(q));
     setFeedbackVi(null);
+    setBountyNoticeVi(null);
   };
 
   const loadQuestion = async () => {
@@ -83,16 +107,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
     resetInputs(next);
   };
 
-  const canSubmit = (() => {
-    if (!question || submitting || completedInfo) return false;
-    if (question.questionFormat === 'multiple_choice') {
-      return selectedOption !== null;
-    }
-    if (question.questionFormat === 'true_false') {
-      return tfChoices.every((c) => c !== null);
-    }
-    return shortInput.trim().length > 0;
-  })();
+  const canSubmit = !submitting && !completedInfo && isAnswerDraftComplete(question, draft);
 
   const handleSubmitAnswer = async () => {
     if (!question || !canSubmit) return;
@@ -103,7 +118,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
     const idempKey = `wake_submit_${alarmId}_${question.questionId}_${attemptId}`;
     const finalizedTf =
       question.questionFormat === 'true_false'
-        ? tfChoices.map((c) => Boolean(c))
+        ? draft.trueFalseChoices.map((c) => Boolean(c))
         : undefined;
 
     try {
@@ -113,10 +128,12 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
           questionId: question.questionId,
           clientAttemptId: attemptId,
           chosenOptionIndex:
-            question.questionFormat === 'multiple_choice' ? (selectedOption ?? 0) : undefined,
+            question.questionFormat === 'multiple_choice'
+              ? (draft.chosenOptionIndex ?? 0)
+              : undefined,
           trueFalseChoices: finalizedTf,
           shortAnswerText:
-            question.questionFormat === 'short_answer' ? shortInput.trim() : undefined,
+            question.questionFormat === 'short_answer' ? draft.shortAnswerText.trim() : undefined,
         },
         idempKey
       );
@@ -130,19 +147,16 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
       } else {
         setWrongCount(res.wrongAttempts || wrongCount + 1);
         setFeedbackVi(res.messageVi);
-        if (res.hintVi) {
-          setHintVi(res.hintVi);
-        }
+        if (res.hintVi) setHintVi(res.hintVi);
       }
     } catch {
-      // Mất mạng lúc đang làm bài sáng -> chấm bằng bộ đề lưu sẵn trên máy & xếp hàng chờ gửi bù
+      // Mất mạng lúc tắt chuông sáng -> chấm bằng bộ đề lưu sẵn trên máy & xếp hàng gửi bù
       const localDeck = loadOfflineDeck();
-      const matchedWithKey =
-        localDeck.find((item) => item.questionId === question.questionId) || question;
-      const localGrade = gradeQuestionLocally(matchedWithKey, {
-        chosenOptionIndex: selectedOption ?? undefined,
+      const matched = localDeck.find((item) => item.questionId === question.questionId) || question;
+      const localGrade = gradeQuestionLocally(matched, {
+        chosenOptionIndex: draft.chosenOptionIndex ?? undefined,
         trueFalseChoices: finalizedTf,
-        shortAnswerText: shortInput.trim(),
+        shortAnswerText: draft.shortAnswerText.trim(),
       });
       setUsingOfflineDeck(true);
 
@@ -150,33 +164,47 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
         enqueuePendingCompletion({
           idempotencyKey: idempKey,
           alarmId,
-          questionId: matchedWithKey.questionId,
+          questionId: matched.questionId,
           clientAttemptId: attemptId,
           chosenOptionIndex:
-            matchedWithKey.questionFormat === 'multiple_choice'
-              ? (selectedOption ?? 0)
+            matched.questionFormat === 'multiple_choice'
+              ? (draft.chosenOptionIndex ?? 0)
               : undefined,
           trueFalseChoices: finalizedTf,
           shortAnswerText:
-            matchedWithKey.questionFormat === 'short_answer' ? shortInput.trim() : undefined,
+            matched.questionFormat === 'short_answer' ? draft.shortAnswerText.trim() : undefined,
           completedAtIso: new Date().toISOString(),
         });
         setCompletedInfo({
           messageVi:
-            'Đã ghi nhận hoàn thành trên máy! Ngay khi có mạng trở lại, kết quả sẽ tự báo cho nhóm học của bạn.',
-          explanationVi: matchedWithKey.explanationVi || '',
+            'Đã ghi nhận hoàn thành trên máy! Ngay khi có mạng, kết quả sẽ tự báo cho nhóm học của bạn.',
+          explanationVi: matched.explanationVi || '',
           savedOffline: true,
         });
       } else {
         const nextWrong = wrongCount + 1;
         setWrongCount(nextWrong);
         setFeedbackVi(localGrade.messageVi);
-        if (nextWrong >= 3 && matchedWithKey.hintVi) {
-          setHintVi(matchedWithKey.hintVi);
-        }
+        if (nextWrong >= 3 && matched.hintVi) setHintVi(matched.hintVi);
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleAskGroupRescue = async () => {
+    if (!question || groups.length === 0 || postingBounty) return;
+    setPostingBounty(true);
+    try {
+      const targetGroup = groups[0];
+      await iosApi.createGroupBounty(targetGroup.groupId, { questionId: question.questionId });
+      setBountyNoticeVi(
+        `Đã đăng câu hỏi lên Bảng Cứu Bồ nhóm "${targetGroup.name}" (bạn giải đúng nhận +15 Xu).`
+      );
+    } catch (err) {
+      setBountyNoticeVi(err instanceof Error ? err.message : 'Chưa gửi được câu lên nhóm.');
+    } finally {
+      setPostingBounty(false);
     }
   };
 
@@ -203,6 +231,18 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
 
   return (
     <div style={{ paddingBottom: 24 }}>
+      {fromRingingAlarm && !completedInfo && (
+        <div className="notice-banner notice-warn">
+          <span>
+            Đang tạm im chuông để giải câu hỏi · Còn{' '}
+            <strong>
+              {String(Math.floor(muteSecLeft / 60)).padStart(2, '0')}:
+              {String(muteSecLeft % 60).padStart(2, '0')}
+            </strong>
+          </span>
+        </div>
+      )}
+
       {usingOfflineDeck && (
         <div className="notice-banner notice-warn">
           <span>Mạng đang yếu · Vẫn làm bài bình thường trên máy</span>
@@ -213,7 +253,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
       )}
 
       <div className="card card-green">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <div className="row-between" style={{ marginBottom: 10 }}>
           <span className="pill pill-green">
             Môn {question.subjectLabelVi} · {question.gradeBand}
           </span>
@@ -224,184 +264,74 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
           {question.topicTitleVi}
         </div>
 
-        <p
-          style={{
-            fontSize: '1.14rem',
-            fontWeight: 700,
-            lineHeight: 1.48,
-            margin: '0 0 16px 0',
-          }}
-        >
-          {question.prompt}
-        </p>
+        <MathText
+          as="p"
+          text={question.prompt}
+          style={{ fontSize: '1.14rem', fontWeight: 700, lineHeight: 1.54, margin: '0 0 16px 0' }}
+        />
 
-        {/* Dạng 1: Trắc nghiệm 4 lựa chọn */}
-        {question.questionFormat === 'multiple_choice' &&
-          (question.options || []).map((opt, idx) => {
-            const active = selectedOption === idx;
-            return (
-              <button
-                key={`${question.questionId}-opt-${idx}`}
-                type="button"
-                className={`option-btn ${active ? 'option-btn-selected' : ''}`}
-                disabled={Boolean(completedInfo)}
-                onClick={() => setSelectedOption(idx)}
-              >
-                <span
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: 10,
-                    background: active ? 'var(--green-main)' : 'var(--bg-soft)',
-                    color: active ? '#FFFFFF' : 'var(--ink-main)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 800,
-                    flexShrink: 0,
-                  }}
-                >
-                  {OPTION_LETTERS[idx] || idx + 1}
-                </span>
-                <span>{opt}</span>
-              </button>
-            );
-          })}
-
-        {/* Dạng 2: Đúng / Sai 4 ý */}
-        {question.questionFormat === 'true_false' &&
-          (question.statements || []).map((st, idx) => (
-            <div
-              key={`${question.questionId}-tf-${st.key}`}
-              style={{
-                padding: 12,
-                borderRadius: 14,
-                border: '1.5px solid var(--border-warm)',
-                marginBottom: 10,
-                background: '#FFFFFF',
-              }}
-            >
-              <div style={{ fontWeight: 600, lineHeight: 1.42, marginBottom: 10 }}>
-                <strong>{st.key})</strong> {st.textVi}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <button
-                  type="button"
-                  className={`btn btn-compact ${
-                    tfChoices[idx] === true ? 'btn-primary' : 'btn-secondary'
-                  }`}
-                  disabled={Boolean(completedInfo)}
-                  onClick={() =>
-                    setTfChoices((prev) => prev.map((v, i) => (i === idx ? true : v)))
-                  }
-                >
-                  Đúng
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-compact ${
-                    tfChoices[idx] === false ? 'btn-amber' : 'btn-secondary'
-                  }`}
-                  disabled={Boolean(completedInfo)}
-                  onClick={() =>
-                    setTfChoices((prev) => prev.map((v, i) => (i === idx ? false : v)))
-                  }
-                >
-                  Sai
-                </button>
-              </div>
-            </div>
-          ))}
-
-        {/* Dạng 3: Điền đáp số ngắn */}
-        {question.questionFormat === 'short_answer' && (
-          <div style={{ marginBottom: 12 }}>
-            {question.unitHintVi && (
-              <div style={{ fontSize: '0.88rem', color: 'var(--green-main)', fontWeight: 700, marginBottom: 6 }}>
-                {question.unitHintVi}
-              </div>
-            )}
-            <input
-              className="input-field"
-              style={{ fontSize: '1.3rem', fontWeight: 800, textAlign: 'center', minHeight: 58 }}
-              inputMode="decimal"
-              placeholder="Nhập đáp số (VD: 3 hoặc 8,2)"
-              value={shortInput}
-              disabled={Boolean(completedInfo)}
-              onChange={(e) => setShortInput(e.target.value)}
-            />
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact"
-                disabled={Boolean(completedInfo)}
-                onClick={() => setShortInput((s) => (s.startsWith('-') ? s.slice(1) : `-${s}`))}
-              >
-                Dấu trừ (-)
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact"
-                disabled={Boolean(completedInfo)}
-                onClick={() => setShortInput((s) => (s.includes(',') ? s : `${s},`))}
-              >
-                Dấu phẩy (,)
-              </button>
-            </div>
-          </div>
-        )}
+        <QuestionFields
+          question={question}
+          draft={draft}
+          disabled={Boolean(completedInfo)}
+          onChange={setDraft}
+        />
 
         {feedbackVi && !completedInfo && (
-          <div className="notice-banner notice-error" style={{ marginTop: 8 }}>
+          <div className="notice-banner notice-warn" style={{ marginTop: 8 }}>
             <span>{feedbackVi}</span>
           </div>
         )}
 
         {hintVi && !completedInfo && (
-          <div className="notice-banner notice-warn" style={{ marginTop: 8 }}>
-            <span>Gợi ý 1 bước: {hintVi}</span>
+          <div className="sub-box-soft" style={{ fontSize: '0.9rem', lineHeight: 1.45 }}>
+            <strong>Gợi ý 1 bước:</strong> <MathText text={hintVi} />
+          </div>
+        )}
+
+        {bountyNoticeVi && (
+          <div className="notice-banner notice-ok" style={{ marginTop: 8 }}>
+            <span>{bountyNoticeVi}</span>
           </div>
         )}
 
         {completedInfo ? (
-          <div
-            style={{
-              marginTop: 12,
-              padding: 14,
-              borderRadius: 14,
-              background: 'var(--green-soft)',
-              border: '1.5px solid var(--green-main)',
-            }}
-          >
-            <div style={{ fontWeight: 800, color: 'var(--green-main)', fontSize: '1.05rem', marginBottom: 6 }}>
-              Đã dậy &amp; hoàn thành!
+          <div style={{ marginTop: 12 }}>
+            <div className="notice-banner notice-ok">
+              <span>{completedInfo.messageVi}</span>
             </div>
-            <p style={{ margin: '0 0 8px 0', lineHeight: 1.45 }}>{completedInfo.messageVi}</p>
             {completedInfo.explanationVi && (
-              <p style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--ink-main)', lineHeight: 1.45 }}>
-                <strong>Giải thích nhanh:</strong> {completedInfo.explanationVi}
-              </p>
+              <div className="sub-box-soft" style={{ fontSize: '0.9rem', lineHeight: 1.48 }}>
+                <strong>Giải thích nhanh:</strong> <MathText text={completedInfo.explanationVi} />
+              </div>
             )}
-            <button
-              type="button"
-              className="btn btn-primary btn-full"
-              onClick={onFinishedAndBack}
-            >
-              Về màn hình nhóm học
+            <button type="button" className="btn btn-primary btn-full" onClick={onFinishedAndBack}>
+              Về lịch học nhóm
             </button>
           </div>
         ) : (
-          <div style={{ marginTop: 14, display: 'grid', gap: 8 }}>
+          <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <button
               type="button"
               className="btn btn-primary btn-full"
-              style={{ minHeight: 56, fontSize: '1.06rem' }}
               disabled={!canSubmit}
               onClick={handleSubmitAnswer}
             >
-              {submitting ? 'Đang kiểm tra...' : 'Chốt đáp án'}
+              {submitting ? 'Đang kiểm tra...' : 'Nộp đáp án'}
             </button>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+
+            {wrongCount >= 1 && groups.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-amber btn-compact btn-full"
+                disabled={postingBounty}
+                onClick={handleAskGroupRescue}
+              >
+                {postingBounty ? 'Đang gửi nhóm...' : 'Nhờ nhóm cứu bồ (+15 Xu)'}
+              </button>
+            )}
+
+            <div className="row-between">
               <button
                 type="button"
                 className="btn btn-ghost btn-compact"
@@ -409,10 +339,11 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
               >
                 Đổi câu khác
               </button>
+
               {wrongCount >= 5 && (
                 <button
                   type="button"
-                  className="btn btn-ghost btn-compact"
+                  className="btn btn-secondary btn-compact"
                   onClick={onFinishedAndBack}
                 >
                   Bỏ lượt (0 thưởng)

@@ -98,7 +98,7 @@ class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
                   onToggleLandscape: _exitToApp,
                   isLandscapeFullscreen: true,
                 )
-              : Padding(
+              : SingleChildScrollView(
                   padding: const EdgeInsets.all(12),
                   child: CafeBurnClockDock(
                     immersiveLandscape: true,

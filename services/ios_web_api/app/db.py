@@ -441,6 +441,8 @@ class GroupStudySchedule(Base):
     )
     subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
     label: Mapped[str] = mapped_column(String(120), default='Hẹn học nhóm')
+    stake_coins: Mapped[int] = mapped_column(Integer, default=20)
+    pot_total_coins: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(16), default='active', index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
@@ -467,12 +469,75 @@ class GroupStudyScheduleMember(Base):
         String(36), ForeignKey('alarms.id', ondelete='SET NULL'), nullable=True
     )
     ios_sync_status: Mapped[str] = mapped_column(String(24), default='not_installed')
+    staked_coins: Mapped[int] = mapped_column(Integer, default=0)
+    reward_claimed_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
     last_completed_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
     responded_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class FocusShiftSession(Base):
+    __tablename__ = 'focus_shift_sessions'
+    __table_args__ = (
+        Index('ix_focus_shift_user_state', 'user_id', 'state', 'started_at'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+    )
+    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN', index=True)
+    topic_id: Mapped[str] = mapped_column(String(64), default='general', index=True)
+    topic_label_vi: Mapped[str] = mapped_column(String(120), default='Ôn tập trọng tâm')
+    planned_minutes: Mapped[int] = mapped_column(Integer, default=25)
+    state: Mapped[str] = mapped_column(String(24), default='running', index=True)
+    question_ids_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    checkout_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    checkout_deadline_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    correct_count: Mapped[int] = mapped_column(Integer, default=0)
+    awarded_minutes: Mapped[int] = mapped_column(Integer, default=0)
+    awarded_coins: Mapped[int] = mapped_column(Integer, default=0)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class GroupMistakeBounty(Base):
+    __tablename__ = 'group_mistake_bounties'
+    __table_args__ = (
+        Index('ix_group_mistake_bounties_group_status', 'group_id', 'status', 'created_at'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    group_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey('commitment_groups.id', ondelete='CASCADE'), index=True
+    )
+    author_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+    )
+    rescuer_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True
+    )
+    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
+    topic_label_vi: Mapped[str] = mapped_column(String(120), default='Câu hỏi cần gỡ rối')
+    question_id: Mapped[str] = mapped_column(String(96))
+    prompt_excerpt: Mapped[str] = mapped_column(Text)
+    question_payload_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    rescuer_note_vi: Mapped[str] = mapped_column(Text, default='')
+    reward_coins: Mapped[int] = mapped_column(Integer, default=15)
+    status: Mapped[str] = mapped_column(String(16), default='open', index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    rescued_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
 

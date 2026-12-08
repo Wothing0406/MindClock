@@ -1,19 +1,29 @@
 import React, { useState } from 'react';
 import { iosApi } from '../lib/apiClient';
 import { launchShortcutWithPermissionGuard } from '../lib/iosBridge';
+import { loadOfflineDeck } from '../lib/offlineStore';
 import {
   AlarmItem,
   GroupItem,
+  GroupMistakeBountyItem,
   GroupSchedulePact,
   HubData,
+  QuestionAnswerDraft,
   ScheduleConflictInfo,
 } from '../types';
+import {
+  QuestionFields,
+  createEmptyAnswerDraft,
+  isAnswerDraftComplete,
+} from './QuestionFields';
+import { MathText } from './MathText';
 
 interface AlarmsAndGroupsScreenProps {
   hub: HubData;
   onRefreshHub: () => Promise<void>;
   onOpenSetupGuide: () => void;
   onStartWakeChallengeNow: (alarmId: string) => void;
+  onTriggerAlarmRing?: (alarm: AlarmItem) => void;
 }
 
 const WEEKDAY_LABELS: Array<{ day: number; label: string }> = [
@@ -39,6 +49,7 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
   onRefreshHub,
   onOpenSetupGuide,
   onStartWakeChallengeNow,
+  onTriggerAlarmRing,
 }) => {
   const [newTime, setNewTime] = useState('05:45');
   const [newLabel, setNewLabel] = useState('Dậy ôn bài sáng');
@@ -53,11 +64,21 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
   const [scheduleGroupId, setScheduleGroupId] = useState<string | null>(null);
   const [scheduleTime, setScheduleTime] = useState('20:00');
   const [scheduleSubject, setScheduleSubject] = useState('TOAN');
+  const [scheduleStakeCoins, setScheduleStakeCoins] = useState<number>(20);
 
   const [conflictModal, setConflictModal] = useState<{
     schedule: GroupSchedulePact;
     conflict: ScheduleConflictInfo;
   } | null>(null);
+
+  const [rescueModal, setRescueModal] = useState<{
+    groupId: string;
+    bounty: GroupMistakeBountyItem;
+  } | null>(null);
+  const [rescueDraft, setRescueDraft] = useState<QuestionAnswerDraft>(() =>
+    createEmptyAnswerDraft(null)
+  );
+  const [rescueExplanation, setRescueExplanation] = useState('');
 
   const [busyActionId, setBusyActionId] = useState<string | null>(null);
   const [feedbackVi, setFeedbackVi] = useState<string | null>(null);
@@ -65,7 +86,11 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
 
   const toggleDay = (d: number) => {
     setNewDays((prev) =>
-      prev.includes(d) ? (prev.length > 1 ? prev.filter((x) => x !== d) : prev) : [...prev, d].sort()
+      prev.includes(d)
+        ? prev.length > 1
+          ? prev.filter((x) => x !== d)
+          : prev
+        : [...prev, d].sort()
     );
   };
 
@@ -95,7 +120,7 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
       );
       setShowCreateAlarm(false);
       await onRefreshHub();
-      setFeedbackVi(`Đã lưu giờ ${created.localTime} và mở Phím tắt để tạo chuông trên iPhone.`);
+      setFeedbackVi(`Đã lưu giờ ${created.localTime} và mở Phím tắt tạo chuông trên iPhone.`);
       runShortcutForAlarm(created.shortcutUrl);
     } catch (err) {
       setFeedbackVi(err instanceof Error ? err.message : 'Chưa tạo được báo thức.');
@@ -168,7 +193,10 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
       }
       setConflictModal(null);
       await onRefreshHub();
-      setFeedbackVi(`Đã nhận kèo học lúc ${res.localTime || pact.localTime} cùng ${pact.groupName}!`);
+      const potNote = res.potTotalCoins ? ` · Hũ kèo hiện có ${res.potTotalCoins} Xu` : '';
+      setFeedbackVi(
+        `Đã nhận kèo học lúc ${res.localTime || pact.localTime} cùng ${pact.groupName}${potNote}!`
+      );
       if (res.shortcutUrl) {
         runShortcutForAlarm(res.shortcutUrl);
       }
@@ -222,13 +250,70 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
         weekdays: [1, 2, 3, 4, 5, 6, 7],
         subjectCode: scheduleSubject,
         label: `Học cùng ${group.name}`,
+        stakeCoins: scheduleStakeCoins,
       });
       setScheduleGroupId(null);
       await onRefreshHub();
-      setFeedbackVi(`Đã gửi lời hẹn lúc ${res.localTime} sang máy của cả nhóm!`);
+      const stakeMsg =
+        scheduleStakeCoins > 0 ? ` (đã mở Hũ Kèo ${scheduleStakeCoins} Xu)` : '';
+      setFeedbackVi(`Đã gửi lời hẹn lúc ${res.localTime}${stakeMsg} sang máy cả nhóm!`);
       runShortcutForAlarm(res.shortcutUrl);
     } catch (err) {
       setFeedbackVi(err instanceof Error ? err.message : 'Chưa gửi được giờ hẹn nhóm.');
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handlePostQuickBounty = async (group: GroupItem) => {
+    if (busyActionId) return;
+    setBusyActionId(`bounty-post-${group.groupId}`);
+    try {
+      const deck = loadOfflineDeck();
+      const qid = deck[0]?.questionId || 'mc_ios_toan_mcq_01';
+      await iosApi.createGroupBounty(group.groupId, { questionId: qid });
+      await onRefreshHub();
+      setFeedbackVi(
+        `Đã đăng câu hỏi lên Bảng Cứu Bồ nhóm "${group.name}" (+15 Xu cho bạn giải đúng).`
+      );
+    } catch (err) {
+      setFeedbackVi(err instanceof Error ? err.message : 'Chưa đăng được câu cần cứu.');
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const openRescueModal = (groupId: string, bounty: GroupMistakeBountyItem) => {
+    setRescueModal({ groupId, bounty });
+    setRescueDraft(createEmptyAnswerDraft(bounty.question));
+    setRescueExplanation('');
+  };
+
+  const handleSubmitRescue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rescueModal || busyActionId) return;
+    const { groupId, bounty } = rescueModal;
+    const q = bounty.question;
+    setBusyActionId(`rescue-${bounty.bountyId}`);
+    try {
+      const res = await iosApi.rescueGroupBounty(groupId, bounty.bountyId, {
+        chosenOptionIndex:
+          q?.questionFormat === 'multiple_choice'
+            ? (rescueDraft.chosenOptionIndex ?? undefined)
+            : undefined,
+        trueFalseChoices:
+          q?.questionFormat === 'true_false'
+            ? rescueDraft.trueFalseChoices.map((v) => Boolean(v))
+            : undefined,
+        shortAnswerText:
+          q?.questionFormat === 'short_answer' ? rescueDraft.shortAnswerText.trim() : undefined,
+        explanationVi: rescueExplanation.trim(),
+      });
+      setRescueModal(null);
+      await onRefreshHub();
+      setFeedbackVi(res.messageVi);
+    } catch (err) {
+      setFeedbackVi(err instanceof Error ? err.message : 'Chưa gửi được lời giải cứu bồ.');
     } finally {
       setBusyActionId(null);
     }
@@ -245,7 +330,7 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
       {shortcutBlockedHelp && (
         <div className="notice-banner notice-warn">
           <span>
-            iPhone chưa mở được Phím tắt báo thức. Bạn kiểm tra đã cài Phím tắt và bấm "Luôn cho phép" chưa nhé.
+            iPhone chưa mở được Phím tắt báo thức. Bạn có thể bấm "Tải lịch chuông" hoặc xem cách bật Phím tắt nhé.
           </span>
           <button
             type="button"
@@ -257,7 +342,6 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
         </div>
       )}
 
-      {/* 1. Lời mời hẹn giờ học từ bạn bè Android / iOS */}
       {(hub.incomingStudyPacts.length > 0 || hub.incomingGroupInvites.length > 0) && (
         <section className="card card-highlight" aria-label="Lời mời học chung mới">
           <h2 className="section-heading">
@@ -268,20 +352,11 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
           </h2>
 
           {hub.incomingGroupInvites.map((inv) => (
-            <div
-              key={inv.inviteId}
-              style={{
-                padding: 12,
-                borderRadius: 14,
-                background: '#FFFFFF',
-                border: '1.5px solid var(--border-warm)',
-                marginBottom: 10,
-              }}
-            >
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>
+            <div key={inv.inviteId} className="sub-box">
+              <div style={{ fontWeight: 700, marginBottom: 8 }}>
                 {inv.inviterAlias} mời bạn vào nhóm "{inv.groupName}"
               </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   type="button"
                   className="btn btn-primary btn-compact"
@@ -319,44 +394,43 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
             </div>
           ))}
 
-          {hub.incomingStudyPacts.map((pact) => (
-            <div
-              key={pact.scheduleId}
-              style={{
-                padding: 14,
-                borderRadius: 14,
-                background: '#FFFFFF',
-                border: '1.5px solid var(--amber-main)',
-                marginBottom: 10,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <div className="pill pill-amber" style={{ marginBottom: 6 }}>
-                    Nhóm {pact.groupName} · Môn {pact.subjectLabelVi}
+          {hub.incomingStudyPacts.map((pact) => {
+            const stake = pact.stakeCoins ?? 20;
+            const pot = pact.potTotalCoins ?? 0;
+            return (
+              <div key={pact.scheduleId} className="sub-box-amber">
+                <div className="row-between">
+                  <div>
+                    <div className="pill pill-amber" style={{ marginBottom: 6 }}>
+                      Nhóm {pact.groupName} · Môn {pact.subjectLabelVi}
+                    </div>
+                    <div style={{ fontWeight: 700 }}>
+                      {pact.creatorAlias} hẹn cả nhóm lúc {pact.localTime}
+                    </div>
+                    {stake > 0 && (
+                      <div style={{ fontSize: '0.84rem', color: 'var(--green-main)', fontWeight: 700, marginTop: 4 }}>
+                        Hũ Kèo {stake} Xu · Hiện có {pot} Xu trong hũ (xong bài hoàn kèo +10 Xu)
+                      </div>
+                    )}
                   </div>
-                  <div style={{ fontWeight: 700 }}>
-                    {pact.creatorAlias} hẹn cả nhóm lúc {pact.localTime}
-                  </div>
+                  <div className="alarm-time-large">{pact.localTime}</div>
                 </div>
-                <div className="alarm-time-large">{pact.localTime}</div>
-              </div>
 
-              <button
-                type="button"
-                className="btn btn-amber btn-full"
-                style={{ marginTop: 12 }}
-                disabled={busyActionId === `pact-${pact.scheduleId}`}
-                onClick={() => handleAcceptPact(pact, 'check')}
-              >
-                Nhận kèo &amp; Cài báo thức iPhone
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  className="btn btn-amber btn-full"
+                  style={{ marginTop: 12 }}
+                  disabled={busyActionId === `pact-${pact.scheduleId}`}
+                  onClick={() => handleAcceptPact(pact, 'check')}
+                >
+                  Nhận kèo &amp; Cài báo thức iPhone
+                </button>
+              </div>
+            );
+          })}
         </section>
       )}
 
-      {/* 2. Báo thức cá nhân trên iPhone */}
       <section className="card" aria-label="Lịch báo thức của bạn">
         <div className="section-heading">
           <span>Báo thức của bạn</span>
@@ -370,15 +444,7 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
         </div>
 
         {showCreateAlarm && (
-          <form
-            onSubmit={handleCreatePersonalAlarm}
-            style={{
-              padding: 14,
-              borderRadius: 14,
-              background: 'var(--bg-soft)',
-              marginBottom: 14,
-            }}
-          >
+          <form onSubmit={handleCreatePersonalAlarm} className="sub-box-soft">
             <div style={{ marginBottom: 10 }}>
               <label className="field-label" htmlFor="new-alarm-time">
                 Chọn giờ báo thức
@@ -409,7 +475,7 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
 
             <div style={{ marginBottom: 10 }}>
               <span className="field-label">Môn câu hỏi mở mắt</span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              <div className="weekday-row">
                 {SUBJECT_OPTIONS.map((s) => (
                   <button
                     key={s.code}
@@ -469,15 +535,13 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
           hub.alarms.map((alarm) => (
             <div
               key={alarm.alarmId}
+              className="sub-box"
               style={{
-                padding: 14,
-                borderRadius: 16,
-                border: `1.5px solid ${alarm.enabled ? 'var(--green-main)' : 'var(--border-warm)'}`,
+                borderColor: alarm.enabled ? 'var(--green-main)' : 'var(--border-warm)',
                 background: alarm.enabled ? '#FFFFFF' : 'var(--bg-soft)',
-                marginBottom: 10,
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+              <div className="row-between" style={{ alignItems: 'flex-start' }}>
                 <div style={{ minWidth: 0 }}>
                   <div className="alarm-time-large">{alarm.localTime}</div>
                   <div className="truncate-1" style={{ fontWeight: 700, marginTop: 4 }}>
@@ -528,6 +592,21 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
                     Đã thấy trong Đồng hồ
                   </button>
                 )}
+                <a
+                  href={iosApi.getAlarmIcsHref(alarm.alarmId)}
+                  className="btn btn-secondary btn-compact"
+                >
+                  Tải lịch chuông
+                </a>
+                {onTriggerAlarmRing && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-compact"
+                    onClick={() => onTriggerAlarmRing(alarm)}
+                  >
+                    Kêu thử &amp; Mở câu
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"
@@ -549,7 +628,6 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
         )}
       </section>
 
-      {/* 3. Nhóm học chung & Trạng thái dậy thời gian thực với bạn bè Android */}
       <section className="card" aria-label="Nhóm học chung với bạn bè">
         <div className="section-heading">
           <span>Nhóm học cùng bạn bè</span>
@@ -563,18 +641,11 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
         </div>
 
         {showGroupTools && (
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 14,
-              background: 'var(--bg-soft)',
-              marginBottom: 14,
-            }}
-          >
+          <div className="sub-box-soft">
             <form onSubmit={handleJoinGroupCode} style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
               <input
                 className="input-field"
-                placeholder="Nhập mã nhóm 6 ký tự từ bạn Android"
+                placeholder="Nhập mã nhóm 6 ký tự từ bạn bè"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 maxLength={12}
@@ -600,150 +671,194 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
 
         {hub.groups.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '12px 6px', color: 'var(--ink-muted)' }}>
-            Nhập mã nhóm từ bạn bè trên Android hoặc tự tạo nhóm mới để hẹn giờ dậy học cùng nhau.
+            Nhập mã nhóm từ bạn bè trên Android hoặc tạo nhóm mới để lập Hũ Kèo &amp; cứu bồ bài khó cùng nhau.
           </div>
         ) : (
-          hub.groups.map((grp) => (
-            <div
-              key={grp.groupId}
-              style={{
-                padding: 14,
-                borderRadius: 16,
-                border: '1.5px solid var(--border-warm)',
-                marginBottom: 12,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div className="truncate-1" style={{ fontWeight: 800, fontSize: '1.04rem' }}>
-                    {grp.name}
-                  </div>
-                  <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                    Mã mời bạn: <strong>{grp.groupCode}</strong> · Hôm nay {grp.awakeCountToday}/{grp.memberCount} bạn đã dậy
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact"
-                  onClick={() =>
-                    setScheduleGroupId((cur) => (cur === grp.groupId ? null : grp.groupId))
-                  }
-                >
-                  Hẹn giờ nhóm
-                </button>
-              </div>
-
-              {scheduleGroupId === grp.groupId && (
-                <div
-                  style={{
-                    marginTop: 10,
-                    padding: 12,
-                    borderRadius: 12,
-                    background: 'var(--bg-soft)',
-                  }}
-                >
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
-                    <input
-                      type="time"
-                      className="input-field"
-                      value={scheduleTime}
-                      onChange={(e) => setScheduleTime(e.target.value)}
-                    />
-                    <select
-                      className="input-field"
-                      value={scheduleSubject}
-                      onChange={(e) => setScheduleSubject(e.target.value)}
-                    >
-                      {SUBJECT_OPTIONS.map((s) => (
-                        <option key={s.code} value={s.code}>
-                          Môn {s.name}
-                        </option>
-                      ))}
-                    </select>
+          hub.groups.map((grp) => {
+            const bounties = grp.bounties || [];
+            return (
+              <div key={grp.groupId} className="sub-box">
+                <div className="row-between">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="truncate-1" style={{ fontWeight: 800, fontSize: '1.04rem' }}>
+                      {grp.name}
+                    </div>
+                    <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                      Mã mời bạn: <strong>{grp.groupCode}</strong> · Hôm nay {grp.awakeCountToday}/{grp.memberCount} bạn đã dậy
+                    </div>
                   </div>
                   <button
                     type="button"
-                    className="btn btn-primary btn-compact btn-full"
-                    onClick={() => handleCreateGroupSchedule(grp)}
+                    className="btn btn-secondary btn-compact"
+                    onClick={() =>
+                      setScheduleGroupId((cur) => (cur === grp.groupId ? null : grp.groupId))
+                    }
                   >
-                    Gửi lời hẹn cho cả nhóm
+                    Hẹn kèo nhóm
                   </button>
                 </div>
-              )}
 
-              {/* Danh sách thành viên & trạng thái thức dậy thời gian thực */}
-              <div style={{ marginTop: 12, display: 'grid', gap: 6 }}>
-                {grp.members.map((m) => (
-                  <div
-                    key={m.userId}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '8px 10px',
-                      borderRadius: 10,
-                      background: m.awakeToday ? 'var(--green-soft)' : 'var(--bg-paper)',
-                    }}
-                  >
-                    <span className="truncate-1" style={{ fontWeight: 700 }}>
-                      {m.alias} {m.isSelf ? '(Bạn)' : ''}
-                    </span>
-                    <span className={`pill ${m.awakeToday ? 'pill-green' : 'pill-neutral'}`}>
-                      {m.awakeLabelVi}
-                    </span>
+                {scheduleGroupId === grp.groupId && (
+                  <div className="sub-box-soft" style={{ marginTop: 10 }}>
+                    <div className="grid-2" style={{ marginBottom: 8 }}>
+                      <input
+                        type="time"
+                        className="input-field"
+                        value={scheduleTime}
+                        onChange={(e) => setScheduleTime(e.target.value)}
+                      />
+                      <select
+                        className="input-field"
+                        value={scheduleSubject}
+                        onChange={(e) => setScheduleSubject(e.target.value)}
+                      >
+                        {SUBJECT_OPTIONS.map((s) => (
+                          <option key={s.code} value={s.code}>
+                            Môn {s.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="weekday-row" style={{ marginBottom: 10 }}>
+                      {[20, 0].map((coins) => (
+                        <button
+                          key={coins}
+                          type="button"
+                          className={`day-chip ${scheduleStakeCoins === coins ? 'day-chip-active' : ''}`}
+                          style={{ padding: '0 12px' }}
+                          onClick={() => setScheduleStakeCoins(coins)}
+                        >
+                          {coins > 0 ? `Hũ Kèo ${coins} Xu` : 'Kèo 0 Xu'}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-compact btn-full"
+                      onClick={() => handleCreateGroupSchedule(grp)}
+                    >
+                      {scheduleStakeCoins > 0
+                        ? `Gửi kèo & Góp ${scheduleStakeCoins} Xu`
+                        : 'Gửi lời hẹn nhóm'}
+                    </button>
                   </div>
-                ))}
-              </div>
+                )}
 
-              {/* Các lịch hẹn đang mở trong nhóm */}
-              {grp.schedules.length > 0 && (
-                <div style={{ marginTop: 10, borderTop: '1px solid var(--border-warm)', paddingTop: 10 }}>
-                  {grp.schedules.map((sc) => (
+                <div style={{ marginTop: 12, display: 'grid', gap: 6 }}>
+                  {grp.members.map((m) => (
                     <div
-                      key={sc.scheduleId}
+                      key={m.userId}
+                      className="row-between"
                       style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: 8,
-                        marginBottom: 6,
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        background: m.awakeToday ? 'var(--green-soft)' : 'var(--bg-paper)',
                       }}
                     >
-                      <div>
-                        <strong>
-                          {sc.localTime} · Môn {sc.subjectLabelVi}
-                        </strong>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                          {sc.iosSyncLabelVi}
-                        </div>
-                      </div>
-                      {sc.myDecision === 'pending' ? (
-                        <button
-                          type="button"
-                          className="btn btn-amber btn-compact"
-                          onClick={() => handleAcceptPact(sc, 'check')}
-                        >
-                          Nhận kèo
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-compact"
-                          onClick={() => runShortcutForAlarm(sc.shortcutUrl)}
-                        >
-                          Đặt lại trên iPhone
-                        </button>
-                      )}
+                      <span className="truncate-1" style={{ fontWeight: 700 }}>
+                        {m.alias} {m.isSelf ? '(Bạn)' : ''}
+                      </span>
+                      <span className={`pill ${m.awakeToday ? 'pill-green' : 'pill-neutral'}`}>
+                        {m.awakeLabelVi}
+                      </span>
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-          ))
+
+                {grp.schedules.length > 0 && (
+                  <div style={{ marginTop: 10, borderTop: '1px solid var(--border-warm)', paddingTop: 10 }}>
+                    {grp.schedules.map((sc) => {
+                      const stake = sc.stakeCoins ?? 20;
+                      const pot = sc.potTotalCoins ?? 0;
+                      return (
+                        <div key={sc.scheduleId} className="row-between" style={{ marginBottom: 8 }}>
+                          <div>
+                            <strong>
+                              {sc.localTime} · Môn {sc.subjectLabelVi}
+                            </strong>
+                            <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                              {pot > 0 ? `Hũ Kèo: ${pot} Xu · ` : ''}
+                              {sc.iosSyncLabelVi}
+                            </div>
+                          </div>
+                          {sc.myDecision === 'pending' ? (
+                            <button
+                              type="button"
+                              className="btn btn-amber btn-compact"
+                              onClick={() => handleAcceptPact(sc, 'check')}
+                            >
+                              {stake > 0 ? `Nhận kèo (${stake} Xu)` : 'Nhận kèo'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-compact"
+                              onClick={() => runShortcutForAlarm(sc.shortcutUrl)}
+                            >
+                              Đặt lại chuông
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div style={{ marginTop: 12, borderTop: '1px solid var(--border-warm)', paddingTop: 10 }}>
+                  <div className="row-between" style={{ marginBottom: 8 }}>
+                    <strong style={{ fontSize: '0.94rem' }}>Bảng Cứu Bồ Lỗi Sai (+15 Xu)</strong>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-compact"
+                      disabled={busyActionId === `bounty-post-${grp.groupId}`}
+                      onClick={() => handlePostQuickBounty(grp)}
+                    >
+                      Đăng câu nhờ cứu
+                    </button>
+                  </div>
+
+                  {bounties.length === 0 ? (
+                    <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                      Chưa có câu hỏi nào cần cứu trong nhóm. Gặp câu khó bạn bấm đăng lên để bạn bè gỡ rối nhé!
+                    </div>
+                  ) : (
+                    bounties.map((b) => (
+                      <div key={b.bountyId} className="sub-box-soft" style={{ marginBottom: 8 }}>
+                        <div className="row-between" style={{ marginBottom: 4 }}>
+                          <span className="pill pill-amber">
+                            {b.subjectLabelVi} · +{b.rewardCoins} Xu
+                          </span>
+                          <span className={`pill ${b.status === 'rescued' ? 'pill-green' : 'pill-neutral'}`}>
+                            {b.status === 'rescued' ? `Đã cứu bởi ${b.rescuerAlias}` : `Cần cứu · ${b.authorAlias}`}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: 6 }}>
+                          <MathText text={b.promptExcerpt} />
+                        </div>
+                        {b.status === 'rescued' && b.rescuerNoteVi && (
+                          <div style={{ fontSize: '0.84rem', color: 'var(--green-main)', fontWeight: 600 }}>
+                            Lời giải của {b.rescuerAlias}: <MathText text={b.rescuerNoteVi} />
+                          </div>
+                        )}
+                        {b.status === 'open' && !b.isMine && b.question && (
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-compact btn-full"
+                            onClick={() => openRescueModal(grp.groupId, b)}
+                          >
+                            Cứu bồ (+{b.rewardCoins} Xu)
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })
         )}
       </section>
 
-      {/* Modal xử lý trùng lịch hẹn học ±15 phút */}
       {conflictModal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-sheet">
@@ -780,6 +895,61 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {rescueModal && rescueModal.bounty.question && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <form className="modal-sheet" onSubmit={handleSubmitRescue}>
+            <h3 className="section-heading">
+              <span>Cứu bồ cho {rescueModal.bounty.authorAlias}</span>
+              <span className="pill pill-amber">+{rescueModal.bounty.rewardCoins} Xu</span>
+            </h3>
+            <MathText
+              as="p"
+              text={rescueModal.bounty.question.prompt}
+              style={{ marginTop: 0, fontWeight: 700, lineHeight: 1.5 }}
+            />
+            <QuestionFields
+              question={rescueModal.bounty.question}
+              draft={rescueDraft}
+              onChange={setRescueDraft}
+            />
+            <div style={{ marginTop: 8, marginBottom: 12 }}>
+              <label className="field-label" htmlFor="rescue-note-input">
+                Viết 1-2 dòng cách giải dễ hiểu cho bạn mình
+              </label>
+              <input
+                id="rescue-note-input"
+                className="input-field"
+                value={rescueExplanation}
+                onChange={(e) => setRescueExplanation(e.target.value)}
+                placeholder="VD: Đạo hàm 3x² - 3 = 0 tại x = -1 rồi thay vào hàm..."
+                minLength={8}
+                required
+              />
+            </div>
+            <div className="grid-2">
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => setRescueModal(null)}
+              >
+                Đóng
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary btn-compact"
+                disabled={
+                  busyActionId !== null ||
+                  !isAnswerDraftComplete(rescueModal.bounty.question, rescueDraft) ||
+                  rescueExplanation.trim().length < 8
+                }
+              >
+                Gửi lời giải (+15 Xu)
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

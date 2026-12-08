@@ -10,6 +10,7 @@ import 'package:mindclock_app/domain/models/alarm_config.dart';
 import 'package:mindclock_app/domain/models/study_profile.dart';
 import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/camera_capture_gateway.dart';
+import 'package:mindclock_app/domain/services/diagnostic_question_bank.dart';
 import 'package:mindclock_app/domain/services/study_focus_bridge.dart';
 import 'package:mindclock_app/ui/core/strings/app_strings.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
@@ -153,7 +154,7 @@ void main() {
         findsOneWidget,
       );
 
-      // 5. Tua đủ 25 phút -> Bấm Nhận +25 Xu -> Xu thật trong GuestWorkspaceViewModel tăng đúng +25!
+      // 5. Tua đủ 25 phút -> Bấm Chốt ca 3 câu -> trả lời đúng 3/3 câu trong 90s -> Xu thật tăng đúng +25!
       now = now.add(const Duration(minutes: 25));
       studyVm.checkClockTick();
       await tester.pumpAndSettle();
@@ -164,6 +165,30 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey<String>('cafe-burn-finish-btn')),
       );
+      await tester.pump();
+
+      final List<DiagnosticQuestion> checkoutQs = DiagnosticQuestionBank.catalog
+          .where(
+            (DiagnosticQuestion q) =>
+                q.subjectCode == 'TOAN' &&
+                q.questionFormat == 'mcq' &&
+                q.options.length >= 4,
+          )
+          .take(3)
+          .toList(growable: false);
+      for (int qi = 0; qi < checkoutQs.length; qi++) {
+        final Finder optFinder = find.byKey(
+          ValueKey<String>('cafe-checkout-q$qi-opt-${checkoutQs[qi].correctIndex}'),
+        );
+        await tester.ensureVisible(optFinder);
+        await tester.tap(optFinder);
+        await tester.pump();
+      }
+      final Finder submitFinder = find.byKey(
+        const ValueKey<String>('cafe-checkout-submit-btn'),
+      );
+      await tester.ensureVisible(submitFinder);
+      await tester.tap(submitFinder);
       await tester.pumpAndSettle();
 
       expect(studyVm.hasOngoingSession, isFalse);
@@ -179,6 +204,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey<String>('barista-buy-ca-phe-sua-da')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const ValueKey<String>('barista-buy-ca-phe-sua-da')),
       );

@@ -104,6 +104,52 @@ CURATED_MULTI_FORMAT_QUESTIONS: list[dict[str, Any]] = [
         'hintVi': 'Tính số mol este n = 8,8 / 88 = 0,1 mol; số mol muối CH₃COONa bằng số mol este.',
         'explanationVi': 'n(CH₃COOC₂H₅) = 8,8 / 88 = 0,1 mol ⇒ n(CH₃COONa) = 0,1 mol ⇒ m = 0,1 × 82 = 8,2 gam.',
     },
+    {
+        'questionId': 'mc_ios_toan_short_06',
+        'subjectCode': 'TOAN',
+        'subjectLabelVi': 'Toán',
+        'gradeBand': 'Lớp 12',
+        'topicId': 'nguyen_ham_tich_phan',
+        'topicTitleVi': 'Nguyên hàm & Tích phân ứng dụng',
+        'questionFormat': 'short_answer',
+        'formatLabelVi': 'Điền đáp số ngắn',
+        'prompt': 'Tính tích phân I = ∫₀² (3x² + 2) dx.',
+        'shortAnswerCanonical': '12',
+        'acceptedAnswers': ['12', '12,0', '12.0'],
+        'unitHintVi': 'Chỉ điền số nguyên',
+        'hintVi': 'Nguyên hàm của 3x² + 2 là x³ + 2x, sau đó thay cận từ 0 đến 2.',
+        'explanationVi': 'I = (x³ + 2x)|₀² = (8 + 4) - 0 = 12.',
+    },
+    {
+        'questionId': 'mc_ios_vatly_mcq_07',
+        'subjectCode': 'VAT_LY',
+        'subjectLabelVi': 'Vật lí',
+        'gradeBand': 'Lớp 12',
+        'topicId': 'tu_truong',
+        'topicTitleVi': 'Từ trường & Cảm ứng điện từ',
+        'questionFormat': 'multiple_choice',
+        'formatLabelVi': 'Chọn 1 đáp án đúng',
+        'prompt': 'Đơn vị của cảm ứng từ B trong hệ SI là gì?',
+        'options': ['Tesla (T)', 'Weber (Wb)', 'Henry (H)', 'Volt (V)'],
+        'correctIndex': 0,
+        'hintVi': 'Weber là đơn vị của từ thông Φ, còn cảm ứng từ B có đơn vị mang tên nhà bác học Tesla.',
+        'explanationVi': 'Trong hệ SI, đơn vị cảm ứng từ B là Tesla (T), còn từ thông Φ là Weber (Wb).',
+    },
+    {
+        'questionId': 'mc_ios_nguvan_mcq_08',
+        'subjectCode': 'NGU_VAN',
+        'subjectLabelVi': 'Ngữ văn',
+        'gradeBand': 'Lớp 12',
+        'topicId': 'doc_hieu_van_ban',
+        'topicTitleVi': 'Đọc hiểu văn bản & Biện pháp tu từ',
+        'questionFormat': 'multiple_choice',
+        'formatLabelVi': 'Chọn 1 đáp án đúng',
+        'prompt': 'Biện pháp tu từ nào nổi bật nhất trong câu thơ: "Mặt trời xuống biển như hòn lửa"?',
+        'options': ['So sánh', 'Hoán dụ', 'Nói giảm nói tránh', 'Điệp cấu trúc'],
+        'correctIndex': 0,
+        'hintVi': 'Chú ý từ "như" đối chiếu hình ảnh mặt trời với hòn lửa.',
+        'explanationVi': 'Từ "như" tạo phép so sánh trực tiếp giữa mặt trời lúc hoàng hôn và hòn lửa.',
+    },
 ]
 
 # Sửa mệnh đề d của câu Oxyz cho chuẩn toán học 100% (A(2;-1;2) -> |2 - 2 - 4 + 6|/3 = 2/3)
@@ -358,15 +404,39 @@ class ChallengeRepository:
                     )
                 )
 
-        # Đánh dấu hoàn thành các lịch hẹn học nhóm đã nhận trong hôm nay
         sched_members = self.db.scalars(
             select(GroupStudyScheduleMember).where(
                 GroupStudyScheduleMember.user_id == user_id,
                 GroupStudyScheduleMember.decision == 'accepted',
             )
         ).all()
+        pot_payout_coins = 0
         for sm in sched_members:
             sm.last_completed_date = local_date
+            if sm.staked_coins > 0 and sm.reward_claimed_date != local_date:
+                pot_idemp = f'pact_payout:{sm.schedule_id}:{user_id}:{local_date}'
+                already_paid = self.db.scalar(
+                    select(WalletLedger).where(
+                        WalletLedger.user_id == user_id,
+                        WalletLedger.idempotency_key == pot_idemp,
+                    )
+                )
+                if already_paid is None:
+                    payout = sm.staked_coins + 10
+                    wallet.coins += payout
+                    pot_payout_coins += payout
+                    self.db.add(
+                        WalletLedger(
+                            user_id=user_id,
+                            currency='coins',
+                            delta=payout,
+                            reason='Hoàn kèo + thưởng đúng hẹn Hũ Kèo Nhóm',
+                            source_type='group_schedule_pot',
+                            source_id=sm.schedule_id,
+                            idempotency_key=pot_idemp,
+                        )
+                    )
+                sm.reward_claimed_date = local_date
 
         self.db.flush()
 
@@ -385,6 +455,7 @@ class ChallengeRepository:
             'localDate': local_date,
             'xpAwarded': xp_added,
             'coinsAwarded': coins_added,
+            'potPayoutCoins': pot_payout_coins,
             'totalCoins': wallet.coins,
             'updatedGroupIds': notified_group_ids,
             'notifyUserIds': sorted(set(peer_user_ids)),

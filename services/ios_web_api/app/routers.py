@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from fastapi import APIRouter, Depends, Header, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,8 @@ from app.schemas import (
     AlarmIosStatusBody,
     AlarmUpsertBody,
     ChallengeSubmitBody,
+    FocusShiftStartBody,
+    FocusShiftSubmitBody,
     GroupCreateBody,
     GroupInviteRespondBody,
     GroupJoinByCodeBody,
@@ -21,6 +23,8 @@ from app.schemas import (
     GroupScheduleCreateBody,
     HandoffRedeemRequest,
     LoginRequest,
+    MistakeBountyCreateBody,
+    MistakeBountyRescueBody,
     RefreshRequest,
     RegisterRequest,
 )
@@ -79,15 +83,13 @@ def build_api_router(
             raw_token = request.cookies.get(ACCESS_COOKIE_NAME) or ''
         return AuthService(db, cfg).authenticate_token(raw_token)
 
-    # --- Health & Dynamic PWA Manifest ---
-
     @router.get('/api/v1/health')
     def health() -> JSONResponse:
         return ok_envelope({'status': 'ok', 'service': 'mindclock-ios-web-api'})
 
     @router.get('/api/v1/pwa/manifest.webmanifest')
     def dynamic_pwa_manifest(ht: str = Query(default='', max_length=256)) -> JSONResponse:
-        """Manifest động nhúng mã chuyển phiên 1 lần để Thêm ra Màn hình chính không mất đăng nhập."""
+        # Manifest động giữ mã handoff 1 lần khi Thêm ra Màn hình chính iPhone
         start_url = f'/?handoff={ht.strip()}' if ht.strip() else '/'
         manifest = {
             'name': 'MindClock',
@@ -120,8 +122,6 @@ def build_api_router(
             media_type='application/manifest+json',
             headers={'Cache-Control': 'no-store'},
         )
-
-    # --- Auth & Safari -> Home Screen Handoff ---
 
     @router.post('/api/v1/auth/register')
     def register(body: RegisterRequest, db: Session = Depends(get_db)) -> JSONResponse:
@@ -192,8 +192,6 @@ def build_api_router(
             cfg=cfg,
         )
 
-    # --- Hub, Personal Alarms & iPhone Shortcut Sync ---
-
     @router.get('/api/v1/hub')
     def get_hub(
         user: User = Depends(get_current_user),
@@ -242,7 +240,26 @@ def build_api_router(
         data = await AlarmAndGroupService(db, cfg, hub).set_alarm_ios_status(user, alarm_id, body)
         return ok_envelope(data)
 
-    # --- Groups, Invites & Shared Study Schedules ---
+    @router.get('/api/v1/alarms/{alarm_id}/calendar.ics')
+    def download_alarm_ics(
+        alarm_id: str,
+        token: str = Query(default=''),
+        request: Request = None,
+        authorization: str | None = Header(default=None),
+        db: Session = Depends(get_db),
+    ) -> Response:
+        raw_tok = token.strip()
+        if not raw_tok and authorization and authorization.lower().startswith('bearer '):
+            raw_tok = authorization[7:].strip()
+        elif not raw_tok and request is not None and request.cookies.get(ACCESS_COOKIE_NAME):
+            raw_tok = request.cookies.get(ACCESS_COOKIE_NAME) or ''
+        user = AuthService(db, cfg).authenticate_token(raw_tok)
+        ics_body, filename = AlarmAndGroupService(db, cfg, hub).export_alarm_ics(user, alarm_id)
+        return Response(
+            content=ics_body,
+            media_type='text/calendar; charset=utf-8',
+            headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+        )
 
     @router.post('/api/v1/groups')
     async def create_group(
@@ -294,6 +311,31 @@ def build_api_router(
         )
         return ok_envelope(data)
 
+    @router.post('/api/v1/groups/{group_id}/bounties')
+    async def create_group_bounty(
+        group_id: str,
+        body: MistakeBountyCreateBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).create_mistake_bounty(
+            user, group_id, body
+        )
+        return ok_envelope(data, status_code=201)
+
+    @router.post('/api/v1/groups/{group_id}/bounties/{bounty_id}/rescue')
+    async def rescue_group_bounty(
+        group_id: str,
+        bounty_id: str,
+        body: MistakeBountyRescueBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await AlarmAndGroupService(db, cfg, hub).rescue_mistake_bounty(
+            user, group_id, bounty_id, body
+        )
+        return ok_envelope(data)
+
     @router.get('/api/v1/groups/wakeup-feed')
     def list_wakeup_feed(
         cursor: str | None = Query(default=None),
@@ -304,8 +346,6 @@ def build_api_router(
         return ok_envelope(
             AlarmAndGroupService(db, cfg, hub).list_wakeup_feed(user, cursor=cursor, limit=limit)
         )
-
-    # --- Wake-up Study Challenge (3 Formats + Offline Deck) ---
 
     @router.get('/api/v1/challenges/wake')
     def get_wake_challenge(
@@ -339,7 +379,36 @@ def build_api_router(
         )
         return ok_envelope(data)
 
-    # --- Realtime WebSocket (`/ws/realtime?token=...`) ---
+    @router.post('/api/v1/focus-shifts/start')
+    async def start_focus_shift(
+        body: FocusShiftStartBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = await ChallengeService(db, cfg, hub).start_focus_shift(user, body)
+        return ok_envelope(data, status_code=201)
+
+    @router.post('/api/v1/focus-shifts/{shift_id}/open-checkout')
+    def open_focus_shift_checkout(
+        shift_id: str,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        data = ChallengeService(db, cfg, hub).open_focus_shift_checkout(user, shift_id)
+        return ok_envelope(data)
+
+    @router.post('/api/v1/focus-shifts/{shift_id}/submit')
+    async def submit_focus_shift_checkout(
+        shift_id: str,
+        body: FocusShiftSubmitBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+        idempotency_key: str | None = Header(default=None, alias='Idempotency-Key'),
+    ) -> JSONResponse:
+        data = await ChallengeService(db, cfg, hub).submit_focus_shift_checkout(
+            user, shift_id, body, idempotency_key=idempotency_key
+        )
+        return ok_envelope(data)
 
     @router.websocket('/ws/realtime')
     async def realtime_ws(

@@ -83,6 +83,7 @@ class GroupScheduleCreateBody(BaseModel):
     weekdays: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6, 7])
     subject_code: str = Field(default='TOAN', alias='subjectCode', max_length=32)
     label: str = Field(default='Hẹn học nhóm', max_length=100)
+    stake_coins: int = Field(default=20, alias='stakeCoins', ge=0, le=100)
 
     model_config = {'populate_by_name': True}
 
@@ -110,5 +111,46 @@ class ChallengeSubmitBody(BaseModel):
     chosen_option_index: int | None = Field(default=None, alias='chosenOptionIndex')
     true_false_choices: list[bool] | None = Field(default=None, alias='trueFalseChoices')
     short_answer_text: str | None = Field(default=None, alias='shortAnswerText', max_length=32)
+
+    model_config = {'populate_by_name': True}
+
+
+class FocusShiftStartBody(BaseModel):
+    subject_code: str = Field(alias='subjectCode', min_length=2, max_length=32)
+    topic_id: str = Field(alias='topicId', min_length=2, max_length=64)
+    topic_label_vi: str = Field(default='', alias='topicLabelVi', max_length=120)
+    planned_minutes: int = Field(default=25, alias='plannedMinutes', ge=5, le=120)
+
+    model_config = {'populate_by_name': True}
+
+
+class FocusShiftAnswerItem(BaseModel):
+    question_id: str = Field(alias='questionId', min_length=1, max_length=96)
+    chosen_option_index: int | None = Field(default=None, alias='chosenOptionIndex')
+    true_false_choices: list[bool] | None = Field(default=None, alias='trueFalseChoices')
+    short_answer_text: str | None = Field(default=None, alias='shortAnswerText', max_length=32)
+
+    model_config = {'populate_by_name': True}
+
+
+class FocusShiftSubmitBody(BaseModel):
+    answers: list[FocusShiftAnswerItem] = Field(default_factory=list, max_length=5)
+    elapsed_seconds: int = Field(default=0, alias='elapsedSeconds', ge=0, le=600)
+
+    model_config = {'populate_by_name': True}
+
+
+class MistakeBountyCreateBody(BaseModel):
+    question_id: str = Field(alias='questionId', min_length=1, max_length=96)
+    note_vi: str = Field(default='', alias='noteVi', max_length=200)
+
+    model_config = {'populate_by_name': True}
+
+
+class MistakeBountyRescueBody(BaseModel):
+    chosen_option_index: int | None = Field(default=None, alias='chosenOptionIndex')
+    true_false_choices: list[bool] | None = Field(default=None, alias='trueFalseChoices')
+    short_answer_text: str | None = Field(default=None, alias='shortAnswerText', max_length=32)
+    explanation_vi: str = Field(alias='explanationVi', min_length=8, max_length=300)
 
     model_config = {'populate_by_name': True}

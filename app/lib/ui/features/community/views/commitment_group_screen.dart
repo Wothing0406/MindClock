@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../domain/models/alarm_config.dart';
+import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/commitment_group_models.dart';
 import '../../../../domain/models/community_models.dart';
 import '../../../../domain/services/alarm_scheduler_service.dart';
@@ -11,6 +12,7 @@ import '../../../../domain/services/community_repository.dart';
 import '../../../../domain/services/diagnostic_question_bank.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mam_pet_view.dart';
+import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
@@ -66,6 +68,7 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
   int _agreedHour = 20;
   int _agreedMinute = 0;
   String _agreedSubjectCode = 'TOAN';
+  int _stakePotCoins = 20;
   AlarmSyncStatus? _groupAlarmSyncStatus;
   String? _groupAlarmStatusNoteVi;
 
@@ -445,6 +448,8 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
                       _buildGroupHeroCard(mc, group),
                       SizedBox(height: mc.space16),
                       _buildGroupStudyScheduleAndRaceCard(mc, group),
+                      SizedBox(height: mc.space16),
+                      _buildMistakeBountyBoardCard(mc, group),
                       SizedBox(height: mc.space16),
                       _buildGroupStreakRulesCard(mc, group),
                       SizedBox(height: mc.space16),
@@ -931,6 +936,213 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
     }
   }
 
+  Future<void> _createAndScheduleGroupPact(CommitmentGroupDetail group) async {
+    if (_saving || _schedulingAlarm) return;
+    final String timeStr = _formatHhMm(_agreedHour, _agreedMinute);
+    final int stake = _stakePotCoins;
+    if (stake > 0 &&
+        widget.workspaceViewModel != null &&
+        widget.workspaceViewModel!.cafeEconomy.cafeCoins < stake) {
+      setState(() {
+        _feedback =
+            'Ví hiện chưa đủ $stake Xu để mở Hũ Kèo. Bạn có thể chọn "Không cược Xu".';
+      });
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _feedback = null;
+    });
+    try {
+      await widget.repository.createGroupSchedule(
+        group.groupId,
+        localTime: timeStr,
+        subjectCode: _agreedSubjectCode,
+        label: 'Hẹn học nhóm ${group.name}',
+        stakeCoins: stake,
+      );
+      if (stake > 0 && widget.workspaceViewModel != null) {
+        await widget.workspaceViewModel!.spendCafeCoins(
+          cost: stake,
+          reasonVi: 'Góp Hũ Kèo $stake Xu hẹn học nhóm ${group.name}',
+          category: 'group_pot_stake',
+        );
+      }
+      await _scheduleAgreedGroupAlarm(group);
+      await _load();
+      if (!mounted) return;
+      setState(() {
+        _feedback = stake > 0
+            ? 'Đã mở kèo lúc $timeStr và góp $stake Xu vào Hũ Kèo nhóm!'
+            : 'Đã gửi lịch hẹn học nhóm lúc $timeStr.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _feedback = e.toString().contains('Xu')
+            ? 'Chưa đủ 20 Xu để mở Hũ Kèo. Bạn có thể chọn "Không cược Xu".'
+            : 'Chưa tạo được kèo hẹn nhóm. Hãy thử lại.';
+      });
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _acceptGroupPactSchedule(
+    CommitmentGroupDetail group,
+    CommitmentGroupScheduleItem sched,
+  ) async {
+    if (_saving) return;
+    final bool needsStake = sched.stakeCoins > 0 && sched.myStakedCoins == 0;
+    if (needsStake &&
+        widget.workspaceViewModel != null &&
+        widget.workspaceViewModel!.cafeEconomy.cafeCoins < sched.stakeCoins) {
+      setState(() {
+        _feedback = 'Cần ${sched.stakeCoins} Xu để góp vào Hũ Kèo nhóm.';
+      });
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _feedback = null;
+    });
+    try {
+      await widget.repository.acceptGroupSchedule(
+        sched.scheduleId,
+        joinPot: true,
+      );
+      if (needsStake && widget.workspaceViewModel != null) {
+        await widget.workspaceViewModel!.spendCafeCoins(
+          cost: sched.stakeCoins,
+          reasonVi: 'Nhận kèo & góp ${sched.stakeCoins} Xu nhóm ${group.name}',
+          category: 'group_pot_stake',
+        );
+      }
+      final List<String> parts = sched.localTime.split(':');
+      if (parts.length == 2) {
+        _agreedHour = int.tryParse(parts[0]) ?? _agreedHour;
+        _agreedMinute = int.tryParse(parts[1]) ?? _agreedMinute;
+      }
+      _agreedSubjectCode = sched.subjectCode;
+      await _scheduleAgreedGroupAlarm(group);
+      await _load();
+      if (!mounted) return;
+      setState(() {
+        _feedback = needsStake
+            ? 'Đã nhận kèo lúc ${sched.localTime} và góp ${sched.stakeCoins} Xu vào Hũ Kèo!'
+            : 'Đã nhận kèo hẹn học lúc ${sched.localTime}.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _feedback = 'Chưa đủ Xu hoặc thao tác chưa hoàn tất. Hãy thử lại.';
+      });
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _openPostBountyDialog(CommitmentGroupDetail group) async {
+    final List<DiagnosticQuestion> candidates = DiagnosticQuestionBank.catalog
+        .where(
+          (DiagnosticQuestion q) =>
+              q.questionFormat == 'mcq' && q.options.length >= 4,
+        )
+        .take(4)
+        .toList(growable: false);
+    if (candidates.isEmpty) return;
+    String chosenQid = candidates.first.id;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        final MindClockTheme mc = context.mc;
+        return StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setLocal) => AlertDialog(
+            backgroundColor: mc.surface,
+            title: Text('Đăng câu nhờ cứu bồ', style: mc.sectionTitleStyle),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Chọn câu bạn đang vướng để nhờ đồng đội giải thích. Người giải đúng đầu tiên nhận +15 Xu.',
+                    style: mc.captionStyle,
+                  ),
+                  SizedBox(height: mc.space12),
+                  for (int i = 0; i < candidates.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: ChoiceChip(
+                        key: ValueKey<String>('group-pick-bounty-q-$i'),
+                        label: Text(
+                          '${DiagnosticQuestionBank.subjectLabelOf(candidates[i].subjectCode)}: ${candidates[i].prompt}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        selected: chosenQid == candidates[i].id,
+                        onSelected: (_) =>
+                            setLocal(() => chosenQid = candidates[i].id),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Hủy'),
+              ),
+              FilledButton(
+                key: const ValueKey<String>('group-post-bounty-submit'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Đăng lên nhóm'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (confirmed == true && mounted) {
+      await _act(
+        () => widget.repository.createGroupBounty(
+          group.groupId,
+          questionId: chosenQid,
+        ),
+        'Đã đăng câu hỏi lên Bảng Cứu Bồ của nhóm.',
+      );
+    }
+  }
+
+  Future<void> _openRescueBountyDialog(
+    CommitmentGroupDetail group,
+    CommitmentMistakeBountyItem bounty,
+  ) async {
+    final bool? rescued = await showDialog<bool>(
+      context: context,
+      builder: (_) => _RescueBountyDialog(
+        repository: widget.repository,
+        groupId: group.groupId,
+        bounty: bounty,
+      ),
+    );
+    if (rescued == true && mounted) {
+      if (widget.workspaceViewModel != null) {
+        await widget.workspaceViewModel!.recordPactOutcome(
+          mode: CafePactMode.deep60,
+          rewardCoins: bounty.rewardCoins,
+          reasonVi: 'Cứu bồ câu hỏi cho ${bounty.authorAlias}',
+          nextEmotion: CafeCharacterEmotion.proud,
+        );
+      }
+      await _load();
+      if (!mounted) return;
+      setState(() {
+        _feedback =
+            'Cứu bồ thành công! Bạn nhận +${bounty.rewardCoins} Xu và lời giải đã gửi tới ${bounty.authorAlias}.';
+      });
+    }
+  }
   Future<void> _pickCustomGroupTime() async {
     final TimeOfDay? picked = await showTimePicker(
       context: context,
@@ -1033,13 +1245,143 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
             ],
           ),
           SizedBox(height: mc.space12),
-          MindClockButton(
-            key: const ValueKey<String>('group-schedule-alarm-btn'),
-            label: _schedulingAlarm ? 'Đang đặt chuông...' : 'Bật chuông nhóm',
-            icon: MindClockIconKind.bell,
-            onPressed:
-                _schedulingAlarm ? null : () => _scheduleAgreedGroupAlarm(group),
+          Text(
+            'Hũ Kèo giữ kỷ luật nhóm:',
+            style: mc.bodyStrongStyle.copyWith(fontSize: 14),
           ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: <Widget>[
+              ChoiceChip(
+                key: const ValueKey<String>('group-pot-stake-20'),
+                selected: _stakePotCoins == 20,
+                selectedColor: mc.sunriseSoft,
+                label: Text(
+                  'Góp Hũ Kèo 20 Xu',
+                  style: mc.chipLabelStyle.copyWith(fontSize: 13),
+                ),
+                onSelected: (_) => setState(() => _stakePotCoins = 20),
+              ),
+              ChoiceChip(
+                key: const ValueKey<String>('group-pot-stake-0'),
+                selected: _stakePotCoins == 0,
+                selectedColor: mc.primarySoft,
+                label: Text(
+                  'Không cược Xu',
+                  style: mc.chipLabelStyle.copyWith(fontSize: 13),
+                ),
+                onSelected: (_) => setState(() => _stakePotCoins = 0),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _stakePotCoins > 0
+                ? 'Dậy đúng hẹn & hoàn thành thử thách hôm đó sẽ nhận lại 20 Xu + thưởng 10 Xu.'
+                : 'Chỉ đặt lịch hẹn chuông chung, không góp Xu vào hũ.',
+            style: mc.captionStyle.copyWith(color: mc.inkMuted),
+          ),
+          SizedBox(height: mc.space12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              MindClockButton(
+                key: const ValueKey<String>('group-create-pot-schedule-btn'),
+                label: _stakePotCoins > 0
+                    ? 'Tạo kèo & Góp 20 Xu'
+                    : 'Gửi kèo hẹn nhóm',
+                icon: MindClockIconKind.sunrise,
+                expand: false,
+                onPressed: (_saving || _schedulingAlarm)
+                    ? null
+                    : () => _createAndScheduleGroupPact(group),
+              ),
+              MindClockButton(
+                key: const ValueKey<String>('group-schedule-alarm-btn'),
+                label:
+                    _schedulingAlarm ? 'Đang đặt chuông...' : 'Bật chuông nhóm',
+                icon: MindClockIconKind.bell,
+                variant: MindClockButtonVariant.secondary,
+                expand: false,
+                onPressed: _schedulingAlarm
+                    ? null
+                    : () => _scheduleAgreedGroupAlarm(group),
+              ),
+            ],
+          ),
+          if (group.schedules.isNotEmpty) ...<Widget>[
+            SizedBox(height: mc.space12),
+            for (final CommitmentGroupScheduleItem s in group.schedules)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  key: ValueKey<String>('group-schedule-item-${s.scheduleId}'),
+                  width: double.infinity,
+                  padding: EdgeInsets.all(mc.space12),
+                  decoration: BoxDecoration(
+                    color: mc.sunriseSoft,
+                    borderRadius: BorderRadius.circular(mc.radiusControl),
+                    border: Border.all(color: mc.sunrise),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: <Widget>[
+                          Text(
+                            '${s.localTime} · Môn ${DiagnosticQuestionBank.subjectLabelOf(s.subjectCode)}',
+                            style: mc.bodyStrongStyle.copyWith(color: mc.ink),
+                          ),
+                          if (s.stakeCoins > 0)
+                            Text(
+                              'Hũ Kèo: ${s.potTotalCoins} Xu',
+                              key: ValueKey<String>(
+                                'group-pot-total-${s.scheduleId}',
+                              ),
+                              style: mc.captionStyle.copyWith(
+                                color: mc.ink,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      if (s.myDecision == 'accepted' &&
+                          (s.stakeCoins == 0 || s.myStakedCoins > 0))
+                        Text(
+                          s.myStakedCoins > 0
+                              ? 'Đã nhận kèo · Đã góp ${s.myStakedCoins} Xu vào hũ'
+                              : 'Đã nhận kèo hẹn giờ',
+                          style: mc.captionStyle.copyWith(
+                            color: mc.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        )
+                      else
+                        MindClockButton(
+                          key: ValueKey<String>(
+                            'group-accept-pot-btn-${s.scheduleId}',
+                          ),
+                          label: s.stakeCoins > 0
+                              ? 'Nhận kèo · Góp ${s.stakeCoins} Xu'
+                              : 'Nhận kèo hẹn học',
+                          icon: MindClockIconKind.check,
+                          expand: false,
+                          onPressed: _saving
+                              ? null
+                              : () => _acceptGroupPactSchedule(group, s),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
           if (_groupAlarmStatusNoteVi != null) ...<Widget>[
             SizedBox(height: mc.space8),
             Container(
@@ -1165,6 +1507,135 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
     );
   }
 
+  Widget _buildMistakeBountyBoardCard(
+    MindClockTheme mc,
+    CommitmentGroupDetail group,
+  ) {
+    return Container(
+      key: const ValueKey<String>('group-bounty-board-card'),
+      padding: EdgeInsets.all(mc.space16),
+      decoration: BoxDecoration(
+        color: mc.surface,
+        borderRadius: BorderRadius.circular(mc.radiusPaper),
+        border: Border.all(color: mc.outline, width: 1.3),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                'Bảng Cứu Bồ Lỗi Sai',
+                style: mc.sectionTitleStyle.copyWith(color: mc.ink),
+              ),
+              MindClockButton(
+                key: const ValueKey<String>('group-post-bounty-btn'),
+                label: 'Đăng câu nhờ cứu',
+                icon: MindClockIconKind.plus,
+                variant: MindClockButtonVariant.secondary,
+                expand: false,
+                onPressed: _saving ? null : () => _openPostBountyDialog(group),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Giải đúng và ghi lời giải ngắn cho câu bạn cùng nhóm đang vướng để nhận +15 Xu.',
+            style: mc.captionStyle.copyWith(color: mc.inkMuted),
+          ),
+          SizedBox(height: mc.space12),
+          if (group.bounties.isEmpty)
+            Text(
+              'Chưa có câu hỏi nào đang chờ cứu bồ trong nhóm.',
+              key: const ValueKey<String>('group-bounty-empty-note'),
+              style: mc.captionStyle.copyWith(color: mc.inkMuted),
+            )
+          else
+            for (final CommitmentMistakeBountyItem b in group.bounties)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Container(
+                  key: ValueKey<String>('group-bounty-item-${b.bountyId}'),
+                  width: double.infinity,
+                  padding: EdgeInsets.all(mc.space12),
+                  decoration: BoxDecoration(
+                    color: b.status == 'rescued' ? mc.primarySoft : mc.paper,
+                    borderRadius: BorderRadius.circular(mc.radiusControl),
+                    border: Border.all(
+                      color: b.status == 'rescued' ? mc.primary : mc.outline,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: <Widget>[
+                          Text(
+                            '${b.authorAlias} · ${DiagnosticQuestionBank.subjectLabelOf(b.subjectCode)}',
+                            style: mc.bodyStrongStyle.copyWith(color: mc.ink),
+                          ),
+                          Text(
+                            '+${b.rewardCoins} Xu',
+                            style: mc.captionStyle.copyWith(
+                              color: mc.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      MathFormulaText(
+                        b.promptExcerpt,
+                        style: mc.bodyStyle.copyWith(color: mc.ink),
+                      ),
+                      const SizedBox(height: 8),
+                      if (b.status == 'rescued')
+                        Text(
+                          'Đã được ${b.rescuerAlias ?? 'đồng đội'} cứu: ${b.rescuerNoteVi ?? ''}',
+                          key: ValueKey<String>(
+                            'group-bounty-rescued-${b.bountyId}',
+                          ),
+                          style: mc.captionStyle.copyWith(
+                            color: mc.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        )
+                      else if (b.isMine)
+                        Text(
+                          'Đang chờ bạn cùng nhóm giải giúp',
+                          key: ValueKey<String>(
+                            'group-bounty-mine-pending-${b.bountyId}',
+                          ),
+                          style: mc.captionStyle.copyWith(color: mc.inkMuted),
+                        )
+                      else
+                        MindClockButton(
+                          key: ValueKey<String>(
+                            'group-rescue-bounty-btn-${b.bountyId}',
+                          ),
+                          label: 'Cứu bồ (+${b.rewardCoins} Xu)',
+                          icon: MindClockIconKind.check,
+                          expand: false,
+                          onPressed: _saving
+                              ? null
+                              : () => _openRescueBountyDialog(group, b),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildGroupStreakRulesCard(
     MindClockTheme mc,
     CommitmentGroupDetail group,
@@ -1201,6 +1672,139 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RescueBountyDialog extends StatefulWidget {
+  const _RescueBountyDialog({
+    required this.repository,
+    required this.groupId,
+    required this.bounty,
+  });
+
+  final CommunityRepository repository;
+  final String groupId;
+  final CommitmentMistakeBountyItem bounty;
+
+  @override
+  State<_RescueBountyDialog> createState() => _RescueBountyDialogState();
+}
+
+class _RescueBountyDialogState extends State<_RescueBountyDialog> {
+  final TextEditingController _noteCtrl = TextEditingController();
+  int? _chosenIdx;
+  bool _submitting = false;
+  String? _dialogError;
+
+  @override
+  void dispose() {
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_submitting || _chosenIdx == null || _noteCtrl.text.trim().length < 8) {
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _dialogError = null;
+    });
+    try {
+      final Map<String, dynamic> res =
+          await widget.repository.rescueGroupBounty(
+        widget.groupId,
+        widget.bounty.bountyId,
+        answerPayload: _chosenIdx!,
+        explanationVi: _noteCtrl.text.trim(),
+      );
+      if (!mounted) return;
+      if (res['rescued'] == true) {
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() {
+          _submitting = false;
+          _dialogError = 'Đáp án chưa chính xác. Hãy kiểm tra lại bước tính!';
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _dialogError = 'Chưa gửi được lời giải. Hãy thử lại.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    final CommitmentMistakeBountyItem bounty = widget.bounty;
+    return AlertDialog(
+      backgroundColor: mc.surface,
+      title: Text(
+        'Cứu bồ cho ${bounty.authorAlias} (+${bounty.rewardCoins} Xu)',
+        style: mc.sectionTitleStyle,
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            MathFormulaText(bounty.promptExcerpt, style: mc.bodyStyle),
+            SizedBox(height: mc.space12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: List<Widget>.generate(
+                bounty.options.length,
+                (int i) => ChoiceChip(
+                  key: ValueKey<String>('group-rescue-opt-$i'),
+                  label: MathFormulaText(
+                    '${i < 4 ? const <String>['A', 'B', 'C', 'D'][i] : '${i + 1}'}. ${bounty.options[i]}',
+                  ),
+                  selected: _chosenIdx == i,
+                  onSelected: (_) => setState(() => _chosenIdx = i),
+                ),
+              ),
+            ),
+            SizedBox(height: mc.space12),
+            TextField(
+              key: const ValueKey<String>('group-rescue-note-input'),
+              controller: _noteCtrl,
+              onChanged: (_) => setState(() => _dialogError = null),
+              maxLines: 2,
+              maxLength: 200,
+              decoration: const InputDecoration(
+                labelText: 'Giải thích ngắn giúp bạn hiểu bài',
+              ),
+            ),
+            if (_dialogError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  _dialogError!,
+                  style: mc.captionStyle.copyWith(color: mc.error),
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Đóng'),
+        ),
+        FilledButton(
+          key: const ValueKey<String>('group-rescue-submit-btn'),
+          onPressed:
+              (_submitting || _chosenIdx == null || _noteCtrl.text.trim().length < 8)
+                  ? null
+                  : _submit,
+          child: const Text('Gửi lời giải'),
+        ),
+      ],
     );
   }
 }

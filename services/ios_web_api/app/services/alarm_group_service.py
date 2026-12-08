@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -13,6 +13,7 @@ from app.db import (
     CommitmentGroup,
     CommitmentGroupInvite,
     CommitmentGroupMember,
+    GroupMistakeBounty,
     GroupStudySchedule,
     GroupStudyScheduleMember,
     IosAlarmSyncState,
@@ -22,6 +23,7 @@ from app.envelope import AppError
 from app.realtime import RealtimeHub
 from app.repositories.alarm_group_repository import AlarmAndGroupRepository
 from app.repositories.auth_repository import AuthRepository
+from app.repositories.challenge_repository import ChallengeRepository
 from app.schemas import (
     AlarmIosStatusBody,
     AlarmUpsertBody,
@@ -30,8 +32,21 @@ from app.schemas import (
     GroupJoinByCodeBody,
     GroupScheduleAcceptBody,
     GroupScheduleCreateBody,
+    MistakeBountyCreateBody,
+    MistakeBountyRescueBody,
 )
-from app.security import build_ios_shortcut_url, subject_label_vi
+from app.security import (
+    SUBJECT_TOPICS_CATALOG,
+    build_ics_calendar_alarm,
+    build_ios_shortcut_url,
+    clean_student_text,
+    subject_label_vi,
+)
+from app.services.challenge_service import (
+    ChallengeService,
+    grade_question_submission,
+    strip_public_question,
+)
 
 
 def _hhmm_to_minutes(hhmm: str) -> int:
@@ -69,38 +84,58 @@ class AlarmAndGroupService:
         self.hub = hub
         self.repo = AlarmAndGroupRepository(db)
         self.auth_repo = AuthRepository(db)
+        self.challenge_repo = ChallengeRepository(db)
+
+    def _resolve_tz(self, tz_name: str = 'Asia/Ho_Chi_Minh') -> ZoneInfo:
+        try:
+            return ZoneInfo(tz_name or 'Asia/Ho_Chi_Minh')
+        except ZoneInfoNotFoundError:
+            return ZoneInfo('Asia/Ho_Chi_Minh')
 
     def today_local_date(self, tz_name: str = 'Asia/Ho_Chi_Minh') -> str:
-        try:
-            tz = ZoneInfo(tz_name or 'Asia/Ho_Chi_Minh')
-        except ZoneInfoNotFoundError:
-            tz = ZoneInfo('Asia/Ho_Chi_Minh')
+        tz = self._resolve_tz(tz_name)
         return datetime.now(timezone.utc).astimezone(tz).date().isoformat()
 
+    def today_start_utc(self, tz_name: str = 'Asia/Ho_Chi_Minh') -> datetime:
+        tz = self._resolve_tz(tz_name)
+        local_today = datetime.now(timezone.utc).astimezone(tz).date()
+        return datetime.combine(local_today, time.min, tzinfo=tz).astimezone(timezone.utc)
+
+    def _alarm_callback_url(self, alarm_id: str) -> str:
+        base_pub = self.cfg.ios_web_public_url.rstrip('/')
+        return f'{base_pub}/?shortcutConfirmed=1&alarmId={alarm_id}'
+
     def build_shortcut_config(self, user: User) -> dict[str, Any]:
+        base_pub = self.cfg.ios_web_public_url.rstrip('/')
+        test_cb = f'{base_pub}/?shortcutConfirmed=1&alarmId=test_ping'
         test_url, _ = build_ios_shortcut_url(
             shortcut_name=self.cfg.ios_shortcut_name,
             local_time='06:00',
-            label='Chạy thử MindClock',
+            label='Kiểm tra chuông MindClock',
             user_id=user.id,
+            callback_url=test_cb,
         )
-        base_pub = self.cfg.ios_web_public_url.rstrip('/')
         return {
             'shortcutName': self.cfg.ios_shortcut_name,
             'icloudInstallUrl': self.cfg.ios_shortcut_icloud_url.strip(),
             'hasIcloudLink': bool(self.cfg.ios_shortcut_icloud_url.strip()),
+            'createShortcutUrl': 'shortcuts://create-shortcut',
             'testShortcutUrl': test_url,
             'automationWakeUrl': f'{base_pub}/?action=start-challenge&alarmId=morning_default',
+            'autoRecipeStepsVi': [
+                f'Bấm "Mở tạo Phím tắt" → đặt tên đúng là {self.cfg.ios_shortcut_name}.',
+                'Thêm "Tách văn bản" (tách Đầu vào phím tắt theo dấu |).',
+                'Thêm "Tạo báo thức" (Giờ = Mục 1, Nhãn = Mục 2) rồi thêm "Mở URL" (Mục 4) để tự báo đã đồng bộ.',
+            ],
         }
 
     def get_full_hub(self, user: User) -> dict[str, Any]:
         local_date = self.today_local_date(user.time_zone)
+        day_start = self.today_start_utc(user.time_zone)
 
-        # 1. Báo thức cá nhân (1 query OUTER JOIN)
         alarm_rows = self.repo.list_user_alarms_with_ios_state(user.id)
         alarms_wire = [self._serialize_alarm(user, alarm, state) for alarm, state in alarm_rows]
 
-        # 2. Nhóm học tập & thành viên & trạng thái thức dậy hôm nay (Zero N+1)
         groups = self.repo.list_active_groups_for_user(user.id)
         group_ids = [g.id for g in groups]
         members_by_group = self.repo.batch_load_group_members(group_ids)
@@ -111,6 +146,7 @@ class AlarmAndGroupService:
             group_ids, all_member_ids, local_date
         )
         schedules_by_group, sched_members_by_id = self.repo.batch_load_group_schedules(group_ids)
+        bounties_by_group = self.repo.batch_load_group_bounties(group_ids)
 
         groups_wire: list[dict[str, Any]] = []
         incoming_schedule_pacts: list[dict[str, Any]] = []
@@ -140,32 +176,40 @@ class AlarmAndGroupService:
                 my_decision = 'pending'
                 my_ios_status = 'not_installed'
                 my_linked_alarm_id: str | None = None
+                my_staked_coins = 0
+                staked_member_count = 0
                 participants_wire = []
                 for sm, s_user in sm_rows:
                     done_today = sm.last_completed_date == local_date or (s_user.id in awake_today_ids)
+                    if sm.staked_coins > 0:
+                        staked_member_count += 1
                     if s_user.id == user.id:
                         my_decision = sm.decision
                         my_ios_status = sm.ios_sync_status
                         my_linked_alarm_id = sm.linked_alarm_id
+                        my_staked_coins = sm.staked_coins
                     participants_wire.append(
                         {
                             'userId': s_user.id,
                             'alias': s_user.alias,
                             'decision': sm.decision,
+                            'stakedCoins': sm.staked_coins,
                             'completedToday': done_today,
                             'statusLabelVi': (
                                 'Đã dậy & hoàn thành'
                                 if done_today
-                                else ('Đã nhận kèo' if sm.decision == 'accepted' else 'Chờ nhận kèo')
+                                else ('Đã góp kèo' if sm.decision == 'accepted' else 'Chờ nhận kèo')
                             ),
                         }
                     )
 
+                cb_url = self._alarm_callback_url(my_linked_alarm_id or sched.id)
                 sc_url, _ = build_ios_shortcut_url(
                     shortcut_name=self.cfg.ios_shortcut_name,
                     local_time=sched.local_time,
                     label=f'{grp.name} · {subject_label_vi(sched.subject_code)}',
                     user_id=user.id,
+                    callback_url=cb_url,
                 )
                 item_wire = {
                     'scheduleId': sched.id,
@@ -178,6 +222,10 @@ class AlarmAndGroupService:
                     'subjectCode': sched.subject_code,
                     'subjectLabelVi': subject_label_vi(sched.subject_code),
                     'label': sched.label,
+                    'stakeCoins': sched.stake_coins,
+                    'potTotalCoins': sched.pot_total_coins,
+                    'stakedMemberCount': staked_member_count,
+                    'myStakedCoins': my_staked_coins,
                     'myDecision': my_decision,
                     'myLinkedAlarmId': my_linked_alarm_id,
                     'iosSyncStatus': my_ios_status,
@@ -188,6 +236,11 @@ class AlarmAndGroupService:
                 grp_schedules_wire.append(item_wire)
                 if my_decision == 'pending' and creator.id != user.id:
                     incoming_schedule_pacts.append(item_wire)
+
+            grp_bounties_wire = [
+                self._serialize_bounty(b, author, rescuer, viewer_id=user.id)
+                for b, author, rescuer in bounties_by_group.get(grp.id, [])
+            ]
 
             groups_wire.append(
                 {
@@ -200,10 +253,10 @@ class AlarmAndGroupService:
                     'allAwakeToday': len(members_wire) > 0 and awake_count == len(members_wire),
                     'members': members_wire,
                     'schedules': grp_schedules_wire,
+                    'bounties': grp_bounties_wire,
                 }
             )
 
-        # 3. Lời mời vào nhóm từ bạn bè Android / iOS
         invites_raw = self.repo.list_incoming_group_invites(user.id)
         invites_wire = [
             {
@@ -217,14 +270,47 @@ class AlarmAndGroupService:
             for inv, grp, inviter in invites_raw
         ]
 
+        active_shift = self.repo.get_active_focus_shift(user.id)
+        shift_svc = ChallengeService(self.db, self.cfg, self.hub)
+
         return {
             'localDate': local_date,
+            'walletCoins': self.repo.get_wallet_coins(user.id),
+            'todayFocusMinutes': self.repo.get_today_focus_minutes(user.id, day_start),
+            'topicCatalog': SUBJECT_TOPICS_CATALOG,
+            'activeFocusShift': (
+                shift_svc.serialize_focus_shift(active_shift) if active_shift else None
+            ),
             'shortcutConfig': self.build_shortcut_config(user),
             'alarms': alarms_wire,
             'groups': groups_wire,
             'incomingGroupInvites': invites_wire,
             'incomingStudyPacts': incoming_schedule_pacts,
         }
+
+    def export_alarm_ics(self, user: User, alarm_id: str) -> tuple[str, str]:
+        alarm = self.repo.get_alarm(alarm_id)
+        if alarm is None or alarm.user_id != user.id:
+            raise AppError(404, 'ALARM_NOT_FOUND', 'Không tìm thấy báo thức để tải lịch.')
+        ios_st = self.db.scalar(
+            select(IosAlarmSyncState).where(
+                IosAlarmSyncState.user_id == user.id,
+                IosAlarmSyncState.alarm_id == alarm.id,
+            )
+        )
+        label = _extract_label_from_payload(
+            ios_st.last_shortcut_payload if ios_st else '',
+            'Báo thức học MindClock',
+        )
+        wake_url = f"{self.cfg.ios_web_public_url.rstrip('/')}/?action=start-challenge&alarmId={alarm.id}"
+        ics_body = build_ics_calendar_alarm(
+            alarm_id=alarm.id,
+            local_time=alarm.local_time,
+            label=label,
+            wake_url=wake_url,
+            local_date_ymd=self.today_local_date(alarm.time_zone),
+        )
+        return ics_body, f'mindclock-{alarm.local_time.replace(":", "")}.ics'
 
     async def create_alarm(
         self,
@@ -262,6 +348,7 @@ class AlarmAndGroupService:
             local_time=alarm.local_time,
             label=label,
             user_id=user.id,
+            callback_url=self._alarm_callback_url(alarm.id),
         )
         ios_state = self.repo.upsert_ios_sync_state(
             user_id=user.id,
@@ -302,6 +389,7 @@ class AlarmAndGroupService:
             local_time=alarm.local_time,
             label=label,
             user_id=user.id,
+            callback_url=self._alarm_callback_url(alarm.id),
         )
         existing_state = self.db.scalar(
             select(IosAlarmSyncState).where(
@@ -339,6 +427,8 @@ class AlarmAndGroupService:
     async def set_alarm_ios_status(
         self, user: User, alarm_id: str, body: AlarmIosStatusBody
     ) -> dict[str, Any]:
+        if alarm_id == 'test_ping':
+            return {'alarmId': 'test_ping', 'iosSyncStatus': body.status}
         alarm = self.repo.get_alarm(alarm_id)
         if alarm is None or alarm.user_id != user.id:
             raise AppError(404, 'ALARM_NOT_FOUND', 'Không tìm thấy báo thức.')
@@ -348,7 +438,6 @@ class AlarmAndGroupService:
             shortcut_name=self.cfg.ios_shortcut_name,
             sync_status=body.status,
         )
-        # Đồng bộ luôn trạng thái các kèo học nhóm nối với chuông này
         linked_rows = self.db.scalars(
             select(GroupStudyScheduleMember).where(
                 GroupStudyScheduleMember.user_id == user.id,
@@ -378,7 +467,6 @@ class AlarmAndGroupService:
         if grp is None:
             raise AppError(404, 'GROUP_NOT_FOUND', 'Mã nhóm chưa đúng hoặc nhóm không còn hoạt động.')
 
-        # Thêm thành viên mới vào danh sách chờ nhận các kèo hẹn giờ đang mở của nhóm
         active_scheds = self.db.scalars(
             select(GroupStudySchedule).where(
                 GroupStudySchedule.group_id == grp.id,
@@ -406,7 +494,7 @@ class AlarmAndGroupService:
         await self.hub.publish_to_users(
             peer_ids,
             'group_member_joined',
-            {'groupId': grp.id, 'alias': user.alias},
+            {'groupId': grp.id, 'groupName': grp.name, 'alias': user.alias},
         )
         return {'groupId': grp.id, 'groupCode': grp.group_code, 'name': grp.name}
 
@@ -442,6 +530,7 @@ class AlarmAndGroupService:
             raise AppError(404, 'GROUP_NOT_FOUND', 'Không tìm thấy nhóm.')
 
         weekdays = sorted({int(d) for d in body.weekdays if 1 <= int(d) <= 7}) or [1, 2, 3, 4, 5, 6, 7]
+        stake = int(body.stake_coins)
         sched = GroupStudySchedule(
             group_id=group_id,
             creator_user_id=user.id,
@@ -450,12 +539,25 @@ class AlarmAndGroupService:
             weekdays_json=weekdays,
             subject_code=body.subject_code.strip().upper() or 'TOAN',
             label=body.label.strip() or f'Học cùng {grp.name}',
+            stake_coins=stake,
+            pot_total_coins=0,
             status='active',
         )
         self.db.add(sched)
         self.db.flush()
 
-        # Tự tạo báo thức liên kết cho người khởi tạo kèo
+        wallet_after = self.repo.get_wallet_coins(user.id)
+        if stake > 0:
+            wallet_after = self.repo.adjust_wallet_coins_atomic(
+                user_id=user.id,
+                delta=-stake,
+                reason=f'Góp Hũ Kèo hẹn học nhóm {grp.name} ({sched.local_time})',
+                source_type='group_schedule_pot',
+                source_id=sched.id,
+                idempotency_key=f'pact_stake:{sched.id}:{user.id}',
+            )
+            sched.pot_total_coins += stake
+
         alarm_label = f'{grp.name} · {subject_label_vi(sched.subject_code)}'
         creator_alarm = Alarm(
             user_id=user.id,
@@ -468,11 +570,13 @@ class AlarmAndGroupService:
         )
         self.db.add(creator_alarm)
         self.db.flush()
+
         sc_url, payload_txt = build_ios_shortcut_url(
             shortcut_name=self.cfg.ios_shortcut_name,
             local_time=sched.local_time,
             label=alarm_label,
             user_id=user.id,
+            callback_url=self._alarm_callback_url(creator_alarm.id),
         )
         self.repo.upsert_ios_sync_state(
             user_id=user.id,
@@ -492,6 +596,7 @@ class AlarmAndGroupService:
                     decision='accepted' if is_creator else 'pending',
                     linked_alarm_id=creator_alarm.id if is_creator else None,
                     ios_sync_status='pending_confirm' if is_creator else 'not_installed',
+                    staked_coins=stake if is_creator else 0,
                     responded_at=now if is_creator else None,
                 )
             )
@@ -507,12 +612,17 @@ class AlarmAndGroupService:
                 'creatorAlias': user.alias,
                 'localTime': sched.local_time,
                 'subjectLabelVi': subject_label_vi(sched.subject_code),
+                'stakeCoins': stake,
+                'potTotalCoins': sched.pot_total_coins,
             },
         )
         return {
             'scheduleId': sched.id,
             'alarmId': creator_alarm.id,
             'localTime': sched.local_time,
+            'stakeCoins': stake,
+            'potTotalCoins': sched.pot_total_coins,
+            'walletCoins': wallet_after,
             'shortcutUrl': sc_url,
             'iosSyncStatus': 'pending_confirm',
         }
@@ -520,7 +630,6 @@ class AlarmAndGroupService:
     async def accept_group_schedule(
         self, user: User, schedule_id: str, body: GroupScheduleAcceptBody
     ) -> dict[str, Any]:
-        """Xử lý nút 'Nhận kèo & Cài báo thức iPhone' kèm phát hiện trùng lịch ±15 phút."""
         sched = self.db.get(GroupStudySchedule, schedule_id)
         if sched is None or sched.status != 'active':
             raise AppError(404, 'SCHEDULE_NOT_FOUND', 'Lịch hẹn học này không còn hiệu lực.')
@@ -540,7 +649,6 @@ class AlarmAndGroupService:
         target_weekdays = set(sched.weekdays_json or [1, 2, 3, 4, 5, 6, 7])
         target_min = _hhmm_to_minutes(sched.local_time)
 
-        # Kiểm tra trùng lịch ±15 phút với báo thức đang bật của người dùng
         existing_alarms = self.repo.list_user_alarms_with_ios_state(user.id)
         conflicting_alarm: Alarm | None = None
         conflicting_label = 'Báo thức sẵn có'
@@ -577,6 +685,19 @@ class AlarmAndGroupService:
                 },
             }
 
+        wallet_after = self.repo.get_wallet_coins(user.id)
+        if sched.stake_coins > 0 and sm.staked_coins == 0:
+            wallet_after = self.repo.adjust_wallet_coins_atomic(
+                user_id=user.id,
+                delta=-sched.stake_coins,
+                reason=f'Góp Hũ Kèo hẹn học cùng {grp.name} ({sched.local_time})',
+                source_type='group_schedule_pot',
+                source_id=sched.id,
+                idempotency_key=f'pact_stake:{sched.id}:{user.id}',
+            )
+            sm.staked_coins = sched.stake_coins
+            sched.pot_total_coins += sched.stake_coins
+
         final_time = sched.local_time
         alarm_label = f'{grp.name} · {subject_label_vi(sched.subject_code)}'
         linked_alarm: Alarm
@@ -608,6 +729,7 @@ class AlarmAndGroupService:
             local_time=final_time,
             label=alarm_label,
             user_id=user.id,
+            callback_url=self._alarm_callback_url(linked_alarm.id),
         )
         self.repo.upsert_ios_sync_state(
             user_id=user.id,
@@ -630,9 +752,12 @@ class AlarmAndGroupService:
             {
                 'scheduleId': sched.id,
                 'groupId': grp.id,
+                'groupName': grp.name,
                 'userId': user.id,
                 'alias': user.alias,
                 'localTime': final_time,
+                'stakeCoins': sm.staked_coins,
+                'potTotalCoins': sched.pot_total_coins,
             },
         )
         return {
@@ -640,9 +765,147 @@ class AlarmAndGroupService:
             'scheduleId': sched.id,
             'alarmId': linked_alarm.id,
             'localTime': final_time,
+            'stakeCoins': sm.staked_coins,
+            'potTotalCoins': sched.pot_total_coins,
+            'walletCoins': wallet_after,
             'shortcutUrl': sc_url,
             'iosSyncStatus': 'pending_confirm',
             'iosSyncLabelVi': _ios_status_label_vi('pending_confirm'),
+        }
+
+    async def create_mistake_bounty(
+        self,
+        user: User,
+        group_id: str,
+        body: MistakeBountyCreateBody,
+    ) -> dict[str, Any]:
+        member_ids = self._group_member_user_ids(group_id)
+        if user.id not in member_ids:
+            raise AppError(403, 'FORBIDDEN_GROUP', 'Bạn chưa ở trong nhóm này.')
+        grp = self.db.get(CommitmentGroup, group_id)
+        if grp is None:
+            raise AppError(404, 'GROUP_NOT_FOUND', 'Không tìm thấy nhóm.')
+
+        q = self.challenge_repo.find_question_by_id(body.question_id)
+        if q is None:
+            raise AppError(404, 'QUESTION_NOT_FOUND', 'Không tìm thấy câu hỏi bạn muốn nhờ nhóm cứu bồ.')
+
+        open_same = self.db.scalar(
+            select(GroupMistakeBounty).where(
+                GroupMistakeBounty.group_id == group_id,
+                GroupMistakeBounty.author_user_id == user.id,
+                GroupMistakeBounty.question_id == body.question_id,
+                GroupMistakeBounty.status == 'open',
+            )
+        )
+        if open_same is not None:
+            return self._serialize_bounty(open_same, user, None, viewer_id=user.id)
+
+        bounty = GroupMistakeBounty(
+            group_id=group_id,
+            author_user_id=user.id,
+            subject_code=str(q.get('subjectCode') or 'TOAN'),
+            topic_label_vi=clean_student_text(str(q.get('topicTitleVi') or 'Câu hỏi cần gỡ rối'))[:120],
+            question_id=str(q['questionId']),
+            prompt_excerpt=clean_student_text(str(q.get('prompt') or ''))[:400],
+            question_payload_json=q,
+            reward_coins=15,
+            status='open',
+        )
+        self.db.add(bounty)
+        self.db.commit()
+
+        wire = self._serialize_bounty(bounty, user, None, viewer_id=user.id)
+        await self.hub.publish_to_users(
+            member_ids,
+            'mistake_bounty_created',
+            {
+                'groupId': grp.id,
+                'groupName': grp.name,
+                'bountyId': bounty.id,
+                'authorAlias': user.alias,
+                'subjectLabelVi': subject_label_vi(bounty.subject_code),
+                'rewardCoins': bounty.reward_coins,
+            },
+        )
+        return wire
+
+    async def rescue_mistake_bounty(
+        self,
+        user: User,
+        group_id: str,
+        bounty_id: str,
+        body: MistakeBountyRescueBody,
+    ) -> dict[str, Any]:
+        member_ids = self._group_member_user_ids(group_id)
+        if user.id not in member_ids:
+            raise AppError(403, 'FORBIDDEN_GROUP', 'Bạn chưa ở trong nhóm này.')
+        grp = self.db.get(CommitmentGroup, group_id)
+        bounty = self.db.get(GroupMistakeBounty, bounty_id)
+        if grp is None or bounty is None or bounty.group_id != group_id:
+            raise AppError(404, 'BOUNTY_NOT_FOUND', 'Không tìm thấy câu cần cứu bồ.')
+        if bounty.author_user_id == user.id:
+            raise AppError(
+                422,
+                'SELF_RESCUE_FORBIDDEN',
+                'Bạn không thể tự nhận thưởng câu do chính mình đăng nhờ nhóm.',
+            )
+        if bounty.status != 'open':
+            raise AppError(409, 'BOUNTY_ALREADY_RESCUED', 'Câu này vừa được một bạn khác trong nhóm giải cứu rồi!')
+
+        clean_note = clean_student_text(body.explanation_vi).strip()
+        if len(clean_note) < 8:
+            raise AppError(422, 'EXPLANATION_TOO_SHORT', 'Bạn hãy viết ngắn gọn 1-2 dòng cách giải để bạn mình hiểu bài nhé.')
+
+        q = bounty.question_payload_json or self.challenge_repo.find_question_by_id(bounty.question_id)
+        if not q:
+            raise AppError(404, 'QUESTION_NOT_FOUND', 'Dữ liệu câu hỏi không còn khả dụng.')
+
+        is_ok, feedback_vi = grade_question_submission(
+            q,
+            chosen_option_index=body.chosen_option_index,
+            true_false_choices=body.true_false_choices,
+            short_answer_text=body.short_answer_text,
+        )
+        if not is_ok:
+            raise AppError(422, 'WRONG_RESCUE_ANSWER', f'Chưa nhận cứu bồ được: {feedback_vi}')
+
+        bounty.status = 'rescued'
+        bounty.rescuer_user_id = user.id
+        bounty.rescuer_note_vi = clean_note
+        bounty.rescued_at = datetime.now(timezone.utc)
+
+        wallet_after = self.repo.adjust_wallet_coins_atomic(
+            user_id=user.id,
+            delta=bounty.reward_coins,
+            reason=f'Cứu bồ câu {subject_label_vi(bounty.subject_code)} trong nhóm {grp.name}',
+            source_type='mistake_bounty',
+            source_id=bounty.id,
+            idempotency_key=f'bounty_rescue:{bounty.id}:{user.id}',
+        )
+        author = self.db.get(User, bounty.author_user_id) or user
+        self.db.commit()
+
+        wire = self._serialize_bounty(bounty, author, user, viewer_id=user.id)
+        await self.hub.publish_to_users(
+            member_ids,
+            'mistake_bounty_rescued',
+            {
+                'groupId': grp.id,
+                'groupName': grp.name,
+                'bountyId': bounty.id,
+                'authorUserId': bounty.author_user_id,
+                'authorAlias': author.alias,
+                'rescuerAlias': user.alias,
+                'rewardCoins': bounty.reward_coins,
+                'subjectLabelVi': subject_label_vi(bounty.subject_code),
+            },
+        )
+        return {
+            'bounty': wire,
+            'rewardCoins': bounty.reward_coins,
+            'walletCoins': wallet_after,
+            'messageVi': f'Giải cứu chính xác! Cộng +{bounty.reward_coins} Xu và đã gửi lời giải cho {author.alias}.',
         }
 
     def list_wakeup_feed(self, user: User, *, cursor: str | None, limit: int) -> dict[str, Any]:
@@ -677,6 +940,36 @@ class AlarmAndGroupService:
             ).all()
         )
 
+    def _serialize_bounty(
+        self,
+        bounty: GroupMistakeBounty,
+        author: User,
+        rescuer: User | None,
+        *,
+        viewer_id: str,
+    ) -> dict[str, Any]:
+        q_raw = bounty.question_payload_json or {}
+        public_q = strip_public_question(q_raw) if q_raw.get('questionId') else None
+        return {
+            'bountyId': bounty.id,
+            'groupId': bounty.group_id,
+            'authorUserId': author.id,
+            'authorAlias': author.alias,
+            'isMine': author.id == viewer_id,
+            'subjectCode': bounty.subject_code,
+            'subjectLabelVi': subject_label_vi(bounty.subject_code),
+            'topicLabelVi': bounty.topic_label_vi,
+            'questionId': bounty.question_id,
+            'promptExcerpt': bounty.prompt_excerpt,
+            'question': public_q,
+            'rewardCoins': bounty.reward_coins,
+            'status': bounty.status,
+            'rescuerAlias': rescuer.alias if rescuer else None,
+            'rescuerNoteVi': bounty.rescuer_note_vi or None,
+            'createdAt': bounty.created_at.isoformat(),
+            'rescuedAt': bounty.rescued_at.isoformat() if bounty.rescued_at else None,
+        }
+
     def _serialize_alarm(
         self,
         user: User,
@@ -693,6 +986,7 @@ class AlarmAndGroupService:
             local_time=alarm.local_time,
             label=label,
             user_id=user.id,
+            callback_url=self._alarm_callback_url(alarm.id),
         )
         return {
             'alarmId': alarm.id,
@@ -705,6 +999,7 @@ class AlarmAndGroupService:
             'iosSyncStatus': status_code,
             'iosSyncLabelVi': _ios_status_label_vi(status_code),
             'shortcutUrl': sc_url,
+            'icsDownloadUrl': f'/api/v1/alarms/{alarm.id}/calendar.ics',
             'wakeChallengeUrl': (
                 f"{self.cfg.ios_web_public_url.rstrip('/')}/?action=start-challenge&alarmId={alarm.id}"
             ),

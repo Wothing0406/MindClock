@@ -3,6 +3,13 @@ export interface IosEnvironmentSnapshot {
   isHomeScreen: boolean;
 }
 
+export type WebNotificationState =
+  | 'needs_home_screen'
+  | 'unsupported'
+  | 'default'
+  | 'granted'
+  | 'denied';
+
 export function detectIosEnvironment(
   ua: string = typeof navigator !== 'undefined' ? navigator.userAgent : '',
   maxTouchPoints: number = typeof navigator !== 'undefined' ? navigator.maxTouchPoints || 0 : 0
@@ -27,10 +34,14 @@ export function buildIosShortcutUrl(params: {
   localTime: string;
   label: string;
   userId: string;
+  callbackUrl?: string;
 }): string {
   const cleanName = (params.shortcutName || 'MindClock_Alarm').trim();
   const safeLabel = (params.label || 'Báo thức học bài').replace(/\|/g, ' - ').trim().slice(0, 80);
-  const rawPayload = `${params.localTime}|${safeLabel}|${params.userId}`;
+  const cb = (params.callbackUrl || '').trim();
+  const rawPayload = cb
+    ? `${params.localTime}|${safeLabel}|${params.userId}|${cb}`
+    : `${params.localTime}|${safeLabel}|${params.userId}`;
   return `shortcuts://run-shortcut?name=${encodeURIComponent(cleanName)}&input=text&text=${encodeURIComponent(rawPayload)}`;
 }
 
@@ -56,11 +67,7 @@ export function parseUrlLaunchParams(search: string): WakeDeepLinkParams {
   };
 }
 
-/**
- * Mở URL `shortcuts://run-shortcut...` và theo dõi xem iPhone có chuyển sang app Phím tắt không.
- * Nếu sau 1.8 giây trình duyệt vẫn hiển thị nguyên chỗ (người dùng bấm Hủy hoặc chưa cài Phím tắt),
- * gọi `onNotOpened()` để hiện hướng dẫn khắc phục 2 bước nhẹ nhàng.
- */
+// Safari iOS không báo lỗi đồng bộ nếu URL scheme chưa được cài; cần theo dõi chuyển ứng dụng trong 1.8 giây
 export function launchShortcutWithPermissionGuard(
   shortcutUrl: string,
   onNotOpened: () => void,
@@ -103,4 +110,110 @@ export function launchShortcutWithPermissionGuard(
   };
 
   return cleanup;
+}
+
+export function getWebNotificationState(env: IosEnvironmentSnapshot): WebNotificationState {
+  if (env.isIos && !env.isHomeScreen) {
+    return 'needs_home_screen';
+  }
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return 'unsupported';
+  }
+  return Notification.permission;
+}
+
+export async function requestWebNotificationPermission(): Promise<WebNotificationState> {
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return 'unsupported';
+  }
+  try {
+    const result = await Notification.requestPermission();
+    return result;
+  } catch {
+    return Notification.permission;
+  }
+}
+
+export async function showSystemNotification(
+  titleVi: string,
+  bodyVi: string,
+  targetUrl = '/'
+): Promise<boolean> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return false;
+  if (Notification.permission !== 'granted') return false;
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg?.active) {
+        reg.active.postMessage({
+          type: 'SHOW_NOTIFICATION',
+          title: titleVi,
+          body: bodyVi,
+          url: targetUrl,
+        });
+        return true;
+      }
+      if (reg && 'showNotification' in reg) {
+        await reg.showNotification(titleVi, {
+          body: bodyVi,
+          icon: '/icons/icon-192.svg',
+          data: { url: targetUrl },
+        });
+        return true;
+      }
+    }
+    new Notification(titleVi, { body: bodyVi, icon: '/icons/icon-192.svg' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function describeRealtimeEventVi(
+  event: string,
+  data: Record<string, unknown>
+): { titleVi: string; bodyVi: string } | null {
+  const str = (k: string, fb = '') => String(data[k] ?? fb);
+  const num = (k: string, fb = 0) => Number(data[k] ?? fb);
+
+  switch (event) {
+    case 'group_schedule_invited': {
+      const stake = num('stakeCoins', 0);
+      const stakeNote = stake > 0 ? ` · Hũ kèo ${stake} Xu` : '';
+      return {
+        titleVi: `Lời hẹn học mới · ${str('groupName', 'Nhóm học')}`,
+        bodyVi: `${str('creatorAlias', 'Bạn cùng nhóm')} hẹn học môn ${str('subjectLabelVi', 'Toán')} lúc ${str('localTime', '20:00')}${stakeNote}.`,
+      };
+    }
+    case 'group_schedule_accepted': {
+      const pot = num('potTotalCoins', 0);
+      return {
+        titleVi: 'Bạn cùng nhóm đã nhận kèo!',
+        bodyVi: `${str('alias', 'Thành viên')} đã cài chuông lúc ${str('localTime')}${pot > 0 ? ` · Hũ kèo hiện có ${pot} Xu` : ''}.`,
+      };
+    }
+    case 'mistake_bounty_created':
+      return {
+        titleVi: `Cầu cứu bài ${str('subjectLabelVi', 'Toán')} (+${num('rewardCoins', 15)} Xu)`,
+        bodyVi: `${str('authorAlias', 'Bạn cùng nhóm')} vừa đăng 1 câu nhờ nhóm gỡ rối.`,
+      };
+    case 'mistake_bounty_rescued':
+      return {
+        titleVi: 'Câu hỏi trong nhóm đã được giải cứu!',
+        bodyVi: `${str('rescuerAlias', 'Bạn cùng nhóm')} vừa giải đúng câu ${str('subjectLabelVi')} của ${str('authorAlias')} (+${num('rewardCoins', 15)} Xu).`,
+      };
+    case 'member_awake_completed':
+      return {
+        titleVi: 'Bạn cùng nhóm đã dậy học!',
+        bodyVi: `${str('alias', 'Thành viên')} vừa hoàn thành thử thách buổi sáng.`,
+      };
+    case 'alarm_ios_status_changed':
+      return {
+        titleVi: 'Đồng hồ iPhone đã cập nhật',
+        bodyVi: 'Trạng thái chuông báo thức trên iPhone đã được ghi nhận.',
+      };
+    default:
+      return null;
+  }
 }

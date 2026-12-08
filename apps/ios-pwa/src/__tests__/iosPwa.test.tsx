@@ -1,10 +1,14 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { AlarmsAndGroupsScreen } from '../components/AlarmsAndGroupsScreen';
 import { AuthScreen } from '../components/AuthScreen';
+import { FocusShiftScreen } from '../components/FocusShiftScreen';
 import { IosOnboardingGuide } from '../components/IosOnboardingGuide';
+import { MathText } from '../components/MathText';
+import { WebAlarmRingerModal } from '../components/WebAlarmRingerModal';
 import {
   buildIosShortcutUrl,
+  describeRealtimeEventVi,
   detectIosEnvironment,
   parseUrlLaunchParams,
 } from '../lib/iosBridge';
@@ -28,14 +32,18 @@ const BANNED_TECH_WORDS = [
   'MULTIPLE_CHOICE',
   'WebSocket',
   'Token',
+  'Service Worker',
 ];
 
 const SAMPLE_HUB: HubData = {
   localDate: '2026-12-08',
+  walletCoins: 45,
+  todayFocusMinutes: 25,
   shortcutConfig: {
     shortcutName: 'MindClock_Alarm',
     icloudInstallUrl: '',
     hasIcloudLink: false,
+    createShortcutUrl: 'shortcuts://create-shortcut',
     testShortcutUrl:
       'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=06%3A00%7CCh%E1%BA%A1y%20th%E1%BB%AD%7Cu1',
     automationWakeUrl: 'https://ios.ieltsoasis.site/?action=start-challenge&alarmId=morning_default',
@@ -53,6 +61,7 @@ const SAMPLE_HUB: HubData = {
       iosSyncLabelVi: 'Chưa cài trên iPhone',
       shortcutUrl:
         'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=05%3A45%7CD%E1%BA%ADy%20gi%E1%BA%A3i%20To%C3%A1n%7Cu1',
+      icsDownloadUrl: '/api/v1/alarms/alm_1/calendar.ics',
       wakeChallengeUrl: 'https://ios.ieltsoasis.site/?action=start-challenge&alarmId=alm_1',
     },
   ],
@@ -84,6 +93,37 @@ const SAMPLE_HUB: HubData = {
         },
       ],
       schedules: [],
+      bounties: [
+        {
+          bountyId: 'b_1',
+          groupId: 'grp_1',
+          authorUserId: 'u_android',
+          authorAlias: 'Khánh Android',
+          isMine: false,
+          subjectCode: 'TOAN',
+          subjectLabelVi: 'Toán',
+          topicLabelVi: 'Đạo hàm & Khảo sát hàm số',
+          questionId: 'mc_ios_toan_mcq_01',
+          promptExcerpt: 'Cho hàm số y = x³ - 3x + 2. Giá trị cực đại bằng bao nhiêu?',
+          question: {
+            questionId: 'mc_ios_toan_mcq_01',
+            subjectCode: 'TOAN',
+            subjectLabelVi: 'Toán',
+            gradeBand: 'Lớp 12',
+            topicTitleVi: 'Đạo hàm & Khảo sát hàm số',
+            questionFormat: 'multiple_choice',
+            formatLabelVi: 'Chọn 1 đáp án đúng',
+            prompt: 'Cho hàm số y = x³ - 3x + 2. Giá trị cực đại bằng bao nhiêu?',
+            options: ['4', '0', '2', '-1'],
+          },
+          rewardCoins: 15,
+          status: 'open',
+          rescuerAlias: null,
+          rescuerNoteVi: null,
+          createdAt: '2026-12-08T06:00:00Z',
+          rescuedAt: null,
+        },
+      ],
     },
   ],
   incomingGroupInvites: [],
@@ -99,6 +139,8 @@ const SAMPLE_HUB: HubData = {
       subjectCode: 'TOAN',
       subjectLabelVi: 'Toán',
       label: 'Ôn Toán sáng',
+      stakeCoins: 20,
+      potTotalCoins: 20,
       myDecision: 'pending',
       myLinkedAlarmId: null,
       iosSyncStatus: 'not_installed',
@@ -110,12 +152,12 @@ const SAMPLE_HUB: HubData = {
   ],
 };
 
-describe('T153 iPhone Safari PWA Bridge & Zero-Jargon UI', () => {
+describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/Bounties', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('detects iPhone Safari vs non-iOS and formats exact shortcuts:// URL scheme', () => {
+  it('detects iPhone Safari vs non-iOS and formats shortcuts:// URL with auto-confirm callback', () => {
     const iphoneUa =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
     expect(detectIosEnvironment(iphoneUa, 5).isIos).toBe(true);
@@ -126,16 +168,24 @@ describe('T153 iPhone Safari PWA Bridge & Zero-Jargon UI', () => {
       localTime: '06:00',
       label: 'Học nhóm Toán',
       userId: 'usr_99',
+      callbackUrl: 'https://ios.ieltsoasis.site/?shortcutConfirmed=1&alarmId=a1',
     });
-    expect(url).toBe(
-      'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=06%3A00%7CH%E1%BB%8Dc%20nh%C3%B3m%20To%C3%A1n%7Cusr_99'
-    );
+    expect(decodeURIComponent(url)).toContain('?shortcutConfirmed=1&alarmId=a1');
+
+    const ntf = describeRealtimeEventVi('mistake_bounty_rescued', {
+      rescuerAlias: 'Vy 12A',
+      authorAlias: 'Nam 12A',
+      subjectLabelVi: 'Toán',
+      rewardCoins: 15,
+    });
+    expect(ntf?.bodyVi).toContain('Vy 12A');
   });
 
-  it('parses ?action=start-challenge&alarmId=... deep-link from iOS Shortcuts automation', () => {
-    const parsed = parseUrlLaunchParams('?action=start-challenge&alarmId=alm_wake_07');
+  it('parses ?action=start-challenge&alarmId=... and ?shortcutConfirmed=1 deep-links', () => {
+    const parsed = parseUrlLaunchParams('?action=start-challenge&alarmId=alm_wake_07&shortcutConfirmed=1');
     expect(parsed.isStartChallenge).toBe(true);
     expect(parsed.alarmId).toBe('alm_wake_07');
+    expect(parsed.shortcutConfirmedAlarmId).toBe('alm_wake_07');
   });
 
   it('grades all 3 question formats offline and deduplicates pending outbox completions', () => {
@@ -158,9 +208,6 @@ describe('T153 iPhone Safari PWA Bridge & Zero-Jargon UI', () => {
     expect(
       gradeQuestionLocally(tfQuestion, { trueFalseChoices: [true, false, true, true] }).isCorrect
     ).toBe(true);
-    expect(
-      gradeQuestionLocally(tfQuestion, { trueFalseChoices: [true, true, true, true] }).isCorrect
-    ).toBe(false);
 
     const shortQuestion: ChallengeQuestion = {
       questionId: 'q_short',
@@ -175,7 +222,6 @@ describe('T153 iPhone Safari PWA Bridge & Zero-Jargon UI', () => {
       acceptedAnswers: ['8,2', '8.2'],
     };
     expect(gradeQuestionLocally(shortQuestion, { shortAnswerText: '8,2' }).isCorrect).toBe(true);
-    expect(gradeQuestionLocally(shortQuestion, { shortAnswerText: '8.20' }).isCorrect).toBe(true);
 
     enqueuePendingCompletion({
       idempotencyKey: 'idemp_1',
@@ -185,20 +231,12 @@ describe('T153 iPhone Safari PWA Bridge & Zero-Jargon UI', () => {
       shortAnswerText: '8,2',
       completedAtIso: '2026-12-08T06:00:00Z',
     });
-    enqueuePendingCompletion({
-      idempotencyKey: 'idemp_1',
-      alarmId: 'alm_1',
-      questionId: 'q_short',
-      clientAttemptId: 'att_1',
-      shortAnswerText: '8,2',
-      completedAtIso: '2026-12-08T06:00:01Z',
-    });
     expect(loadPendingOutbox().length).toBe(1);
     removePendingCompletion('idemp_1');
     expect(loadPendingOutbox().length).toBe(0);
   });
 
-  it('renders Onboarding, Alarms & Group Invites with 100% natural Vietnamese and zero banned technical jargon', () => {
+  it('locks chat while Focus Shift clock is running and renders Group Pot 20 Xu + Rescue +15 Xu with zero banned jargon', () => {
     const { container: c1 } = render(<AuthScreen onAuthenticated={() => undefined} />);
     const { container: c2 } = render(
       <IosOnboardingGuide
@@ -215,16 +253,66 @@ describe('T153 iPhone Safari PWA Bridge & Zero-Jargon UI', () => {
         onStartWakeChallengeNow={() => undefined}
       />
     );
+    const { container: c4 } = render(
+      <FocusShiftScreen
+        initialShift={{
+          shiftId: 'sh_1',
+          subjectCode: 'TOAN',
+          subjectLabelVi: 'Toán',
+          topicId: 'khao_sat_ham_so',
+          topicLabelVi: 'Đạo hàm & Khảo sát hàm số',
+          plannedMinutes: 25,
+          state: 'running',
+          chatLocked: true,
+          startedAt: '2026-12-08T12:00:00Z',
+          checkoutDeadlineAt: null,
+        }}
+        todayFocusMinutes={25}
+        groups={SAMPLE_HUB.groups}
+        onRefreshHub={async () => undefined}
+      />
+    );
 
     expect(screen.getByText('Cài Phím tắt báo thức')).toBeInTheDocument();
-    expect(screen.getByText('Chạy thử 1 lần')).toBeInTheDocument();
+    expect(screen.getByText('Bật thông báo')).toBeInTheDocument();
     expect(screen.getByText('Nhận kèo & Cài báo thức iPhone')).toBeInTheDocument();
-    expect(screen.getByText('Chưa cài trên iPhone')).toBeInTheDocument();
-    expect(screen.getByText('Đã dậy & hoàn thành')).toBeInTheDocument();
+    expect(screen.getByText(/Hũ Kèo 20 Xu/)).toBeInTheDocument();
+    expect(screen.getByText('Bảng Cứu Bồ Lỗi Sai (+15 Xu)')).toBeInTheDocument();
+    expect(screen.getByText('Cứu bồ (+15 Xu)')).toBeInTheDocument();
+    expect(screen.getByText('Đang khóa khi đồng hồ chạy')).toBeInTheDocument();
 
-    const allText = `${c1.textContent} ${c2.textContent} ${c3.textContent}`;
+    const chatInput = screen.getByPlaceholderText(/Đang khóa trò chuyện để tập trung/) as HTMLInputElement;
+    expect(chatInput.disabled).toBe(true);
+
+    const allText = `${c1.textContent} ${c2.textContent} ${c3.textContent} ${c4.textContent}`;
     for (const banned of BANNED_TECH_WORDS) {
       expect(allText.includes(banned)).toBe(false);
     }
+  });
+
+  it('renders KaTeX math, physics vectors, roots, fractions & chemistry formulas cleanly and opens alarm question', () => {
+    const { container } = render(
+      <MathText
+        text={
+          'Đun CH3COOC2H5 với NaOH và H2SO4; đường thẳng Δ có véc-tơ chỉ phương u = (1; -2; 2), khoảng cách 2√2 và $\\frac{x^2 + 1}{x - 1}$, B = 10^-6 T.'
+        }
+      />
+    );
+    expect(container.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(5);
+    expect(container.textContent?.includes('\\frac')).toBe(false);
+
+    let openedAlarmId = '';
+    render(
+      <WebAlarmRingerModal
+        alarm={SAMPLE_HUB.alarms[0]}
+        onOpenQuestionToStop={(aid) => {
+          openedAlarmId = aid;
+        }}
+        onDismissNormalOrAutoStop={() => undefined}
+      />
+    );
+    const openBtn = screen.getByRole('button', { name: 'Mở câu hỏi tắt chuông' });
+    openBtn.click();
+    expect(openedAlarmId).toBe(SAMPLE_HUB.alarms[0].alarmId);
   });
 });

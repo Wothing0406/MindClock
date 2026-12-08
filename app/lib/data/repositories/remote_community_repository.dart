@@ -1,6 +1,8 @@
 import '../../domain/models/community_models.dart';
 import '../../domain/models/commitment_group_models.dart';
+import '../../domain/models/personal_flow_models.dart';
 import '../../domain/services/community_repository.dart';
+import '../../domain/services/diagnostic_question_bank.dart';
 import '../services/local_id_generator.dart';
 import '../services/personal_api_client.dart';
 
@@ -432,4 +434,94 @@ class RemoteCommunityRepository implements CommunityRepository {
         body: <String, dynamic>{'reason': reason},
         idempotencyKey: 'commitment_busy_${LocalIdGenerator.nextUuidV4()}',
       ));
+
+  @override
+  Future<Map<String, dynamic>> createGroupSchedule(
+    String groupId, {
+    required String localTime,
+    required String subjectCode,
+    String label = 'Hẹn học nhóm',
+    int stakeCoins = 20,
+  }) =>
+      _apiClient.postJson(
+        '/commitment-groups/$groupId/schedules',
+        body: <String, dynamic>{
+          'localTime': localTime,
+          'subjectCode': subjectCode,
+          'label': label,
+          'stakeCoins': stakeCoins,
+        },
+        idempotencyKey: 'commitment_sched_${LocalIdGenerator.nextUuidV4()}',
+      );
+
+  @override
+  Future<Map<String, dynamic>> acceptGroupSchedule(
+    String scheduleId, {
+    bool joinPot = true,
+  }) =>
+      _apiClient.postJson(
+        '/commitment-group-schedules/$scheduleId/accept',
+        body: const <String, dynamic>{},
+        idempotencyKey: 'commitment_sched_acc_${LocalIdGenerator.nextUuidV4()}',
+      );
+
+  @override
+  Future<CommitmentMistakeBountyItem> createGroupBounty(
+    String groupId, {
+    required String questionId,
+  }) async {
+    final DiagnosticQuestion q = DiagnosticQuestionBank.catalog.firstWhere(
+      (DiagnosticQuestion item) => item.id == questionId,
+      orElse: () => DiagnosticQuestionBank.catalog.first,
+    );
+    final Map<String, dynamic> detail = await _apiClient.postJson(
+      '/commitment-groups/$groupId/bounties',
+      body: <String, dynamic>{
+        'subjectCode': q.subjectCode,
+        'topicLabelVi': q.topicTitleVi,
+        'questionId': q.id,
+        'promptExcerpt': q.prompt,
+        'options': q.options,
+        'correctIndex': q.correctIndex,
+      },
+      idempotencyKey: 'commitment_bounty_${LocalIdGenerator.nextUuidV4()}',
+    );
+    final List<dynamic> bounties =
+        detail['bounties'] as List<dynamic>? ?? const <dynamic>[];
+    if (bounties.isNotEmpty && bounties.first is Map<String, dynamic>) {
+      return CommitmentMistakeBountyItem.fromJson(
+        bounties.first as Map<String, dynamic>,
+      );
+    }
+    return CommitmentMistakeBountyItem.fromJson(detail);
+  }
+
+  @override
+  Future<Map<String, dynamic>> rescueGroupBounty(
+    String groupId,
+    String bountyId, {
+    required Object answerPayload,
+    required String explanationVi,
+  }) async {
+    final int? chosenIdx = answerPayload is int
+        ? answerPayload
+        : int.tryParse(answerPayload.toString());
+    try {
+      final Map<String, dynamic> detail = await _apiClient.postJson(
+        '/commitment-groups/$groupId/bounties/$bountyId/rescue',
+        body: <String, dynamic>{
+          if (chosenIdx != null) 'chosenOptionIndex': chosenIdx,
+          if (chosenIdx == null) 'shortAnswerText': answerPayload.toString(),
+          'explanationVi': explanationVi,
+        },
+        idempotencyKey: 'commitment_rescue_${LocalIdGenerator.nextUuidV4()}',
+      );
+      return <String, dynamic>{'rescued': true, 'group': detail};
+    } on PersonalApiException catch (e) {
+      if (e.code == 'WRONG_RESCUE_ANSWER') {
+        return <String, dynamic>{'rescued': false};
+      }
+      rethrow;
+    }
+  }
 }

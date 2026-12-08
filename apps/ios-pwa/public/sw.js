@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'mindclock-ios-shell-v1';
+const SHELL_CACHE = 'mindclock-ios-shell-v2';
 const CORE_URLS = ['/', '/index.html', '/icons/icon-192.svg'];
 
 self.addEventListener('install', (event) => {
@@ -17,17 +17,46 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  const payload = event.data;
+  if (!payload || payload.type !== 'SHOW_NOTIFICATION') return;
+  const title = payload.title || 'MindClock';
+  const options = {
+    body: payload.body || '',
+    icon: '/icons/icon-192.svg',
+    badge: '/icons/icon-192.svg',
+    tag: payload.tag || `mc-${Date.now()}`,
+    data: { url: payload.url || '/' },
+  };
+  event.waitUntil(self.registration.showNotification(title, options).catch(() => undefined));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.navigate(targetUrl).catch(() => undefined);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(targetUrl);
+    })
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Không chặn các yêu cầu dữ liệu trực tiếp
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws/')) {
     return;
   }
 
-  // Điều hướng trang (bao gồm ?action=start-challenge&alarmId=...) luôn mở được kể cả khi rớt mạng
+  // Luôn mở được ?action=start-challenge kể cả khi rớt mạng lúc tắt chuông sáng
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)

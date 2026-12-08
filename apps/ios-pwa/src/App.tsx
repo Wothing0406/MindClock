@@ -1,10 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlarmsAndGroupsScreen } from './components/AlarmsAndGroupsScreen';
 import { AuthScreen } from './components/AuthScreen';
+import { CafeGameScreen } from './components/CafeGameScreen';
+import { FocusShiftScreen } from './components/FocusShiftScreen';
 import { IosOnboardingGuide } from './components/IosOnboardingGuide';
 import { WakeChallengeScreen } from './components/WakeChallengeScreen';
+import { WebAlarmRingerModal } from './components/WebAlarmRingerModal';
 import { connectRealtimeUpdates, iosApi } from './lib/apiClient';
-import { detectIosEnvironment, parseUrlLaunchParams } from './lib/iosBridge';
+import {
+  describeRealtimeEventVi,
+  detectIosEnvironment,
+  parseUrlLaunchParams,
+  showSystemNotification,
+} from './lib/iosBridge';
 import {
   StoredAuthSession,
   isOnboardingHidden,
@@ -12,7 +20,7 @@ import {
   loadStoredSession,
   setOnboardingHidden,
 } from './lib/offlineStore';
-import { HubData } from './types';
+import { AlarmItem, AppNotificationItem, HubData } from './types';
 
 export const App: React.FC = () => {
   const launchParams = parseUrlLaunchParams(
@@ -20,10 +28,12 @@ export const App: React.FC = () => {
   );
   const [session, setSession] = useState<StoredAuthSession | null>(() => loadStoredSession());
   const [bootstrapping, setBootstrapping] = useState<boolean>(Boolean(launchParams.handoffToken));
-  const [activeTab, setActiveTab] = useState<'alarms' | 'challenge'>(
+  const [activeTab, setActiveTab] = useState<'alarms' | 'focus' | 'challenge' | 'cafe'>(
     launchParams.isStartChallenge ? 'challenge' : 'alarms'
   );
   const [activeAlarmId, setActiveAlarmId] = useState<string>(launchParams.alarmId);
+  const [ringingAlarm, setRingingAlarm] = useState<AlarmItem | null>(null);
+  const [fromRingingAlarm, setFromRingingAlarm] = useState<boolean>(launchParams.isStartChallenge);
 
   const [hub, setHub] = useState<HubData | null>(null);
   const [loadingHub, setLoadingHub] = useState<boolean>(false);
@@ -32,10 +42,26 @@ export const App: React.FC = () => {
   const [pendingSyncCount, setPendingSyncCount] = useState<number>(
     () => loadPendingOutbox().length
   );
+  const [notifications, setNotifications] = useState<AppNotificationItem[]>([]);
+  const [showNotifTray, setShowNotifTray] = useState<boolean>(false);
 
   const iosEnv = detectIosEnvironment();
 
-  // Tự động nhận phiên đăng nhập khi mở lần đầu từ biểu tượng Màn hình chính (?handoff=...)
+  const pushAppNotification = useCallback((titleVi: string, bodyVi: string) => {
+    setNotifications((prev) =>
+      [
+        {
+          id: `ntf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          titleVi,
+          bodyVi,
+          createdAtIso: new Date().toISOString(),
+          unread: true,
+        },
+        ...prev,
+      ].slice(0, 12)
+    );
+  }, []);
+
   useEffect(() => {
     if (!launchParams.handoffToken) return;
     let active = true;
@@ -45,7 +71,7 @@ export const App: React.FC = () => {
         if (!active) return;
         setSession(redeemed);
       } catch {
-        // Nếu mã hết hạn, người dùng vẫn ở màn đăng nhập bình thường
+        return;
       } finally {
         if (active) {
           const cleanUrl = new URL(window.location.href);
@@ -71,6 +97,13 @@ export const App: React.FC = () => {
         await iosApi
           .setAlarmIosStatus(launchParams.shortcutConfirmedAlarmId, 'synced')
           .catch(() => undefined);
+        pushAppNotification(
+          'Đã nối với Đồng hồ iPhone',
+          'Phím tắt báo thức vừa tự động xác nhận tạo chuông thành công!'
+        );
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('shortcutConfirmed');
+        window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
       }
       const data = await iosApi.fetchHub();
       setHub(data);
@@ -81,14 +114,19 @@ export const App: React.FC = () => {
     } finally {
       setLoadingHub(false);
     }
-  }, [session, launchParams.shortcutConfirmedAlarmId]);
+  }, [session, launchParams.shortcutConfirmedAlarmId, pushAppNotification]);
 
   useEffect(() => {
     if (!session) return;
     void loadHubData();
     void iosApi.refreshOfflineDeck();
 
-    const disconnectWs = connectRealtimeUpdates(() => {
+    const disconnectWs = connectRealtimeUpdates((event, payload) => {
+      const described = describeRealtimeEventVi(event, payload);
+      if (described) {
+        pushAppNotification(described.titleVi, described.bodyVi);
+        void showSystemNotification(described.titleVi, described.bodyVi, '/');
+      }
       void loadHubData();
     });
 
@@ -100,7 +138,42 @@ export const App: React.FC = () => {
       disconnectWs();
       window.removeEventListener('online', onOnline);
     };
-  }, [session, loadHubData]);
+  }, [session, loadHubData, pushAppNotification]);
+
+  useEffect(() => {
+    if (!session || !hub?.alarms?.length) return;
+    const checkDueAlarms = () => {
+      if (ringingAlarm || activeTab === 'challenge') return;
+      const now = new Date();
+      const jsDay = now.getDay();
+      const isoDay = jsDay === 0 ? 7 : jsDay;
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+      for (const alarm of hub.alarms) {
+        if (!alarm.enabled || alarm.localTime !== hhmm) continue;
+        if (alarm.weekdays?.length && !alarm.weekdays.includes(isoDay)) continue;
+        const firedKey = `mindclock.web.rang.${alarm.alarmId}.${ymd}.${hhmm}`;
+        try {
+          if (localStorage.getItem(firedKey) === '1') continue;
+          localStorage.setItem(firedKey, '1');
+        } catch {
+          return;
+        }
+        setRingingAlarm(alarm);
+        void showSystemNotification(
+          `Chuông báo thức ${alarm.localTime}`,
+          `${alarm.label || 'Đến giờ học bài'} — Chạm để mở câu hỏi tắt chuông!`,
+          `/?action=start-challenge&alarmId=${encodeURIComponent(alarm.alarmId)}`
+        );
+        break;
+      }
+    };
+
+    checkDueAlarms();
+    const timer = window.setInterval(checkDueAlarms, 1000);
+    return () => window.clearInterval(timer);
+  }, [session, hub?.alarms, ringingAlarm, activeTab]);
 
   if (bootstrapping) {
     return (
@@ -124,6 +197,10 @@ export const App: React.FC = () => {
     );
   }
 
+  const liveCoins = hub?.walletCoins ?? session.user.coins;
+  const focusMins = hub?.todayFocusMinutes ?? 0;
+  const unreadCount = notifications.filter((n) => n.unread).length;
+
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -138,12 +215,22 @@ export const App: React.FC = () => {
           <div style={{ minWidth: 0 }}>
             <h1 className="brand-title">{session.user.alias}</h1>
             <p className="brand-sub">
-              {session.user.gradeBand} · {session.user.coins} Xu
+              {session.user.gradeBand} · {liveCoins} Xu · {focusMins}p học
             </p>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: 6 }}>
+          <button
+            type="button"
+            className={`btn btn-compact ${unreadCount > 0 ? 'btn-amber' : 'btn-secondary'}`}
+            onClick={() => {
+              setShowNotifTray((v) => !v);
+              setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+            }}
+          >
+            {unreadCount > 0 ? `Báo tin (${unreadCount})` : 'Báo tin'}
+          </button>
           <button
             type="button"
             className="btn btn-secondary btn-compact"
@@ -153,7 +240,7 @@ export const App: React.FC = () => {
               setActiveTab('alarms');
             }}
           >
-            Hướng dẫn iPhone
+            Cài iPhone
           </button>
           <button
             type="button"
@@ -169,6 +256,33 @@ export const App: React.FC = () => {
         </div>
       </header>
 
+      {showNotifTray && (
+        <section className="card" aria-label="Bảng thông báo mới">
+          <div className="section-heading">
+            <span>Thông báo hẹn học &amp; nhóm</span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-compact"
+              onClick={() => setShowNotifTray(false)}
+            >
+              Đóng
+            </button>
+          </div>
+          {notifications.length === 0 ? (
+            <div style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
+              Chưa có thông báo mới. Khi bạn bè hẹn học nhóm hoặc giải cứu câu sai, tin nhắn sẽ hiện rõ tại đây.
+            </div>
+          ) : (
+            notifications.map((n) => (
+              <div key={n.id} className="sub-box-soft" style={{ marginBottom: 8 }}>
+                <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>{n.titleVi}</div>
+                <div style={{ fontSize: '0.86rem', marginTop: 2 }}>{n.bodyVi}</div>
+              </div>
+            ))
+          )}
+        </section>
+      )}
+
       {pendingSyncCount > 0 && (
         <div className="notice-banner notice-warn">
           <span>Còn {pendingSyncCount} bài vừa giải sẽ tự gửi lên nhóm ngay khi có mạng.</span>
@@ -178,17 +292,74 @@ export const App: React.FC = () => {
         </div>
       )}
 
+      {ringingAlarm && (
+        <WebAlarmRingerModal
+          alarm={ringingAlarm}
+          onOpenQuestionToStop={(aid) => {
+            setRingingAlarm(null);
+            setActiveAlarmId(aid);
+            setFromRingingAlarm(true);
+            setActiveTab('challenge');
+          }}
+          onDismissNormalOrAutoStop={() => {
+            setRingingAlarm(null);
+            setFromRingingAlarm(false);
+          }}
+        />
+      )}
+
       {activeTab === 'challenge' ? (
         <WakeChallengeScreen
           alarmId={activeAlarmId}
+          groups={hub?.groups}
+          fromRingingAlarm={fromRingingAlarm}
+          onSolveWindowExpired={() => {
+            const matched =
+              hub?.alarms.find((a) => a.alarmId === activeAlarmId) ||
+              (activeAlarmId
+                ? {
+                    alarmId: activeAlarmId,
+                    localTime: '06:00',
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                    weekdays: [1, 2, 3, 4, 5, 6, 7],
+                    enabled: true,
+                    label: 'Báo thức chưa hoàn thành câu hỏi',
+                    subjectCode: 'TOAN',
+                    revision: 1,
+                    iosSyncStatus: 'synced',
+                    iosSyncLabelVi: 'Đã đồng bộ với Đồng hồ iPhone',
+                    shortcutUrl: '',
+                    wakeChallengeUrl: '',
+                  }
+                : null);
+            if (matched) {
+              setRingingAlarm(matched);
+            }
+          }}
           onFinishedAndBack={() => {
             const cleanUrl = new URL(window.location.href);
             cleanUrl.searchParams.delete('action');
             cleanUrl.searchParams.delete('alarmId');
             window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
+            setFromRingingAlarm(false);
             setActiveTab('alarms');
             void loadHubData();
           }}
+        />
+      ) : activeTab === 'cafe' ? (
+        <CafeGameScreen
+          user={session.user}
+          coins={liveCoins}
+          todayFocusMinutes={focusMins}
+          onRefreshHub={loadHubData}
+        />
+      ) : activeTab === 'focus' ? (
+        <FocusShiftScreen
+          topicCatalog={hub?.topicCatalog}
+          initialShift={hub?.activeFocusShift}
+          todayFocusMinutes={focusMins}
+          groups={hub?.groups}
+          onRefreshHub={loadHubData}
         />
       ) : (
         <>
@@ -230,14 +401,17 @@ export const App: React.FC = () => {
               }}
               onStartWakeChallengeNow={(aid) => {
                 setActiveAlarmId(aid);
+                setFromRingingAlarm(false);
                 setActiveTab('challenge');
+              }}
+              onTriggerAlarmRing={(alarm) => {
+                setRingingAlarm(alarm);
               }}
             />
           )}
         </>
       )}
 
-      {/* Thanh điều hướng một tay dưới đáy màn hình (tránh vùng thanh điều hướng Safari) */}
       <nav className="bottom-nav" aria-label="Điều hướng chính">
         <div className="bottom-nav-inner">
           <button
@@ -245,7 +419,14 @@ export const App: React.FC = () => {
             className={`btn btn-compact ${activeTab === 'alarms' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab('alarms')}
           >
-            Báo thức &amp; Nhóm
+            Báo thức
+          </button>
+          <button
+            type="button"
+            className={`btn btn-compact ${activeTab === 'focus' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab('focus')}
+          >
+            Ca học
           </button>
           <button
             type="button"
@@ -254,7 +435,14 @@ export const App: React.FC = () => {
             }`}
             onClick={() => setActiveTab('challenge')}
           >
-            Giải bài mở mắt
+            Giải bài
+          </button>
+          <button
+            type="button"
+            className={`btn btn-compact ${activeTab === 'cafe' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab('cafe')}
+          >
+            Quán Cafe
           </button>
         </div>
       </nav>

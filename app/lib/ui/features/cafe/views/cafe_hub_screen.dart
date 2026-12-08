@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../data/repositories/local_study_focus_repository.dart';
@@ -6,8 +8,10 @@ import '../../../../domain/cafe/cafe_playable_roster.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_focus_models.dart';
+import '../../../../domain/services/diagnostic_question_bank.dart';
 import '../../../../domain/services/study_focus_bridge.dart';
 import '../../../core/theme/mindclock_theme.dart';
+import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
@@ -320,10 +324,64 @@ class CafeBurnClockDock extends StatefulWidget {
 }
 
 class _CafeBurnClockDockState extends State<CafeBurnClockDock> {
+  static const Map<String, String> _subjectLabelsVi = <String, String>{
+    'TOAN': 'Toán',
+    'VAT_LY': 'Vật lí',
+    'HOA_HOC': 'Hóa học',
+    'TIENG_ANH': 'Tiếng Anh',
+  };
+
+  static const Map<String, List<({String id, String label})>>
+      _topicsBySubject = <String, List<({String id, String label})>>{
+    'TOAN': <({String id, String label})>[
+      (id: 'nguyen_ham_tich_phan', label: 'Nguyên hàm – Tích phân'),
+      (id: 'khao_sat_ham_so', label: 'Đạo hàm & Cực trị'),
+      (id: 'xac_suat_co_dieu_kien', label: 'Xác suất & Bayes'),
+    ],
+    'VAT_LY': <({String id, String label})>[
+      (id: 'vat_ly_nhiet', label: 'Vật lí nhiệt'),
+      (id: 'khi_ly_tuong', label: 'Khí lý tưởng'),
+      (id: 'tu_truong_cam_ung', label: 'Cảm ứng điện từ'),
+    ],
+    'HOA_HOC': <({String id, String label})>[
+      (id: 'este_lipid', label: 'Ester – Lipid'),
+      (id: 'carbohydrate', label: 'Carbohydrate'),
+      (id: 'dien_hoa_kim_loai', label: 'Pin điện & Điện phân'),
+    ],
+    'TIENG_ANH': <({String id, String label})>[
+      (id: 'grammar_inversion', label: 'Đảo ngữ & Phân từ'),
+      (id: 'leaflet_cloze', label: 'Đọc điền thông báo'),
+    ],
+  };
+
   StudyFocusViewModel? _ownedFallbackVm;
   bool _showBaristaMenu = false;
+  String _selectedSubject = 'TOAN';
+  String _selectedTopicId = 'nguyen_ham_tich_phan';
+
+  final TextEditingController _chatController = TextEditingController();
+  final List<String> _deskNotes = <String>[];
+
+  bool _checkoutOpen = false;
+  List<DiagnosticQuestion> _checkoutQuestions = const <DiagnosticQuestion>[];
+  final Map<int, int> _checkoutChoices = <int, int>{};
+  int _checkoutRemainingSec = 90;
+  DateTime? _checkoutOpenedAt;
+  Timer? _checkoutTimer;
+  String? _lastCheckoutBannerVi;
 
   StudyFocusViewModel get _vm => widget.studyViewModel ?? _ownedFallbackVm!;
+
+  String get _selectedTopicLabel {
+    final List<({String id, String label})> list =
+        _topicsBySubject[_selectedSubject] ?? const <({String id, String label})>[];
+    for (final ({String id, String label}) item in list) {
+      if (item.id == _selectedTopicId) {
+        return item.label;
+      }
+    }
+    return list.isNotEmpty ? list.first.label : 'Chuyên đề ôn tập';
+  }
 
   @override
   void initState() {
@@ -339,6 +397,8 @@ class _CafeBurnClockDockState extends State<CafeBurnClockDock> {
 
   @override
   void dispose() {
+    _checkoutTimer?.cancel();
+    _chatController.dispose();
     _ownedFallbackVm?.dispose();
     super.dispose();
   }
@@ -350,22 +410,146 @@ class _CafeBurnClockDockState extends State<CafeBurnClockDock> {
     return '$m:$s';
   }
 
-  Future<void> _claimBurnReward(StudyFocusSessionSnapshot snap) async {
+  List<DiagnosticQuestion> _pickThreeMcqQuestions(String subjectCode) {
+    final List<DiagnosticQuestion> subjectMcqs = DiagnosticQuestionBank.catalog
+        .where(
+          (DiagnosticQuestion q) =>
+              q.subjectCode == subjectCode &&
+              q.questionFormat == 'mcq' &&
+              q.options.length >= 4,
+        )
+        .toList(growable: false);
+    final List<DiagnosticQuestion> fallbackMcqs = DiagnosticQuestionBank.catalog
+        .where(
+          (DiagnosticQuestion q) =>
+              q.questionFormat == 'mcq' && q.options.length >= 4,
+        )
+        .toList(growable: false);
+    final List<DiagnosticQuestion> out = <DiagnosticQuestion>[];
+    for (final DiagnosticQuestion q in <DiagnosticQuestion>[
+      ...subjectMcqs,
+      ...fallbackMcqs,
+    ]) {
+      if (!out.any((DiagnosticQuestion x) => x.id == q.id)) {
+        out.add(q);
+      }
+      if (out.length == 3) {
+        break;
+      }
+    }
+    return out;
+  }
+
+  void _openShiftCheckout(StudyFocusSessionSnapshot snap) {
+    _checkoutTimer?.cancel();
+    setState(() {
+      _checkoutOpen = true;
+      _checkoutQuestions = _pickThreeMcqQuestions(_selectedSubject);
+      _checkoutChoices.clear();
+      _checkoutRemainingSec = 90;
+      _checkoutOpenedAt = DateTime.now();
+      _lastCheckoutBannerVi = null;
+    });
+    _checkoutTimer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
+      if (!mounted || !_checkoutOpen) {
+        t.cancel();
+        return;
+      }
+      final int elapsed = DateTime.now()
+          .difference(_checkoutOpenedAt ?? DateTime.now())
+          .inSeconds;
+      final int nextRem = (90 - elapsed).clamp(0, 90);
+      setState(() => _checkoutRemainingSec = nextRem);
+      if (elapsed > 90) {
+        t.cancel();
+        _finalizeShiftCheckout(snap, timedOut: true);
+      }
+    });
+  }
+
+  Future<void> _finalizeShiftCheckout(
+    StudyFocusSessionSnapshot snap, {
+    bool timedOut = false,
+    bool skipped = false,
+  }) async {
+    _checkoutTimer?.cancel();
+    final int elapsedSec = timedOut
+        ? 91
+        : DateTime.now()
+            .difference(_checkoutOpenedAt ?? DateTime.now())
+            .inSeconds;
+    int correctCount = 0;
+    if (!skipped) {
+      for (int i = 0; i < _checkoutQuestions.length; i++) {
+        if (_checkoutChoices[i] == _checkoutQuestions[i].correctIndex) {
+          correctCount += 1;
+        }
+      }
+    }
+    double ratio = 0.0;
+    if (!skipped && elapsedSec <= 90) {
+      if (correctCount >= 2) {
+        ratio = 1.0;
+      } else if (correctCount == 1) {
+        ratio = 0.5;
+      }
+    }
     final int mins = snap.durationMinutes;
+    final int awardedMins = (mins * ratio).round();
+    final int awardedCoins = (mins * ratio).round();
     final GuestWorkspaceViewModel? wvm = widget.workspaceViewModel;
-    if (wvm != null) {
-      await wvm.addMindClockFocusMinutes(mins);
+    if (wvm != null && awardedMins > 0) {
+      await wvm.addMindClockFocusMinutes(awardedMins);
       await wvm.recordPactOutcome(
         mode: CafePactMode.deep60,
-        rewardCoins: mins,
-        reasonVi: 'Đốt giờ tập trung ${mins}p tại Quán Cafe',
+        rewardCoins: awardedCoins,
+        reasonVi: 'Chốt ca ${awardedMins}p ($_selectedTopicLabel)',
         nextEmotion: CafeCharacterEmotion.proud,
       );
     }
     if (!snap.status.isTerminal) {
-      await _vm.finishSession(early: false);
+      await _vm.finishSession(early: ratio == 0.0);
     }
-    await _vm.saveFinishedSession();
+    if (awardedMins > 0) {
+      await _vm.saveFinishedSession();
+    } else {
+      await _vm.discardActiveSession();
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _checkoutOpen = false;
+      _checkoutQuestions = const <DiagnosticQuestion>[];
+      _checkoutChoices.clear();
+      if (awardedCoins > 0) {
+        _lastCheckoutBannerVi =
+            'Chốt ca đúng $correctCount/3 câu · +$awardedMins phút học thật & +$awardedCoins Xu!';
+      } else if (timedOut) {
+        _lastCheckoutBannerVi =
+            'Quá 90 giây chốt ca nên ca này nhận 0 phút học thật và 0 Xu.';
+      } else {
+        _lastCheckoutBannerVi =
+            'Chưa đạt bài chốt ca ($correctCount/3 câu) nên ca này nhận 0 phút học thật và 0 Xu.';
+      }
+    });
+  }
+
+  void _sendDeskNote(bool chatLocked) {
+    if (chatLocked) {
+      return;
+    }
+    final String text = _chatController.text.trim();
+    if (text.isEmpty) {
+      return;
+    }
+    setState(() {
+      _deskNotes.add(text);
+      if (_deskNotes.length > 3) {
+        _deskNotes.removeAt(0);
+      }
+      _chatController.clear();
+    });
   }
 
   @override
@@ -379,6 +563,11 @@ class _CafeBurnClockDockState extends State<CafeBurnClockDock> {
       builder: (BuildContext context, _) {
         final StudyFocusSessionSnapshot? snap = _vm.activeSnapshot;
         final bool active = snap != null;
+        final bool chatLocked =
+            active && snap.status == StudyFocusStatus.running;
+        final List<({String id, String label})> topics =
+            _topicsBySubject[_selectedSubject] ??
+                const <({String id, String label})>[];
         return Container(
           key: ValueKey<String>(
             widget.immersiveLandscape
@@ -432,8 +621,25 @@ class _CafeBurnClockDockState extends State<CafeBurnClockDock> {
                   ),
                 ],
               ),
+              if (_lastCheckoutBannerVi != null) ...<Widget>[
+                const SizedBox(height: 10),
+                Container(
+                  key: const ValueKey<String>('cafe-checkout-result-banner'),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: CafeStudyPalette.hudSurfaceElevated,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    _lastCheckoutBannerVi!,
+                    style: mc.bodyStyle.copyWith(
+                      color: CafeStudyPalette.hudText,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
-              if (active)
+              if (active) ...<Widget>[
                 Container(
                   key: const ValueKey<String>('cafe-inroom-clock-bar'),
                   padding: const EdgeInsets.all(12),
@@ -441,30 +647,189 @@ class _CafeBurnClockDockState extends State<CafeBurnClockDock> {
                     color: CafeStudyPalette.hudSurfaceElevated,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Wrap(
-                    spacing: 10,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        _formatClock(_vm.displayClockSeconds),
-                        key: const ValueKey<String>('cafe-burn-live-clock'),
-                        style: mc.screenTitleStyle.copyWith(
-                          color: CafeStudyPalette.sunriseGold,
+                        '${_subjectLabelsVi[_selectedSubject] ?? _selectedSubject} · $_selectedTopicLabel',
+                        style: mc.captionStyle.copyWith(
+                          color: CafeStudyPalette.hudTextMuted,
                         ),
                       ),
-                      MindClockButton(
-                        key: const ValueKey<String>('cafe-burn-finish-btn'),
-                        label: 'Nhận +${snap.durationMinutes} Xu',
-                        icon: MindClockIconKind.check,
-                        expand: false,
-                        onPressed: () => _claimBurnReward(snap),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          Text(
+                            _formatClock(_vm.displayClockSeconds),
+                            key: const ValueKey<String>('cafe-burn-live-clock'),
+                            style: mc.screenTitleStyle.copyWith(
+                              color: CafeStudyPalette.sunriseGold,
+                            ),
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: <Widget>[
+                              ActionChip(
+                                key: const ValueKey<String>(
+                                  'cafe-burn-pause-toggle-btn',
+                                ),
+                                label: Text(
+                                  chatLocked ? 'Nghỉ giải lao' : 'Học tiếp',
+                                ),
+                                onPressed: () {
+                                  if (chatLocked) {
+                                    _vm.pauseSession();
+                                  } else {
+                                    _vm.resumeSession();
+                                  }
+                                },
+                              ),
+                              MindClockButton(
+                                key: const ValueKey<String>(
+                                  'cafe-burn-finish-btn',
+                                ),
+                                label: 'Chốt ca 3 câu',
+                                icon: MindClockIconKind.check,
+                                expand: false,
+                                onPressed: () => _openShiftCheckout(snap),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                )
-              else ...<Widget>[
+                ),
+                if (_checkoutOpen) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Container(
+                    key: const ValueKey<String>('cafe-checkout-90s-panel'),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: CafeStudyPalette.hudSurfaceElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: CafeStudyPalette.sunriseGold),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Chốt ca 3 câu · Còn ${_checkoutRemainingSec}s (đúng từ 2/3 câu nhận đủ +${snap.durationMinutes} Xu)',
+                          style: mc.bodyStrongStyle.copyWith(
+                            color: CafeStudyPalette.sunriseGold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        for (int qi = 0;
+                            qi < _checkoutQuestions.length;
+                            qi++) ...<Widget>[
+                          MathFormulaText(
+                            'Câu ${qi + 1}: ${_checkoutQuestions[qi].prompt}',
+                            style: mc.bodyStyle.copyWith(
+                              color: CafeStudyPalette.hudText,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: List<Widget>.generate(
+                              4,
+                              (int oi) => ChoiceChip(
+                                key: ValueKey<String>(
+                                  'cafe-checkout-q$qi-opt-$oi',
+                                ),
+                                label: MathFormulaText(
+                                  '${const <String>['A', 'B', 'C', 'D'][oi]}. ${_checkoutQuestions[qi].options[oi]}',
+                                ),
+                                selected: _checkoutChoices[qi] == oi,
+                                onSelected: (_) =>
+                                    setState(() => _checkoutChoices[qi] = oi),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            MindClockButton(
+                              key: const ValueKey<String>(
+                                'cafe-checkout-submit-btn',
+                              ),
+                              label: 'Nộp chốt ca',
+                              icon: MindClockIconKind.check,
+                              expand: false,
+                              onPressed: _checkoutChoices.length <
+                                      _checkoutQuestions.length
+                                  ? null
+                                  : () => _finalizeShiftCheckout(snap),
+                            ),
+                            MindClockButton(
+                              key: const ValueKey<String>(
+                                'cafe-checkout-skip-btn',
+                              ),
+                              label: 'Bỏ ca (0 Xu)',
+                              variant: MindClockButtonVariant.secondary,
+                              expand: false,
+                              onPressed: () => _finalizeShiftCheckout(
+                                snap,
+                                skipped: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ] else ...<Widget>[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _subjectLabelsVi.entries.map((
+                    MapEntry<String, String> entry,
+                  ) {
+                    return ChoiceChip(
+                      key: ValueKey<String>('cafe-focus-subj-${entry.key}'),
+                      label: Text(entry.value),
+                      selected: _selectedSubject == entry.key,
+                      onSelected: (_) {
+                        final List<({String id, String label})> nextTopics =
+                            _topicsBySubject[entry.key] ??
+                                const <({String id, String label})>[];
+                        setState(() {
+                          _selectedSubject = entry.key;
+                          if (nextTopics.isNotEmpty) {
+                            _selectedTopicId = nextTopics.first.id;
+                          }
+                        });
+                        _vm.setDraftSubjectCode(entry.key);
+                      },
+                    );
+                  }).toList(growable: false),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: topics.map((({String id, String label}) t) {
+                    return ChoiceChip(
+                      key: ValueKey<String>('cafe-focus-topic-${t.id}'),
+                      label: Text(t.label),
+                      selected: _selectedTopicId == t.id,
+                      onSelected: (_) =>
+                          setState(() => _selectedTopicId = t.id),
+                    );
+                  }).toList(growable: false),
+                ),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -482,11 +847,76 @@ class _CafeBurnClockDockState extends State<CafeBurnClockDock> {
                   key: const ValueKey<String>('cafe-burn-start-btn'),
                   label: 'Ngồi bàn bắt đầu học',
                   icon: MindClockIconKind.play,
-                  onPressed: () => _vm.startSession(
-                    overrideTaskTitle: 'Tập trung tại Quán Cafe',
-                  ),
+                  onPressed: () {
+                    _vm.setDraftSubjectCode(_selectedSubject);
+                    _vm.startSession(
+                      overrideTaskTitle:
+                          '${_subjectLabelsVi[_selectedSubject] ?? _selectedSubject} · $_selectedTopicLabel',
+                    );
+                  },
                 ),
               ],
+              const SizedBox(height: 12),
+              Container(
+                key: const ValueKey<String>('cafe-desk-chat-box'),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: CafeStudyPalette.hudSurfaceElevated,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      chatLocked
+                          ? 'Trò chuyện bàn học · Đang khóa khi đồng hồ chạy'
+                          : 'Trò chuyện bàn học',
+                      style: mc.captionStyle.copyWith(
+                        color: CafeStudyPalette.hudTextMuted,
+                      ),
+                    ),
+                    for (final String note in _deskNotes)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '• $note',
+                          style: mc.bodyStyle.copyWith(
+                            color: CafeStudyPalette.hudText,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: TextField(
+                            key: const ValueKey<String>('cafe-desk-chat-input'),
+                            controller: _chatController,
+                            enabled: !chatLocked,
+                            onSubmitted: (_) => _sendDeskNote(chatLocked),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: chatLocked
+                                  ? 'Đang tập trung — mở lại khi nghỉ giải lao'
+                                  : 'Nhắn trao đổi bài tập...',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        MindClockButton(
+                          key: const ValueKey<String>(
+                            'cafe-desk-chat-send-btn',
+                          ),
+                          label: chatLocked ? 'Khóa' : 'Gửi',
+                          expand: false,
+                          onPressed:
+                              chatLocked ? null : () => _sendDeskNote(false),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
               if (_showBaristaMenu && widget.workspaceViewModel != null) ...<Widget>[
                 const SizedBox(height: 12),
                 Wrap(

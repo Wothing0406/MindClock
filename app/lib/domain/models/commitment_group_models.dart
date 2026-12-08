@@ -122,6 +122,94 @@ class CommitmentJoinRequestItem {
   final String avatarId;
 }
 
+class CommitmentGroupScheduleItem {
+  const CommitmentGroupScheduleItem({
+    required this.scheduleId,
+    required this.localTime,
+    required this.subjectCode,
+    required this.label,
+    this.stakeCoins = 0,
+    this.potTotalCoins = 0,
+    this.myDecision = 'pending',
+    this.myStakedCoins = 0,
+  });
+
+  factory CommitmentGroupScheduleItem.fromJson(Map<String, dynamic> json) =>
+      CommitmentGroupScheduleItem(
+        scheduleId: json['scheduleId'] as String? ?? '',
+        localTime: json['localTime'] as String? ?? '20:00',
+        subjectCode: json['subjectCode'] as String? ?? 'TOAN',
+        label: json['label'] as String? ?? 'Hẹn học nhóm',
+        stakeCoins: (json['stakeCoins'] as num?)?.toInt() ?? 0,
+        potTotalCoins: (json['potTotalCoins'] as num?)?.toInt() ?? 0,
+        myDecision: json['myDecision'] as String? ?? 'pending',
+        myStakedCoins: (json['myStakedCoins'] as num?)?.toInt() ?? 0,
+      );
+
+  final String scheduleId;
+  final String localTime;
+  final String subjectCode;
+  final String label;
+  final int stakeCoins;
+  final int potTotalCoins;
+  final String myDecision;
+  final int myStakedCoins;
+}
+
+class CommitmentMistakeBountyItem {
+  const CommitmentMistakeBountyItem({
+    required this.bountyId,
+    required this.authorUserId,
+    required this.authorAlias,
+    required this.isMine,
+    required this.subjectCode,
+    required this.topicLabelVi,
+    required this.questionId,
+    required this.promptExcerpt,
+    this.questionFormat = 'multiple_choice',
+    this.options = const <String>[],
+    this.rewardCoins = 15,
+    this.status = 'open',
+    this.rescuerAlias,
+    this.rescuerNoteVi,
+  });
+
+  factory CommitmentMistakeBountyItem.fromJson(Map<String, dynamic> json) =>
+      CommitmentMistakeBountyItem(
+        bountyId: json['bountyId'] as String? ?? '',
+        authorUserId: json['authorUserId'] as String? ?? '',
+        authorAlias: json['authorAlias'] as String? ?? 'Bạn cùng nhóm',
+        isMine: json['isMine'] as bool? ?? false,
+        subjectCode: json['subjectCode'] as String? ?? 'TOAN',
+        topicLabelVi: json['topicLabelVi'] as String? ?? 'Bài tập nhóm',
+        questionId: json['questionId'] as String? ?? '',
+        promptExcerpt: json['promptExcerpt'] as String? ?? '',
+        questionFormat: json['questionFormat'] as String? ?? 'multiple_choice',
+        options: (json['options'] as List<dynamic>? ?? const <dynamic>[])
+            .map((dynamic e) => e.toString())
+            .toList(growable: false),
+        rewardCoins: (json['rewardCoins'] as num?)?.toInt() ?? 15,
+        status: json['status'] as String? ?? 'open',
+        rescuerAlias: json['rescuerAlias'] as String?,
+        rescuerNoteVi: json['rescuerNoteVi'] as String?,
+      );
+
+  final String bountyId;
+  final String authorUserId;
+  final String authorAlias;
+  final bool isMine;
+  final String subjectCode;
+  final String topicLabelVi;
+  final String questionId;
+  final String promptExcerpt;
+  final String questionFormat;
+  final List<String> options;
+  final int rewardCoins;
+  final String status;
+  final String? rescuerAlias;
+  final String? rescuerNoteVi;
+}
+
 class CommitmentGroupDetail {
   const CommitmentGroupDetail({
     required this.groupId,
@@ -134,6 +222,8 @@ class CommitmentGroupDetail {
     required this.members,
     required this.pendingRequests,
     required this.pet,
+    this.schedules = const <CommitmentGroupScheduleItem>[],
+    this.bounties = const <CommitmentMistakeBountyItem>[],
   });
   factory CommitmentGroupDetail.fromJson(Map<String, dynamic> json) =>
       CommitmentGroupDetail(
@@ -155,6 +245,14 @@ class CommitmentGroupDetail {
                 .toList(growable: false),
         pet: CommitmentPetSummary.fromJson(
             json['pet'] as Map<String, dynamic>? ?? <String, dynamic>{}),
+        schedules: (json['schedules'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map(CommitmentGroupScheduleItem.fromJson)
+            .toList(growable: false),
+        bounties: (json['bounties'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map(CommitmentMistakeBountyItem.fromJson)
+            .toList(growable: false),
       );
   final String groupId;
   final String groupCode;
@@ -166,6 +264,8 @@ class CommitmentGroupDetail {
   final List<CommitmentGroupMemberItem> members;
   final List<CommitmentJoinRequestItem> pendingRequests;
   final CommitmentPetSummary pet;
+  final List<CommitmentGroupScheduleItem> schedules;
+  final List<CommitmentMistakeBountyItem> bounties;
 }
 
 class CommitmentGroupInviteItem {

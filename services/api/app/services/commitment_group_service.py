@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.db.models import (
     CommitmentGroup,
@@ -17,8 +17,13 @@ from app.db.models import (
     CommitmentGroupMember,
     CommitmentPetCare,
     Friendship,
+    GroupMistakeBounty,
+    GroupStudySchedule,
+    GroupStudyScheduleMember,
     User,
     UserCommunityProfile,
+    UserWallet,
+    WalletLedger,
 )
 
 
@@ -98,32 +103,43 @@ class CommitmentGroupService:
             CommitmentGroupMember.group_id == group_id,
             CommitmentGroupMember.status == 'active',
         ).order_by(CommitmentGroupMember.joined_at.asc())))
+        requests = list(self.db.scalars(select(CommitmentGroupJoinRequest).where(
+            CommitmentGroupJoinRequest.group_id == group_id,
+            CommitmentGroupJoinRequest.status == 'pending',
+        ).order_by(CommitmentGroupJoinRequest.created_at.asc()))) if viewer.role == 'owner' else []
+
+        needed_uids = {m.user_id for m in memberships} | {r.user_id for r in requests}
+        users_map = {
+            u.id: u for u in self.db.scalars(select(User).where(User.id.in_(needed_uids))).all()
+        } if needed_uids else {}
+        profiles_map = {
+            p.user_id: p
+            for p in self.db.scalars(
+                select(UserCommunityProfile).where(UserCommunityProfile.user_id.in_(needed_uids))
+            ).all()
+        } if needed_uids else {}
+
         members = []
         for item in memberships:
-            user = self.db.get(User, item.user_id)
-            profile = self.db.get(UserCommunityProfile, item.user_id)
+            u_row = users_map.get(item.user_id)
+            p_row = profiles_map.get(item.user_id)
             members.append({
                 'userId': item.user_id,
-                'alias': user.alias if user else 'Học sinh MindClock',
-                'avatarId': profile.avatar_id if profile else 'avatar_sunrise',
+                'alias': u_row.alias if u_row else 'Học sinh MindClock',
+                'avatarId': p_row.avatar_id if p_row else 'avatar_sunrise',
                 'role': item.role,
                 'isSelf': item.user_id == user_id,
             })
         pending_requests = []
-        if viewer.role == 'owner':
-            requests = list(self.db.scalars(select(CommitmentGroupJoinRequest).where(
-                CommitmentGroupJoinRequest.group_id == group_id,
-                CommitmentGroupJoinRequest.status == 'pending',
-            ).order_by(CommitmentGroupJoinRequest.created_at.asc())))
-            for request in requests:
-                candidate = self.db.get(User, request.user_id)
-                profile = self.db.get(UserCommunityProfile, request.user_id)
-                pending_requests.append({
-                    'requestId': request.id,
-                    'userId': request.user_id,
-                    'alias': candidate.alias if candidate else 'Học sinh MindClock',
-                    'avatarId': profile.avatar_id if profile else 'avatar_sunrise',
-                })
+        for request in requests:
+            candidate = users_map.get(request.user_id)
+            p_row = profiles_map.get(request.user_id)
+            pending_requests.append({
+                'requestId': request.id,
+                'userId': request.user_id,
+                'alias': candidate.alias if candidate else 'Học sinh MindClock',
+                'avatarId': p_row.avatar_id if p_row else 'avatar_sunrise',
+            })
         return {
             'groupId': group.id,
             'groupCode': group.group_code,
@@ -135,6 +151,8 @@ class CommitmentGroupService:
             'members': members,
             'pendingRequests': pending_requests,
             'pet': self._pet_summary(group, viewer_user_id=viewer.user_id),
+            'schedules': self._schedules_wire(group.id, viewer_id=user_id),
+            'bounties': self._bounties_wire(group.id, viewer_id=user_id),
         }
 
     def invite(self, owner_id: str, group_id: str, recipient_id: str) -> dict[str, Any]:
@@ -632,3 +650,291 @@ class CommitmentGroupService:
     @staticmethod
     def _aware(value: datetime) -> datetime:
         return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+    def _adjust_coins(
+        self,
+        *,
+        user_id: str,
+        delta: int,
+        reason: str,
+        source_type: str,
+        source_id: str,
+        idempotency_key: str,
+    ) -> int:
+        wallet = self.db.get(UserWallet, user_id)
+        if wallet is None:
+            wallet = UserWallet(user_id=user_id, coins=30)
+            self.db.add(wallet)
+            self.db.flush()
+        exists = self.db.scalar(select(WalletLedger).where(
+            WalletLedger.user_id == user_id,
+            WalletLedger.idempotency_key == idempotency_key,
+        ))
+        if exists is not None:
+            return wallet.coins
+        if delta < 0 and wallet.coins + delta < 0:
+            raise CommitmentGroupError(
+                422,
+                'INSUFFICIENT_COINS',
+                f'Cần {-delta} Xu để góp Hũ Kèo (hiện có {wallet.coins} Xu).',
+            )
+        wallet.coins += delta
+        self.db.add(WalletLedger(
+            user_id=user_id,
+            currency='coins',
+            delta=delta,
+            reason=reason[:160],
+            source_type=source_type[:32],
+            source_id=source_id[:64],
+            idempotency_key=idempotency_key[:96],
+        ))
+        self.db.flush()
+        return wallet.coins
+
+    def _schedules_wire(self, group_id: str, *, viewer_id: str) -> list[dict[str, Any]]:
+        sched_rows = self.db.execute(
+            select(GroupStudySchedule, User)
+            .join(User, User.id == GroupStudySchedule.creator_user_id)
+            .where(
+                GroupStudySchedule.group_id == group_id,
+                GroupStudySchedule.status == 'active',
+            )
+            .order_by(GroupStudySchedule.local_time.asc(), GroupStudySchedule.created_at.desc())
+        ).all()
+        if not sched_rows:
+            return []
+        sids = [s.id for s, _ in sched_rows]
+        sm_rows = self.db.execute(
+            select(GroupStudyScheduleMember, User)
+            .join(User, User.id == GroupStudyScheduleMember.user_id)
+            .where(GroupStudyScheduleMember.schedule_id.in_(sids))
+            .order_by(GroupStudyScheduleMember.updated_at.asc())
+        ).all()
+        sm_by_sched: dict[str, list[tuple[GroupStudyScheduleMember, User]]] = {sid: [] for sid in sids}
+        for sm, u_row in sm_rows:
+            sm_by_sched.setdefault(sm.schedule_id, []).append((sm, u_row))
+
+        out: list[dict[str, Any]] = []
+        for sched, creator in sched_rows:
+            my_decision = 'pending'
+            my_staked = 0
+            staked_count = 0
+            for sm, u_row in sm_by_sched.get(sched.id, []):
+                if sm.staked_coins > 0:
+                    staked_count += 1
+                if u_row.id == viewer_id:
+                    my_decision = sm.decision
+                    my_staked = sm.staked_coins
+            out.append({
+                'scheduleId': sched.id,
+                'groupId': group_id,
+                'creatorUserId': creator.id,
+                'creatorAlias': creator.alias,
+                'localTime': sched.local_time,
+                'weekdays': list(sched.weekdays_json or [1, 2, 3, 4, 5, 6, 7]),
+                'subjectCode': sched.subject_code,
+                'label': sched.label,
+                'stakeCoins': sched.stake_coins,
+                'potTotalCoins': sched.pot_total_coins,
+                'stakedMemberCount': staked_count,
+                'myStakedCoins': my_staked,
+                'myDecision': my_decision,
+            })
+        return out
+
+    def _bounties_wire(self, group_id: str, *, viewer_id: str) -> list[dict[str, Any]]:
+        Rescuer = aliased(User)
+        rows = self.db.execute(
+            select(GroupMistakeBounty, User, Rescuer)
+            .join(User, User.id == GroupMistakeBounty.author_user_id)
+            .outerjoin(Rescuer, Rescuer.id == GroupMistakeBounty.rescuer_user_id)
+            .where(GroupMistakeBounty.group_id == group_id)
+            .order_by(GroupMistakeBounty.status.asc(), GroupMistakeBounty.created_at.desc())
+            .limit(12)
+        ).all()
+        out: list[dict[str, Any]] = []
+        for b, author, rescuer in rows:
+            q_raw = b.question_payload_json or {}
+            out.append({
+                'bountyId': b.id,
+                'groupId': b.group_id,
+                'authorUserId': author.id,
+                'authorAlias': author.alias,
+                'isMine': author.id == viewer_id,
+                'subjectCode': b.subject_code,
+                'topicLabelVi': b.topic_label_vi,
+                'questionId': b.question_id,
+                'promptExcerpt': b.prompt_excerpt,
+                'options': list(q_raw.get('options') or []),
+                'questionFormat': str(q_raw.get('questionFormat') or ('multiple_choice' if q_raw.get('options') else 'short_answer')),
+                'rewardCoins': b.reward_coins,
+                'status': b.status,
+                'rescuerAlias': rescuer.alias if rescuer else None,
+                'rescuerNoteVi': b.rescuer_note_vi or None,
+                'createdAt': b.created_at.isoformat(),
+            })
+        return out
+
+    def create_schedule(
+        self,
+        user: User,
+        group_id: str,
+        *,
+        local_time: str,
+        weekdays: list[int],
+        subject_code: str,
+        label: str,
+        stake_coins: int = 20,
+    ) -> dict[str, Any]:
+        group = self._group(group_id)
+        if self._active_member(group_id, user.id) is None:
+            raise CommitmentGroupError(403, 'GROUP_MEMBER_REQUIRED', 'Bạn không ở trong nhóm này.')
+        clean_days = sorted({int(d) for d in weekdays if 1 <= int(d) <= 7}) or [1, 2, 3, 4, 5, 6, 7]
+        sched = GroupStudySchedule(
+            group_id=group_id,
+            creator_user_id=user.id,
+            local_time=local_time,
+            time_zone=user.time_zone or 'Asia/Ho_Chi_Minh',
+            weekdays_json=clean_days,
+            subject_code=subject_code.strip().upper() or 'TOAN',
+            label=label.strip() or f'Học cùng {group.name}',
+            stake_coins=stake_coins,
+            pot_total_coins=0,
+            status='active',
+        )
+        self.db.add(sched)
+        self.db.flush()
+        if stake_coins > 0:
+            self._adjust_coins(
+                user_id=user.id,
+                delta=-stake_coins,
+                reason=f'Góp Hũ Kèo hẹn học nhóm {group.name}',
+                source_type='group_schedule_pot',
+                source_id=sched.id,
+                idempotency_key=f'pact_stake:{sched.id}:{user.id}',
+            )
+            sched.pot_total_coins += stake_coins
+        now = datetime.now(timezone.utc)
+        for m in self._active_group_members(group_id):
+            is_creator = m.user_id == user.id
+            self.db.add(GroupStudyScheduleMember(
+                schedule_id=sched.id,
+                user_id=m.user_id,
+                decision='accepted' if is_creator else 'pending',
+                staked_coins=stake_coins if is_creator else 0,
+                responded_at=now if is_creator else None,
+            ))
+        self.db.commit()
+        return self.detail(user.id, group_id)
+
+    def accept_schedule(self, user: User, schedule_id: str) -> dict[str, Any]:
+        sched = self.db.get(GroupStudySchedule, schedule_id)
+        if sched is None or sched.status != 'active':
+            raise CommitmentGroupError(404, 'SCHEDULE_NOT_FOUND', 'Lịch hẹn không còn hiệu lực.')
+        sm = self.db.scalar(select(GroupStudyScheduleMember).where(
+            GroupStudyScheduleMember.schedule_id == schedule_id,
+            GroupStudyScheduleMember.user_id == user.id,
+        ))
+        if sm is None:
+            raise CommitmentGroupError(403, 'GROUP_MEMBER_REQUIRED', 'Bạn không ở trong nhóm của kèo này.')
+        if sched.stake_coins > 0 and sm.staked_coins == 0:
+            self._adjust_coins(
+                user_id=user.id,
+                delta=-sched.stake_coins,
+                reason='Góp Hũ Kèo hẹn học nhóm',
+                source_type='group_schedule_pot',
+                source_id=sched.id,
+                idempotency_key=f'pact_stake:{sched.id}:{user.id}',
+            )
+            sm.staked_coins = sched.stake_coins
+            sched.pot_total_coins += sched.stake_coins
+        sm.decision = 'accepted'
+        sm.responded_at = datetime.now(timezone.utc)
+        self.db.commit()
+        return self.detail(user.id, sched.group_id)
+
+    def create_bounty(
+        self,
+        user: User,
+        group_id: str,
+        *,
+        subject_code: str,
+        topic_label_vi: str,
+        question_id: str,
+        prompt_excerpt: str,
+        options: list[str],
+        correct_index: int | None,
+        short_answer_canonical: str | None,
+    ) -> dict[str, Any]:
+        if self._active_member(group_id, user.id) is None:
+            raise CommitmentGroupError(403, 'GROUP_MEMBER_REQUIRED', 'Bạn không ở trong nhóm này.')
+        q_fmt = 'multiple_choice' if len(options) >= 2 else 'short_answer'
+        payload = {
+            'questionId': question_id,
+            'subjectCode': subject_code.strip().upper() or 'TOAN',
+            'topicTitleVi': topic_label_vi.strip() or 'Câu hỏi cần gỡ rối',
+            'questionFormat': q_fmt,
+            'prompt': prompt_excerpt.strip(),
+            'options': list(options),
+            'correctIndex': int(correct_index or 0),
+            'shortAnswerCanonical': (short_answer_canonical or '').strip(),
+            'acceptedAnswers': [(short_answer_canonical or '').strip()] if short_answer_canonical else [],
+        }
+        bounty = GroupMistakeBounty(
+            group_id=group_id,
+            author_user_id=user.id,
+            subject_code=payload['subjectCode'],
+            topic_label_vi=payload['topicTitleVi'],
+            question_id=question_id,
+            prompt_excerpt=prompt_excerpt.strip()[:400],
+            question_payload_json=payload,
+            reward_coins=15,
+            status='open',
+        )
+        self.db.add(bounty)
+        self.db.commit()
+        return self.detail(user.id, group_id)
+
+    def rescue_bounty(
+        self,
+        user: User,
+        group_id: str,
+        bounty_id: str,
+        *,
+        chosen_option_index: int | None,
+        short_answer_text: str | None,
+        explanation_vi: str,
+    ) -> dict[str, Any]:
+        if self._active_member(group_id, user.id) is None:
+            raise CommitmentGroupError(403, 'GROUP_MEMBER_REQUIRED', 'Bạn không ở trong nhóm này.')
+        bounty = self.db.get(GroupMistakeBounty, bounty_id)
+        if bounty is None or bounty.group_id != group_id:
+            raise CommitmentGroupError(404, 'BOUNTY_NOT_FOUND', 'Không tìm thấy câu cần cứu bồ.')
+        if bounty.author_user_id == user.id:
+            raise CommitmentGroupError(422, 'SELF_RESCUE_FORBIDDEN', 'Bạn không thể tự cứu câu do chính mình đăng.')
+        if bounty.status != 'open':
+            raise CommitmentGroupError(409, 'BOUNTY_ALREADY_RESCUED', 'Câu này đã được bạn khác giải cứu rồi.')
+        q = bounty.question_payload_json or {}
+        fmt = str(q.get('questionFormat') or 'multiple_choice')
+        if fmt == 'multiple_choice':
+            if chosen_option_index is None or int(chosen_option_index) != int(q.get('correctIndex') or 0):
+                raise CommitmentGroupError(422, 'WRONG_RESCUE_ANSWER', 'Đáp án chưa khớp, bạn kiểm tra lại trước khi gửi cứu bồ nhé.')
+        else:
+            raw_ans = (short_answer_text or '').strip().lower().replace(',', '.')
+            expected = str(q.get('shortAnswerCanonical') or '').strip().lower().replace(',', '.')
+            if not raw_ans or (expected and raw_ans != expected):
+                raise CommitmentGroupError(422, 'WRONG_RESCUE_ANSWER', 'Đáp số chưa khớp, bạn kiểm tra lại phép tính nhé.')
+        bounty.status = 'rescued'
+        bounty.rescuer_user_id = user.id
+        bounty.rescuer_note_vi = explanation_vi.strip()[:300]
+        bounty.rescued_at = datetime.now(timezone.utc)
+        self._adjust_coins(
+            user_id=user.id,
+            delta=bounty.reward_coins,
+            reason='Cứu bồ lỗi sai trong nhóm học',
+            source_type='mistake_bounty',
+            source_id=bounty.id,
+            idempotency_key=f'bounty_rescue:{bounty.id}:{user.id}',
+        )
+        self.db.commit()
+        return self.detail(user.id, group_id)

@@ -1,6 +1,7 @@
 import '../../domain/models/community_models.dart';
 import '../../domain/models/commitment_group_models.dart';
 import '../../domain/services/community_repository.dart';
+import '../../domain/services/diagnostic_question_bank.dart';
 
 class DebugFixtureCommunityRepository implements CommunityRepository {
   DebugFixtureCommunityRepository() {
@@ -618,4 +619,306 @@ class DebugFixtureCommunityRepository implements CommunityRepository {
     String reason = 'exam',
   }) async =>
       _commitmentGroup!;
+
+  int fixtureCoins = 60;
+  int _seq = 1;
+
+  void seedCommitmentGroupForTest({
+    String name = 'Nhóm Toán 12',
+    int initialCoins = 60,
+    bool includeTeammateScheduleAndBounty = false,
+  }) {
+    fixtureCoins = initialCoins;
+    final DiagnosticQuestion sampleQ = DiagnosticQuestionBank.catalog.firstWhere(
+      (DiagnosticQuestion q) =>
+          q.questionFormat == 'mcq' && q.options.length >= 4,
+    );
+    _commitmentGroup = CommitmentGroupDetail(
+      groupId: 'fixture_commitment',
+      groupCode: 'MAM123',
+      name: name,
+      ownerId: 'self_user',
+      isOwner: true,
+      isPrimary: true,
+      maxMembers: 4,
+      members: const <CommitmentGroupMemberItem>[
+        CommitmentGroupMemberItem(
+          userId: 'self_user',
+          alias: 'Bạn',
+          avatarId: 'avatar_sunrise',
+          role: 'owner',
+          isSelf: true,
+        ),
+        CommitmentGroupMemberItem(
+          userId: 'peer_minh_anh',
+          alias: 'Minh Anh',
+          avatarId: 'avatar_book',
+          role: 'member',
+          isSelf: false,
+        ),
+      ],
+      pendingRequests: const <CommitmentJoinRequestItem>[],
+      pet: const CommitmentPetSummary(
+        keyName: 'mam',
+        name: 'Mầm',
+        stage: 1,
+        stageLabelVi: 'Mầm non',
+        totalCareDays: 2,
+        currentStreakDays: 2,
+        todayCareCount: 1,
+        memberCount: 2,
+        totalXp: 20,
+        nextStageXp: 60,
+        progressionVersion: 'pet-progression-v0.1',
+      ),
+      schedules: includeTeammateScheduleAndBounty
+          ? const <CommitmentGroupScheduleItem>[
+              CommitmentGroupScheduleItem(
+                scheduleId: 'sched_peer_1',
+                localTime: '20:00',
+                subjectCode: 'TOAN',
+                label: 'Kèo ôn Toán tối',
+                stakeCoins: 20,
+                potTotalCoins: 20,
+                myDecision: 'pending',
+                myStakedCoins: 0,
+              ),
+            ]
+          : const <CommitmentGroupScheduleItem>[],
+      bounties: includeTeammateScheduleAndBounty
+          ? <CommitmentMistakeBountyItem>[
+              CommitmentMistakeBountyItem(
+                bountyId: 'bounty_peer_1',
+                authorUserId: 'peer_minh_anh',
+                authorAlias: 'Minh Anh',
+                isMine: false,
+                subjectCode: sampleQ.subjectCode,
+                topicLabelVi: sampleQ.topicTitleVi,
+                questionId: sampleQ.id,
+                promptExcerpt: sampleQ.prompt,
+                questionFormat: 'multiple_choice',
+                options: sampleQ.options,
+                rewardCoins: 15,
+                status: 'open',
+              ),
+            ]
+          : const <CommitmentMistakeBountyItem>[],
+    );
+  }
+
+  CommitmentGroupDetail _copyGroupWith({
+    List<CommitmentGroupScheduleItem>? schedules,
+    List<CommitmentMistakeBountyItem>? bounties,
+  }) {
+    final CommitmentGroupDetail cur = _commitmentGroup!;
+    final CommitmentGroupDetail next = CommitmentGroupDetail(
+      groupId: cur.groupId,
+      groupCode: cur.groupCode,
+      name: cur.name,
+      ownerId: cur.ownerId,
+      isOwner: cur.isOwner,
+      isPrimary: cur.isPrimary,
+      maxMembers: cur.maxMembers,
+      members: cur.members,
+      pendingRequests: cur.pendingRequests,
+      pet: cur.pet,
+      schedules: schedules ?? cur.schedules,
+      bounties: bounties ?? cur.bounties,
+    );
+    _commitmentGroup = next;
+    return next;
+  }
+
+  @override
+  Future<Map<String, dynamic>> createGroupSchedule(
+    String groupId, {
+    required String localTime,
+    required String subjectCode,
+    String label = 'Hẹn học nhóm',
+    int stakeCoins = 20,
+  }) async {
+    final int stake = stakeCoins >= 20 ? 20 : 0;
+    if (stake > 0 && fixtureCoins < stake) {
+      throw StateError('Cần tối thiểu $stake Xu để góp Hũ Kèo.');
+    }
+    if (stake > 0) {
+      fixtureCoins -= stake;
+    }
+    final CommitmentGroupScheduleItem item = CommitmentGroupScheduleItem(
+      scheduleId: 'sched_self_${_seq++}',
+      localTime: localTime,
+      subjectCode: subjectCode,
+      label: label,
+      stakeCoins: stake,
+      potTotalCoins: stake,
+      myDecision: 'accepted',
+      myStakedCoins: stake,
+    );
+    if (_commitmentGroup != null) {
+      _copyGroupWith(
+        schedules: <CommitmentGroupScheduleItem>[
+          item,
+          ..._commitmentGroup!.schedules,
+        ],
+      );
+    }
+    return <String, dynamic>{
+      'scheduleId': item.scheduleId,
+      'stakeCoins': stake,
+      'potTotalCoins': item.potTotalCoins,
+      'totalCoins': fixtureCoins,
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> acceptGroupSchedule(
+    String scheduleId, {
+    bool joinPot = true,
+  }) async {
+    final CommitmentGroupDetail cur = _commitmentGroup!;
+    final List<CommitmentGroupScheduleItem> nextList =
+        <CommitmentGroupScheduleItem>[];
+    int staked = 0;
+    int potTotal = 0;
+    for (final CommitmentGroupScheduleItem s in cur.schedules) {
+      if (s.scheduleId != scheduleId) {
+        nextList.add(s);
+        continue;
+      }
+      int nextMyStake = s.myStakedCoins;
+      int nextPot = s.potTotalCoins;
+      if (joinPot && s.stakeCoins > 0 && s.myStakedCoins == 0) {
+        if (fixtureCoins < s.stakeCoins) {
+          throw StateError('Cần tối thiểu ${s.stakeCoins} Xu để tham gia Hũ Kèo.');
+        }
+        fixtureCoins -= s.stakeCoins;
+        nextMyStake = s.stakeCoins;
+        nextPot += s.stakeCoins;
+      }
+      staked = nextMyStake;
+      potTotal = nextPot;
+      nextList.add(
+        CommitmentGroupScheduleItem(
+          scheduleId: s.scheduleId,
+          localTime: s.localTime,
+          subjectCode: s.subjectCode,
+          label: s.label,
+          stakeCoins: s.stakeCoins,
+          potTotalCoins: nextPot,
+          myDecision: 'accepted',
+          myStakedCoins: nextMyStake,
+        ),
+      );
+    }
+    _copyGroupWith(schedules: nextList);
+    return <String, dynamic>{
+      'scheduleId': scheduleId,
+      'decision': 'accepted',
+      'stakedCoins': staked,
+      'potTotalCoins': potTotal,
+      'totalCoins': fixtureCoins,
+    };
+  }
+
+  @override
+  Future<CommitmentMistakeBountyItem> createGroupBounty(
+    String groupId, {
+    required String questionId,
+  }) async {
+    final DiagnosticQuestion q = DiagnosticQuestionBank.catalog.firstWhere(
+      (DiagnosticQuestion item) => item.id == questionId,
+      orElse: () => DiagnosticQuestionBank.catalog.first,
+    );
+    final CommitmentMistakeBountyItem bounty = CommitmentMistakeBountyItem(
+      bountyId: 'bounty_self_${_seq++}',
+      authorUserId: 'self_user',
+      authorAlias: 'Bạn',
+      isMine: true,
+      subjectCode: q.subjectCode,
+      topicLabelVi: q.topicTitleVi,
+      questionId: q.id,
+      promptExcerpt: q.prompt,
+      questionFormat: 'multiple_choice',
+      options: q.options,
+      rewardCoins: 15,
+      status: 'open',
+    );
+    if (_commitmentGroup != null) {
+      _copyGroupWith(
+        bounties: <CommitmentMistakeBountyItem>[
+          bounty,
+          ..._commitmentGroup!.bounties,
+        ],
+      );
+    }
+    return bounty;
+  }
+
+  @override
+  Future<Map<String, dynamic>> rescueGroupBounty(
+    String groupId,
+    String bountyId, {
+    required Object answerPayload,
+    required String explanationVi,
+  }) async {
+    final CommitmentGroupDetail cur = _commitmentGroup!;
+    final CommitmentMistakeBountyItem target = cur.bounties.firstWhere(
+      (CommitmentMistakeBountyItem b) => b.bountyId == bountyId,
+    );
+    if (target.isMine) {
+      throw StateError('Không thể tự giải câu của chính mình để nhận thưởng.');
+    }
+    if (target.status != 'open') {
+      throw StateError('Câu này đã có bạn cùng nhóm giải giúp rồi.');
+    }
+    final String cleanNote = explanationVi.trim();
+    if (cleanNote.length < 8) {
+      throw StateError('Hãy viết ít nhất 1 câu giải thích ngắn gọn (từ 8 ký tự).');
+    }
+    final DiagnosticQuestion q = DiagnosticQuestionBank.catalog.firstWhere(
+      (DiagnosticQuestion item) => item.id == target.questionId,
+      orElse: () => DiagnosticQuestionBank.catalog.first,
+    );
+    final int? chosenIdx = answerPayload is int
+        ? answerPayload
+        : int.tryParse(answerPayload.toString());
+    if (chosenIdx != q.correctIndex) {
+      return <String, dynamic>{
+        'rescued': false,
+        'isCorrect': false,
+        'coinsAwarded': 0,
+        'totalCoins': fixtureCoins,
+      };
+    }
+    fixtureCoins += target.rewardCoins;
+    final List<CommitmentMistakeBountyItem> nextBounties = cur.bounties
+        .map(
+          (CommitmentMistakeBountyItem b) => b.bountyId == bountyId
+              ? CommitmentMistakeBountyItem(
+                  bountyId: b.bountyId,
+                  authorUserId: b.authorUserId,
+                  authorAlias: b.authorAlias,
+                  isMine: b.isMine,
+                  subjectCode: b.subjectCode,
+                  topicLabelVi: b.topicLabelVi,
+                  questionId: b.questionId,
+                  promptExcerpt: b.promptExcerpt,
+                  questionFormat: b.questionFormat,
+                  options: b.options,
+                  rewardCoins: b.rewardCoins,
+                  status: 'rescued',
+                  rescuerAlias: 'Bạn',
+                  rescuerNoteVi: cleanNote,
+                )
+              : b,
+        )
+        .toList(growable: false);
+    _copyGroupWith(bounties: nextBounties);
+    return <String, dynamic>{
+      'rescued': true,
+      'isCorrect': true,
+      'coinsAwarded': target.rewardCoins,
+      'totalCoins': fixtureCoins,
+    };
+  }
 }

@@ -23,6 +23,9 @@ func _run_suite() -> void:
 		printerr("FAIL: Autoload CafeState missing")
 		get_tree().quit(1)
 		return
+	state_node.set("today_focus_minutes", 0)
+	state_node.set("audio_muted", false)
+	state_node.set("reduce_motion", false)
 
 	if not ResourceLoader.exists("res://resources/characters/an-nhien.tres") or not ResourceLoader.exists("res://resources/clocks/alarm_teal.tres"):
 		printerr("FAIL: Character or Pixel Clock SpriteFrames .tres missing")
@@ -622,6 +625,7 @@ func _run_suite() -> void:
 	var wav_b64_ok: String = Marshalls.raw_to_base64(wav_junk)
 	state_node.set("_native_http_bridge_override", false)
 	state_node.set("voice_tts_enabled", true)
+	state_node.set("audio_muted", false)
 	state_node.set("last_host_event_name", "")
 	var played_local: bool = bool(state_node.call("speak_npc_line", "Chào em, cùng giải nhanh câu Oxyz nhé!", wav_b64_ok, {"voice": "Aoede"}, []))
 	var local_player: AudioStreamPlayer = state_node.get("_npc_tts_player") as AudioStreamPlayer
@@ -803,6 +807,57 @@ func _run_suite() -> void:
 				get_tree().quit(1)
 				return
 
+	# T155: Kiểm tra Khóa chat khi đồng hồ chạy + Mở chat khi nghỉ/chốt ca + Chốt ca 3 câu 90 giây (0/3 hoặc >90s -> 0 Xu/0 phút; >=2/3 <=90s -> 100%)
+	game.call("switch_zone", "cafe-main")
+	await get_tree().process_frame
+	state_node.set("deep_focus_topic_id", "khao_sat_ham_so")
+	game.call("start_solo_focus_from_ui", 25, "spaced_pomodoro")
+	var chat_in: LineEdit = game.get("input_cafe_chat") as LineEdit
+	var chat_btn: Button = game.get("btn_send_chat") as Button
+	if not bool(state_node.call("is_chat_locked_by_focus")) or chat_in == null or chat_in.editable or chat_btn == null or not chat_btn.disabled:
+		printerr("FAIL: T155 Chat bar must be locked while focus shift clock is running")
+		get_tree().quit(1)
+		return
+	state_node.call("start_pomodoro_break_5m")
+	if bool(state_node.call("is_chat_locked_by_focus")) or not chat_in.editable or chat_btn.disabled:
+		printerr("FAIL: T155 Chat bar must unlock during 5m break")
+		get_tree().quit(1)
+		return
+	var coins_t155_before: int = int(state_node.get("coins"))
+	var mins_t155_before: int = int(state_node.get("today_focus_minutes"))
+	state_node.call("start_burn_clock", 25, "pomodoro_rose", "TOAN", "Ca 25p · Đạo hàm & Cực trị")
+	state_node.call("finish_focus_for_checkup")
+	var zero_res: Dictionary = state_node.call("complete_focus_checkout", 0, 40)
+	if int(zero_res.get("reward_coins", -1)) != 0 or int(zero_res.get("awarded_minutes", -1)) != 0 or int(state_node.get("coins")) != coins_t155_before or int(state_node.get("today_focus_minutes")) != mins_t155_before:
+		printerr("FAIL: T155 0/3 focus checkout must award 0 coins and 0 focus minutes")
+		get_tree().quit(1)
+		return
+	state_node.call("start_burn_clock", 25, "pomodoro_rose", "TOAN", "Ca 25p · Đạo hàm & Cực trị")
+	state_node.call("finish_focus_for_checkup")
+	var late_res: Dictionary = state_node.call("complete_focus_checkout", 3, 95)
+	if int(late_res.get("reward_coins", -1)) != 0 or int(late_res.get("awarded_minutes", -1)) != 0:
+		printerr("FAIL: T155 >90s focus checkout must award 0 coins and 0 focus minutes")
+		get_tree().quit(1)
+		return
+	state_node.call("start_burn_clock", 25, "pomodoro_rose", "TOAN", "Ca 25p · Đạo hàm & Cực trị")
+	state_node.call("finish_focus_for_checkup")
+	var full_res: Dictionary = state_node.call("complete_focus_checkout", 2, 48)
+	if int(full_res.get("reward_coins", 0)) != 20 or int(full_res.get("awarded_minutes", 0)) != 25 or int(state_node.get("today_focus_minutes")) != mins_t155_before + 25:
+		printerr("FAIL: T155 2/3 focus checkout within 90s must award full 20 coins and 25 focus minutes")
+		get_tree().quit(1)
+		return
+
+	# T156: Kiểm tra định dạng LaTeX Toán - Lý - Hóa (format_math_chem_vi) & quiz_modal sáng ấm
+	var formatted_mc: String = CafeStateModel.format_math_chem_vi("Đun CH3COOC2H5 với H2SO4; véc-tơ chỉ phương u = (1; -2; 2); $\\frac{x^2+1}{x-1}$ và $\\sqrt{14}$, B = 10^-6 T.")
+	if formatted_mc.contains("\\frac") or formatted_mc.contains("\\sqrt") or not formatted_mc.contains("CH₃COOC₂H₅") or not formatted_mc.contains("H₂SO₄") or not formatted_mc.contains("u⃗") or not formatted_mc.contains("10⁻⁶"):
+		printerr("FAIL: T156 format_math_chem_vi did not format Math/Physics/Chemistry formulas cleanly: %s" % formatted_mc)
+		get_tree().quit(1)
+		return
+
+	state_node.set("today_focus_minutes", 0)
+	state_node.set("audio_muted", false)
+	state_node.set("reduce_motion", false)
+	state_node.call("_save_local_meta")
 	print("GODOT_HEADLESS_TEST_PASS coins=%d practiced=%d room=%s zone=%s hero=%s" % [
 		int(state_node.get("coins")),
 		int(state_node.get("total_practiced_in_cafe")),

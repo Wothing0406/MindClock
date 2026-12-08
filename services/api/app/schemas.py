@@ -312,6 +312,33 @@ class CommitmentGroupJoinRequestCreate(ApiModel):
     group_code: str = Field(alias='groupCode', min_length=4, max_length=12)
 
 
+class CommitmentGroupScheduleCreateRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    local_time: str = Field(alias='localTime', pattern=r'^(?:[01]\d|2[0-3]):[0-5]\d$')
+    weekdays: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6, 7])
+    subject_code: str = Field(default='TOAN', alias='subjectCode', max_length=32)
+    label: str = Field(default='Hẹn học nhóm', max_length=120)
+    stake_coins: int = Field(default=20, alias='stakeCoins', ge=0, le=100)
+
+
+class CommitmentGroupBountyCreateRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    subject_code: str = Field(default='TOAN', alias='subjectCode', max_length=32)
+    topic_label_vi: str = Field(default='Câu hỏi cần gỡ rối', alias='topicLabelVi', max_length=120)
+    question_id: str = Field(alias='questionId', min_length=1, max_length=96)
+    prompt_excerpt: str = Field(alias='promptExcerpt', min_length=4, max_length=500)
+    options: list[str] = Field(default_factory=list, max_length=6)
+    correct_index: int | None = Field(default=None, alias='correctIndex', ge=0, le=5)
+    short_answer_canonical: str | None = Field(default=None, alias='shortAnswerCanonical', max_length=32)
+
+
+class CommitmentGroupBountyRescueRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    chosen_option_index: int | None = Field(default=None, alias='chosenOptionIndex', ge=0, le=5)
+    short_answer_text: str | None = Field(default=None, alias='shortAnswerText', max_length=32)
+    explanation_vi: str = Field(alias='explanationVi', min_length=8, max_length=300)
+
+
 class AuthRegisterRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     email: str = Field(min_length=3, max_length=254)

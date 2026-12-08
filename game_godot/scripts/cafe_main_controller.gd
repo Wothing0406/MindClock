@@ -86,6 +86,8 @@ var _btn_solo_deep: Button = null
 var _solo_spaced_dur_row: HBoxContainer = null
 var _solo_deep_box: VBoxContainer = null
 var _solo_deep_topic_row: HBoxContainer = null
+var btn_send_chat: Button = null
+var _focus_checkout_opened_msec: int = 0
 
 # Overlays trong game
 var lobby_modal: PanelContainer = null
@@ -496,6 +498,7 @@ func _process(delta: float) -> void:
 	_tick_vietsub_typewriter(delta)
 	_update_proximity_prompt()
 	_tick_live_raid_combat(delta)
+	_tick_focus_checkout_countdown()
 	_sync_bgm_volume_ducking()
 	if chill_ambiance_canvas != null and (cs.current_zone == "solo-study-room" or cs.current_zone == "cafe-main"):
 		if not cs.reduce_motion:
@@ -1509,7 +1512,7 @@ func _build_bottom_chat_bar() -> void:
 	)
 	hb.add_child(input_cafe_chat)
 
-	var btn_send_chat := Button.new()
+	btn_send_chat = Button.new()
 	btn_send_chat.text = "Gửi Chat"
 	_style_btn(btn_send_chat, true, 17)
 	btn_send_chat.pressed.connect(_submit_cafe_chat)
@@ -1518,6 +1521,9 @@ func _build_bottom_chat_bar() -> void:
 
 func _submit_cafe_chat() -> void:
 	if input_cafe_chat == null:
+		return
+	if cs.is_chat_locked_by_focus():
+		show_toast("Đang trong ca tập trung — khung chat mở lại khi tạm nghỉ hoặc chốt ca.")
 		return
 	var txt: String = input_cafe_chat.text.strip_edges()
 	if txt.is_empty():
@@ -1640,6 +1646,10 @@ func _build_focus_room_pixel_clock_panel() -> void:
 		)
 		subj_row.add_child(sb)
 
+	_solo_deep_topic_row = HBoxContainer.new()
+	_solo_deep_topic_row.add_theme_constant_override("separation", 5)
+	vb.add_child(_solo_deep_topic_row)
+
 	# Khung điều khiển Chế độ 1: HỌC NGẮT QUÃNG (Pomodoro 25p học / 5p nghỉ giải lao)
 	_solo_spaced_dur_row = HBoxContainer.new()
 	_solo_spaced_dur_row.add_theme_constant_override("separation", 10)
@@ -1665,15 +1675,11 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	)
 	_solo_spaced_dur_row.add_child(b_pomo_break)
 
-	# Khung điều khiển Chế độ 2: HỌC CHUYÊN SÂU (Deep Work 45p / 60p / 90p + Chọn Chuyên đề sâu)
+	# Khung điều khiển Chế độ 2: HỌC CHUYÊN SÂU (45p / 60p / 90p)
 	_solo_deep_box = VBoxContainer.new()
 	_solo_deep_box.visible = false
 	_solo_deep_box.add_theme_constant_override("separation", 6)
 	vb.add_child(_solo_deep_box)
-
-	_solo_deep_topic_row = HBoxContainer.new()
-	_solo_deep_topic_row.add_theme_constant_override("separation", 5)
-	_solo_deep_box.add_child(_solo_deep_topic_row)
 
 	var deep_dur_row := HBoxContainer.new()
 	deep_dur_row.add_theme_constant_override("separation", 10)
@@ -1707,7 +1713,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	btn_focus_finish_quiz = Button.new()
 	btn_focus_finish_quiz.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_focus_finish_quiz.custom_minimum_size = Vector2(0, 48)
-	btn_focus_finish_quiz.text = "Làm đề mới"
+	btn_focus_finish_quiz.text = "Chốt ca 3 câu"
 	_style_btn(btn_focus_finish_quiz, true, 15)
 	btn_focus_finish_quiz.pressed.connect(func() -> void:
 		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
@@ -1725,7 +1731,7 @@ func _refresh_solo_mode_controls() -> void:
 		_solo_spaced_dur_row.visible = is_spaced
 	if _solo_deep_box != null:
 		_solo_deep_box.visible = not is_spaced
-	if _solo_deep_topic_row != null and not is_spaced:
+	if _solo_deep_topic_row != null:
 		for ch in _solo_deep_topic_row.get_children():
 			ch.queue_free()
 		var topics_arr: Array = CafeStateModel.DEEP_WORK_TOPICS_BY_SUBJECT.get(cs.burn_subject, [])
@@ -2148,11 +2154,12 @@ func _draw_joystick() -> void:
 func start_solo_focus_from_ui(duration_mins: int, mode_str: String = "") -> void:
 	if not mode_str.is_empty():
 		cs.set_solo_study_mode(mode_str)
+	var topic_lbl: String = CafeStateModel.topic_label_vi(cs.burn_subject, cs.deep_focus_topic_id)
 	if cs.solo_study_mode == "deep_work":
-		cs.start_burn_clock(duration_mins, "deep_gold", cs.burn_subject, "Chuyên sâu %dp · %s" % [duration_mins, cs.deep_focus_topic_id])
+		cs.start_burn_clock(duration_mins, "deep_gold", cs.burn_subject, "Chuyên sâu %dp · %s" % [duration_mins, topic_lbl])
 	else:
 		cs.pomodoro_phase = "FOCUS"
-		cs.start_burn_clock(duration_mins, "pomodoro_rose", cs.burn_subject, "Ngắt quãng #%d · %s" % [cs.pomodoro_cycle, CafeStateModel.subject_label_vi(cs.burn_subject)])
+		cs.start_burn_clock(duration_mins, "pomodoro_rose", cs.burn_subject, "Ca %dp · %s" % [duration_mins, topic_lbl])
 	cs.npc_annoy_active = false
 	for npc in spawned_npcs:
 		if is_instance_valid(npc) and npc.has_method("clear_annoyance"):
@@ -2352,26 +2359,37 @@ func _on_burn_clock_ticked(rem_sec: int, running: bool, completed: bool) -> void
 	if lbl_focus_big_timer != null:
 		lbl_focus_big_timer.text = clock_str
 	if lbl_stardew_clock != null:
-		var phase_tag: String = "Xong!" if completed else ("Nghỉ 5p" if cs.pomodoro_phase == "BREAK" else ("Đang chạy" if running else "Tạm dừng"))
+		var phase_tag: String = "Chốt ca!" if completed else ("Nghỉ 5p" if cs.pomodoro_phase == "BREAK" else ("Khóa chat" if running else "Tạm dừng"))
 		lbl_stardew_clock.text = "%s · %s" % [clock_str, phase_tag]
 	if btn_stardew_pause != null:
 		btn_stardew_pause.text = "Tạm dừng" if running else "Chạy tiếp"
+	var chat_locked: bool = cs.is_chat_locked_by_focus()
+	if input_cafe_chat != null:
+		input_cafe_chat.editable = not chat_locked
+		input_cafe_chat.placeholder_text = (
+			"Đang tập trung — khung chat mở lại khi tạm nghỉ hoặc chốt ca"
+			if chat_locked
+			else "Nhắn trao đổi bài tập cùng các bạn trong quán..."
+		)
+	if btn_send_chat != null:
+		btn_send_chat.disabled = chat_locked
 	if lbl_focus_step_guide != null:
 		var subj_vi: String = CafeStateModel.subject_label_vi(cs.burn_subject)
+		var topic_vi: String = CafeStateModel.topic_label_vi(cs.burn_subject, cs.deep_focus_topic_id)
 		if completed:
-			lbl_focus_step_guide.text = "Đã đủ giờ tập trung! Bấm Làm đề mới để nhận thưởng."
+			lbl_focus_step_guide.text = "Đủ giờ rồi! Chốt 3 câu trong 90 giây để nhận phút học thật và Xu."
 		elif cs.solo_study_mode == "spaced_pomodoro":
 			if cs.pomodoro_phase == "BREAK":
-				lbl_focus_step_guide.text = "Đang nghỉ 5 phút · Thả lỏng mắt và uống nước nhé."
+				lbl_focus_step_guide.text = "Đang nghỉ 5 phút · Khung chat đã mở lại."
 			elif running:
-				lbl_focus_step_guide.text = "Đang tập trung môn %s · Nhạc Lo-Fi dịu nhẹ." % subj_vi
+				lbl_focus_step_guide.text = "Đang ôn %s (%s) · Khóa chat chống xao nhãng." % [subj_vi, topic_vi]
 			else:
-				lbl_focus_step_guide.text = "25 phút tập trung xen 5 phút nghỉ thư giãn."
+				lbl_focus_step_guide.text = "Chọn chuyên đề bên dưới rồi bắt đầu ca 25 phút."
 		else:
 			if running:
-				lbl_focus_step_guide.text = "Đang học sâu %d phút môn %s · Yên tĩnh tuyệt đối." % [cs.burn_duration_minutes, subj_vi]
+				lbl_focus_step_guide.text = "Đang học sâu %d phút %s (%s) · Khóa chat." % [cs.burn_duration_minutes, subj_vi, topic_vi]
 			else:
-				lbl_focus_step_guide.text = "Chọn bài bên dưới để ngồi học sâu 45–90 phút."
+				lbl_focus_step_guide.text = "Chọn chuyên đề bên dưới để ngồi học sâu 45–90 phút."
 	_sync_desk_visuals()
 
 
@@ -3366,7 +3384,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	quiz_modal.anchor_right = 0.93
 	quiz_modal.anchor_top = 0.06
 	quiz_modal.anchor_bottom = 0.95
-	quiz_modal.add_theme_stylebox_override("panel", _make_card_style(C_NIGHT, C_BORDER_WARM))
+	quiz_modal.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_WARM))
 	hud_layer.add_child(quiz_modal)
 
 	var scroll := ScrollContainer.new()
@@ -3679,8 +3697,24 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 	_quiz_idx = 0
 	_quiz_correct_count = 0
 	_session_review_log.clear()
+	_focus_checkout_opened_msec = Time.get_ticks_msec() if _quiz_mode == "focus_check" else 0
 	_render_current_diagnostic_question()
 	quiz_modal.visible = true
+
+
+func _tick_focus_checkout_countdown() -> void:
+	if quiz_modal == null or not quiz_modal.visible or _quiz_mode != "focus_check" or _focus_checkout_opened_msec <= 0:
+		return
+	var elapsed_sec: int = maxi(0, int((Time.get_ticks_msec() - _focus_checkout_opened_msec) / 1000))
+	var rem_sec: int = maxi(0, 90 - elapsed_sec)
+	if _lbl_quiz_hdr != null and not _quiz_set.is_empty():
+		_lbl_quiz_hdr.text = "CHỐT CA 3 CÂU (%ds) — Câu %d/%d (%s)" % [rem_sec, _quiz_idx + 1, _quiz_set.size(), cs.grade_level]
+	if elapsed_sec > 90:
+		_focus_checkout_opened_msec = 0
+		_close_all_modals()
+		cs.finish_focus_for_checkup()
+		cs.complete_focus_checkout(_quiz_correct_count, 91)
+		_refresh_hud_labels()
 
 
 func _refresh_rpg_battle_hud() -> void:
@@ -3763,7 +3797,7 @@ func _render_current_diagnostic_question() -> void:
 	_quiz_answered_current = false
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var q_fmt: String = str(q.get("format", "mcq"))
-	var mode_title: String = "LUYỆN TẬP NHANH"
+	var mode_title: String = "CHỐT CA 3 CÂU (90s)" if _quiz_mode == "focus_check" else "LUYỆN TẬP NHANH"
 	if _quiz_mode == "boss_battle":
 		mode_title = "ĐẤU BOSS (%s)" % ("TỔ ĐỘI CO-OP" if cs.raid_mode == "coop" else "SOLO")
 	elif _quiz_mode == "team_pvp":
@@ -3778,11 +3812,11 @@ func _render_current_diagnostic_question() -> void:
 		CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
 		topic_raw_str,
 	]
-	var passage_txt: String = str(q.get("context_passage", "")).strip_edges()
+	var passage_txt: String = CafeStateModel.format_math_chem_vi(str(q.get("context_passage", "")).strip_edges())
 	if _quiz_passage_box != null and _lbl_quiz_passage != null:
 		_quiz_passage_box.visible = not passage_txt.is_empty()
 		_lbl_quiz_passage.text = passage_txt
-	_lbl_quiz_prompt.text = str(q.get("q", ""))
+	_lbl_quiz_prompt.text = CafeStateModel.format_math_chem_vi(str(q.get("q", "")))
 
 	_quiz_mcq_box.visible = (q_fmt == "mcq")
 	_quiz_tf_box.visible = (q_fmt == "true_false_4")
@@ -3792,14 +3826,16 @@ func _render_current_diagnostic_question() -> void:
 		var opts: Array = q.get("options", [])
 		for i in range(4):
 			var b: Button = _quiz_opt_buttons[i]
-			b.text = "%s. %s" % [["A", "B", "C", "D"][i], str(opts[i]) if i < opts.size() else ""]
+			var opt_str: String = CafeStateModel.format_math_chem_vi(str(opts[i])) if i < opts.size() else ""
+			b.text = "%s. %s" % [["A", "B", "C", "D"][i], opt_str]
 			_style_paper_btn(b, 18)
 	elif q_fmt == "true_false_4":
 		_quiz_tf_choices = [null, null, null, null]
 		var stmts: Array = q.get("statements", [])
 		for i in range(4):
 			var s_dict: Dictionary = stmts[i] if i < stmts.size() else {}
-			_quiz_tf_stmt_labels[i].text = "%s) %s" % [str(s_dict.get("key", ["a", "b", "c", "d"][i])), str(s_dict.get("text", ""))]
+			var st_txt: String = CafeStateModel.format_math_chem_vi(str(s_dict.get("text", "")))
+			_quiz_tf_stmt_labels[i].text = "%s) %s" % [str(s_dict.get("key", ["a", "b", "c", "d"][i])), st_txt]
 			_style_paper_btn(_quiz_tf_true_btns[i], 16)
 			_style_paper_btn(_quiz_tf_false_btns[i], 16)
 		_btn_quiz_submit_tf.visible = true
@@ -3852,20 +3888,23 @@ func _present_diagnostic_outcome(outcome: Dictionary) -> void:
 		]
 		_refresh_rpg_battle_hud()
 
+	var clean_diag_vi: String = CafeStateModel.format_math_chem_vi(str(outcome["diagnosis_vi"]))
+	var clean_fix_vi: String = CafeStateModel.format_math_chem_vi(str(outcome["fix_vi"]))
+	var clean_corr_txt: String = CafeStateModel.format_math_chem_vi(str(outcome["correct_text"]))
 	if is_ok:
 		_quiz_correct_count += 1
 		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
 		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(C_TEAL_SOFT, C_TEAL))
-		_lbl_quiz_diag.text = "%sCHÍNH XÁC (%s)! %s\n• Lời giải & Ghi nhớ: %s" % [combat_banner, score_lbl, str(outcome["diagnosis_vi"]), str(outcome["fix_vi"])]
+		_lbl_quiz_diag.text = "%sCHÍNH XÁC (%s)! %s\n• Lời giải & Ghi nhớ: %s" % [combat_banner, score_lbl, clean_diag_vi, clean_fix_vi]
 	else:
 		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
 		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(C_CORAL_SOFT, C_CORAL))
 		_lbl_quiz_diag.text = "%sPHÁT HIỆN CHỖ NHẦM CẦN SỬA (%s):\n• %s\n• Đáp án chuẩn: %s\n• Cách làm đúng: %s\n(Đã lưu vào Sổ tay Lỗi sai — cuối đề có Bảng Chữa Đề Chi Tiết!)" % [
 			combat_banner,
 			score_lbl,
-			str(outcome["diagnosis_vi"]),
-			str(outcome["correct_text"]),
-			str(outcome["fix_vi"]),
+			clean_diag_vi,
+			clean_corr_txt,
+			clean_fix_vi,
 		]
 	_quiz_diag_box.visible = true
 	var raid_ended: bool = (_quiz_mode == "boss_battle" and cs.raid_status in ["VICTORY", "DEFEAT"])
@@ -3953,9 +3992,19 @@ func _advance_diagnostic_quiz() -> void:
 		_present_break_penalty_dialog()
 		return
 	elif _quiz_mode == "focus_check":
+		var elapsed_checkout_sec: int = 30
+		if _focus_checkout_opened_msec > 0:
+			elapsed_checkout_sec = maxi(1, int((Time.get_ticks_msec() - _focus_checkout_opened_msec) / 1000))
+		_focus_checkout_opened_msec = 0
 		cs.finish_focus_for_checkup()
-		gained = cs.claim_burn_clock_reward()
-		detail_msg = "Bạn làm đúng %d/%d câu · Đã cập nhật vào Hồ sơ Chuyên đề & Sổ tay Lỗi sai · Nhận +%d Xu!" % [_quiz_correct_count, _quiz_set.size(), gained]
+		var checkout_res: Dictionary = cs.complete_focus_checkout(_quiz_correct_count, elapsed_checkout_sec)
+		gained = int(checkout_res.get("reward_coins", 0))
+		var mins_gained: int = int(checkout_res.get("awarded_minutes", 0))
+		if gained > 0:
+			detail_msg = "Chốt ca đúng %d/%d câu trong %ds · Nhận +%d phút học thật & +%d Xu!" % [_quiz_correct_count, _quiz_set.size(), elapsed_checkout_sec, mins_gained, gained]
+		else:
+			detail_msg = "Đúng %d/%d câu (%ds) — chưa đạt mốc chốt ca 90 giây nên nhận 0 phút học thật & 0 Xu." % [_quiz_correct_count, _quiz_set.size(), elapsed_checkout_sec]
+		_refresh_hud_labels()
 	elif _quiz_mode == "team_pvp":
 		var pvp_res: Dictionary = cs.finalize_team_pvp_result()
 		gained = int(pvp_res["reward_coins"])
@@ -4326,6 +4375,7 @@ func _retry_wrong_questions_from_review() -> void:
 	_quiz_idx = 0
 	_quiz_correct_count = 0
 	_session_review_log.clear()
+	_focus_checkout_opened_msec = 0
 	_render_current_diagnostic_question()
 	quiz_modal.visible = true
 

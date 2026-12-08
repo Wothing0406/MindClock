@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import { iosApi } from '../lib/apiClient';
-import { IosEnvironmentSnapshot, launchShortcutWithPermissionGuard } from '../lib/iosBridge';
+import {
+  IosEnvironmentSnapshot,
+  WebNotificationState,
+  getWebNotificationState,
+  launchShortcutWithPermissionGuard,
+  requestWebNotificationPermission,
+  showSystemNotification,
+} from '../lib/iosBridge';
 import { ShortcutConfig } from '../types';
 
 interface IosOnboardingGuideProps {
@@ -19,6 +26,9 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
   const [showManualRecipe, setShowManualRecipe] = useState(false);
   const [shortcutNoticeVi, setShortcutNoticeVi] = useState<string | null>(null);
   const [copiedWakeLink, setCopiedWakeLink] = useState(false);
+  const [notifState, setNotifState] = useState<WebNotificationState>(() =>
+    getWebNotificationState(env)
+  );
 
   const handlePrepareHomeScreenCode = async () => {
     if (loadingCode) return;
@@ -26,7 +36,9 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
     try {
       const res = await iosApi.createSafariHandoff();
       setHandoffCode(res.handoffCode);
-      const manifestEl = document.getElementById('mindclock-manifest-link') as HTMLLinkElement | null;
+      const manifestEl = document.getElementById(
+        'mindclock-manifest-link'
+      ) as HTMLLinkElement | null;
       if (manifestEl) {
         manifestEl.href = res.manifestPath;
       }
@@ -42,21 +54,48 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
       window.open(shortcutConfig.icloudInstallUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    setShowManualRecipe((prev) => !prev);
+    setShowManualRecipe(true);
+    if (shortcutConfig.createShortcutUrl) {
+      launchShortcutWithPermissionGuard(shortcutConfig.createShortcutUrl, () => {
+        setShortcutNoticeVi(
+          `Mở ứng dụng Phím tắt trên iPhone và tạo phím tắt tên "${shortcutConfig.shortcutName}" theo 3 dòng hướng dẫn bên dưới nhé.`
+        );
+      });
+    }
   };
 
   const handleTestShortcutOnce = () => {
     setShortcutNoticeVi(
-      'Đang mở ứng dụng Phím tắt... Nếu iPhone hỏi quyền, bạn hãy bấm "Luôn cho phép" nhé.'
+      'Đang mở Phím tắt... Nếu iPhone hỏi quyền, bạn bấm "Luôn cho phép" để chuông tự xác nhận nhé.'
     );
     launchShortcutWithPermissionGuard(shortcutConfig.testShortcutUrl, () => {
       setShortcutNoticeVi(
-        `Chưa mở được Phím tắt "${shortcutConfig.shortcutName}". Bạn hãy bấm nút "Cài Phím tắt báo thức" ở trên trước, rồi chạy thử lại nhé.`
+        `Chưa mở được Phím tắt "${shortcutConfig.shortcutName}". Bạn bấm "Cài Phím tắt báo thức" ở trên trước rồi thử lại nhé.`
       );
       if (!shortcutConfig.hasIcloudLink) {
         setShowManualRecipe(true);
       }
     });
+  };
+
+  const handleEnableNotifications = async () => {
+    if (notifState === 'needs_home_screen') {
+      setShortcutNoticeVi(
+        'Trên iPhone, bạn hoàn tất Bước 1 (Thêm vào MH chính) rồi mở lại từ biểu tượng ngoài màn hình để bật chuông thông báo nhé.'
+      );
+      return;
+    }
+    const next = await requestWebNotificationPermission();
+    setNotifState(next);
+    if (next === 'granted') {
+      await showSystemNotification(
+        'Đã bật thông báo MindClock',
+        'Khi bạn bè gửi kèo hẹn học hoặc cứu bồ câu sai, điện thoại sẽ báo ngay cho bạn!'
+      );
+      setShortcutNoticeVi('Đã bật thông báo hẹn học & cứu bồ thành công!');
+    } else if (next === 'denied') {
+      setShortcutNoticeVi('Thông báo đang bị tắt trong Cài đặt điện thoại.');
+    }
   };
 
   const handleCopyAutomationUrl = async () => {
@@ -69,104 +108,76 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
     }
   };
 
+  const notifLabelVi =
+    notifState === 'granted'
+      ? 'Thông báo đã bật'
+      : notifState === 'needs_home_screen'
+        ? 'Đưa ra MH chính để bật thông báo'
+        : notifState === 'denied'
+          ? 'Thông báo đang tắt'
+          : 'Chưa bật thông báo';
+
   return (
     <section className="card card-highlight" aria-label="Hướng dẫn cài đặt trên iPhone">
       <div className="section-heading">
-        <span>Cài đặt nhanh trên iPhone (3 bước)</span>
+        <span>Cài đặt nhanh trên iPhone</span>
         <span className={`pill ${env.isHomeScreen ? 'pill-green' : 'pill-amber'}`}>
           {env.isHomeScreen
             ? 'Đã mở từ Màn hình chính'
             : env.isIos
               ? 'Đang mở bằng Safari'
-              : 'Xem trước hướng dẫn iPhone'}
+              : 'Xem trước trên máy'}
         </span>
       </div>
 
-      {/* Bước 1 */}
-      <div
-        style={{
-          padding: 12,
-          borderRadius: 14,
-          background: '#FFFFFF',
-          border: '1.5px solid var(--border-warm)',
-          marginBottom: 10,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-          <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
-            <rect x="2" y="2" width="32" height="32" rx="9" fill="#E3F2ED" />
-            <path
-              d="M18 8 V21 M13 13 L18 8 L23 13 M11 18 V26 H25 V18"
-              stroke="#1F6E58"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          </svg>
-          <div>
-            <strong>Bước 1: Đưa ra Màn hình chính iPhone</strong>
-            <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              {env.isHomeScreen
-                ? 'Bạn đã hoàn tất bước này!'
-                : 'Bấm nút Chia sẻ (ô vuông có mũi tên lên ở thanh dưới Safari) → chọn "Thêm vào MH chính".'}
-            </div>
-          </div>
+      <div className="sub-box">
+        <strong>Bước 1: Đưa ra Màn hình chính &amp; Bật thông báo</strong>
+        <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: 4 }}>
+          {env.isHomeScreen
+            ? 'Đã mở từ Màn hình chính. Bấm bật thông báo để nhận lời hẹn học và tin cứu bồ ngay lập tức.'
+            : 'Bấm nút Chia sẻ ở thanh dưới Safari → chọn "Thêm vào MH chính" để nhận thông báo hẹn học.'}
         </div>
 
-        {!env.isHomeScreen && (
-          <div style={{ marginTop: 8 }}>
-            {handoffCode ? (
-              <div className="notice-banner notice-ok" style={{ marginBottom: 0 }}>
-                <span>
-                  Mã giữ đăng nhập: <strong style={{ fontSize: '1.15rem' }}>{handoffCode}</strong> (dùng trong 15 phút)
-                </span>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact btn-full"
-                onClick={handlePrepareHomeScreenCode}
-                disabled={loadingCode}
-              >
-                {loadingCode ? 'Đang tạo mã...' : 'Lấy mã 6 số giữ đăng nhập khi ra MH chính'}
-              </button>
-            )}
+        <div className="grid-2" style={{ marginTop: 8 }}>
+          {!env.isHomeScreen && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={handlePrepareHomeScreenCode}
+              disabled={loadingCode}
+            >
+              {loadingCode ? 'Đang tạo mã...' : 'Mã 6 số giữ đăng nhập'}
+            </button>
+          )}
+          <button
+            type="button"
+            className={`btn btn-compact ${notifState === 'granted' ? 'btn-secondary' : 'btn-primary'}`}
+            onClick={handleEnableNotifications}
+          >
+            {notifState === 'granted' ? 'Thử thông báo' : 'Bật thông báo'}
+          </button>
+        </div>
+
+        <div style={{ marginTop: 6, fontSize: '0.82rem', color: 'var(--green-main)', fontWeight: 700 }}>
+          Trạng thái: {notifLabelVi}
+        </div>
+
+        {handoffCode && (
+          <div className="notice-banner notice-ok" style={{ marginTop: 8, marginBottom: 0 }}>
+            <span>
+              Mã giữ đăng nhập: <strong style={{ fontSize: '1.15rem' }}>{handoffCode}</strong> (15 phút)
+            </span>
           </div>
         )}
       </div>
 
-      {/* Bước 2 */}
-      <div
-        style={{
-          padding: 12,
-          borderRadius: 14,
-          background: '#FFFFFF',
-          border: '1.5px solid var(--border-warm)',
-          marginBottom: 10,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-          <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
-            <rect x="2" y="2" width="32" height="32" rx="9" fill="#FDF0DF" />
-            <circle cx="18" cy="19" r="9" stroke="#D9822B" strokeWidth="2.4" fill="none" />
-            <path
-              d="M18 14 V19 L21.5 21 M11 10 L8 13 M25 10 L28 13"
-              stroke="#D9822B"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </svg>
-          <div>
-            <strong>Bước 2: Liên kết với Đồng hồ iPhone</strong>
-            <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Cài Phím tắt <strong>{shortcutConfig.shortcutName}</strong> rồi bấm chạy thử 1 lần để cho phép tạo chuông thật.
-            </div>
-          </div>
+      <div className="sub-box">
+        <strong>Bước 2: Tự động nối với Đồng hồ iPhone</strong>
+        <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: 4, marginBottom: 8 }}>
+          Cài Phím tắt <strong>{shortcutConfig.shortcutName}</strong> rồi bấm chạy thử 1 lần — khi hoàn tất, trang sẽ tự báo <strong>Đã đồng bộ với Đồng hồ iPhone</strong>.
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <div className="grid-2">
           <button
             type="button"
             className="btn btn-primary btn-compact"
@@ -184,54 +195,28 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
         </div>
 
         {showManualRecipe && (
-          <div
-            style={{
-              marginTop: 10,
-              padding: 10,
-              borderRadius: 12,
-              background: 'var(--bg-soft)',
-              fontSize: '0.86rem',
-              lineHeight: 1.45,
-            }}
-          >
-            <strong>Cách tạo Phím tắt "{shortcutConfig.shortcutName}" trong 30 giây:</strong>
+          <div className="sub-box-soft" style={{ marginTop: 10, marginBottom: 0, fontSize: '0.85rem', lineHeight: 1.45 }}>
+            <strong>Tạo tự động "{shortcutConfig.shortcutName}" trong 25 giây:</strong>
             <ol style={{ margin: '6px 0 0 18px', padding: 0 }}>
-              <li>Mở app <strong>Phím tắt</strong> trên iPhone → bấm dấu <strong>+</strong> và đổi tên thành <strong>{shortcutConfig.shortcutName}</strong>.</li>
-              <li>Thêm tác vụ <strong>Tách văn bản</strong> (tách <em>Đầu vào phím tắt</em> bằng ký tự tùy chỉnh <strong>|</strong>).</li>
-              <li>Thêm tác vụ <strong>Tạo báo thức</strong>: ô Giờ chọn <em>Mục thứ nhất</em>, ô Nhãn chọn <em>Mục thứ 2</em> → bấm Xong.</li>
+              {(shortcutConfig.autoRecipeStepsVi && shortcutConfig.autoRecipeStepsVi.length > 0
+                ? shortcutConfig.autoRecipeStepsVi
+                : [
+                    `Đặt tên phím tắt là ${shortcutConfig.shortcutName}.`,
+                    'Thêm "Tách văn bản" (tách Đầu vào phím tắt theo dấu |).',
+                    'Thêm "Tạo báo thức" (Giờ = Mục 1, Nhãn = Mục 2) rồi thêm "Mở URL" (Mục 4) để tự xác nhận.',
+                  ]
+              ).map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
             </ol>
           </div>
         )}
       </div>
 
-      {/* Bước 3 */}
-      <div
-        style={{
-          padding: 12,
-          borderRadius: 14,
-          background: '#FFFFFF',
-          border: '1.5px solid var(--border-warm)',
-          marginBottom: 12,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-          <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
-            <rect x="2" y="2" width="32" height="32" rx="9" fill="#E3F2ED" />
-            <path
-              d="M11 19 L16 24 L25 13"
-              stroke="#1F6E58"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          </svg>
-          <div>
-            <strong>Bước 3: Tắt chuông là tự mở bài tập</strong>
-            <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Trong app <strong>Phím tắt → Tự động hóa → + → Báo thức → Đã dừng (Chạy ngay lập tức)</strong> → chọn <strong>Mở URL</strong> và dán địa chỉ bên dưới:
-            </div>
-          </div>
+      <div className="sub-box">
+        <strong>Bước 3: Tắt chuông là tự hiện bài tập</strong>
+        <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: 4, marginBottom: 8 }}>
+          Trong app <strong>Phím tắt → Tự động hóa → + → Báo thức → Đã dừng (Chạy ngay lập tức)</strong> → chọn <strong>Mở URL</strong> và dán địa chỉ này:
         </div>
 
         <button
@@ -239,7 +224,7 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
           className="btn btn-secondary btn-compact btn-full"
           onClick={handleCopyAutomationUrl}
         >
-          {copiedWakeLink ? 'Đã chép địa chỉ mở bài tập!' : 'Chép địa chỉ mở bài tập'}
+          {copiedWakeLink ? 'Đã chép địa chỉ mở bài!' : 'Chép địa chỉ mở bài tập'}
         </button>
       </div>
 

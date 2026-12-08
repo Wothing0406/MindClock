@@ -169,19 +169,102 @@ def sha256_hex(raw: str) -> str:
     return hashlib.sha256(raw.encode('utf-8')).hexdigest()
 
 
+SUBJECT_TOPICS_CATALOG: dict[str, list[dict[str, str]]] = {
+    'TOAN': [
+        {'topicId': 'khao_sat_ham_so', 'titleVi': 'Đạo hàm & Khảo sát hàm số'},
+        {'topicId': 'nguyen_ham_tich_phan', 'titleVi': 'Nguyên hàm & Tích phân ứng dụng'},
+        {'topicId': 'vecto_khong_gian_oxyz', 'titleVi': 'Vectơ & Tọa độ không gian Oxyz'},
+        {'topicId': 'xac_suat_thong_ke', 'titleVi': 'Xác suất có điều kiện & Thống kê'},
+    ],
+    'VAT_LY': [
+        {'topicId': 'vat_ly_nhiet', 'titleVi': 'Vật lí nhiệt & Khí lí tưởng'},
+        {'topicId': 'tu_truong', 'titleVi': 'Từ trường & Cảm ứng điện từ'},
+        {'topicId': 'vat_ly_hat_nhan', 'titleVi': 'Vật lí hạt nhân & Phóng xạ'},
+    ],
+    'HOA_HOC': [
+        {'topicId': 'este_lipid', 'titleVi': 'Este - Lipit & Xà phòng hóa'},
+        {'topicId': 'carbohydrate_amine', 'titleVi': 'Carbohydrate, Amine & Protein'},
+        {'topicId': 'dai_cuong_kim_loai', 'titleVi': 'Điện phân & Đại cương kim loại'},
+    ],
+    'TIENG_ANH': [
+        {'topicId': 'grammar_habit_focus', 'titleVi': 'Cấu trúc câu & Từ vựng học thuật'},
+        {'topicId': 'reading_comprehension', 'titleVi': 'Đọc hiểu điền khuyết & Sắp xếp đoạn'},
+        {'topicId': 'collocations_idioms', 'titleVi': 'Cụm động từ & Giao tiếp thực tế'},
+    ],
+    'NGU_VAN': [
+        {'topicId': 'doc_hieu_van_ban', 'titleVi': 'Đọc hiểu văn bản & Biện pháp tu từ'},
+        {'topicId': 'nghi_luan_xa_hoi', 'titleVi': 'Viết đoạn nghị luận xã hội 200 chữ'},
+        {'topicId': 'nghi_luan_van_hoc', 'titleVi': 'Phân tích đặc trưng thể loại văn học'},
+    ],
+}
+
+
+def resolve_topic_title_vi(subject_code: str, topic_id: str, fallback: str = '') -> str:
+    subj = (subject_code or 'TOAN').strip().upper()
+    tid = (topic_id or '').strip()
+    for item in SUBJECT_TOPICS_CATALOG.get(subj, []):
+        if item['topicId'] == tid:
+            return item['titleVi']
+    clean_fb = clean_student_text(fallback).strip()
+    if clean_fb:
+        return clean_fb[:120]
+    topics = SUBJECT_TOPICS_CATALOG.get(subj) or SUBJECT_TOPICS_CATALOG['TOAN']
+    return topics[0]['titleVi']
+
+
 def build_ios_shortcut_url(
     *,
     shortcut_name: str,
     local_time: str,
     label: str,
     user_id: str,
+    callback_url: str = '',
 ) -> tuple[str, str]:
-    """Tạo đúng URL Scheme cầu nối Đồng hồ gốc iPhone:
-    `shortcuts://run-shortcut?name=[Tên phím tắt]&input=text&text=[GIỜ]|[NHÃN]|[USER_ID]`
-    """
     safe_label = (label or 'Báo thức học tập').replace('|', ' - ').strip()[:80]
-    raw_text = f'{local_time}|{safe_label}|{user_id}'
+    raw_text = (
+        f'{local_time}|{safe_label}|{user_id}|{callback_url.strip()}'
+        if callback_url.strip()
+        else f'{local_time}|{safe_label}|{user_id}'
+    )
     encoded_name = quote(shortcut_name.strip() or 'MindClock_Alarm', safe='')
     encoded_text = quote(raw_text, safe='')
     url = f'shortcuts://run-shortcut?name={encoded_name}&input=text&text={encoded_text}'
     return url, raw_text
+
+
+def build_ics_calendar_alarm(
+    *,
+    alarm_id: str,
+    local_time: str,
+    label: str,
+    wake_url: str,
+    local_date_ymd: str,
+) -> str:
+    hh, mm = (local_time.split(':') + ['06', '00'])[:2]
+    ymd = local_date_ymd.replace('-', '')
+    dt_start = f'{ymd}T{int(hh):02d}{int(mm):02d}00'
+    end_min = (int(hh) * 60 + int(mm) + 15) % 1440
+    dt_end = f'{ymd}T{end_min // 60:02d}{end_min % 60:02d}00'
+    safe_summary = (label or 'Giờ học MindClock').replace('\n', ' ').replace('\r', '').strip()[:90]
+    lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//MindClock//Study Alarm//VI',
+        'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        f'UID:mindclock-alarm-{alarm_id}@mindclock.local',
+        f'DTSTART;TZID=Asia/Ho_Chi_Minh:{dt_start}',
+        f'DTEND;TZID=Asia/Ho_Chi_Minh:{dt_end}',
+        'RRULE:FREQ=DAILY',
+        f'SUMMARY:{safe_summary}',
+        f'DESCRIPTION:Mở bài tập ngay khi chuông kêu: {wake_url}',
+        f'URL:{wake_url}',
+        'BEGIN:VALARM',
+        'TRIGGER:-PT0M',
+        'ACTION:DISPLAY',
+        f'DESCRIPTION:{safe_summary}',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR',
+    ]
+    return '\r\n'.join(lines) + '\r\n'

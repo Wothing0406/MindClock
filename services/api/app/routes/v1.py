@@ -149,6 +149,9 @@ from app.schemas import (
     CommitmentGroupInviteRequest,
     CommitmentGroupDecisionRequest,
     CommitmentGroupJoinRequestCreate,
+    CommitmentGroupScheduleCreateRequest,
+    CommitmentGroupBountyCreateRequest,
+    CommitmentGroupBountyRescueRequest,
     StudyHelpRequest,
     StudySpeechRequest,
     StudyRoomCreateRequest,
@@ -3393,6 +3396,79 @@ def create_v1_router(
             )
             db.commit()
             return res
+        except CommitmentGroupError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/commitment-groups/{group_id}/schedules', status_code=status.HTTP_201_CREATED)
+    def create_commitment_group_schedule(
+        group_id: str,
+        payload: CommitmentGroupScheduleCreateRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            return CommitmentGroupService(db).create_schedule(
+                principal.user,
+                group_id,
+                local_time=payload.local_time,
+                weekdays=payload.weekdays,
+                subject_code=payload.subject_code,
+                label=payload.label,
+                stake_coins=payload.stake_coins,
+            )
+        except CommitmentGroupError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/commitment-group-schedules/{schedule_id}/accept')
+    def accept_commitment_group_schedule(
+        schedule_id: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            return CommitmentGroupService(db).accept_schedule(principal.user, schedule_id)
+        except CommitmentGroupError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/commitment-groups/{group_id}/bounties', status_code=status.HTTP_201_CREATED)
+    def create_commitment_group_bounty(
+        group_id: str,
+        payload: CommitmentGroupBountyCreateRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            return CommitmentGroupService(db).create_bounty(
+                principal.user,
+                group_id,
+                subject_code=payload.subject_code,
+                topic_label_vi=payload.topic_label_vi,
+                question_id=payload.question_id,
+                prompt_excerpt=payload.prompt_excerpt,
+                options=payload.options,
+                correct_index=payload.correct_index,
+                short_answer_canonical=payload.short_answer_canonical,
+            )
+        except CommitmentGroupError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/commitment-groups/{group_id}/bounties/{bounty_id}/rescue')
+    def rescue_commitment_group_bounty(
+        group_id: str,
+        bounty_id: str,
+        payload: CommitmentGroupBountyRescueRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            return CommitmentGroupService(db).rescue_bounty(
+                principal.user,
+                group_id,
+                bounty_id,
+                chosen_option_index=payload.chosen_option_index,
+                short_answer_text=payload.short_answer_text,
+                explanation_vi=payload.explanation_vi,
+            )
         except CommitmentGroupError as exc:
             raise _api_error(exc.status_code, exc.code, exc.message_vi)
 

@@ -15,8 +15,15 @@ export interface ShortcutConfig {
   shortcutName: string;
   icloudInstallUrl: string;
   hasIcloudLink: boolean;
+  createShortcutUrl?: string;
   testShortcutUrl: string;
   automationWakeUrl: string;
+  autoRecipeStepsVi?: string[];
+}
+
+export interface TopicOption {
+  topicId: string;
+  titleVi: string;
 }
 
 export interface AlarmItem {
@@ -30,6 +37,7 @@ export interface AlarmItem {
   iosSyncStatus: IosSyncStatus;
   iosSyncLabelVi: string;
   shortcutUrl: string;
+  icsDownloadUrl?: string;
   wakeChallengeUrl: string;
 }
 
@@ -46,6 +54,7 @@ export interface ScheduleParticipant {
   userId: string;
   alias: string;
   decision: 'pending' | 'accepted' | 'declined';
+  stakedCoins?: number;
   completedToday: boolean;
   statusLabelVi: string;
 }
@@ -61,12 +70,36 @@ export interface GroupSchedulePact {
   subjectCode: string;
   subjectLabelVi: string;
   label: string;
+  stakeCoins?: number;
+  potTotalCoins?: number;
+  stakedMemberCount?: number;
+  myStakedCoins?: number;
   myDecision: 'pending' | 'accepted' | 'declined';
   myLinkedAlarmId: string | null;
   iosSyncStatus: IosSyncStatus;
   iosSyncLabelVi: string;
   shortcutUrl: string;
   participants: ScheduleParticipant[];
+}
+
+export interface GroupMistakeBountyItem {
+  bountyId: string;
+  groupId: string;
+  authorUserId: string;
+  authorAlias: string;
+  isMine: boolean;
+  subjectCode: string;
+  subjectLabelVi: string;
+  topicLabelVi: string;
+  questionId: string;
+  promptExcerpt: string;
+  question: ChallengeQuestion | null;
+  rewardCoins: number;
+  status: 'open' | 'rescued';
+  rescuerAlias: string | null;
+  rescuerNoteVi: string | null;
+  createdAt: string;
+  rescuedAt: string | null;
 }
 
 export interface GroupItem {
@@ -79,6 +112,7 @@ export interface GroupItem {
   allAwakeToday: boolean;
   members: GroupMemberStatus[];
   schedules: GroupSchedulePact[];
+  bounties?: GroupMistakeBountyItem[];
 }
 
 export interface IncomingGroupInvite {
@@ -90,8 +124,25 @@ export interface IncomingGroupInvite {
   expiresAt: string;
 }
 
+export interface ActiveFocusShift {
+  shiftId: string;
+  subjectCode: string;
+  subjectLabelVi: string;
+  topicId: string;
+  topicLabelVi: string;
+  plannedMinutes: number;
+  state: 'running' | 'checkout_pending' | 'completed' | 'expired';
+  chatLocked: boolean;
+  startedAt: string;
+  checkoutDeadlineAt: string | null;
+}
+
 export interface HubData {
   localDate: string;
+  walletCoins?: number;
+  todayFocusMinutes?: number;
+  topicCatalog?: Record<string, TopicOption[]>;
+  activeFocusShift?: ActiveFocusShift | null;
   shortcutConfig: ShortcutConfig;
   alarms: AlarmItem[];
   groups: GroupItem[];
@@ -135,6 +186,12 @@ export interface ChallengeQuestion {
   explanationVi?: string;
 }
 
+export interface QuestionAnswerDraft {
+  chosenOptionIndex: number | null;
+  trueFalseChoices: Array<boolean | null>;
+  shortAnswerText: string;
+}
+
 export interface PendingOfflineCompletion {
   idempotencyKey: string;
   alarmId: string;
@@ -144,4 +201,12 @@ export interface PendingOfflineCompletion {
   trueFalseChoices?: boolean[];
   shortAnswerText?: string;
   completedAtIso: string;
+}
+
+export interface AppNotificationItem {
+  id: string;
+  titleVi: string;
+  bodyVi: string;
+  createdAtIso: string;
+  unread: boolean;
 }
