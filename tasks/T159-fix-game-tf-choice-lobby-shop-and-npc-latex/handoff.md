@@ -11,5 +11,5 @@
   - `apps/ios-pwa`: `vitest run` `5/5` PASS, `tsc -b && vite build` thành công, redeploy `api-ios-pwa-1` (`https://mindclock.ieltsoasis.site/sw.js` `v4` & `/godot-cafe/index.html?v=t159` `200 OK`).
   - Release APK: `dist/apk/mindclock-release.apk` (`91,262,462` bytes / `87.03 MB`, SHA256 `1A24EEDFED1ADB70F60138BE6376BBDDE649B809FDC0B978BCC3CA91D78A7A5F`).
 - **Rủi ro còn lại:** Cần cài lại bản APK mới (`SHA256: 1A24EEDF...`) trên máy Android hoặc tải lại trang `https://mindclock.ieltsoasis.site` để nhận bundle Godot `?v=t159` & ServiceWorker `v4`.
-- **Git / GitHub sync:** Sẽ điền SHA commit trên nhánh `main` ngay sau bước push.
+- **Git / GitHub sync:** Đã push lên nhánh `origin/main` tại commit `5af498b` (`feat(T159): fix game true/false choices, lobby & shop feedback/sync, and display full mentor NPCs with math formatting`).
 - **Điểm tiếp tục chính xác:** Kiểm thử thực tế trên điện thoại hoặc triển khai yêu cầu tiếp theo của người dùng.
