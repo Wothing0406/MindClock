@@ -16,4 +16,4 @@
   - `npm --prefix apps/ios-pwa run build`: `tsc -b && vite build` thành công (`~61 KB` gzipped)
 - **Rủi ro / lưu ý còn lại:** Điền link iCloud Shortcut thật vào biến `IOS_SHORTCUT_ICLOUD_URL` trong `.env` khi triển khai domain công khai (khi để trống, giao diện tự mở thẻ hướng dẫn 3 dòng tạo Phím tắt `MindClock_Alarm` ngay trên máy).
 - **Điểm tiếp tục chính xác:** Khởi chạy `docker compose -f deploy/selfhost/docker-compose.selfhost.yml -f deploy/selfhost/docker-compose.ios-web.yml up -d --build` và gắn subdomain (VD: `ios.ieltsoasis.site`) qua Cloudflare Tunnel tới cổng `8088`.
-- **Git:** Đang chuẩn bị commit & push `T153` lên `origin/main`.
+- **Git:** Đã commit & push `40ff521` lên nhánh `main` (`origin/main`).
