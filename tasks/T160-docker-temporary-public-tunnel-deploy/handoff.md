@@ -9,5 +9,5 @@
   - `pytest services/ios_web_api/tests -q`: `4 passed`.
   - `python scripts/get_temp_docker_url.py --verify`: `TEMP_DOCKER_URL=https://corpus-suddenly-cons-patrol.trycloudflare.com` (`5/5` endpoint `/`, `/sw.js`, `/godot-cafe/index.html`, `/api/v1/health`, `/download/mindclock-android.apk` đều trả `200`).
 - **Rủi ro / Lưu ý vận hành:** Link Quick Tunnel (`*.trycloudflare.com`) sẽ đổi sang chuỗi ngẫu nhiên mới nếu container `api-temp-tunnel-1` bị tạo lại hoặc tắt máy hiện tại; chạy `python scripts/get_temp_docker_url.py` để lấy ngay link mới. Khi máy chủ vật lý của bạn về, chỉ cần chạy cùng bộ `docker compose` và gắn domain cố định vào biến `IOS_WEB_PUBLIC_URL`.
-- **Git / GitHub sync:** Sẽ điền SHA commit trên nhánh `origin/main` ngay sau bước push.
+- **Git / GitHub sync:** Đã push lên nhánh `origin/main` tại commit `7071ef1` (`feat(T160): deploy full web PWA, Godot 4.3 game, API & APK via temporary Docker public tunnel`).
 - **Điểm tiếp tục chính xác:** Sử dụng link tạm Docker hiện hành để test trên điện thoại hoặc chuyển sang máy chủ riêng khi máy tính mới về.
