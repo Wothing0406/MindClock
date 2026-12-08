@@ -78,13 +78,25 @@ def _extract_label_from_payload(payload_text: str, default_label: str = 'Báo th
 
 
 class AlarmAndGroupService:
-    def __init__(self, db: Session, cfg: IosWebApiSettings, hub: RealtimeHub) -> None:
+    def __init__(
+        self,
+        db: Session,
+        cfg: IosWebApiSettings,
+        hub: RealtimeHub,
+        public_base_url: str | None = None,
+    ) -> None:
         self.db = db
         self.cfg = cfg
         self.hub = hub
+        self._override_public_base_url = (public_base_url or '').strip().rstrip('/')
         self.repo = AlarmAndGroupRepository(db)
         self.auth_repo = AuthRepository(db)
         self.challenge_repo = ChallengeRepository(db)
+
+    def _public_base_url(self) -> str:
+        if self._override_public_base_url:
+            return self._override_public_base_url
+        return self.cfg.ios_web_public_url.rstrip('/')
 
     def _resolve_tz(self, tz_name: str = 'Asia/Ho_Chi_Minh') -> ZoneInfo:
         try:
@@ -102,11 +114,11 @@ class AlarmAndGroupService:
         return datetime.combine(local_today, time.min, tzinfo=tz).astimezone(timezone.utc)
 
     def _alarm_callback_url(self, alarm_id: str) -> str:
-        base_pub = self.cfg.ios_web_public_url.rstrip('/')
+        base_pub = self._public_base_url()
         return f'{base_pub}/?shortcutConfirmed=1&alarmId={alarm_id}'
 
     def build_shortcut_config(self, user: User) -> dict[str, Any]:
-        base_pub = self.cfg.ios_web_public_url.rstrip('/')
+        base_pub = self._public_base_url()
         test_cb = f'{base_pub}/?shortcutConfirmed=1&alarmId=test_ping'
         test_url, _ = build_ios_shortcut_url(
             shortcut_name=self.cfg.ios_shortcut_name,
@@ -302,7 +314,7 @@ class AlarmAndGroupService:
             ios_st.last_shortcut_payload if ios_st else '',
             'Báo thức học MindClock',
         )
-        wake_url = f"{self.cfg.ios_web_public_url.rstrip('/')}/?action=start-challenge&alarmId={alarm.id}"
+        wake_url = f"{self._public_base_url()}/?action=start-challenge&alarmId={alarm.id}"
         ics_body = build_ics_calendar_alarm(
             alarm_id=alarm.id,
             local_time=alarm.local_time,
@@ -1001,6 +1013,6 @@ class AlarmAndGroupService:
             'shortcutUrl': sc_url,
             'icsDownloadUrl': f'/api/v1/alarms/{alarm.id}/calendar.ics',
             'wakeChallengeUrl': (
-                f"{self.cfg.ios_web_public_url.rstrip('/')}/?action=start-challenge&alarmId={alarm.id}"
+                f"{self._public_base_url()}/?action=start-challenge&alarmId={alarm.id}"
             ),
         }

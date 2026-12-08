@@ -54,6 +54,7 @@ def create_ios_web_app(settings: IosWebApiSettings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origins_list or ['*'],
+        allow_origin_regex=r'^https://[a-zA-Z0-9-]+\.trycloudflare\.com$',
         allow_credentials=True,
         allow_methods=['*'],
         allow_headers=['*'],

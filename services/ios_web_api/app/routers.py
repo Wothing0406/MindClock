@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any, Callable
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response, WebSocket, WebSocketDisconnect
@@ -32,6 +33,29 @@ from app.security import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
 from app.services.alarm_group_service import AlarmAndGroupService
 from app.services.auth_service import AuthService
 from app.services.challenge_service import ChallengeService
+
+
+_SAFE_HOST_RE = re.compile(r'^[A-Za-z0-9.-]+(?::\d{1,5})?$')
+_INTERNAL_HOSTS = {'testserver', 'ios-web-api', 'ios-web-api:8010', 'ios-pwa', 'ios-pwa:8080'}
+
+
+def _resolve_public_base_url(request: Request | None, fallback_url: str) -> str:
+    fb = fallback_url.rstrip('/')
+    if request is None:
+        return fb
+    raw_host = (
+        request.headers.get('x-forwarded-host') or request.headers.get('host') or ''
+    ).split(',')[0].strip()
+    if not raw_host or raw_host.lower() in _INTERNAL_HOSTS or not _SAFE_HOST_RE.match(raw_host):
+        return fb
+    raw_proto = (
+        request.headers.get('x-forwarded-proto') or request.url.scheme or 'http'
+    ).split(',')[0].strip().lower()
+    if raw_host.lower().endswith('.trycloudflare.com'):
+        raw_proto = 'https'
+    elif raw_proto not in {'http', 'https'}:
+        raw_proto = 'https'
+    return f'{raw_proto}://{raw_host}'
 
 
 def _attach_auth_cookies(
@@ -194,31 +218,39 @@ def build_api_router(
 
     @router.get('/api/v1/hub')
     def get_hub(
+        request: Request,
         user: User = Depends(get_current_user),
         db: Session = Depends(get_db),
     ) -> JSONResponse:
-        return ok_envelope(AlarmAndGroupService(db, cfg, hub).get_full_hub(user))
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        return ok_envelope(AlarmAndGroupService(db, cfg, hub, public_base_url=pub).get_full_hub(user))
 
     @router.post('/api/v1/alarms')
     async def create_alarm(
+        request: Request,
         body: AlarmUpsertBody,
         user: User = Depends(get_current_user),
         db: Session = Depends(get_db),
         idempotency_key: str | None = Header(default=None, alias='Idempotency-Key'),
     ) -> JSONResponse:
-        data = await AlarmAndGroupService(db, cfg, hub).create_alarm(
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        data = await AlarmAndGroupService(db, cfg, hub, public_base_url=pub).create_alarm(
             user, body, idempotency_key=idempotency_key
         )
         return ok_envelope(data, status_code=201)
 
     @router.patch('/api/v1/alarms/{alarm_id}')
     async def update_alarm(
+        request: Request,
         alarm_id: str,
         body: AlarmUpsertBody,
         user: User = Depends(get_current_user),
         db: Session = Depends(get_db),
     ) -> JSONResponse:
-        data = await AlarmAndGroupService(db, cfg, hub).update_alarm(user, alarm_id, body)
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        data = await AlarmAndGroupService(db, cfg, hub, public_base_url=pub).update_alarm(
+            user, alarm_id, body
+        )
         return ok_envelope(data)
 
     @router.delete('/api/v1/alarms/{alarm_id}')
@@ -232,12 +264,16 @@ def build_api_router(
 
     @router.post('/api/v1/alarms/{alarm_id}/ios-status')
     async def update_alarm_ios_status(
+        request: Request,
         alarm_id: str,
         body: AlarmIosStatusBody,
         user: User = Depends(get_current_user),
         db: Session = Depends(get_db),
     ) -> JSONResponse:
-        data = await AlarmAndGroupService(db, cfg, hub).set_alarm_ios_status(user, alarm_id, body)
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        data = await AlarmAndGroupService(db, cfg, hub, public_base_url=pub).set_alarm_ios_status(
+            user, alarm_id, body
+        )
         return ok_envelope(data)
 
     @router.get('/api/v1/alarms/{alarm_id}/calendar.ics')
@@ -254,7 +290,10 @@ def build_api_router(
         elif not raw_tok and request is not None and request.cookies.get(ACCESS_COOKIE_NAME):
             raw_tok = request.cookies.get(ACCESS_COOKIE_NAME) or ''
         user = AuthService(db, cfg).authenticate_token(raw_tok)
-        ics_body, filename = AlarmAndGroupService(db, cfg, hub).export_alarm_ics(user, alarm_id)
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        ics_body, filename = AlarmAndGroupService(db, cfg, hub, public_base_url=pub).export_alarm_ics(
+            user, alarm_id
+        )
         return Response(
             content=ics_body,
             media_type='text/calendar; charset=utf-8',
@@ -291,22 +330,28 @@ def build_api_router(
 
     @router.post('/api/v1/groups/{group_id}/schedules')
     async def create_group_schedule(
+        request: Request,
         group_id: str,
         body: GroupScheduleCreateBody,
         user: User = Depends(get_current_user),
         db: Session = Depends(get_db),
     ) -> JSONResponse:
-        data = await AlarmAndGroupService(db, cfg, hub).create_group_schedule(user, group_id, body)
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        data = await AlarmAndGroupService(db, cfg, hub, public_base_url=pub).create_group_schedule(
+            user, group_id, body
+        )
         return ok_envelope(data, status_code=201)
 
     @router.post('/api/v1/group-schedules/{schedule_id}/accept')
     async def accept_group_schedule(
+        request: Request,
         schedule_id: str,
         body: GroupScheduleAcceptBody,
         user: User = Depends(get_current_user),
         db: Session = Depends(get_db),
     ) -> JSONResponse:
-        data = await AlarmAndGroupService(db, cfg, hub).accept_group_schedule(
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        data = await AlarmAndGroupService(db, cfg, hub, public_base_url=pub).accept_group_schedule(
             user, schedule_id, body
         )
         return ok_envelope(data)

@@ -115,6 +115,16 @@ services:
     networks:
       - mindclock_public
 
+  temp-tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://ios-pwa:8080
+    depends_on:
+      ios-pwa:
+        condition: service_healthy
+    networks:
+      - mindclock_public
+
 networks:
   mindclock_internal:
     driver: bridge

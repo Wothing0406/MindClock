@@ -291,3 +291,25 @@ def test_t153_group_study_pact_conflict_realtime_and_challenge_completion(tmp_pa
         linh_row = next(m for m in members if m['alias'] == 'Linh iPhone')
         assert linh_row['awakeToday'] is True
         assert linh_row['awakeLabelVi'] == 'Đã dậy & hoàn thành'
+
+        # T160: Kiểm tra link tạm Docker (*.trycloudflare.com) tự nhận diện origin HTTPS cho Shortcut & CORS
+        temp_res = client.get(
+            '/api/v1/hub',
+            headers={
+                **hdr_b,
+                'X-Forwarded-Host': 'mindclock-temp-demo.trycloudflare.com',
+                'Origin': 'https://mindclock-temp-demo.trycloudflare.com',
+            },
+        )
+        assert temp_res.status_code == 200
+        assert (
+            temp_res.headers.get('access-control-allow-origin')
+            == 'https://mindclock-temp-demo.trycloudflare.com'
+        )
+        temp_hub = temp_res.json()['data']
+        assert temp_hub['shortcutConfig']['automationWakeUrl'].startswith(
+            'https://mindclock-temp-demo.trycloudflare.com/?action=start-challenge'
+        )
+        assert temp_hub['alarms'][0]['wakeChallengeUrl'].startswith(
+            'https://mindclock-temp-demo.trycloudflare.com/?action=start-challenge'
+        )

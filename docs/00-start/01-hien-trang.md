@@ -1,5 +1,16 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 08/12/2026 — T160: Deploy Web App, Game Godot 4.3, API/WebSocket & Tải APK Lên Link HTTPS Tạm Thời Từ Docker (`temp-tunnel`) Trong Lúc Chờ Máy Chủ Tự Host Thật Sự
+
+- **Container `temp-tunnel` cấp link HTTPS công khai tự động từ Docker ([`docker-compose.yml`](../../services/api/docker-compose.yml), [`nginx.conf`](../../apps/ios-pwa/nginx.conf), [`get_temp_docker_url.py`](../../scripts/get_temp_docker_url.py)):**
+  - Bổ sung service `temp-tunnel` (`cloudflare/cloudflared:latest` Quick Tunnel) kết nối trực tiếp vào `http://ios-pwa:8080`, cấp đường dẫn HTTPS công khai `https://*.trycloudflare.com` không cần cấu hình DNS/tên miền cố định trong thời gian chờ máy tính/máy chủ vật lý về để tự host lâu dài.
+  - Hợp nhất toàn bộ luồng truy cập về **1 link tạm duy nhất** qua Nginx non-root (`ios-pwa`): giao diện Web PWA (`/`), Service Worker (`/sw.js`), game Godot 4.3 Cafe (`/godot-cafe/`), iOS/Web BFF API (`/api/`), Realtime WebSocket (`/ws/`), Core Backend API (`/v1/`), trang tải và file APK Android (`/download`, `/download/mindclock-android.apk`).
+- **Tự động nhận diện Origin động cho Phím tắt iPhone, `.ics` & CORS trên Link tạm ([`main.py`](../../services/ios_web_api/app/main.py), [`routers.py`](../../services/ios_web_api/app/routers.py), [`alarm_group_service.py`](../../services/ios_web_api/app/services/alarm_group_service.py)):**
+  - `ios_web_api` tự đọc `X-Forwarded-Host` / `Host` (có regex chống host-header injection) để gán động `public_base_url` theo đúng link `https://*.trycloudflare.com` (hoặc domain thật khi chuyển sang máy chủ riêng), giúp `automationWakeUrl`, callback `shortcutConfirmed=1` và file `.ics` luôn mở ngược về đúng link đang dùng; mở CORS regex `^https://[a-zA-Z0-9-]+\.trycloudflare\.com$`.
+- **Bằng chứng kiểm chứng (`08/12/2026`):**
+  - `pytest services/ios_web_api/tests`: **`4/4 passed`** (gồm test dynamic origin & CORS cho `*.trycloudflare.com`).
+  - `python scripts/get_temp_docker_url.py --verify`: xác nhận live HTTPS `200 OK` trên toàn bộ `/`, `/sw.js`, `/godot-cafe/index.html`, `/api/v1/health` và `/download/mindclock-android.apk`.
+
 ## Cập nhật 08/12/2026 — T159: Sửa Triệt Để Logic Phần II Đúng/Sai Trong Game, Làm Rõ Sảnh Chờ (Lobby) & Luồng Mua Đồ + Hiển Thị Đầy Đủ NPC Chuẩn Ký Hiệu Toán/LaTeX
 
 - **Sửa triệt để logic & giao diện Phần II Đúng / Sai 4 ý trong Game ([`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd), [`godot_cafe_fullscreen_host.dart`](../../app/lib/ui/features/cafe/views/godot_cafe_fullscreen_host.dart)):**
