@@ -5,7 +5,6 @@ import '../../../../data/repositories/remote_personal_flow_repository.dart';
 import '../../../../data/services/firebase_auth_gateway.dart';
 import '../../../../data/services/local_id_generator.dart';
 import '../../../../data/services/offline_text_draft_store.dart';
-import '../../../../domain/game/solo_combat_engine.dart';
 import '../../../../domain/game/solo_training_question_bank.dart';
 import '../../../../domain/models/auth_session.dart';
 import '../../../../domain/models/personal_flow_models.dart';
@@ -17,10 +16,6 @@ import '../../../../domain/services/auth_session_gateway.dart';
 import '../../../../domain/services/camera_capture_gateway.dart';
 import '../../../../domain/services/personal_flow_repository.dart';
 
-/// ViewModel điều phối luồng học tập cá nhân online/offline (`docs/07, 17, 18, 24, 25, 39`).
-///
-/// Tách biệt hoàn toàn khỏi `AlarmSchedulerService` để lỗi mạng hoặc hết hạn token
-/// tuyệt đối không làm hỏng báo thức local hoặc Dừng khẩn cấp.
 class PersonalFlowViewModel extends ChangeNotifier {
   PersonalFlowViewModel({
     required AuthSessionGateway authGateway,
@@ -99,7 +94,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
   String? _activeAlarmId;
   bool _morningHookCompletedOrSkipped = false;
 
-  /// Callback đồng bộ trạng thái occurrence báo thức cục bộ (`T092`).
   void Function({
     required String alarmId,
     required String event,
@@ -132,7 +126,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
   String? _bannerMessageVi;
   String? _errorMessageVi;
 
-  // Giữ khóa idempotency ổn định xuyên suốt các lần retry cùng nội dung
   String? _pendingClientAttemptId;
   String? _pendingIdempotencyKey;
   String _preparedAnswerSnapshot = '';
@@ -173,14 +166,12 @@ class PersonalFlowViewModel extends ChangeNotifier {
   String? get activeIdempotencyKey => _pendingIdempotencyKey;
   String? get activeClientAttemptId => _pendingClientAttemptId;
 
-  /// Bỏ qua đoạn mở màn (6–12 giây) để vào thẳng câu hỏi của cùng lượt học (`MORNING-01`).
   void skipOrFinishMorningHook() {
     if (_morningHookCompletedOrSkipped) return;
     _morningHookCompletedOrSkipped = true;
     notifyListeners();
   }
 
-  /// Theo `docs/31` & `docs/07 §6`: chế độ thử thách chỉ hiện gợi ý phương pháp từ lần sai rõ thứ 3.
   bool get canRevealMethodHint {
     final GradingResult? result = _lastResult;
     if (result == null || result.hintVi == null || result.hintVi!.isEmpty) {
@@ -324,7 +315,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     try {
       await _googleAuthChannel.invokeMethod<Object?>('signOut');
     } catch (_) {
-      // Bỏ qua trong môi trường test widget hoặc nền tảng không có kênh native Android.
     }
     _authSession = const AuthSession.guest();
     _resetAccountScopedMemory();
@@ -363,6 +353,9 @@ class PersonalFlowViewModel extends ChangeNotifier {
     _morningHookCompletedOrSkipped = false;
     _postAttemptRevealVi = null;
     _clearWrongCount = 0;
+    _rerollScopeKey = null;
+    _rerollsRemaining = maxRerollsPerAlarm;
+    _seenQuestionIdsInCurrentAlarm.clear();
     _clearSubmissionKeys();
   }
 
@@ -406,7 +399,7 @@ class PersonalFlowViewModel extends ChangeNotifier {
         final showcase = await _repository.fetchProfileShowcase();
         if (current()) _profileShowcase = showcase;
       } on Exception {
-        // Giữ nguyên giao diện cơ bản nếu backend cũ hoặc offline.
+        // Best-effort profile showcase sync
       }
     }
   }
@@ -433,7 +426,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
-  /// Tải dữ liệu Profile Showcase (`GET /v1/profile/showcase`) cho tab Tôi (`T085`).
   Future<void> loadProfileShowcase() async {
     if (!_authSession.isAuthenticated) return;
     _showcaseBusy = true;
@@ -443,14 +435,12 @@ class PersonalFlowViewModel extends ChangeNotifier {
     } on PersonalApiException catch (e) {
       await _handleApiError(e, preservePendingSubmission: true);
     } catch (_) {
-      // Giữ lại dữ liệu cục bộ trên máy khi ngoại tuyến.
     } finally {
       _showcaseBusy = false;
       notifyListeners();
     }
   }
 
-  /// Tuỳ chỉnh Biệt danh, Mục tiêu, Lớp, Danh hiệu và Huy hiệu trưng bày (`T112`).
   Future<bool> updateProfileCustomization({
     String? alias,
     String? gradeLevel,
@@ -484,7 +474,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
-  /// Tải bảng xếp hạng Học bá tuần theo môn (`GET /v1/leaderboard/weekly`).
   Future<void> loadWeeklyLeaderboard({String subjectCode = 'TOAN'}) async {
     if (!_authSession.isAuthenticated) return;
     _leaderboardBusy = true;
@@ -496,14 +485,12 @@ class PersonalFlowViewModel extends ChangeNotifier {
     } on PersonalApiException catch (e) {
       await _handleApiError(e, preservePendingSubmission: true);
     } catch (_) {
-      // Giữ trạng thái cũ nếu mất mạng.
     } finally {
       _leaderboardBusy = false;
       notifyListeners();
     }
   }
 
-  /// Bật/tắt quyền hiển thị công khai trên BXH Học bá tuần rồi tải lại BXH.
   Future<bool> setWeeklyLeaderboardOptIn(
     bool granted, {
     String subjectCode = 'TOAN',
@@ -617,7 +604,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
-  /// Khôi phục phiên câu hỏi sáng đang mở cho cùng `alarmId` mà không tạo attempt mới thừa.
   Future<void> resumeOrOpenAlarmQuestion({
     required String alarmId,
     String? subjectCode,
@@ -634,7 +620,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
         _activeSession!.state != 'completed' &&
         _activeSession!.state != 'abandoned' &&
         _lastResult?.verdict != GradingVerdict.correct) {
-      // Nếu lớp của câu hỏi cũ lệch với lớp hồ sơ mới sửa, tự đổi sang đúng lớp!
       final String wantedGrade = _activeGradeLevel ?? 'Lớp 12';
       final String? curQGrade = _currentQuestion!.gradeBand;
       if (curQGrade == null || curQGrade == wantedGrade) {
@@ -693,7 +678,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Tải câu hỏi từ `/v1/challenges/next` (hoặc lấy câu hỏi + đáp án có sẵn trong kho cục bộ khi offline/mất mạng).
   Future<void> startSession({
     String alarmId = 'practice_manual',
     String? subjectCode,
@@ -733,15 +717,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     final bool isAlarmBackupEligible = _activeAlarmId != null || isDebugFixture;
 
     if (!_authSession.isAuthenticated) {
-      if (!isAlarmBackupEligible) {
-        _currentQuestion = null;
-        _activeSession = null;
-        _errorMessageVi =
-            'Bạn hãy đăng nhập để luyện đề trực tuyến nhé! (Báo thức Sáng vẫn hoạt động khi mất mạng).';
-        _isBusy = false;
-        notifyListeners();
-        return;
-      }
       final ChallengeQuestion offlineQ = _offlineBankChallengeQuestion(
         localDate: localDate,
         subjectCode: subjectCode,
@@ -848,7 +823,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
-  /// Đổi sang câu hỏi khác **cùng khối lớp** (tối đa `2` lần mỗi lượt báo thức sáng, không lặp lại câu cũ — `T130`).
   Future<bool> rerollCurrentAlarmQuestion({
     String? subjectCode,
     String? gradeLevel,
@@ -972,7 +946,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
       _currentQuestion != null &&
       SoloTrainingQuestionBank.findById(_currentQuestion!.questionId) != null;
 
-  /// Chấm tự động ngay trên thiết bị khi offline / tunnel tắt hoặc câu hỏi chỉ có 1 ô đáp án (`T129`).
   GradingResult? _gradeAnswerOnDeviceSeamless({
     required String cleanAnswer,
     required String rawReasoning,
@@ -1097,7 +1070,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     return localResult;
   }
 
-  /// Đối chiếu trực tiếp với đáp án & lời giải có sẵn trên máy khi mất mạng (luôn giữ 0 XP server).
   GradingResult? checkOfflineBankAnswer({
     required String answerValue,
     required String reasoningText,
@@ -1120,8 +1092,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     );
   }
 
-  /// Bảo toàn cặp `clientAttemptId` + `idempotencyKey` giữa các lần retry cùng nội dung;
-  /// chỉ cấp key mới khi người dùng thay đổi bài làm.
   void ensureSubmissionKeys({
     required String answerValue,
     required String reasoningText,
@@ -1186,7 +1156,16 @@ class PersonalFlowViewModel extends ChangeNotifier {
       reasoningText: cleanReasoning,
     );
 
-    if (!_authSession.isAuthenticated || session.isOfflineLocal) {
+    if (!_authSession.isAuthenticated) {
+      if (!session.isOfflineLocal || (_activeAlarmId == null && !isDebugFixture)) {
+        return null;
+      }
+      return _gradeAnswerOnDeviceSeamless(
+        cleanAnswer: cleanAnswer,
+        rawReasoning: rawReasoning,
+      );
+    }
+    if (session.isOfflineLocal) {
       return _gradeAnswerOnDeviceSeamless(
         cleanAnswer: cleanAnswer,
         rawReasoning: rawReasoning,
@@ -1352,7 +1331,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
   Future<CameraCaptureOutcome> captureHandwrittenWorkPhoto() =>
       _cameraGateway.captureHandwrittenPhoto();
 
-  /// Xin quyền camera đúng lúc người dùng bấm chụp và đưa sang màn xem lại trước upload.
   Future<void> capturePhotoForReview() async {
     _errorMessageVi = null;
     _bannerMessageVi = null;
@@ -1439,7 +1417,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
         clientAttemptId: _pendingClientAttemptId!,
         idempotencyKey: _pendingIdempotencyKey!,
       );
-      // Xóa ảnh tạm trong RAM ngay sau khi hoàn tất request
       _pendingPhotoPreview = null;
       _hasRetryablePhotoFailure = false;
       _applyGradingResult(result);
@@ -1479,13 +1456,10 @@ class PersonalFlowViewModel extends ChangeNotifier {
             ? result.confirmedIncorrectCount
             : (_clearWrongCount + 1);
       case GradingVerdict.uncertain:
-        // Không cộng lượt sai rõ khi AI chưa chắc chắn (`docs/31`, `docs/39`).
         break;
     }
   }
 
-  /// Bỏ lượt sau khi đã thử và sai rõ từ 5 lần (`MORNING-02`, `MORNING-03`):
-  /// kết thúc phiên với `0 EXP`, không cộng ngày chuỗi, không trừ điểm đã có và hiển thị lời giải chuẩn.
   Future<SessionAbandonResult?> abandonActiveSession({
     bool immediate = false,
   }) async {
@@ -1742,7 +1716,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     );
   }
 
-  /// Đồng bộ hồ sơ THPT (`PATCH /v1/me`) khi đã đăng nhập; lỗi mạng không làm mất lưu local.
   Future<bool> syncProfileToServer(StudyProfile profile) async {
     if (!_authSession.isAuthenticated) return false;
     try {
@@ -1757,7 +1730,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
-  /// Ghi nhận đồng ý điều khoản/dữ liệu (`POST /v1/me/consent`) trên server.
   Future<bool> recordConsent({
     required String scope,
     required String version,
@@ -1780,7 +1752,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
-  /// Đồng bộ thời khóa biểu 7 ngày (`PUT /v1/timetable`) khi đã đăng nhập; lỗi mạng giữ an toàn dữ liệu local.
   Future<bool> syncTimetableToServer(WeeklyTimetable timetable) async {
     if (!_authSession.isAuthenticated) return false;
     try {
@@ -1795,7 +1766,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
-  /// Khôi phục thời khóa biểu 7 ngày (`GET /v1/timetable`) khi đăng nhập trên thiết bị mới.
   Future<WeeklyTimetable?> fetchRemoteTimetableIfSignedIn() async {
     if (!_authSession.isAuthenticated) return null;
     try {
@@ -1805,7 +1775,6 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
-  /// Xóa tài khoản & dữ liệu trực tuyến (`DELETE /v1/me`), đăng xuất tại chỗ; không chạm báo thức local.
   Future<bool> deleteAccount() async {
     if (!_authSession.isAuthenticated) return false;
     final String deletingScope = _authSession.ownerScopeKey;

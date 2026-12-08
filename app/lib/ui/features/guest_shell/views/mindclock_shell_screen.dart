@@ -11,18 +11,15 @@ import '../../../../domain/models/personal_flow_models.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/models/timetable.dart';
 import '../../../../domain/services/alarm_scheduler_service.dart';
-import '../../../../domain/services/cafe_npc_gateway.dart';
 import '../../../../domain/services/community_repository.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../../domain/services/morning_question_selector.dart';
-import '../../../../domain/services/pvp_gateway.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_brand_mark.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
-import '../../arena/view_models/solo_arena_view_model.dart';
 import '../../cafe/views/cafe_hub_screen.dart';
 import '../../community/views/floating_mini_pet_overlay.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
@@ -49,28 +46,21 @@ enum _GuestFlowStage {
   timetableProfile,
 }
 
-/// Khung điều hướng chính 3 tab (Hôm nay, Quán Cafe, Tôi) theo `V2-01`.
 class MindClockShellScreen extends StatefulWidget {
   const MindClockShellScreen({
     super.key,
     required this.viewModel,
     required this.personalViewModel,
     this.studyViewModel,
-    this.arenaViewModel,
     this.communityRepository,
-    this.pvpGateway,
     this.mediaPickerGateway,
-    this.cafeNpcGateway,
   });
 
   final GuestWorkspaceViewModel viewModel;
   final PersonalFlowViewModel personalViewModel;
   final StudyFocusViewModel? studyViewModel;
-  final SoloArenaViewModel? arenaViewModel;
   final CommunityRepository? communityRepository;
-  final PvpGateway? pvpGateway;
   final MediaPickerGateway? mediaPickerGateway;
-  final CafeNpcGateway? cafeNpcGateway;
 
   @override
   State<MindClockShellScreen> createState() => _MindClockShellScreenState();
@@ -212,7 +202,6 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
         setState(() => _joinedCommunityRoom = null);
       }
     } catch (_) {
-      // Lỗi mạng tạm thời không xóa mù, StudyRoomSessionViewModel sẽ đồng bộ tiếp.
     }
   }
 
@@ -602,7 +591,6 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                 return;
               }
 
-              // Đăng nhập tài khoản cũ: khôi phục hồ sơ & TKB từ server và vào thẳng Hôm nay nếu đã có môn học.
               await _hydrateRemoteProfileAndTimetable(
                 widget.personalViewModel.authSession.ownerScopeKey,
               );
@@ -706,8 +694,6 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               workspaceViewModel: widget.viewModel,
               personalViewModel: widget.personalViewModel,
               studyViewModel: widget.studyViewModel,
-              cafeNpcGateway: widget.cafeNpcGateway,
-              mediaPickerGateway: widget.mediaPickerGateway,
               gradeLevel: widget.viewModel.profile.gradeLevel,
               isAuthenticated:
                   widget.personalViewModel.authSession.isAuthenticated,

@@ -4,9 +4,6 @@ enum AuthStatus {
   reauthRequired,
 }
 
-/// Trạng thái phiên xác thực trực tuyến (Firebase Auth).
-///
-/// Tuyệt đối không đưa `idToken` hay `refreshToken` vào `toString()` hoặc log.
 class AuthSession {
   const AuthSession({
     required this.status,

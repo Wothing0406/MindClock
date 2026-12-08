@@ -3,10 +3,6 @@ import '../models/xp_history.dart';
 import '../models/study_profile.dart';
 import '../models/timetable.dart';
 
-/// Hợp đồng tầng Repository cho luồng cá nhân (`docs/07`, `docs/18`, `docs/39`).
-///
-/// Bản thật (`RemotePersonalFlowRepository`) và bản fixture debug
-/// (`DebugFixturePersonalFlowRepository`) được tách riêng hoàn toàn qua interface này.
 abstract interface class PersonalFlowRepository {
   bool get isDebugFixture;
 

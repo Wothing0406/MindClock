@@ -8,12 +8,7 @@ import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 
-/// Màn hình `S07` chuông đang reo nền đêm trên Flutter (khớp trạng thái với `AlarmRingActivity`).
-///
-/// Quy tắc:
-/// - Nền đêm `mc.night`, giờ cỡ lớn `mc.alarmHeroStyle`.
 /// - `Báo thức Sáng Chính` không có nút Dừng khẩn cấp miễn phí; âm lượng tăng dần và tự tắt sau 15 phút nếu không giải.
-/// - `Hoãn 5 phút` CHỈ hiện ở `AlarmMode.normal`; ẩn hoàn toàn ở `AlarmMode.challenge`.
 class AlarmRingScreen extends StatelessWidget {
   const AlarmRingScreen({
     super.key,

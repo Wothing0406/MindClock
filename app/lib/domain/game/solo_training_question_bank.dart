@@ -1,10 +1,16 @@
-import '../models/study_ai_models.dart';
 import '../services/answer_normalizer.dart';
-import 'solo_combat_engine.dart';
 
-/// Một câu hỏi thuộc bộ ngân hàng đã duyệt (cache cục bộ cho G1 Luyện đơn offline).
-///
-/// Đáp án (`acceptedAnswers`) và `gradingRubricStepsVi` KHÔNG hiển thị trước khi nộp.
+enum SoloGradeStatus {
+  correct('correct', 'Đúng rõ'),
+  incorrect('incorrect', 'Chưa đúng'),
+  uncertain('uncertain', 'Chưa chắc');
+
+  const SoloGradeStatus(this.code, this.labelVi);
+
+  final String code;
+  final String labelVi;
+}
+
 class SoloApprovedQuestion {
   const SoloApprovedQuestion({
     required this.id,
@@ -41,7 +47,6 @@ class SoloApprovedQuestion {
   final bool isAiGenerated;
 }
 
-/// Kết quả chấm bài 3 trạng thái trong Luyện đơn cục bộ (không chấm RP/XP online).
 class SoloGradingFeedback {
   const SoloGradingFeedback({
     required this.status,
@@ -60,92 +65,11 @@ class SoloGradingFeedback {
   final bool canRevealRubric;
 }
 
-/// Phương án thẻ bài nhanh 1 chạm cho Đấu trường (`T087`).
-class SoloQuickChoice {
-  const SoloQuickChoice({
-    required this.label,
-    required this.answerValue,
-    required this.reasoningStep,
-  });
-
-  final String label;
-  final String answerValue;
-  final String reasoningStep;
-}
-
-/// Bộ câu hỏi đã duyệt cache sẵn trên máy cho G1 Luyện đơn (offline-safe).
-///
-/// Các môn chưa có bộ câu duyệt sẽ trả về danh sách rỗng để UI thông báo trung thực.
 class SoloTrainingQuestionBank {
   const SoloTrainingQuestionBank._();
 
-  /// Sinh 4 thẻ đáp án nhanh từ câu hỏi hiện tại (gồm 1 thẻ đúng + bước chuẩn và 3 thẻ nhiễu hợp lý).
-  static List<SoloQuickChoice> quickChoicesFor(SoloApprovedQuestion q) {
-    final String correctAns = q.acceptedAnswers.first;
-    final String correctReason = q.gradingRubricStepsVi.isNotEmpty
-        ? q.gradingRubricStepsVi.first
-        : q.oneStepHintVi;
-
-    final List<String> distractors = <String>[];
-    final RegExpMatch? numMatch =
-        RegExp(r'^(-?\d+(?:[.,]\d+)?)(.*)$').firstMatch(correctAns.trim());
-    if (numMatch != null) {
-      final double? parsed =
-          double.tryParse((numMatch.group(1) ?? '').replaceAll(',', '.'));
-      final String unit = (numMatch.group(2) ?? '').trim();
-      final String suffix = unit.isEmpty ? '' : ' $unit';
-      if (parsed != null) {
-        final bool isInt = parsed == parsed.roundToDouble();
-        for (final num d in const <num>[2, -1, 4, -3, 6]) {
-          final double v = parsed + d;
-          final String formatted =
-              isInt ? '${v.round()}$suffix' : '${v.toStringAsFixed(1)}$suffix';
-          if (!q.acceptedAnswers.any(
-                (String a) => a.toLowerCase() == formatted.toLowerCase(),
-              ) &&
-              !distractors.contains(formatted)) {
-            distractors.add(formatted);
-          }
-          if (distractors.length == 3) break;
-        }
-      }
-    }
-    const List<String> fallbackPool = <String>[
-      'Giá trị đối dấu',
-      'Thiếu điều kiện',
-      'Sai đơn vị chuẩn',
-      'Chưa rút gọn',
-    ];
-    for (final String f in fallbackPool) {
-      if (distractors.length >= 3) break;
-      if (!distractors.contains(f) && f != correctAns) {
-        distractors.add(f);
-      }
-    }
-
-    final List<SoloQuickChoice> items = <SoloQuickChoice>[
-      SoloQuickChoice(
-        label: correctAns,
-        answerValue: correctAns,
-        reasoningStep: correctReason,
-      ),
-      for (final String d in distractors.take(3))
-        SoloQuickChoice(
-          label: d,
-          answerValue: d,
-          reasoningStep: 'Bước 1: Thử chọn phương án $d = 0.',
-        ),
-    ];
-
-    final int shift = q.id.hashCode.abs() % items.length;
-    return <SoloQuickChoice>[
-      for (int i = 0; i < items.length; i++) items[(i + shift) % items.length],
-    ];
-  }
-
   static const List<SoloApprovedQuestion> allCachedApprovedQuestions =
       <SoloApprovedQuestion>[
-    // --- TOÁN THPT CHUẨN ĐỀ MINH HỌA GDPT 2018 (2025+) ---
     SoloApprovedQuestion(
       id: 'g1-math-001',
       revision: 2,
@@ -287,7 +211,6 @@ class SoloTrainingQuestionBank {
       explanationAfterRevealVi: 'y = -0,5x² + 8; tại mép xe x = 2 m thì y = -0,5·4 + 8 = 6 m.',
     ),
 
-    // --- VẬT LÍ THPT GDPT 2018 (physics) ---
     SoloApprovedQuestion(
       id: 'g1-phys-001',
       revision: 2,
@@ -429,7 +352,6 @@ class SoloTrainingQuestionBank {
       explanationAfterRevealVi: 'v = √(15² + 2·10·20) = √625 = 25 m/s.',
     ),
 
-    // --- TIẾNG ANH THPT GDPT 2018 (english) ---
     SoloApprovedQuestion(
       id: 'g1-eng-001',
       revision: 2,
@@ -566,7 +488,6 @@ class SoloTrainingQuestionBank {
       explanationAfterRevealVi: 'Trước giờ cụ thể dùng "at" -> starts at 7:00 a.m.',
     ),
 
-    // --- SINH HỌC (biology) ---
     SoloApprovedQuestion(
       id: 'g1-bio-001',
       revision: 1,
@@ -681,7 +602,6 @@ class SoloTrainingQuestionBank {
       ],
       explanationAfterRevealVi: 'Prôtêin được cấu tạo từ các đơn phân amino acid (axit amin).',
     ),
-    // --- HÓA HỌC (chemistry) ---
     SoloApprovedQuestion(
       id: 'g1-chem-001',
       revision: 1,
@@ -720,7 +640,6 @@ class SoloTrainingQuestionBank {
       ],
       explanationAfterRevealVi: 'pH = -lg(0,01) = 2.',
     ),
-    // --- NGỮ VĂN (literature) ---
     SoloApprovedQuestion(
       id: 'g1-lit-001',
       revision: 1,
@@ -759,7 +678,6 @@ class SoloTrainingQuestionBank {
       ],
       explanationAfterRevealVi: 'Từ so sánh phổ biến nhất là "như" (ngoài ra có "tựa", "là", "giống như").',
     ),
-    // --- LỊCH SỬ (history) ---
     SoloApprovedQuestion(
       id: 'g1-his-001',
       revision: 1,
@@ -798,7 +716,6 @@ class SoloTrainingQuestionBank {
       ],
       explanationAfterRevealVi: 'ASEAN thành lập ngày 08/08/1967.',
     ),
-    // --- ĐỊA LÍ (geography) ---
     SoloApprovedQuestion(
       id: 'g1-geo-001',
       revision: 1,
@@ -818,7 +735,6 @@ class SoloTrainingQuestionBank {
       ],
       explanationAfterRevealVi: 'Việt Nam nằm trọn trong múi giờ số 7 (GMT+7).',
     ),
-    // --- TIN HỌC (informatics) ---
     SoloApprovedQuestion(
       id: 'g1-inf-001',
       revision: 1,
@@ -838,7 +754,6 @@ class SoloTrainingQuestionBank {
       ],
       explanationAfterRevealVi: '1010 trong hệ nhị phân bằng 8 + 2 = 10 trong hệ thập phân.',
     ),
-    // --- GDKT&PL / GDCD (civic_econ) ---
     SoloApprovedQuestion(
       id: 'g1-civ-001',
       revision: 1,
@@ -858,7 +773,6 @@ class SoloTrainingQuestionBank {
       ],
       explanationAfterRevealVi: 'Theo quy luật cung - cầu, khi cầu tăng mà cung giữ nguyên thì giá cả tăng.',
     ),
-    // --- CÔNG NGHỆ (technology) ---
     SoloApprovedQuestion(
       id: 'g1-tech-001',
       revision: 1,
@@ -878,7 +792,6 @@ class SoloTrainingQuestionBank {
       ],
       explanationAfterRevealVi: 'Up = 380 / √3 ≈ 220 V.',
     ),
-    // --- BỘ CÂU DUYỆT LỚP 12 GDPT 2018 CHO ĐẤU TRƯỜNG ---
     SoloApprovedQuestion(
       id: 'g1-math12-001',
       revision: 1,
@@ -1033,6 +946,46 @@ class SoloTrainingQuestionBank {
       explanationAfterRevealVi: '"Cut down on" = cắt giảm.',
     ),
     SoloApprovedQuestion(
+      id: 'g1-chem-001',
+      revision: 2,
+      rubricRevision: 2,
+      subjectCode: 'chemistry',
+      gradeBand: 'Lớp 12',
+      curriculum: 'gdpt_2018',
+      approvedBy: 'gdpt2018_thpt_2025',
+      prompt:
+          '[Hóa học 12 · Ester] Phân tử khối (g/mol) của ethyl acetate (CH3COOC2H5, C4H8O2) bằng bao nhiêu?',
+      reasoningPromptVi: 'Tính M(C4H8O2) = 4×12 + 8×1 + 2×16.',
+      acceptedAnswers: <String>['88', '88 g/mol', 'm=88'],
+      reasoningKeywords: <String>['12', '16', '48', '32', '88'],
+      oneStepHintVi: 'Cộng khối lượng mol nguyên tử: 4·12 + 8·1 + 2·16.',
+      gradingRubricStepsVi: <String>[
+        'Bước 1: Công thức phân tử ethyl acetate là C4H8O2.',
+        'Bước 2: M = 4×12 + 8×1 + 2×16 = 88 (g/mol).',
+      ],
+      explanationAfterRevealVi: 'M(C4H8O2) = 48 + 8 + 32 = 88 g/mol.',
+    ),
+    SoloApprovedQuestion(
+      id: 'g1-chem-002',
+      revision: 2,
+      rubricRevision: 2,
+      subjectCode: 'chemistry',
+      gradeBand: 'Lớp 12',
+      curriculum: 'gdpt_2018',
+      approvedBy: 'gdpt2018_thpt_2025',
+      prompt:
+          '[Hóa học 12 · Thủy phân saccharose] Thủy phân hoàn toàn 34,2 gam saccharose (M = 342) trong môi trường acid thu được bao nhiêu mol glucose?',
+      reasoningPromptVi: 'Tính n(saccharose) = 34,2 / 342 và tỉ lệ 1 : 1 tạo glucose.',
+      acceptedAnswers: <String>['0,1', '0.1', '0,1 mol'],
+      reasoningKeywords: <String>['34,2', '342', '0,1', '0.1', 'glucose'],
+      oneStepHintVi: 'n(saccharose) = 34,2 / 342 = 0,1 mol; 1 mol saccharose cho 1 mol glucose.',
+      gradingRubricStepsVi: <String>[
+        'Bước 1: n(C12H22O11) = 34,2 / 342 = 0,1 mol.',
+        'Bước 2: C12H22O11 + H2O -> glucose + fructose => n(glucose) = 0,1 mol.',
+      ],
+      explanationAfterRevealVi: 'n(glucose) = n(saccharose) = 34,2 / 342 = 0,1 mol.',
+    ),
+    SoloApprovedQuestion(
       id: 'g1-bio12-001',
       revision: 1,
       rubricRevision: 1,
@@ -1127,8 +1080,6 @@ class SoloTrainingQuestionBank {
     return fallback;
   }
 
-  /// Chọn câu hỏi có sẵn đáp án & rubric trên máy cho chế độ offline/báo thức,
-  /// khóa cứng đúng khối lớp (`Lớp 10`/`11`/`12`) và loại trừ các câu đã đổi (`excludeQuestionIds`).
   static SoloApprovedQuestion pickOfflineQuestion({
     String? subjectCode,
     String? gradeLevel,
@@ -1150,7 +1101,6 @@ class SoloTrainingQuestionBank {
       if (gradeMatches.isNotEmpty) {
         pool = gradeMatches;
       } else {
-        // Nếu môn hiện tại chưa có câu cho khối lớp đó, lấy câu Toán đúng khối lớp thay vì lệch lớp!
         final List<SoloApprovedQuestion> mathGradeMatches =
             questionsForSubject('math')
                 .where((SoloApprovedQuestion q) =>
@@ -1177,100 +1127,8 @@ class SoloTrainingQuestionBank {
     final int safeIndex = (rotationOffset < 0 ? 0 : rotationOffset) % pool.length;
     return pool[safeIndex];
   }
-
-  static bool hasApprovedCacheFor(String subjectCode) =>
-      questionsForSubject(subjectCode).length >= 6;
-
-  /// Xáo trộn câu hỏi hoàn toàn deterministic theo `seed` và ưu tiên đúng khối lớp.
-  static List<SoloApprovedQuestion> selectDeterministicDeck({
-    required String subjectCode,
-    required int seed,
-    String? gradeLevel,
-  }) {
-    final List<SoloApprovedQuestion> all =
-        List<SoloApprovedQuestion>.from(questionsForSubject(subjectCode));
-    if (all.length <= 1) return all;
-    int state = seed & 0x7FFFFFFF;
-    for (int i = all.length - 1; i > 0; i--) {
-      state = ((state * 1103515245) + 12345) & 0x7FFFFFFF;
-      final int j = state % (i + 1);
-      final SoloApprovedQuestion tmp = all[i];
-      all[i] = all[j];
-      all[j] = tmp;
-    }
-    final String cleanGrade = (gradeLevel ?? '').trim();
-    if (cleanGrade.isEmpty) return all;
-    final List<SoloApprovedQuestion> matched = all
-        .where((SoloApprovedQuestion q) => q.gradeBand.trim() == cleanGrade)
-        .toList(growable: false);
-    final List<SoloApprovedQuestion> others = all
-        .where((SoloApprovedQuestion q) => q.gradeBand.trim() != cleanGrade)
-        .toList(growable: false);
-    return <SoloApprovedQuestion>[...matched, ...others];
-  }
-
-  /// Chuyển câu hỏi AI cá nhân hóa (`POST /v1/questions/personalized`, 0 XP) sang câu chơi Đấu trường.
-  static SoloApprovedQuestion? fromPersonalizedQuestion(
-    PersonalizedPracticeQuestion pq,
-  ) {
-    final String prompt = pq.prompt.trim();
-    if (prompt.isEmpty || pq.acceptedAnswers.isEmpty) {
-      return null;
-    }
-    final List<String> cleanAccepted = pq.acceptedAnswers
-        .map((String e) => e.trim())
-        .where((String e) => e.isNotEmpty)
-        .toList(growable: false);
-    if (cleanAccepted.isEmpty) return null;
-
-    final List<String> steps = pq.steps.isNotEmpty
-        ? pq.steps
-        : <String>['Bước 1: Áp dụng công thức hoặc biến đổi hợp lệ để ra kết quả.'];
-    final String hint = (pq.hintVi ?? '').trim().isNotEmpty
-        ? pq.hintVi!.trim()
-        : steps.first;
-    final String normSubject = normalizeSubjectKey(pq.subjectCode);
-    final Set<String> kw = <String>{'='};
-    for (final String step in steps) {
-      for (final String token in step.toLowerCase().split(RegExp(r'\s+'))) {
-        final String clean = token.replaceAll(RegExp(r'^[.,:;()]+|[.,:;()]+$'), '');
-        if (clean.length >= 3) {
-          kw.add(clean);
-          if (kw.length >= 10) break;
-        }
-      }
-      if (kw.length >= 10) break;
-    }
-
-    return SoloApprovedQuestion(
-      id: pq.questionId.isEmpty
-          ? 'ai-${DateTime.now().millisecondsSinceEpoch}'
-          : pq.questionId,
-      revision: 1,
-      rubricRevision: 1,
-      subjectCode: normSubject,
-      gradeBand: pq.gradeBand.trim().isEmpty ? 'Lớp 12' : pq.gradeBand.trim(),
-      curriculum: 'gdpt_2018',
-      approvedBy: pq.modelVersion,
-      prompt: prompt,
-      reasoningPromptVi: pq.reasoningPromptVi.trim().isEmpty
-          ? 'Viết ít nhất 1 bước biến đổi hoặc lý do chọn đáp án.'
-          : pq.reasoningPromptVi.trim(),
-      acceptedAnswers: cleanAccepted,
-      reasoningKeywords: kw.toList(growable: false),
-      oneStepHintVi: hint,
-      gradingRubricStepsVi: steps,
-      explanationAfterRevealVi: steps.join(' '),
-      isAiGenerated: !pq.fallbackUsed,
-    );
-  }
 }
 
-/// Bộ chấm bài luyện đơn cục bộ 3 trạng thái (`correct | incorrect | uncertain`).
-///
-/// - Không gọi Gemini tự quyết HP.
-/// - Không lộ đáp án chuẩn trước khi nộp.
-/// - `uncertain` mở đường sửa bài hoặc đổi câu khác mà không bị phạt.
 SoloGradingFeedback gradeSoloTrainingSubmission({
   required SoloApprovedQuestion question,
   required String answerText,
@@ -1304,7 +1162,6 @@ SoloGradingFeedback gradeSoloTrainingSubmission({
     );
   }
 
-  // Nhánh uncertain: ký hiệu mơ hồ / không rõ để chấm công bằng
   const List<String> uncertainMarkers = <String>[
     '?',
     '...',
@@ -1340,7 +1197,6 @@ SoloGradingFeedback gradeSoloTrainingSubmission({
       hasKeyword || hasFormulaOrNumber || cleanReason.split(RegExp(r'\s+')).length >= 5;
 
   if (answerCorrect && !hasSubstantiveStep) {
-    // Đáp án trùng nhưng bước trình bày quá chung chung -> uncertain (cho sửa chữ hoặc đổi câu, không xử sai oan)
     return const SoloGradingFeedback(
       status: SoloGradeStatus.uncertain,
       feedbackVi:

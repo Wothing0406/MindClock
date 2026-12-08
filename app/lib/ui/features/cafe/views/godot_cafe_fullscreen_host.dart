@@ -15,8 +15,6 @@ import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
 import '../cafe_palette.dart';
 
-/// Widget nhúng **100% toàn màn hình** Engine **Godot 4.3** (`com.mindclock.app/godot_cafe_view`)
-/// trên Android thực thụ, nối đồng bộ trực tuyến hai chiều (JWT, API Base URL, Ví Xu/Sao, Kênh Quán & Mic).
 class GodotCafeFullscreenHost extends StatefulWidget {
   const GodotCafeFullscreenHost({
     super.key,

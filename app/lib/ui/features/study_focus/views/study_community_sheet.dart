@@ -13,7 +13,6 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 
-/// Modal xem Hồ sơ học sinh công khai (Avatar + Lớp + Môn học + Mục tiêu + Kết bạn/Chặn).
 Future<void> showPublicStudentProfileDialog({
   required BuildContext context,
   required PublicStudentProfile profile,
@@ -237,7 +236,6 @@ class _PublicProfileSheetBodyState extends State<_PublicProfileSheetBody> {
   }
 }
 
-/// Giao diện Phòng học nhiều người kiểu Google Meet (lưới thẻ Avatar/Cam + Mic/Cam toggle + AI 2D cử động).
 class MeetStudyRoomGrid extends StatelessWidget {
   const MeetStudyRoomGrid({
     super.key,
@@ -553,7 +551,6 @@ class _MeetBadge extends StatelessWidget {
   }
 }
 
-/// BottomSheet Gói B: Quét phòng Meet công khai, AI ghép nhóm theo trình độ, Tìm bạn & Hồ sơ công khai.
 Future<StudyRoomDetail?> showStudyCommunityHub({
   required BuildContext context,
   required CommunityRepository repository,

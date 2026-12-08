@@ -1,6 +1,5 @@
 import 'subject_catalog.dart';
 
-/// Hồ sơ học sinh công khai (opt-in projection; tuyệt đối không chứa email/TKB chi tiết/giờ dậy).
 class PublicStudentProfile {
   const PublicStudentProfile({
     required this.userId,

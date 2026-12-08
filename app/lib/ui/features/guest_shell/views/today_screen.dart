@@ -26,10 +26,6 @@ import '../view_models/guest_workspace_view_model.dart';
 import 'day_schedule_timeline_card.dart';
 import 'diagnostic_practice_sheet.dart';
 
-/// Màn hình Tab `Báo thức` tối giản cho học sinh (`T129`):
-/// 1. Đồng hồ thực + **1 Báo thức Sáng Chính** (duy nhất Giữ Chuỗi + EXP + Xu).
-/// 2. **Báo thức Phụ** không giới hạn (thêm nhanh 2 giây, tắt 1 chạm, không tính Chuỗi).
-/// 3. **Lịch trình hằng tuần (`T2..CN`)** kèm nhập nhanh 1 dòng & `Up ảnh / Up file` tự bóc TKB.
 class TodayScreen extends StatefulWidget {
   const TodayScreen({
     super.key,
@@ -349,7 +345,6 @@ class _TodayScreenState extends State<TodayScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Header gọn: Avatar + Báo thức + Ví Chung (Xu / Sao / Vé Phá Chuông tối đa 1/1)
           Wrap(
             spacing: mc.space8,
             runSpacing: mc.space8,
@@ -380,9 +375,11 @@ class _TodayScreenState extends State<TodayScreen> {
                 accentWarm: breakTickets > 0,
               ),
               if (breakTickets < CafeEconomyState.maxBreakTickets)
-                ActionChip(
+                MindClockButton(
                   key: const ValueKey<String>('today-buy-break-ticket'),
-                  label: const Text('Mua vé (100 Xu)'),
+                  label: 'Mua vé (100 Xu)',
+                  variant: MindClockButtonVariant.secondary,
+                  expand: false,
                   onPressed: () async {
                     final String? err =
                         await widget.viewModel.buyBreakTicketWithCoins();
@@ -409,7 +406,6 @@ class _TodayScreenState extends State<TodayScreen> {
             ],
           ),
 
-          // Banner Ngọn Lửa Chuỗi Sinh Động + Tiến Độ Mốc + Mua Thẻ Bảo Lưu Chuỗi (T147)
           MindClockStreakFlameBanner(
             pillKey: const ValueKey<String>('today-header-streak-pill'),
             streakDays: currentStreak,
@@ -440,7 +436,6 @@ class _TodayScreenState extends State<TodayScreen> {
             },
           ),
 
-          // Đồng hồ thời gian thực gọn sạch
           Container(
             width: double.infinity,
             margin: EdgeInsets.only(top: mc.space12, bottom: mc.space12),
@@ -576,63 +571,89 @@ class _TodayScreenState extends State<TodayScreen> {
                 borderRadius: BorderRadius.circular(mc.radiusControl),
                 border: Border.all(color: mc.sunrise),
               ),
-              child: Row(
-                children: <Widget>[
-                  MindClockIcon(
-                    MindClockIconKind.warning,
-                    color: mc.ink,
-                    size: 20,
-                  ),
-                  SizedBox(width: mc.space8),
-                  Expanded(
-                    child: Text(
-                      'Cấp quyền hệ thống để chuông reo trên màn khóa.',
-                      style: mc.captionStyle.copyWith(
-                        color: mc.ink,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (widget.viewModel.missingPermissionActions.isNotEmpty)
-                    MindClockPressable(
-                      key: const ValueKey<String>('today-grant-perm-quick'),
-                      onPressed: () => widget.viewModel.openPermissionSettings(
-                        widget.viewModel.missingPermissionActions.first,
-                      ),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: mc.space12,
-                          vertical: mc.space4 + 2,
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  return Wrap(
+                    spacing: mc.space8,
+                    runSpacing: mc.space8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth,
                         ),
-                        decoration: BoxDecoration(
-                          color: mc.surface,
-                          borderRadius: BorderRadius.circular(mc.radiusChip),
-                          border: Border.all(color: mc.sunrise),
-                        ),
-                        child: Text(
-                          'Cấp quyền',
-                          style: mc.chipLabelStyle.copyWith(color: mc.ink),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            MindClockIcon(
+                              MindClockIconKind.warning,
+                              color: mc.ink,
+                              size: 20,
+                            ),
+                            SizedBox(width: mc.space8),
+                            Flexible(
+                              child: Text(
+                                'Cấp quyền hệ thống để chuông reo trên màn khóa.',
+                                style: mc.captionStyle.copyWith(
+                                  color: mc.ink,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                ],
+                      if (widget.viewModel.missingPermissionActions.isNotEmpty)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth,
+                          ),
+                          child: MindClockPressable(
+                            key: const ValueKey<String>(
+                                'today-grant-perm-quick'),
+                            onPressed: () =>
+                                widget.viewModel.openPermissionSettings(
+                              widget.viewModel.missingPermissionActions.first,
+                            ),
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: mc.space12,
+                                vertical: mc.space4 + 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: mc.surface,
+                                borderRadius:
+                                    BorderRadius.circular(mc.radiusChip),
+                                border: Border.all(color: mc.sunrise),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Cấp quyền',
+                                  style: mc.chipLabelStyle
+                                      .copyWith(color: mc.ink),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
           ],
 
-          // 1. BÁO THỨC SÁNG CHÍNH (1 CHUÔNG DUY NHẤT GIỮ CHUỖI · +EXP · +XU)
           _buildPrimaryAlarmSection(mc, primaryAlarm, morningProposal),
           SizedBox(height: mc.space16),
 
-          // 1b. RÈN LUYỆN MỖI NGÀY & PHÁT HIỆN - SỬA LỖI SAI (T133)
           _buildDailyPracticeAndErrorRepairCard(context, mc),
           SizedBox(height: mc.space16),
 
-          // 2. BÁO THỨC PHỤ (KHÔNG GIỚI HẠN, TẠO 2 GIÂY, KHÔNG TÍNH CHUỖI)
           _buildSecondaryAlarmsSection(context, mc, secondaryAlarms),
           SizedBox(height: mc.space16),
 
-          // 3. LỊCH TRÌNH HẰNG TUẦN (T2..CN + UP ẢNH / UP FILE TỰ BÓC TKB, KHÔNG TÍNH CHUỖI)
           DayScheduleTimelineCard(
             viewModel: widget.viewModel,
             personalViewModel: widget.personalViewModel,

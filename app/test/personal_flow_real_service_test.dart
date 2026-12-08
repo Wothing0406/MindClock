@@ -18,7 +18,6 @@ import 'package:mindclock_app/domain/models/auth_session.dart';
 import 'package:mindclock_app/domain/models/personal_flow_models.dart';
 import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/camera_capture_gateway.dart';
-import 'package:mindclock_app/ui/core/strings/app_strings.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
 
@@ -419,7 +418,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text(AppStrings.debugFixtureLabel), findsWidgets);
+        expect(find.byKey(const ValueKey<String>('nav-today')), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

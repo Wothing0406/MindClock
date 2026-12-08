@@ -2,7 +2,6 @@ import '../../domain/models/community_models.dart';
 import '../../domain/models/commitment_group_models.dart';
 import '../../domain/services/community_repository.dart';
 
-/// Fixture cục bộ dùng cho chế độ test/offline demo của Gói B (có nhãn rõ ràng).
 class DebugFixtureCommunityRepository implements CommunityRepository {
   DebugFixtureCommunityRepository() {
     _peers = <PublicStudentProfile>[

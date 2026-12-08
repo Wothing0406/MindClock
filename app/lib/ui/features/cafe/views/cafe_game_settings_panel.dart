@@ -6,10 +6,6 @@ import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 
-/// Mở modal sheet **Cài đặt Game & Quán Cafe 2D** trực tiếp ngay trong tab Quán Cafe (`T102`).
-///
-/// Chỉ chứa cấu hình đồ họa, FPS, nhân vật và âm lượng 3 bus của Game — hoàn toàn tách khỏi
-/// cài đặt Ứng dụng & Báo thức OS.
 Future<void> showCafeGameSettingsSheet({
   required BuildContext context,
   required CafeGraphicsSettings initialSettings,
@@ -99,7 +95,6 @@ Future<void> showCafeGameSettingsSheet({
   );
 }
 
-/// Bảng **Cài đặt Game Quán Cafe 2D & Đấu trường** dùng chung giữa tab `Tôi` và `Quán Cafe`.
 class CafeGameSettingsPanel extends StatelessWidget {
   const CafeGameSettingsPanel({
     super.key,

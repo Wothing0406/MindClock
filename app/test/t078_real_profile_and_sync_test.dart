@@ -211,7 +211,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Hồ sơ học sinh'), findsOneWidget);
+    expect(find.text('Xem nhanh'), findsOneWidget);
     expect(find.text('Gia Bảo'), findsOneWidget);
     expect(find.text('giabao@example.test'), findsOneWidget);
     expect(find.text('Toán'), findsOneWidget);

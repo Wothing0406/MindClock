@@ -204,7 +204,6 @@ abstract interface class AlarmSchedulerService {
   Future<AlarmRingPayload?> consumePendingRingLaunch();
 }
 
-/// Triển khai mặc định khi không chạy trên Android native hoặc trong unit test tách OS.
 class UnboundAlarmSchedulerService implements AlarmSchedulerService {
   const UnboundAlarmSchedulerService();
 
@@ -304,7 +303,6 @@ class UnboundAlarmSchedulerService implements AlarmSchedulerService {
   }
 }
 
-/// Triển khai nối tầng Android Kotlin thông qua [MethodChannel] có version & mã lỗi ổn định.
 class AndroidMethodChannelAlarmSchedulerService
     implements AlarmSchedulerService {
   AndroidMethodChannelAlarmSchedulerService({MethodChannel? channel})
@@ -625,8 +623,6 @@ class AndroidMethodChannelAlarmSchedulerService
       orElse: () => AlarmSyncStatus.savedConfigOnly,
     );
 
-    // Chốt an toàn: tuyệt đối không trả scheduledReady nếu mã lỗi khác OK
-    // hoặc thiếu bất kỳ quyền cốt lõi nào.
     if (parsedStatus == AlarmSyncStatus.scheduledReady &&
         (code != AlarmBridgeErrorCode.ok || !perms.allGranted)) {
       parsedStatus = AlarmSyncStatus.osPermissionMissing;

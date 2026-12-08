@@ -7,7 +7,6 @@ import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 
-/// Quy chuẩn mật khẩu mạnh bắt buộc khi đăng ký tài khoản MindClock.
 class StrongPasswordEvaluation {
   const StrongPasswordEvaluation({
     required this.hasMinLength,
@@ -54,7 +53,6 @@ class StrongPasswordEvaluation {
   }
 }
 
-/// Màn hình Đăng ký / Đăng nhập tài khoản học sinh chuẩn MindClock theo `docs/07`.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({
     super.key,

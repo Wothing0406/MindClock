@@ -98,7 +98,7 @@ void main() {
         );
         await vm1.toggleRestDay(7, true);
 
-        expect(SubjectCatalog.isApproved('informatics'), isFalse);
+        expect(SubjectCatalog.isApproved('technology'), isFalse);
 
         final AlarmScheduleResult scheduleResult = await vm1.saveAlarm(
           const AlarmConfig(

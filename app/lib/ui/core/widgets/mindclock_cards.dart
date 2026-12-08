@@ -79,35 +79,48 @@ class MindClockButton extends StatelessWidget {
         borderColor = mc.outline;
     }
 
-    final Widget inner = Container(
-      width: expand ? double.infinity : null,
-      constraints: BoxConstraints(minHeight: mc.minTouchTarget),
-      padding: EdgeInsets.symmetric(
-        horizontal: mc.space16,
-        vertical: mc.space12,
+    final double mqWidth = MediaQuery.maybeSizeOf(context)?.width ?? 0;
+    final view = View.maybeOf(context);
+    final double viewWidth = view != null && view.devicePixelRatio > 0
+        ? view.physicalSize.width / view.devicePixelRatio
+        : 360;
+    final double effectiveScreenW = mqWidth > 0 ? mqWidth : viewWidth;
+    final double screenFallback = (effectiveScreenW - 76).clamp(120.0, 600.0);
+
+    final Widget inner = ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: mc.minTouchTarget,
+        maxWidth: expand ? double.infinity : screenFallback,
       ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(mc.radiusControl),
-        border: Border.all(color: borderColor, width: 1.25),
-      ),
-      child: Row(
-        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          if (icon != null) ...<Widget>[
-            MindClockIcon(icon!, color: fg, size: 20),
-            SizedBox(width: mc.space8),
-          ],
-          Flexible(
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              softWrap: true,
-              style: mc.bodyStrongStyle.copyWith(color: fg),
+      child: Container(
+        width: expand ? double.infinity : null,
+        padding: EdgeInsets.symmetric(
+          horizontal: mc.space16,
+          vertical: mc.space12,
+        ),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(mc.radiusControl),
+          border: Border.all(color: borderColor, width: 1.25),
+        ),
+        child: Row(
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            if (icon != null) ...<Widget>[
+              MindClockIcon(icon!, color: fg, size: 20),
+              SizedBox(width: mc.space8),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                softWrap: true,
+                style: mc.bodyStrongStyle.copyWith(color: fg),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
 

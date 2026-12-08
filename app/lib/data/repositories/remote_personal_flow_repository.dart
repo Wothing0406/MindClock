@@ -7,7 +7,6 @@ import '../../domain/services/personal_flow_repository.dart';
 import '../services/local_id_generator.dart';
 import '../services/personal_api_client.dart';
 
-/// Repository thật gọi FastAPI `/v1` theo đúng hợp đồng `docs/07`.
 class RemotePersonalFlowRepository implements PersonalFlowRepository {
   const RemotePersonalFlowRepository({required PersonalApiClient apiClient})
       : _apiClient = apiClient;

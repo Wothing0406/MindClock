@@ -1,6 +1,5 @@
 import '../models/daily_todo_task.dart';
 
-/// Hợp đồng đồng bộ lịch trình hôm nay ra Android Home Screen Widget & nhắc việc cục bộ.
 abstract class ScheduleWidgetBridge {
   const ScheduleWidgetBridge();
 

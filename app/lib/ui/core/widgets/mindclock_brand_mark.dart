@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/mindclock_theme.dart';
 
-/// Biểu tượng thương hiệu MindClock vẽ theo tỷ lệ chuẩn 512x512 (`assets/brand/mindclock-mark.svg`).
 class MindClockBrandMark extends StatelessWidget {
   const MindClockBrandMark({
     super.key,
@@ -133,7 +132,6 @@ class _MindClockMarkPainter extends CustomPainter {
   }
 }
 
-/// Thanh tiến trình tải chuẩn hóa dùng chung cho Boot Screen và Đấu trường Loading.
 class MindClockLoadingProgressBar extends StatelessWidget {
   const MindClockLoadingProgressBar({
     super.key,

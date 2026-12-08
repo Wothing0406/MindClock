@@ -3,9 +3,6 @@ import 'dart:convert';
 import '../../domain/models/personal_flow_models.dart';
 import 'local_key_value_store.dart';
 
-/// Lưu bản nháp bài chữ offline tối đa 24 giờ, cô lập hoàn toàn theo `ownerScopeKey` (`uid:<uid>` hoặc `guest`).
-///
-/// Tuyệt đối không lưu ảnh và không cho tài khoản sau đọc bản nháp của tài khoản trước (`docs/07 §8`, `docs/24 §4`).
 class OfflineTextDraftStore {
   OfflineTextDraftStore({
     required LocalKeyValueStore store,

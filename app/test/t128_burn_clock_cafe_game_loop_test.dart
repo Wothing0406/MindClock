@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindclock_app/data/debug/debug_fixture_auth_gateway.dart';
-import 'package:mindclock_app/data/debug/debug_fixture_cafe_npc_gateway.dart';
 import 'package:mindclock_app/data/debug/debug_fixture_personal_flow_repository.dart';
 import 'package:mindclock_app/data/repositories/guest_workspace_repository.dart';
 import 'package:mindclock_app/data/repositories/local_study_focus_repository.dart';
@@ -92,7 +91,6 @@ void main() {
             viewModel: guestVm,
             personalViewModel: personalVm,
             studyViewModel: studyVm,
-            cafeNpcGateway: const DebugFixtureCafeNpcGateway(),
           ),
         ),
       );

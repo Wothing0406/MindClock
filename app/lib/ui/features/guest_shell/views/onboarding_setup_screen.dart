@@ -14,7 +14,6 @@ import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../view_models/guest_workspace_view_model.dart';
 
-/// Màn hình `S03` Thiết lập hồ sơ THPT Lớp 10–12, nhiều môn, avatar và xác nhận kế hoạch (`docs/07`).
 class OnboardingSetupScreen extends StatefulWidget {
   const OnboardingSetupScreen({
     super.key,
@@ -216,7 +215,6 @@ class _OnboardingSetupScreenState extends State<OnboardingSetupScreen> {
               ),
               SizedBox(height: mc.space16),
 
-              // 1. Biệt danh & Avatar
               MindClockCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,7 +351,6 @@ class _OnboardingSetupScreenState extends State<OnboardingSetupScreen> {
               ),
               SizedBox(height: mc.space16),
 
-              // 2. Chọn Khối Lớp THPT
               MindClockCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,7 +403,6 @@ class _OnboardingSetupScreenState extends State<OnboardingSetupScreen> {
               ),
               SizedBox(height: mc.space16),
 
-              // 3. Chọn Môn học
               MindClockCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -464,7 +460,6 @@ class _OnboardingSetupScreenState extends State<OnboardingSetupScreen> {
               ),
               SizedBox(height: mc.space16),
 
-              // 4. Mức tự đánh giá từng môn (điểm khởi đầu, không phải đánh giá năng lực)
               MindClockCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -536,7 +531,6 @@ class _OnboardingSetupScreenState extends State<OnboardingSetupScreen> {
               ),
               SizedBox(height: mc.space16),
 
-              // 5. Mục tiêu học tập
               MindClockCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -567,7 +561,6 @@ class _OnboardingSetupScreenState extends State<OnboardingSetupScreen> {
               ),
               SizedBox(height: mc.space16),
 
-              // 6. Bản kế hoạch nháp rule-based cần người học xác nhận (ON-05)
               Builder(
                 builder: (BuildContext context) {
                   final DailyStudyPlan draftPlan = _buildDraftPlan();

@@ -1,4 +1,3 @@
-/// Kết quả chọn tệp đa phương tiện cục bộ (ảnh đại diện hoặc nhạc báo thức/nền học).
 class MediaPickResult {
   const MediaPickResult({
     required this.picked,
@@ -29,10 +28,6 @@ class MediaPickResult {
   final String? errorMessageVi;
 }
 
-/// Cổng chọn tệp từ máy và nghe thử/phát nhạc cục bộ (`mindclock/media_picker`).
-///
-/// Toàn bộ tệp đã chọn được sao chép vào vùng lưu trữ riêng tư của app trên thiết bị,
-/// không tự tải ảnh cá nhân hoặc file nhạc lên máy chủ.
 abstract interface class MediaPickerGateway {
   static const String channelName = 'mindclock/media_picker';
 
@@ -53,7 +48,6 @@ extension MediaPickerScheduleExtension on MediaPickerGateway {
   Future<MediaPickResult> pickScheduleDocument() => pickAvatarImage();
 }
 
-/// Gateway dự phòng khi chưa nối native Android (ví dụ môi trường widget test hoặc desktop).
 class UnboundMediaPickerGateway implements MediaPickerGateway {
   const UnboundMediaPickerGateway();
 

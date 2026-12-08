@@ -1,7 +1,6 @@
 import '../models/community_models.dart';
 import '../models/commitment_group_models.dart';
 
-/// Hợp đồng tầng Repository cho Hồ sơ công khai, Kết bạn, Phòng học công khai & AI ghép nhóm (T058).
 abstract interface class CommunityRepository {
   bool get isDebugFixture;
 

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/mindclock_theme.dart';
+import 'mindclock_cards.dart';
 import 'mindclock_icon.dart';
 
-/// Huy hiệu & Banner **Ngọn Lửa Chuỗi Sinh Động** (`T147`):
-/// - Thay thế text tĩnh "Chuỗi X ngày" bằng nhịp lửa, tier màu theo chuỗi (0d / 1-2d / 3-6d / 7+d),
-///   thanh tiến độ chạm mốc + sao, hiển thị số `Khiên Bảo Lưu Chuỗi` & nút mua nhanh bằng Xu.
 class MindClockStreakFlameBanner extends StatefulWidget {
   const MindClockStreakFlameBanner({
     super.key,
@@ -159,20 +157,20 @@ class _MindClockStreakFlameBannerState extends State<MindClockStreakFlameBanner>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Row(
+                    Wrap(
+                      spacing: mc.space8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            key: widget.pillKey,
-                            'Chuỗi $d ngày',
-                            style: mc.sectionTitleStyle.copyWith(
-                              color: mc.ink,
-                              fontWeight: FontWeight.w800,
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                        Text(
+                          key: widget.pillKey,
+                          'Chuỗi $d ngày',
+                          style: mc.sectionTitleStyle.copyWith(
+                            color: mc.ink,
+                            fontWeight: FontWeight.w800,
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        SizedBox(width: mc.space8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -192,11 +190,13 @@ class _MindClockStreakFlameBannerState extends State<MindClockStreakFlameBanner>
                                 color: mc.primary,
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                'Khiên: ${widget.streakShields}',
-                                style: mc.captionStyle.copyWith(
-                                  color: mc.ink,
-                                  fontWeight: FontWeight.w700,
+                              Flexible(
+                                child: Text(
+                                  'Khiên: ${widget.streakShields}',
+                                  style: mc.captionStyle.copyWith(
+                                    color: mc.ink,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ],
@@ -227,20 +227,13 @@ class _MindClockStreakFlameBannerState extends State<MindClockStreakFlameBanner>
           ),
           if (widget.onBuyShield != null) ...<Widget>[
             SizedBox(height: mc.space8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: ActionChip(
-                key: const ValueKey<String>('today-buy-streak-shield'),
-                avatar: MindClockIcon(
-                  MindClockIconKind.shield,
-                  size: 16,
-                  color: mc.primary,
-                ),
-                label: Text(
-                  'Mua Thẻ Bảo Lưu Chuỗi (${widget.shieldCostCoins} Xu · Hiện có ${widget.cafeCoins} Xu)',
-                ),
-                onPressed: widget.onBuyShield,
-              ),
+            MindClockButton(
+              key: const ValueKey<String>('today-buy-streak-shield'),
+              label:
+                  'Mua Thẻ Bảo Lưu Chuỗi (${widget.shieldCostCoins} Xu · Có ${widget.cafeCoins} Xu)',
+              icon: MindClockIconKind.shield,
+              variant: MindClockButtonVariant.secondary,
+              onPressed: widget.onBuyShield,
             ),
           ],
         ],

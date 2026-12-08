@@ -34,8 +34,6 @@ class RemoteAlarmRecord {
   }
 }
 
-/// Sự kiện báo thức (bao gồm `dismiss` từ Dừng khẩn cấp) lưu cục bộ tối đa 7 ngày
-/// để đồng bộ sau lên server mà KHÔNG bao giờ phát lại chuông (`docs/07 §8`).
 class PendingAlarmServerEvent {
   const PendingAlarmServerEvent({
     required this.idempotencyKey,
@@ -87,7 +85,6 @@ class PendingAlarmServerEvent {
   }
 }
 
-/// Gateway đồng bộ cấu hình báo thức & sự kiện dừng khẩn cấp với backend (`/v1`).
 abstract interface class AlarmSyncGateway {
   bool get isDebugFixture;
 

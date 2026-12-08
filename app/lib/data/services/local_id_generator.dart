@@ -1,6 +1,5 @@
 import 'dart:math';
 
-/// Sinh UUID v4 cục bộ cho `Idempotency-Key`, `localSessionId` và `clientAttemptId`.
 class LocalIdGenerator {
   LocalIdGenerator._();
 

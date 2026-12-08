@@ -7,11 +7,6 @@ import '../../domain/services/auth_session_gateway.dart';
 import '../../domain/services/real_email_validator.dart';
 import 'local_key_value_store.dart';
 
-/// Cổng xác thực tài khoản online qua Firebase Authentication REST API.
-///
-/// Không giữ mật khẩu trong storage/log; chỉ giữ `uid`, `email`, `idToken`,
-/// `refreshToken` trong vùng lưu app. Nếu chưa cấu hình Firebase Web API key,
-/// báo rõ ràng thay vì giả đăng nhập thành công.
 class FirebaseAuthGateway
     implements AuthSessionGateway, GoogleAuthCapableGateway {
   FirebaseAuthGateway({
@@ -351,7 +346,6 @@ class FirebaseAuthGateway
     return next;
   }
 
-  /// Lấy Google Web Client ID công khai từ backend `/v1/auth/providers` (nếu có).
   Future<String?> fetchGoogleWebClientId() async {
     final Uri? base = backendBaseUri;
     if (base == null) return null;

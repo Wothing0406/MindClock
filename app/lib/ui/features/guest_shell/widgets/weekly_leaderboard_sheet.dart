@@ -8,7 +8,6 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 
-/// Bảng xếp hạng Học bá tuần theo môn học (T085 - opt-in công khai, không lộ giờ dậy/TKB).
 Future<void> showWeeklyLeaderboardSheet({
   required BuildContext context,
   required PersonalFlowViewModel viewModel,

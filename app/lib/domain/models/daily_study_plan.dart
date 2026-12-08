@@ -1,6 +1,3 @@
-/// Mức tự đánh giá ban đầu theo từng môn (`docs/01-product/07`).
-///
-/// Đây chỉ là điểm khởi đầu do học sinh tự chọn, KHÔNG phải chẩn đoán năng lực.
 enum SubjectSelfAssessment {
   beginner('beginner', 'Mới bắt đầu', 15),
   basic('basic', 'Cơ bản', 15),
@@ -31,7 +28,6 @@ enum SubjectSelfAssessment {
   }
 }
 
-/// Một mục việc cụ thể trong bản kế hoạch học hôm nay (tối đa 3 việc/ngày, 10–25 phút).
 class DailyPlanItem {
   const DailyPlanItem({
     required this.subjectCode,
@@ -76,7 +72,6 @@ class DailyPlanItem {
   }
 }
 
-/// Bản kế hoạch ngày có nguồn rõ ràng (`rule_based` hoặc `ai_assisted`), cần người dùng xác nhận.
 class DailyStudyPlan {
   const DailyStudyPlan({
     required this.plannerRuleVersion,

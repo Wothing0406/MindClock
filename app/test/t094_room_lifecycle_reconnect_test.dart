@@ -23,7 +23,6 @@ import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspac
 import 'package:mindclock_app/ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
 import 'package:mindclock_app/ui/features/study_focus/view_models/study_focus_view_model.dart';
-import 'package:mindclock_app/ui/features/study_focus/view_models/study_room_session_view_model.dart';
 
 class _NoopCameraGateway implements CameraCaptureGateway {
   @override
@@ -86,51 +85,6 @@ class _LifecycleFakeRepo extends DebugFixtureCommunityRepository {
 }
 
 void main() {
-  test(
-    'T094 TC-05a: StudyRoomSessionViewModel chấp nhận waiting & active, dọn sạch ngay khi closed/expired/410',
-    () async {
-      final _LifecycleFakeRepo repo = _LifecycleFakeRepo();
-      final StudyRoomSessionViewModel vm = StudyRoomSessionViewModel(
-        repository: repo,
-        initialRoom: _makeRoom(status: 'waiting'),
-        enablePolling: false,
-      );
-      addTearDown(vm.dispose);
-
-      expect(vm.room, isNotNull);
-      expect(vm.room!.summary.status, 'waiting');
-
-      repo.nextRoom = _makeRoom(status: 'active');
-      expect(await vm.sendHeartbeat(statusNote: 'Đang giải bài'), isTrue);
-      expect(repo.heartbeatCalls, 1);
-      expect(vm.room!.summary.status, 'active');
-
-      // Server trả trạng thái expired -> xóa cache phòng ngay lập tức
-      repo.nextRoom = _makeRoom(status: 'expired');
-      await vm.refresh();
-      expect(vm.room, isNull);
-
-      // Truyền phòng đã closed vào constructor hoặc attach cũng bị từ chối ngay
-      final StudyRoomSessionViewModel closedVm = StudyRoomSessionViewModel(
-        repository: repo,
-        initialRoom: _makeRoom(status: 'closed'),
-        enablePolling: false,
-      );
-      addTearDown(closedVm.dispose);
-      expect(closedVm.room, isNull);
-
-      vm.attach(_makeRoom(status: 'active'));
-      expect(vm.room, isNotNull);
-      repo.fetchError = const PersonalApiException(
-        code: 'INVITE_EXPIRED',
-        messageVi: 'Phòng không còn hiệu lực',
-        httpStatus: 410,
-      );
-      await vm.refresh();
-      expect(vm.room, isNull);
-    },
-  );
-
   testWidgets(
     'T094 TC-05b: Mở lại ứng dụng hoặc mở StudySpaceScreen khi phòng đã đóng không tự đưa user vào phòng cũ, giữ nguyên timer cá nhân',
     (WidgetTester tester) async {

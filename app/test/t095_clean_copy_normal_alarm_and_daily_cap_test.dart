@@ -11,7 +11,6 @@ import 'package:mindclock_app/ui/features/guest_shell/views/alarm_config_screen.
 import 'package:mindclock_app/ui/features/guest_shell/views/alarm_ring_screen.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/onboarding_setup_screen.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/welcome_screen.dart';
-import 'package:mindclock_app/ui/features/guest_shell/widgets/circular_sleep_clock_picker.dart';
 
 ThemeData _testTheme() {
   return ThemeData.light().copyWith(
@@ -96,16 +95,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Mặc định là Báo thức dậy học (challenge) -> có vòng ngủ và thẻ câu sáng
-        expect(find.byType(CircularSleepClockPicker), findsOneWidget);
-        expect(find.byKey(const ValueKey<String>('alarm-auto-challenge-card')), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('alarm-subj-auto')), findsOneWidget);
 
-        // Chuyển sang Hẹn giờ thường -> ẩn vòng ngủ & thẻ câu sáng
+        // Chuyển sang Hẹn giờ thường -> ẩn chọn môn câu hỏi sáng
         await tester.tap(find.byKey(const ValueKey<String>('alarm-mode-normal')));
         await tester.pumpAndSettle();
 
-        expect(find.byType(CircularSleepClockPicker), findsNothing);
-        expect(find.byKey(const ValueKey<String>('alarm-auto-challenge-card')), findsNothing);
+        expect(find.byKey(const ValueKey<String>('alarm-subj-auto')), findsNothing);
 
         await tester.ensureVisible(find.byKey(const ValueKey<String>('save-alarm-config')));
         await tester.tap(find.byKey(const ValueKey<String>('save-alarm-config')));

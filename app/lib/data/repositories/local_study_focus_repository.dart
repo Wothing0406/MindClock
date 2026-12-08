@@ -3,9 +3,6 @@ import 'dart:convert';
 import '../../domain/models/study_focus_models.dart';
 import '../services/local_key_value_store.dart';
 
-/// Kho lưu trữ cục bộ Không gian học tách biệt hoàn toàn theo từng `ownerScopeKey`.
-///
-/// Tuân thủ `docs/45 §2, §5, §6 (F07)`: không dùng chung snapshot hay lịch sử
 /// giữa `guest`, tài khoản A và tài khoản B; hoàn thành phiên là idempotent theo `sessionId`.
 class LocalStudyFocusRepository {
   LocalStudyFocusRepository({
@@ -41,7 +38,6 @@ class LocalStudyFocusRepository {
         return snapshot;
       }
     } catch (_) {
-      // Dữ liệu hỏng cục bộ không được làm vỡ app hoặc báo thức.
     }
     return null;
   }
@@ -87,7 +83,6 @@ class LocalStudyFocusRepository {
 
     final List<StudyFocusRecord> updated;
     if (idx >= 0) {
-      // Đã có sessionId này -> cập nhật ghi chú mà không tạo bản ghi thứ 2.
       updated = List<StudyFocusRecord>.from(existing);
       updated[idx] = record;
     } else {

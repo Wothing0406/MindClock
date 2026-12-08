@@ -9,7 +9,6 @@ import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import 'commitment_group_screen.dart';
 
-/// Bong bóng Pet Streak nổi nhỏ gọn trên giao diện, kéo thả được và mở nhanh Nhóm.
 class FloatingMiniPetOverlay extends StatefulWidget {
   const FloatingMiniPetOverlay({
     super.key,
@@ -43,7 +42,6 @@ class _FloatingMiniPetOverlayState extends State<FloatingMiniPetOverlay> {
       if (!mounted) return;
       setState(() => _hub = hub);
     } catch (_) {
-      // Bỏ qua lỗi mạng nền, widget vẫn cho phép chạm mở Nhóm.
     }
   }
 

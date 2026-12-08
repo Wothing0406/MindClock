@@ -1,7 +1,6 @@
 import 'subject_catalog.dart';
 import 'timetable.dart';
 
-/// Phân loại công việc / lịch học trong ngày trên trục thời gian MindClock.
 enum DailyTodoCategory {
   schoolClass('school', 'Chính khóa'),
   extraClass('extra', 'Học thêm'),
@@ -19,7 +18,6 @@ enum DailyTodoCategory {
   }
 }
 
-/// Chuẩn hóa chuỗi ngày `YYYY-MM-DD` theo giờ địa phương.
 String formatDateIso(DateTime date) {
   final String y = date.year.toString().padLeft(4, '0');
   final String m = date.month.toString().padLeft(2, '0');
@@ -34,7 +32,6 @@ String formatMinutesClock(int totalMinutes) {
   return '$h:$m';
 }
 
-/// Một công việc / lịch học thêm / nhiệm vụ To-do trong ngày.
 class DailyTodoTask {
   const DailyTodoTask({
     required this.id,
@@ -137,7 +134,6 @@ enum ScheduleBlockStatus {
   upcoming,
 }
 
-/// Khối lịch thống nhất trên Calendar ngày (gộp tiết TKB chính khóa + To-do / Học thêm).
 class DayScheduleBlock {
   const DayScheduleBlock({
     required this.id,
@@ -254,7 +250,6 @@ class DayScheduleBlock {
   }
 }
 
-/// Snapshot JSON gửi sang Android Home Screen Widget (`AppWidgetProvider`).
 class ScheduleWidgetSnapshot {
   const ScheduleWidgetSnapshot({
     required this.dateIso,

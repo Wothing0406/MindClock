@@ -22,10 +22,6 @@ enum StudyNotificationPermission {
   denied,
 }
 
-/// Cầu nối hẹp sang Android native cho Không gian học (`mindclock/study_focus`).
-///
-/// Tuyệt đối tách biệt với `AlarmSchedulerService` (`mindclock/alarm_scheduler`),
-/// không dùng Accessibility, overlay, UsageStats hay kiosk lock-task.
 abstract interface class StudyFocusBridge {
   bool get isPlatformConnected;
 

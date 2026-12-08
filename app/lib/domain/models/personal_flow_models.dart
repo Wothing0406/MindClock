@@ -17,7 +17,6 @@ enum GradingVerdict {
   }
 }
 
-/// Thẻ mở màn ngắn 6–12 giây gắn trực tiếp với câu hỏi (`docs/01-product/09-giac-ngu-va-bao-thuc.md`, `11-eduskills-vn-tich-hop.md`).
 class MorningHookCard {
   const MorningHookCard({
     required this.cardId,
@@ -82,7 +81,6 @@ class ChallengeSubQuestion {
   }
 }
 
-/// Đề bài nhận từ `GET /v1/challenges/next` (tuyệt đối không chứa đáp án/rubric/reveal trước khi kết thúc).
 class ChallengeQuestion {
   const ChallengeQuestion({
     required this.questionId,
@@ -359,7 +357,6 @@ class SessionAbandonResult {
   }
 }
 
-/// Bản nháp bài chữ offline tự chọn (tuyệt đối không lưu ảnh, TTL tối đa 24 giờ).
 class OfflineTextDraft {
   const OfflineTextDraft({
     required this.ownerKey,
@@ -716,7 +713,6 @@ class PersonalApiException implements Exception {
   String toString() => 'PersonalApiException($code, status=$httpStatus)';
 }
 
-/// Khung bậc mùa & huy hiệu thành tích (T085 - không dùng giờ dậy để xếp hạng).
 class ProfileSeasonRank {
   const ProfileSeasonRank({
     required this.seasonCode,

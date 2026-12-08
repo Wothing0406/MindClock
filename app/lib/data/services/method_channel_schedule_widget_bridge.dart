@@ -11,53 +11,34 @@ class MethodChannelScheduleWidgetBridge extends ScheduleWidgetBridge {
   }) : _channel = channel ?? const MethodChannel(channelName);
 
   static const String channelName = 'mindclock/schedule_widget';
-
   final MethodChannel _channel;
 
   @override
   bool get isPlatformConnected => true;
 
-  @override
-  Future<void> syncWidgetSnapshot(ScheduleWidgetSnapshot snapshot) async {
+  Future<void> _invokeBestEffort(String method, Object arguments) async {
     try {
-      await _channel.invokeMethod<void>(
-        'syncWidgetSnapshot',
-        <String, dynamic>{
-          'snapshotJson': jsonEncode(snapshot.toJson()),
-        },
-      );
+      await _channel.invokeMethod<void>(method, arguments);
     } on PlatformException {
-      // Không chặn luồng học nếu launcher/OS chưa cài widget.
+      return;
     } on MissingPluginException {
-      // An toàn trên môi trường không phải Android.
+      return;
     }
   }
 
   @override
-  Future<void> scheduleTaskReminder(DailyTodoTask task) async {
-    try {
-      await _channel.invokeMethod<void>(
-        'scheduleTaskReminder',
-        task.toJson(),
-      );
-    } on PlatformException {
-      // Không làm kẹt tạo việc nếu thiếu quyền thông báo.
-    } on MissingPluginException {
-      // An toàn trên môi trường không phải Android.
-    }
-  }
+  Future<void> syncWidgetSnapshot(ScheduleWidgetSnapshot snapshot) =>
+      _invokeBestEffort('syncWidgetSnapshot', <String, dynamic>{
+        'snapshotJson': jsonEncode(snapshot.toJson()),
+      });
 
   @override
-  Future<void> cancelTaskReminder(String taskId) async {
-    try {
-      await _channel.invokeMethod<void>(
-        'cancelTaskReminder',
-        <String, dynamic>{'taskId': taskId},
-      );
-    } on PlatformException {
-      // Không chặn thao tác Done/Xóa.
-    } on MissingPluginException {
-      // An toàn trên môi trường không phải Android.
-    }
-  }
+  Future<void> scheduleTaskReminder(DailyTodoTask task) =>
+      _invokeBestEffort('scheduleTaskReminder', task.toJson());
+
+  @override
+  Future<void> cancelTaskReminder(String taskId) =>
+      _invokeBestEffort('cancelTaskReminder', <String, dynamic>{
+        'taskId': taskId,
+      });
 }

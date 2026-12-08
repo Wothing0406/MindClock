@@ -3,7 +3,6 @@ import 'dart:math';
 import '../game/solo_training_question_bank.dart';
 import '../models/learning_progress_models.dart';
 
-/// Mệnh đề con `a), b), c), d)` trong **PHẦN II — Trắc nghiệm Đúng / Sai** chuẩn THPT GDPT 2018 (`T135`).
 class DiagnosticStatement {
   const DiagnosticStatement({
     required this.key,
@@ -27,10 +26,6 @@ class DiagnosticStatement {
   }
 }
 
-/// Câu hỏi rèn luyện chuẩn Đề thi Tốt nghiệp THPT GDPT 2018 đủ **3 Phần rõ chữ** (`T135`):
-/// - `examPart == 1` (`questionFormat == 'mcq'`): **PHẦN I. Trắc nghiệm 4 phương án lựa chọn**
-/// - `examPart == 2` (`questionFormat == 'true_false_4'`): **PHẦN II. Trắc nghiệm Đúng / Sai (4 mệnh đề a, b, c, d)**
-/// - `examPart == 3` (`questionFormat == 'short_answer'`): **PHẦN III. Trắc nghiệm Trả lời ngắn (tự tính & điền đáp số)**
 class DiagnosticQuestion {
   const DiagnosticQuestion({
     required this.id,
@@ -74,38 +69,30 @@ class DiagnosticQuestion {
   final List<String> options;
   final int correctIndex;
 
-  /// Giải thích đích danh lỗi nhầm lẫn ứng với từng phương án `0..3` (Phần I).
   final List<String> optionMisconceptionsVi;
   final String stepByStepFixVi;
   final String keyFormulaVi;
   final int difficultyBand;
   final String difficultyLabelVi;
 
-  /// Cấu trúc 3 Phần chuẩn THPT GDPT 2018 (`1`, `2`, `3`).
   final int examPart;
   final String examPartLabelVi;
   final String questionFormat; // 'mcq' | 'true_false_4' | 'short_answer'
   final bool isReviewTopic;
 
-  /// Dành cho PHẦN II (`true_false_4`): 4 mệnh đề `a), b), c), d)`.
   final List<DiagnosticStatement> statements;
 
-  /// Dành cho PHẦN III (`short_answer`): đáp số chuẩn & tập biến thể dấu `,` / `.`.
   final String shortAnswerCanonical;
   final List<String> acceptedAnswers;
   final String shortAnswerUnitHintVi;
   final Map<String, String> numericTrapsVi;
 
-  /// Đoạn tư liệu lịch sử / bảng số liệu Địa lí / tờ rơi & đoạn văn Tiếng Anh chuẩn QĐ 764 (`T136`).
   final String contextPassageVi;
 
-  /// Hướng dẫn sửa tư duy / cách kiểm tra lại để không lặp lỗi ở lần sau (`T136`).
   final String howToFixApproachVi;
 
-  /// Nhãn xuất xứ minh bạch: `Gemini AI Thời Gian Thực (...)` hoặc `Kho Backup Khuôn Mẫu VNHSGE (17.054 mẫu)...` (`T140`).
   final String sourceLabelVi;
 
-  /// `false` khi máy chủ ẩn đáp án/lời giải (`timedExam == true`, `includeSolutionForPractice == false`) cho tới lúc nộp bài.
   final bool hasSolutionRevealed;
   final String? diagramKind;
   final String? diagramTitleVi;
@@ -341,7 +328,6 @@ class DiagnosticQuestion {
     );
   }
 
-  /// Parse trực tiếp từ endpoint `/v1/exams/generate` chuẩn QĐ 764/QĐ-BGDĐT (`T136`).
   factory DiagnosticQuestion.fromQd764Json(Map<String, dynamic> json) {
     final String subj = DiagnosticQuestionBank.normalizeSubjectCode(
       (json['subject'] as String? ?? json['subjectCode'] as String? ?? 'TOAN'),
@@ -522,10 +508,6 @@ class DiagnosticQuestionBank {
     'NGU_VAN': 'Ngữ văn',
   };
 
-  /// Cấu trúc phần thi chuẩn QĐ 764/QĐ-BGDĐT theo từng nhóm môn:
-  /// - Toán / Lý / Hóa / Sinh / Tin / Công nghệ: đủ 3 Phần `[1, 2, 3]`.
-  /// - Sử / Địa / GDKT&PL: chỉ gồm 2 Phần `[1, 2]` (có tư liệu dẫn nhập, không có Phần III).
-  /// - Tiếng Anh / Ngữ văn: trắc nghiệm chuyên biệt `[1]`.
   static List<int> allowedExamPartsForSubject(String subjectCode) {
     final String u = normalizeSubjectCode(subjectCode);
     if (u == 'LICH_SU' || u == 'DIA_LY' || u == 'GDKT_PL' || u == 'NGU_VAN') {
@@ -537,7 +519,6 @@ class DiagnosticQuestionBank {
     return const <int>[1, 2, 3];
   }
 
-  /// Tính động năm thi THPT mục tiêu (`N + 1` nếu tháng >= 9, ngược lại `N`).
   static int targetExamYear({DateTime? now}) {
     final DateTime d = now ?? DateTime.now();
     return d.month >= 9 ? d.year + 1 : d.year;
@@ -578,7 +559,6 @@ class DiagnosticQuestionBank {
     'GDKT_PL': 28,
   };
 
-  /// Thời lượng thi chuẩn QĐ 764 (`TOAN=90p`, `NGU_VAN=120p`, các môn khác=50p) và bản rút gọn cho Bộ đề chuyển.
   static ({
     int examDurationMinutes,
     int fullExamDurationMinutes,
@@ -601,7 +581,6 @@ class DiagnosticQuestionBank {
     );
   }
 
-  /// Tạo **Bộ đề chuyển** cục bộ theo hồ sơ Ưu điểm & Lỗi sai (~60% vá lỗi / ~40% giữ ưu điểm).
   static ({
     List<DiagnosticQuestion> questions,
     TransitionExamMeta meta,
@@ -689,7 +668,6 @@ class DiagnosticQuestionBank {
         _ => 'Nâng cao',
       };
 
-  /// Hiển thị phân phối chương trình thực tế theo tháng năm học (`T135`).
   static String currentCurriculumBannerVi(String? gradeBand, {int? month}) {
     final int m = month ?? DateTime.now().month;
     final String grade = SoloTrainingQuestionBank.normalizeGradeBand(gradeBand);
@@ -717,7 +695,6 @@ class DiagnosticQuestionBank {
     return 'Tháng $m · Trọng tâm Lớp 10: Hàm số bậc hai, Tọa độ Oxy & Đại số tổ hợp';
   }
 
-  /// Tính bậc độ khó tăng dần theo ngày rèn luyện (số câu đã giải, độ chính xác % và chuỗi sáng).
   static ({int band, String labelVi}) computeProgressiveBand({
     required int totalPracticed,
     required int accuracyPercent,
@@ -774,7 +751,6 @@ class DiagnosticQuestionBank {
   }
 
   static const List<DiagnosticQuestion> catalog = <DiagnosticQuestion>[
-    // ==================== LỚP 12 — TOÁN (ĐỀ CHUẨN 3 PHẦN THÁNG 12: OXYZ & MẪU GHÉP NHÓM) ====================
     DiagnosticQuestion(
       id: 'diag_toan12_oxyz_hop_p1',
       subjectCode: 'TOAN',
@@ -949,7 +925,6 @@ class DiagnosticQuestionBank {
           'Qk = u_m + [(k·n/4 - C) / n_m] · (u_{m+1} - u_m); ΔQ = Q₃ - Q₁.',
     ),
 
-    // ==================== LỚP 12 — VẬT LÍ (ĐỀ CHUẨN 3 PHẦN) ====================
     DiagnosticQuestion(
       id: 'diag_ly12_tu_thong_p1',
       subjectCode: 'VAT_LY',
@@ -1065,7 +1040,6 @@ class DiagnosticQuestionBank {
           'Mọi bài Khí lý tưởng: luôn đổi T(K) = t(°C) + 273 trước tiên!',
     ),
 
-    // ==================== LỚP 12 — HÓA HỌC (ĐỀ CHUẨN 3 PHẦN) ====================
     DiagnosticQuestion(
       id: 'diag_hoa12_tinh_bot_p1',
       subjectCode: 'HOA_HOC',
@@ -1177,7 +1151,6 @@ class DiagnosticQuestionBank {
       keyFormulaVi: '(RCOO)₃C₃H₅ + 3NaOH → 3RCOONa + C₃H₅(OH)₃.',
     ),
 
-    // ==================== LỚP 12 — TIẾNG ANH / SINH HỌC / NGỮ VĂN ====================
     DiagnosticQuestion(
       id: 'diag_anh12_leaflet_p1',
       subjectCode: 'TIENG_ANH',
@@ -1779,7 +1752,6 @@ class DiagnosticQuestionBank {
       keyFormulaVi: 'Số host hợp lệ của mạng /n = 2^(32 - n) - 2.',
     ),
 
-    // ==================== LỚP 11 (ĐỀ CHUẨN 3 PHẦN THÁNG 12: GIỚI HẠN & QUAN HỆ SONG SONG) ====================
     DiagnosticQuestion(
       id: 'diag_toan11_gioi_han_p1',
       subjectCode: 'TOAN',
@@ -1888,7 +1860,6 @@ class DiagnosticQuestionBank {
           'Thiết diện song song đáy theo tỉ số k = SM/SA ⇒ S_thiết_diện = k² · S_đáy!',
     ),
 
-    // ==================== LỚP 10 (ĐỀ CHUẨN 3 PHẦN THÁNG 12: HỆ THỨC LƯỢNG & VECTƠ) ====================
     DiagnosticQuestion(
       id: 'diag_toan10_vecto_hop_luc_p1',
       subjectCode: 'TOAN',
@@ -1999,6 +1970,26 @@ class DiagnosticQuestionBank {
   static int _dynamicGenerationSerial = 0;
   static List<DiagnosticQuestion> lastGeneratedSet =
       const <DiagnosticQuestion>[];
+  static final Map<String, DiagnosticQuestion> _recentGeneratedById =
+      <String, DiagnosticQuestion>{};
+
+  static List<DiagnosticQuestion> _recordGenerated(
+    List<DiagnosticQuestion> items,
+  ) {
+    lastGeneratedSet = items;
+    for (final DiagnosticQuestion q in items) {
+      _recentGeneratedById[q.id] = q;
+    }
+    if (_recentGeneratedById.length > 160) {
+      final List<String> dropKeys = _recentGeneratedById.keys
+          .take(_recentGeneratedById.length - 120)
+          .toList(growable: false);
+      for (final String k in dropKeys) {
+        _recentGeneratedById.remove(k);
+      }
+    }
+    return items;
+  }
 
   static ({List<String> options, List<String> reasons, int correctIdx})
       _shuffleMcq(
@@ -2014,8 +2005,6 @@ class DiagnosticQuestionBank {
     );
   }
 
-  /// Sinh động bộ đề đa chuyên đề dựa trên chỉ mục khuôn mẫu `VNHSGE` (`17.054` mẫu / 9 môn)
-  /// kết hợp bộ giải toán học chính xác — mỗi lần gọi sinh ra chương & số liệu hoàn toàn mới (`T140`).
   static List<DiagnosticQuestion> generateDynamicVnhsgeBackupSet({
     required String gradeBand,
     required String subjectCode,
@@ -2440,8 +2429,7 @@ class DiagnosticQuestionBank {
 
       final List<DiagnosticQuestion> mathOut =
           <DiagnosticQuestion>[p1, p2, p3].take(3).toList(growable: false);
-      lastGeneratedSet = mathOut;
-      return mathOut;
+      return _recordGenerated(mathOut);
     }
 
     final List<DiagnosticQuestion> baseItems = catalog
@@ -2510,12 +2498,9 @@ class DiagnosticQuestionBank {
         a.examPart.compareTo(b.examPart));
     final List<DiagnosticQuestion> finalOut =
         out.take(maxCount).toList(growable: false);
-    lastGeneratedSet = finalOut;
-    return finalOut;
+    return _recordGenerated(finalOut);
   }
 
-  /// Rút danh sách câu hỏi đúng khối lớp (`Lớp 10 / 11 / 12`) và môn học.
-  /// Khi `limit == 3` và không ở chế độ ôn lỗi riêng, ưu tiên xếp chuẩn **PHẦN I → PHẦN II → PHẦN III**!
   static List<DiagnosticQuestion> questionsFor({
     required String gradeBand,
     String? subjectCode,
@@ -2533,6 +2518,12 @@ class DiagnosticQuestionBank {
     final List<DiagnosticQuestion> result = <DiagnosticQuestion>[];
     if (prioritizeQuestionIds.isNotEmpty) {
       for (final String qid in prioritizeQuestionIds) {
+        final DiagnosticQuestion? cached = _recentGeneratedById[qid];
+        if (cached != null &&
+            !result.any((DiagnosticQuestion x) => x.id == cached.id)) {
+          result.add(cached);
+          continue;
+        }
         for (final DiagnosticQuestion q in catalog) {
           if (q.id == qid &&
               !result.any((DiagnosticQuestion x) => x.id == q.id)) {
@@ -2541,7 +2532,7 @@ class DiagnosticQuestionBank {
         }
       }
       if (result.length >= limit) {
-        return result.take(limit).toList(growable: false);
+        return _recordGenerated(result.take(limit).toList(growable: false));
       }
     }
 
@@ -2561,10 +2552,6 @@ class DiagnosticQuestionBank {
       pool = catalog;
     }
 
-    // Ưu tiên ghép đúng cấu trúc phần thi chuẩn QĐ 764 theo từng nhóm môn:
-    // - Toán / KHTN / Tin / Công nghệ: đủ 3 Phần (Phần I -> Phần II -> Phần III)
-    // - Sử / Địa / GDKT&PL: đúng 2 Phần (Phần I -> Phần II có tư liệu, không ép Phần III)
-    // - Tiếng Anh / Ngữ văn: các câu MULTIPLE_CHOICE chuẩn đề mới
     if (prioritizeQuestionIds.isEmpty) {
       final String targetSubj = cleanSubj ?? 'TOAN';
       if (limit <= 4) {
@@ -2573,7 +2560,6 @@ class DiagnosticQuestionBank {
           subjectCode: targetSubj,
         ).take(limit).toList(growable: false);
       }
-      // Sinh đủ bộ đề nhiều câu (VD: 12 câu Đua tốc độ hoặc 22 câu Đề đủ 3 phần) sắp xếp tuần tự Phần 1 -> Phần 2 -> Phần 3
       final List<DiagnosticQuestion> p1List = <DiagnosticQuestion>[];
       final List<DiagnosticQuestion> p2List = <DiagnosticQuestion>[];
       final List<DiagnosticQuestion> p3List = <DiagnosticQuestion>[];
@@ -2619,7 +2605,7 @@ class DiagnosticQuestionBank {
           assembled.add(extra);
         }
       }
-      return assembled.take(limit).toList(growable: false);
+      return _recordGenerated(assembled.take(limit).toList(growable: false));
     }
 
     for (final DiagnosticQuestion q in pool) {
@@ -2628,17 +2614,18 @@ class DiagnosticQuestionBank {
         result.add(q);
       }
     }
-    return result.take(limit).toList(growable: false);
+    return _recordGenerated(result.take(limit).toList(growable: false));
   }
 
   static DiagnosticQuestion? byId(String questionId) {
+    final DiagnosticQuestion? cached = _recentGeneratedById[questionId];
+    if (cached != null) return cached;
     for (final DiagnosticQuestion q in catalog) {
       if (q.id == questionId) return q;
     }
     return null;
   }
 
-  /// Chấm **PHẦN I — Trắc nghiệm 4 phương án** (`A, B, C, D`).
   static DiagnosticEvaluation evaluateChoice(
     DiagnosticQuestion question,
     int chosenIndex,
@@ -2662,7 +2649,6 @@ class DiagnosticQuestionBank {
     );
   }
 
-  /// Chấm **PHẦN II — Đúng / Sai 4 mệnh đề `a), b), c), d)`** theo đúng thang điểm Bộ GD&ĐT (`0,1 / 0,25 / 0,5 / 1,0đ`).
   static DiagnosticEvaluation evaluateTrueFalse4(
     DiagnosticQuestion question,
     List<bool> userChoices,
@@ -2714,7 +2700,6 @@ class DiagnosticQuestionBank {
     );
   }
 
-  /// Chấm **PHẦN III — Trắc nghiệm Trả lời ngắn** (chấp nhận dấu `,` và `.`, chẩn đoán bẫy số học).
   static DiagnosticEvaluation evaluateShortAnswer(
     DiagnosticQuestion question,
     String rawInput,
@@ -2781,7 +2766,6 @@ class DiagnosticQuestionBank {
     );
   }
 
-  /// Phân tích lỗi sai thông minh cho cả câu tự điền ở Báo thức Sáng & Phần III.
   static ({String misconceptionVi, String stepByStepFixVi}) diagnoseFreeForm({
     required String subjectCode,
     required String prompt,

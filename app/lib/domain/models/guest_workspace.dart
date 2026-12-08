@@ -8,7 +8,6 @@ import 'study_profile.dart';
 import 'timetable.dart';
 import 'wake_suggestion.dart';
 
-/// Cài đặt đồ họa 2D, âm lượng 3 bus game & nhân vật Quán Cafe lưu cục bộ (`V2-01` + `T099`).
 class CafeGraphicsSettings {
   const CafeGraphicsSettings({
     this.graphicsQuality = 'medium',
@@ -22,34 +21,24 @@ class CafeGraphicsSettings {
     this.darkThemeEnabled = false,
   });
 
-  /// Mức đồ họa: `low`, `medium`, `high`.
   final String graphicsQuality;
 
-  /// Mục tiêu khung hình: `30` hoặc `60`.
   final int targetFps;
 
-  /// Giảm chuyển động (Accessibility).
   final bool reduceMotion;
 
-  /// Nhân vật đại diện trong Quán Cafe: `an-nhien` (Nữ) hoặc `gia-huy` (Nam).
   final String cafeCharacterId;
 
-  /// Âm lượng thanh kéo nhạc nền Lo-fi (`0.0..1.0`).
   final double bgmVolume;
 
-  /// Âm lượng thanh kéo hiệu ứng (`0.0..1.0`).
   final double sfxVolume;
 
-  /// Âm lượng thanh kéo thoại & nhạc hiệu NPC (`0.0..1.0`).
   final double voiceVolume;
 
-  /// Tắt toàn bộ âm thanh Quán Cafe (không ảnh hưởng báo thức Android).
   final bool audioMuted;
 
-  /// Bật giao diện tối (mặc định `false` = giao diện Sáng ấm đặc trưng của MindClock).
   final bool darkThemeEnabled;
 
-  /// Trả về biên độ gain thực theo đường cong `slider^2` (khớp tai người) của bus `'bgm' | 'sfx' | 'voice'`.
   double effectiveGainFor(String bus) {
     if (audioMuted) return 0.0;
     final double slider = switch (bus) {
@@ -117,7 +106,6 @@ class CafeGraphicsSettings {
   }
 }
 
-/// Toàn bộ trạng thái cục bộ của người dùng khách.
 class GuestWorkspace {
   const GuestWorkspace({
     this.onboardingCompleted = false,

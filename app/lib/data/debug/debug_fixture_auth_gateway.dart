@@ -1,7 +1,6 @@
 import '../../domain/models/auth_session.dart';
 import '../../domain/services/auth_session_gateway.dart';
 
-/// Fixture auth tách riêng trong `lib/data/debug/` chỉ dùng cho demo/dev local có nhãn rõ ràng.
 class DebugFixtureAuthGateway implements AuthSessionGateway {
   AuthSession _session = const AuthSession.guest();
 

@@ -1,4 +1,3 @@
-/// Bộ nhân vật chơi được trong Lobby Quán Cafe / Đấu Trường & 3 Boss Học Tập (`T105`).
 class CafePlayableCharacter {
   const CafePlayableCharacter({
     required this.id,
@@ -282,17 +281,6 @@ class CafePlayableRoster {
     return playableCharacters.first;
   }
 
-  static String spriteAssetForNpcOrActor(
-    String slug, {
-    int walkStep = 0,
-    String pose = 'idle',
-  }) {
-    if (walkStep > 0) {
-      return 'assets/cafe_v2/characters/$slug/walk-${walkStep % 4}.png';
-    }
-    return 'assets/cafe_v2/characters/$slug/$pose-0.png';
-  }
-
   static CafeBossSpec bossForSubject(String subjectCode, {int seed = 0}) {
     final String key = subjectCode.trim().toLowerCase();
     switch (key) {
@@ -332,37 +320,6 @@ class CafePlayableRoster {
       default:
         return academicBosses[seed.abs() % academicBosses.length];
     }
-  }
-
-  static String fxFramePath(String fxId, int frameIndex) =>
-      'assets/cafe_v2/fx/$fxId/fx-${frameIndex.clamp(0, 3)}.png';
-
-  static CafePlayableCharacter mentorForSubject(String subjectCode) {
-    final String key = subjectCode.trim().toLowerCase();
-    if (key == 'math' || key == 'toan') return byId('thay-kien-toan');
-    if (key == 'literature' || key == 'ngu_van') {
-      return byId('ong-hoa-ngu-van');
-    }
-    if (key == 'english' || key == 'tieng_anh') return byId('ms-vy-anh');
-    if (key == 'chemistry' || key == 'hoa_hoc') return byId('chi-trang-hoa');
-    if (key == 'biology' || key == 'sinh_hoc') return byId('anh-nam-sinh');
-    if (key == 'history' || key == 'lich_su') return byId('bac-minh-su');
-    if (key == 'geography' || key == 'dia_ly') return byId('co-ha-dia');
-    if (key == 'civic' || key == 'gdcd') return byId('coach-an-dgnl');
-    if (key == 'physics' || key == 'vat_ly') {
-      return const CafePlayableCharacter(
-        id: 'anh-hai-ly',
-        nameVi: 'Anh Hải Lý',
-        shortLabelVi: 'Anh Hải (Lý)',
-        roleVi: 'Bạn học Vật lí',
-        lobbyQuoteVi: 'Nhớ quy đổi đơn vị chuẩn SI trước khi bấm tính công thức!',
-        skill1NameVi: 'Sóng Dừng',
-        skill2NameVi: 'Cộng Hưởng',
-        projectileTheme: 'cyan',
-      );
-    }
-    if (key == 'informatics' || key == 'tin_hoc') return byId('anh-khoa-it');
-    return byId('an-nhien');
   }
 
   static String mapAssetFor(String mapId) =>

@@ -1,10 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-/// Hiển thị công thức Toán/Lý/Hóa Tiếng Việt rõ ràng (`T060`, `AC-04`).
-///
-/// Chuyển đổi biểu thức lũy thừa (`x^2`, `x^{n+1}`, `10^-6`), căn (`sqrt`, `\sqrt`),
-/// phân số (`\frac{a}{b}` -> `a/b`), `%`, đạo hàm (`f'(x)`), `π`, `Δ`, `→`
-/// thành text có chỉ số trên (`WidgetSpan` / ký tự chuẩn) dễ đọc, tương thích TalkBack.
 class MathFormulaText extends StatelessWidget {
   const MathFormulaText(
     this.text, {
@@ -23,7 +18,6 @@ class MathFormulaText extends StatelessWidget {
 
   static String normalizeReadableSymbols(String raw) {
     String out = raw;
-    // \frac{a}{b} -> a/b
     out = out.replaceAllMapped(
       RegExp(r'\\frac\{([^{}]+)\}\{([^{}]+)\}'),
       (Match m) {
@@ -45,7 +39,6 @@ class MathFormulaText extends StatelessWidget {
         .replaceAll(r'\leq', '≤')
         .replaceAll(r'\geq', '≥')
         .replaceAll(r'\neq', '≠');
-    // \sqrt{...} or sqrt(...)
     out = out.replaceAllMapped(
       RegExp(r'\\sqrt\{([^{}]+)\}'),
       (Match m) => '√(${m.group(1)})',

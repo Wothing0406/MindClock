@@ -26,7 +26,6 @@ enum MindClockIconKind {
   flame,
 }
 
-/// Icon vector nét mảnh thống nhất (24×24 dp, nét 2 px bo tròn theo `docs/55 §5`).
 class MindClockIcon extends StatelessWidget {
   const MindClockIcon(
     this.kind, {
@@ -221,7 +220,6 @@ class _MindClockIconPainter extends CustomPainter {
           paint,
         );
       case MindClockIconKind.arena:
-        // Hai thanh kiếm giao nhau nét mảnh 24x24
         canvas.drawLine(
             Offset(5 * s, 19 * s), Offset(18.5 * s, 5.5 * s), paint);
         canvas.drawLine(

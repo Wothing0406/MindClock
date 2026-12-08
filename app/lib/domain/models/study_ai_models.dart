@@ -1,4 +1,3 @@
-/// Trạng thái UI khi gửi câu hỏi tới trợ lý học tập `/v1/study/help` (`docs/45 §§3,5`).
 enum StudyAiRequestStatus {
   idle,
   loading,
@@ -10,7 +9,6 @@ enum StudyAiRequestStatus {
   error,
 }
 
-/// Một lượt trao đổi ngắn trong phiên học (`tối đa 3 lượt gần nhất` gửi lên backend).
 class StudyHelpTurn {
   const StudyHelpTurn({
     required this.role,
@@ -117,10 +115,6 @@ class RemoteStudySessionResult {
   }
 }
 
-/// Câu hỏi luyện tập cá nhân hóa sinh ở backend (`POST /v1/questions/personalized`).
-///
-/// Bản nháp AI cá nhân hóa (`status: draft`, `xpAwarded: 0`) không thay thế ngân hàng
-/// báo thức đã duyệt (`GET /v1/challenges/next`).
 class PersonalizedPracticeQuestion {
   const PersonalizedPracticeQuestion({
     required this.questionId,
@@ -194,7 +188,6 @@ class PersonalizedPracticeQuestion {
   }
 }
 
-/// Ephemeral token dùng 1 lần cho phiên Gemini Live opt-in (`POST /v1/study/live-token`).
 class GeminiLiveSessionToken {
   const GeminiLiveSessionToken({
     required this.tokenName,

@@ -7,7 +7,6 @@ import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../view_models/personal_flow_view_model.dart';
 
-/// Thẻ đăng nhập / đăng ký / đăng xuất và cảnh báo hết hạn token cho luồng cá nhân.
 class AccountAuthCard extends StatefulWidget {
   const AccountAuthCard({
     super.key,

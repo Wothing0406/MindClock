@@ -12,7 +12,6 @@ import 'package:mindclock_app/domain/models/alarm_config.dart';
 import 'package:mindclock_app/domain/models/study_focus_models.dart';
 import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/study_focus_bridge.dart';
-import 'package:mindclock_app/data/debug/debug_fixture_cafe_npc_gateway.dart';
 import 'package:mindclock_app/domain/models/guest_workspace.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/cafe/views/cafe_hub_screen.dart';
@@ -494,7 +493,6 @@ void main() {
                     workspaceViewModel: guestVm,
                     studyViewModel: studyVm,
                     cafeSettings: const CafeGraphicsSettings(reduceMotion: true),
-                    cafeNpcGateway: const DebugFixtureCafeNpcGateway(),
                     onUpdateCafeSettings: (_) {},
                   ),
                 ),

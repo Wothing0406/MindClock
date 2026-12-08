@@ -100,56 +100,43 @@ class MethodChannelStudyFocusBridge implements StudyFocusBridge {
     }
   }
 
+  Future<void> _invokeBestEffort(
+    String method,
+    Map<String, dynamic> args,
+  ) async {
+    try {
+      await _channel.invokeMethod<dynamic>(method, args);
+    } on PlatformException {
+      return;
+    } on MissingPluginException {
+      return;
+    }
+  }
+
   @override
   Future<void> showSingleStudyReminder({
     required String sessionId,
     required String titleVi,
     required String bodyVi,
-  }) async {
-    try {
-      await _channel.invokeMethod<dynamic>(
-        'showSingleStudyReminder',
-        <String, dynamic>{
-          'bridgeVersion': bridgeVersion,
-          'sessionId': sessionId,
-          'titleVi': titleVi,
-          'bodyVi': bodyVi,
-        },
-      );
-    } on PlatformException {
-      // Nhắc ngoài app là tùy chọn; không làm gián đoạn timer hoặc báo thức.
-    } on MissingPluginException {
-      // Bỏ qua an toàn khi chạy ngoài Android.
-    }
-  }
+  }) =>
+      _invokeBestEffort('showSingleStudyReminder', <String, dynamic>{
+        'bridgeVersion': bridgeVersion,
+        'sessionId': sessionId,
+        'titleVi': titleVi,
+        'bodyVi': bodyVi,
+      });
 
   @override
-  Future<void> cancelStudyReminder() async {
-    try {
-      await _channel.invokeMethod<dynamic>(
+  Future<void> cancelStudyReminder() => _invokeBestEffort(
         'cancelStudyReminder',
         const <String, dynamic>{'bridgeVersion': bridgeVersion},
       );
-    } on PlatformException {
-      // Bỏ qua an toàn.
-    } on MissingPluginException {
-      // Bỏ qua an toàn.
-    }
-  }
 
   @override
-  Future<void> playSessionEndCue() async {
-    try {
-      await _channel.invokeMethod<dynamic>(
+  Future<void> playSessionEndCue() => _invokeBestEffort(
         'playSessionEndCue',
         const <String, dynamic>{'bridgeVersion': bridgeVersion},
       );
-    } on PlatformException {
-      // Âm cuối phiên lỗi không ảnh hưởng lưu phiên.
-    } on MissingPluginException {
-      // Bỏ qua an toàn.
-    }
-  }
 
   StudyNotificationPermission _parsePermission(String? status) {
     switch (status) {

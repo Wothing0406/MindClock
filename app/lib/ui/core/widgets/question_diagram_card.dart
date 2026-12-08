@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/mindclock_theme.dart';
 
-/// Khung vẽ hình minh họa vector trực quan cho các bài tập cần đồ thị, hình không gian,
-/// bảng biến thiên, dao động/mạch điện hoặc biểu đồ số liệu (`T151`).
 class QuestionDiagramCard extends StatelessWidget {
   const QuestionDiagramCard({
     super.key,

@@ -37,13 +37,6 @@ typedef DiagnosticSubjectProfileFetcher = Future<SubjectLearningProfile?>
   required String gradeLevel,
 });
 
-/// Bảng Luyện Đề Tiến Hóa Đa Môn Chuẩn QĐ 764/QĐ-BGDĐT & **Xem Chữa Đề Chi Tiết Sau Khi Làm Xong** (`T136`):
-/// - Hỗ trợ đủ 4 nhóm môn QĐ 764:
-///   1) Toán / Lý / Hóa / Sinh / Tin: 3 Phần (`PHẦN I` A-D · `PHẦN II` Đúng/Sai a,b,c,d · `PHẦN III` Trả lời ngắn `<= 4 ký tự`)
-///   2) Lịch sử / Địa lí / GDKT&PL: 2 Phần (`PHẦN I` A-D · `PHẦN II` Đúng/Sai kèm Đoạn tư liệu / Bảng số liệu)
-///   3) Tiếng Anh: `MULTIPLE CHOICE` chuẩn mới (Tờ rơi điền khuyết & Sắp xếp đoạn văn `a-b-c-d-e`)
-/// - Sau khi hoàn tất bài, mở **Màn Xem Chữa Đề & Sửa Cách Làm Chi Tiết**: chỉ rõ tổng điểm, câu sai,
-///   vì sao nhầm, lời giải từng bước (`Bước 1 → 2 → 3`), cách sửa tư duy và nút **Giải lại riêng các câu sai**.
 Future<void> showDiagnosticPracticeSheet({
   required BuildContext context,
   required GuestWorkspaceViewModel workspaceViewModel,
@@ -466,7 +459,6 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
         }
       }
     } catch (_) {
-      // Giữ bộ đề trên máy nếu mạng chập chờn.
     } finally {
       client.close(force: true);
       if (mounted) {
@@ -707,7 +699,6 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       detectedMisconceptionVi: eval.misconceptionVi,
       stepByStepFixVi: eval.stepByStepFixVi,
     );
-    // Không ghi đè kép câu `gq_*` (chấm theo batch qua `/v1/exams/grade-and-review`) và không sync lượt khoanh lụi.
     if (!q.id.startsWith('gq_') && !guessingFlagged && q.hasSolutionRevealed) {
       unawaited(_syncAttemptOnlineIfSignedIn(q, eval.isCorrect));
     }
@@ -917,7 +908,6 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     }
   }
 
-  /// Chụp ảnh bài giải viết tay ở Phần III để AI Vision chấm các bước biến đổi (không lưu ảnh mặc định — `T137`).
   Future<void> _captureAndGradeHandwrittenShortAnswer() async {
     if (_questions.isEmpty || _visionGradingBusy) return;
     final PersonalFlowViewModel? pvm = widget.personalViewModel;
@@ -1019,13 +1009,11 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             }
           }
         } catch (_) {
-          // Rơi mượt về bộ kiểm tra cục bộ nếu mạng gián đoạn.
         } finally {
           client.close(force: true);
         }
       }
 
-      // Chế độ kiểm thử cục bộ / ngoại tuyến khi đã chụp ảnh thành công
       if (!q.hasSolutionRevealed) {
         final String typedText = _shortAnswerCtrl.text.trim();
         final int elapsedMs = _now()
@@ -1092,7 +1080,6 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       final HttpClientResponse res = await req.close();
       await res.drain<void>();
     } catch (_) {
-      // Giữ tiến độ đã lưu bền vững trên máy nếu mạng chập chờn.
     } finally {
       client.close(force: true);
     }
@@ -1403,7 +1390,6 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       });
       return;
     }
-    // Nếu đang ở chế độ sửa nhanh 1 lỗi đơn lẻ và đã sửa đúng -> đóng gọn để quay về màn chính
     final bool singleQuickRepairDone =
         widget.focusMistakeQuestionIds.isNotEmpty &&
             _questions.length == 1 &&
@@ -1412,7 +1398,6 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       Navigator.of(context).pop();
       return;
     }
-    // Chuyển sang Bảng Xem Chữa Đề & Sửa Cách Làm Chi Tiết cho toàn bộ đề vừa làm!
     _finishExamToSummary();
   }
 
@@ -1852,7 +1837,6 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     );
   }
 
-  /// Bảng Tổng Kết, Chữa Đề Từng Bước, Chỉ Điểm Sai & Hướng Dẫn Sửa Cách Làm (`T136`).
   Widget _buildPostExamReviewScreen(MindClockTheme mc) {
     double earnedPts = 0.0;
     double maxPts = 0.0;

@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Hệ thống token giao diện MindClock (khớp 1:1 `docs/55 §4`).
-///
-/// Toàn bộ mã màu, khoảng cách, bo góc và cỡ chữ chỉ được khai báo tại đây;
-/// widget không chứa hằng màu `Color(0x...)` hay `Duration` tùy biến rải rác.
 @immutable
 class MindClockTheme extends ThemeExtension<MindClockTheme> {
   const MindClockTheme({
@@ -76,7 +72,6 @@ class MindClockTheme extends ThemeExtension<MindClockTheme> {
   final Color outline;
   final Color onPrimary;
 
-  // Lưới 4 dp theo `docs/55 §4`
   double get space4 => 4;
   double get space8 => 8;
   double get space12 => 12;
@@ -85,16 +80,13 @@ class MindClockTheme extends ThemeExtension<MindClockTheme> {
   double get space24 => 24;
   double get space32 => 32;
 
-  // Bo góc 3 cấp (`docs/27`, `docs/55 §4`)
   double get radiusChip => 8;
   double get radiusControl => 14;
   double get radiusCard => 16;
   double get radiusPaper => 24;
 
-  // Kích thước chạm tối thiểu
   double get minTouchTarget => 48;
 
-  // Chuyển động (`docs/27 §5`, `docs/55 §4`)
   Duration get pressDuration => const Duration(milliseconds: 120);
   Duration get transitionDuration => const Duration(milliseconds: 220);
 

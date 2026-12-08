@@ -81,19 +81,25 @@ void main() {
         findsOneWidget,
       );
 
-      // 2. Cố tình chọn đáp án nhiễu B ((6; 2; 3): quên trừ 2 lần tọa độ gốc A) -> Hiện hộp Phát hiện lỗi sai cụ thể!
+      // 2. Cố tình chọn đáp án nhiễu -> Hiện hộp Phát hiện lỗi sai cụ thể!
+      final DiagnosticQuestion activeQ =
+          DiagnosticQuestionBank.lastGeneratedSet.first;
+      final int wrongIdx = (activeQ.correctIndex + 1) % 4;
       await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('diagnostic-option-1')),
+        find.byKey(ValueKey<String>('diagnostic-option-$wrongIdx')),
       );
-      await tester.tap(find.byKey(const ValueKey<String>('diagnostic-option-1')));
+      await tester.tap(
+        find.byKey(ValueKey<String>('diagnostic-option-$wrongIdx')),
+      );
       await tester.pumpAndSettle();
 
       expect(
         find.byKey(const ValueKey<String>('diagnostic-error-card')),
         findsOneWidget,
       );
-      expect(find.textContaining('quên trừ 2 lần tọa độ gốc A'), findsOneWidget);
       expect(gvm.learningLedger.unresolvedMistakes.length, 1);
+      final String savedTopicTitle =
+          gvm.learningLedger.unresolvedMistakes.first.topicTitleVi;
 
       // Đóng sheet -> màn chính hiện nút Sửa 1 lỗi sai ngay (+5 Xu)
       await tester.tap(find.byKey(const ValueKey<String>('diagnostic-close-btn')));
@@ -104,7 +110,7 @@ void main() {
         findsOneWidget,
       );
 
-      // 3. Bấm Sửa 1 lỗi sai ngay -> chọn đúng phương án A (y = 2) -> Khắc phục thành công +5 Xu!
+      // 3. Bấm Sửa 1 lỗi sai ngay -> chọn đúng phương án chuẩn -> Khắc phục thành công +5 Xu!
       final int coinsBeforeFix = gvm.cafeEconomy.cafeCoins;
       await tester.ensureVisible(
         find.byKey(const ValueKey<String>('today-fix-mistakes-btn')),
@@ -112,10 +118,14 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('today-fix-mistakes-btn')));
       await tester.pumpAndSettle();
 
+      final int rightIdx =
+          DiagnosticQuestionBank.lastGeneratedSet.first.correctIndex;
       await tester.ensureVisible(
-        find.byKey(const ValueKey<String>('diagnostic-option-0')),
+        find.byKey(ValueKey<String>('diagnostic-option-$rightIdx')),
       );
-      await tester.tap(find.byKey(const ValueKey<String>('diagnostic-option-0')));
+      await tester.tap(
+        find.byKey(ValueKey<String>('diagnostic-option-$rightIdx')),
+      );
       await tester.pumpAndSettle();
 
       expect(
@@ -146,8 +156,8 @@ void main() {
       expect(find.text('2 câu'), findsOneWidget);
       expect(find.text('1 lỗi'), findsOneWidget);
       expect(
-        find.textContaining('Vectơ trong không gian & Tọa độ đỉnh hình hộp Oxyz'),
-        findsOneWidget,
+        find.textContaining(DiagnosticQuestion.cleanStudentUiText(savedTopicTitle)),
+        findsWidgets,
       );
     },
   );

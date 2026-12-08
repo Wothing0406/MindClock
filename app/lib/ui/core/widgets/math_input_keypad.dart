@@ -4,9 +4,6 @@ import '../theme/mindclock_theme.dart';
 import 'mindclock_pressable.dart';
 import 'math_formula_text.dart';
 
-/// Thanh bàn phím ký hiệu Toán/Lý/Hóa chèn trực tiếp tại vị trí con trỏ (`T060`, `AC-04`).
-///
-/// Tuân thủ theme tokens `context.mc` (không hardcode hex color) và wrap gọn ở `320dp`, chữ 200%.
 class MathInputKeypad extends StatelessWidget {
   const MathInputKeypad({
     super.key,

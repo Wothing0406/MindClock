@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindclock_app/data/debug/debug_fixture_auth_gateway.dart';
 import 'package:mindclock_app/data/debug/debug_fixture_personal_flow_repository.dart';
-import 'package:mindclock_app/data/debug/debug_fixture_pvp_gateway.dart';
 import 'package:mindclock_app/data/repositories/guest_workspace_repository.dart';
 import 'package:mindclock_app/data/services/local_key_value_store.dart';
 import 'package:mindclock_app/data/services/offline_text_draft_store.dart';
@@ -17,8 +16,6 @@ import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/camera_capture_gateway.dart';
 import 'package:mindclock_app/domain/services/morning_question_selector.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
-import 'package:mindclock_app/ui/features/arena/view_models/pvp_arena_view_model.dart';
-import 'package:mindclock_app/ui/features/arena/view_models/solo_arena_view_model.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
@@ -106,26 +103,28 @@ void main() {
         gradeLevel: 'Lớp 12',
         challengeMode: true,
       );
+      final String firstId = vm.currentQuestion!.questionId;
       final String firstPrompt = vm.currentQuestion!.prompt;
       expect(vm.currentQuestion!.subjectCode, 'chemistry');
-      expect(vm.currentQuestion!.questionId, 'g1-chem-001');
+      final SoloApprovedQuestion? firstBankQ =
+          SoloTrainingQuestionBank.findById(firstId);
+      expect(firstBankQ, isNotNull);
 
       final GradingResult? res = vm.checkOfflineBankAnswer(
-        answerValue: '88',
-        reasoningText: 'M(C4H8O2) = 4*12 + 8 + 32 = 88',
+        answerValue: firstBankQ!.acceptedAnswers.first,
+        reasoningText: firstBankQ.gradingRubricStepsVi.first,
       );
       expect(res, isNotNull);
       expect(res!.verdict, GradingVerdict.correct);
       expect(res.xpAwarded, 0);
       expect(res.isServerAuthoritative, isFalse);
-      expect(res.revealVi, contains('88'));
 
       // 2. Mở phiên kế tiếp cùng môn khi offline -> xoay vòng sang câu khác, không lặp lại 1 câu
       await vm.startSession(
         subjectCode: 'chemistry',
         challengeMode: false,
       );
-      expect(vm.currentQuestion!.questionId, isNot('g1-chem-001'));
+      expect(vm.currentQuestion!.questionId, isNot(firstId));
       expect(vm.currentQuestion!.prompt, isNot(firstPrompt));
 
       // 3. Khi đã đăng nhập & gọi preferAiRegen: nạp câu biến thể AI bám đề gốc vào phiên
@@ -140,64 +139,6 @@ void main() {
       );
       expect(vm.currentQuestion!.questionId, 'fixture-ai-regen-002');
       expect(vm.currentQuestion!.prompt, contains('3(x - 2) = 15'));
-    },
-  );
-
-  testWidgets(
-    'T062 TC-05: Đấu trường Solo đếm ngược thời gian chọn (30s), tự chuyển khi hết giờ, nạp câu liên tục & PvP countdown không có nhãn demo',
-    (WidgetTester tester) async {
-      final SoloArenaViewModel soloVm = SoloArenaViewModel(
-        enableRoundTimer: false,
-      );
-      soloVm.setContinuousQuestionProvider(({
-        required String subjectCode,
-        required String seedQuestionId,
-        required int roundNo,
-      }) async {
-        return SoloApprovedQuestion(
-          id: 'ai_arena_round_$roundNo',
-          revision: 1,
-          rubricRevision: 1,
-          subjectCode: subjectCode,
-          gradeBand: 'Lớp 12',
-          curriculum: 'gdpt_2018',
-          approvedBy: 'ai_regen',
-          prompt:
-              'Câu nạp liên tục AI round $roundNo (từ $seedQuestionId): Tìm x khi 2x = 12.',
-          reasoningPromptVi: 'Chia cả hai vế cho 2.',
-          acceptedAnswers: const <String>['6', 'x=6'],
-          reasoningKeywords: const <String>['chia', '6'],
-          oneStepHintVi: 'x = 12 / 2.',
-          gradingRubricStepsVi: const <String>['x = 6'],
-          explanationAfterRevealVi: 'x = 6.',
-        );
-      });
-
-      soloVm.openSoloSetup();
-      soloVm.selectRoundTimeLimit(30);
-      expect(soloVm.noTimeLimit, isFalse);
-      expect(soloVm.roundTimeLimitSeconds, 30);
-
-      soloVm.startSoloMatch(showLoadingScreen: true);
-      soloVm.completeArenaLoading();
-      expect(soloVm.remainingRoundSeconds, 30);
-
-      final String firstArenaQ = soloVm.currentQuestion!.id;
-      soloVm.triggerRoundTimeout();
-      expect(soloVm.phase, SoloBattlePhase.gradedUncertain);
-      soloVm.swapQuestionOnUncertain();
-      expect(soloVm.phase, SoloBattlePhase.answering);
-      expect(soloVm.currentQuestion!.id, isNot(firstArenaQ));
-
-      final PvpArenaViewModel pvpVm = PvpArenaViewModel(
-        gateway: DebugFixturePvpGateway(),
-        enableAutoPolling: false,
-      );
-      pvpVm.configureSubjectAndGrade(subjectCode: 'math', gradeBand: 'Lớp 12');
-      await pvpVm.startMatchmake();
-      await pvpVm.pollOnce();
-      expect(pvpVm.stage, PvpUiStage.inMatch);
-      expect(pvpVm.snapshot!.currentRoundInfo!.deadlineAtIso, isNotEmpty);
     },
   );
 

@@ -33,7 +33,6 @@ class PrioritySubject {
   }
 }
 
-/// Hồ sơ học tập cá nhân của học sinh theo `docs/07` và `docs/32 §1`.
 class StudyProfile {
   const StudyProfile({
     this.alias = '',

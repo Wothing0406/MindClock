@@ -16,7 +16,6 @@ import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/camera_capture_gateway.dart';
 import 'package:mindclock_app/domain/services/morning_question_selector.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
-import 'package:mindclock_app/ui/features/cafe/views/cafe_in_game_overlays.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
@@ -59,21 +58,14 @@ void main() {
           reason: 'SubjectCatalog phải bật hasApprovedQuestions cho $code',
         );
         final bossRoster = CafePlayableRoster.bossForSubject(code);
-        final bossOverlay = CafeGameCatalog.bossForSubject(code);
         if (code != 'TIENG_ANH') {
           expect(
             bossRoster.id,
             isNot(equals('boss-ngu-phap')),
             reason: '$code không được khóa cứng vào Boss Tiếng Anh',
           );
-          expect(
-            bossOverlay.bossSlug,
-            isNot(equals('boss-ngu-phap')),
-            reason: '$code overlay không được khóa cứng vào Boss Tiếng Anh',
-          );
         } else {
           expect(bossRoster.id, 'boss-ngu-phap');
-          expect(bossOverlay.bossSlug, 'boss-ngu-phap');
         }
       }
 

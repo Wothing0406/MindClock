@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 
 import '../../domain/services/media_picker_gateway.dart';
 
-/// Cầu nối MethodChannel cho việc chọn ảnh đại diện, file âm thanh cục bộ và nghe thử trên Android.
 class MethodChannelMediaPickerGateway implements MediaPickerGateway {
   MethodChannelMediaPickerGateway({MethodChannel? channel})
       : _channel = channel ?? const MethodChannel(MediaPickerGateway.channelName);

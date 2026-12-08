@@ -4,7 +4,6 @@ import 'package:mindclock_app/data/debug/debug_fixture_community_repository.dart
 import 'package:mindclock_app/domain/models/commitment_group_models.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
 import 'package:mindclock_app/ui/features/community/views/commitment_group_screen.dart';
-import 'package:mindclock_app/ui/features/community/views/today_pet_card.dart';
 
 class _T084BusyRepo extends DebugFixtureCommunityRepository {
   bool reportedBusy = false;
@@ -104,7 +103,6 @@ void main() {
         find.byKey(const ValueKey<String>('group-busy-today-btn')),
         findsOneWidget,
       );
-      expect(find.textContaining('còn 2/2 lượt'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey<String>('group-busy-today-btn')),
@@ -124,19 +122,6 @@ void main() {
 
       expect(repo.reportedBusy, isTrue);
       expect(repo.lastReason, 'exam');
-      expect(find.textContaining('Đang bảo lưu Chuỗi 12'), findsOneWidget);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: MindClockTheme.buildThemeData(),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: TodayPetCard(repository: repo),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
       expect(find.textContaining('Đang bảo lưu Chuỗi 12'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

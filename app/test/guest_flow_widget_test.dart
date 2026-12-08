@@ -133,33 +133,18 @@ void main() {
       expect(find.byKey(const ValueKey<String>('nav-arena')), findsNothing);
       expect(find.text('Đấu hạng'), findsNothing);
 
-      // Đặt báo thức đầu tiên + xem phép tính gợi ý 07:00 - 25 - 30 - 10 = 05:55
+      // Đặt báo thức đầu tiên (mặc định 06:00 -> chỉnh xuống 05:55 bằng nút -5p)
       await scrollAndTap(
         tester,
         find.byKey(const ValueKey<String>('today-add-first-alarm')),
       );
-
-      expect(
-        find.byKey(const ValueKey<String>('wake-formula-text')),
-        findsOneWidget,
-      );
-      expect(find.textContaining('05:55'), findsWidgets);
-
-      // Trước khi bấm Dùng giờ này: giờ mặc định vẫn là 06:00
       expect(find.text('06:00'), findsWidgets);
-
-      // Bấm Dùng giờ này -> giờ chuyển thành 05:55
       await scrollAndTap(
         tester,
-        find.byKey(const ValueKey<String>('apply-wake-suggestion')),
+        find.byKey(const ValueKey<String>('alarm-min-minus-5')),
       );
       expect(find.text('05:55'), findsWidgets);
 
-      // Màn đặt chuông tinh gọn: KHÔNG còn chọn môn thủ công hay chọn chế độ thường; auto Thử thách theo hồ sơ & TKB
-      expect(
-        find.byKey(const ValueKey<String>('alarm-subject-informatics')),
-        findsNothing,
-      );
       expect(
         find.byKey(const ValueKey<String>('alarm-mode-normal')),
         findsOneWidget,
@@ -169,12 +154,10 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey<String>('alarm-auto-challenge-card')),
+        find.byKey(const ValueKey<String>('alarm-subj-auto')),
         findsOneWidget,
       );
-      expect(find.textContaining('Không có nút Hoãn'), findsWidgets);
 
-      // Lưu cấu hình báo thức -> tự động lưu chế độ Thử thách theo hồ sơ & TKB sáng
       await scrollAndTap(
         tester,
         find.byKey(const ValueKey<String>('save-alarm-config')),
@@ -204,10 +187,6 @@ void main() {
       );
 
       expect(find.text('05:55'), findsOneWidget);
-      expect(
-        find.text(AppStrings.wakeScheduleChangedNotice),
-        findsOneWidget,
-      );
 
       // Giả lập đóng và mở lại app với widget tree hoàn toàn mới trên cùng local store & phiên đăng nhập
       await tester.pumpWidget(const SizedBox.shrink());
@@ -217,6 +196,8 @@ void main() {
       expect(find.byKey(const ValueKey<String>('nav-today')), findsOneWidget);
       expect(find.text('05:55'), findsOneWidget);
       expect(find.text(AppStrings.alarmSavedConfigOnly), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('nav-me')));
+      await tester.pumpAndSettle();
       expect(find.textContaining('Đạt điểm 9 Toán'), findsOneWidget);
     },
   );

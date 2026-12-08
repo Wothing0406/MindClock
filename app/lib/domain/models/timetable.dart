@@ -1,4 +1,3 @@
-/// Một tiết học trong thời khóa biểu 7 ngày.
 class TimetableEntry {
   const TimetableEntry({
     required this.id,
@@ -49,7 +48,6 @@ class TimetableEntry {
   }
 }
 
-/// Lịch của một ngày trong tuần (`weekday`: 1 = Thứ 2 .. 7 = Chủ nhật).
 class DaySchedule {
   const DaySchedule({
     required this.weekday,
@@ -100,7 +98,6 @@ class DaySchedule {
   }
 }
 
-/// Thời khóa biểu 7 ngày đầy đủ.
 class WeeklyTimetable {
   WeeklyTimetable({
     List<DaySchedule>? days,

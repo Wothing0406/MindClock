@@ -7,12 +7,6 @@ import '../../domain/models/personal_flow_models.dart';
 import '../../domain/services/auth_session_gateway.dart';
 import '../../domain/services/camera_capture_gateway.dart';
 
-/// Client HTTP `/v1` chuẩn hóa theo `docs/07` & `docs/18`.
-///
-/// - Gắn `Authorization: Bearer <Firebase ID token>` và `Idempotency-Key`.
-/// - Timeout mặc định 15 giây cho thao tác API/chấm bài (`docs/07 §5`).
-/// - Khi gặp `401`, refresh token tối đa 1 lần rồi thử lại đúng 1 lần với cùng `Idempotency-Key`.
-/// - Không ghi token, ảnh hoặc lời giải cá nhân vào log.
 class PersonalApiClient {
   PersonalApiClient({
     required this.baseUri,
@@ -286,7 +280,6 @@ class PersonalApiClient {
       if (e.httpStatus != 401) rethrow;
     }
 
-    // 401 lần đầu: thử làm mới token đúng 1 lần theo docs/18 §2
     final AuthSession refreshed = await _authGateway.refreshIdToken();
     if (!refreshed.isAuthenticated) {
       throw PersonalApiException(

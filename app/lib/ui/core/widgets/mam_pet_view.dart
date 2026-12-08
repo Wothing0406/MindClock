@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 
 enum MamPetReaction { idle, happy, sleep, snack, reading, celebrate }
 
-/// Pet Mầm có chuyển động nhẹ theo trạng thái và tôn trọng Reduce Motion.
 class MamPetView extends StatefulWidget {
   const MamPetView({
     super.key,

@@ -6,8 +6,6 @@ import '../../../core/widgets/mindclock_icon.dart';
 
 enum AiCompanionMood { neutral, listening, thinking, encouraging, focused }
 
-/// Generated expression art. isSpeaking must mean audio is actually playing.
-/// The generic mouth cadence is not phoneme-accurate lip sync.
 class MindClockAiAnimatedAvatar extends StatefulWidget {
   const MindClockAiAnimatedAvatar(
       {super.key,

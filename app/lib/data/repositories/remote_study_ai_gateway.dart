@@ -9,11 +9,6 @@ import '../../domain/models/study_focus_models.dart';
 import '../../domain/services/study_ai_gateway.dart';
 import '../services/personal_api_client.dart';
 
-/// Gateway thật gọi backend `/v1/study/*` qua `PersonalApiClient`.
-///
-/// Theo `docs/45 §5`:
-/// - KHÔNG gửi `left_at`, danh sách app, khung hình camera hay XP từ client.
-/// - `POST /v1/study/help` chỉ gửi tối đa 3 lượt hội thoại gần nhất cùng `subject`, `grade`, `task`.
 class RemoteStudyAiGateway implements StudyAiGateway, StudyReplyVoiceSource {
   const RemoteStudyAiGateway({required PersonalApiClient apiClient})
       : _apiClient = apiClient;

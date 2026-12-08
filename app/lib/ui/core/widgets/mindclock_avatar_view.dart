@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 import '../theme/mindclock_theme.dart';
 import 'mindclock_icon.dart';
 
-/// Danh mục avatar preset của MindClock (kết hợp minh họa gốc + icon vector dự phòng).
 class MindClockAvatarCatalog {
   MindClockAvatarCatalog._();
 
@@ -75,7 +74,6 @@ class MindClockAvatarCatalog {
   static String? assetPathFor(String avatarId) => assetPaths[avatarId];
 }
 
-/// Hiển thị ảnh đại diện của học sinh: ưu tiên ảnh tự tải lên từ máy -> ảnh minh họa gốc -> icon vector.
 class MindClockAvatarView extends StatelessWidget {
   const MindClockAvatarView({
     super.key,

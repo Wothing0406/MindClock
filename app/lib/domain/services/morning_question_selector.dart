@@ -3,7 +3,6 @@ import '../models/study_profile.dart';
 import '../models/subject_catalog.dart';
 import '../models/timetable.dart';
 
-/// Đề xuất câu hỏi ôn tập buổi sáng với lý do minh bạch theo chuẩn Bộ GD&ĐT.
 class MorningQuestionProposal {
   const MorningQuestionProposal({
     required this.subjectCode,
@@ -48,12 +47,6 @@ class MorningQuestionProposal {
   }
 }
 
-/// Dịch vụ phân giải câu hỏi ôn sáng theo thứ tự ưu tiên minh bạch:
-/// 1. Khối lớp THPT (10, 11, 12).
-/// 2. Quy tắc môn [AlarmSubjectRule] (Lịch học hôm nay, Ưu tiên môn yếu, Môn cố định).
-/// 3. Chủ đề cần cải thiện trong hồ sơ học sinh.
-/// 4. Ngân hàng câu hỏi đã duyệt ([SubjectCatalog.isApproved]).
-/// 5. Tránh lặp câu hỏi vừa hoàn thành ở phiên gần nhất.
 class MorningQuestionSelector {
   const MorningQuestionSelector._();
 
@@ -227,7 +220,6 @@ class MorningQuestionSelector {
 
     if (cleanSubj == 'math') {
       if (gradeLevel.contains('12')) {
-        // Đồng bộ tiến độ thực năm học 2026–2027 (Tuần 10..24: Vectơ và hệ tọa độ trong không gian Oxyz; luân phiên 40% ôn tập)
         final String primaryId = 'mc-math-12-w$week-001';
         final bool rotateSpacedReview =
             lastQuestionId == primaryId ||

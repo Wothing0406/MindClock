@@ -1,14 +1,9 @@
-/// Chuỗi tiếng Việt `vi-VN` chuẩn hóa theo `docs/05`, `docs/30`, `docs/31`, `docs/32`, `docs/55`.
-///
-/// Không dùng emoji hệ thống, không khẩu hiệu phóng đại, không báo `Đã sẵn sàng`
-/// khi chưa nối dịch vụ báo thức hệ điều hành Android.
 class AppStrings {
   const AppStrings._();
 
   static const String appName = 'MindClock';
   static const String guestBadge = 'Tài khoản MindClock';
 
-  // S01 Chào mừng
   static const String welcomeTitle = 'Dậy đúng giờ. Nghĩ bằng chính mình.';
   static const String welcomeSubtitle =
       'Tạo tài khoản để đồng bộ lịch học, báo thức và không gian học tập trung.';
@@ -18,14 +13,12 @@ class AppStrings {
   static const String guestPrivacyNote =
       'Ảnh bài làm xử lý tạm thời không lưu mặc định; giờ dậy và TKB chi tiết luôn được giữ riêng tư.';
 
-  // 3 tab điều hướng tách bạch (Báo thức, Game Cafe, Hồ sơ)
   static const String navToday = 'Báo thức';
   static const String navCafe = 'Game Cafe';
   static const String navPractice = 'Luyện tập';
   static const String navArena = 'Đấu trường';
   static const String navMe = 'Hồ sơ';
 
-  // S03 / S05 Hồ sơ học tập & TKB 7 ngày
   static const String onboardingTitle = 'Thiết lập học tập nhanh';
   static const String onboardingSubtitle =
       'Bạn có thể bỏ qua bất kỳ bước nào hoặc sửa lại sau.';
@@ -46,7 +39,6 @@ class AppStrings {
   static const String editProfileSection = 'Chỉnh sửa lớp, môn & mục tiêu';
   static const String saveProfileChanges = 'Lưu thay đổi hồ sơ';
 
-  // S06 Cấu hình báo thức & gợi ý giờ dậy
   static const String alarmConfigTitle = 'Cấu hình báo thức';
   static const String alarmTimeTitle = 'Giờ báo thức (tự chọn)';
   static const String alarmRepeatTitle = 'Ngày lặp trong tuần';
@@ -60,7 +52,6 @@ class AppStrings {
       'Không có nút Hoãn hay tắt miễn phí. Âm lượng tăng dần và tự tắt sau 15 phút nếu chưa mở câu hỏi.';
   static const String saveAlarmButton = 'Lưu cấu hình báo thức';
 
-  // Trạng thái dịch vụ báo thức
   static const String alarmSavedConfigOnly = 'Đã lưu cấu hình';
   static const String alarmReadyOs = 'Đã sẵn sàng';
   static const String alarmPermissionMissingLabel = 'Cần cấp quyền báo thức';
@@ -71,7 +62,6 @@ class AppStrings {
   static const String batteryOptimizationNote =
       'Trên một số máy Android (Xiaomi/Samsung/Oppo), chế độ tiết kiệm pin nghiêm ngặt có thể làm trễ chuông nếu tắt nền.';
 
-  // S07 Màn chuông đang reo
   static const String ringOpenQuestion = 'Mở câu hỏi';
   static const String ringSnooze5m = 'Hoãn 5 phút';
   static const String ringEmergencyStop = 'Tắt chuông';
@@ -82,14 +72,12 @@ class AppStrings {
   static const String ringNormalHint =
       'Chế độ thường: bạn có thể Hoãn 5 phút hoặc dừng chuông ngay.';
 
-  // T017 Luồng cá nhân online/offline & quyền riêng tư ảnh
   static const String debugFixtureLabel = 'Chế độ thử nghiệm';
   static const String photoPrivacyNotice =
       'Ảnh bài làm sẽ được gửi để nhận phản hồi. Không chụp tên hoặc thông tin riêng. Bạn có thể nhập đáp án thay thế.';
   static const String draftUploadConfirmQuestion =
       'Gửi bài này để nhận nhận xét?';
 
-  // Không gian học
   static const String studySpaceTitle = 'Không gian học';
   static const String studyStartCta = 'Bắt đầu học';
   static const String studyNoAppLockExplain =
@@ -103,7 +91,6 @@ class AppStrings {
   static const String studyFinishCta = 'Kết thúc';
   static const String studySaveCta = 'Lưu phiên';
 
-  // Gợi ý giờ dậy
   static const String wakeSuggestionTitle = 'Gợi ý giờ dậy theo lịch (tùy chọn)';
   static const String useWakeSuggestionButton = 'Dùng giờ này';
   static const String wakeFormulaLabel = 'Phép tính giờ dậy muộn nhất';

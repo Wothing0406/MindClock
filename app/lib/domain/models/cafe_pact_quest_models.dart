@@ -1,8 +1,5 @@
-/// Models & thoại chuẩn khung pixel cho Khế ước Vui, Quỹ Trà Sữa,
-/// 8 Cảm xúc Nhân vật và Bảng Nhiệm Vụ Xu Cafe (`T100`).
 library;
 
-/// 8 trạng thái cảm xúc của nhân vật & NPC trong MindClock Study Cafe.
 enum CafeCharacterEmotion {
   neutral('neutral', 'Bình tĩnh', 'idle', 'neutral'),
   focused('focused', 'Tập trung', 'cast', 'thinking'),
@@ -34,7 +31,6 @@ enum CafeCharacterEmotion {
   }
 }
 
-/// 3 luồng Khế ước Vui tự nguyện trong StudySpace & CafeHub.
 enum CafePactMode {
   deep60('deep60', 'Chốt sổ 60%', 'Hoàn tất chặng chuyên sâu'),
   intervalBreak5m('interval_break_5m', 'Cầu cứu 5p nghỉ', 'Ngắt quãng giờ nghỉ'),
@@ -47,111 +43,6 @@ enum CafePactMode {
   final String subtitleVi;
 }
 
-/// Chia chuỗi tiếng Việt thành các dòng chuẩn khung Pixel `<= 44` ký tự/dòng.
-List<String> wrapPixelLines44(String text, {int maxLineLength = 44}) {
-  final String clean = text.trim().replaceAll(RegExp(r'\s+'), ' ');
-  if (clean.isEmpty) return const <String>[];
-  final List<String> lines = <String>[];
-  String current = '';
-
-  for (final String word in clean.split(' ')) {
-    if (word.length > maxLineLength) {
-      if (current.isNotEmpty) {
-        lines.add(current);
-        current = '';
-      }
-      for (int i = 0; i < word.length; i += maxLineLength) {
-        final int end =
-            (i + maxLineLength) > word.length ? word.length : (i + maxLineLength);
-        lines.add(word.substring(i, end));
-      }
-      continue;
-    }
-    final String candidate = current.isEmpty ? word : '$current $word';
-    if (candidate.length <= maxLineLength) {
-      current = candidate;
-    } else {
-      lines.add(current);
-      current = word;
-    }
-  }
-  if (current.isNotEmpty) {
-    lines.add(current);
-  }
-  return List<String>.unmodifiable(lines);
-}
-
-/// Bộ lời thoại ngắn chuẩn khung Pixel (`<= 44` ký tự/dòng) cho 3 luồng Khế ước & Quỹ Trà Sữa.
-class CafePactDialogues {
-  const CafePactDialogues._();
-
-  static const int maxPixelChars = 44;
-
-  static List<String> deepEntryLines(String subjectVi, String gradeLabel) =>
-      wrapPixelLines44(
-        'Xong chặng $subjectVi ($gradeLabel) rồi à? Làm nhanh đề 60% mới qua bàn!',
-      );
-
-  static List<String> deepPassedLines(int percent, int rewardCoins) =>
-      wrapPixelLines44(
-        'Chắc tay đấy ($percent%)! +$rewardCoins Xu Cafe. Đề chốt sổ qua sạch sẽ.',
-      );
-
-  static List<String> deepFailedLines(int percent) => wrapPixelLines44(
-        'Hụt $percent% rồi... Mời 5 Xu Bạc Xỉu hay làm gỡ 1 câu?',
-      );
-
-  static List<String> deepBribedLines() => wrapPixelLines44(
-        'Nhận ly Bạc Xỉu nhé, nay mắt nhắm mắt mở cho qua đó!',
-      );
-
-  static List<String> breakAskLines(String subjectVi, String gradeLabel) =>
-      wrapPixelLines44(
-        'Cậu ơi cứu 1 câu $subjectVi $gradeLabel 30s! Không giúp là hỏi hết giờ nghỉ đó!',
-      );
-
-  static List<String> breakSolvedLines() => wrapPixelLines44(
-        'Đỉnh luôn! Gửi bạn 5 Xu uống nước, nghỉ ngơi đi nha.',
-      );
-
-  static List<String> breakWrongBribePromptLines() => wrapPixelLines44(
-        'Trật rồi! Chia 3 Xu bánh sừng bò hay nghe càm ràm 4 phút?',
-      );
-
-  static const List<String> breakNaggingPoolRaw = <String>[
-    'Ơ kìa, sao đáp án nghe cứ sai sai sao á...',
-    '3 Xu thôi mà, bánh ngoài quầy sắp nguội kìa!',
-    'Tớ vẫn đang nhìn tờ nháp của cậu đó nha...',
-  ];
-
-  static List<String> breakNaggingLines(int stepIndex) {
-    final String raw =
-        breakNaggingPoolRaw[stepIndex.abs() % breakNaggingPoolRaw.length];
-    return wrapPixelLines44(raw);
-  }
-
-  static List<String> breakExitLines() => wrapPixelLines44(
-        'Vào block mới rồi, tớ chuồn về bàn đây. Học tốt nha!',
-      );
-
-  static List<String> groupInvoiceLines(int fundCoins) => wrapPixelLines44(
-        'Bàn 3 bạn: 2 bạn qua, 1 bạn hụt! Thu $fundCoins Xu quỹ hay ai gánh 1 câu?',
-      );
-
-  static List<String> groupHeroSuccessLines() => wrapPixelLines44(
-        'Gánh cực gắt! Quỹ bàn bảo toàn, quán khao thêm +6 Xu!',
-      );
-
-  static List<String> groupAllPassLines() => wrapPixelLines44(
-        'Cả bàn qua >= 60%! Bảo toàn Quỹ Trà Sữa + chia thêm +4 Xu!',
-      );
-
-  static List<String> groupPaidFundLines() => wrapPixelLines44(
-        'Hóa đơn thanh toán đủ! Cả bàn uống tạm giải sầu rồi làm tiếp nhé.',
-      );
-}
-
-/// Giao dịch Xu Cafe minh bạch để học sinh xem nguồn thu/chi.
 class CafeCoinTransaction {
   const CafeCoinTransaction({
     required this.id,
@@ -165,7 +56,6 @@ class CafeCoinTransaction {
   final int delta;
   final String reasonVi;
 
-  /// `wake` | `study` | `quest` | `pact` | `bribe`
   final String category;
   final String createdAtIso;
 
@@ -188,7 +78,6 @@ class CafeCoinTransaction {
   }
 }
 
-/// Định nghĩa 1 nhiệm vụ trên Bảng Nhiệm Vụ Quán Cafe.
 class CafeQuestDefinition {
   const CafeQuestDefinition({
     required this.id,
@@ -207,7 +96,6 @@ class CafeQuestDefinition {
   final bool isWeekly;
 }
 
-/// Trạng thái tiến độ + nút nhận thưởng của 1 nhiệm vụ tại ngày/tuần hiện tại.
 class CafeQuestViewItem {
   const CafeQuestViewItem({
     required this.definition,
@@ -225,7 +113,6 @@ class CafeQuestViewItem {
   bool get canClaim => isCompleted && !claimed;
 }
 
-/// Trạng thái Xu Cafe, Bảng Nhiệm Vụ, Khế ước & Cảm xúc nhân vật (persist theo `ownerScopeKey`).
 class CafeEconomyState {
   const CafeEconomyState({
     this.cafeCoins = 20,
@@ -261,7 +148,6 @@ class CafeEconomyState {
   static const int streakShieldCostCoins = 45;
   static const int streakShieldCostStars = 3;
 
-  /// Danh mục Decor góc học tập Phòng Solo mua bằng Xu & lưu bền vững (`T147`).
   static const List<Map<String, dynamic>> soloDecorCatalog =
       <Map<String, dynamic>>[
     <String, dynamic>{
@@ -370,7 +256,6 @@ class CafeEconomyState {
     return 'W-${formatDayKey(monday)}';
   }
 
-  /// Rollover số đếm ngày/tuần khi sang ngày hoặc tuần mới mà vẫn giữ nguyên Xu Cafe.
   CafeEconomyState normalizedForDate(DateTime now) {
     final String todayKey = formatDayKey(now);
     final String weekKey = formatWeekKey(now);

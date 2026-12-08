@@ -10,17 +10,12 @@ import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../cafe/views/cafe_game_settings_panel.dart';
-import '../../cafe/views/cafe_quest_and_pact_sheet.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../personal_flow/views/account_auth_card.dart';
 import '../view_models/guest_workspace_view_model.dart';
 
 enum _SettingsScope { all, appOnly, gameOnly }
 
-/// Màn hình `Menu & Cài đặt` thiết kế chuẩn Facebook Menu:
-/// - Thẻ tóm tắt tài khoản trên cùng
-/// - Lối tắt nhanh (Shortcuts ngang)
-/// - Các mục Cài đặt & Quyền riêng tư / Game / Trợ giúp chia nhóm gập-mở rõ ràng.
 class AppSettingsScreen extends StatefulWidget {
   const AppSettingsScreen({
     super.key,
@@ -87,7 +82,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  // 1. Header Menu
                   Row(
                     children: <Widget>[
                       IconButton(
@@ -102,7 +96,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   ),
                   SizedBox(height: mc.space8),
 
-                  // 2. Thẻ tài khoản đầu Menu (kiểu Facebook Menu)
                   Container(
                     padding: EdgeInsets.all(mc.space12),
                     decoration: BoxDecoration(
@@ -144,7 +137,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   ),
                   SizedBox(height: mc.space16),
 
-                  // 3. Lối tắt của bạn
                   Text('Lối tắt của bạn', style: mc.bodyStrongStyle),
                   SizedBox(height: mc.space8),
                   Row(
@@ -160,24 +152,10 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                           },
                         ),
                       ),
-                      SizedBox(width: mc.space8),
-                      Expanded(
-                        child: _ShortcutTile(
-                          key: const ValueKey<String>(
-                              'me-open-quest-board-button'),
-                          icon: Icons.local_cafe_rounded,
-                          label: 'Nhiệm vụ Quán Cafe',
-                          onTap: () => showCafeQuestAndPactSheet(
-                            context: context,
-                            viewModel: vm,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                   SizedBox(height: mc.space16),
 
-                  // 4. Bộ lọc nhanh nhóm cài đặt
                   Wrap(
                     key: const ValueKey<String>('me-settings-scope-filter'),
                     spacing: mc.space8,
@@ -208,7 +186,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   ),
                   SizedBox(height: mc.space12),
 
-                  // 5. Mục 1: Cài đặt và quyền riêng tư (Accordion gập/mở kiểu FB)
                   if (_scope != _SettingsScope.gameOnly)
                     Material(
                       key: const ValueKey<String>('me-app-settings-section'),
@@ -249,7 +226,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   const Divider(),
-                                  // Mục con A: Giao diện Sáng / Tối
                                   Text('Giao diện màu sắc',
                                       style: mc.bodyStrongStyle),
                                   SizedBox(height: mc.space8),
@@ -294,14 +270,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                   ),
                                   SizedBox(height: mc.space16),
 
-                                  // Mục con B: Tài khoản & Đăng nhập Google
                                   if (widget.personalViewModel != null) ...<Widget>[
                                     AccountAuthCard(
                                         viewModel: widget.personalViewModel!),
                                     SizedBox(height: mc.space16),
                                   ],
 
-                                  // Mục con B2: Máy chủ Tự Host (Laptop phụ 24/7)
                                   Text(
                                     'Máy chủ Tự Host (Laptop phụ 24/7)',
                                     style: mc.bodyStrongStyle,
@@ -375,7 +349,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                   ],
                                   SizedBox(height: mc.space16),
 
-                                  // Mục con C: Chuông báo thức
                                   Text('Chuông báo thức màn hình khóa',
                                       style: mc.bodyStrongStyle),
                                   SizedBox(height: mc.space4),
@@ -453,7 +426,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                     ),
                                   ],
 
-                                  // Mục con D: Xóa tài khoản online (nếu đang đăng nhập)
                                   if (isAuthed &&
                                       widget.onDeleteAccount != null) ...<Widget>[
                                     SizedBox(height: mc.space16),
@@ -546,7 +518,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       ),
                     ),
 
-                  // 6. Mục 2: Cài đặt Game (Âm thanh, Nhân vật & Khung hình)
                   if (_scope != _SettingsScope.appOnly) ...<Widget>[
                     SizedBox(height: mc.space12),
                     Container(
@@ -565,7 +536,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
 
                   SizedBox(height: mc.space12),
 
-                  // 7. Mục 3: Trợ giúp và hỗ trợ (Accordion kiểu FB)
                   Material(
                     color: mc.surface,
                     shape: RoundedRectangleBorder(

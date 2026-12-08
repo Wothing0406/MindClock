@@ -1,9 +1,3 @@
-/// Mô hình Sổ tay Lỗi sai & Bản đồ Chuyên đề Đã học (`T133` — MindClock Learning Ledger).
-///
-/// Thể hiện minh bạch học sinh:
-/// 1. Đã rèn luyện bao nhiêu câu, độ chính xác bao nhiêu %, tập trung bao nhiêu phút.
-/// 2. Đã học được những chuyên đề cụ thể nào theo từng môn THPT.
-/// 3. Đã phát hiện những lỗi sai nào và đã tự sửa thành công bao nhiêu lỗi.
 class TopicMasteryRecord {
   const TopicMasteryRecord({
     required this.topicId,
@@ -329,7 +323,6 @@ class LearningProgressLedger {
   }
 }
 
-/// Lỗi sai đã phát hiện theo chuyên đề trong một môn học (`T149`).
 class SubjectErrorEntry {
   const SubjectErrorEntry({
     required this.topicId,
@@ -356,7 +349,6 @@ class SubjectErrorEntry {
   }
 }
 
-/// Ưu điểm đang vững theo chuyên đề trong một môn học (`T149`).
 class SubjectStrengthEntry {
   const SubjectStrengthEntry({
     required this.topicId,
@@ -383,7 +375,6 @@ class SubjectStrengthEntry {
   }
 }
 
-/// Tín hiệu chủ đề học sinh từng hỏi NPC tại Quán Cafe (`NPC Signal Loop`, `T149`).
 class NpcAskedTopicSignal {
   const NpcAskedTopicSignal({
     required this.topicId,
@@ -410,7 +401,6 @@ class NpcAskedTopicSignal {
   }
 }
 
-/// Hồ sơ tổng hợp Ưu điểm & Lỗi sai theo từng môn học (`T149`).
 class SubjectLearningProfile {
   const SubjectLearningProfile({
     required this.subjectCode,
@@ -482,7 +472,6 @@ class SubjectLearningProfile {
     );
   }
 
-  /// Tổng hợp trực tiếp từ `LearningProgressLedger` cục bộ (0ms, hỗ trợ cả offline/guest).
   factory SubjectLearningProfile.fromLedger({
     required LearningProgressLedger ledger,
     required String subjectCode,
@@ -575,7 +564,6 @@ class SubjectLearningProfile {
   }
 }
 
-/// Siêu dữ liệu **Bộ đề chuyển** QĐ 764 (`T149`).
 class TransitionExamMeta {
   const TransitionExamMeta({
     this.adaptiveMode = 'transition',
@@ -641,7 +629,6 @@ class TransitionExamMeta {
   }
 }
 
-/// Kiểm định chống khoanh lụi (`< 2500ms` MCQ chưa có giải thích) (`T149`).
 class AntiGuessingAudit {
   const AntiGuessingAudit({
     this.flaggedCount = 0,
@@ -677,7 +664,6 @@ class AntiGuessingAudit {
   }
 }
 
-/// Delta hiệu quả tiến bộ sau khi hoàn thành Bộ đề chuyển (`T149`).
 class EffectivenessDelta {
   const EffectivenessDelta({
     required this.subjectCode,

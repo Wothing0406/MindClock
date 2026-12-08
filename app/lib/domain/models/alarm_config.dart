@@ -57,27 +57,18 @@ enum AlarmSoundOption {
   }
 }
 
-/// Trạng thái đồng bộ cấu hình báo thức với hệ điều hành.
 enum AlarmSyncStatus {
-  /// Chưa nối tầng native OS: chỉ mới lưu cấu hình cục bộ trên máy.
   savedConfigOnly,
 
-  /// Đã nối OS và đang chờ hệ thống đặt lịch.
   pendingOsSync,
 
-  /// CHỈ dùng khi OS thật sự xác nhận đặt lịch thành công.
   scheduledReady,
 
-  /// Thiếu quyền OS (exact alarm / notification / full-screen intent).
   osPermissionMissing,
 
-  /// Lỗi khi gọi OS đặt lịch.
   osFailed,
 }
 
-/// Trạng thái đồng bộ cấu hình báo thức với backend `/v1/alarms` (`docs/07 §§2–3, 8`).
-///
-/// Tách biệt hoàn toàn khỏi [AlarmSyncStatus]: server lỗi không bao giờ hủy chuông local.
 enum AlarmServerSyncStatus {
   localOnly,
   syncing,
@@ -92,7 +83,6 @@ enum AlarmServerSyncStatus {
   }
 }
 
-/// Cấu hình một báo thức local do người dùng tự đặt và giữ nguyên cho tới khi người dùng sửa.
 class AlarmConfig {
   const AlarmConfig({
     required this.id,

@@ -15,10 +15,6 @@ import '../../../core/widgets/mindclock_pressable.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../view_models/guest_workspace_view_model.dart';
 
-/// Card `Lịch trình hằng tuần` tối giản (`T129`):
-/// - Dải chọn ngày `T2..CN`.
-/// - Không tính Streak (chỉ để xem hôm đó học gì / làm gì).
-/// - Thêm nhanh 1 dòng (`VD: 07:00 Toán, 19:30 Học thêm Lý`) + **`Up ảnh / Up file`** tự bóc lịch học cả tuần.
 class DayScheduleTimelineCard extends StatefulWidget {
   const DayScheduleTimelineCard({
     super.key,
@@ -39,7 +35,6 @@ class DayScheduleTimelineCard extends StatefulWidget {
   final MediaPickerGateway? mediaPickerGateway;
   final VoidCallback? onOpenFullTimetable;
 
-  /// Bộ bóc lịch thông minh từ văn bản / file `.txt` / `.csv` / `.json` (hỗ trợ cả online và offline).
   static List<({int weekday, int startMinutes, String subjectCode, String title})>
       parseScheduleText(String rawText, {required int defaultWeekday}) {
     final List<({int weekday, int startMinutes, String subjectCode, String title})>
@@ -48,7 +43,6 @@ class DayScheduleTimelineCard extends StatefulWidget {
     final String trimmed = rawText.trim();
     if (trimmed.isEmpty) return results;
 
-    // 1. Hỗ trợ JSON mảng slot nếu người dùng up file .json
     if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
       try {
         final dynamic decoded = jsonDecode(trimmed);
@@ -74,7 +68,6 @@ class DayScheduleTimelineCard extends StatefulWidget {
         }
         if (results.isNotEmpty) return results;
       } catch (_) {
-        // Tiếp tục parse theo dòng văn bản
       }
     }
 
@@ -96,7 +89,6 @@ class DayScheduleTimelineCard extends StatefulWidget {
         if (clean.isEmpty) continue;
       }
 
-      // Một dòng có thể chứa nhiều môn cách nhau bởi dấu phẩy: "T2: 07:00 Toán, 08:00 Lý, Anh"
       final List<String> chunks = clean.split(',');
       int slotIdx = 0;
       for (final String rawChunk in chunks) {
@@ -180,7 +172,6 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
     if (raw.isEmpty) return;
     _quickAddController.clear();
 
-    // Nếu người dùng gõ nhiều môn / có tiền tố T2..CN -> bóc tự động luôn
     if (raw.contains(',') ||
         RegExp(r'^(thứ|t[2-7]|cn)', caseSensitive: false).hasMatch(raw)) {
       final items = DayScheduleTimelineCard.parseScheduleText(
@@ -276,7 +267,6 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
         return;
       }
 
-      // Tệp ảnh / PDF -> gửi qua Gemini OCR trên máy chủ tự host
       final List<int> bytes = await file.readAsBytes();
       final String mimeType = lowerName.endsWith('.pdf')
           ? 'application/pdf'
@@ -518,7 +508,6 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
           ),
           SizedBox(height: mc.space12),
 
-          // Dải T2..CN gọn 1 hàng
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -564,7 +553,6 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
           ),
           SizedBox(height: mc.space12),
 
-          // Ô thêm nhanh 1 dòng (gõ Enter là xong, không mở form 6 trường)
           Row(
             children: <Widget>[
               Expanded(

@@ -14,7 +14,7 @@ import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
-import '../../community/views/commitment_group_sheet.dart';
+import '../../community/views/commitment_group_screen.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/views/study_community_sheet.dart';
 import '../view_models/guest_workspace_view_model.dart';
@@ -24,9 +24,6 @@ import 'diagnostic_practice_sheet.dart';
 
 enum _ProfileSubTab { all, badges, friends }
 
-/// Trang cá nhân học sinh thiết kế chuẩn mạng xã hội hiện đại (kiểu Facebook Profile):
-/// Ảnh bìa + Avatar tròn đè mép + Tên & Bio gọn + 2 nút hành động + Tab con + Xem nhanh thân thiện.
-/// Toàn bộ Cài đặt kỹ thuật & Hệ thống được tách riêng sang màn `Menu & Cài đặt` (`☰`).
 class MeGuestScreen extends StatefulWidget {
   const MeGuestScreen({
     super.key,
@@ -253,7 +250,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // 1. Thanh tiêu đề kiểu mạng xã hội + nút ☰ Menu & Cài đặt riêng
           Padding(
             padding: EdgeInsets.fromLTRB(
               mc.space16,
@@ -293,7 +289,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
             ),
           ),
 
-          // 2. Cover Photo + Avatar tròn đè mép chuẩn Facebook Profile
           Container(
             key: const ValueKey<String>('me-profile-summary-card'),
             color: mc.surface,
@@ -307,7 +302,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: <Widget>[
-                      // Ảnh bìa Quán Cafe Sáng ấm
                       Positioned(
                         top: 0,
                         left: 0,
@@ -348,7 +342,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                           ),
                         ),
                       ),
-                      // Avatar lớn + nút máy ảnh nhỏ góc dưới phải nằm trọn trong vùng hit-test
                       Positioned(
                         left: mc.space16,
                         bottom: 0,
@@ -404,7 +397,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                 ),
                 const SizedBox(height: 8),
 
-                // Tên, Bio học tập & 2 nút hành động ngang chuẩn FB
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: mc.space16),
                   child: Column(
@@ -473,7 +465,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                       ],
                       const SizedBox(height: 14),
 
-                      // 2 nút ngang kiểu [Thêm vào tin] [Chỉnh sửa trang cá nhân] (tự xếp dọc ở 320dp chữ 200%)
                       LayoutBuilder(
                         builder: (BuildContext ctx, BoxConstraints bc) {
                           final bool stackButtons = bc.maxWidth < 330 ||
@@ -518,7 +509,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Thanh Tab con kiểu FB: Tất cả | Huy hiệu | Bạn bè
                       Wrap(
                         spacing: mc.space8,
                         children: <Widget>[
@@ -554,7 +544,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
 
           SizedBox(height: mc.space12),
 
-          // 3. Nội dung theo Tab con gọn đẹp, không từ ngữ kỹ thuật
           if (_subTab != _ProfileSubTab.friends) ...<Widget>[
             Padding(
               padding: EdgeInsets.symmetric(horizontal: mc.space16),
@@ -622,7 +611,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                           'Ví Quán Cafe: ${viewModel.cafeEconomy.cafeCoins} Xu',
                     ),
                     const SizedBox(height: 8),
-                    // Danh hiệu đang đeo
                     Container(
                       padding: EdgeInsets.all(mc.space12),
                       decoration: BoxDecoration(
@@ -668,7 +656,6 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                       ),
                     ),
                     SizedBox(height: mc.space12),
-                    // 3 ô Dấu ấn ngắn gọn
                     LayoutBuilder(
                       builder:
                           (BuildContext context, BoxConstraints constraints) {
@@ -890,10 +877,14 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                           icon: MindClockIconKind.shield,
                           variant: MindClockButtonVariant.secondary,
                           expand: false,
-                          onPressed: () => showCommitmentGroupSheet(
-                            context: context,
-                            repository: widget.communityRepository ??
-                                DebugFixtureCommunityRepository(),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => CommitmentGroupScreen(
+                                repository: widget.communityRepository ??
+                                    DebugFixtureCommunityRepository(),
+                                workspaceViewModel: widget.viewModel,
+                              ),
+                            ),
                           ),
                         ),
                         MindClockButton(

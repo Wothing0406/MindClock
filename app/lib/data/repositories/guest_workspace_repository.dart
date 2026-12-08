@@ -5,7 +5,6 @@ import '../../domain/models/study_profile.dart';
 import '../../domain/models/timetable.dart';
 import '../services/local_key_value_store.dart';
 
-/// Hồ sơ & TKB lưu riêng theo từng `ownerScopeKey` (tách biệt tài khoản A/B theo ON-06).
 class ScopedAccountWorkspaceData {
   const ScopedAccountWorkspaceData({
     required this.profile,
@@ -38,7 +37,6 @@ class GuestWorkspaceRepository {
         return GuestWorkspace.fromJson(decoded);
       }
     } catch (_) {
-      // Nếu dữ liệu cũ hỏng định dạng, trả trạng thái khởi tạo an toàn thay vì crash.
     }
     return GuestWorkspace.initial();
   }
@@ -73,7 +71,6 @@ class GuestWorkspaceRepository {
         );
       }
     } catch (_) {
-      // Bỏ qua dữ liệu hỏng và trả null để dùng khởi tạo an toàn.
     }
     return null;
   }

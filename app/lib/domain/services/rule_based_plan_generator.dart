@@ -2,13 +2,6 @@ import '../models/daily_study_plan.dart';
 import '../models/study_profile.dart';
 import '../models/subject_catalog.dart';
 
-/// Máy lập kế hoạch nháp rule-based (`docs/01-product/07`, `docs/02-engineering/10`).
-///
-/// Bất biến:
-/// - Tối đa 3 việc mỗi ngày, mỗi việc 10–25 phút.
-/// - Không tự đặt báo thức, không tự bật thông báo.
-/// - Môn chưa có ngân hàng câu hỏi duyệt ghi rõ `hasApprovedQuestions = false`.
-/// - Luôn hoạt động khi offline hoặc khi AI lỗi/không có quota.
 class RuleBasedPlanGenerator {
   const RuleBasedPlanGenerator._();
 
@@ -53,7 +46,6 @@ class RuleBasedPlanGenerator {
       for (final PrioritySubject p in prioritySubjects) p.subjectCode: p.level,
     };
 
-    // Sắp xếp ưu tiên xác định: Đang ôn thi > Mới bắt đầu > ưu tiên cao > có câu duyệt > thứ tự chọn
     final List<String> rankedCodes = List<String>.from(selectedSubjectCodes);
     rankedCodes.sort((String a, String b) {
       final int scoreB = _rankScore(b, selfAssessments[b], priorityMap[b]);

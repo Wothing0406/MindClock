@@ -13,7 +13,6 @@ class XpHistoryEntry {
         id: json['id'] as String,
         delta: (json['delta'] as num).toInt(),
         reason: json['reason'] as String,
-        // SQLite test responses can omit offset; server timestamps are always UTC.
         createdAt: DateTime.parse((json['createdAt'] as String)
                     .contains(RegExp(r'Z|[+-]\d\d:\d\d$'))
                 ? json['createdAt'] as String

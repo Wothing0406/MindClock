@@ -15,7 +15,6 @@ import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspac
 import 'package:mindclock_app/ui/features/guest_shell/views/alarm_config_screen.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/me_guest_screen.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/mindclock_shell_screen.dart';
-import 'package:mindclock_app/ui/features/guest_shell/widgets/circular_sleep_clock_picker.dart';
 import 'package:mindclock_app/ui/features/personal_flow/view_models/personal_flow_view_model.dart';
 
 class _TrackingPersonalRepository extends DebugFixturePersonalFlowRepository {
@@ -130,8 +129,6 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // T129: Gọn sạch màn hình đặt báo thức (bỏ vòng ngủ rườm rà), mặc định thêm Báo thức phụ khi đã có Báo thức Sáng Chính
-        expect(find.byType(CircularSleepClockPicker), findsNothing);
         expect(
           find.byKey(const ValueKey<String>('alarm-mode-normal')),
           findsOneWidget,

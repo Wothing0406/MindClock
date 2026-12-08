@@ -7,7 +7,6 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../view_models/guest_workspace_view_model.dart';
 
-/// Màn hình `S01` Chào mừng MindClock.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({
     super.key,

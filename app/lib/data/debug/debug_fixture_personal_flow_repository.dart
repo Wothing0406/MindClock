@@ -5,10 +5,6 @@ import '../../domain/models/timetable.dart';
 import '../../domain/services/answer_normalizer.dart';
 import '../../domain/services/personal_flow_repository.dart';
 
-/// Fixture debug tách riêng cho demo/test UI khi chưa bật backend thật `T016`.
-///
-/// Tuân thủ `docs/18 §4`: luôn trả `isDebugFixture = true` và không đánh dấu
-/// `isServerAuthoritative = true` để UI không giả lập đây là AI/XP thật.
 class DebugFixturePersonalFlowRepository implements PersonalFlowRepository {
   DebugFixturePersonalFlowRepository();
 

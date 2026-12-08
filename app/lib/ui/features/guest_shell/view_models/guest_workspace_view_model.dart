@@ -121,7 +121,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     );
   }
 
-  /// Mỗi ngày chỉ tính tối đa 1 báo thức hoàn thành (kể cả khi đặt nhiều chuông).
   int get completedAlarmCountToday => hasCompletedAlarmToday ? 1 : 0;
   WakeSuggestionInput get wakePreferences => _workspace.wakePreferences;
   AlarmServiceCapabilities? get capabilities => _capabilities;
@@ -155,8 +154,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     await _pendingServerSync;
   }
 
-  /// Cập nhật ngữ cảnh tài khoản cho đồng bộ server, cô lập hồ sơ/TKB theo tài khoản (ON-06)
-  /// mà KHÔNG xóa báo thức local trên máy.
   Future<void> setAccountContext({
     required String ownerScopeKey,
     required bool isAuthenticated,
@@ -216,8 +213,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
         );
         workspaceDirty = true;
       } else if (previousScope != 'guest') {
-        // Đổi từ tài khoản A sang tài khoản B hoặc đăng xuất về khách:
-        // cô lập hoàn toàn hồ sơ/TKB của A nhưng giữ nguyên báo thức local trên máy.
         _workspace = _workspace.copyWith(
           alarms: nextAlarms,
           profile: const StudyProfile(),
@@ -269,7 +264,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     }
   }
 
-  /// Đồng bộ lại năng lực bridge, quyền OS và trạng thái chuông vừa mở từ màn khóa.
   Future<void> refreshOsStatus() async {
     _capabilities = await _alarmScheduler.checkCapabilities();
     _permissionSnapshot = await _alarmScheduler.getPermissionStatus();
@@ -345,10 +339,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     }
   }
 
-  /// Trạng thái hiển thị chuẩn cho mỗi báo thức.
-  ///
-  /// CHỈ báo `Đã sẵn sàng` khi bridge nối thành công, tất cả quyền OS đã cấp,
-  /// và Android OS xác nhận đặt lịch thành công (`scheduledReady`).
   String statusLabelForAlarm(AlarmConfig alarm) {
     if (!isOsBridgeConnected) {
       return AppStrings.alarmSavedConfigOnly;
@@ -425,8 +415,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     return _alarmScheduler.openPermissionSettings(action);
   }
 
-  /// Dừng âm và rung NGAY TRÊN MÁY; ghi nhận sự kiện server thực hiện sau và
-  /// tuyệt đối không đặt lịch lại hay phát lại chuông.
   Future<AlarmScheduleResult> triggerEmergencyStop({
     String? alarmId,
     String? activeSessionId,
@@ -496,7 +484,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
       _serverSyncMessageVi = 'Đã ghi nhận tắt chuông báo thức.';
       notifyListeners();
     } catch (_) {
-      // Lỗi mạng/token/server không ảnh hưởng đến việc chuông đã tắt an toàn trên máy.
       _serverSyncMessageVi =
           'Chuông đã tắt trên máy; sự kiện sẽ đồng bộ lại sau khi đăng nhập và có mạng.';
       notifyListeners();
@@ -536,7 +523,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     } else {
       list.add(nextRecord);
     }
-    // Giữ tối đa 30 bản ghi gần nhất để tránh phình bộ nhớ cục bộ
     if (list.length > 30) {
       list.sort(
         (AlarmOccurrenceRecord a, AlarmOccurrenceRecord b) =>
@@ -580,7 +566,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     );
   }
 
-  /// Hết giờ `02:00` mà chưa giải xong câu hỏi báo thức chính -> bật chuông nổ lại ngay lập tức (`T130`).
   Future<void> retriggerChallengeAlarmOnTimeout(String alarmId) async {
     final AlarmOccurrenceRecord? occ = occurrenceForToday(alarmId);
     final AlarmConfig cfg = alarmById(alarmId) ??
@@ -835,7 +820,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     await _commitTimetable(nextTimetable);
   }
 
-  /// Lưu thời khóa biểu mới nhưng TUYỆT ĐỐI không tự thay đổi giờ báo thức đã chọn.
   Future<void> _commitTimetable(WeeklyTimetable nextTimetable) async {
     _workspace = _workspace.copyWith(timetable: nextTimetable);
     if (_workspace.alarms.isNotEmpty) {
@@ -865,7 +849,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     AlarmConfig draft, {
     WakeSuggestionInput? usedWakePreferences,
   }) async {
-    // 1. Lưu và lập lịch local TRƯỚC, tuyệt đối không chờ backend.
     final AlarmScheduleResult result =
         await _alarmScheduler.scheduleAlarm(draft);
     _permissionSnapshot = result.permissionSnapshot;
@@ -1003,7 +986,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     try {
       await gateway.deleteRemoteAlarm(serverAlarmId: serverAlarmId);
     } catch (_) {
-      // Lỗi xóa trên server không khôi phục chuông đã tắt/xóa cục bộ.
     }
   }
 
@@ -1033,7 +1015,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
           idempotencyKey: event.idempotencyKey,
         );
       } catch (_) {
-        // Dừng flush khi server chưa sẵn sàng, giữ nguyên hàng đợi.
         break;
       }
     }
@@ -1062,7 +1043,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
           _workspace.alarms.indexWhere((AlarmConfig a) => a.id == alarmId);
       if (currentIdx < 0) return;
       final List<AlarmConfig> next = List<AlarmConfig>.from(_workspace.alarms);
-      // Tuyệt đối giữ nguyên local syncStatus (OS) khi cập nhật server metadata.
       next[currentIdx] = next[currentIdx].copyWith(
         serverSyncStatus: AlarmServerSyncStatus.synced,
         serverAlarmId: remote.serverAlarmId,
@@ -1111,7 +1091,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     await refreshOsStatus();
   }
 
-  /// Xóa dữ liệu hồ sơ/TKB của tài khoản vừa xóa (`ON-06`), nhưng vẫn giữ nguyên báo thức local trên máy.
   Future<void> clearDeletedAccountWorkspace(String deletedScopeKey) async {
     await _repository.clearScopedAccountData(deletedScopeKey);
     _ownerScopeKey = 'guest';
@@ -1308,7 +1287,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Thưởng Xu & Sao vào Ví chung cho hành vi **Dậy đúng giờ** (`+20 Xu`, thêm `+10 Xu` nếu vượt thử thách = `+30 Xu`; `+5 Sao` ở mốc Chuỗi chia hết cho 7).
   Future<int> awardWakeOnTimeIfEligible({
     bool isChallenge = false,
     int currentStreak = 1,
@@ -1350,8 +1328,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     return reward;
   }
 
-  /// Mua trước **1 Vé Phá Chuông** (`100 Xu`, tối đa giữ `1/1` vé trong túi để chống tích trữ ngủ nướng — `T130`).
-  /// Trả về `null` nếu thành công, hoặc thông báo lỗi tiếng Việt rõ ràng.
   Future<String?> buyBreakTicketWithCoins() async {
     final DateTime now = _nowProvider();
     final CafeEconomyState current =
@@ -1381,7 +1357,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     return null;
   }
 
-  /// Mua **1 Thẻ Bảo Lưu Chuỗi (Khiên Chuỗi)** bằng `45 Xu` (`T147`).
   Future<String?> buyStreakShieldWithCoins() async {
     final DateTime now = _nowProvider();
     final CafeEconomyState current =
@@ -1409,7 +1384,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     return null;
   }
 
-  /// Mua (nếu chưa sở hữu) hoặc Bật/Tắt trang bị vật phẩm Decor Phòng Solo (`T147`).
   Future<String?> buyOrToggleDecorWithCoins({
     required String decorId,
     required String itemNameVi,
@@ -1458,8 +1432,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     return null;
   }
 
-  /// Tiêu **1 Vé Phá Chuông** (hoặc trừ trực tiếp **100 Xu** tích lũy từ hôm trước) để tắt Báo thức Sáng Chính
-  /// mà không giải câu hỏi (`0 Chuỗi · 0 EXP` hôm nay — `T130`).
   Future<bool> consumeBreakTicketOrCoinsForAlarm({
     required String alarmId,
     String? sessionId,
@@ -1507,7 +1479,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     return true;
   }
 
-  /// Đồng bộ Ví chung từ `/v1/wallet` khi đăng nhập tài khoản thật (`T130`).
   Future<void> applyRemoteWalletSnapshot(Map<String, dynamic> wire) async {
     final DateTime now = _nowProvider();
     final CafeEconomyState current =
@@ -1526,7 +1497,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     );
   }
 
-  /// Thưởng Xu Cafe khi **Chăm vào phòng học** (`+8 Xu/phiên`, tối đa 4 lần/ngày).
   Future<int> recordStudyRoomCheckin({
     required String sessionId,
     int durationMinutes = 25,
@@ -1564,29 +1534,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     }
     await _saveCafeEconomy(updated);
     return reward;
-  }
-
-  Future<void> setPactEnabled({
-    required CafePactMode mode,
-    required bool enabled,
-  }) async {
-    final CafeEconomyState current =
-        _workspace.cafeEconomy.normalizedForDate(_nowProvider());
-    final CafeEconomyState updated = switch (mode) {
-      CafePactMode.deep60 => current.copyWith(deep60PactEnabled: enabled),
-      CafePactMode.intervalBreak5m =>
-        current.copyWith(interval5mPactEnabled: enabled),
-      CafePactMode.milkTeaGroupFund =>
-        current.copyWith(milkTeaGroupPactEnabled: enabled),
-    };
-    await _saveCafeEconomy(updated);
-  }
-
-  Future<void> setCharacterEmotion(CafeCharacterEmotion emotion) async {
-    final CafeEconomyState current =
-        _workspace.cafeEconomy.normalizedForDate(_nowProvider());
-    if (current.currentEmotion == emotion) return;
-    await _saveCafeEconomy(current.copyWith(currentEmotion: emotion));
   }
 
   Future<bool> spendCafeCoins({
@@ -1687,8 +1634,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     return reward;
   }
 
-  /// Ghi nhận 1 lần làm câu hỏi rèn luyện có chẩn đoán lỗi sai (`T133`).
-  /// Nếu sửa thành công 1 lỗi từng sai trước đó -> thưởng ngay `+5 Xu` khích lệ học tập.
   Future<int> recordLearningQuestionOutcome({
     required String questionId,
     required String subjectCode,
@@ -1752,7 +1697,6 @@ class GuestWorkspaceViewModel extends ChangeNotifier {
     return bonusCoins;
   }
 
-  /// Ghi nhận số phút tập trung thực tế trên Đồng hồ MindClock (`T133`).
   Future<void> addMindClockFocusMinutes(int minutes) async {
     if (minutes <= 0) return;
     final DateTime now = _nowProvider();

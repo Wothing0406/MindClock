@@ -12,13 +12,6 @@ import '../../../../domain/services/study_ai_gateway.dart';
 import '../../../../domain/services/study_focus_bridge.dart';
 import '../../../../domain/services/study_reply_voice_source.dart';
 
-/// ViewModel điều phối Không gian học local & đồng bộ AI qua backend (`docs/45 §§1–6`).
-///
-/// - Mọi số giây còn lại và tập trung được tính từ mốc thời gian thiết bị (`DateTime`),
-///   tuyệt đối không cộng thời gian ảo khi kill app hay suy ra xao nhãng khi rời app.
-/// - Tách biệt theo `ownerScopeKey` (`guest` hoặc `user:<uid>`) để không lộ phiên
-///   khi đăng xuất/đổi tài khoản, đồng thời không chạm vào báo thức local.
-/// - Mọi lỗi mạng/timeout/429/401 của API không bao giờ chặn timer hoặc giữ kẹt màn học.
 class StudyFocusViewModel extends ChangeNotifier {
   bool get hasCloudVoice => _aiGateway is StudyReplyVoiceSource;
 
@@ -67,7 +60,6 @@ class StudyFocusViewModel extends ChangeNotifier {
   bool _isBackgrounded = false;
   bool _hasPlayedEndCueForSession = false;
 
-  // Cấu hình draft cho phiên kế tiếp
   String _draftTaskTitle = '';
   String? _draftSubjectCode;
   int _draftDurationMinutes = 25;
@@ -87,7 +79,6 @@ class StudyFocusViewModel extends ChangeNotifier {
   String? _statusBannerVi;
   Timer? _ticker;
 
-  // Trạng thái AI Socratic & đồng bộ `/v1/study/*`
   List<StudyHelpTurn> _aiTurns = const <StudyHelpTurn>[];
   StudyAiRequestStatus _aiStatus = StudyAiRequestStatus.idle;
   String? _aiErrorVi;
@@ -97,7 +88,6 @@ class StudyFocusViewModel extends ChangeNotifier {
   Future<void>? _pendingRemoteCreate;
   Future<void>? _pendingRemoteFinish;
 
-  // Trạng thái câu hỏi cá nhân hóa & Gemini Live opt-in
   PersonalizedPracticeQuestion? _personalizedQuestion;
   StudyAiRequestStatus _personalizedStatus = StudyAiRequestStatus.idle;
   String? _personalizedErrorVi;
@@ -225,7 +215,6 @@ class StudyFocusViewModel extends ChangeNotifier {
     if (changed) {
       notifyListeners();
     }
-    // Không tự gửi câu hỏi/bản nháp AI khi chỉ đổi kết nối/trạng thái đăng nhập.
   }
 
   Future<void> setOwnerScope(String nextOwnerScopeKey) async {
@@ -273,9 +262,6 @@ class StudyFocusViewModel extends ChangeNotifier {
       return;
     }
 
-    // Khôi phục sau khi app bị kill/reboot (`docs/45 §2`, `F02`):
-    // mọi phiên `running` hoặc `paused` khi mở lại lạnh chuyển về `interrupted`
-    // tại mốc sống cuối cùng để không cộng thời gian ảo trong lúc app đã đóng.
     if (stored.status == StudyFocusStatus.running ||
         stored.status == StudyFocusStatus.paused) {
       final int nowMs = _nowProvider().millisecondsSinceEpoch;
@@ -462,7 +448,6 @@ class StudyFocusViewModel extends ChangeNotifier {
     );
     _activeSnapshot = snapshot;
 
-    // Timer & dữ liệu phiên luôn lưu local trước, không chờ backend.
     await _repository.saveSnapshot(_activeSnapshot!);
     _startTickerIfRunning();
     notifyListeners();
@@ -535,10 +520,6 @@ class StudyFocusViewModel extends ChangeNotifier {
     }
   }
 
-  /// Hỏi trợ lý học tập Socratic qua backend `POST /v1/study/help` (`docs/45 §5`).
-  ///
-  /// Trả `true` chỉ khi thành công để UI xóa ô nhập; khi lỗi trả `false` và GIỮ NGUYÊN
-  /// câu hỏi người dùng vừa gõ (`_pendingHelpQuestion`) cùng `Idempotency-Key` để bấm Thử lại.
   Future<bool> requestAiHelp({
     required String questionText,
     String? gradeLevel,
@@ -684,7 +665,6 @@ class StudyFocusViewModel extends ChangeNotifier {
     return '${error.messageVi} (${StudyHelpResponse.offlineFallbackMessageVi})';
   }
 
-  /// Sinh 1 câu hỏi ôn tập cá nhân hóa (`POST /v1/questions/personalized`, 0 XP).
   Future<PersonalizedPracticeQuestion?> generatePersonalizedQuestion({
     required String subjectCode,
     String? gradeLevel,
@@ -752,7 +732,6 @@ class StudyFocusViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Xin ephemeral token Gemini Live (`POST /v1/study/live-token`) khi đã đồng ý rõ ràng.
   Future<GeminiLiveSessionToken?> requestGeminiLiveToken({
     required String subjectCode,
     String? gradeLevel,
@@ -838,7 +817,6 @@ class StudyFocusViewModel extends ChangeNotifier {
         selectedSubjects: selectedSubjects,
       );
     } catch (_) {
-      // Đồng bộ hồ sơ là best-effort; lỗi mạng không chặn thao tác local.
     }
   }
 
@@ -890,7 +868,6 @@ class StudyFocusViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Được gọi khi `MindClockShellScreen` nhận `AppLifecycleState.paused`/`hidden`.
   Future<void> onAppBackgrounded() async {
     if (_isBackgrounded) return;
     _isBackgrounded = true;
@@ -911,7 +888,6 @@ class StudyFocusViewModel extends ChangeNotifier {
     await _repository.saveSnapshot(_activeSnapshot!);
   }
 
-  /// Được gọi khi `MindClockShellScreen` nhận `AppLifecycleState.resumed`.
   Future<void> onAppResumed() async {
     _isBackgrounded = false;
     await _bridge.cancelStudyReminder();
@@ -984,7 +960,6 @@ class StudyFocusViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Được gọi khi hết giờ ở màn kết thúc nhưng người dùng chọn `Cần thêm thời gian`.
   Future<void> addExtraMinutes(int extraMinutes) async {
     final StudyFocusSessionSnapshot? current = _activeSnapshot;
     if (current == null || extraMinutes <= 0) return;
@@ -994,7 +969,6 @@ class StudyFocusViewModel extends ChangeNotifier {
       current.durationMinutes + extraMinutes,
     );
 
-    // Nếu trước đó đã ở trạng thái `completed`, chuyển về `running` để tiếp tục.
     final int closedDoneDeltaMs =
         current.status == StudyFocusStatus.completed &&
                 current.endedAtEpochMs != null
@@ -1085,9 +1059,6 @@ class StudyFocusViewModel extends ChangeNotifier {
   }
 
   /// Lưu bản ghi phiên đã kết thúc với tính chất idempotent theo `sessionId` (`F07`).
-  ///
-  /// Luôn hoàn tất lưu cục bộ và xóa phiên đang mở TRƯỚC khi gọi `/v1/study/sessions/{id}/finish`
-  /// để API lỗi/timeout tuyệt đối không giữ kẹt người dùng ở màn học.
   Future<StudyFocusRecord?> saveFinishedSession({
     String? notesDone,
     String? notesStuck,
@@ -1266,7 +1237,6 @@ class StudyFocusViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Kiểm tra mốc hết giờ mỗi tick hoặc khi resume để chuyển sang `completed`.
   void checkClockTick() {
     final StudyFocusSessionSnapshot? current = _activeSnapshot;
     if (current == null || current.status != StudyFocusStatus.running) return;

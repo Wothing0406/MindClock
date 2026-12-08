@@ -18,7 +18,6 @@ import '../../../core/widgets/mindclock_pressable.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../../guest_shell/views/diagnostic_practice_sheet.dart';
 
-/// Màn hình Nhóm cam kết chuyên biệt (phong cách bình minh trên trang vở + Hero thẻ tối).
 class CommitmentGroupScreen extends StatefulWidget {
   const CommitmentGroupScreen({
     super.key,
@@ -1080,15 +1079,17 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        'Tiến độ hôm nay: $doneCount/$totalMembers thành viên',
-                        style: mc.bodyStrongStyle.copyWith(
-                          fontSize: 14.5,
-                          color: qualifiesGroupStreak ? mc.primary : mc.ink,
-                        ),
+                    Text(
+                      'Tiến độ hôm nay: $doneCount/$totalMembers thành viên',
+                      style: mc.bodyStrongStyle.copyWith(
+                        fontSize: 14.5,
+                        color: qualifiesGroupStreak ? mc.primary : mc.ink,
                       ),
                     ),
                     Text(
@@ -1108,20 +1109,21 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
                 for (final CommitmentGroupMemberItem m in group.members)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 2,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            m.alias,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: mc.bodyStrongStyle.copyWith(
-                              fontSize: 13.5,
-                              color: m.isSelf ? mc.primary : mc.ink,
-                            ),
+                        Text(
+                          m.alias,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: mc.bodyStrongStyle.copyWith(
+                            fontSize: 13.5,
+                            color: m.isSelf ? mc.primary : mc.ink,
                           ),
                         ),
-                        const SizedBox(width: 8),
                         Text(
                           m.role == 'owner' ? 'Trưởng nhóm' : 'Thành viên',
                           style: mc.captionStyle.copyWith(

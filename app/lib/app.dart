@@ -3,22 +3,17 @@ import 'package:flutter/material.dart';
 
 import 'data/debug/debug_fixture_alarm_sync_gateway.dart';
 import 'data/debug/debug_fixture_auth_gateway.dart';
-import 'data/debug/debug_fixture_cafe_npc_gateway.dart';
 import 'data/debug/debug_fixture_community_repository.dart';
 import 'data/debug/debug_fixture_personal_flow_repository.dart';
-import 'data/debug/debug_fixture_pvp_gateway.dart';
 import 'data/debug/debug_fixture_study_ai_gateway.dart';
 import 'data/repositories/guest_workspace_repository.dart';
 import 'data/repositories/local_study_focus_repository.dart';
 import 'data/repositories/remote_alarm_sync_gateway.dart';
-import 'data/repositories/remote_cafe_npc_gateway.dart';
 import 'data/repositories/remote_community_repository.dart';
 import 'data/repositories/remote_personal_flow_repository.dart';
-import 'data/repositories/remote_pvp_gateway.dart';
 import 'data/repositories/remote_study_ai_gateway.dart';
 import 'data/services/firebase_auth_gateway.dart';
 import 'data/services/local_key_value_store.dart';
-import 'data/services/method_channel_camera_gateway.dart';
 import 'data/services/method_channel_media_picker_gateway.dart';
 import 'data/services/method_channel_schedule_widget_bridge.dart';
 import 'data/services/method_channel_study_focus_bridge.dart';
@@ -28,17 +23,14 @@ import 'data/services/personal_api_client.dart';
 import 'domain/services/alarm_scheduler_service.dart';
 import 'domain/services/alarm_sync_gateway.dart';
 import 'domain/services/auth_session_gateway.dart';
-import 'domain/services/cafe_npc_gateway.dart';
 import 'domain/services/camera_capture_gateway.dart';
 import 'domain/services/community_repository.dart';
 import 'domain/services/media_picker_gateway.dart';
 import 'domain/services/personal_flow_repository.dart';
-import 'domain/services/pvp_gateway.dart';
 import 'domain/services/schedule_widget_bridge.dart';
 import 'domain/services/study_ai_gateway.dart';
 import 'domain/services/study_focus_bridge.dart';
 import 'ui/core/theme/mindclock_theme.dart';
-import 'ui/features/arena/view_models/solo_arena_view_model.dart';
 import 'ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'ui/features/personal_flow/view_models/personal_flow_view_model.dart';
@@ -64,15 +56,12 @@ class MindClockApp extends StatefulWidget {
     this.authGateway,
     this.personalRepository,
     this.communityRepository,
-    this.pvpGateway,
     this.cameraGateway,
     this.mediaPickerGateway,
     this.draftStore,
     this.studyFocusBridge,
     this.scheduleWidgetBridge,
     this.studyAiGateway,
-    this.cafeNpcGateway,
-    this.arenaViewModel,
     this.studyNowProvider,
     this.enableStudyTicker = true,
   });
@@ -84,15 +73,12 @@ class MindClockApp extends StatefulWidget {
   final AuthSessionGateway? authGateway;
   final PersonalFlowRepository? personalRepository;
   final CommunityRepository? communityRepository;
-  final PvpGateway? pvpGateway;
   final CameraCaptureGateway? cameraGateway;
   final MediaPickerGateway? mediaPickerGateway;
   final OfflineTextDraftStore? draftStore;
   final StudyFocusBridge? studyFocusBridge;
   final ScheduleWidgetBridge? scheduleWidgetBridge;
   final StudyAiGateway? studyAiGateway;
-  final CafeNpcGateway? cafeNpcGateway;
-  final SoloArenaViewModel? arenaViewModel;
   final DateTime Function()? studyNowProvider;
   final bool enableStudyTicker;
 
@@ -104,10 +90,7 @@ class _MindClockAppState extends State<MindClockApp> {
   late final GuestWorkspaceViewModel _viewModel;
   late final PersonalFlowViewModel _personalViewModel;
   late final StudyFocusViewModel _studyFocusViewModel;
-  late final SoloArenaViewModel _arenaViewModel;
   late final CommunityRepository _communityRepository;
-  late final PvpGateway _pvpGateway;
-  late final CafeNpcGateway _cafeNpcGateway;
   late final MediaPickerGateway _mediaPickerGateway;
 
   @override
@@ -144,10 +127,6 @@ class _MindClockAppState extends State<MindClockApp> {
             );
     _communityRepository = widget.communityRepository ??
         createDefaultCommunityRepository(apiClient: sharedApiClient);
-    _pvpGateway = widget.pvpGateway ??
-        createDefaultPvpGateway(apiClient: sharedApiClient);
-    _cafeNpcGateway = widget.cafeNpcGateway ??
-        createDefaultCafeNpcGateway(apiClient: sharedApiClient);
     final CameraCaptureGateway cameraGateway =
         widget.cameraGateway ?? const MethodChannelCameraCaptureGateway();
     final OfflineTextDraftStore draftStore =
@@ -168,8 +147,6 @@ class _MindClockAppState extends State<MindClockApp> {
       enablePeriodicTicker: widget.enableStudyTicker,
       onStudyXpSynced: () => _personalViewModel.refreshProgressAndHistory(),
     );
-    _arenaViewModel = widget.arenaViewModel ??
-        SoloArenaViewModel(enableRoundTimer: widget.enableStudyTicker);
     _initializeAll();
   }
 
@@ -199,9 +176,6 @@ class _MindClockAppState extends State<MindClockApp> {
     _viewModel.dispose();
     _personalViewModel.dispose();
     _studyFocusViewModel.dispose();
-    if (widget.arenaViewModel == null) {
-      _arenaViewModel.dispose();
-    }
     super.dispose();
   }
 
@@ -221,10 +195,7 @@ class _MindClockAppState extends State<MindClockApp> {
             viewModel: _viewModel,
             personalViewModel: _personalViewModel,
             studyViewModel: _studyFocusViewModel,
-            arenaViewModel: _arenaViewModel,
             communityRepository: _communityRepository,
-            pvpGateway: _pvpGateway,
-            cafeNpcGateway: _cafeNpcGateway,
             mediaPickerGateway: _mediaPickerGateway,
           ),
         );
@@ -355,22 +326,4 @@ CommunityRepository createDefaultCommunityRepository({
     return DebugFixtureCommunityRepository();
   }
   return RemoteCommunityRepository(apiClient: apiClient);
-}
-
-PvpGateway createDefaultPvpGateway({
-  required PersonalApiClient apiClient,
-}) {
-  if (kDebugMode && _envUseDebugFixture) {
-    return DebugFixturePvpGateway();
-  }
-  return RemotePvpGateway(apiClient: apiClient);
-}
-
-CafeNpcGateway createDefaultCafeNpcGateway({
-  required PersonalApiClient apiClient,
-}) {
-  if (kDebugMode && _envUseDebugFixture) {
-    return const DebugFixtureCafeNpcGateway();
-  }
-  return RemoteCafeNpcGateway(apiClient: apiClient);
 }

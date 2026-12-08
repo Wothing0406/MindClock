@@ -17,7 +17,6 @@ import '../../../core/widgets/mindclock_pressable.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../view_models/guest_workspace_view_model.dart';
 
-/// Màn hình `S05` Thời khóa biểu 7 ngày (ngày nghỉ, thêm/sửa/xóa tiết) & sửa hồ sơ.
 class TimetableProfileScreen extends StatefulWidget {
   const TimetableProfileScreen({
     super.key,

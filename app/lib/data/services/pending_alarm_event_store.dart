@@ -3,7 +3,6 @@ import 'dart:convert';
 import '../../domain/services/alarm_sync_gateway.dart';
 import 'local_key_value_store.dart';
 
-/// Lưu hàng đợi sự kiện `dismiss` / `emergency_stop` theo `ownerScopeKey` (tối đa 7 ngày, `docs/07 §8`).
 class PendingAlarmEventStore {
   PendingAlarmEventStore({
     required LocalKeyValueStore store,

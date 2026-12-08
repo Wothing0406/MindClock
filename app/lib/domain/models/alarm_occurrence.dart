@@ -1,7 +1,3 @@
-/// Máy trạng thái duy nhất cho từng lần chuông báo thức gắn với `alarmId + occurrenceDate` (`T092`).
-///
-/// Chuỗi chuyển trạng thái chuẩn:
-/// `scheduled → ringing → question_open → submitted → completed | skipped | dismissed`
 enum AlarmOccurrenceState {
   scheduled('scheduled'),
   ringing('ringing'),
@@ -56,7 +52,6 @@ class AlarmOccurrenceRecord {
 
   bool get isWaitingQuestion => state.isWaitingQuestion;
 
-  /// Nhãn trạng thái hiển thị rõ trên Dashboard Hôm nay.
   String get dashboardStatusLabelVi {
     if (hasSyncError && !state.isTerminal) {
       return 'Lỗi đồng bộ';

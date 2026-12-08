@@ -1,6 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Giao diện lưu khóa-giá trị cục bộ để tách biệt tầng lưu trữ khi test hoặc đổi engine.
 abstract interface class LocalKeyValueStore {
   Future<String?> readString(String key);
 
@@ -38,7 +37,6 @@ class SharedPreferencesKeyValueStore implements LocalKeyValueStore {
   }
 }
 
-/// Bộ nhớ giả lập trong RAM dùng cho kiểm thử mô phỏng đóng/mở lại app.
 class InMemoryKeyValueStore implements LocalKeyValueStore {
   InMemoryKeyValueStore([Map<String, String>? initial])
       : _data = Map<String, String>.from(initial ?? <String, String>{});

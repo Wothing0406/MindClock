@@ -1,7 +1,3 @@
-/// Bộ kiểm tra email thật phía client khớp chuẩn backend MindClock.
-///
-/// Chặn lỗi cú pháp, lỗi gõ nhầm phổ biến (@gmail.con, @gmai.com...) và các
-/// tên miền email rác dùng một lần (mailinator, tempmail, 10minutemail, yopmail...).
 class RealEmailValidator {
   RealEmailValidator._();
 
@@ -75,7 +71,6 @@ class RealEmailValidator {
     'icloud.con': 'icloud.com',
   };
 
-  /// Trả `null` nếu hợp lệ, hoặc thông báo lỗi tiếng Việt ngắn gọn.
   static String? validate(String rawEmail) {
     final String email = rawEmail.trim().toLowerCase();
     if (email.isEmpty || email.contains('..') || !_emailRegex.hasMatch(email)) {

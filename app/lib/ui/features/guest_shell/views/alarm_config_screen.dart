@@ -15,7 +15,6 @@ import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../view_models/guest_workspace_view_model.dart';
 
-/// Màn hình thiết lập nhanh Báo thức Sáng Chính (Giữ Chuỗi · +EXP · +Xu) hoặc Báo thức Phụ (`T129`).
 class AlarmConfigScreen extends StatefulWidget {
   const AlarmConfigScreen({
     super.key,
@@ -199,7 +198,6 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
     final List<int> sortedWeekdays = _repeatWeekdays.toList()..sort();
     final bool isPrimaryChallenge = _mode == AlarmMode.challenge;
 
-    // Đảm bảo chỉ có đúng 1 Báo thức Sáng Chính giữ chuỗi: nếu tạo mới chế độ Chính khi đã có chuông Chính cũ, cập nhật thẳng lên chuông Chính đó.
     AlarmConfig? existingPrimary;
     if (isPrimaryChallenge && widget.editingAlarm == null) {
       for (final AlarmConfig a in widget.viewModel.alarms) {

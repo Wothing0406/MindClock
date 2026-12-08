@@ -2,9 +2,6 @@ import '../../domain/models/alarm_config.dart';
 import '../../domain/services/alarm_sync_gateway.dart';
 import '../services/personal_api_client.dart';
 
-/// Gateway đồng bộ `/v1/alarms` & `/v1/sessions/{id}/events` tái sử dụng `PersonalApiClient`.
-///
-/// Server không bao giờ ghi đè trạng thái lập lịch OS local; chỉ đồng bộ metadata cấu hình.
 class RemoteAlarmSyncGateway implements AlarmSyncGateway {
   const RemoteAlarmSyncGateway({required PersonalApiClient apiClient})
       : _apiClient = apiClient;

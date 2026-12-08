@@ -14,11 +14,7 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 
-/// Popup câu hỏi Báo thức Sáng Chính — Chế độ Kỷ luật thép (`T130`):
-/// - Đếm ngược **`02:00`** (`120s`): hết giờ chưa giải xong -> chuông nổ lại ngay lập tức.
 /// - Vuốt tắt app ngầm -> `AlarmManager.setAlarmClock` tự reo lại sau `10 giây`.
-/// - Không có nút Skip miễn phí: bí đề được `Đổi câu khác` cùng lớp (tối đa `2` lần),
-///   hoặc tiêu `1 Vé Phá Chuông` / `-100 Xu` tích lũy từ hôm trước (`0 Chuỗi · 0 EXP`).
 class MorningQuestionPopupModal extends StatefulWidget {
   const MorningQuestionPopupModal({
     super.key,

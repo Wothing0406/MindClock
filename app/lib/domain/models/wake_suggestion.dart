@@ -1,4 +1,3 @@
-/// Đầu vào tính gợi ý giờ dậy cục bộ theo `docs/32 §5`.
 class WakeSuggestionInput {
   const WakeSuggestionInput({
     required this.classStartMinutes,
@@ -33,7 +32,6 @@ class WakeSuggestionInput {
   }
 }
 
-/// Kết quả tính gợi ý giờ dậy (chỉ preview, KHÔNG tự sửa báo thức đã đặt).
 class WakeSuggestionResult {
   const WakeSuggestionResult({
     required this.hour,
@@ -70,7 +68,6 @@ class WakeSuggestionCalculator {
     return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
   }
 
-  /// Tính `giờ dậy muộn nhất = giờ bắt đầu − đi đường − chuẩn bị − đệm` (`docs/32 §5`).
   static WakeSuggestionResult calculate(WakeSuggestionInput input) {
     if (input.commuteMinutes < 0 ||
         input.prepMinutes < 0 ||

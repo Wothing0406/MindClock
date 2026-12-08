@@ -1,4 +1,3 @@
-/// Danh mục môn học và cấp lớp theo `docs/32 §1`.
 class SubjectInfo {
   const SubjectInfo({
     required this.code,
@@ -82,7 +81,6 @@ class SubjectCatalog {
     'civic_econ': 'civic_econ',
   };
 
-  /// Chuẩn hóa mã môn học hai chiều giữa server (`TOAN`, `NGU_VAN`...) và catalog Flutter (`math`, `literature`...).
   static String normalizeCode(String code) {
     final String clean = code.trim().toLowerCase();
     return _backendAliases[clean] ?? clean;

@@ -4,7 +4,6 @@ import 'study_profile.dart';
 import 'subject_catalog.dart';
 import 'timetable.dart';
 
-/// Hai chế độ Không gian học chính (`docs/01-product/08-phong-hoc-ai-va-ban-be.md`).
 enum StudyRoomMode {
   solo,
   withAi;
@@ -37,7 +36,6 @@ enum StudyRoomMode {
   }
 }
 
-/// Kiểu đếm thời gian trong Không gian học (`T059`, `docs/01-product/08`, `docs/02-engineering/07`).
 enum StudyTimingMode {
   countdown,
   candleCountup;
@@ -70,7 +68,6 @@ enum StudyTimingMode {
   }
 }
 
-/// Nhịp học trong Không gian học (`docs/01-product/08`, `docs/02-engineering/07`).
 enum StudyCadence {
   interval,
   deepSilent;
@@ -103,7 +100,6 @@ enum StudyCadence {
   }
 }
 
-/// Mức tập trung trong Không gian học (`docs/45 §1`).
 enum StudyFocusLevel {
   flexible,
   standard,
@@ -141,7 +137,6 @@ enum StudyFocusLevel {
   }
 }
 
-/// Máy trạng thái phiên học cục bộ (`docs/45 §2`).
 enum StudyFocusStatus {
   draft,
   running,
@@ -168,7 +163,6 @@ enum StudyFocusStatus {
   }
 }
 
-/// Việc học gợi ý cho màn `Hôm nay` và màn thiết lập phiên (`docs/45 §2`).
 class StudyTaskChoice {
   const StudyTaskChoice({
     required this.title,
@@ -253,7 +247,6 @@ class StudyTaskChoice {
   }
 }
 
-/// Snapshot phiên học cục bộ tính theo mốc thời gian (`docs/45 §§1–2`).
 class StudyFocusSessionSnapshot {
   const StudyFocusSessionSnapshot({
     required this.sessionId,
@@ -330,7 +323,6 @@ class StudyFocusSessionSnapshot {
 
   int get targetDurationSeconds => durationMinutes * 60;
 
-  /// Tổng thời gian trôi qua trên đồng hồ thực tế từ lúc bắt đầu (`elapsed_wall_seconds`).
   int elapsedWallSecondsAt(DateTime now) {
     final int endMs = endedAtEpochMs ?? now.millisecondsSinceEpoch;
     return math.max(0, (endMs - startedAtEpochMs) ~/ 1000);
@@ -346,7 +338,6 @@ class StudyFocusSessionSnapshot {
     return 0;
   }
 
-  /// Thời gian đã trôi qua cho bộ đếm ngược mục tiêu (`Linh hoạt`/`Tập trung thường` tiếp tục khi rời app).
   int countdownElapsedSecondsAt(DateTime now) {
     final int endMs = endedAtEpochMs ?? now.millisecondsSinceEpoch;
     final int livePauseMs = _openPauseDeltaMs(endMs);
@@ -387,14 +378,12 @@ class StudyFocusSessionSnapshot {
     return remainingSecondsAt(now) == 0;
   }
 
-  /// Thời gian tập trung ở trong app (`in_app_focus_seconds`, tách khỏi `elapsed_wall_seconds`).
   int inAppFocusSecondsAt(DateTime now) {
     final int endMs = endedAtEpochMs ?? now.millisecondsSinceEpoch;
     final int livePauseMs = _openPauseDeltaMs(endMs);
     final int liveAwayMs =
         leftAtEpochMs != null ? math.max(0, endMs - leftAtEpochMs!) : 0;
 
-    // Tránh trừ hai lần nếu lúc tạm nghỉ đồng thời có leftAt trước đó: dùng giá trị loại trừ tích lũy chuẩn.
     final int excludedMs =
         accumulatedPausedMs + accumulatedAwayMs + livePauseMs + liveAwayMs;
     return math.max(0, (endMs - startedAtEpochMs - excludedMs) ~/ 1000);
@@ -607,11 +596,8 @@ class StudyFocusRecord {
   final int? confirmedXpAwarded;
   final int? dailyStudyXpRemaining;
 
-  /// Theo `docs/45 §§1, 5`: đồng hồ local không tự chốt EXP chính thức (0 XP cục bộ).
   int get xpAwardedByTimer => 0;
 
-  /// EXP dự kiến theo quy tắc `study-time-v0.1` (`min(floor(active/300), 12)` cho phiên hoàn thành >= 5 phút).
-  /// Giá trị chính thức do backend ghi ledger quyết định khi đồng bộ.
   int get estimatedStudyXp {
     if (finalStatus != StudyFocusStatus.completed || inAppFocusSeconds < 300) {
       return 0;
@@ -711,7 +697,6 @@ class StudyFocusRecord {
   }
 }
 
-/// Định dạng giây thành `MM:SS` hoặc `HH:MM:SS` rõ ràng, không dùng emoji.
 String formatDurationClock(int totalSeconds) {
   final int safe = math.max(0, totalSeconds);
   final int hours = safe ~/ 3600;
@@ -724,7 +709,6 @@ String formatDurationClock(int totalSeconds) {
   return '${two(minutes)}:${two(seconds)}';
 }
 
-/// Định dạng thời lượng rời app tự nhiên bằng tiếng Việt (`giây` / `phút`).
 String formatVietnameseAwayDuration(int totalSeconds) {
   final int safe = math.max(0, totalSeconds);
   if (safe < 60) {

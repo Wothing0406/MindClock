@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/mindclock_theme.dart';
 
-/// Điều khiển chạm chuẩn của MindClock thay thế hoàn toàn InkWell / Material ripple.
 class MindClockPressable extends StatefulWidget {
   const MindClockPressable({
     super.key,
