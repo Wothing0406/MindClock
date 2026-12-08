@@ -18,4 +18,4 @@
   - `dist/apk/mindclock-release.apk`: `90,422,827` bytes (`86.2 MB`), SHA256 `64569C57B2CD8E11B0C6DDE042BF92ED73F87DE35C19DAE8B4E5C9A86ACBCCF8`
 - **Rủi ro / lưu ý còn lại:** Kiểm thử thực tế âm lượng Lo-Fi chill và chuyển cảnh trên thiết bị Android vật lý khi cài `dist/apk/mindclock-release.apk`.
 - **Điểm tiếp tục chính xác:** Cài đặt `dist/apk/mindclock-release.apk` lên máy Android thật để trải nghiệm thực tế Phòng Học Chill, Luyện đề sạch nhãn kỹ thuật và Chuông hẹn giờ nhóm.
-- **Git:** Đang chuẩn bị commit & push `T152` lên `origin/main`.
+- **Git:** Đã commit & push `86e45b2` lên nhánh `main` (`origin/main`).
