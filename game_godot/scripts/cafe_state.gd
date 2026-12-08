@@ -753,12 +753,15 @@ const _CHEM_ELEMENTS_GD: Array[String] = [
 const _SUB_DIGITS_GD: Dictionary = {
 	"0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
 	"5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉",
+	"+": "₊", "-": "₋", "a": "ₐ", "e": "ₑ", "i": "ᵢ",
+	"k": "ₖ", "m": "ₘ", "n": "ₙ", "o": "ₒ", "p": "ₚ",
+	"r": "ᵣ", "s": "ₛ", "t": "ₜ", "u": "ᵤ", "v": "ᵥ", "x": "ₓ",
 }
 
 const _SUP_CHARS_GD: Dictionary = {
 	"0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
 	"5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
-	"+": "⁺", "-": "⁻", "n": "ⁿ",
+	"+": "⁺", "-": "⁻", "n": "ⁿ", "x": "ˣ", "y": "ʸ",
 }
 
 
@@ -892,23 +895,56 @@ static func format_math_chem_vi(raw: String) -> String:
 
 	var rep_pairs: Array = [
 		["^{\\circ}", "°"], ["^\\circ", "°"], ["\\circ", "°"],
+		["\\mathbb{R}", "ℝ"], ["\\mathbb{Z}", "ℤ"], ["\\mathbb{N}", "ℕ"], ["\\mathbb{Q}", "ℚ"],
+		["\\notin", "∉"], ["\\in", "∈"], ["\\subseteq", "⊆"], ["\\subset", "⊂"],
+		["\\cup", "∪"], ["\\cap", "∩"], ["\\emptyset", "∅"], ["\\varnothing", "∅"],
+		["\\forall", "∀"], ["\\exists", "∃"], ["\\partial", "∂"],
 		["\\perp", "⊥"], ["\\parallel", "∥"], ["\\triangle", "△"],
 		["\\leq", "≤"], ["\\geq", "≥"], ["\\neq", "≠"], ["\\approx", "≈"],
-		["\\rightleftharpoons", "⇌"], ["\\rightarrow", "→"], ["\\Rightarrow", "⇒"],
-		["\\Leftrightarrow", "⇔"], ["\\Delta", "Δ"], ["\\delta", "δ"],
+		["\\rightleftharpoons", "⇌"], ["\\rightarrow", "→"], ["\\to", "→"], ["\\Rightarrow", "⇒"],
+		["\\Leftrightarrow", "⇔"], ["\\iff", "⇔"], ["\\Delta", "Δ"], ["\\delta", "δ"],
 		["\\alpha", "α"], ["\\beta", "β"], ["\\gamma", "γ"], ["\\omega", "ω"],
 		["\\Omega", "Ω"], ["\\varphi", "φ"], ["\\phi", "φ"], ["\\lambda", "λ"],
 		["\\mu", "μ"], ["\\pi", "π"], ["\\theta", "θ"], ["\\infty", "∞"],
 		["\\int", "∫"], ["\\sum", "∑"], ["\\times", "×"], ["\\cdot", "·"],
 		["\\pm", "±"], ["\\le", "≤"], ["\\ge", "≥"], ["\\ne", "≠"],
-		["\\left", ""], ["\\right", ""], ["\\,", " "], ["\\;", " "],
-		["->", "→"], ["<=", "≤"], [">=", "≥"], ["!=", "≠"], ["$", ""],
+		["\\left", ""], ["\\right", ""], ["\\,", " "], ["\\;", " "], ["\\quad", "  "],
+		["<=>", "⇔"], ["=>", "⇒"], ["->", "→"], ["<=", "≤"], [">=", "≥"], ["!=", "≠"], ["$", ""],
 	]
 	for pair in rep_pairs:
 		s = s.replace(str(pair[0]), str(pair[1]))
 
+	# "với x thuộc [1; 80]" / "m thuộc R" -> "x ∈ [1; 80]" / "m ∈ ℝ"
+	var rx_thuoc := RegEx.new()
+	rx_thuoc.compile("\\b([a-zA-Z])\\s+thuộc\\s+(\\[|\\(|ℝ|ℤ|ℕ|R\\b)")
+	var off_th: int = 0
+	while true:
+		var mth := rx_thuoc.search(s, off_th)
+		if mth == null:
+			break
+		var set_tok: String = "ℝ" if mth.get_string(2) == "R" else mth.get_string(2)
+		var r_th: String = mth.get_string(1) + " ∈ " + set_tok
+		s = s.substr(0, mth.get_start()) + r_th + s.substr(mth.get_end())
+		off_th = mth.get_start() + r_th.length()
+
+	# Biến chỉ số viết liền trong thoại: x0, y0, z0, p1, T1, p2, T2, u1, u2
+	var rx_var_idx := RegEx.new()
+	rx_var_idx.compile("\\b([xyzpTuvnI])([0-3])\\b")
+	var off_vi: int = 0
+	while true:
+		var mvi := rx_var_idx.search(s, off_vi)
+		if mvi == null:
+			break
+		var r_vi: String = mvi.get_string(1) + _to_sub_gd(mvi.get_string(2))
+		s = s.substr(0, mvi.get_start()) + r_vi + s.substr(mvi.get_end())
+		off_vi = mvi.get_start() + r_vi.length()
+
+	# Ion đơn giản trong thoại Hóa: H+, OH-, Na+, Cu2+, Fe3+
+	for ion_pair in [["H+", "H⁺"], ["OH-", "OH⁻"], ["Na+", "Na⁺"], ["Ag+", "Ag⁺"], ["Cu2+", "Cu²⁺"], ["Fe2+", "Fe²⁺"], ["Fe3+", "Fe³⁺"]]:
+		s = s.replace(str(ion_pair[0]), str(ion_pair[1]))
+
 	var rx_sup := RegEx.new()
-	rx_sup.compile("\\^(?:\\{([0-9+-n]+)\\}|(-?[0-9]+))")
+	rx_sup.compile("\\^(?:\\{([0-9+-nxy]+)\\}|(-?[0-9]+|[nxy]))")
 	var off_sup: int = 0
 	while true:
 		var ms := rx_sup.search(s, off_sup)
@@ -920,7 +956,7 @@ static func format_math_chem_vi(raw: String) -> String:
 		off_sup = ms.get_start() + r_sup.length()
 
 	var rx_sub := RegEx.new()
-	rx_sub.compile("_(?:\\{([0-9]+)\\}|([0-9]+))")
+	rx_sub.compile("_(?:\\{([0-9a-z+-]+)\\}|([0-9]+))")
 	var off_sub: int = 0
 	while true:
 		var mb := rx_sub.search(s, off_sub)
@@ -1247,15 +1283,24 @@ func evaluate_true_false_4(q_item: Dictionary, choices: Array) -> Dictionary:
 	var wrong_lines: Array[String] = []
 	var chosen_parts: Array[String] = []
 	var correct_parts: Array[String] = []
+	var per_stmt: Array[Dictionary] = []
 
 	for i in range(stmts.size()):
 		var s: Dictionary = stmts[i]
 		var skey: String = str(s.get("key", ["a", "b", "c", "d"][i]))
 		var expect_t: bool = bool(s.get("is_true", false))
-		var picked_t: bool = bool(choices[i]) if i < choices.size() else false
-		chosen_parts.append("%s)%s" % [skey, "Đúng" if picked_t else "Sai"])
-		correct_parts.append("%s)%s" % [skey, "Đúng" if expect_t else "Sai"])
-		if picked_t == expect_t:
+		var picked_t: bool = bool(choices[i]) if i < choices.size() and choices[i] != null else false
+		var right_i: bool = (i < choices.size() and choices[i] != null and picked_t == expect_t)
+		chosen_parts.append("%s) %s" % [skey, "Đúng" if picked_t else "Sai"])
+		correct_parts.append("%s) %s" % [skey, "Đúng" if expect_t else "Sai"])
+		per_stmt.append({
+			"key": skey,
+			"picked": picked_t,
+			"expected": expect_t,
+			"is_right": right_i,
+			"why": str(s.get("why", "")),
+		})
+		if right_i:
 			matched += 1
 		else:
 			wrong_lines.append("• %s" % str(s.get("why", "")))
@@ -1270,15 +1315,21 @@ func evaluate_true_false_4(q_item: Dictionary, choices: Array) -> Dictionary:
 	elif matched == 1:
 		pts_str = "0,10"
 
+	var total_n: int = maxi(1, stmts.size())
+	var acc_pts: int = int(round(float(matched) * 100.0 / float(total_n)))
 	var all_ok: bool = (matched == stmts.size() and stmts.size() > 0)
-	var score_lbl: String = "%s / 1,00 điểm (Đúng %d/%d mệnh đề)" % [pts_str, matched, stmts.size()]
-	var diag_txt: String = "Xuất sắc! Phân tích đúng cả 4/4 mệnh đề (trọn 1,00 điểm chuẩn Bộ GD&ĐT)." if all_ok else ("Đạt %s. Các mệnh đề bị sập bẫy:\n%s" % [score_lbl, "\n".join(wrong_lines)])
+	var score_lbl: String = "%s / 1,00 điểm (Đúng %d/%d ý)" % [pts_str, matched, stmts.size()]
+	var diag_txt: String = "Đúng trọn 4/4 ý (1,00 điểm)!" if all_ok else ("Đạt %s. Các ý cần lưu ý:\n%s" % [score_lbl, "\n".join(wrong_lines)])
 	var fix_txt: String = str(q_item.get("fix", ""))
 	var correct_txt: String = " · ".join(correct_parts)
 	var student_joined: String = " · ".join(chosen_parts)
 	_emit_learning_attempt(q_item, all_ok, student_joined, correct_txt, diag_txt, fix_txt)
 	return {
 		"is_correct": all_ok,
+		"matched_count": matched,
+		"total_count": stmts.size(),
+		"accuracy_pts": acc_pts,
+		"per_statement": per_stmt,
 		"student_text": student_joined,
 		"diagnosis_vi": diag_txt,
 		"fix_vi": fix_txt,
@@ -2366,7 +2417,8 @@ func order_decor_item(decor_id: String) -> Dictionary:
 	coins -= cost
 	owned_decor_ids.append(decor_id)
 	equipped_decor_ids.append(decor_id)
-	_post_online_cafe_buy(decor_id, "Decor: " + item_name, cost)
+	if not has_native_http_bridge():
+		_post_online_cafe_buy(decor_id, "Decor: " + item_name, cost)
 	emit_to_host("buyOrToggleDecor", {"decorId": decor_id, "itemName": item_name, "cost": cost, "equipped": true})
 	_save_local_meta()
 	toast_requested.emit("Đã mở khóa & đặt %s lên bàn học (-%d Xu)!" % [item_name, cost])
@@ -2439,7 +2491,9 @@ func order_menu_item(item_id: String) -> bool:
 			coins -= cost
 			served_drink_id = item_id
 			owned_drinks[item_id] = true
-			_post_online_cafe_buy(item_id, str(item["name"]), cost)
+			_save_local_meta()
+			if not has_native_http_bridge():
+				_post_online_cafe_buy(item_id, str(item["name"]), cost)
 			emit_to_host("orderDrink", {
 				"itemId": item_id,
 				"cost": cost,
@@ -2673,12 +2727,14 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 	var total_dmg: int = 0
 	var counter_dmg: int = 0
 
-	if is_correct:
+	var hit_boss: bool = is_correct or accuracy_pts >= 75
+	if hit_boss:
 		raid_party_combo += 1
 		raid_max_combo = maxi(raid_max_combo, raid_party_combo)
 		combat_win_streak += 1
 		consecutive_wrong_answers = 0
 		is_crit = (elapsed_ms <= 18000 and accuracy_pts >= 100)
+		var acc_scale: float = clampf(float(accuracy_pts) / 100.0, 0.65, 1.0)
 
 		if use_ultimate and int(leader["mp"]) >= 100:
 			did_ult = true
@@ -2687,12 +2743,12 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 				if int(m["hp"]) > 0:
 					m["hp"] = mini(int(m["max_hp"]), int(m["hp"]) + 12)
 		else:
-			leader["mp"] = mini(100, int(leader["mp"]) + (35 if is_crit else 30))
+			leader["mp"] = mini(100, int(leader["mp"]) + (35 if is_crit else 25))
 
 		var crit_mult: float = 1.5 if is_crit else 1.0
 		var ult_mult: float = 2.0 if did_ult else 1.0
 		var combo_mult: float = 1.0 + float(mini(raid_party_combo - 1, 8)) * 0.14
-		var player_hit: int = int(round(float(leader["atk"]) * crit_mult * ult_mult * combo_mult))
+		var player_hit: int = int(round(float(leader["atk"]) * acc_scale * crit_mult * ult_mult * combo_mult))
 		var ally_chain: int = 0
 		for i in range(1, raid_members.size()):
 			var ally: Dictionary = raid_members[i]

@@ -175,6 +175,8 @@ var _btn_break_pay_coin: Button = null
 var _pending_break_reason: String = ""
 var _solo_decor_group: Node2D = null
 var _decor_buttons: Dictionary = {}
+var _drink_buttons: Dictionary = {}
+var _lbl_menu_status: Label = null
 var _btn_shop_streak_shield: Button = null
 var _lbl_live_boss_name: Label = null
 var _lbl_live_boss_scope: Label = null
@@ -195,8 +197,11 @@ var _dock_mcq_grid: GridContainer = null
 var _dock_mcq_btns: Array[Button] = []
 var _dock_tf_box: VBoxContainer = null
 var _dock_tf_btns: Array[Button] = []
+var _dock_tf_stmt_labels: Array[Label] = []
+var _dock_tf_true_btns: Array[Button] = []
+var _dock_tf_false_btns: Array[Button] = []
 var _btn_dock_submit_tf: Button = null
-var _dock_tf_vals: Array[bool] = [true, false, true, false]
+var _dock_tf_vals: Array = [null, null, null, null]
 var _dock_short_hb: HBoxContainer = null
 var _input_dock_short: LineEdit = null
 var _dock_feedback_hb: HBoxContainer = null
@@ -483,10 +488,11 @@ func _try_interact_actor_at(world_pt: Vector2) -> bool:
 			return true
 
 	for npc in spawned_npcs:
-		if is_instance_valid(npc) and world_pt.distance_to(npc.global_position + Vector2(0, -32)) <= 64.0:
-			if player.global_position.distance_to(npc.global_position) <= 210.0:
-				_interact_with_npc(npc)
-				return true
+		if is_instance_valid(npc) and world_pt.distance_to(npc.global_position + Vector2(0, -32)) <= 76.0:
+			if player.global_position.distance_to(npc.global_position) > 150.0:
+				player.call("move_to_world_point", npc.global_position + Vector2(0, 48))
+			_interact_with_npc(npc)
+			return true
 	return false
 
 
@@ -702,11 +708,28 @@ func _on_speech_recognized(question_vi: String) -> void:
 
 
 func _populate_cafe_main() -> void:
-	# Sảnh Quán Chung (Lobby) tối giản, thoáng rộng & thoải mái: tận dụng trực tiếp nội thất vẽ sẵn của cafe-main.png, 0 prop thừa đè chồng!
+	# Bàn trung tâm Sảnh Quán chỉ đặt ly nước/decor vừa mua (không đặt đồng hồ đốt giờ để giữ Sảnh thoáng)
+	study_seat_pos = Vector2(655, 456)
+	served_drink_sprite = Sprite2D.new()
+	served_drink_sprite.z_index = 1
+	served_drink_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	served_drink_sprite.position = study_seat_pos + Vector2(36, -24)
+	served_drink_sprite.scale = Vector2(0.36, 0.36)
+	props_layer.add_child(served_drink_sprite)
+
+	# Dàn NPC Cố vấn & Chủ quán hiện diện đầy đủ, tên + môn rõ nét, chạm 1 lần mở thoại ngay
 	_spawn_npc("minh-barista", "Minh Barista", "HOA_HOC", "barista", Vector2(248, 452), Vector2(14, 0),
-		"Chào bạn! Sảnh Quán hôm nay rộng thoáng mát mẻ lắm — gọi ly nước mát giao lưu hoặc sang Phòng Solo học yên tĩnh 1 mình nhé!")
-	_spawn_npc("ms-vy-anh", "Ms Vy Anh", "TIENG_ANH", "mentor", Vector2(980, 345), Vector2(24, -10),
-		"Hey em! Cần chị giải đáp câu Tiếng Anh hay mẹo học bài thì chạm vào chị hỏi liền nha!")
+		"Chào bạn! Bấm Quầy Nước để chọn đồ uống hoặc decor đặt lên bàn học nhé!")
+	_spawn_npc("thay-kien-toan", "Thầy Kiên Toán", "TOAN", "mentor", Vector2(458, 355), Vector2(18, 8),
+		"Vướng câu Toán hàm số $P'(x) = 0$, tích phân hay không gian $Oxyz$ với $\\vec{n} = (A; B; C)$ thì chạm hỏi thầy nhé!")
+	_spawn_npc("anh-hai-ly", "Anh Hải Lý", "VAT_LY", "mentor", Vector2(768, 340), Vector2(-18, 10),
+		"Nhớ đổi $T(K) = t(°C) + 273$ trước khi áp dụng $\\frac{p_1}{T_1} = \\frac{p_2}{T_2}$ nhé! Cần gỡ bài Lý gọi anh.")
+	_spawn_npc("chi-trang-hoa", "Chị Trang Hóa", "HOA_HOC", "mentor", Vector2(1010, 455), Vector2(-16, 8),
+		"Chú ý phản ứng $CH_3COOC_6H_5 + 2NaOH \\rightarrow CH_3COONa + C_6H_5ONa + H_2O$ ăn tỉ lệ $1:2$ nha!")
+	_spawn_npc("ms-vy-anh", "Ms Vy Anh", "TIENG_ANH", "mentor", Vector2(980, 326), Vector2(20, -8),
+		"Hey em! Cần chị chỉ mẹo đảo ngữ Hardly hay đọc hiểu Tiếng Anh thì chạm vào chị nha!")
+	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "SINH_HOC", "mentor", Vector2(492, 520), Vector2(22, 0),
+		"Ngồi học chung cho đỡ buồn ngủ nè! Bạn có thể bấm nút Cố Vấn dưới đáy để gặp đủ 9 môn luôn đó!")
 
 
 func _spawn_focus_room_subject_mentor() -> void:
@@ -829,11 +852,11 @@ func _sync_desk_visuals() -> void:
 		if ResourceLoader.exists(dpath):
 			served_drink_sprite.texture = load(dpath)
 
-	# Render các món Decor Phòng Solo đang trang bị (Đèn ấm, Sen đá, Đĩa Lo-Fi, Mèo ngủ, Sách thủ khoa)
+	# Render các món Decor đang trang bị ở cả Sảnh Quán và Phòng Solo để mua xong thấy ngay trên bàn
 	if _solo_decor_group != null and is_instance_valid(_solo_decor_group):
 		_solo_decor_group.queue_free()
 		_solo_decor_group = null
-	if cs.current_zone == "solo-study-room" and props_layer != null:
+	if (cs.current_zone == "solo-study-room" or cs.current_zone == "cafe-main") and props_layer != null:
 		_solo_decor_group = Node2D.new()
 		_solo_decor_group.z_index = 2
 		props_layer.add_child(_solo_decor_group)
@@ -952,13 +975,13 @@ func _any_modal_open() -> bool:
 	)
 
 
-func _close_all_modals() -> void:
+func _close_all_modals(keep_toast: bool = false) -> void:
 	for m in [lobby_modal, room_cache_modal, peer_modal, menu_modal, npc_modal, raid_lobby_modal, quiz_modal, victory_modal, exam_review_modal, break_penalty_modal]:
 		if m != null:
 			m.visible = false
 	_vietsub_typing = false
 	_has_active_tts_audio = false
-	if toast_panel != null:
+	if not keep_toast and toast_panel != null:
 		toast_panel.visible = false
 		toast_timer = 0.0
 	if active_dialogue_npc != null and is_instance_valid(active_dialogue_npc):
@@ -1233,20 +1256,20 @@ func _build_in_engine_hud() -> void:
 	top_bar.anchor_bottom = 0.0
 	top_bar.offset_left = 12
 	top_bar.offset_top = 10
-	top_bar.offset_right = 216
+	top_bar.offset_right = 238
 	top_bar.offset_bottom = 56
 	var pill_style: StyleBoxFlat = _make_card_style(C_HUD, C_BORDER_SUBTLE)
-	pill_style.content_margin_left = 8
-	pill_style.content_margin_right = 8
+	pill_style.content_margin_left = 6
+	pill_style.content_margin_right = 6
 	pill_style.content_margin_top = 4
 	pill_style.content_margin_bottom = 4
 	top_bar.add_theme_stylebox_override("panel", pill_style)
 	hud_layer.add_child(top_bar)
 
 	btn_lobby_channel = Button.new()
-	btn_lobby_channel.text = "Phòng #02 (1/24)"
-	btn_lobby_channel.custom_minimum_size = Vector2(184, 36)
-	_style_btn(btn_lobby_channel, false, 15)
+	btn_lobby_channel.text = "Sảnh Chờ · #01 (1/24)"
+	btn_lobby_channel.custom_minimum_size = Vector2(196, 36)
+	_style_btn(btn_lobby_channel, true, 13)
 	btn_lobby_channel.pressed.connect(func() -> void:
 		_close_all_modals()
 		_draft_lobby_hero = cs.hero_id
@@ -1383,8 +1406,8 @@ func _build_in_engine_hud() -> void:
 	bottom_hotbar.anchor_right = 0.5
 	bottom_hotbar.anchor_top = 1.0
 	bottom_hotbar.anchor_bottom = 1.0
-	bottom_hotbar.offset_left = -355
-	bottom_hotbar.offset_right = 355
+	bottom_hotbar.offset_left = -410
+	bottom_hotbar.offset_right = 410
 	bottom_hotbar.offset_top = -56
 	bottom_hotbar.offset_bottom = -8
 	var hb_style: StyleBoxFlat = _make_card_style(C_HUD, C_BORDER_WARM)
@@ -1408,7 +1431,7 @@ func _build_in_engine_hud() -> void:
 	for z_key in ["cafe-main", "solo-study-room", "group-study-room", "boss-arena"]:
 		var zb := Button.new()
 		zb.text = str(short_zone_labels[z_key])
-		zb.custom_minimum_size = Vector2(72, 36)
+		zb.custom_minimum_size = Vector2(68, 36)
 		_style_btn(zb, z_key == "boss-arena", 14)
 		var captured_zone: String = z_key
 		zb.pressed.connect(func() -> void:
@@ -1416,6 +1439,15 @@ func _build_in_engine_hud() -> void:
 			switch_zone(captured_zone)
 		)
 		hot_row.add_child(zb)
+
+	var btn_open_mentors := Button.new()
+	btn_open_mentors.text = "Cố Vấn"
+	btn_open_mentors.custom_minimum_size = Vector2(88, 36)
+	_style_btn(btn_open_mentors, false, 14)
+	btn_open_mentors.pressed.connect(func() -> void:
+		open_mentor_by_subject(cs.burn_subject)
+	)
+	hot_row.add_child(btn_open_mentors)
 
 	btn_quick_shop = Button.new()
 	btn_quick_shop.text = "Quầy Nước"
@@ -2330,7 +2362,7 @@ func _refresh_hud_labels() -> void:
 	if btn_lobby_channel != null:
 		var short_ch: String = "#01" if cs.current_channel_id == "channel_01" else ("#02" if cs.current_channel_id == "channel_02" else ("#" + cs.get_shareable_room_code() if cs.current_channel_id.begins_with("room_") else "Bạn bè"))
 		var online_n: int = cs.remote_peers.size() + 1
-		btn_lobby_channel.text = "Phòng %s (%d/24)" % [short_ch, online_n]
+		btn_lobby_channel.text = "Sảnh Chờ · %s (%d/24)" % [short_ch, online_n]
 	if btn_friend_room != null:
 		btn_friend_room.text = ("Mã: %s" % cs.get_shareable_room_code()) if cs.current_channel_id.begins_with("room_") else "Mời Bạn"
 	if btn_mic != null:
@@ -2427,11 +2459,23 @@ func _build_menu_order_modal() -> void:
 	menu_modal.add_child(vb)
 
 	lbl_menu_wallet_title = Label.new()
-	lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR SOLO & KHIÊN CHUỖI — VÍ: 30 XU"
+	lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR BÀN HỌC & KHIÊN CHUỖI — VÍ: 30 XU"
 	lbl_menu_wallet_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_menu_wallet_title.add_theme_font_size_override("font_size", 20)
 	lbl_menu_wallet_title.add_theme_color_override("font_color", C_SUNRISE)
 	vb.add_child(lbl_menu_wallet_title)
+
+	var status_card := PanelContainer.new()
+	status_card.add_theme_stylebox_override("panel", _make_card_style(C_TEAL_SOFT, C_TEAL))
+	vb.add_child(status_card)
+
+	_lbl_menu_status = Label.new()
+	_lbl_menu_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_menu_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_menu_status.add_theme_font_size_override("font_size", 15)
+	_lbl_menu_status.add_theme_color_override("font_color", C_INK)
+	_lbl_menu_status.text = "Chọn đồ uống hoặc decor để đặt ngay lên bàn học (kiếm thêm Xu bằng Chốt ca 25p hoặc Đấu Boss)."
+	status_card.add_child(_lbl_menu_status)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -2458,8 +2502,13 @@ func _build_menu_order_modal() -> void:
 		if bool(sres.get("ok", false)):
 			_play_cafe_audio("sfx/sfx_combo_burst.wav", sfx_fx_player)
 			_spawn_fx_burst("heal_emerald", player.global_position + Vector2(0, -36))
-			_refresh_menu_modal_items()
-			_refresh_hud_labels()
+			if _lbl_menu_status != null:
+				_lbl_menu_status.text = "Đã mua +1 Thẻ Bảo Lưu Chuỗi (-%d Xu) · Hiện giữ %d Khiên · Còn %d Xu!" % [CafeStateModel.STREAK_SHIELD_COST_COINS, cs.streak_shields, cs.coins]
+		elif _lbl_menu_status != null:
+			var need_s: int = maxi(0, CafeStateModel.STREAK_SHIELD_COST_COINS - cs.coins)
+			_lbl_menu_status.text = "Chưa đủ Xu mua Khiên Chuỗi: cần %d Xu (hiện có %d Xu, thiếu %d Xu) — Chốt ca hoặc Đấu Boss để nhận thêm Xu!" % [CafeStateModel.STREAK_SHIELD_COST_COINS, cs.coins, need_s]
+		_refresh_menu_modal_items()
+		_refresh_hud_labels()
 	)
 	svb.add_child(_btn_shop_streak_shield)
 
@@ -2483,13 +2532,24 @@ func _build_menu_order_modal() -> void:
 		dbtn.custom_minimum_size = Vector2(280, 62)
 		_style_paper_btn(dbtn, 15)
 		dbtn.pressed.connect(func() -> void:
+			var dcost: int = int(dec["cost"])
+			var dname: String = str(dec["name"])
+			var was_owned: bool = cs.owned_decor_ids.has(did)
 			var dres: Dictionary = cs.order_decor_item(did)
 			if bool(dres.get("ok", false)):
 				_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
 				_spawn_fx_burst("heal_emerald", player.global_position + Vector2(0, -36))
 				_sync_desk_visuals()
-				_refresh_menu_modal_items()
-				_refresh_hud_labels()
+				if _lbl_menu_status != null:
+					var eq_now: bool = bool(dres.get("equipped", false))
+					if not was_owned:
+						_lbl_menu_status.text = "Đã mua & đặt '%s' lên bàn học (-%d Xu · còn %d Xu)!" % [dname, dcost, cs.coins]
+					else:
+						_lbl_menu_status.text = ("Đã đặt '%s' lên bàn học!" if eq_now else "Đã cất '%s' khỏi bàn học.") % dname
+			elif _lbl_menu_status != null:
+				_lbl_menu_status.text = "Chưa đủ Xu mua '%s': cần %d Xu (hiện có %d Xu, thiếu %d Xu) — Chốt ca hoặc Đấu Boss nhận +15..30 Xu!" % [dname, dcost, cs.coins, maxi(0, dcost - cs.coins)]
+			_refresh_menu_modal_items()
+			_refresh_hud_labels()
 		)
 		decor_grid.add_child(dbtn)
 		_decor_buttons[did] = dbtn
@@ -2506,25 +2566,46 @@ func _build_menu_order_modal() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	svb.add_child(grid)
 
+	_drink_buttons.clear()
 	for item in CafeStateModel.MENU_ITEMS:
 		var item_btn := Button.new()
 		item_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		item_btn.custom_minimum_size = Vector2(300, 66)
-		item_btn.text = "%s — %d Xu\n%s" % [str(item["name"]), int(item["cost"]), str(item["desc"])]
 		var icon_path: String = "res://assets/cafe_v2/items/%s.png" % str(item["id"])
 		if ResourceLoader.exists(icon_path):
 			item_btn.icon = load(icon_path)
 			item_btn.expand_icon = true
-		_style_paper_btn(item_btn, 16)
+		_style_paper_btn(item_btn, 15)
 		var iid: String = str(item["id"])
+		var iname: String = str(item["name"])
+		var icost: int = int(item["cost"])
 		item_btn.pressed.connect(func() -> void:
+			if cs.served_drink_id == iid:
+				if _lbl_menu_status != null:
+					_lbl_menu_status.text = "'%s' đang được đặt sẵn trên bàn học của bạn rồi!" % iname
+				return
+			if cs.owned_drinks.has(iid):
+				cs.served_drink_id = iid
+				cs._save_local_meta()
+				_sync_desk_visuals()
+				_refresh_menu_modal_items()
+				if _lbl_menu_status != null:
+					_lbl_menu_status.text = "Đã đổi món trên bàn học sang '%s' (miễn phí vì đã mua)!" % iname
+				show_toast("Đã đặt %s lên bàn học!" % iname)
+				return
 			if cs.order_menu_item(iid):
 				_play_cafe_audio("npc_chimes/chime_minh_barista.wav", sfx_chime_player)
 				_spawn_fx_burst("heal_emerald", player.global_position + Vector2(0, -36))
 				_sync_desk_visuals()
-				_close_all_modals()
+				if _lbl_menu_status != null:
+					_lbl_menu_status.text = "Đã mua '%s' (-%d Xu) · Đã đặt ngay lên bàn học (ví còn %d Xu)!" % [iname, icost, cs.coins]
+				_refresh_menu_modal_items()
+				_refresh_hud_labels()
+			elif _lbl_menu_status != null:
+				_lbl_menu_status.text = "Chưa đủ Xu gọi '%s': cần %d Xu (hiện có %d Xu, thiếu %d Xu) — Vào Solo/Đấu Boss giải đề nhận +15..30 Xu!" % [iname, icost, cs.coins, maxi(0, icost - cs.coins)]
 		)
 		grid.add_child(item_btn)
+		_drink_buttons[iid] = item_btn
 
 	var menu_footer := HBoxContainer.new()
 	menu_footer.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2553,7 +2634,9 @@ func _build_menu_order_modal() -> void:
 
 func _refresh_menu_modal_items() -> void:
 	if _btn_shop_streak_shield != null:
-		_btn_shop_streak_shield.text = "Mua Thẻ Bảo Lưu Chuỗi — %d Xu (Đang giữ: %d Khiên)" % [CafeStateModel.STREAK_SHIELD_COST_COINS, cs.streak_shields]
+		var sh_cost: int = CafeStateModel.STREAK_SHIELD_COST_COINS
+		var sh_tag: String = ("%d Xu" % sh_cost) if cs.coins >= sh_cost else ("%d Xu · Thiếu %d Xu" % [sh_cost, sh_cost - cs.coins])
+		_btn_shop_streak_shield.text = "Mua Thẻ Bảo Lưu Chuỗi (%s) — Đang giữ: %d Khiên" % [sh_tag, cs.streak_shields]
 	for dec in CafeStateModel.DECOR_CATALOG:
 		var did: String = str(dec["id"])
 		if not _decor_buttons.has(did):
@@ -2561,15 +2644,36 @@ func _refresh_menu_modal_items() -> void:
 		var dbtn: Button = _decor_buttons[did] as Button
 		var owned: bool = cs.owned_decor_ids.has(did)
 		var equipped: bool = cs.equipped_decor_ids.has(did)
-		var tag: String = "[Đang đặt ✓ · Bấm cất]" if equipped else ("[Đã sở hữu · Bấm đặt]" if owned else "%d Xu · Mở khóa" % int(dec["cost"]))
+		var dcost: int = int(dec["cost"])
+		var tag: String = "[Đang đặt trên bàn ✓ · Bấm cất]" if equipped else ("[Đã mua · Bấm đặt]" if owned else (("%d Xu · Bấm mua" % dcost) if cs.coins >= dcost else ("%d Xu · Thiếu %d Xu" % [dcost, dcost - cs.coins])))
 		dbtn.text = "%s (%s)\n%s" % [str(dec["name"]), tag, str(dec["desc"])]
+		if equipped:
+			_style_btn(dbtn, true, 15)
+		else:
+			_style_paper_btn(dbtn, 15)
+	for item in CafeStateModel.MENU_ITEMS:
+		var iid: String = str(item["id"])
+		if not _drink_buttons.has(iid):
+			continue
+		var ibtn: Button = _drink_buttons[iid] as Button
+		var icost: int = int(item["cost"])
+		var is_active: bool = (cs.served_drink_id == iid)
+		var is_owned: bool = cs.owned_drinks.has(iid)
+		var itag: String = "[Đang đặt trên bàn ✓]" if is_active else ("[Đã mua · Bấm đặt]" if is_owned else (("%d Xu · Bấm mua" % icost) if cs.coins >= icost else ("%d Xu · Thiếu %d Xu" % [icost, icost - cs.coins])))
+		ibtn.text = "%s (%s)\n%s" % [str(item["name"]), itag, str(item["desc"])]
+		if is_active:
+			_style_btn(ibtn, true, 15)
+		else:
+			_style_paper_btn(ibtn, 15)
 
 
 func _open_menu_modal() -> void:
-	_close_all_modals()
+	_close_all_modals(true)
 	_refresh_menu_modal_items()
 	if lbl_menu_wallet_title != null:
-		lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR SOLO & KHIÊN CHUỖI — VÍ: %d XU · KHIÊN: %d" % [cs.coins, cs.streak_shields]
+		lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR BÀN HỌC & KHIÊN CHUỖI — VÍ: %d XU · KHIÊN: %d" % [cs.coins, cs.streak_shields]
+	if _lbl_menu_status != null:
+		_lbl_menu_status.text = "Ví hiện có %d Xu · Chọn món bên dưới để mua và đặt trực tiếp lên bàn học." % cs.coins
 	_play_cafe_audio("npc_chimes/chime_minh_barista.wav", sfx_chime_player)
 	menu_modal.visible = true
 
@@ -2653,6 +2757,20 @@ func _build_npc_dialogue_modal() -> void:
 	_style_btn(btn_skip_type, false, 16)
 	btn_skip_type.pressed.connect(reveal_full_vietsub)
 	head_row.add_child(btn_skip_type)
+
+	var mentor_switch_row := HBoxContainer.new()
+	mentor_switch_row.add_theme_constant_override("separation", 4)
+	vb.add_child(mentor_switch_row)
+	for scode_m in CafeStateModel.CORE_9_BOSS_SUBJECTS:
+		var m_btn := Button.new()
+		m_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m_btn.text = CafeStateModel.subject_label_vi(scode_m)
+		_style_btn(m_btn, false, 13)
+		var cap_sm: String = scode_m
+		m_btn.pressed.connect(func() -> void:
+			open_mentor_by_subject(cap_sm)
+		)
+		mentor_switch_row.add_child(m_btn)
 
 	lbl_npc_voice_status = Label.new()
 	lbl_npc_voice_status.add_theme_font_size_override("font_size", 13)
@@ -2786,7 +2904,7 @@ func _build_vietsub_timeline(segments: Array, total_chars: int) -> void:
 
 
 func _start_vietsub_line(text_vi: String, audio_wav_b64: String = "", voice_profile: Dictionary = {}, vietsub_segments: Array = [], tts_status: String = "", tts_voice: String = "", tts_model: String = "") -> void:
-	_vietsub_full_text = text_vi.strip_edges()
+	_vietsub_full_text = CafeStateModel.format_math_chem_vi(text_vi.strip_edges())
 	_last_npc_wav_b64 = audio_wav_b64.strip_edges()
 	_last_npc_voice_profile = voice_profile.duplicate(true)
 	_last_npc_vietsub_segments = vietsub_segments.duplicate(true)
@@ -2851,6 +2969,38 @@ func _tick_vietsub_typewriter(delta: float) -> void:
 			_play_cafe_audio("dialogue_blips/blip_mentor_f.wav", sfx_blip_player)
 
 
+func open_mentor_by_subject(subject_code: String) -> void:
+	var clean_s: String = subject_code.strip_edges().to_upper()
+	if not CafeStateModel.SUBJECT_BOSS_ROSTER.has(clean_s):
+		clean_s = "TOAN"
+	cs.burn_subject = clean_s
+	for n in spawned_npcs:
+		if is_instance_valid(n) and str(n.get("interact_kind")) == "mentor" and str(n.get("subject_code")).to_upper() == clean_s:
+			_open_npc_chat_direct(n)
+			return
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(clean_s)
+	var mslug: String = str(bspec.get("mentor", "thay-kien-toan"))
+	var mname: String = str(bspec.get("mentor_name", "Thầy Kiên Toán"))
+	var subj_vi: String = CafeStateModel.subject_label_vi(clean_s)
+	var spawned_virtual: Node2D = null
+	for n in spawned_npcs:
+		if is_instance_valid(n) and str(n.get("npc_slug")) == mslug:
+			spawned_virtual = n
+			break
+	if spawned_virtual == null:
+		_spawn_npc(
+			mslug,
+			mname,
+			clean_s,
+			"mentor",
+			player.global_position + Vector2(92, -16),
+			Vector2(14, 0),
+			"Chào em! Mình là %s phụ trách môn %s — có công thức hay bài tập nào cần gỡ cứ hỏi ngay nhé!" % [mname, subj_vi]
+		)
+		spawned_virtual = spawned_npcs[spawned_npcs.size() - 1]
+	_open_npc_chat_direct(spawned_virtual)
+
+
 func _interact_with_npc(npc: Node2D) -> void:
 	var kind: String = str(npc.get("interact_kind"))
 	if kind == "barista":
@@ -2876,7 +3026,7 @@ func _open_npc_chat_direct(npc: Node2D) -> void:
 		var b: Button = npc_starter_buttons[i]
 		if i < chips.size():
 			b.visible = true
-			b.text = str(chips[i]["short"])
+			b.text = CafeStateModel.format_math_chem_vi(str(chips[i]["short"]))
 			b.set_meta("full_prompt", str(chips[i]["full"]))
 		else:
 			b.visible = false
@@ -3822,6 +3972,22 @@ func _set_quiz_tf_choice(stmt_idx: int, val: bool) -> void:
 	else:
 		_style_paper_btn(_quiz_tf_true_btns[stmt_idx], 16)
 		_style_btn(_quiz_tf_false_btns[stmt_idx], true, 16)
+	_refresh_quiz_tf_submit_btn()
+
+
+func _refresh_quiz_tf_submit_btn() -> void:
+	if _btn_quiz_submit_tf == null:
+		return
+	var chosen_n: int = 0
+	for c in _quiz_tf_choices:
+		if c != null:
+			chosen_n += 1
+	if chosen_n < 4:
+		_btn_quiz_submit_tf.text = "Chọn đủ 4 ý Đúng / Sai (%d/4 đã chọn)" % chosen_n
+		_style_btn(_btn_quiz_submit_tf, false, 17)
+	else:
+		_btn_quiz_submit_tf.text = "Chấm Phần II (đã chọn đủ 4/4 ý)"
+		_style_btn(_btn_quiz_submit_tf, true, 18)
 
 
 func _detect_quiz_diagram_kind(q: Dictionary) -> String:
@@ -3940,8 +4106,11 @@ func _credit_quiz_practice_burned_minutes() -> int:
 		return 0
 	var mins: int = clampi(int(round(float(active_sec) / 60.0)), 1, 90)
 	cs.today_focus_minutes += mins
-	cs._emit_host_event("burnClockClaim", {
+	cs.emit_to_host("burnClockClaim", {
 		"minutes": mins,
+		"durationMinutes": mins,
+		"awardedMinutes": mins,
+		"rewardCoins": 0,
 		"coinsEarned": 0,
 		"subjectCode": cs.burn_subject,
 		"source": "quiz_practice_timer",
@@ -4004,6 +4173,7 @@ func _render_current_diagnostic_question() -> void:
 			_style_paper_btn(_quiz_tf_true_btns[i], 16)
 			_style_paper_btn(_quiz_tf_false_btns[i], 16)
 		_btn_quiz_submit_tf.visible = true
+		_refresh_quiz_tf_submit_btn()
 	elif q_fmt == "short_answer":
 		_lbl_quiz_short_hint.text = str(q.get("unit_hint", "Tự tính toán và điền đáp số ngắn gọn (không có A/B/C/D để khoanh bừa):"))
 		_input_quiz_short.text = ""
@@ -4093,12 +4263,25 @@ func _submit_diagnostic_true_false() -> void:
 		return
 	for c in _quiz_tf_choices:
 		if c == null:
-			show_toast("Hãy chọn đủ ĐÚNG hoặc SAI cho cả 4 mệnh đề a, b, c, d trước khi chấm!")
+			show_toast("Bạn hãy chọn ĐÚNG hoặc SAI cho đủ cả 4 ý a, b, c, d trước khi chấm nhé!")
 			return
 	_quiz_answered_current = true
 	_btn_quiz_submit_tf.visible = false
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var outcome: Dictionary = cs.evaluate_true_false_4(q, _quiz_tf_choices)
+	var stmts: Array = q.get("statements", [])
+	for i in range(mini(4, stmts.size())):
+		var s_dict: Dictionary = stmts[i]
+		var expect_t: bool = bool(s_dict.get("is_true", false))
+		var picked_t: bool = bool(_quiz_tf_choices[i])
+		if expect_t:
+			_style_btn(_quiz_tf_true_btns[i], true, 16)
+			_style_paper_btn(_quiz_tf_false_btns[i], 16)
+		else:
+			_style_paper_btn(_quiz_tf_true_btns[i], 16)
+			_style_btn(_quiz_tf_false_btns[i], true, 16)
+		var res_tag: String = " [Đúng ✓]" if picked_t == expect_t else (" [Sai ✗ · Đáp án: %s]" % ("ĐÚNG" if expect_t else "SAI"))
+		_quiz_tf_stmt_labels[i].text += res_tag
 	_present_diagnostic_outcome(outcome)
 
 
@@ -4675,6 +4858,15 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_lbl_live_boss_combo.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	top_hb.add_child(_lbl_live_boss_combo)
 
+	var btn_back_cafe := Button.new()
+	btn_back_cafe.text = "Về Sảnh"
+	_style_btn(btn_back_cafe, false, 14)
+	btn_back_cafe.pressed.connect(func() -> void:
+		_stop_live_onmap_boss_raid()
+		switch_zone("cafe-main")
+	)
+	top_hb.add_child(btn_back_cafe)
+
 	var btn_retreat := Button.new()
 	btn_retreat.text = "Rút lui"
 	_style_btn(btn_retreat, false, 14)
@@ -4792,41 +4984,70 @@ func _build_live_onmap_boss_battle_hud() -> void:
 		_dock_mcq_grid.add_child(mb)
 		_dock_mcq_btns.append(mb)
 
-	# Lưới 2x2 cho PHẦN II (Đúng/Sai 4 ý a, b, c, d)
+	# Lưới 2x2 cho PHẦN II (Đúng/Sai 4 ý a, b, c, d — mỗi ý 2 nút Đúng / Sai tách biệt, khởi đầu chưa chọn!)
 	_dock_tf_box = VBoxContainer.new()
 	_dock_tf_box.visible = false
-	_dock_tf_box.add_theme_constant_override("separation", 10)
+	_dock_tf_box.add_theme_constant_override("separation", 8)
 	paper_dvb.add_child(_dock_tf_box)
 
 	var tf_grid := GridContainer.new()
 	tf_grid.columns = 2
 	tf_grid.add_theme_constant_override("h_separation", 10)
-	tf_grid.add_theme_constant_override("v_separation", 10)
+	tf_grid.add_theme_constant_override("v_separation", 8)
 	_dock_tf_box.add_child(tf_grid)
 	_dock_tf_btns.clear()
+	_dock_tf_stmt_labels.clear()
+	_dock_tf_true_btns.clear()
+	_dock_tf_false_btns.clear()
 	for s_i in range(4):
-		var tb := Button.new()
-		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.custom_minimum_size = Vector2(0, 48)
-		tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		tb.clip_text = true
-		tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_style_paper_btn(tb, 14)
+		var cell_card := PanelContainer.new()
+		cell_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell_card.add_theme_stylebox_override("panel", _make_card_style(C_CARD, C_OUTLINE))
+		tf_grid.add_child(cell_card)
+
+		var cell_hb := HBoxContainer.new()
+		cell_hb.add_theme_constant_override("separation", 6)
+		cell_card.add_child(cell_hb)
+
+		var slbl := Label.new()
+		slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		slbl.add_theme_font_size_override("font_size", 14)
+		slbl.add_theme_color_override("font_color", C_INK)
+		cell_hb.add_child(slbl)
+		_dock_tf_stmt_labels.append(slbl)
+
+		var btn_t := Button.new()
+		btn_t.custom_minimum_size = Vector2(68, 42)
+		btn_t.text = "Đúng"
+		_style_paper_btn(btn_t, 14)
 		var cap_si: int = s_i
-		tb.pressed.connect(func() -> void:
+		btn_t.pressed.connect(func() -> void:
 			if _quiz_answered_current:
 				return
-			_dock_tf_vals[cap_si] = not _dock_tf_vals[cap_si]
-			_refresh_dock_tf_labels()
+			set_live_dock_tf_choice(cap_si, true)
 		)
-		tf_grid.add_child(tb)
-		_dock_tf_btns.append(tb)
+		cell_hb.add_child(btn_t)
+		_dock_tf_true_btns.append(btn_t)
+		_dock_tf_btns.append(btn_t)
+
+		var btn_f := Button.new()
+		btn_f.custom_minimum_size = Vector2(64, 42)
+		btn_f.text = "Sai"
+		_style_paper_btn(btn_f, 14)
+		btn_f.pressed.connect(func() -> void:
+			if _quiz_answered_current:
+				return
+			set_live_dock_tf_choice(cap_si, false)
+		)
+		cell_hb.add_child(btn_f)
+		_dock_tf_false_btns.append(btn_f)
 
 	var btn_fire_tf := Button.new()
 	_btn_dock_submit_tf = btn_fire_tf
-	btn_fire_tf.custom_minimum_size = Vector2(0, 48)
-	btn_fire_tf.text = "CHỐT 4 MỆNH ĐỀ & TUNG ĐÒN LIÊN KÍCH VÀO BOSS!"
-	_style_btn(btn_fire_tf, true, 15)
+	btn_fire_tf.custom_minimum_size = Vector2(0, 46)
+	btn_fire_tf.text = "Chọn đủ 4 ý Đúng / Sai (0/4 đã chọn)"
+	_style_btn(btn_fire_tf, false, 15)
 	btn_fire_tf.pressed.connect(_submit_live_dock_tf)
 	_dock_tf_box.add_child(btn_fire_tf)
 
@@ -4987,6 +5208,8 @@ func _stop_live_onmap_boss_raid() -> void:
 		player.modulate = Color(1, 1, 1, 1)
 	if btn_action != null:
 		btn_action.visible = true
+	if cs.current_zone == "boss-arena" and spawned_npcs.is_empty():
+		_populate_boss_arena_room()
 
 
 func _tick_live_raid_combat(delta: float) -> void:
@@ -5185,7 +5408,7 @@ func _render_live_dock_question() -> void:
 			_style_paper_btn(b, 15)
 	elif q_fmt == "true_false_4":
 		_btn_dock_submit_tf.visible = true
-		_dock_tf_vals = [true, false, true, false]
+		_dock_tf_vals = [null, null, null, null]
 		_refresh_dock_tf_labels()
 	elif q_fmt == "short_answer":
 		_input_dock_short.text = ""
@@ -5203,18 +5426,35 @@ func _refresh_dock_tf_labels() -> void:
 		return
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var stmts: Array = q.get("statements", [])
+	var chosen_n: int = 0
 	for i in range(4):
 		var s_dict: Dictionary = stmts[i] if i < stmts.size() else {}
-		var state_tag: String = "[ĐÚNG]" if _dock_tf_vals[i] else "[SAI]"
-		_dock_tf_btns[i].text = "%s) %s %s" % [
-			str(s_dict.get("key", ["a", "b", "c", "d"][i])),
-			state_tag,
-			CafeStateModel.format_math_chem_vi(str(s_dict.get("text", ""))),
-		]
-		if _dock_tf_vals[i]:
-			_style_btn(_dock_tf_btns[i], true, 14)
+		var key_s: String = str(s_dict.get("key", ["a", "b", "c", "d"][i]))
+		var txt_s: String = CafeStateModel.format_math_chem_vi(str(s_dict.get("text", "")))
+		if i < _dock_tf_stmt_labels.size():
+			_dock_tf_stmt_labels[i].text = "%s) %s" % [key_s, txt_s]
+		var cur_val = _dock_tf_vals[i] if i < _dock_tf_vals.size() else null
+		if cur_val != null:
+			chosen_n += 1
+		if i < _dock_tf_true_btns.size() and i < _dock_tf_false_btns.size():
+			_dock_tf_true_btns[i].disabled = false
+			_dock_tf_false_btns[i].disabled = false
+			if cur_val == true:
+				_style_btn(_dock_tf_true_btns[i], true, 14)
+				_style_paper_btn(_dock_tf_false_btns[i], 14)
+			elif cur_val == false:
+				_style_paper_btn(_dock_tf_true_btns[i], 14)
+				_style_btn(_dock_tf_false_btns[i], true, 14)
+			else:
+				_style_paper_btn(_dock_tf_true_btns[i], 14)
+				_style_paper_btn(_dock_tf_false_btns[i], 14)
+	if _btn_dock_submit_tf != null:
+		if chosen_n < 4:
+			_btn_dock_submit_tf.text = "Chọn đủ 4 ý Đúng / Sai (%d/4 đã chọn)" % chosen_n
+			_style_btn(_btn_dock_submit_tf, false, 15)
 		else:
-			_style_paper_btn(_dock_tf_btns[i], 14)
+			_btn_dock_submit_tf.text = "Chốt 4 ý & Tung đòn vào Boss!"
+			_style_btn(_btn_dock_submit_tf, true, 15)
 
 
 func _submit_live_dock_mcq(chosen_idx: int) -> void:
@@ -5230,12 +5470,31 @@ func _submit_live_dock_mcq(chosen_idx: int) -> void:
 func _submit_live_dock_tf() -> void:
 	if _quiz_set.is_empty() or _quiz_answered_current:
 		return
+	for v in _dock_tf_vals:
+		if v == null:
+			show_toast("Bạn hãy chọn Đúng hoặc Sai cho đủ cả 4 ý a, b, c, d trước khi tung đòn nhé!")
+			return
 	_quiz_answered_current = true
 	if _btn_dock_submit_tf != null:
 		_btn_dock_submit_tf.visible = false
 	var q: Dictionary = _quiz_set[_quiz_idx]
 	var choices_var: Array = [_dock_tf_vals[0], _dock_tf_vals[1], _dock_tf_vals[2], _dock_tf_vals[3]]
 	var outcome: Dictionary = cs.evaluate_true_false_4(q, choices_var)
+	var stmts: Array = q.get("statements", [])
+	for i in range(mini(4, stmts.size())):
+		var s_dict: Dictionary = stmts[i]
+		var expect_t: bool = bool(s_dict.get("is_true", false))
+		var picked_t: bool = bool(_dock_tf_vals[i])
+		if i < _dock_tf_true_btns.size() and i < _dock_tf_false_btns.size():
+			if expect_t:
+				_style_btn(_dock_tf_true_btns[i], true, 14)
+				_style_paper_btn(_dock_tf_false_btns[i], 14)
+			else:
+				_style_paper_btn(_dock_tf_true_btns[i], 14)
+				_style_btn(_dock_tf_false_btns[i], true, 14)
+		if i < _dock_tf_stmt_labels.size():
+			var res_tag: String = " [Đúng ✓]" if picked_t == expect_t else (" [Sai ✗ · Đáp án: %s]" % ("ĐÚNG" if expect_t else "SAI"))
+			_dock_tf_stmt_labels[i].text += res_tag
 	_apply_live_raid_answer_outcome(q, outcome)
 
 
@@ -5269,17 +5528,20 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 		"fix_vi": str(outcome.get("fix_vi", "")),
 	})
 
-	var interrupted_aoe: bool = (is_ok and live_raid_vfx != null and live_raid_vfx.aoe_active)
+	var acc_pts: int = int(outcome.get("accuracy_pts", 100 if is_ok else 0))
+	var landed_hit: bool = is_ok or acc_pts >= 75
+	var interrupted_aoe: bool = (landed_hit and live_raid_vfx != null and live_raid_vfx.aoe_active)
 	if interrupted_aoe:
 		live_raid_vfx.aoe_active = false
 		_aoe_cast_cooldown = 8.0
 
-	var r_turn: Dictionary = cs.resolve_raid_combat_turn(is_ok, 100 if is_ok else 0, elapsed_ms, _armed_ultimate)
+	var r_turn: Dictionary = cs.resolve_raid_combat_turn(is_ok, acc_pts, elapsed_ms, _armed_ultimate)
 	_armed_ultimate = false
 	var boss_hit_pos: Vector2 = _titan_boss_base_pos + Vector2(0.0, 28.0)
 
-	if is_ok:
-		_quiz_correct_count += 1
+	if landed_hit:
+		if is_ok:
+			_quiz_correct_count += 1
 		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
 		_titan_boss_flash_t = 1.0
 		_battle_trauma = 0.76 if bool(r_turn["is_crit"]) else 0.45
@@ -5310,7 +5572,9 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 			_spawn_fx_burst("victory_burst", boss_hit_pos + Vector2(0, -18))
 
 		_lbl_dock_feedback.add_theme_color_override("font_color", C_TEAL_BRIGHT)
-		_lbl_dock_feedback.text = "[TRÚNG ĐÍCH -%d HP BOSS] %s" % [int(r_turn["total_damage"]), str(outcome["fix_vi"])]
+		var clean_corr_ok: String = CafeStateModel.format_math_chem_vi(str(outcome.get("correct_text", "")))
+		var clean_fix_ok: String = CafeStateModel.format_math_chem_vi(str(outcome.get("fix_vi", "")))
+		_lbl_dock_feedback.text = "[TRÚNG ĐÍCH -%d HP BOSS · %s] Đáp án: %s — %s" % [int(r_turn["total_damage"]), str(outcome.get("score_label", "")), clean_corr_ok, clean_fix_ok]
 	else:
 		# Trả lời SAI -> Đại Boss chồm xuống đập sập sàn, bắn cầu lửa nổ counter_amber hất văng cả đội!
 		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
@@ -5337,7 +5601,11 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 					live_raid_vfx.spawn_floating_text(an.global_position + Vector2(0, -52), "-%d HP" % c_dmg, Color(1.0, 0.42, 0.42), 18)
 
 		_lbl_dock_feedback.add_theme_color_override("font_color", C_CORAL)
-		_lbl_dock_feedback.text = "[BỊ PHẢN ĐÒN -%d HP ĐỘI] Đáp án chuẩn: %s — %s" % [c_dmg, str(outcome["correct_text"]), str(outcome["diagnosis_vi"])]
+		_lbl_dock_feedback.text = "[BỊ PHẢN ĐÒN -%d HP ĐỘI] Đáp án chuẩn: %s — %s" % [
+			c_dmg,
+			CafeStateModel.format_math_chem_vi(str(outcome["correct_text"])),
+			CafeStateModel.format_math_chem_vi(str(outcome["diagnosis_vi"])),
+		]
 
 	_refresh_live_raid_top_and_party()
 	var raid_done: bool = (cs.raid_status in ["VICTORY", "DEFEAT"])

@@ -123,9 +123,9 @@ func _run_suite() -> void:
 		return
 	game.call("_close_all_modals")
 
-	# 4. Kiểm tra Sảnh Quán gọn thoáng vs Phòng Solo 1 Mình (0 remote peers + Học Ngắt Quãng 25p/5p vs Học Chuyên Sâu 45-90p)
-	if game.get("desk_clock_sprite") != null or (game.get("spawned_npcs") as Array).size() > 2:
-		printerr("FAIL: Cafe Lobby (cafe-main) must be decluttered (no burn-clock desk or excess NPCs)")
+	# 4. Kiểm tra Sảnh Quán không đặt đồng hồ đốt giờ nhưng hiển thị đủ dàn 6 NPC cố vấn/quầy nước (T159)
+	if game.get("desk_clock_sprite") != null or (game.get("spawned_npcs") as Array).size() != 6:
+		printerr("FAIL: Cafe Lobby (cafe-main) must have no burn-clock desk and display 6 visible mentor/barista NPCs")
 		get_tree().quit(1)
 		return
 
@@ -536,11 +536,29 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
-	# Sang Hiệp 2 (Đúng/Sai 4 ý) -> giả lập làm SAI mệnh đề a để kiểm chứng Boss chồm xuống Phản Đòn trừ HP cả đội & mất Combo
+	# Sang Hiệp 2 (Đúng/Sai 4 ý) -> kiểm chứng T159 khởi đầu [null, null, null, null] (không chọn sẵn!), chặn nộp khi <4/4, và khi làm sai >=2 ý Boss Phản Đòn
 	game.call("_advance_live_raid_wave")
+	var init_tf_vals: Array = game.get("_dock_tf_vals") as Array
+	if init_tf_vals.size() != 4 or init_tf_vals[0] != null or init_tf_vals[1] != null or init_tf_vals[2] != null or init_tf_vals[3] != null:
+		printerr("FAIL: T159 True/False dock must start unselected [null, null, null, null], got: %s" % str(init_tf_vals))
+		get_tree().quit(1)
+		return
 	var leader_hp_before_counter: int = int((state_node.get("raid_members") as Array)[0]["hp"])
 	game.call("set_live_dock_tf_choice", 0, false)
 	game.call("_submit_live_dock_tf")
+	if bool(game.get("_quiz_answered_current")):
+		printerr("FAIL: T159 _submit_live_dock_tf must NOT submit when fewer than 4/4 statements are chosen")
+		get_tree().quit(1)
+		return
+	game.call("set_live_dock_tf_choice", 1, true)
+	game.call("set_live_dock_tf_choice", 2, false)
+	game.call("set_live_dock_tf_choice", 3, true)
+	game.call("_submit_live_dock_tf")
+	var stmt0_after: String = ((game.get("_dock_tf_stmt_labels") as Array)[0] as Label).text
+	if not stmt0_after.contains("Đáp án:") and not stmt0_after.contains("Đúng ✓"):
+		printerr("FAIL: T159 True/False dock must reveal per-statement correct choice after grading: %s" % stmt0_after)
+		get_tree().quit(1)
+		return
 	var leader_hp_after_counter: int = int((state_node.get("raid_members") as Array)[0]["hp"])
 	if leader_hp_after_counter >= leader_hp_before_counter or int(state_node.get("raid_party_combo")) != 0:
 		printerr("FAIL: Wrong answer in bottom dock must trigger Boss Counterattack (-HP to party) and reset Combo to 0")
@@ -560,6 +578,8 @@ func _run_suite() -> void:
 		if str(cur_w_q.get("format", "")) == "short_answer":
 			game.call("_submit_live_dock_short", str(cur_w_q.get("answer", "1")))
 		elif str(cur_w_q.get("format", "")) == "true_false_4":
+			for tf_i in range(4):
+				game.call("set_live_dock_tf_choice", tf_i, (tf_i % 2) == 0)
 			game.call("_submit_live_dock_tf")
 		else:
 			game.call("_submit_live_dock_mcq", int(cur_w_q.get("correct", 0)))
@@ -867,6 +887,53 @@ func _run_suite() -> void:
 	var burn_lbl_txt: String = (game.get("_lbl_quiz_burn_timer") as Label).text
 	if not burn_lbl_txt.contains("00:45"):
 		printerr("FAIL: T158 quiz burn timer did not tick to 00:45: %s" % burn_lbl_txt)
+		get_tree().quit(1)
+		return
+	game.call("_close_all_modals")
+
+	# T159: Kiểm chứng Sảnh Chờ (Lobby), Mua đồ có trạng thái rõ + giữ toast + bàn nước tại Sảnh, 6 NPC tại Sảnh & chuẩn hóa Toán/LaTeX trong thoại NPC
+	game.call("switch_zone", "cafe-main")
+	await get_tree().process_frame
+	var lobby_btn_txt: String = (game.get("btn_lobby_channel") as Button).text
+	if not lobby_btn_txt.begins_with("Sảnh Chờ"):
+		printerr("FAIL: T159 top-left button must clearly display 'Sảnh Chờ', got: %s" % lobby_btn_txt)
+		get_tree().quit(1)
+		return
+	var main_npcs: Array = game.get("spawned_npcs") as Array
+	if main_npcs.size() < 6:
+		printerr("FAIL: T159 cafe-main must display >= 6 mentor/barista NPCs, got: %d" % main_npcs.size())
+		get_tree().quit(1)
+		return
+	if game.get("served_drink_sprite") == null:
+		printerr("FAIL: T159 cafe-main must have a visible study table drink sprite so bought drinks appear immediately")
+		get_tree().quit(1)
+		return
+	state_node.set("coins", 50)
+	state_node.set("served_drink_id", "ca-phe-sua-da")
+	(state_node.get("owned_drinks") as Dictionary).clear()
+	game.call("_open_menu_modal")
+	var drink_btns_map: Dictionary = game.get("_drink_buttons") as Dictionary
+	var soda_btn: Button = drink_btns_map.get("soda-viet-quat") as Button
+	if soda_btn == null:
+		printerr("FAIL: T159 _drink_buttons missing soda-viet-quat")
+		get_tree().quit(1)
+		return
+	soda_btn.pressed.emit()
+	var menu_status_txt: String = (game.get("_lbl_menu_status") as Label).text
+	if not menu_status_txt.contains("Đã mua") or not soda_btn.text.contains("Đang đặt trên bàn") or not (game.get("toast_panel") as Control).visible:
+		printerr("FAIL: T159 buying drink must show clear status, mark [Đang đặt trên bàn ✓], and keep toast visible! status=%s btn=%s" % [menu_status_txt, soda_btn.text])
+		get_tree().quit(1)
+		return
+	game.call("open_mentor_by_subject", "SINH_HOC")
+	if not (game.get("npc_modal") as Control).visible:
+		printerr("FAIL: T159 open_mentor_by_subject('SINH_HOC') must open npc_modal with 1 tap")
+		get_tree().quit(1)
+		return
+	game.call("_start_vietsub_line", "Với x thuộc [1; 80], áp dụng $\\frac{p_1}{T_1} = \\frac{p_2}{T_2}$ tại M(x0; y0; z0) trong axit H+.")
+	game.call("reveal_full_vietsub")
+	var npc_speech_txt: String = (game.get("lbl_npc_speech") as Label).text
+	if npc_speech_txt.contains("\\frac") or not npc_speech_txt.contains("x ∈ [1; 80]") or not npc_speech_txt.contains("x₀") or not npc_speech_txt.contains("H⁺"):
+		printerr("FAIL: T159 NPC speech must format LaTeX/math/chemistry cleanly: %s" % npc_speech_txt)
 		get_tree().quit(1)
 		return
 	game.call("_close_all_modals")

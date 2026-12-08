@@ -189,7 +189,7 @@ func _build_ambient_bubble_ui() -> void:
 
 
 func show_ambient_bubble(text_vi: String, duration_sec: float = 4.6) -> void:
-	var clean: String = text_vi.strip_edges()
+	var clean: String = CafeStateModel.format_math_chem_vi(text_vi.strip_edges())
 	if clean.is_empty() or _bubble_panel == null or _bubble_label == null:
 		return
 	active_ambient_text = clean
@@ -202,7 +202,18 @@ func refresh_visuals() -> void:
 	home_pos = global_position
 	_rebuild_waypoints()
 	if name_label != null:
-		name_label.text = display_name
+		if display_name.is_empty():
+			name_label.text = ""
+		elif interact_kind == "barista":
+			name_label.text = "%s · Quầy Nước" % display_name
+		elif interact_kind == "mentor" and not subject_code.is_empty():
+			var s_lbl: String = CafeStateModel.subject_label_vi(subject_code)
+			name_label.text = display_name if display_name.contains(s_lbl) else ("%s · %s" % [display_name, s_lbl])
+		else:
+			name_label.text = display_name
+	if prompt_badge != null and not display_name.is_empty() and interact_kind in ["barista", "mentor"]:
+		prompt_badge.text = "Gọi món" if interact_kind == "barista" else "Hỏi bài"
+		prompt_badge.visible = true
 	var frames_path: String = "res://resources/characters/%s.tres" % npc_slug
 	if ResourceLoader.exists(frames_path) and anim_sprite != null:
 		var res: Resource = load(frames_path)
@@ -225,8 +236,8 @@ func set_highlighted(near_player: bool, player_pos: Vector2 = Vector2.ZERO) -> v
 	_near_player = near_player
 	if player_pos != Vector2.ZERO:
 		_player_world_pos = player_pos
-	if prompt_badge != null:
-		prompt_badge.visible = near_player
+	if prompt_badge != null and not display_name.is_empty():
+		prompt_badge.visible = near_player or (interact_kind in ["barista", "mentor"])
 	if became_near and not is_talking and interact_kind != "boss":
 		_routine_state = NpcRoutineState.GREET_PLAYER
 		_state_timer = 1.6

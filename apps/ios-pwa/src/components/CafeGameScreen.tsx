@@ -21,45 +21,79 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
   const pushStateIntoGodot = () => {
     const win = iframeRef.current?.contentWindow as
       | (Window & {
+          _godotReceiveHostState?: (json: string) => void;
           MindClockGodotReceive?: (json: string) => void;
-          MindClockHost?: { postMessage?: (raw: string) => void };
+          MindClockHost?: {
+            emitToNative?: (raw: string) => void;
+            postMessage?: (raw: string) => void;
+            pendingState?: Record<string, unknown>;
+          };
         })
       | null;
     if (!win) return;
 
-    win.MindClockHost = {
-      postMessage: (raw: string) => {
-        try {
-          const evt = JSON.parse(raw) as { event?: string };
-          if (
-            evt.event === 'burnClockClaim' ||
-            evt.event === 'orderDrink' ||
-            evt.event === 'buyOrToggleDecor' ||
-            evt.event === 'buyStreakShield' ||
-            evt.event === 'bossVictory'
-          ) {
-            void onRefreshHub();
-          }
-        } catch {
-          return;
-        }
-      },
+    let token = '';
+    try {
+      const rawSession = localStorage.getItem('mindclock.ios.auth_session.v1');
+      if (rawSession) {
+        const parsed = JSON.parse(rawSession) as { accessToken?: string };
+        token = parsed.accessToken || '';
+      }
+    } catch {
+      token = '';
+    }
+
+    const hostPayload = {
+      alias: user.alias,
+      userId: user.userId,
+      gradeLevel: user.gradeBand || 'Lớp 12',
+      coins,
+      todayFocusMinutes,
+      apiBaseUrl: typeof window !== 'undefined' ? window.location.origin : '',
+      authToken: token,
+      audioMuted: false,
+      bgmVolume: 0.65,
+      sfxVolume: 0.8,
+      voiceVolume: 0.85,
+      reduceMotion: false,
     };
 
-    if (typeof win.MindClockGodotReceive === 'function') {
-      win.MindClockGodotReceive(
-        JSON.stringify({
-          alias: user.alias,
-          gradeLevel: user.gradeBand || 'Lớp 12',
-          coins,
-          todayFocusMinutes,
-          audioMuted: false,
-          bgmVolume: 0.65,
-          sfxVolume: 0.8,
-          voiceVolume: 0.85,
-          reduceMotion: false,
-        })
-      );
+    const handleGodotEvent = (raw: string) => {
+      try {
+        const evt = JSON.parse(raw) as { event?: string };
+        if (evt.event === 'godotReady') {
+          if (typeof win._godotReceiveHostState === 'function') {
+            win._godotReceiveHostState(JSON.stringify(hostPayload));
+          }
+          return;
+        }
+        if (
+          evt.event === 'burnClockClaim' ||
+          evt.event === 'orderDrink' ||
+          evt.event === 'buyOrToggleDecor' ||
+          evt.event === 'buyStreakShield' ||
+          evt.event === 'bossVictory'
+        ) {
+          window.setTimeout(() => {
+            void onRefreshHub();
+          }, 900);
+        }
+      } catch {
+        return;
+      }
+    };
+
+    win.MindClockHost = {
+      emitToNative: handleGodotEvent,
+      postMessage: handleGodotEvent,
+      pendingState: hostPayload,
+    };
+
+    const jsonState = JSON.stringify(hostPayload);
+    if (typeof win._godotReceiveHostState === 'function') {
+      win._godotReceiveHostState(jsonState);
+    } else if (typeof win.MindClockGodotReceive === 'function') {
+      win.MindClockGodotReceive(jsonState);
     }
   };
 
@@ -99,7 +133,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
       <div className="cafe-iframe-wrap">
         <iframe
           ref={iframeRef}
-          src="/godot-cafe/index.html?v=t158"
+          src="/godot-cafe/index.html?v=t159"
           title="Quán Cafe Học Tập MindClock"
           className="cafe-iframe"
           allow="autoplay; fullscreen"

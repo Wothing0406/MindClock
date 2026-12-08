@@ -273,13 +273,14 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
         if (cost > 0 && wvm != null) {
           await wvm.spendCafeCoins(
             cost: cost,
-            reasonVi: 'Gọi món Godot Cafe: $itemName',
+            reasonVi: 'Gọi món Quán Cafe: $itemName',
             category: 'cafe_menu_order',
           );
           await widget.personalViewModel?.buyRemoteCafeItemIfSignedIn(
             itemNameVi: itemName,
             cost: cost,
           );
+          _pushLatestStateToGodot();
         }
       case 'spendCafeCoins':
         final int cost = (data['cost'] as num?)?.toInt() ?? 0;
@@ -475,8 +476,8 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
         ),
         if (widget.onToggleLandscape != null)
           Positioned(
+            top: 8,
             right: 10,
-            bottom: 84,
             child: Material(
               color: CafeStudyPalette.hudSurfaceTranslucent,
               borderRadius: BorderRadius.circular(20),

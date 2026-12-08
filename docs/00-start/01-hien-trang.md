@@ -1,5 +1,22 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 08/12/2026 — T159: Sửa Triệt Để Logic Phần II Đúng/Sai Trong Game, Làm Rõ Sảnh Chờ (Lobby) & Luồng Mua Đồ + Hiển Thị Đầy Đủ NPC Chuẩn Ký Hiệu Toán/LaTeX
+
+- **Sửa triệt để logic & giao diện Phần II Đúng / Sai 4 ý trong Game ([`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd), [`godot_cafe_fullscreen_host.dart`](../../app/lib/ui/features/cafe/views/godot_cafe_fullscreen_host.dart)):**
+  - Bỏ hoàn toàn khởi tạo cứng `_dock_tf_vals = [true, false, true, false]` (vốn vô tình điền sẵn đáp án đúng ngay trước khi người chơi bấm!); khởi tạo **`[null, null, null, null]` (chưa chọn sẵn ý nào)**.
+  - Mỗi mệnh đề `a), b), c), d)` ở cả `live_boss_dock` và `quiz_modal` có **2 nút lựa chọn tách biệt `Đúng` và `Sai`** kèm nhãn đầy đủ tự xuống dòng (`AUTOWRAP_WORD_SMART`), khóa nút nộp khi chưa chọn đủ 4/4 ý (`Chọn đủ 4 ý Đúng / Sai (X/4 đã chọn)`), sau khi nộp tô xanh đáp án chuẩn và gắn rõ `[Đúng ✓]` / `[Sai ✗ · Đáp án: ĐÚNG/SAI]` ngay trên từng ý.
+  - Tính sát thương Boss công bằng theo số ý đúng (`accuracy_pts = matched * 25`, đạt `>= 3/4` ý đúng vẫn tung đòn trúng Boss thay vì bị tính `0%` phản đòn) và dời nút `godot-toggle-landscape-btn` (`Thu gọn / Xoay ngang`) lên góc trên bên phải để không bao giờ đè lên phương án `b)`.
+- **Mở rõ Sảnh Chờ (`Lobby`), sửa luồng Mua đồ & đồng bộ ví App / Web ([`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`CafeGameScreen.tsx`](../../apps/ios-pwa/src/components/CafeGameScreen.tsx), [`godot_cafe_fullscreen_host.dart`](../../app/lib/ui/features/cafe/views/godot_cafe_fullscreen_host.dart)):**
+  - Đổi nút góc trái trên thành **`Sảnh Chờ · #01 (1/24)`** (mở thẳng bảng chọn nhân vật & kênh phòng) và thêm nút **`Về Sảnh`** ngay trên thanh đỉnh khi đấu Boss.
+  - Sửa lỗi `_close_all_modals()` xóa mất `toast_panel` ngay trong cùng 1 frame sau khi mua đồ uống; thêm banner xác nhận `_lbl_menu_status` ngay trong `menu_modal`, gắn nhãn `[Đang đặt trên bàn ✓]` / `[Đã mua · Bấm đặt]` / `(Thiếu X Xu)` trên từng nút đồ uống & decor, đặt ly nước & decor vừa mua hiển thị trực tiếp ngay tại bàn Sảnh Quán (`cafe-main`) lẫn Phòng Solo, lưu bền `served_drink_id`, khớp tên hàm cầu nối Web (`emitToNative` / `_godotReceiveHostState`) và bỏ trừ ví trùng 2 lần trên Android.
+- **Hiển thị đầy đủ dàn NPC Cố vấn các môn & chuẩn hóa ký hiệu Toán/LaTeX trong thoại NPC ([`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`npc_actor.gd`](../../game_godot/scripts/npc_actor.gd), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd)):**
+  - Đặt đủ 6 NPC cố vấn/chủ quán ngay tại Sảnh Quán (`Minh Barista · Quầy Nước`, `Thầy Kiên Toán`, `Anh Hải Lý · Vật lí`, `Chị Trang Hóa`, `Ms Vy Anh`, `Linh Bạn Học`) kèm nhãn `[Gọi món]` / `[Hỏi bài]` chạm mở từ mọi khoảng cách, tự dựng lại NPC khi rời trận Boss, thêm nút **`Cố Vấn`** trên thanh dưới + dải chuyển nhanh đủ **9 môn** ngay trong khung hội thoại NPC.
+  - Đưa toàn bộ thoại NPC (`_start_vietsub_line`, `show_ambient_bubble`, gợi ý hỏi nhanh) và phản hồi trận Boss qua `format_math_chem_vi` nâng cấp (`x thuộc [1; 80]` / `\in` → `x ∈ [1; 80]`, `\mathbb{R}` → `ℝ`, `x0;y0;z0` → `x₀; y₀; z₀`, `p1/T1` → `p₁⁄T₁`, `H+` → `H⁺`, phân số, căn thức, vectơ, chỉ số hóa học).
+- **Bằng chứng kiểm chứng (`08/12/2026`):**
+  - Godot 4.3 Cafe: `scripts/build_godot_cafe.py` **`GODOT_HEADLESS_TEST_PASS`** + WebGL2 `43.40 MB`.
+  - Android Flutter: `flutter analyze --no-pub` **`No issues found!`** · `flutter test` PASS · Product APK `dist/apk/mindclock-release.apk` (**`91,262,462` bytes / `87.03 MB`**, SHA256 `1A24EEDFED1ADB70F60138BE6376BBDDE649B809FDC0B978BCC3CA91D78A7A5F`).
+  - Web PWA Live (`https://mindclock.ieltsoasis.site`): `vitest run` **`5/5 passed`** · `tsc -b && vite build` sạch lỗi · `sw.js` `mindclock-ios-shell-v4` & `/godot-cafe/index.html?v=t159` `200 OK`.
+
 ## Cập nhật 08/12/2026 — T158: Thu Gọn Hồ Sơ, Tinh Gọn Luyện Đề + Đếm Giờ Đốt Giờ Học Thật & Chuẩn Hóa LaTeX Hình Vẽ / Tọa Độ / Ký Hiệu Trên App, Web & Godot
 
 - **Thu gọn Trang cá nhân — xóa bỏ các hộp thống kê khổng lồ và thông tin trùng lặp ([`me_guest_screen.dart`](../../app/lib/ui/features/guest_shell/views/me_guest_screen.dart)):**
