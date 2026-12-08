@@ -13,5 +13,5 @@
   - `flutter analyze --no-pub`: **`No issues found!`** · `flutter test`: **`185/185 passed`**.
   - `dist/apk/mindclock-release.apk`: `87,098,605` bytes (`SHA256: 51EF9AFEC108D73621E914D9A27B50AE2A58BCF2577B3CFCBD5A90A03C89650F`).
 - **Rủi ro còn lại:** Trên iOS Safari thường (chưa Thêm ra Màn hình chính), Apple giới hạn Web Push nền nên ứng dụng hiển thị rõ hướng dẫn Thêm ra Màn hình chính và cung cấp tệp lịch chuông `.ics` (`VALARM`) dự phòng.
-- **Nhánh & Commit trên `origin/main`:** Sẽ cập nhật SHA commit ngay sau khi push cùng `T156` trên nhánh `main`.
+- **Nhánh & Commit trên `origin/main`:** `main` — commit `f011871` (`f0118713431a85839335cea86cf299a5ffe09d5d`).
 - **Điểm tiếp tục chính xác:** Đã bàn giao trọn vẹn cùng `T156`; có thể kiểm thử thực địa trên iPhone Safari/PWA (`https://mindclock.ieltsoasis.site`) và máy Android thật (`dist/apk/mindclock-release.apk`).

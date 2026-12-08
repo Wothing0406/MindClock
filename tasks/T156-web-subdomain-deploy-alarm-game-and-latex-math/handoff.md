@@ -15,5 +15,5 @@
   - Test tự động: `pytest` **`4/4`** (`ios_web_api`) + **`7/7`** (`api`) · `vitest` **`5/5`** · `vite build` **PASS** · `GODOT_HEADLESS_TEST_PASS` · `flutter analyze` **`0 issues`** · `flutter test` **`185/185 passed`** · `check_task_records.py` **`Task records OK`**.
   - Product APK: `dist/apk/mindclock-release.apk` (`87,098,605` bytes, SHA256 `51EF9AFEC108D73621E914D9A27B50AE2A58BCF2577B3CFCBD5A90A03C89650F`).
 - **Rủi ro còn lại:** Máy trạm Windows vừa tạo bản ghi CNAME mới có thể lưu cache DNS âm vài phút (chạy `ipconfig /flushdns` hoặc mở bằng 4G/Safari iPhone là vào ngay `https://mindclock.ieltsoasis.site`).
-- **Nhánh & Commit trên `origin/main`:** Sẽ ghi SHA commit ngay sau bước push lên `origin/main`.
+- **Nhánh & Commit trên `origin/main`:** `main` — commit `f011871` (`f0118713431a85839335cea86cf299a5ffe09d5d`).
 - **Điểm tiếp tục chính xác:** Mở `https://mindclock.ieltsoasis.site` trên iPhone Safari (Thêm vào Màn hình chính) và cài `dist/apk/mindclock-release.apk` trên máy Android để trải nghiệm đồng bộ thực tế.
