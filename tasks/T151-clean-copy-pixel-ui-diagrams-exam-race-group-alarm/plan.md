@@ -1,0 +1,7 @@
+# Plan T151
+
+- [x] Bước 1: Backend (`schemas.py`, `question_generator.py`, `routes/v1.py`) — thêm `sanitize_student_question_doc` xóa sạch nhãn kỹ thuật/chuẩn/cache cũ + xử lý cụm "hình vẽ bên" mù, bổ sung `infer_question_diagram_spec` (`diagramSpec`) minh họa và mở rộng sinh đủ 12–22 câu 3 phần không trùng (`12 P1 + 4 P2 + 6 P3`).
+- [x] Bước 2: Flutter Hình Minh Họa & Đua Đề (`question_diagram_card.dart`, `diagnostic_question_bank.dart`, `learning_progress_models.dart`, `diagnostic_practice_sheet.dart`, `cafe_npc_dialogue_sheet.dart`) — sạch 100% từ kỹ thuật, vẽ sơ đồ/đồ thị vector, chọn đề `3 / 12 / 22 câu` đủ 3 phần + Thanh Đua Tốc Độ/Điểm & Bảng Xếp Hạng Đua Đề cùng khối.
+- [x] Bước 3: Chuông Hẹn Giờ Nhóm & Logic Chuỗi Nhóm (`commitment_group_screen.dart` nối `AlarmSchedulerService`) — chốt khung giờ & môn chung, đặt chuông báo thức nhóm trên Android (`group_study_<groupId>`), điểm danh vào bàn + bảng đua điểm nhóm + thẻ Quy tắc tách bạch Chuỗi Cá Nhân vs Chuỗi Nhóm (`>= 2` thành viên vào bàn đúng giờ).
+- [x] Bước 4: Đồng bộ 100% Cozy Pixel Art UI gỗ-kem trong `game_godot/scripts/cafe_main_controller.gd`, `cafe_state.gd`, `npc_actor.gd`, `peer_actor.gd`, `player_controller.gd` (`corner_radius = 2`, viền gỗ hạt dẻ 3D, chữ mực nâu đậm) + xuất lại WebGL2 bundle (`43.37 MB`).
+- [x] Bước 5: Chạy `pytest` (`15 passed`), `build_godot_cafe.py` (`GODOT_HEADLESS_TEST_PASS`), `flutter analyze` (`0 issues`), `flutter test` (`11 passed`), rebuild Live Docker API (`api-api-1` & `selfhost-api-1`), đóng gói `dist/apk/mindclock-release.apk` và push `origin/main`.

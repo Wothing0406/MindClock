@@ -22,28 +22,26 @@ const ZONE_TITLES: Dictionary = {
 	"boss-arena": "Sân Boss",
 }
 
-# Bảng màu đồng bộ MindClock (`CafeStudyPalette` — "bình minh trên trang vở"):
-# Lớp 1: Midnight Study Indigo cho khung ngoài, HUD & modal (dịu mắt, tập trung)
-# Lớp 2: Notebook Paper cho thẻ đề, đáp án & ô nhập liệu (tương phản chữ >= 12:1)
-const C_NIGHT := Color(0.063, 0.102, 0.188, 0.96)        # #101A30 backdropNight
-const C_HUD := Color(0.110, 0.161, 0.267, 0.96)          # #1C2944 hudSurface
-const C_HUD_ELEVATED := Color(0.141, 0.204, 0.337, 0.97) # #243456 hudSurfaceElevated
-const C_HUD_TEXT := Color(0.969, 0.980, 1.000)           # #F7FAFF hudText
-const C_HUD_MUTED := Color(0.706, 0.753, 0.847)          # #B4C0D8 hudTextMuted
-const C_BORDER_SUBTLE := Color(0.227, 0.306, 0.463)      # #3A4E76 hudBorderSubtle
-const C_BORDER_WARM := Color(0.910, 0.722, 0.427)        # #E8B86D hudBorderWarm
-const C_PAPER := Color(0.969, 0.969, 0.949, 0.99)        # #F7F7F2 studyPaper
-const C_CARD := Color(1.000, 1.000, 1.000, 0.99)         # #FFFFFF studyCard
-const C_INK := Color(0.106, 0.153, 0.255)                # #1B2741 studyInk
-const C_INK_MUTED := Color(0.322, 0.376, 0.471)          # #526078 studyInkMuted
-const C_OUTLINE := Color(0.843, 0.875, 0.898)            # #D7DFE5 studyOutline
-const C_TEAL := Color(0.071, 0.435, 0.451, 0.98)         # #126F73 studyTeal
-const C_TEAL_BRIGHT := Color(0.122, 0.651, 0.627)        # #1FA6A0 studyTealBright
-const C_TEAL_SOFT := Color(0.906, 0.949, 0.937, 0.99)    # #E7F2EF studyTealSoft
-const C_SUNRISE := Color(0.957, 0.725, 0.373)            # #F4B95F sunriseGold
-const C_SUNRISE_SOFT := Color(0.988, 0.902, 0.737)       # #FCE6BC sunriseSoft
-const C_CORAL := Color(0.698, 0.227, 0.282, 0.98)        # #B23A48 alertCoral
-const C_CORAL_SOFT := Color(1.000, 0.914, 0.925, 0.98)   # #FFE9EC alertCoralSoft
+# Bảng màu Pixel Art Gỗ Ấm & Giấy Kem (`T151` — đồng bộ 100% khung gỗ-kem kiểu Stardew Cafe):
+const C_NIGHT := Color(0.922, 0.847, 0.718, 0.98)        # #EBD8B7 gỗ sồi mật ong
+const C_HUD := Color(0.961, 0.902, 0.796, 0.98)          # #F5E6CB giấy kem ấm pixel
+const C_HUD_ELEVATED := Color(0.992, 0.953, 0.878, 0.99) # #FDF3E0 nút kem sáng pixel
+const C_HUD_TEXT := Color(0.184, 0.106, 0.055)           # #2F1B0E mực nâu cà phê đậm (>= 11:1)
+const C_HUD_MUTED := Color(0.420, 0.286, 0.184)          # #6B492F nâu ca cao dịu
+const C_BORDER_SUBTLE := Color(0.490, 0.306, 0.176)      # #7D4E2D viền gỗ pixel
+const C_BORDER_WARM := Color(0.388, 0.224, 0.114)        # #63391D viền gỗ hạt dẻ đậm
+const C_PAPER := Color(0.988, 0.969, 0.925, 0.99)        # #FCF7EC giấy vở kem sáng
+const C_CARD := Color(1.000, 0.988, 0.957, 0.99)         # #FFFCE4 thẻ giấy sáng
+const C_INK := Color(0.165, 0.098, 0.051)                # #2A190D mực đen nâu sắc nét
+const C_INK_MUTED := Color(0.396, 0.278, 0.192)          # #654731 mực phụ
+const C_OUTLINE := Color(0.690, 0.525, 0.353)            # #B0865A kẻ khung giấy gỗ
+const C_TEAL := Color(0.094, 0.447, 0.396, 0.99)         # #187265 xanh matcha đậm (nút chính)
+const C_TEAL_BRIGHT := Color(0.067, 0.388, 0.341)        # #116357 chữ nhấn xanh rừng trên nền kem
+const C_TEAL_SOFT := Color(0.882, 0.945, 0.914, 0.99)    # #E1F1E9 nền xanh dịu
+const C_SUNRISE := Color(0.667, 0.302, 0.051)            # #AA4D0D cam quế đậm nổi trên nền kem
+const C_SUNRISE_SOFT := Color(0.988, 0.894, 0.710)       # #FCE4B5 vàng mơ nhạt
+const C_CORAL := Color(0.698, 0.200, 0.235, 0.98)        # #B2333C đỏ gạch cảnh báo
+const C_CORAL_SOFT := Color(1.000, 0.910, 0.902, 0.98)   # #FFE8E6 nền hồng nhạt
 
 @onready var map_bg: Sprite2D = $MapBackground
 @onready var props_layer: Node2D = $YSortWorld/PropsLayer
@@ -970,7 +968,7 @@ func _make_frame_texture_style(ui_filename: String, margin_h: float = 46.0, marg
 		if tex != null:
 			var sbt := StyleBoxTexture.new()
 			sbt.texture = tex
-			sbt.modulate_color = Color(0.68, 0.82, 1.0, 0.98)
+			sbt.modulate_color = Color(1.0, 0.94, 0.84, 0.99)
 			sbt.texture_margin_left = margin_h
 			sbt.texture_margin_right = margin_h
 			sbt.texture_margin_top = margin_v
@@ -987,8 +985,14 @@ func _make_card_style(bg: Color, border: Color) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(14)
+	sb.border_width_left = 3
+	sb.border_width_top = 3
+	sb.border_width_right = 3
+	sb.border_width_bottom = 5
+	sb.set_corner_radius_all(2)
+	sb.shadow_color = Color(0.18, 0.10, 0.05, 0.22)
+	sb.shadow_size = 0
+	sb.shadow_offset = Vector2(0, 2)
 	sb.content_margin_left = 14
 	sb.content_margin_right = 14
 	sb.content_margin_top = 10
@@ -998,28 +1002,41 @@ func _make_card_style(bg: Color, border: Color) -> StyleBoxFlat:
 
 func _style_btn(btn: Button, primary: bool = false, font_px: int = 17) -> void:
 	var bg: Color = C_TEAL if primary else C_HUD_ELEVATED
-	var bd: Color = C_TEAL_BRIGHT if primary else C_BORDER_SUBTLE
+	var bd: Color = Color(0.04, 0.26, 0.22) if primary else C_BORDER_SUBTLE
+	var fg: Color = Color(0.99, 0.97, 0.93) if primary else C_HUD_TEXT
 	var sb_n: StyleBoxFlat = _make_card_style(bg, bd)
-	sb_n.content_margin_left = 12
-	sb_n.content_margin_right = 12
-	sb_n.content_margin_top = 8
-	sb_n.content_margin_bottom = 8
-	var sb_h: StyleBoxFlat = _make_card_style(bg.lightened(0.09), bd)
-	sb_h.content_margin_left = 12
-	sb_h.content_margin_right = 12
-	sb_h.content_margin_top = 8
-	sb_h.content_margin_bottom = 8
-	var sb_p: StyleBoxFlat = _make_card_style(bg.darkened(0.10), bd)
-	sb_p.content_margin_left = 12
-	sb_p.content_margin_right = 12
+	sb_n.border_width_left = 2
+	sb_n.border_width_top = 2
+	sb_n.border_width_right = 2
+	sb_n.border_width_bottom = 4
+	sb_n.content_margin_left = 10
+	sb_n.content_margin_right = 10
+	sb_n.content_margin_top = 7
+	sb_n.content_margin_bottom = 7
+	var sb_h: StyleBoxFlat = _make_card_style(bg.lightened(0.06), bd)
+	sb_h.border_width_left = 2
+	sb_h.border_width_top = 2
+	sb_h.border_width_right = 2
+	sb_h.border_width_bottom = 4
+	sb_h.content_margin_left = 10
+	sb_h.content_margin_right = 10
+	sb_h.content_margin_top = 7
+	sb_h.content_margin_bottom = 7
+	var sb_p: StyleBoxFlat = _make_card_style(bg.darkened(0.08), bd)
+	sb_p.border_width_left = 2
+	sb_p.border_width_top = 3
+	sb_p.border_width_right = 2
+	sb_p.border_width_bottom = 2
+	sb_p.content_margin_left = 10
+	sb_p.content_margin_right = 10
 	sb_p.content_margin_top = 8
-	sb_p.content_margin_bottom = 8
+	sb_p.content_margin_bottom = 6
 	btn.add_theme_stylebox_override("normal", sb_n)
 	btn.add_theme_stylebox_override("hover", sb_h)
 	btn.add_theme_stylebox_override("pressed", sb_p)
-	btn.add_theme_color_override("font_color", C_HUD_TEXT)
-	btn.add_theme_color_override("font_hover_color", C_HUD_TEXT)
-	btn.add_theme_color_override("font_pressed_color", C_HUD_TEXT)
+	btn.add_theme_color_override("font_color", fg)
+	btn.add_theme_color_override("font_hover_color", fg)
+	btn.add_theme_color_override("font_pressed_color", fg)
 	btn.add_theme_font_size_override("font_size", font_px)
 
 
@@ -1132,8 +1149,11 @@ func _build_in_engine_hud() -> void:
 	var sw_style := StyleBoxFlat.new()
 	sw_style.bg_color = Color(0.953, 0.875, 0.714, 0.96) # #F3DFB6 warm Stardew parchment
 	sw_style.border_color = Color(0.545, 0.341, 0.165, 1.0) # #8B572A carved wood border
-	sw_style.set_border_width_all(3)
-	sw_style.set_corner_radius_all(12)
+	sw_style.border_width_left = 3
+	sw_style.border_width_top = 3
+	sw_style.border_width_right = 3
+	sw_style.border_width_bottom = 5
+	sw_style.set_corner_radius_all(2)
 	sw_style.content_margin_left = 10
 	sw_style.content_margin_right = 10
 	sw_style.content_margin_top = 8
@@ -1205,8 +1225,8 @@ func _build_in_engine_hud() -> void:
 	var tray_sb := StyleBoxFlat.new()
 	tray_sb.bg_color = Color(1.0, 0.965, 0.875, 1.0)
 	tray_sb.border_color = Color(0.75, 0.56, 0.25, 0.8)
-	tray_sb.set_border_width_all(1)
-	tray_sb.set_corner_radius_all(6)
+	tray_sb.set_border_width_all(2)
+	tray_sb.set_corner_radius_all(2)
 	tray_sb.content_margin_left = 8
 	tray_sb.content_margin_right = 8
 	tray_sb.content_margin_top = 3
@@ -1334,7 +1354,7 @@ func _build_in_engine_hud() -> void:
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_label.add_theme_font_size_override("font_size", 17)
-	toast_label.add_theme_color_override("font_color", C_HUD_TEXT)
+	toast_label.add_theme_color_override("font_color", Color(0.99, 0.97, 0.93))
 	toast_panel.add_child(toast_label)
 	hud_layer.add_child(toast_panel)
 
@@ -1359,6 +1379,7 @@ func _build_bottom_chat_bar() -> void:
 	input_cafe_chat.max_length = 90
 	input_cafe_chat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	input_cafe_chat.add_theme_font_size_override("font_size", 17)
+	_style_paper_input(input_cafe_chat)
 	input_cafe_chat.text_submitted.connect(func(_txt: String) -> void:
 		_submit_cafe_chat()
 	)
@@ -1406,7 +1427,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	title.text = "PHÒNG SOLO 1 MÌNH (RIÊNG TƯ · 0 NGƯỜI LẠ)"
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_size_override("font_size", 18)
-	title.add_theme_color_override("font_color", Color(0.98, 0.85, 0.52))
+	title.add_theme_color_override("font_color", C_SUNRISE)
 	vb.add_child(title)
 
 	# Chọn 1 trong 2 phương pháp học khoa học: Học Ngắt Quãng vs Học Chuyên Sâu
@@ -1463,13 +1484,13 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	lbl_focus_big_timer = Label.new()
 	lbl_focus_big_timer.text = "25:00"
 	lbl_focus_big_timer.add_theme_font_size_override("font_size", 32)
-	lbl_focus_big_timer.add_theme_color_override("font_color", Color(0.52, 0.98, 0.88))
+	lbl_focus_big_timer.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	timer_col.add_child(lbl_focus_big_timer)
 
 	lbl_focus_step_guide = Label.new()
 	lbl_focus_step_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_focus_step_guide.add_theme_font_size_override("font_size", 14)
-	lbl_focus_step_guide.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
+	lbl_focus_step_guide.add_theme_color_override("font_color", C_HUD_TEXT)
 	timer_col.add_child(lbl_focus_step_guide)
 
 	# Chọn môn đang ôn
@@ -1562,7 +1583,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	btn_focus_finish_quiz = Button.new()
 	btn_focus_finish_quiz.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_focus_finish_quiz.custom_minimum_size = Vector2(0, 48)
-	btn_focus_finish_quiz.text = "Sinh Đề Mới & Kiểm Tra (+Xu)"
+	btn_focus_finish_quiz.text = "Làm Đề Mới & Kiểm Tra (+Xu)"
 	_style_btn(btn_focus_finish_quiz, true, 15)
 	btn_focus_finish_quiz.pressed.connect(func() -> void:
 		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
@@ -1619,12 +1640,12 @@ func _build_startup_lobby_modal() -> void:
 	title.text = "SẢNH CHỜ MINDCLOCK — CHỌN NHÂN VẬT & KÊNH HỌC NHÓM"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 23)
-	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
+	title.add_theme_color_override("font_color", C_SUNRISE)
 	vb.add_child(title)
 
 	lbl_lobby_selected = Label.new()
 	lbl_lobby_selected.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_lobby_selected.add_theme_color_override("font_color", Color(0.86, 0.98, 0.92))
+	lbl_lobby_selected.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	lbl_lobby_selected.add_theme_font_size_override("font_size", 17)
 	vb.add_child(lbl_lobby_selected)
 
@@ -1738,7 +1759,7 @@ func _build_room_and_cache_modal() -> void:
 	lbl_room_cache_info = Label.new()
 	lbl_room_cache_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_room_cache_info.add_theme_font_size_override("font_size", 17)
-	lbl_room_cache_info.add_theme_color_override("font_color", Color(0.96, 0.99, 0.98))
+	lbl_room_cache_info.add_theme_color_override("font_color", C_HUD_TEXT)
 	info_card.add_child(lbl_room_cache_info)
 
 	# 1. Tạo & Sao chép Mã Phòng Bạn Bè để bạn vào đúng khu vực đang ngồi
@@ -1773,7 +1794,7 @@ func _build_room_and_cache_modal() -> void:
 	var join_lbl := Label.new()
 	join_lbl.text = "Bạn bè đang ở trong phòng? Nhập Mã Phòng bạn gửi để vào ngồi học chung ngay:"
 	join_lbl.add_theme_font_size_override("font_size", 17)
-	join_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.72))
+	join_lbl.add_theme_color_override("font_color", C_SUNRISE)
 	vb.add_child(join_lbl)
 
 	var join_row := HBoxContainer.new()
@@ -1785,6 +1806,7 @@ func _build_room_and_cache_modal() -> void:
 	input_join_room_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	input_join_room_code.custom_minimum_size = Vector2(340, 48)
 	input_join_room_code.add_theme_font_size_override("font_size", 18)
+	_style_paper_input(input_join_room_code)
 	input_join_room_code.text_submitted.connect(func(txt: String) -> void:
 		join_friend_room_from_ui(txt)
 	)
@@ -1803,7 +1825,7 @@ func _build_room_and_cache_modal() -> void:
 	var cache_lbl := Label.new()
 	cache_lbl.text = "Phòng bị giật hoặc hiển thị chưa khớp? Bấm làm mới lại phòng ngay:"
 	cache_lbl.add_theme_font_size_override("font_size", 16)
-	cache_lbl.add_theme_color_override("font_color", Color(0.86, 0.93, 0.98))
+	cache_lbl.add_theme_color_override("font_color", C_HUD_MUTED)
 	vb.add_child(cache_lbl)
 
 	var cache_row := HBoxContainer.new()
@@ -1926,7 +1948,7 @@ func _build_peer_social_modal() -> void:
 
 	lbl_peer_modal_title = Label.new()
 	lbl_peer_modal_title.add_theme_font_size_override("font_size", 21)
-	lbl_peer_modal_title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.54))
+	lbl_peer_modal_title.add_theme_color_override("font_color", C_SUNRISE)
 	vb.add_child(lbl_peer_modal_title)
 
 	var b_friend := Button.new()
@@ -2208,7 +2230,7 @@ func _on_burn_clock_ticked(rem_sec: int, running: bool, completed: bool) -> void
 	if lbl_focus_step_guide != null:
 		var subj_vi: String = CafeStateModel.subject_label_vi(cs.burn_subject)
 		if completed:
-			lbl_focus_step_guide.text = "Hoàn thành phiên! Bấm Sinh Đề Mới bên dưới để kiểm tra & nhận +Xu."
+			lbl_focus_step_guide.text = "Hoàn thành phiên! Bấm Làm Đề Mới bên dưới để kiểm tra & nhận +Xu."
 		elif cs.solo_study_mode == "spaced_pomodoro":
 			if cs.pomodoro_phase == "BREAK":
 				lbl_focus_step_guide.text = "[Ngắt Quãng · Nghỉ 5p] Thả lỏng mắt & uống nước trước Chu kỳ #%d." % (cs.pomodoro_cycle + 1)
@@ -2451,7 +2473,7 @@ func _build_npc_dialogue_modal() -> void:
 	head_row.add_child(btn_npc_role_boss)
 
 	btn_npc_voice_toggle = Button.new()
-	btn_npc_voice_toggle.text = "Giọng AI: Bật"
+	btn_npc_voice_toggle.text = "Giọng nói: Bật"
 	_style_btn(btn_npc_voice_toggle, cs.voice_tts_enabled, 16)
 	btn_npc_voice_toggle.pressed.connect(func() -> void:
 		cs.voice_tts_enabled = not cs.voice_tts_enabled
@@ -2477,18 +2499,24 @@ func _build_npc_dialogue_modal() -> void:
 
 	lbl_npc_voice_status = Label.new()
 	lbl_npc_voice_status.add_theme_font_size_override("font_size", 13)
-	lbl_npc_voice_status.add_theme_color_override("font_color", C_TEAL_BRIGHT)
-	lbl_npc_voice_status.text = "Giọng AI · Vietsub sẵn sàng"
+	lbl_npc_voice_status.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
+	lbl_npc_voice_status.text = "Đang bật đọc thoại & phụ đề"
 	vb.add_child(lbl_npc_voice_status)
+
+	var speech_paper_box := PanelContainer.new()
+	speech_paper_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	speech_paper_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	speech_paper_box.add_theme_stylebox_override("panel", _make_card_style(C_PAPER, C_BORDER_SUBTLE))
+	vb.add_child(speech_paper_box)
 
 	lbl_npc_speech = Label.new()
 	lbl_npc_speech.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_npc_speech.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lbl_npc_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_npc_speech.custom_minimum_size = Vector2(440, 74)
+	lbl_npc_speech.custom_minimum_size = Vector2(440, 66)
 	lbl_npc_speech.add_theme_font_size_override("font_size", 18)
-	lbl_npc_speech.add_theme_color_override("font_color", Color(0.97, 0.98, 1.0))
-	vb.add_child(lbl_npc_speech)
+	lbl_npc_speech.add_theme_color_override("font_color", C_INK)
+	speech_paper_box.add_child(lbl_npc_speech)
 
 	var starter_row := HBoxContainer.new()
 	starter_row.add_theme_constant_override("separation", 8)
@@ -2515,6 +2543,7 @@ func _build_npc_dialogue_modal() -> void:
 	input_npc_ask.placeholder_text = "Nhập câu hỏi bài tập để phát hiện chỗ nhầm..."
 	input_npc_ask.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	input_npc_ask.add_theme_font_size_override("font_size", 17)
+	_style_paper_input(input_npc_ask)
 	input_npc_ask.text_submitted.connect(func(_t: String) -> void:
 		_send_npc_question()
 	)
@@ -2543,22 +2572,21 @@ func _build_npc_dialogue_modal() -> void:
 
 func _sync_npc_voice_ui() -> void:
 	if btn_npc_voice_toggle != null:
-		btn_npc_voice_toggle.text = "Giọng AI: Bật" if cs.voice_tts_enabled else "Giọng AI: Tắt"
+		btn_npc_voice_toggle.text = "Giọng nói: Bật" if cs.voice_tts_enabled else "Giọng nói: Tắt"
 		_style_btn(btn_npc_voice_toggle, cs.voice_tts_enabled, 16)
 	if lbl_npc_voice_status != null:
 		if not cs.voice_tts_enabled:
-			lbl_npc_voice_status.text = "Giọng AI: Tắt · Đang hiển thị Vietsub"
-			lbl_npc_voice_status.add_theme_color_override("font_color", C_HUD_MUTED)
+			lbl_npc_voice_status.text = "Đã tắt giọng nói · Đang hiện phụ đề"
+			lbl_npc_voice_status.add_theme_color_override("font_color", Color(0.86, 0.80, 0.68))
 		elif _has_active_tts_audio:
-			var voice_tag: String = _last_npc_tts_voice if not _last_npc_tts_voice.is_empty() else "AI"
-			lbl_npc_voice_status.text = "Giọng AI (%s) · Vietsub đồng bộ" % voice_tag
-			lbl_npc_voice_status.add_theme_color_override("font_color", C_TEAL_BRIGHT)
+			lbl_npc_voice_status.text = "Đang phát giọng nói · Phụ đề đồng bộ"
+			lbl_npc_voice_status.add_theme_color_override("font_color", Color(0.58, 0.96, 0.84))
 		elif _last_npc_tts_status == "fallback_text_only" or _last_npc_tts_status == "mock_mode":
-			lbl_npc_voice_status.text = "Vietsub chữ · Chế độ dự phòng (%s)" % _last_npc_tts_status
-			lbl_npc_voice_status.add_theme_color_override("font_color", C_SUNRISE)
+			lbl_npc_voice_status.text = "Đang hiện phụ đề chữ"
+			lbl_npc_voice_status.add_theme_color_override("font_color", Color(0.98, 0.86, 0.56))
 		else:
-			lbl_npc_voice_status.text = "Vietsub sẵn sàng"
-			lbl_npc_voice_status.add_theme_color_override("font_color", C_HUD_MUTED)
+			lbl_npc_voice_status.text = "Phụ đề sẵn sàng"
+			lbl_npc_voice_status.add_theme_color_override("font_color", Color(0.92, 0.86, 0.74))
 
 
 func _build_vietsub_timeline(segments: Array, total_chars: int) -> void:
@@ -2860,7 +2888,7 @@ func _build_group_challenge_hud() -> void:
 	lbl_group_challenge_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_group_challenge_hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_group_challenge_hdr.add_theme_font_size_override("font_size", 16)
-	lbl_group_challenge_hdr.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
+	lbl_group_challenge_hdr.add_theme_color_override("font_color", C_HUD_TEXT)
 	vb.add_child(lbl_group_challenge_hdr)
 
 	var subj_row := HBoxContainer.new()
@@ -2988,7 +3016,7 @@ func _build_raid_party_lobby_modal() -> void:
 	_lbl_raid_lobby_title = Label.new()
 	_lbl_raid_lobby_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_raid_lobby_title.add_theme_font_size_override("font_size", 21)
-	_lbl_raid_lobby_title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.50))
+	_lbl_raid_lobby_title.add_theme_color_override("font_color", C_SUNRISE)
 	top_hb.add_child(_lbl_raid_lobby_title)
 
 	var btn_close_rl := Button.new()
@@ -3000,13 +3028,13 @@ func _build_raid_party_lobby_modal() -> void:
 	_lbl_raid_lobby_code = Label.new()
 	_lbl_raid_lobby_code.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_raid_lobby_code.add_theme_font_size_override("font_size", 16)
-	_lbl_raid_lobby_code.add_theme_color_override("font_color", Color(0.76, 0.96, 0.90))
+	_lbl_raid_lobby_code.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	vb.add_child(_lbl_raid_lobby_code)
 
 	var subj_pick_lbl := Label.new()
 	subj_pick_lbl.text = "Chọn nhanh Môn học trước khi vào trận Boss:"
 	subj_pick_lbl.add_theme_font_size_override("font_size", 15)
-	subj_pick_lbl.add_theme_color_override("font_color", Color(0.98, 0.85, 0.52))
+	subj_pick_lbl.add_theme_color_override("font_color", C_HUD_TEXT)
 	vb.add_child(subj_pick_lbl)
 
 	_raid_lobby_subj_row = HBoxContainer.new()
@@ -3062,7 +3090,7 @@ func _build_raid_party_lobby_modal() -> void:
 
 	_btn_raid_ai_toggle = Button.new()
 	_btn_raid_ai_toggle.custom_minimum_size = Vector2(240, 48)
-	_btn_raid_ai_toggle.text = "+ Ghép AI Đồng hành"
+	_btn_raid_ai_toggle.text = "+ Ghép bạn đồng hành"
 	_style_btn(_btn_raid_ai_toggle, false, 15)
 	_btn_raid_ai_toggle.pressed.connect(func() -> void:
 		cs.toggle_raid_ai_allies()
@@ -3072,7 +3100,7 @@ func _build_raid_party_lobby_modal() -> void:
 
 	_btn_raid_ready = Button.new()
 	_btn_raid_ready.custom_minimum_size = Vector2(250, 48)
-	_btn_raid_ready.text = "BẤM SẴN SÀNG (READY)"
+	_btn_raid_ready.text = "BẤM SẴN SÀNG"
 	_style_btn(_btn_raid_ready, false, 16)
 	_btn_raid_ready.pressed.connect(func() -> void:
 		cs.toggle_player_raid_ready()
@@ -3087,9 +3115,9 @@ func _build_raid_party_lobby_modal() -> void:
 	_btn_raid_start_battle.pressed.connect(func() -> void:
 		if not cs.can_start_raid_battle():
 			if cs.raid_mode == "coop" and not cs.raid_include_ai_allies:
-				show_toast("Chưa có bạn bè vào vị trí trống — hãy bấm '+ Ghép AI Đồng hành' hoặc chọn 'Đánh Đơn (Solo 1)'!")
+				show_toast("Chưa có bạn bè vào vị trí trống — hãy bấm '+ Ghép bạn đồng hành' hoặc chọn 'Đánh Đơn (Solo 1)'!")
 			else:
-				show_toast("Hãy bấm SẴN SÀNG (READY) trước khi vào trận Boss!")
+				show_toast("Hãy bấm SẴN SÀNG trước khi vào trận Boss!")
 			return
 		cs.start_raid_battle()
 		open_diagnostic_quiz_session("boss_battle", cs.active_boss_subject)
@@ -3115,7 +3143,7 @@ func _refresh_raid_lobby_ui() -> void:
 		cs.stage_level,
 		cs.raid_boss_max_hp,
 	]
-	_lbl_raid_lobby_code.text = "Mã mời bạn bè: #%s · Mặc định đánh đơn; khi lập đội 2–4 người cần mời bạn thật hoặc chủ động bật '+ Ghép AI Đồng hành'." % cs.raid_room_code
+	_lbl_raid_lobby_code.text = "Mã mời bạn bè: #%s · Mặc định đánh đơn; khi lập đội 2–4 người cần mời bạn thật hoặc bật '+ Ghép bạn đồng hành'." % cs.raid_room_code
 
 	for mb in _raid_mode_btns:
 		if is_instance_valid(mb):
@@ -3123,7 +3151,7 @@ func _refresh_raid_lobby_ui() -> void:
 
 	if _btn_raid_ai_toggle != null:
 		_btn_raid_ai_toggle.visible = (cs.raid_mode == "coop")
-		_btn_raid_ai_toggle.text = "Đã ghép AI [Bấm tắt]" if cs.raid_include_ai_allies else "+ Ghép AI Đồng hành"
+		_btn_raid_ai_toggle.text = "Đã ghép đồng hành [Bấm tắt]" if cs.raid_include_ai_allies else "+ Ghép bạn đồng hành"
 		_style_btn(_btn_raid_ai_toggle, cs.raid_include_ai_allies, 15)
 
 	if _raid_lobby_subj_row != null:
@@ -3141,8 +3169,8 @@ func _refresh_raid_lobby_ui() -> void:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var rdy: bool = bool(m.get("is_ready", false))
 		var is_empty: bool = bool(m.get("is_empty_slot", false))
-		var card_bg: Color = C_NIGHT if is_empty else (C_TEAL if rdy else C_HUD_ELEVATED)
-		var card_bd: Color = C_BORDER_SUBTLE if is_empty else (C_TEAL_BRIGHT if rdy else C_BORDER_WARM)
+		var card_bg: Color = C_NIGHT if is_empty else (C_TEAL_SOFT if rdy else C_HUD_ELEVATED)
+		var card_bd: Color = C_BORDER_SUBTLE if is_empty else (C_TEAL if rdy else C_BORDER_WARM)
 		card.add_theme_stylebox_override("panel", _make_card_style(card_bg, card_bd))
 		_raid_party_cards_hb.add_child(card)
 
@@ -3165,7 +3193,7 @@ func _refresh_raid_lobby_ui() -> void:
 		var l_name := Label.new()
 		l_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l_name.add_theme_font_size_override("font_size", 18)
-		l_name.add_theme_color_override("font_color", C_HUD_MUTED if is_empty else C_SUNRISE_SOFT)
+		l_name.add_theme_color_override("font_color", C_HUD_MUTED if is_empty else C_SUNRISE)
 		l_name.text = str(m.get("alias", "Thành viên"))
 		cvb.add_child(l_name)
 
@@ -3187,7 +3215,7 @@ func _refresh_raid_lobby_ui() -> void:
 		cvb.add_child(l_role)
 
 	var leader_rdy: bool = not cs.raid_members.is_empty() and bool(cs.raid_members[0].get("is_ready", false))
-	_btn_raid_ready.text = "ĐÃ SẴN SÀNG [OK] (Bấm để hủy)" if leader_rdy else "BẤM SẴN SÀNG (READY)"
+	_btn_raid_ready.text = "ĐÃ SẴN SÀNG [OK] (Bấm để hủy)" if leader_rdy else "BẤM SẴN SÀNG"
 	_style_btn(_btn_raid_ready, leader_rdy, 16)
 	_btn_raid_start_battle.disabled = not cs.can_start_raid_battle()
 
@@ -3228,7 +3256,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	top_r.add_child(_lbl_quiz_hdr)
 
 	var regen_q := Button.new()
-	regen_q.text = "Sinh Đề Mới"
+	regen_q.text = "Đổi Đề Mới"
 	_style_btn(regen_q, true, 16)
 	regen_q.pressed.connect(func() -> void:
 		var cur_s: String = str(_quiz_set[0].get("subject", cs.burn_subject)) if not _quiz_set.is_empty() else cs.burn_subject
@@ -3324,13 +3352,13 @@ func _build_diagnostic_quiz_modal() -> void:
 	_lbl_quiz_part_badge = Label.new()
 	_lbl_quiz_part_badge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_quiz_part_badge.add_theme_font_size_override("font_size", 19)
-	_lbl_quiz_part_badge.add_theme_color_override("font_color", C_SUNRISE_SOFT)
+	_lbl_quiz_part_badge.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
 	part_col.add_child(_lbl_quiz_part_badge)
 
 	_lbl_quiz_topic = Label.new()
 	_lbl_quiz_topic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_quiz_topic.add_theme_font_size_override("font_size", 16)
-	_lbl_quiz_topic.add_theme_color_override("font_color", C_HUD_TEXT)
+	_lbl_quiz_topic.add_theme_color_override("font_color", Color(0.96, 0.99, 0.97))
 	part_col.add_child(_lbl_quiz_topic)
 
 	_quiz_passage_box = PanelContainer.new()
@@ -3562,15 +3590,15 @@ func _refresh_rpg_battle_hud() -> void:
 		p_card.add_theme_stylebox_override(
 			"panel",
 			_make_card_style(
-				Color(0.14, 0.20, 0.26, 0.96) if alive else Color(0.24, 0.10, 0.10, 0.96),
-				Color(0.46, 0.88, 0.78) if alive else Color(0.86, 0.34, 0.34)
+				C_TEAL_SOFT if alive else C_CORAL_SOFT,
+				C_TEAL if alive else C_CORAL
 			)
 		)
 		_rpg_party_strip_hb.add_child(p_card)
 
 		var pl := Label.new()
 		pl.add_theme_font_size_override("font_size", 14)
-		pl.add_theme_color_override("font_color", Color(0.98, 0.98, 0.94))
+		pl.add_theme_color_override("font_color", C_HUD_TEXT)
 		pl.text = "%s\nHP %d/%d · MP %d/100" % [
 			str(m.get("alias", "Đội viên")),
 			int(m.get("hp", 0)),
@@ -3612,8 +3640,8 @@ func _render_current_diagnostic_question() -> void:
 	_question_opened_msec = Time.get_ticks_msec()
 	_refresh_rpg_battle_hud()
 	if _lbl_quiz_part_badge != null:
-		_lbl_quiz_part_badge.text = str(q.get("part_label", "PHẦN I — TRẮC NGHIỆM 4 ĐÁP ÁN"))
-	var topic_raw_str: String = str(q.get("topic_title", "Trọng tâm THPT"))
+		_lbl_quiz_part_badge.text = _clean_student_copy_gd(str(q.get("part_label", "PHẦN I · Chọn 1 đáp án đúng")))
+	var topic_raw_str: String = _clean_student_copy_gd(str(q.get("topic_title", "Bài học trong tuần")))
 	_lbl_quiz_topic.text = "Môn %s · %s" % [
 		CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
 		topic_raw_str,
@@ -3855,6 +3883,32 @@ func _fetch_online_quiz_questions(subject_override: String = "", requested_count
 	boss_http.request(base + endpoint_path, headers, HTTPClient.METHOD_POST, payload_str)
 
 
+func _clean_student_copy_gd(raw_text: String) -> String:
+	var txt: String = raw_text.strip_edges()
+	if txt.is_empty():
+		return ""
+	var cut_markers: Array[String] = ["· Nguồn:", "Nguồn:", "· Khuôn mẫu", "Khuôn mẫu", "VNHSGE-"]
+	for mk in cut_markers:
+		var idx_m: int = txt.find(mk)
+		if idx_m >= 0:
+			txt = txt.substr(0, idx_m).strip_edges()
+	txt = txt.replace("MULTIPLE_CHOICE", "Chọn 1 đáp án đúng")
+	txt = txt.replace("MULTIPLE CHOICE", "Chọn 1 đáp án đúng")
+	txt = txt.replace("TRUE_FALSE", "Đúng / Sai 4 ý a, b, c, d")
+	txt = txt.replace("SHORT_ANSWER", "Tự tính & điền đáp số")
+	for paren_tag in [
+		"(Thông hiểu – Vận dụng (7,0 – 8,5 điểm · Bám sát bài đang học trên lớp))",
+		"(Thông hiểu – Vận dụng)",
+		"(Vận dụng)",
+		"(Thông hiểu)",
+		"(Nhận biết)",
+		"(Vận dụng cao)",
+		"(Chuẩn Đề Mới)",
+	]:
+		txt = txt.replace(paren_tag, "").strip_edges()
+	return txt
+
+
 func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if code < 200 or code >= 300:
 		return
@@ -3880,16 +3934,20 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 		var q_scope: String = str(raw_q.get("scopeBadgeVi", "")).strip_edges()
 		if q_scope.is_empty():
 			q_scope = bundle_scope
+		var part_num: int = int(raw_q.get("examPart", 1))
+		var default_part_lbl: String = "PHẦN I · Chọn 1 đáp án đúng" if part_num == 1 else ("PHẦN II · Đúng / Sai 4 ý a, b, c, d" if part_num == 2 else "PHẦN III · Tự tính & điền đáp số")
+		var clean_part_lbl: String = _clean_student_copy_gd(str(raw_q.get("examPartLabelVi", default_part_lbl)))
+		var clean_topic_lbl: String = _clean_student_copy_gd(str(raw_q.get("topicTitleVi", "Bài học trong tuần")))
 		var item_out: Dictionary = {
 			"id": qid_str,
 			"subject": str(raw_q.get("subject", cs.active_boss_subject)),
 			"grade": cs.grade_level,
-			"exam_part": int(raw_q.get("examPart", 1)),
-			"part_label": str(raw_q.get("examPartLabelVi", "PHẦN THI")),
+			"exam_part": part_num,
+			"part_label": clean_part_lbl if not clean_part_lbl.is_empty() else default_part_lbl,
 			"format": mapped_fmt,
 			"topic_id": str(raw_q.get("topic", "live_topic")),
-			"topic_title": "%s (%s)" % [str(raw_q.get("topicTitleVi", "Trọng tâm tuần học")), str(raw_q.get("difficultyLabelVi", "Vận dụng"))],
-			"scope_badge": q_scope,
+			"topic_title": clean_topic_lbl if not clean_topic_lbl.is_empty() else "Bài học trong tuần",
+			"scope_badge": _clean_student_copy_gd(q_scope),
 			"source_label": "",
 			"context_passage": str(raw_q.get("contextPassageVi", "")),
 			"q": str(raw_q.get("stem", "")),
@@ -3984,14 +4042,14 @@ func _build_victory_banner_modal() -> void:
 	hdr.text = "HOÀN THÀNH PHIÊN RÈN LUYỆN!"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.add_theme_font_size_override("font_size", 24)
-	hdr.add_theme_color_override("font_color", Color(1.0, 0.92, 0.52))
+	hdr.add_theme_color_override("font_color", C_SUNRISE)
 	vb.add_child(hdr)
 
 	lbl_victory_detail = Label.new()
 	lbl_victory_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_victory_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_victory_detail.add_theme_font_size_override("font_size", 18)
-	lbl_victory_detail.add_theme_color_override("font_color", Color(0.96, 0.99, 0.95))
+	lbl_victory_detail.add_theme_color_override("font_color", C_HUD_TEXT)
 	vb.add_child(lbl_victory_detail)
 
 	var act_hb := HBoxContainer.new()
@@ -4033,7 +4091,7 @@ func _build_exam_solution_review_modal() -> void:
 	title.text = "BẢNG CHỮA ĐỀ CHI TIẾT — XEM ĐIỂM SAI & SỬA CÁCH LÀM TỪNG CÂU"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 21)
-	title.add_theme_color_override("font_color", Color(1.0, 0.91, 0.52))
+	title.add_theme_color_override("font_color", C_SUNRISE)
 	hdr_hb.add_child(title)
 
 	var btn_close_rev := Button.new()
@@ -4088,8 +4146,8 @@ func open_post_exam_solution_review() -> void:
 		card.add_theme_stylebox_override(
 			"panel",
 			_make_card_style(
-				Color(0.12, 0.24, 0.20, 0.98) if ok else Color(0.25, 0.16, 0.12, 0.98),
-				Color(0.46, 0.94, 0.76) if ok else Color(0.98, 0.68, 0.34)
+				C_TEAL_SOFT if ok else C_CORAL_SOFT,
+				C_TEAL if ok else C_CORAL
 			)
 		)
 		_exam_review_vbox.add_child(card)
@@ -4097,7 +4155,7 @@ func open_post_exam_solution_review() -> void:
 		var lbl := Label.new()
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.add_theme_font_size_override("font_size", 17)
-		lbl.add_theme_color_override("font_color", Color(0.98, 0.98, 0.95))
+		lbl.add_theme_color_override("font_color", C_INK)
 		lbl.text = (
 			"CÂU %d [%s] — %s (%s)\n" % [
 				idx + 1,
@@ -4253,7 +4311,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 
 	_lbl_live_boss_cast = Label.new()
 	_lbl_live_boss_cast.add_theme_font_size_override("font_size", 15)
-	_lbl_live_boss_cast.add_theme_color_override("font_color", Color(1.0, 0.72, 0.68))
+	_lbl_live_boss_cast.add_theme_color_override("font_color", C_CORAL)
 	top_hb.add_child(_lbl_live_boss_cast)
 
 	_lbl_live_boss_combo = Label.new()
@@ -4450,7 +4508,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_lbl_dock_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_dock_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_dock_feedback.add_theme_font_size_override("font_size", 14)
-	_lbl_dock_feedback.add_theme_color_override("font_color", Color(0.76, 1.0, 0.88))
+	_lbl_dock_feedback.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	_dock_feedback_hb.add_child(_lbl_dock_feedback)
 
 	_btn_dock_next = Button.new()
@@ -4894,7 +4952,7 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 		if bool(r_turn["is_crit"]) or bool(r_turn["is_ultimate"]):
 			_spawn_fx_burst("victory_burst", boss_hit_pos + Vector2(0, -18))
 
-		_lbl_dock_feedback.add_theme_color_override("font_color", Color(0.58, 1.0, 0.82))
+		_lbl_dock_feedback.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 		_lbl_dock_feedback.text = "[TRÚNG ĐÍCH -%d HP BOSS] %s" % [int(r_turn["total_damage"]), str(outcome["fix_vi"])]
 	else:
 		# Trả lời SAI -> Đại Boss chồm xuống đập sập sàn, bắn cầu lửa nổ counter_amber hất văng cả đội!
@@ -4921,7 +4979,7 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 					_spawn_fx_burst("counter_amber", an.global_position + Vector2(0, -16))
 					live_raid_vfx.spawn_floating_text(an.global_position + Vector2(0, -52), "-%d HP" % c_dmg, Color(1.0, 0.42, 0.42), 18)
 
-		_lbl_dock_feedback.add_theme_color_override("font_color", Color(1.0, 0.76, 0.42))
+		_lbl_dock_feedback.add_theme_color_override("font_color", C_CORAL)
 		_lbl_dock_feedback.text = "[BỊ PHẢN ĐÒN -%d HP ĐỘI] Đáp án chuẩn: %s — %s" % [c_dmg, str(outcome["correct_text"]), str(outcome["diagnosis_vi"])]
 
 	_refresh_live_raid_top_and_party()

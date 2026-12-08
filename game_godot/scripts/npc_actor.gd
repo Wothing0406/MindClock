@@ -166,10 +166,13 @@ func _build_ambient_bubble_ui() -> void:
 	_bubble_panel.custom_minimum_size = Vector2(290, 38)
 	_bubble_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.99, 0.97, 0.90, 0.96)
-	sb.border_color = Color(0.54, 0.37, 0.18, 0.96)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
+	sb.bg_color = Color(0.99, 0.96, 0.88, 0.98)
+	sb.border_color = Color(0.40, 0.23, 0.11, 0.98)
+	sb.border_width_left = 2
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 4
+	sb.set_corner_radius_all(2)
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
 	sb.content_margin_top = 6

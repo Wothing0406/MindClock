@@ -456,7 +456,7 @@ class ExamGenerateRequest(ApiModel):
     player_level: int = Field(default=1, alias='playerLevel', ge=1, le=200)
     boss_level: int = Field(default=1, alias='bossLevel', ge=1, le=100)
     weak_topics: list[str] = Field(default_factory=list, alias='weakTopics', max_length=20)
-    question_count: int | None = Field(default=None, alias='questionCount', ge=1, le=12)
+    question_count: int | None = Field(default=None, alias='questionCount', ge=1, le=28)
     exclude_question_ids: list[str] = Field(
         default_factory=list, alias='excludeQuestionIds', max_length=120
     )
@@ -477,7 +477,7 @@ class BossEncounterRequest(ApiModel):
     player_level: int = Field(default=1, alias='playerLevel', ge=1, le=200)
     boss_level: int = Field(default=1, alias='bossLevel', ge=1, le=100)
     weak_topics: list[str] = Field(default_factory=list, alias='weakTopics', max_length=20)
-    question_count: int | None = Field(default=None, alias='questionCount', ge=1, le=12)
+    question_count: int | None = Field(default=None, alias='questionCount', ge=1, le=28)
     exclude_question_ids: list[str] = Field(
         default_factory=list, alias='excludeQuestionIds', max_length=120
     )

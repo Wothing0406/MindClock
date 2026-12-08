@@ -82,6 +82,7 @@ from app.services.question_generator import (
     generate_exam_or_practice_set,
     grade_and_explain_submission,
     resolve_topic_pacing_and_difficulty,
+    sanitize_student_question_doc,
     sync_daily_curriculum_with_ai_if_needed,
 )
 from app.services.boss_arena_service import (
@@ -4054,25 +4055,27 @@ def create_v1_router(
         *,
         include_solution: bool,
     ) -> dict[str, Any]:
+        q_clean = sanitize_student_question_doc(q_doc)
         out = {
-            'questionId': q_doc.get('questionId'),
-            'examYear': q_doc.get('examYear'),
-            'subject': q_doc.get('subject'),
-            'subjectLabelVi': q_doc.get('subjectLabelVi'),
-            'groupCode': q_doc.get('groupCode'),
-            'grade': q_doc.get('grade'),
-            'topic': q_doc.get('topic'),
-            'topicTitleVi': q_doc.get('topicTitleVi'),
-            'pacingState': q_doc.get('pacingState'),
-            'targetScoreBand': q_doc.get('targetScoreBand'),
-            'difficultyLabelVi': q_doc.get('difficultyLabelVi'),
-            'scopeBadgeVi': q_doc.get('scopeBadgeVi', ''),
-            'examPart': q_doc.get('examPart'),
-            'examPartLabelVi': q_doc.get('examPartLabelVi'),
-            'questionFormat': q_doc.get('questionFormat'),
-            'contextPassageVi': q_doc.get('contextPassageVi', ''),
-            'stem': q_doc.get('stem', ''),
-            'options': q_doc.get('options', []),
+            'questionId': q_clean.get('questionId'),
+            'examYear': q_clean.get('examYear'),
+            'subject': q_clean.get('subject'),
+            'subjectLabelVi': q_clean.get('subjectLabelVi'),
+            'groupCode': q_clean.get('groupCode'),
+            'grade': q_clean.get('grade'),
+            'topic': q_clean.get('topic'),
+            'topicTitleVi': q_clean.get('topicTitleVi'),
+            'pacingState': q_clean.get('pacingState'),
+            'targetScoreBand': q_clean.get('targetScoreBand'),
+            'difficultyLabelVi': q_clean.get('difficultyLabelVi'),
+            'scopeBadgeVi': q_clean.get('scopeBadgeVi', ''),
+            'examPart': q_clean.get('examPart'),
+            'examPartLabelVi': q_clean.get('examPartLabelVi'),
+            'questionFormat': q_clean.get('questionFormat'),
+            'diagramSpec': q_clean.get('diagramSpec'),
+            'contextPassageVi': q_clean.get('contextPassageVi', ''),
+            'stem': q_clean.get('stem', ''),
+            'options': q_clean.get('options', []),
             'statements': [
                 {
                     'key': s.get('key'),
@@ -4086,25 +4089,25 @@ def create_v1_router(
                         else {}
                     ),
                 }
-                for s in (q_doc.get('statements') or [])
+                for s in (q_clean.get('statements') or [])
             ],
             'shortAnswerRule': {
-                'maxChars': (q_doc.get('shortAnswer') or {}).get('maxChars', 4),
-                'roundingRuleVi': (q_doc.get('shortAnswer') or {}).get(
+                'maxChars': (q_clean.get('shortAnswer') or {}).get('maxChars', 4),
+                'roundingRuleVi': (q_clean.get('shortAnswer') or {}).get(
                     'roundingRuleVi', ''
                 ),
             },
-            'generationSource': q_doc.get('generationSource', 'verified_qd764_bank'),
-            'modelVersion': q_doc.get('modelVersion', ''),
-            'sourceLabelVi': q_doc.get('sourceLabelVi', ''),
-            'referenceTemplateIds': q_doc.get('referenceTemplateIds', []),
-            'status': q_doc.get('status', 'ACTIVE'),
+            'generationSource': q_clean.get('generationSource', 'verified_qd764_bank'),
+            'modelVersion': q_clean.get('modelVersion', ''),
+            'sourceLabelVi': '',
+            'referenceTemplateIds': q_clean.get('referenceTemplateIds', []),
+            'status': q_clean.get('status', 'ACTIVE'),
         }
         if include_solution:
-            out['correctIndex'] = q_doc.get('correctIndex', 0)
-            out['optionDiagnosticsVi'] = q_doc.get('optionDiagnosticsVi', [])
-            out['shortAnswer'] = q_doc.get('shortAnswer', {})
-            out['solution'] = q_doc.get('solution', {})
+            out['correctIndex'] = q_clean.get('correctIndex', 0)
+            out['optionDiagnosticsVi'] = q_clean.get('optionDiagnosticsVi', [])
+            out['shortAnswer'] = q_clean.get('shortAnswer', {})
+            out['solution'] = q_clean.get('solution', {})
         return out
 
     @router.get('/exams/corpus-insights')

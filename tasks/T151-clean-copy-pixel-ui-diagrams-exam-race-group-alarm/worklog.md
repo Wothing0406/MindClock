@@ -1,0 +1,10 @@
+# Worklog T151
+
+## 2026-12-08
+- Khởi tạo hồ sơ T151 xử lý triệt để 5 yêu cầu của Long từ ảnh chụp màn hình thực tế.
+- **Root-cause ảnh chụp màn hình:** Các bản ghi cũ trong bảng `evolving_firestore_docs` (`generated_questions`) cộng với chuỗi ghép `"%s (%s)" % [topicTitleVi, difficultyLabelVi]` ở `cafe_main_controller.gd:3891` và `diagnostic_practice_sheet.dart:1511,1520` làm lộ nguyên văn `MULTIPLE_CHOICE`, `Thông hiểu – Vận dụng`, `Nguồn: Gemini AI Thời Gian Thực (gemini-flash-lite-latest)`, `Khuôn mẫu VNHSGE-...`. Đã chặn tận gốc ở cả 3 tầng: `sanitize_student_question_doc` (API/DB read-write), `DiagnosticQuestion.cleanPartHeaderVi`/`cleanTopicHeaderVi` (Flutter), và `_clean_student_copy_gd` (Godot).
+- **Hình minh họa trực quan:** Tạo `QuestionDiagramCard` (`CustomPainter` vector cho `space_oxyz`, `variation_table`, `function_graph`, `wave_circuit`, `bar_chart`) + `infer_question_diagram_spec` ở backend và đổi tự động `"như hình vẽ bên"` thành `"như hình minh họa bên dưới"` (hoặc xóa sạch nếu đề chữ không có hình).
+- **Quy mô đề 12–22 câu & Đua tốc độ/điểm:** Nâng `question_count` lên `le=28`, phân bổ đủ 3 phần (`12 P1 + 4 P2 + 6 P3` cho đề 22 câu), thêm 3 chip chọn quy mô (`3 / 12 / 22 câu`), thanh đua nhịp độ `giây/câu` trực tiếp và Bảng Đua Điểm Số & Tốc Độ Cùng Khối ở màn tổng kết.
+- **Chuông hẹn giờ học nhóm & Chuỗi Nhóm:** Tích hợp `AlarmSchedulerService` vào `CommitmentGroupScreen` (`group_study_<groupId>`), điểm danh vào bàn + bảng đua điểm thành viên và thẻ quy tắc 3 mục tách bạch Chuỗi Cá Nhân vs Chuỗi Nhóm (`>= 2` thành viên vào bàn đúng giờ).
+- **Đồng bộ 100% Pixel Art gỗ-kem trong Cafe Godot:** Đổi toàn bộ bảng màu tối `#101A30/#1C2944` + bo tròn `14px` + phủ xanh lạnh `dialogue-box-frame.png` sang khung gỗ hạt dẻ & giấy kem ấm (`#F5E6CB`, `#EBD8B7`, `#FDF3E0`, `corner_radius = 2`, viền nổi 3D đáy `4-5px`, chữ mực nâu đậm `#2F1B0E`), bọc hộp giấy kem trong thoại NPC và áp `_style_paper_input` cho thanh chat/hỏi bài/nhập mã phòng.
+- **Kiểm thử:** `GODOT_HEADLESS_TEST_PASS` + WebGL2 export `43.37 MB`; `pytest` `15/15 passed`; `flutter analyze --no-pub` `0 issues`; `flutter test` (`t151` + `t149`) `11/11 passed`.

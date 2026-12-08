@@ -46,7 +46,7 @@ class DiagnosticQuestion {
     required this.stepByStepFixVi,
     required this.keyFormulaVi,
     this.difficultyBand = 2,
-    this.difficultyLabelVi = 'Bậc 2/4 · Thông hiểu',
+    this.difficultyLabelVi = '',
     this.examPart = 1,
     this.examPartLabelVi = 'PHẦN I · Trắc nghiệm 4 phương án',
     this.questionFormat = 'mcq',
@@ -58,8 +58,10 @@ class DiagnosticQuestion {
     this.numericTrapsVi = const <String, String>{},
     this.contextPassageVi = '',
     this.howToFixApproachVi = '',
-    this.sourceLabelVi = 'Bộ đề ôn tập THPT',
+    this.sourceLabelVi = '',
     this.hasSolutionRevealed = true,
+    this.diagramKind,
+    this.diagramTitleVi,
   });
 
   final String id;
@@ -105,6 +107,97 @@ class DiagnosticQuestion {
 
   /// `false` khi máy chủ ẩn đáp án/lời giải (`timedExam == true`, `includeSolutionForPractice == false`) cho tới lúc nộp bài.
   final bool hasSolutionRevealed;
+  final String? diagramKind;
+  final String? diagramTitleVi;
+
+  static String cleanStudentUiText(String raw) {
+    String txt = raw.trim();
+    if (txt.isEmpty) return '';
+    final List<RegExp> patterns = <RegExp>[
+      RegExp(r'Nguồn\s*:[^·\n]+', caseSensitive: false),
+      RegExp(r'Gemini[^·\n)]*', caseSensitive: false),
+      RegExp(r'Khuôn\s*mẫu[^·\n)]*', caseSensitive: false),
+      RegExp(r'VNHSGE[-A-Za-z0-9_]*', caseSensitive: false),
+      RegExp(r'(?:Chuẩn\s*)?(?:QĐ\s*764|764/QĐ(?:-BGDĐT)?|GDPT\s*2018)',
+          caseSensitive: false),
+      RegExp(
+          r'\b(?:MULTIPLE_CHOICE|MULTIPLE CHOICE|TRUE_FALSE_4|TRUE_FALSE|SHORT_ANSWER)\b',
+          caseSensitive: false),
+      RegExp(r'Bậc\s*\d\s*/\s*\d\s*[·:-]?\s*', caseSensitive: false),
+      RegExp(
+          r'\b(?:Nhận\s*biết|Thông\s*hiểu|Vận\s*dụng\s*cao|Vận\s*dụng)\b(?:\s*[–-]\s*(?:Nhận\s*biết|Thông\s*hiểu|Vận\s*dụng\s*cao|Vận\s*dụng))?',
+          caseSensitive: false),
+    ];
+    for (final RegExp pat in patterns) {
+      txt = txt.replaceAll(pat, '');
+    }
+    for (int i = 0; i < 3; i++) {
+      txt = txt.replaceAll(RegExp(r'\(\s*[·,–-]?\s*\)'), '');
+    }
+    txt = txt.replaceAll(RegExp(r'(?:\s*[·•–-]\s*){2,}'), ' · ');
+    txt = txt.replaceAll(RegExp(r'^[ ·•–-,]+|[ ·•–-,]+$'), '');
+    return txt.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+  }
+
+  String get cleanPartHeaderVi {
+    if (questionFormat == 'true_false_4' || examPart == 2) {
+      return 'PHẦN II · ĐÚNG / SAI 4 Ý';
+    }
+    if (questionFormat == 'short_answer' || examPart == 3) {
+      return 'PHẦN III · ĐIỀN ĐÁP SỐ';
+    }
+    return 'PHẦN I · CHỌN 1 ĐÁP ÁN';
+  }
+
+  String get cleanTopicHeaderVi {
+    String clean = cleanStudentUiText(topicTitleVi);
+    clean = clean.replaceFirst(
+      RegExp(r'^Chuyên\s*đề\s*:\s*', caseSensitive: false),
+      '',
+    );
+    return clean.isEmpty ? 'Bài tập trọng tâm' : clean;
+  }
+
+  String? get effectiveDiagramKind {
+    if (diagramKind != null && diagramKind!.trim().isNotEmpty) {
+      return diagramKind!.trim();
+    }
+    final String hay =
+        '${topicId.toLowerCase()} ${topicTitleVi.toLowerCase()} ${prompt.toLowerCase()}';
+    if (subjectCode == 'TOAN') {
+      if (hay.contains('oxyz') ||
+          hay.contains('mặt phẳng') ||
+          hay.contains('mặt cầu') ||
+          hay.contains('trục oz')) {
+        return 'space_oxyz';
+      }
+      if (hay.contains('bảng biến thiên')) {
+        return 'variation_table';
+      }
+      if (hay.contains('đồ thị') ||
+          hay.contains('parabol') ||
+          hay.contains('tiệm cận') ||
+          hay.contains('khảo sát')) {
+        return 'function_graph';
+      }
+      if (hay.contains('ghép nhóm') ||
+          hay.contains('tứ phân vị') ||
+          hay.contains('biểu đồ')) {
+        return 'bar_chart';
+      }
+    } else if (subjectCode == 'VAT_LY') {
+      if (hay.contains('dao động') ||
+          hay.contains('sóng') ||
+          hay.contains('biên độ') ||
+          hay.contains('mạch điện') ||
+          hay.contains('cảm ứng')) {
+        return 'wave_circuit';
+      }
+    } else if (hay.contains('biểu đồ') || hay.contains('bảng số liệu')) {
+      return 'bar_chart';
+    }
+    return null;
+  }
 
   DiagnosticQuestion copyWith({
     String? stepByStepFixVi,
@@ -140,13 +233,16 @@ class DiagnosticQuestion {
       howToFixApproachVi: howToFixApproachVi ?? this.howToFixApproachVi,
       sourceLabelVi: sourceLabelVi,
       hasSolutionRevealed: hasSolutionRevealed ?? this.hasSolutionRevealed,
+      diagramKind: diagramKind,
+      diagramTitleVi: diagramTitleVi,
     );
   }
 
   String get correctOptionText {
     if (questionFormat == 'true_false_4' && statements.isNotEmpty) {
       return statements
-          .map((DiagnosticStatement s) => '${s.key}) ${s.isTrue ? "Đúng" : "Sai"}')
+          .map((DiagnosticStatement s) =>
+              '${s.key}) ${s.isTrue ? "Đúng" : "Sai"}')
           .join(' · ');
     }
     if (questionFormat == 'short_answer') {
@@ -188,9 +284,9 @@ class DiagnosticQuestion {
             : (part == 3 ? 'short_answer' : 'mcq'));
     final int band =
         ((json['difficultyBand'] as num?)?.toInt() ?? 2).clamp(1, 4);
-    final String shortCanonical =
-        (json['shortAnswerText'] as String? ?? (accepted.isNotEmpty ? accepted.first : ''))
-            .trim();
+    final String shortCanonical = (json['shortAnswerText'] as String? ??
+            (accepted.isNotEmpty ? accepted.first : ''))
+        .trim();
 
     return DiagnosticQuestion(
       id: (json['questionId'] as String? ?? 'mdeck_item').trim(),
@@ -198,7 +294,8 @@ class DiagnosticQuestion {
       subjectLabelVi: DiagnosticQuestionBank.subjectLabelOf(subj),
       gradeBand: (json['gradeBand'] as String? ?? 'Lớp 12').trim(),
       topicId: (json['topicId'] as String? ?? 'general').trim(),
-      topicTitleVi: (json['topicTitleVi'] as String? ?? 'Chuyên đề THPT').trim(),
+      topicTitleVi:
+          (json['topicTitleVi'] as String? ?? 'Chuyên đề THPT').trim(),
       prompt: (json['prompt'] as String? ?? '').trim(),
       options: qFormat == 'mcq'
           ? (opts.length >= 4 ? opts : const <String>['A', 'B', 'C', 'D'])
@@ -232,9 +329,8 @@ class DiagnosticQuestion {
           (json['shortAnswerUnitHintVi'] as String? ?? '').trim(),
       contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
       howToFixApproachVi: (json['howToFixApproachVi'] as String? ?? '').trim(),
-      sourceLabelVi: (json['sourceLabelVi'] as String? ??
-              'Bộ đề ôn tập THPT')
-          .trim(),
+      sourceLabelVi:
+          (json['sourceLabelVi'] as String? ?? 'Bộ đề ôn tập THPT').trim(),
     );
   }
 
@@ -311,14 +407,22 @@ class DiagnosticQuestion {
     final bool isReview =
         (json['pacingState'] as String? ?? '') == 'REVIEW_STUDIED';
 
+    final Map<String, dynamic> diagSpec =
+        json['diagramSpec'] is Map<String, dynamic>
+            ? json['diagramSpec'] as Map<String, dynamic>
+            : const <String, dynamic>{};
+
     return DiagnosticQuestion(
       id: (json['questionId'] as String? ?? 'gq_item').trim(),
       subjectCode: subj,
       subjectLabelVi: DiagnosticQuestionBank.subjectLabelOf(subj),
       gradeBand: gradeLabel,
       topicId: (json['topic'] as String? ?? 'general').trim(),
-      topicTitleVi: (json['topicTitleVi'] as String? ?? 'Chuyên đề THPT').trim(),
-      prompt: (json['stem'] as String? ?? json['prompt'] as String? ?? '').trim(),
+      topicTitleVi: DiagnosticQuestion.cleanStudentUiText(
+        (json['topicTitleVi'] as String? ?? 'Bài tập trọng tâm'),
+      ),
+      prompt:
+          (json['stem'] as String? ?? json['prompt'] as String? ?? '').trim(),
       options: mappedFormat == 'mcq'
           ? (opts.length >= 4 ? opts : const <String>['A', 'B', 'C', 'D'])
           : opts,
@@ -329,7 +433,7 @@ class DiagnosticQuestion {
               : List<String>.filled(
                   4,
                   (sol['commonMistakeVi'] as String? ??
-                      'Đối chiếu lại công thức gốc SGK GDPT 2018.'),
+                      'Đối chiếu lại công thức gốc trong bài học.'),
                 ))
           : diags,
       stepByStepFixVi: steps.isNotEmpty
@@ -337,15 +441,11 @@ class DiagnosticQuestion {
           : (sol['coreMethodVi'] as String? ?? '').trim(),
       keyFormulaVi: (sol['keyFormulaVi'] as String? ?? '').trim(),
       difficultyBand: isReview ? 4 : 3,
-      difficultyLabelVi: (json['difficultyLabelVi'] as String? ??
-              (isReview
-                  ? 'Vận dụng – Vận dụng cao (8,5–9,5+đ)'
-                  : 'Thông hiểu – Vận dụng (7,0–8,5đ)'))
-          .trim(),
+      difficultyLabelVi: DiagnosticQuestion.cleanStudentUiText(
+        (json['difficultyLabelVi'] as String? ?? ''),
+      ),
       examPart: part,
-      examPartLabelVi: (json['examPartLabelVi'] as String? ??
-              DiagnosticQuestionBank.examPartLabelOf(part))
-          .trim(),
+      examPartLabelVi: DiagnosticQuestionBank.examPartLabelOf(part),
       questionFormat: mappedFormat,
       isReviewTopic: isReview,
       statements: stmts,
@@ -361,8 +461,10 @@ class DiagnosticQuestion {
       numericTrapsVi: traps,
       contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
       howToFixApproachVi: (sol['howToFixVi'] as String? ?? '').trim(),
-      sourceLabelVi: (json['sourceLabelVi'] as String? ?? 'Bộ đề ôn tập THPT').trim(),
+      sourceLabelVi: '',
       hasSolutionRevealed: solutionRevealed,
+      diagramKind: (diagSpec['kind'] as String?)?.trim(),
+      diagramTitleVi: (diagSpec['titleVi'] as String?)?.trim(),
     );
   }
 }
@@ -512,8 +614,9 @@ class DiagnosticQuestionBank {
     final List<DiagnosticQuestion> prioritized = <DiagnosticQuestion>[];
     final Set<String> weakSet = profile.weakTopics.toSet();
     final Set<String> strongSet = profile.strongTopics.toSet();
-    final Set<String> npcSet =
-        profile.npcAskedTopics.map((NpcAskedTopicSignal n) => n.topicId).toSet();
+    final Set<String> npcSet = profile.npcAskedTopics
+        .map((NpcAskedTopicSignal n) => n.topicId)
+        .toSet();
 
     for (final DiagnosticQuestion q in base) {
       if (weakSet.contains(q.topicId) || npcSet.contains(q.topicId)) {
@@ -573,10 +676,10 @@ class DiagnosticQuestionBank {
       };
 
   static String bandLabelVi(int band) => switch (band.clamp(1, 4)) {
-        1 => 'Bậc 1/4 · Khởi động chuẩn',
-        2 => 'Bậc 2/4 · Thông hiểu',
-        3 => 'Bậc 3/4 · Vận dụng',
-        _ => 'Bậc 4/4 · Vận dụng cao',
+        1 => 'Cơ bản',
+        2 => 'Trọng tâm trên lớp',
+        3 => 'Thực chiến',
+        _ => 'Nâng cao',
       };
 
   /// Hiển thị phân phối chương trình thực tế theo tháng năm học (`T135`).
@@ -585,15 +688,15 @@ class DiagnosticQuestionBank {
     final String grade = SoloTrainingQuestionBank.normalizeGradeBand(gradeBand);
     if (grade == 'Lớp 12') {
       if (m == 11 || m == 12 || m == 1) {
-        return 'Tháng $m · Trọng tâm trên lớp: Vectơ không gian, Tọa độ Oxyz & Mẫu số liệu ghép nhóm (Ôn bài cũ tự động nâng lên Vận dụng)';
+        return 'Tháng $m · Bài đang học trên lớp: Vectơ không gian, Tọa độ Oxyz & Thống kê ghép nhóm';
       }
       if (m >= 2 && m <= 4) {
-        return 'Tháng $m · Trọng tâm HK2: Nguyên hàm - Tích phân, Mặt phẳng - Đường thẳng - Mặt cầu Oxyz & Xác suất Bayes';
+        return 'Tháng $m · Bài học kỳ 2: Nguyên hàm - Tích phân, Mặt phẳng - Đường thẳng - Mặt cầu Oxyz & Xác suất';
       }
       if (m >= 5 && m <= 8) {
-        return 'Tháng $m · Tổng ôn nước rút Tốt nghiệp THPT đủ 3 Phần (Phần I · Phần II Đúng/Sai · Phần III Trả lời ngắn)';
+        return 'Tháng $m · Tổng ôn nước rút đủ 3 phần: Chọn 1 đáp án · Đúng/Sai · Điền đáp số';
       }
-      return 'Tháng $m · Trọng tâm đầu HK1: Ứng dụng đạo hàm khảo sát hàm số & Vectơ trong không gian';
+      return 'Tháng $m · Đầu học kỳ 1: Khảo sát đồ thị hàm số & Vectơ trong không gian';
     }
     if (grade == 'Lớp 11') {
       if (m == 11 || m == 12 || m == 1) {
@@ -691,7 +794,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Áp dụng quy tắc hình hộp xuất phát từ đỉnh A: vectơ AC\' = vectơ AB + vectơ AD + vectơ AA\'.\n'
           'Bước 2: Chuyển sang tọa độ điểm: C\' - A = (B - A) + (D - A) + (A\' - A) ⇒ C\' = B + D + A\' - 2A.\n'
           'Bước 3: Thay tọa độ: x = 2 + 1 + 3 - 2(1) = 4; y = 1 + (-1) + 2 - 0 = 2; z = 2 + 1 + 0 - 2(1) = 1 ⇒ C\'(4; 2; 1).',
-      keyFormulaVi: 'Hình hộp ABCD.A\'B\'C\'D\': C\' = B + D + A\' - 2A (nhớ hệ số -2A!).',
+      keyFormulaVi:
+          'Hình hộp ABCD.A\'B\'C\'D\': C\' = B + D + A\' - 2A (nhớ hệ số -2A!).',
     ),
     DiagnosticQuestion(
       id: 'diag_toan12_oxyz_uav_p2',
@@ -710,9 +814,11 @@ class DiagnosticQuestionBank {
       statements: <DiagnosticStatement>[
         DiagnosticStatement(
           key: 'a',
-          textVi: 'Sau t = 2 giây kể từ lúc ở M, UAV bay tới vị trí N(4; 5; 1).',
+          textVi:
+              'Sau t = 2 giây kể từ lúc ở M, UAV bay tới vị trí N(4; 5; 1).',
           isTrue: true,
-          explanationVi: 'a) Đúng: r(2) = M + 2v = (2 + 2; 1 + 4; 3 - 2) = (4; 5; 1).',
+          explanationVi:
+              'a) Đúng: r(2) = M + 2v = (2 + 2; 1 + 4; 3 - 2) = (4; 5; 1).',
         ),
         DiagnosticStatement(
           key: 'b',
@@ -739,7 +845,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Lập tọa độ theo thời gian r(t) = (2 + t; 1 + 2t; 3 - t) ⇒ kiểm tra ngay a) Đúng và c) Đúng.\n'
           'Bước 2: Tính tốc độ bằng chuẩn Euclid |v| = √(vx² + vy² + vz²) = √6 ≠ 4 ⇒ b) Sai.\n'
           'Bước 3: Chiếu M(2; 1; 3) lên trục Oz phải giữ nguyên z = 3, cho x = y = 0 được H(0; 0; 3) ⇒ MH = √5 ⇒ d) Sai.',
-      keyFormulaVi: 'd(M, Oz) = √(xM² + yM²); còn d(M, (Oxy)) = |zM| — tuyệt đối không nhầm!',
+      keyFormulaVi:
+          'd(M, Oz) = √(xM² + yM²); còn d(M, (Oxy)) = |zM| — tuyệt đối không nhầm!',
     ),
     DiagnosticQuestion(
       id: 'diag_toan12_oxyz_cuctri_p3',
@@ -757,17 +864,22 @@ class DiagnosticQuestionBank {
           'Trong không gian Oxyz, cho hai điểm A(1; 2; 3) và B(4; -1; 6). Gọi M(a; b; 0) là điểm thuộc mặt phẳng (Oxy) sao cho độ dài vectơ |MA + 2MB| đạt giá trị nhỏ nhất. Tính giá trị của biểu thức T = a + b + |MA + 2MB|_min.',
       shortAnswerCanonical: '18',
       acceptedAnswers: <String>['18', '18,0', '18.0'],
-      shortAnswerUnitHintVi: 'Điền số nguyên hoặc số thập phân (chấp nhận cả dấu phẩy "," và dấu chấm ".").',
+      shortAnswerUnitHintVi:
+          'Điền số nguyên hoặc số thập phân (chấp nhận cả dấu phẩy "," và dấu chấm ".").',
       numericTrapsVi: <String, String>{
-        '8': 'Lỗi bỏ quên hệ số tổng tâm tỉ cự k = 1 + 2 = 3: bạn đã lấy MI_min = 5 thay vì |MA + 2MB|_min = 3 × MI_min = 15 (nên tính ra 3 + 0 + 5 = 8 thay vì 18)!',
-        '15': 'Bạn mới tính đúng |MA + 2MB|_min = 15 nhưng quên cộng hoành độ a = 3 và tung độ b = 0 của điểm M(3; 0; 0) vào biểu thức T!',
-        '3': 'Bạn mới tìm được a + b = 3 của điểm hình chiếu M(3; 0; 0), chưa cộng giá trị nhỏ nhất |MA + 2MB|_min = 15!',
+        '8':
+            'Lỗi bỏ quên hệ số tổng tâm tỉ cự k = 1 + 2 = 3: bạn đã lấy MI_min = 5 thay vì |MA + 2MB|_min = 3 × MI_min = 15 (nên tính ra 3 + 0 + 5 = 8 thay vì 18)!',
+        '15':
+            'Bạn mới tính đúng |MA + 2MB|_min = 15 nhưng quên cộng hoành độ a = 3 và tung độ b = 0 của điểm M(3; 0; 0) vào biểu thức T!',
+        '3':
+            'Bạn mới tìm được a + b = 3 của điểm hình chiếu M(3; 0; 0), chưa cộng giá trị nhỏ nhất |MA + 2MB|_min = 15!',
       },
       stepByStepFixVi:
           'Bước 1: Gọi điểm tâm tỉ cự I thỏa vectơ IA + 2·vectơ IB = 0 ⇒ I = (A + 2B)/3 = ((1+8)/3; (2-2)/3; (3+12)/3) = (3; 0; 5).\n'
           'Bước 2: Thu gọn |MA + 2MB| = |3·MI| = 3·MI. Vì M ∈ (Oxy) nên MI nhỏ nhất khi M là hình chiếu vuông góc của I lên (Oxy) ⇒ M(3; 0; 0) (a = 3, b = 0) và MI_min = |zI| = 5.\n'
           'Bước 3: Suy ra |MA + 2MB|_min = 3 × 5 = 15 ⇒ T = 3 + 0 + 15 = 18.',
-      keyFormulaVi: 'Tâm tỉ cự: k₁·MA + k₂·MB = (k₁ + k₂)·MI với I = (k₁A + k₂B)/(k₁ + k₂).',
+      keyFormulaVi:
+          'Tâm tỉ cự: k₁·MA + k₂·MB = (k₁ + k₂)·MI với I = (k₁A + k₂B)/(k₁ + k₂).',
     ),
     DiagnosticQuestion(
       id: 'diag_toan12_tiem_can_review_b3',
@@ -796,7 +908,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Xét x → ±∞: bậc tử (1) < bậc mẫu (2) ⇒ lim(x→±∞) y = 0 ⇒ có đúng 1 tiệm cận ngang y = 0.\n'
           'Bước 2: Nhân liên hợp tử số: y = x² / [x(x - 4)(√(x² + 9) + 3)] = x / [(x - 4)(√(x² + 9) + 3)] (với x ≠ 0).\n'
           'Bước 3: Khi x → 0 thì y → 0 (hữu hạn, loại x = 0); khi x → 4 thì y → ∞ (nhận x = 4). Tổng số tiệm cận là 1 + 1 = 2.',
-      keyFormulaVi: 'Khi ôn Tiệm cận nâng cao: nghiệm mẫu làm tử = 0 phải nhân liên hợp kiểm tra khử dạng 0/0!',
+      keyFormulaVi:
+          'Khi ôn Tiệm cận nâng cao: nghiệm mẫu làm tử = 0 phải nhân liên hợp kiểm tra khử dạng 0/0!',
     ),
     DiagnosticQuestion(
       id: 'diag_toan12_mau_ghep_nhom_p3',
@@ -816,14 +929,17 @@ class DiagnosticQuestionBank {
       acceptedAnswers: <String>['28', '28,0', '28.0'],
       shortAnswerUnitHintVi: 'Điền giá trị số của ΔQ = Q₃ - Q₁.',
       numericTrapsVi: <String, String>{
-        '40': 'Lỗi lấy đầu mút khoảng (60 và 20 hoặc 80 và 40) trừ nhau mà chưa áp dụng công thức nội suy tứ phân vị mẫu ghép nhóm!',
-        '68': 'Đó là giá trị Q₃ = 68, bạn quên trừ Q₁ = 40 để ra khoảng tứ phân vị ΔQ = Q₃ - Q₁ = 28!',
+        '40':
+            'Lỗi lấy đầu mút khoảng (60 và 20 hoặc 80 và 40) trừ nhau mà chưa áp dụng công thức nội suy tứ phân vị mẫu ghép nhóm!',
+        '68':
+            'Đó là giá trị Q₃ = 68, bạn quên trừ Q₁ = 40 để ra khoảng tứ phân vị ΔQ = Q₃ - Q₁ = 28!',
       },
       stepByStepFixVi:
           'Bước 1: Cỡ mẫu n = 20 ⇒ n/4 = 5 (rơi đúng ranh giới nhóm 1 và nhóm 2) ⇒ Q₁ = 40.\n'
           'Bước 2: 3n/4 = 15; tần số tích lũy hai nhóm đầu là 5 + 8 = 13 < 15 nên Q₃ thuộc nhóm [60; 80) (tần số 5): Q₃ = 60 + [(15 - 13)/5] × 20 = 68.\n'
           'Bước 3: Khoảng tứ phân vị ΔQ = Q₃ - Q₁ = 68 - 40 = 28.',
-      keyFormulaVi: 'Qk = u_m + [(k·n/4 - C) / n_m] · (u_{m+1} - u_m); ΔQ = Q₃ - Q₁.',
+      keyFormulaVi:
+          'Qk = u_m + [(k·n/4 - C) / n_m] · (u_{m+1} - u_m); ΔQ = Q₃ - Q₁.',
     ),
 
     // ==================== LỚP 12 — VẬT LÍ (ĐỀ CHUẨN 3 PHẦN) ====================
@@ -853,7 +969,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Đổi diện tích S = 20 cm² = 2×10⁻³ m² và tìm góc với pháp tuyến α = 90° - 30° = 60°.\n'
           'Bước 2: Tính |ΔΦ| = N · |ΔB| · S · cos60° = 100 × 0,4 × 2×10⁻³ × 0,5 = 0,04 Wb.\n'
           'Bước 3: Áp dụng Faraday |ec| = |ΔΦ| / Δt = 0,04 / 0,05 = 0,8 V.',
-      keyFormulaVi: 'Đề cho góc β hợp với MẶT PHẲNG khung ⇒ góc pháp tuyến α = 90° - β; 1 cm² = 10⁻⁴ m².',
+      keyFormulaVi:
+          'Đề cho góc β hợp với MẶT PHẲNG khung ⇒ góc pháp tuyến α = 90° - β; 1 cm² = 10⁻⁴ m².',
     ),
     DiagnosticQuestion(
       id: 'diag_ly12_luc_tu_p2',
@@ -880,26 +997,32 @@ class DiagnosticQuestionBank {
           key: 'b',
           textVi: 'Độ lớn lực từ tác dụng lên đoạn dây là F = 0,2 N.',
           isTrue: true,
-          explanationVi: 'b) Đúng: F = B·I·L·sin30° = 0,2 × 4 × 0,5 × 0,5 = 0,2 N.',
+          explanationVi:
+              'b) Đúng: F = B·I·L·sin30° = 0,2 × 4 × 0,5 × 0,5 = 0,2 N.',
         ),
         DiagnosticStatement(
           key: 'c',
-          textVi: 'Khi xoay dây song song với các đường sức từ (α = 0°), lực từ đạt cực đại 0,4 N.',
+          textVi:
+              'Khi xoay dây song song với các đường sức từ (α = 0°), lực từ đạt cực đại 0,4 N.',
           isTrue: false,
-          explanationVi: 'c) Sai: Khi α = 0° thì sin0° = 0 ⇒ lực từ F = 0 N (cực đại khi dây vuông góc đường sức α = 90°!).',
+          explanationVi:
+              'c) Sai: Khi α = 0° thì sin0° = 0 ⇒ lực từ F = 0 N (cực đại khi dây vuông góc đường sức α = 90°!).',
         ),
         DiagnosticStatement(
           key: 'd',
-          textVi: 'Phương của lực từ luôn nằm trong mặt phẳng chứa đoạn dây và vectơ cảm ứng từ B.',
+          textVi:
+              'Phương của lực từ luôn nằm trong mặt phẳng chứa đoạn dây và vectơ cảm ứng từ B.',
           isTrue: false,
-          explanationVi: 'd) Sai: Theo quy tắc bàn tay trái, lực từ F vuông góc với mặt phẳng chứa dòng điện và vectơ B!',
+          explanationVi:
+              'd) Sai: Theo quy tắc bàn tay trái, lực từ F vuông góc với mặt phẳng chứa dòng điện và vectơ B!',
         ),
       ],
       stepByStepFixVi:
           'Bước 1: Áp dụng F = B·I·L·sinα = 0,2 × 4 × 0,5 × sin30° = 0,2 N (a, b Đúng).\n'
           'Bước 2: Xét α = 0° ⇒ sin0° = 0 ⇒ F = 0 (c Sai).\n'
           'Bước 3: Vectơ F vuông góc với cả dây dẫn và vectơ B (d Sai).',
-      keyFormulaVi: 'Lực từ F = B·I·L·sinα vuông góc mặt phẳng (I, B); dây song song từ trường thì F = 0.',
+      keyFormulaVi:
+          'Lực từ F = B·I·L·sinα vuông góc mặt phẳng (I, B); dây song song từ trường thì F = 0.',
     ),
     DiagnosticQuestion(
       id: 'diag_ly12_khi_kelvin_p3',
@@ -920,15 +1043,19 @@ class DiagnosticQuestionBank {
       acceptedAnswers: <String>['2,7', '2.7', '2,70', '2.70'],
       shortAnswerUnitHintVi: 'Điền đáp số theo đơn vị atm (VD: 2,7).',
       numericTrapsVi: <String, String>{
-        '11.8': 'Lỗi kinh điển quên đổi °C sang Kelvin: bạn đã lấy 1,8 × (177/27) = 11,8 atm thay vì đổi T₁ = 300 K và T₂ = 450 K!',
-        '11,8': 'Lỗi kinh điển quên đổi °C sang Kelvin: bạn đã lấy 1,8 × (177/27) = 11,8 atm thay vì đổi T₁ = 300 K và T₂ = 450 K!',
-        '1.2': 'Lỗi nghịch đảo tỉ số nhiệt độ: đẳng tích thì p tỉ lệ THUẬN với T, không phải tỉ lệ nghịch!',
+        '11.8':
+            'Lỗi kinh điển quên đổi °C sang Kelvin: bạn đã lấy 1,8 × (177/27) = 11,8 atm thay vì đổi T₁ = 300 K và T₂ = 450 K!',
+        '11,8':
+            'Lỗi kinh điển quên đổi °C sang Kelvin: bạn đã lấy 1,8 × (177/27) = 11,8 atm thay vì đổi T₁ = 300 K và T₂ = 450 K!',
+        '1.2':
+            'Lỗi nghịch đảo tỉ số nhiệt độ: đẳng tích thì p tỉ lệ THUẬN với T, không phải tỉ lệ nghịch!',
       },
       stepByStepFixVi:
           'Bước 1: Đổi nhiệt độ sang Kelvin: T₁ = 27 + 273 = 300 K; T₂ = 177 + 273 = 450 K.\n'
           'Bước 2: Bình kín dung tích không đổi (đẳng tích): p₂ / p₁ = T₂ / T₁.\n'
           'Bước 3: p₂ = 1,8 × (450 / 300) = 1,8 × 1,5 = 2,7 atm.',
-      keyFormulaVi: 'Mọi bài Khí lý tưởng: luôn đổi T(K) = t(°C) + 273 trước tiên!',
+      keyFormulaVi:
+          'Mọi bài Khí lý tưởng: luôn đổi T(K) = t(°C) + 273 trước tiên!',
     ),
 
     // ==================== LỚP 12 — HÓA HỌC (ĐỀ CHUẨN 3 PHẦN) ====================
@@ -958,7 +1085,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Tính số mol mắt xích tinh bột n(C₆H₁₀O₅) = 324 / 162 = 2 mol.\n'
           'Bước 2: Theo sơ đồ (C₆H₁₀O₅)n → n C₆H₁₂O₆ → 2n C₂H₅OH và H = 75%: n(ancol) = 2 × 2 × 0,75 = 3 mol.\n'
           'Bước 3: m(C₂H₅OH) = 3 × 46 = 138 gam.',
-      keyFormulaVi: '1 mắt xích C₆H₁₀O₅ (M = 162) → 2 C₂H₅OH (M = 46); tính sản phẩm nhớ nhân H%.',
+      keyFormulaVi:
+          '1 mắt xích C₆H₁₀O₅ (M = 162) → 2 C₂H₅OH (M = 46); tính sản phẩm nhớ nhân H%.',
     ),
     DiagnosticQuestion(
       id: 'diag_hoa12_este_phenol_p2',
@@ -977,25 +1105,30 @@ class DiagnosticQuestionBank {
       statements: <DiagnosticStatement>[
         DiagnosticStatement(
           key: 'a',
-          textVi: 'Phenyl axetat phản ứng với NaOH theo tỉ lệ mol tối đa 1 : 2 tạo hai muối và nước.',
+          textVi:
+              'Phenyl axetat phản ứng với NaOH theo tỉ lệ mol tối đa 1 : 2 tạo hai muối và nước.',
           isTrue: true,
-          explanationVi: 'a) Đúng: CH₃COOC₆H₅ + 2NaOH → CH₃COONa + C₆H₅ONa + H₂O.',
+          explanationVi:
+              'a) Đúng: CH₃COOC₆H₅ + 2NaOH → CH₃COONa + C₆H₅ONa + H₂O.',
         ),
         DiagnosticStatement(
           key: 'b',
           textVi: 'Phản ứng sinh ra ancol benzylic C₆H₅CH₂OH.',
           isTrue: false,
-          explanationVi: 'b) Sai: Đây là este của phenol (gốc -C₆H₅ gắn trực tiếp vào O), không sinh ra ancol!',
+          explanationVi:
+              'b) Sai: Đây là este của phenol (gốc -C₆H₅ gắn trực tiếp vào O), không sinh ra ancol!',
         ),
         DiagnosticStatement(
           key: 'c',
           textVi: 'Số mol NaOH còn dư sau phản ứng là 0,05 mol.',
           isTrue: true,
-          explanationVi: 'c) Đúng: n(NaOH phản ứng) = 2 × 0,1 = 0,20 mol ⇒ n(NaOH dư) = 0,25 - 0,20 = 0,05 mol.',
+          explanationVi:
+              'c) Đúng: n(NaOH phản ứng) = 2 × 0,1 = 0,20 mol ⇒ n(NaOH dư) = 0,25 - 0,20 = 0,05 mol.',
         ),
         DiagnosticStatement(
           key: 'd',
-          textVi: 'Khối lượng chất rắn khan thu được sau khi cô cạn là 19,8 gam.',
+          textVi:
+              'Khối lượng chất rắn khan thu được sau khi cô cạn là 19,8 gam.',
           isTrue: false,
           explanationVi:
               'd) Sai: m(rắn khan) gồm hai muối (0,1×82 + 0,1×116 = 19,8 g) CỘNG thêm 0,05 mol NaOH dư (2,0 g) = 21,8 gam!',
@@ -1005,7 +1138,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Viết phương trình CH₃COOC₆H₅ + 2NaOH → CH₃COONa + C₆H₅ONa + H₂O (a Đúng, b Sai).\n'
           'Bước 2: Tính NaOH dư = 0,25 - 0,20 = 0,05 mol (c Đúng).\n'
           'Bước 3: Bảo toàn khối lượng m(rắn) = m(este) + m(NaOH ban đầu) - m(H₂O) = 13,6 + 10,0 - 1,8 = 21,8 gam (d Sai).',
-      keyFormulaVi: 'Cô cạn dung dịch kiềm dư: m(rắn khan) = m(các muối) + m(kiềm còn dư)!',
+      keyFormulaVi:
+          'Cô cạn dung dịch kiềm dư: m(rắn khan) = m(các muối) + m(kiềm còn dư)!',
     ),
     DiagnosticQuestion(
       id: 'diag_hoa12_xa_phong_p3',
@@ -1025,11 +1159,12 @@ class DiagnosticQuestionBank {
       acceptedAnswers: <String>['91,2', '91.2'],
       shortAnswerUnitHintVi: 'Điền khối lượng muối theo đơn vị gam (VD: 91,2).',
       numericTrapsVi: <String, String>{
-        '30,4': 'Lỗi quên hệ số 3 gốc axit béo trong chất béo: 1 mol triolein tạo ra 3 mol muối C₁₇H₃₃COONa!',
-        '30.4': 'Lỗi quên hệ số 3 gốc axit béo trong chất béo: 1 mol triolein tạo ra 3 mol muối C₁₇H₃₃COONa!',
+        '30,4':
+            'Lỗi quên hệ số 3 gốc axit béo trong chất béo: 1 mol triolein tạo ra 3 mol muối C₁₇H₃₃COONa!',
+        '30.4':
+            'Lỗi quên hệ số 3 gốc axit béo trong chất béo: 1 mol triolein tạo ra 3 mol muối C₁₇H₃₃COONa!',
       },
-      stepByStepFixVi:
-          'Bước 1: n(triolein) = 88,4 / 884 = 0,1 mol.\n'
+      stepByStepFixVi: 'Bước 1: n(triolein) = 88,4 / 884 = 0,1 mol.\n'
           'Bước 2: 1 phân tử chất béo thủy phân tạo 3 phân tử muối ⇒ n(muối) = 3 × 0,1 = 0,3 mol.\n'
           'Bước 3: m(C₁₇H₃₃COONa) = 0,3 × 304 = 91,2 gam.',
       keyFormulaVi: '(RCOO)₃C₃H₅ + 3NaOH → 3RCOONa + C₃H₅(OH)₃.',
@@ -1075,7 +1210,8 @@ class DiagnosticQuestionBank {
           'Bước 3: Chọn "which" (loại "that", "who", "what").',
       howToFixApproachVi:
           'Gặp cấu trúc `[Mệnh đề hoàn chỉnh], ____ + V_số_ít`: khoanh ngay `which`, gạch bỏ `that` và `what`!',
-      keyFormulaVi: 'cut down on sth = reduce sth; `Clause, which + V(singular)`.',
+      keyFormulaVi:
+          'cut down on sth = reduce sth; `Clause, which + V(singular)`.',
     ),
     DiagnosticQuestion(
       id: 'diag_anh12_arrangement_p1',
@@ -1115,7 +1251,8 @@ class DiagnosticQuestionBank {
           'Bước 3: Nối tiếp bổ sung a ("Moreover") → hệ quả b ("Consequently") → kết luận e ⇒ c - d - a - b - e.',
       howToFixApproachVi:
           'Khoanh từ nối đầu mỗi câu (`Instead of`, `Moreover`, `Consequently`) trước khi dịch chi tiết!',
-      keyFormulaVi: 'Topic Sentence → Contrast/Detail → Addition (Moreover) → Result (Consequently).',
+      keyFormulaVi:
+          'Topic Sentence → Contrast/Detail → Addition (Moreover) → Result (Consequently).',
     ),
     DiagnosticQuestion(
       id: 'diag_su12_hiep_dinh_p1',
@@ -1150,7 +1287,8 @@ class DiagnosticQuestionBank {
           'Bước 3: Loại C vì vĩ tuyến 17 chỉ là giới tuyến tạm thời.',
       howToFixApproachVi:
           'Khi so sánh 1954 và 1973: Điểm giống = Quyền dân tộc cơ bản; Điểm khác then chốt = 1973 quân ta ở lại miền Nam.',
-      keyFormulaVi: 'Điểm chung 1954 & 1973: Công nhận Độc lập – Chủ quyền – Thống nhất – Toàn vẹn lãnh thổ.',
+      keyFormulaVi:
+          'Điểm chung 1954 & 1973: Công nhận Độc lập – Chủ quyền – Thống nhất – Toàn vẹn lãnh thổ.',
     ),
     DiagnosticQuestion(
       id: 'diag_su12_doi_moi_p2',
@@ -1164,36 +1302,44 @@ class DiagnosticQuestionBank {
       questionFormat: 'true_false_4',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
-      contextPassageVi:
-          'ĐOẠN TƯ LIỆU:\n'
+      contextPassageVi: 'ĐOẠN TƯ LIỆU:\n'
           '"Đại hội đại biểu toàn quốc lần thứ VI của Đảng (tháng 12-1986) khẳng định: Đổi mới không phải là thay đổi mục tiêu chủ nghĩa xã hội '
           'mà làm cho mục tiêu ấy được thực hiện có hiệu quả bằng những quan niệm đúng đắn về chủ nghĩa xã hội, những hình thức, bước đi và biện pháp thích hợp; '
           'lấy đổi mới kinh tế làm trọng tâm, đồng thời từng bước đổi mới chính trị."',
-      prompt: 'Đọc đoạn tư liệu trên và xét tính Đúng / Sai của 4 nhận định lịch sử:',
+      prompt:
+          'Đọc đoạn tư liệu trên và xét tính Đúng / Sai của 4 nhận định lịch sử:',
       statements: <DiagnosticStatement>[
         DiagnosticStatement(
           key: 'a',
-          textVi: 'Công cuộc Đổi mới từ năm 1986 kiên định mục tiêu chủ nghĩa xã hội trên cơ sở bước đi và biện pháp phù hợp thực tiễn.',
+          textVi:
+              'Công cuộc Đổi mới từ năm 1986 kiên định mục tiêu chủ nghĩa xã hội trên cơ sở bước đi và biện pháp phù hợp thực tiễn.',
           isTrue: true,
-          explanationVi: 'a) Đúng: Khớp trực tiếp luận điểm mở đầu trong đoạn tư liệu.',
+          explanationVi:
+              'a) Đúng: Khớp trực tiếp luận điểm mở đầu trong đoạn tư liệu.',
         ),
         DiagnosticStatement(
           key: 'b',
-          textVi: 'Đường lối Đổi mới xác định lấy cải tổ triệt để hệ thống chính trị làm điều kiện tiên quyết đi trước đổi mới kinh tế.',
+          textVi:
+              'Đường lối Đổi mới xác định lấy cải tổ triệt để hệ thống chính trị làm điều kiện tiên quyết đi trước đổi mới kinh tế.',
           isTrue: false,
-          explanationVi: 'b) Sai: Tư liệu khẳng định "lấy đổi mới kinh tế làm trọng tâm, đồng thời từng bước đổi mới chính trị"!',
+          explanationVi:
+              'b) Sai: Tư liệu khẳng định "lấy đổi mới kinh tế làm trọng tâm, đồng thời từng bước đổi mới chính trị"!',
         ),
         DiagnosticStatement(
           key: 'c',
-          textVi: 'Về kinh tế, Việt Nam xóa bỏ cơ chế tập trung quan liêu bao cấp, phát triển kinh tế hàng hóa nhiều thành phần.',
+          textVi:
+              'Về kinh tế, Việt Nam xóa bỏ cơ chế tập trung quan liêu bao cấp, phát triển kinh tế hàng hóa nhiều thành phần.',
           isTrue: true,
-          explanationVi: 'c) Đúng: Đây là nội dung cốt lõi của trọng tâm đổi mới kinh tế Đại hội VI.',
+          explanationVi:
+              'c) Đúng: Đây là nội dung cốt lõi của trọng tâm đổi mới kinh tế Đại hội VI.',
         ),
         DiagnosticStatement(
           key: 'd',
-          textVi: 'Công cuộc Đổi mới chỉ bắt nguồn từ sức ép bên ngoài chứ không xuất phát từ khủng hoảng kinh tế – xã hội trong nước.',
+          textVi:
+              'Công cuộc Đổi mới chỉ bắt nguồn từ sức ép bên ngoài chứ không xuất phát từ khủng hoảng kinh tế – xã hội trong nước.',
           isTrue: false,
-          explanationVi: 'd) Sai: Yêu cầu khắc phục khủng hoảng kinh tế – xã hội trong nước là nguyên nhân khách quan quyết định.',
+          explanationVi:
+              'd) Sai: Yêu cầu khắc phục khủng hoảng kinh tế – xã hội trong nước là nguyên nhân khách quan quyết định.',
         ),
       ],
       stepByStepFixVi:
@@ -1202,7 +1348,8 @@ class DiagnosticQuestionBank {
           'Bước 3: Liên hệ nội dung xóa bỏ bao cấp (c Đúng) và nguyên nhân nội tại quyết định (d Sai).',
       howToFixApproachVi:
           'Với câu Đúng/Sai Lịch sử có tư liệu: kiểm tra các từ chỉ thứ tự ưu tiên ("trọng tâm", "đi trước", "duy nhất") rất hay cài bẫy đảo vế!',
-      keyFormulaVi: 'Đổi mới 1986: Giữ vững mục tiêu CNXH + Trọng tâm là Đổi mới Kinh tế.',
+      keyFormulaVi:
+          'Đổi mới 1986: Giữ vững mục tiêu CNXH + Trọng tâm là Đổi mới Kinh tế.',
     ),
     DiagnosticQuestion(
       id: 'diag_dia12_dbscl_p1',
@@ -1237,7 +1384,8 @@ class DiagnosticQuestionBank {
           'Bước 3: Chọn phương án A.',
       howToFixApproachVi:
           'Gạch chân cụm "nâng cao giá trị gia tăng" ⇒ luôn đi liền từ khóa "chế biến sâu / công nghệ cao / chuỗi giá trị".',
-      keyFormulaVi: 'ĐBSCL bền vững = Chuyển đổi cơ cấu thuận thiên + Chế biến sâu.',
+      keyFormulaVi:
+          'ĐBSCL bền vững = Chuyển đổi cơ cấu thuận thiên + Chế biến sâu.',
     ),
     DiagnosticQuestion(
       id: 'diag_dia12_bang_so_lieu_p2',
@@ -1255,40 +1403,47 @@ class DiagnosticQuestionBank {
           'BẢNG SỐ LIỆU CƠ CẤU SẢN LƯỢNG ĐIỆN PHÁT RA CỦA VIỆT NAM (Đơn vị: %)\n'
           '• Năm 2015: Thủy điện 37,2% | Nhiệt điện 60,4% | Năng lượng tái tạo (gió, mặt trời) 0,4% | Khác 2,0%.\n'
           '• Năm 2024: Thủy điện 28,5% | Nhiệt điện 55,0% | Năng lượng tái tạo (gió, mặt trời) 14,8% | Khác 1,7%.',
-      prompt: 'Căn cứ vào bảng số liệu trên, xét tính Đúng / Sai của 4 nhận định sau:',
+      prompt:
+          'Căn cứ vào bảng số liệu trên, xét tính Đúng / Sai của 4 nhận định sau:',
       statements: <DiagnosticStatement>[
         DiagnosticStatement(
           key: 'a',
-          textVi: 'Tỉ trọng năng lượng tái tạo tăng thêm 14,4 điểm phần trăm giai đoạn 2015–2024.',
+          textVi:
+              'Tỉ trọng năng lượng tái tạo tăng thêm 14,4 điểm phần trăm giai đoạn 2015–2024.',
           isTrue: true,
           explanationVi: 'a) Đúng: 14,8% - 0,4% = +14,4 điểm phần trăm.',
         ),
         DiagnosticStatement(
           key: 'b',
-          textVi: 'Sản lượng thủy điện thực tế (tỉ kWh) năm 2024 chắc chắn thấp hơn năm 2015 do tỉ trọng giảm từ 37,2% xuống 28,5%.',
+          textVi:
+              'Sản lượng thủy điện thực tế (tỉ kWh) năm 2024 chắc chắn thấp hơn năm 2015 do tỉ trọng giảm từ 37,2% xuống 28,5%.',
           isTrue: false,
-          explanationVi: 'b) Sai: Bảng chỉ cho TỈ TRỌNG (%), không cho quy mô tổng từng năm nên không được suy ra sản lượng tuyệt đối giảm!',
+          explanationVi:
+              'b) Sai: Bảng chỉ cho TỈ TRỌNG (%), không cho quy mô tổng từng năm nên không được suy ra sản lượng tuyệt đối giảm!',
         ),
         DiagnosticStatement(
           key: 'c',
-          textVi: 'Cơ cấu nguồn điện chuyển dịch theo hướng tăng năng lượng sạch, phù hợp mục tiêu giảm phát thải ròng.',
+          textVi:
+              'Cơ cấu nguồn điện chuyển dịch theo hướng tăng năng lượng sạch, phù hợp mục tiêu giảm phát thải ròng.',
           isTrue: true,
           explanationVi: 'c) Đúng: Tỉ trọng điện gió và mặt trời tăng nhanh.',
         ),
         DiagnosticStatement(
           key: 'd',
-          textVi: 'Biểu đồ thích hợp nhất thể hiện cơ cấu nguồn điện qua 2 mốc năm 2015 và 2024 là biểu đồ đường.',
+          textVi:
+              'Biểu đồ thích hợp nhất thể hiện cơ cấu nguồn điện qua 2 mốc năm 2015 và 2024 là biểu đồ đường.',
           isTrue: false,
-          explanationVi: 'd) Sai: Thể hiện cơ cấu (%) của 2 năm phải chọn biểu đồ TRÒN hoặc CỘT CHỒNG, không dùng biểu đồ đường!',
+          explanationVi:
+              'd) Sai: Thể hiện cơ cấu (%) của 2 năm phải chọn biểu đồ TRÒN hoặc CỘT CHỒNG, không dùng biểu đồ đường!',
         ),
       ],
-      stepByStepFixVi:
-          'Bước 1: Lấy 14,8% - 0,4% = 14,4 điểm % ⇒ a) Đúng.\n'
+      stepByStepFixVi: 'Bước 1: Lấy 14,8% - 0,4% = 14,4 điểm % ⇒ a) Đúng.\n'
           'Bước 2: Đơn vị bảng là `%` (không có tổng số tỉ kWh) ⇒ kết luận sản lượng tuyệt đối giảm ở b) là Sai.\n'
           'Bước 3: Xu hướng năng lượng sạch (c Đúng); cơ cấu 2 năm dùng biểu đồ tròn (d Sai).',
       howToFixApproachVi:
           'Luôn nhìn ĐƠN VỊ góc phải bảng số liệu đầu tiên: nếu là `%`, bác bỏ ngay mọi ý khẳng định số lượng tuyệt đối tăng/giảm!',
-      keyFormulaVi: 'Bảng `%` không có tổng quy mô ⇒ Không suy diễn lượng tuyệt đối; Cơ cấu 2 năm ⇒ Biểu đồ Tròn.',
+      keyFormulaVi:
+          'Bảng `%` không có tổng quy mô ⇒ Không suy diễn lượng tuyệt đối; Cơ cấu 2 năm ⇒ Biểu đồ Tròn.',
     ),
     DiagnosticQuestion(
       id: 'diag_gdktpl12_csr_p1',
@@ -1323,7 +1478,8 @@ class DiagnosticQuestionBank {
           'Bước 3: Chọn A.',
       howToFixApproachVi:
           'Phân biệt: Thuế + BHXH + Môi trường = Pháp lý bắt buộc; Ủng hộ quỹ khuyến học / đồng bào lũ lụt = Nhân văn tự nguyện.',
-      keyFormulaVi: 'CSR Pháp lý = Tuân thủ Luật Thuế, Luật Lao động – BHXH, Luật Bảo vệ Môi trường.',
+      keyFormulaVi:
+          'CSR Pháp lý = Tuân thủ Luật Thuế, Luật Lao động – BHXH, Luật Bảo vệ Môi trường.',
     ),
     DiagnosticQuestion(
       id: 'diag_gdktpl12_bao_hiem_p2',
@@ -1331,42 +1487,51 @@ class DiagnosticQuestionBank {
       subjectLabelVi: 'GDKT & PL',
       gradeBand: 'Lớp 12',
       topicId: 'gdktpl12_bao_hiem_an_sinh',
-      topicTitleVi: 'Tình huống Pháp luật về Bảo hiểm xã hội & Hợp đồng lao động',
+      topicTitleVi:
+          'Tình huống Pháp luật về Bảo hiểm xã hội & Hợp đồng lao động',
       examPart: 2,
       examPartLabelVi: 'PHẦN II · Đúng / Sai theo Tình huống',
       questionFormat: 'true_false_4',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
-      contextPassageVi:
-          'TÌNH HUỐNG:\n'
+      contextPassageVi: 'TÌNH HUỐNG:\n'
           'Chị M ký hợp đồng lao động xác định thời hạn 24 tháng với Công ty K. Hàng tháng Công ty K trích tiền lương của chị M '
           'và đóng phần trách nhiệm của người sử dụng lao động vào quỹ Bảo hiểm xã hội (BHXH) và Bảo hiểm y tế (BHYT). '
           'Khi chị M nghỉ sinh con theo quy định, chị M được cơ quan BHXH chi trả chế độ thai sản.',
-      prompt: 'Dựa vào tình huống trên và quy định pháp luật hiện hành, xét tính Đúng / Sai của 4 nhận định:',
+      prompt:
+          'Dựa vào tình huống trên và quy định pháp luật hiện hành, xét tính Đúng / Sai của 4 nhận định:',
       statements: <DiagnosticStatement>[
         DiagnosticStatement(
           key: 'a',
-          textVi: 'Chị M thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc theo hợp đồng lao động 24 tháng.',
+          textVi:
+              'Chị M thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc theo hợp đồng lao động 24 tháng.',
           isTrue: true,
-          explanationVi: 'a) Đúng: Người làm việc theo HĐLĐ từ đủ 1 tháng trở lên thuộc diện tham gia BHXH bắt buộc.',
+          explanationVi:
+              'a) Đúng: Người làm việc theo HĐLĐ từ đủ 1 tháng trở lên thuộc diện tham gia BHXH bắt buộc.',
         ),
         DiagnosticStatement(
           key: 'b',
-          textVi: 'Toàn bộ mức đóng BHXH bắt buộc hàng tháng đều trừ 100% vào tiền lương của riêng chị M, Công ty K không phải đóng.',
+          textVi:
+              'Toàn bộ mức đóng BHXH bắt buộc hàng tháng đều trừ 100% vào tiền lương của riêng chị M, Công ty K không phải đóng.',
           isTrue: false,
-          explanationVi: 'b) Sai: Quỹ BHXH bắt buộc có sự đóng góp từ cả người sử dụng lao động (Công ty K) và người lao động (chị M)!',
+          explanationVi:
+              'b) Sai: Quỹ BHXH bắt buộc có sự đóng góp từ cả người sử dụng lao động (Công ty K) và người lao động (chị M)!',
         ),
         DiagnosticStatement(
           key: 'c',
-          textVi: 'Khoản trợ cấp thai sản giúp bù đắp một phần thu nhập cho chị M trong thời gian nghỉ sinh con.',
+          textVi:
+              'Khoản trợ cấp thai sản giúp bù đắp một phần thu nhập cho chị M trong thời gian nghỉ sinh con.',
           isTrue: true,
-          explanationVi: 'c) Đúng: Bản chất BHXH là thay thế/bù đắp một phần thu nhập khi ốm đau, thai sản, tai nạn lao động, hưu trí.',
+          explanationVi:
+              'c) Đúng: Bản chất BHXH là thay thế/bù đắp một phần thu nhập khi ốm đau, thai sản, tai nạn lao động, hưu trí.',
         ),
         DiagnosticStatement(
           key: 'd',
-          textVi: 'Bảo hiểm xã hội mà chị M tham gia là loại hình bảo hiểm thương mại nhằm mục tiêu tìm kiếm lợi nhuận cho doanh nghiệp bảo hiểm.',
+          textVi:
+              'Bảo hiểm xã hội mà chị M tham gia là loại hình bảo hiểm thương mại nhằm mục tiêu tìm kiếm lợi nhuận cho doanh nghiệp bảo hiểm.',
           isTrue: false,
-          explanationVi: 'd) Sai: BHXH do Nhà nước tổ chức thực hiện vì mục tiêu an sinh xã hội phi lợi nhuận (khác bảo hiểm thương mại)!',
+          explanationVi:
+              'd) Sai: BHXH do Nhà nước tổ chức thực hiện vì mục tiêu an sinh xã hội phi lợi nhuận (khác bảo hiểm thương mại)!',
         ),
       ],
       stepByStepFixVi:
@@ -1375,7 +1540,8 @@ class DiagnosticQuestionBank {
           'Bước 3: Chế độ thai sản bù đắp thu nhập (c Đúng) và BHXH hoạt động phi lợi nhuận vì an sinh xã hội (d Sai).',
       howToFixApproachVi:
           'Nhớ 2 ranh giới: BHXH/BHYT = Nhà nước tổ chức, phi lợi nhuận, cùng đóng; Bảo hiểm thương mại = Doanh nghiệp kinh doanh có lợi nhuận, tự nguyện thỏa thuận.',
-      keyFormulaVi: 'BHXH bắt buộc: Người lao động + Người sử dụng lao động cùng đóng · Mục tiêu phi lợi nhuận.',
+      keyFormulaVi:
+          'BHXH bắt buộc: Người lao động + Người sử dụng lao động cùng đóng · Mục tiêu phi lợi nhuận.',
     ),
     DiagnosticQuestion(
       id: 'diag_sinh12_mach_bo_sung_p1',
@@ -1383,7 +1549,8 @@ class DiagnosticQuestionBank {
       subjectLabelVi: 'Sinh học',
       gradeBand: 'Lớp 12',
       topicId: 'sinh12_phien_ma_dich_ma',
-      topicTitleVi: 'Bẫy Mạch bổ sung (5\'→3\') vs Mạch gốc (3\'→5\') khi Phiên mã',
+      topicTitleVi:
+          'Bẫy Mạch bổ sung (5\'→3\') vs Mạch gốc (3\'→5\') khi Phiên mã',
       examPart: 1,
       examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án',
       questionFormat: 'mcq',
@@ -1408,7 +1575,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Đọc kỹ đề cho MẠCH BỔ SUNG 5\' - A T G X G T - 3\' ⇒ suy ra mạch gốc là 3\' - T A X G X A - 5\'.\n'
           'Bước 2: Phiên mã từ mạch gốc 3\'→5\' tạo mARN: 5\' - A U G X G U - 3\'.\n'
           'Bước 3: Mẹo kiểm tra nhanh: mARN (5\'→3\') giống hệt mạch bổ sung (5\'→3\') khi thay T → U.',
-      keyFormulaVi: 'Đề cho Mạch bổ sung 5\'→3\': chỉ cần thay T → U là ra ngay mARN 5\'→3\'!',
+      keyFormulaVi:
+          'Đề cho Mạch bổ sung 5\'→3\': chỉ cần thay T → U là ra ngay mARN 5\'→3\'!',
     ),
     DiagnosticQuestion(
       id: 'diag_van12_doc_hieu_01',
@@ -1436,7 +1604,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Xác định "Áo chàm" chỉ ai → chỉ người dân Việt Bắc.\n'
           'Bước 2: Xét mối quan hệ giữa "Áo chàm" và "người dân Việt Bắc": trang phục đi liền với con người (quan hệ gần gũi).\n'
           'Bước 3: Quan hệ gần gũi ⇒ kết luận là Hoán dụ (còn quan hệ tương đồng mới là Ẩn dụ).',
-      keyFormulaVi: 'Tương đồng (giống nhau) → Ẩn dụ; Gần gũi (bộ phận, trang phục) → Hoán dụ.',
+      keyFormulaVi:
+          'Tương đồng (giống nhau) → Ẩn dụ; Gần gũi (bộ phận, trang phục) → Hoán dụ.',
     ),
     DiagnosticQuestion(
       id: 'diag_van12_nghi_luan_p2',
@@ -1444,39 +1613,47 @@ class DiagnosticQuestionBank {
       subjectLabelVi: 'Ngữ văn',
       gradeBand: 'Lớp 12',
       topicId: 'van12_doc_hieu_nghi_luan',
-      topicTitleVi: 'Đọc hiểu văn bản nghị luận hiện đại (Đúng / Sai có ngữ liệu)',
+      topicTitleVi:
+          'Đọc hiểu văn bản nghị luận hiện đại (Đúng / Sai có ngữ liệu)',
       examPart: 2,
       examPartLabelVi: 'PHẦN II · Đúng / Sai theo Ngữ liệu',
       questionFormat: 'true_false_4',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng',
-      contextPassageVi:
-          'NGỮ LIỆU NGHỊ LUẬN:\n'
+      contextPassageVi: 'NGỮ LIỆU NGHỊ LUẬN:\n'
           '"Kỷ luật tự giác không phải chiếc lồng giam hãm tự do sáng tạo, mà chính là đường ray giúp đoàn tàu khát vọng '
           'không trật bánh trước những xao nhãng ngắn hạn của đời sống số."',
-      prompt: 'Đọc đoạn ngữ liệu nghị luận trên và xét tính Đúng / Sai của 4 nhận định:',
+      prompt:
+          'Đọc đoạn ngữ liệu nghị luận trên và xét tính Đúng / Sai của 4 nhận định:',
       statements: <DiagnosticStatement>[
         DiagnosticStatement(
           key: 'a',
-          textVi: 'Đoạn trích kết hợp thao tác bác bỏ định kiến ("không phải...") và khẳng định ("mà chính là...").',
+          textVi:
+              'Đoạn trích kết hợp thao tác bác bỏ định kiến ("không phải...") và khẳng định ("mà chính là...").',
           isTrue: true,
-          explanationVi: 'a) Đúng: Cấu trúc "không phải A mà chính là B" xác lập luận điểm sắc bén.',
+          explanationVi:
+              'a) Đúng: Cấu trúc "không phải A mà chính là B" xác lập luận điểm sắc bén.',
         ),
         DiagnosticStatement(
           key: 'b',
-          textVi: 'Hình ảnh ẩn dụ "đường ray" khuyên người trẻ từ bỏ hoàn toàn tự do sáng tạo.',
+          textVi:
+              'Hình ảnh ẩn dụ "đường ray" khuyên người trẻ từ bỏ hoàn toàn tự do sáng tạo.',
           isTrue: false,
-          explanationVi: 'b) Sai: Kỷ luật được ví như đường ray bảo vệ và nâng đỡ khát vọng sáng tạo!',
+          explanationVi:
+              'b) Sai: Kỷ luật được ví như đường ray bảo vệ và nâng đỡ khát vọng sáng tạo!',
         ),
         DiagnosticStatement(
           key: 'c',
-          textVi: 'Cụm từ "xao nhãng ngắn hạn của đời sống số" gắn luận điểm với bối cảnh thực tiễn hiện đại.',
+          textVi:
+              'Cụm từ "xao nhãng ngắn hạn của đời sống số" gắn luận điểm với bối cảnh thực tiễn hiện đại.',
           isTrue: true,
-          explanationVi: 'c) Đúng: Tăng tính thời sự và sức thuyết phục cho văn bản nghị luận.',
+          explanationVi:
+              'c) Đúng: Tăng tính thời sự và sức thuyết phục cho văn bản nghị luận.',
         ),
         DiagnosticStatement(
           key: 'd',
-          textVi: 'Phương thức biểu đạt chính của đoạn trích là hành chính – công vụ.',
+          textVi:
+              'Phương thức biểu đạt chính của đoạn trích là hành chính – công vụ.',
           isTrue: false,
           explanationVi: 'd) Sai: Phương thức biểu đạt chính là Nghị luận.',
         ),
@@ -1485,7 +1662,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Xác định cấu trúc bác bỏ kết hợp khẳng định (a Đúng).\n'
           'Bước 2: Giải mã ẩn dụ "đường ray giữ đoàn tàu không trật bánh" ⇒ bổ trợ cho khát vọng (b Sai).\n'
           'Bước 3: Nhận diện tính thời sự đời sống số (c Đúng) và phương thức nghị luận (d Sai).',
-      keyFormulaVi: 'Cấu trúc "Không phải A, mà chính là B" = Bác bỏ nhận thức sai + Khẳng định bản chất.',
+      keyFormulaVi:
+          'Cấu trúc "Không phải A, mà chính là B" = Bác bỏ nhận thức sai + Khẳng định bản chất.',
     ),
     DiagnosticQuestion(
       id: 'diag_tin12_binsearch_p1',
@@ -1509,8 +1687,7 @@ class DiagnosticQuestionBank {
         'Lỗi nhầm sang chia đôi tuyến tính N/2.',
         'Lỗi nhầm sang căn bậc hai √4096 = 64.',
       ],
-      stepByStepFixVi:
-          'Bước 1: Phân tích 4.096 = 2¹².\n'
+      stepByStepFixVi: 'Bước 1: Phân tích 4.096 = 2¹².\n'
           'Bước 2: Mỗi lần chia đôi giảm kích thước miền tìm kiếm đi một nửa; sau 12 lần còn 1 phần tử.\n'
           'Bước 3: Cộng 1 phép so sánh tại phần tử cuối ⇒ tối đa 12 + 1 = 13 phép so sánh.',
       keyFormulaVi: 'Số phép so sánh tối đa Tìm kiếm nhị phân: ⌊log₂(N)⌋ + 1.',
@@ -1532,34 +1709,41 @@ class DiagnosticQuestionBank {
       statements: <DiagnosticStatement>[
         DiagnosticStatement(
           key: 'a',
-          textVi: 'Trong HTML5, cặp thẻ <table> bọc bảng, mỗi hàng dùng <tr> và ô tiêu đề cột dùng <th>.',
+          textVi:
+              'Trong HTML5, cặp thẻ <table> bọc bảng, mỗi hàng dùng <tr> và ô tiêu đề cột dùng <th>.',
           isTrue: true,
           explanationVi: 'a) Đúng: Đúng chuẩn cấu trúc bảng ngữ nghĩa HTML5.',
         ),
         DiagnosticStatement(
           key: 'b',
-          textVi: 'Trong bảng DIEMTHI, một mình cột SBD đủ làm khóa chính cho thí sinh dự thi 4 môn.',
+          textVi:
+              'Trong bảng DIEMTHI, một mình cột SBD đủ làm khóa chính cho thí sinh dự thi 4 môn.',
           isTrue: false,
-          explanationVi: 'b) Sai: Một thí sinh có 4 dòng điểm nên SBD bị lặp; khóa chính phải là cặp (SBD, MaMon)!',
+          explanationVi:
+              'b) Sai: Một thí sinh có 4 dòng điểm nên SBD bị lặp; khóa chính phải là cặp (SBD, MaMon)!',
         ),
         DiagnosticStatement(
           key: 'c',
-          textVi: 'Thuộc tính CSS border-collapse: collapse giúp gộp viền đôi của bảng thành một nét liền.',
+          textVi:
+              'Thuộc tính CSS border-collapse: collapse giúp gộp viền đôi của bảng thành một nét liền.',
           isTrue: true,
           explanationVi: 'c) Đúng: Chuẩn CSS định dạng viền bảng.',
         ),
         DiagnosticStatement(
           key: 'd',
-          textVi: 'Truy vấn SQL nối hai bảng không cần điều kiện THISINH.SBD = DIEMTHI.SBD vẫn cho kết quả đúng.',
+          textVi:
+              'Truy vấn SQL nối hai bảng không cần điều kiện THISINH.SBD = DIEMTHI.SBD vẫn cho kết quả đúng.',
           isTrue: false,
-          explanationVi: 'd) Sai: Bỏ điều kiện khóa ngoại sẽ tạo tích Đề-các ghép sai điểm giữa các thí sinh!',
+          explanationVi:
+              'd) Sai: Bỏ điều kiện khóa ngoại sẽ tạo tích Đề-các ghép sai điểm giữa các thí sinh!',
         ),
       ],
       stepByStepFixVi:
           'Bước 1: Kiểm tra cấu trúc thẻ bảng HTML5 <table>/<tr>/<th> (a Đúng) và CSS border-collapse (c Đúng).\n'
           'Bước 2: Xét quan hệ 1-nhiều giữa THISINH và DIEMTHI ⇒ khóa chính DIEMTHI là khóa ghép (SBD, MaMon) (b Sai).\n'
           'Bước 3: Nối 2 bảng bắt buộc chỉ định điều kiện khóa ngoại (d Sai).',
-      keyFormulaVi: 'Bảng chi tiết quan hệ 1-N dùng khóa ghép; JOIN luôn kèm ON khóa_chính = khóa_ngoại.',
+      keyFormulaVi:
+          'Bảng chi tiết quan hệ 1-N dùng khóa ghép; JOIN luôn kèm ON khóa_chính = khóa_ngoại.',
     ),
     DiagnosticQuestion(
       id: 'diag_tin12_subnet_p3',
@@ -1579,7 +1763,8 @@ class DiagnosticQuestionBank {
       acceptedAnswers: <String>['30'],
       shortAnswerUnitHintVi: 'Điền số lượng địa chỉ IP máy trạm hợp lệ.',
       numericTrapsVi: <String, String>{
-        '32': 'Lỗi quên trừ 2 địa chỉ dành riêng (Network và Broadcast): 2⁵ - 2 = 30!',
+        '32':
+            'Lỗi quên trừ 2 địa chỉ dành riêng (Network và Broadcast): 2⁵ - 2 = 30!',
       },
       stepByStepFixVi:
           'Bước 1: Tiền tố /27 còn 32 - 27 = 5 bit dành cho phần Host ⇒ tổng 2⁵ = 32 địa chỉ.\n'
@@ -1600,7 +1785,8 @@ class DiagnosticQuestionBank {
       questionFormat: 'mcq',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng (Trọng tâm Tháng 12)',
-      prompt: 'Giá trị của giới hạn L = lim(x→1) [√(x + 3) - 2] / (x - 1) bằng:',
+      prompt:
+          'Giá trị của giới hạn L = lim(x→1) [√(x + 3) - 2] / (x - 1) bằng:',
       options: <String>['1/4', '1/2', '0', '+∞'],
       correctIndex: 0,
       optionMisconceptionsVi: <String>[
@@ -1613,7 +1799,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Thay x = 1 thấy tử = 0, mẫu = 0 (dạng vô định 0/0).\n'
           'Bước 2: Nhân cả tử và mẫu với biểu thức liên hợp (√(x + 3) + 2): tử trở thành (x + 3) - 4 = x - 1.\n'
           'Bước 3: Rút gọn (x - 1), thay x = 1 vào 1 / (√(1 + 3) + 2) = 1/4.',
-      keyFormulaVi: 'Dạng 0/0 chứa √A - B: nhân liên hợp (√A + B) để khử nhân tử gây 0.',
+      keyFormulaVi:
+          'Dạng 0/0 chứa √A - B: nhân liên hợp (√A + B) để khử nhân tử gây 0.',
     ),
     DiagnosticQuestion(
       id: 'diag_toan11_csc_p2',
@@ -1635,13 +1822,15 @@ class DiagnosticQuestionBank {
           key: 'a',
           textVi: 'Công sai của cấp số cộng là d = 4.',
           isTrue: true,
-          explanationVi: 'a) Đúng: u₃ = u₁ + 2d = 5 và 2u₁ + 5d = 14 ⇒ d = 14 - 10 = 4, u₁ = -3.',
+          explanationVi:
+              'a) Đúng: u₃ = u₁ + 2d = 5 và 2u₁ + 5d = 14 ⇒ d = 14 - 10 = 4, u₁ = -3.',
         ),
         DiagnosticStatement(
           key: 'b',
           textVi: 'Số hạng đầu tiên của cấp số cộng là u₁ = 3.',
           isTrue: false,
-          explanationVi: 'b) Sai: u₁ = 5 - 2d = 5 - 8 = -3 (bẫy đổi dấu khi chuyển vế!).',
+          explanationVi:
+              'b) Sai: u₁ = 5 - 2d = 5 - 8 = -3 (bẫy đổi dấu khi chuyển vế!).',
         ),
         DiagnosticStatement(
           key: 'c',
@@ -1653,7 +1842,8 @@ class DiagnosticQuestionBank {
           key: 'd',
           textVi: 'Tổng 10 số hạng đầu tiên S₁₀ bằng 160.',
           isTrue: false,
-          explanationVi: 'd) Sai: S₁₀ = 10 × [2×(-3) + 9×4] / 2 = 5 × 30 = 150 (160 là do nhầm n - 1 = 9 thành 10!).',
+          explanationVi:
+              'd) Sai: S₁₀ = 10 × [2×(-3) + 9×4] / 2 = 5 × 30 = 150 (160 là do nhầm n - 1 = 9 thành 10!).',
         ),
       ],
       stepByStepFixVi:
@@ -1680,13 +1870,15 @@ class DiagnosticQuestionBank {
       acceptedAnswers: <String>['16', '16,0', '16.0'],
       shortAnswerUnitHintVi: 'Điền diện tích thiết diện.',
       numericTrapsVi: <String, String>{
-        '24': 'Lỗi nhân tỉ số đồng dạng k = 2/3 thay vì BÌNH PHƯƠNG tỉ số đồng dạng k² = (2/3)² = 4/9 cho diện tích!',
+        '24':
+            'Lỗi nhân tỉ số đồng dạng k = 2/3 thay vì BÌNH PHƯƠNG tỉ số đồng dạng k² = (2/3)² = 4/9 cho diện tích!',
       },
       stepByStepFixVi:
           'Bước 1: Mặt phẳng (α) // (ABCD) cắt các mặt bên theo thiết diện đồng dạng với đáy ABCD theo tỉ số k = SM/SA = 2/3.\n'
           'Bước 2: Tỉ số diện tích hai hình đồng dạng bằng BÌNH PHƯƠNG tỉ số đồng dạng: S(thiết diện) / S(ABCD) = k² = (2/3)² = 4/9.\n'
           'Bước 3: S(thiết diện) = 36 × (4/9) = 16.',
-      keyFormulaVi: 'Thiết diện song song đáy theo tỉ số k = SM/SA ⇒ S_thiết_diện = k² · S_đáy!',
+      keyFormulaVi:
+          'Thiết diện song song đáy theo tỉ số k = SM/SA ⇒ S_thiết_diện = k² · S_đáy!',
     ),
 
     // ==================== LỚP 10 (ĐỀ CHUẨN 3 PHẦN THÁNG 12: HỆ THỨC LƯỢNG & VECTƠ) ====================
@@ -1716,7 +1908,8 @@ class DiagnosticQuestionBank {
           'Bước 1: Bình phương vô hướng tổng hai vectơ: |F₁ + F₂|² = F₁² + F₂² + 2·|F₁|·|F₂|·cos(F₁, F₂).\n'
           'Bước 2: Thay cos120° = -1/2: |F₁ + F₂|² = 900 + 2500 + 2·30·50·(-1/2) = 1900.\n'
           'Bước 3: Khai căn |F₁ + F₂| = √1900 = 10√19 N.',
-      keyFormulaVi: '|a + b|² = |a|² + |b|² + 2|a||b|cos(a, b) (chú ý dấu + khác định lí cosin cạnh đối!).',
+      keyFormulaVi:
+          '|a + b|² = |a|² + |b|² + 2|a||b|cos(a, b) (chú ý dấu + khác định lí cosin cạnh đối!).',
     ),
     DiagnosticQuestion(
       id: 'diag_toan10_oxy_p2',
@@ -1743,26 +1936,30 @@ class DiagnosticQuestionBank {
           key: 'b',
           textVi: 'Tam giác ABC vuông tại đỉnh B.',
           isTrue: true,
-          explanationVi: 'b) Đúng: BA = (-3; 3), BC = (-3; -3) ⇒ BA · BC = (-3)(-3) + 3(-3) = 0 ⇒ BA ⊥ BC.',
+          explanationVi:
+              'b) Đúng: BA = (-3; 3), BC = (-3; -3) ⇒ BA · BC = (-3)(-3) + 3(-3) = 0 ⇒ BA ⊥ BC.',
         ),
         DiagnosticStatement(
           key: 'c',
           textVi: 'Trọng tâm G của tam giác ABC có tọa độ là (3; -1,5).',
           isTrue: false,
-          explanationVi: 'c) Sai: Trọng tâm chia cho 3 (không phải chia 2!): G = ((1+4+1)/3; (2-1-4)/3) = (2; -1).',
+          explanationVi:
+              'c) Sai: Trọng tâm chia cho 3 (không phải chia 2!): G = ((1+4+1)/3; (2-1-4)/3) = (2; -1).',
         ),
         DiagnosticStatement(
           key: 'd',
           textVi: 'Diện tích tam giác ABC bằng 18.',
           isTrue: false,
-          explanationVi: 'd) Sai: BA = √18, BC = √18 ⇒ S = ½ · BA · BC = ½ × 18 = 9 (quên nhân ½!).',
+          explanationVi:
+              'd) Sai: BA = √18, BC = √18 ⇒ S = ½ · BA · BC = ½ × 18 = 9 (quên nhân ½!).',
         ),
       ],
       stepByStepFixVi:
           'Bước 1: Tính AB = (3; -3), BC = (-3; -3) ⇒ tích vô hướng = 0 nên vuông tại B (a, b Đúng).\n'
           'Bước 2: Trọng tâm G = (A + B + C)/3 = (2; -1) (c Sai).\n'
           'Bước 3: Diện tích tam giác vuông S = ½ · BA · BC = ½ · √18 · √18 = 9 (d Sai).',
-      keyFormulaVi: 'Trọng tâm G = (A + B + C)/3; diện tích tam giác vuông S = ½·cạnh_góc_vuông_1·cạnh_góc_vuông_2.',
+      keyFormulaVi:
+          'Trọng tâm G = (A + B + C)/3; diện tích tam giác vuông S = ½·cạnh_góc_vuông_1·cạnh_góc_vuông_2.',
     ),
     DiagnosticQuestion(
       id: 'diag_toan10_cosin_p3',
@@ -1835,8 +2032,11 @@ class DiagnosticQuestionBank {
         final int ky = -5 + rng.nextInt(9);
         final int cCoef = hx * hx + ky;
         final String cSign = cCoef >= 0 ? '+ $cCoef' : '- ${cCoef.abs()}';
-        final ({List<String> options, List<String> reasons, int correctIdx})
-            sh = _shuffleMcq(
+        final ({
+          List<String> options,
+          List<String> reasons,
+          int correctIdx
+        }) sh = _shuffleMcq(
           rng,
           <String>[
             'I($hx; $ky)',
@@ -1879,8 +2079,11 @@ class DiagnosticQuestionBank {
         final int shift = 1 + rng.nextInt(6);
         final int powVal = pow(baseA, kExp).toInt();
         final int xSol = powVal + shift;
-        final ({List<String> options, List<String> reasons, int correctIdx})
-            sh = _shuffleMcq(
+        final ({
+          List<String> options,
+          List<String> reasons,
+          int correctIdx
+        }) sh = _shuffleMcq(
           rng,
           <String>[
             'x = $xSol',
@@ -1902,8 +2105,7 @@ class DiagnosticQuestionBank {
           gradeBand: normGrade,
           topicId: 'mu_va_logarit',
           topicTitleVi: 'Phương trình Mũ & Lôgarit (Lớp 11)',
-          prompt:
-              'Nghiệm của phương trình log_$baseA(x - $shift) = $kExp là:',
+          prompt: 'Nghiệm của phương trình log_$baseA(x - $shift) = $kExp là:',
           options: sh.options,
           correctIndex: sh.correctIdx,
           optionMisconceptionsVi: sh.reasons,
@@ -1923,10 +2125,12 @@ class DiagnosticQuestionBank {
         final int bC = bChoices[rng.nextInt(bChoices.length)];
         final int f0 = 1 + rng.nextInt(6);
         final int xE = 1 + rng.nextInt(3);
-        final int ans =
-            (aC ~/ 3) * (xE * xE * xE) - (bC ~/ 2) * (xE * xE) + f0;
-        final ({List<String> options, List<String> reasons, int correctIdx})
-            sh = _shuffleMcq(
+        final int ans = (aC ~/ 3) * (xE * xE * xE) - (bC ~/ 2) * (xE * xE) + f0;
+        final ({
+          List<String> options,
+          List<String> reasons,
+          int correctIdx
+        }) sh = _shuffleMcq(
           rng,
           <String>[
             '$ans',
@@ -1968,8 +2172,11 @@ class DiagnosticQuestionBank {
         final int cVal = 1 + rng.nextInt(6);
         final int xCt = 2 * mRoot;
         final int yCt = (xCt * xCt * xCt) - 3 * mRoot * (xCt * xCt) + cVal;
-        final ({List<String> options, List<String> reasons, int correctIdx})
-            sh = _shuffleMcq(
+        final ({
+          List<String> options,
+          List<String> reasons,
+          int correctIdx
+        }) sh = _shuffleMcq(
           rng,
           <String>['$yCt', '$cVal', '$xCt', '${-yCt}'],
           <String>[
@@ -1997,8 +2204,7 @@ class DiagnosticQuestionBank {
           difficultyBand: 3,
           difficultyLabelVi: 'Thông hiểu – Vận dụng (7,5–8,25đ)',
           examPart: 1,
-          examPartLabelVi:
-              'PHẦN I · Trắc nghiệm 4 phương án (Khảo sát hàm số)',
+          examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Khảo sát hàm số)',
           sourceLabelVi: badge,
         );
       } else if (pick == 2) {
@@ -2008,8 +2214,11 @@ class DiagnosticQuestionBank {
         final int d1 = 2 + rng.nextInt(3);
         final int d2 = 5 + rng.nextInt(4);
         final double totalP = (p1Pct * d1 + p2Pct * d2) / 10000.0;
-        final ({List<String> options, List<String> reasons, int correctIdx})
-            sh = _shuffleMcq(
+        final ({
+          List<String> options,
+          List<String> reasons,
+          int correctIdx
+        }) sh = _shuffleMcq(
           rng,
           <String>[
             totalP.toStringAsFixed(4),
@@ -2050,8 +2259,11 @@ class DiagnosticQuestionBank {
         final int q1 = 15 + rng.nextInt(9);
         final int dq = 7 + rng.nextInt(9);
         final int q3 = q1 + dq;
-        final ({List<String> options, List<String> reasons, int correctIdx})
-            sh = _shuffleMcq(
+        final ({
+          List<String> options,
+          List<String> reasons,
+          int correctIdx
+        }) sh = _shuffleMcq(
           rng,
           <String>['$dq', '${q1 + q3}', (dq / 2.0).toStringAsFixed(1), '$q3'],
           <String>[
@@ -2090,8 +2302,11 @@ class DiagnosticQuestionBank {
         final int my = 1 + rng.nextInt(3);
         final int mz = 1 + rng.nextInt(4);
         final int dVal = -(nx * mx + ny * my + nz * mz);
-        final ({List<String> options, List<String> reasons, int correctIdx})
-            sh = _shuffleMcq(
+        final ({
+          List<String> options,
+          List<String> reasons,
+          int correctIdx
+        }) sh = _shuffleMcq(
           rng,
           <String>[
             '${nx}x + ${ny}y + ${nz}z - ${dVal.abs()} = 0',
@@ -2155,11 +2370,13 @@ class DiagnosticQuestionBank {
             key: 'a',
             textVi: 'Đạo hàm lợi nhuận biên là P\'(x) = -2x + ${2 * qOpt}.',
             isTrue: true,
-            explanationVi: 'a) Đúng: (-x² + ${2 * qOpt}x - 100)\' = -2x + ${2 * qOpt}.',
+            explanationVi:
+                'a) Đúng: (-x² + ${2 * qOpt}x - 100)\' = -2x + ${2 * qOpt}.',
           ),
           DiagnosticStatement(
             key: 'b',
-            textVi: 'Khi xuất xưởng x = 10 lô thì lợi nhuận đạt ${p10 + 40} triệu đồng.',
+            textVi:
+                'Khi xuất xưởng x = 10 lô thì lợi nhuận đạt ${p10 + 40} triệu đồng.',
             isTrue: false,
             explanationVi: 'b) Sai: P(10) = $p10 triệu đồng!',
           ),
@@ -2171,9 +2388,11 @@ class DiagnosticQuestionBank {
           ),
           DiagnosticStatement(
             key: 'd',
-            textVi: 'Lợi nhuận ròng tối đa đạt được là ${qOpt * qOpt} triệu đồng.',
+            textVi:
+                'Lợi nhuận ròng tối đa đạt được là ${qOpt * qOpt} triệu đồng.',
             isTrue: false,
-            explanationVi: 'd) Sai: Quên trừ chi phí cố định 100 ⇒ P_max = $pMax triệu đồng!',
+            explanationVi:
+                'd) Sai: Quên trừ chi phí cố định 100 ⇒ P_max = $pMax triệu đồng!',
           ),
         ],
         sourceLabelVi: badge,
@@ -2203,9 +2422,11 @@ class DiagnosticQuestionBank {
         questionFormat: 'short_answer',
         shortAnswerCanonical: '$dist',
         acceptedAnswers: <String>['$dist', '$dist,0', '$dist.0'],
-        shortAnswerUnitHintVi: 'Điền số nguyên theo đơn vị mét (tối đa 4 ký tự).',
+        shortAnswerUnitHintVi:
+            'Điền số nguyên theo đơn vị mét (tối đa 4 ký tự).',
         numericTrapsVi: <String, String>{
-          '${v0 * tStop}': 'Lỗi quên trừ phần giảm tốc (1/2)at² khi tính tích phân!',
+          '${v0 * tStop}':
+              'Lỗi quên trừ phần giảm tốc (1/2)at² khi tính tích phân!',
         },
         sourceLabelVi: badge,
       );
@@ -2228,8 +2449,7 @@ class DiagnosticQuestionBank {
     }
     baseItems.shuffle(rng);
     final List<int> parts = allowedExamPartsForSubject(subj);
-    final int maxCount =
-        parts.length == 2 ? 2 : (subj == 'TIENG_ANH' ? 2 : 3);
+    final int maxCount = parts.length == 2 ? 2 : (subj == 'TIENG_ANH' ? 2 : 3);
     final List<DiagnosticQuestion> out = <DiagnosticQuestion>[];
     for (final int part in parts) {
       for (final DiagnosticQuestion item in baseItems) {
@@ -2339,10 +2559,60 @@ class DiagnosticQuestionBank {
     // - Sử / Địa / GDKT&PL: đúng 2 Phần (Phần I -> Phần II có tư liệu, không ép Phần III)
     // - Tiếng Anh / Ngữ văn: các câu MULTIPLE_CHOICE chuẩn đề mới
     if (prioritizeQuestionIds.isEmpty) {
-      return generateDynamicVnhsgeBackupSet(
-        gradeBand: normalizedGrade,
-        subjectCode: cleanSubj ?? 'TOAN',
-      ).take(limit).toList(growable: false);
+      final String targetSubj = cleanSubj ?? 'TOAN';
+      if (limit <= 4) {
+        return generateDynamicVnhsgeBackupSet(
+          gradeBand: normalizedGrade,
+          subjectCode: targetSubj,
+        ).take(limit).toList(growable: false);
+      }
+      // Sinh đủ bộ đề nhiều câu (VD: 12 câu Đua tốc độ hoặc 22 câu Đề đủ 3 phần) sắp xếp tuần tự Phần 1 -> Phần 2 -> Phần 3
+      final List<DiagnosticQuestion> p1List = <DiagnosticQuestion>[];
+      final List<DiagnosticQuestion> p2List = <DiagnosticQuestion>[];
+      final List<DiagnosticQuestion> p3List = <DiagnosticQuestion>[];
+      final Set<String> seenPrompts = <String>{};
+      for (int round = 0;
+          round < limit * 4 &&
+              (p1List.length + p2List.length + p3List.length) < limit * 2;
+          round++) {
+        final List<DiagnosticQuestion> batch = generateDynamicVnhsgeBackupSet(
+          gradeBand: normalizedGrade,
+          subjectCode: targetSubj,
+        );
+        for (final DiagnosticQuestion q in batch) {
+          if (!seenPrompts.add(q.prompt)) continue;
+          if (q.questionFormat == 'true_false_4' || q.examPart == 2) {
+            p2List.add(q);
+          } else if (q.questionFormat == 'short_answer' || q.examPart == 3) {
+            p3List.add(q);
+          } else {
+            p1List.add(q);
+          }
+        }
+      }
+      final bool has3Parts = p3List.isNotEmpty;
+      final bool has2Parts = p2List.isNotEmpty;
+      final int wantP3 =
+          has3Parts ? (limit >= 18 ? 6 : 3).clamp(0, p3List.length) : 0;
+      final int wantP2 =
+          has2Parts ? (limit >= 18 ? 4 : 3).clamp(0, p2List.length) : 0;
+      final int wantP1 = (limit - wantP2 - wantP3).clamp(1, p1List.length);
+      final List<DiagnosticQuestion> assembled = <DiagnosticQuestion>[
+        ...p1List.take(wantP1),
+        ...p2List.take(wantP2),
+        ...p3List.take(wantP3),
+      ];
+      for (final DiagnosticQuestion extra in <DiagnosticQuestion>[
+        ...p1List,
+        ...p2List,
+        ...p3List
+      ]) {
+        if (assembled.length >= limit) break;
+        if (!assembled.any((DiagnosticQuestion x) => x.id == extra.id)) {
+          assembled.add(extra);
+        }
+      }
+      return assembled.take(limit).toList(growable: false);
     }
 
     for (final DiagnosticQuestion q in pool) {
@@ -2377,7 +2647,8 @@ class DiagnosticQuestionBank {
       keyFormulaVi: question.keyFormulaVi,
       scorePoints: ok ? 0.25 : 0.0,
       maxPoints: 0.25,
-      scoreLabelVi: ok ? '0,25 / 0,25 điểm (Phần I)' : '0,00 / 0,25 điểm (Phần I)',
+      scoreLabelVi:
+          ok ? '0,25 / 0,25 điểm (Phần I)' : '0,00 / 0,25 điểm (Phần I)',
       howToFixApproachVi: question.howToFixApproachVi.isNotEmpty
           ? question.howToFixApproachVi
           : 'Đối chiếu kỹ điều kiện đề bài và loại trừ phương án bẫy trước khi chốt.',
@@ -2526,9 +2797,8 @@ class DiagnosticQuestionBank {
       return (
         misconceptionVi:
             'Kiểm tra xem nghiệm mẫu số có làm tử số bằng 0 (cần nhân liên hợp khử dạng 0/0) hay nhầm giữa TCN và TCĐ không.',
-        stepByStepFixVi:
-            hintVi ??
-                'Nhân liên hợp khử dạng 0/0 trước khi đếm TCĐ và xét lim(x→±∞) cho TCN.',
+        stepByStepFixVi: hintVi ??
+            'Nhân liên hợp khử dạng 0/0 trước khi đếm TCĐ và xét lim(x→±∞) cho TCN.',
       );
     }
     if (lp.contains('oxyz') ||
@@ -2546,8 +2816,8 @@ class DiagnosticQuestionBank {
       return (
         misconceptionVi:
             'Kiểm tra lại tần số tích lũy C của nhóm đứng trước nhóm chứa Q₁, Q₃ và độ dài khoảng ghép nhóm.',
-        stepByStepFixVi:
-            hintVi ?? 'Dùng Qk = u_m + [(k·n/4 - C)/n_m]·h rồi tính ΔQ = Q₃ - Q₁.',
+        stepByStepFixVi: hintVi ??
+            'Dùng Qk = u_m + [(k·n/4 - C)/n_m]·h rồi tính ΔQ = Q₃ - Q₁.',
       );
     }
     if (subj == 'TIENG_ANH') {

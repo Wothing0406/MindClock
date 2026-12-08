@@ -1941,6 +1941,7 @@ def _call_gemini_for_qd764_question(
         '4. Nếu là TIENG_ANH: chỉ sinh MULTIPLE_CHOICE dạng thông báo/tờ rơi điền khuyết, sắp xếp hội thoại/đoạn văn a-b-c-d-e hoặc đọc hiểu học thuật trong `contextPassageVi`.\n'
         '5. Phải có `solution` đầy đủ (`coreMethodVi`, `stepByStepVi` gồm tối thiểu 3 bước rõ ràng, `commonMistakeVi`, `howToFixVi`, `keyFormulaVi`).\n'
         '6. Dùng ký hiệu Toán học Unicode trực tiếp (√, π, α, Δ, x², ∫, →) thay vì dấu gạch chéo ngược LaTeX trần bên trong chuỗi JSON để đảm bảo JSON hợp lệ 100%.\n'
+        '7. TUYỆT ĐỐI KHÔNG viết "như hình vẽ bên / đồ thị hình dưới" nếu đề bài chưa nêu đủ phương trình, tọa độ hoặc bảng số liệu tự chứa; mọi thông số phải đầy đủ trong câu chữ!\n'
         'Trả về duy nhất 1 JSON object khớp đúng schema: '
         '{"questionFormat": "...", "contextPassageVi": "...", "stem": "...", '
         '"options": ["...","...","...","..."], "correctIndex": 0, '
@@ -2085,6 +2086,137 @@ def build_scope_badge_vi(
     if len(raw_topic) > 36:
         raw_topic = raw_topic[:33].rstrip(' ,·–-') + '...'
     return f'{short_subj} {grade_num} • {raw_topic}'
+
+
+_TECH_JARGON_STRIP_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r'Nguồn\s*:[^·\n]+', re.IGNORECASE),
+    re.compile(r'Gemini[^·\n)]*', re.IGNORECASE),
+    re.compile(r'Khuôn\s*mẫu[^·\n)]*', re.IGNORECASE),
+    re.compile(r'VNHSGE[-A-Za-z0-9_]*', re.IGNORECASE),
+    re.compile(r'(?:Chuẩn\s*)?(?:QĐ\s*764|764/QĐ(?:-BGDĐT)?|GDPT\s*2018)', re.IGNORECASE),
+    re.compile(r'\b(?:MULTIPLE_CHOICE|MULTIPLE CHOICE|TRUE_FALSE_4|TRUE_FALSE|SHORT_ANSWER)\b', re.IGNORECASE),
+    re.compile(r'Bậc\s*\d\s*/\s*\d\s*[·:-]?\s*', re.IGNORECASE),
+    re.compile(r'\b(?:Nhận\s*biết|Thông\s*hiểu|Vận\s*dụng\s*cao|Vận\s*dụng)\b(?:\s*[–-]\s*(?:Nhận\s*biết|Thông\s*hiểu|Vận\s*dụng\s*cao|Vận\s*dụng))?', re.IGNORECASE),
+)
+
+
+def sanitize_student_ui_text(raw: Any) -> str:
+    """Loại bỏ hoàn toàn thuật ngữ kỹ thuật, tên AI/model, mã chuẩn và nhãn Bloom khỏi chuỗi UI."""
+    txt = str(raw or '').strip()
+    if not txt:
+        return ''
+    for pat in _TECH_JARGON_STRIP_PATTERNS:
+        txt = pat.sub('', txt)
+    # Gỡ ngoặc rỗng hoặc ngoặc lồng thừa
+    for _ in range(3):
+        txt = re.sub(r'\(\s*[·,–-]?\s*\)', '', txt)
+        txt = re.sub(r'\(\s*([·,–-])\s*', '(', txt)
+        txt = re.sub(r'\s*([·,–-])\s*\)', ')', txt)
+    txt = re.sub(r'(?:\s*[·•–-]\s*){2,}', ' · ', txt)
+    txt = txt.strip(' ·•–-,')
+    return re.sub(r'\s{2,}', ' ', txt).strip()
+
+
+def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
+    """Tự động suy luận khung hình minh họa vector trực quan cho bài tập cần hình/đồ thị/sơ đồ."""
+    existing_spec = q_doc.get('diagramSpec')
+    if isinstance(existing_spec, dict) and existing_spec.get('kind'):
+        return existing_spec
+    subj = str(q_doc.get('subject') or '').upper()
+    topic = str(q_doc.get('topic') or '').lower()
+    stem_low = f"{q_doc.get('topicTitleVi', '')} {q_doc.get('stem', '')}".lower()
+
+    if subj == 'TOAN':
+        if any(k in stem_low or k in topic for k in ('oxyz', 'mặt phẳng', 'mặt cầu', 'trục oz', 'không gian oxyz', 'vectơ')):
+            return {
+                'kind': 'space_oxyz',
+                'titleVi': 'Minh họa hệ trục tọa độ không gian Oxyz',
+                'labels': ['O', 'x', 'y', 'z', 'M(x;y;z)'],
+            }
+        if 'bảng biến thiên' in stem_low:
+            return {
+                'kind': 'variation_table',
+                'titleVi': 'Bảng xét dấu và chiều biến thiên minh họa',
+                'labels': ['-∞', 'x₁', 'x₂', '+∞'],
+            }
+        if any(k in stem_low or k in topic for k in ('đồ thị', 'tiệm cận', 'cực trị', 'khảo sát', 'parabol', 'hàm số bậc')):
+            return {
+                'kind': 'function_graph',
+                'titleVi': 'Hệ trục Oxy & dáng đồ thị minh họa',
+                'labels': ['O', 'x', 'y', 'f(x)'],
+            }
+        if any(k in stem_low or k in topic for k in ('ghép nhóm', 'tứ phân vị', 'thống kê', 'biểu đồ')):
+            return {
+                'kind': 'bar_chart',
+                'titleVi': 'Biểu đồ phân bố tần số mẫu số liệu',
+                'labels': ['Nhóm 1', 'Nhóm 2', 'Nhóm 3', 'Nhóm 4'],
+            }
+    elif subj == 'VAT_LY':
+        if any(k in stem_low or k in topic for k in ('dao động', 'sóng', 'biên độ', 'xoay chiều', 'cảm ứng từ', 'mạch điện', 'điện trở')):
+            return {
+                'kind': 'wave_circuit',
+                'titleVi': 'Đồ thị dao động & sơ đồ đại lượng vật lí',
+                'labels': ['+A', 'O', '-A', 't (s)'],
+            }
+    elif subj in {'DIA_LY', 'SINH_HOC', 'HOA_HOC'}:
+        if any(k in stem_low or k in topic for k in ('biểu đồ', 'bảng số liệu', 'tỉ trọng', 'sản lượng', 'tốc độ tăng', 'nồng độ')):
+            return {
+                'kind': 'bar_chart',
+                'titleVi': 'Biểu đồ trực quan đối chiếu số liệu',
+                'labels': ['Mốc 1', 'Mốc 2', 'Mốc 3', 'Mốc 4'],
+            }
+    return None
+
+
+def sanitize_student_question_doc(q_doc: dict[str, Any]) -> dict[str, Any]:
+    """Làm sạch triệt để toàn bộ nhãn câu hỏi trước khi trả ra App/Game (kể cả dữ liệu cache cũ)."""
+    cleaned = dict(q_doc)
+    q_fmt = str(cleaned.get('questionFormat') or FORMAT_MULTIPLE_CHOICE).upper()
+    clean_part_label = {
+        FORMAT_MULTIPLE_CHOICE: 'Phần 1 · Chọn 1 đáp án',
+        FORMAT_TRUE_FALSE: 'Phần 2 · Đúng / Sai 4 ý',
+        FORMAT_SHORT_ANSWER: 'Phần 3 · Điền đáp số',
+    }.get(q_fmt, 'Phần 1 · Chọn 1 đáp án')
+
+    cleaned['examPart'] = 1 if q_fmt == FORMAT_MULTIPLE_CHOICE else (2 if q_fmt == FORMAT_TRUE_FALSE else 3)
+    cleaned['examPartLabelVi'] = clean_part_label
+    cleaned['sourceLabelVi'] = ''
+
+    raw_topic_title = sanitize_student_ui_text(cleaned.get('topicTitleVi') or '')
+    raw_topic_title = re.sub(r'^Chuyên\s*đề\s*:\s*', '', raw_topic_title, flags=re.IGNORECASE).strip()
+    # Cắt ngoặc mô tả dài dòng kiểu "(7,0 - 8,5 điểm · Bám sát bài đang học trên lớp)" khỏi tên bài
+    raw_topic_title = re.sub(r'\s*\([^)]*(?:điểm|bám sát|tuần học|phần\s+[i123])[^)]*\)', '', raw_topic_title, flags=re.IGNORECASE).strip()
+    cleaned['topicTitleVi'] = raw_topic_title or f"Bài học {cleaned.get('subjectLabelVi') or 'Trọng tâm'}"
+
+    raw_diff = sanitize_student_ui_text(cleaned.get('difficultyLabelVi') or '')
+    cleaned['difficultyLabelVi'] = raw_diff or 'Luyện tập thực tế'
+
+    cleaned['scopeBadgeVi'] = build_scope_badge_vi(
+        subject_label_vi=str(cleaned.get('subjectLabelVi') or 'Toán'),
+        grade=str(cleaned.get('grade') or '12'),
+        topic_title_vi=cleaned['topicTitleVi'],
+        difficulty_label_vi='',
+    )
+    diag_spec = infer_question_diagram_spec(cleaned)
+    cleaned['diagramSpec'] = diag_spec
+    if isinstance(cleaned.get('stem'), str):
+        if diag_spec is None:
+            # Xóa cụm tham chiếu hình mù nếu AI lỡ sinh ra mà không có diagramSpec
+            cleaned['stem'] = re.sub(
+                r',?\s*(?:như\s+hình\s+vẽ\s+bên|như\s+hình\s+bên|theo\s+hình\s+vẽ\s+bên|ở\s+hình\s+vẽ\s+bên|ở\s+hình\s+vẽ\s+dưới\s+đây)',
+                '',
+                cleaned['stem'],
+                flags=re.IGNORECASE,
+            ).strip()
+        else:
+            # Đổi "hình vẽ bên" thành "hình minh họa bên dưới" khớp đúng bố cục thẻ đề trên di động
+            cleaned['stem'] = re.sub(
+                r'(?:như\s+hình\s+vẽ\s+bên|như\s+hình\s+bên|theo\s+hình\s+vẽ\s+bên|ở\s+hình\s+vẽ\s+bên)',
+                'như hình minh họa bên dưới',
+                cleaned['stem'],
+                flags=re.IGNORECASE,
+            ).strip()
+    return cleaned
 
 
 def _call_gemini_batch_for_qd764_questions(
@@ -2251,16 +2383,28 @@ def generate_exam_or_practice_set(
 
     allowed_formats: list[str] = list(subj_spec['allowedFormats'])
     if mcq_only:
-        desired_n = max(1, min(int(question_count or 10), 12))
+        desired_n = max(1, min(int(question_count or 10), 28))
         target_slots = [FORMAT_MULTIPLE_CHOICE for _ in range(desired_n)]
     elif question_count is not None and int(question_count) > 0:
-        desired_n = max(1, min(int(question_count), 12))
-        base_cycle = (
-            [FORMAT_MULTIPLE_CHOICE, FORMAT_MULTIPLE_CHOICE]
-            if allowed_formats == [FORMAT_MULTIPLE_CHOICE]
-            else allowed_formats
-        )
-        target_slots = [base_cycle[i % len(base_cycle)] for i in range(desired_n)]
+        desired_n = max(1, min(int(question_count), 28))
+        if allowed_formats == [FORMAT_MULTIPLE_CHOICE]:
+            target_slots = [FORMAT_MULTIPLE_CHOICE for _ in range(desired_n)]
+        elif len(allowed_formats) >= 3 and desired_n >= 9:
+            # Phân bổ tuần tự Phần 1 -> Phần 2 -> Phần 3 giống đề thi thực tế (VD 22 câu: 12 P1 + 4 P2 + 6 P3; 12 câu: 6 P1 + 3 P2 + 3 P3)
+            p2_n = 4 if desired_n >= 18 else 3
+            p3_n = 6 if desired_n >= 18 else 3
+            p1_n = max(1, desired_n - p2_n - p3_n)
+            target_slots = (
+                [FORMAT_MULTIPLE_CHOICE] * p1_n
+                + [FORMAT_TRUE_FALSE] * p2_n
+                + [FORMAT_SHORT_ANSWER] * p3_n
+            )
+        elif len(allowed_formats) == 2 and desired_n >= 8:
+            p2_n = 4 if desired_n >= 16 else 3
+            p1_n = max(1, desired_n - p2_n)
+            target_slots = [FORMAT_MULTIPLE_CHOICE] * p1_n + [FORMAT_TRUE_FALSE] * p2_n
+        else:
+            target_slots = [allowed_formats[i % len(allowed_formats)] for i in range(desired_n)]
     else:
         target_slots = (
             [FORMAT_MULTIPLE_CHOICE, FORMAT_MULTIPLE_CHOICE]
@@ -2373,7 +2517,9 @@ def generate_exam_or_practice_set(
                 )
 
             with ThreadPoolExecutor(max_workers=min(4, len(slot_contexts))) as pool:
-                live_results = list(pool.map(_run_slot_gemini, slot_contexts))
+                ai_subset = slot_contexts[:4]
+                for idx_ai, res_ai in enumerate(pool.map(_run_slot_gemini, ai_subset)):
+                    live_results[idx_ai] = res_ai
 
     for slot_idx, ctx in enumerate(slot_contexts):
         q_fmt = ctx['q_fmt']
@@ -2541,17 +2687,15 @@ def generate_exam_or_practice_set(
 
         existing = store.get_document('generated_questions', qid)
         if existing is not None and str(existing.get('status')) == STATUS_ACTIVE and qid not in exclude_id_set:
-            full_doc = dict(existing)
-            if not str(full_doc.get('scopeBadgeVi') or '').strip():
-                full_doc['scopeBadgeVi'] = scope_badge_vi
+            full_doc = sanitize_student_question_doc(dict(existing))
         else:
             if existing is not None:
                 qid = f'{qid}_{uuid.uuid4().hex[:6]}'
             part_lbl_default = {
-                FORMAT_MULTIPLE_CHOICE: 'PHẦN I — TRẮC NGHIỆM 4 ĐÁP ÁN',
-                FORMAT_TRUE_FALSE: 'PHẦN II — ĐÚNG / SAI (4 Ý)',
-                FORMAT_SHORT_ANSWER: 'PHẦN III — TRẢ LỜI NGẮN',
-            }.get(q_fmt, f'PHẦN {slot_idx + 1}')
+                FORMAT_MULTIPLE_CHOICE: 'Phần 1 · Chọn 1 đáp án',
+                FORMAT_TRUE_FALSE: 'Phần 2 · Đúng / Sai 4 ý',
+                FORMAT_SHORT_ANSWER: 'Phần 3 · Điền đáp số',
+            }.get(q_fmt, f'Phần {slot_idx + 1}')
             base_doc: dict[str, Any] = {
                 'questionId': qid,
                 'subject': pacing['subject'],
@@ -2568,11 +2712,9 @@ def generate_exam_or_practice_set(
                 'scopeBadgeVi': scope_badge_vi,
                 'generationSource': gen_source,
                 'modelVersion': used_model or ('vnhsge-dynamic-solver-v3' if gen_source == 'vnhsge_dynamic_backup' else 'qd764-verified-v2'),
-                'sourceLabelVi': str(raw_item.get('sourceLabelVi') or bp_meta['blueprintId']),
-                'examPart': int(raw_item.get('examPart') or (slot_idx + 1)),
-                'examPartLabelVi': str(
-                    raw_item.get('examPartLabelVi') or part_lbl_default
-                ),
+                'sourceLabelVi': '',
+                'examPart': int(raw_item.get('examPart') or (1 if q_fmt == FORMAT_MULTIPLE_CHOICE else (2 if q_fmt == FORMAT_TRUE_FALSE else 3))),
+                'examPartLabelVi': part_lbl_default,
                 'questionFormat': q_fmt,
                 'contextPassageVi': str(raw_item.get('contextPassageVi') or '').strip(),
                 'stem': str(raw_item['stem']).strip(),
@@ -2590,8 +2732,10 @@ def generate_exam_or_practice_set(
                     neg_examples
                 ),
             }
-            full_doc = ensure_generated_question_metadata(
-                base_doc, exam_year=pacing['examYear']
+            full_doc = sanitize_student_question_doc(
+                ensure_generated_question_metadata(
+                    base_doc, exam_year=pacing['examYear']
+                )
             )
             store.set_document('generated_questions', qid, full_doc, merge=True)
 

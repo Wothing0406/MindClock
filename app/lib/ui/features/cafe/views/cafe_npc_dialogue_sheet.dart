@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../../../data/services/method_channel_study_speech_gateway.dart';
 import '../../../../domain/models/cafe_npc_models.dart';
 import '../../../../domain/services/cafe_npc_gateway.dart';
+import '../../../../domain/services/diagnostic_question_bank.dart';
 import '../../../../domain/services/cafe_realtime_dialogue_service.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../../domain/services/study_speech_gateway.dart';
@@ -124,16 +125,19 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
       _effectiveSpeechGateway = MethodChannelStudySpeechGateway();
       _ownsSpeechGateway = true;
     }
+    final String? subjLabel = widget.npc.subjectCode != null
+        ? DiagnosticQuestionBank.subjectLabelOf(widget.npc.subjectCode!)
+        : null;
     final List<String> dynamicIntro =
         CafeRealtimeDialogueService.instance.nextDynamicLines(
       npcId: widget.npc.npcId,
       scenario: 'cafe_greeting',
       subjectCode: _selectedSubjectCode,
       gradeLevel: widget.gradeLevel,
-      subjectNameVi: _selectedSubjectCode,
+      subjectNameVi: subjLabel,
     );
-    final String intro = widget.npc.subjectCode != null
-        ? 'Chào bạn! Mình là ${widget.npc.name} (${widget.npc.subjectCode}). Bạn đang vướng bước nào cứ hỏi nhé.'
+    final String intro = subjLabel != null
+        ? 'Chào bạn! Mình là ${widget.npc.name} ($subjLabel). Bạn đang vướng bước nào cứ hỏi nhé.'
         : 'Chào bạn! Mình là ${widget.npc.name}. Bạn muốn chọn bàn học hay cần gợi ý nhịp học?';
     final List<String> initialLines =
         widget.gateway is CafeDynamicLineGateway && dynamicIntro.isNotEmpty
@@ -493,8 +497,8 @@ class _CafeNpcDialogueDialogState extends State<CafeNpcDialogueDialog> {
                                   'cafe-npc-tts-badge',
                                 ),
                                 label: active.ttsStatus == 'ok'
-                                    ? 'Giọng AI · ${active.ttsVoice ?? widget.npc.voiceProfile.timbre}'
-                                    : 'Chữ · ${active.ttsVoice ?? "TTS"}',
+                                    ? 'Đang đọc giọng nói'
+                                    : 'Đang hiện phụ đề',
                                 accentWarm: active.ttsStatus != 'ok',
                               ),
                           ],

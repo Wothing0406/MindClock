@@ -557,8 +557,8 @@ class SubjectLearningProfile {
     final String focusText = errors.isNotEmpty
         ? 'Ưu tiên vá ${errors.length} lỗi sai (${errors.take(2).map((e) => e.topicTitleVi).join(', ')}) & củng cố ${strengths.length} ưu điểm.'
         : (strengths.isNotEmpty
-            ? 'Giữ vững ${strengths.length} ưu điểm & nâng tầm giải đề chuẩn QĐ 764.'
-            : 'Làm 1 Bộ đề chuyển để đo chuẩn ưu điểm & lỗi sai môn $cleanSubj.');
+            ? 'Giữ vững ${strengths.length} ưu điểm & bứt tốc độ giải đề.'
+            : 'Làm 1 đề ngắn để xem rõ ưu điểm & lỗi cần sửa môn $cleanSubj.');
 
     return SubjectLearningProfile(
       subjectCode: cleanSubj,

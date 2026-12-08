@@ -41,10 +41,13 @@ func _ready() -> void:
 	bubble_panel.position = Vector2(-115, -142)
 	bubble_panel.custom_minimum_size = Vector2(230, 34)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.98, 0.96, 0.90, 0.96)
-	sb.border_color = Color(0.18, 0.56, 0.48)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
+	sb.bg_color = Color(0.99, 0.96, 0.88, 0.98)
+	sb.border_color = Color(0.40, 0.23, 0.11, 0.98)
+	sb.border_width_left = 2
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 4
+	sb.set_corner_radius_all(2)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 4

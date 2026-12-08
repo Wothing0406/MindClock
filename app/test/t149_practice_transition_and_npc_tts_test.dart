@@ -338,7 +338,7 @@ void main() {
         find.byKey(const ValueKey<String>('cafe-npc-tts-badge')),
         findsOneWidget,
       );
-      expect(find.textContaining('Giọng AI · Leda'), findsOneWidget);
+      expect(find.textContaining('Đang đọc giọng nói'), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('cafe-npc-vietsub-segment-active')),
         findsOneWidget,
@@ -702,7 +702,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('DELTA HIỆU QUẢ TIẾN BỘ'),
+        find.textContaining('MỨC TIẾN BỘ SAU BÀI LÀM'),
         findsOneWidget,
       );
 
@@ -974,7 +974,10 @@ void main() {
       );
       expect(find.textContaining('10,0 / 10 điểm quy đổi'), findsOneWidget);
       expect(find.textContaining('Đúng trọn vẹn 3/3 câu'), findsOneWidget);
-      expect(find.textContaining('Mastery: 50% → 68% (+18%)'), findsOneWidget);
+      expect(
+        find.textContaining('Độ vững kiến thức: 50% → 68% (+18%)'),
+        findsOneWidget,
+      );
       expect(vms.gvm.learningLedger.totalPracticed, 3);
       expect(vms.gvm.learningLedger.totalCorrect, 3);
 
@@ -1237,7 +1240,10 @@ void main() {
         find.byKey(const ValueKey<String>('diagnostic-effectiveness-delta-card')),
         findsOneWidget,
       );
-      expect(find.textContaining('Mastery: 50% → 56% (+6%)'), findsOneWidget);
+      expect(
+        find.textContaining('Độ vững kiến thức: 50% → 56% (+6%)'),
+        findsOneWidget,
+      );
       expect(find.textContaining('2,0 / 10 điểm quy đổi'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());

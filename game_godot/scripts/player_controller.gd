@@ -49,10 +49,13 @@ func _build_overhead_bubble() -> void:
 	_bubble_panel.position = Vector2(-120, -146)
 	_bubble_panel.custom_minimum_size = Vector2(240, 34)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1.0, 0.98, 0.92, 0.97)
-	sb.border_color = Color(0.92, 0.68, 0.28)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
+	sb.bg_color = Color(1.0, 0.97, 0.89, 0.98)
+	sb.border_color = Color(0.40, 0.23, 0.11, 0.98)
+	sb.border_width_left = 2
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 4
+	sb.set_corner_radius_all(2)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 4

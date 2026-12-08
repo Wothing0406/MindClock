@@ -670,8 +670,8 @@ func _run_suite() -> void:
 	})
 	game.call("_on_npc_http_completed", 0, 200, PackedStringArray(), http_payload_ok.to_utf8_buffer())
 	var voice_status_lbl: Label = game.get("lbl_npc_voice_status") as Label
-	if not bool(game.get("_has_active_tts_audio")) or voice_status_lbl == null or not voice_status_lbl.text.contains("Aoede"):
-		printerr("FAIL: T149 _on_npc_http_completed with audioWavBase64 did not activate TTS + voice status label")
+	if not bool(game.get("_has_active_tts_audio")) or voice_status_lbl == null or not voice_status_lbl.text.contains("Đang phát giọng nói") or voice_status_lbl.text.contains("AI"):
+		printerr("FAIL: T149/T151 _on_npc_http_completed with audioWavBase64 did not activate clean voice status label")
 		get_tree().quit(1)
 		return
 	if (game.get("_vietsub_timeline") as Array).size() < 2:
@@ -710,8 +710,45 @@ func _run_suite() -> void:
 		printerr("FAIL: T149 fallback_text_only with audioWavBase64: null must deactivate active TTS audio")
 		get_tree().quit(1)
 		return
-	if not speech_lbl.text.contains("Vietsub") or voice_status_lbl == null or not voice_status_lbl.text.contains("fallback_text_only"):
-		printerr("FAIL: T149 fallback_text_only did not degrade cleanly to Vietsub text fallback")
+	if not speech_lbl.text.contains("Vietsub") or voice_status_lbl == null or not voice_status_lbl.text.contains("phụ đề") or voice_status_lbl.text.contains("fallback_text_only"):
+		printerr("FAIL: T149/T151 fallback_text_only did not degrade cleanly without raw tech status")
+		get_tree().quit(1)
+		return
+	game.call("_close_all_modals")
+
+	# 9. T151: Kiểm tra đồng bộ Pixel Art gỗ-kem (chat_bar corner_radius <= 3, nền sáng ấm) & lọc sạch nhãn kỹ thuật trên đề online
+	var chat_p: PanelContainer = game.get("chat_bar") as PanelContainer
+	var chat_sb: StyleBoxFlat = chat_p.get_theme_stylebox("panel") as StyleBoxFlat if chat_p != null else null
+	if chat_sb == null or chat_sb.corner_radius_top_left > 3 or chat_sb.bg_color.r < 0.85:
+		printerr("FAIL: T151 chat_bar must use cozy pixel-art cream & wood frame (corner_radius <= 3, warm bright bg)")
+		get_tree().quit(1)
+		return
+	var raw_jargon_exam := JSON.stringify({
+		"scopeBadgeVi": "Môn Toán · Nguồn: Gemini AI Thời Gian Thực",
+		"questions": [
+			{
+				"questionId": "t151_jargon_q1",
+				"subject": "TOAN",
+				"examPart": 1,
+				"examPartLabelVi": "PHẦN 1 · MULTIPLE_CHOICE",
+				"questionFormat": "MULTIPLE_CHOICE",
+				"topic": "vecto_khong_gian",
+				"topicTitleVi": "Chuyên đề: Vectơ và hệ trục tọa độ trong không gian Oxyz (Thông hiểu – Vận dụng) · Nguồn: Gemini AI Thời Gian Thực (gemini-flash-lite-latest) · Khuôn mẫu VNHSGE-TOAN-G12",
+				"difficultyLabelVi": "Thông hiểu – Vận dụng",
+				"stem": "Trong không gian Oxyz, cho điểm A(1; 2; 3). Hình chiếu vuông góc của A lên mặt phẳng (Oxy) là:",
+				"options": ["M(1; 2; 0)", "N(0; 0; 3)", "P(1; 0; 3)", "Q(0; 2; 3)"],
+				"correctIndex": 0,
+				"optionDiagnosticsVi": ["Chính xác", "Sai", "Sai", "Sai"],
+				"solution": {"stepByStepVi": ["Chiếu lên (Oxy) thì z = 0 -> M(1; 2; 0)."]},
+			}
+		],
+	})
+	game.call("open_diagnostic_quiz_session", "focus_check", "TOAN")
+	game.call("_on_online_quiz_http_completed", 0, 200, PackedStringArray(), raw_jargon_exam.to_utf8_buffer())
+	var clean_part_txt: String = (game.get("_lbl_quiz_part_badge") as Label).text
+	var clean_topic_txt: String = (game.get("_lbl_quiz_topic") as Label).text
+	if clean_part_txt.contains("MULTIPLE_CHOICE") or clean_topic_txt.contains("Gemini") or clean_topic_txt.contains("VNHSGE") or clean_topic_txt.contains("Thông hiểu") or clean_topic_txt.contains("Nguồn:"):
+		printerr("FAIL: T151 online quiz leaked technical jargon: part='%s' topic='%s'" % [clean_part_txt, clean_topic_txt])
 		get_tree().quit(1)
 		return
 	game.call("_close_all_modals")

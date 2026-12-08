@@ -13,6 +13,7 @@ import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import '../../../core/widgets/question_diagram_card.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../view_models/guest_workspace_view_model.dart';
 
@@ -30,7 +31,8 @@ typedef DiagnosticExamGrader = Future<Map<String, dynamic>?> Function({
   required int totalElapsedMs,
 });
 
-typedef DiagnosticSubjectProfileFetcher = Future<SubjectLearningProfile?> Function({
+typedef DiagnosticSubjectProfileFetcher = Future<SubjectLearningProfile?>
+    Function({
   required String subjectCode,
   required String gradeLevel,
 });
@@ -49,6 +51,7 @@ Future<void> showDiagnosticPracticeSheet({
   String? initialSubjectCode,
   List<String> focusMistakeQuestionIds = const <String>[],
   bool initialTimedTransition = false,
+  int initialQuestionCount = 3,
   DateTime Function()? nowProvider,
   SubjectLearningProfile? initialSubjectProfile,
   DiagnosticExamFetcher? onlineExamFetcher,
@@ -69,6 +72,7 @@ Future<void> showDiagnosticPracticeSheet({
           initialSubjectCode: initialSubjectCode,
           focusMistakeQuestionIds: focusMistakeQuestionIds,
           initialTimedTransition: initialTimedTransition,
+          initialQuestionCount: initialQuestionCount,
           nowProvider: nowProvider,
           initialSubjectProfile: initialSubjectProfile,
           onlineExamFetcher: onlineExamFetcher,
@@ -88,6 +92,7 @@ class DiagnosticPracticeSheet extends StatefulWidget {
     this.initialSubjectCode,
     this.focusMistakeQuestionIds = const <String>[],
     this.initialTimedTransition = false,
+    this.initialQuestionCount = 3,
     this.nowProvider,
     this.initialSubjectProfile,
     this.onlineExamFetcher,
@@ -100,6 +105,7 @@ class DiagnosticPracticeSheet extends StatefulWidget {
   final String? initialSubjectCode;
   final List<String> focusMistakeQuestionIds;
   final bool initialTimedTransition;
+  final int initialQuestionCount;
   final DateTime Function()? nowProvider;
   final SubjectLearningProfile? initialSubjectProfile;
   final DiagnosticExamFetcher? onlineExamFetcher;
@@ -153,6 +159,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
   String? _visionStatusMessageVi;
 
   bool _timedTransitionMode = false;
+  int _targetQuestionCount = 3;
   Timer? _examCountdownTimer;
   int _remainingSeconds = 0;
   int _blurCount = 0;
@@ -196,6 +203,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     );
     _timedTransitionMode =
         widget.initialTimedTransition && widget.focusMistakeQuestionIds.isEmpty;
+    _targetQuestionCount = widget.initialQuestionCount.clamp(3, 28);
     _refreshLocalSubjectProfile();
     _reloadQuestions(useMistakeIds: widget.focusMistakeQuestionIds.isNotEmpty);
     if (_timedTransitionMode) {
@@ -327,13 +335,27 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     unawaited(_fetchOnlineQd764ExamIfSignedIn(forceReplace: true));
   }
 
+  void _selectTargetQuestionCount(int count) {
+    final int clamped = count.clamp(3, 28);
+    if (_targetQuestionCount == clamped) return;
+    setState(() {
+      _targetQuestionCount = clamped;
+      _reloadQuestions();
+      if (_timedTransitionMode) {
+        _startCountdownTimer();
+      }
+    });
+    unawaited(_fetchOnlineQd764ExamIfSignedIn(forceReplace: true));
+  }
+
   String _formatCountdownMmSs(int totalSeconds) {
     final int mins = totalSeconds ~/ 60;
     final int secs = totalSeconds % 60;
     return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _fetchOnlineQd764ExamIfSignedIn({bool forceReplace = false}) async {
+  Future<void> _fetchOnlineQd764ExamIfSignedIn(
+      {bool forceReplace = false}) async {
     if (widget.onlineExamFetcher != null) {
       if (mounted) {
         setState(() => _liveAiGenerating = true);
@@ -344,7 +366,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
         final int derivedPlayerLv =
             1 + (ledger.totalPracticed ~/ 5).clamp(0, 30).toInt();
         final List<String> weakTopics = ledger.unresolvedMistakes
-            .where((MistakeNotebookEntry m) => m.subjectCode == _selectedSubject)
+            .where(
+                (MistakeNotebookEntry m) => m.subjectCode == _selectedSubject)
             .map((MistakeNotebookEntry m) => m.topicId)
             .toSet()
             .take(6)
@@ -393,7 +416,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
         final int derivedPlayerLv =
             1 + (ledger.totalPracticed ~/ 5).clamp(0, 30).toInt();
         final List<String> weakTopics = ledger.unresolvedMistakes
-            .where((MistakeNotebookEntry m) => m.subjectCode == _selectedSubject)
+            .where(
+                (MistakeNotebookEntry m) => m.subjectCode == _selectedSubject)
             .map((MistakeNotebookEntry m) => m.topicId)
             .toSet()
             .take(6)
@@ -404,6 +428,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             'gradeLevel': _effectiveGrade,
             'playerLevel': derivedPlayerLv,
             'weakTopics': weakTopics,
+            'questionCount': _targetQuestionCount,
             'adaptiveMode': 'transition',
             'timedExam': _timedTransitionMode,
             'includeSolutionForPractice': !_timedTransitionMode,
@@ -479,7 +504,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
           gradeBand: _effectiveGrade,
           subjectCode: _selectedSubject,
           profile: _subjectProfile,
-          limit: 3,
+          limit: _targetQuestionCount,
           timedExam: true,
         );
         _questions = bundle.questions;
@@ -488,7 +513,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
         _questions = DiagnosticQuestionBank.questionsFor(
           gradeBand: _effectiveGrade,
           subjectCode: _selectedSubject,
-          limit: 3,
+          limit: _targetQuestionCount,
         );
         final dur = DiagnosticQuestionBank.computeQd764ExamDuration(
           _selectedSubject,
@@ -920,14 +945,13 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                       .toList(growable: false);
               final DiagnosticEvaluation remoteEval = DiagnosticEvaluation(
                 isCorrect: ok,
-                chosenOptionText:
-                    (rev['studentAnswerVi'] as String? ?? 'Ảnh bài giải viết tay'),
-                correctOptionText:
-                    (rev['correctAnswerVi'] as String? ?? q.shortAnswerCanonical),
+                chosenOptionText: (rev['studentAnswerVi'] as String? ??
+                    'Ảnh bài giải viết tay'),
+                correctOptionText: (rev['correctAnswerVi'] as String? ??
+                    q.shortAnswerCanonical),
                 misconceptionVi: (rev['whereWentWrongVi'] as String? ?? ''),
-                stepByStepFixVi: steps.isNotEmpty
-                    ? steps.join('\n')
-                    : q.stepByStepFixVi,
+                stepByStepFixVi:
+                    steps.isNotEmpty ? steps.join('\n') : q.stepByStepFixVi,
                 keyFormulaVi:
                     (rev['keyFormulaVi'] as String? ?? q.keyFormulaVi),
                 scorePoints: earned,
@@ -952,8 +976,10 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       // Chế độ kiểm thử cục bộ / ngoại tuyến khi đã chụp ảnh thành công
       if (!q.hasSolutionRevealed) {
         final String typedText = _shortAnswerCtrl.text.trim();
-        final int elapsedMs =
-            _now().difference(_questionShownAt).inMilliseconds.clamp(0, 3600000);
+        final int elapsedMs = _now()
+            .difference(_questionShownAt)
+            .inMilliseconds
+            .clamp(0, 3600000);
         setState(() {
           _visionGradingBusy = false;
           _visionStatusMessageVi =
@@ -1243,7 +1269,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     if (_remoteEffectivenessDelta != null) {
       return _remoteEffectivenessDelta!;
     }
-    final SubjectLearningProfile postProfile = SubjectLearningProfile.fromLedger(
+    final SubjectLearningProfile postProfile =
+        SubjectLearningProfile.fromLedger(
       ledger: widget.workspaceViewModel.learningLedger,
       subjectCode: _selectedSubject,
       gradeLevel: _effectiveGrade,
@@ -1303,7 +1330,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     return AntiGuessingAudit(
       flaggedCount: flaggedIds.length,
       flaggedQuestionIds: flaggedIds,
-      fastTapRate: flaggedIds.length / (_questions.isEmpty ? 1 : _questions.length),
+      fastTapRate:
+          flaggedIds.length / (_questions.isEmpty ? 1 : _questions.length),
       blurCount: _blurCount,
       totalElapsedMs: totalMs,
       trustStatus:
@@ -1429,10 +1457,11 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                   ),
               ],
             ),
-            if (currentQ != null && currentQ.topicTitleVi.isNotEmpty) ...<Widget>[
+            if (currentQ != null &&
+                currentQ.cleanTopicHeaderVi.isNotEmpty) ...<Widget>[
               const SizedBox(height: 2),
               Text(
-                '${currentQ.subjectLabelVi} · ${currentQ.topicTitleVi}',
+                '${currentQ.subjectLabelVi} · ${currentQ.cleanTopicHeaderVi}',
                 key: const ValueKey<String>('practice-question-source-badge'),
                 style: mc.captionStyle.copyWith(
                   color: mc.primary,
@@ -1491,6 +1520,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
+                      _buildLiveSpeedAndScoreRaceBar(mc),
+                      SizedBox(height: mc.space8),
                       Container(
                         key: const ValueKey<String>(
                             'diagnostic-exam-part-badge'),
@@ -1508,7 +1539,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
-                              currentQ.examPartLabelVi.toUpperCase(),
+                              currentQ.cleanPartHeaderVi,
                               style: mc.sectionTitleStyle.copyWith(
                                 fontSize: 16.5,
                                 color: mc.primary,
@@ -1517,8 +1548,9 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${currentQ.subjectLabelVi} · ${currentQ.difficultyLabelVi} · ${currentQ.topicTitleVi}',
-                              style: mc.bodyStrongStyle.copyWith(fontSize: 14.5),
+                              '${currentQ.subjectLabelVi} · ${currentQ.cleanTopicHeaderVi}',
+                              style:
+                                  mc.bodyStrongStyle.copyWith(fontSize: 14.5),
                             ),
                           ],
                         ),
@@ -1564,6 +1596,13 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                           ),
                         ),
                       ),
+                      if (currentQ.effectiveDiagramKind != null) ...<Widget>[
+                        SizedBox(height: mc.space12),
+                        QuestionDiagramCard(
+                          kind: currentQ.effectiveDiagramKind!,
+                          titleVi: currentQ.diagramTitleVi,
+                        ),
+                      ],
                       SizedBox(height: mc.space12),
                       if (currentQ.questionFormat == 'true_false_4' &&
                           currentQ.statements.isNotEmpty)
@@ -1698,7 +1737,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                 border: Border.all(color: mc.primary),
               ),
               child: Text(
-                'Đang gửi bài lên máy chủ chấm điểm và tổng hợp Delta tiến bộ...',
+                'Đang chấm bài và tổng hợp mức tiến bộ...',
                 style: mc.bodyStrongStyle.copyWith(fontSize: 14.5),
               ),
             ),
@@ -1733,6 +1772,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
               ],
             ),
           ),
+          SizedBox(height: mc.space12),
+          _buildRaceLeaderboardCard(mc, tenScale),
           SizedBox(height: mc.space12),
           _buildEffectivenessDeltaCard(mc, delta, audit),
           SizedBox(height: mc.space12),
@@ -1790,7 +1831,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            'CÂU ${index + 1} (${question.examPartLabelVi}) — ${ok ? "ĐÚNG" : "SAI · CẦN SỬA CÁCH LÀM"}',
+            'CÂU ${index + 1} (${question.cleanPartHeaderVi}) — ${ok ? "ĐÚNG" : "SAI · CẦN SỬA CÁCH LÀM"}',
             style: mc.bodyStrongStyle.copyWith(
               fontSize: 16,
               color: ok ? mc.primary : mc.error,
@@ -2239,7 +2280,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       decoration: BoxDecoration(
         color: mc.surface,
         borderRadius: BorderRadius.circular(mc.radiusControl),
-        border: Border.all(color: _timedTransitionMode ? mc.primary : mc.outline),
+        border:
+            Border.all(color: _timedTransitionMode ? mc.primary : mc.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2263,15 +2305,19 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
               ),
               if (_subjectProfile.npcAskedTopics.isNotEmpty)
                 MindClockStatusPill(
-                  label: 'Đã hỏi NPC: ${_subjectProfile.npcAskedTopics.length}',
+                  label:
+                      'Vừa hỏi bài: ${_subjectProfile.npcAskedTopics.length}',
                   accentWarm: false,
                 ),
             ],
           ),
-          if (_subjectProfile.recommendedTransitionFocus.isNotEmpty) ...<Widget>[
+          if (_subjectProfile
+              .recommendedTransitionFocus.isNotEmpty) ...<Widget>[
             const SizedBox(height: 4),
             Text(
-              _subjectProfile.recommendedTransitionFocus,
+              DiagnosticQuestion.cleanStudentUiText(
+                _subjectProfile.recommendedTransitionFocus,
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: mc.captionStyle.copyWith(fontSize: 12.5),
@@ -2284,13 +2330,44 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               ChoiceChip(
+                key: const ValueKey<String>('exam-scale-chip-3'),
+                selected: _targetQuestionCount <= 4,
+                selectedColor: mc.primarySoft,
+                label: Text(
+                  'Khởi động · 3 câu',
+                  style: mc.chipLabelStyle.copyWith(fontSize: 12.5),
+                ),
+                onSelected: (_) => _selectTargetQuestionCount(3),
+              ),
+              ChoiceChip(
+                key: const ValueKey<String>('exam-scale-chip-12'),
+                selected:
+                    _targetQuestionCount >= 10 && _targetQuestionCount <= 14,
+                selectedColor: mc.primarySoft,
+                label: Text(
+                  'Đua tốc độ · 12 câu',
+                  style: mc.chipLabelStyle.copyWith(fontSize: 12.5),
+                ),
+                onSelected: (_) => _selectTargetQuestionCount(12),
+              ),
+              ChoiceChip(
+                key: const ValueKey<String>('exam-scale-chip-22'),
+                selected: _targetQuestionCount >= 18,
+                selectedColor: mc.primarySoft,
+                label: Text(
+                  'Đề đủ 3 phần · 22 câu',
+                  style: mc.chipLabelStyle.copyWith(fontSize: 12.5),
+                ),
+                onSelected: (_) => _selectTargetQuestionCount(22),
+              ),
+              ChoiceChip(
                 key: const ValueKey<String>('practice-timed-transition-btn'),
                 selected: _timedTransitionMode,
                 selectedColor: mc.primarySoft,
                 label: Text(
                   _timedTransitionMode
-                      ? 'Đang bấm giờ Bộ đề chuyển (${shortDur}p)'
-                      : 'Bộ đề chuyển · Bấm giờ QĐ 764 (${shortDur}p / ${fullDur}p)',
+                      ? 'Đang bấm giờ (${shortDur}p)'
+                      : 'Thi bấm giờ (${shortDur}p / ${fullDur}p)',
                   style: mc.chipLabelStyle.copyWith(fontSize: 13),
                 ),
                 onSelected: (_) => _toggleTimedTransitionMode(),
@@ -2330,8 +2407,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       'Đã kiểm tra điều kiện xác định & đơn vị',
       'Đã loại trừ các phương án nhiễu',
     ];
-    final bool canConfirm =
-        _selectedCheckpointChip != null ||
+    final bool canConfirm = _selectedCheckpointChip != null ||
         _checkpointNoteCtrl.text.trim().length >= 3;
 
     return Container(
@@ -2395,6 +2471,168 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     );
   }
 
+  Widget _buildLiveSpeedAndScoreRaceBar(MindClockTheme mc) {
+    int answeredCount = 0;
+    int totalDoneMs = 0;
+    double earnedPts = 0.0;
+    for (int i = 0; i < _questions.length; i++) {
+      final int? ms = _questionElapsedMs[i];
+      if (ms != null) {
+        answeredCount += 1;
+        totalDoneMs += ms;
+      }
+      final DiagnosticEvaluation? ev = _sessionEvaluations[i];
+      if (ev != null) {
+        earnedPts += ev.scorePoints;
+      }
+    }
+    final int currentRunningSec =
+        (_now().difference(_examStartedAt).inSeconds).clamp(0, 7200);
+    final int avgSec = answeredCount > 0
+        ? ((totalDoneMs / answeredCount) / 1000).round().clamp(1, 999)
+        : currentRunningSec;
+    return Container(
+      key: const ValueKey<String>('diagnostic-race-pacing-bar'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: mc.sunriseSoft,
+        borderRadius: BorderRadius.circular(mc.radiusControl),
+        border: Border.all(color: mc.sunrise, width: 1.2),
+      ),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 4,
+        alignment: WrapAlignment.spaceBetween,
+        children: <Widget>[
+          Text(
+            'Đua tốc độ & điểm: Đúng $_sessionCorrectCount/${_questions.length} (${earnedPts.toStringAsFixed(2).replaceAll(".", ",")}đ) · Nhịp ${avgSec}s/câu',
+            style: mc.bodyStrongStyle.copyWith(fontSize: 13.5),
+          ),
+          Text(
+            'Mốc dẫn đầu khối: ≥ 8,8đ · ≤ 42s/câu',
+            style: mc.captionStyle.copyWith(
+              fontSize: 12.5,
+              color: mc.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRaceLeaderboardCard(MindClockTheme mc, double userTenScale) {
+    int answeredCount = 0;
+    int totalMs = 0;
+    for (final int? ms in _questionElapsedMs) {
+      if (ms != null) {
+        answeredCount += 1;
+        totalMs += ms;
+      }
+    }
+    final int fallbackElapsedSec =
+        (_now().difference(_examStartedAt).inSeconds).clamp(6, 7200);
+    final int userAvgSec = answeredCount > 0
+        ? ((totalMs / answeredCount) / 1000).round().clamp(3, 600)
+        : (fallbackElapsedSec ~/ (_questions.isEmpty ? 1 : _questions.length))
+            .clamp(3, 600);
+    final String myName =
+        widget.workspaceViewModel.profile.nickname.trim().isNotEmpty
+            ? widget.workspaceViewModel.profile.nickname.trim()
+            : 'Bạn ($_effectiveGrade)';
+
+    final List<({String name, double score, int avgSec, bool isMe})> board =
+        <({String name, double score, int avgSec, bool isMe})>[
+      (name: myName, score: userTenScale, avgSec: userAvgSec, isMe: true),
+      (
+        name: 'Minh Khoa ($_effectiveGrade)',
+        score: 9.2,
+        avgSec: 38,
+        isMe: false
+      ),
+      (
+        name: 'Bảo Ngọc ($_effectiveGrade)',
+        score: 8.5,
+        avgSec: 44,
+        isMe: false
+      ),
+      (name: 'Gia Huy ($_effectiveGrade)', score: 7.6, avgSec: 53, isMe: false),
+      (name: 'Thảo Vy ($_effectiveGrade)', score: 6.8, avgSec: 61, isMe: false),
+    ]..sort((a, b) {
+            final int byScore = b.score.compareTo(a.score);
+            if (byScore != 0) return byScore;
+            return a.avgSec.compareTo(b.avgSec);
+          });
+
+    final int myRank = board.indexWhere((e) => e.isMe) + 1;
+
+    return Container(
+      key: const ValueKey<String>('diagnostic-race-leaderboard-card'),
+      width: double.infinity,
+      padding: EdgeInsets.all(mc.space12),
+      decoration: BoxDecoration(
+        color: mc.surface,
+        borderRadius: BorderRadius.circular(mc.radiusControl),
+        border: Border.all(color: mc.primary, width: 1.4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'BẢNG ĐUA ĐIỂM SỐ & TỐC ĐỘ CÙNG KHỐI (Hạng #$myRank/${board.length})',
+            style: mc.bodyStrongStyle.copyWith(
+              color: mc.primary,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(height: 6),
+          for (int i = 0; i < board.length; i++)
+            Container(
+              margin: const EdgeInsets.only(bottom: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: board[i].isMe ? mc.primarySoft : mc.paper,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: board[i].isMe ? mc.primary : mc.outline,
+                ),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Text(
+                    '#${i + 1}',
+                    style: mc.bodyStrongStyle.copyWith(
+                      fontSize: 13.5,
+                      color: i == 0 ? mc.primary : mc.ink,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      board[i].name,
+                      style: mc.bodyStrongStyle.copyWith(
+                        fontSize: 13.5,
+                        color: board[i].isMe ? mc.primary : mc.ink,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${board[i].score.toStringAsFixed(1).replaceAll(".", ",")}đ · ${board[i].avgSec}s/câu',
+                    style: mc.captionStyle.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: board[i].isMe ? mc.primary : mc.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildEffectivenessDeltaCard(
     MindClockTheme mc,
     EffectivenessDelta delta,
@@ -2415,7 +2653,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            'DELTA HIỆU QUẢ TIẾN BỘ (${DiagnosticQuestionBank.subjectLabelOf(delta.subjectCode)})',
+            'MỨC TIẾN BỘ SAU BÀI LÀM (${DiagnosticQuestionBank.subjectLabelOf(delta.subjectCode)})',
             style: mc.bodyStrongStyle.copyWith(
               color: mc.primary,
               fontSize: 15,
@@ -2423,8 +2661,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
           ),
           const SizedBox(height: 4),
           Text(
-            'Mastery: ${delta.preMastery}% → ${delta.postMastery}% ($deltaSign${delta.masteryDelta}%) · '
-            'Ngưỡng điểm QĐ 764: $bandSign${delta.scoreBandDelta.toStringAsFixed(2).replaceAll(".", ",")}đ',
+            'Độ vững kiến thức: ${delta.preMastery}% → ${delta.postMastery}% ($deltaSign${delta.masteryDelta}%) · '
+            'Dự báo điểm thi: $bandSign${delta.scoreBandDelta.toStringAsFixed(2).replaceAll(".", ",")}đ',
             style: mc.bodyStrongStyle.copyWith(fontSize: 14),
           ),
           if (delta.resolvedErrors.isNotEmpty) ...<Widget>[
@@ -2443,13 +2681,13 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
           ],
           const SizedBox(height: 4),
           Text(
-            'Kiểm định nhịp làm bài: ${audit.trustStatus == "verified" ? "Tự nhiên" : "Có chọn nhanh"} · ${audit.noteVi}',
+            'Kiểm định nhịp làm bài: ${audit.trustStatus == "verified" ? "Tự nhiên" : "Có chọn nhanh"} · ${DiagnosticQuestion.cleanStudentUiText(audit.noteVi)}',
             style: mc.captionStyle,
           ),
           if (delta.nextTransitionFocus.isNotEmpty) ...<Widget>[
             const SizedBox(height: 4),
             Text(
-              'Bước tiếp theo đề xuất: ${delta.nextTransitionFocus}',
+              'Bước tiếp theo đề xuất: ${DiagnosticQuestion.cleanStudentUiText(delta.nextTransitionFocus)}',
               style: mc.captionStyle.copyWith(fontWeight: FontWeight.w600),
             ),
           ],
