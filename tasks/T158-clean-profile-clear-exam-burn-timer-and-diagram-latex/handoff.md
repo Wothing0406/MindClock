@@ -12,5 +12,5 @@
   - `apps/ios-pwa` (`npm test -- --run` + `npm run build` + Docker redeploy): `5/5 passed`, live `https://mindclock.ieltsoasis.site` & `/godot-cafe/index.html?v=t158` `200 OK` (`sw.js` `v3`).
   - Release APK: `dist/apk/mindclock-release.apk` (`91,251,550` bytes / `87.02 MB`, SHA256 `93226D1209C7FBC9B58FC951D5875F023D30530B9F08C70E7F42BC93D1DF3D0F`).
 - **Rủi ro còn lại:** Chưa có; cần cài lại bản APK mới (`SHA256: 93226D12...`) trên điện thoại Android hoặc tải lại trang `https://mindclock.ieltsoasis.site` để nhận ServiceWorker `v3`.
-- **Git / GitHub sync:** Sẽ điền SHA commit trên nhánh `main` ngay sau bước push.
+- **Git / GitHub sync:** Đã commit và push lên `origin/main` (commit `00d7735`, nhánh `main`).
 - **Điểm tiếp tục chính xác:** Cài APK mới lên thiết bị thật để kiểm tra trực quan trải nghiệm một tay hoặc chuyển sang tính năng tiếp theo theo yêu cầu người dùng.
