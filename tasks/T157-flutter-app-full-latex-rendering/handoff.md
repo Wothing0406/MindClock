@@ -16,5 +16,5 @@
   - `flutter test --no-pub`: **`189/189 passed`** (gồm `t157_flutter_full_latex_test.dart` `4/4`, `t155_focus_lock_pot_and_bounty_test.dart` `3/3`, `t065_math_notation_test.dart` `3/3`, `math_formula_and_keypad_test.dart` `1/1` và toàn bộ 178 test hồi quy).
   - Product APK mới: `dist/apk/mindclock-release.apk` (**`91,144,866` bytes / `86.92 MB`**, SHA256 `DF386E95FC30F82DE3CDB5C9A394847053300B7AE4E2D3464576698D58052387`).
 - **Rủi ro còn lại:** Không. Font KaTeX đã đóng gói 100% offline trong APK nên hiển thị chuẩn kể cả khi điện thoại mất mạng lúc chuông báo thức sáng reo.
-- **Nhánh & Commit trên `origin/main`:** Sẽ ghi SHA commit ngay sau khi push lên `origin/main`.
+- **Nhánh & Commit trên `origin/main`:** `main` — commit `e232c29` (`e232c29106de749296b5f554b68f6a80f6352037`).
 - **Điểm tiếp tục chính xác:** Cài đặt `dist/apk/mindclock-release.apk` trên thiết bị Android thật để trải nghiệm đồng bộ với Web https://mindclock.ieltsoasis.site.
