@@ -1,4 +1,20 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
+
+enum MathSegmentKind { text, latex }
+
+class MathTextSegment {
+  const MathTextSegment({
+    required this.kind,
+    required this.content,
+    this.displayMode = false,
+  });
+
+  final MathSegmentKind kind;
+  final String content;
+  final bool displayMode;
+}
 
 class MathFormulaText extends StatelessWidget {
   const MathFormulaText(
@@ -24,6 +40,25 @@ class MathFormulaText extends StatelessWidget {
     'Sn', 'Sb', 'Te', 'I', 'Xe', 'Cs', 'Ba', 'Pt', 'Au', 'Hg', 'Pb',
   };
 
+  static const Set<String> _knownTexCommands = <String>{
+    'frac', 'dfrac', 'tfrac', 'cfrac',
+    'sqrt', 'vec', 'overrightarrow', 'overleftarrow', 'overline', 'widehat', 'widetilde', 'hat', 'bar', 'dot', 'ddot',
+    'int', 'iint', 'oint', 'sum', 'prod', 'lim', 'limsup', 'liminf',
+    'log', 'ln', 'lg', 'sin', 'cos', 'tan', 'cot', 'arcsin', 'arccos', 'arctan',
+    'alpha', 'beta', 'gamma', 'delta', 'Delta', 'epsilon', 'varepsilon', 'zeta', 'eta',
+    'theta', 'vartheta', 'iota', 'kappa', 'lambda', 'Lambda', 'mu', 'nu', 'xi', 'Xi',
+    'pi', 'Pi', 'rho', 'sigma', 'Sigma', 'tau', 'upsilon', 'phi', 'varphi', 'Phi',
+    'chi', 'psi', 'Psi', 'omega', 'Omega',
+    'pm', 'mp', 'times', 'div', 'cdot', 'ast', 'star', 'circ', 'bullet',
+    'leq', 'le', 'geq', 'ge', 'neq', 'ne', 'approx', 'equiv', 'sim', 'simeq', 'propto',
+    'perp', 'parallel', 'angle', 'triangle', 'infty', 'partial', 'nabla', 'forall', 'exists',
+    'in', 'notin', 'subset', 'subseteq', 'supset', 'supseteq', 'cup', 'cap', 'setminus', 'emptyset',
+    'rightarrow', 'to', 'leftarrow', 'leftrightarrow', 'Rightarrow', 'Leftarrow', 'Leftrightarrow', 'iff',
+    'uparrow', 'downarrow', 'rightleftharpoons', 'xrightarrow', 'xleftarrow',
+    'mathrm', 'mathbf', 'mathit', 'mathcal', 'mathbb', 'text', 'textbf', 'textit',
+    'binom', 'choose', 'left', 'right',
+  };
+
   static const Map<String, String> _latexSymbols = <String, String>{
     r'\leq': '≤',
     r'\geq': '≥',
@@ -34,12 +69,14 @@ class MathFormulaText extends StatelessWidget {
     r'\Leftrightarrow': '⇔',
     r'\Rightarrow': '⇒',
     r'\rightarrow': '→',
+    r'\to': '→',
     r'\leftarrow': '←',
     r'\uparrow': '↑',
     r'\downarrow': '↓',
     r'\varepsilon': 'ε',
     r'\varphi': 'φ',
     r'\lambda': 'λ',
+    r'\Lambda': 'Λ',
     r'\Omega': 'Ω',
     r'\omega': 'ω',
     r'\Delta': 'Δ',
@@ -49,26 +86,44 @@ class MathFormulaText extends StatelessWidget {
     r'\gamma': 'γ',
     r'\theta': 'θ',
     r'\sigma': 'σ',
+    r'\Sigma': 'Σ',
     r'\infty': '∞',
     r'\times': '×',
+    r'\div': '÷',
     r'\cdot': '·',
     r'\perp': '⊥',
     r'\parallel': '∥',
     r'\angle': '∠',
     r'\triangle': '△',
     r'\subset': '⊂',
+    r'\subseteq': '⊆',
     r'\cup': '∪',
     r'\cap': '∩',
     r'\in': '∈',
+    r'\notin': '∉',
+    r'\emptyset': '∅',
     r'\pi': 'π',
     r'\mu': 'μ',
     r'\phi': 'φ',
     r'\int': '∫',
     r'\sum': '∑',
+    r'\prod': '∏',
     r'\le': '≤',
     r'\ge': '≥',
     r'\ne': '≠',
     r'\pm': '±',
+    r'\mp': '∓',
+  };
+
+  static const Map<String, String> _unicodeSubToDigit = <String, String>{
+    '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
+    '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
+  };
+
+  static const Map<String, String> _unicodeSupToCaret = <String, String>{
+    '⁰': '^{0}', '¹': '^{1}', '²': '^{2}', '³': '^{3}', '⁴': '^{4}',
+    '⁵': '^{5}', '⁶': '^{6}', '⁷': '^{7}', '⁸': '^{8}', '⁹': '^{9}',
+    '⁺': '^{+}', '⁻': '^{-}',
   };
 
   static ({String content, int nextIndex})? _readBraced(
@@ -78,6 +133,10 @@ class MathFormulaText extends StatelessWidget {
     if (openBraceIdx >= src.length || src[openBraceIdx] != '{') return null;
     int depth = 0;
     for (int i = openBraceIdx; i < src.length; i++) {
+      if (src[i] == r'\' && i + 1 < src.length) {
+        i += 1;
+        continue;
+      }
       if (src[i] == '{') {
         depth += 1;
       } else if (src[i] == '}') {
@@ -93,25 +152,66 @@ class MathFormulaText extends StatelessWidget {
     return null;
   }
 
+  static ({String content, int nextIndex})? _readBracketed(
+    String src,
+    int openBracketIdx,
+  ) {
+    if (openBracketIdx >= src.length || src[openBracketIdx] != '[') return null;
+    int depth = 0;
+    for (int i = openBracketIdx; i < src.length; i++) {
+      if (src[i] == '[') {
+        depth += 1;
+      } else if (src[i] == ']') {
+        depth -= 1;
+        if (depth == 0) {
+          return (
+            content: src.substring(openBracketIdx + 1, i),
+            nextIndex: i + 1,
+          );
+        }
+      }
+    }
+    return null;
+  }
+
+  static String _normalizeUnicodeInChemCandidate(String raw) {
+    final StringBuffer buf = StringBuffer();
+    for (int i = 0; i < raw.length; i++) {
+      final String ch = raw[i];
+      if (_unicodeSubToDigit.containsKey(ch)) {
+        buf.write(_unicodeSubToDigit[ch]);
+      } else if (_unicodeSupToCaret.containsKey(ch)) {
+        buf.write(_unicodeSupToCaret[ch]!.replaceAll('{', '').replaceAll('}', ''));
+      } else {
+        buf.write(ch);
+      }
+    }
+    return buf.toString();
+  }
+
   static bool isValidChemicalFormula(String rawToken) {
-    final String clean = rawToken.trim();
-    if (clean.length < 2 || clean.length > 30) return false;
-    if (clean.contains('_') || clean.contains(r'\')) return false;
-    if (!RegExp(r'[0-9]').hasMatch(clean)) return false;
+    final String trimmed = rawToken.trim();
+    if (trimmed.contains('_') || trimmed.contains(r'\')) return false;
+    final String clean = _normalizeUnicodeInChemCandidate(trimmed);
+    if (clean.length < 2 || clean.length > 32) return false;
+    if (!RegExp(r'[0-9]').hasMatch(clean) && !RegExp(r'\^[+-]').hasMatch(clean)) {
+      return false;
+    }
     if (RegExp(r'^[0-9]+$').hasMatch(clean)) return false;
 
-    final String core = clean.replaceFirst(RegExp(r'(?:\^?\{?[0-9]*[+-]\}?)$'), '');
+    final String core =
+        clean.replaceFirst(RegExp(r'(?:\^?\{?[0-9]*[+-]\}?)$'), '');
     if (core.isEmpty || !RegExp(r'^[A-Z(\[]').hasMatch(core)) return false;
 
     int i = 0;
     int elements = 0;
     while (i < core.length) {
       final String ch = core[i];
-      if ('()[]·.'.contains(ch) || (ch.codeUnitAt(0) >= 48 && ch.codeUnitAt(0) <= 57)) {
+      final int cu = ch.codeUnitAt(0);
+      if ('()[]·.'.contains(ch) || (cu >= 48 && cu <= 57)) {
         i += 1;
         continue;
       }
-      final int cu = ch.codeUnitAt(0);
       if (cu >= 65 && cu <= 90) {
         if (i + 1 < core.length) {
           final int nextCu = core.codeUnitAt(i + 1);
@@ -136,45 +236,433 @@ class MathFormulaText extends StatelessWidget {
     return elements >= 1;
   }
 
-  static String _expandChemicalSubscripts(String input) {
-    return input.replaceAllMapped(
-      RegExp(r'(^|[\s(,;:])([A-Z][A-Za-z0-9()\[\]]{1,26})(?=$|[\s).,;:?!])'),
-      (Match m) {
-        final String lead = m.group(1)!;
-        final String cand = m.group(2)!;
-        if (!isValidChemicalFormula(cand)) return m.group(0)!;
-        final String converted = cand.replaceAllMapped(
-          RegExp(r'([A-Za-z)\]])([0-9]+)'),
-          (Match sub) => '${sub.group(1)}_{${sub.group(2)}}',
-        );
-        return '$lead$converted';
-      },
+  static String chemicalTokenToLatex(String rawToken) {
+    final String clean = _normalizeUnicodeInChemCandidate(rawToken.trim());
+    final RegExpMatch? ionMatch = RegExp(
+      r'^([A-Za-z0-9()\[\].·]+?)(?:\^\{?([0-9]*[+-])\}?|([2-9][+-]))$',
+    ).firstMatch(clean);
+    final String body = ionMatch != null ? ionMatch.group(1)! : clean;
+    final String charge = ionMatch != null
+        ? (ionMatch.group(2) ?? ionMatch.group(3) ?? '')
+        : '';
+    final String formattedBody = body.replaceAllMapped(
+      RegExp(r'([A-Za-z)\]])([0-9]+)'),
+      (Match m) => '${m.group(1)}_{${m.group(2)}}',
     );
+    if (charge.isNotEmpty) {
+      return '\\mathrm{$formattedBody}^{$charge}';
+    }
+    return '\\mathrm{$formattedBody}';
   }
 
-  static String _expandProseVectors(String input) {
-    return input.replaceAllMapped(
+  static String toCanonicalLatex(String rawTex) {
+    String tex = rawTex.trim();
+    if (tex.isEmpty) return tex;
+
+    final StringBuffer normalizedBuf = StringBuffer();
+    for (int i = 0; i < tex.length; i++) {
+      final String ch = tex[i];
+      if (_unicodeSubToDigit.containsKey(ch)) {
+        normalizedBuf.write('_{${_unicodeSubToDigit[ch]}}');
+      } else if (_unicodeSupToCaret.containsKey(ch)) {
+        normalizedBuf.write(_unicodeSupToCaret[ch]);
+      } else {
+        normalizedBuf.write(ch);
+      }
+    }
+    tex = normalizedBuf.toString();
+
+    tex = tex
+        .replaceAll('<=>', r' \Leftrightarrow ')
+        .replaceAll('=>', r' \Rightarrow ')
+        .replaceAll('->', r' \rightarrow ')
+        .replaceAll('>=', r' \geq ')
+        .replaceAll('<=', r' \leq ')
+        .replaceAll('!=', r' \neq ')
+        .replaceAll('≠', r' \neq ')
+        .replaceAll('≤', r' \leq ')
+        .replaceAll('≥', r' \geq ')
+        .replaceAll('≈', r' \approx ')
+        .replaceAll('±', r' \pm ')
+        .replaceAll('×', r' \times ')
+        .replaceAll('÷', r' \div ')
+        .replaceAll('∞', r' \infty ')
+        .replaceAll('⇌', r' \rightleftharpoons ')
+        .replaceAll('⇔', r' \Leftrightarrow ')
+        .replaceAll('⇒', r' \Rightarrow ')
+        .replaceAll('→', r' \rightarrow ')
+        .replaceAll('π', r'\pi ')
+        .replaceAll('Δ', r'\Delta ')
+        .replaceAll('Ω', r'\Omega ')
+        .replaceAll('λ', r'\lambda ')
+        .replaceAll('φ', r'\varphi ')
+        .replaceAll('α', r'\alpha ')
+        .replaceAll('β', r'\beta ')
+        .replaceAll('γ', r'\gamma ')
+        .replaceAll('θ', r'\theta ')
+        .replaceAll('μ', r'\mu ')
+        .replaceAll('°', r'^{\circ}');
+
+    tex = tex.replaceAllMapped(
+      RegExp(r'√\(([^()]+)\)'),
+      (Match m) => '\\sqrt{${m.group(1)}}',
+    );
+    tex = tex.replaceAllMapped(
+      RegExp(r'√([0-9A-Za-z]+)'),
+      (Match m) => '\\sqrt{${m.group(1)}}',
+    );
+    tex = tex.replaceAllMapped(
+      RegExp(r'\bsqrt\(([^()]+)\)'),
+      (Match m) => '\\sqrt{${m.group(1)}}',
+    );
+    tex = tex.replaceAllMapped(
+      RegExp(r'(?<!\\)%'),
+      (_) => r'\%',
+    );
+    return tex.trim();
+  }
+
+  static int? _consumeBareTexExpression(String src, int backslashIdx) {
+    if (backslashIdx >= src.length || src[backslashIdx] != r'\') return null;
+    int i = backslashIdx + 1;
+    final int cmdStart = i;
+    while (i < src.length) {
+      final int cu = src.codeUnitAt(i);
+      if ((cu >= 65 && cu <= 90) || (cu >= 97 && cu <= 122)) {
+        i += 1;
+      } else {
+        break;
+      }
+    }
+    if (i == cmdStart) return null;
+    final String cmd = src.substring(cmdStart, i);
+
+    if (cmd == 'begin') {
+      while (i < src.length && src[i] == ' ') {
+        i += 1;
+      }
+      final ({String content, int nextIndex})? env = _readBraced(src, i);
+      if (env == null) return null;
+      final String endTag = '\\end{${env.content}}';
+      final int endPos = src.indexOf(endTag, env.nextIndex);
+      if (endPos == -1) return null;
+      return endPos + endTag.length;
+    }
+
+    if (!_knownTexCommands.contains(cmd)) return null;
+
+    int consumeArgsAndScripts(int pos) {
+      int cur = pos;
+      while (cur < src.length) {
+        int ws = cur;
+        while (ws < src.length && src[ws] == ' ') {
+          ws += 1;
+        }
+        if (ws < src.length && src[ws] == '[') {
+          final ({String content, int nextIndex})? br = _readBracketed(src, ws);
+          if (br != null) {
+            cur = br.nextIndex;
+            continue;
+          }
+        }
+        if (ws < src.length && src[ws] == '{') {
+          final ({String content, int nextIndex})? arg = _readBraced(src, ws);
+          if (arg != null) {
+            cur = arg.nextIndex;
+            continue;
+          }
+        }
+        if (ws < src.length && (src[ws] == '^' || src[ws] == '_')) {
+          int sc = ws + 1;
+          while (sc < src.length && src[sc] == ' ') {
+            sc += 1;
+          }
+          if (sc < src.length && src[sc] == '{') {
+            final ({String content, int nextIndex})? arg = _readBraced(src, sc);
+            if (arg != null) {
+              cur = arg.nextIndex;
+              continue;
+            }
+          } else if (sc < src.length && src[sc] == r'\') {
+            final int? subCmd = _consumeBareTexExpression(src, sc);
+            if (subCmd != null) {
+              cur = subCmd;
+              continue;
+            }
+          } else if (sc < src.length) {
+            final RegExpMatch? tok =
+                RegExp(r'^(-?\d+|[A-Za-z])').firstMatch(src.substring(sc));
+            if (tok != null) {
+              cur = sc + tok.group(0)!.length;
+              continue;
+            }
+          }
+        }
+        break;
+      }
+      return cur;
+    }
+
+    i = consumeArgsAndScripts(i);
+
+    while (i < src.length) {
+      int ws = i;
+      while (ws < src.length && src[ws] == ' ') {
+        ws += 1;
+      }
+      if (ws < src.length && src.startsWith(r'\,', ws)) {
+        i = ws + 2;
+        continue;
+      }
+      if (ws < src.length && src[ws] == r'\') {
+        final int? nextCmdEnd = _consumeBareTexExpression(src, ws);
+        if (nextCmdEnd != null) {
+          i = nextCmdEnd;
+          continue;
+        }
+      }
+      break;
+    }
+    return i;
+  }
+
+  static String _wrapBareTexRunsInProse(String prose) {
+    if (!prose.contains(r'\')) return prose;
+    final StringBuffer out = StringBuffer();
+    int i = 0;
+    while (i < prose.length) {
+      if (prose[i] == r'\') {
+        final int? endIdx = _consumeBareTexExpression(prose, i);
+        if (endIdx != null && endIdx > i) {
+          out.write('\$${prose.substring(i, endIdx)}\$');
+          i = endIdx;
+          continue;
+        }
+      }
+      out.write(prose[i]);
+      i += 1;
+    }
+    return out.toString();
+  }
+
+  static String _preprocessProseAutoLatex(String prose) {
+    if (prose.isEmpty) return prose;
+    String s = _wrapBareTexRunsInProse(prose);
+
+    final List<String> protectedBlocks = <String>[];
+    String protect(String texExpr) {
+      final int idx = protectedBlocks.length;
+      protectedBlocks.add(texExpr);
+      return '\uE000$idx\uE001';
+    }
+
+    s = s.replaceAllMapped(
+      RegExp(r'\$([^$\n]+)\$'),
+      (Match m) => protect(m.group(1)!),
+    );
+
+    s = s.replaceAllMapped(
       RegExp(
-        r'\b(véc-tơ|vectơ)(\s+(?:chỉ phương|pháp tuyến|đơn vị|vận tốc|gia tốc|lực|cảm ứng từ|điện trường))?\s+([A-Z]{2}|[a-zA-Z])(?=\s*(?:=|\(|,|;|\.|\s|$))',
+        r'\b(véc-tơ|vectơ)(\s+(?:chỉ phương|pháp tuyến|đơn vị|vận tốc|gia tốc|lực|cảm ứng từ|điện trường|độ dịch chuyển))?\s+([A-Z]{2}|[a-zA-Z])(?=\s*(?:=|\(|,|;|\.|\s|$))',
         caseSensitive: false,
       ),
       (Match m) {
         final String sym = m.group(3)!;
-        return '${m.group(1)}${m.group(2) ?? ''} \\vec{$sym}';
+        final String cmd = (sym.length == 2 && sym == sym.toUpperCase())
+            ? '\\overrightarrow{$sym}'
+            : '\\vec{$sym}';
+        return '${m.group(1)}${m.group(2) ?? ''} ${protect(cmd)}';
       },
+    );
+
+    s = s.replaceAllMapped(
+      RegExp(r'(\d*)\s*√\(([^()]+)\)'),
+      (Match m) => protect('${m.group(1) ?? ''}\\sqrt{${m.group(2)}}'),
+    );
+    s = s.replaceAllMapped(
+      RegExp(r'(\d*)\s*\bsqrt\(([^()]+)\)'),
+      (Match m) => protect('${m.group(1) ?? ''}\\sqrt{${m.group(2)}}'),
+    );
+    s = s.replaceAllMapped(
+      RegExp(r'(\d*)\s*√(\d+[A-Za-z0-9]*)'),
+      (Match m) => protect('${m.group(1) ?? ''}\\sqrt{${m.group(2)}}'),
+    );
+
+    s = s.replaceAllMapped(
+      RegExp(
+        r'(-?)\(([0-9A-Za-z+\-*/^_\s]+)\)\s*/\s*\(([0-9A-Za-z+\-*/^_\s]+)\)',
+      ),
+      (Match m) {
+        final String num = m.group(2)!.trim();
+        final String den = m.group(3)!.trim();
+        if (!RegExp(r'[A-Za-z]').hasMatch('$num$den')) return m.group(0)!;
+        return protect('${m.group(1) ?? ''}\\frac{$num}{$den}');
+      },
+    );
+    s = s.replaceAllMapped(
+      RegExp(r'(^|[\s(=+\-])(-?[A-Za-z0-9]+)\s*/\s*\(([0-9A-Za-z+\-*/^\s]+)\)'),
+      (Match m) {
+        final String num = m.group(2)!.trim();
+        final String den = m.group(3)!.trim();
+        if (!RegExp(r'[A-Za-z]').hasMatch('$num$den')) return m.group(0)!;
+        final String sign = num.startsWith('-') ? '-' : '';
+        final String cleanNum = num.startsWith('-') ? num.substring(1) : num;
+        return '${m.group(1)}${protect('$sign\\frac{$cleanNum}{$den}')}';
+      },
+    );
+
+    s = s.replaceAllMapped(
+      RegExp(r'\blog_([0-9A-Za-z]+)\(([^()\n]+)\)'),
+      (Match m) => protect('\\log_{${m.group(1)}}(${m.group(2)})'),
+    );
+
+    s = s.replaceAllMapped(
+      RegExp(
+        r'(^|[\s(,;:])([A-Z][A-Za-z0-9()\[\]₀-₉⁰-⁹⁺⁻^+-]{1,28})(?=$|[\s).,;:?!])',
+      ),
+      (Match m) {
+        final String lead = m.group(1)!;
+        final String cand = m.group(2)!;
+        if (isValidChemicalFormula(cand)) {
+          return '$lead${protect(chemicalTokenToLatex(cand))}';
+        }
+        return m.group(0)!;
+      },
+    );
+
+    return s.replaceAllMapped(
+      RegExp(r'\uE000(\d+)\uE001'),
+      (Match m) => '\$${protectedBlocks[int.parse(m.group(1)!)]}\$',
     );
   }
 
-  static String _replaceCommonSymbols(String raw, {required bool stripFracAndSqrt}) {
+  static List<MathTextSegment> tokenizeSegments(String rawText) {
+    if (rawText.isEmpty) return const <MathTextSegment>[];
+    final RegExp explicitRegex = RegExp(
+      r'\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)[^$\n]+?(?<!\s)\$|\$[A-Za-z0-9\\][^\n$]*\$',
+    );
+
+    final List<MathTextSegment> firstPass = <MathTextSegment>[];
+    int lastIdx = 0;
+    for (final RegExpMatch match in explicitRegex.allMatches(rawText)) {
+      if (match.start > lastIdx) {
+        firstPass.add(
+          MathTextSegment(
+            kind: MathSegmentKind.text,
+            content: rawText.substring(lastIdx, match.start),
+          ),
+        );
+      }
+      final String tok = match.group(0)!;
+      if (tok.startsWith(r'$$') && tok.endsWith(r'$$')) {
+        firstPass.add(
+          MathTextSegment(
+            kind: MathSegmentKind.latex,
+            content: tok.substring(2, tok.length - 2).trim(),
+            displayMode: true,
+          ),
+        );
+      } else if (tok.startsWith(r'\[') && tok.endsWith(r'\]')) {
+        firstPass.add(
+          MathTextSegment(
+            kind: MathSegmentKind.latex,
+            content: tok.substring(2, tok.length - 2).trim(),
+            displayMode: true,
+          ),
+        );
+      } else if (tok.startsWith(r'\(') && tok.endsWith(r'\)')) {
+        firstPass.add(
+          MathTextSegment(
+            kind: MathSegmentKind.latex,
+            content: tok.substring(2, tok.length - 2).trim(),
+          ),
+        );
+      } else {
+        firstPass.add(
+          MathTextSegment(
+            kind: MathSegmentKind.latex,
+            content: tok.substring(1, tok.length - 1).trim(),
+          ),
+        );
+      }
+      lastIdx = match.end;
+    }
+    if (lastIdx < rawText.length) {
+      firstPass.add(
+        MathTextSegment(
+          kind: MathSegmentKind.text,
+          content: rawText.substring(lastIdx),
+        ),
+      );
+    }
+
+    final List<MathTextSegment> finalSegments = <MathTextSegment>[];
+    final RegExp autoDollar = RegExp(r'\$([^$\n]+)\$');
+    for (final MathTextSegment seg in firstPass) {
+      if (seg.kind == MathSegmentKind.latex) {
+        if (seg.content.isNotEmpty) {
+          finalSegments.add(seg);
+        }
+        continue;
+      }
+      final String upgraded = _preprocessProseAutoLatex(seg.content);
+      int cursor = 0;
+      for (final RegExpMatch m in autoDollar.allMatches(upgraded)) {
+        if (m.start > cursor) {
+          finalSegments.add(
+            MathTextSegment(
+              kind: MathSegmentKind.text,
+              content: upgraded.substring(cursor, m.start),
+            ),
+          );
+        }
+        final String inner = m.group(1)!.trim();
+        if (inner.isNotEmpty) {
+          finalSegments.add(
+            MathTextSegment(
+              kind: MathSegmentKind.latex,
+              content: inner,
+            ),
+          );
+        }
+        cursor = m.end;
+      }
+      if (cursor < upgraded.length) {
+        finalSegments.add(
+          MathTextSegment(
+            kind: MathSegmentKind.text,
+            content: upgraded.substring(cursor),
+          ),
+        );
+      }
+    }
+    return finalSegments;
+  }
+
+  static bool containsFormula(String raw) {
+    if (raw.isEmpty) return false;
+    if (RegExp(r'[\$\\^_√]|<=>|=>|->|>=\s|<=\s|!=').hasMatch(raw)) {
+      return true;
+    }
+    final List<MathTextSegment> segs = tokenizeSegments(raw);
+    return segs.any((MathTextSegment s) => s.kind == MathSegmentKind.latex);
+  }
+
+  static String _replaceCommonSymbols(
+    String raw, {
+    required bool stripFracAndSqrt,
+  }) {
     String out = raw;
     if (stripFracAndSqrt) {
       int guard = 0;
-      while (out.contains(r'\frac{') && guard < 12) {
+      while (out.contains(r'\frac{') && guard < 16) {
         guard += 1;
         final int idx = out.indexOf(r'\frac{');
-        final ({String content, int nextIndex})? num = _readBraced(out, idx + 5);
+        final ({String content, int nextIndex})? num =
+            _readBraced(out, idx + 5);
         if (num == null) break;
-        final ({String content, int nextIndex})? den = _readBraced(out, num.nextIndex);
+        final ({String content, int nextIndex})? den =
+            _readBraced(out, num.nextIndex);
         if (den == null) break;
         String wrap(String v) =>
             RegExp(r'^[A-Za-z0-9.]+$').hasMatch(v) ? v : '($v)';
@@ -182,14 +670,19 @@ class MathFormulaText extends StatelessWidget {
             '${out.substring(0, idx)}${wrap(num.content)}/${wrap(den.content)}${out.substring(den.nextIndex)}';
       }
       guard = 0;
-      while (out.contains(r'\sqrt{') && guard < 12) {
+      while (out.contains(r'\sqrt{') && guard < 16) {
         guard += 1;
         final int idx = out.indexOf(r'\sqrt{');
-        final ({String content, int nextIndex})? rad = _readBraced(out, idx + 5);
+        final ({String content, int nextIndex})? rad =
+            _readBraced(out, idx + 5);
         if (rad == null) break;
         out =
             '${out.substring(0, idx)}√(${rad.content})${out.substring(rad.nextIndex)}';
       }
+      out = out.replaceAllMapped(
+        RegExp(r'\\sqrt\[([^\]]+)\]\{([^{}]+)\}'),
+        (Match m) => 'căn bậc ${m.group(1)}(${m.group(2)})',
+      );
       out = out.replaceAllMapped(
         RegExp(r'\\(?:vec|overrightarrow)\{([^{}]+)\}'),
         (Match m) => '${m.group(1)}⃗',
@@ -197,7 +690,7 @@ class MathFormulaText extends StatelessWidget {
     }
 
     out = out.replaceAllMapped(
-      RegExp(r'\\(?:mathrm|text|mathbf|mathit)\{([^{}]*)\}'),
+      RegExp(r'\\(?:mathrm|text|mathbf|mathit|mathcal|mathbb)\{([^{}]*)\}'),
       (Match m) => m.group(1)!,
     );
     out = out
@@ -215,7 +708,8 @@ class MathFormulaText extends StatelessWidget {
         .replaceAll(r'\ln', 'ln')
         .replaceAll(r'\sin', 'sin')
         .replaceAll(r'\cos', 'cos')
-        .replaceAll(r'\tan', 'tan');
+        .replaceAll(r'\tan', 'tan')
+        .replaceAll(r'\cot', 'cot');
 
     for (final MapEntry<String, String> entry in _latexSymbols.entries) {
       out = out.replaceAll(entry.key, entry.value);
@@ -229,6 +723,8 @@ class MathFormulaText extends StatelessWidget {
     }
 
     out = out
+        .replaceAll('<=>', '⇔')
+        .replaceAll('=>', '⇒')
         .replaceAll('->', '→')
         .replaceAll('>=', '≥')
         .replaceAll('<=', '≤')
@@ -245,16 +741,23 @@ class MathFormulaText extends StatelessWidget {
     return _replaceCommonSymbols(raw, stripFracAndSqrt: true);
   }
 
-  static List<InlineSpan> _buildLeafSpans(String input, TextStyle baseStyle) {
+  static List<InlineSpan> _buildProseAndScriptSpans(
+    String input,
+    TextStyle baseStyle,
+  ) {
+    final String working = _replaceCommonSymbols(
+      input,
+      stripFracAndSqrt: false,
+    );
     final List<InlineSpan> spans = <InlineSpan>[];
     final RegExp supSubPattern = RegExp(
       r'([\^_])(?:\{([^{}]+)\}|(-?\d+|[A-Za-z]))',
     );
     int cursor = 0;
     final double baseSize = baseStyle.fontSize ?? 15;
-    for (final RegExpMatch match in supSubPattern.allMatches(input)) {
+    for (final RegExpMatch match in supSubPattern.allMatches(working)) {
       if (match.start > cursor) {
-        spans.add(TextSpan(text: input.substring(cursor, match.start)));
+        spans.add(TextSpan(text: working.substring(cursor, match.start)));
       }
       final String scriptText = match.group(2) ?? match.group(3) ?? '';
       final bool isSub = match.group(1) == '_';
@@ -276,217 +779,107 @@ class MathFormulaText extends StatelessWidget {
       );
       cursor = match.end;
     }
-    if (cursor < input.length) {
-      spans.add(TextSpan(text: input.substring(cursor)));
+    if (cursor < working.length) {
+      spans.add(TextSpan(text: working.substring(cursor)));
     }
-    if (spans.isEmpty && input.isNotEmpty) {
-      spans.add(TextSpan(text: input));
+    if (spans.isEmpty && working.isNotEmpty) {
+      spans.add(TextSpan(text: working));
     }
     return spans;
   }
 
-  static List<InlineSpan> _buildRichMathSpans(
-    String rawInput,
+  static Widget _buildKatexWidget(
+    String rawLatex,
     TextStyle baseStyle, {
-    int depth = 0,
+    required bool displayMode,
   }) {
-    String working = _replaceCommonSymbols(
-      _expandChemicalSubscripts(_expandProseVectors(rawInput)),
-      stripFracAndSqrt: depth >= 3,
+    final String canonical = toCanonicalLatex(rawLatex);
+    final double baseSize = baseStyle.fontSize ?? 15.5;
+    final TextStyle mathTextStyle = baseStyle.copyWith(
+      fontSize: displayMode ? baseSize * 1.06 : baseSize * 1.02,
+      height: 1.15,
     );
-    if (depth >= 3) {
-      return _buildLeafSpans(working, baseStyle);
-    }
-
-    working = working.replaceAllMapped(
-      RegExp(r'\bsqrt\(([^()]+)\)'),
-      (Match m) => '\\sqrt{${m.group(1)}}',
+    final Widget mathNode = Math.tex(
+      canonical,
+      mathStyle: displayMode ? MathStyle.display : MathStyle.text,
+      textStyle: mathTextStyle,
+      onErrorFallback: (_) => Text.rich(
+        TextSpan(
+          style: baseStyle,
+          children: _buildProseAndScriptSpans(
+            normalizeReadableSymbols(rawLatex),
+            baseStyle,
+          ),
+        ),
+      ),
     );
-    working = working.replaceAllMapped(
-      RegExp(r'√\(([^()]+)\)'),
-      (Match m) => '\\sqrt{${m.group(1)}}',
+    final double estWidth =
+        (canonical.length.clamp(2, 36) * baseSize * 0.48) + 8.0;
+    final double estHeight =
+        canonical.contains(r'\frac') || displayMode ? baseSize * 2.1 : baseSize * 1.35;
+
+    return _KatexIntrinsicSafeBox(
+      estimatedWidth: estWidth,
+      estimatedHeight: estHeight,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: displayMode ? 2 : 1,
+            vertical: displayMode ? 3 : 0.5,
+          ),
+          child: ExcludeSemantics(child: mathNode),
+        ),
+      ),
     );
-    working = working.replaceAllMapped(
-      RegExp(r'√([0-9]+[A-Za-z0-9]*)'),
-      (Match m) => '\\sqrt{${m.group(1)}}',
-    );
-
-    final List<InlineSpan> out = <InlineSpan>[];
-    final double baseSize = baseStyle.fontSize ?? 15;
-    final Color inkColor = baseStyle.color ?? const Color(0xFF2B2118);
-    int i = 0;
-    int plainStart = 0;
-
-    void flushPlain(int end) {
-      if (end > plainStart) {
-        out.addAll(_buildLeafSpans(working.substring(plainStart, end), baseStyle));
-      }
-    }
-
-    while (i < working.length) {
-      if (working.startsWith(r'\frac{', i)) {
-        final ({String content, int nextIndex})? num = _readBraced(working, i + 5);
-        final ({String content, int nextIndex})? den =
-            num != null ? _readBraced(working, num.nextIndex) : null;
-        if (num != null && den != null) {
-          flushPlain(i);
-          final TextStyle subStyle = baseStyle.copyWith(
-            fontSize: baseSize * 0.84,
-            height: 1.15,
-          );
-          out.add(
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: IntrinsicWidth(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text.rich(
-                        TextSpan(
-                          style: subStyle,
-                          children: _buildRichMathSpans(
-                            num.content,
-                            subStyle,
-                            depth: depth + 1,
-                          ),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      Container(
-                        height: 1.25,
-                        constraints: const BoxConstraints(minWidth: 12),
-                        color: inkColor,
-                      ),
-                      Text.rich(
-                        TextSpan(
-                          style: subStyle,
-                          children: _buildRichMathSpans(
-                            den.content,
-                            subStyle,
-                            depth: depth + 1,
-                          ),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-          i = den.nextIndex;
-          plainStart = i;
-          continue;
-        }
-      }
-
-      if (working.startsWith(r'\sqrt{', i)) {
-        final ({String content, int nextIndex})? rad = _readBraced(working, i + 5);
-        if (rad != null) {
-          flushPlain(i);
-          out.add(
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Text(
-                    '√',
-                    style: baseStyle.copyWith(
-                      fontSize: baseSize * 1.06,
-                      fontWeight: FontWeight.w700,
-                      height: 1.05,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.only(top: 1, left: 1, right: 2),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: inkColor, width: 1.25),
-                      ),
-                    ),
-                    child: Text.rich(
-                      TextSpan(
-                        style: baseStyle.copyWith(height: 1.1),
-                        children: _buildRichMathSpans(
-                          rad.content,
-                          baseStyle,
-                          depth: depth + 1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-          i = rad.nextIndex;
-          plainStart = i;
-          continue;
-        }
-      }
-
-      if (working.startsWith(r'\vec{', i) ||
-          working.startsWith(r'\overrightarrow{', i)) {
-        final int braceOffset = working.startsWith(r'\vec{', i) ? 4 : 15;
-        final ({String content, int nextIndex})? vecArg =
-            _readBraced(working, i + braceOffset);
-        if (vecArg != null) {
-          flushPlain(i);
-          out.add(
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      '→',
-                      style: baseStyle.copyWith(
-                        fontSize: baseSize * 0.68,
-                        fontWeight: FontWeight.w800,
-                        height: 0.7,
-                      ),
-                    ),
-                    Text(
-                      vecArg.content,
-                      style: baseStyle.copyWith(height: 1.05),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-          i = vecArg.nextIndex;
-          plainStart = i;
-          continue;
-        }
-      }
-
-      i += 1;
-    }
-
-    flushPlain(working.length);
-    if (out.isEmpty) {
-      out.add(TextSpan(text: working));
-    }
-    return out;
   }
 
   @override
   Widget build(BuildContext context) {
     final TextStyle effectiveStyle =
         style ?? DefaultTextStyle.of(context).style;
+    if (text.isEmpty || !containsFormula(text)) {
+      return Text(
+        text,
+        style: effectiveStyle,
+        textAlign: textAlign,
+        maxLines: maxLines,
+        overflow: overflow,
+      );
+    }
+
+    final List<MathTextSegment> segments = tokenizeSegments(text);
+    final List<InlineSpan> spans = <InlineSpan>[];
+    for (final MathTextSegment seg in segments) {
+      if (seg.kind == MathSegmentKind.latex) {
+        if (seg.displayMode && spans.isNotEmpty) {
+          spans.add(const TextSpan(text: '\n'));
+        }
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: _buildKatexWidget(
+              seg.content,
+              effectiveStyle,
+              displayMode: seg.displayMode,
+            ),
+          ),
+        );
+        if (seg.displayMode) {
+          spans.add(const TextSpan(text: '\n'));
+        }
+      } else {
+        spans.addAll(_buildProseAndScriptSpans(seg.content, effectiveStyle));
+      }
+    }
+
     return Semantics(
       label: normalizeReadableSymbols(text),
       child: Text.rich(
         TextSpan(
           style: effectiveStyle,
-          children: _buildRichMathSpans(text, effectiveStyle),
+          children: spans,
         ),
         textAlign: textAlign,
         maxLines: maxLines,
@@ -494,4 +887,72 @@ class MathFormulaText extends StatelessWidget {
       ),
     );
   }
+}
+
+class _KatexIntrinsicSafeBox extends SingleChildRenderObjectWidget {
+  const _KatexIntrinsicSafeBox({
+    required this.estimatedWidth,
+    required this.estimatedHeight,
+    required super.child,
+  });
+
+  final double estimatedWidth;
+  final double estimatedHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderKatexIntrinsicSafeBox(
+      estimatedWidth: estimatedWidth,
+      estimatedHeight: estimatedHeight,
+    );
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderKatexIntrinsicSafeBox renderObject,
+  ) {
+    renderObject
+      ..estimatedWidth = estimatedWidth
+      ..estimatedHeight = estimatedHeight;
+  }
+}
+
+class _RenderKatexIntrinsicSafeBox extends RenderProxyBox {
+  _RenderKatexIntrinsicSafeBox({
+    required double estimatedWidth,
+    required double estimatedHeight,
+  })  : _estimatedWidth = estimatedWidth,
+        _estimatedHeight = estimatedHeight;
+
+  double _estimatedWidth;
+  set estimatedWidth(double value) {
+    if (_estimatedWidth == value) return;
+    _estimatedWidth = value;
+    markNeedsLayout();
+  }
+
+  double _estimatedHeight;
+  set estimatedHeight(double value) {
+    if (_estimatedHeight == value) return;
+    _estimatedHeight = value;
+    markNeedsLayout();
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    return constraints.constrain(Size(_estimatedWidth, _estimatedHeight));
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => _estimatedWidth;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => _estimatedWidth;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _estimatedHeight;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _estimatedHeight;
 }

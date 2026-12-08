@@ -11,6 +11,7 @@ import '../../../../domain/services/community_repository.dart';
 import '../../../../domain/services/diagnostic_question_bank.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../core/theme/mindclock_theme.dart';
+import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
@@ -1137,7 +1138,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                       runSpacing: 4,
                       alignment: WrapAlignment.spaceBetween,
                       children: <Widget>[
-                        Text(
+                        MathFormulaText(
                           '${DiagnosticQuestionBank.subjectLabelOf(topic.subjectCode)} · ${DiagnosticQuestion.cleanStudentUiText(topic.topicTitleVi)}',
                           style: mc.bodyStrongStyle.copyWith(fontSize: 15),
                         ),
@@ -1184,12 +1185,12 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
+                    MathFormulaText(
                       '${DiagnosticQuestionBank.subjectLabelOf(m.subjectCode)} · ${DiagnosticQuestion.cleanStudentUiText(m.topicTitleVi)}',
                       style: mc.bodyStrongStyle.copyWith(fontSize: 15),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    MathFormulaText(
                       m.detectedMisconceptionVi,
                       style: mc.bodyStyle.copyWith(fontSize: 14, height: 1.35),
                     ),

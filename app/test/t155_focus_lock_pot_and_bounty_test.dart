@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindclock_app/data/debug/debug_fixture_community_repository.dart';
 import 'package:mindclock_app/data/repositories/guest_workspace_repository.dart';
@@ -315,9 +316,16 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.textContaining(r'\frac'), findsNothing);
       expect(find.textContaining(r'\sqrt'), findsNothing);
-      expect(find.text('14'), findsOneWidget);
+      expect(find.byType(Math), findsAtLeastNWidgets(4));
+      expect(
+        tester
+            .getSemantics(
+              find.byKey(const ValueKey<String>('t156-math-chem-sample')),
+            )
+            .label,
+        contains('(√(14))/2'),
+      );
       expect(find.text('-6'), findsOneWidget);
-      expect(find.text('→'), findsOneWidget);
     },
   );
 }

@@ -1688,7 +1688,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            MathFormulaText(
                               '${currentQ.subjectLabelVi} · ${currentQ.cleanTopicHeaderVi}',
                               style:
                                   mc.bodyStrongStyle.copyWith(fontSize: 14.5),
@@ -1709,7 +1709,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                                 BorderRadius.circular(mc.radiusControl),
                             border: Border.all(color: mc.sunrise, width: 1.3),
                           ),
-                          child: Text(
+                          child: MathFormulaText(
                             currentQ.contextPassageVi,
                             style: mc.bodyStyle.copyWith(
                               fontSize: 15.5,
@@ -1993,12 +1993,12 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
+                MathFormulaText(
                   '• Bài làm của bạn: ${eval?.chosenOptionText ?? "(Chưa trả lời)"}',
                   style: mc.bodyStrongStyle.copyWith(fontSize: 15),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                MathFormulaText(
                   '• Đáp án chuẩn: ${eval?.correctOptionText ?? question.correctOptionText} (${eval?.scoreLabelVi ?? ""})',
                   style: mc.bodyStrongStyle.copyWith(
                     fontSize: 15,
@@ -2037,7 +2037,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
           if ((eval?.howToFixApproachVi ?? question.howToFixApproachVi)
               .isNotEmpty) ...<Widget>[
             SizedBox(height: mc.space8),
-            Text(
+            MathFormulaText(
               'Cách sửa tư duy để không sai lại: ${eval?.howToFixApproachVi.isNotEmpty == true ? eval!.howToFixApproachVi : question.howToFixApproachVi}',
               style: mc.bodyStrongStyle.copyWith(fontSize: 14.5, height: 1.4),
             ),
@@ -2229,7 +2229,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
+        MathFormulaText(
           q.shortAnswerUnitHintVi.isNotEmpty
               ? '${q.shortAnswerUnitHintVi} (Tối đa 4 ký tự)'
               : 'Tự tính toán và điền đáp số tối đa 4 ký tự (chữ số, dấu - và dấu ,):',
@@ -2344,7 +2344,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
           ),
           if (eval.scoreLabelVi.isNotEmpty) ...<Widget>[
             const SizedBox(height: 4),
-            Text(
+            MathFormulaText(
               'Điểm thành phần: ${eval.scoreLabelVi} · Đáp án chuẩn: ${eval.correctOptionText}',
               style: mc.bodyStrongStyle.copyWith(
                 fontSize: 15,
@@ -2353,7 +2353,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             ),
           ],
           SizedBox(height: mc.space8),
-          Text(
+          MathFormulaText(
             eval.misconceptionVi,
             style: mc.bodyStrongStyle.copyWith(fontSize: 16, height: 1.42),
           ),
@@ -2366,13 +2366,13 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          MathFormulaText(
             eval.stepByStepFixVi,
             style: mc.bodyStyle.copyWith(fontSize: 15, height: 1.45),
           ),
           if (eval.howToFixApproachVi.isNotEmpty) ...<Widget>[
             SizedBox(height: mc.space8),
-            Text(
+            MathFormulaText(
               'Cách sửa tư duy: ${eval.howToFixApproachVi}',
               style: mc.bodyStrongStyle.copyWith(fontSize: 14.5, height: 1.4),
             ),
@@ -2386,7 +2386,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
               borderRadius: BorderRadius.circular(mc.radiusControl),
               border: Border.all(color: mc.outline),
             ),
-            child: Text(
+            child: MathFormulaText(
               'Ghi nhớ nhanh: ${eval.keyFormulaVi}',
               style: mc.bodyStrongStyle.copyWith(fontSize: 15),
             ),
@@ -2572,7 +2572,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                   key: ValueKey<String>('anti-guessing-chip-$i'),
                   selected: _selectedCheckpointChip == quickReasons[i],
                   selectedColor: mc.primarySoft,
-                  label: Text(
+                  label: MathFormulaText(
                     quickReasons[i],
                     style: mc.captionStyle.copyWith(fontSize: 12.5),
                   ),

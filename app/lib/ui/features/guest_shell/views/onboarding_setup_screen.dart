@@ -8,6 +8,7 @@ import '../../../../domain/services/alarm_scheduler_service.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../../domain/services/rule_based_plan_generator.dart';
 import '../../../core/theme/mindclock_theme.dart';
+import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
@@ -606,12 +607,12 @@ class _OnboardingSetupScreenState extends State<OnboardingSetupScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
-                                  Text(
+                                  MathFormulaText(
                                     item.titleVi,
                                     style: mc.bodyStrongStyle,
                                   ),
                                   SizedBox(height: mc.space4),
-                                  Text(
+                                  MathFormulaText(
                                     item.reasonVi,
                                     style: mc.captionStyle,
                                   ),

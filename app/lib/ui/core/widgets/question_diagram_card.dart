@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/mindclock_theme.dart';
+import 'math_formula_text.dart';
 
 class QuestionDiagramCard extends StatelessWidget {
   const QuestionDiagramCard({
@@ -50,7 +51,7 @@ class QuestionDiagramCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
+          MathFormulaText(
             heading,
             style: mc.captionStyle.copyWith(
               color: mc.ink,

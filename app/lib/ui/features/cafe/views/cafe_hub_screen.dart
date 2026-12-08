@@ -650,7 +650,7 @@ class _CafeBurnClockDockState extends State<CafeBurnClockDock> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
+                      MathFormulaText(
                         '${_subjectLabelsVi[_selectedSubject] ?? _selectedSubject} · $_selectedTopicLabel',
                         style: mc.captionStyle.copyWith(
                           color: CafeStudyPalette.hudTextMuted,
@@ -746,6 +746,7 @@ class _CafeBurnClockDockState extends State<CafeBurnClockDock> {
                                 ),
                                 label: MathFormulaText(
                                   '${const <String>['A', 'B', 'C', 'D'][oi]}. ${_checkoutQuestions[qi].options[oi]}',
+                                  style: mc.bodyStrongStyle.copyWith(fontSize: 13.5),
                                 ),
                                 selected: _checkoutChoices[qi] == oi,
                                 onSelected: (_) =>

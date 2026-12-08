@@ -248,7 +248,7 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: <Widget>[
-                                      Text(
+                                      MathFormulaText(
                                         'Ý ${sq.index + 1}: ${sq.prompt}',
                                         style: mc.bodyStrongStyle,
                                       ),
@@ -422,13 +422,13 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
-                                    Text(
+                                    MathFormulaText(
                                       'Phát hiện chỗ dễ nhầm: ${diag.misconceptionVi}',
                                       style: mc.bodyStrongStyle
                                           .copyWith(fontSize: 15),
                                     ),
                                     const SizedBox(height: 4),
-                                    Text(
+                                    MathFormulaText(
                                       'Cách sửa: ${diag.stepByStepFixVi}',
                                       style:
                                           mc.bodyStyle.copyWith(fontSize: 14),

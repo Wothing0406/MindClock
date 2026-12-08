@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../theme/mindclock_theme.dart';
+import 'math_formula_text.dart';
 import 'mindclock_icon.dart';
 import 'mindclock_pressable.dart';
 
@@ -49,6 +50,7 @@ class MindClockButton extends StatelessWidget {
     this.variant = MindClockButtonVariant.primary,
     this.icon,
     this.expand = true,
+    this.labelWidget,
   });
 
   final String label;
@@ -56,6 +58,7 @@ class MindClockButton extends StatelessWidget {
   final MindClockButtonVariant variant;
   final MindClockIconKind? icon;
   final bool expand;
+  final Widget? labelWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -112,12 +115,19 @@ class MindClockButton extends StatelessWidget {
               SizedBox(width: mc.space8),
             ],
             Flexible(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                softWrap: true,
-                style: mc.bodyStrongStyle.copyWith(color: fg),
-              ),
+              child: labelWidget ??
+                  (MathFormulaText.containsFormula(label)
+                      ? MathFormulaText(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: mc.bodyStrongStyle.copyWith(color: fg),
+                        )
+                      : Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          softWrap: true,
+                          style: mc.bodyStrongStyle.copyWith(color: fg),
+                        )),
             ),
           ],
         ),
@@ -167,13 +177,21 @@ class MindClockNoticeBanner extends StatelessWidget {
           ),
           SizedBox(width: mc.space8),
           Expanded(
-            child: Text(
-              message,
-              style: mc.captionStyle.copyWith(
-                color: mc.ink,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+            child: MathFormulaText.containsFormula(message)
+                ? MathFormulaText(
+                    message,
+                    style: mc.captionStyle.copyWith(
+                      color: mc.ink,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  )
+                : Text(
+                    message,
+                    style: mc.captionStyle.copyWith(
+                      color: mc.ink,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
           ),
         ],
       ),

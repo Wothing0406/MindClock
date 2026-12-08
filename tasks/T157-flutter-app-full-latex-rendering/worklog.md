@@ -1,0 +1,6 @@
+# Nhật ký thực hiện — T157
+
+| Vòng/ngày | Bước | Ghi chú |
+| --- | --- | --- |
+| 1 / 2026-12-08 | Khởi tạo `T157` & rà toàn bộ `app/pubspec.yaml` + `49` file trong `app/lib/ui/` | Phát hiện `app/pubspec.yaml` chưa có engine KaTeX `flutter_math_fork` và nhiều mục quan trọng (`MorningQuestionPopupModal` options/feedback/hint/diagnosis, `DiagnosticPracticeSheet` contextPassage/immediate feedback card/review answers/anti-guessing formula chip, `MeGuestScreen` Sổ tay lỗi sai, `TodayScreen`, `OnboardingSetupScreen`, `CommitmentGroupScreen` post/rescued bounty note) vẫn đang dùng `Text` thuần. |
+| 2 / 2026-12-08 | Cài `flutter_math_fork: ^0.7.4`, nâng cấp `MathFormulaText` & xử lý `_RenderLayoutBuilder` dry-layout trong `AlertDialog` | Phát hiện `Math.tex` của `flutter_math_fork` dùng `LayoutBuilder` nội bộ nên khi đặt trong `ChoiceChip` bên trong `AlertDialog` (`IntrinsicWidth` / `computeDryLayout`) gây lỗi `_RenderLayoutBuilder class does not support dry layout`. Đã bọc `_KatexIntrinsicSafeBox` (`RenderProxyBox` trả kích thước ước lượng cho `computeDryLayout` & intrinsic pass nhưng giữ `performLayout` gốc của KaTeX) và gắn `ExcludeSemantics` tránh TalkBack đánh vần từng ký tự KaTeX. Kết quả: `189/189` bài test Flutter PASS. |

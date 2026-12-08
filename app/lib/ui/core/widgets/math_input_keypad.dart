@@ -20,6 +20,12 @@ class MathInputKeypad extends StatelessWidget {
     _MathKeyDef(id: 'pow2', label: 'x²', insert: '^2', semantic: 'Chèn mũ 2'),
     _MathKeyDef(id: 'pow3', label: 'x³', insert: '^3', semantic: 'Chèn mũ 3'),
     _MathKeyDef(id: 'pow', label: '^', insert: '^', semantic: 'Chèn dấu mũ'),
+    _MathKeyDef(
+      id: 'latex_frac',
+      label: r'$\frac{a}{b}$',
+      insert: r'\frac{}{}',
+      semantic: 'Chèn phân số chuẩn LaTeX',
+    ),
     _MathKeyDef(id: 'frac', label: '/', insert: '/', semantic: 'Chèn phân số'),
     _MathKeyDef(
         id: 'percent', label: '%', insert: '%', semantic: 'Chèn phần trăm'),
@@ -136,7 +142,7 @@ class MathInputKeypad extends StatelessWidget {
                         borderRadius: BorderRadius.circular(mc.radiusChip),
                         border: Border.all(color: mc.outline),
                       ),
-                      child: Text(
+                      child: MathFormulaText(
                         keyDef.label,
                         style: mc.bodyStrongStyle.copyWith(color: mc.primary),
                       ),

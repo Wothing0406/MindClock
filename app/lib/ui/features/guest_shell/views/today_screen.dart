@@ -15,6 +15,7 @@ import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../../domain/services/morning_question_selector.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/mindclock_theme.dart';
+import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
@@ -544,7 +545,7 @@ class _TodayScreenState extends State<TodayScreen> {
                       in widget.viewModel.profile.confirmedPlan!.items)
                     Padding(
                       padding: EdgeInsets.only(top: mc.space4),
-                      child: Text(
+                      child: MathFormulaText(
                         '• ${item.subjectNameVi} (${item.durationMinutes} phút): ${item.titleVi}',
                         style: mc.captionStyle.copyWith(color: mc.ink),
                       ),
@@ -824,7 +825,7 @@ class _TodayScreenState extends State<TodayScreen> {
             ],
           ),
           SizedBox(height: mc.space4),
-          Text(
+          MathFormulaText(
             '$repeatText · $subjectText',
             style: mc.captionStyle.copyWith(
               color: mc.primary,
@@ -1038,7 +1039,7 @@ class _TodayScreenState extends State<TodayScreen> {
             ),
           ),
           SizedBox(height: mc.space8),
-          Text(
+          MathFormulaText(
             openMistakes.isNotEmpty
                 ? 'Còn ${openMistakes.length} câu sai cần ôn lại (${DiagnosticQuestion.cleanStudentUiText(openMistakes.first.topicTitleVi)}).'
                 : 'Luyện nhanh theo môn mỗi ngày để phát hiện sớm lỗi sai và nắm chắc bài học.',

@@ -1075,7 +1075,7 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: ChoiceChip(
                         key: ValueKey<String>('group-pick-bounty-q-$i'),
-                        label: Text(
+                        label: MathFormulaText(
                           '${DiagnosticQuestionBank.subjectLabelOf(candidates[i].subjectCode)}: ${candidates[i].prompt}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -1597,7 +1597,7 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
                       ),
                       const SizedBox(height: 8),
                       if (b.status == 'rescued')
-                        Text(
+                        MathFormulaText(
                           'Đã được ${b.rescuerAlias ?? 'đồng đội'} cứu: ${b.rescuerNoteVi ?? ''}',
                           key: ValueKey<String>(
                             'group-bounty-rescued-${b.bountyId}',
