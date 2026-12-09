@@ -849,11 +849,13 @@ body {
   cursor: pointer;
 }
 
-/* ==================== PHÒNG THI & KHÔNG GIAN ĐỐT GIỜ THẬT TOÀN MÀN HÌNH (T170) ==================== */
+/* ==================== PHÒNG THI & KHÔNG GIAN ĐỐT GIỜ THẬT TOÀN MÀN HÌNH (T170/T171) ==================== */
 .exam-arena-fullscreen {
   position: fixed;
   inset: 0;
-  z-index: 95;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 160;
   background: var(--bg-cream);
   display: flex;
   flex-direction: column;

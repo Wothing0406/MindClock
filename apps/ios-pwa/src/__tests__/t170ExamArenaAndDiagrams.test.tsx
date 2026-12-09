@@ -67,8 +67,19 @@ describe('T170 — Fullscreen Exam Burn Arena, Verified Diagrams & Clean Math St
     };
     const { container: cTank } = render(<QuestionDiagramCard question={tankQuestion} />);
     expect(cTank.querySelector('[data-diagram-kind="cylinder_cone"]')).not.toBeNull();
-    expect(cTank.textContent).toContain('120π m²');
+    expect(cTank.querySelectorAll('[data-diagram-latex-pin="true"] .katex').length).toBeGreaterThanOrEqual(3);
+    expect(cTank.textContent).toContain('120');
     expect(cTank.textContent).not.toContain('M(x; y; z)');
+
+    const rationalGraphQuestion: ChallengeQuestion = {
+      ...nonGeometryWithOxyzTopic,
+      questionId: 'q_rat_graph',
+      prompt: 'Đồ thị hàm số y = (2x + 3)/(x - 1) có hai đường tiệm cận đứng và ngang là:',
+      diagramSpec: null,
+    };
+    const { container: cGraph } = render(<QuestionDiagramCard question={rationalGraphQuestion} />);
+    expect(cGraph.querySelector('[data-diagram-kind="function_graph"]')).not.toBeNull();
+    expect(cGraph.querySelectorAll('[data-diagram-latex-pin="true"] .katex').length).toBeGreaterThanOrEqual(4);
 
     const realOxyzQuestion: ChallengeQuestion = {
       ...nonGeometryWithOxyzTopic,
@@ -86,8 +97,10 @@ describe('T170 — Fullscreen Exam Burn Arena, Verified Diagrams & Clean Math St
     };
     const { container: cOxyz } = render(<QuestionDiagramCard question={realOxyzQuestion} />);
     expect(cOxyz.querySelector('[data-diagram-kind="space_oxyz"]')).not.toBeNull();
-    expect(cOxyz.textContent).toContain('M(1; 2; 3)');
-    expect(cOxyz.textContent).toContain('A(2; 1; 5)');
+    expect(cOxyz.querySelectorAll('[data-diagram-latex-pin="true"] .katex').length).toBeGreaterThanOrEqual(6);
+    const compactOxyzText = (cOxyz.textContent || '').replace(/\s+/g, '');
+    expect(compactOxyzText).toContain('M(1;2;3)');
+    expect(compactOxyzText).toContain('A(2;1;5)');
   });
 
   it('formats Vietnamese subscripts V_trụ, (1/3)πR² and multi-line steps cleanly with KaTeX and <br/>', () => {
@@ -140,8 +153,10 @@ describe('T170 — Fullscreen Exam Burn Arena, Verified Diagrams & Clean Math St
       ],
     });
 
-    const { container } = render(
-      <AiPracticeAndTutorScreen user={mockUser} onRefreshHub={async () => undefined} />
+    render(
+      <div className="modal-sheet">
+        <AiPracticeAndTutorScreen user={mockUser} onRefreshHub={async () => undefined} />
+      </div>
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu làm đề' }));
@@ -150,15 +165,20 @@ describe('T170 — Fullscreen Exam Burn Arena, Verified Diagrams & Clean Math St
       expect(screen.getByTestId('exam-arena-fullscreen')).toBeTruthy();
     });
 
-    // Setup header & subject tabs MUST NOT be rendered inside the fullscreen exam arena
+    // Portal MUST attach directly to document.body (outside .modal-sheet transform container!)
+    const arenaEl = screen.getByTestId('exam-arena-fullscreen');
+    expect(arenaEl.parentElement).toBe(document.body);
+
+    // Setup header & subject tabs MUST NOT be rendered while inside the fullscreen exam arena
     expect(screen.queryByText('Trợ giảng từng bước')).toBeNull();
     expect(screen.queryByText('Chọn môn học')).toBeNull();
     expect(screen.getByTestId('exam-pressure-clock')).toBeTruthy();
     expect(screen.getByTestId('exam-focus-burn-meter')).toBeTruthy();
-    expect(container.querySelector('[data-diagram-kind="cylinder_cone"]')).not.toBeNull();
+    expect(arenaEl.querySelector('[data-diagram-kind="cylinder_cone"]')).not.toBeNull();
+    expect(arenaEl.querySelectorAll('[data-diagram-latex-pin="true"] .katex').length).toBeGreaterThanOrEqual(3);
 
     // Every button inside the fullscreen exam room must be <= 4 words
-    const buttons = Array.from(container.querySelectorAll('.btn, .segmented-btn'));
+    const buttons = Array.from(arenaEl.querySelectorAll('.btn, .segmented-btn'));
     for (const btn of buttons) {
       const words = (btn.textContent || '')
         .trim()

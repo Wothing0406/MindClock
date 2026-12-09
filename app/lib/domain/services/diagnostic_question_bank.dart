@@ -57,6 +57,7 @@ class DiagnosticQuestion {
     this.hasSolutionRevealed = true,
     this.diagramKind,
     this.diagramTitleVi,
+    this.diagramParams,
   });
 
   final String id;
@@ -96,6 +97,7 @@ class DiagnosticQuestion {
   final bool hasSolutionRevealed;
   final String? diagramKind;
   final String? diagramTitleVi;
+  final Map<String, dynamic>? diagramParams;
 
   static String cleanStudentUiText(String raw) {
     String txt = raw.trim();
@@ -152,12 +154,55 @@ class DiagnosticQuestion {
     return clean.isEmpty ? 'Bài tập trọng tâm' : clean;
   }
 
+  static String _toPureTex(String raw) {
+    String txt = raw.trim();
+    if (txt.isEmpty) return '';
+    if (txt.startsWith(r'$') && txt.endsWith(r'$') && txt.length >= 2) {
+      txt = txt.substring(1, txt.length - 1).trim();
+    }
+    txt = txt
+        .replaceAllMapped(
+          RegExp(r'(\d+(?:[.,]\d+)?)\s*√\s*\(([^)]+)\)'),
+          (Match m) => '${m.group(1)}\\sqrt{${m.group(2)}}',
+        )
+        .replaceAllMapped(
+          RegExp(r'([a-zA-Z0-9]*)\s*√\s*([a-zA-Z0-9]+)'),
+          (Match m) => '${m.group(1)}\\sqrt{${m.group(2)}}',
+        )
+        .replaceAll('π', r'\pi ')
+        .replaceAll('²', '^2')
+        .replaceAll('³', '^3')
+        .replaceAll('₀', '_0')
+        .replaceAll('₁', '_1')
+        .replaceAll('₂', '_2')
+        .replaceAll('₃', '_3')
+        .replaceAll('⊥', r'\perp ')
+        .replaceAll('∞', r'\infty')
+        .replaceAll('ω', r'\omega ')
+        .replaceAll(';', r';\,');
+    txt = txt.replaceAllMapped(
+      RegExp(r'\s*(m\^2|cm\^2|m\^3|cm\^3|m|cm|dm|rad/s)\b'),
+      (Match m) {
+        final String u = m.group(1)!;
+        if (u.contains('^')) {
+          final List<String> sp = u.split('^');
+          return '\\text{ ${sp[0]}}^${sp[1]}';
+        }
+        return '\\text{ $u}';
+      },
+    );
+    return txt.trim();
+  }
+
   String? get effectiveDiagramKind {
-    if (diagramKind != null && diagramKind!.trim().isNotEmpty) {
+    if (diagramKind != null &&
+        diagramKind!.trim().isNotEmpty &&
+        diagramParams != null &&
+        diagramParams!.isNotEmpty) {
       return diagramKind!.trim();
     }
-    // TUYỆT ĐỐI KHÔNG suy đoán từ topicId / topicTitleVi để tránh vẽ Oxyz vào bài bồn nước trụ - nón!
-    final String pLow = prompt.toLowerCase();
+    final String rawBlob = '$contextPassageVi $prompt'.trim();
+    final String pLow = rawBlob.toLowerCase();
     if (pLow.contains('hình trụ') ||
         pLow.contains('khối trụ') ||
         pLow.contains('hình nón') ||
@@ -172,24 +217,185 @@ class DiagnosticQuestion {
     if (subjectCode == 'TOAN') {
       final bool has3dPoint = RegExp(
         r'\b[A-Z]\s*\(\s*-?\d+(?:[.,]\d+)?\s*[;,]\s*-?\d+(?:[.,]\d+)?\s*[;,]\s*-?\d+(?:[.,]\d+)?\s*\)',
-      ).hasMatch(prompt);
+      ).hasMatch(rawBlob);
       if (pLow.contains('oxyz') && (has3dPoint || pLow.contains('mặt cầu'))) {
         return 'space_oxyz';
       }
       if (pLow.contains('bảng biến thiên')) {
         return 'variation_table';
       }
-      if (pLow.contains('biểu đồ') &&
-          RegExp(r'\[\s*\d+\s*;\s*\d+\s*\)').allMatches(prompt).length >= 3) {
+      if (pLow.contains('đồ thị') ||
+          pLow.contains('tiệm cận') ||
+          pLow.contains('parabol')) {
+        final String compact = rawBlob.replaceAll(' ', '');
+        if (RegExp(r'y=(?:\\frac\{[-+]?\d*x[+-]\d+\}\{[-+]?\d*x[+-]\d+\}|\(?[-+]?\d*x[+-]\d+\)?/\([-+]?\d*x[+-]\d+\))')
+                .hasMatch(compact) ||
+            RegExp(r'y=[-+]?\d*x(?:\^2|²)').hasMatch(compact)) {
+          return 'function_graph';
+        }
+      }
+      if ((pLow.contains('biểu đồ') || pLow.contains('ghép nhóm')) &&
+          RegExp(r'\[\s*\d+\s*;\s*\d+\s*\)').allMatches(rawBlob).length >= 3) {
         return 'bar_chart';
       }
     } else if (subjectCode == 'VAT_LY') {
       if ((pLow.contains('dao động điều hòa') || pLow.contains('sóng hình sin')) &&
           RegExp(r'x\s*=\s*\d+').hasMatch(pLow)) {
-        return 'wave_circuit';
+        return 'harmonic_wave';
       }
     }
+    if (diagramKind != null && diagramKind!.trim().isNotEmpty) {
+      return diagramKind!.trim();
+    }
     return null;
+  }
+
+  Map<String, dynamic> get effectiveDiagramParams {
+    if (diagramParams != null && diagramParams!.isNotEmpty) {
+      return diagramParams!;
+    }
+    final String rawBlob = '$contextPassageVi $prompt'.trim();
+    final String pLow = rawBlob.toLowerCase();
+    final String? k = effectiveDiagramKind;
+    if (k == 'cylinder_cone') {
+      final bool hasCyl =
+          pLow.contains('hình trụ') || pLow.contains('khối trụ');
+      final bool hasCone =
+          pLow.contains('hình nón') || pLow.contains('khối nón');
+      final RegExpMatch? rM = RegExp(
+        r'bán\s+kính(?:\s+đáy)?\s*(?:là\s*)?([rR](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm)?)?)',
+        caseSensitive: false,
+      ).firstMatch(rawBlob);
+      final RegExpMatch? hM = RegExp(
+        r'chiều\s+cao(?:\s+phần\s+hình\s+trụ)?\s*(?:là\s*)?([hH](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm)?)?)',
+        caseSensitive: false,
+      ).firstMatch(rawBlob);
+      final RegExpMatch? cM = RegExp(
+        r'(\d+\s*π\s*(?:m²|cm²|mét\s*vuông)|[HhSsVv]\s*=\s*\d+(?:[.,]\d+)?\s*π?\s*(?:m²|m³|m)?)',
+        caseSensitive: false,
+      ).firstMatch(rawBlob);
+      final String rLbl = rM != null ? rM.group(1)!.trim() : 'r';
+      final String hLbl = hM != null ? hM.group(1)!.trim() : 'h';
+      final String cLbl = cM != null
+          ? cM.group(1)!.replaceAll(RegExp(r'mét\s*vuông', caseSensitive: false), 'm²').trim()
+          : '';
+      return <String, dynamic>{
+        'hasCylinder': hasCyl,
+        'hasCone': hasCone,
+        'radiusTex': _toPureTex(rLbl),
+        'cylinderHeightTex': _toPureTex(hLbl),
+        'coneHeightTex': pLow.contains('cao bằng r') ? 'r' : 'h_1',
+        'constraintTex': _toPureTex(cLbl),
+      };
+    }
+    if (k == 'space_pyramid') {
+      final RegExpMatch? pyrM = RegExp(r'\b([A-Z])\.([A-Z]{3,4})\b').firstMatch(rawBlob);
+      final String apex = pyrM != null ? pyrM.group(1)! : 'S';
+      final String baseStr = pyrM != null
+          ? pyrM.group(2)!
+          : (pLow.contains('abcd') ? 'ABCD' : 'ABC');
+      final bool centered = pLow.contains('chóp đều') ||
+          RegExp('\\b${apex}O\\s*(?:⊥|vuông\\s+góc)', caseSensitive: false)
+              .hasMatch(rawBlob) ||
+          RegExp('\\b${apex}H\\s*(?:⊥|vuông\\s+góc)', caseSensitive: false)
+              .hasMatch(rawBlob);
+      final String perp = centered ? 'O' : 'A';
+      final RegExpMatch? altM =
+          RegExp(r'\b(S[AHO]\s*=\s*[0-9a-zA-Z√.,]+)').firstMatch(rawBlob);
+      return <String, dynamic>{
+        'apex': apex,
+        'baseVertices': baseStr.split(''),
+        'perpTarget': perp,
+        'altitudeTex': _toPureTex(altM != null ? altM.group(1)! : '$apex$perp'),
+      };
+    }
+    if (k == 'space_oxyz') {
+      final List<Map<String, dynamic>> pts = <Map<String, dynamic>>[];
+      for (final RegExpMatch m in RegExp(
+        r'\b([A-Z])\s*\(\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*\)',
+      ).allMatches(rawBlob)) {
+        final String name = m.group(1)!;
+        if (pts.any((Map<String, dynamic> p) => p['name'] == name)) continue;
+        pts.add(<String, dynamic>{
+          'name': name,
+          'x': double.tryParse(m.group(2)!.replaceAll(',', '.')) ?? 0.0,
+          'y': double.tryParse(m.group(3)!.replaceAll(',', '.')) ?? 0.0,
+          'z': double.tryParse(m.group(4)!.replaceAll(',', '.')) ?? 0.0,
+          'tex': '$name(${m.group(2)};\\,${m.group(3)};\\,${m.group(4)})',
+        });
+        if (pts.length >= 3) break;
+      }
+      double? sphereR;
+      if (pLow.contains('mặt cầu')) {
+        final RegExpMatch? sph = RegExp(
+          r'\(\s*x\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)²\s*=\s*(\d+)',
+        ).firstMatch(rawBlob);
+        if (sph != null) {
+          final int ix = -int.parse(sph.group(1)!.replaceAll(' ', ''));
+          final int iy = -int.parse(sph.group(2)!.replaceAll(' ', ''));
+          final int iz = -int.parse(sph.group(3)!.replaceAll(' ', ''));
+          final int rSq = int.parse(sph.group(4)!);
+          sphereR = double.parse((sqrt(rSq)).toStringAsFixed(2));
+          if (!pts.any((Map<String, dynamic> p) => p['name'] == 'I')) {
+            pts.insert(0, <String, dynamic>{
+              'name': 'I',
+              'x': ix.toDouble(),
+              'y': iy.toDouble(),
+              'z': iz.toDouble(),
+              'tex': 'I($ix;\\,$iy;\\,$iz)',
+            });
+          }
+        }
+      }
+      return <String, dynamic>{
+        'points': pts,
+        if (sphereR != null) 'sphereRadius': sphereR,
+      };
+    }
+    if (k == 'function_graph') {
+      final String compact = rawBlob.replaceAll(' ', '');
+      final RegExpMatch? ratM = RegExp(
+        r'y=(?:\\frac\{([-+]?\d*)x([+-]\d+)\}\{([-+]?\d*)x([+-]\d+)\}|\(?([-+]?\d*)x([+-]\d+)\)?/\(([-+]?\d*)x([+-]\d+)\))',
+      ).firstMatch(compact);
+      if (ratM != null) {
+        final String aRaw = ratM.group(1) ?? ratM.group(5) ?? '';
+        final String bRaw = ratM.group(2) ?? ratM.group(6) ?? '0';
+        final String cRaw = ratM.group(3) ?? ratM.group(7) ?? '';
+        final String dRaw = ratM.group(4) ?? ratM.group(8) ?? '0';
+        final double a = aRaw == '-'
+            ? -1.0
+            : (aRaw.isEmpty || aRaw == '+' ? 1.0 : double.parse(aRaw));
+        final double b = double.parse(bRaw);
+        final double c = cRaw == '-'
+            ? -1.0
+            : (cRaw.isEmpty || cRaw == '+' ? 1.0 : double.parse(cRaw));
+        final double d = double.parse(dRaw);
+        return <String, dynamic>{
+          'graphType': 'rational',
+          'a': a,
+          'b': b,
+          'c': c,
+          'd': d,
+          'xAsym': double.parse((-d / c).toStringAsFixed(2)),
+          'yAsym': double.parse((a / c).toStringAsFixed(2)),
+        };
+      }
+    }
+    if (k == 'bar_chart') {
+      final List<Map<String, dynamic>> bars = <Map<String, dynamic>>[];
+      for (final RegExpMatch bm in RegExp(
+        r'(\[\s*\d+\s*;\s*\d+\s*\))\s*:\s*(\d+(?:[.,]\d+)?)',
+      ).allMatches(rawBlob)) {
+        bars.add(<String, dynamic>{
+          'label': bm.group(1)!.replaceAll(' ', ''),
+          'value': double.tryParse(bm.group(2)!.replaceAll(',', '.')) ?? 0.0,
+        });
+      }
+      if (bars.isNotEmpty) {
+        return <String, dynamic>{'bars': bars.take(5).toList()};
+      }
+    }
+    return const <String, dynamic>{};
   }
 
   DiagnosticQuestion copyWith({
@@ -228,6 +434,7 @@ class DiagnosticQuestion {
       hasSolutionRevealed: hasSolutionRevealed ?? this.hasSolutionRevealed,
       diagramKind: diagramKind,
       diagramTitleVi: diagramTitleVi,
+      diagramParams: diagramParams,
     );
   }
 
@@ -457,6 +664,11 @@ class DiagnosticQuestion {
       hasSolutionRevealed: solutionRevealed,
       diagramKind: (diagSpec['kind'] as String?)?.trim(),
       diagramTitleVi: (diagSpec['titleVi'] as String?)?.trim(),
+      diagramParams: diagSpec['params'] is Map<String, dynamic>
+          ? diagSpec['params'] as Map<String, dynamic>
+          : (diagSpec['params'] is Map
+              ? Map<String, dynamic>.from(diagSpec['params'] as Map<dynamic, dynamic>)
+              : null),
     );
   }
 }

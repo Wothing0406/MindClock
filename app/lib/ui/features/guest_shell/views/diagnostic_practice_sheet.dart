@@ -37,6 +37,205 @@ typedef DiagnosticSubjectProfileFetcher = Future<SubjectLearningProfile?>
   required String gradeLevel,
 });
 
+class _AndroidExamLaunchConfig {
+  const _AndroidExamLaunchConfig({
+    required this.subjectCode,
+    required this.questionCount,
+    required this.timedExam,
+  });
+
+  final String subjectCode;
+  final int questionCount;
+  final bool timedExam;
+}
+
+class _AndroidExamSetupSheet extends StatefulWidget {
+  const _AndroidExamSetupSheet({
+    required this.initialSubjectCode,
+    required this.initialQuestionCount,
+    required this.initialTimedExam,
+    required this.gradeLabel,
+  });
+
+  final String initialSubjectCode;
+  final int initialQuestionCount;
+  final bool initialTimedExam;
+  final String gradeLabel;
+
+  @override
+  State<_AndroidExamSetupSheet> createState() => _AndroidExamSetupSheetState();
+}
+
+class _AndroidExamSetupSheetState extends State<_AndroidExamSetupSheet> {
+  static const List<String> _subjects = <String>[
+    'TOAN',
+    'VAT_LY',
+    'HOA_HOC',
+    'SINH_HOC',
+    'NGU_VAN',
+    'LICH_SU',
+    'DIA_LY',
+    'TIN_HOC',
+    'TIENG_ANH',
+    'GDKT_PL',
+  ];
+
+  late String _subject;
+  late int _count;
+  late bool _timed;
+
+  @override
+  void initState() {
+    super.initState();
+    _subject = DiagnosticQuestionBank.normalizeSubjectCode(
+      widget.initialSubjectCode,
+    );
+    _count = widget.initialQuestionCount >= 6 ? widget.initialQuestionCount : 12;
+    _timed = widget.initialTimedExam;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    return SafeArea(
+      child: Padding(
+        key: const ValueKey<String>('android-exam-setup-sheet'),
+        padding: EdgeInsets.fromLTRB(
+          mc.space16,
+          mc.space16,
+          mc.space16,
+          mc.space20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      'Cấu hình bộ đề (${widget.gradeLabel})',
+                      style: mc.sectionTitleStyle.copyWith(fontSize: 18.5),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Đóng',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              SizedBox(height: mc.space8),
+              Text('Chọn môn học', style: mc.bodyStrongStyle),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _subjects
+                    .map(
+                      (String s) => ChoiceChip(
+                        key: ValueKey<String>('setup-subj-$s'),
+                        visualDensity: VisualDensity.compact,
+                        selected: _subject == s,
+                        selectedColor: mc.primarySoft,
+                        label: Text(
+                          DiagnosticQuestionBank.subjectLabelOf(s),
+                          style: mc.chipLabelStyle.copyWith(fontSize: 13.5),
+                        ),
+                        onSelected: (_) => setState(() => _subject = s),
+                      ),
+                    )
+                    .toList(growable: false),
+              ),
+              SizedBox(height: mc.space12),
+              Text('Quy mô đề (đủ 3 phần câu hỏi)', style: mc.bodyStrongStyle),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: const <MapEntry<int, String>>[
+                  MapEntry<int, String>(6, '6 câu nhanh'),
+                  MapEntry<int, String>(12, '12 câu chuẩn'),
+                  MapEntry<int, String>(22, '22 câu đề thi'),
+                  MapEntry<int, String>(28, '28 câu đầy đủ'),
+                ]
+                    .map(
+                      (MapEntry<int, String> e) => ChoiceChip(
+                        key: ValueKey<String>('setup-count-${e.key}'),
+                        visualDensity: VisualDensity.compact,
+                        selected: _count == e.key,
+                        selectedColor: mc.primarySoft,
+                        label: Text(
+                          e.value,
+                          style: mc.chipLabelStyle.copyWith(fontSize: 13.5),
+                        ),
+                        onSelected: (_) => setState(() => _count = e.key),
+                      ),
+                    )
+                    .toList(growable: false),
+              ),
+              SizedBox(height: mc.space12),
+              Text('Hình thức làm bài', style: mc.bodyStrongStyle),
+              const SizedBox(height: 6),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: ChoiceChip(
+                      key: const ValueKey<String>('setup-mode-practice'),
+                      selected: !_timed,
+                      selectedColor: mc.primarySoft,
+                      label: const SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          'Luyện từng câu',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      onSelected: (_) => setState(() => _timed = false),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ChoiceChip(
+                      key: const ValueKey<String>('setup-mode-timed'),
+                      selected: _timed,
+                      selectedColor: mc.primarySoft,
+                      label: const SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          'Phòng thi bấm giờ',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      onSelected: (_) => setState(() => _timed = true),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: mc.space16),
+              MindClockButton(
+                key: const ValueKey<String>('android-create-enter-exam-room-btn'),
+                label: 'Tạo đề ngay',
+                icon: MindClockIconKind.check,
+                onPressed: () {
+                  Navigator.of(context).pop(
+                    _AndroidExamLaunchConfig(
+                      subjectCode: _subject,
+                      questionCount: _count,
+                      timedExam: _timed,
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 Future<void> showDiagnosticPracticeSheet({
   required BuildContext context,
   required GuestWorkspaceViewModel workspaceViewModel,
@@ -45,6 +244,7 @@ Future<void> showDiagnosticPracticeSheet({
   List<String> focusMistakeQuestionIds = const <String>[],
   bool initialTimedTransition = false,
   int initialQuestionCount = 3,
+  bool skipSetupGate = false,
   DateTime Function()? nowProvider,
   SubjectLearningProfile? initialSubjectProfile,
   List<DiagnosticQuestion>? initialOverrideQuestions,
@@ -52,30 +252,70 @@ Future<void> showDiagnosticPracticeSheet({
   DiagnosticExamGrader? onlineExamGrader,
   DiagnosticSubjectProfileFetcher? onlineSubjectProfileFetcher,
 }) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: context.mc.paper,
-    builder: (BuildContext ctx) {
-      return FractionallySizedBox(
-        heightFactor: 0.94,
-        child: DiagnosticPracticeSheet(
-          workspaceViewModel: workspaceViewModel,
-          personalViewModel: personalViewModel,
-          initialSubjectCode: initialSubjectCode,
-          focusMistakeQuestionIds: focusMistakeQuestionIds,
-          initialTimedTransition: initialTimedTransition,
-          initialQuestionCount: initialQuestionCount,
-          nowProvider: nowProvider,
-          initialSubjectProfile: initialSubjectProfile,
-          initialOverrideQuestions: initialOverrideQuestions,
-          onlineExamFetcher: onlineExamFetcher,
-          onlineExamGrader: onlineExamGrader,
-          onlineSubjectProfileFetcher: onlineSubjectProfileFetcher,
+  final NavigatorState rootNav = Navigator.of(context);
+  final List<String> userSubjs =
+      workspaceViewModel.profile.selectedSubjectCodes;
+  String launchSubject = DiagnosticQuestionBank.normalizeSubjectCode(
+    initialSubjectCode ?? (userSubjs.isNotEmpty ? userSubjs.first : 'TOAN'),
+  );
+  int launchCount = initialQuestionCount;
+  bool launchTimed = initialTimedTransition;
+
+  final bool needsSetupFirst = !skipSetupGate &&
+      initialOverrideQuestions == null &&
+      focusMistakeQuestionIds.isEmpty;
+
+  if (needsSetupFirst) {
+    final _AndroidExamLaunchConfig? chosen =
+        await showModalBottomSheet<_AndroidExamLaunchConfig>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: context.mc.paper,
+      builder: (_) => _AndroidExamSetupSheet(
+        initialSubjectCode: launchSubject,
+        initialQuestionCount: launchCount,
+        initialTimedExam: launchTimed,
+        gradeLabel: SoloTrainingQuestionBank.normalizeGradeBand(
+          workspaceViewModel.profile.gradeLevel,
         ),
-      );
-    },
+      ),
+    );
+    if (chosen == null || !rootNav.mounted) {
+      return;
+    }
+    launchSubject = chosen.subjectCode;
+    launchCount = chosen.questionCount;
+    launchTimed = chosen.timedExam;
+  }
+
+  await rootNav.push<void>(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (BuildContext pageCtx) {
+        return Scaffold(
+          key: const ValueKey<String>('android-dedicated-exam-room-page'),
+          backgroundColor: pageCtx.mc.paper,
+          body: SafeArea(
+            child: DiagnosticPracticeSheet(
+              workspaceViewModel: workspaceViewModel,
+              personalViewModel: personalViewModel,
+              initialSubjectCode: launchSubject,
+              focusMistakeQuestionIds: focusMistakeQuestionIds,
+              initialTimedTransition: launchTimed,
+              initialQuestionCount: launchCount,
+              inDedicatedExamRoom: true,
+              nowProvider: nowProvider,
+              initialSubjectProfile: initialSubjectProfile,
+              initialOverrideQuestions: initialOverrideQuestions,
+              onlineExamFetcher: onlineExamFetcher,
+              onlineExamGrader: onlineExamGrader,
+              onlineSubjectProfileFetcher: onlineSubjectProfileFetcher,
+            ),
+          ),
+        );
+      },
+    ),
   );
 }
 
@@ -88,6 +328,7 @@ class DiagnosticPracticeSheet extends StatefulWidget {
     this.focusMistakeQuestionIds = const <String>[],
     this.initialTimedTransition = false,
     this.initialQuestionCount = 3,
+    this.inDedicatedExamRoom = false,
     this.nowProvider,
     this.initialSubjectProfile,
     this.initialOverrideQuestions,
@@ -102,6 +343,7 @@ class DiagnosticPracticeSheet extends StatefulWidget {
   final List<String> focusMistakeQuestionIds;
   final bool initialTimedTransition;
   final int initialQuestionCount;
+  final bool inDedicatedExamRoom;
   final DateTime Function()? nowProvider;
   final SubjectLearningProfile? initialSubjectProfile;
   final List<DiagnosticQuestion>? initialOverrideQuestions;
@@ -170,6 +412,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
   int _consecutiveFastTapCount = 0;
   int _preExamMastery = 50;
   bool _autoReadingGuardActive = false;
+  bool _showArenaPalette = false;
+  final Set<String> _flaggedQuestionIds = <String>{};
   EffectivenessDelta? _remoteEffectivenessDelta;
   AntiGuessingAudit? _remoteAntiGuessingAudit;
   int? _remoteCorrectCount;
@@ -563,6 +807,26 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
         });
       }
     }
+  }
+
+  void _jumpToQuestionIndex(int idx) {
+    if (idx < 0 || idx >= _questions.length || idx == _currentIndex) return;
+    setState(() {
+      _currentIndex = idx;
+      _chosenOptionIndex = _chosenOptionIndices[idx];
+      _evaluation = _sessionEvaluations[idx];
+      final List<bool>? savedTf = _submittedTrueFalseChoices[idx];
+      final int stmtCount = _questions[idx].statements.isNotEmpty
+          ? _questions[idx].statements.length
+          : 4;
+      _tfChoices = savedTf != null
+          ? savedTf.map<bool?>((bool v) => v).toList()
+          : List<bool?>.filled(stmtCount, null);
+      _shortAnswerCtrl.text = _submittedShortAnswers[idx] ?? '';
+      _autoReadingGuardActive = false;
+      _questionShownAt = _now();
+      _showArenaPalette = false;
+    });
   }
 
   void _resetAnswerInputsForQuestion() {
@@ -1478,137 +1742,155 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
 
     return Padding(
       key: const ValueKey<String>('diagnostic-practice-sheet'),
-      padding: EdgeInsets.fromLTRB(
-        mc.space16,
-        mc.space12,
-        mc.space16,
-        MediaQuery.of(context).viewInsets.bottom + mc.space16,
-      ),
+      padding: widget.inDedicatedExamRoom
+          ? EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom)
+          : EdgeInsets.fromLTRB(
+              mc.space16,
+              mc.space12,
+              mc.space16,
+              MediaQuery.of(context).viewInsets.bottom + mc.space16,
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  _showReviewSummary
-                      ? 'Bảng chữa đề ($_effectiveGrade)'
-                      : (repairMode
-                          ? (_questions.isEmpty
-                              ? 'Sửa lỗi sai'
-                              : 'Sửa lỗi · Câu ${_currentIndex + 1}/${_questions.length}')
-                          : (_questions.isEmpty
-                              ? 'Luyện đề $_effectiveGrade'
-                              : 'Luyện đề · Câu ${_currentIndex + 1}/${_questions.length}')),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: mc.sectionTitleStyle.copyWith(fontSize: 18),
+          if (widget.inDedicatedExamRoom)
+            _buildDedicatedArenaHeader(mc, repairMode: repairMode)
+          else
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    _showReviewSummary
+                        ? 'Bảng chữa đề ($_effectiveGrade)'
+                        : (repairMode
+                            ? (_questions.isEmpty
+                                ? 'Sửa lỗi sai'
+                                : 'Sửa lỗi · Câu ${_currentIndex + 1}/${_questions.length}')
+                            : (_questions.isEmpty
+                                ? 'Luyện đề $_effectiveGrade'
+                                : 'Luyện đề · Câu ${_currentIndex + 1}/${_questions.length}')),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: mc.sectionTitleStyle.copyWith(fontSize: 18),
+                  ),
                 ),
+                if (!_showReviewSummary)
+                  Container(
+                    key: const ValueKey<String>('practice-live-burn-timer-pill'),
+                    margin: const EdgeInsets.only(right: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: mc.primarySoft,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: mc.primary),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(Icons.timer_outlined, size: 15, color: mc.primary),
+                        const SizedBox(width: 4),
+                        Text(
+                          _formatCountdownMmSs(_liveDisplayBurnSeconds),
+                          style: mc.bodyStrongStyle.copyWith(
+                            fontSize: 13.5,
+                            color: mc.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (!_showReviewSummary && !repairMode)
+                  IconButton(
+                    key: const ValueKey<String>('practice-regenerate-exam-btn'),
+                    tooltip: _liveAiGenerating ? 'Đang tạo đề...' : 'Đổi đề mới',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _liveAiGenerating
+                        ? null
+                        : () {
+                            setState(() {
+                              _reloadQuestions(ignoreInitialOverride: true);
+                              if (_timedTransitionMode) {
+                                _startCountdownTimer();
+                              }
+                            });
+                            unawaited(
+                              _fetchOnlineQd764ExamIfSignedIn(
+                                forceReplace: true,
+                              ),
+                            );
+                          },
+                    icon: const Icon(Icons.refresh, size: 20),
+                  ),
+                IconButton(
+                  key: const ValueKey<String>('diagnostic-close-btn'),
+                  tooltip: 'Đóng',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    unawaited(_creditVerifiedFocusMinutesIfEarned());
+                    Navigator.of(context).pop();
+                  },
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+          if (_showReviewSummary)
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.inDedicatedExamRoom ? mc.space16 : 0,
+                  vertical: widget.inDedicatedExamRoom ? mc.space12 : 0,
+                ),
+                child: _buildPostExamReviewScreen(mc),
               ),
-              if (!_showReviewSummary)
-                Container(
-                  key: const ValueKey<String>('practice-live-burn-timer-pill'),
-                  margin: const EdgeInsets.only(right: 4),
+            )
+          else ...<Widget>[
+            if (_offlineFallbackActive && !_liveAiGenerating) ...<Widget>[
+              const SizedBox(height: 4),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.inDedicatedExamRoom ? mc.space16 : 0,
+                ),
+                child: Container(
+                  key: const ValueKey<String>(
+                      'diagnostic-offline-fallback-banner'),
+                  width: double.infinity,
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: mc.primarySoft,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: mc.primary),
+                    color: mc.sunriseSoft,
+                    borderRadius: BorderRadius.circular(mc.radiusControl),
+                    border: Border.all(color: mc.sunrise),
                   ),
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Icon(Icons.timer_outlined, size: 15, color: mc.primary),
-                      const SizedBox(width: 4),
-                      Text(
-                        _formatCountdownMmSs(_liveDisplayBurnSeconds),
-                        style: mc.bodyStrongStyle.copyWith(
-                          fontSize: 13.5,
-                          color: mc.primary,
+                      Expanded(
+                        child: Text(
+                          'Mạng yếu · Đang dùng đề trên máy',
+                          style: mc.captionStyle.copyWith(
+                            color: mc.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
+                      ),
+                      TextButton(
+                        key: const ValueKey<String>(
+                            'diagnostic-retry-online-btn'),
+                        onPressed: () {
+                          unawaited(
+                            _fetchOnlineQd764ExamIfSignedIn(
+                              forceReplace: !_hasStartedCurrentQuestion,
+                            ),
+                          );
+                        },
+                        child: const Text('Thử lại'),
                       ),
                     ],
                   ),
                 ),
-              if (!_showReviewSummary && !repairMode)
-                IconButton(
-                  key: const ValueKey<String>('practice-regenerate-exam-btn'),
-                  tooltip: _liveAiGenerating ? 'Đang tạo đề...' : 'Đổi đề mới',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _liveAiGenerating
-                      ? null
-                      : () {
-                          setState(() {
-                            _reloadQuestions(ignoreInitialOverride: true);
-                            if (_timedTransitionMode) {
-                              _startCountdownTimer();
-                            }
-                          });
-                          unawaited(
-                            _fetchOnlineQd764ExamIfSignedIn(
-                              forceReplace: true,
-                            ),
-                          );
-                        },
-                  icon: const Icon(Icons.refresh, size: 20),
-                ),
-              IconButton(
-                key: const ValueKey<String>('diagnostic-close-btn'),
-                tooltip: 'Đóng',
-                visualDensity: VisualDensity.compact,
-                onPressed: () {
-                  unawaited(_creditVerifiedFocusMinutesIfEarned());
-                  Navigator.of(context).pop();
-                },
-                icon: const Icon(Icons.close),
               ),
             ],
-          ),
-          if (_showReviewSummary)
-            Expanded(child: _buildPostExamReviewScreen(mc))
-          else ...<Widget>[
-            if (_offlineFallbackActive && !_liveAiGenerating) ...<Widget>[
-              const SizedBox(height: 4),
-              Container(
-                key: const ValueKey<String>(
-                    'diagnostic-offline-fallback-banner'),
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: mc.sunriseSoft,
-                  borderRadius: BorderRadius.circular(mc.radiusControl),
-                  border: Border.all(color: mc.sunrise),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        'Mạng yếu · Đang dùng đề trên máy',
-                        style: mc.captionStyle.copyWith(
-                          color: mc.ink,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      key: const ValueKey<String>(
-                          'diagnostic-retry-online-btn'),
-                      onPressed: () {
-                        unawaited(
-                          _fetchOnlineQd764ExamIfSignedIn(
-                            forceReplace: !_hasStartedCurrentQuestion,
-                          ),
-                        );
-                      },
-                      child: const Text('Thử lại'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            if (!repairMode) ...<Widget>[
+            if (!repairMode && !widget.inDedicatedExamRoom) ...<Widget>[
               const SizedBox(height: 6),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -1711,6 +1993,9 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             if (currentQ != null)
               Expanded(
                 child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.inDedicatedExamRoom ? mc.space16 : 0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
@@ -1811,6 +2096,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                           kind: currentQ.effectiveDiagramKind!,
                           titleVi: currentQ.diagramTitleVi,
                           promptContext: currentQ.prompt,
+                          params: currentQ.effectiveDiagramParams,
                         ),
                       ],
                       SizedBox(height: mc.space12),
@@ -1900,7 +2186,342 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                   ),
                 ),
               ),
+            if (widget.inDedicatedExamRoom &&
+                !_showReviewSummary &&
+                currentQ != null &&
+                _questions.length > 1)
+              _buildDedicatedArenaBottomBar(mc, currentQ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDedicatedArenaHeader(
+    MindClockTheme mc, {
+    required bool repairMode,
+  }) {
+    final String subjLabel =
+        DiagnosticQuestionBank.subjectLabelOf(_selectedSubject);
+    final int burnSec = _liveDisplayBurnSeconds;
+    final double burnPct = ((burnSec % 300) / 300.0).clamp(0.06, 1.0);
+    final int totalBudgetSec = (_transitionMeta?.examDurationMinutes ??
+            DiagnosticQuestionBank.computeQd764ExamDuration(
+              _selectedSubject,
+              questionCount: _questions.isEmpty ? 12 : _questions.length,
+            ).examDurationMinutes) *
+        60;
+    final int displayRemainSec = _timedTransitionMode
+        ? _remainingSeconds
+        : (totalBudgetSec - burnSec).clamp(0, totalBudgetSec);
+    final double timeLeftPct = totalBudgetSec > 0
+        ? (displayRemainSec / totalBudgetSec).clamp(0.0, 1.0)
+        : 1.0;
+    final int qSec = _now().difference(_questionShownAt).inSeconds.clamp(0, 999);
+    final int paceSec =
+        (totalBudgetSec ~/ (_questions.isEmpty ? 1 : _questions.length))
+            .clamp(45, 600);
+
+    return Container(
+      key: const ValueKey<String>('diagnostic-dedicated-arena-hud'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: const BoxDecoration(
+        color: Color(0xFF14362B),
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFD9822B), width: 2),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  _showReviewSummary
+                      ? 'Kết quả $subjLabel ($_effectiveGrade)'
+                      : (_questions.isEmpty
+                          ? '$subjLabel · Đang vào phòng đề'
+                          : '$subjLabel · Câu ${_currentIndex + 1}/${_questions.length} (Đã làm $_answeredQuestionsCount)'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: mc.bodyStrongStyle.copyWith(
+                    color: const Color(0xFFFAF6EE),
+                    fontSize: 15.5,
+                  ),
+                ),
+              ),
+              if (!_showReviewSummary)
+                Container(
+                  key: const ValueKey<String>('practice-live-burn-timer-pill'),
+                  margin: const EdgeInsets.only(right: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0x3334D399),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: const Color(0xFF6EE7B7)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const Icon(
+                        Icons.local_fire_department_outlined,
+                        size: 14,
+                        color: Color(0xFFF4B95F),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        _formatCountdownMmSs(burnSec),
+                        style: mc.captionStyle.copyWith(
+                          color: const Color(0xFFFAF6EE),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (!_showReviewSummary && _questions.length > 1)
+                TextButton(
+                  key: const ValueKey<String>('arena-toggle-palette-btn'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFFAF6EE),
+                    backgroundColor: const Color(0x26FFFFFF),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    minimumSize: const Size(0, 32),
+                  ),
+                  onPressed: () {
+                    setState(() => _showArenaPalette = !_showArenaPalette);
+                  },
+                  child: Text(
+                    _showArenaPalette ? 'Đóng bảng' : 'Bảng câu',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              if (!_showReviewSummary && _questions.isNotEmpty) ...<Widget>[
+                const SizedBox(width: 4),
+                TextButton(
+                  key: const ValueKey<String>('arena-submit-now-btn'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF14362B),
+                    backgroundColor: const Color(0xFFF4B95F),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    minimumSize: const Size(0, 32),
+                  ),
+                  onPressed: _finishExamToSummary,
+                  child: const Text(
+                    'Nộp bài',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+              IconButton(
+                key: const ValueKey<String>('diagnostic-close-btn'),
+                tooltip: 'Rời phòng',
+                visualDensity: VisualDensity.compact,
+                color: const Color(0xFFFAF6EE),
+                onPressed: () {
+                  unawaited(_creditVerifiedFocusMinutesIfEarned());
+                  Navigator.of(context).pop();
+                },
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          if (!_showReviewSummary && _questions.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0x1CFFFFFF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          '${_timedTransitionMode ? "Giờ thi" : "Nhịp đề"} ${_formatCountdownMmSs(displayRemainSec)} · Câu ${qSec}s/${paceSec}s',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFFAF6EE),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            value: timeLeftPct,
+                            minHeight: 5,
+                            backgroundColor: const Color(0x2EFFFFFF),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              timeLeftPct <= 0.15
+                                  ? const Color(0xFFEF4444)
+                                  : (timeLeftPct <= 0.35
+                                      ? const Color(0xFFF4B95F)
+                                      : const Color(0xFF34D399)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0x1CFFFFFF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Đốt thật ${_formatCountdownMmSs(burnSec)} · Mốc +15 Xu (${(burnPct * 100).round()}%)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFA7F3D0),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            value: burnPct,
+                            minHeight: 5,
+                            backgroundColor: const Color(0x2EFFFFFF),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Color(0xFFF4B95F),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (_showArenaPalette && !_showReviewSummary) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: List<Widget>.generate(_questions.length, (int i) {
+                final bool active = i == _currentIndex;
+                final bool done = _sessionEvaluations[i] != null ||
+                    _awaitingServerGrade[i] ||
+                    _questionElapsedMs[i] != null;
+                final bool flagged =
+                    _flaggedQuestionIds.contains(_questions[i].id);
+                return InkWell(
+                  onTap: () => _jumpToQuestionIndex(i),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: active
+                          ? const Color(0xFFF4B95F)
+                          : (done
+                              ? const Color(0x4D34D399)
+                              : const Color(0x1FFFFFFF)),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: flagged
+                            ? const Color(0xFFF4B95F)
+                            : const Color(0x52FFFFFF),
+                      ),
+                    ),
+                    child: Text(
+                      '${i + 1}${done ? " ✓" : ""}${flagged ? " ★" : ""}',
+                      style: TextStyle(
+                        color: active
+                            ? const Color(0xFF14362B)
+                            : const Color(0xFFFAF6EE),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDedicatedArenaBottomBar(
+    MindClockTheme mc,
+    DiagnosticQuestion currentQ,
+  ) {
+    final bool flagged = _flaggedQuestionIds.contains(currentQ.id);
+    return Container(
+      padding: EdgeInsets.fromLTRB(mc.space16, 8, mc.space16, 10),
+      decoration: BoxDecoration(
+        color: mc.surface,
+        border: Border(top: BorderSide(color: mc.outline)),
+      ),
+      child: Row(
+        children: <Widget>[
+          OutlinedButton(
+            onPressed: _currentIndex > 0
+                ? () => _jumpToQuestionIndex(_currentIndex - 1)
+                : null,
+            child: const Text('Câu trước'),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            onPressed: () {
+              setState(() {
+                if (flagged) {
+                  _flaggedQuestionIds.remove(currentQ.id);
+                } else {
+                  _flaggedQuestionIds.add(currentQ.id);
+                }
+              });
+            },
+            child: Text(flagged ? 'Bỏ dấu' : 'Đánh dấu'),
+          ),
+          const Spacer(),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: mc.primary,
+              foregroundColor: mc.onPrimary,
+            ),
+            onPressed: _currentIndex + 1 < _questions.length
+                ? () => _jumpToQuestionIndex(_currentIndex + 1)
+                : _finishExamToSummary,
+            child: Text(
+              _currentIndex + 1 < _questions.length
+                  ? 'Câu tiếp'
+                  : 'Nộp bài',
+            ),
+          ),
         ],
       ),
     );

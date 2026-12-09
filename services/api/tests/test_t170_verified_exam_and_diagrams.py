@@ -189,3 +189,50 @@ def test_t170_grading_handles_null_true_false_and_short_answer_numeric_equivalen
             short_answer_text=accepted_input,
         )
         assert rev_sa['isCorrect'] is True, f'Expected {accepted_input} to be graded correct'
+
+
+def test_t171_parametric_latex_diagram_specs_match_problem_geometry_and_equations():
+    # 1. Rational function graph: exact asymptotes x = 1, y = 2 in LaTeX
+    rat_doc = {
+        'subject': 'TOAN',
+        'stem': r'Cho hàm số $y = \frac{2x - 1}{x - 1}$ có đồ thị $(C)$ như hình vẽ. Tổng khoảng cách đến hai tiệm cận bằng:',
+    }
+    rat_spec = infer_question_diagram_spec(rat_doc)
+    assert rat_spec is not None
+    assert rat_spec['kind'] == 'function_graph'
+    assert rat_spec['params']['graphType'] == 'rational'
+    assert rat_spec['params']['xAsym'] == 1.0
+    assert rat_spec['params']['yAsym'] == 2.0
+    assert rat_spec['params']['xAsymTex'] == '$x = 1$'
+    assert rat_spec['params']['yAsymTex'] == '$y = 2$'
+
+    # 2. Space pyramid SA ⊥ (ABCD) vs regular pyramid SO ⊥ (ABCD)
+    pyr_sa = infer_question_diagram_spec({
+        'subject': 'TOAN',
+        'stem': 'Cho hình chóp S.ABCD có đáy ABCD là hình vuông cạnh a, cạnh bên SA vuông góc với mặt phẳng đáy và SA = 2a.',
+    })
+    assert pyr_sa is not None
+    assert pyr_sa['kind'] == 'space_pyramid'
+    assert pyr_sa['params']['baseVertices'] == ['A', 'B', 'C', 'D']
+    assert pyr_sa['params']['perpTarget'] == 'A'
+    assert pyr_sa['params']['altitudeTex'].startswith('$')
+
+    pyr_reg = infer_question_diagram_spec({
+        'subject': 'TOAN',
+        'stem': 'Cho hình chóp tứ giác đều S.ABCD có cạnh đáy bằng a và chiều cao SO = 2a.',
+    })
+    assert pyr_reg is not None
+    assert pyr_reg['kind'] == 'space_pyramid'
+    assert pyr_reg['params']['perpTarget'] == 'O'
+
+    # 3. Space Oxyz sphere equation extracts sphereRadius and LaTeX R = 4
+    sphere_spec = infer_question_diagram_spec({
+        'subject': 'TOAN',
+        'stem': 'Trong không gian Oxyz, cho mặt cầu (S) có tâm I(1; 2; 3) và phương trình (x - 1)² + (y - 2)² + (z - 3)² = 16.',
+    })
+    assert sphere_spec is not None
+    assert sphere_spec['kind'] == 'space_oxyz'
+    assert sphere_spec['params']['sphereRadius'] == 4.0
+    assert sphere_spec['params']['sphereRadiusTex'] == '$R = 4$'
+    assert sphere_spec['params']['points'][0]['tex'].startswith('$I(')
+

@@ -159,19 +159,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                           label: 'Vào phòng thi chuẩn',
                           onTap: () {
                             final NavigatorState nav = Navigator.of(context);
+                            final BuildContext parentCtx = nav.context;
                             nav.pop();
-                            showModalBottomSheet<void>(
-                              context: nav.context,
-                              isScrollControlled: true,
-                              useSafeArea: true,
-                              builder: (_) => FractionallySizedBox(
-                                heightFactor: 0.94,
-                                child: DiagnosticPracticeSheet(
-                                  workspaceViewModel: vm,
-                                  personalViewModel: widget.personalViewModel,
-                                  initialTimedTransition: true,
-                                ),
-                              ),
+                            showDiagnosticPracticeSheet(
+                              context: parentCtx,
+                              workspaceViewModel: vm,
+                              personalViewModel: widget.personalViewModel,
+                              initialTimedTransition: true,
+                              initialQuestionCount: 12,
                             );
                           },
                         ),

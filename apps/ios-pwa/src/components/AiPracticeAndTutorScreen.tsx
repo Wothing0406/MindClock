@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { iosApi } from '../lib/apiClient';
 import { ALL_THPT_SUBJECTS, GRADE_LEVELS_VI } from '../lib/catalog';
 import { soundEngine } from '../lib/soundEngine';
@@ -161,6 +162,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   const [burnPausedIdle, setBurnPausedIdle] = useState<boolean>(false);
   const [showPaletteDrawer, setShowPaletteDrawer] = useState<boolean>(false);
   const [confirmExitArena, setConfirmExitArena] = useState<boolean>(false);
+  const [inExamRoom, setInExamRoom] = useState<boolean>(false);
   const [flaggedQuestionIds, setFlaggedQuestionIds] = useState<Record<string, boolean>>({});
   const lastInteractionEpochRef = useRef<number>(Date.now());
   const [masteryBeforeAfter, setMasteryBeforeAfter] = useState<{
@@ -312,6 +314,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     if (loadingExam) return;
     soundEngine.playUiTap();
     setShowSetupPopup(false);
+    setInExamRoom(true);
     setLoadingExam(true);
     setExamErrorVi(null);
     setGradeSummary(null);
@@ -763,27 +766,235 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
 
   const handleRequestExitArena = () => {
     soundEngine.playUiTap();
-    if (answeredTotalCount > 0 && !confirmExitArena) {
+    if (!gradeSummary && !loadingExam && answeredTotalCount > 0 && !confirmExitArena) {
       setConfirmExitArena(true);
       return;
     }
     setConfirmExitArena(false);
     setShowPaletteDrawer(false);
+    setInExamRoom(false);
+    setLoadingExam(false);
+    setGradeSummary(null);
     setQuestions([]);
     setDrafts({});
     setInstantChecked({});
   };
 
-  // Không gian Phòng làm đề & Đốt giờ thật riêng biệt toàn màn hình (ẩn hoàn toàn mảng setup chọn môn phía trên)
-  if (subTab === 'exam' && !loadingExam && curQuestion && curDraft && !gradeSummary) {
+  const renderPortalRoom = (node: React.ReactNode) => {
+    if (typeof document !== 'undefined' && document.body) {
+      return createPortal(node, document.body);
+    }
+    return <>{node}</>;
+  };
+
+  // Ngay khi bấm Tạo đề: mở thẳng vào Không gian Phòng làm đề độc lập gắn lên document.body (thoát hoàn toàn mọi modal/card setup bên ngoài)
+  if (subTab === 'exam' && inExamRoom) {
+    if (loadingExam) {
+      return renderPortalRoom(
+        <div
+          className="exam-arena-fullscreen"
+          data-testid="exam-arena-fullscreen"
+          role="region"
+          aria-label="Phòng làm đề tập trung"
+        >
+          <header className="exam-arena-hud">
+            <div className="exam-arena-hud-inner row-between">
+              <strong>
+                {currentSubjectLabel} · Đang chuẩn bị phòng đề ({questionCount} câu)
+              </strong>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                onClick={handleRequestExitArena}
+              >
+                Rời phòng
+              </button>
+            </div>
+          </header>
+          <div className="exam-arena-body" style={{ display: 'flex', alignItems: 'center' }}>
+            <div className="exam-arena-sheet" style={{ width: '100%', textAlign: 'center', padding: 24 }}>
+              <div style={{ fontWeight: 800, fontSize: '1.08rem', marginBottom: 8 }}>
+                Đang soạn &amp; kiểm chứng bộ đề {questionCount} câu {currentSubjectLabel} ({gradeLevel})
+              </div>
+              <div style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', marginBottom: 14 }}>
+                Đang kiểm tra dữ liệu câu hỏi, đáp án và hình minh họa chuẩn công thức trước khi phát đề...
+              </div>
+              <div className="skeleton-box" />
+              <div className="skeleton-box" />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (gradeSummary) {
+      return renderPortalRoom(
+        <div
+          className="exam-arena-fullscreen"
+          data-testid="exam-arena-fullscreen"
+          role="region"
+          aria-label="Bảng kết quả và lời giải phòng đề"
+        >
+          <header className="exam-arena-hud">
+            <div className="exam-arena-hud-inner row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <strong style={{ fontSize: '1rem' }}>
+                  Kết quả {currentSubjectLabel}: {gradeSummary.correctCount}/{gradeSummary.totalQuestions} câu đúng ({gradeSummary.scaledTenPointScore} điểm)
+                </strong>
+                <div style={{ fontSize: '0.8rem', color: '#A7F3D0', fontWeight: 700 }}>
+                  Đã đốt {gradeSummary.burnedMinutes} phút học thật
+                  {gradeSummary.earnedCoins > 0 ? ` · +${gradeSummary.earnedCoins} Xu thưởng` : ''}
+                  {masteryBeforeAfter
+                    ? ` · Vững chuyên đề: ${Math.round(masteryBeforeAfter.before)}% → ${Math.round(masteryBeforeAfter.after)}%`
+                    : ''}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {gradeSummary.correctCount < gradeSummary.totalQuestions && (
+                  <button
+                    type="button"
+                    className="btn btn-amber btn-compact"
+                    style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                    onClick={() => {
+                      const wrongIds = new Set(
+                        gradeSummary.reviews.filter((r) => !r.isCorrect).map((r) => r.questionId)
+                      );
+                      const wrongQs = questions.filter((q) => wrongIds.has(q.id));
+                      if (wrongQs.length > 0) {
+                        const resetDrafts: Record<string, ExamDraftAnswer> = {};
+                        for (const q of wrongQs) {
+                          resetDrafts[q.id] = {
+                            trueFalseChoices: [null, null, null, null],
+                            shortAnswerText: '',
+                            elapsedMs: 0,
+                          };
+                        }
+                        setQuestions(wrongQs);
+                        setDrafts(resetDrafts);
+                        setCurrentIdx(0);
+                        setGradeSummary(null);
+                      }
+                    }}
+                  >
+                    Làm lại câu sai
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-primary btn-compact"
+                  style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                  onClick={handleGenerateExam}
+                >
+                  Luyện đề tiếp
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                  onClick={handleRequestExitArena}
+                >
+                  Rời phòng
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <div className="exam-arena-body">
+            <div className="exam-arena-sheet">
+              {gradeSummary.reviews.map((rev, idx) => (
+                <div key={rev.questionId} className="sub-box" style={{ marginBottom: 12 }}>
+                  <div className="row-between" style={{ marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
+                    <strong>Câu {idx + 1}</strong>
+                    <span className={`pill ${rev.isCorrect ? 'pill-green' : 'pill-amber'}`}>
+                      {rev.isCorrect ? (
+                        'Chính xác'
+                      ) : (
+                        <span>
+                          Cần lưu ý · Đáp án: <MathText text={rev.correctAnswerDisplayVi} />
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  {rev.stem && (
+                    <div style={{ fontWeight: 600, marginBottom: 6 }}>
+                      <MathText text={rev.stem} />
+                    </div>
+                  )}
+                  {!rev.isCorrect && rev.whereWentWrongVi && (
+                    <div style={{ fontSize: '0.88rem', color: 'var(--danger-main)', marginBottom: 4 }}>
+                      <strong>Chỗ dễ nhầm:</strong> <MathText text={rev.whereWentWrongVi} />
+                    </div>
+                  )}
+                  {rev.keyFormulaVi && (
+                    <div style={{ fontSize: '0.88rem', color: 'var(--green-main)', marginBottom: 4 }}>
+                      <strong>Công thức nhớ nhanh:</strong> <MathText text={rev.keyFormulaVi} />
+                    </div>
+                  )}
+                  {rev.explanationVi && (
+                    <div style={{ fontSize: '0.9rem', lineHeight: 1.56 }}>
+                      <strong>Hướng giải:</strong>
+                      <div style={{ marginTop: 4 }}>
+                        <MathText text={rev.explanationVi} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (!curQuestion || !curDraft) {
+      return renderPortalRoom(
+        <div
+          className="exam-arena-fullscreen"
+          data-testid="exam-arena-fullscreen"
+          role="region"
+          aria-label="Thông báo phòng làm đề"
+        >
+          <header className="exam-arena-hud">
+            <div className="exam-arena-hud-inner row-between">
+              <strong>{currentSubjectLabel} · Phòng làm đề</strong>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                onClick={handleRequestExitArena}
+              >
+                Rời phòng
+              </button>
+            </div>
+          </header>
+          <div className="exam-arena-body" style={{ display: 'flex', alignItems: 'center' }}>
+            <div className="exam-arena-sheet" style={{ width: '100%', textAlign: 'center', padding: 24 }}>
+              <div className="notice-banner notice-error" style={{ justifyContent: 'center' }}>
+                {examErrorVi || 'Chưa tải được bộ câu hỏi mới. Bạn bấm thử lại ngay nhé.'}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
+                <button type="button" className="btn btn-primary btn-compact" onClick={handleGenerateExam}>
+                  Thử lại đề
+                </button>
+                <button type="button" className="btn btn-secondary btn-compact" onClick={handleRequestExitArena}>
+                  Rời phòng
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     const isCurFlagged = Boolean(flaggedQuestionIds[curQuestion.id]);
     const overQuestionPace = currentQuestionSec > targetPaceSec;
     const timeBarColor =
       timeLeftPct <= 12 ? '#EF4444' : timeLeftPct <= 30 ? '#F4B95F' : '#34D399';
 
-    return (
+    return renderPortalRoom(
       <div
-        className="exam-arena-fullscreen mc-enter"
+        className="exam-arena-fullscreen"
         data-testid="exam-arena-fullscreen"
         role="region"
         aria-label="Phòng làm đề tập trung"
@@ -884,6 +1095,8 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                     style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
                     onClick={() => {
                       setConfirmExitArena(false);
+                      setShowPaletteDrawer(false);
+                      setInExamRoom(false);
                       setQuestions([]);
                       setDrafts({});
                       setInstantChecked({});

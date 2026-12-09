@@ -2332,9 +2332,39 @@ def sanitize_student_ui_text(raw: Any) -> str:
     return re.sub(r'\s{2,}', ' ', txt).strip()
 
 
+def _to_inline_tex_math(raw_expr: str) -> str:
+    """Chuẩn hóa nhãn thông số hình học sang biểu thức LaTeX nội tuyến `$...$`."""
+    txt = str(raw_expr or '').strip()
+    if not txt:
+        return ''
+    if txt.startswith('$') and txt.endswith('$'):
+        return txt
+    tex = txt
+    tex = re.sub(r'(\d+(?:[.,]\d+)?)\s*√\s*\(([^)]+)\)', r'\1\\sqrt{\2}', tex)
+    tex = re.sub(r'([a-zA-Z0-9]*)\s*√\s*([a-zA-Z0-9]+)', r'\1\\sqrt{\2}', tex)
+    tex = (
+        tex.replace('π', '\\pi ')
+        .replace('²', '^2')
+        .replace('³', '^3')
+        .replace('₀', '_0')
+        .replace('₁', '_1')
+        .replace('₂', '_2')
+        .replace('₃', '_3')
+        .replace('⊥', '\\perp ')
+        .replace('∞', '\\infty')
+        .replace('ω', '\\omega ')
+    )
+    tex = re.sub(r'\s*(m\^2|cm\^2|m\^3|cm\^3|m|cm|dm|rad/s)\b', lambda m: f'\\text{{ {m.group(1).split("^")[0]}}}' + (f'^{m.group(1).split("^")[1]}' if '^' in m.group(1) else ''), tex)
+    return f'${tex.strip()}$'
+
+
 def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
-    """Trích xuất khung hình minh họa vector CHỈ KHI đề bài thật sự mô tả đối tượng hình học/đồ thị/bảng số
+    """Trích xuất khung hình minh họa vector chuẩn LaTeX CHỈ KHI đề bài thật sự mô tả đối tượng hình học/đồ thị/bảng số
     và rút trích được đúng thông số 1-1 từ `contextPassageVi + stem` (TUYỆT ĐỐI KHÔNG đoán mò từ tên chuyên đề!)."""
+    subj = str(q_doc.get('subject') or '').upper()
+    raw_blob = f"{q_doc.get('contextPassageVi') or ''} {q_doc.get('stem') or ''}".strip()
+    blob_low = raw_blob.lower()
+
     existing_spec = q_doc.get('diagramSpec')
     if (
         isinstance(existing_spec, dict)
@@ -2342,13 +2372,39 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
         and isinstance(existing_spec.get('params'), dict)
         and existing_spec.get('params')
     ):
-        return existing_spec
+        # Bổ sung nhãn LaTeX tự động cho các diagramSpec có sẵn trong kho solver
+        enriched = dict(existing_spec)
+        p_copy = dict(enriched['params'])
+        kind_ex = str(enriched.get('kind') or '')
+        if kind_ex == 'cylinder_cone':
+            p_copy.setdefault('radiusTex', _to_inline_tex_math(str(p_copy.get('radiusLabel') or 'r')))
+            p_copy.setdefault('cylinderHeightTex', _to_inline_tex_math(str(p_copy.get('cylinderHeightLabel') or 'h')))
+            if p_copy.get('coneHeightLabel'):
+                p_copy.setdefault('coneHeightTex', _to_inline_tex_math(str(p_copy['coneHeightLabel'])))
+            if p_copy.get('constraintLabel'):
+                p_copy.setdefault('constraintTex', _to_inline_tex_math(str(p_copy['constraintLabel'])))
+        elif kind_ex == 'space_pyramid':
+            if 'perpTarget' not in p_copy:
+                p_copy['perpTarget'] = 'O' if ('chóp đều' in blob_low or 'so ⊥' in blob_low or 'so vuông góc' in blob_low) else 'A'
+            p_copy.setdefault('altitudeTex', _to_inline_tex_math(str(p_copy.get('altitudeLabel') or 'SA')))
+            p_copy.setdefault(
+                'baseEdgesTex',
+                [_to_inline_tex_math(str(e)) for e in (p_copy.get('baseEdges') or [])],
+            )
+        elif kind_ex == 'space_oxyz':
+            new_pts = []
+            for pt in (p_copy.get('points') or []):
+                pt_d = dict(pt)
+                lbl_raw = str(pt_d.get('label') or f"{pt_d.get('name', 'M')}({pt_d.get('x', 0)}; {pt_d.get('y', 0)}; {pt_d.get('z', 0)})")
+                lbl_tex = lbl_raw.replace(';', ';\\,')
+                pt_d.setdefault('tex', f'${lbl_tex}$')
+                new_pts.append(pt_d)
+            p_copy['points'] = new_pts
+        enriched['params'] = p_copy
+        return enriched
 
-    subj = str(q_doc.get('subject') or '').upper()
-    raw_blob = f"{q_doc.get('contextPassageVi') or ''} {q_doc.get('stem') or ''}".strip()
     if not raw_blob:
         return None
-    blob_low = raw_blob.lower()
 
     # 1. Khối tròn xoay: Hình trụ / Hình nón / Bồn chứa trụ - nón (ưu tiên kiểm tra trước để không bao giờ bị nhầm sang mặt phẳng Oxyz!)
     has_cyl = any(k in blob_low for k in ('hình trụ', 'khối trụ'))
@@ -2371,36 +2427,49 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
         )
         return {
             'kind': 'cylinder_cone',
-            'titleVi': f'{title_vi} ({c_lbl})' if c_lbl else title_vi,
+            'titleVi': f'{title_vi} ({_to_inline_tex_math(c_lbl)})' if c_lbl else title_vi,
             'params': {
                 'hasCylinder': has_cyl,
                 'hasCone': has_cone,
                 'radiusLabel': r_lbl,
+                'radiusTex': _to_inline_tex_math(r_lbl),
                 'cylinderHeightLabel': h_lbl,
+                'cylinderHeightTex': _to_inline_tex_math(h_lbl),
                 'coneHeightLabel': cone_h_lbl,
+                'coneHeightTex': _to_inline_tex_math(cone_h_lbl) if cone_h_lbl else '',
                 'constraintLabel': c_lbl,
+                'constraintTex': _to_inline_tex_math(c_lbl) if c_lbl else '',
             },
         }
 
-    # 2. Hình chóp / Tứ diện không gian (chỉ khi câu chữ nêu rõ đỉnh S.ABC / S.ABCD / ABCD)
+    # 2. Hình chóp / Tứ diện không gian (xác định đúng chân đường cao SA ⊥ đáy hay SO ⊥ đáy để hình không bao giờ lệch!)
     if any(k in blob_low for k in ('hình chóp', 'khối chóp', 'tứ diện')):
         pyr_m = re.search(r'\b([A-Z])\.([A-Z]{3,4})\b', raw_blob)
         apex = pyr_m.group(1) if pyr_m else 'S'
         base_str = pyr_m.group(2) if pyr_m else ('ABCD' if 'abcd' in blob_low else 'ABC')
+        perp_target = 'A'
+        if 'chóp đều' in blob_low or 'chóp tứ giác đều' in blob_low or re.search(rf'\b{apex}O\s*(?:⊥|vuông\s+góc)', raw_blob, flags=re.IGNORECASE):
+            perp_target = 'O'
+        elif re.search(rf'\b{apex}H\s*(?:⊥|vuông\s+góc)', raw_blob, flags=re.IGNORECASE):
+            perp_target = 'H'
         alt_m = re.search(r'\b(S[AHO]\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)
+        alt_lbl = alt_m.group(1) if alt_m else f'{apex}{perp_target}'
         edges = re.findall(r'\b((?:AB|BC|CD|AD|AC)\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)[:3]
         return {
             'kind': 'space_pyramid',
-            'titleVi': f'Hình không gian {apex}.{base_str}',
+            'titleVi': f'Hình không gian ${apex}.{base_str}$',
             'params': {
                 'apex': apex,
                 'baseVertices': list(base_str),
-                'altitudeLabel': alt_m.group(1) if alt_m else f'{apex}A',
+                'perpTarget': perp_target,
+                'altitudeLabel': alt_lbl,
+                'altitudeTex': _to_inline_tex_math(alt_lbl),
                 'baseEdges': edges,
+                'baseEdgesTex': [_to_inline_tex_math(e) for e in edges],
             },
         }
 
-    # 3. Hệ trục không gian Oxyz (BẮT BUỘC có chữ "Oxyz" trong câu hỏi VÀ trích xuất được tọa độ 3D thật từ đề)
+    # 3. Hệ trục không gian Oxyz (BẮT BUỘC có chữ "Oxyz" trong câu hỏi VÀ trích xuất được tọa độ 3D / mặt cầu thật từ đề)
     if 'oxyz' in blob_low:
         pts: list[dict[str, Any]] = []
         for pm in re.finditer(
@@ -2413,34 +2482,55 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
             px = float(pm.group(2).replace(',', '.'))
             py = float(pm.group(3).replace(',', '.'))
             pz = float(pm.group(4).replace(',', '.'))
+            raw_lbl = f'{p_name}({pm.group(2)}; {pm.group(3)}; {pm.group(4)})'
             pts.append(
                 {
                     'name': p_name,
                     'x': px,
                     'y': py,
                     'z': pz,
-                    'label': f'{p_name}({pm.group(2)}; {pm.group(3)}; {pm.group(4)})',
+                    'label': raw_lbl,
+                    'tex': f'${p_name}({pm.group(2)};\\,{pm.group(3)};\\,{pm.group(4)})$',
                 }
             )
             if len(pts) >= 3:
                 break
-        # Hoặc tâm mặt cầu (x - a)² + (y - b)² + (z - c)² = R²
-        if not pts and 'mặt cầu' in blob_low:
+
+        sphere_r: float | None = None
+        if 'mặt cầu' in blob_low:
             sph = re.search(
-                r'\(\s*x\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)²',
+                r'\(\s*x\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)²\s*=\s*(\d+)',
                 raw_blob,
             )
             if sph:
                 ix = -int(sph.group(1).replace(' ', ''))
                 iy = -int(sph.group(2).replace(' ', ''))
                 iz = -int(sph.group(3).replace(' ', ''))
-                pts.append({'name': 'I', 'x': ix, 'y': iy, 'z': iz, 'label': f'I({ix}; {iy}; {iz})'})
+                r_sq = int(sph.group(4))
+                r_root = round(r_sq ** 0.5, 2)
+                sphere_r = int(r_root) if float(r_root).is_integer() else r_root
+                if not any(p['name'] == 'I' for p in pts):
+                    pts.insert(
+                        0,
+                        {
+                            'name': 'I',
+                            'x': ix,
+                            'y': iy,
+                            'z': iz,
+                            'label': f'I({ix}; {iy}; {iz})',
+                            'tex': f'$I({ix};\\,{iy};\\,{iz})$',
+                        },
+                    )
         if pts:
-            pt_names = ', '.join(p['label'] for p in pts[:2])
+            pt_tex_names = ', '.join(p['tex'] for p in pts[:2])
+            oxyz_params: dict[str, Any] = {'points': pts}
+            if sphere_r is not None:
+                oxyz_params['sphereRadius'] = sphere_r
+                oxyz_params['sphereRadiusTex'] = f'$R = {sphere_r}$'
             return {
                 'kind': 'space_oxyz',
-                'titleVi': f'Hệ trục Oxyz · {pt_names}',
-                'params': {'points': pts},
+                'titleVi': f'Hệ trục $Oxyz$ · {pt_tex_names}',
+                'params': oxyz_params,
             }
 
     # 4. Bảng biến thiên hàm bậc ba có hàm số cụ thể trong đề
@@ -2453,34 +2543,121 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
             y2 = round((float(x2) ** 3) - b3 * (float(x2) ** 2) + c0, 1)
             return {
                 'kind': 'variation_table',
-                'titleVi': 'Bảng xét dấu và chiều biến thiên hàm số',
-                'params': {'x1': '0', 'x2': f'{x2:g}', 'y1': str(c0), 'y2': f'{y2:g}'},
+                'titleVi': 'Bảng biến thiên của hàm số theo đề bài',
+                'params': {
+                    'x1': '0',
+                    'x2': f'{x2:g}',
+                    'y1': str(c0),
+                    'y2': f'{y2:g}',
+                    'x1Tex': '$0$',
+                    'x2Tex': f'${x2:g}$',
+                    'y1Tex': f'${c0}$',
+                    'y2Tex': f'${y2:g}$',
+                },
             }
 
-    # 5. Dao động điều hòa Vật lí có phương trình biên độ thật
+    # 5. Đồ thị hàm số khớp đúng phương trình của đề (Hàm phân thức y = (ax + b)/(x + d) có 2 tiệm cận HOẶC Đa thức bậc 2/3)
+    if subj == 'TOAN' and any(k in blob_low for k in ('đồ thị', 'tiệm cận', 'parabol')):
+        compact_eq = raw_blob.replace(' ', '')
+        # 5a. Hàm phân thức y = (ax + b)/(cx ± d) hoặc y = \frac{ax + b}{cx ± d}
+        rat_m = re.search(
+            r'y=(?:\\frac\{([-+]?\d*)x([+-]\d+)\}\{([-+]?\d*)x([+-]\d+)\}|\(?([-+]?\d*)x([+-]\d+)\)?/\(([-+]?\d*)x([+-]\d+)\))',
+            compact_eq,
+        )
+        if rat_m:
+            a_raw = rat_m.group(1) if rat_m.group(1) is not None else rat_m.group(5)
+            b_raw = rat_m.group(2) if rat_m.group(2) is not None else rat_m.group(6)
+            c_raw = rat_m.group(3) if rat_m.group(3) is not None else rat_m.group(7)
+            d_raw = rat_m.group(4) if rat_m.group(4) is not None else rat_m.group(8)
+            a_v = -1.0 if a_raw == '-' else (1.0 if a_raw in ('', '+') else float(a_raw))
+            b_v = float(b_raw)
+            c_v = -1.0 if c_raw == '-' else (1.0 if c_raw in ('', '+') else float(c_raw))
+            d_v = float(d_raw)
+            if abs(c_v) > 1e-6 and abs(a_v * d_v - b_v * c_v) > 1e-6:
+                x_asym = round(-d_v / c_v, 2)
+                y_asym = round(a_v / c_v, 2)
+                num_tex = f"{'' if a_v == 1 else ('-' if a_v == -1 else f'{a_v:g}')}x {'+' if b_v >= 0 else '-'} {abs(b_v):g}"
+                den_tex = f"{'' if c_v == 1 else ('-' if c_v == -1 else f'{c_v:g}')}x {'+' if d_v >= 0 else '-'} {abs(d_v):g}"
+                return {
+                    'kind': 'function_graph',
+                    'titleVi': f'Đồ thị $y = \\frac{{{num_tex}}}{{{den_tex}}}$ & hai đường tiệm cận',
+                    'params': {
+                        'graphType': 'rational',
+                        'a': a_v,
+                        'b': b_v,
+                        'c': c_v,
+                        'd': d_v,
+                        'xAsym': x_asym,
+                        'yAsym': y_asym,
+                        'xAsymTex': f'$x = {x_asym:g}$',
+                        'yAsymTex': f'$y = {y_asym:g}$',
+                        'formulaTex': f'$y = \\frac{{{num_tex}}}{{{den_tex}}}$',
+                    },
+                }
+        # 5b. Hàm bậc hai Parabol y = ±x² + bx + c
+        quad_m = re.search(
+            r'y=([-+]?\d*)x²([+-]\d+x)?([+-]\d+)?',
+            compact_eq,
+        )
+        if quad_m and 'x³' not in compact_eq:
+            qa_raw = quad_m.group(1)
+            qa = -1.0 if qa_raw == '-' else (1.0 if qa_raw in ('', '+') else float(qa_raw))
+            qb_raw = (quad_m.group(2) or '').replace('x', '')
+            qb = float(qb_raw) if qb_raw not in ('', '+', '-') else (1.0 if qb_raw == '+' else (-1.0 if qb_raw == '-' else 0.0))
+            qc = float(quad_m.group(3)) if quad_m.group(3) else 0.0
+            xv = round(-qb / (2.0 * qa), 2)
+            yv = round(qa * xv * xv + qb * xv + qc, 2)
+            return {
+                'kind': 'function_graph',
+                'titleVi': f'Đồ thị Parabol đỉnh $I({xv:g};\\,{yv:g})$',
+                'params': {
+                    'graphType': 'polynomial',
+                    'coeffs': [0.0, qa, qb, qc],
+                    'vertexX': xv,
+                    'vertexY': yv,
+                    'vertexTex': f'$I({xv:g};\\,{yv:g})$',
+                },
+            }
+
+    # 6. Dao động điều hòa Vật lí có phương trình biên độ thật
     if subj == 'VAT_LY' and ('dao động điều hòa' in blob_low or 'sóng hình sin' in blob_low):
         hm = re.search(r'x\s*=\s*(\d+(?:[.,]\d+)?)\s*cos\s*\(\s*([^)]+)\)', raw_blob, flags=re.IGNORECASE)
         if hm:
             amp = hm.group(1)
+            arg_tex = hm.group(2).strip().replace('π', '\\pi ')
             return {
                 'kind': 'harmonic_wave',
-                'titleVi': f'Li độ dao động điều hòa (A = {amp} cm)',
+                'titleVi': f'Đồ thị li độ $x = {amp}\\cos({arg_tex})\\text{{ (cm)}}$',
                 'params': {
+                    'amplitudeNum': float(amp.replace(',', '.')),
                     'amplitudeLabel': f'+{amp} cm',
                     'negAmplitudeLabel': f'-{amp} cm',
+                    'posAmpTex': f'$+{amp}\\text{{ cm}}$',
+                    'negAmpTex': f'$-{amp}\\text{{ cm}}$',
                     'omegaLabel': hm.group(2).strip(),
+                    'formulaTex': f'$x = {amp}\\cos({arg_tex})$',
                 },
             }
 
-    # 6. Biểu đồ cột / Mẫu số liệu ghép nhóm có >= 3 cặp số liệu thật trích từ đề
+    # 7. Biểu đồ cột / Mẫu số liệu ghép nhóm có >= 3 cặp số liệu thật trích từ đề
     if any(k in blob_low for k in ('ghép nhóm', 'biểu đồ', 'bảng số liệu')):
         bars: list[dict[str, Any]] = []
         for bm in re.finditer(r'(\[\s*\d+\s*;\s*\d+\s*\))\s*:\s*(\d+(?:[.,]\d+)?)', raw_blob):
-            bars.append({'label': bm.group(1).replace(' ', ''), 'value': float(bm.group(2).replace(',', '.'))})
+            clean_lbl = bm.group(1).replace(' ', '')
+            clean_lbl_tex = clean_lbl.replace(';', ';\\,')
+            bars.append({
+                'label': clean_lbl,
+                'labelTex': f'${clean_lbl_tex}$',
+                'value': float(bm.group(2).replace(',', '.')),
+            })
         if len(bars) < 3:
             bars = []
             for ym in re.finditer(r'\b(20\d{2})\s*[:\-–]\s*(\d+(?:[.,]\d+)?)', raw_blob):
-                bars.append({'label': ym.group(1), 'value': float(ym.group(2).replace(',', '.'))})
+                bars.append({
+                    'label': ym.group(1),
+                    'labelTex': f'${ym.group(1)}$',
+                    'value': float(ym.group(2).replace(',', '.')),
+                })
         if len(bars) >= 3:
             return {
                 'kind': 'bar_chart',
