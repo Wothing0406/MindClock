@@ -19,5 +19,5 @@
 - **Rủi ro & Lưu ý vận hành:**
   - Trên VPS hiện tại chưa điền `SMTP_PASSWORD` hoặc `RESEND_API_KEY` trong `/home/quang/MindClock/deploy/selfhost/.env`; hệ thống tự động cấp mã 6 số tức thì ngay trong phiên đăng ký/xác thực của chủ tài khoản để không chặn người dùng, và sẽ tự gửi thư thật ngay khi quản trị viên điền khóa SMTP Gmail App Password hoặc Resend API Key.
   - Người dùng iPhone từng ghim bản cũ cần xóa biểu tượng cũ trên Màn hình chính và bấm **Chia sẻ → Thêm vào MH chính** lại một lần để iOS cập nhật `apple-touch-icon.png` mới (iOS cache cứng biểu tượng lúc ghim).
-- **Git Branch & Commit:** Nhánh `main` (ghi nhận SHA commit sau khi push lên `origin/main`).
+- **Git Branch & Commit:** Nhánh `main`, commit `bb50169` (`bb50169f2ac562810367c0da23288d930ff16b11`, đã push lên `origin/main`).
 - **Điểm tiếp tục chính xác:** Kiểm thử thực tế trên thiết bị iPhone vật lý (ghim Màn hình chính kiểm tra logo PNG, bấm `Xoay ngang` trong Quán Cafe 2D kiểm tra Joystick 360°) và điền `RESEND_API_KEY` hoặc `SMTP_USER`/`SMTP_PASSWORD` trên VPS khi cần gửi thư qua hộp thư ngoài.
