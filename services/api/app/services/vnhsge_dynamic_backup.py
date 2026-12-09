@@ -85,6 +85,23 @@ def _shuffle_mcq_options(
     return new_opts, new_diags, new_correct
 
 
+def _pick_unused_archetype(
+    rng: random.Random,
+    pool: list[str],
+    *,
+    slot_index: int = 0,
+    used_archetypes: set[str] | None = None,
+) -> str:
+    used = used_archetypes if used_archetypes is not None else set()
+    available = [a for a in pool if a not in used]
+    candidates = available if available else pool
+    idx = (slot_index + rng.randint(0, len(candidates) - 1)) % len(candidates)
+    chosen = candidates[idx]
+    if used_archetypes is not None:
+        used_archetypes.add(chosen)
+    return chosen
+
+
 def build_diverse_vnhsge_backup_question(
     *,
     subject: str,
@@ -96,6 +113,8 @@ def build_diverse_vnhsge_backup_question(
     player_level: int = 1,
     boss_level: int = 1,
     seed_nonce: int | None = None,
+    slot_index: int = 0,
+    used_archetypes: set[str] | None = None,
 ) -> dict[str, Any]:
     """Sinh câu hỏi động đa chương & đúng trình độ từ khung khuôn mẫu `VNHSGE` (`17.054` mẫu)."""
     rng = random.Random(seed_nonce) if seed_nonce is not None else random.Random()
@@ -107,19 +126,574 @@ def build_diverse_vnhsge_backup_question(
     # ==================== 1. TOÁN ĐA CHƯƠNG (KHỐI 10 / 11 / 12) ====================
     if subject == 'TOAN':
         if q_format == 'MULTIPLE_CHOICE':
-            # Xoay đều 6 dạng bài Toán hoàn toàn khác nhau thay vì khóa cứng ở Vectơ Oxyz!
             if grade_num == '10':
-                archetype = rng.choice(['parabol_10', 'to_hop_10'])
+                pool_mcq = ['parabol_10', 'to_hop_10', 'vecto_mp_10', 'thong_ke_ghep_nhom_12', 'xac_suat_co_dien_12']
             elif grade_num == '11':
-                archetype = rng.choice(['logarit_11', 'cap_so_11'])
+                pool_mcq = ['logarit_11', 'cap_so_11', 'chop_the_tich_12', 'xac_suat_bayes_12', 'dao_ham_tiep_tuyen_12']
             else:
-                archetype = rng.choice([
+                pool_mcq = [
                     'nguyen_ham_12',
+                    'tich_phan_xac_dinh_12',
                     'khao_sat_ham_so_12',
+                    'tiem_can_phan_thuc_12',
+                    'gtln_doan_12',
+                    'dao_ham_tiep_tuyen_12',
+                    'bon_tru_toi_uu_12',
+                    'chop_the_tich_12',
                     'xac_suat_bayes_12',
+                    'xac_suat_hau_nghiem_12',
                     'thong_ke_ghep_nhom_12',
+                    'thong_ke_do_lech_chuan_12',
                     'mat_phang_oxyz_12',
-                ])
+                    'mat_cau_oxyz_12',
+                    'khoang_cach_mp_oxyz_12',
+                    'logarit_11',
+                    'cap_so_cong_12',
+                ]
+            archetype = _pick_unused_archetype(
+                rng, pool_mcq, slot_index=slot_index, used_archetypes=used_archetypes
+            )
+
+            if archetype == 'tich_phan_xac_dinh_12':
+                k3 = rng.choice([3, 6, 9])
+                k1 = rng.choice([2, 4, 6])
+                up_b = rng.choice([1, 2, 3])
+                ans = (k3 // 3) * (up_b**3) + (k1 // 2) * (up_b**2)
+                w1 = k3 * (up_b**2) + k1 * up_b
+                w2 = (k3 // 3) * (up_b**3) - (k1 // 2) * (up_b**2)
+                w3 = ans + up_b * 3
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [str(ans), str(w1), str(w2), str(w3)],
+                    [
+                        f'Chính xác: ∫₀^{up_b} ({k3}x² + {k1}x)dx = [{k3 // 3}x³ + {k1 // 2}x²]₀^{up_b} = {ans}.',
+                        'Lỗi thay trực tiếp cận trên vào hàm dưới dấu tích phân mà chưa lấy nguyên hàm.',
+                        'Lỗi đổi nhầm dấu cộng thành dấu trừ khi lấy nguyên hàm.',
+                        'Lỗi cộng dư hằng số khi thay cận dưới x = 0.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'nguyen_ham_tich_phan',
+                    'topicTitleVi': 'Tích phân xác định & Công thức Newton – Leibniz',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': f'Giá trị của tích phân I = ∫₀^{up_b} ({k3}x² + {k1}x)dx bằng:',
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Tìm một nguyên hàm F(x) của hàm dưới dấu tích phân rồi tính F(b) - F(a).',
+                        'stepByStepVi': [
+                            f'Bước 1: Tìm nguyên hàm F(x) = {k3 // 3}x³ + {k1 // 2}x².',
+                            f'Bước 2: Áp dụng công thức Newton – Leibniz: I = F({up_b}) - F(0) = {k3 // 3}·{up_b}³ + {k1 // 2}·{up_b}² = {ans}.',
+                        ],
+                        'commonMistakeVi': 'Thế cận trực tiếp vào f(x) thay vì nguyên hàm F(x).',
+                        'howToFixVi': 'Viết rõ biểu thức nguyên hàm trong ngoặc vuông kèm hai cận trước khi thay số.',
+                        'keyFormulaVi': '∫_a^b f(x)dx = F(b) - F(a).',
+                    },
+                }
+
+            if archetype == 'tiem_can_phan_thuc_12':
+                a_num = rng.choice([2, 3, 4, 5])
+                b_num = rng.choice([1, 3, 5, 7])
+                c_den = rng.choice([1, 2, 4])
+                # y = (a_num*x + b_num) / (x - c_den), a_num*c_den + b_num != 0 => TCĐ x = c_den, TCN y = a_num
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [
+                        f'x = {c_den} và y = {a_num}',
+                        f'x = {-c_den} và y = {a_num}',
+                        f'x = {a_num} và y = {c_den}',
+                        f'x = {c_den} và y = {-b_num / c_den:g}',
+                    ],
+                    [
+                        f'Chính xác: Mẫu x - {c_den} = 0 cho tiệm cận đứng x = {c_den}; lim(x→±∞) y = {a_num} cho tiệm cận ngang y = {a_num}.',
+                        'Lỗi quên đổi dấu nghiệm của mẫu số x - c = 0.',
+                        'Lỗi hoán đổi phương trình tiệm cận đứng (x = ...) với tiệm cận ngang (y = ...).',
+                        'Lỗi lấy tỉ số hệ số tự do thay vì tỉ số hệ số bậc cao nhất khi x → ±∞.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'khao_sat_ham_so',
+                    'topicTitleVi': 'Đường tiệm cận của đồ thị hàm phân thức',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Đồ thị hàm số y = ({a_num}x + {b_num}) / (x - {c_den}) '
+                        'có tiệm cận đứng và tiệm cận ngang lần lượt là:'
+                    ),
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Tiệm cận đứng là nghiệm mẫu không trùng nghiệm tử; tiệm cận ngang là giới hạn y khi x → ±∞.',
+                        'stepByStepVi': [
+                            f'Bước 1: Cho mẫu x - {c_den} = 0 ⇔ x = {c_den} (tử số bằng {a_num * c_den + b_num} ≠ 0) ⇒ TCĐ: x = {c_den}.',
+                            f'Bước 2: Tính lim_(x→±∞) ({a_num}x + {b_num})/(x - {c_den}) = {a_num} ⇒ TCN: y = {a_num}.',
+                        ],
+                        'commonMistakeVi': 'Nhầm lẫn giữa phương trình đường thẳng đứng x = x₀ và đường nằm ngang y = y₀.',
+                        'howToFixVi': 'Nhớ: Đứng cắt trục hoành (x = hằng số), Ngang cắt trục tung (y = hằng số).',
+                        'keyFormulaVi': 'y = (ax + b)/(cx + d) ⇒ TCĐ: x = -d/c, TCN: y = a/c (ad - bc ≠ 0).',
+                    },
+                }
+
+            if archetype == 'gtln_doan_12':
+                x_peak = rng.randint(2, 6)
+                c0 = rng.randint(5, 20)
+                hi_end = x_peak + rng.randint(2, 4)
+                # f(x) = -x^2 + 2*x_peak*x + c0 on [0; hi_end] => max at x = x_peak is x_peak^2 + c0
+                y_max = x_peak * x_peak + c0
+                y_0 = c0
+                y_hi = -(hi_end**2) + 2 * x_peak * hi_end + c0
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [str(y_max), str(x_peak), str(y_0), str(y_hi)],
+                    [
+                        f'Chính xác: f\'(x) = -2x + {2 * x_peak} = 0 ⇔ x = {x_peak} ∈ [0; {hi_end}]; max f(x) = f({x_peak}) = {y_max}.',
+                        f'Lỗi trả lời hoành độ đạt cực đại x = {x_peak} thay vì giá trị lớn nhất f({x_peak}) = {y_max}.',
+                        'Lỗi chỉ so sánh giá trị tại đầu mút x = 0 mà bỏ sót điểm dừng bên trong đoạn.',
+                        f'Lỗi lấy giá trị tại đầu mút phải x = {hi_end} thay vì đỉnh cực đại.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'khao_sat_ham_so',
+                    'topicTitleVi': 'Giá trị lớn nhất và giá trị nhỏ nhất của hàm số trên đoạn',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Giá trị lớn nhất của hàm số f(x) = -x² + {2 * x_peak}x + {c0} '
+                        f'trên đoạn [0; {hi_end}] bằng:'
+                    ),
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Tìm nghiệm f\'(x) = 0 thuộc đoạn [a; b], sau đó so sánh f tại điểm dừng với f(a), f(b).',
+                        'stepByStepVi': [
+                            f'Bước 1: Tính đạo hàm f\'(x) = -2x + {2 * x_peak} = 0 ⇔ x = {x_peak} ∈ [0; {hi_end}].',
+                            f'Bước 2: Tính f(0) = {y_0}, f({x_peak}) = {y_max}, f({hi_end}) = {y_hi}.',
+                            f'Bước 3: So sánh 3 giá trị suy ra max f(x) trên [0; {hi_end}] bằng {y_max}.',
+                        ],
+                        'commonMistakeVi': 'Nhầm điểm x đạt GTLN với giá trị GTLN của hàm số.',
+                        'howToFixVi': 'Luôn lập bảng 3 giá trị f(a), f(x₀), f(b) rồi khoanh số lớn nhất ở dòng f(x).',
+                        'keyFormulaVi': 'max_[a;b] f(x) = max{f(a), f(b), f(x_i)} với f\'(x_i) = 0.',
+                    },
+                }
+
+            if archetype == 'dao_ham_tiep_tuyen_12':
+                x0 = rng.choice([1, 2, 3])
+                k_lin = rng.choice([1, 2, 4, 5])
+                c_free = rng.randint(1, 6)
+                # y = x^3 - k_lin*x + c_free => y'(x0) = 3*x0^2 - k_lin
+                slope = 3 * (x0**2) - k_lin
+                y0 = (x0**3) - k_lin * x0 + c_free
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [str(slope), str(y0), str(3 * (x0**2) + k_lin), str(x0**2 - k_lin)],
+                    [
+                        f'Chính xác: y\'(x) = 3x² - {k_lin} ⇒ hệ số góc tiếp tuyến tại x₀ = {x0} là k = y\'({x0}) = {slope}.',
+                        f'Lỗi thay x₀ = {x0} vào hàm y ban đầu (ra tung độ y₀ = {y0}) thay vì thay vào đạo hàm y\'.',
+                        'Lỗi đổi nhầm dấu của hệ số bậc nhất khi lấy đạo hàm.',
+                        'Lỗi quên nhân hệ số 3 khi đạo hàm x³.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'khao_sat_ham_so',
+                    'topicTitleVi': 'Hệ số góc tiếp tuyến của đồ thị hàm số',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Hệ số góc của tiếp tuyến với đồ thị hàm số y = x³ - {k_lin}x + {c_free} '
+                        f'tại điểm có hoành độ x₀ = {x0} bằng:'
+                    ),
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Hệ số góc tiếp tuyến tại x₀ bằng giá trị đạo hàm f\'(x₀).',
+                        'stepByStepVi': [
+                            f'Bước 1: Tính đạo hàm y\' = 3x² - {k_lin}.',
+                            f'Bước 2: Thay x₀ = {x0} vào đạo hàm: k = y\'({x0}) = 3·{x0}² - {k_lin} = {slope}.',
+                        ],
+                        'commonMistakeVi': 'Thay x₀ vào y thay vì y\'.',
+                        'howToFixVi': 'Hệ số góc luôn gắn với đạo hàm bậc nhất tại tiếp điểm: k = f\'(x₀).',
+                        'keyFormulaVi': 'k = f\'(x₀).',
+                    },
+                }
+
+            if archetype == 'bon_tru_toi_uu_12':
+                # Bồn chứa hình trụ có đáy dưới + nắp hình nón cao h_cone = (4/3)r? Chọn mô hình giải ra nghiệm nguyên đẹp 100%:
+                # Hình trụ bán kính r, chiều cao h, không nắp trên có tổng diện tích vỏ S = 3*a^2*pi (đáy pi*r^2 + xung quanh 2*pi*r*h = 3*a^2*pi)
+                # => h = (3a^2 - r^2)/(2r) => V(r) = pi*r^2*h = (pi/2)*(3a^2*r - r^3) => V'(r) = (3*pi/2)*(a^2 - r^2) = 0 <=> r = a (m), h = a (m)!
+                a_r = rng.choice([2, 3, 4, 5, 6])
+                s_coef = 3 * (a_r**2)
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [f'{a_r} m', f'{2 * a_r} m', f'{a_r / 2:g} m', f'{a_r + 1} m'],
+                    [
+                        f'Chính xác: Từ πr² + 2πrh = {s_coef}π ⇒ h = ({s_coef} - r²)/(2r); V(r) = (π/2)({s_coef}r - r³) đạt cực đại khi V\'(r) = 0 ⇔ 3r² = {s_coef} ⇔ r = {a_r} m.',
+                        'Lỗi nhầm đường kính đáy d = 2r với bán kính đáy r.',
+                        'Lỗi tính diện tích đáy nhân đôi như hình trụ kín hai đáy làm lệch tỉ lệ tối ưu.',
+                        'Lỗi giải nhầm phương trình đạo hàm bậc hai V\'(r) = 0.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'ung_dung_dao_ham_toi_uu',
+                    'topicTitleVi': 'Ứng dụng đạo hàm tối ưu kích thước bồn chứa thực tế',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': (
+                        f'Một xưởng cơ khí chế tạo bể chứa nước dạng hình trụ tròn xoay không nắp có bán kính đáy r (mét) '
+                        f'và chiều cao h (mét). Tổng diện tích vật liệu inox dùng làm mặt đáy dưới và thành xung quanh được cố định bằng {s_coef}π m².'
+                    ),
+                    'stem': 'Để bể chứa đạt thể tích nước lớn nhất, bán kính đáy r phải bằng bao nhiêu mét?',
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'diagramSpec': {
+                        'kind': 'cylinder_cone',
+                        'titleVi': f'Bể trụ tròn xoay (r, h · S = {s_coef}π m²)',
+                        'params': {
+                            'hasCylinder': True,
+                            'hasCone': False,
+                            'radiusLabel': 'r',
+                            'cylinderHeightLabel': 'h',
+                            'constraintLabel': f'S = {s_coef}π m²',
+                        },
+                    },
+                    'solution': {
+                        'coreMethodVi': 'Rút chiều cao h theo bán kính r từ ràng buộc diện tích bề mặt, sau đó khảo sát đạo hàm hàm thể tích V(r).',
+                        'stepByStepVi': [
+                            f'Bước 1: Tổng diện tích S = πr² + 2πrh = {s_coef}π ⇒ 2rh = {s_coef} - r² ⇒ h = ({s_coef} - r²)/(2r) (với 0 < r < √{s_coef}).',
+                            f'Bước 2: Thể tích bể V(r) = πr²h = (π/2)({s_coef}r - r³).',
+                            f'Bước 3: Đạo hàm V\'(r) = (π/2)({s_coef} - 3r²) = 0 ⇔ r² = {a_r**2} ⇔ r = {a_r} m (V đổi dấu từ + sang - nên đạt GTLN).',
+                        ],
+                        'commonMistakeVi': 'Nhầm diện tích bể không nắp (πr² + 2πrh) thành hình trụ kín hai đáy (2πr² + 2πrh).',
+                        'howToFixVi': 'Đọc kỹ chi tiết có nắp hay không nắp trước khi lập phương trình ràng buộc diện tích.',
+                        'keyFormulaVi': 'S_không_nắp = πr² + 2πrh; V = πr²h.',
+                    },
+                }
+
+            if archetype == 'chop_the_tich_12':
+                ab = rng.choice([3, 4, 6])
+                bc = rng.choice([4, 6, 8])
+                sa = rng.choice([3, 6, 9])
+                # S_ABC = (1/2)*ab*bc, V = (1/3)*sa*S_ABC = (ab*bc*sa)//6
+                v_chop = (ab * bc * sa) // 6
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [str(v_chop), str(v_chop * 3), str(v_chop * 2), str((ab + bc) * sa)],
+                    [
+                        f'Chính xác: S_ΔABC = (1/2)·{ab}·{bc} = {(ab * bc) // 2}; V = (1/3)·SA·S_ΔABC = (1/3)·{sa}·{(ab * bc) // 2} = {v_chop}.',
+                        'Lỗi quên hệ số 1/3 trong công thức thể tích khối chóp!',
+                        'Lỗi quên hệ số 1/2 khi tính diện tích tam giác vuông ABC tại B.',
+                        'Lỗi lấy tổng hai cạnh góc vuông thay vì tích khi tính diện tích đáy.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'khoi_da_dien',
+                    'topicTitleVi': 'Thể tích khối chóp có cạnh bên vuông góc mặt đáy',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Cho hình chóp S.ABC có cạnh bên SA vuông góc với mặt phẳng đáy (ABC), SA = {sa}. '
+                        f'Tam giác ABC vuông tại B có AB = {ab}, BC = {bc}. Thể tích khối chóp S.ABC bằng:'
+                    ),
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'diagramSpec': {
+                        'kind': 'space_pyramid',
+                        'titleVi': f'Hình chóp S.ABC (SA ⊥ đáy, SA = {sa})',
+                        'params': {
+                            'apex': 'S',
+                            'baseVertices': ['A', 'B', 'C'],
+                            'altitudeLabel': f'SA = {sa}',
+                            'baseEdges': [f'AB = {ab}', f'BC = {bc}'],
+                        },
+                    },
+                    'solution': {
+                        'coreMethodVi': 'Tính diện tích đáy tam giác vuông S_ABC = (1/2)AB·BC rồi nhân (1/3) chiều cao SA.',
+                        'stepByStepVi': [
+                            f'Bước 1: Tam giác ABC vuông tại B ⇒ S_ABC = (1/2) · {ab} · {bc} = {(ab * bc) // 2}.',
+                            f'Bước 2: Do SA ⊥ (ABC) nên chiều cao khối chóp là h = SA = {sa}.',
+                            f'Bước 3: Thể tích V = (1/3) · S_ABC · SA = (1/3) · {(ab * bc) // 2} · {sa} = {v_chop}.',
+                        ],
+                        'commonMistakeVi': 'Quên nhân hệ số 1/3 của khối chóp (nhầm sang khối lăng trụ).',
+                        'howToFixVi': 'Ghi nhớ: Chóp có đỉnh nhọn ⇒ luôn có hệ số 1/3.',
+                        'keyFormulaVi': 'V_chóp = (1/3) · S_đáy · h.',
+                    },
+                }
+
+            if archetype == 'xac_suat_hau_nghiem_12':
+                # Công thức Bayes hậu nghiệm có phân số tối giản đẹp
+                p_a1 = rng.choice([60, 75, 80])
+                p_a2 = 100 - p_a1
+                d1 = rng.choice([2, 4])
+                d2 = rng.choice([5, 8])
+                num1 = p_a1 * d1
+                denom = num1 + p_a2 * d2
+                val_bayes = num1 / denom
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [
+                        f'{val_bayes:.2f}',
+                        f'{(p_a2 * d2) / denom:.2f}',
+                        f'{denom / 10000.0:.4f}',
+                        f'{d1 / (d1 + d2):.2f}',
+                    ],
+                    [
+                        f'Chính xác: Theo định lý Bayes P(A₁|B) = ({p_a1}%·{d1}%) / ({p_a1}%·{d1}% + {p_a2}%·{d2}%) ≈ {val_bayes:.2f}.',
+                        'Lỗi tính nhầm xác suất hậu nghiệm của kho II thay vì kho I.',
+                        'Lỗi dừng lại ở công thức xác suất toàn phần P(B) mà quên chia để tìm xác suất có điều kiện P(A₁|B).',
+                        'Lỗi bỏ qua tỷ trọng số lượng hàng của từng kho.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'xac_suat_co_dieu_kien',
+                    'topicTitleVi': 'Định lý Bayes & Xác suất hậu nghiệm',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Một trung tâm phân phối nhập {p_a1}% lô hàng từ kho I (tỷ lệ trầy vỏ {d1}%) và {p_a2}% từ kho II (tỷ lệ trầy vỏ {d2}%). '
+                        'Kiểm tra ngẫu nhiên 1 kiện hàng thấy bị trầy vỏ; xác suất kiện hàng đó xuất phát từ kho I (làm tròn 2 chữ số thập phân) là:'
+                    ),
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Tính P(B) bằng xác suất toàn phần rồi áp dụng công thức Bayes P(A₁|B) = P(A₁)P(B|A₁) / P(B).',
+                        'stepByStepVi': [
+                            f'Bước 1: Xác suất kiện hàng bị trầy vỏ P(B) = {p_a1 / 100:.2f}·{d1 / 100:.2f} + {p_a2 / 100:.2f}·{d2 / 100:.2f} = {denom / 10000:.4f}.',
+                            f'Bước 2: Áp dụng Bayes: P(A₁|B) = ({p_a1 / 100:.2f}·{d1 / 100:.2f}) / {denom / 10000:.4f} ≈ {val_bayes:.2f}.',
+                        ],
+                        'commonMistakeVi': 'Bỏ quên tỷ lệ nhập hàng ban đầu P(A₁), P(A₂).',
+                        'howToFixVi': 'Tử số là nhánh cần hỏi, mẫu số là tổng tất cả các nhánh dẫn tới biến cố đã xảy ra.',
+                        'keyFormulaVi': 'P(A₁|B) = [P(A₁)·P(B|A₁)] / [P(A₁)·P(B|A₁) + P(A₂)·P(B|A₂)].',
+                    },
+                }
+
+            if archetype == 'thong_ke_do_lech_chuan_12':
+                sd = rng.choice([3, 4, 5, 6, 7, 8])
+                var_s2 = sd * sd
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [str(sd), str(var_s2), f'{sd / 2:g}', str(sd * 2)],
+                    [
+                        f'Chính xác: Độ lệch chuẩn s = √(s²) = √{var_s2} = {sd}.',
+                        'Lỗi giữ nguyên phương sai s² mà quên khai căn bậc hai!',
+                        'Lỗi chia đôi thay vì lấy căn bậc hai của phương sai.',
+                        'Lỗi nhân đôi căn bậc hai của phương sai.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'mau_so_lieu_ghep_nhom',
+                    'topicTitleVi': 'Phương sai và Độ lệch chuẩn của mẫu số liệu ghép nhóm',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Một mẫu số liệu ghép nhóm đo cự ly bay thử nghiệm (mét) có phương sai mẫu là s² = {var_s2}. '
+                        'Độ lệch chuẩn s của mẫu số liệu ghép nhóm trên bằng:'
+                    ),
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Độ lệch chuẩn bằng căn bậc hai số học của phương sai mẫu.',
+                        'stepByStepVi': [
+                            f'Bước 1: Xác định phương sai đã cho s² = {var_s2}.',
+                            f'Bước 2: Độ lệch chuẩn s = √{var_s2} = {sd} (mét).',
+                        ],
+                        'commonMistakeVi': 'Nhầm phương sai s² với độ lệch chuẩn s.',
+                        'howToFixVi': 'Độ lệch chuẩn có cùng đơn vị gốc (mét) nên phải lấy căn bậc hai của phương sai (mét²).',
+                        'keyFormulaVi': 's = √(s²).',
+                    },
+                }
+
+            if archetype == 'mat_cau_oxyz_12':
+                ix, iy, iz = rng.randint(1, 5), rng.randint(-4, -1), rng.randint(2, 6)
+                r_rad = rng.choice([3, 4, 5, 6, 7])
+                r_sq = r_rad * r_rad
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [
+                        f'I({ix}; {iy}; {iz}), R = {r_rad}',
+                        f'I({-ix}; {-iy}; {-iz}), R = {r_rad}',
+                        f'I({ix}; {iy}; {iz}), R = {r_sq}',
+                        f'I({-ix}; {-iy}; {-iz}), R = {r_sq}',
+                    ],
+                    [
+                        f'Chính xác: Đối chiếu (x - a)² + (y - b)² + (z - c)² = R² ⇒ tâm I({ix}; {iy}; {iz}) và R = √{r_sq} = {r_rad}.',
+                        'Lỗi không đổi dấu tọa độ tâm trong các bình phương (x - a)².',
+                        f'Lỗi quên lấy căn bậc hai vế phải R² = {r_sq}!',
+                        'Lỗi kép: vừa sai dấu tọa độ tâm vừa quên lấy căn bán kính.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'vecto_khong_gian_oxyz',
+                    'topicTitleVi': 'Phương trình Mặt cầu trong không gian Oxyz',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Trong không gian Oxyz, mặt cầu (S): (x - {ix})² + (y + {abs(iy)})² + (z - {iz})² = {r_sq} '
+                        'có tọa độ tâm I và bán kính R là:'
+                    ),
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'diagramSpec': {
+                        'kind': 'space_oxyz',
+                        'titleVi': f'Tâm mặt cầu I({ix}; {iy}; {iz}) trong Oxyz',
+                        'params': {
+                            'points': [{'name': 'I', 'x': ix, 'y': iy, 'z': iz, 'label': f'I({ix}; {iy}; {iz})'}],
+                        },
+                    },
+                    'solution': {
+                        'coreMethodVi': 'Đưa về dạng chuẩn (x - a)² + (y - b)² + (z - c)² = R² để đọc I(a; b; c) và R = √(R²).',
+                        'stepByStepVi': [
+                            f'Bước 1: Viết lại (y + {abs(iy)})² = (y - ({iy}))² ⇒ tâm I({ix}; {iy}; {iz}).',
+                            f'Bước 2: Bán kính R = √{r_sq} = {r_rad}.',
+                        ],
+                        'commonMistakeVi': 'Quên khai căn R² hoặc quên đổi dấu khi gặp (y + b)².',
+                        'howToFixVi': 'Cho từng biểu thức trong ngoặc bằng 0 để tìm đúng hoành, tung, cao độ tâm I.',
+                        'keyFormulaVi': '(x - a)² + (y - b)² + (z - c)² = R² ⇒ I(a; b; c), R > 0.',
+                    },
+                }
+
+            if archetype == 'khoang_cach_mp_oxyz_12':
+                # Dùng bộ pháp tuyến độ dài 3: (2, -1, 2) hoặc (1, 2, -2)
+                nx, ny, nz = rng.choice([(2, -1, 2), (1, 2, -2), (2, 2, -1)])
+                px, py, pz = rng.randint(1, 4), rng.randint(1, 4), rng.randint(1, 5)
+                dist_k = rng.choice([2, 3, 4, 5])
+                # Chọn D sao cho |nx*px + ny*py + nz*pz + D| = 3 * dist_k
+                dot_val = nx * px + ny * py + nz * pz
+                d_const = 3 * dist_k - dot_val
+                ny_s = f'+ {ny}y' if ny > 0 else f'- {abs(ny)}y'
+                nz_s = f'+ {nz}z' if nz > 0 else f'- {abs(nz)}z'
+                d_s = f'+ {d_const}' if d_const > 0 else (f'- {abs(d_const)}' if d_const < 0 else '')
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [str(dist_k), str(3 * dist_k), f'{dist_k / 3:.2f}', str(dist_k + 2)],
+                    [
+                        f'Chính xác: d(M,(P)) = |{nx}·{px} + ({ny})·{py} + ({nz})·{pz} + ({d_const})| / √({nx}² + ({ny})² + ({nz})²) = {3 * dist_k}/3 = {dist_k}.',
+                        'Lỗi quên chia cho độ dài vectơ pháp tuyến √(A² + B² + C²) = 3!',
+                        'Lỗi chia cho A² + B² + C² = 9 thay vì căn bậc hai bằng 3.',
+                        'Lỗi tính nhầm dấu hằng số tự do trên tử số.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'vecto_khong_gian_oxyz',
+                    'topicTitleVi': 'Khoảng cách từ một điểm đến mặt phẳng trong Oxyz',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Trong không gian Oxyz, khoảng cách từ điểm M({px}; {py}; {pz}) '
+                        f'đến mặt phẳng (P): {nx}x {ny_s} {nz_s} {d_s} = 0 bằng:'.replace('  ', ' ')
+                    ),
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'diagramSpec': {
+                        'kind': 'space_oxyz',
+                        'titleVi': f'Điểm M({px}; {py}; {pz}) trong hệ trục Oxyz',
+                        'params': {
+                            'points': [{'name': 'M', 'x': px, 'y': py, 'z': pz, 'label': f'M({px}; {py}; {pz})'}],
+                        },
+                    },
+                    'solution': {
+                        'coreMethodVi': 'Thay tọa độ điểm M vào trị tuyệt đối vế trái phương trình mặt phẳng rồi chia độ dài VTPT.',
+                        'stepByStepVi': [
+                            f'Bước 1: Tử số |{nx}·{px} + ({ny})·{py} + ({nz})·{pz} + ({d_const})| = {3 * dist_k}.',
+                            f'Bước 2: Mẫu số √({nx}² + ({ny})² + ({nz})²) = √9 = 3.',
+                            f'Bước 3: Khoảng cách d(M, (P)) = {3 * dist_k} / 3 = {dist_k}.',
+                        ],
+                        'commonMistakeVi': 'Quên căn bậc hai ở mẫu số hoặc bỏ dấu giá trị tuyệt đối ở tử số.',
+                        'howToFixVi': 'Tính riêng độ dài vectơ pháp tuyến |n| = √(A² + B² + C²) trước khi lập tỉ số.',
+                        'keyFormulaVi': 'd(M, (P)) = |Ax₀ + By₀ + Cz₀ + D| / √(A² + B² + C²).',
+                    },
+                }
+
+            if archetype == 'cap_so_cong_12':
+                u1 = rng.randint(3, 12)
+                d_step = rng.randint(2, 6)
+                n_term = rng.randint(8, 15)
+                un = u1 + (n_term - 1) * d_step
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [str(un), str(u1 + n_term * d_step), str(u1 * (d_step ** (n_term - 1))), str(un - d_step)],
+                    [
+                        f'Chính xác: u_{n_term} = u₁ + ({n_term} - 1)d = {u1} + {n_term - 1}·{d_step} = {un}.',
+                        f'Lỗi nhân n·d thay vì (n - 1)·d (thừa 1 công sai d = {d_step})!',
+                        'Lỗi áp dụng nhầm công thức cấp số nhân cho cấp số cộng.',
+                        'Lỗi trừ bớt thêm 1 khoảng công sai (dùng n - 2 thay vì n - 1).',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'cap_so_cong_nhan',
+                    'topicTitleVi': 'Cấp số cộng & Quy luật số hạng tổng quát',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Cho cấp số cộng (u_n) có số hạng đầu u₁ = {u1} và công sai d = {d_step}. '
+                        f'Giá trị của số hạng thứ {n_term} (u_{n_term}) bằng:'
+                    ),
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Áp dụng công thức số hạng tổng quát cấp số cộng u_n = u₁ + (n - 1)d.',
+                        'stepByStepVi': [
+                            f'Bước 1: Xác định u₁ = {u1}, d = {d_step}, n = {n_term}.',
+                            f'Bước 2: u_{n_term} = {u1} + ({n_term} - 1)·{d_step} = {un}.',
+                        ],
+                        'commonMistakeVi': 'Quên trừ 1 ở hệ số (n - 1) trước công sai d.',
+                        'howToFixVi': 'Kiểm tra nhanh với n = 1 thì u₁ + (1 - 1)d = u₁ đúng khớp.',
+                        'keyFormulaVi': 'u_n = u₁ + (n - 1)d.',
+                    },
+                }
 
             if archetype == 'nguyen_ham_12':
                 a_c = rng.choice([3, 6, 9, 12])
@@ -438,36 +1012,47 @@ def build_diverse_vnhsge_backup_question(
             }
 
         if q_format == 'TRUE_FALSE':
-            # Hàng trăm biến thể tham số động (không bao giờ trùng lặp qua 20+ lượt liên tiếp!)
-            if rng.choice([True, False]):
+            tf_pool = [
+                'tf_loi_nhuan_12',
+                'tf_chuyen_dong_phanh_12',
+                'tf_oxyz_uav_12',
+                'tf_bayes_sang_loc_12',
+                'tf_khao_sat_bac_ba_12',
+                'tf_tang_truong_mu_12',
+            ]
+            tf_arch = _pick_unused_archetype(
+                rng, tf_pool, slot_index=slot_index, used_archetypes=used_archetypes
+            )
+            if tf_arch == 'tf_loi_nhuan_12':
                 q_opt = rng.randint(12, 95)
                 fixed_cost = rng.randint(40, 190)
                 p_max = (q_opt**2) - fixed_cost
                 p_at_10 = -100 + 2 * q_opt * 10 - fixed_cost
                 return {
+                    'archetypeKey': tf_arch,
                     'topic': 'khao_sat_ham_so',
                     'topicTitleVi': 'Ứng dụng đạo hàm tối ưu lợi nhuận sản xuất thực tế',
                     'sourceLabelVi': bp_badge,
                     'questionFormat': 'TRUE_FALSE',
                     'examPart': 2,
-                    'examPartLabelVi': 'PHẦN II · Trắc nghiệm Đúng / Sai 4 mệnh đề (Tối ưu đạo hàm)',
+                    'examPartLabelVi': 'Phần II · Đúng / Sai 4 ý',
                     'contextPassageVi': (
-                        f'Một xưởng chế tạo thiết bị học tập thông minh năm {exam_year} xác định hàm lợi nhuận ròng (đơn vị: triệu đồng) '
+                        f'Một xưởng chế tạo thiết bị học tập năm {exam_year} xác định hàm lợi nhuận ròng (đơn vị: triệu đồng) '
                         f'khi sản xuất và tiêu thụ x lô sản phẩm (x ∈ [1; 120]) là P(x) = -x² + {2 * q_opt}x - {fixed_cost}.'
                     ),
-                    'stem': f'[Mô hình P(x) = -x² + {2 * q_opt}x - {fixed_cost}] Xét tính Đúng / Sai của 4 mệnh đề phân tích kế hoạch sản xuất trên:',
+                    'stem': f'Với hàm lợi nhuận P(x) = -x² + {2 * q_opt}x - {fixed_cost}, xét tính Đúng / Sai của 4 mệnh đề:',
                     'statements': [
                         {'key': 'a', 'textVi': f'Đạo hàm lợi nhuận biên theo sản lượng là P\'(x) = -2x + {2 * q_opt}.', 'isTrue': True, 'explanationVi': f'a) Đúng: ( -x² + {2 * q_opt}x - {fixed_cost} )\' = -2x + {2 * q_opt}.'},
-                        {'key': 'b', 'textVi': f'Khi sản xuất x = 10 lô sản phẩm, lợi nhuận ròng đạt {p_at_10 + 50} triệu đồng.', 'isTrue': False, 'explanationVi': f'b) Sai: P(10) = -100 + {20 * q_opt} - {fixed_cost} = {p_at_10} triệu đồng!'},
+                        {'key': 'b', 'textVi': f'Khi sản xuất x = 10 lô sản phẩm, lợi nhuận ròng đạt {p_at_10 + 50} triệu đồng.', 'isTrue': False, 'explanationVi': f'b) Sai: P(10) = -100 + {20 * q_opt} - {fixed_cost} = {p_at_10} triệu đồng.'},
                         {'key': 'c', 'textVi': f'Lợi nhuận của xưởng đạt cực đại khi sản xuất đúng {q_opt} lô sản phẩm.', 'isTrue': True, 'explanationVi': f'c) Đúng: P\'(x) = 0 ⇔ x = {q_opt} ∈ [1; 120].'},
-                        {'key': 'd', 'textVi': f'Mức lợi nhuận ròng tối đa xưởng có thể đạt được là {q_opt**2} triệu đồng.', 'isTrue': False, 'explanationVi': f'd) Sai: Quên trừ chi phí cố định {fixed_cost} triệu đồng ⇒ P_max = P({q_opt}) = {p_max} triệu đồng!'},
+                        {'key': 'd', 'textVi': f'Mức lợi nhuận ròng tối đa xưởng có thể đạt được là {q_opt**2} triệu đồng.', 'isTrue': False, 'explanationVi': f'd) Sai: Quên trừ chi phí cố định {fixed_cost} triệu đồng ⇒ P_max = P({q_opt}) = {p_max} triệu đồng.'},
                     ],
                     'solution': {
                         'coreMethodVi': 'Tính đạo hàm lợi nhuận biên P\'(x), giải P\'(x) = 0 trên đoạn [1; 120] và tính P_max.',
                         'stepByStepVi': [
                             f'Bước 1: P\'(x) = -2x + {2 * q_opt} ⇒ a) Đúng.',
                             f'Bước 2: Thay x = 10 được P(10) = {p_at_10} triệu ⇒ b) Sai.',
-                            f'Bước 3: P\'(x) = 0 ⇔ x = {q_opt} (c Đúng) và P({q_opt}) = {p_max} triệu đồng (d Sai vì quên trừ {fixed_cost}).',
+                            f'Bước 3: P\'(x) = 0 ⇔ x = {q_opt} (c Đúng) và P({q_opt}) = {p_max} triệu đồng (d Sai).',
                         ],
                         'commonMistakeVi': 'Quên trừ chi phí cố định không đổi khi tính lợi nhuận cực đại.',
                         'howToFixVi': 'Thay trực tiếp nghiệm tối ưu x₀ vào toàn bộ hàm P(x) ban đầu.',
@@ -475,27 +1060,316 @@ def build_diverse_vnhsge_backup_question(
                     },
                 }
 
+            if tf_arch == 'tf_chuyen_dong_phanh_12':
+                acc = rng.choice([2, 4])
+                t_stop = rng.randint(5, 16)
+                v0 = acc * t_stop
+                s_stop = v0 * t_stop - (acc * t_stop * t_stop) // 2
+                gap_d = s_stop + rng.randint(6, 20)
+                return {
+                    'archetypeKey': tf_arch,
+                    'topic': 'nguyen_ham_tich_phan',
+                    'topicTitleVi': 'Ứng dụng tích phân phân tích chuyển động hãm phanh',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'TRUE_FALSE',
+                    'examPart': 2,
+                    'examPartLabelVi': 'Phần II · Đúng / Sai 4 ý',
+                    'contextPassageVi': (
+                        f'Một tàu điện đô thị đang chạy thẳng với vận tốc {v0} m/s thì phát hiện chướng ngại vật phía trước cách mũi tàu {gap_d} m. '
+                        f'Hệ thống hãm tự động giảm tốc đều theo hàm vận tốc v(t) = {v0} - {acc}t (m/s) cho đến khi tàu dừng hẳn.'
+                    ),
+                    'stem': 'Xét tính Đúng / Sai của 4 mệnh đề về quá trình hãm phanh của tàu:',
+                    'statements': [
+                        {'key': 'a', 'textVi': f'Gia tốc hãm của tàu có độ lớn bằng {acc} m/s².', 'isTrue': True, 'explanationVi': f'a) Đúng: a(t) = v\'(t) = -{acc} m/s² nên độ lớn gia tốc hãm là {acc} m/s².'},
+                        {'key': 'b', 'textVi': f'Thời gian từ lúc bắt đầu phanh đến khi tàu dừng hẳn là {t_stop + 3} giây.', 'isTrue': False, 'explanationVi': f'b) Sai: v(t) = 0 ⇔ t = {v0}/{acc} = {t_stop} giây.'},
+                        {'key': 'c', 'textVi': f'Quãng đường tàu trượt thêm từ lúc phanh đến khi dừng hẳn là {s_stop} m.', 'isTrue': True, 'explanationVi': f'c) Đúng: s = ∫₀^{t_stop} ({v0} - {acc}t)dt = {s_stop} m.'},
+                        {'key': 'd', 'textVi': 'Tàu dừng lại an toàn trước chướng ngại vật.', 'isTrue': True, 'explanationVi': f'd) Đúng: Vì {s_stop} m < {gap_d} m nên tàu dừng cách vật cản {gap_d - s_stop} m.'},
+                    ],
+                    'solution': {
+                        'coreMethodVi': 'Giải v(t) = 0 tìm thời gian dừng và tính tích phân vận tốc để so sánh với khoảng cách an toàn.',
+                        'stepByStepVi': [
+                            f'Bước 1: v\'(t) = -{acc} ⇒ độ lớn gia tốc {acc} m/s² (a Đúng); v(t) = 0 ⇔ t = {t_stop} s (b Sai).',
+                            f'Bước 2: Quãng đường phanh s = ∫₀^{t_stop} ({v0} - {acc}t)dt = {s_stop} m (c Đúng).',
+                            f'Bước 3: Do {s_stop} < {gap_d} nên tàu dừng an toàn (d Đúng).',
+                        ],
+                        'commonMistakeVi': 'Lấy cận tích phân vượt quá thời điểm tàu đã dừng hẳn.',
+                        'howToFixVi': 'Khóa cận trên bằng nghiệm t_dừng của v(t) = 0.',
+                        'keyFormulaVi': 's_dừng = ∫₀^(t_dừng) v(t)dt = v₀² / (2a).',
+                    },
+                }
+
+            if tf_arch == 'tf_oxyz_uav_12':
+                ax, ay, az = rng.randint(1, 4), rng.randint(2, 5), rng.randint(2, 6)
+                vx, vy, vz = rng.choice([(2, -1, 2), (1, 2, 2), (3, 4, 0)])
+                t_chk = 2
+                bx, by, bz = ax + vx * t_chk, ay + vy * t_chk, az + vz * t_chk
+                speed = int((vx * vx + vy * vy + vz * vz) ** 0.5)
+                return {
+                    'archetypeKey': tf_arch,
+                    'topic': 'vecto_khong_gian_oxyz',
+                    'topicTitleVi': 'Phương trình đường thẳng & Tọa độ không gian Oxyz',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'TRUE_FALSE',
+                    'examPart': 2,
+                    'examPartLabelVi': 'Phần II · Đúng / Sai 4 ý',
+                    'contextPassageVi': (
+                        f'Trong không gian Oxyz (đơn vị trên mỗi trục là km, mặt phẳng Oxy là mặt đất), một thiết bị bay quan trắc khởi hành tại A({ax}; {ay}; {az}) '
+                        f'và bay thẳng đều với vectơ vận tốc mỗi phút là v = ({vx}; {vy}; {vz}).'
+                    ),
+                    'stem': 'Xét tính Đúng / Sai của 4 mệnh đề về quỹ đạo bay trong không gian Oxyz:',
+                    'diagramSpec': {
+                        'kind': 'space_oxyz',
+                        'titleVi': f'Vị trí xuất phát A({ax}; {ay}; {az}) trong Oxyz',
+                        'params': {
+                            'points': [
+                                {'name': 'A', 'x': ax, 'y': ay, 'z': az, 'label': f'A({ax}; {ay}; {az})'},
+                                {'name': 'B', 'x': bx, 'y': by, 'z': bz, 'label': f'B({bx}; {by}; {bz})'},
+                            ],
+                        },
+                    },
+                    'statements': [
+                        {'key': 'a', 'textVi': f'Hình chiếu vuông góc của điểm xuất phát A lên mặt đất Oxy có tọa độ ({ax}; {ay}; 0).', 'isTrue': True, 'explanationVi': f'a) Đúng: Chiếu lên Oxy giữ nguyên x, y và cho z = 0 ⇒ ({ax}; {ay}; 0).'},
+                        {'key': 'b', 'textVi': f'Tốc độ bay của thiết bị bằng {speed} km/phút.', 'isTrue': True, 'explanationVi': f'b) Đúng: |v| = √({vx}² + ({vy})² + {vz}²) = {speed} km/phút.'},
+                        {'key': 'c', 'textVi': f'Sau đúng 2 phút bay, thiết bị ở vị trí B({bx}; {by + 2}; {bz}).', 'isTrue': False, 'explanationVi': f'c) Sai: r(2) = A + 2v = ({bx}; {by}; {bz}).'},
+                        {'key': 'd', 'textVi': f'Độ cao ban đầu của thiết bị so với mặt đất là {ax} km.', 'isTrue': False, 'explanationVi': f'd) Sai: Độ cao so với mặt đất Oxy là|z_A| = {az} km (không phải hoành độ x_A).'},
+                    ],
+                    'solution': {
+                        'coreMethodVi': 'Áp dụng phép chiếu lên Oxy, độ dài vectơ vận tốc |v| và phương trình tham số M(t) = A + t·v.',
+                        'stepByStepVi': [
+                            f'Bước 1: Hình chiếu A({ax}; {ay}; {az}) lên Oxy là ({ax}; {ay}; 0) ⇒ a) Đúng; độ cao là z_A = {az} km ⇒ d) Sai.',
+                            f'Bước 2: Tốc độ |v| = {speed} km/phút ⇒ b) Đúng.',
+                            f'Bước 3: Sau t = 2 phút, vị trí là ({bx}; {by}; {bz}) ⇒ c) Sai.',
+                        ],
+                        'commonMistakeVi': 'Nhầm hoành độ x với cao độ z khi tính khoảng cách tới mặt phẳng Oxy.',
+                        'howToFixVi': 'Khoảng cách tới mặt phẳng Oxy luôn là |z|.',
+                        'keyFormulaVi': 'M(t) = A + t·v; d(A, (Oxy)) = |z_A|.',
+                    },
+                }
+
+            if tf_arch == 'tf_bayes_sang_loc_12':
+                p_sick = rng.choice([2, 4, 5])
+                p_healthy = 100 - p_sick
+                sens = rng.choice([90, 95])
+                fp = rng.choice([5, 10])
+                # P(+) = (p_sick*sens + p_healthy*fp)/10000
+                p_pos_num = p_sick * sens + p_healthy * fp
+                p_pos = p_pos_num / 10000.0
+                return {
+                    'archetypeKey': tf_arch,
+                    'topic': 'xac_suat_co_dieu_kien',
+                    'topicTitleVi': 'Xác suất có điều kiện & Sàng lọc thực tế',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'TRUE_FALSE',
+                    'examPart': 2,
+                    'examPartLabelVi': 'Phần II · Đúng / Sai 4 ý',
+                    'contextPassageVi': (
+                        f'Trong một đợt kiểm tra chất lượng hạt giống nông nghiệp, tỷ lệ hạt mang nấm tiềm ẩn là {p_sick}%. '
+                        f'Thiết bị quang phổ phát hiện đúng {sens}% số hạt mang nấm, nhưng cũng báo nhầm trên {fp}% số hạt khỏe mạnh.'
+                    ),
+                    'stem': 'Chọn ngẫu nhiên 1 hạt giống đưa qua máy quang phổ. Xét tính Đúng / Sai của 4 mệnh đề:',
+                    'statements': [
+                        {'key': 'a', 'textVi': f'Xác suất chọn phải một hạt giống khỏe mạnh là {p_healthy / 100:.2f}.', 'isTrue': True, 'explanationVi': f'a) Đúng: 1 - {p_sick / 100:.2f} = {p_healthy / 100:.2f}.'},
+                        {'key': 'b', 'textVi': f'Với một hạt khỏe mạnh, xác suất máy không báo nhầm là {(100 - fp) / 100:.2f}.', 'isTrue': True, 'explanationVi': f'b) Đúng: 1 - {fp / 100:.2f} = {(100 - fp) / 100:.2f}.'},
+                        {'key': 'c', 'textVi': f'Xác suất máy phát tín hiệu cảnh báo trên một hạt bất kỳ là {p_pos:.4f}.', 'isTrue': True, 'explanationVi': f'c) Đúng: P(+) = {p_sick / 100:.2f}·{sens / 100:.2f} + {p_healthy / 100:.2f}·{fp / 100:.2f} = {p_pos:.4f}.'},
+                        {'key': 'd', 'textVi': 'Nếu máy phát cảnh báo thì chắc chắn 100% hạt đó mang nấm.', 'isTrue': False, 'explanationVi': f'd) Sai: Vẫn có nhánh báo nhầm từ {fp}% hạt khỏe mạnh nên P(Nấm|+) < 1.'},
+                    ],
+                    'solution': {
+                        'coreMethodVi': 'Lập sơ đồ cây xác suất 2 tầng (Tình trạng hạt → Kết quả máy báo).',
+                        'stepByStepVi': [
+                            f'Bước 1: P(Khỏe) = {p_healthy / 100:.2f} (a Đúng), P(-|Khỏe) = {(100 - fp) / 100:.2f} (b Đúng).',
+                            f'Bước 2: P(+) = {p_pos:.4f} theo xác suất toàn phần (c Đúng, d Sai).',
+                        ],
+                        'commonMistakeVi': 'Đồng nhất P(+|Nấm) với P(Nấm|+).',
+                        'howToFixVi': 'Phân biệt rõ chiều điều kiện trước và sau thanh gạch đứng |.',
+                        'keyFormulaVi': 'P(+) = P(A)P(+|A) + P(Ā)P(+|Ā).',
+                    },
+                }
+
+            if tf_arch == 'tf_khao_sat_bac_ba_12':
+                m_k = rng.choice([1, 2, 3])
+                c_k = rng.randint(2, 7)
+                x2 = 2 * m_k
+                y_cd = c_k
+                y_ct = (x2**3) - 3 * m_k * (x2**2) + c_k
+                return {
+                    'archetypeKey': tf_arch,
+                    'topic': 'khao_sat_ham_so',
+                    'topicTitleVi': 'Khảo sát sự biến thiên và cực trị hàm bậc ba',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'TRUE_FALSE',
+                    'examPart': 2,
+                    'examPartLabelVi': 'Phần II · Đúng / Sai 4 ý',
+                    'contextPassageVi': '',
+                    'stem': f'Cho hàm số bậc ba y = f(x) = x³ - {3 * m_k}x² + {c_k} xác định trên ℝ. Xét tính Đúng / Sai của 4 mệnh đề:',
+                    'diagramSpec': {
+                        'kind': 'variation_table',
+                        'titleVi': f'Bảng biến thiên của y = x³ - {3 * m_k}x² + {c_k}',
+                        'params': {
+                            'x1': '0',
+                            'x2': str(x2),
+                            'y1': str(y_cd),
+                            'y2': str(y_ct),
+                        },
+                    },
+                    'statements': [
+                        {'key': 'a', 'textVi': f'Đạo hàm của hàm số là f\'(x) = 3x² - {6 * m_k}x.', 'isTrue': True, 'explanationVi': f'a) Đúng: (x³ - {3 * m_k}x² + {c_k})\' = 3x² - {6 * m_k}x.'},
+                        {'key': 'b', 'textVi': f'Hàm số nghịch biến trên khoảng (0; {x2}).', 'isTrue': True, 'explanationVi': f'b) Đúng: Trên (0; {x2}) thì 3x(x - {x2}) < 0 nên hàm nghịch biến.'},
+                        {'key': 'c', 'textVi': f'Giá trị cực đại của hàm số bằng 0.', 'isTrue': False, 'explanationVi': f'c) Sai: x = 0 là điểm cực đại, còn giá trị cực đại là f(0) = {y_cd}.'},
+                        {'key': 'd', 'textVi': f'Giá trị cực tiểu của hàm số bằng {y_ct}.', 'isTrue': True, 'explanationVi': f'd) Đúng: f({x2}) = {x2}³ - {3 * m_k}·{x2}² + {c_k} = {y_ct}.'},
+                    ],
+                    'solution': {
+                        'coreMethodVi': 'Xét dấu đạo hàm bậc hai 3x(x - 2m) để lập bảng biến thiên.',
+                        'stepByStepVi': [
+                            f'Bước 1: f\'(x) = 3x² - {6 * m_k}x = 0 ⇔ x = 0 hoặc x = {x2} (a, b Đúng).',
+                            f'Bước 2: f_CĐ = f(0) = {y_cd} (c Sai) và f_CT = f({x2}) = {y_ct} (d Đúng).',
+                        ],
+                        'commonMistakeVi': 'Nhầm điểm cực đại x = 0 với giá trị cực đại y = f(0).',
+                        'howToFixVi': 'Đọc kỹ từ "điểm cực đại của hàm số" (x) hay "giá trị cực đại" (y).',
+                        'keyFormulaVi': 'f\'(x) < 0 trên (a; b) ⇒ f nghịch biến trên (a; b).',
+                    },
+                }
+
+            # tf_tang_truong_mu_12
+            n0 = rng.choice([100, 200, 500])
+            t_double = rng.choice([3, 4, 5])
+            n_2c = n0 * 4
+            return {
+                'archetypeKey': tf_arch,
+                'topic': 'mu_va_logarit',
+                'topicTitleVi': 'Mô hình tăng trưởng hàm số mũ thực tế',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'TRUE_FALSE',
+                'examPart': 2,
+                'examPartLabelVi': 'Phần II · Đúng / Sai 4 ý',
+                'contextPassageVi': (
+                    f'Trong ống nuôi cấy vi sinh, số lượng tế bào tại thời điểm t (giờ) tuân theo quy luật N(t) = {n0} · 2^(t/{t_double}).'
+                ),
+                'stem': 'Xét tính Đúng / Sai của 4 mệnh đề về quần thể vi sinh trên:',
+                'statements': [
+                    {'key': 'a', 'textVi': f'Số lượng tế bào ban đầu tại t = 0 là {n0} tế bào.', 'isTrue': True, 'explanationVi': f'a) Đúng: N(0) = {n0} · 2⁰ = {n0}.'},
+                    {'key': 'b', 'textVi': f'Cứ sau mỗi {t_double} giờ thì số lượng tế bào lại tăng gấp đôi.', 'isTrue': True, 'explanationVi': f'b) Đúng: N(t + {t_double}) = 2 · N(t).'},
+                    {'key': 'c', 'textVi': f'Sau {2 * t_double} giờ nuôi cấy, số lượng tế bào đạt {n0 * 2} tế bào.', 'isTrue': False, 'explanationVi': f'c) Sai: N({2 * t_double}) = {n0} · 2² = {n_2c} tế bào.'},
+                    {'key': 'd', 'textVi': f'Để đạt {n0 * 8} tế bào thì cần đúng {3 * t_double} giờ.', 'isTrue': True, 'explanationVi': f'd) Đúng: 2^(t/{t_double}) = 8 = 2³ ⇔ t = {3 * t_double} giờ.'},
+                ],
+                'solution': {
+                    'coreMethodVi': 'Thay các mốc thời gian vào hàm mũ N(t) = N₀ · 2^(t/T) và giải phương trình mũ cơ bản.',
+                    'stepByStepVi': [
+                        f'Bước 1: N(0) = {n0} (a Đúng), chu kỳ nhân đôi T = {t_double} giờ (b Đúng).',
+                        f'Bước 2: N({2 * t_double}) = {n_2c} (c Sai) và 2^(t/{t_double}) = 8 ⇒ t = {3 * t_double} giờ (d Đúng).',
+                    ],
+                    'commonMistakeVi': 'Nhân đôi tuyến tính thay vì lũy thừa cơ số 2.',
+                    'howToFixVi': 'Đếm số chu kỳ k = t / T rồi nhân N₀ với 2^k.',
+                    'keyFormulaVi': 'N(t) = N₀ · 2^(t/T).',
+                },
+            }
+
     # ==================== 2. ĐA CHUYÊN ĐỀ CÁC MÔN KHTN / TIN / ANH / KHXH ====================
     if q_format == 'SHORT_ANSWER':
         if subject == 'VAT_LY':
+            ly_sa_pool = ['charles_kelvin', 'dao_dong_van_toc_max', 'cam_ung_tu_thong']
+            ly_sa = _pick_unused_archetype(
+                rng, ly_sa_pool, slot_index=slot_index, used_archetypes=used_archetypes
+            )
+            if ly_sa == 'dao_dong_van_toc_max':
+                amp_cm = rng.choice([4, 5, 6, 8, 10])
+                omega = rng.choice([4, 5, 8, 10])
+                vmax = amp_cm * omega
+                return {
+                    'archetypeKey': ly_sa,
+                    'topic': 'dao_dong_dieu_hoa',
+                    'topicTitleVi': 'Tốc độ cực đại trong dao động điều hòa',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'SHORT_ANSWER',
+                    'examPart': 3,
+                    'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Một vật nhỏ dao động điều hòa dọc theo trục Ox với phương trình x = {amp_cm}cos({omega}t) (x tính bằng cm, t tính bằng s). '
+                        'Tốc độ cực đại của vật khi qua vị trí cân bằng là bao nhiêu cm/s?'
+                    ),
+                    'diagramSpec': {
+                        'kind': 'harmonic_wave',
+                        'titleVi': f'Dao động điều hòa A = {amp_cm} cm',
+                        'params': {
+                            'amplitudeLabel': f'+{amp_cm} cm',
+                            'negAmplitudeLabel': f'-{amp_cm} cm',
+                            'omegaLabel': f'ω = {omega} rad/s',
+                        },
+                    },
+                    'shortAnswer': {
+                        'canonical': str(vmax),
+                        'acceptedVariants': [str(vmax), f'{vmax},0'],
+                        'maxChars': 4,
+                        'roundingRuleVi': 'Điền số nguyên (đơn vị cm/s).',
+                        'numericTrapsVi': {},
+                    },
+                    'solution': {
+                        'coreMethodVi': 'Đọc biên độ A và tần số góc ω từ phương trình rồi tính v_max = ω·A.',
+                        'stepByStepVi': [
+                            f'Bước 1: Từ phương trình x = {amp_cm}cos({omega}t) ⇒ A = {amp_cm} cm, ω = {omega} rad/s.',
+                            f'Bước 2: Tốc độ cực đại v_max = ω·A = {omega} × {amp_cm} = {vmax} cm/s.',
+                        ],
+                        'commonMistakeVi': 'Nhầm v_max = ω·A với gia tốc cực đại a_max = ω²·A.',
+                        'howToFixVi': 'Kiểm tra thứ nguyên: rad/s × cm = cm/s.',
+                        'keyFormulaVi': 'v_max = ω · A.',
+                    },
+                }
+            if ly_sa == 'cam_ung_tu_thong':
+                n_turns = rng.choice([20, 40, 50])
+                dphi = rng.choice([2, 3, 4])  # Wb * 0.1
+                dt_s = rng.choice([1, 2])
+                # e_c = N * (0.1 * dphi) / dt_s
+                ec_val = round(n_turns * (0.1 * dphi) / dt_s, 1)
+                ans_s = str(int(ec_val)) if float(ec_val).is_integer() else f'{ec_val:.1f}'.replace('.', ',')
+                return {
+                    'archetypeKey': ly_sa,
+                    'topic': 'cam_ung_dien_tu',
+                    'topicTitleVi': 'Định luật Faraday về suất điện động cảm ứng',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'SHORT_ANSWER',
+                    'examPart': 3,
+                    'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Một khung dây dẫn phẳng gồm {n_turns} vòng dây. Trong khoảng thời gian Δt = {dt_s} s, từ thông qua mỗi vòng dây '
+                        f'biến thiên đều một lượng ΔΦ = 0,{dphi} Wb. Độ lớn suất điện động cảm ứng xuất hiện trong khung bằng bao nhiêu V?'
+                    ),
+                    'shortAnswer': {
+                        'canonical': ans_s,
+                        'acceptedVariants': [ans_s, ans_s.replace(',', '.')],
+                        'maxChars': 4,
+                        'roundingRuleVi': 'Làm tròn tối đa 1 chữ số thập phân.',
+                        'numericTrapsVi': {},
+                    },
+                    'solution': {
+                        'coreMethodVi': 'Áp dụng định luật Faraday |e_c| = N · |ΔΦ / Δt|.',
+                        'stepByStepVi': [
+                            f'Bước 1: N = {n_turns} vòng, ΔΦ = 0,{dphi} Wb, Δt = {dt_s} s.',
+                            f'Bước 2: |e_c| = {n_turns} × 0,{dphi} / {dt_s} = {ans_s} V.',
+                        ],
+                        'commonMistakeVi': 'Quên nhân số vòng dây N của khung.',
+                        'howToFixVi': 'Từ thông toàn phần của cuộn dây là Ψ = N·Φ.',
+                        'keyFormulaVi': '|e_c| = N · |ΔΦ / Δt|.',
+                    },
+                }
             t1_c = rng.choice([27, 47, 77])
             ratio_k = rng.choice([2, 3])
             t1_k = t1_c + 273
             p1 = rng.choice([1.2, 1.5, 1.8, 2.0])
             p2 = round(p1 * ratio_k, 1)
             t2_c = t1_k * ratio_k - 273
-            ans_s = str(p2).replace('.', ',').rstrip('0').rstrip(',') if ',' in str(p2).replace('.', ',') else str(int(p2))
             if '.' in str(p2) and not str(p2).endswith('.0'):
                 ans_s = f'{p2:.1f}'.replace('.', ',')
             else:
                 ans_s = str(int(round(p2)))
             return {
+                'archetypeKey': 'charles_kelvin',
                 'topic': 'khi_ly_tuong',
                 'topicTitleVi': 'Định luật Charles đẳng tích & Nhiệt độ tuyệt đối Kelvin',
                 'sourceLabelVi': bp_badge,
                 'questionFormat': 'SHORT_ANSWER',
                 'examPart': 3,
-                'examPartLabelVi': 'PHẦN III · Trả lời ngắn Vật lí (≤ 4 ký tự)',
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
                 'contextPassageVi': '',
                 'stem': (
                     f'Một bình kín dung tích không đổi chứa khí lý tưởng ở nhiệt độ {t1_c}°C và áp suất {str(p1).replace(".", ",")} atm. '
@@ -522,17 +1396,17 @@ def build_diverse_vnhsge_backup_question(
 
         if subject == 'HOA_HOC':
             mol_est = rng.choice([0.1, 0.2, 0.25, 0.3])
-            # CH3COOC2H5 + NaOH -> CH3COONa (M=82) + C2H5OH
             m_est = round(mol_est * 88, 1)
             m_salt = round(mol_est * 82, 1)
             ans_s = f'{m_salt:.1f}'.replace('.', ',') if not float(m_salt).is_integer() else str(int(m_salt))
             return {
+                'archetypeKey': 'hoa_este_sa',
                 'topic': 'este_lipid',
                 'topicTitleVi': 'Phản ứng xà phòng hóa Ester (Hóa học 12)',
                 'sourceLabelVi': bp_badge,
                 'questionFormat': 'SHORT_ANSWER',
                 'examPart': 3,
-                'examPartLabelVi': 'PHẦN III · Trả lời ngắn Hóa học (≤ 4 ký tự)',
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
                 'contextPassageVi': '',
                 'stem': (
                     f'Đun nóng hoàn toàn {str(m_est).replace(".", ",")} gam ethyl acetate (CH₃COOC₂H₅, M = 88) '
@@ -557,19 +1431,300 @@ def build_diverse_vnhsge_backup_question(
                 },
             }
 
-        # Mặc định Trả lời ngắn Toán (hàng trăm biến thể tham số động, kết quả luôn <= 4 ký tự QĐ 764!)
+        # Toán SHORT_ANSWER: 7 dạng bài hoàn toàn khác nhau, không bao giờ lặp 2 bài ô tô phanh trong cùng đề!
+        toan_sa_pool = [
+            'sa_quang_duong_phanh_12',
+            'sa_tam_ti_cu_oxyz_12',
+            'sa_the_tich_chop_hcn_12',
+            'sa_cap_so_cong_ghe_12',
+            'sa_van_toc_tuc_thoi_12',
+            'sa_trung_binh_ghep_nhom_12',
+            'sa_chi_phi_toi_uu_12',
+        ]
+        sa_arch = _pick_unused_archetype(
+            rng, toan_sa_pool, slot_index=slot_index, used_archetypes=used_archetypes
+        )
+        if sa_arch == 'sa_tam_ti_cu_oxyz_12':
+            ax = rng.randint(1, 6)
+            ay = rng.randint(2, 7)
+            bx = ax + 3 * rng.randint(1, 3)
+            by = ay + 3 * rng.randint(1, 3)
+            zh = rng.randint(2, 6)
+            xi = (ax + 2 * bx) // 3
+            yi = (ay + 2 * by) // 3
+            ans_s = str(xi + yi)
+            return {
+                'archetypeKey': sa_arch,
+                'topic': 'vecto_khong_gian_oxyz',
+                'topicTitleVi': 'Cực trị tọa độ không gian Oxyz',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Trong không gian Oxyz (mặt đất là mặt phẳng Oxy), hai cột thu phát sóng đặt tại A({ax}; {ay}; {zh}) '
+                    f'và B({bx}; {by}; {zh}). Đặt trạm trung chuyển M(x; y; 0) trên mặt đất sao cho biểu thức MA² + 2MB² đạt giá trị nhỏ nhất. '
+                    'Tính giá trị x + y.'
+                ),
+                'diagramSpec': {
+                    'kind': 'space_oxyz',
+                    'titleVi': f'Hai trạm A({ax}; {ay}; {zh}), B({bx}; {by}; {zh}) trên Oxyz',
+                    'params': {
+                        'points': [
+                            {'name': 'A', 'x': ax, 'y': ay, 'z': zh, 'label': f'A({ax}; {ay}; {zh})'},
+                            {'name': 'B', 'x': bx, 'y': by, 'z': zh, 'label': f'B({bx}; {by}; {zh})'},
+                        ],
+                    },
+                },
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, f'{ans_s},0'],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Tách tọa độ MA² + 2MB² = 3[(x - x_I)² + (y - y_I)²] + hằng số dương với I = (A + 2B)/3.',
+                    'stepByStepVi': [
+                        f'Bước 1: Điểm tâm tỉ cự I thỏa IA + 2IB = 0 có hoành độ x_I = ({ax} + 2·{bx})/3 = {xi} và tung độ y_I = ({ay} + 2·{by})/3 = {yi}.',
+                        f'Bước 2: M(x; y; 0) ∈ (Oxy) làm MA² + 2MB² nhỏ nhất khi M là hình chiếu của I lên Oxy ⇒ x = {xi}, y = {yi}.',
+                        f'Bước 3: Vậy x + y = {xi} + {yi} = {ans_s}.',
+                    ],
+                    'commonMistakeVi': 'Lấy trung điểm (A + B)/2 thay vì trọng số (A + 2B)/3.',
+                    'howToFixVi': 'Hệ số của MA² là 1 và MB² là 2 nên mẫu số chia tổng trọng số 1 + 2 = 3.',
+                    'keyFormulaVi': 'x_M = (x_A + 2x_B)/3; y_M = (y_A + 2y_B)/3.',
+                },
+            }
+
+        if sa_arch == 'sa_the_tich_chop_hcn_12':
+            a_len = rng.choice([3, 4, 5, 6])
+            b_wid = rng.choice([3, 4, 6])
+            h_sa = rng.choice([3, 6, 9])
+            vol = (a_len * b_wid * h_sa) // 3
+            ans_s = str(vol)
+            return {
+                'archetypeKey': sa_arch,
+                'topic': 'khoi_da_dien',
+                'topicTitleVi': 'Thể tích khối chóp tứ giác có cạnh bên vuông góc đáy',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Một mái vòm kim tự tháp mô hình dạng hình chóp S.ABCD có đáy ABCD là hình chữ nhật kích thước AB = {a_len} m, AD = {b_wid} m; '
+                    f'cạnh bên SA vuông góc với mặt đáy và SA = {h_sa} m. Thể tích khối chóp S.ABCD bằng bao nhiêu mét khối?'
+                ),
+                'diagramSpec': {
+                    'kind': 'space_pyramid',
+                    'titleVi': f'Hình chóp S.ABCD (SA = {h_sa} m)',
+                    'params': {
+                        'apex': 'S',
+                        'baseVertices': ['A', 'B', 'C', 'D'],
+                        'altitudeLabel': f'SA = {h_sa}',
+                        'baseEdges': [f'AB = {a_len}', f'AD = {b_wid}'],
+                    },
+                },
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, f'{ans_s},0'],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên (đơn vị m³).',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Tính diện tích hình chữ nhật đáy S_ABCD = AB·AD rồi nhân (1/3)·SA.',
+                    'stepByStepVi': [
+                        f'Bước 1: Diện tích đáy S_ABCD = {a_len} × {b_wid} = {a_len * b_wid} m².',
+                        f'Bước 2: Thể tích V = (1/3) · S_ABCD · SA = (1/3) × {a_len * b_wid} × {h_sa} = {ans_s} m³.',
+                    ],
+                    'commonMistakeVi': 'Quên chia 3 trong công thức thể tích khối chóp.',
+                    'howToFixVi': 'Luôn đặt thừa số 1/3 đầu tiên khi tính thể tích khối chóp.',
+                    'keyFormulaVi': 'V = (1/3) · S_đáy · h.',
+                },
+            }
+
+        if sa_arch == 'sa_cap_so_cong_ghe_12':
+            u1_seats = rng.randint(12, 20)
+            d_seats = rng.choice([2, 3, 4])
+            n_rows = rng.choice([8, 10, 12])
+            total_seats = (n_rows * (2 * u1_seats + (n_rows - 1) * d_seats)) // 2
+            ans_s = str(total_seats)
+            return {
+                'archetypeKey': sa_arch,
+                'topic': 'cap_so_cong_nhan',
+                'topicTitleVi': 'Ứng dụng tổng cấp số cộng trong thực tế',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Một khán phòng bố trí {n_rows} hàng ghế theo hình rẻ quạt: hàng đầu tiên có {u1_seats} ghế, '
+                    f'kể từ hàng thứ hai trở đi mỗi hàng có nhiều hơn hàng ngay trước nó đúng {d_seats} ghế. '
+                    f'Tổng số ghế trong cả {n_rows} hàng của khán phòng là bao nhiêu?'
+                ),
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Áp dụng tổng n số hạng đầu của cấp số cộng S_n = n·[2u₁ + (n - 1)d] / 2.',
+                    'stepByStepVi': [
+                        f'Bước 1: Số ghế mỗi hàng lập thành cấp số cộng có u₁ = {u1_seats}, d = {d_seats}, n = {n_rows}.',
+                        f'Bước 2: Tổng số ghế S_{n_rows} = {n_rows}·[2·{u1_seats} + ({n_rows} - 1)·{d_seats}] / 2 = {ans_s} ghế.',
+                    ],
+                    'commonMistakeVi': 'Nhân n·d thay vì (n - 1)·d trong ngoặc.',
+                    'howToFixVi': 'Tính số ghế hàng cuối u_n = u₁ + (n - 1)d trước rồi lấy n·(u₁ + u_n)/2.',
+                    'keyFormulaVi': 'S_n = n · [2u₁ + (n - 1)d] / 2.',
+                },
+            }
+
+        if sa_arch == 'sa_van_toc_tuc_thoi_12':
+            t0 = rng.choice([2, 3, 4])
+            k_quad = rng.choice([3, 4, 5])
+            k_lin = rng.randint(4, 12)
+            # s(t) = t^3 + k_quad*t^2 + k_lin*t => v(t0) = 3*t0^2 + 2*k_quad*t0 + k_lin
+            v_inst = 3 * (t0**2) + 2 * k_quad * t0 + k_lin
+            ans_s = str(v_inst)
+            return {
+                'archetypeKey': sa_arch,
+                'topic': 'khao_sat_ham_so',
+                'topicTitleVi': 'Ý nghĩa cơ học của đạo hàm – Vận tốc tức thời',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Một chất điểm chuyển động thẳng có quãng đường s (mét) phụ thuộc thời gian t (giây) theo quy luật '
+                    f's(t) = t³ + {k_quad}t² + {k_lin}t. Vận tốc tức thời của chất điểm tại thời điểm t = {t0} giây bằng bao nhiêu m/s?'
+                ),
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, f'{ans_s},0'],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên (m/s).',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Vận tốc tức thời là đạo hàm bậc nhất của quãng đường theo thời gian: v(t) = s\'(t).',
+                    'stepByStepVi': [
+                        f'Bước 1: Tính hàm vận tốc v(t) = s\'(t) = 3t² + {2 * k_quad}t + {k_lin}.',
+                        f'Bước 2: Tại t = {t0} giây: v({t0}) = 3·{t0}² + {2 * k_quad}·{t0} + {k_lin} = {ans_s} m/s.',
+                    ],
+                    'commonMistakeVi': 'Thay t vào s(t) rồi chia cho t (ra vận tốc trung bình thay vì tức thời).',
+                    'howToFixVi': 'Hễ hỏi vận tốc tại đúng một thời điểm t₀ ⇒ đạo hàm s\'(t₀).',
+                    'keyFormulaVi': 'v(t₀) = s\'(t₀).',
+                },
+            }
+
+        if sa_arch == 'sa_trung_binh_ghep_nhom_12':
+            # 4 nhóm: [10;20), [20;30), [30;40), [40;50) đại diện 15, 25, 35, 45 với tổng tần số 20 để số trung bình chẵn hoặc 1 chữ số thập phân!
+            n1, n2, n3 = rng.choice([(4, 6, 6), (2, 8, 6), (4, 8, 4), (6, 4, 6)])
+            n4 = 20 - (n1 + n2 + n3)
+            mean_val = (15 * n1 + 25 * n2 + 35 * n3 + 45 * n4) / 20.0
+            ans_s = str(int(mean_val)) if float(mean_val).is_integer() else f'{mean_val:.1f}'.replace('.', ',')
+            return {
+                'archetypeKey': sa_arch,
+                'topic': 'mau_so_lieu_ghep_nhom',
+                'topicTitleVi': 'Số trung bình của mẫu số liệu ghép nhóm',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': (
+                    f'Thống kê thời gian tự giải đề của 20 học sinh theo 4 nhóm phút thu được tần số: '
+                    f'[10; 20): {n1} học sinh; [20; 30): {n2} học sinh; [30; 40): {n3} học sinh; [40; 50): {n4} học sinh.'
+                ),
+                'stem': 'Tính thời gian trung bình của mẫu số liệu ghép nhóm trên (đơn vị: phút).',
+                'diagramSpec': {
+                    'kind': 'bar_chart',
+                    'titleVi': 'Tần số 4 nhóm thời gian tự giải đề (20 học sinh)',
+                    'params': {
+                        'bars': [
+                            {'label': '[10;20)', 'value': n1},
+                            {'label': '[20;30)', 'value': n2},
+                            {'label': '[30;40)', 'value': n3},
+                            {'label': '[40;50)', 'value': n4},
+                        ],
+                    },
+                },
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, ans_s.replace(',', '.')],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Viết chính xác đến 1 chữ số thập phân nếu lẻ.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Lấy giá trị đại diện c_i của mỗi nhóm nhân tần số n_i rồi chia tổng cỡ mẫu N = 20.',
+                    'stepByStepVi': [
+                        'Bước 1: Giá trị đại diện 4 nhóm lần lượt là 15; 25; 35; 45.',
+                        f'Bước 2: Trung bình x̄ = (15·{n1} + 25·{n2} + 35·{n3} + 45·{n4}) / 20 = {ans_s} phút.',
+                    ],
+                    'commonMistakeVi': 'Lấy đầu mút trái của nhóm thay vì trung điểm nhóm làm giá trị đại diện.',
+                    'howToFixVi': 'Giá trị đại diện nhóm [a; b) luôn là (a + b)/2.',
+                    'keyFormulaVi': 'x̄ = (∑ n_i · c_i) / N.',
+                },
+            }
+
+        if sa_arch == 'sa_chi_phi_toi_uu_12':
+            q_best = rng.choice([15, 20, 25, 30, 40])
+            k_inv = q_best * q_best
+            c_base = rng.randint(10, 40)
+            # C(x) = x + k_inv / x + c_base (x > 0) => C'(x) = 1 - k_inv/x^2 = 0 <=> x = q_best
+            ans_s = str(q_best)
+            return {
+                'archetypeKey': sa_arch,
+                'topic': 'ung_dung_dao_ham_toi_uu',
+                'topicTitleVi': 'Tối ưu chi phí vận hành bằng đạo hàm',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Chi phí trung bình cho mỗi chuyến xe vận tải chạy với tốc độ không đổi x (km/h, x > 0) được mô hình hóa bởi '
+                    f'C(x) = x + {k_inv}/x + {c_base} (nghìn đồng). Hỏi xe chạy ở tốc độ x bằng bao nhiêu km/h thì chi phí C(x) nhỏ nhất?'
+                ),
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, f'{ans_s},0'],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên dương (km/h).',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Tính đạo hàm C\'(x) = 0 trên miền x > 0 (hoặc dùng BĐT AM-GM cho x + k/x).',
+                    'stepByStepVi': [
+                        f'Bước 1: Với x > 0, tính đạo hàm C\'(x) = 1 - {k_inv}/x².',
+                        f'Bước 2: Cho C\'(x) = 0 ⇔ x² = {k_inv} ⇔ x = {ans_s} km/h (vì x > 0, C đổi dấu từ - sang +).',
+                    ],
+                    'commonMistakeVi': 'Trả lời giá trị C_min thay vì tốc độ x làm chi phí nhỏ nhất.',
+                    'howToFixVi': 'Đọc kỹ câu hỏi: hỏi "tốc độ x bằng bao nhiêu" ⇒ trả lời nghiệm x.',
+                    'keyFormulaVi': '(x + k/x)\' = 1 - k/x² = 0 ⇔ x = √k (x > 0).',
+                },
+            }
+
+        # sa_quang_duong_phanh_12
         decel = rng.choice([2, 4, 6])
         t_brk = rng.randint(3, 28)
         v_init = decel * t_brk
         dist = v_init * t_brk - (decel * t_brk * t_brk) // 2
         ans_s = str(dist)
         return {
+            'archetypeKey': 'sa_quang_duong_phanh_12',
             'topic': 'nguyen_ham_tich_phan',
             'topicTitleVi': 'Ứng dụng tích phân tính quãng đường chuyển động thực tế',
             'sourceLabelVi': bp_badge,
             'questionFormat': 'SHORT_ANSWER',
             'examPart': 3,
-            'examPartLabelVi': 'PHẦN III · Trả lời ngắn (Ứng dụng tích phân thực tế)',
+            'examPartLabelVi': 'Phần III · Trả lời ngắn',
             'contextPassageVi': '',
             'stem': (
                 f'Một ô tô điện đang chạy với vận tốc {v_init} m/s thì người lái đạp phanh; từ thời điểm đó xe chuyển động chậm dần '

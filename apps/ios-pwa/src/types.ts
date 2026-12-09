@@ -269,6 +269,13 @@ export interface TrueFalseStatement {
 
 export type QuestionFormat = 'multiple_choice' | 'true_false' | 'short_answer';
 
+export interface QuestionDiagramSpec {
+  kind: string;
+  titleVi?: string;
+  params?: Record<string, unknown>;
+  labels?: string[];
+}
+
 export interface ChallengeQuestion {
   questionId: string;
   subjectCode: string;
@@ -278,6 +285,7 @@ export interface ChallengeQuestion {
   questionFormat: QuestionFormat;
   formatLabelVi: string;
   prompt: string;
+  diagramSpec?: QuestionDiagramSpec | null;
   options?: string[];
   correctIndex?: number;
   statements?: TrueFalseStatement[];
@@ -353,6 +361,7 @@ export interface GeneratedExamQuestion {
   topicTitleVi: string;
   examPartLabelVi?: string;
   questionFormat: 'MULTIPLE_CHOICE' | 'TRUE_FALSE_4' | 'SHORT_ANSWER' | string;
+  diagramSpec?: QuestionDiagramSpec | null;
   contextPassageVi?: string;
   stem: string;
   options?: string[];
@@ -384,6 +393,7 @@ export interface ExamReviewItem {
   isCorrect: boolean;
   earnedPoints: number;
   maxPoints: number;
+  studentAnswerDisplayVi?: string;
   correctAnswerDisplayVi: string;
   explanationVi: string;
   keyFormulaVi?: string;

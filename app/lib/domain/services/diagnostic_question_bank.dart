@@ -156,44 +156,38 @@ class DiagnosticQuestion {
     if (diagramKind != null && diagramKind!.trim().isNotEmpty) {
       return diagramKind!.trim();
     }
-    final String hay =
-        '${topicId.toLowerCase()} ${topicTitleVi.toLowerCase()} ${prompt.toLowerCase()}';
+    // TUYỆT ĐỐI KHÔNG suy đoán từ topicId / topicTitleVi để tránh vẽ Oxyz vào bài bồn nước trụ - nón!
+    final String pLow = prompt.toLowerCase();
+    if (pLow.contains('hình trụ') ||
+        pLow.contains('khối trụ') ||
+        pLow.contains('hình nón') ||
+        pLow.contains('khối nón')) {
+      return 'cylinder_cone';
+    }
+    if (pLow.contains('hình chóp') ||
+        pLow.contains('khối chóp') ||
+        pLow.contains('tứ diện')) {
+      return 'space_pyramid';
+    }
     if (subjectCode == 'TOAN') {
-      if (hay.contains('oxyz') ||
-          hay.contains('mặt phẳng') ||
-          hay.contains('mặt cầu') ||
-          hay.contains('trục oz')) {
+      final bool has3dPoint = RegExp(
+        r'\b[A-Z]\s*\(\s*-?\d+(?:[.,]\d+)?\s*[;,]\s*-?\d+(?:[.,]\d+)?\s*[;,]\s*-?\d+(?:[.,]\d+)?\s*\)',
+      ).hasMatch(prompt);
+      if (pLow.contains('oxyz') && (has3dPoint || pLow.contains('mặt cầu'))) {
         return 'space_oxyz';
       }
-      if (hay.contains('hình chóp') ||
-          hay.contains('tứ diện') ||
-          hay.contains('lăng trụ')) {
-        return 'space_pyramid';
-      }
-      if (hay.contains('bảng biến thiên')) {
+      if (pLow.contains('bảng biến thiên')) {
         return 'variation_table';
       }
-      if (hay.contains('đồ thị') ||
-          hay.contains('parabol') ||
-          hay.contains('tiệm cận') ||
-          hay.contains('khảo sát')) {
-        return 'function_graph';
-      }
-      if (hay.contains('ghép nhóm') ||
-          hay.contains('tứ phân vị') ||
-          hay.contains('biểu đồ')) {
+      if (pLow.contains('biểu đồ') &&
+          RegExp(r'\[\s*\d+\s*;\s*\d+\s*\)').allMatches(prompt).length >= 3) {
         return 'bar_chart';
       }
     } else if (subjectCode == 'VAT_LY') {
-      if (hay.contains('dao động') ||
-          hay.contains('sóng') ||
-          hay.contains('biên độ') ||
-          hay.contains('mạch điện') ||
-          hay.contains('cảm ứng')) {
+      if ((pLow.contains('dao động điều hòa') || pLow.contains('sóng hình sin')) &&
+          RegExp(r'x\s*=\s*\d+').hasMatch(pLow)) {
         return 'wave_circuit';
       }
-    } else if (hay.contains('biểu đồ') || hay.contains('bảng số liệu')) {
-      return 'bar_chart';
     }
     return null;
   }

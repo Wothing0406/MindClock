@@ -1665,6 +1665,219 @@ def _build_verified_qd764_fallback_item(
     }
 
 
+_CONCEPT_STOPWORDS: frozenset[str] = frozenset(
+    {
+        'một', 'các', 'của', 'cho', 'trong', 'với', 'được', 'trên', 'theo', 'khi',
+        'bằng', 'bao', 'nhiêu', 'tính', 'giá', 'trị', 'biết', 'rằng', 'nào', 'sau',
+        'đây', 'xét', 'đúng', 'sai', 'mệnh', 'đề', 'năm', 'học', 'sinh', 'mô', 'hình',
+        'thực', 'tế', 'thiết', 'kế', 'dự', 'án', 'hệ', 'thống', 'đơn', 'vị', 'làm',
+        'tròn', 'đến', 'hàng', 'chữ', 'số', 'thập', 'phân', 'phần', 'câu', 'hỏi',
+    }
+)
+
+
+def _extract_stem_content_tokens(text: str) -> set[str]:
+    clean = re.sub(r'\d+(?:[.,]\d+)?', ' ', str(text or '').lower())
+    words = re.findall(r'[a-zàáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]{2,}', clean)
+    return {w for w in words if w not in _CONCEPT_STOPWORDS}
+
+
+def compute_question_concept_signature(stem: str, context_passage: str = '') -> str:
+    """Nhận diện dấu vân tay khái niệm/kịch bản để cấm lặp 2 bài cùng mô hình (VD 2 bài bồn nước trụ-nón) trong 1 đề."""
+    blob = f'{context_passage} {stem}'.lower()
+    if ('hình trụ' in blob or 'khối trụ' in blob) and ('hình nón' in blob or 'khối nón' in blob or 'bồn chứa' in blob or 'bể chứa' in blob):
+        return 'geom_tank_cylinder_cone'
+    if ('đạp phanh' in blob or 'hãm phanh' in blob or 'hãm đều' in blob or 'dừng hẳn' in blob) and ('v(t)' in blob or 'vận tốc' in blob):
+        return 'calc_braking_distance'
+    if 'lợi nhuận' in blob and ('p(x)' in blob or 'xưởng' in blob or 'lô sản phẩm' in blob):
+        return 'calc_profit_quadratic'
+    if ('dây chuyền' in blob or 'lô hàng' in blob or 'kho i' in blob) and ('tỷ lệ lỗi' in blob or 'phế phẩm' in blob or 'trầy vỏ' in blob):
+        return 'prob_two_line_bayes'
+    if ('quang phổ' in blob or 'xét nghiệm' in blob or 'sàng lọc' in blob) and ('báo nhầm' in blob or 'dương tính' in blob):
+        return 'prob_screening_bayes'
+    if ('tâm tỉ cự' in blob or 'trạm trung chuyển' in blob or 'trạm thu' in blob) and ('ma' in blob and 'mb' in blob):
+        return 'oxyz_barycenter_stations'
+    if 'mặt cầu' in blob and 'oxyz' in blob:
+        return 'oxyz_sphere_eq'
+    if 'khoảng cách từ điểm' in blob and 'mặt phẳng' in blob and 'oxyz' in blob:
+        return 'oxyz_point_plane_distance'
+    if 'phương trình mặt phẳng' in blob and 'oxyz' in blob:
+        return 'oxyz_plane_equation'
+    if ('thiết bị bay' in blob or 'uav' in blob or 'flycam' in blob) and 'oxyz' in blob:
+        return 'oxyz_uav_trajectory'
+    if ('hình chóp' in blob or 'khối chóp' in blob) and 'thể tích' in blob:
+        return 'geom_pyramid_volume'
+    if 'tứ phân vị' in blob:
+        return 'stat_interquartile_range'
+    if 'phương sai' in blob and 'độ lệch chuẩn' in blob:
+        return 'stat_std_deviation'
+    if 'tiệm cận đứng' in blob and 'tiệm cận ngang' in blob:
+        return 'calc_rational_asymptotes'
+    if 'hệ số góc' in blob and 'tiếp tuyến' in blob:
+        return 'calc_tangent_slope'
+    if ('khán phòng' in blob or 'hàng ghế' in blob) and ('nhiều hơn hàng' in blob or 'cấp số cộng' in blob):
+        return 'alg_auditorium_seats_ap'
+    tokens = sorted(_extract_stem_content_tokens(blob))
+    return 'tok_' + '_'.join(tokens[:8]) if tokens else 'tok_empty'
+
+
+def is_near_duplicate_in_batch(
+    *,
+    stem: str,
+    context_passage: str,
+    archetype_key: str,
+    seen_concept_sigs: set[str],
+    seen_token_sets: list[set[str]],
+) -> bool:
+    sig = archetype_key.strip() if archetype_key.strip() else compute_question_concept_signature(stem, context_passage)
+    c_sig = compute_question_concept_signature(stem, context_passage)
+    if sig in seen_concept_sigs or (not c_sig.startswith('tok_') and c_sig in seen_concept_sigs):
+        return True
+    cur_tokens = _extract_stem_content_tokens(f'{context_passage} {stem}')
+    if len(cur_tokens) >= 5:
+        for prev_tokens in seen_token_sets:
+            if not prev_tokens:
+                continue
+            union_n = len(cur_tokens | prev_tokens)
+            if union_n > 0 and (len(cur_tokens & prev_tokens) / union_n) >= 0.44:
+                return True
+    return False
+
+
+def _normalize_compare_token(val: str) -> str:
+    s = str(val or '').strip().lower()
+    s = re.sub(r'^[a-d][.:)]\s*', '', s)
+    s = re.sub(r'\s+', '', s).replace('.', ',')
+    while ',' in s and s.endswith('0'):
+        s = s[:-1]
+    if s.endswith(','):
+        s = s[:-1]
+    return s
+
+
+def _extract_leading_number(val: str) -> float | None:
+    s = re.sub(r'^[a-d][.:)]\s*', '', str(val or '').strip().lower())
+    m = re.match(r'^([-+]?\d+(?:[.,]\d+)?)\s*(?:m|cm|mm|km|km/h|m/s|s|v|a|gam|g|kg|phút|giờ|lô|ghế|m²|m³|atm)?$', s)
+    if not m:
+        return None
+    try:
+        return float(m.group(1).replace(',', '.'))
+    except ValueError:
+        return None
+
+
+def verify_and_reconcile_question_payload(
+    item: dict[str, Any],
+    *,
+    subject_spec: dict[str, Any],
+) -> tuple[bool, str]:
+    """Cổng kiểm chứng toán học, đầy đủ dữ liệu & đối chiếu chéo đáp án với lời giải."""
+    q_fmt = str(item.get('questionFormat') or '').strip().upper()
+    stem = str(item.get('stem') or '').strip()
+    passage = str(item.get('contextPassageVi') or '').strip()
+    full_blob = f'{passage} {stem}'
+    full_low = full_blob.lower()
+
+    sol = item.get('solution') if isinstance(item.get('solution'), dict) else {}
+    steps_raw = sol.get('stepByStepVi') if isinstance(sol, dict) else []
+    steps_list = [str(s).strip() for s in (steps_raw or []) if str(s).strip()]
+    steps_blob = ' '.join(steps_list)
+    steps_low = steps_blob.lower()
+
+    # 1. Chặn tham chiếu hình mù / bảng mù khi đề bài không tự chứa dữ liệu
+    if re.search(r'(?:như|ở|theo)\s+(?:hình\s+vẽ|đồ\s+thị|bảng\s+số\s+liệu)\s+(?:bên|dưới)', full_low):
+        has_explicit_data = bool(re.search(r'y\s*=|f\(x\)\s*=|\(\s*-?\d+\s*[;,]', full_blob)) or isinstance(item.get('diagramSpec'), dict)
+        if not has_explicit_data:
+            return False, 'Câu hỏi tham chiếu hình/bảng bên ngoài nhưng thiếu phương trình hoặc số liệu tự chứa'
+
+    # 2. Chặn bài toán tối ưu thiếu ràng buộc số liệu thực (VD bài bồn chứa trụ + nón chỉ cho H = 6 và bán kính chữ R tự do!)
+    is_opt_problem = any(
+        kw in full_low
+        for kw in ('giá trị lớn nhất', 'giá trị nhỏ nhất', 'thể tích lớn nhất', 'diện tích nhỏ nhất', 'chi phí nhỏ nhất', 'đạt cực đại', 'tối ưu')
+    )
+    if is_opt_problem and str(subject_spec.get('subject') or '') in {'TOAN', 'VAT_LY'}:
+        # Kiểm tra phương án/đáp số là số cụ thể nhưng đề có bán kính R / tham số chữ chưa khóa
+        has_unbound_symbol_r = bool(
+            re.search(r'bán\s+kính\s+(?:đáy\s+)?R\b(?:\s*\(mét\))?(?!\s*=\s*\d)', full_blob)
+        )
+        has_surface_or_sphere_number = bool(
+            re.search(r'(?:diện\s+tích|mặt\s+cầu|đường\s+sinh)[^.]{0,60}\d', full_low)
+        )
+        if has_unbound_symbol_r and not has_surface_or_sphere_number:
+            return False, 'Bài toán tối ưu thiếu dữ liệu ràng buộc bán kính R (hàm tuyến tính suy biến)'
+        if 'theo h và r' in steps_low or 'trên khoảng cho phép để tìm cực' in steps_low:
+            return False, 'Lời giải bài tối ưu mang tính khái quát, chưa tính tường minh đạo hàm và nghiệm số'
+
+    # 3. Đối chiếu chéo MULTIPLE_CHOICE: phương án khác nhau đôi một & correctIndex khớp chẩn đoán/lời giải
+    if q_fmt == FORMAT_MULTIPLE_CHOICE:
+        opts = [str(o).strip() for o in (item.get('options') or [])]
+        norm_opts = [_normalize_compare_token(o) for o in opts]
+        if len(set(norm_opts)) < 4:
+            return False, '4 phương án MULTIPLE_CHOICE bị trùng giá trị nhau'
+        c_idx = int(item.get('correctIndex', 0) or 0)
+        diags = [str(d).strip() for d in (item.get('optionDiagnosticsVi') or [])]
+        if len(diags) == 4:
+            pos_indices = [
+                i for i, d in enumerate(diags)
+                if re.match(r'^(?:chính\s*xác|đúng\b)', d.strip(), flags=re.IGNORECASE)
+            ]
+            neg_at_c = bool(
+                re.match(r'^(?:lỗi\b|sai\b|nhầm\b)', diags[c_idx].strip(), flags=re.IGNORECASE)
+            )
+            if len(pos_indices) == 1 and pos_indices[0] != c_idx:
+                c_idx = pos_indices[0]
+                item['correctIndex'] = c_idx
+            elif neg_at_c:
+                return False, 'Phương án đánh dấu correctIndex lại có chẩn đoán là phương án Sai/Lỗi'
+
+        # Đối chiếu thêm với kết luận số ở bước cuối cùng của lời giải
+        if steps_list:
+            last_step = steps_list[-1]
+            concl_matches = re.findall(
+                r'(?:=|là|bằng|được)\s*([-+]?\d+(?:[.,]\d+)?(?:\s*(?:m|cm|km|s|V|gam|g))?)\s*[.!)]?$',
+                last_step,
+                flags=re.IGNORECASE,
+            )
+            if concl_matches:
+                concl_num = _extract_leading_number(concl_matches[-1])
+                opt_nums = [_extract_leading_number(o) for o in opts]
+                if concl_num is not None and all(n is not None for n in opt_nums):
+                    matching_idxs = [
+                        i for i, n in enumerate(opt_nums)
+                        if n is not None and abs(n - concl_num) <= 1e-4
+                    ]
+                    if len(matching_idxs) == 1 and matching_idxs[0] != c_idx:
+                        new_c = matching_idxs[0]
+                        if len(diags) == 4:
+                            diags[c_idx], diags[new_c] = diags[new_c], diags[c_idx]
+                            item['optionDiagnosticsVi'] = diags
+                        item['correctIndex'] = new_c
+                    elif len(matching_idxs) == 0:
+                        return False, 'Kết quả tính ở bước cuối lời giải không khớp với bất kỳ phương án A/B/C/D nào'
+
+    # 4. Đối chiếu chéo TRUE_FALSE: isTrue phải khớp nhận định Đúng/Sai trong explanationVi của chính mệnh đề đó
+    elif q_fmt == FORMAT_TRUE_FALSE:
+        for st in (item.get('statements') or []):
+            if not isinstance(st, dict):
+                return False, 'Mệnh đề TRUE_FALSE sai cấu trúc'
+            exp_s = str(st.get('explanationVi') or '').strip()
+            if re.match(r'^(?:[a-d]\)\s*)?đúng\b', exp_s, flags=re.IGNORECASE):
+                st['isTrue'] = True
+            elif re.match(r'^(?:[a-d]\)\s*)?sai\b', exp_s, flags=re.IGNORECASE):
+                st['isTrue'] = False
+
+    # 5. Đối chiếu chéo SHORT_ANSWER: đáp số canonical phải xuất hiện nhất quán trong lời giải
+    elif q_fmt == FORMAT_SHORT_ANSWER:
+        sa = item.get('shortAnswer') or {}
+        canon = normalize_qd764_short_answer_text(str(sa.get('canonical') or ''))
+        canon_dot = canon.replace(',', '.')
+        sol_check_blob = f"{steps_blob} {sol.get('keyFormulaVi', '')} {sol.get('coreMethodVi', '')}".replace(' ', '')
+        if canon and (canon not in sol_check_blob and canon_dot not in sol_check_blob):
+            return False, f'Đáp số SHORT_ANSWER ({canon}) không khớp với kết quả trong lời giải từng bước'
+
+    return True, 'OK'
+
+
 def validate_qd764_question_payload(
     item: dict[str, Any],
     *,
@@ -1709,7 +1922,7 @@ def validate_qd764_question_payload(
     if not isinstance(sol, dict) or not isinstance(sol.get('stepByStepVi'), list) or len(sol['stepByStepVi']) < 2:
         return False, 'Thiếu lời giải từng bước (solution.stepByStepVi)'
 
-    return True, 'OK'
+    return verify_and_reconcile_question_payload(item, subject_spec=subject_spec)
 
 
 def _synthesize_unique_parameterized_item(
@@ -1923,25 +2136,27 @@ def _call_gemini_for_qd764_question(
     daily_subtopics = ', '.join(str(x) for x in (daily_sync.get('freshSubtopics') or [])[:3])
     random_angle = pick_random_challenge_angle()
 
+    slot_directive = str(pacing_info.get('slotDirectiveVi') or '').strip()
     prompt = (
         f'Bạn là chuyên gia biên soạn đề thi Tốt nghiệp THPT năm {pacing_info["examYear"]} theo chuẩn Bộ GD&ĐT mới nhất.\n'
         f'- Môn: {subject_spec["subjectLabelVi"]} ({subject_spec["subject"]}) · Khối {pacing_info["grade"]}\n'
         f'- Chuyên đề tuần {pacing_info["schoolWeek"]} năm học {pacing_info["examYear"] - 1}–{pacing_info["examYear"]}: {pacing_info["topicTitleVi"]}\n'
         + (f'- Mạch kiến thức vừa cập nhật trong ngày: {daily_subtopics}\n' if daily_subtopics else '')
         + (f'- Định hướng luyện tập hôm nay: {daily_hints}\n' if daily_hints else '')
+        + (f'- Dạng bài bắt buộc riêng cho vị trí câu này (CẤM TRÙNG CÂU KHÁC): {slot_directive}\n' if slot_directive else '')
         + f'- Nhóm phân bổ 60/40: {pacing_info.get("mixBucket", "CURRENT_WEEK_60")} · Góc tiếp cận ngẫu nhiên: {random_angle}\n'
         f'- Bối cảnh thực tế năm {pacing_info["examYear"]} BẮT BUỘC mô hình hóa vào đề bài: {pacing_info["realWorldContextVi"]}\n'
         f'- Định dạng câu hỏi cần tạo: {q_format}\n'
         f'- Khuôn mẫu kiến thức tham khảo (TUYỆT ĐỐI KHÔNG chép nguyên văn câu cũ):\n{ref_block}\n'
         f'{neg_block}{seen_block}\n'
         'Yêu cầu bắt buộc:\n'
-        '1. BẮT BUỘC gắn bài toán thực tế (tình huống đời sống, kỹ thuật, công nghệ, kinh tế, y sinh) và tự biến thiên độ khó tự nhiên theo góc tiếp cận ở trên. KHÔNG gắn mác "Nhận biết / Thông hiểu / Vận dụng" và tránh câu 1 bước đơn điệu!\n'
-        '2. Nếu là SHORT_ANSWER: đáp số `shortAnswer.canonical` TỐI ĐA 4 KÝ TỰ (chỉ gồm chữ số, dấu `-`, dấu phẩy `,`), kèm `roundingRuleVi` rõ ràng.\n'
-        '3. Nếu là TRUE_FALSE cho Lịch sử/Địa lí/GDKT&PL/Ngữ văn: bắt buộc có `contextPassageVi` (đoạn tư liệu, ngữ liệu hoặc bảng số liệu dẫn nhập dài >= 40 từ).\n'
-        '4. Nếu là TIENG_ANH: chỉ sinh MULTIPLE_CHOICE dạng thông báo/tờ rơi điền khuyết, sắp xếp hội thoại/đoạn văn a-b-c-d-e hoặc đọc hiểu học thuật trong `contextPassageVi`.\n'
-        '5. Phải có `solution` đầy đủ (`coreMethodVi`, `stepByStepVi` gồm tối thiểu 3 bước rõ ràng, `commonMistakeVi`, `howToFixVi`, `keyFormulaVi`).\n'
-        '6. Dùng ký hiệu Toán học Unicode trực tiếp (√, π, α, Δ, x², ∫, →) thay vì dấu gạch chéo ngược LaTeX trần bên trong chuỗi JSON để đảm bảo JSON hợp lệ 100%.\n'
-        '7. TUYỆT ĐỐI KHÔNG viết "như hình vẽ bên / đồ thị hình dưới" nếu đề bài chưa nêu đủ phương trình, tọa độ hoặc bảng số liệu tự chứa; mọi thông số phải đầy đủ trong câu chữ!\n'
+        '1. BẮT BUỘC gắn bài toán thực tế (tình huống đời sống, kỹ thuật, công nghệ, kinh tế, y sinh) đầy đủ dữ liệu số học để giải ra duy nhất 1 đáp số tường minh. TUYỆT ĐỐI KHÔNG để tham số chữ tự do chưa cho số (như bán kính R chưa biết mà hỏi đáp số bằng mét)!\n'
+        '2. Nếu là MULTIPLE_CHOICE: 4 phương án phải khác nhau đôi một, `correctIndex` (0..3) PHẢI TRỎ ĐÚNG vào phương án khớp kết quả cuối cùng ở `stepByStepVi`, và `optionDiagnosticsVi[correctIndex]` phải mở đầu bằng "Chính xác:".\n'
+        '3. Nếu là SHORT_ANSWER: đáp số `shortAnswer.canonical` TỐI ĐA 4 KÝ TỰ (chỉ gồm chữ số, dấu `-`, dấu phẩy `,`), kèm `roundingRuleVi` rõ ràng và xuất hiện đúng ở bước cuối của `stepByStepVi`.\n'
+        '4. Nếu là TRUE_FALSE cho Lịch sử/Địa lí/GDKT&PL/Ngữ văn: bắt buộc có `contextPassageVi` (đoạn tư liệu, ngữ liệu hoặc bảng số liệu dẫn nhập dài >= 40 từ).\n'
+        '5. Nếu là TIENG_ANH: chỉ sinh MULTIPLE_CHOICE dạng thông báo/tờ rơi điền khuyết, sắp xếp hội thoại/đoạn văn a-b-c-d-e hoặc đọc hiểu học thuật trong `contextPassageVi`.\n'
+        '6. Phải có `solution` đầy đủ (`coreMethodVi`, `stepByStepVi` gồm tối thiểu 3 bước tính toán tường minh ra số cuối, `commonMistakeVi`, `howToFixVi`, `keyFormulaVi`).\n'
+        '7. Dùng ký hiệu Toán học Unicode trực tiếp (√, π, α, Δ, x², ∫, →) thay vì dấu gạch chéo ngược LaTeX trần bên trong chuỗi JSON để đảm bảo JSON hợp lệ 100%. TUYỆT ĐỐI KHÔNG viết "như hình vẽ bên"!\n'
         'Trả về duy nhất 1 JSON object khớp đúng schema: '
         '{"questionFormat": "...", "contextPassageVi": "...", "stem": "...", '
         '"options": ["...","...","...","..."], "correctIndex": 0, '
@@ -2118,53 +2333,161 @@ def sanitize_student_ui_text(raw: Any) -> str:
 
 
 def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
-    """Tự động suy luận khung hình minh họa vector trực quan cho bài tập cần hình/đồ thị/sơ đồ."""
+    """Trích xuất khung hình minh họa vector CHỈ KHI đề bài thật sự mô tả đối tượng hình học/đồ thị/bảng số
+    và rút trích được đúng thông số 1-1 từ `contextPassageVi + stem` (TUYỆT ĐỐI KHÔNG đoán mò từ tên chuyên đề!)."""
     existing_spec = q_doc.get('diagramSpec')
-    if isinstance(existing_spec, dict) and existing_spec.get('kind'):
+    if (
+        isinstance(existing_spec, dict)
+        and existing_spec.get('kind')
+        and isinstance(existing_spec.get('params'), dict)
+        and existing_spec.get('params')
+    ):
         return existing_spec
-    subj = str(q_doc.get('subject') or '').upper()
-    topic = str(q_doc.get('topic') or '').lower()
-    stem_low = f"{q_doc.get('topicTitleVi', '')} {q_doc.get('stem', '')}".lower()
 
-    if subj == 'TOAN':
-        if any(k in stem_low or k in topic for k in ('oxyz', 'mặt phẳng', 'mặt cầu', 'trục oz', 'không gian oxyz', 'vectơ')):
+    subj = str(q_doc.get('subject') or '').upper()
+    raw_blob = f"{q_doc.get('contextPassageVi') or ''} {q_doc.get('stem') or ''}".strip()
+    if not raw_blob:
+        return None
+    blob_low = raw_blob.lower()
+
+    # 1. Khối tròn xoay: Hình trụ / Hình nón / Bồn chứa trụ - nón (ưu tiên kiểm tra trước để không bao giờ bị nhầm sang mặt phẳng Oxyz!)
+    has_cyl = any(k in blob_low for k in ('hình trụ', 'khối trụ'))
+    has_cone = any(k in blob_low for k in ('hình nón', 'khối nón'))
+    if has_cyl or has_cone:
+        r_m = re.search(r'bán\s+kính(?:\s+đáy)?\s*(?:là\s*)?([rR](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)?)', raw_blob)
+        r_lbl = r_m.group(1).strip() if r_m else 'r'
+        h_m = re.search(r'chiều\s+cao(?:\s+phần\s+hình\s+trụ)?\s*(?:là\s*)?([hH](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)?)', raw_blob)
+        h_lbl = h_m.group(1).strip() if h_m else 'h'
+        cone_h_lbl = ''
+        if has_cone:
+            ch_m = re.search(r'hình\s+nón[^.]{0,65}?chiều\s+cao\s+(?:bằng\s+|là\s+)?([0-9rRhH+\-\s]{1,12})', raw_blob, flags=re.IGNORECASE)
+            cone_h_lbl = ch_m.group(1).strip(' ,.') if ch_m else ('r' if 'cao bằng r' in blob_low else 'h₁')
+        c_m = re.search(r'(\d+\s*π\s*(?:m²|cm²|mét\s*vuông)|[HhSsVv]\s*=\s*\d+(?:[.,]\d+)?\s*π?\s*(?:m²|m³|m|cm²|cm³)?)', raw_blob)
+        c_lbl = c_m.group(1).replace('mét vuông', 'm²').strip() if c_m else ''
+        title_vi = (
+            'Mô hình bồn chứa trụ – nón ghép'
+            if (has_cyl and has_cone)
+            else ('Mô hình hình trụ tròn xoay' if has_cyl else 'Mô hình hình nón tròn xoay')
+        )
+        return {
+            'kind': 'cylinder_cone',
+            'titleVi': f'{title_vi} ({c_lbl})' if c_lbl else title_vi,
+            'params': {
+                'hasCylinder': has_cyl,
+                'hasCone': has_cone,
+                'radiusLabel': r_lbl,
+                'cylinderHeightLabel': h_lbl,
+                'coneHeightLabel': cone_h_lbl,
+                'constraintLabel': c_lbl,
+            },
+        }
+
+    # 2. Hình chóp / Tứ diện không gian (chỉ khi câu chữ nêu rõ đỉnh S.ABC / S.ABCD / ABCD)
+    if any(k in blob_low for k in ('hình chóp', 'khối chóp', 'tứ diện')):
+        pyr_m = re.search(r'\b([A-Z])\.([A-Z]{3,4})\b', raw_blob)
+        apex = pyr_m.group(1) if pyr_m else 'S'
+        base_str = pyr_m.group(2) if pyr_m else ('ABCD' if 'abcd' in blob_low else 'ABC')
+        alt_m = re.search(r'\b(S[AHO]\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)
+        edges = re.findall(r'\b((?:AB|BC|CD|AD|AC)\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)[:3]
+        return {
+            'kind': 'space_pyramid',
+            'titleVi': f'Hình không gian {apex}.{base_str}',
+            'params': {
+                'apex': apex,
+                'baseVertices': list(base_str),
+                'altitudeLabel': alt_m.group(1) if alt_m else f'{apex}A',
+                'baseEdges': edges,
+            },
+        }
+
+    # 3. Hệ trục không gian Oxyz (BẮT BUỘC có chữ "Oxyz" trong câu hỏi VÀ trích xuất được tọa độ 3D thật từ đề)
+    if 'oxyz' in blob_low:
+        pts: list[dict[str, Any]] = []
+        for pm in re.finditer(
+            r'\b([A-Z])\s*\(\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*\)',
+            raw_blob,
+        ):
+            p_name = pm.group(1)
+            if any(x['name'] == p_name for x in pts):
+                continue
+            px = float(pm.group(2).replace(',', '.'))
+            py = float(pm.group(3).replace(',', '.'))
+            pz = float(pm.group(4).replace(',', '.'))
+            pts.append(
+                {
+                    'name': p_name,
+                    'x': px,
+                    'y': py,
+                    'z': pz,
+                    'label': f'{p_name}({pm.group(2)}; {pm.group(3)}; {pm.group(4)})',
+                }
+            )
+            if len(pts) >= 3:
+                break
+        # Hoặc tâm mặt cầu (x - a)² + (y - b)² + (z - c)² = R²
+        if not pts and 'mặt cầu' in blob_low:
+            sph = re.search(
+                r'\(\s*x\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)²',
+                raw_blob,
+            )
+            if sph:
+                ix = -int(sph.group(1).replace(' ', ''))
+                iy = -int(sph.group(2).replace(' ', ''))
+                iz = -int(sph.group(3).replace(' ', ''))
+                pts.append({'name': 'I', 'x': ix, 'y': iy, 'z': iz, 'label': f'I({ix}; {iy}; {iz})'})
+        if pts:
+            pt_names = ', '.join(p['label'] for p in pts[:2])
             return {
                 'kind': 'space_oxyz',
-                'titleVi': 'Minh họa hệ trục tọa độ không gian Oxyz',
-                'labels': ['O', 'x', 'y', 'z', 'M(x;y;z)'],
+                'titleVi': f'Hệ trục Oxyz · {pt_names}',
+                'params': {'points': pts},
             }
-        if 'bảng biến thiên' in stem_low:
+
+    # 4. Bảng biến thiên hàm bậc ba có hàm số cụ thể trong đề
+    if 'bảng biến thiên' in blob_low and subj == 'TOAN':
+        cub = re.search(r'x³\s*-\s*(\d+)x²\s*([+-]\s*\d+)?', raw_blob.replace(' ', ''))
+        if cub:
+            b3 = int(cub.group(1))
+            c0 = int(cub.group(2)) if cub.group(2) else 0
+            x2 = (2 * b3) // 3 if b3 % 3 == 0 else round((2 * b3) / 3, 1)
+            y2 = round((float(x2) ** 3) - b3 * (float(x2) ** 2) + c0, 1)
             return {
                 'kind': 'variation_table',
-                'titleVi': 'Bảng xét dấu và chiều biến thiên minh họa',
-                'labels': ['-∞', 'x₁', 'x₂', '+∞'],
+                'titleVi': 'Bảng xét dấu và chiều biến thiên hàm số',
+                'params': {'x1': '0', 'x2': f'{x2:g}', 'y1': str(c0), 'y2': f'{y2:g}'},
             }
-        if any(k in stem_low or k in topic for k in ('đồ thị', 'tiệm cận', 'cực trị', 'khảo sát', 'parabol', 'hàm số bậc')):
+
+    # 5. Dao động điều hòa Vật lí có phương trình biên độ thật
+    if subj == 'VAT_LY' and ('dao động điều hòa' in blob_low or 'sóng hình sin' in blob_low):
+        hm = re.search(r'x\s*=\s*(\d+(?:[.,]\d+)?)\s*cos\s*\(\s*([^)]+)\)', raw_blob, flags=re.IGNORECASE)
+        if hm:
+            amp = hm.group(1)
             return {
-                'kind': 'function_graph',
-                'titleVi': 'Hệ trục Oxy & dáng đồ thị minh họa',
-                'labels': ['O', 'x', 'y', 'f(x)'],
+                'kind': 'harmonic_wave',
+                'titleVi': f'Li độ dao động điều hòa (A = {amp} cm)',
+                'params': {
+                    'amplitudeLabel': f'+{amp} cm',
+                    'negAmplitudeLabel': f'-{amp} cm',
+                    'omegaLabel': hm.group(2).strip(),
+                },
             }
-        if any(k in stem_low or k in topic for k in ('ghép nhóm', 'tứ phân vị', 'thống kê', 'biểu đồ')):
+
+    # 6. Biểu đồ cột / Mẫu số liệu ghép nhóm có >= 3 cặp số liệu thật trích từ đề
+    if any(k in blob_low for k in ('ghép nhóm', 'biểu đồ', 'bảng số liệu')):
+        bars: list[dict[str, Any]] = []
+        for bm in re.finditer(r'(\[\s*\d+\s*;\s*\d+\s*\))\s*:\s*(\d+(?:[.,]\d+)?)', raw_blob):
+            bars.append({'label': bm.group(1).replace(' ', ''), 'value': float(bm.group(2).replace(',', '.'))})
+        if len(bars) < 3:
+            bars = []
+            for ym in re.finditer(r'\b(20\d{2})\s*[:\-–]\s*(\d+(?:[.,]\d+)?)', raw_blob):
+                bars.append({'label': ym.group(1), 'value': float(ym.group(2).replace(',', '.'))})
+        if len(bars) >= 3:
             return {
                 'kind': 'bar_chart',
-                'titleVi': 'Biểu đồ phân bố tần số mẫu số liệu',
-                'labels': ['Nhóm 1', 'Nhóm 2', 'Nhóm 3', 'Nhóm 4'],
+                'titleVi': 'Biểu đồ phân bố số liệu của đề bài',
+                'params': {'bars': bars[:5]},
             }
-    elif subj == 'VAT_LY':
-        if any(k in stem_low or k in topic for k in ('dao động', 'sóng', 'biên độ', 'xoay chiều', 'cảm ứng từ', 'mạch điện', 'điện trở')):
-            return {
-                'kind': 'wave_circuit',
-                'titleVi': 'Đồ thị dao động & sơ đồ đại lượng vật lí',
-                'labels': ['+A', 'O', '-A', 't (s)'],
-            }
-    elif subj in {'DIA_LY', 'SINH_HOC', 'HOA_HOC'}:
-        if any(k in stem_low or k in topic for k in ('biểu đồ', 'bảng số liệu', 'tỉ trọng', 'sản lượng', 'tốc độ tăng', 'nồng độ')):
-            return {
-                'kind': 'bar_chart',
-                'titleVi': 'Biểu đồ trực quan đối chiếu số liệu',
-                'labels': ['Mốc 1', 'Mốc 2', 'Mốc 3', 'Mốc 4'],
-            }
+
     return None
 
 
@@ -2438,10 +2761,25 @@ def generate_exam_or_practice_set(
     }
     batch_seen_ids: set[str] = set()
     batch_seen_stems: set[str] = set()
+    batch_seen_concept_sigs: set[str] = set()
+    batch_seen_token_sets: list[set[str]] = []
+    batch_used_archetypes: set[str] = set()
+
+    slot_directives_pool = [
+        'Khảo sát đạo hàm, tiệm cận hoặc tiếp tuyến của đồ thị hàm hữu tỉ / đa thức (KHÔNG dùng bài bồn nước trụ-nón)',
+        'Nguyên hàm – Tích phân xác định gắn với diện tích hoặc chuyển động thực tế',
+        'Xác suất có điều kiện & Công thức Bayes trong kiểm định chất lượng hoặc y sinh',
+        'Thống kê mẫu số liệu ghép nhóm (tứ phân vị, phương sai, trung bình)',
+        'Hình học không gian Oxyz (phương trình mặt phẳng, mặt cầu hoặc khoảng cách có tọa độ số cụ thể)',
+        'Cấp số cộng / cấp số nhân hoặc phương trình mũ – lôgarit thực tế',
+    ]
 
     slot_contexts: list[dict[str, Any]] = []
     for slot_idx, q_fmt in enumerate(target_slots):
-        pacing = slot_pacings[slot_idx]
+        pacing = {
+            **slot_pacings[slot_idx],
+            'slotDirectiveVi': slot_directives_pool[slot_idx % len(slot_directives_pool)],
+        }
         tier_info = compute_challenge_difficulty_tier(
             player_level=player_level,
             boss_level=boss_level,
@@ -2530,7 +2868,13 @@ def generate_exam_or_practice_set(
         raw_item, used_model = live_results[slot_idx]
         if raw_item is not None:
             raw_sig = f'{str(raw_item.get("contextPassageVi") or "").strip()}::{str(raw_item.get("stem") or "").strip()}'
-            if raw_sig in batch_seen_stems:
+            if raw_sig in batch_seen_stems or is_near_duplicate_in_batch(
+                stem=str(raw_item.get('stem') or ''),
+                context_passage=str(raw_item.get('contextPassageVi') or ''),
+                archetype_key=str(raw_item.get('archetypeKey') or ''),
+                seen_concept_sigs=batch_seen_concept_sigs,
+                seen_token_sets=batch_seen_token_sets,
+            ):
                 raw_item = None
                 used_model = ''
         if raw_item is not None and user_id:
@@ -2558,7 +2902,6 @@ def generate_exam_or_practice_set(
                     'topicTitleVi': str(raw_item['topicTitleVi']).strip(),
                 }
         elif topic is not None and str(topic).strip():
-            # Khi caller khóa cứng 1 topicId cụ thể (VD: kiểm thử định danh hoặc ôn 1 mẫu chuẩn), thử mẫu chuẩn trước rồi mới sinh động nếu trùng!
             gen_source = 'verified_qd764_bank'
             cand_fixed = _build_verified_qd764_fallback_item(
                 subject=pacing['subject'],
@@ -2573,8 +2916,14 @@ def generate_exam_or_practice_set(
                 variant_slot=slot_idx,
             )
             cand_fixed['sourceLabelVi'] = f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
-            is_dup_fixed = False
-            if user_id:
+            is_dup_fixed = is_near_duplicate_in_batch(
+                stem=str(cand_fixed.get('stem') or ''),
+                context_passage=str(cand_fixed.get('contextPassageVi') or ''),
+                archetype_key=str(cand_fixed.get('archetypeKey') or ''),
+                seen_concept_sigs=batch_seen_concept_sigs,
+                seen_token_sets=batch_seen_token_sets,
+            )
+            if not is_dup_fixed and user_id:
                 is_dup_fixed, _, _ = is_duplicate_in_user_history(
                     store,
                     user_id=user_id,
@@ -2586,20 +2935,46 @@ def generate_exam_or_practice_set(
                 raw_item = cand_fixed
             else:
                 gen_source = 'vnhsge_dynamic_backup'
-                raw_item = build_diverse_vnhsge_backup_question(
-                    subject=pacing['subject'],
-                    grade=pacing['grade'],
-                    topic=pacing['topic'],
-                    topic_title_vi=pacing['topicTitleVi'],
-                    q_format=q_fmt,
-                    exam_year=pacing['examYear'],
-                    player_level=player_level,
-                    boss_level=boss_level,
-                    seed_nonce=int(uuid.uuid4().int % 1_000_000),
-                )
+                for nonce_try in range(1, 30):
+                    cand_b = build_diverse_vnhsge_backup_question(
+                        subject=pacing['subject'],
+                        grade=pacing['grade'],
+                        topic=pacing['topic'],
+                        topic_title_vi=pacing['topicTitleVi'],
+                        q_format=q_fmt,
+                        exam_year=pacing['examYear'],
+                        player_level=player_level,
+                        boss_level=boss_level,
+                        seed_nonce=nonce_try * 173 + slot_idx * 41 + int(uuid.uuid4().int % 1_000_000),
+                        slot_index=slot_idx,
+                        used_archetypes=batch_used_archetypes,
+                    )
+                    if not is_near_duplicate_in_batch(
+                        stem=str(cand_b.get('stem') or ''),
+                        context_passage=str(cand_b.get('contextPassageVi') or ''),
+                        archetype_key=str(cand_b.get('archetypeKey') or ''),
+                        seen_concept_sigs=batch_seen_concept_sigs,
+                        seen_token_sets=batch_seen_token_sets,
+                    ):
+                        raw_item = cand_b
+                        break
+                if raw_item is None:
+                    raw_item = build_diverse_vnhsge_backup_question(
+                        subject=pacing['subject'],
+                        grade=pacing['grade'],
+                        topic=pacing['topic'],
+                        topic_title_vi=pacing['topicTitleVi'],
+                        q_format=q_fmt,
+                        exam_year=pacing['examYear'],
+                        player_level=player_level,
+                        boss_level=boss_level,
+                        seed_nonce=int(uuid.uuid4().int % 1_000_000),
+                        slot_index=slot_idx,
+                    )
         else:
             gen_source = 'vnhsge_dynamic_backup'
-            for nonce_try in range(1, 52):
+            for nonce_try in range(1, 64):
+                trial_used = set(batch_used_archetypes)
                 cand_backup = build_diverse_vnhsge_backup_question(
                     subject=pacing['subject'],
                     grade=pacing['grade'],
@@ -2610,12 +2985,22 @@ def generate_exam_or_practice_set(
                     player_level=player_level,
                     boss_level=boss_level,
                     seed_nonce=nonce_try * 197 + slot_idx * 43 + int(uuid.uuid4().int % 1_000_000),
+                    slot_index=slot_idx + nonce_try - 1,
+                    used_archetypes=trial_used,
                 )
                 ok_cand, _ = validate_qd764_question_payload(cand_backup, subject_spec=subj_spec)
                 if not ok_cand:
                     continue
                 cand_sig = f'{str(cand_backup.get("contextPassageVi") or "").strip()}::{str(cand_backup.get("stem") or "").strip()}'
                 if cand_sig in batch_seen_stems:
+                    continue
+                if nonce_try <= 36 and is_near_duplicate_in_batch(
+                    stem=str(cand_backup.get('stem') or ''),
+                    context_passage=str(cand_backup.get('contextPassageVi') or ''),
+                    archetype_key=str(cand_backup.get('archetypeKey') or ''),
+                    seen_concept_sigs=batch_seen_concept_sigs,
+                    seen_token_sets=batch_seen_token_sets,
+                ):
                     continue
                 if user_id:
                     dup_b, _, _ = is_duplicate_in_user_history(
@@ -2629,6 +3014,7 @@ def generate_exam_or_practice_set(
                     if dup_b:
                         continue
                 raw_item = cand_backup
+                batch_used_archetypes = trial_used
                 if cand_backup.get('topic'):
                     pacing = {
                         **pacing,
@@ -2654,6 +3040,19 @@ def generate_exam_or_practice_set(
                 raw_item['sourceLabelVi'] = (
                     f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
                 )
+
+        # Ghi nhận dấu vân tay câu vừa chọn để mọi slot kế tiếp không bao giờ lặp lại kịch bản
+        if raw_item is not None:
+            r_stem = str(raw_item.get('stem') or '').strip()
+            r_pass = str(raw_item.get('contextPassageVi') or '').strip()
+            batch_seen_stems.add(f'{r_pass}::{r_stem}')
+            c_sig = compute_question_concept_signature(r_stem, r_pass)
+            batch_seen_concept_sigs.add(c_sig)
+            if str(raw_item.get('archetypeKey') or '').strip():
+                batch_seen_concept_sigs.add(str(raw_item['archetypeKey']).strip())
+            toks = _extract_stem_content_tokens(f'{r_pass} {r_stem}')
+            if toks:
+                batch_seen_token_sets.append(toks)
 
         ok, reason = validate_qd764_question_payload(raw_item, subject_spec=subj_spec)
         if not ok:
@@ -2954,7 +3353,7 @@ def grade_and_explain_submission(
     *,
     question_doc: dict[str, Any],
     chosen_option_index: int | None = None,
-    true_false_choices: list[bool] | None = None,
+    true_false_choices: list[bool | None] | None = None,
     short_answer_text: str | None = None,
     handwritten_image_base64: str | None = None,
     handwritten_mime_type: str = 'image/jpeg',
@@ -3011,19 +3410,26 @@ def grade_and_explain_submission(
         for idx, s_obj in enumerate(stmts):
             key = str(s_obj.get('key') or ['a', 'b', 'c', 'd'][idx])
             truth = bool(s_obj.get('isTrue'))
-            picked = bool(user_tf[idx]) if idx < len(user_tf) else (not truth)
-            ok_i = (idx < len(user_tf)) and (picked == truth)
+            raw_choice = user_tf[idx] if idx < len(user_tf) else None
+            picked: bool | None = bool(raw_choice) if isinstance(raw_choice, bool) else None
+            ok_i = (picked is not None) and (picked == truth)
             if ok_i:
                 matched += 1
             else:
-                wrong_bullets.append(str(s_obj.get('explanationVi') or f'Mệnh đề {key}) chọn ngược.'))
-            s_parts.append(f'{key}) {"Đúng" if picked else "Sai"}' if idx < len(user_tf) else f'{key}) trống')
+                wrong_bullets.append(
+                    f'Mệnh đề {key}) bạn chưa chọn.'
+                    if picked is None
+                    else str(s_obj.get('explanationVi') or f'Mệnh đề {key}) chọn ngược.')
+                )
+            s_parts.append(
+                f'{key}) {"Đúng" if picked else "Sai"}' if picked is not None else f'{key}) bỏ trống'
+            )
             c_parts.append(f'{key}) {"Đúng" if truth else "Sai"}')
             statement_reviews.append(
                 {
                     'key': key,
                     'textVi': str(s_obj.get('textVi') or ''),
-                    'studentChoice': picked if idx < len(user_tf) else None,
+                    'studentChoice': picked,
                     'correctChoice': truth,
                     'isCorrect': ok_i,
                     'explanationVi': str(s_obj.get('explanationVi') or ''),
@@ -3063,12 +3469,24 @@ def grade_and_explain_submission(
             if vision_feedback and vision_feedback.get('visionUsed') and raw_ans
             else (raw_ans or '(Bỏ trống)')
         )
-        norm_user = normalize_qd764_short_answer_text(raw_ans)
+        # Tách đơn vị đi kèm nếu học sinh lỡ gõ "4 m", "20,5 gam" và so khớp tương đương số học (4 == 4,0 == 4.0)
+        stripped_unit_ans = re.sub(
+            r'\s*(?:m|cm|mm|km|km/h|m/s|s|v|a|gam|g|kg|phút|giờ|m²|m³|atm)$',
+            '',
+            raw_ans.strip(),
+            flags=re.IGNORECASE,
+        )
+        norm_user = normalize_qd764_short_answer_text(stripped_unit_ans)
         norm_targets = {
             normalize_qd764_short_answer_text(canonical),
             *(normalize_qd764_short_answer_text(str(v)) for v in (sa_cfg.get('acceptedVariants') or [])),
         }
         is_correct = bool(norm_user) and norm_user in norm_targets
+        if not is_correct and norm_user:
+            user_num = _extract_leading_number(norm_user)
+            canon_num = _extract_leading_number(canonical)
+            if user_num is not None and canon_num is not None and abs(user_num - canon_num) <= 1e-6:
+                is_correct = True
         # Nếu đáp số cuối đúng nhưng AI Vision phát hiện bước lập luận giữa sai rõ ràng -> không cho điểm hiểu bừa
         if (
             is_correct
@@ -3100,8 +3518,10 @@ def grade_and_explain_submission(
 
     updated_q = record_question_attempt(store, question_id=qid, is_correct=is_correct) if qid else None
 
+    clean_explanation_vi = '\n'.join(s.strip() for s in steps_vi if str(s).strip())
     out_rev: dict[str, Any] = {
         'questionId': qid,
+        'stem': str(question_doc.get('stem') or ''),
         'subject': question_doc.get('subject', ''),
         'topic': question_doc.get('topic', ''),
         'topicId': question_doc.get('topic', ''),
@@ -3115,7 +3535,9 @@ def grade_and_explain_submission(
         'whereWentWrongVi': where_went_wrong_vi,
         'coreMethodVi': core_method_vi,
         'stepByStepSolutionVi': steps_vi,
+        'explanationVi': clean_explanation_vi,
         'howToFixApproachVi': how_to_fix_vi,
+        'howToFixVi': how_to_fix_vi,
         'keyFormulaVi': key_formula_vi,
         'statementReviews': statement_reviews,
         'visionGrading': vision_feedback,

@@ -1,0 +1,170 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { AiPracticeAndTutorScreen } from '../components/AiPracticeAndTutorScreen';
+import { MathText } from '../components/MathText';
+import { QuestionDiagramCard } from '../components/QuestionDiagramCard';
+import { iosApi } from '../lib/apiClient';
+import { ChallengeQuestion, StudentUser } from '../types';
+
+const mockUser: StudentUser = {
+  userId: 'u_t170',
+  uid: 'u_t170',
+  email: 'quang@mindclock.online',
+  alias: 'Quang 12A1',
+  gradeBand: 'Lớp 12',
+  selectedSubjects: ['TOAN'],
+  coins: 120,
+  streakShields: 1,
+};
+
+describe('T170 — Fullscreen Exam Burn Arena, Verified Diagrams & Clean Math Steps', () => {
+  it('never renders Oxyz diagram on a cylinder-cone or non-diagram question, and renders cylinder_cone / real Oxyz accurately', () => {
+    const nonGeometryWithOxyzTopic: ChallengeQuestion = {
+      questionId: 'q_no_diag',
+      subjectCode: 'TOAN',
+      subjectLabelVi: 'Toán',
+      gradeBand: 'Lớp 12',
+      topicTitleVi: 'Vectơ và hệ trục tọa độ trong không gian Oxyz',
+      questionFormat: 'multiple_choice',
+      formatLabelVi: 'Chọn 1 đáp án',
+      prompt: 'Một nhà máy có hai dây chuyền sản xuất mặt phẳng kính với tỷ lệ lỗi 2% và 5%. Tính xác suất gặp sản phẩm lỗi.',
+      diagramSpec: {
+        kind: 'space_oxyz',
+        titleVi: 'Minh họa Oxyz cũ đoán mò',
+      },
+    };
+    const { container: cEmpty } = render(<QuestionDiagramCard question={nonGeometryWithOxyzTopic} />);
+    expect(cEmpty.firstChild).toBeNull();
+
+    const tankWithBogusLegacyOxyzSpec: ChallengeQuestion = {
+      ...nonGeometryWithOxyzTopic,
+      questionId: 'q_tank_legacy_repair',
+      prompt: 'Một bồn chứa nước gồm phần hình trụ bán kính r, chiều cao h và phần hình nón có mặt đáy chung.',
+      diagramSpec: {
+        kind: 'space_oxyz',
+        titleVi: 'Minh họa Oxyz cũ đoán mò',
+      },
+    };
+    const { container: cRepaired } = render(<QuestionDiagramCard question={tankWithBogusLegacyOxyzSpec} />);
+    expect(cRepaired.querySelector('[data-diagram-kind="cylinder_cone"]')).not.toBeNull();
+    expect(cRepaired.querySelector('[data-diagram-kind="space_oxyz"]')).toBeNull();
+
+    const tankQuestion: ChallengeQuestion = {
+      ...nonGeometryWithOxyzTopic,
+      questionId: 'q_tank_real',
+      diagramSpec: {
+        kind: 'cylinder_cone',
+        titleVi: 'Mô hình bồn chứa trụ – nón ghép (120π m²)',
+        params: {
+          hasCylinder: true,
+          hasCone: true,
+          radiusLabel: 'r',
+          cylinderHeightLabel: 'h',
+          coneHeightLabel: 'r',
+          constraintLabel: '120π m²',
+        },
+      },
+    };
+    const { container: cTank } = render(<QuestionDiagramCard question={tankQuestion} />);
+    expect(cTank.querySelector('[data-diagram-kind="cylinder_cone"]')).not.toBeNull();
+    expect(cTank.textContent).toContain('120π m²');
+    expect(cTank.textContent).not.toContain('M(x; y; z)');
+
+    const realOxyzQuestion: ChallengeQuestion = {
+      ...nonGeometryWithOxyzTopic,
+      questionId: 'q_oxyz_real',
+      diagramSpec: {
+        kind: 'space_oxyz',
+        titleVi: 'Hệ trục Oxyz · M(1; 2; 3)',
+        params: {
+          points: [
+            { name: 'M', x: 1, y: 2, z: 3, label: 'M(1; 2; 3)' },
+            { name: 'A', x: 2, y: 1, z: 5, label: 'A(2; 1; 5)' },
+          ],
+        },
+      },
+    };
+    const { container: cOxyz } = render(<QuestionDiagramCard question={realOxyzQuestion} />);
+    expect(cOxyz.querySelector('[data-diagram-kind="space_oxyz"]')).not.toBeNull();
+    expect(cOxyz.textContent).toContain('M(1; 2; 3)');
+    expect(cOxyz.textContent).toContain('A(2; 1; 5)');
+  });
+
+  it('formats Vietnamese subscripts V_trụ, (1/3)πR² and multi-line steps cleanly with KaTeX and <br/>', () => {
+    const { container } = render(
+      <MathText text={'Bước 1: Ta có V_trụ = πR²h và V_nón = (1/3)πR²h.\nBước 2: Giải ra r = 4.'} />
+    );
+    expect(container.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(3);
+    expect(container.querySelectorAll('br').length).toBe(1);
+    expect(container.textContent).not.toContain('.,Bước 2');
+  });
+
+  it('enters a dedicated fullscreen exam & focus burn arena hiding setup tabs and enforcing <= 4 words per button', async () => {
+    vi.spyOn(iosApi, 'fetchCafeNpcs').mockResolvedValue([]);
+    vi.spyOn(iosApi, 'fetchSubjectLearningProfile').mockResolvedValue({
+      masteryPercent: 62,
+      attemptsCount: 4,
+      correctCount: 3,
+      weakTopics: [],
+      strongTopics: [],
+    });
+    vi.spyOn(iosApi, 'generateAiPracticeExam').mockResolvedValue({
+      questions: [
+        {
+          id: 'q1_tank',
+          subject: 'TOAN',
+          grade: 'Lớp 12',
+          topic: 'ung_dung_dao_ham_toi_uu',
+          topicTitleVi: 'Tối ưu kích thước bể chứa',
+          questionFormat: 'MULTIPLE_CHOICE',
+          stem: 'Để bể chứa hình trụ không nắp diện tích 48π m² đạt thể tích lớn nhất, bán kính r bằng:',
+          options: ['4 m', '8 m', '2 m', '5 m'],
+          correctIndex: 0,
+          diagramSpec: {
+            kind: 'cylinder_cone',
+            titleVi: 'Bể trụ tròn xoay (S = 48π m²)',
+            params: {
+              hasCylinder: true,
+              hasCone: false,
+              radiusLabel: 'r',
+              cylinderHeightLabel: 'h',
+              constraintLabel: 'S = 48π m²',
+            },
+          },
+          solution: {
+            stepByStepSolutionVi: 'Bước 1: S = πr² + 2πrh = 48π.\nBước 2: V\'(r) = 0 ⇔ r = 4 m.',
+            correctAnswerVi: 'A. 4 m',
+            keyFormulaVi: 'V = πr²h',
+          },
+        },
+      ],
+    });
+
+    const { container } = render(
+      <AiPracticeAndTutorScreen user={mockUser} onRefreshHub={async () => undefined} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu làm đề' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('exam-arena-fullscreen')).toBeTruthy();
+    });
+
+    // Setup header & subject tabs MUST NOT be rendered inside the fullscreen exam arena
+    expect(screen.queryByText('Trợ giảng từng bước')).toBeNull();
+    expect(screen.queryByText('Chọn môn học')).toBeNull();
+    expect(screen.getByTestId('exam-pressure-clock')).toBeTruthy();
+    expect(screen.getByTestId('exam-focus-burn-meter')).toBeTruthy();
+    expect(container.querySelector('[data-diagram-kind="cylinder_cone"]')).not.toBeNull();
+
+    // Every button inside the fullscreen exam room must be <= 4 words
+    const buttons = Array.from(container.querySelectorAll('.btn, .segmented-btn'));
+    for (const btn of buttons) {
+      const words = (btn.textContent || '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      expect(words.length).toBeLessThanOrEqual(4);
+    }
+  });
+});

@@ -1003,6 +1003,18 @@ export const iosApi = {
     timedExam?: boolean;
     weakTopics?: string[];
   }): Promise<{ questions: GeneratedExamQuestion[] }> {
+    const formatStepExplanation = (rawVal: unknown): string => {
+      if (Array.isArray(rawVal)) {
+        return rawVal
+          .map((x) => String(x || '').trim())
+          .filter(Boolean)
+          .join('\n');
+      }
+      const txt = String(rawVal || '').trim();
+      if (!txt) return '';
+      return txt.replace(/([.!?;])\s*,\s*(?=Bước\s*\d+\s*[:.)])/gi, '$1\n');
+    };
+
     const normalizeExamQuestions = (
       items?: Array<Record<string, unknown>>
     ): GeneratedExamQuestion[] => {
@@ -1017,6 +1029,10 @@ export const iosApi = {
           item.shortAnswer && typeof item.shortAnswer === 'object'
             ? (item.shortAnswer as Record<string, unknown>)
             : undefined;
+        const diagSpec =
+          item.diagramSpec && typeof item.diagramSpec === 'object'
+            ? (item.diagramSpec as GeneratedExamQuestion['diagramSpec'])
+            : null;
         return {
           ...(item as unknown as GeneratedExamQuestion),
           id: rawId,
@@ -1026,6 +1042,7 @@ export const iosApi = {
           topic: String(item.topic || params.topicId || 'tong_hop'),
           topicTitleVi: String(item.topicTitleVi || 'Chuyên đề trọng tâm'),
           questionFormat: String(item.questionFormat || 'MULTIPLE_CHOICE'),
+          diagramSpec: diagSpec,
           stem: String(item.stem || ''),
           options: Array.isArray(item.options) ? item.options.map(String) : undefined,
           correctIndex:
@@ -1035,13 +1052,15 @@ export const iosApi = {
                 canonical: String(shortAns.canonical || shortAns.value || ''),
                 acceptedAnswers: Array.isArray(shortAns.acceptedAnswers)
                   ? shortAns.acceptedAnswers.map(String)
-                  : undefined,
+                  : Array.isArray(shortAns.acceptedVariants)
+                    ? shortAns.acceptedVariants.map(String)
+                    : undefined,
               }
             : undefined,
           solution: sol
             ? {
-                stepByStepSolutionVi: String(
-                  sol.stepByStepSolutionVi || sol.explanationVi || ''
+                stepByStepSolutionVi: formatStepExplanation(
+                  sol.stepByStepSolutionVi || sol.stepByStepVi || sol.explanationVi || ''
                 ),
                 correctAnswerVi: String(sol.correctAnswerVi || ''),
                 keyFormulaVi: String(sol.keyFormulaVi || ''),
@@ -1097,7 +1116,7 @@ export const iosApi = {
     submissions: Array<{
       questionId: string;
       chosenOptionIndex?: number;
-      trueFalseChoices?: boolean[];
+      trueFalseChoices?: Array<boolean | null>;
       shortAnswerText?: string;
       handwrittenImageBase64?: string;
       handwrittenMimeType?: string;
@@ -1141,23 +1160,37 @@ export const iosApi = {
             deltaPercent: Number(effRaw.delta ?? effRaw.deltaPercent ?? 0),
           }
         : undefined,
-      reviews: rawReviews.map((r, i) => ({
-        questionId: String(r.questionId || params.submissions[i]?.questionId || ''),
-        isCorrect: Boolean(r.isCorrect),
-        earnedPoints: Number(r.earnedPoints ?? (r.isCorrect ? 1 : 0)),
-        maxPoints: Number(r.maxPoints ?? 1),
-        correctAnswerDisplayVi: String(
-          r.correctAnswerDisplayVi || r.correctAnswerVi || ''
-        ),
-        explanationVi: String(
-          r.explanationVi || r.stepByStepSolutionVi || ''
-        ),
-        keyFormulaVi: r.keyFormulaVi ? String(r.keyFormulaVi) : undefined,
-        whereWentWrongVi: r.whereWentWrongVi ? String(r.whereWentWrongVi) : undefined,
-        howToFixVi: r.howToFixVi ? String(r.howToFixVi) : undefined,
-        stem: r.stem ? String(r.stem) : undefined,
-        topicTitleVi: r.topicTitleVi ? String(r.topicTitleVi) : undefined,
-      })),
+      reviews: rawReviews.map((r, i) => {
+        const rawSteps = r.explanationVi || r.stepByStepSolutionVi || '';
+        const formattedExplanation = Array.isArray(rawSteps)
+          ? rawSteps
+              .map((x) => String(x || '').trim())
+              .filter(Boolean)
+              .join('\n')
+          : String(rawSteps || '')
+              .trim()
+              .replace(/([.!?;])\s*,\s*(?=Bước\s*\d+\s*[:.)])/gi, '$1\n');
+        return {
+          questionId: String(r.questionId || params.submissions[i]?.questionId || ''),
+          isCorrect: Boolean(r.isCorrect),
+          earnedPoints: Number(r.earnedPoints ?? (r.isCorrect ? 1 : 0)),
+          maxPoints: Number(r.maxPoints ?? 1),
+          studentAnswerDisplayVi: r.studentAnswerVi ? String(r.studentAnswerVi) : undefined,
+          correctAnswerDisplayVi: String(
+            r.correctAnswerDisplayVi || r.correctAnswerVi || ''
+          ),
+          explanationVi: formattedExplanation,
+          keyFormulaVi: r.keyFormulaVi ? String(r.keyFormulaVi) : undefined,
+          whereWentWrongVi: r.whereWentWrongVi ? String(r.whereWentWrongVi) : undefined,
+          howToFixVi: r.howToFixVi
+            ? String(r.howToFixVi)
+            : r.howToFixApproachVi
+              ? String(r.howToFixApproachVi)
+              : undefined,
+          stem: r.stem ? String(r.stem) : undefined,
+          topicTitleVi: r.topicTitleVi ? String(r.topicTitleVi) : undefined,
+        };
+      }),
     };
   },
 

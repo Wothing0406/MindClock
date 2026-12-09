@@ -20,6 +20,8 @@ class QuestionDiagramCard extends StatelessWidget {
 
   static String defaultTitleFor(String kind) {
     switch (kind) {
+      case 'cylinder_cone':
+        return 'Mô hình khối tròn xoay của đề bài';
       case 'space_oxyz':
         return r'Hệ trục không gian $Oxyz$';
       case 'space_pyramid':
@@ -107,9 +109,30 @@ class QuestionDiagramCard extends StatelessWidget {
     final double w = boxSize.width;
     final double h = boxSize.height;
     switch (kind) {
+      case 'cylinder_cone':
+        final double cx = w * 0.45;
+        return <Widget>[
+          Positioned(
+            left: (cx + 16).clamp(8.0, w - 40),
+            top: h - 34,
+            child: _texOverlay('r', mc.sunrise, fontSize: 12.5),
+          ),
+          Positioned(
+            left: (cx + 62).clamp(8.0, w - 34),
+            top: h * 0.56,
+            child: _texOverlay('h', mc.ink, fontSize: 12.5),
+          ),
+        ];
+
       case 'space_oxyz':
         final double ox = w * 0.42;
         final double oy = h * 0.66;
+        final RegExpMatch? ptMatch = RegExp(
+          r'\b([A-Z])\s*\(\s*(-?\d+(?:[.,]\d+)?\s*;\s*-?\d+(?:[.,]\d+)?\s*;\s*-?\d+(?:[.,]\d+)?)\s*\)',
+        ).firstMatch(promptContext ?? '');
+        final String ptTex = ptMatch != null
+            ? '${ptMatch.group(1)}(${ptMatch.group(2)!.replaceAll(';', r';\,')})'
+            : r'M(x;\,y;\,z)';
         return <Widget>[
           Positioned(left: ox - 17, top: oy - 6, child: _texOverlay('O', mc.ink)),
           Positioned(left: ox + 6, top: 4, child: _texOverlay('z', mc.ink)),
@@ -120,9 +143,9 @@ class QuestionDiagramCard extends StatelessWidget {
             child: _texOverlay('x', mc.ink),
           ),
           Positioned(
-            left: (ox + 48).clamp(8.0, w - 92),
+            left: (ox + 48).clamp(8.0, w - 110),
             top: (oy - 50).clamp(4.0, h - 24),
-            child: _texOverlay(r'M(x;\,y;\,z)', mc.primary, fontSize: 12),
+            child: _texOverlay(ptTex, mc.primary, fontSize: 12),
           ),
         ];
 
@@ -428,6 +451,42 @@ class _QuestionDiagramPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     switch (kind) {
+      case 'cylinder_cone':
+        final double cx = size.width * 0.45;
+        const double rx = 48;
+        const double ry = 11;
+        const double topConeY = 16;
+        final double joinY = size.height * 0.44;
+        final double botY = size.height - 18;
+        final Path coneFill = Path()
+          ..moveTo(cx, topConeY)
+          ..lineTo(cx - rx, joinY)
+          ..lineTo(cx + rx, joinY)
+          ..close();
+        canvas.drawPath(
+          coneFill,
+          Paint()
+            ..color = primaryColor.withValues(alpha: 0.09)
+            ..style = PaintingStyle.fill,
+        );
+        canvas.drawLine(Offset(cx, topConeY), Offset(cx - rx, joinY), curvePaint);
+        canvas.drawLine(Offset(cx, topConeY), Offset(cx + rx, joinY), curvePaint);
+        _drawDashedLine(canvas, Offset(cx, topConeY), Offset(cx, botY), dashedGrid);
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(cx, joinY), width: rx * 2, height: ry * 2),
+          dashedGrid,
+        );
+        canvas.drawLine(Offset(cx - rx, joinY), Offset(cx - rx, botY), curvePaint);
+        canvas.drawLine(Offset(cx + rx, joinY), Offset(cx + rx, botY), curvePaint);
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(cx, botY), width: rx * 2, height: ry * 2),
+          curvePaint,
+        );
+        canvas.drawLine(Offset(cx, botY), Offset(cx + rx, botY), accentPaint);
+        canvas.drawCircle(Offset(cx, botY), 2.8, Paint()..color = accentColor);
+        canvas.drawLine(Offset(cx + rx + 14, joinY), Offset(cx + rx + 14, botY), axisPaint);
+        break;
+
       case 'space_oxyz':
         final Offset o = Offset(size.width * 0.42, size.height * 0.66);
         final Offset oz = Offset(o.dx, 14);

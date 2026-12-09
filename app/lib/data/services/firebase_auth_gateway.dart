@@ -178,6 +178,7 @@ class FirebaseAuthGateway
         final bool canTryFirebase = isConfigured &&
             (c == 'AUTH_TIMEOUT' ||
                 c == 'NETWORK_UNAVAILABLE' ||
+                c == 'CF_BROWSER_CHECK' ||
                 c.startsWith('AUTH_INVALID_JSON_'));
         if (!canTryFirebase) {
           rethrow;
@@ -303,6 +304,7 @@ class FirebaseAuthGateway
         final bool canTryFirebase = isConfigured &&
             (c == 'AUTH_TIMEOUT' ||
                 c == 'NETWORK_UNAVAILABLE' ||
+                c == 'CF_BROWSER_CHECK' ||
                 c.startsWith('AUTH_INVALID_JSON_'));
         if (!canTryFirebase) {
           rethrow;
@@ -587,7 +589,7 @@ class FirebaseAuthGateway
                 ? 'CF_BROWSER_CHECK'
                 : 'AUTH_INVALID_JSON_${res.statusCode}',
             messageVi: isCfCheck
-                ? 'Tên miền đang bật kiểm tra trình duyệt (Bot Fight Mode) trên Cloudflare cho đường dẫn /v1/*. Bạn tắt Bot Fight Mode trên Cloudflare Dashboard để ứng dụng kết nối trực tiếp nhé.'
+                ? 'Máy chủ đang bật chế độ chặn kết nối trực tiếp từ ứng dụng điện thoại. Bạn có thể bấm Tiếp tục với Google hoặc tắt mục chặn tự động trên trang quản lý tên miền nhé.'
                 : 'Mạng hơi chập chờn hoặc phản hồi chưa hợp lệ, thử lại nhé!',
           );
         }

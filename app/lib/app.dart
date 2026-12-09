@@ -155,7 +155,13 @@ class _MindClockAppState extends State<MindClockApp> {
     final String? savedSelfHostUrl = await widget.repository.store
         .readString(PersonalApiClient.selfHostUrlPrefsKey);
     if (savedSelfHostUrl != null && savedSelfHostUrl.trim().isNotEmpty) {
-      PersonalApiClient.setRuntimeOverrideUrl(savedSelfHostUrl);
+      if (PersonalApiClient.isRetiredApiHost(savedSelfHostUrl)) {
+        await widget.repository.store
+            .remove(PersonalApiClient.selfHostUrlPrefsKey);
+        PersonalApiClient.setRuntimeOverrideUrl(null);
+      } else {
+        PersonalApiClient.setRuntimeOverrideUrl(savedSelfHostUrl);
+      }
     } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       try {
         const MethodChannel rcChannel =
@@ -163,7 +169,9 @@ class _MindClockAppState extends State<MindClockApp> {
         final Map<String, dynamic>? snap =
             await rcChannel.invokeMapMethod<String, dynamic>('getSnapshot');
         final String rcUrl = (snap?['apiBaseUrl'] ?? '').toString().trim();
-        if (rcUrl.isNotEmpty && rcUrl != _defaultProductionApiBaseUrl) {
+        if (rcUrl.isNotEmpty &&
+            rcUrl != _defaultProductionApiBaseUrl &&
+            !PersonalApiClient.isRetiredApiHost(rcUrl)) {
           PersonalApiClient.setRuntimeOverrideUrl(rcUrl);
         }
       } catch (_) {

@@ -526,7 +526,7 @@ class ExamQuestionSubmissionItem(ApiModel):
     chosen_option_index: int | None = Field(
         default=None, alias='chosenOptionIndex', ge=0, le=3
     )
-    true_false_choices: list[bool] | None = Field(
+    true_false_choices: list[bool | None] | None = Field(
         default=None, alias='trueFalseChoices', max_length=4
     )
     short_answer_text: str | None = Field(

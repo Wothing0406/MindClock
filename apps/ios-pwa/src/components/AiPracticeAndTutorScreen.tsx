@@ -122,6 +122,7 @@ function toDiagramQuestion(q: GeneratedExamQuestion): ChallengeQuestion {
           ? 'Điền đáp số ngắn'
           : 'Chọn 1 đáp án',
     prompt: q.stem,
+    diagramSpec: q.diagramSpec ?? null,
     options: q.options,
   };
 }
@@ -154,7 +155,14 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   >({});
   const [showKeypad, setShowKeypad] = useState<boolean>(false);
   const [readingLockSec, setReadingLockSec] = useState<number>(0);
+  const [totalExamSec, setTotalExamSec] = useState<number>(0);
   const [remainingExamSec, setRemainingExamSec] = useState<number>(0);
+  const [currentQuestionSec, setCurrentQuestionSec] = useState<number>(0);
+  const [burnPausedIdle, setBurnPausedIdle] = useState<boolean>(false);
+  const [showPaletteDrawer, setShowPaletteDrawer] = useState<boolean>(false);
+  const [confirmExitArena, setConfirmExitArena] = useState<boolean>(false);
+  const [flaggedQuestionIds, setFlaggedQuestionIds] = useState<Record<string, boolean>>({});
+  const lastInteractionEpochRef = useRef<number>(Date.now());
   const [masteryBeforeAfter, setMasteryBeforeAfter] = useState<{
     before: number;
     after: number;
@@ -213,35 +221,39 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       .catch(() => undefined);
   }, []);
 
-  // Đồng hồ Đốt Giờ Học Thật + Chuẩn hóa Phòng thi chống gian lận tự động (khóa đọc đề 2s, đếm ngược tự nộp, theo dõi rời màn hình)
+  // Đồng hồ Đốt Giờ Học Thật + Áp lực Phòng thi (theo dõi nhịp từng câu, tạm dừng đốt giờ nếu ngưng thao tác > 45s)
   useEffect(() => {
     if (subTab !== 'exam' || questions.length === 0 || gradeSummary !== null) {
       return;
     }
-    let qIdleSec = 0;
+    const markActive = () => {
+      lastInteractionEpochRef.current = Date.now();
+      setBurnPausedIdle(false);
+    };
     const timer = window.setInterval(() => {
+      const idleSec = Math.floor((Date.now() - lastInteractionEpochRef.current) / 1000);
       if (document.visibilityState === 'visible') {
-        qIdleSec += 1;
-        if (qIdleSec <= 180) {
+        setCurrentQuestionSec((prev) => prev + 1);
+        if (idleSec <= 45) {
+          setBurnPausedIdle(false);
           setBurnSeconds((prev) => prev + 1);
+        } else {
+          setBurnPausedIdle(true);
         }
+      } else {
+        setBurnPausedIdle(true);
       }
       setReadingLockSec((prev) => (prev > 0 ? prev - 1 : 0));
-      if (timedExam) {
-        setRemainingExamSec((prev) => {
-          if (prev <= 1) {
-            return 0;
-          }
-          return prev - 1;
-        });
-      }
+      setRemainingExamSec((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
 
     const onVis = () => {
       if (document.visibilityState === 'hidden') {
         setBlurCount((prev) => prev + 1);
+        setBurnPausedIdle(true);
       } else {
-        qIdleSec = 0;
+        lastInteractionEpochRef.current = Date.now();
+        setBurnPausedIdle(false);
       }
     };
     const onWindowBlur = () => {
@@ -249,17 +261,23 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         setBlurCount((prev) => prev + 1);
       }
     };
+    window.addEventListener('pointerdown', markActive, { passive: true });
+    window.addEventListener('keydown', markActive);
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('blur', onWindowBlur);
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener('pointerdown', markActive);
+      window.removeEventListener('keydown', markActive);
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('blur', onWindowBlur);
     };
-  }, [subTab, questions.length, gradeSummary, currentIdx, timedExam]);
+  }, [subTab, questions.length, gradeSummary, timedExam]);
 
-  // Tự động kích hoạt khóa đọc đề 2 giây đầu mỗi câu mới chưa làm trong Phòng thi bấm giờ (không bắt nhập tay)
+  // Đặt lại đồng hồ nhịp câu & khóa đọc đề 2 giây đầu mỗi câu mới chưa làm trong Phòng thi bấm giờ
   useEffect(() => {
+    setCurrentQuestionSec(0);
+    lastInteractionEpochRef.current = Date.now();
     if (!timedExam || subTab !== 'exam' || questions.length === 0 || gradeSummary !== null) {
       setReadingLockSec(0);
       return;
@@ -335,13 +353,21 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
             ? 90
             : 50
           : Math.max(6, Math.round(res.questions.length * 3.5));
+      const totalSec = durationMins * 60;
       setQuestions(res.questions);
       setDrafts(nextDrafts);
+      setFlaggedQuestionIds({});
+      setShowPaletteDrawer(false);
+      setConfirmExitArena(false);
       setCurrentIdx(0);
       setBurnSeconds(0);
+      setBurnPausedIdle(false);
       setBlurCount(0);
-      setRemainingExamSec(durationMins * 60);
+      setTotalExamSec(totalSec);
+      setRemainingExamSec(totalSec);
+      setCurrentQuestionSec(0);
       setReadingLockSec(timedExam ? 2 : 0);
+      lastInteractionEpochRef.current = Date.now();
       questionEnterEpochRef.current = Date.now();
     } catch (err) {
       setExamErrorVi(err instanceof Error ? err.message : 'Chưa tải được đề luyện lúc này.');
@@ -422,7 +448,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           chosenOptionIndex: fmt === 'multiple_choice' ? d.chosenOptionIndex : undefined,
           trueFalseChoices:
             fmt === 'true_false'
-              ? d.trueFalseChoices.map((v) => Boolean(v))
+              ? d.trueFalseChoices.slice(0, 4)
               : undefined,
           shortAnswerText: fmt === 'short_answer' ? d.shortAnswerText.trim() : undefined,
           handwrittenImageBase64: d.handwrittenImageBase64,
@@ -661,7 +687,9 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       isCorrect =
         stmts.length > 0 &&
         stmts.every((s, idx) =>
-          typeof s.isTrue === 'boolean' ? Boolean(curDraft.trueFalseChoices[idx]) === s.isTrue : false
+          typeof s.isTrue === 'boolean' && curDraft.trueFalseChoices[idx] !== null
+            ? curDraft.trueFalseChoices[idx] === s.isTrue
+            : false
         );
       if (!answerVi) {
         answerVi = stmts
@@ -669,14 +697,28 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           .join(' · ');
       }
     } else {
-      const cleanIn = curDraft.shortAnswerText.trim().toLowerCase().replace(',', '.');
+      const stripUnit = (v: string) =>
+        v
+          .trim()
+          .toLowerCase()
+          .replace(/\s*(?:m|cm|mm|km|km\/h|m\/s|s|v|a|gam|g|kg|phút|giờ|m²|m³|atm)$/i, '')
+          .replace(/\s+/g, '')
+          .replace(',', '.');
+      const cleanIn = stripUnit(curDraft.shortAnswerText);
+      const numIn = Number(cleanIn);
       const acc = [
         curQuestion.shortAnswer?.canonical || '',
         ...(curQuestion.shortAnswer?.acceptedAnswers || []),
       ]
-        .map((x) => x.trim().toLowerCase().replace(',', '.'))
+        .map(stripUnit)
         .filter(Boolean);
-      isCorrect = cleanIn.length > 0 && (acc.length === 0 || acc.includes(cleanIn));
+      const numericMatch =
+        Number.isFinite(numIn) &&
+        acc.some((target) => {
+          const tNum = Number(target);
+          return Number.isFinite(tNum) && Math.abs(tNum - numIn) <= 1e-6;
+        });
+      isCorrect = cleanIn.length > 0 && (acc.includes(cleanIn) || numericMatch);
       if (!answerVi) {
         answerVi = curQuestion.shortAnswer?.canonical || 'Xem lời giải bên dưới';
       }
@@ -706,6 +748,549 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   const burnSs = String(burnSeconds % 60).padStart(2, '0');
   const remMm = String(Math.floor(remainingExamSec / 60)).padStart(2, '0');
   const remSs = String(remainingExamSec % 60).padStart(2, '0');
+  const qMm = String(Math.floor(currentQuestionSec / 60)).padStart(2, '0');
+  const qSs = String(currentQuestionSec % 60).padStart(2, '0');
+  const effTotalSec = Math.max(60, totalExamSec || questions.length * 180 || 600);
+  const targetPaceSec = Math.max(45, Math.round(effTotalSec / Math.max(1, questions.length)));
+  const paceMm = String(Math.floor(targetPaceSec / 60)).padStart(2, '0');
+  const paceSs = String(targetPaceSec % 60).padStart(2, '0');
+  const timeLeftPct = Math.max(0, Math.min(100, Math.round((remainingExamSec / effTotalSec) * 100)));
+  const burnCycleSec = burnSeconds % 300;
+  const burnMilestonePct = Math.min(100, Math.round((burnCycleSec / 300) * 100));
+  const answeredTotalCount = questions.filter((q) => isQuestionAnswered(q, drafts[q.id])).length;
+  const currentSubjectLabel =
+    SUBJECT_LIST.find((s) => s.code === subjectCode)?.label || 'Toán';
+
+  const handleRequestExitArena = () => {
+    soundEngine.playUiTap();
+    if (answeredTotalCount > 0 && !confirmExitArena) {
+      setConfirmExitArena(true);
+      return;
+    }
+    setConfirmExitArena(false);
+    setShowPaletteDrawer(false);
+    setQuestions([]);
+    setDrafts({});
+    setInstantChecked({});
+  };
+
+  // Không gian Phòng làm đề & Đốt giờ thật riêng biệt toàn màn hình (ẩn hoàn toàn mảng setup chọn môn phía trên)
+  if (subTab === 'exam' && !loadingExam && curQuestion && curDraft && !gradeSummary) {
+    const isCurFlagged = Boolean(flaggedQuestionIds[curQuestion.id]);
+    const overQuestionPace = currentQuestionSec > targetPaceSec;
+    const timeBarColor =
+      timeLeftPct <= 12 ? '#EF4444' : timeLeftPct <= 30 ? '#F4B95F' : '#34D399';
+
+    return (
+      <div
+        className="exam-arena-fullscreen mc-enter"
+        data-testid="exam-arena-fullscreen"
+        role="region"
+        aria-label="Phòng làm đề tập trung"
+      >
+        <header className="exam-arena-hud">
+          <div className="exam-arena-hud-inner">
+            <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '0.98rem' }}>
+                  {currentSubjectLabel} · Câu {currentIdx + 1}/{questions.length}
+                </strong>
+                <span
+                  style={{
+                    fontSize: '0.78rem',
+                    padding: '3px 8px',
+                    borderRadius: 999,
+                    background: 'rgba(255,255,255,0.14)',
+                    fontWeight: 700,
+                  }}
+                >
+                  Đã làm {answeredTotalCount}/{questions.length}
+                </span>
+                {timedExam && (
+                  <span
+                    style={{
+                      fontSize: '0.76rem',
+                      padding: '3px 8px',
+                      borderRadius: 999,
+                      background:
+                        blurCount === 0 ? 'rgba(52,211,153,0.22)' : 'rgba(244,185,95,0.28)',
+                      color: blurCount === 0 ? '#A7F3D0' : '#FDE68A',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {blurCount === 0 ? 'Phòng thi chuẩn' : `Rời phòng ${blurCount} lần`}
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                  onClick={() => {
+                    soundEngine.playUiTap();
+                    setShowPaletteDrawer((v) => !v);
+                  }}
+                >
+                  {showPaletteDrawer ? 'Đóng bảng' : 'Bảng câu'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-amber btn-compact"
+                  style={{ minHeight: 34, padding: '5px 12px', fontSize: '0.82rem' }}
+                  disabled={gradingExam}
+                  onClick={handleSubmitExam}
+                >
+                  {gradingExam ? 'Đang chấm bài' : 'Nộp bài'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                  onClick={handleRequestExitArena}
+                >
+                  Rời phòng
+                </button>
+              </div>
+            </div>
+
+            {confirmExitArena && (
+              <div
+                className="exam-palette-drawer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                  Bạn đã làm {answeredTotalCount}/{questions.length} câu. Rời phòng sẽ bỏ lượt đang làm?
+                </span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
+                    onClick={() => setConfirmExitArena(false)}
+                  >
+                    Ở lại làm
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-amber btn-compact"
+                    style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
+                    onClick={() => {
+                      setConfirmExitArena(false);
+                      setQuestions([]);
+                      setDrafts({});
+                      setInstantChecked({});
+                    }}
+                  >
+                    Xác nhận rời
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="exam-pressure-grid">
+              <div className="exam-meter-box" data-testid="exam-pressure-clock">
+                <div className="row-between" style={{ fontSize: '0.8rem', fontWeight: 700 }}>
+                  <span>
+                    {timedExam ? 'Giờ phòng thi' : 'Nhịp giữ tốc độ'}: Còn {remMm}:{remSs}
+                  </span>
+                  <span style={{ color: overQuestionPace ? '#FDE68A' : '#D1FAE5' }}>
+                    Câu này {qMm}:{qSs} / {paceMm}:{paceSs}
+                  </span>
+                </div>
+                <div className="exam-meter-track">
+                  <div
+                    className="exam-meter-fill"
+                    style={{ width: `${timeLeftPct}%`, background: timeBarColor }}
+                  />
+                </div>
+              </div>
+
+              <div className="exam-meter-box" data-testid="exam-focus-burn-meter">
+                <div className="row-between" style={{ fontSize: '0.8rem', fontWeight: 700 }}>
+                  <span>
+                    <span className="live-pulse-dot" />
+                    Đốt giờ thật: {burnMm}:{burnSs}
+                  </span>
+                  <span style={{ color: burnPausedIdle ? '#FDE68A' : '#A7F3D0' }}>
+                    {burnPausedIdle
+                      ? 'Đang tạm dừng vì ngưng thao tác'
+                      : `Tiến tới +15 Xu (${burnMilestonePct}%)`}
+                  </span>
+                </div>
+                <div className="exam-meter-track">
+                  <div
+                    className="exam-meter-fill"
+                    style={{
+                      width: `${Math.max(6, burnMilestonePct)}%`,
+                      background: burnPausedIdle ? '#D97706' : '#F4B95F',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {showPaletteDrawer && (
+              <div className="exam-palette-drawer" aria-label="Bảng chuyển nhanh câu hỏi">
+                <div className="exam-palette-grid">
+                  {questions.map((q, idx) => {
+                    const done = isQuestionAnswered(q, drafts[q.id]);
+                    const flagged = Boolean(flaggedQuestionIds[q.id]);
+                    const cls = [
+                      'exam-q-cell',
+                      idx === currentIdx ? 'exam-q-cell-active' : '',
+                      idx !== currentIdx && done ? 'exam-q-cell-done' : '',
+                      flagged ? 'exam-q-cell-flagged' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ');
+                    return (
+                      <button
+                        key={`pal_${q.id}`}
+                        type="button"
+                        className={cls}
+                        onClick={() => {
+                          updateCurrentElapsed();
+                          setCurrentIdx(idx);
+                          setShowPaletteDrawer(false);
+                        }}
+                      >
+                        {idx + 1}
+                        {done ? ' ✓' : ''}
+                        {flagged ? ' ★' : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </header>
+
+        <div className="exam-arena-body">
+          <div
+            className="exam-arena-sheet"
+            style={{ userSelect: timedExam ? 'none' : 'auto' }}
+            onCopy={(e) => {
+              if (timedExam) e.preventDefault();
+            }}
+            onCut={(e) => {
+              if (timedExam) e.preventDefault();
+            }}
+            onContextMenu={(e) => {
+              if (timedExam) e.preventDefault();
+            }}
+          >
+            {examErrorVi && <div className="notice-banner notice-error">{examErrorVi}</div>}
+
+            <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 6 }}>
+              <span className="pill pill-green">
+                {curFormat === 'true_false'
+                  ? 'Phần II · Đúng / Sai 4 ý'
+                  : curFormat === 'short_answer'
+                    ? 'Phần III · Trả lời ngắn'
+                    : 'Phần I · Chọn 1 đáp án'}
+              </span>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
+                {curQuestion.topicTitleVi}
+              </span>
+            </div>
+
+            {overQuestionPace && (
+              <div
+                className="sub-box-soft"
+                style={{
+                  padding: '6px 10px',
+                  marginBottom: 10,
+                  fontSize: '0.81rem',
+                  fontWeight: 700,
+                  color: '#B56314',
+                }}
+              >
+                Câu này đã vượt nhịp chuẩn {paceMm}:{paceSs}. Nếu còn phân vân, bạn có thể đánh dấu rồi làm câu tiếp trước.
+              </div>
+            )}
+
+            {curQuestion.contextPassageVi && (
+              <div className="sub-box-soft" style={{ fontSize: '0.94rem', lineHeight: 1.55, marginBottom: 10 }}>
+                <MathText text={curQuestion.contextPassageVi} />
+              </div>
+            )}
+
+            <div style={{ fontSize: '1.06rem', fontWeight: 700, lineHeight: 1.58, marginBottom: 12 }}>
+              <MathText text={curQuestion.stem} />
+            </div>
+
+            <QuestionDiagramCard question={toDiagramQuestion(curQuestion)} />
+
+            {timedExam && readingLockSec > 0 && (
+              <div
+                className="sub-box-soft"
+                data-testid="exam-auto-reading-guard"
+                style={{
+                  padding: '8px 12px',
+                  marginBottom: 8,
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  color: 'var(--green-main)',
+                }}
+              >
+                Đang mở khóa chọn đáp án sau {readingLockSec} giây đọc đề...
+              </div>
+            )}
+
+            {curFormat === 'multiple_choice' && (curQuestion.options || []).length > 0 && (
+              <div style={{ marginTop: 10 }}>
+                {(curQuestion.options || []).map((opt, oIdx) => {
+                  const letter = ['A', 'B', 'C', 'D'][oIdx] || String(oIdx + 1);
+                  const cleanOpt = opt.replace(/^[A-D][.:)]\s*/i, '');
+                  const selected = curDraft.chosenOptionIndex === oIdx;
+                  return (
+                    <button
+                      key={`${curQuestion.id}_opt_${oIdx}`}
+                      type="button"
+                      disabled={timedExam && readingLockSec > 0}
+                      className={`option-btn ${selected ? 'option-btn-selected' : ''}`}
+                      onClick={() => {
+                        if (timedExam && readingLockSec > 0) return;
+                        soundEngine.playUiTap();
+                        setDrafts((prev) => ({
+                          ...prev,
+                          [curQuestion.id]: {
+                            ...curDraft,
+                            chosenOptionIndex: oIdx,
+                          },
+                        }));
+                      }}
+                    >
+                      <span className="option-badge">{letter}</span>
+                      <span style={{ flex: 1 }}>
+                        <MathText text={cleanOpt} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {curFormat === 'true_false' && (
+              <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
+                {(curQuestion.statements || []).slice(0, 4).map((st, sIdx) => {
+                  const keyLbl = st.key || st.label || ['a', 'b', 'c', 'd'][sIdx];
+                  const content = st.textVi || st.text || '';
+                  const chosen = curDraft.trueFalseChoices[sIdx];
+                  return (
+                    <div key={`${curQuestion.id}_tf_${sIdx}`} className="sub-box-soft">
+                      <div style={{ fontWeight: 600, marginBottom: 8, lineHeight: 1.45 }}>
+                        <strong>{keyLbl})</strong> <MathText text={content} />
+                      </div>
+                      <div className="grid-2">
+                        <button
+                          type="button"
+                          className={`btn btn-compact ${
+                            chosen === true ? 'btn-primary' : 'btn-secondary'
+                          }`}
+                          onClick={() => {
+                            soundEngine.playUiTap();
+                            const next = [...curDraft.trueFalseChoices];
+                            next[sIdx] = true;
+                            setDrafts((prev) => ({
+                              ...prev,
+                              [curQuestion.id]: { ...curDraft, trueFalseChoices: next },
+                            }));
+                          }}
+                        >
+                          Đúng
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-compact ${
+                            chosen === false ? 'btn-amber' : 'btn-secondary'
+                          }`}
+                          onClick={() => {
+                            soundEngine.playUiTap();
+                            const next = [...curDraft.trueFalseChoices];
+                            next[sIdx] = false;
+                            setDrafts((prev) => ({
+                              ...prev,
+                              [curQuestion.id]: { ...curDraft, trueFalseChoices: next },
+                            }));
+                          }}
+                        >
+                          Sai
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {curFormat === 'short_answer' && (
+              <div style={{ marginTop: 10 }}>
+                <div className="row-between">
+                  <label className="field-label" htmlFor="exam-short-ans">
+                    Nhập đáp số {curQuestion.unitHintVi ? `(${curQuestion.unitHintVi})` : ''}
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-compact"
+                    onClick={() => setShowKeypad((v) => !v)}
+                  >
+                    {showKeypad ? 'Ẩn ký hiệu' : 'Bàn phím Toán'}
+                  </button>
+                </div>
+                <input
+                  id="exam-short-ans"
+                  className="input-field"
+                  placeholder="VD: 8,2 hoặc -3/5"
+                  value={curDraft.shortAnswerText}
+                  onChange={(e) =>
+                    setDrafts((prev) => ({
+                      ...prev,
+                      [curQuestion.id]: { ...curDraft, shortAnswerText: e.target.value },
+                    }))
+                  }
+                />
+                {showKeypad && (
+                  <MathInputKeypad
+                    value={curDraft.shortAnswerText}
+                    onChange={(next) =>
+                      setDrafts((prev) => ({
+                        ...prev,
+                        [curQuestion.id]: { ...curDraft, shortAnswerText: next },
+                      }))
+                    }
+                  />
+                )}
+              </div>
+            )}
+
+            <div className="sub-box-soft" style={{ marginTop: 12 }}>
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>
+                  {curDraft.handwrittenFileName
+                    ? `Đã đính kèm ảnh vở: ${curDraft.handwrittenFileName}`
+                    : 'Hoặc chụp ảnh bài giải trong vở để chấm từng bước'}
+                </span>
+                <label className="btn btn-secondary btn-compact" style={{ cursor: 'pointer' }}>
+                  Chọn ảnh bài làm
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) =>
+                      handleAttachWorkPhoto(curQuestion.id, e.target.files?.[0] || null)
+                    }
+                  />
+                </label>
+              </div>
+            </div>
+
+            {!timedExam && isQuestionAnswered(curQuestion, curDraft) && instantChecked[curQuestion.id] && (
+              <div
+                className={`sub-box ${
+                  instantChecked[curQuestion.id].isCorrect ? '' : 'sub-box-amber'
+                }`}
+                style={{ marginTop: 12, marginBottom: 0, fontSize: '0.9rem', lineHeight: 1.55 }}
+              >
+                <div style={{ fontWeight: 800, marginBottom: 4 }}>
+                  {instantChecked[curQuestion.id].isCorrect
+                    ? 'Chính xác!'
+                    : `Cần xem lại · Đáp án đúng: ${instantChecked[curQuestion.id].answerVi}`}
+                </div>
+                {instantChecked[curQuestion.id].formulaVi && (
+                  <div style={{ marginBottom: 4, color: 'var(--green-main)' }}>
+                    <strong>Công thức:</strong>{' '}
+                    <MathText text={instantChecked[curQuestion.id].formulaVi || ''} />
+                  </div>
+                )}
+                <div>
+                  <strong>Hướng giải:</strong>
+                  <div style={{ marginTop: 4 }}>
+                    <MathText text={instantChecked[curQuestion.id].explanationVi} />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <footer className="exam-arena-footer">
+          <div className="exam-arena-footer-inner">
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                disabled={currentIdx === 0}
+                onClick={() => {
+                  updateCurrentElapsed();
+                  setCurrentIdx((i) => Math.max(0, i - 1));
+                }}
+              >
+                Câu trước
+              </button>
+              <button
+                type="button"
+                className={`btn btn-compact ${isCurFlagged ? 'btn-amber' : 'btn-secondary'}`}
+                onClick={() => {
+                  soundEngine.playUiTap();
+                  setFlaggedQuestionIds((prev) => ({
+                    ...prev,
+                    [curQuestion.id]: !prev[curQuestion.id],
+                  }));
+                }}
+              >
+                {isCurFlagged ? 'Bỏ đánh dấu' : 'Đánh dấu câu'}
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8 }}>
+              {!timedExam &&
+                isQuestionAnswered(curQuestion, curDraft) &&
+                !instantChecked[curQuestion.id] && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    onClick={handleInstantCheckCurrent}
+                  >
+                    Kiểm tra câu
+                  </button>
+                )}
+              {currentIdx < questions.length - 1 ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-compact"
+                  onClick={() => {
+                    updateCurrentElapsed();
+                    setCurrentIdx((i) => Math.min(questions.length - 1, i + 1));
+                  }}
+                >
+                  Câu tiếp theo
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-amber btn-compact"
+                  disabled={gradingExam}
+                  onClick={handleSubmitExam}
+                >
+                  {gradingExam ? 'Đang chấm bài' : 'Nộp bài ngay'}
+                </button>
+              )}
+            </div>
+          </div>
+        </footer>
+      </div>
+    );
+  }
 
   return (
     <div className="mc-enter">
@@ -1396,8 +1981,11 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                       </div>
                     )}
                     {rev.explanationVi && (
-                      <div style={{ fontSize: '0.9rem', lineHeight: 1.5 }}>
-                        <strong>Hướng giải:</strong> <MathText text={rev.explanationVi} />
+                      <div style={{ fontSize: '0.9rem', lineHeight: 1.56 }}>
+                        <strong>Hướng giải:</strong>
+                        <div style={{ marginTop: 4 }}>
+                          <MathText text={rev.explanationVi} />
+                        </div>
                       </div>
                     )}
                   </div>

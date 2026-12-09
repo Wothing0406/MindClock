@@ -21,7 +21,20 @@ export const MathText: React.FC<MathTextProps> = ({
     <Tag className={className} style={style}>
       {segments.map((seg, idx) => {
         if (seg.kind === 'text') {
-          return <React.Fragment key={idx}>{seg.content}</React.Fragment>;
+          if (!seg.content.includes('\n')) {
+            return <React.Fragment key={idx}>{seg.content}</React.Fragment>;
+          }
+          const lines = seg.content.split('\n');
+          return (
+            <React.Fragment key={idx}>
+              {lines.map((ln, lIdx) => (
+                <React.Fragment key={`${idx}_${lIdx}`}>
+                  {lIdx > 0 && <br />}
+                  {ln}
+                </React.Fragment>
+              ))}
+            </React.Fragment>
+          );
         }
         const html = renderLatexSegmentHtml(seg.content, Boolean(seg.displayMode));
         return (

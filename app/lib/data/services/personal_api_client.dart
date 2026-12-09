@@ -43,11 +43,23 @@ class PersonalApiClient {
         : 'https://mindclock.online';
   }
 
+  static bool isRetiredApiHost(String? rawUrl) {
+    final String clean = (rawUrl ?? '').trim().toLowerCase();
+    if (clean.isEmpty) return false;
+    final Uri? parsed = Uri.tryParse(clean);
+    final String host = parsed?.host.toLowerCase() ?? clean;
+    return host.contains('ieltsoasis.site');
+  }
+
   static bool setRuntimeOverrideUrl(String? rawUrl) {
     final String clean = (rawUrl ?? '').trim();
     if (clean.isEmpty) {
       _runtimeOverrideBaseUri = null;
       return true;
+    }
+    if (isRetiredApiHost(clean)) {
+      _runtimeOverrideBaseUri = null;
+      return false;
     }
     final Uri? parsed = Uri.tryParse(clean);
     if (parsed == null ||

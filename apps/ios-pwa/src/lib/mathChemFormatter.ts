@@ -273,6 +273,34 @@ function preprocessProseAutoMath(prose: string): string {
     }
   );
 
+  // Hệ số phân số đứng trước biểu thức Toán/Hy Lạp: (1/3)πR²h, (1/2)·AB·BC, (π/2)
+  s = s.replace(
+    /\(\s*(\d+|π)\s*\/\s*(\d+)\s*\)(?=\s*[·×*πΔA-Za-z(])/g,
+    (_m, num: string, den: string) =>
+      protect(`\\frac{${num === 'π' ? '\\pi' : num}}{${den}}`)
+  );
+
+  // Chỉ số dưới tiếng Việt hoặc nhiều ký tự: V_trụ, V_nón, y_CT, S_ABC, S_đáy, E°_pin
+  s = s.replace(
+    /(^|[\s(,;:=+\-*/])([A-Za-zΔ])(°?)_([A-Za-zÀ-ỹ0-9]{2,12})(?=$|[\s).,;:=+\-*/?!])/g,
+    (_m, lead: string, sym: string, deg: string, sub: string) => {
+      const baseTex = sym === 'Δ' ? '\\Delta' : sym;
+      const supPart = deg ? '^{\\circ}' : '';
+      const subTex = /^[A-Z0-9]+$/.test(sub) ? `\\mathrm{${sub}}` : `\\text{${sub}}`;
+      return `${lead}${protect(`${baseTex}${supPart}_{${subTex}}`)}`;
+    }
+  );
+
+  // Chuỗi biến kèm số mũ/chỉ số Unicode & chữ Hy Lạp dính liền: πR²h, 3x², u₁, Q₃, s²
+  s = s.replace(
+    /(^|[\s(,;:=+\-*/])(\d*π?[A-Za-z][A-Za-z0-9⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉]*[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉][A-Za-z0-9⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉]*)(?=$|[\s).,;:=+\-*/?!])/g,
+    (full, lead: string, tok: string) => {
+      if (isValidChemicalFormula(tok)) return full;
+      const texTok = normalizeInnerToTex(tok).replace(/π/g, '\\pi ');
+      return `${lead}${protect(texTok)}`;
+    }
+  );
+
   s = s.replace(
     /\blog(?:_?([0-9A-Za-z]+)|([₀₁₂₃₄₅₆₇₈₉]))\(([^()\n]+)\)/g,
     (_m, b1: string | undefined, b2: string | undefined, arg: string) => {
