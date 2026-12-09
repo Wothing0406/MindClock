@@ -11,5 +11,5 @@
   - `npm run build` (`apps/ios-pwa`): `tsc -b && vite build` thành công (`3.06s`)
   - Live VPS `100.127.204.9` & Cloudflare Edge HTTPS (`sw.js` `mindclock-ios-shell-v9`, `/api/v1/health`, `/v1/health`): `200 OK`
 - **Rủi ro & Lưu ý:** Không còn chênh lệch kiến trúc điều hướng hay đứt cầu nối token giữa Web và App Android; nhớ tắt Bot Fight Mode trên Cloudflare Dashboard `mindclock.online` nếu mở bằng trình duyệt nhúng trong Zalo.
-- **Git / Remote:** Đang ghi SHA sau khi commit lên `origin/main`.
+- **Git / Remote:** Đã commit và push lên nhánh `origin/main` tại commit `8b41036` (`8b4103601ed03c22731730c87aae1f5a4a8ae313`).
 - **Điểm tiếp tục chính xác:** Toàn bộ bản Web trên `https://mindclock.online` đã gọn sạch theo đúng khung 3 Tab của App Android và kết nối trọn vẹn toàn bộ luồng tính năng học tập, báo thức, cộng đồng và Quán Cafe 2D.
