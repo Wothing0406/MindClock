@@ -10,5 +10,5 @@
   - `flutter analyze --no-pub`: `No issues found!` · `flutter test`: PASS.
   - `pytest services/ios_web_api/tests -q`: `4 passed` · `vitest run`: `5 passed` · `check_hosting_readiness.py`: `HOSTING_READINESS_OK`.
 - **Rủi ro / Lưu ý khi có tên miền mới:** Khi trỏ xong tên miền mới (VD: `https://mindclock.tenmienmoi.vn`), chỉ cần điền vào `deploy/selfhost/.env` (`PUBLIC_BASE_URL` & `IOS_WEB_PUBLIC_URL`), cập nhật `api_base_url` trên Firebase Remote Config hoặc build APK bằng `.\scripts\build_release_apk.ps1 -ApiBaseUrl "https://mindclock.tenmienmoi.vn"`.
-- **Git / GitHub sync:** Sẽ điền SHA commit trên nhánh `origin/main` ngay sau bước push.
+- **Git / GitHub sync:** Đã push lên nhánh `origin/main` tại commit `82570d1` (`chore(T163): purge legacy ieltsoasis.site domain & tunnel config and wire RemoteConfig API base URL`).
 - **Điểm tiếp tục chính xác:** Thiết lập tên miền mới trên Cloudflare và điền `CLOUDFLARED_TUNNEL_TOKEN` vào `deploy/selfhost/.env`.
