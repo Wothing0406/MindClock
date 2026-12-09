@@ -11,5 +11,5 @@
 - **Rủi ro & Lưu ý vận hành:**
   1. Để hộp thư Gmail tự động gửi thư mã 6 số thật cho mọi người dùng (hiện `SMTP_USER` / `SMTP_PASSWORD` đang để trống trong `/home/quang/MindClock/deploy/selfhost/.env`), điền Gmail + Mật khẩu ứng dụng 16 ký tự (App Password) vào `SMTP_USER` và `SMTP_PASSWORD` trên VPS rồi khởi động lại `api` & `ios-web-api`.
   2. Trên Cloudflare Dashboard của zone `mindclock.online` (`Security -> Bots`), hiện Cloudflare đang bật *Bot Fight Mode / Managed Challenge* cho các client không phải trình duyệt — trình duyệt Web (Safari/Chrome trên PC, iOS, Android) vào `https://mindclock.online` bình thường, nhưng để ứng dụng Android gốc (`dart:io`) gọi `/v1/*` trên `https://mindclock.online` không bị chặn bởi trang kiểm tra trình duyệt, nên tắt *Bot Fight Mode* (hoặc tạo WAF Skip Rule cho đường dẫn `/v1/*` và `/download/*`).
-- **Commit & Nhánh từ xa:** Sẽ cập nhật SHA ngay sau khi push lên `origin/main`.
+- **Commit & Nhánh từ xa:** `092891ea66ea425d36cb3e0cdc645821f233bb19` trên nhánh `main` (`origin/main`).
 - **Điểm tiếp tục chính xác:** Điền `SMTP_USER` / `SMTP_PASSWORD` (Gmail App Password 16 ký tự) vào `/home/quang/MindClock/deploy/selfhost/.env` trên VPS và tắt *Bot Fight Mode* cho `/v1/*` trên Cloudflare Dashboard của `mindclock.online`.
