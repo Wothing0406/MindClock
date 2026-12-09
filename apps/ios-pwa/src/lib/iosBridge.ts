@@ -5,6 +5,8 @@ export interface IosEnvironmentSnapshot {
   isHomeScreen: boolean;
 }
 
+export type IosEnvironment = IosEnvironmentSnapshot;
+
 export type WebNotificationState =
   | 'needs_home_screen'
   | 'unsupported'
@@ -115,6 +117,15 @@ export function launchShortcutWithPermissionGuard(
   };
 
   return cleanup;
+}
+
+export function triggerIosShortcutUrl(shortcutUrl: string): void {
+  if (!shortcutUrl || typeof window === 'undefined') return;
+  launchShortcutWithPermissionGuard(shortcutUrl, () => undefined);
+}
+
+export async function requestBrowserNotificationPermission(): Promise<WebNotificationState> {
+  return requestWebNotificationPermission();
 }
 
 export function getWebNotificationState(env: IosEnvironmentSnapshot): WebNotificationState {

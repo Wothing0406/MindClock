@@ -366,6 +366,10 @@ class MindClockAudioEngine {
     }
     this.duckAmbience(false);
   }
+
+  playSuccessChime(): void {
+    this.playRewardChime('correct');
+  }
 }
 
 export const soundEngine = new MindClockAudioEngine();

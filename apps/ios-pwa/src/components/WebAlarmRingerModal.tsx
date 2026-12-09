@@ -5,6 +5,7 @@ interface WebAlarmRingerModalProps {
   alarm: AlarmItem;
   onOpenQuestionToStop: (alarmId: string) => void;
   onDismissNormalOrAutoStop: (alarmId: string) => void;
+  onSnoozeNormal?: (alarm: AlarmItem, snoozeMinutes: number) => void;
 }
 
 const MAX_RING_SECONDS = 15 * 60;
@@ -13,10 +14,14 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
   alarm,
   onOpenQuestionToStop,
   onDismissNormalOrAutoStop,
+  onSnoozeNormal,
 }) => {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [soundMutedByBrowser, setSoundMutedByBrowser] = useState(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
+
+  const isNormalMode = alarm.challengeMode === 'normal';
+  const snoozeMins = alarm.snoozeMinutes || 5;
 
   const playChimePulse = (progressRatio: number) => {
     if (typeof window === 'undefined') return;
@@ -32,7 +37,10 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
       const ctx = audioCtxRef.current;
       if (ctx.state === 'suspended') {
         setSoundMutedByBrowser(true);
-        void ctx.resume().then(() => setSoundMutedByBrowser(false)).catch(() => undefined);
+        void ctx
+          .resume()
+          .then(() => setSoundMutedByBrowser(false))
+          .catch(() => undefined);
         return;
       }
       setSoundMutedByBrowser(false);
@@ -70,7 +78,7 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
       try {
         navigator.vibrate([240, 120, 240]);
       } catch {
-        // Bỏ qua trên trình duyệt không hỗ trợ rung
+        // ignore
       }
     }
     const interval = window.setInterval(() => {
@@ -111,21 +119,23 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
       <div className="modal-sheet" style={{ borderColor: 'var(--amber-main)', borderWidth: 2 }}>
         <div className="row-between" style={{ marginBottom: 8 }}>
           <span className="pill pill-amber">
-            {isStudySchedule ? 'Đến giờ hẹn học!' : 'Đến giờ báo thức'}
+            {isNormalMode
+              ? 'Báo thức phụ'
+              : isStudySchedule
+                ? 'Đến giờ hẹn học!'
+                : 'Báo thức Sáng Chính'}
           </span>
           <span className="pill pill-green">Tự tắt sau {minsLeft} phút</span>
         </div>
 
-        <div className="alarm-time-large" style={{ fontSize: '3rem', textAlign: 'center', margin: '8px 0' }}>
+        <div
+          className="alarm-time-large"
+          style={{ fontSize: '3.1rem', textAlign: 'center', margin: '8px 0' }}
+        >
           {alarm.localTime}
         </div>
-        <div style={{ textAlign: 'center', fontWeight: 800, fontSize: '1.1rem', marginBottom: 10 }}>
+        <div style={{ textAlign: 'center', fontWeight: 800, fontSize: '1.08rem', marginBottom: 12 }}>
           {alarm.label || (isStudySchedule ? 'Đến giờ vào bàn học bài' : 'Đến giờ dậy ôn bài')}
-        </div>
-
-        <div className="sub-box-soft" style={{ fontSize: '0.9rem', lineHeight: 1.45, marginBottom: 14 }}>
-          <strong>{isStudySchedule ? 'Chuông gọi vào ca học:' : 'Luồng tắt chuông thử thách:'}</strong>{' '}
-          Bấm <em>Mở câu hỏi tắt chuông</em> để tạm im chuông trong <strong>02:00</strong> và giải đúng 1 câu khởi động để tắt hẳn chuông, cộng EXP &amp; Xu.
         </div>
 
         {soundMutedByBrowser && (
@@ -139,13 +149,46 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
           </button>
         )}
 
-        <button
-          type="button"
-          className="btn btn-primary btn-full"
-          onClick={() => onOpenQuestionToStop(alarm.alarmId)}
-        >
-          Mở câu hỏi tắt chuông
-        </button>
+        {isNormalMode ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button
+              type="button"
+              className="btn btn-primary btn-full"
+              onClick={() => onDismissNormalOrAutoStop(alarm.alarmId)}
+            >
+              Tắt chuông
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-full"
+              onClick={() => {
+                if (onSnoozeNormal) {
+                  onSnoozeNormal(alarm, snoozeMins);
+                } else {
+                  onDismissNormalOrAutoStop(alarm.alarmId);
+                }
+              }}
+            >
+              Hoãn {snoozeMins} phút
+            </button>
+          </div>
+        ) : (
+          <>
+            <div
+              className="sub-box-soft"
+              style={{ fontSize: '0.9rem', lineHeight: 1.45, marginBottom: 14 }}
+            >
+              Bấm <strong>Mở câu hỏi</strong> để tạm im chuông trong <strong>02:00</strong> và giải đúng 1 câu để tắt hẳn chuông, giữ Chuỗi &amp; nhận +30 Xu.
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-full"
+              onClick={() => onOpenQuestionToStop(alarm.alarmId)}
+            >
+              Mở câu hỏi
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

@@ -40,6 +40,7 @@ SUBJECT_NAMES_VI: dict[str, str] = {
     'DIA_LY': 'Địa lí',
     'TIN_HOC': 'Tin học',
     'GDKT_PL': 'Kinh tế & Pháp luật',
+    'AUTO': 'Tự động theo TKB',
 }
 
 
@@ -255,6 +256,31 @@ SUBJECT_TOPICS_CATALOG: dict[str, list[dict[str, str]]] = {
         {'topicId': 'doc_hieu_van_ban', 'titleVi': 'Đọc hiểu văn bản & Biện pháp tu từ'},
         {'topicId': 'nghi_luan_xa_hoi', 'titleVi': 'Viết đoạn nghị luận xã hội 200 chữ'},
         {'topicId': 'nghi_luan_van_hoc', 'titleVi': 'Phân tích đặc trưng thể loại văn học'},
+    ],
+    'SINH_HOC': [
+        {'topicId': 'di_truyen_phan_tu', 'titleVi': 'Cơ chế di truyền & Biến dị cấp phân tử'},
+        {'topicId': 'quy_luat_di_truyen', 'titleVi': 'Quy luật di truyền & Di truyền quần thể'},
+        {'topicId': 'sinh_thai_hoc', 'titleVi': 'Hệ sinh thái & Bảo tồn sinh quyển'},
+    ],
+    'LICH_SU': [
+        {'topicId': 'the_gioi_hien_dai', 'titleVi': 'Trật tự thế giới & ASEAN'},
+        {'topicId': 'cach_mang_viet_nam', 'titleVi': 'Lịch sử bảo vệ Tổ quốc 1945 - nay'},
+        {'topicId': 'doi_moi_hoi_nhap', 'titleVi': 'Công cuộc Đổi mới & Đối ngoại Việt Nam'},
+    ],
+    'DIA_LY': [
+        {'topicId': 'dia_ly_tu_nhien', 'titleVi': 'Địa lí tự nhiên & Khí hậu Việt Nam'},
+        {'topicId': 'dia_ly_nganh_kinh_te', 'titleVi': 'Chuyển dịch cơ cấu ngành kinh tế'},
+        {'topicId': 'dia_ly_vung_kinh_te', 'titleVi': 'Phát triển bền vững các vùng kinh tế'},
+    ],
+    'TIN_HOC': [
+        {'topicId': 'cau_truc_du_lieu_thuat_toan', 'titleVi': 'Thuật toán, Cấu trúc dữ liệu & Python'},
+        {'topicId': 'co_so_du_lieu_sql', 'titleVi': 'Cơ sở dữ liệu quan hệ & Truy vấn'},
+        {'topicId': 'mang_may_tinh_web', 'titleVi': 'Mạng máy tính, HTML/CSS & An toàn số'},
+    ],
+    'GDKT_PL': [
+        {'topicId': 'kinh_te_vi_mo_tai_chinh', 'titleVi': 'Tăng trưởng kinh tế & Quản lý tài chính cá nhân'},
+        {'topicId': 'quyen_nghia_vu_cong_dan', 'titleVi': 'Quyền và nghĩa vụ cơ bản của công dân'},
+        {'topicId': 'phap_luat_kinh_doanh', 'titleVi': 'Pháp luật về doanh nghiệp & Lao động'},
     ],
 }
 

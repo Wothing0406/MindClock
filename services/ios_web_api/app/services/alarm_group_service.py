@@ -341,20 +341,28 @@ class AlarmAndGroupService:
         if cached is not None:
             return cached
 
+        mode = body.challenge_mode or 'short_review'
+        snooze = (body.snooze_minutes or 5) if mode == 'normal' else None
         alarm = Alarm(
             user_id=user.id,
             local_time=body.local_time,
             time_zone=body.time_zone or user.time_zone or 'Asia/Ho_Chi_Minh',
             weekdays_json=body.weekdays,
             enabled=body.enabled,
-            challenge_mode='short_review',
-            snooze_minutes=None,
+            challenge_mode=mode,
+            snooze_minutes=snooze,
             revision=1,
         )
         self.db.add(alarm)
         self.db.flush()
 
-        label = f'{body.label.strip()} · {subject_label_vi(body.subject_code)}'
+        base_label = body.label.strip() or ('Chuông nhắc' if mode == 'normal' else 'Báo thức học sáng')
+        subj_vi = subject_label_vi(body.subject_code)
+        label = (
+            base_label
+            if mode == 'normal' or subj_vi.lower() in base_label.lower()
+            else f'{base_label} · {subj_vi}'
+        )
         _, payload_text = build_ios_shortcut_url(
             shortcut_name=self.cfg.ios_shortcut_name,
             local_time=alarm.local_time,
@@ -389,13 +397,22 @@ class AlarmAndGroupService:
             raise AppError(404, 'ALARM_NOT_FOUND', 'Không tìm thấy báo thức này.')
         time_changed = alarm.local_time != body.local_time
         toggled_on = (not alarm.enabled) and body.enabled
+        mode = body.challenge_mode or alarm.challenge_mode or 'short_review'
         alarm.local_time = body.local_time
         alarm.weekdays_json = body.weekdays
         alarm.enabled = body.enabled
+        alarm.challenge_mode = mode
+        alarm.snooze_minutes = (body.snooze_minutes or 5) if mode == 'normal' else None
         alarm.time_zone = body.time_zone or alarm.time_zone
         alarm.revision += 1
 
-        label = body.label.strip() or 'Báo thức học bài'
+        base_label = body.label.strip() or ('Chuông nhắc' if mode == 'normal' else 'Báo thức học bài')
+        subj_vi = subject_label_vi(body.subject_code)
+        label = (
+            base_label
+            if mode == 'normal' or subj_vi.lower() in base_label.lower()
+            else f'{base_label} · {subj_vi}'
+        )
         _, payload_text = build_ios_shortcut_url(
             shortcut_name=self.cfg.ios_shortcut_name,
             local_time=alarm.local_time,
@@ -1000,6 +1017,25 @@ class AlarmAndGroupService:
             user_id=user.id,
             callback_url=self._alarm_callback_url(alarm.id),
         )
+        resolved_subj = 'TOAN'
+        low_label = label.lower()
+        for code, vi_name in (
+            ('AUTO', 'tự động theo tkb'),
+            ('VAT_LY', 'vật lí'),
+            ('HOA_HOC', 'hóa học'),
+            ('SINH_HOC', 'sinh học'),
+            ('NGU_VAN', 'ngữ văn'),
+            ('TIENG_ANH', 'tiếng anh'),
+            ('LICH_SU', 'lịch sử'),
+            ('DIA_LY', 'địa lí'),
+            ('TIN_HOC', 'tin học'),
+            ('GDKT_PL', 'kinh tế'),
+            ('TOAN', 'toán'),
+        ):
+            if vi_name in low_label:
+                resolved_subj = code
+                break
+        mode = (alarm.challenge_mode or 'short_review').strip()
         return {
             'alarmId': alarm.id,
             'localTime': alarm.local_time,
@@ -1007,6 +1043,9 @@ class AlarmAndGroupService:
             'weekdays': list(alarm.weekdays_json or [1, 2, 3, 4, 5, 6, 7]),
             'enabled': alarm.enabled,
             'label': label,
+            'subjectCode': resolved_subj,
+            'challengeMode': mode,
+            'snoozeMinutes': alarm.snooze_minutes if mode == 'normal' else None,
             'revision': alarm.revision,
             'iosSyncStatus': status_code,
             'iosSyncLabelVi': _ios_status_label_vi(status_code),

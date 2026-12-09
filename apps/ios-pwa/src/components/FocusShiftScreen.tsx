@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
+import { ALL_THPT_SUBJECTS } from '../lib/catalog';
 import { loadOfflineDeck } from '../lib/offlineStore';
 import { AmbientPresetId, soundEngine } from '../lib/soundEngine';
 import {
@@ -16,37 +17,14 @@ import {
 } from './QuestionFields';
 import { MathText } from './MathText';
 
-const SUBJECTS: Array<{ code: string; name: string }> = [
-  { code: 'TOAN', name: 'Toán' },
-  { code: 'VAT_LY', name: 'Vật lí' },
-  { code: 'HOA_HOC', name: 'Hóa học' },
-  { code: 'TIENG_ANH', name: 'Tiếng Anh' },
-  { code: 'NGU_VAN', name: 'Ngữ văn' },
-];
+const SUBJECTS: Array<{ code: string; name: string }> = ALL_THPT_SUBJECTS.map((s) => ({
+  code: s.code,
+  name: s.labelVi,
+}));
 
-const DEFAULT_TOPICS: Record<string, TopicOption[]> = {
-  TOAN: [
-    { topicId: 'khao_sat_ham_so', titleVi: 'Đạo hàm & Khảo sát hàm số' },
-    { topicId: 'nguyen_ham_tich_phan', titleVi: 'Nguyên hàm & Tích phân ứng dụng' },
-    { topicId: 'vecto_khong_gian_oxyz', titleVi: 'Vectơ & Tọa độ không gian Oxyz' },
-  ],
-  VAT_LY: [
-    { topicId: 'vat_ly_nhiet', titleVi: 'Vật lí nhiệt & Khí lí tưởng' },
-    { topicId: 'tu_truong', titleVi: 'Từ trường & Cảm ứng điện từ' },
-  ],
-  HOA_HOC: [
-    { topicId: 'este_lipid', titleVi: 'Este - Lipit & Xà phòng hóa' },
-    { topicId: 'carbohydrate_amine', titleVi: 'Carbohydrate, Amine & Protein' },
-  ],
-  TIENG_ANH: [
-    { topicId: 'grammar_habit_focus', titleVi: 'Cấu trúc câu & Từ vựng học thuật' },
-    { topicId: 'reading_comprehension', titleVi: 'Đọc hiểu điền khuyết & Sắp xếp đoạn' },
-  ],
-  NGU_VAN: [
-    { topicId: 'doc_hieu_van_ban', titleVi: 'Đọc hiểu văn bản & Biện pháp tu từ' },
-    { topicId: 'nghi_luan_xa_hoi', titleVi: 'Viết đoạn nghị luận xã hội 200 chữ' },
-  ],
-};
+const DEFAULT_TOPICS: Record<string, TopicOption[]> = Object.fromEntries(
+  ALL_THPT_SUBJECTS.map((s) => [s.code, s.defaultTopics])
+);
 
 interface FocusShiftScreenProps {
   topicCatalog?: Record<string, TopicOption[]>;
@@ -84,9 +62,6 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
     initialShift ? initialShift.plannedMinutes * 60 : 25 * 60
   );
   const [pausedForBreak, setPausedForBreak] = useState(false);
-
-  const [deskNoteInput, setDeskNoteInput] = useState('');
-  const [deskMessages, setDeskMessages] = useState<string[]>([]);
 
   const [checkoutQuestions, setCheckoutQuestions] = useState<ChallengeQuestion[]>([]);
   const [checkoutDrafts, setCheckoutDrafts] = useState<QuestionAnswerDraft[]>([]);
@@ -133,8 +108,6 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
     }, 1000);
     return () => window.clearInterval(id);
   }, [activeShift]);
-
-  const chatLocked = Boolean(activeShift && activeShift.state === 'running' && !pausedForBreak);
 
   const handleStartShift = async () => {
     if (!topicId) {
@@ -233,13 +206,6 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
     } finally {
       setBusy(false);
     }
-  };
-
-  const handleSendDeskNote = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (chatLocked || !deskNoteInput.trim()) return;
-    setDeskMessages((prev) => [deskNoteInput.trim(), ...prev].slice(0, 5));
-    setDeskNoteInput('');
   };
 
   const handlePostWrongToGroup = async (qid: string) => {
@@ -479,46 +445,6 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
             >
               {busy ? 'Đang chấm chốt ca...' : 'Nộp 3 câu chốt ca'}
             </button>
-          </div>
-        )}
-      </section>
-
-      <section className="card" aria-label="Trò chuyện bàn học">
-        <div className="section-heading">
-          <span>Trò chuyện bàn học</span>
-          <span className={`pill ${chatLocked ? 'pill-amber' : 'pill-green'}`}>
-            {chatLocked ? 'Đang khóa khi đồng hồ chạy' : 'Đang mở trao đổi'}
-          </span>
-        </div>
-
-        <form onSubmit={handleSendDeskNote} style={{ display: 'flex', gap: 8 }}>
-          <input
-            className="input-field"
-            disabled={chatLocked}
-            value={deskNoteInput}
-            onChange={(e) => setDeskNoteInput(e.target.value)}
-            placeholder={
-              chatLocked
-                ? 'Đang khóa trò chuyện để tập trung · mở lại khi giải lao'
-                : 'Nhắn ghi chú hoặc hỏi bài bạn cùng bàn...'
-            }
-          />
-          <button
-            type="submit"
-            className="btn btn-secondary btn-compact"
-            disabled={chatLocked || !deskNoteInput.trim()}
-          >
-            Gửi
-          </button>
-        </form>
-
-        {deskMessages.length > 0 && (
-          <div style={{ marginTop: 10, display: 'grid', gap: 6 }}>
-            {deskMessages.map((msg, i) => (
-              <div key={i} className="sub-box-soft" style={{ marginBottom: 0, fontSize: '0.88rem' }}>
-                {msg}
-              </div>
-            ))}
           </div>
         )}
       </section>

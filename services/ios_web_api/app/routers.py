@@ -15,6 +15,7 @@ from app.schemas import (
     AlarmIosStatusBody,
     AlarmUpsertBody,
     ChallengeSubmitBody,
+    ChangePasswordRequest,
     EmailVerifyCodeRequest,
     FocusShiftStartBody,
     FocusShiftSubmitBody,
@@ -128,8 +129,8 @@ def build_api_router(
             'scope': '/',
             'display': 'standalone',
             'orientation': 'portrait',
-            'background_color': '#FAF5EB',
-            'theme_color': '#1F6E58',
+            'background_color': '#F7F7F2',
+            'theme_color': '#126F73',
             'icons': [
                 {
                     'src': '/icons/icon-192.svg',
@@ -203,6 +204,14 @@ def build_api_router(
     @router.post('/api/v1/auth/password/forgot')
     def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)) -> JSONResponse:
         return ok_envelope(AuthService(db, cfg).request_password_reset(body))
+
+    @router.post('/api/v1/auth/password/change')
+    def change_password(
+        body: ChangePasswordRequest,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(AuthService(db, cfg).change_password(user, body))
 
     @router.post('/api/v1/auth/password/reset')
     def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)) -> JSONResponse:

@@ -49,6 +49,13 @@ class ResetPasswordRequest(BaseModel):
     model_config = {'populate_by_name': True}
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(alias='currentPassword', min_length=1, max_length=128)
+    new_password: str = Field(alias='newPassword', min_length=8, max_length=128)
+
+    model_config = {'populate_by_name': True}
+
+
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(default='', alias='refreshToken', max_length=2048)
 
@@ -66,6 +73,10 @@ class AlarmUpsertBody(BaseModel):
     enabled: bool = True
     label: str = Field(default='Báo thức học bài', max_length=80)
     subject_code: str = Field(default='TOAN', alias='subjectCode', max_length=32)
+    challenge_mode: Literal['short_review', 'mini_quiz', 'normal'] = Field(
+        default='short_review', alias='challengeMode'
+    )
+    snooze_minutes: int | None = Field(default=None, alias='snoozeMinutes', ge=1, le=30)
     time_zone: str = Field(default='Asia/Ho_Chi_Minh', alias='timeZone', max_length=64)
 
     model_config = {'populate_by_name': True}

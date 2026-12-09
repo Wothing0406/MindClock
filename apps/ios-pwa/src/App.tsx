@@ -1,15 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AiPracticeAndTutorScreen } from './components/AiPracticeAndTutorScreen';
-import { AlarmsAndGroupsScreen } from './components/AlarmsAndGroupsScreen';
+import { AlarmEditorModal } from './components/AlarmEditorModal';
 import { AuthScreen } from './components/AuthScreen';
+import { AvatarBadgeView, MamSangPetBadge } from './components/AvatarBadgeView';
 import { CafeGameScreen } from './components/CafeGameScreen';
-import { FocusShiftScreen } from './components/FocusShiftScreen';
-import { IosOnboardingGuide } from './components/IosOnboardingGuide';
+import { CommitmentGroupsModal } from './components/CommitmentGroupsModal';
 import { MindClockLogo } from './components/MindClockLogo';
+import { OnboardingPlanModal } from './components/OnboardingPlanModal';
 import { ProfileScreen } from './components/ProfileScreen';
+import { TodayDashboardScreen } from './components/TodayDashboardScreen';
 import { WakeChallengeScreen } from './components/WakeChallengeScreen';
 import { WebAlarmRingerModal } from './components/WebAlarmRingerModal';
 import { connectRealtimeUpdates, iosApi } from './lib/apiClient';
+import {
+  ConfirmedStudyPlan,
+  loadConfirmedStudyPlan,
+  loadCustomAvatarDataUrl,
+} from './lib/catalog';
 import {
   describeRealtimeEventVi,
   detectIosEnvironment,
@@ -18,16 +25,39 @@ import {
 } from './lib/iosBridge';
 import {
   StoredAuthSession,
-  isOnboardingHidden,
   loadPendingOutbox,
   loadStoredSession,
   saveStoredSession,
-  setOnboardingHidden,
 } from './lib/offlineStore';
 import { soundEngine } from './lib/soundEngine';
-import { AlarmItem, AppNotificationItem, HubData } from './types';
+import {
+  AlarmChallengeMode,
+  AlarmItem,
+  AppNotificationItem,
+  HubData,
+  ProgressSummarySnapshot,
+  SharedWalletSnapshot,
+} from './types';
 
 const THEME_STORAGE_KEY = 'mc_theme_mode_v1';
+const LOCAL_ALARMS_KEY = 'mc_guest_local_alarms_v1';
+
+function loadLocalGuestAlarms(): AlarmItem[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_ALARMS_KEY);
+    return raw ? (JSON.parse(raw) as AlarmItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalGuestAlarms(items: AlarmItem[]): void {
+  try {
+    localStorage.setItem(LOCAL_ALARMS_KEY, JSON.stringify(items));
+  } catch {
+    // ignore
+  }
+}
 
 export const App: React.FC = () => {
   const launchParams = parseUrlLaunchParams(
@@ -35,9 +65,41 @@ export const App: React.FC = () => {
   );
   const [session, setSession] = useState<StoredAuthSession | null>(() => loadStoredSession());
   const [bootstrapping, setBootstrapping] = useState<boolean>(Boolean(launchParams.handoffToken));
-  const [activeTab, setActiveTab] = useState<
-    'alarms' | 'practice' | 'focus' | 'challenge' | 'cafe' | 'profile'
-  >(launchParams.isStartChallenge ? 'challenge' : 'alarms');
+
+  // Đúng chuẩn 3 Tab của App Android: Báo thức (today) | Game Cafe (cafe) | Hồ sơ (profile)
+  const [activeTab, setActiveTab] = useState<'today' | 'cafe' | 'profile'>('today');
+  const [profileInitialSection, setProfileInitialSection] = useState<
+    'overview' | 'cosmetics' | 'community' | 'settings'
+  >('overview');
+
+  // Các màn hình chuyên sâu / hộp thoại
+  const [challengeOpen, setChallengeOpen] = useState<boolean>(launchParams.isStartChallenge);
+  const [activeAlarmId, setActiveAlarmId] = useState<string>(launchParams.alarmId);
+  const [challengeSubjectHint, setChallengeSubjectHint] = useState<string | undefined>(undefined);
+  const [fromRingingAlarm, setFromRingingAlarm] = useState<boolean>(launchParams.isStartChallenge);
+  const [challengeMinimized, setChallengeMinimized] = useState<boolean>(false);
+
+  const [ringingAlarm, setRingingAlarm] = useState<AlarmItem | null>(null);
+  const [snoozedTarget, setSnoozedTarget] = useState<{
+    alarm: AlarmItem;
+    ringAtMs: number;
+  } | null>(null);
+
+  const [showOnboardingPlan, setShowOnboardingPlan] = useState<boolean>(false);
+  const [alarmEditorTarget, setAlarmEditorTarget] = useState<{
+    existing?: AlarmItem | null;
+    defaultMode?: AlarmChallengeMode;
+    defaultTime?: string;
+    defaultLabel?: string;
+  } | null>(null);
+  const [practiceModalOpts, setPracticeModalOpts] = useState<{
+    subTab?: 'exam' | 'tutor' | 'advisors';
+    subjectCode?: string;
+    repairMistakes?: boolean;
+  } | null>(null);
+  const [showGroupsModal, setShowGroupsModal] = useState<boolean>(false);
+  const [petCollapsed, setPetCollapsed] = useState<boolean>(false);
+
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
     try {
       return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
@@ -60,14 +122,17 @@ export const App: React.FC = () => {
       // ignore
     }
   }, [themeMode]);
-  const [activeAlarmId, setActiveAlarmId] = useState<string>(launchParams.alarmId);
-  const [ringingAlarm, setRingingAlarm] = useState<AlarmItem | null>(null);
-  const [fromRingingAlarm, setFromRingingAlarm] = useState<boolean>(launchParams.isStartChallenge);
 
   const [hub, setHub] = useState<HubData | null>(null);
+  const [localAlarms, setLocalAlarms] = useState<AlarmItem[]>(() => loadLocalGuestAlarms());
+  const [wallet, setWallet] = useState<SharedWalletSnapshot | null>(null);
+  const [progress, setProgress] = useState<ProgressSummarySnapshot | null>(null);
+  const [confirmedPlan, setConfirmedPlan] = useState<ConfirmedStudyPlan | null>(() =>
+    session ? loadConfirmedStudyPlan(session.user.userId) : null
+  );
   const [loadingHub, setLoadingHub] = useState<boolean>(false);
   const [hubErrorVi, setHubErrorVi] = useState<string | null>(null);
-  const [guideVisible, setGuideVisible] = useState<boolean>(() => !isOnboardingHidden());
+  const [actionBannerVi, setActionBannerVi] = useState<string | null>(null);
   const [pendingSyncCount, setPendingSyncCount] = useState<number>(
     () => loadPendingOutbox().length
   );
@@ -75,6 +140,11 @@ export const App: React.FC = () => {
   const [showNotifTray, setShowNotifTray] = useState<boolean>(false);
 
   const iosEnv = detectIosEnvironment();
+  const isGuestLocalMode = session?.idToken === 'local_guest_alarm_only';
+
+  useEffect(() => {
+    setConfirmedPlan(session ? loadConfirmedStudyPlan(session.user.userId) : null);
+  }, [session?.user.userId]);
 
   const pushAppNotification = useCallback((titleVi: string, bodyVi: string) => {
     setNotifications((prev) =>
@@ -116,7 +186,7 @@ export const App: React.FC = () => {
   }, [launchParams.handoffToken]);
 
   const loadHubData = useCallback(async () => {
-    if (!session) return;
+    if (!session || isGuestLocalMode) return;
     setLoadingHub(true);
     setHubErrorVi(null);
     try {
@@ -134,8 +204,14 @@ export const App: React.FC = () => {
         cleanUrl.searchParams.delete('shortcutConfirmed');
         window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
       }
-      const data = await iosApi.fetchHub();
-      setHub(data);
+      const [hubData, walletData, progressData] = await Promise.all([
+        iosApi.fetchHub(),
+        iosApi.fetchSharedWallet().catch(() => null),
+        iosApi.fetchProgressSummary().catch(() => null),
+      ]);
+      setHub(hubData);
+      if (walletData) setWallet(walletData);
+      if (progressData) setProgress(progressData);
     } catch (err) {
       setHubErrorVi(
         err instanceof Error ? err.message : 'Chưa tải được lịch học. Bạn kiểm tra mạng nhé.'
@@ -143,10 +219,10 @@ export const App: React.FC = () => {
     } finally {
       setLoadingHub(false);
     }
-  }, [session, launchParams.shortcutConfirmedAlarmId, pushAppNotification]);
+  }, [session, isGuestLocalMode, launchParams.shortcutConfirmedAlarmId, pushAppNotification]);
 
   useEffect(() => {
-    if (!session) return;
+    if (!session || isGuestLocalMode) return;
     void loadHubData();
     void iosApi.refreshOfflineDeck();
 
@@ -167,39 +243,54 @@ export const App: React.FC = () => {
       disconnectWs();
       window.removeEventListener('online', onOnline);
     };
-  }, [session, loadHubData, pushAppNotification]);
+  }, [session, isGuestLocalMode, loadHubData, pushAppNotification]);
 
+  // Kiểm tra báo thức đến giờ reo & báo thức phụ đang hoãn 5 phút
   useEffect(() => {
-    if (!session || !hub) return;
+    if (!session) return;
     const checkDueAlarms = () => {
-      if (ringingAlarm || activeTab === 'challenge') return;
+      if (ringingAlarm || (challengeOpen && !challengeMinimized)) return;
+
+      if (snoozedTarget && Date.now() >= snoozedTarget.ringAtMs) {
+        const dueSnooze = snoozedTarget.alarm;
+        setSnoozedTarget(null);
+        setRingingAlarm(dueSnooze);
+        return;
+      }
+
       const now = new Date();
       const jsDay = now.getDay();
       const isoDay = jsDay === 0 ? 7 : jsDay;
       const nowMins = now.getHours() * 60 + now.getMinutes();
       const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-      const candidates: AlarmItem[] = [...(hub.alarms || [])];
-      for (const grp of hub.groups || []) {
-        for (const sc of grp.schedules || []) {
-          if (sc.myDecision !== 'accepted') continue;
-          if (sc.myLinkedAlarmId && candidates.some((a) => a.alarmId === sc.myLinkedAlarmId)) {
-            continue;
+      const candidates: AlarmItem[] = isGuestLocalMode
+        ? [...localAlarms]
+        : [...(hub?.alarms || [])];
+
+      if (!isGuestLocalMode && hub) {
+        for (const grp of hub.groups || []) {
+          for (const sc of grp.schedules || []) {
+            if (sc.myDecision !== 'accepted') continue;
+            if (sc.myLinkedAlarmId && candidates.some((a) => a.alarmId === sc.myLinkedAlarmId)) {
+              continue;
+            }
+            candidates.push({
+              alarmId: sc.myLinkedAlarmId || `group_sched_${sc.scheduleId}`,
+              localTime: sc.localTime,
+              timeZone: 'Asia/Ho_Chi_Minh',
+              weekdays: sc.weekdays,
+              enabled: true,
+              label: `Hẹn học nhóm ${grp.name} · Môn ${sc.subjectLabelVi}`,
+              subjectCode: sc.subjectCode,
+              challengeMode: 'short_review',
+              revision: 1,
+              iosSyncStatus: sc.iosSyncStatus,
+              iosSyncLabelVi: sc.iosSyncLabelVi,
+              shortcutUrl: sc.shortcutUrl,
+              wakeChallengeUrl: '',
+            });
           }
-          candidates.push({
-            alarmId: sc.myLinkedAlarmId || `group_sched_${sc.scheduleId}`,
-            localTime: sc.localTime,
-            timeZone: 'Asia/Ho_Chi_Minh',
-            weekdays: sc.weekdays,
-            enabled: true,
-            label: `Hẹn học nhóm ${grp.name} · Môn ${sc.subjectLabelVi}`,
-            subjectCode: sc.subjectCode,
-            revision: 1,
-            iosSyncStatus: sc.iosSyncStatus,
-            iosSyncLabelVi: sc.iosSyncLabelVi,
-            shortcutUrl: sc.shortcutUrl,
-            wakeChallengeUrl: '',
-          });
         }
       }
 
@@ -225,8 +316,12 @@ export const App: React.FC = () => {
         const isStudy = /hẹn học|học cùng|giờ học|nhóm/i.test(alarm.label || '');
         void showSystemNotification(
           isStudy ? `Đến giờ hẹn học ${alarm.localTime}!` : `Chuông báo thức ${alarm.localTime}`,
-          `${alarm.label || 'Đến giờ học bài'} — Chạm để mở câu hỏi tắt chuông!`,
-          `/?action=start-challenge&alarmId=${encodeURIComponent(alarm.alarmId)}`
+          alarm.challengeMode === 'normal'
+            ? `${alarm.label || 'Báo thức phụ'} — Chạm để tắt hoặc hoãn 5 phút.`
+            : `${alarm.label || 'Đến giờ học bài'} — Chạm để mở câu hỏi tắt chuông!`,
+          alarm.challengeMode === 'normal'
+            ? '/'
+            : `/?action=start-challenge&alarmId=${encodeURIComponent(alarm.alarmId)}`
         );
         break;
       }
@@ -244,7 +339,7 @@ export const App: React.FC = () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [session, hub, ringingAlarm, activeTab]);
+  }, [session, isGuestLocalMode, localAlarms, hub, ringingAlarm, challengeOpen, challengeMinimized, snoozedTarget]);
 
   if (bootstrapping) {
     return (
@@ -258,29 +353,83 @@ export const App: React.FC = () => {
   if (!session) {
     return (
       <AuthScreen
-        onAuthenticated={(next) => {
+        onAuthenticated={(next, isNewSignup) => {
           setSession(next);
           if (launchParams.isStartChallenge) {
-            setActiveTab('challenge');
+            setChallengeOpen(true);
+          } else if (isNewSignup || !loadConfirmedStudyPlan(next.user.userId)) {
+            setShowOnboardingPlan(true);
           }
+        }}
+        onEnterLocalAlarmOnly={() => {
+          const guestSession: StoredAuthSession = {
+            idToken: 'local_guest_alarm_only',
+            refreshToken: 'local_guest_alarm_only',
+            user: {
+              userId: 'local_guest_device',
+              uid: 'local_guest_device',
+              email: 'Chế độ báo thức trên máy',
+              emailVerified: true,
+              alias: 'Học sinh trên máy',
+              gradeBand: 'Lớp 12',
+              selectedSubjects: ['TOAN', 'VAT_LY', 'HOA_HOC'],
+              coins: 0,
+              streakShields: 0,
+            },
+          };
+          saveStoredSession(guestSession);
+          setSession(guestSession);
         }}
       />
     );
   }
 
-  const liveCoins = hub?.walletCoins ?? session.user.coins;
+  const liveCoins = wallet?.coins ?? hub?.walletCoins ?? session.user.coins;
+  const liveStars = wallet?.stars ?? 0;
   const focusMins = hub?.todayFocusMinutes ?? 0;
   const unreadCount = notifications.filter((n) => n.unread).length;
+  const customAvatar = loadCustomAvatarDataUrl(session.user.userId);
+  const firstGroup = hub?.groups?.[0] || null;
+
+  const handleToggleAlarm = async (alarm: AlarmItem, nextEnabled: boolean) => {
+    soundEngine.playUiTap();
+    if (isGuestLocalMode) {
+      const next = localAlarms.map((a) =>
+        a.alarmId === alarm.alarmId ? { ...a, enabled: nextEnabled } : a
+      );
+      setLocalAlarms(next);
+      saveLocalGuestAlarms(next);
+      return;
+    }
+    await iosApi.updateAlarm(alarm.alarmId, {
+      localTime: alarm.localTime,
+      weekdays: alarm.weekdays,
+      enabled: nextEnabled,
+      label: alarm.label.split(' · ')[0],
+      subjectCode: alarm.subjectCode || 'TOAN',
+      challengeMode: alarm.challengeMode || 'short_review',
+      snoozeMinutes: alarm.snoozeMinutes,
+    });
+    await loadHubData();
+  };
 
   return (
     <div className="app-shell">
+      {/* Thanh đỉnh tối giản chuẩn App: Logo + Người học | 3 Tab trên máy tính | Ví Xu + Báo tin */}
       <header className="top-bar">
         <div className="brand-group">
-          <MindClockLogo size={40} animated />
+          <MindClockLogo size={38} animated />
+          <AvatarBadgeView
+            avatarId={session.user.avatarId}
+            customDataUrl={customAvatar}
+            size={36}
+          />
           <div style={{ minWidth: 0 }}>
             <h1 className="brand-title">{session.user.alias}</h1>
             <p className="brand-sub">
-              {session.user.gradeBand} · {liveCoins} Xu · {focusMins}p học
+              {isGuestLocalMode
+                ? 'Chế độ Báo thức trên máy'
+                : `${session.user.gradeBand} · ${focusMins}p học hôm nay`}
             </p>
           </div>
         </div>
@@ -288,33 +437,13 @@ export const App: React.FC = () => {
         <nav className="desktop-nav-tabs" aria-label="Điều hướng máy tính">
           <button
             type="button"
-            className={`btn btn-compact ${activeTab === 'alarms' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn btn-compact ${activeTab === 'today' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => {
               soundEngine.playUiTap();
-              setActiveTab('alarms');
+              setActiveTab('today');
             }}
           >
-            Hôm nay
-          </button>
-          <button
-            type="button"
-            className={`btn btn-compact ${activeTab === 'practice' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => {
-              soundEngine.playUiTap();
-              setActiveTab('practice');
-            }}
-          >
-            Luyện đề &amp; Trợ giảng
-          </button>
-          <button
-            type="button"
-            className={`btn btn-compact ${activeTab === 'focus' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => {
-              soundEngine.playUiTap();
-              setActiveTab('focus');
-            }}
-          >
-            Ca học
+            Báo thức
           </button>
           <button
             type="button"
@@ -324,13 +453,14 @@ export const App: React.FC = () => {
               setActiveTab('cafe');
             }}
           >
-            Quán Cafe
+            Game Cafe
           </button>
           <button
             type="button"
             className={`btn btn-compact ${activeTab === 'profile' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => {
               soundEngine.playUiTap();
+              setProfileInitialSection('overview');
               setActiveTab('profile');
             }}
           >
@@ -338,24 +468,11 @@ export const App: React.FC = () => {
           </button>
         </nav>
 
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <button
-            type="button"
-            className="btn btn-secondary btn-compact"
-            onClick={() => {
-              soundEngine.playUiTap();
-              setThemeMode((cur) => (cur === 'dark' ? 'light' : 'dark'));
-            }}
-          >
-            {themeMode === 'dark' ? 'Sáng ấm' : 'Chế độ tối'}
-          </button>
-          {!iosEnv.isIos && (
-            <a
-              href="/download/mindclock-android.apk"
-              className="btn btn-amber btn-compact"
-            >
-              Tải Android
-            </a>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {!isGuestLocalMode && (
+            <span className="pill pill-amber">
+              {liveCoins} Xu{liveStars > 0 ? ` · ${liveStars} Sao` : ''}
+            </span>
           )}
           <button
             type="button"
@@ -367,47 +484,44 @@ export const App: React.FC = () => {
           >
             {unreadCount > 0 ? `Báo tin (${unreadCount})` : 'Báo tin'}
           </button>
-          {!iosEnv.isHomeScreen && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-compact"
-              onClick={() => {
-                setOnboardingHidden(false);
-                setGuideVisible(true);
-                setActiveTab('alarms');
-              }}
-            >
-              {iosEnv.isIos ? 'Cài iPhone' : 'Màn hình chính'}
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn btn-ghost btn-compact"
-            onClick={async () => {
-              await iosApi.logout();
-              setSession(null);
-              setHub(null);
-            }}
-          >
-            Thoát
-          </button>
         </div>
       </header>
 
-      {session.user.emailVerified === false && activeTab !== 'profile' && (
+      {/* Thanh nhắc câu hỏi sáng đang mở nếu thu gọn (khớp shell-reopen-morning-question-bar của App) */}
+      {challengeOpen && challengeMinimized && (
         <div className="notice-banner notice-warn">
           <span>
-            Hộp thư <strong>{session.user.email}</strong> chưa xác thực mã 6 số.
+            Câu hỏi Báo thức Sáng Chính đang mở — giải xong để tắt hẳn chuông và +1 Chuỗi.
           </span>
           <button
             type="button"
-            className="btn btn-amber btn-compact"
-            onClick={() => setActiveTab('profile')}
+            className="btn btn-primary btn-compact"
+            onClick={() => setChallengeMinimized(false)}
           >
-            Nhập mã xác thực
+            Mở lại câu hỏi
           </button>
         </div>
       )}
+
+      {!isGuestLocalMode &&
+        session.user.emailVerified === false &&
+        activeTab !== 'profile' && (
+          <div className="notice-banner notice-warn">
+            <span>
+              Hộp thư <strong>{session.user.email}</strong> chưa xác thực mã 6 số.
+            </span>
+            <button
+              type="button"
+              className="btn btn-amber btn-compact"
+              onClick={() => {
+                setProfileInitialSection('settings');
+                setActiveTab('profile');
+              }}
+            >
+              Xác thực ngay
+            </button>
+          </div>
+        )}
 
       {showNotifTray && (
         <section className="card" aria-label="Bảng thông báo mới">
@@ -436,7 +550,7 @@ export const App: React.FC = () => {
         </section>
       )}
 
-      {pendingSyncCount > 0 && (
+      {pendingSyncCount > 0 && !isGuestLocalMode && (
         <div className="notice-banner notice-warn">
           <span>Còn {pendingSyncCount} bài vừa giải sẽ tự gửi lên nhóm ngay khi có mạng.</span>
           <button type="button" className="btn btn-secondary btn-compact" onClick={loadHubData}>
@@ -445,82 +559,134 @@ export const App: React.FC = () => {
         </div>
       )}
 
+      {/* Modal Chuông đang reo (Thử thách vs Báo thức phụ Hoãn 5p) */}
       {ringingAlarm && (
         <WebAlarmRingerModal
           alarm={ringingAlarm}
           onOpenQuestionToStop={(aid) => {
+            const subj = ringingAlarm.subjectCode;
             setRingingAlarm(null);
             setActiveAlarmId(aid);
+            setChallengeSubjectHint(subj);
             setFromRingingAlarm(true);
-            setActiveTab('challenge');
+            setChallengeMinimized(false);
+            setChallengeOpen(true);
           }}
           onDismissNormalOrAutoStop={() => {
             setRingingAlarm(null);
             setFromRingingAlarm(false);
           }}
+          onSnoozeNormal={(alarm, mins) => {
+            setRingingAlarm(null);
+            setSnoozedTarget({
+              alarm,
+              ringAtMs: Date.now() + mins * 60 * 1000,
+            });
+            setActionBannerVi(`Đã hoãn báo thức "${alarm.label}" thêm ${mins} phút.`);
+          }}
         />
       )}
 
-      {activeTab === 'challenge' ? (
-        <WakeChallengeScreen
-          alarmId={activeAlarmId}
-          groups={hub?.groups}
-          fromRingingAlarm={fromRingingAlarm}
-          onSolveWindowExpired={() => {
-            const matched =
-              hub?.alarms.find((a) => a.alarmId === activeAlarmId) ||
-              (activeAlarmId
-                ? {
-                    alarmId: activeAlarmId,
-                    localTime: '06:00',
-                    timeZone: 'Asia/Ho_Chi_Minh',
-                    weekdays: [1, 2, 3, 4, 5, 6, 7],
-                    enabled: true,
-                    label: 'Báo thức chưa hoàn thành câu hỏi',
-                    subjectCode: 'TOAN',
-                    revision: 1,
-                    iosSyncStatus: 'synced',
-                    iosSyncLabelVi: 'Đã đồng bộ với Đồng hồ iPhone',
-                    shortcutUrl: '',
-                    wakeChallengeUrl: '',
-                  }
-                : null);
-            if (matched) {
-              setRingingAlarm(matched);
-            }
-          }}
-          onFinishedAndBack={() => {
-            const cleanUrl = new URL(window.location.href);
-            cleanUrl.searchParams.delete('action');
-            cleanUrl.searchParams.delete('alarmId');
-            window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
-            setFromRingingAlarm(false);
-            setActiveTab('alarms');
-            void loadHubData();
-          }}
-        />
+      {/* Màn Giải câu hỏi báo thức */}
+      {challengeOpen && !challengeMinimized ? (
+        <div>
+          {!fromRingingAlarm && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                onClick={() => setChallengeMinimized(true)}
+              >
+                Thu nhỏ tạm thời
+              </button>
+            </div>
+          )}
+          <WakeChallengeScreen
+            alarmId={activeAlarmId}
+            subjectCodeHint={challengeSubjectHint}
+            groups={hub?.groups}
+            wallet={wallet}
+            isGuestLocalMode={isGuestLocalMode}
+            fromRingingAlarm={fromRingingAlarm}
+            onWalletUpdated={(w) => setWallet(w)}
+            onSolveWindowExpired={() => {
+              const allList = isGuestLocalMode ? localAlarms : hub?.alarms || [];
+              const matched =
+                allList.find((a) => a.alarmId === activeAlarmId) ||
+                (activeAlarmId
+                  ? {
+                      alarmId: activeAlarmId,
+                      localTime: '06:00',
+                      timeZone: 'Asia/Ho_Chi_Minh',
+                      weekdays: [1, 2, 3, 4, 5, 6, 7],
+                      enabled: true,
+                      label: 'Báo thức Sáng Chính chưa hoàn thành',
+                      subjectCode: 'TOAN',
+                      challengeMode: 'short_review' as const,
+                      revision: 1,
+                      iosSyncStatus: 'synced' as const,
+                      iosSyncLabelVi: 'Đã đồng bộ',
+                      shortcutUrl: '',
+                      wakeChallengeUrl: '',
+                    }
+                  : null);
+              if (matched) {
+                setRingingAlarm(matched);
+              }
+            }}
+            onFinishedAndBack={(bannerMsg) => {
+              const cleanUrl = new URL(window.location.href);
+              cleanUrl.searchParams.delete('action');
+              cleanUrl.searchParams.delete('alarmId');
+              window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
+              setFromRingingAlarm(false);
+              setChallengeOpen(false);
+              setChallengeMinimized(false);
+              if (bannerMsg) setActionBannerVi(bannerMsg);
+              void loadHubData();
+            }}
+          />
+        </div>
       ) : activeTab === 'cafe' ? (
-        <CafeGameScreen
-          user={session.user}
-          coins={liveCoins}
-          todayFocusMinutes={focusMins}
-          onRefreshHub={loadHubData}
-        />
-      ) : activeTab === 'practice' ? (
-        <AiPracticeAndTutorScreen user={session.user} onRefreshHub={loadHubData} />
-      ) : activeTab === 'focus' ? (
-        <FocusShiftScreen
-          topicCatalog={hub?.topicCatalog}
-          initialShift={hub?.activeFocusShift}
-          todayFocusMinutes={focusMins}
-          groups={hub?.groups}
-          onRefreshHub={loadHubData}
-        />
+        isGuestLocalMode ? (
+          <section className="card card-green" style={{ textAlign: 'center', padding: '24px 16px' }}>
+            <h2 className="section-heading" style={{ justifyContent: 'center' }}>
+              Đăng nhập để bước vào Quán Cafe Học Tập
+            </h2>
+            <p style={{ color: 'var(--ink-muted)', marginBottom: 14 }}>
+              Quán Cafe 2D, Bàn Đốt Giờ, Phòng Học Bạn Bè và Đấu Giao Hữu cần tài khoản để đồng bộ Xu &amp; tiến độ.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                saveStoredSession(null);
+                setSession(null);
+              }}
+            >
+              Đăng nhập / Tạo tài khoản ngay
+            </button>
+          </section>
+        ) : (
+          <CafeGameScreen
+            user={session.user}
+            coins={liveCoins}
+            todayFocusMinutes={focusMins}
+            topicCatalog={hub?.topicCatalog}
+            initialShift={hub?.activeFocusShift}
+            groups={hub?.groups}
+            wallet={wallet}
+            onWalletUpdated={(w) => setWallet(w)}
+            onRefreshHub={loadHubData}
+          />
+        )
       ) : activeTab === 'profile' ? (
         <ProfileScreen
           user={session.user}
           hub={hub}
           env={iosEnv}
+          isGuestLocalMode={isGuestLocalMode}
+          initialSubSection={profileInitialSection}
           themeMode={themeMode}
           onToggleTheme={(next) => setThemeMode(next)}
           onUserUpdated={(nextUser) => {
@@ -531,38 +697,41 @@ export const App: React.FC = () => {
             saveStoredSession(nextSession);
             setSession(nextSession);
           }}
-          onOpenInstallGuide={() => {
-            setOnboardingHidden(false);
-            setGuideVisible(true);
-            setActiveTab('alarms');
+          onEditProfileAndPlan={() => setShowOnboardingPlan(true)}
+          onOpenMistakeRepair={(subj) =>
+            setPracticeModalOpts({
+              subTab: 'exam',
+              subjectCode: subj,
+              repairMistakes: true,
+            })
+          }
+          onOpenGroupsModal={() => setShowGroupsModal(true)}
+          onRequireLogin={() => {
+            saveStoredSession(null);
+            setSession(null);
           }}
           onLogout={async () => {
             await iosApi.logout();
             setSession(null);
             setHub(null);
+            setWallet(null);
+          }}
+          onAccountDeleted={() => {
+            setSession(null);
+            setHub(null);
+            setWallet(null);
           }}
         />
       ) : (
         <>
-          {guideVisible && hub && (
-            <IosOnboardingGuide
-              env={iosEnv}
-              shortcutConfig={hub.shortcutConfig}
-              onHideGuide={() => {
-                setOnboardingHidden(true);
-                setGuideVisible(false);
-              }}
-            />
-          )}
-
-          {loadingHub && !hub && (
+          {loadingHub && !hub && !isGuestLocalMode && (
             <div>
               <div className="skeleton-box" />
               <div className="skeleton-box" />
             </div>
           )}
 
-          {hubErrorVi && !hub && (
+          {hubErrorVi && !hub && !isGuestLocalMode && (
             <div className="card">
               <h2 className="section-heading">Chưa tải được dữ liệu</h2>
               <p style={{ marginTop: 0 }}>{hubErrorVi}</p>
@@ -572,68 +741,202 @@ export const App: React.FC = () => {
             </div>
           )}
 
-          {hub && (
-            <AlarmsAndGroupsScreen
+          {(hub || isGuestLocalMode) && (
+            <TodayDashboardScreen
+              user={session.user}
               hub={hub}
-              onRefreshHub={loadHubData}
-              onOpenSetupGuide={() => {
-                setOnboardingHidden(false);
-                setGuideVisible(true);
-              }}
-              onStartWakeChallengeNow={(aid) => {
+              localAlarms={localAlarms}
+              isGuestLocalMode={isGuestLocalMode}
+              wallet={wallet}
+              progress={progress}
+              confirmedPlan={confirmedPlan}
+              actionBannerVi={actionBannerVi}
+              onPlanUpdated={(nextPlan) => setConfirmedPlan(nextPlan)}
+              onWalletUpdated={(nextWallet) => setWallet(nextWallet)}
+              onOpenAlarmEditor={(opts) => setAlarmEditorTarget(opts)}
+              onToggleAlarmEnabled={handleToggleAlarm}
+              onStartWakeChallengeNow={(aid, subj) => {
                 setActiveAlarmId(aid);
+                setChallengeSubjectHint(subj);
                 setFromRingingAlarm(false);
-                setActiveTab('challenge');
+                setChallengeMinimized(false);
+                setChallengeOpen(true);
               }}
-              onTriggerAlarmRing={(alarm) => {
-                setRingingAlarm(alarm);
-              }}
-              onOpenFocusShift={() => {
-                setActiveTab('focus');
-              }}
-              onOpenPractice={() => {
-                setActiveTab('practice');
-              }}
-              onOpenCafe={() => {
-                setActiveTab('cafe');
-              }}
-              fallbackShields={session.user.streakShields}
+              onOpenPracticeModal={(opts) => setPracticeModalOpts(opts || { subTab: 'exam' })}
+              onOpenGroupsModal={() => setShowGroupsModal(true)}
+              onOpenOnboardingPlan={() => setShowOnboardingPlan(true)}
+              onSwitchToCafeTab={() => setActiveTab('cafe')}
+              onRefreshHub={loadHubData}
             />
           )}
         </>
       )}
 
+      {/* Nút nổi Thú cưng Mầm Sáng trên Tab Báo thức (khớp FloatingMiniPetOverlay của App) */}
+      {activeTab === 'today' && !challengeOpen && !isGuestLocalMode && hub && (
+        <div
+          style={{
+            position: 'fixed',
+            right: 16,
+            bottom: 84,
+            zIndex: 35,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+          }}
+        >
+          {petCollapsed ? (
+            <button
+              type="button"
+              className="btn btn-primary btn-compact"
+              aria-label="Mở Mầm Sáng nhóm"
+              onClick={() => setPetCollapsed(false)}
+            >
+              Mầm Sáng
+            </button>
+          ) : (
+            <div
+              className="card"
+              style={{
+                margin: 0,
+                padding: '6px 10px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                boxShadow: 'var(--shadow-card)',
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                style={{ padding: 2, display: 'flex', alignItems: 'center', gap: 8 }}
+                onClick={() => setShowGroupsModal(true)}
+              >
+                <MamSangPetBadge
+                  awakeCount={firstGroup?.awakeCountToday || 0}
+                  memberCount={firstGroup?.memberCount || 1}
+                  size={34}
+                />
+                <span style={{ fontSize: '0.8rem', fontWeight: 800, textAlign: 'left' }}>
+                  {firstGroup
+                    ? `${firstGroup.petName} (${firstGroup.awakeCountToday}/${firstGroup.memberCount})`
+                    : 'Nhóm giữ chuỗi'}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                style={{ minHeight: 24, padding: '0 6px', fontSize: '0.75rem' }}
+                aria-label="Thu gọn Mầm Sáng"
+                onClick={() => setPetCollapsed(true)}
+              >
+                Ẩn
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Modal Khởi tạo Hồ sơ & Xác nhận Kế hoạch học tập */}
+      {showOnboardingPlan && (
+        <OnboardingPlanModal
+          user={session.user}
+          isGuestLocalMode={isGuestLocalMode}
+          onCompleted={(updatedUser, nextPlan) => {
+            const nextSess = { ...session, user: updatedUser };
+            saveStoredSession(nextSess);
+            setSession(nextSess);
+            setConfirmedPlan(nextPlan);
+            setShowOnboardingPlan(false);
+            void loadHubData();
+          }}
+          onClose={() => setShowOnboardingPlan(false)}
+        />
+      )}
+
+      {/* Modal Tạo / Sửa Báo thức 2 chế độ */}
+      {alarmEditorTarget && (
+        <AlarmEditorModal
+          existingAlarm={alarmEditorTarget.existing}
+          defaultMode={alarmEditorTarget.defaultMode}
+          defaultTime={alarmEditorTarget.defaultTime}
+          defaultLabel={alarmEditorTarget.defaultLabel}
+          isGuestLocalMode={isGuestLocalMode}
+          onSaved={(saved) => {
+            if (isGuestLocalMode) {
+              const exists = localAlarms.some((a) => a.alarmId === saved.alarmId);
+              const next = exists
+                ? localAlarms.map((a) => (a.alarmId === saved.alarmId ? saved : a))
+                : [...localAlarms, saved];
+              setLocalAlarms(next);
+              saveLocalGuestAlarms(next);
+            } else {
+              void loadHubData();
+            }
+            setAlarmEditorTarget(null);
+            setActionBannerVi(`Đã lưu báo thức ${saved.localTime} (${saved.label}).`);
+          }}
+          onDeleted={(deletedId) => {
+            if (isGuestLocalMode) {
+              const next = localAlarms.filter((a) => a.alarmId !== deletedId);
+              setLocalAlarms(next);
+              saveLocalGuestAlarms(next);
+            } else {
+              void loadHubData();
+            }
+            setAlarmEditorTarget(null);
+            setActionBannerVi('Đã xóa báo thức.');
+          }}
+          onPreviewRing={(al) => setRingingAlarm(al)}
+          onClose={() => setAlarmEditorTarget(null)}
+        />
+      )}
+
+      {/* Modal Không gian Luyện đề 10 môn & Trợ giảng */}
+      {practiceModalOpts && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Không gian Luyện đề và Trợ giảng"
+        >
+          <div className="modal-sheet" style={{ maxWidth: 820, width: '100%' }}>
+            <AiPracticeAndTutorScreen
+              user={session.user}
+              initialSubTab={practiceModalOpts.subTab}
+              initialSubjectCode={practiceModalOpts.subjectCode}
+              repairMistakesMode={practiceModalOpts.repairMistakes}
+              onClose={() => setPracticeModalOpts(null)}
+              onRefreshHub={loadHubData}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Modal Nhóm Giữ Chuỗi & Mầm Sáng */}
+      {showGroupsModal && hub && (
+        <CommitmentGroupsModal
+          hub={hub}
+          onRefreshHub={loadHubData}
+          onOpenPracticeExam={(subj) =>
+            setPracticeModalOpts({ subTab: 'exam', subjectCode: subj })
+          }
+          onClose={() => setShowGroupsModal(false)}
+        />
+      )}
+
+      {/* Thanh điều hướng đáy đúng 3 Tab chuẩn App Android: Báo thức | Game Cafe | Hồ sơ */}
       <nav className="bottom-nav" aria-label="Điều hướng chính">
         <div className="bottom-nav-inner">
           <button
             type="button"
-            className={`btn btn-compact ${activeTab === 'alarms' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn btn-compact ${activeTab === 'today' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => {
               soundEngine.playUiTap();
-              setActiveTab('alarms');
+              setActiveTab('today');
             }}
           >
-            Hôm nay
-          </button>
-          <button
-            type="button"
-            className={`btn btn-compact ${activeTab === 'practice' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => {
-              soundEngine.playUiTap();
-              setActiveTab('practice');
-            }}
-          >
-            Luyện đề
-          </button>
-          <button
-            type="button"
-            className={`btn btn-compact ${activeTab === 'focus' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => {
-              soundEngine.playUiTap();
-              setActiveTab('focus');
-            }}
-          >
-            Ca học
+            Báo thức
           </button>
           <button
             type="button"
@@ -643,13 +946,14 @@ export const App: React.FC = () => {
               setActiveTab('cafe');
             }}
           >
-            Quán Cafe
+            Game Cafe
           </button>
           <button
             type="button"
             className={`btn btn-compact ${activeTab === 'profile' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => {
               soundEngine.playUiTap();
+              setProfileInitialSection('overview');
               setActiveTab('profile');
             }}
           >

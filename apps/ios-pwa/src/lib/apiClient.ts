@@ -1,20 +1,32 @@
 import {
   ActiveFocusShift,
+  AlarmChallengeMode,
   AlarmItem,
   CafeNpcPublicItem,
+  CafeWorldChannelItem,
   ChallengeQuestion,
+  CommunityStudentCard,
+  CoreUserProfile,
+  CurriculumMemoryItem,
+  DailyReportItem,
   ExamReviewItem,
+  FriendRequestItem,
   GeneratedExamQuestion,
   GroupMistakeBountyItem,
+  GroupWakeupFeedItem,
   HubData,
   IosSyncStatus,
   LeaderboardEntryItem,
   PendingOfflineCompletion,
   ProfileShowcaseSnapshot,
+  ProgressSummarySnapshot,
   ScheduleConflictInfo,
   SharedWalletSnapshot,
   StudentUser,
+  StudyRoomMemberItem,
+  StudyRoomSummary,
   TimetableSlotItem,
+  WalletLedgerItem,
 } from '../types';
 import {
   StoredAuthSession,
@@ -44,6 +56,134 @@ export class UserFacingError extends Error {
   }
 }
 
+export interface StudyRoomLiveState extends StudyRoomSummary {
+  ownerUserId?: string;
+  ownerAlias?: string;
+  targetLevelLabelVi?: string;
+  status?: string;
+  matchReasonVi?: string;
+  members: StudyRoomMemberItem[];
+}
+
+export interface FriendlyPvpMatchWire {
+  matchId: string;
+  matchCode: string;
+  hostUserId: string;
+  formatMode: '1v1' | '2v2' | '3v3' | string;
+  teamSize: number;
+  isFriendlyMode: boolean;
+  subjectCode: string;
+  gradeLevel: string;
+  status: 'LOBBY' | 'IN_PROGRESS' | 'FINISHED' | string;
+  teamAlpha: {
+    team: string;
+    labelVi: string;
+    memberCount: number;
+    capacity: number;
+    totalScore: number;
+    correctCount: number;
+    members: Array<{
+      userId: string;
+      alias: string;
+      heroId: string;
+      team: string;
+      isReady: boolean;
+      isBot: boolean;
+      totalScore: number;
+      answeredCount: number;
+      correctCount: number;
+    }>;
+  };
+  teamOmega: {
+    team: string;
+    labelVi: string;
+    memberCount: number;
+    capacity: number;
+    totalScore: number;
+    correctCount: number;
+    members: Array<{
+      userId: string;
+      alias: string;
+      heroId: string;
+      team: string;
+      isReady: boolean;
+      isBot: boolean;
+      totalScore: number;
+      answeredCount: number;
+      correctCount: number;
+    }>;
+  };
+  allReady: boolean;
+  questions: GeneratedExamQuestion[];
+  winnerTeam?: string | null;
+  mvpUserId?: string | null;
+  eventFeed: string[];
+}
+
+function parseWalletWire(raw: Record<string, unknown>): SharedWalletSnapshot {
+  const pricesRaw = (raw.prices || {}) as Record<string, unknown>;
+  const ledgerRaw = Array.isArray(raw.recentLedger)
+    ? (raw.recentLedger as Array<Record<string, unknown>>)
+    : [];
+  const recentLedger: WalletLedgerItem[] = ledgerRaw.map((item, idx) => ({
+    id: (item.id as number | string) ?? idx,
+    currency: String(item.currency || 'coins'),
+    delta: Number(item.delta ?? 0),
+    reasonVi: String(item.reasonVi || item.reason || ''),
+    sourceType: String(item.sourceType || ''),
+    createdAt: String(item.createdAt || ''),
+  }));
+  return {
+    coins: Number(raw.coins ?? 0),
+    stars: Number(raw.stars ?? 0),
+    breakTickets: Number(raw.breakTickets ?? 0),
+    maxBreakTickets: Number(raw.maxBreakTickets ?? 1),
+    streakShields: Number(raw.streakShields ?? 0),
+    prices: {
+      breakTicketCoins: Number(pricesRaw.breakTicketCoins ?? 100),
+      breakTicketStars: Number(pricesRaw.breakTicketStars ?? 2),
+      streakShieldCoins: Number(pricesRaw.streakShieldCoins ?? 45),
+      streakShieldStars: Number(pricesRaw.streakShieldStars ?? 3),
+    },
+    recentLedger,
+  };
+}
+
+function mapRoomWire(raw: Record<string, unknown>): StudyRoomLiveState {
+  const membersRaw = Array.isArray(raw.members)
+    ? (raw.members as Array<Record<string, unknown>>)
+    : [];
+  return {
+    roomId: String(raw.roomId || raw.id || ''),
+    roomCode: String(raw.roomCode || ''),
+    ownerUserId: String(raw.ownerUserId || ''),
+    title: String(raw.title || 'Phòng học tập trung'),
+    subjectCode: String(raw.subjectCode || 'TOAN'),
+    gradeLevel: String(raw.gradeLevel || 'Lớp 12'),
+    targetLevel: String(raw.targetLevel || 'basic'),
+    targetLevelLabelVi: String(raw.targetLevelLabelVi || 'Cơ bản'),
+    visibility: String(raw.visibility || 'public'),
+    memberCount: Number(raw.memberCount ?? membersRaw.length),
+    maxMembers: Number(raw.maxMembers ?? 4),
+    aiCompanionEnabled: Boolean(raw.aiCompanionEnabled),
+    hostAlias: String(raw.ownerAlias || raw.hostAlias || 'Trưởng phòng'),
+    ownerAlias: String(raw.ownerAlias || raw.hostAlias || 'Trưởng phòng'),
+    status: String(raw.status || 'waiting'),
+    isOpen: !['closed', 'expired'].includes(String(raw.status || 'waiting')),
+    matchReasonVi: raw.matchReasonVi ? String(raw.matchReasonVi) : undefined,
+    members: membersRaw.map((m) => ({
+      userId: String(m.userId || ''),
+      alias: String(m.alias || 'Bạn học'),
+      avatarId: String(m.avatarId || 'avatar_sunrise'),
+      isHost: m.role === 'host' || String(m.userId || '') === String(raw.ownerUserId || ''),
+      isSelf: Boolean(m.isSelf),
+      micEnabled: Boolean(m.micEnabled),
+      camEnabled: Boolean(m.camEnabled),
+      statusNote: String(m.statusNote || 'Đang tập trung'),
+    })),
+  };
+}
+
 async function requestJson<T>(
   path: string,
   init: RequestInit = {},
@@ -54,7 +194,7 @@ async function requestJson<T>(
   if (!headers.has('Content-Type') && init.body) {
     headers.set('Content-Type', 'application/json');
   }
-  if (session?.idToken) {
+  if (session?.idToken && session.idToken !== 'local_guest_alarm_only') {
     headers.set('Authorization', `Bearer ${session.idToken}`);
   }
 
@@ -73,11 +213,20 @@ async function requestJson<T>(
     );
   }
 
-  if (res.status === 401 && allowRefresh && session?.refreshToken) {
+  if (
+    res.status === 401 &&
+    allowRefresh &&
+    session?.refreshToken &&
+    session.refreshToken !== 'local_guest_alarm_only'
+  ) {
     const refreshed = await tryRefreshSession(session.refreshToken);
     if (refreshed) {
       return requestJson<T>(path, init, false);
     }
+  }
+
+  if (res.status === 204) {
+    return {} as T;
   }
 
   let rawText = '';
@@ -104,7 +253,9 @@ async function requestJson<T>(
     );
   }
 
-  const extractErrorMessage = (obj: Record<string, unknown> | null): { code: string; message: string } => {
+  const extractErrorMessage = (
+    obj: Record<string, unknown> | null
+  ): { code: string; message: string } => {
     if (!obj) {
       return {
         code: `HTTP_${res.status}`,
@@ -178,10 +329,8 @@ async function tryRefreshSession(refreshToken: string): Promise<boolean> {
 }
 
 export const iosApi = {
-  async fetchAuthProviders(): Promise<{
-    googleEnabled: boolean;
-    googleClientId: string;
-  }> {
+  // ---------------- AUTH & ACCOUNT LIFECYCLE ----------------
+  async fetchAuthProviders(): Promise<{ googleEnabled: boolean; googleClientId: string }> {
     return requestJson('/api/v1/auth/providers', {}, false);
   },
 
@@ -194,10 +343,7 @@ export const iosApi = {
   }): Promise<StoredAuthSession> {
     const data = await requestJson<StoredAuthSession>(
       '/api/v1/auth/register',
-      {
-        method: 'POST',
-        body: JSON.stringify(params),
-      },
+      { method: 'POST', body: JSON.stringify(params) },
       false
     );
     saveStoredSession(data);
@@ -207,10 +353,7 @@ export const iosApi = {
   async login(params: { email: string; password: string }): Promise<StoredAuthSession> {
     const data = await requestJson<StoredAuthSession>(
       '/api/v1/auth/login',
-      {
-        method: 'POST',
-        body: JSON.stringify(params),
-      },
+      { method: 'POST', body: JSON.stringify(params) },
       false
     );
     saveStoredSession(data);
@@ -220,10 +363,7 @@ export const iosApi = {
   async loginWithGoogle(params: { idToken: string; alias?: string }): Promise<StoredAuthSession> {
     const data = await requestJson<StoredAuthSession>(
       '/api/v1/auth/google',
-      {
-        method: 'POST',
-        body: JSON.stringify(params),
-      },
+      { method: 'POST', body: JSON.stringify(params) },
       false
     );
     saveStoredSession(data);
@@ -234,6 +374,8 @@ export const iosApi = {
     sent: boolean;
     alreadyVerified?: boolean;
     email: string;
+    expiresInSeconds?: number;
+    devPreviewCode?: string;
     messageVi: string;
   }> {
     return requestJson('/api/v1/auth/email/send-verification', { method: 'POST' });
@@ -262,14 +404,12 @@ export const iosApi = {
   async requestPasswordReset(email: string): Promise<{
     sent: boolean;
     email: string;
+    devPreviewCode?: string;
     messageVi: string;
   }> {
     return requestJson(
       '/api/v1/auth/password/forgot',
-      {
-        method: 'POST',
-        body: JSON.stringify({ email }),
-      },
+      { method: 'POST', body: JSON.stringify({ email }) },
       false
     );
   },
@@ -281,14 +421,21 @@ export const iosApi = {
   }): Promise<StoredAuthSession & { messageVi?: string }> {
     const data = await requestJson<StoredAuthSession & { messageVi?: string }>(
       '/api/v1/auth/password/reset',
-      {
-        method: 'POST',
-        body: JSON.stringify(params),
-      },
+      { method: 'POST', body: JSON.stringify(params) },
       false
     );
     saveStoredSession(data);
     return data;
+  },
+
+  async changePassword(params: {
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<{ changed: boolean; messageVi: string }> {
+    return requestJson('/api/v1/auth/password/change', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
   },
 
   async logout(): Promise<void> {
@@ -301,6 +448,11 @@ export const iosApi = {
     saveStoredSession(null);
   },
 
+  async deleteAccount(): Promise<void> {
+    await requestJson('/v1/me', { method: 'DELETE' });
+    saveStoredSession(null);
+  },
+
   async fetchMe(): Promise<StudentUser> {
     const data = await requestJson<{ user: StudentUser }>('/api/v1/auth/me');
     const cur = loadStoredSession();
@@ -308,6 +460,53 @@ export const iosApi = {
       saveStoredSession({ ...cur, user: data.user });
     }
     return data.user;
+  },
+
+  async fetchCoreProfile(): Promise<CoreUserProfile> {
+    return requestJson<CoreUserProfile>('/v1/me');
+  },
+
+  async patchCoreProfile(params: {
+    alias?: string;
+    avatarId?: string;
+    studyLevel?: string;
+    gradeLevel?: string;
+    selectedSubjects?: string[];
+    goalLabel?: string;
+    equippedTitleId?: string;
+    equippedBadgeId?: string;
+    liveConsentGranted?: boolean;
+  }): Promise<CoreUserProfile> {
+    const updated = await requestJson<CoreUserProfile>('/v1/me', {
+      method: 'PATCH',
+      body: JSON.stringify(params),
+    });
+    const cur = loadStoredSession();
+    if (cur) {
+      saveStoredSession({
+        ...cur,
+        user: {
+          ...cur.user,
+          alias: updated.alias || cur.user.alias,
+          avatarId: updated.avatarId || cur.user.avatarId,
+          studyLevel: updated.studyLevel || cur.user.studyLevel,
+          goalLabel: updated.goalLabel || cur.user.goalLabel,
+          gradeBand: updated.gradeLevel || cur.user.gradeBand,
+          selectedSubjects:
+            updated.selectedSubjects?.length > 0
+              ? updated.selectedSubjects
+              : cur.user.selectedSubjects,
+        },
+      });
+    }
+    return updated;
+  },
+
+  async recordConsent(scope: string, granted: boolean): Promise<void> {
+    await requestJson('/v1/me/consent', {
+      method: 'POST',
+      body: JSON.stringify({ scope, granted, version: '2026-11' }),
+    });
   },
 
   async createSafariHandoff(): Promise<{
@@ -325,16 +524,72 @@ export const iosApi = {
   }): Promise<StoredAuthSession> {
     const data = await requestJson<StoredAuthSession>(
       '/api/v1/auth/handoff/redeem',
-      {
-        method: 'POST',
-        body: JSON.stringify(params),
-      },
+      { method: 'POST', body: JSON.stringify(params) },
       false
     );
     saveStoredSession(data);
     return data;
   },
 
+  // ---------------- CURRICULUM & TIMETABLE ----------------
+  async fetchCurriculumMemory(): Promise<{
+    gradeLevel: string;
+    schoolWeek: number;
+    items: CurriculumMemoryItem[];
+  }> {
+    const raw = await requestJson<{
+      gradeLevel?: string;
+      schoolWeek?: number;
+      items?: CurriculumMemoryItem[];
+    }>('/v1/curriculum/memory');
+    return {
+      gradeLevel: String(raw.gradeLevel || 'Lớp 12'),
+      schoolWeek: Number(raw.schoolWeek ?? 1),
+      items: Array.isArray(raw.items) ? raw.items : [],
+    };
+  },
+
+  async patchCurriculumMemory(
+    subjectCode: string,
+    params: { currentWeek?: number; currentChapter?: string; currentTopic?: string }
+  ): Promise<CurriculumMemoryItem> {
+    return requestJson<CurriculumMemoryItem>(
+      `/v1/curriculum/memory/${encodeURIComponent(subjectCode)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(params),
+      }
+    );
+  },
+
+  async fetchTimetable(): Promise<TimetableSlotItem[]> {
+    const raw = await requestJson<{ slots?: TimetableSlotItem[] }>('/v1/timetable');
+    return Array.isArray(raw.slots) ? raw.slots : [];
+  },
+
+  async saveTimetable(slots: TimetableSlotItem[]): Promise<TimetableSlotItem[]> {
+    const raw = await requestJson<{ slots?: TimetableSlotItem[] }>('/v1/timetable', {
+      method: 'PUT',
+      body: JSON.stringify({ slots }),
+    });
+    return Array.isArray(raw.slots) ? raw.slots : slots;
+  },
+
+  async parseTimetableImage(params: {
+    imageBase64: string;
+    mimeType: string;
+  }): Promise<{ slots: TimetableSlotItem[]; noteVi?: string }> {
+    const raw = await requestJson<{ slots?: TimetableSlotItem[]; noteVi?: string }>(
+      '/v1/timetable/parse-image',
+      { method: 'POST', body: JSON.stringify(params) }
+    );
+    return {
+      slots: Array.isArray(raw.slots) ? raw.slots : [],
+      noteVi: raw.noteVi,
+    };
+  },
+
+  // ---------------- HUB & ALARMS ----------------
   async fetchHub(): Promise<HubData> {
     return requestJson<HubData>('/api/v1/hub');
   },
@@ -346,6 +601,8 @@ export const iosApi = {
       enabled: boolean;
       label: string;
       subjectCode: string;
+      challengeMode?: AlarmChallengeMode;
+      snoozeMinutes?: number | null;
     },
     idempotencyKey: string
   ): Promise<AlarmItem> {
@@ -364,6 +621,8 @@ export const iosApi = {
       enabled: boolean;
       label: string;
       subjectCode?: string;
+      challengeMode?: AlarmChallengeMode;
+      snoozeMinutes?: number | null;
     }
   ): Promise<AlarmItem> {
     return requestJson<AlarmItem>(`/api/v1/alarms/${encodeURIComponent(alarmId)}`, {
@@ -385,171 +644,83 @@ export const iosApi = {
     });
   },
 
-  async createGroup(params: { name: string; petName: string }): Promise<{
-    groupId: string;
-    groupCode: string;
-    name: string;
-  }> {
-    return requestJson('/api/v1/groups', {
-      method: 'POST',
-      body: JSON.stringify(params),
-    });
-  },
-
-  async joinGroupByCode(groupCode: string): Promise<{
-    groupId: string;
-    groupCode: string;
-    name: string;
-  }> {
-    return requestJson('/api/v1/groups/join-code', {
-      method: 'POST',
-      body: JSON.stringify({ groupCode }),
-    });
-  },
-
-  async respondGroupInvite(inviteId: string, decision: 'accept' | 'decline'): Promise<void> {
-    await requestJson(`/api/v1/group-invites/${encodeURIComponent(inviteId)}/respond`, {
-      method: 'POST',
-      body: JSON.stringify({ decision }),
-    });
-  },
-
-  async createGroupSchedule(
-    groupId: string,
-    params: {
-      localTime: string;
-      weekdays: number[];
-      subjectCode: string;
-      label: string;
-      stakeCoins?: number;
-    }
-  ): Promise<{
-    scheduleId: string;
-    alarmId: string;
-    localTime: string;
-    stakeCoins?: number;
-    potTotalCoins?: number;
-    walletCoins?: number;
-    shortcutUrl: string;
-  }> {
-    return requestJson(`/api/v1/groups/${encodeURIComponent(groupId)}/schedules`, {
-      method: 'POST',
-      body: JSON.stringify(params),
-    });
-  },
-
-  async acceptGroupSchedule(
-    scheduleId: string,
-    conflictResolution: 'check' | 'merge' | 'shift_15m' | 'replace' = 'check'
-  ): Promise<{
-    status: 'accepted' | 'conflict_detected';
-    conflict?: ScheduleConflictInfo;
-    alarmId?: string;
-    localTime?: string;
-    stakeCoins?: number;
-    potTotalCoins?: number;
-    walletCoins?: number;
-    shortcutUrl?: string;
-  }> {
-    return requestJson(`/api/v1/group-schedules/${encodeURIComponent(scheduleId)}/accept`, {
-      method: 'POST',
-      body: JSON.stringify({ conflictResolution }),
-    });
-  },
-
   getAlarmIcsHref(alarmId: string): string {
     const tok = loadStoredSession()?.idToken || '';
     const qs = tok ? `?token=${encodeURIComponent(tok)}` : '';
     return `${API_BASE}/api/v1/alarms/${encodeURIComponent(alarmId)}/calendar.ics${qs}`;
   },
 
-  async createGroupBounty(
-    groupId: string,
-    params: { questionId: string; noteVi?: string }
-  ): Promise<GroupMistakeBountyItem> {
-    return requestJson(`/api/v1/groups/${encodeURIComponent(groupId)}/bounties`, {
-      method: 'POST',
-      body: JSON.stringify(params),
-    });
+  // ---------------- WALLET & TICKETS ----------------
+  async fetchSharedWallet(): Promise<SharedWalletSnapshot> {
+    const raw = await requestJson<Record<string, unknown>>('/v1/wallet');
+    return parseWalletWire(raw);
   },
 
-  async rescueGroupBounty(
-    groupId: string,
-    bountyId: string,
-    params: {
-      chosenOptionIndex?: number;
-      trueFalseChoices?: boolean[];
-      shortAnswerText?: string;
-      explanationVi: string;
-    }
-  ): Promise<{
-    bounty: GroupMistakeBountyItem;
-    rewardCoins: number;
-    walletCoins: number;
-    messageVi: string;
-  }> {
-    return requestJson(
-      `/api/v1/groups/${encodeURIComponent(groupId)}/bounties/${encodeURIComponent(bountyId)}/rescue`,
-      {
-        method: 'POST',
-        body: JSON.stringify(params),
-      }
-    );
-  },
-
-  async startFocusShift(params: {
-    subjectCode: string;
-    topicId: string;
-    topicLabelVi?: string;
-    plannedMinutes: number;
-  }): Promise<ActiveFocusShift> {
-    return requestJson('/api/v1/focus-shifts/start', {
-      method: 'POST',
-      body: JSON.stringify(params),
-    });
-  },
-
-  async openFocusShiftCheckout(shiftId: string): Promise<{
-    shift: ActiveFocusShift;
-    checkoutWindowSeconds: number;
-    remainingSeconds: number;
-    questions: ChallengeQuestion[];
-  }> {
-    return requestJson(`/api/v1/focus-shifts/${encodeURIComponent(shiftId)}/open-checkout`, {
-      method: 'POST',
-    });
-  },
-
-  async submitFocusShiftCheckout(
-    shiftId: string,
-    params: {
-      elapsedSeconds: number;
-      answers: Array<{
-        questionId: string;
-        chosenOptionIndex?: number;
-        trueFalseChoices?: boolean[];
-        shortAnswerText?: string;
-      }>;
-    },
-    idempotencyKey: string
-  ): Promise<{
-    shiftId: string;
-    timedOut: boolean;
-    correctCount: number;
-    totalQuestions: number;
-    awardedMinutes: number;
-    awardedCoins: number;
-    walletCoins: number;
-    wrongQuestionIds: string[];
-    messageVi: string;
-  }> {
-    return requestJson(`/api/v1/focus-shifts/${encodeURIComponent(shiftId)}/submit`, {
+  async buyWalletItem(
+    itemType: 'streak_shield' | 'break_ticket' | 'cafe_item',
+    idempotencyKey: string,
+    extra?: { payWith?: 'coins' | 'stars'; costOverride?: number; itemName?: string }
+  ): Promise<SharedWalletSnapshot> {
+    const raw = await requestJson<{ wallet?: Record<string, unknown> }>('/v1/wallet/buy-item', {
       method: 'POST',
       headers: { 'Idempotency-Key': idempotencyKey },
-      body: JSON.stringify(params),
+      body: JSON.stringify({
+        itemType,
+        payWith: extra?.payWith || 'coins',
+        costOverride: extra?.costOverride,
+        itemName: extra?.itemName,
+        idempotencyKey,
+      }),
     });
+    return parseWalletWire(raw.wallet || (raw as unknown as Record<string, unknown>));
   },
 
+  async useBreakTicket(params: {
+    sessionId?: string;
+    useCoinsDirectly?: boolean;
+    idempotencyKey: string;
+  }): Promise<SharedWalletSnapshot> {
+    const raw = await requestJson<{ wallet?: Record<string, unknown> }>(
+      '/v1/wallet/use-break-ticket',
+      {
+        method: 'POST',
+        headers: { 'Idempotency-Key': params.idempotencyKey },
+        body: JSON.stringify({
+          sessionId: params.sessionId,
+          useCoinsDirectly: Boolean(params.useCoinsDirectly),
+          idempotencyKey: params.idempotencyKey,
+        }),
+      }
+    );
+    return parseWalletWire(raw.wallet || (raw as unknown as Record<string, unknown>));
+  },
+
+  async earnWalletReward(params: {
+    sourceType: 'burn_clock' | 'boss_victory' | 'group_study';
+    sourceId: string;
+    durationMinutes?: number;
+    idempotencyKey: string;
+  }): Promise<{ earnedCoins: number; wallet: SharedWalletSnapshot }> {
+    const raw = await requestJson<{
+      earnedCoins?: number;
+      wallet?: Record<string, unknown>;
+    }>('/v1/wallet/earn', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': params.idempotencyKey },
+      body: JSON.stringify({
+        sourceType: params.sourceType,
+        sourceId: params.sourceId,
+        durationMinutes: params.durationMinutes ?? 15,
+        idempotencyKey: params.idempotencyKey,
+      }),
+    });
+    return {
+      earnedCoins: Number(raw.earnedCoins ?? 0),
+      wallet: parseWalletWire(raw.wallet || {}),
+    };
+  },
+
+  // ---------------- WAKE CHALLENGE & FOCUS SHIFT ----------------
   async fetchWakeChallenge(alarmId: string, subjectCode?: string): Promise<{
     alarmId: string;
     localDate: string;
@@ -557,7 +728,7 @@ export const iosApi = {
     backupQuestions: ChallengeQuestion[];
   }> {
     const qs = new URLSearchParams({ alarmId });
-    if (subjectCode) qs.set('subjectCode', subjectCode);
+    if (subjectCode && subjectCode !== 'AUTO') qs.set('subjectCode', subjectCode);
     return requestJson(`/api/v1/challenges/wake?${qs.toString()}`);
   },
 
@@ -627,127 +798,106 @@ export const iosApi = {
     return flushed;
   },
 
-  async fetchSharedWallet(): Promise<SharedWalletSnapshot> {
-    const raw = await requestJson<Record<string, unknown>>('/v1/wallet');
-    return {
-      coins: Number(raw.coins ?? 0),
-      stars: Number(raw.stars ?? 0),
-      breakTickets: Number(raw.breakTickets ?? 0),
-      maxBreakTickets: Number(raw.maxBreakTickets ?? 1),
-      streakShields: Number(raw.streakShields ?? 0),
-    };
+  async startFocusShift(params: {
+    subjectCode: string;
+    topicId: string;
+    topicLabelVi?: string;
+    plannedMinutes: number;
+  }): Promise<ActiveFocusShift> {
+    return requestJson('/api/v1/focus-shifts/start', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
   },
 
-  async buyWalletItem(
-    itemType: 'streak_shield' | 'break_ticket',
+  async openFocusShiftCheckout(shiftId: string): Promise<{
+    shift: ActiveFocusShift;
+    checkoutWindowSeconds: number;
+    remainingSeconds: number;
+    questions: ChallengeQuestion[];
+  }> {
+    return requestJson(`/api/v1/focus-shifts/${encodeURIComponent(shiftId)}/open-checkout`, {
+      method: 'POST',
+    });
+  },
+
+  async submitFocusShiftCheckout(
+    shiftId: string,
+    params: {
+      elapsedSeconds: number;
+      answers: Array<{
+        questionId: string;
+        chosenOptionIndex?: number;
+        trueFalseChoices?: boolean[];
+        shortAnswerText?: string;
+      }>;
+    },
     idempotencyKey: string
-  ): Promise<SharedWalletSnapshot> {
-    const raw = await requestJson<{ wallet?: Record<string, unknown> }>('/v1/wallet/buy-item', {
+  ): Promise<{
+    shiftId: string;
+    timedOut: boolean;
+    correctCount: number;
+    totalQuestions: number;
+    awardedMinutes: number;
+    awardedCoins: number;
+    walletCoins: number;
+    wrongQuestionIds: string[];
+    messageVi: string;
+  }> {
+    return requestJson(`/api/v1/focus-shifts/${encodeURIComponent(shiftId)}/submit`, {
       method: 'POST',
       headers: { 'Idempotency-Key': idempotencyKey },
-      body: JSON.stringify({
-        itemType,
-        payWith: 'coins',
-        idempotencyKey,
-      }),
+      body: JSON.stringify(params),
     });
-    const w = raw.wallet || (raw as unknown as Record<string, unknown>);
-    return {
-      coins: Number(w.coins ?? 0),
-      stars: Number(w.stars ?? 0),
-      breakTickets: Number(w.breakTickets ?? 0),
-      maxBreakTickets: Number(w.maxBreakTickets ?? 1),
-      streakShields: Number(w.streakShields ?? 0),
-    };
   },
 
-  async earnWalletReward(params: {
-    sourceType: string;
-    sourceId: string;
-    durationMinutes?: number;
-    idempotencyKey: string;
-  }): Promise<{ earnedCoins: number; wallet: SharedWalletSnapshot }> {
-    const raw = await requestJson<{
-      earnedCoins?: number;
-      wallet?: Record<string, unknown>;
-    }>('/v1/wallet/earn', {
-      method: 'POST',
-      headers: { 'Idempotency-Key': params.idempotencyKey },
-      body: JSON.stringify({
-        sourceType: params.sourceType,
-        sourceId: params.sourceId,
-        durationMinutes: params.durationMinutes ?? 10,
-        idempotencyKey: params.idempotencyKey,
-      }),
-    });
-    const w = raw.wallet || {};
-    return {
-      earnedCoins: Number(raw.earnedCoins ?? 0),
-      wallet: {
-        coins: Number(w.coins ?? 0),
-        stars: Number(w.stars ?? 0),
-        breakTickets: Number(w.breakTickets ?? 0),
-        maxBreakTickets: Number(w.maxBreakTickets ?? 1),
-        streakShields: Number(w.streakShields ?? 0),
-      },
-    };
-  },
-
-  async fetchTimetable(): Promise<TimetableSlotItem[]> {
-    const raw = await requestJson<{ slots?: TimetableSlotItem[] }>('/v1/timetable');
-    return Array.isArray(raw.slots) ? raw.slots : [];
-  },
-
-  async saveTimetable(slots: TimetableSlotItem[]): Promise<TimetableSlotItem[]> {
-    const raw = await requestJson<{ slots?: TimetableSlotItem[] }>('/v1/timetable', {
-      method: 'PUT',
-      body: JSON.stringify({ slots }),
-    });
-    return Array.isArray(raw.slots) ? raw.slots : slots;
-  },
-
-  async parseTimetableImage(params: {
-    imageBase64: string;
-    mimeType: string;
-  }): Promise<{ slots: TimetableSlotItem[]; noteVi?: string }> {
-    const raw = await requestJson<{ slots?: TimetableSlotItem[]; noteVi?: string }>(
-      '/v1/timetable/parse-image',
-      {
-        method: 'POST',
-        body: JSON.stringify(params),
-      }
-    );
-    return {
-      slots: Array.isArray(raw.slots) ? raw.slots : [],
-      noteVi: raw.noteVi,
-    };
-  },
-
+  // ---------------- EXAMS, LEARNING LEDGER & AI TUTOR ----------------
   async generateAiPracticeExam(params: {
     subjectCode: string;
     gradeLevel: string;
     topicId?: string;
     questionCount?: number;
     timedExam?: boolean;
+    weakTopics?: string[];
   }): Promise<{ questions: GeneratedExamQuestion[] }> {
-    const raw = await requestJson<{ questions?: GeneratedExamQuestion[] }>(
+    const bodyPayload = {
+      subjectCode: params.subjectCode,
+      gradeLevel: params.gradeLevel,
+      topicId: params.topicId || '',
+      questionCount: params.questionCount ?? 3,
+      weakTopics: params.weakTopics || [],
+      preferLiveGemini: true,
+      adaptiveMode: 'transition',
+      timedExam: Boolean(params.timedExam),
+      includeSolutionForPractice: !params.timedExam,
+    };
+    const session = loadStoredSession();
+    const endpoint =
+      session?.idToken && session.idToken !== 'local_guest_alarm_only'
+        ? '/v1/exams/generate'
+        : '/v1/exams/generate-practice';
+    try {
+      const raw = await requestJson<{ questions?: GeneratedExamQuestion[] }>(endpoint, {
+        method: 'POST',
+        body: JSON.stringify(bodyPayload),
+      });
+      if (Array.isArray(raw.questions) && raw.questions.length > 0) {
+        return { questions: raw.questions };
+      }
+    } catch {
+      if (endpoint === '/v1/exams/generate-practice') {
+        throw new UserFacingError('Chưa tạo được bộ đề lúc này. Bạn thử lại ngay nhé.');
+      }
+    }
+    const fallback = await requestJson<{ questions?: GeneratedExamQuestion[] }>(
       '/v1/exams/generate-practice',
       {
         method: 'POST',
-        body: JSON.stringify({
-          subjectCode: params.subjectCode,
-          gradeLevel: params.gradeLevel,
-          topicId: params.topicId || '',
-          questionCount: params.questionCount ?? 3,
-          preferLiveGemini: true,
-          adaptiveMode: true,
-          timedExam: Boolean(params.timedExam),
-          includeSolutionForPractice: !params.timedExam,
-        }),
+        body: JSON.stringify(bodyPayload),
       }
     );
     return {
-      questions: Array.isArray(raw.questions) ? raw.questions : [],
+      questions: Array.isArray(fallback.questions) ? fallback.questions : [],
     };
   },
 
@@ -777,6 +927,76 @@ export const iosApi = {
     });
   },
 
+  async recordLearningAttempt(params: {
+    questionId: string;
+    subjectCode: string;
+    gradeBand: string;
+    topicId: string;
+    topicTitleVi: string;
+    isCorrect: boolean;
+    focusMinutesDelta?: number;
+  }): Promise<void> {
+    await requestJson('/v1/learning/record-attempt', {
+      method: 'POST',
+      body: JSON.stringify({
+        questionId: params.questionId,
+        subjectCode: params.subjectCode,
+        gradeBand: params.gradeBand,
+        topicId: params.topicId || 'tong_hop',
+        topicTitleVi: params.topicTitleVi || 'Ôn tập chuyên đề',
+        isCorrect: params.isCorrect,
+        focusMinutesDelta: params.focusMinutesDelta ?? 0,
+      }),
+    });
+  },
+
+  async fetchSubjectLearningProfile(
+    subjectCode: string,
+    gradeLevel: string
+  ): Promise<{
+    masteryPercent: number;
+    attemptsCount: number;
+    correctCount: number;
+    weakTopics: string[];
+    strongTopics: string[];
+  }> {
+    const raw = await requestJson<Record<string, unknown>>(
+      `/v1/learning/subject-profile?subject=${encodeURIComponent(subjectCode)}&grade=${encodeURIComponent(gradeLevel)}`
+    );
+    return {
+      masteryPercent: Number(raw.masteryPercent ?? raw.masteryScore ?? 0),
+      attemptsCount: Number(raw.attemptsCount ?? raw.totalAttempts ?? 0),
+      correctCount: Number(raw.correctCount ?? 0),
+      weakTopics: Array.isArray(raw.weakTopics) ? raw.weakTopics.map(String) : [],
+      strongTopics: Array.isArray(raw.strongTopics) ? raw.strongTopics.map(String) : [],
+    };
+  },
+
+  async fetchLearningSummary(): Promise<{
+    totalQuestions: number;
+    accuracyPercent: number;
+    focusMinutes: number;
+    resolvedMistakes: number;
+    topics: Array<{ topicTitleVi: string; subjectCode: string; accuracyPercent: number; attempts: number }>;
+  }> {
+    const raw = await requestJson<Record<string, unknown>>('/v1/learning/summary');
+    const topicsRaw = Array.isArray(raw.topics)
+      ? (raw.topics as Array<Record<string, unknown>>)
+      : [];
+    return {
+      totalQuestions: Number(raw.totalQuestions ?? raw.totalAttempts ?? 0),
+      accuracyPercent: Number(raw.accuracyPercent ?? 0),
+      focusMinutes: Number(raw.focusMinutes ?? raw.totalFocusMinutes ?? 0),
+      resolvedMistakes: Number(raw.resolvedMistakes ?? 0),
+      topics: topicsRaw.map((t) => ({
+        topicTitleVi: String(t.topicTitleVi || t.topicId || 'Chuyên đề'),
+        subjectCode: String(t.subjectCode || 'TOAN'),
+        accuracyPercent: Number(t.accuracyPercent ?? 0),
+        attempts: Number(t.attempts ?? t.attemptsCount ?? 0),
+      })),
+    };
+  },
+
   async askAiStudyTutor(params: {
     clientSessionId: string;
     subjectCode: string;
@@ -788,6 +1008,13 @@ export const iosApi = {
     messageVi: string;
     nextQuestionVi: string;
   }> {
+    const formattedTurns = params.recentTurns
+      .filter((t) => t.text.trim().length > 0)
+      .slice(-6)
+      .map((t) => ({
+        role: t.role === 'student' ? 'user' : 'assistant',
+        contentVi: t.text.trim().slice(0, 400),
+      }));
     const raw = await requestJson<{
       message_vi?: string;
       messageVi?: string;
@@ -801,11 +1028,12 @@ export const iosApi = {
         grade: params.gradeLevel,
         task: params.taskTitle,
         questionText: params.questionText,
-        recentTurns: params.recentTurns,
+        recentTurns: formattedTurns,
       }),
     });
     return {
-      messageVi: raw.messageVi || raw.message_vi || 'Bạn viết lại bước đang làm để mình gỡ cùng nhé.',
+      messageVi:
+        raw.messageVi || raw.message_vi || 'Bạn viết lại bước đang làm để mình gỡ cùng nhé.',
       nextQuestionVi: raw.nextQuestionVi || raw.next_question_vi || '',
     };
   },
@@ -841,12 +1069,13 @@ export const iosApi = {
       method: 'POST',
       headers: { 'Idempotency-Key': params.nonceUuid },
       body: JSON.stringify({
-        text: params.text,
+        text: params.text.slice(0, 580),
         consentGranted: true,
       }),
     });
   },
 
+  // ---------------- CAFE NPC, CHANNELS & FRIENDLY PVP ----------------
   async fetchCafeNpcs(): Promise<CafeNpcPublicItem[]> {
     const raw = await requestJson<{ npcs?: Array<Record<string, unknown>> }>('/v1/cafe/npcs');
     if (!Array.isArray(raw.npcs)) return [];
@@ -865,6 +1094,7 @@ export const iosApi = {
     gradeLevel?: string;
     questionText: string;
     includeAudio?: boolean;
+    recentTurns?: Array<{ role: 'user' | 'npc'; contentVi: string }>;
   }): Promise<{
     npcId: string;
     npcName: string;
@@ -881,19 +1111,542 @@ export const iosApi = {
         gradeLevel: params.gradeLevel || 'Lớp 12',
         questionText: params.questionText,
         includeAudio: Boolean(params.includeAudio),
-        recentTurns: [],
+        recentTurns: (params.recentTurns || []).slice(-6),
       }),
     });
     return {
       npcId: String(raw.npcId || params.npcId),
       npcName: String(raw.npcName || 'Cố vấn'),
       replyTextVi: String(raw.replyTextVi || ''),
-      vietsubLines: Array.isArray(raw.vietsubLines)
-        ? raw.vietsubLines.map((x) => String(x))
-        : [],
+      vietsubLines: Array.isArray(raw.vietsubLines) ? raw.vietsubLines.map((x) => String(x)) : [],
       followUpHintVi: String(raw.followUpHintVi || ''),
       audioWavBase64: (raw.audioWavBase64 as string | null | undefined) ?? null,
     };
+  },
+
+  async fetchCafeChannels(): Promise<CafeWorldChannelItem[]> {
+    const raw = await requestJson<{ channels?: Array<Record<string, unknown>> }>(
+      '/v1/cafe/channels'
+    );
+    if (!Array.isArray(raw.channels)) return [];
+    return raw.channels.map((ch) => ({
+      channelId: String(ch.channelId || ch.id || ''),
+      labelVi: String(ch.labelVi || ch.titleVi || ch.channelId || 'Kênh Quán'),
+      onlineCount: Number(ch.onlineCount ?? ch.peerCount ?? 0),
+      capacity: Number(ch.capacity ?? 24),
+      friendCount: Number(ch.friendCount ?? 0),
+    }));
+  },
+
+  async createFriendlyPvpMatch(params: {
+    formatMode: '1v1' | '2v2' | '3v3';
+    subjectCode: string;
+    gradeLevel: string;
+    heroId: string;
+    autoFillBots: boolean;
+  }): Promise<FriendlyPvpMatchWire> {
+    return requestJson<FriendlyPvpMatchWire>('/v1/rpg/team-pvp/matches', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async getFriendlyPvpMatch(matchIdOrCode: string): Promise<FriendlyPvpMatchWire> {
+    return requestJson<FriendlyPvpMatchWire>(
+      `/v1/rpg/team-pvp/matches/${encodeURIComponent(matchIdOrCode)}`
+    );
+  },
+
+  async joinFriendlyPvpMatch(
+    matchIdOrCode: string,
+    params: { heroId: string; preferredTeam?: 'ALPHA' | 'OMEGA' }
+  ): Promise<FriendlyPvpMatchWire> {
+    return requestJson<FriendlyPvpMatchWire>(
+      `/v1/rpg/team-pvp/matches/${encodeURIComponent(matchIdOrCode)}/join`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          heroId: params.heroId,
+          preferredTeam: params.preferredTeam,
+          isReady: true,
+        }),
+      }
+    );
+  },
+
+  async startFriendlyPvpMatch(matchIdOrCode: string): Promise<FriendlyPvpMatchWire> {
+    return requestJson<FriendlyPvpMatchWire>(
+      `/v1/rpg/team-pvp/matches/${encodeURIComponent(matchIdOrCode)}/start`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ preferLiveGemini: true }),
+      }
+    );
+  },
+
+  async submitFriendlyPvpAnswer(
+    matchIdOrCode: string,
+    params: {
+      questionIndex: number;
+      selectedIndex?: number;
+      tfChoices?: boolean[];
+      shortAnswerText?: string;
+      elapsedMs: number;
+    }
+  ): Promise<{
+    isCorrect?: boolean;
+    earnedScore?: number;
+    gradeNoteVi?: string;
+    match?: FriendlyPvpMatchWire;
+  }> {
+    return requestJson(
+      `/v1/rpg/team-pvp/matches/${encodeURIComponent(matchIdOrCode)}/submit`,
+      {
+        method: 'POST',
+        body: JSON.stringify(params),
+      }
+    );
+  },
+
+  // ---------------- STUDY ROOMS (/v1/study-rooms/*) ----------------
+  async listPublicStudyRooms(params?: {
+    gradeLevel?: string;
+    subjectCode?: string;
+  }): Promise<StudyRoomLiveState[]> {
+    const qs = new URLSearchParams();
+    if (params?.gradeLevel) qs.set('gradeLevel', params.gradeLevel);
+    if (params?.subjectCode) qs.set('subjectCode', params.subjectCode);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const raw = await requestJson<{ rooms?: Array<Record<string, unknown>> }>(
+      `/v1/study-rooms/public${suffix}`
+    );
+    return Array.isArray(raw.rooms) ? raw.rooms.map(mapRoomWire) : [];
+  },
+
+  async aiMatchStudyRooms(params: {
+    subjectCode?: string;
+    gradeLevel?: string;
+    targetLevel?: string;
+  }): Promise<{ rooms: StudyRoomLiveState[] }> {
+    const raw = await requestJson<{
+      rooms?: Array<Record<string, unknown>>;
+      recommendedRooms?: Array<Record<string, unknown>>;
+    }>('/v1/study-rooms/ai-match', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+    const arr = raw.rooms || raw.recommendedRooms || [];
+    return { rooms: Array.isArray(arr) ? arr.map(mapRoomWire) : [] };
+  },
+
+  async createStudyRoom(params: {
+    title: string;
+    subjectCode: string;
+    gradeLevel: string;
+    targetLevel?: string;
+    visibility: 'public' | 'invite_only';
+    maxMembers: number;
+    aiCompanionEnabled: boolean;
+  }): Promise<StudyRoomLiveState> {
+    const raw = await requestJson<Record<string, unknown>>('/v1/study-rooms', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: params.title,
+        subjectCode: params.subjectCode,
+        gradeLevel: params.gradeLevel,
+        targetLevel: params.targetLevel || 'basic',
+        visibility: params.visibility,
+        maxMembers: params.maxMembers,
+        aiCompanionEnabled: params.aiCompanionEnabled,
+        ttlMinutes: 240,
+      }),
+    });
+    return mapRoomWire(raw);
+  },
+
+  async fetchStudyRoom(roomId: string): Promise<StudyRoomLiveState> {
+    const raw = await requestJson<Record<string, unknown>>(
+      `/v1/study-rooms/${encodeURIComponent(roomId)}`
+    );
+    return mapRoomWire(raw);
+  },
+
+  async joinStudyRoom(
+    roomId: string,
+    params?: { roomCode?: string; statusNote?: string }
+  ): Promise<StudyRoomLiveState> {
+    const raw = await requestJson<Record<string, unknown>>(
+      `/v1/study-rooms/${encodeURIComponent(roomId)}/join`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          roomCode: params?.roomCode,
+          micEnabled: false,
+          camEnabled: false,
+          statusNote: params?.statusNote || 'Đang tập trung',
+        }),
+      }
+    );
+    return mapRoomWire(raw);
+  },
+
+  async redeemStudyRoomInvite(inviteToken: string): Promise<StudyRoomLiveState> {
+    const raw = await requestJson<Record<string, unknown>>('/v1/study-rooms/invites/redeem', {
+      method: 'POST',
+      body: JSON.stringify({
+        inviteToken,
+        statusNote: 'Đang tập trung',
+      }),
+    });
+    return mapRoomWire(raw);
+  },
+
+  async createStudyRoomInvite(roomId: string): Promise<{ inviteToken: string; roomCode?: string }> {
+    const raw = await requestJson<Record<string, unknown>>(
+      `/v1/study-rooms/${encodeURIComponent(roomId)}/invites`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ ttlMinutes: 60, maxUses: 8 }),
+      }
+    );
+    return {
+      inviteToken: String(raw.inviteToken || raw.token || ''),
+      roomCode: raw.roomCode ? String(raw.roomCode) : undefined,
+    };
+  },
+
+  async heartbeatStudyRoom(roomId: string, statusNote?: string): Promise<StudyRoomLiveState> {
+    const raw = await requestJson<Record<string, unknown>>(
+      `/v1/study-rooms/${encodeURIComponent(roomId)}/heartbeat`,
+      {
+        method: 'POST',
+        body: JSON.stringify(statusNote ? { statusNote } : {}),
+      }
+    );
+    return mapRoomWire(raw);
+  },
+
+  async updateStudyRoomMedia(
+    roomId: string,
+    params: {
+      micEnabled?: boolean;
+      camEnabled?: boolean;
+      aiCompanionEnabled?: boolean;
+      statusNote?: string;
+    }
+  ): Promise<StudyRoomLiveState> {
+    const raw = await requestJson<Record<string, unknown>>(
+      `/v1/study-rooms/${encodeURIComponent(roomId)}/media`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(params),
+      }
+    );
+    return mapRoomWire(raw);
+  },
+
+  async leaveStudyRoom(roomId: string): Promise<void> {
+    await requestJson(`/v1/study-rooms/${encodeURIComponent(roomId)}/leave`, {
+      method: 'POST',
+      body: JSON.stringify({ transferHost: true }),
+    });
+  },
+
+  async closeStudyRoom(roomId: string): Promise<void> {
+    await requestJson(`/v1/study-rooms/${encodeURIComponent(roomId)}/close`, {
+      method: 'POST',
+    });
+  },
+
+  // ---------------- COMMITMENT GROUPS & FRIENDS ----------------
+  async createGroup(params: { name: string; petName: string }): Promise<{
+    groupId: string;
+    groupCode: string;
+    name: string;
+  }> {
+    return requestJson('/api/v1/groups', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async joinGroupByCode(groupCode: string): Promise<{
+    groupId: string;
+    groupCode: string;
+    name: string;
+  }> {
+    return requestJson('/api/v1/groups/join-code', {
+      method: 'POST',
+      body: JSON.stringify({ groupCode }),
+    });
+  },
+
+  async respondGroupInvite(inviteId: string, decision: 'accept' | 'decline'): Promise<void> {
+    await requestJson(`/api/v1/group-invites/${encodeURIComponent(inviteId)}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    });
+  },
+
+  async reportGroupBusyToday(groupId: string, reason: 'exam' | 'family' | 'sick'): Promise<void> {
+    await requestJson(`/v1/commitment-groups/${encodeURIComponent(groupId)}/busy-today`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  async setPrimaryGroup(groupId: string): Promise<void> {
+    await requestJson(`/v1/commitment-groups/${encodeURIComponent(groupId)}/primary`, {
+      method: 'POST',
+    });
+  },
+
+  async leaveCommitmentGroup(groupId: string): Promise<void> {
+    await requestJson(`/v1/commitment-groups/${encodeURIComponent(groupId)}/leave`, {
+      method: 'POST',
+    });
+  },
+
+  async inviteFriendToGroup(groupId: string, recipientUserId: string): Promise<void> {
+    await requestJson(`/v1/commitment-groups/${encodeURIComponent(groupId)}/invites`, {
+      method: 'POST',
+      body: JSON.stringify({ recipientUserId }),
+    });
+  },
+
+  async fetchGroupWakeupFeed(): Promise<GroupWakeupFeedItem[]> {
+    const raw = await requestJson<{ items?: GroupWakeupFeedItem[] }>(
+      '/api/v1/groups/wakeup-feed?limit=15'
+    );
+    return Array.isArray(raw.items) ? raw.items : [];
+  },
+
+  async createGroupSchedule(
+    groupId: string,
+    params: {
+      localTime: string;
+      weekdays: number[];
+      subjectCode: string;
+      label: string;
+      stakeCoins?: number;
+    }
+  ): Promise<{
+    scheduleId: string;
+    alarmId: string;
+    localTime: string;
+    stakeCoins?: number;
+    potTotalCoins?: number;
+    walletCoins?: number;
+    shortcutUrl: string;
+  }> {
+    return requestJson(`/api/v1/groups/${encodeURIComponent(groupId)}/schedules`, {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async acceptGroupSchedule(
+    scheduleId: string,
+    conflictResolution: 'check' | 'merge' | 'shift_15m' | 'replace' = 'check'
+  ): Promise<{
+    status: 'accepted' | 'conflict_detected';
+    conflict?: ScheduleConflictInfo;
+    alarmId?: string;
+    localTime?: string;
+    stakeCoins?: number;
+    potTotalCoins?: number;
+    walletCoins?: number;
+    shortcutUrl?: string;
+  }> {
+    return requestJson(`/api/v1/group-schedules/${encodeURIComponent(scheduleId)}/accept`, {
+      method: 'POST',
+      body: JSON.stringify({ conflictResolution }),
+    });
+  },
+
+  async createGroupBounty(
+    groupId: string,
+    params: { questionId: string; noteVi?: string }
+  ): Promise<GroupMistakeBountyItem> {
+    return requestJson(`/api/v1/groups/${encodeURIComponent(groupId)}/bounties`, {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async rescueGroupBounty(
+    groupId: string,
+    bountyId: string,
+    params: {
+      chosenOptionIndex?: number;
+      trueFalseChoices?: boolean[];
+      shortAnswerText?: string;
+      explanationVi: string;
+    }
+  ): Promise<{
+    bounty: GroupMistakeBountyItem;
+    rewardCoins: number;
+    walletCoins: number;
+    messageVi: string;
+  }> {
+    return requestJson(
+      `/api/v1/groups/${encodeURIComponent(groupId)}/bounties/${encodeURIComponent(bountyId)}/rescue`,
+      {
+        method: 'POST',
+        body: JSON.stringify(params),
+      }
+    );
+  },
+
+  async searchStudents(params: {
+    q?: string;
+    gradeLevel?: string;
+    subjectCode?: string;
+  }): Promise<CommunityStudentCard[]> {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    if (params.gradeLevel) qs.set('gradeLevel', params.gradeLevel);
+    if (params.subjectCode) qs.set('subjectCode', params.subjectCode);
+    const raw = await requestJson<{ users?: Array<Record<string, unknown>> }>(
+      `/v1/users/search?${qs.toString()}`
+    );
+    if (!Array.isArray(raw.users)) return [];
+    return raw.users.map((u) => ({
+      userId: String(u.userId || ''),
+      alias: String(u.alias || 'Học sinh'),
+      avatarId: String(u.avatarId || 'avatar_sunrise'),
+      gradeLevel: String(u.gradeLevel || 'THPT'),
+      studyLevel: String(u.studyLevelLabelVi || u.studyLevel || 'Cơ bản'),
+      selectedSubjects: Array.isArray(u.selectedSubjects) ? u.selectedSubjects.map(String) : [],
+      goalLabel: u.goalLabel ? String(u.goalLabel) : undefined,
+      friendshipStatus: String(u.friendStatus || 'none'),
+    }));
+  },
+
+  async fetchPublicProfile(userId: string): Promise<CommunityStudentCard> {
+    const u = await requestJson<Record<string, unknown>>(
+      `/v1/profiles/${encodeURIComponent(userId)}`
+    );
+    return {
+      userId: String(u.userId || userId),
+      alias: String(u.alias || 'Học sinh'),
+      avatarId: String(u.avatarId || 'avatar_sunrise'),
+      gradeLevel: String(u.gradeLevel || 'THPT'),
+      studyLevel: String(u.studyLevelLabelVi || u.studyLevel || 'Cơ bản'),
+      selectedSubjects: Array.isArray(u.selectedSubjects) ? u.selectedSubjects.map(String) : [],
+      goalLabel: u.goalLabel ? String(u.goalLabel) : undefined,
+      friendshipStatus: String(u.friendStatus || 'none'),
+    };
+  },
+
+  async fetchFriends(): Promise<CommunityStudentCard[]> {
+    const raw = await requestJson<{ friends?: Array<Record<string, unknown>> }>('/v1/friends');
+    if (!Array.isArray(raw.friends)) return [];
+    return raw.friends.map((u) => ({
+      userId: String(u.userId || ''),
+      alias: String(u.alias || 'Bạn học'),
+      avatarId: String(u.avatarId || 'avatar_sunrise'),
+      gradeLevel: String(u.gradeLevel || 'THPT'),
+      studyLevel: String(u.studyLevelLabelVi || u.studyLevel || 'Cơ bản'),
+      selectedSubjects: Array.isArray(u.selectedSubjects) ? u.selectedSubjects.map(String) : [],
+      goalLabel: u.goalLabel ? String(u.goalLabel) : undefined,
+      friendshipStatus: 'friends',
+    }));
+  },
+
+  async fetchFriendRequests(): Promise<{
+    incoming: FriendRequestItem[];
+    outgoing: FriendRequestItem[];
+  }> {
+    const raw = await requestJson<{
+      incoming?: Array<Record<string, unknown>>;
+      outgoing?: Array<Record<string, unknown>>;
+    }>('/v1/friends/requests');
+    const mapReq = (
+      r: Record<string, unknown>,
+      direction: 'incoming' | 'outgoing'
+    ): FriendRequestItem => {
+      const peer = (r.peer || {}) as Record<string, unknown>;
+      return {
+        requestId: String(r.requestId || r.id || ''),
+        senderUserId: String(r.senderUserId || peer.userId || ''),
+        senderAlias: String(r.senderAlias || peer.alias || 'Bạn học'),
+        receiverUserId: String(r.receiverUserId || peer.userId || ''),
+        receiverAlias: String(r.receiverAlias || peer.alias || 'Bạn học'),
+        messageVi: String(r.messageVi || ''),
+        status: String(r.status || 'pending'),
+        direction,
+      };
+    };
+    return {
+      incoming: Array.isArray(raw.incoming) ? raw.incoming.map((x) => mapReq(x, 'incoming')) : [],
+      outgoing: Array.isArray(raw.outgoing) ? raw.outgoing.map((x) => mapReq(x, 'outgoing')) : [],
+    };
+  },
+
+  async sendFriendRequest(receiverUserId: string, messageVi = ''): Promise<void> {
+    await requestJson('/v1/friends/request', {
+      method: 'POST',
+      body: JSON.stringify({ receiverUserId, messageVi }),
+    });
+  },
+
+  async respondFriendRequest(
+    requestId: string,
+    decision: 'accept' | 'decline' | 'cancel'
+  ): Promise<void> {
+    await requestJson(`/v1/friends/requests/${encodeURIComponent(requestId)}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    });
+  },
+
+  async blockStudent(blockedUserId: string, reason = ''): Promise<void> {
+    await requestJson('/v1/users/block', {
+      method: 'POST',
+      body: JSON.stringify({ blockedUserId, reason }),
+    });
+  },
+
+  // ---------------- PROGRESS, REPORTS, SHOWCASE & LEADERBOARD ----------------
+  async fetchProgressSummary(): Promise<ProgressSummarySnapshot> {
+    const raw = await requestJson<Record<string, unknown>>('/v1/progress/summary');
+    return {
+      streak: Number(raw.streak ?? 0),
+      bestStreak: Number(raw.bestStreak ?? 0),
+      totalXp: Number(raw.totalXp ?? raw.xp ?? 0),
+      level: Number(raw.level ?? 1),
+      completedSessionsCount: Number(raw.completedSessionsCount ?? 0),
+      totalFocusMinutes: Number(raw.totalFocusMinutes ?? 0),
+    };
+  },
+
+  async fetchDailyReports(): Promise<DailyReportItem[]> {
+    const raw = await requestJson<{ items?: Array<Record<string, unknown>>; reports?: Array<Record<string, unknown>> }>(
+      '/v1/progress/daily-reports?limit=7'
+    );
+    const list = raw.items || raw.reports || [];
+    return Array.isArray(list)
+      ? list.map((r, idx) => ({
+          id: String(r.id ?? idx),
+          localDate: String(r.localDate || r.date || ''),
+          tasksCompleted: Number(r.tasksCompleted ?? 0),
+          feeling: String(r.feeling || 'steady'),
+          reflectionNote: String(r.reflectionNote || ''),
+          createdAt: r.createdAt ? String(r.createdAt) : undefined,
+        }))
+      : [];
+  },
+
+  async submitDailyReport(params: {
+    tasksCompleted: number;
+    feeling: 'focused' | 'steady' | 'tired';
+    reflectionNote: string;
+  }): Promise<void> {
+    await requestJson('/v1/progress/daily-report', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
   },
 
   async fetchProfileShowcase(): Promise<ProfileShowcaseSnapshot> {
@@ -902,7 +1655,7 @@ export const iosApi = {
 
   async fetchWeeklyLeaderboard(subjectCode: string): Promise<LeaderboardEntryItem[]> {
     const raw = await requestJson<{ entries?: Array<Record<string, unknown>> }>(
-      `/v1/leaderboard/weekly?subject=${encodeURIComponent(subjectCode)}&limit=10`
+      `/v1/leaderboard/weekly?subject=${encodeURIComponent(subjectCode)}&limit=15`
     );
     if (!Array.isArray(raw.entries)) return [];
     return raw.entries.map((item, idx) => ({
@@ -912,6 +1665,9 @@ export const iosApi = {
       gradeBand: String(item.gradeBand ?? item.gradeLevel ?? 'THPT'),
       weeklyXp: Number(item.weeklyXp ?? item.xp ?? 0),
       accuracyPercent: Number(item.accuracyPercent ?? 0),
+      earlyBirdDays:
+        item.earlyBirdDays !== undefined ? Number(item.earlyBirdDays) : undefined,
+      equippedTitleVi: item.equippedTitleVi ? String(item.equippedTitleVi) : undefined,
       isSelf: Boolean(item.isSelf),
     }));
   },
@@ -921,7 +1677,11 @@ export function connectRealtimeUpdates(
   onEvent: (event: string, data: Record<string, unknown>) => void
 ): () => void {
   const session = loadStoredSession();
-  if (!session?.idToken || typeof WebSocket === 'undefined') {
+  if (
+    !session?.idToken ||
+    session.idToken === 'local_guest_alarm_only' ||
+    typeof WebSocket === 'undefined'
+  ) {
     return () => undefined;
   }
 

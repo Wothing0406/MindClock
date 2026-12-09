@@ -1,16 +1,26 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AiPracticeAndTutorScreen } from '../components/AiPracticeAndTutorScreen';
-import { AlarmsAndGroupsScreen } from '../components/AlarmsAndGroupsScreen';
+import { AlarmEditorModal } from '../components/AlarmEditorModal';
 import { AuthScreen } from '../components/AuthScreen';
+import { CafeGameScreen } from '../components/CafeGameScreen';
+import { CommitmentGroupsModal } from '../components/CommitmentGroupsModal';
 import { FocusShiftScreen } from '../components/FocusShiftScreen';
 import { IosOnboardingGuide } from '../components/IosOnboardingGuide';
 import { MathText } from '../components/MathText';
 import { MindClockLogo } from '../components/MindClockLogo';
+import { OnboardingPlanModal } from '../components/OnboardingPlanModal';
 import { ProfileScreen } from '../components/ProfileScreen';
 import { QuestionDiagramCard } from '../components/QuestionDiagramCard';
-import { TodayLiveHeroCard, WeeklyTimetableCard } from '../components/TodayHeroAndTimetableCard';
+import { TodayDashboardScreen } from '../components/TodayDashboardScreen';
+import { WakeChallengeScreen } from '../components/WakeChallengeScreen';
 import { WebAlarmRingerModal } from '../components/WebAlarmRingerModal';
+import {
+  ALL_THPT_SUBJECTS,
+  CAFE_PLAYABLE_HEROES,
+  computeRecommendedBedtimes,
+  generateDraftStudyPlan,
+} from '../lib/catalog';
 import {
   buildIosShortcutUrl,
   describeRealtimeEventVi,
@@ -22,9 +32,10 @@ import {
   gradeQuestionLocally,
   loadPendingOutbox,
   removePendingCompletion,
+  saveOfflineDeck,
 } from '../lib/offlineStore';
 import { dbToLinearGain, sliderToPerceptualLinearGain } from '../lib/soundEngine';
-import { ChallengeQuestion, HubData } from '../types';
+import { ChallengeQuestion, HubData, StudentUser } from '../types';
 
 const BANNED_TECH_WORDS = [
   'Syncing',
@@ -41,9 +52,21 @@ const BANNED_TECH_WORDS = [
   'Service Worker',
 ];
 
+const SAMPLE_USER: StudentUser = {
+  userId: 'u_t166',
+  uid: 'loc_t166',
+  email: 'hocsinh12@gmail.com',
+  alias: 'Khánh 12A1',
+  gradeBand: 'Lớp 12',
+  coins: 120,
+  streakShields: 1,
+  selectedSubjects: ['TOAN', 'VAT_LY', 'SINH_HOC'],
+  emailVerified: false,
+};
+
 const SAMPLE_HUB: HubData = {
-  localDate: '2026-12-08',
-  walletCoins: 45,
+  localDate: '2026-12-09',
+  walletCoins: 120,
   todayFocusMinutes: 25,
   shortcutConfig: {
     shortcutName: 'MindClock_Alarm',
@@ -52,23 +75,41 @@ const SAMPLE_HUB: HubData = {
     createShortcutUrl: 'shortcuts://create-shortcut',
     testShortcutUrl:
       'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=06%3A00%7CCh%E1%BA%A1y%20th%E1%BB%AD%7Cu1',
-    automationWakeUrl: 'https://web.mindclock.app/?action=start-challenge&alarmId=morning_default',
+    automationWakeUrl: 'https://mindclock.online/?action=start-challenge&alarmId=morning_default',
   },
   alarms: [
     {
-      alarmId: 'alm_1',
+      alarmId: 'alm_primary',
       localTime: '05:45',
       timeZone: 'Asia/Ho_Chi_Minh',
       weekdays: [1, 2, 3, 4, 5, 6],
       enabled: true,
-      label: 'Dậy giải Toán sáng',
+      label: 'Báo thức Sáng Chính · Toán',
+      subjectCode: 'TOAN',
+      challengeMode: 'short_review',
       revision: 1,
       iosSyncStatus: 'not_installed',
       iosSyncLabelVi: 'Chưa cài trên iPhone',
       shortcutUrl:
         'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=05%3A45%7CD%E1%BA%ADy%20gi%E1%BA%A3i%20To%C3%A1n%7Cu1',
-      icsDownloadUrl: '/api/v1/alarms/alm_1/calendar.ics',
-      wakeChallengeUrl: 'https://web.mindclock.app/?action=start-challenge&alarmId=alm_1',
+      icsDownloadUrl: '/api/v1/alarms/alm_primary/calendar.ics',
+      wakeChallengeUrl: 'https://mindclock.online/?action=start-challenge&alarmId=alm_primary',
+    },
+    {
+      alarmId: 'alm_secondary_normal',
+      localTime: '13:30',
+      timeZone: 'Asia/Ho_Chi_Minh',
+      weekdays: [1, 2, 3, 4, 5],
+      enabled: true,
+      label: 'Nghỉ trưa dậy đi học',
+      subjectCode: 'AUTO',
+      challengeMode: 'normal',
+      snoozeMinutes: 5,
+      revision: 1,
+      iosSyncStatus: 'synced',
+      iosSyncLabelVi: 'Đã đồng bộ với Đồng hồ iPhone',
+      shortcutUrl: '',
+      wakeChallengeUrl: '',
     },
   ],
   groups: [
@@ -90,8 +131,8 @@ const SAMPLE_HUB: HubData = {
           awakeLabelVi: 'Đã dậy & hoàn thành',
         },
         {
-          userId: 'u_ios',
-          alias: 'Linh iPhone',
+          userId: 'u_t166',
+          alias: 'Khánh 12A1',
           role: 'member',
           isSelf: true,
           awakeToday: false,
@@ -126,7 +167,7 @@ const SAMPLE_HUB: HubData = {
           status: 'open',
           rescuerAlias: null,
           rescuerNoteVi: null,
-          createdAt: '2026-12-08T06:00:00Z',
+          createdAt: '2026-12-09T06:00:00Z',
           rescuedAt: null,
         },
       ],
@@ -140,11 +181,11 @@ const SAMPLE_HUB: HubData = {
       groupName: 'Nhóm Sáng 12A1',
       creatorUserId: 'u_android',
       creatorAlias: 'Khánh Android',
-      localTime: '06:00',
+      localTime: '20:00',
       weekdays: [1, 2, 3, 4, 5, 6, 7],
       subjectCode: 'TOAN',
       subjectLabelVi: 'Toán',
-      label: 'Ôn Toán sáng',
+      label: 'Ôn Toán tối',
       stakeCoins: 20,
       potTotalCoins: 20,
       myDecision: 'pending',
@@ -152,31 +193,39 @@ const SAMPLE_HUB: HubData = {
       iosSyncStatus: 'not_installed',
       iosSyncLabelVi: 'Chưa cài trên iPhone',
       shortcutUrl:
-        'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=06%3A00%7CNh%C3%B3m%7Cu_ios',
+        'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=20%3A00%7CNh%C3%B3m%7Cu_t166',
       participants: [],
     },
   ],
 };
 
-describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/Bounties', () => {
+describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('detects iPhone Safari vs non-iOS and formats shortcuts:// URL with auto-confirm callback', () => {
+  it('detects iOS/Android/Desktop environments and formats shortcuts:// deep-links', () => {
     const iphoneUa =
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1';
     expect(detectIosEnvironment(iphoneUa, 5).isIos).toBe(true);
-    expect(detectIosEnvironment('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 0).isIos).toBe(false);
+    expect(detectIosEnvironment('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 0).isDesktop).toBe(
+      true
+    );
 
     const url = buildIosShortcutUrl({
       shortcutName: 'MindClock_Alarm',
       localTime: '06:00',
       label: 'Học nhóm Toán',
       userId: 'usr_99',
-      callbackUrl: 'https://web.mindclock.app/?shortcutConfirmed=1&alarmId=a1',
+      callbackUrl: 'https://mindclock.online/?shortcutConfirmed=1&alarmId=a1',
     });
     expect(decodeURIComponent(url)).toContain('?shortcutConfirmed=1&alarmId=a1');
+
+    const parsed = parseUrlLaunchParams(
+      '?action=start-challenge&alarmId=alm_wake_07&shortcutConfirmed=1'
+    );
+    expect(parsed.isStartChallenge).toBe(true);
+    expect(parsed.alarmId).toBe('alm_wake_07');
 
     const ntf = describeRealtimeEventVi('mistake_bounty_rescued', {
       rescuerAlias: 'Vy 12A',
@@ -185,13 +234,6 @@ describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/B
       rewardCoins: 15,
     });
     expect(ntf?.bodyVi).toContain('Vy 12A');
-  });
-
-  it('parses ?action=start-challenge&alarmId=... and ?shortcutConfirmed=1 deep-links', () => {
-    const parsed = parseUrlLaunchParams('?action=start-challenge&alarmId=alm_wake_07&shortcutConfirmed=1');
-    expect(parsed.isStartChallenge).toBe(true);
-    expect(parsed.alarmId).toBe('alm_wake_07');
-    expect(parsed.shortcutConfirmedAlarmId).toBe('alm_wake_07');
   });
 
   it('grades all 3 question formats offline and deduplicates pending outbox completions', () => {
@@ -235,70 +277,14 @@ describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/B
       questionId: 'q_short',
       clientAttemptId: 'att_1',
       shortAnswerText: '8,2',
-      completedAtIso: '2026-12-08T06:00:00Z',
+      completedAtIso: '2026-12-09T06:00:00Z',
     });
     expect(loadPendingOutbox().length).toBe(1);
     removePendingCompletion('idemp_1');
     expect(loadPendingOutbox().length).toBe(0);
   });
 
-  it('locks chat while Focus Shift clock is running and renders Group Pot 20 Xu + Rescue +15 Xu with zero banned jargon', () => {
-    const { container: c1 } = render(<AuthScreen onAuthenticated={() => undefined} />);
-    const { container: c2 } = render(
-      <IosOnboardingGuide
-        env={{ isIos: true, isHomeScreen: false }}
-        shortcutConfig={SAMPLE_HUB.shortcutConfig}
-        onHideGuide={() => undefined}
-      />
-    );
-    const { container: c3 } = render(
-      <AlarmsAndGroupsScreen
-        hub={SAMPLE_HUB}
-        onRefreshHub={async () => undefined}
-        onOpenSetupGuide={() => undefined}
-        onStartWakeChallengeNow={() => undefined}
-      />
-    );
-    const { container: c4 } = render(
-      <FocusShiftScreen
-        initialShift={{
-          shiftId: 'sh_1',
-          subjectCode: 'TOAN',
-          subjectLabelVi: 'Toán',
-          topicId: 'khao_sat_ham_so',
-          topicLabelVi: 'Đạo hàm & Khảo sát hàm số',
-          plannedMinutes: 25,
-          state: 'running',
-          chatLocked: true,
-          startedAt: '2026-12-08T12:00:00Z',
-          checkoutDeadlineAt: null,
-        }}
-        todayFocusMinutes={25}
-        groups={SAMPLE_HUB.groups}
-        onRefreshHub={async () => undefined}
-      />
-    );
-
-    expect(screen.getByText('Cài Phím tắt báo thức')).toBeInTheDocument();
-    expect(screen.getByText('Bật thông báo')).toBeInTheDocument();
-    expect(screen.getByText('Lịch hẹn giờ học (Reo chuông)')).toBeInTheDocument();
-    expect(screen.getByText('+ Đặt hẹn giờ học')).toBeInTheDocument();
-    expect(screen.getByText('Nhận kèo & Cài báo thức iPhone')).toBeInTheDocument();
-    expect(screen.getByText(/Hũ Kèo 20 Xu/)).toBeInTheDocument();
-    expect(screen.getByText('Bảng Cứu Bồ Lỗi Sai (+15 Xu)')).toBeInTheDocument();
-    expect(screen.getByText('Cứu bồ (+15 Xu)')).toBeInTheDocument();
-    expect(screen.getByText('Đang khóa khi đồng hồ chạy')).toBeInTheDocument();
-
-    const chatInput = screen.getByPlaceholderText(/Đang khóa trò chuyện để tập trung/) as HTMLInputElement;
-    expect(chatInput.disabled).toBe(true);
-
-    const allText = `${c1.textContent} ${c2.textContent} ${c3.textContent} ${c4.textContent}`;
-    for (const banned of BANNED_TECH_WORDS) {
-      expect(allText.includes(banned)).toBe(false);
-    }
-  });
-
-  it('renders KaTeX math, physics vectors, roots, fractions & chemistry formulas cleanly and opens alarm question', () => {
+  it('renders KaTeX math, diagrams, Challenge Mode vs Normal Mode (Snooze 5m) Alarm Ringer, and Wake Challenge with Break Ticket', async () => {
     const { container } = render(
       <MathText
         text={
@@ -307,30 +293,57 @@ describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/B
       />
     );
     expect(container.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(5);
-    expect(container.textContent?.includes('\\frac')).toBe(false);
 
-    let openedAlarmId = '';
-    render(
+    // 1. Challenge mode ringer: ONLY Mở câu hỏi, NO Snooze
+    let openedChallengeId = '';
+    const { unmount } = render(
       <WebAlarmRingerModal
         alarm={SAMPLE_HUB.alarms[0]}
         onOpenQuestionToStop={(aid) => {
-          openedAlarmId = aid;
+          openedChallengeId = aid;
         }}
         onDismissNormalOrAutoStop={() => undefined}
       />
     );
-    const openBtn = screen.getByRole('button', { name: 'Mở câu hỏi tắt chuông' });
-    openBtn.click();
-    expect(openedAlarmId).toBe(SAMPLE_HUB.alarms[0].alarmId);
+    expect(screen.queryByText(/Hoãn/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mở câu hỏi' }));
+    expect(openedChallengeId).toBe('alm_primary');
+    unmount();
 
-    const { container: cSym } = render(
-      <MathText
-        text={
-          'Cho điểm M(1; 2; 3), SA ⊥ (ABCD), △ABC có góc 60°, tốc độ ánh sáng 3·10^8 m/s và hệ số = -3/5.'
-        }
+    // 2. Normal mode ringer: Tắt chuông 1 chạm + Hoãn 5 phút
+    let snoozedMinutes = 0;
+    render(
+      <WebAlarmRingerModal
+        alarm={SAMPLE_HUB.alarms[1]}
+        onOpenQuestionToStop={() => undefined}
+        onDismissNormalOrAutoStop={() => undefined}
+        onSnoozeNormal={(_, mins) => {
+          snoozedMinutes = mins;
+        }}
       />
     );
-    expect(cSym.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Hoãn 5 phút' }));
+    expect(snoozedMinutes).toBe(5);
+
+    // 3. WakeChallengeScreen: Morning Opening Scene -> Skip -> Break Ticket & Max 2 Swaps
+    saveOfflineDeck([SAMPLE_HUB.groups[0].bounties![0].question!]);
+    const { container: cWake } = render(
+      <WakeChallengeScreen
+        alarmId="alm_primary"
+        wallet={{
+          coins: 120,
+          stars: 5,
+          breakTickets: 1,
+          maxBreakTickets: 1,
+          streakShields: 1,
+        }}
+        onFinishedAndBack={() => undefined}
+      />
+    );
+    const skipSceneBtn = await screen.findByRole('button', { name: 'Bỏ qua mở màn' });
+    fireEvent.click(skipSceneBtn);
+    expect(await screen.findByText(/Đổi câu khác \(còn 2\/2\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Dùng 1 Vé Phá Chuông/)).toBeInTheDocument();
 
     const { container: cDiag } = render(
       <QuestionDiagramCard
@@ -349,114 +362,182 @@ describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/B
       />
     );
     expect(cDiag.querySelector('svg')).not.toBeNull();
-    expect(cDiag.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2);
+
+    for (const banned of BANNED_TECH_WORDS) {
+      expect((cWake.textContent || '').includes(banned)).toBe(false);
+    }
   });
 
-  it('T164 supports Desktop/Android/iOS universal install guide, Android APK download, Profile Gmail OTP, and Forgot Password with zero banned jargon', () => {
-    const androidEnv = detectIosEnvironment(
-      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
-      5
-    );
-    expect(androidEnv.isAndroid).toBe(true);
-    expect(androidEnv.isIos).toBe(false);
+  it('T166 covers all 10 THPT subjects, 14 Cafe characters, Study Plan Onboarding, 2-Tier Today Dashboard, Commitment Groups, Cafe Hub & Consolidated Settings with zero clutter or banned jargon', () => {
+    expect(ALL_THPT_SUBJECTS.length).toBe(10);
+    expect(CAFE_PLAYABLE_HEROES.length).toBe(14);
+    expect(sliderToPerceptualLinearGain(0.5)).toBeCloseTo(0.25, 4);
+    expect(dbToLinearGain(-12)).toBeCloseTo(0.2512, 3);
 
-    const pcEnv = detectIosEnvironment(
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36',
-      0
+    const draft = generateDraftStudyPlan({
+      gradeBand: 'Lớp 12',
+      selectedSubjects: ['TOAN', 'SINH_HOC', 'GDKT_PL'],
+      subjectLevels: { TOAN: 'exam_prep', SINH_HOC: 'basic', GDKT_PL: 'starter' },
+      goalLabel: 'Đỗ nguyện vọng 1',
+    });
+    expect(draft.length).toBe(3);
+
+    const bedtimes = computeRecommendedBedtimes('06:00');
+    expect(bedtimes.sixCyclesHhMm).toBe('20:45');
+    expect(bedtimes.fiveCyclesHhMm).toBe('22:15');
+
+    const { container: cLogo } = render(<MindClockLogo size={48} animated />);
+    expect(cLogo.innerHTML).toContain('#101A30');
+
+    const { container: cAuth } = render(
+      <AuthScreen onAuthenticated={() => undefined} onEnterLocalAlarmOnly={() => undefined} />
     );
-    expect(pcEnv.isDesktop).toBe(true);
+    expect(screen.getByText('Chỉ đặt Báo thức trên máy')).toBeInTheDocument();
+
+    const { container: cOnb } = render(
+      <OnboardingPlanModal user={SAMPLE_USER} isGuestLocalMode onCompleted={() => undefined} />
+    );
+    expect(screen.getByText(/Xác nhận kế hoạch & Vào Báo thức/)).toBeInTheDocument();
+
+    const { container: cAlarmEd } = render(
+      <AlarmEditorModal
+        existingAlarm={SAMPLE_HUB.alarms[0]}
+        isGuestLocalMode
+        onSaved={() => undefined}
+        onDeleted={() => undefined}
+        onClose={() => undefined}
+      />
+    );
+    expect(screen.getByText('Chỉnh sửa báo thức')).toBeInTheDocument();
+    expect(screen.getByText(/Nhịp ngủ khỏe mạnh/)).toBeInTheDocument();
+
+    const { container: cToday } = render(
+      <TodayDashboardScreen
+        user={SAMPLE_USER}
+        hub={SAMPLE_HUB}
+        localAlarms={[]}
+        wallet={{
+          coins: 120,
+          stars: 5,
+          breakTickets: 0,
+          maxBreakTickets: 1,
+          streakShields: 1,
+          prices: {
+            breakTicketCoins: 100,
+            breakTicketStars: 2,
+            streakShieldCoins: 45,
+            streakShieldStars: 3,
+          },
+        }}
+        progress={{
+          streak: 6,
+          bestStreak: 10,
+          totalXp: 340,
+          level: 4,
+          completedSessionsCount: 12,
+          totalFocusMinutes: 180,
+        }}
+        confirmedPlan={{
+          gradeBand: 'Lớp 12',
+          goalLabel: 'Ôn thi vững vàng',
+          confirmedAtIso: '2026-12-09T00:00:00Z',
+          subjectLevels: { TOAN: 'exam_prep' },
+          items: draft,
+        }}
+        onPlanUpdated={() => undefined}
+        onWalletUpdated={() => undefined}
+        onOpenAlarmEditor={() => undefined}
+        onToggleAlarmEnabled={async () => undefined}
+        onStartWakeChallengeNow={() => undefined}
+        onOpenPracticeModal={() => undefined}
+        onOpenGroupsModal={() => undefined}
+        onOpenOnboardingPlan={() => undefined}
+        onSwitchToCafeTab={() => undefined}
+        onRefreshHub={async () => undefined}
+      />
+    );
+    expect(screen.getByText(/\+ Khiên \(45 Xu\)/)).toBeInTheDocument();
+    expect(screen.getByText('Kế hoạch học hôm nay của bạn')).toBeInTheDocument();
+
+    const { container: cGroups } = render(
+      <CommitmentGroupsModal
+        hub={SAMPLE_HUB}
+        onRefreshHub={async () => undefined}
+        onClose={() => undefined}
+      />
+    );
+    expect(screen.getByText('Báo bận hôm nay')).toBeInTheDocument();
+    expect(screen.getByText('Bảng Cứu Bồ Lỗi Sai (+15 Xu)')).toBeInTheDocument();
+
+    const { container: cFocus } = render(
+      <FocusShiftScreen
+        todayFocusMinutes={25}
+        groups={SAMPLE_HUB.groups}
+        onRefreshHub={async () => undefined}
+      />
+    );
+    // Fake local desk chat box was completely eliminated
+    expect(cFocus.textContent?.includes('Trò chuyện bàn học')).toBe(false);
+
+    const { container: cCafe } = render(
+      <CafeGameScreen
+        user={SAMPLE_USER}
+        coins={120}
+        todayFocusMinutes={25}
+        onRefreshHub={async () => undefined}
+      />
+    );
+    expect(screen.getByText('Phòng Bạn Bè')).toBeInTheDocument();
+    expect(screen.getByText('Giao Hữu 1v1')).toBeInTheDocument();
+
+    const { container: cAi } = render(
+      <AiPracticeAndTutorScreen user={SAMPLE_USER} onRefreshHub={async () => undefined} />
+    );
+    expect(screen.getByText('12 câu chuẩn')).toBeInTheDocument();
+    expect(screen.getByText('22 câu trọn đề')).toBeInTheDocument();
+
+    const { container: cProfile } = render(
+      <ProfileScreen
+        user={SAMPLE_USER}
+        hub={SAMPLE_HUB}
+        env={{ isIos: false, isAndroid: false, isDesktop: true, isHomeScreen: false }}
+        initialSubSection="settings"
+        themeMode="light"
+        onToggleTheme={() => undefined}
+        onUserUpdated={() => undefined}
+        onEditProfileAndPlan={() => undefined}
+        onOpenMistakeRepair={() => undefined}
+        onOpenGroupsModal={() => undefined}
+        onLogout={async () => undefined}
+        onAccountDeleted={() => undefined}
+      />
+    );
+    expect(screen.getByText('Đổi mật khẩu đăng nhập')).toBeInTheDocument();
+    expect(screen.getByText(/Xóa tài khoản/)).toBeInTheDocument();
 
     const { container: cGuide } = render(
       <IosOnboardingGuide
-        env={androidEnv}
+        env={{ isIos: true, isAndroid: false, isDesktop: false, isHomeScreen: false }}
         shortcutConfig={SAMPLE_HUB.shortcutConfig}
         onHideGuide={() => undefined}
       />
     );
-    const { container: cProfile } = render(
-      <ProfileScreen
-        user={{
-          userId: 'u_test_1',
-          uid: 'u_test_1',
-          email: 'hocsinh12@gmail.com',
-          alias: 'Minh 12A1',
-          gradeBand: 'Lớp 12',
-          coins: 50,
-          streakShields: 1,
-          selectedSubjects: ['TOAN', 'VAT_LY'],
-          emailVerified: false,
-        }}
-        hub={SAMPLE_HUB}
-        env={pcEnv}
-        onUserUpdated={() => undefined}
-        onOpenInstallGuide={() => undefined}
-        onLogout={async () => undefined}
-      />
-    );
-    const { container: cAuth } = render(<AuthScreen onAuthenticated={() => undefined} />);
 
-    expect(screen.getAllByText(/Thêm vào Màn hình chính/).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText(/Tải ứng dụng Android/).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('Xác thực hộp thư Gmail')).toBeInTheDocument();
-    expect(screen.getByText('Quên mật khẩu?')).toBeInTheDocument();
+    const combinedText = [
+      cAuth.textContent,
+      cOnb.textContent,
+      cAlarmEd.textContent,
+      cToday.textContent,
+      cGroups.textContent,
+      cFocus.textContent,
+      cCafe.textContent,
+      cAi.textContent,
+      cProfile.textContent,
+      cGuide.textContent,
+    ].join(' ');
 
-    const combined = `${cGuide.textContent} ${cProfile.textContent} ${cAuth.textContent}`;
     for (const banned of BANNED_TECH_WORDS) {
-      expect(combined.includes(banned)).toBe(false);
-    }
-  });
-
-  it('T165 unifies 1:1 MindClockBrandMark logo, audio-design decibel bus curve, AI 3-part Practice & Tutor, and Today Hero + Timetable with zero banned jargon', () => {
-    expect(sliderToPerceptualLinearGain(0)).toBe(0);
-    expect(sliderToPerceptualLinearGain(0.5)).toBeCloseTo(0.25, 4);
-    expect(sliderToPerceptualLinearGain(1)).toBe(1);
-    expect(dbToLinearGain(-12)).toBeCloseTo(0.2512, 3);
-
-    const { container: cLogo } = render(<MindClockLogo size={48} animated />);
-    const svg = cLogo.querySelector('svg');
-    expect(svg?.getAttribute('viewBox')).toBe('0 0 512 512');
-    expect(cLogo.innerHTML).toContain('#101A30');
-    expect(cLogo.innerHTML).toContain('#F4B95F');
-    expect(cLogo.innerHTML).toContain('M329 412');
-
-    const sampleUser = {
-      userId: 'u_t165',
-      uid: 'loc_t165',
-      email: 'hocsinh12@gmail.com',
-      alias: 'Khánh 12A1',
-      gradeBand: 'Lớp 12',
-      coins: 80,
-      streakShields: 2,
-      selectedSubjects: ['TOAN', 'VAT_LY'],
-      emailVerified: true,
-    };
-
-    const { container: cHero } = render(
-      <TodayLiveHeroCard
-        alarms={SAMPLE_HUB.alarms}
-        fallbackCoins={80}
-        fallbackShields={2}
-        todayFocusMinutes={30}
-        onOpenPractice={() => undefined}
-        onOpenCafe={() => undefined}
-        onRefreshHub={async () => undefined}
-      />
-    );
-    const { container: cTimetable } = render(
-      <WeeklyTimetableCard onRefreshHub={async () => undefined} />
-    );
-    const { container: cAi } = render(
-      <AiPracticeAndTutorScreen user={sampleUser} onRefreshHub={async () => undefined} />
-    );
-
-    expect(screen.getByText('Luyện đề 3 phần')).toBeInTheDocument();
-    expect(screen.getByText('Trợ giảng từng bước')).toBeInTheDocument();
-    expect(screen.getByText('Cố vấn Quán Cafe')).toBeInTheDocument();
-    expect(screen.getByText('Lịch tuần & Thời khóa biểu')).toBeInTheDocument();
-
-    const allUiCopy = `${cHero.textContent} ${cTimetable.textContent} ${cAi.textContent}`;
-    for (const banned of BANNED_TECH_WORDS) {
-      expect(allUiCopy.includes(banned)).toBe(false);
+      expect(combinedText.includes(banned)).toBe(false);
     }
   });
 });

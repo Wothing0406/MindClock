@@ -4,6 +4,9 @@ export interface StudentUser {
   email: string;
   emailVerified?: boolean;
   alias: string;
+  avatarId?: string;
+  studyLevel?: string;
+  goalLabel?: string;
   gradeBand: string;
   selectedSubjects: string[];
   coins: number;
@@ -11,6 +14,7 @@ export interface StudentUser {
 }
 
 export type IosSyncStatus = 'not_installed' | 'pending_confirm' | 'synced';
+export type AlarmChallengeMode = 'short_review' | 'mini_quiz' | 'normal';
 
 export interface ShortcutConfig {
   shortcutName: string;
@@ -35,6 +39,8 @@ export interface AlarmItem {
   enabled: boolean;
   label: string;
   subjectCode?: string;
+  challengeMode?: AlarmChallengeMode;
+  snoozeMinutes?: number | null;
   revision: number;
   iosSyncStatus: IosSyncStatus;
   iosSyncLabelVi: string;
@@ -102,6 +108,17 @@ export interface GroupMistakeBountyItem {
   rescuerNoteVi: string | null;
   createdAt: string;
   rescuedAt: string | null;
+}
+
+export interface GroupWakeupFeedItem {
+  id: string;
+  groupId: string;
+  groupName: string;
+  userId: string;
+  alias: string;
+  localDate: string;
+  statusLabelVi: string;
+  createdAt: string;
 }
 
 export interface GroupItem {
@@ -213,12 +230,28 @@ export interface AppNotificationItem {
   unread: boolean;
 }
 
+export interface WalletLedgerItem {
+  id: number | string;
+  currency: 'coins' | 'stars' | string;
+  delta: number;
+  reasonVi: string;
+  sourceType: string;
+  createdAt: string;
+}
+
 export interface SharedWalletSnapshot {
   coins: number;
   stars: number;
   breakTickets: number;
   maxBreakTickets: number;
   streakShields: number;
+  prices?: {
+    breakTicketCoins: number;
+    breakTicketStars: number;
+    streakShieldCoins: number;
+    streakShieldStars: number;
+  };
+  recentLedger?: WalletLedgerItem[];
 }
 
 export interface TimetableSlotItem {
@@ -266,6 +299,59 @@ export interface CafeNpcPublicItem {
   greetingVi?: string;
 }
 
+export interface CosmeticItem {
+  id: string;
+  labelVi: string;
+  unlocked: boolean;
+  unlockRuleVi: string;
+}
+
+export interface CoreUserProfile {
+  id: string;
+  alias: string;
+  avatarId: string;
+  studyLevel: string;
+  gradeLevel: string;
+  selectedSubjects: string[];
+  goalLabel: string;
+  timeZone: string;
+  liveConsentGranted: boolean;
+  equippedTitleId: string;
+  equippedTitleVi: string;
+  equippedBadgeId: string;
+  availableTitles: CosmeticItem[];
+  availableBadges: CosmeticItem[];
+}
+
+export interface CurriculumMemoryItem {
+  subjectCode: string;
+  gradeLevel: string;
+  currentWeek: number;
+  currentChapter: string;
+  currentTopic: string;
+  masteryScore: number;
+  attemptsCount: number;
+  correctCount: number;
+}
+
+export interface ProgressSummarySnapshot {
+  streak: number;
+  bestStreak: number;
+  totalXp: number;
+  level: number;
+  completedSessionsCount: number;
+  totalFocusMinutes: number;
+}
+
+export interface DailyReportItem {
+  id: string;
+  localDate: string;
+  tasksCompleted: number;
+  feeling: 'focused' | 'steady' | 'tired' | string;
+  reflectionNote: string;
+  createdAt?: string;
+}
+
 export interface ProfileShowcaseSnapshot {
   level: number;
   xp: number;
@@ -300,5 +386,88 @@ export interface LeaderboardEntryItem {
   gradeBand: string;
   weeklyXp: number;
   accuracyPercent: number;
+  earlyBirdDays?: number;
+  equippedTitleVi?: string;
   isSelf: boolean;
+}
+
+export interface StudyRoomSummary {
+  roomId: string;
+  roomCode: string;
+  title: string;
+  subjectCode: string;
+  gradeLevel: string;
+  targetLevel: string;
+  visibility: 'public' | 'invite_only' | string;
+  memberCount: number;
+  maxMembers: number;
+  aiCompanionEnabled: boolean;
+  hostAlias: string;
+  isOpen: boolean;
+}
+
+export interface StudyRoomMemberItem {
+  userId: string;
+  alias: string;
+  avatarId?: string;
+  isHost: boolean;
+  isSelf: boolean;
+  micEnabled: boolean;
+  camEnabled: boolean;
+  statusNote: string;
+}
+
+export interface StudyRoomDetail {
+  summary: StudyRoomSummary;
+  members: StudyRoomMemberItem[];
+}
+
+export interface CommunityStudentCard {
+  userId: string;
+  alias: string;
+  avatarId: string;
+  gradeLevel: string;
+  studyLevel: string;
+  selectedSubjects: string[];
+  goalLabel?: string;
+  equippedTitleVi?: string;
+  friendshipStatus?: string;
+}
+
+export interface FriendRequestItem {
+  requestId: string;
+  senderUserId: string;
+  senderAlias: string;
+  receiverUserId: string;
+  receiverAlias: string;
+  messageVi: string;
+  status: string;
+  direction: 'incoming' | 'outgoing';
+}
+
+export interface CafeWorldChannelItem {
+  channelId: string;
+  labelVi: string;
+  onlineCount: number;
+  capacity: number;
+  friendCount: number;
+}
+
+export interface PvpMatchSnapshot {
+  matchId: string;
+  status: string;
+  subjectCode: string;
+  gradeBand: string;
+  currentRound: number;
+  totalRounds: number;
+  myHp: number;
+  opponentHp: number;
+  opponentAlias: string;
+  winnerUserId?: string | null;
+  resultLabelVi?: string;
+  currentQuestion?: {
+    prompt: string;
+    options?: string[];
+    topicTitleVi?: string;
+  } | null;
 }

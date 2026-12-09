@@ -20,6 +20,7 @@ from app.db import User
 from app.envelope import AppError
 from app.repositories.auth_repository import AuthRepository
 from app.schemas import (
+    ChangePasswordRequest,
     EmailVerifyCodeRequest,
     ForgotPasswordRequest,
     GoogleAuthRequest,
@@ -408,6 +409,23 @@ class AuthService:
         sess = self._session_payload(user=user, email=email, access=access, refresh=refresh)
         sess['messageVi'] = 'Đã đặt mật khẩu mới thành công!'
         return sess
+
+    def change_password(self, user: User, body: ChangePasswordRequest) -> dict[str, Any]:
+        acc = self.repo.get_account_for_user(user.id)
+        if acc is None:
+            raise AppError(
+                400,
+                'NO_LOCAL_PASSWORD',
+                'Tài khoản này đăng nhập qua Google. Bạn có thể dùng mục Quên mật khẩu để tạo mật khẩu riêng.',
+            )
+        if not verify_password(body.current_password, acc.password_hash):
+            raise AppError(401, 'WRONG_CURRENT_PASSWORD', 'Mật khẩu hiện tại chưa chính xác.')
+        ok_pw, pw_msg = validate_password_strength(body.new_password)
+        if not ok_pw:
+            raise AppError(422, 'WEAK_PASSWORD', pw_msg or 'Mật khẩu mới chưa đủ mạnh.')
+        acc.password_hash = hash_password(body.new_password)
+        self.db.commit()
+        return {'changed': True, 'messageVi': 'Đã cập nhật mật khẩu mới thành công!'}
 
     def refresh(self, raw_refresh_token: str) -> dict[str, Any]:
         if not raw_refresh_token.strip():

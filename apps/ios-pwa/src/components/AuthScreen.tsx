@@ -6,7 +6,8 @@ import { soundEngine } from '../lib/soundEngine';
 import { MindClockLogo } from './MindClockLogo';
 
 interface AuthScreenProps {
-  onAuthenticated: (session: StoredAuthSession) => void;
+  onAuthenticated: (session: StoredAuthSession, isNewSignup?: boolean) => void;
+  onEnterLocalAlarmOnly?: () => void;
 }
 
 const GRADE_OPTIONS = ['Lớp 10', 'Lớp 11', 'Lớp 12'];
@@ -21,6 +22,7 @@ const SUBJECT_CHOICES: Array<{ code: string; label: string }> = [
   { code: 'LICH_SU', label: 'Lịch sử' },
   { code: 'DIA_LY', label: 'Địa lí' },
   { code: 'TIN_HOC', label: 'Tin học' },
+  { code: 'GDKT_PL', label: 'Kinh tế & Pháp luật' },
 ];
 
 const EMAIL_TYPOS: Record<string, string> = {
@@ -59,7 +61,11 @@ function validateStudentEmailVi(raw: string): string | null {
   return null;
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({
+  onAuthenticated,
+  onEnterLocalAlarmOnly,
+}) => {
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
   const [mode, setMode] = useState<'login' | 'register' | 'code' | 'forgot'>('login');
   const [forgotStep, setForgotStep] = useState<'request' | 'verify'>('request');
   const [resetOtp, setResetOtp] = useState('');
@@ -269,7 +275,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
           selectedSubjects,
         });
         soundEngine.playRewardChime('streak');
-        onAuthenticated(sess);
+        onAuthenticated(sess, true);
       }
     } catch (err) {
       setErrorCode(err instanceof UserFacingError ? err.code : null);
@@ -307,36 +313,39 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <span className="pill" style={{ background: '#1C2944', color: '#F7FAFF', borderColor: '#2D3C5E' }}>
-                Báo thức &amp; Hẹn giờ học
+                Báo thức &amp; Kế hoạch học
               </span>
               <span className="pill" style={{ background: '#1C2944', color: '#F7FAFF', borderColor: '#2D3C5E' }}>
-                Luyện đề 3 phần &amp; Trợ giảng
+                Luyện đề 10 môn &amp; Trợ giảng
               </span>
               <span className="pill" style={{ background: '#1C2944', color: '#F7FAFF', borderColor: '#2D3C5E' }}>
-                Quán Cafe &amp; Hũ Kèo nhóm
+                Quán Cafe 2D &amp; Nhóm giữ chuỗi
               </span>
             </div>
-          </section>
-
-          {!env.isIos && (
-            <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>
-                  {env.isAndroid ? 'Đang dùng điện thoại Android?' : 'Có điện thoại Android?'}
-                </div>
-                <div style={{ fontSize: '0.83rem', color: 'var(--ink-muted)' }}>
-                  Tải bản ứng dụng Android để chuông báo thức tự reo ngay cả khi khóa màn hình.
-                </div>
+            {onEnterLocalAlarmOnly && (
+              <div style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={() => {
+                    soundEngine.playUiTap();
+                    onEnterLocalAlarmOnly();
+                  }}
+                >
+                  Chỉ đặt Báo thức trên máy
+                </button>
+                {!env.isIos && (
+                  <a
+                    href="/download/mindclock-android.apk"
+                    className="btn btn-ghost btn-compact"
+                    style={{ color: '#F4B95F' }}
+                  >
+                    Bản cài Android (.apk)
+                  </a>
+                )}
               </div>
-              <a
-                href="/download/mindclock-android.apk"
-                className="btn btn-amber btn-compact"
-                style={{ flexShrink: 0 }}
-              >
-                Tải ứng dụng Android
-              </a>
-            </div>
-          )}
+            )}
+          </section>
         </div>
 
         <div className="auth-shell">
@@ -730,7 +739,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
                       style={{ marginTop: 3 }}
                     />
                     <span>
-                      Tôi là học sinh THPT (hoặc được phụ huynh đồng ý) và đồng ý quy tắc học tập lành mạnh.
+                      Tôi là học sinh THPT (hoặc được phụ huynh đồng ý) và đồng ý{' '}
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-compact"
+                        style={{ minHeight: 22, padding: '0 4px', textDecoration: 'underline' }}
+                        onClick={() => setShowPolicyModal(true)}
+                      >
+                        Quyền riêng tư &amp; Quy tắc học tập
+                      </button>
+                      .
                     </span>
                   </label>
                 </>
@@ -759,6 +777,36 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
           </div>
         </div>
       </div>
+
+      {showPolicyModal && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Quyền riêng tư và quy tắc học tập">
+          <div className="modal-sheet">
+            <div className="row-between" style={{ marginBottom: 10 }}>
+              <strong style={{ fontSize: '1.08rem' }}>Quyền riêng tư &amp; Quy tắc học tập</strong>
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                onClick={() => setShowPolicyModal(false)}
+              >
+                Đóng
+              </button>
+            </div>
+            <ul style={{ margin: '0 0 14px 0', paddingLeft: 18, fontSize: '0.9rem', lineHeight: 1.55 }}>
+              <li>Không lưu ảnh bài làm viết tay của bạn sau khi chấm xong.</li>
+              <li>Giờ báo thức, Thời khóa biểu và hộp thư cá nhân luôn được ẩn khỏi hồ sơ công khai &amp; Bảng xếp hạng.</li>
+              <li>Không khuyến khích thức khuya thiếu ngủ để giữ chuỗi; bạn có thể Báo bận khi thi cử hoặc ốm.</li>
+              <li>Bạn có toàn quyền xuất hoặc xóa vĩnh viễn tài khoản và dữ liệu trực tuyến bất kỳ lúc nào trong mục Cài đặt.</li>
+            </ul>
+            <button
+              type="button"
+              className="btn btn-primary btn-full"
+              onClick={() => setShowPolicyModal(false)}
+            >
+              Đã hiểu
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
