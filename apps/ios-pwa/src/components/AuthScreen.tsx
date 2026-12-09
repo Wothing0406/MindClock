@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { iosApi } from '../lib/apiClient';
+import { UserFacingError, iosApi } from '../lib/apiClient';
 import { detectIosEnvironment } from '../lib/iosBridge';
 import { StoredAuthSession } from '../lib/offlineStore';
+import { soundEngine } from '../lib/soundEngine';
+import { MindClockLogo } from './MindClockLogo';
 
 interface AuthScreenProps {
   onAuthenticated: (session: StoredAuthSession) => void;
@@ -78,6 +80,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
   const [googleClientId, setGoogleClientId] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorVi, setErrorVi] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -125,8 +128,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
               idToken: res.credential,
               alias: alias.trim() || undefined,
             });
+            soundEngine.playRewardChime('correct');
             onAuthenticated(sess);
           } catch (err) {
+            setErrorCode(err instanceof UserFacingError ? err.code : null);
             setErrorVi(
               err instanceof Error ? err.message : 'Chưa đăng nhập được bằng tài khoản Google.'
             );
@@ -174,7 +179,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    soundEngine.playUiTap();
     setErrorVi(null);
+    setErrorCode(null);
     setForgotNoticeVi(null);
 
     if (mode !== 'code') {
@@ -210,9 +217,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
             code: resetOtp.trim(),
             newPassword: password,
           });
+          soundEngine.playRewardChime('correct');
           onAuthenticated(sess);
         }
       } catch (err) {
+        setErrorCode(err instanceof UserFacingError ? err.code : null);
         setErrorVi(
           err instanceof Error ? err.message : 'Chưa đặt lại được mật khẩu. Bạn thử lại nhé.'
         );
@@ -243,11 +252,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
     try {
       if (mode === 'code') {
         const sess = await iosApi.redeemSafariHandoff({ code: sixCode.trim() });
+        soundEngine.playRewardChime('correct');
         onAuthenticated(sess);
         return;
       }
       if (mode === 'login') {
         const sess = await iosApi.login({ email: email.trim(), password });
+        soundEngine.playRewardChime('correct');
         onAuthenticated(sess);
       } else {
         const sess = await iosApi.register({
@@ -257,9 +268,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
           gradeBand,
           selectedSubjects,
         });
+        soundEngine.playRewardChime('streak');
         onAuthenticated(sess);
       }
     } catch (err) {
+      setErrorCode(err instanceof UserFacingError ? err.code : null);
       setErrorVi(err instanceof Error ? err.message : 'Chưa đăng nhập được. Bạn thử lại nhé.');
     } finally {
       setBusy(false);
@@ -267,61 +280,140 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
   };
 
   return (
-    <div className="app-shell" style={{ justifyContent: 'center', paddingBottom: 32 }}>
-      <div className="auth-shell">
-        <div className="card card-green">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-            <img
-              src="/icons/icon-192.svg"
-              alt="MindClock"
-              width={48}
-              height={48}
-              style={{ borderRadius: 12 }}
-            />
-            <div>
-              <h1 className="brand-title">MindClock</h1>
-              <p className="brand-sub">Dùng chung một tài khoản trên Điện thoại &amp; Máy tính</p>
+    <div className="app-shell mc-enter" style={{ justifyContent: 'center', paddingBottom: 32 }}>
+      <div className="auth-hero-split">
+        <div>
+          <section className="card-night-hero">
+            <div className="row-between" style={{ marginBottom: 14 }}>
+              <span className="pill pill-amber">Ứng dụng học tập THPT</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: '#B4C0D8', fontWeight: 600 }}>
+                <span className="live-pulse-dot" />
+                Đồng bộ trực tuyến
+              </span>
             </div>
-          </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
+              <MindClockLogo size={64} animated showBackground={false} />
+              <div>
+                <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#F4B95F', marginBottom: 2 }}>
+                  MindClock
+                </div>
+                <h1 style={{ margin: 0, fontSize: '1.52rem', fontWeight: 800, lineHeight: 1.22, color: '#F7FAFF' }}>
+                  Dậy đúng giờ. Nghĩ bằng chính mình.
+                </h1>
+              </div>
+            </div>
+            <p style={{ margin: '0 0 14px 0', fontSize: '0.93rem', lineHeight: 1.5, color: '#CBD5E8' }}>
+              Báo thức kỷ luật, câu hỏi ôn tập theo môn mỗi sáng, luyện đề 3 phần có đếm giờ thật và không gian Quán Cafe học chung cùng bạn bè.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <span className="pill" style={{ background: '#1C2944', color: '#F7FAFF', borderColor: '#2D3C5E' }}>
+                Báo thức &amp; Hẹn giờ học
+              </span>
+              <span className="pill" style={{ background: '#1C2944', color: '#F7FAFF', borderColor: '#2D3C5E' }}>
+                Luyện đề 3 phần &amp; Trợ giảng
+              </span>
+              <span className="pill" style={{ background: '#1C2944', color: '#F7FAFF', borderColor: '#2D3C5E' }}>
+                Quán Cafe &amp; Hũ Kèo nhóm
+              </span>
+            </div>
+          </section>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 16 }}>
-            <button
-              type="button"
-              className={`btn btn-compact ${mode === 'login' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => {
-                setMode('login');
-                setErrorVi(null);
-                setForgotNoticeVi(null);
-              }}
-            >
-              Đăng nhập
-            </button>
-            <button
-              type="button"
-              className={`btn btn-compact ${mode === 'register' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => {
-                setMode('register');
-                setErrorVi(null);
-                setForgotNoticeVi(null);
-              }}
-            >
-              Tạo mới
-            </button>
-            <button
-              type="button"
-              className={`btn btn-compact ${mode === 'code' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => {
-                setMode('code');
-                setErrorVi(null);
-                setForgotNoticeVi(null);
-              }}
-            >
-              Mã 6 số
-            </button>
-          </div>
+          {!env.isIos && (
+            <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>
+                  {env.isAndroid ? 'Đang dùng điện thoại Android?' : 'Có điện thoại Android?'}
+                </div>
+                <div style={{ fontSize: '0.83rem', color: 'var(--ink-muted)' }}>
+                  Tải bản ứng dụng Android để chuông báo thức tự reo ngay cả khi khóa màn hình.
+                </div>
+              </div>
+              <a
+                href="/download/mindclock-android.apk"
+                className="btn btn-amber btn-compact"
+                style={{ flexShrink: 0 }}
+              >
+                Tải ứng dụng Android
+              </a>
+            </div>
+          )}
+        </div>
 
-          {errorVi && <div className="notice-banner notice-error">{errorVi}</div>}
-          {forgotNoticeVi && <div className="notice-banner notice-ok">{forgotNoticeVi}</div>}
+        <div className="auth-shell">
+          <div className="card card-green">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+              <MindClockLogo size={48} animated />
+              <div>
+                <h2 className="brand-title">
+                  {mode === 'register'
+                    ? 'Tạo tài khoản MindClock'
+                    : mode === 'forgot'
+                      ? 'Lấy lại mật khẩu'
+                      : mode === 'code'
+                        ? 'Nối nhanh mã 6 số'
+                        : 'Đăng nhập MindClock'}
+                </h2>
+                <p className="brand-sub">Dùng chung một tài khoản trên Điện thoại &amp; Máy tính</p>
+              </div>
+            </div>
+
+            <div className="segmented-control" style={{ marginBottom: 16 }}>
+              <button
+                type="button"
+                className={`segmented-btn ${mode === 'login' ? 'segmented-btn-active' : ''}`}
+                onClick={() => {
+                  soundEngine.playUiTap();
+                  setMode('login');
+                  setErrorVi(null);
+                  setErrorCode(null);
+                  setForgotNoticeVi(null);
+                }}
+              >
+                Đăng nhập
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${mode === 'register' ? 'segmented-btn-active' : ''}`}
+                onClick={() => {
+                  soundEngine.playUiTap();
+                  setMode('register');
+                  setErrorVi(null);
+                  setErrorCode(null);
+                  setForgotNoticeVi(null);
+                }}
+              >
+                Tạo tài khoản
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${mode === 'code' ? 'segmented-btn-active' : ''}`}
+                onClick={() => {
+                  soundEngine.playUiTap();
+                  setMode('code');
+                  setErrorVi(null);
+                  setErrorCode(null);
+                  setForgotNoticeVi(null);
+                }}
+              >
+                Mã 6 số
+              </button>
+            </div>
+
+            {errorVi && (
+              <div className="notice-banner notice-error">
+                <span>{errorVi}</span>
+                {errorCode === 'CF_BROWSER_CHECK' && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    onClick={() => window.location.reload()}
+                  >
+                    Tải lại trang
+                  </button>
+                )}
+              </div>
+            )}
+            {forgotNoticeVi && <div className="notice-banner notice-ok">{forgotNoticeVi}</div>}
 
           <form onSubmit={handleSubmit}>
             {mode === 'forgot' ? (
@@ -664,27 +756,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
             <div ref={googleBtnRef} />
           </div>
         )}
-      </div>
-
-      {!env.isIos && (
-        <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>
-              {env.isAndroid ? 'Đang dùng điện thoại Android?' : 'Có điện thoại Android?'}
-            </div>
-            <div style={{ fontSize: '0.83rem', color: 'var(--ink-muted)' }}>
-              Tải bản ứng dụng Android để chuông báo thức tự reo ngay cả khi khóa màn hình.
-            </div>
           </div>
-          <a
-            href="/download/mindclock-android.apk"
-            className="btn btn-amber btn-compact"
-            style={{ flexShrink: 0 }}
-          >
-            Tải bản Android
-          </a>
         </div>
-      )}
       </div>
     </div>
   );

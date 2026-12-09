@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { AiPracticeAndTutorScreen } from './components/AiPracticeAndTutorScreen';
 import { AlarmsAndGroupsScreen } from './components/AlarmsAndGroupsScreen';
 import { AuthScreen } from './components/AuthScreen';
 import { CafeGameScreen } from './components/CafeGameScreen';
 import { FocusShiftScreen } from './components/FocusShiftScreen';
 import { IosOnboardingGuide } from './components/IosOnboardingGuide';
+import { MindClockLogo } from './components/MindClockLogo';
 import { ProfileScreen } from './components/ProfileScreen';
 import { WakeChallengeScreen } from './components/WakeChallengeScreen';
 import { WebAlarmRingerModal } from './components/WebAlarmRingerModal';
@@ -22,7 +24,10 @@ import {
   saveStoredSession,
   setOnboardingHidden,
 } from './lib/offlineStore';
+import { soundEngine } from './lib/soundEngine';
 import { AlarmItem, AppNotificationItem, HubData } from './types';
+
+const THEME_STORAGE_KEY = 'mc_theme_mode_v1';
 
 export const App: React.FC = () => {
   const launchParams = parseUrlLaunchParams(
@@ -31,8 +36,30 @@ export const App: React.FC = () => {
   const [session, setSession] = useState<StoredAuthSession | null>(() => loadStoredSession());
   const [bootstrapping, setBootstrapping] = useState<boolean>(Boolean(launchParams.handoffToken));
   const [activeTab, setActiveTab] = useState<
-    'alarms' | 'focus' | 'challenge' | 'cafe' | 'profile'
+    'alarms' | 'practice' | 'focus' | 'challenge' | 'cafe' | 'profile'
   >(launchParams.isStartChallenge ? 'challenge' : 'alarms');
+  const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = themeMode;
+      const meta = document.getElementById('mc-theme-color-meta');
+      if (meta) {
+        meta.setAttribute('content', themeMode === 'dark' ? '#101A30' : '#F7F7F2');
+      }
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, themeMode);
+    } catch {
+      // ignore
+    }
+  }, [themeMode]);
   const [activeAlarmId, setActiveAlarmId] = useState<string>(launchParams.alarmId);
   const [ringingAlarm, setRingingAlarm] = useState<AlarmItem | null>(null);
   const [fromRingingAlarm, setFromRingingAlarm] = useState<boolean>(launchParams.isStartChallenge);
@@ -249,13 +276,7 @@ export const App: React.FC = () => {
     <div className="app-shell">
       <header className="top-bar">
         <div className="brand-group">
-          <img
-            src="/icons/icon-192.svg"
-            alt="MindClock"
-            width={38}
-            height={38}
-            style={{ borderRadius: 10, flexShrink: 0 }}
-          />
+          <MindClockLogo size={40} animated />
           <div style={{ minWidth: 0 }}>
             <h1 className="brand-title">{session.user.alias}</h1>
             <p className="brand-sub">
@@ -268,41 +289,66 @@ export const App: React.FC = () => {
           <button
             type="button"
             className={`btn btn-compact ${activeTab === 'alarms' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('alarms')}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setActiveTab('alarms');
+            }}
           >
-            Hẹn giờ &amp; Nhóm
+            Hôm nay
+          </button>
+          <button
+            type="button"
+            className={`btn btn-compact ${activeTab === 'practice' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setActiveTab('practice');
+            }}
+          >
+            Luyện đề &amp; Trợ giảng
           </button>
           <button
             type="button"
             className={`btn btn-compact ${activeTab === 'focus' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('focus')}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setActiveTab('focus');
+            }}
           >
             Ca học
           </button>
           <button
             type="button"
-            className={`btn btn-compact ${activeTab === 'challenge' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('challenge')}
-          >
-            Giải bài
-          </button>
-          <button
-            type="button"
             className={`btn btn-compact ${activeTab === 'cafe' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('cafe')}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setActiveTab('cafe');
+            }}
           >
             Quán Cafe
           </button>
           <button
             type="button"
             className={`btn btn-compact ${activeTab === 'profile' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('profile')}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setActiveTab('profile');
+            }}
           >
             Hồ sơ
           </button>
         </nav>
 
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            onClick={() => {
+              soundEngine.playUiTap();
+              setThemeMode((cur) => (cur === 'dark' ? 'light' : 'dark'));
+            }}
+          >
+            {themeMode === 'dark' ? 'Sáng ấm' : 'Chế độ tối'}
+          </button>
           {!iosEnv.isIos && (
             <a
               href="/download/mindclock-android.apk"
@@ -460,6 +506,8 @@ export const App: React.FC = () => {
           todayFocusMinutes={focusMins}
           onRefreshHub={loadHubData}
         />
+      ) : activeTab === 'practice' ? (
+        <AiPracticeAndTutorScreen user={session.user} onRefreshHub={loadHubData} />
       ) : activeTab === 'focus' ? (
         <FocusShiftScreen
           topicCatalog={hub?.topicCatalog}
@@ -473,6 +521,8 @@ export const App: React.FC = () => {
           user={session.user}
           hub={hub}
           env={iosEnv}
+          themeMode={themeMode}
+          onToggleTheme={(next) => setThemeMode(next)}
           onUserUpdated={(nextUser) => {
             const nextSession: StoredAuthSession = {
               ...session,
@@ -541,6 +591,13 @@ export const App: React.FC = () => {
               onOpenFocusShift={() => {
                 setActiveTab('focus');
               }}
+              onOpenPractice={() => {
+                setActiveTab('practice');
+              }}
+              onOpenCafe={() => {
+                setActiveTab('cafe');
+              }}
+              fallbackShields={session.user.streakShields}
             />
           )}
         </>
@@ -551,28 +608,50 @@ export const App: React.FC = () => {
           <button
             type="button"
             className={`btn btn-compact ${activeTab === 'alarms' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('alarms')}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setActiveTab('alarms');
+            }}
           >
-            Hẹn giờ
+            Hôm nay
+          </button>
+          <button
+            type="button"
+            className={`btn btn-compact ${activeTab === 'practice' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setActiveTab('practice');
+            }}
+          >
+            Luyện đề
           </button>
           <button
             type="button"
             className={`btn btn-compact ${activeTab === 'focus' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('focus')}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setActiveTab('focus');
+            }}
           >
             Ca học
           </button>
           <button
             type="button"
             className={`btn btn-compact ${activeTab === 'cafe' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('cafe')}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setActiveTab('cafe');
+            }}
           >
             Quán Cafe
           </button>
           <button
             type="button"
             className={`btn btn-compact ${activeTab === 'profile' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('profile')}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setActiveTab('profile');
+            }}
           >
             Hồ sơ
           </button>

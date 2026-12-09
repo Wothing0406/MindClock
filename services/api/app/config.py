@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     gemini_tts_timeout_seconds: float = 45.0
 
     firebase_project_id: str = ''
+    firebase_web_api_key: SecretStr = Field(default=SecretStr(''))
     firestore_database_id: str = 'mindclock-bank'
     firestore_sync_enabled: bool = False
     local_dev_bearer_uid_fallback: bool = True

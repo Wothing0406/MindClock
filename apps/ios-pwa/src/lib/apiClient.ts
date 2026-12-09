@@ -1,13 +1,20 @@
 import {
   ActiveFocusShift,
   AlarmItem,
+  CafeNpcPublicItem,
   ChallengeQuestion,
+  ExamReviewItem,
+  GeneratedExamQuestion,
   GroupMistakeBountyItem,
   HubData,
   IosSyncStatus,
+  LeaderboardEntryItem,
   PendingOfflineCompletion,
+  ProfileShowcaseSnapshot,
   ScheduleConflictInfo,
+  SharedWalletSnapshot,
   StudentUser,
+  TimetableSlotItem,
 } from '../types';
 import {
   StoredAuthSession,
@@ -73,21 +80,83 @@ async function requestJson<T>(
     }
   }
 
-  let body: ApiEnvelope<T> | null = null;
+  let rawText = '';
   try {
-    body = (await res.json()) as ApiEnvelope<T>;
+    rawText = await res.text();
   } catch {
-    body = null;
+    rawText = '';
   }
 
-  if (!res.ok || !body?.success) {
-    const msg =
-      body?.error?.message || 'Chưa thực hiện được thao tác này. Bạn thử lại sau ít giây nhé.';
-    const code = body?.error?.code || 'HTTP_ERROR';
-    throw new UserFacingError(msg, code, res.status);
+  let parsedJson: Record<string, unknown> | null = null;
+  if (rawText.trim()) {
+    try {
+      parsedJson = JSON.parse(rawText) as Record<string, unknown>;
+    } catch {
+      parsedJson = null;
+    }
   }
 
-  return body.data;
+  if (!parsedJson && res.status === 403 && /__cf_chl|Just a moment/i.test(rawText)) {
+    throw new UserFacingError(
+      'Phiên bảo mật trình duyệt cần làm mới nhanh. Bạn bấm tải lại trang 1 lần rồi thử lại nhé.',
+      'CF_BROWSER_CHECK',
+      403
+    );
+  }
+
+  const extractErrorMessage = (obj: Record<string, unknown> | null): { code: string; message: string } => {
+    if (!obj) {
+      return {
+        code: `HTTP_${res.status}`,
+        message:
+          res.status >= 500
+            ? 'Máy chủ đang bận xử lý trong giây lát. Bạn thử lại ngay nhé.'
+            : 'Chưa kết nối được thao tác này. Bạn tải lại trang rồi thử lại nhé.',
+      };
+    }
+    const topErr = obj.error as { code?: string; message?: string } | undefined;
+    if (topErr && typeof topErr === 'object' && topErr.message) {
+      return { code: topErr.code || 'APP_ERROR', message: String(topErr.message) };
+    }
+    const detail = obj.detail as
+      | string
+      | { code?: string; message?: string; error?: { code?: string; message?: string } }
+      | undefined;
+    if (typeof detail === 'string' && detail.trim()) {
+      return { code: 'DETAIL_ERROR', message: detail.trim() };
+    }
+    if (detail && typeof detail === 'object') {
+      if (detail.error?.message) {
+        return { code: detail.error.code || 'API_ERROR', message: String(detail.error.message) };
+      }
+      if (detail.message) {
+        return { code: detail.code || 'API_ERROR', message: String(detail.message) };
+      }
+    }
+    if (typeof obj.messageVi === 'string' && obj.messageVi.trim()) {
+      return { code: 'APP_NOTICE', message: obj.messageVi.trim() };
+    }
+    return {
+      code: `HTTP_${res.status}`,
+      message: 'Dữ liệu gửi đi chưa hoàn tất. Bạn kiểm tra lại thông tin rồi thử lại nhé.',
+    };
+  };
+
+  if (!res.ok) {
+    const errInfo = extractErrorMessage(parsedJson);
+    throw new UserFacingError(errInfo.message, errInfo.code, res.status);
+  }
+
+  if (parsedJson && 'success' in parsedJson && typeof parsedJson.success === 'boolean') {
+    const env = parsedJson as unknown as ApiEnvelope<T>;
+    if (!env.success) {
+      const errInfo = extractErrorMessage(parsedJson);
+      throw new UserFacingError(errInfo.message, errInfo.code, res.status);
+    }
+    return env.data;
+  }
+
+  return (parsedJson ?? ({} as Record<string, unknown>)) as unknown as T;
 }
 
 async function tryRefreshSession(refreshToken: string): Promise<boolean> {
@@ -556,6 +625,295 @@ export const iosApi = {
       }
     }
     return flushed;
+  },
+
+  async fetchSharedWallet(): Promise<SharedWalletSnapshot> {
+    const raw = await requestJson<Record<string, unknown>>('/v1/wallet');
+    return {
+      coins: Number(raw.coins ?? 0),
+      stars: Number(raw.stars ?? 0),
+      breakTickets: Number(raw.breakTickets ?? 0),
+      maxBreakTickets: Number(raw.maxBreakTickets ?? 1),
+      streakShields: Number(raw.streakShields ?? 0),
+    };
+  },
+
+  async buyWalletItem(
+    itemType: 'streak_shield' | 'break_ticket',
+    idempotencyKey: string
+  ): Promise<SharedWalletSnapshot> {
+    const raw = await requestJson<{ wallet?: Record<string, unknown> }>('/v1/wallet/buy-item', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify({
+        itemType,
+        payWith: 'coins',
+        idempotencyKey,
+      }),
+    });
+    const w = raw.wallet || (raw as unknown as Record<string, unknown>);
+    return {
+      coins: Number(w.coins ?? 0),
+      stars: Number(w.stars ?? 0),
+      breakTickets: Number(w.breakTickets ?? 0),
+      maxBreakTickets: Number(w.maxBreakTickets ?? 1),
+      streakShields: Number(w.streakShields ?? 0),
+    };
+  },
+
+  async earnWalletReward(params: {
+    sourceType: string;
+    sourceId: string;
+    durationMinutes?: number;
+    idempotencyKey: string;
+  }): Promise<{ earnedCoins: number; wallet: SharedWalletSnapshot }> {
+    const raw = await requestJson<{
+      earnedCoins?: number;
+      wallet?: Record<string, unknown>;
+    }>('/v1/wallet/earn', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': params.idempotencyKey },
+      body: JSON.stringify({
+        sourceType: params.sourceType,
+        sourceId: params.sourceId,
+        durationMinutes: params.durationMinutes ?? 10,
+        idempotencyKey: params.idempotencyKey,
+      }),
+    });
+    const w = raw.wallet || {};
+    return {
+      earnedCoins: Number(raw.earnedCoins ?? 0),
+      wallet: {
+        coins: Number(w.coins ?? 0),
+        stars: Number(w.stars ?? 0),
+        breakTickets: Number(w.breakTickets ?? 0),
+        maxBreakTickets: Number(w.maxBreakTickets ?? 1),
+        streakShields: Number(w.streakShields ?? 0),
+      },
+    };
+  },
+
+  async fetchTimetable(): Promise<TimetableSlotItem[]> {
+    const raw = await requestJson<{ slots?: TimetableSlotItem[] }>('/v1/timetable');
+    return Array.isArray(raw.slots) ? raw.slots : [];
+  },
+
+  async saveTimetable(slots: TimetableSlotItem[]): Promise<TimetableSlotItem[]> {
+    const raw = await requestJson<{ slots?: TimetableSlotItem[] }>('/v1/timetable', {
+      method: 'PUT',
+      body: JSON.stringify({ slots }),
+    });
+    return Array.isArray(raw.slots) ? raw.slots : slots;
+  },
+
+  async parseTimetableImage(params: {
+    imageBase64: string;
+    mimeType: string;
+  }): Promise<{ slots: TimetableSlotItem[]; noteVi?: string }> {
+    const raw = await requestJson<{ slots?: TimetableSlotItem[]; noteVi?: string }>(
+      '/v1/timetable/parse-image',
+      {
+        method: 'POST',
+        body: JSON.stringify(params),
+      }
+    );
+    return {
+      slots: Array.isArray(raw.slots) ? raw.slots : [],
+      noteVi: raw.noteVi,
+    };
+  },
+
+  async generateAiPracticeExam(params: {
+    subjectCode: string;
+    gradeLevel: string;
+    topicId?: string;
+    questionCount?: number;
+    timedExam?: boolean;
+  }): Promise<{ questions: GeneratedExamQuestion[] }> {
+    const raw = await requestJson<{ questions?: GeneratedExamQuestion[] }>(
+      '/v1/exams/generate-practice',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          subjectCode: params.subjectCode,
+          gradeLevel: params.gradeLevel,
+          topicId: params.topicId || '',
+          questionCount: params.questionCount ?? 3,
+          preferLiveGemini: true,
+          adaptiveMode: true,
+          timedExam: Boolean(params.timedExam),
+          includeSolutionForPractice: !params.timedExam,
+        }),
+      }
+    );
+    return {
+      questions: Array.isArray(raw.questions) ? raw.questions : [],
+    };
+  },
+
+  async gradeAiPracticeExam(params: {
+    submissions: Array<{
+      questionId: string;
+      chosenOptionIndex?: number;
+      trueFalseChoices?: boolean[];
+      shortAnswerText?: string;
+      handwrittenImageBase64?: string;
+      handwrittenMimeType?: string;
+      elapsedMs: number;
+      reasoningNote?: string;
+    }>;
+    blurCount: number;
+    totalElapsedMs: number;
+  }): Promise<{
+    totalQuestions: number;
+    correctCount: number;
+    wrongCount: number;
+    scaledTenPointScore: number;
+    reviews: ExamReviewItem[];
+  }> {
+    return requestJson('/v1/exams/grade-and-review', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async askAiStudyTutor(params: {
+    clientSessionId: string;
+    subjectCode: string;
+    gradeLevel: string;
+    taskTitle: string;
+    questionText: string;
+    recentTurns: Array<{ role: 'student' | 'assistant'; text: string }>;
+  }): Promise<{
+    messageVi: string;
+    nextQuestionVi: string;
+  }> {
+    const raw = await requestJson<{
+      message_vi?: string;
+      messageVi?: string;
+      next_question_vi?: string;
+      nextQuestionVi?: string;
+    }>('/v1/study/help', {
+      method: 'POST',
+      body: JSON.stringify({
+        clientSessionId: params.clientSessionId,
+        subject: params.subjectCode,
+        grade: params.gradeLevel,
+        task: params.taskTitle,
+        questionText: params.questionText,
+        recentTurns: params.recentTurns,
+      }),
+    });
+    return {
+      messageVi: raw.messageVi || raw.message_vi || 'Bạn viết lại bước đang làm để mình gỡ cùng nhé.',
+      nextQuestionVi: raw.nextQuestionVi || raw.next_question_vi || '',
+    };
+  },
+
+  async createStudySpeechSession(params: {
+    clientSessionId: string;
+    subjectCode: string;
+    taskTitle: string;
+  }): Promise<string> {
+    const raw = await requestJson<{ sessionId?: string; id?: string }>('/v1/study/sessions', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': params.clientSessionId },
+      body: JSON.stringify({
+        clientSessionId: params.clientSessionId,
+        taskTitle: params.taskTitle,
+        subjectCode: params.subjectCode,
+        targetMinutes: 25,
+        focusLevel: 'normal',
+        roomMode: 'solo',
+        cadence: 'pomodoro_25_5',
+        startedAt: new Date().toISOString(),
+      }),
+    });
+    return raw.sessionId || raw.id || params.clientSessionId;
+  },
+
+  async synthesizeStudySpeech(params: {
+    sessionId: string;
+    text: string;
+    nonceUuid: string;
+  }): Promise<{ audioBase64: string; mimeType: string }> {
+    return requestJson(`/v1/study/sessions/${encodeURIComponent(params.sessionId)}/speech`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': params.nonceUuid },
+      body: JSON.stringify({
+        text: params.text,
+        consentGranted: true,
+      }),
+    });
+  },
+
+  async fetchCafeNpcs(): Promise<CafeNpcPublicItem[]> {
+    const raw = await requestJson<{ npcs?: Array<Record<string, unknown>> }>('/v1/cafe/npcs');
+    if (!Array.isArray(raw.npcs)) return [];
+    return raw.npcs.map((n) => ({
+      npcId: String(n.npcId || n.id || ''),
+      name: String(n.name || n.displayNameVi || ''),
+      roleVi: String(n.roleVi || n.titleVi || 'Cố vấn học tập'),
+      subjectCode: n.subjectCode ? String(n.subjectCode) : null,
+      greetingVi: n.greetingVi ? String(n.greetingVi) : undefined,
+    }));
+  },
+
+  async askCafeNpc(params: {
+    npcId: string;
+    subjectCode?: string;
+    gradeLevel?: string;
+    questionText: string;
+    includeAudio?: boolean;
+  }): Promise<{
+    npcId: string;
+    npcName: string;
+    replyTextVi: string;
+    vietsubLines: string[];
+    followUpHintVi: string;
+    audioWavBase64?: string | null;
+  }> {
+    const raw = await requestJson<Record<string, unknown>>('/v1/cafe/npc/ask', {
+      method: 'POST',
+      body: JSON.stringify({
+        npcId: params.npcId,
+        subjectCode: params.subjectCode || 'TOAN',
+        gradeLevel: params.gradeLevel || 'Lớp 12',
+        questionText: params.questionText,
+        includeAudio: Boolean(params.includeAudio),
+        recentTurns: [],
+      }),
+    });
+    return {
+      npcId: String(raw.npcId || params.npcId),
+      npcName: String(raw.npcName || 'Cố vấn'),
+      replyTextVi: String(raw.replyTextVi || ''),
+      vietsubLines: Array.isArray(raw.vietsubLines)
+        ? raw.vietsubLines.map((x) => String(x))
+        : [],
+      followUpHintVi: String(raw.followUpHintVi || ''),
+      audioWavBase64: (raw.audioWavBase64 as string | null | undefined) ?? null,
+    };
+  },
+
+  async fetchProfileShowcase(): Promise<ProfileShowcaseSnapshot> {
+    return requestJson<ProfileShowcaseSnapshot>('/v1/profile/showcase');
+  },
+
+  async fetchWeeklyLeaderboard(subjectCode: string): Promise<LeaderboardEntryItem[]> {
+    const raw = await requestJson<{ entries?: Array<Record<string, unknown>> }>(
+      `/v1/leaderboard/weekly?subject=${encodeURIComponent(subjectCode)}&limit=10`
+    );
+    if (!Array.isArray(raw.entries)) return [];
+    return raw.entries.map((item, idx) => ({
+      rank: Number(item.rank ?? idx + 1),
+      userId: String(item.userId ?? idx),
+      alias: String(item.alias ?? 'Bạn học'),
+      gradeBand: String(item.gradeBand ?? item.gradeLevel ?? 'THPT'),
+      weeklyXp: Number(item.weeklyXp ?? item.xp ?? 0),
+      accuracyPercent: Number(item.accuracyPercent ?? 0),
+      isSelf: Boolean(item.isSelf),
+    }));
   },
 };
 

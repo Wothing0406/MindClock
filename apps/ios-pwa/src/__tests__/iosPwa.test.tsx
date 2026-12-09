@@ -1,12 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { AiPracticeAndTutorScreen } from '../components/AiPracticeAndTutorScreen';
 import { AlarmsAndGroupsScreen } from '../components/AlarmsAndGroupsScreen';
 import { AuthScreen } from '../components/AuthScreen';
 import { FocusShiftScreen } from '../components/FocusShiftScreen';
 import { IosOnboardingGuide } from '../components/IosOnboardingGuide';
 import { MathText } from '../components/MathText';
+import { MindClockLogo } from '../components/MindClockLogo';
 import { ProfileScreen } from '../components/ProfileScreen';
 import { QuestionDiagramCard } from '../components/QuestionDiagramCard';
+import { TodayLiveHeroCard, WeeklyTimetableCard } from '../components/TodayHeroAndTimetableCard';
 import { WebAlarmRingerModal } from '../components/WebAlarmRingerModal';
 import {
   buildIosShortcutUrl,
@@ -20,6 +23,7 @@ import {
   loadPendingOutbox,
   removePendingCompletion,
 } from '../lib/offlineStore';
+import { dbToLinearGain, sliderToPerceptualLinearGain } from '../lib/soundEngine';
 import { ChallengeQuestion, HubData } from '../types';
 
 const BANNED_TECH_WORDS = [
@@ -399,6 +403,60 @@ describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/B
     const combined = `${cGuide.textContent} ${cProfile.textContent} ${cAuth.textContent}`;
     for (const banned of BANNED_TECH_WORDS) {
       expect(combined.includes(banned)).toBe(false);
+    }
+  });
+
+  it('T165 unifies 1:1 MindClockBrandMark logo, audio-design decibel bus curve, AI 3-part Practice & Tutor, and Today Hero + Timetable with zero banned jargon', () => {
+    expect(sliderToPerceptualLinearGain(0)).toBe(0);
+    expect(sliderToPerceptualLinearGain(0.5)).toBeCloseTo(0.25, 4);
+    expect(sliderToPerceptualLinearGain(1)).toBe(1);
+    expect(dbToLinearGain(-12)).toBeCloseTo(0.2512, 3);
+
+    const { container: cLogo } = render(<MindClockLogo size={48} animated />);
+    const svg = cLogo.querySelector('svg');
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 512 512');
+    expect(cLogo.innerHTML).toContain('#101A30');
+    expect(cLogo.innerHTML).toContain('#F4B95F');
+    expect(cLogo.innerHTML).toContain('M329 412');
+
+    const sampleUser = {
+      userId: 'u_t165',
+      uid: 'loc_t165',
+      email: 'hocsinh12@gmail.com',
+      alias: 'Khánh 12A1',
+      gradeBand: 'Lớp 12',
+      coins: 80,
+      streakShields: 2,
+      selectedSubjects: ['TOAN', 'VAT_LY'],
+      emailVerified: true,
+    };
+
+    const { container: cHero } = render(
+      <TodayLiveHeroCard
+        alarms={SAMPLE_HUB.alarms}
+        fallbackCoins={80}
+        fallbackShields={2}
+        todayFocusMinutes={30}
+        onOpenPractice={() => undefined}
+        onOpenCafe={() => undefined}
+        onRefreshHub={async () => undefined}
+      />
+    );
+    const { container: cTimetable } = render(
+      <WeeklyTimetableCard onRefreshHub={async () => undefined} />
+    );
+    const { container: cAi } = render(
+      <AiPracticeAndTutorScreen user={sampleUser} onRefreshHub={async () => undefined} />
+    );
+
+    expect(screen.getByText('Luyện đề 3 phần')).toBeInTheDocument();
+    expect(screen.getByText('Trợ giảng từng bước')).toBeInTheDocument();
+    expect(screen.getByText('Cố vấn Quán Cafe')).toBeInTheDocument();
+    expect(screen.getByText('Lịch tuần & Thời khóa biểu')).toBeInTheDocument();
+
+    const allUiCopy = `${cHero.textContent} ${cTimetable.textContent} ${cAi.textContent}`;
+    for (const banned of BANNED_TECH_WORDS) {
+      expect(allUiCopy.includes(banned)).toBe(false);
     }
   });
 });

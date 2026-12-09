@@ -73,6 +73,41 @@ def _sha256_hex(raw: str) -> str:
     return hashlib.sha256(raw.encode('utf-8')).hexdigest()
 
 
+def _try_firebase_password_signin(
+    *, email: str, password: str, settings: Settings
+) -> dict[str, str] | None:
+    api_key = settings.firebase_web_api_key.get_secret_value().strip()
+    if not api_key:
+        return None
+    endpoint = (
+        'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='
+        + urllib.request.quote(api_key, safe='')
+    )
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(
+            {'email': email, 'password': password, 'returnSecureToken': True}
+        ).encode('utf-8'),
+        headers={'Content-Type': 'application/json'},
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            if resp.status != 200:
+                return None
+            parsed = json.loads(resp.read().decode('utf-8'))
+            uid = str(parsed.get('localId') or '').strip()
+            if not uid:
+                return None
+            return {
+                'uid': uid,
+                'email': normalize_email(str(parsed.get('email') or email)),
+                'displayName': str(parsed.get('displayName') or '').strip(),
+            }
+    except (urllib.error.URLError, ValueError, TimeoutError):
+        return None
+
+
 def _send_otp_mail(*, recipient_email: str, code: str, purpose: str, settings: Settings) -> bool:
     is_reset = purpose == 'reset_password'
     subject = (
@@ -247,11 +282,37 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
         email = normalize_email(payload.email)
         account = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.email == email))
         if account is None or not verify_password(payload.password, account.password_hash):
-            raise _auth_error(
-                status.HTTP_401_UNAUTHORIZED,
-                'INVALID_LOGIN_CREDENTIALS',
-                'Email hoặc mật khẩu chưa đúng.',
+            fb_info = _try_firebase_password_signin(
+                email=email, password=payload.password, settings=settings
             )
+            if fb_info is not None:
+                user = db.scalar(select(User).where(User.auth_subject == fb_info['uid']))
+                if user is None:
+                    alias = fb_info['displayName'][:32] or email.split('@', 1)[0][:32]
+                    user = User(
+                        auth_subject=fb_info['uid'],
+                        alias=alias,
+                        grade_band='Lớp 12',
+                        selected_subjects_json=['TOAN', 'VAT_LY', 'HOA_HOC'],
+                    )
+                    db.add(user)
+                    db.flush()
+                if account is None:
+                    account = LocalAuthAccount(
+                        user_id=user.id,
+                        email=email,
+                        password_hash=hash_password(payload.password),
+                    )
+                    db.add(account)
+                else:
+                    account.password_hash = hash_password(payload.password)
+                db.commit()
+            else:
+                raise _auth_error(
+                    status.HTTP_401_UNAUTHORIZED,
+                    'INVALID_LOGIN_CREDENTIALS',
+                    'Email hoặc mật khẩu chưa đúng.',
+                )
         user = db.get(User, account.user_id)
         if user is None:
             raise _auth_error(

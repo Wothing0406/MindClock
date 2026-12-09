@@ -1,0 +1,7 @@
+# Đặc tả nhiệm vụ — T165
+
+## Tiêu chí nghiệm thu (Acceptance Criteria)
+
+- **AC1 (Triệt tiêu lỗi thao tác API & Đồng bộ tài khoản/Gemini Web ↔ App):** `apiClient.ts` xử lý chuẩn cả `/api/v1/*` và `/v1/*`, hiển thị đúng thông báo tiếng Việt rõ nguyên nhân (không rơi vào câu mù mờ `"Chưa thực hiện được thao tác này..."` khi gọi `/v1/*` hoặc khi gặp trang kiểm tra trình duyệt); `FirebaseAuthGateway` trên App Android ưu tiên đăng nhập/đăng ký & làm mới phiên qua `https://mindclock.online/v1/auth/*` dùng chung bảng `users` / `local_auth_accounts` với Web.
+- **AC2 (Đồng bộ 100% Logo `MindClockBrandMark`, `MindClockTheme` Sáng/Tối, Hiệu ứng & Âm thanh `audio-design`):** Logo SVG/Component trên Web khớp 1:1 tọa độ vector `MindClockBrandMark` của App; bảng màu Sáng ấm & Chế độ tối khớp `mindclock_theme.dart`; có hiệu ứng vào trang, phản hồi nhấn xúc giác (tôn trọng `prefers-reduced-motion`) và bộ trộn âm thanh theo bus decibel (`slider^2`, tự hạ âm nền `-12 dB` khi phát giọng đọc).
+- **AC3 (Đồng bộ tính năng AI & Không gian học tập trên Web & App):** Web có đủ Đồng hồ sống `HH:MM:SS`, Ví Xu / Bảo lưu chuỗi / Vé phá chuông (`/v1/wallet`), Lịch tuần 7 ngày & đọc ảnh TKB (`/v1/timetable`, `/v1/timetable/parse-image`), Luyện đề 3 phần có đếm giờ đốt giờ thật (`/v1/exams/generate`, `/v1/exams/grade`), Trợ giảng gợi mở từng bước + đọc giọng nói (`/v1/study/help`, `/v1/study/sessions/*/speech`), Hỏi nhanh 6 Cố vấn (`/v1/cafe/npc/ask`), sạch 100% thuật ngữ kỹ thuật cấm trên giao diện; build lại APK & deploy live lên VPS `100.127.204.9` (`https://mindclock.online`).

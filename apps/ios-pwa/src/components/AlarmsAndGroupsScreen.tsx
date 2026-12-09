@@ -17,6 +17,7 @@ import {
   isAnswerDraftComplete,
 } from './QuestionFields';
 import { MathText } from './MathText';
+import { TodayLiveHeroCard, WeeklyTimetableCard } from './TodayHeroAndTimetableCard';
 
 interface AlarmsAndGroupsScreenProps {
   hub: HubData;
@@ -25,6 +26,9 @@ interface AlarmsAndGroupsScreenProps {
   onStartWakeChallengeNow: (alarmId: string) => void;
   onTriggerAlarmRing?: (alarm: AlarmItem) => void;
   onOpenFocusShift?: () => void;
+  onOpenPractice?: () => void;
+  onOpenCafe?: () => void;
+  fallbackShields?: number;
 }
 
 const WEEKDAY_LABELS: Array<{ day: number; label: string }> = [
@@ -91,6 +95,9 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
   onStartWakeChallengeNow,
   onTriggerAlarmRing,
   onOpenFocusShift,
+  onOpenPractice,
+  onOpenCafe,
+  fallbackShields = 0,
 }) => {
   const [nowClock, setNowClock] = useState<Date>(() => new Date());
   const [newTime, setNewTime] = useState('05:45');
@@ -424,7 +431,19 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
   };
 
   return (
-    <div>
+    <div className="mc-enter">
+      {onOpenPractice && onOpenCafe && (
+        <TodayLiveHeroCard
+          alarms={hub.alarms}
+          fallbackCoins={hub.walletCoins ?? 0}
+          fallbackShields={fallbackShields}
+          todayFocusMinutes={hub.todayFocusMinutes ?? 0}
+          onOpenPractice={onOpenPractice}
+          onOpenCafe={onOpenCafe}
+          onRefreshHub={onRefreshHub}
+        />
+      )}
+
       {feedbackVi && (
         <div className="notice-banner notice-ok">
           <span>{feedbackVi}</span>
@@ -1030,6 +1049,8 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
           ))
         )}
       </section>
+
+          {onOpenPractice && <WeeklyTimetableCard onRefreshHub={onRefreshHub} />}
         </div>
 
         <div>

@@ -111,6 +111,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origins_list or ['*'],
+        allow_origin_regex=r'^https://([a-zA-Z0-9-]+\.)?(mindclock\.online|trycloudflare\.com|workers\.dev)$',
         allow_credentials=True,
         allow_methods=['*'],
         allow_headers=['*'],

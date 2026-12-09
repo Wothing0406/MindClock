@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
 import { loadOfflineDeck } from '../lib/offlineStore';
+import { AmbientPresetId, soundEngine } from '../lib/soundEngine';
 import {
   ActiveFocusShift,
   ChallengeQuestion,
@@ -93,6 +94,12 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
   const [checkoutElapsedSec, setCheckoutElapsedSec] = useState<number>(0);
 
   const [busy, setBusy] = useState(false);
+  const [ambientPreset, setAmbientPreset] = useState<AmbientPresetId>(
+    () => soundEngine.getSettings().ambientPreset
+  );
+  const [ambienceVol, setAmbienceVol] = useState<number>(
+    () => soundEngine.getSettings().ambienceSlider
+  );
   const [errorVi, setErrorVi] = useState<string | null>(null);
   const [summaryResult, setSummaryResult] = useState<{
     messageVi: string;
@@ -256,10 +263,56 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
 
   return (
     <div style={{ paddingBottom: 24 }}>
-      <section className="card card-green" aria-label="Ca học tập trung chống giờ ảo">
+      <section className="card card-green mc-enter" aria-label="Ca học tập trung chống giờ ảo">
         <div className="section-heading">
           <span>Ca học tập trung</span>
           <span className="pill pill-green">Hôm nay: {todayFocusMinutes} phút thật</span>
+        </div>
+
+        <div className="sub-box-soft" style={{ marginBottom: 14 }}>
+          <div className="row-between" style={{ flexWrap: 'wrap', marginBottom: 8 }}>
+            <strong style={{ fontSize: '0.88rem' }}>Âm nền góc học tập</strong>
+            <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+              Âm lượng {Math.round(ambienceVol * 100)}%
+            </span>
+          </div>
+          <div className="weekday-row" style={{ marginBottom: 8 }}>
+            {(
+              [
+                { id: 'off', label: 'Tắt âm nền' },
+                { id: 'rain_porch', label: 'Mưa hiên quán' },
+                { id: 'warm_cafe', label: 'Quán cafe ấm' },
+                { id: 'deep_wave', label: 'Sóng tập trung' },
+              ] as Array<{ id: AmbientPresetId; label: string }>
+            ).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`day-chip ${ambientPreset === p.id ? 'day-chip-active' : ''}`}
+                onClick={() => {
+                  soundEngine.playUiTap();
+                  setAmbientPreset(p.id);
+                  soundEngine.setAmbientPreset(p.id);
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.02}
+            value={ambienceVol}
+            aria-label="Âm lượng âm nền tập trung"
+            className="audio-slider"
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setAmbienceVol(v);
+              soundEngine.updateSliders({ ambienceSlider: v });
+            }}
+          />
         </div>
 
         {errorVi && (

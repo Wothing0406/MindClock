@@ -6,6 +6,7 @@ import '../../domain/models/auth_session.dart';
 import '../../domain/services/auth_session_gateway.dart';
 import '../../domain/services/real_email_validator.dart';
 import 'local_key_value_store.dart';
+import 'personal_api_client.dart';
 
 class FirebaseAuthGateway
     implements AuthSessionGateway, GoogleAuthCapableGateway {
@@ -41,6 +42,9 @@ class FirebaseAuthGateway
   bool get isDebugFixture => false;
 
   bool get isConfigured => _apiKey.isNotEmpty;
+
+  Uri? get _effectiveBackendBaseUri =>
+      PersonalApiClient.runtimeOverrideBaseUri ?? backendBaseUri;
 
   @override
   Future<AuthSession> loadSavedSession() async {
@@ -160,14 +164,28 @@ class FirebaseAuthGateway
       );
     }
 
-    if (!isConfigured) {
-      if (backendBaseUri != null) {
-        return _authenticateWithBackend(
+    final Uri? backendUri = _effectiveBackendBaseUri;
+    if (backendUri != null) {
+      try {
+        return await _authenticateWithBackend(
+          base: backendUri,
           isSignUp: isSignUp,
           email: normalizedEmail,
           password: password,
         );
+      } on AuthException catch (e) {
+        final String c = e.code.toUpperCase();
+        final bool canTryFirebase = isConfigured &&
+            (c == 'AUTH_TIMEOUT' ||
+                c == 'NETWORK_UNAVAILABLE' ||
+                c.startsWith('AUTH_INVALID_JSON_'));
+        if (!canTryFirebase) {
+          rethrow;
+        }
       }
+    }
+
+    if (!isConfigured) {
       throw const AuthException(
         code: 'FIREBASE_NOT_CONFIGURED',
         messageVi:
@@ -208,8 +226,10 @@ class FirebaseAuthGateway
       await _persistSession(next);
       return next;
     } on AuthException catch (e) {
-      if (_shouldFallbackToBackend(e, isSignUp: isSignUp)) {
+      final Uri? backendUri = _effectiveBackendBaseUri;
+      if (backendUri != null && _shouldFallbackToBackend(e, isSignUp: isSignUp)) {
         return _authenticateWithBackend(
+          base: backendUri,
           isSignUp: isSignUp,
           email: normalizedEmail,
           password: password,
@@ -220,11 +240,11 @@ class FirebaseAuthGateway
   }
 
   Future<AuthSession> _authenticateWithBackend({
+    required Uri base,
     required bool isSignUp,
     required String email,
     required String password,
   }) async {
-    final Uri base = backendBaseUri!;
     final String suffix = isSignUp ? 'v1/auth/register' : 'v1/auth/login';
     final Uri endpoint = _buildBackendEndpoint(base, suffix);
     final Map<String, dynamic> response = await _postJson(
@@ -270,6 +290,26 @@ class FirebaseAuthGateway
       );
     }
 
+    final Uri? backendUri = _effectiveBackendBaseUri;
+    if (backendUri != null) {
+      try {
+        return await _authenticateGoogleWithBackend(
+          base: backendUri,
+          cleanToken: cleanToken,
+          alias: alias,
+        );
+      } on AuthException catch (e) {
+        final String c = e.code.toUpperCase();
+        final bool canTryFirebase = isConfigured &&
+            (c == 'AUTH_TIMEOUT' ||
+                c == 'NETWORK_UNAVAILABLE' ||
+                c.startsWith('AUTH_INVALID_JSON_'));
+        if (!canTryFirebase) {
+          rethrow;
+        }
+      }
+    }
+
     if (isConfigured) {
       try {
         final Uri idpEndpoint =
@@ -302,19 +342,30 @@ class FirebaseAuthGateway
           return firebaseNext;
         }
       } on AuthException catch (e) {
-        if (!_shouldFallbackToBackend(e, isSignUp: false)) {
+        if (backendUri == null || !_shouldFallbackToBackend(e, isSignUp: false)) {
           rethrow;
         }
       }
     }
 
-    final Uri? base = backendBaseUri;
-    if (base == null) {
+    if (backendUri == null) {
       throw const AuthException(
         code: 'BACKEND_NOT_CONFIGURED',
         messageVi: 'Chưa cấu hình địa chỉ máy chủ MindClock để xác thực Google.',
       );
     }
+    return _authenticateGoogleWithBackend(
+      base: backendUri,
+      cleanToken: cleanToken,
+      alias: alias,
+    );
+  }
+
+  Future<AuthSession> _authenticateGoogleWithBackend({
+    required Uri base,
+    required String cleanToken,
+    String? alias,
+  }) async {
     final Uri endpoint = _buildBackendEndpoint(base, 'v1/auth/google');
     final Map<String, dynamic> response = await _postJson(
       endpoint,
@@ -347,7 +398,7 @@ class FirebaseAuthGateway
   }
 
   Future<String?> fetchGoogleWebClientId() async {
-    final Uri? base = backendBaseUri;
+    final Uri? base = _effectiveBackendBaseUri;
     if (base == null) return null;
     final Uri endpoint = _buildBackendEndpoint(base, 'v1/auth/providers');
     final HttpClient client = _httpClientFactory();
@@ -395,13 +446,16 @@ class FirebaseAuthGateway
       );
     }
 
-    if (backendBaseUri != null &&
-        ((current.uid?.startsWith('loc_') ?? false) ||
+    final Uri? backendUri = _effectiveBackendBaseUri;
+    final bool isJwtRefresh = refresh.split('.').length == 3;
+    if (backendUri != null &&
+        (isJwtRefresh ||
+            (current.uid?.startsWith('loc_') ?? false) ||
             (current.uid?.startsWith('goog_') ?? false) ||
             !isConfigured)) {
       try {
         final Uri endpoint =
-            _buildBackendEndpoint(backendBaseUri!, 'v1/auth/refresh');
+            _buildBackendEndpoint(backendUri, 'v1/auth/refresh');
         final Map<String, dynamic> response = await _postJson(
           endpoint,
           <String, dynamic>{'refreshToken': refresh},
@@ -526,10 +580,15 @@ class FirebaseAuthGateway
             jsonMap = decoded;
           }
         } on FormatException {
+          final bool isCfCheck = res.statusCode == 403 &&
+              (raw.contains('__cf_chl') || raw.contains('Just a moment'));
           throw AuthException(
-            code: 'AUTH_INVALID_JSON_${res.statusCode}',
-            messageVi:
-                'Mạng hơi chập chờn hoặc phản hồi chưa hợp lệ, thử lại nhé!',
+            code: isCfCheck
+                ? 'CF_BROWSER_CHECK'
+                : 'AUTH_INVALID_JSON_${res.statusCode}',
+            messageVi: isCfCheck
+                ? 'Tên miền đang bật kiểm tra trình duyệt (Bot Fight Mode) trên Cloudflare cho đường dẫn /v1/*. Bạn tắt Bot Fight Mode trên Cloudflare Dashboard để ứng dụng kết nối trực tiếp nhé.'
+                : 'Mạng hơi chập chờn hoặc phản hồi chưa hợp lệ, thử lại nhé!',
           );
         }
       }
@@ -537,7 +596,11 @@ class FirebaseAuthGateway
       if (res.statusCode >= 200 && res.statusCode < 300) {
         return jsonMap;
       }
-      final Object? rawErr = jsonMap['error'];
+      final Object? detailObj = jsonMap['detail'];
+      final Object? rawErr = jsonMap['error'] ??
+          (detailObj is Map<String, dynamic>
+              ? (detailObj['error'] ?? detailObj)
+              : null);
       final Map<String, dynamic>? err =
           rawErr is Map<String, dynamic> ? rawErr : null;
       final Object? rawCode = err?['code'];
