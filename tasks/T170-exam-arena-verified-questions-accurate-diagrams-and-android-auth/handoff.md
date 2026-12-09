@@ -1,6 +1,7 @@
 # Handoff — T170
 
 - **Trạng thái:** `done`
+- **Nhánh & Commit trên GitHub:** `main` @ `46ce8c1`
 - **Ngày hoàn thành:** 2026-12-09
 - **Môi trường kiểm thử & triển khai:**
   - Local: Windows PowerShell 5.1 (`pytest`, `vitest`, `vite build`, `flutter analyze --no-pub`, `flutter test`, `flutter build apk --release`).
