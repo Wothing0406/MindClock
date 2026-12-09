@@ -14,5 +14,5 @@
   - Live VPS & Cloudflare Edge HTTPS: 6/6 container healthy, `sw.js` (`mindclock-ios-shell-v8`), `icon-192.svg` (`MindClockBrandMark`), `/api/v1/health`, `/v1/health` (PostgreSQL + Gemini `gemini-3-flash-preview` / `gemini-3.5-flash-lite`), `/download/mindclock-android.apk` đều trả `200 OK`.
 - **Rủi ro & Lưu ý vận hành:**
   - Trên Cloudflare Dashboard của tên miền `mindclock.online` (`Security -> Bots`), chủ sở hữu domain nên tắt **Bot Fight Mode** (hoặc tạo WAF Skip Rule cho đường dẫn `/api/*` và `/v1/*`) để Cloudflare không bật trang kiểm tra trình duyệt (`403 Just a moment`) với các request `POST` từ trình duyệt nhúng như Zalo iOS hoặc mạng di động lạ.
-- **Git / Remote:** Đang ghi SHA sau khi commit lên `origin/main`.
+- **Git / Remote:** Đã commit và push lên nhánh `origin/main` tại commit `62220a2` (`62220a2d52d2fbce132190cfb0a6957d7dba79e5`).
 - **Điểm tiếp tục chính xác:** Toàn bộ Web `https://mindclock.online` và bản cài `mindclock-android.apk` đã đồng bộ 100% giao diện, thương hiệu, âm thanh và tính năng Gemini AI trên cùng cơ sở dữ liệu PostgreSQL của VPS `100.127.204.9`; bước tiếp theo (nếu cần) là gắn mật khẩu ứng dụng Gmail SMTP (`SMTP_USER`, `SMTP_PASSWORD`) vào `/home/quang/MindClock/deploy/selfhost/.env` để gửi mã OTP 6 số trực tiếp về hộp thư bên ngoài.
