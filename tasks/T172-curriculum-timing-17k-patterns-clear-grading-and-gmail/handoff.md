@@ -22,5 +22,5 @@
   - Production VPS (`100.127.204.9` / `https://mindclock.online`): cả 6 container `Up (healthy)`, loopback `200` toàn bộ, smoke test trực tiếp `POST /v1/exams/generate-practice` với `pacingScope="hk1"` trả đủ 12 câu trải đều `['khao_sat_ham_so', 'mau_so_lieu_ghep_nhom', 'vecto_khong_gian_oxyz']` (0 chương HK2) và `stepByStepVi` tách 3 dòng sạch.
 - **Rủi ro & Lưu ý vận hành:**
   - Trên VPS hiện tại `SMTP_USER` / `SMTP_PASSWORD` đang để trống cho tới khi chủ tài khoản tạo Mật khẩu ứng dụng Gmail 16 ký tự và chạy `python scripts/configure_vps_gmail.py`; trong thời gian chưa gắn Gmail, xác minh hộp thư vẫn cấp mã 6 số tạm (`instantVerifyCode`) để không chặn học sinh dùng thử, còn đặt lại mật khẩu sẽ báo rõ cần gắn hộp thư gửi mã.
-- **Nhánh & Commit GitHub:** Nhánh `main` (đồng bộ `origin/main` ngay trong commit `T172`).
+- **Nhánh & Commit GitHub:** Nhánh `main` · SHA `6cd00fa` (`origin/main`).
 - **Điểm tiếp tục chính xác:** Người dùng tạo Mật khẩu ứng dụng 16 ký tự tại `https://myaccount.google.com/apppasswords` và chạy 1 lệnh `python scripts/configure_vps_gmail.py --gmail <dia_chi_gmail> --app-password "<16_ky_tu>" --vps-password "123"` để bật gửi mail thật tự động trên `mindclock.online`.
