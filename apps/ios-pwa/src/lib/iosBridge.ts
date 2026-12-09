@@ -1,7 +1,17 @@
+export type DeviceKind = 'iphone' | 'ipad' | 'android' | 'desktop';
+export type BrowserKind = 'ios_safari' | 'ios_other' | 'in_app_webview' | 'standard';
+
 export interface IosEnvironmentSnapshot {
+  deviceKind?: DeviceKind;
+  browserKind?: BrowserKind;
+  deviceLabelVi?: string;
   isIos: boolean;
+  isIphone?: boolean;
+  isIpad?: boolean;
   isAndroid?: boolean;
   isDesktop?: boolean;
+  isIosSafari?: boolean;
+  isInAppBrowser?: boolean;
   isHomeScreen: boolean;
 }
 
@@ -15,24 +25,81 @@ export type WebNotificationState =
   | 'denied';
 
 export function detectIosEnvironment(
-  ua: string = typeof navigator !== 'undefined' ? navigator.userAgent : '',
-  maxTouchPoints: number = typeof navigator !== 'undefined' ? navigator.maxTouchPoints || 0 : 0
+  ua?: string,
+  maxTouchPoints?: number,
+  standaloneOverride?: boolean
 ): IosEnvironmentSnapshot {
-  const iosMatch = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1);
-  const androidMatch = !iosMatch && /Android/i.test(ua);
-  const navStandalone =
-    typeof navigator !== 'undefined' &&
-    Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-  const mediaStandalone =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(display-mode: standalone)').matches;
+  const usingDefaultEnv = ua === undefined && maxTouchPoints === undefined;
+  const effectiveUa = ua ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '');
+  const effectiveTouch =
+    maxTouchPoints ?? (typeof navigator !== 'undefined' ? navigator.maxTouchPoints || 0 : 0);
+
+  const inAppMatch = /Zalo|FBAN|FBAV|Instagram|BytedanceWebview|TikTok|Line\/|MicroMessenger|; wv\)/i.test(
+    effectiveUa
+  );
+  const iphoneMatch = /iPhone|iPod/i.test(effectiveUa);
+  const ipadMatch =
+    /iPad/i.test(effectiveUa) ||
+    (/Macintosh/i.test(effectiveUa) && effectiveTouch >= 2 && !/Windows|Android/i.test(effectiveUa));
+  const iosMatch = iphoneMatch || ipadMatch;
+  const androidMatch =
+    !iosMatch &&
+    (/Android/i.test(effectiveUa) ||
+      (/Linux x86_64|Linux aarch64/i.test(effectiveUa) && effectiveTouch >= 3));
+  const isDesktop = !iosMatch && !androidMatch;
+
+  const iosOtherBrowser = iosMatch && /CriOS|FxiOS|EdgiOS|OPiOS/i.test(effectiveUa);
+  const isIosSafari = iosMatch && !inAppMatch && !iosOtherBrowser && /Safari/i.test(effectiveUa);
+
+  let isHomeScreen = false;
+  if (typeof standaloneOverride === 'boolean') {
+    isHomeScreen = standaloneOverride;
+  } else if (usingDefaultEnv) {
+    const navStandalone =
+      typeof navigator !== 'undefined' &&
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    const mediaStandalone =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches;
+    isHomeScreen = navStandalone || mediaStandalone;
+  }
+
+  const deviceKind: DeviceKind = iphoneMatch
+    ? 'iphone'
+    : ipadMatch
+      ? 'ipad'
+      : androidMatch
+        ? 'android'
+        : 'desktop';
+  const browserKind: BrowserKind = inAppMatch
+    ? 'in_app_webview'
+    : isIosSafari
+      ? 'ios_safari'
+      : iosMatch
+        ? 'ios_other'
+        : 'standard';
+  const deviceLabelVi =
+    deviceKind === 'iphone'
+      ? 'iPhone'
+      : deviceKind === 'ipad'
+        ? 'iPad'
+        : deviceKind === 'android'
+          ? 'Điện thoại Android'
+          : 'Máy tính';
 
   return {
+    deviceKind,
+    browserKind,
+    deviceLabelVi,
     isIos: iosMatch,
+    isIphone: iphoneMatch,
+    isIpad: ipadMatch,
     isAndroid: androidMatch,
-    isDesktop: !iosMatch && !androidMatch,
-    isHomeScreen: navStandalone || mediaStandalone,
+    isDesktop,
+    isIosSafari,
+    isInAppBrowser: inAppMatch,
+    isHomeScreen,
   };
 }
 
@@ -199,13 +266,13 @@ export async function showSystemNotification(
       if (reg && 'showNotification' in reg) {
         await reg.showNotification(titleVi, {
           body: bodyVi,
-          icon: '/icons/icon-192.svg',
+          icon: '/icons/icon-192.png',
           data: { url: targetUrl },
         });
         return true;
       }
     }
-    new Notification(titleVi, { body: bodyVi, icon: '/icons/icon-192.svg' });
+    new Notification(titleVi, { body: bodyVi, icon: '/icons/icon-192.png' });
     return true;
   } catch {
     return false;

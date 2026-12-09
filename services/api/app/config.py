@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     smtp_user: str = ''
     smtp_password: SecretStr = Field(default=SecretStr(''))
     smtp_from_email: str = ''
+    resend_from_email: str = ''
     resend_api_key: SecretStr = Field(default=SecretStr(''))
 
     @property

@@ -695,13 +695,18 @@ body {
 }
 
 .cafe-iframe-wrap {
+  position: relative;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  min-height: 340px;
+  aspect-ratio: 16 / 9;
+  min-height: 320px;
   border-radius: var(--radius-card);
   overflow: hidden;
   border: 1.5px solid var(--border-warm);
   background: #101a30;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .cafe-iframe {
@@ -709,22 +714,76 @@ body {
   height: 100%;
   border: 0;
   display: block;
+  touch-action: none;
 }
 
 .cafe-fullscreen-stage {
   position: fixed;
   inset: 0;
-  z-index: 70;
-  background: var(--bg-paper);
-  padding: 10px;
+  z-index: 80;
+  background: #101a30;
+  padding: 6px;
   display: flex;
   flex-direction: column;
 }
 
-.cafe-fullscreen-stage .cafe-iframe-wrap {
+.cafe-fullscreen-rotated-90 {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100dvw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+  z-index: 80;
+  background: #101a30;
+  padding: 6px max(12px, env(safe-area-inset-top, 8px));
+  display: flex;
+  flex-direction: column;
+}
+
+.cafe-fullscreen-stage .cafe-iframe-wrap,
+.cafe-fullscreen-rotated-90 .cafe-iframe-wrap {
   flex: 1;
   aspect-ratio: auto;
   min-height: 0;
+  border-radius: 12px;
+}
+
+.cafe-touch-joy-pad {
+  position: absolute;
+  left: 16px;
+  bottom: 18px;
+  width: 112px;
+  height: 112px;
+  border-radius: 999px;
+  background: rgba(16, 26, 48, 0.42);
+  border: 2px solid rgba(244, 185, 95, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  z-index: 6;
+}
+
+.cafe-touch-joy-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(244, 185, 95, 0.92);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: transform 16ms linear;
+}
+
+.cafe-touch-actions {
+  position: absolute;
+  right: 16px;
+  bottom: 22px;
+  display: flex;
+  gap: 8px;
+  z-index: 6;
 }
 
 .auth-shell {

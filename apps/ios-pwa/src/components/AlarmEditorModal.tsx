@@ -3,17 +3,72 @@ import { iosApi } from '../lib/apiClient';
 import {
   ALL_THPT_SUBJECTS,
   computeRecommendedBedtimes,
+  computeTimetableWakeSuggestion,
   getSubjectLabelVi,
 } from '../lib/catalog';
 import { detectIosEnvironment, triggerIosShortcutUrl } from '../lib/iosBridge';
 import { soundEngine } from '../lib/soundEngine';
-import { AlarmChallengeMode, AlarmItem } from '../types';
+import { AlarmChallengeMode, AlarmItem, TimetableSlotItem } from '../types';
+
+export type AlarmToneId = 'sunrise_bell' | 'warm_marimba' | 'clear_chime';
+
+const ALARM_TONE_KEY = 'mc_alarm_tone_v1';
+
+export function loadPreferredAlarmTone(): AlarmToneId {
+  try {
+    const raw = localStorage.getItem(ALARM_TONE_KEY);
+    if (raw === 'warm_marimba' || raw === 'clear_chime') return raw;
+  } catch {
+    // ignore
+  }
+  return 'sunrise_bell';
+}
+
+export function playAlarmToneSample(tone: AlarmToneId): void {
+  if (typeof window === 'undefined') return;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) {
+    soundEngine.playSuccessChime();
+    return;
+  }
+  try {
+    const ctx = new AudioCtx();
+    const notes =
+      tone === 'warm_marimba'
+        ? [523.25, 659.25, 783.99]
+        : tone === 'clear_chime'
+          ? [659.25, 880, 1046.5]
+          : [587.33, 739.99, 880];
+    const now = ctx.currentTime;
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = tone === 'warm_marimba' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.24, now + idx * 0.16 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.42);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.16);
+      osc.stop(now + idx * 0.16 + 0.45);
+    });
+    window.setTimeout(() => {
+      void ctx.close().catch(() => undefined);
+    }, 1100);
+  } catch {
+    soundEngine.playSuccessChime();
+  }
+}
 
 interface AlarmEditorModalProps {
   existingAlarm?: AlarmItem | null;
   defaultMode?: AlarmChallengeMode;
   defaultTime?: string;
   defaultLabel?: string;
+  timetableSlots?: TimetableSlotItem[];
   isGuestLocalMode?: boolean;
   onSaved: (saved: AlarmItem) => void;
   onDeleted?: (alarmId: string) => void;
@@ -44,6 +99,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
   defaultMode = 'short_review',
   defaultTime = '06:00',
   defaultLabel = 'Báo thức Sáng Chính',
+  timetableSlots = [],
   isGuestLocalMode = false,
   onSaved,
   onDeleted,
@@ -51,6 +107,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
   onClose,
 }) => {
   const env = detectIosEnvironment();
+  const deviceLabelVi = env.isIpad ? 'iPad' : 'iPhone';
   const initialBaseLabel = existingAlarm?.label
     ? existingAlarm.label.split(' · ')[0]
     : defaultLabel;
@@ -62,19 +119,30 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
   const [subjectCode, setSubjectCode] = useState(existingAlarm?.subjectCode || 'AUTO');
   const [label, setLabel] = useState(initialBaseLabel);
   const [weekdays, setWeekdays] = useState<number[]>(
-    existingAlarm?.weekdays?.length ? existingAlarm.weekdays : [1, 2, 3, 4, 5, 6, 7]
+    existingAlarm ? existingAlarm.weekdays : [1, 2, 3, 4, 5, 6, 7]
   );
+  const [toneId, setToneId] = useState<AlarmToneId>(() => loadPreferredAlarmTone());
   const [enabled, setEnabled] = useState(existingAlarm ? existingAlarm.enabled : true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [errorVi, setErrorVi] = useState<string | null>(null);
 
+  const isMorningWindow = useMemo(() => {
+    const [hRaw, mRaw] = (localTime || '06:00').split(':');
+    const mins = (Number(hRaw) || 0) * 60 + (Number(mRaw) || 0);
+    return mins >= 4 * 60 && mins <= 9 * 60 + 45;
+  }, [localTime]);
+
   const bedtimeAdvice = useMemo(() => computeRecommendedBedtimes(localTime), [localTime]);
+  const wakeSuggestion = useMemo(
+    () => computeTimetableWakeSuggestion(timetableSlots),
+    [timetableSlots]
+  );
 
   const toggleDay = (d: number) => {
     soundEngine.playUiTap();
     setWeekdays((prev) =>
-      prev.includes(d) ? (prev.length > 1 ? prev.filter((x) => x !== d) : prev) : [...prev, d].sort()
+      prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort()
     );
   };
 
@@ -254,13 +322,81 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
             ))}
           </div>
 
+          {wakeSuggestion && wakeSuggestion.suggestedTime !== localTime && (
+            <div
+              className="row-between"
+              style={{
+                marginTop: 8,
+                padding: '6px 10px',
+                borderRadius: 10,
+                background: 'var(--green-soft)',
+                fontSize: '0.81rem',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <span>
+                <strong>Gợi ý theo lịch học:</strong> {wakeSuggestion.suggestedTime} ({wakeSuggestion.reasonVi})
+              </span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => {
+                  soundEngine.playUiTap();
+                  setLocalTime(wakeSuggestion.suggestedTime);
+                  setSubjectCode(wakeSuggestion.firstSubjectCode || 'AUTO');
+                }}
+              >
+                Dùng giờ này
+              </button>
+            </div>
+          )}
+
           <div style={{ marginTop: 8, fontSize: '0.82rem', color: 'var(--ink-muted)', lineHeight: 1.45 }}>
-            <strong>Nhịp ngủ khỏe mạnh:</strong> {bedtimeAdvice.noteVi}
+            {isMorningWindow ? (
+              <>
+                <strong>Nhịp ngủ khỏe mạnh:</strong> {bedtimeAdvice.noteVi}
+              </>
+            ) : (
+              <>
+                <strong>Nhắc lịch học bài:</strong> Chuông sẽ reo đúng giờ hẹn học mà không ảnh hưởng giờ ngủ tối.
+              </>
+            )}
           </div>
         </div>
 
         <div style={{ marginBottom: 12 }}>
-          <span className="field-label">Lặp lại các thứ trong tuần</span>
+          <div className="row-between" style={{ marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
+            <span className="field-label" style={{ marginBottom: 0 }}>
+              {weekdays.length === 0 ? 'Chế độ: Reo một lần' : 'Lặp lại trong tuần'}
+            </span>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.76rem' }}
+                onClick={() => setWeekdays([1, 2, 3, 4, 5, 6, 7])}
+              >
+                Mỗi ngày
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.76rem' }}
+                onClick={() => setWeekdays([1, 2, 3, 4, 5])}
+              >
+                Thứ 2–6
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.76rem' }}
+                onClick={() => setWeekdays([])}
+              >
+                Một lần
+              </button>
+            </div>
+          </div>
           <div className="weekday-row">
             {WEEKDAY_ITEMS.map((w) => (
               <button
@@ -354,6 +490,37 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
           />
         </div>
 
+        <div style={{ marginBottom: 12 }}>
+          <span className="field-label">Âm sắc chuông tăng dần</span>
+          <div className="weekday-row">
+            {(
+              [
+                { id: 'sunrise_bell', label: 'Chuông ban mai' },
+                { id: 'warm_marimba', label: 'Gỗ ấm dịu' },
+                { id: 'clear_chime', label: 'Hồi chuông sáng' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`day-chip ${toneId === t.id ? 'day-chip-active' : ''}`}
+                style={{ padding: '0 10px' }}
+                onClick={() => {
+                  setToneId(t.id);
+                  try {
+                    localStorage.setItem(ALARM_TONE_KEY, t.id);
+                  } catch {
+                    // ignore
+                  }
+                  playAlarmToneSample(t.id);
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="row-between" style={{ marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, cursor: 'pointer' }}>
             <input
@@ -367,17 +534,46 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
             <button
               type="button"
               className="btn btn-secondary btn-compact"
-              onClick={() => soundEngine.playSuccessChime()}
+              onClick={() => playAlarmToneSample(toneId)}
             >
               Nghe thử chuông
             </button>
-            {existingAlarm && onPreviewRing && (
+            {onPreviewRing && (
               <button
                 type="button"
                 className="btn btn-secondary btn-compact"
                 onClick={() => {
+                  const previewItem: AlarmItem = existingAlarm
+                    ? {
+                        ...existingAlarm,
+                        localTime,
+                        weekdays,
+                        challengeMode,
+                        subjectCode,
+                        label: label.trim() || existingAlarm.label,
+                      }
+                    : {
+                        alarmId: 'preview_draft_alarm',
+                        localTime,
+                        timeZone: 'Asia/Ho_Chi_Minh',
+                        weekdays,
+                        enabled: true,
+                        label:
+                          label.trim() ||
+                          (challengeMode === 'normal'
+                            ? 'Chuông nhắc học bài'
+                            : 'Báo thức Sáng Chính'),
+                        subjectCode,
+                        challengeMode,
+                        snoozeMinutes: challengeMode === 'normal' ? 5 : null,
+                        revision: 1,
+                        iosSyncStatus: 'not_installed',
+                        iosSyncLabelVi: 'Bản xem thử chuông',
+                        shortcutUrl: '',
+                        wakeChallengeUrl: '',
+                      };
                   onClose();
-                  onPreviewRing(existingAlarm);
+                  onPreviewRing(previewItem);
                 }}
               >
                 Kêu thử ngay
@@ -390,7 +586,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
           <div className="sub-box-soft" style={{ marginBottom: 14, fontSize: '0.84rem' }}>
             <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
               <span>
-                {env.isIos ? existingAlarm.iosSyncLabelVi : 'Tải tệp nhắc lịch cho điện thoại / máy tính'}
+                {env.isIos ? existingAlarm.iosSyncLabelVi : 'Tải lịch nhắc chuông cho thiết bị'}
               </span>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {env.isIos && existingAlarm.shortcutUrl && (
@@ -399,7 +595,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
                     className="btn btn-amber btn-compact"
                     onClick={() => triggerIosShortcutUrl(existingAlarm.shortcutUrl)}
                   >
-                    Cài chuông iPhone
+                    Cài chuông {deviceLabelVi}
                   </button>
                 )}
                 <a
@@ -431,7 +627,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
               disabled={saving || deleting}
               onClick={() => void handleSave(true)}
             >
-              Cài Đồng hồ iPhone
+              Cài Đồng hồ {deviceLabelVi}
             </button>
           )}
           {existingAlarm && onDeleted && (

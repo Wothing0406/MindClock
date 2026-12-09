@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { PRESET_AVATARS, loadCafePreferences } from '../lib/catalog';
+import { PRESET_AVATARS, loadCafePreferences, normalizeAvatarId } from '../lib/catalog';
 
 interface AvatarViewProps {
   avatarId?: string | null;
   customDataUrl?: string | null;
+  customAvatarUrl?: string | null;
   size?: number;
   ringColorHex?: string;
 }
@@ -20,23 +21,26 @@ const VALID_AVATAR_PNGS = new Set([
 export const AvatarBadgeView: React.FC<AvatarViewProps> = ({
   avatarId = 'avatar_sunrise',
   customDataUrl,
+  customAvatarUrl,
   size = 44,
   ringColorHex,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
-  const meta = PRESET_AVATARS.find((a) => a.id === avatarId) || PRESET_AVATARS[0];
+  const effCustomUrl = customDataUrl || customAvatarUrl || null;
+  const normId = normalizeAvatarId(avatarId);
+  const meta = PRESET_AVATARS.find((a) => a.id === normId) || PRESET_AVATARS[0];
   const borderStyle = ringColorHex
     ? `2.5px solid ${ringColorHex}`
     : '1.5px solid var(--border-warm)';
 
   useEffect(() => {
     setImgFailed(false);
-  }, [avatarId, customDataUrl]);
+  }, [avatarId, effCustomUrl]);
 
-  if (customDataUrl) {
+  if (effCustomUrl) {
     return (
       <img
-        src={customDataUrl}
+        src={effCustomUrl}
         alt={meta.labelVi}
         width={size}
         height={size}

@@ -31,11 +31,15 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
   onCompleted,
   onClose,
 }) => {
-  const existingPlan = loadConfirmedStudyPlan(user.userId);
+  const serverPlan =
+    user.confirmedPlan && typeof user.confirmedPlan === 'object'
+      ? (user.confirmedPlan as ConfirmedStudyPlan)
+      : null;
+  const existingPlan = serverPlan || loadConfirmedStudyPlan(user.userId);
   const [alias, setAlias] = useState(user.alias || 'Học sinh');
   const [avatarId, setAvatarId] = useState(user.avatarId || 'avatar_sunrise');
-  const [customAvatar, setCustomAvatar] = useState<string | null>(() =>
-    loadCustomAvatarDataUrl(user.userId)
+  const [customAvatar, setCustomAvatar] = useState<string | null>(
+    () => user.customAvatarUrl || loadCustomAvatarDataUrl(user.userId)
   );
   const [gradeBand, setGradeBand] = useState(user.gradeBand || 'Lớp 12');
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>(
@@ -108,28 +112,41 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
     setSubjectLevels((prev) => ({ ...prev, [code]: next }));
   };
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result || '');
+    try {
+      const { compressAvatarImageFile } = await import('../lib/catalog');
+      const dataUrl = await compressAvatarImageFile(file);
       if (dataUrl.startsWith('data:image/')) {
         setCustomAvatar(dataUrl);
         saveCustomAvatarDataUrl(user.userId, dataUrl);
       }
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      setNoticeVi('Chưa đọc được ảnh đại diện. Bạn thử chọn ảnh khác nhé.');
+    }
   };
 
   const handleSave = async (confirmPlan: boolean) => {
     setSaving(true);
     setNoticeVi(null);
     const primaryLevel = subjectLevels[selectedSubjects[0]] || 'basic';
+    const plan: ConfirmedStudyPlan | null = confirmPlan
+      ? {
+          gradeBand,
+          goalLabel: goalLabel.trim() || 'Ôn tập hằng ngày',
+          confirmedAtIso: new Date().toISOString(),
+          subjectLevels,
+          items: draftItems,
+        }
+      : loadConfirmedStudyPlan(user.userId);
+
     let nextUser: StudentUser = {
       ...user,
       alias: alias.trim() || user.alias,
       avatarId,
+      customAvatarUrl: customAvatar || '',
+      confirmedPlan: plan,
       studyLevel: primaryLevel,
       goalLabel: goalLabel.trim(),
       gradeBand,
@@ -141,6 +158,9 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
         const updated = await iosApi.patchCoreProfile({
           alias: nextUser.alias,
           avatarId,
+          customAvatarUrl: customAvatar || '',
+          confirmedPlan: plan || undefined,
+          subjectLevels,
           studyLevel: primaryLevel,
           gradeLevel: gradeBand,
           selectedSubjects,
@@ -153,22 +173,17 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
           ...nextUser,
           alias: updated.alias || nextUser.alias,
           avatarId: updated.avatarId || avatarId,
+          customAvatarUrl:
+            updated.customAvatarUrl !== undefined
+              ? updated.customAvatarUrl
+              : customAvatar || '',
           gradeBand: updated.gradeLevel || gradeBand,
           selectedSubjects:
             updated.selectedSubjects?.length > 0 ? updated.selectedSubjects : selectedSubjects,
         };
       }
 
-      const plan: ConfirmedStudyPlan | null = confirmPlan
-        ? {
-            gradeBand,
-            goalLabel: nextUser.goalLabel || 'Ôn tập hằng ngày',
-            confirmedAtIso: new Date().toISOString(),
-            subjectLevels,
-            items: draftItems,
-          }
-        : null;
-
+      saveCustomAvatarDataUrl(user.userId, customAvatar);
       saveConfirmedStudyPlan(user.userId, plan);
       soundEngine.playRewardChime('correct');
       onCompleted(nextUser, plan);

@@ -121,7 +121,8 @@ def _send_otp_mail(*, recipient_email: str, code: str, purpose: str, settings: S
         f'Mã có hiệu lực trong 10 phút.\n\nMindClock'
     )
     from_addr = (
-        settings.smtp_from_email.strip()
+        settings.resend_from_email.strip()
+        or settings.smtp_from_email.strip()
         or settings.smtp_user.strip()
         or 'MindClock <noreply@mindclock.online>'
     )
@@ -165,7 +166,7 @@ def _send_otp_mail(*, recipient_email: str, code: str, purpose: str, settings: S
         except Exception:
             raise _auth_error(502, 'EMAIL_SEND_FAILED', 'Không kết nối được hộp thư gửi mã.')
 
-    if settings.app_env.lower() in {'development', 'test', 'local'}:
+    if settings.app_env.lower() in {'development', 'test', 'local'} or purpose == 'verify_email':
         return False
     raise _auth_error(
         503,
@@ -251,21 +252,35 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
                 'Email này đã có tài khoản. Vui lòng chuyển sang Đăng nhập.',
             )
 
+        auto_otp: dict[str, Any] = {}
+        try:
+            auto_otp = _issue_otp_row(
+                db, settings, email, 'verify_email', allow_instant_code=True
+            )
+        except HTTPException:
+            auto_otp = {'sent': False}
+
         access_token, refresh_token = issue_auth_tokens(
             uid=uid,
             email=email,
             settings=settings,
         )
-        return {
+        res_payload: dict[str, Any] = {
             'uid': uid,
             'email': email,
             'alias': user.alias,
             'idToken': access_token,
             'refreshToken': refresh_token,
             'emailVerified': False,
+            'verificationSent': bool(auto_otp.get('sent')),
             'provider': 'backend_postgres',
             'isNewUser': True,
         }
+        if auto_otp.get('instantVerifyCode'):
+            res_payload['instantVerifyCode'] = auto_otp['instantVerifyCode']
+        if auto_otp.get('devPreviewCode'):
+            res_payload['devPreviewCode'] = auto_otp['devPreviewCode']
+        return res_payload
 
     @router.post('/login')
     def login_account(
@@ -446,8 +461,11 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
                     user_id=user.id,
                     email=email,
                     password_hash=f'google_oauth${verified["sub"][:48]}',
+                    email_verified_at=datetime.now(timezone.utc),
                 )
                 db.add(account)
+            elif account.email_verified_at is None:
+                account.email_verified_at = datetime.now(timezone.utc)
             try:
                 db.commit()
             except IntegrityError:
@@ -474,23 +492,33 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             'isNewUser': is_new_user,
         }
 
-    def _issue_otp_row(db: Session, settings: Settings, email: str, purpose: str) -> dict[str, Any]:
+    def _issue_otp_row(
+        db: Session,
+        settings: Settings,
+        email: str,
+        purpose: str,
+        *,
+        allow_instant_code: bool = False,
+    ) -> dict[str, Any]:
         now = datetime.now(timezone.utc)
-        latest = db.scalar(
-            select(EmailOtpCode)
-            .where(
-                EmailOtpCode.email == email,
-                EmailOtpCode.purpose == purpose,
-                EmailOtpCode.consumed_at.is_(None),
+        recent_rows = list(
+            db.scalars(
+                select(EmailOtpCode)
+                .where(
+                    EmailOtpCode.email == email,
+                    EmailOtpCode.purpose == purpose,
+                    EmailOtpCode.consumed_at.is_(None),
+                )
+                .order_by(EmailOtpCode.created_at.desc())
+                .limit(2)
             )
-            .order_by(EmailOtpCode.created_at.desc())
-            .limit(1)
         )
-        if latest is not None:
+        if len(recent_rows) >= 2:
+            second_latest = recent_rows[1]
             created = (
-                latest.created_at
-                if latest.created_at.tzinfo
-                else latest.created_at.replace(tzinfo=timezone.utc)
+                second_latest.created_at
+                if second_latest.created_at.tzinfo
+                else second_latest.created_at.replace(tzinfo=timezone.utc)
             )
             if (now - created).total_seconds() < 45:
                 raise _auth_error(
@@ -510,12 +538,19 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
         db.commit()
         out: dict[str, Any] = {
             'sent': True,
+            'deliveredByEmail': bool(sent),
             'email': email,
             'expiresInSeconds': 600,
-            'messageVi': f'Đã gửi mã 6 số tới hộp thư {email}.',
+            'messageVi': (
+                f'Đã gửi mã 6 số tới hộp thư {email}.'
+                if sent
+                else f'Đã cấp mã xác thực 6 số cho tài khoản {email}.'
+            ),
         }
         if not sent and settings.app_env.lower() in {'development', 'test', 'local'}:
             out['devPreviewCode'] = code
+        if not sent and allow_instant_code:
+            out['instantVerifyCode'] = code
         return out
 
     def _consume_otp_row(db: Session, email: str, purpose: str, raw_code: str) -> None:
@@ -606,7 +641,14 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
         acc = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.user_id == user.id)) if user else None
         if acc is None:
             raise _auth_error(404, 'NO_EMAIL', 'Tài khoản chưa gắn email.')
-        return _issue_otp_row(db, settings, acc.email, 'verify_email')
+        if acc.email_verified_at is not None:
+            return {
+                'sent': False,
+                'alreadyVerified': True,
+                'email': acc.email,
+                'messageVi': 'Hộp thư của bạn đã được xác thực.',
+            }
+        return _issue_otp_row(db, settings, acc.email, 'verify_email', allow_instant_code=True)
 
     @router.post('/email/verify')
     def confirm_email_verification(

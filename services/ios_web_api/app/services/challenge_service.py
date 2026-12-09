@@ -10,7 +10,10 @@ from sqlalchemy.orm import Session
 from app.config import IosWebApiSettings
 from app.db import (
     AlarmSession,
+    CommitmentGroupMember,
+    CommitmentPetCare,
     FocusShiftSession,
+    TimetableSlot,
     TopicProgress,
     User,
     UserWallet,
@@ -126,6 +129,29 @@ class ChallengeService:
             tz = ZoneInfo('Asia/Ho_Chi_Minh')
         return datetime.now(timezone.utc).astimezone(tz).date().isoformat()
 
+    def _resolve_today_timetable_subjects(self, user: User) -> list[str]:
+        try:
+            tz = ZoneInfo(user.time_zone or 'Asia/Ho_Chi_Minh')
+        except ZoneInfoNotFoundError:
+            tz = ZoneInfo('Asia/Ho_Chi_Minh')
+        today_weekday = datetime.now(timezone.utc).astimezone(tz).isoweekday()
+        slots = self.db.scalars(
+            select(TimetableSlot)
+            .where(
+                TimetableSlot.user_id == user.id,
+                TimetableSlot.weekday == today_weekday,
+            )
+            .order_by(TimetableSlot.position.asc())
+        ).all()
+        from_timetable = [
+            s.subject_code.strip().upper()
+            for s in slots
+            if s.subject_code and s.subject_code.strip()
+        ]
+        if from_timetable:
+            return list(dict.fromkeys(from_timetable))
+        return list(user.selected_subjects_json or ['TOAN'])
+
     def get_wake_challenge(
         self,
         user: User,
@@ -133,11 +159,11 @@ class ChallengeService:
         alarm_id: str = 'morning_default',
         subject_code: str | None = None,
     ) -> dict[str, Any]:
-        subjects = (
-            [subject_code.strip().upper()]
-            if subject_code and subject_code.strip()
-            else list(user.selected_subjects_json or ['TOAN'])
-        )
+        cleaned_subj = (subject_code or '').strip().upper()
+        if cleaned_subj and cleaned_subj != 'AUTO':
+            subjects = [cleaned_subj]
+        else:
+            subjects = self._resolve_today_timetable_subjects(user)
         deck = self.repo.load_challenge_deck(
             subject_codes=subjects,
             grade_band=user.grade_band or 'Lớp 12',
@@ -478,6 +504,43 @@ class ChallengeService:
         else:
             tp.attempts += total_q
             tp.correct += correct_count
+
+        if awarded_mins > 0:
+            local_date = self.today_local_date(user.time_zone)
+            memberships = self.db.scalars(
+                select(CommitmentGroupMember).where(
+                    CommitmentGroupMember.user_id == user.id,
+                    CommitmentGroupMember.status == 'active',
+                )
+            ).all()
+            for m in memberships:
+                existing_care = self.db.scalar(
+                    select(CommitmentPetCare).where(
+                        (
+                            (CommitmentPetCare.group_id == m.group_id)
+                            & (CommitmentPetCare.source_type == 'study_session')
+                            & (CommitmentPetCare.source_id == shift.id)
+                        )
+                        | (
+                            (CommitmentPetCare.group_id == m.group_id)
+                            & (CommitmentPetCare.user_id == user.id)
+                            & (CommitmentPetCare.local_date == local_date)
+                            & (CommitmentPetCare.care_kind == 'study_care')
+                        )
+                    )
+                )
+                if existing_care is None:
+                    self.db.add(
+                        CommitmentPetCare(
+                            group_id=m.group_id,
+                            user_id=user.id,
+                            local_date=local_date,
+                            care_kind='study_care',
+                            source_type='study_session',
+                            source_id=shift.id,
+                            xp_delta=10,
+                        )
+                    )
 
         if timed_out:
             msg_vi = 'Hết 90 giây chốt ca nên ca này không cộng phút học thật và Xu. Sẵn sàng thì mở ca mới nhé!'

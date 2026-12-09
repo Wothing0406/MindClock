@@ -639,6 +639,49 @@ def create_v1_router(
             'geminiLiveModel': settings.gemini_live_model,
         }
 
+    def _normalize_avatar_id(raw: str | None) -> str:
+        val = (raw or '').strip()[:40]
+        if not val:
+            return 'avatar_sunrise'
+        return val if val.startswith('avatar_') else f'avatar_{val}'
+
+    def _load_personalization_doc(db: Session, user_id: str) -> dict[str, Any]:
+        doc = db.scalar(
+            select(EvolvingFirestoreDoc).where(
+                EvolvingFirestoreDoc.collection_name == 'user_personalization',
+                EvolvingFirestoreDoc.doc_id == user_id,
+            )
+        )
+        if doc is not None and isinstance(doc.payload_json, dict):
+            return dict(doc.payload_json)
+        return {}
+
+    def _save_personalization_doc(db: Session, user_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+        doc = db.scalar(
+            select(EvolvingFirestoreDoc).where(
+                EvolvingFirestoreDoc.collection_name == 'user_personalization',
+                EvolvingFirestoreDoc.doc_id == user_id,
+            )
+        )
+        base = dict(doc.payload_json) if (doc is not None and isinstance(doc.payload_json, dict)) else {}
+        base.update(updates)
+        base['updatedAt'] = datetime.now(timezone.utc).isoformat()
+        if doc is None:
+            doc = EvolvingFirestoreDoc(
+                collection_name='user_personalization',
+                doc_id=user_id,
+                subject='PROFILE',
+                grade='',
+                topic='personalization',
+                status='ACTIVE',
+                payload_json=base,
+            )
+            db.add(doc)
+        else:
+            doc.payload_json = base
+            doc.updated_at = datetime.now(timezone.utc)
+        return base
+
     @router.get('/me')
     def get_me(
         principal: AuthenticatedPrincipal = Depends(get_current_user),
@@ -646,13 +689,24 @@ def create_v1_router(
     ) -> dict[str, Any]:
         u = principal.user
         meta = db.get(UserCommunityProfile, u.id)
+        p_doc = _load_personalization_doc(db, u.id)
+        acc = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.user_id == u.id))
         cosmetics = compute_user_cosmetic_unlocks(db, u)
+        av_id = _normalize_avatar_id(
+            (meta.avatar_id if meta and meta.avatar_id else None) or str(p_doc.get('avatarId') or '')
+        )
         return {
             'id': u.id,
             'authSubject': u.auth_subject,
+            'email': acc.email if acc else (getattr(principal, 'email', '') or ''),
+            'emailVerified': bool(acc.email_verified_at is not None) if acc else True,
             'alias': u.alias,
-            'avatarId': (meta.avatar_id if meta else None) or 'avatar_sunrise',
-            'studyLevel': (meta.study_level if meta else None) or 'basic',
+            'avatarId': av_id,
+            'customAvatarUrl': str(p_doc.get('customAvatarUrl') or ''),
+            'cafeHeroId': str(p_doc.get('cafeHeroId') or 'an-nhien'),
+            'confirmedPlan': p_doc.get('confirmedPlan'),
+            'subjectLevels': p_doc.get('subjectLevels') or {},
+            'studyLevel': (meta.study_level if meta else None) or str(p_doc.get('studyLevel') or 'basic'),
             'gradeLevel': u.grade_band,
             'selectedSubjects': u.selected_subjects_json or [],
             'goalLabel': u.goal_label,
@@ -675,12 +729,28 @@ def create_v1_router(
         if u is None:
             raise _api_error(404, 'USER_NOT_FOUND', 'Không tìm thấy hồ sơ người dùng.')
         meta = CommunityService(db).get_or_create_profile_meta(u.id)
+        p_updates: dict[str, Any] = {}
         if payload.alias is not None:
             u.alias = payload.alias.strip()[:80] or u.alias
         if payload.avatar_id is not None:
-            meta.avatar_id = payload.avatar_id.strip()[:40] or meta.avatar_id
+            norm_av = _normalize_avatar_id(payload.avatar_id)
+            meta.avatar_id = norm_av
+            p_updates['avatarId'] = norm_av
+        if payload.custom_avatar_url is not None:
+            clean_custom = payload.custom_avatar_url.strip()
+            if clean_custom and not clean_custom.startswith('data:image/'):
+                raise _api_error(422, 'INVALID_AVATAR_DATA', 'Ảnh đại diện tải lên chưa đúng định dạng ảnh.')
+            p_updates['customAvatarUrl'] = clean_custom
+        if payload.cafe_hero_id is not None:
+            p_updates['cafeHeroId'] = payload.cafe_hero_id.strip()[:48] or 'an-nhien'
+        if payload.confirmed_plan is not None:
+            p_updates['confirmedPlan'] = payload.confirmed_plan
+        if payload.subject_levels is not None:
+            p_updates['subjectLevels'] = payload.subject_levels
         if payload.study_level is not None:
-            meta.study_level = normalize_study_level(payload.study_level)
+            norm_lvl = normalize_study_level(payload.study_level)
+            meta.study_level = norm_lvl
+            p_updates['studyLevel'] = norm_lvl
         if payload.grade_band is not None:
             u.grade_band = payload.grade_band.strip()[:40] or u.grade_band
         if payload.selected_subjects is not None:
@@ -689,6 +759,7 @@ def create_v1_router(
             ]
         if payload.goal_label is not None:
             u.goal_label = payload.goal_label.strip()[:120]
+            p_updates['goalLabel'] = u.goal_label
         if payload.time_zone is not None:
             u.time_zone = payload.time_zone.strip()[:64] or u.time_zone
         if payload.live_consent_granted is not None:
@@ -734,15 +805,23 @@ def create_v1_router(
                         f"Huy hiệu chưa mở khóa ({b_map[req_badge]['unlockRuleVi']}).",
                     )
                 meta.equipped_badge_id = req_badge
+        p_doc = _save_personalization_doc(db, u.id, p_updates) if p_updates else _load_personalization_doc(db, u.id)
         db.commit()
         db.refresh(u)
         db.refresh(meta)
+        acc = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.user_id == u.id))
         cosmetics = compute_user_cosmetic_unlocks(db, u)
         return {
             'id': u.id,
             'authSubject': u.auth_subject,
+            'email': acc.email if acc else (getattr(principal, 'email', '') or ''),
+            'emailVerified': bool(acc.email_verified_at is not None) if acc else True,
             'alias': u.alias,
-            'avatarId': meta.avatar_id,
+            'avatarId': _normalize_avatar_id(meta.avatar_id),
+            'customAvatarUrl': str(p_doc.get('customAvatarUrl') or ''),
+            'cafeHeroId': str(p_doc.get('cafeHeroId') or 'an-nhien'),
+            'confirmedPlan': p_doc.get('confirmedPlan'),
+            'subjectLevels': p_doc.get('subjectLevels') or {},
             'studyLevel': meta.study_level,
             'gradeLevel': u.grade_band,
             'selectedSubjects': u.selected_subjects_json or [],
@@ -808,7 +887,7 @@ def create_v1_router(
         db.execute(
             delete(EvolvingFirestoreDoc).where(
                 EvolvingFirestoreDoc.collection_name.in_(
-                    ('user_learning_profiles', 'user_question_history')
+                    ('user_learning_profiles', 'user_question_history', 'user_personalization')
                 ),
                 (
                     EvolvingFirestoreDoc.doc_id.like(f'{uid}_%')
@@ -3466,6 +3545,7 @@ def create_v1_router(
                 group_id,
                 bounty_id,
                 chosen_option_index=payload.chosen_option_index,
+                true_false_choices=payload.true_false_choices,
                 short_answer_text=payload.short_answer_text,
                 explanation_vi=payload.explanation_vi,
             )
@@ -4002,6 +4082,12 @@ def create_v1_router(
             question_id=payload.question_id,
             is_correct=payload.is_correct,
         )
+        if payload.focus_minutes_delta and payload.focus_minutes_delta >= 1:
+            CommitmentGroupService(db).record_study_care(
+                principal.user.id,
+                f'learn_{payload.question_id}_{now_dt.strftime("%Y%m%d")}',
+                at=now_dt,
+            )
 
         db.commit()
         return {

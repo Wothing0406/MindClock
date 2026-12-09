@@ -347,6 +347,123 @@ export function saveConfirmedStudyPlan(userId: string, plan: ConfirmedStudyPlan 
   }
 }
 
+export function normalizeAvatarId(raw?: string | null): string {
+  const clean = (raw || '').trim();
+  if (!clean) return 'avatar_sunrise';
+  return clean.startsWith('avatar_') ? clean : `avatar_${clean}`;
+}
+
+export async function compressAvatarImageFile(file: File): Promise<string> {
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Không đọc được ảnh tải lên.'));
+    reader.readAsDataURL(file);
+  });
+  if (!rawDataUrl.startsWith('data:image/')) {
+    throw new Error('Vui lòng chọn đúng tệp hình ảnh.');
+  }
+  if (typeof document === 'undefined' || typeof Image === 'undefined') {
+    return rawDataUrl;
+  }
+  return new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const target = 160;
+        const canvas = document.createElement('canvas');
+        canvas.width = target;
+        canvas.height = target;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        const side = Math.min(img.width || target, img.height || target);
+        const sx = Math.max(0, Math.floor(((img.width || target) - side) / 2));
+        const sy = Math.max(0, Math.floor(((img.height || target) - side) / 2));
+        ctx.fillStyle = '#101A30';
+        ctx.fillRect(0, 0, target, target);
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, target, target);
+        const compressed = canvas.toDataURL('image/jpeg', 0.84);
+        resolve(compressed && compressed.startsWith('data:image/') ? compressed : rawDataUrl);
+      } catch {
+        resolve(rawDataUrl);
+      }
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
+export function computeTimetableWakeSuggestion(
+  slots: Array<{
+    weekday: number;
+    position?: number;
+    topicId?: string;
+    timeHhMm?: string;
+    title?: string;
+    subjectCode?: string;
+  }>,
+  targetWeekday?: number,
+  prepPlusCommuteMins = 75
+): {
+  suggestedHhMm: string;
+  suggestedTime: string;
+  firstClassLabelVi: string;
+  reasonVi: string;
+  firstSubjectCode: string;
+} | null {
+  if (!slots || slots.length === 0) return null;
+  const effWeekday =
+    typeof targetWeekday === 'number'
+      ? targetWeekday
+      : (() => {
+          const tmr = (new Date().getDay() % 7) + 1;
+          return slots.some((s) => s.weekday === tmr) ? tmr : slots[0].weekday;
+        })();
+  const daySlots = slots
+    .filter((s) => s.weekday === effWeekday)
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  if (daySlots.length === 0) return null;
+  let earliestMins = 24 * 60;
+  let earliestSlot = daySlots[0];
+  for (const sl of daySlots) {
+    const m = (sl.title || sl.timeHhMm || '').match(/(\d{1,2})[:h](\d{2})/);
+    const posOffset = Math.max(0, Number(sl.position ?? 0)) * 45;
+    const defaultMins = 7 * 60 + posOffset;
+    const hhmm = m
+      ? `${m[1].padStart(2, '0')}:${m[2]}`
+      : sl.timeHhMm ||
+        `${String(Math.floor(defaultMins / 60)).padStart(2, '0')}:${String(
+          defaultMins % 60
+        ).padStart(2, '0')}`;
+    const [rH, rM] = hhmm.split(':');
+    const mins = (Number(rH) || 7) * 60 + (Number(rM) || 0);
+    if (mins >= 300 && mins < earliestMins) {
+      earliestMins = mins;
+      earliestSlot = sl;
+    }
+  }
+  if (earliestMins >= 24 * 60) {
+    earliestMins = 7 * 60;
+  }
+  const wakeMins = Math.max(4 * 60 + 30, earliestMins - prepPlusCommuteMins);
+  const hh = String(Math.floor(wakeMins / 60)).padStart(2, '0');
+  const mm = String(wakeMins % 60).padStart(2, '0');
+  const suggestedTime = `${hh}:${mm}`;
+  const firstSubjectCode = earliestSlot.subjectCode || 'TOAN';
+  const subjVi = getSubjectLabelVi(firstSubjectCode);
+  const firstClassLabelVi = earliestSlot.title || `Tiết đầu môn ${subjVi}`;
+  return {
+    suggestedHhMm: suggestedTime,
+    suggestedTime,
+    firstClassLabelVi,
+    reasonVi: firstClassLabelVi,
+    firstSubjectCode,
+  };
+}
+
 export function loadCustomAvatarDataUrl(userId: string): string | null {
   if (!userId) return null;
   try {

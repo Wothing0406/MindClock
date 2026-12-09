@@ -10,6 +10,10 @@ class ApiModel(BaseModel):
 class ProfilePatchRequest(ApiModel):
     alias: str | None = None
     avatar_id: str | None = Field(default=None, alias='avatarId', max_length=40)
+    custom_avatar_url: str | None = Field(default=None, alias='customAvatarUrl', max_length=120000)
+    cafe_hero_id: str | None = Field(default=None, alias='cafeHeroId', max_length=48)
+    confirmed_plan: dict[str, Any] | None = Field(default=None, alias='confirmedPlan')
+    subject_levels: dict[str, str] | None = Field(default=None, alias='subjectLevels')
     study_level: str | None = Field(default=None, alias='studyLevel', max_length=24)
     grade_band: str | None = Field(default=None, alias='gradeLevel')
     selected_subjects: list[str] | None = Field(default=None, alias='selectedSubjects')
@@ -335,8 +339,9 @@ class CommitmentGroupBountyCreateRequest(ApiModel):
 class CommitmentGroupBountyRescueRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     chosen_option_index: int | None = Field(default=None, alias='chosenOptionIndex', ge=0, le=5)
+    true_false_choices: list[bool] | None = Field(default=None, alias='trueFalseChoices', max_length=4)
     short_answer_text: str | None = Field(default=None, alias='shortAnswerText', max_length=32)
-    explanation_vi: str = Field(alias='explanationVi', min_length=8, max_length=300)
+    explanation_vi: str = Field(default='Gợi ý ngắn gọn từng bước giải đúng.', alias='explanationVi', min_length=2, max_length=300)
 
 
 class AuthRegisterRequest(ApiModel):

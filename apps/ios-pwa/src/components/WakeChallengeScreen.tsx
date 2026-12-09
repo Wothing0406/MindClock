@@ -28,6 +28,8 @@ interface WakeChallengeScreenProps {
   wallet?: SharedWalletSnapshot | null;
   isGuestLocalMode?: boolean;
   fromRingingAlarm?: boolean;
+  skipOpeningScene?: boolean;
+  ringNonce?: number;
   onWalletUpdated?: (wallet: SharedWalletSnapshot) => void;
   onSolveWindowExpired?: () => void;
   onFinishedAndBack: (bannerNoticeVi?: string) => void;
@@ -42,6 +44,8 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
   wallet,
   isGuestLocalMode = false,
   fromRingingAlarm = false,
+  skipOpeningScene = false,
+  ringNonce = 0,
   onWalletUpdated,
   onSolveWindowExpired,
   onFinishedAndBack,
@@ -52,7 +56,9 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  const [openingSceneLeft, setOpeningSceneLeft] = useState<number>(reduceMotion ? 0 : 8);
+  const [openingSceneLeft, setOpeningSceneLeft] = useState<number>(
+    !skipOpeningScene && !reduceMotion ? 8 : 0
+  );
   const [question, setQuestion] = useState<ChallengeQuestion | null>(null);
   const [backupPool, setBackupPool] = useState<ChallengeQuestion[]>([]);
   const [swapsRemaining, setSwapsRemaining] = useState<number>(MAX_QUESTION_SWAPS);
@@ -72,16 +78,17 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
     messageVi: string;
     explanationVi: string;
     savedOffline: boolean;
+    skippedZeroReward?: boolean;
   } | null>(null);
   const [muteSecLeft, setMuteSecLeft] = useState<number>(120);
 
   useEffect(() => {
-    if (openingSceneLeft <= 0) return;
+    if (loading || openingSceneLeft <= 0) return;
     const t = window.setInterval(() => {
       setOpeningSceneLeft((cur) => (cur <= 1 ? 0 : cur - 1));
     }, 1000);
     return () => window.clearInterval(t);
-  }, [openingSceneLeft]);
+  }, [loading, openingSceneLeft]);
 
   useEffect(() => {
     if (!fromRingingAlarm || completedInfo) return;
@@ -97,7 +104,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [fromRingingAlarm, completedInfo, alarmId]);
+  }, [fromRingingAlarm, completedInfo, alarmId, ringNonce]);
 
   const resetInputs = (q: ChallengeQuestion | null) => {
     setDraft(createEmptyAnswerDraft(q));
@@ -222,8 +229,21 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
     }
 
     const localDeck = loadOfflineDeck();
-    const matched =
-      localDeck.find((item) => item.questionId === question.questionId) || question;
+    const matched = localDeck.find((item) => item.questionId === question.questionId) || question;
+    const hasLocalAnswerKey =
+      typeof matched.correctIndex === 'number' ||
+      Boolean(matched.shortAnswerCanonical) ||
+      Boolean(matched.acceptedAnswers && matched.acceptedAnswers.length > 0) ||
+      Boolean((matched.statements || []).some((s) => typeof s.isTrue === 'boolean'));
+
+    if (!hasLocalAnswerKey) {
+      setFeedbackVi(
+        'Mạng tạm chập chờn nên chưa kiểm tra được đáp án (không tính là lần trả lời sai). Bạn bấm Nộp đáp án lại nhé.'
+      );
+      setSubmitting(false);
+      return;
+    }
+
     const localGrade = gradeQuestionLocally(matched, {
       chosenOptionIndex: draft.chosenOptionIndex ?? undefined,
       trueFalseChoices: finalizedTf,
@@ -478,7 +498,13 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
               <button
                 type="button"
                 className="btn btn-primary btn-full"
-                onClick={() => onFinishedAndBack()}
+                onClick={() =>
+                  onFinishedAndBack(
+                    completedInfo.skippedZeroReward
+                      ? 'Đã bỏ lượt câu hỏi buổi sáng hôm nay (0 Chuỗi · 0 EXP).'
+                      : undefined
+                  )
+                }
               >
                 Về trang Báo thức
               </button>
@@ -538,9 +564,21 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"
-                    onClick={() =>
-                      onFinishedAndBack('Đã bỏ lượt câu hỏi buổi sáng hôm nay (0 Chuỗi · 0 EXP).')
-                    }
+                    onClick={() => {
+                      const localMatch = loadOfflineDeck().find(
+                        (x) => x.questionId === question.questionId
+                      );
+                      setCompletedInfo({
+                        messageVi: 'Đã bỏ lượt câu hỏi buổi sáng hôm nay (0 Chuỗi · 0 EXP).',
+                        explanationVi:
+                          question.explanationVi ||
+                          localMatch?.explanationVi ||
+                          hintVi ||
+                          'Bạn xem lại gợi ý trên và ôn kỹ chuyên đề này vào buổi học tới nhé.',
+                        savedOffline: false,
+                        skippedZeroReward: true,
+                      });
+                    }}
                   >
                     Bỏ lượt hôm nay
                   </button>

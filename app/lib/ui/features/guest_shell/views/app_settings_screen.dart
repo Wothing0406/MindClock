@@ -47,7 +47,7 @@ class AppSettingsScreen extends StatefulWidget {
 
 class _AppSettingsScreenState extends State<AppSettingsScreen> {
   _SettingsScope _scope = _SettingsScope.all;
-  bool _expandPrivacyAndApp = true;
+  bool _expandPrivacyAndApp = false;
   bool _expandHelp = false;
   bool _confirmingDeleteAccount = false;
   bool _deletingAccount = false;

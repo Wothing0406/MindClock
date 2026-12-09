@@ -63,14 +63,16 @@ export const ShortcutHubCard: React.FC<ShortcutHubCardProps> = ({
   return (
     <div className="sub-box" data-testid="all-shortcuts-hub">
       <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-        <strong>Tất cả phím tắt &amp; lối mở nhanh</strong>
-        <a
-          href={bundle.webcalFeedUrl}
-          className="btn btn-amber btn-compact"
-          onClick={() => soundEngine.playUiTap()}
-        >
-          Đồng bộ lịch chuông
-        </a>
+        <strong>{env.isIos ? 'Tất cả phím tắt & lối mở nhanh' : 'Lối mở nhanh 1 chạm'}</strong>
+        {(env.isIos || env.isDesktop) && (
+          <a
+            href={bundle.webcalFeedUrl}
+            className="btn btn-amber btn-compact"
+            onClick={() => soundEngine.playUiTap()}
+          >
+            Đồng bộ lịch chuông
+          </a>
+        )}
       </div>
 
       <div style={{ display: 'grid', gap: 8 }}>

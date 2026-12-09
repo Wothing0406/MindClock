@@ -13,11 +13,17 @@ import { MathText } from './MathText';
 
 interface StudyRoomsPanelProps {
   user: StudentUser;
+  initialJoinRoomCode?: string;
+  onOpenCafeChannel?: (channelId: string) => void;
 }
 
 const ROOM_CAPACITIES = [2, 4, 6, 8];
 
-export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
+export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({
+  user,
+  initialJoinRoomCode,
+  onOpenCafeChannel,
+}) => {
   const [rooms, setRooms] = useState<StudyRoomLiveState[]>([]);
   const [activeRoom, setActiveRoom] = useState<StudyRoomLiveState | null>(null);
   const [loading, setLoading] = useState(false);
@@ -36,8 +42,35 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
   const [newRoomVisibility, setNewRoomVisibility] = useState<'public' | 'invite_only'>('public');
   const [newRoomAi, setNewRoomAi] = useState(true);
   const [statusNote, setStatusNote] = useState('Đang giải bài tập');
+  const [roomTimerSec, setRoomTimerSec] = useState<number>(25 * 60);
+  const [roomTimerRunning, setRoomTimerRunning] = useState<boolean>(false);
+  const [roomChatInput, setRoomChatInput] = useState<string>('');
+  const [roomMessages, setRoomMessages] = useState<
+    Array<{ id: string; alias: string; text: string; timeLabel: string }>
+  >([]);
 
   const [inspectedPeer, setInspectedPeer] = useState<CommunityStudentCard | null>(null);
+
+  useEffect(() => {
+    if (!roomTimerRunning || !activeRoom) return;
+    const t = window.setInterval(() => {
+      setRoomTimerSec((prev) => {
+        if (prev <= 1) {
+          setRoomTimerRunning(false);
+          soundEngine.playRewardChime('streak');
+          setNoticeVi('Hoàn thành trọn 1 ca tập trung cùng bàn học!');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [roomTimerRunning, activeRoom?.roomId]);
+
+  useEffect(() => {
+    if (!initialJoinRoomCode) return;
+    setJoinCodeInput(initialJoinRoomCode);
+  }, [initialJoinRoomCode]);
 
   const refreshPublicRooms = async (subj = filterSubject, grade = filterGrade) => {
     setLoading(true);
@@ -167,6 +200,15 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
             <h3 style={{ margin: '6px 0 0 0', fontSize: '1.12rem' }}>{activeRoom.title}</h3>
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {onOpenCafeChannel && (
+              <button
+                type="button"
+                className="btn btn-amber btn-compact"
+                onClick={() => onOpenCafeChannel(`room_${activeRoom.roomCode}`)}
+              >
+                Vào Quán Cafe
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-secondary btn-compact"
@@ -375,6 +417,124 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
             </div>
           </div>
         )}
+
+        {/* Đồng hồ đốt giờ chung & Nhắn tin bàn học */}
+        <div className="sub-box-soft" style={{ marginBottom: 12 }}>
+          <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className="pill pill-amber">
+                Ca học:{' '}
+                {String(Math.floor(roomTimerSec / 60)).padStart(2, '0')}:
+                {String(roomTimerSec % 60).padStart(2, '0')}
+              </span>
+              <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                {roomTimerRunning ? 'Đang tập trung cao độ' : 'Chọn nhịp ca học chung'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-compact"
+                onClick={() => {
+                  soundEngine.playUiTap();
+                  if (roomTimerSec === 0) setRoomTimerSec(25 * 60);
+                  const nextRun = !roomTimerRunning;
+                  setRoomTimerRunning(nextRun);
+                  const note = nextRun ? 'Đang đốt ca 25p' : 'Đang nghỉ giải lao';
+                  setStatusNote(note);
+                  void iosApi
+                    .updateStudyRoomMedia(activeRoom.roomId, { statusNote: note })
+                    .then((u) => setActiveRoom(u))
+                    .catch(() => undefined);
+                }}
+              >
+                {roomTimerRunning ? 'Tạm dừng ca' : 'Bắt đầu ca'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => {
+                  setRoomTimerRunning(false);
+                  setRoomTimerSec(25 * 60);
+                }}
+              >
+                Ca 25 phút
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => {
+                  setRoomTimerRunning(false);
+                  setRoomTimerSec(45 * 60);
+                }}
+              >
+                Ca 45 phút
+              </button>
+            </div>
+          </div>
+
+          {roomMessages.length > 0 && (
+            <div
+              style={{
+                maxHeight: 110,
+                overflowY: 'auto',
+                display: 'grid',
+                gap: 4,
+                marginBottom: 8,
+                fontSize: '0.83rem',
+              }}
+            >
+              {roomMessages.slice(-5).map((msg) => (
+                <div key={msg.id}>
+                  <strong>{msg.alias}</strong>{' '}
+                  <span style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>
+                    ({msg.timeLabel})
+                  </span>
+                  : {msg.text}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const clean = roomChatInput.trim();
+              if (!clean) return;
+              const nowStr = new Date().toLocaleTimeString('vi-VN', {
+                hour: '2-digit',
+                minute: '2-digit',
+              });
+              setRoomMessages((prev) => [
+                ...prev,
+                { id: `rm_${Date.now()}`, alias: user.alias, text: clean, timeLabel: nowStr },
+              ]);
+              setRoomChatInput('');
+              setStatusNote(clean.slice(0, 56));
+              const updated = await iosApi
+                .updateStudyRoomMedia(activeRoom.roomId, { statusNote: clean.slice(0, 56) })
+                .catch(() => null);
+              if (updated) setActiveRoom(updated);
+            }}
+            style={{ display: 'flex', gap: 6 }}
+          >
+            <input
+              type="text"
+              className="input-field"
+              placeholder={
+                roomTimerRunning
+                  ? 'Gửi mục tiêu ngắn hoặc câu cần hỏi...'
+                  : 'Nhắn nhanh cho các bạn cùng bàn...'
+              }
+              value={roomChatInput}
+              onChange={(e) => setRoomChatInput(e.target.value)}
+              maxLength={80}
+            />
+            <button type="submit" className="btn btn-secondary btn-compact">
+              Gửi bàn
+            </button>
+          </form>
+        </div>
 
         <div className="sub-box-soft" style={{ marginBottom: 0 }}>
           <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
@@ -885,6 +1045,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
             {match.teamAlpha.members.map((m) => m.alias).join(', ') || 'Đang chờ bạn vào'}
           </div>
         </div>
+
         <div className="sub-box-soft" style={{ marginBottom: 0 }}>
           <strong>{match.teamOmega.labelVi}</strong>
           <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--amber-main)' }}>

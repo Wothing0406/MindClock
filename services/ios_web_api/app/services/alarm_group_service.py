@@ -13,6 +13,7 @@ from app.db import (
     CommitmentGroup,
     CommitmentGroupInvite,
     CommitmentGroupMember,
+    EvolvingFirestoreDoc,
     GroupMistakeBounty,
     GroupStudySchedule,
     GroupStudyScheduleMember,
@@ -166,6 +167,16 @@ class AlarmAndGroupService:
         all_member_ids = sorted(
             {u.id for grp_list in members_by_group.values() for _, u in grp_list}
         )
+        personalization_by_uid: dict[str, dict[str, Any]] = {}
+        if all_member_ids:
+            for p_row in self.db.scalars(
+                select(EvolvingFirestoreDoc).where(
+                    EvolvingFirestoreDoc.collection_name == 'user_personalization',
+                    EvolvingFirestoreDoc.doc_id.in_(all_member_ids),
+                )
+            ):
+                if isinstance(p_row.payload_json, dict):
+                    personalization_by_uid[p_row.doc_id] = p_row.payload_json
         awake_today_ids = self.repo.batch_load_awake_users_today(
             group_ids, all_member_ids, local_date
         )
@@ -183,10 +194,15 @@ class AlarmAndGroupService:
                 is_awake = m_user.id in awake_today_ids
                 if is_awake:
                     awake_count += 1
+                m_pdoc = personalization_by_uid.get(m_user.id, {})
+                raw_av = str(m_pdoc.get('avatarId') or 'avatar_sunrise').strip()
+                norm_av = raw_av if raw_av.startswith('avatar_') else f'avatar_{raw_av}'
                 members_wire.append(
                     {
                         'userId': m_user.id,
                         'alias': m_user.alias,
+                        'avatarId': norm_av,
+                        'customAvatarUrl': str(m_pdoc.get('customAvatarUrl') or ''),
                         'role': m_row.role,
                         'isSelf': m_user.id == user.id,
                         'awakeToday': is_awake,
@@ -296,8 +312,10 @@ class AlarmAndGroupService:
 
         active_shift = self.repo.get_active_focus_shift(user.id)
         shift_svc = ChallengeService(self.db, self.cfg, self.hub)
+        from app.services.auth_service import AuthService
 
         return {
+            'user': AuthService(self.db, self.cfg).serialize_user(user),
             'localDate': local_date,
             'walletCoins': self.repo.get_wallet_coins(user.id),
             'todayFocusMinutes': self.repo.get_today_focus_minutes(user.id, day_start),
@@ -1033,6 +1051,7 @@ class AlarmAndGroupService:
         low_label = label.lower()
         for code, vi_name in (
             ('AUTO', 'tự động theo tkb'),
+            ('AUTO', 'theo lịch học'),
             ('VAT_LY', 'vật lí'),
             ('HOA_HOC', 'hóa học'),
             ('SINH_HOC', 'sinh học'),
@@ -1048,11 +1067,16 @@ class AlarmAndGroupService:
                 resolved_subj = code
                 break
         mode = (alarm.challenge_mode or 'short_review').strip()
+        weekdays_out = (
+            list(alarm.weekdays_json)
+            if alarm.weekdays_json is not None
+            else [1, 2, 3, 4, 5, 6, 7]
+        )
         return {
             'alarmId': alarm.id,
             'localTime': alarm.local_time,
             'timeZone': alarm.time_zone,
-            'weekdays': list(alarm.weekdays_json or [1, 2, 3, 4, 5, 6, 7]),
+            'weekdays': weekdays_out,
             'enabled': alarm.enabled,
             'label': label,
             'subjectCode': resolved_subj,

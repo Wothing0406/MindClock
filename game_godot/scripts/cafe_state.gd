@@ -17,6 +17,8 @@ signal voice_signal_received(from_peer_id: String, speaking_level: float)
 signal speech_recognized(question_vi: String)
 signal host_zone_synced(target_zone: String)
 signal native_http_completed(req_id: String, status_code: int, body_str: String)
+signal external_action_requested(action_name: String)
+signal external_joy_moved(vec: Vector2)
 
 const SUBJECT_NAMES_VI: Dictionary = {
 	"TOAN": "Toán",
@@ -676,6 +678,9 @@ var pomodoro_cycle: int = 1
 var deep_focus_topic_id: String = "nguyen_ham_tich_phan"
 var _dyn_exam_serial: int = 0
 var _js_native_http_ref: Variant = null
+var _js_joy_ref: Variant = null
+var _js_action_ref: Variant = null
+var external_joy_vector: Vector2 = Vector2.ZERO
 
 # --- T149: Real NPC TTS Player + Mutual-Exclusion Bridge ---
 var _npc_tts_player: AudioStreamPlayer = null
@@ -1459,7 +1464,7 @@ func _build_scope_badge_vi(subj_code: String, topic_title_vi: String) -> String:
 	if p_idx > 0:
 		clean_t = clean_t.substr(0, p_idx).strip_edges()
 	if clean_t.is_empty():
-		clean_t = "Trọng tâm GDPT 2018"
+		clean_t = "Trọng tâm chương trình"
 	var clean_chap: String = clean_t.replace("Chương ", "").replace(" - ", " & ").strip_edges()
 	return "%s %s • %s" % [short_s, grade_n, clean_chap]
 
@@ -3068,7 +3073,13 @@ func apply_host_json(json_str: String) -> void:
 		auth_token = str(d["authToken"])
 		should_refresh_online = true
 	if d.has("channelId") and str(d["channelId"]).length() > 0:
-		current_channel_id = str(d["channelId"])
+		var next_ch := str(d["channelId"])
+		if next_ch != current_channel_id:
+			current_channel_id = next_ch
+			if lobby_completed:
+				join_world_channel(next_ch)
+	if d.get("autoEnterCafe", false) and not lobby_completed:
+		external_action_requested.emit("enter_cafe")
 	if d.has("micPermissionGranted"):
 		mic_permission_granted = bool(d["micPermissionGranted"])
 	if d.has("micActive"):
@@ -3106,14 +3117,35 @@ func _setup_web_bridge() -> void:
 		return
 	_js_callback_ref = JavaScriptBridge.create_callback(_on_js_host_state)
 	_js_native_http_ref = JavaScriptBridge.create_callback(_on_js_native_http)
+	_js_joy_ref = JavaScriptBridge.create_callback(_on_js_set_joy)
+	_js_action_ref = JavaScriptBridge.create_callback(_on_js_trigger_action)
 	var win := JavaScriptBridge.get_interface("window")
 	if win != null:
 		win._godotReceiveHostState = _js_callback_ref
 		win._godotReceiveNativeHttp = _js_native_http_ref
+		win._godotSetJoy = _js_joy_ref
+		win._godotTriggerAction = _js_action_ref
 		var pending = JavaScriptBridge.eval("window.MindClockHost && window.MindClockHost.pendingState ? JSON.stringify(window.MindClockHost.pendingState) : ''")
 		if pending is String and not pending.is_empty():
 			apply_host_json(pending)
-	emit_to_host("godotReady", {"version": "godot-4.3-mindclock-t140"})
+	emit_to_host("godotReady", {"version": "godot-4.3-mindclock-t169"})
+
+
+func _on_js_set_joy(args: Array) -> void:
+	if args.size() < 2:
+		external_joy_vector = Vector2.ZERO
+		return
+	var jx: float = clampf(float(args[0]), -1.0, 1.0)
+	var jy: float = clampf(float(args[1]), -1.0, 1.0)
+	external_joy_vector = Vector2(jx, jy)
+	if external_joy_vector.length_squared() > 0.02:
+		external_joy_moved.emit(external_joy_vector)
+
+
+func _on_js_trigger_action(args: Array) -> void:
+	if args.is_empty():
+		return
+	external_action_requested.emit(str(args[0]))
 
 
 func _on_js_native_http(args: Array) -> void:

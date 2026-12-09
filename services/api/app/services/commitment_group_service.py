@@ -755,6 +755,35 @@ class CommitmentGroupService:
         out: list[dict[str, Any]] = []
         for b, author, rescuer in rows:
             q_raw = b.question_payload_json or {}
+            q_fmt = str(
+                q_raw.get('questionFormat')
+                or ('multiple_choice' if q_raw.get('options') else 'short_answer')
+            )
+            pub_q: dict[str, Any] | None = None
+            if b.status == 'open':
+                pub_q = {
+                    'questionId': str(q_raw.get('questionId') or b.question_id),
+                    'subjectCode': b.subject_code,
+                    'subjectLabelVi': str(q_raw.get('subjectLabelVi') or b.subject_code),
+                    'gradeBand': str(q_raw.get('gradeBand') or 'Lớp 12'),
+                    'topicTitleVi': b.topic_label_vi,
+                    'questionFormat': q_fmt,
+                    'formatLabelVi': (
+                        'Đúng / Sai 4 ý'
+                        if q_fmt == 'true_false'
+                        else ('Điền đáp số ngắn' if q_fmt == 'short_answer' else 'Chọn 1 đáp án')
+                    ),
+                    'prompt': str(q_raw.get('prompt') or b.prompt_excerpt),
+                }
+                if q_fmt == 'multiple_choice':
+                    pub_q['options'] = list(q_raw.get('options') or [])
+                elif q_fmt == 'true_false':
+                    pub_q['statements'] = [
+                        {'key': str(s.get('key') or ''), 'textVi': str(s.get('textVi') or '')}
+                        for s in (q_raw.get('statements') or [])
+                    ]
+                else:
+                    pub_q['unitHintVi'] = str(q_raw.get('unitHintVi') or 'Điền đáp số ngắn gọn')
             out.append({
                 'bountyId': b.id,
                 'groupId': b.group_id,
@@ -766,7 +795,8 @@ class CommitmentGroupService:
                 'questionId': b.question_id,
                 'promptExcerpt': b.prompt_excerpt,
                 'options': list(q_raw.get('options') or []),
-                'questionFormat': str(q_raw.get('questionFormat') or ('multiple_choice' if q_raw.get('options') else 'short_answer')),
+                'questionFormat': q_fmt,
+                'question': pub_q,
                 'rewardCoins': b.reward_coins,
                 'status': b.status,
                 'rescuerAlias': rescuer.alias if rescuer else None,
@@ -902,6 +932,7 @@ class CommitmentGroupService:
         bounty_id: str,
         *,
         chosen_option_index: int | None,
+        true_false_choices: list[bool] | None = None,
         short_answer_text: str | None,
         explanation_vi: str,
     ) -> dict[str, Any]:
@@ -919,6 +950,13 @@ class CommitmentGroupService:
         if fmt == 'multiple_choice':
             if chosen_option_index is None or int(chosen_option_index) != int(q.get('correctIndex') or 0):
                 raise CommitmentGroupError(422, 'WRONG_RESCUE_ANSWER', 'Đáp án chưa khớp, bạn kiểm tra lại trước khi gửi cứu bồ nhé.')
+        elif fmt == 'true_false':
+            stmts = q.get('statements') or []
+            if not true_false_choices or len(true_false_choices) != len(stmts):
+                raise CommitmentGroupError(422, 'WRONG_RESCUE_ANSWER', 'Bạn hãy chọn đủ Đúng hoặc Sai cho các mệnh đề.')
+            for idx, st in enumerate(stmts):
+                if bool(true_false_choices[idx]) != bool(st.get('isTrue')):
+                    raise CommitmentGroupError(422, 'WRONG_RESCUE_ANSWER', 'Còn mệnh đề chưa khớp, bạn kiểm tra lại trước khi cứu bồ nhé.')
         else:
             raw_ans = (short_answer_text or '').strip().lower().replace(',', '.')
             expected = str(q.get('shortAnswerCanonical') or '').strip().lower().replace(',', '.')

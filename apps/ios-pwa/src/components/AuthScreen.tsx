@@ -84,6 +84,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   ]);
   const [acceptedStudentRule, setAcceptedStudentRule] = useState(true);
   const [sixCode, setSixCode] = useState('');
+  const [pendingVerifySession, setPendingVerifySession] = useState<StoredAuthSession | null>(null);
+  const [verifyOtpInput, setVerifyOtpInput] = useState('');
+  const [verifyNoticeVi, setVerifyNoticeVi] = useState<string | null>(null);
   const [googleClientId, setGoogleClientId] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorVi, setErrorVi] = useState<string | null>(null);
@@ -276,6 +279,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           selectedSubjects,
         });
         soundEngine.playRewardChime('streak');
+        if (sess.user.emailVerified === false) {
+          const autoCode = sess.instantVerifyCode || sess.devPreviewCode || '';
+          setPendingVerifySession(sess);
+          setVerifyOtpInput(autoCode);
+          setVerifyNoticeVi(
+            autoCode
+              ? 'Hệ thống đã tự cấp sẵn mã 6 số xác thực bên dưới. Bấm xác nhận để kích hoạt ngay!'
+              : `Đã tự động gửi mã xác thực 6 số tới hộp thư ${sess.user.email}.`
+          );
+          return;
+        }
         onAuthenticated(sess, true);
       }
     } catch (err) {
@@ -295,7 +309,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <span className="pill pill-amber">Học sinh THPT 10–12</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: '#B4C0D8', fontWeight: 600 }}>
                 <span className="live-pulse-dot" />
-                Đồng bộ trực tuyến
+                {env.deviceLabelVi || (env.isIos ? 'iPhone' : env.isAndroid ? 'Android' : 'Máy tính')} · Đồng bộ trực tuyến
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
@@ -322,7 +336,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 >
                   Dùng báo thức máy
                 </button>
-                {!env.isIos && (
+                {Boolean(env.isAndroid) && !env.isHomeScreen && (
                   <a
                     href="/download/mindclock-android.apk"
                     className="btn btn-ghost btn-compact"
@@ -378,19 +392,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               >
                 Tạo tài khoản
               </button>
-              <button
-                type="button"
-                className={`segmented-btn ${mode === 'code' ? 'segmented-btn-active' : ''}`}
-                onClick={() => {
-                  soundEngine.playUiTap();
-                  setMode('code');
-                  setErrorVi(null);
-                  setErrorCode(null);
-                  setForgotNoticeVi(null);
-                }}
-              >
-                Mã 6 số
-              </button>
+              {env.isIos && (
+                <button
+                  type="button"
+                  className={`segmented-btn ${mode === 'code' ? 'segmented-btn-active' : ''}`}
+                  onClick={() => {
+                    soundEngine.playUiTap();
+                    setMode('code');
+                    setErrorVi(null);
+                    setErrorCode(null);
+                    setForgotNoticeVi(null);
+                  }}
+                >
+                  Mã 6 số
+                </button>
+              )}
             </div>
 
             {errorVi && (
@@ -762,6 +778,91 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </div>
         </div>
       </div>
+
+      {pendingVerifySession && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Xác nhận hộp thư tài khoản">
+          <div className="modal-sheet">
+            <h3 style={{ marginTop: 0, marginBottom: 8 }}>Xác thực hộp thư 6 số</h3>
+            {verifyNoticeVi && (
+              <div className="notice-banner notice-ok" style={{ marginBottom: 10 }}>
+                <span>{verifyNoticeVi}</span>
+              </div>
+            )}
+            <label className="field-label" htmlFor="mc-signup-otp">
+              Mã 6 số cho {pendingVerifySession.user.email}
+            </label>
+            <input
+              id="mc-signup-otp"
+              className="input-field"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="Nhập 6 chữ số"
+              value={verifyOtpInput}
+              onChange={(e) => setVerifyOtpInput(e.target.value)}
+            />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-compact"
+                disabled={busy || verifyOtpInput.trim().length < 6}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const res = await iosApi.verifyEmailCode(verifyOtpInput.trim());
+                    const nextSess: StoredAuthSession = {
+                      ...pendingVerifySession,
+                      user: res.user,
+                    };
+                    setPendingVerifySession(null);
+                    onAuthenticated(nextSess, true);
+                  } catch (err) {
+                    setVerifyNoticeVi(
+                      err instanceof Error ? err.message : 'Mã 6 số chưa đúng, bạn kiểm tra lại nhé.'
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Xác nhận mã
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const sent = await iosApi.sendEmailVerification();
+                    const auto = sent.instantVerifyCode || sent.devPreviewCode || '';
+                    if (auto) setVerifyOtpInput(auto);
+                    setVerifyNoticeVi(sent.messageVi);
+                  } catch (err) {
+                    setVerifyNoticeVi(
+                      err instanceof Error ? err.message : 'Chưa gửi lại được mã lúc này.'
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Gửi lại mã
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                onClick={() => {
+                  const sess = pendingVerifySession;
+                  setPendingVerifySession(null);
+                  onAuthenticated(sess, true);
+                }}
+              >
+                Vào học trước
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showPolicyModal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Quyền riêng tư và quy tắc học tập">

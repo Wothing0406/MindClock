@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
+import '../../../../data/services/personal_api_client.dart';
 import '../../../../domain/models/auth_session.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
@@ -22,13 +26,106 @@ class AccountAuthCard extends StatefulWidget {
 class _AccountAuthCardState extends State<AccountAuthCard> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _verifyOtpController = TextEditingController();
   bool _isSignUp = false;
+  bool _verifyBusy = false;
+  bool? _emailVerifiedState;
+  String? _verifyNoticeVi;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _verifyOtpController.dispose();
     super.dispose();
+  }
+
+  Future<void> _sendVerificationCode(String token) async {
+    if (_verifyBusy || token.isEmpty) return;
+    setState(() {
+      _verifyBusy = true;
+      _verifyNoticeVi = null;
+    });
+    final HttpClient client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final Uri uri = Uri.parse(
+        '${PersonalApiClient.effectiveBaseUrlString}/v1/auth/email/send-verification',
+      );
+      final HttpClientRequest req = await client.postUrl(uri);
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+      final HttpClientResponse res = await req.close();
+      final String raw = await utf8.decodeStream(res);
+      final Object? decoded = raw.isNotEmpty ? jsonDecode(raw) : null;
+      if (!mounted) return;
+      if (decoded is Map<String, dynamic>) {
+        if (decoded['alreadyVerified'] == true) {
+          setState(() {
+            _emailVerifiedState = true;
+            _verifyNoticeVi = 'Hộp thư đã được xác thực.';
+          });
+          return;
+        }
+        final String? instant =
+            (decoded['instantVerifyCode'] ?? decoded['devPreviewCode']) as String?;
+        if (instant != null && instant.trim().length == 6) {
+          _verifyOtpController.text = instant.trim();
+        }
+        setState(() {
+          _verifyNoticeVi = (decoded['messageVi'] as String?) ??
+              'Đã cấp mã xác thực 6 số.';
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _verifyNoticeVi = 'Chưa gửi được mã lúc này. Bạn thử lại nhé.');
+      }
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _verifyBusy = false);
+    }
+  }
+
+  Future<void> _confirmVerificationCode(String token) async {
+    final String code = _verifyOtpController.text.trim();
+    if (_verifyBusy || token.isEmpty || code.length != 6) return;
+    setState(() {
+      _verifyBusy = true;
+      _verifyNoticeVi = null;
+    });
+    final HttpClient client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final Uri uri = Uri.parse(
+        '${PersonalApiClient.effectiveBaseUrlString}/v1/auth/email/verify',
+      );
+      final HttpClientRequest req = await client.postUrl(uri);
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+      req.write(jsonEncode(<String, dynamic>{'code': code}));
+      final HttpClientResponse res = await req.close();
+      final String raw = await utf8.decodeStream(res);
+      final Object? decoded = raw.isNotEmpty ? jsonDecode(raw) : null;
+      if (!mounted) return;
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        setState(() {
+          _emailVerifiedState = true;
+          _verifyNoticeVi = 'Đã xác thực hộp thư thành công!';
+        });
+      } else if (decoded is Map<String, dynamic>) {
+        setState(() {
+          _verifyNoticeVi = 'Mã 6 số chưa đúng hoặc đã hết hạn.';
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _verifyNoticeVi = 'Chưa xác nhận được mã lúc này.');
+      }
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _verifyBusy = false);
+    }
   }
 
   Future<void> _submit() async {
@@ -83,6 +180,55 @@ class _AccountAuthCardState extends State<AccountAuthCard> {
               'Tiến độ học tập và lịch sử được lưu riêng cho tài khoản này.',
               style: mc.captionStyle,
             ),
+            if (!widget.viewModel.isDebugFixture &&
+                _emailVerifiedState != true &&
+                (session.idToken?.isNotEmpty ?? false)) ...<Widget>[
+              SizedBox(height: mc.space12),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey<String>('auth-verify-otp-field'),
+                      controller: _verifyOtpController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      decoration: const InputDecoration(
+                        labelText: 'Mã xác thực 6 số',
+                        counterText: '',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: mc.space8),
+                  MindClockButton(
+                    key: const ValueKey<String>('auth-send-verify-btn'),
+                    label: 'Lấy mã',
+                    expand: false,
+                    variant: MindClockButtonVariant.subtle,
+                    onPressed: _verifyBusy
+                        ? null
+                        : () => _sendVerificationCode(session.idToken!),
+                  ),
+                  SizedBox(width: mc.space8),
+                  MindClockButton(
+                    key: const ValueKey<String>('auth-confirm-verify-btn'),
+                    label: 'Xác nhận',
+                    expand: false,
+                    onPressed: _verifyBusy
+                        ? null
+                        : () => _confirmVerificationCode(session.idToken!),
+                  ),
+                ],
+              ),
+            ],
+            if (_verifyNoticeVi != null) ...<Widget>[
+              SizedBox(height: mc.space8),
+              MindClockNoticeBanner(
+                message: _verifyNoticeVi!,
+                isWarm: _emailVerifiedState != true,
+              ),
+            ],
             SizedBox(height: mc.space12),
             MindClockButton(
               key: const ValueKey<String>('auth-sign-out-button'),

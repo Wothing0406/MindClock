@@ -64,7 +64,7 @@ def verify_calendar_feed_token(raw_token: str, secret: Any) -> str | None:
 
 
 def build_pwa_manifest_shortcuts() -> list[dict[str, Any]]:
-    icon_ref = [{'src': '/icons/icon-192.svg', 'sizes': '192x192', 'type': 'image/svg+xml'}]
+    icon_ref = [{'src': '/icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}]
     return [
         {
             'name': 'Mở câu hỏi sáng',

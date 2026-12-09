@@ -9,6 +9,9 @@ export interface StoredAuthSession {
   user: StudentUser;
   idToken: string;
   refreshToken: string;
+  verificationSent?: boolean;
+  instantVerifyCode?: string;
+  devPreviewCode?: string;
 }
 
 export function loadStoredSession(): StoredAuthSession | null {

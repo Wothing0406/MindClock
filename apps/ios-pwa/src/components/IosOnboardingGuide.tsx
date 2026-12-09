@@ -61,12 +61,22 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
       return;
     }
     if (env.isIos) {
+      if (env.isInAppBrowser || env.isIosSafari === false) {
+        setShortcutNoticeVi(
+          `Bạn hãy mở trang này bằng trình duyệt Safari trên ${env.isIpad ? 'iPad' : 'iPhone'} rồi chọn Chia sẻ → "Thêm vào MH chính".`
+        );
+        return;
+      }
       setShortcutNoticeVi(
-        'Trên iPhone/iPad: Bấm biểu tượng Chia sẻ ở thanh dưới Safari → chọn "Thêm vào MH chính".'
+        env.isIpad
+          ? 'Trên iPad: Bấm biểu tượng Chia sẻ ở góc trên bên phải Safari → chọn "Thêm vào MH chính".'
+          : 'Trên iPhone: Bấm biểu tượng Chia sẻ ở thanh dưới Safari → chọn "Thêm vào MH chính".'
       );
     } else if (env.isAndroid) {
       setShortcutNoticeVi(
-        'Trên điện thoại Android: Bấm biểu tượng 3 chấm góc trên → chọn "Thêm vào Màn hình chính" hoặc tải ứng dụng Android bên dưới.'
+        env.isInAppBrowser
+          ? 'Bạn hãy mở bằng trình duyệt Chrome trên điện thoại Android để thêm ra Màn hình chính hoặc tải ứng dụng gốc bên dưới.'
+          : 'Trên điện thoại Android: Bấm biểu tượng 3 chấm góc trên → chọn "Thêm vào Màn hình chính" hoặc tải ứng dụng Android bên dưới.'
       );
     } else {
       setShortcutNoticeVi(
@@ -142,28 +152,43 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
           ? 'Thông báo đang tắt'
           : 'Chưa bật thông báo';
 
+  const iosNameVi = env.isIpad ? 'iPad' : 'iPhone';
+  const statusPillVi = env.isHomeScreen
+    ? `Đã ghim trên ${env.deviceLabelVi || (env.isIos ? iosNameVi : 'máy')}`
+    : env.isIos
+      ? env.isInAppBrowser
+        ? `${iosNameVi} · Cần mở Safari`
+        : env.isIosSafari === false
+          ? `${iosNameVi} · Trình duyệt khác`
+          : `${iosNameVi} · Safari`
+      : env.isAndroid
+        ? 'Điện thoại Android'
+        : 'Máy tính';
+
   return (
     <section className="card card-highlight" aria-label="Cài đặt ra Màn hình chính & Tất cả phím tắt">
       <div className="section-heading">
         <span>
           {env.isIos
-            ? 'Màn hình chính & Phím tắt iPhone'
+            ? `Màn hình chính & Phím tắt ${iosNameVi}`
             : env.isAndroid
               ? 'Ứng dụng Android & Lối tắt nhanh'
-              : 'Màn hình chính & Tất cả phím tắt'}
+              : 'Ghim ứng dụng & Lối tắt máy tính'}
         </span>
         <span className={`pill ${env.isHomeScreen ? 'pill-green' : 'pill-amber'}`}>
-          {env.isHomeScreen
-            ? 'Đã mở từ Màn hình chính'
-            : env.isIos
-              ? 'Đang mở bằng Safari'
-              : env.isAndroid
-                ? 'Điện thoại Android'
-                : 'Máy tính'}
+          {statusPillVi}
         </span>
       </div>
 
-      {!env.isIos && (
+      {env.isIos && (env.isInAppBrowser || env.isIosSafari === false) && !env.isHomeScreen && (
+        <div className="notice-banner notice-warn" style={{ marginBottom: 10 }}>
+          <span>
+            Bạn đang mở ngoài Safari trên {iosNameVi}. Hãy mở bằng <strong>Safari</strong> để Thêm ra Màn hình chính có đủ biểu tượng và chuông báo nhé.
+          </span>
+        </div>
+      )}
+
+      {Boolean(env.isAndroid) && !env.isHomeScreen && (
         <div
           className="sub-box-amber"
           style={{
@@ -196,7 +221,9 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
           {env.isHomeScreen
             ? 'Đã mở từ biểu tượng Màn hình chính. Bật thông báo để nhận lời hẹn học ngay lập tức.'
             : env.isIos
-              ? 'Bấm nút Chia sẻ ở thanh dưới Safari → chọn "Thêm vào MH chính" để nhận thông báo hẹn học.'
+              ? env.isIpad
+                ? 'Bấm nút Chia sẻ ở góc trên Safari → chọn "Thêm vào MH chính" để hiện biểu tượng MindClock và nhận thông báo.'
+                : 'Bấm nút Chia sẻ ở thanh dưới Safari → chọn "Thêm vào MH chính" để hiện biểu tượng MindClock và nhận thông báo.'
               : 'Ghim MindClock ra Màn hình chính để mở toàn màn hình 1 chạm và nhận chuông nhắc giờ học.'}
         </div>
 
@@ -244,9 +271,9 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
 
       {env.isIos && (
         <div className="sub-box">
-          <strong>Bước 2: Tự động nối với Đồng hồ iPhone</strong>
+          <strong>Bước 2: Tự động nối với Đồng hồ {iosNameVi}</strong>
           <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: 4, marginBottom: 8 }}>
-            Tải sẵn Phím tắt <strong>{shortcutConfig.shortcutName}</strong> rồi bấm chạy thử 1 lần — trang sẽ tự báo <strong>Đã đồng bộ với Đồng hồ iPhone</strong>.
+            Tải sẵn Phím tắt <strong>{shortcutConfig.shortcutName}</strong> rồi bấm chạy thử 1 lần — trang sẽ tự báo <strong>Đã đồng bộ với Đồng hồ {iosNameVi}</strong>.
           </div>
 
           <div className="grid-2">

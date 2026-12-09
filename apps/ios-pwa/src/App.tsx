@@ -9,6 +9,7 @@ import { FloatingMiniPetOverlay } from './components/FloatingMiniPetOverlay';
 import { MindClockLogo } from './components/MindClockLogo';
 import { OnboardingPlanModal } from './components/OnboardingPlanModal';
 import { ProfileScreen } from './components/ProfileScreen';
+import { SettingsModal } from './components/SettingsModal';
 import { TodayDashboardScreen } from './components/TodayDashboardScreen';
 import { WakeChallengeScreen } from './components/WakeChallengeScreen';
 import { WebAlarmRingerModal } from './components/WebAlarmRingerModal';
@@ -19,8 +20,12 @@ import {
 } from './lib/apiClient';
 import {
   ConfirmedStudyPlan,
+  loadCafePreferences,
   loadConfirmedStudyPlan,
   loadCustomAvatarDataUrl,
+  saveCafePreferences,
+  saveConfirmedStudyPlan,
+  saveCustomAvatarDataUrl,
 } from './lib/catalog';
 import {
   describeRealtimeEventVi,
@@ -44,6 +49,7 @@ import {
   HubData,
   ProgressSummarySnapshot,
   SharedWalletSnapshot,
+  TimetableSlotItem,
 } from './types';
 
 const THEME_STORAGE_KEY = 'mc_theme_mode_v1';
@@ -89,10 +95,19 @@ export const App: React.FC = () => {
   const [challengeMinimized, setChallengeMinimized] = useState<boolean>(false);
 
   const [ringingAlarm, setRingingAlarm] = useState<AlarmItem | null>(null);
+  const [ringNonce, setRingNonce] = useState<number>(0);
   const [snoozedTarget, setSnoozedTarget] = useState<{
     alarm: AlarmItem;
     ringAtMs: number;
   } | null>(null);
+  const [showGlobalSettings, setShowGlobalSettings] = useState<
+    'display' | 'device' | 'account' | null
+  >(null);
+  const [cafeChannelTarget, setCafeChannelTarget] = useState<{
+    channelId: string;
+    nonce: number;
+  } | null>(null);
+  const [timetableSlots, setTimetableSlots] = useState<TimetableSlotItem[]>([]);
 
   const [showOnboardingPlan, setShowOnboardingPlan] = useState<boolean>(false);
   const [alarmEditorTarget, setAlarmEditorTarget] = useState<{
@@ -216,16 +231,65 @@ export const App: React.FC = () => {
         cleanUrl.searchParams.delete('shortcutConfirmed');
         window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
       }
-      const [hubData, walletData, progressData, cgData] = await Promise.all([
+      const [hubData, walletData, progressData, cgData, coreProf, ttSlots] = await Promise.all([
         iosApi.fetchHub(),
         iosApi.fetchSharedWallet().catch(() => null),
         iosApi.fetchProgressSummary().catch(() => null),
         iosApi.fetchCommitmentGroupHub().catch(() => null),
+        iosApi.fetchCoreProfile().catch(() => null),
+        iosApi.fetchTimetable().catch(() => [] as TimetableSlotItem[]),
       ]);
       setHub(hubData);
+      setTimetableSlots(ttSlots);
       setCommitmentHub(cgData || buildFallbackCommitmentHubFromHubData(hubData));
       if (walletData) setWallet(walletData);
       if (progressData) setProgress(progressData);
+      if (coreProf) {
+        if (coreProf.customAvatarUrl) {
+          saveCustomAvatarDataUrl(session.user.userId, coreProf.customAvatarUrl);
+        }
+        if (coreProf.confirmedPlan && typeof coreProf.confirmedPlan === 'object') {
+          const syncedPlan = coreProf.confirmedPlan as ConfirmedStudyPlan;
+          saveConfirmedStudyPlan(session.user.userId, syncedPlan);
+          setConfirmedPlan(syncedPlan);
+        }
+        if (coreProf.cafeHeroId) {
+          const curPrefs = loadCafePreferences();
+          if (curPrefs.heroId !== coreProf.cafeHeroId) {
+            saveCafePreferences({ ...curPrefs, heroId: coreProf.cafeHeroId });
+          }
+        }
+        const mergedUser = {
+          ...session.user,
+          alias: coreProf.alias || session.user.alias,
+          avatarId: coreProf.avatarId || session.user.avatarId,
+          customAvatarUrl:
+            coreProf.customAvatarUrl !== undefined
+              ? coreProf.customAvatarUrl
+              : session.user.customAvatarUrl,
+          cafeHeroId: coreProf.cafeHeroId || session.user.cafeHeroId,
+          confirmedPlan: coreProf.confirmedPlan ?? session.user.confirmedPlan,
+          emailVerified:
+            coreProf.emailVerified !== undefined
+              ? coreProf.emailVerified
+              : session.user.emailVerified,
+          gradeBand: coreProf.gradeLevel || session.user.gradeBand,
+          selectedSubjects:
+            coreProf.selectedSubjects?.length > 0
+              ? coreProf.selectedSubjects
+              : session.user.selectedSubjects,
+        };
+        if (
+          mergedUser.avatarId !== session.user.avatarId ||
+          mergedUser.customAvatarUrl !== session.user.customAvatarUrl ||
+          mergedUser.alias !== session.user.alias ||
+          mergedUser.emailVerified !== session.user.emailVerified
+        ) {
+          const nextSess = { ...session, user: mergedUser };
+          saveStoredSession(nextSess);
+          setSession(nextSess);
+        }
+      }
     } catch (err) {
       setHubErrorVi(
         err instanceof Error ? err.message : 'Chưa tải được lịch học. Bạn kiểm tra mạng nhé.'
@@ -402,7 +466,8 @@ export const App: React.FC = () => {
   const liveStars = wallet?.stars ?? 0;
   const focusMins = hub?.todayFocusMinutes ?? 0;
   const unreadCount = notifications.filter((n) => n.unread).length;
-  const customAvatar = loadCustomAvatarDataUrl(session.user.userId);
+  const customAvatar =
+    session.user.customAvatarUrl || loadCustomAvatarDataUrl(session.user.userId);
   const effectiveCgHub = commitmentHub || buildFallbackCommitmentHubFromHubData(hub);
   const primaryGroup = effectiveCgHub.group || effectiveCgHub.groups[0] || null;
 
@@ -524,6 +589,16 @@ export const App: React.FC = () => {
           >
             {unreadCount > 0 ? `Báo tin (${unreadCount})` : 'Báo tin'}
           </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-compact"
+            onClick={() => {
+              soundEngine.playUiTap();
+              setShowGlobalSettings('display');
+            }}
+          >
+            Cài đặt
+          </button>
         </div>
       </header>
 
@@ -554,8 +629,7 @@ export const App: React.FC = () => {
               type="button"
               className="btn btn-amber btn-compact"
               onClick={() => {
-                setProfileInitialSection('settings');
-                setActiveTab('profile');
+                setShowGlobalSettings('account');
               }}
             >
               Xác thực ngay
@@ -609,6 +683,7 @@ export const App: React.FC = () => {
             setActiveAlarmId(aid);
             setChallengeSubjectHint(subj);
             setFromRingingAlarm(true);
+            setRingNonce((n) => n + 1);
             setChallengeMinimized(false);
             setChallengeOpen(true);
           }}
@@ -648,6 +723,7 @@ export const App: React.FC = () => {
             wallet={wallet}
             isGuestLocalMode={isGuestLocalMode}
             fromRingingAlarm={fromRingingAlarm}
+            ringNonce={ringNonce}
             onWalletUpdated={(w) => setWallet(w)}
             onSolveWindowExpired={() => {
               const allList = isGuestLocalMode ? localAlarms : hub?.alarms || [];
@@ -710,12 +786,15 @@ export const App: React.FC = () => {
         ) : (
           <CafeGameScreen
             user={session.user}
+            env={iosEnv}
             coins={liveCoins}
             todayFocusMinutes={focusMins}
             topicCatalog={hub?.topicCatalog}
             initialShift={hub?.activeFocusShift}
             groups={hub?.groups}
             wallet={wallet}
+            initialChannelId={cafeChannelTarget?.channelId}
+            autoEnterNonce={cafeChannelTarget?.nonce}
             onWalletUpdated={(w) => setWallet(w)}
             onRefreshHub={loadHubData}
           />
@@ -850,6 +929,7 @@ export const App: React.FC = () => {
           defaultMode={alarmEditorTarget.defaultMode}
           defaultTime={alarmEditorTarget.defaultTime}
           defaultLabel={alarmEditorTarget.defaultLabel}
+          timetableSlots={timetableSlots}
           isGuestLocalMode={isGuestLocalMode}
           onSaved={(saved) => {
             if (isGuestLocalMode) {
@@ -919,7 +999,53 @@ export const App: React.FC = () => {
               timedExam: opts.timedExam,
             })
           }
+          onOpenGroupCafeRoom={(opts) => {
+            setCafeChannelTarget({
+              channelId: opts.channelId,
+              nonce: Date.now(),
+            });
+            setActiveTab('cafe');
+          }}
           onClose={() => setShowGroupsModal(false)}
+        />
+      )}
+
+      {showGlobalSettings && (
+        <SettingsModal
+          user={session.user}
+          hub={hub}
+          env={iosEnv}
+          isGuestLocalMode={isGuestLocalMode}
+          initialTab={showGlobalSettings}
+          themeMode={themeMode}
+          onToggleTheme={(next) => setThemeMode(next)}
+          onUserUpdated={(nextUser) => {
+            const nextSession: StoredAuthSession = {
+              ...session,
+              user: nextUser,
+            };
+            saveStoredSession(nextSession);
+            setSession(nextSession);
+          }}
+          onTriggerQuickAction={handleTriggerShortcutAction}
+          onRequireLogin={() => {
+            saveStoredSession(null);
+            setSession(null);
+          }}
+          onLogout={async () => {
+            await iosApi.logout();
+            setShowGlobalSettings(null);
+            setSession(null);
+            setHub(null);
+            setWallet(null);
+          }}
+          onAccountDeleted={() => {
+            setShowGlobalSettings(null);
+            setSession(null);
+            setHub(null);
+            setWallet(null);
+          }}
+          onClose={() => setShowGlobalSettings(null)}
         />
       )}
 

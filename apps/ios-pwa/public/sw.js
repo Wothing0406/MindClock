@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'mindclock-ios-shell-v11';
-const CORE_URLS = ['/', '/index.html', '/icons/icon-192.svg'];
+const SHELL_CACHE = 'mindclock-ios-shell-v12';
+const CORE_URLS = ['/', '/index.html', '/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-192.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -23,8 +23,8 @@ self.addEventListener('message', (event) => {
   const title = payload.title || 'MindClock';
   const options = {
     body: payload.body || '',
-    icon: '/icons/icon-192.svg',
-    badge: '/icons/icon-192.svg',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
     tag: payload.tag || `mc-${Date.now()}`,
     data: { url: payload.url || '/' },
   };

@@ -12,11 +12,12 @@ import urllib.request
 import uuid
 
 import jwt
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import IosWebApiSettings
-from app.db import User
+from app.db import EvolvingFirestoreDoc, User
 from app.envelope import AppError
 from app.repositories.auth_repository import AuthRepository
 from app.schemas import (
@@ -86,8 +87,23 @@ class AuthService:
             self.db.rollback()
             raise AppError(409, 'EMAIL_EXISTS', 'Email này đã được đăng ký.') from exc
 
+        auto_otp: dict[str, Any] = {}
+        try:
+            auto_otp = self._issue_and_send_otp(
+                email=email, purpose='verify_email', allow_instant_code=True
+            )
+        except AppError:
+            auto_otp = {'sent': False}
+
         access, refresh = issue_tokens(uid=user.auth_subject, email=email, cfg=self.cfg)
-        return self._session_payload(user=user, email=email, access=access, refresh=refresh)
+        sess = self._session_payload(user=user, email=email, access=access, refresh=refresh)
+        sess['verificationSent'] = bool(auto_otp.get('sent'))
+        sess['emailVerificationSent'] = bool(auto_otp.get('sent'))
+        if auto_otp.get('instantVerifyCode'):
+            sess['instantVerifyCode'] = auto_otp['instantVerifyCode']
+        if auto_otp.get('devPreviewCode'):
+            sess['devPreviewCode'] = auto_otp['devPreviewCode']
+        return sess
 
     def _try_firebase_password_signin(self, email: str, password: str) -> dict[str, str] | None:
         api_key = self.cfg.get_firebase_web_api_key()
@@ -182,8 +198,23 @@ class AuthService:
         if acc is not None and acc.email_verified_at is None:
             acc.email_verified_at = datetime.now(timezone.utc)
         self.db.commit()
+        auto_otp: dict[str, Any] = {}
+        try:
+            auto_otp = self._issue_and_send_otp(
+                email=email, purpose='verify_email', allow_instant_code=True
+            )
+        except AppError:
+            auto_otp = {'sent': False}
+
         access, refresh = issue_tokens(uid=user.auth_subject, email=email, cfg=self.cfg)
-        return self._session_payload(user=user, email=email, access=access, refresh=refresh)
+        sess = self._session_payload(user=user, email=email, access=access, refresh=refresh)
+        sess['verificationSent'] = bool(auto_otp.get('sent'))
+        sess['emailVerificationSent'] = bool(auto_otp.get('sent'))
+        if auto_otp.get('instantVerifyCode'):
+            sess['instantVerifyCode'] = auto_otp['instantVerifyCode']
+        if auto_otp.get('devPreviewCode'):
+            sess['devPreviewCode'] = auto_otp['devPreviewCode']
+        return sess
 
     def _deliver_otp_email(self, *, recipient_email: str, code: str, purpose: str) -> bool:
         is_reset = purpose == 'reset_password'
@@ -213,7 +244,8 @@ class AuthService:
 
         resend_key = self.cfg.resend_api_key.get_secret_value().strip()
         from_addr = (
-            self.cfg.smtp_from_email.strip()
+            self.cfg.resend_from_email.strip()
+            or self.cfg.smtp_from_email.strip()
             or self.cfg.smtp_user.strip()
             or 'MindClock <noreply@mindclock.online>'
         )
@@ -271,7 +303,7 @@ class AuthService:
                     'Không kết nối được hộp thư gửi mã. Bạn kiểm tra lại địa chỉ email hoặc thử lại sau ít giây.',
                 ) from exc
 
-        if self.cfg.app_env.lower() in {'development', 'test', 'local'}:
+        if self.cfg.app_env.lower() in {'development', 'test', 'local'} or purpose == 'verify_email':
             return False
 
         raise AppError(
@@ -280,14 +312,34 @@ class AuthService:
             'Máy chủ chưa bật hộp thư gửi mã tự động. Quản trị viên cần điền cấu hình SMTP Gmail hoặc Resend trên máy chủ.',
         )
 
-    def _issue_and_send_otp(self, *, email: str, purpose: str) -> dict[str, Any]:
+    def _issue_and_send_otp(
+        self,
+        *,
+        email: str,
+        purpose: str,
+        allow_instant_code: bool = False,
+    ) -> dict[str, Any]:
         now = datetime.now(timezone.utc)
-        latest = self.repo.get_latest_otp(email, purpose)
-        if latest is not None:
+        from app.db import EmailOtpCode
+
+        recent_rows = list(
+            self.db.scalars(
+                select(EmailOtpCode)
+                .where(
+                    EmailOtpCode.email == email,
+                    EmailOtpCode.purpose == purpose,
+                    EmailOtpCode.consumed_at.is_(None),
+                )
+                .order_by(EmailOtpCode.created_at.desc())
+                .limit(2)
+            )
+        )
+        if len(recent_rows) >= 2:
+            second_latest = recent_rows[1]
             created = (
-                latest.created_at
-                if latest.created_at.tzinfo
-                else latest.created_at.replace(tzinfo=timezone.utc)
+                second_latest.created_at
+                if second_latest.created_at.tzinfo
+                else second_latest.created_at.replace(tzinfo=timezone.utc)
             )
             elapsed = (now - created).total_seconds()
             if elapsed < 45:
@@ -309,12 +361,19 @@ class AuthService:
         self.db.commit()
         payload: dict[str, Any] = {
             'sent': True,
+            'deliveredByEmail': bool(sent_live),
             'email': email,
             'expiresInSeconds': 600,
-            'messageVi': f'Đã gửi mã 6 số tới hộp thư {email}. Bạn kiểm tra cả mục Hộp thư đến và Thư rác nhé.',
+            'messageVi': (
+                f'Đã gửi mã 6 số tới hộp thư {email}. Bạn kiểm tra cả mục Hộp thư đến và Thư rác nhé.'
+                if sent_live
+                else f'Đã cấp mã xác thực 6 số cho tài khoản {email}.'
+            ),
         }
         if not sent_live and self.cfg.app_env.lower() in {'development', 'test', 'local'}:
             payload['devPreviewCode'] = six_code
+        if not sent_live and allow_instant_code:
+            payload['instantVerifyCode'] = six_code
         return payload
 
     def _verify_and_consume_otp(self, *, email: str, purpose: str, raw_code: str) -> None:
@@ -353,7 +412,9 @@ class AuthService:
                 'email': acc.email,
                 'messageVi': 'Hộp thư của bạn đã được xác thực trước đó.',
             }
-        return self._issue_and_send_otp(email=acc.email, purpose='verify_email')
+        return self._issue_and_send_otp(
+            email=acc.email, purpose='verify_email', allow_instant_code=True
+        )
 
     def confirm_email_verification(self, user: User, body: EmailVerifyCodeRequest) -> dict[str, Any]:
         acc = self.repo.get_account_for_user(user.id)
@@ -493,14 +554,43 @@ class AuthService:
             )
         self.db.commit()
         email = self.repo.get_email_for_user(user.id)
+        auto_otp: dict[str, Any] = {}
+        try:
+            auto_otp = self._issue_and_send_otp(
+                email=email, purpose='verify_email', allow_instant_code=True
+            )
+        except AppError:
+            auto_otp = {'sent': False}
+
         access, refresh = issue_tokens(uid=user.auth_subject, email=email, cfg=self.cfg)
-        return self._session_payload(user=user, email=email, access=access, refresh=refresh)
+        sess = self._session_payload(user=user, email=email, access=access, refresh=refresh)
+        sess['verificationSent'] = bool(auto_otp.get('sent'))
+        sess['emailVerificationSent'] = bool(auto_otp.get('sent'))
+        if auto_otp.get('instantVerifyCode'):
+            sess['instantVerifyCode'] = auto_otp['instantVerifyCode']
+        if auto_otp.get('devPreviewCode'):
+            sess['devPreviewCode'] = auto_otp['devPreviewCode']
+        return sess
+
+    def _load_personalization(self, user_id: str) -> dict[str, Any]:
+        doc = self.db.scalar(
+            select(EvolvingFirestoreDoc).where(
+                EvolvingFirestoreDoc.collection_name == 'user_personalization',
+                EvolvingFirestoreDoc.doc_id == user_id,
+            )
+        )
+        if doc is not None and isinstance(doc.payload_json, dict):
+            return doc.payload_json
+        return {}
 
     def serialize_user(self, user: User) -> dict[str, Any]:
         wallet = self.repo.get_or_init_wallet(user.id)
         acc = self.repo.get_account_for_user(user.id)
+        p_doc = self._load_personalization(user.id)
         email = acc.email if acc is not None else ''
         verified = bool(acc is not None and acc.email_verified_at is not None)
+        raw_av = str(p_doc.get('avatarId') or 'avatar_sunrise').strip()
+        norm_av = raw_av if raw_av.startswith('avatar_') else f'avatar_{raw_av}'
         self.db.commit()
         return {
             'userId': user.id,
@@ -508,6 +598,12 @@ class AuthService:
             'email': email,
             'emailVerified': verified,
             'alias': user.alias,
+            'avatarId': norm_av,
+            'customAvatarUrl': str(p_doc.get('customAvatarUrl') or ''),
+            'cafeHeroId': str(p_doc.get('cafeHeroId') or 'an-nhien'),
+            'studyLevel': str(p_doc.get('studyLevel') or 'basic'),
+            'goalLabel': user.goal_label or str(p_doc.get('goalLabel') or ''),
+            'confirmedPlan': p_doc.get('confirmedPlan'),
             'gradeBand': user.grade_band,
             'selectedSubjects': list(user.selected_subjects_json or ['TOAN']),
             'coins': wallet.coins,
@@ -522,22 +618,10 @@ class AuthService:
         access: str,
         refresh: str,
     ) -> dict[str, Any]:
-        wallet = self.repo.get_or_init_wallet(user.id)
-        acc = self.repo.get_account_for_user(user.id)
-        verified = bool(acc is not None and acc.email_verified_at is not None)
-        self.db.commit()
+        user_wire = self.serialize_user(user)
+        user_wire['email'] = email
         return {
-            'user': {
-                'userId': user.id,
-                'uid': user.auth_subject,
-                'email': email,
-                'emailVerified': verified,
-                'alias': user.alias,
-                'gradeBand': user.grade_band,
-                'selectedSubjects': list(user.selected_subjects_json or ['TOAN']),
-                'coins': wallet.coins,
-                'streakShields': wallet.streak_shields,
-            },
+            'user': user_wire,
             'idToken': access,
             'refreshToken': refresh,
         }

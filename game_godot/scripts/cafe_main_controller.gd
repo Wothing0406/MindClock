@@ -371,6 +371,10 @@ func _ready() -> void:
 	cs.chat_bubble_received.connect(_on_chat_bubble_received)
 	cs.speech_recognized.connect(_on_speech_recognized)
 	cs.host_zone_synced.connect(_on_host_zone_synced)
+	if cs.has_signal("external_action_requested"):
+		cs.external_action_requested.connect(_on_external_action_requested)
+	if cs.has_signal("external_joy_moved"):
+		cs.external_joy_moved.connect(_on_external_joy_moved)
 	switch_zone("cafe-main")
 	_refresh_hud_labels()
 	if not cs.lobby_completed and lobby_modal != null:
@@ -388,6 +392,25 @@ func enter_cafe_from_lobby(chosen_hero_id: String = "", chosen_channel_id: Strin
 	_sync_remote_peer_nodes()
 	_refresh_hud_labels()
 	show_toast("Đã vào %s! Chạm Cố vấn để hỏi bài, bấm Quầy Nước hoặc sang Phòng Tập Trung." % cs.current_channel_label)
+
+
+func _on_external_joy_moved(_vec: Vector2) -> void:
+	if not cs.lobby_completed and lobby_modal != null and lobby_modal.visible:
+		enter_cafe_from_lobby(cs.hero_id, cs.current_channel_id)
+
+
+func _on_external_action_requested(act: String) -> void:
+	if act == "enter_cafe":
+		if not cs.lobby_completed:
+			enter_cafe_from_lobby(cs.hero_id, cs.current_channel_id)
+		return
+	if not cs.lobby_completed and lobby_modal != null and lobby_modal.visible:
+		enter_cafe_from_lobby(cs.hero_id, cs.current_channel_id)
+		return
+	if _any_modal_open():
+		return
+	if act == "interact" or act == "sit":
+		_trigger_context_action()
 
 
 func _is_in_floating_joy_zone(vp_pt: Vector2) -> bool:
@@ -430,23 +453,30 @@ func _unhandled_input(event: InputEvent) -> void:
 		if st.pressed:
 			var world_tap: Vector2 = get_canvas_transform().affine_inverse() * vp_pt
 			if _try_interact_actor_at(world_tap):
+				get_viewport().set_input_as_handled()
 				return
 			if _is_in_floating_joy_zone(vp_pt):
 				joy_base_pos = _clamp_joy_base(vp_pt)
 				_joy_active = true
 				joy_touch_idx = st.index
 				_update_joy(vp_pt)
+				get_viewport().set_input_as_handled()
 				return
 			if vp_pt.y > 68.0 and vp_pt.y < 646.0:
 				_handle_world_tap(world_tap)
+				get_viewport().set_input_as_handled()
 		else:
 			if st.index == joy_touch_idx:
 				_reset_floating_joy()
+				get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var sd: InputEventScreenDrag = event
 		if sd.index == joy_touch_idx:
 			_update_joy(sd.position)
+			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
+		if _joy_active and joy_touch_idx != -99:
+			return
 		var mb: InputEventMouseButton = event
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
@@ -464,6 +494,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif joy_touch_idx == -99:
 				_reset_floating_joy()
 	elif event is InputEventMouseMotion:
+		if _joy_active and joy_touch_idx != -99:
+			return
 		var mm: InputEventMouseMotion = event
 		if joy_touch_idx == -99:
 			_update_joy(mm.position)

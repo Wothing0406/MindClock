@@ -180,6 +180,10 @@ func _physics_process(delta: float) -> void:
 			follow_cam.offset = Vector2.ZERO
 
 	var input_vec: Vector2 = virtual_joy_vector
+	if st != null:
+		var ext_v = st.get("external_joy_vector")
+		if ext_v is Vector2 and ext_v.length_squared() > 0.001:
+			input_vec += ext_v
 	if Input.is_action_pressed("move_right") or Input.is_action_pressed("ui_right"):
 		input_vec.x += 1.0
 	if Input.is_action_pressed("move_left") or Input.is_action_pressed("ui_left"):

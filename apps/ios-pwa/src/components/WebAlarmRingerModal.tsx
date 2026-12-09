@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlarmItem } from '../types';
+import { loadPreferredAlarmTone } from './AlarmEditorModal';
 
 interface WebAlarmRingerModalProps {
   alarm: AlarmItem;
@@ -44,17 +45,24 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
         return;
       }
       setSoundMutedByBrowser(false);
-      const gainVal = Math.min(0.36, 0.07 + progressRatio * 0.29);
+      const tone = loadPreferredAlarmTone();
+      const gainVal = Math.min(0.5, 0.08 + progressRatio * 0.42);
       const now = ctx.currentTime;
       const osc1 = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
       const gain = ctx.createGain();
 
-      osc1.type = 'sine';
+      osc1.type = tone === 'warm_marimba' ? 'triangle' : 'sine';
       osc2.type = 'triangle';
-      osc1.frequency.setValueAtTime(587.33, now);
-      osc1.frequency.setValueAtTime(880.0, now + 0.18);
-      osc2.frequency.setValueAtTime(1174.66, now + 0.18);
+      const [f1, f2, f3] =
+        tone === 'warm_marimba'
+          ? [523.25, 659.25, 987.77]
+          : tone === 'clear_chime'
+            ? [659.25, 987.77, 1318.5]
+            : [587.33, 880.0, 1174.66];
+      osc1.frequency.setValueAtTime(f1, now);
+      osc1.frequency.setValueAtTime(f2, now + 0.18);
+      osc2.frequency.setValueAtTime(f3, now + 0.18);
 
       gain.gain.setValueAtTime(0.001, now);
       gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.04);
@@ -114,8 +122,18 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
   const minsLeft = Math.max(0, Math.ceil((MAX_RING_SECONDS - elapsedSec) / 60));
   const isStudySchedule = /hẹn học|học cùng|giờ học|nhóm/i.test(alarm.label || '');
 
-  return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Chuông báo thức đang kêu">
+    return (
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Chuông báo thức đang kêu"
+      onPointerDown={() => {
+        if (soundMutedByBrowser) {
+          playChimePulse(Math.min(1, elapsedSec / 60));
+        }
+      }}
+    >
       <div className="modal-sheet" style={{ borderColor: 'var(--amber-main)', borderWidth: 2 }}>
         <div className="row-between" style={{ marginBottom: 8 }}>
           <span className="pill pill-amber">

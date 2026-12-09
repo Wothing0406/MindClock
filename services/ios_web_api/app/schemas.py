@@ -92,8 +92,7 @@ class AlarmUpsertBody(BaseModel):
     @field_validator('weekdays')
     @classmethod
     def _check_weekdays(cls, days: list[int]) -> list[int]:
-        uniq = sorted({int(d) for d in days if 1 <= int(d) <= 7})
-        return uniq or [1, 2, 3, 4, 5, 6, 7]
+        return sorted({int(d) for d in days if 1 <= int(d) <= 7})
 
 
 class AlarmIosStatusBody(BaseModel):

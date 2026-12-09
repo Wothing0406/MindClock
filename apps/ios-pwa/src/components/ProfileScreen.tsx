@@ -2,16 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
 import {
   ALL_THPT_SUBJECTS,
-  CAFE_PLAYABLE_HEROES,
-  CafeUserPreferences,
   getSubjectLabelVi,
-  loadCafePreferences,
   loadCustomAvatarDataUrl,
-  saveCafePreferences,
 } from '../lib/catalog';
 import { IosEnvironment } from '../lib/iosBridge';
 import { ShortcutQuickAction } from '../lib/shortcutCatalog';
-import { AmbientPresetId, soundEngine } from '../lib/soundEngine';
+import { soundEngine } from '../lib/soundEngine';
 import {
   CommunityStudentCard,
   CoreUserProfile,
@@ -25,8 +21,7 @@ import {
 } from '../types';
 import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
 import { AvatarBadgeView, BadgeArtView, SeasonRankIcon } from './AvatarBadgeView';
-import { IosOnboardingGuide } from './IosOnboardingGuide';
-import { ShortcutHubCard } from './ShortcutHubCard';
+import { SettingsModal } from './SettingsModal';
 
 interface ProfileScreenProps {
   user: StudentUser;
@@ -63,9 +58,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onLogout,
   onAccountDeleted,
 }) => {
-  const [subSection, setSubSection] = useState<
-    'overview' | 'cosmetics' | 'community' | 'settings'
-  >(initialSubSection);
+  const [subSection, setSubSection] = useState<'overview' | 'cosmetics' | 'community'>(
+    initialSubSection === 'settings' ? 'overview' : initialSubSection
+  );
+  const [showSettingsModal, setShowSettingsModal] = useState<boolean>(
+    initialSubSection === 'settings'
+  );
+  const [settingsInitialTab, setSettingsInitialTab] = useState<'display' | 'device' | 'account'>(
+    initialSubSection === 'settings' ? 'account' : 'display'
+  );
   const [noticeVi, setNoticeVi] = useState<string | null>(null);
   const [errorVi, setErrorVi] = useState<string | null>(null);
 
@@ -102,33 +103,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [lbEntries, setLbEntries] = useState<LeaderboardEntryItem[]>([]);
   const [lbOptIn, setLbOptIn] = useState<boolean>(true);
 
-  const [audioCfg, setAudioCfg] = useState(() => soundEngine.getSettings());
-  const [cafePrefs, setCafePrefs] = useState<CafeUserPreferences>(() => loadCafePreferences());
-  const [showDeviceSetupGuide, setShowDeviceSetupGuide] = useState(false);
-  const [handoffCode, setHandoffCode] = useState<string | null>(null);
-
-  const [otpInput, setOtpInput] = useState('');
-  const [otpCooldown, setOtpCooldown] = useState(0);
-  const [otpBusy, setOtpBusy] = useState(false);
-
-  const [curPw, setCurPw] = useState('');
-  const [newPw, setNewPw] = useState('');
-  const [pwBusy, setPwBusy] = useState(false);
-
-  const [confirmLogout, setConfirmLogout] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deleteConfirmWord, setDeleteConfirmWord] = useState('');
-  const [deletingAccount, setDeletingAccount] = useState(false);
-
   useEffect(() => {
-    setSubSection(initialSubSection);
+    if (initialSubSection === 'settings') {
+      setSettingsInitialTab('account');
+      setShowSettingsModal(true);
+    } else {
+      setSubSection(initialSubSection);
+    }
   }, [initialSubSection]);
-
-  useEffect(() => {
-    if (otpCooldown <= 0) return;
-    const t = window.setInterval(() => setOtpCooldown((c) => (c <= 1 ? 0 : c - 1)), 1000);
-    return () => window.clearInterval(t);
-  }, [otpCooldown]);
 
   useEffect(() => {
     if (isGuestLocalMode) return;
@@ -170,7 +152,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       .catch(() => setLbEntries([]));
   }, [isGuestLocalMode, subSection, lbSubject]);
 
-  const customAvatar = loadCustomAvatarDataUrl(user.userId);
+  const customAvatar =
+    coreProfile?.customAvatarUrl || user.customAvatarUrl || loadCustomAvatarDataUrl(user.userId);
   const mistakes = loadStoredMistakes();
   const rankColor = showcase?.seasonRank?.frameColorHex || '#126F73';
   const equippedBadgeId = coreProfile?.equippedBadgeId || showcase?.equippedBadgeId || 'tan_binh';
@@ -204,34 +187,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     } catch (err) {
       setErrorVi(err instanceof Error ? err.message : 'Chưa tìm được bạn học.');
     }
-  };
-
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pwBusy || !curPw || !newPw) return;
-    setPwBusy(true);
-    setErrorVi(null);
-    setNoticeVi(null);
-    try {
-      const res = await iosApi.changePassword({
-        currentPassword: curPw,
-        newPassword: newPw,
-      });
-      setCurPw('');
-      setNewPw('');
-      setNoticeVi(res.messageVi);
-      soundEngine.playSuccessChime();
-    } catch (err) {
-      setErrorVi(err instanceof Error ? err.message : 'Chưa đổi được mật khẩu.');
-    } finally {
-      setPwBusy(false);
-    }
-  };
-
-  const updateCafePref = (patch: Partial<CafeUserPreferences>) => {
-    const next = { ...cafePrefs, ...patch };
-    setCafePrefs(next);
-    saveCafePreferences(next);
   };
 
   const openSelfPublicProfilePreview = () => {
@@ -324,6 +279,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </button>
               </>
             )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => {
+                soundEngine.playUiTap();
+                setSettingsInitialTab('display');
+                setShowSettingsModal(true);
+              }}
+            >
+              Cài đặt
+            </button>
           </div>
         </div>
 
@@ -348,13 +314,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             onClick={() => setSubSection('community')}
           >
             Bạn bè
-          </button>
-          <button
-            type="button"
-            className={`segmented-btn ${subSection === 'settings' ? 'segmented-btn-active' : ''}`}
-            onClick={() => setSubSection('settings')}
-          >
-            Cài đặt
           </button>
         </div>
       </section>
@@ -950,387 +909,22 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </>
       )}
 
-      {/* 4. MÀN CÀI ĐẶT TẬP TRUNG DUY NHẤT */}
-      {subSection === 'settings' && (
-        <div style={{ display: 'grid', gap: 12 }}>
-          <section className="card" style={{ marginBottom: 0 }}>
-            <h3 className="section-heading">Giao diện &amp; Âm thanh</h3>
-            <div className="row-between" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-              <span>Chế độ màu</span>
-              <div className="weekday-row">
-                <button
-                  type="button"
-                  className={`day-chip ${themeMode === 'light' ? 'day-chip-active' : ''}`}
-                  onClick={() => onToggleTheme('light')}
-                >
-                  Sáng ấm
-                </button>
-                <button
-                  type="button"
-                  className={`day-chip ${themeMode === 'dark' ? 'day-chip-active' : ''}`}
-                  onClick={() => onToggleTheme('dark')}
-                >
-                  Chế độ tối
-                </button>
-              </div>
-            </div>
-
-            <div className="row-between" style={{ marginBottom: 12 }}>
-              <label
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
-              >
-                <input
-                  type="checkbox"
-                  checked={cafePrefs.reduceMotion}
-                  onChange={(e) => updateCafePref({ reduceMotion: e.target.checked })}
-                />
-                <span>Giảm chuyển động (tắt cảnh mở màn &amp; hiệu ứng lắc)</span>
-              </label>
-            </div>
-
-            <div className="sub-box-soft" style={{ marginBottom: 12 }}>
-              <strong style={{ display: 'block', marginBottom: 8 }}>Âm thanh góc học tập</strong>
-              <div className="weekday-row" style={{ marginBottom: 10 }}>
-                {(
-                  [
-                    { id: 'off', label: 'Tắt âm nền' },
-                    { id: 'rain_porch', label: 'Mưa hiên quán' },
-                    { id: 'warm_cafe', label: 'Quán cafe ấm' },
-                    { id: 'deep_wave', label: 'Sóng tập trung' },
-                  ] as Array<{ id: AmbientPresetId; label: string }>
-                ).map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`day-chip ${audioCfg.ambientPreset === p.id ? 'day-chip-active' : ''}`}
-                    onClick={() => {
-                      soundEngine.setAmbientPreset(p.id);
-                      setAudioCfg(soundEngine.getSettings());
-                    }}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-
-              {[
-                {
-                  label: `Âm nền (${Math.round(audioCfg.ambienceSlider * 100)}%)`,
-                  val: audioCfg.ambienceSlider,
-                  onChg: (v: number) => soundEngine.updateSliders({ ambienceSlider: v }),
-                },
-                {
-                  label: `Chuông & hiệu ứng (${Math.round(audioCfg.sfxSlider * 100)}%)`,
-                  val: audioCfg.sfxSlider,
-                  onChg: (v: number) => soundEngine.updateSliders({ sfxSlider: v }),
-                },
-                {
-                  label: `Giọng trợ giảng (${Math.round(audioCfg.voiceSlider * 100)}%)`,
-                  val: audioCfg.voiceSlider,
-                  onChg: (v: number) => soundEngine.updateSliders({ voiceSlider: v }),
-                },
-              ].map((sl) => (
-                <div key={sl.label} style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize: '0.82rem', marginBottom: 2 }}>{sl.label}</div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.02}
-                    value={sl.val}
-                    className="audio-slider"
-                    onChange={(e) => {
-                      sl.onChg(Number(e.target.value));
-                      setAudioCfg(soundEngine.getSettings());
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div>
-              <label className="field-label" htmlFor="cafe-hero-picker">
-                Nhân vật Quán Cafe 2D
-              </label>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <select
-                  id="cafe-hero-picker"
-                  className="input-field"
-                  style={{ flex: 1 }}
-                  value={cafePrefs.heroId}
-                  onChange={(e) => updateCafePref({ heroId: e.target.value })}
-                >
-                  {CAFE_PLAYABLE_HEROES.map((h) => (
-                    <option key={h.id} value={h.id}>
-                      {h.nameVi} — {h.roleVi}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact"
-                  onClick={() =>
-                    updateCafePref({ fpsLimit: cafePrefs.fpsLimit === 60 ? 30 : 60 })
-                  }
-                >
-                  {cafePrefs.fpsLimit === 60 ? '60 khung hình' : '30 khung hình'}
-                </button>
-              </div>
-            </div>
-          </section>
-
-          <section className="card" style={{ marginBottom: 0 }}>
-            <h3 className="section-heading">Thiết bị &amp; Liên kết báo thức</h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact"
-                onClick={() => setShowDeviceSetupGuide((v) => !v)}
-              >
-                {showDeviceSetupGuide ? 'Ẩn hướng dẫn' : 'Cài Màn hình chính'}
-              </button>
-
-              {!isGuestLocalMode && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact"
-                  onClick={async () => {
-                    const hd = await iosApi.createSafariHandoff();
-                    setHandoffCode(hd.handoffCode);
-                  }}
-                >
-                  Lấy mã 6 số
-                </button>
-              )}
-
-              {!env.isIos && (
-                <a
-                  href="/download/mindclock-android.apk"
-                  className="btn btn-amber btn-compact"
-                >
-                  Tải bản Android
-                </a>
-              )}
-            </div>
-
-            {handoffCode && (
-              <div className="sub-box-amber" style={{ marginBottom: 10 }}>
-                Mã nối tài khoản 1 lần:{' '}
-                <strong style={{ fontSize: '1.2rem' }}>{handoffCode}</strong> (10 phút).
-              </div>
-            )}
-
-            <ShortcutHubCard
-              env={env}
-              shortcutConfig={hub?.shortcutConfig}
-              userId={user.userId}
-              onTriggerQuickAction={onTriggerQuickAction}
-            />
-
-            {showDeviceSetupGuide && hub && (
-              <div style={{ marginTop: 10 }}>
-                <IosOnboardingGuide
-                  env={env}
-                  shortcutConfig={hub.shortcutConfig}
-                  userId={user.userId}
-                  onTriggerQuickAction={onTriggerQuickAction}
-                  onHideGuide={() => setShowDeviceSetupGuide(false)}
-                />
-              </div>
-            )}
-          </section>
-
-          {!isGuestLocalMode && (
-            <section className="card" style={{ marginBottom: 0 }}>
-              <h3 className="section-heading">Bảo mật tài khoản</h3>
-
-              <div className="sub-box-soft" style={{ marginBottom: 12 }}>
-                <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-                  <div>
-                    <strong>Hộp thư: {user.email}</strong>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                      {user.emailVerified ? 'Đã xác thực mã 6 số' : 'Chưa xác thực hộp thư'}
-                    </div>
-                  </div>
-                  {!user.emailVerified && (
-                    <button
-                      type="button"
-                      className="btn btn-amber btn-compact"
-                      disabled={otpBusy || otpCooldown > 0}
-                      onClick={async () => {
-                        setOtpBusy(true);
-                        try {
-                          const res = await iosApi.sendEmailVerification();
-                          setOtpCooldown(45);
-                          setNoticeVi(
-                            res.devPreviewCode
-                              ? `${res.messageVi} (Mã thử: ${res.devPreviewCode})`
-                              : res.messageVi
-                          );
-                        } catch (err) {
-                          setErrorVi(err instanceof Error ? err.message : 'Chưa gửi được mã.');
-                        } finally {
-                          setOtpBusy(false);
-                        }
-                      }}
-                    >
-                      {otpCooldown > 0 ? `Chờ ${otpCooldown}s` : 'Gửi mã xác thực'}
-                    </button>
-                  )}
-                </div>
-
-                {!user.emailVerified && (
-                  <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                    <input
-                      type="text"
-                      className="input-field"
-                      placeholder="Nhập mã 6 số..."
-                      maxLength={6}
-                      value={otpInput}
-                      onChange={(e) => setOtpInput(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-compact"
-                      disabled={otpBusy || otpInput.trim().length < 6}
-                      onClick={async () => {
-                        setOtpBusy(true);
-                        try {
-                          const res = await iosApi.verifyEmailCode(otpInput.trim());
-                          onUserUpdated(res.user);
-                          setNoticeVi(res.messageVi);
-                        } catch (err) {
-                          setErrorVi(err instanceof Error ? err.message : 'Mã chưa chính xác.');
-                        } finally {
-                          setOtpBusy(false);
-                        }
-                      }}
-                    >
-                      Xác nhận
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <form
-                onSubmit={handleChangePassword}
-                className="sub-box-soft"
-                style={{ marginBottom: 12 }}
-              >
-                <strong style={{ display: 'block', marginBottom: 8 }}>
-                  Đổi mật khẩu đăng nhập
-                </strong>
-                <div style={{ display: 'grid', gap: 8 }}>
-                  <input
-                    type="password"
-                    className="input-field"
-                    placeholder="Mật khẩu hiện tại"
-                    value={curPw}
-                    onChange={(e) => setCurPw(e.target.value)}
-                  />
-                  <input
-                    type="password"
-                    className="input-field"
-                    placeholder="Mật khẩu mới (8+ ký tự, chữ hoa, số, ký tự đặc biệt)"
-                    value={newPw}
-                    onChange={(e) => setNewPw(e.target.value)}
-                  />
-                  <button
-                    type="submit"
-                    className="btn btn-secondary btn-compact"
-                    disabled={pwBusy || !curPw || !newPw}
-                  >
-                    {pwBusy ? 'Đang lưu' : 'Đổi mật khẩu'}
-                  </button>
-                </div>
-              </form>
-
-              <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-                {!confirmLogout ? (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    onClick={() => setConfirmLogout(true)}
-                  >
-                    Đăng xuất
-                  </button>
-                ) : (
-                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.84rem' }}>Thoát tài khoản?</span>
-                    <button
-                      type="button"
-                      className="btn btn-amber btn-compact"
-                      onClick={() => void onLogout()}
-                    >
-                      Đăng xuất
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-compact"
-                      onClick={() => setConfirmLogout(false)}
-                    >
-                      Hủy
-                    </button>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-compact"
-                  style={{ color: 'var(--danger-main)' }}
-                  onClick={() => setShowDeleteConfirm((v) => !v)}
-                >
-                  Xóa tài khoản
-                </button>
-              </div>
-
-              {showDeleteConfirm && (
-                <div
-                  className="sub-box"
-                  style={{ marginTop: 10, borderColor: 'var(--danger-main)', marginBottom: 0 }}
-                >
-                  <strong style={{ color: 'var(--danger-main)' }}>
-                    Xác nhận xóa vĩnh viễn tài khoản
-                  </strong>
-                  <p style={{ fontSize: '0.84rem', margin: '6px 0' }}>
-                    Nhập chữ <strong>XOA</strong> để xóa toàn bộ hồ sơ, lịch sử làm bài và nhóm:
-                  </p>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <input
-                      type="text"
-                      className="input-field"
-                      placeholder="Nhập XOA"
-                      value={deleteConfirmWord}
-                      onChange={(e) => setDeleteConfirmWord(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-amber btn-compact"
-                      disabled={
-                        deletingAccount || deleteConfirmWord.trim().toUpperCase() !== 'XOA'
-                      }
-                      onClick={async () => {
-                        setDeletingAccount(true);
-                        try {
-                          await iosApi.deleteAccount();
-                          onAccountDeleted();
-                        } catch (err) {
-                          setErrorVi(
-                            err instanceof Error ? err.message : 'Chưa xóa được tài khoản.'
-                          );
-                        } finally {
-                          setDeletingAccount(false);
-                        }
-                      }}
-                    >
-                      {deletingAccount ? 'Đang xóa' : 'Xóa vĩnh viễn'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </section>
-          )}
-        </div>
+      {showSettingsModal && (
+        <SettingsModal
+          user={user}
+          hub={hub}
+          env={env}
+          isGuestLocalMode={isGuestLocalMode}
+          initialTab={settingsInitialTab}
+          themeMode={themeMode}
+          onToggleTheme={onToggleTheme}
+          onUserUpdated={onUserUpdated}
+          onTriggerQuickAction={onTriggerQuickAction}
+          onRequireLogin={onRequireLogin}
+          onLogout={onLogout}
+          onAccountDeleted={onAccountDeleted}
+          onClose={() => setShowSettingsModal(false)}
+        />
       )}
     </div>
   );

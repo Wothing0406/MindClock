@@ -28,6 +28,7 @@ interface CommitmentGroupsModalProps {
   onCommitmentHubUpdated?: (next: CommitmentGroupHubWire) => void;
   onRefreshHub: () => Promise<void>;
   onOpenPracticeExam?: (opts: { subjectCode?: string; questionCount?: number; timedExam?: boolean }) => void;
+  onOpenGroupCafeRoom?: (opts: { channelId: string; groupName: string; subjectCode?: string }) => void;
   onClose: () => void;
 }
 
@@ -39,6 +40,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
   onCommitmentHubUpdated,
   onRefreshHub,
   onOpenPracticeExam,
+  onOpenGroupCafeRoom,
   onClose,
 }) => {
   const env = detectIosEnvironment();
@@ -602,6 +604,22 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                   >
                     Chép mã
                   </button>
+                  {onOpenGroupCafeRoom && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-compact"
+                      onClick={() => {
+                        onClose();
+                        onOpenGroupCafeRoom({
+                          channelId: `room_${activeGroup.groupCode}`,
+                          groupName: activeGroup.name,
+                          subjectCode: pactSubject,
+                        });
+                      }}
+                    >
+                      Vào bàn nhóm
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"
@@ -793,7 +811,11 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <AvatarBadgeView avatarId={m.avatarId} size={38} />
+                      <AvatarBadgeView
+                        avatarId={m.avatarId}
+                        customAvatarUrl={m.customAvatarUrl}
+                        size={38}
+                      />
                       <div>
                         <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>
                           {m.alias} {m.role === 'owner' ? '· Trưởng nhóm' : ''}
@@ -978,6 +1000,22 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                       {sc.myDecision === 'accepted' ? (
                         <>
                           <span className="pill pill-green">Đã nhận kèo</span>
+                          {onOpenGroupCafeRoom && (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-compact"
+                              onClick={() => {
+                                onClose();
+                                onOpenGroupCafeRoom({
+                                  channelId: `room_${activeGroup.groupCode}`,
+                                  groupName: activeGroup.name,
+                                  subjectCode: sc.subjectCode,
+                                });
+                              }}
+                            >
+                              Vào bàn nhóm
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="btn btn-secondary btn-compact"

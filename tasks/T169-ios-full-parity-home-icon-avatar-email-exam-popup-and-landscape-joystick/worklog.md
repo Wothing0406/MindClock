@@ -1,0 +1,9 @@
+# Worklog T169
+
+- **2026-12-09:**
+  - Chạy `run_workflow` 4 nhánh song song rà soát mã thật của Android (`app/`), iOS/Web (`apps/ios-pwa/`), Godot 4.3 (`game_godot/`) và 2 Backend (`services/api`, `services/ios_web_api`).
+  - Sinh bộ biểu tượng PNG nền đặc `#101A30` (`apple-touch-icon.png` `180x180`, `icon-192.png`, `icon-512.png`) để Safari iPhone hiển thị đúng logo trên Màn hình chính; nâng cấp `detectIosEnvironment()` phân biệt chính xác `iphone`, `ipad` (`MacIntel + maxTouchPoints >= 2`), `android`, `desktop` và trình duyệt nhúng (`Zalo/Messenger`).
+  - Bổ sung đồng bộ `avatarId` chuẩn hóa (`avatar_*`), `customAvatarUrl` nén `160x160`, `cafeHeroId`, `confirmedPlan`, `subjectLevels` qua bảng dùng chung `EvolvingFirestoreDoc` (`user_personalization`) trên cả `/v1/me` và `/api/v1/hub`.
+  - Bật tự động cấp & gửi mã xác thực email 6 số ngay khi đăng ký tài khoản ở cả `services/api` và `services/ios_web_api`; bổ sung giao diện nhập mã 6 số ngay trên thẻ tài khoản App Android (`account_auth_card.dart`) và Web (`AuthScreen.tsx`, `SettingsModal.tsx`).
+  - Nâng cấp hệ thống báo thức iOS/Web ngang bằng Android (`AUTO` đọc `TimetableSlot` hôm nay, gợi ý giờ dậy theo lịch học, chế độ reo một lần `[]`, âm sắc chuông tăng dần, an toàn `uncertain` không tính sai khi mạng chập chờn), bổ sung Popup Tạo Đề (`6 / 12 / 22 / 28` câu 3 phần, khối lớp, chuyên đề, kiểm tra từng câu), đồng bộ `CommitmentPetCare` khi học tập và mở thẳng bàn học Quán Cafe nhóm (`room_<groupCode>`) kèm Nginx WebSocket Upgrade trên `/v1/`.
+  - Sửa tận gốc lỗi xoay ngang & Joystick Godot trên iPhone (`aspect="keep"`, khóa ghi đè `joy_touch_idx` trên WebKit, giữ nguyên `window.MindClockHost`, chế độ xoay ngang 90° CW toàn màn hình + Joystick cảm ứng 360° khử góc xoay `computeLandscapeJoystickVector`), và tách gọn `ProfileScreen.tsx` thành 3 tab với `SettingsModal.tsx` riêng biệt.

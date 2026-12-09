@@ -167,6 +167,22 @@ class IosAlarmSyncState(Base):
     )
 
 
+class TimetableSlot(Base):
+    __tablename__ = 'timetable_slots'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'weekday', 'position', name='uq_timetable_slot'),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+    )
+    weekday: Mapped[int] = mapped_column(Integer)
+    subject_code: Mapped[str] = mapped_column(String(32))
+    topic_id: Mapped[str] = mapped_column(String(64), default='')
+    position: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class Question(Base):
     __tablename__ = 'questions'
 

@@ -500,9 +500,11 @@ export const iosApi = {
 
   async sendEmailVerification(): Promise<{
     sent: boolean;
+    deliveredByEmail?: boolean;
     alreadyVerified?: boolean;
     email: string;
     expiresInSeconds?: number;
+    instantVerifyCode?: string;
     devPreviewCode?: string;
     messageVi: string;
   }> {
@@ -597,6 +599,10 @@ export const iosApi = {
   async patchCoreProfile(params: {
     alias?: string;
     avatarId?: string;
+    customAvatarUrl?: string;
+    cafeHeroId?: string;
+    confirmedPlan?: unknown;
+    subjectLevels?: Record<string, string>;
     studyLevel?: string;
     gradeLevel?: string;
     selectedSubjects?: string[];
@@ -617,6 +623,15 @@ export const iosApi = {
           ...cur.user,
           alias: updated.alias || cur.user.alias,
           avatarId: updated.avatarId || cur.user.avatarId,
+          customAvatarUrl:
+            updated.customAvatarUrl !== undefined
+              ? updated.customAvatarUrl
+              : cur.user.customAvatarUrl,
+          cafeHeroId: updated.cafeHeroId || cur.user.cafeHeroId,
+          confirmedPlan:
+            updated.confirmedPlan !== undefined
+              ? updated.confirmedPlan
+              : cur.user.confirmedPlan,
           studyLevel: updated.studyLevel || cur.user.studyLevel,
           goalLabel: updated.goalLabel || cur.user.goalLabel,
           gradeBand: updated.gradeLevel || cur.user.gradeBand,
@@ -856,7 +871,7 @@ export const iosApi = {
     backupQuestions: ChallengeQuestion[];
   }> {
     const qs = new URLSearchParams({ alarmId });
-    if (subjectCode && subjectCode !== 'AUTO') qs.set('subjectCode', subjectCode);
+    if (subjectCode) qs.set('subjectCode', subjectCode);
     return requestJson(`/api/v1/challenges/wake?${qs.toString()}`);
   },
 
@@ -988,11 +1003,59 @@ export const iosApi = {
     timedExam?: boolean;
     weakTopics?: string[];
   }): Promise<{ questions: GeneratedExamQuestion[] }> {
+    const normalizeExamQuestions = (
+      items?: Array<Record<string, unknown>>
+    ): GeneratedExamQuestion[] => {
+      if (!Array.isArray(items)) return [];
+      return items.map((item, idx) => {
+        const rawId = String(item.id || item.questionId || `exam_q_${idx + 1}`);
+        const sol =
+          item.solution && typeof item.solution === 'object'
+            ? (item.solution as Record<string, unknown>)
+            : undefined;
+        const shortAns =
+          item.shortAnswer && typeof item.shortAnswer === 'object'
+            ? (item.shortAnswer as Record<string, unknown>)
+            : undefined;
+        return {
+          ...(item as unknown as GeneratedExamQuestion),
+          id: rawId,
+          questionId: rawId,
+          subject: String(item.subject || params.subjectCode || 'TOAN'),
+          grade: String(item.grade || params.gradeLevel || 'Lớp 12'),
+          topic: String(item.topic || params.topicId || 'tong_hop'),
+          topicTitleVi: String(item.topicTitleVi || 'Chuyên đề trọng tâm'),
+          questionFormat: String(item.questionFormat || 'MULTIPLE_CHOICE'),
+          stem: String(item.stem || ''),
+          options: Array.isArray(item.options) ? item.options.map(String) : undefined,
+          correctIndex:
+            typeof item.correctIndex === 'number' ? item.correctIndex : undefined,
+          shortAnswer: shortAns
+            ? {
+                canonical: String(shortAns.canonical || shortAns.value || ''),
+                acceptedAnswers: Array.isArray(shortAns.acceptedAnswers)
+                  ? shortAns.acceptedAnswers.map(String)
+                  : undefined,
+              }
+            : undefined,
+          solution: sol
+            ? {
+                stepByStepSolutionVi: String(
+                  sol.stepByStepSolutionVi || sol.explanationVi || ''
+                ),
+                correctAnswerVi: String(sol.correctAnswerVi || ''),
+                keyFormulaVi: String(sol.keyFormulaVi || ''),
+              }
+            : undefined,
+        };
+      });
+    };
+
     const bodyPayload = {
       subjectCode: params.subjectCode,
       gradeLevel: params.gradeLevel,
       topicId: params.topicId || '',
-      questionCount: params.questionCount ?? 3,
+      questionCount: params.questionCount ?? 12,
       weakTopics: params.weakTopics || [],
       preferLiveGemini: true,
       adaptiveMode: 'transition',
@@ -1005,19 +1068,20 @@ export const iosApi = {
         ? '/v1/exams/generate'
         : '/v1/exams/generate-practice';
     try {
-      const raw = await requestJson<{ questions?: GeneratedExamQuestion[] }>(endpoint, {
+      const raw = await requestJson<{ questions?: Array<Record<string, unknown>> }>(endpoint, {
         method: 'POST',
         body: JSON.stringify(bodyPayload),
       });
-      if (Array.isArray(raw.questions) && raw.questions.length > 0) {
-        return { questions: raw.questions };
+      const norm = normalizeExamQuestions(raw.questions);
+      if (norm.length > 0) {
+        return { questions: norm };
       }
     } catch {
       if (endpoint === '/v1/exams/generate-practice') {
         throw new UserFacingError('Chưa tạo được bộ đề lúc này. Bạn thử lại ngay nhé.');
       }
     }
-    const fallback = await requestJson<{ questions?: GeneratedExamQuestion[] }>(
+    const fallback = await requestJson<{ questions?: Array<Record<string, unknown>> }>(
       '/v1/exams/generate-practice',
       {
         method: 'POST',
@@ -1025,7 +1089,7 @@ export const iosApi = {
       }
     );
     return {
-      questions: Array.isArray(fallback.questions) ? fallback.questions : [],
+      questions: normalizeExamQuestions(fallback.questions),
     };
   },
 
@@ -1047,12 +1111,54 @@ export const iosApi = {
     correctCount: number;
     wrongCount: number;
     scaledTenPointScore: number;
+    effectivenessDelta?: {
+      preMasteryPercent?: number;
+      postMasteryPercent?: number;
+      deltaPercent?: number;
+    };
     reviews: ExamReviewItem[];
   }> {
-    return requestJson('/v1/exams/grade-and-review', {
+    const raw = await requestJson<Record<string, unknown>>('/v1/exams/grade-and-review', {
       method: 'POST',
       body: JSON.stringify(params),
     });
+    const rawReviews = Array.isArray(raw.reviews)
+      ? (raw.reviews as Array<Record<string, unknown>>)
+      : [];
+    const effRaw =
+      raw.effectivenessDelta && typeof raw.effectivenessDelta === 'object'
+        ? (raw.effectivenessDelta as Record<string, unknown>)
+        : undefined;
+    return {
+      totalQuestions: Number(raw.totalQuestions ?? rawReviews.length),
+      correctCount: Number(raw.correctCount ?? 0),
+      wrongCount: Number(raw.wrongCount ?? 0),
+      scaledTenPointScore: Number(raw.scaledTenPointScore ?? 0),
+      effectivenessDelta: effRaw
+        ? {
+            preMasteryPercent: Number(effRaw.preMastery ?? effRaw.preMasteryPercent ?? 0),
+            postMasteryPercent: Number(effRaw.postMastery ?? effRaw.postMasteryPercent ?? 0),
+            deltaPercent: Number(effRaw.delta ?? effRaw.deltaPercent ?? 0),
+          }
+        : undefined,
+      reviews: rawReviews.map((r, i) => ({
+        questionId: String(r.questionId || params.submissions[i]?.questionId || ''),
+        isCorrect: Boolean(r.isCorrect),
+        earnedPoints: Number(r.earnedPoints ?? (r.isCorrect ? 1 : 0)),
+        maxPoints: Number(r.maxPoints ?? 1),
+        correctAnswerDisplayVi: String(
+          r.correctAnswerDisplayVi || r.correctAnswerVi || ''
+        ),
+        explanationVi: String(
+          r.explanationVi || r.stepByStepSolutionVi || ''
+        ),
+        keyFormulaVi: r.keyFormulaVi ? String(r.keyFormulaVi) : undefined,
+        whereWentWrongVi: r.whereWentWrongVi ? String(r.whereWentWrongVi) : undefined,
+        howToFixVi: r.howToFixVi ? String(r.howToFixVi) : undefined,
+        stem: r.stem ? String(r.stem) : undefined,
+        topicTitleVi: r.topicTitleVi ? String(r.topicTitleVi) : undefined,
+      })),
+    };
   },
 
   async recordLearningAttempt(params: {

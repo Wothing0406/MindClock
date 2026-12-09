@@ -5,6 +5,9 @@ export interface StudentUser {
   emailVerified?: boolean;
   alias: string;
   avatarId?: string;
+  customAvatarUrl?: string;
+  cafeHeroId?: string;
+  confirmedPlan?: unknown;
   studyLevel?: string;
   goalLabel?: string;
   gradeBand: string;
@@ -70,6 +73,7 @@ export interface GroupMemberStatus {
   userId: string;
   alias: string;
   avatarId?: string;
+  customAvatarUrl?: string;
   role: string;
   isSelf: boolean;
   awakeToday: boolean;
@@ -117,6 +121,7 @@ export interface CommitmentGroupDetailWire {
     userId: string;
     alias: string;
     avatarId: string;
+    customAvatarUrl?: string;
     role: 'owner' | 'member' | string;
     isSelf: boolean;
     awakeToday?: boolean;
@@ -234,6 +239,7 @@ export interface ActiveFocusShift {
 }
 
 export interface HubData {
+  user?: StudentUser;
   localDate: string;
   walletCoins?: number;
   todayFocusMinutes?: number;
@@ -340,6 +346,7 @@ export interface TimetableSlotItem {
 
 export interface GeneratedExamQuestion {
   id: string;
+  questionId?: string;
   subject: string;
   grade: string;
   topic: string;
@@ -349,7 +356,24 @@ export interface GeneratedExamQuestion {
   contextPassageVi?: string;
   stem: string;
   options?: string[];
-  statements?: Array<{ key?: string; label?: string; textVi?: string; text?: string }>;
+  correctIndex?: number;
+  statements?: Array<{
+    key?: string;
+    label?: string;
+    textVi?: string;
+    text?: string;
+    isTrue?: boolean;
+    explanationVi?: string;
+  }>;
+  shortAnswer?: {
+    canonical?: string;
+    acceptedAnswers?: string[];
+  };
+  solution?: {
+    stepByStepSolutionVi?: string;
+    correctAnswerVi?: string;
+    keyFormulaVi?: string;
+  };
   unitHintVi?: string;
   hintVi?: string;
   explanationVi?: string;
@@ -362,6 +386,7 @@ export interface ExamReviewItem {
   maxPoints: number;
   correctAnswerDisplayVi: string;
   explanationVi: string;
+  keyFormulaVi?: string;
   whereWentWrongVi?: string;
   howToFixVi?: string;
   stem?: string;
@@ -385,8 +410,14 @@ export interface CosmeticItem {
 
 export interface CoreUserProfile {
   id: string;
+  email?: string;
+  emailVerified?: boolean;
   alias: string;
   avatarId: string;
+  customAvatarUrl?: string;
+  cafeHeroId?: string;
+  confirmedPlan?: unknown;
+  subjectLevels?: Record<string, string>;
   studyLevel: string;
   gradeLevel: string;
   selectedSubjects: string[];
