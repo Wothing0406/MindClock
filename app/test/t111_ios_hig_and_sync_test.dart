@@ -17,8 +17,8 @@ void main() {
       isWeb: false,
       platform: TargetPlatform.android,
     );
-    expect(iosRelease?.toString(), 'https://api.mindclock.app');
-    expect(androidRelease?.toString(), 'https://api.mindclock.app');
+    expect(iosRelease?.toString(), 'https://mindclock.online');
+    expect(androidRelease?.toString(), 'https://mindclock.online');
 
     final Uri? iosDebug = resolveApiBaseUriFor(
       envBaseUrl: '',

@@ -535,7 +535,9 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
         </section>
       )}
 
-      <section className="card card-highlight" aria-label="Lịch hẹn giờ học reo chuông">
+      <div className="alarms-desktop-grid">
+        <div>
+          <section className="card card-highlight" aria-label="Lịch hẹn giờ học reo chuông">
         <div className="section-heading">
           <span>Lịch hẹn giờ học (Reo chuông)</span>
           <button
@@ -1028,8 +1030,10 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
           ))
         )}
       </section>
+        </div>
 
-      <section className="card" aria-label="Nhóm học chung với bạn bè">
+        <div>
+          <section className="card" aria-label="Nhóm học chung với bạn bè">
         <div className="section-heading">
           <span>Nhóm học cùng bạn bè</span>
           <button
@@ -1259,6 +1263,8 @@ export const AlarmsAndGroupsScreen: React.FC<AlarmsAndGroupsScreenProps> = ({
           })
         )}
       </section>
+        </div>
+      </div>
 
       {conflictModal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">

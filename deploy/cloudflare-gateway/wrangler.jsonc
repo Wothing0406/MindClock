@@ -1,0 +1,31 @@
+{
+  "name": "mindclock-online-gateway",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "routes": [
+    {
+      "pattern": "mindclock.online",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.mindclock.online",
+      "custom_domain": true
+    }
+  ],
+  "vpc_services": [
+    {
+      "binding": "VPS_ORIGIN",
+      "service_id": "01a25959-52a3-7162-9e77-d4a00191d02e",
+      "remote": true
+    }
+  ]
+}

@@ -2,6 +2,7 @@ export interface StudentUser {
   userId: string;
   uid: string;
   email: string;
+  emailVerified?: boolean;
   alias: string;
   gradeBand: string;
   selectedSubjects: string[];

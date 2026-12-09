@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
+import '../../../../data/services/personal_api_client.dart';
 import '../../../../domain/services/real_email_validator.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_cards.dart';
@@ -85,6 +89,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _acceptedTerms = false;
   bool _confirmedAgeGroup = false;
   String? _localValidationError;
+  String? _resetSuccessNoticeVi;
 
   @override
   void initState() {
@@ -391,6 +396,41 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                     ),
+                    if (!_isSignUp) ...<Widget>[
+                      SizedBox(height: mc.space8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: MindClockPressable(
+                          key: const ValueKey<String>('auth-forgot-password-btn'),
+                          semanticLabel: 'Quên mật khẩu',
+                          onPressed: () async {
+                            final String? notice =
+                                await _showForgotPasswordSheet(
+                              context,
+                              initialEmail: _emailController.text.trim(),
+                            );
+                            if (notice != null && mounted) {
+                              setState(() {
+                                _resetSuccessNoticeVi = notice;
+                                _localValidationError = null;
+                              });
+                            }
+                          },
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: mc.space4,
+                              vertical: mc.space4,
+                            ),
+                            child: Text(
+                              'Quên mật khẩu?',
+                              style: mc.chipLabelStyle.copyWith(
+                                color: mc.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     if (_isSignUp) ...<Widget>[
                       SizedBox(height: mc.space8),
                       _PasswordStrengthChecklist(
@@ -456,6 +496,14 @@ class _AuthScreenState extends State<AuthScreen> {
                           _confirmedAgeGroup = !_confirmedAgeGroup;
                           _localValidationError = null;
                         }),
+                      ),
+                    ],
+                    if (_resetSuccessNoticeVi != null) ...<Widget>[
+                      SizedBox(height: mc.space12),
+                      MindClockNoticeBanner(
+                        key: const ValueKey<String>('auth-reset-success-banner'),
+                        message: _resetSuccessNoticeVi!,
+                        isWarm: false,
                       ),
                     ],
                     if (activeError != null) ...<Widget>[
@@ -761,6 +809,308 @@ class _PolicySection extends StatelessWidget {
             Text(title, style: mc.bodyStrongStyle),
             SizedBox(height: mc.space4),
             Text(body, style: mc.bodyStyle),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<String?> _showForgotPasswordSheet(
+  BuildContext context, {
+  required String initialEmail,
+}) {
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: context.mc.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(context.mc.radiusPaper),
+      ),
+    ),
+    builder: (BuildContext sheetContext) {
+      return _ForgotPasswordSheet(initialEmail: initialEmail);
+    },
+  );
+}
+
+class _ForgotPasswordSheet extends StatefulWidget {
+  const _ForgotPasswordSheet({required this.initialEmail});
+
+  final String initialEmail;
+
+  @override
+  State<_ForgotPasswordSheet> createState() => _ForgotPasswordSheetState();
+}
+
+class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
+  late final TextEditingController _emailCtrl =
+      TextEditingController(text: widget.initialEmail);
+  final TextEditingController _codeCtrl = TextEditingController();
+  final TextEditingController _newPwdCtrl = TextEditingController();
+  final TextEditingController _confirmPwdCtrl = TextEditingController();
+
+  bool _codeSent = false;
+  bool _busy = false;
+  String? _errorVi;
+  String? _noticeVi;
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _codeCtrl.dispose();
+    _newPwdCtrl.dispose();
+    _confirmPwdCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<Map<String, dynamic>> _postAuthJson(
+    String path,
+    Map<String, dynamic> payload,
+  ) async {
+    final String base = PersonalApiClient.effectiveBaseUrlString;
+    final String cleanBase =
+        base.endsWith('/') ? base.substring(0, base.length - 1) : base;
+    final Uri uri = Uri.parse('$cleanBase$path');
+    final HttpClient client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 12);
+    try {
+      final HttpClientRequest req = await client.postUrl(uri);
+      req.headers.set(
+        HttpHeaders.contentTypeHeader,
+        'application/json; charset=utf-8',
+      );
+      req.add(utf8.encode(jsonEncode(payload)));
+      final HttpClientResponse res = await req.close();
+      final String raw = await res.transform(utf8.decoder).join();
+      final dynamic decoded = raw.isEmpty ? <String, dynamic>{} : jsonDecode(raw);
+      final Map<String, dynamic> map = decoded is Map<String, dynamic>
+          ? decoded
+          : <String, dynamic>{};
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        final dynamic detail = map['detail'];
+        final String msg = (detail is Map && detail['message'] is String)
+            ? detail['message'] as String
+            : (detail is String
+                ? detail
+                : 'Chưa kết nối được hộp thư lúc này. Bạn thử lại nhé.');
+        throw StateError(msg);
+      }
+      final dynamic data = map['data'];
+      return data is Map<String, dynamic> ? data : map;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<void> _sendCode() async {
+    final String email = _emailCtrl.text.trim();
+    final String? emailErr = RealEmailValidator.validate(email);
+    if (emailErr != null) {
+      setState(() => _errorVi = emailErr);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _errorVi = null;
+      _noticeVi = null;
+    });
+    try {
+      final Map<String, dynamic> res = await _postAuthJson(
+        '/v1/auth/password/forgot',
+        <String, dynamic>{'email': email},
+      );
+      if (!mounted) return;
+      setState(() {
+        _codeSent = true;
+        _noticeVi = (res['messageVi'] as String?) ??
+            'Đã gửi mã 6 số đặt lại mật khẩu về hộp thư Gmail của bạn.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorVi = e is StateError
+            ? e.message
+            : 'Chưa gửi được mã xác nhận. Bạn kiểm tra kết nối mạng nhé.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _confirmReset() async {
+    final String email = _emailCtrl.text.trim();
+    final String code = _codeCtrl.text.trim();
+    final String newPassword = _newPwdCtrl.text;
+    final String confirmPassword = _confirmPwdCtrl.text;
+
+    if (code.length != 6) {
+      setState(() => _errorVi = 'Vui lòng nhập đủ mã 6 chữ số từ hộp thư.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setState(() => _errorVi = 'Mật khẩu mới cần ít nhất 6 ký tự.');
+      return;
+    }
+    if (newPassword != confirmPassword) {
+      setState(() => _errorVi = 'Mật khẩu nhập lại chưa khớp.');
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _errorVi = null;
+    });
+    try {
+      final Map<String, dynamic> res = await _postAuthJson(
+        '/v1/auth/password/reset',
+        <String, dynamic>{
+          'email': email,
+          'code': code,
+          'newPassword': newPassword,
+        },
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(
+        (res['messageVi'] as String?) ??
+            'Đã đổi mật khẩu mới thành công! Bạn đăng nhập lại nhé.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorVi = e is StateError
+            ? e.message
+            : 'Mã xác nhận chưa đúng hoặc đã hết hạn.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    final double bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          mc.space20,
+          mc.space20,
+          mc.space20,
+          mc.space20 + bottomInset,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text('Quên mật khẩu', style: mc.sectionTitleStyle),
+            SizedBox(height: mc.space4),
+            Text(
+              'Nhập địa chỉ Gmail đã đăng ký để nhận mã 6 chữ số đặt lại mật khẩu.',
+              style: mc.captionStyle,
+            ),
+            SizedBox(height: mc.space12),
+            Text('Địa chỉ Gmail', style: mc.captionStyle),
+            SizedBox(height: mc.space4),
+            TextField(
+              key: const ValueKey<String>('forgot-email-input'),
+              controller: _emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              enabled: !_codeSent && !_busy,
+              decoration: InputDecoration(
+                hintText: 'tenban@gmail.com',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(mc.radiusControl),
+                ),
+              ),
+            ),
+            if (_codeSent) ...<Widget>[
+              SizedBox(height: mc.space12),
+              Text('Mã 6 chữ số trong hộp thư', style: mc.captionStyle),
+              SizedBox(height: mc.space4),
+              TextField(
+                key: const ValueKey<String>('forgot-otp-input'),
+                controller: _codeCtrl,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                decoration: InputDecoration(
+                  hintText: 'VD: 482910',
+                  counterText: '',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(mc.radiusControl),
+                  ),
+                ),
+              ),
+              SizedBox(height: mc.space12),
+              Text('Mật khẩu mới', style: mc.captionStyle),
+              SizedBox(height: mc.space4),
+              TextField(
+                key: const ValueKey<String>('forgot-new-password-input'),
+                controller: _newPwdCtrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                  hintText: 'Tối thiểu 6 ký tự',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(mc.radiusControl),
+                  ),
+                ),
+              ),
+              SizedBox(height: mc.space12),
+              Text('Nhập lại mật khẩu mới', style: mc.captionStyle),
+              SizedBox(height: mc.space4),
+              TextField(
+                key: const ValueKey<String>('forgot-confirm-password-input'),
+                controller: _confirmPwdCtrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                  hintText: 'Gõ lại mật khẩu mới',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(mc.radiusControl),
+                  ),
+                ),
+              ),
+            ],
+            if (_noticeVi != null) ...<Widget>[
+              SizedBox(height: mc.space12),
+              MindClockNoticeBanner(message: _noticeVi!, isWarm: false),
+            ],
+            if (_errorVi != null) ...<Widget>[
+              SizedBox(height: mc.space12),
+              MindClockNoticeBanner(message: _errorVi!, isWarm: true),
+            ],
+            SizedBox(height: mc.space16),
+            if (!_codeSent)
+              MindClockButton(
+                key: const ValueKey<String>('forgot-send-code-btn'),
+                label: _busy ? 'Đang gửi mã...' : 'Gửi mã 6 số về Gmail',
+                onPressed: _busy ? null : _sendCode,
+              )
+            else
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: MindClockButton(
+                      label: 'Gửi lại mã',
+                      variant: MindClockButtonVariant.secondary,
+                      onPressed: _busy ? null : _sendCode,
+                    ),
+                  ),
+                  SizedBox(width: mc.space8),
+                  Expanded(
+                    child: MindClockButton(
+                      key: const ValueKey<String>('forgot-confirm-reset-btn'),
+                      label: _busy ? 'Đang lưu...' : 'Đổi mật khẩu mới',
+                      icon: MindClockIconKind.check,
+                      onPressed: _busy ? null : _confirmReset,
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

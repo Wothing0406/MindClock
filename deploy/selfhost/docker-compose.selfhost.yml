@@ -49,11 +49,18 @@ services:
       REDIS_URL: redis://redis:6379/0
       LOCAL_AUTH_JWT_SECRET: ${LOCAL_AUTH_JWT_SECRET:?Hay_dien_LOCAL_AUTH_JWT_SECRET_trong_file_env}
       LOCAL_DEV_BEARER_UID_FALLBACK: "false"
-      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://mindclock.example.com}
-      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-https://mindclock.example.com,https://appassets.androidplatform.net}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://mindclock.online}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-https://mindclock.online,https://www.mindclock.online,https://appassets.androidplatform.net}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
     volumes:
@@ -88,8 +95,15 @@ services:
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
       IOS_SHORTCUT_NAME: ${IOS_SHORTCUT_NAME:-MindClock_Alarm}
       IOS_SHORTCUT_ICLOUD_URL: ${IOS_SHORTCUT_ICLOUD_URL:-}
-      IOS_WEB_PUBLIC_URL: ${IOS_WEB_PUBLIC_URL:-https://mindclock.example.com}
-      CORS_ALLOW_ORIGINS: ${IOS_CORS_ALLOW_ORIGINS:-https://mindclock.example.com}
+      IOS_WEB_PUBLIC_URL: ${IOS_WEB_PUBLIC_URL:-https://mindclock.online}
+      CORS_ALLOW_ORIGINS: ${IOS_CORS_ALLOW_ORIGINS:-https://mindclock.online,https://www.mindclock.online}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
     ports:
       - "127.0.0.1:${IOS_WEB_API_PORT:-8010}:8010"
     depends_on:

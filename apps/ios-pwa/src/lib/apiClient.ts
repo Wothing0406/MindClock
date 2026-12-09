@@ -161,6 +161,67 @@ export const iosApi = {
     return data;
   },
 
+  async sendEmailVerification(): Promise<{
+    sent: boolean;
+    alreadyVerified?: boolean;
+    email: string;
+    messageVi: string;
+  }> {
+    return requestJson('/api/v1/auth/email/send-verification', { method: 'POST' });
+  },
+
+  async verifyEmailCode(code: string): Promise<{
+    emailVerified: boolean;
+    user: StudentUser;
+    messageVi: string;
+  }> {
+    const data = await requestJson<{
+      emailVerified: boolean;
+      user: StudentUser;
+      messageVi: string;
+    }>('/api/v1/auth/email/verify', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+    const cur = loadStoredSession();
+    if (cur) {
+      saveStoredSession({ ...cur, user: data.user });
+    }
+    return data;
+  },
+
+  async requestPasswordReset(email: string): Promise<{
+    sent: boolean;
+    email: string;
+    messageVi: string;
+  }> {
+    return requestJson(
+      '/api/v1/auth/password/forgot',
+      {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      },
+      false
+    );
+  },
+
+  async resetPasswordWithCode(params: {
+    email: string;
+    code: string;
+    newPassword: string;
+  }): Promise<StoredAuthSession & { messageVi?: string }> {
+    const data = await requestJson<StoredAuthSession & { messageVi?: string }>(
+      '/api/v1/auth/password/reset',
+      {
+        method: 'POST',
+        body: JSON.stringify(params),
+      },
+      false
+    );
+    saveStoredSession(data);
+    return data;
+  },
+
   async logout(): Promise<void> {
     try {
       await requestJson('/api/v1/auth/logout', { method: 'POST' }, false);

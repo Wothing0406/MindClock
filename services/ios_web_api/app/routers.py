@@ -15,8 +15,10 @@ from app.schemas import (
     AlarmIosStatusBody,
     AlarmUpsertBody,
     ChallengeSubmitBody,
+    EmailVerifyCodeRequest,
     FocusShiftStartBody,
     FocusShiftSubmitBody,
+    ForgotPasswordRequest,
     GoogleAuthRequest,
     GroupCreateBody,
     GroupInviteRespondBody,
@@ -29,6 +31,7 @@ from app.schemas import (
     MistakeBountyRescueBody,
     RefreshRequest,
     RegisterRequest,
+    ResetPasswordRequest,
 )
 from app.security import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
 from app.services.alarm_group_service import AlarmAndGroupService
@@ -175,6 +178,35 @@ def build_api_router(
     @router.post('/api/v1/auth/google')
     def login_google(body: GoogleAuthRequest, db: Session = Depends(get_db)) -> JSONResponse:
         res = AuthService(db, cfg).login_with_google(body)
+        return _attach_auth_cookies(
+            ok_envelope(res),
+            access_token=res['idToken'],
+            refresh_token=res['refreshToken'],
+            cfg=cfg,
+        )
+
+    @router.post('/api/v1/auth/email/send-verification')
+    def send_email_verification(
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(AuthService(db, cfg).send_email_verification(user))
+
+    @router.post('/api/v1/auth/email/verify')
+    def confirm_email_verification(
+        body: EmailVerifyCodeRequest,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(AuthService(db, cfg).confirm_email_verification(user, body))
+
+    @router.post('/api/v1/auth/password/forgot')
+    def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)) -> JSONResponse:
+        return ok_envelope(AuthService(db, cfg).request_password_reset(body))
+
+    @router.post('/api/v1/auth/password/reset')
+    def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)) -> JSONResponse:
+        res = AuthService(db, cfg).reset_password_with_code(body)
         return _attach_auth_cookies(
             ok_envelope(res),
             access_token=res['idToken'],

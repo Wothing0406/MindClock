@@ -3,6 +3,8 @@
 # với Public Hostname trỏ thẳng về http://ios-pwa:8080 (đã gom đủ Web + Godot + /api + /ws + /v1 + /download).
 
 ingress:
-  - hostname: mindclock.yourdomain.com
+  - hostname: mindclock.online
+    service: http://ios-pwa:8080
+  - hostname: www.mindclock.online
     service: http://ios-pwa:8080
   - service: http_status:404

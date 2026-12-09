@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 import json
 import secrets
+import smtplib
 from typing import Any
 import urllib.error
 import urllib.parse
@@ -17,7 +19,15 @@ from app.config import IosWebApiSettings
 from app.db import User
 from app.envelope import AppError
 from app.repositories.auth_repository import AuthRepository
-from app.schemas import GoogleAuthRequest, HandoffRedeemRequest, LoginRequest, RegisterRequest
+from app.schemas import (
+    EmailVerifyCodeRequest,
+    ForgotPasswordRequest,
+    GoogleAuthRequest,
+    HandoffRedeemRequest,
+    LoginRequest,
+    RegisterRequest,
+    ResetPasswordRequest,
+)
 from app.security import (
     decode_token,
     hash_password,
@@ -167,9 +177,237 @@ class AuthService:
             password_hash=f'google_oauth${sub[:48]}',
             alias=alias,
         )
+        acc = self.repo.get_account_for_user(user.id)
+        if acc is not None and acc.email_verified_at is None:
+            acc.email_verified_at = datetime.now(timezone.utc)
         self.db.commit()
         access, refresh = issue_tokens(uid=user.auth_subject, email=email, cfg=self.cfg)
         return self._session_payload(user=user, email=email, access=access, refresh=refresh)
+
+    def _deliver_otp_email(self, *, recipient_email: str, code: str, purpose: str) -> bool:
+        is_reset = purpose == 'reset_password'
+        subject = (
+            f'Mã đặt lại mật khẩu MindClock: {code}'
+            if is_reset
+            else f'Mã xác nhận hộp thư MindClock: {code}'
+        )
+        action_vi = 'đặt lại mật khẩu mới' if is_reset else 'xác nhận địa chỉ email của bạn'
+        text_body = (
+            f'Chào bạn,\n\n'
+            f'Mã 6 số để {action_vi} trên MindClock là: {code}\n'
+            f'Mã có hiệu lực trong 10 phút. Tuyệt đối không chia sẻ mã này cho người khác.\n\n'
+            f'Chúc bạn học tập hiệu quả!\nMindClock'
+        )
+        html_body = (
+            '<div style="font-family:system-ui,-apple-system,sans-serif;max-width:480px;margin:0 auto;'
+            'padding:24px;border:1px solid #e6dcc8;border-radius:14px;background:#faf5eb;color:#1e2420">'
+            '<h2 style="margin:0 0 12px 0;color:#1f6e58">MindClock</h2>'
+            f'<p style="margin:0 0 14px 0;line-height:1.5">Mã 6 số để <strong>{action_vi}</strong> của bạn là:</p>'
+            '<div style="font-size:32px;font-weight:800;letter-spacing:6px;text-align:center;'
+            'padding:14px;border-radius:10px;background:#ffffff;border:2px solid #1f6e58;color:#1f6e58">'
+            f'{code}</div>'
+            '<p style="margin:14px 0 0 0;font-size:13px;color:#5c645e">Mã có hiệu lực trong 10 phút.</p>'
+            '</div>'
+        )
+
+        resend_key = self.cfg.resend_api_key.get_secret_value().strip()
+        from_addr = (
+            self.cfg.smtp_from_email.strip()
+            or self.cfg.smtp_user.strip()
+            or 'MindClock <noreply@mindclock.online>'
+        )
+        if resend_key:
+            req = urllib.request.Request(
+                'https://api.resend.com/emails',
+                data=json.dumps(
+                    {
+                        'from': from_addr,
+                        'to': [recipient_email],
+                        'subject': subject,
+                        'text': text_body,
+                        'html': html_body,
+                    }
+                ).encode('utf-8'),
+                headers={
+                    'Authorization': f'Bearer {resend_key}',
+                    'Content-Type': 'application/json',
+                    'User-Agent': 'MindClockMailer/1.0',
+                },
+                method='POST',
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    if 200 <= resp.status < 300:
+                        return True
+            except urllib.error.URLError as exc:
+                raise AppError(
+                    502,
+                    'EMAIL_SEND_FAILED',
+                    'Chưa gửi được mã về hộp thư lúc này. Bạn hãy thử lại sau ít giây nhé.',
+                ) from exc
+
+        smtp_user = self.cfg.smtp_user.strip()
+        smtp_pw = self.cfg.smtp_password.get_secret_value().strip()
+        if smtp_user and smtp_pw:
+            msg = EmailMessage()
+            msg['Subject'] = subject
+            msg['From'] = from_addr
+            msg['To'] = recipient_email
+            msg.set_content(text_body)
+            msg.add_alternative(html_body, subtype='html')
+            try:
+                with smtplib.SMTP(self.cfg.smtp_host.strip(), self.cfg.smtp_port, timeout=10) as client:
+                    client.ehlo()
+                    client.starttls()
+                    client.ehlo()
+                    client.login(smtp_user, smtp_pw)
+                    client.send_message(msg)
+                return True
+            except Exception as exc:  # noqa: BLE001
+                raise AppError(
+                    502,
+                    'EMAIL_SEND_FAILED',
+                    'Không kết nối được hộp thư gửi mã. Bạn kiểm tra lại địa chỉ email hoặc thử lại sau ít giây.',
+                ) from exc
+
+        if self.cfg.app_env.lower() in {'development', 'test', 'local'}:
+            return False
+
+        raise AppError(
+            503,
+            'MAILER_NOT_CONFIGURED',
+            'Máy chủ chưa bật hộp thư gửi mã tự động. Quản trị viên cần điền cấu hình SMTP Gmail hoặc Resend trên máy chủ.',
+        )
+
+    def _issue_and_send_otp(self, *, email: str, purpose: str) -> dict[str, Any]:
+        now = datetime.now(timezone.utc)
+        latest = self.repo.get_latest_otp(email, purpose)
+        if latest is not None:
+            created = (
+                latest.created_at
+                if latest.created_at.tzinfo
+                else latest.created_at.replace(tzinfo=timezone.utc)
+            )
+            elapsed = (now - created).total_seconds()
+            if elapsed < 45:
+                wait_s = max(1, int(45 - elapsed))
+                raise AppError(
+                    429,
+                    'OTP_COOLDOWN',
+                    f'Mã vừa được gửi. Bạn vui lòng đợi {wait_s} giây trước khi yêu cầu gửi lại nhé.',
+                )
+
+        six_code = f'{secrets.randbelow(900000) + 100000}'
+        self.repo.create_otp_code(
+            email=email,
+            purpose=purpose,
+            code_hash=sha256_hex(six_code),
+            expires_at=now + timedelta(minutes=10),
+        )
+        sent_live = self._deliver_otp_email(recipient_email=email, code=six_code, purpose=purpose)
+        self.db.commit()
+        payload: dict[str, Any] = {
+            'sent': True,
+            'email': email,
+            'expiresInSeconds': 600,
+            'messageVi': f'Đã gửi mã 6 số tới hộp thư {email}. Bạn kiểm tra cả mục Hộp thư đến và Thư rác nhé.',
+        }
+        if not sent_live and self.cfg.app_env.lower() in {'development', 'test', 'local'}:
+            payload['devPreviewCode'] = six_code
+        return payload
+
+    def _verify_and_consume_otp(self, *, email: str, purpose: str, raw_code: str) -> None:
+        clean_code = raw_code.strip().replace(' ', '')
+        if len(clean_code) != 6 or not clean_code.isdigit():
+            raise AppError(422, 'INVALID_OTP_FORMAT', 'Mã xác nhận gồm đúng 6 chữ số.')
+        row = self.repo.get_latest_otp(email, purpose)
+        if row is None:
+            raise AppError(400, 'OTP_NOT_FOUND', 'Chưa có mã xác nhận hoặc mã đã được sử dụng.')
+        now = datetime.now(timezone.utc)
+        exp = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+        if exp <= now:
+            raise AppError(400, 'OTP_EXPIRED', 'Mã 6 số đã quá hạn 10 phút. Bạn hãy bấm gửi mã mới nhé.')
+        if row.attempts >= 5:
+            raise AppError(429, 'OTP_TOO_MANY_ATTEMPTS', 'Bạn đã nhập sai quá 5 lần. Vui lòng yêu cầu gửi mã mới.')
+        if row.code_hash != sha256_hex(clean_code):
+            row.attempts += 1
+            self.db.commit()
+            left = max(0, 5 - row.attempts)
+            raise AppError(
+                400,
+                'OTP_MISMATCH',
+                f'Mã 6 số chưa đúng (còn {left} lần thử).',
+            )
+        row.consumed_at = now
+        self.db.flush()
+
+    def send_email_verification(self, user: User) -> dict[str, Any]:
+        acc = self.repo.get_account_for_user(user.id)
+        if acc is None or not acc.email:
+            raise AppError(400, 'NO_EMAIL', 'Tài khoản chưa gắn địa chỉ email.')
+        if acc.email_verified_at is not None:
+            return {
+                'sent': False,
+                'alreadyVerified': True,
+                'email': acc.email,
+                'messageVi': 'Hộp thư của bạn đã được xác thực trước đó.',
+            }
+        return self._issue_and_send_otp(email=acc.email, purpose='verify_email')
+
+    def confirm_email_verification(self, user: User, body: EmailVerifyCodeRequest) -> dict[str, Any]:
+        acc = self.repo.get_account_for_user(user.id)
+        if acc is None or not acc.email:
+            raise AppError(400, 'NO_EMAIL', 'Tài khoản chưa gắn địa chỉ email.')
+        if acc.email_verified_at is None:
+            self._verify_and_consume_otp(
+                email=acc.email, purpose='verify_email', raw_code=body.code
+            )
+            acc.email_verified_at = datetime.now(timezone.utc)
+            self.db.commit()
+        return {
+            'emailVerified': True,
+            'user': self.serialize_user(user),
+            'messageVi': 'Đã xác thực hộp thư Gmail thành công!',
+        }
+
+    def request_password_reset(self, body: ForgotPasswordRequest) -> dict[str, Any]:
+        email = normalize_email(body.email)
+        ok_email, err_code, err_msg = validate_real_email_vi(email)
+        if not ok_email:
+            raise AppError(422, err_code or 'INVALID_EMAIL', err_msg or 'Vui lòng nhập email hợp lệ.')
+        acc = self.repo.get_account_by_email(email)
+        if acc is None:
+            raise AppError(
+                404,
+                'EMAIL_NOT_REGISTERED',
+                'Chưa tìm thấy tài khoản nào đăng ký bằng email này.',
+            )
+        return self._issue_and_send_otp(email=email, purpose='reset_password')
+
+    def reset_password_with_code(self, body: ResetPasswordRequest) -> dict[str, Any]:
+        email = normalize_email(body.email)
+        ok_pw, pw_msg = validate_password_strength(body.new_password)
+        if not ok_pw:
+            raise AppError(422, 'WEAK_PASSWORD', pw_msg or 'Mật khẩu mới chưa đủ mạnh.')
+        acc = self.repo.get_account_by_email(email)
+        if acc is None:
+            raise AppError(404, 'EMAIL_NOT_REGISTERED', 'Không tìm thấy tài khoản với email này.')
+        user = self.repo.get_user_by_id(acc.user_id)
+        if user is None:
+            raise AppError(404, 'USER_NOT_FOUND', 'Không tìm thấy hồ sơ người dùng.')
+
+        self._verify_and_consume_otp(
+            email=email, purpose='reset_password', raw_code=body.code
+        )
+        acc.password_hash = hash_password(body.new_password)
+        if acc.email_verified_at is None:
+            acc.email_verified_at = datetime.now(timezone.utc)
+        self.db.commit()
+
+        access, refresh = issue_tokens(uid=user.auth_subject, email=email, cfg=self.cfg)
+        sess = self._session_payload(user=user, email=email, access=access, refresh=refresh)
+        sess['messageVi'] = 'Đã đặt mật khẩu mới thành công!'
+        return sess
 
     def refresh(self, raw_refresh_token: str) -> dict[str, Any]:
         if not raw_refresh_token.strip():
@@ -242,12 +480,15 @@ class AuthService:
 
     def serialize_user(self, user: User) -> dict[str, Any]:
         wallet = self.repo.get_or_init_wallet(user.id)
-        email = self.repo.get_email_for_user(user.id)
+        acc = self.repo.get_account_for_user(user.id)
+        email = acc.email if acc is not None else ''
+        verified = bool(acc is not None and acc.email_verified_at is not None)
         self.db.commit()
         return {
             'userId': user.id,
             'uid': user.auth_subject,
             'email': email,
+            'emailVerified': verified,
             'alias': user.alias,
             'gradeBand': user.grade_band,
             'selectedSubjects': list(user.selected_subjects_json or ['TOAN']),
@@ -264,12 +505,15 @@ class AuthService:
         refresh: str,
     ) -> dict[str, Any]:
         wallet = self.repo.get_or_init_wallet(user.id)
+        acc = self.repo.get_account_for_user(user.id)
+        verified = bool(acc is not None and acc.email_verified_at is not None)
         self.db.commit()
         return {
             'user': {
                 'userId': user.id,
                 'uid': user.auth_subject,
                 'email': email,
+                'emailVerified': verified,
                 'alias': user.alias,
                 'gradeBand': user.grade_band,
                 'selectedSubjects': list(user.selected_subjects_json or ['TOAN']),

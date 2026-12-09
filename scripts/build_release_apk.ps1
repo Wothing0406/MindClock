@@ -1,9 +1,9 @@
 ﻿<#
 .SYNOPSIS
-Build file MindClock Android APK bản release trỏ thẳng về Backend HTTPS thật (mặc định https://api.mindclock.app).
+Build file MindClock Android APK bản release trỏ thẳng về Backend HTTPS thật (mặc định https://mindclock.online).
 #>
 param(
-    [string]$ApiBaseUrl = "https://api.mindclock.app",
+    [string]$ApiBaseUrl = "https://mindclock.online",
     [switch]$SplitPerAbi
 )
 
@@ -41,4 +41,9 @@ foreach ($apk in $BuiltApks) {
     $destPath = Join-Path $OutDir $destName
     Copy-Item -Force $apk.FullName $destPath
     Write-Host "[2/2] Da xuat APK: $destPath" -ForegroundColor Green
+    if ($apk.Name -eq "app-release.apk") {
+        $releaseAliasPath = Join-Path $OutDir "mindclock-release.apk"
+        Copy-Item -Force $apk.FullName $releaseAliasPath
+        Write-Host "[2/2] Da dong bo ban tai chinh thuc: $releaseAliasPath" -ForegroundColor Green
+    }
 }

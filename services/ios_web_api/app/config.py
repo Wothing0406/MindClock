@@ -34,6 +34,13 @@ class IosWebApiSettings(BaseSettings):
     google_oauth_client_id: str = ''
     google_oauth_client_ids: str = ''
 
+    smtp_host: str = 'smtp.gmail.com'
+    smtp_port: int = 587
+    smtp_user: str = ''
+    smtp_password: SecretStr = Field(default=SecretStr(''))
+    smtp_from_email: str = ''
+    resend_api_key: SecretStr = Field(default=SecretStr(''))
+
     cors_allow_origins: str = (
         'http://localhost:5174,'
         'http://127.0.0.1:5174,'

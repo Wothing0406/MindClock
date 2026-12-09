@@ -1,9 +1,18 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+import hashlib
+import json
+import secrets
+import smtplib
+import urllib.error
+import urllib.request
 import uuid
 from typing import Any, Callable
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from pydantic import BaseModel, Field
 from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -20,7 +29,7 @@ from app.auth.local_auth import (
 )
 from app.auth.verify_token import verify_google_id_token
 from app.config import Settings, get_settings
-from app.db.models import LocalAuthAccount, User
+from app.db.models import EmailOtpCode, LocalAuthAccount, User
 from app.schemas import (
     AuthGoogleRequest,
     AuthLoginRequest,
@@ -40,6 +49,93 @@ def _auth_error(status_code: int, code: str, message: str) -> HTTPException:
                 'retryable': False,
             }
         },
+    )
+
+
+class _EmailSendVerifyBody(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+
+
+class _EmailVerifyOtpBody(BaseModel):
+    email: str = Field(default='', max_length=254)
+    code: str = Field(min_length=6, max_length=12)
+
+
+class _PasswordResetOtpBody(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    code: str = Field(min_length=6, max_length=12)
+    new_password: str = Field(alias='newPassword', min_length=8, max_length=128)
+
+    model_config = {'populate_by_name': True}
+
+
+def _sha256_hex(raw: str) -> str:
+    return hashlib.sha256(raw.encode('utf-8')).hexdigest()
+
+
+def _send_otp_mail(*, recipient_email: str, code: str, purpose: str, settings: Settings) -> bool:
+    is_reset = purpose == 'reset_password'
+    subject = (
+        f'Mã đặt lại mật khẩu MindClock: {code}'
+        if is_reset
+        else f'Mã xác nhận hộp thư MindClock: {code}'
+    )
+    action_vi = 'đặt lại mật khẩu mới' if is_reset else 'xác nhận địa chỉ email'
+    text_body = (
+        f'Chào bạn,\n\nMã 6 số để {action_vi} trên MindClock là: {code}\n'
+        f'Mã có hiệu lực trong 10 phút.\n\nMindClock'
+    )
+    from_addr = (
+        settings.smtp_from_email.strip()
+        or settings.smtp_user.strip()
+        or 'MindClock <noreply@mindclock.online>'
+    )
+    resend_key = settings.resend_api_key.get_secret_value().strip()
+    if resend_key:
+        req = urllib.request.Request(
+            'https://api.resend.com/emails',
+            data=json.dumps(
+                {'from': from_addr, 'to': [recipient_email], 'subject': subject, 'text': text_body}
+            ).encode('utf-8'),
+            headers={
+                'Authorization': f'Bearer {resend_key}',
+                'Content-Type': 'application/json',
+                'User-Agent': 'MindClockMailer/1.0',
+            },
+            method='POST',
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if 200 <= resp.status < 300:
+                    return True
+        except urllib.error.URLError:
+            raise _auth_error(502, 'EMAIL_SEND_FAILED', 'Chưa gửi được mã về hộp thư lúc này.')
+
+    smtp_user = settings.smtp_user.strip()
+    smtp_pw = settings.smtp_password.get_secret_value().strip()
+    if smtp_user and smtp_pw:
+        msg = EmailMessage()
+        msg['Subject'] = subject
+        msg['From'] = from_addr
+        msg['To'] = recipient_email
+        msg.set_content(text_body)
+        try:
+            with smtplib.SMTP(settings.smtp_host.strip(), settings.smtp_port, timeout=10) as client:
+                client.ehlo()
+                client.starttls()
+                client.ehlo()
+                client.login(smtp_user, smtp_pw)
+                client.send_message(msg)
+            return True
+        except Exception:
+            raise _auth_error(502, 'EMAIL_SEND_FAILED', 'Không kết nối được hộp thư gửi mã.')
+
+    if settings.app_env.lower() in {'development', 'test', 'local'}:
+        return False
+    raise _auth_error(
+        503,
+        'MAILER_NOT_CONFIGURED',
+        'Máy chủ chưa bật hộp thư gửi mã tự động (cần điền SMTP Gmail hoặc Resend trên máy chủ).',
     )
 
 
@@ -131,7 +227,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             'alias': user.alias,
             'idToken': access_token,
             'refreshToken': refresh_token,
-            'emailVerified': True,
+            'emailVerified': False,
             'provider': 'backend_postgres',
             'isNewUser': True,
         }
@@ -175,7 +271,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             'alias': user.alias,
             'idToken': access_token,
             'refreshToken': refresh_token,
-            'emailVerified': True,
+            'emailVerified': bool(account.email_verified_at is not None),
             'provider': 'backend_postgres',
             'isNewUser': False,
         }
@@ -316,5 +412,160 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             'provider': 'google',
             'isNewUser': is_new_user,
         }
+
+    def _issue_otp_row(db: Session, settings: Settings, email: str, purpose: str) -> dict[str, Any]:
+        now = datetime.now(timezone.utc)
+        latest = db.scalar(
+            select(EmailOtpCode)
+            .where(
+                EmailOtpCode.email == email,
+                EmailOtpCode.purpose == purpose,
+                EmailOtpCode.consumed_at.is_(None),
+            )
+            .order_by(EmailOtpCode.created_at.desc())
+            .limit(1)
+        )
+        if latest is not None:
+            created = (
+                latest.created_at
+                if latest.created_at.tzinfo
+                else latest.created_at.replace(tzinfo=timezone.utc)
+            )
+            if (now - created).total_seconds() < 45:
+                raise _auth_error(
+                    429, 'OTP_COOLDOWN', 'Mã vừa được gửi. Vui lòng đợi ít giây rồi thử lại.'
+                )
+        code = f'{secrets.randbelow(900000) + 100000}'
+        db.add(
+            EmailOtpCode(
+                email=email,
+                purpose=purpose,
+                code_hash=_sha256_hex(code),
+                attempts=0,
+                expires_at=now + timedelta(minutes=10),
+            )
+        )
+        sent = _send_otp_mail(recipient_email=email, code=code, purpose=purpose, settings=settings)
+        db.commit()
+        out: dict[str, Any] = {
+            'sent': True,
+            'email': email,
+            'expiresInSeconds': 600,
+            'messageVi': f'Đã gửi mã 6 số tới hộp thư {email}.',
+        }
+        if not sent and settings.app_env.lower() in {'development', 'test', 'local'}:
+            out['devPreviewCode'] = code
+        return out
+
+    def _consume_otp_row(db: Session, email: str, purpose: str, raw_code: str) -> None:
+        clean = raw_code.strip().replace(' ', '')
+        if len(clean) != 6 or not clean.isdigit():
+            raise _auth_error(422, 'INVALID_OTP_FORMAT', 'Mã xác nhận gồm đúng 6 chữ số.')
+        row = db.scalar(
+            select(EmailOtpCode)
+            .where(
+                EmailOtpCode.email == email,
+                EmailOtpCode.purpose == purpose,
+                EmailOtpCode.consumed_at.is_(None),
+            )
+            .order_by(EmailOtpCode.created_at.desc())
+            .limit(1)
+        )
+        if row is None:
+            raise _auth_error(400, 'OTP_NOT_FOUND', 'Chưa có mã xác nhận hoặc mã đã sử dụng.')
+        now = datetime.now(timezone.utc)
+        exp = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+        if exp <= now:
+            raise _auth_error(400, 'OTP_EXPIRED', 'Mã 6 số đã quá hạn 10 phút.')
+        if row.attempts >= 5:
+            raise _auth_error(429, 'OTP_TOO_MANY_ATTEMPTS', 'Nhập sai quá 5 lần. Hãy yêu cầu mã mới.')
+        if row.code_hash != _sha256_hex(clean):
+            row.attempts += 1
+            db.commit()
+            raise _auth_error(400, 'OTP_MISMATCH', f'Mã 6 số chưa đúng (còn {max(0, 5 - row.attempts)} lần thử).')
+        row.consumed_at = now
+        db.flush()
+
+    @router.post('/password/forgot')
+    def forgot_password(
+        payload: _EmailSendVerifyBody,
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        email = normalize_email(payload.email)
+        account = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.email == email))
+        if account is None:
+            raise _auth_error(404, 'EMAIL_NOT_REGISTERED', 'Chưa có tài khoản nào dùng email này.')
+        return _issue_otp_row(db, settings, email, 'reset_password')
+
+    @router.post('/password/reset')
+    def reset_password(
+        payload: _PasswordResetOtpBody,
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        email = normalize_email(payload.email)
+        ok_pw, pw_msg = is_strong_password(payload.new_password)
+        if not ok_pw:
+            raise _auth_error(422, 'WEAK_PASSWORD', pw_msg or 'Mật khẩu mới chưa đủ mạnh.')
+        account = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.email == email))
+        user = db.get(User, account.user_id) if account is not None else None
+        if account is None or user is None:
+            raise _auth_error(404, 'EMAIL_NOT_REGISTERED', 'Không tìm thấy tài khoản với email này.')
+        _consume_otp_row(db, email, 'reset_password', payload.code)
+        account.password_hash = hash_password(payload.new_password)
+        if account.email_verified_at is None:
+            account.email_verified_at = datetime.now(timezone.utc)
+        db.commit()
+        access_token, refresh_token = issue_auth_tokens(
+            uid=user.auth_subject, email=email, settings=settings
+        )
+        return {
+            'uid': user.auth_subject,
+            'email': email,
+            'alias': user.alias,
+            'idToken': access_token,
+            'refreshToken': refresh_token,
+            'emailVerified': True,
+            'messageVi': 'Đã đặt lại mật khẩu mới thành công!',
+        }
+
+    @router.post('/email/send-verification')
+    def send_email_verification(
+        authorization: str | None = Header(default=None),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        raw = authorization[7:].strip() if authorization and authorization.lower().startswith('bearer ') else ''
+        try:
+            decoded = decode_local_auth_token(raw, settings, expected_type='access')
+        except Exception:
+            raise _auth_error(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để xác thực email.')
+        user = db.scalar(select(User).where(User.auth_subject == str(decoded.get('sub') or '')))
+        acc = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.user_id == user.id)) if user else None
+        if acc is None:
+            raise _auth_error(404, 'NO_EMAIL', 'Tài khoản chưa gắn email.')
+        return _issue_otp_row(db, settings, acc.email, 'verify_email')
+
+    @router.post('/email/verify')
+    def confirm_email_verification(
+        payload: _EmailVerifyOtpBody,
+        authorization: str | None = Header(default=None),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        raw = authorization[7:].strip() if authorization and authorization.lower().startswith('bearer ') else ''
+        try:
+            decoded = decode_local_auth_token(raw, settings, expected_type='access')
+        except Exception:
+            raise _auth_error(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để xác thực email.')
+        user = db.scalar(select(User).where(User.auth_subject == str(decoded.get('sub') or '')))
+        acc = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.user_id == user.id)) if user else None
+        if acc is None:
+            raise _auth_error(404, 'NO_EMAIL', 'Tài khoản chưa gắn email.')
+        _consume_otp_row(db, acc.email, 'verify_email', payload.code)
+        acc.email_verified_at = datetime.now(timezone.utc)
+        db.commit()
+        return {'emailVerified': True, 'messageVi': 'Đã xác thực hộp thư Gmail thành công!'}
 
     return router

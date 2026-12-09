@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
+import { detectIosEnvironment } from '../lib/iosBridge';
 import { StoredAuthSession } from '../lib/offlineStore';
 
 interface AuthScreenProps {
@@ -57,7 +58,10 @@ function validateStudentEmailVi(raw: string): string | null {
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
-  const [mode, setMode] = useState<'login' | 'register' | 'code'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'code' | 'forgot'>('login');
+  const [forgotStep, setForgotStep] = useState<'request' | 'verify'>('request');
+  const [resetOtp, setResetOtp] = useState('');
+  const [forgotNoticeVi, setForgotNoticeVi] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -165,11 +169,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
   };
 
   const pwCheck = evaluatePassword(password);
+  const env = detectIosEnvironment();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
     setErrorVi(null);
+    setForgotNoticeVi(null);
 
     if (mode !== 'code') {
       const emailErr = validateStudentEmailVi(email);
@@ -177,6 +183,43 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
         setErrorVi(emailErr);
         return;
       }
+    }
+
+    if (mode === 'forgot') {
+      setBusy(true);
+      try {
+        if (forgotStep === 'request') {
+          const res = await iosApi.requestPasswordReset(email.trim());
+          setForgotStep('verify');
+          setForgotNoticeVi(res.messageVi);
+        } else {
+          if (!pwCheck.isValid) {
+            setErrorVi(
+              'Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.'
+            );
+            setBusy(false);
+            return;
+          }
+          if (password !== confirmPassword) {
+            setErrorVi('Mật khẩu mới nhập lại chưa khớp.');
+            setBusy(false);
+            return;
+          }
+          const sess = await iosApi.resetPasswordWithCode({
+            email: email.trim(),
+            code: resetOtp.trim(),
+            newPassword: password,
+          });
+          onAuthenticated(sess);
+        }
+      } catch (err) {
+        setErrorVi(
+          err instanceof Error ? err.message : 'Chưa đặt lại được mật khẩu. Bạn thử lại nhé.'
+        );
+      } finally {
+        setBusy(false);
+      }
+      return;
     }
 
     if (mode === 'register') {
@@ -225,58 +268,176 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
 
   return (
     <div className="app-shell" style={{ justifyContent: 'center', paddingBottom: 32 }}>
-      <div className="card card-green">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-          <img
-            src="/icons/icon-192.svg"
-            alt="MindClock"
-            width={48}
-            height={48}
-            style={{ borderRadius: 12 }}
-          />
-          <div>
-            <h1 className="brand-title">MindClock cho iPhone &amp; Web</h1>
-            <p className="brand-sub">Dùng chung tài khoản, nhóm học &amp; ví Xu với Android</p>
+      <div className="auth-shell">
+        <div className="card card-green">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <img
+              src="/icons/icon-192.svg"
+              alt="MindClock"
+              width={48}
+              height={48}
+              style={{ borderRadius: 12 }}
+            />
+            <div>
+              <h1 className="brand-title">MindClock</h1>
+              <p className="brand-sub">Dùng chung một tài khoản trên Điện thoại &amp; Máy tính</p>
+            </div>
           </div>
-        </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 16 }}>
-          <button
-            type="button"
-            className={`btn btn-compact ${mode === 'login' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => {
-              setMode('login');
-              setErrorVi(null);
-            }}
-          >
-            Đăng nhập
-          </button>
-          <button
-            type="button"
-            className={`btn btn-compact ${mode === 'register' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => {
-              setMode('register');
-              setErrorVi(null);
-            }}
-          >
-            Tạo mới
-          </button>
-          <button
-            type="button"
-            className={`btn btn-compact ${mode === 'code' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => {
-              setMode('code');
-              setErrorVi(null);
-            }}
-          >
-            Mã 6 số
-          </button>
-        </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 16 }}>
+            <button
+              type="button"
+              className={`btn btn-compact ${mode === 'login' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => {
+                setMode('login');
+                setErrorVi(null);
+                setForgotNoticeVi(null);
+              }}
+            >
+              Đăng nhập
+            </button>
+            <button
+              type="button"
+              className={`btn btn-compact ${mode === 'register' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => {
+                setMode('register');
+                setErrorVi(null);
+                setForgotNoticeVi(null);
+              }}
+            >
+              Tạo mới
+            </button>
+            <button
+              type="button"
+              className={`btn btn-compact ${mode === 'code' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => {
+                setMode('code');
+                setErrorVi(null);
+                setForgotNoticeVi(null);
+              }}
+            >
+              Mã 6 số
+            </button>
+          </div>
 
-        {errorVi && <div className="notice-banner notice-error">{errorVi}</div>}
+          {errorVi && <div className="notice-banner notice-error">{errorVi}</div>}
+          {forgotNoticeVi && <div className="notice-banner notice-ok">{forgotNoticeVi}</div>}
 
-        <form onSubmit={handleSubmit}>
-          {mode === 'code' ? (
+          <form onSubmit={handleSubmit}>
+            {mode === 'forgot' ? (
+              <div>
+                <div style={{ marginBottom: 12 }}>
+                  <label className="field-label" htmlFor="mc-forgot-email">
+                    Email tài khoản cần lấy lại mật khẩu
+                  </label>
+                  <input
+                    id="mc-forgot-email"
+                    type="email"
+                    className="input-field"
+                    placeholder="ten@gmail.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={forgotStep === 'verify'}
+                    required
+                  />
+                </div>
+
+                {forgotStep === 'verify' && (
+                  <>
+                    <div style={{ marginBottom: 12 }}>
+                      <label className="field-label" htmlFor="mc-reset-otp">
+                        Mã 6 số gửi về hộp thư Gmail
+                      </label>
+                      <input
+                        id="mc-reset-otp"
+                        className="input-field"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
+                        placeholder="Nhập 6 chữ số trong thư"
+                        value={resetOtp}
+                        onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ''))}
+                        required
+                      />
+                    </div>
+                    <div style={{ marginBottom: 12 }}>
+                      <div className="row-between" style={{ marginBottom: 4 }}>
+                        <label className="field-label" htmlFor="mc-new-pw" style={{ marginBottom: 0 }}>
+                          Mật khẩu mới
+                        </label>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-compact"
+                          style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.82rem' }}
+                          onClick={() => setShowPassword((v) => !v)}
+                        >
+                          {showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                        </button>
+                      </div>
+                      <input
+                        id="mc-new-pw"
+                        type={showPassword ? 'text' : 'password'}
+                        className="input-field"
+                        placeholder="Ít nhất 8 ký tự, chữ hoa, số và ký tự đặc biệt"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div style={{ marginBottom: 14 }}>
+                      <label className="field-label" htmlFor="mc-new-pw-confirm">
+                        Nhập lại mật khẩu mới
+                      </label>
+                      <input
+                        id="mc-new-pw-confirm"
+                        type={showPassword ? 'text' : 'password'}
+                        className="input-field"
+                        placeholder="Nhập lại đúng mật khẩu mới"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </>
+                )}
+
+                <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
+                  {busy
+                    ? 'Đang xử lý...'
+                    : forgotStep === 'request'
+                      ? 'Gửi mã 6 số về hộp thư'
+                      : 'Đặt mật khẩu mới & Vào học'}
+                </button>
+
+                <div className="row-between" style={{ marginTop: 10 }}>
+                  {forgotStep === 'verify' && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-compact"
+                      onClick={() => {
+                        setForgotStep('request');
+                        setForgotNoticeVi(null);
+                      }}
+                    >
+                      Đổi email / Gửi lại mã
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-compact"
+                    style={{ marginLeft: 'auto' }}
+                    onClick={() => {
+                      setMode('login');
+                      setForgotStep('request');
+                      setErrorVi(null);
+                      setForgotNoticeVi(null);
+                    }}
+                  >
+                    Quay lại đăng nhập
+                  </button>
+                </div>
+              </div>
+            ) : mode === 'code' ? (
             <div style={{ marginBottom: 14 }}>
               <label className="field-label" htmlFor="mc-six-code">
                 Mã 6 số lấy từ trình duyệt Safari
@@ -422,6 +583,26 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
                 )}
               </div>
 
+              {mode === 'login' && (
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-compact"
+                    style={{ minHeight: 28, padding: '2px 6px', fontSize: '0.86rem' }}
+                    onClick={() => {
+                      setMode('forgot');
+                      setForgotStep('request');
+                      setPassword('');
+                      setConfirmPassword('');
+                      setResetOtp('');
+                      setErrorVi(null);
+                    }}
+                  >
+                    Quên mật khẩu?
+                  </button>
+                </div>
+              )}
+
               {mode === 'register' && (
                 <>
                   <div style={{ marginBottom: 12 }}>
@@ -465,22 +646,45 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
             </>
           )}
 
-          <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
-            {busy
-              ? 'Đang mở tài khoản...'
-              : mode === 'code'
-                ? 'Nối vào tài khoản'
-                : mode === 'login'
-                  ? 'Vào học ngay'
-                  : 'Tạo tài khoản'}
-          </button>
+          {mode !== 'forgot' && (
+            <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
+              {busy
+                ? 'Đang mở tài khoản...'
+                : mode === 'code'
+                  ? 'Nối vào tài khoản'
+                  : mode === 'login'
+                    ? 'Vào học ngay'
+                    : 'Tạo tài khoản'}
+            </button>
+          )}
         </form>
 
-        {googleClientId && mode !== 'code' && (
+        {googleClientId && mode !== 'code' && mode !== 'forgot' && (
           <div style={{ marginTop: 14, display: 'flex', justifyContent: 'center' }}>
             <div ref={googleBtnRef} />
           </div>
         )}
+      </div>
+
+      {!env.isIos && (
+        <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>
+              {env.isAndroid ? 'Đang dùng điện thoại Android?' : 'Có điện thoại Android?'}
+            </div>
+            <div style={{ fontSize: '0.83rem', color: 'var(--ink-muted)' }}>
+              Tải bản ứng dụng Android để chuông báo thức tự reo ngay cả khi khóa màn hình.
+            </div>
+          </div>
+          <a
+            href="/download/mindclock-android.apk"
+            className="btn btn-amber btn-compact"
+            style={{ flexShrink: 0 }}
+          >
+            Tải bản Android
+          </a>
+        </div>
+      )}
       </div>
     </div>
   );

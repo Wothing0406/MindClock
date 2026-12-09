@@ -36,6 +36,7 @@ def create_ios_web_app(settings: IosWebApiSettings | None = None) -> FastAPI:
                     Base.metadata.tables['group_study_schedules'],
                     Base.metadata.tables['group_study_schedule_members'],
                     Base.metadata.tables['web_auth_handoffs'],
+                    Base.metadata.tables['email_otp_codes'],
                 ):
                     tbl.create(bind=engine, checkfirst=True)
         await hub.start()

@@ -33,6 +33,22 @@ class GoogleAuthRequest(BaseModel):
     model_config = {'populate_by_name': True}
 
 
+class EmailVerifyCodeRequest(BaseModel):
+    code: str = Field(min_length=6, max_length=12)
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+
+
+class ResetPasswordRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    code: str = Field(min_length=6, max_length=12)
+    new_password: str = Field(alias='newPassword', min_length=8, max_length=128)
+
+    model_config = {'populate_by_name': True}
+
+
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(default='', alias='refreshToken', max_length=2048)
 

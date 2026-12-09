@@ -5,6 +5,7 @@ import { AuthScreen } from '../components/AuthScreen';
 import { FocusShiftScreen } from '../components/FocusShiftScreen';
 import { IosOnboardingGuide } from '../components/IosOnboardingGuide';
 import { MathText } from '../components/MathText';
+import { ProfileScreen } from '../components/ProfileScreen';
 import { QuestionDiagramCard } from '../components/QuestionDiagramCard';
 import { WebAlarmRingerModal } from '../components/WebAlarmRingerModal';
 import {
@@ -345,5 +346,59 @@ describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/B
     );
     expect(cDiag.querySelector('svg')).not.toBeNull();
     expect(cDiag.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('T164 supports Desktop/Android/iOS universal install guide, Android APK download, Profile Gmail OTP, and Forgot Password with zero banned jargon', () => {
+    const androidEnv = detectIosEnvironment(
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
+      5
+    );
+    expect(androidEnv.isAndroid).toBe(true);
+    expect(androidEnv.isIos).toBe(false);
+
+    const pcEnv = detectIosEnvironment(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36',
+      0
+    );
+    expect(pcEnv.isDesktop).toBe(true);
+
+    const { container: cGuide } = render(
+      <IosOnboardingGuide
+        env={androidEnv}
+        shortcutConfig={SAMPLE_HUB.shortcutConfig}
+        onHideGuide={() => undefined}
+      />
+    );
+    const { container: cProfile } = render(
+      <ProfileScreen
+        user={{
+          userId: 'u_test_1',
+          uid: 'u_test_1',
+          email: 'hocsinh12@gmail.com',
+          alias: 'Minh 12A1',
+          gradeBand: 'Lớp 12',
+          coins: 50,
+          streakShields: 1,
+          selectedSubjects: ['TOAN', 'VAT_LY'],
+          emailVerified: false,
+        }}
+        hub={SAMPLE_HUB}
+        env={pcEnv}
+        onUserUpdated={() => undefined}
+        onOpenInstallGuide={() => undefined}
+        onLogout={async () => undefined}
+      />
+    );
+    const { container: cAuth } = render(<AuthScreen onAuthenticated={() => undefined} />);
+
+    expect(screen.getAllByText(/Thêm vào Màn hình chính/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/Tải ứng dụng Android/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Xác thực hộp thư Gmail')).toBeInTheDocument();
+    expect(screen.getByText('Quên mật khẩu?')).toBeInTheDocument();
+
+    const combined = `${cGuide.textContent} ${cProfile.textContent} ${cAuth.textContent}`;
+    for (const banned of BANNED_TECH_WORDS) {
+      expect(combined.includes(banned)).toBe(false);
+    }
   });
 });

@@ -6,7 +6,7 @@
     </entry>
     <entry>
         <key>api_base_url</key>
-        <value>https://api.mindclock.app</value>
+        <value>https://mindclock.online</value>
     </entry>
     <entry>
         <key>enable_google_sign_in</key>

@@ -277,12 +277,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                   ],
 
                                   Text(
-                                    'Máy chủ Tự Host (Laptop phụ 24/7)',
+                                    'Máy chủ kết nối học tập',
                                     style: mc.bodyStrongStyle,
                                   ),
                                   SizedBox(height: mc.space4),
                                   Text(
-                                    'Nhập tên miền Cloudflare Tunnel hoặc IP mạng LAN của laptop phụ để dùng AI & đồng bộ trực tuyến.',
+                                    'Mặc định kết nối https://mindclock.online. Chỉ đổi khi bạn dùng mạng nội bộ riêng.',
                                     style: mc.captionStyle,
                                   ),
                                   SizedBox(height: mc.space8),
@@ -295,7 +295,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                           controller: _selfHostUrlCtrl,
                                           decoration: InputDecoration(
                                             hintText:
-                                                'https://mindclock.yourdomain.com hoặc http://192.168.1.50:8088',
+                                                'https://mindclock.online hoặc http://192.168.1.50:8088',
                                             isDense: true,
                                             border: OutlineInputBorder(
                                               borderRadius:

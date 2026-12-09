@@ -4,6 +4,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { CafeGameScreen } from './components/CafeGameScreen';
 import { FocusShiftScreen } from './components/FocusShiftScreen';
 import { IosOnboardingGuide } from './components/IosOnboardingGuide';
+import { ProfileScreen } from './components/ProfileScreen';
 import { WakeChallengeScreen } from './components/WakeChallengeScreen';
 import { WebAlarmRingerModal } from './components/WebAlarmRingerModal';
 import { connectRealtimeUpdates, iosApi } from './lib/apiClient';
@@ -18,6 +19,7 @@ import {
   isOnboardingHidden,
   loadPendingOutbox,
   loadStoredSession,
+  saveStoredSession,
   setOnboardingHidden,
 } from './lib/offlineStore';
 import { AlarmItem, AppNotificationItem, HubData } from './types';
@@ -28,9 +30,9 @@ export const App: React.FC = () => {
   );
   const [session, setSession] = useState<StoredAuthSession | null>(() => loadStoredSession());
   const [bootstrapping, setBootstrapping] = useState<boolean>(Boolean(launchParams.handoffToken));
-  const [activeTab, setActiveTab] = useState<'alarms' | 'focus' | 'challenge' | 'cafe'>(
-    launchParams.isStartChallenge ? 'challenge' : 'alarms'
-  );
+  const [activeTab, setActiveTab] = useState<
+    'alarms' | 'focus' | 'challenge' | 'cafe' | 'profile'
+  >(launchParams.isStartChallenge ? 'challenge' : 'alarms');
   const [activeAlarmId, setActiveAlarmId] = useState<string>(launchParams.alarmId);
   const [ringingAlarm, setRingingAlarm] = useState<AlarmItem | null>(null);
   const [fromRingingAlarm, setFromRingingAlarm] = useState<boolean>(launchParams.isStartChallenge);
@@ -262,7 +264,53 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 6 }}>
+        <nav className="desktop-nav-tabs" aria-label="Điều hướng máy tính">
+          <button
+            type="button"
+            className={`btn btn-compact ${activeTab === 'alarms' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab('alarms')}
+          >
+            Hẹn giờ &amp; Nhóm
+          </button>
+          <button
+            type="button"
+            className={`btn btn-compact ${activeTab === 'focus' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab('focus')}
+          >
+            Ca học
+          </button>
+          <button
+            type="button"
+            className={`btn btn-compact ${activeTab === 'challenge' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab('challenge')}
+          >
+            Giải bài
+          </button>
+          <button
+            type="button"
+            className={`btn btn-compact ${activeTab === 'cafe' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab('cafe')}
+          >
+            Quán Cafe
+          </button>
+          <button
+            type="button"
+            className={`btn btn-compact ${activeTab === 'profile' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab('profile')}
+          >
+            Hồ sơ
+          </button>
+        </nav>
+
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          {!iosEnv.isIos && (
+            <a
+              href="/download/mindclock-android.apk"
+              className="btn btn-amber btn-compact"
+            >
+              Tải Android
+            </a>
+          )}
           <button
             type="button"
             className={`btn btn-compact ${unreadCount > 0 ? 'btn-amber' : 'btn-secondary'}`}
@@ -273,17 +321,19 @@ export const App: React.FC = () => {
           >
             {unreadCount > 0 ? `Báo tin (${unreadCount})` : 'Báo tin'}
           </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-compact"
-            onClick={() => {
-              setOnboardingHidden(false);
-              setGuideVisible(true);
-              setActiveTab('alarms');
-            }}
-          >
-            Cài iPhone
-          </button>
+          {!iosEnv.isHomeScreen && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => {
+                setOnboardingHidden(false);
+                setGuideVisible(true);
+                setActiveTab('alarms');
+              }}
+            >
+              {iosEnv.isIos ? 'Cài iPhone' : 'Màn hình chính'}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-ghost btn-compact"
@@ -297,6 +347,21 @@ export const App: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {session.user.emailVerified === false && activeTab !== 'profile' && (
+        <div className="notice-banner notice-warn">
+          <span>
+            Hộp thư <strong>{session.user.email}</strong> chưa xác thực mã 6 số.
+          </span>
+          <button
+            type="button"
+            className="btn btn-amber btn-compact"
+            onClick={() => setActiveTab('profile')}
+          >
+            Nhập mã xác thực
+          </button>
+        </div>
+      )}
 
       {showNotifTray && (
         <section className="card" aria-label="Bảng thông báo mới">
@@ -403,6 +468,30 @@ export const App: React.FC = () => {
           groups={hub?.groups}
           onRefreshHub={loadHubData}
         />
+      ) : activeTab === 'profile' ? (
+        <ProfileScreen
+          user={session.user}
+          hub={hub}
+          env={iosEnv}
+          onUserUpdated={(nextUser) => {
+            const nextSession: StoredAuthSession = {
+              ...session,
+              user: nextUser,
+            };
+            saveStoredSession(nextSession);
+            setSession(nextSession);
+          }}
+          onOpenInstallGuide={() => {
+            setOnboardingHidden(false);
+            setGuideVisible(true);
+            setActiveTab('alarms');
+          }}
+          onLogout={async () => {
+            await iosApi.logout();
+            setSession(null);
+            setHub(null);
+          }}
+        />
       ) : (
         <>
           {guideVisible && hub && (
@@ -464,7 +553,7 @@ export const App: React.FC = () => {
             className={`btn btn-compact ${activeTab === 'alarms' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab('alarms')}
           >
-            Hẹn giờ &amp; Nhóm
+            Hẹn giờ
           </button>
           <button
             type="button"
@@ -475,19 +564,17 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
-            className={`btn btn-compact ${
-              activeTab === 'challenge' ? 'btn-primary' : 'btn-secondary'
-            }`}
-            onClick={() => setActiveTab('challenge')}
-          >
-            Giải bài
-          </button>
-          <button
-            type="button"
             className={`btn btn-compact ${activeTab === 'cafe' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab('cafe')}
           >
             Quán Cafe
+          </button>
+          <button
+            type="button"
+            className={`btn btn-compact ${activeTab === 'profile' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab('profile')}
+          >
+            Hồ sơ
           </button>
         </div>
       </nav>

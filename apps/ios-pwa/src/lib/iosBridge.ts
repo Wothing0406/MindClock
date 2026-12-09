@@ -1,5 +1,7 @@
 export interface IosEnvironmentSnapshot {
   isIos: boolean;
+  isAndroid?: boolean;
+  isDesktop?: boolean;
   isHomeScreen: boolean;
 }
 
@@ -15,6 +17,7 @@ export function detectIosEnvironment(
   maxTouchPoints: number = typeof navigator !== 'undefined' ? navigator.maxTouchPoints || 0 : 0
 ): IosEnvironmentSnapshot {
   const iosMatch = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1);
+  const androidMatch = !iosMatch && /Android/i.test(ua);
   const navStandalone =
     typeof navigator !== 'undefined' &&
     Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
@@ -25,6 +28,8 @@ export function detectIosEnvironment(
 
   return {
     isIos: iosMatch,
+    isAndroid: androidMatch,
+    isDesktop: !iosMatch && !androidMatch,
     isHomeScreen: navStandalone || mediaStandalone,
   };
 }

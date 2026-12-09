@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import (
+    EmailOtpCode,
     IdempotencyRecord,
     LocalAuthAccount,
     User,
@@ -33,6 +34,41 @@ class AuthRepository:
     def get_email_for_user(self, user_id: str) -> str:
         acc = self.db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.user_id == user_id))
         return acc.email if acc is not None else ''
+
+    def get_account_for_user(self, user_id: str) -> LocalAuthAccount | None:
+        return self.db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.user_id == user_id))
+
+    def get_latest_otp(self, email: str, purpose: str) -> EmailOtpCode | None:
+        stmt = (
+            select(EmailOtpCode)
+            .where(
+                EmailOtpCode.email == email,
+                EmailOtpCode.purpose == purpose,
+                EmailOtpCode.consumed_at.is_(None),
+            )
+            .order_by(EmailOtpCode.created_at.desc())
+            .limit(1)
+        )
+        return self.db.scalar(stmt)
+
+    def create_otp_code(
+        self,
+        *,
+        email: str,
+        purpose: str,
+        code_hash: str,
+        expires_at: datetime,
+    ) -> EmailOtpCode:
+        row = EmailOtpCode(
+            email=email,
+            purpose=purpose,
+            code_hash=code_hash,
+            attempts=0,
+            expires_at=expires_at,
+        )
+        self.db.add(row)
+        self.db.flush()
+        return row
 
     def get_or_init_wallet(self, user_id: str) -> UserWallet:
         wallet = self.db.get(UserWallet, user_id)

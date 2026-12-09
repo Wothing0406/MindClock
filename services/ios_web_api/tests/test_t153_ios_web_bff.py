@@ -353,8 +353,63 @@ def test_t153_group_study_pact_conflict_realtime_and_challenge_completion(tmp_pa
             },
         )
         assert subj_reg.status_code == 201
-        assert subj_reg.json()['data']['user']['selectedSubjects'] == [
+        subj_data = subj_reg.json()['data']
+        assert subj_data['user']['selectedSubjects'] == [
             'TOAN',
             'HOA_HOC',
             'SINH_HOC',
         ]
+        assert subj_data['user']['emailVerified'] is False
+
+        # T164: Kiểm tra xác thực Gmail 6 số & Quên mật khẩu gửi mã 6 số
+        hdr_khoi = {'Authorization': f"Bearer {subj_data['idToken']}"}
+        send_v = client.post('/api/v1/auth/email/send-verification', headers=hdr_khoi)
+        assert send_v.status_code == 200
+        otp_verify_code = send_v.json()['data']['devPreviewCode']
+        assert len(otp_verify_code) == 6 and otp_verify_code.isdigit()
+
+        wrong_v = client.post(
+            '/api/v1/auth/email/verify',
+            headers=hdr_khoi,
+            json={'code': '000000'},
+        )
+        assert wrong_v.status_code in (400, 422)
+
+        ok_v = client.post(
+            '/api/v1/auth/email/verify',
+            headers=hdr_khoi,
+            json={'code': otp_verify_code},
+        )
+        assert ok_v.status_code == 200
+        assert ok_v.json()['data']['user']['emailVerified'] is True
+
+        forgot_res = client.post(
+            '/api/v1/auth/password/forgot',
+            json={'email': 'khoib_12a@gmail.com'},
+        )
+        assert forgot_res.status_code == 200
+        reset_code = forgot_res.json()['data']['devPreviewCode']
+        assert len(reset_code) == 6 and reset_code.isdigit()
+
+        reset_res = client.post(
+            '/api/v1/auth/password/reset',
+            json={
+                'email': 'khoib_12a@gmail.com',
+                'code': reset_code,
+                'newPassword': 'NewPassword@2026',
+            },
+        )
+        assert reset_res.status_code == 200
+
+        old_login = client.post(
+            '/api/v1/auth/login',
+            json={'email': 'khoib_12a@gmail.com', 'password': 'Password@123'},
+        )
+        assert old_login.status_code == 401
+
+        new_login = client.post(
+            '/api/v1/auth/login',
+            json={'email': 'khoib_12a@gmail.com', 'password': 'NewPassword@2026'},
+        )
+        assert new_login.status_code == 200
+        assert new_login.json()['data']['user']['emailVerified'] is True

@@ -457,3 +457,87 @@ body {
   aspect-ratio: auto;
   min-height: 0;
 }
+
+.auth-shell {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.desktop-nav-tabs {
+  display: none;
+}
+
+.alarms-desktop-grid {
+  display: block;
+}
+
+.stat-strip-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 400px) {
+  .stat-strip-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.stat-cell {
+  background: var(--bg-soft);
+  border: 1px solid var(--border-warm);
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.stat-cell-val {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--green-main);
+}
+
+.stat-cell-lbl {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+@media (min-width: 900px) {
+  .app-shell {
+    max-width: 1120px;
+    padding-left: 28px;
+    padding-right: 28px;
+    padding-bottom: 40px;
+  }
+
+  .bottom-nav {
+    display: none;
+  }
+
+  .desktop-nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .alarms-desktop-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .cafe-iframe-wrap {
+    aspect-ratio: 16 / 9;
+    min-height: 540px;
+  }
+
+  .modal-backdrop {
+    align-items: center;
+  }
+}

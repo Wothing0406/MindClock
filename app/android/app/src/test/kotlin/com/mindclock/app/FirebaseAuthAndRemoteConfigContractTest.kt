@@ -79,7 +79,7 @@ class FirebaseAuthAndRemoteConfigContractTest {
             FirebaseRemoteConfigBridgeHandler.DEFAULT_GOOGLE_WEB_CLIENT_ID,
         )
         assertEquals(
-            "https://api.mindclock.app",
+            "https://mindclock.online",
             FirebaseRemoteConfigBridgeHandler.DEFAULT_API_BASE_URL,
         )
         assertEquals(120L, FirebaseRemoteConfigBridgeHandler.DEFAULT_ALARM_CHALLENGE_SECONDS)

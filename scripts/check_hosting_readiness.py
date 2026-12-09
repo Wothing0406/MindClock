@@ -46,6 +46,8 @@ def main() -> int:
             failures.append("docker-compose.selfhost.yml must not depend on Windows-only ${USERPROFILE}")
         if c_txt.count("LOCAL_AUTH_JWT_SECRET") < 2:
             failures.append("LOCAL_AUTH_JWT_SECRET must be wired to both api and ios-web-api")
+        if "https://mindclock.online" not in c_txt:
+            failures.append("docker-compose.selfhost.yml must default to https://mindclock.online")
 
     env_example = ROOT / "deploy/selfhost/.env.selfhost.example"
     if not env_example.is_file():
@@ -70,8 +72,8 @@ def main() -> int:
         failures.append("Android Release APK missing in dist/apk/mindclock-android.apk")
 
     migrations = sorted((ROOT / "services/api/alembic/versions").glob("*.py"))
-    if len(migrations) < 16:
-        failures.append(f"Expected >= 16 Alembic migrations, found {len(migrations)}")
+    if len(migrations) < 17:
+        failures.append(f"Expected >= 17 Alembic migrations, found {len(migrations)}")
 
     if failures:
         print("HOSTING_READINESS_FAILED:")

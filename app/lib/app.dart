@@ -37,7 +37,7 @@ import 'ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'ui/features/personal_flow/view_models/personal_flow_view_model.dart';
 import 'ui/features/study_focus/view_models/study_focus_view_model.dart';
 
-const String _defaultProductionApiBaseUrl = 'https://api.mindclock.app';
+const String _defaultProductionApiBaseUrl = 'https://mindclock.online';
 const String _envApiBaseUrl =
     String.fromEnvironment('MINDCLOCK_API_BASE_URL', defaultValue: '');
 const String _envFirebaseWebApiKey = String.fromEnvironment(

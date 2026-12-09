@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     app_port: int = 8000
     log_level: str = 'INFO'
     cors_allow_origins: str = (
+        'https://mindclock.online,'
+        'https://www.mindclock.online,'
         'https://cafe.mindclock.local,'
         'https://appassets.androidplatform.net,'
         'http://localhost:8088,'
@@ -56,7 +58,7 @@ class Settings(BaseSettings):
     local_auth_access_ttl_seconds: int = 3600
     local_auth_refresh_ttl_seconds: int = 2592000
 
-    public_base_url: str = 'https://api.mindclock.app'
+    public_base_url: str = 'https://mindclock.online'
     apk_download_redirect_url: str = ''
     google_oauth_client_id: str = ''
     google_oauth_client_ids: str = ''
@@ -64,6 +66,13 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_auth_per_min: int = 30
     rate_limit_ai_per_min: int = 40
+
+    smtp_host: str = 'smtp.gmail.com'
+    smtp_port: int = 587
+    smtp_user: str = ''
+    smtp_password: SecretStr = Field(default=SecretStr(''))
+    smtp_from_email: str = ''
+    resend_api_key: SecretStr = Field(default=SecretStr(''))
 
     @property
     def cors_origins_list(self) -> List[str]:
