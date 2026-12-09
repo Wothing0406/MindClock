@@ -76,8 +76,8 @@ services:
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
       IOS_SHORTCUT_NAME: ${IOS_SHORTCUT_NAME:-MindClock_Alarm}
       IOS_SHORTCUT_ICLOUD_URL: ${IOS_SHORTCUT_ICLOUD_URL:-}
-      IOS_WEB_PUBLIC_URL: ${IOS_WEB_PUBLIC_URL:-https://mindclock.ieltsoasis.site}
-      CORS_ALLOW_ORIGINS: ${IOS_CORS_ALLOW_ORIGINS:-https://mindclock.ieltsoasis.site,https://web.ieltsoasis.site,http://localhost:8088,http://localhost:5174}
+      IOS_WEB_PUBLIC_URL: ${IOS_WEB_PUBLIC_URL:-http://localhost:8088}
+      CORS_ALLOW_ORIGINS: ${IOS_CORS_ALLOW_ORIGINS:-http://localhost:8088,http://localhost:5174}
     ports:
       - "127.0.0.1:${IOS_WEB_API_PORT:-8010}:8010"
     depends_on:
@@ -108,14 +108,12 @@ services:
 
   tunnel:
     image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
     restart: unless-stopped
-    command: tunnel --no-autoupdate --config /etc/cloudflared-config/config.yml run
-    volumes:
-      - ${USERPROFILE}/.cloudflared:/etc/cloudflared:ro
-      - ../../deploy/selfhost/cloudflared-mindclock.yml:/etc/cloudflared-config/config.yml:ro
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TUNNEL_TOKEN:-}
     depends_on:
-      - api
-      - ios-pwa
+      ios-pwa:
+        condition: service_healthy
     networks:
       - mindclock_public
 

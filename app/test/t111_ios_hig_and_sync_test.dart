@@ -17,8 +17,8 @@ void main() {
       isWeb: false,
       platform: TargetPlatform.android,
     );
-    expect(iosRelease?.toString(), 'https://api.ieltsoasis.site');
-    expect(androidRelease?.toString(), 'https://api.ieltsoasis.site');
+    expect(iosRelease?.toString(), 'https://api.mindclock.app');
+    expect(androidRelease?.toString(), 'https://api.mindclock.app');
 
     final Uri? iosDebug = resolveApiBaseUriFor(
       envBaseUrl: '',

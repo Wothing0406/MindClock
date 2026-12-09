@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 09/12/2026 — T163: Kết Nối Cloudflare Docs MCP (`docs-ai-search`) & Xóa Sạch Toàn Bộ Nguồn / Tên Miền Cloudflare Cũ (`ieltsoasis.site`) Chuẩn Bị Cho Tên Miền Mới
+
+- **Kết nối Cloudflare Developer Docs MCP (`~/.gemini/config/mcp_config.json`):**
+  - Bổ sung `cloudflare-docs` (`Streamable HTTP` tới `https://docs.mcp.cloudflare.com/mcp`, xác nhận handshake `200 OK` từ `serverInfo: docs-ai-search v0.5.0`) để tra cứu trực tiếp toàn bộ tài liệu `developers.cloudflare.com` phục vụ hosting Web & Android mà không bị chặn quyền sở hữu domain khi crawl `developers.cloudflare.com`.
+- **Xóa 100% tên miền Cloudflare cũ `ieltsoasis.site` & Tunnel UUID cũ `c5d3eeea-...` trên toàn bộ codebase hoạt động ([`app.dart`](../../app/lib/app.dart), [`personal_api_client.dart`](../../app/lib/data/services/personal_api_client.dart), [`FirebaseRemoteConfigBridgeHandler.kt`](../../app/android/app/src/main/kotlin/com/mindclock/app/FirebaseRemoteConfigBridgeHandler.kt), [`GodotCafePlatformView.kt`](../../app/android/app/src/main/kotlin/com/mindclock/app/GodotCafePlatformView.kt), [`docker-compose.yml`](../../services/api/docker-compose.yml), [`cloudflared-mindclock.yml`](../../deploy/selfhost/cloudflared-mindclock.yml)):**
+  - `git grep "ieltsoasis\.site"` và `git grep "c5d3eeea"` trên `app/`, `apps/`, `services/`, `deploy/`, `scripts/`, `game_godot/` đều về **`0` kết quả**.
+  - `MindClockApp._initializeAll()` tự nạp `apiBaseUrl` từ Firebase Remote Config khi người dùng chưa đặt URL thủ công trong Cài đặt; cầu nối HTTP của Godot Android mở cho cả `*.trycloudflare.com` và host cấu hình động; Docker Compose chuyển hoàn toàn sang `CLOUDFLARED_TUNNEL_TOKEN` cho tên miền mới.
+- **Bằng chứng kiểm chứng (`09/12/2026`):**
+  - `flutter analyze --no-pub`: **`No issues found!`** · `flutter test` (`t111`, `t129`, `t134`, `t161`): **PASS** · `pytest services/ios_web_api/tests`: **`4/4 passed`** · `vitest run`: **`5/5 passed`** · `check_hosting_readiness.py`: **`HOSTING_READINESS_OK`**.
+
 ## Cập nhật 09/12/2026 — T162: Đồng Bộ Luồng Đăng Nhập / Đăng Ký Web iOS Khớp 100% Với App Android & Hoàn Thiện Bộ Docker Self-Host Production Cho Máy Chủ Mới
 
 - **Đồng bộ luồng Đăng nhập / Tạo tài khoản Web iOS với App Android ([`AuthScreen.tsx`](../../apps/ios-pwa/src/components/AuthScreen.tsx), [`apiClient.ts`](../../apps/ios-pwa/src/lib/apiClient.ts), [`auth_service.py`](../../services/ios_web_api/app/services/auth_service.py), [`security.py`](../../services/ios_web_api/app/security.py)):**

@@ -14,12 +14,12 @@
   ```powershell
   powershell -ExecutionPolicy Bypass -File deploy\selfhost\start_selfhost_windows.ps1
   ```
-- **Chạy kèm Cloudflare Tunnel ra tên miền công khai (`https://api.ieltsoasis.site`):**
+- **Chạy kèm Cloudflare Tunnel ra tên miền công khai (`https://mindclock.yourdomain.com`):**
   ```powershell
   powershell -ExecutionPolicy Bypass -File deploy\selfhost\start_selfhost_windows.ps1 -WithTunnel
   ```
 
 ## 3. Nối Điện thoại Android vào Laptop phụ
 1. Mở app **MindClock** -> tab **`Hồ sơ`** -> nút **`☰` (`Menu & Cài đặt`)**.
-2. Tại mục **`Máy chủ Tự Host (Laptop phụ 24/7)`**, nhập địa chỉ LAN được in trên màn hình (ví dụ `http://192.168.1.50:8000`) hoặc tên miền Cloudflare (`https://api.ieltsoasis.site`) -> bấm **`Lưu`**.
+2. Tại mục **`Máy chủ Tự Host (Laptop phụ 24/7)`**, nhập địa chỉ LAN được in trên màn hình (ví dụ `http://192.168.1.50:8000`) hoặc tên miền Cloudflare (`https://mindclock.yourdomain.com`) -> bấm **`Lưu`**.
 3. Kể cả khi laptop phụ tạm tắt máy hoặc mất điện, **Báo thức Sáng Chính**, **Báo thức Phụ**, **Chấm bài 1 nút** và **Game Cafe Godot 4** trên điện thoại vẫn hoạt động 100% offline không bao giờ bị kẹt hay hiện lỗi tiếng Anh Cloudflare.

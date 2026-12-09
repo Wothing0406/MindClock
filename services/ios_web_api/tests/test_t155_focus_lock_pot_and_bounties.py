@@ -23,7 +23,7 @@ def _make_client(tmp_path: Path) -> TestClient:
         local_auth_jwt_secret='shared-android-ios-secret-key-2026',  # type: ignore[arg-type]
         ios_shortcut_name='MindClock_Alarm',
         ios_shortcut_icloud_url='',
-        ios_web_public_url='https://ios.ieltsoasis.site',
+        ios_web_public_url='https://web.mindclock.app',
     )
     return TestClient(create_ios_web_app(cfg))
 

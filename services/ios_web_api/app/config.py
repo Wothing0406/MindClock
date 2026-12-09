@@ -38,8 +38,7 @@ class IosWebApiSettings(BaseSettings):
         'http://localhost:5174,'
         'http://127.0.0.1:5174,'
         'http://localhost:8088,'
-        'https://ios.ieltsoasis.site,'
-        'https://api.ieltsoasis.site'
+        'http://127.0.0.1:8088'
     )
 
     @property

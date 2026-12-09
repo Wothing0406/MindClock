@@ -130,7 +130,7 @@ void main() {
     final InMemoryKeyValueStore store = InMemoryKeyValueStore();
     final DebugFixtureAuthGateway auth = DebugFixtureAuthGateway();
     final PersonalApiClient cf530Client = PersonalApiClient(
-      baseUri: Uri.parse('https://api.ieltsoasis.site'),
+      baseUri: Uri.parse('https://api.mindclock.app'),
       authGateway: auth,
       httpClientFactory: _Cloudflare530HttpClient.new,
     );

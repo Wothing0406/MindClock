@@ -295,7 +295,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                           controller: _selfHostUrlCtrl,
                                           decoration: InputDecoration(
                                             hintText:
-                                                'https://api.ieltsoasis.site hoặc http://192.168.1.50:8080',
+                                                'https://mindclock.yourdomain.com hoặc http://192.168.1.50:8088',
                                             isDense: true,
                                             border: OutlineInputBorder(
                                               borderRadius:

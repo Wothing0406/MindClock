@@ -14,8 +14,8 @@ services:
       LOCAL_AUTH_JWT_SECRET: ${LOCAL_AUTH_JWT_SECRET:-mindclock-local-auth-dev-secret-change-me}
       IOS_SHORTCUT_NAME: ${IOS_SHORTCUT_NAME:-MindClock_Alarm}
       IOS_SHORTCUT_ICLOUD_URL: ${IOS_SHORTCUT_ICLOUD_URL:-}
-      IOS_WEB_PUBLIC_URL: ${IOS_WEB_PUBLIC_URL:-https://mindclock.ieltsoasis.site}
-      CORS_ALLOW_ORIGINS: ${IOS_CORS_ALLOW_ORIGINS:-https://mindclock.ieltsoasis.site,https://web.ieltsoasis.site,http://localhost:8088,http://localhost:5174}
+      IOS_WEB_PUBLIC_URL: ${IOS_WEB_PUBLIC_URL:-http://localhost:8088}
+      CORS_ALLOW_ORIGINS: ${IOS_CORS_ALLOW_ORIGINS:-http://localhost:8088,http://localhost:5174}
     ports:
       - "127.0.0.1:${IOS_WEB_API_PORT:-8010}:8010"
     depends_on:

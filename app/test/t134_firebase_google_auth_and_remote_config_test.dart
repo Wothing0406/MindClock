@@ -147,7 +147,7 @@ void main() {
       final FirebaseAuthGateway gateway = FirebaseAuthGateway(
         store: store,
         firebaseWebApiKey: 'AIzaSyTestKey123',
-        backendBaseUri: Uri.parse('https://api.ieltsoasis.site'),
+        backendBaseUri: Uri.parse('https://api.mindclock.app'),
         httpClientFactory: _FakeIdpHttpClient.new,
       );
       final PersonalFlowViewModel vm = PersonalFlowViewModel(

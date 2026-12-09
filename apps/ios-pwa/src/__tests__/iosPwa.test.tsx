@@ -47,7 +47,7 @@ const SAMPLE_HUB: HubData = {
     createShortcutUrl: 'shortcuts://create-shortcut',
     testShortcutUrl:
       'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=06%3A00%7CCh%E1%BA%A1y%20th%E1%BB%AD%7Cu1',
-    automationWakeUrl: 'https://ios.ieltsoasis.site/?action=start-challenge&alarmId=morning_default',
+    automationWakeUrl: 'https://web.mindclock.app/?action=start-challenge&alarmId=morning_default',
   },
   alarms: [
     {
@@ -63,7 +63,7 @@ const SAMPLE_HUB: HubData = {
       shortcutUrl:
         'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=05%3A45%7CD%E1%BA%ADy%20gi%E1%BA%A3i%20To%C3%A1n%7Cu1',
       icsDownloadUrl: '/api/v1/alarms/alm_1/calendar.ics',
-      wakeChallengeUrl: 'https://ios.ieltsoasis.site/?action=start-challenge&alarmId=alm_1',
+      wakeChallengeUrl: 'https://web.mindclock.app/?action=start-challenge&alarmId=alm_1',
     },
   ],
   groups: [
@@ -169,7 +169,7 @@ describe('T153 + T155 iPhone Web Bridge, Auto-Shortcut, Focus Lock & Group Pot/B
       localTime: '06:00',
       label: 'Học nhóm Toán',
       userId: 'usr_99',
-      callbackUrl: 'https://ios.ieltsoasis.site/?shortcutConfirmed=1&alarmId=a1',
+      callbackUrl: 'https://web.mindclock.app/?shortcutConfirmed=1&alarmId=a1',
     });
     expect(decodeURIComponent(url)).toContain('?shortcutConfirmed=1&alarmId=a1');
 

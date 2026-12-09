@@ -288,7 +288,8 @@ class GodotCafePlatformView(
                         ""
                     }
                     val allowed = (scheme == "https" || scheme == "http") && (
-                        host == "api.ieltsoasis.site" ||
+                        host == "api.mindclock.app" ||
+                            host.endsWith(".trycloudflare.com") ||
                             host == "localhost" ||
                             host == "127.0.0.1" ||
                             host == "10.0.2.2" ||

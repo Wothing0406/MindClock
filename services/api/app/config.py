@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     cors_allow_origins: str = (
         'https://cafe.mindclock.local,'
         'https://appassets.androidplatform.net,'
-        'https://api.ieltsoasis.site,'
+        'http://localhost:8088,'
         'http://localhost:8000,'
         'http://localhost:3000,'
         'http://10.0.2.2:8000'
@@ -56,7 +56,7 @@ class Settings(BaseSettings):
     local_auth_access_ttl_seconds: int = 3600
     local_auth_refresh_ttl_seconds: int = 2592000
 
-    public_base_url: str = 'https://api.ieltsoasis.site'
+    public_base_url: str = 'https://api.mindclock.app'
     apk_download_redirect_url: str = ''
     google_oauth_client_id: str = ''
     google_oauth_client_ids: str = ''

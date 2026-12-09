@@ -1,11 +1,8 @@
-tunnel: c5d3eeea-c197-4d05-8cb8-d893fa9d49b4
-credentials-file: /etc/cloudflared/c5d3eeea-c197-4d05-8cb8-d893fa9d49b4.json
+# Mẫu cấu hình Cloudflare Named Tunnel cho tên miền mới của MindClock
+# Khuyến nghị dùng Token trực tiếp (CLOUDFLARED_TUNNEL_TOKEN trong deploy/selfhost/.env)
+# với Public Hostname trỏ thẳng về http://ios-pwa:8080 (đã gom đủ Web + Godot + /api + /ws + /v1 + /download).
 
 ingress:
-  - hostname: mindclock.ieltsoasis.site
+  - hostname: mindclock.yourdomain.com
     service: http://ios-pwa:8080
-  - hostname: web.ieltsoasis.site
-    service: http://ios-pwa:8080
-  - hostname: api.ieltsoasis.site
-    service: http://api:8000
-  - service: http://api:8000
+  - service: http_status:404

@@ -24,7 +24,7 @@ class PersonalApiClient {
   static const String selfHostUrlPrefsKey = 'mindclock.selfhost_api_base_url';
   static const String compiledDefaultApiBaseUrl = String.fromEnvironment(
     'MINDCLOCK_API_BASE_URL',
-    defaultValue: 'https://api.ieltsoasis.site',
+    defaultValue: 'https://api.mindclock.app',
   );
   static Uri? _runtimeOverrideBaseUri;
 
@@ -40,7 +40,7 @@ class PersonalApiClient {
     }
     return compiledDefaultApiBaseUrl.trim().isNotEmpty
         ? compiledDefaultApiBaseUrl.trim()
-        : 'https://api.ieltsoasis.site';
+        : 'https://api.mindclock.app';
   }
 
   static bool setRuntimeOverrideUrl(String? rawUrl) {

@@ -1,9 +1,9 @@
-<#
+﻿<#
 .SYNOPSIS
-Build file MindClock Android APK bản release trỏ thẳng về Backend HTTPS thật (mặc định https://api.ieltsoasis.site).
+Build file MindClock Android APK bản release trỏ thẳng về Backend HTTPS thật (mặc định https://api.mindclock.app).
 #>
 param(
-    [string]$ApiBaseUrl = "https://api.ieltsoasis.site",
+    [string]$ApiBaseUrl = "https://api.mindclock.app",
     [switch]$SplitPerAbi
 )
 

@@ -1,6 +1,6 @@
-<#
+﻿<#
 .SYNOPSIS
-Bật Backend FastAPI + PostgreSQL (Docker) và mở Cloudflare Tunnel ra https://api.ieltsoasis.site.
+Bật Backend FastAPI + PostgreSQL (Docker) và mở Cloudflare Tunnel ra tên miền mới của bạn.
 Dùng khi cần treo máy cá nhân làm server ổn định (đi thi / demo, 0đ).
 #>
 param(

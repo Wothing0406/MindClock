@@ -97,7 +97,7 @@ class FirebaseRemoteConfigBridgeHandler(private val context: Context) {
 
         const val DEFAULT_GOOGLE_WEB_CLIENT_ID =
             "357973416738-f7tjs798n28il77ach29n84jjqqpj2nc.apps.googleusercontent.com"
-        const val DEFAULT_API_BASE_URL = "https://api.ieltsoasis.site"
+        const val DEFAULT_API_BASE_URL = "https://api.mindclock.app"
         const val DEFAULT_ALARM_CHALLENGE_SECONDS = 120L
         const val DEFAULT_FETCH_INTERVAL_SECONDS = 3600L
     }

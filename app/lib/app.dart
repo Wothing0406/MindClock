@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'data/debug/debug_fixture_alarm_sync_gateway.dart';
 import 'data/debug/debug_fixture_auth_gateway.dart';
@@ -36,7 +37,7 @@ import 'ui/features/guest_shell/views/mindclock_shell_screen.dart';
 import 'ui/features/personal_flow/view_models/personal_flow_view_model.dart';
 import 'ui/features/study_focus/view_models/study_focus_view_model.dart';
 
-const String _defaultProductionApiBaseUrl = 'https://api.ieltsoasis.site';
+const String _defaultProductionApiBaseUrl = 'https://api.mindclock.app';
 const String _envApiBaseUrl =
     String.fromEnvironment('MINDCLOCK_API_BASE_URL', defaultValue: '');
 const String _envFirebaseWebApiKey = String.fromEnvironment(
@@ -155,6 +156,18 @@ class _MindClockAppState extends State<MindClockApp> {
         .readString(PersonalApiClient.selfHostUrlPrefsKey);
     if (savedSelfHostUrl != null && savedSelfHostUrl.trim().isNotEmpty) {
       PersonalApiClient.setRuntimeOverrideUrl(savedSelfHostUrl);
+    } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        const MethodChannel rcChannel =
+            MethodChannel('com.mindclock.app/remote_config');
+        final Map<String, dynamic>? snap =
+            await rcChannel.invokeMapMethod<String, dynamic>('getSnapshot');
+        final String rcUrl = (snap?['apiBaseUrl'] ?? '').toString().trim();
+        if (rcUrl.isNotEmpty && rcUrl != _defaultProductionApiBaseUrl) {
+          PersonalApiClient.setRuntimeOverrideUrl(rcUrl);
+        }
+      } catch (_) {
+      }
     }
     await _personalViewModel.initialize();
     await _viewModel.initialize();
