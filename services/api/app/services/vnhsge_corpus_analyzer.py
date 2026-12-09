@@ -26,6 +26,8 @@ CORPUS_PROFILE_COLLECTION = 'vnhsge_corpus_profiles'
 CORPUS_PROFILE_DOC_ID = 'latest'
 
 DATA_INDEX_PATH = Path(__file__).resolve().parents[1] / 'data' / 'vnhsge_blueprint_index.json'
+DISTILLED_PATTERNS_PATH = Path(__file__).resolve().parents[1] / 'data' / 'vnhsge_distilled_patterns.json'
+_DISTILLED_TEMPLATES_CACHE: list[dict[str, Any]] | None = None
 
 FOLDER_TO_SUBJECT_CODE: dict[str, str] = {
     'mathematics': 'TOAN',
@@ -444,9 +446,10 @@ def _analyze_from_blueprint_fallback() -> dict[str, Any]:
     for subj, raw_sub in (bp.get('subjects') or {}).items():
         if not isinstance(raw_sub, dict):
             continue
-        q_count = max(1, int(raw_sub.get('questionEntries') or 100))
+        q_count = max(1, int(raw_sub.get('questionEntries') or raw_sub.get('totalQuestions') or 100))
         grades_dist: dict[str, int] = {'10': 0, '11': 0, '12': 0}
         topics_out: dict[str, Any] = {}
+        subj_kw_acc: list[str] = []
         for raw_tid, raw_t in (raw_sub.get('topics') or {}).items():
             if not isinstance(raw_t, dict):
                 continue
@@ -454,17 +457,31 @@ def _analyze_from_blueprint_fallback() -> dict[str, Any]:
             g_num = _normalize_grade_num(str(raw_t.get('grade') or '12')) or '12'
             ref_cnt = int(raw_t.get('referenceCount') or 10)
             grades_dist[g_num] = grades_dist.get(g_num, 0) + ref_cnt
-            # Deterministic heuristic tier split aligned with VNHSGE national exam profile
-            t_th = round(ref_cnt * 0.42)
-            t_vd = round(ref_cnt * 0.38)
-            t_vdc = max(0, ref_cnt - t_th - t_vd)
+            diff_split = dict(raw_t.get('difficultySplit') or {})
+            if diff_split:
+                t_th = round(ref_cnt * float(diff_split.get('THONG_HIEU', 0.42)))
+                t_vd = round(ref_cnt * float(diff_split.get('VAN_DUNG', 0.38)))
+                t_vdc = max(0, ref_cnt - t_th - t_vd)
+            else:
+                t_th = round(ref_cnt * 0.42)
+                t_vd = round(ref_cnt * 0.38)
+                t_vdc = max(0, ref_cnt - t_th - t_vd)
+            top_kws = [str(x) for x in (raw_t.get('topDomainKeywords') or []) if str(x).strip()]
+            for kw in top_kws:
+                if kw not in subj_kw_acc:
+                    subj_kw_acc.append(kw)
             topics_out[tid] = {
                 'topicId': tid,
                 'topicTitleVi': str(raw_t.get('topicTitleVi') or tid),
                 'grade': g_num,
                 'referenceCount': ref_cnt,
                 'weightRatio': round(ref_cnt / q_count, 4),
-                'diagramRatio': 0.18 if subj in {'TOAN', 'VAT_LY', 'DIA_LY'} else 0.05,
+                'diagramRatio': float(
+                    raw_t.get('diagramRatio')
+                    if raw_t.get('diagramRatio') is not None
+                    else (0.18 if subj in {'TOAN', 'VAT_LY', 'DIA_LY'} else 0.05)
+                ),
+                'topDomainKeywords': top_kws[:8],
                 'cognitiveTiers': {
                     'THONG_HIEU': t_th,
                     'VAN_DUNG': t_vd,
@@ -477,24 +494,27 @@ def _analyze_from_blueprint_fallback() -> dict[str, Any]:
         vdc_sum = sum(t['cognitiveTiers']['VAN_DUNG_CAO'] for t in topics_out.values())
         finalized_subjects[subj] = {
             'subject': subj,
-            'examFiles': int(raw_sub.get('examFiles') or 50),
-            'questionEntries': int(raw_sub.get('questionEntries') or q_count),
-            'hasDiagramInSourceRatio': 0.18 if subj in {'TOAN', 'VAT_LY', 'DIA_LY'} else 0.05,
+            'examFiles': int(raw_sub.get('examFiles') or 45),
+            'questionEntries': int(raw_sub.get('questionEntries') or raw_sub.get('totalQuestions') or q_count),
+            'hasDiagramInSourceRatio': round(
+                sum(t['diagramRatio'] * t['referenceCount'] for t in topics_out.values()) / max(1, q_count),
+                4,
+            ) if topics_out else (0.18 if subj in {'TOAN', 'VAT_LY', 'DIA_LY'} else 0.05),
             'avgStemLengthChars': 165.0 if subj in {'NGU_VAN', 'TIENG_ANH'} else 128.0,
-            'avgExplanationLengthChars': 210.0,
+            'avgExplanationLengthChars': 145.0,
             'cognitiveTiers': {
                 'THONG_HIEU': th_sum,
                 'VAN_DUNG': vd_sum,
                 'VAN_DUNG_CAO': vdc_sum,
             },
             'grades': grades_dist,
-            'conceptKeywords': _default_concept_keywords_for_subject(subj),
+            'conceptKeywords': subj_kw_acc[:12] or _default_concept_keywords_for_subject(subj),
             'topics': topics_out,
         }
 
     return {
-        'profileVersion': 'vnhsge-corpus-analyzer-v1',
-        'sourceMode': 'blueprint_fallback',
+        'profileVersion': 'vnhsge-corpus-analyzer-v2',
+        'sourceMode': 'distilled_17k_blueprint',
         'policy': 'local_research_only_non_verbatim_metadata',
         'neverServeVerbatim': True,
         'scannedExamFiles': total_files,
@@ -519,7 +539,12 @@ def analyze_vnhsge_corpus(
     """
     if not force_refresh:
         cached = store.get_document(CORPUS_PROFILE_COLLECTION, CORPUS_PROFILE_DOC_ID)
-        if cached and cached.get('neverServeVerbatim') is True and isinstance(cached.get('subjects'), dict):
+        if (
+            cached
+            and cached.get('neverServeVerbatim') is True
+            and cached.get('profileVersion') == 'vnhsge-corpus-analyzer-v2'
+            and isinstance(cached.get('subjects'), dict)
+        ):
             return cached
 
     json_root: Path | None = None
@@ -656,3 +681,70 @@ def get_subject_corpus_insights(
         'avgExplanationLengthChars': float(subj_doc.get('avgExplanationLengthChars') or 0.0),
         'conceptKeywords': list(subj_doc.get('conceptKeywords') or _default_concept_keywords_for_subject(subj)),
     }
+
+
+def load_distilled_vnhsge_templates() -> list[dict[str, Any]]:
+    """Nạp bộ 105 khung dạng bài đã chưng cất từ 17.024 câu VNHSGE (tuyệt đối không có nguyên văn đề gốc)."""
+    global _DISTILLED_TEMPLATES_CACHE
+    if _DISTILLED_TEMPLATES_CACHE is not None:
+        return _DISTILLED_TEMPLATES_CACHE
+    if DISTILLED_PATTERNS_PATH.is_file():
+        try:
+            payload = json.loads(DISTILLED_PATTERNS_PATH.read_text(encoding='utf-8'))
+            rows = payload.get('templates') or []
+            if isinstance(rows, list):
+                _DISTILLED_TEMPLATES_CACHE = [dict(r) for r in rows if isinstance(r, dict)]
+                return _DISTILLED_TEMPLATES_CACHE
+        except Exception:
+            pass
+    _DISTILLED_TEMPLATES_CACHE = []
+    return _DISTILLED_TEMPLATES_CACHE
+
+
+def lookup_distilled_templates(
+    subject_code: str,
+    *,
+    grade_level: str | None = None,
+    topic_id: str | None = None,
+    limit: int = 3,
+) -> list[dict[str, Any]]:
+    """Truy xuất khung cấu trúc bài toán & từ khóa trọng tâm từ kho 17k câu khớp đúng môn, khối và chuyên đề."""
+    subj = _normalize_subject(subject_code)
+    g_num = _normalize_grade_num(grade_level) or '12'
+    clean_tid = str(topic_id or '').strip()
+    all_rows = [t for t in load_distilled_vnhsge_templates() if t.get('subject') == subj]
+    if not all_rows:
+        return []
+    exact = [
+        t
+        for t in all_rows
+        if (not clean_tid or str(t.get('topic') or '').strip() == clean_tid)
+        and str(t.get('grade') or '12') == g_num
+    ]
+    if exact:
+        return exact[:limit]
+    topic_only = [t for t in all_rows if clean_tid and str(t.get('topic') or '').strip() == clean_tid]
+    if topic_only:
+        return topic_only[:limit]
+    grade_only = [t for t in all_rows if str(t.get('grade') or '12') == g_num]
+    if grade_only:
+        return grade_only[:limit]
+    return all_rows[:limit]
+
+
+def ensure_distilled_vnhsge_templates_seeded(store: FirestoreBankStore) -> int:
+    """Tự động nạp bộ khung 17k câu vào collection `vnhsge_templates` nếu DB trên VPS chưa có."""
+    existing = store.query_documents('vnhsge_templates', limit=2)
+    if existing:
+        return 0
+    templates = load_distilled_vnhsge_templates()
+    seeded = 0
+    for tmpl in templates:
+        tid = str(tmpl.get('templateId') or '').strip()
+        if not tid:
+            continue
+        doc = {'neverServeVerbatim': True, **tmpl}
+        store.set_document('vnhsge_templates', tid, doc, merge=True)
+        seeded += 1
+    return seeded
+

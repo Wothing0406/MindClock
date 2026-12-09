@@ -42,11 +42,13 @@ class _AndroidExamLaunchConfig {
     required this.subjectCode,
     required this.questionCount,
     required this.timedExam,
+    required this.pacingScope,
   });
 
   final String subjectCode;
   final int questionCount;
   final bool timedExam;
+  final String pacingScope;
 }
 
 class _AndroidExamSetupSheet extends StatefulWidget {
@@ -55,12 +57,14 @@ class _AndroidExamSetupSheet extends StatefulWidget {
     required this.initialQuestionCount,
     required this.initialTimedExam,
     required this.gradeLabel,
+    this.initialPacingScope = 'auto',
   });
 
   final String initialSubjectCode;
   final int initialQuestionCount;
   final bool initialTimedExam;
   final String gradeLabel;
+  final String initialPacingScope;
 
   @override
   State<_AndroidExamSetupSheet> createState() => _AndroidExamSetupSheetState();
@@ -80,9 +84,18 @@ class _AndroidExamSetupSheetState extends State<_AndroidExamSetupSheet> {
     'GDKT_PL',
   ];
 
+  static const List<MapEntry<String, String>> _pacingScopes =
+      <MapEntry<String, String>>[
+    MapEntry<String, String>('auto', 'Theo tuần học'),
+    MapEntry<String, String>('hk1', 'Học kì 1'),
+    MapEntry<String, String>('hk2', 'Học kì 2'),
+    MapEntry<String, String>('full_year', 'Tổng ôn năm'),
+  ];
+
   late String _subject;
   late int _count;
   late bool _timed;
+  late String _pacingScope;
 
   @override
   void initState() {
@@ -92,6 +105,7 @@ class _AndroidExamSetupSheetState extends State<_AndroidExamSetupSheet> {
     );
     _count = widget.initialQuestionCount >= 6 ? widget.initialQuestionCount : 12;
     _timed = widget.initialTimedExam;
+    _pacingScope = widget.initialPacingScope;
   }
 
   @override
@@ -144,6 +158,29 @@ class _AndroidExamSetupSheetState extends State<_AndroidExamSetupSheet> {
                           style: mc.chipLabelStyle.copyWith(fontSize: 13.5),
                         ),
                         onSelected: (_) => setState(() => _subject = s),
+                      ),
+                    )
+                    .toList(growable: false),
+              ),
+              SizedBox(height: mc.space12),
+              Text('Tiến độ kiến thức', style: mc.bodyStrongStyle),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _pacingScopes
+                    .map(
+                      (MapEntry<String, String> p) => ChoiceChip(
+                        key: ValueKey<String>('setup-pacing-${p.key}'),
+                        visualDensity: VisualDensity.compact,
+                        selected: _pacingScope == p.key,
+                        selectedColor: mc.primarySoft,
+                        label: Text(
+                          p.value,
+                          style: mc.chipLabelStyle.copyWith(fontSize: 13.5),
+                        ),
+                        onSelected: (_) =>
+                            setState(() => _pacingScope = p.key),
                       ),
                     )
                     .toList(growable: false),
@@ -224,6 +261,7 @@ class _AndroidExamSetupSheetState extends State<_AndroidExamSetupSheet> {
                       subjectCode: _subject,
                       questionCount: _count,
                       timedExam: _timed,
+                      pacingScope: _pacingScope,
                     ),
                   );
                 },
@@ -260,6 +298,7 @@ Future<void> showDiagnosticPracticeSheet({
   );
   int launchCount = initialQuestionCount;
   bool launchTimed = initialTimedTransition;
+  String launchPacingScope = 'auto';
 
   final bool needsSetupFirst = !skipSetupGate &&
       initialOverrideQuestions == null &&
@@ -276,6 +315,7 @@ Future<void> showDiagnosticPracticeSheet({
         initialSubjectCode: launchSubject,
         initialQuestionCount: launchCount,
         initialTimedExam: launchTimed,
+        initialPacingScope: launchPacingScope,
         gradeLabel: SoloTrainingQuestionBank.normalizeGradeBand(
           workspaceViewModel.profile.gradeLevel,
         ),
@@ -287,6 +327,7 @@ Future<void> showDiagnosticPracticeSheet({
     launchSubject = chosen.subjectCode;
     launchCount = chosen.questionCount;
     launchTimed = chosen.timedExam;
+    launchPacingScope = chosen.pacingScope;
   }
 
   await rootNav.push<void>(
@@ -304,6 +345,7 @@ Future<void> showDiagnosticPracticeSheet({
               focusMistakeQuestionIds: focusMistakeQuestionIds,
               initialTimedTransition: launchTimed,
               initialQuestionCount: launchCount,
+              initialPacingScope: launchPacingScope,
               inDedicatedExamRoom: true,
               nowProvider: nowProvider,
               initialSubjectProfile: initialSubjectProfile,
@@ -328,6 +370,7 @@ class DiagnosticPracticeSheet extends StatefulWidget {
     this.focusMistakeQuestionIds = const <String>[],
     this.initialTimedTransition = false,
     this.initialQuestionCount = 3,
+    this.initialPacingScope = 'auto',
     this.inDedicatedExamRoom = false,
     this.nowProvider,
     this.initialSubjectProfile,
@@ -343,6 +386,7 @@ class DiagnosticPracticeSheet extends StatefulWidget {
   final List<String> focusMistakeQuestionIds;
   final bool initialTimedTransition;
   final int initialQuestionCount;
+  final String initialPacingScope;
   final bool inDedicatedExamRoom;
   final DateTime Function()? nowProvider;
   final SubjectLearningProfile? initialSubjectProfile;
@@ -375,6 +419,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
   late List<DiagnosticQuestion> _questions;
   late List<DiagnosticEvaluation?> _sessionEvaluations;
   late List<int?> _chosenOptionIndices;
+  late List<List<bool?>> _draftTrueFalseByIndex;
+  late List<String> _draftShortAnswerByIndex;
   late List<List<bool>?> _submittedTrueFalseChoices;
   late List<String?> _submittedShortAnswers;
   late List<bool> _awaitingServerGrade;
@@ -401,6 +447,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
 
   bool _timedTransitionMode = false;
   int _targetQuestionCount = 3;
+  String _pacingScope = 'auto';
   Timer? _examCountdownTimer;
   Timer? _liveStudyTicker;
   int _remainingSeconds = 0;
@@ -448,6 +495,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     _timedTransitionMode =
         widget.initialTimedTransition && widget.focusMistakeQuestionIds.isEmpty;
     _targetQuestionCount = widget.initialQuestionCount.clamp(3, 28);
+    _pacingScope = widget.initialPacingScope;
     _refreshLocalSubjectProfile();
     _reloadQuestions(useMistakeIds: widget.focusMistakeQuestionIds.isNotEmpty);
     if (_timedTransitionMode) {
@@ -565,10 +613,16 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
 
   static String _formatReadableSteps(String raw) {
     String clean = raw.trim();
-    clean = clean.replaceAllMapped(
-      RegExp(r'([.;])\s+(Bước\s+\d+\s*:)'),
-      (Match m) => '${m.group(1)}\n${m.group(2)}',
-    );
+    clean = clean
+        .replaceAllMapped(
+          RegExp(r'([.!?;])\s*,?\s*(?=Bước\s*\d+\s*[:.)])', caseSensitive: false),
+          (Match m) => '${m.group(1)}\n',
+        )
+        .replaceAll(RegExp(r'\s+\|\s+'), '\n')
+        .replaceAllMapped(
+          RegExp(r'([.!?])\s+(?=[a-d]\)\s*(?:Đúng|Sai|\[))', caseSensitive: false),
+          (Match m) => '${m.group(1)}\n',
+        );
     return clean;
   }
 
@@ -779,6 +833,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             'weakTopics': weakTopics,
             'questionCount': _targetQuestionCount,
             'adaptiveMode': 'transition',
+            'pacingScope': _pacingScope,
             'timedExam': _timedTransitionMode,
             'includeSolutionForPractice': !_timedTransitionMode,
           }),
@@ -809,20 +864,39 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     }
   }
 
+  void _persistCurrentDraftToSlot() {
+    if (_questions.isEmpty ||
+        _currentIndex < 0 ||
+        _currentIndex >= _questions.length) {
+      return;
+    }
+    _draftTrueFalseByIndex[_currentIndex] = List<bool?>.from(_tfChoices);
+    _draftShortAnswerByIndex[_currentIndex] = _shortAnswerCtrl.text;
+  }
+
   void _jumpToQuestionIndex(int idx) {
     if (idx < 0 || idx >= _questions.length || idx == _currentIndex) return;
     setState(() {
+      _persistCurrentDraftToSlot();
       _currentIndex = idx;
       _chosenOptionIndex = _chosenOptionIndices[idx];
-      _evaluation = _sessionEvaluations[idx];
+      _evaluation = _timedTransitionMode ? null : _sessionEvaluations[idx];
       final List<bool>? savedTf = _submittedTrueFalseChoices[idx];
       final int stmtCount = _questions[idx].statements.isNotEmpty
           ? _questions[idx].statements.length
           : 4;
-      _tfChoices = savedTf != null
-          ? savedTf.map<bool?>((bool v) => v).toList()
-          : List<bool?>.filled(stmtCount, null);
-      _shortAnswerCtrl.text = _submittedShortAnswers[idx] ?? '';
+      if (savedTf != null) {
+        _tfChoices = savedTf.map<bool?>((bool v) => v).toList();
+      } else if (idx < _draftTrueFalseByIndex.length &&
+          _draftTrueFalseByIndex[idx].length == stmtCount) {
+        _tfChoices = List<bool?>.from(_draftTrueFalseByIndex[idx]);
+      } else {
+        _tfChoices = List<bool?>.filled(stmtCount, null);
+      }
+      _shortAnswerCtrl.text = _submittedShortAnswers[idx] ??
+          (idx < _draftShortAnswerByIndex.length
+              ? _draftShortAnswerByIndex[idx]
+              : '');
       _autoReadingGuardActive = false;
       _questionShownAt = _now();
       _showArenaPalette = false;
@@ -913,6 +987,16 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     _sessionEvaluations =
         List<DiagnosticEvaluation?>.filled(_questions.length, null);
     _chosenOptionIndices = List<int?>.filled(_questions.length, null);
+    _draftTrueFalseByIndex = List<List<bool?>>.generate(
+      _questions.length,
+      (int i) => List<bool?>.filled(
+        _questions[i].statements.isNotEmpty
+            ? _questions[i].statements.length
+            : 4,
+        null,
+      ),
+    );
+    _draftShortAnswerByIndex = List<String>.filled(_questions.length, '');
     _submittedTrueFalseChoices =
         List<List<bool>?>.filled(_questions.length, null);
     _submittedShortAnswers = List<String?>.filled(_questions.length, null);
@@ -966,6 +1050,16 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       _sessionEvaluations =
           List<DiagnosticEvaluation?>.filled(_questions.length, null);
       _chosenOptionIndices = List<int?>.filled(_questions.length, null);
+      _draftTrueFalseByIndex = List<List<bool?>>.generate(
+        _questions.length,
+        (int i) => List<bool?>.filled(
+          _questions[i].statements.isNotEmpty
+              ? _questions[i].statements.length
+              : 4,
+          null,
+        ),
+      );
+      _draftShortAnswerByIndex = List<String>.filled(_questions.length, '');
       _submittedTrueFalseChoices =
           List<List<bool>?>.filled(_questions.length, null);
       _submittedShortAnswers = List<String?>.filled(_questions.length, null);
@@ -1089,8 +1183,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
   Future<void> _selectOption(int optionIdx) async {
     if (_submittingAnswer ||
         _questions.isEmpty ||
-        _evaluation != null ||
-        _awaitingServerGrade[_currentIndex]) {
+        (!_timedTransitionMode &&
+            (_evaluation != null || _awaitingServerGrade[_currentIndex]))) {
       return;
     }
     _submittingAnswer = true;
@@ -1110,32 +1204,28 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
           });
           return;
         }
-        if (!q.hasSolutionRevealed) {
-          _recordPendingServerSubmission(
-            chosenOptionIdx: optionIdx,
-            elapsedMs: elapsedMs,
-            guessingFlagged: true,
-          );
-          return;
-        }
-        final DiagnosticEvaluation eval =
-            DiagnosticQuestionBank.evaluateChoice(q, optionIdx);
-        await _recordEvaluation(
-          q,
-          eval,
-          chosenOptionIdx: optionIdx,
-          elapsedMs: elapsedMs,
-          guessingFlagged: true,
-        );
+      } else {
+        _consecutiveFastTapCount = 0;
+      }
+
+      // Ở chế độ Phòng thi bấm giờ: cho phép chọn & đổi đáp án tự do, không khóa câu và không lộ lời giải giữa giờ!
+      if (_timedTransitionMode) {
+        setState(() {
+          _clearPendingFastCheckpoint();
+          _chosenOptionIndex = optionIdx;
+          _chosenOptionIndices[_currentIndex] = optionIdx;
+          _questionElapsedMs[_currentIndex] = elapsedMs;
+          _questionGuessingFlagged[_currentIndex] = isFastTap;
+        });
+        unawaited(_creditVerifiedFocusMinutesIfEarned());
         return;
       }
 
-      _consecutiveFastTapCount = 0;
       if (!q.hasSolutionRevealed) {
         _recordPendingServerSubmission(
           chosenOptionIdx: optionIdx,
           elapsedMs: elapsedMs,
-          guessingFlagged: false,
+          guessingFlagged: isFastTap,
         );
         return;
       }
@@ -1146,7 +1236,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
         eval,
         chosenOptionIdx: optionIdx,
         elapsedMs: elapsedMs,
-        guessingFlagged: false,
+        guessingFlagged: isFastTap,
       );
     } finally {
       _submittingAnswer = false;
@@ -1156,8 +1246,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
   Future<void> _submitTrueFalse4() async {
     if (_submittingAnswer ||
         _questions.isEmpty ||
-        _evaluation != null ||
-        _awaitingServerGrade[_currentIndex]) {
+        (!_timedTransitionMode &&
+            (_evaluation != null || _awaitingServerGrade[_currentIndex]))) {
       return;
     }
     final DiagnosticQuestion q = _questions[_currentIndex];
@@ -1169,6 +1259,15 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       _consecutiveFastTapCount = 0;
       final List<bool> finalized =
           _tfChoices.map((bool? c) => c ?? false).toList(growable: false);
+      _draftTrueFalseByIndex[_currentIndex] = List<bool?>.from(_tfChoices);
+      if (_timedTransitionMode) {
+        setState(() {
+          _submittedTrueFalseChoices[_currentIndex] = List<bool>.from(finalized);
+          _questionElapsedMs[_currentIndex] = elapsedMs;
+        });
+        unawaited(_creditVerifiedFocusMinutesIfEarned());
+        return;
+      }
       if (!q.hasSolutionRevealed) {
         _recordPendingServerSubmission(
           trueFalseChoices: finalized,
@@ -1192,8 +1291,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
   Future<void> _submitShortAnswer() async {
     if (_submittingAnswer ||
         _questions.isEmpty ||
-        _evaluation != null ||
-        _awaitingServerGrade[_currentIndex]) {
+        (!_timedTransitionMode &&
+            (_evaluation != null || _awaitingServerGrade[_currentIndex]))) {
       return;
     }
     final String raw = _shortAnswerCtrl.text.trim();
@@ -1203,6 +1302,15 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       final int elapsedMs =
           _now().difference(_questionShownAt).inMilliseconds.clamp(0, 3600000);
       _consecutiveFastTapCount = 0;
+      _draftShortAnswerByIndex[_currentIndex] = raw;
+      if (_timedTransitionMode) {
+        setState(() {
+          _submittedShortAnswers[_currentIndex] = raw;
+          _questionElapsedMs[_currentIndex] = elapsedMs;
+        });
+        unawaited(_creditVerifiedFocusMinutesIfEarned());
+        return;
+      }
       final DiagnosticQuestion q = _questions[_currentIndex];
       if (!q.hasSolutionRevealed) {
         _recordPendingServerSubmission(
@@ -1403,6 +1511,43 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
 
   void _finishExamToSummary({bool timedOut = false}) {
     _examCountdownTimer?.cancel();
+    _persistCurrentDraftToSlot();
+    for (int i = 0; i < _questions.length; i++) {
+      final DiagnosticQuestion q = _questions[i];
+      if (_submittedTrueFalseChoices[i] == null &&
+          i < _draftTrueFalseByIndex.length &&
+          _draftTrueFalseByIndex[i].every((bool? v) => v != null)) {
+        _submittedTrueFalseChoices[i] =
+            _draftTrueFalseByIndex[i].map((bool? v) => v ?? false).toList();
+      }
+      if ((_submittedShortAnswers[i] == null ||
+              _submittedShortAnswers[i]!.isEmpty) &&
+          i < _draftShortAnswerByIndex.length &&
+          _draftShortAnswerByIndex[i].trim().isNotEmpty) {
+        _submittedShortAnswers[i] = _draftShortAnswerByIndex[i].trim();
+      }
+      if (_sessionEvaluations[i] == null && q.hasSolutionRevealed) {
+        if (q.questionFormat == 'mcq' && _chosenOptionIndices[i] != null) {
+          _sessionEvaluations[i] =
+              DiagnosticQuestionBank.evaluateChoice(q, _chosenOptionIndices[i]!);
+        } else if (q.questionFormat == 'true_false_4' &&
+            _submittedTrueFalseChoices[i] != null) {
+          _sessionEvaluations[i] = DiagnosticQuestionBank.evaluateTrueFalse4(
+            q,
+            _submittedTrueFalseChoices[i]!,
+          );
+        } else if (q.questionFormat == 'short_answer' &&
+            (_submittedShortAnswers[i]?.isNotEmpty ?? false)) {
+          _sessionEvaluations[i] = DiagnosticQuestionBank.evaluateShortAnswer(
+            q,
+            _submittedShortAnswers[i]!,
+          );
+        }
+      }
+    }
+    _sessionCorrectCount = _sessionEvaluations
+        .where((DiagnosticEvaluation? e) => e != null && e.isCorrect)
+        .length;
     unawaited(_creditVerifiedFocusMinutesIfEarned(finishingSet: true));
     setState(() {
       _showReviewSummary = true;
@@ -2709,54 +2854,54 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
               ],
             ),
           ),
-          SizedBox(height: mc.space8),
-          Text(
-            ok ? 'Nhận xét kết quả:' : 'Điểm sai cốt lõi (Vì sao bạn nhầm):',
-            style: mc.bodyStrongStyle.copyWith(
-              fontSize: 15,
-              color: ok ? mc.primary : mc.error,
+          if (!ok && (eval?.misconceptionVi.isNotEmpty ?? false)) ...<Widget>[
+            SizedBox(height: mc.space8),
+            Text(
+              'Điểm cần sửa:',
+              style: mc.bodyStrongStyle.copyWith(
+                fontSize: 15,
+                color: mc.error,
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          MathFormulaText(
-            eval?.misconceptionVi ?? '',
-            style: mc.bodyStyle.copyWith(fontSize: 15, height: 1.42),
-          ),
+            const SizedBox(height: 2),
+            MathFormulaText(
+              _formatReadableSteps(eval!.misconceptionVi),
+              style: mc.bodyStyle.copyWith(fontSize: 15, height: 1.45),
+            ),
+          ],
           SizedBox(height: mc.space8),
           Text(
-            'Lời giải & Cách làm chuẩn từng bước:',
+            'Các bước giải ngắn gọn:',
             style: mc.bodyStrongStyle.copyWith(
               fontSize: 15,
               color: mc.primary,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           MathFormulaText(
-            question.stepByStepFixVi,
-            style: mc.bodyStyle.copyWith(fontSize: 15, height: 1.45),
+            _formatReadableSteps(
+              (eval?.stepByStepFixVi.isNotEmpty ?? false)
+                  ? eval!.stepByStepFixVi
+                  : question.stepByStepFixVi,
+            ),
+            style: mc.bodyStyle.copyWith(fontSize: 15, height: 1.48),
           ),
-          if ((eval?.howToFixApproachVi ?? question.howToFixApproachVi)
-              .isNotEmpty) ...<Widget>[
+          if (question.keyFormulaVi.trim().isNotEmpty) ...<Widget>[
             SizedBox(height: mc.space8),
-            MathFormulaText(
-              'Cách sửa tư duy để không sai lại: ${eval?.howToFixApproachVi.isNotEmpty == true ? eval!.howToFixApproachVi : question.howToFixApproachVi}',
-              style: mc.bodyStrongStyle.copyWith(fontSize: 14.5, height: 1.4),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: mc.paper,
+                borderRadius: BorderRadius.circular(mc.radiusControl),
+                border: Border.all(color: mc.outline),
+              ),
+              child: MathFormulaText(
+                'Công thức chốt: ${question.keyFormulaVi}',
+                style: mc.bodyStrongStyle.copyWith(fontSize: 14.5),
+              ),
             ),
           ],
-          SizedBox(height: mc.space8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: mc.paper,
-              borderRadius: BorderRadius.circular(mc.radiusControl),
-              border: Border.all(color: mc.outline),
-            ),
-            child: MathFormulaText(
-              'Công thức / Quy tắc cốt lõi: ${question.keyFormulaVi}',
-              style: mc.bodyStrongStyle.copyWith(fontSize: 14.5),
-            ),
-          ),
         ],
       ),
     );
@@ -2855,8 +3000,9 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     DiagnosticQuestion q,
   ) {
     final bool allSelected = _tfChoices.every((bool? c) => c != null);
-    final bool hasEval = _evaluation != null;
-    final bool locked = hasEval || _awaitingServerGrade[_currentIndex];
+    final bool hasEval = !_timedTransitionMode && _evaluation != null;
+    final bool locked =
+        !_timedTransitionMode && (hasEval || _awaitingServerGrade[_currentIndex]);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2915,6 +3061,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                             : (_) {
                                 setState(() {
                                   _tfChoices[i] = true;
+                                  _draftTrueFalseByIndex[_currentIndex] =
+                                      List<bool?>.from(_tfChoices);
                                 });
                               },
                       ),
@@ -2941,6 +3089,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                             : (_) {
                                 setState(() {
                                   _tfChoices[i] = false;
+                                  _draftTrueFalseByIndex[_currentIndex] =
+                                      List<bool?>.from(_tfChoices);
                                 });
                               },
                       ),
@@ -2953,7 +3103,9 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
         if (!locked)
           MindClockButton(
             key: const ValueKey<String>('diagnostic-submit-tf-btn'),
-            label: allSelected ? 'Chấm câu này' : 'Chọn đủ 4 ý',
+            label: allSelected
+                ? (_timedTransitionMode ? 'Lưu đáp án câu' : 'Chấm câu này')
+                : 'Chọn đủ 4 ý',
             icon: MindClockIconKind.check,
             onPressed: allSelected ? _submitTrueFalse4 : null,
           ),
@@ -2965,8 +3117,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     MindClockTheme mc,
     DiagnosticQuestion q,
   ) {
-    final bool locked =
-        _evaluation != null || _awaitingServerGrade[_currentIndex];
+    final bool locked = !_timedTransitionMode &&
+        (_evaluation != null || _awaitingServerGrade[_currentIndex]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -2981,13 +3133,15 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
           key: const ValueKey<String>('diagnostic-short-input'),
           controller: _shortAnswerCtrl,
           enabled: !locked,
-          maxLength: 4,
+          maxLength: 6,
           keyboardType: const TextInputType.numberWithOptions(
             signed: true,
             decimal: true,
           ),
           style: mc.sectionTitleStyle.copyWith(fontSize: 22),
-          onChanged: (_) => setState(() {}),
+          onChanged: (String v) => setState(() {
+            _draftShortAnswerByIndex[_currentIndex] = v;
+          }),
           onSubmitted: (_) => _submitShortAnswer(),
           decoration: InputDecoration(
             hintText: 'Nhập tối đa 4 ký tự (VD: 18 · 2,7 · -4,5)',
@@ -3022,7 +3176,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
           SizedBox(height: mc.space8),
           MindClockButton(
             key: const ValueKey<String>('diagnostic-submit-short-btn'),
-            label: 'Chấm đáp số',
+            label: _timedTransitionMode ? 'Lưu đáp số' : 'Chấm câu này',
             icon: MindClockIconKind.check,
             onPressed: _shortAnswerCtrl.text.trim().isNotEmpty
                 ? _submitShortAnswer

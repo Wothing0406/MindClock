@@ -7,6 +7,7 @@ import 'package:mindclock_app/data/services/personal_api_client.dart';
 import 'package:mindclock_app/domain/services/alarm_scheduler_service.dart';
 import 'package:mindclock_app/domain/services/diagnostic_question_bank.dart';
 import 'package:mindclock_app/ui/core/theme/mindclock_theme.dart';
+import 'package:mindclock_app/ui/core/widgets/math_formula_text.dart';
 import 'package:mindclock_app/ui/core/widgets/question_diagram_card.dart';
 import 'package:mindclock_app/ui/features/guest_shell/view_models/guest_workspace_view_model.dart';
 import 'package:mindclock_app/ui/features/guest_shell/views/diagnostic_practice_sheet.dart';
@@ -210,6 +211,66 @@ void main() {
         find.byKey(const ValueKey<String>('diag-subj-TOAN')),
         findsNothing,
       );
+    },
+  );
+
+  testWidgets(
+    'T172.1: MathFormulaText renders multi-line steps cleanly and Setup Sheet exposes Học kì 1 pacing chip',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MindClockTheme.buildThemeData(),
+          home: const Scaffold(
+            body: MathFormulaText(
+              'Bước 1: Ta có V_trụ = πR²h.\nBước 2: Giải đạo hàm V\'(h) = 0 được h = 4.',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(Column), findsWidgets);
+      expect(find.textContaining('Bước 1:'), findsOneWidget);
+      expect(find.textContaining('Bước 2:'), findsOneWidget);
+
+      final GuestWorkspaceViewModel wvm = GuestWorkspaceViewModel(
+        repository: GuestWorkspaceRepository(store: InMemoryKeyValueStore()),
+        alarmScheduler: const UnboundAlarmSchedulerService(),
+      );
+      await wvm.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MindClockTheme.buildThemeData(),
+          home: Scaffold(
+            body: Builder(
+              builder: (BuildContext context) {
+                return FilledButton(
+                  key: const ValueKey<String>('open-t172-setup'),
+                  onPressed: () {
+                    showDiagnosticPracticeSheet(
+                      context: context,
+                      workspaceViewModel: wvm,
+                      initialSubjectCode: 'TOAN',
+                    );
+                  },
+                  child: const Text('Mở cấu hình'),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const ValueKey<String>('open-t172-setup')));
+      await tester.pumpAndSettle();
+
+      final Finder hk1Chip = find.byKey(
+        const ValueKey<String>('setup-pacing-hk1'),
+      );
+      expect(hk1Chip, findsOneWidget);
+      await tester.ensureVisible(hk1Chip);
+      await tester.tap(hk1Chip);
+      await tester.pumpAndSettle();
     },
   );
 }

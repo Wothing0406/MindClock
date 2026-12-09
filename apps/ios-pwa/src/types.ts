@@ -388,6 +388,17 @@ export interface GeneratedExamQuestion {
   explanationVi?: string;
 }
 
+export type PacingScope = 'auto' | 'hk1' | 'hk2' | 'full_year';
+
+export interface ExamStatementReviewItem {
+  key: string;
+  textVi: string;
+  studentChoice: boolean | null;
+  correctChoice: boolean;
+  isCorrect: boolean;
+  explanationVi: string;
+}
+
 export interface ExamReviewItem {
   questionId: string;
   isCorrect: boolean;
@@ -396,6 +407,8 @@ export interface ExamReviewItem {
   studentAnswerDisplayVi?: string;
   correctAnswerDisplayVi: string;
   explanationVi: string;
+  stepLines?: string[];
+  statementReviews?: ExamStatementReviewItem[];
   keyFormulaVi?: string;
   whereWentWrongVi?: string;
   howToFixVi?: string;

@@ -102,6 +102,66 @@ def _pick_unused_archetype(
     return chosen
 
 
+_TOAN_ARCHETYPE_TOPICS: dict[str, set[str]] = {
+    'parabol_10': {'ham_so_bac_hai', 'menh_de_tap_hop_bpt', 'he_thuc_luong_vecto', 'toa_do_mat_phang_oxy', 'khao_sat_ham_so'},
+    'logarit_11': {'mu_va_logarit', 'day_so_cap_so', 'gioi_han_lien_tuc', 'khao_sat_ham_so'},
+    'cap_so_cong_12': {'day_so_cap_so', 'khao_sat_ham_so'},
+    'khao_sat_ham_so_12': {'khao_sat_ham_so'},
+    'dong_bien_ham_bac_ba_12': {'khao_sat_ham_so'},
+    'tiem_can_phan_thuc_12': {'khao_sat_ham_so'},
+    'gtln_doan_12': {'khao_sat_ham_so'},
+    'dao_ham_tiep_tuyen_12': {'khao_sat_ham_so', 'dao_ham_xac_suat_11'},
+    'bon_tru_toi_uu_12': {'khao_sat_ham_so'},
+    'chop_the_tich_12': {'vecto_khong_gian_oxyz', 'hinh_khong_gian_quan_he'},
+    'toa_do_vecto_oxyz_12': {'vecto_khong_gian_oxyz'},
+    'trong_tam_tam_giac_oxyz_12': {'vecto_khong_gian_oxyz'},
+    'thong_ke_ghep_nhom_12': {'mau_so_lieu_ghep_nhom'},
+    'thong_ke_do_lech_chuan_12': {'mau_so_lieu_ghep_nhom'},
+    'nguyen_ham_12': {'nguyen_ham_tich_phan'},
+    'tich_phan_xac_dinh_12': {'nguyen_ham_tich_phan'},
+    'mat_phang_oxyz_12': {'phuong_trinh_mp_dt_mc_oxyz'},
+    'mat_cau_oxyz_12': {'phuong_trinh_mp_dt_mc_oxyz'},
+    'khoang_cach_mp_oxyz_12': {'phuong_trinh_mp_dt_mc_oxyz'},
+    'xac_suat_bayes_12': {'xac_suat_co_dieu_kien'},
+    'xac_suat_hau_nghiem_12': {'xac_suat_co_dieu_kien'},
+    'tf_loi_nhuan_12': {'khao_sat_ham_so', 'ham_so_bac_hai'},
+    'tf_khao_sat_bac_ba_12': {'khao_sat_ham_so'},
+    'tf_oxyz_uav_12': {'vecto_khong_gian_oxyz', 'phuong_trinh_mp_dt_mc_oxyz'},
+    'tf_tang_truong_mu_12': {'mu_va_logarit', 'day_so_cap_so', 'khao_sat_ham_so'},
+    'tf_chuyen_dong_phanh_12': {'nguyen_ham_tich_phan', 'dong_hoc_chuyen_dong'},
+    'tf_bayes_sang_loc_12': {'xac_suat_co_dieu_kien'},
+    'sa_chi_phi_toi_uu_12': {'khao_sat_ham_so', 'ham_so_bac_hai'},
+    'sa_van_toc_tuc_thoi_12': {'khao_sat_ham_so', 'dao_ham_xac_suat_11'},
+    'sa_tam_ti_cu_oxyz_12': {'vecto_khong_gian_oxyz', 'phuong_trinh_mp_dt_mc_oxyz'},
+    'sa_the_tich_chop_hcn_12': {'vecto_khong_gian_oxyz', 'hinh_khong_gian_quan_he'},
+    'sa_cap_so_cong_ghe_12': {'day_so_cap_so', 'menh_de_tap_hop_bpt', 'to_hop_nhi_thuc', 'khao_sat_ham_so'},
+    'sa_trung_binh_ghep_nhom_12': {'mau_so_lieu_ghep_nhom', 'he_thuc_luong_vecto'},
+    'sa_quang_duong_phanh_12': {'nguyen_ham_tich_phan'},
+}
+
+
+def _filter_pool_by_allowed_topics(
+    pool: list[str],
+    *,
+    target_topic: str,
+    allowed_topics: set[str] | None,
+) -> list[str]:
+    clean_target = str(target_topic or '').strip()
+    if clean_target:
+        exact = [a for a in pool if clean_target in _TOAN_ARCHETYPE_TOPICS.get(a, set())]
+        if exact:
+            return exact
+    if allowed_topics:
+        scoped = [
+            a
+            for a in pool
+            if _TOAN_ARCHETYPE_TOPICS.get(a, set()) & allowed_topics
+        ]
+        if scoped:
+            return scoped
+    return pool
+
+
 def build_diverse_vnhsge_backup_question(
     *,
     subject: str,
@@ -115,6 +175,7 @@ def build_diverse_vnhsge_backup_question(
     seed_nonce: int | None = None,
     slot_index: int = 0,
     used_archetypes: set[str] | None = None,
+    allowed_topics: set[str] | None = None,
 ) -> dict[str, Any]:
     """Sinh câu hỏi động đa chương & đúng trình độ từ khung khuôn mẫu `VNHSGE` (`17.054` mẫu)."""
     rng = random.Random(seed_nonce) if seed_nonce is not None else random.Random()
@@ -127,29 +188,36 @@ def build_diverse_vnhsge_backup_question(
     if subject == 'TOAN':
         if q_format == 'MULTIPLE_CHOICE':
             if grade_num == '10':
-                pool_mcq = ['parabol_10', 'to_hop_10', 'vecto_mp_10', 'thong_ke_ghep_nhom_12', 'xac_suat_co_dien_12']
+                pool_mcq = ['parabol_10', 'cap_so_cong_12']
             elif grade_num == '11':
-                pool_mcq = ['logarit_11', 'cap_so_11', 'chop_the_tich_12', 'xac_suat_bayes_12', 'dao_ham_tiep_tuyen_12']
+                pool_mcq = ['logarit_11', 'cap_so_cong_12', 'chop_the_tich_12', 'dao_ham_tiep_tuyen_12']
             else:
                 pool_mcq = [
-                    'nguyen_ham_12',
-                    'tich_phan_xac_dinh_12',
                     'khao_sat_ham_so_12',
+                    'dong_bien_ham_bac_ba_12',
                     'tiem_can_phan_thuc_12',
                     'gtln_doan_12',
                     'dao_ham_tiep_tuyen_12',
                     'bon_tru_toi_uu_12',
                     'chop_the_tich_12',
-                    'xac_suat_bayes_12',
-                    'xac_suat_hau_nghiem_12',
+                    'toa_do_vecto_oxyz_12',
+                    'trong_tam_tam_giac_oxyz_12',
                     'thong_ke_ghep_nhom_12',
                     'thong_ke_do_lech_chuan_12',
+                    'nguyen_ham_12',
+                    'tich_phan_xac_dinh_12',
+                    'xac_suat_bayes_12',
+                    'xac_suat_hau_nghiem_12',
                     'mat_phang_oxyz_12',
                     'mat_cau_oxyz_12',
                     'khoang_cach_mp_oxyz_12',
                     'logarit_11',
                     'cap_so_cong_12',
+                    'parabol_10',
                 ]
+            pool_mcq = _filter_pool_by_allowed_topics(
+                pool_mcq, target_topic=topic, allowed_topics=allowed_topics
+            )
             archetype = _pick_unused_archetype(
                 rng, pool_mcq, slot_index=slot_index, used_archetypes=used_archetypes
             )
@@ -393,10 +461,143 @@ def build_diverse_vnhsge_backup_question(
                     },
                 }
 
+            if archetype == 'dong_bien_ham_bac_ba_12':
+                r_hi = rng.choice([2, 3, 4, 5, 6])
+                c_shift = rng.randint(1, 9)
+                # y = -x^3 + 3*r_hi*x^2 + c_shift => y' = -3x^2 + 6*r_hi*x > 0 <=> 0 < x < 2*r_hi
+                two_r = 2 * r_hi
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [f'(0; {two_r})', f'(-∞; 0) và ({two_r}; +∞)', f'(-{two_r}; 0)', f'({r_hi}; +∞)'],
+                    [
+                        f'Chính xác: y\' = -3x² + {6 * r_hi}x > 0 ⇔ 0 < x < {two_r}, nên hàm số đồng biến trên (0; {two_r}).',
+                        'Lỗi xét ngược dấu tam thức bậc hai có hệ số a = -3 < 0 (lấy khoảng nghịch biến thay vì đồng biến).',
+                        'Lỗi đổi nhầm dấu nghiệm của đạo hàm.',
+                        f'Lỗi quên nhân 2 khi giải -3x + {6 * r_hi} = 0.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'khao_sat_ham_so',
+                    'topicTitleVi': 'Tính đơn điệu của hàm số bậc ba',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': f'Hàm số y = -x³ + {3 * r_hi}x² + {c_shift} đồng biến trên khoảng nào dưới đây?',
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Tính đạo hàm y\' và giải bất phương trình y\' > 0 theo quy tắc trong trái ngoài cùng.',
+                        'stepByStepVi': [
+                            f'Bước 1: Tính đạo hàm y\' = -3x² + {6 * r_hi}x.',
+                            f'Bước 2: Cho y\' = 0 ⇔ x = 0 hoặc x = {two_r}.',
+                            f'Bước 3: Vì hệ số bậc hai là -3 < 0 nên y\' > 0 trên khoảng (0; {two_r}).',
+                        ],
+                        'commonMistakeVi': 'Quên dấu âm của hệ số -3 trước x² khi xét dấu đạo hàm.',
+                        'howToFixVi': 'Thử một điểm giữa khoảng như x = 1 vào y\' để kiểm tra dấu dương.',
+                        'keyFormulaVi': 'y\'(x) > 0 ∀x ∈ (a; b) ⇒ hàm số đồng biến trên (a; b).',
+                    },
+                }
+
+            if archetype == 'toa_do_vecto_oxyz_12':
+                ax, ay, az = rng.randint(1, 5), rng.randint(-4, 2), rng.randint(1, 6)
+                bx, by, bz = rng.randint(6, 11), rng.randint(3, 8), rng.randint(-3, 4)
+                vx, vy, vz = bx - ax, by - ay, bz - az
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [
+                        f'({vx}; {vy}; {vz})',
+                        f'({-vx}; {-vy}; {-vz})',
+                        f'({ax + bx}; {ay + by}; {az + bz})',
+                        f'({(ax + bx) / 2:g}; {(ay + by) / 2:g}; {(az + bz) / 2:g})',
+                    ],
+                    [
+                        f'Chính xác: Tọa độ vectơ AB lấy điểm cuối trừ điểm đầu: ({bx} - {ax}; {by} - ({ay}); {bz} - {az}) = ({vx}; {vy}; {vz}).',
+                        'Lỗi lấy tọa độ điểm đầu A trừ điểm cuối B (ra vectơ BA thay vì AB).',
+                        'Lỗi cộng tọa độ hai điểm thay vì trừ.',
+                        'Lỗi tính tọa độ trung điểm đoạn AB thay vì vectơ AB.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'vecto_khong_gian_oxyz',
+                    'topicTitleVi': 'Vectơ và tọa độ vectơ trong không gian Oxyz',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': f'Trong không gian Oxyz, cho hai điểm A({ax}; {ay}; {az}) và B({bx}; {by}; {bz}). Tọa độ của vectơ AB là:',
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Áp dụng quy tắc điểm cuối trừ điểm đầu cho từng thành phần hoành độ, tung độ, cao độ.',
+                        'stepByStepVi': [
+                            f'Bước 1: Ghi tọa độ A({ax}; {ay}; {az}) và B({bx}; {by}; {bz}).',
+                            f'Bước 2: Vectơ AB = (x_B - x_A; y_B - y_A; z_B - z_A) = ({vx}; {vy}; {vz}).',
+                        ],
+                        'commonMistakeVi': 'Lấy điểm đầu trừ điểm cuối làm ngược dấu cả 3 tọa độ.',
+                        'howToFixVi': 'Nhớ quy tắc: Vectơ AB = B trừ A ("sau trừ trước").',
+                        'keyFormulaVi': 'AB = (x_B - x_A; y_B - y_A; z_B - z_A).',
+                    },
+                }
+
+            if archetype == 'trong_tam_tam_giac_oxyz_12':
+                gx, gy, gz = rng.randint(1, 5), rng.randint(-2, 4), rng.randint(2, 6)
+                ax, ay, az = gx - 1, gy + 2, gz - 2
+                bx, by, bz = gx + 3, gy - 1, gz + 1
+                cx, cy, cz = 3 * gx - ax - bx, 3 * gy - ay - by, 3 * gz - az - bz
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [
+                        f'G({gx}; {gy}; {gz})',
+                        f'G({3 * gx}; {3 * gy}; {3 * gz})',
+                        f'G({(ax + bx + cx) / 2:g}; {(ay + by + cy) / 2:g}; {(az + bz + cz) / 2:g})',
+                        f'G({-gx}; {-gy}; {-gz})',
+                    ],
+                    [
+                        f'Chính xác: Trọng tâm G có tọa độ trung bình cộng 3 đỉnh: G({gx}; {gy}; {gz}).',
+                        'Lỗi cộng tọa độ 3 đỉnh nhưng quên chia 3.',
+                        'Lỗi chia 2 (công thức trung điểm) thay vì chia 3 cho trọng tâm tam giác.',
+                        'Lỗi đổi dấu tọa độ trọng tâm.',
+                    ],
+                )
+                return {
+                    'archetypeKey': archetype,
+                    'topic': 'vecto_khong_gian_oxyz',
+                    'topicTitleVi': 'Tọa độ trọng tâm tam giác trong không gian Oxyz',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần I · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Trong không gian Oxyz, cho tam giác ABC có A({ax}; {ay}; {az}), B({bx}; {by}; {bz}) '
+                        f'và C({cx}; {cy}; {cz}). Tọa độ trọng tâm G của tam giác ABC là:'
+                    ),
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Cộng tọa độ tương ứng của 3 đỉnh A, B, C rồi chia cho 3.',
+                        'stepByStepVi': [
+                            f'Bước 1: Tính tổng tọa độ 3 đỉnh: ({3 * gx}; {3 * gy}; {3 * gz}).',
+                            f'Bước 2: Chia mỗi thành phần cho 3 được G({gx}; {gy}; {gz}).',
+                        ],
+                        'commonMistakeVi': 'Chia cho 2 thay vì chia cho 3.',
+                        'howToFixVi': 'Tam giác có 3 đỉnh nên trọng tâm chia tổng tọa độ cho 3.',
+                        'keyFormulaVi': 'G((x_A + x_B + x_C)/3; (y_A + y_B + y_C)/3; (z_A + z_B + z_C)/3).',
+                    },
+                }
+
             if archetype == 'chop_the_tich_12':
-                ab = rng.choice([3, 4, 6])
-                bc = rng.choice([4, 6, 8])
-                sa = rng.choice([3, 6, 9])
+                ab = rng.choice([3, 4, 5, 6, 8, 9])
+                bc = rng.choice([4, 6, 8, 10, 12])
+                sa = rng.choice([3, 6, 9, 12, 15])
                 # S_ABC = (1/2)*ab*bc, V = (1/3)*sa*S_ABC = (ab*bc*sa)//6
                 v_chop = (ab * bc * sa) // 6
                 opts, diags, c_i = _shuffle_mcq_options(
@@ -1012,14 +1213,22 @@ def build_diverse_vnhsge_backup_question(
             }
 
         if q_format == 'TRUE_FALSE':
-            tf_pool = [
-                'tf_loi_nhuan_12',
-                'tf_chuyen_dong_phanh_12',
-                'tf_oxyz_uav_12',
-                'tf_bayes_sang_loc_12',
-                'tf_khao_sat_bac_ba_12',
-                'tf_tang_truong_mu_12',
-            ]
+            if grade_num == '10':
+                tf_pool = ['tf_loi_nhuan_12']
+            elif grade_num == '11':
+                tf_pool = ['tf_tang_truong_mu_12', 'tf_loi_nhuan_12']
+            else:
+                tf_pool = [
+                    'tf_loi_nhuan_12',
+                    'tf_khao_sat_bac_ba_12',
+                    'tf_oxyz_uav_12',
+                    'tf_tang_truong_mu_12',
+                    'tf_chuyen_dong_phanh_12',
+                    'tf_bayes_sang_loc_12',
+                ]
+            tf_pool = _filter_pool_by_allowed_topics(
+                tf_pool, target_topic=topic, allowed_topics=allowed_topics
+            )
             tf_arch = _pick_unused_archetype(
                 rng, tf_pool, slot_index=slot_index, used_archetypes=used_archetypes
             )
@@ -1078,7 +1287,7 @@ def build_diverse_vnhsge_backup_question(
                         f'Một tàu điện đô thị đang chạy thẳng với vận tốc {v0} m/s thì phát hiện chướng ngại vật phía trước cách mũi tàu {gap_d} m. '
                         f'Hệ thống hãm tự động giảm tốc đều theo hàm vận tốc v(t) = {v0} - {acc}t (m/s) cho đến khi tàu dừng hẳn.'
                     ),
-                    'stem': 'Xét tính Đúng / Sai của 4 mệnh đề về quá trình hãm phanh của tàu:',
+                    'stem': f'Với vận tốc hãm v(t) = {v0} - {acc}t và vật cản cách {gap_d} m, xét tính Đúng / Sai của 4 mệnh đề:',
                     'statements': [
                         {'key': 'a', 'textVi': f'Gia tốc hãm của tàu có độ lớn bằng {acc} m/s².', 'isTrue': True, 'explanationVi': f'a) Đúng: a(t) = v\'(t) = -{acc} m/s² nên độ lớn gia tốc hãm là {acc} m/s².'},
                         {'key': 'b', 'textVi': f'Thời gian từ lúc bắt đầu phanh đến khi tàu dừng hẳn là {t_stop + 3} giây.', 'isTrue': False, 'explanationVi': f'b) Sai: v(t) = 0 ⇔ t = {v0}/{acc} = {t_stop} giây.'},
@@ -1116,7 +1325,7 @@ def build_diverse_vnhsge_backup_question(
                         f'Trong không gian Oxyz (đơn vị trên mỗi trục là km, mặt phẳng Oxy là mặt đất), một thiết bị bay quan trắc khởi hành tại A({ax}; {ay}; {az}) '
                         f'và bay thẳng đều với vectơ vận tốc mỗi phút là v = ({vx}; {vy}; {vz}).'
                     ),
-                    'stem': 'Xét tính Đúng / Sai của 4 mệnh đề về quỹ đạo bay trong không gian Oxyz:',
+                    'stem': f'Với thiết bị bay khởi hành từ A({ax}; {ay}; {az}) theo vectơ vận tốc v = ({vx}; {vy}; {vz}), xét tính Đúng / Sai của 4 mệnh đề:',
                     'diagramSpec': {
                         'kind': 'space_oxyz',
                         'titleVi': f'Vị trí xuất phát A({ax}; {ay}; {az}) trong Oxyz',
@@ -1166,7 +1375,7 @@ def build_diverse_vnhsge_backup_question(
                         f'Trong một đợt kiểm tra chất lượng hạt giống nông nghiệp, tỷ lệ hạt mang nấm tiềm ẩn là {p_sick}%. '
                         f'Thiết bị quang phổ phát hiện đúng {sens}% số hạt mang nấm, nhưng cũng báo nhầm trên {fp}% số hạt khỏe mạnh.'
                     ),
-                    'stem': 'Chọn ngẫu nhiên 1 hạt giống đưa qua máy quang phổ. Xét tính Đúng / Sai của 4 mệnh đề:',
+                    'stem': f'Chọn ngẫu nhiên 1 hạt giống (tỷ lệ nấm {p_sick}%, độ nhạy {sens}%, báo nhầm {fp}%). Xét tính Đúng / Sai của 4 mệnh đề:',
                     'statements': [
                         {'key': 'a', 'textVi': f'Xác suất chọn phải một hạt giống khỏe mạnh là {p_healthy / 100:.2f}.', 'isTrue': True, 'explanationVi': f'a) Đúng: 1 - {p_sick / 100:.2f} = {p_healthy / 100:.2f}.'},
                         {'key': 'b', 'textVi': f'Với một hạt khỏe mạnh, xác suất máy không báo nhầm là {(100 - fp) / 100:.2f}.', 'isTrue': True, 'explanationVi': f'b) Đúng: 1 - {fp / 100:.2f} = {(100 - fp) / 100:.2f}.'},
@@ -1244,7 +1453,7 @@ def build_diverse_vnhsge_backup_question(
                 'contextPassageVi': (
                     f'Trong ống nuôi cấy vi sinh, số lượng tế bào tại thời điểm t (giờ) tuân theo quy luật N(t) = {n0} · 2^(t/{t_double}).'
                 ),
-                'stem': 'Xét tính Đúng / Sai của 4 mệnh đề về quần thể vi sinh trên:',
+                'stem': f'Với quy luật nuôi cấy N(t) = {n0} · 2^(t/{t_double}), xét tính Đúng / Sai của 4 mệnh đề:',
                 'statements': [
                     {'key': 'a', 'textVi': f'Số lượng tế bào ban đầu tại t = 0 là {n0} tế bào.', 'isTrue': True, 'explanationVi': f'a) Đúng: N(0) = {n0} · 2⁰ = {n0}.'},
                     {'key': 'b', 'textVi': f'Cứ sau mỗi {t_double} giờ thì số lượng tế bào lại tăng gấp đôi.', 'isTrue': True, 'explanationVi': f'b) Đúng: N(t + {t_double}) = 2 · N(t).'},
@@ -1431,16 +1640,24 @@ def build_diverse_vnhsge_backup_question(
                 },
             }
 
-        # Toán SHORT_ANSWER: 7 dạng bài hoàn toàn khác nhau, không bao giờ lặp 2 bài ô tô phanh trong cùng đề!
-        toan_sa_pool = [
-            'sa_quang_duong_phanh_12',
-            'sa_tam_ti_cu_oxyz_12',
-            'sa_the_tich_chop_hcn_12',
-            'sa_cap_so_cong_ghe_12',
-            'sa_van_toc_tuc_thoi_12',
-            'sa_trung_binh_ghep_nhom_12',
-            'sa_chi_phi_toi_uu_12',
-        ]
+        # Toán SHORT_ANSWER: phân loại đúng khối lớp & tiến độ học kì
+        if grade_num == '10':
+            toan_sa_pool = ['sa_chi_phi_toi_uu_12', 'sa_cap_so_cong_ghe_12', 'sa_trung_binh_ghep_nhom_12']
+        elif grade_num == '11':
+            toan_sa_pool = ['sa_cap_so_cong_ghe_12', 'sa_the_tich_chop_hcn_12', 'sa_van_toc_tuc_thoi_12']
+        else:
+            toan_sa_pool = [
+                'sa_tam_ti_cu_oxyz_12',
+                'sa_the_tich_chop_hcn_12',
+                'sa_cap_so_cong_ghe_12',
+                'sa_van_toc_tuc_thoi_12',
+                'sa_trung_binh_ghep_nhom_12',
+                'sa_chi_phi_toi_uu_12',
+                'sa_quang_duong_phanh_12',
+            ]
+        toan_sa_pool = _filter_pool_by_allowed_topics(
+            toan_sa_pool, target_topic=topic, allowed_topics=allowed_topics
+        )
         sa_arch = _pick_unused_archetype(
             rng, toan_sa_pool, slot_index=slot_index, used_archetypes=used_archetypes
         )
@@ -1625,7 +1842,7 @@ def build_diverse_vnhsge_backup_question(
 
         if sa_arch == 'sa_trung_binh_ghep_nhom_12':
             # 4 nhóm: [10;20), [20;30), [30;40), [40;50) đại diện 15, 25, 35, 45 với tổng tần số 20 để số trung bình chẵn hoặc 1 chữ số thập phân!
-            n1, n2, n3 = rng.choice([(4, 6, 6), (2, 8, 6), (4, 8, 4), (6, 4, 6)])
+            n1, n2, n3 = rng.choice([(4, 6, 6), (2, 8, 6), (4, 8, 4), (6, 4, 6), (3, 7, 5), (5, 5, 6), (2, 6, 8)])
             n4 = 20 - (n1 + n2 + n3)
             mean_val = (15 * n1 + 25 * n2 + 35 * n3 + 45 * n4) / 20.0
             ans_s = str(int(mean_val)) if float(mean_val).is_integer() else f'{mean_val:.1f}'.replace('.', ',')
@@ -1641,7 +1858,7 @@ def build_diverse_vnhsge_backup_question(
                     f'Thống kê thời gian tự giải đề của 20 học sinh theo 4 nhóm phút thu được tần số: '
                     f'[10; 20): {n1} học sinh; [20; 30): {n2} học sinh; [30; 40): {n3} học sinh; [40; 50): {n4} học sinh.'
                 ),
-                'stem': 'Tính thời gian trung bình của mẫu số liệu ghép nhóm trên (đơn vị: phút).',
+                'stem': f'Với bảng tần số ({n1}; {n2}; {n3}; {n4}) của 20 học sinh trên, thời gian trung bình bằng bao nhiêu phút?',
                 'diagramSpec': {
                     'kind': 'bar_chart',
                     'titleVi': 'Tần số 4 nhóm thời gian tự giải đề (20 học sinh)',
@@ -2019,7 +2236,7 @@ def build_diverse_vnhsge_backup_question(
                 f'Trong mô hình chuẩn hóa công suất đầu vào {in_power} đơn vị chuẩn, hiệu suất chuyển đổi hữu ích đo được đạt {eff_pct}%, '
                 f'phần hao phí tỏa ra môi trường chiếm {100 - eff_pct}% tổng năng lượng đầu vào.'
             ),
-            'stem': f'[Đầu vào {in_power} · Hiệu suất {eff_pct}%] Dựa trên bảng tư liệu thực nghiệm trên, xét tính Đúng / Sai của 4 mệnh đề:',
+            'stem': 'Dựa trên bảng tư liệu thực nghiệm trên, xét tính Đúng / Sai của 4 mệnh đề:',
             'statements': [
                 {'key': 'a', 'textVi': f'Phần năng lượng hữu ích thu được sau chuyển đổi bằng {out_power} đơn vị chuẩn.', 'isTrue': True, 'explanationVi': f'a) Đúng: {in_power} × {eff_pct}% = {out_power}.'},
                 {'key': 'b', 'textVi': f'Phần hao phí ra môi trường bằng {loss_power + 25} đơn vị chuẩn.', 'isTrue': False, 'explanationVi': f'b) Sai: Hao phí thực tế = {in_power} - {out_power} = {loss_power} đơn vị!'},
@@ -2067,7 +2284,7 @@ def build_diverse_vnhsge_backup_question(
             f'TƯ LIỆU PHÂN TÍCH {exam_year} ({bp["topicTitleVi"]}): Chỉ số cơ sở ban đầu đạt {p0} đơn vị chuẩn, '
             f'tốc độ biến đổi gộp đạt +{r_pct}% sau mỗi chu kỳ.'
         ),
-        'stem': f'[{bp["topicTitleVi"]}] Với chỉ số ban đầu {p0} đơn vị chuẩn và tốc độ tăng gộp +{r_pct}%/chu kỳ, sau đúng {cyc} chu kỳ liên tiếp giá trị đạt mức nào sau đây?',
+        'stem': f'Với chỉ số ban đầu {p0} đơn vị chuẩn và tốc độ tăng gộp +{r_pct}%/chu kỳ, sau đúng {cyc} chu kỳ liên tiếp giá trị đạt mức nào sau đây?',
         'options': opts,
         'correctIndex': c_i,
         'optionDiagnosticsVi': diags,

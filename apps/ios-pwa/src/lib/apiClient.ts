@@ -1001,18 +1001,24 @@ export const iosApi = {
     topicId?: string;
     questionCount?: number;
     timedExam?: boolean;
+    pacingScope?: 'auto' | 'hk1' | 'hk2' | 'full_year';
     weakTopics?: string[];
   }): Promise<{ questions: GeneratedExamQuestion[] }> {
     const formatStepExplanation = (rawVal: unknown): string => {
-      if (Array.isArray(rawVal)) {
-        return rawVal
-          .map((x) => String(x || '').trim())
-          .filter(Boolean)
-          .join('\n');
+      const source = Array.isArray(rawVal) ? rawVal : [rawVal];
+      const out: string[] = [];
+      for (const entry of source) {
+        const s = String(entry || '')
+          .trim()
+          .replace(/([.!?;])\s*,?\s*(?=Bước\s*\d+\s*[:.)])/gi, '$1\n')
+          .replace(/\s+\|\s+(?=(?:Mệnh\s*đề\s*)?[a-d]\)|Bước\s*\d+)/gi, '\n')
+          .replace(/([.!?])\s+(?=[a-d]\)\s*(?:Đúng|Sai|\[))/gi, '$1\n');
+        for (const ln of s.split(/\r?\n/)) {
+          const c = ln.trim().replace(/^,\s*/, '');
+          if (c) out.push(c);
+        }
       }
-      const txt = String(rawVal || '').trim();
-      if (!txt) return '';
-      return txt.replace(/([.!?;])\s*,\s*(?=Bước\s*\d+\s*[:.)])/gi, '$1\n');
+      return out.join('\n');
     };
 
     const normalizeExamQuestions = (
@@ -1078,6 +1084,7 @@ export const iosApi = {
       weakTopics: params.weakTopics || [],
       preferLiveGemini: true,
       adaptiveMode: 'transition',
+      pacingScope: params.pacingScope || 'auto',
       timedExam: Boolean(params.timedExam),
       includeSolutionForPractice: !params.timedExam,
     };
@@ -1161,27 +1168,48 @@ export const iosApi = {
           }
         : undefined,
       reviews: rawReviews.map((r, i) => {
-        const rawSteps = r.explanationVi || r.stepByStepSolutionVi || '';
-        const formattedExplanation = Array.isArray(rawSteps)
-          ? rawSteps
-              .map((x) => String(x || '').trim())
-              .filter(Boolean)
-              .join('\n')
-          : String(rawSteps || '')
-              .trim()
-              .replace(/([.!?;])\s*,\s*(?=Bước\s*\d+\s*[:.)])/gi, '$1\n');
+        const rawStepsSource =
+          Array.isArray(r.stepByStepSolutionVi) && r.stepByStepSolutionVi.length > 0
+            ? r.stepByStepSolutionVi
+            : r.explanationVi || r.stepByStepSolutionVi || '';
+        const stepLines: string[] = [];
+        for (const item of Array.isArray(rawStepsSource) ? rawStepsSource : [rawStepsSource]) {
+          const s = String(item || '')
+            .trim()
+            .replace(/([.!?;])\s*,?\s*(?=Bước\s*\d+\s*[:.)])/gi, '$1\n')
+            .replace(/\s+\|\s+(?=(?:Mệnh\s*đề\s*)?[a-d]\)|Bước\s*\d+)/gi, '\n')
+            .replace(/([.!?])\s+(?=[a-d]\)\s*(?:Đúng|Sai|\[))/gi, '$1\n');
+          for (const ln of s.split(/\r?\n/)) {
+            const c = ln.trim().replace(/^,\s*/, '');
+            if (c) stepLines.push(c);
+          }
+        }
+        const stmtRevs = Array.isArray(r.statementReviews)
+          ? (r.statementReviews as Array<Record<string, unknown>>).map((sr, sIdx) => ({
+              key: String(sr.key || ['a', 'b', 'c', 'd'][sIdx] || 'a'),
+              textVi: String(sr.textVi || ''),
+              studentChoice: typeof sr.studentChoice === 'boolean' ? sr.studentChoice : null,
+              correctChoice: Boolean(sr.correctChoice),
+              isCorrect: Boolean(sr.isCorrect),
+              explanationVi: String(sr.explanationVi || ''),
+            }))
+          : undefined;
         return {
           questionId: String(r.questionId || params.submissions[i]?.questionId || ''),
           isCorrect: Boolean(r.isCorrect),
-          earnedPoints: Number(r.earnedPoints ?? (r.isCorrect ? 1 : 0)),
-          maxPoints: Number(r.maxPoints ?? 1),
+          earnedPoints: Number(r.earnedPoints ?? (r.isCorrect ? 0.25 : 0)),
+          maxPoints: Number(r.maxPoints ?? 0.25),
           studentAnswerDisplayVi: r.studentAnswerVi ? String(r.studentAnswerVi) : undefined,
           correctAnswerDisplayVi: String(
             r.correctAnswerDisplayVi || r.correctAnswerVi || ''
           ),
-          explanationVi: formattedExplanation,
+          explanationVi: stepLines.join('\n'),
+          stepLines,
+          statementReviews: stmtRevs,
           keyFormulaVi: r.keyFormulaVi ? String(r.keyFormulaVi) : undefined,
-          whereWentWrongVi: r.whereWentWrongVi ? String(r.whereWentWrongVi) : undefined,
+          whereWentWrongVi: r.whereWentWrongVi
+            ? String(r.whereWentWrongVi).replace(/\s+\|\s+/g, '\n')
+            : undefined,
           howToFixVi: r.howToFixVi
             ? String(r.howToFixVi)
             : r.howToFixApproachVi

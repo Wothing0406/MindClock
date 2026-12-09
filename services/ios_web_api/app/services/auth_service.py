@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 import json
+import logging
 import secrets
 import smtplib
 from typing import Any
@@ -41,6 +42,9 @@ from app.security import (
     validate_real_email_vi,
     verify_password,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 class AuthService:
@@ -179,7 +183,8 @@ class AuthService:
         aud = str(info.get('aud') or '').strip()
         sub = str(info.get('sub') or '').strip()
         email = normalize_email(str(info.get('email') or ''))
-        if aud not in allowed_clients or not sub or not email:
+        google_email_verified = str(info.get('email_verified', 'true')).strip().lower() in {'true', '1'}
+        if aud not in allowed_clients or not sub or not email or not google_email_verified:
             raise AppError(401, 'GOOGLE_TOKEN_INVALID', 'Tài khoản Google không thuộc ứng dụng này.')
 
         uid = f'goog_{sub[:20]}' if len(sub) >= 8 else f'goog_{uuid.uuid4().hex[:20]}'
@@ -198,22 +203,11 @@ class AuthService:
         if acc is not None and acc.email_verified_at is None:
             acc.email_verified_at = datetime.now(timezone.utc)
         self.db.commit()
-        auto_otp: dict[str, Any] = {}
-        try:
-            auto_otp = self._issue_and_send_otp(
-                email=email, purpose='verify_email', allow_instant_code=True
-            )
-        except AppError:
-            auto_otp = {'sent': False}
 
         access, refresh = issue_tokens(uid=user.auth_subject, email=email, cfg=self.cfg)
         sess = self._session_payload(user=user, email=email, access=access, refresh=refresh)
-        sess['verificationSent'] = bool(auto_otp.get('sent'))
-        sess['emailVerificationSent'] = bool(auto_otp.get('sent'))
-        if auto_otp.get('instantVerifyCode'):
-            sess['instantVerifyCode'] = auto_otp['instantVerifyCode']
-        if auto_otp.get('devPreviewCode'):
-            sess['devPreviewCode'] = auto_otp['devPreviewCode']
+        sess['verificationSent'] = False
+        sess['emailVerificationSent'] = False
         return sess
 
     def _deliver_otp_email(self, *, recipient_email: str, code: str, purpose: str) -> bool:
@@ -243,10 +237,11 @@ class AuthService:
         )
 
         resend_key = self.cfg.resend_api_key.get_secret_value().strip()
+        smtp_user = self.cfg.smtp_user.strip()
+        explicit_from = self.cfg.resend_from_email.strip() or self.cfg.smtp_from_email.strip()
         from_addr = (
-            self.cfg.resend_from_email.strip()
-            or self.cfg.smtp_from_email.strip()
-            or self.cfg.smtp_user.strip()
+            explicit_from
+            or (smtp_user if '<' in smtp_user else (f'MindClock <{smtp_user}>' if smtp_user else ''))
             or 'MindClock <noreply@mindclock.online>'
         )
         if resend_key:
@@ -273,15 +268,20 @@ class AuthService:
                     if 200 <= resp.status < 300:
                         return True
             except urllib.error.URLError as exc:
+                logger.warning('OTP email delivery via Resend failed: %s', type(exc).__name__)
                 raise AppError(
                     502,
                     'EMAIL_SEND_FAILED',
                     'Chưa gửi được mã về hộp thư lúc này. Bạn hãy thử lại sau ít giây nhé.',
                 ) from exc
 
-        smtp_user = self.cfg.smtp_user.strip()
         smtp_pw = self.cfg.smtp_password.get_secret_value().strip()
         if smtp_user and smtp_pw:
+            smtp_host = self.cfg.smtp_host.strip() or 'smtp.gmail.com'
+            smtp_port = int(self.cfg.smtp_port or 587)
+            compact_pw = smtp_pw.replace(' ', '')
+            if 'gmail.com' in smtp_host.lower() or (' ' in smtp_pw and len(compact_pw) == 16):
+                smtp_pw = compact_pw
             msg = EmailMessage()
             msg['Subject'] = subject
             msg['From'] = from_addr
@@ -289,14 +289,26 @@ class AuthService:
             msg.set_content(text_body)
             msg.add_alternative(html_body, subtype='html')
             try:
-                with smtplib.SMTP(self.cfg.smtp_host.strip(), self.cfg.smtp_port, timeout=10) as client:
-                    client.ehlo()
-                    client.starttls()
-                    client.ehlo()
-                    client.login(smtp_user, smtp_pw)
-                    client.send_message(msg)
+                if smtp_port == 465:
+                    with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=12) as client:
+                        client.ehlo()
+                        client.login(smtp_user, smtp_pw)
+                        client.send_message(msg)
+                else:
+                    with smtplib.SMTP(smtp_host, smtp_port, timeout=12) as client:
+                        client.ehlo()
+                        client.starttls()
+                        client.ehlo()
+                        client.login(smtp_user, smtp_pw)
+                        client.send_message(msg)
                 return True
             except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    'OTP email delivery via SMTP %s:%s failed: %s',
+                    smtp_host,
+                    smtp_port,
+                    type(exc).__name__,
+                )
                 raise AppError(
                     502,
                     'EMAIL_SEND_FAILED',
@@ -554,13 +566,15 @@ class AuthService:
             )
         self.db.commit()
         email = self.repo.get_email_for_user(user.id)
+        acc = self.repo.get_account_for_user(user.id)
         auto_otp: dict[str, Any] = {}
-        try:
-            auto_otp = self._issue_and_send_otp(
-                email=email, purpose='verify_email', allow_instant_code=True
-            )
-        except AppError:
-            auto_otp = {'sent': False}
+        if acc is None or acc.email_verified_at is None:
+            try:
+                auto_otp = self._issue_and_send_otp(
+                    email=email, purpose='verify_email', allow_instant_code=True
+                )
+            except AppError:
+                auto_otp = {'sent': False}
 
         access, refresh = issue_tokens(uid=user.auth_subject, email=email, cfg=self.cfg)
         sess = self._session_payload(user=user, email=email, access=access, refresh=refresh)

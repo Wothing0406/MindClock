@@ -4373,6 +4373,8 @@ def create_v1_router(
             mcq_only=payload.mcq_only,
             adaptive_mode=payload.adaptive_mode,
             timed_exam=payload.timed_exam,
+            pacing_scope=payload.pacing_scope,
+            school_week_override=payload.school_week,
             db=db,
             settings=settings,
         )
@@ -4436,6 +4438,8 @@ def create_v1_router(
             mcq_only=payload.mcq_only,
             adaptive_mode=payload.adaptive_mode,
             timed_exam=payload.timed_exam,
+            pacing_scope=payload.pacing_scope,
+            school_week_override=payload.school_week,
             db=db,
             settings=settings,
         )

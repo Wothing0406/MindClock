@@ -2,16 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { iosApi } from '../lib/apiClient';
 import { ALL_THPT_SUBJECTS, GRADE_LEVELS_VI } from '../lib/catalog';
+import { splitExplanationSteps } from '../lib/mathChemFormatter';
 import { soundEngine } from '../lib/soundEngine';
 import {
   CafeNpcPublicItem,
   ChallengeQuestion,
   ExamReviewItem,
+  ExamStatementReviewItem,
   GeneratedExamQuestion,
+  PacingScope,
   StudentUser,
 } from '../types';
 import { MathInputKeypad } from './MathInputKeypad';
-import { MathText } from './MathText';
+import { MathText, StepExplanationList } from './MathText';
 import { QuestionDiagramCard } from './QuestionDiagramCard';
 
 export interface StoredMistakeItem {
@@ -35,6 +38,17 @@ interface AiPracticeAndTutorScreenProps {
   onRefreshHub: () => Promise<void>;
 }
 
+interface SingleQuestionCheckResult {
+  isCorrect: boolean;
+  earnedPoints: number;
+  maxPoints: number;
+  answerVi: string;
+  whereWentWrongVi?: string;
+  stepLines: string[];
+  formulaVi?: string;
+  statementReviews?: ExamStatementReviewItem[];
+}
+
 const MISTAKE_BOOK_KEY = 'mc_mistake_notebook_v1';
 
 const SUBJECT_LIST: Array<{ code: string; label: string }> = [
@@ -48,6 +62,29 @@ const SUBJECT_LIST: Array<{ code: string; label: string }> = [
   { code: 'DIA_LY', label: 'Địa lí' },
   { code: 'TIN_HOC', label: 'Tin học' },
   { code: 'GDKT_PL', label: 'Kinh tế & Pháp luật' },
+];
+
+const PACING_SCOPE_OPTIONS: Array<{ value: PacingScope; label: string; hintVi: string }> = [
+  {
+    value: 'auto',
+    label: 'Theo tuần học',
+    hintVi: 'Tự khớp tiến độ tuần học hiện tại trên lớp, không ra trước bài chưa học.',
+  },
+  {
+    value: 'hk1',
+    label: 'Học kì 1',
+    hintVi: 'Chỉ ra các chương Học kì 1 để ôn kiểm tra giữa kì & cuối kì 1.',
+  },
+  {
+    value: 'hk2',
+    label: 'Học kì 2',
+    hintVi: 'Tập trung trọng tâm Học kì 2 kết hợp nền tảng cốt lõi.',
+  },
+  {
+    value: 'full_year',
+    label: 'Tổng ôn năm',
+    hintVi: 'Bao quát toàn bộ chương trình cả năm để luyện đề tổng hợp.',
+  },
 ];
 
 const FALLBACK_NPCS: CafeNpcPublicItem[] = [
@@ -147,13 +184,15 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     initialSubjectCode || user.selectedSubjects?.[0] || 'TOAN'
   );
   const [gradeLevel, setGradeLevel] = useState<string>(user.gradeBand || 'Lớp 12');
+  const [pacingScope, setPacingScope] = useState<PacingScope>('auto');
   const [topicId, setTopicId] = useState<string>('');
   const [questionCount, setQuestionCount] = useState<number>(initialQuestionCount || 12);
   const [timedExam, setTimedExam] = useState<boolean>(Boolean(initialTimedExam));
   const [showSetupPopup, setShowSetupPopup] = useState<boolean>(false);
-  const [instantChecked, setInstantChecked] = useState<
-    Record<string, { isCorrect: boolean; answerVi: string; explanationVi: string; formulaVi?: string }>
-  >({});
+  const [instantChecked, setInstantChecked] = useState<Record<string, SingleQuestionCheckResult>>({});
+  const [checkingSingleId, setCheckingSingleId] = useState<string | null>(null);
+  const [expandedCorrectIds, setExpandedCorrectIds] = useState<Record<string, boolean>>({});
+  const [confirmSubmitIncomplete, setConfirmSubmitIncomplete] = useState<boolean>(false);
   const [showKeypad, setShowKeypad] = useState<boolean>(false);
   const [readingLockSec, setReadingLockSec] = useState<number>(0);
   const [totalExamSec, setTotalExamSec] = useState<number>(0);
@@ -170,7 +209,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     after: number;
   } | null>(null);
 
-  // Luyện đề 3 phần + Đếm giờ đốt giờ thật
   const [questions, setQuestions] = useState<GeneratedExamQuestion[]>([]);
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [drafts, setDrafts] = useState<Record<string, ExamDraftAnswer>>({});
@@ -190,7 +228,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   const [mistakes, setMistakes] = useState<StoredMistakeItem[]>(() => loadMistakes());
   const questionEnterEpochRef = useRef<number>(Date.now());
 
-  // Trợ giảng từng bước + Giọng đọc auto-ducking
+  // Trợ giảng từng bước + Giọng đọc
   const [tutorInput, setTutorInput] = useState<string>('');
   const [tutorTurns, setTutorTurns] = useState<
     Array<{ role: 'student' | 'assistant'; text: string; followUp?: string }>
@@ -223,7 +261,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       .catch(() => undefined);
   }, []);
 
-  // Đồng hồ Đốt Giờ Học Thật + Áp lực Phòng thi (theo dõi nhịp từng câu, tạm dừng đốt giờ nếu ngưng thao tác > 45s)
   useEffect(() => {
     if (subTab !== 'exam' || questions.length === 0 || gradeSummary !== null) {
       return;
@@ -276,9 +313,9 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     };
   }, [subTab, questions.length, gradeSummary, timedExam]);
 
-  // Đặt lại đồng hồ nhịp câu & khóa đọc đề 2 giây đầu mỗi câu mới chưa làm trong Phòng thi bấm giờ
   useEffect(() => {
     setCurrentQuestionSec(0);
+    setConfirmSubmitIncomplete(false);
     lastInteractionEpochRef.current = Date.now();
     if (!timedExam || subTab !== 'exam' || questions.length === 0 || gradeSummary !== null) {
       setReadingLockSec(0);
@@ -290,7 +327,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     setReadingLockSec(alreadyAnswered ? 0 : 2);
   }, [currentIdx, timedExam, subTab, questions.length, gradeSummary]);
 
-  // Tự động nộp bài khi đồng hồ Phòng thi đếm ngược chạm 00:00
   useEffect(() => {
     if (
       timedExam &&
@@ -301,7 +337,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       burnSeconds >= 3 &&
       !gradingExam
     ) {
-      void handleSubmitExam();
+      void handleSubmitExam(true);
     }
   }, [timedExam, subTab, questions.length, gradeSummary, remainingExamSec, burnSeconds, gradingExam]);
 
@@ -319,6 +355,8 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     setExamErrorVi(null);
     setGradeSummary(null);
     setInstantChecked({});
+    setExpandedCorrectIds({});
+    setConfirmSubmitIncomplete(false);
     try {
       const weakFromBook = mistakes
         .filter((m) => m.subjectCode === subjectCode)
@@ -333,6 +371,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         topicId: topicId || undefined,
         questionCount,
         timedExam,
+        pacingScope,
         weakTopics: repairMistakesMode || weakFromBook.length > 0 ? weakFromBook : undefined,
       });
       if (beforeProf) {
@@ -431,14 +470,194 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     reader.readAsDataURL(file);
   };
 
-  const handleSubmitExam = async () => {
+  const evaluateQuestionLocallyFallback = (
+    q: GeneratedExamQuestion,
+    d: ExamDraftAnswer
+  ): SingleQuestionCheckResult => {
+    const fmt = normalizeFormat(q.questionFormat);
+    let isCorrect = false;
+    let earnedPoints = 0;
+    let maxPoints = fmt === 'true_false' ? 1.0 : q.subject === 'TOAN' && fmt === 'short_answer' ? 0.5 : 0.25;
+    let answerVi = q.solution?.correctAnswerVi || '';
+    let whereWentWrongVi: string | undefined;
+    let statementReviews: ExamStatementReviewItem[] | undefined;
+
+    if (fmt === 'multiple_choice') {
+      const cIdx = typeof q.correctIndex === 'number' ? q.correctIndex : 0;
+      isCorrect = d.chosenOptionIndex === cIdx;
+      earnedPoints = isCorrect ? 0.25 : 0;
+      const opts = q.options || [];
+      if (!answerVi) {
+        const letter = ['A', 'B', 'C', 'D'][cIdx] || 'A';
+        answerVi = opts[cIdx] ? `${letter}. ${opts[cIdx].replace(/^[A-D][.:)]\s*/i, '')}` : letter;
+      }
+    } else if (fmt === 'true_false') {
+      const stmts = (q.statements || []).slice(0, 4);
+      let matched = 0;
+      const wrongLines: string[] = [];
+      statementReviews = stmts.map((s, idx) => {
+        const key = s.key || s.label || ['a', 'b', 'c', 'd'][idx];
+        const truth = Boolean(s.isTrue);
+        const picked = d.trueFalseChoices[idx] ?? null;
+        const ok = picked !== null && picked === truth;
+        if (ok) matched += 1;
+        else if (s.explanationVi) wrongLines.push(s.explanationVi);
+        return {
+          key,
+          textVi: s.textVi || s.text || '',
+          studentChoice: picked,
+          correctChoice: truth,
+          isCorrect: ok,
+          explanationVi: s.explanationVi || '',
+        };
+      });
+      const ptTable: Record<number, number> = { 4: 1.0, 3: 0.5, 2: 0.25, 1: 0.1, 0: 0 };
+      earnedPoints = ptTable[matched] ?? 0;
+      isCorrect = stmts.length === 4 && matched === 4;
+      if (!answerVi) {
+        answerVi = stmts
+          .map((s, idx) => `${s.key || ['a', 'b', 'c', 'd'][idx]}) ${s.isTrue ? 'Đúng' : 'Sai'}`)
+          .join(' · ');
+      }
+      if (!isCorrect && wrongLines.length > 0) {
+        whereWentWrongVi = `Đúng ${matched}/4 ý (${earnedPoints.toFixed(2)}đ):\n${wrongLines.join('\n')}`;
+      }
+    } else {
+      const stripUnit = (v: string) =>
+        v
+          .trim()
+          .toLowerCase()
+          .replace(/\s*(?:m|cm|mm|km|km\/h|m\/s|s|v|a|gam|g|kg|phút|giờ|m²|m³|atm)$/i, '')
+          .replace(/\s+/g, '')
+          .replace(',', '.');
+      const cleanIn = stripUnit(d.shortAnswerText);
+      const numIn = Number(cleanIn);
+      const acc = [q.shortAnswer?.canonical || '', ...(q.shortAnswer?.acceptedAnswers || [])]
+        .map(stripUnit)
+        .filter(Boolean);
+      const numericMatch =
+        cleanIn.length > 0 &&
+        Number.isFinite(numIn) &&
+        acc.some((target) => {
+          const tNum = Number(target);
+          return Number.isFinite(tNum) && Math.abs(tNum - numIn) <= 1e-6;
+        });
+      isCorrect = cleanIn.length > 0 && (acc.includes(cleanIn) || numericMatch);
+      earnedPoints = isCorrect ? maxPoints : 0;
+      if (!answerVi) {
+        answerVi = q.shortAnswer?.canonical || 'Xem lời giải bên dưới';
+      }
+    }
+
+    const rawSol = q.solution?.stepByStepSolutionVi || q.explanationVi || '';
+    const stepLines = splitExplanationSteps(rawSol);
+    return {
+      isCorrect,
+      earnedPoints,
+      maxPoints,
+      answerVi,
+      whereWentWrongVi,
+      stepLines:
+        stepLines.length > 0
+          ? stepLines
+          : ['Đối chiếu lại giả thiết đề bài và công thức cốt lõi của chương này.'],
+      formulaVi: q.solution?.keyFormulaVi || undefined,
+      statementReviews,
+    };
+  };
+
+  const handleGradeSingleQuestion = async () => {
+    if (!curQuestion || !curDraft || timedExam || checkingSingleId) return;
+    if (!isQuestionAnswered(curQuestion, curDraft)) return;
+    updateCurrentElapsed();
+    soundEngine.playUiTap();
+    setCheckingSingleId(curQuestion.id);
+
+    const fmt = normalizeFormat(curQuestion.questionFormat);
+    let checkRes: SingleQuestionCheckResult | null = null;
+    try {
+      const serverGrade = await iosApi.gradeAiPracticeExam({
+        submissions: [
+          {
+            questionId: curQuestion.id,
+            chosenOptionIndex: fmt === 'multiple_choice' ? curDraft.chosenOptionIndex : undefined,
+            trueFalseChoices: fmt === 'true_false' ? curDraft.trueFalseChoices.slice(0, 4) : undefined,
+            shortAnswerText: fmt === 'short_answer' ? curDraft.shortAnswerText.trim() : undefined,
+            handwrittenImageBase64: curDraft.handwrittenImageBase64,
+            handwrittenMimeType: curDraft.handwrittenMimeType,
+            elapsedMs: Math.max(2500, curDraft.elapsedMs || currentQuestionSec * 1000),
+          },
+        ],
+        blurCount,
+        totalElapsedMs: Math.max(2500, burnSeconds * 1000),
+      });
+      const rev = serverGrade.reviews[0];
+      if (rev) {
+        const lines =
+          rev.stepLines && rev.stepLines.length > 0
+            ? rev.stepLines
+            : splitExplanationSteps(rev.explanationVi);
+        checkRes = {
+          isCorrect: rev.isCorrect,
+          earnedPoints: rev.earnedPoints,
+          maxPoints: rev.maxPoints,
+          answerVi: rev.correctAnswerDisplayVi,
+          whereWentWrongVi: rev.whereWentWrongVi,
+          stepLines:
+            lines.length > 0
+              ? lines
+              : ['Đối chiếu các bước tính với đáp án chuẩn bên trên.'],
+          formulaVi: rev.keyFormulaVi,
+          statementReviews: rev.statementReviews,
+        };
+      }
+    } catch {
+      checkRes = null;
+    }
+
+    if (!checkRes) {
+      checkRes = evaluateQuestionLocallyFallback(curQuestion, curDraft);
+    }
+
+    if (checkRes.isCorrect) {
+      soundEngine.playRewardChime('correct');
+    }
+    setInstantChecked((prev) => ({
+      ...prev,
+      [curQuestion.id]: checkRes!,
+    }));
+
+    // Ghi nhận tiến độ học câu này ngay lập tức để học sinh rời phòng giữa chừng vẫn không mất kết quả
+    void iosApi
+      .recordLearningAttempt({
+        questionId: curQuestion.id,
+        subjectCode,
+        gradeBand: gradeLevel,
+        topicId: curQuestion.topic || 'tong_hop',
+        topicTitleVi: curQuestion.topicTitleVi || 'Ôn tập',
+        isCorrect: checkRes.isCorrect,
+        focusMinutesDelta: 0,
+      })
+      .catch(() => undefined);
+
+    setCheckingSingleId(null);
+  };
+
+  const handleSubmitExam = async (forceSubmit = false) => {
     if (gradingExam || !questions.length) return;
+    const answeredCount = questions.filter((q) => isQuestionAnswered(q, drafts[q.id])).length;
+    const unansweredCount = questions.length - answeredCount;
+    if (!forceSubmit && unansweredCount > 0 && remainingExamSec > 0 && !confirmSubmitIncomplete) {
+      soundEngine.playUiTap();
+      setConfirmSubmitIncomplete(true);
+      return;
+    }
+    setConfirmSubmitIncomplete(false);
     updateCurrentElapsed();
     soundEngine.playUiTap();
     setGradingExam(true);
     setExamErrorVi(null);
     try {
-      const answeredCount = questions.filter((q) => isQuestionAnswered(q, drafts[q.id])).length;
       const submissions = questions.map((q) => {
         const d = drafts[q.id] || {
           trueFalseChoices: [null, null, null, null],
@@ -449,10 +668,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         return {
           questionId: q.id,
           chosenOptionIndex: fmt === 'multiple_choice' ? d.chosenOptionIndex : undefined,
-          trueFalseChoices:
-            fmt === 'true_false'
-              ? d.trueFalseChoices.slice(0, 4)
-              : undefined,
+          trueFalseChoices: fmt === 'true_false' ? d.trueFalseChoices.slice(0, 4) : undefined,
           shortAnswerText: fmt === 'short_answer' ? d.shortAnswerText.trim() : undefined,
           handwrittenImageBase64: d.handwrittenImageBase64,
           handwrittenMimeType: d.handwrittenMimeType,
@@ -469,21 +685,23 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       const burnedMinutes = answeredCount > 0 ? Math.max(1, Math.round(burnSeconds / 60)) : 0;
       let earnedCoins = 0;
 
-      // Ghi nhận từng câu làm vào sổ tiến độ học tập trên máy chủ
+      // Chỉ ghi bổ sung những câu chưa được ghi lúc bấm "Chấm câu này" + cộng số phút đốt giờ thật
       await Promise.all(
-        res.reviews.map((rev, idx) =>
-          iosApi
+        res.reviews.map((rev, idx) => {
+          const alreadyRecordedSingle = Boolean(instantChecked[rev.questionId]);
+          if (alreadyRecordedSingle && idx !== 0) return Promise.resolve();
+          return iosApi
             .recordLearningAttempt({
               questionId: rev.questionId,
               subjectCode,
-              gradeBand: user.gradeBand || 'Lớp 12',
+              gradeBand: gradeLevel,
               topicId: questions[idx]?.topic || 'tong_hop',
               topicTitleVi: rev.topicTitleVi || questions[idx]?.topicTitleVi || 'Ôn tập',
               isCorrect: rev.isCorrect,
               focusMinutesDelta: idx === 0 ? burnedMinutes : 0,
             })
-            .catch(() => undefined)
-        )
+            .catch(() => undefined);
+        })
       );
 
       if (res.correctCount > 0 && burnedMinutes >= 1) {
@@ -515,7 +733,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         }));
       }
 
-      // Lưu các câu làm sai vào Sổ tay lỗi sai
       const nextMistakes = [...mistakes];
       for (const rev of res.reviews) {
         if (!rev.isCorrect) {
@@ -526,7 +743,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
             topicTitleVi: rev.topicTitleVi || 'Chuyên đề cần củng cố',
             stem: rev.stem || '',
             whereWentWrongVi: rev.whereWentWrongVi || 'Nhầm bước biến đổi hoặc điều kiện xác định.',
-            howToFixVi: rev.howToFixVi || rev.explanationVi || 'Đọc kỹ lời giải từng bước bên dưới.',
+            howToFixVi: rev.howToFixVi || rev.explanationVi || 'Xem lại các bước giải ngắn gọn.',
             savedAtIso: new Date().toISOString(),
           };
           if (existsIdx >= 0) {
@@ -535,7 +752,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
             nextMistakes.unshift(entry);
           }
         } else {
-          // Làm đúng lại câu từng sai -> xóa khỏi sổ lỗi
           const solvedIdx = nextMistakes.findIndex((m) => m.questionId === rev.questionId);
           if (solvedIdx >= 0) {
             nextMistakes.splice(solvedIdx, 1);
@@ -672,81 +888,15 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     }
   };
 
-  const handleInstantCheckCurrent = () => {
-    if (!curQuestion || !curDraft || timedExam) return;
-    soundEngine.playUiTap();
-    const fmt = normalizeFormat(curQuestion.questionFormat);
-    let isCorrect = false;
-    let answerVi = curQuestion.solution?.correctAnswerVi || '';
-
-    if (fmt === 'multiple_choice') {
-      const cIdx = typeof curQuestion.correctIndex === 'number' ? curQuestion.correctIndex : 0;
-      isCorrect = curDraft.chosenOptionIndex === cIdx;
-      if (!answerVi) {
-        answerVi = ['A', 'B', 'C', 'D'][cIdx] || 'A';
-      }
-    } else if (fmt === 'true_false') {
-      const stmts = (curQuestion.statements || []).slice(0, 4);
-      isCorrect =
-        stmts.length > 0 &&
-        stmts.every((s, idx) =>
-          typeof s.isTrue === 'boolean' && curDraft.trueFalseChoices[idx] !== null
-            ? curDraft.trueFalseChoices[idx] === s.isTrue
-            : false
-        );
-      if (!answerVi) {
-        answerVi = stmts
-          .map((s, idx) => `${s.key || ['a', 'b', 'c', 'd'][idx]}: ${s.isTrue ? 'Đúng' : 'Sai'}`)
-          .join(' · ');
-      }
-    } else {
-      const stripUnit = (v: string) =>
-        v
-          .trim()
-          .toLowerCase()
-          .replace(/\s*(?:m|cm|mm|km|km\/h|m\/s|s|v|a|gam|g|kg|phút|giờ|m²|m³|atm)$/i, '')
-          .replace(/\s+/g, '')
-          .replace(',', '.');
-      const cleanIn = stripUnit(curDraft.shortAnswerText);
-      const numIn = Number(cleanIn);
-      const acc = [
-        curQuestion.shortAnswer?.canonical || '',
-        ...(curQuestion.shortAnswer?.acceptedAnswers || []),
-      ]
-        .map(stripUnit)
-        .filter(Boolean);
-      const numericMatch =
-        Number.isFinite(numIn) &&
-        acc.some((target) => {
-          const tNum = Number(target);
-          return Number.isFinite(tNum) && Math.abs(tNum - numIn) <= 1e-6;
-        });
-      isCorrect = cleanIn.length > 0 && (acc.includes(cleanIn) || numericMatch);
-      if (!answerVi) {
-        answerVi = curQuestion.shortAnswer?.canonical || 'Xem lời giải bên dưới';
-      }
-    }
-
-    if (isCorrect) {
-      soundEngine.playRewardChime('correct');
-    }
-    setInstantChecked((prev) => ({
-      ...prev,
-      [curQuestion.id]: {
-        isCorrect,
-        answerVi,
-        explanationVi:
-          curQuestion.solution?.stepByStepSolutionVi ||
-          curQuestion.explanationVi ||
-          'Kiểm tra lại điều kiện đề bài và công thức trọng tâm của chuyên đề.',
-        formulaVi: curQuestion.solution?.keyFormulaVi || undefined,
-      },
-    }));
-  };
-
   const curQuestion = questions[currentIdx];
   const curDraft = curQuestion ? drafts[curQuestion.id] : undefined;
   const curFormat = curQuestion ? normalizeFormat(curQuestion.questionFormat) : 'multiple_choice';
+  const curChecked = curQuestion ? instantChecked[curQuestion.id] : undefined;
+  const curAnswered = curQuestion ? isQuestionAnswered(curQuestion, curDraft) : false;
+  const tfPickedCount = curDraft
+    ? curDraft.trueFalseChoices.filter((v) => v !== null).length
+    : 0;
+
   const burnMm = String(Math.floor(burnSeconds / 60)).padStart(2, '0');
   const burnSs = String(burnSeconds % 60).padStart(2, '0');
   const remMm = String(Math.floor(remainingExamSec / 60)).padStart(2, '0');
@@ -761,8 +911,11 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   const burnCycleSec = burnSeconds % 300;
   const burnMilestonePct = Math.min(100, Math.round((burnCycleSec / 300) * 100));
   const answeredTotalCount = questions.filter((q) => isQuestionAnswered(q, drafts[q.id])).length;
+  const unansweredTotalCount = Math.max(0, questions.length - answeredTotalCount);
   const currentSubjectLabel =
     SUBJECT_LIST.find((s) => s.code === subjectCode)?.label || 'Toán';
+  const currentPacingOption =
+    PACING_SCOPE_OPTIONS.find((p) => p.value === pacingScope) || PACING_SCOPE_OPTIONS[0];
 
   const handleRequestExitArena = () => {
     soundEngine.playUiTap();
@@ -771,6 +924,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       return;
     }
     setConfirmExitArena(false);
+    setConfirmSubmitIncomplete(false);
     setShowPaletteDrawer(false);
     setInExamRoom(false);
     setLoadingExam(false);
@@ -787,7 +941,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     return <>{node}</>;
   };
 
-  // Ngay khi bấm Tạo đề: mở thẳng vào Không gian Phòng làm đề độc lập gắn lên document.body (thoát hoàn toàn mọi modal/card setup bên ngoài)
   if (subTab === 'exam' && inExamRoom) {
     if (loadingExam) {
       return renderPortalRoom(
@@ -800,7 +953,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           <header className="exam-arena-hud">
             <div className="exam-arena-hud-inner row-between">
               <strong>
-                {currentSubjectLabel} · Đang chuẩn bị phòng đề ({questionCount} câu)
+                {currentSubjectLabel} · Đang vào phòng đề ({questionCount} câu · {currentPacingOption.label})
               </strong>
               <button
                 type="button"
@@ -815,10 +968,10 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           <div className="exam-arena-body" style={{ display: 'flex', alignItems: 'center' }}>
             <div className="exam-arena-sheet" style={{ width: '100%', textAlign: 'center', padding: 24 }}>
               <div style={{ fontWeight: 800, fontSize: '1.08rem', marginBottom: 8 }}>
-                Đang soạn &amp; kiểm chứng bộ đề {questionCount} câu {currentSubjectLabel} ({gradeLevel})
+                Đang soạn bộ đề {questionCount} câu {currentSubjectLabel} ({gradeLevel} · {currentPacingOption.label})
               </div>
               <div style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', marginBottom: 14 }}>
-                Đang kiểm tra dữ liệu câu hỏi, đáp án và hình minh họa chuẩn công thức trước khi phát đề...
+                Đang chọn câu đúng tiến độ học, đối chiếu đáp số và dựng hình công thức...
               </div>
               <div className="skeleton-box" />
               <div className="skeleton-box" />
@@ -872,6 +1025,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                         }
                         setQuestions(wrongQs);
                         setDrafts(resetDrafts);
+                        setInstantChecked({});
                         setCurrentIdx(0);
                         setGradeSummary(null);
                       }
@@ -902,45 +1056,125 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
 
           <div className="exam-arena-body">
             <div className="exam-arena-sheet">
-              {gradeSummary.reviews.map((rev, idx) => (
-                <div key={rev.questionId} className="sub-box" style={{ marginBottom: 12 }}>
-                  <div className="row-between" style={{ marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-                    <strong>Câu {idx + 1}</strong>
-                    <span className={`pill ${rev.isCorrect ? 'pill-green' : 'pill-amber'}`}>
-                      {rev.isCorrect ? (
-                        'Chính xác'
-                      ) : (
-                        <span>
-                          Cần lưu ý · Đáp án: <MathText text={rev.correctAnswerDisplayVi} />
+              {gradeSummary.reviews.map((rev, idx) => {
+                const showDetail = !rev.isCorrect || Boolean(expandedCorrectIds[rev.questionId]);
+                return (
+                  <div key={rev.questionId} className="sub-box" style={{ marginBottom: 12 }}>
+                    <div className="row-between" style={{ marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
+                      <strong>
+                        Câu {idx + 1} · {rev.earnedPoints}/{rev.maxPoints}đ
+                      </strong>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span className={`pill ${rev.isCorrect ? 'pill-green' : 'pill-amber'}`}>
+                          {rev.isCorrect ? (
+                            'Chính xác'
+                          ) : (
+                            <span>
+                              Đáp án: <MathText text={rev.correctAnswerDisplayVi} />
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                  </div>
-                  {rev.stem && (
-                    <div style={{ fontWeight: 600, marginBottom: 6 }}>
-                      <MathText text={rev.stem} />
-                    </div>
-                  )}
-                  {!rev.isCorrect && rev.whereWentWrongVi && (
-                    <div style={{ fontSize: '0.88rem', color: 'var(--danger-main)', marginBottom: 4 }}>
-                      <strong>Chỗ dễ nhầm:</strong> <MathText text={rev.whereWentWrongVi} />
-                    </div>
-                  )}
-                  {rev.keyFormulaVi && (
-                    <div style={{ fontSize: '0.88rem', color: 'var(--green-main)', marginBottom: 4 }}>
-                      <strong>Công thức nhớ nhanh:</strong> <MathText text={rev.keyFormulaVi} />
-                    </div>
-                  )}
-                  {rev.explanationVi && (
-                    <div style={{ fontSize: '0.9rem', lineHeight: 1.56 }}>
-                      <strong>Hướng giải:</strong>
-                      <div style={{ marginTop: 4 }}>
-                        <MathText text={rev.explanationVi} />
+                        {rev.isCorrect && (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-compact"
+                            style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.78rem' }}
+                            onClick={() =>
+                              setExpandedCorrectIds((prev) => ({
+                                ...prev,
+                                [rev.questionId]: !prev[rev.questionId],
+                              }))
+                            }
+                          >
+                            {showDetail ? 'Thu gọn' : 'Xem giải'}
+                          </button>
+                        )}
                       </div>
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    {rev.stem && (
+                      <div style={{ fontWeight: 600, marginBottom: 6 }}>
+                        <MathText text={rev.stem} />
+                      </div>
+                    )}
+
+                    {rev.studentAnswerDisplayVi && !rev.isCorrect && (
+                      <div style={{ fontSize: '0.85rem', color: 'var(--ink-muted)', marginBottom: 4 }}>
+                        Bài bạn chọn: <MathText text={rev.studentAnswerDisplayVi} />
+                      </div>
+                    )}
+
+                    {showDetail && (
+                      <>
+                        {rev.statementReviews && rev.statementReviews.length > 0 && (
+                          <div style={{ display: 'grid', gap: 4, marginBottom: 6 }}>
+                            {rev.statementReviews.map((sr) => (
+                              <div
+                                key={`sr_${rev.questionId}_${sr.key}`}
+                                style={{
+                                  fontSize: '0.84rem',
+                                  padding: '4px 8px',
+                                  borderRadius: 6,
+                                  background: sr.isCorrect
+                                    ? 'rgba(20, 83, 45, 0.07)'
+                                    : 'rgba(180, 83, 9, 0.09)',
+                                }}
+                              >
+                                <strong>
+                                  {sr.key}) {sr.isCorrect ? 'Đúng ý' : `Chuẩn: ${sr.correctChoice ? 'Đúng' : 'Sai'}`}
+                                </strong>
+                                {sr.explanationVi ? (
+                                  <>
+                                    {' — '}
+                                    <MathText text={sr.explanationVi.replace(/^[a-d]\)\s*(?:Đúng|Sai)\s*[:.-]?\s*/i, '')} />
+                                  </>
+                                ) : null}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {!rev.isCorrect &&
+                          rev.whereWentWrongVi &&
+                          (!rev.statementReviews || rev.statementReviews.length === 0) && (
+                            <div
+                              style={{
+                                fontSize: '0.87rem',
+                                color: 'var(--danger-main)',
+                                marginBottom: 6,
+                              }}
+                            >
+                              <strong>Điểm cần sửa:</strong>{' '}
+                              <MathText text={rev.whereWentWrongVi} />
+                            </div>
+                          )}
+
+                        {rev.keyFormulaVi && (
+                          <div
+                            style={{
+                              fontSize: '0.86rem',
+                              color: 'var(--green-main)',
+                              marginBottom: 4,
+                            }}
+                          >
+                            <strong>Công thức chốt:</strong> <MathText text={rev.keyFormulaVi} />
+                          </div>
+                        )}
+
+                        {(rev.stepLines?.length || rev.explanationVi) && (
+                          <div style={{ marginTop: 4 }}>
+                            <strong style={{ fontSize: '0.87rem' }}>Các bước giải ngắn gọn:</strong>
+                            <StepExplanationList
+                              steps={rev.stepLines}
+                              text={rev.explanationVi}
+                            />
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -988,6 +1222,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     }
 
     const isCurFlagged = Boolean(flaggedQuestionIds[curQuestion.id]);
+    const isLockedAfterSingleGrade = !timedExam && Boolean(curChecked);
     const overQuestionPace = currentQuestionSec > targetPaceSec;
     const timeBarColor =
       timeLeftPct <= 12 ? '#EF4444' : timeLeftPct <= 30 ? '#F4B95F' : '#34D399';
@@ -1015,23 +1250,26 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                     fontWeight: 700,
                   }}
                 >
-                  Đã làm {answeredTotalCount}/{questions.length}
+                  {timedExam
+                    ? `Đã lưu ${answeredTotalCount}/${questions.length}`
+                    : `Đã chấm ${Object.keys(instantChecked).length}/${questions.length}`}
                 </span>
-                {timedExam && (
-                  <span
-                    style={{
-                      fontSize: '0.76rem',
-                      padding: '3px 8px',
-                      borderRadius: 999,
-                      background:
-                        blurCount === 0 ? 'rgba(52,211,153,0.22)' : 'rgba(244,185,95,0.28)',
-                      color: blurCount === 0 ? '#A7F3D0' : '#FDE68A',
-                      fontWeight: 700,
-                    }}
-                  >
-                    {blurCount === 0 ? 'Phòng thi chuẩn' : `Rời phòng ${blurCount} lần`}
-                  </span>
-                )}
+                <span
+                  style={{
+                    fontSize: '0.76rem',
+                    padding: '3px 8px',
+                    borderRadius: 999,
+                    background: timedExam ? 'rgba(244,185,95,0.24)' : 'rgba(52,211,153,0.22)',
+                    color: timedExam ? '#FDE68A' : '#A7F3D0',
+                    fontWeight: 700,
+                  }}
+                >
+                  {timedExam
+                    ? blurCount === 0
+                      ? 'Thi bấm giờ'
+                      : `Rời phòng ${blurCount} lần`
+                    : 'Luyện từng câu'}
+                </span>
               </div>
 
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -1051,9 +1289,13 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   className="btn btn-amber btn-compact"
                   style={{ minHeight: 34, padding: '5px 12px', fontSize: '0.82rem' }}
                   disabled={gradingExam}
-                  onClick={handleSubmitExam}
+                  onClick={() => void handleSubmitExam(false)}
                 >
-                  {gradingExam ? 'Đang chấm bài' : 'Nộp bài'}
+                  {gradingExam
+                    ? 'Đang chấm bài'
+                    : timedExam
+                      ? 'Nộp bài'
+                      : 'Tổng kết đề'}
                 </button>
                 <button
                   type="button"
@@ -1065,6 +1307,41 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 </button>
               </div>
             </div>
+
+            {confirmSubmitIncomplete && (
+              <div
+                className="exam-palette-drawer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                  Còn {unansweredTotalCount}/{questions.length} câu chưa làm. Bạn muốn chấm điểm toàn bộ đề ngay?
+                </span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
+                    onClick={() => setConfirmSubmitIncomplete(false)}
+                  >
+                    Làm tiếp
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-amber btn-compact"
+                    style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
+                    onClick={() => void handleSubmitExam(true)}
+                  >
+                    Chấm điểm ngay
+                  </button>
+                </div>
+              </div>
+            )}
 
             {confirmExitArena && (
               <div
@@ -1078,7 +1355,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 }}
               >
                 <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>
-                  Bạn đã làm {answeredTotalCount}/{questions.length} câu. Rời phòng sẽ bỏ lượt đang làm?
+                  Bạn đã làm {answeredTotalCount}/{questions.length} câu. Rời phòng ngay bây giờ?
                 </span>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
@@ -1112,7 +1389,9 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
               <div className="exam-meter-box" data-testid="exam-pressure-clock">
                 <div className="row-between" style={{ fontSize: '0.8rem', fontWeight: 700 }}>
                   <span>
-                    {timedExam ? 'Giờ phòng thi' : 'Nhịp giữ tốc độ'}: Còn {remMm}:{remSs}
+                    {timedExam
+                      ? `Giờ phòng thi: Còn ${remMm}:${remSs}`
+                      : `Tiến độ: ${currentPacingOption.label}`}
                   </span>
                   <span style={{ color: overQuestionPace ? '#FDE68A' : '#D1FAE5' }}>
                     Câu này {qMm}:{qSs} / {paceMm}:{paceSs}
@@ -1121,7 +1400,10 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 <div className="exam-meter-track">
                   <div
                     className="exam-meter-fill"
-                    style={{ width: `${timeLeftPct}%`, background: timeBarColor }}
+                    style={{
+                      width: `${timedExam ? timeLeftPct : Math.round(((currentIdx + 1) / Math.max(1, questions.length)) * 100)}%`,
+                      background: timedExam ? timeBarColor : '#34D399',
+                    }}
                   />
                 </div>
               </div>
@@ -1154,7 +1436,9 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
               <div className="exam-palette-drawer" aria-label="Bảng chuyển nhanh câu hỏi">
                 <div className="exam-palette-grid">
                   {questions.map((q, idx) => {
-                    const done = isQuestionAnswered(q, drafts[q.id]);
+                    const done = timedExam
+                      ? isQuestionAnswered(q, drafts[q.id])
+                      : Boolean(instantChecked[q.id]);
                     const flagged = Boolean(flaggedQuestionIds[q.id]);
                     const cls = [
                       'exam-q-cell',
@@ -1216,21 +1500,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
               </span>
             </div>
 
-            {overQuestionPace && (
-              <div
-                className="sub-box-soft"
-                style={{
-                  padding: '6px 10px',
-                  marginBottom: 10,
-                  fontSize: '0.81rem',
-                  fontWeight: 700,
-                  color: '#B56314',
-                }}
-              >
-                Câu này đã vượt nhịp chuẩn {paceMm}:{paceSs}. Nếu còn phân vân, bạn có thể đánh dấu rồi làm câu tiếp trước.
-              </div>
-            )}
-
             {curQuestion.contextPassageVi && (
               <div className="sub-box-soft" style={{ fontSize: '0.94rem', lineHeight: 1.55, marginBottom: 10 }}>
                 <MathText text={curQuestion.contextPassageVi} />
@@ -1269,10 +1538,10 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                     <button
                       key={`${curQuestion.id}_opt_${oIdx}`}
                       type="button"
-                      disabled={timedExam && readingLockSec > 0}
+                      disabled={(timedExam && readingLockSec > 0) || isLockedAfterSingleGrade}
                       className={`option-btn ${selected ? 'option-btn-selected' : ''}`}
                       onClick={() => {
-                        if (timedExam && readingLockSec > 0) return;
+                        if ((timedExam && readingLockSec > 0) || isLockedAfterSingleGrade) return;
                         soundEngine.playUiTap();
                         setDrafts((prev) => ({
                           ...prev,
@@ -1299,18 +1568,30 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   const keyLbl = st.key || st.label || ['a', 'b', 'c', 'd'][sIdx];
                   const content = st.textVi || st.text || '';
                   const chosen = curDraft.trueFalseChoices[sIdx];
+                  const stmtRev = curChecked?.statementReviews?.[sIdx];
                   return (
                     <div key={`${curQuestion.id}_tf_${sIdx}`} className="sub-box-soft">
-                      <div style={{ fontWeight: 600, marginBottom: 8, lineHeight: 1.45 }}>
-                        <strong>{keyLbl})</strong> <MathText text={content} />
+                      <div className="row-between" style={{ marginBottom: 8, gap: 8 }}>
+                        <div style={{ fontWeight: 600, lineHeight: 1.45, flex: 1 }}>
+                          <strong>{keyLbl})</strong> <MathText text={content} />
+                        </div>
+                        {stmtRev && (
+                          <span className={`pill ${stmtRev.isCorrect ? 'pill-green' : 'pill-amber'}`}>
+                            {stmtRev.isCorrect
+                              ? 'Đúng'
+                              : `Chuẩn: ${stmtRev.correctChoice ? 'Đúng' : 'Sai'}`}
+                          </span>
+                        )}
                       </div>
                       <div className="grid-2">
                         <button
                           type="button"
+                          disabled={isLockedAfterSingleGrade}
                           className={`btn btn-compact ${
                             chosen === true ? 'btn-primary' : 'btn-secondary'
                           }`}
                           onClick={() => {
+                            if (isLockedAfterSingleGrade) return;
                             soundEngine.playUiTap();
                             const next = [...curDraft.trueFalseChoices];
                             next[sIdx] = true;
@@ -1324,10 +1605,12 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                         </button>
                         <button
                           type="button"
+                          disabled={isLockedAfterSingleGrade}
                           className={`btn btn-compact ${
                             chosen === false ? 'btn-amber' : 'btn-secondary'
                           }`}
                           onClick={() => {
+                            if (isLockedAfterSingleGrade) return;
                             soundEngine.playUiTap();
                             const next = [...curDraft.trueFalseChoices];
                             next[sIdx] = false;
@@ -1355,6 +1638,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   <button
                     type="button"
                     className="btn btn-ghost btn-compact"
+                    disabled={isLockedAfterSingleGrade}
                     onClick={() => setShowKeypad((v) => !v)}
                   >
                     {showKeypad ? 'Ẩn ký hiệu' : 'Bàn phím Toán'}
@@ -1364,7 +1648,14 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   id="exam-short-ans"
                   className="input-field"
                   placeholder="VD: 8,2 hoặc -3/5"
+                  disabled={isLockedAfterSingleGrade}
                   value={curDraft.shortAnswerText}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !timedExam && curAnswered && !curChecked) {
+                      e.preventDefault();
+                      void handleGradeSingleQuestion();
+                    }
+                  }}
                   onChange={(e) =>
                     setDrafts((prev) => ({
                       ...prev,
@@ -1372,7 +1663,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                     }))
                   }
                 />
-                {showKeypad && (
+                {showKeypad && !isLockedAfterSingleGrade && (
                   <MathInputKeypad
                     value={curDraft.shortAnswerText}
                     onChange={(next) =>
@@ -1386,51 +1677,146 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
               </div>
             )}
 
-            <div className="sub-box-soft" style={{ marginTop: 12 }}>
-              <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>
-                  {curDraft.handwrittenFileName
-                    ? `Đã đính kèm ảnh vở: ${curDraft.handwrittenFileName}`
-                    : 'Hoặc chụp ảnh bài giải trong vở để chấm từng bước'}
-                </span>
-                <label className="btn btn-secondary btn-compact" style={{ cursor: 'pointer' }}>
-                  Chọn ảnh bài làm
-                  <input
-                    type="file"
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={(e) =>
-                      handleAttachWorkPhoto(curQuestion.id, e.target.files?.[0] || null)
-                    }
-                  />
-                </label>
+            {curFormat === 'short_answer' && !isLockedAfterSingleGrade && (
+              <div className="sub-box-soft" style={{ marginTop: 10 }}>
+                <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                    {curDraft.handwrittenFileName
+                      ? `Đã đính kèm ảnh vở: ${curDraft.handwrittenFileName}`
+                      : 'Hoặc đính kèm ảnh bài làm viết tay để chấm'}
+                  </span>
+                  <label className="btn btn-secondary btn-compact" style={{ cursor: 'pointer' }}>
+                    Chọn ảnh vở
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) =>
+                        handleAttachWorkPhoto(curQuestion.id, e.target.files?.[0] || null)
+                      }
+                    />
+                  </label>
+                </div>
               </div>
-            </div>
+            )}
 
-            {!timedExam && isQuestionAnswered(curQuestion, curDraft) && instantChecked[curQuestion.id] && (
+            {/* KHU VỰC CHẤM BÀI RÕ RÀNG NGAY DƯỚI CÂU HỎI */}
+            {!timedExam ? (
+              !curChecked ? (
+                <div style={{ marginTop: 14 }}>
+                  {curFormat === 'true_false' && tfPickedCount < 4 && (
+                    <div
+                      style={{
+                        fontSize: '0.82rem',
+                        color: 'var(--ink-muted)',
+                        fontWeight: 700,
+                        marginBottom: 6,
+                      }}
+                    >
+                      Đã chọn {tfPickedCount}/4 mệnh đề — chọn đủ 4 ý a, b, c, d để chấm điểm.
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="grade-current-question-btn"
+                    className="btn btn-primary btn-full"
+                    disabled={!curAnswered || checkingSingleId === curQuestion.id}
+                    onClick={() => void handleGradeSingleQuestion()}
+                  >
+                    {checkingSingleId === curQuestion.id
+                      ? 'Đang chấm câu'
+                      : curFormat === 'true_false' && tfPickedCount < 4
+                        ? 'Chọn đủ 4 ý'
+                        : 'Chấm câu này'}
+                  </button>
+                </div>
+              ) : (
+                <div
+                  data-testid="single-question-grade-card"
+                  className={`sub-box ${curChecked.isCorrect ? '' : 'sub-box-amber'}`}
+                  style={{ marginTop: 14, marginBottom: 0 }}
+                >
+                  <div className="row-between" style={{ marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
+                    <strong style={{ fontSize: '0.96rem' }}>
+                      {curChecked.isCorrect
+                        ? `Chính xác (+${curChecked.earnedPoints}đ)`
+                        : `Đạt ${curChecked.earnedPoints}/${curChecked.maxPoints}đ`}
+                    </strong>
+                    {!curChecked.isCorrect && (
+                      <span className="pill pill-amber">
+                        Đáp án: <MathText text={curChecked.answerVi} />
+                      </span>
+                    )}
+                  </div>
+
+                  {!curChecked.isCorrect && curChecked.whereWentWrongVi && (
+                    <div
+                      style={{
+                        fontSize: '0.87rem',
+                        color: 'var(--danger-main)',
+                        marginBottom: 6,
+                      }}
+                    >
+                      <MathText text={curChecked.whereWentWrongVi} />
+                    </div>
+                  )}
+
+                  {curChecked.formulaVi && (
+                    <div
+                      style={{
+                        fontSize: '0.86rem',
+                        color: 'var(--green-main)',
+                        marginBottom: 6,
+                      }}
+                    >
+                      <strong>Công thức chốt:</strong> <MathText text={curChecked.formulaVi} />
+                    </div>
+                  )}
+
+                  <div>
+                    <strong style={{ fontSize: '0.87rem' }}>Các bước giải ngắn gọn:</strong>
+                    <StepExplanationList steps={curChecked.stepLines} />
+                  </div>
+
+                  <div style={{ marginTop: 12 }}>
+                    {currentIdx < questions.length - 1 ? (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-full"
+                        onClick={() => {
+                          updateCurrentElapsed();
+                          setCurrentIdx((i) => Math.min(questions.length - 1, i + 1));
+                        }}
+                      >
+                        Câu tiếp theo
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-amber btn-full"
+                        disabled={gradingExam}
+                        onClick={() => void handleSubmitExam(true)}
+                      >
+                        {gradingExam ? 'Đang tổng kết' : 'Tổng kết đề'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            ) : (
               <div
-                className={`sub-box ${
-                  instantChecked[curQuestion.id].isCorrect ? '' : 'sub-box-amber'
-                }`}
-                style={{ marginTop: 12, marginBottom: 0, fontSize: '0.9rem', lineHeight: 1.55 }}
+                className="sub-box-soft"
+                style={{
+                  marginTop: 12,
+                  padding: '8px 12px',
+                  fontSize: '0.83rem',
+                  fontWeight: 700,
+                  color: curAnswered ? 'var(--green-main)' : 'var(--ink-muted)',
+                }}
               >
-                <div style={{ fontWeight: 800, marginBottom: 4 }}>
-                  {instantChecked[curQuestion.id].isCorrect
-                    ? 'Chính xác!'
-                    : `Cần xem lại · Đáp án đúng: ${instantChecked[curQuestion.id].answerVi}`}
-                </div>
-                {instantChecked[curQuestion.id].formulaVi && (
-                  <div style={{ marginBottom: 4, color: 'var(--green-main)' }}>
-                    <strong>Công thức:</strong>{' '}
-                    <MathText text={instantChecked[curQuestion.id].formulaVi || ''} />
-                  </div>
-                )}
-                <div>
-                  <strong>Hướng giải:</strong>
-                  <div style={{ marginTop: 4 }}>
-                    <MathText text={instantChecked[curQuestion.id].explanationVi} />
-                  </div>
-                </div>
+                {curAnswered
+                  ? 'Đã lưu bài làm câu này — bạn được đổi đáp án tự do cho tới khi bấm Nộp bài.'
+                  : 'Chế độ Phòng thi bấm giờ: chọn đáp án các câu rồi bấm Nộp bài để chấm thang 10.'}
               </div>
             )}
           </div>
@@ -1466,17 +1852,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
             </div>
 
             <div style={{ display: 'flex', gap: 8 }}>
-              {!timedExam &&
-                isQuestionAnswered(curQuestion, curDraft) &&
-                !instantChecked[curQuestion.id] && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    onClick={handleInstantCheckCurrent}
-                  >
-                    Kiểm tra câu
-                  </button>
-                )}
               {currentIdx < questions.length - 1 ? (
                 <button
                   type="button"
@@ -1493,9 +1868,13 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   type="button"
                   className="btn btn-amber btn-compact"
                   disabled={gradingExam}
-                  onClick={handleSubmitExam}
+                  onClick={() => void handleSubmitExam(false)}
                 >
-                  {gradingExam ? 'Đang chấm bài' : 'Nộp bài ngay'}
+                  {gradingExam
+                    ? 'Đang chấm bài'
+                    : timedExam
+                      ? 'Nộp bài ngay'
+                      : 'Tổng kết đề'}
                 </button>
               )}
             </div>
@@ -1512,19 +1891,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           <h2 className="section-heading" style={{ marginBottom: 0 }}>
             Luyện đề &amp; Trợ giảng
           </h2>
-          {subTab === 'exam' && questions.length > 0 && !gradeSummary && (
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span className="pill pill-amber">
-                <span className="live-pulse-dot" />
-                {timedExam ? `Còn ${remMm}:${remSs}` : `Đốt giờ ${burnMm}:${burnSs}`}
-              </span>
-              {timedExam && (
-                <span className={`pill ${blurCount === 0 ? 'pill-green' : 'pill-amber'}`}>
-                  {blurCount === 0 ? 'Phòng thi chuẩn' : `Rời phòng ${blurCount} lần`}
-                </span>
-              )}
-            </div>
-          )}
           {onClose && (
             <button type="button" className="btn btn-secondary btn-compact" onClick={onClose}>
               Đóng
@@ -1587,6 +1953,29 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
 
         {subTab === 'exam' && (
           <div>
+            <div style={{ marginBottom: 10 }}>
+              <span className="field-label">Tiến độ kiến thức</span>
+              <div className="weekday-row">
+                {PACING_SCOPE_OPTIONS.map((p) => (
+                  <button
+                    key={p.value}
+                    type="button"
+                    data-testid={`pacing-scope-${p.value}`}
+                    className={`day-chip ${pacingScope === p.value ? 'day-chip-active' : ''}`}
+                    onClick={() => {
+                      soundEngine.playUiTap();
+                      setPacingScope(p.value);
+                    }}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: 4 }}>
+                {currentPacingOption.hintVi}
+              </div>
+            </div>
+
             <div className="row-between" style={{ flexWrap: 'wrap', marginBottom: 12, gap: 8 }}>
               <div className="weekday-row">
                 {[
@@ -1607,13 +1996,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 <button
                   type="button"
                   className={`day-chip ${timedExam ? 'day-chip-active' : ''}`}
-                  onClick={() => {
-                    const nextTimed = !timedExam;
-                    setTimedExam(nextTimed);
-                    if (nextTimed && questions.length > 0 && remainingExamSec === 0) {
-                      setRemainingExamSec(Math.max(6, Math.round(questions.length * 3.5)) * 60);
-                    }
-                  }}
+                  onClick={() => setTimedExam((v) => !v)}
                 >
                   {timedExam ? 'Phòng thi chuẩn' : 'Luyện từng câu'}
                 </button>
@@ -1635,13 +2018,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   disabled={loadingExam}
                   onClick={handleGenerateExam}
                 >
-                  {loadingExam
-                    ? 'Đang soạn đề'
-                    : repairMistakesMode && !questions.length
-                      ? 'Làm đề sửa lỗi'
-                      : questions.length
-                        ? 'Đổi đề mới'
-                        : 'Tạo đề ngay'}
+                  {repairMistakesMode ? 'Làm đề sửa lỗi' : 'Tạo đề ngay'}
                 </button>
               </div>
             </div>
@@ -1701,8 +2078,24 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   </div>
 
                   <div style={{ marginBottom: 10 }}>
+                    <span className="field-label">Tiến độ kiến thức</span>
+                    <div className="weekday-row">
+                      {PACING_SCOPE_OPTIONS.map((p) => (
+                        <button
+                          key={`popup_pacing_${p.value}`}
+                          type="button"
+                          className={`day-chip ${pacingScope === p.value ? 'day-chip-active' : ''}`}
+                          onClick={() => setPacingScope(p.value)}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div style={{ marginBottom: 10 }}>
                     <label className="field-label" htmlFor="exam-popup-topic">
-                      Chuyên đề trọng tâm
+                      Chuyên đề riêng (tùy chọn)
                     </label>
                     <select
                       id="exam-popup-topic"
@@ -1710,7 +2103,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                       value={topicId}
                       onChange={(e) => setTopicId(e.target.value)}
                     >
-                      <option value="">Tổng hợp cả môn ({gradeLevel})</option>
+                      <option value="">Theo tiến độ đã chọn ({currentPacingOption.label})</option>
                       {availableTopics.map((tp) => (
                         <option key={tp.topicId} value={tp.topicId}>
                           {tp.titleVi}
@@ -1741,7 +2134,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   </div>
 
                   <div style={{ marginBottom: 14 }}>
-                    <span className="field-label">Hình thức làm bài</span>
+                    <span className="field-label">Cơ chế chấm bài</span>
                     <div className="segmented-control">
                       <button
                         type="button"
@@ -1774,437 +2167,32 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
 
             {examErrorVi && <div className="notice-banner notice-error">{examErrorVi}</div>}
 
-            {loadingExam && (
-              <div>
-                <div className="skeleton-box" />
-                <div className="skeleton-box" />
+            <div className="sub-box-soft" style={{ textAlign: 'center', padding: '18px 14px' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.04rem', marginBottom: 6 }}>
+                Bộ đề {questionCount} câu · {currentSubjectLabel} · {gradeLevel} ({currentPacingOption.label})
               </div>
-            )}
-
-            {!loadingExam && questions.length === 0 && !gradeSummary && (
-              <div className="sub-box-soft" style={{ textAlign: 'center', padding: '18px 14px' }}>
-                <div style={{ fontWeight: 800, fontSize: '1.04rem', marginBottom: 6 }}>
-                  Bộ đề {questionCount} câu · {SUBJECT_LIST.find((s) => s.code === subjectCode)?.label} · {gradeLevel}
-                </div>
-                <div style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', marginBottom: 12 }}>
-                  Đủ 3 phần: Trắc nghiệm 4 lựa chọn, Đúng/Sai 4 ý và Điền đáp số ngắn (hoặc chụp ảnh bài giải trong vở).
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    onClick={() => setShowSetupPopup(true)}
-                  >
-                    Tùy chỉnh đề
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-compact"
-                    onClick={handleGenerateExam}
-                  >
-                    Bắt đầu làm đề
-                  </button>
-                </div>
+              <div style={{ fontSize: '0.87rem', color: 'var(--ink-muted)', marginBottom: 12 }}>
+                {timedExam
+                  ? 'Phòng thi bấm giờ: làm tự do toàn bộ câu, nộp bài một lần để chấm thang 10.'
+                  : 'Luyện từng câu: làm câu nào bấm Chấm câu này ngay dưới câu đó để xem lời giải từng dòng.'}
               </div>
-            )}
-
-            {!loadingExam && curQuestion && curDraft && !gradeSummary && (
-              <div
-                className="sub-box"
-                style={{
-                  borderWidth: 1.5,
-                  userSelect: timedExam ? 'none' : 'auto',
-                }}
-                onCopy={(e) => {
-                  if (timedExam) e.preventDefault();
-                }}
-                onCut={(e) => {
-                  if (timedExam) e.preventDefault();
-                }}
-                onContextMenu={(e) => {
-                  if (timedExam) e.preventDefault();
-                }}
-              >
-                <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
-                  <div className="weekday-row">
-                    {questions.map((q, idx) => {
-                      const done = isQuestionAnswered(q, drafts[q.id]);
-                      return (
-                        <button
-                          key={q.id}
-                          type="button"
-                          className={`day-chip ${
-                            idx === currentIdx ? 'day-chip-active' : ''
-                          }`}
-                          style={{
-                            borderColor: done ? 'var(--green-main)' : undefined,
-                          }}
-                          onClick={() => {
-                            updateCurrentElapsed();
-                            setCurrentIdx(idx);
-                          }}
-                        >
-                          Câu {idx + 1} {done ? '✓' : ''}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <span className="pill pill-green">
-                    {curFormat === 'true_false'
-                      ? 'Phần II · Đúng / Sai 4 ý'
-                      : curFormat === 'short_answer'
-                        ? 'Phần III · Trả lời ngắn'
-                        : 'Phần I · Chọn 1 đáp án'}
-                  </span>
-                </div>
-
-                {curQuestion.contextPassageVi && (
-                  <div className="sub-box-soft" style={{ fontSize: '0.92rem', lineHeight: 1.5 }}>
-                    <MathText text={curQuestion.contextPassageVi} />
-                  </div>
-                )}
-
-                <div style={{ fontSize: '1.04rem', fontWeight: 700, lineHeight: 1.55, marginBottom: 12 }}>
-                  <MathText text={curQuestion.stem} />
-                </div>
-
-                <QuestionDiagramCard question={toDiagramQuestion(curQuestion)} />
-
-                {timedExam && readingLockSec > 0 && (
-                  <div
-                    className="sub-box-soft"
-                    data-testid="exam-auto-reading-guard"
-                    style={{
-                      padding: '8px 12px',
-                      marginBottom: 8,
-                      fontSize: '0.84rem',
-                      fontWeight: 700,
-                      color: 'var(--green-main)',
-                    }}
-                  >
-                    Đang mở khóa chọn đáp án sau {readingLockSec} giây đọc đề...
-                  </div>
-                )}
-
-                {curFormat === 'multiple_choice' && (curQuestion.options || []).length > 0 && (
-                  <div style={{ marginTop: 10 }}>
-                    {(curQuestion.options || []).map((opt, oIdx) => {
-                      const letter = ['A', 'B', 'C', 'D'][oIdx] || String(oIdx + 1);
-                      const cleanOpt = opt.replace(/^[A-D][.:)]\s*/i, '');
-                      const selected = curDraft.chosenOptionIndex === oIdx;
-                      return (
-                        <button
-                          key={`${curQuestion.id}_opt_${oIdx}`}
-                          type="button"
-                          disabled={timedExam && readingLockSec > 0}
-                          className={`option-btn ${selected ? 'option-btn-selected' : ''}`}
-                          onClick={() => {
-                            if (timedExam && readingLockSec > 0) return;
-                            soundEngine.playUiTap();
-                            setDrafts((prev) => ({
-                              ...prev,
-                              [curQuestion.id]: {
-                                ...curDraft,
-                                chosenOptionIndex: oIdx,
-                              },
-                            }));
-                          }}
-                        >
-                          <span className="option-badge">{letter}</span>
-                          <span style={{ flex: 1 }}>
-                            <MathText text={cleanOpt} />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {curFormat === 'true_false' && (
-                  <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
-                    {(curQuestion.statements || []).slice(0, 4).map((st, sIdx) => {
-                      const keyLbl = st.key || st.label || ['a', 'b', 'c', 'd'][sIdx];
-                      const content = st.textVi || st.text || '';
-                      const chosen = curDraft.trueFalseChoices[sIdx];
-                      return (
-                        <div key={`${curQuestion.id}_tf_${sIdx}`} className="sub-box-soft">
-                          <div style={{ fontWeight: 600, marginBottom: 8, lineHeight: 1.45 }}>
-                            <strong>{keyLbl})</strong> <MathText text={content} />
-                          </div>
-                          <div className="grid-2">
-                            <button
-                              type="button"
-                              className={`btn btn-compact ${
-                                chosen === true ? 'btn-primary' : 'btn-secondary'
-                              }`}
-                              onClick={() => {
-                                soundEngine.playUiTap();
-                                const next = [...curDraft.trueFalseChoices];
-                                next[sIdx] = true;
-                                setDrafts((prev) => ({
-                                  ...prev,
-                                  [curQuestion.id]: { ...curDraft, trueFalseChoices: next },
-                                }));
-                              }}
-                            >
-                              Đúng
-                            </button>
-                            <button
-                              type="button"
-                              className={`btn btn-compact ${
-                                chosen === false ? 'btn-amber' : 'btn-secondary'
-                              }`}
-                              onClick={() => {
-                                soundEngine.playUiTap();
-                                const next = [...curDraft.trueFalseChoices];
-                                next[sIdx] = false;
-                                setDrafts((prev) => ({
-                                  ...prev,
-                                  [curQuestion.id]: { ...curDraft, trueFalseChoices: next },
-                                }));
-                              }}
-                            >
-                              Sai
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {curFormat === 'short_answer' && (
-                  <div style={{ marginTop: 10 }}>
-                    <div className="row-between">
-                      <label className="field-label" htmlFor="exam-short-ans">
-                        Nhập đáp số {curQuestion.unitHintVi ? `(${curQuestion.unitHintVi})` : ''}
-                      </label>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-compact"
-                        onClick={() => setShowKeypad((v) => !v)}
-                      >
-                        {showKeypad ? 'Ẩn ký hiệu' : 'Bàn phím Toán'}
-                      </button>
-                    </div>
-                    <input
-                      id="exam-short-ans"
-                      className="input-field"
-                      placeholder="VD: 8,2 hoặc -3/5"
-                      value={curDraft.shortAnswerText}
-                      onChange={(e) =>
-                        setDrafts((prev) => ({
-                          ...prev,
-                          [curQuestion.id]: { ...curDraft, shortAnswerText: e.target.value },
-                        }))
-                      }
-                    />
-                    {showKeypad && (
-                      <MathInputKeypad
-                        value={curDraft.shortAnswerText}
-                        onChange={(next) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            [curQuestion.id]: { ...curDraft, shortAnswerText: next },
-                          }))
-                        }
-                      />
-                    )}
-                  </div>
-                )}
-
-                <div className="sub-box-soft" style={{ marginTop: 12 }}>
-                  <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>
-                      {curDraft.handwrittenFileName
-                        ? `Đã đính kèm ảnh vở: ${curDraft.handwrittenFileName}`
-                        : 'Hoặc chụp ảnh bài giải trong vở để chấm từng bước'}
-                    </span>
-                    <label className="btn btn-secondary btn-compact" style={{ cursor: 'pointer' }}>
-                      Chọn ảnh bài làm
-                      <input
-                        type="file"
-                        accept="image/*"
-                        style={{ display: 'none' }}
-                        onChange={(e) =>
-                          handleAttachWorkPhoto(curQuestion.id, e.target.files?.[0] || null)
-                        }
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                {!timedExam && isQuestionAnswered(curQuestion, curDraft) && (
-                  <div style={{ marginTop: 10 }}>
-                    {!instantChecked[curQuestion.id] ? (
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-compact"
-                        onClick={handleInstantCheckCurrent}
-                      >
-                        Kiểm tra câu này
-                      </button>
-                    ) : (
-                      <div
-                        className={`sub-box ${
-                          instantChecked[curQuestion.id].isCorrect ? '' : 'sub-box-amber'
-                        }`}
-                        style={{ marginBottom: 0, fontSize: '0.89rem', lineHeight: 1.48 }}
-                      >
-                        <div style={{ fontWeight: 800, marginBottom: 4 }}>
-                          {instantChecked[curQuestion.id].isCorrect
-                            ? 'Chính xác!'
-                            : `Cần xem lại · Đáp án đúng: ${instantChecked[curQuestion.id].answerVi}`}
-                        </div>
-                        {instantChecked[curQuestion.id].formulaVi && (
-                          <div style={{ marginBottom: 4, color: 'var(--green-main)' }}>
-                            <strong>Công thức:</strong>{' '}
-                            <MathText text={instantChecked[curQuestion.id].formulaVi || ''} />
-                          </div>
-                        )}
-                        <div>
-                          <strong>Hướng giải:</strong>{' '}
-                          <MathText text={instantChecked[curQuestion.id].explanationVi} />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="row-between" style={{ marginTop: 14, flexWrap: 'wrap', gap: 8 }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    disabled={currentIdx === 0}
-                    onClick={() => {
-                      updateCurrentElapsed();
-                      setCurrentIdx((i) => Math.max(0, i - 1));
-                    }}
-                  >
-                    Câu trước
-                  </button>
-
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    {currentIdx < questions.length - 1 && (
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-compact"
-                        onClick={() => {
-                          updateCurrentElapsed();
-                          setCurrentIdx((i) => Math.min(questions.length - 1, i + 1));
-                        }}
-                      >
-                        Câu tiếp theo
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-amber btn-compact"
-                      disabled={gradingExam}
-                      onClick={handleSubmitExam}
-                    >
-                      {gradingExam ? 'Đang chấm bài' : 'Nộp bài ngay'}
-                    </button>
-                  </div>
-                </div>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={() => setShowSetupPopup(true)}
+                >
+                  Tùy chỉnh đề
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-compact"
+                  onClick={handleGenerateExam}
+                >
+                  Bắt đầu làm đề
+                </button>
               </div>
-            )}
-
-            {gradeSummary && (
-              <div className="sub-box-amber mc-enter">
-                <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '1.12rem' }}>
-                      Kết quả: {gradeSummary.correctCount}/{gradeSummary.totalQuestions} câu đúng ({gradeSummary.scaledTenPointScore} điểm)
-                    </div>
-                    <div style={{ fontSize: '0.86rem', color: 'var(--green-main)', fontWeight: 700 }}>
-                      Đã đốt {gradeSummary.burnedMinutes} phút học thật
-                      {gradeSummary.earnedCoins > 0 ? ` · +${gradeSummary.earnedCoins} Xu thưởng` : ''}
-                      {masteryBeforeAfter
-                        ? ` · Vững chuyên đề: ${Math.round(masteryBeforeAfter.before)}% → ${Math.round(masteryBeforeAfter.after)}%`
-                        : ''}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {gradeSummary.correctCount < gradeSummary.totalQuestions && (
-                      <button
-                        type="button"
-                        className="btn btn-amber btn-compact"
-                        onClick={() => {
-                          const wrongIds = new Set(
-                            gradeSummary.reviews.filter((r) => !r.isCorrect).map((r) => r.questionId)
-                          );
-                          const wrongQs = questions.filter((q) => wrongIds.has(q.id));
-                          if (wrongQs.length > 0) {
-                            const resetDrafts: Record<string, ExamDraftAnswer> = {};
-                            for (const q of wrongQs) {
-                              resetDrafts[q.id] = {
-                                trueFalseChoices: [null, null, null, null],
-                                shortAnswerText: '',
-                                elapsedMs: 0,
-                              };
-                            }
-                            setQuestions(wrongQs);
-                            setDrafts(resetDrafts);
-                            setCurrentIdx(0);
-                            setGradeSummary(null);
-                          }
-                        }}
-                      >
-                        Làm lại câu sai
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-compact"
-                      onClick={handleGenerateExam}
-                    >
-                      Luyện đề tiếp
-                    </button>
-                  </div>
-                </div>
-
-                {gradeSummary.reviews.map((rev, idx) => (
-                  <div key={rev.questionId} className="sub-box" style={{ marginBottom: 10 }}>
-                    <div className="row-between" style={{ marginBottom: 6 }}>
-                      <strong>Câu {idx + 1}</strong>
-                      <span className={`pill ${rev.isCorrect ? 'pill-green' : 'pill-amber'}`}>
-                        {rev.isCorrect ? (
-                          'Chính xác'
-                        ) : (
-                          <span>
-                            Cần lưu ý · Đáp án: <MathText text={rev.correctAnswerDisplayVi} />
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    {rev.stem && (
-                      <div style={{ fontWeight: 600, marginBottom: 6 }}>
-                        <MathText text={rev.stem} />
-                      </div>
-                    )}
-                    {!rev.isCorrect && rev.whereWentWrongVi && (
-                      <div style={{ fontSize: '0.88rem', color: 'var(--danger-main)', marginBottom: 4 }}>
-                        <strong>Chỗ dễ nhầm:</strong> <MathText text={rev.whereWentWrongVi} />
-                      </div>
-                    )}
-                    {rev.keyFormulaVi && (
-                      <div style={{ fontSize: '0.88rem', color: 'var(--green-main)', marginBottom: 4 }}>
-                        <strong>Công thức nhớ nhanh:</strong> <MathText text={rev.keyFormulaVi} />
-                      </div>
-                    )}
-                    {rev.explanationVi && (
-                      <div style={{ fontSize: '0.9rem', lineHeight: 1.56 }}>
-                        <strong>Hướng giải:</strong>
-                        <div style={{ marginTop: 4 }}>
-                          <MathText text={rev.explanationVi} />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+            </div>
           </div>
         )}
 
@@ -2355,7 +2343,8 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 </div>
               )}
               <div style={{ fontSize: '0.85rem', color: 'var(--green-main)' }}>
-                <strong>Cách khắc phục:</strong> <MathText text={m.howToFixVi} />
+                <strong>Cách khắc phục:</strong>
+                <StepExplanationList text={m.howToFixVi} maxLines={3} />
               </div>
             </div>
           ))}

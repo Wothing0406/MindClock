@@ -1,468 +1,34 @@
 {
-  "sourceRepository": "VNHSGE (https://github.com/Xdao85/VNHSGE)",
-  "policy": "non_verbatim_structural_blueprint_metadata_only",
+  "schemaVersion": "2026-t172-distilled-v2",
+  "sourceCorpus": "VNHSGE-V (metadata & structural statistics only; zero verbatim stems/choices)",
   "neverServeVerbatim": true,
   "scannedExamFiles": 406,
-  "totalReferenceEntries": 17054,
+  "totalReferenceEntries": 17024,
   "subjects": {
-    "SINH_HOC": {
-      "examFiles": 50,
-      "questionEntries": 1990,
-      "topics": {
-        "trao_doi_chat_cam_ung": {
-          "blueprintId": "VNHSGE-SINH_HOC-G11-TRAO_DOI_CHAT_CA",
-          "grade": "11",
-          "topicId": "trao_doi_chat_cam_ung",
-          "topicTitleVi": "Trao đổi chất, Quang hợp, Hô hấp & Tuần hoàn",
-          "referenceCount": 118,
-          "sampleExamCodes": [
-            "MET_Bio_IE_2019",
-            "MET_Bio_IE_2020",
-            "MET_Bio_IE_2021",
-            "MET_Bio_IE_2022",
-            "MET_Bio_IE_2023"
-          ]
-        },
-        "di_truyen_phan_tu": {
-          "blueprintId": "VNHSGE-SINH_HOC-G12-DI_TRUYEN_PHAN_T",
-          "grade": "12",
-          "topicId": "di_truyen_phan_tu",
-          "topicTitleVi": "Di truyền phân tử (DNA, Phiên mã, Dịch mã, Đột biến gen)",
-          "referenceCount": 1274,
-          "sampleExamCodes": [
-            "MET_Bio_IE_2019",
-            "MET_Bio_IE_2020",
-            "MET_Bio_IE_2021",
-            "MET_Bio_IE_2022",
-            "MET_Bio_IE_2023"
-          ]
-        },
-        "sinh_hoc_te_bao": {
-          "blueprintId": "VNHSGE-SINH_HOC-G10-SINH_HOC_TE_BAO",
-          "grade": "10",
-          "topicId": "sinh_hoc_te_bao",
-          "topicTitleVi": "Sinh học tế bào & Vi sinh vật",
-          "referenceCount": 219,
-          "sampleExamCodes": [
-            "MET_Bio_IE_2019",
-            "MET_Bio_IE_2020",
-            "MET_Bio_IE_2021",
-            "MET_Bio_IE_2022",
-            "MET_Bio_IE_2023"
-          ]
-        },
-        "quy_luat_di_truyen_quan_the": {
-          "blueprintId": "VNHSGE-SINH_HOC-G12-QUY_LUAT_DI_TRUY",
-          "grade": "12",
-          "topicId": "quy_luat_di_truyen_quan_the",
-          "topicTitleVi": "Quy luật di truyền, Di truyền quần thể & Di truyền người",
-          "referenceCount": 185,
-          "sampleExamCodes": [
-            "MET_Bio_IE_2019",
-            "MET_Bio_IE_2020",
-            "MET_Bio_IE_2021",
-            "MET_Bio_IE_2022",
-            "MET_Bio_IE_2023"
-          ]
-        },
-        "tien_hoa_sinh_thai": {
-          "blueprintId": "VNHSGE-SINH_HOC-G12-TIEN_HOA_SINH_TH",
-          "grade": "12",
-          "topicId": "tien_hoa_sinh_thai",
-          "topicTitleVi": "Tiến hóa & Sinh thái học",
-          "referenceCount": 194,
-          "sampleExamCodes": [
-            "MET_Bio_IE_2019",
-            "MET_Bio_IE_2020",
-            "MET_Bio_IE_2021",
-            "MET_Bio_IE_2022",
-            "MET_Bio_IE_2023"
-          ]
-        }
-      }
-    },
-    "HOA_HOC": {
-      "examFiles": 50,
-      "questionEntries": 1987,
-      "topics": {
-        "este_lipid": {
-          "blueprintId": "VNHSGE-HOA_HOC-G12-ESTE_LIPID",
-          "grade": "12",
-          "topicId": "este_lipid",
-          "topicTitleVi": "Ester – Lipid & Xà phòng hóa",
-          "referenceCount": 1244,
-          "sampleExamCodes": [
-            "MET_Chem_IE_2019",
-            "MET_Chem_IE_2020",
-            "MET_Chem_IE_2021",
-            "MET_Chem_IE_2022",
-            "MET_Chem_IE_2023"
-          ]
-        },
-        "polymer": {
-          "blueprintId": "VNHSGE-HOA_HOC-G12-POLYMER",
-          "grade": "12",
-          "topicId": "polymer",
-          "topicTitleVi": "Polymer & Vật liệu polymer",
-          "referenceCount": 82,
-          "sampleExamCodes": [
-            "MET_Chem_IE_2019",
-            "MET_Chem_IE_2020",
-            "MET_Chem_IE_2021",
-            "MET_Chem_IE_2022",
-            "MET_Chem_IE_2023"
-          ]
-        },
-        "dien_hoa_kim_loai": {
-          "blueprintId": "VNHSGE-HOA_HOC-G12-DIEN_HOA_KIM_LOA",
-          "grade": "12",
-          "topicId": "dien_hoa_kim_loai",
-          "topicTitleVi": "Pin điện, Điện phân & Đại cương kim loại",
-          "referenceCount": 171,
-          "sampleExamCodes": [
-            "MET_Chem_IE_2019",
-            "MET_Chem_IE_2020",
-            "MET_Chem_IE_2021",
-            "MET_Chem_IE_2022",
-            "MET_Chem_IE_2023"
-          ]
-        },
-        "carbohydrate": {
-          "blueprintId": "VNHSGE-HOA_HOC-G12-CARBOHYDRATE",
-          "grade": "12",
-          "topicId": "carbohydrate",
-          "topicTitleVi": "Carbohydrate (Glucose, Tinh bột, Cellulose)",
-          "referenceCount": 179,
-          "sampleExamCodes": [
-            "MET_Chem_IE_2019",
-            "MET_Chem_IE_2020",
-            "MET_Chem_IE_2021",
-            "MET_Chem_IE_2022",
-            "MET_Chem_IE_2023"
-          ]
-        },
-        "amine_amino_protein": {
-          "blueprintId": "VNHSGE-HOA_HOC-G12-AMINE_AMINO_PROT",
-          "grade": "12",
-          "topicId": "amine_amino_protein",
-          "topicTitleVi": "Amine, Amino acid, Peptide & Protein",
-          "referenceCount": 207,
-          "sampleExamCodes": [
-            "MET_Chem_IE_2019",
-            "MET_Chem_IE_2020",
-            "MET_Chem_IE_2021",
-            "MET_Chem_IE_2022",
-            "MET_Chem_IE_2023"
-          ]
-        },
-        "can_bang_hoa_hoc_ph": {
-          "blueprintId": "VNHSGE-HOA_HOC-G11-CAN_BANG_HOA_HOC",
-          "grade": "11",
-          "topicId": "can_bang_hoa_hoc_ph",
-          "topicTitleVi": "Cân bằng hóa học, Điện li & pH",
-          "referenceCount": 23,
-          "sampleExamCodes": [
-            "MET_Chem_IE_2019",
-            "MET_Chem_IE_2021",
-            "MET_Chem_IE_2022",
-            "Che_43",
-            "Che_1"
-          ]
-        },
-        "cau_tao_nguyen_tu_nhiet_hoa": {
-          "blueprintId": "VNHSGE-HOA_HOC-G10-CAU_TAO_NGUYEN_T",
-          "grade": "10",
-          "topicId": "cau_tao_nguyen_tu_nhiet_hoa",
-          "topicTitleVi": "Cấu tạo nguyên tử, Liên kết & Nhiệt hóa học",
-          "referenceCount": 29,
-          "sampleExamCodes": [
-            "MET_Chem_IE_2021",
-            "MET_Chem_IE_2022",
-            "MET_Chem_IE_2023",
-            "Che_43",
-            "Che_10"
-          ]
-        },
-        " dan_xuat_hydrocarbon": {
-          "blueprintId": "VNHSGE-HOA_HOC-G11- DAN_XUAT_HYDROC",
-          "grade": "11",
-          "topicId": " dan_xuat_hydrocarbon",
-          "topicTitleVi": "Hydrocarbon, Alcohol, Phenol & Hợp chất Carbonyl",
-          "referenceCount": 52,
-          "sampleExamCodes": [
-            "MET_Chem_IE_2021",
-            "MET_Chem_IE_2022",
-            "MET_Chem_IE_2023",
-            "Che_41",
-            "Che_42"
-          ]
-        }
-      }
-    },
-    "GDKT_PL": {
-      "examFiles": 50,
-      "questionEntries": 1997,
-      "topics": {
-        "tang_truong_hoi_nhap_bao_hiem": {
-          "blueprintId": "VNHSGE-GDKT_PL-G12-TANG_TRUONG_HOI_",
-          "grade": "12",
-          "topicId": "tang_truong_hoi_nhap_bao_hiem",
-          "topicTitleVi": "Tăng trưởng kinh tế, Hội nhập quốc tế & Bảo hiểm - An sinh xã hội",
-          "referenceCount": 1243,
-          "sampleExamCodes": [
-            "MET_Civ_IE_2019",
-            "MET_Civ_IE_2020",
-            "MET_Civ_IE_2021",
-            "MET_Civ_IE_2022",
-            "MET_Civ_IE_2023"
-          ]
-        },
-        "quyen_nghia_vu_cong_dan_phap_luat": {
-          "blueprintId": "VNHSGE-GDKT_PL-G12-QUYEN_NGHIA_VU_C",
-          "grade": "12",
-          "topicId": "quyen_nghia_vu_cong_dan_phap_luat",
-          "topicTitleVi": "Quyền và nghĩa vụ công dân về Kinh tế, Văn hóa, Xã hội & Pháp luật quốc tế",
-          "referenceCount": 659,
-          "sampleExamCodes": [
-            "MET_Civ_IE_2019",
-            "MET_Civ_IE_2020",
-            "MET_Civ_IE_2021",
-            "MET_Civ_IE_2022",
-            "MET_Civ_IE_2023"
-          ]
-        },
-        "canh_tranh_cung_cau_lam_phat": {
-          "blueprintId": "VNHSGE-GDKT_PL-G11-CANH_TRANH_CUNG_",
-          "grade": "11",
-          "topicId": "canh_tranh_cung_cau_lam_phat",
-          "topicTitleVi": "Cạnh tranh, Cung – Cầu, Lạm phát & Thất nghiệp",
-          "referenceCount": 46,
-          "sampleExamCodes": [
-            "MET_Civ_IE_2019",
-            "MET_Civ_IE_2020",
-            "MET_Civ_IE_2021",
-            "MET_Civ_IE_2022",
-            "MET_Civ_IE_2023"
-          ]
-        },
-        "co_che_thi_truong_hien_phap": {
-          "blueprintId": "VNHSGE-GDKT_PL-G10-CO_CHE_THI_TRUON",
-          "grade": "10",
-          "topicId": "co_che_thi_truong_hien_phap",
-          "topicTitleVi": "Cơ chế thị trường, Ngân sách nhà nước & Hiến pháp",
-          "referenceCount": 49,
-          "sampleExamCodes": [
-            "MET_Civ_IE_2020",
-            "MET_Civ_IE_2022",
-            "MET_Civ_IE_2023",
-            "Civ_38",
-            "Civ_39"
-          ]
-        }
-      }
-    },
-    "TIENG_ANH": {
-      "examFiles": 50,
-      "questionEntries": 2500,
-      "topics": {
-        "reading_comprehension_inference": {
-          "blueprintId": "VNHSGE-TIENG_ANH-G12-READING_COMPREHE",
-          "grade": "12",
-          "topicId": "reading_comprehension_inference",
-          "topicTitleVi": "Reading Comprehension & Inference (Chuẩn QĐ 764)",
-          "referenceCount": 2243,
-          "sampleExamCodes": [
-            "MET_Eng_IE_2019",
-            "MET_Eng_IE_2020",
-            "MET_Eng_IE_2021",
-            "MET_Eng_IE_2022",
-            "MET_Eng_IE_2023"
-          ]
-        },
-        "grammar_vocabulary_collocation": {
-          "blueprintId": "VNHSGE-TIENG_ANH-G12-GRAMMAR_VOCABULA",
-          "grade": "12",
-          "topicId": "grammar_vocabulary_collocation",
-          "topicTitleVi": "Advanced Grammar, Inversion, Participles & Collocations",
-          "referenceCount": 155,
-          "sampleExamCodes": [
-            "MET_Eng_IE_2019",
-            "MET_Eng_IE_2020",
-            "MET_Eng_IE_2021",
-            "MET_Eng_IE_2022",
-            "MET_Eng_IE_2023"
-          ]
-        },
-        "sentence_paragraph_arrangement": {
-          "blueprintId": "VNHSGE-TIENG_ANH-G12-SENTENCE_PARAGRA",
-          "grade": "12",
-          "topicId": "sentence_paragraph_arrangement",
-          "topicTitleVi": "Dialogue, Letter & Paragraph Arrangement",
-          "referenceCount": 102,
-          "sampleExamCodes": [
-            "MET_Eng_IE_2019",
-            "MET_Eng_IE_2020",
-            "MET_Eng_IE_2021",
-            "MET_Eng_IE_2022",
-            "MET_Eng_IE_2023"
-          ]
-        }
-      }
-    },
-    "DIA_LY": {
-      "examFiles": 50,
-      "questionEntries": 2000,
-      "topics": {
-        "dia_ly_tu_nhien_viet_nam": {
-          "blueprintId": "VNHSGE-DIA_LY-G12-DIA_LY_TU_NHIEN_",
-          "grade": "12",
-          "topicId": "dia_ly_tu_nhien_viet_nam",
-          "topicTitleVi": "Địa lí tự nhiên Việt Nam & Biến đổi khí hậu",
-          "referenceCount": 1051,
-          "sampleExamCodes": [
-            "MET_Geo_IE_2019",
-            "MET_Geo_IE_2020",
-            "MET_Geo_IE_2021",
-            "MET_Geo_IE_2022",
-            "MET_Geo_IE_2023"
-          ]
-        },
-        "dia_ly_dan_cu_nganh_kinh_te": {
-          "blueprintId": "VNHSGE-DIA_LY-G12-DIA_LY_DAN_CU_NG",
-          "grade": "12",
-          "topicId": "dia_ly_dan_cu_nganh_kinh_te",
-          "topicTitleVi": "Địa lí dân cư & Các ngành kinh tế Việt Nam",
-          "referenceCount": 777,
-          "sampleExamCodes": [
-            "MET_Geo_IE_2019",
-            "MET_Geo_IE_2020",
-            "MET_Geo_IE_2021",
-            "MET_Geo_IE_2022",
-            "MET_Geo_IE_2023"
-          ]
-        },
-        "dia_ly_cac_vung_kinh_te": {
-          "blueprintId": "VNHSGE-DIA_LY-G12-DIA_LY_CAC_VUNG_",
-          "grade": "12",
-          "topicId": "dia_ly_cac_vung_kinh_te",
-          "topicTitleVi": "Phát triển bền vững các vùng kinh tế Việt Nam",
-          "referenceCount": 158,
-          "sampleExamCodes": [
-            "MET_Geo_IE_2019",
-            "MET_Geo_IE_2020",
-            "MET_Geo_IE_2021",
-            "MET_Geo_IE_2022",
-            "MET_Geo_IE_2023"
-          ]
-        },
-        "dia_ly_khu_vuc_the_gioi": {
-          "blueprintId": "VNHSGE-DIA_LY-G11-DIA_LY_KHU_VUC_T",
-          "grade": "11",
-          "topicId": "dia_ly_khu_vuc_the_gioi",
-          "topicTitleVi": "Địa lí khu vực và quốc gia trên thế giới",
-          "referenceCount": 14,
-          "sampleExamCodes": [
-            "Geo_41",
-            "Geo_10",
-            "Geo_11",
-            "Geo_16",
-            "Geo_17"
-          ]
-        }
-      }
-    },
-    "LICH_SU": {
-      "examFiles": 50,
-      "questionEntries": 2000,
-      "topics": {
-        "the_gioi_trong_va_sau_chien_tranh_lanh": {
-          "blueprintId": "VNHSGE-LICH_SU-G12-THE_GIOI_TRONG_V",
-          "grade": "12",
-          "topicId": "the_gioi_trong_va_sau_chien_tranh_lanh",
-          "topicTitleVi": "Thế giới trong và sau Chiến tranh lạnh & Liên hợp quốc",
-          "referenceCount": 1455,
-          "sampleExamCodes": [
-            "MET_His_IE_2019",
-            "MET_His_IE_2020",
-            "MET_His_IE_2021",
-            "MET_His_IE_2022",
-            "MET_His_IE_2023"
-          ]
-        },
-        "asean_hoi_nhap": {
-          "blueprintId": "VNHSGE-LICH_SU-G12-ASEAN_HOI_NHAP",
-          "grade": "12",
-          "topicId": "asean_hoi_nhap",
-          "topicTitleVi": "ASEAN: Những chặng đường lịch sử & Hội nhập",
-          "referenceCount": 125,
-          "sampleExamCodes": [
-            "MET_His_IE_2019",
-            "MET_His_IE_2020",
-            "MET_His_IE_2021",
-            "MET_His_IE_2022",
-            "MET_His_IE_2023"
-          ]
-        },
-        "cong_cuoc_doi_moi_ngoai_giao": {
-          "blueprintId": "VNHSGE-LICH_SU-G12-CONG_CUOC_DOI_MO",
-          "grade": "12",
-          "topicId": "cong_cuoc_doi_moi_ngoai_giao",
-          "topicTitleVi": "Công cuộc Đổi mới từ 1986 & Ngoại giao Việt Nam",
-          "referenceCount": 87,
-          "sampleExamCodes": [
-            "MET_His_IE_2019",
-            "MET_His_IE_2020",
-            "MET_His_IE_2021",
-            "MET_His_IE_2022",
-            "MET_His_IE_2023"
-          ]
-        },
-        "cach_mang_thang_tam_khang_chien": {
-          "blueprintId": "VNHSGE-LICH_SU-G12-CACH_MANG_THANG_",
-          "grade": "12",
-          "topicId": "cach_mang_thang_tam_khang_chien",
-          "topicTitleVi": "Cách mạng tháng Tám 1945 & Kháng chiến 1945–1975",
-          "referenceCount": 333,
-          "sampleExamCodes": [
-            "MET_His_IE_2019",
-            "MET_His_IE_2020",
-            "MET_His_IE_2021",
-            "MET_His_IE_2022",
-            "MET_His_IE_2023"
-          ]
-        }
-      }
-    },
-    "NGU_VAN": {
-      "examFiles": 5,
-      "questionEntries": 30,
-      "topics": {
-        "doc_hieu_van_ban_nghi_luan": {
-          "blueprintId": "VNHSGE-NGU_VAN-G12-DOC_HIEU_VAN_BAN",
-          "grade": "12",
-          "topicId": "doc_hieu_van_ban_nghi_luan",
-          "topicTitleVi": "Đọc hiểu văn bản thông tin / nghị luận & Biện pháp tu từ",
-          "referenceCount": 30,
-          "sampleExamCodes": [
-            "MET_Lit_IE_2023",
-            "MET_Lit_OE_2019",
-            "MET_Lit_OE_2020",
-            "MET_Lit_OE_2021",
-            "MET_Lit_OE_2022"
-          ]
-        }
-      }
-    },
     "TOAN": {
-      "examFiles": 51,
-      "questionEntries": 2550,
+      "totalQuestions": 2550,
       "topics": {
-        "vecto_khong_gian_oxyz": {
-          "blueprintId": "VNHSGE-TOAN-G12-VECTO_KHONG_GIAN",
+        "khao_sat_ham_so": {
+          "topicId": "khao_sat_ham_so",
           "grade": "12",
-          "topicId": "vecto_khong_gian_oxyz",
-          "topicTitleVi": "Vectơ & Hệ trục tọa độ Oxyz",
-          "referenceCount": 1510,
+          "topicTitleVi": "Ứng dụng đạo hàm khảo sát hàm số & Tối ưu thực tế",
+          "referenceCount": 829,
+          "diagramRatio": 0.438,
+          "difficultySplit": {
+            "THONG_HIEU": 0.164,
+            "VAN_DUNG": 0.409,
+            "VAN_DUNG_CAO": 0.427
+          },
+          "topDomainKeywords": [
+            "infty",
+            "left",
+            "right",
+            "biến",
+            "điểm",
+            "frac",
+            "hình",
+            "bảng"
+          ],
           "sampleExamCodes": [
             "MET_Math_IE_2019",
             "MET_Math_IE_2020",
@@ -471,12 +37,85 @@
             "MET_Math_IE_2023"
           ]
         },
-        "khao_sat_ham_so": {
-          "blueprintId": "VNHSGE-TOAN-G12-KHAO_SAT_HAM_SO",
+        "phuong_trinh_mp_dt_mc_oxyz": {
+          "topicId": "phuong_trinh_mp_dt_mc_oxyz",
           "grade": "12",
-          "topicId": "khao_sat_ham_so",
-          "topicTitleVi": "Ứng dụng đạo hàm khảo sát & Tiệm cận hàm số",
-          "referenceCount": 506,
+          "topicTitleVi": "Phương trình Mặt phẳng, Đường thẳng & Mặt cầu trong Oxyz",
+          "referenceCount": 638,
+          "diagramRatio": 0.085,
+          "difficultySplit": {
+            "THONG_HIEU": 0.144,
+            "VAN_DUNG": 0.387,
+            "VAN_DUNG_CAO": 0.469
+          },
+          "topDomainKeywords": [
+            "phẳng",
+            "left",
+            "right",
+            "trình",
+            "điểm",
+            "gian",
+            "frac",
+            "đường"
+          ],
+          "sampleExamCodes": [
+            "MET_Math_IE_2019",
+            "MET_Math_IE_2020",
+            "MET_Math_IE_2021",
+            "MET_Math_IE_2022",
+            "MET_Math_IE_2023"
+          ]
+        },
+        "hinh_khong_gian_quan_he": {
+          "topicId": "hinh_khong_gian_quan_he",
+          "grade": "11",
+          "topicTitleVi": "Quan hệ song song & Quan hệ vuông góc trong không gian (Lớp 11)",
+          "referenceCount": 341,
+          "diagramRatio": 0.238,
+          "difficultySplit": {
+            "THONG_HIEU": 0.12,
+            "VAN_DUNG": 0.413,
+            "VAN_DUNG_CAO": 0.466
+          },
+          "topDomainKeywords": [
+            "hình",
+            "prime",
+            "tích",
+            "khối",
+            "chóp",
+            "vuông",
+            "phẳng",
+            "diện"
+          ],
+          "sampleExamCodes": [
+            "MET_Math_IE_2019",
+            "MET_Math_IE_2020",
+            "MET_Math_IE_2021",
+            "MET_Math_IE_2022",
+            "MET_Math_IE_2023"
+          ]
+        },
+        "mau_so_lieu_ghep_nhom": {
+          "topicId": "mau_so_lieu_ghep_nhom",
+          "grade": "12",
+          "topicTitleVi": "Các số đặc trưng đo mức độ phân tán mẫu số liệu ghép nhóm",
+          "referenceCount": 201,
+          "diagramRatio": 0.134,
+          "difficultySplit": {
+            "THONG_HIEU": 0.358,
+            "VAN_DUNG": 0.453,
+            "VAN_DUNG_CAO": 0.189
+          },
+          "topDomainKeywords": [
+            "trình",
+            "nghiệm",
+            "phức",
+            "frac",
+            "left",
+            "right",
+            "tích",
+            "thực"
+          ],
           "sampleExamCodes": [
             "MET_Math_IE_2019",
             "MET_Math_IE_2020",
@@ -486,11 +125,26 @@
           ]
         },
         "nguyen_ham_tich_phan": {
-          "blueprintId": "VNHSGE-TOAN-G12-NGUYEN_HAM_TICH_",
-          "grade": "12",
           "topicId": "nguyen_ham_tich_phan",
-          "topicTitleVi": "Nguyên hàm, Tích phân & Ứng dụng hình học",
-          "referenceCount": 153,
+          "grade": "12",
+          "topicTitleVi": "Nguyên hàm, Tích phân & Ứng dụng hình học – chuyển động",
+          "referenceCount": 123,
+          "diagramRatio": 0.179,
+          "difficultySplit": {
+            "THONG_HIEU": 0.195,
+            "VAN_DUNG": 0.439,
+            "VAN_DUNG_CAO": 0.366
+          },
+          "topDomainKeywords": [
+            "nguyên",
+            "left",
+            "right",
+            "tích",
+            "hình",
+            "đường",
+            "phẳng",
+            "giới"
+          ],
           "sampleExamCodes": [
             "MET_Math_IE_2019",
             "MET_Math_IE_2020",
@@ -499,54 +153,143 @@
             "MET_Math_IE_2023"
           ]
         },
-        "to_hop_nhi_thuc": {
-          "blueprintId": "VNHSGE-TOAN-G10-TO_HOP_NHI_THUC",
-          "grade": "10",
-          "topicId": "to_hop_nhi_thuc",
-          "topicTitleVi": "Đại số tổ hợp & Nhị thức Newton",
-          "referenceCount": 16,
-          "sampleExamCodes": [
-            "MET_Math_IE_2019",
-            "MET_Math_IE_2022",
-            "MET_Math_OE_2020_101",
-            "MET_Math_OE_2022_101",
-            "Math_1"
-          ]
-        },
-        "day_so_cap_so": {
-          "blueprintId": "VNHSGE-TOAN-G11-DAY_SO_CAP_SO",
-          "grade": "11",
-          "topicId": "day_so_cap_so",
-          "topicTitleVi": "Dãy số, Cấp số cộng & Cấp số nhân",
-          "referenceCount": 47,
+        "vecto_khong_gian_oxyz": {
+          "topicId": "vecto_khong_gian_oxyz",
+          "grade": "12",
+          "topicTitleVi": "Vectơ và hệ trục tọa độ trong không gian Oxyz",
+          "referenceCount": 112,
+          "diagramRatio": 0.17,
+          "difficultySplit": {
+            "THONG_HIEU": 0.188,
+            "VAN_DUNG": 0.58,
+            "VAN_DUNG_CAO": 0.232
+          },
+          "topDomainKeywords": [
+            "điểm",
+            "gian",
+            "left",
+            "right",
+            "đường",
+            "hình",
+            "oxyz",
+            "frac"
+          ],
           "sampleExamCodes": [
             "MET_Math_IE_2019",
             "MET_Math_IE_2020",
             "MET_Math_IE_2021",
             "MET_Math_IE_2022",
             "MET_Math_IE_2023"
-          ]
-        },
-        "toa_do_mat_phang_oxy": {
-          "blueprintId": "VNHSGE-TOAN-G10-TOA_DO_MAT_PHANG",
-          "grade": "10",
-          "topicId": "toa_do_mat_phang_oxy",
-          "topicTitleVi": "Phương pháp tọa độ trong mặt phẳng Oxy & Conic",
-          "referenceCount": 19,
-          "sampleExamCodes": [
-            "MET_Math_IE_2019",
-            "MET_Math_OE_2019_101",
-            "Math_3",
-            "Math_31",
-            "Math_32"
           ]
         },
         "xac_suat_co_dieu_kien": {
-          "blueprintId": "VNHSGE-TOAN-G12-XAC_SUAT_CO_DIEU",
-          "grade": "12",
           "topicId": "xac_suat_co_dieu_kien",
-          "topicTitleVi": "Xác suất có điều kiện & Công thức Bayes",
+          "grade": "12",
+          "topicTitleVi": "Xác suất có điều kiện, Công thức xác suất toàn phần & Bayes",
+          "referenceCount": 78,
+          "diagramRatio": 0.064,
+          "difficultySplit": {
+            "THONG_HIEU": 0.154,
+            "VAN_DUNG": 0.308,
+            "VAN_DUNG_CAO": 0.538
+          },
+          "topDomainKeywords": [
+            "nhiên",
+            "chọn",
+            "suất",
+            "ngẫu",
+            "viên",
+            "nhau",
+            "khác",
+            "left"
+          ],
+          "sampleExamCodes": [
+            "MET_Math_IE_2019",
+            "MET_Math_IE_2020",
+            "MET_Math_IE_2021",
+            "MET_Math_IE_2022",
+            "MET_Math_IE_2023"
+          ]
+        },
+        "luong_giac": {
+          "topicId": "luong_giac",
+          "grade": "11",
+          "topicTitleVi": "Hàm số lượng giác & Phương trình lượng giác",
+          "referenceCount": 64,
+          "diagramRatio": 0.031,
+          "difficultySplit": {
+            "THONG_HIEU": 0.453,
+            "VAN_DUNG": 0.25,
+            "VAN_DUNG_CAO": 0.297
+          },
+          "topDomainKeywords": [
+            "frac",
+            "sinh",
+            "prime",
+            "nguyên",
+            "định",
+            "khẳng",
+            "cách",
+            "left"
+          ],
+          "sampleExamCodes": [
+            "MET_Math_IE_2019",
+            "MET_Math_IE_2020",
+            "MET_Math_IE_2021",
+            "MET_Math_IE_2022",
+            "MET_Math_IE_2023"
+          ]
+        },
+        "mu_va_logarit": {
+          "topicId": "mu_va_logarit",
+          "grade": "11",
+          "topicTitleVi": "Hàm số mũ, Hàm số lôgarit & Phương trình – Bất phương trình",
+          "referenceCount": 53,
+          "diagramRatio": 0.057,
+          "difficultySplit": {
+            "THONG_HIEU": 0.302,
+            "VAN_DUNG": 0.264,
+            "VAN_DUNG_CAO": 0.434
+          },
+          "topDomainKeywords": [
+            "frac",
+            "left",
+            "right",
+            "thỏa",
+            "infty",
+            "nguyên",
+            "định",
+            "nghiệm"
+          ],
+          "sampleExamCodes": [
+            "MET_Math_IE_2020",
+            "MET_Math_IE_2021",
+            "MET_Math_IE_2022",
+            "MET_Math_IE_2023",
+            "MET_Math_OE_2019_101"
+          ]
+        },
+        "day_so_cap_so": {
+          "topicId": "day_so_cap_so",
+          "grade": "11",
+          "topicTitleVi": "Dãy số, Cấp số cộng & Cấp số nhân",
           "referenceCount": 49,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.531,
+            "VAN_DUNG": 0.429,
+            "VAN_DUNG_CAO": 0.041
+          },
+          "topDomainKeywords": [
+            "nhân",
+            "left",
+            "right",
+            "công",
+            "cộng",
+            "hạng",
+            "frac",
+            "tổng"
+          ],
           "sampleExamCodes": [
             "MET_Math_IE_2019",
             "MET_Math_IE_2020",
@@ -556,73 +299,141 @@
           ]
         },
         "gioi_han_lien_tuc": {
-          "blueprintId": "VNHSGE-TOAN-G11-GIOI_HAN_LIEN_TU",
-          "grade": "11",
           "topicId": "gioi_han_lien_tuc",
-          "topicTitleVi": "Giới hạn & Hàm số liên tục",
-          "referenceCount": 39,
+          "grade": "11",
+          "topicTitleVi": "Giới hạn dãy số, Giới hạn hàm số & Hàm số liên tục",
+          "referenceCount": 36,
+          "diagramRatio": 0.528,
+          "difficultySplit": {
+            "THONG_HIEU": 0.028,
+            "VAN_DUNG": 0.5,
+            "VAN_DUNG_CAO": 0.472
+          },
+          "topDomainKeywords": [
+            "hình",
+            "liên",
+            "đường",
+            "mathbb",
+            "diện",
+            "tích",
+            "giới",
+            "phẳng"
+          ],
           "sampleExamCodes": [
             "MET_Math_IE_2019",
             "MET_Math_IE_2020",
             "MET_Math_IE_2021",
-            "Math_2",
-            "Math_3"
-          ]
-        },
-        "hinh_khong_gian_quan_he": {
-          "blueprintId": "VNHSGE-TOAN-G11-HINH_KHONG_GIAN_",
-          "grade": "11",
-          "topicId": "hinh_khong_gian_quan_he",
-          "topicTitleVi": "Quan hệ song song, vuông góc & Thể tích khối đa diện",
-          "referenceCount": 73,
-          "sampleExamCodes": [
-            "MET_Math_IE_2019",
-            "MET_Math_IE_2020",
-            "MET_Math_IE_2022",
-            "MET_Math_OE_2019_101",
-            "MET_Math_OE_2022_101"
-          ]
-        },
-        "mu_va_logarit": {
-          "blueprintId": "VNHSGE-TOAN-G11-MU_VA_LOGARIT",
-          "grade": "11",
-          "topicId": "mu_va_logarit",
-          "topicTitleVi": "Hàm số mũ, Lôgarit & Phương trình",
-          "referenceCount": 90,
-          "sampleExamCodes": [
-            "MET_Math_IE_2020",
-            "MET_Math_IE_2021",
-            "MET_Math_IE_2022",
             "MET_Math_IE_2023",
             "MET_Math_OE_2019_101"
           ]
         },
-        "luong_giac": {
-          "blueprintId": "VNHSGE-TOAN-G11-LUONG_GIAC",
-          "grade": "11",
-          "topicId": "luong_giac",
-          "topicTitleVi": "Hàm số & Phương trình lượng giác",
-          "referenceCount": 48,
+        "to_hop_nhi_thuc": {
+          "topicId": "to_hop_nhi_thuc",
+          "grade": "10",
+          "topicTitleVi": "Quy tắc đếm, Hoán vị – Chỉnh hợp – Tổ hợp, Nhị thức Newton & Xác suất cổ điển",
+          "referenceCount": 22,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.455,
+            "VAN_DUNG": 0.455,
+            "VAN_DUNG_CAO": 0.091
+          },
+          "topDomainKeywords": [
+            "cách",
+            "phần",
+            "chập",
+            "sinh",
+            "thành",
+            "hàng",
+            "chọn",
+            "khác"
+          ],
           "sampleExamCodes": [
-            "MET_Math_IE_2020",
-            "MET_Math_IE_2021",
+            "MET_Math_IE_2019",
             "MET_Math_IE_2022",
-            "MET_Math_IE_2023",
-            "MET_Math_OE_2021_101"
+            "MET_Math_OE_2020_101",
+            "MET_Math_OE_2022_101",
+            "MET_Math_OE_2023_101"
+          ]
+        },
+        "toa_do_mat_phang_oxy": {
+          "topicId": "toa_do_mat_phang_oxy",
+          "grade": "10",
+          "topicTitleVi": "Phương pháp tọa độ trong mặt phẳng Oxy: Đường thẳng, Đường tròn & Ba đường Conic",
+          "referenceCount": 3,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.0,
+            "VAN_DUNG": 0.333,
+            "VAN_DUNG_CAO": 0.667
+          },
+          "topDomainKeywords": [
+            "phức",
+            "thỏa",
+            "đường",
+            "tròn",
+            "điểm",
+            "biểu",
+            "diễn",
+            "kính"
+          ],
+          "sampleExamCodes": [
+            "Math_4",
+            "Math_5",
+            "Math_9"
+          ]
+        },
+        "ham_so_bac_hai": {
+          "topicId": "ham_so_bac_hai",
+          "grade": "10",
+          "topicTitleVi": "Hàm số bậc hai, Đồ thị Parabol & Dấu của tam thức bậc hai",
+          "referenceCount": 1,
+          "diagramRatio": 1.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.0,
+            "VAN_DUNG": 0.0,
+            "VAN_DUNG_CAO": 1.0
+          },
+          "topDomainKeywords": [
+            "phần",
+            "hình",
+            "đồng",
+            "parabol",
+            "mathrm",
+            "tường",
+            "trang",
+            "phẳng"
+          ],
+          "sampleExamCodes": [
+            "Math_50"
           ]
         }
       }
     },
     "VAT_LY": {
-      "examFiles": 50,
-      "questionEntries": 2000,
+      "totalQuestions": 2000,
       "topics": {
-        "vat_ly_nhiet": {
-          "blueprintId": "VNHSGE-VAT_LY-G12-VAT_LY_NHIET",
+        "tu_truong_cam_ung": {
+          "topicId": "tu_truong_cam_ung",
           "grade": "12",
-          "topicId": "vat_ly_nhiet",
-          "topicTitleVi": "Vật lí nhiệt & Nội năng",
-          "referenceCount": 555,
+          "topicTitleVi": "Từ trường, Lực từ & Cảm ứng điện từ Faraday",
+          "referenceCount": 627,
+          "diagramRatio": 0.187,
+          "difficultySplit": {
+            "THONG_HIEU": 0.083,
+            "VAN_DUNG": 0.447,
+            "VAN_DUNG_CAO": 0.47
+          },
+          "topDomainKeywords": [
+            "điện",
+            "mathrm",
+            "mạch",
+            "đoạn",
+            "cuộn",
+            "chiều",
+            "xoay",
+            "hiệu"
+          ],
           "sampleExamCodes": [
             "MET_Phy_IE_2019",
             "MET_Phy_IE_2020",
@@ -632,25 +443,26 @@
           ]
         },
         "dao_dong_co": {
-          "blueprintId": "VNHSGE-VAT_LY-G11-DAO_DONG_CO",
-          "grade": "11",
           "topicId": "dao_dong_co",
-          "topicTitleVi": "Dao động điều hòa & Năng lượng dao động",
-          "referenceCount": 671,
-          "sampleExamCodes": [
-            "MET_Phy_IE_2019",
-            "MET_Phy_IE_2020",
-            "MET_Phy_IE_2021",
-            "MET_Phy_IE_2022",
-            "MET_Phy_IE_2023"
-          ]
-        },
-        "tu_truong_cam_ung": {
-          "blueprintId": "VNHSGE-VAT_LY-G12-TU_TRUONG_CAM_UN",
-          "grade": "12",
-          "topicId": "tu_truong_cam_ung",
-          "topicTitleVi": "Từ trường & Cảm ứng điện từ",
-          "referenceCount": 156,
+          "grade": "11",
+          "topicTitleVi": "Dao động điều hòa, Năng lượng dao động & Cộng hưởng cơ",
+          "referenceCount": 598,
+          "diagramRatio": 0.097,
+          "difficultySplit": {
+            "THONG_HIEU": 0.042,
+            "VAN_DUNG": 0.44,
+            "VAN_DUNG_CAO": 0.518
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "động",
+            "điều",
+            "điểm",
+            "biên",
+            "thời",
+            "lượng",
+            "sóng"
+          ],
           "sampleExamCodes": [
             "MET_Phy_IE_2019",
             "MET_Phy_IE_2020",
@@ -660,11 +472,84 @@
           ]
         },
         "song_co_anh_sang": {
-          "blueprintId": "VNHSGE-VAT_LY-G11-SONG_CO_ANH_SANG",
-          "grade": "11",
           "topicId": "song_co_anh_sang",
-          "topicTitleVi": "Sóng cơ, Sóng điện từ & Giao thoa sóng",
-          "referenceCount": 319,
+          "grade": "11",
+          "topicTitleVi": "Sóng cơ, Giao thoa sóng, Sóng dừng & Giao thoa ánh sáng Young",
+          "referenceCount": 451,
+          "diagramRatio": 0.029,
+          "difficultySplit": {
+            "THONG_HIEU": 0.073,
+            "VAN_DUNG": 0.483,
+            "VAN_DUNG_CAO": 0.443
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "sóng",
+            "điểm",
+            "sáng",
+            "truyền",
+            "cách",
+            "bước",
+            "khoảng"
+          ],
+          "sampleExamCodes": [
+            "MET_Phy_IE_2019",
+            "MET_Phy_IE_2020",
+            "MET_Phy_IE_2021",
+            "MET_Phy_IE_2022",
+            "MET_Phy_IE_2023"
+          ]
+        },
+        "vat_ly_nhiet": {
+          "topicId": "vat_ly_nhiet",
+          "grade": "12",
+          "topicTitleVi": "Vật lí nhiệt, Nội năng & Nhiệt lượng chuyển thể",
+          "referenceCount": 128,
+          "diagramRatio": 0.07,
+          "difficultySplit": {
+            "THONG_HIEU": 0.258,
+            "VAN_DUNG": 0.469,
+            "VAN_DUNG_CAO": 0.273
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "điện",
+            "động",
+            "sóng",
+            "kính",
+            "truyền",
+            "điểm",
+            "thời"
+          ],
+          "sampleExamCodes": [
+            "MET_Phy_IE_2019",
+            "MET_Phy_IE_2020",
+            "MET_Phy_IE_2021",
+            "MET_Phy_IE_2022",
+            "MET_Phy_IE_2023"
+          ]
+        },
+        "dien_truong_tu_dien": {
+          "topicId": "dien_truong_tu_dien",
+          "grade": "11",
+          "topicTitleVi": "Định luật Coulomb, Cường độ điện trường, Điện thế & Tụ điện",
+          "referenceCount": 86,
+          "diagramRatio": 0.093,
+          "difficultySplit": {
+            "THONG_HIEU": 0.047,
+            "VAN_DUNG": 0.488,
+            "VAN_DUNG_CAO": 0.465
+          },
+          "topDomainKeywords": [
+            "điện",
+            "mathrm",
+            "mạch",
+            "tích",
+            "động",
+            "trường",
+            "điểm",
+            "cường"
+          ],
           "sampleExamCodes": [
             "MET_Phy_IE_2019",
             "MET_Phy_IE_2020",
@@ -674,11 +559,26 @@
           ]
         },
         "vat_ly_hat_nhan": {
-          "blueprintId": "VNHSGE-VAT_LY-G12-VAT_LY_HAT_NHAN",
-          "grade": "12",
           "topicId": "vat_ly_hat_nhan",
-          "topicTitleVi": "Vật lí hạt nhân & Phóng xạ",
-          "referenceCount": 57,
+          "grade": "12",
+          "topicTitleVi": "Vật lí hạt nhân, Độ hụt khối & Định luật phóng xạ",
+          "referenceCount": 66,
+          "diagramRatio": 0.015,
+          "difficultySplit": {
+            "THONG_HIEU": 0.197,
+            "VAN_DUNG": 0.485,
+            "VAN_DUNG_CAO": 0.318
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "nhân",
+            "lượng",
+            "khối",
+            "phóng",
+            "chất",
+            "năng",
+            "phản"
+          ],
           "sampleExamCodes": [
             "MET_Phy_IE_2019",
             "MET_Phy_IE_2020",
@@ -687,35 +587,1093 @@
             "MET_Phy_IE_2023"
           ]
         },
-        "dien_truong_mach_dien": {
-          "blueprintId": "VNHSGE-VAT_LY-G11-DIEN_TRUONG_MACH",
+        "mach_dien_mot_chieu": {
+          "topicId": "mach_dien_mot_chieu",
           "grade": "11",
-          "topicId": "dien_truong_mach_dien",
-          "topicTitleVi": "Điện trường, Tụ điện & Dòng điện không đổi",
-          "referenceCount": 235,
+          "topicTitleVi": "Cường độ dòng điện, Điện trở, Nguồn điện & Năng lượng điện",
+          "referenceCount": 30,
+          "diagramRatio": 0.433,
+          "difficultySplit": {
+            "THONG_HIEU": 0.0,
+            "VAN_DUNG": 0.733,
+            "VAN_DUNG_CAO": 0.267
+          },
+          "topDomainKeywords": [
+            "điện",
+            "nguồn",
+            "mạch",
+            "mathrm",
+            "suất",
+            "động",
+            "omega",
+            "dòng"
+          ],
           "sampleExamCodes": [
             "MET_Phy_IE_2019",
             "MET_Phy_IE_2020",
             "MET_Phy_IE_2021",
-            "MET_Phy_IE_2022",
-            "MET_Phy_IE_2023"
+            "Phy_41",
+            "Phy_42"
           ]
         },
-        "dong_luc_hoc_nang_luong": {
-          "blueprintId": "VNHSGE-VAT_LY-G10-DONG_LUC_HOC_NAN",
-          "grade": "10",
-          "topicId": "dong_luc_hoc_nang_luong",
-          "topicTitleVi": "Động lực học, Công - Năng lượng & Động lượng",
-          "referenceCount": 7,
+        "khi_ly_tuong": {
+          "topicId": "khi_ly_tuong",
+          "grade": "12",
+          "topicTitleVi": "Mô hình động học phân tử & Phương trình trạng thái Khí lý tưởng",
+          "referenceCount": 14,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.286,
+            "VAN_DUNG": 0.643,
+            "VAN_DUNG_CAO": 0.071
+          },
+          "topDomainKeywords": [
+            "sóng",
+            "điện",
+            "nhôm",
+            "động",
+            "năng",
+            "trường",
+            "thanh",
+            "nghe"
+          ],
           "sampleExamCodes": [
+            "Phy_41",
+            "Phy_42",
             "Phy_43",
-            "Phy_45",
-            "Phy_16",
-            "Phy_18",
-            "Phy_25"
+            "Phy_44",
+            "Phy_45"
           ]
         }
       }
+    },
+    "HOA_HOC": {
+      "totalQuestions": 1987,
+      "topics": {
+        "carbohydrate": {
+          "topicId": "carbohydrate",
+          "grade": "12",
+          "topicTitleVi": "Carbohydrate (Glucose, Fructose, Saccharose, Tinh bột, Cellulose)",
+          "referenceCount": 373,
+          "diagramRatio": 0.021,
+          "difficultySplit": {
+            "THONG_HIEU": 0.292,
+            "VAN_DUNG": 0.397,
+            "VAN_DUNG_CAO": 0.311
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "dịch",
+            "dung",
+            "chất",
+            "phản",
+            "nghiệm",
+            "phân",
+            "phát"
+          ],
+          "sampleExamCodes": [
+            "MET_Chem_IE_2019",
+            "MET_Chem_IE_2020",
+            "MET_Chem_IE_2021",
+            "MET_Chem_IE_2022",
+            "MET_Chem_IE_2023"
+          ]
+        },
+        "este_lipid": {
+          "topicId": "este_lipid",
+          "grade": "12",
+          "topicTitleVi": "Ester – Lipid, Xà phòng & Chất giặt rửa",
+          "referenceCount": 315,
+          "diagramRatio": 0.048,
+          "difficultySplit": {
+            "THONG_HIEU": 0.219,
+            "VAN_DUNG": 0.352,
+            "VAN_DUNG_CAO": 0.429
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "dịch",
+            "dung",
+            "chất",
+            "este",
+            "phản",
+            "toàn",
+            "hoàn"
+          ],
+          "sampleExamCodes": [
+            "MET_Chem_IE_2019",
+            "MET_Chem_IE_2020",
+            "MET_Chem_IE_2021",
+            "MET_Chem_IE_2022",
+            "MET_Chem_IE_2023"
+          ]
+        },
+        "kim_loai_kiem_chuyen_tiep": {
+          "topicId": "kim_loai_kiem_chuyen_tiep",
+          "grade": "12",
+          "topicTitleVi": "Nguyên tố nhóm IA, IIA & Phức chất kim loại chuyển tiếp dãy thứ nhất",
+          "referenceCount": 314,
+          "diagramRatio": 0.038,
+          "difficultySplit": {
+            "THONG_HIEU": 0.357,
+            "VAN_DUNG": 0.315,
+            "VAN_DUNG_CAO": 0.328
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "dịch",
+            "dung",
+            "chất",
+            "loại",
+            "phản",
+            "chứa",
+            "dụng"
+          ],
+          "sampleExamCodes": [
+            "MET_Chem_IE_2019",
+            "MET_Chem_IE_2020",
+            "MET_Chem_IE_2021",
+            "MET_Chem_IE_2022",
+            "MET_Chem_IE_2023"
+          ]
+        },
+        "amine_amino_protein": {
+          "topicId": "amine_amino_protein",
+          "grade": "12",
+          "topicTitleVi": "Hợp chất chứa Nitrogen (Amine, Amino acid, Peptide, Protein)",
+          "referenceCount": 309,
+          "diagramRatio": 0.006,
+          "difficultySplit": {
+            "THONG_HIEU": 0.343,
+            "VAN_DUNG": 0.343,
+            "VAN_DUNG_CAO": 0.314
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "dung",
+            "dịch",
+            "chất",
+            "phân",
+            "axit",
+            "dụng",
+            "phản"
+          ],
+          "sampleExamCodes": [
+            "MET_Chem_IE_2019",
+            "MET_Chem_IE_2020",
+            "MET_Chem_IE_2021",
+            "MET_Chem_IE_2022",
+            "MET_Chem_IE_2023"
+          ]
+        },
+        "polymer": {
+          "topicId": "polymer",
+          "grade": "12",
+          "topicTitleVi": "Polymer & Vật liệu polymer tổng hợp",
+          "referenceCount": 281,
+          "diagramRatio": 0.011,
+          "difficultySplit": {
+            "THONG_HIEU": 0.391,
+            "VAN_DUNG": 0.342,
+            "VAN_DUNG_CAO": 0.267
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "dịch",
+            "dung",
+            "chất",
+            "loại",
+            "phản",
+            "polime",
+            "chứa"
+          ],
+          "sampleExamCodes": [
+            "MET_Chem_IE_2019",
+            "MET_Chem_IE_2020",
+            "MET_Chem_IE_2021",
+            "MET_Chem_IE_2022",
+            "MET_Chem_IE_2023"
+          ]
+        },
+        "dien_hoa_kim_loai": {
+          "topicId": "dien_hoa_kim_loai",
+          "grade": "12",
+          "topicTitleVi": "Pin điện – Điện phân & Đại cương Kim loại",
+          "referenceCount": 148,
+          "diagramRatio": 0.047,
+          "difficultySplit": {
+            "THONG_HIEU": 0.155,
+            "VAN_DUNG": 0.372,
+            "VAN_DUNG_CAO": 0.473
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "điện",
+            "dịch",
+            "dung",
+            "phân",
+            "loại",
+            "hline",
+            "lượng"
+          ],
+          "sampleExamCodes": [
+            "MET_Chem_IE_2019",
+            "MET_Chem_IE_2020",
+            "MET_Chem_IE_2021",
+            "MET_Chem_IE_2022",
+            "MET_Chem_IE_2023"
+          ]
+        },
+        "dan_xuat_hydrocarbon": {
+          "topicId": "dan_xuat_hydrocarbon",
+          "grade": "11",
+          "topicTitleVi": "Dẫn xuất Halogen, Alcohol, Phenol, Hợp chất Carbonyl & Carboxylic acid",
+          "referenceCount": 85,
+          "diagramRatio": 0.082,
+          "difficultySplit": {
+            "THONG_HIEU": 0.106,
+            "VAN_DUNG": 0.235,
+            "VAN_DUNG_CAO": 0.659
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "chất",
+            "ancol",
+            "chức",
+            "toàn",
+            "phân",
+            "dung",
+            "dịch"
+          ],
+          "sampleExamCodes": [
+            "MET_Chem_IE_2019",
+            "MET_Chem_IE_2020",
+            "MET_Chem_IE_2021",
+            "MET_Chem_IE_2022",
+            "MET_Chem_IE_2023"
+          ]
+        },
+        "dai_cuong_huu_co_hydrocarbon": {
+          "topicId": "dai_cuong_huu_co_hydrocarbon",
+          "grade": "11",
+          "topicTitleVi": "Đại cương Hóa học hữu cơ & Hydrocarbon (Alkane, Alkene, Alkyne, Arene)",
+          "referenceCount": 82,
+          "diagramRatio": 0.024,
+          "difficultySplit": {
+            "THONG_HIEU": 0.024,
+            "VAN_DUNG": 0.098,
+            "VAN_DUNG_CAO": 0.878
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "dung",
+            "dịch",
+            "cháy",
+            "toàn",
+            "hoàn",
+            "phản",
+            "lượng"
+          ],
+          "sampleExamCodes": [
+            "MET_Chem_IE_2019",
+            "MET_Chem_IE_2020",
+            "MET_Chem_IE_2021",
+            "MET_Chem_IE_2022",
+            "MET_Chem_IE_2023"
+          ]
+        },
+        "can_bang_hoa_hoc_ph": {
+          "topicId": "can_bang_hoa_hoc_ph",
+          "grade": "11",
+          "topicTitleVi": "Cân bằng hóa học, Sự điện li, pH & Chuẩn độ acid – base",
+          "referenceCount": 61,
+          "diagramRatio": 0.016,
+          "difficultySplit": {
+            "THONG_HIEU": 0.41,
+            "VAN_DUNG": 0.377,
+            "VAN_DUNG_CAO": 0.213
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "chất",
+            "dung",
+            "dịch",
+            "loại",
+            "tính",
+            "mạnh",
+            "điện"
+          ],
+          "sampleExamCodes": [
+            "MET_Chem_IE_2019",
+            "MET_Chem_IE_2020",
+            "MET_Chem_IE_2021",
+            "MET_Chem_IE_2022",
+            "MET_Chem_IE_2023"
+          ]
+        },
+        "nitrogen_sulfur": {
+          "topicId": "nitrogen_sulfur",
+          "grade": "11",
+          "topicTitleVi": "Đơn chất và hợp chất của Nitrogen – Sulfur, Phú dưỡng & Mưa acid",
+          "referenceCount": 19,
+          "diagramRatio": 0.105,
+          "difficultySplit": {
+            "THONG_HIEU": 0.105,
+            "VAN_DUNG": 0.421,
+            "VAN_DUNG_CAO": 0.474
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "phân",
+            "dinh",
+            "dưỡng",
+            "lượng",
+            "kali",
+            "loại",
+            "dung"
+          ],
+          "sampleExamCodes": [
+            "MET_Chem_IE_2021",
+            "MET_Chem_IE_2022",
+            "MET_Chem_IE_2023",
+            "Che_44",
+            "Che_1"
+          ]
+        }
+      }
+    },
+    "SINH_HOC": {
+      "totalQuestions": 1990,
+      "topics": {
+        "quy_luat_di_truyen_quan_the": {
+          "topicId": "quy_luat_di_truyen_quan_the",
+          "grade": "12",
+          "topicTitleVi": "Quy luật di truyền, Di truyền quần thể & Di truyền học người",
+          "referenceCount": 837,
+          "diagramRatio": 0.08,
+          "difficultySplit": {
+            "THONG_HIEU": 0.093,
+            "VAN_DUNG": 0.366,
+            "VAN_DUNG_CAO": 0.541
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "kiểu",
+            "định",
+            "alen",
+            "trội",
+            "hình",
+            "tính",
+            "phân"
+          ],
+          "sampleExamCodes": [
+            "MET_Bio_IE_2019",
+            "MET_Bio_IE_2020",
+            "MET_Bio_IE_2021",
+            "MET_Bio_IE_2022",
+            "MET_Bio_IE_2023"
+          ]
+        },
+        "di_truyen_phan_tu": {
+          "topicId": "di_truyen_phan_tu",
+          "grade": "12",
+          "topicTitleVi": "Di truyền phân tử, Điều hòa biểu hiện gene & Đột biến NST",
+          "referenceCount": 444,
+          "diagramRatio": 0.074,
+          "difficultySplit": {
+            "THONG_HIEU": 0.169,
+            "VAN_DUNG": 0.502,
+            "VAN_DUNG_CAO": 0.329
+          },
+          "topDomainKeywords": [
+            "mathrm",
+            "biến",
+            "nhiễm",
+            "phân",
+            "trình",
+            "loài",
+            "phát",
+            "nhân"
+          ],
+          "sampleExamCodes": [
+            "MET_Bio_IE_2019",
+            "MET_Bio_IE_2020",
+            "MET_Bio_IE_2021",
+            "MET_Bio_IE_2022",
+            "MET_Bio_IE_2023"
+          ]
+        },
+        "sinh_thai_hoc": {
+          "topicId": "sinh_thai_hoc",
+          "grade": "12",
+          "topicTitleVi": "Sinh thái học cá thể, quần thể, quần xã & Hệ sinh thái bền vững",
+          "referenceCount": 301,
+          "diagramRatio": 0.11,
+          "difficultySplit": {
+            "THONG_HIEU": 0.216,
+            "VAN_DUNG": 0.452,
+            "VAN_DUNG_CAO": 0.332
+          },
+          "topDomainKeywords": [
+            "sinh",
+            "quần",
+            "loài",
+            "mathrm",
+            "thức",
+            "thái",
+            "phát",
+            "biểu"
+          ],
+          "sampleExamCodes": [
+            "MET_Bio_IE_2019",
+            "MET_Bio_IE_2020",
+            "MET_Bio_IE_2021",
+            "MET_Bio_IE_2022",
+            "MET_Bio_IE_2023"
+          ]
+        },
+        "tien_hoa": {
+          "topicId": "tien_hoa",
+          "grade": "12",
+          "topicTitleVi": "Bằng chứng Tiến hóa, Học thuyết Tiến hóa tổng hợp & Hình thành loài",
+          "referenceCount": 300,
+          "diagramRatio": 0.043,
+          "difficultySplit": {
+            "THONG_HIEU": 0.2,
+            "VAN_DUNG": 0.467,
+            "VAN_DUNG_CAO": 0.333
+          },
+          "topDomainKeywords": [
+            "biến",
+            "mathrm",
+            "loài",
+            "thành",
+            "tiến",
+            "alen",
+            "phát",
+            "quần"
+          ],
+          "sampleExamCodes": [
+            "MET_Bio_IE_2019",
+            "MET_Bio_IE_2020",
+            "MET_Bio_IE_2021",
+            "MET_Bio_IE_2022",
+            "MET_Bio_IE_2023"
+          ]
+        },
+        "trao_doi_chat_dong_vat": {
+          "topicId": "trao_doi_chat_dong_vat",
+          "grade": "11",
+          "topicTitleVi": "Dinh dưỡng – Tiêu hóa, Hô hấp, Tuần hoàn, Miễn dịch & Bài tiết ở động vật",
+          "referenceCount": 55,
+          "diagramRatio": 0.055,
+          "difficultySplit": {
+            "THONG_HIEU": 0.327,
+            "VAN_DUNG": 0.4,
+            "VAN_DUNG_CAO": 0.273
+          },
+          "topDomainKeywords": [
+            "mạch",
+            "động",
+            "tuần",
+            "hoàn",
+            "tiêu",
+            "biểu",
+            "phát",
+            "huyết"
+          ],
+          "sampleExamCodes": [
+            "MET_Bio_IE_2019",
+            "MET_Bio_IE_2020",
+            "MET_Bio_IE_2023",
+            "Bio_42",
+            "Bio_43"
+          ]
+        },
+        "trao_doi_chat_thuc_vat": {
+          "topicId": "trao_doi_chat_thuc_vat",
+          "grade": "11",
+          "topicTitleVi": "Trao đổi nước – khoáng, Quang hợp & Hô hấp ở thực vật",
+          "referenceCount": 53,
+          "diagramRatio": 0.038,
+          "difficultySplit": {
+            "THONG_HIEU": 0.283,
+            "VAN_DUNG": 0.528,
+            "VAN_DUNG_CAO": 0.189
+          },
+          "topDomainKeywords": [
+            "quang",
+            "thực",
+            "trình",
+            "sáng",
+            "biểu",
+            "phát",
+            "nước",
+            "mathrm"
+          ],
+          "sampleExamCodes": [
+            "MET_Bio_IE_2019",
+            "MET_Bio_IE_2020",
+            "MET_Bio_IE_2023",
+            "Bio_41",
+            "Bio_42"
+          ]
+        }
+      }
+    },
+    "LICH_SU": {
+      "totalQuestions": 2000,
+      "topics": {
+        "cach_mang_thang_tam_khang_chien": {
+          "topicId": "cach_mang_thang_tam_khang_chien",
+          "grade": "12",
+          "topicTitleVi": "Cách mạng tháng Tám 1945 & Chiến tranh bảo vệ Tổ quốc 1945–1975",
+          "referenceCount": 874,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.029,
+            "VAN_DUNG": 0.473,
+            "VAN_DUNG_CAO": 0.499
+          },
+          "topDomainKeywords": [
+            "việt",
+            "cách",
+            "mạng",
+            "chiến",
+            "đảng",
+            "đông",
+            "cộng",
+            "cuộc"
+          ],
+          "sampleExamCodes": [
+            "MET_His_IE_2019",
+            "MET_His_IE_2020",
+            "MET_His_IE_2021",
+            "MET_His_IE_2022",
+            "MET_His_IE_2023"
+          ]
+        },
+        "the_gioi_trong_va_sau_chien_tranh_lanh": {
+          "topicId": "the_gioi_trong_va_sau_chien_tranh_lanh",
+          "grade": "12",
+          "topicTitleVi": "Liên hợp quốc & Trật tự thế giới trong và sau Chiến tranh lạnh",
+          "referenceCount": 763,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.039,
+            "VAN_DUNG": 0.603,
+            "VAN_DUNG_CAO": 0.358
+          },
+          "topDomainKeywords": [
+            "chiến",
+            "tranh",
+            "việt",
+            "giới",
+            "quốc",
+            "liên",
+            "nước",
+            "trào"
+          ],
+          "sampleExamCodes": [
+            "MET_His_IE_2019",
+            "MET_His_IE_2020",
+            "MET_His_IE_2021",
+            "MET_His_IE_2022",
+            "MET_His_IE_2023"
+          ]
+        },
+        "asean_hoi_nhap": {
+          "topicId": "asean_hoi_nhap",
+          "grade": "12",
+          "topicTitleVi": "ASEAN: Những chặng đường lịch sử & Cộng đồng ASEAN",
+          "referenceCount": 196,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.026,
+            "VAN_DUNG": 0.653,
+            "VAN_DUNG_CAO": 0.321
+          },
+          "topDomainKeywords": [
+            "quốc",
+            "đông",
+            "asean",
+            "nước",
+            "châu",
+            "tranh",
+            "thành",
+            "hiệp"
+          ],
+          "sampleExamCodes": [
+            "MET_His_IE_2019",
+            "MET_His_IE_2020",
+            "MET_His_IE_2021",
+            "MET_His_IE_2022",
+            "MET_His_IE_2023"
+          ]
+        },
+        "cach_mang_tu_san_cnxh": {
+          "topicId": "cach_mang_tu_san_cnxh",
+          "grade": "11",
+          "topicTitleVi": "Các cuộc Cách mạng tư sản & Sự hình thành, phát triển của Chủ nghĩa xã hội",
+          "referenceCount": 104,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.038,
+            "VAN_DUNG": 0.51,
+            "VAN_DUNG_CAO": 0.452
+          },
+          "topDomainKeywords": [
+            "giới",
+            "tranh",
+            "chiến",
+            "cách",
+            "mạng",
+            "việt",
+            "phong",
+            "trào"
+          ],
+          "sampleExamCodes": [
+            "MET_His_IE_2019",
+            "MET_His_IE_2021",
+            "MET_His_IE_2022",
+            "MET_His_IE_2023",
+            "His_31"
+          ]
+        },
+        "cong_cuoc_doi_moi_ngoai_giao": {
+          "topicId": "cong_cuoc_doi_moi_ngoai_giao",
+          "grade": "12",
+          "topicTitleVi": "Công cuộc Đổi mới từ 1986, Chủ quyền Biển Đông & Đối ngoại Việt Nam",
+          "referenceCount": 63,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.016,
+            "VAN_DUNG": 0.714,
+            "VAN_DUNG_CAO": 0.27
+          },
+          "topDomainKeywords": [
+            "việt",
+            "đảng",
+            "thực",
+            "nước",
+            "phong",
+            "trào",
+            "cách",
+            "cộng"
+          ],
+          "sampleExamCodes": [
+            "MET_His_IE_2019",
+            "MET_His_IE_2020",
+            "MET_His_IE_2023",
+            "His_31",
+            "His_32"
+          ]
+        }
+      }
+    },
+    "DIA_LY": {
+      "totalQuestions": 2000,
+      "topics": {
+        "dia_ly_dan_cu_nong_cong_nghiep": {
+          "topicId": "dia_ly_dan_cu_nong_cong_nghiep",
+          "grade": "12",
+          "topicTitleVi": "Địa lí dân cư, Đô thị hóa, Nông – Lâm – Thủy sản & Công nghiệp",
+          "referenceCount": 660,
+          "diagramRatio": 0.103,
+          "difficultySplit": {
+            "THONG_HIEU": 0.077,
+            "VAN_DUNG": 0.741,
+            "VAN_DUNG_CAO": 0.182
+          },
+          "topDomainKeywords": [
+            "nghiệp",
+            "nước",
+            "công",
+            "việt",
+            "trang",
+            "atlat",
+            "trung",
+            "ngành"
+          ],
+          "sampleExamCodes": [
+            "MET_Geo_IE_2019",
+            "MET_Geo_IE_2020",
+            "MET_Geo_IE_2021",
+            "MET_Geo_IE_2022",
+            "MET_Geo_IE_2023"
+          ]
+        },
+        "dia_ly_dich_vu_vung_phia_bac": {
+          "topicId": "dia_ly_dich_vu_vung_phia_bac",
+          "grade": "12",
+          "topicTitleVi": "Địa lí Giao thông – Thương mại – Du lịch & Các vùng kinh tế phía Bắc – Trung",
+          "referenceCount": 609,
+          "diagramRatio": 0.13,
+          "difficultySplit": {
+            "THONG_HIEU": 0.141,
+            "VAN_DUNG": 0.67,
+            "VAN_DUNG_CAO": 0.189
+          },
+          "topDomainKeywords": [
+            "việt",
+            "trang",
+            "atlat",
+            "nước",
+            "trung",
+            "khẩu",
+            "thống",
+            "xuất"
+          ],
+          "sampleExamCodes": [
+            "MET_Geo_IE_2019",
+            "MET_Geo_IE_2020",
+            "MET_Geo_IE_2021",
+            "MET_Geo_IE_2022",
+            "MET_Geo_IE_2023"
+          ]
+        },
+        "dia_ly_tu_nhien_viet_nam": {
+          "topicId": "dia_ly_tu_nhien_viet_nam",
+          "grade": "12",
+          "topicTitleVi": "Địa lí tự nhiên Việt Nam, Thiên nhiên phân hóa & Biến đổi khí hậu",
+          "referenceCount": 593,
+          "diagramRatio": 0.078,
+          "difficultySplit": {
+            "THONG_HIEU": 0.184,
+            "VAN_DUNG": 0.683,
+            "VAN_DUNG_CAO": 0.133
+          },
+          "topDomainKeywords": [
+            "nước",
+            "việt",
+            "trang",
+            "atlat",
+            "tỉnh",
+            "biển",
+            "đông",
+            "biểu"
+          ],
+          "sampleExamCodes": [
+            "MET_Geo_IE_2019",
+            "MET_Geo_IE_2020",
+            "MET_Geo_IE_2021",
+            "MET_Geo_IE_2022",
+            "MET_Geo_IE_2023"
+          ]
+        },
+        "dia_ly_cac_vung_kinh_te_phia_nam": {
+          "topicId": "dia_ly_cac_vung_kinh_te_phia_nam",
+          "grade": "12",
+          "topicTitleVi": "Tây Nguyên, Đông Nam Bộ, Đồng bằng sông Cửu Long & Kinh tế biển đảo",
+          "referenceCount": 138,
+          "diagramRatio": 0.051,
+          "difficultySplit": {
+            "THONG_HIEU": 0.181,
+            "VAN_DUNG": 0.609,
+            "VAN_DUNG_CAO": 0.21
+          },
+          "topDomainKeywords": [
+            "việt",
+            "đồng",
+            "trang",
+            "sông",
+            "atlat",
+            "vùng",
+            "long",
+            "đông"
+          ],
+          "sampleExamCodes": [
+            "MET_Geo_IE_2019",
+            "MET_Geo_IE_2020",
+            "MET_Geo_IE_2022",
+            "MET_Geo_IE_2023",
+            "Geo_25"
+          ]
+        }
+      }
+    },
+    "GDKT_PL": {
+      "totalQuestions": 1997,
+      "topics": {
+        "quyen_nghia_vu_cong_dan_kinh_te_xa_hoi": {
+          "topicId": "quyen_nghia_vu_cong_dan_kinh_te_xa_hoi",
+          "grade": "12",
+          "topicTitleVi": "Quyền và nghĩa vụ của công dân trong Kinh doanh, Nộp thuế, Lao động & An sinh",
+          "referenceCount": 1394,
+          "diagramRatio": 0.004,
+          "difficultySplit": {
+            "THONG_HIEU": 0.052,
+            "VAN_DUNG": 0.711,
+            "VAN_DUNG_CAO": 0.237
+          },
+          "topDomainKeywords": [
+            "công",
+            "quyền",
+            "pháp",
+            "luật",
+            "phạm",
+            "định",
+            "thực",
+            "hành"
+          ],
+          "sampleExamCodes": [
+            "MET_Civ_IE_2019",
+            "MET_Civ_IE_2020",
+            "MET_Civ_IE_2021",
+            "MET_Civ_IE_2022",
+            "MET_Civ_IE_2023"
+          ]
+        },
+        "tang_truong_hoi_nhap_kinh_te": {
+          "topicId": "tang_truong_hoi_nhap_kinh_te",
+          "grade": "12",
+          "topicTitleVi": "Tăng trưởng – Phát triển kinh tế & Hội nhập kinh tế quốc tế",
+          "referenceCount": 256,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.086,
+            "VAN_DUNG": 0.75,
+            "VAN_DUNG_CAO": 0.164
+          },
+          "topDomainKeywords": [
+            "công",
+            "pháp",
+            "luật",
+            "quyền",
+            "phạm",
+            "định",
+            "thực",
+            "hành"
+          ],
+          "sampleExamCodes": [
+            "MET_Civ_IE_2019",
+            "MET_Civ_IE_2020",
+            "MET_Civ_IE_2021",
+            "MET_Civ_IE_2022",
+            "MET_Civ_IE_2023"
+          ]
+        },
+        "phap_luat_quoc_te_cong_dan_toan_cau": {
+          "topicId": "phap_luat_quoc_te_cong_dan_toan_cau",
+          "grade": "12",
+          "topicTitleVi": "Một số vấn đề cơ bản của Luật quốc tế, Công pháp quốc tế & Luật biển",
+          "referenceCount": 121,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.091,
+            "VAN_DUNG": 0.727,
+            "VAN_DUNG_CAO": 0.182
+          },
+          "topDomainKeywords": [
+            "luật",
+            "pháp",
+            "quyền",
+            "công",
+            "phạm",
+            "thực",
+            "định",
+            "hành"
+          ],
+          "sampleExamCodes": [
+            "Civ_16",
+            "Civ_24",
+            "Civ_26",
+            "Civ_30",
+            "Civ_31"
+          ]
+        },
+        "bao_hiem_an_sinh_ke_hoach_kinh_doanh": {
+          "topicId": "bao_hiem_an_sinh_ke_hoach_kinh_doanh",
+          "grade": "12",
+          "topicTitleVi": "Bảo hiểm, An sinh xã hội, Lập kế hoạch kinh doanh & Quản lý thu chi gia đình",
+          "referenceCount": 115,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.087,
+            "VAN_DUNG": 0.8,
+            "VAN_DUNG_CAO": 0.113
+          },
+          "topDomainKeywords": [
+            "pháp",
+            "luật",
+            "công",
+            "quyền",
+            "phạm",
+            "hành",
+            "thực",
+            "định"
+          ],
+          "sampleExamCodes": [
+            "MET_Civ_IE_2019",
+            "MET_Civ_IE_2020",
+            "Civ_20",
+            "Civ_21",
+            "Civ_25"
+          ]
+        },
+        "canh_tranh_cung_cau_lam_phat": {
+          "topicId": "canh_tranh_cung_cau_lam_phat",
+          "grade": "11",
+          "topicTitleVi": "Cạnh tranh, Cung – Cầu, Lạm phát, Thất nghiệp & Thị trường lao động",
+          "referenceCount": 111,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.189,
+            "VAN_DUNG": 0.766,
+            "VAN_DUNG_CAO": 0.045
+          },
+          "topDomainKeywords": [
+            "hàng",
+            "xuất",
+            "luật",
+            "thông",
+            "tranh",
+            "cạnh",
+            "động",
+            "kinh"
+          ],
+          "sampleExamCodes": [
+            "MET_Civ_IE_2019",
+            "MET_Civ_IE_2020",
+            "MET_Civ_IE_2021",
+            "MET_Civ_IE_2022",
+            "MET_Civ_IE_2023"
+          ]
+        }
+      }
+    },
+    "TIENG_ANH": {
+      "totalQuestions": 2500,
+      "topics": {
+        "reading_comprehension_career_media": {
+          "topicId": "reading_comprehension_career_media",
+          "grade": "12",
+          "topicTitleVi": "Artificial Intelligence & The World of Mass Media (Information Reading)",
+          "referenceCount": 1363,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.003,
+            "VAN_DUNG": 0.258,
+            "VAN_DUNG_CAO": 0.74
+          },
+          "topDomainKeywords": [
+            "underline",
+            "answer",
+            "each",
+            "question",
+            "questions",
+            "indicate",
+            "mark",
+            "letter"
+          ],
+          "sampleExamCodes": [
+            "MET_Eng_IE_2019",
+            "MET_Eng_IE_2020",
+            "MET_Eng_IE_2021",
+            "MET_Eng_IE_2022",
+            "MET_Eng_IE_2023"
+          ]
+        },
+        "announcement_leaflet_cloze": {
+          "topicId": "announcement_leaflet_cloze",
+          "grade": "12",
+          "topicTitleVi": "Life Stories, Multicultural World & Green Living (Announcement / Leaflet Cloze)",
+          "referenceCount": 746,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.004,
+            "VAN_DUNG": 0.353,
+            "VAN_DUNG_CAO": 0.643
+          },
+          "topDomainKeywords": [
+            "answer",
+            "each",
+            "letter",
+            "mark",
+            "question",
+            "indicate",
+            "sheet",
+            "correct"
+          ],
+          "sampleExamCodes": [
+            "MET_Eng_IE_2019",
+            "MET_Eng_IE_2020",
+            "MET_Eng_IE_2021",
+            "MET_Eng_IE_2022",
+            "MET_Eng_IE_2023"
+          ]
+        },
+        "reading_comprehension_inference": {
+          "topicId": "reading_comprehension_inference",
+          "grade": "12",
+          "topicTitleVi": "Wildlife Conservation & Lifelong Learning (Extended Inference Reading)",
+          "referenceCount": 223,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.004,
+            "VAN_DUNG": 0.166,
+            "VAN_DUNG_CAO": 0.83
+          },
+          "topDomainKeywords": [
+            "underline",
+            "answer",
+            "people",
+            "question",
+            "passage",
+            "each",
+            "questions",
+            "indicate"
+          ],
+          "sampleExamCodes": [
+            "MET_Eng_IE_2019",
+            "MET_Eng_IE_2020",
+            "MET_Eng_IE_2021",
+            "MET_Eng_IE_2022",
+            "MET_Eng_IE_2023"
+          ]
+        },
+        "sentence_paragraph_arrangement": {
+          "topicId": "sentence_paragraph_arrangement",
+          "grade": "12",
+          "topicTitleVi": "Urbanisation & The World of Work (Dialogue / Letter / Paragraph Arrangement)",
+          "referenceCount": 168,
+          "diagramRatio": 0.0,
+          "difficultySplit": {
+            "THONG_HIEU": 0.018,
+            "VAN_DUNG": 0.446,
+            "VAN_DUNG_CAO": 0.536
+          },
+          "topDomainKeywords": [
+            "answer",
+            "question",
+            "mark",
+            "letter",
+            "indicate",
+            "each",
+            "sheet",
+            "exchanges"
+          ],
+          "sampleExamCodes": [
+            "MET_Eng_IE_2019",
+            "MET_Eng_IE_2020",
+            "MET_Eng_IE_2021",
+            "MET_Eng_IE_2022",
+            "MET_Eng_IE_2023"
+          ]
+        }
+      }
+    },
+    "NGU_VAN": {
+      "totalQuestions": 0,
+      "topics": {}
+    },
+    "TIN_HOC": {
+      "totalQuestions": 0,
+      "topics": {}
+    },
+    "CONG_NGHE": {
+      "totalQuestions": 0,
+      "topics": {}
     }
   }
 }

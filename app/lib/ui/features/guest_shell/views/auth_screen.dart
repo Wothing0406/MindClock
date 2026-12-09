@@ -890,12 +890,24 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
           : <String, dynamic>{};
       if (res.statusCode < 200 || res.statusCode >= 300) {
         final dynamic detail = map['detail'];
-        final String msg = (detail is Map && detail['message'] is String)
-            ? detail['message'] as String
-            : (detail is String
-                ? detail
-                : 'Chưa kết nối được hộp thư lúc này. Bạn thử lại nhé.');
-        throw StateError(msg);
+        final dynamic rootErr = map['error'];
+        String? extracted;
+        if (detail is Map) {
+          final dynamic nestedErr = detail['error'];
+          if (nestedErr is Map && nestedErr['message'] is String) {
+            extracted = nestedErr['message'] as String;
+          } else if (detail['message'] is String) {
+            extracted = detail['message'] as String;
+          }
+        } else if (detail is String && detail.trim().isNotEmpty) {
+          extracted = detail.trim();
+        }
+        if (extracted == null && rootErr is Map && rootErr['message'] is String) {
+          extracted = rootErr['message'] as String;
+        }
+        throw StateError(
+          extracted ?? 'Chưa kết nối được hộp thư lúc này. Bạn thử lại nhé.',
+        );
       }
       final dynamic data = map['data'];
       return data is Map<String, dynamic> ? data : map;
@@ -951,8 +963,13 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
       setState(() => _errorVi = 'Vui lòng nhập đủ mã 6 chữ số từ hộp thư.');
       return;
     }
-    if (newPassword.length < 6) {
-      setState(() => _errorVi = 'Mật khẩu mới cần ít nhất 6 ký tự.');
+    final StrongPasswordEvaluation pwdEval =
+        StrongPasswordEvaluation.evaluate(newPassword);
+    if (!pwdEval.isValid) {
+      setState(
+        () => _errorVi = pwdEval.firstErrorVi ??
+            'Mật khẩu mới cần từ 8 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt.',
+      );
       return;
     }
     if (newPassword != confirmPassword) {

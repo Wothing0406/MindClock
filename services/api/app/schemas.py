@@ -497,6 +497,12 @@ class ExamGenerateRequest(ApiModel):
         default='transition', alias='adaptiveMode', pattern=r'^(transition|standard)$'
     )
     timed_exam: bool = Field(default=False, alias='timedExam')
+    pacing_scope: str = Field(
+        default='auto',
+        alias='pacingScope',
+        pattern=r'^(auto|hk1|hk2|full_year)$',
+    )
+    school_week: int | None = Field(default=None, alias='schoolWeek', ge=1, le=37)
     include_solution_for_practice: bool = Field(
         default=False, alias='includeSolutionForPractice'
     )

@@ -38,12 +38,24 @@ from app.services.quality_feedback_loop import (
     normalize_grade_number,
     record_question_attempt,
 )
+from app.services.curriculum_catalog_service import (
+    build_baseline_pacing_matrix,
+    compute_academic_calendar,
+    get_subject_chapters,
+    normalize_pacing_scope,
+    resolve_slot_directive_for_topic,
+)
+from app.services.diagram_spec_service import _to_inline_tex_math, infer_question_diagram_spec
+from app.services.eduskills_adapter import SUBJECT_PEDAGOGY_RULES_VI
 from app.services.vnhsge_dynamic_backup import (
     build_diverse_vnhsge_backup_question,
     load_vnhsge_blueprint_index,
-    lookup_vnhsge_blueprint_meta,
 )
-from app.services.vnhsge_corpus_analyzer import get_subject_corpus_insights
+from app.services.vnhsge_corpus_analyzer import (
+    ensure_distilled_vnhsge_templates_seeded,
+    get_subject_corpus_insights,
+    lookup_distilled_templates,
+)
 from app.services.learning_profile_service import synthesize_subject_learning_profile
 
 logger = logging.getLogger(__name__)
@@ -265,9 +277,16 @@ def sync_daily_curriculum_with_ai_if_needed(
     if pacing_doc and int(pacing_doc.get('schoolWeek') or 0) > 0:
         school_week = int(pacing_doc['schoolWeek'])
     subj_pacing = (((pacing_doc or {}).get('grades') or {}).get(g_num) or {}).get(subj) or {}
+    if not subj_pacing:
+        subj_pacing = (build_baseline_pacing_matrix(school_week).get(g_num) or {}).get(subj) or {}
     current_topics = [
         str(t.get('titleVi') or '')
         for t in (subj_pacing.get('currentTopics') or [])
+        if str(t.get('titleVi') or '').strip()
+    ]
+    studied_topics_titles = [
+        str(t.get('titleVi') or '')
+        for t in (subj_pacing.get('studiedTopics') or [])
         if str(t.get('titleVi') or '').strip()
     ]
     baseline_topic = (
@@ -275,6 +294,7 @@ def sync_daily_curriculum_with_ai_if_needed(
         if current_topics
         else f'Kiến thức trọng tâm tuần {school_week} môn {SUBJECT_LABELS_VI[subj]}'
     )
+    eligible_subtopics = (current_topics + studied_topics_titles)[:4] or [baseline_topic]
 
     result_doc: dict[str, Any] = {
         'docId': doc_id,
@@ -285,10 +305,10 @@ def sync_daily_curriculum_with_ai_if_needed(
         'subject': subj,
         'grade': g_num,
         'confirmedWeekTopicTitleVi': baseline_topic,
-        'freshSubtopics': current_topics[:3] or [baseline_topic],
+        'freshSubtopics': eligible_subtopics,
         'trainingHintsVi': (
-            f'Ưu tiên câu hỏi đa dạng độ khó ngẫu nhiên quanh trọng tâm tuần {school_week}, '
-            'gắn tình huống thực tế mới và tránh lặp lại mẫu câu đã quen.'
+            f'Trải đều các chuyên đề đã học đến tuần {school_week} ({", ".join(eligible_subtopics[:2])}), '
+            'tuyệt đối không ra trước chương của học kì chưa học.'
         ),
         'freshRealWorldContextVi': (
             f'Tình huống học tập – công nghệ – đời sống Việt Nam năm {target_d.year}'
@@ -296,7 +316,7 @@ def sync_daily_curriculum_with_ai_if_needed(
         'aiSynced': False,
         'aiCallCount': 0,
         'syncMode': 'baseline_local',
-        'modelVersion': 'local-pacing-v1',
+        'modelVersion': 'local-pacing-v2',
     }
 
     cfg = settings or get_settings()
@@ -309,9 +329,8 @@ def sync_daily_curriculum_with_ai_if_needed(
 
     prompt = (
         f'Hôm nay là {today_iso} (Tuần học thứ {school_week} năm học {acad_year} tại Việt Nam theo GDPT 2018).\n'
-        f'Hãy xác nhận môn {SUBJECT_LABELS_VI[subj]} Khối {g_num} tính đến tuần {school_week} đang học nội dung trọng tâm nào '
-        'và gợi ý hướng luyện đề ngày hôm nay với độ khó đa dạng ngẫu nhiên (KHÔNG dùng các nhãn Nhận biết / Thông hiểu / Vận dụng).\n'
-        f'Gợi ý hiện có: {baseline_topic}.\n'
+        f'Đối chiếu phân phối chương trình thực tế 3 bộ SGK phổ thông tại Việt Nam cho môn {SUBJECT_LABELS_VI[subj]} Khối {g_num} tính đến tuần {school_week} '
+        f'(các chương hợp lệ hiện tại: {"; ".join(eligible_subtopics)}; TUYỆT ĐỐI KHÔNG nhảy sang chương học kì sau).\n'
         'Trả về DUY NHẤT JSON: '
         '{"confirmedWeekTopicTitleVi": "...", "freshSubtopics": ["...", "...", "..."], '
         '"trainingHintsVi": "...", "freshRealWorldContextVi": "..."}'
@@ -326,20 +345,21 @@ def sync_daily_curriculum_with_ai_if_needed(
         with client_cm as client:
             for model_name in candidate_models:
                 url = f'{cfg.gemini_api_base_url.rstrip("/")}/v1beta/models/{model_name}:generateContent'
+                req_json: dict[str, Any] = {
+                    'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
+                    'generationConfig': {
+                        'temperature': 0.4,
+                        'maxOutputTokens': 768,
+                        'responseMimeType': 'application/json',
+                    },
+                }
                 resp = client.post(
                     url,
                     headers={
                         'x-goog-api-key': cfg.get_gemini_secret() or 'test-key',
                         'Content-Type': 'application/json',
                     },
-                    json={
-                        'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
-                        'generationConfig': {
-                            'temperature': 0.5,
-                            'maxOutputTokens': 1024,
-                            'responseMimeType': 'application/json',
-                        },
-                    },
+                    json=req_json,
                 )
                 if resp.status_code >= 400:
                     continue
@@ -408,16 +428,8 @@ def run_daily_curriculum_warmup(
 
 
 def _compute_fallback_exam_year(ref_date: date | None = None) -> tuple[int, int, str]:
-    d = ref_date or datetime.now(timezone.utc).date()
-    if d.month >= 9:
-        start_y = d.year
-        exam_y = d.year + 1
-    else:
-        start_y = d.year - 1
-        exam_y = d.year
-    school_start = date(start_y, 9, 5)
-    week = max(1, min(37, ((d - school_start).days // 7) + 1)) if d >= school_start else 1
-    return exam_y, week, f'{start_y}-{exam_y}'
+    cal = compute_academic_calendar(ref_date)
+    return int(cal['targetExamYear']), int(cal['schoolWeek']), str(cal['academicYear'])
 
 
 def resolve_topic_pacing_and_difficulty(
@@ -429,10 +441,13 @@ def resolve_topic_pacing_and_difficulty(
     force_review_studied: bool = False,
     ref_date: date | None = None,
     settings: Settings | None = None,
+    pacing_scope: str = 'auto',
+    school_week_override: int | None = None,
 ) -> dict[str, Any]:
-    """Đối chiếu chuyên đề người học chọn với `curriculum_pacing/latest`, đồng bộ ngày AI 1x/ngày và `exam_blueprints/{year}`."""
+    """Đối chiếu chuyên đề theo ma trận 35 tuần tự chứa `curriculum_catalog_service` (`auto` | `hk1` | `hk2` | `full_year`)."""
     subj = canonical_subject_code(subject)
     g_num = normalize_grade_number(grade)
+    clean_scope = normalize_pacing_scope(pacing_scope)
     daily_sync = sync_daily_curriculum_with_ai_if_needed(
         store,
         settings=settings,
@@ -442,41 +457,36 @@ def resolve_topic_pacing_and_difficulty(
     )
     pacing_doc = store.get_document('curriculum_pacing', 'latest')
 
-    if pacing_doc is None:
-        exam_year, school_week, acad_year = _compute_fallback_exam_year(ref_date)
-        # Tự động dựng ma trận chuẩn từ module sync nếu DB mới tinh chưa chạy cron
-        try:
-            from pathlib import Path
-            import sys
+    fallback_exam_y, fallback_week, acad_year = _compute_fallback_exam_year(ref_date)
+    school_week = (
+        max(1, min(37, int(school_week_override)))
+        if school_week_override is not None
+        else int((pacing_doc or {}).get('schoolWeek') or fallback_week)
+    )
+    exam_year = int((pacing_doc or {}).get('targetExamYear') or fallback_exam_y)
 
-            scripts_dir = Path(__file__).resolve().parents[4] / 'scripts'
-            if str(scripts_dir) not in sys.path:
-                sys.path.insert(0, str(scripts_dir))
-            from sync_curriculum_and_blueprint import build_baseline_pacing_matrix  # type: ignore[import-not-found]
+    if clean_scope != 'auto' or school_week_override is not None or pacing_doc is None or not (pacing_doc.get('grades') or {}).get(g_num):
+        grades_matrix = build_baseline_pacing_matrix(
+            school_week,
+            pacing_scope=clean_scope,
+        )
+        subj_pacing = (grades_matrix.get(g_num) or {}).get(subj) or {}
+    else:
+        subj_pacing = ((pacing_doc.get('grades') or {}).get(g_num) or {}).get(subj) or {}
+        if not subj_pacing:
+            subj_pacing = (build_baseline_pacing_matrix(school_week, pacing_scope='auto').get(g_num) or {}).get(subj) or {}
 
-            grades_matrix = build_baseline_pacing_matrix(school_week)
-        except Exception:
-            grades_matrix = {}
-        pacing_doc = {
-            'academicYear': acad_year,
-            'targetExamYear': exam_year,
-            'schoolWeek': school_week,
-            'grades': grades_matrix,
-        }
-
-    exam_year = int(pacing_doc.get('targetExamYear') or _compute_fallback_exam_year(ref_date)[0])
-    school_week = int(pacing_doc.get('schoolWeek') or 14)
     blueprint_doc = store.get_document('exam_blueprints', str(exam_year)) or {}
     real_contexts = list(blueprint_doc.get('realWorldContexts') or [])
     chosen_context = (
         real_contexts[school_week % len(real_contexts)]
         if real_contexts
-        else f'Bối cảnh thực tiễn kinh tế – công nghệ Việt Nam năm học {exam_year - 1}–{exam_year}'
+        else f'Bối cảnh thực tiễn kinh tế – công nghệ Việt Nam năm học {acad_year}'
     )
 
-    subj_pacing = ((pacing_doc.get('grades') or {}).get(g_num) or {}).get(subj) or {}
     studied_list: list[dict[str, Any]] = list(subj_pacing.get('studiedTopics') or [])
     current_list: list[dict[str, Any]] = list(subj_pacing.get('currentTopics') or [])
+    upcoming_list: list[dict[str, Any]] = list(subj_pacing.get('upcomingTopics') or [])
 
     req_topic = (topic or '').strip()
     matched_title_vi = ''
@@ -546,8 +556,10 @@ def resolve_topic_pacing_and_difficulty(
             daily_sync.get('freshRealWorldContextVi') or chosen_context
         ),
         'dailyAiSync': daily_sync,
+        'pacingScope': clean_scope,
         'studiedTopicsPool': studied_list,
         'currentTopicsPool': current_list,
+        'upcomingTopicsPool': upcoming_list,
     }
 
 
@@ -640,38 +652,67 @@ def select_60_40_topic_plan(
     transition_mode: bool = False,
     rng_seed: str | None = None,
     ref_date: date | None = None,
+    pacing_scope: str = 'auto',
+    school_week_override: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Phân bổ thông minh **60% kiến thức tuần học hiện tại trên lớp + 40% kiến thức cũ ôn tập ngắt quãng / hay sai** (`T137 §2`),
-    hoặc ở chế độ Bộ đề chuyển (`transition_mode=True` khi có tín hiệu học tập):
-    **~60% lỗ hổng & chủ đề vừa hỏi NPC + ~40% ưu điểm & trọng tâm tuần học** (`T149`)."""
+    """Phân bổ thông minh **60% chương đang học + 40% chương đã học / lỗi sai** theo đúng `pacing_scope`:
+    - TUYỆT ĐỐI KHÔNG kéo `upcomingTopics` (chương Học kì 2 chưa học) vào đề khi đang ở Học kì 1 / `auto`!
+    - Khi đề nhiều câu, xoay vòng phủ đều toàn bộ các chương hợp lệ đã học để khái quát hết nội dung."""
+    clean_scope = normalize_pacing_scope(pacing_scope)
     base = resolve_topic_pacing_and_difficulty(
         store,
         subject=subject,
         grade=grade,
         ref_date=ref_date,
+        pacing_scope=clean_scope,
+        school_week_override=school_week_override,
     )
     current_pool: list[dict[str, Any]] = list(base.get('currentTopicsPool') or [])
     studied_pool: list[dict[str, Any]] = list(base.get('studiedTopicsPool') or [])
-    weak_clean = [str(w).strip() for w in (weak_topics or []) if str(w).strip()]
-    npc_clean = [str(n).strip() for n in (npc_asked_topics or []) if str(n).strip()]
-    strong_clean = [str(s).strip() for s in (strong_topics or []) if str(s).strip()]
-
-    # Bổ sung đầy đủ các chuyên đề cùng khối từ chỉ mục 17.054 mẫu VNHSGE để xoay vòng đa chương (không kẹt ở mỗi Oxyz!)
-    bp_idx = load_vnhsge_blueprint_index()
-    bp_topics = (bp_idx.get('subjects', {}).get(base['subject'], {}) or {}).get('topics', {})
-    existing_tids = {
-        str(x.get('topicId') or '')
-        for x in (*current_pool, *studied_pool)
-        if isinstance(x, dict)
+    upcoming_ids: set[str] = {
+        str(u.get('topicId') or '').strip()
+        for u in (base.get('upcomingTopicsPool') or [])
+        if isinstance(u, dict) and str(u.get('topicId') or '').strip()
     }
-    for tid_k, t_meta in bp_topics.items():
-        if str(t_meta.get('grade') or '12') == str(base['grade']) and tid_k not in existing_tids:
-            studied_pool.append(
-                {
-                    'topicId': tid_k,
-                    'titleVi': str(t_meta.get('topicTitleVi') or tid_k),
-                }
-            )
+    eligible_ids: set[str] = {
+        str(x.get('topicId') or '').strip()
+        for x in (*current_pool, *studied_pool)
+        if isinstance(x, dict) and str(x.get('topicId') or '').strip()
+    }
+
+    # Chỉ bổ sung thêm chuyên đề từ chỉ mục 17k khi Tổng ôn cả năm (`full_year`) VÀ không nằm trong `upcoming_ids`
+    if clean_scope == 'full_year':
+        bp_idx = load_vnhsge_blueprint_index()
+        bp_topics = (bp_idx.get('subjects', {}).get(base['subject'], {}) or {}).get('topics', {})
+        for tid_k, t_meta in bp_topics.items():
+            clean_tid = str(tid_k).strip()
+            if (
+                str(t_meta.get('grade') or '12') == str(base['grade'])
+                and clean_tid
+                and clean_tid not in eligible_ids
+                and clean_tid not in upcoming_ids
+            ):
+                studied_pool.append(
+                    {
+                        'topicId': clean_tid,
+                        'titleVi': str(t_meta.get('topicTitleVi') or clean_tid),
+                    }
+                )
+                eligible_ids.add(clean_tid)
+
+    def _is_topic_allowed(raw_t: str) -> bool:
+        t_clean = raw_t.strip()
+        if not t_clean:
+            return False
+        if clean_scope == 'full_year':
+            return True
+        if t_clean in upcoming_ids:
+            return False
+        return (not eligible_ids) or (t_clean in eligible_ids)
+
+    weak_clean = [str(w).strip() for w in (weak_topics or []) if _is_topic_allowed(str(w))]
+    npc_clean = [str(n).strip() for n in (npc_asked_topics or []) if _is_topic_allowed(str(n))]
+    strong_clean = [str(s).strip() for s in (strong_topics or []) if _is_topic_allowed(str(s))]
 
     weights_map = corpus_topic_weights or {}
     rng = random.Random(rng_seed) if rng_seed is not None else random.Random()
@@ -679,9 +720,8 @@ def select_60_40_topic_plan(
         rng.shuffle(current_pool)
     if len(studied_pool) > 1:
         if weights_map:
-            # Ưu tiên nhẹ các chuyên đề trọng tâm theo phân bố ~17k VNHSGE nhưng vẫn giữ tính đa dạng
             studied_pool.sort(
-                key=lambda x: float(weights_map.get(str(x.get('topicId') or ''), 0.0)) + rng.random() * 0.15,
+                key=lambda x: float(weights_map.get(str(x.get('topicId') or ''), 0.0)) + rng.random() * 0.25,
                 reverse=True,
             )
         else:
@@ -690,7 +730,6 @@ def select_60_40_topic_plan(
 
     use_transition_split = bool(transition_mode and (weak_clean or npc_clean))
 
-    # Khi sinh 1 bộ đề nhiều phần (n >= 2), đảm bảo mỗi phần rơi vào 1 CHƯƠNG KHÁC NHAU (không lặp 2 câu cùng Vectơ Oxyz!)
     all_diverse_pool: list[dict[str, Any]] = []
     seen_pool_tids: set[str] = set()
     for item_p in (*current_pool, *studied_pool):
@@ -699,6 +738,16 @@ def select_60_40_topic_plan(
             if tid_p and tid_p not in seen_pool_tids:
                 seen_pool_tids.add(tid_p)
                 all_diverse_pool.append(item_p)
+
+    def _pick_next_diverse(candidates: tuple[dict[str, Any], ...], used: set[str], idx_pos: int) -> tuple[str, str]:
+        for cand in candidates:
+            ctid = str(cand.get('topicId') or '').strip()
+            if ctid and ctid not in used:
+                return ctid, str(cand.get('titleVi') or '')
+        if all_diverse_pool:
+            cycled = all_diverse_pool[idx_pos % len(all_diverse_pool)]
+            return str(cycled.get('topicId') or ''), str(cycled.get('titleVi') or '')
+        return str(base['topic']), str(base['topicTitleVi'])
 
     if use_transition_split:
         weak_npc_targets = list(dict.fromkeys([*weak_clean, *npc_clean]))
@@ -713,6 +762,8 @@ def select_60_40_topic_plan(
         used_in_this_exam: set[str] = set()
         plan: list[dict[str, Any]] = []
         for idx, mode in enumerate(slot_modes):
+            if len(used_in_this_exam) >= max(1, len(all_diverse_pool)):
+                used_in_this_exam.clear()
             if mode == 'WEAK_NPC_60':
                 chosen_tid = ''
                 chosen_title = ''
@@ -724,23 +775,15 @@ def select_60_40_topic_plan(
                         topic=cand_w,
                         force_review_studied=True,
                         ref_date=ref_date,
+                        pacing_scope=clean_scope,
+                        school_week_override=school_week_override,
                     )
                     if resolved_w['topic'] not in used_in_this_exam:
                         chosen_tid = resolved_w['topic']
                         chosen_title = resolved_w['topicTitleVi']
                         break
-                if not chosen_tid and weak_npc_targets:
-                    cand_w = weak_npc_targets[idx % len(weak_npc_targets)]
-                    resolved_w = resolve_topic_pacing_and_difficulty(
-                        store,
-                        subject=subject,
-                        grade=grade,
-                        topic=cand_w,
-                        force_review_studied=True,
-                        ref_date=ref_date,
-                    )
-                    chosen_tid = resolved_w['topic']
-                    chosen_title = resolved_w['topicTitleVi']
+                if not chosen_tid:
+                    chosen_tid, chosen_title = _pick_next_diverse((*studied_pool, *all_diverse_pool), used_in_this_exam, idx)
                 slot_pacing = resolve_topic_pacing_and_difficulty(
                     store,
                     subject=subject,
@@ -748,6 +791,8 @@ def select_60_40_topic_plan(
                     topic=chosen_tid or None,
                     force_review_studied=True,
                     ref_date=ref_date,
+                    pacing_scope=clean_scope,
+                    school_week_override=school_week_override,
                 )
                 if chosen_title:
                     slot_pacing['topicTitleVi'] = chosen_title
@@ -763,12 +808,7 @@ def select_60_40_topic_plan(
                         picked_tid = cand_s
                         break
                 if not picked_tid:
-                    for cand_c in (*current_pool, *all_diverse_pool):
-                        ctid = str(cand_c.get('topicId') or '')
-                        if ctid and ctid not in used_in_this_exam:
-                            picked_tid = ctid
-                            picked_title = str(cand_c.get('titleVi') or '')
-                            break
+                    picked_tid, picked_title = _pick_next_diverse((*current_pool, *all_diverse_pool), used_in_this_exam, idx)
                 slot_pacing = resolve_topic_pacing_and_difficulty(
                     store,
                     subject=subject,
@@ -776,6 +816,8 @@ def select_60_40_topic_plan(
                     topic=picked_tid or base['topic'],
                     force_review_studied=bool(picked_tid in strong_clean),
                     ref_date=ref_date,
+                    pacing_scope=clean_scope,
+                    school_week_override=school_week_override,
                 )
                 if picked_title:
                     slot_pacing['topicTitleVi'] = picked_title
@@ -785,7 +827,6 @@ def select_60_40_topic_plan(
                 plan.append(slot_pacing)
         return plan
 
-    # Nếu chỉ bốc 1 câu đơn lẻ (ví dụ mỗi đòn Boss): xác suất đúng 60% Current / 40% Review-Weak
     if n == 1:
         use_current = (rng.random() < 0.60) or (not studied_pool and not weak_clean)
         slot_modes = ['CURRENT_60' if use_current else 'SPACED_REVIEW_40']
@@ -800,6 +841,8 @@ def select_60_40_topic_plan(
     used_in_this_exam = set()
     plan = []
     for idx, mode in enumerate(slot_modes):
+        if len(used_in_this_exam) >= max(1, len(all_diverse_pool)):
+            used_in_this_exam.clear()
         if mode == 'SPACED_REVIEW_40':
             chosen_tid = ''
             chosen_title = ''
@@ -812,16 +855,13 @@ def select_60_40_topic_plan(
                     topic=w_cand,
                     force_review_studied=True,
                     ref_date=ref_date,
+                    pacing_scope=clean_scope,
+                    school_week_override=school_week_override,
                 )
                 chosen_tid = resolved_w['topic']
                 chosen_title = resolved_w['topicTitleVi']
             if not chosen_tid or chosen_tid in used_in_this_exam:
-                for cand_d in (*studied_pool, *all_diverse_pool):
-                    ctid = str(cand_d.get('topicId') or '')
-                    if ctid and ctid not in used_in_this_exam:
-                        chosen_tid = ctid
-                        chosen_title = str(cand_d.get('titleVi') or '')
-                        break
+                chosen_tid, chosen_title = _pick_next_diverse((*studied_pool, *all_diverse_pool), used_in_this_exam, idx)
 
             slot_pacing = resolve_topic_pacing_and_difficulty(
                 store,
@@ -830,6 +870,8 @@ def select_60_40_topic_plan(
                 topic=chosen_tid or None,
                 force_review_studied=True,
                 ref_date=ref_date,
+                pacing_scope=clean_scope,
+                school_week_override=school_week_override,
             )
             if chosen_title:
                 slot_pacing['topicTitleVi'] = chosen_title
@@ -837,16 +879,7 @@ def select_60_40_topic_plan(
             used_in_this_exam.add(str(slot_pacing['topic']))
             plan.append(slot_pacing)
         else:
-            picked_cur: dict[str, Any] = {}
-            for cand_c in (*current_pool, *all_diverse_pool):
-                ctid = str(cand_c.get('topicId') or '')
-                if ctid and ctid not in used_in_this_exam:
-                    picked_cur = cand_c
-                    break
-            if not picked_cur and current_pool:
-                picked_cur = current_pool[idx % len(current_pool)]
-            cur_tid = str(picked_cur.get('topicId') or base['topic'])
-            cur_title = str(picked_cur.get('titleVi') or '')
+            cur_tid, cur_title = _pick_next_diverse((*current_pool, *all_diverse_pool), used_in_this_exam, idx)
             slot_pacing = resolve_topic_pacing_and_difficulty(
                 store,
                 subject=subject,
@@ -854,6 +887,8 @@ def select_60_40_topic_plan(
                 topic=cur_tid,
                 force_review_studied=False,
                 ref_date=ref_date,
+                pacing_scope=clean_scope,
+                school_week_override=school_week_override,
             )
             if cur_title:
                 slot_pacing['topicTitleVi'] = cur_title
@@ -1925,164 +1960,6 @@ def validate_qd764_question_payload(
     return verify_and_reconcile_question_payload(item, subject_spec=subject_spec)
 
 
-def _synthesize_unique_parameterized_item(
-    *,
-    subject: str,
-    grade: str,
-    topic_title_vi: str,
-    q_format: str,
-    exam_year: int,
-    player_level: int,
-    boss_level: int,
-    seed_nonce: int,
-) -> dict[str, Any]:
-    """Bộ sinh biến thể mô hình hóa thực tế có tham số động kiểm chứng chính xác 100%,
-    đảm bảo kể cả khi offline hoặc gọi 100 lượt liên tiếp vẫn 0% trùng lặp trong `user_question_history`."""
-    rng = random.Random(f'{subject}:{grade}:{q_format}:{exam_year}:{player_level}:{boss_level}:{seed_nonce}')
-    scale = max(1, player_level + boss_level - 1)
-
-    if q_format == FORMAT_SHORT_ANSWER:
-        # Bài toán thực tế có đáp số chuẩn <= 4 ký tự QĐ 764
-        a_x = (seed_nonce % 17) + rng.randint(1, 9)
-        a_y = ((seed_nonce // 3) % 13) + rng.randint(2, 8)
-        b_x = a_x + 3 * rng.randint(1, 5)
-        b_y = a_y - 3 * rng.randint(1, 3)
-        z_h = 3 * rng.randint(1, 5)
-        # Trọng tâm tỉ cự I chia đoạn với tỉ lệ 1:2 trên Oxy: x_I = (a_x + 2*b_x)/3, y_I = (a_y + 2*b_y)/3
-        x_i = (a_x + 2 * b_x) // 3
-        y_i = (a_y + 2 * b_y) // 3
-        ans_val = x_i + y_i + z_h
-        ans_str = str(ans_val)
-        trap_str = str(x_i + y_i + (z_h // 3))
-        return {
-            'questionFormat': FORMAT_SHORT_ANSWER,
-            'examPart': 3,
-            'examPartLabelVi': 'PHẦN III · Trắc nghiệm Trả lời ngắn (Mô hình hóa thực tế)',
-            'contextPassageVi': '',
-            'stem': (
-                f'[Mô hình hóa {exam_year} · Cấp độ {scale}] Trong hệ trục Oxyz (đơn vị km, mặt đất là Oxy), '
-                f'hai trạm phát tín hiệu đặt tại A({a_x}; {a_y}; {z_h}) và B({b_x}; {b_y}; {z_h}). '
-                f'Cần đặt trạm thu M(x; y; 0) trên mặt đất sao cho tổng trọng số |MA + 2MB| đạt giá trị nhỏ nhất. '
-                'Tính giá trị của biểu thức T = x + y + (1/3)|MA + 2MB|_min (làm tròn đến hàng đơn vị).'
-            ),
-            'shortAnswer': {
-                'canonical': ans_str,
-                'acceptedVariants': [ans_str, f'{ans_val},0'],
-                'maxChars': 4,
-                'roundingRuleVi': 'Làm tròn đến hàng đơn vị (tối đa 4 ký tự).',
-                'numericTrapsVi': {
-                    trap_str: f'Lỗi quên nhân hệ số 3 của tâm tỉ cự |MA + 2MB| = 3·MI trước khi nhân 1/3!',
-                },
-            },
-            'solution': {
-                'coreMethodVi': 'Dùng tâm tỉ cự I thỏa mãn IA + 2IB = 0 để đưa |MA + 2MB| về 3·MI, sau đó chiếu vuông góc I xuống Oxy.',
-                'stepByStepVi': [
-                    f'Bước 1: Gọi I thỏa IA + 2IB = 0 ⇒ I = (A + 2B)/3 = ({x_i}; {y_i}; {z_h}).',
-                    f'Bước 2: |MA + 2MB| = 3·MI nhỏ nhất khi M là hình chiếu của I lên Oxy ⇒ M({x_i}; {y_i}; 0) và MI_min = {z_h}.',
-                    f'Bước 3: |MA + 2MB|_min = 3 × {z_h} ⇒ T = {x_i} + ({y_i}) + {z_h} = {ans_str}.',
-                ],
-                'commonMistakeVi': 'Quên hệ số tổng tâm tỉ cự k = 1 + 2 = 3 hoặc lấy trung điểm thay vì chia tỉ lệ 1:2.',
-                'howToFixVi': 'Luôn kiểm tra công thức I = (αA + βB)/(α + β) và |αMA + βMB| = |α + β|·MI.',
-                'keyFormulaVi': 'I = (A + 2B)/3; M = proj_(Oxy)(I); |MA + 2MB|_min = 3·|z_I|.',
-            },
-        }
-
-    if q_format == FORMAT_TRUE_FALSE:
-        acc = rng.choice([2, 4])
-        t_stop = 4 + (seed_nonce % 15) + rng.randint(1, 6)
-        v0 = acc * t_stop
-        s_brake = v0 * t_stop - (acc * t_stop * t_stop) // 2
-        safe_gap = s_brake + 5 + (seed_nonce % 11) + rng.choice([2, 4, 7])
-        return {
-            'questionFormat': FORMAT_TRUE_FALSE,
-            'examPart': 2,
-            'examPartLabelVi': 'PHẦN II · Trắc nghiệm Đúng / Sai thực tiễn 4 mệnh đề',
-            'contextPassageVi': (
-                f'BÁO CÁO KỸ THUẬT NĂM {exam_year} ({SUBJECT_LABELS_VI.get(subject, subject)} — Chuyên đề {topic_title_vi}):\n'
-                f'Một tàu điện tự hành đang chạy ổn định với vận tốc {v0} m/s trên tuyến thử nghiệm thì cảm biến phát hiện vật cản '
-                f'cách mũi tàu {safe_gap} m. Hệ thống phanh tái sinh lập tức hãm đều với độ lớn gia tốc {acc} m/s² cho tới khi dừng hẳn.'
-            ),
-            'stem': (
-                f'[Mô hình kỹ thuật {exam_year} · v₀={v0} m/s, d₀={safe_gap} m, a={acc} m/s²] '
-                'Phân tích báo cáo thực tế trên và xét tính Đúng / Sai của 4 mệnh đề:'
-            ),
-            'statements': [
-                {'key': 'a', 'textVi': f'Hàm vận tốc của tàu theo thời gian t (giây) kể từ lúc phanh là v(t) = {v0} - {acc}t (m/s).', 'isTrue': True, 'explanationVi': f'a) Đúng: Chuyển động chậm dần đều v(t) = v₀ - a·t = {v0} - {acc}t.'},
-                {'key': 'b', 'textVi': f'Thời gian từ lúc bắt đầu hãm phanh đến khi tàu dừng hẳn là {t_stop + 2} giây.', 'isTrue': False, 'explanationVi': f'b) Sai: Tàu dừng khi v(t) = 0 ⇔ t = {v0}/{acc} = {t_stop} giây!'},
-                {'key': 'c', 'textVi': f'Quãng đường tàu đi thêm từ lúc phanh đến khi dừng hẳn bằng {s_brake} m.', 'isTrue': True, 'explanationVi': f'c) Đúng: s = ∫₀^{t_stop} ({v0} - {acc}t)dt = {s_brake} m.'},
-                {'key': 'd', 'textVi': 'Tàu sẽ va chạm vào vật cản phía trước trước khi kịp dừng lại.', 'isTrue': False, 'explanationVi': f'd) Sai: Vì quãng đường phanh {s_brake} m < khoảng cách {safe_gap} m nên tàu dừng an toàn!'},
-            ],
-            'solution': {
-                'coreMethodVi': 'Mô hình hóa hàm vận tốc chuyển động biến đổi đều và tính tích phân quãng đường hãm phanh thực tế.',
-                'stepByStepVi': [
-                    f'Bước 1: Viết phương trình vận tốc hãm phanh v(t) = {v0} - {acc}t ⇒ a) Đúng.',
-                    f'Bước 2: Giải v(t) = 0 ⇒ t = {t_stop} s (b Sai) và tính quãng đường phanh s = {s_brake} m (c Đúng).',
-                    f'Bước 3: So sánh s = {s_brake} m < {safe_gap} m ⇒ tàu dừng an toàn trước vật cản (d Sai).',
-                ],
-                'commonMistakeVi': 'Thay nhầm thời gian chưa dừng hẳn vào công thức quãng đường hoặc quên dấu trừ của gia tốc hãm.',
-                'howToFixVi': 'Luôn giải điều kiện dừng v(t_stop) = 0 trước khi tính quãng đường tối đa.',
-                'keyFormulaVi': 'v(t) = v₀ - a·t; t_dừng = v₀/a; s_dừng = v₀² / (2a).',
-            },
-        }
-
-    # MULTIPLE_CHOICE thực tế có tham số động
-    p_init = 120 + (seed_nonce * 7) % 650 + rng.randint(1, 45)
-    rate_pct = rng.choice([5, 6, 8, 10, 12, 15])
-    years_n = rng.randint(2, 5)
-    final_val = round(p_init * ((1 + rate_pct / 100.0) ** years_n), 2)
-    wrong_linear = round(p_init * (1 + (rate_pct / 100.0) * years_n), 2)
-    wrong_minus = round(p_init * ((1 + rate_pct / 100.0) ** (years_n - 1)), 2)
-    wrong_plus = round(p_init * ((1 + rate_pct / 100.0) ** (years_n + 1)), 2)
-    passage_en = (
-        f'OPERATIONAL BRIEFING {exam_year} — GREEN DATA CENTER EFFICIENCY:\n'
-        f'An AI computing cluster initially processes {p_init} terabytes of clean-energy telemetry per day. '
-        f'Through compound algorithmic optimization ({topic_title_vi}), throughput grows by {rate_pct}% each quarter over {years_n} quarters.'
-        if subject == 'TIENG_ANH'
-        else ''
-    )
-    stem_txt = (
-        f'Based on the briefing above, which figure accurately represents the daily throughput after {years_n} quarters?'
-        if subject == 'TIENG_ANH'
-        else (
-            f'[Mô hình thực tế {exam_year} · {SUBJECT_LABELS_VI.get(subject, subject)} Lv.{scale}] '
-            f'Một trạm quan trắc tự động ({topic_title_vi}) ban đầu xử lý {p_init} đơn vị dữ liệu chuẩn mỗi chu kỳ. '
-            f'Nhờ tối ưu thuật toán kép, hiệu năng tăng trưởng kép ổn định {rate_pct}% sau mỗi chu kỳ. '
-            f'Sau đúng {years_n} chu kỳ liên tiếp, hiệu năng đạt giá trị nào sau đây?'
-        )
-    )
-    return {
-        'questionFormat': FORMAT_MULTIPLE_CHOICE,
-        'examPart': 1,
-        'examPartLabelVi': 'PHẦN I · Trắc nghiệm 4 phương án (Mô hình hóa thực tế)',
-        'contextPassageVi': passage_en,
-        'stem': stem_txt,
-        'options': [
-            f'{final_val:.2f}',
-            f'{wrong_linear:.2f}',
-            f'{wrong_minus:.2f}',
-            f'{wrong_plus:.2f}',
-        ],
-        'correctIndex': 0,
-        'optionDiagnosticsVi': [
-            f'Chính xác: Áp dụng mô hình tăng trưởng kép P = {p_init} × (1 + {rate_pct}%)^{years_n} = {final_val:.2f}.',
-            f'Lỗi tuyến tính hóa tăng trưởng kép: bạn tính {p_init} × (1 + {years_n}×{rate_pct}%) = {wrong_linear:.2f} (bỏ mất lãi/tăng trưởng gộp)!',
-            f'Lỗi thiếu 1 chu kỳ số mũ (dùng mũ {years_n - 1} thay vì {years_n}).',
-            f'Lỗi thừa 1 chu kỳ số mũ (dùng mũ {years_n + 1} thay vì {years_n}).',
-        ],
-        'solution': {
-            'coreMethodVi': 'Thiết lập công thức cấp số nhân / tăng trưởng lũy thừa P_n = P_0 · (1 + r)^n.',
-            'stepByStepVi': [
-                f'Bước 1: Xác định giá trị đầu P₀ = {p_init}, tốc độ tăng mỗi chu kỳ r = {rate_pct}% = {rate_pct / 100.0:.2f}.',
-                f'Bước 2: Vì mức tăng của chu kỳ sau tính trên toàn bộ nền của chu kỳ trước nên áp dụng lũy thừa mũ n = {years_n}.',
-                f'Bước 3: Tính P_{years_n} = {p_init} × (1 + {rate_pct / 100.0:.2f})^{years_n} ≈ {final_val:.2f}.',
-            ],
-            'commonMistakeVi': 'Nhầm công thức tăng trưởng lũy thừa (1 + r)^n sang công thức cộng tuyến tính (1 + n·r).',
-            'howToFixVi': 'Hễ đề bài nêu tăng/giảm r% sau mỗi chu kỳ liên tiếp ⇒ dùng hàm mũ (1 ± r)^n.',
-            'keyFormulaVi': 'P_n = P_0 · (1 + r)^n.',
-        },
-    }
-
-
 def _resolve_live_gemini_candidates(settings: Settings) -> list[str]:
     candidates: list[str] = []
     for raw in (
@@ -2136,26 +2013,32 @@ def _call_gemini_for_qd764_question(
     daily_subtopics = ', '.join(str(x) for x in (daily_sync.get('freshSubtopics') or [])[:3])
     random_angle = pick_random_challenge_angle()
 
+    pedagogy_rule = SUBJECT_PEDAGOGY_RULES_VI.get(
+        subject_spec['subject'], SUBJECT_PEDAGOGY_RULES_VI.get('TOAN', '')
+    )
     slot_directive = str(pacing_info.get('slotDirectiveVi') or '').strip()
+    slot_subtopics = ', '.join(str(x) for x in (pacing_info.get('slotSubtopicsVi') or [])[:3])
     prompt = (
         f'Bạn là chuyên gia biên soạn đề thi Tốt nghiệp THPT năm {pacing_info["examYear"]} theo chuẩn Bộ GD&ĐT mới nhất.\n'
         f'- Môn: {subject_spec["subjectLabelVi"]} ({subject_spec["subject"]}) · Khối {pacing_info["grade"]}\n'
-        f'- Chuyên đề tuần {pacing_info["schoolWeek"]} năm học {pacing_info["examYear"] - 1}–{pacing_info["examYear"]}: {pacing_info["topicTitleVi"]}\n'
+        f'- Chuyên đề bắt buộc đúng tiến độ học hiện tại (Tuần {pacing_info["schoolWeek"]}): {pacing_info["topicTitleVi"]}\n'
+        + (f'- Các mạch kiến thức cụ thể của chương này: {slot_subtopics}\n' if slot_subtopics else '')
+        + (f'- Quy tắc sư phạm bộ môn: {pedagogy_rule}\n' if pedagogy_rule else '')
+        + (f'- Dạng bài bắt buộc riêng cho câu này (TUYỆT ĐỐI KHÔNG nhảy sang chương học kì sau hoặc khối lớp khác): {slot_directive}\n' if slot_directive else '')
         + (f'- Mạch kiến thức vừa cập nhật trong ngày: {daily_subtopics}\n' if daily_subtopics else '')
         + (f'- Định hướng luyện tập hôm nay: {daily_hints}\n' if daily_hints else '')
-        + (f'- Dạng bài bắt buộc riêng cho vị trí câu này (CẤM TRÙNG CÂU KHÁC): {slot_directive}\n' if slot_directive else '')
         + f'- Nhóm phân bổ 60/40: {pacing_info.get("mixBucket", "CURRENT_WEEK_60")} · Góc tiếp cận ngẫu nhiên: {random_angle}\n'
-        f'- Bối cảnh thực tế năm {pacing_info["examYear"]} BẮT BUỘC mô hình hóa vào đề bài: {pacing_info["realWorldContextVi"]}\n'
+        f'- Bối cảnh thực tế năm {pacing_info["examYear"]} mô hình hóa vào đề bài: {pacing_info["realWorldContextVi"]}\n'
         f'- Định dạng câu hỏi cần tạo: {q_format}\n'
-        f'- Khuôn mẫu kiến thức tham khảo (TUYỆT ĐỐI KHÔNG chép nguyên văn câu cũ):\n{ref_block}\n'
+        f'- Khung dạng bài chưng cất từ kho 17.000 câu tham chiếu (TUYỆT ĐỐI KHÔNG chép nguyên văn câu cũ):\n{ref_block}\n'
         f'{neg_block}{seen_block}\n'
         'Yêu cầu bắt buộc:\n'
-        '1. BẮT BUỘC gắn bài toán thực tế (tình huống đời sống, kỹ thuật, công nghệ, kinh tế, y sinh) đầy đủ dữ liệu số học để giải ra duy nhất 1 đáp số tường minh. TUYỆT ĐỐI KHÔNG để tham số chữ tự do chưa cho số (như bán kính R chưa biết mà hỏi đáp số bằng mét)!\n'
-        '2. Nếu là MULTIPLE_CHOICE: 4 phương án phải khác nhau đôi một, `correctIndex` (0..3) PHẢI TRỎ ĐÚNG vào phương án khớp kết quả cuối cùng ở `stepByStepVi`, và `optionDiagnosticsVi[correctIndex]` phải mở đầu bằng "Chính xác:".\n'
-        '3. Nếu là SHORT_ANSWER: đáp số `shortAnswer.canonical` TỐI ĐA 4 KÝ TỰ (chỉ gồm chữ số, dấu `-`, dấu phẩy `,`), kèm `roundingRuleVi` rõ ràng và xuất hiện đúng ở bước cuối của `stepByStepVi`.\n'
-        '4. Nếu là TRUE_FALSE cho Lịch sử/Địa lí/GDKT&PL/Ngữ văn: bắt buộc có `contextPassageVi` (đoạn tư liệu, ngữ liệu hoặc bảng số liệu dẫn nhập dài >= 40 từ).\n'
+        '1. BẮT BUỘC đúng phạm vi chương & khối lớp nêu trên, đầy đủ dữ liệu số học để giải ra duy nhất 1 đáp số tường minh. TUYỆT ĐỐI KHÔNG để tham số chữ tự do chưa cho số!\n'
+        '2. Nếu là MULTIPLE_CHOICE: 4 phương án khác nhau đôi một, `correctIndex` (0..3) TRỎ ĐÚNG phương án khớp kết quả cuối ở `stepByStepVi`, `optionDiagnosticsVi[correctIndex]` mở đầu bằng "Chính xác:" (ngắn gọn 1 câu).\n'
+        '3. Nếu là SHORT_ANSWER: `shortAnswer.canonical` TỐI ĐA 4 KÝ TỰ (chỉ gồm chữ số, `-`, `,`), kèm `roundingRuleVi` ngắn gọn.\n'
+        '4. Nếu là TRUE_FALSE cho Lịch sử/Địa lí/GDKT&PL/Ngữ văn: bắt buộc có `contextPassageVi` >= 40 từ.\n'
         '5. Nếu là TIENG_ANH: chỉ sinh MULTIPLE_CHOICE dạng thông báo/tờ rơi điền khuyết, sắp xếp hội thoại/đoạn văn a-b-c-d-e hoặc đọc hiểu học thuật trong `contextPassageVi`.\n'
-        '6. Phải có `solution` đầy đủ (`coreMethodVi`, `stepByStepVi` gồm tối thiểu 3 bước tính toán tường minh ra số cuối, `commonMistakeVi`, `howToFixVi`, `keyFormulaVi`).\n'
+        '6. LỜI GIẢI SÚC TÍCH, TÁCH TỪNG DÒNG RÕ RÀNG: `stepByStepVi` gồm ĐÚNG 3 phần tử mảng `["Bước 1: ...", "Bước 2: ...", "Bước 3: ..."]`, mỗi bước CHỈ 1 CÂU NGẮN GỌN <= 95 ký tự đi thẳng vào phép tính/lập luận, KHÔNG viết văn xuôi dài dòng!\n'
         '7. Dùng ký hiệu Toán học Unicode trực tiếp (√, π, α, Δ, x², ∫, →) thay vì dấu gạch chéo ngược LaTeX trần bên trong chuỗi JSON để đảm bảo JSON hợp lệ 100%. TUYỆT ĐỐI KHÔNG viết "như hình vẽ bên"!\n'
         'Trả về duy nhất 1 JSON object khớp đúng schema: '
         '{"questionFormat": "...", "contextPassageVi": "...", "stem": "...", '
@@ -2329,343 +2212,28 @@ def sanitize_student_ui_text(raw: Any) -> str:
         txt = re.sub(r'\s*([·,–-])\s*\)', ')', txt)
     txt = re.sub(r'(?:\s*[·•–-]\s*){2,}', ' · ', txt)
     txt = txt.strip(' ·•–-,')
-    return re.sub(r'\s{2,}', ' ', txt).strip()
+    # Bảo toàn ký tự xuống dòng `\n` để lời giải từng bước không bao giờ bị gộp thành 1 dòng!
+    txt = re.sub(r'[^\S\n]{2,}', ' ', txt)
+    return re.sub(r'\n{3,}', '\n\n', txt).strip()
 
 
-def _to_inline_tex_math(raw_expr: str) -> str:
-    """Chuẩn hóa nhãn thông số hình học sang biểu thức LaTeX nội tuyến `$...$`."""
-    txt = str(raw_expr or '').strip()
-    if not txt:
-        return ''
-    if txt.startswith('$') and txt.endswith('$'):
-        return txt
-    tex = txt
-    tex = re.sub(r'(\d+(?:[.,]\d+)?)\s*√\s*\(([^)]+)\)', r'\1\\sqrt{\2}', tex)
-    tex = re.sub(r'([a-zA-Z0-9]*)\s*√\s*([a-zA-Z0-9]+)', r'\1\\sqrt{\2}', tex)
-    tex = (
-        tex.replace('π', '\\pi ')
-        .replace('²', '^2')
-        .replace('³', '^3')
-        .replace('₀', '_0')
-        .replace('₁', '_1')
-        .replace('₂', '_2')
-        .replace('₃', '_3')
-        .replace('⊥', '\\perp ')
-        .replace('∞', '\\infty')
-        .replace('ω', '\\omega ')
-    )
-    tex = re.sub(r'\s*(m\^2|cm\^2|m\^3|cm\^3|m|cm|dm|rad/s)\b', lambda m: f'\\text{{ {m.group(1).split("^")[0]}}}' + (f'^{m.group(1).split("^")[1]}' if '^' in m.group(1) else ''), tex)
-    return f'${tex.strip()}$'
-
-
-def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
-    """Trích xuất khung hình minh họa vector chuẩn LaTeX CHỈ KHI đề bài thật sự mô tả đối tượng hình học/đồ thị/bảng số
-    và rút trích được đúng thông số 1-1 từ `contextPassageVi + stem` (TUYỆT ĐỐI KHÔNG đoán mò từ tên chuyên đề!)."""
-    subj = str(q_doc.get('subject') or '').upper()
-    raw_blob = f"{q_doc.get('contextPassageVi') or ''} {q_doc.get('stem') or ''}".strip()
-    blob_low = raw_blob.lower()
-
-    existing_spec = q_doc.get('diagramSpec')
-    if (
-        isinstance(existing_spec, dict)
-        and existing_spec.get('kind')
-        and isinstance(existing_spec.get('params'), dict)
-        and existing_spec.get('params')
-    ):
-        # Bổ sung nhãn LaTeX tự động cho các diagramSpec có sẵn trong kho solver
-        enriched = dict(existing_spec)
-        p_copy = dict(enriched['params'])
-        kind_ex = str(enriched.get('kind') or '')
-        if kind_ex == 'cylinder_cone':
-            p_copy.setdefault('radiusTex', _to_inline_tex_math(str(p_copy.get('radiusLabel') or 'r')))
-            p_copy.setdefault('cylinderHeightTex', _to_inline_tex_math(str(p_copy.get('cylinderHeightLabel') or 'h')))
-            if p_copy.get('coneHeightLabel'):
-                p_copy.setdefault('coneHeightTex', _to_inline_tex_math(str(p_copy['coneHeightLabel'])))
-            if p_copy.get('constraintLabel'):
-                p_copy.setdefault('constraintTex', _to_inline_tex_math(str(p_copy['constraintLabel'])))
-        elif kind_ex == 'space_pyramid':
-            if 'perpTarget' not in p_copy:
-                p_copy['perpTarget'] = 'O' if ('chóp đều' in blob_low or 'so ⊥' in blob_low or 'so vuông góc' in blob_low) else 'A'
-            p_copy.setdefault('altitudeTex', _to_inline_tex_math(str(p_copy.get('altitudeLabel') or 'SA')))
-            p_copy.setdefault(
-                'baseEdgesTex',
-                [_to_inline_tex_math(str(e)) for e in (p_copy.get('baseEdges') or [])],
-            )
-        elif kind_ex == 'space_oxyz':
-            new_pts = []
-            for pt in (p_copy.get('points') or []):
-                pt_d = dict(pt)
-                lbl_raw = str(pt_d.get('label') or f"{pt_d.get('name', 'M')}({pt_d.get('x', 0)}; {pt_d.get('y', 0)}; {pt_d.get('z', 0)})")
-                lbl_tex = lbl_raw.replace(';', ';\\,')
-                pt_d.setdefault('tex', f'${lbl_tex}$')
-                new_pts.append(pt_d)
-            p_copy['points'] = new_pts
-        enriched['params'] = p_copy
-        return enriched
-
-    if not raw_blob:
-        return None
-
-    # 1. Khối tròn xoay: Hình trụ / Hình nón / Bồn chứa trụ - nón (ưu tiên kiểm tra trước để không bao giờ bị nhầm sang mặt phẳng Oxyz!)
-    has_cyl = any(k in blob_low for k in ('hình trụ', 'khối trụ'))
-    has_cone = any(k in blob_low for k in ('hình nón', 'khối nón'))
-    if has_cyl or has_cone:
-        r_m = re.search(r'bán\s+kính(?:\s+đáy)?\s*(?:là\s*)?([rR](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)?)', raw_blob)
-        r_lbl = r_m.group(1).strip() if r_m else 'r'
-        h_m = re.search(r'chiều\s+cao(?:\s+phần\s+hình\s+trụ)?\s*(?:là\s*)?([hH](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)?)', raw_blob)
-        h_lbl = h_m.group(1).strip() if h_m else 'h'
-        cone_h_lbl = ''
-        if has_cone:
-            ch_m = re.search(r'hình\s+nón[^.]{0,65}?chiều\s+cao\s+(?:bằng\s+|là\s+)?([0-9rRhH+\-\s]{1,12})', raw_blob, flags=re.IGNORECASE)
-            cone_h_lbl = ch_m.group(1).strip(' ,.') if ch_m else ('r' if 'cao bằng r' in blob_low else 'h₁')
-        c_m = re.search(r'(\d+\s*π\s*(?:m²|cm²|mét\s*vuông)|[HhSsVv]\s*=\s*\d+(?:[.,]\d+)?\s*π?\s*(?:m²|m³|m|cm²|cm³)?)', raw_blob)
-        c_lbl = c_m.group(1).replace('mét vuông', 'm²').strip() if c_m else ''
-        title_vi = (
-            'Mô hình bồn chứa trụ – nón ghép'
-            if (has_cyl and has_cone)
-            else ('Mô hình hình trụ tròn xoay' if has_cyl else 'Mô hình hình nón tròn xoay')
-        )
-        return {
-            'kind': 'cylinder_cone',
-            'titleVi': f'{title_vi} ({_to_inline_tex_math(c_lbl)})' if c_lbl else title_vi,
-            'params': {
-                'hasCylinder': has_cyl,
-                'hasCone': has_cone,
-                'radiusLabel': r_lbl,
-                'radiusTex': _to_inline_tex_math(r_lbl),
-                'cylinderHeightLabel': h_lbl,
-                'cylinderHeightTex': _to_inline_tex_math(h_lbl),
-                'coneHeightLabel': cone_h_lbl,
-                'coneHeightTex': _to_inline_tex_math(cone_h_lbl) if cone_h_lbl else '',
-                'constraintLabel': c_lbl,
-                'constraintTex': _to_inline_tex_math(c_lbl) if c_lbl else '',
-            },
-        }
-
-    # 2. Hình chóp / Tứ diện không gian (xác định đúng chân đường cao SA ⊥ đáy hay SO ⊥ đáy để hình không bao giờ lệch!)
-    if any(k in blob_low for k in ('hình chóp', 'khối chóp', 'tứ diện')):
-        pyr_m = re.search(r'\b([A-Z])\.([A-Z]{3,4})\b', raw_blob)
-        apex = pyr_m.group(1) if pyr_m else 'S'
-        base_str = pyr_m.group(2) if pyr_m else ('ABCD' if 'abcd' in blob_low else 'ABC')
-        perp_target = 'A'
-        if 'chóp đều' in blob_low or 'chóp tứ giác đều' in blob_low or re.search(rf'\b{apex}O\s*(?:⊥|vuông\s+góc)', raw_blob, flags=re.IGNORECASE):
-            perp_target = 'O'
-        elif re.search(rf'\b{apex}H\s*(?:⊥|vuông\s+góc)', raw_blob, flags=re.IGNORECASE):
-            perp_target = 'H'
-        alt_m = re.search(r'\b(S[AHO]\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)
-        alt_lbl = alt_m.group(1) if alt_m else f'{apex}{perp_target}'
-        edges = re.findall(r'\b((?:AB|BC|CD|AD|AC)\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)[:3]
-        return {
-            'kind': 'space_pyramid',
-            'titleVi': f'Hình không gian ${apex}.{base_str}$',
-            'params': {
-                'apex': apex,
-                'baseVertices': list(base_str),
-                'perpTarget': perp_target,
-                'altitudeLabel': alt_lbl,
-                'altitudeTex': _to_inline_tex_math(alt_lbl),
-                'baseEdges': edges,
-                'baseEdgesTex': [_to_inline_tex_math(e) for e in edges],
-            },
-        }
-
-    # 3. Hệ trục không gian Oxyz (BẮT BUỘC có chữ "Oxyz" trong câu hỏi VÀ trích xuất được tọa độ 3D / mặt cầu thật từ đề)
-    if 'oxyz' in blob_low:
-        pts: list[dict[str, Any]] = []
-        for pm in re.finditer(
-            r'\b([A-Z])\s*\(\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*\)',
-            raw_blob,
-        ):
-            p_name = pm.group(1)
-            if any(x['name'] == p_name for x in pts):
-                continue
-            px = float(pm.group(2).replace(',', '.'))
-            py = float(pm.group(3).replace(',', '.'))
-            pz = float(pm.group(4).replace(',', '.'))
-            raw_lbl = f'{p_name}({pm.group(2)}; {pm.group(3)}; {pm.group(4)})'
-            pts.append(
-                {
-                    'name': p_name,
-                    'x': px,
-                    'y': py,
-                    'z': pz,
-                    'label': raw_lbl,
-                    'tex': f'${p_name}({pm.group(2)};\\,{pm.group(3)};\\,{pm.group(4)})$',
-                }
-            )
-            if len(pts) >= 3:
-                break
-
-        sphere_r: float | None = None
-        if 'mặt cầu' in blob_low:
-            sph = re.search(
-                r'\(\s*x\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)²\s*=\s*(\d+)',
-                raw_blob,
-            )
-            if sph:
-                ix = -int(sph.group(1).replace(' ', ''))
-                iy = -int(sph.group(2).replace(' ', ''))
-                iz = -int(sph.group(3).replace(' ', ''))
-                r_sq = int(sph.group(4))
-                r_root = round(r_sq ** 0.5, 2)
-                sphere_r = int(r_root) if float(r_root).is_integer() else r_root
-                if not any(p['name'] == 'I' for p in pts):
-                    pts.insert(
-                        0,
-                        {
-                            'name': 'I',
-                            'x': ix,
-                            'y': iy,
-                            'z': iz,
-                            'label': f'I({ix}; {iy}; {iz})',
-                            'tex': f'$I({ix};\\,{iy};\\,{iz})$',
-                        },
-                    )
-        if pts:
-            pt_tex_names = ', '.join(p['tex'] for p in pts[:2])
-            oxyz_params: dict[str, Any] = {'points': pts}
-            if sphere_r is not None:
-                oxyz_params['sphereRadius'] = sphere_r
-                oxyz_params['sphereRadiusTex'] = f'$R = {sphere_r}$'
-            return {
-                'kind': 'space_oxyz',
-                'titleVi': f'Hệ trục $Oxyz$ · {pt_tex_names}',
-                'params': oxyz_params,
-            }
-
-    # 4. Bảng biến thiên hàm bậc ba có hàm số cụ thể trong đề
-    if 'bảng biến thiên' in blob_low and subj == 'TOAN':
-        cub = re.search(r'x³\s*-\s*(\d+)x²\s*([+-]\s*\d+)?', raw_blob.replace(' ', ''))
-        if cub:
-            b3 = int(cub.group(1))
-            c0 = int(cub.group(2)) if cub.group(2) else 0
-            x2 = (2 * b3) // 3 if b3 % 3 == 0 else round((2 * b3) / 3, 1)
-            y2 = round((float(x2) ** 3) - b3 * (float(x2) ** 2) + c0, 1)
-            return {
-                'kind': 'variation_table',
-                'titleVi': 'Bảng biến thiên của hàm số theo đề bài',
-                'params': {
-                    'x1': '0',
-                    'x2': f'{x2:g}',
-                    'y1': str(c0),
-                    'y2': f'{y2:g}',
-                    'x1Tex': '$0$',
-                    'x2Tex': f'${x2:g}$',
-                    'y1Tex': f'${c0}$',
-                    'y2Tex': f'${y2:g}$',
-                },
-            }
-
-    # 5. Đồ thị hàm số khớp đúng phương trình của đề (Hàm phân thức y = (ax + b)/(x + d) có 2 tiệm cận HOẶC Đa thức bậc 2/3)
-    if subj == 'TOAN' and any(k in blob_low for k in ('đồ thị', 'tiệm cận', 'parabol')):
-        compact_eq = raw_blob.replace(' ', '')
-        # 5a. Hàm phân thức y = (ax + b)/(cx ± d) hoặc y = \frac{ax + b}{cx ± d}
-        rat_m = re.search(
-            r'y=(?:\\frac\{([-+]?\d*)x([+-]\d+)\}\{([-+]?\d*)x([+-]\d+)\}|\(?([-+]?\d*)x([+-]\d+)\)?/\(([-+]?\d*)x([+-]\d+)\))',
-            compact_eq,
-        )
-        if rat_m:
-            a_raw = rat_m.group(1) if rat_m.group(1) is not None else rat_m.group(5)
-            b_raw = rat_m.group(2) if rat_m.group(2) is not None else rat_m.group(6)
-            c_raw = rat_m.group(3) if rat_m.group(3) is not None else rat_m.group(7)
-            d_raw = rat_m.group(4) if rat_m.group(4) is not None else rat_m.group(8)
-            a_v = -1.0 if a_raw == '-' else (1.0 if a_raw in ('', '+') else float(a_raw))
-            b_v = float(b_raw)
-            c_v = -1.0 if c_raw == '-' else (1.0 if c_raw in ('', '+') else float(c_raw))
-            d_v = float(d_raw)
-            if abs(c_v) > 1e-6 and abs(a_v * d_v - b_v * c_v) > 1e-6:
-                x_asym = round(-d_v / c_v, 2)
-                y_asym = round(a_v / c_v, 2)
-                num_tex = f"{'' if a_v == 1 else ('-' if a_v == -1 else f'{a_v:g}')}x {'+' if b_v >= 0 else '-'} {abs(b_v):g}"
-                den_tex = f"{'' if c_v == 1 else ('-' if c_v == -1 else f'{c_v:g}')}x {'+' if d_v >= 0 else '-'} {abs(d_v):g}"
-                return {
-                    'kind': 'function_graph',
-                    'titleVi': f'Đồ thị $y = \\frac{{{num_tex}}}{{{den_tex}}}$ & hai đường tiệm cận',
-                    'params': {
-                        'graphType': 'rational',
-                        'a': a_v,
-                        'b': b_v,
-                        'c': c_v,
-                        'd': d_v,
-                        'xAsym': x_asym,
-                        'yAsym': y_asym,
-                        'xAsymTex': f'$x = {x_asym:g}$',
-                        'yAsymTex': f'$y = {y_asym:g}$',
-                        'formulaTex': f'$y = \\frac{{{num_tex}}}{{{den_tex}}}$',
-                    },
-                }
-        # 5b. Hàm bậc hai Parabol y = ±x² + bx + c
-        quad_m = re.search(
-            r'y=([-+]?\d*)x²([+-]\d+x)?([+-]\d+)?',
-            compact_eq,
-        )
-        if quad_m and 'x³' not in compact_eq:
-            qa_raw = quad_m.group(1)
-            qa = -1.0 if qa_raw == '-' else (1.0 if qa_raw in ('', '+') else float(qa_raw))
-            qb_raw = (quad_m.group(2) or '').replace('x', '')
-            qb = float(qb_raw) if qb_raw not in ('', '+', '-') else (1.0 if qb_raw == '+' else (-1.0 if qb_raw == '-' else 0.0))
-            qc = float(quad_m.group(3)) if quad_m.group(3) else 0.0
-            xv = round(-qb / (2.0 * qa), 2)
-            yv = round(qa * xv * xv + qb * xv + qc, 2)
-            return {
-                'kind': 'function_graph',
-                'titleVi': f'Đồ thị Parabol đỉnh $I({xv:g};\\,{yv:g})$',
-                'params': {
-                    'graphType': 'polynomial',
-                    'coeffs': [0.0, qa, qb, qc],
-                    'vertexX': xv,
-                    'vertexY': yv,
-                    'vertexTex': f'$I({xv:g};\\,{yv:g})$',
-                },
-            }
-
-    # 6. Dao động điều hòa Vật lí có phương trình biên độ thật
-    if subj == 'VAT_LY' and ('dao động điều hòa' in blob_low or 'sóng hình sin' in blob_low):
-        hm = re.search(r'x\s*=\s*(\d+(?:[.,]\d+)?)\s*cos\s*\(\s*([^)]+)\)', raw_blob, flags=re.IGNORECASE)
-        if hm:
-            amp = hm.group(1)
-            arg_tex = hm.group(2).strip().replace('π', '\\pi ')
-            return {
-                'kind': 'harmonic_wave',
-                'titleVi': f'Đồ thị li độ $x = {amp}\\cos({arg_tex})\\text{{ (cm)}}$',
-                'params': {
-                    'amplitudeNum': float(amp.replace(',', '.')),
-                    'amplitudeLabel': f'+{amp} cm',
-                    'negAmplitudeLabel': f'-{amp} cm',
-                    'posAmpTex': f'$+{amp}\\text{{ cm}}$',
-                    'negAmpTex': f'$-{amp}\\text{{ cm}}$',
-                    'omegaLabel': hm.group(2).strip(),
-                    'formulaTex': f'$x = {amp}\\cos({arg_tex})$',
-                },
-            }
-
-    # 7. Biểu đồ cột / Mẫu số liệu ghép nhóm có >= 3 cặp số liệu thật trích từ đề
-    if any(k in blob_low for k in ('ghép nhóm', 'biểu đồ', 'bảng số liệu')):
-        bars: list[dict[str, Any]] = []
-        for bm in re.finditer(r'(\[\s*\d+\s*;\s*\d+\s*\))\s*:\s*(\d+(?:[.,]\d+)?)', raw_blob):
-            clean_lbl = bm.group(1).replace(' ', '')
-            clean_lbl_tex = clean_lbl.replace(';', ';\\,')
-            bars.append({
-                'label': clean_lbl,
-                'labelTex': f'${clean_lbl_tex}$',
-                'value': float(bm.group(2).replace(',', '.')),
-            })
-        if len(bars) < 3:
-            bars = []
-            for ym in re.finditer(r'\b(20\d{2})\s*[:\-–]\s*(\d+(?:[.,]\d+)?)', raw_blob):
-                bars.append({
-                    'label': ym.group(1),
-                    'labelTex': f'${ym.group(1)}$',
-                    'value': float(ym.group(2).replace(',', '.')),
-                })
-        if len(bars) >= 3:
-            return {
-                'kind': 'bar_chart',
-                'titleVi': 'Biểu đồ phân bố số liệu của đề bài',
-                'params': {'bars': bars[:5]},
-            }
-
-    return None
+def split_explanation_into_lines(raw_steps: Any) -> list[str]:
+    """Tách mọi chuỗi giải thích bị dính dòng (`Bước 1... Bước 2...`, `a)... b)...`, `|`, `;`) thành từng dòng sạch."""
+    items: list[str] = []
+    source_list = raw_steps if isinstance(raw_steps, list) else [raw_steps]
+    for entry in source_list:
+        s = str(entry or '').strip()
+        if not s:
+            continue
+        # Chuẩn hóa các điểm ngắt bước bị dính trên cùng 1 dòng
+        s = re.sub(r'([.!?;])\s*,?\s*(?=Bước\s*\d+\s*[:.)])', r'\1\n', s, flags=re.IGNORECASE)
+        s = re.sub(r'\s+\|\s+(?=(?:Mệnh\s*đề\s*)?[a-d]\)|Bước\s*\d+)', '\n', s, flags=re.IGNORECASE)
+        s = re.sub(r'([.!?])\s+(?=[a-d]\)\s*(?:Đúng|Sai|\[))', r'\1\n', s, flags=re.IGNORECASE)
+        for line in s.splitlines():
+            clean_line = re.sub(r'[^\S\n]{2,}', ' ', line).strip(' ,')
+            if clean_line:
+                items.append(clean_line)
+    return items
 
 
 def sanitize_student_question_doc(q_doc: dict[str, Any]) -> dict[str, Any]:
@@ -2700,8 +2268,14 @@ def sanitize_student_question_doc(q_doc: dict[str, Any]) -> dict[str, Any]:
     diag_spec = infer_question_diagram_spec(cleaned)
     cleaned['diagramSpec'] = diag_spec
     if isinstance(cleaned.get('stem'), str):
+        # Gỡ tiền tố nhãn nội bộ kiểu "[Thực tiễn 2027 · Ôn tập 8,5–9,5+đ]" ở đầu câu hỏi
+        cleaned['stem'] = re.sub(
+            r'^\s*\[[^\]]*(?:thực\s*tiễn|mô\s*hình|ôn\s*tập|điểm|cấp\s*độ|lv\.)[^\]]*\]\s*',
+            '',
+            cleaned['stem'],
+            flags=re.IGNORECASE,
+        ).strip()
         if diag_spec is None:
-            # Xóa cụm tham chiếu hình mù nếu AI lỡ sinh ra mà không có diagramSpec
             cleaned['stem'] = re.sub(
                 r',?\s*(?:như\s+hình\s+vẽ\s+bên|như\s+hình\s+bên|theo\s+hình\s+vẽ\s+bên|ở\s+hình\s+vẽ\s+bên|ở\s+hình\s+vẽ\s+dưới\s+đây)',
                 '',
@@ -2709,13 +2283,17 @@ def sanitize_student_question_doc(q_doc: dict[str, Any]) -> dict[str, Any]:
                 flags=re.IGNORECASE,
             ).strip()
         else:
-            # Đổi "hình vẽ bên" thành "hình minh họa bên dưới" khớp đúng bố cục thẻ đề trên di động
             cleaned['stem'] = re.sub(
                 r'(?:như\s+hình\s+vẽ\s+bên|như\s+hình\s+bên|theo\s+hình\s+vẽ\s+bên|ở\s+hình\s+vẽ\s+bên)',
                 'như hình minh họa bên dưới',
                 cleaned['stem'],
                 flags=re.IGNORECASE,
             ).strip()
+    if isinstance(cleaned.get('solution'), dict):
+        sol_clean = dict(cleaned['solution'])
+        if 'stepByStepVi' in sol_clean:
+            sol_clean['stepByStepVi'] = split_explanation_into_lines(sol_clean.get('stepByStepVi'))
+        cleaned['solution'] = sol_clean
     return cleaned
 
 
@@ -2822,25 +2400,24 @@ def generate_exam_or_practice_set(
     use_60_40_mix: bool = True,
     adaptive_mode: str = 'transition',
     timed_exam: bool = False,
+    pacing_scope: str = 'auto',
+    school_week_override: int | None = None,
     db: Any | None = None,
     settings: Settings | None = None,
     ref_date: date | None = None,
 ) -> dict[str, Any]:
-    """Sinh trọn bộ câu hỏi chuẩn cấu trúc QĐ 764/QĐ-BGDĐT theo đúng nhóm môn:
-    - Toán / Lý / Hóa / Sinh / Tin / Công nghệ: 3 câu đại diện đủ 3 Phần (`MULTIPLE_CHOICE`, `TRUE_FALSE`, `SHORT_ANSWER`).
-    - Sử / Địa / GDKT&PL / Ngữ văn: 2 câu đại diện đúng 2 Phần (`MULTIPLE_CHOICE`, `TRUE_FALSE` kèm tư liệu/bảng số liệu).
-    - Tiếng Anh: 2 câu `MULTIPLE_CHOICE` chuẩn đề mới (`Leaflet Cloze` & `Dialogue/Paragraph Arrangement`).
-    - Tích hợp `vnhsge_corpus_profiles` (~17k VNHSGE) và `user_learning_profiles` (lỗi sai + ưu điểm + câu hỏi NPC)
-      để sinh **Bộ đề chuyển** (`adaptive_mode='transition'`) cùng thời lượng chuẩn QĐ 764 (`examDurationMinutes`).
-    """
+    """Sinh trọn bộ câu hỏi chuẩn cấu trúc Bộ GD&ĐT bám sát tiến độ học (`pacing_scope`: `auto` | `hk1` | `hk2` | `full_year`)
+    và bộ 105 khung dạng bài đã chưng cất từ kho 17.054 câu `VNHSGE`."""
     cfg = settings or get_settings()
     clean_adaptive_mode = 'standard' if str(adaptive_mode or '').strip().lower() == 'standard' else 'transition'
+    clean_pacing_scope = normalize_pacing_scope(pacing_scope)
     use_live_gemini = (
         bool(prefer_live_gemini)
         if prefer_live_gemini is not None
         else (cfg.has_gemini_key and not cfg.gemini_mock_mode)
     )
     subj_spec = get_qd764_subject_spec(subject)
+    ensure_distilled_vnhsge_templates_seeded(store)
     corpus_insights = get_subject_corpus_insights(
         store,
         subject_code=subj_spec['subject'],
@@ -2851,6 +2428,27 @@ def generate_exam_or_practice_set(
     corpus_diff_mix: dict[str, float] = dict(corpus_insights.get('difficultyMix') or {})
 
     eff_db = db if db is not None else getattr(store, 'db', None)
+    eff_week_override = school_week_override
+    # Khi học sinh đã lưu tuần/chương học hiện tại trên lớp trong SubjectMemory và để chế độ `auto`, tự động đồng bộ tuần học!
+    if user_id and eff_db is not None and clean_pacing_scope == 'auto' and eff_week_override is None:
+        try:
+            from app.db.models import SubjectMemory  # local import tránh vòng phụ thuộc
+
+            mem_row = (
+                eff_db.query(SubjectMemory)
+                .filter(
+                    SubjectMemory.user_id == str(user_id),
+                    SubjectMemory.subject_code == subj_spec['subject'],
+                )
+                .first()
+            )
+            if mem_row is not None and getattr(mem_row, 'current_week', None):
+                w_mem = int(mem_row.current_week)
+                if 1 <= w_mem <= 37:
+                    eff_week_override = w_mem
+        except Exception:
+            pass
+
     learning_profile: dict[str, Any] | None = None
     profile_weak: list[str] = []
     profile_strong: list[str] = []
@@ -2879,6 +2477,8 @@ def generate_exam_or_practice_set(
         force_review_studied=force_review_studied,
         ref_date=ref_date,
         settings=cfg,
+        pacing_scope=clean_pacing_scope,
+        school_week_override=eff_week_override,
     )
 
     allowed_formats: list[str] = list(subj_spec['allowedFormats'])
@@ -2927,7 +2527,20 @@ def generate_exam_or_practice_set(
             transition_mode=(clean_adaptive_mode == 'transition'),
             rng_seed=f'{user_id or "anon"}:{subj_spec["subject"]}:{uuid.uuid4().hex[:6]}',
             ref_date=ref_date,
+            pacing_scope=clean_pacing_scope,
+            school_week_override=eff_week_override,
         )
+
+    eligible_topic_ids: set[str] = {
+        str(x.get('topicId') or '').strip()
+        for x in (
+            *(base_pacing.get('currentTopicsPool') or []),
+            *(base_pacing.get('studiedTopicsPool') or []),
+        )
+        if isinstance(x, dict) and str(x.get('topicId') or '').strip()
+    }
+    if topic and str(topic).strip():
+        eligible_topic_ids.add(str(base_pacing['topic']).strip())
 
     generated_items: list[dict[str, Any]] = []
     live_ai_count = 0
@@ -2942,20 +2555,19 @@ def generate_exam_or_practice_set(
     batch_seen_token_sets: list[set[str]] = []
     batch_used_archetypes: set[str] = set()
 
-    slot_directives_pool = [
-        'Khảo sát đạo hàm, tiệm cận hoặc tiếp tuyến của đồ thị hàm hữu tỉ / đa thức (KHÔNG dùng bài bồn nước trụ-nón)',
-        'Nguyên hàm – Tích phân xác định gắn với diện tích hoặc chuyển động thực tế',
-        'Xác suất có điều kiện & Công thức Bayes trong kiểm định chất lượng hoặc y sinh',
-        'Thống kê mẫu số liệu ghép nhóm (tứ phân vị, phương sai, trung bình)',
-        'Hình học không gian Oxyz (phương trình mặt phẳng, mặt cầu hoặc khoảng cách có tọa độ số cụ thể)',
-        'Cấp số cộng / cấp số nhân hoặc phương trình mũ – lôgarit thực tế',
-    ]
-
     slot_contexts: list[dict[str, Any]] = []
     for slot_idx, q_fmt in enumerate(target_slots):
+        raw_slot_p = slot_pacings[slot_idx]
+        slot_dir, slot_subs = resolve_slot_directive_for_topic(
+            subject_code=raw_slot_p['subject'],
+            grade=raw_slot_p['grade'],
+            topic_id=raw_slot_p['topic'],
+            slot_index=slot_idx,
+        )
         pacing = {
-            **slot_pacings[slot_idx],
-            'slotDirectiveVi': slot_directives_pool[slot_idx % len(slot_directives_pool)],
+            **raw_slot_p,
+            'slotDirectiveVi': slot_dir,
+            'slotSubtopicsVi': slot_subs,
         }
         tier_info = compute_challenge_difficulty_tier(
             player_level=player_level,
@@ -2969,6 +2581,13 @@ def generate_exam_or_practice_set(
             topic=pacing['topic'],
             limit=3,
         )
+        if not refs:
+            refs = lookup_distilled_templates(
+                pacing['subject'],
+                grade_level=pacing['grade'],
+                topic_id=pacing['topic'],
+                limit=3,
+            )
         if not refs:
             refs = store.query_documents(
                 'vnhsge_templates',
@@ -3031,11 +2650,22 @@ def generate_exam_or_practice_set(
                     forbidden_seen_stems=ctx['seen_stems'],
                 )
 
-            with ThreadPoolExecutor(max_workers=min(4, len(slot_contexts))) as pool:
-                ai_subset = slot_contexts[:4]
-                for idx_ai, res_ai in enumerate(pool.map(_run_slot_gemini, ai_subset)):
-                    live_results[idx_ai] = res_ai
+            # Phân bổ Gemini đều cho cả 3 Phần (Phần I, Phần II Đúng/Sai, Phần III Trả lời ngắn), tối đa 12 luồng song song
+            if len(slot_contexts) <= 12:
+                ai_indices = list(range(len(slot_contexts)))
+            else:
+                p3_idx = [i for i, c in enumerate(slot_contexts) if c['q_fmt'] == FORMAT_SHORT_ANSWER]
+                p2_idx = [i for i, c in enumerate(slot_contexts) if c['q_fmt'] == FORMAT_TRUE_FALSE]
+                p1_idx = [i for i, c in enumerate(slot_contexts) if c['q_fmt'] == FORMAT_MULTIPLE_CHOICE]
+                chosen_set = p2_idx[:4] + p3_idx[:4]
+                chosen_set += p1_idx[: max(0, 12 - len(chosen_set))]
+                ai_indices = sorted(set(chosen_set))
+            ai_subset = [slot_contexts[i] for i in ai_indices]
+            with ThreadPoolExecutor(max_workers=min(6, max(1, len(ai_subset)))) as pool:
+                for target_idx, res_ai in zip(ai_indices, pool.map(_run_slot_gemini, ai_subset)):
+                    live_results[target_idx] = res_ai
 
+    explicit_topic_requested = bool(topic is not None and str(topic).strip())
     for slot_idx, ctx in enumerate(slot_contexts):
         q_fmt = ctx['q_fmt']
         pacing = ctx['pacing']
@@ -3066,139 +2696,103 @@ def generate_exam_or_practice_set(
                 raw_item = None
                 used_model = ''
 
-        bp_meta = lookup_vnhsge_blueprint_meta(pacing['subject'], pacing['topic'])
         if raw_item is not None:
             live_ai_count += 1
             gen_source = 'live_gemini'
-            raw_item['sourceLabelVi'] = (
-                f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
-            )
+            raw_item['sourceLabelVi'] = f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
             if str(raw_item.get('topicTitleVi') or '').strip():
-                pacing = {
-                    **pacing,
-                    'topicTitleVi': str(raw_item['topicTitleVi']).strip(),
-                }
-        elif topic is not None and str(topic).strip():
-            gen_source = 'verified_qd764_bank'
-            cand_fixed = _build_verified_qd764_fallback_item(
-                subject=pacing['subject'],
-                grade=pacing['grade'],
-                topic=pacing['topic'],
-                topic_title_vi=pacing['topicTitleVi'],
-                q_format=q_fmt,
-                pacing_state=pacing['pacingState'],
-                score_band=tier_info['scoreBand'],
-                exam_year=pacing['examYear'],
-                real_context_vi=pacing['realWorldContextVi'],
-                variant_slot=slot_idx,
-            )
-            cand_fixed['sourceLabelVi'] = f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
-            is_dup_fixed = is_near_duplicate_in_batch(
-                stem=str(cand_fixed.get('stem') or ''),
-                context_passage=str(cand_fixed.get('contextPassageVi') or ''),
-                archetype_key=str(cand_fixed.get('archetypeKey') or ''),
-                seen_concept_sigs=batch_seen_concept_sigs,
-                seen_token_sets=batch_seen_token_sets,
-            )
-            if not is_dup_fixed and user_id:
-                is_dup_fixed, _, _ = is_duplicate_in_user_history(
-                    store,
-                    user_id=user_id,
-                    subject=pacing['subject'],
-                    stem=str(cand_fixed.get('stem') or ''),
-                    context_passage=str(cand_fixed.get('contextPassageVi') or ''),
-                )
-            if not is_dup_fixed:
-                raw_item = cand_fixed
-            else:
-                gen_source = 'vnhsge_dynamic_backup'
-                for nonce_try in range(1, 30):
-                    cand_b = build_diverse_vnhsge_backup_question(
-                        subject=pacing['subject'],
-                        grade=pacing['grade'],
-                        topic=pacing['topic'],
-                        topic_title_vi=pacing['topicTitleVi'],
-                        q_format=q_fmt,
-                        exam_year=pacing['examYear'],
-                        player_level=player_level,
-                        boss_level=boss_level,
-                        seed_nonce=nonce_try * 173 + slot_idx * 41 + int(uuid.uuid4().int % 1_000_000),
-                        slot_index=slot_idx,
-                        used_archetypes=batch_used_archetypes,
-                    )
-                    if not is_near_duplicate_in_batch(
-                        stem=str(cand_b.get('stem') or ''),
-                        context_passage=str(cand_b.get('contextPassageVi') or ''),
-                        archetype_key=str(cand_b.get('archetypeKey') or ''),
-                        seen_concept_sigs=batch_seen_concept_sigs,
-                        seen_token_sets=batch_seen_token_sets,
-                    ):
-                        raw_item = cand_b
-                        break
-                if raw_item is None:
-                    raw_item = build_diverse_vnhsge_backup_question(
-                        subject=pacing['subject'],
-                        grade=pacing['grade'],
-                        topic=pacing['topic'],
-                        topic_title_vi=pacing['topicTitleVi'],
-                        q_format=q_fmt,
-                        exam_year=pacing['examYear'],
-                        player_level=player_level,
-                        boss_level=boss_level,
-                        seed_nonce=int(uuid.uuid4().int % 1_000_000),
-                        slot_index=slot_idx,
-                    )
+                pacing = {**pacing, 'topicTitleVi': str(raw_item['topicTitleVi']).strip()}
         else:
-            gen_source = 'vnhsge_dynamic_backup'
-            for nonce_try in range(1, 64):
-                trial_used = set(batch_used_archetypes)
-                cand_backup = build_diverse_vnhsge_backup_question(
+            # Hợp nhất luồng fallback: nếu chỉ định đúng 1 topic chuẩn thì thử kho cố định đã kiểm chứng trước, sau đó xoay kho tham số động đúng `allowed_topics`
+            if explicit_topic_requested:
+                cand_fixed = _build_verified_qd764_fallback_item(
                     subject=pacing['subject'],
                     grade=pacing['grade'],
                     topic=pacing['topic'],
                     topic_title_vi=pacing['topicTitleVi'],
                     q_format=q_fmt,
+                    pacing_state=pacing['pacingState'],
+                    score_band=tier_info['scoreBand'],
                     exam_year=pacing['examYear'],
-                    player_level=player_level,
-                    boss_level=boss_level,
-                    seed_nonce=nonce_try * 197 + slot_idx * 43 + int(uuid.uuid4().int % 1_000_000),
-                    slot_index=slot_idx + nonce_try - 1,
-                    used_archetypes=trial_used,
+                    real_context_vi=pacing['realWorldContextVi'],
+                    variant_slot=slot_idx,
                 )
-                ok_cand, _ = validate_qd764_question_payload(cand_backup, subject_spec=subj_spec)
-                if not ok_cand:
-                    continue
-                cand_sig = f'{str(cand_backup.get("contextPassageVi") or "").strip()}::{str(cand_backup.get("stem") or "").strip()}'
-                if cand_sig in batch_seen_stems:
-                    continue
-                if nonce_try <= 36 and is_near_duplicate_in_batch(
-                    stem=str(cand_backup.get('stem') or ''),
-                    context_passage=str(cand_backup.get('contextPassageVi') or ''),
-                    archetype_key=str(cand_backup.get('archetypeKey') or ''),
+                is_dup_fixed = is_near_duplicate_in_batch(
+                    stem=str(cand_fixed.get('stem') or ''),
+                    context_passage=str(cand_fixed.get('contextPassageVi') or ''),
+                    archetype_key=str(cand_fixed.get('archetypeKey') or ''),
                     seen_concept_sigs=batch_seen_concept_sigs,
                     seen_token_sets=batch_seen_token_sets,
-                ):
-                    continue
-                if user_id:
-                    dup_b, _, _ = is_duplicate_in_user_history(
+                )
+                if not is_dup_fixed and user_id:
+                    is_dup_fixed, _, _ = is_duplicate_in_user_history(
                         store,
                         user_id=user_id,
                         subject=pacing['subject'],
+                        stem=str(cand_fixed.get('stem') or ''),
+                        context_passage=str(cand_fixed.get('contextPassageVi') or ''),
+                    )
+                if not is_dup_fixed:
+                    gen_source = 'verified_qd764_bank'
+                    cand_fixed['sourceLabelVi'] = f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
+                    raw_item = cand_fixed
+
+            if raw_item is None:
+                gen_source = 'vnhsge_dynamic_backup'
+                for nonce_try in range(1, 64):
+                    trial_used = set(batch_used_archetypes)
+                    cand_backup = build_diverse_vnhsge_backup_question(
+                        subject=pacing['subject'],
+                        grade=pacing['grade'],
+                        topic=pacing['topic'],
+                        topic_title_vi=pacing['topicTitleVi'],
+                        q_format=q_fmt,
+                        exam_year=pacing['examYear'],
+                        player_level=player_level,
+                        boss_level=boss_level,
+                        seed_nonce=nonce_try * 197 + slot_idx * 43 + int(uuid.uuid4().int % 1_000_000),
+                        slot_index=slot_idx + nonce_try - 1,
+                        used_archetypes=trial_used,
+                        allowed_topics=eligible_topic_ids if clean_pacing_scope != 'full_year' else None,
+                    )
+                    ok_cand, _ = validate_qd764_question_payload(cand_backup, subject_spec=subj_spec)
+                    if not ok_cand:
+                        continue
+                    cand_sig = f'{str(cand_backup.get("contextPassageVi") or "").strip()}::{str(cand_backup.get("stem") or "").strip()}'
+                    if cand_sig in batch_seen_stems:
+                        continue
+                    if nonce_try <= 36 and is_near_duplicate_in_batch(
                         stem=str(cand_backup.get('stem') or ''),
                         context_passage=str(cand_backup.get('contextPassageVi') or ''),
-                        allow_same_skeleton_if_different_numbers=True,
-                    )
-                    if dup_b:
+                        archetype_key=str(cand_backup.get('archetypeKey') or ''),
+                        seen_concept_sigs=batch_seen_concept_sigs,
+                        seen_token_sets=batch_seen_token_sets,
+                    ):
                         continue
-                raw_item = cand_backup
-                batch_used_archetypes = trial_used
-                if cand_backup.get('topic'):
-                    pacing = {
-                        **pacing,
-                        'topic': str(cand_backup['topic']),
-                        'topicTitleVi': str(cand_backup.get('topicTitleVi') or pacing['topicTitleVi']),
-                    }
-                break
+                    if user_id:
+                        dup_b, _, _ = is_duplicate_in_user_history(
+                            store,
+                            user_id=user_id,
+                            subject=pacing['subject'],
+                            stem=str(cand_backup.get('stem') or ''),
+                            context_passage=str(cand_backup.get('contextPassageVi') or ''),
+                            allow_same_skeleton_if_different_numbers=True,
+                        )
+                        if dup_b:
+                            continue
+                    raw_item = cand_backup
+                    batch_used_archetypes = trial_used
+                    if cand_backup.get('topic') and (
+                        clean_pacing_scope == 'full_year'
+                        or not eligible_topic_ids
+                        or str(cand_backup['topic']) in eligible_topic_ids
+                    ):
+                        pacing = {
+                            **pacing,
+                            'topic': str(cand_backup['topic']),
+                            'topicTitleVi': str(cand_backup.get('topicTitleVi') or pacing['topicTitleVi']),
+                        }
+                    break
 
             if raw_item is None:
                 gen_source = 'verified_qd764_bank'
@@ -3214,9 +2808,7 @@ def generate_exam_or_practice_set(
                     real_context_vi=pacing['realWorldContextVi'],
                     variant_slot=slot_idx,
                 )
-                raw_item['sourceLabelVi'] = (
-                    f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
-                )
+                raw_item['sourceLabelVi'] = f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
 
         # Ghi nhận dấu vân tay câu vừa chọn để mọi slot kế tiếp không bao giờ lặp lại kịch bản
         if raw_item is not None:
@@ -3349,6 +2941,8 @@ def generate_exam_or_practice_set(
     )
     transition_exam_meta = {
         'adaptiveMode': clean_adaptive_mode,
+        'pacingScope': clean_pacing_scope,
+        'schoolWeek': base_pacing['schoolWeek'],
         'timedExam': bool(timed_exam),
         'examDurationMinutes': duration_info['examDurationMinutes'],
         'fullExamDurationMinutes': duration_info['fullExamDurationMinutes'],
@@ -3542,7 +3136,7 @@ def grade_and_explain_submission(
     qid = str(question_doc.get('questionId') or '').strip()
     q_fmt = str(question_doc.get('questionFormat') or FORMAT_MULTIPLE_CHOICE).upper()
     sol: dict[str, Any] = dict(question_doc.get('solution') or {})
-    steps_vi: list[str] = [str(s) for s in (sol.get('stepByStepVi') or [])]
+    steps_vi: list[str] = split_explanation_into_lines(sol.get('stepByStepVi') or [])
     core_method_vi = str(sol.get('coreMethodVi') or '').strip()
     how_to_fix_vi = str(sol.get('howToFixVi') or '').strip()
     key_formula_vi = str(sol.get('keyFormulaVi') or '').strip()
@@ -3618,9 +3212,9 @@ def grade_and_explain_submission(
         student_display = ' · '.join(s_parts)
         correct_display = ' · '.join(c_parts)
         where_went_wrong_vi = (
-            'Phân tích chính xác cả 4/4 mệnh đề (trọn 1,00 điểm chuẩn Bộ GD&ĐT).'
+            'Đúng cả 4/4 mệnh đề (trọn 1,00 điểm).'
             if is_correct
-            else f'Đúng {matched}/4 mệnh đề ({earned_points:.2f}đ). Điểm sai cụ thể: ' + ' | '.join(wrong_bullets)
+            else f'Đúng {matched}/4 mệnh đề ({earned_points:.2f}đ):\n' + '\n'.join(wrong_bullets)
         )
 
     elif q_fmt == FORMAT_SHORT_ANSWER:

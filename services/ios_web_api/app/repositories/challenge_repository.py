@@ -47,7 +47,7 @@ CURATED_MULTI_FORMAT_QUESTIONS: list[dict[str, Any]] = [
         'topicTitleVi': 'Hệ tọa độ trong không gian Oxyz',
         'questionFormat': 'true_false',
         'formatLabelVi': 'Chọn Đúng hoặc Sai cho từng ý',
-        'prompt': 'Trong không gian Oxyz, cho điểm A(2; -1; 3) và mặt phẳng (P): x + 2y - 2z + 6 = 0.',
+        'prompt': 'Trong không gian Oxyz, cho điểm A(2; -1; 2) và mặt phẳng (P): x + 2y - 2z + 6 = 0.',
         'statements': [
             {'key': 'a', 'textVi': 'Hình chiếu vuông góc của điểm A lên mặt phẳng (Oxy) là điểm H(2; -1; 0).', 'isTrue': True},
             {'key': 'b', 'textVi': 'Một vectơ pháp tuyến của mặt phẳng (P) là n = (1; 2; 2).', 'isTrue': False},
@@ -55,7 +55,12 @@ CURATED_MULTI_FORMAT_QUESTIONS: list[dict[str, Any]] = [
             {'key': 'd', 'textVi': 'Khoảng cách từ điểm A đến mặt phẳng (P) bằng 2/3.', 'isTrue': True},
         ],
         'hintVi': 'Mặt phẳng (P): ax + by + cz + d = 0 có vectơ pháp tuyến (a; b; c) và khoảng cách d(A,(P)) = |ax₀+by₀+cz₀+d| / √(a²+b²+c²).',
-        'explanationVi': 'a) Đúng vì chiếu lên (Oxy) thì z = 0. b) Sai vì hệ số z là -2 nên n = (1; 2; -2). c) Đúng vì 0 + 0 - 6 + 6 = 0. d) Đúng vì |2 - 2 - 6 + 6| / √(1 + 4 + 4) = 0? Lưu ý: |2 + 2(-1) - 2(3) + 6| = |0|? Khoan — kiểm tra chính xác: 2 - 2 - 6 + 6 = 0 nên A thuộc (P)!',
+        'explanationVi': (
+            'a) Đúng vì chiếu A(2; -1; 2) lên (Oxy) có z = 0 nên H(2; -1; 0).\n'
+            'b) Sai vì vectơ pháp tuyến của (P) là (1; 2; -2).\n'
+            'c) Đúng vì thay M(0; 0; 3) vào (P): 0 + 0 - 6 + 6 = 0.\n'
+            'd) Đúng vì d(A,(P)) = |2 + 2(-1) - 2(2) + 6| / √(1² + 2² + (-2)²) = 2/3.'
+        ),
     },
     {
         'questionId': 'mc_ios_vatly_short_03',
@@ -151,17 +156,6 @@ CURATED_MULTI_FORMAT_QUESTIONS: list[dict[str, Any]] = [
         'explanationVi': 'Từ "như" tạo phép so sánh trực tiếp giữa mặt trời lúc hoàng hôn và hòn lửa.',
     },
 ]
-
-# Sửa mệnh đề d của câu Oxyz cho chuẩn toán học 100% (A(2;-1;2) -> |2 - 2 - 4 + 6|/3 = 2/3)
-CURATED_MULTI_FORMAT_QUESTIONS[1]['prompt'] = (
-    'Trong không gian Oxyz, cho điểm A(2; -1; 2) và mặt phẳng (P): x + 2y - 2z + 6 = 0.'
-)
-CURATED_MULTI_FORMAT_QUESTIONS[1]['explanationVi'] = (
-    'a) Đúng vì chiếu A(2; -1; 2) lên (Oxy) có z = 0 nên H(2; -1; 0). '
-    'b) Sai vì vectơ pháp tuyến của (P) là (1; 2; -2). '
-    'c) Đúng vì thay M(0; 0; 3) vào (P): 0 + 0 - 6 + 6 = 0. '
-    'd) Đúng vì d(A,(P)) = |2 + 2(-1) - 2(2) + 6| / √(1² + 2² + (-2)²) = 2 / 3.'
-)
 
 
 class ChallengeRepository:

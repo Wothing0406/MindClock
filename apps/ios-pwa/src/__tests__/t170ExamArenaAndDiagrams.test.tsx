@@ -187,4 +187,88 @@ describe('T170 — Fullscreen Exam Burn Arena, Verified Diagrams & Clean Math St
       expect(words.length).toBeLessThanOrEqual(4);
     }
   });
+
+  it('passes pacingScope=hk1, grades immediately with Chấm câu này in Luyện từng câu, and splits .,Bước 2 into separate lines', async () => {
+    vi.spyOn(iosApi, 'fetchCafeNpcs').mockResolvedValue([]);
+    vi.spyOn(iosApi, 'fetchSubjectLearningProfile').mockResolvedValue({
+      masteryPercent: 70,
+      attemptsCount: 6,
+      correctCount: 4,
+      weakTopics: [],
+      strongTopics: [],
+    });
+    const genSpy = vi.spyOn(iosApi, 'generateAiPracticeExam').mockResolvedValue({
+      questions: [
+        {
+          id: 'q_step_grade',
+          subject: 'TOAN',
+          grade: 'Lớp 12',
+          topic: 'ung_dung_dao_ham',
+          topicTitleVi: 'Ứng dụng đạo hàm',
+          questionFormat: 'MULTIPLE_CHOICE',
+          stem: 'Cho bồn chứa có tổng chiều cao 6 m. Thể tích đạt cực đại khi chiều cao trụ h bằng:',
+          options: ['4 m', '2 m', '3 m', '5 m'],
+          correctIndex: 0,
+          solution: {
+            stepByStepSolutionVi:
+              'Bước 1: Lập biểu thức V(h) = πR²h + (1/3)πR²(6 - h).,Bước 2: Tính đạo hàm V\'(h) trên khoảng (0; 6).,Bước 3: Giải V\'(h) = 0 được h = 4.',
+            correctAnswerVi: 'A. 4 m',
+            keyFormulaVi: 'V\'(h) = 0',
+          },
+        },
+      ],
+    });
+    vi.spyOn(iosApi, 'gradeAiPracticeExam').mockResolvedValue({
+      totalQuestions: 1,
+      correctCount: 0,
+      wrongCount: 1,
+      scaledTenPointScore: 0,
+      reviews: [
+        {
+          questionId: 'q_step_grade',
+          isCorrect: false,
+          earnedPoints: 0,
+          maxPoints: 0.25,
+          studentAnswerDisplayVi: 'B. 2 m',
+          correctAnswerDisplayVi: 'A. 4 m',
+          whereWentWrongVi: 'Nhầm hệ số 1/3 của phần hình nón.',
+          stepLines: [
+            'Bước 1: Lập biểu thức V(h) = πR²h + (1/3)πR²(6 - h).',
+            'Bước 2: Tính đạo hàm V\'(h) trên khoảng (0; 6).',
+            'Bước 3: Giải V\'(h) = 0 được h = 4.',
+          ],
+          explanationVi:
+            'Bước 1: Lập biểu thức V(h) = πR²h + (1/3)πR²(6 - h).\nBước 2: Tính đạo hàm V\'(h) trên khoảng (0; 6).\nBước 3: Giải V\'(h) = 0 được h = 4.',
+        },
+      ],
+    });
+    vi.spyOn(iosApi, 'recordLearningAttempt').mockResolvedValue({
+      ok: true,
+    } as never);
+
+    render(<AiPracticeAndTutorScreen user={mockUser} onRefreshHub={async () => undefined} />);
+
+    // Default mode is Luyện từng câu (timedExam: false); select Học kì 1 and start
+    fireEvent.click(screen.getByTestId('pacing-scope-hk1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu làm đề' }));
+
+    await waitFor(() => {
+      expect(genSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ pacingScope: 'hk1', timedExam: false })
+      );
+      expect(screen.getByTestId('exam-arena-fullscreen')).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByText('2 m'));
+    const gradeBtn = screen.getByTestId('grade-current-question-btn');
+    expect((gradeBtn.textContent || '').trim()).toBe('Chấm câu này');
+    fireEvent.click(gradeBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('single-question-grade-card')).toBeTruthy();
+    });
+    const stepList = screen.getByTestId('step-explanation-list');
+    expect(stepList.children.length).toBe(3);
+    expect(stepList.textContent).not.toContain('.,Bước 2');
+  });
 });

@@ -65,7 +65,8 @@ def clean_student_text(raw: str | None) -> str:
     txt = re.sub(r'^Chuyên\s*đề\s*:\s*', '', txt, flags=re.IGNORECASE)
     txt = re.sub(r'(?:\s*[·•–-]\s*){2,}', ' · ', txt)
     txt = txt.strip(' ·•–-,')
-    return re.sub(r'\s{2,}', ' ', txt).strip()
+    txt = re.sub(r'[^\S\n]{2,}', ' ', txt)
+    return re.sub(r'\n{3,}', '\n\n', txt).strip()
 
 
 def normalize_email(raw: str) -> str:

@@ -132,7 +132,8 @@ class DiagnosticQuestion {
     }
     txt = txt.replaceAll(RegExp(r'(?:\s*[·•–-]\s*){2,}'), ' · ');
     txt = txt.replaceAll(RegExp(r'^[ ·•–,-]+|[ ·•–,-]+$'), '');
-    return txt.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+    txt = txt.replaceAll(RegExp(r'[^\S\n]{2,}'), ' ');
+    return txt.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
   }
 
   String get cleanPartHeaderVi {
@@ -588,10 +589,29 @@ class DiagnosticQuestion {
         ? json['solution'] as Map<String, dynamic>
         : const <String, dynamic>{};
 
-    final List<String> steps =
-        (sol['stepByStepVi'] as List<dynamic>? ?? const <dynamic>[])
-            .map((dynamic e) => e.toString())
-            .toList(growable: false);
+    final Object? rawStepsObj = sol['stepByStepVi'] ??
+        sol['stepByStepSolutionVi'] ??
+        json['stepByStepSolutionVi'] ??
+        json['explanationVi'];
+    final List<String> steps = <String>[];
+    if (rawStepsObj is List<dynamic>) {
+      for (final dynamic e in rawStepsObj) {
+        final String s = e.toString().trim();
+        if (s.isNotEmpty) steps.add(s);
+      }
+    } else if (rawStepsObj is String && rawStepsObj.trim().isNotEmpty) {
+      final String normalizedSteps = rawStepsObj
+          .trim()
+          .replaceAllMapped(
+            RegExp(r'([.!?;])\s*,?\s*(?=Bước\s*\d+\s*[:.)])', caseSensitive: false),
+            (Match m) => '${m.group(1)}\n',
+          )
+          .replaceAll(RegExp(r'\s+\|\s+'), '\n');
+      for (final String ln in normalizedSteps.split('\n')) {
+        final String c = ln.trim();
+        if (c.isNotEmpty) steps.add(c);
+      }
+    }
     final Map<String, String> traps = <String, String>{};
     if (sa['numericTrapsVi'] is Map<String, dynamic>) {
       (sa['numericTrapsVi'] as Map<String, dynamic>)

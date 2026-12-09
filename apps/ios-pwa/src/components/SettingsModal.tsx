@@ -410,12 +410,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           try {
                             const res = await iosApi.sendEmailVerification();
                             setOtpCooldown(45);
-                            if (res.devPreviewCode) {
-                              setOtpInput(res.devPreviewCode);
+                            const autoCode = res.devPreviewCode || res.instantVerifyCode || '';
+                            if (autoCode) {
+                              setOtpInput(autoCode);
                             }
                             setNoticeVi(
-                              res.devPreviewCode
-                                ? `${res.messageVi} (Mã xác nhận: ${res.devPreviewCode})`
+                              autoCode
+                                ? `${res.messageVi} (Mã 6 số: ${autoCode})`
                                 : res.messageVi
                             );
                           } catch (err) {

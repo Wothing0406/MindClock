@@ -106,7 +106,25 @@ const GREEK_TO_TEX: Record<string, string> = {
   'θ': '\\theta',
 };
 
-function preprocessProseAutoMath(prose: string): string {
+export function splitExplanationSteps(rawVal: unknown): string[] {
+  const source = Array.isArray(rawVal) ? rawVal : [rawVal];
+  const lines: string[] = [];
+  for (const item of source) {
+    let s = String(item ?? '').trim();
+    if (!s) continue;
+    s = s
+      .replace(/([.!?;])\s*,?\s*(?=Bước\s*\d+\s*[:.)])/gi, '$1\n')
+      .replace(/\s+\|\s+(?=(?:Mệnh\s*đề\s*)?[a-d]\)|Bước\s*\d+)/gi, '\n')
+      .replace(/([.!?])\s+(?=[a-d]\)\s*(?:Đúng|Sai|\[))/gi, '$1\n');
+    for (const ln of s.split(/\r?\n/)) {
+      const clean = ln.replace(/[^\S\n]{2,}/g, ' ').trim().replace(/^,\s*/, '');
+      if (clean) lines.push(clean);
+    }
+  }
+  return lines;
+}
+
+function preprocessSingleLineAutoMath(prose: string): string {
   if (!prose) return prose;
   const trimmed = prose.trim();
   const optFrac = trimmed.match(
@@ -189,8 +207,8 @@ function preprocessProseAutoMath(prose: string): string {
   s = s.replace(/(\d+(?:[.,]\d+)?)\s*°(?!\s*[CFK]\b)/g, (_m, deg: string) =>
     protect(`${deg.replace(',', '{,}')}^{\\circ}`)
   );
-  s = s.replace(/\|([A-Za-z0-9+\-*/^\s]{1,12})\|/g, (_m, inner: string) =>
-    protect(`|${inner.trim()}|`)
+  s = s.replace(/(^|[\s(=+\-])\|([A-Za-z0-9+\-*/^ ]{1,12})\|(?=$|[\s).,;=+\-?!])/g, (_m, lead: string, inner: string) =>
+    `${lead}${protect(`|${inner.trim()}|`)}`
   );
 
   // Phân số sau dấu "=" (không phải số đếm đời thường): "= -3/5"
@@ -339,6 +357,15 @@ function preprocessProseAutoMath(prose: string): string {
   );
 
   return s.replace(/\uE000(\d+)\uE001/g, (_m, idxStr: string) => `$${protectedBlocks[Number(idxStr)]}$`);
+}
+
+export function preprocessProseAutoMath(prose: string): string {
+  if (!prose) return prose;
+  if (!prose.includes('\n')) return preprocessSingleLineAutoMath(prose);
+  return prose
+    .split('\n')
+    .map((line) => preprocessSingleLineAutoMath(line))
+    .join('\n');
 }
 
 export function splitIntoMathSegments(rawText: string): MathSegment[] {

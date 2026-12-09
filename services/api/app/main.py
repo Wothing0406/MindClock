@@ -27,6 +27,7 @@ from app.routes.v1 import create_v1_router
 from app.services.firestore_bank_store import FirestoreBankStore
 from app.services.gemini_service import GeminiService
 from app.services.question_generator import run_daily_curriculum_warmup
+from app.services.vnhsge_corpus_analyzer import ensure_distilled_vnhsge_templates_seeded
 from app.web_portal import create_web_portal_router
 
 
@@ -67,6 +68,7 @@ def create_app(
                             def _run_once() -> None:
                                 with session_factory() as db:
                                     store = FirestoreBankStore(db, settings=cfg)
+                                    ensure_distilled_vnhsge_templates_seeded(store)
                                     run_daily_curriculum_warmup(
                                         store,
                                         settings=cfg,

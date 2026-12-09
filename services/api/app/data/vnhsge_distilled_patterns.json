@@ -1,0 +1,1924 @@
+{
+  "schemaVersion": "2026-t172-distilled-templates-v1",
+  "neverServeVerbatim": true,
+  "scannedExamFiles": 406,
+  "totalReferenceEntries": 17024,
+  "templateCount": 105,
+  "templates": [
+    {
+      "templateId": "vnhsge_distilled_toan_g12_khao_sat_ham_so",
+      "subject": "TOAN",
+      "grade": "12",
+      "topic": "khao_sat_ham_so",
+      "topicTitleVi": "Ứng dụng đạo hàm khảo sát hàm số & Tối ưu thực tế",
+      "referenceCount": 829,
+      "diagramRatio": 0.438,
+      "conceptKeywords": [
+        "infty",
+        "left",
+        "right",
+        "biến",
+        "điểm",
+        "frac",
+        "hình",
+        "bảng"
+      ],
+      "conceptSummaryVi": "Ứng dụng đạo hàm khảo sát hàm số & Tối ưu thực tế (Đơn điệu & cực trị hàm số; Giá trị lớn nhất – nhỏ nhất trên đoạn; Đường tiệm cận đứng, ngang, xiên). Từ khóa trọng tâm từ 829 câu tham chiếu: infty, left, right, biến, điểm, frac.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Xét tính đơn điệu và cực trị của hàm đa thức hoặc phân thức | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Ứng dụng đạo hàm khảo sát hàm số & Tối ưu thực tế, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g12_phuong_trinh_mp_dt_mc_oxyz",
+      "subject": "TOAN",
+      "grade": "12",
+      "topic": "phuong_trinh_mp_dt_mc_oxyz",
+      "topicTitleVi": "Phương trình Mặt phẳng, Đường thẳng & Mặt cầu trong Oxyz",
+      "referenceCount": 638,
+      "diagramRatio": 0.085,
+      "conceptKeywords": [
+        "phẳng",
+        "left",
+        "right",
+        "trình",
+        "điểm",
+        "gian",
+        "frac",
+        "đường"
+      ],
+      "conceptSummaryVi": "Phương trình Mặt phẳng, Đường thẳng & Mặt cầu trong Oxyz (Phương trình mặt phẳng và khoảng cách từ điểm đến mặt phẳng; Phương trình tham số/chính tắc của đường thẳng; Phương trình mặt cầu tâm I bán kính R & vị trí tương đối). Từ khóa trọng tâm từ 638 câu tham chiếu: phẳng, left, right, trình, điểm, gian.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Lập phương trình mặt phẳng, đường thẳng hoặc mặt cầu và tính khoảng cách/góc trong Oxyz | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Phương trình Mặt phẳng, Đường thẳng & Mặt cầu trong Oxyz, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g11_hinh_khong_gian_quan_he",
+      "subject": "TOAN",
+      "grade": "11",
+      "topic": "hinh_khong_gian_quan_he",
+      "topicTitleVi": "Quan hệ song song & Quan hệ vuông góc trong không gian (Lớp 11)",
+      "referenceCount": 341,
+      "diagramRatio": 0.238,
+      "conceptKeywords": [
+        "hình",
+        "prime",
+        "tích",
+        "khối",
+        "chóp",
+        "vuông",
+        "phẳng",
+        "diện"
+      ],
+      "conceptSummaryVi": "Quan hệ song song & Quan hệ vuông góc trong không gian (Lớp 11) (Đường thẳng và mặt phẳng song song, thiết diện hình chóp – lăng trụ; Đường thẳng vuông góc mặt phẳng, góc nhị diện và khoảng cách, thể tích khối chóp – lăng trụ). Từ khóa trọng tâm từ 341 câu tham chiếu: hình, prime, tích, khối, chóp, vuông.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính góc, khoảng cách hoặc thể tích khối chóp/lăng trụ bằng hình học không gian tổng hợp (KHÔNG dùng tọa độ Oxyz Lớp 12) | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Quan hệ song song & Quan hệ vuông góc trong không gian (Lớp 11), ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g12_mau_so_lieu_ghep_nhom",
+      "subject": "TOAN",
+      "grade": "12",
+      "topic": "mau_so_lieu_ghep_nhom",
+      "topicTitleVi": "Các số đặc trưng đo mức độ phân tán mẫu số liệu ghép nhóm",
+      "referenceCount": 201,
+      "diagramRatio": 0.134,
+      "conceptKeywords": [
+        "trình",
+        "nghiệm",
+        "phức",
+        "frac",
+        "left",
+        "right",
+        "tích",
+        "thực"
+      ],
+      "conceptSummaryVi": "Các số đặc trưng đo mức độ phân tán mẫu số liệu ghép nhóm (Khoảng biến thiên & khoảng tứ phân vị mẫu ghép nhóm; Phương sai và độ lệch chuẩn mẫu số liệu ghép nhóm). Từ khóa trọng tâm từ 201 câu tham chiếu: trình, nghiệm, phức, frac, left, right.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính khoảng tứ phân vị hoặc độ lệch chuẩn để so sánh độ ổn định của hai mẫu số liệu ghép nhóm thực tế | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Các số đặc trưng đo mức độ phân tán mẫu số liệu ghép nhóm, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g12_nguyen_ham_tich_phan",
+      "subject": "TOAN",
+      "grade": "12",
+      "topic": "nguyen_ham_tich_phan",
+      "topicTitleVi": "Nguyên hàm, Tích phân & Ứng dụng hình học – chuyển động",
+      "referenceCount": 123,
+      "diagramRatio": 0.179,
+      "conceptKeywords": [
+        "nguyên",
+        "left",
+        "right",
+        "tích",
+        "hình",
+        "đường",
+        "phẳng",
+        "giới"
+      ],
+      "conceptSummaryVi": "Nguyên hàm, Tích phân & Ứng dụng hình học – chuyển động (Nguyên hàm các hàm sơ cấp cơ bản; Tích phân xác định & tính chất tuyến tính; Quãng đường từ hàm vận tốc & diện tích/thể tích khối tròn xoay). Từ khóa trọng tâm từ 123 câu tham chiếu: nguyên, left, right, tích, hình, đường.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính quãng đường chuyển động biến đổi từ hàm vận tốc v(t) bằng tích phân | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Nguyên hàm, Tích phân & Ứng dụng hình học – chuyển động, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g12_vecto_khong_gian_oxyz",
+      "subject": "TOAN",
+      "grade": "12",
+      "topic": "vecto_khong_gian_oxyz",
+      "topicTitleVi": "Vectơ và hệ trục tọa độ trong không gian Oxyz",
+      "referenceCount": 112,
+      "diagramRatio": 0.17,
+      "conceptKeywords": [
+        "điểm",
+        "gian",
+        "left",
+        "right",
+        "đường",
+        "hình",
+        "oxyz",
+        "frac"
+      ],
+      "conceptSummaryVi": "Vectơ và hệ trục tọa độ trong không gian Oxyz (Quy tắc hình hộp & phân tích vectơ không gian; Tọa độ điểm, vectơ và hình chiếu lên trục/mặt phẳng; Tích vô hướng, góc và độ dài vectơ trong Oxyz). Từ khóa trọng tâm từ 112 câu tham chiếu: điểm, gian, left, right, đường, hình.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính tọa độ đỉnh hình hộp, trọng tâm hoặc hình chiếu vuông góc trên trục/mặt phẳng Oxyz | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Vectơ và hệ trục tọa độ trong không gian Oxyz, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g12_xac_suat_co_dieu_kien",
+      "subject": "TOAN",
+      "grade": "12",
+      "topic": "xac_suat_co_dieu_kien",
+      "topicTitleVi": "Xác suất có điều kiện, Công thức xác suất toàn phần & Bayes",
+      "referenceCount": 78,
+      "diagramRatio": 0.064,
+      "conceptKeywords": [
+        "nhiên",
+        "chọn",
+        "suất",
+        "ngẫu",
+        "viên",
+        "nhau",
+        "khác",
+        "left"
+      ],
+      "conceptSummaryVi": "Xác suất có điều kiện, Công thức xác suất toàn phần & Bayes (Xác suất có điều kiện P(A|B) từ bảng chéo hoặc sơ đồ cây; Công thức xác suất toàn phần; Công thức Bayes trong chẩn đoán y sinh & kiểm định chất lượng). Từ khóa trọng tâm từ 78 câu tham chiếu: nhiên, chọn, suất, ngẫu, viên, nhau.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính xác suất có điều kiện hoặc áp dụng công thức xác suất toàn phần – Bayes cho bài toán kiểm định thực tế | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Xác suất có điều kiện, Công thức xác suất toàn phần & Bayes, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g11_luong_giac",
+      "subject": "TOAN",
+      "grade": "11",
+      "topic": "luong_giac",
+      "topicTitleVi": "Hàm số lượng giác & Phương trình lượng giác",
+      "referenceCount": 64,
+      "diagramRatio": 0.031,
+      "conceptKeywords": [
+        "frac",
+        "sinh",
+        "prime",
+        "nguyên",
+        "định",
+        "khẳng",
+        "cách",
+        "left"
+      ],
+      "conceptSummaryVi": "Hàm số lượng giác & Phương trình lượng giác (Giá trị lượng giác góc bất kỳ & công thức cộng, nhân đôi; Tập xác định, chu kì, GTLN–GTNN hàm số lượng giác; Phương trình lượng giác cơ bản). Từ khóa trọng tâm từ 64 câu tham chiếu: frac, sinh, prime, nguyên, định, khẳng.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tìm tập giá trị, chu kì hoặc số nghiệm của phương trình lượng giác trên đoạn cho trước (gắn dao động thực tế) | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Hàm số lượng giác & Phương trình lượng giác, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g11_mu_va_logarit",
+      "subject": "TOAN",
+      "grade": "11",
+      "topic": "mu_va_logarit",
+      "topicTitleVi": "Hàm số mũ, Hàm số lôgarit & Phương trình – Bất phương trình",
+      "referenceCount": 53,
+      "diagramRatio": 0.057,
+      "conceptKeywords": [
+        "frac",
+        "left",
+        "right",
+        "thỏa",
+        "infty",
+        "nguyên",
+        "định",
+        "nghiệm"
+      ],
+      "conceptSummaryVi": "Hàm số mũ, Hàm số lôgarit & Phương trình – Bất phương trình (Phép tính lũy thừa, lôgarit và đổi cơ số; Phương trình, bất phương trình mũ – lôgarit & bài toán lãi kép, độ pH, mức cường độ âm). Từ khóa trọng tâm từ 53 câu tham chiếu: frac, left, right, thỏa, infty, nguyên.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Giải phương trình/bất phương trình mũ – lôgarit gắn mô hình lãi kép, phân rã hoặc thang đo lôgarit | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Hàm số mũ, Hàm số lôgarit & Phương trình – Bất phương trình, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g11_day_so_cap_so",
+      "subject": "TOAN",
+      "grade": "11",
+      "topic": "day_so_cap_so",
+      "topicTitleVi": "Dãy số, Cấp số cộng & Cấp số nhân",
+      "referenceCount": 49,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "nhân",
+        "left",
+        "right",
+        "công",
+        "cộng",
+        "hạng",
+        "frac",
+        "tổng"
+      ],
+      "conceptSummaryVi": "Dãy số, Cấp số cộng & Cấp số nhân (Số hạng tổng quát và tổng n số hạng đầu của Cấp số cộng; Số hạng tổng quát và tổng n số hạng đầu của Cấp số nhân). Từ khóa trọng tâm từ 49 câu tham chiếu: nhân, left, right, công, cộng, hạng.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Giải bài toán thực tế xếp tầng, khấu hao hoặc tích lũy định kỳ bằng Cấp số cộng / Cấp số nhân | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Dãy số, Cấp số cộng & Cấp số nhân, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g11_gioi_han_lien_tuc",
+      "subject": "TOAN",
+      "grade": "11",
+      "topic": "gioi_han_lien_tuc",
+      "topicTitleVi": "Giới hạn dãy số, Giới hạn hàm số & Hàm số liên tục",
+      "referenceCount": 36,
+      "diagramRatio": 0.528,
+      "conceptKeywords": [
+        "hình",
+        "liên",
+        "đường",
+        "mathbb",
+        "diện",
+        "tích",
+        "giới",
+        "phẳng"
+      ],
+      "conceptSummaryVi": "Giới hạn dãy số, Giới hạn hàm số & Hàm số liên tục (Giới hạn hữu hạn/vô cực của dãy số và tổng cấp số nhân lùi vô hạn; Giới hạn hàm số dạng vô định 0/0 và điều kiện hàm số liên tục tại một điểm). Từ khóa trọng tâm từ 36 câu tham chiếu: hình, liên, đường, mathbb, diện, tích.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính giới hạn hàm số, tổng cấp số nhân lùi vô hạn hoặc tìm tham số để hàm số liên tục tại điểm x₀ | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Giới hạn dãy số, Giới hạn hàm số & Hàm số liên tục, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g10_to_hop_nhi_thuc",
+      "subject": "TOAN",
+      "grade": "10",
+      "topic": "to_hop_nhi_thuc",
+      "topicTitleVi": "Quy tắc đếm, Hoán vị – Chỉnh hợp – Tổ hợp, Nhị thức Newton & Xác suất cổ điển",
+      "referenceCount": 22,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "cách",
+        "phần",
+        "chập",
+        "sinh",
+        "thành",
+        "hàng",
+        "chọn",
+        "khác"
+      ],
+      "conceptSummaryVi": "Quy tắc đếm, Hoán vị – Chỉnh hợp – Tổ hợp, Nhị thức Newton & Xác suất cổ điển (Quy tắc cộng, quy tắc nhân, hoán vị, chỉnh hợp và tổ hợp; Khai triển nhị thức Newton bậc 4–5 và xác suất cổ điển n(A)/n(Ω)). Từ khóa trọng tâm từ 22 câu tham chiếu: cách, phần, chập, sinh, thành, hàng.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Đếm số phương án bằng tổ hợp – chỉnh hợp, tìm hệ số trong khai triển nhị thức Newton bậc ≤ 5 hoặc tính xác suất cổ điển | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Quy tắc đếm, Hoán vị – Chỉnh hợp – Tổ hợp, Nhị thức Newton & Xác suất cổ điển, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g10_toa_do_mat_phang_oxy",
+      "subject": "TOAN",
+      "grade": "10",
+      "topic": "toa_do_mat_phang_oxy",
+      "topicTitleVi": "Phương pháp tọa độ trong mặt phẳng Oxy: Đường thẳng, Đường tròn & Ba đường Conic",
+      "referenceCount": 3,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "phức",
+        "thỏa",
+        "đường",
+        "tròn",
+        "điểm",
+        "biểu",
+        "diễn",
+        "kính"
+      ],
+      "conceptSummaryVi": "Phương pháp tọa độ trong mặt phẳng Oxy: Đường thẳng, Đường tròn & Ba đường Conic (Phương trình tổng quát/tham số của đường thẳng và khoảng cách trong mặt phẳng Oxy; Phương trình đường tròn, tiếp tuyến và các yếu tố tiêu điểm của Elip, Hypebol, Parabol). Từ khóa trọng tâm từ 3 câu tham chiếu: phức, thỏa, đường, tròn, điểm, biểu.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Viết phương trình đường thẳng, đường tròn hoặc xác định tiêu cự của Elip/Parabol trên mặt phẳng hai chiều Oxy (KHÔNG dùng không gian 3 chiều Oxyz) | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Phương pháp tọa độ trong mặt phẳng Oxy: Đường thẳng, Đường tròn & Ba đường Conic, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g10_ham_so_bac_hai",
+      "subject": "TOAN",
+      "grade": "10",
+      "topic": "ham_so_bac_hai",
+      "topicTitleVi": "Hàm số bậc hai, Đồ thị Parabol & Dấu của tam thức bậc hai",
+      "referenceCount": 1,
+      "diagramRatio": 1.0,
+      "conceptKeywords": [
+        "phần",
+        "hình",
+        "đồng",
+        "parabol",
+        "mathrm",
+        "tường",
+        "trang",
+        "phẳng"
+      ],
+      "conceptSummaryVi": "Hàm số bậc hai, Đồ thị Parabol & Dấu của tam thức bậc hai (Tọa độ đỉnh I(-b/2a; -Δ/4a), trục đối xứng và khoảng đồng biến – nghịch biến của Parabol; Định lý về dấu tam thức bậc hai và bất phương trình bậc hai một ẩn). Từ khóa trọng tâm từ 1 câu tham chiếu: phần, hình, đồng, parabol, mathrm, tường.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Khảo sát đỉnh, tầm cao quỹ đạo Parabol y = ax² + bx + c hoặc giải bất phương trình tam thức bậc hai (KHÔNG dùng đạo hàm Lớp 11/12) | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Hàm số bậc hai, Đồ thị Parabol & Dấu của tam thức bậc hai, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g11_dao_ham_xac_suat_11",
+      "subject": "TOAN",
+      "grade": "11",
+      "topic": "dao_ham_xac_suat_11",
+      "topicTitleVi": "Quy tắc tính Đạo hàm, Tiếp tuyến & Biến cố hợp – giao – độc lập",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "đạo",
+        "quy"
+      ],
+      "conceptSummaryVi": "Quy tắc tính Đạo hàm, Tiếp tuyến & Biến cố hợp – giao – độc lập (Khối 11: Đạo hàm hàm sơ cấp, hàm hợp và phương trình tiếp tuyến của đồ thị; Quy tắc cộng và quy tắc nhân xác suất cho hai biến cố độc lập).",
+      "structuralSkeletonVi": "Phần I: Tính đạo hàm cấp một/cấp hai, hệ số góc tiếp tuyến hoặc xác suất hợp – giao của các biến cố độc lập (Lớp 11) | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Đạo hàm hàm sơ cấp, hàm hợp và phương trình tiếp tuyến của đồ thị; Quy tắc cộng và quy tắc nhân xác suất cho hai biến cố độc lập. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g10_menh_de_tap_hop_bpt",
+      "subject": "TOAN",
+      "grade": "10",
+      "topic": "menh_de_tap_hop_bpt",
+      "topicTitleVi": "Mệnh đề, Tập hợp & Hệ bất phương trình bậc nhất hai ẩn",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "mệnh",
+        "miền"
+      ],
+      "conceptSummaryVi": "Mệnh đề, Tập hợp & Hệ bất phương trình bậc nhất hai ẩn (Khối 10: Mệnh đề phủ định, kéo theo, tương đương và các phép toán giao – hợp – hiệu tập hợp; Miền nghiệm hệ bất phương trình bậc nhất hai ẩn và bài toán quy hoạch tuyến tính hai biến).",
+      "structuralSkeletonVi": "Phần I: Xác định phép toán tập hợp hoặc tìm lợi nhuận lớn nhất trên miền đa giác nghiệm của hệ BPT bậc nhất hai ẩn (Lớp 10) | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Mệnh đề phủ định, kéo theo, tương đương và các phép toán giao – hợp – hiệu tập hợp; Miền nghiệm hệ bất phương trình bậc nhất hai ẩn và bài toán quy hoạch tuyến tính hai biến. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_toan_g10_he_thuc_luong_vecto",
+      "subject": "TOAN",
+      "grade": "10",
+      "topic": "he_thuc_luong_vecto",
+      "topicTitleVi": "Hệ thức lượng trong tam giác, Vectơ phẳng & Các số đặc trưng mẫu không ghép nhóm",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "định",
+        "tổng,"
+      ],
+      "conceptSummaryVi": "Hệ thức lượng trong tam giác, Vectơ phẳng & Các số đặc trưng mẫu không ghép nhóm (Khối 10: Định lý Côsin, Định lý Sin và công thức diện tích tam giác; Tổng, hiệu, tích một số với vectơ, tích vô hướng trong mặt phẳng và số trung bình – trung vị – tứ phân vị).",
+      "structuralSkeletonVi": "Phần I: Áp dụng định lý Sin/Côsin đo khoảng cách thực địa hoặc tính tích vô hướng hai vectơ phẳng (Lớp 10) | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Định lý Côsin, Định lý Sin và công thức diện tích tam giác; Tổng, hiệu, tích một số với vectơ, tích vô hướng trong mặt phẳng và số trung bình – trung vị – tứ phân vị. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g12_tu_truong_cam_ung",
+      "subject": "VAT_LY",
+      "grade": "12",
+      "topic": "tu_truong_cam_ung",
+      "topicTitleVi": "Từ trường, Lực từ & Cảm ứng điện từ Faraday",
+      "referenceCount": 627,
+      "diagramRatio": 0.187,
+      "conceptKeywords": [
+        "điện",
+        "mathrm",
+        "mạch",
+        "đoạn",
+        "cuộn",
+        "chiều",
+        "xoay",
+        "hiệu"
+      ],
+      "conceptSummaryVi": "Từ trường, Lực từ & Cảm ứng điện từ Faraday (Lực từ F = BIL·sinα tác dụng lên đoạn dây dẫn mang dòng điện; Từ thông và định luật cảm ứng điện từ Faraday – Lenz; Đại cương dòng điện xoay chiều, giá trị hiệu dụng và máy biến áp). Từ khóa trọng tâm từ 627 câu tham chiếu: điện, mathrm, mạch, đoạn, cuộn, chiều.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính lực từ hoặc suất điện động cảm ứng |ec| = N·|ΔΦ|/Δt khi từ thông biến thiên | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Từ trường, Lực từ & Cảm ứng điện từ Faraday, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g11_dao_dong_co",
+      "subject": "VAT_LY",
+      "grade": "11",
+      "topic": "dao_dong_co",
+      "topicTitleVi": "Dao động điều hòa, Năng lượng dao động & Cộng hưởng cơ",
+      "referenceCount": 598,
+      "diagramRatio": 0.097,
+      "conceptKeywords": [
+        "mathrm",
+        "động",
+        "điều",
+        "điểm",
+        "biên",
+        "thời",
+        "lượng",
+        "sóng"
+      ],
+      "conceptSummaryVi": "Dao động điều hòa, Năng lượng dao động & Cộng hưởng cơ (Phương trình li độ, vận tốc, gia tốc và độ lệch pha trong dao động điều hòa; Động năng, thế năng, cơ năng con lắc lò xo – con lắc đơn và hiện tượng cộng hưởng). Từ khóa trọng tâm từ 598 câu tham chiếu: mathrm, động, điều, điểm, biên, thời.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính chu kì, biên độ, tốc độ cực đại và thế năng/động năng của vật dao động điều hòa | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Dao động điều hòa, Năng lượng dao động & Cộng hưởng cơ, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g11_song_co_anh_sang",
+      "subject": "VAT_LY",
+      "grade": "11",
+      "topic": "song_co_anh_sang",
+      "topicTitleVi": "Sóng cơ, Giao thoa sóng, Sóng dừng & Giao thoa ánh sáng Young",
+      "referenceCount": 451,
+      "diagramRatio": 0.029,
+      "conceptKeywords": [
+        "mathrm",
+        "sóng",
+        "điểm",
+        "sáng",
+        "truyền",
+        "cách",
+        "bước",
+        "khoảng"
+      ],
+      "conceptSummaryVi": "Sóng cơ, Giao thoa sóng, Sóng dừng & Giao thoa ánh sáng Young (Bước sóng λ = v·T, phương trình truyền sóng; Giao thoa hai nguồn kết hợp, điều kiện sóng dừng trên dây và khoảng vân i = λD/a). Từ khóa trọng tâm từ 451 câu tham chiếu: mathrm, sóng, điểm, sáng, truyền, cách.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính bước sóng, số cực đại giao thoa, tần số sóng dừng hoặc khoảng vân giao thoa khe Young | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Sóng cơ, Giao thoa sóng, Sóng dừng & Giao thoa ánh sáng Young, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g12_vat_ly_nhiet",
+      "subject": "VAT_LY",
+      "grade": "12",
+      "topic": "vat_ly_nhiet",
+      "topicTitleVi": "Vật lí nhiệt, Nội năng & Nhiệt lượng chuyển thể",
+      "referenceCount": 128,
+      "diagramRatio": 0.07,
+      "conceptKeywords": [
+        "mathrm",
+        "điện",
+        "động",
+        "sóng",
+        "kính",
+        "truyền",
+        "điểm",
+        "thời"
+      ],
+      "conceptSummaryVi": "Vật lí nhiệt, Nội năng & Nhiệt lượng chuyển thể (Nội năng và Định luật I nhiệt động lực học; Nhiệt dung riêng, nhiệt nóng chảy riêng và nhiệt hóa hơi riêng; Cân bằng nhiệt trong bình nhiệt lượng kế). Từ khóa trọng tâm từ 128 câu tham chiếu: mathrm, điện, động, sóng, kính, truyền.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Áp dụng định luật I nhiệt động lực học ΔU = A + Q và phương trình cân bằng nhiệt | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Vật lí nhiệt, Nội năng & Nhiệt lượng chuyển thể, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g11_dien_truong_tu_dien",
+      "subject": "VAT_LY",
+      "grade": "11",
+      "topic": "dien_truong_tu_dien",
+      "topicTitleVi": "Định luật Coulomb, Cường độ điện trường, Điện thế & Tụ điện",
+      "referenceCount": 86,
+      "diagramRatio": 0.093,
+      "conceptKeywords": [
+        "điện",
+        "mathrm",
+        "mạch",
+        "tích",
+        "động",
+        "trường",
+        "điểm",
+        "cường"
+      ],
+      "conceptSummaryVi": "Định luật Coulomb, Cường độ điện trường, Điện thế & Tụ điện (Lực tương tác tĩnh điện Coulomb và nguyên lý chồng chất điện trường; Công của lực điện A = qEd, hiệu điện thế và điện dung, năng lượng tụ điện). Từ khóa trọng tâm từ 86 câu tham chiếu: điện, mathrm, mạch, tích, động, trường.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính lực Coulomb, cường độ điện trường tổng hợp hoặc điện tích – năng lượng tích trữ trong bộ tụ điện | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Định luật Coulomb, Cường độ điện trường, Điện thế & Tụ điện, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g12_vat_ly_hat_nhan",
+      "subject": "VAT_LY",
+      "grade": "12",
+      "topic": "vat_ly_hat_nhan",
+      "topicTitleVi": "Vật lí hạt nhân, Độ hụt khối & Định luật phóng xạ",
+      "referenceCount": 66,
+      "diagramRatio": 0.015,
+      "conceptKeywords": [
+        "mathrm",
+        "nhân",
+        "lượng",
+        "khối",
+        "phóng",
+        "chất",
+        "năng",
+        "phản"
+      ],
+      "conceptSummaryVi": "Vật lí hạt nhân, Độ hụt khối & Định luật phóng xạ (Cấu tạo hạt nhân, độ hụt khối Δm và năng lượng liên kết riêng; Phản ứng phân hạch, nhiệt hạch và bảo toàn số khối – điện tích; Định luật phóng xạ, chu kì bán rã T và độ phóng xạ H). Từ khóa trọng tâm từ 66 câu tham chiếu: mathrm, nhân, lượng, khối, phóng, chất.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính độ hụt khối, năng lượng liên kết hạt nhân hoặc lượng chất còn lại theo chu kì bán rã T | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Vật lí hạt nhân, Độ hụt khối & Định luật phóng xạ, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g11_mach_dien_mot_chieu",
+      "subject": "VAT_LY",
+      "grade": "11",
+      "topic": "mach_dien_mot_chieu",
+      "topicTitleVi": "Cường độ dòng điện, Điện trở, Nguồn điện & Năng lượng điện",
+      "referenceCount": 30,
+      "diagramRatio": 0.433,
+      "conceptKeywords": [
+        "điện",
+        "nguồn",
+        "mạch",
+        "mathrm",
+        "suất",
+        "động",
+        "omega",
+        "dòng"
+      ],
+      "conceptSummaryVi": "Cường độ dòng điện, Điện trở, Nguồn điện & Năng lượng điện (Định luật Ohm cho đoạn mạch và đặc tuyến Vôn – Ampe; Suất điện động, điện trở trong của nguồn điện và công suất tiêu thụ điện năng). Từ khóa trọng tâm từ 30 câu tham chiếu: điện, nguồn, mạch, mathrm, suất, động.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Giải mạch điện một chiều có nguồn điện (E, r), tính hiệu suất nguồn và công suất tỏa nhiệt trên tải | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Cường độ dòng điện, Điện trở, Nguồn điện & Năng lượng điện, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g12_khi_ly_tuong",
+      "subject": "VAT_LY",
+      "grade": "12",
+      "topic": "khi_ly_tuong",
+      "topicTitleVi": "Mô hình động học phân tử & Phương trình trạng thái Khí lý tưởng",
+      "referenceCount": 14,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "sóng",
+        "điện",
+        "nhôm",
+        "động",
+        "năng",
+        "trường",
+        "thanh",
+        "nghe"
+      ],
+      "conceptSummaryVi": "Mô hình động học phân tử & Phương trình trạng thái Khí lý tưởng (Định luật Boyle (đẳng nhiệt) và Định luật Charles (đẳng áp); Phương trình trạng thái khí lý tưởng pV/T = const & phương trình Clapeyron; Áp suất khí theo mô hình động học phân tử & động năng tịnh tiến trung bình). Từ khóa trọng tâm từ 14 câu tham chiếu: sóng, điện, nhôm, động, năng, trường.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Vận dụng phương trình trạng thái khí lý tưởng p₁V₁/T₁ = p₂V₂/T₂ đổi chuẩn sang nhiệt độ Kelvin | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Mô hình động học phân tử & Phương trình trạng thái Khí lý tưởng, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g10_dong_hoc_chuyen_dong",
+      "subject": "VAT_LY",
+      "grade": "10",
+      "topic": "dong_hoc_chuyen_dong",
+      "topicTitleVi": "Động học: Độ dịch chuyển, Vận tốc, Gia tốc, Rơi tự do & Chuyển động ném",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "phân",
+        "phương"
+      ],
+      "conceptSummaryVi": "Động học: Độ dịch chuyển, Vận tốc, Gia tốc, Rơi tự do & Chuyển động ném (Khối 10: Phân biệt quãng đường và độ dịch chuyển, tổng hợp vận tốc; Phương trình chuyển động thẳng biến đổi đều, đồ thị v–t và chuyển động rơi tự do, ném ngang).",
+      "structuralSkeletonVi": "Phần I: Tính gia tốc, độ dịch chuyển và quãng đường từ đồ thị vận tốc – thời gian (v–t) hoặc bài toán ném ngang | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Phân biệt quãng đường và độ dịch chuyển, tổng hợp vận tốc; Phương trình chuyển động thẳng biến đổi đều, đồ thị v–t và chuyển động rơi tự do, ném ngang. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g10_dong_luc_hoc_newton",
+      "subject": "VAT_LY",
+      "grade": "10",
+      "topic": "dong_luc_hoc_newton",
+      "topicTitleVi": "Ba định luật Newton, Các lực cơ học & Cân bằng lực – Moment lực",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "ba",
+        "tổng"
+      ],
+      "conceptSummaryVi": "Ba định luật Newton, Các lực cơ học & Cân bằng lực – Moment lực (Khối 10: Ba định luật Newton, trọng lực, lực ma sát trượt, lực căng dây và lực đẩy Archimedes; Tổng hợp – phân tích lực đồng quy và quy tắc moment lực đối với vật rắn có trục quay).",
+      "structuralSkeletonVi": "Phần I: Vận dụng định luật II Newton F_hl = m·a có xét ma sát hoặc điều kiện cân bằng moment lực | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Ba định luật Newton, trọng lực, lực ma sát trượt, lực căng dây và lực đẩy Archimedes; Tổng hợp – phân tích lực đồng quy và quy tắc moment lực đối với vật rắn có trục quay. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_vat_ly_g10_cong_nang_luong_dong_luong",
+      "subject": "VAT_LY",
+      "grade": "10",
+      "topic": "cong_nang_luong_dong_luong",
+      "topicTitleVi": "Công, Công suất, Định luật bảo toàn Cơ năng, Động lượng & Chuyển động tròn đều",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "công",
+        "định"
+      ],
+      "conceptSummaryVi": "Công, Công suất, Định luật bảo toàn Cơ năng, Động lượng & Chuyển động tròn đều (Khối 10: Công cơ học A = F·s·cosα, công suất, động năng, thế năng trọng trường và hiệu suất; Định luật bảo toàn động lượng trong va chạm và lực hướng tâm, biến dạng lò xo Hooke).",
+      "structuralSkeletonVi": "Phần I: Áp dụng bảo toàn cơ năng, bảo toàn động lượng cho hệ va chạm hoặc định luật Hooke F_đh = k·|Δl| | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Công cơ học A = F·s·cosα, công suất, động năng, thế năng trọng trường và hiệu suất; Định luật bảo toàn động lượng trong va chạm và lực hướng tâm, biến dạng lò xo Hooke. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g12_carbohydrate",
+      "subject": "HOA_HOC",
+      "grade": "12",
+      "topic": "carbohydrate",
+      "topicTitleVi": "Carbohydrate (Glucose, Fructose, Saccharose, Tinh bột, Cellulose)",
+      "referenceCount": 373,
+      "diagramRatio": 0.021,
+      "conceptKeywords": [
+        "mathrm",
+        "dịch",
+        "dung",
+        "chất",
+        "phản",
+        "nghiệm",
+        "phân",
+        "phát"
+      ],
+      "conceptSummaryVi": "Carbohydrate (Glucose, Fructose, Saccharose, Tinh bột, Cellulose) (Cấu tạo mạch vòng/mở và phản ứng tráng bạc, lên men của Glucose – Fructose; Thủy phân Saccharose, Tinh bột và Cellulose trong công nghiệp sinh học). Từ khóa trọng tâm từ 373 câu tham chiếu: mathrm, dịch, dung, chất, phản, nghiệm.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Bài toán hiệu suất lên men tinh bột/glucose hoặc phản ứng tráng bạc, thủy phân carbohydrate | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Carbohydrate (Glucose, Fructose, Saccharose, Tinh bột, Cellulose), ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g12_este_lipid",
+      "subject": "HOA_HOC",
+      "grade": "12",
+      "topic": "este_lipid",
+      "topicTitleVi": "Ester – Lipid, Xà phòng & Chất giặt rửa",
+      "referenceCount": 315,
+      "diagramRatio": 0.048,
+      "conceptKeywords": [
+        "mathrm",
+        "dịch",
+        "dung",
+        "chất",
+        "este",
+        "phản",
+        "toàn",
+        "hoàn"
+      ],
+      "conceptSummaryVi": "Ester – Lipid, Xà phòng & Chất giặt rửa (Danh pháp, tính chất vật lí và phản ứng thủy phân Ester; Chất béo (triglyceride), phản ứng xà phòng hóa và hydrogen hóa; Cấu tạo ưa nước – kị nước của xà phòng và chất giặt rửa). Từ khóa trọng tâm từ 315 câu tham chiếu: mathrm, dịch, dung, chất, este, phản.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính khối lượng muối/xà phòng hoặc hiệu suất phản ứng ester hóa – thủy phân ester và chất béo | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Ester – Lipid, Xà phòng & Chất giặt rửa, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g12_kim_loai_kiem_chuyen_tiep",
+      "subject": "HOA_HOC",
+      "grade": "12",
+      "topic": "kim_loai_kiem_chuyen_tiep",
+      "topicTitleVi": "Nguyên tố nhóm IA, IIA & Phức chất kim loại chuyển tiếp dãy thứ nhất",
+      "referenceCount": 314,
+      "diagramRatio": 0.038,
+      "conceptKeywords": [
+        "mathrm",
+        "dịch",
+        "dung",
+        "chất",
+        "loại",
+        "phản",
+        "chứa",
+        "dụng"
+      ],
+      "conceptSummaryVi": "Nguyên tố nhóm IA, IIA & Phức chất kim loại chuyển tiếp dãy thứ nhất (Kim loại kiềm, kiềm thổ, nước cứng và cách làm mềm nước cứng; Cấu hình electron, trạng thái oxi hóa và phức chất của Fe, Cu, Cr). Từ khóa trọng tâm từ 314 câu tham chiếu: mathrm, dịch, dung, chất, loại, phản.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Giải bài toán xử lý nước cứng, chuẩn độ Fe²⁺ bằng KMnO₄ hoặc nhận biết phức chất kim loại chuyển tiếp | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Nguyên tố nhóm IA, IIA & Phức chất kim loại chuyển tiếp dãy thứ nhất, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g12_amine_amino_protein",
+      "subject": "HOA_HOC",
+      "grade": "12",
+      "topic": "amine_amino_protein",
+      "topicTitleVi": "Hợp chất chứa Nitrogen (Amine, Amino acid, Peptide, Protein)",
+      "referenceCount": 309,
+      "diagramRatio": 0.006,
+      "conceptKeywords": [
+        "mathrm",
+        "dung",
+        "dịch",
+        "chất",
+        "phân",
+        "axit",
+        "dụng",
+        "phản"
+      ],
+      "conceptSummaryVi": "Hợp chất chứa Nitrogen (Amine, Amino acid, Peptide, Protein) (Tính base của Amine và phản ứng với acid/dung dịch muối; Tính lưỡng tính, điểm đẳng điện/điện di của Amino acid; Thủy phân Peptide và phản ứng màu biuret của Protein). Từ khóa trọng tâm từ 309 câu tham chiếu: mathrm, dung, dịch, chất, phân, axit.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Xác định công thức amine/amino acid/peptide qua phản ứng lưỡng tính và thủy phân | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Hợp chất chứa Nitrogen (Amine, Amino acid, Peptide, Protein), ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g12_polymer",
+      "subject": "HOA_HOC",
+      "grade": "12",
+      "topic": "polymer",
+      "topicTitleVi": "Polymer & Vật liệu polymer tổng hợp",
+      "referenceCount": 281,
+      "diagramRatio": 0.011,
+      "conceptKeywords": [
+        "mathrm",
+        "dịch",
+        "dung",
+        "chất",
+        "loại",
+        "phản",
+        "polime",
+        "chứa"
+      ],
+      "conceptSummaryVi": "Polymer & Vật liệu polymer tổng hợp (Phản ứng trùng hợp và trùng ngưng điều chế chất dẻo, tơ, cao su; Hệ số polymer hóa (mắt xích) và phân loại polymer thiên nhiên/tổng hợp). Từ khóa trọng tâm từ 281 câu tham chiếu: mathrm, dịch, dung, chất, loại, phản.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân biệt phản ứng trùng hợp – trùng ngưng và tính hệ số mắt xích/khối lượng polymer thu được | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Polymer & Vật liệu polymer tổng hợp, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g12_dien_hoa_kim_loai",
+      "subject": "HOA_HOC",
+      "grade": "12",
+      "topic": "dien_hoa_kim_loai",
+      "topicTitleVi": "Pin điện – Điện phân & Đại cương Kim loại",
+      "referenceCount": 148,
+      "diagramRatio": 0.047,
+      "conceptKeywords": [
+        "mathrm",
+        "điện",
+        "dịch",
+        "dung",
+        "phân",
+        "loại",
+        "hline",
+        "lượng"
+      ],
+      "conceptSummaryVi": "Pin điện – Điện phân & Đại cương Kim loại (Cặp oxi hóa – khử, thế điện cực chuẩn E° và suất điện động pin Galvani; Định luật Faraday và thứ tự điện phân dung dịch/nóng chảy; Ăn mòn điện hóa, bảo vệ kim loại và tách – tái chế kim loại). Từ khóa trọng tâm từ 148 câu tham chiếu: mathrm, điện, dịch, dung, phân, loại.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính suất điện động chuẩn E°pin = E°cathode - E°anode hoặc khối lượng chất thu được ở điện cực khi điện phân | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Pin điện – Điện phân & Đại cương Kim loại, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g11_dan_xuat_hydrocarbon",
+      "subject": "HOA_HOC",
+      "grade": "11",
+      "topic": "dan_xuat_hydrocarbon",
+      "topicTitleVi": "Dẫn xuất Halogen, Alcohol, Phenol, Hợp chất Carbonyl & Carboxylic acid",
+      "referenceCount": 85,
+      "diagramRatio": 0.082,
+      "conceptKeywords": [
+        "mathrm",
+        "chất",
+        "ancol",
+        "chức",
+        "toàn",
+        "phân",
+        "dung",
+        "dịch"
+      ],
+      "conceptSummaryVi": "Dẫn xuất Halogen, Alcohol, Phenol, Hợp chất Carbonyl & Carboxylic acid (Tính chất và điều chế Alcohol, Phenol; Phản ứng tráng bạc/iodoform của Aldehyde – Ketone và tính acid, phản ứng ester hóa của Carboxylic acid). Từ khóa trọng tâm từ 85 câu tham chiếu: mathrm, chất, ancol, chức, toàn, phân.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Nhận biết nhóm chức bằng phổ IR/thuốc thử và tính toán phản ứng của alcohol, aldehyde, carboxylic acid | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Dẫn xuất Halogen, Alcohol, Phenol, Hợp chất Carbonyl & Carboxylic acid, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g11_dai_cuong_huu_co_hydrocarbon",
+      "subject": "HOA_HOC",
+      "grade": "11",
+      "topic": "dai_cuong_huu_co_hydrocarbon",
+      "topicTitleVi": "Đại cương Hóa học hữu cơ & Hydrocarbon (Alkane, Alkene, Alkyne, Arene)",
+      "referenceCount": 82,
+      "diagramRatio": 0.024,
+      "conceptKeywords": [
+        "mathrm",
+        "dung",
+        "dịch",
+        "cháy",
+        "toàn",
+        "hoàn",
+        "phản",
+        "lượng"
+      ],
+      "conceptSummaryVi": "Đại cương Hóa học hữu cơ & Hydrocarbon (Alkane, Alkene, Alkyne, Arene) (Phổ hồng ngoại IR, phổ khối lượng MS và công thức phân tử hợp chất hữu cơ; Phản ứng thế, cộng, trùng hợp và oxi hóa của Alkane, Alkene, Alkyne, Benzene). Từ khóa trọng tâm từ 82 câu tham chiếu: mathrm, dung, dịch, cháy, toàn, hoàn.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Xác định công thức phân tử từ phổ MS/IR và giải bài toán phản ứng đốt cháy – cộng Br₂/H₂ của hydrocarbon | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Đại cương Hóa học hữu cơ & Hydrocarbon (Alkane, Alkene, Alkyne, Arene), ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g11_can_bang_hoa_hoc_ph",
+      "subject": "HOA_HOC",
+      "grade": "11",
+      "topic": "can_bang_hoa_hoc_ph",
+      "topicTitleVi": "Cân bằng hóa học, Sự điện li, pH & Chuẩn độ acid – base",
+      "referenceCount": 61,
+      "diagramRatio": 0.016,
+      "conceptKeywords": [
+        "mathrm",
+        "chất",
+        "dung",
+        "dịch",
+        "loại",
+        "tính",
+        "mạnh",
+        "điện"
+      ],
+      "conceptSummaryVi": "Cân bằng hóa học, Sự điện li, pH & Chuẩn độ acid – base (Hằng số cân bằng Kc và nguyên lý chuyển dịch cân bằng Le Chatelier; Thuyết acid – base Brønsted–Lowry, tính pH dung dịch và chuẩn độ). Từ khóa trọng tâm từ 61 câu tham chiếu: mathrm, chất, dung, dịch, loại, tính.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Xét chiều chuyển dịch cân bằng Le Chatelier, tính hằng số Kc hoặc tính pH và thể tích chuẩn độ acid – base | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Cân bằng hóa học, Sự điện li, pH & Chuẩn độ acid – base, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g11_nitrogen_sulfur",
+      "subject": "HOA_HOC",
+      "grade": "11",
+      "topic": "nitrogen_sulfur",
+      "topicTitleVi": "Đơn chất và hợp chất của Nitrogen – Sulfur, Phú dưỡng & Mưa acid",
+      "referenceCount": 19,
+      "diagramRatio": 0.105,
+      "conceptKeywords": [
+        "mathrm",
+        "phân",
+        "dinh",
+        "dưỡng",
+        "lượng",
+        "kali",
+        "loại",
+        "dung"
+      ],
+      "conceptSummaryVi": "Đơn chất và hợp chất của Nitrogen – Sulfur, Phú dưỡng & Mưa acid (Tính chất N₂, NH₃, muối ammonium và HNO₃; Lưu huỳnh, SO₂, H₂SO₄ đặc/loãng và hiện tượng mưa acid, phú dưỡng). Từ khóa trọng tâm từ 19 câu tham chiếu: mathrm, phân, dinh, dưỡng, lượng, kali.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính toán hiệu suất tổng hợp NH₃ hoặc bảo toàn electron khi kim loại tác dụng HNO₃ / H₂SO₄ đặc | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Đơn chất và hợp chất của Nitrogen – Sulfur, Phú dưỡng & Mưa acid, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g10_cau_tao_nguyen_tu_bang_tuan_hoan",
+      "subject": "HOA_HOC",
+      "grade": "10",
+      "topic": "cau_tao_nguyen_tu_bang_tuan_hoan",
+      "topicTitleVi": "Cấu tạo nguyên tử, Cấu hình electron & Xu hướng biến đổi trong Bảng tuần hoàn",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "hạt",
+        "cấu"
+      ],
+      "conceptSummaryVi": "Cấu tạo nguyên tử, Cấu hình electron & Xu hướng biến đổi trong Bảng tuần hoàn (Khối 10: Hạt proton, neutron, electron, đồng vị và nguyên tử khối trung bình; Cấu hình electron theo lớp/phân lớp (s, p, d) và biến đổi bán kính, độ âm điện, tính kim loại – phi kim).",
+      "structuralSkeletonVi": "Phần I: Tính nguyên tử khối trung bình từ phần trăm đồng vị và so sánh tính chất nguyên tố theo vị trí trong bảng tuần hoàn | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Hạt proton, neutron, electron, đồng vị và nguyên tử khối trung bình; Cấu hình electron theo lớp/phân lớp (s, p, d) và biến đổi bán kính, độ âm điện, tính kim loại – phi kim. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g10_lien_ket_hoa_hoc_oxi_hoa_khu",
+      "subject": "HOA_HOC",
+      "grade": "10",
+      "topic": "lien_ket_hoa_hoc_oxi_hoa_khu",
+      "topicTitleVi": "Liên kết ion, Liên kết cộng hóa trị, Liên kết hydrogen & Phản ứng oxi hóa – khử",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "quy",
+        "xác"
+      ],
+      "conceptSummaryVi": "Liên kết ion, Liên kết cộng hóa trị, Liên kết hydrogen & Phản ứng oxi hóa – khử (Khối 10: Quy tắc octet, liên kết ion, cộng hóa trị phân cực/không phân cực và tương tác van der Waals – liên kết hydrogen; Xác định số oxi hóa và cân bằng phương trình phản ứng oxi hóa – khử bằng thăng bằng electron).",
+      "structuralSkeletonVi": "Phần I: Giải thích nhiệt độ sôi qua liên kết hydrogen và cân bằng hệ số tối giản phản ứng oxi hóa – khử | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Quy tắc octet, liên kết ion, cộng hóa trị phân cực/không phân cực và tương tác van der Waals – liên kết hydrogen; Xác định số oxi hóa và cân bằng phương trình phản ứng oxi hóa – khử bằng thăng bằng electron. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_hoa_hoc_g10_nhiet_hoa_hoc_toc_do_halogen",
+      "subject": "HOA_HOC",
+      "grade": "10",
+      "topic": "nhiet_hoa_hoc_toc_do_halogen",
+      "topicTitleVi": "Năng lượng hóa học (Enthalpy), Tốc độ phản ứng & Nguyên tố nhóm VIIA (Halogen)",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "phản",
+        "các"
+      ],
+      "conceptSummaryVi": "Năng lượng hóa học (Enthalpy), Tốc độ phản ứng & Nguyên tố nhóm VIIA (Halogen) (Khối 10: Phản ứng tỏa nhiệt/thu nhiệt và tính biến thiên enthalpy chuẩn ΔrH°298 theo nhiệt tạo thành hoặc năng lượng liên kết; Các yếu tố ảnh hưởng tốc độ phản ứng, hệ số nhiệt độ Van’t Hoff và tính chất dãy F₂, Cl₂, Br₂, I₂).",
+      "structuralSkeletonVi": "Phần I: Tính biến thiên enthalpy ΔrH°298 của phản ứng, hệ số nhiệt độ tốc độ phản ứng γ hoặc nhận biết ion halide | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Phản ứng tỏa nhiệt/thu nhiệt và tính biến thiên enthalpy chuẩn ΔrH°298 theo nhiệt tạo thành hoặc năng lượng liên kết; Các yếu tố ảnh hưởng tốc độ phản ứng, hệ số nhiệt độ Van’t Hoff và tính chất dãy F₂, Cl₂, Br₂, I₂. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g12_quy_luat_di_truyen_quan_the",
+      "subject": "SINH_HOC",
+      "grade": "12",
+      "topic": "quy_luat_di_truyen_quan_the",
+      "topicTitleVi": "Quy luật di truyền, Di truyền quần thể & Di truyền học người",
+      "referenceCount": 837,
+      "diagramRatio": 0.08,
+      "conceptKeywords": [
+        "mathrm",
+        "kiểu",
+        "định",
+        "alen",
+        "trội",
+        "hình",
+        "tính",
+        "phân"
+      ],
+      "conceptSummaryVi": "Quy luật di truyền, Di truyền quần thể & Di truyền học người (Quy luật phân li, phân li độc lập, tương tác gene và liên kết – hoán vị gene; Trạng thái cân bằng Hardy–Weinberg của quần thể ngẫu phối; Phân tích phả hệ bệnh di truyền ở người). Từ khóa trọng tâm từ 837 câu tham chiếu: mathrm, kiểu, định, alen, trội, hình.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính tần số allele theo Hardy–Weinberg, tỉ lệ kiểu hình phép lai hoặc xác suất sinh con qua sơ đồ phả hệ | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Quy luật di truyền, Di truyền quần thể & Di truyền học người, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g12_di_truyen_phan_tu",
+      "subject": "SINH_HOC",
+      "grade": "12",
+      "topic": "di_truyen_phan_tu",
+      "topicTitleVi": "Di truyền phân tử, Điều hòa biểu hiện gene & Đột biến NST",
+      "referenceCount": 444,
+      "diagramRatio": 0.074,
+      "conceptKeywords": [
+        "mathrm",
+        "biến",
+        "nhiễm",
+        "phân",
+        "trình",
+        "loài",
+        "phát",
+        "nhân"
+      ],
+      "conceptSummaryVi": "Di truyền phân tử, Điều hòa biểu hiện gene & Đột biến NST (Tái bản DNA, phiên mã, dịch mã và mã di truyền; Điều hòa hoạt động gene theo mô hình Operon Lac; Đột biến gene, cấu trúc và số lượng nhiễm sắc thể). Từ khóa trọng tâm từ 444 câu tham chiếu: mathrm, biến, nhiễm, phân, trình, loài.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân tích cơ chế tái bản – phiên mã – dịch mã, điều hòa Operon Lac hoặc hệ quả đột biến gene/NST | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Di truyền phân tử, Điều hòa biểu hiện gene & Đột biến NST, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g12_sinh_thai_hoc",
+      "subject": "SINH_HOC",
+      "grade": "12",
+      "topic": "sinh_thai_hoc",
+      "topicTitleVi": "Sinh thái học cá thể, quần thể, quần xã & Hệ sinh thái bền vững",
+      "referenceCount": 301,
+      "diagramRatio": 0.11,
+      "conceptKeywords": [
+        "sinh",
+        "quần",
+        "loài",
+        "mathrm",
+        "thức",
+        "thái",
+        "phát",
+        "biểu"
+      ],
+      "conceptSummaryVi": "Sinh thái học cá thể, quần thể, quần xã & Hệ sinh thái bền vững (Kích thước, mật độ và kiểu tăng trưởng quần thể sinh vật; Quan hệ dinh dưỡng, lưới thức ăn và hiệu suất sinh thái giữa các bậc dinh dưỡng; Chu trình sinh địa hóa và phục hồi hệ sinh thái). Từ khóa trọng tâm từ 301 câu tham chiếu: sinh, quần, loài, mathrm, thức, thái.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính hiệu suất sinh thái giữa các bậc dinh dưỡng hoặc phân tích biến động kích thước quần thể – quần xã | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Sinh thái học cá thể, quần thể, quần xã & Hệ sinh thái bền vững, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g12_tien_hoa",
+      "subject": "SINH_HOC",
+      "grade": "12",
+      "topic": "tien_hoa",
+      "topicTitleVi": "Bằng chứng Tiến hóa, Học thuyết Tiến hóa tổng hợp & Hình thành loài",
+      "referenceCount": 300,
+      "diagramRatio": 0.043,
+      "conceptKeywords": [
+        "biến",
+        "mathrm",
+        "loài",
+        "thành",
+        "tiến",
+        "alen",
+        "phát",
+        "quần"
+      ],
+      "conceptSummaryVi": "Bằng chứng Tiến hóa, Học thuyết Tiến hóa tổng hợp & Hình thành loài (Bằng chứng giải phẫu so sánh, sinh học phân tử và hóa thạch; Các nhân tố tiến hóa (đột biến, chọn lọc tự nhiên, phiêu bạt di truyền, dòng gene); Cơ chế cách li và các con đường hình thành loài mới). Từ khóa trọng tâm từ 300 câu tham chiếu: biến, mathrm, loài, thành, tiến, alen.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân biệt vai trò của chọn lọc tự nhiên, phiêu bạt di truyền và dòng gene trong tiến hóa quần thể | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Bằng chứng Tiến hóa, Học thuyết Tiến hóa tổng hợp & Hình thành loài, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g11_trao_doi_chat_dong_vat",
+      "subject": "SINH_HOC",
+      "grade": "11",
+      "topic": "trao_doi_chat_dong_vat",
+      "topicTitleVi": "Dinh dưỡng – Tiêu hóa, Hô hấp, Tuần hoàn, Miễn dịch & Bài tiết ở động vật",
+      "referenceCount": 55,
+      "diagramRatio": 0.055,
+      "conceptKeywords": [
+        "mạch",
+        "động",
+        "tuần",
+        "hoàn",
+        "tiêu",
+        "biểu",
+        "phát",
+        "huyết"
+      ],
+      "conceptSummaryVi": "Dinh dưỡng – Tiêu hóa, Hô hấp, Tuần hoàn, Miễn dịch & Bài tiết ở động vật (Hệ tuần hoàn kín/hở, chu kì tim, huyết áp và miễn dịch đặc hiệu – không đặc hiệu; Cân bằng nội môi (pH, áp suất thẩm thấu, glucose máu) qua thận và gan). Từ khóa trọng tâm từ 55 câu tham chiếu: mạch, động, tuần, hoàn, tiêu, biểu.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân tích hoạt động chu kì tim, biến động huyết áp trong hệ mạch và cơ chế điều hòa đường huyết/áp suất thẩm thấu | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Dinh dưỡng – Tiêu hóa, Hô hấp, Tuần hoàn, Miễn dịch & Bài tiết ở động vật, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g11_trao_doi_chat_thuc_vat",
+      "subject": "SINH_HOC",
+      "grade": "11",
+      "topic": "trao_doi_chat_thuc_vat",
+      "topicTitleVi": "Trao đổi nước – khoáng, Quang hợp & Hô hấp ở thực vật",
+      "referenceCount": 53,
+      "diagramRatio": 0.038,
+      "conceptKeywords": [
+        "quang",
+        "thực",
+        "trình",
+        "sáng",
+        "biểu",
+        "phát",
+        "nước",
+        "mathrm"
+      ],
+      "conceptSummaryVi": "Trao đổi nước – khoáng, Quang hợp & Hô hấp ở thực vật (Cơ chế hấp thụ nước – ion khoáng ở rễ và thoát hơi nước qua khí khổng; Pha sáng – pha tối quang hợp (C3, C4, CAM) và hô hấp hiếu khí/lên men ở thực vật). Từ khóa trọng tâm từ 53 câu tham chiếu: quang, thực, trình, sáng, biểu, phát.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân tích mối liên hệ giữa cường độ ánh sáng, nồng độ CO₂ với quang hợp (C3/C4/CAM) và bảo quản nông sản | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Trao đổi nước – khoáng, Quang hợp & Hô hấp ở thực vật, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g11_cam_ung_sinh_vat",
+      "subject": "SINH_HOC",
+      "grade": "11",
+      "topic": "cam_ung_sinh_vat",
+      "topicTitleVi": "Cảm ứng ở thực vật (Hướng động, Ứng động) & Điện thế – Synapse thần kinh ở động vật",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "hướng",
+        "truyền"
+      ],
+      "conceptSummaryVi": "Cảm ứng ở thực vật (Hướng động, Ứng động) & Điện thế – Synapse thần kinh ở động vật (Khối 11: Hướng sáng, hướng trọng lực và ứng động sinh trưởng/không sinh trưởng; Truyền xung thần kinh qua synapse hóa học và cung phản xạ).",
+      "structuralSkeletonVi": "Phần I: Giải thích cơ chế truyền tin qua synapse hóa học và phản xạ không điều kiện – có điều kiện | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Hướng sáng, hướng trọng lực và ứng động sinh trưởng/không sinh trưởng; Truyền xung thần kinh qua synapse hóa học và cung phản xạ. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g11_sinh_truong_sinh_san",
+      "subject": "SINH_HOC",
+      "grade": "11",
+      "topic": "sinh_truong_sinh_san",
+      "topicTitleVi": "Hormone thực vật – động vật, Sinh trưởng phát triển & Sinh sản ở sinh vật",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "vai",
+        "sinh"
+      ],
+      "conceptSummaryVi": "Hormone thực vật – động vật, Sinh trưởng phát triển & Sinh sản ở sinh vật (Khối 11: Vai trò Auxin, Gibberellin, Cytokinin, Ethylene, ABA và hormone tuyến nội tiết người; Sinh sản vô tính – hữu tính, nuôi cấy mô và điều hòa sinh sản).",
+      "structuralSkeletonVi": "Phần I: Phân biệt tác động của các nhóm hormone điều hòa sinh trưởng và cơ chế điều hòa ngược trong sinh sản | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Vai trò Auxin, Gibberellin, Cytokinin, Ethylene, ABA và hormone tuyến nội tiết người; Sinh sản vô tính – hữu tính, nuôi cấy mô và điều hòa sinh sản. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g10_thanh_phan_cau_truc_te_bao",
+      "subject": "SINH_HOC",
+      "grade": "10",
+      "topic": "thanh_phan_cau_truc_te_bao",
+      "topicTitleVi": "Thành phần hóa học của tế bào, Tế bào nhân sơ – nhân thực & Vận chuyển qua màng",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "vai",
+        "bào"
+      ],
+      "conceptSummaryVi": "Thành phần hóa học của tế bào, Tế bào nhân sơ – nhân thực & Vận chuyển qua màng (Khối 10: Vai trò nước, carbohydrate, lipid, protein và nucleic acid trong tế bào; Bào quan tế bào nhân thực và vận chuyển thụ động, chủ động, nhập bào – xuất bào qua màng sinh chất).",
+      "structuralSkeletonVi": "Phần I: So sánh cấu trúc các bào quan (ti thể, lục lạp, lưới nội chất) và cơ chế vận chuyển chất qua màng trong môi trường ưu/nhược trương | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Vai trò nước, carbohydrate, lipid, protein và nucleic acid trong tế bào; Bào quan tế bào nhân thực và vận chuyển thụ động, chủ động, nhập bào – xuất bào qua màng sinh chất. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g10_chuyen_hoa_nang_luong_chu_ky_te_bao",
+      "subject": "SINH_HOC",
+      "grade": "10",
+      "topic": "chuyen_hoa_nang_luong_chu_ky_te_bao",
+      "topicTitleVi": "Enzyme, Hô hấp – Quang hợp cấp tế bào, Thông tin tế bào & Chu kỳ Nguyên phân – Giảm phân",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "cơ",
+        "các"
+      ],
+      "conceptSummaryVi": "Enzyme, Hô hấp – Quang hợp cấp tế bào, Thông tin tế bào & Chu kỳ Nguyên phân – Giảm phân (Khối 10: Cơ chế xúc tác của enzyme, vai trò ATP và truyền tin giữa các tế bào; Các kì của nguyên phân, giảm phân và ứng dụng công nghệ tế bào).",
+      "structuralSkeletonVi": "Phần I: Xác định số lượng nhiễm sắc thể, chromatid qua các kì nguyên phân – giảm phân và các yếu tố ảnh hưởng hoạt tính enzyme | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Cơ chế xúc tác của enzyme, vai trò ATP và truyền tin giữa các tế bào; Các kì của nguyên phân, giảm phân và ứng dụng công nghệ tế bào. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_sinh_hoc_g10_sinh_hoc_vi_sinh_vat_virus",
+      "subject": "SINH_HOC",
+      "grade": "10",
+      "topic": "sinh_hoc_vi_sinh_vat_virus",
+      "topicTitleVi": "Chuyển hóa vật chất – Sinh trưởng của Vi sinh vật, Ứng dụng lên men & Virus",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "các",
+        "chu"
+      ],
+      "conceptSummaryVi": "Chuyển hóa vật chất – Sinh trưởng của Vi sinh vật, Ứng dụng lên men & Virus (Khối 10: Các kiểu dinh dưỡng và 4 pha sinh trưởng của quần thể vi khuẩn trong nuôi cấy không liên tục; Chu trình nhân lên của virus và ứng dụng vaccine, chế phẩm vi sinh).",
+      "structuralSkeletonVi": "Phần I: Tính số tế bào vi khuẩn N = N₀·2ⁿ sau thời gian nuôi cấy và phân biệt tác dụng của kháng sinh đối với vi khuẩn và virus | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Các kiểu dinh dưỡng và 4 pha sinh trưởng của quần thể vi khuẩn trong nuôi cấy không liên tục; Chu trình nhân lên của virus và ứng dụng vaccine, chế phẩm vi sinh. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_lich_su_g12_cach_mang_thang_tam_khang_chien",
+      "subject": "LICH_SU",
+      "grade": "12",
+      "topic": "cach_mang_thang_tam_khang_chien",
+      "topicTitleVi": "Cách mạng tháng Tám 1945 & Chiến tranh bảo vệ Tổ quốc 1945–1975",
+      "referenceCount": 874,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "việt",
+        "cách",
+        "mạng",
+        "chiến",
+        "đảng",
+        "đông",
+        "cộng",
+        "cuộc"
+      ],
+      "conceptSummaryVi": "Cách mạng tháng Tám 1945 & Chiến tranh bảo vệ Tổ quốc 1945–1975 (Tổng khởi nghĩa tháng Tám 1945 và sự ra đời nước VNDCCH; Kháng chiến chống Pháp 1945–1954 và chiến thắng Điện Biên Phủ; Kháng chiến chống Mỹ cứu nước 1954–1975 và Đại thắng mùa Xuân 1975). Từ khóa trọng tâm từ 874 câu tham chiếu: việt, cách, mạng, chiến, đảng, đông.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Đối chiếu tư liệu về nghệ thuật chớp thời cơ Cách mạng tháng Tám và các bước ngoặt 1954, 1975 | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Cách mạng tháng Tám 1945 & Chiến tranh bảo vệ Tổ quốc 1945–1975, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_lich_su_g12_the_gioi_trong_va_sau_chien_tranh_lanh",
+      "subject": "LICH_SU",
+      "grade": "12",
+      "topic": "the_gioi_trong_va_sau_chien_tranh_lanh",
+      "topicTitleVi": "Liên hợp quốc & Trật tự thế giới trong và sau Chiến tranh lạnh",
+      "referenceCount": 763,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "chiến",
+        "tranh",
+        "việt",
+        "giới",
+        "quốc",
+        "liên",
+        "nước",
+        "trào"
+      ],
+      "conceptSummaryVi": "Liên hợp quốc & Trật tự thế giới trong và sau Chiến tranh lạnh (Sự thành lập, mục tiêu và vai trò của Liên hợp quốc; Trật tự hai cực Ianta và sự sụp đổ; Xu thế đa cực sau Chiến tranh lạnh). Từ khóa trọng tâm từ 763 câu tham chiếu: chiến, tranh, việt, giới, quốc, liên.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Đọc đoạn tư liệu lịch sử và phân tích vai trò Liên hợp quốc, trật tự hai cực Ianta và xu thế đa cực | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Liên hợp quốc & Trật tự thế giới trong và sau Chiến tranh lạnh, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_lich_su_g12_asean_hoi_nhap",
+      "subject": "LICH_SU",
+      "grade": "12",
+      "topic": "asean_hoi_nhap",
+      "topicTitleVi": "ASEAN: Những chặng đường lịch sử & Cộng đồng ASEAN",
+      "referenceCount": 196,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "quốc",
+        "đông",
+        "asean",
+        "nước",
+        "châu",
+        "tranh",
+        "thành",
+        "hiệp"
+      ],
+      "conceptSummaryVi": "ASEAN: Những chặng đường lịch sử & Cộng đồng ASEAN (Sự ra đời và phát triển từ ASEAN 5 đến ASEAN 10; Hiến chương ASEAN và ba trụ cột Cộng đồng ASEAN 2015). Từ khóa trọng tâm từ 196 câu tham chiếu: quốc, đông, asean, nước, châu, tranh.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân tích quá trình mở rộng ASEAN và ý nghĩa của ba trụ cột Cộng đồng ASEAN | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho ASEAN: Những chặng đường lịch sử & Cộng đồng ASEAN, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_lich_su_g11_cach_mang_tu_san_cnxh",
+      "subject": "LICH_SU",
+      "grade": "11",
+      "topic": "cach_mang_tu_san_cnxh",
+      "topicTitleVi": "Các cuộc Cách mạng tư sản & Sự hình thành, phát triển của Chủ nghĩa xã hội",
+      "referenceCount": 104,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "giới",
+        "tranh",
+        "chiến",
+        "cách",
+        "mạng",
+        "việt",
+        "phong",
+        "trào"
+      ],
+      "conceptSummaryVi": "Các cuộc Cách mạng tư sản & Sự hình thành, phát triển của Chủ nghĩa xã hội (Tiền đề, động lực và kết quả của Cách mạng tư sản Anh, Mỹ, Pháp; Sự ra đời Liên bang Cộng hòa XHCN Xô viết và công cuộc cải cách mở cửa). Từ khóa trọng tâm từ 104 câu tham chiếu: giới, tranh, chiến, cách, mạng, việt.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): So sánh đặc điểm các cuộc cách mạng tư sản tiêu biểu và quá trình phát triển của chủ nghĩa xã hội từ 1917 | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Các cuộc Cách mạng tư sản & Sự hình thành, phát triển của Chủ nghĩa xã hội, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_lich_su_g12_cong_cuoc_doi_moi_ngoai_giao",
+      "subject": "LICH_SU",
+      "grade": "12",
+      "topic": "cong_cuoc_doi_moi_ngoai_giao",
+      "topicTitleVi": "Công cuộc Đổi mới từ 1986, Chủ quyền Biển Đông & Đối ngoại Việt Nam",
+      "referenceCount": 63,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "việt",
+        "đảng",
+        "thực",
+        "nước",
+        "phong",
+        "trào",
+        "cách",
+        "cộng"
+      ],
+      "conceptSummaryVi": "Công cuộc Đổi mới từ 1986, Chủ quyền Biển Đông & Đối ngoại Việt Nam (Đường lối và thành tựu công cuộc Đổi mới từ 1986; Hoạt động đối ngoại Việt Nam thời kỳ hiện đại và bảo vệ chủ quyền Biển Đông; Di sản Hồ Chí Minh trong tiến trình lịch sử dân tộc). Từ khóa trọng tâm từ 63 câu tham chiếu: việt, đảng, thực, nước, phong, trào.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân tích nội dung trọng tâm đường lối Đổi mới 1986 và chính sách đối ngoại độc lập, tự chủ, đa phương hóa | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Công cuộc Đổi mới từ 1986, Chủ quyền Biển Đông & Đối ngoại Việt Nam, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_lich_su_g11_dong_nam_a_khang_chien_bao_ve_to_quoc",
+      "subject": "LICH_SU",
+      "grade": "11",
+      "topic": "dong_nam_a_khang_chien_bao_ve_to_quoc",
+      "topicTitleVi": "Quá trình giành độc lập ở Đông Nam Á & Chiến tranh bảo vệ Tổ quốc trong lịch sử Việt Nam",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "phong",
+        "các"
+      ],
+      "conceptSummaryVi": "Quá trình giành độc lập ở Đông Nam Á & Chiến tranh bảo vệ Tổ quốc trong lịch sử Việt Nam (Khối 11: Phong trào giải phóng dân tộc ở Đông Nam Á thế kỷ XIX–XX; Các cuộc kháng chiến thắng lợi tiêu biểu (Bạch Đằng, chống Tống, chống Mông – Nguyên, Lam Sơn, Tây Sơn)).",
+      "structuralSkeletonVi": "Phần I: Rút ra nghệ thuật quân sự và nguyên nhân thắng lợi của các cuộc kháng chiến bảo vệ Tổ quốc trước năm 1945 | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Phong trào giải phóng dân tộc ở Đông Nam Á thế kỷ XIX–XX; Các cuộc kháng chiến thắng lợi tiêu biểu (Bạch Đằng, chống Tống, chống Mông – Nguyên, Lam Sơn, Tây Sơn). | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_lich_su_g11_cai_cach_va_bien_dong_lich_su_vn",
+      "subject": "LICH_SU",
+      "grade": "11",
+      "topic": "cai_cach_va_bien_dong_lich_su_vn",
+      "topicTitleVi": "Một số cuộc cải cách lớn trong lịch sử Việt Nam & Bảo vệ chủ quyền Hoàng Sa – Trường Sa",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "cải",
+        "quá"
+      ],
+      "conceptSummaryVi": "Một số cuộc cải cách lớn trong lịch sử Việt Nam & Bảo vệ chủ quyền Hoàng Sa – Trường Sa (Khối 11: Cải cách của Hồ Quý Ly, Lê Thánh Tông và Minh Mạng; Quá trình xác lập và thực thi chủ quyền liên tục của Việt Nam tại Hoàng Sa, Trường Sa).",
+      "structuralSkeletonVi": "Phần I: Đánh giá bài học quản trị quốc gia từ cải cách Lê Thánh Tông – Minh Mạng và tư liệu lịch sử chủ quyền biển đảo | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Cải cách của Hồ Quý Ly, Lê Thánh Tông và Minh Mạng; Quá trình xác lập và thực thi chủ quyền liên tục của Việt Nam tại Hoàng Sa, Trường Sa. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_lich_su_g10_van_minh_the_gioi_co_trung",
+      "subject": "LICH_SU",
+      "grade": "10",
+      "topic": "van_minh_the_gioi_co_trung",
+      "topicTitleVi": "Nhập môn Sử học & Một số nền văn minh thế giới thời cổ – trung đại và Cách mạng công nghiệp",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "đối",
+        "thành",
+        "các"
+      ],
+      "conceptSummaryVi": "Nhập môn Sử học & Một số nền văn minh thế giới thời cổ – trung đại và Cách mạng công nghiệp (Khối 10: Đối tượng, nguồn sử liệu và vai trò của Sử học; Thành tựu tiêu biểu của văn minh Ai Cập, Ấn Độ, Trung Hoa, Hy Lạp – La Mã và thời Phục hưng; Các cuộc cách mạng công nghiệp thời cận – hiện đại).",
+      "structuralSkeletonVi": "Phần I: Phân tích giá trị di sản các nền văn minh cổ – trung đại phương Đông, phương Tây và tác động của các cuộc cách mạng công nghiệp | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Đối tượng, nguồn sử liệu và vai trò của Sử học; Thành tựu tiêu biểu của văn minh Ai Cập, Ấn Độ, Trung Hoa, Hy Lạp – La Mã và thời Phục hưng; Các cuộc cách mạng công nghiệp thời cận – hiện đại. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_lich_su_g10_van_minh_dai_viet_cong_dong_dan_toc",
+      "subject": "LICH_SU",
+      "grade": "10",
+      "topic": "van_minh_dai_viet_cong_dong_dan_toc",
+      "topicTitleVi": "Văn minh cổ trên đất nước Việt Nam, Văn minh Đại Việt & Cộng đồng các dân tộc Việt Nam",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "văn",
+        "thành",
+        "đời"
+      ],
+      "conceptSummaryVi": "Văn minh cổ trên đất nước Việt Nam, Văn minh Đại Việt & Cộng đồng các dân tộc Việt Nam (Khối 10: Văn minh Văn Lang – Âu Lạc, Champa và Phù Nam; Thành tựu chính trị, luật pháp, kinh tế, văn hóa giáo dục của Văn minh Đại Việt; Đời sống vật chất – tinh thần và khối đại đoàn kết 54 dân tộc Việt Nam).",
+      "structuralSkeletonVi": "Phần I: Đánh giá thành tựu nổi bật của Văn minh Đại Việt và chính sách bảo tồn bản sắc văn hóa cộng đồng các dân tộc Việt Nam | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Văn minh Văn Lang – Âu Lạc, Champa và Phù Nam; Thành tựu chính trị, luật pháp, kinh tế, văn hóa giáo dục của Văn minh Đại Việt; Đời sống vật chất – tinh thần và khối đại đoàn kết 54 dân tộc Việt Nam. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_dia_ly_g12_dia_ly_dan_cu_nong_cong_nghiep",
+      "subject": "DIA_LY",
+      "grade": "12",
+      "topic": "dia_ly_dan_cu_nong_cong_nghiep",
+      "topicTitleVi": "Địa lí dân cư, Đô thị hóa, Nông – Lâm – Thủy sản & Công nghiệp",
+      "referenceCount": 660,
+      "diagramRatio": 0.103,
+      "conceptKeywords": [
+        "nghiệp",
+        "nước",
+        "công",
+        "việt",
+        "trang",
+        "atlat",
+        "trung",
+        "ngành"
+      ],
+      "conceptSummaryVi": "Địa lí dân cư, Đô thị hóa, Nông – Lâm – Thủy sản & Công nghiệp (Đặc điểm dân số, cơ cấu lao động và đô thị hóa ở Việt Nam; Chuyển dịch cơ cấu nông nghiệp xanh và kinh tế thủy sản; Chuyển dịch cơ cấu ngành và lãnh thổ công nghiệp). Từ khóa trọng tâm từ 660 câu tham chiếu: nghiệp, nước, công, việt, trang, atlat.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Tính tốc độ tăng trưởng, tỉ trọng cơ cấu từ bảng số liệu dân cư, nông – thủy sản và công nghiệp Việt Nam | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Địa lí dân cư, Đô thị hóa, Nông – Lâm – Thủy sản & Công nghiệp, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_dia_ly_g12_dia_ly_dich_vu_vung_phia_bac",
+      "subject": "DIA_LY",
+      "grade": "12",
+      "topic": "dia_ly_dich_vu_vung_phia_bac",
+      "topicTitleVi": "Địa lí Giao thông – Thương mại – Du lịch & Các vùng kinh tế phía Bắc – Trung",
+      "referenceCount": 609,
+      "diagramRatio": 0.13,
+      "conceptKeywords": [
+        "việt",
+        "trang",
+        "atlat",
+        "nước",
+        "trung",
+        "khẩu",
+        "thống",
+        "xuất"
+      ],
+      "conceptSummaryVi": "Địa lí Giao thông – Thương mại – Du lịch & Các vùng kinh tế phía Bắc – Trung (Phát triển giao thông vận tải, ngoại thương và du lịch bền vững; Trung du và miền núi Bắc Bộ, Đồng bằng sông Hồng, Bắc Trung Bộ và Duyên hải Nam Trung Bộ). Từ khóa trọng tâm từ 609 câu tham chiếu: việt, trang, atlat, nước, trung, khẩu.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân tích thế mạnh kinh tế biển, logistics, ngoại thương và liên kết vùng Bắc Bộ – Duyên hải miền Trung | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Địa lí Giao thông – Thương mại – Du lịch & Các vùng kinh tế phía Bắc – Trung, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_dia_ly_g12_dia_ly_tu_nhien_viet_nam",
+      "subject": "DIA_LY",
+      "grade": "12",
+      "topic": "dia_ly_tu_nhien_viet_nam",
+      "topicTitleVi": "Địa lí tự nhiên Việt Nam, Thiên nhiên phân hóa & Biến đổi khí hậu",
+      "referenceCount": 593,
+      "diagramRatio": 0.078,
+      "conceptKeywords": [
+        "nước",
+        "việt",
+        "trang",
+        "atlat",
+        "tỉnh",
+        "biển",
+        "đông",
+        "biểu"
+      ],
+      "conceptSummaryVi": "Địa lí tự nhiên Việt Nam, Thiên nhiên phân hóa & Biến đổi khí hậu (Thiên nhiên nhiệt đới ẩm gió mùa; Sự phân hóa thiên nhiên Bắc – Nam, Đông – Tây và theo đai cao; Sử dụng hợp lý tài nguyên và ứng phó biến đổi khí hậu). Từ khóa trọng tâm từ 593 câu tham chiếu: nước, việt, trang, atlat, tỉnh, biển.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân tích biểu đồ/bảng số liệu khí hậu – thủy văn và sự phân hóa thiên nhiên Việt Nam | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Địa lí tự nhiên Việt Nam, Thiên nhiên phân hóa & Biến đổi khí hậu, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_dia_ly_g12_dia_ly_cac_vung_kinh_te_phia_nam",
+      "subject": "DIA_LY",
+      "grade": "12",
+      "topic": "dia_ly_cac_vung_kinh_te_phia_nam",
+      "topicTitleVi": "Tây Nguyên, Đông Nam Bộ, Đồng bằng sông Cửu Long & Kinh tế biển đảo",
+      "referenceCount": 138,
+      "diagramRatio": 0.051,
+      "conceptKeywords": [
+        "việt",
+        "đồng",
+        "trang",
+        "sông",
+        "atlat",
+        "vùng",
+        "long",
+        "đông"
+      ],
+      "conceptSummaryVi": "Tây Nguyên, Đông Nam Bộ, Đồng bằng sông Cửu Long & Kinh tế biển đảo (Cây công nghiệp – lâm nghiệp Tây Nguyên và vùng kinh tế động lực Đông Nam Bộ; Thích ứng xâm nhập mặn Đồng bằng sông Cửu Long & phát triển kinh tế biển đảo). Từ khóa trọng tâm từ 138 câu tham chiếu: việt, đồng, trang, sông, atlat, vùng.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Đánh giá giải pháp thích ứng biến đổi khí hậu ĐBSCL, chuyển dịch công nghiệp Đông Nam Bộ và chủ quyền biển đảo | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Tây Nguyên, Đông Nam Bộ, Đồng bằng sông Cửu Long & Kinh tế biển đảo, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_dia_ly_g11_toan_cau_hoa_khu_vuc",
+      "subject": "DIA_LY",
+      "grade": "11",
+      "topic": "toan_cau_hoa_khu_vuc",
+      "topicTitleVi": "Khác biệt trình độ phát triển, Toàn cầu hóa – Khu vực hóa & Đông Nam Á – Tây Nam Á",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "chỉ",
+        "điều"
+      ],
+      "conceptSummaryVi": "Khác biệt trình độ phát triển, Toàn cầu hóa – Khu vực hóa & Đông Nam Á – Tây Nam Á (Khối 11: Chỉ số HDI, GNI/người và hệ quả của toàn cầu hóa kinh tế; Điều kiện tự nhiên, dân cư và hợp tác kinh tế khu vực Đông Nam Á & Tây Nam Á).",
+      "structuralSkeletonVi": "Phần I: Phân tích bảng số liệu HDI – GDP các nhóm nước và đặc điểm kinh tế khu vực Đông Nam Á, Tây Nam Á | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Chỉ số HDI, GNI/người và hệ quả của toàn cầu hóa kinh tế; Điều kiện tự nhiên, dân cư và hợp tác kinh tế khu vực Đông Nam Á & Tây Nam Á. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_dia_ly_g11_dia_ly_khu_vuc_the_gioi",
+      "subject": "DIA_LY",
+      "grade": "11",
+      "topic": "dia_ly_khu_vuc_the_gioi",
+      "topicTitleVi": "Địa lí kinh tế – xã hội Hoa Kỳ, Liên minh châu Âu (EU), Liên bang Nga, Nhật Bản & Trung Quốc",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "quy",
+        "đặc"
+      ],
+      "conceptSummaryVi": "Địa lí kinh tế – xã hội Hoa Kỳ, Liên minh châu Âu (EU), Liên bang Nga, Nhật Bản & Trung Quốc (Khối 11: Quy mô, cơ cấu ngành công nghiệp công nghệ cao và dịch vụ của Hoa Kỳ, EU; Đặc điểm tự nhiên, dân số già hóa và chiến lược kinh tế của Nga, Nhật Bản, Trung Quốc).",
+      "structuralSkeletonVi": "Phần I: Đọc biểu đồ thương mại – cơ cấu GDP và nhận xét đặc trưng phát triển kinh tế của Hoa Kỳ, EU, Nhật Bản, Trung Quốc | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Quy mô, cơ cấu ngành công nghiệp công nghệ cao và dịch vụ của Hoa Kỳ, EU; Đặc điểm tự nhiên, dân số già hóa và chiến lược kinh tế của Nga, Nhật Bản, Trung Quốc. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_dia_ly_g10_dia_ly_tu_nhien_dai_cuong",
+      "subject": "DIA_LY",
+      "grade": "10",
+      "topic": "dia_ly_tu_nhien_dai_cuong",
+      "topicTitleVi": "Bản đồ học, Hệ quả chuyển động Trái Đất & Thạch quyển – Khí quyển – Thủy quyển – Sinh quyển",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "tính",
+        "nội"
+      ],
+      "conceptSummaryVi": "Bản đồ học, Hệ quả chuyển động Trái Đất & Thạch quyển – Khí quyển – Thủy quyển – Sinh quyển (Khối 10: Tính múi giờ, góc nhập xạ và hệ quả tự quay – chuyển động quanh Mặt Trời của Trái Đất; Nội lực – ngoại lực, khí áp – gió, tuần hoàn nước, thổ nhưỡng và quy luật địa đới – phi địa đới).",
+      "structuralSkeletonVi": "Phần I: Tính giờ địa phương/múi giờ và giải thích sự phân bố nhiệt độ, lượng mưa theo vĩ độ, dòng biển và địa hình | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Tính múi giờ, góc nhập xạ và hệ quả tự quay – chuyển động quanh Mặt Trời của Trái Đất; Nội lực – ngoại lực, khí áp – gió, tuần hoàn nước, thổ nhưỡng và quy luật địa đới – phi địa đới. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_dia_ly_g10_dia_ly_kinh_te_xa_hoi_dai_cuong",
+      "subject": "DIA_LY",
+      "grade": "10",
+      "topic": "dia_ly_kinh_te_xa_hoi_dai_cuong",
+      "topicTitleVi": "Địa lí dân cư, Nguồn lực phát triển & Địa lí Nông nghiệp – Công nghiệp – Dịch vụ thế giới",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "gia",
+        "nhân"
+      ],
+      "conceptSummaryVi": "Địa lí dân cư, Nguồn lực phát triển & Địa lí Nông nghiệp – Công nghiệp – Dịch vụ thế giới (Khối 10: Gia tăng dân số, cơ cấu dân số và quá trình đô thị hóa trên thế giới; Nhân tố ảnh hưởng và tổ chức lãnh thổ nông nghiệp, công nghiệp, dịch vụ, phát triển bền vững – tăng trưởng xanh).",
+      "structuralSkeletonVi": "Phần I: Phân tích tháp dân số/bảng cơ cấu GDP và nhận diện nhân tố định vị các ngành kinh tế theo hướng tăng trưởng xanh | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Gia tăng dân số, cơ cấu dân số và quá trình đô thị hóa trên thế giới; Nhân tố ảnh hưởng và tổ chức lãnh thổ nông nghiệp, công nghiệp, dịch vụ, phát triển bền vững – tăng trưởng xanh. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_gdkt_pl_g12_quyen_nghia_vu_cong_dan_kinh_te_xa_hoi",
+      "subject": "GDKT_PL",
+      "grade": "12",
+      "topic": "quyen_nghia_vu_cong_dan_kinh_te_xa_hoi",
+      "topicTitleVi": "Quyền và nghĩa vụ của công dân trong Kinh doanh, Nộp thuế, Lao động & An sinh",
+      "referenceCount": 1394,
+      "diagramRatio": 0.004,
+      "conceptKeywords": [
+        "công",
+        "quyền",
+        "pháp",
+        "luật",
+        "phạm",
+        "định",
+        "thực",
+        "hành"
+      ],
+      "conceptSummaryVi": "Quyền và nghĩa vụ của công dân trong Kinh doanh, Nộp thuế, Lao động & An sinh (Quyền tự do kinh doanh và nghĩa vụ nộp thuế theo pháp luật; Quyền và nghĩa vụ công dân về học tập, bảo vệ sức khỏe, môi trường và di sản văn hóa). Từ khóa trọng tâm từ 1394 câu tham chiếu: công, quyền, pháp, luật, phạm, định.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Xác định hành vi đúng/vi phạm pháp luật và trách nhiệm pháp lý của cá nhân, doanh nghiệp trong tình huống kinh doanh – môi trường | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Quyền và nghĩa vụ của công dân trong Kinh doanh, Nộp thuế, Lao động & An sinh, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_gdkt_pl_g12_tang_truong_hoi_nhap_kinh_te",
+      "subject": "GDKT_PL",
+      "grade": "12",
+      "topic": "tang_truong_hoi_nhap_kinh_te",
+      "topicTitleVi": "Tăng trưởng – Phát triển kinh tế & Hội nhập kinh tế quốc tế",
+      "referenceCount": 256,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "công",
+        "pháp",
+        "luật",
+        "quyền",
+        "phạm",
+        "định",
+        "thực",
+        "hành"
+      ],
+      "conceptSummaryVi": "Tăng trưởng – Phát triển kinh tế & Hội nhập kinh tế quốc tế (Chỉ tiêu tăng trưởng kinh tế (GDP, GNI) và phát triển bền vững; Các hình thức hội nhập kinh tế song phương, khu vực và toàn cầu). Từ khóa trọng tâm từ 256 câu tham chiếu: công, pháp, luật, quyền, phạm, định.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân tích tình huống thực tế về chỉ tiêu tăng trưởng bền vững và cam kết hội nhập kinh tế quốc tế | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Tăng trưởng – Phát triển kinh tế & Hội nhập kinh tế quốc tế, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_gdkt_pl_g12_phap_luat_quoc_te_cong_dan_toan_cau",
+      "subject": "GDKT_PL",
+      "grade": "12",
+      "topic": "phap_luat_quoc_te_cong_dan_toan_cau",
+      "topicTitleVi": "Một số vấn đề cơ bản của Luật quốc tế, Công pháp quốc tế & Luật biển",
+      "referenceCount": 121,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "luật",
+        "pháp",
+        "quyền",
+        "công",
+        "phạm",
+        "thực",
+        "định",
+        "hành"
+      ],
+      "conceptSummaryVi": "Một số vấn đề cơ bản của Luật quốc tế, Công pháp quốc tế & Luật biển (Nguyên tắc cơ bản của pháp luật quốc tế và giải quyết tranh chấp hòa bình; Chế độ pháp lý các vùng biển theo UNCLOS 1982 và hợp tác WTO). Từ khóa trọng tâm từ 121 câu tham chiếu: luật, pháp, quyền, công, phạm, thực.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Vận dụng quy định pháp luật quốc tế và các vùng biển theo Công ước Luật Biển 1982 vào tình huống thực tiễn | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Một số vấn đề cơ bản của Luật quốc tế, Công pháp quốc tế & Luật biển, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_gdkt_pl_g12_bao_hiem_an_sinh_ke_hoach_kinh_doanh",
+      "subject": "GDKT_PL",
+      "grade": "12",
+      "topic": "bao_hiem_an_sinh_ke_hoach_kinh_doanh",
+      "topicTitleVi": "Bảo hiểm, An sinh xã hội, Lập kế hoạch kinh doanh & Quản lý thu chi gia đình",
+      "referenceCount": 115,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "pháp",
+        "luật",
+        "công",
+        "quyền",
+        "phạm",
+        "hành",
+        "thực",
+        "định"
+      ],
+      "conceptSummaryVi": "Bảo hiểm, An sinh xã hội, Lập kế hoạch kinh doanh & Quản lý thu chi gia đình (Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp và chính sách an sinh; Lập kế hoạch kinh doanh, trách nhiệm xã hội của doanh nghiệp và quản lý tài chính gia đình). Từ khóa trọng tâm từ 115 câu tham chiếu: pháp, luật, công, quyền, phạm, hành.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Xử lý tình huống quyền lợi bảo hiểm – an sinh xã hội và phân bổ ngân sách thu chi hộ gia đình | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Bảo hiểm, An sinh xã hội, Lập kế hoạch kinh doanh & Quản lý thu chi gia đình, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_gdkt_pl_g11_canh_tranh_cung_cau_lam_phat",
+      "subject": "GDKT_PL",
+      "grade": "11",
+      "topic": "canh_tranh_cung_cau_lam_phat",
+      "topicTitleVi": "Cạnh tranh, Cung – Cầu, Lạm phát, Thất nghiệp & Thị trường lao động",
+      "referenceCount": 111,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "hàng",
+        "xuất",
+        "luật",
+        "thông",
+        "tranh",
+        "cạnh",
+        "động",
+        "kinh"
+      ],
+      "conceptSummaryVi": "Cạnh tranh, Cung – Cầu, Lạm phát, Thất nghiệp & Thị trường lao động (Quan hệ cung – cầu và cạnh tranh lành mạnh trong nền kinh tế thị trường; Nguyên nhân, hậu quả và biện pháp kiểm soát lạm phát, thất nghiệp). Từ khóa trọng tâm từ 111 câu tham chiếu: hàng, xuất, luật, thông, tranh, cạnh.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Phân tích tình huống biến động cung – cầu, lạm phát và xu hướng tuyển dụng trên thị trường lao động | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Cạnh tranh, Cung – Cầu, Lạm phát, Thất nghiệp & Thị trường lao động, ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_gdkt_pl_g11_quyen_dan_chu_tu_do_co_ban",
+      "subject": "GDKT_PL",
+      "grade": "11",
+      "topic": "quyen_dan_chu_tu_do_co_ban",
+      "topicTitleVi": "Đạo đức kinh doanh, Văn hóa tiêu dùng, Quyền bình đẳng & Các quyền tự do cơ bản",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "biểu",
+        "quyền"
+      ],
+      "conceptSummaryVi": "Đạo đức kinh doanh, Văn hóa tiêu dùng, Quyền bình đẳng & Các quyền tự do cơ bản (Khối 11: Biểu hiện đạo đức kinh doanh và thói quen tiêu dùng thông minh, bền vững; Quyền bình đẳng của công dân trước pháp luật và quyền bất khả xâm phạm về thân thể, chỗ ở, thư tín).",
+      "structuralSkeletonVi": "Phần I: Đánh giá hành vi tuân thủ/vi phạm quyền bất khả xâm phạm về chỗ ở, bí mật đời tư và quyền khiếu nại – tố cáo | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Biểu hiện đạo đức kinh doanh và thói quen tiêu dùng thông minh, bền vững; Quyền bình đẳng của công dân trước pháp luật và quyền bất khả xâm phạm về thân thể, chỗ ở, thư tín. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_gdkt_pl_g10_co_che_thi_truong_ngan_sach_tin_dung",
+      "subject": "GDKT_PL",
+      "grade": "10",
+      "topic": "co_che_thi_truong_ngan_sach_tin_dung",
+      "topicTitleVi": "Các hoạt động kinh tế, Cơ chế thị trường, Ngân sách nhà nước – Thuế & Tín dụng – Ngân hàng",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "chủ",
+        "ngân"
+      ],
+      "conceptSummaryVi": "Các hoạt động kinh tế, Cơ chế thị trường, Ngân sách nhà nước – Thuế & Tín dụng – Ngân hàng (Khối 10: Chủ thể sản xuất, tiêu dùng, trung gian, nhà nước và chức năng giá cả thị trường; Ngân sách nhà nước, các sắc thuế cơ bản, dịch vụ tín dụng và lập kế hoạch tài chính cá nhân).",
+      "structuralSkeletonVi": "Phần I: Phân tích tình huống vai trò cơ chế giá thị trường, nghĩa vụ thuế và lựa chọn hình thức tín dụng an toàn cho cá nhân | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Chủ thể sản xuất, tiêu dùng, trung gian, nhà nước và chức năng giá cả thị trường; Ngân sách nhà nước, các sắc thuế cơ bản, dịch vụ tín dụng và lập kế hoạch tài chính cá nhân. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_gdkt_pl_g10_he_thong_chinh_tri_hien_phap",
+      "subject": "GDKT_PL",
+      "grade": "10",
+      "topic": "he_thong_chinh_tri_hien_phap",
+      "topicTitleVi": "Hệ thống chính trị, Hệ thống pháp luật & Hiến pháp nước CHXHCN Việt Nam",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "đặc",
+        "nội"
+      ],
+      "conceptSummaryVi": "Hệ thống chính trị, Hệ thống pháp luật & Hiến pháp nước CHXHCN Việt Nam (Khối 10: Đặc trưng, cấu trúc hệ thống pháp luật và thực hiện pháp luật (tuân thủ, thi hành, sử dụng, áp dụng); Nội dung cơ bản của Hiến pháp 2013 về chế độ chính trị, quyền con người và bộ máy Nhà nước (Quốc hội, Chủ tịch nước, Chính phủ, Tòa án, Viện kiểm sát)).",
+      "structuralSkeletonVi": "Phần I: Phân biệt các hình thức thực hiện pháp luật và chức năng của các cơ quan trong bộ máy Nhà nước theo Hiến pháp 2013 | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Đặc trưng, cấu trúc hệ thống pháp luật và thực hiện pháp luật (tuân thủ, thi hành, sử dụng, áp dụng); Nội dung cơ bản của Hiến pháp 2013 về chế độ chính trị, quyền con người và bộ máy Nhà nước (Quốc hội, Chủ tịch nước, Chính phủ, Tòa án, Viện kiểm sát). | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_tieng_anh_g12_reading_comprehension_career_media",
+      "subject": "TIENG_ANH",
+      "grade": "12",
+      "topic": "reading_comprehension_career_media",
+      "topicTitleVi": "Artificial Intelligence & The World of Mass Media (Information Reading)",
+      "referenceCount": 1363,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "underline",
+        "answer",
+        "each",
+        "question",
+        "questions",
+        "indicate",
+        "mark",
+        "letter"
+      ],
+      "conceptSummaryVi": "Artificial Intelligence & The World of Mass Media (Information Reading) (Factual detail, pronoun reference, vocabulary closest/opposite in meaning, and paraphrasing; Digital literacy, AI applications and fact-checking in modern media). Từ khóa trọng tâm từ 1363 câu tham chiếu: underline, answer, each, question, questions, indicate.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Generate an academic reading passage (130–180 words) with an inference, vocabulary-in-context, or best-paraphrase question | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Artificial Intelligence & The World of Mass Media (Information Reading), ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_tieng_anh_g12_announcement_leaflet_cloze",
+      "subject": "TIENG_ANH",
+      "grade": "12",
+      "topic": "announcement_leaflet_cloze",
+      "topicTitleVi": "Life Stories, Multicultural World & Green Living (Announcement / Leaflet Cloze)",
+      "referenceCount": 746,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "answer",
+        "each",
+        "letter",
+        "mark",
+        "question",
+        "indicate",
+        "sheet",
+        "correct"
+      ],
+      "conceptSummaryVi": "Life Stories, Multicultural World & Green Living (Announcement / Leaflet Cloze) (Word form, phrasal verbs, relative clauses and prepositions in public notices/leaflets; Quantifiers and collocations on green living and cultural diversity). Từ khóa trọng tâm từ 746 câu tham chiếu: answer, each, letter, mark, question, indicate.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Generate a realistic English public announcement or green-living leaflet with cloze blanks testing collocation, grammar, and word form | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Life Stories, Multicultural World & Green Living (Announcement / Leaflet Cloze), ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_tieng_anh_g12_reading_comprehension_inference",
+      "subject": "TIENG_ANH",
+      "grade": "12",
+      "topic": "reading_comprehension_inference",
+      "topicTitleVi": "Wildlife Conservation & Lifelong Learning (Extended Inference Reading)",
+      "referenceCount": 223,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "underline",
+        "answer",
+        "people",
+        "question",
+        "passage",
+        "each",
+        "questions",
+        "indicate"
+      ],
+      "conceptSummaryVi": "Wildlife Conservation & Lifelong Learning (Extended Inference Reading) (Author tone, implied inference, paragraph insertion and main-idea synthesis; Biodiversity conservation and self-directed lifelong learning). Từ khóa trọng tâm từ 223 câu tham chiếu: underline, answer, people, question, passage, each.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Generate an extended academic reading comprehension passage testing main idea and logical inference without ambiguity | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Wildlife Conservation & Lifelong Learning (Extended Inference Reading), ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_tieng_anh_g12_sentence_paragraph_arrangement",
+      "subject": "TIENG_ANH",
+      "grade": "12",
+      "topic": "sentence_paragraph_arrangement",
+      "topicTitleVi": "Urbanisation & The World of Work (Dialogue / Letter / Paragraph Arrangement)",
+      "referenceCount": 168,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "answer",
+        "question",
+        "mark",
+        "letter",
+        "indicate",
+        "each",
+        "sheet",
+        "exchanges"
+      ],
+      "conceptSummaryVi": "Urbanisation & The World of Work (Dialogue / Letter / Paragraph Arrangement) (Cohesive devices, discourse markers and logical sequencing of 4–5 utterances/sentences; Career readiness, urbanisation trends and workplace communication). Từ khóa trọng tâm từ 168 câu tham chiếu: answer, question, mark, letter, indicate, each.",
+      "structuralSkeletonVi": "Phần I (4 lựa chọn): Generate a 5-sentence letter/paragraph or dialogue arrangement item (a-b-c-d-e) with unambiguous logical cohesion markers | Phần II (4 ý Đúng/Sai a-b-c-d): Dựng ngữ cảnh thực tế đủ số liệu cho Urbanisation & The World of Work (Dialogue / Letter / Paragraph Arrangement), ý a nhận biết công thức/khái niệm, ý b-c tính toán bước trung gian, ý d vận dụng tổng hợp. | Phần III (Trả lời ngắn <= 4 ký tự): Bài toán thực tế 2–3 bước tính ra đáp số tường minh."
+    },
+    {
+      "templateId": "vnhsge_distilled_tieng_anh_g11_grammar_healthy_life_cities",
+      "subject": "TIENG_ANH",
+      "grade": "11",
+      "topic": "grammar_healthy_life_cities",
+      "topicTitleVi": "A Long and Healthy Life, The Generation Gap & Cities of the Future",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "past",
+        "smart"
+      ],
+      "conceptSummaryVi": "A Long and Healthy Life, The Generation Gap & Cities of the Future (Khối 11: Past simple vs Present perfect, modal verbs (must/have to/should), and stative verbs / linking verbs; Smart sustainable cities, healthy habits and intergenerational communication).",
+      "structuralSkeletonVi": "Phần I: Generate Grade 11 English cloze or reading items focusing on modal verbs, present perfect, stative verbs, and smart-city vocabulary | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Past simple vs Present perfect, modal verbs (must/have to/should), and stative verbs / linking verbs; Smart sustainable cities, healthy habits and intergenerational communication. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_tieng_anh_g11_reading_asean_heritage_learning",
+      "subject": "TIENG_ANH",
+      "grade": "11",
+      "topic": "reading_asean_heritage_learning",
+      "topicTitleVi": "ASEAN and Vietnam, Global Warming, World Heritage & Becoming Independent",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "gerunds,",
+        "climate"
+      ],
+      "conceptSummaryVi": "ASEAN and Vietnam, Global Warming, World Heritage & Becoming Independent (Khối 11: Gerunds, present/past participle clauses, to-infinitive clauses and cleft sentences (It is/was ... that ...); Climate action, heritage preservation and self-study skills).",
+      "structuralSkeletonVi": "Phần I: Generate Grade 11 reading/arrangement/cloze items testing participle clauses, cleft sentences, and heritage/climate topics | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Gerunds, present/past participle clauses, to-infinitive clauses and cleft sentences (It is/was ... that ...); Climate action, heritage preservation and self-study skills. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_tieng_anh_g10_grammar_family_environment_community",
+      "subject": "TIENG_ANH",
+      "grade": "10",
+      "topic": "grammar_family_environment_community",
+      "topicTitleVi": "Family Life, Humans and the Environment, Music & For a Better Community",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "present",
+        "past"
+      ],
+      "conceptSummaryVi": "Family Life, Humans and the Environment, Music & For a Better Community (Khối 10: Present simple vs Present continuous, will vs be going to, passive voice, compound sentences and to-infinitive / bare infinitive; Past simple vs Past continuous when/while and adjectives ending in -ed / -ing / -ful / -less).",
+      "structuralSkeletonVi": "Phần I: Generate Grade 10 English cloze/dialogue items testing passive voice, future forms, past continuous, and community/environment vocabulary | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Present simple vs Present continuous, will vs be going to, passive voice, compound sentences and to-infinitive / bare infinitive; Past simple vs Past continuous when/while and adjectives ending in -ed / -ing / -ful / -less. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_tieng_anh_g10_reading_inventions_equality_ecotourism",
+      "subject": "TIENG_ANH",
+      "grade": "10",
+      "topic": "reading_inventions_equality_ecotourism",
+      "topicTitleVi": "Inventions, Gender Equality, Vietnam & International Organisations, New Ways to Learn & Ecotourism",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "present",
+        "blended"
+      ],
+      "conceptSummaryVi": "Inventions, Gender Equality, Vietnam & International Organisations, New Ways to Learn & Ecotourism (Khối 10: Present perfect, gerunds/infinitives for purpose, modal passive, comparative/superlative, defining vs non-defining relative clauses, reported speech and conditional sentences Type 1 & 2; Blended learning, international cooperation and responsible ecotourism).",
+      "structuralSkeletonVi": "Phần I: Generate Grade 10 reading comprehension or sentence arrangement items testing relative clauses, conditionals Type 1–2, and ecotourism/blended-learning topics | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Present perfect, gerunds/infinitives for purpose, modal passive, comparative/superlative, defining vs non-defining relative clauses, reported speech and conditional sentences Type 1 & 2; Blended learning, international cooperation and responsible ecotourism. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_ngu_van_g12_doc_hieu_tho_truyen_hien_dai",
+      "subject": "NGU_VAN",
+      "grade": "12",
+      "topic": "doc_hieu_tho_truyen_hien_dai",
+      "topicTitleVi": "Đọc hiểu Thơ hiện đại, Truyện ngắn / Tiểu thuyết & Nghệ thuật trần thuật",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "ngôi",
+        "hình"
+      ],
+      "conceptSummaryVi": "Đọc hiểu Thơ hiện đại, Truyện ngắn / Tiểu thuyết & Nghệ thuật trần thuật (Khối 12: Ngôi kể, điểm nhìn trần thuật, nhân vật và chi tiết tiêu biểu; Hình tượng thơ, mạch cảm xúc và hiệu quả các biện pháp tu từ).",
+      "structuralSkeletonVi": "Phần I: Phân tích điểm nhìn trần thuật, hiệu quả biện pháp tu từ và thông điệp nhân sinh từ ngữ liệu đọc hiểu mới | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Ngôi kể, điểm nhìn trần thuật, nhân vật và chi tiết tiêu biểu; Hình tượng thơ, mạch cảm xúc và hiệu quả các biện pháp tu từ. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 12."
+    },
+    {
+      "templateId": "vnhsge_distilled_ngu_van_g12_doc_hieu_van_ban_nghi_luan",
+      "subject": "NGU_VAN",
+      "grade": "12",
+      "topic": "doc_hieu_van_ban_nghi_luan",
+      "topicTitleVi": "Đọc hiểu Văn bản thông tin, Phóng sự / Nhật ký & Văn bản nghị luận",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "luận",
+        "cách"
+      ],
+      "conceptSummaryVi": "Đọc hiểu Văn bản thông tin, Phóng sự / Nhật ký & Văn bản nghị luận (Khối 12: Luận đề, hệ thống luận điểm, lý lẽ – bằng chứng và thao tác lập luận; Cách sử dụng dữ liệu phi ngôn ngữ/thông tin xác thực trong văn bản thông tin).",
+      "structuralSkeletonVi": "Phần I: Nhận diện luận đề, mối quan hệ giữa lý lẽ – bằng chứng và mục đích truyền thông của đoạn văn bản thông tin/nghị luận | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Luận đề, hệ thống luận điểm, lý lẽ – bằng chứng và thao tác lập luận; Cách sử dụng dữ liệu phi ngôn ngữ/thông tin xác thực trong văn bản thông tin. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 12."
+    },
+    {
+      "templateId": "vnhsge_distilled_ngu_van_g12_nghi_luan_xa_hoi_van_hoc",
+      "subject": "NGU_VAN",
+      "grade": "12",
+      "topic": "nghi_luan_xa_hoi_van_hoc",
+      "topicTitleVi": "Nghị luận xã hội góc nhìn người trẻ & So sánh, đánh giá hai đoạn trích văn học",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "lập",
+        "so"
+      ],
+      "conceptSummaryVi": "Nghị luận xã hội góc nhìn người trẻ & So sánh, đánh giá hai đoạn trích văn học (Khối 12: Lập dàn ý và phản biện đa chiều vấn đề xã hội gắn với tuổi trẻ thời đại số; So sánh phong cách nghệ thuật và tư tưởng nhân đạo giữa hai văn bản văn học).",
+      "structuralSkeletonVi": "Phần I: Đánh giá cấu trúc lập luận nghị luận xã hội và điểm tương đồng – khác biệt về nghệ thuật giữa các đoạn ngữ liệu | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Lập dàn ý và phản biện đa chiều vấn đề xã hội gắn với tuổi trẻ thời đại số; So sánh phong cách nghệ thuật và tư tưởng nhân đạo giữa hai văn bản văn học. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 12."
+    },
+    {
+      "templateId": "vnhsge_distilled_ngu_van_g11_doc_hieu_truyen_tho_tuong_trung",
+      "subject": "NGU_VAN",
+      "grade": "11",
+      "topic": "doc_hieu_truyen_tho_tuong_trung",
+      "topicTitleVi": "Đọc hiểu Truyện ngắn hiện đại, Thơ có yếu tố tượng trưng & Văn bản thông tin",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "kết",
+        "bố"
+      ],
+      "conceptSummaryVi": "Đọc hiểu Truyện ngắn hiện đại, Thơ có yếu tố tượng trưng & Văn bản thông tin (Khối 11: Kết cấu truyện, tâm lý nhân vật và liên tưởng ẩn dụ tượng trưng trong thơ; Bố cục và cách trình bày thông tin khách quan trong văn bản thuyết minh tổng hợp).",
+      "structuralSkeletonVi": "Phần I: Phân tích hình ảnh mang tính biểu tượng trong thơ/truyện ngắn và thái độ, quan điểm của người viết | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Kết cấu truyện, tâm lý nhân vật và liên tưởng ẩn dụ tượng trưng trong thơ; Bố cục và cách trình bày thông tin khách quan trong văn bản thuyết minh tổng hợp. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_ngu_van_g11_bi_kich_tuy_but_nghi_luan_11",
+      "subject": "NGU_VAN",
+      "grade": "11",
+      "topic": "bi_kich_tuy_but_nghi_luan_11",
+      "topicTitleVi": "Bi kịch, Tùy bút – Tản văn & Nghị luận về một vấn đề xã hội / tác phẩm nghệ thuật",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "xung",
+        "lập"
+      ],
+      "conceptSummaryVi": "Bi kịch, Tùy bút – Tản văn & Nghị luận về một vấn đề xã hội / tác phẩm nghệ thuật (Khối 11: Xung đột bi kịch, lời thoại và chất trữ tình – cái tôi tài hoa trong tùy bút, tản văn; Lập luận sắc bén về lối sống và trách nhiệm cá nhân).",
+      "structuralSkeletonVi": "Phần I: Nhận diện xung đột kịch hoặc chất trữ tình của cái tôi tác giả trong đoạn trích tùy bút – tản văn | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Xung đột bi kịch, lời thoại và chất trữ tình – cái tôi tài hoa trong tùy bút, tản văn; Lập luận sắc bén về lối sống và trách nhiệm cá nhân. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_ngu_van_g10_doc_hieu_than_thoai_tho_duong_cheo",
+      "subject": "NGU_VAN",
+      "grade": "10",
+      "topic": "doc_hieu_than_thoai_tho_duong_cheo",
+      "topicTitleVi": "Đọc hiểu Thần thoại, Sử thi, Thơ Đường luật / Hải ngoại, Chèo – Tuồng & Văn bản thông tin",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "không",
+        "tích"
+      ],
+      "conceptSummaryVi": "Đọc hiểu Thần thoại, Sử thi, Thơ Đường luật / Hải ngoại, Chèo – Tuồng & Văn bản thông tin (Khối 10: Không gian, thời gian, nhân vật anh hùng trong thần thoại – sử thi và niêm, luật, đối trong thơ Đường luật; Tích trò, nhân vật hề chèo/tuồng và bản tin, văn bản giới thiệu lễ hội văn hóa).",
+      "structuralSkeletonVi": "Phần I: Nhận diện đặc trưng thể loại thần thoại/sử thi hoặc kết cấu đối – hình ảnh trong bài thơ Đường luật ngoài sách giáo khoa | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Không gian, thời gian, nhân vật anh hùng trong thần thoại – sử thi và niêm, luật, đối trong thơ Đường luật; Tích trò, nhân vật hề chèo/tuồng và bản tin, văn bản giới thiệu lễ hội văn hóa. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_ngu_van_g10_nguyen_trai_truyen_nghi_luan_10",
+      "subject": "NGU_VAN",
+      "grade": "10",
+      "topic": "nguyen_trai_truyen_nghi_luan_10",
+      "topicTitleVi": "Thơ văn Nguyễn Trãi, Truyện hiện đại & Nghị luận xã hội về bản sắc, ước mơ tuổi trẻ",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "tư",
+        "người"
+      ],
+      "conceptSummaryVi": "Thơ văn Nguyễn Trãi, Truyện hiện đại & Nghị luận xã hội về bản sắc, ước mơ tuổi trẻ (Khối 10: Tư tưởng nhân nghĩa, tình yêu thiên nhiên trong thơ văn Nguyễn Trãi; Người kể chuyện ngôi thứ nhất/thứ ba, điểm nhìn trong truyện ngắn và lập luận thuyết phục vấn đề xã hội).",
+      "structuralSkeletonVi": "Phần I: Phân tích nghệ thuật tự sự hoặc lập luận và tư tưởng nhân văn trong ngữ liệu văn học – nghị luận dành cho khối 10 | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Tư tưởng nhân nghĩa, tình yêu thiên nhiên trong thơ văn Nguyễn Trãi; Người kể chuyện ngôi thứ nhất/thứ ba, điểm nhìn trong truyện ngắn và lập luận thuyết phục vấn đề xã hội. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_tin_hoc_g12_tri_tue_nhan_tao_mang",
+      "subject": "TIN_HOC",
+      "grade": "12",
+      "topic": "tri_tue_nhan_tao_mang",
+      "topicTitleVi": "Trí tuệ nhân tạo trong đời sống & Giao thức mạng máy tính",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "khái",
+        "thiết"
+      ],
+      "conceptSummaryVi": "Trí tuệ nhân tạo trong đời sống & Giao thức mạng máy tính (Khối 12: Khái niệm, ứng dụng và đạo đức an toàn khi sử dụng hệ thống thông minh; Thiết bị mạng (Switch, Router, Access Point) và bộ giao thức TCP/IP).",
+      "structuralSkeletonVi": "Phần I: Phân tích chức năng thiết bị mạng LAN/WAN, địa chỉ IP – DNS – TCP/IP và an toàn dữ liệu số | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Khái niệm, ứng dụng và đạo đức an toàn khi sử dụng hệ thống thông minh; Thiết bị mạng (Switch, Router, Access Point) và bộ giao thức TCP/IP. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 12."
+    },
+    {
+      "templateId": "vnhsge_distilled_tin_hoc_g12_html_css_web",
+      "subject": "TIN_HOC",
+      "grade": "12",
+      "topic": "html_css_web",
+      "topicTitleVi": "Cấu trúc trang thông tin siêu văn bản & Định dạng bố cục hiển thị",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "cấu",
+        "quy"
+      ],
+      "conceptSummaryVi": "Cấu trúc trang thông tin siêu văn bản & Định dạng bố cục hiển thị (Khối 12: Cấu trúc cây phần tử văn bản, bảng biểu, biểu mẫu và liên kết đa phương tiện; Quy tắc bộ chọn, kế thừa và độ ưu tiên định dạng giao diện).",
+      "structuralSkeletonVi": "Phần I: Xác định kết quả hiển thị, cấu trúc biểu mẫu thu thập dữ liệu và thứ tự ưu tiên định dạng bố cục trang | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Cấu trúc cây phần tử văn bản, bảng biểu, biểu mẫu và liên kết đa phương tiện; Quy tắc bộ chọn, kế thừa và độ ưu tiên định dạng giao diện. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 12."
+    },
+    {
+      "templateId": "vnhsge_distilled_tin_hoc_g12_khoa_hoc_du_lieu_csdl",
+      "subject": "TIN_HOC",
+      "grade": "12",
+      "topic": "khoa_hoc_du_lieu_csdl",
+      "topicTitleVi": "Cơ sở dữ liệu quan hệ, Truy vấn liên kết bảng & An toàn bảo mật hệ thống",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "khóa",
+        "phép"
+      ],
+      "conceptSummaryVi": "Cơ sở dữ liệu quan hệ, Truy vấn liên kết bảng & An toàn bảo mật hệ thống (Khối 12: Khóa chính, khóa ngoại và ràng buộc toàn vẹn trong mô hình dữ liệu quan hệ; Phép chọn, phép chiếu, kết nối hai bảng và thống kê nhóm dữ liệu).",
+      "structuralSkeletonVi": "Phần I: Xác định khóa chính – khóa ngoại và kết quả lọc/kết nối dữ liệu trên lược đồ 2–3 bảng quan hệ thực tế | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Khóa chính, khóa ngoại và ràng buộc toàn vẹn trong mô hình dữ liệu quan hệ; Phép chọn, phép chiếu, kết nối hai bảng và thống kê nhóm dữ liệu. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 12."
+    },
+    {
+      "templateId": "vnhsge_distilled_tin_hoc_g11_he_quan_tri_csdl",
+      "subject": "TIN_HOC",
+      "grade": "11",
+      "topic": "he_quan_tri_csdl",
+      "topicTitleVi": "Hệ điều hành, Phần mềm nguồn mở & Cơ sở dữ liệu quan hệ cơ bản",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "chức",
+        "thuộc"
+      ],
+      "conceptSummaryVi": "Hệ điều hành, Phần mềm nguồn mở & Cơ sở dữ liệu quan hệ cơ bản (Khối 11: Chức năng quản lý tiến trình – bộ nhớ của hệ điều hành và giấy phép phần mềm nguồn mở; Thuộc tính, bản ghi, khóa chính và truy vấn cơ bản trên cơ sở dữ liệu).",
+      "structuralSkeletonVi": "Phần I: Phân biệt phần mềm nguồn mở – thương mại và xác định khóa, kiểu dữ liệu, truy vấn lọc bảng cơ sở dữ liệu | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Chức năng quản lý tiến trình – bộ nhớ của hệ điều hành và giấy phép phần mềm nguồn mở; Thuộc tính, bản ghi, khóa chính và truy vấn cơ bản trên cơ sở dữ liệu. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_tin_hoc_g11_thuat_toan_tim_kiem_sap_xep",
+      "subject": "TIN_HOC",
+      "grade": "11",
+      "topic": "thuat_toan_tim_kiem_sap_xep",
+      "topicTitleVi": "Thuật toán Tìm kiếm tuần tự – nhị phân & Sắp xếp chọn, chèn, nổi bọt",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "mô",
+        "số"
+      ],
+      "conceptSummaryVi": "Thuật toán Tìm kiếm tuần tự – nhị phân & Sắp xếp chọn, chèn, nổi bọt (Khối 11: Mô phỏng từng bước tìm kiếm tuần tự và tìm kiếm nhị phân trên mảng đã sắp xếp; Số phép so sánh và trạng thái mảng qua từng vòng lặp sắp xếp).",
+      "structuralSkeletonVi": "Phần I: Mô phỏng số bước lặp của thuật toán tìm kiếm nhị phân hoặc trạng thái dãy số sau k bước sắp xếp | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Mô phỏng từng bước tìm kiếm tuần tự và tìm kiếm nhị phân trên mảng đã sắp xếp; Số phép so sánh và trạng thái mảng qua từng vòng lặp sắp xếp. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_tin_hoc_g10_bieu_dien_du_lieu_mang",
+      "subject": "TIN_HOC",
+      "grade": "10",
+      "topic": "bieu_dien_du_lieu_mang",
+      "topicTitleVi": "Thông tin – Dữ liệu số, Biểu diễn nhị phân – logic, Thiết bị số & An toàn không gian mạng",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "đơn",
+        "ứng"
+      ],
+      "conceptSummaryVi": "Thông tin – Dữ liệu số, Biểu diễn nhị phân – logic, Thiết bị số & An toàn không gian mạng (Khối 10: Đơn vị đo dữ liệu (Bit, Byte, KB, MB, GB), hệ nhị phân, bảng mã Unicode và phép toán logic AND/OR/NOT; Ứng xử văn minh, bảo vệ dữ liệu cá nhân và phòng tránh phần mềm độc hại, bản quyền số).",
+      "structuralSkeletonVi": "Phần I: Chuyển đổi đơn vị dung lượng dữ liệu/số nhị phân và xử lý tình huống bảo mật tài khoản, bản quyền trên không gian mạng | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Đơn vị đo dữ liệu (Bit, Byte, KB, MB, GB), hệ nhị phân, bảng mã Unicode và phép toán logic AND/OR/NOT; Ứng xử văn minh, bảo vệ dữ liệu cá nhân và phòng tránh phần mềm độc hại, bản quyền số. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_tin_hoc_g10_thuat_toan_cau_truc_dieu_khien",
+      "subject": "TIN_HOC",
+      "grade": "10",
+      "topic": "thuat_toan_cau_truc_dieu_khien",
+      "topicTitleVi": "Biến, Phép gán, Rẽ nhánh, Vòng lặp, Danh sách, Xâu ký tự & Chương trình con",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "biểu",
+        "thao"
+      ],
+      "conceptSummaryVi": "Biến, Phép gán, Rẽ nhánh, Vòng lặp, Danh sách, Xâu ký tự & Chương trình con (Khối 10: Biểu thức số học – logic, cấu trúc rẽ nhánh và vòng lặp xác định/không xác định số lần; Thao tác duyệt danh sách, xử lý xâu ký tự và phạm vi biến trong hàm).",
+      "structuralSkeletonVi": "Phần I: Theo vết giá trị biến qua từng bước thực hiện thuật toán rẽ nhánh – vòng lặp trên dãy số hoặc chuỗi ký tự | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Biểu thức số học – logic, cấu trúc rẽ nhánh và vòng lặp xác định/không xác định số lần; Thao tác duyệt danh sách, xử lý xâu ký tự và phạm vi biến trong hàm. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_cong_nghe_g12_ky_thuat_dien_ba_pha",
+      "subject": "CONG_NGHE",
+      "grade": "12",
+      "topic": "ky_thuat_dien_ba_pha",
+      "topicTitleVi": "Hệ thống điện quốc gia, Mạch điện xoay chiều ba pha & Máy biến áp",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "cấu",
+        "quan",
+        "công"
+      ],
+      "conceptSummaryVi": "Hệ thống điện quốc gia, Mạch điện xoay chiều ba pha & Máy biến áp (Khối 12: Cấu trúc lưới điện truyền tải – phân phối và an toàn điện hạ áp; Quan hệ Ud, Up, Id, Ip trong mạch ba pha nối hình sao (Y) và tam giác (Δ); Công suất mạch ba pha và máy biến áp ba pha).",
+      "structuralSkeletonVi": "Phần I: Tính điện áp dây/pha, dòng điện dây/pha và công suất tiêu thụ của tải ba pha đối xứng nối sao hoặc tam giác | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Cấu trúc lưới điện truyền tải – phân phối và an toàn điện hạ áp; Quan hệ Ud, Up, Id, Ip trong mạch ba pha nối hình sao (Y) và tam giác (Δ); Công suất mạch ba pha và máy biến áp ba pha. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 12."
+    },
+    {
+      "templateId": "vnhsge_distilled_cong_nghe_g12_dien_tu_so_vi_dieu_khien",
+      "subject": "CONG_NGHE",
+      "grade": "12",
+      "topic": "dien_tu_so_vi_dieu_khien",
+      "topicTitleVi": "Linh kiện điện tử tương tự, Cổng logic số & Hệ thống điều khiển tự động",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "điện",
+        "bảng",
+        "cấu"
+      ],
+      "conceptSummaryVi": "Linh kiện điện tử tương tự, Cổng logic số & Hệ thống điều khiển tự động (Khối 12: Điện trở, tụ điện, cuộn cảm, diode, transistor và khuếch đại thuật toán; Bảng chân trị các cổng logic AND, OR, NOT, NAND, NOR và mạch tổ hợp; Cấu trúc khối cảm biến – vi điều khiển – cơ cấu chấp hành).",
+      "structuralSkeletonVi": "Phần I: Xác định trạng thái ngõ ra của mạch tổ hợp cổng logic số hoặc hệ số khuếch đại mạch điện tử cơ bản | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Điện trở, tụ điện, cuộn cảm, diode, transistor và khuếch đại thuật toán; Bảng chân trị các cổng logic AND, OR, NOT, NAND, NOR và mạch tổ hợp; Cấu trúc khối cảm biến – vi điều khiển – cơ cấu chấp hành. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 12."
+    },
+    {
+      "templateId": "vnhsge_distilled_cong_nghe_g11_co_khi_che_tao",
+      "subject": "CONG_NGHE",
+      "grade": "11",
+      "topic": "co_khi_che_tao",
+      "topicTitleVi": "Vật liệu cơ khí, Gia công đúc – hàn – cắt gọt & Tự động hóa sản xuất",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "tính",
+        "quy"
+      ],
+      "conceptSummaryVi": "Vật liệu cơ khí, Gia công đúc – hàn – cắt gọt & Tự động hóa sản xuất (Khối 11: Tính chất cơ học (độ bền, độ cứng, độ dẻo) của hợp kim gang, thép, màu; Quy trình công nghệ chế tạo phôi và gia công trên máy điều khiển số CNC).",
+      "structuralSkeletonVi": "Phần I: Lựa chọn vật liệu cơ khí và phương pháp gia công phù hợp với yêu cầu kỹ thuật của chi tiết máy | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Tính chất cơ học (độ bền, độ cứng, độ dẻo) của hợp kim gang, thép, màu; Quy trình công nghệ chế tạo phôi và gia công trên máy điều khiển số CNC. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_cong_nghe_g11_dong_co_dot_trong_o_to",
+      "subject": "CONG_NGHE",
+      "grade": "11",
+      "topic": "dong_co_dot_trong_o_to",
+      "topicTitleVi": "Nguyên lý làm việc Động cơ đốt trong 4 kì & Hệ thống truyền lực cơ khí",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "chu",
+        "hệ"
+      ],
+      "conceptSummaryVi": "Nguyên lý làm việc Động cơ đốt trong 4 kì & Hệ thống truyền lực cơ khí (Khối 11: Chu trình 4 kì nạp – nén – nổ – xả của động cơ xăng và diesel, tỉ số nén; Hệ thống bôi trơn, làm mát, nhiên liệu và ly hợp – hộp số).",
+      "structuralSkeletonVi": "Phần I: Tính thể tích công tác, tỉ số nén động cơ đốt trong 4 kì và phân tích vai trò các cụm truyền lực | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Chu trình 4 kì nạp – nén – nổ – xả của động cơ xăng và diesel, tỉ số nén; Hệ thống bôi trơn, làm mát, nhiên liệu và ly hợp – hộp số. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
+    },
+    {
+      "templateId": "vnhsge_distilled_cong_nghe_g10_he_thong_ky_thuat_ban_ve",
+      "subject": "CONG_NGHE",
+      "grade": "10",
+      "topic": "he_thong_ky_thuat_ban_ve",
+      "topicTitleVi": "Công nghệ và Đời sống, Hệ thống kỹ thuật & Bản vẽ hình chiếu vuông góc – trục đo",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "mối",
+        "tiêu"
+      ],
+      "conceptSummaryVi": "Công nghệ và Đời sống, Hệ thống kỹ thuật & Bản vẽ hình chiếu vuông góc – trục đo (Khối 10: Mối quan hệ khoa học – kỹ thuật – công nghệ và cấu trúc đầu vào – xử lý – đầu ra – phản hồi của hệ thống kỹ thuật; Tiêu chuẩn bản vẽ kỹ thuật, hình chiếu vuông góc, mặt cắt và hình chiếu trục đo).",
+      "structuralSkeletonVi": "Phần I: Xác định các hình chiếu đứng – bằng – cạnh của vật thể đơn giản và các thành phần trong sơ đồ khối hệ thống kỹ thuật | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Mối quan hệ khoa học – kỹ thuật – công nghệ và cấu trúc đầu vào – xử lý – đầu ra – phản hồi của hệ thống kỹ thuật; Tiêu chuẩn bản vẽ kỹ thuật, hình chiếu vuông góc, mặt cắt và hình chiếu trục đo. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    },
+    {
+      "templateId": "vnhsge_distilled_cong_nghe_g10_thiet_ke_ky_thuat",
+      "subject": "CONG_NGHE",
+      "grade": "10",
+      "topic": "thiet_ke_ky_thuat",
+      "topicTitleVi": "Bản vẽ cơ khí – xây dựng, Quy trình thiết kế kỹ thuật & Yếu tố bền vững trong thiết kế",
+      "referenceCount": 0,
+      "diagramRatio": 0.0,
+      "conceptKeywords": [
+        "đọc",
+        "các"
+      ],
+      "conceptSummaryVi": "Bản vẽ cơ khí – xây dựng, Quy trình thiết kế kỹ thuật & Yếu tố bền vững trong thiết kế (Khối 10: Đọc bản vẽ chi tiết, bản vẽ lắp và mặt bằng nhà ở đơn giản; Các bước xác định vấn đề, đề xuất giải pháp, làm nguyên mẫu, thử nghiệm và đánh giá thiết kế).",
+      "structuralSkeletonVi": "Phần I: Sắp xếp và vận dụng đúng các bước trong quy trình thiết kế kỹ thuật để giải quyết một bài toán sản phẩm thực tế | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Đọc bản vẽ chi tiết, bản vẽ lắp và mặt bằng nhà ở đơn giản; Các bước xác định vấn đề, đề xuất giải pháp, làm nguyên mẫu, thử nghiệm và đánh giá thiết kế. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
+    }
+  ]
+}

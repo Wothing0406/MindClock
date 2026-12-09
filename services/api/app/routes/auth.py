@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 import hashlib
 import json
+import logging
 import secrets
 import smtplib
 import urllib.error
@@ -36,6 +37,9 @@ from app.schemas import (
     AuthRefreshRequest,
     AuthRegisterRequest,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 def _auth_error(status_code: int, code: str, message: str) -> HTTPException:
@@ -108,6 +112,47 @@ def _try_firebase_password_signin(
         return None
 
 
+def _normalize_smtp_password(smtp_host: str, raw_password: str) -> str:
+    pw = raw_password.strip()
+    compact = pw.replace(' ', '')
+    if 'gmail.com' in smtp_host.lower() or (' ' in pw and len(compact) == 16):
+        return compact
+    return pw
+
+
+def _format_sender_address(explicit_from: str, smtp_user: str) -> str:
+    if explicit_from:
+        return explicit_from
+    if smtp_user:
+        return smtp_user if '<' in smtp_user else f'MindClock <{smtp_user}>'
+    return 'MindClock <noreply@mindclock.online>'
+
+
+def _send_smtp_message(
+    *,
+    smtp_host: str,
+    smtp_port: int,
+    smtp_user: str,
+    smtp_password: str,
+    msg: EmailMessage,
+) -> None:
+    clean_host = smtp_host.strip() or 'smtp.gmail.com'
+    clean_port = int(smtp_port or 587)
+    clean_pw = _normalize_smtp_password(clean_host, smtp_password)
+    if clean_port == 465:
+        with smtplib.SMTP_SSL(clean_host, clean_port, timeout=12) as client:
+            client.ehlo()
+            client.login(smtp_user, clean_pw)
+            client.send_message(msg)
+    else:
+        with smtplib.SMTP(clean_host, clean_port, timeout=12) as client:
+            client.ehlo()
+            client.starttls()
+            client.ehlo()
+            client.login(smtp_user, clean_pw)
+            client.send_message(msg)
+
+
 def _send_otp_mail(*, recipient_email: str, code: str, purpose: str, settings: Settings) -> bool:
     is_reset = purpose == 'reset_password'
     subject = (
@@ -120,18 +165,34 @@ def _send_otp_mail(*, recipient_email: str, code: str, purpose: str, settings: S
         f'Chào bạn,\n\nMã 6 số để {action_vi} trên MindClock là: {code}\n'
         f'Mã có hiệu lực trong 10 phút.\n\nMindClock'
     )
-    from_addr = (
-        settings.resend_from_email.strip()
-        or settings.smtp_from_email.strip()
-        or settings.smtp_user.strip()
-        or 'MindClock <noreply@mindclock.online>'
+    html_body = (
+        '<div style="font-family:system-ui,-apple-system,sans-serif;max-width:480px;margin:0 auto;'
+        'padding:24px;border:1px solid #e6dcc8;border-radius:14px;background:#faf5eb;color:#1e2420">'
+        '<h2 style="margin:0 0 12px 0;color:#1f6e58">MindClock</h2>'
+        f'<p style="margin:0 0 14px 0;line-height:1.5">Mã 6 số để <strong>{action_vi}</strong> của bạn là:</p>'
+        '<div style="font-size:32px;font-weight:800;letter-spacing:6px;text-align:center;'
+        'padding:14px;border-radius:10px;background:#ffffff;border:2px solid #1f6e58;color:#1f6e58">'
+        f'{code}</div>'
+        '<p style="margin:14px 0 0 0;font-size:13px;color:#5c645e">Mã có hiệu lực trong 10 phút.</p>'
+        '</div>'
+    )
+    smtp_user = settings.smtp_user.strip()
+    from_addr = _format_sender_address(
+        settings.resend_from_email.strip() or settings.smtp_from_email.strip(),
+        smtp_user,
     )
     resend_key = settings.resend_api_key.get_secret_value().strip()
     if resend_key:
         req = urllib.request.Request(
             'https://api.resend.com/emails',
             data=json.dumps(
-                {'from': from_addr, 'to': [recipient_email], 'subject': subject, 'text': text_body}
+                {
+                    'from': from_addr,
+                    'to': [recipient_email],
+                    'subject': subject,
+                    'text': text_body,
+                    'html': html_body,
+                }
             ).encode('utf-8'),
             headers={
                 'Authorization': f'Bearer {resend_key}',
@@ -144,10 +205,10 @@ def _send_otp_mail(*, recipient_email: str, code: str, purpose: str, settings: S
             with urllib.request.urlopen(req, timeout=10) as resp:
                 if 200 <= resp.status < 300:
                     return True
-        except urllib.error.URLError:
+        except urllib.error.URLError as exc:
+            logger.warning('OTP email delivery via Resend failed: %s', type(exc).__name__)
             raise _auth_error(502, 'EMAIL_SEND_FAILED', 'Chưa gửi được mã về hộp thư lúc này.')
 
-    smtp_user = settings.smtp_user.strip()
     smtp_pw = settings.smtp_password.get_secret_value().strip()
     if smtp_user and smtp_pw:
         msg = EmailMessage()
@@ -155,15 +216,23 @@ def _send_otp_mail(*, recipient_email: str, code: str, purpose: str, settings: S
         msg['From'] = from_addr
         msg['To'] = recipient_email
         msg.set_content(text_body)
+        msg.add_alternative(html_body, subtype='html')
         try:
-            with smtplib.SMTP(settings.smtp_host.strip(), settings.smtp_port, timeout=10) as client:
-                client.ehlo()
-                client.starttls()
-                client.ehlo()
-                client.login(smtp_user, smtp_pw)
-                client.send_message(msg)
+            _send_smtp_message(
+                smtp_host=settings.smtp_host,
+                smtp_port=settings.smtp_port,
+                smtp_user=smtp_user,
+                smtp_password=smtp_pw,
+                msg=msg,
+            )
             return True
-        except Exception:
+        except Exception as exc:
+            logger.warning(
+                'OTP email delivery via SMTP %s:%s failed: %s',
+                settings.smtp_host,
+                settings.smtp_port,
+                type(exc).__name__,
+            )
             raise _auth_error(502, 'EMAIL_SEND_FAILED', 'Không kết nối được hộp thư gửi mã.')
 
     if settings.app_env.lower() in {'development', 'test', 'local'} or purpose == 'verify_email':
@@ -171,7 +240,7 @@ def _send_otp_mail(*, recipient_email: str, code: str, purpose: str, settings: S
     raise _auth_error(
         503,
         'MAILER_NOT_CONFIGURED',
-        'Máy chủ chưa bật hộp thư gửi mã tự động (cần điền SMTP Gmail hoặc Resend trên máy chủ).',
+        'Máy chủ chưa bật hộp thư gửi mã tự động (cần điền Gmail App Password vào máy chủ).',
     )
 
 

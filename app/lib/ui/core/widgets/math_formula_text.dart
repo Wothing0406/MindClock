@@ -445,7 +445,7 @@ class MathFormulaText extends StatelessWidget {
     return out.toString();
   }
 
-  static String _preprocessProseAutoLatex(String prose) {
+  static String _preprocessSingleLineAutoLatex(String prose) {
     if (prose.isEmpty) return prose;
     final String trimmedWhole = prose.trim();
 
@@ -534,10 +534,10 @@ class MathFormulaText extends StatelessWidget {
           protect('${m.group(1)!.replaceAll(',', '{,}')}^{\\circ}'),
     );
 
-    // Độ dài / trị tuyệt đối: |v|, |AB|, |x - 1|
+    // Độ dài / trị tuyệt đối: |v|, |AB|, |x - 1| (không ăn xuyên dòng hoặc dấu ngăn ' | ')
     s = s.replaceAllMapped(
-      RegExp(r'\|([A-Za-z0-9+\-*/^\s]{1,12})\|'),
-      (Match m) => protect('|${m.group(1)!.trim()}|'),
+      RegExp(r'(^|[\s(=+\-])\|([A-Za-z0-9+\-*/^ ]{1,12})\|(?=$|[\s).,;=+\-?!])'),
+      (Match m) => '${m.group(1)}${protect('|${m.group(2)!.trim()}|')}',
     );
 
     // Phân số đứng ngay sau dấu "=" (không theo sau bởi từ đếm đời thường): "= 1/2", "= -3/5"
@@ -735,6 +735,15 @@ class MathFormulaText extends StatelessWidget {
       RegExp(r'\uE000(\d+)\uE001'),
       (Match m) => '\$${protectedBlocks[int.parse(m.group(1)!)]}\$',
     );
+  }
+
+  static String _preprocessProseAutoLatex(String prose) {
+    if (prose.isEmpty) return prose;
+    if (!prose.contains('\n')) return _preprocessSingleLineAutoLatex(prose);
+    return prose
+        .split('\n')
+        .map(_preprocessSingleLineAutoLatex)
+        .join('\n');
   }
 
   static List<MathTextSegment> tokenizeSegments(String rawText) {
@@ -1037,21 +1046,17 @@ class MathFormulaText extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final TextStyle effectiveStyle =
-        style ?? DefaultTextStyle.of(context).style;
-    if (text.isEmpty || !containsFormula(text)) {
+  Widget _buildSingleLineRich(String lineText, TextStyle effectiveStyle) {
+    if (lineText.isEmpty || !containsFormula(lineText)) {
       return Text(
-        text,
+        lineText,
         style: effectiveStyle,
         textAlign: textAlign,
         maxLines: maxLines,
         overflow: overflow,
       );
     }
-
-    final List<MathTextSegment> segments = tokenizeSegments(text);
+    final List<MathTextSegment> segments = tokenizeSegments(lineText);
     final List<InlineSpan> spans = <InlineSpan>[];
     for (final MathTextSegment seg in segments) {
       if (seg.kind == MathSegmentKind.latex) {
@@ -1075,18 +1080,47 @@ class MathFormulaText extends StatelessWidget {
         spans.addAll(_buildProseAndScriptSpans(seg.content, effectiveStyle));
       }
     }
+    return Text.rich(
+      TextSpan(
+        style: effectiveStyle,
+        children: spans,
+      ),
+      textAlign: textAlign,
+      maxLines: maxLines,
+      overflow: overflow ?? TextOverflow.clip,
+    );
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle effectiveStyle =
+        style ?? DefaultTextStyle.of(context).style;
+    if (text.contains('\n') && maxLines == null) {
+      final List<String> lines = text
+          .split('\n')
+          .map((String l) => l.trim())
+          .where((String l) => l.isNotEmpty)
+          .toList(growable: false);
+      if (lines.length > 1) {
+        return Semantics(
+          label: normalizeReadableSymbols(text),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (int i = 0; i < lines.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(bottom: i + 1 < lines.length ? 5.0 : 0.0),
+                  child: _buildSingleLineRich(lines[i], effectiveStyle),
+                ),
+            ],
+          ),
+        );
+      }
+    }
     return Semantics(
       label: normalizeReadableSymbols(text),
-      child: Text.rich(
-        TextSpan(
-          style: effectiveStyle,
-          children: spans,
-        ),
-        textAlign: textAlign,
-        maxLines: maxLines,
-        overflow: overflow ?? TextOverflow.clip,
-      ),
+      child: _buildSingleLineRich(text, effectiveStyle),
     );
   }
 }
