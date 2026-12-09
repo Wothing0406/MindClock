@@ -15,5 +15,5 @@
   - `python scripts/build_godot_cafe.py`: `GODOT_HEADLESS_TEST_PASS`, xuất WebGL2 sạch
   - `flutter build apk --release`: `app-release.apk` (`90.874.806 bytes`) đã cập nhật lên VPS `/download/mindclock-android.apk`
   - VPS origin check: `sw.js` `v11`, `manifest.webmanifest` `5 shortcuts`, `exam_room.shortcut` `645 bytes`, `index.pck` `200 OK`, `mindclock-android.apk` `200 OK`
-- **Nhánh & Đồng bộ GitHub:** Nhánh `main` (`origin/main`).
+- **Nhánh & Đồng bộ GitHub:** Nhánh `main` (`origin/main`), commit SHA `6462014`.
 - **Rủi ro & Điểm tiếp tục chính xác:** Nếu bổ sung chứng chỉ ký Apple Shortcut riêng trong tương lai, chỉ cần gắn khóa ký vào `generate_apple_shortcut_plist_bytes` trong `services/ios_web_api/app/services/shortcut_bundle_service.py` mà không cần sửa UI.
