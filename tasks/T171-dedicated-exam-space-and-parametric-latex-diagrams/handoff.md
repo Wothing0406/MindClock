@@ -1,6 +1,7 @@
 # Handoff — T171
 
 - **Trạng thái:** `done`
+- **Git Commit & Nhánh:** `2c9e497` trên `origin/main`
 - **Ngày & Môi trường xác minh:** 2026-12-09 · Windows local + VPS Linux `quang@100.127.204.9` (`https://mindclock.online`)
 - **Các thay đổi chính:**
   1. **Không gian Phòng thi riêng ngay khi bấm Tạo đề (Web + Android):**
