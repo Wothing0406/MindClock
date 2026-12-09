@@ -11,4 +11,5 @@
   - `npm run build` (`apps/ios-pwa`): `tsc -b && vite build` thành công (`3.19s`)
   - Live VPS `100.127.204.9` & Cloudflare Edge HTTPS (`sw.js` `mindclock-ios-shell-v10`, `/assets/pet-mam/stage-1.webp`, `/assets/avatars/avatar_cu_meo.png`, `/assets/mindclock-ai/focused.webp`, `/api/v1/health`, `/v1/health`): `200 OK`
 - **Rủi ro & Lưu ý:** Không còn sai lệch giữa luồng nhóm giữ chuỗi `/v1/commitment-groups/*` của App Android và bản Web (đã xử lý triệt để lỗi trưởng nhóm không thể rời nhóm bằng luồng `Giải tán nhóm`).
+- **Git / Remote:** Đã commit và push lên nhánh `origin/main` tại commit `7514749` (`75147496ce864b6b5d3093728286fbeefa41cbbd`).
 - **Điểm tiếp tục chính xác:** Toàn bộ hệ thống giữ chuỗi, nhóm học tập Mầm Sáng 4 giai đoạn, phòng học đêm và asset minh họa gốc của App Android đã hoạt động đồng bộ 1:1 trên `https://mindclock.online`.
