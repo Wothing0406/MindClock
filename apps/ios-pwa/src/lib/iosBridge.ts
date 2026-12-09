@@ -53,7 +53,19 @@ export function buildIosShortcutUrl(params: {
 }
 
 export interface WakeDeepLinkParams {
+  action:
+    | ''
+    | 'start-challenge'
+    | 'start-focus'
+    | 'start-exam'
+    | 'open-group'
+    | 'open-cafe'
+    | 'open-alarms';
   isStartChallenge: boolean;
+  isStartFocus: boolean;
+  isStartExam: boolean;
+  isOpenGroup: boolean;
+  isOpenCafe: boolean;
   alarmId: string;
   handoffToken: string;
   shortcutConfirmedAlarmId: string;
@@ -61,13 +73,27 @@ export interface WakeDeepLinkParams {
 
 export function parseUrlLaunchParams(search: string): WakeDeepLinkParams {
   const sp = new URLSearchParams(search || '');
-  const action = (sp.get('action') || '').trim().toLowerCase();
+  const rawAction = (sp.get('action') || '').trim().toLowerCase();
+  const validActions = new Set([
+    'start-challenge',
+    'start-focus',
+    'start-exam',
+    'open-group',
+    'open-cafe',
+    'open-alarms',
+  ]);
+  const action = (validActions.has(rawAction) ? rawAction : '') as WakeDeepLinkParams['action'];
   const alarmId = (sp.get('alarmId') || 'morning_default').trim();
   const handoffToken = (sp.get('handoff') || '').trim();
   const shortcutConfirmed = sp.get('shortcutConfirmed') === '1' ? alarmId : '';
 
   return {
+    action,
     isStartChallenge: action === 'start-challenge',
+    isStartFocus: action === 'start-focus',
+    isStartExam: action === 'start-exam',
+    isOpenGroup: action === 'open-group',
+    isOpenCafe: action === 'open-cafe',
     alarmId: alarmId || 'morning_default',
     handoffToken,
     shortcutConfirmedAlarmId: shortcutConfirmed,

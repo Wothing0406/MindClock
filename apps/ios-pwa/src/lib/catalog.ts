@@ -148,9 +148,9 @@ export const ALL_THPT_SUBJECTS: SubjectMetaItem[] = [
     shortVi: 'Tin',
     hasBank: true,
     defaultTopics: [
-      { topicId: 'cau_truc_du_lieu_thuat_toan', titleVi: 'Thuật toán, Cấu trúc dữ liệu & Python' },
-      { topicId: 'co_so_du_lieu_sql', titleVi: 'Cơ sở dữ liệu quan hệ & Truy vấn' },
-      { topicId: 'mang_may_tinh_web', titleVi: 'Mạng máy tính, HTML/CSS & An toàn số' },
+      { topicId: 'cau_truc_du_lieu_thuat_toan', titleVi: 'Tư duy từng bước, Sắp xếp & Tìm kiếm dữ liệu' },
+      { topicId: 'co_so_du_lieu_sql', titleVi: 'Tổ chức bảng dữ liệu & Khóa liên kết' },
+      { topicId: 'mang_may_tinh_web', titleVi: 'Mạng máy tính & An toàn không gian số' },
     ],
     morningSceneVi: {
       titleVi: 'Tư duy từng bước rõ ràng đầu ngày',

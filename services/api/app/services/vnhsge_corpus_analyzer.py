@@ -115,8 +115,8 @@ SUBJECT_TOPIC_RULES: dict[str, list[tuple[str, str, str, tuple[str, ...]]]] = {
         ('12', 'nghi_luan_xa_hoi_van_hoc', 'Nghị luận xã hội & Phân tích tác phẩm văn học hiện đại', ('nghị luận', 'thông điệp', 'nhân vật', 'hình tượng thơ')),
     ],
     'TIN_HOC': [
-        ('12', 'tri_tue_nhan_tao_mang_may_tinh', 'Trí tuệ nhân tạo, Giao thức mạng & HTML5/CSS3', ('html', 'css', 'sql', 'mạng', 'tcp', 'giao thức', 'ai')),
-        ('11', 'co_so_du_lieu_thuat_toan', 'Cơ sở dữ liệu quan hệ & Thuật toán tìm kiếm/sắp xếp', ('tìm kiếm', 'sắp xếp', 'nhị phân', 'độ phức tạp', 'khóa chính', 'khóa ngoại')),
+        ('12', 'tri_tue_nhan_tao_mang_may_tinh', 'Ứng dụng thông minh, Mạng máy tính & Tổ chức bảng thông tin', ('bảng', 'mạng', 'khóa', 'giao thức', 'dữ liệu')),
+        ('11', 'co_so_du_lieu_thuat_toan', 'Mô hình bảng quan hệ & Tìm kiếm, sắp xếp dữ liệu', ('tìm kiếm', 'sắp xếp', 'chia đôi', 'nhị phân', 'khóa chính', 'khóa ngoại')),
     ],
     'CONG_NGHE': [
         ('12', 'mach_dien_ba_pha_dien_tu', 'Mạch điện 3 pha, Công suất & Điện tử cơ bản', ('3 pha', 'ba pha', 'công suất', 'cổng logic', 'mạch điện')),

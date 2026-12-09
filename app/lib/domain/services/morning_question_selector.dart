@@ -346,9 +346,9 @@ class MorningQuestionSelector {
       ),
       'informatics': (
         topicId: 'thuat_toan_html_csdl_sql',
-        topicVi: 'Độ phức tạp thuật toán, HTML/CSS & Truy vấn SQL',
-        outcomeVi: 'Đánh giá số bước tìm kiếm nhị phân O(log n) và truy vấn kết nối bảng CSDL',
-        sampleVi: 'Cần tối đa bao nhiêu bước so sánh tìm kiếm nhị phân trên danh sách đã sắp xếp gồm 1024 bản ghi?',
+        topicVi: 'Tìm kiếm chia đôi, Tổ chức bảng & Liên kết dữ liệu',
+        outcomeVi: 'Đánh giá số bước tìm kiếm chia đôi và đối chiếu khóa liên kết giữa các bảng dữ liệu',
+        sampleVi: 'Cần tối đa bao nhiêu bước so sánh tìm kiếm chia đôi trên danh sách đã sắp xếp gồm 1024 mục?',
       ),
       'english': (
         topicId: 'leaflet_cloze_paragraph_arrangement',

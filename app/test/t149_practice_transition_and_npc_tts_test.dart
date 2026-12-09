@@ -125,7 +125,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(
-        find.byKey(const ValueKey<String>('diagnostic-anti-guessing-checkpoint')),
+        find.byKey(const ValueKey<String>('diagnostic-auto-anticheat-guard')),
         findsNothing,
       );
       final bool revealedCard = find
@@ -178,7 +178,7 @@ void main() {
       );
       expect(find.textContaining('Còn 12:00'), findsOneWidget);
 
-      // Fast tap (< 2500ms) in timed_transition mode triggers anti-guessing checkpoint
+      // Fast tap (< 2500ms) in timed_transition mode triggers automatic reading guard (zero manual typing)
       fakeNow = fakeNow.add(const Duration(milliseconds: 900));
       final Finder opt0 = find.byKey(const ValueKey<String>('diagnostic-option-0'));
       await tester.ensureVisible(opt0);
@@ -186,8 +186,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(
-        find.byKey(const ValueKey<String>('diagnostic-anti-guessing-checkpoint')),
+        find.byKey(const ValueKey<String>('diagnostic-auto-anticheat-guard')),
         findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('anti-guessing-reasoning-input')),
+        findsNothing,
       );
       expect(
         find.byKey(const ValueKey<String>('diagnostic-correct-card')),
@@ -198,20 +202,14 @@ void main() {
         findsNothing,
       );
 
-      // Confirm reasoning via quick chip + confirm button
-      final Finder chip0 = find.byKey(const ValueKey<String>('anti-guessing-chip-0'));
-      await tester.ensureVisible(chip0);
-      await tester.tap(chip0);
-      await tester.pump(const Duration(milliseconds: 50));
-
-      final Finder confirmBtn =
-          find.byKey(const ValueKey<String>('anti-guessing-confirm-btn'));
-      await tester.ensureVisible(confirmBtn);
-      await tester.tap(confirmBtn);
+      // Once >= 2500ms reading time has elapsed, tapping the option records immediately with zero manual input
+      fakeNow = fakeNow.add(const Duration(milliseconds: 2200));
+      await tester.ensureVisible(opt0);
+      await tester.tap(opt0);
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(
-        find.byKey(const ValueKey<String>('diagnostic-anti-guessing-checkpoint')),
+        find.byKey(const ValueKey<String>('diagnostic-auto-anticheat-guard')),
         findsNothing,
       );
       expect(
@@ -603,18 +601,18 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 50));
 
-      // Fast tap (< 2500ms) opens anti-guessing checkpoint
+      // Fast tap (< 2500ms) triggers automatic reading guard
       fakeNow = fakeNow.add(const Duration(milliseconds: 900));
       final Finder opt0 = find.byKey(const ValueKey<String>('diagnostic-option-0'));
       await tester.ensureVisible(opt0);
       await tester.tap(opt0);
       await tester.pump(const Duration(milliseconds: 50));
       expect(
-        find.byKey(const ValueKey<String>('diagnostic-anti-guessing-checkpoint')),
+        find.byKey(const ValueKey<String>('diagnostic-auto-anticheat-guard')),
         findsOneWidget,
       );
 
-      // Wait >= 2500ms from question shown, then tap a different option without confirming checkpoint
+      // Wait >= 2500ms from question shown, then tap a different option cleanly
       fakeNow = fakeNow.add(const Duration(milliseconds: 3000));
       final Finder opt1 = find.byKey(const ValueKey<String>('diagnostic-option-1'));
       await tester.ensureVisible(opt1);
@@ -622,7 +620,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
 
       expect(
-        find.byKey(const ValueKey<String>('diagnostic-anti-guessing-checkpoint')),
+        find.byKey(const ValueKey<String>('diagnostic-auto-anticheat-guard')),
         findsNothing,
       );
       final bool revealedCard = find

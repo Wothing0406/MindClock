@@ -91,7 +91,6 @@ interface ExamDraftAnswer {
   chosenOptionIndex?: number;
   trueFalseChoices: Array<boolean | null>;
   shortAnswerText: string;
-  reasoningNote: string;
   handwrittenImageBase64?: string;
   handwrittenMimeType?: string;
   handwrittenFileName?: string;
@@ -147,7 +146,8 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   const [questionCount, setQuestionCount] = useState<number>(initialQuestionCount || 3);
   const [timedExam, setTimedExam] = useState<boolean>(Boolean(initialTimedExam));
   const [showKeypad, setShowKeypad] = useState<boolean>(false);
-  const [fastGuessWarning, setFastGuessWarning] = useState<boolean>(false);
+  const [readingLockSec, setReadingLockSec] = useState<number>(0);
+  const [remainingExamSec, setRemainingExamSec] = useState<number>(0);
   const [masteryBeforeAfter, setMasteryBeforeAfter] = useState<{
     before: number;
     after: number;
@@ -206,17 +206,27 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       .catch(() => undefined);
   }, []);
 
-  // Đồng hồ Đốt Giờ Học Thật (tạm dừng khi ẩn tab hoặc khi đã nộp bài, chặn AFK > 180s/câu)
+  // Đồng hồ Đốt Giờ Học Thật + Chuẩn hóa Phòng thi chống gian lận tự động (khóa đọc đề 2s, đếm ngược tự nộp, theo dõi rời màn hình)
   useEffect(() => {
     if (subTab !== 'exam' || questions.length === 0 || gradeSummary !== null) {
       return;
     }
     let qIdleSec = 0;
     const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
-      qIdleSec += 1;
-      if (qIdleSec <= 180) {
-        setBurnSeconds((prev) => prev + 1);
+      if (document.visibilityState === 'visible') {
+        qIdleSec += 1;
+        if (qIdleSec <= 180) {
+          setBurnSeconds((prev) => prev + 1);
+        }
+      }
+      setReadingLockSec((prev) => (prev > 0 ? prev - 1 : 0));
+      if (timedExam) {
+        setRemainingExamSec((prev) => {
+          if (prev <= 1) {
+            return 0;
+          }
+          return prev - 1;
+        });
       }
     }, 1000);
 
@@ -227,12 +237,46 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         qIdleSec = 0;
       }
     };
+    const onWindowBlur = () => {
+      if (timedExam && document.visibilityState === 'visible') {
+        setBlurCount((prev) => prev + 1);
+      }
+    };
     document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('blur', onWindowBlur);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('blur', onWindowBlur);
     };
-  }, [subTab, questions.length, gradeSummary, currentIdx]);
+  }, [subTab, questions.length, gradeSummary, currentIdx, timedExam]);
+
+  // Tự động kích hoạt khóa đọc đề 2 giây đầu mỗi câu mới chưa làm trong Phòng thi bấm giờ (không bắt nhập tay)
+  useEffect(() => {
+    if (!timedExam || subTab !== 'exam' || questions.length === 0 || gradeSummary !== null) {
+      setReadingLockSec(0);
+      return;
+    }
+    const q = questions[currentIdx];
+    const d = q ? drafts[q.id] : undefined;
+    const alreadyAnswered = q ? isQuestionAnswered(q, d) : false;
+    setReadingLockSec(alreadyAnswered ? 0 : 2);
+  }, [currentIdx, timedExam, subTab, questions.length, gradeSummary]);
+
+  // Tự động nộp bài khi đồng hồ Phòng thi đếm ngược chạm 00:00
+  useEffect(() => {
+    if (
+      timedExam &&
+      subTab === 'exam' &&
+      questions.length > 0 &&
+      gradeSummary === null &&
+      remainingExamSec === 0 &&
+      burnSeconds >= 3 &&
+      !gradingExam
+    ) {
+      void handleSubmitExam();
+    }
+  }, [timedExam, subTab, questions.length, gradeSummary, remainingExamSec, burnSeconds, gradingExam]);
 
   const handleGenerateExam = async () => {
     if (loadingExam) return;
@@ -240,7 +284,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     setLoadingExam(true);
     setExamErrorVi(null);
     setGradeSummary(null);
-    setFastGuessWarning(false);
     try {
       const weakFromBook = mistakes
         .filter((m) => m.subjectCode === subjectCode)
@@ -268,15 +311,22 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         nextDrafts[q.id] = {
           trueFalseChoices: [null, null, null, null],
           shortAnswerText: '',
-          reasoningNote: '',
           elapsedMs: 0,
         };
       }
+      const durationMins =
+        res.questions.length >= 20
+          ? subjectCode === 'TOAN'
+            ? 90
+            : 50
+          : Math.max(6, Math.round(res.questions.length * 3.5));
       setQuestions(res.questions);
       setDrafts(nextDrafts);
       setCurrentIdx(0);
       setBurnSeconds(0);
       setBlurCount(0);
+      setRemainingExamSec(durationMins * 60);
+      setReadingLockSec(timedExam ? 2 : 0);
       questionEnterEpochRef.current = Date.now();
     } catch (err) {
       setExamErrorVi(err instanceof Error ? err.message : 'Chưa tải được đề luyện lúc này.');
@@ -325,7 +375,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           ...(prev[qId] || {
             trueFalseChoices: [null, null, null, null],
             shortAnswerText: '',
-            reasoningNote: '',
             elapsedMs: 0,
           }),
           handwrittenImageBase64: b64,
@@ -350,7 +399,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         const d = drafts[q.id] || {
           trueFalseChoices: [null, null, null, null],
           shortAnswerText: '',
-          reasoningNote: '',
           elapsedMs: 4000,
         };
         const fmt = normalizeFormat(q.questionFormat);
@@ -365,7 +413,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           handwrittenImageBase64: d.handwrittenImageBase64,
           handwrittenMimeType: d.handwrittenMimeType,
           elapsedMs: Math.max(2600, d.elapsedMs || Math.floor((burnSeconds * 1000) / questions.length)),
-          reasoningNote: d.reasoningNote.trim() || undefined,
         };
       });
 
@@ -581,20 +628,28 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   const curFormat = curQuestion ? normalizeFormat(curQuestion.questionFormat) : 'multiple_choice';
   const burnMm = String(Math.floor(burnSeconds / 60)).padStart(2, '0');
   const burnSs = String(burnSeconds % 60).padStart(2, '0');
+  const remMm = String(Math.floor(remainingExamSec / 60)).padStart(2, '0');
+  const remSs = String(remainingExamSec % 60).padStart(2, '0');
 
   return (
     <div className="mc-enter">
       <section className="card card-green" aria-label="Luyện đề & Trợ giảng theo môn">
-        <div className="row-between" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+        <div className="row-between" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
           <h2 className="section-heading" style={{ marginBottom: 0 }}>
             Luyện đề &amp; Trợ giảng
           </h2>
           {subTab === 'exam' && questions.length > 0 && !gradeSummary && (
-            <span className="pill pill-amber">
-              <span className="live-pulse-dot" />
-              Đang đốt giờ {burnMm}:{burnSs}
-              {timedExam && blurCount > 0 ? ` · Rời màn ${blurCount} lần` : ''}
-            </span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="pill pill-amber">
+                <span className="live-pulse-dot" />
+                {timedExam ? `Còn ${remMm}:${remSs}` : `Đốt giờ ${burnMm}:${burnSs}`}
+              </span>
+              {timedExam && (
+                <span className={`pill ${blurCount === 0 ? 'pill-green' : 'pill-amber'}`}>
+                  {blurCount === 0 ? 'Phòng thi chuẩn' : `Rời phòng ${blurCount} lần`}
+                </span>
+              )}
+            </div>
           )}
           {onClose && (
             <button type="button" className="btn btn-secondary btn-compact" onClick={onClose}>
@@ -676,9 +731,15 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 <button
                   type="button"
                   className={`day-chip ${timedExam ? 'day-chip-active' : ''}`}
-                  onClick={() => setTimedExam((v) => !v)}
+                  onClick={() => {
+                    const nextTimed = !timedExam;
+                    setTimedExam(nextTimed);
+                    if (nextTimed && questions.length > 0 && remainingExamSec === 0) {
+                      setRemainingExamSec(Math.max(6, Math.round(questions.length * 3.5)) * 60);
+                    }
+                  }}
                 >
-                  {timedExam ? 'Tắt bấm giờ' : 'Thi bấm giờ'}
+                  {timedExam ? 'Phòng thi chuẩn' : 'Thi bấm giờ'}
                 </button>
               </div>
               <button
@@ -725,7 +786,22 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
             )}
 
             {!loadingExam && curQuestion && curDraft && !gradeSummary && (
-              <div className="sub-box" style={{ borderWidth: 1.5 }}>
+              <div
+                className="sub-box"
+                style={{
+                  borderWidth: 1.5,
+                  userSelect: timedExam ? 'none' : 'auto',
+                }}
+                onCopy={(e) => {
+                  if (timedExam) e.preventDefault();
+                }}
+                onCut={(e) => {
+                  if (timedExam) e.preventDefault();
+                }}
+                onContextMenu={(e) => {
+                  if (timedExam) e.preventDefault();
+                }}
+              >
                 <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
                   <div className="weekday-row">
                     {questions.map((q, idx) => {
@@ -771,6 +847,22 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
 
                 <QuestionDiagramCard question={toDiagramQuestion(curQuestion)} />
 
+                {timedExam && readingLockSec > 0 && (
+                  <div
+                    className="sub-box-soft"
+                    data-testid="exam-auto-reading-guard"
+                    style={{
+                      padding: '8px 12px',
+                      marginBottom: 8,
+                      fontSize: '0.84rem',
+                      fontWeight: 700,
+                      color: 'var(--green-main)',
+                    }}
+                  >
+                    Đang mở khóa chọn đáp án sau {readingLockSec} giây đọc đề...
+                  </div>
+                )}
+
                 {curFormat === 'multiple_choice' && (curQuestion.options || []).length > 0 && (
                   <div style={{ marginTop: 10 }}>
                     {(curQuestion.options || []).map((opt, oIdx) => {
@@ -781,15 +873,11 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                         <button
                           key={`${curQuestion.id}_opt_${oIdx}`}
                           type="button"
+                          disabled={timedExam && readingLockSec > 0}
                           className={`option-btn ${selected ? 'option-btn-selected' : ''}`}
                           onClick={() => {
+                            if (timedExam && readingLockSec > 0) return;
                             soundEngine.playUiTap();
-                            const spentOnThis = Date.now() - questionEnterEpochRef.current + curDraft.elapsedMs;
-                            if (timedExam && spentOnThis < 2500) {
-                              setFastGuessWarning(true);
-                            } else {
-                              setFastGuessWarning(false);
-                            }
                             setDrafts((prev) => ({
                               ...prev,
                               [curQuestion.id]: {
@@ -902,27 +990,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   </div>
                 )}
 
-                {fastGuessWarning && (
-                  <div className="notice-banner notice-warn" style={{ marginTop: 10 }}>
-                    <div style={{ width: '100%' }}>
-                      <strong>Chốt chống khoanh vội:</strong> Bạn vừa chọn đáp án dưới 2,5 giây. Ghi nhanh 1 ý công thức/cách nhẩm để chắc chắn nhé:
-                      <input
-                        type="text"
-                        className="input-field"
-                        style={{ marginTop: 6 }}
-                        placeholder="VD: Áp dụng công thức đạo hàm / bảo toàn khối lượng..."
-                        value={curDraft.reasoningNote}
-                        onChange={(e) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            [curQuestion.id]: { ...curDraft, reasoningNote: e.target.value },
-                          }))
-                        }
-                      />
-                    </div>
-                  </div>
-                )}
-
                 <div className="sub-box-soft" style={{ marginTop: 12 }}>
                   <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
                     <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>
@@ -1013,7 +1080,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                               resetDrafts[q.id] = {
                                 trueFalseChoices: [null, null, null, null],
                                 shortAnswerText: '',
-                                reasoningNote: '',
                                 elapsedMs: 0,
                               };
                             }
@@ -1042,7 +1108,13 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                     <div className="row-between" style={{ marginBottom: 6 }}>
                       <strong>Câu {idx + 1}</strong>
                       <span className={`pill ${rev.isCorrect ? 'pill-green' : 'pill-amber'}`}>
-                        {rev.isCorrect ? 'Chính xác' : `Cần lưu ý · Đáp án: ${rev.correctAnswerDisplayVi}`}
+                        {rev.isCorrect ? (
+                          'Chính xác'
+                        ) : (
+                          <span>
+                            Cần lưu ý · Đáp án: <MathText text={rev.correctAnswerDisplayVi} />
+                          </span>
+                        )}
                       </span>
                     </div>
                     {rev.stem && (

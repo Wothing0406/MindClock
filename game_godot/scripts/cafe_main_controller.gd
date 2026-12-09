@@ -3077,8 +3077,8 @@ func _local_smart_npc_reply(_slug: String, subj_vi: String, q_text: String) -> S
 		return "Bẫy số 1 chương Khí lý tưởng là quên cộng 273 để đổi độ C sang Kelvin: T(K) = t(°C) + 273! Đổi xong đặt p1/T1 = p2/T2 là bấm máy chuẩn đét ngay."
 	if lq.contains("este") or lq.contains("naoh"):
 		return "Nhớ kỹ nha: thủy phân este trong axit H+ là thuận nghịch 2 chiều, còn gặp NaOH là xà phòng hóa 1 chiều! Đặc biệt este của phenol sẽ ăn 2 mol NaOH tạo 2 muối + nước."
-	if lq.contains("html") or lq.contains("bảng") or lq.contains("table") or lq.contains("css"):
-		return "Trong Tin học 12 (Chủ đề Tạo trang web HTML): để tạo bảng bạn dùng cặp thẻ <table>...</table> bọc ngoài, mỗi hàng dùng <tr>, ô tiêu đề cột dùng <th> và ô dữ liệu dùng <td> (kèm CSS border-collapse để kẻ viền gọn đẹp)!"
+	if lq.contains("bảng") or lq.contains("khóa chính") or lq.contains("dữ liệu"):
+		return "Trong tổ chức bảng dữ liệu Tin học 12: hãy tách riêng hàng tiêu đề cột rõ ràng, chọn khóa chính định danh duy nhất mỗi dòng (bảng điểm nhiều môn dùng khóa ghép Số báo danh + Mã môn) và luôn đối chiếu khớp khóa chung khi ghép hai bảng!"
 	if lq.contains("chọn món") or lq.contains("nhận xu") or lq.contains("kiếm xu"):
 		return "Dậy đúng Báo thức Sáng Chính nhận +30 Xu, hoàn thành Phòng Tập Trung nhận +15..40 Xu, sửa lỗi sai nhận +5 Xu! Bấm nút Quầy Nước trên đầu màn hình là chọn đồ uống 1 chạm được ngay."
 	return "Mạng hơi chập chờn, kiểm tra kết nối rồi hỏi lại câu '%s' nhé!" % q_text.substr(0, 56)

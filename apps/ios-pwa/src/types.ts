@@ -16,6 +16,20 @@ export interface StudentUser {
 export type IosSyncStatus = 'not_installed' | 'pending_confirm' | 'synced';
 export type AlarmChallengeMode = 'short_review' | 'mini_quiz' | 'normal';
 
+export interface ShortcutCatalogItem {
+  key: 'alarm_sync' | 'wake_challenge' | 'focus_desk' | 'exam_room' | 'streak_group';
+  shortcutName: string;
+  titleVi: string;
+  actionLabelVi: string;
+  installLabelVi: string;
+  summaryVi: string;
+  actionParam: string;
+  directLaunchUrl: string;
+  runShortcutUrl: string;
+  installFileUrl: string;
+  webcalUrl?: string;
+}
+
 export interface ShortcutConfig {
   shortcutName: string;
   icloudInstallUrl: string;
@@ -23,6 +37,9 @@ export interface ShortcutConfig {
   createShortcutUrl?: string;
   testShortcutUrl: string;
   automationWakeUrl: string;
+  webcalFeedUrl?: string;
+  httpsFeedUrl?: string;
+  shortcutsCatalog?: ShortcutCatalogItem[];
   autoRecipeStepsVi?: string[];
 }
 

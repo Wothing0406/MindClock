@@ -10,6 +10,7 @@ import {
   saveCafePreferences,
 } from '../lib/catalog';
 import { IosEnvironment } from '../lib/iosBridge';
+import { ShortcutQuickAction } from '../lib/shortcutCatalog';
 import { AmbientPresetId, soundEngine } from '../lib/soundEngine';
 import {
   CommunityStudentCard,
@@ -25,6 +26,7 @@ import {
 import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
 import { AvatarBadgeView, BadgeArtView, SeasonRankIcon } from './AvatarBadgeView';
 import { IosOnboardingGuide } from './IosOnboardingGuide';
+import { ShortcutHubCard } from './ShortcutHubCard';
 
 interface ProfileScreenProps {
   user: StudentUser;
@@ -38,6 +40,7 @@ interface ProfileScreenProps {
   onEditProfileAndPlan: () => void;
   onOpenMistakeRepair: (subjectCode?: string) => void;
   onOpenGroupsModal: () => void;
+  onTriggerQuickAction?: (action: ShortcutQuickAction) => void;
   onRequireLogin?: () => void;
   onLogout: () => Promise<void>;
   onAccountDeleted: () => void;
@@ -55,6 +58,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onEditProfileAndPlan,
   onOpenMistakeRepair,
   onOpenGroupsModal,
+  onTriggerQuickAction,
   onRequireLogin,
   onLogout,
   onAccountDeleted,
@@ -1116,12 +1120,23 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             )}
 
+            <ShortcutHubCard
+              env={env}
+              shortcutConfig={hub?.shortcutConfig}
+              userId={user.userId}
+              onTriggerQuickAction={onTriggerQuickAction}
+            />
+
             {showDeviceSetupGuide && hub && (
-              <IosOnboardingGuide
-                env={env}
-                shortcutConfig={hub.shortcutConfig}
-                onHideGuide={() => setShowDeviceSetupGuide(false)}
-              />
+              <div style={{ marginTop: 10 }}>
+                <IosOnboardingGuide
+                  env={env}
+                  shortcutConfig={hub.shortcutConfig}
+                  userId={user.userId}
+                  onTriggerQuickAction={onTriggerQuickAction}
+                  onHideGuide={() => setShowDeviceSetupGuide(false)}
+                />
+              </div>
             )}
           </section>
 

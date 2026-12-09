@@ -38,6 +38,13 @@ from app.security import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
 from app.services.alarm_group_service import AlarmAndGroupService
 from app.services.auth_service import AuthService
 from app.services.challenge_service import ChallengeService
+from app.services.shortcut_bundle_service import (
+    build_all_shortcuts_catalog,
+    build_pwa_manifest_shortcuts,
+    generate_apple_shortcut_plist_bytes,
+    generate_user_alarms_ics_feed,
+    verify_calendar_feed_token,
+)
 
 
 _SAFE_HOST_RE = re.compile(r'^[A-Za-z0-9.-]+(?::\d{1,5})?$')
@@ -145,6 +152,7 @@ def build_api_router(
                     'purpose': 'any maskable',
                 },
             ],
+            'shortcuts': build_pwa_manifest_shortcuts(),
         }
         return JSONResponse(
             content=manifest,
@@ -280,6 +288,67 @@ def build_api_router(
     ) -> JSONResponse:
         pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
         return ok_envelope(AlarmAndGroupService(db, cfg, hub, public_base_url=pub).get_full_hub(user))
+
+    @router.get('/api/v1/shortcuts/catalog')
+    def get_shortcuts_catalog(
+        request: Request,
+        user: User = Depends(get_current_user),
+    ) -> JSONResponse:
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        return ok_envelope(
+            build_all_shortcuts_catalog(cfg=cfg, public_base_url=pub, user_id=user.id)
+        )
+
+    @router.get('/api/v1/shortcuts/file/{shortcut_key}.shortcut')
+    def download_shortcut_bundle_file(
+        shortcut_key: str,
+        request: Request,
+    ) -> Response:
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        raw_bytes, filename = generate_apple_shortcut_plist_bytes(
+            shortcut_key=shortcut_key,
+            cfg=cfg,
+            public_base_url=pub,
+        )
+        return Response(
+            content=raw_bytes,
+            media_type='application/octet-stream',
+            headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+        )
+
+    @router.get('/api/v1/shortcuts/alarms-feed.ics')
+    def download_all_alarms_ics_feed(
+        token: str = Query(default=''),
+        request: Request = None,
+        authorization: str | None = Header(default=None),
+        db: Session = Depends(get_db),
+    ) -> Response:
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        uid = verify_calendar_feed_token(token, cfg.local_auth_jwt_secret)
+        if uid:
+            user = db.get(User, uid)
+            if user is None:
+                raise AppError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản lịch chuông.')
+        else:
+            raw_tok = token.strip()
+            if not raw_tok and authorization and authorization.lower().startswith('bearer '):
+                raw_tok = authorization[7:].strip()
+            elif not raw_tok and request is not None and request.cookies.get(ACCESS_COOKIE_NAME):
+                raw_tok = request.cookies.get(ACCESS_COOKIE_NAME) or ''
+            user = AuthService(db, cfg).authenticate_token(raw_tok)
+
+        svc = AlarmAndGroupService(db, cfg, hub, public_base_url=pub)
+        ics_body = generate_user_alarms_ics_feed(
+            db=db,
+            user=user,
+            public_base_url=pub,
+            today_ymd=svc.today_local_date(user.time_zone),
+        )
+        return Response(
+            content=ics_body,
+            media_type='text/calendar; charset=utf-8',
+            headers={'Content-Disposition': 'inline; filename="mindclock-alarms.ics"'},
+        )
 
     @router.post('/api/v1/alarms')
     async def create_alarm(

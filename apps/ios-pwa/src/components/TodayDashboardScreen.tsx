@@ -7,6 +7,7 @@ import {
   saveConfirmedStudyPlan,
 } from '../lib/catalog';
 import { detectIosEnvironment, triggerIosShortcutUrl } from '../lib/iosBridge';
+import { ShortcutQuickAction } from '../lib/shortcutCatalog';
 import { soundEngine } from '../lib/soundEngine';
 import {
   AlarmChallengeMode,
@@ -19,6 +20,7 @@ import {
   TimetableSlotItem,
 } from '../types';
 import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
+import { ShortcutHubCard } from './ShortcutHubCard';
 import { StreakFlameBanner } from './StreakFlameBanner';
 
 declare module '../types' {
@@ -58,6 +60,7 @@ interface TodayDashboardScreenProps {
   onOpenGroupsModal: () => void;
   onOpenOnboardingPlan: () => void;
   onSwitchToCafeTab: () => void;
+  onTriggerQuickAction?: (action: ShortcutQuickAction) => void;
   onRefreshHub: () => Promise<void>;
 }
 
@@ -238,11 +241,13 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   onOpenGroupsModal,
   onOpenOnboardingPlan,
   onSwitchToCafeTab,
+  onTriggerQuickAction,
   onRefreshHub,
 }) => {
   const env = detectIosEnvironment();
   const [now, setNow] = useState<Date>(() => new Date());
   const [buyingKey, setBuyingKey] = useState<string | null>(null);
+  const [showAllShortcuts, setShowAllShortcuts] = useState<boolean>(false);
   const [walletNoticeVi, setWalletNoticeVi] = useState<string | null>(null);
   const [learningStat, setLearningStat] = useState<LearningSummaryView>({
     totalQuestions: 0,
@@ -566,6 +571,16 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             )}
             <button
               type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => {
+                soundEngine.playUiTap();
+                setShowAllShortcuts((v) => !v);
+              }}
+            >
+              {showAllShortcuts ? 'Ẩn phím tắt' : 'Phím tắt'}
+            </button>
+            <button
+              type="button"
               className="btn btn-primary btn-compact"
               onClick={onSwitchToCafeTab}
             >
@@ -573,6 +588,17 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             </button>
           </div>
         </div>
+
+        {showAllShortcuts && (
+          <div style={{ marginTop: 12 }}>
+            <ShortcutHubCard
+              env={env}
+              shortcutConfig={hub?.shortcutConfig}
+              userId={user.userId}
+              onTriggerQuickAction={onTriggerQuickAction}
+            />
+          </div>
+        )}
       </section>
 
       {/* 4. Kế hoạch học hôm nay đã xác nhận */}

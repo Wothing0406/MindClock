@@ -4535,19 +4535,19 @@ def create_v1_router(
         trust_status = 'flagged' if (flagged_cnt > 0 or blur_cnt >= 3) else 'verified'
         if flagged_cnt > 0 and blur_cnt >= 3:
             audit_note_vi = (
-                f'Phát hiện {flagged_cnt} câu khoanh dưới 2,5 giây chưa kèm bước suy nghĩ '
-                f'và {blur_cnt} lần rời màn hình (không tính mastery câu nghi ngờ).'
+                f'Phòng thi tự động ghi nhận {flagged_cnt} câu chọn dưới 2,5 giây '
+                f'và {blur_cnt} lần rời màn hình (không cộng độ vững các câu bấm vội).'
             )
         elif flagged_cnt > 0:
             audit_note_vi = (
-                f'Phát hiện {flagged_cnt} câu khoanh dưới 2,5 giây chưa kèm bước suy nghĩ (không tính vào mastery).'
+                f'Phòng thi tự động ghi nhận {flagged_cnt} câu chọn dưới 2,5 giây (không cộng vào độ vững chuyên đề).'
             )
         elif blur_cnt >= 3:
             audit_note_vi = (
-                f'Phát hiện rời màn hình {blur_cnt} lần khi làm bài; hãy giữ tập trung trong giờ thi.'
+                f'Phòng thi ghi nhận rời màn hình {blur_cnt} lần khi đang làm bài; hãy giữ tập trung trọn vẹn.'
             )
         else:
-            audit_note_vi = 'Nhịp làm bài tự nhiên, đủ thời gian đọc và suy luận.'
+            audit_note_vi = 'Phòng thi chuẩn: Nhịp đọc đề và làm bài tập trung tự nhiên.'
 
         anti_guessing_audit = {
             'flaggedCount': flagged_cnt,

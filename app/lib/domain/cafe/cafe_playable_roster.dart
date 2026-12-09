@@ -82,12 +82,12 @@ class CafePlayableRoster {
     ),
     CafePlayableCharacter(
       id: 'anh-khoa-it',
-      nameVi: 'Anh Khoa IT',
-      shortLabelVi: 'Anh Khoa (IT)',
-      roleVi: 'Logic & Thuật Toán',
-      lobbyQuoteVi: 'Trace điều kiện biên trước rồi Gửi!',
-      skill1NameVi: 'Trace O(n)',
-      skill2NameVi: 'Brute-Force Smash',
+      nameVi: 'Anh Khoa Tin',
+      shortLabelVi: 'Anh Khoa (Tin)',
+      roleVi: 'Tư Duy Số & Dữ Liệu',
+      lobbyQuoteVi: 'Kiểm tra điều kiện biên trước rồi gửi!',
+      skill1NameVi: 'Dò Từng Bước',
+      skill2NameVi: 'Phá Tường Dữ Liệu',
       projectileTheme: 'cyan',
     ),
     CafePlayableCharacter(
@@ -244,10 +244,10 @@ class CafePlayableRoster {
     ),
     CafeBossSpec(
       id: 'anh-khoa-it',
-      nameVi: 'Kiến Trúc Sư Thuật Toán & AI',
+      nameVi: 'Kiến Trúc Sư Tư Duy Số',
       subjectLabelVi: 'Tin học THPT',
-      signatureSkillVi: 'Tường Lửa Đệ Quy O(n log n) & Truy Vấn SQL',
-      counterStrategyVi: 'Tính bước chia đôi log₂(N) và điều kiện JOIN SQL.',
+      signatureSkillVi: 'Tường Lửa Chia Đôi & Lưới Bảng Dữ Liệu',
+      counterStrategyVi: 'Tính bước chia đôi log₂(N) và khóa liên kết hai bảng.',
     ),
     CafeBossSpec(
       id: 'boss-ngu-phap',

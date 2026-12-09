@@ -273,9 +273,9 @@ SUBJECT_TOPICS_CATALOG: dict[str, list[dict[str, str]]] = {
         {'topicId': 'dia_ly_vung_kinh_te', 'titleVi': 'Phát triển bền vững các vùng kinh tế'},
     ],
     'TIN_HOC': [
-        {'topicId': 'cau_truc_du_lieu_thuat_toan', 'titleVi': 'Thuật toán, Cấu trúc dữ liệu & Python'},
-        {'topicId': 'co_so_du_lieu_sql', 'titleVi': 'Cơ sở dữ liệu quan hệ & Truy vấn'},
-        {'topicId': 'mang_may_tinh_web', 'titleVi': 'Mạng máy tính, HTML/CSS & An toàn số'},
+        {'topicId': 'cau_truc_du_lieu_thuat_toan', 'titleVi': 'Tư duy từng bước, Sắp xếp & Tìm kiếm dữ liệu'},
+        {'topicId': 'co_so_du_lieu_sql', 'titleVi': 'Tổ chức bảng dữ liệu & Khóa liên kết'},
+        {'topicId': 'mang_may_tinh_web', 'titleVi': 'Mạng máy tính & An toàn không gian số'},
     ],
     'GDKT_PL': [
         {'topicId': 'kinh_te_vi_mo_tai_chinh', 'titleVi': 'Tăng trưởng kinh tế & Quản lý tài chính cá nhân'},

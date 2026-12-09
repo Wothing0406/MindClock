@@ -197,10 +197,10 @@ def evaluate_submission_anti_guessing(
     *,
     question_format: str,
     elapsed_ms: int | None,
-    reasoning_note: str | None,
-    chosen_option_index: int | None,
+    reasoning_note: str | None = None,
+    chosen_option_index: int | None = None,
 ) -> dict[str, Any]:
-    """Kiểm tra khoanh lụi siêu nhanh (< 2500ms ở câu trắc nghiệm khi chưa có ghi chú lập luận)."""
+    """Kiểm định tự động nhịp đọc đề trong phòng thi chuẩn (không bắt người học gõ tay lý do)."""
     q_fmt = str(question_format or 'MULTIPLE_CHOICE').strip().upper()
     clean_note = (reasoning_note or '').strip()
     has_reasoning = len(clean_note) >= 3
@@ -215,8 +215,8 @@ def evaluate_submission_anti_guessing(
         return {
             'guessingFlagged': True,
             'reasonVi': (
-                f'Phản hồi quá nhanh ({int(elapsed_ms)}ms < {FAST_MCQ_GUESS_THRESHOLD_MS}ms) '
-                'chưa kèm bước suy nghĩ/công thức gốc; không cộng mastery câu này.'
+                f'Thao tác chọn nhanh dưới ngưỡng đọc đề ({int(elapsed_ms)}ms < {FAST_MCQ_GUESS_THRESHOLD_MS}ms); '
+                'không tính cộng độ vững chuyên đề câu này.'
             ),
             'allowMasteryCredit': False,
             'elapsedMs': int(elapsed_ms),

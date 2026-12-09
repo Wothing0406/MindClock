@@ -601,13 +601,85 @@ class MathFormulaText extends StatelessWidget {
       },
     );
 
+    String normalizeInnerToTex(String expr) {
+      String out = expr.trim();
+      const Map<String, String> supMap = <String, String>{
+        '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
+        '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+        '⁺': '+', '⁻': '-', 'ⁿ': 'n',
+      };
+      const Map<String, String> subMap = <String, String>{
+        '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
+        '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
+        'ₙ': 'n', 'ₓ': 'x',
+      };
+      out = out.replaceAllMapped(
+        RegExp(r'[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]+'),
+        (Match m) {
+          final String mapped = m
+              .group(0)!
+              .split('')
+              .map((String ch) => supMap[ch] ?? ch)
+              .join();
+          return '^{$mapped}';
+        },
+      );
+      out = out.replaceAllMapped(
+        RegExp(r'[₀₁₂₃₄₅₆₇₈₉ₙₓ]+'),
+        (Match m) {
+          final String mapped = m
+              .group(0)!
+              .split('')
+              .map((String ch) => subMap[ch] ?? ch)
+              .join();
+          return '_{$mapped}';
+        },
+      );
+      out = out.replaceAllMapped(
+        RegExp(r'(\d*)\s*\*?\s*(?:√|\bcăn|\bsqrt)\(([^()\n]+)\)', caseSensitive: false),
+        (Match m) => '${m.group(1) ?? ''}\\sqrt{${m.group(2)!.trim()}}',
+      );
+      out = out.replaceAllMapped(
+        RegExp(r'(\d*)\s*√(\d+[A-Za-z0-9]*)'),
+        (Match m) => '${m.group(1) ?? ''}\\sqrt{${m.group(2)}}',
+      );
+      out = out.replaceAllMapped(
+        RegExp(r'\blog(?:_?\{([0-9A-Za-z]+)\}|_?([0-9A-Za-z]+))\(([^()\n]+)\)'),
+        (Match m) => '\\log_{${m.group(1) ?? m.group(2)}}(${m.group(3)})',
+      );
+      out = out.replaceAll('+∞', r'+\infty').replaceAll('-∞', r'-\infty').replaceAll('∞', r'\infty');
+      return out;
+    }
+
+    // Giới hạn viết gọn: lim(x→1), lim(x->+∞)
     s = s.replaceAllMapped(
-      RegExp(r'(\d*)\s*√\(([^()]+)\)'),
-      (Match m) => protect('${m.group(1) ?? ''}\\sqrt{${m.group(2)}}'),
+      RegExp(r'\blim\s*\(\s*([A-Za-z])\s*(?:→|->)\s*([^()\n]+)\)', caseSensitive: false),
+      (Match m) => protect('\\lim_{${m.group(1)} \\to ${normalizeInnerToTex(m.group(2)!)}}'),
+    );
+
+    // Phân số ngoặc vuông / tròn chứa căn thức hoặc đa thức: [căn(x² + 9) - 3] / (x² - 4x), [√(x + 3) - 2] / (x - 1)
+    s = s.replaceAllMapped(
+      RegExp(r'\[([^\[\]\n]{2,56})\]\s*/\s*\(([^()\n]{2,44})\)'),
+      (Match m) {
+        final String numTex = normalizeInnerToTex(m.group(1)!);
+        final String denTex = normalizeInnerToTex(m.group(2)!);
+        return protect('\\frac{$numTex}{$denTex}');
+      },
+    );
+
+    // Phần nguyên dưới: ⌊log₂(N)⌋ hoặc floor(log2(4096))
+    s = s.replaceAllMapped(
+      RegExp(r'⌊([^⌊⌋\n]+)⌋'),
+      (Match m) => protect('\\lfloor ${normalizeInnerToTex(m.group(1)!)} \\rfloor'),
     );
     s = s.replaceAllMapped(
-      RegExp(r'(\d*)\s*\bsqrt\(([^()]+)\)'),
-      (Match m) => protect('${m.group(1) ?? ''}\\sqrt{${m.group(2)}}'),
+      RegExp(r'\bfloor\(([^()\n]+(?:\([^()\n]*\)[^()\n]*)*)\)', caseSensitive: false),
+      (Match m) => protect('\\lfloor ${normalizeInnerToTex(m.group(1)!)} \\rfloor'),
+    );
+
+    s = s.replaceAllMapped(
+      RegExp(r'(\d*)\s*\*?\s*(?:√|\bcăn|\bsqrt)\(([^()\n]+)\)', caseSensitive: false),
+      (Match m) => protect('${m.group(1) ?? ''}\\sqrt{${normalizeInnerToTex(m.group(2)!)}}'),
     );
     s = s.replaceAllMapped(
       RegExp(r'(\d*)\s*√(\d+[A-Za-z0-9]*)'),
@@ -616,20 +688,20 @@ class MathFormulaText extends StatelessWidget {
 
     s = s.replaceAllMapped(
       RegExp(
-        r'(-?)\(([0-9A-Za-z+\-*/^_\s]+)\)\s*/\s*\(([0-9A-Za-z+\-*/^_\s]+)\)',
+        r'(-?)\(([0-9A-Za-z+\-*/^_\s⁰¹²³⁴⁵⁶⁷⁸⁹]+)\)\s*/\s*\(([0-9A-Za-z+\-*/^_\s⁰¹²³⁴⁵⁶⁷⁸⁹]+)\)',
       ),
       (Match m) {
-        final String num = m.group(2)!.trim();
-        final String den = m.group(3)!.trim();
+        final String num = normalizeInnerToTex(m.group(2)!);
+        final String den = normalizeInnerToTex(m.group(3)!);
         if (!RegExp(r'[A-Za-z]').hasMatch('$num$den')) return m.group(0)!;
         return protect('${m.group(1) ?? ''}\\frac{$num}{$den}');
       },
     );
     s = s.replaceAllMapped(
-      RegExp(r'(^|[\s(=+\-])(-?[A-Za-z0-9]+)\s*/\s*\(([0-9A-Za-z+\-*/^\s]+)\)'),
+      RegExp(r'(^|[\s(=+\-])(-?[A-Za-z0-9]+)\s*/\s*\(([0-9A-Za-z+\-*/^\s⁰¹²³⁴⁵⁶⁷⁸⁹]+)\)'),
       (Match m) {
         final String num = m.group(2)!.trim();
-        final String den = m.group(3)!.trim();
+        final String den = normalizeInnerToTex(m.group(3)!);
         if (!RegExp(r'[A-Za-z]').hasMatch('$num$den')) return m.group(0)!;
         final String sign = num.startsWith('-') ? '-' : '';
         final String cleanNum = num.startsWith('-') ? num.substring(1) : num;
@@ -638,8 +710,11 @@ class MathFormulaText extends StatelessWidget {
     );
 
     s = s.replaceAllMapped(
-      RegExp(r'\blog_([0-9A-Za-z]+)\(([^()\n]+)\)'),
-      (Match m) => protect('\\log_{${m.group(1)}}(${m.group(2)})'),
+      RegExp(r'\blog(?:_?([0-9A-Za-z]+)|([₀₁₂₃₄₅₆₇₈₉]))\(([^()\n]+)\)'),
+      (Match m) {
+        final String rawBase = m.group(1) ?? normalizeInnerToTex(m.group(2)!).replaceAll(RegExp(r'[_^{}]'), '');
+        return protect('\\log_{$rawBase}(${normalizeInnerToTex(m.group(3)!)})');
+      },
     );
 
     s = s.replaceAllMapped(

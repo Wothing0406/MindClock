@@ -36,6 +36,8 @@ class MeGuestScreen extends StatefulWidget {
     this.mediaPickerGateway,
     this.onDeleteAccount,
     this.onRoomJoined,
+    this.onOpenMorningShortcut,
+    this.onOpenFocusCafeShortcut,
   });
 
   final GuestWorkspaceViewModel viewModel;
@@ -46,6 +48,8 @@ class MeGuestScreen extends StatefulWidget {
   final VoidCallback onResetGuestData;
   final Future<void> Function()? onDeleteAccount;
   final ValueChanged<StudyRoomDetail>? onRoomJoined;
+  final VoidCallback? onOpenMorningShortcut;
+  final VoidCallback? onOpenFocusCafeShortcut;
 
   @override
   State<MeGuestScreen> createState() => _MeGuestScreenState();
@@ -183,9 +187,12 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
         builder: (_) => AppSettingsScreen(
           viewModel: viewModel,
           personalViewModel: personalViewModel,
+          communityRepository: widget.communityRepository,
           onEditProfileAndTimetable: widget.onEditProfileAndTimetable,
           onResetGuestData: widget.onResetGuestData,
           onDeleteAccount: widget.onDeleteAccount,
+          onOpenMorningShortcut: widget.onOpenMorningShortcut,
+          onOpenFocusCafeShortcut: widget.onOpenFocusCafeShortcut,
         ),
       ),
     );

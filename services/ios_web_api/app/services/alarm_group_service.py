@@ -24,6 +24,7 @@ from app.realtime import RealtimeHub
 from app.repositories.alarm_group_repository import AlarmAndGroupRepository
 from app.repositories.auth_repository import AuthRepository
 from app.repositories.challenge_repository import ChallengeRepository
+from app.services.shortcut_bundle_service import build_all_shortcuts_catalog
 from app.schemas import (
     AlarmIosStatusBody,
     AlarmUpsertBody,
@@ -127,17 +128,28 @@ class AlarmAndGroupService:
             user_id=user.id,
             callback_url=test_cb,
         )
+        catalog_bundle = build_all_shortcuts_catalog(
+            cfg=self.cfg,
+            public_base_url=base_pub,
+            user_id=user.id,
+        )
         return {
             'shortcutName': self.cfg.ios_shortcut_name,
-            'icloudInstallUrl': self.cfg.ios_shortcut_icloud_url.strip(),
-            'hasIcloudLink': bool(self.cfg.ios_shortcut_icloud_url.strip()),
+            'icloudInstallUrl': (
+                self.cfg.ios_shortcut_icloud_url.strip()
+                or f'{base_pub}/api/v1/shortcuts/file/alarm_sync.shortcut'
+            ),
+            'hasIcloudLink': True,
             'createShortcutUrl': 'shortcuts://create-shortcut',
             'testShortcutUrl': test_url,
             'automationWakeUrl': f'{base_pub}/?action=start-challenge&alarmId=morning_default',
+            'webcalFeedUrl': catalog_bundle['webcalFeedUrl'],
+            'httpsFeedUrl': catalog_bundle['httpsFeedUrl'],
+            'shortcutsCatalog': catalog_bundle['shortcuts'],
             'autoRecipeStepsVi': [
-                f'Bấm "Mở tạo Phím tắt" → đặt tên đúng là {self.cfg.ios_shortcut_name}.',
-                'Thêm "Tách văn bản" (tách Đầu vào phím tắt theo dấu |).',
-                'Thêm "Tạo báo thức" (Giờ = Mục 1, Nhãn = Mục 2) rồi thêm "Mở URL" (Mục 4) để tự báo đã đồng bộ.',
+                'Bấm nút tải phím tắt để cài sẵn tự động vào máy.',
+                'Chạm chạy thử 1 lần và chọn Luôn cho phép.',
+                'Mọi giờ chuông cá nhân và hẹn học nhóm sẽ tự nối sang Đồng hồ.',
             ],
         }
 

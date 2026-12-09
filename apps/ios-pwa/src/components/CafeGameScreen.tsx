@@ -364,7 +364,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
           <div className="cafe-iframe-wrap">
             <iframe
               ref={iframeRef}
-              src="/godot-cafe/index.html?v=t166"
+              src="/godot-cafe/index.html?v=t168"
               title="Quán Cafe Học Tập MindClock"
               className="cafe-iframe"
               allow="autoplay; fullscreen"

@@ -114,7 +114,7 @@ export const QuestionFields: React.FC<QuestionFieldsProps> = ({
     <div style={{ marginBottom: 12 }}>
       <QuestionDiagramCard question={question} />
       <label htmlFor={`short-${question.questionId}`} className="field-label">
-        {question.unitHintVi || 'Điền kết quả ngắn gọn'}
+        <MathText text={question.unitHintVi || 'Điền kết quả ngắn gọn'} />
       </label>
       <input
         id={`short-${question.questionId}`}

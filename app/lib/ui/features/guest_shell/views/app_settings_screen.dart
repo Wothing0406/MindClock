@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
-import '../../../../data/services/personal_api_client.dart';
+import '../../../../data/debug/debug_fixture_community_repository.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/services/alarm_scheduler_service.dart';
+import '../../../../domain/services/community_repository.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../cafe/views/cafe_game_settings_panel.dart';
+import '../../community/views/commitment_group_screen.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../personal_flow/views/account_auth_card.dart';
 import '../view_models/guest_workspace_view_model.dart';
+import 'diagnostic_practice_sheet.dart';
 
 enum _SettingsScope { all, appOnly, gameOnly }
 
@@ -23,14 +26,20 @@ class AppSettingsScreen extends StatefulWidget {
     required this.onEditProfileAndTimetable,
     required this.onResetGuestData,
     this.personalViewModel,
+    this.communityRepository,
     this.onDeleteAccount,
+    this.onOpenMorningShortcut,
+    this.onOpenFocusCafeShortcut,
   });
 
   final GuestWorkspaceViewModel viewModel;
   final PersonalFlowViewModel? personalViewModel;
+  final CommunityRepository? communityRepository;
   final VoidCallback onEditProfileAndTimetable;
   final VoidCallback onResetGuestData;
   final Future<void> Function()? onDeleteAccount;
+  final VoidCallback? onOpenMorningShortcut;
+  final VoidCallback? onOpenFocusCafeShortcut;
 
   @override
   State<AppSettingsScreen> createState() => _AppSettingsScreenState();
@@ -42,16 +51,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   bool _expandHelp = false;
   bool _confirmingDeleteAccount = false;
   bool _deletingAccount = false;
-  late final TextEditingController _selfHostUrlCtrl = TextEditingController(
-    text: PersonalApiClient.runtimeOverrideUrlString ?? '',
-  );
-  String? _selfHostSavedNoticeVi;
-
-  @override
-  void dispose() {
-    _selfHostUrlCtrl.dispose();
-    super.dispose();
-  }
 
   String _permissionLabel(OsPermissionState state) => switch (state) {
         OsPermissionState.granted => 'Đã bật',
@@ -137,7 +136,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   ),
                   SizedBox(height: mc.space16),
 
-                  Text('Lối tắt của bạn', style: mc.bodyStrongStyle),
+                  Text('Tất cả phím tắt mở nhanh', style: mc.bodyStrongStyle),
                   SizedBox(height: mc.space8),
                   Row(
                     children: <Widget>[
@@ -152,8 +151,106 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                           },
                         ),
                       ),
+                      SizedBox(width: mc.space8),
+                      Expanded(
+                        child: _ShortcutTile(
+                          key: const ValueKey<String>('me-shortcut-exam-room'),
+                          icon: Icons.fact_check_outlined,
+                          label: 'Vào phòng thi chuẩn',
+                          onTap: () {
+                            final NavigatorState nav = Navigator.of(context);
+                            nav.pop();
+                            showModalBottomSheet<void>(
+                              context: nav.context,
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              builder: (_) => FractionallySizedBox(
+                                heightFactor: 0.94,
+                                child: DiagnosticPracticeSheet(
+                                  workspaceViewModel: vm,
+                                  personalViewModel: widget.personalViewModel,
+                                  initialTimedTransition: true,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                     ],
                   ),
+                  SizedBox(height: mc.space8),
+                  Row(
+                    children: <Widget>[
+                      if (widget.personalViewModel != null)
+                        Expanded(
+                          child: _ShortcutTile(
+                            key: const ValueKey<String>('me-shortcut-streak-group'),
+                            icon: Icons.groups_rounded,
+                            label: 'Mở nhóm giữ chuỗi',
+                            onTap: () {
+                              final NavigatorState nav = Navigator.of(context);
+                              nav.pop();
+                              nav.push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => CommitmentGroupScreen(
+                                    repository: widget.communityRepository ??
+                                        DebugFixtureCommunityRepository(),
+                                    workspaceViewModel: vm,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      if (widget.personalViewModel != null &&
+                          (widget.onOpenFocusCafeShortcut != null ||
+                              widget.onOpenMorningShortcut != null))
+                        SizedBox(width: mc.space8),
+                      if (widget.onOpenFocusCafeShortcut != null)
+                        Expanded(
+                          child: _ShortcutTile(
+                            key: const ValueKey<String>('me-shortcut-focus-cafe'),
+                            icon: Icons.local_cafe_outlined,
+                            label: 'Vào bàn đốt giờ',
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              widget.onOpenFocusCafeShortcut!();
+                            },
+                          ),
+                        )
+                      else if (widget.onOpenMorningShortcut != null)
+                        Expanded(
+                          child: _ShortcutTile(
+                            key: const ValueKey<String>('me-shortcut-morning-wake'),
+                            icon: Icons.wb_sunny_outlined,
+                            label: 'Mở câu hỏi sáng',
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              widget.onOpenMorningShortcut!();
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (widget.onOpenFocusCafeShortcut != null &&
+                      widget.onOpenMorningShortcut != null) ...<Widget>[
+                    SizedBox(height: mc.space8),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: _ShortcutTile(
+                            key: const ValueKey<String>('me-shortcut-morning-wake'),
+                            icon: Icons.wb_sunny_outlined,
+                            label: 'Mở câu hỏi sáng',
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              widget.onOpenMorningShortcut!();
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   SizedBox(height: mc.space16),
 
                   Wrap(
@@ -275,79 +372,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                                         viewModel: widget.personalViewModel!),
                                     SizedBox(height: mc.space16),
                                   ],
-
-                                  Text(
-                                    'Máy chủ kết nối học tập',
-                                    style: mc.bodyStrongStyle,
-                                  ),
-                                  SizedBox(height: mc.space4),
-                                  Text(
-                                    'Mặc định kết nối https://mindclock.online. Chỉ đổi khi bạn dùng mạng nội bộ riêng.',
-                                    style: mc.captionStyle,
-                                  ),
-                                  SizedBox(height: mc.space8),
-                                  Row(
-                                    children: <Widget>[
-                                      Expanded(
-                                        child: TextField(
-                                          key: const ValueKey<String>(
-                                              'settings-selfhost-url-input'),
-                                          controller: _selfHostUrlCtrl,
-                                          decoration: InputDecoration(
-                                            hintText:
-                                                'https://mindclock.online hoặc http://192.168.1.50:8088',
-                                            isDense: true,
-                                            border: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      mc.radiusControl),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      SizedBox(width: mc.space8),
-                                      MindClockButton(
-                                        key: const ValueKey<String>(
-                                            'settings-selfhost-save-btn'),
-                                        label: 'Lưu',
-                                        icon: MindClockIconKind.check,
-                                        expand: false,
-                                        onPressed: () async {
-                                          final String raw =
-                                              _selfHostUrlCtrl.text.trim();
-                                          final bool ok = PersonalApiClient
-                                              .setRuntimeOverrideUrl(raw);
-                                          if (!ok) {
-                                            setState(() {
-                                              _selfHostSavedNoticeVi =
-                                                  'URL chưa hợp lệ (cần bắt đầu bằng http:// hoặc https://).';
-                                            });
-                                            return;
-                                          }
-                                          await vm.repository.store.writeString(
-                                            PersonalApiClient.selfHostUrlPrefsKey,
-                                            PersonalApiClient
-                                                    .runtimeOverrideUrlString ??
-                                                '',
-                                          );
-                                          if (!mounted) return;
-                                          setState(() {
-                                            _selfHostSavedNoticeVi = raw.isEmpty
-                                                ? 'Đã khôi phục địa chỉ máy chủ mặc định.'
-                                                : 'Đã lưu máy chủ tự host: ${PersonalApiClient.runtimeOverrideUrlString}';
-                                          });
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                  if (_selfHostSavedNoticeVi != null) ...<Widget>[
-                                    SizedBox(height: mc.space8),
-                                    MindClockNoticeBanner(
-                                      message: _selfHostSavedNoticeVi!,
-                                      isWarm: false,
-                                    ),
-                                  ],
-                                  SizedBox(height: mc.space16),
 
                                   Text('Chuông báo thức màn hình khóa',
                                       style: mc.bodyStrongStyle),

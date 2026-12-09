@@ -53,7 +53,7 @@ const HERO_ROSTER: Array[Dictionary] = [
 	{"id": "anh-nam-sinh", "name": "Anh Nam Sinh", "role": "Bạn học Sinh học", "subject": "SINH_HOC"},
 	{"id": "bac-minh-su", "name": "Bác Minh Sử", "role": "Bạn học Lịch sử", "subject": "LICH_SU"},
 	{"id": "co-ha-dia", "name": "Cô Hà Địa", "role": "Bạn học Địa lí", "subject": "DIA_LY"},
-	{"id": "anh-khoa-it", "name": "Anh Khoa IT", "role": "Bạn học Tin học", "subject": "TIN_HOC"},
+	{"id": "anh-khoa-it", "name": "Anh Khoa Tin", "role": "Bạn học Tin học", "subject": "TIN_HOC"},
 	{"id": "coach-an-dgnl", "name": "Coach An", "role": "Chiến lược ĐGNL", "subject": "TOAN"},
 ]
 
@@ -84,7 +84,7 @@ const SUBJECT_BOSS_ROSTER: Dictionary = {
 	"NGU_VAN": {"boss_id": "boss_van", "name": "Mê Cung Điển Tích Văn Chương", "sprite": "ong-hoa-ngu-van", "mentor": "ong-hoa-ngu-van", "mentor_name": "Ông Hòa Văn", "skill": "Trường Ngữ Nghĩa Ẩn Dụ & Phản Biện"},
 	"LICH_SU": {"boss_id": "boss_su", "name": "Chiến Thần Biên Niên Sử", "sprite": "bac-minh-su", "mentor": "bac-minh-su", "mentor_name": "Bác Minh Sử", "skill": "Dấu Ấn Ngoại Giao & Thế Trận Dân Tộc"},
 	"DIA_LY": {"boss_id": "boss_dia", "name": "Đế Chế Khí Áp & Vùng Kinh Tế", "sprite": "co-ha-dia", "mentor": "co-ha-dia", "mentor_name": "Cô Hà Địa", "skill": "Ma Trận Bảng Số Liệu & Xoáy Thuận"},
-	"TIN_HOC": {"boss_id": "boss_tin", "name": "Kiến Trúc Sư Thuật Toán & AI", "sprite": "anh-khoa-it", "mentor": "anh-khoa-it", "mentor_name": "Anh Khoa IT", "skill": "Tường Lửa Đệ Quy O(n log n) & SQL"},
+	"TIN_HOC": {"boss_id": "boss_tin", "name": "Kiến Trúc Sư Tư Duy Số", "sprite": "anh-khoa-it", "mentor": "anh-khoa-it", "mentor_name": "Anh Khoa Tin", "skill": "Tường Lửa Chia Đôi & Lưới Bảng Dữ Liệu"},
 	"TIENG_ANH": {"boss_id": "boss_anh", "name": "Pháp Sư Học Thuật Ngữ Pháp", "sprite": "boss-ngu-phap", "mentor": "ms-vy-anh", "mentor_name": "Ms Vy Anh", "skill": "Mê Cung Leaflet Cloze & Đảo Ngữ"},
 }
 
@@ -523,35 +523,35 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
 		"format": "mcq",
 		"topic_id": "tin12_thuat_toan_html_sql",
-		"topic_title": "Tìm kiếm nhị phân O(log n) trong Hệ thống Kho vận",
-		"q": "Hệ thống điều phối kho vận tự động tra cứu mã kiện hàng bằng thuật toán Tìm kiếm nhị phân trên danh sách đã sắp xếp gồm 4.096 mã. Trong trường hợp xấu nhất, cần tối đa bao nhiêu phép so sánh?",
+		"topic_title": "Tìm kiếm chia đôi trong Hệ thống Kho vận",
+		"q": "Hệ thống điều phối kho vận tự động tra cứu mã kiện hàng bằng cách chia đôi liên tiếp trên danh sách đã sắp xếp gồm 4.096 mã. Trong trường hợp xấu nhất, cần tối đa bao nhiêu phép so sánh?",
 		"options": ["13", "12", "2048", "64"],
 		"correct": 0,
 		"errors": [
-			"Chính xác: Với N = 4096 = 2^12, số bước so sánh tối đa của tìm kiếm nhị phân là floor(log2(4096)) + 1 = 12 + 1 = 13 bước!",
-			"Lỗi quên cộng 1 bước kiểm tra phần tử cuối cùng khi thu hẹp đoạn [left..right] về 1 phần tử (log2(4096) = 12, nhưng số phép so sánh tối đa là 12 + 1 = 13)!",
-			"Lỗi nhầm sang chia đôi tuyến tính N/2.",
+			"Chính xác: Với N = 4096 = 2^12, số bước so sánh tối đa của tìm kiếm chia đôi là log2(4096) + 1 = 12 + 1 = 13 bước!",
+			"Lỗi quên cộng 1 bước kiểm tra mục cuối cùng khi thu hẹp đoạn tìm kiếm về 1 mục (log2(4096) = 12, nhưng số phép so sánh tối đa là 12 + 1 = 13)!",
+			"Lỗi nhầm sang chia đôi một lần N/2.",
 			"Lỗi nhầm sang căn bậc hai √4096 = 64."
 		],
-		"fix": "Ghi nhớ công thức số lần so sánh tối đa Tìm kiếm nhị phân trên N phần tử: floor(log2(N)) + 1. Với N = 2^12 => 12 + 1 = 13."
+		"fix": "Ghi nhớ công thức số lần so sánh tối đa khi chia đôi danh sách N phần tử: phần nguyên log2(N) + 1. Với N = 2^12 => 12 + 1 = 13."
 	},
 	{
 		"id": "diag_tin12_html_sql_p2",
 		"subject": "TIN_HOC",
 		"grade": "Lớp 12",
 		"exam_part": 2,
-		"part_label": "PHẦN II — ĐÚNG / SAI KỸ THUẬT WEB HTML/CSS & SQL",
+		"part_label": "PHẦN II — ĐÚNG / SAI TỔ CHỨC BẢNG & KHÓA LIÊN KẾT",
 		"format": "true_false_4",
 		"topic_id": "tin12_html_sql",
-		"topic_title": "Thiết kế Bảng HTML5 & Truy vấn CSDL Quan hệ",
-		"q": "Một nhóm học sinh xây dựng cổng tra cứu điểm thi THPT bằng bảng HTML kết nối CSDL quan hệ gồm bảng THISINH(SBD, HoTen) và DIEMTHI(SBD, MaMon, Diem). Xét tính Đúng / Sai của 4 mệnh đề:",
+		"topic_title": "Tổ chức Bảng tra cứu điểm thi & Khóa liên kết dữ liệu",
+		"q": "Một nhóm học sinh thiết kế cổng tra cứu điểm thi THPT gồm hai bảng liên kết: bảng Hồ sơ thí sinh (Số báo danh, Họ tên) và bảng Kết quả thi (Số báo danh, Mã môn, Điểm số). Xét tính Đúng / Sai của 4 mệnh đề:",
 		"statements": [
-			{"key": "a", "text": "Trong HTML5, cặp thẻ <table> bọc toàn bộ bảng, mỗi hàng dùng <tr> và ô tiêu đề cột dùng <th>.", "is_true": true, "why": "a) Đúng: Chuẩn ngữ nghĩa bảng HTML5."},
-			{"key": "b", "text": "Trong bảng DIEMTHI, một mình cột SBD đủ làm khóa chính (Primary Key) cho trường hợp thí sinh thi 4 môn.", "is_true": false, "why": "b) Sai: 1 thí sinh thi nhiều môn nên SBD lặp lại; khóa chính phải là cặp (SBD, MaMon)!"},
-			{"key": "c", "text": "Thuộc tính CSS 'border-collapse: collapse;' giúp gộp viền đôi của các ô bảng thành 1 nét liền gọn gàng.", "is_true": true, "why": "c) Đúng: Thuộc tính chuẩn CSS định dạng bảng."},
-			{"key": "d", "text": "Câu lệnh SQL nối hai bảng theo SBD không cần mệnh đề ON hoặc WHERE vẫn tránh được tích Đề-các.", "is_true": false, "why": "d) Sai: Thiếu điều kiện nối THISINH.SBD = DIEMTHI.SBD sẽ sinh tích Đề-các sai lệch!"}
+			{"key": "a", "text": "Bảng hiển thị điểm thi cần tách riêng hàng tiêu đề cột với các hàng dữ liệu học sinh để người xem dễ dò thông tin.", "is_true": true, "why": "a) Đúng: Tách hàng tiêu đề cột giúp cấu trúc bảng rõ ràng."},
+			{"key": "b", "text": "Trong bảng Kết quả thi, một mình cột Số báo danh đủ làm khóa chính duy nhất khi mỗi thí sinh dự thi 4 môn.", "is_true": false, "why": "b) Sai: 1 thí sinh thi nhiều môn nên Số báo danh lặp lại; khóa chính phải là cặp (Số báo danh, Mã môn)!"},
+			{"key": "c", "text": "Gộp viền đôi giữa các ô liền kề thành 1 nét liền giúp bảng điểm gọn gàng, dễ đọc trên màn hình nhỏ.", "is_true": true, "why": "c) Đúng: Gộp viền ô liền kề giúp bảng thanh thoát, không rối mắt."},
+			{"key": "d", "text": "Khi ghép hai bảng Hồ sơ thí sinh và Kết quả thi, không cần đối chiếu trùng Số báo danh mà vẫn lấy đúng điểm của từng người.", "is_true": false, "why": "d) Sai: Thiếu điều kiện khớp Số báo danh sẽ ghép chéo điểm sai lệch giữa các thí sinh!"}
 		],
-		"fix": "Khóa chính bảng điểm nhiều môn luôn là khóa ghép (SBD, MaMon); nối JOIN luôn phải chỉ rõ điều kiện khóa ngoại."
+		"fix": "Khóa chính bảng điểm nhiều môn luôn là khóa ghép (Số báo danh, Mã môn); khi liên kết hai bảng luôn phải đối chiếu trùng khóa chung."
 	},
 	{
 		"id": "diag_tin12_mang_p3",
@@ -561,13 +561,13 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"part_label": "PHẦN III — TRẢ LỜI NGẮN",
 		"format": "short_answer",
 		"topic_id": "tin12_mang_may_tinh",
-		"topic_title": "Tính dung lượng mạng IPv4 Subnet thực tế",
-		"q": "Phòng máy thực hành của trường được cấp dải mạng con IPv4 có tiền tố /27 (mask 255.255.255.224). Sau khi trừ đi địa chỉ mạng (Network) và địa chỉ quảng bá (Broadcast), có tối đa bao nhiêu địa chỉ IP hợp lệ gán được cho các máy trạm?",
+		"topic_title": "Quy hoạch số máy trong nhánh mạng phòng thực hành",
+		"q": "Phòng máy thực hành của trường được chia một nhánh mạng dành 5 bit cho phần đánh số máy (tổng 2^5 = 32 địa chỉ). Sau khi trừ 1 địa chỉ định danh nhánh mạng và 1 địa chỉ phát thông báo chung, có tối đa bao nhiêu địa chỉ hợp lệ cấp được cho máy tính học sinh?",
 		"canonical_answer": "30",
 		"accepted_answers": ["30"],
-		"unit_hint": "Điền số lượng địa chỉ IP máy trạm hợp lệ (tối đa 4 ký tự).",
+		"unit_hint": "Điền số lượng máy tính tối đa (tối đa 4 ký tự).",
 		"traps": {
-			"32": "Lỗi quên trừ 2 địa chỉ đặc biệt (1 địa chỉ Network và 1 địa chỉ Broadcast): 2^5 - 2 = 30!",
+			"32": "Lỗi quên trừ 2 địa chỉ đặc biệt (1 địa chỉ định danh mạng và 1 địa chỉ phát chung): 2^5 - 2 = 30!",
 			"62": "Lỗi tính nhầm số bit host của /27 thành 32 - 26 = 6 bit."
 		},
 		"fix": "Bước 1: Tiền tố /27 còn lại 32 - 27 = 5 bit phần host => tổng 2^5 = 32 địa chỉ.\nBước 2: Trừ địa chỉ Network và Broadcast => 32 - 2 = 30 máy trạm."
@@ -825,7 +825,7 @@ static func format_math_chem_vi(raw: String) -> String:
 		return raw
 	var s: String = raw
 	var rx_frac := RegEx.new()
-	rx_frac.compile("\\\\frac\\{([^{}]+)\\}\\{([^{}]+)\\}")
+	rx_frac.compile("\\\\[dt]?frac\\{([^{}]+)\\}\\{([^{}]+)\\}")
 	for _k in range(4):
 		var m_f := rx_frac.search(s)
 		if m_f == null:
@@ -836,6 +836,17 @@ static func format_math_chem_vi(raw: String) -> String:
 		var d_w: String = d_str if d_str.length() <= 2 else ("(" + d_str + ")")
 		s = s.substr(0, m_f.get_start()) + n_w + "⁄" + d_w + s.substr(m_f.get_end())
 
+	var rx_nth_sqrt := RegEx.new()
+	rx_nth_sqrt.compile("\\\\sqrt\\[([^\\[\\]]+)\\]\\{([^{}]+)\\}")
+	for _k in range(4):
+		var m_ns := rx_nth_sqrt.search(s)
+		if m_ns == null:
+			break
+		var idx_s: String = _to_sup_gd(m_ns.get_string(1).strip_edges())
+		var inner_ns: String = m_ns.get_string(2)
+		var w_ns: String = (idx_s + "√" + inner_ns) if inner_ns.is_valid_int() else (idx_s + "√(" + inner_ns + ")")
+		s = s.substr(0, m_ns.get_start()) + w_ns + s.substr(m_ns.get_end())
+
 	var rx_sqrt := RegEx.new()
 	rx_sqrt.compile("\\\\sqrt\\{([^{}]+)\\}")
 	for _k in range(4):
@@ -845,6 +856,40 @@ static func format_math_chem_vi(raw: String) -> String:
 		var inner_s: String = m_s.get_string(1)
 		var wrapped_s: String = ("√" + inner_s) if inner_s.is_valid_int() else ("√(" + inner_s + ")")
 		s = s.substr(0, m_s.get_start()) + wrapped_s + s.substr(m_s.get_end())
+
+	var rx_vi_sqrt := RegEx.new()
+	rx_vi_sqrt.compile("(?i)(?:\\bcăn|\\bsqrt)\\(([^()]+)\\)")
+	for _k in range(6):
+		var m_vs := rx_vi_sqrt.search(s)
+		if m_vs == null:
+			break
+		var inner_vs: String = m_vs.get_string(1).strip_edges()
+		var wrapped_vs: String = ("√" + inner_vs) if inner_vs.is_valid_int() else ("√(" + inner_vs + ")")
+		s = s.substr(0, m_vs.get_start()) + wrapped_vs + s.substr(m_vs.get_end())
+
+	var rx_floor := RegEx.new()
+	rx_floor.compile("(?i)\\bfloor\\(([^()]+(?:\\([^()]*\\)[^()]*)*)\\)")
+	for _k in range(4):
+		var m_fl := rx_floor.search(s)
+		if m_fl == null:
+			break
+		s = s.substr(0, m_fl.get_start()) + "⌊" + m_fl.get_string(1) + "⌋" + s.substr(m_fl.get_end())
+
+	var rx_log := RegEx.new()
+	rx_log.compile("(?i)(?:\\\\log_(?:\\{([0-9a-z]+)\\}|([0-9a-z]))|\\blog_?([0-9]+))\\(")
+	var off_lg: int = 0
+	while true:
+		var m_lg := rx_log.search(s, off_lg)
+		if m_lg == null:
+			break
+		var b_lg: String = m_lg.get_string(1)
+		if b_lg.is_empty():
+			b_lg = m_lg.get_string(2)
+		if b_lg.is_empty():
+			b_lg = m_lg.get_string(3)
+		var r_lg: String = "log" + _to_sub_gd(b_lg) + "("
+		s = s.substr(0, m_lg.get_start()) + r_lg + s.substr(m_lg.get_end())
+		off_lg = m_lg.get_start() + r_lg.length()
 
 	var rx_vec := RegEx.new()
 	rx_vec.compile("\\\\(?:vec|overrightarrow)\\{([^{}]+)\\}")

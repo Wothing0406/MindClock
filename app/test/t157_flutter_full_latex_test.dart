@@ -355,20 +355,6 @@ void main() {
       await tester.tap(opt1);
       await tester.pumpAndSettle();
 
-      if (find
-          .byKey(const ValueKey<String>('diagnostic-anti-guessing-checkpoint'))
-          .evaluate()
-          .isNotEmpty) {
-        await tester.tap(
-          find.byKey(const ValueKey<String>('anti-guessing-chip-0')),
-        );
-        await tester.pump();
-        await tester.tap(
-          find.byKey(const ValueKey<String>('anti-guessing-confirm-btn')),
-        );
-        await tester.pumpAndSettle();
-      }
-
       expect(
         find.byKey(const ValueKey<String>('diagnostic-error-card')),
         findsOneWidget,

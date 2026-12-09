@@ -28,6 +28,7 @@ import {
   parseUrlLaunchParams,
   showSystemNotification,
 } from './lib/iosBridge';
+import { ShortcutQuickAction } from './lib/shortcutCatalog';
 import {
   StoredAuthSession,
   loadPendingOutbox,
@@ -73,7 +74,9 @@ export const App: React.FC = () => {
   const [bootstrapping, setBootstrapping] = useState<boolean>(Boolean(launchParams.handoffToken));
 
   // Đúng chuẩn 3 Tab của App Android: Báo thức (today) | Game Cafe (cafe) | Hồ sơ (profile)
-  const [activeTab, setActiveTab] = useState<'today' | 'cafe' | 'profile'>('today');
+  const [activeTab, setActiveTab] = useState<'today' | 'cafe' | 'profile'>(
+    launchParams.isStartFocus || launchParams.isOpenCafe ? 'cafe' : 'today'
+  );
   const [profileInitialSection, setProfileInitialSection] = useState<
     'overview' | 'cosmetics' | 'community' | 'settings'
   >('overview');
@@ -104,8 +107,8 @@ export const App: React.FC = () => {
     questionCount?: number;
     timedExam?: boolean;
     repairMistakes?: boolean;
-  } | null>(null);
-  const [showGroupsModal, setShowGroupsModal] = useState<boolean>(false);
+  } | null>(launchParams.isStartExam ? { subTab: 'exam', timedExam: true } : null);
+  const [showGroupsModal, setShowGroupsModal] = useState<boolean>(launchParams.isOpenGroup);
   const [petCollapsed, setPetCollapsed] = useState<boolean>(false);
 
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
@@ -402,6 +405,31 @@ export const App: React.FC = () => {
   const customAvatar = loadCustomAvatarDataUrl(session.user.userId);
   const effectiveCgHub = commitmentHub || buildFallbackCommitmentHubFromHubData(hub);
   const primaryGroup = effectiveCgHub.group || effectiveCgHub.groups[0] || null;
+
+  const handleTriggerShortcutAction = (action: ShortcutQuickAction) => {
+    soundEngine.playUiTap();
+    if (action === 'start-challenge') {
+      setActiveAlarmId('morning_default');
+      setFromRingingAlarm(false);
+      setChallengeMinimized(false);
+      setChallengeOpen(true);
+      return;
+    }
+    if (action === 'start-focus' || action === 'open-cafe') {
+      setActiveTab('cafe');
+      return;
+    }
+    if (action === 'start-exam') {
+      setPracticeModalOpts({ subTab: 'exam', timedExam: true });
+      return;
+    }
+    if (action === 'open-group') {
+      setShowGroupsModal(true);
+      return;
+    }
+    setActiveTab('today');
+    setAlarmEditorTarget({ defaultMode: 'short_review' });
+  };
 
   const handleToggleAlarm = async (alarm: AlarmItem, nextEnabled: boolean) => {
     soundEngine.playUiTap();
@@ -718,6 +746,7 @@ export const App: React.FC = () => {
             })
           }
           onOpenGroupsModal={() => setShowGroupsModal(true)}
+          onTriggerQuickAction={handleTriggerShortcutAction}
           onRequireLogin={() => {
             saveStoredSession(null);
             setSession(null);
@@ -779,6 +808,7 @@ export const App: React.FC = () => {
               onOpenGroupsModal={() => setShowGroupsModal(true)}
               onOpenOnboardingPlan={() => setShowOnboardingPlan(true)}
               onSwitchToCafeTab={() => setActiveTab('cafe')}
+              onTriggerQuickAction={handleTriggerShortcutAction}
               onRefreshHub={loadHubData}
             />
           )}

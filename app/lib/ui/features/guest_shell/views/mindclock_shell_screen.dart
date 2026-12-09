@@ -721,8 +721,18 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                   builder: (_) => AppSettingsScreen(
                     viewModel: widget.viewModel,
                     personalViewModel: widget.personalViewModel,
+                    communityRepository: widget.communityRepository,
                     onEditProfileAndTimetable: () {
                       setState(() => _stage = _GuestFlowStage.timetableProfile);
+                    },
+                    onOpenFocusCafeShortcut: () {
+                      setState(() => _selectedTabIndex = 1);
+                    },
+                    onOpenMorningShortcut: () {
+                      setState(() {
+                        _selectedTabIndex = 0;
+                        _morningPopupOpen = true;
+                      });
                     },
                     onResetGuestData: () async {
                       await widget.viewModel.resetLocalWorkspace();
@@ -753,6 +763,15 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
                   MethodChannelMediaPickerGateway(),
               onEditProfileAndTimetable: () {
                 setState(() => _stage = _GuestFlowStage.timetableProfile);
+              },
+              onOpenFocusCafeShortcut: () {
+                setState(() => _selectedTabIndex = 1);
+              },
+              onOpenMorningShortcut: () {
+                setState(() {
+                  _selectedTabIndex = 0;
+                  _morningPopupOpen = true;
+                });
               },
               onResetGuestData: () async {
                 await widget.viewModel.resetLocalWorkspace();

@@ -145,7 +145,6 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
   int? _chosenOptionIndex;
   List<bool?> _tfChoices = <bool?>[null, null, null, null];
   final TextEditingController _shortAnswerCtrl = TextEditingController();
-  final TextEditingController _checkpointNoteCtrl = TextEditingController();
   DiagnosticEvaluation? _evaluation;
   int _lastBonusCoins = 0;
   int _sessionCorrectCount = 0;
@@ -170,9 +169,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
   late DateTime _questionShownAt;
   int _consecutiveFastTapCount = 0;
   int _preExamMastery = 50;
-  int? _pendingFastOptionIndex;
-  int? _pendingFastElapsedMs;
-  String? _selectedCheckpointChip;
+  bool _autoReadingGuardActive = false;
   EffectivenessDelta? _remoteEffectivenessDelta;
   AntiGuessingAudit? _remoteAntiGuessingAudit;
   int? _remoteCorrectCount;
@@ -225,7 +222,6 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     _examCountdownTimer?.cancel();
     _liveStudyTicker?.cancel();
     _shortAnswerCtrl.dispose();
-    _checkpointNoteCtrl.dispose();
     super.dispose();
   }
 
@@ -249,6 +245,11 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       }
       if (_showReviewSummary || _appPaused || _questions.isEmpty) {
         return;
+      }
+      if (_autoReadingGuardActive &&
+          _now().difference(_questionShownAt).inMilliseconds >=
+              DiagnosticQuestionBank.fastGuessThresholdMs) {
+        _autoReadingGuardActive = false;
       }
       setState(() {});
     });
@@ -570,10 +571,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     _lastBonusCoins = 0;
     _visionGradingBusy = false;
     _visionStatusMessageVi = null;
-    _pendingFastOptionIndex = null;
-    _pendingFastElapsedMs = null;
-    _selectedCheckpointChip = null;
-    _checkpointNoteCtrl.clear();
+    _autoReadingGuardActive = false;
     _questionShownAt = _now();
     final int stmtCount = _questions.isNotEmpty &&
             _currentIndex < _questions.length &&
@@ -734,10 +732,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
   }
 
   void _clearPendingFastCheckpoint() {
-    _pendingFastOptionIndex = null;
-    _pendingFastElapsedMs = null;
-    _selectedCheckpointChip = null;
-    _checkpointNoteCtrl.clear();
+    _autoReadingGuardActive = false;
   }
 
   void _recordPendingServerSubmission({
@@ -847,10 +842,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
             _timedTransitionMode || _consecutiveFastTapCount >= 2;
         if (shouldBlockWithCheckpoint) {
           setState(() {
-            _pendingFastOptionIndex = optionIdx;
-            _pendingFastElapsedMs = elapsedMs;
-            _selectedCheckpointChip = null;
-            _checkpointNoteCtrl.clear();
+            _autoReadingGuardActive = true;
           });
           return;
         }
@@ -891,44 +883,6 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
         chosenOptionIdx: optionIdx,
         elapsedMs: elapsedMs,
         guessingFlagged: false,
-      );
-    } finally {
-      _submittingAnswer = false;
-    }
-  }
-
-  Future<void> _confirmAntiGuessingCheckpoint() async {
-    if (_submittingAnswer) return;
-    final int? pendingIdx = _pendingFastOptionIndex;
-    if (pendingIdx == null || _questions.isEmpty) return;
-    final String note = _checkpointNoteCtrl.text.trim().isNotEmpty
-        ? _checkpointNoteCtrl.text.trim()
-        : (_selectedCheckpointChip ?? '');
-    if (note.length < 3) return;
-    _submittingAnswer = true;
-    try {
-      final DiagnosticQuestion q = _questions[_currentIndex];
-      final int elapsedMs = _pendingFastElapsedMs ??
-          _now().difference(_questionShownAt).inMilliseconds.clamp(0, 3600000);
-      _consecutiveFastTapCount = 0;
-      if (!q.hasSolutionRevealed) {
-        _recordPendingServerSubmission(
-          chosenOptionIdx: pendingIdx,
-          elapsedMs: elapsedMs,
-          guessingFlagged: false,
-          reasoningNote: note,
-        );
-        return;
-      }
-      final DiagnosticEvaluation eval =
-          DiagnosticQuestionBank.evaluateChoice(q, pendingIdx);
-      await _recordEvaluation(
-        q,
-        eval,
-        chosenOptionIdx: pendingIdx,
-        elapsedMs: elapsedMs,
-        guessingFlagged: false,
-        reasoningNote: note,
       );
     } finally {
       _submittingAnswer = false;
@@ -1871,9 +1825,9 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                             padding: EdgeInsets.only(bottom: mc.space8),
                             child: _buildOptionTile(mc, currentQ, i),
                           ),
-                      if (_pendingFastOptionIndex != null) ...<Widget>[
+                      if (_autoReadingGuardActive) ...<Widget>[
                         SizedBox(height: mc.space8),
-                        _buildAntiGuessingCheckpointCard(mc, currentQ),
+                        _buildAutoExamReadingGuardBanner(mc),
                       ],
                       if (_awaitingServerGrade[_currentIndex]) ...<Widget>[
                         SizedBox(height: mc.space8),
@@ -2664,74 +2618,33 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     );
   }
 
-  Widget _buildAntiGuessingCheckpointCard(
-    MindClockTheme mc,
-    DiagnosticQuestion q,
-  ) {
-    final List<String> quickReasons = <String>[
-      if (q.keyFormulaVi.trim().isNotEmpty)
-        'Áp dụng công thức: ${q.keyFormulaVi.trim()}',
-      'Đã kiểm tra điều kiện xác định & đơn vị',
-      'Đã loại trừ các phương án nhiễu',
-    ];
-    final bool canConfirm = _selectedCheckpointChip != null ||
-        _checkpointNoteCtrl.text.trim().length >= 3;
-
+  Widget _buildAutoExamReadingGuardBanner(MindClockTheme mc) {
+    final int elapsedMs =
+        _now().difference(_questionShownAt).inMilliseconds.clamp(0, 10000);
+    final int remainMs =
+        (DiagnosticQuestionBank.fastGuessThresholdMs - elapsedMs).clamp(0, 2500);
+    final int remainSec = ((remainMs + 999) ~/ 1000).clamp(1, 3);
     return Container(
-      key: const ValueKey<String>('diagnostic-anti-guessing-checkpoint'),
+      key: const ValueKey<String>('diagnostic-auto-anticheat-guard'),
       width: double.infinity,
       padding: EdgeInsets.all(mc.space12),
       decoration: BoxDecoration(
-        color: mc.sunriseSoft,
+        color: mc.primarySoft,
         borderRadius: BorderRadius.circular(mc.radiusControl),
-        border: Border.all(color: mc.sunrise, width: 1.5),
+        border: Border.all(color: mc.primary, width: 1.2),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: <Widget>[
-          Text(
-            'Khoan chốt vội — chọn nhanh 1 bước tư duy / công thức gốc:',
-            style: mc.bodyStrongStyle.copyWith(fontSize: 14.5),
-          ),
-          SizedBox(height: mc.space8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: <Widget>[
-              for (int i = 0; i < quickReasons.length; i++)
-                ChoiceChip(
-                  key: ValueKey<String>('anti-guessing-chip-$i'),
-                  selected: _selectedCheckpointChip == quickReasons[i],
-                  selectedColor: mc.primarySoft,
-                  label: MathFormulaText(
-                    quickReasons[i],
-                    style: mc.captionStyle.copyWith(fontSize: 12.5),
-                  ),
-                  onSelected: (_) => setState(() {
-                    _selectedCheckpointChip = quickReasons[i];
-                  }),
-                ),
-            ],
-          ),
-          SizedBox(height: mc.space8),
-          TextField(
-            key: const ValueKey<String>('anti-guessing-reasoning-input'),
-            controller: _checkpointNoteCtrl,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: 'Hoặc ghi nhanh 1 dòng công thức / lý do chọn...',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(mc.radiusControl),
+          Icon(Icons.shield_outlined, size: 18, color: mc.primary),
+          SizedBox(width: mc.space8),
+          Expanded(
+            child: Text(
+              'Phòng thi chuẩn: Đọc kỹ đề thêm $remainSec giây rồi chọn đáp án.',
+              style: mc.bodyStrongStyle.copyWith(
+                fontSize: 13.5,
+                color: mc.primary,
               ),
             ),
-          ),
-          SizedBox(height: mc.space8),
-          MindClockButton(
-            key: const ValueKey<String>('anti-guessing-confirm-btn'),
-            label: 'Chốt cách giải',
-            icon: MindClockIconKind.check,
-            onPressed: canConfirm ? _confirmAntiGuessingCheckpoint : null,
           ),
         ],
       ),

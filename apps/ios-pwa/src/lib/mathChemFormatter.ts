@@ -203,18 +203,81 @@ function preprocessProseAutoMath(prose: string): string {
     }
   );
 
-  s = s.replace(/(\d*)\s*√\(([^()]+)\)/g, (_m, coef: string, inner: string) =>
-    protect(`${coef}\\sqrt{${inner}}`)
+  const normalizeInnerToTex = (expr: string): string => {
+    const supMap: Record<string, string> = {
+      '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
+      '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+      '⁺': '+', '⁻': '-', 'ⁿ': 'n',
+    };
+    const subMap: Record<string, string> = {
+      '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
+      '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
+      'ₙ': 'n', 'ₓ': 'x',
+    };
+    let out = expr.trim();
+    out = out.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]+/g, (seq) => {
+      const mapped = Array.from(seq).map((ch) => supMap[ch] ?? ch).join('');
+      return `^{${mapped}}`;
+    });
+    out = out.replace(/[₀₁₂₃₄₅₆₇₈₉ₙₓ]+/g, (seq) => {
+      const mapped = Array.from(seq).map((ch) => subMap[ch] ?? ch).join('');
+      return `_{${mapped}}`;
+    });
+    out = out.replace(/(\d*)\s*\*?\s*(?:√|\bcăn|\bsqrt)\(([^()\n]+)\)/gi, (_m, c: string, inn: string) =>
+      `${c}\\sqrt{${inn.trim()}}`
+    );
+    out = out.replace(/(\d*)\s*√(\d+[A-Za-z0-9]*)/g, (_m, c: string, rad: string) =>
+      `${c}\\sqrt{${rad}}`
+    );
+    out = out.replace(
+      /\blog(?:_?\{([0-9A-Za-z]+)\}|_?([0-9A-Za-z]+))\(([^()\n]+)\)/g,
+      (_m, b1: string | undefined, b2: string | undefined, a: string) =>
+        `\\log_{${b1 || b2}}(${a})`
+    );
+    return out
+      .replace(/\+∞/g, '+\\infty')
+      .replace(/-∞/g, '-\\infty')
+      .replace(/∞/g, '\\infty');
+  };
+
+  s = s.replace(
+    /\blim\s*\(\s*([A-Za-z])\s*(?:→|->)\s*([^()\n]+)\)/gi,
+    (_m, v: string, target: string) => protect(`\\lim_{${v} \\to ${normalizeInnerToTex(target)}}`)
+  );
+
+  s = s.replace(
+    /\[([^\[\]\n]{2,56})\]\s*\/\s*\(([^()\n]{2,44})\)/g,
+    (_m, num: string, den: string) =>
+      protect(`\\frac{${normalizeInnerToTex(num)}}{${normalizeInnerToTex(den)}}`)
+  );
+
+  s = s.replace(/⌊([^⌊⌋\n]+)⌋/g, (_m, inn: string) =>
+    protect(`\\lfloor ${normalizeInnerToTex(inn)} \\rfloor`)
+  );
+  s = s.replace(/\bfloor\(([^()\n]+(?:\([^()\n]*\)[^()\n]*)*)\)/gi, (_m, inn: string) =>
+    protect(`\\lfloor ${normalizeInnerToTex(inn)} \\rfloor`)
+  );
+
+  s = s.replace(/(\d*)\s*\*?\s*(?:√|\bcăn|\bsqrt)\(([^()\n]+)\)/gi, (_m, coef: string, inner: string) =>
+    protect(`${coef}\\sqrt{${normalizeInnerToTex(inner)}}`)
   );
   s = s.replace(/(\d*)\s*√(\d+[A-Za-z0-9]*)/g, (_m, coef: string, rad: string) =>
     protect(`${coef}\\sqrt{${rad}}`)
   );
 
   s = s.replace(
-    /\(([0-9A-Za-z+\-*/^\s]+)\)\s*\/\s*\(([0-9A-Za-z+\-*/^\s]+)\)/g,
+    /\(([0-9A-Za-z+\-*/^\s⁰¹²³⁴⁵⁶⁷⁸⁹]+)\)\s*\/\s*\(([0-9A-Za-z+\-*/^\s⁰¹²³⁴⁵⁶⁷⁸⁹]+)\)/g,
     (full, num: string, den: string) => {
       if (!/[xyztmnabRr]/i.test(num + den)) return full;
-      return protect(`\\frac{${num.trim()}}{${den.trim()}}`);
+      return protect(`\\frac{${normalizeInnerToTex(num)}}{${normalizeInnerToTex(den)}}`);
+    }
+  );
+
+  s = s.replace(
+    /\blog(?:_?([0-9A-Za-z]+)|([₀₁₂₃₄₅₆₇₈₉]))\(([^()\n]+)\)/g,
+    (_m, b1: string | undefined, b2: string | undefined, arg: string) => {
+      const base = b1 ?? normalizeInnerToTex(b2 || '2').replace(/[_^{}]/g, '');
+      return protect(`\\log_{${base}}(${normalizeInnerToTex(arg)})`);
     }
   );
 

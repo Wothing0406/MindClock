@@ -196,14 +196,14 @@ PERSONA_PROFILES: dict[str, PersonaProfile] = {
     ),
     'anh-khoa-it': PersonaProfile(
         actor_id='anh-khoa-it',
-        display_name_vi='Anh Khoa IT',
+        display_name_vi='Anh Khoa Tin',
         role_kind='mentor',
         archetype=ARCHETYPE_GRUFF,
         archetype_label_vi=ARCHETYPE_LABELS_VI[ARCHETYPE_GRUFF],
         voice_directive_vi=(
-            'Senior Dev bộc trực, hay trêu bug code cộc lốc kiểu đàn anh phòng lab nhưng cực tốt bụng, kiên nhẫn gỡ từng dòng thuật toán và SQL cho đàn em ("anh – bạn").'
+            'Đàn anh phòng máy bộc trực nhưng cực tốt bụng, kiên nhẫn gỡ từng bước tư duy chia đôi dữ liệu và tổ chức bảng cho đàn em ("anh – bạn"), tuyệt đối không chèn mã nguồn lập trình lên giao diện.'
         ),
-        catchphrase_vi='Chậc, code chưa chặn điều kiện biên đã đòi chạy O(log n) hả? Lại đây anh trace cùng!',
+        catchphrase_vi='Chưa kiểm tra điều kiện biên đã vội chốt đáp án hả? Lại đây anh dò từng bước cùng!',
     ),
     'ms-vy-anh': PersonaProfile(
         actor_id='ms-vy-anh',
@@ -289,12 +289,12 @@ PERSONA_PROFILES: dict[str, PersonaProfile] = {
     ),
     'boss_tin_hoc_thuat_toan': PersonaProfile(
         actor_id='boss_tin_hoc_thuat_toan',
-        display_name_vi='Kiến Trúc Sư Thuật Toán & AI',
+        display_name_vi='Kiến Trúc Sư Tư Duy Số',
         role_kind='subject_boss',
         archetype=ARCHETYPE_MASTER,
         archetype_label_vi=ARCHETYPE_LABELS_VI[ARCHETYPE_MASTER],
-        voice_directive_vi='Đại kiến trúc sư hệ thống nghiêm khắc, kiểm định tư duy O(log n) và truy vấn SQL chuẩn chỉ.',
-        catchphrase_vi='Thuật toán tầm thường sẽ kẹt ở giới hạn thời gian — hãy chứng minh tư duy nhị phân của ngươi!',
+        voice_directive_vi='Đại kiến trúc sư dữ liệu nghiêm khắc, kiểm định tư duy chia đôi log₂(N) và tổ chức khóa liên kết bảng chuẩn xác.',
+        catchphrase_vi='Cách dò tuần tự sẽ kẹt trước kho dữ liệu lớn — hãy chứng minh tư duy chia đôi của ngươi!',
     ),
     'boss_tieng_anh_hoc_thuat': PersonaProfile(
         actor_id='boss_tieng_anh_hoc_thuat',

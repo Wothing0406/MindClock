@@ -8,7 +8,9 @@ import {
   requestWebNotificationPermission,
   showSystemNotification,
 } from '../lib/iosBridge';
+import { ShortcutQuickAction } from '../lib/shortcutCatalog';
 import { ShortcutConfig } from '../types';
+import { ShortcutHubCard } from './ShortcutHubCard';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -18,19 +20,21 @@ interface BeforeInstallPromptEvent extends Event {
 interface IosOnboardingGuideProps {
   env: IosEnvironmentSnapshot;
   shortcutConfig: ShortcutConfig;
+  userId?: string;
+  onTriggerQuickAction?: (action: ShortcutQuickAction) => void;
   onHideGuide: () => void;
 }
 
 export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
   env,
   shortcutConfig,
+  userId,
+  onTriggerQuickAction,
   onHideGuide,
 }) => {
   const [handoffCode, setHandoffCode] = useState<string | null>(null);
   const [loadingCode, setLoadingCode] = useState(false);
-  const [showManualRecipe, setShowManualRecipe] = useState(false);
   const [shortcutNoticeVi, setShortcutNoticeVi] = useState<string | null>(null);
-  const [copiedWakeLink, setCopiedWakeLink] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [notifState, setNotifState] = useState<WebNotificationState>(() =>
     getWebNotificationState(env)
@@ -58,15 +62,15 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
     }
     if (env.isIos) {
       setShortcutNoticeVi(
-        'Trên iPhone/iPad: Bấm biểu tượng Chia sẻ ở thanh dưới Safari → kéo xuống chọn "Thêm vào MH chính".'
+        'Trên iPhone/iPad: Bấm biểu tượng Chia sẻ ở thanh dưới Safari → chọn "Thêm vào MH chính".'
       );
     } else if (env.isAndroid) {
       setShortcutNoticeVi(
-        'Trên trình duyệt Android: Bấm biểu tượng 3 chấm ở góc phải trên → chọn "Thêm vào Màn hình chính" (hoặc tải bản ứng dụng Android bên dưới để chuông tự reo trên màn khóa).'
+        'Trên điện thoại Android: Bấm biểu tượng 3 chấm góc trên → chọn "Thêm vào Màn hình chính" hoặc tải ứng dụng Android bên dưới.'
       );
     } else {
       setShortcutNoticeVi(
-        'Trên máy tính: Bấm biểu tượng Cài đặt ứng dụng ở góc phải thanh địa chỉ trình duyệt để ghim MindClock ra màn hình máy tính.'
+        'Trên máy tính: Bấm biểu tượng Cài đặt ở thanh địa chỉ trình duyệt để ghim MindClock ra màn hình.'
       );
     }
   };
@@ -91,18 +95,11 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
   };
 
   const handleInstallShortcut = () => {
-    if (shortcutConfig.hasIcloudLink && shortcutConfig.icloudInstallUrl) {
-      window.open(shortcutConfig.icloudInstallUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    setShowManualRecipe(true);
-    if (shortcutConfig.createShortcutUrl) {
-      launchShortcutWithPermissionGuard(shortcutConfig.createShortcutUrl, () => {
-        setShortcutNoticeVi(
-          `Mở ứng dụng Phím tắt trên iPhone và tạo phím tắt tên "${shortcutConfig.shortcutName}" theo 3 dòng hướng dẫn bên dưới nhé.`
-        );
-      });
-    }
+    const installTarget =
+      (shortcutConfig.icloudInstallUrl || '').trim() ||
+      '/api/v1/shortcuts/file/alarm_sync.shortcut';
+    setShortcutNoticeVi('Đang mở tệp phím tắt tự động để thêm vào ứng dụng Phím tắt...');
+    window.open(installTarget, '_blank', 'noopener,noreferrer');
   };
 
   const handleTestShortcutOnce = () => {
@@ -111,18 +108,15 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
     );
     launchShortcutWithPermissionGuard(shortcutConfig.testShortcutUrl, () => {
       setShortcutNoticeVi(
-        `Chưa mở được Phím tắt "${shortcutConfig.shortcutName}". Bạn bấm "Cài Phím tắt báo thức" ở trên trước rồi thử lại nhé.`
+        'Chưa thấy phím tắt trong máy. Bạn bấm "Tải phím tắt" hoặc "Đồng bộ lịch chuông" bên dưới trước nhé.'
       );
-      if (!shortcutConfig.hasIcloudLink) {
-        setShowManualRecipe(true);
-      }
     });
   };
 
   const handleEnableNotifications = async () => {
     if (notifState === 'needs_home_screen') {
       setShortcutNoticeVi(
-        'Trên iPhone, bạn hoàn tất Bước 1 (Thêm vào MH chính) rồi mở lại từ biểu tượng ngoài màn hình để bật chuông thông báo nhé.'
+        'Trên iPhone, bạn hoàn tất Bước 1 (Thêm vào MH chính) rồi mở lại từ biểu tượng ngoài màn hình để bật thông báo nhé.'
       );
       return;
     }
@@ -135,17 +129,7 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
       );
       setShortcutNoticeVi('Đã bật thông báo hẹn học & cứu bồ thành công!');
     } else if (next === 'denied') {
-      setShortcutNoticeVi('Thông báo đang bị tắt trong Cài đặt trình duyệt / điện thoại.');
-    }
-  };
-
-  const handleCopyAutomationUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(shortcutConfig.automationWakeUrl);
-      setCopiedWakeLink(true);
-      window.setTimeout(() => setCopiedWakeLink(false), 3000);
-    } catch {
-      setShortcutNoticeVi(`Địa chỉ mở bài: ${shortcutConfig.automationWakeUrl}`);
+      setShortcutNoticeVi('Thông báo đang bị tắt trong Cài đặt thiết bị.');
     }
   };
 
@@ -159,14 +143,14 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
           : 'Chưa bật thông báo';
 
   return (
-    <section className="card card-highlight" aria-label="Cài đặt ra Màn hình chính & Tải ứng dụng">
+    <section className="card card-highlight" aria-label="Cài đặt ra Màn hình chính & Tất cả phím tắt">
       <div className="section-heading">
         <span>
           {env.isIos
-            ? 'Thêm vào Màn hình chính & Cài chuông iPhone'
+            ? 'Màn hình chính & Phím tắt iPhone'
             : env.isAndroid
-              ? 'Tải ứng dụng Android & Thêm vào Màn hình chính'
-              : 'Thêm ra Màn hình chính & Tải bản điện thoại'}
+              ? 'Ứng dụng Android & Lối tắt nhanh'
+              : 'Màn hình chính & Tất cả phím tắt'}
         </span>
         <span className={`pill ${env.isHomeScreen ? 'pill-green' : 'pill-amber'}`}>
           {env.isHomeScreen
@@ -180,9 +164,18 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
       </div>
 
       {!env.isIos && (
-        <div className="sub-box-amber" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <div
+          className="sub-box-amber"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
           <div style={{ flex: '1 1 240px' }}>
-            <strong>Ứng dụng gốc cho điện thoại Android (.apk)</strong>
+            <strong>Ứng dụng gốc cho điện thoại Android</strong>
             <div style={{ fontSize: '0.85rem', color: 'var(--ink-muted)', marginTop: 3 }}>
               Chuông báo thức sáng và lịch hẹn giờ học tự động reo trên màn hình khóa kể cả khi tắt mạng.
             </div>
@@ -197,13 +190,13 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
         <strong>
           {env.isIos
             ? 'Bước 1: Thêm vào Màn hình chính & Bật thông báo'
-            : 'Thêm nhanh ra Màn hình chính & Bật thông báo'}
+            : 'Thêm ra Màn hình chính & Bật thông báo'}
         </strong>
         <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: 4 }}>
           {env.isHomeScreen
-            ? 'Đã mở từ biểu tượng Màn hình chính. Bấm bật thông báo để nhận lời hẹn học và tin cứu bồ ngay lập tức.'
+            ? 'Đã mở từ biểu tượng Màn hình chính. Bật thông báo để nhận lời hẹn học ngay lập tức.'
             : env.isIos
-              ? 'Bấm nút Chia sẻ ở thanh dưới Safari → chọn "Thêm vào MH chính" để mở nhanh như ứng dụng và nhận thông báo hẹn học.'
+              ? 'Bấm nút Chia sẻ ở thanh dưới Safari → chọn "Thêm vào MH chính" để nhận thông báo hẹn học.'
               : 'Ghim MindClock ra Màn hình chính để mở toàn màn hình 1 chạm và nhận chuông nhắc giờ học.'}
         </div>
 
@@ -250,65 +243,37 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
       </div>
 
       {env.isIos && (
-        <>
-          <div className="sub-box">
-            <strong>Bước 2: Tự động nối với Đồng hồ iPhone</strong>
-            <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: 4, marginBottom: 8 }}>
-              Cài Phím tắt <strong>{shortcutConfig.shortcutName}</strong> rồi bấm chạy thử 1 lần — khi hoàn tất, trang sẽ tự báo <strong>Đã đồng bộ với Đồng hồ iPhone</strong>.
-            </div>
-
-            <div className="grid-2">
-              <button
-                type="button"
-                className="btn btn-primary btn-compact"
-                onClick={handleInstallShortcut}
-              >
-                Cài Phím tắt
-              </button>
-              <button
-                type="button"
-                className="btn btn-amber btn-compact"
-                onClick={handleTestShortcutOnce}
-              >
-                Chạy thử 1 lần
-              </button>
-            </div>
-
-            {showManualRecipe && (
-              <div className="sub-box-soft" style={{ marginTop: 10, marginBottom: 0, fontSize: '0.85rem', lineHeight: 1.45 }}>
-                <strong>Tạo tự động &quot;{shortcutConfig.shortcutName}&quot; trong 25 giây:</strong>
-                <ol style={{ margin: '6px 0 0 18px', padding: 0 }}>
-                  {(shortcutConfig.autoRecipeStepsVi && shortcutConfig.autoRecipeStepsVi.length > 0
-                    ? shortcutConfig.autoRecipeStepsVi
-                    : [
-                        `Đặt tên phím tắt là ${shortcutConfig.shortcutName}.`,
-                        'Thêm "Tách văn bản" (tách Đầu vào phím tắt theo dấu |).',
-                        'Thêm "Tạo báo thức" (Giờ = Mục 1, Nhãn = Mục 2) rồi thêm "Mở URL" (Mục 4) để tự xác nhận.',
-                      ]
-                  ).map((step, i) => (
-                    <li key={i}>{step}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
+        <div className="sub-box">
+          <strong>Bước 2: Tự động nối với Đồng hồ iPhone</strong>
+          <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: 4, marginBottom: 8 }}>
+            Tải sẵn Phím tắt <strong>{shortcutConfig.shortcutName}</strong> rồi bấm chạy thử 1 lần — trang sẽ tự báo <strong>Đã đồng bộ với Đồng hồ iPhone</strong>.
           </div>
 
-          <div className="sub-box">
-            <strong>Bước 3: Tắt chuông là tự hiện bài tập</strong>
-            <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: 4, marginBottom: 8 }}>
-              Trong app <strong>Phím tắt → Tự động hóa → + → Báo thức → Đã dừng (Chạy ngay lập tức)</strong> → chọn <strong>Mở URL</strong> và dán địa chỉ này:
-            </div>
-
+          <div className="grid-2">
             <button
               type="button"
-              className="btn btn-secondary btn-compact btn-full"
-              onClick={handleCopyAutomationUrl}
+              className="btn btn-primary btn-compact"
+              onClick={handleInstallShortcut}
             >
-              {copiedWakeLink ? 'Đã chép liên kết' : 'Chép liên kết mở'}
+              Cài Phím tắt
+            </button>
+            <button
+              type="button"
+              className="btn btn-amber btn-compact"
+              onClick={handleTestShortcutOnce}
+            >
+              Chạy thử 1 lần
             </button>
           </div>
-        </>
+        </div>
       )}
+
+      <ShortcutHubCard
+        env={env}
+        shortcutConfig={shortcutConfig}
+        userId={userId}
+        onTriggerQuickAction={onTriggerQuickAction}
+      />
 
       {shortcutNoticeVi && (
         <div className="notice-banner notice-warn" style={{ marginBottom: 10 }}>

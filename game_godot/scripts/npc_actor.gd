@@ -65,8 +65,8 @@ const AMBIENT_BUBBLE_LINES: Dictionary = {
 		"Soi kỹ đơn vị bảng số liệu trước khi chọn!",
 	],
 	"anh-khoa-it": [
-		"Test biên N=0 và N=1 trước khi nộp bài nhé!",
-		"N lên 10^5 nhớ hạ xuống O(N log N) kẻo TLE!",
+		"Kiểm tra biên N = 0 và N = 1 trước khi chốt nhé!",
+		"Danh sách lớn đã sắp xếp thì chia đôi log₂(N) bước là ra ngay!",
 	],
 }
 

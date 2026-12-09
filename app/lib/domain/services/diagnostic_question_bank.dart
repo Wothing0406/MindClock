@@ -1683,52 +1683,52 @@ class DiagnosticQuestionBank {
       subjectLabelVi: 'Tin học',
       gradeBand: 'Lớp 12',
       topicId: 'tin12_html_csdl_sql',
-      topicTitleVi: 'Thiết kế Bảng HTML5 & Khóa ngoại CSDL Quan hệ SQL',
+      topicTitleVi: 'Tổ chức bảng tra cứu điểm thi & Khóa liên kết dữ liệu',
       examPart: 2,
-      examPartLabelVi: 'PHẦN II · Đúng / Sai thực hành Web & CSDL',
+      examPartLabelVi: 'PHẦN II · Đúng / Sai tổ chức bảng dữ liệu',
       questionFormat: 'true_false_4',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng thực tế',
       prompt:
-          'Nhóm học sinh xây dựng cổng tra cứu điểm thi THPT bằng bảng HTML kết nối CSDL quan hệ gồm bảng THISINH(SBD, HoTen) và DIEMTHI(SBD, MaMon, Diem). Xét tính Đúng / Sai của 4 mệnh đề:',
+          'Nhóm học sinh thiết kế hệ thống tra cứu điểm thi THPT gồm hai bảng liên kết: bảng Hồ sơ thí sinh (Số báo danh, Họ tên) và bảng Kết quả thi (Số báo danh, Mã môn, Điểm số). Xét tính Đúng / Sai của 4 mệnh đề:',
       statements: <DiagnosticStatement>[
         DiagnosticStatement(
           key: 'a',
           textVi:
-              'Trong HTML5, cặp thẻ <table> bọc bảng, mỗi hàng dùng <tr> và ô tiêu đề cột dùng <th>.',
+              'Bảng hiển thị điểm thi cần tách riêng hàng tiêu đề cột (Số báo danh, Họ tên, Điểm) với các hàng dữ liệu học sinh để người đọc tra cứu rõ ràng.',
           isTrue: true,
-          explanationVi: 'a) Đúng: Đúng chuẩn cấu trúc bảng ngữ nghĩa HTML5.',
+          explanationVi: 'a) Đúng: Tách hàng tiêu đề cột và hàng dữ liệu giúp trình bày bảng rõ nghĩa, dễ đọc.',
         ),
         DiagnosticStatement(
           key: 'b',
           textVi:
-              'Trong bảng DIEMTHI, một mình cột SBD đủ làm khóa chính cho thí sinh dự thi 4 môn.',
+              'Trong bảng Kết quả thi, chỉ riêng cột Số báo danh đã đủ làm khóa chính duy nhất khi mỗi thí sinh dự thi 4 môn.',
           isTrue: false,
           explanationVi:
-              'b) Sai: Một thí sinh có 4 dòng điểm nên SBD bị lặp; khóa chính phải là cặp (SBD, MaMon)!',
+              'b) Sai: Một thí sinh có 4 dòng điểm nên Số báo danh bị lặp lại; khóa chính phải là cặp (Số báo danh, Mã môn)!',
         ),
         DiagnosticStatement(
           key: 'c',
           textVi:
-              'Thuộc tính CSS border-collapse: collapse giúp gộp viền đôi của bảng thành một nét liền.',
+              'Gộp đường viền giữa các ô liền kề thành một nét đơn giúp bảng điểm gọn gàng, không bị rối mắt trên màn hình điện thoại.',
           isTrue: true,
-          explanationVi: 'c) Đúng: Chuẩn CSS định dạng viền bảng.',
+          explanationVi: 'c) Đúng: Gộp viền ô liền kề giúp bảng hiển thị thanh thoát và dễ dò dòng.',
         ),
         DiagnosticStatement(
           key: 'd',
           textVi:
-              'Truy vấn SQL nối hai bảng không cần điều kiện THISINH.SBD = DIEMTHI.SBD vẫn cho kết quả đúng.',
+              'Khi ghép hai bảng Hồ sơ thí sinh và Kết quả thi, không cần đối chiếu trùng cột Số báo danh mà vẫn lấy đúng điểm của từng người.',
           isTrue: false,
           explanationVi:
-              'd) Sai: Bỏ điều kiện khóa ngoại sẽ tạo tích Đề-các ghép sai điểm giữa các thí sinh!',
+              'd) Sai: Bỏ điều kiện khớp Số báo danh sẽ ghép chéo điểm của thí sinh này sang thí sinh khác!',
         ),
       ],
       stepByStepFixVi:
-          'Bước 1: Kiểm tra cấu trúc thẻ bảng HTML5 <table>/<tr>/<th> (a Đúng) và CSS border-collapse (c Đúng).\n'
-          'Bước 2: Xét quan hệ 1-nhiều giữa THISINH và DIEMTHI ⇒ khóa chính DIEMTHI là khóa ghép (SBD, MaMon) (b Sai).\n'
-          'Bước 3: Nối 2 bảng bắt buộc chỉ định điều kiện khóa ngoại (d Sai).',
+          'Bước 1: Xác nhận nguyên tắc trình bày bảng: tách hàng tiêu đề cột (a Đúng) và gộp viền ô liền kề cho gọn (c Đúng).\n'
+          'Bước 2: Xét quan hệ một thí sinh thi nhiều môn ⇒ khóa chính của bảng Kết quả thi phải gồm cả (Số báo danh, Mã môn) (b Sai).\n'
+          'Bước 3: Ghép hai bảng bắt buộc phải đối chiếu khớp cột Số báo danh giữa hai bảng (d Sai).',
       keyFormulaVi:
-          'Bảng chi tiết quan hệ 1-N dùng khóa ghép; JOIN luôn kèm ON khóa_chính = khóa_ngoại.',
+          'Bảng chi tiết 1-nhiều dùng khóa ghép; liên kết hai bảng luôn đối chiếu khóa chung.',
     ),
     DiagnosticQuestion(
       id: 'diag_tin12_subnet_p3',
@@ -1736,25 +1736,25 @@ class DiagnosticQuestionBank {
       subjectLabelVi: 'Tin học',
       gradeBand: 'Lớp 12',
       topicId: 'tin12_mang_may_tinh',
-      topicTitleVi: 'Quy hoạch địa chỉ IPv4 phòng máy thực tế',
+      topicTitleVi: 'Quy hoạch địa chỉ mạng phòng máy thực hành',
       examPart: 3,
       examPartLabelVi: 'PHẦN III · Trả lời ngắn (Tối đa 4 ký tự)',
       questionFormat: 'short_answer',
       difficultyBand: 3,
       difficultyLabelVi: 'Bậc 3/4 · Vận dụng thực tế',
       prompt:
-          'Phòng máy thực hành AI của trường được cấp dải mạng con IPv4 có tiền tố /27 (subnet mask 255.255.255.224). Sau khi trừ địa chỉ mạng (Network) và địa chỉ quảng bá (Broadcast), có tối đa bao nhiêu địa chỉ IP hợp lệ gán được cho các máy trạm?',
+          'Phòng máy thực hành của trường được chia một nhánh mạng có 5 bit dành cho phần đánh số máy (tổng cộng 2⁵ = 32 địa chỉ). Sau khi trừ 1 địa chỉ định danh nhánh mạng và 1 địa chỉ phát thông báo chung, có tối đa bao nhiêu địa chỉ hợp lệ cấp được cho các máy tính học sinh?',
       shortAnswerCanonical: '30',
       acceptedAnswers: <String>['30'],
-      shortAnswerUnitHintVi: 'Điền số lượng địa chỉ IP máy trạm hợp lệ.',
+      shortAnswerUnitHintVi: 'Điền số máy tính tối đa được cấp địa chỉ.',
       numericTrapsVi: <String, String>{
         '32':
-            'Lỗi quên trừ 2 địa chỉ dành riêng (Network và Broadcast): 2⁵ - 2 = 30!',
+            'Lỗi quên trừ 2 địa chỉ dành riêng (định danh mạng và phát chung): 2⁵ - 2 = 30!',
       },
       stepByStepFixVi:
-          'Bước 1: Tiền tố /27 còn 32 - 27 = 5 bit dành cho phần Host ⇒ tổng 2⁵ = 32 địa chỉ.\n'
-          'Bước 2: Trừ 1 địa chỉ Network và 1 địa chỉ Broadcast ⇒ 32 - 2 = 30 máy trạm.',
-      keyFormulaVi: 'Số host hợp lệ của mạng /n = 2^(32 - n) - 2.',
+          'Bước 1: Với 5 bit đánh số máy, tổng số địa chỉ tạo được là 2⁵ = 32 địa chỉ.\n'
+          'Bước 2: Trừ 1 địa chỉ định danh mạng và 1 địa chỉ phát chung ⇒ 32 - 2 = 30 máy tính.',
+      keyFormulaVi: 'Số máy tối đa = 2^k - 2 (với k là số bit đánh số máy).',
     ),
 
     DiagnosticQuestion(
