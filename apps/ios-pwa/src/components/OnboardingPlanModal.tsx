@@ -332,14 +332,11 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
         </div>
 
         <div className="sub-box-soft" style={{ marginBottom: 12 }}>
-          <div className="row-between" style={{ marginBottom: 6 }}>
+          <div className="row-between" style={{ marginBottom: 8 }}>
             <strong style={{ fontSize: '0.96rem' }}>
-              Bản nháp Kế hoạch học mỗi ngày (Tuần học {schoolWeek})
+              Kế hoạch học mỗi ngày (Tuần {schoolWeek})
             </strong>
-            <span className="pill pill-amber">Cần bạn xác nhận</span>
-          </div>
-          <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginBottom: 8 }}>
-            Gợi ý từ chương trình {gradeBand} và mức tự đánh giá của bạn. Hệ thống không tự bật báo thức nếu bạn chưa đặt giờ.
+            <span className="pill pill-amber">Cần xác nhận</span>
           </div>
           {draftItems.map((item) => (
             <div
@@ -382,7 +379,7 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
                   setNotifGranted(res === 'granted');
                 }}
               >
-                Cho phép thông báo
+                Bật thông báo
               </button>
             )}
           </div>
@@ -396,7 +393,7 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
             disabled={saving}
             onClick={() => void handleSave(true)}
           >
-            {saving ? 'Đang lưu lộ trình...' : 'Xác nhận kế hoạch & Vào Báo thức'}
+            {saving ? 'Đang lưu' : 'Lưu kế hoạch học'}
           </button>
           <button
             type="button"
@@ -405,7 +402,7 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
             disabled={saving}
             onClick={() => void handleSave(false)}
           >
-            Bỏ qua kế hoạch
+            Bỏ qua
           </button>
         </div>
       </div>

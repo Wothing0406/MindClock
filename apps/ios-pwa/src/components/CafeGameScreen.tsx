@@ -27,10 +27,10 @@ interface CafeGameScreenProps {
 }
 
 const CAFE_DRINKS = [
-  { name: 'Cà phê sữa đá', cost: 10 },
-  { name: 'Trà đào cam sả', cost: 12 },
-  { name: 'Ca cao nóng ấm', cost: 15 },
-  { name: 'Đèn bàn hoàng hôn (Trang trí)', cost: 25 },
+  { name: 'Cà phê sữa', cost: 10 },
+  { name: 'Trà đào cam', cost: 12 },
+  { name: 'Ca cao nóng', cost: 15 },
+  { name: 'Đèn hoàng hôn', cost: 25 },
 ];
 
 export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
@@ -270,7 +270,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
                 className="btn btn-amber btn-compact"
                 onClick={() => setShowBaristaDrawer((v) => !v)}
               >
-                {showBaristaDrawer ? 'Đóng quầy nước & Ví' : 'Quầy nước & Lịch sử Ví'}
+                {showBaristaDrawer ? 'Đóng quầy nước' : 'Mở quầy nước'}
               </button>
               <button
                 type="button"
@@ -295,17 +295,35 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
                   {wallet?.coins ?? coins} Xu · {wallet?.stars ?? 0} Sao
                 </span>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+              <div className="grid-2" style={{ marginBottom: 10 }}>
                 {CAFE_DRINKS.map((dr) => (
-                  <button
+                  <div
                     key={dr.name}
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    disabled={buyingItem}
-                    onClick={() => void handleBuyBarista(dr.name, dr.cost)}
+                    className="sub-box"
+                    style={{
+                      marginBottom: 0,
+                      padding: '8px 10px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
                   >
-                    {dr.name} ({dr.cost} Xu)
-                  </button>
+                    <div>
+                      <strong style={{ fontSize: '0.86rem' }}>{dr.name}</strong>
+                      <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                        {dr.cost} Xu
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-compact"
+                      disabled={buyingItem}
+                      onClick={() => void handleBuyBarista(dr.name, dr.cost)}
+                    >
+                      Gọi món
+                    </button>
+                  </div>
                 ))}
               </div>
               {wallet?.recentLedger && wallet.recentLedger.length > 0 && (

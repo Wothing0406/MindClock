@@ -187,7 +187,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
               setChallengeMode('short_review');
             }}
           >
-            Sáng Chính · Giữ Chuỗi
+            Chuông thử thách
           </button>
           <button
             type="button"
@@ -197,7 +197,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
               setChallengeMode('normal');
             }}
           >
-            Báo thức phụ (Tắt 1 chạm)
+            Báo thức phụ
           </button>
         </div>
 
@@ -238,6 +238,22 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
             </div>
           </div>
 
+          <div className="weekday-row" style={{ marginTop: 8 }}>
+            {['05:30', '06:00', '14:00', '19:30', '20:00', '20:30', '21:00'].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={`day-chip ${localTime === preset ? 'day-chip-active' : ''}`}
+                onClick={() => {
+                  soundEngine.playUiTap();
+                  setLocalTime(preset);
+                }}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+
           <div style={{ marginTop: 8, fontSize: '0.82rem', color: 'var(--ink-muted)', lineHeight: 1.45 }}>
             <strong>Nhịp ngủ khỏe mạnh:</strong> {bedtimeAdvice.noteVi}
           </div>
@@ -273,7 +289,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
                     setSubjectCode('AUTO');
                   }}
                 >
-                  Tự động theo TKB
+                  Theo lịch học
                 </button>
                 {ALL_THPT_SUBJECTS.map((s) => (
                   <button
@@ -301,7 +317,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
                   style={{ flex: 1, padding: '0 10px' }}
                   onClick={() => setChallengeMode('short_review')}
                 >
-                  1 câu trọng tâm (+30 Xu)
+                  1 câu trọng tâm
                 </button>
                 <button
                   type="button"
@@ -309,7 +325,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
                   style={{ flex: 1, padding: '0 10px' }}
                   onClick={() => setChallengeMode('mini_quiz')}
                 >
-                  Đề 4 ý Đúng/Sai (+30 Xu)
+                  4 ý Đúng/Sai
                 </button>
               </div>
               <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: 4 }}>
@@ -353,7 +369,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
               className="btn btn-secondary btn-compact"
               onClick={() => soundEngine.playSuccessChime()}
             >
-              Nghe thử âm chuông
+              Nghe thử chuông
             </button>
             {existingAlarm && onPreviewRing && (
               <button
@@ -364,7 +380,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
                   onPreviewRing(existingAlarm);
                 }}
               >
-                Kêu thử trên màn hình
+                Kêu thử ngay
               </button>
             )}
           </div>
@@ -383,14 +399,14 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
                     className="btn btn-amber btn-compact"
                     onClick={() => triggerIosShortcutUrl(existingAlarm.shortcutUrl)}
                   >
-                    Gửi sang Đồng hồ iPhone
+                    Cài chuông iPhone
                   </button>
                 )}
                 <a
                   href={iosApi.getAlarmIcsHref(existingAlarm.alarmId)}
                   className="btn btn-secondary btn-compact"
                 >
-                  Tải tệp lịch (.ics)
+                  Tải tệp lịch
                 </a>
               </div>
             </div>
@@ -405,7 +421,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
             disabled={saving || deleting}
             onClick={() => void handleSave(false)}
           >
-            {saving ? 'Đang lưu...' : existingAlarm ? 'Lưu thay đổi' : 'Lưu báo thức'}
+            {saving ? 'Đang lưu' : existingAlarm ? 'Lưu thay đổi' : 'Lưu báo thức'}
           </button>
           {env.isIos && !isGuestLocalMode && (
             <button
@@ -415,18 +431,18 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
               disabled={saving || deleting}
               onClick={() => void handleSave(true)}
             >
-              Lưu &amp; Cài Đồng hồ iPhone
+              Cài Đồng hồ iPhone
             </button>
           )}
           {existingAlarm && onDeleted && (
             <button
               type="button"
               className="btn btn-ghost"
-              style={{ color: 'var(--danger)' }}
+              style={{ color: 'var(--danger-main)' }}
               disabled={saving || deleting}
               onClick={() => void handleDelete()}
             >
-              {deleting ? 'Đang xóa...' : 'Xóa báo thức'}
+              {deleting ? 'Đang xóa' : 'Xóa báo thức'}
             </button>
           )}
         </div>

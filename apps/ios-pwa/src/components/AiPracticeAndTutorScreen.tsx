@@ -26,6 +26,8 @@ interface AiPracticeAndTutorScreenProps {
   user: StudentUser;
   initialSubTab?: 'exam' | 'tutor' | 'advisors';
   initialSubjectCode?: string;
+  initialQuestionCount?: number;
+  initialTimedExam?: boolean;
   repairMistakesMode?: boolean;
   onClose?: () => void;
   onRefreshHub: () => Promise<void>;
@@ -132,6 +134,8 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   user,
   initialSubTab = 'exam',
   initialSubjectCode,
+  initialQuestionCount,
+  initialTimedExam,
   repairMistakesMode = false,
   onClose,
   onRefreshHub,
@@ -140,8 +144,8 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   const [subjectCode, setSubjectCode] = useState<string>(
     initialSubjectCode || user.selectedSubjects?.[0] || 'TOAN'
   );
-  const [questionCount, setQuestionCount] = useState<number>(3);
-  const [timedExam, setTimedExam] = useState<boolean>(false);
+  const [questionCount, setQuestionCount] = useState<number>(initialQuestionCount || 3);
+  const [timedExam, setTimedExam] = useState<boolean>(Boolean(initialTimedExam));
   const [showKeypad, setShowKeypad] = useState<boolean>(false);
   const [fastGuessWarning, setFastGuessWarning] = useState<boolean>(false);
   const [masteryBeforeAfter, setMasteryBeforeAfter] = useState<{
@@ -582,14 +586,9 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     <div className="mc-enter">
       <section className="card card-green" aria-label="Luyện đề & Trợ giảng theo môn">
         <div className="row-between" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
-          <div>
-            <h2 className="section-heading" style={{ marginBottom: 2 }}>
-              Luyện đề &amp; Trợ giảng theo môn
-            </h2>
-            <div style={{ fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
-              Đề 3 phần chuẩn ký hiệu Toán – Lý – Hóa, đếm giờ học thật và gỡ bài từng bước
-            </div>
-          </div>
+          <h2 className="section-heading" style={{ marginBottom: 0 }}>
+            Luyện đề &amp; Trợ giảng
+          </h2>
           {subTab === 'exam' && questions.length > 0 && !gradeSummary && (
             <span className="pill pill-amber">
               <span className="live-pulse-dot" />
@@ -679,7 +678,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   className={`day-chip ${timedExam ? 'day-chip-active' : ''}`}
                   onClick={() => setTimedExam((v) => !v)}
                 >
-                  {timedExam ? 'Đang bật Thi bấm giờ' : 'Thi bấm giờ'}
+                  {timedExam ? 'Tắt bấm giờ' : 'Thi bấm giờ'}
                 </button>
               </div>
               <button
@@ -689,9 +688,9 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 onClick={handleGenerateExam}
               >
                 {loadingExam
-                  ? 'Đang soạn đề mới...'
+                  ? 'Đang soạn đề'
                   : repairMistakesMode && !questions.length
-                    ? 'Mở đề sửa lỗi (+Xu)'
+                    ? 'Làm đề sửa lỗi'
                     : questions.length
                       ? 'Đổi đề mới'
                       : 'Làm đề mới'}
@@ -976,7 +975,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                       disabled={gradingExam}
                       onClick={handleSubmitExam}
                     >
-                      {gradingExam ? 'Đang chấm & chữa bài...' : 'Nộp bài & Xem lời giải'}
+                      {gradingExam ? 'Đang chấm bài' : 'Nộp bài ngay'}
                     </button>
                   )}
                 </div>

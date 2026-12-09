@@ -1,14 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FriendlyPvpMatchWire, StudyRoomLiveState, iosApi } from '../lib/apiClient';
-import { ALL_THPT_SUBJECTS, getSubjectLabelVi, loadCafePreferences } from '../lib/catalog';
+import {
+  ALL_THPT_SUBJECTS,
+  GRADE_LEVELS_VI,
+  getSubjectLabelVi,
+  loadCafePreferences,
+} from '../lib/catalog';
 import { soundEngine } from '../lib/soundEngine';
-import { StudentUser } from '../types';
-import { AvatarBadgeView } from './AvatarBadgeView';
+import { CommunityStudentCard, StudentUser } from '../types';
+import { AvatarBadgeView, MindClockAiAvatar } from './AvatarBadgeView';
 import { MathText } from './MathText';
 
 interface StudyRoomsPanelProps {
   user: StudentUser;
 }
+
+const ROOM_CAPACITIES = [2, 4, 6, 8];
 
 export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
   const [rooms, setRooms] = useState<StudyRoomLiveState[]>([]);
@@ -18,18 +25,26 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
   const [noticeVi, setNoticeVi] = useState<string | null>(null);
 
   const [filterSubject, setFilterSubject] = useState<string>('');
+  const [filterGrade, setFilterGrade] = useState<string>('');
+  const [onlyHasSeats, setOnlyHasSeats] = useState<boolean>(false);
+  const [searchKeyword, setSearchKeyword] = useState<string>('');
+
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [newRoomTitle, setNewRoomTitle] = useState(`Bàn học ${user.alias}`);
   const [newRoomSubject, setNewRoomSubject] = useState(user.selectedSubjects?.[0] || 'TOAN');
+  const [newRoomCapacity, setNewRoomCapacity] = useState<number>(4);
   const [newRoomVisibility, setNewRoomVisibility] = useState<'public' | 'invite_only'>('public');
   const [newRoomAi, setNewRoomAi] = useState(true);
   const [statusNote, setStatusNote] = useState('Đang giải bài tập');
 
-  const refreshPublicRooms = async (subj = filterSubject) => {
+  const [inspectedPeer, setInspectedPeer] = useState<CommunityStudentCard | null>(null);
+
+  const refreshPublicRooms = async (subj = filterSubject, grade = filterGrade) => {
     setLoading(true);
     try {
       const list = await iosApi.listPublicStudyRooms({
         subjectCode: subj || undefined,
+        gradeLevel: grade || undefined,
       });
       setRooms(list);
     } catch (err) {
@@ -40,8 +55,8 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
   };
 
   useEffect(() => {
-    void refreshPublicRooms();
-  }, [filterSubject]);
+    void refreshPublicRooms(filterSubject, filterGrade);
+  }, [filterSubject, filterGrade]);
 
   useEffect(() => {
     if (!activeRoom) return;
@@ -54,6 +69,19 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
     return () => window.clearInterval(hb);
   }, [activeRoom?.roomId, statusNote]);
 
+  const filteredRooms = useMemo(() => {
+    const kw = searchKeyword.trim().toLowerCase();
+    return rooms.filter((rm) => {
+      if (onlyHasSeats && rm.memberCount >= rm.maxMembers) return false;
+      if (!kw) return true;
+      return (
+        rm.title.toLowerCase().includes(kw) ||
+        rm.roomCode.toLowerCase().includes(kw) ||
+        rm.hostAlias.toLowerCase().includes(kw)
+      );
+    });
+  }, [rooms, onlyHasSeats, searchKeyword]);
+
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy || !newRoomTitle.trim()) return;
@@ -65,7 +93,7 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
         subjectCode: newRoomSubject,
         gradeLevel: user.gradeBand || 'Lớp 12',
         visibility: newRoomVisibility,
-        maxMembers: 4,
+        maxMembers: newRoomCapacity,
         aiCompanionEnabled: newRoomAi,
       });
       soundEngine.playSuccessChime();
@@ -83,13 +111,13 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
     try {
       const matched = await iosApi.aiMatchStudyRooms({
         subjectCode: filterSubject || user.selectedSubjects?.[0] || 'TOAN',
-        gradeLevel: user.gradeBand || 'Lớp 12',
+        gradeLevel: filterGrade || user.gradeBand || 'Lớp 12',
       });
       if (matched.rooms.length > 0) {
         setRooms(matched.rooms);
-        setNoticeVi(`Tìm thấy ${matched.rooms.length} phòng hợp môn học của bạn.`);
+        setNoticeVi(`Tìm thấy ${matched.rooms.length} phòng hợp môn của bạn.`);
       } else {
-        setNoticeVi('Hiện chưa có phòng công khai trùng môn — bạn mở phòng mới để rủ bạn vào nhé!');
+        setNoticeVi('Chưa có phòng công khai trùng môn — bạn mở bàn học mới bên dưới nhé.');
       }
     } catch (err) {
       setNoticeVi(err instanceof Error ? err.message : 'Chưa tìm được phòng gợi ý.');
@@ -118,7 +146,7 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
       setActiveRoom(joined);
       setJoinCodeInput('');
     } catch (err) {
-      setNoticeVi(err instanceof Error ? err.message : 'Mã phòng chưa đúng hoặc phòng đã đóng.');
+      setNoticeVi(err instanceof Error ? err.message : 'Mã phòng chưa đúng hoặc đã đóng.');
     } finally {
       setBusy(false);
     }
@@ -126,12 +154,15 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
 
   if (activeRoom) {
     const meMember = activeRoom.members.find((m) => m.isSelf);
+    const amHost = Boolean(meMember?.isHost || activeRoom.ownerUserId === user.userId);
+
     return (
       <section className="card card-green mc-enter" aria-label="Phòng học chung đang mở">
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
           <div>
             <span className="pill pill-green">
-              Mã phòng: {activeRoom.roomCode} · {getSubjectLabelVi(activeRoom.subjectCode)}
+              Mã: {activeRoom.roomCode} · {getSubjectLabelVi(activeRoom.subjectCode)} ·{' '}
+              {activeRoom.members.length}/{activeRoom.maxMembers} bạn
             </span>
             <h3 style={{ margin: '6px 0 0 0', fontSize: '1.12rem' }}>{activeRoom.title}</h3>
           </div>
@@ -145,24 +176,42 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
                   if (navigator.clipboard) {
                     await navigator.clipboard.writeText(inv.inviteToken || activeRoom.roomCode);
                   }
-                  setNoticeVi(`Đã chép mã mời phòng: ${activeRoom.roomCode}`);
+                  setNoticeVi(`Đã chép mã phòng: ${activeRoom.roomCode}`);
                 } catch {
-                  setNoticeVi(`Mã phòng của bạn: ${activeRoom.roomCode}`);
+                  setNoticeVi(`Mã phòng: ${activeRoom.roomCode}`);
                 }
               }}
             >
               Chép mã mời
             </button>
+            {amHost && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                style={{ color: 'var(--danger-main)' }}
+                onClick={async () => {
+                  await iosApi
+                    .deleteStudyRoom(activeRoom.roomId)
+                    .catch(() => iosApi.closeStudyRoom(activeRoom.roomId));
+                  setActiveRoom(null);
+                  setInspectedPeer(null);
+                  void refreshPublicRooms();
+                }}
+              >
+                Xóa phòng
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-ghost btn-compact"
               onClick={async () => {
                 await iosApi.leaveStudyRoom(activeRoom.roomId).catch(() => undefined);
                 setActiveRoom(null);
+                setInspectedPeer(null);
                 void refreshPublicRooms();
               }}
             >
-              Rời phòng (Không trừ điểm)
+              Rời phòng
             </button>
           </div>
         </div>
@@ -173,57 +222,161 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
           </div>
         )}
 
-        <div className="grid-2" style={{ marginBottom: 12 }}>
+        {/* Lưới bàn học nền đêm ấm #1C2944 khớp MeetStudyRoomGrid của App Android */}
+        <div className="meet-room-grid" style={{ marginBottom: 12 }}>
           {activeRoom.members.map((m) => (
-            <div
-              key={m.userId}
-              className="sub-box-soft"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                marginBottom: 0,
-              }}
-            >
-              <AvatarBadgeView avatarId={m.avatarId} size={42} />
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontWeight: 800, fontSize: '0.93rem' }}>
-                  {m.alias} {m.isHost ? '(Chủ phòng)' : ''}
+            <div key={m.userId} className="meet-tile-night">
+              <div className="row-between" style={{ alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <AvatarBadgeView
+                    avatarId={m.avatarId}
+                    size={46}
+                    ringColorHex={m.isHost ? '#F4B95F' : '#28B5AE'}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '0.94rem' }}>
+                      {m.alias} {m.isHost ? '· Chủ phòng' : ''}
+                    </div>
+                    <div style={{ fontSize: '0.79rem', color: '#B4C0D8', marginTop: 2 }}>
+                      {m.statusNote}
+                    </div>
+                  </div>
                 </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                  {m.statusNote} · {m.micEnabled ? 'Đang bật mic' : 'Mic tắt'} ·{' '}
-                  {m.camEnabled ? 'Đang bật cam' : 'Cam tắt'}
+              </div>
+
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <div style={{ fontSize: '0.76rem', color: '#CBD5E8' }}>
+                  {m.micEnabled ? 'Mic bật' : 'Mic tắt'} · {m.camEnabled ? 'Cam bật' : 'Cam tắt'}
+                </div>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {!m.isSelf && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-compact"
+                      style={{ minHeight: 30, padding: '2px 8px', fontSize: '0.76rem' }}
+                      onClick={async () => {
+                        const prof = await iosApi
+                          .fetchPublicProfile(m.userId)
+                          .catch(() => ({
+                            userId: m.userId,
+                            alias: m.alias,
+                            avatarId: m.avatarId || 'avatar_sunrise',
+                            gradeLevel: activeRoom.gradeLevel,
+                            studyLevel: 'Đang học nhóm',
+                            selectedSubjects: [activeRoom.subjectCode],
+                            friendshipStatus: 'none',
+                          }));
+                        setInspectedPeer(prof);
+                      }}
+                    >
+                      Xem hồ sơ
+                    </button>
+                  )}
+                  {amHost && !m.isSelf && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-compact"
+                      style={{
+                        minHeight: 30,
+                        padding: '2px 8px',
+                        fontSize: '0.76rem',
+                        color: '#FF7A88',
+                      }}
+                      onClick={async () => {
+                        try {
+                          const next = await iosApi.removeStudyRoomMember(
+                            activeRoom.roomId,
+                            m.userId
+                          );
+                          setActiveRoom(next);
+                          setNoticeVi(`Đã mời ${m.alias} rời bàn học.`);
+                        } catch (err) {
+                          setNoticeVi(
+                            err instanceof Error ? err.message : 'Chưa xóa được thành viên.'
+                          );
+                        }
+                      }}
+                    >
+                      Mời ra
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
           ))}
 
           {activeRoom.aiCompanionEnabled && (
-            <div
-              className="sub-box-soft"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                marginBottom: 0,
-                borderColor: 'var(--green-main)',
-              }}
-            >
-              <AvatarBadgeView avatarId="avatar_cu_meo" size={42} ringColorHex="#126F73" />
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <strong style={{ fontSize: '0.93rem' }}>Bạn đồng hành học tập</strong>
-                  <span className="pill pill-green">AI</span>
+            <div className="meet-tile-night meet-tile-night-ai">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <MindClockAiAvatar mood="focused" size={48} />
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <strong style={{ fontSize: '0.94rem' }}>MindClock</strong>
+                    <span className="pill pill-green">AI</span>
+                  </div>
+                  <div style={{ fontSize: '0.79rem', color: '#CBD5E8', marginTop: 2 }}>
+                    Bạn đồng hành giữ nhịp học
+                  </div>
                 </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                  Đồng hành giữ nhịp học · Không giám sát cá nhân
-                </div>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: '#A5B4CE' }}>
+                Không giả người thật · Không chấm hay trừ điểm
               </div>
             </div>
           )}
         </div>
 
-        <div className="sub-box-soft">
+        {inspectedPeer && (
+          <div className="sub-box" style={{ marginBottom: 12 }}>
+            <div className="row-between">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <AvatarBadgeView avatarId={inspectedPeer.avatarId} size={42} />
+                <div>
+                  <strong>{inspectedPeer.alias}</strong>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                    {inspectedPeer.gradeLevel} · {inspectedPeer.studyLevel}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {inspectedPeer.friendshipStatus !== 'friends' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-compact"
+                    onClick={async () => {
+                      await iosApi.sendFriendRequest(inspectedPeer.userId);
+                      setNoticeVi(`Đã gửi lời mời kết bạn cho ${inspectedPeer.alias}.`);
+                      setInspectedPeer(null);
+                    }}
+                  >
+                    Kết bạn
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-compact"
+                  style={{ color: 'var(--danger-main)' }}
+                  onClick={async () => {
+                    await iosApi.blockStudent(inspectedPeer.userId);
+                    setNoticeVi(`Đã chặn ${inspectedPeer.alias}.`);
+                    setInspectedPeer(null);
+                  }}
+                >
+                  Chặn
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-compact"
+                  onClick={() => setInspectedPeer(null)}
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="sub-box-soft" style={{ marginBottom: 0 }}>
           <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button
@@ -236,7 +389,7 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
                   setActiveRoom(updated);
                 }}
               >
-                {meMember?.micEnabled ? 'Tắt Mic' : 'Bật Mic (Mặc định tắt)'}
+                {meMember?.micEnabled ? 'Tắt mic' : 'Bật mic'}
               </button>
               <button
                 type="button"
@@ -248,16 +401,30 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
                   setActiveRoom(updated);
                 }}
               >
-                {meMember?.camEnabled ? 'Tắt Camera' : 'Bật Camera (Mặc định tắt)'}
+                {meMember?.camEnabled ? 'Tắt camera' : 'Bật camera'}
               </button>
+              {amHost && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={async () => {
+                    const updated = await iosApi.updateStudyRoomMedia(activeRoom.roomId, {
+                      aiCompanionEnabled: !activeRoom.aiCompanionEnabled,
+                    });
+                    setActiveRoom(updated);
+                  }}
+                >
+                  {activeRoom.aiCompanionEnabled ? 'Tắt AI' : 'Bật AI'}
+                </button>
+              )}
             </div>
-            <div style={{ display: 'flex', gap: 6, flex: 1, minWidth: 220 }}>
+            <div style={{ display: 'flex', gap: 6, flex: 1, minWidth: 210 }}>
               <input
                 type="text"
                 className="input-field"
                 value={statusNote}
                 onChange={(e) => setStatusNote(e.target.value)}
-                placeholder="Trạng thái: Đang làm đề Toán..."
+                placeholder="Đang làm đề Toán..."
                 maxLength={60}
               />
               <button
@@ -289,38 +456,66 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
 
       <section className="card card-green">
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-          <div>
-            <strong style={{ fontSize: '1.05rem' }}>Phòng học cùng bạn bè &amp; Bạn đồng hành AI</strong>
-            <div style={{ fontSize: '0.83rem', color: 'var(--ink-muted)' }}>
-              Mic và Camera luôn tắt mặc định · Rời phòng tự do không trừ điểm
-            </div>
-          </div>
+          <strong style={{ fontSize: '1.05rem' }}>Phòng học bạn bè &amp; AI</strong>
           <button
             type="button"
             className="btn btn-amber btn-compact"
             disabled={busy}
             onClick={handleAiMatch}
           >
-            Tìm nhóm hợp môn
+            Tìm phòng ghép
           </button>
         </div>
 
-        <form
-          onSubmit={handleJoinByCodeOrToken}
-          style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}
-        >
+        <div className="grid-2" style={{ marginBottom: 10 }}>
+          <form onSubmit={handleJoinByCodeOrToken} style={{ display: 'flex', gap: 6 }}>
+            <input
+              type="text"
+              className="input-field"
+              placeholder="Nhập mã phòng..."
+              value={joinCodeInput}
+              onChange={(e) => setJoinCodeInput(e.target.value)}
+            />
+            <button type="submit" className="btn btn-secondary btn-compact" disabled={busy}>
+              Vào mã
+            </button>
+          </form>
+
           <input
             type="text"
             className="input-field"
-            style={{ flex: 1, minWidth: 180 }}
-            placeholder="Nhập mã phòng bạn bè gửi..."
-            value={joinCodeInput}
-            onChange={(e) => setJoinCodeInput(e.target.value)}
+            placeholder="Tìm theo tên phòng / chủ phòng..."
+            value={searchKeyword}
+            onChange={(e) => setSearchKeyword(e.target.value)}
           />
-          <button type="submit" className="btn btn-secondary btn-compact" disabled={busy}>
-            Vào bằng mã
+        </div>
+
+        <div className="weekday-row" style={{ marginBottom: 8 }}>
+          <button
+            type="button"
+            className={`day-chip ${filterGrade === '' ? 'day-chip-active' : ''}`}
+            onClick={() => setFilterGrade('')}
+          >
+            Mọi khối
           </button>
-        </form>
+          {GRADE_LEVELS_VI.map((g) => (
+            <button
+              key={g}
+              type="button"
+              className={`day-chip ${filterGrade === g ? 'day-chip-active' : ''}`}
+              onClick={() => setFilterGrade(g)}
+            >
+              {g}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={`day-chip ${onlyHasSeats ? 'day-chip-active' : ''}`}
+            onClick={() => setOnlyHasSeats((v) => !v)}
+          >
+            Còn chỗ
+          </button>
+        </div>
 
         <div className="weekday-row" style={{ marginBottom: 10 }}>
           <button
@@ -344,27 +539,27 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
 
         {loading ? (
           <div className="skeleton-box" style={{ height: 90 }} />
-        ) : rooms.length === 0 ? (
+        ) : filteredRooms.length === 0 ? (
           <div className="sub-box-soft" style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
-            Chưa có phòng công khai nào đang mở ở môn này. Bạn mở bàn học mới ngay bên dưới nhé!
+            Chưa có phòng đang mở khớp bộ lọc. Bạn tạo bàn học mới bên dưới nhé.
           </div>
         ) : (
           <div style={{ display: 'grid', gap: 8 }}>
-            {rooms.map((rm) => (
+            {filteredRooms.map((rm) => (
               <div key={rm.roomId} className="sub-box-soft" style={{ marginBottom: 0 }}>
                 <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
                   <div>
                     <strong>{rm.title}</strong>
                     <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
                       {getSubjectLabelVi(rm.subjectCode)} · {rm.gradeLevel} · {rm.memberCount}/
-                      {rm.maxMembers} bạn · Chủ phòng: {rm.hostAlias}
-                      {rm.aiCompanionEnabled ? ' · Có AI đồng hành' : ''}
+                      {rm.maxMembers} bạn · {rm.hostAlias}
+                      {rm.aiCompanionEnabled ? ' · Có AI' : ''}
                     </div>
                   </div>
                   <button
                     type="button"
                     className="btn btn-primary btn-compact"
-                    disabled={busy}
+                    disabled={busy || rm.memberCount >= rm.maxMembers}
                     onClick={async () => {
                       setBusy(true);
                       try {
@@ -396,7 +591,7 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
             className="input-field"
             value={newRoomTitle}
             onChange={(e) => setNewRoomTitle(e.target.value)}
-            placeholder="Tên bàn học (VD: Ôn đề Toán tối nay)"
+            placeholder="Tên bàn học (VD: Ôn Toán tối nay)"
             maxLength={70}
           />
           <div className="weekday-row">
@@ -413,6 +608,19 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
           </div>
           <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
             <div className="weekday-row">
+              {ROOM_CAPACITIES.map((cap) => (
+                <button
+                  key={cap}
+                  type="button"
+                  className={`day-chip ${newRoomCapacity === cap ? 'day-chip-active' : ''}`}
+                  onClick={() => setNewRoomCapacity(cap)}
+                >
+                  {cap} bạn
+                </button>
+              ))}
+            </div>
+
+            <div className="weekday-row">
               <button
                 type="button"
                 className={`day-chip ${newRoomVisibility === 'public' ? 'day-chip-active' : ''}`}
@@ -427,20 +635,28 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({ user }) => {
                 }`}
                 onClick={() => setNewRoomVisibility('invite_only')}
               >
-                Chỉ người có mã
+                Chỉ có mã
               </button>
             </div>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.88rem' }}>
+
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: '0.88rem',
+              }}
+            >
               <input
                 type="checkbox"
                 checked={newRoomAi}
                 onChange={(e) => setNewRoomAi(e.target.checked)}
               />
-              <span>Có Bạn đồng hành AI</span>
+              <span>Bạn đồng hành AI</span>
             </label>
           </div>
           <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
-            {busy ? 'Đang mở phòng...' : 'Tạo phòng học ngay'}
+            {busy ? 'Đang mở phòng' : 'Tạo phòng học'}
           </button>
         </form>
       </section>
@@ -510,7 +726,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
       setMatch(joined);
       setQIdx(0);
     } catch (err) {
-      setNoticeVi(err instanceof Error ? err.message : 'Mã phòng giao hữu không tồn tại.');
+      setNoticeVi(err instanceof Error ? err.message : 'Mã phòng không tồn tại.');
     } finally {
       setBusy(false);
     }
@@ -548,7 +764,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
         setRoundStartMs(Date.now());
       }
     } catch (err) {
-      setNoticeVi(err instanceof Error ? err.message : 'Chưa gửi được đáp án hiệp này.');
+      setNoticeVi(err instanceof Error ? err.message : 'Chưa gửi được đáp án.');
     } finally {
       setBusy(false);
     }
@@ -557,14 +773,9 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
   if (!match) {
     return (
       <section className="card card-green mc-enter" aria-label="Đấu giao hữu kiến thức">
-        <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-          <div>
-            <strong style={{ fontSize: '1.06rem' }}>Đấu Giao Hữu Cùng Chương Trình</strong>
-            <div style={{ fontSize: '0.83rem', color: 'var(--ink-muted)' }}>
-              Thi đua tự nguyện cùng đề &amp; cùng khối · Không tính giờ dậy vào điểm thi đấu
-            </div>
-          </div>
-          <span className="pill pill-green">Giao hữu công bằng</span>
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+          <strong style={{ fontSize: '1.06rem' }}>Đấu giao hữu cùng khối</strong>
+          <span className="pill pill-green">Cùng đề · Công bằng</span>
         </div>
 
         {noticeVi && (
@@ -574,7 +785,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
         )}
 
         <div style={{ marginBottom: 10 }}>
-          <span className="field-label">Chọn môn thi đấu</span>
+          <span className="field-label">Môn thi đấu</span>
           <div className="weekday-row">
             {ALL_THPT_SUBJECTS.map((s) => (
               <button
@@ -597,14 +808,14 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
               className={`day-chip ${formatMode === '1v1' ? 'day-chip-active' : ''}`}
               onClick={() => setFormatMode('1v1')}
             >
-              Đối kháng 1 đấu 1
+              1 đấu 1
             </button>
             <button
               type="button"
               className={`day-chip ${formatMode === '2v2' ? 'day-chip-active' : ''}`}
               onClick={() => setFormatMode('2v2')}
             >
-              Đồng đội 2 đấu 2
+              2 đấu 2
             </button>
           </div>
         </div>
@@ -617,7 +828,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
             disabled={busy}
             onClick={() => void handleOpenDuel(true)}
           >
-            {busy ? 'Đang ghép đề...' : 'Đấu nhanh với máy tập luyện'}
+            {busy ? 'Đang ghép đề' : 'Đấu tập nhanh'}
           </button>
           <button
             type="button"
@@ -626,7 +837,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
             disabled={busy}
             onClick={() => void handleOpenDuel(false)}
           >
-            Tạo mã phòng mời bạn bè
+            Tạo phòng đấu
           </button>
         </div>
 
@@ -634,7 +845,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
           <input
             type="text"
             className="input-field"
-            placeholder="Nhập mã trận bạn gửi (VD: PVP-8F2A)"
+            placeholder="Nhập mã trận bạn gửi..."
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value)}
           />
@@ -660,7 +871,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
           className="btn btn-ghost btn-compact"
           onClick={() => setMatch(null)}
         >
-          Thoát phòng đấu
+          Thoát phòng
         </button>
       </div>
 
@@ -694,7 +905,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
       {match.status === 'LOBBY' && (
         <div className="sub-box-soft" style={{ textAlign: 'center' }}>
           <p style={{ margin: '0 0 10px 0' }}>
-            Gửi mã <strong>{match.matchCode}</strong> cho bạn bè cùng vào, sau đó bấm Bắt đầu phát đề!
+            Gửi mã <strong>{match.matchCode}</strong> cho bạn bè cùng vào rồi bắt đầu.
           </p>
           <button
             type="button"
@@ -713,7 +924,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
               }
             }}
           >
-            Bắt đầu phát đề
+            Bắt đầu trận
           </button>
         </div>
       )}
@@ -772,7 +983,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
                 disabled={busy}
                 onClick={() => void handleAnswer({ tfChoices: tfDraft })}
               >
-                Chốt 4 mệnh đề
+                Chốt đáp án
               </button>
             </div>
           ) : qFmt.includes('SHORT') ? (
@@ -805,7 +1016,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
                 >
                   <span className="option-badge">{['A', 'B', 'C', 'D'][idx]}</span>
                   <span>
-                    <MathText text={opt.replace(/^[A-D][.:)]\s*/i, '')} />
+                    <MathText text={opt} />
                   </span>
                 </button>
               ))}
@@ -816,23 +1027,16 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
 
       {match.status === 'FINISHED' && (
         <div className="sub-box-amber" style={{ textAlign: 'center' }}>
-          <strong style={{ fontSize: '1.14rem' }}>
-            Kết thúc trận giao hữu ·{' '}
-            {match.winnerTeam === 'ALPHA'
-              ? 'Đội Alpha chiến thắng!'
-              : match.winnerTeam === 'OMEGA'
-                ? 'Đội Omega chiến thắng!'
-                : 'Hai đội hòa điểm!'}
+          <strong style={{ fontSize: '1.12rem', display: 'block', marginBottom: 6 }}>
+            Trận giao hữu kết thúc
           </strong>
-          <div style={{ marginTop: 10 }}>
-            <button
-              type="button"
-              className="btn btn-primary btn-compact"
-              onClick={() => setMatch(null)}
-            >
-              Đấu ván mới
-            </button>
+          <div style={{ marginBottom: 12 }}>
+            Tỉ số: <strong>{match.teamAlpha.totalScore}</strong> –{' '}
+            <strong>{match.teamOmega.totalScore}</strong>
           </div>
+          <button type="button" className="btn btn-primary" onClick={() => setMatch(null)}>
+            Đấu trận mới
+          </button>
         </div>
       )}
     </section>

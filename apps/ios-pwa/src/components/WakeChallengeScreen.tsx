@@ -431,7 +431,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
                 className="btn btn-ghost btn-compact"
                 onClick={() => setShowMathKeypad((v) => !v)}
               >
-                {showMathKeypad ? 'Ẩn bàn phím ký hiệu' : 'Mở bàn phím ký hiệu Toán / Hóa'}
+                {showMathKeypad ? 'Ẩn bàn phím' : 'Bàn phím ký hiệu'}
               </button>
               {showMathKeypad && (
                 <MathInputKeypad
@@ -501,7 +501,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
                   disabled={postingBounty}
                   onClick={handleAskGroupRescue}
                 >
-                  {postingBounty ? 'Đang gửi nhóm...' : 'Nhờ nhóm cứu bồ (+15 Xu)'}
+                  {postingBounty ? 'Đang gửi nhóm' : 'Nhờ nhóm cứu bồ'}
                 </button>
               )}
 
@@ -512,7 +512,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
                   disabled={swapsRemaining <= 0}
                   onClick={handleSwitchAnotherQuestion}
                 >
-                  Đổi câu khác (còn {swapsRemaining}/{MAX_QUESTION_SWAPS})
+                  Đổi câu ({swapsRemaining}/{MAX_QUESTION_SWAPS})
                 </button>
 
                 {!isGuestLocalMode && (hasTicket || canBreakWithCoins) ? (
@@ -523,10 +523,10 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
                     onClick={handleUseBreakTicketOrCoins}
                   >
                     {usingBreak
-                      ? 'Đang xử lý...'
+                      ? 'Đang xử lý'
                       : hasTicket
-                        ? 'Dùng 1 Vé Phá Chuông (0 Chuỗi)'
-                        : 'Dùng 100 Xu tắt chuông (0 Chuỗi)'}
+                        ? 'Dùng Vé Phá Chuông'
+                        : 'Tắt bằng 100 Xu'}
                   </button>
                 ) : (
                   <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
@@ -542,7 +542,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
                       onFinishedAndBack('Đã bỏ lượt câu hỏi buổi sáng hôm nay (0 Chuỗi · 0 EXP).')
                     }
                   >
-                    Bỏ lượt (0 Chuỗi · 0 EXP)
+                    Bỏ lượt hôm nay
                   </button>
                 )}
               </div>

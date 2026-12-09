@@ -299,7 +299,7 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
                 className="btn btn-amber btn-compact btn-full"
                 onClick={() => handlePostWrongToGroup(summaryResult.wrongQuestionIds[0])}
               >
-                Gửi câu sai lên nhóm nhờ cứu bồ (+15 Xu)
+                Nhờ nhóm cứu bồ
               </button>
             )}
             {bountyNoticeVi && (
@@ -443,7 +443,7 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
               disabled={busy || (!allCheckoutAnswered && checkoutSecLeft > 0)}
               onClick={handleSubmitCheckout}
             >
-              {busy ? 'Đang chấm chốt ca...' : 'Nộp 3 câu chốt ca'}
+              {busy ? 'Đang chấm bài' : 'Nộp bài chốt ca'}
             </button>
           </div>
         )}

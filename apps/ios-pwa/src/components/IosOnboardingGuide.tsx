@@ -214,7 +214,7 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
               className="btn btn-primary btn-compact"
               onClick={handleInstallToHomeScreen}
             >
-              Thêm vào Màn hình chính
+              Ghim Màn hình chính
             </button>
           )}
           {env.isIos && !env.isHomeScreen && (
@@ -224,7 +224,7 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
               onClick={handlePrepareHomeScreenCode}
               disabled={loadingCode}
             >
-              {loadingCode ? 'Đang tạo mã...' : 'Mã 6 số giữ đăng nhập'}
+              {loadingCode ? 'Đang tạo mã' : 'Lấy mã 6 số'}
             </button>
           )}
           <button
@@ -263,7 +263,7 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
                 className="btn btn-primary btn-compact"
                 onClick={handleInstallShortcut}
               >
-                Cài Phím tắt báo thức
+                Cài Phím tắt
               </button>
               <button
                 type="button"
@@ -304,7 +304,7 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
               className="btn btn-secondary btn-compact btn-full"
               onClick={handleCopyAutomationUrl}
             >
-              {copiedWakeLink ? 'Đã chép địa chỉ mở bài!' : 'Chép địa chỉ mở bài tập'}
+              {copiedWakeLink ? 'Đã chép liên kết' : 'Chép liên kết mở'}
             </button>
           </div>
         </>
@@ -317,7 +317,7 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
       )}
 
       <button type="button" className="btn btn-ghost btn-full" onClick={onHideGuide}>
-        Đã xem xong · Ẩn thẻ cài đặt
+        Đóng hướng dẫn
       </button>
     </section>
   );

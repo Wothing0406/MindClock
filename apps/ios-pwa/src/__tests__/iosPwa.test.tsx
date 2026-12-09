@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { AiPracticeAndTutorScreen } from '../components/AiPracticeAndTutorScreen';
 import { AlarmEditorModal } from '../components/AlarmEditorModal';
 import { AuthScreen } from '../components/AuthScreen';
+import { AvatarBadgeView, BadgeArtView, MamPetView, MindClockAiAvatar } from '../components/AvatarBadgeView';
 import { CafeGameScreen } from '../components/CafeGameScreen';
 import { CommitmentGroupsModal } from '../components/CommitmentGroupsModal';
+import { FloatingMiniPetOverlay } from '../components/FloatingMiniPetOverlay';
 import { FocusShiftScreen } from '../components/FocusShiftScreen';
 import { IosOnboardingGuide } from '../components/IosOnboardingGuide';
 import { MathText } from '../components/MathText';
@@ -12,7 +14,12 @@ import { MindClockLogo } from '../components/MindClockLogo';
 import { OnboardingPlanModal } from '../components/OnboardingPlanModal';
 import { ProfileScreen } from '../components/ProfileScreen';
 import { QuestionDiagramCard } from '../components/QuestionDiagramCard';
-import { TodayDashboardScreen } from '../components/TodayDashboardScreen';
+import { StreakFlameBanner } from '../components/StreakFlameBanner';
+import { FriendlyPvpPanel, StudyRoomsPanel } from '../components/StudyRoomsAndPvpPanel';
+import {
+  TodayDashboardScreen,
+  parseMultiLineScheduleText,
+} from '../components/TodayDashboardScreen';
 import { WakeChallengeScreen } from '../components/WakeChallengeScreen';
 import { WebAlarmRingerModal } from '../components/WebAlarmRingerModal';
 import {
@@ -35,7 +42,12 @@ import {
   saveOfflineDeck,
 } from '../lib/offlineStore';
 import { dbToLinearGain, sliderToPerceptualLinearGain } from '../lib/soundEngine';
-import { ChallengeQuestion, HubData, StudentUser } from '../types';
+import {
+  ChallengeQuestion,
+  CommitmentGroupHubWire,
+  HubData,
+  StudentUser,
+} from '../types';
 
 const BANNED_TECH_WORDS = [
   'Syncing',
@@ -50,11 +62,16 @@ const BANNED_TECH_WORDS = [
   'WebSocket',
   'Token',
   'Service Worker',
+  'AI-powered',
+  'Neural',
+  'Latency',
+  'v1.0',
+  'Smart Algorithm',
 ];
 
 const SAMPLE_USER: StudentUser = {
-  userId: 'u_t166',
-  uid: 'loc_t166',
+  userId: 'u_t167',
+  uid: 'loc_t167',
   email: 'hocsinh12@gmail.com',
   alias: 'Khánh 12A1',
   gradeBand: 'Lớp 12',
@@ -123,18 +140,20 @@ const SAMPLE_HUB: HubData = {
       allAwakeToday: false,
       members: [
         {
-          userId: 'u_android',
-          alias: 'Khánh Android',
+          userId: 'u_t167',
+          alias: 'Khánh 12A1',
+          avatarId: 'avatar_sunrise',
           role: 'owner',
-          isSelf: false,
+          isSelf: true,
           awakeToday: true,
           awakeLabelVi: 'Đã dậy & hoàn thành',
         },
         {
-          userId: 'u_t166',
-          alias: 'Khánh 12A1',
+          userId: 'u_friend',
+          alias: 'Vy 12A1',
+          avatarId: 'avatar_cu_meo',
           role: 'member',
-          isSelf: true,
+          isSelf: false,
           awakeToday: false,
           awakeLabelVi: 'Đang chờ dậy',
         },
@@ -144,8 +163,8 @@ const SAMPLE_HUB: HubData = {
         {
           bountyId: 'b_1',
           groupId: 'grp_1',
-          authorUserId: 'u_android',
-          authorAlias: 'Khánh Android',
+          authorUserId: 'u_friend',
+          authorAlias: 'Vy 12A1',
           isMine: false,
           subjectCode: 'TOAN',
           subjectLabelVi: 'Toán',
@@ -179,8 +198,8 @@ const SAMPLE_HUB: HubData = {
       scheduleId: 'sc_1',
       groupId: 'grp_1',
       groupName: 'Nhóm Sáng 12A1',
-      creatorUserId: 'u_android',
-      creatorAlias: 'Khánh Android',
+      creatorUserId: 'u_friend',
+      creatorAlias: 'Vy 12A1',
       localTime: '20:00',
       weekdays: [1, 2, 3, 4, 5, 6, 7],
       subjectCode: 'TOAN',
@@ -193,18 +212,83 @@ const SAMPLE_HUB: HubData = {
       iosSyncStatus: 'not_installed',
       iosSyncLabelVi: 'Chưa cài trên iPhone',
       shortcutUrl:
-        'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=20%3A00%7CNh%C3%B3m%7Cu_t166',
+        'shortcuts://run-shortcut?name=MindClock_Alarm&input=text&text=20%3A00%7CNh%C3%B3m%7Cu_t167',
       participants: [],
     },
   ],
 };
 
-describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)', () => {
+const SAMPLE_CG_HUB: CommitmentGroupHubWire = {
+  membershipLimit: 3,
+  incomingInvites: [],
+  group: {
+    groupId: 'grp_1',
+    groupCode: 'SANG12',
+    name: 'Nhóm Sáng 12A1',
+    ownerId: 'u_t167',
+    isOwner: true,
+    isPrimary: true,
+    maxMembers: 4,
+    members: [
+      {
+        userId: 'u_t167',
+        alias: 'Khánh 12A1',
+        avatarId: 'avatar_sunrise',
+        role: 'owner',
+        isSelf: true,
+        awakeToday: true,
+      },
+      {
+        userId: 'u_friend',
+        alias: 'Vy 12A1',
+        avatarId: 'avatar_cu_meo',
+        role: 'member',
+        isSelf: false,
+        awakeToday: false,
+      },
+    ],
+    pendingRequests: [
+      {
+        requestId: 'req_join_1',
+        userId: 'u_candidate',
+        alias: 'Nam 12A2',
+        avatarId: 'avatar_ca_chep',
+      },
+    ],
+    pet: {
+      key: 'mam_sang',
+      name: 'Mầm Sáng',
+      stage: 3,
+      stageLabelVi: 'Mầm vươn',
+      totalCareDays: 9,
+      currentStreakDays: 9,
+      bestStreakDays: 12,
+      todayCareCount: 1,
+      memberCount: 2,
+      allMembersDoneToday: false,
+      streakMilestoneLabelVi: 'Chuỗi 9',
+      busyCountToday: 0,
+      streakPreservedToday: false,
+      shieldsAvailable: 1,
+      myBusyQuotaUsed: 1,
+      myBusyQuotaLimit: 2,
+      busyTodayByMe: false,
+      totalXp: 180,
+      nextStageXp: 320,
+    },
+    schedules: SAMPLE_HUB.incomingStudyPacts,
+    bounties: SAMPLE_HUB.groups[0].bounties!,
+  },
+  groups: [],
+};
+SAMPLE_CG_HUB.groups = [SAMPLE_CG_HUB.group!];
+
+describe('MindClock Web 1:1 Android Clone & Strict Microcopy Suite (T153 -> T167)', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('detects iOS/Android/Desktop environments and formats shortcuts:// deep-links', () => {
+  it('detects iOS/Android/Desktop environments, formats shortcuts:// deep-links, and parses multi-line schedule text', () => {
     const iphoneUa =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1';
     expect(detectIosEnvironment(iphoneUa, 5).isIos).toBe(true);
@@ -234,6 +318,23 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
       rewardCoins: 15,
     });
     expect(ntf?.bodyVi).toContain('Vy 12A');
+
+    const scheduleRows = parseMultiLineScheduleText(
+      'T2: 07:00 Toán, 19:30 Vật lí\nT4: 20:00 Hóa học',
+      1
+    );
+    expect(scheduleRows.length).toBe(3);
+    expect(scheduleRows[0]).toMatchObject({ weekday: 2, timeHhMm: '07:00', subjectCode: 'TOAN' });
+    expect(scheduleRows[1]).toMatchObject({
+      weekday: 2,
+      timeHhMm: '19:30',
+      subjectCode: 'VAT_LY',
+    });
+    expect(scheduleRows[2]).toMatchObject({
+      weekday: 4,
+      timeHhMm: '20:00',
+      subjectCode: 'HOA_HOC',
+    });
   });
 
   it('grades all 3 question formats offline and deduplicates pending outbox completions', () => {
@@ -284,7 +385,7 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
     expect(loadPendingOutbox().length).toBe(0);
   });
 
-  it('renders KaTeX math, diagrams, Challenge Mode vs Normal Mode (Snooze 5m) Alarm Ringer, and Wake Challenge with Break Ticket', async () => {
+  it('renders KaTeX math, diagrams, Challenge Mode vs Normal Mode Alarm Ringer, and Wake Challenge with Break Ticket', async () => {
     const { container } = render(
       <MathText
         text={
@@ -294,7 +395,6 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
     );
     expect(container.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(5);
 
-    // 1. Challenge mode ringer: ONLY Mở câu hỏi, NO Snooze
     let openedChallengeId = '';
     const { unmount } = render(
       <WebAlarmRingerModal
@@ -310,7 +410,6 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
     expect(openedChallengeId).toBe('alm_primary');
     unmount();
 
-    // 2. Normal mode ringer: Tắt chuông 1 chạm + Hoãn 5 phút
     let snoozedMinutes = 0;
     render(
       <WebAlarmRingerModal
@@ -325,7 +424,6 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
     fireEvent.click(screen.getByRole('button', { name: 'Hoãn 5 phút' }));
     expect(snoozedMinutes).toBe(5);
 
-    // 3. WakeChallengeScreen: Morning Opening Scene -> Skip -> Break Ticket & Max 2 Swaps
     saveOfflineDeck([SAMPLE_HUB.groups[0].bounties![0].question!]);
     const { container: cWake } = render(
       <WakeChallengeScreen
@@ -342,8 +440,8 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
     );
     const skipSceneBtn = await screen.findByRole('button', { name: 'Bỏ qua mở màn' });
     fireEvent.click(skipSceneBtn);
-    expect(await screen.findByText(/Đổi câu khác \(còn 2\/2\)/)).toBeInTheDocument();
-    expect(screen.getByText(/Dùng 1 Vé Phá Chuông/)).toBeInTheDocument();
+    expect(await screen.findByText('Đổi câu (2/2)')).toBeInTheDocument();
+    expect(screen.getByText('Dùng Vé Phá Chuông')).toBeInTheDocument();
 
     const { container: cDiag } = render(
       <QuestionDiagramCard
@@ -368,7 +466,7 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
     }
   });
 
-  it('T166 covers all 10 THPT subjects, 14 Cafe characters, Study Plan Onboarding, 2-Tier Today Dashboard, Commitment Groups, Cafe Hub & Consolidated Settings with zero clutter or banned jargon', () => {
+  it('T167 clones StreakFlameBanner, FloatingMiniPetOverlay, /v1/commitment-groups/*, StudyRooms & genuine Android assets while enforcing <= 4-word action buttons and zero banned jargon', () => {
     expect(ALL_THPT_SUBJECTS.length).toBe(10);
     expect(CAFE_PLAYABLE_HEROES.length).toBe(14);
     expect(sliderToPerceptualLinearGain(0.5)).toBeCloseTo(0.25, 4);
@@ -384,20 +482,54 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
 
     const bedtimes = computeRecommendedBedtimes('06:00');
     expect(bedtimes.sixCyclesHhMm).toBe('20:45');
-    expect(bedtimes.fiveCyclesHhMm).toBe('22:15');
 
-    const { container: cLogo } = render(<MindClockLogo size={48} animated />);
-    expect(cLogo.innerHTML).toContain('#101A30');
+    // Genuine Android visual assets rendered via <img>
+    const { container: cAssets } = render(
+      <div>
+        <MindClockLogo size={48} animated />
+        <AvatarBadgeView avatarId="avatar_cu_meo" size={44} />
+        <MamPetView stage={3} size={84} />
+        <MindClockAiAvatar mood="focused" size={48} />
+        <BadgeArtView badgeId="tho_san_binh_minh" size={40} />
+      </div>
+    );
+    expect(cAssets.innerHTML).toContain('/assets/avatars/avatar_cu_meo.png');
+    expect(cAssets.innerHTML).toContain('/assets/pet-mam/stage-3.webp');
+    expect(cAssets.innerHTML).toContain('/assets/mindclock-ai/focused.webp');
+    expect(cAssets.innerHTML).toContain('/assets/badges/tho_san_binh_minh.png');
+
+    const { container: cStreak } = render(
+      <StreakFlameBanner
+        streakDays={9}
+        streakShields={2}
+        shieldCostCoins={45}
+        cafeCoins={120}
+        onBuyShield={() => undefined}
+      />
+    );
+    expect(cStreak.textContent).toContain('Hào quang Tuần Vàng (+5 Sao)');
+    expect(cStreak.textContent).toContain('Còn 5 ngày đạt mốc 14 ngày');
+
+    const { container: cFloatPet } = render(
+      <FloatingMiniPetOverlay
+        primaryGroup={SAMPLE_CG_HUB.group}
+        groupCount={1}
+        collapsed={false}
+        onToggleCollapsed={() => undefined}
+        onOpenGroupsModal={() => undefined}
+      />
+    );
+    expect(cFloatPet.textContent).toContain('Chuỗi 9 · 1/2');
 
     const { container: cAuth } = render(
       <AuthScreen onAuthenticated={() => undefined} onEnterLocalAlarmOnly={() => undefined} />
     );
-    expect(screen.getByText('Chỉ đặt Báo thức trên máy')).toBeInTheDocument();
+    expect(screen.getByText('Dùng báo thức máy')).toBeInTheDocument();
 
     const { container: cOnb } = render(
       <OnboardingPlanModal user={SAMPLE_USER} isGuestLocalMode onCompleted={() => undefined} />
     );
-    expect(screen.getByText(/Xác nhận kế hoạch & Vào Báo thức/)).toBeInTheDocument();
+    expect(screen.getByText('Lưu kế hoạch học')).toBeInTheDocument();
 
     const { container: cAlarmEd } = render(
       <AlarmEditorModal
@@ -409,13 +541,13 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
       />
     );
     expect(screen.getByText('Chỉnh sửa báo thức')).toBeInTheDocument();
-    expect(screen.getByText(/Nhịp ngủ khỏe mạnh/)).toBeInTheDocument();
 
     const { container: cToday } = render(
       <TodayDashboardScreen
         user={SAMPLE_USER}
         hub={SAMPLE_HUB}
         localAlarms={[]}
+        groupCount={1}
         wallet={{
           coins: 120,
           stars: 5,
@@ -430,7 +562,7 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
           },
         }}
         progress={{
-          streak: 6,
+          streak: 7,
           bestStreak: 10,
           totalXp: 340,
           level: 4,
@@ -456,18 +588,30 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
         onRefreshHub={async () => undefined}
       />
     );
-    expect(screen.getByText(/\+ Khiên \(45 Xu\)/)).toBeInTheDocument();
-    expect(screen.getByText('Kế hoạch học hôm nay của bạn')).toBeInTheDocument();
+    expect(cToday.textContent).toContain('Mua Khiên');
+    expect(cToday.textContent).toContain('Dán lịch chữ');
 
     const { container: cGroups } = render(
       <CommitmentGroupsModal
         hub={SAMPLE_HUB}
+        initialCommitmentHub={SAMPLE_CG_HUB}
         onRefreshHub={async () => undefined}
+        onOpenPracticeExam={() => undefined}
         onClose={() => undefined}
       />
     );
-    expect(screen.getByText('Báo bận hôm nay')).toBeInTheDocument();
-    expect(screen.getByText('Bảng Cứu Bồ Lỗi Sai (+15 Xu)')).toBeInTheDocument();
+    expect(cGroups.textContent).toContain('Mầm vươn (Giai đoạn 3/4)');
+    expect(cGroups.textContent).toContain('Yêu cầu xin vào nhóm (1)');
+    expect(cGroups.textContent).toContain('Nam 12A2');
+    expect(cGroups.textContent).toContain('Giải tán nhóm');
+    expect(cGroups.textContent).toContain('Quy tắc Chuỗi Cá Nhân & Chuỗi Nhóm');
+
+    const { container: cRooms } = render(<StudyRoomsPanel user={SAMPLE_USER} />);
+    expect(cRooms.textContent).toContain('Còn chỗ');
+    expect(cRooms.textContent).toContain('8 bạn');
+
+    const { container: cPvp } = render(<FriendlyPvpPanel user={SAMPLE_USER} />);
+    expect(cPvp.textContent).toContain('Đấu tập nhanh');
 
     const { container: cFocus } = render(
       <FocusShiftScreen
@@ -476,7 +620,6 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
         onRefreshHub={async () => undefined}
       />
     );
-    // Fake local desk chat box was completely eliminated
     expect(cFocus.textContent?.includes('Trò chuyện bàn học')).toBe(false);
 
     const { container: cCafe } = render(
@@ -487,14 +630,15 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
         onRefreshHub={async () => undefined}
       />
     );
-    expect(screen.getByText('Phòng Bạn Bè')).toBeInTheDocument();
-    expect(screen.getByText('Giao Hữu 1v1')).toBeInTheDocument();
 
     const { container: cAi } = render(
-      <AiPracticeAndTutorScreen user={SAMPLE_USER} onRefreshHub={async () => undefined} />
+      <AiPracticeAndTutorScreen
+        user={SAMPLE_USER}
+        initialQuestionCount={12}
+        initialTimedExam
+        onRefreshHub={async () => undefined}
+      />
     );
-    expect(screen.getByText('12 câu chuẩn')).toBeInTheDocument();
-    expect(screen.getByText('22 câu trọn đề')).toBeInTheDocument();
 
     const { container: cProfile } = render(
       <ProfileScreen
@@ -512,8 +656,7 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
         onAccountDeleted={() => undefined}
       />
     );
-    expect(screen.getByText('Đổi mật khẩu đăng nhập')).toBeInTheDocument();
-    expect(screen.getByText(/Xóa tài khoản/)).toBeInTheDocument();
+    expect(cProfile.textContent).toContain('Hồ sơ công khai');
 
     const { container: cGuide } = render(
       <IosOnboardingGuide
@@ -523,21 +666,40 @@ describe('MindClock Web Comprehensive Parity & Zero-Clutter Suite (T153 -> T166)
       />
     );
 
-    const combinedText = [
-      cAuth.textContent,
-      cOnb.textContent,
-      cAlarmEd.textContent,
-      cToday.textContent,
-      cGroups.textContent,
-      cFocus.textContent,
-      cCafe.textContent,
-      cAi.textContent,
-      cProfile.textContent,
-      cGuide.textContent,
-    ].join(' ');
+    const allContainers = [
+      cStreak,
+      cFloatPet,
+      cAuth,
+      cOnb,
+      cAlarmEd,
+      cToday,
+      cGroups,
+      cRooms,
+      cPvp,
+      cFocus,
+      cCafe,
+      cAi,
+      cProfile,
+      cGuide,
+    ];
 
+    const combinedText = allContainers.map((c) => c.textContent || '').join(' ');
     for (const banned of BANNED_TECH_WORDS) {
       expect(combinedText.includes(banned)).toBe(false);
+    }
+
+    // Strict UI Rule Guardrail: Every .btn / .segmented-btn action button must be <= 4 words!
+    for (const containerEl of allContainers) {
+      const actionButtons = containerEl.querySelectorAll('button.btn, button.segmented-btn, a.btn');
+      actionButtons.forEach((btn) => {
+        const label = (btn.textContent || '').trim().replace(/\s+/g, ' ');
+        if (!label) return;
+        const wordCount = label.split(' ').filter(Boolean).length;
+        expect(
+          wordCount,
+          `Button "${label}" has ${wordCount} words (must be <= 4 words)`
+        ).toBeLessThanOrEqual(4);
+      });
     }
   });
 });

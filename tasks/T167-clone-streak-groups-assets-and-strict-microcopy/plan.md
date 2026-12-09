@@ -1,0 +1,8 @@
+# Kế hoạch thực hiện — T167
+
+- [x] Khởi tạo hồ sơ `tasks/T167-clone-streak-groups-assets-and-strict-microcopy/` và đối chiếu 1:1 giữa `commitment_group_screen.dart`, `floating_mini_pet_overlay.dart`, `mindclock_streak_badge.dart`, `mam_pet_view.dart`, `study_community_sheet.dart`, `today_screen.dart`, `day_schedule_timeline_card.dart`, `me_guest_screen.dart` với `apps/ios-pwa/src/`.
+- [x] Sao chép bộ asset thật từ `app/assets/` sang `apps/ios-pwa/public/assets/` (`pet-mam`, `avatars`, `mindclock-ai`, `badges`, `rank`) và nâng cấp `AvatarBadgeView.tsx` (`MamPetView` 4 giai đoạn + cảm xúc, `AvatarBadgeView` ảnh thật + fallback SVG, `MindClockAiAvatar`, `BadgeArtView`, `SeasonRankIcon`).
+- [x] Mở rộng `types.ts` và `apiClient.ts` bổ sung đầy đủ wire types & client methods cho `/v1/commitment-groups/*` (`me`, `create`, `join-requests`, `respond join-request`, `invites`, `respond invite`, `remove member`, `delete group`) và `/v1/study-rooms/*` (`remove member`, `delete room`, `patch settings`).
+- [x] Xây dựng `StreakFlameBanner.tsx`, `FloatingMiniPetOverlay.tsx` kéo thả tự do, nâng cấp `CommitmentGroupsModal.tsx`, `StudyRoomsAndPvpPanel.tsx`, `TodayDashboardScreen.tsx`, `AlarmEditorModal.tsx`, `ProfileScreen.tsx` khớp 1:1 App Android.
+- [x] Chuẩn hóa toàn bộ microcopy nút bấm trên tất cả component Web về đúng chuẩn **2–4 từ** hành động trực tiếp, xóa khối quảng cáo & dòng phụ đề dài dòng dưới tiêu đề.
+- [x] Cập nhật `sw.js` (`v10`) và bộ test tự động (`iosPwa.test.tsx`), chạy `pytest`, `vitest`, `npm run build`, `check_hosting_readiness.py`, `check_task_records.py`, deploy lên VPS `100.127.204.9` và commit/push lên `origin/main`.

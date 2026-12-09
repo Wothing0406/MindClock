@@ -19,6 +19,7 @@ import {
   TimetableSlotItem,
 } from '../types';
 import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
+import { StreakFlameBanner } from './StreakFlameBanner';
 
 declare module '../types' {
   interface LearningSummaryView {
@@ -31,6 +32,7 @@ interface TodayDashboardScreenProps {
   user: StudentUser;
   hub: HubData | null;
   localAlarms: AlarmItem[];
+  groupCount?: number;
   isGuestLocalMode?: boolean;
   wallet: SharedWalletSnapshot | null;
   progress: ProgressSummarySnapshot | null;
@@ -49,6 +51,8 @@ interface TodayDashboardScreenProps {
   onOpenPracticeModal: (opts?: {
     subTab?: 'exam' | 'tutor' | 'advisors';
     subjectCode?: string;
+    questionCount?: number;
+    timedExam?: boolean;
     repairMistakes?: boolean;
   }) => void;
   onOpenGroupsModal: () => void;
@@ -87,6 +91,94 @@ interface LocalDailyTodo {
   done: boolean;
 }
 
+function inferSubjectCodeFromText(rawText: string): string {
+  const lower = rawText.toLowerCase();
+  if (lower.includes('toán') || lower.includes('toan')) return 'TOAN';
+  if (lower.includes('lý') || lower.includes('lí') || lower.includes('vat_ly')) return 'VAT_LY';
+  if (lower.includes('hóa') || lower.includes('hoá') || lower.includes('hoa')) return 'HOA_HOC';
+  if (lower.includes('anh') || lower.includes('english')) return 'TIENG_ANH';
+  if (lower.includes('văn') || lower.includes('van')) return 'NGU_VAN';
+  if (lower.includes('sinh')) return 'SINH_HOC';
+  if (lower.includes('sử') || lower.includes('su')) return 'LICH_SU';
+  if (lower.includes('địa') || lower.includes('dia')) return 'DIA_LY';
+  if (lower.includes('tin')) return 'TIN_HOC';
+  if (lower.includes('kinh tế') || lower.includes('pháp luật') || lower.includes('gdkt')) {
+    return 'GDKT_PL';
+  }
+  return 'TOAN';
+}
+
+export function parseMultiLineScheduleText(
+  rawText: string,
+  defaultWeekday: number
+): Array<{ weekday: number; timeHhMm: string; subjectCode: string; title: string }> {
+  const results: Array<{ weekday: number; timeHhMm: string; subjectCode: string; title: string }> = [];
+  const trimmed = rawText.trim();
+  if (!trimmed) return results;
+
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as
+        | Array<Record<string, unknown>>
+        | { slots?: Array<Record<string, unknown>> };
+      const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed.slots) ? parsed.slots : [];
+      for (const item of arr) {
+        const w = Math.min(7, Math.max(1, Number(item.weekday ?? defaultWeekday)));
+        const pos = Math.min(12, Math.max(1, Number(item.position ?? 1)));
+        const mins = 420 + (pos - 1) * 50;
+        const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+        const mm = String(mins % 60).padStart(2, '0');
+        const rawTitle = String(item.title || item.subjectCode || 'Toán');
+        const code = inferSubjectCodeFromText(rawTitle);
+        results.push({
+          weekday: w,
+          timeHhMm: `${hh}:${mm}`,
+          subjectCode: code,
+          title: getSubjectLabelVi(code),
+        });
+      }
+      if (results.length > 0) return results;
+    } catch {
+      // fall through to line parser
+    }
+  }
+
+  let activeDay = Math.min(7, Math.max(1, defaultWeekday));
+  const lines = trimmed.split(/[\r\n;]+/);
+  for (const line of lines) {
+    let clean = line.trim();
+    if (!clean) continue;
+    const dayMatch = clean.match(/^(?:thứ\s*([2-7])|t([2-7])|chủ\s*nhật|cn)\s*[:\-–,]?\s*(.*)$/i);
+    if (dayMatch) {
+      const numStr = dayMatch[1] || dayMatch[2];
+      activeDay = numStr ? Number(numStr) : 7;
+      clean = (dayMatch[3] || '').trim();
+      if (!clean) continue;
+    }
+    const chunks = clean.split(',');
+    chunks.forEach((rawChunk, idx) => {
+      const item = rawChunk.trim();
+      if (!item) return;
+      const tm = item.match(/^(\d{1,2})[:hH](\d{0,2})\s*[-–:]?\s*(.+)$/);
+      let hhmm = `${String(7 + idx).padStart(2, '0')}:00`;
+      let title = item;
+      if (tm && tm[3]?.trim()) {
+        const h = Math.min(23, Math.max(0, Number(tm[1])));
+        const m = Math.min(59, Math.max(0, Number(tm[2] || '0')));
+        hhmm = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        title = tm[3].trim();
+      }
+      results.push({
+        weekday: activeDay,
+        timeHhMm: hhmm,
+        subjectCode: inferSubjectCodeFromText(title),
+        title,
+      });
+    });
+  }
+  return results;
+}
+
 function formatWeekdaysCompact(days: number[]): string {
   if (!days || days.length === 7) return 'Mỗi ngày';
   if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) return 'Thứ 2 – Thứ 6';
@@ -95,7 +187,7 @@ function formatWeekdaysCompact(days: number[]): string {
 
 function computeNextAlarmCountdownVi(alarms: AlarmItem[], now: Date): string {
   const enabled = alarms.filter((a) => a.enabled);
-  if (enabled.length === 0) return 'Chưa bật chuông báo thức nào';
+  if (enabled.length === 0) return 'Chưa bật báo thức';
   const nowDay = now.getDay() === 0 ? 7 : now.getDay();
   const nowMins = now.getHours() * 60 + now.getMinutes();
 
@@ -131,6 +223,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   user,
   hub,
   localAlarms,
+  groupCount,
   isGuestLocalMode = false,
   wallet,
   progress,
@@ -162,6 +255,8 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   const [slots, setSlots] = useState<TimetableSlotItem[]>([]);
   const [previewOcrSlots, setPreviewOcrSlots] = useState<TimetableSlotItem[] | null>(null);
   const [scanningTkb, setScanningTkb] = useState(false);
+  const [showBulkPasteBox, setShowBulkPasteBox] = useState(false);
+  const [bulkScheduleText, setBulkScheduleText] = useState('');
   const [quickTaskInput, setQuickTaskInput] = useState('');
   const [autoRingOnTask, setAutoRingOnTask] = useState(true);
   const [dailyTodos, setDailyTodos] = useState<LocalDailyTodo[]>(() => {
@@ -197,7 +292,6 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
 
   const allAlarms = isGuestLocalMode ? localAlarms : hub?.alarms || [];
 
-  // Phân tách chuẩn 2 tầng: 1 Báo thức Sáng Chính (challenge mode buổi sáng đầu tiên) & các Báo thức phụ / Hẹn giờ học
   const { primaryMorningAlarm, secondaryAlarms } = useMemo(() => {
     const sorted = [...allAlarms].sort((a, b) => a.localTime.localeCompare(b.localTime));
     const primaryIdx = sorted.findIndex((a) => {
@@ -220,7 +314,6 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   const shieldCost = wallet?.prices?.streakShieldCoins ?? 45;
   const ticketCost = wallet?.prices?.breakTicketCoins ?? 100;
   const streakDays = progress?.streak ?? 0;
-  const nextMilestone = streakDays < 3 ? 3 : streakDays < 7 ? 7 : streakDays < 14 ? 14 : 30;
 
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
@@ -259,43 +352,96 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
     }
   };
 
+  const applyImportedScheduleItems = async (
+    items: Array<{ weekday: number; timeHhMm: string; subjectCode: string; title: string }>
+  ) => {
+    if (items.length === 0) return;
+    const addedTodos: LocalDailyTodo[] = items.map((it, idx) => ({
+      id: `todo_${Date.now()}_${idx}`,
+      weekday: it.weekday,
+      timeHhMm: it.timeHhMm,
+      title: it.title,
+      done: false,
+    }));
+    persistTodos([...dailyTodos, ...addedTodos]);
+
+    if (!isGuestLocalMode) {
+      const nextSlots = [...slots];
+      for (const it of items) {
+        const countOnDay = nextSlots.filter((s) => s.weekday === it.weekday).length;
+        nextSlots.push({
+          weekday: it.weekday,
+          subjectCode: it.subjectCode,
+          topicId: '',
+          position: countOnDay + 1,
+        });
+      }
+      setSlots(nextSlots);
+      await iosApi.saveTimetable(nextSlots).catch(() => undefined);
+
+      if (autoRingOnTask) {
+        for (const it of items.slice(0, 4)) {
+          await iosApi
+            .createAlarm(
+              {
+                localTime: it.timeHhMm,
+                weekdays: [it.weekday],
+                enabled: true,
+                label: `Hẹn học: ${it.title}`,
+                subjectCode: it.subjectCode,
+                challengeMode: 'short_review',
+              },
+              `todo_alarm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+            )
+            .catch(() => undefined);
+        }
+        await onRefreshHub();
+      }
+    }
+    soundEngine.playSuccessChime();
+    setWalletNoticeVi(`Đã thêm ${items.length} lịch học vào tuần của bạn.`);
+  };
+
   const handleAddQuickSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     const raw = quickTaskInput.trim();
     if (!raw) return;
     soundEngine.playUiTap();
+    setQuickTaskInput('');
+    if (raw.includes(',') || /^(thứ|t[2-7]|cn)/i.test(raw)) {
+      const batch = parseMultiLineScheduleText(raw, selectedDay);
+      await applyImportedScheduleItems(batch);
+      return;
+    }
     const matchTime = raw.match(/^([01]?\d|2[0-3])[:h]([0-5]\d)\s+(.+)$/i);
     const parsedTime = matchTime
       ? `${String(Number(matchTime[1])).padStart(2, '0')}:${matchTime[2]}`
       : '19:30';
     const parsedTitle = matchTime ? matchTime[3].trim() : raw;
+    await applyImportedScheduleItems([
+      {
+        weekday: selectedDay,
+        timeHhMm: parsedTime,
+        subjectCode: inferSubjectCodeFromText(parsedTitle),
+        title: parsedTitle,
+      },
+    ]);
+  };
 
-    const newItem: LocalDailyTodo = {
-      id: `todo_${Date.now()}`,
-      weekday: selectedDay,
-      timeHhMm: parsedTime,
-      title: parsedTitle,
-      done: false,
+  const handleImportScheduleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const content = String(reader.result || '');
+      const parsed = parseMultiLineScheduleText(content, selectedDay);
+      if (parsed.length > 0) {
+        await applyImportedScheduleItems(parsed);
+      } else {
+        setWalletNoticeVi('Chưa đọc được dòng lịch nào trong tệp.');
+      }
     };
-    persistTodos([...dailyTodos, newItem]);
-    setQuickTaskInput('');
-
-    if (autoRingOnTask && !isGuestLocalMode) {
-      await iosApi
-        .createAlarm(
-          {
-            localTime: parsedTime,
-            weekdays: [selectedDay],
-            enabled: true,
-            label: `Hẹn học: ${parsedTitle}`,
-            subjectCode: user.selectedSubjects?.[0] || 'TOAN',
-            challengeMode: 'short_review',
-          },
-          `todo_alarm_${Date.now()}`
-        )
-        .then(() => onRefreshHub())
-        .catch(() => undefined);
-    }
+    reader.readAsText(file);
   };
 
   const handleScanTkbPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -314,10 +460,10 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         if (parsed.slots.length > 0) {
           setPreviewOcrSlots(parsed.slots);
         } else {
-          setWalletNoticeVi('Chưa nhận diện được tiết học trong ảnh. Bạn chụp rõ bảng TKB hơn nhé.');
+          setWalletNoticeVi('Chưa nhận diện được tiết học trong ảnh.');
         }
       } catch (err) {
-        setWalletNoticeVi(err instanceof Error ? err.message : 'Chưa đọc được ảnh TKB.');
+        setWalletNoticeVi(err instanceof Error ? err.message : 'Chưa đọc được ảnh lịch học.');
       } finally {
         setScanningTkb(false);
       }
@@ -329,6 +475,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
     .filter((s) => s.weekday === selectedDay)
     .sort((a, b) => a.position - b.position);
   const dayTodos = dailyTodos.filter((t) => t.weekday === selectedDay);
+  const effectiveGroupCount = groupCount ?? hub?.groups?.length ?? 0;
 
   return (
     <div style={{ display: 'grid', gap: 14, paddingBottom: 28 }}>
@@ -343,12 +490,12 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         </div>
       )}
 
-      {/* 1. Lời mời hẹn học nhóm đang chờ nhận (chỉ hiện khi có lời mời mới) */}
+      {/* 1. Lời mời hẹn học nhóm đang chờ nhận */}
       {(hub?.incomingStudyPacts?.length || 0) > 0 && (
-        <section className="card" style={{ borderColor: 'var(--amber-main)', borderWidth: 2 }}>
+        <section className="card" style={{ borderColor: 'var(--amber-main)', borderWidth: 2, marginBottom: 0 }}>
           <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
             <div>
-              <span className="pill pill-amber">Bạn bè đang rủ học chung</span>
+              <span className="pill pill-amber">Bạn bè rủ học chung</span>
               {hub!.incomingStudyPacts.slice(0, 2).map((pact) => (
                 <div key={pact.scheduleId} style={{ marginTop: 6, fontSize: '0.92rem' }}>
                   <strong>{pact.creatorAlias}</strong> hẹn nhóm <strong>{pact.groupName}</strong> học{' '}
@@ -362,15 +509,26 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
               className="btn btn-amber btn-compact"
               onClick={onOpenGroupsModal}
             >
-              Xem &amp; Nhận kèo
+              Nhận kèo ngay
             </button>
           </div>
         </section>
       )}
 
-      {/* 2. Đồng hồ sống, Chuỗi ngày, Khiên Bảo Lưu (45 Xu) & Vé Phá Chuông (100 Xu) */}
-      <section className="card card-green mc-enter" aria-label="Tổng quan hôm nay">
-        <div className="row-between" style={{ flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+      {/* 2. Thẻ Ngọn Lửa Giữ Chuỗi (khớp 1:1 MindClockStreakFlameBanner của App Android) */}
+      <StreakFlameBanner
+        streakDays={streakDays}
+        streakShields={shields}
+        shieldCostCoins={shieldCost}
+        cafeCoins={coins}
+        buying={buyingKey === 'streak_shield'}
+        isGuestLocalMode={isGuestLocalMode}
+        onBuyShield={() => void handleBuyItem('streak_shield')}
+      />
+
+      {/* 3. Đồng hồ sống, Vé Phá Chuông & Nút tắt vào Cafe */}
+      <section className="card card-green mc-enter" aria-label="Giờ hiện tại" style={{ marginBottom: 0 }}>
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
           <div>
             <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', fontWeight: 700 }}>
               {dateLabelVi}
@@ -379,7 +537,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
               <span className="alarm-time-large" style={{ fontSize: '2.35rem' }}>
                 {hh}:{mm}
               </span>
-              <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
+              <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--green-main)' }}>
                 :{ss}
               </span>
             </div>
@@ -388,64 +546,46 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-secondary btn-compact"
-            onClick={onSwitchToCafeTab}
-          >
-            {hub?.activeFocusShift?.state === 'running'
-              ? `Đang đốt giờ (${hub.activeFocusShift.subjectLabelVi})`
-              : 'Vào Quán Cafe'}
-          </button>
-        </div>
-
-        <div className="sub-box-soft" style={{ marginBottom: 0 }}>
-          <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-              <span className="pill pill-amber">
-                Chuỗi {streakDays} ngày (Mốc {nextMilestone} ngày: +5 Sao)
-              </span>
-              <span className="pill pill-green">Khiên bảo lưu: {shields}</span>
-              <span className="pill pill-neutral">
-                Vé Phá Chuông: {tickets}/{maxTickets}
-              </span>
-            </div>
-
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
             {!isGuestLocalMode && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact"
-                  disabled={buyingKey !== null || coins < shieldCost}
-                  onClick={() => void handleBuyItem('streak_shield')}
-                >
-                  {buyingKey === 'streak_shield' ? 'Đang mua...' : `+ Khiên (${shieldCost} Xu)`}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact"
-                  disabled={buyingKey !== null || tickets >= maxTickets || coins < ticketCost}
-                  onClick={() => void handleBuyItem('break_ticket')}
-                >
-                  {tickets >= maxTickets ? 'Đã có vé' : `+ Vé (${ticketCost} Xu)`}
-                </button>
-              </div>
+              <>
+                <span className="pill pill-neutral">
+                  Vé Phá Chuông: {tickets}/{maxTickets}
+                </span>
+                {tickets < maxTickets && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    disabled={buyingKey !== null || coins < ticketCost}
+                    onClick={() => void handleBuyItem('break_ticket')}
+                  >
+                    Mua vé
+                  </button>
+                )}
+              </>
             )}
+            <button
+              type="button"
+              className="btn btn-primary btn-compact"
+              onClick={onSwitchToCafeTab}
+            >
+              {hub?.activeFocusShift?.state === 'running' ? 'Đang đốt giờ' : 'Vào Cafe'}
+            </button>
           </div>
         </div>
       </section>
 
-      {/* 3. Kế hoạch học hôm nay đã xác nhận */}
+      {/* 4. Kế hoạch học hôm nay đã xác nhận */}
       {confirmedPlan && confirmedPlan.items.length > 0 && (
-        <section className="card" aria-label="Kế hoạch học tập hôm nay">
+        <section className="card" aria-label="Kế hoạch học tập hôm nay" style={{ marginBottom: 0 }}>
           <div className="row-between" style={{ marginBottom: 8 }}>
-            <strong style={{ fontSize: '1rem' }}>Kế hoạch học hôm nay của bạn</strong>
+            <strong style={{ fontSize: '1rem' }}>Kế hoạch hôm nay</strong>
             <button
               type="button"
               className="btn btn-ghost btn-compact"
               onClick={onOpenOnboardingPlan}
             >
-              Điều chỉnh lộ trình
+              Sửa lộ trình
             </button>
           </div>
           <div style={{ display: 'grid', gap: 8 }}>
@@ -514,11 +654,12 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         </section>
       )}
 
-      {/* 4. Báo thức Sáng Chính (1 thẻ duy nhất, rõ ràng) */}
-      <section className="card card-green" aria-label="Báo thức Sáng Chính">
+      {/* 5. Báo thức Sáng Chính */}
+      <section className="card card-green" aria-label="Báo thức Sáng Chính" style={{ marginBottom: 0 }}>
         <div className="row-between" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
-          <div>
-            <span className="pill pill-green">Báo thức Sáng Chính · Giữ Chuỗi +30 Xu</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <strong style={{ fontSize: '1.02rem' }}>Báo thức Sáng Chính</strong>
+            <span className="pill pill-amber">Giữ Chuỗi · +30 Xu</span>
           </div>
           {primaryMorningAlarm && (
             <label
@@ -542,60 +683,56 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         </div>
 
         {primaryMorningAlarm ? (
-          <div>
-            <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
-              <div>
-                <div className="alarm-time-large">{primaryMorningAlarm.localTime}</div>
-                <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>
-                  {primaryMorningAlarm.label}
-                </div>
-                <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                  {formatWeekdaysCompact(primaryMorningAlarm.weekdays)}
-                  {env.isIos && !isGuestLocalMode
-                    ? ` · ${primaryMorningAlarm.iosSyncLabelVi}`
-                    : ''}
-                </div>
+          <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
+            <div>
+              <div className="alarm-time-large">{primaryMorningAlarm.localTime}</div>
+              <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>
+                {primaryMorningAlarm.label}
               </div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+                {formatWeekdaysCompact(primaryMorningAlarm.weekdays)}
+                {env.isIos && !isGuestLocalMode ? ` · ${primaryMorningAlarm.iosSyncLabelVi}` : ''}
+              </div>
+            </div>
 
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {env.isIos &&
-                  !isGuestLocalMode &&
-                  primaryMorningAlarm.iosSyncStatus !== 'synced' &&
-                  primaryMorningAlarm.shortcutUrl && (
-                    <button
-                      type="button"
-                      className="btn btn-amber btn-compact"
-                      onClick={() => triggerIosShortcutUrl(primaryMorningAlarm.shortcutUrl)}
-                    >
-                      Cài vào Đồng hồ iPhone
-                    </button>
-                  )}
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact"
-                  onClick={() => onOpenAlarmEditor({ existing: primaryMorningAlarm })}
-                >
-                  Đổi giờ / Sửa
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-compact"
-                  onClick={() =>
-                    onStartWakeChallengeNow(
-                      primaryMorningAlarm.alarmId,
-                      primaryMorningAlarm.subjectCode
-                    )
-                  }
-                >
-                  Giải câu sáng
-                </button>
-              </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {env.isIos &&
+                !isGuestLocalMode &&
+                primaryMorningAlarm.iosSyncStatus !== 'synced' &&
+                primaryMorningAlarm.shortcutUrl && (
+                  <button
+                    type="button"
+                    className="btn btn-amber btn-compact"
+                    onClick={() => triggerIosShortcutUrl(primaryMorningAlarm.shortcutUrl)}
+                  >
+                    Cài chuông iPhone
+                  </button>
+                )}
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => onOpenAlarmEditor({ existing: primaryMorningAlarm })}
+              >
+                Đổi giờ
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-compact"
+                onClick={() =>
+                  onStartWakeChallengeNow(
+                    primaryMorningAlarm.alarmId,
+                    primaryMorningAlarm.subjectCode
+                  )
+                }
+              >
+                Giải câu sáng
+              </button>
             </div>
           </div>
         ) : (
           <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div style={{ fontSize: '0.9rem', color: 'var(--ink-muted)' }}>
-              Đặt 1 báo thức sáng cố định để giải 1 câu khởi động, giữ Chuỗi ngày và nhận +30 Xu.
+              Đặt 1 giờ dậy cố định để giải 1 câu khởi động và giữ Chuỗi ngày.
             </div>
             <button
               type="button"
@@ -608,26 +745,25 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                 })
               }
             >
-              Đặt Báo thức Sáng Chính
+              Đặt báo thức
             </button>
           </div>
         )}
       </section>
 
-      {/* 5. Thẻ Luyện đề & Sửa lỗi (khớp TodayScreen của App) */}
+      {/* 6. Luyện đề 10 môn & Sổ tay lỗi sai */}
       {!isGuestLocalMode && (
-        <section className="card" aria-label="Luyện đề và sửa lỗi">
-          <div className="row-between" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
-            <div>
-              <strong style={{ fontSize: '1.02rem' }}>Luyện đề 10 môn &amp; Sổ tay lỗi sai</strong>
-              <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                Đã rèn {learningStat.totalQuestions} câu · Chính xác {learningStat.accuracyPercent}% ·{' '}
-                {mistakes.length} lỗi cần sửa
-              </div>
+        <section className="card" aria-label="Luyện đề và sửa lỗi" style={{ marginBottom: 0 }}>
+          <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 6 }}>
+            <strong style={{ fontSize: '1.02rem' }}>Luyện đề &amp; Sổ lỗi sai</strong>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <span className="pill pill-green">
+                {learningStat.totalQuestions} câu · {learningStat.accuracyPercent}% đúng
+              </span>
+              {mistakes.length > 0 && (
+                <span className="pill pill-amber">{mistakes.length} câu cần sửa</span>
+              )}
             </div>
-            {mistakes.length > 0 && (
-              <span className="pill pill-amber">Cần sửa {mistakes.length} câu</span>
-            )}
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -649,27 +785,27 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                 })
               }
             >
-              Sửa lỗi sai (+Xu)
+              Sửa lỗi sai
             </button>
             <button
               type="button"
               className="btn btn-secondary btn-compact"
               onClick={() => onOpenPracticeModal({ subTab: 'tutor' })}
             >
-              Hỏi Trợ giảng từng bước
+              Hỏi trợ giảng
             </button>
           </div>
         </section>
       )}
 
-      {/* 6. Lịch hẹn giờ học & Báo thức phụ (1 danh sách gọn duy nhất, bấm Sửa mở đầy đủ) */}
-      <section className="card" aria-label="Lịch hẹn giờ học và báo thức phụ">
+      {/* 7. Lịch hẹn giờ học & Báo thức phụ */}
+      <section className="card" aria-label="Lịch hẹn giờ học và báo thức phụ" style={{ marginBottom: 0 }}>
         <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
-          <div>
-            <strong style={{ fontSize: '1.02rem' }}>Lịch hẹn giờ học &amp; Báo thức phụ</strong>
-            <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-              Đến giờ tự reo chuông nhắc vào bàn học hoặc chuông phụ tắt 1 chạm
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <strong style={{ fontSize: '1.02rem' }}>Lịch hẹn giờ học</strong>
+            {!isGuestLocalMode && (
+              <span className="pill pill-green">{effectiveGroupCount}/3 nhóm</span>
+            )}
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button
@@ -683,7 +819,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                 })
               }
             >
-              + Đặt hẹn học
+              Đặt hẹn học
             </button>
             {!isGuestLocalMode && (
               <button
@@ -691,15 +827,18 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                 className="btn btn-secondary btn-compact"
                 onClick={onOpenGroupsModal}
               >
-                Nhóm giữ chuỗi ({hub?.groups?.length || 0})
+                Nhóm giữ chuỗi
               </button>
             )}
           </div>
         </div>
 
         {secondaryAlarms.length === 0 ? (
-          <div className="sub-box-soft" style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginBottom: 0 }}>
-            Chưa có lịch hẹn học buổi chiều/tối hoặc báo thức phụ. Bấm <strong>+ Đặt hẹn học</strong> để đặt giờ ôn bài nhé.
+          <div
+            className="sub-box-soft"
+            style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginBottom: 0 }}
+          >
+            Chưa có chuông hẹn giờ học buổi chiều/tối hoặc báo thức phụ.
           </div>
         ) : (
           <div style={{ display: 'grid', gap: 8 }}>
@@ -754,27 +893,78 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         )}
       </section>
 
-      {/* 7. Lịch tuần 7 ngày & Việc hôm nay */}
-      <section className="card" aria-label="Thời khóa biểu tuần và việc hôm nay">
+      {/* 8. Lịch tuần 7 ngày & Việc hôm nay (Hỗ trợ ảnh, dán nhiều dòng & tệp .txt/.csv/.json) */}
+      <section className="card" aria-label="Thời khóa biểu tuần và việc hôm nay" style={{ marginBottom: 0 }}>
         <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
-          <strong style={{ fontSize: '1.02rem' }}>Lịch tuần &amp; Việc học hôm nay</strong>
-          {!isGuestLocalMode && (
+          <strong style={{ fontSize: '1.02rem' }}>Lịch tuần &amp; Việc hôm nay</strong>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => setShowBulkPasteBox((v) => !v)}
+            >
+              {showBulkPasteBox ? 'Đóng khung dán' : 'Dán lịch chữ'}
+            </button>
             <label className="btn btn-secondary btn-compact" style={{ cursor: 'pointer' }}>
-              {scanningTkb ? 'Đang đọc ảnh TKB...' : 'Đọc ảnh TKB'}
+              Nhập tệp lịch
               <input
                 type="file"
-                accept="image/*"
+                accept=".txt,.csv,.json,.ics"
                 style={{ display: 'none' }}
-                disabled={scanningTkb}
-                onChange={handleScanTkbPhoto}
+                onChange={handleImportScheduleFile}
               />
             </label>
-          )}
+            {!isGuestLocalMode && (
+              <label className="btn btn-secondary btn-compact" style={{ cursor: 'pointer' }}>
+                {scanningTkb ? 'Đang đọc ảnh' : 'Đọc ảnh lịch'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  disabled={scanningTkb}
+                  onChange={handleScanTkbPhoto}
+                />
+              </label>
+            )}
+          </div>
         </div>
+
+        {showBulkPasteBox && (
+          <div className="sub-box-soft" style={{ marginBottom: 10 }}>
+            <textarea
+              className="input-field"
+              rows={3}
+              placeholder={'VD:\nT2: 07:00 Toán, 19:30 Vật lí\nT4: 20:00 Hóa học'}
+              value={bulkScheduleText}
+              onChange={(e) => setBulkScheduleText(e.target.value)}
+            />
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-compact"
+                onClick={async () => {
+                  const parsed = parseMultiLineScheduleText(bulkScheduleText, selectedDay);
+                  await applyImportedScheduleItems(parsed);
+                  setBulkScheduleText('');
+                  setShowBulkPasteBox(false);
+                }}
+              >
+                Lưu lịch học
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                onClick={() => setShowBulkPasteBox(false)}
+              >
+                Hủy
+              </button>
+            </div>
+          </div>
+        )}
 
         {previewOcrSlots && (
           <div className="sub-box-amber" style={{ marginBottom: 10 }}>
-            <strong>Đã nhận diện {previewOcrSlots.length} tiết học từ ảnh:</strong>
+            <strong>Nhận diện {previewOcrSlots.length} tiết học từ ảnh:</strong>
             <div style={{ fontSize: '0.84rem', margin: '6px 0' }}>
               {previewOcrSlots
                 .slice(0, 6)
@@ -792,7 +982,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                   soundEngine.playSuccessChime();
                 }}
               >
-                Xác nhận &amp; Lưu TKB
+                Lưu lịch học
               </button>
               <button
                 type="button"
@@ -823,22 +1013,30 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             <input
               type="text"
               className="input-field"
-              placeholder="Thêm nhanh (VD: 19:30 Học thêm Vật lí)"
+              placeholder="VD: 19:30 Ôn Vật lí"
               value={quickTaskInput}
               onChange={(e) => setQuickTaskInput(e.target.value)}
             />
             <button type="submit" className="btn btn-primary btn-compact">
-              Thêm
+              Thêm lịch
             </button>
           </div>
           {!isGuestLocalMode && (
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: '0.8rem',
+                color: 'var(--ink-muted)',
+              }}
+            >
               <input
                 type="checkbox"
                 checked={autoRingOnTask}
                 onChange={(e) => setAutoRingOnTask(e.target.checked)}
               />
-              <span>Tự bật chuông khi đến giờ học vừa nhập</span>
+              <span>Tự bật chuông khi đến giờ học</span>
             </label>
           )}
         </form>
@@ -866,14 +1064,17 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                   await iosApi.saveTimetable(nextSlots).catch(() => undefined);
                 }}
               >
-                + Tiết {s.shortVi}
+                Thêm {s.shortVi}
               </button>
             ))}
           </div>
         )}
 
         {daySlots.length === 0 && dayTodos.length === 0 ? (
-          <div className="sub-box-soft" style={{ fontSize: '0.85rem', color: 'var(--ink-muted)', marginBottom: 0 }}>
+          <div
+            className="sub-box-soft"
+            style={{ fontSize: '0.85rem', color: 'var(--ink-muted)', marginBottom: 0 }}
+          >
             Chưa có tiết học hoặc việc cần làm trong ngày {WEEKDAY_SHORT[selectedDay]}.
           </div>
         ) : (

@@ -5,6 +5,9 @@ import {
   CafeNpcPublicItem,
   CafeWorldChannelItem,
   ChallengeQuestion,
+  CommitmentGroupDetailWire,
+  CommitmentGroupHubWire,
+  CommitmentPetSummaryWire,
   CommunityStudentCard,
   CoreUserProfile,
   CurriculumMemoryItem,
@@ -146,6 +149,131 @@ function parseWalletWire(raw: Record<string, unknown>): SharedWalletSnapshot {
       streakShieldStars: Number(pricesRaw.streakShieldStars ?? 3),
     },
     recentLedger,
+  };
+}
+
+function parsePetWire(raw: Record<string, unknown>, fallbackCount = 1): CommitmentPetSummaryWire {
+  return {
+    key: String(raw.key || 'mam_sang'),
+    name: String(raw.name || 'Mầm Sáng'),
+    stage: Math.min(4, Math.max(1, Number(raw.stage ?? 1))),
+    stageLabelVi: String(raw.stageLabelVi || 'Mầm non'),
+    totalCareDays: Number(raw.totalCareDays ?? 0),
+    currentStreakDays: Number(raw.currentStreakDays ?? 0),
+    bestStreakDays: Number(raw.bestStreakDays ?? 0),
+    todayCareCount: Number(raw.todayCareCount ?? 0),
+    memberCount: Number(raw.memberCount ?? fallbackCount),
+    allMembersDoneToday: Boolean(raw.allMembersDoneToday),
+    streakMilestoneLabelVi: String(raw.streakMilestoneLabelVi || 'Chưa mở chuỗi'),
+    busyCountToday: Number(raw.busyCountToday ?? 0),
+    streakPreservedToday: Boolean(raw.streakPreservedToday),
+    shieldsAvailable: Number(raw.shieldsAvailable ?? 0),
+    myBusyQuotaUsed: Number(raw.myBusyQuotaUsed ?? 0),
+    myBusyQuotaLimit: Number(raw.myBusyQuotaLimit ?? 2),
+    busyTodayByMe: Boolean(raw.busyTodayByMe),
+    totalXp: Number(raw.totalXp ?? 0),
+    nextStageXp: Number(raw.nextStageXp ?? 60),
+  };
+}
+
+function parseCommitmentGroupDetailWire(raw: Record<string, unknown>): CommitmentGroupDetailWire {
+  const membersRaw = Array.isArray(raw.members)
+    ? (raw.members as Array<Record<string, unknown>>)
+    : [];
+  const reqRaw = Array.isArray(raw.pendingRequests)
+    ? (raw.pendingRequests as Array<Record<string, unknown>>)
+    : [];
+  const petRaw = (raw.pet || {}) as Record<string, unknown>;
+  const schedulesRaw = Array.isArray(raw.schedules)
+    ? (raw.schedules as unknown as CommitmentGroupDetailWire['schedules'])
+    : [];
+  const bountiesRaw = Array.isArray(raw.bounties)
+    ? (raw.bounties as unknown as CommitmentGroupDetailWire['bounties'])
+    : [];
+  return {
+    groupId: String(raw.groupId || ''),
+    groupCode: String(raw.groupCode || ''),
+    name: String(raw.name || 'Nhóm giữ chuỗi'),
+    ownerId: String(raw.ownerId || ''),
+    isOwner: Boolean(raw.isOwner),
+    isPrimary: Boolean(raw.isPrimary),
+    maxMembers: Number(raw.maxMembers ?? 4),
+    members: membersRaw.map((m) => ({
+      userId: String(m.userId || ''),
+      alias: String(m.alias || 'Bạn học'),
+      avatarId: String(m.avatarId || 'avatar_sunrise'),
+      role: String(m.role || 'member'),
+      isSelf: Boolean(m.isSelf),
+      awakeToday: m.awakeToday !== undefined ? Boolean(m.awakeToday) : undefined,
+      awakeLabelVi: m.awakeLabelVi ? String(m.awakeLabelVi) : undefined,
+    })),
+    pendingRequests: reqRaw.map((r) => ({
+      requestId: String(r.requestId || ''),
+      userId: String(r.userId || ''),
+      alias: String(r.alias || 'Bạn học'),
+      avatarId: String(r.avatarId || 'avatar_sunrise'),
+    })),
+    pet: parsePetWire(petRaw, membersRaw.length || 1),
+    schedules: schedulesRaw,
+    bounties: bountiesRaw,
+  };
+}
+
+export function buildFallbackCommitmentHubFromHubData(hub: HubData | null): CommitmentGroupHubWire {
+  if (!hub) {
+    return { group: null, groups: [], incomingInvites: [], membershipLimit: 3 };
+  }
+  const groups: CommitmentGroupDetailWire[] = (hub.groups || []).map((g, idx) => {
+    const selfMember = g.members.find((m) => m.isSelf);
+    const ownerMember = g.members.find((m) => m.role === 'owner');
+    return {
+      groupId: g.groupId,
+      groupCode: g.groupCode,
+      name: g.name,
+      ownerId: ownerMember?.userId || '',
+      isOwner: selfMember?.role === 'owner',
+      isPrimary: idx === 0,
+      maxMembers: 4,
+      members: g.members.map((m) => ({
+        userId: m.userId,
+        alias: m.alias,
+        avatarId: m.avatarId || 'avatar_sunrise',
+        role: m.role,
+        isSelf: m.isSelf,
+        awakeToday: m.awakeToday,
+        awakeLabelVi: m.awakeLabelVi,
+      })),
+      pendingRequests: [],
+      pet: {
+        key: 'mam_sang',
+        name: g.petName || 'Mầm Sáng',
+        stage: g.allAwakeToday ? 2 : 1,
+        stageLabelVi: g.allAwakeToday ? 'Mầm khỏe' : 'Mầm non',
+        totalCareDays: g.awakeCountToday > 0 ? 1 : 0,
+        currentStreakDays: g.allAwakeToday ? 1 : 0,
+        bestStreakDays: g.allAwakeToday ? 1 : 0,
+        todayCareCount: g.awakeCountToday,
+        memberCount: g.memberCount,
+        allMembersDoneToday: g.allAwakeToday,
+        streakMilestoneLabelVi: g.allAwakeToday ? 'Chuỗi 1' : 'Chưa mở chuỗi',
+        busyCountToday: 0,
+        streakPreservedToday: false,
+        shieldsAvailable: 0,
+        myBusyQuotaUsed: 0,
+        myBusyQuotaLimit: 2,
+        busyTodayByMe: false,
+        totalXp: g.awakeCountToday * 20,
+        nextStageXp: 60,
+      },
+      schedules: g.schedules || [],
+      bounties: g.bounties || [],
+    };
+  });
+  return {
+    group: groups.find((g) => g.isPrimary) || groups[0] || null,
+    groups,
+    incomingInvites: hub.incomingGroupInvites || [],
+    membershipLimit: 3,
   };
 }
 
@@ -1358,7 +1486,136 @@ export const iosApi = {
     });
   },
 
-  // ---------------- COMMITMENT GROUPS & FRIENDS ----------------
+  async deleteStudyRoom(roomId: string): Promise<void> {
+    await requestJson(`/v1/study-rooms/${encodeURIComponent(roomId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async removeStudyRoomMember(roomId: string, memberUserId: string): Promise<StudyRoomLiveState> {
+    const raw = await requestJson<Record<string, unknown>>(
+      `/v1/study-rooms/${encodeURIComponent(roomId)}/members/${encodeURIComponent(memberUserId)}`,
+      {
+        method: 'DELETE',
+      }
+    );
+    return mapRoomWire(raw);
+  },
+
+  async patchStudyRoomSettings(
+    roomId: string,
+    params: {
+      title?: string;
+      visibility?: 'public' | 'invite_only';
+      maxMembers?: number;
+      aiCompanionEnabled?: boolean;
+    }
+  ): Promise<StudyRoomLiveState> {
+    const raw = await requestJson<Record<string, unknown>>(
+      `/v1/study-rooms/${encodeURIComponent(roomId)}/settings`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(params),
+      }
+    );
+    return mapRoomWire(raw);
+  },
+
+  // ---------------- COMMITMENT GROUPS (/v1/commitment-groups/* & /api/v1/*) & FRIENDS ----------------
+  async fetchCommitmentGroupHub(): Promise<CommitmentGroupHubWire> {
+    const raw = await requestJson<Record<string, unknown>>('/v1/commitment-groups/me');
+    const groupsRaw = Array.isArray(raw.groups)
+      ? (raw.groups as Array<Record<string, unknown>>)
+      : [];
+    const groups = groupsRaw.map(parseCommitmentGroupDetailWire);
+    const primary = raw.group
+      ? parseCommitmentGroupDetailWire(raw.group as Record<string, unknown>)
+      : groups.find((g) => g.isPrimary) || groups[0] || null;
+    const invRaw = Array.isArray(raw.incomingInvites)
+      ? (raw.incomingInvites as Array<Record<string, unknown>>)
+      : [];
+    return {
+      group: primary,
+      groups,
+      incomingInvites: invRaw.map((inv) => ({
+        inviteId: String(inv.inviteId || ''),
+        groupId: String(inv.groupId || ''),
+        groupName: String(inv.groupName || 'Nhóm giữ chuỗi'),
+        groupCode: String(inv.groupCode || ''),
+        inviterAlias: String(inv.inviterAlias || 'Bạn học'),
+        expiresAt: String(inv.expiresAt || ''),
+      })),
+      membershipLimit: Number(raw.membershipLimit ?? 3),
+    };
+  },
+
+  async createCommitmentGroupV1(
+    params: { name: string; petName: string },
+    idempotencyKey?: string
+  ): Promise<CommitmentGroupDetailWire> {
+    const key = idempotencyKey || `cg_create_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const raw = await requestJson<Record<string, unknown>>('/v1/commitment-groups', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': key },
+      body: JSON.stringify(params),
+    });
+    return parseCommitmentGroupDetailWire(raw);
+  },
+
+  async requestCommitmentGroupJoin(groupCode: string): Promise<{
+    requestId: string;
+    status: string;
+    groupName: string;
+  }> {
+    return requestJson('/v1/commitment-group-join-requests', {
+      method: 'POST',
+      body: JSON.stringify({ groupCode: groupCode.trim().toUpperCase() }),
+    });
+  },
+
+  async respondCommitmentJoinRequest(
+    groupId: string,
+    requestId: string,
+    decision: 'accept' | 'decline'
+  ): Promise<CommitmentGroupDetailWire> {
+    const raw = await requestJson<Record<string, unknown>>(
+      `/v1/commitment-groups/${encodeURIComponent(groupId)}/join-requests/${encodeURIComponent(requestId)}/respond`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ decision }),
+      }
+    );
+    return parseCommitmentGroupDetailWire(raw);
+  },
+
+  async respondCommitmentInviteV1(
+    inviteId: string,
+    decision: 'accept' | 'decline'
+  ): Promise<void> {
+    await requestJson(`/v1/commitment-group-invites/${encodeURIComponent(inviteId)}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    });
+  },
+
+  async removeCommitmentMember(
+    groupId: string,
+    memberUserId: string
+  ): Promise<CommitmentGroupDetailWire> {
+    const raw = await requestJson<Record<string, unknown>>(
+      `/v1/commitment-groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(memberUserId)}`,
+      {
+        method: 'DELETE',
+      }
+    );
+    return parseCommitmentGroupDetailWire(raw);
+  },
+
+  async deleteCommitmentGroup(groupId: string): Promise<void> {
+    await requestJson(`/v1/commitment-groups/${encodeURIComponent(groupId)}`, {
+      method: 'DELETE',
+    });
+  },
   async createGroup(params: { name: string; petName: string }): Promise<{
     groupId: string;
     groupCode: string;

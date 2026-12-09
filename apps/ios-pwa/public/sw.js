@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'mindclock-ios-shell-v9';
+const SHELL_CACHE = 'mindclock-ios-shell-v10';
 const CORE_URLS = ['/', '/index.html', '/icons/icon-192.svg'];
 
 self.addEventListener('install', (event) => {

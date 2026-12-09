@@ -52,10 +52,70 @@ export interface AlarmItem {
 export interface GroupMemberStatus {
   userId: string;
   alias: string;
+  avatarId?: string;
   role: string;
   isSelf: boolean;
   awakeToday: boolean;
   awakeLabelVi: string;
+}
+
+export interface CommitmentJoinRequestWire {
+  requestId: string;
+  userId: string;
+  alias: string;
+  avatarId: string;
+}
+
+export interface CommitmentPetSummaryWire {
+  key?: string;
+  name: string;
+  stage: number;
+  stageLabelVi: string;
+  totalCareDays: number;
+  currentStreakDays: number;
+  bestStreakDays: number;
+  todayCareCount: number;
+  memberCount: number;
+  allMembersDoneToday: boolean;
+  streakMilestoneLabelVi: string;
+  busyCountToday: number;
+  streakPreservedToday: boolean;
+  shieldsAvailable: number;
+  myBusyQuotaUsed: number;
+  myBusyQuotaLimit: number;
+  busyTodayByMe: boolean;
+  totalXp: number;
+  nextStageXp: number;
+}
+
+export interface CommitmentGroupDetailWire {
+  groupId: string;
+  groupCode: string;
+  name: string;
+  ownerId: string;
+  isOwner: boolean;
+  isPrimary: boolean;
+  maxMembers: number;
+  members: Array<{
+    userId: string;
+    alias: string;
+    avatarId: string;
+    role: 'owner' | 'member' | string;
+    isSelf: boolean;
+    awakeToday?: boolean;
+    awakeLabelVi?: string;
+  }>;
+  pendingRequests: CommitmentJoinRequestWire[];
+  pet: CommitmentPetSummaryWire;
+  schedules: GroupSchedulePact[];
+  bounties: GroupMistakeBountyItem[];
+}
+
+export interface CommitmentGroupHubWire {
+  group: CommitmentGroupDetailWire | null;
+  groups: CommitmentGroupDetailWire[];
+  incomingInvites: IncomingGroupInvite[];
+  membershipLimit: number;
 }
 
 export interface ScheduleParticipant {

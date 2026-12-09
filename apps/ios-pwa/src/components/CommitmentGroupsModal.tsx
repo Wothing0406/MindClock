@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { iosApi } from '../lib/apiClient';
+import React, { useCallback, useEffect, useState } from 'react';
+import { buildFallbackCommitmentHubFromHubData, iosApi } from '../lib/apiClient';
 import { ALL_THPT_SUBJECTS, getSubjectLabelVi } from '../lib/catalog';
 import { detectIosEnvironment, triggerIosShortcutUrl } from '../lib/iosBridge';
 import { loadOfflineDeck } from '../lib/offlineStore';
 import { soundEngine } from '../lib/soundEngine';
 import {
+  CommitmentGroupHubWire,
   CommunityStudentCard,
   GroupMistakeBountyItem,
   GroupWakeupFeedItem,
@@ -13,7 +14,7 @@ import {
   ScheduleConflictInfo,
 } from '../types';
 import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
-import { MamSangPetBadge } from './AvatarBadgeView';
+import { AvatarBadgeView, MamPetView } from './AvatarBadgeView';
 import { MathText } from './MathText';
 import {
   QuestionFields,
@@ -23,25 +24,38 @@ import {
 
 interface CommitmentGroupsModalProps {
   hub: HubData;
+  initialCommitmentHub?: CommitmentGroupHubWire | null;
+  onCommitmentHubUpdated?: (next: CommitmentGroupHubWire) => void;
   onRefreshHub: () => Promise<void>;
-  onOpenPracticeExam?: (subjectCode?: string) => void;
+  onOpenPracticeExam?: (opts: { subjectCode?: string; questionCount?: number; timedExam?: boolean }) => void;
   onClose: () => void;
 }
 
+const PRESET_GROUP_STUDY_TIMES = ['19:30', '20:00', '20:30', '21:00'];
+
 export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
   hub,
+  initialCommitmentHub,
+  onCommitmentHubUpdated,
   onRefreshHub,
   onOpenPracticeExam,
   onClose,
 }) => {
   const env = detectIosEnvironment();
+  const [cgHub, setCgHub] = useState<CommitmentGroupHubWire>(() =>
+    initialCommitmentHub && initialCommitmentHub.groups.length > 0
+      ? initialCommitmentHub
+      : buildFallbackCommitmentHubFromHubData(hub)
+  );
   const [selectedGroupIdx, setSelectedGroupIdx] = useState(0);
+  const [showCreateOrJoinForm, setShowCreateOrJoinForm] = useState<'none' | 'create' | 'join'>('none');
   const [groupName, setGroupName] = useState('');
   const [petName, setPetName] = useState('Mầm Sáng');
   const [joinCode, setJoinCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [noticeVi, setNoticeVi] = useState<string | null>(null);
   const [errorVi, setErrorVi] = useState<string | null>(null);
+  const [confirmDisband, setConfirmDisband] = useState(false);
 
   const [wakeupFeed, setWakeupFeed] = useState<GroupWakeupFeedItem[]>([]);
   const [friends, setFriends] = useState<CommunityStudentCard[]>([]);
@@ -58,7 +72,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
   // Báo bận hôm nay
   const [showBusyDialog, setShowBusyDialog] = useState(false);
 
-  // Đăng câu nhờ cứu (chọn câu cụ thể + ghi chú)
+  // Đăng câu nhờ cứu
   const [showPostBountyBox, setShowPostBountyBox] = useState(false);
   const [chosenQuestionId, setChosenQuestionId] = useState<string>('');
   const [bountyAskNote, setBountyAskNote] = useState<string>('');
@@ -70,7 +84,40 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
   );
   const [bountyExplanation, setBountyExplanation] = useState('');
 
+  const reloadCommitmentData = useCallback(async () => {
+    try {
+      const fresh = await iosApi.fetchCommitmentGroupHub();
+      // Gộp thêm trạng thái awakeToday từ hub.groups nếu có
+      const mergedGroups = fresh.groups.map((fg) => {
+        const legacy = hub.groups.find((lg) => lg.groupId === fg.groupId);
+        return {
+          ...fg,
+          members: fg.members.map((m) => {
+            const lm = legacy?.members.find((x) => x.userId === m.userId);
+            return {
+              ...m,
+              awakeToday: m.awakeToday ?? lm?.awakeToday,
+              awakeLabelVi: m.awakeLabelVi || lm?.awakeLabelVi,
+            };
+          }),
+          schedules: fg.schedules.length > 0 ? fg.schedules : legacy?.schedules || [],
+          bounties: fg.bounties.length > 0 ? fg.bounties : legacy?.bounties || [],
+        };
+      });
+      const mergedHub: CommitmentGroupHubWire = {
+        ...fresh,
+        groups: mergedGroups,
+        group: mergedGroups.find((g) => g.isPrimary) || mergedGroups[0] || null,
+      };
+      setCgHub(mergedHub);
+      onCommitmentHubUpdated?.(mergedHub);
+    } catch {
+      setCgHub(buildFallbackCommitmentHubFromHubData(hub));
+    }
+  }, [hub, onCommitmentHubUpdated]);
+
   useEffect(() => {
+    void reloadCommitmentData();
     iosApi
       .fetchGroupWakeupFeed()
       .then((items) => setWakeupFeed(items))
@@ -79,14 +126,14 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
       .fetchFriends()
       .then((list) => setFriends(list))
       .catch(() => undefined);
-  }, [hub.groups.length]);
+  }, [reloadCommitmentData]);
 
   const deck = loadOfflineDeck();
   const mistakes = loadStoredMistakes();
   const candidateQuestions = [
     ...mistakes.map((m) => ({
       questionId: m.questionId,
-      labelVi: `[Câu từng sai · ${getSubjectLabelVi(m.subjectCode)}] ${m.stem.slice(0, 72)}`,
+      labelVi: `[Câu sai · ${getSubjectLabelVi(m.subjectCode)}] ${m.stem.slice(0, 72)}`,
     })),
     ...deck.map((q) => ({
       questionId: q.questionId,
@@ -94,7 +141,14 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
     })),
   ];
 
-  const activeGroup = hub.groups[selectedGroupIdx] || hub.groups[0] || null;
+  const groups = cgHub.groups;
+  const activeGroup = groups[selectedGroupIdx] || groups[0] || null;
+  const pet = activeGroup?.pet || null;
+
+  const refreshAll = async () => {
+    await onRefreshHub();
+    await reloadCommitmentData();
+  };
 
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,10 +156,22 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
     setBusy(true);
     setErrorVi(null);
     try {
-      await iosApi.createGroup({ name: groupName.trim(), petName: petName.trim() || 'Mầm Sáng' });
+      await iosApi
+        .createCommitmentGroupV1({
+          name: groupName.trim(),
+          petName: petName.trim() || 'Mầm Sáng',
+        })
+        .catch(() =>
+          iosApi.createGroup({
+            name: groupName.trim(),
+            petName: petName.trim() || 'Mầm Sáng',
+          })
+        );
       setGroupName('');
+      setShowCreateOrJoinForm('none');
       soundEngine.playSuccessChime();
-      await onRefreshHub();
+      setNoticeVi('Đã tạo nhóm giữ chuỗi mới.');
+      await refreshAll();
     } catch (err) {
       setErrorVi(err instanceof Error ? err.message : 'Chưa tạo được nhóm.');
     } finally {
@@ -118,13 +184,29 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
     if (!joinCode.trim() || busy) return;
     setBusy(true);
     setErrorVi(null);
+    const cleanCode = joinCode.trim().toUpperCase();
     try {
-      await iosApi.joinGroupByCode(joinCode.trim().toUpperCase());
+      const reqRes = await iosApi.requestCommitmentGroupJoin(cleanCode);
       setJoinCode('');
+      setShowCreateOrJoinForm('none');
       soundEngine.playSuccessChime();
-      await onRefreshHub();
-    } catch (err) {
-      setErrorVi(err instanceof Error ? err.message : 'Mã nhóm chưa đúng.');
+      setNoticeVi(
+        reqRes.status === 'pending'
+          ? `Đã gửi yêu cầu vào nhóm "${reqRes.groupName}". Trưởng nhóm duyệt là bạn vào ngay!`
+          : `Đã tham gia nhóm "${reqRes.groupName}".`
+      );
+      await refreshAll();
+    } catch {
+      try {
+        await iosApi.joinGroupByCode(cleanCode);
+        setJoinCode('');
+        setShowCreateOrJoinForm('none');
+        soundEngine.playSuccessChime();
+        setNoticeVi('Đã tham gia nhóm thành công.');
+        await refreshAll();
+      } catch (err2) {
+        setErrorVi(err2 instanceof Error ? err2.message : 'Mã nhóm không tồn tại.');
+      }
     } finally {
       setBusy(false);
     }
@@ -148,10 +230,39 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
       if (env.isIos && res.shortcutUrl) {
         triggerIosShortcutUrl(res.shortcutUrl);
       }
-      setNoticeVi('Đã nhận kèo hẹn học nhóm & bật chuông nhắc!');
-      await onRefreshHub();
+      setNoticeVi('Đã nhận kèo và bật chuông hẹn học nhóm.');
+      await refreshAll();
     } catch (err) {
       setErrorVi(err instanceof Error ? err.message : 'Chưa nhận được kèo hẹn học.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleArmLocalGroupAlarm = async (localTime: string, subjectCode: string, grpName: string) => {
+    if (busy) return;
+    setBusy(true);
+    setErrorVi(null);
+    try {
+      const created = await iosApi.createAlarm(
+        {
+          localTime,
+          weekdays: [1, 2, 3, 4, 5, 6, 7],
+          enabled: true,
+          label: `Hẹn học nhóm ${grpName}`,
+          subjectCode,
+          challengeMode: 'short_review',
+        },
+        `grp_alarm_${Date.now()}`
+      );
+      soundEngine.playSuccessChime();
+      if (env.isIos && created.shortcutUrl) {
+        triggerIosShortcutUrl(created.shortcutUrl);
+      }
+      setNoticeVi(`Đã bật chuông nhóm lúc ${localTime}.`);
+      await refreshAll();
+    } catch (err) {
+      setErrorVi(err instanceof Error ? err.message : 'Chưa bật được chuông nhóm.');
     } finally {
       setBusy(false);
     }
@@ -169,10 +280,10 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
       });
       setShowPostBountyBox(false);
       setBountyAskNote('');
-      setNoticeVi('Đã đăng câu hỏi lên Bảng Cứu Bồ nhóm (+15 Xu cho bạn giải đúng)!');
-      await onRefreshHub();
+      setNoticeVi('Đã đăng câu hỏi lên Bảng cứu bồ (+15 Xu cho bạn giải đúng).');
+      await refreshAll();
     } catch (err) {
-      setErrorVi(err instanceof Error ? err.message : 'Chưa đăng được câu hỏi lên nhóm.');
+      setErrorVi(err instanceof Error ? err.message : 'Chưa đăng được câu hỏi.');
     } finally {
       setBusy(false);
     }
@@ -181,7 +292,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
   const handleSubmitRescue = async () => {
     if (!activeBounty || !activeBounty.question || busy) return;
     if (bountyExplanation.trim().length < 8) {
-      setErrorVi('Bạn viết ít nhất 1–2 dòng giải thích ngắn để bạn mình hiểu cách làm nhé.');
+      setErrorVi('Bạn viết ngắn 1–2 dòng cách giải để bạn cùng nhóm hiểu bài nhé.');
       return;
     }
     setBusy(true);
@@ -205,7 +316,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
       setNoticeVi(res.messageVi);
       setActiveBounty(null);
       setBountyExplanation('');
-      await onRefreshHub();
+      await refreshAll();
     } catch (err) {
       setErrorVi(err instanceof Error ? err.message : 'Đáp án cứu bồ chưa chính xác.');
     } finally {
@@ -214,13 +325,20 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Nhóm giữ chuỗi và Mầm Sáng">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Nhóm giữ chuỗi và Mầm Sáng"
+    >
       <div className="modal-sheet" style={{ maxWidth: 680 }}>
         <div className="row-between" style={{ marginBottom: 10 }}>
           <div>
-            <span className="pill pill-green">Tối đa 3 nhóm · 4 bạn / nhóm</span>
+            <span className="pill pill-green">
+              Nhóm của bạn ({groups.length}/{cgHub.membershipLimit}) · Tối đa 4 bạn/nhóm
+            </span>
             <h2 className="section-heading" style={{ marginTop: 6, marginBottom: 0 }}>
-              Nhóm Giữ Chuỗi &amp; Mầm Sáng
+              Nhóm giữ chuỗi &amp; Mầm Sáng
             </h2>
           </div>
           <button type="button" className="btn btn-ghost btn-compact" onClick={onClose}>
@@ -239,21 +357,24 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
           </div>
         )}
 
-        {hub.incomingGroupInvites.length > 0 && (
+        {/* Lời mời vào nhóm */}
+        {cgHub.incomingInvites.length > 0 && (
           <div className="sub-box-amber" style={{ marginBottom: 12 }}>
-            <strong>Lời mời vào nhóm mới</strong>
-            {hub.incomingGroupInvites.map((inv) => (
+            <strong>Lời mời vào nhóm</strong>
+            {cgHub.incomingInvites.map((inv) => (
               <div key={inv.inviteId} className="row-between" style={{ marginTop: 8 }}>
                 <span>
-                  <strong>{inv.inviterAlias}</strong> mời bạn vào nhóm <strong>{inv.groupName}</strong>
+                  <strong>{inv.inviterAlias}</strong> mời bạn vào <strong>{inv.groupName}</strong>
                 </span>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
                     type="button"
                     className="btn btn-primary btn-compact"
                     onClick={async () => {
-                      await iosApi.respondGroupInvite(inv.inviteId, 'accept');
-                      await onRefreshHub();
+                      await iosApi
+                        .respondCommitmentInviteV1(inv.inviteId, 'accept')
+                        .catch(() => iosApi.respondGroupInvite(inv.inviteId, 'accept'));
+                      await refreshAll();
                     }}
                   >
                     Đồng ý
@@ -262,8 +383,10 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                     type="button"
                     className="btn btn-ghost btn-compact"
                     onClick={async () => {
-                      await iosApi.respondGroupInvite(inv.inviteId, 'decline');
-                      await onRefreshHub();
+                      await iosApi
+                        .respondCommitmentInviteV1(inv.inviteId, 'decline')
+                        .catch(() => iosApi.respondGroupInvite(inv.inviteId, 'decline'));
+                      await refreshAll();
                     }}
                   >
                     Từ chối
@@ -274,44 +397,198 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
           </div>
         )}
 
-        {hub.groups.length > 1 && (
-          <div className="weekday-row" style={{ marginBottom: 12 }}>
-            {hub.groups.map((g, idx) => (
-              <button
-                key={g.groupId}
-                type="button"
-                className={`day-chip ${idx === selectedGroupIdx ? 'day-chip-active' : ''}`}
-                style={{ padding: '0 12px' }}
-                onClick={() => setSelectedGroupIdx(idx)}
-              >
-                {g.name}
-              </button>
-            ))}
+        {/* Chuyển đổi giữa các nhóm (tối đa 3 nhóm) */}
+        {groups.length > 0 && (
+          <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+            <div className="weekday-row">
+              {groups.map((g, idx) => (
+                <button
+                  key={g.groupId}
+                  type="button"
+                  className={`day-chip ${idx === selectedGroupIdx ? 'day-chip-active' : ''}`}
+                  style={{ padding: '0 12px' }}
+                  onClick={() => {
+                    setSelectedGroupIdx(idx);
+                    setConfirmDisband(false);
+                  }}
+                >
+                  {g.name} · {g.pet.streakMilestoneLabelVi}
+                </button>
+              ))}
+            </div>
+            {groups.length < cgHub.membershipLimit && (
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={() =>
+                    setShowCreateOrJoinForm((cur) => (cur === 'create' ? 'none' : 'create'))
+                  }
+                >
+                  Tạo nhóm
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={() =>
+                    setShowCreateOrJoinForm((cur) => (cur === 'join' ? 'none' : 'join'))
+                  }
+                >
+                  Nhập mã nhóm
+                </button>
+              </div>
+            )}
           </div>
         )}
 
-        {activeGroup ? (
-          <div style={{ display: 'grid', gap: 12, marginBottom: 14 }}>
-            <div className="sub-box-soft">
-              <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <MamSangPetBadge
-                    awakeCount={activeGroup.awakeCountToday}
-                    memberCount={activeGroup.memberCount}
-                    size={54}
+        {/* Màn trống khi chưa vào nhóm nào (khớp 1:1 _buildEmptyHero trên App Android) */}
+        {groups.length === 0 && (
+          <div
+            className="sub-box-soft"
+            style={{ textAlign: 'center', padding: '22px 16px', marginBottom: 12 }}
+          >
+            <MamPetView stage={1} size={108} />
+            <div style={{ fontWeight: 800, fontSize: '1.12rem', marginTop: 8 }}>
+              Giữ chuỗi cùng bạn bè
+            </div>
+            <div
+              style={{
+                fontSize: '0.88rem',
+                color: 'var(--ink-muted)',
+                margin: '6px auto 14px',
+                maxWidth: 420,
+              }}
+            >
+              Lập nhóm tối đa 4 bạn cùng dậy đúng giờ, hẹn chuông học buổi tối và nuôi thú cưng Mầm Sáng lớn qua 4 giai đoạn.
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-compact"
+                onClick={() => setShowCreateOrJoinForm('create')}
+              >
+                Tạo nhóm
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => setShowCreateOrJoinForm('join')}
+              >
+                Nhập mã nhóm
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Khung Tạo nhóm hoặc Xin vào nhóm bằng mã */}
+        {(showCreateOrJoinForm !== 'none' || groups.length === 0) &&
+          groups.length < cgHub.membershipLimit && (
+            <div className="grid-2" style={{ marginBottom: 12 }}>
+              {(showCreateOrJoinForm === 'create' || groups.length === 0) && (
+                <form
+                  onSubmit={handleCreateGroup}
+                  className="sub-box-soft"
+                  style={{ marginBottom: 0 }}
+                >
+                  <strong style={{ display: 'block', marginBottom: 6 }}>Tạo nhóm mới</strong>
+                  <input
+                    type="text"
+                    className="input-field"
+                    style={{ marginBottom: 6 }}
+                    placeholder="Tên nhóm (VD: Tổ 1 Lớp 12A)"
+                    value={groupName}
+                    onChange={(e) => setGroupName(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    className="input-field"
+                    style={{ marginBottom: 8 }}
+                    placeholder="Tên thú cưng (VD: Mầm Sáng)"
+                    value={petName}
+                    onChange={(e) => setPetName(e.target.value)}
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-compact btn-full"
+                    disabled={busy}
+                  >
+                    Tạo nhóm
+                  </button>
+                </form>
+              )}
+
+              {(showCreateOrJoinForm === 'join' || groups.length === 0) && (
+                <form
+                  onSubmit={handleJoinCode}
+                  className="sub-box-soft"
+                  style={{ marginBottom: 0 }}
+                >
+                  <strong style={{ display: 'block', marginBottom: 6 }}>Mã nhóm 6 ký tự</strong>
+                  <input
+                    type="text"
+                    className="input-field"
+                    style={{ marginBottom: 8, textTransform: 'uppercase' }}
+                    placeholder="VD: MC89AB"
+                    value={joinCode}
+                    onChange={(e) => setJoinCode(e.target.value)}
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-secondary btn-compact btn-full"
+                    disabled={busy}
+                  >
+                    Xin vào nhóm
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+        {activeGroup && pet && (
+          <div style={{ display: 'grid', gap: 12, marginBottom: 12 }}>
+            {/* 1. Thẻ Thú cưng Mầm Sáng 4 giai đoạn & Tiến độ hôm nay */}
+            <div className="sub-box-soft" style={{ marginBottom: 0 }}>
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <MamPetView
+                    stage={pet.stage}
+                    allDoneToday={pet.allMembersDoneToday}
+                    size={96}
                   />
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '1.05rem' }}>
-                      {activeGroup.name} · Thú cưng {activeGroup.petName}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                      <strong style={{ fontSize: '1.08rem' }}>
+                        {activeGroup.name} · {pet.name}
+                      </strong>
+                      {activeGroup.isPrimary && <span className="pill pill-green">Nhóm chính</span>}
                     </div>
-                    <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                      Mã nhóm: <strong>{activeGroup.groupCode}</strong> · Hôm nay:{' '}
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: 6,
+                        marginTop: 5,
+                      }}
+                    >
+                      <span className="pill pill-amber">
+                        {pet.stageLabelVi} (Giai đoạn {pet.stage}/4)
+                      </span>
+                      <span className="pill pill-green">
+                        {pet.streakMilestoneLabelVi} · Kỷ lục {pet.bestStreakDays} ngày
+                      </span>
+                      {pet.streakPreservedToday && (
+                        <span className="pill pill-amber">Đã bảo lưu chuỗi hôm nay</span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '0.83rem', color: 'var(--ink-muted)', marginTop: 5 }}>
+                      Mã nhóm: <strong>{activeGroup.groupCode}</strong> · Điểm lớn:{' '}
                       <strong>
-                        {activeGroup.awakeCountToday}/{activeGroup.memberCount} bạn đã dậy
+                        {pet.totalXp}/{pet.nextStageXp}
                       </strong>
                     </div>
                   </div>
                 </div>
+
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <button
                     type="button"
@@ -328,34 +605,81 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"
+                    disabled={pet.busyTodayByMe}
                     onClick={() => setShowBusyDialog((v) => !v)}
                   >
-                    Báo bận hôm nay
+                    {pet.busyTodayByMe ? 'Đã báo bận' : 'Báo bận'}
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-compact"
-                    onClick={async () => {
-                      await iosApi.setPrimaryGroup(activeGroup.groupId);
-                      setNoticeVi(`Đã đặt "${activeGroup.name}" làm nhóm chính.`);
+                  {!activeGroup.isPrimary && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-compact"
+                      onClick={async () => {
+                        await iosApi.setPrimaryGroup(activeGroup.groupId);
+                        setNoticeVi(`Đã đặt "${activeGroup.name}" làm nhóm chính.`);
+                        await reloadCommitmentData();
+                      }}
+                    >
+                      Đặt nhóm chính
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Thanh tiến độ thành viên hoàn thành hôm nay */}
+              <div style={{ marginTop: 10 }}>
+                <div
+                  className="row-between"
+                  style={{ fontSize: '0.81rem', color: 'var(--ink-muted)', marginBottom: 4 }}
+                >
+                  <span>
+                    Hôm nay {pet.todayCareCount}/{pet.memberCount} bạn hoàn thành
+                    {pet.busyCountToday > 0 ? ` (${pet.busyCountToday} bạn báo bận)` : ''}
+                  </span>
+                  <strong>
+                    {pet.memberCount > 0
+                      ? `${Math.round((pet.todayCareCount / pet.memberCount) * 100)}%`
+                      : '0%'}
+                  </strong>
+                </div>
+                <div
+                  style={{
+                    height: 8,
+                    borderRadius: 999,
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--border-warm)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${
+                        pet.memberCount > 0
+                          ? Math.min(100, Math.round((pet.todayCareCount / pet.memberCount) * 100))
+                          : 0
+                      }%`,
+                      height: '100%',
+                      background: pet.allMembersDoneToday ? '#F4B95F' : 'var(--green-main)',
+                      transition: 'width 240ms ease',
                     }}
-                  >
-                    Đặt nhóm chính
-                  </button>
+                  />
                 </div>
               </div>
 
               {showBusyDialog && (
-                <div className="sub-box" style={{ marginTop: 10 }}>
-                  <div style={{ fontSize: '0.86rem', marginBottom: 8 }}>
-                    <strong>Xin nghỉ phép giữ chuỗi nhóm hôm nay:</strong> Dùng khi bạn có lịch thi sớm, ốm hoặc việc gia đình để cả nhóm không mất chuỗi oan.
+                <div className="sub-box" style={{ marginTop: 10, marginBottom: 0 }}>
+                  <div className="row-between" style={{ marginBottom: 6, flexWrap: 'wrap' }}>
+                    <strong>Xin nghỉ phép giữ chuỗi nhóm hôm nay</strong>
+                    <span className="pill pill-amber">
+                      Đã dùng {pet.myBusyQuotaUsed}/{pet.myBusyQuotaLimit} lượt tháng này
+                    </span>
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {(
                       [
-                        { id: 'exam', label: 'Lịch thi / Kiểm tra' },
-                        { id: 'sick', label: 'Nghỉ ốm cần ngủ bù' },
+                        { id: 'exam', label: 'Đi thi' },
                         { id: 'family', label: 'Việc gia đình' },
+                        { id: 'sick', label: 'Nghỉ ốm' },
                       ] as const
                     ).map((r) => (
                       <button
@@ -366,8 +690,8 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                           try {
                             await iosApi.reportGroupBusyToday(activeGroup.groupId, r.id);
                             setShowBusyDialog(false);
-                            setNoticeVi('Đã ghi nhận báo bận hôm nay để bảo vệ chuỗi nhóm.');
-                            await onRefreshHub();
+                            setNoticeVi('Đã ghi nhận báo bận hôm nay để bảo lưu chuỗi nhóm.');
+                            await refreshAll();
                           } catch (err) {
                             setErrorVi(
                               err instanceof Error ? err.message : 'Chưa gửi được báo bận.'
@@ -381,70 +705,211 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                   </div>
                 </div>
               )}
+            </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-                {activeGroup.members.map((m) => (
-                  <span
-                    key={m.userId}
-                    className={`pill ${m.awakeToday ? 'pill-green' : 'pill-neutral'}`}
+            {/* 2. Yêu cầu xin vào nhóm (Chỉ trưởng nhóm thấy & duyệt) */}
+            {activeGroup.isOwner && activeGroup.pendingRequests.length > 0 && (
+              <div className="sub-box-amber" style={{ marginBottom: 0 }}>
+                <strong style={{ display: 'block', marginBottom: 8 }}>
+                  Yêu cầu xin vào nhóm ({activeGroup.pendingRequests.length})
+                </strong>
+                {activeGroup.pendingRequests.map((rq) => (
+                  <div
+                    key={rq.requestId}
+                    className="row-between"
+                    style={{ padding: '6px 0', flexWrap: 'wrap', gap: 8 }}
                   >
-                    {m.alias}: {m.awakeLabelVi}
-                  </span>
-                ))}
-              </div>
-
-              {friends.length > 0 && activeGroup.memberCount < 4 && (
-                <div style={{ marginTop: 10, fontSize: '0.83rem' }}>
-                  <span style={{ color: 'var(--ink-muted)', marginRight: 6 }}>Mời nhanh bạn bè:</span>
-                  {friends
-                    .filter((f) => !activeGroup.members.some((m) => m.userId === f.userId))
-                    .slice(0, 4)
-                    .map((f) => (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <AvatarBadgeView avatarId={rq.avatarId} size={34} />
+                      <strong>{rq.alias}</strong>
+                    </div>
+                    <div style={{ display: 'flex', gap: 6 }}>
                       <button
-                        key={f.userId}
                         type="button"
-                        className="btn btn-ghost btn-compact"
-                        style={{ marginRight: 4 }}
+                        className="btn btn-primary btn-compact"
+                        disabled={busy}
                         onClick={async () => {
+                          setBusy(true);
                           try {
-                            await iosApi.inviteFriendToGroup(activeGroup.groupId, f.userId);
-                            setNoticeVi(`Đã gửi lời mời nhóm cho ${f.alias}.`);
-                          } catch (err) {
-                            setErrorVi(
-                              err instanceof Error ? err.message : 'Chưa gửi được lời mời.'
+                            await iosApi.respondCommitmentJoinRequest(
+                              activeGroup.groupId,
+                              rq.requestId,
+                              'accept'
                             );
+                            setNoticeVi(`Đã duyệt ${rq.alias} vào nhóm.`);
+                            await refreshAll();
+                          } catch (err) {
+                            setErrorVi(err instanceof Error ? err.message : 'Chưa duyệt được.');
+                          } finally {
+                            setBusy(false);
                           }
                         }}
                       >
-                        + {f.alias}
+                        Duyệt
                       </button>
-                    ))}
-                </div>
-              )}
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-compact"
+                        disabled={busy}
+                        onClick={async () => {
+                          setBusy(true);
+                          try {
+                            await iosApi.respondCommitmentJoinRequest(
+                              activeGroup.groupId,
+                              rq.requestId,
+                              'decline'
+                            );
+                            await refreshAll();
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                      >
+                        Từ chối
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* 3. Thành viên trong nhóm + Mời bạn bè + Trưởng nhóm mời ra */}
+            <div className="sub-box-soft" style={{ marginBottom: 0 }}>
+              <strong style={{ display: 'block', marginBottom: 8 }}>
+                Thành viên ({activeGroup.members.length}/{activeGroup.maxMembers})
+              </strong>
+              <div style={{ display: 'grid', gap: 8 }}>
+                {activeGroup.members.map((m) => (
+                  <div
+                    key={m.userId}
+                    className="sub-box"
+                    style={{
+                      marginBottom: 0,
+                      padding: '9px 12px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <AvatarBadgeView avatarId={m.avatarId} size={38} />
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>
+                          {m.alias} {m.role === 'owner' ? '· Trưởng nhóm' : ''}
+                        </div>
+                        <div style={{ fontSize: '0.79rem', color: 'var(--ink-muted)' }}>
+                          {m.awakeLabelVi ||
+                            (m.awakeToday ? 'Đã dậy & hoàn thành' : 'Thành viên nhóm')}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      {m.awakeToday !== undefined && (
+                        <span className={`pill ${m.awakeToday ? 'pill-green' : 'pill-neutral'}`}>
+                          {m.awakeToday ? 'Đã xong' : 'Chờ học'}
+                        </span>
+                      )}
+                      {activeGroup.isOwner && !m.isSelf && m.role !== 'owner' && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-compact"
+                          style={{ color: 'var(--danger-main)' }}
+                          onClick={async () => {
+                            try {
+                              await iosApi.removeCommitmentMember(activeGroup.groupId, m.userId);
+                              setNoticeVi(`Đã mời ${m.alias} rời nhóm.`);
+                              await refreshAll();
+                            } catch (err) {
+                              setErrorVi(
+                                err instanceof Error ? err.message : 'Chưa xóa được thành viên.'
+                              );
+                            }
+                          }}
+                        >
+                          Mời ra
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {activeGroup.isOwner &&
+                friends.length > 0 &&
+                activeGroup.members.length < activeGroup.maxMembers && (
+                  <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                      Mời bạn bè:
+                    </span>
+                    {friends
+                      .filter((f) => !activeGroup.members.some((m) => m.userId === f.userId))
+                      .slice(0, 4)
+                      .map((f) => (
+                        <button
+                          key={f.userId}
+                          type="button"
+                          className="btn btn-secondary btn-compact"
+                          onClick={async () => {
+                            try {
+                              await iosApi.inviteFriendToGroup(activeGroup.groupId, f.userId);
+                              setNoticeVi(`Đã gửi lời mời cho ${f.alias}.`);
+                            } catch (err) {
+                              setErrorVi(
+                                err instanceof Error ? err.message : 'Chưa gửi được lời mời.'
+                              );
+                            }
+                          }}
+                        >
+                          Mời {f.alias.split(' ')[0]}
+                        </button>
+                      ))}
+                  </div>
+                )}
             </div>
 
-            <div className="sub-box-soft">
+            {/* 4. Hẹn Chuông Học Nhóm & Hũ Kèo 20 Xu */}
+            <div className="sub-box-soft" style={{ marginBottom: 0 }}>
               <div className="row-between" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
-                <strong>Hẹn Chuông Học Nhóm &amp; Hũ Kèo</strong>
+                <strong>Hẹn chuông học nhóm</strong>
                 {onOpenPracticeExam && (
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"
                     onClick={() => {
                       onClose();
-                      onOpenPracticeExam(pactSubject);
+                      onOpenPracticeExam({
+                        subjectCode: pactSubject,
+                        questionCount: 12,
+                        timedExam: true,
+                      });
                     }}
                   >
-                    Làm đề nhóm 12 câu
+                    Làm đề nhóm
                   </button>
                 )}
+              </div>
+
+              <div className="weekday-row" style={{ marginBottom: 8 }}>
+                {PRESET_GROUP_STUDY_TIMES.map((tm) => (
+                  <button
+                    key={tm}
+                    type="button"
+                    className={`day-chip ${pactTime === tm ? 'day-chip-active' : ''}`}
+                    onClick={() => setPactTime(tm)}
+                  >
+                    {tm}
+                  </button>
+                ))}
               </div>
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                 <input
                   type="time"
+                  aria-label="Giờ hẹn học nhóm"
                   className="input-field"
-                  style={{ width: 125 }}
+                  style={{ width: 124 }}
                   value={pactTime}
                   onChange={(e) => setPactTime(e.target.value)}
                 />
@@ -466,7 +931,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                   className={`btn btn-compact ${pactStake === 20 ? 'btn-amber' : 'btn-secondary'}`}
                   onClick={() => setPactStake((s) => (s === 20 ? 0 : 20))}
                 >
-                  {pactStake === 20 ? 'Góp Hũ Kèo 20 Xu' : 'Không góp Xu'}
+                  {pactStake === 20 ? 'Góp 20 Xu' : 'Không góp Xu'}
                 </button>
                 <button
                   type="button"
@@ -484,16 +949,16 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                         stakeCoins: pactStake,
                       });
                       soundEngine.playSuccessChime();
-                      setNoticeVi('Đã gửi kèo hẹn giờ học tới cả nhóm!');
-                      await onRefreshHub();
+                      setNoticeVi('Đã gửi kèo hẹn giờ học tới cả nhóm.');
+                      await refreshAll();
                     } catch (err) {
-                      setErrorVi(err instanceof Error ? err.message : 'Chưa tạo được kèo hẹn giờ.');
+                      setErrorVi(err instanceof Error ? err.message : 'Chưa tạo được kèo.');
                     } finally {
                       setBusy(false);
                     }
                   }}
                 >
-                  Tạo kèo hẹn giờ
+                  Tạo kèo
                 </button>
               </div>
 
@@ -509,26 +974,48 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                         {sc.potTotalCoins ? ` · Hũ kèo: ${sc.potTotalCoins} Xu` : ''}
                       </div>
                     </div>
-                    {sc.myDecision === 'accepted' ? (
-                      <span className="pill pill-green">Đã nhận kèo &amp; bật chuông</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-amber btn-compact"
-                        disabled={busy}
-                        onClick={() => void handleAcceptPact(sc.scheduleId, 'check')}
-                      >
-                        Nhận kèo{sc.stakeCoins ? ` (${sc.stakeCoins} Xu)` : ''}
-                      </button>
-                    )}
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      {sc.myDecision === 'accepted' ? (
+                        <>
+                          <span className="pill pill-green">Đã nhận kèo</span>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-compact"
+                            disabled={busy}
+                            onClick={() =>
+                              void handleArmLocalGroupAlarm(
+                                sc.localTime,
+                                sc.subjectCode,
+                                activeGroup.name
+                              )
+                            }
+                          >
+                            Bật chuông nhóm
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-amber btn-compact"
+                          disabled={busy}
+                          onClick={() => void handleAcceptPact(sc.scheduleId, 'check')}
+                        >
+                          Nhận kèo
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="sub-box-soft">
+            {/* 5. Bảng Cứu Bồ Lỗi Sai (+15 Xu) */}
+            <div className="sub-box-soft" style={{ marginBottom: 0 }}>
               <div className="row-between" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
-                <strong>Bảng Cứu Bồ Lỗi Sai (+15 Xu)</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <strong>Bảng cứu bồ lỗi sai</strong>
+                  <span className="pill pill-amber">+15 Xu</span>
+                </div>
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"
@@ -539,14 +1026,14 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                     setShowPostBountyBox((v) => !v);
                   }}
                 >
-                  {showPostBountyBox ? 'Ẩn khung đăng' : '+ Chọn câu nhờ nhóm cứu'}
+                  {showPostBountyBox ? 'Đóng khung' : 'Đăng câu hỏi'}
                 </button>
               </div>
 
               {showPostBountyBox && (
                 <div className="sub-box" style={{ marginBottom: 10 }}>
                   <label className="field-label" htmlFor="bounty-q-select">
-                    Chọn câu bạn đang vướng (từ Sổ tay lỗi sai hoặc bộ câu ôn tập)
+                    Chọn câu cần nhóm gỡ rối
                   </label>
                   <select
                     id="bounty-q-select"
@@ -565,7 +1052,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                     type="text"
                     className="input-field"
                     style={{ marginBottom: 8 }}
-                    placeholder="Ghi chú chỗ bạn đang kẹt (VD: Chưa hiểu bước tìm vectơ pháp tuyến)..."
+                    placeholder="Ghi chú bước đang vướng..."
                     value={bountyAskNote}
                     onChange={(e) => setBountyAskNote(e.target.value)}
                   />
@@ -575,7 +1062,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                     disabled={busy}
                     onClick={handlePostSelectedBounty}
                   >
-                    Đăng lên nhóm
+                    Gửi câu hỏi
                   </button>
                 </div>
               )}
@@ -592,7 +1079,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                         {b.subjectLabelVi} · +{b.rewardCoins} Xu
                       </span>
                       <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                        {b.authorAlias} nhờ gỡ rối
+                        {b.authorAlias} nhờ hỗ trợ
                       </span>
                     </div>
                     <div style={{ fontSize: '0.9rem', marginBottom: 6 }}>
@@ -600,7 +1087,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                     </div>
                     {b.status === 'rescued' ? (
                       <div style={{ fontSize: '0.83rem', color: 'var(--green-main)' }}>
-                        <strong>{b.rescuerAlias}</strong> đã giải cứu: {b.rescuerNoteVi}
+                        <strong>{b.rescuerAlias}</strong> đã giải: {b.rescuerNoteVi}
                       </div>
                     ) : !b.isMine && b.question ? (
                       <button
@@ -612,11 +1099,11 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                           setBountyExplanation('');
                         }}
                       >
-                        Giải cứu bạn (+{b.rewardCoins} Xu)
+                        Giải cứu bạn
                       </button>
                     ) : (
                       <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                        Đang chờ bạn cùng nhóm hỗ trợ...
+                        Đang chờ bạn cùng nhóm hỗ trợ
                       </span>
                     )}
                   </div>
@@ -625,9 +1112,9 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
             </div>
 
             {wakeupFeed.length > 0 && (
-              <div className="sub-box-soft">
+              <div className="sub-box-soft" style={{ marginBottom: 0 }}>
                 <strong style={{ display: 'block', marginBottom: 6 }}>
-                  Nhật ký bạn cùng nhóm dậy đúng giờ
+                  Nhật ký dậy sáng của nhóm
                 </strong>
                 {wakeupFeed.slice(0, 5).map((wf) => (
                   <div
@@ -646,75 +1133,89 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                Chuỗi cá nhân và Chuỗi nhóm tính độc lập, không làm mất chuỗi cá nhân của bạn.
-              </span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-compact"
-                style={{ color: 'var(--danger)' }}
-                onClick={async () => {
-                  await iosApi.leaveCommitmentGroup(activeGroup.groupId);
-                  setSelectedGroupIdx(0);
-                  await onRefreshHub();
-                }}
-              >
-                Rời nhóm này
-              </button>
+            {/* 6. Quy tắc Chuỗi Cá Nhân & Chuỗi Nhóm (khớp 1:1 _buildStreakRulesExplanationCard) */}
+            <div className="sub-box-soft" style={{ marginBottom: 0, fontSize: '0.82rem', lineHeight: 1.48 }}>
+              <strong style={{ display: 'block', marginBottom: 4 }}>
+                Quy tắc Chuỗi Cá Nhân &amp; Chuỗi Nhóm
+              </strong>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                <li>Chuỗi cá nhân và Chuỗi nhóm tính độc lập, bạn cùng nhóm lỡ buổi không làm mất chuỗi riêng của bạn.</li>
+                <li>Đủ 100% thành viên hoàn thành câu sáng hoặc ca học trong ngày thì Chuỗi nhóm tăng +1 và nuôi Mầm lớn.</li>
+                <li>Mỗi bạn có 2 lượt Báo bận/tháng (Đi thi, Nghỉ ốm, Việc gia đình) để giữ nguyên Chuỗi nhóm khi các bạn còn lại hoàn thành.</li>
+              </ul>
             </div>
-          </div>
-        ) : null}
 
-        {hub.groups.length < 3 && (
-          <div className="grid-2">
-            <form onSubmit={handleCreateGroup} className="sub-box-soft" style={{ marginBottom: 0 }}>
-              <strong style={{ display: 'block', marginBottom: 6 }}>Tạo nhóm mới</strong>
-              <input
-                type="text"
-                className="input-field"
-                style={{ marginBottom: 6 }}
-                placeholder="Tên nhóm (VD: Tổ 1 Lớp 12A)"
-                value={groupName}
-                onChange={(e) => setGroupName(e.target.value)}
-              />
-              <input
-                type="text"
-                className="input-field"
-                style={{ marginBottom: 8 }}
-                placeholder="Tên thú cưng (VD: Mầm Sáng)"
-                value={petName}
-                onChange={(e) => setPetName(e.target.value)}
-              />
-              <button type="submit" className="btn btn-primary btn-compact btn-full" disabled={busy}>
-                Tạo nhóm
-              </button>
-            </form>
+            {/* Chân trang: Trưởng nhóm Giải tán nhóm vs Thành viên Rời nhóm */}
+            <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <span style={{ fontSize: '0.79rem', color: 'var(--ink-muted)' }}>
+                {activeGroup.isOwner
+                  ? 'Bạn là trưởng nhóm này.'
+                  : 'Rời nhóm không bị phạt điểm hay trừ Xu.'}
+              </span>
 
-            <form onSubmit={handleJoinCode} className="sub-box-soft" style={{ marginBottom: 0 }}>
-              <strong style={{ display: 'block', marginBottom: 6 }}>Vào nhóm bằng mã 6 ký tự</strong>
-              <input
-                type="text"
-                className="input-field"
-                style={{ marginBottom: 8, textTransform: 'uppercase' }}
-                placeholder="VD: MC89AB"
-                value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value)}
-              />
-              <button
-                type="submit"
-                className="btn btn-secondary btn-compact btn-full"
-                disabled={busy}
-              >
-                Tham gia nhóm
-              </button>
-            </form>
+              {activeGroup.isOwner ? (
+                !confirmDisband ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-compact"
+                    style={{ color: 'var(--danger-main)' }}
+                    onClick={() => setConfirmDisband(true)}
+                  >
+                    Giải tán nhóm
+                  </button>
+                ) : (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      className="btn btn-amber btn-compact"
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        try {
+                          await iosApi.deleteCommitmentGroup(activeGroup.groupId);
+                          setConfirmDisband(false);
+                          setSelectedGroupIdx(0);
+                          setNoticeVi('Đã giải tán nhóm.');
+                          await refreshAll();
+                        } catch (err) {
+                          setErrorVi(err instanceof Error ? err.message : 'Chưa xóa được nhóm.');
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      Xác nhận xóa
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-compact"
+                      onClick={() => setConfirmDisband(false)}
+                    >
+                      Hủy
+                    </button>
+                  </div>
+                )
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-compact"
+                  style={{ color: 'var(--danger-main)' }}
+                  onClick={async () => {
+                    await iosApi.leaveCommitmentGroup(activeGroup.groupId);
+                    setSelectedGroupIdx(0);
+                    await refreshAll();
+                  }}
+                >
+                  Rời nhóm
+                </button>
+              )}
+            </div>
           </div>
         )}
 
         {conflictModal && (
           <div className="sub-box-amber" style={{ marginTop: 12 }}>
-            <strong>Trùng giờ báo thức hiện có:</strong>
+            <strong>Trùng giờ báo thức hiện có</strong>
             <p style={{ fontSize: '0.88rem', margin: '6px 0' }}>{conflictModal.info.messageVi}</p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button
@@ -722,14 +1223,14 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                 className="btn btn-primary btn-compact"
                 onClick={() => void handleAcceptPact(conflictModal.scheduleId, 'merge')}
               >
-                Gộp chung 1 chuông
+                Gộp chung chuông
               </button>
               <button
                 type="button"
                 className="btn btn-secondary btn-compact"
                 onClick={() => void handleAcceptPact(conflictModal.scheduleId, 'shift_15m')}
               >
-                Lùi 15 phút ({conflictModal.info.shiftedTime})
+                Lùi 15 phút
               </button>
               <button
                 type="button"
@@ -745,7 +1246,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
         {activeBounty && activeBounty.question && (
           <div className="sub-box" style={{ marginTop: 12, borderWidth: 2 }}>
             <div className="row-between" style={{ marginBottom: 8 }}>
-              <strong>Giải cứu câu hỏi của {activeBounty.authorAlias}</strong>
+              <strong>Giải cứu bài của {activeBounty.authorAlias}</strong>
               <button
                 type="button"
                 className="btn btn-ghost btn-compact"
@@ -766,7 +1267,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
               className="input-field"
               rows={2}
               style={{ marginTop: 8, marginBottom: 8 }}
-              placeholder="Giải thích ngắn gọn 1–2 dòng cách làm để bạn mình hiểu bài..."
+              placeholder="Giải thích ngắn 1–2 dòng cách làm..."
               value={bountyExplanation}
               onChange={(e) => setBountyExplanation(e.target.value)}
             />
@@ -776,7 +1277,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
               disabled={busy || !isAnswerDraftComplete(activeBounty.question, bountyDraft)}
               onClick={handleSubmitRescue}
             >
-              Gửi lời giải &amp; Nhận +{activeBounty.rewardCoins} Xu
+              Gửi lời giải
             </button>
           </div>
         )}

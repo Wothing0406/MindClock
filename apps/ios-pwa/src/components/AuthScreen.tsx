@@ -4,6 +4,7 @@ import { detectIosEnvironment } from '../lib/iosBridge';
 import { StoredAuthSession } from '../lib/offlineStore';
 import { soundEngine } from '../lib/soundEngine';
 import { MindClockLogo } from './MindClockLogo';
+import { MamPetView } from './AvatarBadgeView';
 
 interface AuthScreenProps {
   onAuthenticated: (session: StoredAuthSession, isNewSignup?: boolean) => void;
@@ -291,39 +292,26 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         <div>
           <section className="card-night-hero">
             <div className="row-between" style={{ marginBottom: 14 }}>
-              <span className="pill pill-amber">Ứng dụng học tập THPT</span>
+              <span className="pill pill-amber">Học sinh THPT 10–12</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: '#B4C0D8', fontWeight: 600 }}>
                 <span className="live-pulse-dot" />
                 Đồng bộ trực tuyến
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
-              <MindClockLogo size={64} animated showBackground={false} />
-              <div>
+              <MindClockLogo size={62} animated showBackground={false} />
+              <div style={{ flex: 1 }}>
                 <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#F4B95F', marginBottom: 2 }}>
                   MindClock
                 </div>
-                <h1 style={{ margin: 0, fontSize: '1.52rem', fontWeight: 800, lineHeight: 1.22, color: '#F7FAFF' }}>
+                <h1 style={{ margin: 0, fontSize: '1.48rem', fontWeight: 800, lineHeight: 1.22, color: '#F7FAFF' }}>
                   Dậy đúng giờ. Nghĩ bằng chính mình.
                 </h1>
               </div>
-            </div>
-            <p style={{ margin: '0 0 14px 0', fontSize: '0.93rem', lineHeight: 1.5, color: '#CBD5E8' }}>
-              Báo thức kỷ luật, câu hỏi ôn tập theo môn mỗi sáng, luyện đề 3 phần có đếm giờ thật và không gian Quán Cafe học chung cùng bạn bè.
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <span className="pill" style={{ background: '#1C2944', color: '#F7FAFF', borderColor: '#2D3C5E' }}>
-                Báo thức &amp; Kế hoạch học
-              </span>
-              <span className="pill" style={{ background: '#1C2944', color: '#F7FAFF', borderColor: '#2D3C5E' }}>
-                Luyện đề 10 môn &amp; Trợ giảng
-              </span>
-              <span className="pill" style={{ background: '#1C2944', color: '#F7FAFF', borderColor: '#2D3C5E' }}>
-                Quán Cafe 2D &amp; Nhóm giữ chuỗi
-              </span>
+              <MamPetView stage={2} size={64} />
             </div>
             {onEnterLocalAlarmOnly && (
-              <div style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"
@@ -332,7 +320,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     onEnterLocalAlarmOnly();
                   }}
                 >
-                  Chỉ đặt Báo thức trên máy
+                  Dùng báo thức máy
                 </button>
                 {!env.isIos && (
                   <a
@@ -340,7 +328,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     className="btn btn-ghost btn-compact"
                     style={{ color: '#F4B95F' }}
                   >
-                    Bản cài Android (.apk)
+                    Tải bản Android
                   </a>
                 )}
               </div>
@@ -351,19 +339,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         <div className="auth-shell">
           <div className="card card-green">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-              <MindClockLogo size={48} animated />
-              <div>
-                <h2 className="brand-title">
-                  {mode === 'register'
-                    ? 'Tạo tài khoản MindClock'
-                    : mode === 'forgot'
-                      ? 'Lấy lại mật khẩu'
-                      : mode === 'code'
-                        ? 'Nối nhanh mã 6 số'
-                        : 'Đăng nhập MindClock'}
-                </h2>
-                <p className="brand-sub">Dùng chung một tài khoản trên Điện thoại &amp; Máy tính</p>
-              </div>
+              <MindClockLogo size={46} animated />
+              <h2 className="brand-title">
+                {mode === 'register'
+                  ? 'Tạo tài khoản'
+                  : mode === 'forgot'
+                    ? 'Lấy lại mật khẩu'
+                    : mode === 'code'
+                      ? 'Nhập mã 6 số'
+                      : 'Đăng nhập'}
+              </h2>
             </div>
 
             <div className="segmented-control" style={{ marginBottom: 16 }}>
@@ -504,10 +489,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
                 <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
                   {busy
-                    ? 'Đang xử lý...'
+                    ? 'Đang xử lý'
                     : forgotStep === 'request'
-                      ? 'Gửi mã 6 số về hộp thư'
-                      : 'Đặt mật khẩu mới & Vào học'}
+                      ? 'Gửi mã xác thực'
+                      : 'Đặt mật khẩu mới'}
                 </button>
 
                 <div className="row-between" style={{ marginTop: 10 }}>
@@ -520,7 +505,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         setForgotNoticeVi(null);
                       }}
                     >
-                      Đổi email / Gửi lại mã
+                      Gửi lại mã
                     </button>
                   )}
                   <button
@@ -534,7 +519,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       setForgotNoticeVi(null);
                     }}
                   >
-                    Quay lại đăng nhập
+                    Về đăng nhập
                   </button>
                 </div>
               </div>
@@ -746,7 +731,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         style={{ minHeight: 22, padding: '0 4px', textDecoration: 'underline' }}
                         onClick={() => setShowPolicyModal(true)}
                       >
-                        Quyền riêng tư &amp; Quy tắc học tập
+                        Quy định riêng tư
                       </button>
                       .
                     </span>
@@ -759,9 +744,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           {mode !== 'forgot' && (
             <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
               {busy
-                ? 'Đang mở tài khoản...'
+                ? 'Đang đăng nhập'
                 : mode === 'code'
-                  ? 'Nối vào tài khoản'
+                  ? 'Nối tài khoản'
                   : mode === 'login'
                     ? 'Vào học ngay'
                     : 'Tạo tài khoản'}

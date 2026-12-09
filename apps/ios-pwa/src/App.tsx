@@ -2,16 +2,21 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AiPracticeAndTutorScreen } from './components/AiPracticeAndTutorScreen';
 import { AlarmEditorModal } from './components/AlarmEditorModal';
 import { AuthScreen } from './components/AuthScreen';
-import { AvatarBadgeView, MamSangPetBadge } from './components/AvatarBadgeView';
+import { AvatarBadgeView } from './components/AvatarBadgeView';
 import { CafeGameScreen } from './components/CafeGameScreen';
 import { CommitmentGroupsModal } from './components/CommitmentGroupsModal';
+import { FloatingMiniPetOverlay } from './components/FloatingMiniPetOverlay';
 import { MindClockLogo } from './components/MindClockLogo';
 import { OnboardingPlanModal } from './components/OnboardingPlanModal';
 import { ProfileScreen } from './components/ProfileScreen';
 import { TodayDashboardScreen } from './components/TodayDashboardScreen';
 import { WakeChallengeScreen } from './components/WakeChallengeScreen';
 import { WebAlarmRingerModal } from './components/WebAlarmRingerModal';
-import { connectRealtimeUpdates, iosApi } from './lib/apiClient';
+import {
+  buildFallbackCommitmentHubFromHubData,
+  connectRealtimeUpdates,
+  iosApi,
+} from './lib/apiClient';
 import {
   ConfirmedStudyPlan,
   loadConfirmedStudyPlan,
@@ -34,6 +39,7 @@ import {
   AlarmChallengeMode,
   AlarmItem,
   AppNotificationItem,
+  CommitmentGroupHubWire,
   HubData,
   ProgressSummarySnapshot,
   SharedWalletSnapshot,
@@ -95,6 +101,8 @@ export const App: React.FC = () => {
   const [practiceModalOpts, setPracticeModalOpts] = useState<{
     subTab?: 'exam' | 'tutor' | 'advisors';
     subjectCode?: string;
+    questionCount?: number;
+    timedExam?: boolean;
     repairMistakes?: boolean;
   } | null>(null);
   const [showGroupsModal, setShowGroupsModal] = useState<boolean>(false);
@@ -124,6 +132,7 @@ export const App: React.FC = () => {
   }, [themeMode]);
 
   const [hub, setHub] = useState<HubData | null>(null);
+  const [commitmentHub, setCommitmentHub] = useState<CommitmentGroupHubWire | null>(null);
   const [localAlarms, setLocalAlarms] = useState<AlarmItem[]>(() => loadLocalGuestAlarms());
   const [wallet, setWallet] = useState<SharedWalletSnapshot | null>(null);
   const [progress, setProgress] = useState<ProgressSummarySnapshot | null>(null);
@@ -204,12 +213,14 @@ export const App: React.FC = () => {
         cleanUrl.searchParams.delete('shortcutConfirmed');
         window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
       }
-      const [hubData, walletData, progressData] = await Promise.all([
+      const [hubData, walletData, progressData, cgData] = await Promise.all([
         iosApi.fetchHub(),
         iosApi.fetchSharedWallet().catch(() => null),
         iosApi.fetchProgressSummary().catch(() => null),
+        iosApi.fetchCommitmentGroupHub().catch(() => null),
       ]);
       setHub(hubData);
+      setCommitmentHub(cgData || buildFallbackCommitmentHubFromHubData(hubData));
       if (walletData) setWallet(walletData);
       if (progressData) setProgress(progressData);
     } catch (err) {
@@ -389,7 +400,8 @@ export const App: React.FC = () => {
   const focusMins = hub?.todayFocusMinutes ?? 0;
   const unreadCount = notifications.filter((n) => n.unread).length;
   const customAvatar = loadCustomAvatarDataUrl(session.user.userId);
-  const firstGroup = hub?.groups?.[0] || null;
+  const effectiveCgHub = commitmentHub || buildFallbackCommitmentHubFromHubData(hub);
+  const primaryGroup = effectiveCgHub.group || effectiveCgHub.groups[0] || null;
 
   const handleToggleAlarm = async (alarm: AlarmItem, nextEnabled: boolean) => {
     soundEngine.playUiTap();
@@ -597,7 +609,7 @@ export const App: React.FC = () => {
                 className="btn btn-ghost btn-compact"
                 onClick={() => setChallengeMinimized(true)}
               >
-                Thu nhỏ tạm thời
+                Thu nhỏ tạm
               </button>
             </div>
           )}
@@ -664,7 +676,7 @@ export const App: React.FC = () => {
                 setSession(null);
               }}
             >
-              Đăng nhập / Tạo tài khoản ngay
+              Đăng nhập ngay
             </button>
           </section>
         ) : (
@@ -746,6 +758,7 @@ export const App: React.FC = () => {
               user={session.user}
               hub={hub}
               localAlarms={localAlarms}
+              groupCount={effectiveCgHub.groups.length}
               isGuestLocalMode={isGuestLocalMode}
               wallet={wallet}
               progress={progress}
@@ -772,69 +785,15 @@ export const App: React.FC = () => {
         </>
       )}
 
-      {/* Nút nổi Thú cưng Mầm Sáng trên Tab Báo thức (khớp FloatingMiniPetOverlay của App) */}
+      {/* Nút nổi Thú cưng Mầm Sáng kéo thả tự do trên Tab Báo thức (khớp 1:1 FloatingMiniPetOverlay của App Android) */}
       {activeTab === 'today' && !challengeOpen && !isGuestLocalMode && hub && (
-        <div
-          style={{
-            position: 'fixed',
-            right: 16,
-            bottom: 84,
-            zIndex: 35,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          {petCollapsed ? (
-            <button
-              type="button"
-              className="btn btn-primary btn-compact"
-              aria-label="Mở Mầm Sáng nhóm"
-              onClick={() => setPetCollapsed(false)}
-            >
-              Mầm Sáng
-            </button>
-          ) : (
-            <div
-              className="card"
-              style={{
-                margin: 0,
-                padding: '6px 10px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                boxShadow: 'var(--shadow-card)',
-              }}
-            >
-              <button
-                type="button"
-                className="btn btn-ghost btn-compact"
-                style={{ padding: 2, display: 'flex', alignItems: 'center', gap: 8 }}
-                onClick={() => setShowGroupsModal(true)}
-              >
-                <MamSangPetBadge
-                  awakeCount={firstGroup?.awakeCountToday || 0}
-                  memberCount={firstGroup?.memberCount || 1}
-                  size={34}
-                />
-                <span style={{ fontSize: '0.8rem', fontWeight: 800, textAlign: 'left' }}>
-                  {firstGroup
-                    ? `${firstGroup.petName} (${firstGroup.awakeCountToday}/${firstGroup.memberCount})`
-                    : 'Nhóm giữ chuỗi'}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-compact"
-                style={{ minHeight: 24, padding: '0 6px', fontSize: '0.75rem' }}
-                aria-label="Thu gọn Mầm Sáng"
-                onClick={() => setPetCollapsed(true)}
-              >
-                Ẩn
-              </button>
-            </div>
-          )}
-        </div>
+        <FloatingMiniPetOverlay
+          primaryGroup={primaryGroup}
+          groupCount={effectiveCgHub.groups.length}
+          collapsed={petCollapsed}
+          onToggleCollapsed={setPetCollapsed}
+          onOpenGroupsModal={() => setShowGroupsModal(true)}
+        />
       )}
 
       {/* Modal Khởi tạo Hồ sơ & Xác nhận Kế hoạch học tập */}
@@ -905,6 +864,8 @@ export const App: React.FC = () => {
               user={session.user}
               initialSubTab={practiceModalOpts.subTab}
               initialSubjectCode={practiceModalOpts.subjectCode}
+              initialQuestionCount={practiceModalOpts.questionCount}
+              initialTimedExam={practiceModalOpts.timedExam}
               repairMistakesMode={practiceModalOpts.repairMistakes}
               onClose={() => setPracticeModalOpts(null)}
               onRefreshHub={loadHubData}
@@ -917,9 +878,16 @@ export const App: React.FC = () => {
       {showGroupsModal && hub && (
         <CommitmentGroupsModal
           hub={hub}
+          initialCommitmentHub={effectiveCgHub}
+          onCommitmentHubUpdated={(next) => setCommitmentHub(next)}
           onRefreshHub={loadHubData}
-          onOpenPracticeExam={(subj) =>
-            setPracticeModalOpts({ subTab: 'exam', subjectCode: subj })
+          onOpenPracticeExam={(opts) =>
+            setPracticeModalOpts({
+              subTab: 'exam',
+              subjectCode: opts.subjectCode,
+              questionCount: opts.questionCount,
+              timedExam: opts.timedExam,
+            })
           }
           onClose={() => setShowGroupsModal(false)}
         />

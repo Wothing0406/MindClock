@@ -23,7 +23,7 @@ import {
   StudentUser,
 } from '../types';
 import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
-import { AvatarBadgeView } from './AvatarBadgeView';
+import { AvatarBadgeView, BadgeArtView, SeasonRankIcon } from './AvatarBadgeView';
 import { IosOnboardingGuide } from './IosOnboardingGuide';
 
 interface ProfileScreenProps {
@@ -65,7 +65,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [noticeVi, setNoticeVi] = useState<string | null>(null);
   const [errorVi, setErrorVi] = useState<string | null>(null);
 
-  // Hồ sơ đầy đủ & Tiến độ
   const [coreProfile, setCoreProfile] = useState<CoreUserProfile | null>(null);
   const [showcase, setShowcase] = useState<ProfileShowcaseSnapshot | null>(null);
   const [progress, setProgress] = useState<ProgressSummarySnapshot | null>(null);
@@ -74,16 +73,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     accuracyPercent: number;
     focusMinutes: number;
     resolvedMistakes: number;
-    topics: Array<{ topicTitleVi: string; subjectCode: string; accuracyPercent: number; attempts: number }>;
+    topics: Array<{
+      topicTitleVi: string;
+      subjectCode: string;
+      accuracyPercent: number;
+      attempts: number;
+    }>;
   } | null>(null);
 
-  // Nhật ký cuối ngày
   const [reports, setReports] = useState<DailyReportItem[]>([]);
   const [feeling, setFeeling] = useState<'focused' | 'steady' | 'tired'>('focused');
   const [reflectionNote, setReflectionNote] = useState('');
   const [savingReport, setSavingReport] = useState(false);
 
-  // Bạn bè & BXH 10 môn
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<CommunityStudentCard[]>([]);
   const [friends, setFriends] = useState<CommunityStudentCard[]>([]);
@@ -96,23 +98,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [lbEntries, setLbEntries] = useState<LeaderboardEntryItem[]>([]);
   const [lbOptIn, setLbOptIn] = useState<boolean>(true);
 
-  // Cài đặt: Âm thanh, Cafe, Email OTP, Đổi mật khẩu, Cài thiết bị, Đăng xuất & Xóa tài khoản
   const [audioCfg, setAudioCfg] = useState(() => soundEngine.getSettings());
   const [cafePrefs, setCafePrefs] = useState<CafeUserPreferences>(() => loadCafePreferences());
   const [showDeviceSetupGuide, setShowDeviceSetupGuide] = useState(false);
   const [handoffCode, setHandoffCode] = useState<string | null>(null);
 
-  // Email OTP
   const [otpInput, setOtpInput] = useState('');
   const [otpCooldown, setOtpCooldown] = useState(0);
   const [otpBusy, setOtpBusy] = useState(false);
 
-  // Đổi mật khẩu
   const [curPw, setCurPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [pwBusy, setPwBusy] = useState(false);
 
-  // Xác nhận Đăng xuất & Xóa tài khoản
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmWord, setDeleteConfirmWord] = useState('');
@@ -171,6 +169,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const customAvatar = loadCustomAvatarDataUrl(user.userId);
   const mistakes = loadStoredMistakes();
   const rankColor = showcase?.seasonRank?.frameColorHex || '#126F73';
+  const equippedBadgeId = coreProfile?.equippedBadgeId || showcase?.equippedBadgeId || 'tan_binh';
+  const equippedTitleVi =
+    coreProfile?.equippedTitleVi || showcase?.equippedTitleVi || 'Bạn đồng hành MindClock';
 
   const handleEquipCosmetic = async (opts: { titleId?: string; badgeId?: string }) => {
     setErrorVi(null);
@@ -229,32 +230,63 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     saveCafePreferences(next);
   };
 
+  const openSelfPublicProfilePreview = () => {
+    setSubSection('community');
+    setInspectedPeer({
+      userId: user.userId,
+      alias: user.alias,
+      avatarId: coreProfile?.avatarId || user.avatarId || 'avatar_sunrise',
+      gradeLevel: user.gradeBand || 'Lớp 12',
+      studyLevel: equippedTitleVi,
+      selectedSubjects: user.selectedSubjects || ['TOAN'],
+      goalLabel: coreProfile?.goalLabel || user.goalLabel,
+      friendshipStatus: 'self',
+    });
+  };
+
   return (
     <div style={{ display: 'grid', gap: 12, paddingBottom: 28 }}>
       {/* Thẻ tóm tắt Hồ sơ */}
-      <section className="card card-green mc-enter" aria-label="Hồ sơ cá nhân">
+      <section className="card card-green mc-enter" aria-label="Hồ sơ cá nhân" style={{ marginBottom: 0 }}>
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <AvatarBadgeView
               avatarId={coreProfile?.avatarId || user.avatarId}
               customDataUrl={customAvatar}
-              size={60}
+              size={64}
               ringColorHex={rankColor}
             />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <strong style={{ fontSize: '1.16rem' }}>{user.alias}</strong>
-                {showcase?.seasonRank && (
-                  <span className="pill pill-amber">{showcase.seasonRank.labelVi}</span>
-                )}
+                <span className="pill pill-amber">
+                  <SeasonRankIcon
+                    tierId={showcase?.seasonRank?.tierId || 'dong'}
+                    labelVi={showcase?.seasonRank?.labelVi || 'Đồng'}
+                    size={16}
+                  />
+                  <span>{showcase?.seasonRank?.labelVi || 'Đồng · Khởi hành'}</span>
+                </span>
               </div>
-              <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+              <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', marginTop: 3 }}>
                 {user.gradeBand} · Cấp {showcase?.level ?? progress?.level ?? 1} ·{' '}
                 {showcase?.xp ?? progress?.totalXp ?? 0} điểm
-                {coreProfile?.equippedTitleVi ? ` · ${coreProfile.equippedTitleVi}` : ''}
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  marginTop: 4,
+                  fontSize: '0.83rem',
+                  fontWeight: 700,
+                }}
+              >
+                <BadgeArtView badgeId={equippedBadgeId} size={24} />
+                <span>{equippedTitleVi}</span>
               </div>
               {coreProfile?.goalLabel && (
-                <div style={{ fontSize: '0.82rem', marginTop: 2 }}>
+                <div style={{ fontSize: '0.81rem', color: 'var(--ink-muted)', marginTop: 2 }}>
                   Mục tiêu: {coreProfile.goalLabel}
                 </div>
               )}
@@ -271,13 +303,22 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 Đăng nhập đồng bộ
               </button>
             ) : (
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact"
-                onClick={onEditProfileAndPlan}
-              >
-                Sửa Hồ sơ &amp; Lộ trình
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={onEditProfileAndPlan}
+                >
+                  Sửa hồ sơ
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-compact"
+                  onClick={openSelfPublicProfilePreview}
+                >
+                  Hồ sơ công khai
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -302,7 +343,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             className={`segmented-btn ${subSection === 'community' ? 'segmented-btn-active' : ''}`}
             onClick={() => setSubSection('community')}
           >
-            Bạn bè &amp; BXH
+            Bạn bè
           </button>
           <button
             type="button"
@@ -325,37 +366,67 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
       )}
 
-      {/* 1. TIẾN ĐỘ HỌC, SỔ TAY LỖI SAI & NHẬT KÝ CUỐI NGÀY */}
+      {/* 1. TIẾN ĐỘ HỌC, CHUYÊN ĐỀ, SỔ LỖI SAI & NHẬT KÝ CUỐI NGÀY */}
       {subSection === 'overview' && (
         <>
-          <section className="card">
-            <h3 className="section-heading">Tiến độ rèn luyện thật</h3>
-            <div className="grid-2" style={{ marginBottom: 12 }}>
-              <div className="sub-box-soft" style={{ marginBottom: 0 }}>
-                <strong style={{ fontSize: '1.25rem', color: 'var(--green-main)' }}>
-                  {learningSum?.totalQuestions ?? 0} câu
-                </strong>
-                <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>Câu đã rèn</div>
+          <section className="card" style={{ marginBottom: 0 }}>
+            <h3 className="section-heading">Tiến độ học tập</h3>
+            <div className="stat-strip-4">
+              <div className="stat-cell">
+                <div className="stat-cell-val">{learningSum?.totalQuestions ?? 0} câu</div>
+                <div className="stat-cell-lbl">Đã làm</div>
               </div>
-              <div className="sub-box-soft" style={{ marginBottom: 0 }}>
-                <strong style={{ fontSize: '1.25rem' }}>
-                  {learningSum?.accuracyPercent ?? 0}%
-                </strong>
-                <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>Độ chính xác</div>
+              <div className="stat-cell">
+                <div className="stat-cell-val">{learningSum?.accuracyPercent ?? 0}%</div>
+                <div className="stat-cell-lbl">Chính xác</div>
               </div>
-              <div className="sub-box-soft" style={{ marginBottom: 0 }}>
-                <strong style={{ fontSize: '1.25rem' }}>
-                  {learningSum?.focusMinutes ?? hub?.todayFocusMinutes ?? 0} phút
-                </strong>
-                <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>Phút tập trung</div>
+              <div className="stat-cell">
+                <div className="stat-cell-val">
+                  {learningSum?.focusMinutes ?? hub?.todayFocusMinutes ?? 0}p
+                </div>
+                <div className="stat-cell-lbl">Giờ học</div>
               </div>
-              <div className="sub-box-soft" style={{ marginBottom: 0 }}>
-                <strong style={{ fontSize: '1.25rem' }}>
-                  {learningSum?.resolvedMistakes ?? 0} lỗi
-                </strong>
-                <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>Lỗi đã khắc phục</div>
+              <div className="stat-cell">
+                <div className="stat-cell-val">{learningSum?.resolvedMistakes ?? 0} lỗi</div>
+                <div className="stat-cell-lbl">Đã sửa</div>
               </div>
             </div>
+
+            {learningSum?.topics && learningSum.topics.length > 0 && (
+              <div style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
+                <strong style={{ fontSize: '0.88rem' }}>Chuyên đề đã luyện</strong>
+                {learningSum.topics.slice(0, 4).map((tp, idx) => (
+                  <div
+                    key={`${tp.subjectCode}_${idx}`}
+                    className="sub-box-soft"
+                    style={{ marginBottom: 0, padding: '8px 10px' }}
+                  >
+                    <div className="row-between" style={{ fontSize: '0.84rem', marginBottom: 4 }}>
+                      <strong>
+                        {getSubjectLabelVi(tp.subjectCode)} · {tp.topicTitleVi}
+                      </strong>
+                      <span>{tp.accuracyPercent}%</span>
+                    </div>
+                    <div
+                      style={{
+                        height: 5,
+                        borderRadius: 999,
+                        background: 'var(--bg-card)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${Math.min(100, Math.max(0, tp.accuracyPercent))}%`,
+                          height: '100%',
+                          background: tp.accuracyPercent >= 75 ? 'var(--green-main)' : '#F4B95F',
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {showcase?.stamps && showcase.stamps.length > 0 && (
               <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
@@ -380,14 +451,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             {mistakes.length > 0 && (
               <div>
                 <strong style={{ display: 'block', marginBottom: 6 }}>
-                  Sổ tay lỗi sai cần sửa ({mistakes.length})
+                  Cần sửa ({mistakes.length})
                 </strong>
                 {mistakes.slice(0, 4).map((m) => (
-                  <div
-                    key={m.questionId}
-                    className="sub-box-soft"
-                    style={{ marginBottom: 8 }}
-                  >
+                  <div key={m.questionId} className="sub-box-soft" style={{ marginBottom: 8 }}>
                     <div className="row-between" style={{ gap: 8 }}>
                       <div>
                         <strong style={{ fontSize: '0.88rem' }}>
@@ -412,14 +479,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </section>
 
           {!isGuestLocalMode && (
-            <section className="card">
-              <h3 className="section-heading">Nhìn lại ngày học hôm nay</h3>
+            <section className="card" style={{ marginBottom: 0 }}>
+              <h3 className="section-heading">Nhìn lại hôm nay</h3>
               <div className="weekday-row" style={{ marginBottom: 8 }}>
                 {(
                   [
                     { id: 'focused', label: 'Tập trung tốt' },
                     { id: 'steady', label: 'Đều nhịp' },
-                    { id: 'tired', label: 'Hơi mệt, cần ngủ sớm' },
+                    { id: 'tired', label: 'Hơi mệt' },
                   ] as const
                 ).map((f) => (
                   <button
@@ -456,7 +523,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       setReflectionNote('');
                       const next = await iosApi.fetchDailyReports();
                       setReports(next);
-                      setNoticeVi('Đã lưu nhật ký học tập hôm nay.');
+                      setNoticeVi('Đã lưu nhật ký hôm nay.');
                     } catch (err) {
                       setErrorVi(err instanceof Error ? err.message : 'Chưa lưu được nhật ký.');
                     } finally {
@@ -464,7 +531,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     }
                   }}
                 >
-                  Lưu
+                  Lưu nhật ký
                 </button>
               </div>
               {reports.slice(0, 3).map((rp) => (
@@ -481,13 +548,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </>
       )}
 
-      {/* 2. KHO DANH HIỆU & HUY HIỆU */}
+      {/* 2. KHO DANH HIỆU & HUY HIỆU (Ảnh gốc từ App Android) */}
       {subSection === 'cosmetics' && (
-        <section className="card">
-          <h3 className="section-heading">Danh hiệu &amp; Huy hiệu sưu tầm</h3>
+        <section className="card" style={{ marginBottom: 0 }}>
+          <h3 className="section-heading">Danh hiệu &amp; Huy hiệu</h3>
           {isGuestLocalMode ? (
             <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted)' }}>
-              Đăng nhập tài khoản để mở khóa và trang bị Danh hiệu &amp; Huy hiệu mùa giải.
+              Đăng nhập tài khoản để mở khóa Danh hiệu và Huy hiệu mùa giải.
             </p>
           ) : (
             <>
@@ -499,7 +566,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     <div
                       key={t.id}
                       className="sub-box-soft"
-                      style={{ marginBottom: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+                      style={{
+                        marginBottom: 0,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
                     >
                       <div>
                         <strong>{t.labelVi}</strong>
@@ -525,20 +598,29 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 })}
               </div>
 
-              <strong style={{ display: 'block', marginBottom: 8 }}>Huy hiệu đạt được</strong>
+              <strong style={{ display: 'block', marginBottom: 8 }}>Bộ sưu tập Huy hiệu</strong>
               <div style={{ display: 'grid', gap: 8 }}>
                 {(coreProfile?.availableBadges || []).map((b) => {
-                  const equipped = coreProfile?.equippedBadgeId === b.id;
+                  const equipped = equippedBadgeId === b.id;
                   return (
                     <div
                       key={b.id}
                       className="sub-box-soft"
-                      style={{ marginBottom: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+                      style={{
+                        marginBottom: 0,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 10,
+                      }}
                     >
-                      <div>
-                        <strong>{b.labelVi}</strong>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                          {b.unlockRuleVi}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <BadgeArtView badgeId={b.id} labelVi={b.labelVi} size={42} />
+                        <div>
+                          <strong>{b.labelVi}</strong>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                            {b.unlockRuleVi}
+                          </div>
                         </div>
                       </div>
                       {equipped ? (
@@ -563,22 +645,34 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </section>
       )}
 
-      {/* 3. BẠN BÈ, HỒ SƠ CÔNG KHAI & BẢNG XẾP HẠNG TUẦN ĐỦ 10 MÔN */}
+      {/* 3. BẠN BÈ, HỒ SƠ CÔNG KHAI & BẢNG XẾP HẠNG TUẦN 10 MÔN */}
       {subSection === 'community' && (
         <>
-          <section className="card">
+          <section className="card" style={{ marginBottom: 0 }}>
             <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
-              <strong style={{ fontSize: '1.02rem' }}>Bạn bè cùng ôn thi ({friends.length})</strong>
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact"
-                onClick={onOpenGroupsModal}
-              >
-                Mở Nhóm giữ chuỗi
-              </button>
+              <strong style={{ fontSize: '1.02rem' }}>Bạn bè ({friends.length})</strong>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={onOpenGroupsModal}
+                >
+                  Nhóm giữ chuỗi
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-compact"
+                  onClick={openSelfPublicProfilePreview}
+                >
+                  Hồ sơ công khai
+                </button>
+              </div>
             </div>
 
-            <form onSubmit={handleSearchPeers} style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+            <form
+              onSubmit={handleSearchPeers}
+              style={{ display: 'flex', gap: 8, marginBottom: 10 }}
+            >
               <input
                 type="text"
                 className="input-field"
@@ -593,11 +687,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
             {friendReqs.incoming.length > 0 && (
               <div className="sub-box-amber" style={{ marginBottom: 10 }}>
-                <strong>Lời mời kết bạn mới</strong>
+                <strong>Lời mời kết bạn đến</strong>
                 {friendReqs.incoming.map((rq) => (
                   <div key={rq.requestId} className="row-between" style={{ marginTop: 6 }}>
                     <span>
-                      <strong>{rq.senderAlias}</strong> muốn kết bạn cùng học
+                      <strong>{rq.senderAlias}</strong> muốn kết bạn
                     </span>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button
@@ -627,16 +721,45 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             )}
 
+            {friendReqs.outgoing.length > 0 && (
+              <div className="sub-box-soft" style={{ marginBottom: 10 }}>
+                <strong>Lời mời đã gửi</strong>
+                {friendReqs.outgoing.map((rq) => (
+                  <div key={rq.requestId} className="row-between" style={{ marginTop: 6 }}>
+                    <span>
+                      Đang chờ <strong>{rq.receiverAlias}</strong> phản hồi
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-compact"
+                      onClick={async () => {
+                        await iosApi.respondFriendRequest(rq.requestId, 'cancel');
+                        setFriendReqs(await iosApi.fetchFriendRequests());
+                      }}
+                    >
+                      Thu hồi
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {searchResults.length > 0 && (
               <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
                 {searchResults.map((st) => (
                   <div
                     key={st.userId}
                     className="sub-box-soft"
-                    style={{ marginBottom: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+                    style={{
+                      marginBottom: 0,
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <AvatarBadgeView avatarId={st.avatarId} size={36} />
+                      <AvatarBadgeView avatarId={st.avatarId} size={38} />
                       <div>
                         <strong>{st.alias}</strong>
                         <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
@@ -661,7 +784,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           className="btn btn-primary btn-compact"
                           onClick={async () => {
                             await iosApi.sendFriendRequest(st.userId);
-                            setNoticeVi(`Đã gửi lời mời kết bạn tới ${st.alias}.`);
+                            setFriendReqs(await iosApi.fetchFriendRequests());
+                            setNoticeVi(`Đã gửi lời mời tới ${st.alias}.`);
                           }}
                         >
                           Kết bạn
@@ -682,19 +806,22 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     className="btn btn-secondary btn-compact"
                     onClick={() => setInspectedPeer(fr)}
                   >
-                    {fr.alias} ({fr.gradeLevel})
+                    {fr.alias.split(' ').slice(0, 2).join(' ')}
                   </button>
                 ))}
               </div>
             )}
 
             {inspectedPeer && (
-              <div className="sub-box" style={{ marginTop: 12 }}>
+              <div className="sub-box" style={{ marginTop: 12, marginBottom: 0 }}>
                 <div className="row-between">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <AvatarBadgeView avatarId={inspectedPeer.avatarId} size={44} />
+                    <AvatarBadgeView avatarId={inspectedPeer.avatarId} size={46} />
                     <div>
-                      <strong>{inspectedPeer.alias}</strong>
+                      <strong>
+                        {inspectedPeer.alias}
+                        {inspectedPeer.friendshipStatus === 'self' ? ' (Hồ sơ của bạn)' : ''}
+                      </strong>
                       <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
                         {inspectedPeer.gradeLevel} · {inspectedPeer.studyLevel}
                       </div>
@@ -714,31 +841,40 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     'THPT'}
                   {inspectedPeer.goalLabel ? ` · Mục tiêu: ${inspectedPeer.goalLabel}` : ''}
                 </div>
-                <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div
+                  style={{
+                    marginTop: 8,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
                   <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                    (Giờ báo thức, TKB và email luôn được ẩn để bảo vệ quyền riêng tư)
+                    Giờ báo thức, lịch học và hộp thư luôn được ẩn riêng tư.
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-compact"
-                    style={{ color: 'var(--danger)' }}
-                    onClick={async () => {
-                      await iosApi.blockStudent(inspectedPeer.userId);
-                      setInspectedPeer(null);
-                      setFriends(await iosApi.fetchFriends());
-                      setNoticeVi('Đã chặn người dùng này.');
-                    }}
-                  >
-                    Chặn
-                  </button>
+                  {inspectedPeer.friendshipStatus !== 'self' && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-compact"
+                      style={{ color: 'var(--danger-main)' }}
+                      onClick={async () => {
+                        await iosApi.blockStudent(inspectedPeer.userId);
+                        setInspectedPeer(null);
+                        setFriends(await iosApi.fetchFriends());
+                        setNoticeVi('Đã chặn người dùng này.');
+                      }}
+                    >
+                      Chặn
+                    </button>
+                  )}
                 </div>
               </div>
             )}
           </section>
 
-          <section className="card">
+          <section className="card" style={{ marginBottom: 0 }}>
             <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
-              <strong style={{ fontSize: '1.02rem' }}>Bảng xếp hạng tuần theo 10 môn</strong>
+              <strong style={{ fontSize: '1.02rem' }}>Bảng xếp hạng tuần</strong>
               {!isGuestLocalMode && (
                 <button
                   type="button"
@@ -749,12 +885,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     await iosApi.recordConsent('weekly_leaderboard_opt_in', next);
                     setNoticeVi(
                       next
-                        ? 'Đã bật hiển thị biệt danh trên Bảng xếp hạng tuần.'
-                        : 'Đã ẩn tên của bạn khỏi Bảng xếp hạng công khai.'
+                        ? 'Đã hiển thị biệt danh trên Bảng xếp hạng tuần.'
+                        : 'Đã ẩn tên khỏi Bảng xếp hạng tuần.'
                     );
                   }}
                 >
-                  {lbOptIn ? 'Ẩn tên của tôi' : 'Tham gia BXH tuần'}
+                  {lbOptIn ? 'Ẩn tên' : 'Tham gia BXH'}
                 </button>
               )}
             </div>
@@ -773,8 +909,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
 
             {lbEntries.length === 0 ? (
-              <div className="sub-box-soft" style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginBottom: 0 }}>
-                Chưa có điểm xếp hạng môn {getSubjectLabelVi(lbSubject)} tuần này. Làm đề để ghi tên đầu tiên nhé!
+              <div
+                className="sub-box-soft"
+                style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginBottom: 0 }}
+              >
+                Chưa có điểm xếp hạng môn {getSubjectLabelVi(lbSubject)} tuần này.
               </div>
             ) : (
               <div style={{ display: 'grid', gap: 6 }}>
@@ -810,17 +949,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       {/* 4. MÀN CÀI ĐẶT TẬP TRUNG DUY NHẤT */}
       {subSection === 'settings' && (
         <div style={{ display: 'grid', gap: 12 }}>
-          <section className="card">
-            <h3 className="section-heading">Giao diện, Âm thanh &amp; Quán Cafe</h3>
+          <section className="card" style={{ marginBottom: 0 }}>
+            <h3 className="section-heading">Giao diện &amp; Âm thanh</h3>
             <div className="row-between" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-              <span>Chế độ màu giao diện</span>
+              <span>Chế độ màu</span>
               <div className="weekday-row">
                 <button
                   type="button"
                   className={`day-chip ${themeMode === 'light' ? 'day-chip-active' : ''}`}
                   onClick={() => onToggleTheme('light')}
                 >
-                  Sáng ấm (Khuyên dùng)
+                  Sáng ấm
                 </button>
                 <button
                   type="button"
@@ -833,18 +972,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
 
             <div className="row-between" style={{ marginBottom: 12 }}>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+              <label
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
+              >
                 <input
                   type="checkbox"
                   checked={cafePrefs.reduceMotion}
                   onChange={(e) => updateCafePref({ reduceMotion: e.target.checked })}
                 />
-                <span>Giảm chuyển động (bỏ qua cảnh chuyển động &amp; hiệu ứng lắc)</span>
+                <span>Giảm chuyển động (tắt cảnh mở màn &amp; hiệu ứng lắc)</span>
               </label>
             </div>
 
             <div className="sub-box-soft" style={{ marginBottom: 12 }}>
-              <strong style={{ display: 'block', marginBottom: 8 }}>Bộ trộn âm thanh góc học tập</strong>
+              <strong style={{ display: 'block', marginBottom: 8 }}>Âm thanh góc học tập</strong>
               <div className="weekday-row" style={{ marginBottom: 10 }}>
                 {(
                   [
@@ -870,17 +1011,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
               {[
                 {
-                  label: `Âm nền không gian (${Math.round(audioCfg.ambienceSlider * 100)}%)`,
+                  label: `Âm nền (${Math.round(audioCfg.ambienceSlider * 100)}%)`,
                   val: audioCfg.ambienceSlider,
                   onChg: (v: number) => soundEngine.updateSliders({ ambienceSlider: v }),
                 },
                 {
-                  label: `Tiếng chuông & hiệu ứng (${Math.round(audioCfg.sfxSlider * 100)}%)`,
+                  label: `Chuông & hiệu ứng (${Math.round(audioCfg.sfxSlider * 100)}%)`,
                   val: audioCfg.sfxSlider,
                   onChg: (v: number) => soundEngine.updateSliders({ sfxSlider: v }),
                 },
                 {
-                  label: `Giọng đọc trợ giảng (${Math.round(audioCfg.voiceSlider * 100)}%)`,
+                  label: `Giọng trợ giảng (${Math.round(audioCfg.voiceSlider * 100)}%)`,
                   val: audioCfg.voiceSlider,
                   onChg: (v: number) => soundEngine.updateSliders({ voiceSlider: v }),
                 },
@@ -905,7 +1046,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
             <div>
               <label className="field-label" htmlFor="cafe-hero-picker">
-                Nhân vật đại diện trong Quán Cafe 2D (14 nhân vật)
+                Nhân vật Quán Cafe 2D
               </label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <select
@@ -928,14 +1069,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     updateCafePref({ fpsLimit: cafePrefs.fpsLimit === 60 ? 30 : 60 })
                   }
                 >
-                  {cafePrefs.fpsLimit === 60 ? '60 khung hình (Mượt)' : '30 khung hình (Tiết kiệm pin)'}
+                  {cafePrefs.fpsLimit === 60 ? '60 khung hình' : '30 khung hình'}
                 </button>
               </div>
             </div>
           </section>
 
-          {/* Thiết bị: Thêm ra Màn hình chính, Phím tắt Đồng hồ iPhone, Mã 6 số, Tải Android APK */}
-          <section className="card">
+          <section className="card" style={{ marginBottom: 0 }}>
             <h3 className="section-heading">Thiết bị &amp; Liên kết báo thức</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
               <button
@@ -943,11 +1083,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 className="btn btn-secondary btn-compact"
                 onClick={() => setShowDeviceSetupGuide((v) => !v)}
               >
-                {showDeviceSetupGuide
-                  ? 'Ẩn hướng dẫn cài đặt'
-                  : env.isIos
-                    ? 'Hướng dẫn Thêm ra Màn hình chính & Phím tắt iPhone'
-                    : 'Hướng dẫn Thêm ra Màn hình chính'}
+                {showDeviceSetupGuide ? 'Ẩn hướng dẫn' : 'Cài Màn hình chính'}
               </button>
 
               {!isGuestLocalMode && (
@@ -959,7 +1095,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     setHandoffCode(hd.handoffCode);
                   }}
                 >
-                  Lấy mã 6 số sang màn hình chính
+                  Lấy mã 6 số
                 </button>
               )}
 
@@ -968,14 +1104,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   href="/download/mindclock-android.apk"
                   className="btn btn-amber btn-compact"
                 >
-                  Tải ứng dụng Android (.apk)
+                  Tải bản Android
                 </a>
               )}
             </div>
 
             {handoffCode && (
               <div className="sub-box-amber" style={{ marginBottom: 10 }}>
-                Mã nối tài khoản 1 lần của bạn: <strong style={{ fontSize: '1.2rem' }}>{handoffCode}</strong> (hiệu lực 10 phút).
+                Mã nối tài khoản 1 lần:{' '}
+                <strong style={{ fontSize: '1.2rem' }}>{handoffCode}</strong> (10 phút).
               </div>
             )}
 
@@ -988,9 +1125,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             )}
           </section>
 
-          {/* Bảo mật tài khoản: Xác thực Gmail, Đổi mật khẩu, Đăng xuất & Xóa tài khoản */}
           {!isGuestLocalMode && (
-            <section className="card">
+            <section className="card" style={{ marginBottom: 0 }}>
               <h3 className="section-heading">Bảo mật tài khoản</h3>
 
               <div className="sub-box-soft" style={{ marginBottom: 12 }}>
@@ -998,9 +1134,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   <div>
                     <strong>Hộp thư: {user.email}</strong>
                     <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                      {user.emailVerified
-                        ? 'Đã xác thực mã 6 số'
-                        : 'Chưa xác thực hộp thư'}
+                      {user.emailVerified ? 'Đã xác thực mã 6 số' : 'Chưa xác thực hộp thư'}
                     </div>
                   </div>
                   {!user.emailVerified && (
@@ -1015,7 +1149,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           setOtpCooldown(45);
                           setNoticeVi(
                             res.devPreviewCode
-                              ? `${res.messageVi} (Mã thử nghiệm: ${res.devPreviewCode})`
+                              ? `${res.messageVi} (Mã thử: ${res.devPreviewCode})`
                               : res.messageVi
                           );
                         } catch (err) {
@@ -1025,7 +1159,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         }
                       }}
                     >
-                      {otpCooldown > 0 ? `Gửi lại sau ${otpCooldown}s` : 'Gửi mã 6 số về hộp thư'}
+                      {otpCooldown > 0 ? `Chờ ${otpCooldown}s` : 'Gửi mã xác thực'}
                     </button>
                   )}
                 </div>
@@ -1035,7 +1169,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     <input
                       type="text"
                       className="input-field"
-                      placeholder="Nhập mã 6 số trong hộp thư..."
+                      placeholder="Nhập mã 6 số..."
                       maxLength={6}
                       value={otpInput}
                       onChange={(e) => setOtpInput(e.target.value)}
@@ -1063,8 +1197,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 )}
               </div>
 
-              <form onSubmit={handleChangePassword} className="sub-box-soft" style={{ marginBottom: 12 }}>
-                <strong style={{ display: 'block', marginBottom: 8 }}>Đổi mật khẩu đăng nhập</strong>
+              <form
+                onSubmit={handleChangePassword}
+                className="sub-box-soft"
+                style={{ marginBottom: 12 }}
+              >
+                <strong style={{ display: 'block', marginBottom: 8 }}>
+                  Đổi mật khẩu đăng nhập
+                </strong>
                 <div style={{ display: 'grid', gap: 8 }}>
                   <input
                     type="password"
@@ -1085,7 +1225,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     className="btn btn-secondary btn-compact"
                     disabled={pwBusy || !curPw || !newPw}
                   >
-                    {pwBusy ? 'Đang cập nhật...' : 'Cập nhật mật khẩu mới'}
+                    {pwBusy ? 'Đang lưu' : 'Đổi mật khẩu'}
                   </button>
                 </div>
               </form>
@@ -1097,11 +1237,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     className="btn btn-secondary btn-compact"
                     onClick={() => setConfirmLogout(true)}
                   >
-                    Đăng xuất tài khoản
+                    Đăng xuất
                   </button>
                 ) : (
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.84rem' }}>Xác nhận đăng xuất?</span>
+                    <span style={{ fontSize: '0.84rem' }}>Thoát tài khoản?</span>
                     <button
                       type="button"
                       className="btn btn-amber btn-compact"
@@ -1122,20 +1262,23 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <button
                   type="button"
                   className="btn btn-ghost btn-compact"
-                  style={{ color: 'var(--danger)' }}
+                  style={{ color: 'var(--danger-main)' }}
                   onClick={() => setShowDeleteConfirm((v) => !v)}
                 >
-                  Xóa tài khoản &amp; dữ liệu
+                  Xóa tài khoản
                 </button>
               </div>
 
               {showDeleteConfirm && (
-                <div className="sub-box" style={{ marginTop: 10, borderColor: 'var(--danger)' }}>
-                  <strong style={{ color: 'var(--danger)' }}>
-                    Xác nhận xóa vĩnh viễn tài khoản trực tuyến
+                <div
+                  className="sub-box"
+                  style={{ marginTop: 10, borderColor: 'var(--danger-main)', marginBottom: 0 }}
+                >
+                  <strong style={{ color: 'var(--danger-main)' }}>
+                    Xác nhận xóa vĩnh viễn tài khoản
                   </strong>
                   <p style={{ fontSize: '0.84rem', margin: '6px 0' }}>
-                    Thao tác này sẽ xóa toàn bộ hồ sơ, lịch sử làm bài và nhóm của bạn trên máy chủ. Nhập chữ <strong>XOA</strong> để xác nhận:
+                    Nhập chữ <strong>XOA</strong> để xóa toàn bộ hồ sơ, lịch sử làm bài và nhóm:
                   </p>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <input
@@ -1148,7 +1291,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     <button
                       type="button"
                       className="btn btn-amber btn-compact"
-                      disabled={deletingAccount || deleteConfirmWord.trim().toUpperCase() !== 'XOA'}
+                      disabled={
+                        deletingAccount || deleteConfirmWord.trim().toUpperCase() !== 'XOA'
+                      }
                       onClick={async () => {
                         setDeletingAccount(true);
                         try {
@@ -1163,7 +1308,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         }
                       }}
                     >
-                      {deletingAccount ? 'Đang xóa...' : 'Xóa vĩnh viễn'}
+                      {deletingAccount ? 'Đang xóa' : 'Xóa vĩnh viễn'}
                     </button>
                   </div>
                 </div>
