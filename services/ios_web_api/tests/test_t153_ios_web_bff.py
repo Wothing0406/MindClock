@@ -313,3 +313,48 @@ def test_t153_group_study_pact_conflict_realtime_and_challenge_completion(tmp_pa
         assert temp_hub['alarms'][0]['wakeChallengeUrl'].startswith(
             'https://mindclock-temp-demo.trycloudflare.com/?action=start-challenge'
         )
+
+        # T162: Kiểm tra luồng Đăng ký / Đăng nhập Web iOS đồng nhất với App Android
+        prov = client.get('/api/v1/auth/providers').json()['data']
+        assert 'googleEnabled' in prov
+
+        typo_reg = client.post(
+            '/api/v1/auth/register',
+            json={
+                'email': 'hocsinh@gmai.com',
+                'password': 'Password@123',
+                'alias': 'Minh 12A',
+                'gradeBand': 'Lớp 12',
+            },
+        )
+        assert typo_reg.status_code == 422
+        assert typo_reg.json()['error']['code'] == 'INVALID_EMAIL_TYPO'
+
+        disp_reg = client.post(
+            '/api/v1/auth/register',
+            json={
+                'email': 'hocsinh@yopmail.com',
+                'password': 'Password@123',
+                'alias': 'Minh 12A',
+                'gradeBand': 'Lớp 12',
+            },
+        )
+        assert disp_reg.status_code == 422
+        assert disp_reg.json()['error']['code'] == 'DISPOSABLE_EMAIL'
+
+        subj_reg = client.post(
+            '/api/v1/auth/register',
+            json={
+                'email': 'khoib_12a@gmail.com',
+                'password': 'Password@123',
+                'alias': 'Khôi Khối B',
+                'gradeBand': 'Lớp 12',
+                'selectedSubjects': ['TOAN', 'HOA_HOC', 'SINH_HOC'],
+            },
+        )
+        assert subj_reg.status_code == 201
+        assert subj_reg.json()['data']['user']['selectedSubjects'] == [
+            'TOAN',
+            'HOA_HOC',
+            'SINH_HOC',
+        ]

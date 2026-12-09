@@ -1,5 +1,15 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 09/12/2026 — T162: Đồng Bộ Luồng Đăng Nhập / Đăng Ký Web iOS Khớp 100% Với App Android & Hoàn Thiện Bộ Docker Self-Host Production Cho Máy Chủ Mới
+
+- **Đồng bộ luồng Đăng nhập / Tạo tài khoản Web iOS với App Android ([`AuthScreen.tsx`](../../apps/ios-pwa/src/components/AuthScreen.tsx), [`apiClient.ts`](../../apps/ios-pwa/src/lib/apiClient.ts), [`auth_service.py`](../../services/ios_web_api/app/services/auth_service.py), [`security.py`](../../services/ios_web_api/app/security.py)):**
+  - Bổ sung trên Web iOS đầy đủ các bước và kiểm tra tương đương `auth_screen.dart` của App Android: nút **Hiện / Ẩn mật khẩu**, ô **Nhập lại mật khẩu**, thang đo độ mạnh mật khẩu trực quan (`8+ ký tự`, `Hoa & thường`, `Chữ số`, `Ký tự đặc biệt`), kiểm tra email thật (chặn gõ nhầm đuôi `gmai.com` → gợi ý `gmail.com`, chặn mail rác 10 phút), chọn **Môn đang ôn tập** (`selectedSubjects` lưu thẳng vào `users.selected_subjects_json`), tích xác nhận học sinh THPT và giữ nguyên tab **Mã 6 số** nối phiên Safari → Màn hình chính iPhone.
+  - Bổ sung `GET /api/v1/auth/providers`, `POST /api/v1/auth/google` (đăng nhập Google dùng chung `GOOGLE_OAUTH_CLIENT_ID`) và cầu nối dự phòng `_try_firebase_password_signin` (`FIREBASE_WEB_API_KEY`) giúp tài khoản từng tạo qua Firebase Auth trên App Android đăng nhập trên Web iOS tự liên kết về đúng `User` trên PostgreSQL.
+- **Khóa chặt bộ Full-Stack Docker Self-Host Production ([`docker-compose.selfhost.yml`](../../deploy/selfhost/docker-compose.selfhost.yml), [`.env.selfhost.example`](../../deploy/selfhost/.env.selfhost.example), [`check_hosting_readiness.py`](../../scripts/check_hosting_readiness.py)):**
+  - Bổ sung đầy đủ `ios-web-api` và `ios-pwa` vào `deploy/selfhost/docker-compose.selfhost.yml` (loại bỏ đường dẫn cứng `${USERPROFILE}` của Windows), khóa thứ tự `ios-web-api` đợi `api` chạy xong `alembic upgrade head` (`condition: service_healthy`), bắt buộc đồng bộ `LOCAL_AUTH_JWT_SECRET` giữa `api` và `ios-web-api`, và gom toàn bộ cổng vào duy nhất `ios-pwa:8080`.
+- **Bằng chứng kiểm chứng (`09/12/2026`):**
+  - `pytest services/ios_web_api/tests -q`: **`4/4 passed`** · `vitest run`: **`5/5 passed`** · `tsc -b && vite build`: sạch lỗi · `python scripts/check_hosting_readiness.py`: **`HOSTING_READINESS_OK`**.
+
 ## Cập nhật 09/12/2026 — T161: Lịch Hẹn Giờ Học Reo Chuông Đúng Cơ Chế Báo Thức Trên Cả Android App & Web PWA (Đặt Hẹn Nhanh + Gắn Chuông Trực Tiếp Lịch Tuần + Chuông Nhóm Học)
 
 - **Thẻ `Lịch hẹn giờ học` & gắn chuông báo thức thật trên Android App ([`today_screen.dart`](../../app/lib/ui/features/guest_shell/views/today_screen.dart), [`day_schedule_timeline_card.dart`](../../app/lib/ui/features/guest_shell/views/day_schedule_timeline_card.dart), [`mindclock_shell_screen.dart`](../../app/lib/ui/features/guest_shell/views/mindclock_shell_screen.dart)):**

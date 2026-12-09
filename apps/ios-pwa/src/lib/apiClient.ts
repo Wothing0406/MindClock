@@ -109,11 +109,19 @@ async function tryRefreshSession(refreshToken: string): Promise<boolean> {
 }
 
 export const iosApi = {
+  async fetchAuthProviders(): Promise<{
+    googleEnabled: boolean;
+    googleClientId: string;
+  }> {
+    return requestJson('/api/v1/auth/providers', {}, false);
+  },
+
   async register(params: {
     email: string;
     password: string;
     alias: string;
     gradeBand: string;
+    selectedSubjects?: string[];
   }): Promise<StoredAuthSession> {
     const data = await requestJson<StoredAuthSession>(
       '/api/v1/auth/register',
@@ -130,6 +138,19 @@ export const iosApi = {
   async login(params: { email: string; password: string }): Promise<StoredAuthSession> {
     const data = await requestJson<StoredAuthSession>(
       '/api/v1/auth/login',
+      {
+        method: 'POST',
+        body: JSON.stringify(params),
+      },
+      false
+    );
+    saveStoredSession(data);
+    return data;
+  },
+
+  async loginWithGoogle(params: { idToken: string; alias?: string }): Promise<StoredAuthSession> {
+    const data = await requestJson<StoredAuthSession>(
+      '/api/v1/auth/google',
       {
         method: 'POST',
         body: JSON.stringify(params),

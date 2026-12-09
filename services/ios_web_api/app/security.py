@@ -71,8 +71,68 @@ def normalize_email(raw: str) -> str:
     return raw.strip().lower()
 
 
+COMMON_EMAIL_TYPOS: dict[str, str] = {
+    'gmai.com': 'gmail.com',
+    'gmial.com': 'gmail.com',
+    'gmal.com': 'gmail.com',
+    'gmail.con': 'gmail.com',
+    'gmail.cm': 'gmail.com',
+    'gnail.com': 'gmail.com',
+    'yaho.com': 'yahoo.com',
+    'yahoo.con': 'yahoo.com',
+    'hotmai.com': 'hotmail.com',
+    'hotmail.con': 'hotmail.com',
+    'outlok.com': 'outlook.com',
+    'outlook.con': 'outlook.com',
+    'iclod.com': 'icloud.com',
+    'icloud.con': 'icloud.com',
+}
+
+DISPOSABLE_EMAIL_DOMAINS: frozenset[str] = frozenset({
+    '0-mail.com', '10minutemail.com', '10minutemail.net', '33mail.com',
+    'burnermail.io', 'dispostable.com', 'dropmail.me', 'emailfake.com',
+    'fakeinbox.com', 'fakemail.net', 'getairmail.com', 'getnada.com',
+    'guerrillamail.com', 'guerrillamail.net', 'mailcatch.com', 'maildrop.cc',
+    'mailinator.com', 'mailnesia.com', 'mohmal.com', 'mytemp.email',
+    'sharklasers.com', 'temp-mail.io', 'temp-mail.org', 'tempail.com',
+    'tempmail.com', 'tempr.email', 'throwawaymail.com', 'trash-mail.com',
+    'trashmail.com', 'yopmail.com', 'yopmail.fr', 'yopmail.net',
+})
+
+
 def is_valid_email(email: str) -> bool:
     return '..' not in email and bool(_EMAIL_RE.match(email))
+
+
+def validate_real_email_vi(email: str) -> tuple[bool, str, str | None]:
+    if not is_valid_email(email):
+        return False, 'INVALID_EMAIL', 'Vui lòng nhập email hợp lệ (VD: ten@gmail.com).'
+    domain = email.rsplit('@', 1)[1]
+    if domain in COMMON_EMAIL_TYPOS:
+        suggest = COMMON_EMAIL_TYPOS[domain]
+        return (
+            False,
+            'INVALID_EMAIL_TYPO',
+            f'Tên miền "@{domain}" có vẻ gõ nhầm. Ý bạn là "@{suggest}"?',
+        )
+    parts = domain.split('.')
+    for i in range(max(1, len(parts) - 1)):
+        if '.'.join(parts[i:]) in DISPOSABLE_EMAIL_DOMAINS:
+            return (
+                False,
+                'DISPOSABLE_EMAIL',
+                'Vui lòng dùng địa chỉ email cá nhân đang hoạt động.',
+            )
+    return True, '', None
+
+
+def normalize_selected_subjects(codes: list[str] | None) -> list[str]:
+    valid: list[str] = []
+    for raw in codes or []:
+        c = (raw or '').strip().upper()
+        if c in SUBJECT_NAMES_VI and c not in valid:
+            valid.append(c)
+    return valid or ['TOAN', 'VAT_LY', 'HOA_HOC']
 
 
 def validate_password_strength(pw: str) -> tuple[bool, str | None]:

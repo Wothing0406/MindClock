@@ -17,6 +17,7 @@ from app.schemas import (
     ChallengeSubmitBody,
     FocusShiftStartBody,
     FocusShiftSubmitBody,
+    GoogleAuthRequest,
     GroupCreateBody,
     GroupInviteRespondBody,
     GroupJoinByCodeBody,
@@ -147,6 +148,10 @@ def build_api_router(
             headers={'Cache-Control': 'no-store'},
         )
 
+    @router.get('/api/v1/auth/providers')
+    def auth_providers(db: Session = Depends(get_db)) -> JSONResponse:
+        return ok_envelope(AuthService(db, cfg).get_providers_info())
+
     @router.post('/api/v1/auth/register')
     def register(body: RegisterRequest, db: Session = Depends(get_db)) -> JSONResponse:
         res = AuthService(db, cfg).register(body)
@@ -160,6 +165,16 @@ def build_api_router(
     @router.post('/api/v1/auth/login')
     def login(body: LoginRequest, db: Session = Depends(get_db)) -> JSONResponse:
         res = AuthService(db, cfg).login(body)
+        return _attach_auth_cookies(
+            ok_envelope(res),
+            access_token=res['idToken'],
+            refresh_token=res['refreshToken'],
+            cfg=cfg,
+        )
+
+    @router.post('/api/v1/auth/google')
+    def login_google(body: GoogleAuthRequest, db: Session = Depends(get_db)) -> JSONResponse:
+        res = AuthService(db, cfg).login_with_google(body)
         return _attach_auth_cookies(
             ok_envelope(res),
             access_token=res['idToken'],

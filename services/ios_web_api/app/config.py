@@ -30,6 +30,10 @@ class IosWebApiSettings(BaseSettings):
     ios_shortcut_icloud_url: str = ''
     ios_web_public_url: str = 'http://localhost:5174'
 
+    firebase_web_api_key: SecretStr = Field(default=SecretStr(''))
+    google_oauth_client_id: str = ''
+    google_oauth_client_ids: str = ''
+
     cors_allow_origins: str = (
         'http://localhost:5174,'
         'http://127.0.0.1:5174,'
@@ -45,6 +49,21 @@ class IosWebApiSettings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.cors_allow_origins.split(',') if o.strip()]
+
+    @property
+    def google_client_ids_list(self) -> list[str]:
+        raw = ','.join(
+            part for part in (self.google_oauth_client_id, self.google_oauth_client_ids) if part
+        )
+        seen: list[str] = []
+        for item in raw.split(','):
+            clean = item.strip()
+            if clean and clean not in seen:
+                seen.append(clean)
+        return seen
+
+    def get_firebase_web_api_key(self) -> str:
+        return self.firebase_web_api_key.get_secret_value().strip()
 
     def get_jwt_secret(self) -> str:
         val = self.local_auth_jwt_secret.get_secret_value().strip()

@@ -12,6 +12,11 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     alias: str = Field(default='', max_length=60)
     grade_band: str = Field(default='Lớp 12', alias='gradeBand', max_length=24)
+    selected_subjects: list[str] = Field(
+        default_factory=lambda: ['TOAN', 'VAT_LY', 'HOA_HOC'],
+        alias='selectedSubjects',
+        max_length=12,
+    )
 
     model_config = {'populate_by_name': True}
 
@@ -19,6 +24,13 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str = Field(min_length=5, max_length=254)
     password: str = Field(min_length=1, max_length=128)
+
+
+class GoogleAuthRequest(BaseModel):
+    id_token: str = Field(alias='idToken', min_length=16, max_length=4096)
+    alias: str = Field(default='', max_length=60)
+
+    model_config = {'populate_by_name': True}
 
 
 class RefreshRequest(BaseModel):

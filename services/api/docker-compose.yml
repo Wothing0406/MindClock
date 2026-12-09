@@ -72,6 +72,8 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mindclock}:${POSTGRES_PASSWORD:-mindclock_local_dev}@postgres:5432/${POSTGRES_DB:-mindclock}
       REDIS_URL: redis://redis:6379/0
       LOCAL_AUTH_JWT_SECRET: ${LOCAL_AUTH_JWT_SECRET:-mindclock-local-auth-dev-secret-change-me}
+      FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY:-}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
       IOS_SHORTCUT_NAME: ${IOS_SHORTCUT_NAME:-MindClock_Alarm}
       IOS_SHORTCUT_ICLOUD_URL: ${IOS_SHORTCUT_ICLOUD_URL:-}
       IOS_WEB_PUBLIC_URL: ${IOS_WEB_PUBLIC_URL:-https://mindclock.ieltsoasis.site}
@@ -82,6 +84,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      api:
         condition: service_healthy
     networks:
       - mindclock_internal

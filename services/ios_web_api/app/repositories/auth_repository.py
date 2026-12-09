@@ -50,12 +50,14 @@ class AuthRepository:
         password_hash: str,
         alias: str,
         grade_band: str,
+        selected_subjects: list[str] | None = None,
     ) -> User:
+        subjects = list(selected_subjects or ['TOAN', 'VAT_LY', 'HOA_HOC'])
         user = User(
             auth_subject=auth_subject,
             alias=alias,
             grade_band=grade_band,
-            selected_subjects_json=['TOAN', 'NGU_VAN', 'TIENG_ANH'],
+            selected_subjects_json=subjects,
         )
         self.db.add(user)
         self.db.flush()
@@ -67,6 +69,41 @@ class AuthRepository:
         )
         self.db.add(account)
         self.db.add(UserWallet(user_id=user.id, coins=30))
+        self.db.flush()
+        return user
+
+    def upsert_linked_user_account(
+        self,
+        *,
+        auth_subject: str,
+        email: str,
+        password_hash: str,
+        alias: str,
+        grade_band: str = 'Lớp 12',
+    ) -> User:
+        acc = self.get_account_by_email(email)
+        user = self.get_user_by_id(acc.user_id) if acc is not None else None
+        if user is None:
+            user = self.get_user_by_auth_subject(auth_subject)
+        if user is None:
+            user = User(
+                auth_subject=auth_subject,
+                alias=alias,
+                grade_band=grade_band,
+                selected_subjects_json=['TOAN', 'VAT_LY', 'HOA_HOC'],
+            )
+            self.db.add(user)
+            self.db.flush()
+        if acc is None:
+            acc = LocalAuthAccount(
+                user_id=user.id,
+                email=email,
+                password_hash=password_hash,
+            )
+            self.db.add(acc)
+        elif password_hash.startswith('scrypt$'):
+            acc.password_hash = password_hash
+        self.get_or_init_wallet(user.id)
         self.db.flush()
         return user
 
