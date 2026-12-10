@@ -4,7 +4,7 @@ import re
 from typing import Any, Callable
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.config import IosWebApiSettings
@@ -27,6 +27,7 @@ from app.schemas import (
     GroupScheduleAcceptBody,
     GroupScheduleCreateBody,
     HandoffRedeemRequest,
+    IcloudShortcutLinkBody,
     LoginRequest,
     MistakeBountyCreateBody,
     MistakeBountyRescueBody,
@@ -39,11 +40,14 @@ from app.services.alarm_group_service import AlarmAndGroupService
 from app.services.auth_service import AuthService
 from app.services.challenge_service import ChallengeService
 from app.services.shortcut_bundle_service import (
+    VALID_SHORTCUT_KEYS,
     build_all_shortcuts_catalog,
     build_pwa_manifest_shortcuts,
-    generate_apple_shortcut_plist_bytes,
     generate_guest_alarms_ics_feed,
+    generate_ios_webclip_mobileconfig_bytes,
     generate_user_alarms_ics_feed,
+    get_persisted_icloud_shortcuts,
+    save_persisted_icloud_shortcut,
     verify_calendar_feed_token,
 )
 
@@ -306,27 +310,75 @@ def build_api_router(
     def get_shortcuts_catalog(
         request: Request,
         user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
     ) -> JSONResponse:
         pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
         return ok_envelope(
-            build_all_shortcuts_catalog(cfg=cfg, public_base_url=pub, user_id=user.id)
+            build_all_shortcuts_catalog(cfg=cfg, public_base_url=pub, user_id=user.id, db=db)
+        )
+
+    @router.get('/api/v1/shortcuts/icloud-link')
+    def get_icloud_shortcut_links(
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        links = get_persisted_icloud_shortcuts(db, cfg)
+        return ok_envelope(
+            {
+                'icloudUrl': links.get('alarm_sync', ''),
+                'links': links,
+            }
+        )
+
+    @router.post('/api/v1/shortcuts/icloud-link')
+    def update_icloud_shortcut_link(
+        body: IcloudShortcutLinkBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        _ = user
+        links = save_persisted_icloud_shortcut(
+            db,
+            cfg,
+            icloud_url=body.icloud_url,
+            shortcut_key=body.shortcut_key,
+        )
+        return ok_envelope(
+            {
+                'icloudUrl': links.get('alarm_sync', ''),
+                'links': links,
+                'messageVi': 'Đã lưu liên kết Phím tắt iCloud mở trực tiếp 1 chạm.',
+            }
+        )
+
+    @router.get('/api/v1/shortcuts/mindclock.mobileconfig')
+    def download_ios_webclip_mobileconfig(
+        request: Request,
+    ) -> Response:
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        xml_bytes = generate_ios_webclip_mobileconfig_bytes(public_base_url=pub)
+        return Response(
+            content=xml_bytes,
+            media_type='application/x-apple-aspen-config',
+            headers={'Content-Disposition': 'inline; filename="MindClock-iOS.mobileconfig"'},
         )
 
     @router.get('/api/v1/shortcuts/file/{shortcut_key}.shortcut')
     def download_shortcut_bundle_file(
         shortcut_key: str,
         request: Request,
+        db: Session = Depends(get_db),
     ) -> Response:
+        key = (shortcut_key or '').strip().lower()
+        if key not in VALID_SHORTCUT_KEYS:
+            raise AppError(404, 'SHORTCUT_NOT_FOUND', 'Không tìm thấy mẫu phím tắt này.')
         pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
-        raw_bytes, filename = generate_apple_shortcut_plist_bytes(
-            shortcut_key=shortcut_key,
-            cfg=cfg,
-            public_base_url=pub,
-        )
-        return Response(
-            content=raw_bytes,
-            media_type='application/octet-stream',
-            headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+        links = get_persisted_icloud_shortcuts(db, cfg)
+        signed_icloud_url = links.get(key) or links.get('alarm_sync') or ''
+        if signed_icloud_url:
+            return RedirectResponse(url=signed_icloud_url, status_code=302)
+        return RedirectResponse(
+            url=f'{pub}/api/v1/shortcuts/mindclock.mobileconfig',
+            status_code=302,
         )
 
     @router.get('/api/v1/shortcuts/alarms-feed.ics')

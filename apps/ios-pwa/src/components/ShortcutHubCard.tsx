@@ -92,31 +92,62 @@ export const ShortcutHubCard: React.FC<ShortcutHubCardProps> = ({
     <div className="sub-box" data-testid="all-shortcuts-hub">
       <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
         <strong>{env.isIos ? 'Tất cả phím tắt & lối mở nhanh' : 'Lối mở nhanh 1 chạm'}</strong>
-        {(env.isIos || env.isDesktop) && (
-          <button
-            type="button"
-            className="btn btn-amber btn-compact"
-            onClick={handleSyncCalendar}
-          >
-            Đồng bộ lịch chuông
-          </button>
-        )}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {env.isIos && !env.isHomeScreen && (
+            <a
+              href={bundle.mobileconfigUrl}
+              className="btn btn-primary btn-compact"
+            >
+              Cài biểu tượng
+            </a>
+          )}
+          {(env.isIos || env.isDesktop) && (
+            <button
+              type="button"
+              className="btn btn-amber btn-compact"
+              onClick={handleSyncCalendar}
+            >
+              Đồng bộ lịch chuông
+            </button>
+          )}
+        </div>
       </div>
 
       {recipeTarget && env.isIos && (
         <div className="sub-box-amber" style={{ marginBottom: 10 }}>
-          <strong>Gắn tự động khi tắt chuông ({recipeTarget.titleVi}):</strong>
-          <ol style={{ margin: '6px 0 8px 0', paddingLeft: 18, fontSize: '0.84rem', lineHeight: 1.5 }}>
-            <li>
-              Mở ứng dụng <strong>Phím tắt</strong> trên iPhone → chọn mục <strong>Tự động hóa</strong> →{' '}
-              <strong>Báo thức</strong> → chọn <strong>Khi bị dừng</strong> &amp; <strong>Chạy ngay</strong>.
-            </li>
-            <li>
-              Chọn <strong>Tự động hóa trống mới</strong> → tìm tác vụ <strong>Mở URL</strong> rồi dán liên kết đã chép:{' '}
-              <code style={{ wordBreak: 'break-all' }}>{recipeTarget.directLaunchUrl}</code>
-            </li>
-            <li>Bấm <strong>Xong</strong> — từ giờ hễ tắt chuông báo thức là bài tập tự bật lên!</li>
-          </ol>
+          <strong>
+            {recipeTarget.key === 'alarm_sync'
+              ? `Tạo Phím tắt ${recipeTarget.shortcutName} (tăng 100% âm lượng & đặt chuông):`
+              : `Gắn tự động khi tắt chuông (${recipeTarget.titleVi}):`}
+          </strong>
+          {recipeTarget.key === 'alarm_sync' ? (
+            <ol style={{ margin: '6px 0 8px 0', paddingLeft: 18, fontSize: '0.84rem', lineHeight: 1.5 }}>
+              <li>
+                Mở ứng dụng <strong>Phím tắt</strong> trên iPhone → bấm dấu <strong>+</strong> và đặt tên đúng{' '}
+                <code>{recipeTarget.shortcutName}</code>.
+              </li>
+              <li>
+                Thêm 3 tác vụ: <strong>Đặt âm lượng</strong> (Nhạc chuông/Phương tiện lên <strong>100%</strong>) →{' '}
+                <strong>Tách văn bản</strong> theo dấu <code>|</code> → <strong>Tạo báo thức</strong> từ mục đầu tiên.
+              </li>
+              <li>
+                <em>Mẹo mở 1 chạm kiểu phimtat.vn:</em> Bấm Chia sẻ phím tắt này → <strong>Sao chép liên kết iCloud</strong> rồi dán vào mục <strong>Cài đặt → Thiết bị → Lưu liên kết</strong>!
+              </li>
+            </ol>
+          ) : (
+            <ol style={{ margin: '6px 0 8px 0', paddingLeft: 18, fontSize: '0.84rem', lineHeight: 1.5 }}>
+              <li>
+                Mở ứng dụng <strong>Phím tắt</strong> trên iPhone → chọn mục <strong>Tự động hóa</strong> →{' '}
+                <strong>Báo thức</strong> → chọn <strong>Khi bị dừng</strong> &amp; <strong>Chạy ngay</strong>.
+              </li>
+              <li>
+                Chọn <strong>Tự động hóa trống mới</strong> → thêm <strong>Đặt âm lượng 100%</strong> + tác vụ{' '}
+                <strong>Mở URL</strong> rồi dán liên kết đã chép:{' '}
+                <code style={{ wordBreak: 'break-all' }}>{recipeTarget.directLaunchUrl}</code>
+              </li>
+              <li>Bấm <strong>Xong</strong> — từ giờ hễ tắt chuông báo thức là bài tập tự bật lên!</li>
+            </ol>
+          )}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <a href="shortcuts://" className="btn btn-primary btn-compact">
               Mở Phím tắt

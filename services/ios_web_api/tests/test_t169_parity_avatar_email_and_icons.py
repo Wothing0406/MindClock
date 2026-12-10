@@ -40,7 +40,7 @@ def test_t169_png_icons_auto_email_otp_avatar_sync_one_time_alarm_and_timetable_
 
         manifest = client.get('/api/v1/pwa/manifest.webmanifest').json()
         assert manifest['orientation'] == 'any'
-        icon_srcs = [ic['src'] for ic in manifest['icons']]
+        icon_srcs = [ic['src'].split('?')[0] for ic in manifest['icons']]
         assert '/icons/icon-192.png' in icon_srcs
         assert '/icons/icon-512.png' in icon_srcs
 

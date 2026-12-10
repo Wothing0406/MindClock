@@ -165,6 +165,7 @@ class FirebaseAuthGateway
     }
 
     final Uri? backendUri = _effectiveBackendBaseUri;
+    AuthException? backendTransportError;
     if (backendUri != null) {
       try {
         return await _authenticateWithBackend(
@@ -175,14 +176,14 @@ class FirebaseAuthGateway
         );
       } on AuthException catch (e) {
         final String c = e.code.toUpperCase();
-        final bool canTryFirebase = isConfigured &&
-            (c == 'AUTH_TIMEOUT' ||
-                c == 'NETWORK_UNAVAILABLE' ||
-                c == 'CF_BROWSER_CHECK' ||
-                c.startsWith('AUTH_INVALID_JSON_'));
-        if (!canTryFirebase) {
+        final bool isTransportOrEdgeGate = c == 'AUTH_TIMEOUT' ||
+            c == 'NETWORK_UNAVAILABLE' ||
+            c == 'CF_BROWSER_CHECK' ||
+            c.startsWith('AUTH_INVALID_JSON_');
+        if (!isConfigured || !isTransportOrEdgeGate) {
           rethrow;
         }
+        backendTransportError = e;
       }
     }
 
@@ -227,10 +228,16 @@ class FirebaseAuthGateway
       await _persistSession(next);
       return next;
     } on AuthException catch (e) {
-      final Uri? backendUri = _effectiveBackendBaseUri;
-      if (backendUri != null && _shouldFallbackToBackend(e, isSignUp: isSignUp)) {
+      if (backendTransportError != null &&
+          backendTransportError.code.toUpperCase() == 'CF_BROWSER_CHECK') {
+        throw backendTransportError;
+      }
+      final Uri? fallbackUri = _effectiveBackendBaseUri;
+      if (backendTransportError == null &&
+          fallbackUri != null &&
+          _shouldFallbackToBackend(e, isSignUp: isSignUp)) {
         return _authenticateWithBackend(
-          base: backendUri,
+          base: fallbackUri,
           isSignUp: isSignUp,
           email: normalizedEmail,
           password: password,
@@ -582,14 +589,18 @@ class FirebaseAuthGateway
             jsonMap = decoded;
           }
         } on FormatException {
+          final String cfMitigated =
+              (res.headers.value('cf-mitigated') ?? '').toLowerCase();
           final bool isCfCheck = res.statusCode == 403 &&
-              (raw.contains('__cf_chl') || raw.contains('Just a moment'));
+              (cfMitigated.contains('challenge') ||
+                  raw.contains('__cf_chl') ||
+                  raw.contains('Just a moment'));
           throw AuthException(
             code: isCfCheck
                 ? 'CF_BROWSER_CHECK'
                 : 'AUTH_INVALID_JSON_${res.statusCode}',
             messageVi: isCfCheck
-                ? 'Máy chủ đang bật chế độ chặn kết nối trực tiếp từ ứng dụng điện thoại. Bạn có thể bấm Tiếp tục với Google hoặc tắt mục chặn tự động trên trang quản lý tên miền nhé.'
+                ? 'Tên miền đang bật kiểm tra trình duyệt cho đường dẫn máy chủ. Bạn thêm quy tắc bỏ qua cho /v1/* trên trang quản lý tên miền (hoặc bấm Bỏ qua bên dưới để dùng báo thức ngay) nhé.'
                 : 'Mạng hơi chập chờn hoặc phản hồi chưa hợp lệ, thử lại nhé!',
           );
         }

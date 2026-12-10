@@ -252,6 +252,14 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
             </button>
           )}
           {env.isIos && !env.isHomeScreen && (
+            <a
+              href={shortcutConfig.mobileconfigUrl || '/api/v1/shortcuts/mindclock.mobileconfig'}
+              className="btn btn-amber btn-compact"
+            >
+              Cài biểu tượng
+            </a>
+          )}
+          {env.isIos && !env.isHomeScreen && (
             <button
               type="button"
               className="btn btn-secondary btn-compact"
@@ -296,7 +304,9 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
               className="btn btn-primary btn-compact"
               onClick={() => void handleInstallShortcut()}
             >
-              Mở Phím tắt
+              {isSignedIcloudShortcutUrl(shortcutConfig.icloudInstallUrl)
+                ? 'Nhận phím tắt'
+                : 'Mở Phím tắt'}
             </button>
             <button
               type="button"

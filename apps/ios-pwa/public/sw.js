@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'mindclock-ios-shell-v13';
+const SHELL_CACHE = 'mindclock-ios-shell-v14';
 const CORE_URLS = [
   '/',
   '/index.html',
@@ -67,7 +67,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/download/') ||
     url.pathname.endsWith('.apk') ||
     url.pathname.endsWith('.ics') ||
-    url.pathname.endsWith('.shortcut')
+    url.pathname.endsWith('.shortcut') ||
+    url.pathname.endsWith('.mobileconfig')
   ) {
     return;
   }

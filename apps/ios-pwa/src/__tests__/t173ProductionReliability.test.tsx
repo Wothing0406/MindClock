@@ -1,12 +1,18 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import indexHtml from '../../index.html?raw';
 import manifestRaw from '../../public/manifest.webmanifest?raw';
 import swJs from '../../public/sw.js?raw';
 import { SettingsModal } from '../components/SettingsModal';
 import { ShortcutHubCard } from '../components/ShortcutHubCard';
-import { buildClientFallbackIcsText, isSignedIcloudShortcutUrl } from '../lib/shortcutCatalog';
-import { StudentUser } from '../types';
+import { WebAlarmRingerModal } from '../components/WebAlarmRingerModal';
+import {
+  buildAutoInitializedShortcuts,
+  buildClientFallbackIcsText,
+  isSignedIcloudShortcutUrl,
+} from '../lib/shortcutCatalog';
+import { buildAlarmBellWavDataUri } from '../lib/soundEngine';
+import { AlarmItem, StudentUser } from '../types';
 
 const mockUser: StudentUser = {
   userId: 'u_t173',
@@ -20,8 +26,8 @@ const mockUser: StudentUser = {
   emailVerified: true,
 };
 
-describe('T173 — iOS Home Screen Icon, RFC-5545 Calendar .ics, Shortcuts Recipe & APK SW Bypass', () => {
-  it('ships static manifest.webmanifest, unsized + 180x180 apple-touch-icon, and SW v13 APK bypass', () => {
+describe('T173 & T174 — iOS Home Screen Icon, Loud Escalating WAV Alarm, iCloud Link Bridge & Mobileconfig', () => {
+  it('ships static manifest.webmanifest, unsized + 180x180 apple-touch-icon, and SW v14 APK/mobileconfig bypass', () => {
     expect(indexHtml).toContain('href="/manifest.webmanifest"');
     expect(indexHtml).toContain('crossorigin="use-credentials"');
     expect(indexHtml).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=173" />');
@@ -31,10 +37,11 @@ describe('T173 — iOS Home Screen Icon, RFC-5545 Calendar .ics, Shortcuts Recip
     const manifest = JSON.parse(manifestRaw) as { icons: Array<{ src: string; sizes: string }> };
     expect(manifest.icons.some((i) => i.sizes === '180x180' && i.src.includes('apple-touch-icon.png'))).toBe(true);
 
-    expect(swJs).toContain('mindclock-ios-shell-v13');
+    expect(swJs).toContain('mindclock-ios-shell-v14');
     expect(swJs).toContain("url.pathname.startsWith('/download/')");
     expect(swJs).toContain("url.pathname.endsWith('.apk')");
     expect(swJs).toContain("url.pathname.endsWith('.ics')");
+    expect(swJs).toContain("url.pathname.endsWith('.mobileconfig')");
     expect(swJs).toContain("ct.includes('text/html')");
   });
 
@@ -52,15 +59,66 @@ describe('T173 — iOS Home Screen Icon, RFC-5545 Calendar .ics, Shortcuts Recip
     expect(ics).toContain('BEGIN:VALARM');
   });
 
-  it('opens Device Setup Guide in SettingsModal even when hub is null and shows 3-step Shortcuts recipe instead of unsigned .shortcut', () => {
+  it('synthesizes 16-bit PCM RIFF WAV alarm bell and escalates WebAlarmRingerModal volume 22% -> 100%', () => {
+    const wavUri = buildAlarmBellWavDataUri('sunrise_bell');
+    expect(wavUri.startsWith('data:audio/wav;base64,UklGR')).toBe(true);
+    expect(wavUri.length).toBeGreaterThan(20_000);
+
+    vi.useFakeTimers();
+    try {
+      const testAlarm: AlarmItem = {
+        alarmId: 'al_t174',
+        localTime: '06:00',
+        timeZone: 'Asia/Ho_Chi_Minh',
+        weekdays: [1, 2, 3, 4, 5, 6, 7],
+        enabled: true,
+        label: 'Dậy giải Toán sáng',
+        subjectCode: 'TOAN',
+        challengeMode: 'short_review',
+        snoozeMinutes: null,
+        revision: 2,
+        iosSyncStatus: 'not_installed',
+        iosSyncLabelVi: 'Chưa cài',
+        shortcutUrl: '',
+        wakeChallengeUrl: '',
+      };
+
+      render(
+        <WebAlarmRingerModal
+          alarm={testAlarm}
+          onOpenQuestionToStop={() => undefined}
+          onDismissNormalOrAutoStop={() => undefined}
+          onSnoozeNormal={() => undefined}
+        />
+      );
+
+      const meter = screen.getByTestId('alarm-volume-ramp-meter');
+      expect(meter.textContent).toContain('22% / 100%');
+
+      act(() => {
+        vi.advanceTimersByTime(45_000);
+      });
+      expect(meter.textContent).toContain('100% / 100%');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('eliminates dead .shortcut URLs, exposes 1-tap mobileconfig WebClip, and shows 100%-volume + Automation recipes', () => {
     expect(isSignedIcloudShortcutUrl('/api/v1/shortcuts/file/alarm_sync.shortcut')).toBe(false);
     expect(isSignedIcloudShortcutUrl('https://www.icloud.com/shortcuts/abc123def456')).toBe(true);
+
+    const autoBundle = buildAutoInitializedShortcuts(null, 'u_t174', 'https://mindclock.online');
+    expect(autoBundle.mobileconfigUrl).toBe('https://mindclock.online/api/v1/shortcuts/mindclock.mobileconfig');
+    for (const sc of autoBundle.shortcuts) {
+      expect(sc.installFileUrl).not.toContain('.shortcut');
+    }
 
     render(
       <SettingsModal
         user={mockUser}
         hub={null}
-        isGuestLocalMode={true}
+        isGuestLocalMode={false}
         env={{ isIos: true, isIphone: true, isAndroid: false, isDesktop: false, isHomeScreen: false }}
         themeMode="light"
         onToggleTheme={() => undefined}
@@ -72,6 +130,7 @@ describe('T173 — iOS Home Screen Icon, RFC-5545 Calendar .ics, Shortcuts Recip
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Thiết bị' }));
+    expect(screen.getByPlaceholderText('https://www.icloud.com/shortcuts/...')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cài Màn hình chính' }));
     expect(screen.getByText(/Bước 1: Thêm vào Màn hình chính/i)).toBeTruthy();
 
@@ -83,8 +142,12 @@ describe('T173 — iOS Home Screen Icon, RFC-5545 Calendar .ics, Shortcuts Recip
     );
     const attachBtns = within(container).getAllByRole('button', { name: 'Gắn tự động' });
     fireEvent.click(attachBtns[0]);
-    expect(container.textContent).toContain('Tự động hóa');
+    expect(container.textContent).toContain('Đặt âm lượng');
+    expect(container.textContent).toContain('100%');
     expect(container.textContent).toContain('Mở Phím tắt');
+
+    fireEvent.click(attachBtns[1]);
+    expect(container.textContent).toContain('Tự động hóa');
 
     const buttons = Array.from(container.querySelectorAll('.btn'));
     for (const btn of buttons) {

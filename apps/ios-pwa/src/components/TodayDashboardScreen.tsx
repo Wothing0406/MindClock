@@ -6,8 +6,15 @@ import {
   getSubjectLabelVi,
   saveConfirmedStudyPlan,
 } from '../lib/catalog';
-import { detectIosEnvironment, triggerIosShortcutUrl } from '../lib/iosBridge';
-import { ShortcutQuickAction } from '../lib/shortcutCatalog';
+import {
+  detectIosEnvironment,
+  launchShortcutWithPermissionGuard,
+} from '../lib/iosBridge';
+import {
+  isSignedIcloudShortcutUrl,
+  openIosCalendarSync,
+  ShortcutQuickAction,
+} from '../lib/shortcutCatalog';
 import { soundEngine } from '../lib/soundEngine';
 import {
   AlarmChallengeMode,
@@ -61,6 +68,7 @@ interface TodayDashboardScreenProps {
   onOpenOnboardingPlan: () => void;
   onSwitchToCafeTab: () => void;
   onTriggerQuickAction?: (action: ShortcutQuickAction) => void;
+  onPreviewAlarmRing?: (alarm: AlarmItem) => void;
   onRefreshHub: () => Promise<void>;
 }
 
@@ -242,6 +250,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   onOpenOnboardingPlan,
   onSwitchToCafeTab,
   onTriggerQuickAction,
+  onPreviewAlarmRing,
   onRefreshHub,
 }) => {
   const env = detectIosEnvironment();
@@ -729,11 +738,41 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                   <button
                     type="button"
                     className="btn btn-amber btn-compact"
-                    onClick={() => triggerIosShortcutUrl(primaryMorningAlarm.shortcutUrl)}
+                    onClick={() => {
+                      soundEngine.unlockAlarmAudioAndWakeLock();
+                      launchShortcutWithPermissionGuard(primaryMorningAlarm.shortcutUrl, () => {
+                        const icloudUrl = (hub?.shortcutConfig?.icloudInstallUrl || '').trim();
+                        if (isSignedIcloudShortcutUrl(icloudUrl)) {
+                          setWalletNoticeVi('Đang mở liên kết nhận Phím tắt đặt chuông iPhone...');
+                          window.open(icloudUrl, '_blank', 'noopener,noreferrer');
+                          return;
+                        }
+                        setWalletNoticeVi(
+                          'Máy chưa có Phím tắt MindClock_Alarm — đang mở Lịch chuông để nhắc đúng giờ!'
+                        );
+                        openIosCalendarSync(hub?.shortcutConfig?.httpsFeedUrl, [
+                          {
+                            localTime: primaryMorningAlarm.localTime,
+                            label: primaryMorningAlarm.label,
+                            weekdays: primaryMorningAlarm.weekdays,
+                            alarmId: primaryMorningAlarm.alarmId,
+                          },
+                        ]);
+                      });
+                    }}
                   >
                     Cài chuông iPhone
                   </button>
                 )}
+              {onPreviewAlarmRing && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={() => onPreviewAlarmRing(primaryMorningAlarm)}
+                >
+                  Kêu thử chuông
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-secondary btn-compact"
@@ -905,6 +944,15 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                     checked={al.enabled}
                     onChange={(e) => void onToggleAlarmEnabled(al, e.target.checked)}
                   />
+                  {onPreviewAlarmRing && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-compact"
+                      onClick={() => onPreviewAlarmRing(al)}
+                    >
+                      Kêu thử
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"

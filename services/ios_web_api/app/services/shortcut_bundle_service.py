@@ -3,7 +3,9 @@ from __future__ import annotations
 import hashlib
 import hmac
 import plistlib
+import re
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
@@ -14,6 +16,7 @@ from app.config import IosWebApiSettings
 from app.db import (
     Alarm,
     CommitmentGroup,
+    EvolvingFirestoreDoc,
     GroupStudySchedule,
     GroupStudyScheduleMember,
     IosAlarmSyncState,
@@ -21,6 +24,161 @@ from app.db import (
 )
 from app.envelope import AppError
 from app.security import build_ios_shortcut_url, subject_label_vi
+
+_SIGNED_ICLOUD_SHORTCUT_RE = re.compile(
+    r'^https://(?:www\.)?icloud\.com/shortcuts/[A-Za-z0-9]+/?$',
+    re.IGNORECASE,
+)
+VALID_SHORTCUT_KEYS: set[str] = {
+    'alarm_sync',
+    'wake_challenge',
+    'focus_desk',
+    'exam_room',
+    'streak_group',
+}
+
+
+def is_signed_icloud_shortcut_url(url: str | None) -> bool:
+    raw = (url or '').strip()
+    if not raw:
+        return False
+    return bool(_SIGNED_ICLOUD_SHORTCUT_RE.match(raw))
+
+
+def get_persisted_icloud_shortcuts(
+    db: Session | None,
+    cfg: IosWebApiSettings,
+) -> dict[str, str]:
+    links: dict[str, str] = {}
+    env_url = (cfg.ios_shortcut_icloud_url or '').strip()
+    if is_signed_icloud_shortcut_url(env_url):
+        links['alarm_sync'] = env_url
+
+    if db is not None:
+        row = db.scalar(
+            select(EvolvingFirestoreDoc).where(
+                EvolvingFirestoreDoc.collection_name == 'system_config',
+                EvolvingFirestoreDoc.doc_id == 'ios_shortcuts',
+            )
+        )
+        if row and isinstance(row.payload_json, dict):
+            stored_links = row.payload_json.get('links')
+            if isinstance(stored_links, dict):
+                for key, val in stored_links.items():
+                    clean_val = str(val or '').strip()
+                    if key in VALID_SHORTCUT_KEYS and is_signed_icloud_shortcut_url(clean_val):
+                        links[key] = clean_val
+    return links
+
+
+def save_persisted_icloud_shortcut(
+    db: Session,
+    cfg: IosWebApiSettings,
+    *,
+    icloud_url: str,
+    shortcut_key: str = 'alarm_sync',
+) -> dict[str, str]:
+    key = (shortcut_key or 'alarm_sync').strip().lower()
+    if key not in VALID_SHORTCUT_KEYS:
+        raise AppError(400, 'INVALID_SHORTCUT_KEY', 'Mã phím tắt không hợp lệ.')
+    clean_url = (icloud_url or '').strip()
+    if clean_url and not is_signed_icloud_shortcut_url(clean_url):
+        raise AppError(
+            400,
+            'INVALID_ICLOUD_SHORTCUT_URL',
+            'Liên kết cần đúng dạng https://www.icloud.com/shortcuts/... do ứng dụng Phím tắt cấp.',
+        )
+
+    row = db.scalar(
+        select(EvolvingFirestoreDoc).where(
+            EvolvingFirestoreDoc.collection_name == 'system_config',
+            EvolvingFirestoreDoc.doc_id == 'ios_shortcuts',
+        )
+    )
+    existing_links: dict[str, str] = {}
+    if row and isinstance(row.payload_json, dict):
+        raw_links = row.payload_json.get('links')
+        if isinstance(raw_links, dict):
+            existing_links = {
+                str(k): str(v).strip()
+                for k, v in raw_links.items()
+                if str(k) in VALID_SHORTCUT_KEYS and is_signed_icloud_shortcut_url(str(v))
+            }
+
+    if clean_url:
+        existing_links[key] = clean_url
+    else:
+        existing_links.pop(key, None)
+
+    next_payload = {'links': existing_links}
+    if row is None:
+        row = EvolvingFirestoreDoc(
+            collection_name='system_config',
+            doc_id='ios_shortcuts',
+            status='ACTIVE',
+            payload_json=next_payload,
+        )
+        db.add(row)
+    else:
+        row.payload_json = next_payload
+    db.commit()
+    return get_persisted_icloud_shortcuts(db, cfg)
+
+
+def generate_ios_webclip_mobileconfig_bytes(
+    *,
+    public_base_url: str,
+    icon_png_bytes: bytes | None = None,
+) -> bytes:
+    base_pub = (public_base_url or 'https://mindclock.online').rstrip('/')
+    resolved_icon = icon_png_bytes
+    if resolved_icon is None:
+        asset_path = Path(__file__).resolve().parent.parent / 'assets' / 'apple-touch-icon.png'
+        if asset_path.is_file():
+            resolved_icon = asset_path.read_bytes()
+
+    main_clip: dict[str, Any] = {
+        'PayloadType': 'com.apple.webClip.managed',
+        'PayloadVersion': 1,
+        'PayloadIdentifier': 'online.mindclock.ios.webclip.main',
+        'PayloadUUID': '6a1f9c24-7b81-4e92-8f13-1d4e70a9b101',
+        'PayloadDisplayName': 'Biểu tượng MindClock',
+        'PayloadDescription': 'Mở thẳng MindClock toàn màn hình trên iPhone và iPad.',
+        'Label': 'MindClock',
+        'URL': f'{base_pub}/',
+        'FullScreen': True,
+        'IsRemovable': True,
+        'Precomposed': True,
+    }
+    wake_clip: dict[str, Any] = {
+        'PayloadType': 'com.apple.webClip.managed',
+        'PayloadVersion': 1,
+        'PayloadIdentifier': 'online.mindclock.ios.webclip.wake',
+        'PayloadUUID': '6a1f9c24-7b81-4e92-8f13-1d4e70a9b102',
+        'PayloadDisplayName': 'Mở câu sáng MindClock',
+        'PayloadDescription': 'Chạm 1 lần vào thẳng thử thách câu hỏi sáng.',
+        'Label': 'Câu sáng',
+        'URL': f'{base_pub}/?action=start-challenge&alarmId=morning_default',
+        'FullScreen': True,
+        'IsRemovable': True,
+        'Precomposed': True,
+    }
+    if resolved_icon:
+        main_clip['Icon'] = resolved_icon
+        wake_clip['Icon'] = resolved_icon
+
+    profile_dict: dict[str, Any] = {
+        'PayloadType': 'Configuration',
+        'PayloadVersion': 1,
+        'PayloadIdentifier': 'online.mindclock.ios.profile.v174',
+        'PayloadUUID': '5c8e3d90-4a12-4b67-9c11-8f20e4a61740',
+        'PayloadDisplayName': 'MindClock — Biểu tượng & Chuông học',
+        'PayloadDescription': 'Thêm biểu tượng MindClock và lối tắt Mở câu sáng lên Màn hình chính iPhone/iPad (có thể gỡ bất kỳ lúc nào).',
+        'PayloadOrganization': 'MindClock',
+        'PayloadRemovalDisallowed': False,
+        'PayloadContent': [main_clip, wake_clip],
+    }
+    return plistlib.dumps(profile_dict, fmt=plistlib.FMT_XML)
 
 _ISO_WEEKDAY_TO_BYDAY: dict[int, str] = {
     1: 'MO',
@@ -112,11 +270,14 @@ def build_all_shortcuts_catalog(
     cfg: IosWebApiSettings,
     public_base_url: str,
     user_id: str,
+    db: Session | None = None,
 ) -> dict[str, Any]:
     base_pub = (public_base_url or cfg.ios_web_public_url).rstrip('/')
     feed_tok = issue_calendar_feed_token(user_id, cfg.local_auth_jwt_secret)
     https_feed_url = f'{base_pub}/api/v1/shortcuts/alarms-feed.ics?token={quote(feed_tok)}'
     webcal_feed_url = _to_webcal_url(https_feed_url)
+    mobileconfig_url = f'{base_pub}/api/v1/shortcuts/mindclock.mobileconfig'
+    persisted = get_persisted_icloud_shortcuts(db, cfg)
 
     test_cb = f'{base_pub}/?shortcutConfirmed=1&alarmId=test_ping'
     alarm_test_run_url, _ = build_ios_shortcut_url(
@@ -133,16 +294,12 @@ def build_all_shortcuts_catalog(
             'shortcutName': cfg.ios_shortcut_name,
             'titleVi': 'Đặt chuông báo thức',
             'actionLabelVi': 'Chạy đặt chuông',
-            'installLabelVi': 'Tải phím tắt',
-            'summaryVi': 'Tự động tạo giờ báo thức trong Đồng hồ điện thoại và xác nhận đồng bộ.',
+            'installLabelVi': 'Nhận phím tắt',
+            'summaryVi': 'Tăng âm lượng 100%, tạo báo thức thật trong Đồng hồ iPhone và xác nhận đồng bộ.',
             'actionParam': 'open-alarms',
             'directLaunchUrl': f'{base_pub}/?action=open-alarms',
             'runShortcutUrl': alarm_test_run_url,
-            'installFileUrl': (
-                cfg.ios_shortcut_icloud_url.strip()
-                if cfg.ios_shortcut_icloud_url.strip()
-                else f'{base_pub}/api/v1/shortcuts/file/alarm_sync.shortcut'
-            ),
+            'installFileUrl': persisted.get('alarm_sync', ''),
             'webcalUrl': webcal_feed_url,
         },
         {
@@ -150,12 +307,12 @@ def build_all_shortcuts_catalog(
             'shortcutName': 'MindClock_MoCauSang',
             'titleVi': 'Mở câu hỏi sáng',
             'actionLabelVi': 'Mở câu sáng',
-            'installLabelVi': 'Tải phím tắt',
+            'installLabelVi': 'Nhận phím tắt',
             'summaryVi': 'Tắt chuông là mở thẳng câu hỏi khởi động buổi sáng để cộng chuỗi.',
             'actionParam': 'start-challenge',
             'directLaunchUrl': f'{base_pub}/?action=start-challenge&alarmId=morning_default',
             'runShortcutUrl': 'shortcuts://run-shortcut?name=MindClock_MoCauSang',
-            'installFileUrl': f'{base_pub}/api/v1/shortcuts/file/wake_challenge.shortcut',
+            'installFileUrl': persisted.get('wake_challenge', ''),
             'webcalUrl': '',
         },
         {
@@ -163,12 +320,12 @@ def build_all_shortcuts_catalog(
             'shortcutName': 'MindClock_BanDotGio',
             'titleVi': 'Vào bàn đốt giờ',
             'actionLabelVi': 'Vào đốt giờ',
-            'installLabelVi': 'Tải phím tắt',
+            'installLabelVi': 'Nhận phím tắt',
             'summaryVi': 'Mở thẳng bàn hẹn giờ tập trung theo chuyên đề để tích phút học thật.',
             'actionParam': 'start-focus',
             'directLaunchUrl': f'{base_pub}/?action=start-focus',
             'runShortcutUrl': 'shortcuts://run-shortcut?name=MindClock_BanDotGio',
-            'installFileUrl': f'{base_pub}/api/v1/shortcuts/file/focus_desk.shortcut',
+            'installFileUrl': persisted.get('focus_desk', ''),
             'webcalUrl': '',
         },
         {
@@ -176,12 +333,12 @@ def build_all_shortcuts_catalog(
             'shortcutName': 'MindClock_PhongThi',
             'titleVi': 'Vào phòng thi chuẩn',
             'actionLabelVi': 'Vào phòng thi',
-            'installLabelVi': 'Tải phím tắt',
+            'installLabelVi': 'Nhận phím tắt',
             'summaryVi': 'Mở thẳng phòng luyện đề 3 phần bấm giờ tự động chống khoanh vội.',
             'actionParam': 'start-exam',
             'directLaunchUrl': f'{base_pub}/?action=start-exam',
             'runShortcutUrl': 'shortcuts://run-shortcut?name=MindClock_PhongThi',
-            'installFileUrl': f'{base_pub}/api/v1/shortcuts/file/exam_room.shortcut',
+            'installFileUrl': persisted.get('exam_room', ''),
             'webcalUrl': '',
         },
         {
@@ -189,12 +346,12 @@ def build_all_shortcuts_catalog(
             'shortcutName': 'MindClock_NhomChuoi',
             'titleVi': 'Mở nhóm giữ chuỗi',
             'actionLabelVi': 'Mở nhóm học',
-            'installLabelVi': 'Tải phím tắt',
+            'installLabelVi': 'Nhận phím tắt',
             'summaryVi': 'Mở thẳng nhóm học chung để nhận kèo hẹn giờ và cứu bồ lỗi sai.',
             'actionParam': 'open-group',
             'directLaunchUrl': f'{base_pub}/?action=open-group',
             'runShortcutUrl': 'shortcuts://run-shortcut?name=MindClock_NhomChuoi',
-            'installFileUrl': f'{base_pub}/api/v1/shortcuts/file/streak_group.shortcut',
+            'installFileUrl': persisted.get('streak_group', ''),
             'webcalUrl': '',
         },
     ]
@@ -202,6 +359,8 @@ def build_all_shortcuts_catalog(
     return {
         'webcalFeedUrl': webcal_feed_url,
         'httpsFeedUrl': https_feed_url,
+        'mobileconfigUrl': mobileconfig_url,
+        'icloudLinks': persisted,
         'shortcuts': items,
     }
 

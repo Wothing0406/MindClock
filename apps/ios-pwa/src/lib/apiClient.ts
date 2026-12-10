@@ -793,6 +793,16 @@ export const iosApi = {
     return `${API_BASE}/api/v1/alarms/${encodeURIComponent(alarmId)}/calendar.ics${qs}`;
   },
 
+  async saveSharedIcloudShortcutLink(params: {
+    icloudUrl: string;
+    shortcutKey?: string;
+  }): Promise<{ icloudUrl: string; links: Record<string, string>; messageVi: string }> {
+    return requestJson('/api/v1/shortcuts/icloud-link', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
   // ---------------- WALLET & TICKETS ----------------
   async fetchSharedWallet(): Promise<SharedWalletSnapshot> {
     const raw = await requestJson<Record<string, unknown>>('/v1/wallet');

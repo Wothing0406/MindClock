@@ -133,14 +133,15 @@ class AlarmAndGroupService:
             cfg=self.cfg,
             public_base_url=base_pub,
             user_id=user.id,
+            db=self.db,
         )
+        icloud_links = catalog_bundle.get('icloudLinks') or {}
+        alarm_icloud_url = str(icloud_links.get('alarm_sync') or '').strip()
         return {
             'shortcutName': self.cfg.ios_shortcut_name,
-            'icloudInstallUrl': (
-                self.cfg.ios_shortcut_icloud_url.strip()
-                or f'{base_pub}/api/v1/shortcuts/file/alarm_sync.shortcut'
-            ),
-            'hasIcloudLink': True,
+            'icloudInstallUrl': alarm_icloud_url,
+            'hasIcloudLink': bool(alarm_icloud_url),
+            'mobileconfigUrl': catalog_bundle['mobileconfigUrl'],
             'createShortcutUrl': 'shortcuts://create-shortcut',
             'testShortcutUrl': test_url,
             'automationWakeUrl': f'{base_pub}/?action=start-challenge&alarmId=morning_default',
@@ -148,7 +149,7 @@ class AlarmAndGroupService:
             'httpsFeedUrl': catalog_bundle['httpsFeedUrl'],
             'shortcutsCatalog': catalog_bundle['shortcuts'],
             'autoRecipeStepsVi': [
-                'Bấm nút tải phím tắt để cài sẵn tự động vào máy.',
+                'Bấm Nhận phím tắt (hoặc Cài biểu tượng) để ghim nhanh lên máy.',
                 'Chạm chạy thử 1 lần và chọn Luôn cho phép.',
                 'Mọi giờ chuông cá nhân và hẹn học nhóm sẽ tự nối sang Đồng hồ.',
             ],

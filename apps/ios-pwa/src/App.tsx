@@ -170,6 +170,20 @@ export const App: React.FC = () => {
   const isGuestLocalMode = session?.idToken === 'local_guest_alarm_only';
 
   useEffect(() => {
+    const unlockOnce = () => {
+      soundEngine.unlockAlarmAudioAndWakeLock();
+    };
+    window.addEventListener('pointerdown', unlockOnce, { passive: true });
+    window.addEventListener('touchstart', unlockOnce, { passive: true });
+    window.addEventListener('keydown', unlockOnce);
+    return () => {
+      window.removeEventListener('pointerdown', unlockOnce);
+      window.removeEventListener('touchstart', unlockOnce);
+      window.removeEventListener('keydown', unlockOnce);
+    };
+  }, []);
+
+  useEffect(() => {
     setConfirmedPlan(session ? loadConfirmedStudyPlan(session.user.userId) : null);
   }, [session?.user.userId]);
 
@@ -383,7 +397,7 @@ export const App: React.FC = () => {
         const diffMins = nowMins - schedMins;
         if (diffMins < 0 || diffMins > 2) continue;
 
-        const firedKey = `mindclock.web.rang.${alarm.alarmId}.${ymd}.${alarm.localTime}`;
+        const firedKey = `mindclock.web.rang.${alarm.alarmId}.rev${alarm.revision || 1}.${ymd}.${alarm.localTime}`;
         try {
           if (localStorage.getItem(firedKey) === '1') continue;
           localStorage.setItem(firedKey, '1');
@@ -876,6 +890,10 @@ export const App: React.FC = () => {
               onWalletUpdated={(nextWallet) => setWallet(nextWallet)}
               onOpenAlarmEditor={(opts) => setAlarmEditorTarget(opts)}
               onToggleAlarmEnabled={handleToggleAlarm}
+              onPreviewAlarmRing={(al) => {
+                soundEngine.unlockAlarmAudioAndWakeLock();
+                setRingingAlarm(al);
+              }}
               onStartWakeChallengeNow={(aid, subj) => {
                 setActiveAlarmId(aid);
                 setChallengeSubjectHint(subj);
@@ -932,6 +950,7 @@ export const App: React.FC = () => {
           timetableSlots={timetableSlots}
           isGuestLocalMode={isGuestLocalMode}
           onSaved={(saved) => {
+            soundEngine.unlockAlarmAudioAndWakeLock();
             if (isGuestLocalMode) {
               const exists = localAlarms.some((a) => a.alarmId === saved.alarmId);
               const next = exists
@@ -940,10 +959,18 @@ export const App: React.FC = () => {
               setLocalAlarms(next);
               saveLocalGuestAlarms(next);
             } else {
+              setHub((prev) => {
+                if (!prev) return prev;
+                const exists = prev.alarms.some((a) => a.alarmId === saved.alarmId);
+                const nextAlarms = exists
+                  ? prev.alarms.map((a) => (a.alarmId === saved.alarmId ? saved : a))
+                  : [...prev.alarms, saved];
+                return { ...prev, alarms: nextAlarms };
+              });
               void loadHubData();
             }
             setAlarmEditorTarget(null);
-            setActionBannerVi(`Đã lưu báo thức ${saved.localTime} (${saved.label}).`);
+            setActionBannerVi(`Đã lưu báo thức ${saved.localTime} (${saved.label}) — loa chuông tăng dần âm lượng đã sẵn sàng.`);
           }}
           onDeleted={(deletedId) => {
             if (isGuestLocalMode) {
@@ -1028,6 +1055,7 @@ export const App: React.FC = () => {
             setSession(nextSession);
           }}
           onTriggerQuickAction={handleTriggerShortcutAction}
+          onRefreshHub={loadHubData}
           onRequireLogin={() => {
             saveStoredSession(null);
             setSession(null);

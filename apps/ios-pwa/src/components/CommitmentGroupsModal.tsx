@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { buildFallbackCommitmentHubFromHubData, iosApi } from '../lib/apiClient';
 import { ALL_THPT_SUBJECTS, getSubjectLabelVi } from '../lib/catalog';
-import { detectIosEnvironment, triggerIosShortcutUrl } from '../lib/iosBridge';
+import { detectIosEnvironment, launchShortcutWithPermissionGuard } from '../lib/iosBridge';
 import { loadOfflineDeck } from '../lib/offlineStore';
+import { isSignedIcloudShortcutUrl, openIosCalendarSync } from '../lib/shortcutCatalog';
 import { soundEngine } from '../lib/soundEngine';
 import {
   CommitmentGroupHubWire,
@@ -228,9 +229,17 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
         return;
       }
       setConflictModal(null);
+      soundEngine.unlockAlarmAudioAndWakeLock();
       soundEngine.playRewardChime('correct');
       if (env.isIos && res.shortcutUrl) {
-        triggerIosShortcutUrl(res.shortcutUrl);
+        launchShortcutWithPermissionGuard(res.shortcutUrl, () => {
+          const icloudUrl = (hub?.shortcutConfig?.icloudInstallUrl || '').trim();
+          if (isSignedIcloudShortcutUrl(icloudUrl)) {
+            window.open(icloudUrl, '_blank', 'noopener,noreferrer');
+            return;
+          }
+          openIosCalendarSync(hub?.shortcutConfig?.httpsFeedUrl);
+        });
       }
       setNoticeVi('Đã nhận kèo và bật chuông hẹn học nhóm.');
       await refreshAll();
@@ -257,9 +266,24 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
         },
         `grp_alarm_${Date.now()}`
       );
+      soundEngine.unlockAlarmAudioAndWakeLock();
       soundEngine.playSuccessChime();
       if (env.isIos && created.shortcutUrl) {
-        triggerIosShortcutUrl(created.shortcutUrl);
+        launchShortcutWithPermissionGuard(created.shortcutUrl, () => {
+          const icloudUrl = (hub?.shortcutConfig?.icloudInstallUrl || '').trim();
+          if (isSignedIcloudShortcutUrl(icloudUrl)) {
+            window.open(icloudUrl, '_blank', 'noopener,noreferrer');
+            return;
+          }
+          openIosCalendarSync(hub?.shortcutConfig?.httpsFeedUrl, [
+            {
+              localTime: created.localTime,
+              label: created.label,
+              weekdays: created.weekdays,
+              alarmId: created.alarmId,
+            },
+          ]);
+        });
       }
       setNoticeVi(`Đã bật chuông nhóm lúc ${localTime}.`);
       await refreshAll();

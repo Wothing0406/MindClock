@@ -192,3 +192,10 @@ class MistakeBountyRescueBody(BaseModel):
     explanation_vi: str = Field(alias='explanationVi', min_length=8, max_length=300)
 
     model_config = {'populate_by_name': True}
+
+
+class IcloudShortcutLinkBody(BaseModel):
+    icloud_url: str = Field(default='', alias='icloudUrl', max_length=512)
+    shortcut_key: str = Field(default='alarm_sync', alias='shortcutKey', max_length=40)
+
+    model_config = {'populate_by_name': True}

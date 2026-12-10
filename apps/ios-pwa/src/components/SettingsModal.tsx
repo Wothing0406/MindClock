@@ -23,6 +23,7 @@ interface SettingsModalProps {
   onToggleTheme: (next: 'light' | 'dark') => void;
   onUserUpdated: (next: StudentUser) => void;
   onTriggerQuickAction?: (action: ShortcutQuickAction) => void;
+  onRefreshHub?: () => Promise<void>;
   onRequireLogin?: () => void;
   onLogout: () => Promise<void>;
   onAccountDeleted: () => void;
@@ -39,6 +40,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onToggleTheme,
   onUserUpdated,
   onTriggerQuickAction,
+  onRefreshHub,
   onRequireLogin,
   onLogout,
   onAccountDeleted,
@@ -52,6 +54,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [cafePrefs, setCafePrefs] = useState<CafeUserPreferences>(() => loadCafePreferences());
   const [showDeviceSetupGuide, setShowDeviceSetupGuide] = useState(false);
   const [handoffCode, setHandoffCode] = useState<string | null>(null);
+  const [icloudLinkDraft, setIcloudLinkDraft] = useState(
+    () => hub?.shortcutConfig?.icloudInstallUrl || ''
+  );
+  const [savingIcloudLink, setSavingIcloudLink] = useState(false);
 
   const [otpInput, setOtpInput] = useState('');
   const [otpCooldown, setOtpCooldown] = useState(0);
@@ -334,6 +340,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
               )}
 
+              {env.isIos && !env.isHomeScreen && (
+                <a
+                  href={
+                    hub?.shortcutConfig?.mobileconfigUrl ||
+                    '/api/v1/shortcuts/mindclock.mobileconfig'
+                  }
+                  className="btn btn-amber btn-compact"
+                >
+                  Cài biểu tượng
+                </a>
+              )}
+
               {(env.isAndroid || env.isDesktop) && (
                 <a
                   href="/download/mindclock-android.apk"
@@ -349,6 +367,58 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="sub-box-amber" style={{ marginBottom: 0 }}>
                 Mã nối tài khoản 1 lần:{' '}
                 <strong style={{ fontSize: '1.16rem' }}>{handoffCode}</strong> (10 phút).
+              </div>
+            )}
+
+            {!isGuestLocalMode && (
+              <div className="sub-box-soft" style={{ marginBottom: 0 }}>
+                <strong style={{ fontSize: '0.92rem' }}>
+                  Liên kết Phím tắt iCloud mở 1 chạm (kiểu phimtat.vn)
+                </strong>
+                <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: 3 }}>
+                  Dán liên kết <strong>icloud.com/shortcuts/...</strong> của phím tắt{' '}
+                  <strong>{hub?.shortcutConfig?.shortcutName || 'MindClock_Alarm'}</strong> (gồm Đặt âm lượng 100% → Tạo báo thức → Mở URL) để mọi máy bấm 1 chạm nhận ngay:
+                </div>
+                <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                  <input
+                    type="url"
+                    className="input-field"
+                    style={{ flex: '1 1 220px' }}
+                    placeholder="https://www.icloud.com/shortcuts/..."
+                    value={icloudLinkDraft}
+                    onChange={(e) => setIcloudLinkDraft(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-compact"
+                    disabled={savingIcloudLink}
+                    onClick={async () => {
+                      setSavingIcloudLink(true);
+                      setErrorVi(null);
+                      setNoticeVi(null);
+                      try {
+                        const res = await iosApi.saveSharedIcloudShortcutLink({
+                          icloudUrl: icloudLinkDraft.trim(),
+                          shortcutKey: 'alarm_sync',
+                        });
+                        setIcloudLinkDraft(res.icloudUrl);
+                        setNoticeVi(res.messageVi);
+                        soundEngine.playSuccessChime();
+                        if (onRefreshHub) {
+                          await onRefreshHub();
+                        }
+                      } catch (err) {
+                        setErrorVi(
+                          err instanceof Error ? err.message : 'Chưa lưu được liên kết iCloud.'
+                        );
+                      } finally {
+                        setSavingIcloudLink(false);
+                      }
+                    }}
+                  >
+                    {savingIcloudLink ? 'Đang lưu' : 'Lưu liên kết'}
+                  </button>
+                </div>
               </div>
             )}
 

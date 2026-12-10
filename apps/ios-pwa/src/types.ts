@@ -37,6 +37,7 @@ export interface ShortcutConfig {
   shortcutName: string;
   icloudInstallUrl: string;
   hasIcloudLink: boolean;
+  mobileconfigUrl?: string;
   createShortcutUrl?: string;
   testShortcutUrl: string;
   automationWakeUrl: string;

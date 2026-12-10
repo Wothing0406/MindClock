@@ -27,41 +27,8 @@ export function loadPreferredAlarmTone(): AlarmToneId {
 
 export function playAlarmToneSample(tone: AlarmToneId): void {
   if (typeof window === 'undefined') return;
-  const AudioCtx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) {
-    soundEngine.playSuccessChime();
-    return;
-  }
-  try {
-    const ctx = new AudioCtx();
-    const notes =
-      tone === 'warm_marimba'
-        ? [523.25, 659.25, 783.99]
-        : tone === 'clear_chime'
-          ? [659.25, 880, 1046.5]
-          : [587.33, 739.99, 880];
-    const now = ctx.currentTime;
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = tone === 'warm_marimba' ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.16);
-      gain.gain.setValueAtTime(0.001, now + idx * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.24, now + idx * 0.16 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.42);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.16);
-      osc.stop(now + idx * 0.16 + 0.45);
-    });
-    window.setTimeout(() => {
-      void ctx.close().catch(() => undefined);
-    }, 1100);
-  } catch {
-    soundEngine.playSuccessChime();
-  }
+  soundEngine.unlockAlarmAudioAndWakeLock();
+  soundEngine.playEscalatingAlarmPulse(1, tone);
 }
 
 interface AlarmEditorModalProps {
@@ -147,6 +114,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
   };
 
   const handleSave = async (installOnIphoneAfterSave = false) => {
+    soundEngine.unlockAlarmAudioAndWakeLock();
     setSaving(true);
     setErrorVi(null);
     const cleanLabel =

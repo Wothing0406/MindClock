@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { soundEngine } from '../lib/soundEngine';
 import { AlarmItem } from '../types';
 import { loadPreferredAlarmTone } from './AlarmEditorModal';
 
@@ -10,6 +11,7 @@ interface WebAlarmRingerModalProps {
 }
 
 const MAX_RING_SECONDS = 15 * 60;
+const FULL_VOLUME_RAMP_SECONDS = 45;
 
 export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
   alarm,
@@ -19,92 +21,37 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
 }) => {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [soundMutedByBrowser, setSoundMutedByBrowser] = useState(false);
-  const audioCtxRef = useRef<AudioContext | null>(null);
 
   const isNormalMode = alarm.challengeMode === 'normal';
   const snoozeMins = alarm.snoozeMinutes || 5;
+  const rampProgress = Math.min(1, elapsedSec / FULL_VOLUME_RAMP_SECONDS);
+  const currentVolumePct = Math.min(100, Math.round(22 + rampProgress * 78));
 
-  const playChimePulse = (progressRatio: number) => {
-    if (typeof window === 'undefined') return;
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-
-    try {
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new AudioCtx();
-      }
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') {
-        setSoundMutedByBrowser(true);
-        void ctx
-          .resume()
-          .then(() => setSoundMutedByBrowser(false))
-          .catch(() => undefined);
-        return;
-      }
-      setSoundMutedByBrowser(false);
-      const tone = loadPreferredAlarmTone();
-      const gainVal = Math.min(0.5, 0.08 + progressRatio * 0.42);
-      const now = ctx.currentTime;
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc1.type = tone === 'warm_marimba' ? 'triangle' : 'sine';
-      osc2.type = 'triangle';
-      const [f1, f2, f3] =
-        tone === 'warm_marimba'
-          ? [523.25, 659.25, 987.77]
-          : tone === 'clear_chime'
-            ? [659.25, 987.77, 1318.5]
-            : [587.33, 880.0, 1174.66];
-      osc1.frequency.setValueAtTime(f1, now);
-      osc1.frequency.setValueAtTime(f2, now + 0.18);
-      osc2.frequency.setValueAtTime(f3, now + 0.18);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-
-      osc1.connect(gain);
-      osc2.connect(gain);
-      gain.connect(ctx.destination);
-      osc1.start(now);
-      osc2.start(now + 0.18);
-      osc1.stop(now + 0.68);
-      osc2.stop(now + 0.68);
-    } catch {
-      return;
-    }
-  };
-
-  useEffect(() => {
-    playChimePulse(0);
+  const triggerRingBurst = (sec: number) => {
+    const ratio = Math.min(1, sec / FULL_VOLUME_RAMP_SECONDS);
+    const ok = soundEngine.playEscalatingAlarmPulse(ratio, loadPreferredAlarmTone());
+    setSoundMutedByBrowser(!ok);
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       try {
-        navigator.vibrate([240, 120, 240]);
+        navigator.vibrate([280, 120, 280, 120, 360]);
       } catch {
         // ignore
       }
     }
+  };
+
+  useEffect(() => {
+    triggerRingBurst(0);
     const interval = window.setInterval(() => {
       setElapsedSec((prev) => {
         const next = prev + 1;
         if (next >= MAX_RING_SECONDS) {
+          soundEngine.stopAlarmAudio();
           onDismissNormalOrAutoStop(alarm.alarmId);
           return next;
         }
         if (next % 2 === 0) {
-          playChimePulse(Math.min(1, next / 45));
-          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-            try {
-              navigator.vibrate([180, 90, 180]);
-            } catch {
-              // ignore
-            }
-          }
+          triggerRingBurst(next);
         }
         return next;
       });
@@ -112,25 +59,23 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
 
     return () => {
       window.clearInterval(interval);
-      if (audioCtxRef.current) {
-        void audioCtxRef.current.close().catch(() => undefined);
-        audioCtxRef.current = null;
-      }
+      soundEngine.stopAlarmAudio();
     };
   }, [alarm.alarmId]);
 
   const minsLeft = Math.max(0, Math.ceil((MAX_RING_SECONDS - elapsedSec) / 60));
   const isStudySchedule = /hẹn học|học cùng|giờ học|nhóm/i.test(alarm.label || '');
 
-    return (
+  return (
     <div
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label="Chuông báo thức đang kêu"
       onPointerDown={() => {
+        soundEngine.unlockAlarmAudioAndWakeLock();
         if (soundMutedByBrowser) {
-          playChimePulse(Math.min(1, elapsedSec / 60));
+          triggerRingBurst(elapsedSec);
         }
       }}
     >
@@ -152,16 +97,48 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
         >
           {alarm.localTime}
         </div>
-        <div style={{ textAlign: 'center', fontWeight: 800, fontSize: '1.08rem', marginBottom: 12 }}>
+        <div style={{ textAlign: 'center', fontWeight: 800, fontSize: '1.08rem', marginBottom: 10 }}>
           {alarm.label || (isStudySchedule ? 'Đến giờ vào bàn học bài' : 'Đến giờ dậy ôn bài')}
+        </div>
+
+        <div
+          className="sub-box-amber"
+          data-testid="alarm-volume-ramp-meter"
+          style={{ marginBottom: 12, padding: '8px 12px' }}
+        >
+          <div className="row-between" style={{ fontSize: '0.82rem', fontWeight: 800, marginBottom: 4 }}>
+            <span>Âm lượng chuông tăng dần</span>
+            <span>{currentVolumePct}% / 100%</span>
+          </div>
+          <div
+            style={{
+              height: 8,
+              borderRadius: 999,
+              background: 'rgba(18, 111, 115, 0.14)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${currentVolumePct}%`,
+                height: '100%',
+                borderRadius: 999,
+                background: 'linear-gradient(90deg, #126F73, #E08E26)',
+                transition: 'width 0.4s ease',
+              }}
+            />
+          </div>
         </div>
 
         {soundMutedByBrowser && (
           <button
             type="button"
-            className="btn btn-secondary btn-compact btn-full"
+            className="btn btn-amber btn-compact btn-full"
             style={{ marginBottom: 10 }}
-            onClick={() => playChimePulse(0.5)}
+            onClick={() => {
+              soundEngine.unlockAlarmAudioAndWakeLock();
+              triggerRingBurst(Math.max(15, elapsedSec));
+            }}
           >
             Bật tiếng chuông
           </button>
@@ -172,7 +149,10 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
             <button
               type="button"
               className="btn btn-primary btn-full"
-              onClick={() => onDismissNormalOrAutoStop(alarm.alarmId)}
+              onClick={() => {
+                soundEngine.stopAlarmAudio();
+                onDismissNormalOrAutoStop(alarm.alarmId);
+              }}
             >
               Tắt chuông
             </button>
@@ -180,6 +160,7 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
               type="button"
               className="btn btn-secondary btn-full"
               onClick={() => {
+                soundEngine.stopAlarmAudio();
                 if (onSnoozeNormal) {
                   onSnoozeNormal(alarm, snoozeMins);
                 } else {
@@ -201,7 +182,10 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
             <button
               type="button"
               className="btn btn-primary btn-full"
-              onClick={() => onOpenQuestionToStop(alarm.alarmId)}
+              onClick={() => {
+                soundEngine.stopAlarmAudio();
+                onOpenQuestionToStop(alarm.alarmId);
+              }}
             >
               Mở câu hỏi
             </button>

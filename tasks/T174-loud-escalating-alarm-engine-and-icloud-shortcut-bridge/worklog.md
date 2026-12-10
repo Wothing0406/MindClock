@@ -1,0 +1,8 @@
+# Worklog — T174
+
+- **2026-12-10 (Phân tích gốc rễ):** Xác minh 3 nguyên nhân gốc: (1) `WebAlarmRingerModal` tạo `AudioContext` mới trong `setInterval` bị iOS Safari khóa `suspended` và biên độ cũ chỉ `0.08 -> 0.5`; (2) `alarm_group_service.py` vẫn trả `/api/v1/shortcuts/file/alarm_sync.shortcut` (chưa ký Apple CMS) trong `hub.shortcutConfig` và `triggerIosShortcutUrl` nuốt lỗi bằng `() => undefined`; (3) `curl.exe -i https://mindclock.online/v1/health` xác nhận Cloudflare vẫn trả `403 Cf-Mitigated: challenge` do `Under Attack Mode` / `Security Rules (⚙️ 1)` còn bật ngoài `Bot Fight Mode`.
+- **2026-12-10 (Triển khai Lát 1–3):**
+  - Hoàn thiện `soundEngine.ts` (tổng hợp WAV PCM 16-bit 22.05 kHz đa hài + mở khóa sẵn `<audio>` & `AudioContext` & `WakeLock` + leo thang `22% → 100%`), `WebAlarmRingerModal.tsx` (`alarm-volume-ramp-meter`), `TodayDashboardScreen.tsx` (nút `Kêu thử chuông` / `Kêu thử` và fallback an toàn cho `Cài chuông iPhone`), `CommitmentGroupsModal.tsx`, `AlarmEditorModal.tsx`.
+  - Xóa hoàn toàn đường dẫn `.shortcut` chưa ký khỏi `shortcut_bundle_service.py`, `alarm_group_service.py`, `shortcutCatalog.ts`; bổ sung `GET/POST /api/v1/shortcuts/icloud-link` (lưu DB dùng chung kiểu `phimtat.vn`) và `GET /api/v1/shortcuts/mindclock.mobileconfig` (hồ sơ Apple WebClip gắn logo PNG 180x180 1 chạm); chuyển hướng `302` đường dẫn `.shortcut` cũ về iCloud link hoặc `.mobileconfig`.
+  - Chạy đạt `7/7` pytest `services/ios_web_api/tests` và `22/22` Vitest + `tsc -b && vite build` cho `apps/ios-pwa`.
+  - Cập nhật `app/lib/data/services/firebase_auth_gateway.dart` tránh gọi lặp lần 2 khi `CF_BROWSER_CHECK` và đang đóng gói bản APK phát hành mới.

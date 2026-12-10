@@ -44,6 +44,10 @@ class MindClockAudioEngine {
 
   private ambientStopper: (() => void) | null = null;
   private activeVoiceSource: AudioBufferSourceNode | null = null;
+  private alarmAudioEl: HTMLAudioElement | null = null;
+  private alarmUnlocked = false;
+  private activeAlarmTone = '';
+  private wakeLockSentinel: { release: () => Promise<void> } | null = null;
   private settings: AudioBusSettings = this.loadSettings();
 
   loadSettings(): AudioBusSettings {
@@ -370,6 +374,253 @@ class MindClockAudioEngine {
   playSuccessChime(): void {
     this.playRewardChime('correct');
   }
+
+  /**
+   * Tổng hợp tệp WAV PCM 16-bit (22.05 kHz, 1.8 giây) chứa hồi chuông 3 nhịp rõ, vang, nhiều họa âm
+   * để phát qua kênh Media <audio> trên iPhone/Android (vượt giới hạn biên độ nhỏ của oscillator đơn).
+   */
+  buildAlarmBellWavDataUri(toneId = 'sunrise_bell'): string {
+    const sampleRate = 22050;
+    const durationSec = 1.6;
+    const numSamples = Math.floor(sampleRate * durationSec);
+    const dataBytes = numSamples * 2;
+    const buffer = new ArrayBuffer(44 + dataBytes);
+    const view = new DataView(buffer);
+
+    const writeAscii = (offset: number, str: string) => {
+      for (let i = 0; i < str.length; i += 1) {
+        view.setUint8(offset + i, str.charCodeAt(i));
+      }
+    };
+
+    writeAscii(0, 'RIFF');
+    view.setUint32(4, 36 + dataBytes, true);
+    writeAscii(8, 'WAVE');
+    writeAscii(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeAscii(36, 'data');
+    view.setUint32(40, dataBytes, true);
+
+    const freqs =
+      toneId === 'warm_marimba'
+        ? [659.25, 880.0, 1046.5]
+        : toneId === 'clear_chime'
+          ? [880.0, 1174.66, 1567.98]
+          : [783.99, 1046.5, 1318.51];
+
+    // 4 nhịp chuông dồn dập rõ ràng trong 1.6s: [0..0.24], [0.30..0.54], [0.60..0.84], [0.92..1.32]
+    const bursts: Array<[number, number, number]> = [
+      [0.0, 0.24, freqs[0]],
+      [0.29, 0.53, freqs[1]],
+      [0.58, 0.82, freqs[2]],
+      [0.88, 1.34, freqs[2]],
+    ];
+
+    for (let i = 0; i < numSamples; i += 1) {
+      const t = i / sampleRate;
+      let sample = 0;
+      for (const [bStart, bEnd, f0] of bursts) {
+        if (t >= bStart && t <= bEnd) {
+          const localT = t - bStart;
+          const len = bEnd - bStart;
+          const attack = Math.min(1, localT / 0.012);
+          const release = Math.min(1, (len - localT) / 0.05);
+          const env = attack * release;
+          // Cộng họa âm bậc 1, 2, 3 để loa điện thoại nhỏ vẫn nghe cực rõ và đanh
+          const wave =
+            0.58 * Math.sin(2 * Math.PI * f0 * localT) +
+            0.28 * Math.sin(2 * Math.PI * (f0 * 2) * localT) +
+            0.14 * Math.sin(2 * Math.PI * (f0 * 3) * localT);
+          sample += env * wave;
+        }
+      }
+      const clamped = Math.max(-0.95, Math.min(0.95, sample));
+      view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
+    }
+
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    const chunk = 4096;
+    for (let offset = 0; offset < bytes.length; offset += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk));
+    }
+    return `data:audio/wav;base64,${btoa(binary)}`;
+  }
+
+  private buildTinySilentWavDataUri(): string {
+    return 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+  }
+
+  isAlarmAudioReady(): boolean {
+    return this.alarmUnlocked || Boolean(this.ctx && this.ctx.state === 'running');
+  }
+
+  /**
+   * Mở khóa sẵn cả AudioContext lẫn thẻ <audio> kênh Media ngay trong thao tác chạm tay của người dùng,
+   * đồng thời giữ màn hình thức (WakeLock) để khi đến giờ chuông tự phát to không bị iOS Safari chặn.
+   */
+  unlockAlarmAudioAndWakeLock(): void {
+    if (typeof window === 'undefined') return;
+    const ctx = this.ensureGraph();
+    if (ctx && ctx.state === 'suspended') {
+      void ctx.resume().then(() => {
+        this.alarmUnlocked = true;
+      }).catch(() => undefined);
+    } else if (ctx) {
+      this.alarmUnlocked = true;
+    }
+
+    const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
+    if (typeof Audio !== 'undefined' && !isJsdom && !this.alarmAudioEl) {
+      try {
+        const el = new Audio(this.buildTinySilentWavDataUri());
+        el.setAttribute('playsinline', 'true');
+        el.preload = 'auto';
+        el.volume = 0.01;
+        const p = el.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            el.pause();
+            el.currentTime = 0;
+            this.alarmUnlocked = true;
+          }).catch(() => undefined);
+        }
+        this.alarmAudioEl = el;
+      } catch {
+        // ignore in jsdom
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && 'wakeLock' in navigator && !this.wakeLockSentinel) {
+      const wl = (navigator as Navigator & {
+        wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+      }).wakeLock;
+      wl?.request('screen')
+        .then((sentinel) => {
+          this.wakeLockSentinel = sentinel;
+        })
+        .catch(() => undefined);
+    }
+  }
+
+  /**
+   * Phát 1 chu kỳ chuông báo thức tăng dần âm lượng thật từ 20% -> 100% công suất loa (độc lập với slider SFX game).
+   * Trả về `true` nếu phát thành công, `false` nếu trình duyệt vẫn khóa tiếng cần người dùng chạm 1 lần.
+   */
+  playEscalatingAlarmPulse(progress01: number, toneId = 'sunrise_bell'): boolean {
+    if (typeof window === 'undefined') return false;
+    const ratio = Math.max(0, Math.min(1, Number.isFinite(progress01) ? progress01 : 0));
+    const volume01 = Math.min(1.0, 0.22 + ratio * 0.78);
+    this.duckAmbience(true);
+
+    let playedAny = false;
+
+    // 1. Kênh Media <audio> WAV 16-bit (vang to trên loa điện thoại)
+    const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
+    if (typeof Audio !== 'undefined' && !isJsdom) {
+      try {
+        if (!this.alarmAudioEl) {
+          this.alarmAudioEl = new Audio();
+          this.alarmAudioEl.setAttribute('playsinline', 'true');
+        }
+        if (this.activeAlarmTone !== toneId) {
+          this.alarmAudioEl.src = this.buildAlarmBellWavDataUri(toneId);
+          this.activeAlarmTone = toneId;
+        }
+        this.alarmAudioEl.volume = volume01;
+        this.alarmAudioEl.currentTime = 0;
+        const playPromise = this.alarmAudioEl.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              this.alarmUnlocked = true;
+            })
+            .catch(() => undefined);
+        }
+        playedAny = this.alarmUnlocked;
+      } catch {
+        // fallback to WebAudio below
+      }
+    }
+
+    // 2. Kênh WebAudio đa hài đi thẳng vào Compressor tổng (-1.5 dBTP)
+    const ctx = this.ensureGraph();
+    if (ctx) {
+      if (ctx.state === 'suspended') {
+        void ctx.resume().then(() => {
+          this.alarmUnlocked = true;
+        }).catch(() => undefined);
+      } else {
+        this.alarmUnlocked = true;
+        playedAny = true;
+        try {
+          const freqs =
+            toneId === 'warm_marimba'
+              ? [659.25, 880.0, 1046.5]
+              : toneId === 'clear_chime'
+                ? [880.0, 1174.66, 1567.98]
+                : [783.99, 1046.5, 1318.51];
+          const now = ctx.currentTime;
+          const pulses = [0, 0.28, 0.56, 0.86];
+          pulses.forEach((offset, idx) => {
+            const oscA = ctx.createOscillator();
+            const oscB = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const f = freqs[Math.min(idx, freqs.length - 1)];
+            oscA.type = 'triangle';
+            oscB.type = 'square';
+            oscA.frequency.setValueAtTime(f, now + offset);
+            oscB.frequency.setValueAtTime(f * 2, now + offset);
+
+            const peak = volume01 * 0.72;
+            const dur = idx === 3 ? 0.36 : 0.22;
+            gain.gain.setValueAtTime(0.0001, now + offset);
+            gain.gain.linearRampToValueAtTime(peak, now + offset + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+
+            const subGainB = ctx.createGain();
+            subGainB.gain.value = 0.28;
+            oscA.connect(gain);
+            oscB.connect(subGainB);
+            subGainB.connect(gain);
+            gain.connect(ctx.destination);
+
+            oscA.start(now + offset);
+            oscB.start(now + offset);
+            oscA.stop(now + offset + dur + 0.02);
+            oscB.stop(now + offset + dur + 0.02);
+          });
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    return playedAny;
+  }
+
+  stopAlarmAudio(): void {
+    const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
+    if (this.alarmAudioEl && !isJsdom) {
+      try {
+        this.alarmAudioEl.pause();
+        this.alarmAudioEl.currentTime = 0;
+      } catch {
+        // ignore
+      }
+    }
+    this.duckAmbience(false);
+  }
 }
 
 export const soundEngine = new MindClockAudioEngine();
+
+export function buildAlarmBellWavDataUri(toneId = 'sunrise_bell'): string {
+  return soundEngine.buildAlarmBellWavDataUri(toneId);
+}

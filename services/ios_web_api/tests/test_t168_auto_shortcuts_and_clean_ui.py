@@ -60,12 +60,43 @@ def test_t168_auto_shortcuts_bundle_feed_manifest_and_zero_code_catalog(tmp_path
         keys = [item['key'] for item in cat_data['shortcuts']]
         assert keys == ['alarm_sync', 'wake_challenge', 'focus_desk', 'exam_room', 'streak_group']
 
-        # 4. Downloadable binary Apple .shortcut plist files parse cleanly
-        for sc_key in keys:
-            sc_resp = client.get(f'/api/v1/shortcuts/file/{sc_key}.shortcut')
-            assert sc_resp.status_code == 200
-            parsed_plist = plistlib.loads(sc_resp.content)
-            assert len(parsed_plist['WFWorkflowActions']) >= 1
+        # 4. Zero dead unsigned .shortcut URLs in catalog; .mobileconfig WebClip & iCloud link persistence work
+        for item in cat_data['shortcuts']:
+            assert '.shortcut' not in item['installFileUrl']
+        assert hub_data['shortcutConfig']['hasIcloudLink'] is False
+        assert hub_data['shortcutConfig']['icloudInstallUrl'] == ''
+
+        mc_resp = client.get('/api/v1/shortcuts/mindclock.mobileconfig')
+        assert mc_resp.status_code == 200
+        assert 'application/x-apple-aspen-config' in mc_resp.headers['content-type']
+        parsed_profile = plistlib.loads(mc_resp.content)
+        assert parsed_profile['PayloadType'] == 'Configuration'
+        assert len(parsed_profile['PayloadContent']) == 2
+        assert parsed_profile['PayloadContent'][0]['PayloadType'] == 'com.apple.webClip.managed'
+        assert parsed_profile['PayloadContent'][0]['URL'] == 'https://mindclock.online/'
+
+        # Legacy .shortcut route redirects cleanly instead of downloading an unsigned binary plist
+        legacy_resp = client.get('/api/v1/shortcuts/file/alarm_sync.shortcut', follow_redirects=False)
+        assert legacy_resp.status_code == 302
+        assert legacy_resp.headers['location'].endswith('/api/v1/shortcuts/mindclock.mobileconfig')
+
+        # Save a signed iCloud Shortcut link (phimtat.vn-style) and verify 1-tap propagation
+        signed_link = 'https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef'
+        save_resp = client.post(
+            '/api/v1/shortcuts/icloud-link',
+            headers=headers,
+            json={'icloudUrl': signed_link, 'shortcutKey': 'alarm_sync'},
+        )
+        assert save_resp.status_code == 200
+        assert save_resp.json()['data']['icloudUrl'] == signed_link
+
+        hub_after = client.get('/api/v1/hub', headers=headers).json()['data']
+        assert hub_after['shortcutConfig']['hasIcloudLink'] is True
+        assert hub_after['shortcutConfig']['icloudInstallUrl'] == signed_link
+
+        legacy_after = client.get('/api/v1/shortcuts/file/alarm_sync.shortcut', follow_redirects=False)
+        assert legacy_after.status_code == 302
+        assert legacy_after.headers['location'] == signed_link
 
         # 5. Create an alarm and verify live calendar feed (.ics) works via signed feed token
         cr_alarm = client.post(
