@@ -13,5 +13,5 @@
   - Live VPS `http://127.0.0.1:18088`: `1_MANIFEST: 200`, `2_ICON: 200 image/png 25694`, `3_AUTH_PROVIDERS: 200 True`, `4_V1_HEALTH: 200`, `5_ICS: 200 text/calendar HAS_VTIMEZONE: True`, `6_APK_RANGE: 206 bytes 0-15/91123170 PK\x03\x04`.
 - **Rủi ro & Lưu ý vận hành:**
   - Trên Cloudflare Dashboard của `mindclock.online` hiện đang bật công tắc **Bot Fight Mode** (`Security -> Bots -> Bot Fight Mode`), khiến Cloudflare trả trang HTML `403 Just a moment...` cho kết nối API gốc từ ứng dụng Android (`dart:io`). Người dùng tắt công tắc **Bot Fight Mode** trên Cloudflare Dashboard là App Android kết nối trực tiếp vào `https://mindclock.online/v1/*` ngay lập tức.
-- **Nhánh & Commit GitHub:** Nhánh `main` (đồng bộ `origin/main` ngay trong commit `T173`).
+- **Nhánh & Commit GitHub:** Nhánh `main` · SHA `73f802f` (`origin/main`).
 - **Điểm tiếp tục chính xác:** Tắt công tắc **Bot Fight Mode** tại `Cloudflare Dashboard -> mindclock.online -> Security -> Bots`, xóa icon cũ ngoài Màn hình chính iPhone rồi mở lại `https://mindclock.online` trên Safari và chọn **Chia sẻ -> Thêm vào MH chính** để nhận logo mới.
