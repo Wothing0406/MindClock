@@ -339,8 +339,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 {Boolean(env.isAndroid) && !env.isHomeScreen && (
                   <a
                     href="/download/mindclock-android.apk"
-                    className="btn btn-ghost btn-compact"
-                    style={{ color: '#F4B95F' }}
+                    download="MindClock-Android.apk"
+                    className="btn btn-amber btn-compact"
                   >
                     Tải bản Android
                   </a>

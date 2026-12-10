@@ -1,5 +1,11 @@
-const SHELL_CACHE = 'mindclock-ios-shell-v12';
-const CORE_URLS = ['/', '/index.html', '/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-192.svg'];
+const SHELL_CACHE = 'mindclock-ios-shell-v13';
+const CORE_URLS = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/apple-touch-icon.png?v=173',
+  '/icons/icon-192.png?v=173',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -23,8 +29,8 @@ self.addEventListener('message', (event) => {
   const title = payload.title || 'MindClock';
   const options = {
     body: payload.body || '',
-    icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.png',
+    icon: '/icons/icon-192.png?v=173',
+    badge: '/icons/icon-192.png?v=173',
     tag: payload.tag || `mc-${Date.now()}`,
     data: { url: payload.url || '/' },
   };
@@ -52,12 +58,26 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws/') || url.pathname.startsWith('/v1/')) {
+  // Không bao giờ chặn API, WebSocket, file tải APK Android, tệp lịch .ics hay phím tắt .shortcut
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/ws/') ||
+    url.pathname.startsWith('/v1/') ||
+    url.pathname === '/download' ||
+    url.pathname.startsWith('/download/') ||
+    url.pathname.endsWith('.apk') ||
+    url.pathname.endsWith('.ics') ||
+    url.pathname.endsWith('.shortcut')
+  ) {
     return;
   }
 
-  // Luôn lấy bản Godot Cafe & bundle JS/CSS mới nhất từ mạng trước (chỉ dùng cache khi mất mạng)
-  if (url.pathname.startsWith('/godot-cafe/') || url.pathname.startsWith('/assets/')) {
+  // Luôn lấy bản Godot Cafe, manifest & bundle JS/CSS mới nhất từ mạng trước (chỉ dùng cache khi mất mạng)
+  if (
+    url.pathname.startsWith('/godot-cafe/') ||
+    url.pathname.startsWith('/assets/') ||
+    url.pathname === '/manifest.webmanifest'
+  ) {
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -72,13 +92,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Luôn mở được ?action=start-challenge kể cả khi rớt mạng lúc tắt chuông sáng
+  // Luôn mở được ?action=start-challenge kể cả khi rớt mạng lúc tắt chuông sáng; chỉ cache khi thật sự là HTML 200
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const clone = res.clone();
-          caches.open(SHELL_CACHE).then((c) => c.put('/index.html', clone)).catch(() => undefined);
+          const ct = (res && res.headers && res.headers.get('content-type')) || '';
+          if (res && res.status === 200 && ct.includes('text/html')) {
+            const clone = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put('/index.html', clone)).catch(() => undefined);
+          }
           return res;
         })
         .catch(() => caches.match('/index.html'))

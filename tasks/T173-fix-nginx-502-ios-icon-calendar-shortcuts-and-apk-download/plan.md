@@ -1,0 +1,6 @@
+# Plan — T173
+
+- [x] **Lát 1:** Cập nhật `apps/ios-pwa/nginx.conf` (Docker DNS resolver động `127.0.0.11` + phục vụ trực tiếp `/download/mindclock-android.apk`), `deploy/selfhost/docker-compose.selfhost.yml` (mount `dist/apk` vào `ios-pwa`), `apps/ios-pwa/public/manifest.webmanifest`, `apps/ios-pwa/index.html` và `apps/ios-pwa/public/sw.js` (`v13`).
+- [x] **Lát 2:** Cập nhật `services/ios_web_api/app/services/shortcut_bundle_service.py`, `services/ios_web_api/app/security.py` và `services/ios_web_api/app/routers.py` (thêm `VTIMEZONE` & `DTSTAMP` chuẩn RFC 5545, hỗ trợ `.ics` không cần token trả `200 text/calendar` thay vì `401`, cập nhật icon `?v=173`).
+- [x] **Lát 3:** Cập nhật `shortcutCatalog.ts`, `ShortcutHubCard.tsx`, `IosOnboardingGuide.tsx`, `SettingsModal.tsx`, `AlarmEditorModal.tsx` và `AuthScreen.tsx` (tạo/mở `.ics` trực tiếp ngay trong Safari cho Lịch iPhone, bỏ mở file `.shortcut` chưa ký, sửa lỗi `hub &&` trong `SettingsModal`, thêm `download="MindClock-Android.apk"` cho nút tải Android).
+- [x] **Lát 4:** Viết kiểm thử tự động (`t173ProductionReliability.test.tsx`, `21/21` Vitest passed + `tsc && vite build`), triển khai toàn bộ cụm Docker trên VPS `100.127.204.9` (giữ nguyên cấu hình OxMail `hotro@mindclock.online`), xác minh trực tiếp từng endpoint và push GitHub.

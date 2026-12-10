@@ -6,7 +6,8 @@ import {
   computeTimetableWakeSuggestion,
   getSubjectLabelVi,
 } from '../lib/catalog';
-import { detectIosEnvironment, triggerIosShortcutUrl } from '../lib/iosBridge';
+import { detectIosEnvironment, launchShortcutWithPermissionGuard } from '../lib/iosBridge';
+import { openIosCalendarSync } from '../lib/shortcutCatalog';
 import { soundEngine } from '../lib/soundEngine';
 import { AlarmChallengeMode, AlarmItem, TimetableSlotItem } from '../types';
 
@@ -107,7 +108,6 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
   onClose,
 }) => {
   const env = detectIosEnvironment();
-  const deviceLabelVi = env.isIpad ? 'iPad' : 'iPhone';
   const initialBaseLabel = existingAlarm?.label
     ? existingAlarm.label.split(' · ')[0]
     : defaultLabel;
@@ -200,8 +200,28 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
         );
       }
       soundEngine.playSuccessChime();
-      if (installOnIphoneAfterSave && saved.shortcutUrl) {
-        triggerIosShortcutUrl(saved.shortcutUrl);
+      if (installOnIphoneAfterSave) {
+        if (saved.shortcutUrl) {
+          launchShortcutWithPermissionGuard(saved.shortcutUrl, () => {
+            openIosCalendarSync(undefined, [
+              {
+                localTime: saved.localTime,
+                label: saved.label,
+                weekdays: saved.weekdays,
+                alarmId: saved.alarmId,
+              },
+            ]);
+          });
+        } else {
+          openIosCalendarSync(undefined, [
+            {
+              localTime: saved.localTime,
+              label: saved.label,
+              weekdays: saved.weekdays,
+              alarmId: saved.alarmId,
+            },
+          ]);
+        }
       }
       onSaved(saved);
     } catch (err) {
@@ -582,28 +602,32 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
           </div>
         </div>
 
-        {existingAlarm && !isGuestLocalMode && (
+        {existingAlarm && (
           <div className="sub-box-soft" style={{ marginBottom: 14, fontSize: '0.84rem' }}>
             <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
               <span>
                 {env.isIos ? existingAlarm.iosSyncLabelVi : 'Tải lịch nhắc chuông cho thiết bị'}
               </span>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {env.isIos && existingAlarm.shortcutUrl && (
-                  <button
-                    type="button"
-                    className="btn btn-amber btn-compact"
-                    onClick={() => triggerIosShortcutUrl(existingAlarm.shortcutUrl)}
-                  >
-                    Cài chuông {deviceLabelVi}
-                  </button>
-                )}
-                <a
-                  href={iosApi.getAlarmIcsHref(existingAlarm.alarmId)}
+                <button
+                  type="button"
                   className="btn btn-secondary btn-compact"
+                  onClick={() =>
+                    openIosCalendarSync(
+                      !isGuestLocalMode ? iosApi.getAlarmIcsHref(existingAlarm.alarmId) : undefined,
+                      [
+                        {
+                          localTime,
+                          label: label.trim() || existingAlarm.label,
+                          weekdays,
+                          alarmId: existingAlarm.alarmId,
+                        },
+                      ]
+                    )
+                  }
                 >
-                  Tải tệp lịch
-                </a>
+                  Thêm lịch chuông
+                </button>
               </div>
             </div>
           </div>
@@ -619,7 +643,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
           >
             {saving ? 'Đang lưu' : existingAlarm ? 'Lưu thay đổi' : 'Lưu báo thức'}
           </button>
-          {env.isIos && !isGuestLocalMode && (
+          {env.isIos && (
             <button
               type="button"
               className="btn btn-amber"
@@ -627,7 +651,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
               disabled={saving || deleting}
               onClick={() => void handleSave(true)}
             >
-              Cài Đồng hồ {deviceLabelVi}
+              Lưu &amp; hẹn Lịch
             </button>
           )}
           {existingAlarm && onDeleted && (

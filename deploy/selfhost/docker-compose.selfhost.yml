@@ -127,6 +127,7 @@ services:
       - "${IOS_PWA_PORT:-8088}:8080"
     volumes:
       - ../../game_godot/build/web:/usr/share/nginx/godot_web:ro
+      - ../../dist/apk:/usr/share/nginx/apk:ro
     depends_on:
       ios-web-api:
         condition: service_healthy

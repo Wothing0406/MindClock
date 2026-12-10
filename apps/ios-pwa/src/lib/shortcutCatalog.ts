@@ -35,6 +35,147 @@ function toWebcalUrl(httpsUrl: string): string {
   return httpsUrl;
 }
 
+export function isSignedIcloudShortcutUrl(url?: string | null): boolean {
+  if (!url) return false;
+  return /^https:\/\/(?:www\.)?icloud\.com\/shortcuts\/[A-Za-z0-9]+/i.test(url.trim());
+}
+
+export function buildClientFallbackIcsText(
+  entries?: Array<{ localTime: string; label: string; weekdays?: number[]; alarmId?: string }>,
+  baseOrigin?: string
+): string {
+  const origin = resolveOrigin(baseOrigin);
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const ymd = `${y}${m}${d}`;
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const dayMap: Record<number, string> = {
+    1: 'MO',
+    2: 'TU',
+    3: 'WE',
+    4: 'TH',
+    5: 'FR',
+    6: 'SA',
+    7: 'SU',
+  };
+
+  const list =
+    entries && entries.length > 0
+      ? entries
+      : [
+          {
+            localTime: '06:00',
+            label: 'Báo thức học sáng MindClock',
+            weekdays: [1, 2, 3, 4, 5, 6, 7],
+            alarmId: 'morning_default',
+          },
+          {
+            localTime: '20:00',
+            label: 'Giờ vào bàn tập trung MindClock',
+            weekdays: [1, 2, 3, 4, 5, 6, 7],
+            alarmId: 'evening_focus',
+          },
+        ];
+
+  const lines: string[] = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//MindClock//Alarms//VI',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:Chuông học MindClock',
+    'X-WR-TIMEZONE:Asia/Ho_Chi_Minh',
+    'BEGIN:VTIMEZONE',
+    'TZID:Asia/Ho_Chi_Minh',
+    'BEGIN:STANDARD',
+    'TZOFFSETFROM:+0700',
+    'TZOFFSETTO:+0700',
+    'TZNAME:+07',
+    'DTSTART:19700101T000000',
+    'END:STANDARD',
+    'END:VTIMEZONE',
+  ];
+
+  list.forEach((item, idx) => {
+    const [rawH, rawM] = (item.localTime || '06:00').split(':');
+    const hh = String(rawH || '06').padStart(2, '0').slice(0, 2);
+    const mm = String(rawM || '00').padStart(2, '0').slice(0, 2);
+    const wds = (item.weekdays || []).filter((x) => dayMap[x]);
+    const rrule =
+      wds.length === 0 || wds.length === 7
+        ? 'RRULE:FREQ=DAILY'
+        : `RRULE:FREQ=WEEKLY;BYDAY=${wds.map((x) => dayMap[x]).join(',')}`;
+    const aid = item.alarmId || `local_${idx + 1}`;
+    const targetUrl =
+      aid === 'evening_focus'
+        ? `${origin}/?action=start-focus`
+        : `${origin}/?action=start-challenge&alarmId=${encodeURIComponent(aid)}`;
+    const cleanSummary = (item.label || 'Báo thức học MindClock').replace(/[;,\n]/g, ' ').trim();
+
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:mindclock-client-${aid}-${idx}@mindclock.online`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;TZID=Asia/Ho_Chi_Minh:${ymd}T${hh}${mm}00`,
+      'DURATION:PT15M',
+      rrule,
+      `SUMMARY:${cleanSummary}`,
+      `DESCRIPTION:Chạm mở câu hỏi MindClock: ${targetUrl}`,
+      `URL:${targetUrl}`,
+      'BEGIN:VALARM',
+      'TRIGGER:-PT0M',
+      'ACTION:AUDIO',
+      'END:VALARM',
+      'BEGIN:VALARM',
+      'TRIGGER:-PT0M',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${cleanSummary}`,
+      'END:VALARM',
+      'END:VEVENT'
+    );
+  });
+
+  lines.push('END:VCALENDAR');
+  return `${lines.join('\r\n')}\r\n`;
+}
+
+export function openIosCalendarSync(
+  httpsFeedUrl?: string,
+  entries?: Array<{ localTime: string; label: string; weekdays?: number[]; alarmId?: string }>
+): void {
+  if (typeof window === 'undefined') return;
+  const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+  if (online && httpsFeedUrl) {
+    let target = httpsFeedUrl;
+    if (!target.includes('token=') && entries && entries.length > 0) {
+      const encoded = entries
+        .slice(0, 8)
+        .map(
+          (e) =>
+            `${e.localTime}|${(e.label || 'Báo thức').replace(/[|;]/g, ' ')}|${(e.weekdays || [1, 2, 3, 4, 5, 6, 7]).join(',')}|${e.alarmId || 'a1'}`
+        )
+        .join(';');
+      const sep = target.includes('?') ? '&' : '?';
+      target = `${target}${sep}alarms=${encodeURIComponent(encoded)}`;
+    }
+    window.location.assign(target);
+    return;
+  }
+
+  const icsText = buildClientFallbackIcsText(entries);
+  const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+  const blobUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = 'mindclock-alarms.ics';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+}
+
 /**
  * Tự động khởi tạo danh mục đầy đủ tất cả Phím tắt & Liên kết mở nhanh MindClock
  * (hoạt động cả khi có dữ liệu máy chủ lẫn khi ngoại tuyến trên thiết bị).

@@ -4,11 +4,14 @@ import {
   IosEnvironmentSnapshot,
   WebNotificationState,
   getWebNotificationState,
-  launchShortcutWithPermissionGuard,
   requestWebNotificationPermission,
   showSystemNotification,
 } from '../lib/iosBridge';
-import { ShortcutQuickAction } from '../lib/shortcutCatalog';
+import {
+  isSignedIcloudShortcutUrl,
+  openIosCalendarSync,
+  ShortcutQuickAction,
+} from '../lib/shortcutCatalog';
 import { ShortcutConfig } from '../types';
 import { ShortcutHubCard } from './ShortcutHubCard';
 
@@ -104,23 +107,30 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
     }
   };
 
-  const handleInstallShortcut = () => {
-    const installTarget =
-      (shortcutConfig.icloudInstallUrl || '').trim() ||
-      '/api/v1/shortcuts/file/alarm_sync.shortcut';
-    setShortcutNoticeVi('Đang mở tệp phím tắt tự động để thêm vào ứng dụng Phím tắt...');
-    window.open(installTarget, '_blank', 'noopener,noreferrer');
+  const handleInstallShortcut = async () => {
+    const icloudUrl = (shortcutConfig.icloudInstallUrl || '').trim();
+    if (isSignedIcloudShortcutUrl(icloudUrl)) {
+      setShortcutNoticeVi('Đang mở liên kết iCloud để thêm vào ứng dụng Phím tắt...');
+      window.open(icloudUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const wakeUrl =
+      shortcutConfig.automationWakeUrl ||
+      `${typeof window !== 'undefined' ? window.location.origin : 'https://mindclock.online'}/?action=start-challenge&alarmId=morning_default`;
+    try {
+      await navigator.clipboard.writeText(wakeUrl);
+    } catch {
+      // ignore
+    }
+    setShortcutNoticeVi(
+      `Đã chép sẵn liên kết mở bài sáng (${wakeUrl}). Trong ứng dụng Phím tắt vừa mở: chọn Tự động hóa → Báo thức → Khi bị dừng & Chạy ngay → thêm tác vụ "Mở URL" và dán liên kết vừa chép!`
+    );
+    window.location.href = 'shortcuts://';
   };
 
   const handleTestShortcutOnce = () => {
-    setShortcutNoticeVi(
-      'Đang mở Phím tắt... Nếu iPhone hỏi quyền, bạn bấm "Luôn cho phép" để chuông tự xác nhận nhé.'
-    );
-    launchShortcutWithPermissionGuard(shortcutConfig.testShortcutUrl, () => {
-      setShortcutNoticeVi(
-        'Chưa thấy phím tắt trong máy. Bạn bấm "Tải phím tắt" hoặc "Đồng bộ lịch chuông" bên dưới trước nhé.'
-      );
-    });
+    setShortcutNoticeVi('Đang mở lịch nhắc chuông để thêm vào ứng dụng Lịch trên máy...');
+    openIosCalendarSync(shortcutConfig.httpsFeedUrl);
   };
 
   const handleEnableNotifications = async () => {
@@ -205,7 +215,11 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
               Chuông báo thức sáng và lịch hẹn giờ học tự động reo trên màn hình khóa kể cả khi tắt mạng.
             </div>
           </div>
-          <a href="/download/mindclock-android.apk" className="btn btn-amber btn-compact">
+          <a
+            href="/download/mindclock-android.apk"
+            download="MindClock-Android.apk"
+            className="btn btn-amber btn-compact"
+          >
             Tải ứng dụng Android
           </a>
         </div>
@@ -271,25 +285,25 @@ export const IosOnboardingGuide: React.FC<IosOnboardingGuideProps> = ({
 
       {env.isIos && (
         <div className="sub-box">
-          <strong>Bước 2: Tự động nối với Đồng hồ {iosNameVi}</strong>
+          <strong>Bước 2: Gắn tự động khi tắt báo thức {iosNameVi}</strong>
           <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: 4, marginBottom: 8 }}>
-            Tải sẵn Phím tắt <strong>{shortcutConfig.shortcutName}</strong> rồi bấm chạy thử 1 lần — trang sẽ tự báo <strong>Đã đồng bộ với Đồng hồ {iosNameVi}</strong>.
+            Bấm <strong>Mở Phím tắt</strong> để tự chép liên kết mở câu sáng (chọn <em>Tự động hóa → Báo thức → Khi bị dừng → Mở URL</em>), hoặc bấm <strong>Thêm lịch chuông</strong> để nhận chuông nhắc trên Lịch {iosNameVi}.
           </div>
 
           <div className="grid-2">
             <button
               type="button"
               className="btn btn-primary btn-compact"
-              onClick={handleInstallShortcut}
+              onClick={() => void handleInstallShortcut()}
             >
-              Cài Phím tắt
+              Mở Phím tắt
             </button>
             <button
               type="button"
               className="btn btn-amber btn-compact"
               onClick={handleTestShortcutOnce}
             >
-              Chạy thử 1 lần
+              Thêm lịch chuông
             </button>
           </div>
         </div>

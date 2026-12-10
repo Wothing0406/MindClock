@@ -1,6 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { IosEnvironmentSnapshot, launchShortcutWithPermissionGuard } from '../lib/iosBridge';
-import { buildAutoInitializedShortcuts, ShortcutQuickAction } from '../lib/shortcutCatalog';
+import {
+  buildAutoInitializedShortcuts,
+  isSignedIcloudShortcutUrl,
+  openIosCalendarSync,
+  ShortcutQuickAction,
+} from '../lib/shortcutCatalog';
 import { soundEngine } from '../lib/soundEngine';
 import { ShortcutCatalogItem, ShortcutConfig } from '../types';
 
@@ -19,6 +24,7 @@ export const ShortcutHubCard: React.FC<ShortcutHubCardProps> = ({
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [statusVi, setStatusVi] = useState<string | null>(null);
+  const [recipeTarget, setRecipeTarget] = useState<ShortcutCatalogItem | null>(null);
 
   const bundle = useMemo(
     () => buildAutoInitializedShortcuts(shortcutConfig, userId),
@@ -30,7 +36,10 @@ export const ShortcutHubCard: React.FC<ShortcutHubCardProps> = ({
     if (item.key === 'alarm_sync' && env.isIos) {
       setStatusVi('Đang mở Phím tắt đặt chuông trên iPhone...');
       launchShortcutWithPermissionGuard(item.runShortcutUrl, () => {
-        setStatusVi('Bạn bấm "Tải phím tắt" bên cạnh để cài sẵn vào máy trước nhé.');
+        setRecipeTarget(item);
+        setStatusVi(
+          'Máy chưa có Phím tắt này — bạn bấm "Đồng bộ lịch chuông" ở trên hoặc làm 3 bước bên dưới nhé.'
+        );
       });
       return;
     }
@@ -41,10 +50,23 @@ export const ShortcutHubCard: React.FC<ShortcutHubCardProps> = ({
     window.location.href = item.directLaunchUrl;
   };
 
-  const handleInstallShortcutFile = (item: ShortcutCatalogItem) => {
+  const handleInstallShortcutFile = async (item: ShortcutCatalogItem) => {
     soundEngine.playUiTap();
-    setStatusVi(`Đang mở bộ cài tự động cho "${item.titleVi}"...`);
-    window.open(item.installFileUrl, '_blank', 'noopener,noreferrer');
+    if (isSignedIcloudShortcutUrl(item.installFileUrl)) {
+      setStatusVi(`Đang mở liên kết cài "${item.titleVi}"...`);
+      window.open(item.installFileUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setRecipeTarget(item);
+    setStatusVi(
+      `Đã chép sẵn liên kết "${item.titleVi}". Bấm "Mở Phím tắt" bên dưới rồi dán vào mục Mở URL là xong!`
+    );
+    try {
+      await navigator.clipboard.writeText(item.directLaunchUrl);
+      setCopiedKey(item.key);
+    } catch {
+      // ignore clipboard restriction
+    }
   };
 
   const handleCopyDirectLink = async (item: ShortcutCatalogItem) => {
@@ -60,20 +82,55 @@ export const ShortcutHubCard: React.FC<ShortcutHubCardProps> = ({
     }
   };
 
+  const handleSyncCalendar = () => {
+    soundEngine.playUiTap();
+    setStatusVi('Đang mở tệp lịch chuông chuẩn cho ứng dụng Lịch trên máy...');
+    openIosCalendarSync(bundle.httpsFeedUrl);
+  };
+
   return (
     <div className="sub-box" data-testid="all-shortcuts-hub">
       <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
         <strong>{env.isIos ? 'Tất cả phím tắt & lối mở nhanh' : 'Lối mở nhanh 1 chạm'}</strong>
         {(env.isIos || env.isDesktop) && (
-          <a
-            href={bundle.webcalFeedUrl}
+          <button
+            type="button"
             className="btn btn-amber btn-compact"
-            onClick={() => soundEngine.playUiTap()}
+            onClick={handleSyncCalendar}
           >
             Đồng bộ lịch chuông
-          </a>
+          </button>
         )}
       </div>
+
+      {recipeTarget && env.isIos && (
+        <div className="sub-box-amber" style={{ marginBottom: 10 }}>
+          <strong>Gắn tự động khi tắt chuông ({recipeTarget.titleVi}):</strong>
+          <ol style={{ margin: '6px 0 8px 0', paddingLeft: 18, fontSize: '0.84rem', lineHeight: 1.5 }}>
+            <li>
+              Mở ứng dụng <strong>Phím tắt</strong> trên iPhone → chọn mục <strong>Tự động hóa</strong> →{' '}
+              <strong>Báo thức</strong> → chọn <strong>Khi bị dừng</strong> &amp; <strong>Chạy ngay</strong>.
+            </li>
+            <li>
+              Chọn <strong>Tự động hóa trống mới</strong> → tìm tác vụ <strong>Mở URL</strong> rồi dán liên kết đã chép:{' '}
+              <code style={{ wordBreak: 'break-all' }}>{recipeTarget.directLaunchUrl}</code>
+            </li>
+            <li>Bấm <strong>Xong</strong> — từ giờ hễ tắt chuông báo thức là bài tập tự bật lên!</li>
+          </ol>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <a href="shortcuts://" className="btn btn-primary btn-compact">
+              Mở Phím tắt
+            </a>
+            <button
+              type="button"
+              className="btn btn-ghost btn-compact"
+              onClick={() => setRecipeTarget(null)}
+            >
+              Ẩn hướng dẫn
+            </button>
+          </div>
+        </div>
+      )}
 
       <div style={{ display: 'grid', gap: 8 }}>
         {bundle.shortcuts.map((item) => (
@@ -101,15 +158,17 @@ export const ShortcutHubCard: React.FC<ShortcutHubCardProps> = ({
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"
-                    onClick={() => handleInstallShortcutFile(item)}
+                    onClick={() => void handleInstallShortcutFile(item)}
                   >
-                    {item.installLabelVi}
+                    {isSignedIcloudShortcutUrl(item.installFileUrl)
+                      ? item.installLabelVi
+                      : 'Gắn tự động'}
                   </button>
                 )}
                 <button
                   type="button"
                   className="btn btn-ghost btn-compact"
-                  onClick={() => handleCopyDirectLink(item)}
+                  onClick={() => void handleCopyDirectLink(item)}
                 >
                   {copiedKey === item.key ? 'Đã chép' : 'Chép liên kết'}
                 </button>

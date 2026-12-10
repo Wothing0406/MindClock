@@ -305,6 +305,95 @@ def _rrule_for_weekdays(weekdays: list[int] | None) -> str:
     return f'RRULE:FREQ=WEEKLY;BYDAY={byday}'
 
 
+_VTIMEZONE_HO_CHI_MINH: list[str] = [
+    'BEGIN:VTIMEZONE',
+    'TZID:Asia/Ho_Chi_Minh',
+    'X-LIC-LOCATION:Asia/Ho_Chi_Minh',
+    'BEGIN:STANDARD',
+    'TZOFFSETFROM:+0700',
+    'TZOFFSETTO:+0700',
+    'TZNAME:+07',
+    'DTSTART:19700101T000000',
+    'END:STANDARD',
+    'END:VTIMEZONE',
+]
+
+
+def generate_guest_alarms_ics_feed(
+    *,
+    public_base_url: str,
+    today_ymd: str,
+    raw_alarms: str = '',
+) -> str:
+    """Sinh tệp lịch .ics hợp lệ cho cả khách chưa đăng nhập hoặc truyền danh sách chuông trên máy."""
+    base_pub = public_base_url.rstrip('/')
+    now_stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    ymd_compact = (today_ymd or datetime.now(timezone.utc).strftime('%Y%m%d')).replace('-', '')
+
+    lines: list[str] = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//MindClock//All Shortcuts & Alarms//VI',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        'X-WR-CALNAME:Chuông học MindClock',
+        'X-WR-TIMEZONE:Asia/Ho_Chi_Minh',
+        *_VTIMEZONE_HO_CHI_MINH,
+    ]
+
+    parsed_entries: list[tuple[str, str, list[int], str]] = []
+    if raw_alarms.strip():
+        for idx, chunk in enumerate(raw_alarms.split(';')[:12]):
+            seg = [p.strip() for p in chunk.split('|')]
+            if not seg or not seg[0]:
+                continue
+            hhmm = seg[0]
+            lbl = seg[1] if len(seg) >= 2 and seg[1] else 'Báo thức học MindClock'
+            days_raw = seg[2] if len(seg) >= 3 else '1,2,3,4,5,6,7'
+            days = [int(x) for x in days_raw.split(',') if x.strip().isdigit()]
+            aid = seg[3] if len(seg) >= 4 and seg[3] else f'local_{idx + 1}'
+            parsed_entries.append((hhmm, lbl, days, aid))
+
+    if not parsed_entries:
+        parsed_entries = [
+            ('06:00', 'Báo thức học sáng MindClock', [1, 2, 3, 4, 5, 6, 7], 'morning_default'),
+            ('20:00', 'Giờ vào bàn tập trung MindClock', [1, 2, 3, 4, 5, 6, 7], 'evening_focus'),
+        ]
+
+    for idx, (hhmm, lbl, wds, aid) in enumerate(parsed_entries):
+        parts_t = hhmm.split(':')
+        hh = (parts_t[0] if len(parts_t) > 0 else '06').zfill(2)[:2]
+        mm = (parts_t[1] if len(parts_t) > 1 else '00').zfill(2)[:2]
+        action_q = 'start-focus' if aid == 'evening_focus' else f'start-challenge&alarmId={aid}'
+        wake_url = f'{base_pub}/?action={action_q}'
+        lines.extend(
+            [
+                'BEGIN:VEVENT',
+                f'UID:mindclock-local-{aid}-{idx}@mindclock.online',
+                f'DTSTAMP:{now_stamp}',
+                f'DTSTART;TZID=Asia/Ho_Chi_Minh:{ymd_compact}T{hh}{mm}00',
+                'DURATION:PT15M',
+                _rrule_for_weekdays(wds),
+                f'SUMMARY:{_escape_ics(lbl)}',
+                f'DESCRIPTION:Chạm mở MindClock: {wake_url}',
+                f'URL:{wake_url}',
+                'BEGIN:VALARM',
+                'TRIGGER:-PT0M',
+                'ACTION:AUDIO',
+                'END:VALARM',
+                'BEGIN:VALARM',
+                'TRIGGER:-PT0M',
+                'ACTION:DISPLAY',
+                f'DESCRIPTION:{_escape_ics(lbl)}',
+                'END:VALARM',
+                'END:VEVENT',
+            ]
+        )
+
+    lines.append('END:VCALENDAR')
+    return '\r\n'.join(lines) + '\r\n'
+
+
 def generate_user_alarms_ics_feed(
     *,
     db: Session,
@@ -314,7 +403,8 @@ def generate_user_alarms_ics_feed(
 ) -> str:
     base_pub = public_base_url.rstrip('/')
     now_stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-    ymd_compact = (today_ymd or '20261209').replace('-', '')
+    ymd_compact = (today_ymd or '20261210').replace('-', '')
+    clean_alias = _escape_ics(getattr(user, 'alias', None) or 'Học sinh')
 
     lines: list[str] = [
         'BEGIN:VCALENDAR',
@@ -322,8 +412,9 @@ def generate_user_alarms_ics_feed(
         'PRODID:-//MindClock//All Shortcuts & Alarms//VI',
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH',
-        f'X-WR-CALNAME:Chuông học MindClock ({_escape_ics(getattr(user, "alias", None) or "Học sinh")})',
+        f'X-WR-CALNAME:Chuông học MindClock ({clean_alias})',
         'X-WR-TIMEZONE:Asia/Ho_Chi_Minh',
+        *_VTIMEZONE_HO_CHI_MINH,
     ]
 
     alarms = list(
@@ -414,6 +505,32 @@ def generate_user_alarms_ics_feed(
                 'TRIGGER:-PT0M',
                 'ACTION:DISPLAY',
                 f'DESCRIPTION:{_escape_ics(summary)}',
+                'END:VALARM',
+                'END:VEVENT',
+            ]
+        )
+
+    if not alarms and not accepted_sched_rows:
+        wake_url = f'{base_pub}/?action=start-challenge&alarmId=morning_default'
+        lines.extend(
+            [
+                'BEGIN:VEVENT',
+                f'UID:mindclock-default-morning-{user.id}@mindclock.online',
+                f'DTSTAMP:{now_stamp}',
+                f'DTSTART;TZID=Asia/Ho_Chi_Minh:{ymd_compact}T060000',
+                'DURATION:PT15M',
+                'RRULE:FREQ=DAILY',
+                'SUMMARY:Báo thức học sáng MindClock',
+                f'DESCRIPTION:Chạm mở câu hỏi sáng MindClock: {wake_url}',
+                f'URL:{wake_url}',
+                'BEGIN:VALARM',
+                'TRIGGER:-PT0M',
+                'ACTION:AUDIO',
+                'END:VALARM',
+                'BEGIN:VALARM',
+                'TRIGGER:-PT0M',
+                'ACTION:DISPLAY',
+                'DESCRIPTION:Báo thức học sáng MindClock',
                 'END:VALARM',
                 'END:VEVENT',
             ]

@@ -337,6 +337,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {(env.isAndroid || env.isDesktop) && (
                 <a
                   href="/download/mindclock-android.apk"
+                  download="MindClock-Android.apk"
                   className="btn btn-amber btn-compact"
                 >
                   Tải bản Android
@@ -358,10 +359,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onTriggerQuickAction={onTriggerQuickAction}
             />
 
-            {showDeviceSetupGuide && hub && (
+            {showDeviceSetupGuide && (
               <IosOnboardingGuide
                 env={env}
-                shortcutConfig={hub.shortcutConfig}
+                shortcutConfig={
+                  hub?.shortcutConfig || {
+                    shortcutName: 'MindClock_Alarm',
+                    icloudInstallUrl: '',
+                    hasIcloudLink: false,
+                    automationWakeUrl: `${typeof window !== 'undefined' ? window.location.origin : 'https://mindclock.online'}/?action=start-challenge&alarmId=morning_default`,
+                    testShortcutUrl: 'shortcuts://',
+                    httpsFeedUrl: `${typeof window !== 'undefined' ? window.location.origin : 'https://mindclock.online'}/api/v1/shortcuts/alarms-feed.ics`,
+                  }
+                }
                 userId={user.userId}
                 onTriggerQuickAction={onTriggerQuickAction}
                 onHideGuide={() => setShowDeviceSetupGuide(false)}

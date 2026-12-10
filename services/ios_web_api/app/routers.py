@@ -42,6 +42,7 @@ from app.services.shortcut_bundle_service import (
     build_all_shortcuts_catalog,
     build_pwa_manifest_shortcuts,
     generate_apple_shortcut_plist_bytes,
+    generate_guest_alarms_ics_feed,
     generate_user_alarms_ics_feed,
     verify_calendar_feed_token,
 )
@@ -136,29 +137,29 @@ def build_api_router(
             'scope': '/',
             'display': 'standalone',
             'orientation': 'any',
-            'background_color': '#101A30',
+            'background_color': '#0A172B',
             'theme_color': '#126F73',
             'icons': [
                 {
-                    'src': '/icons/apple-touch-icon.png',
+                    'src': '/apple-touch-icon.png?v=173',
                     'sizes': '180x180',
                     'type': 'image/png',
                     'purpose': 'any',
                 },
                 {
-                    'src': '/icons/icon-192.png',
+                    'src': '/icons/icon-192.png?v=173',
                     'sizes': '192x192',
                     'type': 'image/png',
                     'purpose': 'any',
                 },
                 {
-                    'src': '/icons/icon-512.png',
+                    'src': '/icons/icon-512.png?v=173',
                     'sizes': '512x512',
                     'type': 'image/png',
                     'purpose': 'any',
                 },
                 {
-                    'src': '/icons/icon-512.png',
+                    'src': '/icons/icon-512.png?v=173',
                     'sizes': '512x512',
                     'type': 'image/png',
                     'purpose': 'maskable',
@@ -331,31 +332,42 @@ def build_api_router(
     @router.get('/api/v1/shortcuts/alarms-feed.ics')
     def download_all_alarms_ics_feed(
         token: str = Query(default=''),
+        alarms: str = Query(default='', max_length=1024),
         request: Request = None,
         authorization: str | None = Header(default=None),
         db: Session = Depends(get_db),
     ) -> Response:
         pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        user: User | None = None
         uid = verify_calendar_feed_token(token, cfg.local_auth_jwt_secret)
         if uid:
             user = db.get(User, uid)
-            if user is None:
-                raise AppError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản lịch chuông.')
-        else:
+        if user is None:
             raw_tok = token.strip()
             if not raw_tok and authorization and authorization.lower().startswith('bearer '):
                 raw_tok = authorization[7:].strip()
             elif not raw_tok and request is not None and request.cookies.get(ACCESS_COOKIE_NAME):
                 raw_tok = request.cookies.get(ACCESS_COOKIE_NAME) or ''
-            user = AuthService(db, cfg).authenticate_token(raw_tok)
+            if raw_tok:
+                try:
+                    user = AuthService(db, cfg).authenticate_token(raw_tok)
+                except AppError:
+                    user = None
 
         svc = AlarmAndGroupService(db, cfg, hub, public_base_url=pub)
-        ics_body = generate_user_alarms_ics_feed(
-            db=db,
-            user=user,
-            public_base_url=pub,
-            today_ymd=svc.today_local_date(user.time_zone),
-        )
+        if user is not None:
+            ics_body = generate_user_alarms_ics_feed(
+                db=db,
+                user=user,
+                public_base_url=pub,
+                today_ymd=svc.today_local_date(user.time_zone),
+            )
+        else:
+            ics_body = generate_guest_alarms_ics_feed(
+                public_base_url=pub,
+                today_ymd=svc.today_local_date('Asia/Ho_Chi_Minh'),
+                raw_alarms=alarms,
+            )
         return Response(
             content=ics_body,
             media_type='text/calendar; charset=utf-8',
@@ -434,7 +446,7 @@ def build_api_router(
         return Response(
             content=ics_body,
             media_type='text/calendar; charset=utf-8',
-            headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+            headers={'Content-Disposition': f'inline; filename="{filename}"'},
         )
 
     @router.post('/api/v1/groups')
