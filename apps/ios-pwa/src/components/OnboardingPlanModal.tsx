@@ -53,6 +53,7 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
   );
   const [curriculumTopics, setCurriculumTopics] = useState<Record<string, string>>({});
   const [schoolWeek, setSchoolWeek] = useState<number>(1);
+  const [showProfileSection, setShowProfileSection] = useState<boolean>(() => !existingPlan);
   const [saving, setSaving] = useState(false);
   const [noticeVi, setNoticeVi] = useState<string | null>(null);
   const [notifGranted, setNotifGranted] = useState<boolean>(
@@ -206,11 +207,20 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
               Hồ sơ môn học &amp; Kế hoạch mỗi ngày
             </h2>
           </div>
-          {onClose && (
-            <button type="button" className="btn btn-ghost btn-compact" onClick={onClose}>
-              Đóng
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-compact"
+              onClick={() => setShowProfileSection((v) => !v)}
+            >
+              {showProfileSection ? 'Ẩn ảnh & tên' : 'Đổi ảnh & tên'}
             </button>
-          )}
+            {onClose && (
+              <button type="button" className="btn btn-ghost btn-compact" onClick={onClose}>
+                Đóng
+              </button>
+            )}
+          </div>
         </div>
 
         {noticeVi && (
@@ -219,6 +229,7 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
           </div>
         )}
 
+        {showProfileSection && (
         <div className="sub-box-soft" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
             <AvatarBadgeView avatarId={avatarId} customDataUrl={customAvatar} size={56} />
@@ -269,6 +280,7 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
             </label>
           </div>
         </div>
+        )}
 
         <div style={{ marginBottom: 12 }}>
           <span className="field-label">Khối lớp hiện tại</span>

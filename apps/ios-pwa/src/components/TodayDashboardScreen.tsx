@@ -270,9 +270,11 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   const [previewOcrSlots, setPreviewOcrSlots] = useState<TimetableSlotItem[] | null>(null);
   const [scanningTkb, setScanningTkb] = useState(false);
   const [showBulkPasteBox, setShowBulkPasteBox] = useState(false);
+  const [showImportTools, setShowImportTools] = useState(false);
+  const [quickPickTime, setQuickPickTime] = useState('19:30');
   const [bulkScheduleText, setBulkScheduleText] = useState('');
   const [quickTaskInput, setQuickTaskInput] = useState('');
-  const [autoRingOnTask, setAutoRingOnTask] = useState(true);
+  const [autoRingOnTask, setAutoRingOnTask] = useState(false);
   const [dailyTodos, setDailyTodos] = useState<LocalDailyTodo[]>(() => {
     try {
       const raw = localStorage.getItem(`${DAILY_TASKS_KEY_PREFIX}${user.userId}`);
@@ -971,7 +973,17 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
       <section className="card" aria-label="Thời khóa biểu tuần và việc hôm nay" style={{ marginBottom: 0 }}>
         <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
           <strong style={{ fontSize: '1.02rem' }}>Lịch tuần &amp; Việc hôm nay</strong>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            onClick={() => setShowImportTools((v) => !v)}
+          >
+            {showImportTools ? 'Thu gọn' : 'Nhập nhanh TKB'}
+          </button>
+        </div>
+
+        {showImportTools && (
+          <div className="sub-box-soft" style={{ marginBottom: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button
               type="button"
               className="btn btn-secondary btn-compact"
@@ -1001,7 +1013,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
               </label>
             )}
           </div>
-        </div>
+        )}
 
         {showBulkPasteBox && (
           <div className="sub-box-soft" style={{ marginBottom: 10 }}>
@@ -1082,12 +1094,52 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
           ))}
         </div>
 
+        <div style={{ marginBottom: 10 }}>
+          <div className="weekday-row" style={{ marginBottom: 6 }}>
+            {['07:00', '14:00', '19:30', '20:30'].map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`day-chip ${quickPickTime === t ? 'day-chip-active' : ''}`}
+                onClick={() => setQuickPickTime(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {(user.selectedSubjects?.length
+              ? ALL_THPT_SUBJECTS.filter((s) => user.selectedSubjects.includes(s.code))
+              : ALL_THPT_SUBJECTS.slice(0, 6)
+            ).map((s) => (
+              <button
+                key={s.code}
+                type="button"
+                className="btn btn-ghost btn-compact"
+                style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.8rem' }}
+                onClick={() =>
+                  void applyImportedScheduleItems([
+                    {
+                      weekday: selectedDay,
+                      timeHhMm: quickPickTime,
+                      subjectCode: s.code,
+                      title: s.labelVi,
+                    },
+                  ])
+                }
+              >
+                + {s.shortVi}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <form onSubmit={handleAddQuickSchedule} style={{ marginBottom: 10 }}>
           <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
             <input
               type="text"
               className="input-field"
-              placeholder="VD: 19:30 Ôn Vật lí"
+              placeholder="Hoặc gõ nhanh: 19:30 Ôn Vật lí"
               value={quickTaskInput}
               onChange={(e) => setQuickTaskInput(e.target.value)}
             />
@@ -1114,35 +1166,6 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             </label>
           )}
         </form>
-
-        {!isGuestLocalMode && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-            {ALL_THPT_SUBJECTS.map((s) => (
-              <button
-                key={s.code}
-                type="button"
-                className="btn btn-ghost btn-compact"
-                style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.8rem' }}
-                onClick={async () => {
-                  const nextPos = daySlots.length + 1;
-                  const nextSlots = [
-                    ...slots,
-                    {
-                      weekday: selectedDay,
-                      subjectCode: s.code,
-                      topicId: s.defaultTopics[0]?.topicId || '',
-                      position: nextPos,
-                    },
-                  ];
-                  setSlots(nextSlots);
-                  await iosApi.saveTimetable(nextSlots).catch(() => undefined);
-                }}
-              >
-                Thêm {s.shortVi}
-              </button>
-            ))}
-          </div>
-        )}
 
         {daySlots.length === 0 && dayTodos.length === 0 ? (
           <div
@@ -1209,7 +1232,20 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                 <button
                   type="button"
                   className="btn btn-ghost btn-compact"
-                  onClick={() => persistTodos(dailyTodos.filter((x) => x.id !== td.id))}
+                  onClick={async () => {
+                    persistTodos(dailyTodos.filter((x) => x.id !== td.id));
+                    if (!isGuestLocalMode) {
+                      const linked = allAlarms.filter(
+                        (a) => a.localTime === td.timeHhMm && a.label.includes(td.title)
+                      );
+                      if (linked.length > 0) {
+                        for (const al of linked) {
+                          await iosApi.deleteAlarm(al.alarmId).catch(() => undefined);
+                        }
+                        await onRefreshHub();
+                      }
+                    }
+                  }}
                 >
                   Xóa
                 </button>

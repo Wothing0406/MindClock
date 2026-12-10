@@ -107,12 +107,21 @@ class DiagnosticQuestion {
       RegExp(r'Gemini[^·\n)]*', caseSensitive: false),
       RegExp(r'Khuôn\s*mẫu[^·\n)]*', caseSensitive: false),
       RegExp(r'VNHSGE[-A-Za-z0-9_]*', caseSensitive: false),
-      RegExp(r'(?:Chuẩn\s*)?(?:QĐ\s*764|764/QĐ(?:-BGDĐT)?|GDPT\s*2018)',
+      RegExp(
+          r'(?:Chuẩn\s*)?(?:QĐ\s*764|764/QĐ(?:-BGDĐT)?|GDPT\s*2018|Chuẩn\s*Đề\s*Mới)',
           caseSensitive: false),
       RegExp(
           r'\b(?:MULTIPLE_CHOICE|MULTIPLE CHOICE|TRUE_FALSE_4|TRUE_FALSE|SHORT_ANSWER)\b',
           caseSensitive: false),
       RegExp(r'Bậc\s*\d\s*/\s*\d\s*[·:-]?\s*', caseSensitive: false),
+      RegExp(r'\bLv\.?\s*\d+\b', caseSensitive: false),
+      RegExp(r'\bBoss\s*(?:Cấp\s*\d+)?\b', caseSensitive: false),
+      RegExp(
+          r'^\s*\[[^\]]*(?:thực\s*tiễn|ôn\s*tập|điểm|cấp\s*độ|lv\.)[^\]]*\]\s*',
+          caseSensitive: false),
+      RegExp(
+          r'\(?\s*(?:viết\s*gọn\s*)?(?:tối\s*đa|<=|≤)\s*4\s*ký\s*tự\s*\)?',
+          caseSensitive: false),
       RegExp(
           r'\b(?:Nhận\s*biết|Thông\s*hiểu|Vận\s*dụng\s*cao|Vận\s*dụng)\b(?:\s*[–-]\s*(?:Nhận\s*biết|Thông\s*hiểu|Vận\s*dụng\s*cao|Vận\s*dụng))?',
           caseSensitive: false),
@@ -495,9 +504,12 @@ class DiagnosticQuestion {
       subjectLabelVi: DiagnosticQuestionBank.subjectLabelOf(subj),
       gradeBand: (json['gradeBand'] as String? ?? 'Lớp 12').trim(),
       topicId: (json['topicId'] as String? ?? 'general').trim(),
-      topicTitleVi:
-          (json['topicTitleVi'] as String? ?? 'Chuyên đề THPT').trim(),
-      prompt: (json['prompt'] as String? ?? '').trim(),
+      topicTitleVi: DiagnosticQuestion.cleanStudentUiText(
+        (json['topicTitleVi'] as String? ?? 'Bài tập trọng tâm'),
+      ),
+      prompt: DiagnosticQuestion.cleanStudentUiText(
+        (json['prompt'] as String? ?? ''),
+      ),
       options: qFormat == 'mcq'
           ? (opts.length >= 4 ? opts : const <String>['A', 'B', 'C', 'D'])
           : opts,
@@ -508,30 +520,28 @@ class DiagnosticQuestion {
               ? whys
               : List<String>.filled(
                   4,
-                  'Đối chiếu lại công thức gốc SGK GDPT 2018.',
+                  'Đối chiếu lại công thức gốc trong bài học.',
                 ))
           : whys,
       stepByStepFixVi: (json['stepByStepFixVi'] as String? ?? '').trim(),
       keyFormulaVi: (json['keyFormulaVi'] as String? ?? '').trim(),
       difficultyBand: band,
-      difficultyLabelVi: (json['difficultyLabelVi'] as String? ??
-              DiagnosticQuestionBank.bandLabelVi(band))
-          .trim(),
+      difficultyLabelVi: DiagnosticQuestion.cleanStudentUiText(
+        (json['difficultyLabelVi'] as String? ?? ''),
+      ),
       examPart: part,
-      examPartLabelVi: (json['examPartLabelVi'] as String? ??
-              DiagnosticQuestionBank.examPartLabelOf(part))
-          .trim(),
+      examPartLabelVi: DiagnosticQuestionBank.examPartLabelOf(part),
       questionFormat: qFormat,
       isReviewTopic: json['isReviewTopic'] == true,
       statements: stmts,
       shortAnswerCanonical: shortCanonical,
       acceptedAnswers: accepted,
-      shortAnswerUnitHintVi:
-          (json['shortAnswerUnitHintVi'] as String? ?? '').trim(),
+      shortAnswerUnitHintVi: DiagnosticQuestion.cleanStudentUiText(
+        (json['shortAnswerUnitHintVi'] as String? ?? ''),
+      ),
       contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
       howToFixApproachVi: (json['howToFixApproachVi'] as String? ?? '').trim(),
-      sourceLabelVi:
-          (json['sourceLabelVi'] as String? ?? 'Bộ đề ôn tập THPT').trim(),
+      sourceLabelVi: '',
     );
   }
 
@@ -640,8 +650,9 @@ class DiagnosticQuestion {
       topicTitleVi: DiagnosticQuestion.cleanStudentUiText(
         (json['topicTitleVi'] as String? ?? 'Bài tập trọng tâm'),
       ),
-      prompt:
-          (json['stem'] as String? ?? json['prompt'] as String? ?? '').trim(),
+      prompt: DiagnosticQuestion.cleanStudentUiText(
+        (json['stem'] as String? ?? json['prompt'] as String? ?? ''),
+      ),
       options: mappedFormat == 'mcq'
           ? (opts.length >= 4 ? opts : const <String>['A', 'B', 'C', 'D'])
           : opts,
@@ -673,10 +684,11 @@ class DiagnosticQuestion {
           (sa['acceptedVariants'] as List<dynamic>? ?? const <dynamic>[])
               .map((dynamic e) => e.toString())
               .toList(growable: false),
-      shortAnswerUnitHintVi: (sa['roundingRuleVi'] as String? ??
-              saRule['roundingRuleVi'] as String? ??
-              'Tối đa 4 ký tự (gồm chữ số, dấu - và dấu ,).')
-          .trim(),
+      shortAnswerUnitHintVi: DiagnosticQuestion.cleanStudentUiText(
+        (sa['roundingRuleVi'] as String? ??
+            saRule['roundingRuleVi'] as String? ??
+            'Điền đáp số ngắn gọn (gồm chữ số, dấu - và dấu ,).'),
+      ),
       numericTrapsVi: traps,
       contextPassageVi: (json['contextPassageVi'] as String? ?? '').trim(),
       howToFixApproachVi: (sol['howToFixVi'] as String? ?? '').trim(),
@@ -1101,15 +1113,15 @@ class DiagnosticQuestionBank {
       subjectLabelVi: 'Toán',
       gradeBand: 'Lớp 12',
       topicId: 'toan12_tiem_can_nang_cao',
-      topicTitleVi: 'Ôn tập Vận dụng: Bẫy triệt tiêu căn thức khi đếm Tiệm cận',
+      topicTitleVi: 'Khử dạng 0/0 khi tìm đường tiệm cận',
       examPart: 1,
-      examPartLabelVi: 'PHẦN I · Trắc nghiệm 4 phương án (Ôn bài cũ nâng cao)',
+      examPartLabelVi: 'Phần 1 · Chọn 1 đáp án',
       questionFormat: 'mcq',
       isReviewTopic: true,
       difficultyBand: 3,
-      difficultyLabelVi: 'Bậc 3/4 · Vận dụng (Ôn tập nâng độ khó)',
+      difficultyLabelVi: 'Luyện tập tổng hợp',
       prompt:
-          '[Ôn tập Chuyên đề cũ · Vận dụng] Tổng số đường tiệm cận đứng và tiệm cận ngang của đồ thị hàm số y = [√(x² + 9) - 3] / (x² - 4x) là:',
+          'Tổng số đường tiệm cận đứng và tiệm cận ngang của đồ thị hàm số y = [√(x² + 9) - 3] / (x² - 4x) là:',
       options: <String>['2', '3', '1', '4'],
       correctIndex: 0,
       optionMisconceptionsVi: <String>[

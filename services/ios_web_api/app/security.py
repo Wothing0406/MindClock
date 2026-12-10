@@ -24,8 +24,13 @@ _JARGON_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r'Gemini[^·\n)]*', re.IGNORECASE),
     re.compile(r'Khuôn\s*mẫu[^·\n)]*', re.IGNORECASE),
     re.compile(r'VNHSGE[-A-Za-z0-9_]*', re.IGNORECASE),
-    re.compile(r'(?:Chuẩn\s*)?(?:QĐ\s*764|764/QĐ(?:-BGDĐT)?|GDPT\s*2018)', re.IGNORECASE),
+    re.compile(r'(?:Chuẩn\s*)?(?:QĐ\s*764|764/QĐ(?:-BGDĐT)?|GDPT\s*2018|Chuẩn\s*Đề\s*Mới)', re.IGNORECASE),
     re.compile(r'\b(?:MULTIPLE_CHOICE|MULTIPLE CHOICE|TRUE_FALSE_4|TRUE_FALSE|SHORT_ANSWER)\b', re.IGNORECASE),
+    re.compile(r'Bậc\s*\d\s*/\s*\d\s*[·:-]?\s*', re.IGNORECASE),
+    re.compile(r'\bLv\.?\s*\d+\b', re.IGNORECASE),
+    re.compile(r'\bBoss\s*(?:Cấp\s*\d+)?\b', re.IGNORECASE),
+    re.compile(r'^\s*\[[^\]]*(?:thực\s*tiễn|ôn\s*tập|điểm|cấp\s*độ|lv\.)[^\]]*\]\s*', re.IGNORECASE),
+    re.compile(r'\(?\s*(?:tối\s*đa|<=|≤)\s*4\s*ký\s*tự\s*\)?', re.IGNORECASE),
     re.compile(r'\b(?:Nhận\s*biết|Thông\s*hiểu|Vận\s*dụng\s*cao|Vận\s*dụng)\b(?:\s*[–-]\s*(?:Nhận\s*biết|Thông\s*hiểu|Vận\s*dụng\s*cao|Vận\s*dụng))?', re.IGNORECASE),
 )
 

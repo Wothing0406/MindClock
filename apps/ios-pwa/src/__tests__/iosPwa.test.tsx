@@ -589,6 +589,12 @@ describe('MindClock Web 1:1 Android Clone & Strict Microcopy Suite (T153 -> T167
       />
     );
     expect(cToday.textContent).toContain('Mua Khiên');
+    expect(cToday.textContent).toContain('Nhập nhanh TKB');
+    const toggleImportBtn = Array.from(cToday.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Nhập nhanh TKB')
+    );
+    expect(toggleImportBtn).toBeTruthy();
+    if (toggleImportBtn) fireEvent.click(toggleImportBtn);
     expect(cToday.textContent).toContain('Dán lịch chữ');
 
     const { container: cGroups } = render(

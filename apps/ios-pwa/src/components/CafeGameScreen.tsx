@@ -136,7 +136,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
     }
   };
 
-  const triggerGodotAction = (act: 'interact' | 'sit' | 'enter_cafe') => {
+  const triggerGodotAction = (act: 'interact' | 'sit' | 'enter_cafe' | 'dodge') => {
     soundEngine.playUiTap();
     const win = iframeRef.current?.contentWindow as
       | (Window & { _godotTriggerAction?: (a: string) => void })
@@ -205,7 +205,12 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
           evt.event === 'orderDrink' ||
           evt.event === 'buyOrToggleDecor' ||
           evt.event === 'buyStreakShield' ||
-          evt.event === 'bossVictory'
+          evt.event === 'bossVictory' ||
+          evt.event === 'awardStudyProgress' ||
+          evt.event === 'awardBossVictory' ||
+          evt.event === 'learningAttempt' ||
+          evt.event === 'spendCafeCoins' ||
+          evt.event === 'heroSelected'
         ) {
           window.setTimeout(() => {
             void onRefreshHub();
@@ -231,10 +236,56 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
   };
 
   useEffect(() => {
+    const onMessage = (ev: MessageEvent) => {
+      if (ev.data?.source === 'mindclock_godot' && typeof ev.data.payload === 'string') {
+        try {
+          const evt = JSON.parse(ev.data.payload) as { event?: string };
+          if (evt.event === 'godotReady') {
+            pushStateIntoGodot();
+            return;
+          }
+          if (
+            evt.event === 'burnClockClaim' ||
+            evt.event === 'orderDrink' ||
+            evt.event === 'buyOrToggleDecor' ||
+            evt.event === 'buyStreakShield' ||
+            evt.event === 'bossVictory' ||
+            evt.event === 'awardStudyProgress' ||
+            evt.event === 'awardBossVictory' ||
+            evt.event === 'learningAttempt' ||
+            evt.event === 'spendCafeCoins' ||
+            evt.event === 'heroSelected'
+          ) {
+            window.setTimeout(() => {
+              void onRefreshHub();
+            }, 900);
+          }
+        } catch {
+          return;
+        }
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  });
+
+  useEffect(() => {
     if (loaded && spaceTab === 'world2d') {
       pushStateIntoGodot();
     }
-  }, [loaded, spaceTab, coins, wallet?.coins, todayFocusMinutes, user.alias, user.gradeBand, selectedChannel]);
+  }, [
+    loaded,
+    spaceTab,
+    coins,
+    wallet?.coins,
+    wallet?.stars,
+    todayFocusMinutes,
+    user.alias,
+    user.gradeBand,
+    user.cafeHeroId,
+    shouldAutoEnter,
+    selectedChannel,
+  ]);
 
   const handleBuyBarista = async (itemName: string, cost: number) => {
     if (buyingItem) return;
@@ -258,7 +309,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
   };
 
   const curHero =
-    CAFE_PLAYABLE_HEROES.find((h) => h.id === loadCafePreferences().heroId) ||
+    CAFE_PLAYABLE_HEROES.find((h) => h.id === (user.cafeHeroId || loadCafePreferences().heroId)) ||
     CAFE_PLAYABLE_HEROES[0];
 
   return (
@@ -583,7 +634,15 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
                   />
                 </div>
 
-                <div className="cafe-touch-actions">
+                <div className="cafe-touch-actions" style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.35)' }}
+                    onClick={() => triggerGodotAction('dodge')}
+                  >
+                    Né đòn
+                  </button>
                   <button
                     type="button"
                     className="btn btn-amber btn-compact"

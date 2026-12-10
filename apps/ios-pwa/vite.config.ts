@@ -6,6 +6,11 @@ const coreApiTarget = process.env.VITE_CORE_API_PROXY_TARGET || 'http://127.0.0.
 
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __MINDCLOCK_WEB_BUILD_ID__: JSON.stringify(
+      process.env.MINDCLOCK_WEB_BUILD_ID || '2026.12.10-t175'
+    ),
+  },
   server: {
     port: 5174,
     proxy: {

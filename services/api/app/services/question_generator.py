@@ -472,16 +472,20 @@ def resolve_topic_pacing_and_difficulty(
         )
         subj_pacing = (grades_matrix.get(g_num) or {}).get(subj) or {}
     else:
-        subj_pacing = ((pacing_doc.get('grades') or {}).get(g_num) or {}).get(subj) or {}
+        grades_matrix = build_baseline_pacing_matrix(
+            school_week,
+            pacing_scope='auto',
+        )
+        subj_pacing = (grades_matrix.get(g_num) or {}).get(subj) or {}
         if not subj_pacing:
-            subj_pacing = (build_baseline_pacing_matrix(school_week, pacing_scope='auto').get(g_num) or {}).get(subj) or {}
+            subj_pacing = ((pacing_doc.get('grades') or {}).get(g_num) or {}).get(subj) or {}
 
     blueprint_doc = store.get_document('exam_blueprints', str(exam_year)) or {}
     real_contexts = list(blueprint_doc.get('realWorldContexts') or [])
     chosen_context = (
         real_contexts[school_week % len(real_contexts)]
         if real_contexts
-        else f'Bối cảnh thực tiễn kinh tế – công nghệ Việt Nam năm học {acad_year}'
+        else f'Bối cảnh thực tiễn đời sống Việt Nam năm học {acad_year}'
     )
 
     studied_list: list[dict[str, Any]] = list(subj_pacing.get('studiedTopics') or [])
@@ -516,6 +520,13 @@ def resolve_topic_pacing_and_difficulty(
                     req_topic = tid
                     matched_title_vi = ttitle
                     break
+        # Nếu chủ đề yêu cầu thuộc phần chưa học (HK2 khi đang chọn HK1/theo tuần), ép về bài đang/đã học gần nhất
+        if not matched_title_vi and clean_scope != 'full_year':
+            fallback_item = (current_list[0] if current_list else (studied_list[-1] if studied_list else None))
+            if fallback_item:
+                req_topic = str(fallback_item.get('topicId') or '')
+                matched_title_vi = str(fallback_item.get('titleVi') or '')
+                pacing_state = PACING_CURRENT_STUDYING if current_list else PACING_REVIEW_STUDIED
     else:
         if current_list:
             req_topic = str(current_list[0].get('topicId') or '')
@@ -529,18 +540,14 @@ def resolve_topic_pacing_and_difficulty(
     if not req_topic:
         req_topic = f'{subj.lower()}_{g_num}_trong_tam'
     if not matched_title_vi:
-        matched_title_vi = f'Chuyên đề {SUBJECT_LABELS_VI[subj]} Khối {g_num}'
+        matched_title_vi = f'{SUBJECT_LABELS_VI[subj]} Khối {g_num}'
 
     if pacing_state == PACING_REVIEW_STUDIED:
         score_band = '8.5-9.5+'
-        difficulty_label_vi = (
-            'Ôn chuyên đề đã học · Thử thách nhiều bước (8,5 – 9,5+ điểm)'
-        )
+        difficulty_label_vi = 'Ôn tập tổng hợp đã học'
     else:
         score_band = '7.0-8.5'
-        difficulty_label_vi = (
-            'Bám sát tuần học · Tình huống thực tế (7,0 – 8,5 điểm)'
-        )
+        difficulty_label_vi = 'Luyện tập theo tuần học'
 
     return {
         'examYear': exam_year,
@@ -592,10 +599,7 @@ def compute_challenge_difficulty_tier(
         return {
             'tier': 4,
             'scoreBand': '8.75-9.75+',
-            'labelVi': (
-                f'Thử thách chuyên sâu (8,75 – 9,75+ điểm · Lv.{p_lv} / Boss Cấp {b_lv} · '
-                'Mô hình hóa thực tế nhiều bước, bẫy nhiễu tự nhiên)'
-            ),
+            'labelVi': 'Thử thách chuyên sâu',
             'forbidSimpleRecognition': True,
             'minReasoningSteps': 3,
         }
@@ -603,19 +607,14 @@ def compute_challenge_difficulty_tier(
         return {
             'tier': 3,
             'scoreBand': '8.0-9.0',
-            'labelVi': (
-                f'Thử thách thực tế (8,0 – 9,0 điểm · Lv.{p_lv} / Boss Cấp {b_lv} · '
-                'Tình huống đời sống/kỹ thuật 2–3 bước)'
-            ),
+            'labelVi': 'Thử thách thực tế',
             'forbidSimpleRecognition': True,
             'minReasoningSteps': 3,
         }
     return {
         'tier': 2,
         'scoreBand': '7.25-8.25',
-        'labelVi': (
-            f'Trọng tâm tuần học (7,25 – 8,25 điểm · Lv.{p_lv} / Boss Cấp {b_lv})'
-        ),
+        'labelVi': 'Luyện tập theo tuần học',
         'forbidSimpleRecognition': False,
         'minReasoningSteps': 2,
     }
@@ -1051,7 +1050,7 @@ def _build_verified_qd764_fallback_item(
     """Ngân hàng đề chuẩn QĐ 764 đã kiểm chứng toán học/khoa học cho đầy đủ cả 4 nhóm môn
     (dùng khi Gemini offline/timeout hoặc khi Gemini sinh sai định dạng QĐ 764)."""
     is_review_vdc = pacing_state == PACING_REVIEW_STUDIED
-    tag_prefix = f'[Thực tiễn {exam_year} · Ôn tập 8,5–9,5+đ] ' if is_review_vdc else ''
+    tag_prefix = ''
 
     # -------------------- 1. TOÁN (3 PHẦN) --------------------
     if subject == 'TOAN':
@@ -1167,11 +1166,70 @@ def _build_verified_qd764_fallback_item(
                 },
             }
 
+        # SHORT_ANSWER Toán: phân tách rõ Lớp 10 / Lớp 11 / Lớp 12 để không rò Oxyz xuống lớp dưới
+        grade_num_fb = '10' if '10' in str(grade) else ('11' if '11' in str(grade) else '12')
+        if grade_num_fb == '10':
+            return {
+                'questionFormat': FORMAT_SHORT_ANSWER,
+                'examPart': 3,
+                'examPartLabelVi': 'Phần 3 · Điền đáp số',
+                'contextPassageVi': '',
+                'stem': (
+                    'Một quả cầu nhỏ được ném thẳng đứng lên cao từ mặt đất với độ cao theo thời gian t (giây) '
+                    'là h(t) = -5t² + 20t + 2 (mét). Độ cao lớn nhất quả cầu đạt được bằng bao nhiêu mét?'
+                ),
+                'shortAnswer': {
+                    'canonical': '22',
+                    'acceptedVariants': ['22', '22,0', '22.0'],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên.',
+                    'numericTrapsVi': {'2': 'Bạn quên tính h(2) = -5·4 + 20·2 + 2 = 22 mà chỉ dừng ở t = 2!'},
+                },
+                'solution': {
+                    'coreMethodVi': 'Tìm đỉnh parabol h(t) = -5t² + 20t + 2 tại t = -b/(2a).',
+                    'stepByStepVi': [
+                        'Bước 1: Thời điểm đạt cực đại t = -20 / (2·(-5)) = 2 giây.',
+                        'Bước 2: Độ cao cực đại h(2) = -5·4 + 20·2 + 2 = 22 m.',
+                    ],
+                    'commonMistakeVi': 'Nhầm thời điểm t = 2 giây với độ cao lớn nhất h(2) = 22 m.',
+                    'howToFixVi': 'Thay t tìm được ở hoành độ đỉnh vào biểu thức h(t).',
+                    'keyFormulaVi': 'Đỉnh Parabol y = ax² + bx + c: x_I = -b/(2a).',
+                },
+            }
+        if grade_num_fb == '11':
+            return {
+                'questionFormat': FORMAT_SHORT_ANSWER,
+                'examPart': 3,
+                'examPartLabelVi': 'Phần 3 · Điền đáp số',
+                'contextPassageVi': '',
+                'stem': (
+                    'Một khán phòng xếp ghế theo cấp số cộng: hàng đầu tiên có 12 ghế, mỗi hàng sau nhiều hơn hàng trước đúng 3 ghế. '
+                    'Hỏi hàng thứ 8 có bao nhiêu ghế?'
+                ),
+                'shortAnswer': {
+                    'canonical': '33',
+                    'acceptedVariants': ['33', '33,0', '33.0'],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên.',
+                    'numericTrapsVi': {'36': 'Bạn nhân d = 3 với n = 8 thay vì n - 1 = 7!'},
+                },
+                'solution': {
+                    'coreMethodVi': 'Áp dụng công thức số hạng tổng quát cấp số cộng u_n = u₁ + (n - 1)d.',
+                    'stepByStepVi': [
+                        'Bước 1: Ta có u₁ = 12, công sai d = 3, vị trí n = 8.',
+                        'Bước 2: u₈ = 12 + (8 - 1)·3 = 12 + 21 = 33.',
+                    ],
+                    'commonMistakeVi': 'Dùng u₁ + n·d thay vì u₁ + (n - 1)d.',
+                    'howToFixVi': 'Kiểm tra u₂ = u₁ + 1·d để luôn nhớ hệ số (n - 1).',
+                    'keyFormulaVi': 'u_n = u₁ + (n - 1)d.',
+                },
+            }
+
         # SHORT_ANSWER Toán (<= 4 ký tự: '18' hoặc '13,8')
         return {
             'questionFormat': FORMAT_SHORT_ANSWER,
             'examPart': 3,
-            'examPartLabelVi': 'PHẦN III · Trả lời ngắn (Tối đa 4 ký tự)',
+            'examPartLabelVi': 'Phần 3 · Điền đáp số',
             'contextPassageVi': '',
             'stem': (
                 f'{tag_prefix}Trong không gian Oxyz, hai trạm cảm biến đặt tại A(1; 2; 3) và B(4; -1; 6). '
@@ -1182,7 +1240,7 @@ def _build_verified_qd764_fallback_item(
                 'canonical': '18',
                 'acceptedVariants': ['18', '18,0', '18.0'],
                 'maxChars': 4,
-                'roundingRuleVi': 'Điền số nguyên tối đa 4 ký tự (VD: 18).',
+                'roundingRuleVi': 'Điền số nguyên.',
                 'numericTrapsVi': {
                     '8': 'Bạn đã quên nhân hệ số tâm tỉ cự k = 1 + 2 = 3 cho đoạn MI_min = 5 (lấy 3 + 0 + 5 = 8 thay vì 3 + 0 + 15 = 18)!',
                     '15': 'Bạn mới tính đúng |MA + 2MB|_min = 15 nhưng quên cộng a + b = 3 + 0 của điểm M(3; 0; 0)!',
@@ -1348,11 +1406,11 @@ def _build_verified_qd764_fallback_item(
                 },
             }
 
-        # SHORT_ANSWER KHTN/CN (<= 4 ký tự: '2,7')
+        # SHORT_ANSWER KHTN/CN
         return {
             'questionFormat': FORMAT_SHORT_ANSWER,
             'examPart': 3,
-            'examPartLabelVi': 'PHẦN III · Trả lời ngắn (Tối đa 4 ký tự)',
+            'examPartLabelVi': 'Phần 3 · Điền đáp số',
             'contextPassageVi': '',
             'stem': (
                 f'{tag_prefix}Một bình cảm biến áp suất dung tích không đổi chứa khí lý tưởng ở 27°C có áp suất 1,8 atm. '
@@ -1362,7 +1420,7 @@ def _build_verified_qd764_fallback_item(
                 'canonical': '2,7',
                 'acceptedVariants': ['2,7', '2.7'],
                 'maxChars': 4,
-                'roundingRuleVi': 'Làm tròn đến hàng phần mười, tối đa 4 ký tự (VD: 2,7).',
+                'roundingRuleVi': 'Làm tròn đến hàng phần mười.',
                 'numericTrapsVi': {
                     '11,8': 'Bạn quên cộng 273 để đổi °C sang Kelvin (lấy 1,8 × 177 / 27 = 11,8 thay vì 1,8 × 450 / 300 = 2,7)!',
                     '11.8': 'Bạn quên cộng 273 để đổi °C sang Kelvin!',
@@ -1373,7 +1431,7 @@ def _build_verified_qd764_fallback_item(
                 'stepByStepVi': [
                     'Bước 1: Đổi nhiệt độ sang Kelvin: T₁ = 27 + 273 = 300 K; T₂ = 177 + 273 = 450 K.',
                     'Bước 2: Bình kín dung tích không đổi (đẳng tích): p₂ / p₁ = T₂ / T₁.',
-                    'Bước 3: Tính p₂ = 1,8 × (450 / 300) = 2,7 atm (hợp lệ tối đa 4 ký tự).',
+                    'Bước 3: Tính p₂ = 1,8 × (450 / 300) = 2,7 atm.',
                 ],
                 'commonMistakeVi': 'Lấy trực tiếp tỉ số độ Celsius 177/27 làm sai số vọt gấp 4 lần.',
                 'howToFixVi': 'Ghi T(K) = t(°C) + 273 ngay cạnh dữ kiện nhiệt độ trước khi bấm máy tính.',
@@ -1618,13 +1676,13 @@ def _build_verified_qd764_fallback_item(
             },
         }
 
-    # -------------------- 4. TIẾNG ANH (CHUẨN ĐỀ MỚI QĐ 764: LEAFLET / ARRANGEMENT / READING MCQ) --------------------
+    # -------------------- 4. TIẾNG ANH (LEAFLET / ARRANGEMENT / READING MCQ) --------------------
     archetype_idx = variant_slot % 3
     if archetype_idx == 1:
         return {
             'questionFormat': FORMAT_MULTIPLE_CHOICE,
             'examPart': 1,
-            'examPartLabelVi': 'MULTIPLE CHOICE · Dialogue & Paragraph Arrangement (Chuẩn Đề Mới)',
+            'examPartLabelVi': 'Phần 1 · Chọn 1 đáp án',
             'contextPassageVi': (
                 'Mark the letter A, B, C, or D to indicate the best arrangement of utterances or sentences '
                 'to make a cohesive text:\n'
@@ -1664,7 +1722,7 @@ def _build_verified_qd764_fallback_item(
     return {
         'questionFormat': FORMAT_MULTIPLE_CHOICE,
         'examPart': 1,
-        'examPartLabelVi': 'MULTIPLE CHOICE · Green Campus Leaflet Cloze (Chuẩn Đề Mới)',
+        'examPartLabelVi': 'Phần 1 · Chọn 1 đáp án',
         'contextPassageVi': (
             f'GREEN CAMPUS INITIATIVE {exam_year} — SMALL HABITS, LASTING IMPACT!\n'
             'Every week, thousands of single-use plastic cups are thrown away after morning classes. '
@@ -1843,7 +1901,7 @@ def verify_and_reconcile_question_payload(
         if 'theo h và r' in steps_low or 'trên khoảng cho phép để tìm cực' in steps_low:
             return False, 'Lời giải bài tối ưu mang tính khái quát, chưa tính tường minh đạo hàm và nghiệm số'
 
-    # 3. Đối chiếu chéo MULTIPLE_CHOICE: phương án khác nhau đôi một & correctIndex khớp chẩn đoán/lời giải
+    # 3. Đối chiếu chéo MULTIPLE_CHOICE: phương án khác nhau đôi một & chỉ hiệu chỉnh khi diagnostics + bước giải cuối ĐỒNG THUẬN
     if q_fmt == FORMAT_MULTIPLE_CHOICE:
         opts = [str(o).strip() for o in (item.get('options') or [])]
         norm_opts = [_normalize_compare_token(o) for o in opts]
@@ -1851,6 +1909,7 @@ def verify_and_reconcile_question_payload(
             return False, '4 phương án MULTIPLE_CHOICE bị trùng giá trị nhau'
         c_idx = int(item.get('correctIndex', 0) or 0)
         diags = [str(d).strip() for d in (item.get('optionDiagnosticsVi') or [])]
+        pos_indices: list[int] = []
         if len(diags) == 4:
             pos_indices = [
                 i for i, d in enumerate(diags)
@@ -1859,6 +1918,8 @@ def verify_and_reconcile_question_payload(
             neg_at_c = bool(
                 re.match(r'^(?:lỗi\b|sai\b|nhầm\b)', diags[c_idx].strip(), flags=re.IGNORECASE)
             )
+            if len(pos_indices) > 1:
+                return False, 'Có nhiều hơn 1 phương án mang nhãn Chính xác'
             if len(pos_indices) == 1 and pos_indices[0] != c_idx:
                 c_idx = pos_indices[0]
                 item['correctIndex'] = c_idx
@@ -1881,34 +1942,38 @@ def verify_and_reconcile_question_payload(
                         i for i, n in enumerate(opt_nums)
                         if n is not None and abs(n - concl_num) <= 1e-4
                     ]
-                    if len(matching_idxs) == 1 and matching_idxs[0] != c_idx:
-                        new_c = matching_idxs[0]
-                        if len(diags) == 4:
-                            diags[c_idx], diags[new_c] = diags[new_c], diags[c_idx]
-                            item['optionDiagnosticsVi'] = diags
-                        item['correctIndex'] = new_c
-                    elif len(matching_idxs) == 0:
+                    if len(matching_idxs) == 0:
                         return False, 'Kết quả tính ở bước cuối lời giải không khớp với bất kỳ phương án A/B/C/D nào'
+                    if c_idx not in matching_idxs:
+                        if pos_indices and pos_indices[0] in matching_idxs and len(matching_idxs) == 1:
+                            item['correctIndex'] = matching_idxs[0]
+                        else:
+                            return False, 'Kết quả tính ở bước cuối lời giải mâu thuẫn với đáp án đã đánh dấu'
 
-    # 4. Đối chiếu chéo TRUE_FALSE: isTrue phải khớp nhận định Đúng/Sai trong explanationVi của chính mệnh đề đó
+    # 4. Đối chiếu chéo TRUE_FALSE: từ chối nếu isTrue mâu thuẫn nhận định Đúng/Sai trong explanationVi
     elif q_fmt == FORMAT_TRUE_FALSE:
         for st in (item.get('statements') or []):
             if not isinstance(st, dict):
                 return False, 'Mệnh đề TRUE_FALSE sai cấu trúc'
             exp_s = str(st.get('explanationVi') or '').strip()
-            if re.match(r'^(?:[a-d]\)\s*)?đúng\b', exp_s, flags=re.IGNORECASE):
-                st['isTrue'] = True
-            elif re.match(r'^(?:[a-d]\)\s*)?sai\b', exp_s, flags=re.IGNORECASE):
-                st['isTrue'] = False
+            exp_says_true = bool(re.match(r'^(?:[a-d]\)\s*)?đúng\b', exp_s, flags=re.IGNORECASE))
+            exp_says_false = bool(re.match(r'^(?:[a-d]\)\s*)?sai\b', exp_s, flags=re.IGNORECASE))
+            if (exp_says_true and not bool(st.get('isTrue'))) or (exp_says_false and bool(st.get('isTrue'))):
+                return False, 'Nhãn Đúng/Sai của mệnh đề mâu thuẫn với giải thích'
 
-    # 5. Đối chiếu chéo SHORT_ANSWER: đáp số canonical phải xuất hiện nhất quán trong lời giải
+    # 5. Đối chiếu chéo SHORT_ANSWER: đáp số canonical phải khớp token số học trong lời giải (tránh '2' khớp nhầm 'Bước 2:')
     elif q_fmt == FORMAT_SHORT_ANSWER:
         sa = item.get('shortAnswer') or {}
         canon = normalize_qd764_short_answer_text(str(sa.get('canonical') or ''))
-        canon_dot = canon.replace(',', '.')
-        sol_check_blob = f"{steps_blob} {sol.get('keyFormulaVi', '')} {sol.get('coreMethodVi', '')}".replace(' ', '')
-        if canon and (canon not in sol_check_blob and canon_dot not in sol_check_blob):
-            return False, f'Đáp số SHORT_ANSWER ({canon}) không khớp với kết quả trong lời giải từng bước'
+        if canon:
+            canon_variants = {canon.replace(',', '.'), canon.replace('.', ',')}
+            steps_no_prefix = re.sub(r'\bBước\s*\d+\s*[:.)]?', ' ', steps_blob, flags=re.IGNORECASE)
+            num_tokens = {
+                tok.replace(',', '.')
+                for tok in re.findall(r'-?\d+(?:[.,]\d+)?', f"{steps_no_prefix} {sol.get('keyFormulaVi', '')} {sol.get('coreMethodVi', '')}")
+            }
+            if not (canon_variants & num_tokens):
+                return False, f'Đáp số SHORT_ANSWER ({canon}) không khớp với kết quả số học trong lời giải từng bước'
 
     return True, 'OK'
 
@@ -2018,40 +2083,39 @@ def _call_gemini_for_qd764_question(
     )
     slot_directive = str(pacing_info.get('slotDirectiveVi') or '').strip()
     slot_subtopics = ', '.join(str(x) for x in (pacing_info.get('slotSubtopicsVi') or [])[:3])
+    is_stem_subj = subject_spec['subject'] in {'TOAN', 'VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE'}
+    prompt_temp = 0.35 if is_stem_subj else 0.52
     prompt = (
-        f'Bạn là chuyên gia biên soạn đề thi Tốt nghiệp THPT năm {pacing_info["examYear"]} theo chuẩn Bộ GD&ĐT mới nhất.\n'
-        f'- Môn: {subject_spec["subjectLabelVi"]} ({subject_spec["subject"]}) · Khối {pacing_info["grade"]}\n'
-        f'- Chuyên đề bắt buộc đúng tiến độ học hiện tại (Tuần {pacing_info["schoolWeek"]}): {pacing_info["topicTitleVi"]}\n'
-        + (f'- Các mạch kiến thức cụ thể của chương này: {slot_subtopics}\n' if slot_subtopics else '')
+        f'Bạn là giáo viên THPT giỏi và chuyên gia ra đề kiểm tra năm {pacing_info["examYear"]} tại Việt Nam.\n'
+        f'- Môn: {subject_spec["subjectLabelVi"]} · {pacing_info["grade"]}\n'
+        f'- Chương/Bài bắt buộc đúng tiến độ tuần {pacing_info["schoolWeek"]}: {pacing_info["topicTitleVi"]}\n'
+        + (f'- Mạch kiến thức chi tiết: {slot_subtopics}\n' if slot_subtopics else '')
         + (f'- Quy tắc sư phạm bộ môn: {pedagogy_rule}\n' if pedagogy_rule else '')
-        + (f'- Dạng bài bắt buộc riêng cho câu này (TUYỆT ĐỐI KHÔNG nhảy sang chương học kì sau hoặc khối lớp khác): {slot_directive}\n' if slot_directive else '')
-        + (f'- Mạch kiến thức vừa cập nhật trong ngày: {daily_subtopics}\n' if daily_subtopics else '')
-        + (f'- Định hướng luyện tập hôm nay: {daily_hints}\n' if daily_hints else '')
-        + f'- Nhóm phân bổ 60/40: {pacing_info.get("mixBucket", "CURRENT_WEEK_60")} · Góc tiếp cận ngẫu nhiên: {random_angle}\n'
-        f'- Bối cảnh thực tế năm {pacing_info["examYear"]} mô hình hóa vào đề bài: {pacing_info["realWorldContextVi"]}\n'
-        f'- Định dạng câu hỏi cần tạo: {q_format}\n'
-        f'- Khung dạng bài chưng cất từ kho 17.000 câu tham chiếu (TUYỆT ĐỐI KHÔNG chép nguyên văn câu cũ):\n{ref_block}\n'
+        + (f'- Trọng tâm câu hỏi: {slot_directive} (TUYỆT ĐỐI KHÔNG lấy kiến thức học kì sau hoặc lớp khác!)\n' if slot_directive else '')
+        + (f'- Định hướng ôn trong ngày: {daily_subtopics or daily_hints}\n' if (daily_subtopics or daily_hints) else '')
+        + f'- Góc tiếp cận: {random_angle} · Bối cảnh thực tế gần gũi: {pacing_info["realWorldContextVi"]}\n'
+        f'- Định dạng yêu cầu: {q_format}\n'
+        f'- Khung tham khảo cấu trúc (cấm chép nguyên văn câu cũ):\n{ref_block}\n'
         f'{neg_block}{seen_block}\n'
-        'Yêu cầu bắt buộc:\n'
-        '1. BẮT BUỘC đúng phạm vi chương & khối lớp nêu trên, đầy đủ dữ liệu số học để giải ra duy nhất 1 đáp số tường minh. TUYỆT ĐỐI KHÔNG để tham số chữ tự do chưa cho số!\n'
-        '2. Nếu là MULTIPLE_CHOICE: 4 phương án khác nhau đôi một, `correctIndex` (0..3) TRỎ ĐÚNG phương án khớp kết quả cuối ở `stepByStepVi`, `optionDiagnosticsVi[correctIndex]` mở đầu bằng "Chính xác:" (ngắn gọn 1 câu).\n'
-        '3. Nếu là SHORT_ANSWER: `shortAnswer.canonical` TỐI ĐA 4 KÝ TỰ (chỉ gồm chữ số, `-`, `,`), kèm `roundingRuleVi` ngắn gọn.\n'
-        '4. Nếu là TRUE_FALSE cho Lịch sử/Địa lí/GDKT&PL/Ngữ văn: bắt buộc có `contextPassageVi` >= 40 từ.\n'
-        '5. Nếu là TIENG_ANH: chỉ sinh MULTIPLE_CHOICE dạng thông báo/tờ rơi điền khuyết, sắp xếp hội thoại/đoạn văn a-b-c-d-e hoặc đọc hiểu học thuật trong `contextPassageVi`.\n'
-        '6. LỜI GIẢI SÚC TÍCH, TÁCH TỪNG DÒNG RÕ RÀNG: `stepByStepVi` gồm ĐÚNG 3 phần tử mảng `["Bước 1: ...", "Bước 2: ...", "Bước 3: ..."]`, mỗi bước CHỈ 1 CÂU NGẮN GỌN <= 95 ký tự đi thẳng vào phép tính/lập luận, KHÔNG viết văn xuôi dài dòng!\n'
-        '7. Dùng ký hiệu Toán học Unicode trực tiếp (√, π, α, Δ, x², ∫, →) thay vì dấu gạch chéo ngược LaTeX trần bên trong chuỗi JSON để đảm bảo JSON hợp lệ 100%. TUYỆT ĐỐI KHÔNG viết "như hình vẽ bên"!\n'
+        'QUY TRÌNH BẮT BUỘC TRƯỚC KHI XUẤT KẾT QUẢ (tính vào trường `_reasoningScratchpad`):\n'
+        '1. Giải hoàn chỉnh bài toán từ dữ kiện đề bài trong `_reasoningScratchpad`, kiểm tra điều kiện xác định, đơn vị đo và thay ngược lại đáp số vào đề để xác nhận ĐÚNG 100%. Nếu đề bài có tham số chữ chưa cho số cụ thể khiến nghiệm không duy nhất thì TỰ SỬA đề bài ngay trong nháp để ra duy nhất 1 đáp số!\n'
+        '2. Cấm nhắc tên "Chuẩn QĐ 764", "VNHSGE", "Gemini", "Bậc nhận thức", hay viết "như hình vẽ bên" nếu đề không tự chứa đủ tọa độ/phương trình.\n'
+        '3. Nếu là `MULTIPLE_CHOICE`: tạo đúng 4 phương án khác nhau hoàn toàn, `correctIndex` (0..3) khớp kết quả ở bước giải cuối, `optionDiagnosticsVi[correctIndex]` bắt đầu bằng "Chính xác:", 3 phương án nhiễu giải thích lỗi sai cụ thể.\n'
+        '4. Nếu là `TRUE_FALSE`: gồm đúng 4 mệnh đề `a, b, c, d`; kiểm chứng từng mệnh đề độc lập và bảo đảm `isTrue` (true/false) khớp tuyệt đối với chữ "a) Đúng:" hoặc "a) Sai:" mở đầu `explanationVi`.\n'
+        '5. Nếu là `SHORT_ANSWER`: `shortAnswer.canonical` là kết quả số ngắn gọn (`-` hoặc `,`), ghi rõ phép làm tròn trong `roundingRuleVi` (không ghi cụm "tối đa 4 ký tự").\n'
+        '6. Lời giải `solution.stepByStepVi` tách từng bước rõ ràng, đủ phép tính trung gian cần thiết (3–4 bước mạch lạc) và dùng ký hiệu Toán học Unicode (`√, π, α, Δ, x², ∫, →`) thay cho dấu `\\` thừa.\n'
         'Trả về duy nhất 1 JSON object khớp đúng schema: '
-        '{"questionFormat": "...", "contextPassageVi": "...", "stem": "...", '
+        '{"_reasoningScratchpad": "...", "questionFormat": "...", "contextPassageVi": "...", "stem": "...", '
         '"options": ["...","...","...","..."], "correctIndex": 0, '
         '"optionDiagnosticsVi": ["...","...","...","..."], '
-        '"statements": [{"key":"a","textVi":"...","isTrue":true,"explanationVi":"..."}], '
+        '"statements": [{"key":"a","textVi":"...","isTrue":true,"explanationVi":"a) Đúng: ..."}], '
         '"shortAnswer": {"canonical":"...", "acceptedVariants":["..."], "roundingRuleVi":"...", "numericTrapsVi":{}}, '
         '"solution": {"coreMethodVi":"...", "stepByStepVi":["Bước 1: ...","Bước 2: ...","Bước 3: ..."], '
         '"commonMistakeVi":"...", "howToFixVi":"...", "keyFormulaVi":"..."}}'
     )
 
     candidate_models = _resolve_live_gemini_candidates(settings)
-    per_try_timeout = min(max(float(settings.gemini_timeout_seconds), 7.5), 10.5)
+    per_try_timeout = min(max(float(settings.gemini_timeout_seconds), 8.0), 12.0)
 
     try:
         with httpx.Client(timeout=per_try_timeout) as client:
@@ -2060,13 +2124,13 @@ def _call_gemini_for_qd764_question(
                 payload: dict[str, Any] = {
                     'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
                     'generationConfig': {
-                        'temperature': 0.68,
+                        'temperature': prompt_temp,
                         'maxOutputTokens': 4096,
                         'responseMimeType': 'application/json',
                     },
                 }
                 if model_name.startswith('gemini-3'):
-                    payload['generationConfig']['thinkingConfig'] = {'thinkingLevel': 'low'}
+                    payload['generationConfig']['thinkingConfig'] = {'thinkingLevel': 'medium'}
                 try:
                     resp = client.post(
                         url,
@@ -2191,9 +2255,12 @@ _TECH_JARGON_STRIP_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r'Gemini[^·\n)]*', re.IGNORECASE),
     re.compile(r'Khuôn\s*mẫu[^·\n)]*', re.IGNORECASE),
     re.compile(r'VNHSGE[-A-Za-z0-9_]*', re.IGNORECASE),
-    re.compile(r'(?:Chuẩn\s*)?(?:QĐ\s*764|764/QĐ(?:-BGDĐT)?|GDPT\s*2018)', re.IGNORECASE),
+    re.compile(r'(?:Chuẩn\s*)?(?:QĐ\s*764|764/QĐ(?:-BGDĐT)?|GDPT\s*2018|Chuẩn\s*Đề\s*Mới)', re.IGNORECASE),
     re.compile(r'\b(?:MULTIPLE_CHOICE|MULTIPLE CHOICE|TRUE_FALSE_4|TRUE_FALSE|SHORT_ANSWER)\b', re.IGNORECASE),
     re.compile(r'Bậc\s*\d\s*/\s*\d\s*[·:-]?\s*', re.IGNORECASE),
+    re.compile(r'\bLv\.?\s*\d+\b', re.IGNORECASE),
+    re.compile(r'\bBoss\s*(?:Cấp\s*\d+)?\b', re.IGNORECASE),
+    re.compile(r'\(?\s*(?:viết\s*gọn\s*)?(?:tối\s*đa|<=|≤)\s*4\s*ký\s*tự\s*\)?', re.IGNORECASE),
     re.compile(r'\b(?:Nhận\s*biết|Thông\s*hiểu|Vận\s*dụng\s*cao|Vận\s*dụng)\b(?:\s*[–-]\s*(?:Nhận\s*biết|Thông\s*hiểu|Vận\s*dụng\s*cao|Vận\s*dụng))?', re.IGNORECASE),
 )
 
@@ -2239,6 +2306,7 @@ def split_explanation_into_lines(raw_steps: Any) -> list[str]:
 def sanitize_student_question_doc(q_doc: dict[str, Any]) -> dict[str, Any]:
     """Làm sạch triệt để toàn bộ nhãn câu hỏi trước khi trả ra App/Game (kể cả dữ liệu cache cũ)."""
     cleaned = dict(q_doc)
+    cleaned.pop('_reasoningScratchpad', None)
     q_fmt = str(cleaned.get('questionFormat') or FORMAT_MULTIPLE_CHOICE).upper()
     clean_part_label = {
         FORMAT_MULTIPLE_CHOICE: 'Phần 1 · Chọn 1 đáp án',
@@ -2252,7 +2320,6 @@ def sanitize_student_question_doc(q_doc: dict[str, Any]) -> dict[str, Any]:
 
     raw_topic_title = sanitize_student_ui_text(cleaned.get('topicTitleVi') or '')
     raw_topic_title = re.sub(r'^Chuyên\s*đề\s*:\s*', '', raw_topic_title, flags=re.IGNORECASE).strip()
-    # Cắt ngoặc mô tả dài dòng kiểu "(7,0 - 8,5 điểm · Bám sát bài đang học trên lớp)" khỏi tên bài
     raw_topic_title = re.sub(r'\s*\([^)]*(?:điểm|bám sát|tuần học|phần\s+[i123])[^)]*\)', '', raw_topic_title, flags=re.IGNORECASE).strip()
     cleaned['topicTitleVi'] = raw_topic_title or f"Bài học {cleaned.get('subjectLabelVi') or 'Trọng tâm'}"
 
@@ -2265,34 +2332,65 @@ def sanitize_student_question_doc(q_doc: dict[str, Any]) -> dict[str, Any]:
         topic_title_vi=cleaned['topicTitleVi'],
         difficulty_label_vi='',
     )
+    if isinstance(cleaned.get('contextPassageVi'), str):
+        cleaned['contextPassageVi'] = sanitize_student_ui_text(cleaned['contextPassageVi'])
+    if isinstance(cleaned.get('options'), list):
+        cleaned['options'] = [sanitize_student_ui_text(o) for o in cleaned['options']]
+    if isinstance(cleaned.get('optionDiagnosticsVi'), list):
+        cleaned['optionDiagnosticsVi'] = [sanitize_student_ui_text(d) for d in cleaned['optionDiagnosticsVi']]
+    if isinstance(cleaned.get('statements'), list):
+        cleaned['statements'] = [
+            {
+                **st,
+                'textVi': sanitize_student_ui_text(st.get('textVi')),
+                'explanationVi': sanitize_student_ui_text(st.get('explanationVi')),
+            }
+            if isinstance(st, dict)
+            else st
+            for st in cleaned['statements']
+        ]
+    if isinstance(cleaned.get('shortAnswer'), dict):
+        sa_clean = dict(cleaned['shortAnswer'])
+        if 'roundingRuleVi' in sa_clean:
+            sa_clean['roundingRuleVi'] = sanitize_student_ui_text(sa_clean.get('roundingRuleVi'))
+        cleaned['shortAnswer'] = sa_clean
+
     diag_spec = infer_question_diagram_spec(cleaned)
     cleaned['diagramSpec'] = diag_spec
     if isinstance(cleaned.get('stem'), str):
-        # Gỡ tiền tố nhãn nội bộ kiểu "[Thực tiễn 2027 · Ôn tập 8,5–9,5+đ]" ở đầu câu hỏi
-        cleaned['stem'] = re.sub(
+        stem_txt = sanitize_student_ui_text(cleaned['stem'])
+        stem_txt = re.sub(
             r'^\s*\[[^\]]*(?:thực\s*tiễn|mô\s*hình|ôn\s*tập|điểm|cấp\s*độ|lv\.)[^\]]*\]\s*',
             '',
-            cleaned['stem'],
+            stem_txt,
             flags=re.IGNORECASE,
         ).strip()
         if diag_spec is None:
-            cleaned['stem'] = re.sub(
+            stem_txt = re.sub(
                 r',?\s*(?:như\s+hình\s+vẽ\s+bên|như\s+hình\s+bên|theo\s+hình\s+vẽ\s+bên|ở\s+hình\s+vẽ\s+bên|ở\s+hình\s+vẽ\s+dưới\s+đây)',
                 '',
-                cleaned['stem'],
+                stem_txt,
                 flags=re.IGNORECASE,
             ).strip()
         else:
-            cleaned['stem'] = re.sub(
+            stem_txt = re.sub(
                 r'(?:như\s+hình\s+vẽ\s+bên|như\s+hình\s+bên|theo\s+hình\s+vẽ\s+bên|ở\s+hình\s+vẽ\s+bên)',
                 'như hình minh họa bên dưới',
-                cleaned['stem'],
+                stem_txt,
                 flags=re.IGNORECASE,
             ).strip()
+        cleaned['stem'] = stem_txt
     if isinstance(cleaned.get('solution'), dict):
         sol_clean = dict(cleaned['solution'])
+        for k_s in ('coreMethodVi', 'commonMistakeVi', 'howToFixVi', 'keyFormulaVi'):
+            if isinstance(sol_clean.get(k_s), str):
+                sol_clean[k_s] = sanitize_student_ui_text(sol_clean[k_s])
         if 'stepByStepVi' in sol_clean:
-            sol_clean['stepByStepVi'] = split_explanation_into_lines(sol_clean.get('stepByStepVi'))
+            sol_clean['stepByStepVi'] = [
+                sanitize_student_ui_text(line)
+                for line in split_explanation_into_lines(sol_clean.get('stepByStepVi'))
+                if sanitize_student_ui_text(line)
+            ]
         cleaned['solution'] = sol_clean
     return cleaned
 
@@ -2307,8 +2405,9 @@ def _call_gemini_batch_for_qd764_questions(
     reference_templates: list[dict[str, Any]],
     tier_info: dict[str, Any],
     forbidden_seen_stems: list[str] | None = None,
+    slot_pacings_batch: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], str]:
-    """Sinh nhanh tối đa 5-6 câu hỏi QĐ 764 khác nhau trong 1 lượt gọi Gemini cho Boss Batch."""
+    """Sinh nhanh tối đa 5-6 câu hỏi khác nhau trong 1 lượt gọi Gemini với kiểm chứng từng câu."""
     if settings.gemini_mock_mode or not settings.has_gemini_key or batch_size <= 0:
         return [], ''
     target_n = max(1, min(int(batch_size), 6))
@@ -2316,23 +2415,38 @@ def _call_gemini_batch_for_qd764_questions(
         f'- {t.get("conceptSummaryVi", "")} | {t.get("structuralSkeletonVi", "")}'
         for t in reference_templates[:3]
     ]
-    ref_block = '\n'.join(ref_lines) if ref_lines else '- Bám sát chương trình GDPT 2018 mới nhất.'
+    ref_block = '\n'.join(ref_lines) if ref_lines else '- Bám sát chương trình hiện tại.'
     seen_bullets = '\n'.join(f'  * "{s[:120]}"' for s in (forbidden_seen_stems or [])[:8])
     daily_sync = dict(pacing_info.get('dailyAiSync') or {})
     daily_hints = str(daily_sync.get('trainingHintsVi') or '').strip()
+    pedagogy_rule = SUBJECT_PEDAGOGY_RULES_VI.get(
+        subject_spec['subject'], SUBJECT_PEDAGOGY_RULES_VI.get('TOAN', '')
+    )
+    slot_plan_lines = []
+    for idx in range(target_n):
+        sp = slot_pacings_batch[idx] if (slot_pacings_batch and idx < len(slot_pacings_batch)) else pacing_info
+        slot_plan_lines.append(
+            f'  - Câu {idx + 1}: Chương "{sp.get("topicTitleVi", pacing_info["topicTitleVi"])}"'
+            + (f' — Dạng: {sp.get("slotDirectiveVi")}' if sp.get('slotDirectiveVi') else '')
+        )
+    slot_plan_block = '\n'.join(slot_plan_lines)
+    is_stem_subj = subject_spec['subject'] in {'TOAN', 'VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE'}
+    batch_temp = 0.42 if is_stem_subj else 0.56
     prompt = (
-        f'Bạn là chuyên gia ra đề THPT năm {pacing_info["examYear"]} chuẩn Bộ GD&ĐT.\n'
-        f'Hãy sinh ĐÚNG {target_n} câu hỏi {q_format} HOÀN TOÀN KHÁC NHAU (khác bối cảnh, khác số liệu, khác dạng ý hỏi và tự nhiên phân bố nhiều độ khó khác nhau — từ vừa sức tới thử thách sâu) '
-        f'cho môn {subject_spec["subjectLabelVi"]} ({pacing_info["grade"]}), '
-        f'chủ đề trọng tâm & ôn tập quanh: {pacing_info["topicTitleVi"]} (không ghi chữ "Nhận biết / Thông hiểu / Vận dụng" trong đề).\n'
+        f'Bạn là giáo viên THPT giỏi và chuyên gia ra đề kiểm tra năm {pacing_info["examYear"]}.\n'
+        f'Hãy sinh ĐÚNG {target_n} câu hỏi {q_format} HOÀN TOÀN KHÁC NHAU cho môn {subject_spec["subjectLabelVi"]} ({pacing_info["grade"]}, Tuần {pacing_info["schoolWeek"]}).\n'
+        f'Phân bổ bắt buộc từng câu (CẤM nhảy sang chương học kì sau hoặc khối lớp khác):\n{slot_plan_block}\n'
+        + (f'Quy tắc sư phạm bộ môn: {pedagogy_rule}\n' if pedagogy_rule else '')
         + (f'Ghi chú luyện tập trong ngày: {daily_hints}\n' if daily_hints else '')
         + f'Khuôn mẫu tham khảo (cấm chép nguyên văn):\n{ref_block}\n'
         + (f'CẤM TRÙNG các câu đã hỏi sau:\n{seen_bullets}\n' if seen_bullets else '')
-        + 'Yêu cầu:\n'
+        + 'Yêu cầu kiểm chứng bắt buộc:\n'
+        '- Trong từng phần tử của `items`, hãy giải nháp và kiểm tra lại phép tính ở `_reasoningScratchpad` trước khi điền `options`, `correctIndex` và `solution`.\n'
+        '- Không ghi chữ "Nhận biết / Thông hiểu / Vận dụng", "Chuẩn Đề Mới", "VNHSGE" hay "như hình vẽ bên" nếu đề thiếu số liệu.\n'
         '- Dùng Unicode trực tiếp (√, π, Δ, x², ∫, →), tuyệt đối không dùng \\ thừa làm hỏng JSON.\n'
-        '- Mỗi câu phải có `stem`, `options` đúng 4 phương án A/B/C/D khác nhau, `correctIndex` (0..3), `optionDiagnosticsVi` (4 giải thích ngắn), '
-        '`topicTitleVi` (tên chương ngắn gọn của câu đó) và `solution` (`coreMethodVi`, `stepByStepVi`, `howToFixVi`).\n'
-        'Trả về duy nhất JSON: {"items": [{"questionFormat": "MULTIPLE_CHOICE", "topicTitleVi": "...", "contextPassageVi": "...", "stem": "...", "options": ["...","...","...","..."], "correctIndex": 0, "optionDiagnosticsVi": ["...","...","...","..."], "solution": {"coreMethodVi":"...", "stepByStepVi":["Bước 1: ...","Bước 2: ..."], "commonMistakeVi":"...", "howToFixVi":"...", "keyFormulaVi":"..."}}]}'
+        '- Mỗi câu phải có `stem`, `options` đúng 4 phương án A/B/C/D khác nhau đôi một, `correctIndex` (0..3) khớp kết quả bước cuối, `optionDiagnosticsVi` (4 giải thích ngắn, đáp án đúng mở đầu bằng "Chính xác:"), '
+        '`solution` (`coreMethodVi`, `stepByStepVi` tách bước rõ ràng, `howToFixVi`).\n'
+        'Trả về duy nhất JSON: {"items": [{"_reasoningScratchpad": "...", "questionFormat": "MULTIPLE_CHOICE", "contextPassageVi": "...", "stem": "...", "options": ["...","...","...","..."], "correctIndex": 0, "optionDiagnosticsVi": ["...","...","...","..."], "solution": {"coreMethodVi":"...", "stepByStepVi":["Bước 1: ...","Bước 2: ...","Bước 3: ..."], "commonMistakeVi":"...", "howToFixVi":"...", "keyFormulaVi":"..."}}]}'
     )
     candidate_models = _resolve_live_gemini_candidates(settings)
     per_try_timeout = min(max(float(settings.gemini_timeout_seconds), 8.0), 12.0)
@@ -2343,13 +2457,13 @@ def _call_gemini_batch_for_qd764_questions(
                 payload: dict[str, Any] = {
                     'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
                     'generationConfig': {
-                        'temperature': 0.72,
+                        'temperature': batch_temp,
                         'maxOutputTokens': 6144,
                         'responseMimeType': 'application/json',
                     },
                 }
                 if model_name.startswith('gemini-3'):
-                    payload['generationConfig']['thinkingConfig'] = {'thinkingLevel': 'low'}
+                    payload['generationConfig']['thinkingConfig'] = {'thinkingLevel': 'medium'}
                 try:
                     resp = client.post(
                         url,
@@ -2368,13 +2482,39 @@ def _call_gemini_batch_for_qd764_questions(
                 if not isinstance(items_raw, list):
                     continue
                 valid_out: list[dict[str, Any]] = []
+                batch_sigs: set[str] = set()
+                batch_toks: list[set[str]] = []
                 for it in items_raw:
                     if not isinstance(it, dict):
                         continue
                     it.setdefault('questionFormat', q_format)
                     ok, _ = validate_qd764_question_payload(it, subject_spec=subject_spec)
-                    if ok:
-                        valid_out.append(it)
+                    if not ok:
+                        continue
+                    ok_anti, _ = validate_anti_triviality(it, tier=int(tier_info.get('tier') or 2))
+                    if not ok_anti:
+                        continue
+                    if is_near_duplicate_in_batch(
+                        stem=str(it.get('stem') or ''),
+                        context_passage=str(it.get('contextPassageVi') or ''),
+                        archetype_key='',
+                        seen_concept_sigs=batch_sigs,
+                        seen_token_sets=batch_toks,
+                    ):
+                        continue
+                    opts_orig = [str(o) for o in (it.get('options') or [])]
+                    if len(opts_orig) == 4:
+                        diags_orig = [str(d) for d in (it.get('optionDiagnosticsVi') or ['', '', '', ''])]
+                        while len(diags_orig) < 4:
+                            diags_orig.append('Đối chiếu lại điều kiện và công thức gốc.')
+                        c_orig = max(0, min(3, int(it.get('correctIndex', 0) or 0)))
+                        shift_n = (int(hashlib.md5(str(it.get('stem', '')).encode('utf-8')).hexdigest()[:4], 16) + len(valid_out)) % 4
+                        perm = [0, 1, 2, 3]
+                        perm = perm[shift_n:] + perm[:shift_n]
+                        it['options'] = [opts_orig[i] for i in perm]
+                        it['optionDiagnosticsVi'] = [diags_orig[i] for i in perm]
+                        it['correctIndex'] = perm.index(c_orig)
+                    valid_out.append(it)
                 if valid_out:
                     return valid_out, model_name
     except Exception as exc:
@@ -2563,6 +2703,7 @@ def generate_exam_or_practice_set(
             grade=raw_slot_p['grade'],
             topic_id=raw_slot_p['topic'],
             slot_index=slot_idx,
+            allowed_topics=eligible_topic_ids if clean_pacing_scope != 'full_year' else None,
         )
         pacing = {
             **raw_slot_p,
@@ -2633,10 +2774,28 @@ def generate_exam_or_practice_set(
                 reference_templates=slot_contexts[0]['refs'],
                 tier_info=slot_contexts[0]['tier_info'],
                 forbidden_seen_stems=slot_contexts[0]['seen_stems'],
+                slot_pacings_batch=[c['pacing'] for c in slot_contexts[:6]],
             )
             for bi_idx, bi_item in enumerate(batch_ai_items):
                 if bi_idx < len(live_results):
                     live_results[bi_idx] = (bi_item, batch_ai_model)
+            # Sinh song song thêm tối đa 6 câu còn lại nếu đề dài > 6 câu
+            if len(slot_contexts) > 6:
+                rem_indices = list(range(6, min(len(slot_contexts), 12)))
+                def _run_slot_gemini_rem(ctx: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+                    return _call_gemini_for_qd764_question(
+                        cfg,
+                        subject_spec=subj_spec,
+                        pacing_info=ctx['pacing'],
+                        q_format=ctx['q_fmt'],
+                        reference_templates=ctx['refs'],
+                        negative_examples=ctx['neg_examples'],
+                        tier_info=ctx['tier_info'],
+                        forbidden_seen_stems=ctx['seen_stems'],
+                    )
+                with ThreadPoolExecutor(max_workers=min(6, len(rem_indices))) as pool:
+                    for target_idx, res_ai in zip(rem_indices, pool.map(_run_slot_gemini_rem, [slot_contexts[i] for i in rem_indices])):
+                        live_results[target_idx] = res_ai
         else:
             def _run_slot_gemini(ctx: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
                 return _call_gemini_for_qd764_question(
@@ -2699,11 +2858,9 @@ def generate_exam_or_practice_set(
         if raw_item is not None:
             live_ai_count += 1
             gen_source = 'live_gemini'
-            raw_item['sourceLabelVi'] = f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
-            if str(raw_item.get('topicTitleVi') or '').strip():
-                pacing = {**pacing, 'topicTitleVi': str(raw_item['topicTitleVi']).strip()}
+            raw_item['sourceLabelVi'] = ''
         else:
-            # Hợp nhất luồng fallback: nếu chỉ định đúng 1 topic chuẩn thì thử kho cố định đã kiểm chứng trước, sau đó xoay kho tham số động đúng `allowed_topics`
+            # Hợp nhất luồng fallback: thử kho cố định đã kiểm chứng trước, sau đó xoay kho tham số động đúng `allowed_topics`
             if explicit_topic_requested:
                 cand_fixed = _build_verified_qd764_fallback_item(
                     subject=pacing['subject'],
@@ -2734,17 +2891,19 @@ def generate_exam_or_practice_set(
                     )
                 if not is_dup_fixed:
                     gen_source = 'verified_qd764_bank'
-                    cand_fixed['sourceLabelVi'] = f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
+                    cand_fixed['sourceLabelVi'] = ''
                     raw_item = cand_fixed
 
             if raw_item is None:
                 gen_source = 'vnhsge_dynamic_backup'
                 for nonce_try in range(1, 64):
-                    trial_used = set(batch_used_archetypes)
+                    trial_used = set(batch_used_archetypes) if nonce_try <= 48 else set()
+                    # Lượt 1-32 bám đúng topic slot; lượt 33-63 nới sang các topic hợp lệ khác cùng phạm vi HK/khối để không lặp fallback
+                    trial_topic = pacing['topic'] if (nonce_try <= 32 or explicit_topic_requested) else ''
                     cand_backup = build_diverse_vnhsge_backup_question(
                         subject=pacing['subject'],
                         grade=pacing['grade'],
-                        topic=pacing['topic'],
+                        topic=trial_topic,
                         topic_title_vi=pacing['topicTitleVi'],
                         q_format=q_fmt,
                         exam_year=pacing['examYear'],
@@ -2761,7 +2920,7 @@ def generate_exam_or_practice_set(
                     cand_sig = f'{str(cand_backup.get("contextPassageVi") or "").strip()}::{str(cand_backup.get("stem") or "").strip()}'
                     if cand_sig in batch_seen_stems:
                         continue
-                    if nonce_try <= 36 and is_near_duplicate_in_batch(
+                    if nonce_try <= 48 and is_near_duplicate_in_batch(
                         stem=str(cand_backup.get('stem') or ''),
                         context_passage=str(cand_backup.get('contextPassageVi') or ''),
                         archetype_key=str(cand_backup.get('archetypeKey') or ''),
@@ -2769,19 +2928,19 @@ def generate_exam_or_practice_set(
                         seen_token_sets=batch_seen_token_sets,
                     ):
                         continue
-                    if user_id:
+                    if user_id and nonce_try <= 48:
                         dup_b, _, _ = is_duplicate_in_user_history(
                             store,
                             user_id=user_id,
                             subject=pacing['subject'],
                             stem=str(cand_backup.get('stem') or ''),
                             context_passage=str(cand_backup.get('contextPassageVi') or ''),
-                            allow_same_skeleton_if_different_numbers=True,
+                            allow_same_skeleton_if_different_numbers=(nonce_try > 24),
                         )
                         if dup_b:
                             continue
                     raw_item = cand_backup
-                    batch_used_archetypes = trial_used
+                    batch_used_archetypes = trial_used or batch_used_archetypes
                     if cand_backup.get('topic') and (
                         clean_pacing_scope == 'full_year'
                         or not eligible_topic_ids
@@ -2796,19 +2955,37 @@ def generate_exam_or_practice_set(
 
             if raw_item is None:
                 gen_source = 'verified_qd764_bank'
-                raw_item = _build_verified_qd764_fallback_item(
-                    subject=pacing['subject'],
-                    grade=pacing['grade'],
-                    topic=pacing['topic'],
-                    topic_title_vi=pacing['topicTitleVi'],
-                    q_format=q_fmt,
-                    pacing_state=pacing['pacingState'],
-                    score_band=tier_info['scoreBand'],
-                    exam_year=pacing['examYear'],
-                    real_context_vi=pacing['realWorldContextVi'],
-                    variant_slot=slot_idx,
-                )
-                raw_item['sourceLabelVi'] = f'Bộ đề {subj_spec["subjectLabelVi"]} · {pacing["grade"]}'
+                for fb_try in range(4):
+                    cand_fb = _build_verified_qd764_fallback_item(
+                        subject=pacing['subject'],
+                        grade=pacing['grade'],
+                        topic=pacing['topic'],
+                        topic_title_vi=pacing['topicTitleVi'],
+                        q_format=q_fmt,
+                        pacing_state=pacing['pacingState'],
+                        score_band=tier_info['scoreBand'],
+                        exam_year=pacing['examYear'],
+                        real_context_vi=pacing['realWorldContextVi'],
+                        variant_slot=slot_idx + fb_try,
+                    )
+                    fb_sig = f'{str(cand_fb.get("contextPassageVi") or "").strip()}::{str(cand_fb.get("stem") or "").strip()}'
+                    if fb_sig not in batch_seen_stems:
+                        raw_item = cand_fb
+                        break
+                if raw_item is None:
+                    raw_item = _build_verified_qd764_fallback_item(
+                        subject=pacing['subject'],
+                        grade=pacing['grade'],
+                        topic=pacing['topic'],
+                        topic_title_vi=pacing['topicTitleVi'],
+                        q_format=q_fmt,
+                        pacing_state=pacing['pacingState'],
+                        score_band=tier_info['scoreBand'],
+                        exam_year=pacing['examYear'],
+                        real_context_vi=pacing['realWorldContextVi'],
+                        variant_slot=slot_idx,
+                    )
+                raw_item['sourceLabelVi'] = ''
 
         # Ghi nhận dấu vân tay câu vừa chọn để mọi slot kế tiếp không bao giờ lặp lại kịch bản
         if raw_item is not None:

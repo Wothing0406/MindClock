@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../data/debug/debug_fixture_community_repository.dart';
+import '../../../../data/services/app_update_service.dart';
+import '../../../../data/services/personal_api_client.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_profile.dart';
 import '../../../../domain/services/alarm_scheduler_service.dart';
@@ -51,6 +53,49 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   bool _expandHelp = false;
   bool _confirmingDeleteAccount = false;
   bool _deletingAccount = false;
+  bool _checkingUpdate = false;
+  bool _openingApkUpdate = false;
+  AppUpdateStatus? _updateStatus;
+  String? _updateMessageVi;
+
+  Future<void> _handleCheckForUpdate() async {
+    if (_checkingUpdate) return;
+    setState(() {
+      _checkingUpdate = true;
+      _updateMessageVi = null;
+    });
+    final Uri baseUri = Uri.parse(PersonalApiClient.effectiveBaseUrlString);
+    final AppUpdateStatus? status =
+        await AppUpdateService().checkForUpdate(baseUri: baseUri);
+    if (!mounted) return;
+    setState(() {
+      _checkingUpdate = false;
+      _updateStatus = status;
+      if (status == null) {
+        _updateMessageVi = 'Chưa kiểm tra được bản mới. Bạn thử lại sau nhé.';
+      } else if (status.hasUpdate) {
+        _updateMessageVi = status.releaseNotesVi.isNotEmpty
+            ? 'Đã có bản ${status.latestVersionName}: ${status.releaseNotesVi}'
+            : 'Đã có bản cập nhật mới (${status.latestVersionName}).';
+      } else {
+        _updateMessageVi = 'Bạn đang dùng bản mới nhất ($kMindClockVersionName).';
+      }
+    });
+  }
+
+  Future<void> _handleOpenApkUpdate() async {
+    if (_openingApkUpdate) return;
+    setState(() => _openingApkUpdate = true);
+    try {
+      await AppUpdateService.openApkUpdateUrl(
+        _updateStatus?.apkDownloadUrl ?? kDefaultApkDownloadUrl,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _openingApkUpdate = false);
+      }
+    }
+  }
 
   String _permissionLabel(OsPermissionState state) => switch (state) {
         OsPermissionState.granted => 'Đã bật',
@@ -552,6 +597,69 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       ),
                     ),
                   ],
+
+                  SizedBox(height: mc.space12),
+
+                  Material(
+                    key: const ValueKey<String>('me-app-version-card'),
+                    color: mc.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(mc.radiusCard),
+                      side: BorderSide(color: mc.outline),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Padding(
+                      padding: EdgeInsets.all(mc.space16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text('Phiên bản & Cập nhật',
+                              style: mc.bodyStrongStyle),
+                          SizedBox(height: mc.space4),
+                          Text(
+                            'Phiên bản $kMindClockVersionName (Bản $kMindClockBuildNumber)',
+                            style: mc.captionStyle,
+                          ),
+                          if (_updateMessageVi != null) ...<Widget>[
+                            SizedBox(height: mc.space8),
+                            MindClockNoticeBanner(
+                              key: const ValueKey<String>(
+                                  'me-app-version-notice'),
+                              message: _updateMessageVi!,
+                              isWarm: _updateStatus?.hasUpdate == true,
+                            ),
+                          ],
+                          SizedBox(height: mc.space12),
+                          MindClockButton(
+                            key: const ValueKey<String>(
+                                'me-check-update-btn'),
+                            label: _checkingUpdate
+                                ? 'Đang kiểm tra...'
+                                : 'Kiểm tra cập nhật',
+                            icon: MindClockIconKind.info,
+                            variant: MindClockButtonVariant.secondary,
+                            onPressed:
+                                _checkingUpdate ? null : _handleCheckForUpdate,
+                          ),
+                          if (_updateStatus?.hasUpdate == true) ...<Widget>[
+                            SizedBox(height: mc.space8),
+                            MindClockButton(
+                              key: const ValueKey<String>(
+                                  'me-download-update-btn'),
+                              label: _openingApkUpdate
+                                  ? 'Đang mở tải bản mới...'
+                                  : 'Tải bản cập nhật',
+                              icon: MindClockIconKind.sunrise,
+                              variant: MindClockButtonVariant.primary,
+                              onPressed: _openingApkUpdate
+                                  ? null
+                                  : _handleOpenApkUpdate,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
 
                   SizedBox(height: mc.space12),
 

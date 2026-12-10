@@ -149,7 +149,7 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, aoe_radius, 0.0, TAU, 44, Color(1.0, 0.22, 0.22, 0.98), 4.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if font != null:
-			var warn_txt: String = "VÙNG ĐỎ BOSS ĐẬP ĐẤT (%d%%) — NÉ RA!" % int(round(p * 100.0))
+			var warn_txt: String = "VÙNG ĐỎ SẮP GIÁNG XUỐNG (%d%%) — NÉ RA!" % int(round(p * 100.0))
 			var w_sz: Vector2 = font.get_string_size(warn_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 			var w_pos := Vector2(ground_aoe.x - w_sz.x * 0.5, ground_aoe.y + aoe_radius * 0.54 + 18.0)
 			draw_rect(Rect2(w_pos.x - 6.0, w_pos.y - 14.0, w_sz.x + 12.0, 19.0), Color(0.14, 0.04, 0.06, 0.88), true)
@@ -194,7 +194,7 @@ func _draw() -> void:
 				draw_arc(p_world + Vector2(0.0, -24.0), 38.0, 0.0, TAU, 32, Color(0.36, 0.96, 1.0, 0.94), 3.5)
 				draw_circle(p_world + Vector2(0.0, -24.0), 36.0, Color(0.24, 0.88, 1.0, 0.18))
 			if font != null:
-				var tag_s: String = "%s (%d HP)" % [str(pm["alias"]), int(pm["hp"])]
+				var tag_s: String = "%s (%d Thể lực)" % [str(pm["alias"]), int(pm["hp"])]
 				var t_sz: Vector2 = font.get_string_size(tag_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 				var t_pt := Vector2(p_world.x - t_sz.x * 0.5, hpos.y - 4.0)
 				draw_string(font, t_pt + Vector2(1.0, 1.0), tag_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.03, 0.04, 0.06, 0.95))

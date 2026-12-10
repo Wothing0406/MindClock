@@ -155,6 +155,7 @@ var _titan_boss_lunge_t: float = 0.0
 var _titan_boss_flash_t: float = 0.0
 var _player_flash_t: float = 0.0
 var _player_shield_t: float = 0.0
+var _dodge_cooldown: float = 0.0
 var _aoe_cast_cooldown: float = 2.2
 var _aoe_cast_elapsed: float = 0.0
 var _aoe_cast_duration: float = 5.0
@@ -938,6 +939,8 @@ func _add_prop(tex_path: String, pos: Vector2, sc: Vector2, solid: bool) -> void
 	if solid:
 		var sb := StaticBody2D.new()
 		sb.position = pos
+		sb.collision_layer = 2
+		sb.collision_mask = 0
 		var sp := Sprite2D.new()
 		sp.texture = tex
 		sp.scale = sc
@@ -945,7 +948,11 @@ func _add_prop(tex_path: String, pos: Vector2, sc: Vector2, solid: bool) -> void
 		sb.add_child(sp)
 		var col := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()
-		rect.size = Vector2(68, 32)
+		var scaled_sz: Vector2 = tex.get_size() * sc
+		rect.size = Vector2(
+			clampf(scaled_sz.x * 0.76, 44.0, 170.0),
+			clampf(scaled_sz.y * 0.34, 22.0, 58.0)
+		)
 		col.shape = rect
 		sb.add_child(col)
 		props_layer.add_child(sb)
@@ -1264,6 +1271,11 @@ func _style_paper_input(le: LineEdit) -> void:
 
 
 func _load_hero_portrait_icon(slug: String) -> Texture2D:
+	var frame0_path: String = "res://assets/cafe_v2/characters/%s/idle-0.png" % slug
+	if ResourceLoader.exists(frame0_path):
+		var frame_tex: Texture2D = load(frame0_path)
+		if frame_tex != null:
+			return frame_tex
 	var sheet_path: String = "res://assets/cafe_v2/characters/%s/idle.png" % slug
 	if not ResourceLoader.exists(sheet_path):
 		return null
@@ -3479,8 +3491,8 @@ func _refresh_raid_lobby_ui() -> void:
 		return
 	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
 	var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
-	_lbl_raid_lobby_title.text = "PHÒNG ĐẤU BOSS — %s (Môn %s · Lv.%d · HP %d)" % [
-		str(bspec.get("name", "Boss THPT")),
+	_lbl_raid_lobby_title.text = "PHÒNG THỬ THÁCH — %s (Môn %s · Cấp %d · Thể lực %d)" % [
+		str(bspec.get("name", "Thử thách THPT")),
 		subj_vi,
 		cs.stage_level,
 		cs.raid_boss_max_hp,
@@ -3547,7 +3559,7 @@ func _refresh_raid_lobby_ui() -> void:
 		if is_empty:
 			l_role.text = str(m.get("role", "Chờ mời bạn bè"))
 		else:
-			l_role.text = "%s\nHP %d/%d · MP %d/100\n%s" % [
+			l_role.text = "%s\nThể lực %d/%d · Nội lực %d/100\n%s" % [
 				str(m.get("role", "Chiến binh")),
 				int(m.get("hp", 100)),
 				int(m.get("max_hp", 100)),
@@ -3669,7 +3681,7 @@ func _build_diagnostic_quiz_modal() -> void:
 
 	_btn_rpg_ultimate = Button.new()
 	_btn_rpg_ultimate.visible = false
-	_btn_rpg_ultimate.text = "NẠP ĐẦY 100 MP: BẬT TUYỆT KỸ TỔ ĐỘI CHO ĐÒN NÀY (x2.0 SÁT THƯƠNG + HỒI HP)"
+	_btn_rpg_ultimate.text = "ĐỦ 100 NỘI LỰC: BẬT TUYỆT KỸ TỔ ĐỘI (x2.0 SÁT THƯƠNG + HỒI PHỤC)"
 	_style_btn(_btn_rpg_ultimate, true, 16)
 	_btn_rpg_ultimate.pressed.connect(func() -> void:
 		_armed_ultimate = not _armed_ultimate
@@ -3951,13 +3963,13 @@ func _refresh_rpg_battle_hud() -> void:
 		return
 
 	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
-	_lbl_rpg_boss_title.text = "BOSS: %s (Lv.%d) — HP: %d / %d" % [
-		str(bspec.get("name", "Boss THPT")),
+	_lbl_rpg_boss_title.text = "THỬ THÁCH: %s (Cấp %d) — Thể lực: %d / %d" % [
+		str(bspec.get("name", "Thử thách THPT")),
 		cs.stage_level,
 		cs.raid_boss_hp,
 		cs.raid_boss_max_hp,
 	]
-	_lbl_rpg_combo_badge.text = "COMBO ĐỘI x%d · CRIT <=18s" % cs.raid_party_combo
+	_lbl_rpg_combo_badge.text = "CHUỖI ĐÒN ĐỘI x%d · Đòn mạnh <=18s" % cs.raid_party_combo
 	_bar_rpg_boss_hp.max_value = maxi(1, cs.raid_boss_max_hp)
 	_bar_rpg_boss_hp.value = clampi(cs.raid_boss_hp, 0, cs.raid_boss_max_hp)
 	_lbl_rpg_boss_bark.text = cs.raid_last_bark_vi
@@ -3980,7 +3992,7 @@ func _refresh_rpg_battle_hud() -> void:
 		var pl := Label.new()
 		pl.add_theme_font_size_override("font_size", 14)
 		pl.add_theme_color_override("font_color", C_HUD_TEXT)
-		pl.text = "%s\nHP %d/%d · MP %d/100" % [
+		pl.text = "%s\nThể lực %d/%d · Nội lực %d/100" % [
 			str(m.get("alias", "Đội viên")),
 			int(m.get("hp", 0)),
 			int(m.get("max_hp", 100)),
@@ -3991,7 +4003,7 @@ func _refresh_rpg_battle_hud() -> void:
 	var leader_mp: int = int(cs.raid_members[0].get("mp", 0)) if not cs.raid_members.is_empty() else 0
 	_btn_rpg_ultimate.visible = (leader_mp >= 100)
 	if leader_mp >= 100:
-		_btn_rpg_ultimate.text = "ĐÃ BẬT TUYỆT KỸ TỔ ĐỘI 2.0x CHO ĐÒN NÀY!" if _armed_ultimate else "NẠP ĐẦY 100 MP: BẤM KÍCH HOẠT TUYỆT KỸ TỔ ĐỘI (x2.0 SÁT THƯƠNG + HỒI HP)"
+		_btn_rpg_ultimate.text = "ĐÃ BẬT TUYỆT KỸ TỔ ĐỘI 2.0x CHO ĐÒN NÀY!" if _armed_ultimate else "ĐỦ 100 NỘI LỰC: BẤM KÍCH HOẠT TUYỆT KỸ TỔ ĐỘI (x2.0 SÁT THƯƠNG + HỒI PHỤC)"
 
 
 func _set_quiz_tf_choice(stmt_idx: int, val: bool) -> void:
@@ -4237,15 +4249,15 @@ func _present_diagnostic_outcome(outcome: Dictionary) -> void:
 		_armed_ultimate = false
 		if is_ok:
 			_battle_trauma = 0.65 if bool(r_turn["is_crit"]) else 0.35
-			combat_banner = "[ĐÒN ĐÁNH] %s GÂY -%d HP BOSS (COMBO x%d · %.1fs)!\n" % [
-				"TUYỆT KỸ CHÍ MẠNG!" if (bool(r_turn["is_ultimate"]) and bool(r_turn["is_crit"])) else ("CHÍ MẠNG CRIT 1.5x!" if bool(r_turn["is_crit"]) else "LIÊN KÍCH TỔ ĐỘI!"),
+			combat_banner = "[ĐÒN ĐÁNH] %s GÂY -%d THỂ LỰC ĐỐI THỦ (CHUỖI x%d · %.1fs)!\n" % [
+				"TUYỆT KỸ CHÍ MẠNG!" if (bool(r_turn["is_ultimate"]) and bool(r_turn["is_crit"])) else ("ĐÒN MẠNH x1.5!" if bool(r_turn["is_crit"]) else "LIÊN KÍCH TỔ ĐỘI!"),
 				int(r_turn["total_damage"]),
 				int(r_turn["combo"]),
 				float(elapsed_ms) / 1000.0,
 			]
 		else:
 			_battle_trauma = 0.55
-			combat_banner = "[BOSS PHẢN ĐÒN] -%d HP TOÀN TỔ ĐỘI · GÃY CHUỖI COMBO!\n" % int(r_turn["counter_damage"])
+			combat_banner = "[PHẢN ĐÒN] -%d THỂ LỰC TOÀN TỔ ĐỘI · GÃY CHUỖI ĐÒN!\n" % int(r_turn["counter_damage"])
 		_refresh_rpg_battle_hud()
 	elif _quiz_mode == "team_pvp":
 		var sb_now: Dictionary = cs.record_team_pvp_turn(_quiz_idx, is_ok, 100 if is_ok else 0, elapsed_ms)
@@ -4397,13 +4409,17 @@ func _advance_diagnostic_quiz() -> void:
 		detail_msg = str(pvp_res["summary_vi"]) + ("\nĐã cộng +%d phút học thật!" % mins_pvp if mins_pvp > 0 else "")
 	else:
 		var mins_prac: int = _credit_quiz_practice_burned_minutes()
-		gained = cs.award_boss_victory(cs.stage_level)
-		detail_msg = "Hoàn thành bài luyện (Đúng %d/%d câu)!\nNhận +%d Xu%s!" % [
-			_quiz_correct_count,
-			_quiz_set.size(),
-			gained,
-			(" & +%d phút học thật" % mins_prac) if mins_prac > 0 else "",
-		]
+		if _quiz_correct_count > 0:
+			gained = cs.award_boss_victory(cs.stage_level)
+			detail_msg = "Hoàn thành bài luyện (Đúng %d/%d câu)!\nNhận +%d Xu%s!" % [
+				_quiz_correct_count,
+				_quiz_set.size(),
+				gained,
+				(" & +%d phút học thật" % mins_prac) if mins_prac > 0 else "",
+			]
+		else:
+			gained = 0
+			detail_msg = "Đã hoàn thành lượt luyện (Đúng 0/%d câu). Hãy xem lại cách giải để ghi nhớ cho lượt sau nhé!" % _quiz_set.size()
 	_refresh_hud_labels()
 	player.call("trigger_action_pose", "cheer", 1.1)
 	_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
@@ -5280,6 +5296,8 @@ func _tick_live_raid_combat(delta: float) -> void:
 
 	if _player_shield_t > 0.0:
 		_player_shield_t = maxf(0.0, _player_shield_t - delta)
+	if _dodge_cooldown > 0.0:
+		_dodge_cooldown = maxf(0.0, _dodge_cooldown - delta)
 
 	if not _live_raid_active or live_raid_vfx == null:
 		return
@@ -5311,13 +5329,21 @@ func _tick_live_raid_combat(delta: float) -> void:
 func dodge_or_shield_boss_aoe() -> void:
 	if not _live_raid_active:
 		return
-	_player_shield_t = 3.2
-	var dir_x: float = -185.0 if player.global_position.x <= 640.0 else 165.0
-	var target_x: float = clampf(player.global_position.x + dir_x, 260.0, 1020.0)
-	player.global_position = Vector2(target_x, clampf(player.global_position.y - 8.0, 310.0, 442.0))
+	if _dodge_cooldown > 0.0:
+		if live_raid_vfx != null:
+			live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -64), "CHỜ HỒI LƯỚT NÉ (%.1fs)" % _dodge_cooldown, Color(1.0, 0.86, 0.42), 16)
+		return
+	_dodge_cooldown = 4.0
+	_player_shield_t = 2.6
+	var dodge_dir: float = 1.0 if player.global_position.x <= 640.0 else -1.0
+	if live_raid_vfx != null and live_raid_vfx.aoe_active:
+		dodge_dir = -1.0 if player.global_position.x <= live_raid_vfx.aoe_center.x else 1.0
+	var target_x: float = clampf(player.global_position.x + dodge_dir * 175.0, 260.0, 1020.0)
+	player.global_position = Vector2(target_x, clampf(player.global_position.y - 6.0, 140.0, 468.0))
 	_spawn_fx_burst("walk_dust", player.global_position)
 	if live_raid_vfx != null:
-		live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -64), "LƯỚT NÉ + BẬT KHIÊN CHẮN!", Color(0.45, 0.96, 1.0), 17)
+		live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -64), "LƯỚT NÉ + KHIÊN CHẮN!", Color(0.45, 0.96, 1.0), 17)
+	_refresh_live_raid_top_and_party()
 
 
 func trigger_boss_aoe_slam_now() -> Dictionary:
@@ -5334,21 +5360,24 @@ func trigger_boss_aoe_slam_now() -> Dictionary:
 	live_raid_vfx.spawn_shockwave(center, Color(1.0, 0.24, 0.20, 0.95), rad * 1.45, 0.52)
 	_spawn_fx_burst("counter_amber", center)
 
-	var dist: float = player.global_position.distance_to(center)
-	if dist <= rad and _player_shield_t <= 0.0 and not cs.raid_members.is_empty():
+	var ground_aoe: Vector2 = center + Vector2(0.0, 8.0)
+	var dx_n: float = (player.global_position.x - ground_aoe.x) / maxf(1.0, rad)
+	var dy_n: float = (player.global_position.y - ground_aoe.y) / maxf(1.0, rad * 0.54)
+	var inside_aoe: bool = (dx_n * dx_n + dy_n * dy_n) <= 1.0
+	if inside_aoe and _player_shield_t <= 0.0 and not cs.raid_members.is_empty():
 		var slam_dmg: int = 14 + cs.stage_level * 2
 		cs.raid_members[0]["hp"] = maxi(1, int(cs.raid_members[0]["hp"]) - slam_dmg)
 		_player_flash_t = 1.0
 		var push_dir: Vector2 = (player.global_position - _titan_boss_base_pos).normalized()
 		player.global_position = Vector2(
 			clampf(player.global_position.x + push_dir.x * 46.0, 250.0, 1030.0),
-			clampf(player.global_position.y + push_dir.y * 36.0, 280.0, 462.0)
+			clampf(player.global_position.y + push_dir.y * 36.0, 140.0, 468.0)
 		)
-		live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -56), "BOSS ĐẬP ĐẤT! -%d HP" % slam_dmg, Color(1.0, 0.34, 0.34), 21)
+		live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -56), "CHẤN ĐỘNG SÀN! -%d Thể lực" % slam_dmg, Color(1.0, 0.34, 0.34), 21)
 		_refresh_live_raid_top_and_party()
 		return {"hit": true, "damage": slam_dmg}
 
-	live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -56), "NÉ ĐÒN THÀNH CÔNG! (0 HP)", Color(0.42, 1.0, 0.72), 19)
+	live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -56), "NÉ ĐÒN THÀNH CÔNG! (0 sát thương)", Color(0.42, 1.0, 0.72), 19)
 	_refresh_live_raid_top_and_party()
 	return {"hit": false, "damage": 0}
 
@@ -5357,19 +5386,22 @@ func _refresh_live_raid_top_and_party() -> void:
 	if not _live_raid_active or live_boss_top_hud == null:
 		return
 	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
-	_lbl_live_boss_name.text = "ĐẠI BOSS: %s (Lv.%d) — HP: %d / %d" % [
-		str(bspec.get("name", "Boss THPT")),
+	_lbl_live_boss_name.text = "THỬ THÁCH: %s (Cấp %d) — Thể lực: %d / %d" % [
+		str(bspec.get("name", "Thử thách THPT")),
 		cs.stage_level,
 		cs.raid_boss_hp,
 		cs.raid_boss_max_hp,
 	]
 	_bar_live_boss_hp.max_value = maxi(1, cs.raid_boss_max_hp)
 	_bar_live_boss_hp.value = clampi(cs.raid_boss_hp, 0, cs.raid_boss_max_hp)
-	_lbl_live_boss_combo.text = "COMBO x%d" % cs.raid_party_combo
+	_lbl_live_boss_combo.text = "CHUỖI x%d" % cs.raid_party_combo
 	if live_raid_vfx != null and live_raid_vfx.aoe_active:
-		_lbl_live_boss_cast.text = "CẢNH BÁO VÒNG ĐỎ AoE: %d%% (Né hoặc Giải đúng để Phá Chiêu!)" % int(round(live_raid_vfx.aoe_progress * 100.0))
+		_lbl_live_boss_cast.text = "CẢNH BÁO VÙNG ĐỎ: %d%% (Né hoặc Giải đúng để Phá Chiêu!)" % int(round(live_raid_vfx.aoe_progress * 100.0))
 	else:
-		_lbl_live_boss_cast.text = "Nhịp Boss ra đòn: %.1fs" % maxf(0.0, _aoe_cast_cooldown)
+		_lbl_live_boss_cast.text = "Nhịp ra đòn: %.1fs" % maxf(0.0, _aoe_cast_cooldown)
+	if _btn_dock_dodge != null:
+		_btn_dock_dodge.disabled = (_dodge_cooldown > 0.0)
+		_btn_dock_dodge.text = ("Chờ né (%.1fs)" % _dodge_cooldown) if _dodge_cooldown > 0.0 else "Lướt Né & Khiên"
 
 	if live_raid_vfx != null:
 		live_raid_vfx.boss_enraged = (cs.raid_boss_hp <= int(cs.raid_boss_max_hp * 0.38))
@@ -5402,7 +5434,7 @@ func _refresh_live_raid_top_and_party() -> void:
 	var leader_mp: int = int(cs.raid_members[0].get("mp", 0)) if not cs.raid_members.is_empty() else 0
 	if _btn_dock_ult != null:
 		_btn_dock_ult.visible = (leader_mp >= 100)
-		_btn_dock_ult.text = "ĐÃ BẬT TUYỆT KỸ 2.0x!" if _armed_ultimate else "Tuyệt Kỹ 100 MP (x2.0)"
+		_btn_dock_ult.text = "ĐÃ BẬT TUYỆT KỸ 2.0x!" if _armed_ultimate else "Tuyệt Kỹ 100 Nội lực (x2.0)"
 
 
 func _render_live_dock_question() -> void:
@@ -5578,12 +5610,15 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 		_titan_boss_flash_t = 1.0
 		_battle_trauma = 0.76 if bool(r_turn["is_crit"]) else 0.45
 
-		# Nhân vật người chơi lao lên tung nhát chém slash_teal + phóng tia sáng vàng-lam thẳng vào tâm Đại Boss!
+		# Nhân vật lao nhát chém bằng hiệu ứng sprite để không làm lệch vị trí di chuyển thật
 		var orig_pos: Vector2 = player.global_position
-		var dash_pos: Vector2 = orig_pos.lerp(boss_hit_pos + Vector2(0, 72), 0.45)
-		var tw: Tween = create_tween()
-		tw.tween_property(player, "global_position", dash_pos, 0.14)
-		tw.tween_property(player, "global_position", orig_pos, 0.22)
+		var p_spr: AnimatedSprite2D = player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+		if p_spr != null:
+			var dash_off: Vector2 = (boss_hit_pos + Vector2(0, 72) - orig_pos) * 0.25
+			var base_spr_pos := Vector2(0, -36)
+			var tw: Tween = create_tween()
+			tw.tween_property(p_spr, "position", base_spr_pos + dash_off, 0.14)
+			tw.tween_property(p_spr, "position", base_spr_pos, 0.22)
 		player.call("trigger_action_pose", "cast", 0.75)
 
 		if live_raid_vfx != null:
@@ -5592,8 +5627,8 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 			for an in _raid_ally_nodes:
 				if is_instance_valid(an):
 					live_raid_vfx.spawn_projectile(an.global_position + Vector2(0, -28), boss_hit_pos, Color(1.0, 0.74, 0.28), 0.30, 10.0)
-			var dmg_tag: String = "%s -%d HP (COMBO x%d)" % [
-				"PHÁ CHIÊU + CRIT 1.5x!" if interrupted_aoe else ("TUYỆT KỸ 2.0x!" if bool(r_turn["is_ultimate"]) else ("CHÍ MẠNG CRIT!" if bool(r_turn["is_crit"]) else "LIÊN KÍCH!")),
+			var dmg_tag: String = "%s -%d Thể lực (CHUỖI x%d)" % [
+				"PHÁ CHIÊU + ĐÒN MẠNH x1.5!" if interrupted_aoe else ("TUYỆT KỸ 2.0x!" if bool(r_turn["is_ultimate"]) else ("ĐÒN MẠNH x1.5!" if bool(r_turn["is_crit"]) else "LIÊN KÍCH!")),
 				int(r_turn["total_damage"]),
 				int(r_turn["combo"]),
 			]
@@ -5606,9 +5641,9 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 		_lbl_dock_feedback.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 		var clean_corr_ok: String = CafeStateModel.format_math_chem_vi(str(outcome.get("correct_text", "")))
 		var clean_fix_ok: String = CafeStateModel.format_math_chem_vi(str(outcome.get("fix_vi", "")))
-		_lbl_dock_feedback.text = "[TRÚNG ĐÍCH -%d HP BOSS · %s] Đáp án: %s — %s" % [int(r_turn["total_damage"]), str(outcome.get("score_label", "")), clean_corr_ok, clean_fix_ok]
+		_lbl_dock_feedback.text = "[TRÚNG ĐÍCH -%d THỂ LỰC ĐỐI THỦ · %s] Đáp án: %s — %s" % [int(r_turn["total_damage"]), str(outcome.get("score_label", "")), clean_corr_ok, clean_fix_ok]
 	else:
-		# Trả lời SAI -> Đại Boss chồm xuống đập sập sàn, bắn cầu lửa nổ counter_amber hất văng cả đội!
+		# Trả lời SAI -> Đối thủ phản đòn hất văng cả đội!
 		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
 		_titan_boss_lunge_t = 1.0
 		_player_flash_t = 1.0
@@ -5618,22 +5653,22 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 		var push_vec: Vector2 = (player.global_position - _titan_boss_base_pos).normalized() * 44.0
 		player.global_position = Vector2(
 			clampf(player.global_position.x + push_vec.x, 250.0, 1030.0),
-			clampf(player.global_position.y + push_vec.y, 285.0, 462.0)
+			clampf(player.global_position.y + push_vec.y, 140.0, 468.0)
 		)
 		_spawn_fx_burst("counter_amber", player.global_position + Vector2(0, -20))
 		if live_raid_vfx != null:
 			live_raid_vfx.aoe_active = false
 			live_raid_vfx.spawn_projectile(boss_hit_pos, player.global_position + Vector2(0, -20), Color(1.0, 0.22, 0.18), 0.24, 15.0)
 			live_raid_vfx.spawn_shockwave(player.global_position, Color(1.0, 0.24, 0.20, 0.95), 135.0, 0.48)
-			live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -56), "BOSS PHẢN ĐÒN! -%d HP (MẤT COMBO)" % c_dmg, Color(1.0, 0.34, 0.34), 22)
+			live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -56), "BỊ PHẢN ĐÒN! -%d Thể lực (MẤT CHUỖI)" % c_dmg, Color(1.0, 0.34, 0.34), 22)
 			for an in _raid_ally_nodes:
 				if is_instance_valid(an):
 					live_raid_vfx.spawn_projectile(boss_hit_pos, an.global_position + Vector2(0, -20), Color(1.0, 0.30, 0.20), 0.26, 12.0)
 					_spawn_fx_burst("counter_amber", an.global_position + Vector2(0, -16))
-					live_raid_vfx.spawn_floating_text(an.global_position + Vector2(0, -52), "-%d HP" % c_dmg, Color(1.0, 0.42, 0.42), 18)
+					live_raid_vfx.spawn_floating_text(an.global_position + Vector2(0, -52), "-%d Thể lực" % c_dmg, Color(1.0, 0.42, 0.42), 18)
 
 		_lbl_dock_feedback.add_theme_color_override("font_color", C_CORAL)
-		_lbl_dock_feedback.text = "[BỊ PHẢN ĐÒN -%d HP ĐỘI] Đáp án chuẩn: %s — %s" % [
+		_lbl_dock_feedback.text = "[BỊ PHẢN ĐÒN -%d THỂ LỰC ĐỘI] Đáp án chuẩn: %s — %s" % [
 			c_dmg,
 			CafeStateModel.format_math_chem_vi(str(outcome["correct_text"])),
 			CafeStateModel.format_math_chem_vi(str(outcome["diagnosis_vi"])),
@@ -5664,17 +5699,27 @@ func _advance_live_raid_wave() -> void:
 		return
 
 	_stop_live_onmap_boss_raid()
-	_play_cafe_audio("sfx/sfx_combo_burst.wav", sfx_fx_player)
-	var gained: int = cs.award_boss_victory(cs.stage_level)
-	player.call("trigger_action_pose", "cheer", 1.1)
-	_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
-	if victory_modal != null and lbl_victory_detail != null:
-		lbl_victory_detail.text = "HẠ ĐẠI BOSS (Combo đỉnh x%d · Đúng %d/%d hiệp)!\nNhận +%d Xu, +EXP & mở Bảng Chữa Đề bên dưới!" % [
-			cs.raid_max_combo,
-			_quiz_correct_count,
-			_quiz_set.size(),
-			gained,
-		]
-		victory_modal.visible = true
+	var is_win: bool = (cs.raid_status == "VICTORY")
+	if is_win:
+		_play_cafe_audio("sfx/sfx_combo_burst.wav", sfx_fx_player)
+		var gained: int = cs.award_boss_victory(cs.stage_level)
+		player.call("trigger_action_pose", "cheer", 1.1)
+		_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
+		if victory_modal != null and lbl_victory_detail != null:
+			lbl_victory_detail.text = "VƯỢT THỬ THÁCH LỚN (Chuỗi đỉnh x%d · Đúng %d/%d hiệp)!\nNhận +%d Xu & mở Bảng Chữa Đề bên dưới!" % [
+				cs.raid_max_combo,
+				_quiz_correct_count,
+				_quiz_set.size(),
+				gained,
+			]
+			victory_modal.visible = true
+	else:
+		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
+		if victory_modal != null and lbl_victory_detail != null:
+			lbl_victory_detail.text = "CHƯA VƯỢT QUA LẦN NÀY (Đúng %d/%d hiệp).\nKhông mất Chuỗi hay Điểm rèn luyện — mở Bảng Chữa Đề để ôn lại nhé!" % [
+				_quiz_correct_count,
+				_quiz_set.size(),
+			]
+			victory_modal.visible = true
 	if boss_hud != null and cs.current_zone == "boss-arena":
 		boss_hud.visible = true

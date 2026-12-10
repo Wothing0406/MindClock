@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../../../data/services/app_update_service.dart';
 import '../../../../data/services/personal_api_client.dart';
 import '../../../../domain/services/real_email_validator.dart';
 import '../../../core/theme/mindclock_theme.dart';
@@ -90,11 +91,38 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _confirmedAgeGroup = false;
   String? _localValidationError;
   String? _resetSuccessNoticeVi;
+  AppUpdateStatus? _availableUpdate;
+  bool _openingApkUpdate = false;
 
   @override
   void initState() {
     super.initState();
     _isSignUp = !widget.preferLoginTab;
+    _checkAvailableAppUpdate();
+  }
+
+  Future<void> _checkAvailableAppUpdate() async {
+    final Uri baseUri = Uri.parse(PersonalApiClient.effectiveBaseUrlString);
+    final AppUpdateStatus? status =
+        await AppUpdateService().checkForUpdate(baseUri: baseUri);
+    if (!mounted || status == null || !status.hasUpdate) {
+      return;
+    }
+    setState(() => _availableUpdate = status);
+  }
+
+  Future<void> _openApkUpdate() async {
+    if (_openingApkUpdate) return;
+    setState(() => _openingApkUpdate = true);
+    try {
+      final String url =
+          _availableUpdate?.apkDownloadUrl ?? kDefaultApkDownloadUrl;
+      await AppUpdateService.openApkUpdateUrl(url);
+    } finally {
+      if (mounted) {
+        setState(() => _openingApkUpdate = false);
+      }
+    }
   }
 
   @override
@@ -506,12 +534,42 @@ class _AuthScreenState extends State<AuthScreen> {
                         isWarm: false,
                       ),
                     ],
+                    if (_availableUpdate != null) ...<Widget>[
+                      SizedBox(height: mc.space12),
+                      MindClockNoticeBanner(
+                        key: const ValueKey<String>('auth-update-banner'),
+                        message: _availableUpdate!.releaseNotesVi.isNotEmpty
+                            ? 'Đã có bản mới ${_availableUpdate!.latestVersionName}: ${_availableUpdate!.releaseNotesVi}'
+                            : 'Đã có bản cập nhật mới (${_availableUpdate!.latestVersionName}).',
+                        isWarm: _availableUpdate!.isRequired,
+                      ),
+                      SizedBox(height: mc.space8),
+                      MindClockButton(
+                        key: const ValueKey<String>('auth-download-update-btn'),
+                        label: _openingApkUpdate
+                            ? 'Đang mở tải bản mới...'
+                            : 'Tải bản cập nhật',
+                        icon: MindClockIconKind.sunrise,
+                        variant: MindClockButtonVariant.secondary,
+                        onPressed: _openingApkUpdate ? null : _openApkUpdate,
+                      ),
+                    ],
                     if (activeError != null) ...<Widget>[
                       SizedBox(height: mc.space12),
                       MindClockNoticeBanner(
                         key: const ValueKey<String>('auth-error-banner'),
                         message: activeError,
                         isWarm: true,
+                      ),
+                      SizedBox(height: mc.space8),
+                      MindClockButton(
+                        key: const ValueKey<String>('auth-error-update-btn'),
+                        label: _openingApkUpdate
+                            ? 'Đang mở...'
+                            : 'Tải bản cập nhật',
+                        icon: MindClockIconKind.info,
+                        variant: MindClockButtonVariant.subtle,
+                        onPressed: _openingApkUpdate ? null : _openApkUpdate,
                       ),
                     ],
                     SizedBox(height: mc.space16),

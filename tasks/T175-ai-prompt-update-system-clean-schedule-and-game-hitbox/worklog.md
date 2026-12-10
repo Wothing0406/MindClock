@@ -1,0 +1,10 @@
+# Worklog — T175
+
+- **2026-12-10:** Hoàn tất khảo sát 4 mảng song song từ codebase thật, xác nhận đầy đủ file/dòng gây lỗi cho cả 4 vấn đề người dùng nêu.
+- **2026-12-10 (Lát 1–5):**
+  - Hoàn tất Lát 1 (CoVe prompt, pacing lock HK1/Lớp dưới, sửa bug toán & fallback, `shortAnswer` dict ở `ios_web_api`, làm sạch nhãn UI).
+  - Hoàn tất Lát 2 (`/v1/app-version`, `/api/v1/app-version`, Nginx `no-cache`, SW `v15` `SKIP_WAITING` + `PURGE_ALL_CACHES`, banner cập nhật Web + Android `0.2.0+2`, xóa `ieltsoasis.site` trên `app.dart`, `docs/download/index.html`, workflow).
+  - Hoàn tất Lát 3 (lịch học 1–2 chạm giờ + môn học Web/Android, `showTimePicker`, auto-sync TKB lên server, gộp nút nhập TKB, thu gọn `AlarmEditorModal` & `OnboardingPlanModal`). Khôi phục `_autoRingAlarm = true` mặc định ở `day_schedule_timeline_card.dart` để giữ tương thích `t161`.
+  - Hoàn tất Lát 4 (tách layer va chạm Godot, prop collider theo kích thước thật, `APPROACH_PLAYER` timeout, `peer_actor` scale `1.05`, `idle-0.png`, ellipse AoE khớp hình, Dodge cooldown + sprite lunge tween, Part III `canonical_answer`, chặn thưởng khi `DEFEAT`/0 câu đúng, Việt hóa HUD, `CafeGameScreen` `postMessage` + `Né đòn`, `tfDraft` `[null,null,null,null]`, `FocusShiftScreen` auto-submit).
+  - Test & Build: `build_godot_cafe.py` pass (`GODOT_HEADLESS_TEST_PASS`), `services/api` pytest pass (`test_t170`+`t137`: 9 passed; `test_t172`: 6 passed), `services/ios_web_api` pytest pass (`7 passed`), Web `tsc && vite build` + Vitest pass (`5 files, 22 tests passed`), `flutter analyze --no-pub` (`No issues found!`), `flutter test` (`9 passed`), `flutter build apk --release --dart-define=MINDCLOCK_API_BASE_URL=https://mindclock.online` pass (`86.9MB` -> `dist/apk/mindclock-android.apk`).
+  - Triển khai VPS: Chưa đẩy được lên `100.127.204.9` vì `Tailscale` trên máy Windows hiện đang tắt (`Tailscale is stopped`, SSH `100.127.204.9:22` timeout) và Cloudflare public challenge đang chặn curl trực tiếp. Giữ trạng thái `verifying` đến khi chạy xong `deploy_to_vps.py`.

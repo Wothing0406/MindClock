@@ -249,7 +249,7 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
       vibrateEnabled: _vibrateEnabled,
       mode: _mode,
       challengeStyle: _challengeStyle,
-      isExtraChallenge: false,
+      isExtraChallenge: widget.editingAlarm?.isExtraChallenge ?? false,
       subjectRule: isPrimaryChallenge
           ? (_selectedSubjectCode != null
               ? AlarmSubjectRule.fixedSubject
@@ -448,6 +448,40 @@ class _AlarmConfigScreenState extends State<AlarmConfigScreen> {
                       ],
                     ),
                     SizedBox(height: mc.space12),
+                    Wrap(
+                      spacing: mc.space8,
+                      runSpacing: mc.space4,
+                      children: <Widget>[
+                        ActionChip(
+                          key: const ValueKey<String>('repeat-preset-daily'),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          label: const Text('Mỗi ngày'),
+                          onPressed: () => setState(
+                              () => _repeatWeekdays = <int>{1, 2, 3, 4, 5, 6, 7}),
+                        ),
+                        ActionChip(
+                          key: const ValueKey<String>('repeat-preset-weekdays'),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          label: const Text('Thứ 2–6'),
+                          onPressed: () => setState(
+                              () => _repeatWeekdays = <int>{1, 2, 3, 4, 5}),
+                        ),
+                        ActionChip(
+                          key: const ValueKey<String>('repeat-preset-once'),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          label: const Text('Một lần'),
+                          onPressed: () =>
+                              setState(() => _repeatWeekdays = <int>{}),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: mc.space8),
                     Wrap(
                       spacing: mc.space8,
                       runSpacing: mc.space8,

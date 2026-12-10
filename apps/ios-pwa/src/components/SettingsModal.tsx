@@ -8,7 +8,9 @@ import {
 } from '../lib/catalog';
 import { IosEnvironment } from '../lib/iosBridge';
 import { ShortcutQuickAction } from '../lib/shortcutCatalog';
-import { AmbientPresetId, soundEngine } from '../lib/soundEngine';
+import { soundEngine } from '../lib/soundEngine';
+import { applyWebAppUpdate, checkWebAppUpdate, CURRENT_WEB_BUILD_ID } from '../lib/updateChecker';
+import { AmbientPresetId } from '../lib/soundEngine';
 import { HubData, StudentUser } from '../types';
 import { IosOnboardingGuide } from './IosOnboardingGuide';
 import { ShortcutHubCard } from './ShortcutHubCard';
@@ -54,6 +56,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [cafePrefs, setCafePrefs] = useState<CafeUserPreferences>(() => loadCafePreferences());
   const [showDeviceSetupGuide, setShowDeviceSetupGuide] = useState(false);
   const [handoffCode, setHandoffCode] = useState<string | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [pendingUpdateNotesVi, setPendingUpdateNotesVi] = useState<string | null>(null);
   const [icloudLinkDraft, setIcloudLinkDraft] = useState(
     () => hub?.shortcutConfig?.icloudInstallUrl || ''
   );
@@ -360,6 +364,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   Tải bản Android
                 </a>
+              )}
+
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                disabled={checkingUpdate}
+                onClick={async () => {
+                  setCheckingUpdate(true);
+                  setErrorVi(null);
+                  setNoticeVi(null);
+                  try {
+                    const st = await checkWebAppUpdate();
+                    if (st.hasUpdate) {
+                      setPendingUpdateNotesVi(
+                        st.releaseNotesVi || `Đã có bản mới (${st.latestWebBuildId}).`
+                      );
+                    } else {
+                      setPendingUpdateNotesVi(null);
+                      setNoticeVi(`Bạn đang dùng bản mới nhất (${CURRENT_WEB_BUILD_ID}).`);
+                    }
+                  } finally {
+                    setCheckingUpdate(false);
+                  }
+                }}
+              >
+                {checkingUpdate ? 'Đang kiểm tra' : 'Kiểm tra bản mới'}
+              </button>
+            </div>
+
+            <div className="sub-box-soft" style={{ marginBottom: 0, fontSize: '0.84rem' }}>
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <span>
+                  Phiên bản hiện tại: <strong>{CURRENT_WEB_BUILD_ID}</strong>
+                </span>
+                {pendingUpdateNotesVi && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-compact"
+                    onClick={() => void applyWebAppUpdate()}
+                  >
+                    Cập nhật ngay
+                  </button>
+                )}
+              </div>
+              {pendingUpdateNotesVi && (
+                <div style={{ marginTop: 6, color: 'var(--green-main)', fontWeight: 700 }}>
+                  {pendingUpdateNotesVi}
+                </div>
               )}
             </div>
 

@@ -181,6 +181,9 @@ func _build_player_scene() -> void:
 	player.add_child(spr)
 	spr.owner = player
 
+	player.collision_layer = 1
+	player.collision_mask = 2
+
 	var col := CollisionShape2D.new()
 	col.name = "CollisionShape2D"
 	var circle := CircleShape2D.new()
@@ -223,6 +226,8 @@ func _build_npc_scene() -> void:
 	var npc := CharacterBody2D.new()
 	npc.name = "NpcActor"
 	npc.set_script(load("res://scripts/npc_actor.gd"))
+	npc.collision_layer = 4
+	npc.collision_mask = 2
 
 	var spr := AnimatedSprite2D.new()
 	spr.name = "AnimatedSprite2D"

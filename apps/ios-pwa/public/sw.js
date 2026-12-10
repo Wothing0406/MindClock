@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'mindclock-ios-shell-v14';
+const SHELL_CACHE = 'mindclock-ios-shell-v15';
 const CORE_URLS = [
   '/',
   '/index.html',
@@ -25,7 +25,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   const payload = event.data;
-  if (!payload || payload.type !== 'SHOW_NOTIFICATION') return;
+  if (!payload) return;
+  if (payload.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (payload.type === 'PURGE_ALL_CACHES') {
+    event.waitUntil(
+      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => undefined)
+    );
+    return;
+  }
+  if (payload.type !== 'SHOW_NOTIFICATION') return;
   const title = payload.title || 'MindClock';
   const options = {
     body: payload.body || '',

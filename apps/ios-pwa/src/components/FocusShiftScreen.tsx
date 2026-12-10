@@ -109,6 +109,24 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
     return () => window.clearInterval(id);
   }, [activeShift]);
 
+  useEffect(() => {
+    if (activeShift?.state === 'running' && focusRemainingSec === 0 && !busy) {
+      void handleOpenCheckout();
+    }
+  }, [activeShift?.state, focusRemainingSec, busy]);
+
+  useEffect(() => {
+    if (
+      activeShift?.state === 'checkout_pending' &&
+      checkoutSecLeft === 0 &&
+      checkoutQuestions.length > 0 &&
+      !busy &&
+      !summaryResult
+    ) {
+      void handleSubmitCheckout();
+    }
+  }, [activeShift?.state, checkoutSecLeft, checkoutQuestions.length, busy, summaryResult]);
+
   const handleStartShift = async () => {
     if (!topicId) {
       setErrorVi('Bạn hãy chọn 1 chuyên đề cụ thể trước khi bấm vào ca học.');
@@ -172,7 +190,7 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
       const res = await iosApi.submitFocusShiftCheckout(
         activeShift.shiftId,
         {
-          elapsedSeconds: checkoutElapsedSec,
+          elapsedSeconds: Math.min(90, Math.max(1, checkoutElapsedSec)),
           answers: checkoutQuestions.map((q, idx) => {
             const d = checkoutDrafts[idx] || createEmptyAnswerDraft(q);
             return {

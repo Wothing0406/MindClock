@@ -169,9 +169,7 @@ class _MindClockAppState extends State<MindClockApp> {
         final Map<String, dynamic>? snap =
             await rcChannel.invokeMapMethod<String, dynamic>('getSnapshot');
         final String rcUrl = (snap?['apiBaseUrl'] ?? '').toString().trim();
-        if (rcUrl.isNotEmpty &&
-            rcUrl != _defaultProductionApiBaseUrl &&
-            !PersonalApiClient.isRetiredApiHost(rcUrl)) {
+        if (rcUrl.isNotEmpty && !PersonalApiClient.isRetiredApiHost(rcUrl)) {
           PersonalApiClient.setRuntimeOverrideUrl(rcUrl);
         }
       } catch (_) {
@@ -262,6 +260,9 @@ Uri? resolveApiBaseUriFor({
 }) {
   final String trimmed = envBaseUrl.trim();
   if (trimmed.isNotEmpty) {
+    if (PersonalApiClient.isRetiredApiHost(trimmed)) {
+      return Uri.tryParse(_defaultProductionApiBaseUrl);
+    }
     if (trimmed == 'http://127.0.0.1:8000' &&
         !isWeb &&
         platform == TargetPlatform.android) {

@@ -3124,8 +3124,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
       children: <Widget>[
         MathFormulaText(
           q.shortAnswerUnitHintVi.isNotEmpty
-              ? '${q.shortAnswerUnitHintVi} (Tối đa 4 ký tự)'
-              : 'Tự tính toán và điền đáp số tối đa 4 ký tự (chữ số, dấu - và dấu ,):',
+              ? q.shortAnswerUnitHintVi
+              : 'Tự tính toán và điền đáp số (chữ số, dấu - và dấu ,):',
           style: mc.bodyStrongStyle.copyWith(fontSize: 15, color: mc.primary),
         ),
         SizedBox(height: mc.space8),
@@ -3144,7 +3144,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
           }),
           onSubmitted: (_) => _submitShortAnswer(),
           decoration: InputDecoration(
-            hintText: 'Nhập tối đa 4 ký tự (VD: 18 · 2,7 · -4,5)',
+            hintText: 'Nhập đáp số (VD: 18 · 2,7 · -4,5)',
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(mc.radiusControl),
             ),
@@ -3670,7 +3670,7 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
           ],
           const SizedBox(height: 4),
           Text(
-            'Kiểm định nhịp làm bài: ${audit.trustStatus == "verified" ? "Tự nhiên" : "Có chọn nhanh"} · ${DiagnosticQuestion.cleanStudentUiText(audit.noteVi)}',
+            'Nhịp làm bài: ${audit.trustStatus == "verified" ? "Tự nhiên" : "Có chọn nhanh"} · ${DiagnosticQuestion.cleanStudentUiText(audit.noteVi)}',
             style: mc.captionStyle,
           ),
           if (delta.nextTransitionFocus.isNotEmpty) ...<Widget>[

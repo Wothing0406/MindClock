@@ -41,6 +41,7 @@ import {
   saveStoredSession,
 } from './lib/offlineStore';
 import { soundEngine } from './lib/soundEngine';
+import { applyWebAppUpdate, checkWebAppUpdate, WebUpdateStatus } from './lib/updateChecker';
 import {
   AlarmChallengeMode,
   AlarmItem,
@@ -110,6 +111,43 @@ export const App: React.FC = () => {
   const [timetableSlots, setTimetableSlots] = useState<TimetableSlotItem[]>([]);
 
   const [showOnboardingPlan, setShowOnboardingPlan] = useState<boolean>(false);
+  const [webUpdateInfo, setWebUpdateInfo] = useState<WebUpdateStatus | null>(null);
+  const [applyingWebUpdate, setApplyingWebUpdate] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    const runCheck = () => {
+      void checkWebAppUpdate().then((res) => {
+        if (active && res.hasUpdate) {
+          setWebUpdateInfo(res);
+        }
+      });
+    };
+    const onSwReady = () => {
+      if (!active) return;
+      setWebUpdateInfo((prev) => ({
+        hasUpdate: true,
+        latestWebBuildId: prev?.latestWebBuildId || 'new',
+        releaseNotesVi: prev?.releaseNotesVi || 'Đã có bản sửa lỗi và nâng cấp mới.',
+        swWaiting: true,
+      }));
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') runCheck();
+    };
+    runCheck();
+    window.addEventListener('mc:sw-update-ready', onSwReady);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', runCheck);
+    const poll = window.setInterval(runCheck, 5 * 60 * 1000);
+    return () => {
+      active = false;
+      window.removeEventListener('mc:sw-update-ready', onSwReady);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', runCheck);
+      window.clearInterval(poll);
+    };
+  }, []);
   const [alarmEditorTarget, setAlarmEditorTarget] = useState<{
     existing?: AlarmItem | null;
     defaultMode?: AlarmChallengeMode;
@@ -444,35 +482,55 @@ export const App: React.FC = () => {
 
   if (!session) {
     return (
-      <AuthScreen
-        onAuthenticated={(next, isNewSignup) => {
-          setSession(next);
-          if (launchParams.isStartChallenge) {
-            setChallengeOpen(true);
-          } else if (isNewSignup || !loadConfirmedStudyPlan(next.user.userId)) {
-            setShowOnboardingPlan(true);
-          }
-        }}
-        onEnterLocalAlarmOnly={() => {
-          const guestSession: StoredAuthSession = {
-            idToken: 'local_guest_alarm_only',
-            refreshToken: 'local_guest_alarm_only',
-            user: {
-              userId: 'local_guest_device',
-              uid: 'local_guest_device',
-              email: 'Chế độ báo thức trên máy',
-              emailVerified: true,
-              alias: 'Học sinh trên máy',
-              gradeBand: 'Lớp 12',
-              selectedSubjects: ['TOAN', 'VAT_LY', 'HOA_HOC'],
-              coins: 0,
-              streakShields: 0,
-            },
-          };
-          saveStoredSession(guestSession);
-          setSession(guestSession);
-        }}
-      />
+      <>
+        {webUpdateInfo ? (
+          <div className="notice-banner notice-info" role="status" style={{ margin: '10px auto', maxWidth: 460 }}>
+            <span>
+              {webUpdateInfo.releaseNotesVi || `Có bản mới (${webUpdateInfo.latestWebBuildId}).`}
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary btn-compact"
+              disabled={applyingWebUpdate}
+              onClick={() => {
+                setApplyingWebUpdate(true);
+                void applyWebAppUpdate();
+              }}
+            >
+              {applyingWebUpdate ? 'Đang tải...' : 'Cập nhật ngay'}
+            </button>
+          </div>
+        ) : null}
+        <AuthScreen
+          onAuthenticated={(next, isNewSignup) => {
+            setSession(next);
+            if (launchParams.isStartChallenge) {
+              setChallengeOpen(true);
+            } else if (isNewSignup || !loadConfirmedStudyPlan(next.user.userId)) {
+              setShowOnboardingPlan(true);
+            }
+          }}
+          onEnterLocalAlarmOnly={() => {
+            const guestSession: StoredAuthSession = {
+              idToken: 'local_guest_alarm_only',
+              refreshToken: 'local_guest_alarm_only',
+              user: {
+                userId: 'local_guest_device',
+                uid: 'local_guest_device',
+                email: 'Chế độ báo thức trên máy',
+                emailVerified: true,
+                alias: 'Học sinh trên máy',
+                gradeBand: 'Lớp 12',
+                selectedSubjects: ['TOAN', 'VAT_LY', 'HOA_HOC'],
+                coins: 0,
+                streakShields: 0,
+              },
+            };
+            saveStoredSession(guestSession);
+            setSession(guestSession);
+          }}
+        />
+      </>
     );
   }
 
@@ -615,6 +673,25 @@ export const App: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {webUpdateInfo ? (
+        <div className="notice-banner notice-info" role="status">
+          <span>
+            {webUpdateInfo.releaseNotesVi || `Có bản mới (${webUpdateInfo.latestWebBuildId}).`}
+          </span>
+          <button
+            type="button"
+            className="btn btn-primary btn-compact"
+            disabled={applyingWebUpdate}
+            onClick={() => {
+              setApplyingWebUpdate(true);
+              void applyWebAppUpdate();
+            }}
+          >
+            {applyingWebUpdate ? 'Đang tải...' : 'Cập nhật ngay'}
+          </button>
+        </div>
+      ) : null}
 
       {/* Thanh nhắc câu hỏi sáng đang mở nếu thu gọn (khớp shell-reopen-morning-question-bar của App) */}
       {challengeOpen && challengeMinimized && (

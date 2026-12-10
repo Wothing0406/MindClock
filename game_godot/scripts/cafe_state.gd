@@ -1390,8 +1390,10 @@ func evaluate_true_false_4(q_item: Dictionary, choices: Array) -> Dictionary:
 
 func evaluate_short_answer(q_item: Dictionary, raw_text: String) -> Dictionary:
 	var norm_user: String = normalize_numeric_answer(raw_text)
-	var canonical: String = str(q_item.get("answer", ""))
-	var accepted_arr: Array = q_item.get("accepted", [canonical])
+	var canonical: String = str(q_item.get("canonical_answer", q_item.get("answer", "")))
+	var accepted_arr: Array = q_item.get("accepted_answers", q_item.get("accepted", [canonical]))
+	if accepted_arr.is_empty() and not canonical.is_empty():
+		accepted_arr = [canonical]
 	var is_ok: bool = false
 	for acc in accepted_arr:
 		var norm_acc: String = normalize_numeric_answer(str(acc))

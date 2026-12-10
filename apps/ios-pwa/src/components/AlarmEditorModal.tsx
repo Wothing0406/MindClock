@@ -90,6 +90,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
   );
   const [toneId, setToneId] = useState<AlarmToneId>(() => loadPreferredAlarmTone());
   const [enabled, setEnabled] = useState(existingAlarm ? existingAlarm.enabled : true);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [errorVi, setErrorVi] = useState<string | null>(null);
@@ -463,53 +464,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
           </div>
         )}
 
-        <div style={{ marginBottom: 12 }}>
-          <label className="field-label" htmlFor="alarm-editor-label">
-            Nhãn ghi chú báo thức
-          </label>
-          <input
-            id="alarm-editor-label"
-            type="text"
-            className="input-field"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            maxLength={64}
-            placeholder="VD: Dậy sáng ôn bài / Đến giờ học Lý"
-          />
-        </div>
-
-        <div style={{ marginBottom: 12 }}>
-          <span className="field-label">Âm sắc chuông tăng dần</span>
-          <div className="weekday-row">
-            {(
-              [
-                { id: 'sunrise_bell', label: 'Chuông ban mai' },
-                { id: 'warm_marimba', label: 'Gỗ ấm dịu' },
-                { id: 'clear_chime', label: 'Hồi chuông sáng' },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`day-chip ${toneId === t.id ? 'day-chip-active' : ''}`}
-                style={{ padding: '0 10px' }}
-                onClick={() => {
-                  setToneId(t.id);
-                  try {
-                    localStorage.setItem(ALARM_TONE_KEY, t.id);
-                  } catch {
-                    // ignore
-                  }
-                  playAlarmToneSample(t.id);
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="row-between" style={{ marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+        <div className="row-between" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, cursor: 'pointer' }}>
             <input
               type="checkbox"
@@ -521,10 +476,10 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button
               type="button"
-              className="btn btn-secondary btn-compact"
-              onClick={() => playAlarmToneSample(toneId)}
+              className="btn btn-ghost btn-compact"
+              onClick={() => setShowMoreOptions((v) => !v)}
             >
-              Nghe thử chuông
+              {showMoreOptions ? 'Thu gọn' : 'Tùy chỉnh thêm'}
             </button>
             {onPreviewRing && (
               <button
@@ -570,13 +525,59 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
           </div>
         </div>
 
-        {existingAlarm && (
-          <div className="sub-box-soft" style={{ marginBottom: 14, fontSize: '0.84rem' }}>
-            <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-              <span>
-                {env.isIos ? existingAlarm.iosSyncLabelVi : 'Tải lịch nhắc chuông cho thiết bị'}
-              </span>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {showMoreOptions && (
+          <div className="sub-box-soft" style={{ marginBottom: 14 }}>
+            <div style={{ marginBottom: 12 }}>
+              <label className="field-label" htmlFor="alarm-editor-label">
+                Nhãn ghi chú báo thức
+              </label>
+              <input
+                id="alarm-editor-label"
+                type="text"
+                className="input-field"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                maxLength={64}
+                placeholder="VD: Dậy sáng ôn bài / Đến giờ học Lý"
+              />
+            </div>
+
+            <div style={{ marginBottom: existingAlarm ? 12 : 0 }}>
+              <span className="field-label">Âm sắc chuông tăng dần</span>
+              <div className="weekday-row">
+                {(
+                  [
+                    { id: 'sunrise_bell', label: 'Chuông ban mai' },
+                    { id: 'warm_marimba', label: 'Gỗ ấm dịu' },
+                    { id: 'clear_chime', label: 'Hồi chuông sáng' },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`day-chip ${toneId === t.id ? 'day-chip-active' : ''}`}
+                    style={{ padding: '0 10px' }}
+                    onClick={() => {
+                      setToneId(t.id);
+                      try {
+                        localStorage.setItem(ALARM_TONE_KEY, t.id);
+                      } catch {
+                        // ignore
+                      }
+                      playAlarmToneSample(t.id);
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {existingAlarm && (
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, fontSize: '0.84rem' }}>
+                <span>
+                  {env.isIos ? existingAlarm.iosSyncLabelVi : 'Tải lịch nhắc chuông cho thiết bị'}
+                </span>
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"
@@ -597,7 +598,7 @@ export const AlarmEditorModal: React.FC<AlarmEditorModalProps> = ({
                   Thêm lịch chuông
                 </button>
               </div>
-            </div>
+            )}
           </div>
         )}
 

@@ -831,7 +831,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
   const [match, setMatch] = useState<FriendlyPvpMatchWire | null>(null);
   const [qIdx, setQIdx] = useState(0);
   const [shortInput, setShortInput] = useState('');
-  const [tfDraft, setTfDraft] = useState<boolean[]>([true, true, true, true]);
+  const [tfDraft, setTfDraft] = useState<Array<boolean | null>>([null, null, null, null]);
   const [busy, setBusy] = useState(false);
   const [noticeVi, setNoticeVi] = useState<string | null>(null);
   const [roundStartMs, setRoundStartMs] = useState<number>(Date.now());
@@ -920,7 +920,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
       if (qIdx + 1 < (match.questions?.length || 0)) {
         setQIdx((i) => i + 1);
         setShortInput('');
-        setTfDraft([true, true, true, true]);
+        setTfDraft([null, null, null, null]);
         setRoundStartMs(Date.now());
       }
     } catch (err) {
@@ -1024,7 +1024,12 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
     <section className="card card-green mc-enter">
       <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
         <span className="pill pill-green">
-          Mã trận: {match.matchCode} · {getSubjectLabelVi(match.subjectCode)} ({match.formatMode})
+          Mã trận: {match.matchCode} · {getSubjectLabelVi(match.subjectCode)} ·{' '}
+          {match.formatMode === 'true_false_4'
+            ? 'Đúng / Sai 4 ý'
+            : match.formatMode === 'short_answer'
+              ? 'Điền đáp số'
+              : 'Chọn 1 đáp án'}
         </span>
         <button
           type="button"
@@ -1115,7 +1120,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
                   <div className="grid-2">
                     <button
                       type="button"
-                      className={`btn btn-compact ${tfDraft[idx] ? 'btn-primary' : 'btn-secondary'}`}
+                      className={`btn btn-compact ${tfDraft[idx] === true ? 'btn-primary' : 'btn-secondary'}`}
                       onClick={() => {
                         const cp = [...tfDraft];
                         cp[idx] = true;
@@ -1126,7 +1131,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
                     </button>
                     <button
                       type="button"
-                      className={`btn btn-compact ${!tfDraft[idx] ? 'btn-amber' : 'btn-secondary'}`}
+                      className={`btn btn-compact ${tfDraft[idx] === false ? 'btn-amber' : 'btn-secondary'}`}
                       onClick={() => {
                         const cp = [...tfDraft];
                         cp[idx] = false;
@@ -1141,8 +1146,8 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
               <button
                 type="button"
                 className="btn btn-primary btn-full"
-                disabled={busy}
-                onClick={() => void handleAnswer({ tfChoices: tfDraft })}
+                disabled={busy || tfDraft.some((v) => v === null)}
+                onClick={() => void handleAnswer({ tfChoices: tfDraft.map((v) => Boolean(v)) })}
               >
                 Chốt đáp án
               </button>

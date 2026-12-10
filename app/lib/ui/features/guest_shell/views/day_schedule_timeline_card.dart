@@ -161,6 +161,7 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
   final TextEditingController _quickAddController = TextEditingController();
   bool _uploadingSchedule = false;
   bool _autoRingAlarm = true;
+  int _quickPickMinutes = 19 * 60 + 30;
   String? _uploadFeedbackVi;
 
   String _blockAlarmId(DayScheduleBlock block) => 'sched_ring_${block.id}';
@@ -714,6 +715,101 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
                 icon: const Icon(Icons.add_rounded, size: 20),
               ),
             ],
+          ),
+          SizedBox(height: mc.space8),
+          Builder(
+            builder: (BuildContext context) {
+              const List<(int, String)> timePresets = <(int, String)>[
+                (7 * 60, '07:00'),
+                (14 * 60, '14:00'),
+                (19 * 60 + 30, '19:30'),
+                (20 * 60 + 30, '20:30'),
+              ];
+              final List<String> quickSubjects = widget
+                      .viewModel.profile.selectedSubjectCodes.isNotEmpty
+                  ? widget.viewModel.profile.selectedSubjectCodes
+                  : const <String>['TOAN', 'VAT_LY', 'HOA_HOC', 'TIENG_ANH', 'NGU_VAN'];
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: <Widget>[
+                        for (final (int mins, String lbl) in timePresets)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              key: ValueKey<String>('schedule-quick-time-$mins'),
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              label: Text(lbl),
+                              selected: _quickPickMinutes == mins,
+                              onSelected: (_) =>
+                                  setState(() => _quickPickMinutes = mins),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: mc.space4),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: <Widget>[
+                      for (final String code in quickSubjects.take(6))
+                        ActionChip(
+                          key: ValueKey<String>('schedule-quick-subj-$code'),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          label: Text('+ ${SubjectCatalog.nameFor(code)}'),
+                          onPressed: () async {
+                            final String title = SubjectCatalog.nameFor(code);
+                            await widget.viewModel.addDailyTodoTask(
+                              title: title,
+                              date: widget.selectedDate,
+                              startMinutes: _quickPickMinutes,
+                              subjectCode: code,
+                              remindOnTime: _autoRingAlarm,
+                            );
+                            if (_autoRingAlarm) {
+                              final updated = widget.viewModel
+                                  .timelineForDate(widget.selectedDate);
+                              final DayScheduleBlock? blk = updated
+                                  .cast<DayScheduleBlock?>()
+                                  .lastWhere(
+                                    (DayScheduleBlock? b) =>
+                                        b != null &&
+                                        !b.isFromTimetable &&
+                                        b.title == title &&
+                                        b.startMinutes == _quickPickMinutes,
+                                    orElse: () => null,
+                                  );
+                              if (blk != null) {
+                                await _armStudyAlarmForSlot(
+                                  alarmId: _blockAlarmId(blk),
+                                  title: blk.title,
+                                  startMinutes: blk.startMinutes,
+                                  repeatWeekdays: const <int>[],
+                                  subjectCode: code,
+                                );
+                              }
+                            }
+                            if (mounted) {
+                              setState(() {
+                                _uploadFeedbackVi =
+                                    'Đã thêm $title (${(_quickPickMinutes ~/ 60).toString().padLeft(2, '0')}:${(_quickPickMinutes % 60).toString().padLeft(2, '0')}).';
+                              });
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
           SizedBox(height: mc.space8),
           Wrap(

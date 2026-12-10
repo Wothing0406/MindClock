@@ -13,7 +13,7 @@ on:
       api_base_url:
         description: 'URL backend HTTPS cho app Android'
         required: true
-        default: 'https://api.ieltsoasis.site'
+        default: 'https://mindclock.online'
 
 permissions:
   contents: write
@@ -46,7 +46,7 @@ jobs:
 
       - name: Build Android Release APK
         env:
-          API_URL: ${{ inputs.api_base_url || 'https://api.ieltsoasis.site' }}
+          API_URL: ${{ inputs.api_base_url || 'https://mindclock.online' }}
         run: |
           flutter build apk --release \
             --dart-define=MINDCLOCK_API_BASE_URL="$API_URL"
@@ -58,7 +58,7 @@ jobs:
           tag_name: ${{ inputs.tag_name || github.ref_name }}
           name: MindClock Android ${{ inputs.tag_name || github.ref_name }}
           body: |
-            Bản cài đặt Android chính thức của **MindClock** kết nối máy chủ `${{ inputs.api_base_url || 'https://api.ieltsoasis.site' }}`.
+            Bản cài đặt Android chính thức của **MindClock** kết nối máy chủ `${{ inputs.api_base_url || 'https://mindclock.online' }}`.
             - Bấm tải `mindclock-android.apk` và cài đặt trên Android 8.0+.
           files: |
             app/mindclock-android.apk

@@ -29,7 +29,7 @@ from app.schemas import (
     FocusShiftStartBody,
     FocusShiftSubmitBody,
 )
-from app.security import resolve_topic_title_vi, subject_label_vi
+from app.security import clean_student_text, resolve_topic_title_vi, subject_label_vi
 
 
 def normalize_numeric_or_text(val: str) -> str:
@@ -48,21 +48,22 @@ def strip_public_question(q: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {
         'questionId': q['questionId'],
         'subjectCode': q['subjectCode'],
-        'subjectLabelVi': q['subjectLabelVi'],
+        'subjectLabelVi': clean_student_text(str(q.get('subjectLabelVi') or '')),
         'gradeBand': q['gradeBand'],
-        'topicTitleVi': q['topicTitleVi'],
+        'topicTitleVi': clean_student_text(str(q.get('topicTitleVi') or 'Bài tập trọng tâm')) or 'Bài tập trọng tâm',
         'questionFormat': fmt,
-        'formatLabelVi': q['formatLabelVi'],
-        'prompt': q['prompt'],
+        'formatLabelVi': clean_student_text(str(q.get('formatLabelVi') or '')) or 'Chọn đáp án đúng',
+        'prompt': clean_student_text(str(q.get('prompt') or '')),
     }
     if fmt == 'multiple_choice':
-        out['options'] = list(q.get('options') or [])
+        out['options'] = [clean_student_text(str(o)) for o in (q.get('options') or [])]
     elif fmt == 'true_false':
         out['statements'] = [
-            {'key': s['key'], 'textVi': s['textVi']} for s in (q.get('statements') or [])
+            {'key': s['key'], 'textVi': clean_student_text(str(s.get('textVi') or ''))}
+            for s in (q.get('statements') or [])
         ]
     elif fmt == 'short_answer':
-        out['unitHintVi'] = str(q.get('unitHintVi') or 'Điền đáp số ngắn gọn')
+        out['unitHintVi'] = clean_student_text(str(q.get('unitHintVi') or 'Điền đáp số ngắn gọn')) or 'Điền đáp số ngắn gọn'
     return out
 
 

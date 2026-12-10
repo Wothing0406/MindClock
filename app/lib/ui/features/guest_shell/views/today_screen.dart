@@ -116,15 +116,23 @@ class _TodayScreenState extends State<TodayScreen> {
     }
   }
 
-  Future<void> _showQuickSecondaryAlarmSheet(BuildContext context) async {
-    int hour = _currentTime.hour >= 18 && _currentTime.hour < 21
-        ? _currentTime.hour + 1
-        : 20;
-    int minute = 0;
-    String selectedSubject = 'TOAN';
-    bool requireChallengeToStop = true;
-    final Set<int> repeatDays = <int>{1, 2, 3, 4, 5, 6, 7};
-    final TextEditingController labelCtrl = TextEditingController();
+  Future<void> _showQuickSecondaryAlarmSheet(
+    BuildContext context, {
+    AlarmConfig? editingAlarm,
+  }) async {
+    int hour = editingAlarm?.hour ??
+        (_currentTime.hour >= 18 && _currentTime.hour < 21
+            ? _currentTime.hour + 1
+            : 20);
+    int minute = editingAlarm?.minute ?? 0;
+    String selectedSubject = editingAlarm?.subjectCode ?? 'TOAN';
+    bool requireChallengeToStop =
+        editingAlarm != null ? editingAlarm.mode == AlarmMode.challenge : true;
+    final Set<int> repeatDays = editingAlarm != null
+        ? Set<int>.from(editingAlarm.repeatWeekdays)
+        : <int>{1, 2, 3, 4, 5, 6, 7};
+    final TextEditingController labelCtrl =
+        TextEditingController(text: editingAlarm?.label ?? '');
 
     const List<(int, int)> quickStudySlots = <(int, int)>[
       (14, 0),
@@ -393,7 +401,9 @@ class _TodayScreenState extends State<TodayScreen> {
                     SizedBox(height: mc.space12),
                     MindClockButton(
                       key: const ValueKey<String>('quick-secondary-save'),
-                      label: 'Đặt chuông hẹn học',
+                      label: editingAlarm != null
+                          ? 'Lưu thay đổi chuông'
+                          : 'Đặt chuông hẹn học',
                       icon: MindClockIconKind.bell,
                       onPressed: () async {
                         final List<int> sorted = repeatDays.toList()..sort();
@@ -404,16 +414,19 @@ class _TodayScreenState extends State<TodayScreen> {
                         final String subjName =
                             DiagnosticQuestionBank.subjectLabelOf(inferredSubj);
                         final AlarmConfig draft = AlarmConfig(
-                          id: 'study_${DateTime.now().microsecondsSinceEpoch}',
+                          id: editingAlarm?.id ??
+                              'study_${DateTime.now().microsecondsSinceEpoch}',
                           hour: hour,
                           minute: minute,
                           repeatWeekdays: sorted,
-                          enabled: true,
+                          enabled: editingAlarm?.enabled ?? true,
                           mode: requireChallengeToStop
                               ? AlarmMode.challenge
                               : AlarmMode.normal,
-                          isExtraChallenge: requireChallengeToStop,
-                          challengeStyle: AlarmChallengeStyle.quickQuestion,
+                          isExtraChallenge: editingAlarm?.isExtraChallenge ??
+                              requireChallengeToStop,
+                          challengeStyle: editingAlarm?.challengeStyle ??
+                              AlarmChallengeStyle.quickQuestion,
                           subjectRule: requireChallengeToStop
                               ? AlarmSubjectRule.fixedSubject
                               : AlarmSubjectRule.none,
@@ -429,6 +442,21 @@ class _TodayScreenState extends State<TodayScreen> {
                         }
                       },
                     ),
+                    if (editingAlarm != null) ...<Widget>[
+                      SizedBox(height: mc.space8),
+                      MindClockButton(
+                        key: const ValueKey<String>('quick-secondary-delete'),
+                        label: 'Xoá lịch hẹn giờ này',
+                        icon: MindClockIconKind.trash,
+                        variant: MindClockButtonVariant.subtle,
+                        onPressed: () async {
+                          await widget.viewModel.deleteAlarm(editingAlarm.id);
+                          if (sheetCtx.mounted) {
+                            Navigator.of(sheetCtx).pop();
+                          }
+                        },
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -678,6 +706,25 @@ class _TodayScreenState extends State<TodayScreen> {
                         label:
                             '${widget.viewModel.profile.confirmedPlan!.items.length} việc',
                         accentWarm: false,
+                      ),
+                      SizedBox(width: mc.space4),
+                      MindClockPressable(
+                        key: const ValueKey<String>('today-edit-confirmed-plan-btn'),
+                        semanticLabel: 'Sửa lộ trình',
+                        onPressed: widget.onOpenTimetableAndProfile,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: mc.space8,
+                            vertical: mc.space4,
+                          ),
+                          child: Text(
+                            'Sửa lộ trình',
+                            style: mc.captionStyle.copyWith(
+                              color: mc.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -1126,7 +1173,10 @@ class _TodayScreenState extends State<TodayScreen> {
                       child: MindClockPressable(
                         key: ValueKey<String>('alarm-edit-${alarm.id}'),
                         semanticLabel: 'Sửa ${alarm.label}',
-                        onPressed: () => widget.onEditAlarm(alarm),
+                        onPressed: () => _showQuickSecondaryAlarmSheet(
+                          context,
+                          editingAlarm: alarm,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[

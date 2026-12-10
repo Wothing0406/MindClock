@@ -22,8 +22,8 @@ var bubble_timer: float = 0.0
 
 func _ready() -> void:
 	anim_sprite = AnimatedSprite2D.new()
-	anim_sprite.position = Vector2(0, -34)
-	anim_sprite.scale = Vector2(0.46, 0.46)
+	anim_sprite.position = Vector2(0, -36)
+	anim_sprite.scale = Vector2(1.05, 1.05)
 	add_child(anim_sprite)
 
 	name_label = Label.new()

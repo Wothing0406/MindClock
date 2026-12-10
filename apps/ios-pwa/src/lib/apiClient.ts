@@ -1013,6 +1013,7 @@ export const iosApi = {
     timedExam?: boolean;
     pacingScope?: 'auto' | 'hk1' | 'hk2' | 'full_year';
     weakTopics?: string[];
+    excludeQuestionIds?: string[];
   }): Promise<{ questions: GeneratedExamQuestion[] }> {
     const formatStepExplanation = (rawVal: unknown): string => {
       const source = Array.isArray(rawVal) ? rawVal : [rawVal];
@@ -1095,6 +1096,7 @@ export const iosApi = {
       preferLiveGemini: true,
       adaptiveMode: 'transition',
       pacingScope: params.pacingScope || 'auto',
+      excludeQuestionIds: params.excludeQuestionIds || [],
       timedExam: Boolean(params.timedExam),
       includeSolutionForPractice: !params.timedExam,
     };

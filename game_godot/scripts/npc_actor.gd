@@ -312,11 +312,16 @@ func _physics_process(delta: float) -> void:
 					_routine_state = NpcRoutineState.IDLE_PAUSE
 					_state_timer = 2.0
 			else:
-				velocity = step_ap.normalized() * 88.0
-				move_and_slide()
-				if anim_sprite != null:
-					anim_sprite.flip_h = velocity.x < -2.0
-				_play_anim_safe(&"walk")
+				if _state_timer <= 0.0:
+					velocity = Vector2.ZERO
+					_routine_state = NpcRoutineState.IDLE_PAUSE
+					_state_timer = 2.0
+				else:
+					velocity = step_ap.normalized() * 88.0
+					move_and_slide()
+					if anim_sprite != null:
+						anim_sprite.flip_h = velocity.x < -2.0
+					_play_anim_safe(&"walk")
 
 		NpcRoutineState.GREET_PLAYER:
 			velocity = Vector2.ZERO

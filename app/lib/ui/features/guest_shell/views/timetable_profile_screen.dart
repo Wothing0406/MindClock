@@ -220,6 +220,10 @@ class _TimetableProfileScreenState extends State<TimetableProfileScreen> {
         ),
       );
     }
+    final PersonalFlowViewModel? pvm = widget.personalViewModel;
+    if (pvm != null && pvm.authSession.isAuthenticated) {
+      await pvm.syncTimetableToServer(widget.viewModel.timetable);
+    }
     if (!mounted) return;
     setState(() {
       _showAddEditor = false;
@@ -471,12 +475,20 @@ class _TimetableProfileScreenState extends State<TimetableProfileScreen> {
                                             key: ValueKey<String>(
                                                 'delete-entry-${entry.id}'),
                                             semanticLabel: 'Xóa tiết',
-                                            onPressed: () {
-                                              widget.viewModel
+                                            onPressed: () async {
+                                              await widget.viewModel
                                                   .deleteTimetableEntry(
                                                 weekday: _selectedWeekday,
                                                 entryId: entry.id,
                                               );
+                                              final PersonalFlowViewModel? pvm =
+                                                  widget.personalViewModel;
+                                              if (pvm != null &&
+                                                  pvm.authSession
+                                                      .isAuthenticated) {
+                                                await pvm.syncTimetableToServer(
+                                                    widget.viewModel.timetable);
+                                              }
                                             },
                                             child: Padding(
                                               padding: EdgeInsets.symmetric(
@@ -727,9 +739,44 @@ class _TimetableProfileScreenState extends State<TimetableProfileScreen> {
                                   runSpacing: mc.space8,
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: <Widget>[
-                                    Text(
-                                      'Giờ bắt đầu: ${WakeSuggestionCalculator.formatMinutes(_draftHour * 60 + _draftMinute)}',
-                                      style: mc.bodyStrongStyle,
+                                    MindClockPressable(
+                                      key: const ValueKey<String>(
+                                          'period-pick-time-tap'),
+                                      semanticLabel: 'Chọn giờ bắt đầu',
+                                      onPressed: () async {
+                                        final TimeOfDay? picked =
+                                            await showTimePicker(
+                                          context: context,
+                                          initialTime: TimeOfDay(
+                                            hour: _draftHour,
+                                            minute: _draftMinute,
+                                          ),
+                                        );
+                                        if (picked != null && mounted) {
+                                          setState(() {
+                                            _draftHour = picked.hour;
+                                            _draftMinute = picked.minute;
+                                          });
+                                        }
+                                      },
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: mc.space8,
+                                          vertical: mc.space4 + 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: mc.surface,
+                                          borderRadius: BorderRadius.circular(
+                                              mc.radiusChip),
+                                          border: Border.all(color: mc.primary),
+                                        ),
+                                        child: Text(
+                                          'Giờ: ${WakeSuggestionCalculator.formatMinutes(_draftHour * 60 + _draftMinute)}',
+                                          style: mc.bodyStrongStyle.copyWith(
+                                            color: mc.primary,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                     MindClockPressable(
                                       key: const ValueKey<String>(

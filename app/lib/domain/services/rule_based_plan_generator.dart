@@ -24,7 +24,7 @@ class RuleBasedPlanGenerator {
         plannerRuleVersion: DailyStudyPlan.currentRuleVersion,
         catalogVersion: DailyStudyPlan.currentCatalogVersion,
         source: 'rule_based',
-        sourceLabelVi: 'Kế hoạch cơ bản · Chưa có gợi ý AI',
+        sourceLabelVi: 'Kế hoạch học tập hôm nay',
         gradeLevel: effectiveGrade,
         items: const <DailyPlanItem>[
           DailyPlanItem(
@@ -89,7 +89,7 @@ class RuleBasedPlanGenerator {
       plannerRuleVersion: DailyStudyPlan.currentRuleVersion,
       catalogVersion: DailyStudyPlan.currentCatalogVersion,
       source: 'rule_based',
-      sourceLabelVi: 'Kế hoạch cơ bản · Chưa có gợi ý AI',
+      sourceLabelVi: 'Kế hoạch học tập hôm nay',
       gradeLevel: effectiveGrade,
       items: List<DailyPlanItem>.unmodifiable(items),
       confirmedAtIso: null,

@@ -37,7 +37,9 @@ describe('T173 & T174 — iOS Home Screen Icon, Loud Escalating WAV Alarm, iClou
     const manifest = JSON.parse(manifestRaw) as { icons: Array<{ src: string; sizes: string }> };
     expect(manifest.icons.some((i) => i.sizes === '180x180' && i.src.includes('apple-touch-icon.png'))).toBe(true);
 
-    expect(swJs).toContain('mindclock-ios-shell-v14');
+    expect(swJs).toContain('mindclock-ios-shell-v15');
+    expect(swJs).toContain('SKIP_WAITING');
+    expect(swJs).toContain('PURGE_ALL_CACHES');
     expect(swJs).toContain("url.pathname.startsWith('/download/')");
     expect(swJs).toContain("url.pathname.endsWith('.apk')");
     expect(swJs).toContain("url.pathname.endsWith('.ics')");

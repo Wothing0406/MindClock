@@ -20,9 +20,9 @@ export const ALL_THPT_SUBJECTS: SubjectMetaItem[] = [
     hasBank: true,
     defaultTopics: [
       { topicId: 'khao_sat_ham_so', titleVi: 'Đạo hàm & Khảo sát hàm số' },
-      { topicId: 'nguyen_ham_tich_phan', titleVi: 'Nguyên hàm & Tích phân ứng dụng' },
       { topicId: 'vecto_khong_gian_oxyz', titleVi: 'Vectơ & Tọa độ không gian Oxyz' },
-      { topicId: 'xac_suat_thong_ke', titleVi: 'Xác suất có điều kiện & Thống kê' },
+      { topicId: 'nguyen_ham_tich_phan', titleVi: 'Nguyên hàm & Tích phân ứng dụng' },
+      { topicId: 'xac_suat_co_dieu_kien', titleVi: 'Xác suất có điều kiện & Công thức Bayes' },
     ],
     morningSceneVi: {
       titleVi: 'Ánh nắng đầu ngày qua khung cửa sổ lớp học',
@@ -37,7 +37,7 @@ export const ALL_THPT_SUBJECTS: SubjectMetaItem[] = [
     hasBank: true,
     defaultTopics: [
       { topicId: 'vat_ly_nhiet', titleVi: 'Vật lí nhiệt & Khí lí tưởng' },
-      { topicId: 'tu_truong', titleVi: 'Từ trường & Cảm ứng điện từ' },
+      { topicId: 'tu_truong_cam_ung', titleVi: 'Từ trường & Cảm ứng điện từ' },
       { topicId: 'vat_ly_hat_nhan', titleVi: 'Vật lí hạt nhân & Phóng xạ' },
     ],
     morningSceneVi: {
@@ -53,8 +53,8 @@ export const ALL_THPT_SUBJECTS: SubjectMetaItem[] = [
     hasBank: true,
     defaultTopics: [
       { topicId: 'este_lipid', titleVi: 'Este - Lipit & Xà phòng hóa' },
-      { topicId: 'carbohydrate_amine', titleVi: 'Carbohydrate, Amine & Protein' },
-      { topicId: 'dai_cuong_kim_loai', titleVi: 'Điện phân & Đại cương kim loại' },
+      { topicId: 'carbohydrate', titleVi: 'Carbohydrate & Polymer' },
+      { topicId: 'dien_hoa_kim_loai', titleVi: 'Pin điện, Điện phân & Đại cương kim loại' },
     ],
     morningSceneVi: {
       titleVi: 'Hương thơm dịu của buổi sáng trong lành',

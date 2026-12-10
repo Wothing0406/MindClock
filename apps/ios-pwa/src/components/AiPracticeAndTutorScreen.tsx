@@ -365,6 +365,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       const beforeProf = await iosApi
         .fetchSubjectLearningProfile(subjectCode, gradeLevel)
         .catch(() => null);
+      const prevQuestionIds = questions.map((q) => q.id).filter(Boolean).slice(0, 40);
       const res = await iosApi.generateAiPracticeExam({
         subjectCode,
         gradeLevel,
@@ -372,6 +373,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         questionCount,
         timedExam,
         pacingScope,
+        excludeQuestionIds: prevQuestionIds.length > 0 ? prevQuestionIds : undefined,
         weakTopics: repairMistakesMode || weakFromBook.length > 0 ? weakFromBook : undefined,
       });
       if (beforeProf) {
@@ -996,7 +998,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   Kết quả {currentSubjectLabel}: {gradeSummary.correctCount}/{gradeSummary.totalQuestions} câu đúng ({gradeSummary.scaledTenPointScore} điểm)
                 </strong>
                 <div style={{ fontSize: '0.8rem', color: '#A7F3D0', fontWeight: 700 }}>
-                  Đã đốt {gradeSummary.burnedMinutes} phút học thật
+                  Thời gian tập trung thật: {gradeSummary.burnedMinutes} phút
                   {gradeSummary.earnedCoins > 0 ? ` · +${gradeSummary.earnedCoins} Xu thưởng` : ''}
                   {masteryBeforeAfter
                     ? ` · Vững chuyên đề: ${Math.round(masteryBeforeAfter.before)}% → ${Math.round(masteryBeforeAfter.after)}%`
@@ -1412,7 +1414,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 <div className="row-between" style={{ fontSize: '0.8rem', fontWeight: 700 }}>
                   <span>
                     <span className="live-pulse-dot" />
-                    Đốt giờ thật: {burnMm}:{burnSs}
+                    Thời gian tập trung: {burnMm}:{burnSs}
                   </span>
                   <span style={{ color: burnPausedIdle ? '#FDE68A' : '#A7F3D0' }}>
                     {burnPausedIdle

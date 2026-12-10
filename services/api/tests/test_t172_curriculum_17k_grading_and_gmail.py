@@ -241,3 +241,35 @@ def test_gmail_smtp_password_normalization_and_ssl_vs_starttls() -> None:
         client_tls.starttls.assert_called_once()
         client_tls.login.assert_called_once_with('mindclock@gmail.com', 'abcdefghijklmnop')
         client_tls.send_message.assert_called_once()
+
+
+def test_t175_grade10_fallback_never_leaks_oxyz_or_grade12() -> None:
+    from app.services.question_generator import (
+        FORMAT_SHORT_ANSWER,
+        _build_verified_qd764_fallback_item,
+    )
+
+    item = _build_verified_qd764_fallback_item(
+        subject='TOAN',
+        grade='Lớp 10',
+        topic='ham_so_10',
+        topic_title_vi='Hàm số bậc hai',
+        q_format=FORMAT_SHORT_ANSWER,
+        pacing_state='CURRENT_CLASSROOM',
+        score_band='6.5-8.0',
+        exam_year=2026,
+        real_context_vi='quỹ đạo ném bóng',
+    )
+    stem = str(item.get('stem', ''))
+    assert 'Oxyz' not in stem
+    assert 'cấp số cộng' not in stem.lower()
+
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    with TestClient(app) as client:
+        ver_res = client.get('/v1/app-version')
+        assert ver_res.status_code == 200
+        ver_data = ver_res.json().get('data') or ver_res.json()
+        assert ver_data.get('webBuildId') == '2026.12.10-t175'
+        assert int(ver_data.get('androidVersionCode', 0)) >= 2

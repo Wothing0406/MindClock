@@ -1,7 +1,7 @@
 name: mindclock_app
 description: MindClock Android - Luong ca nhan thiet lap hoc tap, bao thuc local va luyen tap.
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: '>=3.6.0 <4.0.0'

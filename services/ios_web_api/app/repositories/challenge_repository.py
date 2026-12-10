@@ -174,7 +174,9 @@ class ChallengeRepository:
         deck: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
 
-        # 1. Đọc từ bảng `evolving_firestore_docs` (`generated_questions` ACTIVE) của Android
+        # 1. Đọc từ bảng `evolving_firestore_docs` (`generated_questions` ACTIVE) đúng khối & môn học
+        normalized_grade = (grade_band or 'Lớp 12').strip()
+        grade_digits = ''.join(ch for ch in normalized_grade if ch.isdigit()) or '12'
         fs_rows = self.db.scalars(
             select(EvolvingFirestoreDoc)
             .where(
@@ -183,10 +185,13 @@ class ChallengeRepository:
                 EvolvingFirestoreDoc.subject.in_(normalized_subjs),
             )
             .order_by(EvolvingFirestoreDoc.updated_at.desc())
-            .limit(limit * 2)
+            .limit(limit * 3)
         ).all()
 
         for row in fs_rows:
+            row_grade = str(row.grade or '').strip()
+            if row_grade and grade_digits not in row_grade:
+                continue
             item = self._normalize_evolving_doc(row)
             if item is not None and item['questionId'] not in seen_ids:
                 seen_ids.add(item['questionId'])
@@ -202,9 +207,12 @@ class ChallengeRepository:
                 Question.subject_code.in_(normalized_subjs),
             )
             .order_by(Question.created_at.desc())
-            .limit(limit)
+            .limit(limit * 2)
         ).all()
         for q in q_rows:
+            q_grade = str(q.grade_band or '').strip()
+            if q_grade and grade_digits not in q_grade:
+                continue
             item = self._normalize_question_table_row(q)
             if item is not None and item['questionId'] not in seen_ids:
                 seen_ids.add(item['questionId'])
@@ -499,10 +507,19 @@ class ChallengeRepository:
             }
 
         if raw_fmt == 'SHORT_ANSWER':
-            ans = str(p.get('shortAnswer') or p.get('shortAnswerCanonical') or '').strip()
+            raw_sa = p.get('shortAnswer')
+            if isinstance(raw_sa, dict):
+                ans = str(raw_sa.get('canonical') or raw_sa.get('answer') or '').strip()
+                raw_vars = raw_sa.get('acceptedVariants') or raw_sa.get('acceptedAnswers') or []
+                accepted = [str(a).strip() for a in raw_vars if str(a).strip()] or ([ans] if ans else [])
+                unit_hint_raw = str(raw_sa.get('roundingRuleVi') or p.get('unitHintVi') or 'Điền đáp số ngắn gọn')
+            else:
+                ans = str(raw_sa or p.get('shortAnswerCanonical') or '').strip()
+                raw_acc = p.get('acceptedAnswers')
+                accepted = [str(a).strip() for a in raw_acc if str(a).strip()] if isinstance(raw_acc, list) else ([ans] if ans else [])
+                unit_hint_raw = str(p.get('unitHintVi') or 'Điền đáp số ngắn gọn')
             if not ans:
                 return None
-            accepted = p.get('acceptedAnswers') if isinstance(p.get('acceptedAnswers'), list) else [ans]
             return {
                 'questionId': row.doc_id,
                 'subjectCode': subj,
@@ -514,8 +531,8 @@ class ChallengeRepository:
                 'formatLabelVi': 'Điền đáp số ngắn',
                 'prompt': prompt,
                 'shortAnswerCanonical': ans,
-                'acceptedAnswers': [str(a).strip() for a in accepted if str(a).strip()],
-                'unitHintVi': clean_student_text(str(p.get('unitHintVi') or 'Chỉ điền kết quả số ngắn gọn')),
+                'acceptedAnswers': accepted,
+                'unitHintVi': clean_student_text(unit_hint_raw) or 'Điền đáp số ngắn gọn',
                 'hintVi': hint,
                 'explanationVi': explanation or f'Đáp số đúng là {ans}.',
             }

@@ -3,6 +3,7 @@ package com.mindclock.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.core.app.ActivityCompat
@@ -120,6 +121,30 @@ class MainActivity : FlutterActivity() {
             FirebaseRemoteConfigBridgeHandler.CHANNEL_NAME,
         ).setMethodCallHandler { call, result ->
             remoteConfigBridge.handleMethodCall(call, result)
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.mindclock.app/app_links",
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "openExternalUrl") {
+                val url = (call.argument<String>("url") ?: "").trim()
+                if (url.startsWith("https://") || url.startsWith("http://")) {
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                } else {
+                    result.success(false)
+                }
+            } else {
+                result.notImplemented()
+            }
         }
 
         MethodChannel(

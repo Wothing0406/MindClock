@@ -126,7 +126,25 @@ def build_api_router(
 
     @router.get('/api/v1/health')
     def health() -> JSONResponse:
-        return ok_envelope({'status': 'ok', 'service': 'mindclock-ios-web-api'})
+        return ok_envelope({'status': 'ok', 'service': 'mindclock-ios-web-api', 'webBuildId': '2026.12.10-t175'})
+
+    @router.get('/api/v1/app-version')
+    def app_version(request: Request) -> JSONResponse:
+        pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
+        return ok_envelope(
+            {
+                'webBuildId': '2026.12.10-t175',
+                'androidVersionName': '0.2.0',
+                'androidVersionCode': 2,
+                'minAndroidVersionCode': 2,
+                'apkDownloadUrl': f'{pub}/download/mindclock-android.apk',
+                'downloadPageUrl': f'{pub}/download',
+                'releaseNotesVi': (
+                    'Cập nhật tự kiểm tra phiên bản, lọc đúng chương đang học trên lớp, '
+                    'thêm lịch 1–2 chạm và nâng cấp Quán Cafe.'
+                ),
+            }
+        )
 
     @router.get('/api/v1/pwa/manifest.webmanifest')
     def dynamic_pwa_manifest(ht: str = Query(default='', max_length=256)) -> JSONResponse:

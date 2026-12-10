@@ -1060,9 +1060,9 @@ def build_baseline_pacing_matrix(
                     else:
                         current.append(ch)
             else:
-                # auto: Theo tuần học hiện tại (+ biên độ linh hoạt SGK, nhưng KHÔNG vượt sang HK2 nếu đang ở đầu/giữa HK1 <= Tuần 16)
-                eff_ceiling = clamped_week + max(0, textbook_flex_weeks)
-                if clamped_week <= 16:
+                # auto: Theo tuần học hiện tại (+ tối đa 1 tuần lệch SGK, không vượt sang HK2 nếu <= Tuần 17)
+                eff_ceiling = clamped_week + max(0, min(1, textbook_flex_weeks))
+                if clamped_week <= 17:
                     eff_ceiling = min(eff_ceiling, 18)
                 for ch in chapters:
                     if ch['endWeek'] < clamped_week:
@@ -1090,14 +1090,21 @@ def resolve_slot_directive_for_topic(
     grade: str | None,
     topic_id: str,
     slot_index: int,
+    allowed_topics: set[str] | None = None,
 ) -> tuple[str, list[str]]:
     """Trả về hướng dẫn dạng bài (`slotDirectiveVi`) và mạch kiến thức con (`subtopicsVi`)
-    khớp ĐÚNG môn, ĐÚNG khối và ĐÚNG chương của vị trí câu hỏi (không bao giờ lẫn môn/khối khác)."""
+    khớp ĐÚNG môn, ĐÚNG khối và ĐÚNG chương của vị trí câu hỏi (không bao giờ nhảy cóc sang HK2 chưa học)."""
     chapters = get_subject_chapters(grade, subject_code)
     clean_tid = str(topic_id or '').strip()
     matched = next((c for c in chapters if c['topicId'] == clean_tid), None)
     if matched is None and chapters:
-        matched = chapters[slot_index % len(chapters)]
+        eligible = (
+            [c for c in chapters if str(c.get('topicId') or '') in allowed_topics]
+            if allowed_topics
+            else chapters
+        )
+        pool = eligible if eligible else [c for c in chapters if int(c.get('startWeek') or 1) <= 18] or chapters
+        matched = pool[slot_index % len(pool)]
     if matched is None:
         return '', []
     directives = matched.get('directivesVi') or []

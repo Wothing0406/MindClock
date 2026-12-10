@@ -215,3 +215,40 @@ def test_t169_png_icons_auto_email_otp_avatar_sync_one_time_alarm_and_timetable_
             )
             assert care is not None
             assert care.xp_delta == 10
+
+        # 6. T175: /api/v1/app-version & shortAnswer dict canonical extraction
+        ver_res = client.get('/api/v1/app-version')
+        assert ver_res.status_code == 200
+        ver_body = ver_res.json()['data']
+        assert ver_body['webBuildId'] == '2026.12.10-t175'
+        assert int(ver_body['androidVersionCode']) >= 2
+
+        with session_factory() as db:
+            crepo = ChallengeRepository(db)
+            dict_q_doc = {
+                'id': 't175_dict_sa_test',
+                'subject': 'TOAN',
+                'topicTitleVi': 'Hàm số bậc hai',
+                'questionFormat': 'SHORT_ANSWER',
+                'stem': 'Tìm giá trị cực đại của $h(t) = -5t^2 + 20t + 2$.',
+                'shortAnswer': {
+                    'canonical': '22',
+                    'acceptedVariants': ['22', '22.0'],
+                },
+            }
+            db.add(
+                EvolvingFirestoreDoc(
+                    collection_name='generated_questions',
+                    doc_id='t175_dict_sa_test',
+                    subject='TOAN',
+                    grade='Lớp 10',
+                    topic='ham_so_10',
+                    status='ACTIVE',
+                    payload_json=dict_q_doc,
+                )
+            )
+            db.commit()
+            loaded = crepo.find_question_by_id('t175_dict_sa_test')
+            assert loaded is not None
+            assert loaded['shortAnswerCanonical'] == '22'
+            assert '22.0' in loaded['acceptedAnswers']

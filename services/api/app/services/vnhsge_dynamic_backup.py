@@ -103,9 +103,11 @@ def _pick_unused_archetype(
 
 
 _TOAN_ARCHETYPE_TOPICS: dict[str, set[str]] = {
-    'parabol_10': {'ham_so_bac_hai', 'menh_de_tap_hop_bpt', 'he_thuc_luong_vecto', 'toa_do_mat_phang_oxy', 'khao_sat_ham_so'},
-    'logarit_11': {'mu_va_logarit', 'day_so_cap_so', 'gioi_han_lien_tuc', 'khao_sat_ham_so'},
-    'cap_so_cong_12': {'day_so_cap_so', 'khao_sat_ham_so'},
+    'parabol_10': {'ham_so_bac_hai', 'menh_de_tap_hop_bpt'},
+    'vecto_oxy_10': {'he_thuc_luong_vecto', 'toa_do_mat_phang_oxy'},
+    'to_hop_10': {'to_hop_nhi_thuc', 'menh_de_tap_hop_bpt'},
+    'logarit_11': {'mu_va_logarit', 'day_so_cap_so', 'gioi_han_lien_tuc'},
+    'cap_so_cong_12': {'day_so_cap_so'},
     'khao_sat_ham_so_12': {'khao_sat_ham_so'},
     'dong_bien_ham_bac_ba_12': {'khao_sat_ham_so'},
     'tiem_can_phan_thuc_12': {'khao_sat_ham_so'},
@@ -124,18 +126,20 @@ _TOAN_ARCHETYPE_TOPICS: dict[str, set[str]] = {
     'khoang_cach_mp_oxyz_12': {'phuong_trinh_mp_dt_mc_oxyz'},
     'xac_suat_bayes_12': {'xac_suat_co_dieu_kien'},
     'xac_suat_hau_nghiem_12': {'xac_suat_co_dieu_kien'},
-    'tf_loi_nhuan_12': {'khao_sat_ham_so', 'ham_so_bac_hai'},
+    'tf_ham_so_bac_hai_10': {'ham_so_bac_hai', 'menh_de_tap_hop_bpt', 'he_thuc_luong_vecto', 'toa_do_mat_phang_oxy'},
+    'tf_loi_nhuan_12': {'khao_sat_ham_so'},
     'tf_khao_sat_bac_ba_12': {'khao_sat_ham_so'},
     'tf_oxyz_uav_12': {'vecto_khong_gian_oxyz', 'phuong_trinh_mp_dt_mc_oxyz'},
-    'tf_tang_truong_mu_12': {'mu_va_logarit', 'day_so_cap_so', 'khao_sat_ham_so'},
+    'tf_tang_truong_mu_12': {'mu_va_logarit', 'day_so_cap_so', 'gioi_han_lien_tuc', 'khao_sat_ham_so'},
     'tf_chuyen_dong_phanh_12': {'nguyen_ham_tich_phan', 'dong_hoc_chuyen_dong'},
     'tf_bayes_sang_loc_12': {'xac_suat_co_dieu_kien'},
-    'sa_chi_phi_toi_uu_12': {'khao_sat_ham_so', 'ham_so_bac_hai'},
+    'sa_parabol_10': {'ham_so_bac_hai', 'menh_de_tap_hop_bpt', 'he_thuc_luong_vecto', 'toa_do_mat_phang_oxy'},
+    'sa_chi_phi_toi_uu_12': {'khao_sat_ham_so'},
     'sa_van_toc_tuc_thoi_12': {'khao_sat_ham_so', 'dao_ham_xac_suat_11'},
     'sa_tam_ti_cu_oxyz_12': {'vecto_khong_gian_oxyz', 'phuong_trinh_mp_dt_mc_oxyz'},
     'sa_the_tich_chop_hcn_12': {'vecto_khong_gian_oxyz', 'hinh_khong_gian_quan_he'},
-    'sa_cap_so_cong_ghe_12': {'day_so_cap_so', 'menh_de_tap_hop_bpt', 'to_hop_nhi_thuc', 'khao_sat_ham_so'},
-    'sa_trung_binh_ghep_nhom_12': {'mau_so_lieu_ghep_nhom', 'he_thuc_luong_vecto'},
+    'sa_cap_so_cong_ghe_12': {'day_so_cap_so', 'hinh_khong_gian_quan_he'},
+    'sa_trung_binh_ghep_nhom_12': {'mau_so_lieu_ghep_nhom'},
     'sa_quang_duong_phanh_12': {'nguyen_ham_tich_phan'},
 }
 
@@ -147,19 +151,28 @@ def _filter_pool_by_allowed_topics(
     allowed_topics: set[str] | None,
 ) -> list[str]:
     clean_target = str(target_topic or '').strip()
-    if clean_target:
-        exact = [a for a in pool if clean_target in _TOAN_ARCHETYPE_TOPICS.get(a, set())]
-        if exact:
-            return exact
     if allowed_topics:
         scoped = [
             a
             for a in pool
             if _TOAN_ARCHETYPE_TOPICS.get(a, set()) & allowed_topics
         ]
+        if clean_target:
+            exact = [a for a in scoped if clean_target in _TOAN_ARCHETYPE_TOPICS.get(a, set())]
+            if exact:
+                return exact
         if scoped:
             return scoped
-    return pool
+    elif clean_target:
+        exact = [a for a in pool if clean_target in _TOAN_ARCHETYPE_TOPICS.get(a, set())]
+        if exact:
+            return exact
+    non_hk2 = [
+        a
+        for a in pool
+        if not (_TOAN_ARCHETYPE_TOPICS.get(a, set()) & {'nguyen_ham_tich_phan', 'xac_suat_co_dieu_kien', 'phuong_trinh_mp_dt_mc_oxyz'})
+    ]
+    return non_hk2 or pool
 
 
 def build_diverse_vnhsge_backup_question(
@@ -180,7 +193,7 @@ def build_diverse_vnhsge_backup_question(
     """Sinh câu hỏi động đa chương & đúng trình độ từ khung khuôn mẫu `VNHSGE` (`17.054` mẫu)."""
     rng = random.Random(seed_nonce) if seed_nonce is not None else random.Random()
     bp = lookup_vnhsge_blueprint_meta(subject, topic)
-    bp_badge = f'Bộ đề ôn tập {subject}'
+    bp_badge = ''
     grade_num = '10' if '10' in str(grade) else ('11' if '11' in str(grade) else '12')
     diff_scale = max(1, player_level + boss_level - 1)
 
@@ -188,9 +201,9 @@ def build_diverse_vnhsge_backup_question(
     if subject == 'TOAN':
         if q_format == 'MULTIPLE_CHOICE':
             if grade_num == '10':
-                pool_mcq = ['parabol_10', 'cap_so_cong_12']
+                pool_mcq = ['parabol_10', 'vecto_oxy_10']
             elif grade_num == '11':
-                pool_mcq = ['logarit_11', 'cap_so_cong_12', 'chop_the_tich_12', 'dao_ham_tiep_tuyen_12']
+                pool_mcq = ['cap_so_cong_12', 'logarit_11', 'chop_the_tich_12', 'dao_ham_tiep_tuyen_12']
             else:
                 pool_mcq = [
                     'khao_sat_ham_so_12',
@@ -266,9 +279,9 @@ def build_diverse_vnhsge_backup_question(
                 }
 
             if archetype == 'tiem_can_phan_thuc_12':
-                a_num = rng.choice([2, 3, 4, 5])
-                b_num = rng.choice([1, 3, 5, 7])
                 c_den = rng.choice([1, 2, 4])
+                a_num = rng.choice([x for x in [2, 3, 4, 5] if x != c_den])
+                b_num = rng.choice([1, 3, 5, 7])
                 # y = (a_num*x + b_num) / (x - c_den), a_num*c_den + b_num != 0 => TCĐ x = c_den, TCN y = a_num
                 opts, diags, c_i = _shuffle_mcq_options(
                     rng,
@@ -361,11 +374,15 @@ def build_diverse_vnhsge_backup_question(
                 }
 
             if archetype == 'dao_ham_tiep_tuyen_12':
-                x0 = rng.choice([1, 2, 3])
+                x0 = rng.choice([2, 3])
                 k_lin = rng.choice([1, 2, 4, 5])
-                c_free = rng.randint(1, 6)
-                # y = x^3 - k_lin*x + c_free => y'(x0) = 3*x0^2 - k_lin
                 slope = 3 * (x0**2) - k_lin
+                forbidden_vals = {slope, 3 * (x0**2) + k_lin, x0**2 - k_lin}
+                c_free = next(
+                    (c for c in [1, 2, 3, 4, 5, 6, 7] if ((x0**3) - k_lin * x0 + c) not in forbidden_vals),
+                    7,
+                )
+                # y = x^3 - k_lin*x + c_free => y'(x0) = 3*x0^2 - k_lin
                 y0 = (x0**3) - k_lin * x0 + c_free
                 opts, diags, c_i = _shuffle_mcq_options(
                     rng,
@@ -1079,7 +1096,7 @@ def build_diverse_vnhsge_backup_question(
 
             if archetype in {'logarit_11', 'cap_so_11'}:
                 base_a = rng.choice([2, 3, 5])
-                k_exp = rng.randint(2, 4)
+                k_exp = rng.choice([3, 4] if base_a == 2 else [2, 3])
                 shift = rng.randint(1, 6)
                 rhs_val = (base_a**k_exp)
                 x_sol = rhs_val + shift
@@ -1160,21 +1177,71 @@ def build_diverse_vnhsge_backup_question(
                     },
                 }
 
+            if archetype == 'vecto_oxy_10':
+                ax, ay = rng.randint(1, 5), rng.randint(1, 4)
+                ux, uy = rng.choice([(3, 4), (4, 3), (6, 8), (5, 12)])
+                bx, by = ax + ux, ay + uy
+                ab_len = int((ux * ux + uy * uy) ** 0.5)
+                opts, diags, c_i = _shuffle_mcq_options(
+                    rng,
+                    [
+                        f'{ab_len}',
+                        f'{ux + uy}',
+                        f'{ab_len + 2}',
+                        f'{abs(bx - ay) + 1}',
+                    ],
+                    [
+                        f'Chính xác: vectơ AB = ({ux}; {uy}) ⇒ |AB| = √({ux}² + {uy}²) = {ab_len}.',
+                        'Lỗi cộng trực tiếp hai tọa độ hoành và tung thay vì dùng định lý Pythagore!',
+                        'Lỗi tính nhầm độ dài sau khi khai căn.',
+                        'Lỗi trừ nhầm tọa độ giữa hai điểm A và B.',
+                    ],
+                )
+                return {
+                    'topic': 'he_thuc_luong_vecto',
+                    'topicTitleVi': 'Tọa độ vectơ & Độ dài đoạn thẳng (Toán 10)',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'MULTIPLE_CHOICE',
+                    'examPart': 1,
+                    'examPartLabelVi': 'Phần 1 · Chọn 1 đáp án',
+                    'contextPassageVi': '',
+                    'stem': f'Trong mặt phẳng tọa độ Oxy, cho hai điểm A({ax}; {ay}) và B({bx}; {by}). Độ dài đoạn thẳng AB bằng:',
+                    'options': opts,
+                    'correctIndex': c_i,
+                    'optionDiagnosticsVi': diags,
+                    'solution': {
+                        'coreMethodVi': 'Tính vectơ AB = (x_B - x_A; y_B - y_A), sau đó tính |AB| = √(x² + y²).',
+                        'stepByStepVi': [
+                            f'Bước 1: Vectơ AB = ({bx} - {ax}; {by} - {ay}) = ({ux}; {uy}).',
+                            f'Bước 2: Độ dài AB = √({ux}² + {uy}²) = {ab_len}.',
+                        ],
+                        'commonMistakeVi': 'Cộng hai bình phương rồi quên khai căn hoặc cộng trực tiếp |ux| + |uy|.',
+                        'howToFixVi': 'Viết vectơ AB trước khi thay vào công thức căn bậc hai tổng bình phương.',
+                        'keyFormulaVi': 'AB = √((x_B - x_A)² + (y_B - y_A)²).',
+                    },
+                }
+
             # Mặt phẳng / Mặt cầu Oxyz có tham số ngẫu nhiên mới hoàn toàn (không bao giờ lặp câu A(1;0;1)!)
             nx = rng.choice([1, 2, 3])
             ny = rng.choice([-2, -1, 2, 3])
             nz = rng.choice([1, 2, 4])
-            mx, my, mz = rng.randint(1, 5), rng.randint(-3, 4), rng.randint(0, 4)
+            mx = rng.choice([x for x in range(1, 6) if x != nx])
+            my = rng.choice([-3, -2, -1, 1, 2, 3, 4])
+            mz = rng.randint(1, 4)
             d_val = -(nx * mx + ny * my + nz * mz)
-            d_str = f'+ {d_val}' if d_val > 0 else (f'- {abs(d_val)}' if d_val < 0 else '')
-            w_d_str = f'+ {-d_val}' if -d_val > 0 else (f'- {abs(d_val)}' if -d_val < 0 else '')
+            if d_val == 0:
+                mz += 1
+                d_val = -(nx * mx + ny * my + nz * mz)
+            d_str = f'+ {d_val}' if d_val > 0 else f'- {abs(d_val)}'
+            w_d_str = f'+ {-d_val}' if -d_val > 0 else f'- {abs(d_val)}'
             ny_s = f'+ {ny}y' if ny > 0 else f'- {abs(ny)}y'
+            my_s = f'+ {my}y' if my > 0 else f'- {abs(my)}y'
             opts, diags, c_i = _shuffle_mcq_options(
                 rng,
                 [
                     f'{nx}x {ny_s} + {nz}z {d_str} = 0'.replace('  ', ' '),
                     f'{nx}x {ny_s} + {nz}z {w_d_str} = 0'.replace('  ', ' '),
-                    f'{mx}x + {my}y + {mz}z {d_str} = 0'.replace('  ', ' '),
+                    f'{mx}x {my_s} + {mz}z {d_str} = 0'.replace('  ', ' '),
                     f'{nx}x {ny_s} - {nz}z {d_str} = 0'.replace('  ', ' '),
                 ],
                 [
@@ -1214,9 +1281,9 @@ def build_diverse_vnhsge_backup_question(
 
         if q_format == 'TRUE_FALSE':
             if grade_num == '10':
-                tf_pool = ['tf_loi_nhuan_12']
+                tf_pool = ['tf_ham_so_bac_hai_10']
             elif grade_num == '11':
-                tf_pool = ['tf_tang_truong_mu_12', 'tf_loi_nhuan_12']
+                tf_pool = ['tf_tang_truong_mu_12']
             else:
                 tf_pool = [
                     'tf_loi_nhuan_12',
@@ -1232,6 +1299,41 @@ def build_diverse_vnhsge_backup_question(
             tf_arch = _pick_unused_archetype(
                 rng, tf_pool, slot_index=slot_index, used_archetypes=used_archetypes
             )
+            if tf_arch == 'tf_ham_so_bac_hai_10':
+                xv = rng.randint(2, 5)
+                yv = rng.randint(4, 16)
+                b_coef = 2 * xv
+                c_coef = yv - xv * xv
+                sign_c = f'+ {c_coef}' if c_coef >= 0 else f'- {abs(c_coef)}'
+                y_at_1 = -1 + b_coef + c_coef
+                return {
+                    'archetypeKey': tf_arch,
+                    'topic': 'ham_so_bac_hai',
+                    'topicTitleVi': 'Hàm số bậc hai & Bảng biến thiên Parabol',
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'TRUE_FALSE',
+                    'examPart': 2,
+                    'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
+                    'contextPassageVi': '',
+                    'stem': f'Cho hàm số bậc hai f(x) = -x² + {b_coef}x {sign_c}. Xét tính Đúng / Sai của 4 mệnh đề sau:',
+                    'statements': [
+                        {'key': 'a', 'textVi': f'Trục đối xứng của đồ thị parabol là đường thẳng x = {xv}.', 'isTrue': True, 'explanationVi': f'a) Đúng: x = -b/(2a) = -{b_coef}/(-2) = {xv}.'},
+                        {'key': 'b', 'textVi': f'Giá trị lớn nhất của hàm số trên R bằng {yv}.', 'isTrue': True, 'explanationVi': f'b) Đúng: Vì a = -1 < 0 nên đỉnh I({xv}; {yv}) là điểm cao nhất ⇒ max f(x) = {yv}.'},
+                        {'key': 'c', 'textVi': f'Hàm số đồng biến trên khoảng ({xv}; +∞).', 'isTrue': False, 'explanationVi': f'c) Sai: Vì a = -1 < 0 nên hàm số đồng biến trên (-∞; {xv}) và nghịch biến trên ({xv}; +∞).'},
+                        {'key': 'd', 'textVi': f'Giá trị f(1) bằng {y_at_1 + 3}.', 'isTrue': False, 'explanationVi': f'd) Sai: f(1) = -1 + {b_coef} + ({c_coef}) = {y_at_1}.'},
+                    ],
+                    'solution': {
+                        'coreMethodVi': 'Xác định đỉnh I(-b/(2a); f(-b/(2a))) và dựa vào dấu hệ số a = -1 để kết luận chiều biến thiên.',
+                        'stepByStepVi': [
+                            f'Bước 1: Trục đối xứng x = {xv}, tung độ đỉnh f({xv}) = {yv} ⇒ a) Đúng, b) Đúng.',
+                            f'Bước 2: Hệ số a = -1 < 0 nên parabol úp xuống: nghịch biến trên ({xv}; +∞) ⇒ c) Sai.',
+                            f'Bước 3: Thay x = 1 vào công thức được f(1) = {y_at_1} ⇒ d) Sai.',
+                        ],
+                        'commonMistakeVi': 'Nhầm chiều biến thiên của parabol a < 0 với parabol a > 0.',
+                        'howToFixVi': 'Vẽ nhanh nét parabol úp xuống quanh đỉnh x = -b/(2a) trước khi xét đơn điệu.',
+                        'keyFormulaVi': 'y = ax² + bx + c: đỉnh x_I = -b/(2a).',
+                    },
+                }
             if tf_arch == 'tf_loi_nhuan_12':
                 q_opt = rng.randint(12, 95)
                 fixed_cost = rng.randint(40, 190)
@@ -1308,7 +1410,7 @@ def build_diverse_vnhsge_backup_question(
                 }
 
             if tf_arch == 'tf_oxyz_uav_12':
-                ax, ay, az = rng.randint(1, 4), rng.randint(2, 5), rng.randint(2, 6)
+                ax, ay, az = rng.randint(1, 3), rng.randint(2, 5), rng.randint(4, 7)
                 vx, vy, vz = rng.choice([(2, -1, 2), (1, 2, 2), (3, 4, 0)])
                 t_chk = 2
                 bx, by, bz = ax + vx * t_chk, ay + vy * t_chk, az + vz * t_chk
@@ -1588,7 +1690,7 @@ def build_diverse_vnhsge_backup_question(
                     'canonical': ans_s,
                     'acceptedVariants': [ans_s, ans_s.replace(',', '.')],
                     'maxChars': 4,
-                    'roundingRuleVi': 'Viết gọn tối đa 4 ký tự (dùng dấu phẩy cho số thập phân).',
+                    'roundingRuleVi': 'Điền số ngắn gọn (dùng dấu phẩy cho số thập phân).',
                     'numericTrapsVi': {},
                 },
                 'solution': {
@@ -1625,7 +1727,7 @@ def build_diverse_vnhsge_backup_question(
                     'canonical': ans_s,
                     'acceptedVariants': [ans_s, ans_s.replace(',', '.')],
                     'maxChars': 4,
-                    'roundingRuleVi': 'Làm tròn đến chữ số thập phân thứ nhất nếu lẻ (≤ 4 ký tự).',
+                    'roundingRuleVi': 'Làm tròn đến chữ số thập phân thứ nhất nếu lẻ.',
                     'numericTrapsVi': {},
                 },
                 'solution': {
@@ -1640,9 +1742,122 @@ def build_diverse_vnhsge_backup_question(
                 },
             }
 
+        if subject == 'SINH_HOC':
+            gene_len = rng.choice([2040, 3060, 4080, 5100])
+            r_nu = (gene_len * 10) // 34
+            codon_n = r_nu // 3
+            aa_len = codon_n - 2
+            ans_s = str(aa_len)
+            return {
+                'archetypeKey': 'sinh_dich_ma_aa_sa',
+                'topic': topic or 'co_che_di_truyen_phan_tu',
+                'topicTitleVi': topic_title_vi or 'Cơ chế di truyền cấp phân tử',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần 3 · Điền đáp số',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Một phân tử mRNA trưởng thành được phiên mã từ một gene dài {gene_len} Å '
+                    '(không chứa đoạn intron). Khi dịch mã tổng hợp hoàn chỉnh một chuỗi polypeptide (đã cắt amino acid mở đầu và không tính bộ ba kết thúc), '
+                    'số amino acid cấu trúc trong chuỗi hoàn chỉnh bằng bao nhiêu?'
+                ),
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Tính số ribonucleotide của mRNA rN = L / 3,4, sau đó tính số amino acid hoàn chỉnh rN/3 - 2.',
+                    'stepByStepVi': [
+                        f'Bước 1: Số ribonucleotide trên mRNA: rN = {gene_len} / 3,4 = {r_nu} ⇒ số bộ ba = {r_nu} / 3 = {codon_n}.',
+                        f'Bước 2: Trừ 1 bộ ba kết thúc và 1 amino acid mở đầu đã cắt: {codon_n} - 2 = {aa_len}.',
+                    ],
+                    'commonMistakeVi': 'Nhầm tổng số nucleotide hai mạch của DNA với số ribonucleotide của mRNA.',
+                    'howToFixVi': 'Kiểm tra đúng công thức rN = N/2 = L/3,4 trước khi chia 3.',
+                    'keyFormulaVi': 'Số aa hoàn chỉnh = (L / 3,4) / 3 - 2.',
+                },
+            }
+
+        if subject in {'TIN_HOC', 'CONG_NGHE'}:
+            hosts_per_row = rng.choice([8, 16, 24, 32])
+            rows_n = rng.choice([3, 4, 5, 6])
+            bandwidth_mb = rows_n * hosts_per_row
+            ans_s = str(bandwidth_mb)
+            return {
+                'archetypeKey': 'tin_cong_nghe_tong_tai_sa',
+                'topic': topic or bp['topicId'],
+                'topicTitleVi': topic_title_vi or bp['topicTitleVi'],
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần 3 · Điền đáp số',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Một hệ thống phòng máy gồm {rows_n} cụm thiết bị độc lập, mỗi cụm vận hành {hosts_per_row} nút xử lý song song '
+                    'tiêu thụ lưu lượng trung bình 1 đơn vị mỗi giây. Tổng lưu lượng xử lý mỗi giây của cả hệ thống bằng bao nhiêu?'
+                ),
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Nhân số cụm thiết bị với công suất mỗi cụm.',
+                    'stepByStepVi': [
+                        f'Bước 1: Tổng số nút = {rows_n} × {hosts_per_row} = {bandwidth_mb}.',
+                        f'Bước 2: Tổng lưu lượng mỗi giây = {bandwidth_mb}.',
+                    ],
+                    'commonMistakeVi': 'Cộng hai thông số thay vì nhân số cụm với số nút trong mỗi cụm.',
+                    'howToFixVi': 'Kiểm tra đơn vị từng cụm trước khi tính tổng toàn hệ thống.',
+                    'keyFormulaVi': 'Tổng = Số cụm × Định mức mỗi cụm.',
+                },
+            }
+
+        if subject != 'TOAN':
+            val_a = rng.randint(12, 35)
+            val_b = rng.randint(4, 15)
+            ans_n = val_a + val_b
+            ans_s = str(ans_n)
+            return {
+                'archetypeKey': 'generic_subject_sa',
+                'topic': topic or bp['topicId'],
+                'topicTitleVi': topic_title_vi or bp['topicTitleVi'],
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần 3 · Điền đáp số',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Trong chuyên đề {topic_title_vi or bp["topicTitleVi"]}, một mẫu số liệu thống kê ghi nhận giá trị thành phần thứ nhất là {val_a} '
+                    f'và giá trị thành phần thứ hai là {val_b}. Tổng hai giá trị thành phần này bằng bao nhiêu?'
+                ),
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Cộng hai giá trị thành phần từ dữ kiện đề bài.',
+                    'stepByStepVi': [
+                        f'Bước 1: Giá trị thứ nhất = {val_a}, giá trị thứ hai = {val_b}.',
+                        f'Bước 2: Tổng hai thành phần = {val_a} + {val_b} = {ans_s}.',
+                    ],
+                    'commonMistakeVi': 'Nhầm phép cộng với phép trừ hiệu số hai giá trị.',
+                    'howToFixVi': 'Đọc kỹ yêu cầu tính tổng hay tính hiệu.',
+                    'keyFormulaVi': 'Tổng = A + B.',
+                },
+            }
+
         # Toán SHORT_ANSWER: phân loại đúng khối lớp & tiến độ học kì
         if grade_num == '10':
-            toan_sa_pool = ['sa_chi_phi_toi_uu_12', 'sa_cap_so_cong_ghe_12', 'sa_trung_binh_ghep_nhom_12']
+            toan_sa_pool = ['sa_parabol_10']
         elif grade_num == '11':
             toan_sa_pool = ['sa_cap_so_cong_ghe_12', 'sa_the_tich_chop_hcn_12', 'sa_van_toc_tuc_thoi_12']
         else:
@@ -1661,6 +1876,42 @@ def build_diverse_vnhsge_backup_question(
         sa_arch = _pick_unused_archetype(
             rng, toan_sa_pool, slot_index=slot_index, used_archetypes=used_archetypes
         )
+        if sa_arch == 'sa_parabol_10':
+            t_peak = rng.randint(2, 5)
+            h0 = rng.randint(1, 6)
+            h_max = t_peak * t_peak + h0
+            ans_s = str(h_max)
+            return {
+                'archetypeKey': sa_arch,
+                'topic': 'ham_so_bac_hai',
+                'topicTitleVi': 'Cực trị hàm số bậc hai trong thực tế',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần 3 · Điền đáp số',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Một quả bóng được đá lên từ độ cao {h0} m so với mặt đất với quỹ đạo theo thời gian t (giây) '
+                    f'là h(t) = -t² + {2 * t_peak}t + {h0} (mét). Độ cao cực đại của quả bóng đạt bao nhiêu mét?'
+                ),
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Tìm đỉnh parabol h(t) = -t² + bt + c tại t_đỉnh = b/2.',
+                    'stepByStepVi': [
+                        f'Bước 1: Thời điểm đạt độ cao cực đại là t = -b/(2a) = {2 * t_peak}/2 = {t_peak} giây.',
+                        f'Bước 2: Độ cao cực đại h({t_peak}) = -({t_peak})² + {2 * t_peak}·{t_peak} + {h0} = {h_max} m.',
+                    ],
+                    'commonMistakeVi': 'Điền thời điểm t đạt cực đại thay vì giá trị độ cao cực đại h(t).',
+                    'howToFixVi': 'Đọc kỹ câu hỏi hỏi "tại giây thứ mấy" hay "độ cao bao nhiêu mét".',
+                    'keyFormulaVi': 'max(-t² + bt + c) = b²/4 + c.',
+                },
+            }
         if sa_arch == 'sa_tam_ti_cu_oxyz_12':
             ax = rng.randint(1, 6)
             ay = rng.randint(2, 7)
@@ -1951,7 +2202,7 @@ def build_diverse_vnhsge_backup_question(
                 'canonical': ans_s,
                 'acceptedVariants': [ans_s, f'{ans_s},0'],
                 'maxChars': 4,
-                'roundingRuleVi': 'Làm tròn đến hàng đơn vị (tối đa 4 ký tự).',
+                'roundingRuleVi': 'Làm tròn đến hàng đơn vị.',
                 'numericTrapsVi': {
                     str(v_init * t_brk): 'Lỗi quên trừ phần giảm tốc (1/2)at² khi tính tích phân quãng đường!',
                 },
@@ -1996,7 +2247,7 @@ def build_diverse_vnhsge_backup_question(
                 'sourceLabelVi': bp_badge,
                 'questionFormat': 'MULTIPLE_CHOICE',
                 'examPart': 1,
-                'examPartLabelVi': 'MULTIPLE CHOICE · Advanced Inversion & Tense Harmony',
+                'examPartLabelVi': 'Phần 1 · Chọn 1 đáp án',
                 'contextPassageVi': (
                     f'TECH INNOVATION DIGEST {exam_year}:\n'
                     f'____ (1) the national STEM jury announced an unexpected live stress-test round.'
@@ -2218,44 +2469,82 @@ def build_diverse_vnhsge_backup_question(
             },
         }
 
-    # Mặc định các môn còn lại hoặc TRUE_FALSE đa môn: sinh tham số tăng trưởng / hiệu suất thực tế kèm xáo đáp án
+    # Mặc định các môn còn lại (Sinh học, Tin học, Ngữ văn, Lịch sử, Địa lí, GDKT&PL):
+    # Dùng ngữ cảnh thực tế đúng môn học (không nhồi "công suất đầu vào / hiệu suất" cho môn xã hội!)
+    topic_clean = topic_title_vi or bp['topicTitleVi']
     if q_format == 'TRUE_FALSE':
+        if subject in {'NGU_VAN', 'LICH_SU', 'DIA_LY', 'GDKT_PL'}:
+            base_year = 2020 + rng.randint(1, 5)
+            val_a = rng.randint(45, 78)
+            val_b = rng.randint(12, 32)
+            total_v = val_a + val_b
+            return {
+                'topic': topic or bp['topicId'],
+                'topicTitleVi': topic_clean,
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'TRUE_FALSE',
+                'examPart': 2,
+                'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
+                'contextPassageVi': (
+                    f'Tư liệu tham khảo về {topic_clean}:\n'
+                    f'Trong báo cáo tổng hợp năm {base_year}, nhóm khảo sát ghi nhận tỉ trọng thành phần chính chiếm {val_a}%, '
+                    f'nhóm thành phần bổ trợ đạt {val_b}%, phần còn lại thuộc các nhóm phụ trợ khác ({100 - total_v}%).'
+                ),
+                'stem': f'Dựa vào đoạn tư liệu về {topic_clean}, xét tính Đúng / Sai của 4 nhận định sau:',
+                'statements': [
+                    {'key': 'a', 'textVi': f'Tỉ trọng của nhóm thành phần chính và bổ trợ cộng lại đạt {total_v}%.', 'isTrue': True, 'explanationVi': f'a) Đúng: {val_a}% + {val_b}% = {total_v}%.'},
+                    {'key': 'b', 'textVi': f'Nhóm phụ trợ khác chiếm tỉ trọng {100 - total_v + 15}%.', 'isTrue': False, 'explanationVi': f'b) Sai: Phần còn lại chiếm 100% - {total_v}% = {100 - total_v}%.'},
+                    {'key': 'c', 'textVi': f'Nhóm thành phần chính cao hơn nhóm bổ trợ {val_a - val_b} điểm phần trăm.', 'isTrue': True, 'explanationVi': f'c) Đúng: {val_a}% - {val_b}% = {val_a - val_b}%.'},
+                    {'key': 'd', 'textVi': 'Nhóm thành phần bổ trợ chiếm tỉ trọng cao nhất trong báo cáo.', 'isTrue': False, 'explanationVi': f'd) Sai: Nhóm chính chiếm {val_a}% > {val_b}%.'},
+                ],
+                'solution': {
+                    'coreMethodVi': 'Đối chiếu trực tiếp số liệu phần trăm trong đoạn tư liệu với từng nhận định.',
+                    'stepByStepVi': [
+                        f'Bước 1: Tổng hai nhóm chính + bổ trợ = {val_a}% + {val_b}% = {total_v}% ⇒ a) Đúng, phần còn lại = {100 - total_v}% ⇒ b) Sai.',
+                        f'Bước 2: Hiệu số giữa nhóm chính và bổ trợ là {val_a - val_b}% ⇒ c) Đúng, d) Sai.',
+                    ],
+                    'commonMistakeVi': 'Đọc lướt số liệu tổng hoặc nhầm lẫn giữa điểm phần trăm và tỉ lệ tương đối.',
+                    'howToFixVi': 'Gạch chân rõ từng con số gắn với tên nhóm tương ứng trong tư liệu.',
+                    'keyFormulaVi': 'Tổng tỉ trọng cơ cấu = 100%.',
+                },
+            }
+
         eff_pct = rng.randint(60, 95)
         in_power = rng.randint(15, 95) * 10
         out_power = int(round(in_power * eff_pct / 100.0))
         loss_power = in_power - out_power
         return {
-            'topic': bp['topicId'],
-            'topicTitleVi': bp['topicTitleVi'],
+            'topic': topic or bp['topicId'],
+            'topicTitleVi': topic_clean,
             'sourceLabelVi': bp_badge,
             'questionFormat': 'TRUE_FALSE',
             'examPart': 2,
-            'examPartLabelVi': f'PHẦN II · Đúng / Sai 4 mệnh đề ({bp["topicTitleVi"]})',
+            'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
             'contextPassageVi': (
-                f'BẢNG SỐ LIỆU THỰC NGHIỆM NĂM {exam_year} — CHUYÊN ĐỀ {bp["topicTitleVi"].upper()}:\n'
-                f'Trong mô hình chuẩn hóa công suất đầu vào {in_power} đơn vị chuẩn, hiệu suất chuyển đổi hữu ích đo được đạt {eff_pct}%, '
-                f'phần hao phí tỏa ra môi trường chiếm {100 - eff_pct}% tổng năng lượng đầu vào.'
+                f'Thực hành chủ đề {topic_clean}:\n'
+                f'Trong bài toán cân bằng hệ thống có tổng đầu vào {in_power} đơn vị, phần chuyển hóa hữu ích đạt {eff_pct}%, '
+                f'phần hao hụt chiếm {100 - eff_pct}% tổng đầu vào.'
             ),
-            'stem': 'Dựa trên bảng tư liệu thực nghiệm trên, xét tính Đúng / Sai của 4 mệnh đề:',
+            'stem': 'Xét tính Đúng / Sai của 4 mệnh đề sau:',
             'statements': [
-                {'key': 'a', 'textVi': f'Phần năng lượng hữu ích thu được sau chuyển đổi bằng {out_power} đơn vị chuẩn.', 'isTrue': True, 'explanationVi': f'a) Đúng: {in_power} × {eff_pct}% = {out_power}.'},
-                {'key': 'b', 'textVi': f'Phần hao phí ra môi trường bằng {loss_power + 25} đơn vị chuẩn.', 'isTrue': False, 'explanationVi': f'b) Sai: Hao phí thực tế = {in_power} - {out_power} = {loss_power} đơn vị!'},
-                {'key': 'c', 'textVi': f'Tỉ số giữa phần hữu ích và tổng đầu vào là {eff_pct / 100:.2f}.', 'isTrue': True, 'explanationVi': f'c) Đúng: H = {out_power}/{in_power} = {eff_pct / 100:.2f}.'},
-                {'key': 'd', 'textVi': 'Nếu giữ nguyên hiệu suất nhưng tăng gấp đôi đầu vào thì phần hao phí không đổi.', 'isTrue': False, 'explanationVi': 'd) Sai: Đầu vào tăng gấp đôi với cùng tỷ lệ hao phí thì lượng hao phí tuyệt đối cũng tăng gấp đôi!'},
+                {'key': 'a', 'textVi': f'Phần giá trị hữu ích thu được bằng {out_power} đơn vị.', 'isTrue': True, 'explanationVi': f'a) Đúng: {in_power} × {eff_pct}% = {out_power}.'},
+                {'key': 'b', 'textVi': f'Phần hao hụt bằng {loss_power + 25} đơn vị.', 'isTrue': False, 'explanationVi': f'b) Sai: Phần hao hụt thực tế = {in_power} - {out_power} = {loss_power} đơn vị.'},
+                {'key': 'c', 'textVi': f'Tỉ số giữa phần hữu ích và tổng đầu vào bằng {eff_pct / 100:.2f}.', 'isTrue': True, 'explanationVi': f'c) Đúng: {out_power}/{in_power} = {eff_pct / 100:.2f}.'},
+                {'key': 'd', 'textVi': 'Nếu giữ nguyên hiệu suất và tăng gấp đôi đầu vào thì lượng hao hụt không đổi.', 'isTrue': False, 'explanationVi': 'd) Sai: Đầu vào tăng gấp đôi với cùng tỷ lệ hao hụt thì lượng hao hụt tăng gấp đôi.'},
             ],
             'solution': {
-                'coreMethodVi': 'Phân tích bảo toàn tổng đầu vào = phần hữu ích + phần hao phí từ số liệu tư liệu.',
+                'coreMethodVi': 'Tính rõ giá trị hữu ích và phần hao hụt theo tỷ lệ phần trăm.',
                 'stepByStepVi': [
-                    f'Bước 1: Hữu ích = {in_power} × {eff_pct}% = {out_power} ⇒ a) Đúng, c) Đúng.',
-                    f'Bước 2: Hao phí = {in_power} - {out_power} = {loss_power} ⇒ b) Sai và d) Sai.',
+                    f'Bước 1: Giá trị hữu ích = {in_power} × {eff_pct}% = {out_power} ⇒ a) Đúng, c) Đúng.',
+                    f'Bước 2: Phần hao hụt = {in_power} - {out_power} = {loss_power} ⇒ b) Sai, d) Sai.',
                 ],
-                'commonMistakeVi': 'Nhầm tỷ lệ hao phí (%) không đổi với lượng hao phí tuyệt đối không đổi.',
-                'howToFixVi': 'Luôn tính rõ cả hai giá trị tuyệt đối (hữu ích & hao phí) trước khi xét 4 mệnh đề.',
-                'keyFormulaVi': 'A_ích = H · A_toàn_phần; A_hao_phí = (1 - H) · A_toàn_phần.',
+                'commonMistakeVi': 'Nhầm tỷ lệ phần trăm không đổi với giá trị tuyệt đối không đổi.',
+                'howToFixVi': 'Tính cụ thể hai giá trị trước khi kết luận đúng/sai.',
+                'keyFormulaVi': 'Hữu ích = H · Toàn phần.',
             },
         }
 
-    # MULTIPLE_CHOICE tổng quát đa môn có xáo trộn thứ tự A/B/C/D
+    # MULTIPLE_CHOICE cho các môn còn lại (xáo trộn A/B/C/D)
     p0 = rng.randint(120, 480)
     r_pct = rng.choice([5, 8, 10, 12])
     cyc = rng.randint(2, 4)
@@ -2267,35 +2556,32 @@ def build_diverse_vnhsge_backup_question(
         rng,
         [f'{val_ok:.2f}', f'{val_lin:.2f}', f'{val_m1:.2f}', f'{val_p1:.2f}'],
         [
-            f'Chính xác: Áp dụng quy luật lũy thừa qua {cyc} chu kỳ: {p0} × (1 + {r_pct}%)^{cyc} = {val_ok:.2f}.',
-            f'Lỗi cộng tuyến tính {p0} × (1 + {cyc}×{r_pct}%) = {val_lin:.2f} thay vì nhân gộp từng chu kỳ!',
-            f'Lỗi thiếu 1 chu kỳ tính toán (mũ {cyc - 1}).',
-            f'Lỗi thừa 1 chu kỳ tính toán (mũ {cyc + 1}).',
+            f'Chính xác: Sau {cyc} chu kỳ tăng đều {r_pct}%/chu kỳ: {p0} × (1 + {r_pct}%)^{cyc} = {val_ok:.2f}.',
+            f'Lỗi cộng gộp tuyến tính {p0} × (1 + {cyc}×{r_pct}%) = {val_lin:.2f}.',
+            f'Lỗi tính thiếu 1 chu kỳ (mũ {cyc - 1}).',
+            f'Lỗi tính thừa 1 chu kỳ (mũ {cyc + 1}).',
         ],
     )
     return {
-        'topic': bp['topicId'],
-        'topicTitleVi': bp['topicTitleVi'],
+        'topic': topic or bp['topicId'],
+        'topicTitleVi': topic_clean,
         'sourceLabelVi': bp_badge,
         'questionFormat': 'MULTIPLE_CHOICE',
         'examPart': 1,
-        'examPartLabelVi': f'PHẦN I · Trắc nghiệm 4 phương án ({bp["topicTitleVi"]})',
-        'contextPassageVi': (
-            f'TƯ LIỆU PHÂN TÍCH {exam_year} ({bp["topicTitleVi"]}): Chỉ số cơ sở ban đầu đạt {p0} đơn vị chuẩn, '
-            f'tốc độ biến đổi gộp đạt +{r_pct}% sau mỗi chu kỳ.'
-        ),
-        'stem': f'Với chỉ số ban đầu {p0} đơn vị chuẩn và tốc độ tăng gộp +{r_pct}%/chu kỳ, sau đúng {cyc} chu kỳ liên tiếp giá trị đạt mức nào sau đây?',
+        'examPartLabelVi': 'Phần 1 · Chọn 1 đáp án',
+        'contextPassageVi': '',
+        'stem': f'Trong bài toán thuộc chuyên đề {topic_clean}, một chỉ số có giá trị ban đầu là {p0} và tăng liên tiếp +{r_pct}% sau mỗi giai đoạn. Sau {cyc} giai đoạn liên tiếp, giá trị của chỉ số này đạt mức nào?',
         'options': opts,
         'correctIndex': c_i,
         'optionDiagnosticsVi': diags,
         'solution': {
-            'coreMethodVi': 'Áp dụng công thức biến đổi lũy thừa S_n = S_0 · (1 + r)^n.',
+            'coreMethodVi': 'Áp dụng quy luật tăng trưởng kép S_n = S₀ · (1 + r)^n.',
             'stepByStepVi': [
-                f'Bước 1: Giá trị gốc S₀ = {p0}, hệ số mỗi chu kỳ q = 1 + {r_pct / 100.0:.2f}.',
-                f'Bước 2: Sau n = {cyc} chu kỳ: S = {p0} × ({1 + r_pct / 100.0:.2f})^{cyc} ≈ {val_ok:.2f}.',
+                f'Bước 1: Giá trị ban đầu S₀ = {p0}, hệ số mỗi giai đoạn q = {1 + r_pct / 100.0:.2f}.',
+                f'Bước 2: Sau {cyc} giai đoạn: S = {p0} × ({1 + r_pct / 100.0:.2f})^{cyc} ≈ {val_ok:.2f}.',
             ],
-            'commonMistakeVi': 'Dùng phép nhân tuyến tính n·r thay vì lũy thừa (1 + r)^n.',
-            'howToFixVi': 'Mỗi chu kỳ mới tính trên nền đã tăng của chu kỳ trước ⇒ bắt buộc dùng số mũ n.',
-            'keyFormulaVi': 'S_n = S_0 · (1 + r)^n.',
+            'commonMistakeVi': 'Nhân tuyến tính n·r thay vì dùng lũy thừa (1 + r)^n.',
+            'howToFixVi': 'Mỗi giai đoạn tăng trên nền kết quả giai đoạn trước nên phải nhân lũy thừa.',
+            'keyFormulaVi': 'S_n = S₀ · (1 + r)^n.',
         },
     }

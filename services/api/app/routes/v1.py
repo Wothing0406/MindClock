@@ -631,12 +631,29 @@ def create_v1_router(
         return {
             'status': 'ok' if db_ok else 'degraded',
             'version': 'v1',
+            'webBuildId': '2026.12.10-t175',
+            'androidVersionCode': 2,
             'dbReady': db_ok,
             'dbDialect': 'sqlite' if settings.is_sqlite else 'postgresql',
             'geminiConfigured': settings.has_gemini_key,
             'geminiPrimaryModel': settings.gemini_primary_model,
             'geminiFastModel': settings.gemini_fast_model,
             'geminiLiveModel': settings.gemini_live_model,
+        }
+
+    @router.get('/app-version')
+    def app_version() -> dict[str, Any]:
+        return {
+            'webBuildId': '2026.12.10-t175',
+            'androidVersionName': '0.2.0',
+            'androidVersionCode': 2,
+            'minAndroidVersionCode': 2,
+            'apkDownloadUrl': 'https://mindclock.online/download/mindclock-android.apk',
+            'downloadPageUrl': 'https://mindclock.online/download',
+            'releaseNotesVi': (
+                'Cập nhật hệ thống tự kiểm tra lỗi đăng nhập, lọc đúng chương đang học trên lớp, '
+                'tối giản thêm lịch học 1–2 chạm và sửa vùng va chạm Quán Cafe.'
+            ),
         }
 
     def _normalize_avatar_id(raw: str | None) -> str:
@@ -4228,8 +4245,6 @@ def create_v1_router(
             'topic': q_clean.get('topic'),
             'topicTitleVi': q_clean.get('topicTitleVi'),
             'pacingState': q_clean.get('pacingState'),
-            'targetScoreBand': q_clean.get('targetScoreBand'),
-            'difficultyLabelVi': q_clean.get('difficultyLabelVi'),
             'scopeBadgeVi': q_clean.get('scopeBadgeVi', ''),
             'examPart': q_clean.get('examPart'),
             'examPartLabelVi': q_clean.get('examPartLabelVi'),
@@ -4259,10 +4274,7 @@ def create_v1_router(
                     'roundingRuleVi', ''
                 ),
             },
-            'generationSource': q_clean.get('generationSource', 'verified_qd764_bank'),
-            'modelVersion': q_clean.get('modelVersion', ''),
             'sourceLabelVi': '',
-            'referenceTemplateIds': q_clean.get('referenceTemplateIds', []),
             'status': q_clean.get('status', 'ACTIVE'),
         }
         if include_solution:
