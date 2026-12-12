@@ -1,6 +1,6 @@
 # T175 — Chuẩn hóa Prompt AI & Lọc chương trình, Hệ thống cập nhật nền Web/Android, Tối giản Lịch học 1-2 chạm & Sửa Hitbox/Logic Game
 
-- **Trạng thái:** `verifying`
+- **Trạng thái:** `done`
 - **Owner:** AI Agent
 - **Created:** 2026-12-10
 - **Roadmap Slice:** R1 / AI Question Reliability, App/PWA Background Auto-Update, 1-Tap Personal Schedule & Game Hitbox/Logic Fix
