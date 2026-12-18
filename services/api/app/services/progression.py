@@ -12,6 +12,7 @@ STREAK_XP_REASONS = frozenset({
     'photo_challenge_correct',
     'streak_shield_saved',
     'streak_quest_recovered',
+    'morning_micro_quiz_done',
 })
 DAILY_REPORT_XP = 0
 

@@ -28,6 +28,7 @@ import {
 } from '../types';
 import { loadStoredMistakes } from '../lib/offlineStore';
 import { ShortcutHubCard } from './ShortcutHubCard';
+import { ShareMilestoneCardModal } from './ShareMilestoneCardModal';
 import { StreakFlameBanner } from './StreakFlameBanner';
 import { TodayFocusRoadmapCard } from './TodayFocusRoadmapCard';
 
@@ -70,6 +71,8 @@ interface TodayDashboardScreenProps {
   onSwitchToCafeTab: () => void;
   onTriggerQuickAction?: (action: ShortcutQuickAction) => void;
   onPreviewAlarmRing?: (alarm: AlarmItem) => void;
+  wakeGraceEndsAt?: number | null;
+  onMorningMicroQuizSolved?: () => void;
   onRefreshHub: () => Promise<void>;
 }
 
@@ -283,6 +286,8 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   onSwitchToCafeTab,
   onTriggerQuickAction,
   onPreviewAlarmRing,
+  wakeGraceEndsAt,
+  onMorningMicroQuizSolved,
   onRefreshHub,
 }) => {
   const env = detectIosEnvironment();
@@ -319,6 +324,19 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
     accuracyPercent: 0,
   });
   const [weakTopics, setWeakTopics] = useState<string[]>([]);
+  const [microQuiz, setMicroQuiz] = useState<{
+    questionId: string;
+    subjectCode: string;
+    tier: number;
+    tierLabelVi: string;
+    completedToday: boolean;
+    prompt: string;
+    options: string[];
+    hintVi: string;
+  } | null>(null);
+  const [microQuizFeedbackVi, setMicroQuizFeedbackVi] = useState<string | null>(null);
+  const [microQuizBusy, setMicroQuizBusy] = useState<boolean>(false);
+  const [shareCardOpen, setShareCardOpen] = useState<boolean>(false);
 
   // Lịch tuần & Việc hôm nay
   const todayIsoWeekday = now.getDay() === 0 ? 7 : now.getDay();
@@ -433,6 +451,10 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
           accuracyPercent: sum.accuracyPercent,
         })
       )
+      .catch(() => undefined);
+    iosApi
+      .fetchMorningMicroQuiz()
+      .then((q) => setMicroQuiz(q))
       .catch(() => undefined);
   }, [isGuestLocalMode, user.userId]);
 
@@ -751,6 +773,106 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
           }
         }}
       />
+
+      {/* 2c. Câu sáng theo TKB (15s theo EXP) + Hẹn giờ vào bàn tối + Khoe thẻ 9:16 */}
+      {!isGuestLocalMode && microQuiz && (
+        <section className="card mc-enter" aria-label="Câu sáng theo TKB" style={{ marginBottom: 0 }}>
+          <div className="row-between" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
+            <span className="pill pill-green">
+              Môn đầu hôm nay · {getSubjectLabelVi(microQuiz.subjectCode)}
+            </span>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <span className="pill pill-neutral">{microQuiz.tierLabelVi}</span>
+              {wakeGraceEndsAt && !microQuiz.completedToday && (
+                <span className="pill pill-amber">Đang tạm im 5p</span>
+              )}
+            </div>
+          </div>
+
+          {!microQuiz.completedToday ? (
+            <>
+              <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: 10 }}>
+                {microQuiz.prompt}
+              </div>
+              <div style={{ display: 'grid', gap: 6 }}>
+                {microQuiz.options.map((opt, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    style={{ justifyContent: 'flex-start', textAlign: 'left' }}
+                    disabled={microQuizBusy}
+                    onClick={async () => {
+                      setMicroQuizBusy(true);
+                      setMicroQuizFeedbackVi(null);
+                      try {
+                        const res = await iosApi.submitMorningMicroQuiz(microQuiz.questionId, idx);
+                        if (res.correct) {
+                          soundEngine.playRewardChime('correct');
+                          setMicroQuiz({ ...microQuiz, completedToday: true });
+                          setMicroQuizFeedbackVi(res.messageVi);
+                          onMorningMicroQuizSolved?.();
+                        } else {
+                          setMicroQuizFeedbackVi(res.hintVi || res.messageVi);
+                        }
+                      } catch (err) {
+                        setMicroQuizFeedbackVi(
+                          err instanceof Error ? err.message : 'Chưa gửi được đáp án lúc này.'
+                        );
+                      } finally {
+                        setMicroQuizBusy(false);
+                      }
+                    }}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+              {microQuizFeedbackVi && (
+                <div style={{ marginTop: 8, fontSize: '0.85rem', color: 'var(--amber-main)', fontWeight: 700 }}>
+                  {microQuizFeedbackVi}
+                </div>
+              )}
+            </>
+          ) : (
+            <div style={{ display: 'grid', gap: 10 }}>
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <span style={{ fontWeight: 700, color: 'var(--green-main)' }}>
+                  {microQuizFeedbackVi || 'Đã chốt câu sáng hôm nay (+5 XP)'}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-compact"
+                  onClick={() => setShareCardOpen(true)}
+                >
+                  Khoe thẻ
+                </button>
+              </div>
+              <div className="sub-box-soft" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 10px' }}>
+                <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>Tối nay mấy giờ vào bàn?</span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {['19:30', '20:00', '21:00'].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className="btn btn-secondary btn-compact"
+                      onClick={() =>
+                        onOpenAlarmEditor({
+                          defaultMode: 'normal',
+                          defaultTime: t,
+                          defaultLabel: 'Hẹn giờ vào bàn học tối',
+                        })
+                      }
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 3. Đồng hồ sống (component lá độc lập 0 re-render cây cha), Vé Phá Chuông & Nút tắt vào Cafe */}
       <section className="card card-green mc-enter" aria-label="Giờ hiện tại" style={{ marginBottom: 0 }}>
@@ -1537,6 +1659,15 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
           </div>
         </div>
       )}
+      <ShareMilestoneCardModal
+        open={shareCardOpen}
+        alias={user.alias}
+        streakDays={streakDays}
+        subjectCode={microQuiz?.subjectCode || focusSubjectCode}
+        headlineVi={todaySparkDone ? 'Đã thắng cái giường!' : 'Hoàn thành ca học!'}
+        sublineVi={microQuiz?.tierLabelVi || 'Giữ vững nhịp học mỗi ngày'}
+        onClose={() => setShareCardOpen(false)}
+      />
     </div>
   );
 };

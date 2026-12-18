@@ -2075,6 +2075,42 @@ export const iosApi = {
     };
   },
 
+  async fetchMorningMicroQuiz(): Promise<{
+    questionId: string;
+    date: string;
+    weekday: number;
+    fromTimetable: boolean;
+    subjectCode: string;
+    tier: number;
+    tierLabelVi: string;
+    xp: number;
+    streak: number;
+    completedToday: boolean;
+    prompt: string;
+    options: string[];
+    hintVi: string;
+  }> {
+    return requestJson('/v1/morning/micro-quiz');
+  },
+
+  async submitMorningMicroQuiz(
+    questionId: string,
+    selectedIndex: number
+  ): Promise<{
+    found: boolean;
+    correct: boolean;
+    xpDelta: number;
+    completedToday: boolean;
+    hintVi: string;
+    messageVi: string;
+    progress?: ProgressSummarySnapshot;
+  }> {
+    return requestJson('/v1/morning/micro-quiz/submit', {
+      method: 'POST',
+      body: JSON.stringify({ questionId, selectedIndex }),
+    });
+  },
+
   async startStreakRecoverQuest(): Promise<{
     questToken: string;
     restoredDate: string;

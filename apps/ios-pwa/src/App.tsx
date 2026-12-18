@@ -120,6 +120,11 @@ export const App: React.FC = () => {
     alarm: AlarmItem;
     ringAtMs: number;
   } | null>(null);
+  const [wakeGraceTarget, setWakeGraceTarget] = useState<{
+    alarm: AlarmItem;
+    ringAtMs: number;
+    remindersLeft: number;
+  } | null>(null);
   const [showGlobalSettings, setShowGlobalSettings] = useState<
     'display' | 'device' | 'account' | null
   >(null);
@@ -407,6 +412,28 @@ export const App: React.FC = () => {
         return;
       }
 
+      if (wakeGraceTarget && Date.now() >= wakeGraceTarget.ringAtMs) {
+        if (progress?.todayCompleted) {
+          setWakeGraceTarget(null);
+          return;
+        }
+        if (wakeGraceTarget.remindersLeft > 0) {
+          const dueAlarm = wakeGraceTarget.alarm;
+          setWakeGraceTarget({
+            alarm: dueAlarm,
+            ringAtMs: Date.now() + 5 * 60 * 1000,
+            remindersLeft: wakeGraceTarget.remindersLeft - 1,
+          });
+          setRingingAlarm(dueAlarm);
+          return;
+        }
+        setWakeGraceTarget(null);
+        setActionBannerVi(
+          'Sáng nay bạn bỏ qua câu khởi động · Hoàn thành 1 ca học tối nay (15p) để giữ chuỗi.'
+        );
+        return;
+      }
+
       const now = new Date();
       const jsDay = now.getDay();
       const isoDay = jsDay === 0 ? 7 : jsDay;
@@ -488,7 +515,7 @@ export const App: React.FC = () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [session, isGuestLocalMode, localAlarms, hub, ringingAlarm, challengeOpen, challengeMinimized, snoozedTarget]);
+  }, [session, isGuestLocalMode, localAlarms, hub, ringingAlarm, challengeOpen, challengeMinimized, snoozedTarget, wakeGraceTarget, progress?.todayCompleted]);
 
   if (bootstrapping) {
     return (
@@ -790,12 +817,24 @@ export const App: React.FC = () => {
           onOpenQuestionToStop={(aid) => {
             const subj = ringingAlarm.subjectCode;
             setRingingAlarm(null);
+            setWakeGraceTarget(null);
             setActiveAlarmId(aid);
             setChallengeSubjectHint(subj);
             setFromRingingAlarm(true);
             setRingNonce((n) => n + 1);
             setChallengeMinimized(false);
             setChallengeOpen(true);
+          }}
+          onWakeGrace5m={(alarm) => {
+            setRingingAlarm(null);
+            setWakeGraceTarget((prev) => ({
+              alarm,
+              ringAtMs: Date.now() + 5 * 60 * 1000,
+              remindersLeft: prev && prev.alarm.alarmId === alarm.alarmId ? prev.remindersLeft : 2,
+            }));
+            setActionBannerVi(
+              'Đã tạm im chuông 5 phút. Làm 1 câu 15 giây bên dưới để đóng hẳn chuông nhé!'
+            );
           }}
           onDismissNormalOrAutoStop={() => {
             setRingingAlarm(null);
@@ -1006,6 +1045,11 @@ export const App: React.FC = () => {
               onOpenOnboardingPlan={() => setShowOnboardingPlan(true)}
               onSwitchToCafeTab={() => setActiveTab('cafe')}
               onTriggerQuickAction={handleTriggerShortcutAction}
+              wakeGraceEndsAt={wakeGraceTarget?.ringAtMs ?? null}
+              onMorningMicroQuizSolved={() => {
+                setWakeGraceTarget(null);
+                void loadHubData();
+              }}
               onRefreshHub={loadHubData}
             />
           )}

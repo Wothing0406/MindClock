@@ -7,11 +7,11 @@ import math
 import random
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db.models import Question, SubjectMemory, User, XpLedger
+from app.db.models import Question, SubjectMemory, TimetableSlot, User, XpLedger
 from app.services.eduskills_adapter import normalize_subject_code
 from app.services.gemini_service import GeminiService, _extract_candidate_text, _parse_json_object
 from app.services.progression import STREAK_XP_REASONS, review_streak
@@ -1368,4 +1368,282 @@ def _serialize_deck_response(
         'recommendedTransitionFocus': str((profile_summary or {}).get('recommendedTransitionFocus') or ''),
         'deckSize': len(items),
         'items': items,
+    }
+
+
+_MICRO_QUIZ_TIER_1_BANK: dict[str, list[dict[str, Any]]] = {
+    'TOAN': [
+        {
+            'prompt': 'Công thức tính thể tích khối chóp có diện tích đáy $B$ và chiều cao $h$ là gì?',
+            'options': ['V = B · h', 'V = (1/3) · B · h', 'V = (1/2) · B · h', 'V = (4/3) · B · h'],
+            'correctIndex': 1,
+            'hintVi': 'Khối chóp luôn có hệ số 1/3 so với khối lăng trụ cùng đáy và chiều cao.',
+            'topicId': 'hinh_hoc_khong_gian',
+        },
+        {
+            'prompt': 'Đạo hàm của hàm số $y = e^{2x}$ là gì?',
+            'options': ["y' = e^{2x}", "y' = 2e^{2x}", "y' = 2x·e^{2x-1}", "y' = (1/2)e^{2x}"],
+            'correctIndex': 1,
+            'hintVi': 'Nhớ quy tắc hàm hợp: (e^u)\' = u\' · e^u.',
+            'topicId': 'dao_ham_mu_log',
+        },
+    ],
+    'VAT_LY': [
+        {
+            'prompt': 'Đơn vị đo cường độ dòng điện trong hệ SI là gì?',
+            'options': ['Vôn (V)', 'Ampe (A)', 'Ôm (Ω)', 'Oát (W)'],
+            'correctIndex': 1,
+            'hintVi': 'Ký hiệu I đo bằng A (Ampe).',
+            'topicId': 'dong_dien',
+        },
+    ],
+    'HOA_HOC': [
+        {
+            'prompt': 'Công thức tính số mol $n$ từ khối lượng $m$ (gam) và khối lượng mol $M$ là gì?',
+            'options': ['n = m · M', 'n = m / M', 'n = M / m', 'n = m + M'],
+            'correctIndex': 1,
+            'hintVi': 'Số mol bằng khối lượng chia khối lượng mol.',
+            'topicId': 'mol_hoa_hoc',
+        },
+    ],
+    'TIENG_ANH': [
+        {
+            'prompt': 'Trong thì Hiện tại hoàn thành (Present Perfect), động từ đi với "She" là gì?',
+            'options': ['have + V3/ed', 'has + V3/ed', 'is + V-ing', 'did + V0'],
+            'correctIndex': 1,
+            'hintVi': 'Chủ ngữ số ít ngôi thứ 3 (he/she/it) đi với has.',
+            'topicId': 'present_perfect',
+        },
+    ],
+    'NGU_VAN': [
+        {
+            'prompt': 'Gọi tên sự vật này bằng tên sự vật khác có nét tương đồng gọi là biện pháp tu từ nào?',
+            'options': ['So sánh', 'Ẩn dụ', 'Hoán dụ', 'Nói giảm nói tránh'],
+            'correctIndex': 1,
+            'hintVi': 'Ẩn dụ dựa trên quan hệ tương đồng; hoán dụ dựa trên quan hệ gần gũi.',
+            'topicId': 'bien_phap_tu_tu',
+        },
+    ],
+    'SINH_HOC': [
+        {
+            'prompt': 'Bào quan nào được ví là "nhà máy năng lượng" (tổng hợp ATP) của tế bào nhân thực?',
+            'options': ['Ti thể', 'Ribôxôm', 'Lưới nội chất', 'Bộ máy Gôngi'],
+            'correctIndex': 0,
+            'hintVi': 'Nơi diễn ra hô hấp tế bào tạo ATP chính là ti thể.',
+            'topicId': 'te_bao_hoc',
+        },
+    ],
+    'LICH_SU': [
+        {
+            'prompt': 'Chiến thắng Điện Biên Phủ diễn ra vào ngày tháng năm nào?',
+            'options': ['07/05/1954', '19/08/1945', '02/09/1945', '30/04/1975'],
+            'correctIndex': 0,
+            'hintVi': 'Mốc kết thúc 9 năm kháng chiến chống Pháp vào tháng 5/1954.',
+            'topicId': 'lich_su_viet_nam',
+        },
+    ],
+    'DIA_LY': [
+        {
+            'prompt': 'Để thể hiện cơ cấu (%) của một đối tượng qua 2–3 năm, loại biểu đồ nào chuẩn nhất?',
+            'options': ['Biểu đồ Tròn', 'Biểu đồ Đường', 'Biểu đồ Cột ghép', 'Biểu đồ Kết hợp'],
+            'correctIndex': 0,
+            'hintVi': 'Cơ cấu ít năm (<= 3 năm) luôn ưu tiên biểu đồ Tròn.',
+            'topicId': 'bieu_do_dia_ly',
+        },
+    ],
+    'GDKT_PL': [
+        {
+            'prompt': 'Trong nền kinh tế, quy luật nào điều tiết sản xuất thông qua sự biến động giá cả thị trường?',
+            'options': ['Quy luật giá trị', 'Quy luật bảo toàn', 'Quy luật di truyền', 'Quy luật số lớn'],
+            'correctIndex': 0,
+            'hintVi': 'Giá cả xoay quanh giá trị hàng hóa là biểu hiện của quy luật giá trị.',
+            'topicId': 'kinh_te_vi_mo',
+        },
+    ],
+}
+
+
+def compute_morning_quiz_tier(xp: int, streak: int) -> tuple[int, str]:
+    if xp >= 350 and streak >= 7:
+        return 3, 'Mức 3 · Vững tay'
+    if xp >= 100 and streak >= 3:
+        return 2, 'Mức 2 · Quen nhịp'
+    return 1, 'Mức 1 · Khởi động nhẹ'
+
+
+def prepare_morning_micro_quiz(
+    db: Session,
+    *,
+    user: User,
+    target_date: date,
+) -> dict[str, Any]:
+    """Chọn đúng 1 câu công thức/quiz ngắn theo TKB hôm nay và tăng độ khó theo (EXP, Streak)."""
+    today_weekday = target_date.isoweekday()
+    first_slot = db.scalar(
+        select(TimetableSlot)
+        .where(
+            TimetableSlot.user_id == user.id,
+            TimetableSlot.weekday == today_weekday,
+        )
+        .order_by(TimetableSlot.position.asc(), TimetableSlot.id.asc())
+    )
+    raw_subjects = getattr(user, 'selected_subjects_json', None) or []
+    fallback_subj = str(raw_subjects[0]) if raw_subjects else 'TOAN'
+    subject_code = normalize_subject_code(first_slot.subject_code if first_slot else fallback_subj)
+
+    total_xp = int(
+        db.scalar(select(func.coalesce(func.sum(XpLedger.delta), 0)).where(XpLedger.user_id == user.id)) or 0
+    )
+    streak = compute_user_streak_days(db, user, target_date)
+    tier, tier_label = compute_morning_quiz_tier(total_xp, streak)
+
+    date_iso = target_date.isoformat()
+    completed_today = bool(
+        db.scalar(
+            select(XpLedger.id).where(
+                XpLedger.user_id == user.id,
+                XpLedger.source_type == 'morning_micro_quiz',
+                XpLedger.source_id == date_iso,
+            )
+        )
+    )
+
+    qid = f'mquiz_{date_iso}_{subject_code}_t{tier}'
+    existing = db.scalar(
+        select(Question).where(
+            Question.id == qid,
+            Question.target_user_id == user.id,
+        )
+    )
+    if existing is None:
+        clean_grade = normalize_grade_band(user.grade_band, default='Lớp 12')
+        if tier == 1:
+            bank = _MICRO_QUIZ_TIER_1_BANK.get(subject_code) or _MICRO_QUIZ_TIER_1_BANK['TOAN']
+            rng = random.Random(f'{user.id}:{date_iso}:{subject_code}:t1')
+            chosen = bank[rng.randrange(len(bank))]
+            prompt = str(chosen['prompt'])
+            options = list(chosen['options'])
+            correct_idx = int(chosen['correctIndex'])
+            hint_vi = str(chosen['hintVi'])
+            topic_id = str(chosen['topicId'])
+        else:
+            rng = random.Random(f'{user.id}:{date_iso}:{subject_code}:t{tier}')
+            solved = solve_verified_archetype_item(
+                subject_code=subject_code,
+                grade_band=clean_grade,
+                difficulty_band=tier,
+                rng=rng,
+                exam_part=1,
+                current_month=target_date.month,
+            )
+            prompt = solved.prompt
+            options = list(solved.options)
+            correct_idx = int(solved.correct_index)
+            hint_vi = solved.step_by_step_fix_vi or 'Đọc kỹ dữ kiện chính và thử lại nhé.'
+            topic_id = solved.topic_id
+
+        existing = Question(
+            id=qid,
+            subject_code=subject_code,
+            grade_band=clean_grade,
+            topic_id=topic_id,
+            difficulty=tier,
+            prompt=prompt,
+            answer_spec_json={
+                'questionFormat': 'mcq',
+                'options': options,
+                'correctOptionIndex': correct_idx,
+            },
+            rubric_json={'hint_vi': hint_vi},
+            status='draft',
+            source_type='morning_micro_quiz',
+            target_user_id=user.id,
+        )
+        db.add(existing)
+        db.commit()
+
+    spec = existing.answer_spec_json or {}
+    return {
+        'questionId': existing.id,
+        'date': date_iso,
+        'weekday': today_weekday,
+        'fromTimetable': bool(first_slot),
+        'subjectCode': existing.subject_code,
+        'tier': tier,
+        'tierLabelVi': tier_label,
+        'xp': total_xp,
+        'streak': streak,
+        'completedToday': completed_today,
+        'prompt': existing.prompt,
+        'options': spec.get('options') or [],
+        'hintVi': str((existing.rubric_json or {}).get('hint_vi') or ''),
+    }
+
+
+def submit_morning_micro_quiz(
+    db: Session,
+    *,
+    user: User,
+    target_date: date,
+    question_id: str,
+    selected_index: int,
+) -> dict[str, Any]:
+    q = db.scalar(
+        select(Question).where(
+            Question.id == question_id,
+            Question.target_user_id == user.id,
+            Question.source_type == 'morning_micro_quiz',
+        )
+    )
+    if q is None:
+        return {
+            'found': False,
+            'correct': False,
+            'xpDelta': 0,
+            'completedToday': False,
+            'messageVi': 'Không tìm thấy câu khởi động sáng hôm nay.',
+        }
+
+    spec = q.answer_spec_json or {}
+    correct_idx = int(spec.get('correctOptionIndex', -1))
+    hint_vi = str((q.rubric_json or {}).get('hint_vi') or 'Xem lại công thức cơ bản và chọn lại nhé.')
+    if int(selected_index) != correct_idx:
+        return {
+            'found': True,
+            'correct': False,
+            'xpDelta': 0,
+            'completedToday': False,
+            'hintVi': hint_vi,
+            'messageVi': 'Chưa khớp rồi — xem gợi ý rồi chọn lại nhé!',
+        }
+
+    date_iso = target_date.isoformat()
+    already = db.scalar(
+        select(XpLedger.id).where(
+            XpLedger.user_id == user.id,
+            XpLedger.source_type == 'morning_micro_quiz',
+            XpLedger.source_id == date_iso,
+        )
+    )
+    xp_delta = 0
+    if already is None:
+        xp_delta = 5
+        db.add(
+            XpLedger(
+                user_id=user.id,
+                source_type='morning_micro_quiz',
+                source_id=date_iso,
+                reason='morning_micro_quiz_done',
+                delta=xp_delta,
+            )
+        )
+        db.commit()
+
+    return {
+        'found': True,
+        'correct': True,
+        'xpDelta': xp_delta,
+        'completedToday': True,
+        'hintVi': hint_vi,
+        'messageVi': 'Chuẩn luôn! Đã chốt câu sáng +5 XP.' if xp_delta > 0 else 'Chuẩn luôn! Câu sáng hôm nay đã hoàn thành.',
     }

@@ -908,6 +908,36 @@ class PersonalFlowViewModel extends ChangeNotifier {
     return repo.startStreakRecoverQuest();
   }
 
+  Future<Map<String, dynamic>?> fetchMorningMicroQuizIfSignedIn() async {
+    final PersonalFlowRepository repo = _repository;
+    if (!_authSession.isAuthenticated || repo is! RemotePersonalFlowRepository) {
+      return null;
+    }
+    try {
+      return await repo.fetchMorningMicroQuiz();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> submitMorningMicroQuizIfSignedIn({
+    required String questionId,
+    required int selectedIndex,
+  }) async {
+    final PersonalFlowRepository repo = _repository;
+    if (!_authSession.isAuthenticated || repo is! RemotePersonalFlowRepository) {
+      return null;
+    }
+    final Map<String, dynamic> res = await repo.submitMorningMicroQuiz(
+      questionId: questionId,
+      selectedIndex: selectedIndex,
+    );
+    if (res['correct'] == true) {
+      await refreshProgressAndHistory();
+    }
+    return res;
+  }
+
   Future<Map<String, dynamic>?> recoverRemoteYesterdayStreakIfSignedIn({
     required String mode,
     String? questToken,

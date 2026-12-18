@@ -6,6 +6,7 @@ import { loadPreferredAlarmTone } from './AlarmEditorModal';
 interface WebAlarmRingerModalProps {
   alarm: AlarmItem;
   onOpenQuestionToStop: (alarmId: string) => void;
+  onWakeGrace5m?: (alarm: AlarmItem) => void;
   onDismissNormalOrAutoStop: (alarmId: string) => void;
   onSnoozeNormal?: (alarm: AlarmItem, snoozeMinutes: number) => void;
 }
@@ -16,6 +17,7 @@ const FULL_VOLUME_RAMP_SECONDS = 45;
 export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
   alarm,
   onOpenQuestionToStop,
+  onWakeGrace5m,
   onDismissNormalOrAutoStop,
   onSnoozeNormal,
 }) => {
@@ -172,24 +174,38 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
             </button>
           </div>
         ) : (
-          <>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div
               className="sub-box-soft"
-              style={{ fontSize: '0.9rem', lineHeight: 1.45, marginBottom: 14 }}
+              style={{ fontSize: '0.9rem', lineHeight: 1.45, marginBottom: 4 }}
             >
-              Bấm <strong>Mở câu hỏi</strong> để tạm im chuông trong <strong>02:00</strong> và giải đúng 1 câu để tắt hẳn chuông, giữ Chuỗi &amp; nhận +30 Xu.
+              {isStudySchedule
+                ? 'Đến giờ vào bàn rồi. Mở phiên học ngay hoặc làm câu chốt ca khi xong nhé.'
+                : 'Tạm im 5 phút để rửa mặt cho tỉnh. Giải xong 1 câu 15 giây mới đóng hẳn chuông.'}
             </div>
+            {!isStudySchedule && onWakeGrace5m && (
+              <button
+                type="button"
+                className="btn btn-primary btn-full"
+                onClick={() => {
+                  soundEngine.stopAlarmAudio();
+                  onWakeGrace5m(alarm);
+                }}
+              >
+                Đã dậy (Tạm im 5p)
+              </button>
+            )}
             <button
               type="button"
-              className="btn btn-primary btn-full"
+              className={`btn ${!isStudySchedule && onWakeGrace5m ? 'btn-secondary' : 'btn-primary'} btn-full`}
               onClick={() => {
                 soundEngine.stopAlarmAudio();
                 onOpenQuestionToStop(alarm.alarmId);
               }}
             >
-              Mở câu hỏi
+              {isStudySchedule ? 'Vào bàn ngay' : 'Mở câu hỏi'}
             </button>
-          </>
+          </div>
         )}
       </div>
     </div>

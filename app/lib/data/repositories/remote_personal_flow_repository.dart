@@ -451,6 +451,24 @@ class RemotePersonalFlowRepository implements PersonalFlowRepository {
     return _apiClient.getJson('/wallet');
   }
 
+  Future<Map<String, dynamic>> fetchMorningMicroQuiz() {
+    return _apiClient.getJson('/morning/micro-quiz');
+  }
+
+  Future<Map<String, dynamic>> submitMorningMicroQuiz({
+    required String questionId,
+    required int selectedIndex,
+  }) {
+    return _apiClient.postJson(
+      '/morning/micro-quiz/submit',
+      idempotencyKey: LocalIdGenerator.nextUuidV4(),
+      body: <String, dynamic>{
+        'questionId': questionId,
+        'selectedIndex': selectedIndex,
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> startStreakRecoverQuest() {
     return _apiClient.postJson(
       '/streak/recover-quest/start',

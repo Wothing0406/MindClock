@@ -66,12 +66,28 @@ class _TodayScreenState extends State<TodayScreen> {
   late int _selectedWeekday;
   late DateTime _currentTime;
   bool _isLightDayToday = false;
+  Map<String, dynamic>? _morningMicroQuiz;
+  String? _morningMicroQuizFeedback;
+  bool _morningMicroQuizBusy = false;
 
   @override
   void initState() {
     super.initState();
     _selectedWeekday = DateTime.now().weekday;
     _currentTime = DateTime.now();
+    _loadMorningMicroQuiz();
+  }
+
+  Future<void> _loadMorningMicroQuiz() async {
+    final personalVm = widget.personalViewModel;
+    if (personalVm == null) return;
+    final Map<String, dynamic>? data =
+        await personalVm.fetchMorningMicroQuizIfSignedIn();
+    if (mounted && data != null) {
+      setState(() {
+        _morningMicroQuiz = data;
+      });
+    }
   }
 
   @override
@@ -831,6 +847,120 @@ class _TodayScreenState extends State<TodayScreen> {
               ],
             ),
           ),
+
+          if (_morningMicroQuiz != null)
+            Container(
+              key: const ValueKey<String>('today-morning-micro-quiz-card'),
+              width: double.infinity,
+              margin: EdgeInsets.only(top: mc.space12),
+              padding: EdgeInsets.all(mc.space12),
+              decoration: BoxDecoration(
+                color: mc.surface,
+                borderRadius: BorderRadius.circular(mc.radiusCard),
+                border: Border.all(color: mc.outline),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          'Môn đầu hôm nay · ${_morningMicroQuiz!['subjectCode'] ?? 'TOAN'}',
+                          style: mc.sectionTitleStyle,
+                        ),
+                      ),
+                      MindClockStatusPill(
+                        label:
+                            '${_morningMicroQuiz!['tierLabelVi'] ?? 'Mức 1'}',
+                        accentWarm: false,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: mc.space8),
+                  if (_morningMicroQuiz!['completedToday'] == true)
+                    Text(
+                      _morningMicroQuizFeedback ??
+                          'Đã chốt câu sáng hôm nay (+5 XP)!',
+                      style: mc.bodyStyle.copyWith(
+                        color: mc.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
+                  else ...<Widget>[
+                    Text(
+                      '${_morningMicroQuiz!['prompt'] ?? ''}',
+                      style: mc.bodyStyle.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    SizedBox(height: mc.space8),
+                    for (int i = 0;
+                        i <
+                            ((_morningMicroQuiz!['options'] as List<dynamic>?)
+                                    ?.length ??
+                                0);
+                        i++)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: mc.space8),
+                        child: MindClockButton(
+                          label:
+                              '${(_morningMicroQuiz!['options'] as List<dynamic>)[i]}',
+                          variant: MindClockButtonVariant.secondary,
+                          onPressed: _morningMicroQuizBusy
+                              ? null
+                              : () async {
+                                  final personalVm = widget.personalViewModel;
+                                  if (personalVm == null) return;
+                                  setState(() {
+                                    _morningMicroQuizBusy = true;
+                                    _morningMicroQuizFeedback = null;
+                                  });
+                                  try {
+                                    final Map<String, dynamic>? res =
+                                        await personalVm
+                                            .submitMorningMicroQuizIfSignedIn(
+                                      questionId:
+                                          '${_morningMicroQuiz!['questionId'] ?? ''}',
+                                      selectedIndex: i,
+                                    );
+                                    if (!mounted || res == null) return;
+                                    setState(() {
+                                      if (res['correct'] == true) {
+                                        _morningMicroQuiz = <String, dynamic>{
+                                          ..._morningMicroQuiz!,
+                                          'completedToday': true,
+                                        };
+                                        _morningMicroQuizFeedback =
+                                            res['messageVi'] as String? ??
+                                                'Chuẩn luôn! +5 XP';
+                                      } else {
+                                        _morningMicroQuizFeedback =
+                                            res['hintVi'] as String? ??
+                                                res['messageVi'] as String? ??
+                                                'Thử lại nhé!';
+                                      }
+                                    });
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() {
+                                        _morningMicroQuizBusy = false;
+                                      });
+                                    }
+                                  }
+                                },
+                        ),
+                      ),
+                    if (_morningMicroQuizFeedback != null)
+                      Text(
+                        _morningMicroQuizFeedback!,
+                        style: mc.captionStyle.copyWith(
+                          color: mc.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
 
           Container(
             width: double.infinity,

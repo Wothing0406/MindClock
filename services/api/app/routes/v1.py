@@ -80,8 +80,10 @@ from app.services.cafe_world_hub import CafeWorldHub
 from app.services.morning_deck_service import (
     compute_progressive_difficulty_band,
     compute_user_streak_days,
+    prepare_morning_micro_quiz,
     prepare_or_get_daily_morning_deck,
     solve_verified_archetype_item,
+    submit_morning_micro_quiz,
 )
 from app.services.firestore_bank_store import FirestoreBankStore
 from app.services.quality_feedback_loop import (
@@ -2525,6 +2527,55 @@ def create_v1_router(
             if norm and ans == norm:
                 return True
         return False
+
+    @router.get('/morning/micro-quiz')
+    def get_morning_micro_quiz(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        from app.services.progression import resolve_zone
+
+        zone = resolve_zone(principal.user.time_zone)
+        today_local = datetime.now(timezone.utc).astimezone(zone).date()
+        return prepare_morning_micro_quiz(
+            db,
+            user=principal.user,
+            target_date=today_local,
+        )
+
+    @router.post('/morning/micro-quiz/submit')
+    def post_morning_micro_quiz_submit(
+        payload: dict[str, Any] = Body(default_factory=dict),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        from app.services.progression import resolve_zone
+
+        question_id = str(payload.get('questionId') or '').strip()
+        try:
+            selected_index = int(payload.get('selectedIndex'))
+        except (TypeError, ValueError):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={'error': {'code': 'INVALID_ANSWER_INDEX', 'message': 'Vui lòng chọn 1 đáp án hợp lệ.'}},
+            )
+        zone = resolve_zone(principal.user.time_zone)
+        today_local = datetime.now(timezone.utc).astimezone(zone).date()
+        res = submit_morning_micro_quiz(
+            db,
+            user=principal.user,
+            target_date=today_local,
+            question_id=question_id,
+            selected_index=selected_index,
+        )
+        if not res.get('found'):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={'error': {'code': 'MICRO_QUIZ_NOT_FOUND', 'message': res.get('messageVi') or 'Không tìm thấy câu hỏi.'}},
+            )
+        if res.get('correct'):
+            res['progress'] = _build_progress_summary_payload(db, principal.user)
+        return res
 
     @router.post('/streak/recover-quest/start')
     def start_streak_recover_quest(
