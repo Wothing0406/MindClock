@@ -110,10 +110,21 @@ def create_app(
     )
     app.dependency_overrides[get_settings] = _get_settings_override
 
+    is_prod_env = cfg.app_env.lower() == 'production'
+    default_origins = (
+        ['https://mindclock.online', 'https://www.mindclock.online']
+        if is_prod_env
+        else ['*']
+    )
+    cors_regex = (
+        r'^https://([a-zA-Z0-9-]+\.)?mindclock\.online$'
+        if is_prod_env
+        else r'^https://([a-zA-Z0-9-]+\.)?(mindclock\.online|trycloudflare\.com|workers\.dev)$'
+    )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=cfg.cors_origins_list or ['*'],
-        allow_origin_regex=r'^https://([a-zA-Z0-9-]+\.)?(mindclock\.online|trycloudflare\.com|workers\.dev)$',
+        allow_origins=cfg.cors_origins_list or default_origins,
+        allow_origin_regex=cors_regex,
         allow_credentials=True,
         allow_methods=['*'],
         allow_headers=['*'],
@@ -159,6 +170,13 @@ def create_app(
                 )
                 key = f'{bucket_scope}:{ip}'
                 now = time.monotonic()
+                if len(rate_buckets) > 2048:
+                    stale_keys = [
+                        k for k, dq in rate_buckets.items()
+                        if not dq or (now - dq[-1] >= 60.0)
+                    ]
+                    for k in stale_keys:
+                        rate_buckets.pop(k, None)
                 q = rate_buckets.setdefault(key, deque())
                 while q and now - q[0] >= 60.0:
                     q.popleft()

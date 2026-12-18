@@ -235,12 +235,12 @@ def _send_otp_mail(*, recipient_email: str, code: str, purpose: str, settings: S
             )
             raise _auth_error(502, 'EMAIL_SEND_FAILED', 'Không kết nối được hộp thư gửi mã.')
 
-    if settings.app_env.lower() in {'development', 'test', 'local'} or purpose == 'verify_email':
+    if settings.app_env.lower() in {'development', 'test', 'local'}:
         return False
     raise _auth_error(
         503,
         'MAILER_NOT_CONFIGURED',
-        'Máy chủ chưa bật hộp thư gửi mã tự động (cần điền Gmail App Password vào máy chủ).',
+        'Máy chủ chưa bật hộp thư gửi mã tự động.',
     )
 
 
@@ -505,6 +505,11 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
         account = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.email == email))
         user = db.get(User, account.user_id) if account is not None else None
         is_new_user = False
+        if user is not None and account is not None and account.email_verified_at is None:
+            # Chặn pre-hijack: tài khoản đăng ký mật khẩu nhưng CHƯA xác thực email phải bị vô hiệu mật khẩu cũ khi chủ thật đăng nhập Google
+            account.password_hash = f'google_oauth${verified["sub"][:48]}'
+            account.email_verified_at = datetime.now(timezone.utc)
+            db.commit()
         if user is None:
             uid = f'goog_{verified["sub"][:20]}' if len(verified['sub']) >= 8 else f'goog_{uuid.uuid4().hex[:20]}'
             existing_user = db.scalar(select(User).where(User.auth_subject == uid))
@@ -534,6 +539,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
                 )
                 db.add(account)
             elif account.email_verified_at is None:
+                account.password_hash = f'google_oauth${verified["sub"][:48]}'
                 account.email_verified_at = datetime.now(timezone.utc)
             try:
                 db.commit()
@@ -594,6 +600,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
                     429, 'OTP_COOLDOWN', 'Mã vừa được gửi. Vui lòng đợi ít giây rồi thử lại.'
                 )
         code = f'{secrets.randbelow(900000) + 100000}'
+        sent = _send_otp_mail(recipient_email=email, code=code, purpose=purpose, settings=settings)
         db.add(
             EmailOtpCode(
                 email=email,
@@ -603,7 +610,6 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
                 expires_at=now + timedelta(minutes=10),
             )
         )
-        sent = _send_otp_mail(recipient_email=email, code=code, purpose=purpose, settings=settings)
         db.commit()
         out: dict[str, Any] = {
             'sent': True,
@@ -616,10 +622,11 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
                 else f'Đã cấp mã xác thực 6 số cho tài khoản {email}.'
             ),
         }
-        if not sent and settings.app_env.lower() in {'development', 'test', 'local'}:
+        is_dev_env = settings.app_env.lower() in {'development', 'test', 'local'}
+        if not sent and is_dev_env:
             out['devPreviewCode'] = code
-        if not sent and allow_instant_code:
-            out['instantVerifyCode'] = code
+            if allow_instant_code:
+                out['instantVerifyCode'] = code
         return out
 
     def _consume_otp_row(db: Session, email: str, purpose: str, raw_code: str) -> None:

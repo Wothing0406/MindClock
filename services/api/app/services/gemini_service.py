@@ -343,8 +343,19 @@ class GeminiService:
             gen_cfg = dict(req_body.get('generationConfig', {}))
             if model_id.startswith('gemini-3'):
                 gen_cfg.setdefault('thinkingConfig', {'thinkingLevel': 'low'})
-                if isinstance(gen_cfg.get('maxOutputTokens'), int) and gen_cfg['maxOutputTokens'] < 1500:
-                    gen_cfg['maxOutputTokens'] = 1500
+                think_cfg = gen_cfg.get('thinkingConfig')
+                think_lvl = (
+                    str(think_cfg.get('thinkingLevel', 'low')).lower()
+                    if isinstance(think_cfg, dict)
+                    else 'low'
+                )
+                min_tokens = 2400 if think_lvl in {'medium', 'high'} else 1500
+                if isinstance(gen_cfg.get('maxOutputTokens'), int) and gen_cfg['maxOutputTokens'] < min_tokens:
+                    gen_cfg['maxOutputTokens'] = min_tokens
+            else:
+                think_cfg = gen_cfg.get('thinkingConfig')
+                if isinstance(think_cfg, dict) and 'thinkingLevel' in think_cfg:
+                    gen_cfg.pop('thinkingConfig', None)
             req_body['generationConfig'] = gen_cfg
 
             is_last = idx == len(candidates) - 1
@@ -414,14 +425,24 @@ class GeminiService:
             f'<recent_turns>\n{history_text or "(chưa có)"}\n</recent_turns>\n'
             f'<student_input>\n{question_text}\n</student_input>'
         )
+        stem_thinking = subject_code.strip().upper() in {
+            'TOAN',
+            'VAT_LY',
+            'HOA_HOC',
+            'SINH_HOC',
+            'TIN_HOC',
+        }
+        socratic_gen_cfg: dict[str, Any] = {
+            'temperature': 0.25,
+            'maxOutputTokens': 2400 if stem_thinking else 900,
+            'responseMimeType': 'application/json',
+        }
+        if stem_thinking:
+            socratic_gen_cfg['thinkingConfig'] = {'thinkingLevel': 'medium'}
         body = {
             'systemInstruction': {'parts': [{'text': system_prompt}]},
             'contents': [{'role': 'user', 'parts': [{'text': user_prompt}]}],
-            'generationConfig': {
-                'temperature': 0.25,
-                'maxOutputTokens': 240,
-                'responseMimeType': 'application/json',
-            },
+            'generationConfig': socratic_gen_cfg,
         }
         try:
             raw, used_model = await self._generate_with_fast_fallback(body)
@@ -941,7 +962,7 @@ class GeminiService:
         if not combined:
             return 'uncertain', 'Bạn chưa nhập câu trả lời.', None
 
-        if self._settings.gemini_mock_mode or not self._settings.gemini_api_key:
+        if self._settings.gemini_mock_mode or not self._settings.has_gemini_key:
             # Kiểm tra đồng nghĩa / từ khóa cốt lõi từ accepted + rubric khi offline/mock
             norm_comb = combined.lower()
             for acc in accepted_answers:
@@ -962,15 +983,28 @@ class GeminiService:
             f'Đáp án chuẩn tham khảo: {accepted_answers}\n'
             f'Rubric từng bước: {rubric_steps}\n'
             f'Bài làm của học sinh: "{combined}"\n\n'
-            'Hãy chấm công tâm, chấp nhận cách diễn đạt tương đương đúng bản chất kiến thức. '
-            'Trả đúng JSON: {"result": "correct"|"incorrect"|"uncertain", '
-            '"feedbackVi": "<nhận xét ngắn 1-2 câu>", "hintVi": "<gợi ý 1 bước nếu incorrect, null nếu correct>"}.'
+            'Hãy tự kiểm chứng từng bước biến đổi tương đương, dấu thập phân (dấu phẩy/chấm) và đơn vị đo trong "_reasoningScratchpad" trước khi chốt "result". '
+            'Nhận xét "feedbackVi" và "hintVi" phải viết bằng tiếng Việt tự nhiên cho học sinh, không lộ đáp số cuối nếu sai.\n'
+            'Trả đúng DUY NHẤT 1 JSON object: '
+            '{"_reasoningScratchpad": "<nháp kiểm chứng nội bộ>", '
+            '"result": "correct"|"incorrect"|"uncertain", '
+            '"feedbackVi": "<nhận xét ngắn 1-2 câu>", '
+            '"hintVi": "<gợi ý 1 bước nếu incorrect, null nếu correct>"}.'
         )
         try:
-            raw, _ = await self._generate_with_fallback(
-                {'contents': [{'parts': [{'text': prompt_text}]}]}
+            raw, _ = await self._generate_with_fast_fallback(
+                {
+                    'contents': [{'role': 'user', 'parts': [{'text': prompt_text}]}],
+                    'generationConfig': {
+                        'temperature': 0.2,
+                        'maxOutputTokens': 2400,
+                        'responseMimeType': 'application/json',
+                        'thinkingConfig': {'thinkingLevel': 'medium'},
+                    },
+                }
             )
-            parsed = _parse_json_object(_extract_candidate_text(raw))
+            parsed = _parse_json_object(_extract_candidate_text(raw) or '{}')
+            parsed.pop('_reasoningScratchpad', None)
             res = str(parsed.get('result', 'incorrect')).strip().lower()
             if res not in {'correct', 'incorrect', 'uncertain'}:
                 res = 'incorrect'
@@ -1105,14 +1139,24 @@ class GeminiService:
                     }
                 )
 
+        npc_stem_thinking = active_subject in {
+            'TOAN',
+            'VAT_LY',
+            'HOA_HOC',
+            'SINH_HOC',
+            'TIN_HOC',
+        }
+        npc_gen_cfg: dict[str, Any] = {
+            'temperature': 0.55 if npc_stem_thinking else 0.65,
+            'maxOutputTokens': 2400,
+            'responseMimeType': 'application/json',
+        }
+        if npc_stem_thinking:
+            npc_gen_cfg['thinkingConfig'] = {'thinkingLevel': 'medium'}
         body = {
             'systemInstruction': {'parts': [{'text': system_prompt}]},
             'contents': [{'role': 'user', 'parts': parts}],
-            'generationConfig': {
-                'temperature': 0.65,
-                'maxOutputTokens': 2048,
-                'responseMimeType': 'application/json',
-            },
+            'generationConfig': npc_gen_cfg,
         }
         try:
             raw, used_model = await self._generate_with_fast_fallback(

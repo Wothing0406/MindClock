@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections import deque
 from contextlib import asynccontextmanager
+import time
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -52,15 +54,61 @@ def create_ios_web_app(settings: IosWebApiSettings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    is_prod_env = cfg.app_env.lower() == 'production'
+    default_origins = (
+        ['https://mindclock.online', 'https://www.mindclock.online']
+        if is_prod_env
+        else ['*']
+    )
+    cors_regex = (
+        r'^https://([a-zA-Z0-9-]+\.)?mindclock\.online$'
+        if is_prod_env
+        else r'^https://([a-zA-Z0-9-]+\.)?(mindclock\.online|trycloudflare\.com|workers\.dev)$'
+    )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=cfg.cors_origins_list or ['*'],
-        allow_origin_regex=r'^https://([a-zA-Z0-9-]+\.)?(mindclock\.online|trycloudflare\.com|workers\.dev)$',
+        allow_origins=cfg.cors_origins_list or default_origins,
+        allow_origin_regex=cors_regex,
         allow_credentials=True,
         allow_methods=['*'],
         allow_headers=['*'],
     )
     app.add_middleware(GZipMiddleware, minimum_size=500)
+
+    rate_buckets: dict[str, deque[float]] = {}
+
+    @app.middleware('http')
+    async def _ios_web_security_and_rate_limit(request: Request, call_next):
+        path = request.url.path
+        if cfg.app_env.lower() != 'test' and path.startswith('/api/v1/auth/'):
+            ip = (
+                request.headers.get('cf-connecting-ip')
+                or (request.headers.get('x-forwarded-for') or '').split(',')[0].strip()
+                or (request.client.host if request.client else 'local')
+            )
+            now = time.monotonic()
+            if len(rate_buckets) > 2048:
+                for k in [k for k, dq in rate_buckets.items() if not dq or (now - dq[-1] >= 60.0)]:
+                    rate_buckets.pop(k, None)
+            q = rate_buckets.setdefault(f'auth:{ip}', deque())
+            while q and now - q[0] >= 60.0:
+                q.popleft()
+            if len(q) >= 30:
+                resp_429 = err_envelope(
+                    429,
+                    'RATE_LIMITED',
+                    'Bạn thao tác hơi nhanh, vui lòng đợi ít giây rồi thử lại nhé.',
+                )
+                resp_429.headers['Retry-After'] = '60'
+                return resp_429
+            q.append(now)
+
+        response = await call_next(request)
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'DENY')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        response.headers.setdefault('Permissions-Policy', 'geolocation=(), payment=()')
+        return response
 
     @app.exception_handler(AppError)
     async def _handle_app_error(_request: Request, exc: AppError):

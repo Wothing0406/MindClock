@@ -538,31 +538,8 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({
 
         <div className="sub-box-soft" style={{ marginBottom: 0 }}>
           <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className={`btn btn-compact ${meMember?.micEnabled ? 'btn-amber' : 'btn-secondary'}`}
-                onClick={async () => {
-                  const updated = await iosApi.updateStudyRoomMedia(activeRoom.roomId, {
-                    micEnabled: !meMember?.micEnabled,
-                  });
-                  setActiveRoom(updated);
-                }}
-              >
-                {meMember?.micEnabled ? 'Tắt mic' : 'Bật mic'}
-              </button>
-              <button
-                type="button"
-                className={`btn btn-compact ${meMember?.camEnabled ? 'btn-amber' : 'btn-secondary'}`}
-                onClick={async () => {
-                  const updated = await iosApi.updateStudyRoomMedia(activeRoom.roomId, {
-                    camEnabled: !meMember?.camEnabled,
-                  });
-                  setActiveRoom(updated);
-                }}
-              >
-                {meMember?.camEnabled ? 'Tắt camera' : 'Bật camera'}
-              </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="pill">Phòng học yên tĩnh</span>
               {amHost && (
                 <button
                   type="button"
@@ -1025,9 +1002,9 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
       <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
         <span className="pill pill-green">
           Mã trận: {match.matchCode} · {getSubjectLabelVi(match.subjectCode)} ·{' '}
-          {match.formatMode === 'true_false_4'
+          {qFmt.includes('TRUE_FALSE')
             ? 'Đúng / Sai 4 ý'
-            : match.formatMode === 'short_answer'
+            : qFmt.includes('SHORT')
               ? 'Điền đáp số'
               : 'Chọn 1 đáp án'}
         </span>

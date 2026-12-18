@@ -235,28 +235,63 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                 'params': oxyz_params,
             }
 
-    # 4. Bảng biến thiên hàm bậc ba
+    # 4. Bảng biến thiên hàm bậc ba y = ax³ + bx² + cx + d
     if 'bảng biến thiên' in blob_low and subj == 'TOAN':
-        cub = re.search(r'x³\s*-\s*(\d+)x²\s*([+-]\s*\d+)?', raw_blob.replace(' ', ''))
+        norm_cub = (
+            raw_blob.replace(' ', '')
+            .replace('−', '-')
+            .replace('³', '^3')
+            .replace('²', '^2')
+        )
+        cub = re.search(
+            r'y=([-+]?\d*(?:[.,]\d+)?)x\^3([-+]\d*(?:[.,]\d+)?x\^2)?([-+]\d*(?:[.,]\d+)?x)?([-+]\d+(?:[.,]\d+)?)?',
+            norm_cub,
+        )
+        if not cub:
+            cub = re.search(
+                r'([-+]?\d*(?:[.,]\d+)?)x\^3([-+]\d*(?:[.,]\d+)?x\^2)?([-+]\d*(?:[.,]\d+)?x)?([-+]\d+(?:[.,]\d+)?)?',
+                norm_cub,
+            )
         if cub:
-            b3 = int(cub.group(1))
-            c0 = int(cub.group(2)) if cub.group(2) else 0
-            x2 = (2 * b3) // 3 if b3 % 3 == 0 else round((2 * b3) / 3, 1)
-            y2 = round((float(x2) ** 3) - b3 * (float(x2) ** 2) + c0, 1)
-            return {
-                'kind': 'variation_table',
-                'titleVi': 'Bảng biến thiên của hàm số theo đề bài',
-                'params': {
-                    'x1': '0',
-                    'x2': f'{x2:g}',
-                    'y1': str(c0),
-                    'y2': f'{y2:g}',
-                    'x1Tex': '$0$',
-                    'x2Tex': f'${x2:g}$',
-                    'y1Tex': f'${c0}$',
-                    'y2Tex': f'${y2:g}$',
-                },
-            }
+            def _parse_coef(raw_c: str | None, default_one: bool = False) -> float:
+                if raw_c is None or raw_c == '':
+                    return 1.0 if default_one else 0.0
+                s = raw_c.replace('x^2', '').replace('x', '').replace(',', '.')
+                if s in ('', '+'):
+                    return 1.0
+                if s == '-':
+                    return -1.0
+                return float(s)
+
+            a3 = _parse_coef(cub.group(1), default_one=True)
+            b3 = _parse_coef(cub.group(2), default_one=False)
+            c3 = _parse_coef(cub.group(3), default_one=False)
+            d3 = _parse_coef(cub.group(4), default_one=False)
+            disc = b3 * b3 - 3.0 * a3 * c3
+            if abs(a3) > 1e-9 and disc > 1e-9:
+                sqrt_d = disc ** 0.5
+                r_a = (-b3 - sqrt_d) / (3.0 * a3)
+                r_b = (-b3 + sqrt_d) / (3.0 * a3)
+                x1, x2 = (r_a, r_b) if r_a < r_b else (r_b, r_a)
+                x1 = round(x1, 2)
+                x2 = round(x2, 2)
+                y1 = round(a3 * (x1 ** 3) + b3 * (x1 ** 2) + c3 * x1 + d3, 2)
+                y2 = round(a3 * (x2 ** 3) + b3 * (x2 ** 2) + c3 * x2 + d3, 2)
+                return {
+                    'kind': 'variation_table',
+                    'titleVi': 'Bảng biến thiên của hàm số theo đề bài',
+                    'params': {
+                        'aSign': 1 if a3 > 0 else -1,
+                        'x1': f'{x1:g}',
+                        'x2': f'{x2:g}',
+                        'y1': f'{y1:g}',
+                        'y2': f'{y2:g}',
+                        'x1Tex': f'${x1:g}$',
+                        'x2Tex': f'${x2:g}$',
+                        'y1Tex': f'${y1:g}$',
+                        'y2Tex': f'${y2:g}$',
+                    },
+                }
 
     # 5. Đồ thị hàm số (Hàm phân thức y = (ax + b)/(cx + d) hoặc Parabol)
     if subj == 'TOAN' and any(k in blob_low for k in ('đồ thị', 'tiệm cận', 'parabol')):
@@ -323,7 +358,7 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                 },
             }
 
-    # 6. Dao động điều hòa Vật lí
+    # 6. Dao động điều hòa & Mạch điện xoay chiều RLC Vật lí
     if subj == 'VAT_LY' and ('dao động điều hòa' in blob_low or 'sóng hình sin' in blob_low):
         hm = re.search(r'x\s*=\s*(\d+(?:[.,]\d+)?)\s*cos\s*\(\s*([^)]+)\)', raw_blob, flags=re.IGNORECASE)
         if hm:
@@ -342,6 +377,40 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                     'formulaTex': f'$x = {amp}\\cos({arg_tex})$',
                 },
             }
+
+    if subj == 'VAT_LY' and (
+        any(k in blob_low for k in ('mạch rlc', 'đoạn mạch rlc', 'rlc nối tiếp', 'r, l, c nối tiếp'))
+        or (
+            'điện áp xoay chiều' in blob_low
+            and any(k in blob_low for k in ('rlc', 'cuộn cảm', 'tụ điện', 'mắc nối tiếp'))
+        )
+    ):
+        rm = re.search(r'\bR\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)', raw_blob, flags=re.IGNORECASE)
+        um = re.search(
+            r'u\s*=\s*([0-9]+(?:[.,]\d+)?(?:\s*(?:√2|\\sqrt\{2\}))?)\s*(?:\\?cos)\s*\(\s*([^)]+)\)',
+            raw_blob,
+            flags=re.IGNORECASE,
+        )
+        r_tex = f'$R = {rm.group(1)}\\,\\Omega$' if rm else '$R$'
+        if um:
+            u_amp_tex = um.group(1).replace('√2', '\\sqrt{2}')
+            u_arg_tex = um.group(2).strip().replace('π', '\\pi ')
+            u_tex = f'$u = {u_amp_tex}\\cos({u_arg_tex})$'
+        else:
+            u_tex = '$u_{AB} = U_0\\cos(\\omega t + \\varphi)$'
+        return {
+            'kind': 'wave_circuit',
+            'titleVi': 'Sơ đồ đoạn mạch điện xoay chiều $R - L - C$ nối tiếp',
+            'params': {
+                'rTex': r_tex,
+                'lTex': '$L$',
+                'cTex': '$C$',
+                'uTex': u_tex,
+                'posAmpTex': '$+U_0$',
+                'negAmpTex': '$-U_0$',
+                'formulaTex': u_tex,
+            },
+        }
 
     # 7. Biểu đồ cột / Mẫu số liệu ghép nhóm
     if any(k in blob_low for k in ('ghép nhóm', 'biểu đồ', 'bảng số liệu')):

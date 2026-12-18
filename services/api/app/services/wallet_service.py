@@ -155,9 +155,13 @@ def earn_wallet_reward(
         else:
             delta = 8
         reason = f'Hoàn thành Bàn Đốt Giờ {duration_minutes} phút (+{delta} Xu)'
-    elif source_type in {'boss_victory', 'group_study'}:
+    elif source_type == 'boss_victory':
+        stage_clamped = min(max(int(duration_minutes or 0), 0), 10)
+        delta = 25 + stage_clamped * 4
+        reason = f'Vượt ải đối thủ quán học (+{delta} Xu)'
+    elif source_type == 'group_study':
         delta = 25
-        reason = 'Vượt ải Boss THPT / Học nhóm (+25 Xu)'
+        reason = 'Hoàn thành phiên học nhóm (+25 Xu)'
     else:
         raise WalletDomainError(400, 'INVALID_EARN_SOURCE', 'Nguồn nhận thưởng không hợp lệ.')
 

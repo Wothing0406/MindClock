@@ -111,10 +111,24 @@ def test_t151_infer_diagram_specs_across_stem_types() -> None:
         {
             'subject': 'TOAN',
             'topic': 'khao_sat_ham_so',
-            'stem': 'Cho hàm số y = f(x) có bảng biến thiên trên đoạn [-2; 2].',
+            'stem': 'Cho hàm số y = x³ - 3x + 2 có bảng biến thiên trên đoạn [-2; 2].',
         }
     )
     assert s1 is not None and s1['kind'] == 'variation_table'
+    assert s1['params']['x1'] == '-1'
+    assert s1['params']['x2'] == '1'
+
+    # Khi đề chỉ nêu y = f(x) mà không cho công thức hay cực trị cụ thể -> không tự bịa số liệu bảng biến thiên
+    assert (
+        infer_question_diagram_spec(
+            {
+                'subject': 'TOAN',
+                'topic': 'khao_sat_ham_so',
+                'stem': 'Cho hàm số y = f(x) có bảng biến thiên trên đoạn [-2; 2].',
+            }
+        )
+        is None
+    )
 
     s2 = infer_question_diagram_spec(
         {
@@ -138,10 +152,11 @@ def test_t151_infer_diagram_specs_across_stem_types() -> None:
         {
             'subject': 'DIA_LY',
             'topic': 'kinh_te_vung',
-            'stem': 'Căn cứ vào biểu đồ sản lượng xuất khẩu qua các năm, nhận xét nào đúng?',
+            'stem': 'Căn cứ vào biểu đồ sản lượng xuất khẩu qua các năm 2021: 312; 2022: 371; 2023: 355 (tỷ USD), nhận xét nào đúng?',
         }
     )
     assert s4 is not None and s4['kind'] == 'bar_chart'
+    assert len(s4['params']['bars']) == 3
 
 
 def test_t151_generate_practice_supports_12_and_22_question_3part_exams_cleanly(

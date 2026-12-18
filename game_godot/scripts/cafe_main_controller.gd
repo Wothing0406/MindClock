@@ -410,7 +410,9 @@ func _on_external_action_requested(act: String) -> void:
 		return
 	if _any_modal_open():
 		return
-	if act == "interact" or act == "sit":
+	if act == "dodge":
+		dodge_or_shield_boss_aoe()
+	elif act == "interact" or act == "sit":
 		_trigger_context_action()
 
 
@@ -1093,6 +1095,9 @@ func _sync_zone_bgm() -> void:
 
 
 func _sync_bgm_volume_ducking() -> void:
+	if _has_active_tts_audio and not cs.npc_tts_active:
+		_has_active_tts_audio = false
+		_sync_npc_voice_ui()
 	if bgm_player == null or bgm_player.stream == null:
 		return
 	if cs.audio_muted or cs.bgm_volume <= 0.01:
@@ -3891,7 +3896,7 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 	var clean_subj_open: String = subject_code.strip_edges().to_upper()
 	if _quiz_mode == "boss_battle":
 		if cs.raid_status != "IN_BATTLE":
-			cs.setup_raid_lobby("coop", 3, clean_subj_open)
+			cs.setup_raid_lobby("solo", 1, clean_subj_open)
 			cs.raid_members[0]["is_ready"] = true
 			cs.start_raid_battle()
 		start_live_onmap_boss_raid(clean_subj_open)
@@ -4977,7 +4982,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 
 	_btn_dock_ult = Button.new()
 	_btn_dock_ult.visible = false
-	_btn_dock_ult.text = "Bật Tuyệt Kỹ 100 MP (x2.0)"
+	_btn_dock_ult.text = "Bật Tuyệt Kỹ 100 Nội lực (x2.0)"
 	_style_btn(_btn_dock_ult, true, 14)
 	_btn_dock_ult.pressed.connect(func() -> void:
 		_armed_ultimate = not _armed_ultimate
@@ -5183,6 +5188,8 @@ func start_live_onmap_boss_raid(subject_code: String) -> void:
 	]
 	for i in range(1, cs.raid_members.size()):
 		var m: Dictionary = cs.raid_members[i]
+		if bool(m.get("is_empty_slot", false)):
+			continue
 		var inst: Node2D = npc_scene.instantiate() as Node2D
 		inst.position = ally_slots[(i - 1) % ally_slots.size()]
 		inst.set("npc_slug", str(m.get("hero_id", "gia-huy")))

@@ -193,6 +193,8 @@ class AuthService:
             or str(info.get('name') or '').strip()[:32]
             or email.split('@', 1)[0][:32]
         )
+        existing_acc = self.repo.get_account_by_email(email)
+        was_unverified = existing_acc is not None and existing_acc.email_verified_at is None
         user = self.repo.upsert_linked_user_account(
             auth_subject=uid,
             email=email,
@@ -200,7 +202,8 @@ class AuthService:
             alias=alias,
         )
         acc = self.repo.get_account_for_user(user.id)
-        if acc is not None and acc.email_verified_at is None:
+        if acc is not None and (was_unverified or acc.email_verified_at is None):
+            acc.password_hash = f'google_oauth${sub[:48]}'
             acc.email_verified_at = datetime.now(timezone.utc)
         self.db.commit()
 
@@ -315,13 +318,13 @@ class AuthService:
                     'Không kết nối được hộp thư gửi mã. Bạn kiểm tra lại địa chỉ email hoặc thử lại sau ít giây.',
                 ) from exc
 
-        if self.cfg.app_env.lower() in {'development', 'test', 'local'} or purpose == 'verify_email':
+        if self.cfg.app_env.lower() in {'development', 'test', 'local'}:
             return False
 
         raise AppError(
             503,
             'MAILER_NOT_CONFIGURED',
-            'Máy chủ chưa bật hộp thư gửi mã tự động. Quản trị viên cần điền cấu hình SMTP Gmail hoặc Resend trên máy chủ.',
+            'Máy chủ chưa bật hộp thư gửi mã tự động.',
         )
 
     def _issue_and_send_otp(
@@ -363,13 +366,13 @@ class AuthService:
                 )
 
         six_code = f'{secrets.randbelow(900000) + 100000}'
+        sent_live = self._deliver_otp_email(recipient_email=email, code=six_code, purpose=purpose)
         self.repo.create_otp_code(
             email=email,
             purpose=purpose,
             code_hash=sha256_hex(six_code),
             expires_at=now + timedelta(minutes=10),
         )
-        sent_live = self._deliver_otp_email(recipient_email=email, code=six_code, purpose=purpose)
         self.db.commit()
         payload: dict[str, Any] = {
             'sent': True,
@@ -382,10 +385,11 @@ class AuthService:
                 else f'Đã cấp mã xác thực 6 số cho tài khoản {email}.'
             ),
         }
-        if not sent_live and self.cfg.app_env.lower() in {'development', 'test', 'local'}:
+        is_dev_env = self.cfg.app_env.lower() in {'development', 'test', 'local'}
+        if not sent_live and is_dev_env:
             payload['devPreviewCode'] = six_code
-        if not sent_live and allow_instant_code:
-            payload['instantVerifyCode'] = six_code
+            if allow_instant_code:
+                payload['instantVerifyCode'] = six_code
         return payload
 
     def _verify_and_consume_otp(self, *, email: str, purpose: str, raw_code: str) -> None:

@@ -938,7 +938,11 @@ class CommitmentGroupService:
     ) -> dict[str, Any]:
         if self._active_member(group_id, user.id) is None:
             raise CommitmentGroupError(403, 'GROUP_MEMBER_REQUIRED', 'Bạn không ở trong nhóm này.')
-        bounty = self.db.get(GroupMistakeBounty, bounty_id)
+        bounty = self.db.scalar(
+            select(GroupMistakeBounty)
+            .where(GroupMistakeBounty.id == bounty_id)
+            .with_for_update()
+        )
         if bounty is None or bounty.group_id != group_id:
             raise CommitmentGroupError(404, 'BOUNTY_NOT_FOUND', 'Không tìm thấy câu cần cứu bồ.')
         if bounty.author_user_id == user.id:
@@ -960,7 +964,7 @@ class CommitmentGroupService:
         else:
             raw_ans = (short_answer_text or '').strip().lower().replace(',', '.')
             expected = str(q.get('shortAnswerCanonical') or '').strip().lower().replace(',', '.')
-            if not raw_ans or (expected and raw_ans != expected):
+            if not raw_ans or not expected or raw_ans != expected:
                 raise CommitmentGroupError(422, 'WRONG_RESCUE_ANSWER', 'Đáp số chưa khớp, bạn kiểm tra lại phép tính nhé.')
         bounty.status = 'rescued'
         bounty.rescuer_user_id = user.id

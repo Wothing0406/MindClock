@@ -201,6 +201,23 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
     }
   }
 
+  if (
+    low.includes('mạch rlc') ||
+    low.includes('rlc nối tiếp') ||
+    (low.includes('điện áp xoay chiều') && (low.includes('cuộn cảm') || low.includes('tụ điện')))
+  ) {
+    return {
+      kind: 'wave_circuit',
+      titleVi: 'Sơ đồ đoạn mạch điện xoay chiều $R - L - C$ nối tiếp',
+      params: {
+        rTex: '$R$',
+        lTex: '$L$',
+        cTex: '$C$',
+        uTex: '$u_{AB} = U_0\\cos(\\omega t + \\varphi)$',
+      },
+    };
+  }
+
   return null;
 }
 
@@ -832,6 +849,53 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
           <TexPin x={130} y={76} vbH={136} tex={y1} color="#1A6B54" />
           <TexPin x={204} y={114} vbH={136} tex={y2} color="#C84B31" />
           <TexPin x={272} y={76} vbH={136} tex="$+\infty$" fontSize="0.72rem" />
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'wave_circuit') {
+    const rTex = String(params.rTex || '$R$');
+    const lTex = String(params.lTex || '$L$');
+    const cTex = String(params.cTex || '$C$');
+    const uTex = String(params.uTex || params.formulaTex || '$u_{AB} = U_0\\cos(\\omega t + \\varphi)$');
+    return (
+      <div style={boxStyle} aria-label="Sơ đồ mạch điện xoay chiều RLC nối tiếp" data-diagram-kind="wave_circuit">
+        {titleEl}
+        <div style={stageWrapStyle(122)}>
+          <svg viewBox="0 0 300 122" width="100%" height="100%" role="img">
+            {/* Dây dẫn nối tiếp A -> R -> L -> C -> B */}
+            <line x1="26" y1="54" x2="66" y2="54" stroke="#1F2421" strokeWidth="1.8" />
+            <rect x="66" y="42" width="46" height="24" rx="3" fill="#FFFFFF" stroke="#1A6B54" strokeWidth="1.8" />
+            <line x1="112" y1="54" x2="136" y2="54" stroke="#1F2421" strokeWidth="1.8" />
+            <path
+              d="M 136 54 A 7 7 0 0 1 150 54 A 7 7 0 0 1 164 54 A 7 7 0 0 1 178 54 A 7 7 0 0 1 192 54"
+              fill="none"
+              stroke="#B56314"
+              strokeWidth="1.9"
+            />
+            <line x1="192" y1="54" x2="222" y2="54" stroke="#1F2421" strokeWidth="1.8" />
+            <line x1="222" y1="38" x2="222" y2="70" stroke="#C84B31" strokeWidth="2.2" />
+            <line x1="232" y1="38" x2="232" y2="70" stroke="#C84B31" strokeWidth="2.2" />
+            <line x1="232" y1="54" x2="274" y2="54" stroke="#1F2421" strokeWidth="1.8" />
+            <circle cx="26" cy="54" r="3.4" fill="#1F2421" />
+            <circle cx="274" cy="54" r="3.4" fill="#1F2421" />
+            {/* Nhánh kí hiệu điện áp xoay chiều hai đầu A-B */}
+            <path
+              d="M 32 88 L 136 88 M 164 88 L 268 88"
+              stroke="#8B7E6A"
+              strokeDasharray="3 3"
+              strokeWidth="1.2"
+            />
+            <circle cx="150" cy="88" r="11" fill="#FFFFFF" stroke="#1A6B54" strokeWidth="1.4" />
+            <path d="M 143 88 Q 146.5 81, 150 88 T 157 88" fill="none" stroke="#1A6B54" strokeWidth="1.5" />
+          </svg>
+          <TexPin x={26} y={34} vbH={122} tex="$A$" />
+          <TexPin x={89} y={26} vbH={122} tex={rTex} color="#1A6B54" />
+          <TexPin x={164} y={26} vbH={122} tex={lTex} color="#B56314" />
+          <TexPin x={227} y={24} vbH={122} tex={cTex} color="#C84B31" />
+          <TexPin x={274} y={34} vbH={122} tex="$B$" />
+          <TexPin x={150} y={110} vbH={122} tex={uTex} color="#3D4F49" fontSize="0.74rem" bg />
         </div>
       </div>
     );

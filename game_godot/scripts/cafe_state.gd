@@ -2006,6 +2006,8 @@ func _connect_ws_if_available() -> void:
 		user_id.uri_encode(),
 		current_zone.uri_encode(),
 	]
+	if not auth_token.strip_edges().is_empty():
+		ws_url += "&token=%s" % auth_token.strip_edges().uri_encode()
 	_ws = WebSocketPeer.new()
 	var err: int = _ws.connect_to_url(ws_url)
 	if err != OK:
@@ -2559,15 +2561,16 @@ func order_menu_item(item_id: String) -> bool:
 
 
 func award_boss_victory(stage: int) -> int:
-	var reward := 25 + stage * 4
+	var clamped_stage := clampi(stage, 0, 10)
+	var reward := 25 + clamped_stage * 4
 	coins += reward
-	xp += 20 + stage * 5
+	xp += 20 + clamped_stage * 5
 	just_defeated_boss_level = stage
 	last_battle_result = "victory"
 	combat_win_streak += 1
 	consecutive_wrong_answers = 0
 	stage_level = stage + 1
-	_post_online_wallet_earn("boss_victory", "group_match_%d_%d" % [stage, Time.get_unix_time_from_system()], 0)
+	_post_online_wallet_earn("boss_victory", "group_match_%d_%d" % [stage, Time.get_unix_time_from_system()], clamped_stage)
 	emit_to_host("bossVictory", {
 		"stageCleared": stage,
 		"rewardCoins": reward,
@@ -2762,7 +2765,7 @@ func start_raid_battle() -> bool:
 	raid_party_combo = 0
 	raid_boss_hp = raid_boss_max_hp
 	var bspec: Dictionary = get_boss_for_subject(active_boss_subject)
-	raid_last_bark_vi = "%s xuất hiện! Giải đúng & nhanh (<=18s) để nổ Đòn Chí Mạng CRIT 1.5x, tích 100 MP mở Tuyệt Kỹ Tổ Đội!" % str(bspec.get("name", "Boss THPT"))
+	raid_last_bark_vi = "%s xuất hiện! Giải đúng & nhanh (<=18s) để tung Đòn Mạnh 1.5x, tích đủ 100 Nội lực mở Tuyệt Kỹ Tổ Đội!" % str(bspec.get("name", "Đối thủ THPT"))
 	state_updated.emit()
 	return true
 
@@ -2816,14 +2819,14 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 
 		if raid_boss_hp <= 0:
 			raid_status = "VICTORY"
-			raid_last_bark_vi = "%s: \"Khá lắm! Tư duy và tốc độ phối hợp của tổ đội thật đáng nể — phần thưởng thuộc về các ngươi!\"" % str(bspec.get("name", "Boss"))
+			raid_last_bark_vi = "%s: \"Khá lắm! Tư duy và tốc độ phối hợp của tổ đội thật đáng nể — phần thưởng thuộc về các bạn!\"" % str(bspec.get("name", "Đối thủ"))
 		elif is_crit or did_ult:
-			raid_last_bark_vi = "%s: \"Gừ!! Đòn %s vừa rồi xuyên thủng giáp phòng ngự của ta rồi!\"" % [
-				str(bspec.get("name", "Boss")),
-				"TUYỆT KỸ TỔ ĐỘI 2.0x" if did_ult else "CHÍ MẠNG CRIT 1.5x",
+			raid_last_bark_vi = "%s: \"Đòn %s vừa rồi xuyên qua lá chắn phòng ngự của ta rồi!\"" % [
+				str(bspec.get("name", "Đối thủ")),
+				"TUYỆT KỸ TỔ ĐỘI 2.0x" if did_ult else "MẠNH 1.5x",
 			]
 		else:
-			raid_last_bark_vi = "Tổ đội liên kích chuẩn xác (-%d HP Boss · Chuỗi Combo x%d)!" % [total_dmg, raid_party_combo]
+			raid_last_bark_vi = "Tổ đội liên kích chuẩn xác (-%d Thể lực đối thủ · Chuỗi đúng x%d)!" % [total_dmg, raid_party_combo]
 	else:
 		var lost_combo: int = raid_party_combo
 		raid_party_combo = 0
@@ -2832,8 +2835,8 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 		counter_dmg = 16 + stage_level * 3
 		for m in raid_members:
 			m["hp"] = maxi(0, int(m["hp"]) - counter_dmg)
-		raid_last_bark_vi = "%s phản đòn! Lộ sơ hở kiến thức -> Gãy chuỗi Combo x%d & trừ -%d HP toàn đội!" % [
-			str(bspec.get("name", "Boss")),
+		raid_last_bark_vi = "%s phản đòn! Gãy chuỗi đúng x%d & trừ -%d Thể lực toàn đội!" % [
+			str(bspec.get("name", "Đối thủ")),
 			lost_combo,
 			counter_dmg,
 		]
@@ -2980,7 +2983,7 @@ func finalize_team_pvp_result() -> Dictionary:
 	if won:
 		combat_win_streak += 1
 		last_battle_result = "pvp_win"
-	team_pvp_last_reward_vi = "ĐỘI THẮNG: %s (%d vs %d điểm) · Thưởng đội của bạn: +%d EXP, +%d Xu & [%s]!" % [
+	team_pvp_last_reward_vi = "ĐỘI THẮNG: %s (%d vs %d điểm) · Thưởng đội của bạn: +%d Điểm rèn luyện, +%d Xu & [%s]!" % [
 		"ĐỘI ĐỎ · ALPHA" if won else "ĐỘI XANH · OMEGA",
 		a_sc,
 		o_sc,
@@ -3065,6 +3068,8 @@ func apply_host_json(json_str: String) -> void:
 		voice_volume = clampf(float(d["voiceVolume"]), 0.0, 1.0)
 	if d.has("reduceMotion"):
 		reduce_motion = bool(d["reduceMotion"])
+	if d.has("fpsLimit"):
+		Engine.max_fps = clampi(int(d["fpsLimit"]), 24, 120)
 	var should_refresh_online: bool = false
 	if d.has("apiBaseUrl") and str(d["apiBaseUrl"]).length() > 0:
 		var next_api := str(d["apiBaseUrl"])

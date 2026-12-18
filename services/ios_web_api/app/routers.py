@@ -353,11 +353,27 @@ def build_api_router(
         user: User = Depends(get_current_user),
         db: Session = Depends(get_db),
     ) -> JSONResponse:
-        _ = user
+        from app.repositories.auth_repository import AuthRepository
+
+        is_dev = cfg.app_env.lower() in {'development', 'test', 'local'}
+        user_email = (AuthRepository(db).get_email_for_user(user.id) or '').strip().lower()
+        if not is_dev and not user_email.endswith('@mindclock.online'):
+            raise AppError(
+                403,
+                'ADMIN_REQUIRED',
+                'Chỉ quản trị viên mới được phép thay đổi liên kết Phím tắt hệ thống.',
+            )
+        clean_url = (body.icloud_url or '').strip()
+        if clean_url and not clean_url.startswith('https://www.icloud.com/shortcuts/'):
+            raise AppError(
+                422,
+                'INVALID_ICLOUD_SHORTCUT_URL',
+                'Liên kết Phím tắt iCloud phải bắt đầu bằng https://www.icloud.com/shortcuts/.',
+            )
         links = save_persisted_icloud_shortcut(
             db,
             cfg,
-            icloud_url=body.icloud_url,
+            icloud_url=clean_url,
             shortcut_key=body.shortcut_key,
         )
         return ok_envelope(

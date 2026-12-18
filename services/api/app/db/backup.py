@@ -14,12 +14,22 @@ from app.db.base import Base
 # Thứ tự bảng theo chiều phụ thuộc khóa ngoại (cha -> con khi restore; ngược lại khi xóa)
 ORDERED_TABLE_NAMES: tuple[str, ...] = (
     'users',
+    'local_auth_accounts',
+    'email_otp_codes',
+    'web_auth_handoffs',
     'alarms',
+    'ios_alarm_sync_states',
     'timetable_slots',
     'questions',
+    'evolving_firestore_docs',
     'alarm_sessions',
     'attempts',
     'study_sessions',
+    'focus_shift_sessions',
+    'daily_reports',
+    'subject_memories',
+    'user_wallets',
+    'wallet_ledgers',
     'xp_ledger',
     'topic_progress',
     'idempotency_records',
@@ -38,6 +48,15 @@ ORDERED_TABLE_NAMES: tuple[str, ...] = (
     'study_rooms',
     'study_room_members',
     'study_room_invites',
+    'commitment_groups',
+    'commitment_group_members',
+    'commitment_group_invites',
+    'commitment_group_join_requests',
+    'commitment_pet_care',
+    'commitment_group_busy_days',
+    'group_study_schedules',
+    'group_study_schedule_members',
+    'group_mistake_bounties',
 )
 
 
@@ -88,7 +107,7 @@ def export_database_snapshot(engine: Engine) -> dict[str, Any]:
 
     checksum = _compute_tables_sha256(tables_payload)
     return {
-        'schemaVersion': '0003_add_pvp_match_tables',
+        'schemaVersion': '0017_email_otp_auth',
         'exportedAt': datetime.now(timezone.utc).isoformat(),
         'tableOrder': list(ORDERED_TABLE_NAMES),
         'rowCounts': {k: len(v) for k, v in tables_payload.items()},

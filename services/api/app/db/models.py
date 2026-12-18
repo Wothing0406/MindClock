@@ -686,10 +686,13 @@ class LocalAuthAccount(Base):
 
 class EmailOtpCode(Base):
     __tablename__ = 'email_otp_codes'
+    __table_args__ = (
+        Index('ix_email_otp_email_purpose_created', 'email', 'purpose', 'created_at'),
+    )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
-    email: Mapped[str] = mapped_column(String(254), index=True)
-    purpose: Mapped[str] = mapped_column(String(32), index=True)
+    email: Mapped[str] = mapped_column(String(254))
+    purpose: Mapped[str] = mapped_column(String(32))
     code_hash: Mapped[str] = mapped_column(String(128))
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -792,7 +795,7 @@ class WalletLedger(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+        String(36), ForeignKey('users.id', ondelete='CASCADE')
     )
     currency: Mapped[str] = mapped_column(String(24))
     delta: Mapped[int] = mapped_column(Integer)
@@ -831,13 +834,13 @@ class EvolvingFirestoreDoc(Base):
     )
 
     id: Mapped[str] = mapped_column(String(96), primary_key=True, default=new_uuid)
-    collection_name: Mapped[str] = mapped_column(String(48), index=True)
-    doc_id: Mapped[str] = mapped_column(String(96), index=True)
-    subject: Mapped[str] = mapped_column(String(32), default='', index=True)
-    grade: Mapped[str] = mapped_column(String(16), default='', index=True)
-    topic: Mapped[str] = mapped_column(String(96), default='', index=True)
-    status: Mapped[str] = mapped_column(String(32), default='ACTIVE', index=True)
-    exam_year: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    collection_name: Mapped[str] = mapped_column(String(48))
+    doc_id: Mapped[str] = mapped_column(String(96))
+    subject: Mapped[str] = mapped_column(String(32), default='')
+    grade: Mapped[str] = mapped_column(String(16), default='')
+    topic: Mapped[str] = mapped_column(String(96), default='')
+    status: Mapped[str] = mapped_column(String(32), default='ACTIVE')
+    exam_year: Mapped[int] = mapped_column(Integer, default=0)
     attempt_count: Mapped[int] = mapped_column(Integer, default=0)
     correct_count: Mapped[int] = mapped_column(Integer, default=0)
     payload_json: Mapped[dict] = mapped_column(JSON, default=dict)
@@ -854,14 +857,15 @@ class IosAlarmSyncState(Base):
     __table_args__ = (
         UniqueConstraint('user_id', 'alarm_id', name='uq_ios_alarm_sync_user_alarm'),
         Index('ix_ios_alarm_sync_user_status', 'user_id', 'sync_status'),
+        Index('ix_ios_alarm_sync_alarm_id', 'alarm_id'),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+        String(36), ForeignKey('users.id', ondelete='CASCADE')
     )
     alarm_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey('alarms.id', ondelete='CASCADE'), index=True
+        String(36), ForeignKey('alarms.id', ondelete='CASCADE')
     )
     shortcut_name: Mapped[str] = mapped_column(String(80), default='MindClock_Alarm')
     sync_status: Mapped[str] = mapped_column(String(24), default='not_installed')
@@ -887,10 +891,10 @@ class GroupStudySchedule(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
     group_id: Mapped[str] = mapped_column(
-        String(64), ForeignKey('commitment_groups.id', ondelete='CASCADE'), index=True
+        String(64), ForeignKey('commitment_groups.id', ondelete='CASCADE')
     )
     creator_user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+        String(36), ForeignKey('users.id', ondelete='CASCADE')
     )
     local_time: Mapped[str] = mapped_column(String(8))
     time_zone: Mapped[str] = mapped_column(String(64), default='Asia/Ho_Chi_Minh')
@@ -901,7 +905,7 @@ class GroupStudySchedule(Base):
     label: Mapped[str] = mapped_column(String(120), default='Hẹn học nhóm')
     stake_coins: Mapped[int] = mapped_column(Integer, default=20)
     pot_total_coins: Mapped[int] = mapped_column(Integer, default=0)
-    status: Mapped[str] = mapped_column(String(16), default='active', index=True)
+    status: Mapped[str] = mapped_column(String(16), default='active')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
@@ -919,10 +923,10 @@ class GroupStudyScheduleMember(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
     schedule_id: Mapped[str] = mapped_column(
-        String(64), ForeignKey('group_study_schedules.id', ondelete='CASCADE'), index=True
+        String(64), ForeignKey('group_study_schedules.id', ondelete='CASCADE')
     )
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+        String(36), ForeignKey('users.id', ondelete='CASCADE')
     )
     decision: Mapped[str] = mapped_column(String(16), default='pending')
     linked_alarm_id: Mapped[str | None] = mapped_column(
@@ -948,13 +952,13 @@ class FocusShiftSession(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+        String(36), ForeignKey('users.id', ondelete='CASCADE')
     )
-    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN', index=True)
-    topic_id: Mapped[str] = mapped_column(String(64), default='general', index=True)
+    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
+    topic_id: Mapped[str] = mapped_column(String(64), default='general')
     topic_label_vi: Mapped[str] = mapped_column(String(120), default='Ôn tập trọng tâm')
     planned_minutes: Mapped[int] = mapped_column(Integer, default=25)
-    state: Mapped[str] = mapped_column(String(24), default='running', index=True)
+    state: Mapped[str] = mapped_column(String(24), default='running')
     question_ids_json: Mapped[list[str]] = mapped_column(JSON, default=list)
     checkout_started_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -979,13 +983,13 @@ class GroupMistakeBounty(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
     group_id: Mapped[str] = mapped_column(
-        String(64), ForeignKey('commitment_groups.id', ondelete='CASCADE'), index=True
+        String(64), ForeignKey('commitment_groups.id', ondelete='CASCADE')
     )
     author_user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
+        String(36), ForeignKey('users.id', ondelete='CASCADE')
     )
     rescuer_user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True
+        String(36), ForeignKey('users.id', ondelete='SET NULL'), nullable=True
     )
     subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
     topic_label_vi: Mapped[str] = mapped_column(String(120), default='Câu hỏi cần gỡ rối')
@@ -994,7 +998,7 @@ class GroupMistakeBounty(Base):
     question_payload_json: Mapped[dict] = mapped_column(JSON, default=dict)
     rescuer_note_vi: Mapped[str] = mapped_column(Text, default='')
     reward_coins: Mapped[int] = mapped_column(Integer, default=15)
-    status: Mapped[str] = mapped_column(String(16), default='open', index=True)
+    status: Mapped[str] = mapped_column(String(16), default='open')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     rescued_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -1005,13 +1009,17 @@ class WebAuthHandoff(Base):
     """Mã chuyển phiên dùng 1 lần (15 phút) giữa Safari thường và biểu tượng Màn hình chính iPhone (`T153`)."""
 
     __tablename__ = 'web_auth_handoffs'
+    __table_args__ = (
+        UniqueConstraint('code_hash', name='uq_web_auth_handoff_code_hash'),
+        UniqueConstraint('token_hash', name='uq_web_auth_handoff_token_hash'),
+    )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey('users.id', ondelete='CASCADE'), index=True
     )
-    code_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    token_hash: Mapped[str] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     consumed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

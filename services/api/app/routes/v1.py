@@ -26,10 +26,16 @@ from app.db.models import (
     CommitmentGroupMember,
     CommitmentPetCare,
     DailyReport,
+    EmailOtpCode,
     EvolvingFirestoreDoc,
+    FocusShiftSession,
     FriendRequest,
     Friendship,
+    GroupMistakeBounty,
+    GroupStudySchedule,
+    GroupStudyScheduleMember,
     IdempotencyRecord,
+    IosAlarmSyncState,
     LocalAuthAccount,
     MatchPlayer,
     MatchQueue,
@@ -45,6 +51,9 @@ from app.db.models import (
     User,
     UserBlock,
     UserCommunityProfile,
+    UserWallet,
+    WalletLedger,
+    WebAuthHandoff,
     XpLedger,
 )
 from app.repositories.idempotency import lookup_idempotency, save_idempotency
@@ -878,8 +887,34 @@ def create_v1_router(
         db: Session = Depends(get_db),
     ) -> dict[str, Any]:
         uid = principal.user.id
+        user_emails = [
+            str(e).strip().lower()
+            for e in db.scalars(select(LocalAuthAccount.email).where(LocalAuthAccount.user_id == uid))
+            if str(e).strip()
+        ]
+        if user_emails:
+            db.execute(delete(EmailOtpCode).where(EmailOtpCode.email.in_(user_emails)))
+        db.execute(delete(WebAuthHandoff).where(WebAuthHandoff.user_id == uid))
+        db.execute(delete(GroupStudyScheduleMember).where(GroupStudyScheduleMember.user_id == uid))
+        owned_sched_ids = list(
+            db.scalars(select(GroupStudySchedule.id).where(GroupStudySchedule.creator_user_id == uid))
+        )
+        if owned_sched_ids:
+            db.execute(
+                delete(GroupStudyScheduleMember).where(
+                    GroupStudyScheduleMember.schedule_id.in_(owned_sched_ids)
+                )
+            )
+            db.execute(delete(GroupStudySchedule).where(GroupStudySchedule.id.in_(owned_sched_ids)))
+        db.execute(delete(GroupMistakeBounty).where(GroupMistakeBounty.author_user_id == uid))
         owned_group_ids = list(db.scalars(select(CommitmentGroup.id).where(CommitmentGroup.owner_id == uid)))
         if owned_group_ids:
+            db.execute(
+                delete(GroupStudySchedule).where(GroupStudySchedule.group_id.in_(owned_group_ids))
+            )
+            db.execute(
+                delete(GroupMistakeBounty).where(GroupMistakeBounty.group_id.in_(owned_group_ids))
+            )
             db.execute(delete(CommitmentGroup).where(CommitmentGroup.id.in_(owned_group_ids)))
         db.execute(delete(CommitmentPetCare).where(CommitmentPetCare.user_id == uid))
         db.execute(delete(CommitmentGroupBusyDay).where(CommitmentGroupBusyDay.user_id == uid))
@@ -914,12 +949,16 @@ def create_v1_router(
         )
         db.execute(delete(Question).where(Question.target_user_id == uid))
         db.execute(delete(IdempotencyRecord).where(IdempotencyRecord.user_id == uid))
+        db.execute(delete(FocusShiftSession).where(FocusShiftSession.user_id == uid))
+        db.execute(delete(WalletLedger).where(WalletLedger.user_id == uid))
+        db.execute(delete(UserWallet).where(UserWallet.user_id == uid))
         db.execute(delete(DailyReport).where(DailyReport.user_id == uid))
         db.execute(delete(XpLedger).where(XpLedger.user_id == uid))
         db.execute(delete(TopicProgress).where(TopicProgress.user_id == uid))
         db.execute(delete(SubjectMemory).where(SubjectMemory.user_id == uid))
         db.execute(delete(ConsentEvent).where(ConsentEvent.user_id == uid))
         db.execute(delete(TimetableSlot).where(TimetableSlot.user_id == uid))
+        db.execute(delete(IosAlarmSyncState).where(IosAlarmSyncState.user_id == uid))
         db.execute(delete(Alarm).where(Alarm.user_id == uid))
         db.execute(delete(StudySession).where(StudySession.user_id == uid))
         db.execute(delete(AlarmSession).where(AlarmSession.user_id == uid))
