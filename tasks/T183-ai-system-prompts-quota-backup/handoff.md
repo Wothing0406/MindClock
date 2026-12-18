@@ -13,4 +13,4 @@
 - **Test chưa chạy/giới hạn:** Chưa chạy `alembic upgrade head` trên Postgres VPS thực; các test AI dùng `gemini_mock_mode=True` và `MockTransport` cho ca `429`.
 - **Rủi ro còn lại:** Khi deploy lên VPS cần chạy `alembic upgrade head` để áp dụng migration `0018` và `0019`.
 - **Điểm tiếp tục chính xác:** Mở [0019_ai_quota_and_backups.py](file:///c:/Users/QuangDev/Downloads/Projects/web/MindClock/services/api/alembic/versions/0019_ai_quota_and_backups.py) khi deploy VPS và chạy `alembic upgrade head`.
-- **Git:** Đang stage & push `T183` lên `origin/main`.
+- **Git:** nhánh `main`, commit task `37ff82465715db1c8a7a2ebb2cbe448f0f0f1af3` (`37ff824`), đã xác minh push trên `origin/main`.
