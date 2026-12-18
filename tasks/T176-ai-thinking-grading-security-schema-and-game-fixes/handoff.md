@@ -31,5 +31,5 @@
 
 ## Rủi ro còn lại & Điểm tiếp tục chính xác
 - **Rủi ro còn lại:** Để hộp thư `hotro@mindclock.online` nhận/gửi thư ổn định 100% không vào spam trên mọi nhà mạng, chủ tên miền cần hoàn tất trỏ đủ 3 bản ghi DNS còn thiếu của Oxmail (`CNAME mail -> mail.oxmail.vn`, `MX @ -> gw.oxmail.vn`, `TXT default._domainkey`) trên Cloudflare DNS; nếu sau này nâng cấp phòng học nhóm lên đàm thoại âm thanh trực tiếp thì cần triển khai WebRTC/LiveKit thật kèm xin quyền trình duyệt trước khi mở lại nút mic.
-- **Nhánh & Commit GitHub:** Nhánh `main` (xem commit `T176:` mới nhất trên `origin/main`).
+- **Nhánh & Commit GitHub:** Nhánh `main`, commit code `5edbb02` đã push và xác minh trên `origin/main`.
 - **Điểm tiếp tục chính xác:** Kiểm thử thực địa trên thiết bị thật (iPhone Safari/PWA & Android APK `0.2.0+2`) hoặc mở task tiếp theo cho WebRTC âm thanh phòng học nhóm / tách chunk Vite dynamic import để tối ưu tốc độ tải lần đầu trên mạng di động.
