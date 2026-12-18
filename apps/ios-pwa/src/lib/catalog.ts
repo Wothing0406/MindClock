@@ -174,16 +174,59 @@ export const ALL_THPT_SUBJECTS: SubjectMetaItem[] = [
         'Đọc tình huống thực tế và đối chiếu đúng quyền, nghĩa vụ công dân để chọn đáp án chính xác nhất.',
     },
   },
+  {
+    code: 'CONG_NGHE_CN',
+    labelVi: 'Công nghệ (Công nghiệp)',
+    shortVi: 'CN Công nghiệp',
+    hasBank: true,
+    defaultTopics: [
+      { topicId: 'ky_thuat_dien_ba_pha', titleVi: 'Mạch điện xoay chiều ba pha & Máy biến áp' },
+      { topicId: 'dien_tu_so_vi_dieu_khien', titleVi: 'Linh kiện điện tử, Cổng logic số & Điều khiển' },
+      { topicId: 'co_khi_che_tao', titleVi: 'Vật liệu cơ khí & Gia công chế tạo' },
+    ],
+    morningSceneVi: {
+      titleVi: 'Dòng điện ổn định đánh thức ngày làm việc mới',
+      storyVi:
+        'Nắm chắc quan hệ điện áp – dòng điện ba pha và nguyên lý cơ khí qua 1 câu ngắn buổi sáng nhé.',
+    },
+  },
+  {
+    code: 'CONG_NGHE_NN',
+    labelVi: 'Công nghệ (Nông nghiệp)',
+    shortVi: 'CN Nông nghiệp',
+    hasBank: true,
+    defaultTopics: [
+      { topicId: 'dat_trong_va_phan_bon', titleVi: 'Đất trồng, Độ chua pH & Phân bón N-P-K' },
+      { topicId: 'cong_nghe_trong_trot_ipm', titleVi: 'Kỹ thuật trồng trọt & Phòng trừ tổng hợp IPM' },
+      { topicId: 'lam_nghiep_thuy_san_ben_vung', titleVi: 'Lâm nghiệp & Thủy sản bền vững' },
+    ],
+    morningSceneVi: {
+      titleVi: 'Mầm xanh vươn mình trong nắng sớm',
+      storyVi:
+        'Hiểu đúng đất trồng, dinh dưỡng N-P-K và kỹ thuật sinh học bền vững qua 1 câu khởi động gọn nhé.',
+    },
+  },
 ];
 
-export function getSubjectLabelVi(code?: string | null): string {
+function canonicalClientSubjectCode(code?: string | null): string {
   const norm = (code || 'TOAN').trim().toUpperCase();
+  if (norm === 'CONG_NGHE' || norm === 'TECHNOLOGY' || norm === 'TECHNOLOGY_IND') {
+    return 'CONG_NGHE_CN';
+  }
+  if (norm === 'TECHNOLOGY_AGRI') {
+    return 'CONG_NGHE_NN';
+  }
+  return norm;
+}
+
+export function getSubjectLabelVi(code?: string | null): string {
+  const norm = canonicalClientSubjectCode(code);
   if (norm === 'AUTO') return 'Tự động theo TKB';
   return ALL_THPT_SUBJECTS.find((s) => s.code === norm)?.labelVi || 'Toán';
 }
 
 export function getSubjectMeta(code?: string | null): SubjectMetaItem {
-  const norm = (code || 'TOAN').trim().toUpperCase();
+  const norm = canonicalClientSubjectCode(code);
   return ALL_THPT_SUBJECTS.find((s) => s.code === norm) || ALL_THPT_SUBJECTS[0];
 }
 

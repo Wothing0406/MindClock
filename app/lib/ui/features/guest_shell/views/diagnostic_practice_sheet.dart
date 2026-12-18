@@ -82,6 +82,8 @@ class _AndroidExamSetupSheetState extends State<_AndroidExamSetupSheet> {
     'TIN_HOC',
     'TIENG_ANH',
     'GDKT_PL',
+    'CONG_NGHE_CN',
+    'CONG_NGHE_NN',
   ];
 
   static const List<MapEntry<String, String>> _pacingScopes =
@@ -413,6 +415,8 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
     'TIN_HOC',
     'TIENG_ANH',
     'GDKT_PL',
+    'CONG_NGHE_CN',
+    'CONG_NGHE_NN',
   ];
 
   late String _selectedSubject;

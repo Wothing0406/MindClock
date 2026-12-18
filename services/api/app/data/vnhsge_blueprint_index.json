@@ -1671,7 +1671,11 @@
       "totalQuestions": 0,
       "topics": {}
     },
-    "CONG_NGHE": {
+    "CONG_NGHE_CN": {
+      "totalQuestions": 0,
+      "topics": {}
+    },
+    "CONG_NGHE_NN": {
       "totalQuestions": 0,
       "topics": {}
     }

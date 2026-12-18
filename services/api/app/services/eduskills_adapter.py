@@ -30,8 +30,12 @@ SUBJECT_CODE_ALIASES: dict[str, str] = {
     'GDKT_PL': 'GDKT_PL',
     'INFORMATICS': 'TIN_HOC',
     'TIN_HOC': 'TIN_HOC',
-    'TECHNOLOGY': 'CONG_NGHE',
-    'CONG_NGHE': 'CONG_NGHE',
+    'TECHNOLOGY_IND': 'CONG_NGHE_CN',
+    'CONG_NGHE_CN': 'CONG_NGHE_CN',
+    'TECHNOLOGY_AGRI': 'CONG_NGHE_NN',
+    'CONG_NGHE_NN': 'CONG_NGHE_NN',
+    'TECHNOLOGY': 'CONG_NGHE_CN',
+    'CONG_NGHE': 'CONG_NGHE_CN',
 }
 
 
@@ -79,8 +83,11 @@ SUBJECT_PEDAGOGY_RULES_VI: dict[str, str] = {
     'TIN_HOC': (
         'Kiểm tra biểu diễn dữ liệu/thuật toán từng bước, điều kiện biên, vòng lặp và tính chính xác của đầu ra.'
     ),
-    'CONG_NGHE': (
+    'CONG_NGHE_CN': (
         'Phân biệt mạch 3 pha nối Sao (Y: Ud = √3·Up) vs Tam giác (Δ: Id = √3·Ip), chiếu góc thứ nhất TCVN, cổng logic và công suất kèm đơn vị chuẩn (W, kW, VA).'
+    ),
+    'CONG_NGHE_NN': (
+        'Kiểm tra độ chua pH đất trồng, tỉ lệ dinh dưỡng phân bón N-P-K, quy trình trồng trọt – lâm nghiệp – chăn nuôi – thủy sản bền vững theo GDPT 2018.'
     ),
 }
 

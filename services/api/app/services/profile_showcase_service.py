@@ -36,9 +36,11 @@ _SUBJECT_LABELS_VI: dict[str, str] = {
     'SINH_HOC': 'Sinh học',
     'LICH_SU': 'Lịch sử',
     'DIA_LY': 'Địa lý',
-    'GDCD': 'GDCD',
+    'GDKT_PL': 'Kinh tế & Pháp luật',
+    'GDCD': 'Kinh tế & Pháp luật',
     'TIN_HOC': 'Tin học',
-    'CONG_NGHE': 'Công nghệ',
+    'CONG_NGHE_CN': 'Công nghệ (Công nghiệp)',
+    'CONG_NGHE_NN': 'Công nghệ (Nông nghiệp)',
 }
 
 

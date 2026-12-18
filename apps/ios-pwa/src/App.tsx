@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import React, { Component, ErrorInfo, ReactNode, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { AuthScreen } from './components/AuthScreen';
 import { AvatarBadgeView } from './components/AvatarBadgeView';
 import { FloatingMiniPetOverlay } from './components/FloatingMiniPetOverlay';
@@ -6,6 +6,44 @@ import { MindClockLogo } from './components/MindClockLogo';
 import { TodayDashboardScreen } from './components/TodayDashboardScreen';
 import { WakeChallengeScreen } from './components/WakeChallengeScreen';
 import { WebAlarmRingerModal } from './components/WebAlarmRingerModal';
+
+interface ChunkErrorBoundaryState {
+  hasError: boolean;
+}
+
+class ChunkErrorBoundary extends Component<{ children: ReactNode }, ChunkErrorBoundaryState> {
+  state: ChunkErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ChunkErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(_err: Error, _info: ErrorInfo): void {
+    // Graceful recovery card handles chunk offline errors cleanly
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <section className="card" style={{ textAlign: 'center', display: 'grid', gap: 10 }}>
+          <h3 style={{ margin: 0 }}>Mạng vừa chập chờn khi mở màn này</h3>
+          <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
+            Kiểm tra kết nối rồi bấm tải lại để mở tiếp nhé.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary btn-compact"
+            style={{ justifySelf: 'center' }}
+            onClick={() => this.setState({ hasError: false })}
+          >
+            Thử lại
+          </button>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 const AiPracticeAndTutorScreen = lazy(() =>
   import('./components/AiPracticeAndTutorScreen').then((m) => ({
@@ -51,6 +89,7 @@ import {
   detectIosEnvironment,
   parseUrlLaunchParams,
   showSystemNotification,
+  subscribeBrowserWebPush,
 } from './lib/iosBridge';
 import { ShortcutQuickAction } from './lib/shortcutCatalog';
 import {
@@ -379,6 +418,16 @@ export const App: React.FC = () => {
     if (!session || isGuestLocalMode) return;
     void loadHubData();
     void iosApi.refreshOfflineDeck();
+    void iosApi
+      .fetchVapidPublicKey()
+      .then(async (cfg) => {
+        if (!cfg.enabled || !cfg.publicKey) return;
+        const sub = await subscribeBrowserWebPush(cfg.publicKey);
+        if (sub) {
+          await iosApi.subscribeWebPush(sub).catch(() => undefined);
+        }
+      })
+      .catch(() => undefined);
 
     const disconnectWs = connectRealtimeUpdates((event, payload) => {
       const described = describeRealtimeEventVi(event, payload);
@@ -933,26 +982,29 @@ export const App: React.FC = () => {
             </button>
           </section>
         ) : (
-          <Suspense fallback={<div className="skeleton-box" aria-label="Đang mở Quán học" />}>
-            <CafeGameScreen
-              user={session.user}
-              env={iosEnv}
-              coins={liveCoins}
-              todayFocusMinutes={focusMins}
-              topicCatalog={hub?.topicCatalog}
-              initialShift={hub?.activeFocusShift}
-              groups={hub?.groups}
-              wallet={wallet}
-              initialChannelId={cafeChannelTarget?.channelId}
-              autoEnterNonce={cafeChannelTarget?.nonce}
-              onWalletUpdated={(w) => setWallet(w)}
-              onRefreshHub={loadHubData}
-            />
-          </Suspense>
+          <ChunkErrorBoundary>
+            <Suspense fallback={<div className="skeleton-box" aria-label="Đang mở Quán học" />}>
+              <CafeGameScreen
+                user={session.user}
+                env={iosEnv}
+                coins={liveCoins}
+                todayFocusMinutes={focusMins}
+                topicCatalog={hub?.topicCatalog}
+                initialShift={hub?.activeFocusShift}
+                groups={hub?.groups}
+                wallet={wallet}
+                initialChannelId={cafeChannelTarget?.channelId}
+                autoEnterNonce={cafeChannelTarget?.nonce}
+                onWalletUpdated={(w) => setWallet(w)}
+                onRefreshHub={loadHubData}
+              />
+            </Suspense>
+          </ChunkErrorBoundary>
         )
       ) : activeTab === 'profile' ? (
-        <Suspense fallback={<div className="skeleton-box" aria-label="Đang mở Hồ sơ" />}>
-          <ProfileScreen
+        <ChunkErrorBoundary>
+          <Suspense fallback={<div className="skeleton-box" aria-label="Đang mở Hồ sơ" />}>
+            <ProfileScreen
             user={session.user}
             hub={hub}
             env={iosEnv}
@@ -994,7 +1046,8 @@ export const App: React.FC = () => {
               setWallet(null);
             }}
           />
-        </Suspense>
+          </Suspense>
+        </ChunkErrorBoundary>
       ) : (
         <>
           {loadingHub && !hub && !isGuestLocalMode && (
@@ -1067,7 +1120,8 @@ export const App: React.FC = () => {
         />
       )}
 
-      <Suspense fallback={null}>
+      <ChunkErrorBoundary>
+        <Suspense fallback={<div className="skeleton-box" aria-label="Đang mở..." />}>
         {/* Modal Khởi tạo Hồ sơ & Xác nhận Kế hoạch học tập */}
         {showOnboardingPlan && (
           <OnboardingPlanModal
@@ -1221,7 +1275,8 @@ export const App: React.FC = () => {
             onClose={() => setShowGlobalSettings(null)}
           />
         )}
-      </Suspense>
+        </Suspense>
+      </ChunkErrorBoundary>
 
       {/* Thanh điều hướng đáy đúng 3 Tab chuẩn App Android: Báo thức | Game Cafe | Hồ sơ */}
       <nav className="bottom-nav" aria-label="Điều hướng chính">

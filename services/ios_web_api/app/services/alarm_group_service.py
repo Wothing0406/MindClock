@@ -1061,6 +1061,12 @@ class AlarmAndGroupService:
             ('LICH_SU', 'lịch sử'),
             ('DIA_LY', 'địa lí'),
             ('TIN_HOC', 'tin học'),
+            ('CONG_NGHE_NN', 'công nghệ (nông nghiệp)'),
+            ('CONG_NGHE_NN', 'nông nghiệp'),
+            ('CONG_NGHE_NN', 'trồng trọt'),
+            ('CONG_NGHE_NN', 'chăn nuôi'),
+            ('CONG_NGHE_CN', 'công nghệ (công nghiệp)'),
+            ('CONG_NGHE_CN', 'công nghệ'),
             ('GDKT_PL', 'kinh tế'),
             ('TOAN', 'toán'),
         ):

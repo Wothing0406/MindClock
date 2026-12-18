@@ -2075,6 +2075,27 @@ export const iosApi = {
     };
   },
 
+  async fetchVapidPublicKey(): Promise<{ enabled: boolean; publicKey: string }> {
+    return requestJson('/v1/push/vapid-public-key');
+  },
+
+  async subscribeWebPush(sub: {
+    endpoint: string;
+    keys: { p256dh: string; auth: string };
+  }): Promise<{ subscribed: boolean; subscriptionId: string }> {
+    return requestJson('/v1/push/subscribe', {
+      method: 'POST',
+      body: JSON.stringify(sub),
+    });
+  },
+
+  async unsubscribeWebPush(endpoint: string): Promise<{ unsubscribed: boolean; removed: number }> {
+    return requestJson('/v1/push/subscribe', {
+      method: 'DELETE',
+      body: JSON.stringify({ endpoint }),
+    });
+  },
+
   async fetchMorningMicroQuiz(): Promise<{
     questionId: string;
     date: string;

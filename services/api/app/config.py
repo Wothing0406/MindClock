@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str = 'sqlite+pysqlite:///./mindclock_local.db'
+    redis_url: str = ''
 
     gemini_api_key: SecretStr = Field(default=SecretStr(''))
     gemini_api_base_url: str = 'https://generativelanguage.googleapis.com'
@@ -75,6 +76,9 @@ class Settings(BaseSettings):
     smtp_from_email: str = ''
     resend_from_email: str = ''
     resend_api_key: SecretStr = Field(default=SecretStr(''))
+    vapid_public_key: str = ''
+    vapid_private_key: SecretStr = Field(default=SecretStr(''))
+    vapid_subject: str = 'mailto:hotro@mindclock.online'
 
     @property
     def cors_origins_list(self) -> List[str]:

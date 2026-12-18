@@ -45,12 +45,19 @@ SUBJECT_NAMES_VI: dict[str, str] = {
     'DIA_LY': 'Địa lí',
     'TIN_HOC': 'Tin học',
     'GDKT_PL': 'Kinh tế & Pháp luật',
+    'CONG_NGHE_CN': 'Công nghệ (Công nghiệp)',
+    'CONG_NGHE_NN': 'Công nghệ (Nông nghiệp)',
     'AUTO': 'Tự động theo TKB',
 }
 
 
 def subject_label_vi(code: str) -> str:
-    return SUBJECT_NAMES_VI.get((code or 'TOAN').strip().upper(), 'Toán')
+    clean = (code or 'TOAN').strip().upper()
+    if clean in {'CONG_NGHE', 'TECHNOLOGY', 'TECHNOLOGY_IND'}:
+        clean = 'CONG_NGHE_CN'
+    elif clean == 'TECHNOLOGY_AGRI':
+        clean = 'CONG_NGHE_NN'
+    return SUBJECT_NAMES_VI.get(clean, 'Toán')
 
 
 def clean_student_text(raw: str | None) -> str:
@@ -287,6 +294,16 @@ SUBJECT_TOPICS_CATALOG: dict[str, list[dict[str, str]]] = {
         {'topicId': 'kinh_te_vi_mo_tai_chinh', 'titleVi': 'Tăng trưởng kinh tế & Quản lý tài chính cá nhân'},
         {'topicId': 'quyen_nghia_vu_cong_dan', 'titleVi': 'Quyền và nghĩa vụ cơ bản của công dân'},
         {'topicId': 'phap_luat_kinh_doanh', 'titleVi': 'Pháp luật về doanh nghiệp & Lao động'},
+    ],
+    'CONG_NGHE_CN': [
+        {'topicId': 'ky_thuat_dien_ba_pha', 'titleVi': 'Mạch điện xoay chiều ba pha & An toàn điện'},
+        {'topicId': 'dien_tu_so_vi_dieu_khien', 'titleVi': 'Cổng logic số & Điện tử công nghiệp'},
+        {'topicId': 'co_khi_che_tao', 'titleVi': 'Vật liệu cơ khí & Gia công chế tạo'},
+    ],
+    'CONG_NGHE_NN': [
+        {'topicId': 'dat_trong_va_phan_bon', 'titleVi': 'Đất trồng, Độ pH & Phân bón N-P-K'},
+        {'topicId': 'cong_nghe_trong_trot_ipm', 'titleVi': 'Kỹ thuật trồng trọt & Phòng trừ tổng hợp IPM'},
+        {'topicId': 'lam_nghiep_thuy_san_ben_vung', 'titleVi': 'Lâm nghiệp & Thủy sản bền vững'},
     ],
 }
 

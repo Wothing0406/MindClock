@@ -7,6 +7,7 @@ from typing import Any, Callable
 import uuid
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import anyio
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Request, Response, UploadFile, File, Form, WebSocket, WebSocketDisconnect, status
 import jwt
 from jwt.exceptions import InvalidTokenError
@@ -74,6 +75,11 @@ from app.services.wallet_service import (
     earn_wallet_reward,
     get_or_create_wallet,
     wallet_to_wire,
+)
+from app.services.web_push_service import (
+    delete_push_subscription,
+    send_web_push_to_user,
+    upsert_push_subscription,
 )
 from app.services.cafe_npc_catalog import CAFE_NPC_CATALOG, get_cafe_npc
 from app.services.cafe_world_hub import CafeWorldHub
@@ -636,14 +642,21 @@ def create_v1_router(
         db: Session = Depends(get_db),
         settings: Settings = Depends(get_settings),
     ) -> dict[str, Any]:
+        from app.services.redis_runtime import check_redis_health
+
         db_ok = True
         try:
             db.execute(text('SELECT 1'))
         except Exception:
             db_ok = False
+        redis_status = check_redis_health(settings.redis_url)
+        healthy = db_ok and redis_status != 'error'
         return {
-            'status': 'ok' if db_ok else 'degraded',
+            'status': 'ok' if healthy else 'degraded',
             'version': 'v1',
+            'db': 'ok' if db_ok else 'error',
+            'redis': redis_status,
+            'env': settings.app_env,
             'webBuildId': '2026.12.10-t175',
             'androidVersionCode': 2,
             'dbReady': db_ok,
@@ -2528,6 +2541,54 @@ def create_v1_router(
                 return True
         return False
 
+    @router.get('/push/vapid-public-key')
+    def get_push_vapid_public_key(
+        settings: Settings = Depends(get_settings),
+    ) -> dict[str, Any]:
+        pub = settings.vapid_public_key.strip()
+        return {'enabled': bool(pub and settings.vapid_private_key.get_secret_value().strip()), 'publicKey': pub}
+
+    @router.post('/push/subscribe', status_code=status.HTTP_201_CREATED)
+    def post_push_subscribe(
+        request: Request,
+        payload: dict[str, Any] = Body(default_factory=dict),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        endpoint = str(payload.get('endpoint') or '').strip()
+        keys = payload.get('keys') if isinstance(payload.get('keys'), dict) else {}
+        p256dh = str((keys or {}).get('p256dh') or payload.get('p256dh') or '').strip()
+        auth = str((keys or {}).get('auth') or payload.get('auth') or '').strip()
+        if not endpoint or not p256dh or not auth:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={'error': {'code': 'INVALID_PUSH_SUBSCRIPTION', 'message': 'Thiếu thông tin endpoint hoặc keys để đăng ký thông báo.'}},
+            )
+        sub = upsert_push_subscription(
+            db,
+            user_id=principal.user.id,
+            endpoint=endpoint,
+            p256dh=p256dh,
+            auth=auth,
+            user_agent=request.headers.get('user-agent', ''),
+        )
+        return {'subscribed': True, 'subscriptionId': sub.id}
+
+    @router.delete('/push/subscribe')
+    def delete_push_subscribe(
+        payload: dict[str, Any] = Body(default_factory=dict),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        endpoint = str(payload.get('endpoint') or '').strip()
+        if not endpoint:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={'error': {'code': 'MISSING_ENDPOINT', 'message': 'Thiếu endpoint cần hủy.'}},
+            )
+        removed = delete_push_subscription(db, user_id=principal.user.id, endpoint=endpoint)
+        return {'unsubscribed': True, 'removed': removed}
+
     @router.get('/morning/micro-quiz')
     def get_morning_micro_quiz(
         principal: AuthenticatedPrincipal = Depends(get_current_user),
@@ -3869,9 +3930,10 @@ def create_v1_router(
         payload: CommitmentGroupScheduleCreateRequest,
         principal: AuthenticatedPrincipal = Depends(get_current_user),
         db: Session = Depends(get_db),
+        settings: Settings = Depends(get_settings),
     ) -> dict[str, Any]:
         try:
-            return CommitmentGroupService(db).create_schedule(
+            res = CommitmentGroupService(db).create_schedule(
                 principal.user,
                 group_id,
                 local_time=payload.local_time,
@@ -3880,6 +3942,26 @@ def create_v1_router(
                 label=payload.label,
                 stake_coins=payload.stake_coins,
             )
+            members = list(
+                db.scalars(
+                    select(CommitmentGroupMember.user_id).where(
+                        CommitmentGroupMember.group_id == group_id,
+                        CommitmentGroupMember.status == 'active',
+                        CommitmentGroupMember.user_id != principal.user.id,
+                    )
+                )
+            )
+            for mid in members:
+                send_web_push_to_user(
+                    db,
+                    settings,
+                    user_id=mid,
+                    title='Lịch hẹn học nhóm mới',
+                    body=f'{principal.user.alias} vừa hẹn học lúc {payload.local_time}. Vào nhận kèo nhé!',
+                    url='/',
+                    tag=f'cg-sched-{group_id}',
+                )
+            return res
         except CommitmentGroupError as exc:
             raise _api_error(exc.status_code, exc.code, exc.message_vi)
 
@@ -3923,9 +4005,11 @@ def create_v1_router(
         payload: CommitmentGroupBountyRescueRequest,
         principal: AuthenticatedPrincipal = Depends(get_current_user),
         db: Session = Depends(get_db),
+        settings: Settings = Depends(get_settings),
     ) -> dict[str, Any]:
         try:
-            return CommitmentGroupService(db).rescue_bounty(
+            bounty = db.get(GroupMistakeBounty, bounty_id)
+            res = CommitmentGroupService(db).rescue_bounty(
                 principal.user,
                 group_id,
                 bounty_id,
@@ -3934,6 +4018,17 @@ def create_v1_router(
                 short_answer_text=payload.short_answer_text,
                 explanation_vi=payload.explanation_vi,
             )
+            if bounty and bounty.author_user_id != principal.user.id and res.get('correct'):
+                send_web_push_to_user(
+                    db,
+                    settings,
+                    user_id=bounty.author_user_id,
+                    title='Câu hỏi của bạn đã được cứu!',
+                    body=f'{principal.user.alias} vừa giải giúp bạn câu {bounty.subject_code}.',
+                    url='/',
+                    tag=f'bounty-{bounty_id}',
+                )
+            return res
         except CommitmentGroupError as exc:
             raise _api_error(exc.status_code, exc.code, exc.message_vi)
 
@@ -4731,7 +4826,7 @@ def create_v1_router(
         }
 
     @router.post('/exams/generate')
-    def post_exams_generate_qd764(
+    async def post_exams_generate_qd764(
         payload: ExamGenerateRequest,
         principal: AuthenticatedPrincipal = Depends(get_current_user),
         settings: Settings = Depends(get_settings),
@@ -4753,26 +4848,28 @@ def create_v1_router(
             payload.player_level,
             int(progress_level(int(getattr(principal.user, 'xp', 0) or 0)).get('level', 1)),
         )
-        bundle = generate_exam_or_practice_set(
-            store,
-            subject=clean_subj,
-            grade=payload.grade_level or principal.user.grade_band or 'Lớp 12',
-            topic=payload.topic_id or None,
-            force_review_studied=payload.force_review_studied,
-            prefer_live_gemini=payload.prefer_live_gemini,
-            user_id=principal.user.id,
-            player_level=derived_level,
-            boss_level=payload.boss_level,
-            weak_topics=merged_weak,
-            question_count=payload.question_count,
-            exclude_question_ids=list(payload.exclude_question_ids),
-            mcq_only=payload.mcq_only,
-            adaptive_mode=payload.adaptive_mode,
-            timed_exam=payload.timed_exam,
-            pacing_scope=payload.pacing_scope,
-            school_week_override=payload.school_week,
-            db=db,
-            settings=settings,
+        bundle = await anyio.to_thread.run_sync(
+            lambda: generate_exam_or_practice_set(
+                store,
+                subject=clean_subj,
+                grade=payload.grade_level or principal.user.grade_band or 'Lớp 12',
+                topic=payload.topic_id or None,
+                force_review_studied=payload.force_review_studied,
+                prefer_live_gemini=payload.prefer_live_gemini,
+                user_id=principal.user.id,
+                player_level=derived_level,
+                boss_level=payload.boss_level,
+                weak_topics=merged_weak,
+                question_count=payload.question_count,
+                exclude_question_ids=list(payload.exclude_question_ids),
+                mcq_only=payload.mcq_only,
+                adaptive_mode=payload.adaptive_mode,
+                timed_exam=payload.timed_exam,
+                pacing_scope=payload.pacing_scope,
+                school_week_override=payload.school_week,
+                db=db,
+                settings=settings,
+            )
         )
         include_sol = False if payload.timed_exam else payload.include_solution_for_practice
         sanitized_questions = [
@@ -4785,7 +4882,7 @@ def create_v1_router(
         return {'success': True, 'data': data, **data}
 
     @router.post('/exams/generate-practice')
-    def post_exams_generate_practice_public(
+    async def post_exams_generate_practice_public(
         payload: ExamGenerateRequest,
         authorization: str | None = Header(default=None),
         settings: Settings = Depends(get_settings),
@@ -4818,26 +4915,28 @@ def create_v1_router(
                 resolved_uid = None
 
         merged_weak = list(dict.fromkeys([*payload.weak_topics, *db_weak_topics]))
-        bundle = generate_exam_or_practice_set(
-            store,
-            subject=clean_subj,
-            grade=resolved_grade,
-            topic=payload.topic_id or None,
-            force_review_studied=payload.force_review_studied,
-            prefer_live_gemini=payload.prefer_live_gemini,
-            user_id=resolved_uid,
-            player_level=payload.player_level,
-            boss_level=payload.boss_level,
-            weak_topics=merged_weak,
-            question_count=payload.question_count,
-            exclude_question_ids=list(payload.exclude_question_ids),
-            mcq_only=payload.mcq_only,
-            adaptive_mode=payload.adaptive_mode,
-            timed_exam=payload.timed_exam,
-            pacing_scope=payload.pacing_scope,
-            school_week_override=payload.school_week,
-            db=db,
-            settings=settings,
+        bundle = await anyio.to_thread.run_sync(
+            lambda: generate_exam_or_practice_set(
+                store,
+                subject=clean_subj,
+                grade=resolved_grade,
+                topic=payload.topic_id or None,
+                force_review_studied=payload.force_review_studied,
+                prefer_live_gemini=payload.prefer_live_gemini,
+                user_id=resolved_uid,
+                player_level=payload.player_level,
+                boss_level=payload.boss_level,
+                weak_topics=merged_weak,
+                question_count=payload.question_count,
+                exclude_question_ids=list(payload.exclude_question_ids),
+                mcq_only=payload.mcq_only,
+                adaptive_mode=payload.adaptive_mode,
+                timed_exam=payload.timed_exam,
+                pacing_scope=payload.pacing_scope,
+                school_week_override=payload.school_week,
+                db=db,
+                settings=settings,
+            )
         )
         if payload.timed_exam:
             include_sol = False

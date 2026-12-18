@@ -465,7 +465,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_update_joy(vp_pt)
 				get_viewport().set_input_as_handled()
 				return
-			if vp_pt.y > 68.0 and vp_pt.y < 646.0:
+			var vp_h: float = get_viewport().get_visible_rect().size.y
+			if vp_pt.y > 68.0 and vp_pt.y < maxf(200.0, vp_h - 74.0):
 				_handle_world_tap(world_tap)
 				get_viewport().set_input_as_handled()
 		else:
@@ -492,7 +493,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					joy_touch_idx = -99
 					_update_joy(mb.position)
 					return
-				if mb.position.y > 68.0 and mb.position.y < 646.0:
+				var vp_h: float = get_viewport().get_visible_rect().size.y
+				if mb.position.y > 68.0 and mb.position.y < maxf(200.0, vp_h - 74.0):
 					_handle_world_tap(wpt)
 			elif joy_touch_idx == -99:
 				_reset_floating_joy()
@@ -3666,8 +3668,10 @@ func _build_diagnostic_quiz_modal() -> void:
 	_lbl_rpg_combo_badge.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	boss_top_hb.add_child(_lbl_rpg_combo_badge)
 
+	var dyn_panel_w: float = minf(720.0, maxf(240.0, get_viewport().get_visible_rect().size.x * 0.86))
 	_bar_rpg_boss_hp = ProgressBar.new()
-	_bar_rpg_boss_hp.custom_minimum_size = Vector2(680, 22)
+	_bar_rpg_boss_hp.custom_minimum_size = Vector2(minf(680.0, dyn_panel_w), 22)
+	_bar_rpg_boss_hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bar_rpg_boss_hp.show_percentage = false
 	var hp_bg := StyleBoxFlat.new()
 	hp_bg.bg_color = C_NIGHT
@@ -3758,14 +3762,15 @@ func _build_diagnostic_quiz_modal() -> void:
 	paper_vb.add_child(_quiz_diagram_box)
 
 	_quiz_diagram_canvas = Control.new()
-	_quiz_diagram_canvas.custom_minimum_size = Vector2(540, 118)
+	_quiz_diagram_canvas.custom_minimum_size = Vector2(minf(540.0, dyn_panel_w), 118)
 	_quiz_diagram_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_quiz_diagram_canvas.draw.connect(_draw_quiz_diagram_canvas)
 	_quiz_diagram_box.add_child(_quiz_diagram_canvas)
 
 	_lbl_quiz_prompt = Label.new()
 	_lbl_quiz_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_quiz_prompt.custom_minimum_size = Vector2(720, 52)
+	_lbl_quiz_prompt.custom_minimum_size = Vector2(dyn_panel_w, 52)
+	_lbl_quiz_prompt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_quiz_prompt.add_theme_font_size_override("font_size", 19)
 	_lbl_quiz_prompt.add_theme_color_override("font_color", C_INK)
 	paper_vb.add_child(_lbl_quiz_prompt)
@@ -3777,7 +3782,8 @@ func _build_diagnostic_quiz_modal() -> void:
 	_quiz_opt_buttons.clear()
 	for idx in range(4):
 		var ob := Button.new()
-		ob.custom_minimum_size = Vector2(720, 48)
+		ob.custom_minimum_size = Vector2(dyn_panel_w, 48)
+		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_style_paper_btn(ob, 18)
 		var captured_idx: int = idx
@@ -4934,8 +4940,10 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	)
 	top_hb.add_child(btn_retreat)
 
+	var live_hp_w: float = minf(960.0, maxf(240.0, get_viewport().get_visible_rect().size.x * 0.88))
 	_bar_live_boss_hp = ProgressBar.new()
-	_bar_live_boss_hp.custom_minimum_size = Vector2(960, 12)
+	_bar_live_boss_hp.custom_minimum_size = Vector2(live_hp_w, 12)
+	_bar_live_boss_hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bar_live_boss_hp.show_percentage = false
 	var hp_bg := StyleBoxFlat.new()
 	hp_bg.bg_color = C_NIGHT

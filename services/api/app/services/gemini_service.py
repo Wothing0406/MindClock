@@ -186,9 +186,10 @@ def _subject_name_vi(subject_code: str) -> str:
         'SINH_HOC': 'Sinh học',
         'LICH_SU': 'Lịch sử',
         'DIA_LY': 'Địa lý',
-        'GDCD': 'Giáo dục công dân',
+        'GDKT_PL': 'Kinh tế & Pháp luật',
         'TIN_HOC': 'Tin học',
-        'CONG_NGHE': 'Công nghệ',
+        'CONG_NGHE_CN': 'Công nghệ (Công nghiệp)',
+        'CONG_NGHE_NN': 'Công nghệ (Nông nghiệp)',
     }
     return mapping.get(norm, subject_code)
 
@@ -838,7 +839,8 @@ class GeminiService:
             '   - Địa / Địa lý / Địa lí -> "geography"\n'
             '   - Tin / Tin học -> "informatics"\n'
             '   - GDCD / KTPL / GDKT&PL / ND GDĐP / GDĐP -> "civic_econ"\n'
-            '   - Công nghệ -> "technology"\n'
+            '   - Công nghệ (Công nghiệp / Điện / Cơ khí) -> "technology_ind"\n'
+            '   - Công nghệ (Nông nghiệp / Trồng trọt / Chăn nuôi / Lâm nghiệp) -> "technology_agri"\n'
             '   - Chào cờ / SHL / Sinh hoạt lớp / HĐTN / HĐTN-HN -> "activity"\n'
             '4. Không bỏ sót ô tiết học nào có ghi tên môn hoặc sinh hoạt trên bảng. Trả về DUY NHẤT 1 JSON object có dạng: {"slots": [{"weekday": int, "position": int, "subject_code": str}], "note_vi": str}.\n'
             '5. Nếu ảnh mờ không đọc được gì, trả {"slots": [], "note_vi": "Ảnh mờ hoặc không nhận diện được thời khóa biểu, vui lòng chụp lại rõ nét hơn."}.'
@@ -867,7 +869,7 @@ class GeminiService:
             valid_slots = []
             valid_subjects = {
                 'math', 'literature', 'english', 'physics', 'chemistry', 'biology',
-                'history', 'geography', 'informatics', 'civic_econ', 'technology',
+                'history', 'geography', 'informatics', 'civic_econ', 'technology_ind', 'technology_agri',
                 'activity',
             }
             subject_alias_map = {
@@ -901,7 +903,13 @@ class GeminiService:
                 'gddp': 'civic_econ',
                 'nd_gddp': 'civic_econ',
                 'giao_duc_dia_phuong': 'civic_econ',
-                'cong_nghe': 'technology',
+                'cong_nghe_cn': 'technology_ind',
+                'cong_nghe_cong_nghiep': 'technology_ind',
+                'cong_nghe_nn': 'technology_agri',
+                'cong_nghe_nong_nghiep': 'technology_agri',
+                'cong_nghe': 'technology_ind',
+                'trong_trot': 'technology_agri',
+                'chan_nuoi': 'technology_agri',
                 'chao_co': 'activity',
                 'shl': 'activity',
                 'sinh_hoat_lop': 'activity',
@@ -1088,6 +1096,13 @@ class GeminiService:
         if self._settings.gemini_mock_mode or not self._settings.has_gemini_key:
             return _fallback_result('smart-persona-dialogue')
 
+        cache_key = None
+        if not image_base64 and not recent_turns and 0 < len(clean_q) <= 180:
+            cache_key = (npc.npc_id, active_subject, grade_level, ' '.join(clean_q.lower().split()))
+            cached_entry = getattr(self, '_npc_concept_cache', {}).get(cache_key)
+            if cached_entry is not None and cached_entry[1] > time.monotonic():
+                return cached_entry[0]
+
         eduskills_block = ''
         if active_subject:
             spec = build_eduskills_prompt_spec(
@@ -1180,7 +1195,7 @@ class GeminiService:
             gest = str(parsed.get('gesture', npc.default_gesture)).strip()
             if gest not in {'talk', 'wave_hi', 'nod', 'cast', 'cheer'}:
                 gest = npc.default_gesture
-            return CafeNpcAnswerResult(
+            out_res = CafeNpcAnswerResult(
                 npc_id=npc.npc_id,
                 npc_name=npc.name,
                 subject_code=clean_subj or npc.subject_code,
@@ -1192,6 +1207,15 @@ class GeminiService:
                 model_version=used_model,
                 is_fallback=False,
             )
+            if cache_key is not None:
+                cache_store = getattr(self, '_npc_concept_cache', None)
+                if cache_store is None:
+                    cache_store = {}
+                    setattr(self, '_npc_concept_cache', cache_store)
+                if len(cache_store) >= 256:
+                    cache_store.clear()
+                cache_store[cache_key] = (out_res, time.monotonic() + 21600.0)
+            return out_res
         except Exception as exc:
             logger.warning('ask_cafe_npc fallback triggered for npc=%s: %s', npc.npc_id, exc)
             return _fallback_result('gemini-fallback')

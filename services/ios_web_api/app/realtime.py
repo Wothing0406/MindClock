@@ -100,30 +100,34 @@ class RealtimeHub:
     async def _redis_listen_loop(self) -> None:
         if aioredis is None or not self._redis_url:
             return
-        sub_conn = aioredis.from_url(self._redis_url, decode_responses=True)
-        pubsub = sub_conn.pubsub()
-        try:
-            await pubsub.subscribe(REDIS_CHANNEL)
-            async for item in pubsub.listen():
-                if item.get('type') != 'message':
-                    continue
-                raw = item.get('data')
-                if not isinstance(raw, str):
-                    continue
-                try:
-                    parsed = json.loads(raw)
-                except ValueError:
-                    continue
-                targets = parsed.get('targetUserIds') or []
-                if isinstance(targets, list):
-                    await self._deliver_local([str(t) for t in targets], parsed)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            pass
-        finally:
+        backoff_sec = 1.0
+        while True:
+            sub_conn = aioredis.from_url(self._redis_url, decode_responses=True)
+            pubsub = sub_conn.pubsub()
             try:
-                await pubsub.aclose()
-                await sub_conn.aclose()
+                await pubsub.subscribe(REDIS_CHANNEL)
+                backoff_sec = 1.0
+                async for item in pubsub.listen():
+                    if item.get('type') != 'message':
+                        continue
+                    raw = item.get('data')
+                    if not isinstance(raw, str):
+                        continue
+                    try:
+                        parsed = json.loads(raw)
+                    except ValueError:
+                        continue
+                    targets = parsed.get('targetUserIds') or []
+                    if isinstance(targets, list):
+                        await self._deliver_local([str(t) for t in targets], parsed)
+            except asyncio.CancelledError:
+                raise
             except Exception:
-                pass
+                await asyncio.sleep(backoff_sec)
+                backoff_sec = min(backoff_sec * 2.0, 30.0)
+            finally:
+                try:
+                    await pubsub.aclose()
+                    await sub_conn.aclose()
+                except Exception:
+                    pass

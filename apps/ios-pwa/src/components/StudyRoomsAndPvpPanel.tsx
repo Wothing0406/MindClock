@@ -52,6 +52,37 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({
   const [inspectedPeer, setInspectedPeer] = useState<CommunityStudentCard | null>(null);
 
   useEffect(() => {
+    if (!activeRoom) return;
+    setRoomMessages((prev) => {
+      const seen = new Set(prev.map((m) => `${m.alias}:${m.text}`));
+      const appended = activeRoom.members
+        .filter((m) => Boolean(m.statusNote && m.statusNote.trim()))
+        .filter((m) => !seen.has(`${m.alias}:${m.statusNote.trim()}`))
+        .map((m) => ({
+          id: `sync_${m.userId}_${m.statusNote.slice(0, 12)}`,
+          alias: m.alias,
+          text: m.statusNote.trim(),
+          timeLabel: 'Vừa cập nhật',
+        }));
+      return appended.length > 0 ? [...prev, ...appended] : prev;
+    });
+  }, [activeRoom]);
+
+  useEffect(() => {
+    if (!activeRoom) return;
+    const poll = window.setInterval(() => {
+      void iosApi
+        .listPublicStudyRooms({ subjectCode: activeRoom.subjectCode })
+        .then((list) => {
+          const fresh = list.find((r) => r.roomId === activeRoom.roomId);
+          if (fresh) setActiveRoom(fresh);
+        })
+        .catch(() => undefined);
+    }, 12000);
+    return () => window.clearInterval(poll);
+  }, [activeRoom?.roomId, activeRoom?.subjectCode]);
+
+  useEffect(() => {
     if (!roomTimerRunning || !activeRoom) return;
     const t = window.setInterval(() => {
       setRoomTimerSec((prev) => {
@@ -215,6 +246,16 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({
               onClick={async () => {
                 try {
                   const inv = await iosApi.createStudyRoomInvite(activeRoom.roomId);
+                  const inviteUrl = `${window.location.origin}/?room=${encodeURIComponent(activeRoom.roomCode)}`;
+                  if (typeof navigator !== 'undefined' && navigator.share) {
+                    await navigator.share({
+                      title: `Mời vào phòng học ${activeRoom.title}`,
+                      text: `Vào bàn học ${getSubjectLabelVi(activeRoom.subjectCode)} cùng mình (Mã: ${activeRoom.roomCode})`,
+                      url: inviteUrl,
+                    });
+                    setNoticeVi(`Đã mở bảng chia sẻ mã phòng: ${activeRoom.roomCode}`);
+                    return;
+                  }
                   if (navigator.clipboard) {
                     await navigator.clipboard.writeText(inv.inviteToken || activeRoom.roomCode);
                   }
@@ -224,7 +265,7 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({
                 }
               }}
             >
-              Chép mã mời
+              Mời bạn học
             </button>
             {amHost && (
               <button

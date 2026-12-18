@@ -120,8 +120,11 @@ SUBJECT_TOPIC_RULES: dict[str, list[tuple[str, str, str, tuple[str, ...]]]] = {
         ('12', 'tri_tue_nhan_tao_mang_may_tinh', 'Ứng dụng thông minh, Mạng máy tính & Tổ chức bảng thông tin', ('bảng', 'mạng', 'khóa', 'giao thức', 'dữ liệu')),
         ('11', 'co_so_du_lieu_thuat_toan', 'Mô hình bảng quan hệ & Tìm kiếm, sắp xếp dữ liệu', ('tìm kiếm', 'sắp xếp', 'chia đôi', 'nhị phân', 'khóa chính', 'khóa ngoại')),
     ],
-    'CONG_NGHE': [
+    'CONG_NGHE_CN': [
         ('12', 'mach_dien_ba_pha_dien_tu', 'Mạch điện 3 pha, Công suất & Điện tử cơ bản', ('3 pha', 'ba pha', 'công suất', 'cổng logic', 'mạch điện')),
+    ],
+    'CONG_NGHE_NN': [
+        ('12', 'lam_nghiep_thuy_san_ben_vung', 'Công nghệ Lâm nghiệp, Thủy sản & Nông nghiệp bền vững', ('đất trồng', 'phân bón', 'trồng trọt', 'lâm nghiệp', 'thủy sản', 'chăn nuôi')),
     ],
 }
 
@@ -209,7 +212,12 @@ def _normalize_subject(raw: str) -> str:
         'LITERATURE': 'NGU_VAN',
         'VAN': 'NGU_VAN',
         'INFORMATICS': 'TIN_HOC',
-        'TECHNOLOGY': 'CONG_NGHE',
+        'TECHNOLOGY_IND': 'CONG_NGHE_CN',
+        'CONG_NGHE_CN': 'CONG_NGHE_CN',
+        'TECHNOLOGY_AGRI': 'CONG_NGHE_NN',
+        'CONG_NGHE_NN': 'CONG_NGHE_NN',
+        'TECHNOLOGY': 'CONG_NGHE_CN',
+        'CONG_NGHE': 'CONG_NGHE_CN',
     }
     return aliases.get(clean, clean or 'TOAN')
 

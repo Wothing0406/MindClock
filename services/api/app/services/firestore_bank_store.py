@@ -13,6 +13,7 @@ from app.db.base import Base
 from app.db.models import EvolvingFirestoreDoc
 
 logger = logging.getLogger(__name__)
+_INITIALIZED_BINDS: set[str] = set()
 
 
 def _utc_iso() -> str:
@@ -65,9 +66,12 @@ class FirestoreBankStore:
     ) -> None:
         self.db = db
         self.settings = settings or get_settings()
-        # Đảm bảo bảng tồn tại khi chạy CLI scripts hoặc in-memory SQLite tests
+        # Chỉ chạy DDL create checkfirst 1 lần duy nhất cho mỗi engine bind (không chạy lại mỗi request)
         bind = db.get_bind()
-        EvolvingFirestoreDoc.__table__.create(bind=bind, checkfirst=True)
+        bind_sig = f'{id(bind)}:{getattr(bind, "url", "")}'
+        if bind_sig not in _INITIALIZED_BINDS:
+            EvolvingFirestoreDoc.__table__.create(bind=bind, checkfirst=True)
+            _INITIALIZED_BINDS.add(bind_sig)
         proj = (
             self.settings.firebase_project_id
             or os.environ.get('FIREBASE_PROJECT_ID', '')

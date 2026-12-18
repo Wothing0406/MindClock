@@ -990,5 +990,37 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
     );
   }
 
+  if (kind === 'function_graph') {
+    const family = String(params.family || 'exponential');
+    const formulaTex = String(params.formulaTex || '$y = a^x$');
+    const asymptoteTex = String(params.asymptoteTex || params.periodTex || '');
+    const anchorTex = String(params.anchorTex || params.rangeTex || '');
+    const pathD =
+      family === 'trig'
+        ? 'M 40 70 Q 75 22, 110 70 T 180 70 T 250 70'
+        : family === 'logarithmic'
+          ? 'M 102 124 Q 112 72, 165 50 T 268 24'
+          : 'M 42 104 Q 130 100, 170 64 T 244 18';
+    return (
+      <div style={boxStyle} aria-label="Đồ thị hàm số chuẩn LaTeX" data-diagram-kind="function_graph">
+        {titleEl}
+        <div style={stageWrapStyle(138)}>
+          <svg viewBox="0 0 300 138" width="100%" height="100%" role="img">
+            <line x1="34" y1="108" x2="276" y2="108" stroke="#1F2421" strokeWidth="1.4" />
+            <line x1="96" y1="14" x2="96" y2="128" stroke="#1F2421" strokeWidth="1.4" />
+            <path d={pathD} fill="none" stroke="#1A6B54" strokeWidth="2.3" />
+          </svg>
+          <TexPin x={268} y={16} vbH={138} tex={formulaTex} color="#1A6B54" align="right" bg />
+          {asymptoteTex && (
+            <TexPin x={42} y={24} vbH={138} tex={asymptoteTex} color="#C84B31" fontSize="0.72rem" />
+          )}
+          {anchorTex && (
+            <TexPin x={144} y={88} vbH={138} tex={anchorTex} color="#3D4F49" fontSize="0.72rem" bg />
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return null;
 };

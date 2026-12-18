@@ -144,8 +144,8 @@ def test_t136_qd764_formats_all_subject_groups_and_smart_difficulty(tmp_path: Pa
         assert math_old['pacingState'] == qgen.PACING_REVIEW_STUDIED
         assert math_old['targetScoreBand'] == '8.5-9.5+'
 
-        # 2. KHTN & CN (Lý, Hóa, Sinh, Tin, Công nghệ) -> đủ 3 phần + SHORT_ANSWER <= 4 ký tự
-        for sci_subj in ('VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE'):
+        # 2. KHTN & CN (Lý, Hóa, Sinh, Tin, Công nghệ CN/NN) -> đủ 3 phần + SHORT_ANSWER <= 4 ký tự
+        for sci_subj in ('VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE_CN', 'CONG_NGHE_NN'):
             sci_bundle = qgen.generate_exam_or_practice_set(
                 store, subject=sci_subj, grade='Lớp 12', settings=cfg
             )

@@ -467,7 +467,11 @@ describe('MindClock Web 1:1 Android Clone & Strict Microcopy Suite (T153 -> T167
   });
 
   it('T167 clones StreakFlameBanner, FloatingMiniPetOverlay, /v1/commitment-groups/*, StudyRooms & genuine Android assets while enforcing <= 4-word action buttons and zero banned jargon', () => {
-    expect(ALL_THPT_SUBJECTS.length).toBe(10);
+    expect(ALL_THPT_SUBJECTS.length).toBe(12);
+    const codes = ALL_THPT_SUBJECTS.map((s) => s.code);
+    expect(codes).toContain('CONG_NGHE_CN');
+    expect(codes).toContain('CONG_NGHE_NN');
+    expect(codes).not.toContain('CONG_NGHE');
     expect(CAFE_PLAYABLE_HEROES.length).toBe(14);
     expect(sliderToPerceptualLinearGain(0.5)).toBeCloseTo(0.25, 4);
     expect(dbToLinearGain(-12)).toBeCloseTo(0.2512, 3);

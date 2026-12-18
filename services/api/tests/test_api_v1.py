@@ -883,7 +883,8 @@ def test_eduskills_adapter_modes_and_answer_leak_guard() -> None:
         'GDCD': 'quy phạm pháp luật',
         'TIENG_ANH': 'time markers',
         'TIN_HOC': 'thuật toán',
-        'CONG_NGHE': '3 pha',
+        'CONG_NGHE_CN': '3 pha',
+        'CONG_NGHE_NN': 'pH đất trồng',
     }
     for code, expected_token in expected_subjects.items():
         spec = build_eduskills_prompt_spec(EduSkillsMode.HINT_ONE_STEP, code, grade_band='Lớp 11')
@@ -955,7 +956,7 @@ def test_gemini_service_embeds_eduskills_and_concise_vi_prompts_across_flows(tmp
         await service.create_live_ephemeral_token(
             alias='Lan',
             grade_level='Lớp 11',
-            subject_code='CONG_NGHE',
+            subject_code='CONG_NGHE_CN',
             task_title='Mạch 3 pha',
             response_modality='AUDIO',
         )

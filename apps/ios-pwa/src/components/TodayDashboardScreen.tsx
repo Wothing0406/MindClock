@@ -148,6 +148,18 @@ function inferSubjectCodeFromText(rawText: string): string {
   if (lower.includes('sử') || lower.includes('su')) return 'LICH_SU';
   if (lower.includes('địa') || lower.includes('dia')) return 'DIA_LY';
   if (lower.includes('tin')) return 'TIN_HOC';
+  if (
+    lower.includes('nông nghiệp') ||
+    lower.includes('trồng trọt') ||
+    lower.includes('chăn nuôi') ||
+    lower.includes('lâm nghiệp') ||
+    lower.includes('thủy sản')
+  ) {
+    return 'CONG_NGHE_NN';
+  }
+  if (lower.includes('công nghệ') || lower.includes('cơ khí') || lower.includes('điện tử')) {
+    return 'CONG_NGHE_CN';
+  }
   if (lower.includes('kinh tế') || lower.includes('pháp luật') || lower.includes('gdkt')) {
     return 'GDKT_PL';
   }

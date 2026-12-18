@@ -383,7 +383,7 @@ GDPT2018_CURRICULUM_CATALOG: dict[str, dict[str, list[ChapterTuple]]] = {
                 ('Xác định khóa chính – khóa ngoại và kết quả lọc/kết nối dữ liệu trên lược đồ 2–3 bảng quan hệ thực tế',),
             ),
         ],
-        'CONG_NGHE': [
+        'CONG_NGHE_CN': [
             (
                 'ky_thuat_dien_ba_pha',
                 'Hệ thống điện quốc gia, Mạch điện xoay chiều ba pha & Máy biến áp',
@@ -399,6 +399,24 @@ GDPT2018_CURRICULUM_CATALOG: dict[str, dict[str, list[ChapterTuple]]] = {
                 35,
                 ('Điện trở, tụ điện, cuộn cảm, diode, transistor và khuếch đại thuật toán', 'Bảng chân trị các cổng logic AND, OR, NOT, NAND, NOR và mạch tổ hợp', 'Cấu trúc khối cảm biến – vi điều khiển – cơ cấu chấp hành'),
                 ('Xác định trạng thái ngõ ra của mạch tổ hợp cổng logic số hoặc hệ số khuếch đại mạch điện tử cơ bản',),
+            ),
+        ],
+        'CONG_NGHE_NN': [
+            (
+                'lam_nghiep_ben_vung',
+                'Vai trò lâm nghiệp, Sinh trưởng rừng & Bảo vệ phục hồi tài nguyên rừng',
+                1,
+                18,
+                ('Trồng, chăm sóc và khai thác hợp lý tài nguyên rừng phòng hộ, đặc dụng, sản xuất', 'Biện pháp phòng chống sâu bệnh hại rừng và bảo vệ đa dạng sinh học'),
+                ('Phân tích quy trình trồng – chăm sóc rừng và đề xuất giải pháp bảo vệ bền vững hệ sinh thái rừng',),
+            ),
+            (
+                'thuy_san_cong_nghe_cao',
+                'Môi trường nuôi thủy sản, Công nghệ Biofloc/RAS & Bảo vệ nguồn lợi thủy sản',
+                19,
+                35,
+                ('Quản lý chỉ tiêu pH, oxy hòa tan DO, độ mặn và xử lý nước ao nuôi thủy sản', 'Công nghệ thức ăn, giống thủy sản sạch bệnh và phòng trị bệnh thủy sản bền vững'),
+                ('Đánh giá thông số môi trường nước ao nuôi và chọn giải pháp xử lý thích hợp trong nuôi trồng thủy sản',),
             ),
         ],
     },
@@ -671,7 +689,7 @@ GDPT2018_CURRICULUM_CATALOG: dict[str, dict[str, list[ChapterTuple]]] = {
                 ('Mô phỏng số bước lặp của thuật toán tìm kiếm nhị phân hoặc trạng thái dãy số sau k bước sắp xếp',),
             ),
         ],
-        'CONG_NGHE': [
+        'CONG_NGHE_CN': [
             (
                 'co_khi_che_tao',
                 'Vật liệu cơ khí, Gia công đúc – hàn – cắt gọt & Tự động hóa sản xuất',
@@ -687,6 +705,24 @@ GDPT2018_CURRICULUM_CATALOG: dict[str, dict[str, list[ChapterTuple]]] = {
                 35,
                 ('Chu trình 4 kì nạp – nén – nổ – xả của động cơ xăng và diesel, tỉ số nén', 'Hệ thống bôi trơn, làm mát, nhiên liệu và ly hợp – hộp số'),
                 ('Tính thể tích công tác, tỉ số nén động cơ đốt trong 4 kì và phân tích vai trò các cụm truyền lực',),
+            ),
+        ],
+        'CONG_NGHE_NN': [
+            (
+                'cong_nghe_giong_chan_nuoi',
+                'Chọn giống vật nuôi, Dinh dưỡng thức ăn & Phòng trị bệnh trong chăn nuôi',
+                1,
+                18,
+                ('Phương pháp chọn lọc, nhân giống thuần chủng và lai tạo giống vật nuôi năng suất cao', 'Khẩu phần thức ăn, ủ chua – lên men phụ phẩm và an toàn sinh học chuồng trại'),
+                ('Chọn phương pháp nhân giống và khẩu phần thức ăn phù hợp từng giai đoạn sinh trưởng vật nuôi',),
+            ),
+            (
+                'chan_nuoi_cong_nghe_cao',
+                'Chăn nuôi thông minh, Tự động hóa chuồng trại & Xử lý chất thải Biogas',
+                19,
+                35,
+                ('Cảm biến nhiệt độ – ẩm độ chuồng kín và hệ thống cho ăn uống tự động', 'Ứng dụng hầm Biogas và đệm lót sinh học bảo vệ môi trường nông thôn'),
+                ('Đề xuất mô hình chuồng nuôi an toàn sinh học và xử lý chất thải chăn nuôi hiệu quả',),
             ),
         ],
     },
@@ -919,7 +955,7 @@ GDPT2018_CURRICULUM_CATALOG: dict[str, dict[str, list[ChapterTuple]]] = {
                 ('Theo vết giá trị biến qua từng bước thực hiện thuật toán rẽ nhánh – vòng lặp trên dãy số hoặc chuỗi ký tự',),
             ),
         ],
-        'CONG_NGHE': [
+        'CONG_NGHE_CN': [
             (
                 'he_thong_ky_thuat_ban_ve',
                 'Công nghệ và Đời sống, Hệ thống kỹ thuật & Bản vẽ hình chiếu vuông góc – trục đo',
@@ -935,6 +971,24 @@ GDPT2018_CURRICULUM_CATALOG: dict[str, dict[str, list[ChapterTuple]]] = {
                 35,
                 ('Đọc bản vẽ chi tiết, bản vẽ lắp và mặt bằng nhà ở đơn giản', 'Các bước xác định vấn đề, đề xuất giải pháp, làm nguyên mẫu, thử nghiệm và đánh giá thiết kế'),
                 ('Sắp xếp và vận dụng đúng các bước trong quy trình thiết kế kỹ thuật để giải quyết một bài toán sản phẩm thực tế',),
+            ),
+        ],
+        'CONG_NGHE_NN': [
+            (
+                'dat_trong_va_phan_bon',
+                'Thành phần – tính chất đất trồng, Biện pháp cải tạo đất & Công nghệ phân bón vi sinh',
+                1,
+                18,
+                ('Keo đất, khả năng hấp phụ, độ chua pH và biện pháp cải tạo đất mặn, đất phèn, đất xám bạc màu', 'Phân bón hóa học, phân hữu cơ vi sinh và nguyên tắc 4 đúng khi bón phân'),
+                ('Chọn biện pháp cải tạo phù hợp theo pH đất trồng và tính lượng phân bón hợp lý cho cây trồng',),
+            ),
+            (
+                'cong_nghe_trong_trot_ipm',
+                'Giống cây trồng, Quản lý dịch hại tổng hợp (IPM) & Trồng trọt công nghệ cao',
+                19,
+                35,
+                ('Nhân giống vô tính (giâm, chiết, ghép, nuôi cấy mô tế bào thực vật)', 'Tưới nhỏ giọt, nhà kính thủy canh và nguyên tắc quản lý dịch hại tổng hợp IPM'),
+                ('Lựa chọn kỹ thuật nhân giống và giải pháp phòng trừ sâu bệnh thân thiện môi trường',),
             ),
         ],
     },

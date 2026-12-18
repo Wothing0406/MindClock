@@ -1781,13 +1781,90 @@ def build_diverse_vnhsge_backup_question(
                 },
             }
 
-        if subject in {'TIN_HOC', 'CONG_NGHE'}:
+        if subject == 'CONG_NGHE_NN':
+            n_ha = rng.choice([2, 3, 4, 5])
+            lime_per_ha = rng.choice([400, 500, 600, 800])
+            total_kg = n_ha * lime_per_ha
+            ans_s = str(total_kg)
+            return {
+                'archetypeKey': 'cong_nghe_nn_bon_voi_sa',
+                'topic': topic or bp['topicId'],
+                'topicTitleVi': topic_title_vi or bp['topicTitleVi'],
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần 3 · Điền đáp số',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Một vùng trồng cây ăn quả diện tích {n_ha} ha đất chua cần bón cải tạo định mức '
+                    f'{lime_per_ha} kg vôi nông nghiệp cho mỗi hecta. Tổng khối lượng vôi cần chuẩn bị là bao nhiêu kg?'
+                ),
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Nhân diện tích canh tác (ha) với định mức bón cải tạo trên 1 ha.',
+                    'stepByStepVi': [
+                        f'Bước 1: Tổng khối lượng vôi = {n_ha} × {lime_per_ha} = {total_kg} kg.',
+                    ],
+                    'commonMistakeVi': 'Nhầm đơn vị tấn và kg khi đọc định mức.',
+                    'howToFixVi': 'Kiểm tra đúng đơn vị hỏi (kg) trùng đơn vị định mức (kg/ha).',
+                    'keyFormulaVi': 'm_vôi = S (ha) × Định mức (kg/ha).',
+                },
+            }
+
+        if subject == 'CONG_NGHE_CN':
+            r_phase = rng.choice([20, 40, 50])
+            i_phase = rng.choice([2, 3, 4])
+            # Mạch 3 pha đối xứng nối hình tam giác (Δ) hoặc sao (Y): P = 3 * R * I_p^2
+            p_total_w = 3 * r_phase * (i_phase ** 2)
+            ans_s = str(p_total_w)
+            return {
+                'archetypeKey': 'cong_nghe_cn_mach_ba_pha_sa',
+                'topic': topic or bp['topicId'],
+                'topicTitleVi': topic_title_vi or bp['topicTitleVi'],
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần 3 · Điền đáp số',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Một tải 3 pha đối xứng gồm ba điện trở thuần giống nhau $R = {r_phase}\\ \\Omega$. '
+                    f'Biết cường độ dòng điện chạy qua mỗi pha tải là $I_p = {i_phase}\\text{{ A}}$. '
+                    'Tổng công suất tác dụng $P$ (tính theo đơn vị W) tiêu thụ trên cả 3 pha bằng bao nhiêu?'
+                ),
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Điền số nguyên (đơn vị W).',
+                    'numericTrapsVi': {
+                        str(r_phase * (i_phase ** 2)): 'Đây mới là công suất của 1 pha! Mạch 3 pha đối xứng phải nhân 3 lần lên.',
+                    },
+                },
+                'solution': {
+                    'coreMethodVi': 'Áp dụng công thức tổng công suất tác dụng trên 3 pha tải thuần trở đối xứng.',
+                    'stepByStepVi': [
+                        f'Bước 1: Công suất tiêu thụ trên một pha: $P_1 = R \\cdot I_p^2 = {r_phase} \\times {i_phase}^2 = {r_phase * (i_phase ** 2)}\\text{{ W}}$.',
+                        f'Bước 2: Tổng công suất 3 pha: $P = 3 \\cdot P_1 = 3 \\times {r_phase * (i_phase ** 2)} = {p_total_w}\\text{{ W}}$.',
+                    ],
+                    'commonMistakeVi': 'Quên nhân hệ số 3 cho đủ ba pha của tải đối xứng.',
+                    'howToFixVi': 'Luôn kiểm tra đề hỏi công suất mỗi pha hay tổng công suất cả 3 pha.',
+                    'keyFormulaVi': '$P = 3 \\cdot R \\cdot I_p^2$.',
+                },
+            }
+
+        if subject == 'TIN_HOC':
             hosts_per_row = rng.choice([8, 16, 24, 32])
             rows_n = rng.choice([3, 4, 5, 6])
             bandwidth_mb = rows_n * hosts_per_row
             ans_s = str(bandwidth_mb)
             return {
-                'archetypeKey': 'tin_cong_nghe_tong_tai_sa',
+                'archetypeKey': 'tin_tong_tai_sa',
                 'topic': topic or bp['topicId'],
                 'topicTitleVi': topic_title_vi or bp['topicTitleVi'],
                 'sourceLabelVi': bp_badge,
@@ -2469,9 +2546,157 @@ def build_diverse_vnhsge_backup_question(
             },
         }
 
+    topic_clean = topic_title_vi or bp['topicTitleVi']
+    if subject == 'CONG_NGHE_CN':
+        if q_format == 'TRUE_FALSE':
+            u_wire = rng.choice([380, 660])
+            u_phase = 220 if u_wire == 380 else 380
+            return {
+                'archetypeKey': 'cong_nghe_cn_mach_ba_pha_tf',
+                'topic': topic or bp['topicId'],
+                'topicTitleVi': topic_clean,
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'TRUE_FALSE',
+                'examPart': 2,
+                'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
+                'contextPassageVi': (
+                    f'Mạng điện xoay chiều 3 pha có điện áp dây chuẩn $U_d = {u_wire}\\text{{ V}}$ '
+                    'cung cấp điện cho phân xưởng gồm nhóm động cơ và hệ thống đèn chiếu sáng.'
+                ),
+                'stem': 'Xét tính Đúng / Sai của 4 nhận định kỹ thuật điện – cơ khí sau:',
+                'statements': [
+                    {'key': 'a', 'textVi': f'Khi nối tải đối xứng hình sao (Y) không dây trung tính vào lưới trên, điện áp pha là $U_p = {u_phase}\\text{{ V}}$.', 'isTrue': True, 'explanationVi': f'a) Đúng: Nối sao có $U_p = U_d / \\sqrt{{3}} \\approx {u_phase}\\text{{ V}}$.'},
+                    {'key': 'b', 'textVi': 'Ở chế độ nối hình tam giác (Δ), dòng điện dây luôn bằng dòng điện pha ($I_d = I_p$).', 'isTrue': False, 'explanationVi': 'b) Sai: Nối tam giác có $U_d = U_p$ và $I_d = \\sqrt{3}\\cdot I_p$.'},
+                    {'key': 'c', 'textVi': 'Dây trung tính nối với điểm chung của 3 pha giúp giữ điện áp pha trên các tải sinh hoạt ổn định khi tải không đối xứng.', 'isTrue': True, 'explanationVi': 'c) Đúng: Nhờ dây trung tính mà khi tắt bớt thiết bị ở 1 pha, các pha khác không bị quá áp.'},
+                    {'key': 'd', 'textVi': 'Khi gia công trục thép chịu xoắn lớn trên máy tiện CNC, không cần quan tâm giới hạn bền vật liệu và khe hở lắp ghép.', 'isTrue': False, 'explanationVi': 'd) Sai: Chi tiết truyền động bắt buộc kiểm tra giới hạn bền và dung sai lắp ghép chuẩn.'},
+                ],
+                'solution': {
+                    'coreMethodVi': 'Phân biệt công thức nối sao (Y) và tam giác (Δ) trong hệ thống điện 3 pha, kết hợp kiến thức vật liệu cơ khí.',
+                    'stepByStepVi': [
+                        f'Bước 1: Nối sao (Y) ⇒ $U_p = U_d/\\sqrt{{3}} \\approx {u_phase}\\text{{ V}}$ (a Đúng); nối tam giác có $I_d = \\sqrt{{3}}I_p$ (b Sai).',
+                        'Bước 2: Dây trung tính ổn định điện áp pha khi tải lệch (c Đúng); chi tiết trục truyền lực phải đạt bền và dung sai (d Sai).',
+                    ],
+                    'commonMistakeVi': 'Nhầm quan hệ căn 3 giữa nối sao và nối tam giác.',
+                    'howToFixVi': 'Ghi nhớ: Sao (Y) chia $\\sqrt{3}$ điện áp; Tam giác (Δ) chia $\\sqrt{3}$ dòng điện.',
+                    'keyFormulaVi': 'Sao (Y): $U_d = \\sqrt{3}U_p$; Tam giác (Δ): $I_d = \\sqrt{3}I_p$.',
+                },
+            }
+        u_d = 380
+        opts, diags, c_i = _shuffle_mcq_options(
+            rng,
+            ['220 V', '380 V', '658 V', '110 V'],
+            [
+                'Chính xác: Nối sao (Y) có $U_p = U_d / \\sqrt{3} = 380 / 1{,}73 \\approx 220\\text{ V}$.',
+                'Lỗi nhầm sang nối tam giác (Δ): chỉ nối tam giác mới có $U_p = U_d = 380\\text{ V}$.',
+                'Lỗi nhân thêm $\\sqrt{3}$ thay vì chia $\\sqrt{3}$.',
+                'Lỗi chia đôi giá trị điện áp pha chuẩn.',
+            ],
+        )
+        return {
+            'archetypeKey': 'cong_nghe_cn_mach_ba_pha_mcq',
+            'topic': topic or bp['topicId'],
+            'topicTitleVi': topic_clean,
+            'sourceLabelVi': bp_badge,
+            'questionFormat': 'MULTIPLE_CHOICE',
+            'examPart': 1,
+            'examPartLabelVi': 'Phần 1 · Chọn 1 đáp án',
+            'contextPassageVi': '',
+            'stem': (
+                f'Trong chuyên đề {topic_clean}, một tải ba pha đối xứng nối hình sao (Y) được đấu vào lưới điện 3 pha '
+                f'có điện áp dây $U_d = {u_d}\\text{{ V}}$ (lấy $\\sqrt{{3}} \\approx 1{{,}}73$). Điện áp pha $U_p$ đặt lên mỗi nhánh tải bằng bao nhiêu?'
+            ),
+            'options': opts,
+            'correctIndex': c_i,
+            'optionDiagnosticsVi': diags,
+            'solution': {
+                'coreMethodVi': 'Áp dụng công thức liên hệ điện áp dây – pha trong mạch ba pha nối hình sao (Y).',
+                'stepByStepVi': [
+                    'Bước 1: Nối sao (Y) có công thức $U_d = \\sqrt{3} \\cdot U_p$.',
+                    'Bước 2: Suy ra $U_p = 380 / 1{,}732 \\approx 220\\text{ V}$.',
+                ],
+                'commonMistakeVi': 'Nhầm nối hình sao (Y) với nối tam giác (Δ).',
+                'howToFixVi': 'Mẹo nhớ: Nối sao chia $\\sqrt{3}$ điện áp; nối tam giác giữ nguyên điện áp dây.',
+                'keyFormulaVi': '$U_p = U_d / \\sqrt{3}$.',
+            },
+        }
+
+    if subject == 'CONG_NGHE_NN':
+        if q_format == 'TRUE_FALSE':
+            return {
+                'archetypeKey': 'cong_nghe_nn_thuy_san_ras_tf',
+                'topic': topic or bp['topicId'],
+                'topicTitleVi': topic_clean,
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'TRUE_FALSE',
+                'examPart': 2,
+                'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
+                'contextPassageVi': (
+                    f'Tại một mô hình ao nuôi thủy sản tuần hoàn (RAS) thuộc chuyên đề {topic_clean}, '
+                    'hệ thống cảm biến ghi nhận độ kiềm nhẹ $\\text{pH} = 7{,}6$ và hàm lượng oxy hòa tan $\\text{DO} = 5{,}6\\text{ mg/l}$.'
+                ),
+                'stem': 'Xét tính Đúng / Sai của 4 nhận định kỹ thuật Nông – Lâm – Thủy sản sau:',
+                'statements': [
+                    {'key': 'a', 'textVi': 'Hàm lượng oxy hòa tan $\\text{DO} = 5{,}6\\text{ mg/l}$ đạt ngưỡng an toàn giúp tôm, cá hô hấp tốt.', 'isTrue': True, 'explanationVi': 'a) Đúng: Ngưỡng DO tối ưu cho đa số thủy sản nuôi thâm canh từ $4\\text{–}5\\text{ mg/l}$ trở lên.'},
+                    {'key': 'b', 'textVi': 'Chỉ số $\\text{pH} = 7{,}6$ thể hiện nước ao đang bị chua nặng, cần bón vôi sống lượng lớn ngay.', 'isTrue': False, 'explanationVi': 'b) Sai: $\\text{pH} = 7{,}6$ là kiềm nhẹ rất phù hợp (ngưỡng tối ưu 7,0–8,5).'},
+                    {'key': 'c', 'textVi': 'Trong phòng trừ tổng hợp IPM, cần ưu tiên thiên địch và biện pháp sinh học trước khi dùng thuốc hóa học khi vượt ngưỡng gây hại.', 'isTrue': True, 'explanationVi': 'c) Đúng: Đúng nguyên tắc quản lý dịch hại tổng hợp IPM bảo vệ hệ sinh thái.'},
+                    {'key': 'd', 'textVi': 'Đất trồng bị chua ($\\text{pH} < 4{,}5$) nên bón tăng liên tục phân đạm sunfat $(\\text{NH}_4)_2\\text{SO}_4$ để trung hòa axit.', 'isTrue': False, 'explanationVi': 'd) Sai: Phân $(\\text{NH}_4)_2\\text{SO}_4$ là phân sinh lý chua, làm đất càng chua thêm.'},
+                ],
+                'solution': {
+                    'coreMethodVi': 'Kiểm tra đồng thời tiêu chuẩn môi trường thủy sản (pH, DO), quản lý dịch hại IPM và tính chất phân bón cải tạo đất.',
+                    'stepByStepVi': [
+                        'Bước 1: $\\text{DO} = 5{,}6\\text{ mg/l}$ đạt chuẩn (a Đúng), $\\text{pH} = 7{,}6$ là kiềm nhẹ chuẩn ao nuôi (b Sai).',
+                        'Bước 2: IPM ưu tiên sinh học và thiên địch (c Đúng); phân đạm sunfat làm tăng độ chua đất (d Sai).',
+                    ],
+                    'commonMistakeVi': 'Nhầm $\\text{pH} = 7{,}6$ là môi trường axit hoặc nhầm phân sinh lý chua dùng để khử chua.',
+                    'howToFixVi': 'Ghi nhớ: $\\text{pH} < 7$ là chua (khử chua bằng vôi $\\text{CaCO}_3/\\text{CaO}$), $7{,}0\\text{–}8{,}5$ phù hợp ao nuôi thủy sản.',
+                    'keyFormulaVi': 'Ao nuôi chuẩn: $\\text{pH } 7{,}0\\text{–}8{,}5$; $\\text{DO} \\ge 4{,}5\\text{ mg/l}$.',
+                },
+            }
+        opts, diags, c_i = _shuffle_mcq_options(
+            rng,
+            [
+                'Bón vôi nông nghiệp (CaCO₃ / CaO) kết hợp phân hữu cơ hoai mục trước khi trồng',
+                'Bón tăng gấp đôi lượng phân đạm amoni sunfat (NH₄)₂SO₄ qua nhiều vụ',
+                'Dẫn nước mặn ven biển ngập ruộng liên tục để rửa phèn',
+                'Phun thuốc trừ sâu phổ rộng định kỳ mà không cải tạo đất',
+            ],
+            [
+                'Chính xác: Đất chua ($\\text{pH} = 4{,}2$) cần vôi để trung hòa $\\text{H}^+$ và hữu cơ giúp ổn định kết cấu đất.',
+                'Lỗi làm đất chua hơn: $(\\text{NH}_4)_2\\text{SO}_4$ là phân sinh lý chua!',
+                'Lỗi gây nhiễm mặn hỏng tầng rễ cây trồng cạn.',
+                'Lỗi nhầm bảo vệ thực vật với cải tạo độ phì đất.',
+            ],
+        )
+        return {
+            'archetypeKey': 'cong_nghe_nn_dat_chua_mcq',
+            'topic': topic or bp['topicId'],
+            'topicTitleVi': topic_clean,
+            'sourceLabelVi': bp_badge,
+            'questionFormat': 'MULTIPLE_CHOICE',
+            'examPart': 1,
+            'examPartLabelVi': 'Phần 1 · Chọn 1 đáp án',
+            'contextPassageVi': '',
+            'stem': (
+                f'Trong thực hành {topic_clean}, kết quả đo đất trồng phù sa cho thấy độ chua $\\text{{pH}} = 4{{,}}2$. '
+                'Biện pháp cải tạo đất đúng kỹ thuật để nâng độ pH lên mức an toàn cho cây trồng là:'
+            ),
+            'options': opts,
+            'correctIndex': c_i,
+            'optionDiagnosticsVi': diags,
+            'solution': {
+                'coreMethodVi': 'Xác định tình trạng đất chua theo chỉ số pH và chọn vật liệu kiềm hóa đất an toàn.',
+                'stepByStepVi': [
+                    'Bước 1: Đất có $\\text{pH} = 4{,}2 < 5{,}5$ là đất chua cần trung hòa độ axit trao đổi.',
+                    'Bước 2: Bón vôi nông nghiệp kết hợp phân hữu cơ hoai mục vừa nâng pH vừa tăng độ tơi xốp cho đất.',
+                ],
+                'commonMistakeVi': 'Dùng phân đạm sunfat (sinh lý chua) cho đất vốn đã thiếu kiềm.',
+                'howToFixVi': 'Đất chua ưu tiên vôi + hữu cơ; tránh phân sinh lý chua.',
+                'keyFormulaVi': '$\\text{pH} < 5{,}5 \\Rightarrow$ Đất chua $\\Rightarrow$ Vôi + Hữu cơ.',
+            },
+        }
+
     # Mặc định các môn còn lại (Sinh học, Tin học, Ngữ văn, Lịch sử, Địa lí, GDKT&PL):
     # Dùng ngữ cảnh thực tế đúng môn học (không nhồi "công suất đầu vào / hiệu suất" cho môn xã hội!)
-    topic_clean = topic_title_vi or bp['topicTitleVi']
     if q_format == 'TRUE_FALSE':
         if subject in {'NGU_VAN', 'LICH_SU', 'DIA_LY', 'GDKT_PL'}:
             base_year = 2020 + rng.randint(1, 5)

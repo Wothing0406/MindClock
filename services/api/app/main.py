@@ -27,6 +27,7 @@ from app.routes.v1 import create_v1_router
 from app.services.firestore_bank_store import FirestoreBankStore
 from app.services.gemini_service import GeminiService
 from app.services.question_generator import run_daily_curriculum_warmup
+from app.services.redis_runtime import acquire_distributed_lock, check_redis_sliding_window
 from app.services.vnhsge_corpus_analyzer import ensure_distilled_vnhsge_templates_seeded
 from app.web_portal import create_web_portal_router
 
@@ -65,17 +66,19 @@ def create_app(
                     try:
                         now_vn = datetime.now(vn_tz)
                         if now_vn.hour >= 5:
-                            def _run_once() -> None:
-                                with session_factory() as db:
-                                    store = FirestoreBankStore(db, settings=cfg)
-                                    ensure_distilled_vnhsge_templates_seeded(store)
-                                    run_daily_curriculum_warmup(
-                                        store,
-                                        settings=cfg,
-                                        ref_date=now_vn.date(),
-                                    )
-                                    db.commit()
-                            await asyncio.to_thread(_run_once)
+                            lock_key = f'daily_0500_warmup:{now_vn.date().isoformat()}'
+                            if acquire_distributed_lock(cfg.redis_url, lock_key, ttl_seconds=43200):
+                                def _run_once() -> None:
+                                    with session_factory() as db:
+                                        store = FirestoreBankStore(db, settings=cfg)
+                                        ensure_distilled_vnhsge_templates_seeded(store)
+                                        run_daily_curriculum_warmup(
+                                            store,
+                                            settings=cfg,
+                                            ref_date=now_vn.date(),
+                                        )
+                                        db.commit()
+                                await asyncio.to_thread(_run_once)
                             next_run = (now_vn + timedelta(days=1)).replace(
                                 hour=5, minute=0, second=5, microsecond=0
                             )
@@ -169,18 +172,8 @@ def create_app(
                     or (request.client.host if request.client else 'local')
                 )
                 key = f'{bucket_scope}:{ip}'
-                now = time.monotonic()
-                if len(rate_buckets) > 2048:
-                    stale_keys = [
-                        k for k, dq in rate_buckets.items()
-                        if not dq or (now - dq[-1] >= 60.0)
-                    ]
-                    for k in stale_keys:
-                        rate_buckets.pop(k, None)
-                q = rate_buckets.setdefault(key, deque())
-                while q and now - q[0] >= 60.0:
-                    q.popleft()
-                if len(q) >= limit:
+                redis_allowed = check_redis_sliding_window(cfg.redis_url, key, limit, window_seconds=60)
+                if redis_allowed is False:
                     return JSONResponse(
                         status_code=429,
                         headers={'Retry-After': '60'},
@@ -191,7 +184,30 @@ def create_app(
                             }
                         },
                     )
-                q.append(now)
+                if redis_allowed is None:
+                    now = time.monotonic()
+                    if len(rate_buckets) > 2048:
+                        stale_keys = [
+                            k for k, dq in rate_buckets.items()
+                            if not dq or (now - dq[-1] >= 60.0)
+                        ]
+                        for k in stale_keys:
+                            rate_buckets.pop(k, None)
+                    q = rate_buckets.setdefault(key, deque())
+                    while q and now - q[0] >= 60.0:
+                        q.popleft()
+                    if len(q) >= limit:
+                        return JSONResponse(
+                            status_code=429,
+                            headers={'Retry-After': '60'},
+                            content={
+                                'error': {
+                                    'code': 'RATE_LIMITED',
+                                    'message': 'Bạn thao tác hơi nhanh, vui lòng thử lại sau ít giây nhé.',
+                                }
+                            },
+                        )
+                    q.append(now)
 
         response = await call_next(request)
         response.headers.setdefault('X-Content-Type-Options', 'nosniff')

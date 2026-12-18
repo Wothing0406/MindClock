@@ -15,7 +15,7 @@ _PRODUCT_HTML = """<!DOCTYPE html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MindClock — Ứng Dụng Học Tập &amp; Báo Thức Thông Minh</title>
+  <title>MindClock — Ứng Dụng Học Tập &amp; </title>
   <!-- Keep demo test string for backend pytest compatibility: MindClock — Demo Sandbox Live -->
   <style>
     :root {
@@ -1154,8 +1154,9 @@ const SUBJECT_CATALOG = [
   { code: 'NGU_VAN', name: 'Ngữ văn' },
   { code: 'SINH_HOC', name: 'Sinh học' },
   { code: 'TIN_HOC', name: 'Tin học' },
-  { code: 'GDCD', name: 'GDCD' },
-  { code: 'CONG_NGHE', name: 'Công nghệ' }
+  { code: 'GDKT_PL', name: 'Kinh tế & Pháp luật' },
+  { code: 'CONG_NGHE_CN', name: 'Công nghệ (Công nghiệp)' },
+  { code: 'CONG_NGHE_NN', name: 'Công nghệ (Nông nghiệp)' }
 ];
 
 const AVATARS = [

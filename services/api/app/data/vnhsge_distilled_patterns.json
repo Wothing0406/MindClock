@@ -1829,8 +1829,8 @@
       "structuralSkeletonVi": "Phần I: Theo vết giá trị biến qua từng bước thực hiện thuật toán rẽ nhánh – vòng lặp trên dãy số hoặc chuỗi ký tự | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Biểu thức số học – logic, cấu trúc rẽ nhánh và vòng lặp xác định/không xác định số lần; Thao tác duyệt danh sách, xử lý xâu ký tự và phạm vi biến trong hàm. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
     },
     {
-      "templateId": "vnhsge_distilled_cong_nghe_g12_ky_thuat_dien_ba_pha",
-      "subject": "CONG_NGHE",
+      "templateId": "vnhsge_distilled_cong_nghe_cn_g12_ky_thuat_dien_ba_pha",
+      "subject": "CONG_NGHE_CN",
       "grade": "12",
       "topic": "ky_thuat_dien_ba_pha",
       "topicTitleVi": "Hệ thống điện quốc gia, Mạch điện xoay chiều ba pha & Máy biến áp",
@@ -1845,8 +1845,8 @@
       "structuralSkeletonVi": "Phần I: Tính điện áp dây/pha, dòng điện dây/pha và công suất tiêu thụ của tải ba pha đối xứng nối sao hoặc tam giác | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Cấu trúc lưới điện truyền tải – phân phối và an toàn điện hạ áp; Quan hệ Ud, Up, Id, Ip trong mạch ba pha nối hình sao (Y) và tam giác (Δ); Công suất mạch ba pha và máy biến áp ba pha. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 12."
     },
     {
-      "templateId": "vnhsge_distilled_cong_nghe_g12_dien_tu_so_vi_dieu_khien",
-      "subject": "CONG_NGHE",
+      "templateId": "vnhsge_distilled_cong_nghe_cn_g12_dien_tu_so_vi_dieu_khien",
+      "subject": "CONG_NGHE_CN",
       "grade": "12",
       "topic": "dien_tu_so_vi_dieu_khien",
       "topicTitleVi": "Linh kiện điện tử tương tự, Cổng logic số & Hệ thống điều khiển tự động",
@@ -1861,8 +1861,8 @@
       "structuralSkeletonVi": "Phần I: Xác định trạng thái ngõ ra của mạch tổ hợp cổng logic số hoặc hệ số khuếch đại mạch điện tử cơ bản | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Điện trở, tụ điện, cuộn cảm, diode, transistor và khuếch đại thuật toán; Bảng chân trị các cổng logic AND, OR, NOT, NAND, NOR và mạch tổ hợp; Cấu trúc khối cảm biến – vi điều khiển – cơ cấu chấp hành. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 12."
     },
     {
-      "templateId": "vnhsge_distilled_cong_nghe_g11_co_khi_che_tao",
-      "subject": "CONG_NGHE",
+      "templateId": "vnhsge_distilled_cong_nghe_cn_g11_co_khi_che_tao",
+      "subject": "CONG_NGHE_CN",
       "grade": "11",
       "topic": "co_khi_che_tao",
       "topicTitleVi": "Vật liệu cơ khí, Gia công đúc – hàn – cắt gọt & Tự động hóa sản xuất",
@@ -1876,8 +1876,8 @@
       "structuralSkeletonVi": "Phần I: Lựa chọn vật liệu cơ khí và phương pháp gia công phù hợp với yêu cầu kỹ thuật của chi tiết máy | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Tính chất cơ học (độ bền, độ cứng, độ dẻo) của hợp kim gang, thép, màu; Quy trình công nghệ chế tạo phôi và gia công trên máy điều khiển số CNC. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
     },
     {
-      "templateId": "vnhsge_distilled_cong_nghe_g11_dong_co_dot_trong_o_to",
-      "subject": "CONG_NGHE",
+      "templateId": "vnhsge_distilled_cong_nghe_cn_g11_dong_co_dot_trong_o_to",
+      "subject": "CONG_NGHE_CN",
       "grade": "11",
       "topic": "dong_co_dot_trong_o_to",
       "topicTitleVi": "Nguyên lý làm việc Động cơ đốt trong 4 kì & Hệ thống truyền lực cơ khí",
@@ -1891,8 +1891,8 @@
       "structuralSkeletonVi": "Phần I: Tính thể tích công tác, tỉ số nén động cơ đốt trong 4 kì và phân tích vai trò các cụm truyền lực | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Chu trình 4 kì nạp – nén – nổ – xả của động cơ xăng và diesel, tỉ số nén; Hệ thống bôi trơn, làm mát, nhiên liệu và ly hợp – hộp số. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 11."
     },
     {
-      "templateId": "vnhsge_distilled_cong_nghe_g10_he_thong_ky_thuat_ban_ve",
-      "subject": "CONG_NGHE",
+      "templateId": "vnhsge_distilled_cong_nghe_cn_g10_he_thong_ky_thuat_ban_ve",
+      "subject": "CONG_NGHE_CN",
       "grade": "10",
       "topic": "he_thong_ky_thuat_ban_ve",
       "topicTitleVi": "Công nghệ và Đời sống, Hệ thống kỹ thuật & Bản vẽ hình chiếu vuông góc – trục đo",
@@ -1906,8 +1906,8 @@
       "structuralSkeletonVi": "Phần I: Xác định các hình chiếu đứng – bằng – cạnh của vật thể đơn giản và các thành phần trong sơ đồ khối hệ thống kỹ thuật | Phần II (4 ý Đúng/Sai): Tình huống thực tế bám sát Mối quan hệ khoa học – kỹ thuật – công nghệ và cấu trúc đầu vào – xử lý – đầu ra – phản hồi của hệ thống kỹ thuật; Tiêu chuẩn bản vẽ kỹ thuật, hình chiếu vuông góc, mặt cắt và hình chiếu trục đo. | Phần III (Trả lời ngắn): Tính ra số cụ thể đúng phạm vi Lớp 10."
     },
     {
-      "templateId": "vnhsge_distilled_cong_nghe_g10_thiet_ke_ky_thuat",
-      "subject": "CONG_NGHE",
+      "templateId": "vnhsge_distilled_cong_nghe_cn_g10_thiet_ke_ky_thuat",
+      "subject": "CONG_NGHE_CN",
       "grade": "10",
       "topic": "thiet_ke_ky_thuat",
       "topicTitleVi": "Bản vẽ cơ khí – xây dựng, Quy trình thiết kế kỹ thuật & Yếu tố bền vững trong thiết kế",

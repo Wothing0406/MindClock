@@ -1460,6 +1460,24 @@ _MICRO_QUIZ_TIER_1_BANK: dict[str, list[dict[str, Any]]] = {
             'topicId': 'kinh_te_vi_mo',
         },
     ],
+    'CONG_NGHE_CN': [
+        {
+            'prompt': 'Trong mạch điện 3 pha đối xứng nối hình sao (Y), mối liên hệ giữa điện áp dây $U_d$ và điện áp pha $U_p$ là gì?',
+            'options': ['U_d = U_p', 'U_d = √3 · U_p', 'U_d = U_p / √3', 'U_d = 3 · U_p'],
+            'correctIndex': 1,
+            'hintVi': 'Mắc hình sao (Y): I_d = I_p và U_d = √3 · U_p.',
+            'topicId': 'ky_thuat_dien_ba_pha',
+        },
+    ],
+    'CONG_NGHE_NN': [
+        {
+            'prompt': 'Chỉ số pH của đất trồng dưới 4,5 phản ánh tình trạng nào và cần bón gì để cải tạo?',
+            'options': ['Đất chua, cần bón vôi (CaCO₃/CaO)', 'Đất kiềm nặng, cần tưới nước muối', 'Đất trung tính, không cần cải tạo', 'Đất giàu đạm hữu cơ sẵn có'],
+            'correctIndex': 0,
+            'hintVi': 'pH thấp (< 4,5) là đất rất chua; dùng vôi nông nghiệp để trung hòa độ chua.',
+            'topicId': 'dat_trong_phan_bon',
+        },
+    ],
 }
 
 

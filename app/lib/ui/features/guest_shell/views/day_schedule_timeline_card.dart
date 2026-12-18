@@ -148,7 +148,16 @@ class DayScheduleTimelineCard extends StatefulWidget {
     if (lower.contains('sử') || lower.contains('lich_su')) return 'LICH_SU';
     if (lower.contains('địa') || lower.contains('dia_ly')) return 'DIA_LY';
     if (lower.contains('tin') || lower.contains('it')) return 'TIN_HOC';
-    if (lower.contains('đgnl') || lower.contains('dgnl')) return 'GDCD';
+    if (lower.contains('nông nghiệp') ||
+        lower.contains('trồng trọt') ||
+        lower.contains('chăn nuôi') ||
+        lower.contains('lâm nghiệp')) {
+      return 'CONG_NGHE_NN';
+    }
+    if (lower.contains('công nghệ') || lower.contains('cơ khí')) {
+      return 'CONG_NGHE_CN';
+    }
+    if (lower.contains('đgnl') || lower.contains('dgnl')) return 'GDKT_PL';
     return null;
   }
 

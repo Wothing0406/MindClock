@@ -1,7 +1,14 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "20m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *default-logging
     env_file:
       - path: .env
         required: false
@@ -24,6 +31,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *default-logging
     command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
     volumes:
       - mindclock_selfhost_redis:/data
@@ -40,6 +48,7 @@ services:
       context: ../../services/api
       dockerfile: Dockerfile
     restart: unless-stopped
+    logging: *default-logging
     env_file:
       - path: .env
         required: false
@@ -62,6 +71,9 @@ services:
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:hotro@mindclock.online}
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
     volumes:
@@ -84,6 +96,7 @@ services:
       context: ../../services/ios_web_api
       dockerfile: Dockerfile
     restart: unless-stopped
+    logging: *default-logging
     env_file:
       - path: .env
         required: false
@@ -105,6 +118,9 @@ services:
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:hotro@mindclock.online}
     ports:
       - "127.0.0.1:${IOS_WEB_API_PORT:-8010}:8010"
     depends_on:
@@ -123,6 +139,7 @@ services:
       context: ../../apps/ios-pwa
       dockerfile: Dockerfile
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "${IOS_PWA_PORT:-8088}:8080"
     volumes:
@@ -163,6 +180,34 @@ networks:
   mindclock_public:
     driver: bridge
 
+  postgres-backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Hay_dien_POSTGRES_PASSWORD_trong_file_env}
+      POSTGRES_DB: ${POSTGRES_DB:-mindclock}
+      POSTGRES_USER: ${POSTGRES_USER:-mindclock}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          pg_dump -h postgres -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" | gzip > "/backups/mindclock_$(date +%Y%m%d_%H%M%S).sql.gz" || true
+          find /backups -name "mindclock_*.sql.gz" -mtime +7 -delete || true
+          sleep 86400
+        done
+    volumes:
+      - mindclock_pg_backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - mindclock_internal
+
 volumes:
   mindclock_selfhost_pgdata:
   mindclock_selfhost_redis:
+  mindclock_pg_backups:

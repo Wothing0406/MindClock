@@ -125,8 +125,36 @@ def build_api_router(
         return AuthService(db, cfg).authenticate_token(raw_token)
 
     @router.get('/api/v1/health')
-    def health() -> JSONResponse:
-        return ok_envelope({'status': 'ok', 'service': 'mindclock-ios-web-api', 'webBuildId': '2026.12.10-t175'})
+    async def health(db: Session = Depends(get_db)) -> JSONResponse:
+        from sqlalchemy import text as sql_text
+
+        db_ok = True
+        try:
+            db.execute(sql_text('SELECT 1'))
+        except Exception:
+            db_ok = False
+        redis_status = 'unconfigured'
+        if cfg.redis_url.strip():
+            try:
+                import redis.asyncio as aioredis  # type: ignore
+
+                r_cli = aioredis.from_url(cfg.redis_url.strip(), socket_connect_timeout=1.0, socket_timeout=1.0)
+                try:
+                    redis_status = 'ok' if await r_cli.ping() else 'error'
+                finally:
+                    await r_cli.aclose()
+            except Exception:
+                redis_status = 'error'
+        healthy = db_ok and redis_status != 'error'
+        return ok_envelope(
+            {
+                'status': 'ok' if healthy else 'degraded',
+                'service': 'mindclock-ios-web-api',
+                'webBuildId': '2026.12.10-t175',
+                'db': 'ok' if db_ok else 'error',
+                'redis': redis_status,
+            }
+        )
 
     @router.get('/api/v1/app-version')
     def app_version(request: Request) -> JSONResponse:

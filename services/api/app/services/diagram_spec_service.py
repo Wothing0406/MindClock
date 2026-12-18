@@ -442,4 +442,61 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                 'params': {'bars': bars[:5]},
             }
 
+    # 8. Hàm số mũ, logarit & lượng giác
+    if subj == 'TOAN' and any(k in blob_low for k in ('e^', '2^x', '3^x', 'log_', 'ln(', 'ln x', 'sin(', 'cos(', 'tan(', 'hàm số mũ', 'hàm số logarit', 'hàm số lượng giác')):
+        if any(k in blob_low for k in ('sin(', 'cos(', 'tan(', 'lượng giác')):
+            return {
+                'kind': 'function_graph',
+                'titleVi': 'Đồ thị hàm lượng giác cơ bản',
+                'params': {
+                    'family': 'trig',
+                    'formulaTex': '$y = \\sin(x)$',
+                    'periodTex': '$T = 2\\pi$',
+                    'rangeTex': '$[-1; 1]$',
+                },
+            }
+        if any(k in blob_low for k in ('log_', 'ln(', 'ln x', 'logarit')):
+            return {
+                'kind': 'function_graph',
+                'titleVi': 'Đồ thị hàm số logarit $y = \\log_a(x)$',
+                'params': {
+                    'family': 'logarithmic',
+                    'formulaTex': '$y = \\log_a(x)\\;(x > 0)$',
+                    'asymptoteTex': 'TCĐ: $x = 0$',
+                    'anchorTex': '$(1; 0)$',
+                },
+            }
+        return {
+            'kind': 'function_graph',
+            'titleVi': 'Đồ thị hàm số mũ $y = a^x$',
+            'params': {
+                'family': 'exponential',
+                'formulaTex': '$y = a^x\\;(a > 0, a \\neq 1)$',
+                'asymptoteTex': 'TCN: $y = 0$',
+                'anchorTex': '$(0; 1)$',
+            },
+        }
+
     return None
+
+
+def validate_latex_delimiters(text: str) -> tuple[bool, str]:
+    """Kiểm tra tính cân bằng dấu `$` / `$$` và ngoặc nhọn `{}` trong nội dung LaTeX."""
+    raw = str(text or '')
+    if not raw:
+        return True, ''
+    # Đếm dấu $ không bị escape
+    unescaped_dollars = len(re.findall(r'(?<!\\)\$', raw))
+    if unescaped_dollars % 2 != 0:
+        return False, 'Số lượng dấu $ mở/đóng LaTeX không cân bằng (số lẻ).'
+    depth = 0
+    for ch in raw:
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+            if depth < 0:
+                return False, 'Có dấu ngoặc nhọn } đóng thừa trong công thức LaTeX.'
+    if depth != 0:
+        return False, 'Có dấu ngoặc nhọn { chưa được đóng trong công thức LaTeX.'
+    return True, ''

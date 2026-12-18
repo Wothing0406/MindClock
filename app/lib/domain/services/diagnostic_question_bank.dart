@@ -743,7 +743,8 @@ class DiagnosticQuestionBank {
     'HOA_HOC': 'Hóa học',
     'SINH_HOC': 'Sinh học',
     'TIN_HOC': 'Tin học',
-    'CONG_NGHE': 'Công nghệ',
+    'CONG_NGHE_CN': 'Công nghệ (Công nghiệp)',
+    'CONG_NGHE_NN': 'Công nghệ (Nông nghiệp)',
     'LICH_SU': 'Lịch sử',
     'DIA_LY': 'Địa lí',
     'GDKT_PL': 'GDKT & PL',
@@ -781,7 +782,8 @@ class DiagnosticQuestionBank {
     'HOA_HOC': 50,
     'SINH_HOC': 50,
     'TIN_HOC': 50,
-    'CONG_NGHE': 50,
+    'CONG_NGHE_CN': 50,
+    'CONG_NGHE_NN': 50,
     'LICH_SU': 50,
     'DIA_LY': 50,
     'GDKT_PL': 50,
@@ -796,7 +798,8 @@ class DiagnosticQuestionBank {
     'HOA_HOC': 28,
     'SINH_HOC': 28,
     'TIN_HOC': 28,
-    'CONG_NGHE': 28,
+    'CONG_NGHE_CN': 28,
+    'CONG_NGHE_NN': 28,
     'LICH_SU': 28,
     'DIA_LY': 28,
     'GDKT_PL': 28,
@@ -971,7 +974,8 @@ class DiagnosticQuestionBank {
     if (u == 'ENGLISH' || u == 'TIENG_ANH') return 'TIENG_ANH';
     if (u == 'BIOLOGY' || u == 'SINH_HOC') return 'SINH_HOC';
     if (u == 'INFORMATICS' || u == 'TIN_HOC') return 'TIN_HOC';
-    if (u == 'TECHNOLOGY' || u == 'CONG_NGHE') return 'CONG_NGHE';
+    if (u == 'TECHNOLOGY_IND' || u == 'CONG_NGHE_CN' || u == 'TECHNOLOGY' || u == 'CONG_NGHE') return 'CONG_NGHE_CN';
+    if (u == 'TECHNOLOGY_AGRI' || u == 'CONG_NGHE_NN') return 'CONG_NGHE_NN';
     if (u == 'HISTORY' || u == 'LICH_SU') return 'LICH_SU';
     if (u == 'GEOGRAPHY' || u == 'DIA_LY') return 'DIA_LY';
     if (u == 'GDCD' || u == 'GDKT&PL' || u == 'GDKT_PL') return 'GDKT_PL';

@@ -32,7 +32,8 @@ const SUBJECT_NAMES_VI: Dictionary = {
 	"DIA_LY": "Địa lí",
 	"GDKT_PL": "GDKT&PL",
 	"TIN_HOC": "Tin học",
-	"CONG_NGHE": "Công nghệ",
+	"CONG_NGHE_CN": "Công nghệ (Công nghiệp)",
+	"CONG_NGHE_NN": "Công nghệ (Nông nghiệp)",
 	"DGNL": "ĐGNL",
 }
 

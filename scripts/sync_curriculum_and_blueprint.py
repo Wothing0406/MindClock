@@ -70,9 +70,13 @@ GDPT2018_35WEEK_CURRICULUM: dict[str, dict[str, list[tuple[str, str, int, int]]]
             ('html_css_web', 'Ngôn ngữ đánh dấu siêu văn bản HTML & Định dạng CSS', 10, 18),
             ('khoa_hoc_du_lieu_csdl', 'Khoa học dữ liệu / Cơ sở dữ liệu quan hệ SQL & Bảo mật', 19, 35),
         ],
-        'CONG_NGHE': [
+        'CONG_NGHE_CN': [
             ('ky_thuat_dien_ba_pha', 'Hệ thống điện quốc gia, Mạch điện xoay chiều ba pha & Máy biến áp', 1, 14),
             ('dien_tu_so_vi_dieu_khien', 'Điện tử tương tự, Cổng logic số & Hệ thống nhúng tự động', 15, 35),
+        ],
+        'CONG_NGHE_NN': [
+            ('lam_nghiep_ben_vung', 'Vai trò lâm nghiệp, Sinh trưởng rừng & Bảo vệ phục hồi tài nguyên rừng', 1, 18),
+            ('thuy_san_cong_nghe_cao', 'Môi trường nuôi thủy sản, Công nghệ Biofloc/RAS & Bảo vệ nguồn lợi thủy sản', 19, 35),
         ],
         'LICH_SU': [
             ('the_gioi_trong_va_sau_chien_tranh_lanh', 'Liên hợp quốc & Trật tự thế giới trong và sau Chiến tranh lạnh', 1, 6),
@@ -125,9 +129,13 @@ GDPT2018_35WEEK_CURRICULUM: dict[str, dict[str, list[tuple[str, str, int, int]]]
             ('he_quan_tri_csdl', 'Hệ điều hành, Phần mềm nguồn mở & Cơ sở dữ liệu quan hệ SQL', 1, 18),
             ('thuat_toan_python_nang_cao', 'Chỉnh sửa ảnh/video & Thiết kế thuật toán tìm kiếm – sắp xếp', 19, 35),
         ],
-        'CONG_NGHE': [
+        'CONG_NGHE_CN': [
             ('co_khi_che_tao', 'Vật liệu cơ khí, Gia công cơ khí & Tự động hóa sản xuất', 1, 18),
             ('dong_co_dot_trong_o_to', 'Nguyên lý động cơ đốt trong & Hệ thống truyền lực ô tô', 19, 35),
+        ],
+        'CONG_NGHE_NN': [
+            ('cong_nghe_giong_chan_nuoi', 'Chọn giống vật nuôi, Dinh dưỡng thức ăn & Phòng trị bệnh chăn nuôi', 1, 18),
+            ('chan_nuoi_cong_nghe_cao', 'Chăn nuôi thông minh, Tự động hóa chuồng trại & Xử lý chất thải Biogas', 19, 35),
         ],
         'LICH_SU': [
             ('cach_mang_tu_san_cnxh', 'Cách mạng tư sản & Sự phát triển của Chủ nghĩa xã hội', 1, 14),
@@ -174,8 +182,12 @@ GDPT2018_35WEEK_CURRICULUM: dict[str, dict[str, list[tuple[str, str, int, int]]]
             ('bieu_dien_du_lieu_mang', 'Thông tin – Dữ liệu số, Thiết bị thông minh & An toàn không gian mạng', 1, 15),
             ('lap_trinh_python_co_ban', 'Ngôn ngữ lập trình Python: Rẽ nhánh, Vòng lặp, Danh sách & Hàm', 16, 35),
         ],
-        'CONG_NGHE': [
+        'CONG_NGHE_CN': [
             ('thiet_ke_ky_thuat_ban_ve', 'Hệ thống kỹ thuật, Bản vẽ kỹ thuật hình chiếu & Thiết kế kỹ thuật', 1, 35),
+        ],
+        'CONG_NGHE_NN': [
+            ('dat_trong_va_phan_bon', 'Đất trồng, Độ chua pH & Công nghệ phân bón vi sinh', 1, 18),
+            ('cong_nghe_trong_trot_ipm', 'Nhân giống cây trồng & Quản lý dịch hại tổng hợp IPM', 19, 35),
         ],
         'LICH_SU': [
             ('van_minh_the_gioi_co_trung', 'Sử học & Một số nền văn minh thế giới thời cổ – trung đại', 1, 18),
@@ -420,7 +432,7 @@ QD764_SUBJECT_GROUP_BLUEPRINTS: dict[str, dict[str, Any]] = {
         'officialCounts': {'MULTIPLE_CHOICE': 12, 'TRUE_FALSE': 4, 'SHORT_ANSWER': 6},
     },
     'SCIENCE_TECH_3PART': {
-        'subjects': ['VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE'],
+        'subjects': ['VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE_CN', 'CONG_NGHE_NN'],
         'parts': ['MULTIPLE_CHOICE', 'TRUE_FALSE', 'SHORT_ANSWER'],
         'shortAnswerMaxChars': 4,
         'shortAnswerAllowedChars': '0-9, dấu âm (-), dấu phẩy thập phân (,)',

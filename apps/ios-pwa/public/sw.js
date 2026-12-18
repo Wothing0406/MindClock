@@ -48,6 +48,24 @@ self.addEventListener('message', (event) => {
   event.waitUntil(self.registration.showNotification(title, options).catch(() => undefined));
 });
 
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { body: event.data ? String(event.data.text() || '') : '' };
+  }
+  const title = payload.title || 'MindClock';
+  const options = {
+    body: payload.body || 'Đến giờ vào bàn học rồi!',
+    icon: '/icons/icon-192.png?v=173',
+    badge: '/icons/icon-192.png?v=173',
+    tag: payload.tag || `mc-push-${Date.now()}`,
+    data: { url: payload.url || '/' },
+  };
+  event.waitUntil(self.registration.showNotification(title, options).catch(() => undefined));
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const targetUrl = (event.notification.data && event.notification.data.url) || '/';

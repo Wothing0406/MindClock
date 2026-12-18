@@ -777,7 +777,7 @@ class SoloTrainingQuestionBank {
       id: 'g1-tech-001',
       revision: 1,
       rubricRevision: 1,
-      subjectCode: 'technology',
+      subjectCode: 'technology_ind',
       gradeBand: 'Lớp 12',
       curriculum: 'gdpt_2018',
       approvedBy: 'curriculum_seed_v1',
@@ -791,6 +791,25 @@ class SoloTrainingQuestionBank {
         'Bước 2: Up ≈ 220 V.',
       ],
       explanationAfterRevealVi: 'Up = 380 / √3 ≈ 220 V.',
+    ),
+    SoloApprovedQuestion(
+      id: 'g1-tech-agri-001',
+      revision: 1,
+      rubricRevision: 1,
+      subjectCode: 'technology_agri',
+      gradeBand: 'Lớp 10',
+      curriculum: 'gdpt_2018',
+      approvedBy: 'curriculum_seed_v1',
+      prompt: 'Đất trồng có chỉ số pH < 4,5 thuộc loại đất gì và cần bón chất nào để khử chua?',
+      reasoningPromptVi: 'Nêu tính chất độ pH của đất và vật liệu trung hòa độ chua.',
+      acceptedAnswers: <String>['đất chua, bón vôi', 'bón vôi', 'vôi'],
+      reasoningKeywords: <String>['chua', 'vôi', 'cao', 'caco3'],
+      oneStepHintVi: 'pH thấp (< 4,5) là đất rất chua; dùng vôi nông nghiệp để khử chua.',
+      gradingRubricStepsVi: <String>[
+        'Bước 1: Xác định pH < 4,5 là đất chua.',
+        'Bước 2: Bón vôi nông nghiệp (CaO / CaCO₃) để trung hòa axit.',
+      ],
+      explanationAfterRevealVi: 'Đất có pH < 4,5 là đất chua, cần bón vôi để cải tạo.',
     ),
     SoloApprovedQuestion(
       id: 'g1-math12-001',
@@ -1050,9 +1069,14 @@ class SoloTrainingQuestionBank {
       case 'civics':
       case 'civic_econ':
         return 'civic_econ';
+      case 'cong_nghe_cn':
+      case 'technology_ind':
       case 'cong_nghe':
       case 'technology':
-        return 'technology';
+        return 'technology_ind';
+      case 'cong_nghe_nn':
+      case 'technology_agri':
+        return 'technology_agri';
       default:
         return c.isEmpty ? 'math' : c;
     }
