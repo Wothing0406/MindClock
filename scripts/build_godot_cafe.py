@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 from pathlib import Path
 import os
 import shutil
@@ -149,11 +150,30 @@ def main() -> int:
     if not (WEB_BUILD_DIR / "index.wasm").is_file() or not (WEB_BUILD_DIR / "index.pck").is_file():
         raise RuntimeError("Web export missing index.wasm or index.pck")
 
+    # Dọn bản .gz cũ trước khi copy sang Android APK assets (tránh đội thêm 11 MB vào APK)
+    for stale_gz in WEB_BUILD_DIR.glob("*.gz"):
+        stale_gz.unlink(missing_ok=True)
+    for stale_android_gz in ANDROID_GODOT_ASSETS.glob("*.gz"):
+        stale_android_gz.unlink(missing_ok=True)
+
     ANDROID_GODOT_ASSETS.mkdir(parents=True, exist_ok=True)
     shutil.copytree(WEB_BUILD_DIR, ANDROID_GODOT_ASSETS, dirs_exist_ok=True)
 
+    # Sinh sẵn bản nén tĩnh .gz cho Nginx gzip_static trên Web/VPS (giảm ~43.4 MB -> ~11 MB qua mạng)
+    gz_total = 0
+    for asset_name in ("index.wasm", "index.pck", "index.js"):
+        raw_file = WEB_BUILD_DIR / asset_name
+        if raw_file.is_file():
+            gz_file = WEB_BUILD_DIR / f"{asset_name}.gz"
+            with raw_file.open("rb") as src_f, gzip.open(gz_file, "wb", compresslevel=6) as dst_f:
+                shutil.copyfileobj(src_f, dst_f, length=1024 * 1024)
+            gz_total += gz_file.stat().st_size
+
     total_bytes = sum(f.stat().st_size for f in ANDROID_GODOT_ASSETS.rglob("*") if f.is_file())
-    print(f"GODOT_WEB_EXPORT_READY files_copied_to_android={ANDROID_GODOT_ASSETS} total_mb={total_bytes / (1024 * 1024):.2f}")
+    print(
+        f"GODOT_WEB_EXPORT_READY files_copied_to_android={ANDROID_GODOT_ASSETS} "
+        f"total_mb={total_bytes / (1024 * 1024):.2f} web_gzip_mb={gz_total / (1024 * 1024):.2f}"
+    )
     return 0
 
 

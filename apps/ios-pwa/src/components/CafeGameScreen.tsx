@@ -93,7 +93,9 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
 
   const [channels, setChannels] = useState<CafeWorldChannelItem[]>([]);
   const [selectedChannel, setSelectedChannel] = useState<string>(initialChannelId || 'channel_01');
-  const [shouldAutoEnter, setShouldAutoEnter] = useState<boolean>(Boolean(initialChannelId));
+  const [shouldAutoEnter, setShouldAutoEnter] = useState<boolean>(() =>
+    Boolean(initialChannelId || user.cafeHeroId || loadCafePreferences().heroId)
+  );
   const [showBaristaDrawer, setShowBaristaDrawer] = useState(false);
   const [shopNoticeVi, setShopNoticeVi] = useState<string | null>(null);
   const [buyingItem, setBuyingItem] = useState(false);
@@ -312,8 +314,55 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
     CAFE_PLAYABLE_HEROES.find((h) => h.id === (user.cafeHeroId || loadCafePreferences().heroId)) ||
     CAFE_PLAYABLE_HEROES[0];
 
+  const cafeStepIndex =
+    initialShift?.state === 'running'
+      ? 2
+      : initialShift?.state === 'checkout_pending' ||
+          initialShift?.state === 'completed' ||
+          todayFocusMinutes >= 15
+        ? 3
+        : 1;
+
   return (
     <div style={{ paddingBottom: 24 }}>
+      {/* Thanh trật tự 3 bước rõ ràng khi vào Quán học */}
+      <div
+        className="sub-box-soft"
+        aria-label="Trật tự 3 bước tại Quán học"
+        style={{
+          marginBottom: 10,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 6,
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <span className={`pill ${cafeStepIndex === 1 ? 'pill-amber' : 'pill-green'}`}>
+            {cafeStepIndex > 1 ? '✓ ' : ''}1. Chọn bàn
+          </span>
+          <span className={`pill ${cafeStepIndex === 2 ? 'pill-amber' : cafeStepIndex > 2 ? 'pill-green' : 'pill-neutral'}`}>
+            {cafeStepIndex > 2 ? '✓ ' : ''}2. Đốt ca 15p
+          </span>
+          <span className={`pill ${cafeStepIndex === 3 ? 'pill-amber' : 'pill-neutral'}`}>
+            3. Chốt 3 câu · Xả hơi
+          </span>
+        </div>
+        {spaceTab !== 'burn_desk' && cafeStepIndex <= 2 && (
+          <button
+            type="button"
+            className="btn btn-primary btn-compact"
+            onClick={() => {
+              soundEngine.playUiTap();
+              setSpaceTab('burn_desk');
+            }}
+          >
+            {initialShift?.state === 'running' ? 'Về ca học' : 'Đốt 15 phút'}
+          </button>
+        )}
+      </div>
+
       <div className="segmented-control" style={{ marginBottom: 12 }}>
         <button
           type="button"
@@ -572,7 +621,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
           <div className="cafe-iframe-wrap">
             <iframe
               ref={iframeRef}
-              src="/godot-cafe/index.html?v=t169"
+              src="/godot-cafe/index.html?v=t177"
               title="Quán Cafe Học Tập MindClock"
               className="cafe-iframe"
               allow="microphone; autoplay; fullscreen"

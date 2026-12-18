@@ -65,25 +65,17 @@ class TodayScreen extends StatefulWidget {
 class _TodayScreenState extends State<TodayScreen> {
   late int _selectedWeekday;
   late DateTime _currentTime;
-  Timer? _clockTicker;
+  bool _isLightDayToday = false;
 
   @override
   void initState() {
     super.initState();
     _selectedWeekday = DateTime.now().weekday;
     _currentTime = DateTime.now();
-    _clockTicker = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-      if (mounted) {
-        setState(() {
-          _currentTime = DateTime.now();
-        });
-      }
-    });
   }
 
   @override
   void dispose() {
-    _clockTicker?.cancel();
     super.dispose();
   }
 
@@ -504,6 +496,16 @@ class _TodayScreenState extends State<TodayScreen> {
 
     final int currentStreak = widget.personalViewModel?.progressSummary.streak ??
         (widget.viewModel.hasCompletedAlarmToday ? 1 : 0);
+    final int bestStreak = widget.personalViewModel?.progressSummary.bestStreak ?? currentStreak;
+    final bool todaySparkDone =
+        (widget.personalViewModel?.progressSummary.todayCompleted ?? false) ||
+            widget.viewModel.hasCompletedAlarmToday;
+    final List<bool>? recentCompletedFlags =
+        widget.personalViewModel?.progressSummary.recentDays.isNotEmpty == true
+            ? widget.personalViewModel!.progressSummary.recentDays
+                .map((dynamic d) => d.completed == true)
+                .toList()
+            : null;
     final CafeEconomyState econ = widget.viewModel.cafeEconomy;
     final int cafeCoins = econ.cafeCoins;
     final int stars = econ.stars;
@@ -579,9 +581,13 @@ class _TodayScreenState extends State<TodayScreen> {
           MindClockStreakFlameBanner(
             pillKey: const ValueKey<String>('today-header-streak-pill'),
             streakDays: currentStreak,
+            bestStreakDays: bestStreak,
+            todayCompleted: todaySparkDone,
+            recentCompletedFlags: recentCompletedFlags,
             streakShields: streakShields,
             shieldCostCoins: CafeEconomyState.streakShieldCostCoins,
             cafeCoins: cafeCoins,
+            onSparkToday: widget.onOpenMorningQuestionPopup ?? widget.onCreateAlarm,
             onBuyShield: () async {
               final String? err =
                   await widget.viewModel.buyStreakShieldWithCoins();
@@ -607,6 +613,77 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
 
           Container(
+            key: const ValueKey<String>('today-3step-roadmap-card'),
+            width: double.infinity,
+            margin: EdgeInsets.only(top: mc.space12),
+            padding: EdgeInsets.all(mc.space12),
+            decoration: BoxDecoration(
+              color: mc.surface,
+              borderRadius: BorderRadius.circular(mc.radiusCard),
+              border: Border.all(color: mc.primary),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Việc hôm nay (3 bước)',
+                        style: mc.sectionTitleStyle,
+                      ),
+                    ),
+                    MindClockButton(
+                      key: const ValueKey<String>('today-light-day-toggle-btn'),
+                      label: _isLightDayToday ? 'Tắt ngày nhẹ' : 'Hôm nay bận',
+                      variant: MindClockButtonVariant.secondary,
+                      expand: false,
+                      onPressed: () {
+                        setState(() {
+                          _isLightDayToday = !_isLightDayToday;
+                        });
+                      },
+                    ),
+                  ],
+                ),
+                SizedBox(height: mc.space4),
+                Text(
+                  _isLightDayToday
+                      ? 'Đang bật Ngày nhẹ 2 phút — hôm nay chỉ cần giải 1 câu giữ lửa.'
+                      : '1. Giải 1 câu giữ lửa (2p) · 2. Đốt ca 15p tại Quán học · 3. Gỡ 1 lỗi sai',
+                  style: mc.captionStyle.copyWith(color: mc.inkMuted),
+                ),
+                SizedBox(height: mc.space8),
+                Wrap(
+                  spacing: mc.space8,
+                  runSpacing: mc.space8,
+                  children: <Widget>[
+                    if (!todaySparkDone)
+                      MindClockButton(
+                        key: const ValueKey<String>('today-step1-spark-btn'),
+                        label: primaryAlarm != null ? 'Giải câu sáng' : 'Đặt báo thức',
+                        expand: false,
+                        onPressed: primaryAlarm != null
+                            ? (widget.onOpenMorningQuestionPopup ?? widget.onCreateAlarm)
+                            : widget.onCreateAlarm,
+                      ),
+                    if (!_isLightDayToday)
+                      MindClockButton(
+                        key: const ValueKey<String>('today-step2-cafe-btn'),
+                        label: 'Vào bàn học',
+                        variant: todaySparkDone
+                            ? MindClockButtonVariant.primary
+                            : MindClockButtonVariant.secondary,
+                        expand: false,
+                        onPressed: () => widget.onSelectTab?.call(1),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          Container(
             width: double.infinity,
             margin: EdgeInsets.only(top: mc.space12, bottom: mc.space12),
             padding: EdgeInsets.all(mc.space16),
@@ -618,60 +695,9 @@ class _TodayScreenState extends State<TodayScreen> {
             child: Row(
               children: <Widget>[
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'Giờ hiện tại',
-                        style: mc.captionStyle.copyWith(color: mc.inkMuted),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: <Widget>[
-                            Text(
-                              '${_currentTime.hour.toString().padLeft(2, '0')}:${_currentTime.minute.toString().padLeft(2, '0')}',
-                              key: const ValueKey<String>(
-                                  'today-realtime-clock-hm'),
-                              style: mc.alarmHeroStyle.copyWith(
-                                fontSize: 32,
-                                letterSpacing: -1,
-                                color: mc.ink,
-                              ),
-                            ),
-                            SizedBox(width: mc.space4),
-                            Text(
-                              ':${_currentTime.second.toString().padLeft(2, '0')}',
-                              key: const ValueKey<String>(
-                                  'today-realtime-clock-sec'),
-                              style: mc.alarmHeroStyle.copyWith(
-                                fontSize: 18,
-                                color: mc.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        '${WeeklyTimetable.weekdayLabel(_currentTime.weekday)}, ${_currentTime.day.toString().padLeft(2, '0')}/${_currentTime.month.toString().padLeft(2, '0')}',
-                        style: mc.captionStyle.copyWith(color: mc.inkMuted),
-                      ),
-                      if (nextEnabledAlarm != null && nextEnabledAlarm.enabled)
-                        Padding(
-                          padding: EdgeInsets.only(top: mc.space4),
-                          child: Text(
-                            '${_formatAlarmCountdown(nextEnabledAlarm, _currentTime)} (${nextEnabledAlarm.formattedTime})',
-                            style: mc.captionStyle.copyWith(
-                              color: mc.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                    ],
+                  child: _TodayRealtimeClockColumn(
+                    nextEnabledAlarm: nextEnabledAlarm,
+                    formatCountdown: _formatAlarmCountdown,
                   ),
                 ),
                 _buildCompactCafeShortcut(mc),
@@ -1329,7 +1355,7 @@ class _TodayScreenState extends State<TodayScreen> {
                   personalViewModel: widget.personalViewModel,
                 ),
               ),
-              if (widget.onSelectTab != null)
+                if (widget.onSelectTab != null)
                 MindClockButton(
                   key: const ValueKey<String>('today-open-group-study-btn'),
                   label: 'Vào quán học',
@@ -1342,6 +1368,103 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _TodayRealtimeClockColumn extends StatefulWidget {
+  const _TodayRealtimeClockColumn({
+    required this.nextEnabledAlarm,
+    required this.formatCountdown,
+  });
+
+  final AlarmConfig? nextEnabledAlarm;
+  final String Function(AlarmConfig alarm, DateTime now) formatCountdown;
+
+  @override
+  State<_TodayRealtimeClockColumn> createState() =>
+      _TodayRealtimeClockColumnState();
+}
+
+class _TodayRealtimeClockColumnState extends State<_TodayRealtimeClockColumn> {
+  late DateTime _now;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _now = DateTime.now();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() {
+          _now = DateTime.now();
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    final AlarmConfig? nextAlarm = widget.nextEnabledAlarm;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'Giờ hiện tại',
+          style: mc.captionStyle.copyWith(color: mc.inkMuted),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: <Widget>[
+              Text(
+                '${_now.hour.toString().padLeft(2, '0')}:${_now.minute.toString().padLeft(2, '0')}',
+                key: const ValueKey<String>('today-realtime-clock-hm'),
+                style: mc.alarmHeroStyle.copyWith(
+                  fontSize: 32,
+                  letterSpacing: -1,
+                  color: mc.ink,
+                ),
+              ),
+              SizedBox(width: mc.space4),
+              Text(
+                ':${_now.second.toString().padLeft(2, '0')}',
+                key: const ValueKey<String>('today-realtime-clock-sec'),
+                style: mc.alarmHeroStyle.copyWith(
+                  fontSize: 18,
+                  color: mc.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Text(
+          '${WeeklyTimetable.weekdayLabel(_now.weekday)}, ${_now.day.toString().padLeft(2, '0')}/${_now.month.toString().padLeft(2, '0')}',
+          style: mc.captionStyle.copyWith(color: mc.inkMuted),
+        ),
+        if (nextAlarm != null && nextAlarm.enabled)
+          Padding(
+            padding: EdgeInsets.only(top: mc.space4),
+            child: Text(
+              '${widget.formatCountdown(nextAlarm, _now)} (${nextAlarm.formattedTime})',
+              style: mc.captionStyle.copyWith(
+                color: mc.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

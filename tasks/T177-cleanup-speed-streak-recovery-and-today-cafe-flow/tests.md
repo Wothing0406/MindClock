@@ -1,0 +1,8 @@
+# Tests — T177
+
+| AC | Test Case | File kiểm thử | Kết quả |
+| --- | --- | --- | --- |
+| AC1 | Bộ test sau khi thu gọn chạy xanh 100%; Vite build tách chunk entry JS `225.39 KB` (`< 350 KB`); `build_godot_cafe.py` sinh `.wasm.gz` & `.pck.gz` (`16.34 MB` gzip) | `services/api/tests/test_consolidated_ai_wallet_and_release.py`, `apps/ios-pwa/vite.config.ts`, `scripts/build_godot_cafe.py` | **PASS** (2026-12-18: `12 passed` backend, `7 passed` `ios_web_api`, `GODOT_HEADLESS_TEST_PASS`) |
+| AC2 | `build_streak_snapshot` phát hiện `broken_recoverable` / `at_risk_today` / `lit_today` / `cold_start` và `POST /v1/streak/recover` khôi phục đúng chuỗi hôm qua bằng Khiên hoặc 3 câu (chống cộng trùng) | `services/api/tests/test_t177_streak_recovery_and_speed.py`, `apps/ios-pwa/src/__tests__/t177StreakAndRoadmap.test.tsx` | **PASS** (2026-12-18: `12 passed` Python + `6 files, 25 passed` Vitest) |
+| AC3 | Thẻ `Việc hôm nay` hiển thị đúng 3 bước + chế độ `Hôm nay bận`, mọi nút `<= 4` từ và `0` từ kỹ thuật cấm; Quán Cafe tự vào thẳng khi đã có nhân vật & hiện trật tự 3 bước | `apps/ios-pwa/src/__tests__/t177StreakAndRoadmap.test.tsx`, `app/test/t177_streak_recovery_and_today_roadmap_test.dart` | **PASS** (2026-12-18: Vitest `25 passed`, Flutter `analyze` `0` lỗi & `2/2 passed`) |
+| AC4 | VPS dọn `446.7 MB` build cache + APK trùng (ổ đĩa trống `11 GB`), `6/6` container `healthy`, `/assets/*` có `immutable` & `/godot-cafe/index.wasm` trả `Content-Encoding: gzip` (`8.02 MB`) | Live SSH/HTTP check trên `100.127.204.9` | **PASS** (2026-12-18: `LOCAL_PWA=200 ... API=200`, `Content-Encoding: gzip`, `immutable`) |

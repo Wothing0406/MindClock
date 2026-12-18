@@ -2456,11 +2456,13 @@ def create_v1_router(
                 select(DailyReport.local_date).where(DailyReport.user_id == user.id)
             )
         )
+        wallet_row = get_or_create_wallet(db, user.id)
         streak_data = build_streak_snapshot(
             xp_events=[(row[0], row[1], int(row[2] or 0)) for row in xp_rows],
             report_dates=report_dates,
             time_zone=user.time_zone,
             now=datetime.now(timezone.utc),
+            shields_available=int(wallet_row.streak_shields or 0),
         )
         return {
             'xp': int(total_xp or 0),
@@ -2473,6 +2475,11 @@ def create_v1_router(
             'todayReportSubmitted': streak_data['todayReportSubmitted'],
             'todaySources': streak_data['todaySources'],
             'recentDays': streak_data['recentDays'],
+            'streakState': streak_data['streakState'],
+            'lostStreakDays': streak_data['lostStreakDays'],
+            'canBridgeYesterday': streak_data['canBridgeYesterday'],
+            'canRecoverWithShield': streak_data['canRecoverWithShield'],
+            'canRecoverWithQuest': streak_data['canRecoverWithQuest'],
             **progress_level(int(total_xp or 0)),
             'completedSessions': int(completed_count or 0),
             'topicsToReview': weak_topics,
@@ -2498,6 +2505,108 @@ def create_v1_router(
         db: Session = Depends(get_db),
     ) -> dict[str, Any]:
         return _build_progress_summary_payload(db, principal.user)
+
+    @router.post('/streak/recover')
+    def recover_yesterday_streak(
+        payload: dict[str, Any] = Body(default_factory=dict),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        from app.services.progression import resolve_zone
+
+        user = principal.user
+        mode = str(payload.get('mode') or 'shield').strip().lower()
+        if mode not in {'shield', 'quest'}:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={'error': {'code': 'INVALID_RECOVER_MODE', 'message': 'Chế độ khôi phục chuỗi không hợp lệ.'}},
+            )
+
+        current_summary = _build_progress_summary_payload(db, user)
+        if not current_summary.get('canBridgeYesterday'):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={'error': {'code': 'STREAK_NOT_RECOVERABLE', 'message': 'Chuỗi của bạn không có ngày hôm qua cần khôi phục.'}},
+            )
+
+        zone = resolve_zone(user.time_zone)
+        today_local = datetime.now(timezone.utc).astimezone(zone).date()
+        yesterday_local = today_local - timedelta(days=1)
+        yesterday_iso = yesterday_local.isoformat()
+        yesterday_noon_utc = datetime(
+            yesterday_local.year,
+            yesterday_local.month,
+            yesterday_local.day,
+            12,
+            0,
+            tzinfo=zone,
+        ).astimezone(timezone.utc)
+
+        wallet = get_or_create_wallet(db, user.id)
+        if mode == 'shield':
+            if int(wallet.streak_shields or 0) < 1:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail={
+                        'error': {
+                            'code': 'NO_STREAK_SHIELD',
+                            'message': 'Bạn chưa có Khiên Bảo Lưu. Bạn có thể mua Khiên (45 Xu) hoặc làm 3 câu cứu chuỗi.',
+                        }
+                    },
+                )
+            wallet.streak_shields = int(wallet.streak_shields) - 1
+            db.add(
+                WalletLedger(
+                    user_id=user.id,
+                    currency='streak_shields',
+                    delta=-1,
+                    reason='Dùng Khiên khôi phục chuỗi hôm qua',
+                    source_type='streak_recovery',
+                    source_id=yesterday_iso,
+                    idempotency_key=f'shield_recover:{user.id}:{yesterday_iso}',
+                )
+            )
+            xp_reason = 'streak_shield_saved'
+            xp_delta = 1
+        else:
+            if not current_summary.get('canRecoverWithQuest'):
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail={
+                        'error': {
+                            'code': 'QUEST_RECOVERY_COOLDOWN',
+                            'message': 'Mỗi 7 ngày chỉ được làm bài tập cứu chuỗi 1 lần. Bạn có thể dùng Khiên Bảo Lưu nhé.',
+                        }
+                    },
+                )
+            xp_reason = 'streak_quest_recovered'
+            xp_delta = 5
+
+        db.add(
+            XpLedger(
+                user_id=user.id,
+                source_type='streak_recovery',
+                source_id=yesterday_iso,
+                reason=xp_reason,
+                delta=xp_delta,
+                created_at=yesterday_noon_utc,
+            )
+        )
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+
+        refreshed_wallet = get_or_create_wallet(db, user.id)
+        updated_progress = _build_progress_summary_payload(db, user)
+        return {
+            'recovered': True,
+            'mode': mode,
+            'restoredDate': yesterday_iso,
+            'wallet': wallet_to_wire(db, refreshed_wallet),
+            'progress': updated_progress,
+            'messageVi': f"Đã nối lại ngọn lửa! Chuỗi hiện tại: {updated_progress['streak']} ngày.",
+        }
 
     @router.get('/progress/daily-reports')
     def list_daily_reports(

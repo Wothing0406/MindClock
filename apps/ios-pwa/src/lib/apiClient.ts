@@ -2047,14 +2047,45 @@ export const iosApi = {
   // ---------------- PROGRESS, REPORTS, SHOWCASE & LEADERBOARD ----------------
   async fetchProgressSummary(): Promise<ProgressSummarySnapshot> {
     const raw = await requestJson<Record<string, unknown>>('/v1/progress/summary');
+    const rawRecent = Array.isArray(raw.recentDays) ? raw.recentDays : [];
     return {
       streak: Number(raw.streak ?? 0),
       bestStreak: Number(raw.bestStreak ?? 0),
       totalXp: Number(raw.totalXp ?? raw.xp ?? 0),
       level: Number(raw.level ?? 1),
-      completedSessionsCount: Number(raw.completedSessionsCount ?? 0),
+      completedSessionsCount: Number(raw.completedSessionsCount ?? raw.completedSessions ?? 0),
       totalFocusMinutes: Number(raw.totalFocusMinutes ?? 0),
+      todayCompleted: Boolean(raw.todayCompleted),
+      streakState: (raw.streakState as ProgressSummarySnapshot['streakState']) || undefined,
+      lostStreakDays: Number(raw.lostStreakDays ?? 0),
+      canBridgeYesterday: Boolean(raw.canBridgeYesterday),
+      canRecoverWithShield: Boolean(raw.canRecoverWithShield),
+      canRecoverWithQuest: Boolean(raw.canRecoverWithQuest),
+      recentDays: rawRecent.map((d) => {
+        const item = (d || {}) as Record<string, unknown>;
+        return {
+          date: String(item.date || ''),
+          weekdayLabel: String(item.weekdayLabel || ''),
+          isToday: Boolean(item.isToday),
+          completed: Boolean(item.completed),
+          hasChallenge: Boolean(item.hasChallenge),
+          xpEarned: Number(item.xpEarned ?? 0),
+        };
+      }),
     };
+  },
+
+  async recoverYesterdayStreak(mode: 'shield' | 'quest'): Promise<{
+    recovered: boolean;
+    restoredDate: string;
+    messageVi: string;
+    wallet?: SharedWalletSnapshot;
+    progress?: ProgressSummarySnapshot;
+  }> {
+    return requestJson('/v1/streak/recover', {
+      method: 'POST',
+      body: JSON.stringify({ mode }),
+    });
   },
 
   async fetchDailyReports(): Promise<DailyReportItem[]> {

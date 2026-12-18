@@ -187,3 +187,26 @@ export const FALLBACK_LOCAL_QUESTIONS: ChallengeQuestion[] = [
     explanationVi: 'V₂ = (1,5 × 6) / 3 = 3 lít.',
   },
 ];
+
+const MISTAKE_BOOK_KEY = 'mc_mistake_notebook_v1';
+
+export interface StoredMistakeSnapshot {
+  questionId: string;
+  subjectCode: string;
+  topicTitleVi: string;
+  stem: string;
+  whereWentWrongVi: string;
+  howToFixVi: string;
+  savedAtIso: string;
+}
+
+export function loadStoredMistakes(): StoredMistakeSnapshot[] {
+  try {
+    const raw = localStorage.getItem(MISTAKE_BOOK_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as StoredMistakeSnapshot[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}

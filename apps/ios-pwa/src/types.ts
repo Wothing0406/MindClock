@@ -466,6 +466,21 @@ export interface CurriculumMemoryItem {
   correctCount: number;
 }
 
+export type StreakEmotionalState =
+  | 'lit_today'
+  | 'at_risk_today'
+  | 'broken_recoverable'
+  | 'cold_start';
+
+export interface StreakRecentDayItem {
+  date: string;
+  weekdayLabel: string;
+  isToday: boolean;
+  completed: boolean;
+  hasChallenge?: boolean;
+  xpEarned?: number;
+}
+
 export interface ProgressSummarySnapshot {
   streak: number;
   bestStreak: number;
@@ -473,6 +488,13 @@ export interface ProgressSummarySnapshot {
   level: number;
   completedSessionsCount: number;
   totalFocusMinutes: number;
+  todayCompleted?: boolean;
+  streakState?: StreakEmotionalState;
+  lostStreakDays?: number;
+  canBridgeYesterday?: boolean;
+  canRecoverWithShield?: boolean;
+  canRecoverWithQuest?: boolean;
+  recentDays?: StreakRecentDayItem[];
 }
 
 export interface DailyReportItem {

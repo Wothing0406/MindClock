@@ -1,18 +1,37 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { AiPracticeAndTutorScreen } from './components/AiPracticeAndTutorScreen';
-import { AlarmEditorModal } from './components/AlarmEditorModal';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { AuthScreen } from './components/AuthScreen';
 import { AvatarBadgeView } from './components/AvatarBadgeView';
-import { CafeGameScreen } from './components/CafeGameScreen';
-import { CommitmentGroupsModal } from './components/CommitmentGroupsModal';
 import { FloatingMiniPetOverlay } from './components/FloatingMiniPetOverlay';
 import { MindClockLogo } from './components/MindClockLogo';
-import { OnboardingPlanModal } from './components/OnboardingPlanModal';
-import { ProfileScreen } from './components/ProfileScreen';
-import { SettingsModal } from './components/SettingsModal';
 import { TodayDashboardScreen } from './components/TodayDashboardScreen';
 import { WakeChallengeScreen } from './components/WakeChallengeScreen';
 import { WebAlarmRingerModal } from './components/WebAlarmRingerModal';
+
+const AiPracticeAndTutorScreen = lazy(() =>
+  import('./components/AiPracticeAndTutorScreen').then((m) => ({
+    default: m.AiPracticeAndTutorScreen,
+  }))
+);
+const AlarmEditorModal = lazy(() =>
+  import('./components/AlarmEditorModal').then((m) => ({ default: m.AlarmEditorModal }))
+);
+const CafeGameScreen = lazy(() =>
+  import('./components/CafeGameScreen').then((m) => ({ default: m.CafeGameScreen }))
+);
+const CommitmentGroupsModal = lazy(() =>
+  import('./components/CommitmentGroupsModal').then((m) => ({
+    default: m.CommitmentGroupsModal,
+  }))
+);
+const OnboardingPlanModal = lazy(() =>
+  import('./components/OnboardingPlanModal').then((m) => ({ default: m.OnboardingPlanModal }))
+);
+const ProfileScreen = lazy(() =>
+  import('./components/ProfileScreen').then((m) => ({ default: m.ProfileScreen }))
+);
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
 import {
   buildFallbackCommitmentHubFromHubData,
   connectRealtimeUpdates,
@@ -875,64 +894,68 @@ export const App: React.FC = () => {
             </button>
           </section>
         ) : (
-          <CafeGameScreen
-            user={session.user}
-            env={iosEnv}
-            coins={liveCoins}
-            todayFocusMinutes={focusMins}
-            topicCatalog={hub?.topicCatalog}
-            initialShift={hub?.activeFocusShift}
-            groups={hub?.groups}
-            wallet={wallet}
-            initialChannelId={cafeChannelTarget?.channelId}
-            autoEnterNonce={cafeChannelTarget?.nonce}
-            onWalletUpdated={(w) => setWallet(w)}
-            onRefreshHub={loadHubData}
-          />
+          <Suspense fallback={<div className="skeleton-box" aria-label="Đang mở Quán học" />}>
+            <CafeGameScreen
+              user={session.user}
+              env={iosEnv}
+              coins={liveCoins}
+              todayFocusMinutes={focusMins}
+              topicCatalog={hub?.topicCatalog}
+              initialShift={hub?.activeFocusShift}
+              groups={hub?.groups}
+              wallet={wallet}
+              initialChannelId={cafeChannelTarget?.channelId}
+              autoEnterNonce={cafeChannelTarget?.nonce}
+              onWalletUpdated={(w) => setWallet(w)}
+              onRefreshHub={loadHubData}
+            />
+          </Suspense>
         )
       ) : activeTab === 'profile' ? (
-        <ProfileScreen
-          user={session.user}
-          hub={hub}
-          env={iosEnv}
-          isGuestLocalMode={isGuestLocalMode}
-          initialSubSection={profileInitialSection}
-          themeMode={themeMode}
-          onToggleTheme={(next) => setThemeMode(next)}
-          onUserUpdated={(nextUser) => {
-            const nextSession: StoredAuthSession = {
-              ...session,
-              user: nextUser,
-            };
-            saveStoredSession(nextSession);
-            setSession(nextSession);
-          }}
-          onEditProfileAndPlan={() => setShowOnboardingPlan(true)}
-          onOpenMistakeRepair={(subj) =>
-            setPracticeModalOpts({
-              subTab: 'exam',
-              subjectCode: subj,
-              repairMistakes: true,
-            })
-          }
-          onOpenGroupsModal={() => setShowGroupsModal(true)}
-          onTriggerQuickAction={handleTriggerShortcutAction}
-          onRequireLogin={() => {
-            saveStoredSession(null);
-            setSession(null);
-          }}
-          onLogout={async () => {
-            await iosApi.logout();
-            setSession(null);
-            setHub(null);
-            setWallet(null);
-          }}
-          onAccountDeleted={() => {
-            setSession(null);
-            setHub(null);
-            setWallet(null);
-          }}
-        />
+        <Suspense fallback={<div className="skeleton-box" aria-label="Đang mở Hồ sơ" />}>
+          <ProfileScreen
+            user={session.user}
+            hub={hub}
+            env={iosEnv}
+            isGuestLocalMode={isGuestLocalMode}
+            initialSubSection={profileInitialSection}
+            themeMode={themeMode}
+            onToggleTheme={(next) => setThemeMode(next)}
+            onUserUpdated={(nextUser) => {
+              const nextSession: StoredAuthSession = {
+                ...session,
+                user: nextUser,
+              };
+              saveStoredSession(nextSession);
+              setSession(nextSession);
+            }}
+            onEditProfileAndPlan={() => setShowOnboardingPlan(true)}
+            onOpenMistakeRepair={(subj) =>
+              setPracticeModalOpts({
+                subTab: 'exam',
+                subjectCode: subj,
+                repairMistakes: true,
+              })
+            }
+            onOpenGroupsModal={() => setShowGroupsModal(true)}
+            onTriggerQuickAction={handleTriggerShortcutAction}
+            onRequireLogin={() => {
+              saveStoredSession(null);
+              setSession(null);
+            }}
+            onLogout={async () => {
+              await iosApi.logout();
+              setSession(null);
+              setHub(null);
+              setWallet(null);
+            }}
+            onAccountDeleted={() => {
+              setSession(null);
+              setHub(null);
+              setWallet(null);
+            }}
+          />
+        </Suspense>
       ) : (
         <>
           {loadingHub && !hub && !isGuestLocalMode && (
@@ -1000,159 +1023,161 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Modal Khởi tạo Hồ sơ & Xác nhận Kế hoạch học tập */}
-      {showOnboardingPlan && (
-        <OnboardingPlanModal
-          user={session.user}
-          isGuestLocalMode={isGuestLocalMode}
-          onCompleted={(updatedUser, nextPlan) => {
-            const nextSess = { ...session, user: updatedUser };
-            saveStoredSession(nextSess);
-            setSession(nextSess);
-            setConfirmedPlan(nextPlan);
-            setShowOnboardingPlan(false);
-            void loadHubData();
-          }}
-          onClose={() => setShowOnboardingPlan(false)}
-        />
-      )}
-
-      {/* Modal Tạo / Sửa Báo thức 2 chế độ */}
-      {alarmEditorTarget && (
-        <AlarmEditorModal
-          existingAlarm={alarmEditorTarget.existing}
-          defaultMode={alarmEditorTarget.defaultMode}
-          defaultTime={alarmEditorTarget.defaultTime}
-          defaultLabel={alarmEditorTarget.defaultLabel}
-          timetableSlots={timetableSlots}
-          isGuestLocalMode={isGuestLocalMode}
-          onSaved={(saved) => {
-            soundEngine.unlockAlarmAudioAndWakeLock();
-            if (isGuestLocalMode) {
-              const exists = localAlarms.some((a) => a.alarmId === saved.alarmId);
-              const next = exists
-                ? localAlarms.map((a) => (a.alarmId === saved.alarmId ? saved : a))
-                : [...localAlarms, saved];
-              setLocalAlarms(next);
-              saveLocalGuestAlarms(next);
-            } else {
-              setHub((prev) => {
-                if (!prev) return prev;
-                const exists = prev.alarms.some((a) => a.alarmId === saved.alarmId);
-                const nextAlarms = exists
-                  ? prev.alarms.map((a) => (a.alarmId === saved.alarmId ? saved : a))
-                  : [...prev.alarms, saved];
-                return { ...prev, alarms: nextAlarms };
-              });
+      <Suspense fallback={null}>
+        {/* Modal Khởi tạo Hồ sơ & Xác nhận Kế hoạch học tập */}
+        {showOnboardingPlan && (
+          <OnboardingPlanModal
+            user={session.user}
+            isGuestLocalMode={isGuestLocalMode}
+            onCompleted={(updatedUser, nextPlan) => {
+              const nextSess = { ...session, user: updatedUser };
+              saveStoredSession(nextSess);
+              setSession(nextSess);
+              setConfirmedPlan(nextPlan);
+              setShowOnboardingPlan(false);
               void loadHubData();
-            }
-            setAlarmEditorTarget(null);
-            setActionBannerVi(`Đã lưu báo thức ${saved.localTime} (${saved.label}) — loa chuông tăng dần âm lượng đã sẵn sàng.`);
-          }}
-          onDeleted={(deletedId) => {
-            if (isGuestLocalMode) {
-              const next = localAlarms.filter((a) => a.alarmId !== deletedId);
-              setLocalAlarms(next);
-              saveLocalGuestAlarms(next);
-            } else {
-              void loadHubData();
-            }
-            setAlarmEditorTarget(null);
-            setActionBannerVi('Đã xóa báo thức.');
-          }}
-          onPreviewRing={(al) => setRingingAlarm(al)}
-          onClose={() => setAlarmEditorTarget(null)}
-        />
-      )}
+            }}
+            onClose={() => setShowOnboardingPlan(false)}
+          />
+        )}
 
-      {/* Modal Không gian Luyện đề 10 môn & Trợ giảng */}
-      {practiceModalOpts && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Không gian Luyện đề và Trợ giảng"
-        >
-          <div className="modal-sheet" style={{ maxWidth: 820, width: '100%' }}>
-            <AiPracticeAndTutorScreen
-              user={session.user}
-              initialSubTab={practiceModalOpts.subTab}
-              initialSubjectCode={practiceModalOpts.subjectCode}
-              initialQuestionCount={practiceModalOpts.questionCount}
-              initialTimedExam={practiceModalOpts.timedExam}
-              repairMistakesMode={practiceModalOpts.repairMistakes}
-              onClose={() => setPracticeModalOpts(null)}
-              onRefreshHub={loadHubData}
-            />
+        {/* Modal Tạo / Sửa Báo thức 2 chế độ */}
+        {alarmEditorTarget && (
+          <AlarmEditorModal
+            existingAlarm={alarmEditorTarget.existing}
+            defaultMode={alarmEditorTarget.defaultMode}
+            defaultTime={alarmEditorTarget.defaultTime}
+            defaultLabel={alarmEditorTarget.defaultLabel}
+            timetableSlots={timetableSlots}
+            isGuestLocalMode={isGuestLocalMode}
+            onSaved={(saved) => {
+              soundEngine.unlockAlarmAudioAndWakeLock();
+              if (isGuestLocalMode) {
+                const exists = localAlarms.some((a) => a.alarmId === saved.alarmId);
+                const next = exists
+                  ? localAlarms.map((a) => (a.alarmId === saved.alarmId ? saved : a))
+                  : [...localAlarms, saved];
+                setLocalAlarms(next);
+                saveLocalGuestAlarms(next);
+              } else {
+                setHub((prev) => {
+                  if (!prev) return prev;
+                  const exists = prev.alarms.some((a) => a.alarmId === saved.alarmId);
+                  const nextAlarms = exists
+                    ? prev.alarms.map((a) => (a.alarmId === saved.alarmId ? saved : a))
+                    : [...prev.alarms, saved];
+                  return { ...prev, alarms: nextAlarms };
+                });
+                void loadHubData();
+              }
+              setAlarmEditorTarget(null);
+              setActionBannerVi(`Đã lưu báo thức ${saved.localTime} (${saved.label}) — loa chuông tăng dần âm lượng đã sẵn sàng.`);
+            }}
+            onDeleted={(deletedId) => {
+              if (isGuestLocalMode) {
+                const next = localAlarms.filter((a) => a.alarmId !== deletedId);
+                setLocalAlarms(next);
+                saveLocalGuestAlarms(next);
+              } else {
+                void loadHubData();
+              }
+              setAlarmEditorTarget(null);
+              setActionBannerVi('Đã xóa báo thức.');
+            }}
+            onPreviewRing={(al) => setRingingAlarm(al)}
+            onClose={() => setAlarmEditorTarget(null)}
+          />
+        )}
+
+        {/* Modal Không gian Luyện đề 10 môn & Trợ giảng */}
+        {practiceModalOpts && (
+          <div
+            className="modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Không gian Luyện đề và Trợ giảng"
+          >
+            <div className="modal-sheet" style={{ maxWidth: 820, width: '100%' }}>
+              <AiPracticeAndTutorScreen
+                user={session.user}
+                initialSubTab={practiceModalOpts.subTab}
+                initialSubjectCode={practiceModalOpts.subjectCode}
+                initialQuestionCount={practiceModalOpts.questionCount}
+                initialTimedExam={practiceModalOpts.timedExam}
+                repairMistakesMode={practiceModalOpts.repairMistakes}
+                onClose={() => setPracticeModalOpts(null)}
+                onRefreshHub={loadHubData}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Modal Nhóm Giữ Chuỗi & Mầm Sáng */}
-      {showGroupsModal && hub && (
-        <CommitmentGroupsModal
-          hub={hub}
-          initialCommitmentHub={effectiveCgHub}
-          onCommitmentHubUpdated={(next) => setCommitmentHub(next)}
-          onRefreshHub={loadHubData}
-          onOpenPracticeExam={(opts) =>
-            setPracticeModalOpts({
-              subTab: 'exam',
-              subjectCode: opts.subjectCode,
-              questionCount: opts.questionCount,
-              timedExam: opts.timedExam,
-            })
-          }
-          onOpenGroupCafeRoom={(opts) => {
-            setCafeChannelTarget({
-              channelId: opts.channelId,
-              nonce: Date.now(),
-            });
-            setActiveTab('cafe');
-          }}
-          onClose={() => setShowGroupsModal(false)}
-        />
-      )}
+        {/* Modal Nhóm Giữ Chuỗi & Mầm Sáng */}
+        {showGroupsModal && hub && (
+          <CommitmentGroupsModal
+            hub={hub}
+            initialCommitmentHub={effectiveCgHub}
+            onCommitmentHubUpdated={(next) => setCommitmentHub(next)}
+            onRefreshHub={loadHubData}
+            onOpenPracticeExam={(opts) =>
+              setPracticeModalOpts({
+                subTab: 'exam',
+                subjectCode: opts.subjectCode,
+                questionCount: opts.questionCount,
+                timedExam: opts.timedExam,
+              })
+            }
+            onOpenGroupCafeRoom={(opts) => {
+              setCafeChannelTarget({
+                channelId: opts.channelId,
+                nonce: Date.now(),
+              });
+              setActiveTab('cafe');
+            }}
+            onClose={() => setShowGroupsModal(false)}
+          />
+        )}
 
-      {showGlobalSettings && (
-        <SettingsModal
-          user={session.user}
-          hub={hub}
-          env={iosEnv}
-          isGuestLocalMode={isGuestLocalMode}
-          initialTab={showGlobalSettings}
-          themeMode={themeMode}
-          onToggleTheme={(next) => setThemeMode(next)}
-          onUserUpdated={(nextUser) => {
-            const nextSession: StoredAuthSession = {
-              ...session,
-              user: nextUser,
-            };
-            saveStoredSession(nextSession);
-            setSession(nextSession);
-          }}
-          onTriggerQuickAction={handleTriggerShortcutAction}
-          onRefreshHub={loadHubData}
-          onRequireLogin={() => {
-            saveStoredSession(null);
-            setSession(null);
-          }}
-          onLogout={async () => {
-            await iosApi.logout();
-            setShowGlobalSettings(null);
-            setSession(null);
-            setHub(null);
-            setWallet(null);
-          }}
-          onAccountDeleted={() => {
-            setShowGlobalSettings(null);
-            setSession(null);
-            setHub(null);
-            setWallet(null);
-          }}
-          onClose={() => setShowGlobalSettings(null)}
-        />
-      )}
+        {showGlobalSettings && (
+          <SettingsModal
+            user={session.user}
+            hub={hub}
+            env={iosEnv}
+            isGuestLocalMode={isGuestLocalMode}
+            initialTab={showGlobalSettings}
+            themeMode={themeMode}
+            onToggleTheme={(next) => setThemeMode(next)}
+            onUserUpdated={(nextUser) => {
+              const nextSession: StoredAuthSession = {
+                ...session,
+                user: nextUser,
+              };
+              saveStoredSession(nextSession);
+              setSession(nextSession);
+            }}
+            onTriggerQuickAction={handleTriggerShortcutAction}
+            onRefreshHub={loadHubData}
+            onRequireLogin={() => {
+              saveStoredSession(null);
+              setSession(null);
+            }}
+            onLogout={async () => {
+              await iosApi.logout();
+              setShowGlobalSettings(null);
+              setSession(null);
+              setHub(null);
+              setWallet(null);
+            }}
+            onAccountDeleted={() => {
+              setShowGlobalSettings(null);
+              setSession(null);
+              setHub(null);
+              setWallet(null);
+            }}
+            onClose={() => setShowGlobalSettings(null)}
+          />
+        )}
+      </Suspense>
 
       {/* Thanh điều hướng đáy đúng 3 Tab chuẩn App Android: Báo thức | Game Cafe | Hồ sơ */}
       <nav className="bottom-nav" aria-label="Điều hướng chính">

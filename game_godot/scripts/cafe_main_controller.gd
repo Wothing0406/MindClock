@@ -392,7 +392,7 @@ func enter_cafe_from_lobby(chosen_hero_id: String = "", chosen_channel_id: Strin
 	_close_all_modals()
 	_sync_remote_peer_nodes()
 	_refresh_hud_labels()
-	show_toast("Đã vào %s! Chạm Cố vấn để hỏi bài, bấm Quầy Nước hoặc sang Phòng Tập Trung." % cs.current_channel_label)
+	show_toast("Bước 1/3: Lại bàn học để bắt đầu ca 15 phút -> Bước 2: Chốt 3 câu nhận Xu -> Bước 3: Gọi nước / Thử sức Đấu trường.")
 
 
 func _on_external_joy_moved(_vec: Vector2) -> void:
@@ -2422,11 +2422,16 @@ func _refresh_hud_labels() -> void:
 	if lbl_menu_wallet_title != null:
 		lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR SOLO & KHIÊN CHUỖI — VÍ: %d XU · KHIÊN: %d" % [cs.coins, cs.streak_shields]
 	if lbl_stats != null:
-		lbl_stats.text = "%s (%s) · Chuỗi %d ngày · Đã luyện %d câu" % [
+		var cafe_step_hint: String = (
+			"Đang ở Bước 2/3: Đốt ca tập trung"
+			if cs.burn_running
+			else ("Bước 3/3: Đã học %d câu · Sẵn sàng xả hơi" % cs.total_practiced_in_cafe if cs.total_practiced_in_cafe >= 3 else "Bước 1/3: Chọn bàn học 15 phút")
+		)
+		lbl_stats.text = "%s (%s) · Chuỗi %d ngày · %s" % [
 			cs.player_alias,
 			cs.grade_level,
 			cs.streak,
-			cs.total_practiced_in_cafe,
+			cafe_step_hint,
 		]
 	if btn_stardew_chill_bgm != null:
 		btn_stardew_chill_bgm.text = "Im" if cs.audio_muted else "Nhạc"

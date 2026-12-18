@@ -10,6 +10,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 STREAK_XP_REASONS = frozenset({
     'challenge_correct',
     'photo_challenge_correct',
+    'streak_shield_saved',
+    'streak_quest_recovered',
 })
 DAILY_REPORT_XP = 0
 
@@ -83,14 +85,16 @@ def build_streak_snapshot(
     time_zone: str | None,
     now: datetime,
     window_days: int = 14,
+    shields_available: int = 0,
 ) -> dict[str, Any]:
-    """Build daily streak state, 14-day activity strip, and source breakdown."""
+    """Build daily streak state, 14-day activity strip, emotional state & 24h recovery eligibility."""
     zone = resolve_zone(time_zone)
     now_utc = _aware_utc(now)
     today = now_utc.astimezone(zone).date()
 
     day_sources: dict[date, set[str]] = defaultdict(set)
     day_xp: dict[date, int] = defaultdict(int)
+    quest_used_last_7d = False
 
     for created_at, reason, delta in xp_events:
         if delta <= 0 or reason not in STREAK_XP_REASONS:
@@ -99,12 +103,10 @@ def build_streak_snapshot(
         if event_utc > now_utc:
             continue
         local_day = event_utc.astimezone(zone).date()
-        if reason in {'challenge_correct', 'photo_challenge_correct'}:
+        if reason in STREAK_XP_REASONS:
             day_sources[local_day].add('challenge')
-        elif reason == 'study_time_v0_1':
-            day_sources[local_day].add('study')
-        elif reason == 'daily_report':
-            day_sources[local_day].add('daily_report')
+        if reason == 'streak_quest_recovered' and (today - local_day) < timedelta(days=7):
+            quest_used_last_7d = True
         day_xp[local_day] += int(delta)
 
     parsed_report_dates: set[date] = set()
@@ -140,13 +142,39 @@ def build_streak_snapshot(
             'xpEarned': day_xp.get(d, 0),
         })
 
+    today_done = today in active_days
+    yesterday = today - timedelta(days=1)
+    two_days_ago = today - timedelta(days=2)
+    prior_run = 0
+    prior_cursor = two_days_ago
+    while prior_cursor in active_days:
+        prior_run += 1
+        prior_cursor -= timedelta(days=1)
+
+    can_bridge_yesterday = (yesterday not in active_days) and (prior_run >= 1)
+    lost_streak_days = prior_run if can_bridge_yesterday else 0
+
+    if can_bridge_yesterday and (not today_done or prior_run >= 2):
+        streak_state = 'broken_recoverable'
+    elif today_done:
+        streak_state = 'lit_today'
+    elif current_streak >= 1:
+        streak_state = 'at_risk_today'
+    else:
+        streak_state = 'cold_start'
+
     return {
         'streak': current_streak,
         'bestStreak': best_streak,
         'totalActiveDays': len(active_days),
-        'todayCompleted': today in active_days,
+        'todayCompleted': today_done,
         'todayReportSubmitted': today in parsed_report_dates,
         'todaySources': sorted(day_sources.get(today, set())),
         'recentDays': recent_days,
-        'streakPolicyVersion': 'streak-v2',
+        'streakState': streak_state,
+        'lostStreakDays': lost_streak_days,
+        'canBridgeYesterday': can_bridge_yesterday,
+        'canRecoverWithShield': bool(can_bridge_yesterday and shields_available > 0),
+        'canRecoverWithQuest': bool(can_bridge_yesterday and not quest_used_last_7d),
+        'streakPolicyVersion': 'streak-v3',
     }

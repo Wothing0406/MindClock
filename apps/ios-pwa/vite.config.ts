@@ -8,8 +8,23 @@ export default defineConfig({
   plugins: [react()],
   define: {
     __MINDCLOCK_WEB_BUILD_ID__: JSON.stringify(
-      process.env.MINDCLOCK_WEB_BUILD_ID || '2026.12.10-t175'
+      process.env.MINDCLOCK_WEB_BUILD_ID || '2026.12.18-t177'
     ),
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/katex')) {
+            return 'vendor-katex';
+          }
+          if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) {
+            return 'vendor-react';
+          }
+          return undefined;
+        },
+      },
+    },
   },
   server: {
     port: 5174,
