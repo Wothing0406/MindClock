@@ -1180,6 +1180,20 @@ async def prepare_or_get_daily_morning_deck(
         attempts_count=attempts,
     )
     curriculum_info = get_realtime_curriculum_focus(clean_grade, target_date.month)
+    profile_summary: dict[str, Any] = {}
+    try:
+        from app.services.firestore_bank_store import FirestoreBankStore
+        from app.services.learning_profile_service import synthesize_subject_learning_profile
+
+        profile_summary = synthesize_subject_learning_profile(
+            FirestoreBankStore(db=db, settings=settings),
+            db,
+            user_id=user.id,
+            subject_code=clean_subj,
+            grade_level=clean_grade,
+        )
+    except Exception:
+        profile_summary = {}
 
     date_tag = target_date.isoformat()
     deck_prefix = f'mdeck3p_{date_tag}_{clean_subj}_'
@@ -1203,6 +1217,7 @@ async def prepare_or_get_daily_morning_deck(
             band_label,
             streak_days,
             curriculum_info,
+            profile_summary=profile_summary,
         )
 
     past_prompts = list(
@@ -1223,7 +1238,7 @@ async def prepare_or_get_daily_morning_deck(
     while len(created_rows) < deck_size and attempt_cursor < 36:
         slot_idx = len(created_rows)
         slot_part = part_plan[slot_idx] if slot_idx < len(part_plan) else ((slot_idx % 3) + 1)
-        review_old = (slot_idx == 1 and clean_subj == 'TOAN' and clean_grade == 'Lớp 12')
+        review_old = (slot_idx == 1 and (bool(profile_summary.get('weakTopics')) or (clean_subj == 'TOAN' and clean_grade == 'Lớp 12')))
         rng = random.Random(f'{user.id}:{date_tag}:{clean_subj}:p{slot_part}:b{band}:try{attempt_cursor}')
         attempt_cursor += 1
         solved = solve_verified_archetype_item(
@@ -1296,6 +1311,7 @@ async def prepare_or_get_daily_morning_deck(
         band_label,
         streak_days,
         curriculum_info,
+        profile_summary=profile_summary,
     )
 
 
@@ -1307,6 +1323,8 @@ def _serialize_deck_response(
     band_label: str,
     streak_days: int,
     curriculum_info: dict[str, Any],
+    *,
+    profile_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     items = []
     for idx, q in enumerate(rows):
@@ -1346,6 +1364,8 @@ def _serialize_deck_response(
         'difficultyLabelVi': band_label,
         'streakDays': streak_days,
         'curriculumFocus': curriculum_info,
+        'weakTopics': list((profile_summary or {}).get('weakTopics') or [])[:4],
+        'recommendedTransitionFocus': str((profile_summary or {}).get('recommendedTransitionFocus') or ''),
         'deckSize': len(items),
         'items': items,
     }

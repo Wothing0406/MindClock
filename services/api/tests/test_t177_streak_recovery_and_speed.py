@@ -175,7 +175,39 @@ def test_t177_recover_yesterday_streak_with_shield_and_quest_cooldown(tmp_path: 
             )
             db.commit()
 
-        rec_q = client.post('/v1/streak/recover', headers=headers_b, json={'mode': 'quest'})
+        # Submitting quest mode without questToken/answers must be rejected (422)
+        rec_q_bypass = client.post('/v1/streak/recover', headers=headers_b, json={'mode': 'quest'})
+        assert rec_q_bypass.status_code == 422
+
+        # Start 3-question quest and submit verified answers
+        quest_start = client.post('/v1/streak/recover-quest/start', headers=headers_b)
+        assert quest_start.status_code == 200, quest_start.text
+        quest_data = quest_start.json()
+        assert len(quest_data['questions']) == 3
+
+        from app.db.models import Question
+        with sf() as db:
+            q_ids = [q['questionId'] for q in quest_data['questions']]
+            q_rows = {q.id: q for q in db.query(Question).filter(Question.id.in_(q_ids)).all()}
+        answers = []
+        for q_item in quest_data['questions']:
+            q_row = q_rows[q_item['questionId']]
+            spec = q_row.answer_spec_json or {}
+            if 'correctOptionIndex' in spec:
+                ans_val = str(spec['correctOptionIndex'])
+            else:
+                ans_val = str((spec.get('accepted') or [''])[0])
+            answers.append({'questionId': q_item['questionId'], 'answer': ans_val})
+
+        rec_q = client.post(
+            '/v1/streak/recover',
+            headers=headers_b,
+            json={
+                'mode': 'quest',
+                'questToken': quest_data['questToken'],
+                'answers': answers,
+            },
+        )
         assert rec_q.status_code == 200, rec_q.text
         assert rec_q.json()['progress']['streak'] == 2
     engine.dispose()

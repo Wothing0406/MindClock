@@ -900,6 +900,32 @@ class PersonalFlowViewModel extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>?> startRemoteStreakRecoverQuestIfSignedIn() async {
+    final PersonalFlowRepository repo = _repository;
+    if (!_authSession.isAuthenticated || repo is! RemotePersonalFlowRepository) {
+      return null;
+    }
+    return repo.startStreakRecoverQuest();
+  }
+
+  Future<Map<String, dynamic>?> recoverRemoteYesterdayStreakIfSignedIn({
+    required String mode,
+    String? questToken,
+    List<Map<String, dynamic>>? answers,
+  }) async {
+    final PersonalFlowRepository repo = _repository;
+    if (!_authSession.isAuthenticated || repo is! RemotePersonalFlowRepository) {
+      return null;
+    }
+    final Map<String, dynamic> res = await repo.recoverYesterdayStreak(
+      mode: mode,
+      questToken: questToken,
+      answers: answers,
+    );
+    await refreshProgressAndHistory();
+    return res;
+  }
+
   Future<Map<String, dynamic>?> buyRemoteCafeItemIfSignedIn({
     required String itemNameVi,
     required int cost,

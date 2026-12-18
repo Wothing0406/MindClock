@@ -2075,7 +2075,31 @@ export const iosApi = {
     };
   },
 
-  async recoverYesterdayStreak(mode: 'shield' | 'quest'): Promise<{
+  async startStreakRecoverQuest(): Promise<{
+    questToken: string;
+    restoredDate: string;
+    questions: Array<{
+      questionId: string;
+      subjectCode: string;
+      prompt: string;
+      hintVi?: string;
+      questionFormat: string;
+      options: string[];
+    }>;
+  }> {
+    return requestJson('/v1/streak/recover-quest/start', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  async recoverYesterdayStreak(
+    mode: 'shield' | 'quest',
+    questPayload?: {
+      questToken: string;
+      answers: Array<{ questionId: string; answer: string }>;
+    }
+  ): Promise<{
     recovered: boolean;
     restoredDate: string;
     messageVi: string;
@@ -2084,7 +2108,11 @@ export const iosApi = {
   }> {
     return requestJson('/v1/streak/recover', {
       method: 'POST',
-      body: JSON.stringify({ mode }),
+      body: JSON.stringify(
+        mode === 'quest' && questPayload
+          ? { mode, questToken: questPayload.questToken, answers: questPayload.answers }
+          : { mode }
+      ),
     });
   },
 

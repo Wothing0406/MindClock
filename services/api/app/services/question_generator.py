@@ -2052,6 +2052,7 @@ def _call_gemini_for_qd764_question(
     negative_examples: list[dict[str, Any]],
     tier_info: dict[str, Any] | None = None,
     forbidden_seen_stems: list[str] | None = None,
+    learning_profile: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any] | None, str]:
     if settings.gemini_mock_mode or not settings.has_gemini_key:
         return None, ''
@@ -2077,10 +2078,44 @@ def _call_gemini_for_qd764_question(
     daily_hints = str(daily_sync.get('trainingHintsVi') or '').strip()
     daily_subtopics = ', '.join(str(x) for x in (daily_sync.get('freshSubtopics') or [])[:3])
     random_angle = pick_random_challenge_angle()
+    profile_lines: list[str] = []
+    if learning_profile:
+        err_items = [
+            str(e.get('misconceptionVi') or '').strip()
+            for e in (learning_profile.get('errors') or [])[:3]
+            if isinstance(e, dict) and str(e.get('misconceptionVi') or '').strip()
+        ]
+        npc_items = [
+            str(t.get('topicTitleVi') or t.get('topicId') or '').strip()
+            for t in (learning_profile.get('npcAskedTopics') or [])[:3]
+            if isinstance(t, dict) and str(t.get('topicTitleVi') or t.get('topicId') or '').strip()
+        ]
+        if err_items:
+            profile_lines.append('Lỗi sai cần gỡ: ' + '; '.join(err_items))
+        if npc_items:
+            profile_lines.append('Chủ đề học sinh vừa hỏi Cố vấn: ' + ', '.join(npc_items))
+    profile_block = ('- Hồ sơ học sinh: ' + ' | '.join(profile_lines) + '\n') if profile_lines else ''
 
     pedagogy_rule = SUBJECT_PEDAGOGY_RULES_VI.get(
         subject_spec['subject'], SUBJECT_PEDAGOGY_RULES_VI.get('TOAN', '')
     )
+    batch_profile_lines: list[str] = []
+    if learning_profile:
+        err_items = [
+            str(e.get('misconceptionVi') or '').strip()
+            for e in (learning_profile.get('errors') or [])[:3]
+            if isinstance(e, dict) and str(e.get('misconceptionVi') or '').strip()
+        ]
+        npc_items = [
+            str(t.get('topicTitleVi') or t.get('topicId') or '').strip()
+            for t in (learning_profile.get('npcAskedTopics') or [])[:3]
+            if isinstance(t, dict) and str(t.get('topicTitleVi') or t.get('topicId') or '').strip()
+        ]
+        if err_items:
+            batch_profile_lines.append('Lỗi sai hay vấp: ' + '; '.join(err_items))
+        if npc_items:
+            batch_profile_lines.append('Vừa hỏi Cố vấn: ' + ', '.join(npc_items))
+    batch_profile_block = ('Hồ sơ học sinh: ' + ' | '.join(batch_profile_lines) + '\n') if batch_profile_lines else ''
     slot_directive = str(pacing_info.get('slotDirectiveVi') or '').strip()
     slot_subtopics = ', '.join(str(x) for x in (pacing_info.get('slotSubtopicsVi') or [])[:3])
     is_stem_subj = subject_spec['subject'] in {'TOAN', 'VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE'}
@@ -2093,6 +2128,7 @@ def _call_gemini_for_qd764_question(
         + (f'- Quy tắc sư phạm bộ môn: {pedagogy_rule}\n' if pedagogy_rule else '')
         + (f'- Trọng tâm câu hỏi: {slot_directive} (TUYỆT ĐỐI KHÔNG lấy kiến thức học kì sau hoặc lớp khác!)\n' if slot_directive else '')
         + (f'- Định hướng ôn trong ngày: {daily_subtopics or daily_hints}\n' if (daily_subtopics or daily_hints) else '')
+        + profile_block
         + f'- Góc tiếp cận: {random_angle} · Bối cảnh thực tế gần gũi: {pacing_info["realWorldContextVi"]}\n'
         f'- Định dạng yêu cầu: {q_format}\n'
         f'- Khung tham khảo cấu trúc (cấm chép nguyên văn câu cũ):\n{ref_block}\n'
@@ -2406,6 +2442,7 @@ def _call_gemini_batch_for_qd764_questions(
     tier_info: dict[str, Any],
     forbidden_seen_stems: list[str] | None = None,
     slot_pacings_batch: list[dict[str, Any]] | None = None,
+    learning_profile: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], str]:
     """Sinh nhanh tối đa 5-6 câu hỏi khác nhau trong 1 lượt gọi Gemini với kiểm chứng từng câu."""
     if settings.gemini_mock_mode or not settings.has_gemini_key or batch_size <= 0:
@@ -2422,6 +2459,23 @@ def _call_gemini_batch_for_qd764_questions(
     pedagogy_rule = SUBJECT_PEDAGOGY_RULES_VI.get(
         subject_spec['subject'], SUBJECT_PEDAGOGY_RULES_VI.get('TOAN', '')
     )
+    batch_profile_lines: list[str] = []
+    if learning_profile:
+        err_items = [
+            str(e.get('misconceptionVi') or '').strip()
+            for e in (learning_profile.get('errors') or [])[:3]
+            if isinstance(e, dict) and str(e.get('misconceptionVi') or '').strip()
+        ]
+        npc_items = [
+            str(t.get('topicTitleVi') or t.get('topicId') or '').strip()
+            for t in (learning_profile.get('npcAskedTopics') or [])[:3]
+            if isinstance(t, dict) and str(t.get('topicTitleVi') or t.get('topicId') or '').strip()
+        ]
+        if err_items:
+            batch_profile_lines.append('Lỗi sai hay vấp: ' + '; '.join(err_items))
+        if npc_items:
+            batch_profile_lines.append('Vừa hỏi Cố vấn: ' + ', '.join(npc_items))
+    batch_profile_block = ('Hồ sơ học sinh: ' + ' | '.join(batch_profile_lines) + '\n') if batch_profile_lines else ''
     slot_plan_lines = []
     for idx in range(target_n):
         sp = slot_pacings_batch[idx] if (slot_pacings_batch and idx < len(slot_pacings_batch)) else pacing_info
@@ -2437,6 +2491,7 @@ def _call_gemini_batch_for_qd764_questions(
         f'Hãy sinh ĐÚNG {target_n} câu hỏi {q_format} HOÀN TOÀN KHÁC NHAU cho môn {subject_spec["subjectLabelVi"]} ({pacing_info["grade"]}, Tuần {pacing_info["schoolWeek"]}).\n'
         f'Phân bổ bắt buộc từng câu (CẤM nhảy sang chương học kì sau hoặc khối lớp khác):\n{slot_plan_block}\n'
         + (f'Quy tắc sư phạm bộ môn: {pedagogy_rule}\n' if pedagogy_rule else '')
+        + batch_profile_block
         + (f'Ghi chú luyện tập trong ngày: {daily_hints}\n' if daily_hints else '')
         + f'Khuôn mẫu tham khảo (cấm chép nguyên văn):\n{ref_block}\n'
         + (f'CẤM TRÙNG các câu đã hỏi sau:\n{seen_bullets}\n' if seen_bullets else '')
@@ -2775,6 +2830,7 @@ def generate_exam_or_practice_set(
                 tier_info=slot_contexts[0]['tier_info'],
                 forbidden_seen_stems=slot_contexts[0]['seen_stems'],
                 slot_pacings_batch=[c['pacing'] for c in slot_contexts[:6]],
+                learning_profile=learning_profile,
             )
             for bi_idx, bi_item in enumerate(batch_ai_items):
                 if bi_idx < len(live_results):
@@ -2792,6 +2848,7 @@ def generate_exam_or_practice_set(
                         negative_examples=ctx['neg_examples'],
                         tier_info=ctx['tier_info'],
                         forbidden_seen_stems=ctx['seen_stems'],
+                        learning_profile=learning_profile,
                     )
                 with ThreadPoolExecutor(max_workers=min(6, len(rem_indices))) as pool:
                     for target_idx, res_ai in zip(rem_indices, pool.map(_run_slot_gemini_rem, [slot_contexts[i] for i in rem_indices])):
@@ -2807,6 +2864,7 @@ def generate_exam_or_practice_set(
                     negative_examples=ctx['neg_examples'],
                     tier_info=ctx['tier_info'],
                     forbidden_seen_stems=ctx['seen_stems'],
+                    learning_profile=learning_profile,
                 )
 
             # Phân bổ Gemini đều cho cả 3 Phần (Phần I, Phần II Đúng/Sai, Phần III Trả lời ngắn), tối đa 12 luồng song song

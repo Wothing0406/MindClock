@@ -1653,7 +1653,14 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   disabled={isLockedAfterSingleGrade}
                   value={curDraft.shortAnswerText}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !timedExam && curAnswered && !curChecked) {
+                    if (
+                      e.key === 'Enter' &&
+                      !e.nativeEvent.isComposing &&
+                      e.nativeEvent.keyCode !== 229 &&
+                      !timedExam &&
+                      curAnswered &&
+                      !curChecked
+                    ) {
                       e.preventDefault();
                       void handleGradeSingleQuestion();
                     }

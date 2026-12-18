@@ -289,6 +289,20 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   const [now] = useState<Date>(() => new Date());
   const [buyingKey, setBuyingKey] = useState<string | null>(null);
   const [recoveringStreak, setRecoveringStreak] = useState<boolean>(false);
+  const [questModal, setQuestModal] = useState<{
+    questToken: string;
+    restoredDate: string;
+    questions: Array<{
+      questionId: string;
+      subjectCode: string;
+      prompt: string;
+      hintVi?: string;
+      questionFormat: string;
+      options: string[];
+    }>;
+  } | null>(null);
+  const [questAnswers, setQuestAnswers] = useState<Record<string, string>>({});
+  const [questErrorVi, setQuestErrorVi] = useState<string | null>(null);
   const [showAllShortcuts, setShowAllShortcuts] = useState<boolean>(false);
   const [showWeeklySchedule, setShowWeeklySchedule] = useState<boolean>(false);
   const [walletNoticeVi, setWalletNoticeVi] = useState<string | null>(null);
@@ -304,6 +318,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
     totalQuestions: 0,
     accuracyPercent: 0,
   });
+  const [weakTopics, setWeakTopics] = useState<string[]>([]);
 
   // Lịch tuần & Việc hôm nay
   const todayIsoWeekday = now.getDay() === 0 ? 7 : now.getDay();
@@ -348,16 +363,14 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   const handleRecoverStreak = async (mode: 'shield' | 'quest') => {
     if (isGuestLocalMode || recoveringStreak) return;
     if (mode === 'quest') {
-      // Mở làm nhanh 3 câu gỡ rối để cứu chuỗi rồi đồng bộ
       setRecoveringStreak(true);
+      setQuestErrorVi(null);
       try {
-        const res = await iosApi.recoverYesterdayStreak('quest');
-        soundEngine.playRewardChime('correct');
-        if (res.wallet) onWalletUpdated(res.wallet);
-        setWalletNoticeVi(res.messageVi || 'Đã nối lại chuỗi ngày thành công!');
-        await onRefreshHub();
+        const quest = await iosApi.startStreakRecoverQuest();
+        setQuestAnswers({});
+        setQuestModal(quest);
       } catch (err) {
-        setWalletNoticeVi(err instanceof Error ? err.message : 'Chưa nối lại được chuỗi lúc này.');
+        setWalletNoticeVi(err instanceof Error ? err.message : 'Chưa mở được 3 câu cứu chuỗi lúc này.');
       } finally {
         setRecoveringStreak(false);
       }
@@ -372,6 +385,35 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
       await onRefreshHub();
     } catch (err) {
       setWalletNoticeVi(err instanceof Error ? err.message : 'Chưa dùng được Khiên lúc này.');
+    } finally {
+      setRecoveringStreak(false);
+    }
+  };
+
+  const handleSubmitRecoverQuest = async () => {
+    if (!questModal || recoveringStreak) return;
+    const missing = questModal.questions.some((q) => !(questAnswers[q.questionId] || '').trim());
+    if (missing) {
+      setQuestErrorVi('Vui lòng trả lời đủ 3 câu trước khi nộp.');
+      return;
+    }
+    setRecoveringStreak(true);
+    setQuestErrorVi(null);
+    try {
+      const res = await iosApi.recoverYesterdayStreak('quest', {
+        questToken: questModal.questToken,
+        answers: questModal.questions.map((q) => ({
+          questionId: q.questionId,
+          answer: (questAnswers[q.questionId] || '').trim(),
+        })),
+      });
+      soundEngine.playRewardChime('correct');
+      if (res.wallet) onWalletUpdated(res.wallet);
+      setQuestModal(null);
+      setWalletNoticeVi(res.messageVi || 'Đã nối lại chuỗi ngày thành công!');
+      await onRefreshHub();
+    } catch (err) {
+      setQuestErrorVi(err instanceof Error ? err.message : 'Chưa đúng hết 3 câu, kiểm tra lại nhé.');
     } finally {
       setRecoveringStreak(false);
     }
@@ -397,7 +439,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   const allAlarms = isGuestLocalMode ? localAlarms : hub?.alarms || [];
 
   const { primaryMorningAlarm, secondaryAlarms } = useMemo(() => {
-    const sorted = [...allAlarms].sort((a, b) => a.localTime.localeCompare(b.localTime));
+    const sorted = allAlarms.toSorted((a, b) => a.localTime.localeCompare(b.localTime));
     const primaryIdx = sorted.findIndex((a) => {
       const h = Number((a.localTime || '06:00').split(':')[0]);
       return a.challengeMode !== 'normal' && h < 11 && !/hẹn học|nhóm/i.test(a.label || '');
@@ -426,6 +468,22 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
     primaryMorningAlarm?.subjectCode ||
     user.selectedSubjects?.[0] ||
     'TOAN';
+
+  useEffect(() => {
+    if (isGuestLocalMode) return;
+    let cancelled = false;
+    iosApi
+      .fetchSubjectLearningProfile(focusSubjectCode, user.gradeBand || 'Lớp 12')
+      .then((prof) => {
+        if (!cancelled) {
+          setWeakTopics(Array.isArray(prof.weakTopics) ? prof.weakTopics : []);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [isGuestLocalMode, user.userId, focusSubjectCode]);
 
   const handleBuyItem = async (itemType: 'streak_shield' | 'break_ticket') => {
     if (isGuestLocalMode || buyingKey) return;
@@ -661,6 +719,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         todayFocusMinutes={hub?.todayFocusMinutes ?? progress?.totalFocusMinutes ?? 0}
         hasActiveFocusShift={hub?.activeFocusShift?.state === 'running'}
         mistakeCount={mistakes.length}
+        weakTopics={weakTopics}
         isLightDay={isLightDay}
         onToggleLightDay={toggleLightDayMode}
         onStep1Action={() => {
@@ -1415,6 +1474,69 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
           </>
         )}
       </section>
+
+      {questModal && (
+        <div className="mc-modal-backdrop" role="dialog" aria-modal="true" aria-label="Cày 3 câu cứu chuỗi">
+          <div className="mc-modal-card" style={{ maxWidth: 520, width: '92vw', maxHeight: '85vh', overflowY: 'auto', display: 'grid', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <h3 style={{ margin: 0 }}>Cày 3 câu cứu chuỗi</h3>
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                onClick={() => setQuestModal(null)}
+                disabled={recoveringStreak}
+              >
+                Đóng
+              </button>
+            </div>
+            {questModal.questions.map((q, idx) => (
+              <div key={q.questionId} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--border-subtle)', display: 'grid', gap: 8 }}>
+                <div style={{ fontWeight: 600 }}>Câu {idx + 1}/3 · {q.subjectCode}</div>
+                <div style={{ whiteSpace: 'pre-wrap' }}>{q.prompt}</div>
+                {q.options && q.options.length > 0 ? (
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    {q.options.map((opt, optIdx) => {
+                      const val = String(optIdx);
+                      const checked = questAnswers[q.questionId] === val;
+                      return (
+                        <button
+                          key={val}
+                          type="button"
+                          className={`btn btn-compact ${checked ? 'btn-primary' : 'btn-secondary'}`}
+                          style={{ justifyContent: 'flex-start', textAlign: 'left' }}
+                          onClick={() => setQuestAnswers((prev) => ({ ...prev, [q.questionId]: val }))}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <input
+                    className="input-field"
+                    placeholder="Nhập đáp án ngắn..."
+                    value={questAnswers[q.questionId] || ''}
+                    onChange={(e) => setQuestAnswers((prev) => ({ ...prev, [q.questionId]: e.target.value }))}
+                  />
+                )}
+              </div>
+            ))}
+            {questErrorVi && (
+              <div style={{ color: 'var(--danger, #c62828)', fontSize: 13 }}>{questErrorVi}</div>
+            )}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={recoveringStreak}
+                onClick={() => void handleSubmitRecoverQuest()}
+              >
+                {recoveringStreak ? 'Đang kiểm tra...' : 'Nộp 3 câu cứu chuỗi'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

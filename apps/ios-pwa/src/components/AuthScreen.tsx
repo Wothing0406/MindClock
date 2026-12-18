@@ -150,7 +150,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           }
         },
       });
-      googleBtnRef.current.innerHTML = '';
+      googleBtnRef.current.replaceChildren();
       gId.renderButton(googleBtnRef.current, {
         theme: 'outline',
         size: 'large',

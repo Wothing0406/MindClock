@@ -547,6 +547,8 @@ class ProgressSummary {
     this.levelStartXp,
     this.nextLevelXp,
     this.bestStreak = 0,
+    this.lostStreakDays = 0,
+    this.canRecoverWithQuest = false,
     this.totalActiveDays = 0,
     this.todayCompleted = false,
     this.todayReportSubmitted = false,
@@ -567,6 +569,8 @@ class ProgressSummary {
         nextLevelXp = null,
         isDebugFixture = false,
         bestStreak = 0,
+        lostStreakDays = 0,
+        canRecoverWithQuest = false,
         totalActiveDays = 0,
         todayCompleted = false,
         todayReportSubmitted = false,
@@ -589,6 +593,8 @@ class ProgressSummary {
 
   final int streak;
   final int bestStreak;
+  final int lostStreakDays;
+  final bool canRecoverWithQuest;
   final int totalActiveDays;
   final bool todayCompleted;
   final bool todayReportSubmitted;
@@ -619,6 +625,8 @@ class ProgressSummary {
       nextLevelXp: (json['nextLevelXp'] as num?)?.toInt(),
       streak: (json['streak'] as num?)?.toInt() ?? 0,
       bestStreak: (json['bestStreak'] as num?)?.toInt() ?? 0,
+      lostStreakDays: (json['lostStreakDays'] as num?)?.toInt() ?? 0,
+      canRecoverWithQuest: json['canRecoverWithQuest'] as bool? ?? false,
       totalActiveDays: (json['totalActiveDays'] as num?)?.toInt() ?? 0,
       todayCompleted: json['todayCompleted'] as bool? ?? false,
       todayReportSubmitted: json['todayReportSubmitted'] as bool? ?? false,

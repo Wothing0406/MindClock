@@ -451,6 +451,30 @@ class RemotePersonalFlowRepository implements PersonalFlowRepository {
     return _apiClient.getJson('/wallet');
   }
 
+  Future<Map<String, dynamic>> startStreakRecoverQuest() {
+    return _apiClient.postJson(
+      '/streak/recover-quest/start',
+      idempotencyKey: LocalIdGenerator.nextUuidV4(),
+      body: const <String, dynamic>{},
+    );
+  }
+
+  Future<Map<String, dynamic>> recoverYesterdayStreak({
+    required String mode,
+    String? questToken,
+    List<Map<String, dynamic>>? answers,
+  }) {
+    return _apiClient.postJson(
+      '/streak/recover',
+      idempotencyKey: LocalIdGenerator.nextUuidV4(),
+      body: <String, dynamic>{
+        'mode': mode,
+        if (questToken != null) 'questToken': questToken,
+        if (answers != null) 'answers': answers,
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> buySharedWalletItem({
     required String itemType,
     String payWith = 'coins',

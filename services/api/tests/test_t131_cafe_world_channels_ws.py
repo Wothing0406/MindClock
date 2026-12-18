@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+import pytest
 
 from app.config import Settings
 from app.main import create_app
@@ -55,11 +57,17 @@ def test_t131_world_channel_sharding_24_cap(tmp_path) -> None:
 
 def test_t131_websocket_chat_bubble_mute_and_proximity_voice(tmp_path) -> None:
     with _make_client(tmp_path) as client:
+        # Unauthenticated WS connection must be rejected with 4401
+        with pytest.raises(WebSocketDisconnect) as exc_info:
+            with client.websocket_connect('/v1/cafe/ws/channel_02?peer_id=pNoAuth'):
+                pass
+        assert exc_info.value.code == 4401
+
         # 3 học sinh vào cùng channel_02: A (bàn học x=800,y=460), B (ngồi cạnh x=840,y=470 -> cách ~41px), C (đứng xa x=180,y=200 -> cách >670px)
         with (
-            client.websocket_connect('/v1/cafe/ws/channel_02?peer_id=pA&alias=QuangA&hero_id=an-nhien&grade=Lớp%2012') as ws_a,
-            client.websocket_connect('/v1/cafe/ws/channel_02?peer_id=pB&alias=VyB&hero_id=linh-ban-hoc&grade=Lớp%2012') as ws_b,
-            client.websocket_connect('/v1/cafe/ws/channel_02?peer_id=pC&alias=NamC&hero_id=gia-huy&grade=Lớp%2012') as ws_c,
+            client.websocket_connect('/v1/cafe/ws/channel_02?peer_id=pA&alias=QuangA&hero_id=an-nhien&grade=Lớp%2012&token=dev:t131_a') as ws_a,
+            client.websocket_connect('/v1/cafe/ws/channel_02?peer_id=pB&alias=VyB&hero_id=linh-ban-hoc&grade=Lớp%2012&token=dev:t131_b') as ws_b,
+            client.websocket_connect('/v1/cafe/ws/channel_02?peer_id=pC&alias=NamC&hero_id=gia-huy&grade=Lớp%2012&token=dev:t131_c') as ws_c,
         ):
             assert ws_a.receive_json()['type'] == 'channel_welcome'
             assert ws_b.receive_json()['type'] == 'channel_welcome'

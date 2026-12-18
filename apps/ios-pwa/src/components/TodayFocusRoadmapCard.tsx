@@ -8,6 +8,7 @@ interface TodayFocusRoadmapCardProps {
   todayFocusMinutes: number;
   hasActiveFocusShift: boolean;
   mistakeCount: number;
+  weakTopics?: string[];
   isLightDay: boolean;
   onToggleLightDay: () => void;
   onStep1Action: () => void;
@@ -22,6 +23,7 @@ export const TodayFocusRoadmapCard: React.FC<TodayFocusRoadmapCardProps> = ({
   todayFocusMinutes,
   hasActiveFocusShift,
   mistakeCount,
+  weakTopics = [],
   isLightDay,
   onToggleLightDay,
   onStep1Action,
@@ -151,7 +153,9 @@ export const TodayFocusRoadmapCard: React.FC<TodayFocusRoadmapCardProps> = ({
             <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
               {mistakeCount > 0
                 ? 'Làm lại đúng chỗ vừa vấp hiệu quả gấp đôi làm đề tràn lan'
-                : 'Làm gọn 3 câu bám tuần học hiện tại trên lớp'}
+                : weakTopics.length > 0
+                  ? `Ưu tiên vá: ${weakTopics.slice(0, 2).join(', ')}`
+                  : 'Làm gọn 3 câu bám tuần học hiện tại trên lớp'}
             </div>
           </div>
           <button

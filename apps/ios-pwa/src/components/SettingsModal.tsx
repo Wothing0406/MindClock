@@ -614,6 +614,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <form onSubmit={handleChangePassword} style={{ display: 'grid', gap: 8, marginTop: 10 }}>
                       <input
                         type="password"
+                        autoComplete="current-password"
                         className="input-field"
                         placeholder="Mật khẩu hiện tại"
                         value={curPw}
@@ -621,6 +622,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       />
                       <input
                         type="password"
+                        autoComplete="new-password"
                         className="input-field"
                         placeholder="Mật khẩu mới (tối thiểu 8 ký tự)"
                         value={newPw}

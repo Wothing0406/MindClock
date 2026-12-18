@@ -8,11 +8,13 @@ import uuid
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Request, Response, UploadFile, File, Form, WebSocket, WebSocketDisconnect, status
+import jwt
+from jwt.exceptions import InvalidTokenError
 from sqlalchemy import delete, desc, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.verify_token import AuthenticatedPrincipal
+from app.auth.verify_token import AuthenticatedPrincipal, verify_bearer_token
 from app.config import Settings, get_settings
 from app.db.models import (
     Alarm,
@@ -2506,11 +2508,108 @@ def create_v1_router(
     ) -> dict[str, Any]:
         return _build_progress_summary_payload(db, principal.user)
 
+    def _is_quest_answer_correct(question: Question, raw_answer: str) -> bool:
+        ans = ' '.join(raw_answer.strip().lower().split())
+        if not ans:
+            return False
+        spec = question.answer_spec_json or {}
+        if 'correctOptionIndex' in spec:
+            try:
+                if int(raw_answer.strip()) == int(spec['correctOptionIndex']):
+                    return True
+            except (TypeError, ValueError):
+                pass
+        accepted = spec.get('accepted') or []
+        for item in accepted:
+            norm = ' '.join(str(item).strip().lower().split())
+            if norm and ans == norm:
+                return True
+        return False
+
+    @router.post('/streak/recover-quest/start')
+    def start_streak_recover_quest(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+        settings: Settings = Depends(get_settings),
+    ) -> dict[str, Any]:
+        from app.services.progression import resolve_zone
+
+        user = principal.user
+        current_summary = _build_progress_summary_payload(db, user)
+        if not current_summary.get('canBridgeYesterday'):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={'error': {'code': 'STREAK_NOT_RECOVERABLE', 'message': 'Chuỗi của bạn không có ngày hôm qua cần khôi phục.'}},
+            )
+        if not current_summary.get('canRecoverWithQuest'):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail={
+                    'error': {
+                        'code': 'QUEST_RECOVERY_COOLDOWN',
+                        'message': 'Mỗi 7 ngày chỉ được làm bài tập cứu chuỗi 1 lần. Bạn có thể dùng Khiên Bảo Lưu nhé.',
+                    }
+                },
+            )
+
+        zone = resolve_zone(user.time_zone)
+        yesterday_iso = (datetime.now(timezone.utc).astimezone(zone).date() - timedelta(days=1)).isoformat()
+
+        pool = list(
+            db.scalars(
+                select(Question)
+                .where(
+                    Question.status == 'published',
+                    Question.source_type == 'approved_bank',
+                )
+                .limit(24)
+            )
+        )
+        if len(pool) < 3:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={'error': {'code': 'QUEST_BANK_EMPTY', 'message': 'Chưa đủ câu hỏi ngân hàng để tạo lượt cứu chuỗi.'}},
+            )
+
+        raw_subjects = getattr(user, 'selected_subjects_json', None) or getattr(user, 'subjects_json', None) or []
+        preferred_subjects = {str(s).strip().upper() for s in raw_subjects if str(s).strip()}
+        preferred = [q for q in pool if q.subject_code.upper() in preferred_subjects]
+        others = [q for q in pool if q not in preferred]
+        picked = (preferred + others)[:3]
+
+        quest_token = jwt.encode(
+            {
+                'sub': user.id,
+                'purpose': 'streak_recover_quest',
+                'restoredDate': yesterday_iso,
+                'questionIds': [q.id for q in picked],
+                'exp': datetime.now(timezone.utc) + timedelta(minutes=30),
+            },
+            settings.local_auth_jwt_secret.get_secret_value(),
+            algorithm='HS256',
+        )
+        return {
+            'questToken': quest_token,
+            'restoredDate': yesterday_iso,
+            'questions': [
+                {
+                    'questionId': q.id,
+                    'subjectCode': q.subject_code,
+                    'prompt': q.prompt,
+                    'hintVi': str((q.rubric_json or {}).get('hint_vi') or ''),
+                    'questionFormat': str((q.answer_spec_json or {}).get('questionFormat') or 'short_text'),
+                    'options': (q.answer_spec_json or {}).get('options') or [],
+                }
+                for q in picked
+            ],
+        }
+
     @router.post('/streak/recover')
     def recover_yesterday_streak(
         payload: dict[str, Any] = Body(default_factory=dict),
         principal: AuthenticatedPrincipal = Depends(get_current_user),
         db: Session = Depends(get_db),
+        settings: Settings = Depends(get_settings),
     ) -> dict[str, Any]:
         from app.services.progression import resolve_zone
 
@@ -2576,6 +2675,76 @@ def create_v1_router(
                         'error': {
                             'code': 'QUEST_RECOVERY_COOLDOWN',
                             'message': 'Mỗi 7 ngày chỉ được làm bài tập cứu chuỗi 1 lần. Bạn có thể dùng Khiên Bảo Lưu nhé.',
+                        }
+                    },
+                )
+            quest_token = str(payload.get('questToken') or '').strip()
+            raw_answers = payload.get('answers')
+            if not quest_token or not isinstance(raw_answers, list):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail={
+                        'error': {
+                            'code': 'QUEST_VERIFICATION_FAILED',
+                            'message': 'Vui lòng hoàn thành đủ 3 câu cứu chuỗi trước khi khôi phục.',
+                        }
+                    },
+                )
+            try:
+                claims = jwt.decode(
+                    quest_token,
+                    settings.local_auth_jwt_secret.get_secret_value(),
+                    algorithms=['HS256'],
+                )
+            except InvalidTokenError:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail={
+                        'error': {
+                            'code': 'QUEST_TOKEN_INVALID',
+                            'message': 'Phiên làm 3 câu cứu chuỗi đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',
+                        }
+                    },
+                )
+            expected_qids = [str(qid) for qid in (claims.get('questionIds') or []) if str(qid).strip()]
+            if (
+                claims.get('sub') != user.id
+                or claims.get('purpose') != 'streak_recover_quest'
+                or claims.get('restoredDate') != yesterday_iso
+                or len(expected_qids) != 3
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail={
+                        'error': {
+                            'code': 'QUEST_VERIFICATION_FAILED',
+                            'message': 'Mã phiên cứu chuỗi không khớp với tài khoản hoặc ngày cần khôi phục.',
+                        }
+                    },
+                )
+            answer_map = {
+                str(item.get('questionId') or ''): str(item.get('answer') or '').strip()
+                for item in raw_answers
+                if isinstance(item, dict)
+            }
+            quest_questions = {
+                q.id: q
+                for q in db.scalars(select(Question).where(Question.id.in_(expected_qids)))
+            }
+            correct_count = sum(
+                1
+                for qid in expected_qids
+                if qid in quest_questions and _is_quest_answer_correct(quest_questions[qid], answer_map.get(qid, ''))
+            )
+            if correct_count < len(expected_qids):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail={
+                        'error': {
+                            'code': 'QUEST_ANSWERS_INCORRECT',
+                            'message': f'Cần trả lời đúng đủ {len(expected_qids)} câu cứu chuỗi (hiện đúng {correct_count}/{len(expected_qids)}).',
+                            'correctCount': correct_count,
+                            'totalCount': len(expected_qids),
                         }
                     },
                 )
@@ -4157,13 +4326,29 @@ def create_v1_router(
         grade: str = Query(default='Lớp 12'),
         user_id: str = Query(default=''),
         zone: str = Query(default=''),
+        token: str = Query(default=''),
+        settings: Settings = Depends(get_settings),
     ) -> None:
+        raw_tok = token.strip()
+        if not raw_tok:
+            auth_header = (websocket.headers.get('authorization') or '').strip()
+            if auth_header.startswith('Bearer '):
+                raw_tok = auth_header[len('Bearer '):].strip()
+        try:
+            verified_uid = verify_bearer_token(
+                f'Bearer {raw_tok}' if raw_tok else None,
+                settings,
+            )
+        except HTTPException:
+            await websocket.close(code=4401)
+            return
+
         await websocket.accept()
         clean_peer = (peer_id or f'peer_{uuid.uuid4().hex[:10]}').strip()[:48]
         shard, session = await cafe_world_hub.attach_websocket(
             channel_id=channel_id,
             peer_id=clean_peer,
-            user_id=user_id.strip()[:36] or None,
+            user_id=verified_uid[:36],
             alias=alias,
             hero_id=hero_id,
             grade_level=grade,

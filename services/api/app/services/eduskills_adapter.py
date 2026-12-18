@@ -24,9 +24,10 @@ SUBJECT_CODE_ALIASES: dict[str, str] = {
     'LICH_SU': 'LICH_SU',
     'GEOGRAPHY': 'DIA_LY',
     'DIA_LY': 'DIA_LY',
-    'GDCD': 'GDCD',
-    'KTPL': 'GDCD',
-    'CIVIC_ECON': 'GDCD',
+    'GDCD': 'GDKT_PL',
+    'KTPL': 'GDKT_PL',
+    'CIVIC_ECON': 'GDKT_PL',
+    'GDKT_PL': 'GDKT_PL',
     'INFORMATICS': 'TIN_HOC',
     'TIN_HOC': 'TIN_HOC',
     'TECHNOLOGY': 'CONG_NGHE',
@@ -69,7 +70,7 @@ SUBJECT_PEDAGOGY_RULES_VI: dict[str, str] = {
     'DIA_LY': (
         'Phân biệt tăng thêm (A_cuối - A_đầu, điểm %) vs tăng gấp (A_cuối / A_đầu), đúng công thức số liệu và chọn biểu đồ chuẩn (Đường/Tròn/Miền).'
     ),
-    'GDCD': (
+    'GDKT_PL': (
         'Bóc tách chủ thể, hành vi thực chứng và quy phạm pháp luật/quy luật kinh tế áp dụng; nhận xét khách quan hành vi.'
     ),
     'TIENG_ANH': (

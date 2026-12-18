@@ -497,6 +497,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final int currentStreak = widget.personalViewModel?.progressSummary.streak ??
         (widget.viewModel.hasCompletedAlarmToday ? 1 : 0);
     final int bestStreak = widget.personalViewModel?.progressSummary.bestStreak ?? currentStreak;
+    final int lostStreakDays = widget.personalViewModel?.progressSummary.lostStreakDays ?? 0;
     final bool todaySparkDone =
         (widget.personalViewModel?.progressSummary.todayCompleted ?? false) ||
             widget.viewModel.hasCompletedAlarmToday;
@@ -582,12 +583,160 @@ class _TodayScreenState extends State<TodayScreen> {
             pillKey: const ValueKey<String>('today-header-streak-pill'),
             streakDays: currentStreak,
             bestStreakDays: bestStreak,
+            lostStreakDays: lostStreakDays,
             todayCompleted: todaySparkDone,
             recentCompletedFlags: recentCompletedFlags,
             streakShields: streakShields,
             shieldCostCoins: CafeEconomyState.streakShieldCostCoins,
             cafeCoins: cafeCoins,
             onSparkToday: widget.onOpenMorningQuestionPopup ?? widget.onCreateAlarm,
+            onRecoverWithShield: () async {
+              final personalVm = widget.personalViewModel;
+              if (personalVm == null) return;
+              try {
+                final Map<String, dynamic>? res =
+                    await personalVm.recoverRemoteYesterdayStreakIfSignedIn(
+                  mode: 'shield',
+                );
+                final Map<String, dynamic>? remoteWallet =
+                    res?['wallet'] as Map<String, dynamic>?;
+                if (remoteWallet != null && mounted) {
+                  await widget.viewModel
+                      .applyRemoteWalletSnapshot(remoteWallet);
+                }
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      res?['messageVi'] as String? ??
+                          'Đã dùng 1 Khiên nối lại chuỗi hôm qua!',
+                    ),
+                  ),
+                );
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Chưa dùng được Khiên: $e')),
+                );
+              }
+            },
+            onRecoverWithQuest: () async {
+              final personalVm = widget.personalViewModel;
+              if (personalVm == null) return;
+              try {
+                final Map<String, dynamic>? quest =
+                    await personalVm.startRemoteStreakRecoverQuestIfSignedIn();
+                if (quest == null || !context.mounted) return;
+                final String questToken = quest['questToken'] as String? ?? '';
+                final List<dynamic> rawQuestions =
+                    quest['questions'] as List<dynamic>? ?? const <dynamic>[];
+                if (questToken.isEmpty || rawQuestions.isEmpty) return;
+
+                final Map<String, TextEditingController> controllers =
+                    <String, TextEditingController>{};
+                for (final dynamic item in rawQuestions) {
+                  if (item is Map<String, dynamic>) {
+                    final String qid = item['questionId'] as String? ?? '';
+                    controllers[qid] = TextEditingController();
+                  }
+                }
+
+                final bool? submitted = await showDialog<bool>(
+                  context: context,
+                  builder: (BuildContext dialogCtx) {
+                    return AlertDialog(
+                      title: const Text('Cày 3 câu cứu chuỗi'),
+                      content: SizedBox(
+                        width: double.maxFinite,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              for (int i = 0; i < rawQuestions.length; i++)
+                                if (rawQuestions[i] is Map<String, dynamic>) ...<Widget>[
+                                  Text(
+                                    'Câu ${i + 1}/3 · ${(rawQuestions[i] as Map<String, dynamic>)['subjectCode'] ?? ''}',
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${(rawQuestions[i] as Map<String, dynamic>)['prompt'] ?? ''}',
+                                  ),
+                                  const SizedBox(height: 6),
+                                  TextField(
+                                    controller: controllers[
+                                        (rawQuestions[i] as Map<String, dynamic>)['questionId']
+                                                as String? ??
+                                            ''],
+                                    decoration: const InputDecoration(
+                                      hintText: 'Nhập đáp án ngắn...',
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      actions: <Widget>[
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(false),
+                          child: const Text('Đóng'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(true),
+                          child: const Text('Nộp 3 câu'),
+                        ),
+                      ],
+                    );
+                  },
+                );
+
+                final List<Map<String, dynamic>> answers = rawQuestions
+                    .whereType<Map<String, dynamic>>()
+                    .map((Map<String, dynamic> q) {
+                  final String qid = q['questionId'] as String? ?? '';
+                  return <String, dynamic>{
+                    'questionId': qid,
+                    'answer': controllers[qid]?.text.trim() ?? '',
+                  };
+                }).toList(growable: false);
+
+                for (final TextEditingController ctrl in controllers.values) {
+                  ctrl.dispose();
+                }
+
+                if (submitted != true) return;
+                final Map<String, dynamic>? res =
+                    await personalVm.recoverRemoteYesterdayStreakIfSignedIn(
+                  mode: 'quest',
+                  questToken: questToken,
+                  answers: answers,
+                );
+                final Map<String, dynamic>? remoteWallet =
+                    res?['wallet'] as Map<String, dynamic>?;
+                if (remoteWallet != null && mounted) {
+                  await widget.viewModel
+                      .applyRemoteWalletSnapshot(remoteWallet);
+                }
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      res?['messageVi'] as String? ??
+                          'Đã nối lại chuỗi ngày thành công!',
+                    ),
+                  ),
+                );
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Chưa nối lại được chuỗi: $e')),
+                );
+              }
+            },
             onBuyShield: () async {
               final String? err =
                   await widget.viewModel.buyStreakShieldWithCoins();
