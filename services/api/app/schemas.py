@@ -625,3 +625,18 @@ class PersonaGreetingRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     actor_id: str = Field(alias='actorId', min_length=2, max_length=64)
     player_context: CafePlayerContextIn | None = Field(default=None, alias='playerContext')
+
+
+class AiWorkBackupUpsertRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    client_backup_id: str = Field(alias='clientBackupId', min_length=2, max_length=120)
+    task_type: str = Field(
+        default='exam_draft',
+        alias='taskType',
+        pattern=r'^(exam_draft|exam_generate|tutor_ask|cafe_npc_ask|study_plan)$',
+    )
+    subject_code: str = Field(default='TOAN', alias='subjectCode', min_length=2, max_length=32)
+    title_vi: str = Field(default='Bản lưu bài học', alias='titleVi', min_length=1, max_length=200)
+    payload: dict[str, Any] = Field(default_factory=dict)
+    status: str = Field(default='saved', pattern=r'^(saved|pending_resume)$')
+    reason: str = Field(default='near_limit', pattern=r'^(near_limit|exhausted|manual_safe)$')

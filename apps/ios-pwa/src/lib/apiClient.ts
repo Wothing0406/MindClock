@@ -1,5 +1,7 @@
 import {
   ActiveFocusShift,
+  AiQuotaStatus,
+  AiWorkBackupItem,
   AlarmChallengeMode,
   AlarmItem,
   CafeNpcPublicItem,
@@ -51,11 +53,18 @@ interface ApiEnvelope<T> {
 export class UserFacingError extends Error {
   code: string;
   status: number;
+  details?: Record<string, unknown>;
 
-  constructor(message: string, code = 'ERROR', status = 400) {
+  constructor(
+    message: string,
+    code = 'ERROR',
+    status = 400,
+    details?: Record<string, unknown>
+  ) {
     super(message);
     this.code = code;
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -383,7 +392,7 @@ async function requestJson<T>(
 
   const extractErrorMessage = (
     obj: Record<string, unknown> | null
-  ): { code: string; message: string } => {
+  ): { code: string; message: string; details?: Record<string, unknown> } => {
     if (!obj) {
       return {
         code: `HTTP_${res.status}`,
@@ -393,23 +402,42 @@ async function requestJson<T>(
             : 'Chưa kết nối được thao tác này. Bạn tải lại trang rồi thử lại nhé.',
       };
     }
-    const topErr = obj.error as { code?: string; message?: string } | undefined;
+    const topErr = obj.error as
+      | { code?: string; message?: string; details?: Record<string, unknown> }
+      | undefined;
     if (topErr && typeof topErr === 'object' && topErr.message) {
-      return { code: topErr.code || 'APP_ERROR', message: String(topErr.message) };
+      return {
+        code: topErr.code || 'APP_ERROR',
+        message: String(topErr.message),
+        details: topErr.details,
+      };
     }
     const detail = obj.detail as
       | string
-      | { code?: string; message?: string; error?: { code?: string; message?: string } }
+      | {
+          code?: string;
+          message?: string;
+          details?: Record<string, unknown>;
+          error?: { code?: string; message?: string; details?: Record<string, unknown> };
+        }
       | undefined;
     if (typeof detail === 'string' && detail.trim()) {
       return { code: 'DETAIL_ERROR', message: detail.trim() };
     }
     if (detail && typeof detail === 'object') {
       if (detail.error?.message) {
-        return { code: detail.error.code || 'API_ERROR', message: String(detail.error.message) };
+        return {
+          code: detail.error.code || 'API_ERROR',
+          message: String(detail.error.message),
+          details: detail.error.details,
+        };
       }
       if (detail.message) {
-        return { code: detail.code || 'API_ERROR', message: String(detail.message) };
+        return {
+          code: detail.code || 'API_ERROR',
+          message: String(detail.message),
+          details: detail.details,
+        };
       }
     }
     if (typeof obj.messageVi === 'string' && obj.messageVi.trim()) {
@@ -423,14 +451,14 @@ async function requestJson<T>(
 
   if (!res.ok) {
     const errInfo = extractErrorMessage(parsedJson);
-    throw new UserFacingError(errInfo.message, errInfo.code, res.status);
+    throw new UserFacingError(errInfo.message, errInfo.code, res.status, errInfo.details);
   }
 
   if (parsedJson && 'success' in parsedJson && typeof parsedJson.success === 'boolean') {
     const env = parsedJson as unknown as ApiEnvelope<T>;
     if (!env.success) {
       const errInfo = extractErrorMessage(parsedJson);
-      throw new UserFacingError(errInfo.message, errInfo.code, res.status);
+      throw new UserFacingError(errInfo.message, errInfo.code, res.status, errInfo.details);
     }
     return env.data;
   }
@@ -1014,7 +1042,7 @@ export const iosApi = {
     pacingScope?: 'auto' | 'hk1' | 'hk2' | 'full_year';
     weakTopics?: string[];
     excludeQuestionIds?: string[];
-  }): Promise<{ questions: GeneratedExamQuestion[] }> {
+  }): Promise<{ questions: GeneratedExamQuestion[]; aiQuota?: AiQuotaStatus }> {
     const formatStepExplanation = (rawVal: unknown): string => {
       const source = Array.isArray(rawVal) ? rawVal : [rawVal];
       const out: string[] = [];
@@ -1106,15 +1134,21 @@ export const iosApi = {
         ? '/v1/exams/generate'
         : '/v1/exams/generate-practice';
     try {
-      const raw = await requestJson<{ questions?: Array<Record<string, unknown>> }>(endpoint, {
+      const raw = await requestJson<{
+        questions?: Array<Record<string, unknown>>;
+        aiQuota?: AiQuotaStatus;
+      }>(endpoint, {
         method: 'POST',
         body: JSON.stringify(bodyPayload),
       });
       const norm = normalizeExamQuestions(raw.questions);
       if (norm.length > 0) {
-        return { questions: norm };
+        return { questions: norm, aiQuota: raw.aiQuota };
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof UserFacingError && err.code === 'AI_QUOTA_BACKED_UP') {
+        throw err;
+      }
       if (endpoint === '/v1/exams/generate-practice') {
         throw new UserFacingError('Chưa tạo được bộ đề lúc này. Bạn thử lại ngay nhé.');
       }
@@ -1314,6 +1348,7 @@ export const iosApi = {
   }): Promise<{
     messageVi: string;
     nextQuestionVi: string;
+    aiQuota?: AiQuotaStatus;
   }> {
     const formattedTurns = params.recentTurns
       .filter((t) => t.text.trim().length > 0)
@@ -1327,6 +1362,7 @@ export const iosApi = {
       messageVi?: string;
       next_question_vi?: string;
       nextQuestionVi?: string;
+      aiQuota?: AiQuotaStatus;
     }>('/v1/study/help', {
       method: 'POST',
       body: JSON.stringify({
@@ -1342,6 +1378,7 @@ export const iosApi = {
       messageVi:
         raw.messageVi || raw.message_vi || 'Bạn viết lại bước đang làm để mình gỡ cùng nhé.',
       nextQuestionVi: raw.nextQuestionVi || raw.next_question_vi || '',
+      aiQuota: raw.aiQuota,
     };
   },
 
@@ -1409,6 +1446,7 @@ export const iosApi = {
     vietsubLines: string[];
     followUpHintVi: string;
     audioWavBase64?: string | null;
+    aiQuota?: AiQuotaStatus | null;
   }> {
     const raw = await requestJson<Record<string, unknown>>('/v1/cafe/npc/ask', {
       method: 'POST',
@@ -1428,7 +1466,57 @@ export const iosApi = {
       vietsubLines: Array.isArray(raw.vietsubLines) ? raw.vietsubLines.map((x) => String(x)) : [],
       followUpHintVi: String(raw.followUpHintVi || ''),
       audioWavBase64: (raw.audioWavBase64 as string | null | undefined) ?? null,
+      aiQuota: (raw.aiQuota as AiQuotaStatus | null | undefined) ?? null,
     };
+  },
+
+  async fetchAiQuotaStatus(): Promise<AiQuotaStatus> {
+    return requestJson<AiQuotaStatus>('/v1/ai/quota-status');
+  },
+
+  async upsertAiWorkBackup(params: {
+    clientBackupId: string;
+    taskType: 'exam_draft' | 'exam_generate' | 'tutor_ask' | 'cafe_npc_ask' | 'study_plan';
+    subjectCode: string;
+    titleVi: string;
+    payload: Record<string, unknown>;
+    status?: 'saved' | 'pending_resume';
+    reason?: 'near_limit' | 'exhausted' | 'manual_safe';
+  }): Promise<{ backup: AiWorkBackupItem; quotaStatus: AiQuotaStatus }> {
+    return requestJson<{ backup: AiWorkBackupItem; quotaStatus: AiQuotaStatus }>('/v1/ai/backups', {
+      method: 'POST',
+      body: JSON.stringify({
+        clientBackupId: params.clientBackupId,
+        taskType: params.taskType,
+        subjectCode: params.subjectCode,
+        titleVi: params.titleVi,
+        payload: params.payload,
+        status: params.status || 'saved',
+        reason: params.reason || 'near_limit',
+      }),
+    });
+  },
+
+  async resumeAiWorkBackup(backupId: string): Promise<{
+    resumed: boolean;
+    status: string;
+    taskType?: string;
+    retryAfterSeconds?: number;
+    result?: Record<string, unknown>;
+    restoredPayload?: Record<string, unknown>;
+    backup: AiWorkBackupItem;
+    quotaStatus: AiQuotaStatus;
+  }> {
+    return requestJson(`/v1/ai/backups/${encodeURIComponent(backupId)}/resume`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  async deleteAiWorkBackup(backupId: string): Promise<void> {
+    await requestJson(`/v1/ai/backups/${encodeURIComponent(backupId)}`, {
+      method: 'DELETE',
+    });
   },
 
   async fetchCafeChannels(): Promise<CafeWorldChannelItem[]> {

@@ -1047,3 +1047,58 @@ class WebPushSubscription(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )
+
+
+class AiQuotaCounter(Base):
+    """Bộ đếm lượt AI theo ngày/user và trạng thái tạm khóa khi hết quota (`T183`)."""
+
+    __tablename__ = 'ai_quota_counters'
+    __table_args__ = (
+        UniqueConstraint('scope_key', name='uq_ai_quota_scope_key'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    scope_key: Mapped[str] = mapped_column(String(128))
+    user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=True, index=True
+    )
+    used_count: Mapped[int] = mapped_column(Integer, default=0)
+    daily_limit: Mapped[int] = mapped_column(Integer, default=80)
+    last_exhausted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    reset_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class AiWorkBackup(Base):
+    """Sao lưu tự động bài đang làm & yêu cầu AI dở dang khi gần hết hoặc hết quota (`T183`)."""
+
+    __tablename__ = 'ai_work_backups'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'client_backup_id', name='uq_ai_work_backup_user_client'),
+        Index('ix_ai_work_backups_user_status', 'user_id', 'status', 'updated_at'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE')
+    )
+    client_backup_id: Mapped[str] = mapped_column(String(128))
+    task_type: Mapped[str] = mapped_column(String(32), default='exam_draft')
+    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
+    title_vi: Mapped[str] = mapped_column(String(200), default='Bản lưu bài học')
+    payload_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    result_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(24), default='saved')
+    reason: Mapped[str] = mapped_column(String(24), default='near_limit')
+    resume_after_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    error_message_vi: Mapped[str] = mapped_column(Text, default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )

@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_auth_per_min: int = 30
     rate_limit_ai_per_min: int = 40
+    ai_daily_quota_per_user: int = 80
+    ai_near_limit_ratio: float = 0.80
+    ai_upstream_cooldown_seconds: int = 120
 
     smtp_host: str = 'smtp.gmail.com'
     smtp_port: int = 587

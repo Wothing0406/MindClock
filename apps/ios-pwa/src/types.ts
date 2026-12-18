@@ -625,3 +625,48 @@ export interface PvpMatchSnapshot {
     topicTitleVi?: string;
   } | null;
 }
+
+export type AiQuotaHealthState = 'ok' | 'near_limit' | 'exhausted';
+
+export interface AiRoleOverviewItem {
+  id: string;
+  titleVi: string;
+  ruleVi: string;
+}
+
+export type AiBackupTaskType =
+  | 'exam_draft'
+  | 'exam_generate'
+  | 'tutor_ask'
+  | 'cafe_npc_ask'
+  | 'study_plan';
+
+export interface AiWorkBackupItem {
+  id: string;
+  clientBackupId: string;
+  taskType: AiBackupTaskType | string;
+  subjectCode: string;
+  titleVi: string;
+  payload: Record<string, unknown>;
+  result?: Record<string, unknown>;
+  status: 'saved' | 'pending_resume' | 'resumed' | 'discarded' | string;
+  reason: 'near_limit' | 'exhausted' | 'manual_safe' | string;
+  resumeAfterIso?: string | null;
+  errorMessageVi?: string;
+  createdAtIso?: string | null;
+  updatedAtIso?: string | null;
+}
+
+export interface AiQuotaStatus {
+  status: AiQuotaHealthState;
+  usedToday: number;
+  dailyLimit: number;
+  remaining: number;
+  usageRatio: number;
+  nearLimitThreshold?: number;
+  resetAtIso: string;
+  retryAfterSeconds: number;
+  statusLabelVi: string;
+  rolesSummaryVi: AiRoleOverviewItem[];
+  activeBackups: AiWorkBackupItem[];
+}

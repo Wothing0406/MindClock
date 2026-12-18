@@ -2396,34 +2396,25 @@ def _call_gemini_for_qd764_question(
     slot_subtopics = ', '.join(str(x) for x in (pacing_info.get('slotSubtopicsVi') or [])[:3])
     is_stem_subj = subject_spec['subject'] in {'TOAN', 'VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE_CN', 'CONG_NGHE_NN'}
     prompt_temp = 0.35 if is_stem_subj else 0.52
-    prompt = (
-        f'Bạn là giáo viên THPT giỏi và chuyên gia ra đề kiểm tra năm {pacing_info["examYear"]} tại Việt Nam.\n'
-        f'- Môn: {subject_spec["subjectLabelVi"]} · {pacing_info["grade"]}\n'
-        f'- Chương/Bài bắt buộc đúng tiến độ tuần {pacing_info["schoolWeek"]}: {pacing_info["topicTitleVi"]}\n'
-        + (f'- Mạch kiến thức chi tiết: {slot_subtopics}\n' if slot_subtopics else '')
-        + (f'- Quy tắc sư phạm bộ môn: {pedagogy_rule}\n' if pedagogy_rule else '')
-        + (f'- Trọng tâm câu hỏi: {slot_directive} (TUYỆT ĐỐI KHÔNG lấy kiến thức học kì sau hoặc lớp khác!)\n' if slot_directive else '')
-        + (f'- Định hướng ôn trong ngày: {daily_subtopics or daily_hints}\n' if (daily_subtopics or daily_hints) else '')
-        + profile_block
-        + f'- Góc tiếp cận: {random_angle} · Bối cảnh thực tế gần gũi: {pacing_info["realWorldContextVi"]}\n'
-        f'- Định dạng yêu cầu: {q_format}\n'
-        f'- Khung tham khảo cấu trúc (cấm chép nguyên văn câu cũ):\n{ref_block}\n'
-        f'{neg_block}{seen_block}\n'
-        'QUY TRÌNH BẮT BUỘC TRƯỚC KHI XUẤT KẾT QUẢ (tính vào trường `_reasoningScratchpad`):\n'
-        '1. Giải hoàn chỉnh bài toán từ dữ kiện đề bài trong `_reasoningScratchpad`, kiểm tra điều kiện xác định, đơn vị đo và thay ngược lại đáp số vào đề để xác nhận ĐÚNG 100%. Nếu đề bài có tham số chữ chưa cho số cụ thể khiến nghiệm không duy nhất thì TỰ SỬA đề bài ngay trong nháp để ra duy nhất 1 đáp số!\n'
-        '2. Cấm nhắc tên "Chuẩn QĐ 764", "VNHSGE", "Gemini", "Bậc nhận thức", hay viết "như hình vẽ bên" nếu đề không tự chứa đủ tọa độ/phương trình.\n'
-        '3. Nếu là `MULTIPLE_CHOICE`: tạo đúng 4 phương án khác nhau hoàn toàn, `correctIndex` (0..3) khớp kết quả ở bước giải cuối, `optionDiagnosticsVi[correctIndex]` bắt đầu bằng "Chính xác:", 3 phương án nhiễu giải thích lỗi sai cụ thể.\n'
-        '4. Nếu là `TRUE_FALSE`: gồm đúng 4 mệnh đề `a, b, c, d`; kiểm chứng từng mệnh đề độc lập và bảo đảm `isTrue` (true/false) khớp tuyệt đối với chữ "a) Đúng:" hoặc "a) Sai:" mở đầu `explanationVi`.\n'
-        '5. Nếu là `SHORT_ANSWER`: `shortAnswer.canonical` là kết quả số ngắn gọn (`-` hoặc `,`), ghi rõ phép làm tròn trong `roundingRuleVi` (không ghi cụm "tối đa 4 ký tự").\n'
-        '6. Lời giải `solution.stepByStepVi` tách từng bước rõ ràng, đủ phép tính trung gian cần thiết (3–4 bước mạch lạc) và dùng ký hiệu Toán học Unicode (`√, π, α, Δ, x², ∫, →`) thay cho dấu `\\` thừa.\n'
-        'Trả về duy nhất 1 JSON object khớp đúng schema: '
-        '{"_reasoningScratchpad": "...", "questionFormat": "...", "contextPassageVi": "...", "stem": "...", '
-        '"options": ["...","...","...","..."], "correctIndex": 0, '
-        '"optionDiagnosticsVi": ["...","...","...","..."], '
-        '"statements": [{"key":"a","textVi":"...","isTrue":true,"explanationVi":"a) Đúng: ..."}], '
-        '"shortAnswer": {"canonical":"...", "acceptedVariants":["..."], "roundingRuleVi":"...", "numericTrapsVi":{}}, '
-        '"solution": {"coreMethodVi":"...", "stepByStepVi":["Bước 1: ...","Bước 2: ...","Bước 3: ..."], '
-        '"commonMistakeVi":"...", "howToFixVi":"...", "keyFormulaVi":"..."}}'
+    from app.services.ai_system_prompts import build_exam_question_generation_prompt
+
+    prompt = build_exam_question_generation_prompt(
+        subject_label_vi=subject_spec['subjectLabelVi'],
+        grade=pacing_info['grade'],
+        exam_year=pacing_info['examYear'],
+        school_week=pacing_info['schoolWeek'],
+        topic_title_vi=pacing_info['topicTitleVi'],
+        slot_subtopics=slot_subtopics,
+        pedagogy_rule=pedagogy_rule,
+        slot_directive=slot_directive,
+        daily_hint=daily_subtopics or daily_hints,
+        profile_block=profile_block,
+        random_angle=random_angle,
+        real_world_context_vi=pacing_info['realWorldContextVi'],
+        q_format=q_format,
+        ref_block=ref_block,
+        neg_block=neg_block,
+        seen_block=seen_block,
     )
 
     candidate_models = _resolve_live_gemini_candidates(settings)

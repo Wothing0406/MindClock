@@ -18,6 +18,8 @@ from sqlalchemy.orm import Session
 from app.auth.verify_token import AuthenticatedPrincipal, verify_bearer_token
 from app.config import Settings, get_settings
 from app.db.models import (
+    AiQuotaCounter,
+    AiWorkBackup,
     Alarm,
     AlarmSession,
     Attempt,
@@ -153,6 +155,7 @@ from app.schemas import (
     TeamPvpStartRequest,
     ConsentUpdateRequest,
     DailyReportSubmitRequest,
+    AiWorkBackupUpsertRequest,
     FriendRequestCreate,
     FriendRespondRequest,
     LiveTokenRequest,
@@ -218,6 +221,15 @@ from app.services.eduskills_adapter import (
     sanitize_pre_reveal_hint,
 )
 from app.services.answer_normalizer import is_answer_accepted
+from app.services.ai_quota_backup_service import (
+    check_and_consume_ai_quota,
+    get_quota_snapshot,
+    list_work_backups,
+    mark_upstream_quota_exhausted,
+    serialize_work_backup,
+    upsert_work_backup,
+    utc_now as ai_utc_now,
+)
 from app.services.gemini_service import (
     OFFLINE_HELP_FALLBACK_VI,
     GeminiService,
@@ -236,17 +248,24 @@ from app.services.subject_memory_service import (
 )
 
 
-def _api_error(status_code: int, code: str, message: str, retryable: bool = False) -> HTTPException:
+def _api_error(
+    status_code: int,
+    code: str,
+    message: str,
+    retryable: bool = False,
+    details: dict[str, Any] | None = None,
+) -> HTTPException:
+    err_body: dict[str, Any] = {
+        'code': code,
+        'message': message,
+        'requestId': f'req_{uuid.uuid4().hex[:12]}',
+        'retryable': retryable,
+    }
+    if details is not None:
+        err_body['details'] = details
     return HTTPException(
         status_code=status_code,
-        detail={
-            'error': {
-                'code': code,
-                'message': message,
-                'requestId': f'req_{uuid.uuid4().hex[:12]}',
-                'retryable': retryable,
-            }
-        },
+        detail={'error': err_body},
     )
 
 
@@ -3237,6 +3256,35 @@ def create_v1_router(
         gemini = _get_gemini(settings)
         grade_level = (payload.grade or principal.user.grade_band or 'Lớp 11').strip()
         clipped_turns = [t.model_dump(by_alias=True) for t in payload.recent_turns[-3:]]
+        backup_payload = {
+            'clientSessionId': payload.client_session_id,
+            'subject': payload.subject,
+            'grade': grade_level,
+            'task': payload.task,
+            'questionText': payload.question_text,
+            'recentTurns': clipped_turns,
+        }
+        allowed, quota_snap, auto_backup = check_and_consume_ai_quota(
+            db,
+            user_id=principal.user.id,
+            settings=settings,
+            task_type='tutor_ask',
+            subject_code=payload.subject,
+            title_vi=f'Hỏi trợ giảng: {payload.question_text[:60]}',
+            payload=backup_payload,
+            client_backup_id=f'tutor_{payload.client_session_id}_{hash(payload.question_text) & 0xFFFFFFFF}',
+        )
+        if not allowed and auto_backup is not None:
+            raise _api_error(
+                429,
+                'AI_QUOTA_BACKED_UP',
+                quota_snap['statusLabelVi'],
+                retryable=True,
+                details={
+                    'backup': serialize_work_backup(auto_backup),
+                    'quotaStatus': quota_snap,
+                },
+            )
 
         try:
             res = await gemini.generate_socratic_help(
@@ -3247,6 +3295,28 @@ def create_v1_router(
                 recent_turns=clipped_turns,
             )
         except GeminiServiceError as exc:
+            if exc.code == 'RATE_LIMITED' or exc.status_code == 429:
+                snap2, backup2 = mark_upstream_quota_exhausted(
+                    db,
+                    user_id=principal.user.id,
+                    settings=settings,
+                    retry_after_seconds=exc.retry_after_seconds,
+                    task_type='tutor_ask',
+                    subject_code=payload.subject,
+                    title_vi=f'Hỏi trợ giảng: {payload.question_text[:60]}',
+                    payload=backup_payload,
+                    client_backup_id=f'tutor_{payload.client_session_id}_{hash(payload.question_text) & 0xFFFFFFFF}',
+                )
+                raise _api_error(
+                    429,
+                    'AI_QUOTA_BACKED_UP',
+                    snap2['statusLabelVi'],
+                    retryable=True,
+                    details={
+                        'backup': serialize_work_backup(backup2),
+                        'quotaStatus': snap2,
+                    },
+                )
             raise _api_error(exc.status_code, exc.code, exc.message_vi, retryable=exc.retryable)
 
         return {
@@ -3255,6 +3325,7 @@ def create_v1_router(
             'help_level': res.help_level,
             'safety_status': res.safety_status,
             'model_version': res.model_version,
+            'aiQuota': quota_snap,
         }
 
     @router.post('/study/sessions/{session_id}/speech')
@@ -4094,16 +4165,73 @@ def create_v1_router(
                     merged_ctx_dict[k] = v
         persona_ctx = PlayerPersonaContext.from_dict(merged_ctx_dict)
         ctx_meta = build_contextual_opening_line(npc.npc_id, persona_ctx)
+        npc_subj = payload.subject_code or npc.subject_code or 'TOAN'
+        npc_backup_payload = {
+            'npcId': npc.npc_id,
+            'subjectCode': npc_subj,
+            'gradeLevel': grade_level,
+            'questionText': payload.question_text,
+            'recentTurns': clipped_turns,
+            'includeAudio': False,
+        }
+        npc_quota_snap: dict[str, Any] | None = None
+        if payload.question_text.strip():
+            allowed, npc_quota_snap, npc_backup = check_and_consume_ai_quota(
+                db,
+                user_id=principal.user.id,
+                settings=settings,
+                task_type='cafe_npc_ask',
+                subject_code=npc_subj,
+                title_vi=f'Hỏi {npc.name}: {payload.question_text[:60]}',
+                payload=npc_backup_payload,
+                client_backup_id=f'npc_{npc.npc_id}_{hash(payload.question_text) & 0xFFFFFFFF}',
+            )
+            if not allowed and npc_backup is not None:
+                raise _api_error(
+                    429,
+                    'AI_QUOTA_BACKED_UP',
+                    npc_quota_snap['statusLabelVi'],
+                    retryable=True,
+                    details={
+                        'backup': serialize_work_backup(npc_backup),
+                        'quotaStatus': npc_quota_snap,
+                    },
+                )
 
-        result = await gemini.ask_cafe_npc(
-            npc=npc,
-            grade_level=grade_level,
-            subject_code=payload.subject_code,
-            question_text=payload.question_text,
-            recent_turns=clipped_turns,
-            image_base64=payload.image_base64,
-            player_context=persona_ctx,
-        )
+        try:
+            result = await gemini.ask_cafe_npc(
+                npc=npc,
+                grade_level=grade_level,
+                subject_code=payload.subject_code,
+                question_text=payload.question_text,
+                recent_turns=clipped_turns,
+                image_base64=payload.image_base64,
+                player_context=persona_ctx,
+            )
+        except GeminiServiceError as exc:
+            if exc.code == 'RATE_LIMITED' or exc.status_code == 429:
+                snap2, backup2 = mark_upstream_quota_exhausted(
+                    db,
+                    user_id=principal.user.id,
+                    settings=settings,
+                    retry_after_seconds=exc.retry_after_seconds,
+                    task_type='cafe_npc_ask',
+                    subject_code=npc_subj,
+                    title_vi=f'Hỏi {npc.name}: {payload.question_text[:60]}',
+                    payload=npc_backup_payload,
+                    client_backup_id=f'npc_{npc.npc_id}_{hash(payload.question_text) & 0xFFFFFFFF}',
+                )
+                raise _api_error(
+                    429,
+                    'AI_QUOTA_BACKED_UP',
+                    snap2['statusLabelVi'],
+                    retryable=True,
+                    details={
+                        'backup': serialize_work_backup(backup2),
+                        'quotaStatus': snap2,
+                    },
+                )
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, retryable=exc.retryable)
 
         # Ghi nhận tín hiệu chủ đề vừa hỏi NPC vào hồ sơ môn để Bộ đề chuyển kiểm tra lại
         if payload.question_text.strip():
@@ -4173,6 +4301,7 @@ def create_v1_router(
             'ttsStatus': tts_status,
             'modelVersion': result.model_version,
             'isFallback': result.is_fallback,
+            'aiQuota': npc_quota_snap,
         }
 
     @router.post('/cafe/npc/ask-guest')
@@ -4834,6 +4963,36 @@ def create_v1_router(
     ) -> dict[str, Any]:
         store = FirestoreBankStore(db, settings=settings)
         clean_subj = canonical_subject_code(payload.subject_code)
+        exam_backup_payload = {
+            'subjectCode': clean_subj,
+            'gradeLevel': payload.grade_level or principal.user.grade_band or 'Lớp 12',
+            'topicId': payload.topic_id or '',
+            'questionCount': payload.question_count,
+            'timedExam': payload.timed_exam,
+            'pacingScope': payload.pacing_scope,
+            'preferLiveGemini': payload.prefer_live_gemini,
+        }
+        allowed, exam_quota_snap, exam_backup = check_and_consume_ai_quota(
+            db,
+            user_id=principal.user.id,
+            settings=settings,
+            task_type='exam_generate',
+            subject_code=clean_subj,
+            title_vi=f'Tạo bộ đề {payload.question_count} câu ({clean_subj})',
+            payload=exam_backup_payload,
+            client_backup_id=f'examgen_{clean_subj}_{payload.question_count}_{payload.pacing_scope}',
+        )
+        if not allowed and exam_backup is not None and payload.prefer_live_gemini is not False:
+            raise _api_error(
+                429,
+                'AI_QUOTA_BACKED_UP',
+                exam_quota_snap['statusLabelVi'],
+                retryable=True,
+                details={
+                    'backup': serialize_work_backup(exam_backup),
+                    'quotaStatus': exam_quota_snap,
+                },
+            )
         db_weak_topics = list(
             db.scalars(
                 select(TopicProgress.topic_id).where(
@@ -4878,7 +5037,7 @@ def create_v1_router(
             )
             for q in bundle['questions']
         ]
-        data = {**bundle, 'questions': sanitized_questions}
+        data = {**bundle, 'questions': sanitized_questions, 'aiQuota': exam_quota_snap}
         return {'success': True, 'data': data, **data}
 
     @router.post('/exams/generate-practice')
@@ -5388,5 +5547,270 @@ def create_v1_router(
             return {'success': True, 'data': result, **result}
         except RpgArenaError as exc:
             raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    # --- AI SYSTEM ROLES, QUOTA GUARD & AUTO-BACKUP / AUTO-RESUME (T183) ---
+
+    @router.get('/ai/quota-status')
+    def get_ai_quota_and_roles(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        snap = get_quota_snapshot(db, principal.user.id, settings, include_backups=True)
+        return {'success': True, 'data': snap, **snap}
+
+    @router.get('/ai/backups')
+    def get_ai_work_backups(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        rows = list_work_backups(db, user_id=principal.user.id)
+        items = [serialize_work_backup(r) for r in rows]
+        return {'success': True, 'data': {'items': items}, 'items': items}
+
+    @router.post('/ai/backups')
+    def post_upsert_ai_work_backup(
+        payload: AiWorkBackupUpsertRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        snap = get_quota_snapshot(db, principal.user.id, settings, include_backups=False)
+        resume_dt = None
+        if payload.status == 'pending_resume' and snap.get('resetAtIso'):
+            try:
+                resume_dt = datetime.fromisoformat(str(snap['resetAtIso']))
+            except Exception:
+                resume_dt = None
+        row = upsert_work_backup(
+            db,
+            user_id=principal.user.id,
+            client_backup_id=payload.client_backup_id,
+            task_type=payload.task_type,
+            subject_code=payload.subject_code,
+            title_vi=payload.title_vi,
+            payload=payload.payload,
+            status=payload.status,
+            reason=payload.reason,
+            resume_after_at=resume_dt,
+        )
+        data = {'backup': serialize_work_backup(row), 'quotaStatus': snap}
+        return {'success': True, 'data': data, **data}
+
+    @router.post('/ai/backups/{backup_id}/resume')
+    async def post_resume_ai_work_backup(
+        backup_id: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        row = db.scalar(select(AiWorkBackup).where(AiWorkBackup.id == backup_id))
+        if row is None or row.status == 'discarded':
+            raise _api_error(404, 'BACKUP_NOT_FOUND', 'Không tìm thấy bản lưu bài học này.')
+        if row.user_id != principal.user.id:
+            raise _api_error(403, 'FORBIDDEN_OWNER', 'Không có quyền khôi phục bản lưu của người khác.')
+
+        snap = get_quota_snapshot(db, principal.user.id, settings, include_backups=False)
+        if snap['status'] == 'exhausted':
+            try:
+                row.resume_after_at = datetime.fromisoformat(str(snap['resetAtIso']))
+            except Exception:
+                pass
+            row.status = 'pending_resume'
+            row.updated_at = ai_utc_now()
+            db.commit()
+            db.refresh(row)
+            out_wait = {
+                'resumed': False,
+                'status': 'still_waiting',
+                'retryAfterSeconds': snap['retryAfterSeconds'],
+                'backup': serialize_work_backup(row),
+                'quotaStatus': snap,
+            }
+            return {'success': True, 'data': out_wait, **out_wait}
+
+        saved_payload = dict(row.payload_json or {})
+        result_out: dict[str, Any] = {}
+        gemini = _get_gemini(settings)
+
+        if row.task_type == 'tutor_ask':
+            allowed, snap_after, _ = check_and_consume_ai_quota(
+                db,
+                user_id=principal.user.id,
+                settings=settings,
+                task_type='tutor_ask',
+                subject_code=row.subject_code,
+                title_vi=row.title_vi,
+                payload=saved_payload,
+                client_backup_id=row.client_backup_id,
+            )
+            if not allowed:
+                out_wait = {
+                    'resumed': False,
+                    'status': 'still_waiting',
+                    'retryAfterSeconds': snap_after['retryAfterSeconds'],
+                    'backup': serialize_work_backup(row),
+                    'quotaStatus': snap_after,
+                }
+                return {'success': True, 'data': out_wait, **out_wait}
+            try:
+                help_res = await gemini.generate_socratic_help(
+                    subject_code=str(saved_payload.get('subject') or row.subject_code or 'TOAN'),
+                    grade_level=str(saved_payload.get('grade') or principal.user.grade_band or 'Lớp 12'),
+                    task_title=str(saved_payload.get('task') or 'Ôn tập'),
+                    question_text=str(saved_payload.get('questionText') or ''),
+                    recent_turns=list(saved_payload.get('recentTurns') or []),
+                )
+            except GeminiServiceError as exc:
+                if exc.code == 'RATE_LIMITED' or exc.status_code == 429:
+                    snap2, b2 = mark_upstream_quota_exhausted(
+                        db,
+                        user_id=principal.user.id,
+                        settings=settings,
+                        retry_after_seconds=exc.retry_after_seconds,
+                        task_type=row.task_type,
+                        subject_code=row.subject_code,
+                        title_vi=row.title_vi,
+                        payload=saved_payload,
+                        client_backup_id=row.client_backup_id,
+                    )
+                    out_wait = {
+                        'resumed': False,
+                        'status': 'still_waiting',
+                        'retryAfterSeconds': snap2['retryAfterSeconds'],
+                        'backup': serialize_work_backup(b2),
+                        'quotaStatus': snap2,
+                    }
+                    return {'success': True, 'data': out_wait, **out_wait}
+                raise _api_error(exc.status_code, exc.code, exc.message_vi, retryable=exc.retryable)
+            result_out = {
+                'message_vi': help_res.message_vi,
+                'next_question_vi': help_res.next_question_vi,
+                'help_level': help_res.help_level,
+                'safety_status': help_res.safety_status,
+                'model_version': help_res.model_version,
+            }
+            snap = snap_after
+        elif row.task_type == 'exam_generate':
+            allowed, snap_after, _ = check_and_consume_ai_quota(
+                db,
+                user_id=principal.user.id,
+                settings=settings,
+                task_type='exam_generate',
+                subject_code=row.subject_code,
+                title_vi=row.title_vi,
+                payload=saved_payload,
+                client_backup_id=row.client_backup_id,
+            )
+            if not allowed:
+                out_wait = {
+                    'resumed': False,
+                    'status': 'still_waiting',
+                    'retryAfterSeconds': snap_after['retryAfterSeconds'],
+                    'backup': serialize_work_backup(row),
+                    'quotaStatus': snap_after,
+                }
+                return {'success': True, 'data': out_wait, **out_wait}
+            store = FirestoreBankStore(db, settings=settings)
+            clean_subj = canonical_subject_code(str(saved_payload.get('subjectCode') or row.subject_code))
+            q_cnt = max(1, min(int(saved_payload.get('questionCount') or 12), 28))
+            timed = bool(saved_payload.get('timedExam'))
+            bundle = await anyio.to_thread.run_sync(
+                lambda: generate_exam_or_practice_set(
+                    store,
+                    subject=clean_subj,
+                    grade=str(saved_payload.get('gradeLevel') or principal.user.grade_band or 'Lớp 12'),
+                    topic=str(saved_payload.get('topicId') or '') or None,
+                    prefer_live_gemini=saved_payload.get('preferLiveGemini'),
+                    user_id=principal.user.id,
+                    question_count=q_cnt,
+                    timed_exam=timed,
+                    pacing_scope=str(saved_payload.get('pacingScope') or 'auto'),
+                    db=db,
+                    settings=settings,
+                )
+            )
+            result_out = {
+                **bundle,
+                'questions': [
+                    _sanitize_generated_question_for_client(q, include_solution=(not timed))
+                    for q in bundle['questions']
+                ],
+            }
+            snap = snap_after
+        elif row.task_type == 'cafe_npc_ask':
+            npc = get_cafe_npc(str(saved_payload.get('npcId') or 'thay-kien-toan'))
+            if npc is None:
+                raise _api_error(404, 'CAFE_NPC_NOT_FOUND', 'Không tìm thấy cố vấn đã lưu.')
+            allowed, snap_after, _ = check_and_consume_ai_quota(
+                db,
+                user_id=principal.user.id,
+                settings=settings,
+                task_type='cafe_npc_ask',
+                subject_code=row.subject_code,
+                title_vi=row.title_vi,
+                payload=saved_payload,
+                client_backup_id=row.client_backup_id,
+            )
+            if not allowed:
+                out_wait = {
+                    'resumed': False,
+                    'status': 'still_waiting',
+                    'retryAfterSeconds': snap_after['retryAfterSeconds'],
+                    'backup': serialize_work_backup(row),
+                    'quotaStatus': snap_after,
+                }
+                return {'success': True, 'data': out_wait, **out_wait}
+            npc_res = await gemini.ask_cafe_npc(
+                npc=npc,
+                grade_level=str(saved_payload.get('gradeLevel') or principal.user.grade_band or 'Lớp 12'),
+                subject_code=str(saved_payload.get('subjectCode') or row.subject_code),
+                question_text=str(saved_payload.get('questionText') or ''),
+                recent_turns=list(saved_payload.get('recentTurns') or []),
+            )
+            result_out = {
+                'npcId': npc_res.npc_id,
+                'npcName': npc_res.npc_name,
+                'subjectCode': npc_res.subject_code,
+                'replyTextVi': npc_res.reply_text_vi,
+                'followUpHintVi': npc_res.follow_up_hint_vi,
+            }
+            snap = snap_after
+        else:
+            # exam_draft | study_plan -> trả nguyên dữ liệu đã sao lưu để khôi phục ngay trên UI
+            result_out = {'restoredPayload': saved_payload}
+
+        row.status = 'resumed'
+        row.result_json = {'summaryType': row.task_type, 'resumedAtIso': ai_utc_now().isoformat()}
+        row.error_message_vi = ''
+        row.updated_at = ai_utc_now()
+        db.commit()
+        db.refresh(row)
+        out = {
+            'resumed': True,
+            'status': 'resumed',
+            'taskType': row.task_type,
+            'result': result_out,
+            'restoredPayload': saved_payload,
+            'backup': serialize_work_backup(row),
+            'quotaStatus': snap,
+        }
+        return {'success': True, 'data': out, **out}
+
+    @router.delete('/ai/backups/{backup_id}')
+    def delete_ai_work_backup(
+        backup_id: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        row = db.scalar(select(AiWorkBackup).where(AiWorkBackup.id == backup_id))
+        if row is None or row.status == 'discarded':
+            raise _api_error(404, 'BACKUP_NOT_FOUND', 'Không tìm thấy bản lưu bài học này.')
+        if row.user_id != principal.user.id:
+            raise _api_error(403, 'FORBIDDEN_OWNER', 'Không có quyền xóa bản lưu của người khác.')
+        row.status = 'discarded'
+        row.updated_at = ai_utc_now()
+        db.commit()
+        return {'success': True, 'data': {'deletedId': backup_id}, 'deletedId': backup_id}
 
     return router

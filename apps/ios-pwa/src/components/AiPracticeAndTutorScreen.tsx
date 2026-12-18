@@ -1,10 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { iosApi } from '../lib/apiClient';
+import { iosApi, UserFacingError } from '../lib/apiClient';
+import {
+  formatRemainingWaitVi,
+  loadLocalAiBackups,
+  mergeServerAndLocalBackups,
+  removeLocalAiBackup,
+  saveLocalAiBackup,
+} from '../lib/aiBackupStore';
 import { ALL_THPT_SUBJECTS, GRADE_LEVELS_VI } from '../lib/catalog';
 import { splitExplanationSteps } from '../lib/mathChemFormatter';
 import { soundEngine } from '../lib/soundEngine';
 import {
+  AiQuotaStatus,
+  AiWorkBackupItem,
   CafeNpcPublicItem,
   ChallengeQuestion,
   ExamReviewItem,
@@ -51,17 +60,27 @@ interface SingleQuestionCheckResult {
 
 const MISTAKE_BOOK_KEY = 'mc_mistake_notebook_v1';
 
-const SUBJECT_LIST: Array<{ code: string; label: string }> = [
-  { code: 'TOAN', label: 'Toán' },
-  { code: 'VAT_LY', label: 'Vật lí' },
-  { code: 'HOA_HOC', label: 'Hóa học' },
-  { code: 'SINH_HOC', label: 'Sinh học' },
-  { code: 'NGU_VAN', label: 'Ngữ văn' },
-  { code: 'TIENG_ANH', label: 'Tiếng Anh' },
-  { code: 'LICH_SU', label: 'Lịch sử' },
-  { code: 'DIA_LY', label: 'Địa lí' },
-  { code: 'TIN_HOC', label: 'Tin học' },
-  { code: 'GDKT_PL', label: 'Kinh tế & Pháp luật' },
+const SUBJECT_LIST: Array<{ code: string; label: string }> = ALL_THPT_SUBJECTS.map((s) => ({
+  code: s.code,
+  label: s.labelVi,
+}));
+
+const DEFAULT_ROLE_RULES_VI = [
+  {
+    id: 'tutor_socratic',
+    titleVi: 'Trợ giảng gợi mở từng bước',
+    ruleVi: 'Chỉ gợi ý đúng 1 bước tiếp theo, không chép hộ đáp số cuối để bạn tự hiểu bài.',
+  },
+  {
+    id: 'exam_generator',
+    titleVi: 'Bộ đề bám sát tuần học trên lớp',
+    ruleVi: 'Đủ 12 môn gồm Công nghệ (Công nghiệp) và Công nghệ (Nông nghiệp), không ra bài chưa học.',
+  },
+  {
+    id: 'vision_grader',
+    titleVi: 'Chấm bài viết tay an toàn',
+    ruleVi: 'Ảnh mờ hoặc thiếu chữ sẽ ghi nhận chưa chắc chắn để bạn kiểm tra lại, không chấm sai oan.',
+  },
 ];
 
 const PACING_SCOPE_OPTIONS: Array<{ value: PacingScope; label: string; hintVi: string }> = [
@@ -249,7 +268,34 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     followUpHintVi: string;
   } | null>(null);
 
+  // Trạng thái lượt trợ lý, Nguyên tắc sử dụng & Sao lưu tự động khi gần hết lượt
+  const [aiQuota, setAiQuota] = useState<AiQuotaStatus | null>(null);
+  const [aiBackups, setAiBackups] = useState<AiWorkBackupItem[]>(() => loadLocalAiBackups());
+  const [showRoleGuide, setShowRoleGuide] = useState<boolean>(false);
+  const [autoResumeNotice, setAutoResumeNotice] = useState<string | null>(null);
+  const [resumingBackupId, setResumingBackupId] = useState<string | null>(null);
+  const [quotaTickEpoch, setQuotaTickEpoch] = useState<number>(() => Date.now());
+  const resumingLockRef = useRef<boolean>(false);
+
+  const syncAiQuotaAndBackups = () => {
+    const fetchFn = iosApi.fetchAiQuotaStatus;
+    if (typeof fetchFn !== 'function') {
+      setAiBackups(loadLocalAiBackups());
+      return;
+    }
+    Promise.resolve(fetchFn())
+      .then((snap) => {
+        if (!snap) return;
+        setAiQuota(snap);
+        setAiBackups(mergeServerAndLocalBackups(snap.activeBackups || []));
+      })
+      .catch(() => {
+        setAiBackups(loadLocalAiBackups());
+      });
+  };
+
   useEffect(() => {
+    syncAiQuotaAndBackups();
     iosApi
       .fetchCafeNpcs()
       .then((list) => {
@@ -376,6 +422,9 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         excludeQuestionIds: prevQuestionIds.length > 0 ? prevQuestionIds : undefined,
         weakTopics: repairMistakesMode || weakFromBook.length > 0 ? weakFromBook : undefined,
       });
+      if (res.aiQuota) {
+        setAiQuota(res.aiQuota);
+      }
       if (beforeProf) {
         setMasteryBeforeAfter({ before: beforeProf.masteryPercent, after: beforeProf.masteryPercent });
       }
@@ -414,6 +463,31 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       lastInteractionEpochRef.current = Date.now();
       questionEnterEpochRef.current = Date.now();
     } catch (err) {
+      if (err instanceof UserFacingError && (err.code === 'AI_QUOTA_BACKED_UP' || err.status === 429)) {
+        const det = err.details || {};
+        const qs = det.quotaStatus as AiQuotaStatus | undefined;
+        const bk = det.backup as AiWorkBackupItem | undefined;
+        if (qs) setAiQuota(qs);
+        if (bk) {
+          setAiBackups(saveLocalAiBackup(bk));
+        } else {
+          const fallbackBk: AiWorkBackupItem = {
+            id: `local_examgen_${Date.now()}`,
+            clientBackupId: `examgen_${subjectCode}_${questionCount}_${pacingScope}`,
+            taskType: 'exam_generate',
+            subjectCode,
+            titleVi: `Tạo đề ${questionCount} câu (${subjectCode})`,
+            payload: { subjectCode, gradeLevel, topicId, questionCount, timedExam, pacingScope },
+            status: 'pending_resume',
+            reason: 'exhausted',
+            resumeAfterIso: qs?.resetAtIso || new Date(Date.now() + 60_000).toISOString(),
+          };
+          setAiBackups(saveLocalAiBackup(fallbackBk));
+        }
+        setInExamRoom(false);
+        setAutoResumeNotice('Yêu cầu tạo đề đã được lưu lại. Hệ thống sẽ tự tạo tiếp ngay khi hồi lượt.');
+        return;
+      }
       setExamErrorVi(err instanceof Error ? err.message : 'Chưa tải được đề luyện lúc này.');
     } finally {
       setLoadingExam(false);
@@ -803,6 +877,9 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         questionText: qText,
         recentTurns: historyForApi,
       });
+      if (reply.aiQuota) {
+        setAiQuota(reply.aiQuota);
+      }
       setTutorTurns((prev) => [
         ...prev,
         {
@@ -813,6 +890,40 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       ]);
       soundEngine.playRewardChime('correct');
     } catch (err) {
+      if (err instanceof UserFacingError && (err.code === 'AI_QUOTA_BACKED_UP' || err.status === 429)) {
+        const det = err.details || {};
+        const qs = det.quotaStatus as AiQuotaStatus | undefined;
+        const bk = det.backup as AiWorkBackupItem | undefined;
+        if (qs) setAiQuota(qs);
+        const savedEntry: AiWorkBackupItem = bk || {
+          id: `local_tutor_${Date.now()}`,
+          clientBackupId: `tutor_${clientTutorSessionRef.current}_${tutorTurns.length}`,
+          taskType: 'tutor_ask',
+          subjectCode,
+          titleVi: `Hỏi trợ giảng: ${qText.slice(0, 60)}`,
+          payload: {
+            clientSessionId: clientTutorSessionRef.current,
+            subject: subjectCode,
+            grade: user.gradeBand || 'Lớp 12',
+            task: `Ôn tập môn ${SUBJECT_LIST.find((s) => s.code === subjectCode)?.label || 'Toán'}`,
+            questionText: qText,
+            recentTurns: historyForApi,
+          },
+          status: 'pending_resume',
+          reason: 'exhausted',
+          resumeAfterIso: qs?.resetAtIso || new Date(Date.now() + 60_000).toISOString(),
+        };
+        setAiBackups(saveLocalAiBackup(savedEntry));
+        setAutoResumeNotice('Câu hỏi trợ giảng đã được sao lưu. Sẽ tự gửi lại ngay khi hồi lượt.');
+        setTutorTurns((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            text: 'Trợ giảng vừa tạm nghỉ ít phút để hồi lượt. Câu hỏi của bạn đã được lưu an toàn và sẽ tự trả lời tiếp ngay khi hồi.',
+          },
+        ]);
+        return;
+      }
       setTutorTurns((prev) => [
         ...prev,
         {
@@ -872,6 +983,9 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         questionText: qText,
         includeAudio: false,
       });
+      if (res.aiQuota) {
+        setAiQuota(res.aiQuota);
+      }
       setNpcReply({
         npcName: res.npcName,
         replyTextVi: res.replyTextVi,
@@ -880,6 +994,22 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       setNpcInput('');
       soundEngine.playRewardChime('correct');
     } catch (err) {
+      if (err instanceof UserFacingError && (err.code === 'AI_QUOTA_BACKED_UP' || err.status === 429)) {
+        const det = err.details || {};
+        const qs = det.quotaStatus as AiQuotaStatus | undefined;
+        const bk = det.backup as AiWorkBackupItem | undefined;
+        if (qs) setAiQuota(qs);
+        if (bk) {
+          setAiBackups(saveLocalAiBackup(bk));
+        }
+        setAutoResumeNotice('Câu hỏi cho cố vấn đã được lưu an toàn để tự đáp lại khi hồi lượt.');
+        setNpcReply({
+          npcName: 'Cố vấn Quán Cafe',
+          replyTextVi: 'Quán vừa chạm giới hạn lượt nhanh. Câu hỏi của bạn đã được sao lưu để tự tiếp tục sau ít phút.',
+          followUpHintVi: '',
+        });
+        return;
+      }
       setNpcReply({
         npcName: 'Cố vấn Quán Cafe',
         replyTextVi: err instanceof Error ? err.message : 'Quầy đang đông khách, bạn hỏi lại nhé.',
@@ -889,6 +1019,182 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       setNpcBusy(false);
     }
   };
+
+  // Tự động lưu bản nháp bài đang làm khi sắp hết lượt hoặc khi người dùng đang làm bài
+  useEffect(() => {
+    if (questions.length === 0 || gradeSummary !== null) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const cleanDrafts: Record<string, Record<string, unknown>> = {};
+      for (const [qid, d] of Object.entries(drafts)) {
+        cleanDrafts[qid] = {
+          chosenOptionIndex: d.chosenOptionIndex,
+          trueFalseChoices: d.trueFalseChoices,
+          shortAnswerText: d.shortAnswerText,
+          elapsedMs: d.elapsedMs,
+        };
+      }
+      const clientId = `exam_draft_${questions[0]?.id || subjectCode}`;
+      const localEntry: AiWorkBackupItem = {
+        id: clientId,
+        clientBackupId: clientId,
+        taskType: 'exam_draft',
+        subjectCode,
+        titleVi: `Bài đang làm · ${SUBJECT_LIST.find((s) => s.code === subjectCode)?.label || subjectCode} (${questions.length} câu)`,
+        payload: {
+          subjectCode,
+          gradeLevel,
+          questions,
+          drafts: cleanDrafts,
+          currentIdx,
+          burnSeconds,
+          timedExam,
+        },
+        status: 'saved',
+        reason: aiQuota?.status === 'near_limit' ? 'near_limit' : 'manual_safe',
+        updatedAtIso: new Date().toISOString(),
+      };
+      setAiBackups(saveLocalAiBackup(localEntry));
+      if (aiQuota?.status === 'near_limit' || aiQuota?.status === 'exhausted') {
+        iosApi
+          .upsertAiWorkBackup({
+            clientBackupId: clientId,
+            taskType: 'exam_draft',
+            subjectCode,
+            titleVi: localEntry.titleVi,
+            payload: localEntry.payload,
+            status: 'saved',
+            reason: aiQuota.status === 'exhausted' ? 'exhausted' : 'near_limit',
+          })
+          .then((res) => {
+            setAiBackups(saveLocalAiBackup(res.backup));
+          })
+          .catch(() => undefined);
+      }
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [questions, drafts, currentIdx, burnSeconds, gradeSummary, aiQuota?.status, subjectCode, gradeLevel, timedExam]);
+
+  const handleResumeBackup = async (backup: AiWorkBackupItem) => {
+    if (resumingLockRef.current) return;
+    resumingLockRef.current = true;
+    setResumingBackupId(backup.id);
+    try {
+      if (backup.taskType === 'exam_draft') {
+        const p = backup.payload || {};
+        const restoredQuestions = Array.isArray(p.questions)
+          ? (p.questions as GeneratedExamQuestion[])
+          : [];
+        if (restoredQuestions.length > 0) {
+          const restoredDrafts = (p.drafts || {}) as Record<string, ExamDraftAnswer>;
+          setSubjectCode(String(p.subjectCode || backup.subjectCode || subjectCode));
+          setQuestions(restoredQuestions);
+          setDrafts(restoredDrafts);
+          setCurrentIdx(Math.max(0, Math.min(restoredQuestions.length - 1, Number(p.currentIdx || 0))));
+          setBurnSeconds(Number(p.burnSeconds || 0));
+          setTimedExam(Boolean(p.timedExam));
+          setSubTab('exam');
+          setInExamRoom(true);
+          setAutoResumeNotice('Đã khôi phục đúng bài làm trước khi tạm nghỉ.');
+          soundEngine.playRewardChime('correct');
+          if (!backup.id.startsWith('local_') && !backup.id.startsWith('exam_draft_')) {
+            await iosApi.resumeAiWorkBackup(backup.id).catch(() => undefined);
+          }
+          setAiBackups(removeLocalAiBackup(backup.id));
+          return;
+        }
+      }
+
+      if (backup.id.startsWith('local_')) {
+        setAiBackups(removeLocalAiBackup(backup.id));
+        return;
+      }
+
+      const res = await iosApi.resumeAiWorkBackup(backup.id);
+      if (res.quotaStatus) {
+        setAiQuota(res.quotaStatus);
+      }
+      if (!res.resumed) {
+        setAiBackups(saveLocalAiBackup(res.backup));
+        setAutoResumeNotice(`Chưa hết thời gian chờ hồi lượt (${res.retryAfterSeconds || 30}s).`);
+        return;
+      }
+
+      if (backup.taskType === 'tutor_ask' && res.result) {
+        const msg = String(res.result.message_vi || res.result.messageVi || '');
+        const nxt = String(res.result.next_question_vi || res.result.nextQuestionVi || '');
+        setSubTab('tutor');
+        setTutorTurns((prev) => [
+          ...prev,
+          { role: 'assistant', text: msg || 'Đã xử lý tiếp câu hỏi vừa lưu.', followUp: nxt },
+        ]);
+      } else if (backup.taskType === 'exam_generate' && res.result) {
+        const genList = Array.isArray(res.result.questions)
+          ? (res.result.questions as GeneratedExamQuestion[])
+          : [];
+        if (genList.length > 0) {
+          const blankDrafts: Record<string, ExamDraftAnswer> = {};
+          for (const q of genList) {
+            blankDrafts[q.id] = {
+              trueFalseChoices: [null, null, null, null],
+              shortAnswerText: '',
+              elapsedMs: 0,
+            };
+          }
+          setQuestions(genList);
+          setDrafts(blankDrafts);
+          setCurrentIdx(0);
+          setSubTab('exam');
+          setInExamRoom(true);
+        }
+      } else if (backup.taskType === 'cafe_npc_ask' && res.result) {
+        setSubTab('advisors');
+        setNpcReply({
+          npcName: String(res.result.npcName || 'Cố vấn Quán Cafe'),
+          replyTextVi: String(res.result.replyTextVi || ''),
+          followUpHintVi: String(res.result.followUpHintVi || ''),
+        });
+      }
+
+      setAiBackups(removeLocalAiBackup(backup.id));
+      setAutoResumeNotice('Lượt trợ lý đã hồi — hệ thống vừa tự làm tiếp phần bạn đã lưu!');
+      soundEngine.playRewardChime('correct');
+    } catch (err) {
+      setAutoResumeNotice(err instanceof Error ? err.message : 'Chưa thể làm tiếp lúc này, bản lưu vẫn an toàn.');
+    } finally {
+      resumingLockRef.current = false;
+      setResumingBackupId(null);
+    }
+  };
+
+  // Tự động kiểm tra hồi lượt mỗi 10s khi còn bản lưu đang chờ tiếp tục
+  useEffect(() => {
+    const pendingList = aiBackups.filter((b) => b.status === 'pending_resume');
+    if (pendingList.length === 0) return;
+
+    const timer = window.setInterval(() => {
+      setQuotaTickEpoch(Date.now());
+      const firstPending = pendingList[0];
+      const resetMs = firstPending.resumeAfterIso
+        ? Date.parse(firstPending.resumeAfterIso)
+        : aiQuota?.resetAtIso
+          ? Date.parse(aiQuota.resetAtIso)
+          : NaN;
+      if (Number.isFinite(resetMs) && Date.now() >= resetMs && !resumingLockRef.current) {
+        iosApi
+          .fetchAiQuotaStatus()
+          .then((snap) => {
+            setAiQuota(snap);
+            if (snap.status !== 'exhausted') {
+              void handleResumeBackup(firstPending);
+            }
+          })
+          .catch(() => undefined);
+      }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [aiBackups, aiQuota?.resetAtIso]);
 
   const curQuestion = questions[currentIdx];
   const curDraft = curQuestion ? drafts[curQuestion.id] : undefined;
@@ -1900,12 +2206,139 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           <h2 className="section-heading" style={{ marginBottom: 0 }}>
             Luyện đề &amp; Trợ giảng
           </h2>
-          {onClose && (
-            <button type="button" className="btn btn-secondary btn-compact" onClick={onClose}>
-              Đóng
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => setShowRoleGuide((v) => !v)}
+            >
+              {showRoleGuide ? 'Ẩn nguyên tắc' : 'Nguyên tắc'}
             </button>
-          )}
+            {onClose && (
+              <button type="button" className="btn btn-secondary btn-compact" onClick={onClose}>
+                Đóng
+              </button>
+            )}
+          </div>
         </div>
+
+        {(aiQuota || aiBackups.length > 0 || showRoleGuide || autoResumeNotice) && (
+          <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+            {aiQuota && (
+              <div
+                className={aiQuota.status === 'ok' ? 'sub-box-soft' : 'sub-box-amber'}
+                data-testid="ai-quota-banner"
+                style={{ fontSize: '0.84rem', padding: '8px 12px' }}
+              >
+                <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+                  <span>{aiQuota.statusLabelVi}</span>
+                  <strong>
+                    {aiQuota.status === 'exhausted'
+                      ? formatRemainingWaitVi(aiQuota, quotaTickEpoch)
+                      : `Còn ${aiQuota.remaining}/${aiQuota.dailyLimit} lượt`}
+                  </strong>
+                </div>
+              </div>
+            )}
+
+            {autoResumeNotice && (
+              <div
+                className="sub-box"
+                style={{
+                  background: 'var(--green-soft)',
+                  fontSize: '0.85rem',
+                  padding: '8px 12px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <span>{autoResumeNotice}</span>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-compact"
+                  onClick={() => setAutoResumeNotice(null)}
+                >
+                  Đóng
+                </button>
+              </div>
+            )}
+
+            {showRoleGuide && (
+              <div className="sub-box-soft" data-testid="ai-roles-guide" style={{ fontSize: '0.84rem' }}>
+                <strong style={{ display: 'block', marginBottom: 6 }}>
+                  Nguyên tắc hỗ trợ học tập
+                </strong>
+                {(aiQuota?.rolesSummaryVi?.length ? aiQuota.rolesSummaryVi : DEFAULT_ROLE_RULES_VI).map(
+                  (r) => (
+                    <div key={r.id} style={{ marginBottom: 4 }}>
+                      <strong>{r.titleVi}:</strong> {r.ruleVi}
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+
+            {aiBackups.length > 0 && (
+              <div className="sub-box-amber" data-testid="ai-backups-panel" style={{ fontSize: '0.84rem' }}>
+                <div className="row-between" style={{ marginBottom: 6 }}>
+                  <strong>Bài đã lưu an toàn ({aiBackups.length})</strong>
+                  <span style={{ color: 'var(--ink-muted)', fontSize: '0.78rem' }}>
+                    Tự làm tiếp khi hồi lượt
+                  </span>
+                </div>
+                {aiBackups.slice(0, 3).map((bk) => (
+                  <div
+                    key={bk.id}
+                    className="row-between"
+                    style={{
+                      padding: '6px 8px',
+                      background: 'var(--bg-card)',
+                      borderRadius: 8,
+                      marginBottom: 4,
+                      gap: 8,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ flex: 1, minWidth: 160 }}>
+                      <div style={{ fontWeight: 700 }}>{bk.titleVi.slice(0, 90)}</div>
+                      <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                        {bk.status === 'pending_resume' ? 'Đang chờ hồi lượt để tiếp tục' : 'Đã sao lưu tiến độ'}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-compact"
+                        disabled={resumingBackupId === bk.id}
+                        onClick={() => void handleResumeBackup(bk)}
+                      >
+                        {resumingBackupId === bk.id
+                          ? 'Đang mở...'
+                          : bk.taskType === 'exam_draft'
+                            ? 'Mở lại bài'
+                            : 'Làm tiếp ngay'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-compact"
+                        onClick={() => {
+                          setAiBackups(removeLocalAiBackup(bk.id));
+                          if (!bk.id.startsWith('local_') && !bk.id.startsWith('exam_draft_')) {
+                            void iosApi.deleteAiWorkBackup(bk.id).catch(() => undefined);
+                          }
+                        }}
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="segmented-control" style={{ marginBottom: 14 }}>
           <button
