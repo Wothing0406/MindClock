@@ -12,5 +12,5 @@
 - **Test chưa chạy/giới hạn:** Chưa chạy migration `alembic upgrade head` và Android release APK trên VPS/máy thật trong phiên làm việc này (cần môi trường VPS/PostgreSQL runtime và Android SDK).
 - **Rủi ro còn lại:** Các bản ghi DB cũ mang `CONG_NGHE` / `technology` cần chạy `alembic upgrade head` khi deploy lên VPS.
 - **Điểm tiếp tục chính xác:** Mở `deploy/selfhost/docker-compose.selfhost.yml` khi deploy lên VPS và chạy `alembic upgrade head` để áp dụng migration `0018_split_cong_nghe_and_web_push`.
-- **Git:** Đang chuẩn bị commit & push `T180` + `T182` lên `origin/main` (sẽ cập nhật SHA ở cuối phiên).
+- **Git:** nhánh `main`, commit task `d269afa141c20e782ab9a85d646a9acde9ea1857` (`d269afa`), đã xác minh push trên `origin/main`.
 - **Quyết định phải xin người phụ trách:** Không có.
