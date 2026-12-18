@@ -18,5 +18,5 @@
 
 ## Rủi ro còn lại & Điểm tiếp tục chính xác
 - **Rủi ro còn lại:** Trên VPS vẫn còn `~16 GB` Docker image của các dự án khác (`ielts_oasis_*`, `ichigate-*`) được giữ nguyên theo quy tắc an toàn không xóa chéo dự án; khi cần giải phóng thêm ổ đĩa có thể tự kiểm tra và dọn riêng trong cụm dự án đó.
-- **Nhánh & Commit GitHub:** Nhánh `main` (xem commit `T177:` trên `origin/main`).
+- **Nhánh & Commit GitHub:** Nhánh `main`, commit code `8df93ff` đã push và xác minh trên `origin/main`.
 - **Điểm tiếp tục chính xác:** Mở app/web kiểm tra trực tiếp cảm giác luồng 3 bước + thẻ Chuỗi trên điện thoại thật, và chọn các ô bài đăng trong `mindclock_content_matrix.md` để viết nội dung truyền thông.
