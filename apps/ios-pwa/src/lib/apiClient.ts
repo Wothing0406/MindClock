@@ -2533,6 +2533,25 @@ export const iosApi = {
       body: JSON.stringify(payload),
     });
   },
+
+  async fetchDailySubjectPick(yesterdaySubject?: string): Promise<{
+    localDate: string;
+    recommended: { subjectCode: string; subjectLabelVi: string; reasonVi: string };
+    alternatives: Array<{ subjectCode: string; subjectLabelVi: string; reasonVi: string }>;
+  }> {
+    const qs = yesterdaySubject ? `?yesterdaySubject=${encodeURIComponent(yesterdaySubject)}` : '';
+    return requestJson(`/v1/schedule/daily-pick${qs}`);
+  },
+
+  async fetchGroupDailySubject(groupId: string): Promise<{
+    groupId: string;
+    source: string;
+    commonSubjects: string[];
+    recommended: { subjectCode: string; subjectLabelVi: string; reasonVi: string } | null;
+    messageVi?: string;
+  }> {
+    return requestJson(`/v1/groups/${encodeURIComponent(groupId)}/daily-subject`);
+  },
 };
 
 export function connectRealtimeUpdates(

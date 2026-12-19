@@ -99,7 +99,12 @@ import {
   saveStoredSession,
 } from './lib/offlineStore';
 import { soundEngine } from './lib/soundEngine';
-import { applyWebAppUpdate, checkWebAppUpdate, WebUpdateStatus } from './lib/updateChecker';
+import {
+  WebUpdateStatus,
+  applyWebAppUpdate,
+  checkWebAppUpdate,
+  restorePreUpdateBackupIfNeeded,
+} from './lib/updateChecker';
 import {
   AlarmChallengeMode,
   AlarmItem,
@@ -178,6 +183,7 @@ export const App: React.FC = () => {
   const [applyingWebUpdate, setApplyingWebUpdate] = useState<boolean>(false);
 
   useEffect(() => {
+    restorePreUpdateBackupIfNeeded();
     let active = true;
     const runCheck = () => {
       void checkWebAppUpdate().then((res) => {
@@ -190,7 +196,10 @@ export const App: React.FC = () => {
       if (!active) return;
       setWebUpdateInfo((prev) => ({
         hasUpdate: true,
+        isRequired: Boolean(prev?.isRequired),
         latestWebBuildId: prev?.latestWebBuildId || 'new',
+        minWebBuildId: prev?.minWebBuildId || '',
+        backupRequired: Boolean(prev?.backupRequired),
         releaseNotesVi: prev?.releaseNotesVi || 'Đã có bản sửa lỗi và nâng cấp mới.',
         swWaiting: true,
       }));
@@ -769,7 +778,37 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {webUpdateInfo ? (
+      {webUpdateInfo && webUpdateInfo.isRequired ? (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Cần cập nhật bản mới"
+          data-testid="force-update-modal"
+          style={{ zIndex: 9999 }}
+        >
+          <div className="card" style={{ maxWidth: 420, margin: 'auto', display: 'grid', gap: 10 }}>
+            <h2 style={{ margin: 0, fontSize: '1.12rem' }}>Cần cập nhật bản mới</h2>
+            <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55 }}>
+              {webUpdateInfo.releaseNotesVi ||
+                'Đã có bản cập nhật quan trọng. Ứng dụng sẽ tự sao lưu dữ liệu học của bạn trước khi tải bản mới.'}
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary btn-full"
+              disabled={applyingWebUpdate}
+              onClick={() => {
+                setApplyingWebUpdate(true);
+                void applyWebAppUpdate(session?.idToken);
+              }}
+            >
+              {applyingWebUpdate ? 'Đang sao lưu...' : 'Sao lưu & Cập nhật'}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {webUpdateInfo && !webUpdateInfo.isRequired ? (
         <div className="notice-banner notice-info" role="status">
           <span>
             {webUpdateInfo.releaseNotesVi || `Có bản mới (${webUpdateInfo.latestWebBuildId}).`}
@@ -780,10 +819,10 @@ export const App: React.FC = () => {
             disabled={applyingWebUpdate}
             onClick={() => {
               setApplyingWebUpdate(true);
-              void applyWebAppUpdate();
+              void applyWebAppUpdate(session?.idToken);
             }}
           >
-            {applyingWebUpdate ? 'Đang tải...' : 'Cập nhật ngay'}
+            {applyingWebUpdate ? 'Đang sao lưu...' : 'Cập nhật ngay'}
           </button>
         </div>
       ) : null}

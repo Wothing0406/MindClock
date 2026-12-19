@@ -1,0 +1,5 @@
+# Đặc tả T191 — Force Update có sao lưu an toàn & Tự đề cử môn theo ngày
+
+- **AC-1:** Thống nhất `webBuildId = '2026.12.19-t191'`, `minWebBuildId = '2026.12.19-t191'`, `forceWebUpdate = true`, `backupRequiredBeforeUpdate = true` trên Core API, BFF và Web PWA (`sw.js` `v16`). Giữ `androidVersionCode = 2` cho tới khi rebuild & upload APK `0.3.0+3` thật.
+- **AC-2:** Endpoint `POST /v1/app-version/backup-snapshot` lưu bản sao dữ liệu trước khi cập nhật vào `AiWorkBackup` (`task_type='pre_update_snapshot'`), Web PWA luôn backup local (`mc_pre_update_backup_v1`) + remote best-effort trước khi xóa cache/reload, và hiện modal bắt buộc cập nhật khi `isRequired == true`.
+- **AC-3:** `GET /v1/schedule/daily-pick` chấm điểm môn cá nhân theo hạn thi Ma trận (`+40`), TKB hôm nay/ngày mai (`+30`), độ yếu (`+25`), số ngày chưa ôn (`+3/ngày`, max `+15`); `GET /v1/groups/{group_id}/daily-subject` chỉ xét giao tập môn 100% thành viên cùng có (`CONG_NGHE_CN`/`NN` tách riêng), ưu tiên `StudySprintDay` đang chạy hoặc xoay vòng tất định theo ngày.

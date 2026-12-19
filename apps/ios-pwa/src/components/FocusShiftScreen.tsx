@@ -88,6 +88,26 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
     wrongQuestionIds: string[];
   } | null>(null);
   const [bountyNoticeVi, setBountyNoticeVi] = useState<string | null>(null);
+  const [dailyPick, setDailyPick] = useState<{
+    recommended: { subjectCode: string; subjectLabelVi: string; reasonVi: string };
+    alternatives: Array<{ subjectCode: string; subjectLabelVi: string; reasonVi: string }>;
+  } | null>(null);
+
+  useEffect(() => {
+    if (activeShift) return;
+    let mounted = true;
+    iosApi
+      .fetchDailySubjectPick()
+      .then((res) => {
+        if (mounted && res?.recommended?.subjectCode) {
+          setDailyPick({ recommended: res.recommended, alternatives: res.alternatives || [] });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, [activeShift]);
 
   useEffect(() => {
     const list = catalog[subjectCode] || DEFAULT_TOPICS.TOAN;
@@ -399,6 +419,36 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
 
         {!activeShift && (
           <div>
+            {dailyPick && (
+              <div className="sub-box-soft" data-testid="daily-subject-pick" style={{ marginBottom: 10 }}>
+                <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: '0.86rem' }}>
+                    <strong>Gợi ý hôm nay:</strong> {dailyPick.recommended.subjectLabelVi}
+                    <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                      {dailyPick.recommended.reasonVi}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-compact"
+                      onClick={() => setSubjectCode(dailyPick.recommended.subjectCode)}
+                    >
+                      Chọn môn này
+                    </button>
+                    {dailyPick.alternatives[0] && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact"
+                        onClick={() => setSubjectCode(dailyPick.alternatives[0].subjectCode)}
+                      >
+                        Đổi môn
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
             <div style={{ marginBottom: 10 }}>
               <span className="field-label">1. Chọn môn học đầu ca</span>
               <div className="weekday-row">

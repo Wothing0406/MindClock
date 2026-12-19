@@ -245,6 +245,10 @@ from app.services.matrix_ingestion_service import (
     serialize_matrix,
     share_matrix_to_group,
 )
+from app.services.daily_pick_service import (
+    pick_daily_subject_for_group,
+    pick_daily_subject_for_user,
+)
 from app.services.redis_runtime import (
     redis_append_json_list,
     redis_get_json_list,
@@ -722,7 +726,9 @@ def create_v1_router(
             'db': 'ok' if db_ok else 'error',
             'redis': redis_status,
             'env': settings.app_env,
-            'webBuildId': '2026.12.10-t175',
+            'webBuildId': '2026.12.19-t191',
+            'minWebBuildId': '2026.12.19-t191',
+            'forceWebUpdate': True,
             'androidVersionCode': 2,
             'dbReady': db_ok,
             'dbDialect': 'sqlite' if settings.is_sqlite else 'postgresql',
@@ -735,17 +741,80 @@ def create_v1_router(
     @router.get('/app-version')
     def app_version() -> dict[str, Any]:
         return {
-            'webBuildId': '2026.12.10-t175',
+            'webBuildId': '2026.12.19-t191',
+            'minWebBuildId': '2026.12.19-t191',
+            'forceWebUpdate': True,
+            'backupRequiredBeforeUpdate': True,
             'androidVersionName': '0.2.0',
             'androidVersionCode': 2,
             'minAndroidVersionCode': 2,
             'apkDownloadUrl': 'https://mindclock.online/download/mindclock-android.apk',
             'downloadPageUrl': 'https://mindclock.online/download',
             'releaseNotesVi': (
-                'Cập nhật hệ thống tự kiểm tra lỗi đăng nhập, lọc đúng chương đang học trên lớp, '
-                'tối giản thêm lịch học 1–2 chạm và sửa vùng va chạm Quán Cafe.'
+                'Bản cập nhật quan trọng: thêm kho Ma trận đề cương, Chặng học nhóm 70/30, '
+                '12 Boss môn học, hình vẽ 3 pha/pH, Biên lai ca học pixel và tự đề cử môn theo ngày. '
+                'Dữ liệu học tập của bạn được sao lưu tự động trước khi tải bản mới.'
             ),
         }
+
+    @router.post('/app-version/backup-snapshot')
+    def post_pre_update_backup_snapshot(
+        payload: dict[str, Any] = Body(default_factory=dict),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        """Sao lưu an toàn dữ liệu client trước khi chạy force update (`T191`)."""
+        import json as _json
+
+        from_build = str(payload.get('fromBuildId') or 'unknown')[:48]
+        raw_snapshot = payload.get('snapshot') if isinstance(payload.get('snapshot'), dict) else {}
+        encoded = _json.dumps(raw_snapshot, ensure_ascii=False)
+        if len(encoded) > 64_000:
+            raise _api_error(413, 'BACKUP_TOO_LARGE', 'Bản sao lưu vượt quá giới hạn 64 KB.')
+        row = upsert_work_backup(
+            db,
+            user_id=principal.user.id,
+            client_backup_id=f'pre_update_{from_build}',
+            task_type='pre_update_snapshot',
+            subject_code='TOAN',
+            title_vi=f'Sao lưu trước cập nhật ({from_build})',
+            payload={'fromBuildId': from_build, 'snapshot': raw_snapshot},
+            status='saved',
+            reason='manual_safe',
+        )
+        return {
+            'success': True,
+            'data': {
+                'backupId': row.id,
+                'fromBuildId': from_build,
+                'savedAtIso': row.updated_at.isoformat() if row.updated_at else '',
+            },
+            'backupId': row.id,
+        }
+
+    @router.get('/schedule/daily-pick')
+    def get_personal_daily_pick(
+        yesterday_subject: str | None = Query(default=None, alias='yesterdaySubject'),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        data = pick_daily_subject_for_user(
+            db,
+            user=principal.user,
+            yesterday_subject=yesterday_subject,
+        )
+        return {'success': True, 'data': data, **data}
+
+    @router.get('/groups/{group_id}/daily-subject')
+    def get_group_daily_subject(
+        group_id: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        data = pick_daily_subject_for_group(db, group_id=group_id, user_id=principal.user.id)
+        if data.get('errorCode'):
+            raise _api_error(403, str(data['errorCode']), str(data['messageVi']))
+        return {'success': True, 'data': data, **data}
 
     def _normalize_avatar_id(raw: str | None) -> str:
         val = (raw or '').strip()[:40]

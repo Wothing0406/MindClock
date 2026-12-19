@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'mindclock-ios-shell-v15';
+const SHELL_CACHE = 'mindclock-ios-shell-v16';
 const CORE_URLS = [
   '/',
   '/index.html',
