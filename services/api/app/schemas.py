@@ -682,3 +682,18 @@ class SprintRescheduleRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     day_index: int = Field(default=1, alias='dayIndex', ge=1, le=14)
     new_alarm_time: str = Field(alias='newAlarmTime', min_length=4, max_length=8)
+
+
+class MatrixCheckpointRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    phase: str = Field(default='unlock', pattern=r'^(unlock|mid_check|end_test)$')
+    shift_id: str = Field(default='', alias='shiftId', max_length=64)
+    cell_id: str | None = Field(default=None, alias='cellId', max_length=64)
+    deferred_paper: bool = Field(default=False, alias='deferredPaper')
+
+
+class MatrixCheckpointSubmitRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    cell_id: str = Field(alias='cellId', min_length=2, max_length=64)
+    correct_count: int = Field(alias='correctCount', ge=0, le=20)
+    total_count: int = Field(alias='totalCount', ge=1, le=20)

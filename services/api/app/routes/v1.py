@@ -107,8 +107,11 @@ from app.services.question_generator import (
     sync_daily_curriculum_with_ai_if_needed,
 )
 from app.services.boss_arena_service import (
+    MatrixBossError,
     create_boss_encounter_bundle,
+    create_matrix_boss_encounter,
     list_unlocked_subject_bosses,
+    submit_matrix_checkpoint_result,
 )
 from app.services.npc_persona_engine import (
     PlayerPersonaContext,
@@ -143,6 +146,8 @@ from app.schemas import (
     ExamGradeSheetRequest,
     MatrixConfirmRequest,
     MatrixParseRequest,
+    MatrixCheckpointRequest,
+    MatrixCheckpointSubmitRequest,
     MatrixShareGroupRequest,
     SprintCreateRequest,
     SprintEnrollRequest,
@@ -6066,5 +6071,61 @@ def create_v1_router(
     ) -> dict[str, Any]:
         data = leave_sprint_enrollment(db, user_id=principal.user.id, sprint_id=sprint_id)
         return {'success': True, 'data': data, **data}
+
+    @router.post('/matrices/{matrix_id}/checkpoint-question')
+    def post_matrix_checkpoint_question(
+        matrix_id: str,
+        payload: MatrixCheckpointRequest,
+        request: Request,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store = FirestoreBankStore(db, settings=settings)
+        seen: set[str] | None = getattr(request.app.state, 'mid_check_seen', None)
+        if seen is None:
+            seen = set()
+            request.app.state.mid_check_seen = seen
+        try:
+            data = create_matrix_boss_encounter(
+                db,
+                store,
+                user_id=principal.user.id,
+                matrix_id=matrix_id,
+                phase=payload.phase,
+                shift_id=payload.shift_id,
+                cell_id=payload.cell_id,
+                deferred_paper=payload.deferred_paper,
+                mid_check_seen=seen,
+                settings=settings,
+            )
+            if data.get('questions'):
+                data['questions'] = [
+                    _sanitize_generated_question_for_client(q, include_solution=False)
+                    for q in data['questions']
+                ]
+            return {'success': True, 'data': data, **data}
+        except MatrixBossError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/matrices/{matrix_id}/checkpoint-submit')
+    def post_matrix_checkpoint_submit(
+        matrix_id: str,
+        payload: MatrixCheckpointSubmitRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            data = submit_matrix_checkpoint_result(
+                db,
+                user_id=principal.user.id,
+                matrix_id=matrix_id,
+                cell_id=payload.cell_id,
+                correct_count=payload.correct_count,
+                total_count=payload.total_count,
+            )
+            return {'success': True, 'data': data, **data}
+        except MatrixBossError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
 
     return router

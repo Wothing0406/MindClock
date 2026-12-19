@@ -2475,6 +2475,38 @@ export const iosApi = {
       body: JSON.stringify({}),
     });
   },
+
+  async fetchMatrixCheckpointQuestion(
+    matrixId: string,
+    payload: {
+      phase: 'unlock' | 'mid_check' | 'end_test';
+      shiftId?: string;
+      cellId?: string;
+      deferredPaper?: boolean;
+    }
+  ): Promise<Record<string, unknown>> {
+    return requestJson(`/v1/matrices/${encodeURIComponent(matrixId)}/checkpoint-question`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async submitMatrixCheckpointResult(
+    matrixId: string,
+    payload: { cellId: string; correctCount: number; totalCount: number }
+  ): Promise<{
+    matrixId: string;
+    cellId: string;
+    damageDealt: number;
+    armorRemaining: number;
+    attemptsCount: number;
+    correctCount: number;
+  }> {
+    return requestJson(`/v1/matrices/${encodeURIComponent(matrixId)}/checkpoint-submit`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };
 
 export function connectRealtimeUpdates(

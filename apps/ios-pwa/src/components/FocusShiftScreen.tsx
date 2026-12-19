@@ -62,6 +62,9 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
     initialShift ? initialShift.plannedMinutes * 60 : 25 * 60
   );
   const [pausedForBreak, setPausedForBreak] = useState(false);
+  const [midCheckDoneForShift, setMidCheckDoneForShift] = useState<string | null>(null);
+  const [midCheckOpen, setMidCheckOpen] = useState(false);
+  const [midCheckPaperNotice, setMidCheckPaperNotice] = useState<string | null>(null);
 
   const [checkoutQuestions, setCheckoutQuestions] = useState<ChallengeQuestion[]>([]);
   const [checkoutDrafts, setCheckoutDrafts] = useState<QuestionAnswerDraft[]>([]);
@@ -245,6 +248,34 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
       isAnswerDraftComplete(q, checkoutDrafts[idx] || createEmptyAnswerDraft(q))
     );
 
+  const elapsedMin = activeShift
+    ? Math.max(0, Math.floor((activeShift.plannedMinutes * 60 - focusRemainingSec) / 60))
+    : 0;
+  const midCheckEligible = Boolean(
+    activeShift &&
+      activeShift.state === 'running' &&
+      activeShift.plannedMinutes >= 40 &&
+      elapsedMin >= 18 &&
+      elapsedMin <= 32 &&
+      midCheckDoneForShift !== activeShift.shiftId
+  );
+
+  useEffect(() => {
+    if (midCheckEligible && !pausedForBreak) {
+      setMidCheckOpen(true);
+    }
+  }, [midCheckEligible, pausedForBreak]);
+
+  const handleDeferMidCheckPaper = () => {
+    if (!activeShift) return;
+    setMidCheckDoneForShift(activeShift.shiftId);
+    setMidCheckOpen(false);
+    setPausedForBreak(true);
+    setMidCheckPaperNotice(
+      'Đã tạm dừng để bạn làm giấy. Khi rảnh quay lại nhé, không mất điểm hay chuỗi đâu.'
+    );
+  };
+
   return (
     <div style={{ paddingBottom: 24 }}>
       <section className="card card-green mc-enter" aria-label="Ca học tập trung chống giờ ảo">
@@ -406,6 +437,43 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
                 Hết giờ bạn làm nhanh <strong>3 câu chốt ca trong 90 giây</strong> để nhận đủ {activeShift.plannedMinutes} phút học thật &amp; Xu.
               </div>
             </div>
+
+            {midCheckPaperNotice && (
+              <div className="notice-banner notice-info" style={{ marginBottom: 10 }}>
+                <span>{midCheckPaperNotice}</span>
+              </div>
+            )}
+
+            {midCheckOpen && (
+              <div className="sub-box" data-testid="mid-check-prompt" style={{ marginBottom: 10 }}>
+                <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                  Kiểm tra nhanh giữa giờ (phút 18–32)
+                </div>
+                <div style={{ fontSize: '0.84rem', marginBottom: 8 }}>
+                  Bạn đang giải nháp trên giấy hay cần trả lời ngay? Chọn thoải mái, không trừ điểm.
+                </div>
+                <div className="grid-2">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    onClick={handleDeferMidCheckPaper}
+                  >
+                    Đang làm giấy, trả lời sau
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-compact"
+                    onClick={() => {
+                      if (activeShift) setMidCheckDoneForShift(activeShift.shiftId);
+                      setMidCheckOpen(false);
+                      setMidCheckPaperNotice('Tiếp tục tập trung tốt nhé!');
+                    }}
+                  >
+                    Vẫn đang học
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="grid-2" style={{ marginBottom: 10 }}>
               <button

@@ -1,11 +1,9 @@
-"""Hệ thống Boss Đa Môn THPT Đầy Đủ 9+ Môn Học (`T137 §1, §2, §3`):
-- Mở khóa toàn bộ Boss theo từng môn học THPT (`Toán`, `Vật lí`, `Hóa học`, `Sinh học`,
-  `Ngữ văn`, `Lịch sử`, `Địa lí`, `Tin học`, `Tiếng Anh` + `GDKT&PL`), chấm dứt hoàn toàn
-  tình trạng khóa cứng hoặc gán trùng `boss-ngu-phap` của Tiếng Anh cho môn khác.
+"""Hệ thống Boss Đa Môn THPT Đầy Đủ 12 Môn Học (`T137`, `T186`):
+- Mở khóa toàn bộ 12 Boss theo từng môn học THPT (đủ 9 môn cốt lõi + `GDKT_PL` + `CONG_NGHE_CN`
+  + `CONG_NGHE_NN`), chấm dứt hoàn toàn tình trạng khóa cứng hoặc gán trùng sprite.
 - Tự động leo thang chỉ số HP/Giáp và bậc độ khó câu hỏi (`Tier 2 -> Tier 4 Vận dụng cao`)
   theo `playerLevel` và `bossLevel`.
-- Sinh câu hỏi chiến đấu trực tuyến bằng Live Gemini API theo chuẩn QĐ 764 + tỷ lệ `60% tuần hiện tại / 40% ôn tập`
-  và chống trùng lặp `100%` qua `user_question_history`.
+- Vòng lặp 3 điểm chạm bám Ma trận đề cương (`unlock | mid_check | end_test`), không chép nguyên văn đề cương gốc.
 """
 
 from __future__ import annotations
@@ -154,6 +152,32 @@ THPT_SUBJECT_BOSS_ROSTER: dict[str, dict[str, Any]] = {
         'baseHp': 115,
         'unlocked': True,
     },
+    'CONG_NGHE_CN': {
+        'bossId': 'boss_cong_nghe_cn_ba_pha',
+        'subjectCode': 'CONG_NGHE_CN',
+        'subjectLabelVi': 'Công nghệ (Công nghiệp)',
+        'bossNameVi': 'Hộ Vệ Lưới Điện 3 Pha',
+        'bossSpriteId': 'anh-hai-ly',
+        'mentorId': 'anh-hai-ly',
+        'mentorNameVi': 'Anh Hải Lý',
+        'signatureSkillVi': 'Xung Áp Dây Nối Sao & Cổng Logic',
+        'counterTipVi': 'Phân biệt rõ điện áp dây và điện áp pha khi tải nối sao (Ud = √3 Up) hay tam giác (Ud = Up).',
+        'baseHp': 115,
+        'unlocked': True,
+    },
+    'CONG_NGHE_NN': {
+        'bossId': 'boss_cong_nghe_nn_dat_trong',
+        'subjectCode': 'CONG_NGHE_NN',
+        'subjectLabelVi': 'Công nghệ (Nông nghiệp)',
+        'bossNameVi': 'Thủ Lĩnh Thổ Nhưỡng & Sinh Thái',
+        'bossSpriteId': 'anh-nam-sinh',
+        'mentorId': 'anh-nam-sinh',
+        'mentorNameVi': 'Anh Nam Sinh',
+        'signatureSkillVi': 'Bão Chua pH Đất & Bẫy Phòng Trừ IPM',
+        'counterTipVi': 'Nhớ quy tắc bón vôi cải tạo đất chua (pH < 5,5) và ưu tiên thiên địch trước thuốc hóa học.',
+        'baseHp': 115,
+        'unlocked': True,
+    },
 }
 
 CORE_9_BOSS_SUBJECT_ORDER: tuple[str, ...] = (
@@ -269,4 +293,240 @@ def create_boss_encounter_bundle(
         'liveGeminiCount': exam_bundle['liveGeminiCount'],
         'aiGenerated': exam_bundle['aiGenerated'],
         'questions': exam_bundle['questions'],
+    }
+
+
+class MatrixBossError(Exception):
+    def __init__(self, *, status_code: int, code: str, message_vi: str) -> None:
+        super().__init__(message_vi)
+        self.status_code = status_code
+        self.code = code
+        self.message_vi = message_vi
+
+
+def _pick_matrix_cell(
+    cells: list[Any],
+    *,
+    cell_id: str | None = None,
+) -> Any:
+    if cell_id:
+        for c in cells:
+            if c.id == cell_id:
+                return c
+    # Ưu tiên ô chưa vững / giáp còn nhiều
+    return sorted(
+        cells,
+        key=lambda c: (
+            (c.correct_count / float(c.attempts_count)) if c.attempts_count > 0 else 0.0,
+            -int(c.armor_remaining or 0),
+            -float(c.weight_points or 1.0),
+            int(c.order_index or 0),
+        ),
+    )[0]
+
+
+def create_matrix_boss_encounter(
+    db: Any,
+    store: FirestoreBankStore,
+    *,
+    user_id: str,
+    matrix_id: str,
+    phase: str,
+    shift_id: str = '',
+    cell_id: str | None = None,
+    deferred_paper: bool = False,
+    mid_check_seen: set[str] | None = None,
+    player_level: int = 1,
+    boss_level: int = 1,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    """Sinh câu hỏi cho 3 điểm chạm báo thức/học bám đúng Ma trận đề cương (`T186`)."""
+    from sqlalchemy import select
+    from app.db.models import CommitmentGroupMember, ExamMatrix, ExamMatrixCell
+
+    clean_phase = (phase or 'unlock').strip().lower()
+    if clean_phase not in {'unlock', 'mid_check', 'end_test'}:
+        raise MatrixBossError(
+            status_code=422,
+            code='INVALID_CHECKPOINT_PHASE',
+            message_vi='Pha kiểm tra chưa hợp lệ.',
+        )
+
+    matrix = db.scalar(select(ExamMatrix).where(ExamMatrix.id == matrix_id))
+    if matrix is None:
+        raise MatrixBossError(
+            status_code=404, code='MATRIX_NOT_FOUND', message_vi='Không tìm thấy ma trận này.'
+        )
+    if matrix.scope == 'personal' and matrix.owner_user_id != user_id:
+        raise MatrixBossError(
+            status_code=403,
+            code='FORBIDDEN_OWNER',
+            message_vi='Không có quyền truy cập ma trận của người khác.',
+        )
+    if matrix.scope == 'group' and matrix.group_id:
+        is_member = db.scalar(
+            select(CommitmentGroupMember).where(
+                CommitmentGroupMember.group_id == matrix.group_id,
+                CommitmentGroupMember.user_id == user_id,
+                CommitmentGroupMember.status == 'active',
+            )
+        )
+        if is_member is None:
+            raise MatrixBossError(
+                status_code=403,
+                code='FORBIDDEN_GROUP_MEMBER',
+                message_vi='Bạn chưa thuộc nhóm của ma trận này.',
+            )
+    if matrix.status != 'active':
+        raise MatrixBossError(
+            status_code=400,
+            code='MATRIX_NOT_CONFIRMED',
+            message_vi='Cần xác nhận ma trận trước khi vào thử thách.',
+        )
+
+    # Xử lý nút "Đang làm giấy, trả lời sau" (không phạt điểm, không mất chuỗi)
+    if clean_phase == 'mid_check' and deferred_paper:
+        return {
+            'matrixId': matrix.id,
+            'phase': 'mid_check',
+            'status': 'paused_for_paper',
+            'penaltyXp': 0,
+            'streakLost': False,
+            'messageVi': 'Đã tạm dừng để bạn làm giấy. Khi rảnh quay lại nhé, không mất điểm đâu.',
+            'questions': [],
+        }
+
+    # Giới hạn mid_check tối đa 1 lần mỗi ca học
+    if clean_phase == 'mid_check' and shift_id and mid_check_seen is not None:
+        guard_key = f'{user_id}:{shift_id}:{matrix.id}'
+        if guard_key in mid_check_seen:
+            raise MatrixBossError(
+                status_code=409,
+                code='MID_CHECK_ALREADY_USED',
+                message_vi='Ca này đã có 1 câu kiểm tra giữa giờ rồi, bạn cứ tập trung tiếp nhé.',
+            )
+        mid_check_seen.add(guard_key)
+
+    cells = list(
+        db.scalars(
+            select(ExamMatrixCell)
+            .where(ExamMatrixCell.matrix_id == matrix.id, ExamMatrixCell.user_confirmed.is_(True))
+            .order_by(ExamMatrixCell.order_index)
+        )
+    )
+    if not cells:
+        raise MatrixBossError(
+            status_code=400,
+            code='MATRIX_NO_CONFIRMED_CELLS',
+            message_vi='Ma trận chưa có chủ đề nào được xác nhận.',
+        )
+
+    target_cell = _pick_matrix_cell(cells, cell_id=cell_id)
+    q_count = 1 if clean_phase in {'unlock', 'mid_check'} else min(5, max(3, int(target_cell.question_quota or 3)))
+    cfg = settings or get_settings()
+    boss = get_boss_spec_for_subject(
+        matrix.subject_code,
+        player_level=player_level,
+        boss_level=boss_level,
+    )
+    exam_bundle = generate_exam_or_practice_set(
+        store,
+        subject=matrix.subject_code,
+        grade=matrix.grade_level,
+        topic=target_cell.topic_id,
+        prefer_live_gemini=False,
+        user_id=user_id,
+        player_level=player_level,
+        boss_level=boss_level,
+        question_count=q_count,
+        mcq_only=(clean_phase in {'unlock', 'mid_check'}),
+        use_60_40_mix=False,
+        settings=cfg,
+    )
+
+    armor_segments = [
+        {
+            'cellId': c.id,
+            'topicTitleVi': c.topic_title_vi,
+            'armorHp': int(c.armor_hp or 30),
+            'armorRemaining': int(c.armor_remaining or 0),
+            'broken': int(c.armor_remaining or 0) <= 0,
+        }
+        for c in cells
+    ]
+    return {
+        'matrixId': matrix.id,
+        'phase': clean_phase,
+        'status': 'ready',
+        'midCheckWindowMinutes': [18, 32],
+        'allowDeferPaper': clean_phase == 'mid_check',
+        'deferLabelVi': 'Đang làm giấy, trả lời sau' if clean_phase == 'mid_check' else '',
+        'boss': {
+            **boss,
+            'maxHp': sum(s['armorHp'] for s in armor_segments),
+            'remainingHp': sum(s['armorRemaining'] for s in armor_segments),
+            'armorSegments': armor_segments,
+        },
+        'targetCell': {
+            'cellId': target_cell.id,
+            'topicId': target_cell.topic_id,
+            'topicTitleVi': target_cell.topic_title_vi,
+            'subjectCode': matrix.subject_code,
+        },
+        'questions': exam_bundle['questions'],
+    }
+
+
+def submit_matrix_checkpoint_result(
+    db: Any,
+    *,
+    user_id: str,
+    matrix_id: str,
+    cell_id: str,
+    correct_count: int,
+    total_count: int,
+) -> dict[str, Any]:
+    """Cập nhật số lượt làm thật và máu giáp Boss theo ô Ma trận (`T186`)."""
+    from sqlalchemy import select
+    from app.db.models import CommitmentGroupMember, ExamMatrix, ExamMatrixCell
+
+    matrix = db.scalar(select(ExamMatrix).where(ExamMatrix.id == matrix_id))
+    if matrix is None:
+        raise MatrixBossError(status_code=404, code='MATRIX_NOT_FOUND', message_vi='Không tìm thấy ma trận này.')
+    if matrix.scope == 'personal' and matrix.owner_user_id != user_id:
+        raise MatrixBossError(status_code=403, code='FORBIDDEN_OWNER', message_vi='Không có quyền cập nhật ma trận này.')
+    if matrix.scope == 'group' and matrix.group_id:
+        is_member = db.scalar(
+            select(CommitmentGroupMember).where(
+                CommitmentGroupMember.group_id == matrix.group_id,
+                CommitmentGroupMember.user_id == user_id,
+                CommitmentGroupMember.status == 'active',
+            )
+        )
+        if is_member is None:
+            raise MatrixBossError(status_code=403, code='FORBIDDEN_GROUP_MEMBER', message_vi='Bạn chưa thuộc nhóm này.')
+
+    cell = db.scalar(
+        select(ExamMatrixCell).where(
+            ExamMatrixCell.id == cell_id, ExamMatrixCell.matrix_id == matrix.id
+        )
+    )
+    if cell is None:
+        raise MatrixBossError(status_code=404, code='CELL_NOT_FOUND', message_vi='Không tìm thấy ô kiến thức này.')
+
+    safe_total = max(1, int(total_count or 1))
+    safe_correct = max(0, min(safe_total, int(correct_count or 0)))
+    cell.attempts_count = int(cell.attempts_count or 0) + safe_total
+    cell.correct_count = int(cell.correct_count or 0) + safe_correct
+    damage = safe_correct * 12
+    cell.armor_remaining = max(0, int(cell.armor_remaining or 0) - damage)
+    db.commit()
+    db.refresh(cell)
+    return {
+        'matrixId': matrix.id,
+        'cellId': cell.id,
+        'damageDealt': damage,
+        'armorRemaining': int(cell.armor_remaining or 0),
+        'attemptsCount': int(cell.attempts_count or 0),
+        'correctCount': int(cell.correct_count or 0),
     }
