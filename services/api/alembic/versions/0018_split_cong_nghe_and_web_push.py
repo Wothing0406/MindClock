@@ -46,7 +46,9 @@ def upgrade() -> None:
         'group_mistake_bounties',
     ):
         if inspector.has_table(table_name):
-            op.execute(sa.text(f"UPDATE {table_name} SET subject_code = 'CONG_NGHE_CN' WHERE UPPER(subject_code) IN ('CONG_NGHE', 'TECHNOLOGY')"))
+            cols = {c['name'] for c in inspector.get_columns(table_name)}
+            if 'subject_code' in cols:
+                op.execute(sa.text(f"UPDATE {table_name} SET subject_code = 'CONG_NGHE_CN' WHERE UPPER(subject_code) IN ('CONG_NGHE', 'TECHNOLOGY')"))
 
 
 def downgrade() -> None:
