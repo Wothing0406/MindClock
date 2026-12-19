@@ -670,3 +670,61 @@ export interface AiQuotaStatus {
   rolesSummaryVi: AiRoleOverviewItem[];
   activeBackups: AiWorkBackupItem[];
 }
+
+export interface ExamMatrixCellItem {
+  id: string;
+  orderIndex: number;
+  topicId: string;
+  topicTitleVi: string;
+  weightPoints: number;
+  questionQuota: number;
+  difficultyBand: 'easy' | 'medium' | 'hard' | string;
+  verifyState: 'matched' | 'needs_review' | string;
+  userConfirmed: boolean;
+  armorHp: number;
+  armorRemaining: number;
+  attemptsCount: number;
+  correctCount: number;
+}
+
+export interface ExamMatrixItem {
+  id: string;
+  ownerUserId: string;
+  groupId?: string | null;
+  scope: 'personal' | 'group' | 'community_template' | string;
+  trackKey: string;
+  subjectCode: string;
+  subjectLabelVi: string;
+  gradeLevel: string;
+  titleVi: string;
+  examDate?: string | null;
+  sourceKind: string;
+  sourceFileName?: string;
+  sourceCleaned: boolean;
+  alignmentScore: number;
+  status: 'draft' | 'active' | 'archived' | string;
+  bossTotalHp: number;
+  bossRemainingHp: number;
+  confirmedAtIso?: string | null;
+  updatedAtIso?: string | null;
+  cells: ExamMatrixCellItem[];
+}
+
+export interface ExamMatrixForecast {
+  matrixId: string;
+  status: 'estimated' | 'insufficient_data' | string;
+  summaryVi: string;
+  estimatedScoreMin: number | null;
+  estimatedScoreMax: number | null;
+  coveredWeightRatio?: number;
+  cells: Array<{
+    cellId: string;
+    topicId: string;
+    topicTitleVi: string;
+    attemptsCount: number;
+    correctCount: number;
+    status: string;
+    statusLabelVi: string;
+    accuracyRatio: number | null;
+  }>;
+}

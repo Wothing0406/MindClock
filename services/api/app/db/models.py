@@ -4,6 +4,7 @@ import uuid
 from sqlalchemy import (
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -1102,3 +1103,70 @@ class AiWorkBackup(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )
+
+
+class ExamMatrix(Base):
+    """Đề cương / Ma trận kiểm tra (Kho Cá nhân · Kho Nhóm · Mẫu cộng đồng) (`T185`)."""
+
+    __tablename__ = 'exam_matrices'
+    __table_args__ = (
+        Index('ix_exam_matrices_owner_scope', 'owner_user_id', 'scope', 'status'),
+        Index('ix_exam_matrices_group_status', 'group_id', 'status'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    owner_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE')
+    )
+    group_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey('commitment_groups.id', ondelete='SET NULL'), nullable=True
+    )
+    parent_matrix_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    scope: Mapped[str] = mapped_column(String(24), default='personal')
+    track_key: Mapped[str] = mapped_column(String(96), default='L12:TOAN')
+    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
+    grade_level: Mapped[str] = mapped_column(String(24), default='Lớp 12')
+    title_vi: Mapped[str] = mapped_column(String(200), default='Ma trận ôn tập')
+    exam_date: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    source_kind: Mapped[str] = mapped_column(String(24), default='text')
+    source_file_name: Mapped[str] = mapped_column(String(160), default='')
+    source_text: Mapped[str] = mapped_column(Text, default='')
+    source_cleaned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    alignment_score: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(24), default='draft')
+    confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class ExamMatrixCell(Base):
+    """Từng ô kiến thức trong Ma trận đề cương = 1 mảnh giáp Boss (`T185` / `T186`)."""
+
+    __tablename__ = 'exam_matrix_cells'
+    __table_args__ = (
+        Index('ix_exam_matrix_cells_matrix_order', 'matrix_id', 'order_index'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    matrix_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey('exam_matrices.id', ondelete='CASCADE')
+    )
+    order_index: Mapped[int] = mapped_column(Integer, default=0)
+    topic_id: Mapped[str] = mapped_column(String(96), default='general')
+    topic_title_vi: Mapped[str] = mapped_column(String(220))
+    weight_points: Mapped[float] = mapped_column(Float, default=1.0)
+    question_quota: Mapped[int] = mapped_column(Integer, default=2)
+    difficulty_band: Mapped[str] = mapped_column(String(16), default='medium')
+    verify_state: Mapped[str] = mapped_column(String(24), default='needs_review')
+    user_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
+    armor_hp: Mapped[int] = mapped_column(Integer, default=30)
+    armor_remaining: Mapped[int] = mapped_column(Integer, default=30)
+    attempts_count: Mapped[int] = mapped_column(Integer, default=0)
+    correct_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

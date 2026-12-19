@@ -22,6 +22,7 @@ import {
   PacingScope,
   StudentUser,
 } from '../types';
+import { ExamMatrixVaultPanel } from './ExamMatrixVaultPanel';
 import { MathInputKeypad } from './MathInputKeypad';
 import { MathText, StepExplanationList } from './MathText';
 import { QuestionDiagramCard } from './QuestionDiagramCard';
@@ -38,7 +39,7 @@ export interface StoredMistakeItem {
 
 interface AiPracticeAndTutorScreenProps {
   user: StudentUser;
-  initialSubTab?: 'exam' | 'tutor' | 'advisors';
+  initialSubTab?: 'exam' | 'matrix' | 'tutor' | 'advisors';
   initialSubjectCode?: string;
   initialQuestionCount?: number;
   initialTimedExam?: boolean;
@@ -198,7 +199,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   onClose,
   onRefreshHub,
 }) => {
-  const [subTab, setSubTab] = useState<'exam' | 'tutor' | 'advisors'>(initialSubTab);
+  const [subTab, setSubTab] = useState<'exam' | 'matrix' | 'tutor' | 'advisors'>(initialSubTab);
   const [subjectCode, setSubjectCode] = useState<string>(
     initialSubjectCode || user.selectedSubjects?.[0] || 'TOAN'
   );
@@ -2353,6 +2354,16 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           </button>
           <button
             type="button"
+            className={`segmented-btn ${subTab === 'matrix' ? 'segmented-btn-active' : ''}`}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setSubTab('matrix');
+            }}
+          >
+            Ma trận
+          </button>
+          <button
+            type="button"
             className={`segmented-btn ${subTab === 'tutor' ? 'segmented-btn-active' : ''}`}
             onClick={() => {
               soundEngine.playUiTap();
@@ -2636,6 +2647,18 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
               </div>
             </div>
           </div>
+        )}
+
+        {subTab === 'matrix' && (
+          <ExamMatrixVaultPanel
+            defaultGradeLevel={gradeLevel}
+            defaultSubjectCode={subjectCode}
+            onSelectActiveMatrix={(m) => {
+              setSubjectCode(m.subjectCode);
+              setGradeLevel(m.gradeLevel);
+              setSubTab('exam');
+            }}
+          />
         )}
 
         {subTab === 'tutor' && (

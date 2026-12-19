@@ -14,6 +14,8 @@ import {
   CoreUserProfile,
   CurriculumMemoryItem,
   DailyReportItem,
+  ExamMatrixForecast,
+  ExamMatrixItem,
   ExamReviewItem,
   FriendRequestItem,
   GeneratedExamQuestion,
@@ -2310,6 +2312,108 @@ export const iosApi = {
       equippedTitleVi: item.equippedTitleVi ? String(item.equippedTitleVi) : undefined,
       isSelf: Boolean(item.isSelf),
     }));
+  },
+
+  async parseExamMatrixText(params: {
+    subjectCode: string;
+    gradeLevel: string;
+    titleVi: string;
+    rawText: string;
+    examDate?: string;
+  }): Promise<{ matrix: ExamMatrixItem; audit: Record<string, unknown> }> {
+    return requestJson('/v1/matrices/parse', {
+      method: 'POST',
+      body: JSON.stringify({
+        subjectCode: params.subjectCode,
+        gradeLevel: params.gradeLevel,
+        titleVi: params.titleVi,
+        rawText: params.rawText,
+        sourceKind: 'text',
+        examDate: params.examDate || null,
+      }),
+    });
+  },
+
+  async uploadExamMatrixFile(params: {
+    subjectCode: string;
+    gradeLevel: string;
+    titleVi?: string;
+    examDate?: string;
+    file: File;
+  }): Promise<{ matrix: ExamMatrixItem; audit: Record<string, unknown> }> {
+    const session = loadStoredSession();
+    const form = new FormData();
+    form.append('subjectCode', params.subjectCode);
+    form.append('gradeLevel', params.gradeLevel);
+    form.append('titleVi', params.titleVi || params.file.name);
+    if (params.examDate) form.append('examDate', params.examDate);
+    form.append('file', params.file);
+    const headers: Record<string, string> = {};
+    if (session?.idToken) headers.Authorization = `Bearer ${session.idToken}`;
+    const res = await fetch(`${API_BASE}/v1/matrices/upload`, {
+      method: 'POST',
+      headers,
+      body: form,
+    });
+    const parsed = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!res.ok) {
+      const errObj = (parsed?.error ||
+        (parsed?.detail as Record<string, unknown> | undefined)?.error) as
+        | { code?: string; message?: string; details?: Record<string, unknown> }
+        | undefined;
+      throw new UserFacingError(
+        errObj?.message || 'Chưa đọc được file đề cương này.',
+        errObj?.code || `HTTP_${res.status}`,
+        res.status,
+        errObj?.details
+      );
+    }
+    const dataObj = (parsed?.data || parsed) as {
+      matrix: ExamMatrixItem;
+      audit: Record<string, unknown>;
+    };
+    return dataObj;
+  },
+
+  async confirmExamMatrix(
+    matrixId: string,
+    confirmedCellIds: string[]
+  ): Promise<{ matrix: ExamMatrixItem }> {
+    return requestJson(`/v1/matrices/${encodeURIComponent(matrixId)}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify({ confirmedCellIds }),
+    });
+  },
+
+  async shareExamMatrixToGroup(
+    matrixId: string,
+    groupId: string
+  ): Promise<{ matrix: ExamMatrixItem }> {
+    return requestJson(`/v1/matrices/${encodeURIComponent(matrixId)}/share-to-group`, {
+      method: 'POST',
+      body: JSON.stringify({ groupId }),
+    });
+  },
+
+  async fetchExamMatricesVault(
+    scope: 'personal' | 'group' | 'community',
+    groupId?: string
+  ): Promise<ExamMatrixItem[]> {
+    const qs = new URLSearchParams({ scope });
+    if (groupId) qs.set('groupId', groupId);
+    const raw = await requestJson<{ items?: ExamMatrixItem[] }>(`/v1/matrices/vault?${qs.toString()}`);
+    return Array.isArray(raw.items) ? raw.items : [];
+  },
+
+  async archiveAndCleanExamMatrix(matrixId: string): Promise<{ matrix: ExamMatrixItem }> {
+    return requestJson(`/v1/matrices/${encodeURIComponent(matrixId)}/archive-and-clean`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  async fetchExamMatrixForecast(matrixId: string): Promise<ExamMatrixForecast> {
+    return requestJson(`/v1/matrices/${encodeURIComponent(matrixId)}/forecast`);
   },
 };
 

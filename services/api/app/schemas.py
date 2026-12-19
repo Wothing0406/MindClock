@@ -640,3 +640,23 @@ class AiWorkBackupUpsertRequest(ApiModel):
     payload: dict[str, Any] = Field(default_factory=dict)
     status: str = Field(default='saved', pattern=r'^(saved|pending_resume)$')
     reason: str = Field(default='near_limit', pattern=r'^(near_limit|exhausted|manual_safe)$')
+
+
+class MatrixParseRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    subject_code: str = Field(alias='subjectCode', min_length=2, max_length=32)
+    grade_level: str = Field(default='Lớp 12', alias='gradeLevel', min_length=2, max_length=24)
+    title_vi: str = Field(default='', alias='titleVi', max_length=190)
+    raw_text: str = Field(alias='rawText', min_length=1, max_length=30000)
+    source_kind: str = Field(default='text', alias='sourceKind', max_length=24)
+    exam_date: str | None = Field(default=None, alias='examDate', max_length=16)
+
+
+class MatrixConfirmRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    confirmed_cell_ids: list[str] = Field(alias='confirmedCellIds', min_length=1, max_length=20)
+
+
+class MatrixShareGroupRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    group_id: str = Field(alias='groupId', min_length=2, max_length=64)

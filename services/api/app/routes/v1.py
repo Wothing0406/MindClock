@@ -141,6 +141,9 @@ from app.schemas import (
     CafeNpcDynamicLinesRequest,
     ExamGenerateRequest,
     ExamGradeSheetRequest,
+    MatrixConfirmRequest,
+    MatrixParseRequest,
+    MatrixShareGroupRequest,
     LearningAttemptRecordRequest,
     MorningDeckPrepareRequest,
     PersonaGreetingRequest,
@@ -221,6 +224,17 @@ from app.services.eduskills_adapter import (
     sanitize_pre_reveal_hint,
 )
 from app.services.answer_normalizer import is_answer_accepted
+from app.services.matrix_ingestion_service import (
+    MatrixIngestionError,
+    archive_and_clean_matrix,
+    compute_matrix_forecast,
+    confirm_matrix_cells,
+    create_draft_matrix,
+    extract_text_from_upload_bytes,
+    list_vault_matrices,
+    serialize_matrix,
+    share_matrix_to_group,
+)
 from app.services.ai_quota_backup_service import (
     check_and_consume_ai_quota,
     get_quota_snapshot,
@@ -5812,5 +5826,147 @@ def create_v1_router(
         row.updated_at = ai_utc_now()
         db.commit()
         return {'success': True, 'data': {'deletedId': backup_id}, 'deletedId': backup_id}
+
+    # --- EXAM MATRICES, ANTI-BYPASS INGESTION & SHARED VAULT (T185) ---
+
+    @router.post('/matrices/parse')
+    def post_parse_exam_matrix(
+        payload: MatrixParseRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            matrix, cells, audit = create_draft_matrix(
+                db,
+                owner_user_id=principal.user.id,
+                subject_code=payload.subject_code,
+                grade_level=payload.grade_level or principal.user.grade_band or 'Lớp 12',
+                title_vi=payload.title_vi,
+                raw_text=payload.raw_text,
+                source_kind=payload.source_kind,
+                exam_date=payload.exam_date,
+            )
+            data = {'matrix': serialize_matrix(matrix, cells), 'audit': audit}
+            return {'success': True, 'data': data, **data}
+        except MatrixIngestionError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.post('/matrices/upload')
+    async def post_upload_exam_matrix_file(
+        subject_code: str = Form(..., alias='subjectCode'),
+        grade_level: str = Form('Lớp 12', alias='gradeLevel'),
+        title_vi: str = Form('', alias='titleVi'),
+        exam_date: str | None = Form(None, alias='examDate'),
+        file: UploadFile = File(...),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            raw_bytes = await file.read()
+            extracted = extract_text_from_upload_bytes(
+                raw_bytes,
+                file_name=file.filename or 'de-cuong.txt',
+                content_type=file.content_type or '',
+            )
+            matrix, cells, audit = create_draft_matrix(
+                db,
+                owner_user_id=principal.user.id,
+                subject_code=subject_code,
+                grade_level=grade_level or principal.user.grade_band or 'Lớp 12',
+                title_vi=title_vi or (file.filename or 'Ma trận đề cương'),
+                raw_text=extracted,
+                source_kind='file',
+                source_file_name=file.filename or '',
+                exam_date=exam_date,
+            )
+            data = {'matrix': serialize_matrix(matrix, cells), 'audit': audit}
+            return {'success': True, 'data': data, **data}
+        except MatrixIngestionError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.post('/matrices/{matrix_id}/confirm')
+    def post_confirm_exam_matrix(
+        matrix_id: str,
+        payload: MatrixConfirmRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            matrix, cells = confirm_matrix_cells(
+                db,
+                user_id=principal.user.id,
+                matrix_id=matrix_id,
+                confirmed_cell_ids=payload.confirmed_cell_ids,
+            )
+            data = {'matrix': serialize_matrix(matrix, cells)}
+            return {'success': True, 'data': data, **data}
+        except MatrixIngestionError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.post('/matrices/{matrix_id}/share-to-group')
+    def post_share_matrix_to_group(
+        matrix_id: str,
+        payload: MatrixShareGroupRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            shared, cells = share_matrix_to_group(
+                db,
+                user_id=principal.user.id,
+                matrix_id=matrix_id,
+                group_id=payload.group_id,
+            )
+            data = {'matrix': serialize_matrix(shared, cells)}
+            return {'success': True, 'data': data, **data}
+        except MatrixIngestionError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.get('/matrices/vault')
+    def get_matrices_vault(
+        scope: str = Query(default='personal', pattern=r'^(personal|group|community)$'),
+        group_id: str | None = Query(default=None, alias='groupId'),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            items = list_vault_matrices(
+                db,
+                user_id=principal.user.id,
+                scope=scope,
+                group_id=group_id,
+            )
+            return {'success': True, 'data': {'items': items}, 'items': items}
+        except MatrixIngestionError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.post('/matrices/{matrix_id}/archive-and-clean')
+    def post_archive_and_clean_matrix(
+        matrix_id: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            matrix, cells = archive_and_clean_matrix(
+                db,
+                user_id=principal.user.id,
+                matrix_id=matrix_id,
+            )
+            data = {'matrix': serialize_matrix(matrix, cells)}
+            return {'success': True, 'data': data, **data}
+        except MatrixIngestionError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.get('/matrices/{matrix_id}/forecast')
+    def get_matrix_forecast_endpoint(
+        matrix_id: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            data = compute_matrix_forecast(db, user_id=principal.user.id, matrix_id=matrix_id)
+            return {'success': True, 'data': data, **data}
+        except MatrixIngestionError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
 
     return router
