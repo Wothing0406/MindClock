@@ -1782,7 +1782,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
 
         <div className="exam-arena-body">
           <div
-            className="exam-arena-sheet"
+            className="exam-arena-sheet mc-question-calm-card"
             style={{ userSelect: timedExam ? 'none' : 'auto' }}
             onCopy={(e) => {
               if (timedExam) e.preventDefault();

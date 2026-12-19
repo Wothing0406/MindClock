@@ -55,6 +55,37 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
   if (!raw) return null;
   const low = raw.toLowerCase();
 
+  // 0. Mạch điện 3 pha (CONG_NGHE_CN) & Thang pH (CONG_NGHE_NN) (T187)
+  if ((low.includes('3 pha') || low.includes('ba pha')) && (low.includes('sao') || low.includes('tam giác'))) {
+    const conn = low.includes('tam giác') && !low.includes('nối sao') ? 'delta' : 'star';
+    const uM = raw.match(/(?:U_?d|điện áp dây)\s*(?:=|bằng|là)?\s*(\d+(?:[.,]\d+)?)\s*V/i);
+    const uVal = uM ? uM[1].replace(',', '.') : '';
+    return {
+      kind: 'three_phase_circuit',
+      titleVi: conn === 'delta' ? 'Mạch điện 3 pha nối tam giác ($\\Delta$)' : 'Mạch điện 3 pha nối sao ($Y$)',
+      params: {
+        connection: conn,
+        lineVoltageTex: uVal ? `$U_d = ${uVal}\\text{ V}$` : '$U_d$',
+        phaseVoltageTex: conn === 'delta' ? '$U_p = U_d$' : '$U_p = U_d / \\sqrt{3}$',
+      },
+    };
+  }
+  const phM = raw.match(/\bpH\s*(?:=|≈|khoảng|là|ở\s*mức)?\s*(\d+(?:[.,]\d+)?)/i);
+  if (phM && (low.includes('đất') || low.includes('chua') || low.includes('ao nuôi') || low.includes('vôi'))) {
+    const phVal = Number(phM[1].replace(',', '.'));
+    if (Number.isFinite(phVal) && phVal >= 0 && phVal <= 14) {
+      return {
+        kind: 'ph_scale_bar',
+        titleVi: `Thang pH môi trường (mốc $${phVal}$)`,
+        params: {
+          phValue: phVal,
+          zoneLabelVi: phVal < 5.5 ? 'Chua' : phVal <= 7.5 ? 'Trung tính' : 'Kiềm',
+          markerTex: `$\\text{pH} = ${phVal}$`,
+        },
+      };
+    }
+  }
+
   // 1. Khối trụ / khối nón
   const hasCyl = low.includes('hình trụ') || low.includes('khối trụ');
   const hasCone = low.includes('hình nón') || low.includes('khối nón');
@@ -1017,6 +1048,82 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
           {anchorTex && (
             <TexPin x={144} y={88} vbH={138} tex={anchorTex} color="#3D4F49" fontSize="0.72rem" bg />
           )}
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'three_phase_circuit') {
+    const conn = String(params.connection || 'star');
+    const lineVoltageTex = String(params.lineVoltageTex || '$U_d$');
+    const phaseVoltageTex = String(params.phaseVoltageTex || (conn === 'delta' ? '$U_p = U_d$' : '$U_p = U_d / \\sqrt{3}$'));
+    return (
+      <div style={boxStyle} aria-label="Sơ đồ mạch điện 3 pha" data-diagram-kind="three_phase_circuit">
+        {titleEl}
+        <div style={stageWrapStyle(148)}>
+          <svg viewBox="0 0 300 148" width="100%" height="100%" role="img">
+            {conn === 'delta' ? (
+              <>
+                <polygon points="150,24 88,118 212,118" fill="none" stroke="#126F73" strokeWidth="2.4" />
+                <line x1="150" y1="8" x2="150" y2="24" stroke="#1F2421" strokeWidth="1.8" />
+                <line x1="56" y1="118" x2="88" y2="118" stroke="#1F2421" strokeWidth="1.8" />
+                <line x1="212" y1="118" x2="244" y2="118" stroke="#1F2421" strokeWidth="1.8" />
+                <circle cx="150" cy="24" r="3.5" fill="#D4891C" />
+                <circle cx="88" cy="118" r="3.5" fill="#D4891C" />
+                <circle cx="212" cy="118" r="3.5" fill="#D4891C" />
+              </>
+            ) : (
+              <>
+                <line x1="150" y1="82" x2="150" y2="24" stroke="#126F73" strokeWidth="2.4" />
+                <line x1="150" y1="82" x2="88" y2="122" stroke="#126F73" strokeWidth="2.4" />
+                <line x1="150" y1="82" x2="212" y2="122" stroke="#126F73" strokeWidth="2.4" />
+                <line x1="150" y1="82" x2="246" y2="82" stroke="#64748B" strokeWidth="1.6" strokeDasharray="4 3" />
+                <circle cx="150" cy="82" r="4" fill="#D4891C" />
+                <circle cx="150" cy="24" r="3" fill="#1F2421" />
+                <circle cx="88" cy="122" r="3" fill="#1F2421" />
+                <circle cx="212" cy="122" r="3" fill="#1F2421" />
+              </>
+            )}
+          </svg>
+          <TexPin x={52} y={24} vbH={148} tex={lineVoltageTex} color="#126F73" bg fontSize="0.75rem" />
+          <TexPin x={248} y={24} vbH={148} tex={phaseVoltageTex} color="#9A5B00" align="right" bg fontSize="0.75rem" />
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'ph_scale_bar') {
+    const rawPh = Number(params.phValue ?? 7);
+    const phVal = Math.max(0, Math.min(14, Number.isFinite(rawPh) ? rawPh : 7));
+    const markerX = 24 + (phVal / 14) * 252;
+    const zoneLabelVi = String(params.zoneLabelVi || (phVal < 5.5 ? 'Chua' : phVal <= 7.5 ? 'Trung tính' : 'Kiềm'));
+    const markerTex = String(params.markerTex || `$\\text{pH} = ${phVal}$`);
+    return (
+      <div style={boxStyle} aria-label="Thang đo pH môi trường" data-diagram-kind="ph_scale_bar">
+        {titleEl}
+        <div style={stageWrapStyle(112)}>
+          <svg viewBox="0 0 300 112" width="100%" height="100%" role="img">
+            <rect x="24" y="48" width="99" height="18" rx="4" fill="#FDE6C4" stroke="#D4891C" strokeWidth="1" />
+            <rect x="123" y="48" width="36" height="18" fill="#DCFCE7" stroke="#15803D" strokeWidth="1" />
+            <rect x="159" y="48" width="117" height="18" rx="4" fill="#DBEAFE" stroke="#1D4ED8" strokeWidth="1" />
+            <line x1={markerX} y1="30" x2={markerX} y2="76" stroke="#B91C1C" strokeWidth="2.6" />
+            <circle cx={markerX} cy="30" r="4.5" fill="#B91C1C" />
+            <text x="24" y="84" fontSize="10" fill="#475569">0</text>
+            <text x="148" y="84" fontSize="10" fill="#15803D" textAnchor="middle">7</text>
+            <text x="276" y="84" fontSize="10" fill="#475569" textAnchor="end">14</text>
+            <text x="72" y="99" fontSize="10" fill="#9A5B00" textAnchor="middle">Chua</text>
+            <text x="141" y="99" fontSize="10" fill="#15803D" textAnchor="middle">Trung tính</text>
+            <text x="218" y="99" fontSize="10" fill="#1D4ED8" textAnchor="middle">Kiềm</text>
+          </svg>
+          <TexPin
+            x={Math.min(252, Math.max(48, markerX))}
+            y={14}
+            vbH={112}
+            tex={`${markerTex} (${zoneLabelVi})`}
+            color="#991B1B"
+            bg
+            fontSize="0.72rem"
+          />
         </div>
       </div>
     );

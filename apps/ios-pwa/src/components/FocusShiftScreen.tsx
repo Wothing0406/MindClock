@@ -503,7 +503,7 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
             </div>
 
             {checkoutQuestions.map((q, idx) => (
-              <div key={q.questionId} className="sub-box">
+              <div key={q.questionId} className="sub-box mc-question-calm-card">
                 <div style={{ fontWeight: 800, marginBottom: 6 }}>
                   Câu {idx + 1}/3 · {q.formatLabelVi}
                 </div>

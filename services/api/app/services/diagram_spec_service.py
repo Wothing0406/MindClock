@@ -477,14 +477,76 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
             },
         }
 
+    # 8. Mạch điện 3 pha nối sao (Y) / tam giác (Δ) cho Công nghệ (Công nghiệp) (T187)
+    has_3phase = any(k in blob_low for k in ('3 pha', 'ba pha')) and any(
+        k in blob_low for k in ('nối sao', 'nối tam giác', 'hình sao', 'tam giác', 'u_d', 'ud', 'điện áp dây')
+    )
+    if has_3phase or subj == 'CONG_NGHE_CN' and 'mạch' in blob_low and ('sao' in blob_low or 'tam giác' in blob_low):
+        conn = 'delta' if ('tam giác' in blob_low and 'nối sao' not in blob_low) else 'star'
+        u_match = re.search(r'(?:U_?d|điện áp dây)\s*(?:=|bằng|là)?\s*(\d+(?:[.,]\d+)?)\s*V', raw_blob, flags=re.IGNORECASE)
+        u_val = u_match.group(1).replace(',', '.') if u_match else ''
+        spec_3p = {
+            'kind': 'three_phase_circuit',
+            'titleVi': 'Mạch điện 3 pha nối tam giác ($\\Delta$)' if conn == 'delta' else 'Mạch điện 3 pha nối sao ($Y$)',
+            'params': {
+                'connection': conn,
+                'lineVoltageTex': f'$U_d = {u_val}\\text{{ V}}$' if u_val else '$U_d$',
+                'phaseVoltageTex': '$U_p = U_d$' if conn == 'delta' else '$U_p = U_d / \\sqrt{3}$',
+            },
+        }
+        return spec_3p if _verify_diagram_matches_stem(spec_3p, raw_blob) else None
+
+    # 9. Thang đo độ chua pH đất trồng / ao nuôi cho Công nghệ (Nông nghiệp) (T187)
+    ph_match = re.search(r'\bpH\s*(?:=|≈|khoảng|là|ở\s*mức)?\s*(\d+(?:[.,]\d+)?)', raw_blob, flags=re.IGNORECASE)
+    if ph_match and (
+        subj == 'CONG_NGHE_NN'
+        or any(k in blob_low for k in ('đất trồng', 'độ chua', 'ao nuôi', 'thủy sản', 'vôi nông nghiệp'))
+    ):
+        try:
+            ph_val = float(ph_match.group(1).replace(',', '.'))
+        except ValueError:
+            ph_val = -1.0
+        if 0.0 <= ph_val <= 14.0:
+            zone = 'Chua' if ph_val < 5.5 else ('Trung tính' if ph_val <= 7.5 else 'Kiềm')
+            spec_ph = {
+                'kind': 'ph_scale_bar',
+                'titleVi': f'Thang pH môi trường (mốc ${ph_val:g}$)',
+                'params': {
+                    'phValue': round(ph_val, 2),
+                    'zoneLabelVi': zone,
+                    'markerTex': f'$\\text{{pH}} = {ph_val:g}$',
+                },
+            }
+            return spec_ph if _verify_diagram_matches_stem(spec_ph, raw_blob) else None
+
     return None
 
 
+def _verify_diagram_matches_stem(spec: dict[str, Any] | None, stem_text: str) -> bool:
+    """Chốt kiểm 1-1: chỉ xuất hình khi dữ kiện đề bài khớp đúng loại hình (`T187`)."""
+    if not isinstance(spec, dict) or not spec.get('kind'):
+        return False
+    low = str(stem_text or '').lower()
+    kind = str(spec['kind'])
+    if kind == 'three_phase_circuit':
+        return ('3 pha' in low or 'ba pha' in low) and ('sao' in low or 'tam giác' in low or 'điện áp' in low)
+    if kind == 'ph_scale_bar':
+        params = spec.get('params') or {}
+        val = params.get('phValue')
+        return 'ph' in low and isinstance(val, (int, float)) and 0.0 <= float(val) <= 14.0
+    if kind == 'space_oxyz':
+        return 'oxyz' in low
+    return True
+
+
 def validate_latex_delimiters(text: str) -> tuple[bool, str]:
-    """Kiểm tra tính cân bằng dấu `$` / `$$` và ngoặc nhọn `{}` trong nội dung LaTeX."""
+    """Kiểm tra tính cân bằng dấu `$` / `$$`, ngoặc nhọn `{}` và lỗi tab `\\t` vỡ lệnh LaTeX."""
     raw = str(text or '')
     if not raw:
         return True, ''
+    # Phát hiện lỗi escape python biến \text, \times, \theta, \triangle thành ký tự tab thật
+    if re.search(r'\t(?:ext|imes|heta|riangle|o\b|an\b)', raw):
+        return False, 'Phát hiện ký tự tab làm hỏng lệnh LaTeX (ví dụ \\text, \\times).'
     # Đếm dấu $ không bị escape
     unescaped_dollars = len(re.findall(r'(?<!\\)\$', raw))
     if unescaped_dollars % 2 != 0:
