@@ -245,6 +245,11 @@ from app.services.matrix_ingestion_service import (
     serialize_matrix,
     share_matrix_to_group,
 )
+from app.services.redis_runtime import (
+    redis_append_json_list,
+    redis_get_json_list,
+    redis_mark_once,
+)
 from app.services.pixel_chat_service import (
     ONE_TAP_SIGNALS,
     PixelChatError,
@@ -6096,6 +6101,18 @@ def create_v1_router(
         if seen is None:
             seen = set()
             request.app.state.mid_check_seen = seen
+        if payload.phase == 'mid_check' and payload.shift_id and not payload.deferred_paper:
+            guard_key = f'{principal.user.id}:{payload.shift_id}:{matrix_id}'
+            redis_first = redis_mark_once(settings.redis_url, f'midcheck:{guard_key}', ttl_seconds=14400)
+            if redis_first is False:
+                raise _api_error(
+                    409,
+                    'MID_CHECK_ALREADY_USED',
+                    'Ca này đã có 1 câu kiểm tra giữa giờ rồi, bạn cứ tập trung tiếp nhé.',
+                )
+            if redis_first is True:
+                # Đã khóa trên Redis multi-worker, vẫn truyền set rỗng để tránh chặn trùng in-memory.
+                seen = set()
         try:
             data = create_matrix_boss_encounter(
                 db,
@@ -6146,6 +6163,7 @@ def create_v1_router(
         payload: GroupPixelChatRequest,
         request: Request,
         principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
         db: Session = Depends(get_db),
     ) -> dict[str, Any]:
         store_map: dict[str, list[dict[str, Any]]] | None = getattr(
@@ -6164,6 +6182,7 @@ def create_v1_router(
                 signal_key=payload.signal_key,
                 text_vi=payload.text_vi,
             )
+            redis_append_json_list(settings.redis_url, f'groupchat:{group_id}', msg)
             return {'success': True, 'data': {'message': msg}, 'message': msg}
         except PixelChatError as exc:
             raise _api_error(exc.status_code, exc.code, exc.message_vi)
@@ -6173,16 +6192,21 @@ def create_v1_router(
         group_id: str,
         request: Request,
         principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
         db: Session = Depends(get_db),
     ) -> dict[str, Any]:
         try:
             require_group_member(db, group_id=group_id, user_id=principal.user.id)
         except PixelChatError as exc:
             raise _api_error(exc.status_code, exc.code, exc.message_vi)
-        store_map: dict[str, list[dict[str, Any]]] = getattr(
-            request.app.state, 'group_pixel_chat', {}
-        )
-        items = list(store_map.get(group_id, []))
+        redis_items = redis_get_json_list(settings.redis_url, f'groupchat:{group_id}')
+        if redis_items is not None:
+            items = redis_items
+        else:
+            store_map: dict[str, list[dict[str, Any]]] = getattr(
+                request.app.state, 'group_pixel_chat', {}
+            )
+            items = list(store_map.get(group_id, []))
         data = {'items': items, 'signals': ONE_TAP_SIGNALS}
         return {'success': True, 'data': data, **data}
 

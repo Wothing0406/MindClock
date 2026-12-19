@@ -16,6 +16,7 @@ import {
   isAnswerDraftComplete,
 } from './QuestionFields';
 import { MathText } from './MathText';
+import { PixelStudyReceiptCard } from './PixelStudyReceiptCard';
 
 const SUBJECTS: Array<{ code: string; name: string }> = ALL_THPT_SUBJECTS.map((s) => ({
   code: s.code,
@@ -337,11 +338,48 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
         )}
 
         {summaryResult && (
-          <div className="sub-box" style={{ borderColor: 'var(--green-main)' }}>
-            <div style={{ fontWeight: 800, marginBottom: 6 }}>
-              Kết quả chốt ca: {summaryResult.correctCount}/3 câu đúng
-            </div>
-            <div style={{ fontSize: '0.92rem', marginBottom: 8 }}>{summaryResult.messageVi}</div>
+          <div style={{ display: 'grid', gap: 10, marginBottom: 12 }}>
+            <PixelStudyReceiptCard
+              receipt={{
+                shiftId: `shift_${Date.now()}`,
+                endedLocalTimeVi: new Date().toLocaleTimeString('vi-VN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: false,
+                }),
+                subjectLabelVi:
+                  SUBJECTS.find((s) => s.code === subjectCode)?.name || subjectCode,
+                matrixTitleVi:
+                  (catalog[subjectCode] || DEFAULT_TOPICS.TOAN).find((t) => t.topicId === topicId)
+                    ?.titleVi || 'Ca học tập trung',
+                burnedMinutes: summaryResult.awardedMinutes,
+                correctCount: summaryResult.correctCount,
+                totalCount: 3,
+                brokenArmorCells: [],
+                companions: groups.length > 0 ? [groups[0].name] : [],
+                streakBonusAwarded:
+                  summaryResult.awardedMinutes >= 15 &&
+                  new Date().getHours() * 60 + new Date().getMinutes() <= 23 * 60 + 30,
+                noteVi: summaryResult.messageVi,
+              }}
+              onSendSignal={
+                groups.length > 0
+                  ? (signalKey) => {
+                      void iosApi
+                        .sendGroupPixelChat(groups[0].groupId, {
+                          phase: 'tea_break',
+                          signalKey,
+                        })
+                        .then(() =>
+                          setBountyNoticeVi('Đã gửi tín hiệu nhanh vào nhóm học chung!')
+                        )
+                        .catch(() =>
+                          setBountyNoticeVi('Chưa gửi được tín hiệu lúc này.')
+                        );
+                    }
+                  : undefined
+              }
+            />
             {summaryResult.wrongQuestionIds.length > 0 && groups.length > 0 && (
               <button
                 type="button"
@@ -352,7 +390,7 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
               </button>
             )}
             {bountyNoticeVi && (
-              <div style={{ marginTop: 8, fontSize: '0.86rem', color: 'var(--green-main)', fontWeight: 700 }}>
+              <div style={{ fontSize: '0.86rem', color: 'var(--green-main)', fontWeight: 700 }}>
                 {bountyNoticeVi}
               </div>
             )}

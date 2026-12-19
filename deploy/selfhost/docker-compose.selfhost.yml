@@ -173,13 +173,6 @@ services:
     networks:
       - mindclock_public
 
-networks:
-  mindclock_internal:
-    driver: bridge
-    internal: true
-  mindclock_public:
-    driver: bridge
-
   postgres-backup:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -206,6 +199,13 @@ networks:
         condition: service_healthy
     networks:
       - mindclock_internal
+
+networks:
+  mindclock_internal:
+    driver: bridge
+    internal: true
+  mindclock_public:
+    driver: bridge
 
 volumes:
   mindclock_selfhost_pgdata:

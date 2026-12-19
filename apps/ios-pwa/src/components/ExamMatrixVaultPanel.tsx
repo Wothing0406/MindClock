@@ -77,6 +77,52 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
 
   const loadVault = (targetScope: 'personal' | 'group' | 'community') => {
     setLoadingVault(true);
+    if (targetScope === 'community') {
+      iosApi
+        .fetchLobbyMatrixTemplates()
+        .then((tpls) =>
+          setItems(
+            tpls.map((t) => ({
+              id: String(t.matrixId || ''),
+              ownerUserId: '',
+              scope: 'community_template',
+              trackKey: '',
+              subjectCode: String(t.subjectCode || 'TOAN'),
+              subjectLabelVi:
+                ALL_THPT_SUBJECTS.find((s) => s.code === String(t.subjectCode || ''))?.labelVi ||
+                String(t.subjectCode || ''),
+              gradeLevel: String(t.gradeLevel || 'Lớp 12'),
+              titleVi: String(t.titleVi || 'Mẫu ma trận'),
+              sourceKind: 'community',
+              sourceCleaned: true,
+              alignmentScore: 100,
+              status: 'active',
+              bossTotalHp: 0,
+              bossRemainingHp: 0,
+              cells: Array.isArray(t.cellTopics)
+                ? (t.cellTopics as Array<Record<string, unknown>>).map((c, idx) => ({
+                    id: `tpl_${idx}`,
+                    orderIndex: idx,
+                    topicId: `tpl_${idx}`,
+                    topicTitleVi: String(c.topicTitleVi || ''),
+                    weightPoints: Number(c.weightPoints || 1),
+                    questionQuota: 2,
+                    difficultyBand: String(c.difficultyBand || 'medium'),
+                    verifyState: 'matched',
+                    userConfirmed: true,
+                    armorHp: 30,
+                    armorRemaining: 30,
+                    attemptsCount: 0,
+                    correctCount: 0,
+                  }))
+                : [],
+            }))
+          )
+        )
+        .catch((err) => setErrorVi(err instanceof Error ? err.message : 'Chưa tải được mẫu chung.'))
+        .finally(() => setLoadingVault(false));
+      return;
+    }
     iosApi
       .fetchExamMatricesVault(targetScope, targetScope === 'group' ? activeGroupId || undefined : undefined)
       .then((list) => setItems(list))

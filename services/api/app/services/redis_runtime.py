@@ -76,3 +76,57 @@ def check_redis_health(redis_url: str) -> str:
         return 'ok' if (cli is not None and cli.ping()) else 'error'
     except Exception:
         return 'error'
+
+
+def redis_mark_once(redis_url: str, key: str, ttl_seconds: int = 14400) -> bool | None:
+    """Đánh dấu 1 lần trên Redis (`SET NX EX`). Trả `True` lần đầu, `False` nếu đã tồn tại, `None` nếu không có Redis."""
+    cli = _get_sync_redis(redis_url)
+    if cli is None:
+        return None
+    try:
+        return bool(cli.set(f'mc:once:{key}', '1', nx=True, ex=ttl_seconds))
+    except Exception:
+        return None
+
+
+def redis_append_json_list(
+    redis_url: str,
+    key: str,
+    item: dict[str, Any],
+    *,
+    max_items: int = 60,
+    ttl_seconds: int = 86400 * 7,
+) -> bool:
+    import json
+
+    cli = _get_sync_redis(redis_url)
+    if cli is None:
+        return False
+    try:
+        rkey = f'mc:list:{key}'
+        pipe = cli.pipeline()
+        pipe.rpush(rkey, json.dumps(item, ensure_ascii=False))
+        pipe.ltrim(rkey, -max_items, -1)
+        pipe.expire(rkey, ttl_seconds)
+        pipe.execute()
+        return True
+    except Exception:
+        return False
+
+
+def redis_get_json_list(redis_url: str, key: str, *, limit: int = 60) -> list[dict[str, Any]] | None:
+    import json
+
+    cli = _get_sync_redis(redis_url)
+    if cli is None:
+        return None
+    try:
+        raw_items = cli.lrange(f'mc:list:{key}', -limit, -1)
+        out: list[dict[str, Any]] = []
+        for raw in raw_items or []:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                out.append(parsed)
+        return out
+    except Exception:
+        return None
