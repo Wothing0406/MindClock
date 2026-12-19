@@ -144,6 +144,9 @@ from app.schemas import (
     MatrixConfirmRequest,
     MatrixParseRequest,
     MatrixShareGroupRequest,
+    SprintCreateRequest,
+    SprintEnrollRequest,
+    SprintRescheduleRequest,
     LearningAttemptRecordRequest,
     MorningDeckPrepareRequest,
     PersonaGreetingRequest,
@@ -234,6 +237,15 @@ from app.services.matrix_ingestion_service import (
     list_vault_matrices,
     serialize_matrix,
     share_matrix_to_group,
+)
+from app.services.sprint_scheduler_service import (
+    SprintError,
+    create_group_sprint,
+    enroll_member_in_sprint,
+    get_sprint_board,
+    leave_sprint_enrollment,
+    reschedule_sprint_day,
+    serialize_sprint,
 )
 from app.services.ai_quota_backup_service import (
     check_and_consume_ai_quota,
@@ -5968,5 +5980,91 @@ def create_v1_router(
             return {'success': True, 'data': data, **data}
         except MatrixIngestionError as exc:
             raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    # --- GROUP STUDY SPRINTS & MATRIX ALARM SYNC (T189) ---
+
+    @router.post('/groups/{group_id}/sprints')
+    def post_create_group_sprint(
+        group_id: str,
+        payload: SprintCreateRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            sprint, days = create_group_sprint(
+                db,
+                user_id=principal.user.id,
+                group_id=group_id,
+                matrix_id=payload.matrix_id,
+                alarm_time=payload.alarm_time,
+                start_date=payload.start_date,
+                exam_date=payload.exam_date,
+                days_count=payload.days_count,
+                duration_minutes=payload.duration_minutes,
+                title_vi=payload.title_vi,
+            )
+            data = {'sprint': serialize_sprint(sprint, days)}
+            return {'success': True, 'data': data, **data}
+        except SprintError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.post('/sprints/{sprint_id}/enroll')
+    def post_enroll_group_sprint(
+        sprint_id: str,
+        payload: SprintEnrollRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            data = enroll_member_in_sprint(
+                db,
+                user_id=principal.user.id,
+                sprint_id=sprint_id,
+                override_conflict=payload.override_conflict,
+            )
+            return {'success': True, 'data': data, **data}
+        except SprintError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.post('/sprints/{sprint_id}/reschedule')
+    def post_reschedule_group_sprint(
+        sprint_id: str,
+        payload: SprintRescheduleRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            sprint, days = reschedule_sprint_day(
+                db,
+                user_id=principal.user.id,
+                sprint_id=sprint_id,
+                day_index=payload.day_index,
+                new_alarm_time=payload.new_alarm_time,
+            )
+            data = {'sprint': serialize_sprint(sprint, days)}
+            return {'success': True, 'data': data, **data}
+        except SprintError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.get('/sprints/{sprint_id}/board')
+    def get_group_sprint_board(
+        sprint_id: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            data = get_sprint_board(db, user_id=principal.user.id, sprint_id=sprint_id)
+            return {'success': True, 'data': data, **data}
+        except SprintError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.post('/sprints/{sprint_id}/leave')
+    def post_leave_group_sprint(
+        sprint_id: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        data = leave_sprint_enrollment(db, user_id=principal.user.id, sprint_id=sprint_id)
+        return {'success': True, 'data': data, **data}
 
     return router

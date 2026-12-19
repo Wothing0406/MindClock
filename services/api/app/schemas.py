@@ -660,3 +660,25 @@ class MatrixConfirmRequest(ApiModel):
 class MatrixShareGroupRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     group_id: str = Field(alias='groupId', min_length=2, max_length=64)
+
+
+class SprintCreateRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    matrix_id: str = Field(alias='matrixId', min_length=2, max_length=64)
+    alarm_time: str = Field(default='19:30', alias='alarmTime', min_length=4, max_length=8)
+    start_date: str | None = Field(default=None, alias='startDate', max_length=16)
+    exam_date: str | None = Field(default=None, alias='examDate', max_length=16)
+    days_count: int | None = Field(default=None, alias='daysCount', ge=1, le=14)
+    duration_minutes: int = Field(default=45, alias='durationMinutes', ge=15, le=120)
+    title_vi: str = Field(default='', alias='titleVi', max_length=190)
+
+
+class SprintEnrollRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    override_conflict: bool = Field(default=False, alias='overrideConflict')
+
+
+class SprintRescheduleRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    day_index: int = Field(default=1, alias='dayIndex', ge=1, le=14)
+    new_alarm_time: str = Field(alias='newAlarmTime', min_length=4, max_length=8)

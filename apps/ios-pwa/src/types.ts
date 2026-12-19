@@ -728,3 +728,42 @@ export interface ExamMatrixForecast {
     accuracyRatio: number | null;
   }>;
 }
+
+export interface StudySprintDayItem {
+  id?: string;
+  dayIndex: number;
+  localDate: string;
+  phase: 'focus' | 'review_mix' | string;
+  cellId?: string | null;
+  topicTitleVi: string;
+  subjectCode: string;
+  alarmTime: string;
+  rescheduledFromTime?: string | null;
+  status?: string;
+}
+
+export interface StudySprintItem {
+  id: string;
+  groupId: string;
+  matrixId: string;
+  trackKey: string;
+  subjectCode: string;
+  titleVi: string;
+  startDate: string;
+  examDate: string;
+  alarmTime: string;
+  timeZone: string;
+  durationMinutes: number;
+  rescheduleCountWeek: number;
+  reschedulesRemainingWeek: number;
+  streakEligible: boolean;
+  lateNightNoticeVi: string;
+  status: string;
+  days: StudySprintDayItem[];
+  enrollmentSummary?: {
+    enrolledCount: number;
+    activeCompletedCount: number;
+    completionRatio: number;
+    groupTargetMet: boolean;
+  };
+}

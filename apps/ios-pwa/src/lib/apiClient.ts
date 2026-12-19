@@ -32,6 +32,7 @@ import {
   StudentUser,
   StudyRoomMemberItem,
   StudyRoomSummary,
+  StudySprintItem,
   TimetableSlotItem,
   WalletLedgerItem,
 } from '../types';
@@ -2414,6 +2415,65 @@ export const iosApi = {
 
   async fetchExamMatrixForecast(matrixId: string): Promise<ExamMatrixForecast> {
     return requestJson(`/v1/matrices/${encodeURIComponent(matrixId)}/forecast`);
+  },
+
+  async createGroupSprint(
+    groupId: string,
+    payload: {
+      matrixId: string;
+      alarmTime: string;
+      startDate?: string;
+      examDate?: string;
+      daysCount?: number;
+      durationMinutes?: number;
+      titleVi?: string;
+    }
+  ): Promise<{ sprint: StudySprintItem }> {
+    return requestJson(`/v1/groups/${encodeURIComponent(groupId)}/sprints`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async enrollGroupSprint(
+    sprintId: string,
+    overrideConflict = false
+  ): Promise<{
+    enrollmentId: string;
+    sprintId: string;
+    matrixId: string;
+    subjectCode: string;
+    alarmId: string;
+    alarmTime: string;
+    streakEligible: boolean;
+    shortcutPayload: string;
+  }> {
+    return requestJson(`/v1/sprints/${encodeURIComponent(sprintId)}/enroll`, {
+      method: 'POST',
+      body: JSON.stringify({ overrideConflict }),
+    });
+  },
+
+  async rescheduleGroupSprint(
+    sprintId: string,
+    dayIndex: number,
+    newAlarmTime: string
+  ): Promise<{ sprint: StudySprintItem }> {
+    return requestJson(`/v1/sprints/${encodeURIComponent(sprintId)}/reschedule`, {
+      method: 'POST',
+      body: JSON.stringify({ dayIndex, newAlarmTime }),
+    });
+  },
+
+  async fetchSprintBoard(sprintId: string): Promise<StudySprintItem> {
+    return requestJson(`/v1/sprints/${encodeURIComponent(sprintId)}/board`);
+  },
+
+  async leaveGroupSprint(sprintId: string): Promise<{ sprintId: string; status: string }> {
+    return requestJson(`/v1/sprints/${encodeURIComponent(sprintId)}/leave`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
   },
 };
 

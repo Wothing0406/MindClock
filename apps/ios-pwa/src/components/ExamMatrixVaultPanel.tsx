@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
 import { ALL_THPT_SUBJECTS, GRADE_LEVELS_VI } from '../lib/catalog';
-import { ExamMatrixForecast, ExamMatrixItem } from '../types';
+import { ExamMatrixForecast, ExamMatrixItem, StudySprintItem } from '../types';
 
 interface ExamMatrixVaultPanelProps {
   defaultGradeLevel?: string;
@@ -39,6 +39,41 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
   const [draftMatrix, setDraftMatrix] = useState<ExamMatrixItem | null>(null);
   const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({});
   const [forecasts, setForecasts] = useState<Record<string, ExamMatrixForecast>>({});
+  const [sprintTime, setSprintTime] = useState<string>('19:30');
+  const [activeSprint, setActiveSprint] = useState<StudySprintItem | null>(null);
+
+  const handleCreateSprint = async (m: ExamMatrixItem) => {
+    const gid = m.groupId || activeGroupId;
+    if (!gid) return;
+    setErrorVi(null);
+    setNoticeVi(null);
+    try {
+      const res = await iosApi.createGroupSprint(gid, {
+        matrixId: m.id,
+        alarmTime: sprintTime,
+        examDate: m.examDate || undefined,
+        daysCount: m.examDate ? undefined : 6,
+      });
+      setActiveSprint(res.sprint);
+      setNoticeVi(
+        res.sprint.lateNightNoticeVi ||
+          `Đã rải ${res.sprint.days.length} ca học lúc ${res.sprint.alarmTime} cho nhóm.`
+      );
+    } catch (err) {
+      setErrorVi(err instanceof Error ? err.message : 'Chưa tạo được chặng học nhóm.');
+    }
+  };
+
+  const handleEnrollSprint = async (sprintId: string, overrideConflict = false) => {
+    setErrorVi(null);
+    setNoticeVi(null);
+    try {
+      const res = await iosApi.enrollGroupSprint(sprintId, overrideConflict);
+      setNoticeVi(`Đã nhận lịch lúc ${res.alarmTime}. Chuông đã đồng bộ cho bạn.`);
+    } catch (err) {
+      setErrorVi(err instanceof Error ? err.message : 'Chưa nhận được lịch nhóm.');
+    }
+  };
 
   const loadVault = (targetScope: 'personal' | 'group' | 'community') => {
     setLoadingVault(true);
@@ -363,6 +398,29 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
                   >
                     Xem dự đoán
                   </button>
+                  {m.scope === 'group' && m.status === 'active' && (m.groupId || activeGroupId) && (
+                    <>
+                      <input
+                        type="time"
+                        value={sprintTime}
+                        aria-label="Giờ hẹn nhóm"
+                        onChange={(e) => setSprintTime(e.target.value)}
+                        style={{
+                          padding: '4px 8px',
+                          borderRadius: 8,
+                          border: '1px solid var(--border)',
+                          fontSize: '0.82rem',
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-compact"
+                        onClick={() => void handleCreateSprint(m)}
+                      >
+                        Lập chặng nhóm
+                      </button>
+                    </>
+                  )}
                   {m.scope === 'personal' && m.status === 'active' && activeGroupId && (
                     <button
                       type="button"
@@ -385,6 +443,39 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {activeSprint && (
+        <div className="sub-box" style={{ display: 'grid', gap: 6 }}>
+          <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <strong>{activeSprint.titleVi}</strong>
+            <span className="pill pill-green">
+              {activeSprint.alarmTime} · {activeSprint.days.length} ngày
+            </span>
+          </div>
+          {activeSprint.lateNightNoticeVi && (
+            <div style={{ fontSize: '0.8rem', color: '#9a5b00' }}>
+              {activeSprint.lateNightNoticeVi}
+            </div>
+          )}
+          <div style={{ display: 'grid', gap: 4, fontSize: '0.82rem' }}>
+            {activeSprint.days.map((d) => (
+              <div key={d.dayIndex}>
+                Ngày {d.dayIndex} ({d.localDate}) ·{' '}
+                {d.phase === 'focus' ? 'Trọng tâm' : 'Tổng hợp'}: {d.topicTitleVi}
+              </div>
+            ))}
+          </div>
+          <div>
+            <button
+              type="button"
+              className="btn btn-primary btn-compact"
+              onClick={() => void handleEnrollSprint(activeSprint.id)}
+            >
+              Nhận lịch nhóm
+            </button>
+          </div>
         </div>
       )}
     </section>

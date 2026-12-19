@@ -1170,3 +1170,97 @@ class ExamMatrixCell(Base):
     attempts_count: Mapped[int] = mapped_column(Integer, default=0)
     correct_count: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class StudySprint(Base):
+    """Chặng học nhóm theo Ma trận đề cương đã xác nhận (`T189`)."""
+
+    __tablename__ = 'study_sprints'
+    __table_args__ = (
+        Index('ix_study_sprints_group_status', 'group_id', 'status'),
+        Index('ix_study_sprints_matrix', 'matrix_id', 'status'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    group_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey('commitment_groups.id', ondelete='CASCADE')
+    )
+    matrix_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey('exam_matrices.id', ondelete='CASCADE')
+    )
+    created_by_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE')
+    )
+    track_key: Mapped[str] = mapped_column(String(96), default='L12:TOAN')
+    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
+    title_vi: Mapped[str] = mapped_column(String(200), default='Chặng ôn thi nhóm')
+    start_date: Mapped[str] = mapped_column(String(16))
+    exam_date: Mapped[str] = mapped_column(String(16))
+    alarm_time: Mapped[str] = mapped_column(String(8), default='19:30')
+    time_zone: Mapped[str] = mapped_column(String(64), default='Asia/Ho_Chi_Minh')
+    duration_minutes: Mapped[int] = mapped_column(Integer, default=45)
+    reschedule_count_week: Mapped[int] = mapped_column(Integer, default=0)
+    reschedule_week_key: Mapped[str] = mapped_column(String(16), default='')
+    status: Mapped[str] = mapped_column(String(24), default='active')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class StudySprintDay(Base):
+    """Từng ngày trong Chặng học nhóm gắn 1 ô Ma trận (`T189`)."""
+
+    __tablename__ = 'study_sprint_days'
+    __table_args__ = (
+        UniqueConstraint('sprint_id', 'day_index', name='uq_study_sprint_day'),
+        Index('ix_study_sprint_days_sprint_date', 'sprint_id', 'local_date'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    sprint_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey('study_sprints.id', ondelete='CASCADE')
+    )
+    day_index: Mapped[int] = mapped_column(Integer)
+    local_date: Mapped[str] = mapped_column(String(16))
+    phase: Mapped[str] = mapped_column(String(24), default='focus')
+    cell_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey('exam_matrix_cells.id', ondelete='SET NULL'), nullable=True
+    )
+    topic_title_vi: Mapped[str] = mapped_column(String(220), default='Tổng hợp theo ma trận')
+    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
+    alarm_time: Mapped[str] = mapped_column(String(8), default='19:30')
+    rescheduled_from_time: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default='scheduled')
+
+
+class GroupAlarmEnrollment(Base):
+    """Liên kết thành viên nhóm với lịch chuông Chặng học theo Ma trận (`T189`)."""
+
+    __tablename__ = 'group_alarm_enrollments'
+    __table_args__ = (
+        UniqueConstraint('sprint_id', 'user_id', name='uq_group_alarm_enrollment'),
+        Index('ix_group_alarm_enrollments_user_matrix', 'user_id', 'matrix_id', 'status'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    sprint_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey('study_sprints.id', ondelete='CASCADE')
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE')
+    )
+    matrix_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey('exam_matrices.id', ondelete='CASCADE')
+    )
+    local_alarm_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey('alarms.id', ondelete='SET NULL'), nullable=True
+    )
+    alarm_time: Mapped[str] = mapped_column(String(8), default='19:30')
+    time_zone: Mapped[str] = mapped_column(String(64), default='Asia/Ho_Chi_Minh')
+    status: Mapped[str] = mapped_column(String(24), default='active')
+    completed_days_json: Mapped[list[int]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )

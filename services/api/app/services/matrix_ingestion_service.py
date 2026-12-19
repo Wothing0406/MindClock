@@ -647,6 +647,9 @@ def archive_and_clean_matrix(
     matrix.source_cleaned_at = utc_now()
     matrix.status = 'archived'
     matrix.updated_at = utc_now()
+    from app.services.sprint_scheduler_service import detach_sprints_for_matrix
+
+    detach_sprints_for_matrix(db, matrix_id=matrix_id)
     db.commit()
     db.refresh(matrix)
     cells = list(
