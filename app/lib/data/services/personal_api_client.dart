@@ -507,6 +507,13 @@ class PersonalApiClient {
       );
     }
 
+    final Object? rawDetails = err?['details'];
+    final Map<String, dynamic>? details = rawDetails is Map<String, dynamic>
+        ? rawDetails
+        : (rawDetails is Map
+            ? Map<String, dynamic>.from(rawDetails)
+            : null);
+
     throw PersonalApiException(
       code: code,
       httpStatus: statusCode,
@@ -515,6 +522,7 @@ class PersonalApiClient {
       messageVi: serverMessage.isNotEmpty
           ? serverMessage
           : _defaultVietnameseMessage(statusCode, code),
+      details: details,
     );
   }
 
@@ -533,6 +541,9 @@ class PersonalApiClient {
       case 415:
         return 'Định dạng tệp ảnh không được hỗ trợ.';
       case 429:
+        if (code == 'AI_QUOTA_BACKED_UP') {
+          return 'Trợ lý tạm nghỉ ít phút để hồi lượt. Phần bài của bạn đã được lưu an toàn và sẽ tự làm tiếp khi hồi.';
+        }
         return 'Bạn gửi hơi nhanh, vui lòng đợi một lát hoặc chuyển sang nhập chữ / hoàn thành không chấm.';
       case 502:
       case 503:

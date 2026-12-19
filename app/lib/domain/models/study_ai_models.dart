@@ -233,3 +233,188 @@ class GeminiLiveSessionToken {
     );
   }
 }
+
+class AiRoleOverviewItem {
+  const AiRoleOverviewItem({
+    required this.id,
+    required this.titleVi,
+    required this.ruleVi,
+  });
+
+  final String id;
+  final String titleVi;
+  final String ruleVi;
+
+  factory AiRoleOverviewItem.fromJson(Map<String, dynamic> json) {
+    return AiRoleOverviewItem(
+      id: (json['id'] ?? '').toString(),
+      titleVi: (json['titleVi'] ?? '').toString(),
+      ruleVi: (json['ruleVi'] ?? '').toString(),
+    );
+  }
+}
+
+class AiWorkBackupItem {
+  const AiWorkBackupItem({
+    required this.id,
+    required this.clientBackupId,
+    required this.taskType,
+    required this.subjectCode,
+    required this.titleVi,
+    required this.payload,
+    required this.status,
+    required this.reason,
+    this.resumeAfterIso,
+    this.errorMessageVi = '',
+    this.updatedAtIso,
+  });
+
+  final String id;
+  final String clientBackupId;
+  final String taskType;
+  final String subjectCode;
+  final String titleVi;
+  final Map<String, dynamic> payload;
+  final String status;
+  final String reason;
+  final String? resumeAfterIso;
+  final String errorMessageVi;
+  final String? updatedAtIso;
+
+  bool get isPendingResume => status == 'pending_resume';
+
+  factory AiWorkBackupItem.fromJson(Map<String, dynamic> json) {
+    final Object? rawPayload = json['payload'];
+    final Map<String, dynamic> payloadMap = rawPayload is Map<String, dynamic>
+        ? rawPayload
+        : (rawPayload is Map
+            ? Map<String, dynamic>.from(rawPayload)
+            : const <String, dynamic>{});
+    return AiWorkBackupItem(
+      id: (json['id'] ?? '').toString(),
+      clientBackupId: (json['clientBackupId'] ?? json['id'] ?? '').toString(),
+      taskType: (json['taskType'] ?? 'exam_draft').toString(),
+      subjectCode: (json['subjectCode'] ?? 'TOAN').toString(),
+      titleVi: (json['titleVi'] ?? 'Bản lưu bài học').toString(),
+      payload: payloadMap,
+      status: (json['status'] ?? 'saved').toString(),
+      reason: (json['reason'] ?? 'near_limit').toString(),
+      resumeAfterIso: json['resumeAfterIso']?.toString(),
+      errorMessageVi: (json['errorMessageVi'] ?? '').toString(),
+      updatedAtIso: json['updatedAtIso']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'clientBackupId': clientBackupId,
+        'taskType': taskType,
+        'subjectCode': subjectCode,
+        'titleVi': titleVi,
+        'payload': payload,
+        'status': status,
+        'reason': reason,
+        if (resumeAfterIso != null) 'resumeAfterIso': resumeAfterIso,
+        'errorMessageVi': errorMessageVi,
+        if (updatedAtIso != null) 'updatedAtIso': updatedAtIso,
+      };
+}
+
+class AiQuotaStatus {
+  const AiQuotaStatus({
+    required this.status,
+    required this.usedToday,
+    required this.dailyLimit,
+    required this.remaining,
+    required this.usageRatio,
+    required this.resetAtIso,
+    required this.retryAfterSeconds,
+    required this.statusLabelVi,
+    this.rolesSummaryVi = const <AiRoleOverviewItem>[],
+    this.activeBackups = const <AiWorkBackupItem>[],
+  });
+
+  final String status; // 'ok' | 'near_limit' | 'exhausted'
+  final int usedToday;
+  final int dailyLimit;
+  final int remaining;
+  final double usageRatio;
+  final String resetAtIso;
+  final int retryAfterSeconds;
+  final String statusLabelVi;
+  final List<AiRoleOverviewItem> rolesSummaryVi;
+  final List<AiWorkBackupItem> activeBackups;
+
+  bool get isNearLimit => status == 'near_limit';
+  bool get isExhausted => status == 'exhausted';
+
+  factory AiQuotaStatus.fromJson(Map<String, dynamic> json) {
+    final List<dynamic> rawRoles =
+        (json['rolesSummaryVi'] as List<dynamic>?) ?? const <dynamic>[];
+    final List<dynamic> rawBackups =
+        (json['activeBackups'] as List<dynamic>?) ?? const <dynamic>[];
+    return AiQuotaStatus(
+      status: (json['status'] ?? 'ok').toString(),
+      usedToday: (json['usedToday'] as num?)?.toInt() ?? 0,
+      dailyLimit: (json['dailyLimit'] as num?)?.toInt() ?? 80,
+      remaining: (json['remaining'] as num?)?.toInt() ?? 80,
+      usageRatio: (json['usageRatio'] as num?)?.toDouble() ?? 0.0,
+      resetAtIso: (json['resetAtIso'] ?? '').toString(),
+      retryAfterSeconds: (json['retryAfterSeconds'] as num?)?.toInt() ?? 0,
+      statusLabelVi: (json['statusLabelVi'] ?? 'Trợ lý học tập sẵn sàng').toString(),
+      rolesSummaryVi: rawRoles
+          .whereType<Map>()
+          .map((Map<dynamic, dynamic> e) =>
+              AiRoleOverviewItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList(growable: false),
+      activeBackups: rawBackups
+          .whereType<Map>()
+          .map((Map<dynamic, dynamic> e) =>
+              AiWorkBackupItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList(growable: false),
+    );
+  }
+}
+
+class AiBackupResumeResult {
+  const AiBackupResumeResult({
+    required this.resumed,
+    required this.status,
+    required this.retryAfterSeconds,
+    this.taskType,
+    this.result,
+    this.restoredPayload,
+    this.backup,
+    this.quotaStatus,
+  });
+
+  final bool resumed;
+  final String status;
+  final int retryAfterSeconds;
+  final String? taskType;
+  final Map<String, dynamic>? result;
+  final Map<String, dynamic>? restoredPayload;
+  final AiWorkBackupItem? backup;
+  final AiQuotaStatus? quotaStatus;
+
+  factory AiBackupResumeResult.fromJson(Map<String, dynamic> json) {
+    Map<String, dynamic>? toMap(Object? raw) {
+      if (raw is Map<String, dynamic>) return raw;
+      if (raw is Map) return Map<String, dynamic>.from(raw);
+      return null;
+    }
+
+    final Map<String, dynamic>? rawBackup = toMap(json['backup']);
+    final Map<String, dynamic>? rawQuota = toMap(json['quotaStatus']);
+    return AiBackupResumeResult(
+      resumed: json['resumed'] == true,
+      status: (json['status'] ?? 'still_waiting').toString(),
+      retryAfterSeconds: (json['retryAfterSeconds'] as num?)?.toInt() ?? 0,
+      taskType: json['taskType']?.toString(),
+      result: toMap(json['result']),
+      restoredPayload: toMap(json['restoredPayload']),
+      backup: rawBackup != null ? AiWorkBackupItem.fromJson(rawBackup) : null,
+      quotaStatus: rawQuota != null ? AiQuotaStatus.fromJson(rawQuota) : null,
+    );
+  }
+}

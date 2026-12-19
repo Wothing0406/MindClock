@@ -704,6 +704,7 @@ class PersonalApiException implements Exception {
     this.retryable = false,
     this.isTimeout = false,
     this.isNetworkError = false,
+    this.details,
   });
 
   final String code;
@@ -712,10 +713,13 @@ class PersonalApiException implements Exception {
   final bool retryable;
   final bool isTimeout;
   final bool isNetworkError;
+  final Map<String, dynamic>? details;
 
   bool get isAuthExpired => httpStatus == 401;
   bool get isForbidden => httpStatus == 403;
   bool get isConflict => httpStatus == 409;
+  bool get isQuotaBackedUp =>
+      httpStatus == 429 && code == 'AI_QUOTA_BACKED_UP';
 
   @override
   String toString() => 'PersonalApiException($code, status=$httpStatus)';
