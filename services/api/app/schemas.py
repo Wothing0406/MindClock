@@ -697,3 +697,24 @@ class MatrixCheckpointSubmitRequest(ApiModel):
     cell_id: str = Field(alias='cellId', min_length=2, max_length=64)
     correct_count: int = Field(alias='correctCount', ge=0, le=20)
     total_count: int = Field(alias='totalCount', ge=1, le=20)
+
+
+class GroupPixelChatRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    phase: str = Field(default='pre_shift', pattern=r'^(pre_shift|focus_running|tea_break)$')
+    signal_key: str | None = Field(default=None, alias='signalKey', max_length=24)
+    text_vi: str = Field(default='', alias='textVi', max_length=300)
+
+
+class StudyReceiptRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    shift_id: str = Field(alias='shiftId', min_length=1, max_length=64)
+    started_at_iso: str = Field(alias='startedAtIso', min_length=8, max_length=48)
+    ended_at_iso: str = Field(alias='endedAtIso', min_length=8, max_length=48)
+    subject_label_vi: str = Field(default='Toán', alias='subjectLabelVi', max_length=64)
+    matrix_title_vi: str = Field(default='', alias='matrixTitleVi', max_length=160)
+    burned_minutes: int = Field(default=0, alias='burnedMinutes', ge=0, le=240)
+    correct_count: int = Field(default=0, alias='correctCount', ge=0, le=100)
+    total_count: int = Field(default=0, alias='totalCount', ge=0, le=100)
+    broken_armor_cells: list[str] = Field(default_factory=list, alias='brokenArmorCells', max_length=20)
+    companions: list[str] = Field(default_factory=list, alias='companions', max_length=12)

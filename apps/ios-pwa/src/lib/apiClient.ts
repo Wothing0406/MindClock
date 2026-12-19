@@ -2507,6 +2507,32 @@ export const iosApi = {
       body: JSON.stringify(payload),
     });
   },
+
+  async sendGroupPixelChat(
+    groupId: string,
+    payload: {
+      phase: 'pre_shift' | 'focus_running' | 'tea_break';
+      signalKey?: 'focusing' | 'cheer' | 'break5';
+      textVi?: string;
+    }
+  ): Promise<Record<string, unknown>> {
+    return requestJson(`/v1/groups/${encodeURIComponent(groupId)}/chat/messages`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async fetchLobbyMatrixTemplates(): Promise<Array<Record<string, unknown>>> {
+    const raw = await requestJson<{ items?: Array<Record<string, unknown>> }>('/v1/lobby/matrix-templates');
+    return Array.isArray(raw.items) ? raw.items : [];
+  },
+
+  async buildStudyReceipt(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return requestJson('/v1/shifts/receipt', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };
 
 export function connectRealtimeUpdates(

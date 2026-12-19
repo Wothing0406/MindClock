@@ -146,9 +146,11 @@ from app.schemas import (
     ExamGradeSheetRequest,
     MatrixConfirmRequest,
     MatrixParseRequest,
+    GroupPixelChatRequest,
     MatrixCheckpointRequest,
     MatrixCheckpointSubmitRequest,
     MatrixShareGroupRequest,
+    StudyReceiptRequest,
     SprintCreateRequest,
     SprintEnrollRequest,
     SprintRescheduleRequest,
@@ -242,6 +244,14 @@ from app.services.matrix_ingestion_service import (
     list_vault_matrices,
     serialize_matrix,
     share_matrix_to_group,
+)
+from app.services.pixel_chat_service import (
+    ONE_TAP_SIGNALS,
+    PixelChatError,
+    build_study_receipt,
+    list_lobby_matrix_templates,
+    post_group_pixel_message,
+    require_group_member,
 )
 from app.services.sprint_scheduler_service import (
     SprintError,
@@ -6127,5 +6137,82 @@ def create_v1_router(
             return {'success': True, 'data': data, **data}
         except MatrixBossError as exc:
             raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    # --- 2-TIER PIXEL CHAT, LOBBY TEMPLATES & STUDY RECEIPT (T188) ---
+
+    @router.post('/groups/{group_id}/chat/messages')
+    def post_group_chat_message_endpoint(
+        group_id: str,
+        payload: GroupPixelChatRequest,
+        request: Request,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        store_map: dict[str, list[dict[str, Any]]] | None = getattr(
+            request.app.state, 'group_pixel_chat', None
+        )
+        if store_map is None:
+            store_map = {}
+            request.app.state.group_pixel_chat = store_map
+        try:
+            msg = post_group_pixel_message(
+                db,
+                message_store=store_map,
+                group_id=group_id,
+                user=principal.user,
+                phase=payload.phase,
+                signal_key=payload.signal_key,
+                text_vi=payload.text_vi,
+            )
+            return {'success': True, 'data': {'message': msg}, 'message': msg}
+        except PixelChatError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.get('/groups/{group_id}/chat/messages')
+    def get_group_chat_messages_endpoint(
+        group_id: str,
+        request: Request,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            require_group_member(db, group_id=group_id, user_id=principal.user.id)
+        except PixelChatError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+        store_map: dict[str, list[dict[str, Any]]] = getattr(
+            request.app.state, 'group_pixel_chat', {}
+        )
+        items = list(store_map.get(group_id, []))
+        data = {'items': items, 'signals': ONE_TAP_SIGNALS}
+        return {'success': True, 'data': data, **data}
+
+    @router.get('/lobby/matrix-templates')
+    def get_lobby_matrix_templates_endpoint(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        _ = principal
+        items = list_lobby_matrix_templates(db)
+        return {'success': True, 'data': {'items': items}, 'items': items}
+
+    @router.post('/shifts/receipt')
+    def post_study_receipt_endpoint(
+        payload: StudyReceiptRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        _ = principal
+        receipt = build_study_receipt(
+            shift_id=payload.shift_id,
+            started_at_iso=payload.started_at_iso,
+            ended_at_iso=payload.ended_at_iso,
+            subject_label_vi=payload.subject_label_vi,
+            matrix_title_vi=payload.matrix_title_vi,
+            burned_minutes=payload.burned_minutes,
+            correct_count=payload.correct_count,
+            total_count=payload.total_count,
+            broken_armor_cells=payload.broken_armor_cells,
+            companions=payload.companions,
+        )
+        return {'success': True, 'data': {'receipt': receipt}, 'receipt': receipt}
 
     return router

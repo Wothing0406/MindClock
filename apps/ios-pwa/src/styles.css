@@ -1044,11 +1044,12 @@ body {
 
 /* T187: Calm eye-friendly question card (cream paper light / calm navy dark) */
 .mc-question-calm-card {
-  background: #fbfbf8;
-  border: 1.5px solid #d5e3df;
+  color-scheme: light dark;
+  background: light-dark(#fbfbf8, #162238);
+  border: 1.5px solid light-dark(#d5e3df, #2b3f60);
   border-radius: 16px;
   padding: 16px;
-  color: #1f2d2a;
+  color: light-dark(#1f2d2a, #f1f5fb);
   line-height: 1.65;
   box-shadow: 0 2px 10px rgba(18, 111, 115, 0.06);
 }
@@ -1056,12 +1057,4 @@ body {
 .mc-question-calm-card .option-btn,
 .mc-question-calm-card button {
   min-height: 48px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .mc-question-calm-card {
-    background: #162238;
-    border-color: #2b3f60;
-    color: #f1f5fb;
-  }
 }
