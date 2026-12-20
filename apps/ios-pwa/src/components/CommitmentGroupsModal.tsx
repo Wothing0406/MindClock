@@ -17,6 +17,7 @@ import {
 import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
 import { AvatarBadgeView, MamPetView } from './AvatarBadgeView';
 import { MathText } from './MathText';
+import { GroupPixelChatCard } from './GroupPixelChatCard';
 import {
   QuestionFields,
   createEmptyAnswerDraft,
@@ -67,10 +68,35 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
   const [pactTime, setPactTime] = useState('20:00');
   const [pactSubject, setPactSubject] = useState('TOAN');
   const [pactStake, setPactStake] = useState<number>(20);
+  const [groupConsensus, setGroupConsensus] = useState<{
+    subjectCode: string;
+    subjectLabelVi: string;
+    reasonVi: string;
+  } | null>(null);
   const [conflictModal, setConflictModal] = useState<{
     scheduleId: string;
     info: ScheduleConflictInfo;
   } | null>(null);
+
+  useEffect(() => {
+    const gid = cgHub.groups[0]?.groupId;
+    if (!gid) {
+      setGroupConsensus(null);
+      return;
+    }
+    let mounted = true;
+    iosApi
+      .fetchGroupDailySubject(gid)
+      .then((res) => {
+        if (mounted && res.recommended) {
+          setGroupConsensus(res.recommended);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, [cgHub.groups]);
 
   // Báo bận hôm nay
   const [showBusyDialog, setShowBusyDialog] = useState(false);
@@ -950,6 +976,36 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                 ))}
               </div>
 
+              {groupConsensus && (
+                <div
+                  className="sub-box"
+                  data-testid="group-daily-consensus"
+                  style={{
+                    marginBottom: 8,
+                    padding: '6px 10px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ fontSize: '0.82rem' }}>
+                    <strong>Đề cử nhóm hôm nay:</strong> {groupConsensus.subjectLabelVi}
+                    <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                      {groupConsensus.reasonVi}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    onClick={() => setPactSubject(groupConsensus.subjectCode)}
+                  >
+                    Chốt môn này
+                  </button>
+                </div>
+              )}
+
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                 <input
                   type="time"
@@ -1195,15 +1251,18 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
               </div>
             )}
 
-            {/* 6. Quy tắc Chuỗi Cá Nhân & Chuỗi Nhóm (khớp 1:1 _buildStreakRulesExplanationCard) */}
+            {/* 5b. Chat 3 pha Pixel giữ nhịp trong ca học */}
+            <GroupPixelChatCard groupId={activeGroup.groupId} />
+
+            {/* 6. Quy tắc Chuỗi Cá Nhân & Chuỗi Nhóm */}
             <div className="sub-box-soft" style={{ marginBottom: 0, fontSize: '0.82rem', lineHeight: 1.48 }}>
               <strong style={{ display: 'block', marginBottom: 4 }}>
                 Quy tắc Chuỗi Cá Nhân &amp; Chuỗi Nhóm
               </strong>
               <ul style={{ margin: 0, paddingLeft: 18 }}>
                 <li>Chuỗi cá nhân và Chuỗi nhóm tính độc lập, bạn cùng nhóm lỡ buổi không làm mất chuỗi riêng của bạn.</li>
-                <li>Đủ 100% thành viên hoàn thành câu sáng hoặc ca học trong ngày thì Chuỗi nhóm tăng +1 và nuôi Mầm lớn.</li>
-                <li>Mỗi bạn có 2 lượt Báo bận/tháng (Đi thi, Nghỉ ốm, Việc gia đình) để giữ nguyên Chuỗi nhóm khi các bạn còn lại hoàn thành.</li>
+                <li>Đạt <strong>≥ 60%</strong> thành viên hoàn thành ca học/câu sáng trước <strong>23h30</strong> thì Chuỗi nhóm giữ nhịp và nuôi Mầm lớn (ca sau 23h30 vẫn lưu giờ học nhưng không tính thưởng chuỗi).</li>
+                <li>Mỗi bạn có 2 lượt Báo bận/tháng (Đi thi, Nghỉ ốm, Việc gia đình) và tối đa 2 lần xin dời ca chung/tuần.</li>
               </ul>
             </div>
 

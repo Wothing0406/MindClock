@@ -20,7 +20,7 @@ from app.services.question_generator import (
     generate_exam_or_practice_set,
 )
 
-# Danh mục chính thức 10 Boss Học Thuật THPT (đủ 9 môn cốt lõi + GDKT&PL), mỗi môn 1 sprite độc lập!
+# Danh mục chính thức 12 Boss Học Thuật THPT (đủ 9 môn cốt lõi + GDKT&PL + Công nghệ CN/NN).
 THPT_SUBJECT_BOSS_ROSTER: dict[str, dict[str, Any]] = {
     'TOAN': {
         'bossId': 'boss_toan_oxyz',
@@ -336,6 +336,7 @@ def create_matrix_boss_encounter(
     cell_id: str | None = None,
     deferred_paper: bool = False,
     mid_check_seen: set[str] | None = None,
+    prefer_live_gemini: bool = False,
     player_level: int = 1,
     boss_level: int = 1,
     settings: Settings | None = None,
@@ -356,6 +357,12 @@ def create_matrix_boss_encounter(
     if matrix is None:
         raise MatrixBossError(
             status_code=404, code='MATRIX_NOT_FOUND', message_vi='Không tìm thấy ma trận này.'
+        )
+    if matrix.status != 'active':
+        raise MatrixBossError(
+            status_code=400,
+            code='MATRIX_NOT_CONFIRMED',
+            message_vi='Cần xác nhận ma trận trước khi ghi nhận điểm.',
         )
     if matrix.scope == 'personal' and matrix.owner_user_id != user_id:
         raise MatrixBossError(
@@ -396,7 +403,8 @@ def create_matrix_boss_encounter(
             'questions': [],
         }
 
-    # Giới hạn mid_check tối đa 1 lần mỗi ca học
+    # Giới hạn mid_check tối đa 1 lần mỗi ca học (chỉ ghi nhận SAU khi sinh đề thành công)
+    guard_key: str | None = None
     if clean_phase == 'mid_check' and shift_id and mid_check_seen is not None:
         guard_key = f'{user_id}:{shift_id}:{matrix.id}'
         if guard_key in mid_check_seen:
@@ -405,7 +413,6 @@ def create_matrix_boss_encounter(
                 code='MID_CHECK_ALREADY_USED',
                 message_vi='Ca này đã có 1 câu kiểm tra giữa giờ rồi, bạn cứ tập trung tiếp nhé.',
             )
-        mid_check_seen.add(guard_key)
 
     cells = list(
         db.scalars(
@@ -434,7 +441,7 @@ def create_matrix_boss_encounter(
         subject=matrix.subject_code,
         grade=matrix.grade_level,
         topic=target_cell.topic_id,
-        prefer_live_gemini=False,
+        prefer_live_gemini=prefer_live_gemini,
         user_id=user_id,
         player_level=player_level,
         boss_level=boss_level,
@@ -443,6 +450,9 @@ def create_matrix_boss_encounter(
         use_60_40_mix=False,
         settings=cfg,
     )
+
+    if guard_key is not None and mid_check_seen is not None:
+        mid_check_seen.add(guard_key)
 
     armor_segments = [
         {
@@ -493,6 +503,12 @@ def submit_matrix_checkpoint_result(
     matrix = db.scalar(select(ExamMatrix).where(ExamMatrix.id == matrix_id))
     if matrix is None:
         raise MatrixBossError(status_code=404, code='MATRIX_NOT_FOUND', message_vi='Không tìm thấy ma trận này.')
+    if matrix.status != 'active':
+        raise MatrixBossError(
+            status_code=400,
+            code='MATRIX_NOT_CONFIRMED',
+            message_vi='Cần xác nhận ma trận trước khi ghi nhận điểm.',
+        )
     if matrix.scope == 'personal' and matrix.owner_user_id != user_id:
         raise MatrixBossError(status_code=403, code='FORBIDDEN_OWNER', message_vi='Không có quyền cập nhật ma trận này.')
     if matrix.scope == 'group' and matrix.group_id:

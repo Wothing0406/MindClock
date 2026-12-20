@@ -42,6 +42,7 @@ function normalizeUnicodeSubSupInToken(raw: string): string {
 export function isValidChemicalFormula(token: string): boolean {
   const clean = normalizeUnicodeSubSupInToken(token.trim());
   if (clean.length < 2 || clean.length > 32) return false;
+  if (/^pH$/i.test(clean)) return true;
   if (!/[0-9]/.test(clean) && !/\^[+-]/.test(clean)) return false;
   if (/^[0-9]+$/.test(clean)) return false;
 
@@ -148,8 +149,13 @@ function preprocessSingleLineAutoMath(prose: string): string {
     return `\uE000${idx}\uE001`;
   };
 
+  // Chuẩn hóa ký tự mũi tên kết hợp U+20D7 (n⃗) sang lệnh LaTeX \vec{n} để KaTeX không vẽ ô vuông.
+  s = s.replace(/([A-Za-z])\u20D7/g, (_m, sym: string) => protect(`\\vec{${sym}}`));
+  // Chuẩn hóa chữ Hy Lạp viết bằng ASCII (alpha, beta, gamma, omega) trong ngữ cảnh toán/lý.
+  s = s.replace(/\b(alpha|beta|gamma|omega)\b/g, (_m, name: string) => protect(`\\${name}`));
+
   s = s.replace(
-    /(\\(?:frac|sqrt|vec|overrightarrow|int|sum|lim|log|ln|sin|cos|tan|Delta|alpha|beta|gamma|omega|varphi|pi|lambda|mu|Omega|leq|geq|neq|pm|times|cdot|rightarrow|rightleftharpoons|perp|parallel|triangle|widehat)(?:\s*\[[^\]]*\])?(?:\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*)/g,
+    /(\\(?:frac|dfrac|tfrac|sqrt|vec|overrightarrow|int|sum|lim|log|ln|sin|cos|tan|Delta|delta|alpha|beta|gamma|omega|varphi|theta|pi|lambda|mu|Omega|leq|le|geq|ge|neq|ne|approx|pm|times|cdot|rightarrow|Rightarrow|Leftrightarrow|to|rightleftharpoons|perp|parallel|triangle|angle|widehat|infty|in|notin|forall|exists|mathbb|text|mathrm|mathbf|lfloor|rfloor)(?:\s*\[[^\]]*\])?(?:\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*)/g,
     (_m, expr: string) => protect(expr)
   );
 
@@ -335,6 +341,12 @@ function preprocessSingleLineAutoMath(prose: string): string {
       }
       return full;
     }
+  );
+
+  // Đạo hàm dạng P'(x), f''(x)
+  s = s.replace(
+    /(^|[\s(,;:=+\-*/])([A-Za-z]['′]{1,2}\s*\([a-zA-Z0-9,\s]+\))(?=$|[\s).,;:=+\-*/?!])/g,
+    (_m, lead: string, expr: string) => `${lead}${protect(expr.replace(/′/g, "'"))}`
   );
 
   s = s.replace(

@@ -600,7 +600,7 @@ class FirebaseAuthGateway
                 ? 'CF_BROWSER_CHECK'
                 : 'AUTH_INVALID_JSON_${res.statusCode}',
             messageVi: isCfCheck
-                ? 'Tên miền đang bật kiểm tra trình duyệt cho đường dẫn máy chủ. Bạn thêm quy tắc bỏ qua cho /v1/* trên trang quản lý tên miền (hoặc bấm Bỏ qua bên dưới để dùng báo thức ngay) nhé.'
+                ? 'Hệ thống mạng đang kiểm tra trình duyệt tự động. Bạn bấm Bỏ qua bên dưới để dùng báo thức ngay hoặc thử lại bằng mạng khác nhé.'
                 : 'Mạng hơi chập chờn hoặc phản hồi chưa hợp lệ, thử lại nhé!',
           );
         }

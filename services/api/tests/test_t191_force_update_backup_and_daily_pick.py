@@ -38,11 +38,11 @@ def test_t191_force_update_backup_snapshot_and_daily_subject_picks(tmp_path: Pat
         ver = client.get('/v1/app-version')
         assert ver.status_code == 200
         vb = ver.json()
-        assert vb['webBuildId'] == '2026.12.19-t191'
-        assert vb['minWebBuildId'] == '2026.12.19-t191'
+        assert vb['webBuildId'] == '2026.12.19-t194'
+        assert vb['minWebBuildId'] == '2026.12.19-t194'
         assert vb['forceWebUpdate'] is True
         assert vb['backupRequiredBeforeUpdate'] is True
-        assert vb['androidVersionCode'] == 2
+        assert vb['androidVersionCode'] == 3
 
         assert client.get('/v1/me', headers=ha).status_code == 200
         assert client.get('/v1/me', headers=hb).status_code == 200

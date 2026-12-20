@@ -372,9 +372,9 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 
-	# 5d. Kiểm tra Sân Boss 9 Môn THPT đã mở khóa đầy đủ (không khóa cứng ở Boss Tiếng Anh — T137)
-	if CafeStateModel.CORE_9_BOSS_SUBJECTS.size() != 9:
-		printerr("FAIL: CORE_9_BOSS_SUBJECTS must contain all 9 THPT subjects")
+	# 5d. Kiểm tra Sân Boss 12 Môn THPT đã mở khóa đầy đủ (gồm GDKT_PL, CONG_NGHE_CN, CONG_NGHE_NN)
+	if CafeStateModel.CORE_9_BOSS_SUBJECTS.size() < 12:
+		printerr("FAIL: CORE_9_BOSS_SUBJECTS must contain all 12 THPT subjects")
 		get_tree().quit(1)
 		return
 	game.call("switch_zone", "boss-arena")
@@ -478,8 +478,8 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 	var lobby_subj_row: HBoxContainer = game.get("_raid_lobby_subj_row") as HBoxContainer
-	if lobby_subj_row == null or lobby_subj_row.get_child_count() != 9:
-		printerr("FAIL: T142 raid_lobby_modal must show 9 subject buttons before battle")
+	if lobby_subj_row == null or lobby_subj_row.get_child_count() < 12:
+		printerr("FAIL: T142 raid_lobby_modal must show 12 subject buttons before battle")
 		get_tree().quit(1)
 		return
 	var scope_lbl: Label = game.get("_lbl_live_boss_scope") as Label
@@ -555,7 +555,7 @@ func _run_suite() -> void:
 	game.call("set_live_dock_tf_choice", 3, true)
 	game.call("_submit_live_dock_tf")
 	var stmt0_after: String = ((game.get("_dock_tf_stmt_labels") as Array)[0] as Label).text
-	if not stmt0_after.contains("Đáp án:") and not stmt0_after.contains("Đúng ✓"):
+	if not stmt0_after.contains("Đáp án:") and not stmt0_after.contains("[Đúng]"):
 		printerr("FAIL: T159 True/False dock must reveal per-statement correct choice after grading: %s" % stmt0_after)
 		get_tree().quit(1)
 		return
@@ -694,7 +694,7 @@ func _run_suite() -> void:
 	})
 	game.call("_on_npc_http_completed", 0, 200, PackedStringArray(), http_payload_ok.to_utf8_buffer())
 	var voice_status_lbl: Label = game.get("lbl_npc_voice_status") as Label
-	if not bool(game.get("_has_active_tts_audio")) or voice_status_lbl == null or not voice_status_lbl.text.contains("Đang phát giọng nói") or voice_status_lbl.text.contains("AI"):
+	if not bool(game.get("_has_active_tts_audio")) or voice_status_lbl == null or not voice_status_lbl.text.contains("Đang đọc thoại") or voice_status_lbl.text.contains("AI"):
 		printerr("FAIL: T149/T151 _on_npc_http_completed with audioWavBase64 did not activate clean voice status label")
 		get_tree().quit(1)
 		return
@@ -734,7 +734,7 @@ func _run_suite() -> void:
 		printerr("FAIL: T149 fallback_text_only with audioWavBase64: null must deactivate active TTS audio")
 		get_tree().quit(1)
 		return
-	if not speech_lbl.text.contains("Vietsub") or voice_status_lbl == null or not voice_status_lbl.text.contains("phụ đề") or voice_status_lbl.text.contains("fallback_text_only"):
+	if not speech_lbl.text.contains("Vietsub") or voice_status_lbl == null or voice_status_lbl.visible or voice_status_lbl.text.contains("fallback_text_only"):
 		printerr("FAIL: T149/T151 fallback_text_only did not degrade cleanly without raw tech status")
 		get_tree().quit(1)
 		return
@@ -920,8 +920,8 @@ func _run_suite() -> void:
 		return
 	soda_btn.pressed.emit()
 	var menu_status_txt: String = (game.get("_lbl_menu_status") as Label).text
-	if not menu_status_txt.contains("Đã mua") or not soda_btn.text.contains("Đang đặt trên bàn") or not (game.get("toast_panel") as Control).visible:
-		printerr("FAIL: T159 buying drink must show clear status, mark [Đang đặt trên bàn ✓], and keep toast visible! status=%s btn=%s" % [menu_status_txt, soda_btn.text])
+	if not menu_status_txt.contains("Đã mua") or not soda_btn.text.contains("[Đang đặt]") or not (game.get("toast_panel") as Control).visible:
+		printerr("FAIL: T159 buying drink must show clear status, mark [Đang đặt], and keep toast visible! status=%s btn=%s" % [menu_status_txt, soda_btn.text])
 		get_tree().quit(1)
 		return
 	game.call("open_mentor_by_subject", "SINH_HOC")

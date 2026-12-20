@@ -44,6 +44,7 @@ interface AiPracticeAndTutorScreenProps {
   initialQuestionCount?: number;
   initialTimedExam?: boolean;
   repairMistakesMode?: boolean;
+  activeGroupId?: string | null;
   onClose?: () => void;
   onRefreshHub: () => Promise<void>;
 }
@@ -196,6 +197,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   initialQuestionCount,
   initialTimedExam,
   repairMistakesMode = false,
+  activeGroupId = null,
   onClose,
   onRefreshHub,
 }) => {
@@ -2362,26 +2364,6 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           >
             Ma trận
           </button>
-          <button
-            type="button"
-            className={`segmented-btn ${subTab === 'tutor' ? 'segmented-btn-active' : ''}`}
-            onClick={() => {
-              soundEngine.playUiTap();
-              setSubTab('tutor');
-            }}
-          >
-            Trợ giảng từng bước
-          </button>
-          <button
-            type="button"
-            className={`segmented-btn ${subTab === 'advisors' ? 'segmented-btn-active' : ''}`}
-            onClick={() => {
-              soundEngine.playUiTap();
-              setSubTab('advisors');
-            }}
-          >
-            Cố vấn Quán Cafe
-          </button>
         </div>
 
         <div style={{ marginBottom: 12 }}>
@@ -2653,6 +2635,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           <ExamMatrixVaultPanel
             defaultGradeLevel={gradeLevel}
             defaultSubjectCode={subjectCode}
+            activeGroupId={activeGroupId}
             onSelectActiveMatrix={(m) => {
               setSubjectCode(m.subjectCode);
               setGradeLevel(m.gradeLevel);

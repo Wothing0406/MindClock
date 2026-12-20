@@ -268,6 +268,8 @@ from app.services.sprint_scheduler_service import (
     enroll_member_in_sprint,
     get_sprint_board,
     leave_sprint_enrollment,
+    list_group_sprints,
+    record_sprint_day_completion,
     reschedule_sprint_day,
     serialize_sprint,
 )
@@ -280,12 +282,12 @@ from app.services.ai_quota_backup_service import (
     upsert_work_backup,
     utc_now as ai_utc_now,
 )
+from app.services.eduskills_adapter import normalize_subject_code
 from app.services.gemini_service import (
     OFFLINE_HELP_FALLBACK_VI,
     GeminiService,
     GeminiServiceError,
     build_vietsub_segments,
-    normalize_subject_code,
 )
 from app.services.subject_memory_service import (
     build_quick_morning_challenge,
@@ -726,10 +728,10 @@ def create_v1_router(
             'db': 'ok' if db_ok else 'error',
             'redis': redis_status,
             'env': settings.app_env,
-            'webBuildId': '2026.12.19-t191',
-            'minWebBuildId': '2026.12.19-t191',
+            'webBuildId': '2026.12.19-t194',
+            'minWebBuildId': '2026.12.19-t194',
             'forceWebUpdate': True,
-            'androidVersionCode': 2,
+            'androidVersionCode': 3,
             'dbReady': db_ok,
             'dbDialect': 'sqlite' if settings.is_sqlite else 'postgresql',
             'geminiConfigured': settings.has_gemini_key,
@@ -741,12 +743,12 @@ def create_v1_router(
     @router.get('/app-version')
     def app_version() -> dict[str, Any]:
         return {
-            'webBuildId': '2026.12.19-t191',
-            'minWebBuildId': '2026.12.19-t191',
+            'webBuildId': '2026.12.19-t194',
+            'minWebBuildId': '2026.12.19-t194',
             'forceWebUpdate': True,
             'backupRequiredBeforeUpdate': True,
-            'androidVersionName': '0.2.0',
-            'androidVersionCode': 2,
+            'androidVersionName': '0.3.0',
+            'androidVersionCode': 3,
             'minAndroidVersionCode': 2,
             'apkDownloadUrl': 'https://mindclock.online/download/mindclock-android.apk',
             'downloadPageUrl': 'https://mindclock.online/download',
@@ -791,6 +793,38 @@ def create_v1_router(
             },
             'backupId': row.id,
         }
+
+    @router.get('/catalog/curriculum')
+    def get_full_curriculum_catalog(
+        grade: str | None = Query(default=None),
+        subject: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        """Trả danh mục chương/chuyên đề đầy đủ 12 môn × lớp 10–12 từ chương trình chuẩn backend."""
+        from app.services.curriculum_catalog_service import GDPT2018_CURRICULUM_CATALOG
+
+        clean_grade = (grade or '').strip().replace('G', '').replace('g', '')
+        clean_subj = normalize_subject_code(subject) if subject else ''
+        out: dict[str, dict[str, list[dict[str, Any]]]] = {}
+        for g_key, subj_map in GDPT2018_CURRICULUM_CATALOG.items():
+            if clean_grade and g_key != clean_grade:
+                continue
+            g_out: dict[str, list[dict[str, Any]]] = {}
+            for s_key, chapters in subj_map.items():
+                if clean_subj and s_key != clean_subj:
+                    continue
+                g_out[s_key] = [
+                    {
+                        'topicId': ch[0],
+                        'titleVi': ch[1],
+                        'startWeek': ch[2],
+                        'endWeek': ch[3],
+                        'subtopicsVi': list(ch[4]),
+                    }
+                    for ch in chapters
+                ]
+            if g_out:
+                out[g_key] = g_out
+        return {'success': True, 'grades': out}
 
     @router.get('/schedule/daily-pick')
     def get_personal_daily_pick(
@@ -1616,7 +1650,7 @@ def create_v1_router(
                 'offlinePolicy': 'ungraded_only',
                 'estimatedSeconds': 120,
                 'fallback': False,
-                'aiGenerated': True,
+                'aiGenerated': False,
                 'seedQuestionId': None,
                 'morningCard': extract_public_morning_card(generated),
             }
@@ -3011,6 +3045,11 @@ def create_v1_router(
             db.commit()
         except IntegrityError:
             db.rollback()
+            raise _api_error(
+                status.HTTP_409_CONFLICT,
+                'ALREADY_RECOVERED',
+                'Hôm qua bạn đã nối chuỗi rồi, không cần dùng thêm khiên nữa nhé.',
+            )
 
         refreshed_wallet = get_or_create_wallet(db, user.id)
         updated_progress = _build_progress_summary_payload(db, user)
@@ -6155,6 +6194,37 @@ def create_v1_router(
     ) -> dict[str, Any]:
         data = leave_sprint_enrollment(db, user_id=principal.user.id, sprint_id=sprint_id)
         return {'success': True, 'data': data, **data}
+
+    @router.get('/groups/{group_id}/sprints')
+    def get_group_sprints_endpoint(
+        group_id: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            items = list_group_sprints(db, user_id=principal.user.id, group_id=group_id)
+            return {'success': True, 'data': {'items': items}, 'items': items}
+        except SprintError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.post('/sprints/{sprint_id}/complete-day')
+    def post_complete_sprint_day_endpoint(
+        sprint_id: str,
+        payload: dict[str, Any] = Body(default_factory=dict),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        day_index = int(payload.get('dayIndex') or 1)
+        try:
+            data = record_sprint_day_completion(
+                db,
+                user_id=principal.user.id,
+                sprint_id=sprint_id,
+                day_index=max(1, min(14, day_index)),
+            )
+            return {'success': True, 'data': data, **data}
+        except SprintError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
 
     @router.post('/matrices/{matrix_id}/checkpoint-question')
     def post_matrix_checkpoint_question(

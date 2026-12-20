@@ -787,7 +787,7 @@ Future<bool?> _showPolicyDialog(BuildContext context) {
                         _PolicySection(
                           title: '1. Dữ liệu tài khoản & Quyền riêng tư',
                           body:
-                              'Email chỉ dùng để xác thực và khôi phục tài khoản; hệ thống không yêu cầu số điện thoại, họ tên pháp lý hay địa chỉ trường/nhà. Mật khẩu được bảo mật qua Firebase Auth và không lưu dưới dạng văn bản thuần.',
+                              'Email chỉ dùng để xác thực và khôi phục tài khoản; hệ thống không yêu cầu số điện thoại, họ tên pháp lý hay địa chỉ trường/nhà. Mật khẩu được mã hóa an toàn và không bao giờ lưu dưới dạng chữ thường.',
                         ),
                         _PolicySection(
                           title: '2. Ảnh bài làm, Camera & Micro',

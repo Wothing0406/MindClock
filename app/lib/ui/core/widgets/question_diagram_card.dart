@@ -45,6 +45,10 @@ class QuestionDiagramCard extends StatelessWidget {
         return r'Đồ thị li độ $x(t)$ theo thời gian';
       case 'bar_chart':
         return 'Biểu đồ đối chiếu số liệu của đề';
+      case 'three_phase_circuit':
+        return 'Mạch điện 3 pha';
+      case 'ph_scale_bar':
+        return 'Thang đo độ chua pH môi trường';
       default:
         return 'Hình minh họa trực quan';
     }
@@ -93,6 +97,52 @@ class QuestionDiagramCard extends StatelessWidget {
     final double h = boxSize.height;
 
     switch (kind) {
+      case 'three_phase_circuit':
+        final String lineTex =
+            (params['lineVoltageTex'] ?? r'U_d').toString();
+        final String phaseTex = (params['phaseVoltageTex'] ??
+                (params['connection'] == 'delta'
+                    ? r'U_p = U_d'
+                    : r'U_p = U_d/\sqrt{3}'))
+            .toString();
+        return <Widget>[
+          Positioned(
+            left: 12,
+            top: 10,
+            child: _texOverlay(lineTex, mc.primary, fontSize: 12, pillBg: true),
+          ),
+          Positioned(
+            right: 12,
+            top: 10,
+            child:
+                _texOverlay(phaseTex, mc.sunrise, fontSize: 12, pillBg: true),
+          ),
+        ];
+
+      case 'ph_scale_bar':
+        final double phVal = ((params['phValue'] as num?)?.toDouble() ?? 7.0)
+            .clamp(0.0, 14.0);
+        final String zone = (params['zoneLabelVi'] ??
+                (phVal < 5.5
+                    ? 'Chua'
+                    : phVal <= 7.5
+                        ? 'Trung tính'
+                        : 'Kiềm'))
+            .toString();
+        final double markerX = 20 + (phVal / 14.0) * (w - 40);
+        return <Widget>[
+          Positioned(
+            left: (markerX - 44).clamp(6.0, (w - 110).clamp(6.0, w)),
+            top: 8,
+            child: _texOverlay(
+              '\\text{pH}=${phVal.toStringAsFixed(1)} ($zone)',
+              mc.error,
+              fontSize: 11.5,
+              pillBg: true,
+            ),
+          ),
+        ];
+
       case 'cylinder_cone':
         final bool hasCyl = params['hasCylinder'] != false;
         final bool hasCone = params['hasCone'] == true;
@@ -823,6 +873,82 @@ class _QuestionDiagramPainter extends CustomPainter {
         }
         break;
 
+      case 'three_phase_circuit':
+        final bool isDelta = params['connection'] == 'delta';
+        final Paint wirePaint = Paint()
+          ..color = primaryColor
+          ..strokeWidth = 2.4
+          ..style = PaintingStyle.stroke;
+        final Paint leadPaint = Paint()
+          ..color = axisColor
+          ..strokeWidth = 1.8
+          ..style = PaintingStyle.stroke;
+        final double mCx = size.width * 0.5;
+        if (isDelta) {
+          final Offset top = Offset(mCx, 28);
+          final Offset left = Offset(mCx - 56, size.height - 26);
+          final Offset right = Offset(mCx + 56, size.height - 26);
+          canvas.drawPath(
+            Path()
+              ..moveTo(top.dx, top.dy)
+              ..lineTo(left.dx, left.dy)
+              ..lineTo(right.dx, right.dy)
+              ..close(),
+            wirePaint,
+          );
+          canvas.drawLine(Offset(mCx, 10), top, leadPaint);
+          canvas.drawLine(Offset(left.dx - 26, left.dy), left, leadPaint);
+          canvas.drawLine(right, Offset(right.dx + 26, right.dy), leadPaint);
+        } else {
+          final Offset center = Offset(mCx, size.height * 0.56);
+          canvas.drawLine(center, Offset(mCx, 24), wirePaint);
+          canvas.drawLine(center, Offset(mCx - 56, size.height - 24), wirePaint);
+          canvas.drawLine(center, Offset(mCx + 56, size.height - 24), wirePaint);
+          _drawDashedLine(
+            canvas,
+            center,
+            Offset(mCx + 76, center.dy),
+            leadPaint,
+          );
+          canvas.drawCircle(center, 4, Paint()..color = accentColor);
+        }
+        break;
+      case 'ph_scale_bar':
+        const double barL = 20;
+        final double barW = size.width - 40;
+        final double barY = size.height * 0.48;
+        const double barH = 18;
+        final double acidW = barW * (5.5 / 14.0);
+        final double neutralW = barW * (2.0 / 14.0);
+        final double baseW = barW - acidW - neutralW;
+        canvas.drawRect(
+          Rect.fromLTWH(barL, barY, acidW, barH),
+          Paint()..color = const Color(0xFFFDE6C4),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(barL + acidW, barY, neutralW, barH),
+          Paint()..color = const Color(0xFFDCFCE7),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(barL + acidW + neutralW, barY, baseW, barH),
+          Paint()..color = const Color(0xFFDBEAFE),
+        );
+        final double phV = ((params['phValue'] as num?)?.toDouble() ?? 7.0)
+            .clamp(0.0, 14.0);
+        final double mX = barL + (phV / 14.0) * barW;
+        canvas.drawLine(
+          Offset(mX, barY - 14),
+          Offset(mX, barY + barH + 10),
+          Paint()
+            ..color = errorColor
+            ..strokeWidth = 2.6,
+        );
+        canvas.drawCircle(
+          Offset(mX, barY - 14),
+          4.5,
+          Paint()..color = errorColor,
+        );
+        break;
       case 'function_graph':
       default:
         final double cx = size.width * 0.48;

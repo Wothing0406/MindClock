@@ -570,16 +570,25 @@ def build_weekly_subject_leaderboard(
         season_rank = compute_season_rank(total_xp_map.get(uid, 0))
         meta = metas.get(uid)
         avatar_id = (meta.avatar_id if meta else None) or 'avatar_sunrise'
-        title_vi = _equipped_title_vi(
-            early_bird_days=early_days,
-            streak=early_days,
-            xp=total_xp_map.get(uid, 0),
-            top_subject={
-                'subjectNameVi': subject_label_vi(norm_subject),
-                'attemptsCount': attempts,
-                'accuracyPct': accuracy,
-            },
-        )
+        real_streak = max(int(getattr(u, 'streak_days', 0) or 0), early_days)
+        custom_title_id = (meta.equipped_title_id if meta else None) or ''
+        title_vi = ''
+        if custom_title_id:
+            for t in TITLE_CATALOG:
+                if t['titleId'] == custom_title_id:
+                    title_vi = t['nameVi']
+                    break
+        if not title_vi:
+            title_vi = _equipped_title_vi(
+                early_bird_days=early_days,
+                streak=real_streak,
+                xp=total_xp_map.get(uid, 0),
+                top_subject={
+                    'subjectNameVi': subject_label_vi(norm_subject),
+                    'attemptsCount': attempts,
+                    'accuracyPct': accuracy,
+                },
+            )
         ranked_rows.append({
             'userId': u.id,
             'alias': u.alias,

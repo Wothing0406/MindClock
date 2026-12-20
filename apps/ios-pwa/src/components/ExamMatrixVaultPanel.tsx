@@ -75,6 +75,26 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
     }
   };
 
+  const handleOpenMatrixCheckpoint = async (
+    matrix: ExamMatrixItem,
+    phase: 'unlock' | 'end_test'
+  ) => {
+    setErrorVi(null);
+    setNoticeVi(null);
+    try {
+      const res = await iosApi.fetchMatrixCheckpointQuestion(matrix.id, { phase });
+      const qs = Array.isArray(res.questions) ? res.questions.length : 0;
+      setNoticeVi(
+        phase === 'unlock'
+          ? `Đã mở câu khởi động (${qs} câu) bám đúng ma trận ${matrix.subjectLabelVi}.`
+          : `Đã mở bài chốt ca (${qs} câu) để phá giáp ma trận ${matrix.subjectLabelVi}.`
+      );
+      if (onSelectActiveMatrix) onSelectActiveMatrix(matrix);
+    } catch (err) {
+      setErrorVi(err instanceof Error ? err.message : 'Chưa mở được câu hỏi từ ma trận.');
+    }
+  };
+
   const loadVault = (targetScope: 'personal' | 'group' | 'community') => {
     setLoadingVault(true);
     if (targetScope === 'community') {
@@ -427,6 +447,44 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
                   {m.gradeLevel} · Máu giáp: {m.bossRemainingHp}/{m.bossTotalHp}
                   {m.sourceCleaned ? ' · Đã dọn tài liệu gốc' : ''}
                 </div>
+                {m.bossTotalHp > 0 && (
+                  <div
+                    aria-label="Thanh máu giáp theo ma trận"
+                    style={{
+                      width: '100%',
+                      height: 8,
+                      borderRadius: 4,
+                      background: '#e5e7eb',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${Math.max(0, Math.min(100, Math.round((m.bossRemainingHp / m.bossTotalHp) * 100)))}%`,
+                        height: '100%',
+                        background: m.bossRemainingHp > 0 ? '#126f73' : '#15803d',
+                      }}
+                    />
+                  </div>
+                )}
+                {m.cells.length > 0 && (
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                    {m.cells.map((c) => (
+                      <span
+                        key={c.id}
+                        style={{
+                          fontSize: '0.72rem',
+                          padding: '2px 6px',
+                          borderRadius: 6,
+                          background: c.armorRemaining <= 0 ? '#dcfce7' : '#f1f5f9',
+                          color: c.armorRemaining <= 0 ? '#14532d' : '#334155',
+                        }}
+                      >
+                        {c.topicTitleVi}: {c.armorRemaining}/{c.armorHp}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {fc && (
                   <div
                     className="sub-box-soft"
@@ -437,6 +495,24 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {m.status === 'active' && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-compact"
+                        onClick={() => void handleOpenMatrixCheckpoint(m, 'unlock')}
+                      >
+                        Mở khóa ca
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-amber btn-compact"
+                        onClick={() => void handleOpenMatrixCheckpoint(m, 'end_test')}
+                      >
+                        Phá giáp
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"

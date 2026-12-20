@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import json
 import logging
 import re
+import time
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -26,10 +27,6 @@ from app.services.npc_dialogue_enhancer import (
     build_smart_npc_reply,
 )
 from app.services.eduskills_adapter import (
-    SUBJECT_CODE_ALIASES,
-    EduSkillsMode,
-    build_eduskills_prompt_spec,
-    normalize_subject_code,
     sanitize_pre_reveal_hint,
 )
 
@@ -198,7 +195,12 @@ def _extract_candidate_text(payload: dict[str, Any]) -> str:
     parts = content.get('parts', [])
     if not isinstance(parts, list) or not parts:
         return ''
-    return ''.join(str(part.get('text', '')) for part in parts if isinstance(part, dict)).strip()
+    # Bỏ qua phần suy nghĩ nội bộ (`thought: true`) để không làm vỡ JSON output.
+    return ''.join(
+        str(part.get('text', ''))
+        for part in parts
+        if isinstance(part, dict) and not part.get('thought')
+    ).strip()
 
 
 def _parse_json_object(raw_text: str) -> dict[str, Any]:
@@ -297,13 +299,23 @@ class GeminiService:
                 retry_after_seconds=retry_sec,
             )
         if response.status_code >= 400:
+            err_excerpt = (response.text or '')[:260].replace('\n', ' ').strip()
+            logger.warning('Gemini %s returned HTTP %s: %s', path, response.status_code, err_excerpt)
             raise GeminiServiceError(
                 code='AI_UPSTREAM_ERROR',
                 message_vi='Hệ thống đang bận một chút, bạn thử lại sau nhé!',
                 status_code=502 if response.status_code >= 500 else 503,
                 retryable=response.status_code >= 500,
             )
-        return response.json()
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise GeminiServiceError(
+                code='AI_INVALID_JSON',
+                message_vi='Phản hồi chưa đúng định dạng, bạn thử lại sau nhé.',
+                status_code=502,
+                retryable=True,
+            ) from exc
 
     async def _generate_with_fast_fallback(
         self,
@@ -316,20 +328,17 @@ class GeminiService:
         ordered = (
             (
                 self._settings.gemini_primary_model,
-                'gemini-3-flash-preview',
                 'gemini-3.5-flash-lite',
-                self._settings.gemini_fast_model,
                 'gemini-flash-lite-latest',
-                'gemini-flash-latest',
+                'gemini-3-flash-preview',
             )
             if prefer_vision
             else (
+                'gemini-3.5-flash-lite',
+                'gemini-flash-lite-latest',
+                self._settings.gemini_fast_model,
                 self._settings.gemini_primary_model,
                 'gemini-3-flash-preview',
-                'gemini-3.5-flash-lite',
-                self._settings.gemini_fast_model,
-                'gemini-flash-lite-latest',
-                'gemini-flash-latest',
             )
         )
         for candidate in ordered:
@@ -352,7 +361,8 @@ class GeminiService:
                     if isinstance(think_cfg, dict)
                     else 'low'
                 )
-                min_tokens = 2400 if think_lvl in {'medium', 'high'} else 1500
+                # Cấp dư token cho thinking chỉ khi gọi model gemini-3* (tránh cắt cụt JSON như probe 64 tokens).
+                min_tokens = 1800 if think_lvl in {'medium', 'high'} else 900
                 if isinstance(gen_cfg.get('maxOutputTokens'), int) and gen_cfg['maxOutputTokens'] < min_tokens:
                     gen_cfg['maxOutputTokens'] = min_tokens
             else:
@@ -538,7 +548,7 @@ class GeminiService:
         except json.JSONDecodeError as exc:
             raise GeminiServiceError(
                 code='AI_INVALID_JSON',
-                message_vi='Gemini trả định dạng câu hỏi chưa hợp lệ.',
+                message_vi='Nội dung câu hỏi chưa đúng định dạng, bạn thử lại nhé.',
                 status_code=502,
                 retryable=True,
             ) from exc
@@ -547,7 +557,7 @@ class GeminiService:
         if not prompt:
             raise GeminiServiceError(
                 code='AI_EMPTY_QUESTION',
-                message_vi='Gemini không sinh được nội dung câu hỏi.',
+                message_vi='Chưa tạo được nội dung câu hỏi lúc này, bạn thử lại nhé.',
                 status_code=502,
                 retryable=True,
             )
@@ -634,7 +644,7 @@ class GeminiService:
         if not token_name:
             raise GeminiServiceError(
                 code='LIVE_TOKEN_INVALID',
-                message_vi='Không nhận được ephemeral token từ Gemini Live API.',
+                message_vi='Chưa mở được phiên trò chuyện trực tiếp lúc này, bạn thử lại nhé.',
                 status_code=502,
                 retryable=True,
             )
@@ -981,7 +991,9 @@ class GeminiService:
             else PlayerPersonaContext.from_dict(player_context if isinstance(player_context, dict) else None)
         )
         clean_subj = (subject_code or '').strip().upper() or None
-        active_subject = clean_subj or npc.subject_code or 'TOAN'
+        # Khóa cứng môn cho NPC chuyên môn (1 NPC = 1 môn); client không được ghi đè.
+        locked_npc_subject = (npc.subject_code or '').strip().upper() or None
+        active_subject = locked_npc_subject or clean_subj or 'TOAN'
         clean_q = (question_text or '').strip()
         if not clean_q:
             ctx_open = build_contextual_opening_line(npc.npc_id, persona_ctx)
@@ -1070,12 +1082,12 @@ class GeminiService:
             'TIN_HOC',
         }
         npc_gen_cfg: dict[str, Any] = {
-            'temperature': 0.55 if npc_stem_thinking else 0.65,
-            'maxOutputTokens': 2400,
+            'temperature': 0.5 if npc_stem_thinking else 0.6,
+            'maxOutputTokens': 650,
             'responseMimeType': 'application/json',
         }
         if npc_stem_thinking:
-            npc_gen_cfg['thinkingConfig'] = {'thinkingLevel': 'medium'}
+            npc_gen_cfg['thinkingConfig'] = {'thinkingLevel': 'low'}
         body = {
             'systemInstruction': {'parts': [{'text': system_prompt}]},
             'contents': [{'role': 'user', 'parts': parts}],
@@ -1087,7 +1099,7 @@ class GeminiService:
                 prefer_vision=bool(image_base64),
             )
             parsed = _parse_json_object(_extract_candidate_text(raw) or '{}')
-            reply = str(parsed.get('replyTextVi', '')).strip()[:340]
+            reply = str(parsed.get('replyTextVi', '')).strip()[:190]
             if not reply:
                 return _fallback_result(f'{used_model}-empty')
             raw_lines = parsed.get('vietsubLines')
@@ -1096,7 +1108,7 @@ class GeminiService:
                 vietsub = wrap_pixel_vietsub_lines(joined)
             else:
                 vietsub = wrap_pixel_vietsub_lines(reply)
-            hint = str(parsed.get('followUpHintVi', '')).strip()[:140] or npc.fallback_follow_up_vi
+            hint = str(parsed.get('followUpHintVi', '')).strip()[:85] or npc.fallback_follow_up_vi
             expr = str(parsed.get('expression', npc.default_expression)).strip()
             if expr not in {'neutral', 'happy', 'smirk', 'shock'}:
                 expr = npc.default_expression
@@ -1106,7 +1118,7 @@ class GeminiService:
             out_res = CafeNpcAnswerResult(
                 npc_id=npc.npc_id,
                 npc_name=npc.name,
-                subject_code=clean_subj or npc.subject_code,
+                subject_code=locked_npc_subject or clean_subj,
                 reply_text_vi=reply,
                 vietsub_lines=vietsub,
                 follow_up_hint_vi=hint,

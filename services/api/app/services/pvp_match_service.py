@@ -30,7 +30,7 @@ from app.game.combat_engine import (
     RoundActionInput,
     settle_combat_round,
 )
-from app.services.gemini_service import normalize_subject_code
+from app.services.eduskills_adapter import normalize_subject_code
 from app.services.answer_normalizer import is_answer_accepted
 
 

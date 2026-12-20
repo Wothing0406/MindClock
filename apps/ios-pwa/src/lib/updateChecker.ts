@@ -1,7 +1,7 @@
 export const CURRENT_WEB_BUILD_ID: string =
   typeof __MINDCLOCK_WEB_BUILD_ID__ !== 'undefined'
     ? __MINDCLOCK_WEB_BUILD_ID__
-    : '2026.12.19-t191';
+    : '2026.12.19-t194';
 
 const PRE_UPDATE_BACKUP_KEY = 'mc_pre_update_backup_v1';
 const SAFE_BACKUP_PREFIXES = ['mindclock_', 'mc_'];
@@ -26,7 +26,8 @@ export interface PreUpdateBackupResult {
 function compareBuildIds(currentId: string, minId: string): boolean {
   if (!minId || !currentId) return false;
   if (currentId === minId) return false;
-  return currentId.localeCompare(minId) < 0;
+  // So sánh số học tự nhiên để tránh lỗi 't9' > 't10' khi dùng localeCompare.
+  return currentId.localeCompare(minId, undefined, { numeric: true, sensitivity: 'base' }) < 0;
 }
 
 function collectSafeLocalSnapshot(): Record<string, string> {
@@ -210,6 +211,7 @@ export async function applyWebAppUpdate(idToken?: string | null): Promise<PreUpd
       // ignore
     }
   }
+  await new Promise((resolve) => window.setTimeout(resolve, 120));
   if (typeof window !== 'undefined') {
     window.location.reload();
   }

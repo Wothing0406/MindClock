@@ -557,18 +557,18 @@ def build_smart_npc_reply(
         len(clean_q) <= 18 and any(w in lower_q for w in ('chào ', 'hello', 'xin chào', 'đang làm gì'))
     ):
         if has_special_ctx:
-            reply = f"{ctx_opening['openingLineVi']} Hôm nay ở chương trình {grade_level} có dạng bài nào cần gỡ không?"
+            reply = f"{ctx_opening['openingLineVi']} Cần gỡ dạng nào ở {grade_level}?"
             return EnhancedNpcTurn(
-                reply_text_vi=reply[:310],
-                follow_up_hint_vi=voice['follow'],
+                reply_text_vi=reply[:160],
+                follow_up_hint_vi=voice['follow'][:80],
                 expression=ctx_opening['expression'],
                 gesture=ctx_opening['gesture'],
             )
         greet_pool = AMBIENT_CAFE_LINES_BY_NPC.get(npc.npc_id, {}).get('cafe_greeting') or [npc.fallback_greeting_vi]
-        reply = f"{voice['greet']} {greet_pool[0]} Hôm nay ở chương trình {grade_level} có dạng bài nào làm khó bạn không?"
+        reply = f"{voice['greet']} {greet_pool[0]}"
         return EnhancedNpcTurn(
-            reply_text_vi=reply[:280],
-            follow_up_hint_vi=voice['follow'],
+            reply_text_vi=reply[:160],
+            follow_up_hint_vi=voice['follow'][:80],
             expression=npc.default_expression,
             gesture='wave_hi',
         )
@@ -582,8 +582,8 @@ def build_smart_npc_reply(
             prefix = dynamic_lead.strip() if has_special_ctx else (voice['encourage'] if is_mood else voice['greet'])
             reply = f'{prefix} {core_guidance}'
             return EnhancedNpcTurn(
-                reply_text_vi=reply[:320],
-                follow_up_hint_vi=follow_up[:140],
+                reply_text_vi=reply[:180],
+                follow_up_hint_vi=follow_up[:80],
                 expression=ctx_opening['expression'] if has_special_ctx else expr,
                 gesture=ctx_opening['gesture'] if has_special_ctx else gest,
             )
@@ -595,20 +595,14 @@ def build_smart_npc_reply(
         for tok in ('em ra ', 'tính ra ', 'kết quả ', 'đáp án ', 'đúng không', 'đúng chưa', 'tiếp theo', 'sao nữa', '=')
     )
     if is_checking_answer:
-        snippet = clean_q[:72]
+        snippet = clean_q[:52]
         if has_prior_context:
-            reply = (
-                f'{voice["greet"]} Hướng biến đổi "{snippet}" của em rất đáng khen vì đã chủ động bắt tay vào nháp! '
-                f'Giờ bước chốt quyết định là thay ngược nghiệm/đơn vị vào điều kiện đề bài ({grade_level}) để xem có nghiệm ngoại lai hay lệch dấu không.'
-            )
+            reply = f'{voice["greet"]} Hướng "{snippet}" ổn rồi. Thay ngược lại điều kiện đề để chốt nhé!'
         else:
-            reply = (
-                f'{voice["greet"]} Với bước làm "{snippet}" ({grade_level}), ta đối chiếu lại 2 chốt chặn: '
-                f'(1) Điều kiện xác định / đơn vị ban đầu đã khớp chưa; (2) Thay thử 1 giá trị đặc biệt để kiểm chứng nhanh kết quả.'
-            )
+            reply = f'{voice["greet"]} Kiểm lại 2 điểm: điều kiện xác định và đơn vị của "{snippet}".'
         return EnhancedNpcTurn(
-            reply_text_vi=reply[:295],
-            follow_up_hint_vi='Sau khi thế ngược lại điều kiện đầu bài thì kết quả vẫn thỏa mãn chứ?',
+            reply_text_vi=reply[:170],
+            follow_up_hint_vi='Thế ngược vào đề có khớp không?',
             expression='happy',
             gesture='nod',
         )
@@ -630,13 +624,10 @@ def build_smart_npc_reply(
     subj_key = (subject_code or npc.subject_code or 'TOAN').strip().upper()
     method_vi = per_subject_method.get(subj_key, per_subject_method['TOAN'])
     lead_txt = dynamic_lead.strip() if has_special_ctx else voice['greet']
-    reply = (
-        f'{lead_txt} Với câu hỏi "{snippet}" ({grade_level}), '
-        f'chìa khóa gỡ nhanh nhất là {method_vi}. Đừng nhảy cóc bước đầu kẻo sập bẫy đề nhé!'
-    )
+    reply = f'{lead_txt} Với "{snippet}", hãy {method_vi}.'
     return EnhancedNpcTurn(
-        reply_text_vi=reply[:320],
-        follow_up_hint_vi=voice['follow'],
+        reply_text_vi=reply[:180],
+        follow_up_hint_vi=voice['follow'][:80],
         expression=ctx_opening['expression'] if has_special_ctx else npc.default_expression,
         gesture=ctx_opening['gesture'] if has_special_ctx else 'talk',
     )

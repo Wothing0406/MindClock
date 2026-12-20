@@ -16,6 +16,7 @@ import {
   ShortcutQuickAction,
 } from '../lib/shortcutCatalog';
 import { soundEngine } from '../lib/soundEngine';
+import { MathText } from './MathText';
 import {
   AlarmChallengeMode,
   AlarmItem,
@@ -565,19 +566,8 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
     persistTodos([...dailyTodos, ...addedTodos]);
 
     if (!isGuestLocalMode) {
-      const nextSlots = [...slots];
-      for (const it of items) {
-        const countOnDay = nextSlots.filter((s) => s.weekday === it.weekday).length;
-        nextSlots.push({
-          weekday: it.weekday,
-          subjectCode: it.subjectCode,
-          topicId: '',
-          position: countOnDay + 1,
-        });
-      }
-      setSlots(nextSlots);
-      await iosApi.saveTimetable(nextSlots).catch(() => undefined);
-
+      // KHÔNG ghi đúp lịch học ở nhà (19:30 Ôn Vật lí) vào PUT /v1/timetable (thời khóa biểu theo tiết trường),
+      // tránh biến buổi tối thành "Tiết 1" lúc 07:00 và làm sai gợi ý giờ báo thức sáng.
       if (autoRingOnTask) {
         for (const it of items.slice(0, 4)) {
           await iosApi
@@ -745,6 +735,71 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         }}
       />
 
+      {/* 2a. Khung Đầu Trang: Hôm nay Sáng / Chiều / Tối (đồng bộ sau reload) */}
+      <section className="card mc-enter" aria-label="Lịch hôm nay Sáng Chiều Tối" style={{ marginBottom: 0 }}>
+        <div className="row-between" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
+          <strong style={{ fontSize: '0.98rem' }}>
+            Hôm nay ({WEEKDAY_SHORT[todayIsoWeekday]}) · Sáng / Chiều / Tối
+          </strong>
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            onClick={() => {
+              const el = document.querySelector('[aria-label="Lịch tuần và việc hôm nay"]');
+              el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          >
+            Thêm lịch
+          </button>
+        </div>
+        {(() => {
+          const todayAlarms = allAlarms.filter((a) => a.enabled && (!a.weekdays?.length || a.weekdays.includes(todayIsoWeekday)));
+          const todayTodos = dailyTodos.filter((t) => t.weekday === todayIsoWeekday);
+          const todaySchool = slots.filter((s) => s.weekday === todayIsoWeekday);
+          const buckets: Array<{ label: string; items: string[] }> = [
+            { label: 'Sáng', items: [] },
+            { label: 'Chiều', items: [] },
+            { label: 'Tối', items: [] },
+          ];
+          const putTime = (hhmm: string, text: string) => {
+            const h = Number((hhmm || '07:00').split(':')[0] || 7);
+            const idx = h < 12 ? 0 : h < 18 ? 1 : 2;
+            buckets[idx].items.push(`${hhmm} · ${text}`);
+          };
+          todayAlarms.forEach((a) => putTime(a.localTime, a.label || getSubjectLabelVi(a.subjectCode)));
+          todayTodos.forEach((td) => putTime(td.timeHhMm, td.title));
+          todaySchool.forEach((sl) => buckets[0].items.push(`Tiết ${sl.position} · ${getSubjectLabelVi(sl.subjectCode)}`));
+          const total = buckets.reduce((acc, b) => acc + b.items.length, 0);
+          if (total === 0) {
+            return (
+              <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                Chưa có lịch hôm nay. Bấm <strong>Thêm lịch</strong> hoặc gửi ảnh TKB để chia rõ Sáng · Chiều · Tối nhé.
+              </div>
+            );
+          }
+          return (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
+              {buckets.map((b) => (
+                <div key={b.label} className="sub-box-soft" style={{ marginBottom: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--green-main)', marginBottom: 4 }}>
+                    {b.label} ({b.items.length})
+                  </div>
+                  {b.items.length === 0 ? (
+                    <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>Trống</div>
+                  ) : (
+                    <div style={{ display: 'grid', gap: 3, fontSize: '0.8rem' }}>
+                      {b.items.slice(0, 4).map((line, i) => (
+                        <div key={i}>{line}</div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+      </section>
+
       {/* 2b. Lộ trình Việc Hôm Nay (3 bước gọn nhẹ + Ngày nhẹ 2 phút không ép buộc) */}
       <TodayFocusRoadmapCard
         hasPrimaryAlarm={Boolean(primaryMorningAlarm)}
@@ -786,8 +841,8 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         }}
       />
 
-      {/* 2c. Câu sáng theo TKB (15s theo EXP) + Hẹn giờ vào bàn tối + Khoe thẻ 9:16 */}
-      {!isGuestLocalMode && microQuiz && (
+      {/* 2c. Câu sáng theo TKB (chỉ hiện khi người dùng đã đặt báo thức hoặc lịch học) */}
+      {!isGuestLocalMode && microQuiz && (Boolean(primaryMorningAlarm) || slots.length > 0) && (
         <section className="card mc-enter" aria-label="Câu sáng theo TKB" style={{ marginBottom: 0 }}>
           <div className="row-between" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
             <span className="pill pill-green">
@@ -804,7 +859,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
           {!microQuiz.completedToday ? (
             <>
               <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: 10 }}>
-                {microQuiz.prompt}
+                <MathText text={microQuiz.prompt} />
               </div>
               <div style={{ display: 'grid', gap: 6 }}>
                 {microQuiz.options.map((opt, idx) => (
@@ -836,7 +891,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                       }
                     }}
                   >
-                    {opt}
+                    <MathText text={opt} />
                   </button>
                 ))}
               </div>
@@ -1186,9 +1241,9 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             <button
               type="button"
               className="btn btn-secondary btn-compact"
-              onClick={() => onOpenPracticeModal({ subTab: 'tutor' })}
+              onClick={onSwitchToCafeTab}
             >
-              Hỏi trợ giảng
+              Hỏi thầy cô
             </button>
           </div>
         </section>
@@ -1528,6 +1583,11 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
           </div>
         ) : (
           <div style={{ display: 'grid', gap: 6 }}>
+            {daySlots.length > 0 && (
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-muted)', marginTop: 2 }}>
+                Lịch trên trường (theo tiết)
+              </div>
+            )}
             {daySlots.map((sl, idx) => (
               <div
                 key={`slot_${sl.weekday}_${sl.position}_${idx}`}
@@ -1556,6 +1616,11 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
               </div>
             ))}
 
+            {dayTodos.length > 0 && (
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-muted)', marginTop: daySlots.length > 0 ? 8 : 2 }}>
+                Hẹn giờ học ở nhà (theo giờ)
+              </div>
+            )}
             {dayTodos.map((td) => (
               <div
                 key={td.id}
@@ -1610,8 +1675,8 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
       </section>
 
       {questModal && (
-        <div className="mc-modal-backdrop" role="dialog" aria-modal="true" aria-label="Cày 3 câu cứu chuỗi">
-          <div className="mc-modal-card" style={{ maxWidth: 520, width: '92vw', maxHeight: '85vh', overflowY: 'auto', display: 'grid', gap: 12 }}>
+        <div className="modal-backdrop" style={{ zIndex: 200, alignItems: 'center' }} role="dialog" aria-modal="true" aria-label="Cày 3 câu cứu chuỗi">
+          <div className="modal-sheet" style={{ maxWidth: 520, width: '92vw', maxHeight: '85vh', overflowY: 'auto', display: 'grid', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <h3 style={{ margin: 0 }}>Cày 3 câu cứu chuỗi</h3>
               <button
@@ -1626,7 +1691,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             {questModal.questions.map((q, idx) => (
               <div key={q.questionId} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--border-subtle)', display: 'grid', gap: 8 }}>
                 <div style={{ fontWeight: 600 }}>Câu {idx + 1}/3 · {q.subjectCode}</div>
-                <div style={{ whiteSpace: 'pre-wrap' }}>{q.prompt}</div>
+                <div style={{ whiteSpace: 'pre-wrap' }}><MathText text={q.prompt} /></div>
                 {q.options && q.options.length > 0 ? (
                   <div style={{ display: 'grid', gap: 6 }}>
                     {q.options.map((opt, optIdx) => {
@@ -1640,7 +1705,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                           style={{ justifyContent: 'flex-start', textAlign: 'left' }}
                           onClick={() => setQuestAnswers((prev) => ({ ...prev, [q.questionId]: val }))}
                         >
-                          {opt}
+                          <MathText text={opt} />
                         </button>
                       );
                     })}

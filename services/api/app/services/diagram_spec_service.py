@@ -540,13 +540,13 @@ def _verify_diagram_matches_stem(spec: dict[str, Any] | None, stem_text: str) ->
 
 
 def validate_latex_delimiters(text: str) -> tuple[bool, str]:
-    """Kiểm tra tính cân bằng dấu `$` / `$$`, ngoặc nhọn `{}` và lỗi tab `\\t` vỡ lệnh LaTeX."""
+    """Kiểm tra tính cân bằng dấu `$` / `$$`, ngoặc nhọn `{}` và lỗi escape ký tự điều khiển vỡ lệnh LaTeX."""
     raw = str(text or '')
     if not raw:
         return True, ''
-    # Phát hiện lỗi escape python biến \text, \times, \theta, \triangle thành ký tự tab thật
-    if re.search(r'\t(?:ext|imes|heta|riangle|o\b|an\b)', raw):
-        return False, 'Phát hiện ký tự tab làm hỏng lệnh LaTeX (ví dụ \\text, \\times).'
+    # Phát hiện lỗi escape python biến \text, \times, \right, \neq, \vec... thành ký tự điều khiển.
+    if re.search(r'\t(?:ext|imes|heta|riangle|o\b|an\b)|\r(?:ight|ho\b)|\v(?:ec\b|arepsilon)|\n(?:eq\b|abla\b)', raw):
+        return False, 'Phát hiện ký tự điều khiển làm hỏng lệnh LaTeX (ví dụ \\text, \\times, \\vec, \\right).'
     # Đếm dấu $ không bị escape
     unescaped_dollars = len(re.findall(r'(?<!\\)\$', raw))
     if unescaped_dollars % 2 != 0:

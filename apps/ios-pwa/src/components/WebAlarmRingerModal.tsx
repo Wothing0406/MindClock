@@ -71,6 +71,7 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
   return (
     <div
       className="modal-backdrop"
+      style={{ zIndex: 9000 }}
       role="dialog"
       aria-modal="true"
       aria-label="Chuông báo thức đang kêu"

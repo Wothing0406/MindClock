@@ -87,7 +87,7 @@ class PersonalApiClient {
       throw const PersonalApiException(
         code: 'BACKEND_NOT_CONFIGURED',
         messageVi:
-            'Chưa cấu hình máy chủ backend (/v1). Vui lòng hoàn tất T016 hoặc dùng chế độ offline.',
+            'Chưa kết nối được máy chủ lúc này. Bạn vẫn dùng được báo thức offline bình thường nhé.',
         isNetworkError: true,
       );
     }

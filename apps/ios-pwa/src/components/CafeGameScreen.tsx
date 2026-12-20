@@ -12,8 +12,7 @@ import {
   StudentUser,
   TopicOption,
 } from '../types';
-import { FocusShiftScreen } from './FocusShiftScreen';
-import { FriendlyPvpPanel, StudyRoomsPanel } from './StudyRoomsAndPvpPanel';
+import { FriendlyPvpPanel } from './StudyRoomsAndPvpPanel';
 
 export function computeLandscapeJoystickVector(
   rawDx: number,
@@ -50,6 +49,8 @@ interface CafeGameScreenProps {
   groups?: GroupItem[];
   wallet?: SharedWalletSnapshot | null;
   initialChannelId?: string;
+  initialSubjectCode?: string;
+  initialZone?: 'cafe-main' | 'solo-study-room' | 'group-study-room' | 'boss-arena';
   autoEnterNonce?: number;
   onWalletUpdated?: (wallet: SharedWalletSnapshot) => void;
   onRefreshHub: () => Promise<void>;
@@ -67,17 +68,16 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
   env: envProp,
   coins,
   todayFocusMinutes,
-  topicCatalog,
-  initialShift,
-  groups,
   wallet,
   initialChannelId,
+  initialSubjectCode,
+  initialZone,
   autoEnterNonce = 0,
   onWalletUpdated,
   onRefreshHub,
 }) => {
   const env = envProp || detectIosEnvironment();
-  const [spaceTab, setSpaceTab] = useState<'world2d' | 'burn_desk' | 'rooms' | 'duel'>('world2d');
+  const [spaceTab, setSpaceTab] = useState<'world2d' | 'duel'>('world2d');
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -174,6 +174,8 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
       userId: user.userId,
       heroId: user.cafeHeroId || cafePrefs.heroId,
       channelId: selectedChannel,
+      subjectCode: initialSubjectCode || undefined,
+      initialZone: initialZone || undefined,
       autoEnterCafe: shouldAutoEnter,
       gradeLevel: user.gradeBand || 'Lớp 12',
       coins: wallet?.coins ?? coins,
@@ -195,11 +197,21 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
 
     const handleGodotEvent = (raw: string) => {
       try {
-        const evt = JSON.parse(raw) as { event?: string };
+        const evt = JSON.parse(raw) as { event?: string; inviteUrl?: string; roomCode?: string };
         if (evt.event === 'godotReady') {
           if (typeof win._godotReceiveHostState === 'function') {
             win._godotReceiveHostState(JSON.stringify(hostPayload));
           }
+          return;
+        }
+        if (evt.event === 'shareRoomInvite') {
+          const shareUrl = evt.inviteUrl || `${window.location.origin}/?room=${encodeURIComponent(evt.roomCode || selectedChannel)}`;
+          if (navigator.share) {
+            void navigator.share({ title: 'Học chung MindClock', text: 'Vào bàn học chung với mình nhé!', url: shareUrl }).catch(() => undefined);
+          } else if (navigator.clipboard?.writeText) {
+            void navigator.clipboard.writeText(shareUrl).catch(() => undefined);
+          }
+          setShopNoticeVi(`Đã sao chép link mời bạn: ${evt.roomCode || selectedChannel}`);
           return;
         }
         if (
@@ -314,116 +326,57 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
     CAFE_PLAYABLE_HEROES.find((h) => h.id === (user.cafeHeroId || loadCafePreferences().heroId)) ||
     CAFE_PLAYABLE_HEROES[0];
 
-  const cafeStepIndex =
-    initialShift?.state === 'running'
-      ? 2
-      : initialShift?.state === 'checkout_pending' ||
-          initialShift?.state === 'completed' ||
-          todayFocusMinutes >= 15
-        ? 3
-        : 1;
+  const handleInviteFriend = async () => {
+    soundEngine.playUiTap();
+    const roomParam = selectedChannel && selectedChannel !== 'channel_01' ? selectedChannel : `MC-${(user.userId || '1234').slice(-4).toUpperCase()}`;
+    const url = `${window.location.origin}/?room=${encodeURIComponent(roomParam)}`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: 'Học chung MindClock', text: 'Vào bàn học chung nhé!', url });
+      } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      }
+      setShopNoticeVi(`Đã sao chép link mời bạn (${roomParam})`);
+    } catch {
+      setShopNoticeVi(`Mã phòng học chung: ${roomParam}`);
+    }
+  };
 
   return (
     <div style={{ paddingBottom: 24 }}>
-      {/* Thanh trật tự 3 bước rõ ràng khi vào Quán học */}
-      <div
-        className="sub-box-soft"
-        aria-label="Trật tự 3 bước tại Quán học"
-        style={{
-          marginBottom: 10,
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 6,
-        }}
-      >
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <span className={`pill ${cafeStepIndex === 1 ? 'pill-amber' : 'pill-green'}`}>
-            {cafeStepIndex > 1 ? '✓ ' : ''}1. Chọn bàn
-          </span>
-          <span className={`pill ${cafeStepIndex === 2 ? 'pill-amber' : cafeStepIndex > 2 ? 'pill-green' : 'pill-neutral'}`}>
-            {cafeStepIndex > 2 ? '✓ ' : ''}2. Đốt ca 15p
-          </span>
-          <span className={`pill ${cafeStepIndex === 3 ? 'pill-amber' : 'pill-neutral'}`}>
-            3. Chốt 3 câu · Xả hơi
-          </span>
-        </div>
-        {spaceTab !== 'burn_desk' && cafeStepIndex <= 2 && (
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
+        <div className="segmented-control" style={{ flex: 1, marginBottom: 0 }}>
           <button
             type="button"
-            className="btn btn-primary btn-compact"
+            className={`segmented-btn ${spaceTab === 'world2d' ? 'segmented-btn-active' : ''}`}
             onClick={() => {
               soundEngine.playUiTap();
-              setSpaceTab('burn_desk');
+              setSpaceTab('world2d');
             }}
           >
-            {initialShift?.state === 'running' ? 'Về ca học' : 'Đốt 15 phút'}
+            Phòng học 2D
           </button>
-        )}
-      </div>
-
-      <div className="segmented-control" style={{ marginBottom: 12 }}>
+          <button
+            type="button"
+            className={`segmented-btn ${spaceTab === 'duel' ? 'segmented-btn-active' : ''}`}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setSpaceTab('duel');
+            }}
+          >
+            Giao hữu 1v1
+          </button>
+        </div>
         <button
           type="button"
-          className={`segmented-btn ${spaceTab === 'world2d' ? 'segmented-btn-active' : ''}`}
-          onClick={() => {
-            soundEngine.playUiTap();
-            setSpaceTab('world2d');
-          }}
+          className="btn btn-amber btn-compact"
+          onClick={() => void handleInviteFriend()}
         >
-          Quán Cafe 2D
-        </button>
-        <button
-          type="button"
-          className={`segmented-btn ${spaceTab === 'burn_desk' ? 'segmented-btn-active' : ''}`}
-          onClick={() => {
-            soundEngine.playUiTap();
-            setSpaceTab('burn_desk');
-          }}
-        >
-          Bàn Đốt Giờ
-        </button>
-        <button
-          type="button"
-          className={`segmented-btn ${spaceTab === 'rooms' ? 'segmented-btn-active' : ''}`}
-          onClick={() => {
-            soundEngine.playUiTap();
-            setSpaceTab('rooms');
-          }}
-        >
-          Phòng Bạn Bè
-        </button>
-        <button
-          type="button"
-          className={`segmented-btn ${spaceTab === 'duel' ? 'segmented-btn-active' : ''}`}
-          onClick={() => {
-            soundEngine.playUiTap();
-            setSpaceTab('duel');
-          }}
-        >
-          Giao Hữu 1v1
+          Mời bạn
         </button>
       </div>
 
-      {spaceTab === 'burn_desk' ? (
-        <FocusShiftScreen
-          topicCatalog={topicCatalog}
-          initialShift={initialShift}
-          todayFocusMinutes={todayFocusMinutes}
-          groups={groups}
-          onRefreshHub={onRefreshHub}
-        />
-      ) : spaceTab === 'rooms' ? (
-        <StudyRoomsPanel
-          user={user}
-          onOpenCafeChannel={(chId) => {
-            setSelectedChannel(chId);
-            setShouldAutoEnter(true);
-            setSpaceTab('world2d');
-          }}
-        />
-      ) : spaceTab === 'duel' ? (
+      {spaceTab === 'duel' ? (
         <FriendlyPvpPanel user={user} />
       ) : (
         <section
@@ -621,7 +574,9 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
           <div className="cafe-iframe-wrap">
             <iframe
               ref={iframeRef}
-              src="/godot-cafe/index.html?v=t177"
+              src={`/godot-cafe/index.html?v=${encodeURIComponent(
+                typeof __MINDCLOCK_WEB_BUILD_ID__ !== 'undefined' ? __MINDCLOCK_WEB_BUILD_ID__ : '2026.12.19-t194'
+              )}`}
               title="Quán Cafe Học Tập MindClock"
               className="cafe-iframe"
               allow="microphone; autoplay; fullscreen"

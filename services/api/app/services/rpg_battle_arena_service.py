@@ -24,7 +24,6 @@ from app.services.firestore_bank_store import FirestoreBankStore
 from app.services.npc_persona_engine import build_boss_battle_barks, get_persona_profile
 from app.services.question_generator import (
     FORMAT_MULTIPLE_CHOICE,
-    FORMAT_SHORT_ANSWER,
     FORMAT_TRUE_FALSE,
     canonical_subject_code,
     generate_exam_or_practice_set,

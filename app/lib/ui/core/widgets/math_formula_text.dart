@@ -194,6 +194,7 @@ class MathFormulaText extends StatelessWidget {
     if (trimmed.contains('_') || trimmed.contains(r'\')) return false;
     final String clean = _normalizeUnicodeInChemCandidate(trimmed);
     if (clean.length < 2 || clean.length > 32) return false;
+    if (clean.toLowerCase() == 'ph') return true;
     if (!RegExp(r'[0-9]').hasMatch(clean) && !RegExp(r'\^[+-]').hasMatch(clean)) {
       return false;
     }
@@ -301,7 +302,11 @@ class MathFormulaText extends StatelessWidget {
         .replaceAll('γ', r'\gamma ')
         .replaceAll('θ', r'\theta ')
         .replaceAll('μ', r'\mu ')
-        .replaceAll('°', r'^{\circ}');
+        .replaceAll('°', r'^{\circ}')
+        .replaceAllMapped(
+          RegExp(r'\b(alpha|beta|gamma|omega)\b'),
+          (Match m) => '\\${m.group(1)} ',
+        );
 
     tex = tex.replaceAllMapped(
       RegExp(r'√\(([^()]+)\)'),
@@ -962,7 +967,7 @@ class MathFormulaText extends StatelessWidget {
     );
     final List<InlineSpan> spans = <InlineSpan>[];
     final RegExp supSubPattern = RegExp(
-      r'([\^_])(?:\{([^{}]+)\}|(-?\d+|[A-Za-z]))',
+      r'([\^_])(?:\{([^{}]+)\}|(-?\d+|[A-Za-zÀ-ỹ]+))',
     );
     int cursor = 0;
     final double baseSize = baseStyle.fontSize ?? 15;

@@ -1,7 +1,6 @@
 import { ChallengeQuestion, PendingOfflineCompletion, StudentUser } from '../types';
 
 const AUTH_KEY = 'mc_ios_session_v1';
-const GUIDE_HIDDEN_KEY = 'mc_ios_guide_hidden_v1';
 const OFFLINE_DECK_KEY = 'mc_ios_offline_deck_v1';
 const OUTBOX_KEY = 'mc_ios_pending_outbox_v1';
 
@@ -40,18 +39,6 @@ function safeStorageWrite(key: string, value: string | null): void {
 
 export function saveStoredSession(session: StoredAuthSession | null): void {
   safeStorageWrite(AUTH_KEY, session ? JSON.stringify(session) : null);
-}
-
-export function isOnboardingHidden(): boolean {
-  try {
-    return localStorage.getItem(GUIDE_HIDDEN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function setOnboardingHidden(hidden: boolean): void {
-  safeStorageWrite(GUIDE_HIDDEN_KEY, hidden ? '1' : null);
 }
 
 export function saveOfflineDeck(items: ChallengeQuestion[]): void {

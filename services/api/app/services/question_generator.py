@@ -360,17 +360,20 @@ def sync_daily_curriculum_with_ai_if_needed(
                         'responseMimeType': 'application/json',
                     },
                 }
-                resp = client.post(
-                    url,
-                    headers={
-                        'x-goog-api-key': cfg.get_gemini_secret() or 'test-key',
-                        'Content-Type': 'application/json',
-                    },
-                    json=req_json,
-                )
-                if resp.status_code >= 400:
+                try:
+                    resp = client.post(
+                        url,
+                        headers={
+                            'x-goog-api-key': cfg.get_gemini_secret() or 'test-key',
+                            'Content-Type': 'application/json',
+                        },
+                        json=req_json,
+                    )
+                    if resp.status_code >= 400:
+                        continue
+                    parsed = _parse_json_object(_extract_candidate_text(resp.json()))
+                except Exception:
                     continue
-                parsed = _parse_json_object(_extract_candidate_text(resp.json()))
                 if not isinstance(parsed, dict):
                     continue
                 topic_vi = str(parsed.get('confirmedWeekTopicTitleVi') or '').strip()
@@ -2304,8 +2307,8 @@ def validate_qd764_question_payload(
 def _resolve_live_gemini_candidates(settings: Settings) -> list[str]:
     candidates: list[str] = []
     for raw in (
-        'gemini-flash-lite-latest',
         'gemini-3.5-flash-lite',
+        'gemini-flash-lite-latest',
         settings.gemini_fast_model,
         settings.gemini_primary_model,
         'gemini-3-flash-preview',
@@ -2375,23 +2378,6 @@ def _call_gemini_for_qd764_question(
     pedagogy_rule = SUBJECT_PEDAGOGY_RULES_VI.get(
         subject_spec['subject'], SUBJECT_PEDAGOGY_RULES_VI.get('TOAN', '')
     )
-    batch_profile_lines: list[str] = []
-    if learning_profile:
-        err_items = [
-            str(e.get('misconceptionVi') or '').strip()
-            for e in (learning_profile.get('errors') or [])[:3]
-            if isinstance(e, dict) and str(e.get('misconceptionVi') or '').strip()
-        ]
-        npc_items = [
-            str(t.get('topicTitleVi') or t.get('topicId') or '').strip()
-            for t in (learning_profile.get('npcAskedTopics') or [])[:3]
-            if isinstance(t, dict) and str(t.get('topicTitleVi') or t.get('topicId') or '').strip()
-        ]
-        if err_items:
-            batch_profile_lines.append('Lỗi sai hay vấp: ' + '; '.join(err_items))
-        if npc_items:
-            batch_profile_lines.append('Vừa hỏi Cố vấn: ' + ', '.join(npc_items))
-    batch_profile_block = ('Hồ sơ học sinh: ' + ' | '.join(batch_profile_lines) + '\n') if batch_profile_lines else ''
     slot_directive = str(pacing_info.get('slotDirectiveVi') or '').strip()
     slot_subtopics = ', '.join(str(x) for x in (pacing_info.get('slotSubtopicsVi') or [])[:3])
     is_stem_subj = subject_spec['subject'] in {'TOAN', 'VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE_CN', 'CONG_NGHE_NN'}
@@ -2418,7 +2404,7 @@ def _call_gemini_for_qd764_question(
     )
 
     candidate_models = _resolve_live_gemini_candidates(settings)
-    per_try_timeout = min(max(float(settings.gemini_timeout_seconds), 8.0), 12.0)
+    per_try_timeout = max(float(settings.gemini_timeout_seconds), 20.0)
 
     try:
         with httpx.Client(timeout=per_try_timeout) as client:
@@ -2433,7 +2419,7 @@ def _call_gemini_for_qd764_question(
                     },
                 }
                 if model_name.startswith('gemini-3'):
-                    payload['generationConfig']['thinkingConfig'] = {'thinkingLevel': 'medium'}
+                    payload['generationConfig']['thinkingConfig'] = {'thinkingLevel': 'low'}
                 try:
                     resp = client.post(
                         url,
@@ -2448,7 +2434,12 @@ def _call_gemini_for_qd764_question(
                     continue
 
                 if resp.status_code >= 400:
-                    logger.warning('Gemini model %s returned HTTP %s', model_name, resp.status_code)
+                    logger.warning(
+                        'Gemini model %s returned HTTP %s: %s',
+                        model_name,
+                        resp.status_code,
+                        (resp.text or '')[:220].replace('\n', ' '),
+                    )
                     continue
 
                 try:
@@ -2458,11 +2449,18 @@ def _call_gemini_for_qd764_question(
                     continue
                 if not parsed:
                     continue
+                from app.services.diagram_spec_service import validate_latex_delimiters
+                ok_tex, tex_reason = validate_latex_delimiters(str(parsed.get('stem') or ''))
+                if not ok_tex:
+                    logger.warning('Gemini model %s LaTeX check failed: %s', model_name, tex_reason)
+                    continue
                 ok, _reason = validate_qd764_question_payload(parsed, subject_spec=subject_spec)
                 if not ok:
+                    logger.warning('Gemini model %s payload validation failed: %s', model_name, _reason)
                     continue
                 ok_anti, _anti_reason = validate_anti_triviality(parsed, tier=int(eff_tier['tier']))
                 if not ok_anti:
+                    logger.warning('Gemini model %s anti-triviality rejected: %s', model_name, _anti_reason)
                     continue
                 if (
                     str(parsed.get('questionFormat') or q_format).upper()
@@ -2771,7 +2769,7 @@ def _call_gemini_batch_for_qd764_questions(
         'Trả về duy nhất JSON: {"items": [{"_reasoningScratchpad": "...", "questionFormat": "MULTIPLE_CHOICE", "contextPassageVi": "...", "stem": "...", "options": ["...","...","...","..."], "correctIndex": 0, "optionDiagnosticsVi": ["...","...","...","..."], "solution": {"coreMethodVi":"...", "stepByStepVi":["Bước 1: ...","Bước 2: ...","Bước 3: ..."], "commonMistakeVi":"...", "howToFixVi":"...", "keyFormulaVi":"..."}}]}'
     )
     candidate_models = _resolve_live_gemini_candidates(settings)
-    per_try_timeout = min(max(float(settings.gemini_timeout_seconds), 8.0), 12.0)
+    per_try_timeout = max(float(settings.gemini_timeout_seconds), 28.0)
     try:
         with httpx.Client(timeout=per_try_timeout) as client:
             for model_name in candidate_models:
@@ -2785,7 +2783,7 @@ def _call_gemini_batch_for_qd764_questions(
                     },
                 }
                 if model_name.startswith('gemini-3'):
-                    payload['generationConfig']['thinkingConfig'] = {'thinkingLevel': 'medium'}
+                    payload['generationConfig']['thinkingConfig'] = {'thinkingLevel': 'low'}
                 try:
                     resp = client.post(
                         url,
@@ -2796,9 +2794,16 @@ def _call_gemini_batch_for_qd764_questions(
                         json=payload,
                     )
                     if resp.status_code >= 400:
+                        logger.warning(
+                            'Gemini batch %s returned HTTP %s: %s',
+                            model_name,
+                            resp.status_code,
+                            (resp.text or '')[:220].replace('\n', ' '),
+                        )
                         continue
                     parsed = _parse_json_object(_extract_candidate_text(resp.json()))
-                except Exception:
+                except Exception as batch_exc:
+                    logger.warning('Gemini batch %s failed: %s', model_name, batch_exc)
                     continue
                 items_raw = parsed.get('items') if isinstance(parsed, dict) else None
                 if not isinstance(items_raw, list):

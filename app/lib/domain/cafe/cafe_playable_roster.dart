@@ -263,6 +263,20 @@ class CafePlayableRoster {
       signatureSkillVi: 'Cán Cân An Sinh & Chế Tài Pháp Lý',
       counterStrategyVi: 'Phân biệt nghĩa vụ pháp lý bắt buộc với tự nguyện.',
     ),
+    CafeBossSpec(
+      id: 'anh-hai-ly',
+      nameVi: 'Hộ Vệ Lưới Điện 3 Pha',
+      subjectLabelVi: 'Công nghệ (Công nghiệp) THPT',
+      signatureSkillVi: 'Xung Áp Dây Nối Sao & Cổng Logic',
+      counterStrategyVi: 'Nhớ Ud = √3 Up khi nối sao và Ud = Up khi nối tam giác.',
+    ),
+    CafeBossSpec(
+      id: 'anh-nam-sinh',
+      nameVi: 'Thủ Lĩnh Thổ Nhưỡng & Sinh Thái',
+      subjectLabelVi: 'Công nghệ (Nông nghiệp) THPT',
+      signatureSkillVi: 'Bão Chua pH Đất & Bẫy Phòng Trừ IPM',
+      counterStrategyVi: 'Bón vôi cải tạo đất chua (pH < 5,5) và ưu tiên thiên địch.',
+    ),
   ];
 
   static final Set<String> _validPlayableIds =
@@ -317,6 +331,14 @@ class CafePlayableRoster {
       case 'gdcd':
       case 'gdkt_pl':
         return academicBosses[9];
+      case 'technology_ind':
+      case 'cong_nghe_cn':
+      case 'cong_nghe':
+      case 'technology':
+        return academicBosses[10];
+      case 'technology_agri':
+      case 'cong_nghe_nn':
+        return academicBosses[11];
       default:
         return academicBosses[seed.abs() % academicBosses.length];
     }

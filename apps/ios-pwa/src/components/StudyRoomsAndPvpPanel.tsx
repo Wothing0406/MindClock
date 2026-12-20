@@ -8,7 +8,7 @@ import {
 } from '../lib/catalog';
 import { soundEngine } from '../lib/soundEngine';
 import { CommunityStudentCard, StudentUser } from '../types';
-import { AvatarBadgeView, MindClockAiAvatar } from './AvatarBadgeView';
+import { AvatarBadgeView } from './AvatarBadgeView';
 import { MathText } from './MathText';
 
 interface StudyRoomsPanelProps {
@@ -387,26 +387,6 @@ export const StudyRoomsPanel: React.FC<StudyRoomsPanelProps> = ({
               </div>
             </div>
           ))}
-
-          {activeRoom.aiCompanionEnabled && (
-            <div className="meet-tile-night meet-tile-night-ai">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <MindClockAiAvatar mood="focused" size={48} />
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <strong style={{ fontSize: '0.94rem' }}>MindClock</strong>
-                    <span className="pill pill-green">AI</span>
-                  </div>
-                  <div style={{ fontSize: '0.79rem', color: '#CBD5E8', marginTop: 2 }}>
-                    Bạn đồng hành giữ nhịp học
-                  </div>
-                </div>
-              </div>
-              <div style={{ fontSize: '0.75rem', color: '#A5B4CE' }}>
-                Không giả người thật · Không chấm hay trừ điểm
-              </div>
-            </div>
-          )}
         </div>
 
         {inspectedPeer && (

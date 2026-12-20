@@ -5,8 +5,7 @@ import secrets
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import delete, func, or_, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.db.models import (
@@ -363,7 +362,7 @@ class CommitmentGroupService:
         try:
             today = datetime.now(timezone.utc).astimezone(ZoneInfo(group.time_zone)).date()
         except ZoneInfoNotFoundError:
-            today = datetime.now(timezone.utc).date()
+            today = datetime.now(timezone.utc).astimezone(ZoneInfo('Asia/Ho_Chi_Minh')).date()
 
         target_date = today.isoformat()
         if local_date and local_date.strip():
@@ -452,7 +451,7 @@ class CommitmentGroupService:
         try:
             today = datetime.now(timezone.utc).astimezone(ZoneInfo(group.time_zone)).date()
         except ZoneInfoNotFoundError:
-            today = datetime.now(timezone.utc).date()
+            today = datetime.now(timezone.utc).astimezone(ZoneInfo('Asia/Ho_Chi_Minh')).date()
         today_iso = today.isoformat()
         month_key = today_iso[:7]
         member_count = len(active_member_ids)
@@ -465,7 +464,7 @@ class CommitmentGroupService:
             or (busy_count_today > 0 and today_count + busy_count_today >= member_count)
         )
         streak = self._streak(days, today, preserved_days=preserved_days_set)
-        best_streak = max(streak, self._best_streak(days))
+        best_streak = max(streak, self._best_streak(days, preserved_days=preserved_days_set))
         total = len(days)
         total_xp = self.db.scalar(select(func.coalesce(func.sum(CommitmentPetCare.xp_delta), 0)).where(
             CommitmentPetCare.group_id == group.id,
@@ -501,6 +500,10 @@ class CommitmentGroupService:
             'todayCareCount': int(today_count),
             'memberCount': member_count,
             'allMembersDoneToday': all_done_today,
+            'targetRatio': 0.6,
+            'requiredMembersToday': max(1, (member_count * 6 + 9) // 10) if member_count > 0 else 1,
+            'groupTargetMetToday': member_count > 0 and today_count >= ((member_count * 6 + 9) // 10),
+            'lateNightCutoffVi': '23h30',
             'streakMilestoneLabelVi': milestone_label,
             'busyCountToday': busy_count_today,
             'streakPreservedToday': streak_preserved_today,
@@ -514,8 +517,10 @@ class CommitmentGroupService:
         }
 
     @staticmethod
-    def _best_streak(days: list[str]) -> int:
+    def _best_streak(days: list[str], *, preserved_days: set[str] | None = None) -> int:
         parsed = {date.fromisoformat(value) for value in days}
+        if preserved_days:
+            parsed |= {date.fromisoformat(value) for value in preserved_days}
         best = 0
         for day in parsed:
             if (day - timedelta(days=1)) not in parsed:

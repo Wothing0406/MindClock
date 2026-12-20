@@ -87,6 +87,18 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     if (_openingApkUpdate) return;
     setState(() => _openingApkUpdate = true);
     try {
+      final Uri apiUri = Uri.parse(PersonalApiClient.effectiveBaseUrlString);
+      final String? token = widget.personalViewModel?.authSession.idToken;
+      if (token != null && token.isNotEmpty) {
+        await AppUpdateService().backupBeforeUpdate(
+          baseUri: apiUri,
+          bearerToken: token,
+          snapshot: <String, dynamic>{
+            'alarmCount': widget.viewModel.alarms.length,
+            'platform': 'android',
+          },
+        );
+      }
       await AppUpdateService.openApkUpdateUrl(
         _updateStatus?.apkDownloadUrl ?? kDefaultApkDownloadUrl,
       );

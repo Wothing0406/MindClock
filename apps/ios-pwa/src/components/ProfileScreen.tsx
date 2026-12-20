@@ -6,6 +6,7 @@ import {
   loadCustomAvatarDataUrl,
 } from '../lib/catalog';
 import { IosEnvironment } from '../lib/iosBridge';
+import { MathText } from './MathText';
 import { ShortcutQuickAction } from '../lib/shortcutCatalog';
 import { soundEngine } from '../lib/soundEngine';
 import {
@@ -101,7 +102,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [inspectedPeer, setInspectedPeer] = useState<CommunityStudentCard | null>(null);
   const [lbSubject, setLbSubject] = useState<string>(user.selectedSubjects?.[0] || 'TOAN');
   const [lbEntries, setLbEntries] = useState<LeaderboardEntryItem[]>([]);
-  const [lbOptIn, setLbOptIn] = useState<boolean>(true);
+  const [lbOptIn, setLbOptIn] = useState<boolean>(false);
 
   useEffect(() => {
     if (initialSubSection === 'settings') {
@@ -155,7 +156,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const customAvatar =
     coreProfile?.customAvatarUrl || user.customAvatarUrl || loadCustomAvatarDataUrl(user.userId);
   const mistakes = loadStoredMistakes();
-  const rankColor = showcase?.seasonRank?.frameColorHex || '#126F73';
+  const seasonRankObj = showcase?.seasonRank as (typeof showcase extends undefined ? never : Record<string, unknown>) | undefined;
+  const rankColor = String(seasonRankObj?.frameColorHex || seasonRankObj?.frameColor || '#126F73');
+  const rankTierId = String(seasonRankObj?.tierId || seasonRankObj?.tier || 'dong');
   const equippedBadgeId = coreProfile?.equippedBadgeId || showcase?.equippedBadgeId || 'tan_binh';
   const equippedTitleVi =
     coreProfile?.equippedTitleVi || showcase?.equippedTitleVi || 'Bạn đồng hành MindClock';
@@ -220,7 +223,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <strong style={{ fontSize: '1.16rem' }}>{user.alias}</strong>
                 <span className="pill pill-amber">
                   <SeasonRankIcon
-                    tierId={showcase?.seasonRank?.tierId || 'dong'}
+                    tierId={rankTierId}
                     labelVi={showcase?.seasonRank?.labelVi || 'Đồng'}
                     size={16}
                   />
@@ -424,7 +427,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           {getSubjectLabelVi(m.subjectCode)} · {m.topicTitleVi}
                         </strong>
                         <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                          {m.whereWentWrongVi}
+                          <MathText text={m.whereWentWrongVi} />
                         </div>
                       </div>
                       <button
@@ -564,6 +567,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <strong style={{ display: 'block', marginBottom: 8 }}>Bộ sưu tập Huy hiệu</strong>
               <div style={{ display: 'grid', gap: 8 }}>
                 {(coreProfile?.availableBadges || []).map((b) => {
+                  const badgeAny = b as unknown as { id: string; labelVi?: string; nameVi?: string; unlockRuleVi?: string; unlocked?: boolean };
+                  const badgeLabel = badgeAny.labelVi || badgeAny.nameVi || badgeAny.id;
                   const equipped = equippedBadgeId === b.id;
                   return (
                     <div
@@ -578,11 +583,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <BadgeArtView badgeId={b.id} labelVi={b.labelVi} size={42} />
+                        <BadgeArtView badgeId={b.id} labelVi={badgeLabel} size={42} />
                         <div>
-                          <strong>{b.labelVi}</strong>
+                          <strong>{badgeLabel}</strong>
                           <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                            {b.unlockRuleVi}
+                            {badgeAny.unlockRuleVi || ''}
                           </div>
                         </div>
                       </div>

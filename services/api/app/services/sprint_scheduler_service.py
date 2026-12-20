@@ -224,12 +224,20 @@ def serialize_sprint(
     if enrollments is not None:
         active = [e for e in enrollments if e.status == 'active']
         total_active = len(active)
-        done_today_count = sum(1 for e in active if e.completed_days_json)
+        today_vn_iso = _now_utc().astimezone(VN_TZ).date().isoformat()
+        today_day = next((d for d in days if d.local_date == today_vn_iso), None)
+        if today_day is not None:
+            done_today_count = sum(
+                1 for e in active if today_day.day_index in (e.completed_days_json or [])
+            )
+        else:
+            done_today_count = sum(1 for e in active if e.completed_days_json)
         ratio = (done_today_count / float(total_active)) if total_active > 0 else 0.0
         out['enrollmentSummary'] = {
             'enrolledCount': total_active,
             'activeCompletedCount': done_today_count,
             'completionRatio': round(ratio, 2),
+            'targetRatio': 0.6,
             'groupTargetMet': total_active > 0 and ratio >= 0.6,
         }
         out['enrollments'] = [
@@ -656,3 +664,134 @@ def detach_sprints_for_matrix(db: Session, *, matrix_id: str) -> int:
                 al.revision = int(al.revision or 1) + 1
                 disabled_alarms += 1
     return disabled_alarms
+
+
+def list_group_sprints(db: Session, *, user_id: str, group_id: str) -> list[dict[str, Any]]:
+    _require_active_member(db, group_id=group_id, user_id=user_id)
+    sprints = list(
+        db.scalars(
+            select(StudySprint)
+            .where(StudySprint.group_id == group_id, StudySprint.status != 'cancelled')
+            .order_by(StudySprint.created_at.desc())
+            .limit(10)
+        )
+    )
+    out: list[dict[str, Any]] = []
+    for sp in sprints:
+        days = list(
+            db.scalars(
+                select(StudySprintDay)
+                .where(StudySprintDay.sprint_id == sp.id)
+                .order_by(StudySprintDay.day_index)
+            )
+        )
+        enrolls = list(
+            db.scalars(select(GroupAlarmEnrollment).where(GroupAlarmEnrollment.sprint_id == sp.id))
+        )
+        out.append(serialize_sprint(sp, days, enrolls))
+    return out
+
+
+def record_sprint_day_completion(
+    db: Session,
+    *,
+    user_id: str,
+    sprint_id: str,
+    day_index: int = 1,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Ghi nhận hoàn thành 1 ngày Chặng nhóm; >= 60% thành viên xong thì đánh dấu 'done' & chăm sóc thú nhóm nếu trước 23h30."""
+    import math
+    from app.db.models import CommitmentPetCare
+
+    sprint = db.scalar(select(StudySprint).where(StudySprint.id == sprint_id))
+    if sprint is None or sprint.status == 'cancelled':
+        raise SprintError(status_code=404, code='SPRINT_NOT_FOUND', message_vi='Chặng học nhóm không còn hoạt động.')
+    _require_active_member(db, group_id=sprint.group_id, user_id=user_id)
+
+    day_row = db.scalar(
+        select(StudySprintDay).where(
+            StudySprintDay.sprint_id == sprint.id,
+            StudySprintDay.day_index == day_index,
+        )
+    )
+    if day_row is None:
+        raise SprintError(status_code=404, code='SPRINT_DAY_NOT_FOUND', message_vi='Không tìm thấy ngày học này.')
+
+    ref_now = (now_utc or _now_utc()).astimezone(VN_TZ)
+    after_2330 = (ref_now.hour * 60 + ref_now.minute) > NO_STREAK_CUTOFF_MINUTES
+
+    enrollment = db.scalar(
+        select(GroupAlarmEnrollment).where(
+            GroupAlarmEnrollment.sprint_id == sprint.id,
+            GroupAlarmEnrollment.user_id == user_id,
+            GroupAlarmEnrollment.status == 'active',
+        )
+    )
+    if enrollment is None:
+        raise SprintError(status_code=400, code='NOT_ENROLLED', message_vi='Hãy bấm Nhận lịch nhóm trước khi chốt ngày học.')
+
+    completed = list(enrollment.completed_days_json or [])
+    if day_index not in completed:
+        completed.append(day_index)
+        enrollment.completed_days_json = sorted(completed)
+        enrollment.updated_at = _now_utc()
+
+    active_enrolls = list(
+        db.scalars(
+            select(GroupAlarmEnrollment).where(
+                GroupAlarmEnrollment.sprint_id == sprint.id,
+                GroupAlarmEnrollment.status == 'active',
+            )
+        )
+    )
+    total_active = len(active_enrolls)
+    done_count = sum(1 for e in active_enrolls if day_index in (e.completed_days_json or []))
+    required = max(1, math.ceil(total_active * 0.6))
+    day_target_met = total_active > 0 and done_count >= required
+    if day_target_met and day_row.status != 'done':
+        day_row.status = 'done'
+
+    streak_bonus_awarded = not after_2330
+    if streak_bonus_awarded:
+        existing_care = db.scalar(
+            select(CommitmentPetCare).where(
+                CommitmentPetCare.group_id == sprint.group_id,
+                CommitmentPetCare.user_id == user_id,
+                CommitmentPetCare.local_date == day_row.local_date,
+                CommitmentPetCare.source_type == 'sprint_day',
+            )
+        )
+        if existing_care is None:
+            db.add(
+                CommitmentPetCare(
+                    group_id=sprint.group_id,
+                    user_id=user_id,
+                    local_date=day_row.local_date,
+                    source_type='sprint_day',
+                    source_id=f'{sprint.id}:d{day_index}',
+                    xp_delta=10,
+                )
+            )
+
+    all_days = list(db.scalars(select(StudySprintDay).where(StudySprintDay.sprint_id == sprint.id)))
+    if all_days and all(d.status == 'done' for d in all_days):
+        sprint.status = 'completed'
+        sprint.updated_at = _now_utc()
+
+    db.commit()
+    return {
+        'sprintId': sprint.id,
+        'dayIndex': day_index,
+        'dayStatus': day_row.status,
+        'doneCount': done_count,
+        'enrolledCount': total_active,
+        'requiredForGroupTarget': required,
+        'groupTargetMet': day_target_met,
+        'streakBonusAwarded': streak_bonus_awarded,
+        'noteVi': (
+            'Đã lưu tiến độ. Sau 23h30 không tính thưởng chuỗi nhóm để bảo vệ giấc ngủ.'
+            if after_2330
+            else ('Cả nhóm đã đạt mốc >= 60% hôm nay!' if day_target_met else f'Đã ghi nhận {done_count}/{required} bạn xong ca.')
+        ),
+    }

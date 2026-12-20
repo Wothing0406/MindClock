@@ -117,6 +117,13 @@ class VerifiedExamItem:
 
 
 def compute_user_streak_days(db: Session, user: User, target_date: date) -> int:
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    tz_name = getattr(user, 'time_zone', None) or 'Asia/Ho_Chi_Minh'
+    try:
+        tz = ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        tz = ZoneInfo('Asia/Ho_Chi_Minh')
     events = list(
         db.scalars(
             select(XpLedger.created_at).where(
@@ -126,8 +133,8 @@ def compute_user_streak_days(db: Session, user: User, target_date: date) -> int:
             )
         )
     )
-    ref_dt = datetime(target_date.year, target_date.month, target_date.day, 23, 59, 59, tzinfo=timezone.utc)
-    return review_streak(events, getattr(user, 'time_zone', None) or 'Asia/Ho_Chi_Minh', ref_dt)
+    ref_dt = datetime(target_date.year, target_date.month, target_date.day, 23, 59, 59, tzinfo=tz).astimezone(timezone.utc)
+    return review_streak(events, tz_name, ref_dt)
 
 
 def compute_progressive_difficulty_band(

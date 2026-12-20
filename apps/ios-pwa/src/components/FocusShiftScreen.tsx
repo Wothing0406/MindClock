@@ -49,7 +49,13 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
   groups = [],
   onRefreshHub,
 }) => {
-  const catalog = topicCatalog && Object.keys(topicCatalog).length > 0 ? topicCatalog : DEFAULT_TOPICS;
+  const [remoteTopics, setRemoteTopics] = useState<Record<string, TopicOption[]>>({});
+  const catalog =
+    Object.keys(remoteTopics).length > 0
+      ? remoteTopics
+      : topicCatalog && Object.keys(topicCatalog).length > 0
+        ? topicCatalog
+        : DEFAULT_TOPICS;
 
   const [subjectCode, setSubjectCode] = useState(initialShift?.subjectCode || 'TOAN');
   const topicsForSubj = catalog[subjectCode] || DEFAULT_TOPICS.TOAN;
@@ -94,14 +100,46 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
   } | null>(null);
 
   useEffect(() => {
+    let mounted = true;
+    iosApi
+      .fetchCurriculumCatalog()
+      .then((grades) => {
+        if (!mounted || !grades) return;
+        const g12 = grades['12'] || grades['11'] || grades['10'] || {};
+        const merged: Record<string, TopicOption[]> = {};
+        for (const [subj, list] of Object.entries(g12)) {
+          if (Array.isArray(list) && list.length > 0) {
+            merged[subj] = list.map((ch) => ({ topicId: ch.topicId, titleVi: ch.titleVi }));
+          }
+        }
+        if (Object.keys(merged).length > 0) {
+          setRemoteTopics(merged);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (activeShift) return;
     let mounted = true;
     iosApi
       .fetchDailySubjectPick()
       .then((res) => {
-        if (mounted && res?.recommended?.subjectCode) {
-          setDailyPick({ recommended: res.recommended, alternatives: res.alternatives || [] });
+        if (!mounted) return;
+        const rawRes = res as unknown as {
+          hasSchedule?: boolean;
+          reasonVi?: string;
+          recommended?: { subjectCode: string; subjectLabelVi: string; reasonVi: string } | null;
+          alternatives?: Array<{ subjectCode: string; subjectLabelVi: string; reasonVi: string }>;
+        };
+        if (rawRes?.hasSchedule === false || !rawRes?.recommended?.subjectCode) {
+          setDailyPick(null);
+          return;
         }
+        setDailyPick({ recommended: rawRes.recommended, alternatives: rawRes.alternatives || [] });
       })
       .catch(() => undefined);
     return () => {

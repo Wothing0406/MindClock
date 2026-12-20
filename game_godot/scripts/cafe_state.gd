@@ -10,6 +10,7 @@ extends Node
 signal state_updated
 signal burn_clock_ticked(remaining_seconds: int, running: bool, completed: bool)
 signal burn_clock_completed(duration_minutes: int, mode_id: String)
+signal deep_focus_checkin_due(subject_code: String, elapsed_minutes: int)
 signal toast_requested(message_vi: String)
 signal channel_peers_changed
 signal chat_bubble_received(peer_id: String, alias: String, text_vi: String)
@@ -78,7 +79,7 @@ const DECOR_CATALOG: Array[Dictionary] = [
 	{"id": "bo_sach_thu_khoa", "name": "Giá Sách Thủ Khoa", "cost": 35, "desc": "Chồng sách tham khảo đặt ngay mép bàn"},
 ]
 
-# Danh mục Đầy Đủ 9+ Boss Môn Học THPT (mỗi môn 1 Boss độc lập, xóa bỏ khóa cứng Boss Tiếng Anh — T137)
+# Danh mục Đầy Đủ 12 Boss Môn Học THPT (mỗi môn 1 Boss độc lập, gồm cả GDKT&PL và 2 nhánh Công nghệ)
 const SUBJECT_BOSS_ROSTER: Dictionary = {
 	"TOAN": {"boss_id": "boss_toan", "name": "Thống Lĩnh Không Gian Oxyz", "sprite": "boss-dao-ham", "mentor": "thay-kien-toan", "mentor_name": "Thầy Kiên Toán", "skill": "Lưới Tọa Độ Oxyz & Laze Cực Trị"},
 	"VAT_LY": {"boss_id": "boss_ly", "name": "Lõi Cảm Ứng Từ Cao Áp", "sprite": "anh-hai-ly", "mentor": "anh-hai-ly", "mentor_name": "Anh Hải Lý", "skill": "Xung Từ Thông Faraday & Khí Áp"},
@@ -89,10 +90,14 @@ const SUBJECT_BOSS_ROSTER: Dictionary = {
 	"DIA_LY": {"boss_id": "boss_dia", "name": "Đế Chế Khí Áp & Vùng Kinh Tế", "sprite": "co-ha-dia", "mentor": "co-ha-dia", "mentor_name": "Cô Hà Địa", "skill": "Ma Trận Bảng Số Liệu & Xoáy Thuận"},
 	"TIN_HOC": {"boss_id": "boss_tin", "name": "Kiến Trúc Sư Tư Duy Số", "sprite": "anh-khoa-it", "mentor": "anh-khoa-it", "mentor_name": "Anh Khoa Tin", "skill": "Tường Lửa Chia Đôi & Lưới Bảng Dữ Liệu"},
 	"TIENG_ANH": {"boss_id": "boss_anh", "name": "Pháp Sư Học Thuật Ngữ Pháp", "sprite": "boss-ngu-phap", "mentor": "ms-vy-anh", "mentor_name": "Ms Vy Anh", "skill": "Mê Cung Leaflet Cloze & Đảo Ngữ"},
+	"GDKT_PL": {"boss_id": "boss_gdkt_pl", "name": "Hội Đồng Kinh Tế & Luật", "sprite": "bac-minh-su", "mentor": "bac-minh-su", "mentor_name": "Bác Minh GDKT", "skill": "Cung Cầu Thị Trường & Quyền Hiến Định"},
+	"CONG_NGHE_CN": {"boss_id": "boss_cn_cn", "name": "Kỹ Sư Điện 3 Pha", "sprite": "anh-hai-ly", "mentor": "anh-hai-ly", "mentor_name": "Anh Hải Điện", "skill": "Mạch Ba Pha & Bản Vẽ Cơ Khí"},
+	"CONG_NGHE_NN": {"boss_id": "boss_cn_nn", "name": "Thủ Lĩnh Đất & Cây Trồng", "sprite": "anh-nam-sinh", "mentor": "anh-nam-sinh", "mentor_name": "Anh Nam Nông", "skill": "Cân Bằng pH Đất & Dinh Dưỡng Cây"},
 }
 
 const CORE_9_BOSS_SUBJECTS: Array[String] = [
-	"TOAN", "VAT_LY", "HOA_HOC", "SINH_HOC", "NGU_VAN", "LICH_SU", "DIA_LY", "TIN_HOC", "TIENG_ANH"
+	"TOAN", "VAT_LY", "HOA_HOC", "SINH_HOC", "NGU_VAN", "LICH_SU", "DIA_LY", "TIN_HOC", "TIENG_ANH",
+	"GDKT_PL", "CONG_NGHE_CN", "CONG_NGHE_NN"
 ]
 
 # --- T138: Hệ thống Tính cách NPC Sống Động (Persona Engine 4 Archetypes) ---
@@ -210,12 +215,12 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"options": ["0,8 V", "1,39 V", "8000 V", "1,6 V"],
 		"correct": 0,
 		"errors": [
-			"Chính xác: S = 0,002 m², góc pháp tuyến alpha = 90° - 30° = 60° => |ec| = 100 × 0,4 × 0,002 × cos60° / 0,05 = 0,8 V.",
-			"Lỗi sập bẫy góc 30°: bạn thay thẳng cos30° thay vì góc hợp với vectơ pháp tuyến alpha = 90° - 30° = 60°!",
+			"Chính xác: S = 0,002 m², góc pháp tuyến α = 90° - 30° = 60° => |ec| = 100 × 0,4 × 0,002 × cos60° / 0,05 = 0,8 V.",
+			"Lỗi sập bẫy góc 30°: bạn thay thẳng cos30° thay vì góc hợp với vectơ pháp tuyến α = 90° - 30° = 60°!",
 			"Lỗi quên đổi 20 cm² sang 0,002 m² (1 cm² = 10^-4 m²).",
 			"Lỗi bỏ quên hệ số cos60° = 0,5."
 		],
-		"fix": "Đề cho góc beta hợp với MẶT PHẲNG khung => bắt buộc lấy góc pháp tuyến alpha = 90° - beta = 60°!"
+		"fix": "Đề cho góc β hợp với MẶT PHẲNG khung => bắt buộc lấy góc pháp tuyến α = 90° - β = 60°!"
 	},
 	{
 		"id": "diag_ly12_luc_tu_p2",
@@ -226,14 +231,14 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		"format": "true_false_4",
 		"topic_id": "ly12_tu_truong",
 		"topic_title": "Lực từ tác dụng lên đoạn dây dẫn mang dòng điện",
-		"q": "Đoạn dây dẫn thẳng dài L = 50 cm mang dòng điện I = 4 A đặt trong từ trường đều B = 0,2 T, hợp với đường sức từ góc alpha = 30°. Xét 4 mệnh đề:",
+		"q": "Đoạn dây dẫn thẳng dài L = 50 cm mang dòng điện I = 4 A đặt trong từ trường đều B = 0,2 T, hợp với đường sức từ góc α = 30°. Xét 4 mệnh đề:",
 		"statements": [
 			{"key": "a", "text": "Chiều dài đoạn dây theo đơn vị SI là L = 0,5 m.", "is_true": true, "why": "a) Đúng: 50 cm = 0,5 m."},
 			{"key": "b", "text": "Độ lớn lực từ tác dụng lên đoạn dây là F = 0,2 N.", "is_true": true, "why": "b) Đúng: F = B·I·L·sin30° = 0,2 × 4 × 0,5 × 0,5 = 0,2 N."},
-			{"key": "c", "text": "Khi xoay dây song song với đường sức từ (alpha = 0°), lực từ đạt cực đại 0,4 N.", "is_true": false, "why": "c) Sai: Khi alpha = 0° thì sin0° = 0 => F = 0 N!"},
+			{"key": "c", "text": "Khi xoay dây song song với đường sức từ (α = 0°), lực từ đạt cực đại 0,4 N.", "is_true": false, "why": "c) Sai: Khi α = 0° thì sin0° = 0 => F = 0 N!"},
 			{"key": "d", "text": "Vectơ lực từ nằm trong mặt phẳng chứa dòng điện và vectơ B.", "is_true": false, "why": "d) Sai: Lực từ F vuông góc với mặt phẳng chứa dây dẫn và vectơ B!"}
 		],
-		"fix": "F = B·I·L·sin(alpha) vuông góc mặt phẳng (I, B); song song từ trường thì F = 0."
+		"fix": "F = B·I·L·sin(α) vuông góc mặt phẳng (I, B); song song từ trường thì F = 0."
 	},
 	{
 		"id": "diag_ly12_khi_kelvin_p3",
@@ -643,6 +648,9 @@ var burn_running: bool = false
 var burn_completed_unclaimed: bool = false
 var _sec_accum: float = 0.0
 var _burn_end_unix: float = 0.0
+var _deep_focus_check_at_unix: float = 0.0
+var _deep_focus_check_done: bool = false
+var pending_auto_zone: String = ""
 var _js_callback_ref = null
 
 # --- T138: Trạng thái Persona Ngữ Cảnh Động, Tổ Đội Boss Raid 16-Bit (1..4) & Đấu Nhóm PvP (1v1/2v2/3v3) ---
@@ -946,7 +954,7 @@ static func format_math_chem_vi(raw: String) -> String:
 
 	var rep_pairs: Array = [
 		["^{\\circ}", "°"], ["^\\circ", "°"], ["\\circ", "°"],
-		["\\mathbb{R}", "ℝ"], ["\\mathbb{Z}", "ℤ"], ["\\mathbb{N}", "ℕ"], ["\\mathbb{Q}", "ℚ"],
+		["\\mathbb{R}", "R"], ["\\mathbb{Z}", "Z"], ["\\mathbb{N}", "N"], ["\\mathbb{Q}", "Q"],
 		["\\notin", "∉"], ["\\in", "∈"], ["\\subseteq", "⊆"], ["\\subset", "⊂"],
 		["\\cup", "∪"], ["\\cap", "∩"], ["\\emptyset", "∅"], ["\\varnothing", "∅"],
 		["\\forall", "∀"], ["\\exists", "∃"], ["\\partial", "∂"],
@@ -965,7 +973,20 @@ static func format_math_chem_vi(raw: String) -> String:
 	for pair in rep_pairs:
 		s = s.replace(str(pair[0]), str(pair[1]))
 
-	# "với x thuộc [1; 80]" / "m thuộc R" -> "x ∈ [1; 80]" / "m ∈ ℝ"
+	# Chuẩn hóa chữ cái Hy Lạp viết bằng ASCII (alpha, beta, gamma, omega) -> ký hiệu α, β, γ, ω
+	var rx_greek := RegEx.new()
+	rx_greek.compile("\\b(alpha|beta|gamma|omega)\\b")
+	var greek_map: Dictionary = {"alpha": "α", "beta": "β", "gamma": "γ", "omega": "ω"}
+	var off_gr: int = 0
+	while true:
+		var mg := rx_greek.search(s, off_gr)
+		if mg == null:
+			break
+		var rg: String = str(greek_map.get(mg.get_string(1), mg.get_string(1)))
+		s = s.substr(0, mg.get_start()) + rg + s.substr(mg.get_end())
+		off_gr = mg.get_start() + rg.length()
+
+	# "với x thuộc [1; 80]" / "m thuộc R" -> "x ∈ [1; 80]" / "m ∈ R" (tránh glyph ℝ thiếu trong font)
 	var rx_thuoc := RegEx.new()
 	rx_thuoc.compile("\\b([a-zA-Z])\\s+thuộc\\s+(\\[|\\(|ℝ|ℤ|ℕ|R\\b)")
 	var off_th: int = 0
@@ -973,7 +994,7 @@ static func format_math_chem_vi(raw: String) -> String:
 		var mth := rx_thuoc.search(s, off_th)
 		if mth == null:
 			break
-		var set_tok: String = "ℝ" if mth.get_string(2) == "R" else mth.get_string(2)
+		var set_tok: String = "R" if mth.get_string(2) in ["R", "ℝ"] else mth.get_string(2)
 		var r_th: String = mth.get_string(1) + " ∈ " + set_tok
 		s = s.substr(0, mth.get_start()) + r_th + s.substr(mth.get_end())
 		off_th = mth.get_start() + r_th.length()
@@ -1007,7 +1028,7 @@ static func format_math_chem_vi(raw: String) -> String:
 		off_sup = ms.get_start() + r_sup.length()
 
 	var rx_sub := RegEx.new()
-	rx_sub.compile("_(?:\\{([0-9a-z+-]+)\\}|([0-9]+))")
+	rx_sub.compile("_(?:\\{([0-9a-zA-ZÀ-ỹ+-]+)\\}|([0-9]+))")
 	var off_sub: int = 0
 	while true:
 		var mb := rx_sub.search(s, off_sub)
@@ -1615,7 +1636,7 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 				"topic_id": "nguyen_ham_tich_phan",
 				"topic_title": "Nguyên hàm – Tích phân & Giá trị biên (%s)" % bp_src,
 				"source_label": bp_src,
-				"q": "Biết F(x) là một nguyên hàm của hàm số f(x) = %dx² - %dx trên ℝ thỏa mãn F(0) = %d. Giá trị của F(%d) bằng:" % [a_c, b_c, f0, xe],
+				"q": "Biết F(x) là một nguyên hàm của hàm số f(x) = %dx² - %dx trên R thỏa mãn F(0) = %d. Giá trị của F(%d) bằng:" % [a_c, b_c, f0, xe],
 				"options": sh["options"],
 				"correct": sh["correct"],
 				"errors": sh["errors"],
@@ -1882,8 +1903,21 @@ func _process(delta: float) -> void:
 		var wall_rem: int = maxi(0, int(ceil(_burn_end_unix - now_unix)))
 		if wall_rem != burn_remaining_seconds:
 			burn_remaining_seconds = wall_rem
+			# Kiểm tra đột xuất ngẫu nhiên giữa ca Học Chuyên Sâu (35%-65% thời lượng ca).
+			if (
+				solo_study_mode == "deep_work"
+				and not _deep_focus_check_done
+				and _deep_focus_check_at_unix > 0.0
+				and now_unix >= _deep_focus_check_at_unix
+				and burn_remaining_seconds > 30
+			):
+				_deep_focus_check_done = true
+				_deep_focus_check_at_unix = 0.0
+				var elapsed_m: int = maxi(1, int((burn_duration_minutes * 60 - burn_remaining_seconds) / 60))
+				deep_focus_checkin_due.emit(burn_subject, elapsed_m)
 			if burn_remaining_seconds == 0:
 				_burn_end_unix = 0.0
+				_deep_focus_check_at_unix = 0.0
 				if solo_study_mode == "spaced_pomodoro" and pomodoro_phase == "FOCUS":
 					burn_running = false
 					burn_completed_unclaimed = true
@@ -2342,15 +2376,26 @@ func set_solo_study_mode(mode_id: String) -> void:
 	state_updated.emit()
 
 
-func start_pomodoro_break_5m() -> void:
+var pomodoro_break_minutes: int = 5
+
+
+func start_pomodoro_break_5m(break_mins: int = -1) -> void:
+	var eff_break: int = clampi(break_mins if break_mins > 0 else pomodoro_break_minutes, 1, 20)
+	pomodoro_break_minutes = eff_break
 	solo_study_mode = "spaced_pomodoro"
 	pomodoro_phase = "BREAK"
-	burn_duration_minutes = 5
-	burn_remaining_seconds = 5 * 60
+	burn_duration_minutes = eff_break
+	burn_remaining_seconds = eff_break * 60
 	burn_running = true
 	burn_completed_unclaimed = false
 	_sec_accum = 0.0
 	_burn_end_unix = Time.get_unix_time_from_system() + float(burn_remaining_seconds)
+	_deep_focus_check_done = false
+	if solo_study_mode == "deep_work" and burn_remaining_seconds >= 180:
+		var frac: float = randf_range(0.35, 0.65)
+		_deep_focus_check_at_unix = Time.get_unix_time_from_system() + float(burn_remaining_seconds) * frac
+	else:
+		_deep_focus_check_at_unix = 0.0
 	burn_clock_ticked.emit(burn_remaining_seconds, true, false)
 	state_updated.emit()
 
@@ -2385,6 +2430,12 @@ func start_burn_clock(minutes: int, skin: String, subject_code: String, goal_tex
 	burn_completed_unclaimed = false
 	_sec_accum = 0.0
 	_burn_end_unix = Time.get_unix_time_from_system() + float(burn_remaining_seconds)
+	_deep_focus_check_done = false
+	if solo_study_mode == "deep_work" and burn_remaining_seconds >= 180:
+		var frac: float = randf_range(0.35, 0.65)
+		_deep_focus_check_at_unix = Time.get_unix_time_from_system() + float(burn_remaining_seconds) * frac
+	else:
+		_deep_focus_check_at_unix = 0.0
 	emit_to_host("burnClockStart", {
 		"durationMinutes": burn_duration_minutes,
 		"clockSkin": burn_clock_skin,
@@ -3086,6 +3137,14 @@ func apply_host_json(json_str: String) -> void:
 			current_channel_id = next_ch
 			if lobby_completed:
 				join_world_channel(next_ch)
+	if d.has("subjectCode") and str(d["subjectCode"]).strip_edges().length() > 0:
+		var incoming_subj := str(d["subjectCode"]).strip_edges().to_upper()
+		if SUBJECT_BOSS_ROSTER.has(incoming_subj):
+			burn_subject = incoming_subj
+			if d.get("lockBossSubject", false):
+				active_boss_subject = incoming_subj
+	if d.has("initialZone") and str(d["initialZone"]).strip_edges().length() > 0:
+		pending_auto_zone = str(d["initialZone"]).strip_edges()
 	if d.get("autoEnterCafe", false) and not lobby_completed:
 		external_action_requested.emit("enter_cafe")
 	if d.has("micPermissionGranted"):

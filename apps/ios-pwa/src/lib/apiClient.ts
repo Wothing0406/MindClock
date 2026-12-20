@@ -2306,13 +2306,28 @@ export const iosApi = {
       userId: String(item.userId ?? idx),
       alias: String(item.alias ?? 'Bạn học'),
       gradeBand: String(item.gradeBand ?? item.gradeLevel ?? 'THPT'),
-      weeklyXp: Number(item.weeklyXp ?? item.xp ?? 0),
-      accuracyPercent: Number(item.accuracyPercent ?? 0),
+      weeklyXp: Number(item.weeklyScore ?? item.weeklyXp ?? item.xp ?? 0),
+      accuracyPercent: Number(item.accuracyPct ?? item.accuracyPercent ?? 0),
       earlyBirdDays:
-        item.earlyBirdDays !== undefined ? Number(item.earlyBirdDays) : undefined,
+        item.earlyBirdDaysThisWeek !== undefined
+          ? Number(item.earlyBirdDaysThisWeek)
+          : item.earlyBirdDays !== undefined
+            ? Number(item.earlyBirdDays)
+            : undefined,
       equippedTitleVi: item.equippedTitleVi ? String(item.equippedTitleVi) : undefined,
-      isSelf: Boolean(item.isSelf),
+      isSelf: Boolean(item.isCurrentUser ?? item.isSelf),
     }));
+  },
+
+  async fetchCurriculumCatalog(grade?: string, subject?: string): Promise<Record<string, Record<string, Array<{ topicId: string; titleVi: string; startWeek: number; endWeek: number; subtopicsVi: string[] }>>>> {
+    const params = new URLSearchParams();
+    if (grade) params.set('grade', grade);
+    if (subject) params.set('subject', subject);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const res = await requestJson<{ grades?: Record<string, Record<string, Array<{ topicId: string; titleVi: string; startWeek: number; endWeek: number; subtopicsVi: string[] }>>> }>(
+      `/v1/catalog/curriculum${qs}`
+    );
+    return res.grades || {};
   },
 
   async parseExamMatrixText(params: {
@@ -2519,6 +2534,30 @@ export const iosApi = {
     return requestJson(`/v1/groups/${encodeURIComponent(groupId)}/chat/messages`, {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+
+  async fetchGroupPixelChat(groupId: string): Promise<{
+    items: Array<Record<string, unknown>>;
+    signals: Record<string, string>;
+  }> {
+    return requestJson(`/v1/groups/${encodeURIComponent(groupId)}/chat/messages`);
+  },
+
+  async listGroupSprints(groupId: string): Promise<StudySprintItem[]> {
+    const raw = await requestJson<{ items?: StudySprintItem[] }>(
+      `/v1/groups/${encodeURIComponent(groupId)}/sprints`
+    );
+    return Array.isArray(raw.items) ? raw.items : [];
+  },
+
+  async completeGroupSprintDay(
+    sprintId: string,
+    dayIndex: number
+  ): Promise<Record<string, unknown>> {
+    return requestJson(`/v1/sprints/${encodeURIComponent(sprintId)}/complete-day`, {
+      method: 'POST',
+      body: JSON.stringify({ dayIndex }),
     });
   },
 

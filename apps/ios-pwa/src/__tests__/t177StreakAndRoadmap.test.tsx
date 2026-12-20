@@ -78,7 +78,7 @@ describe('T177: Emotional Streak Recovery, 3-Step Today Roadmap & Ordered Cafe',
     expect(onStep1).toHaveBeenCalledTimes(1);
   });
 
-  it('renders CafeGameScreen with clear 3-step order bar', () => {
+  it('renders de-bloated CafeGameScreen centered on unified study room', () => {
     render(
       <CafeGameScreen
         user={DEMO_USER}
@@ -87,9 +87,10 @@ describe('T177: Emotional Streak Recovery, 3-Step Today Roadmap & Ordered Cafe',
         onRefreshHub={async () => undefined}
       />
     );
-    expect(screen.getByLabelText('Trật tự 3 bước tại Quán học')).toBeInTheDocument();
-    expect(screen.getByText('1. Chọn bàn')).toBeInTheDocument();
-    expect(screen.getByText('2. Đốt ca 15p')).toBeInTheDocument();
-    expect(screen.getByText('3. Chốt 3 câu · Xả hơi')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Phòng học 2D' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Giao hữu 1v1' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bàn Đốt Giờ' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Phòng Bạn Bè' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Trật tự 3 bước tại Quán học')).not.toBeInTheDocument();
   });
 });

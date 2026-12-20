@@ -198,24 +198,6 @@ export const MamPetView: React.FC<MamPetViewProps> = ({
   );
 };
 
-export const MamSangPetBadge: React.FC<{
-  awakeCount: number;
-  memberCount: number;
-  stage?: number;
-  size?: number;
-}> = ({ awakeCount, memberCount, stage, size = 44 }) => {
-  const ratio = memberCount > 0 ? awakeCount / memberCount : 0;
-  const resolvedStage = stage ?? (ratio >= 1 ? 3 : ratio >= 0.5 ? 2 : 1);
-  return (
-    <MamPetView
-      stage={resolvedStage}
-      allDoneToday={memberCount > 0 && awakeCount >= memberCount}
-      size={size}
-      semanticLabel="Thú cưng Mầm Sáng nhóm"
-    />
-  );
-};
-
 export const MindClockAiAvatar: React.FC<{
   mood?: 'neutral' | 'encouraging' | 'focused' | 'listening' | 'thinking' | 'speaking';
   size?: number;

@@ -939,9 +939,24 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Màn Giải câu hỏi báo thức */}
+      {/* Màn Giải câu hỏi báo thức — khóa toàn màn hình (z-index cao nhất) khi mở từ báo thức đang reo */}
       {challengeOpen && !challengeMinimized ? (
-        <div>
+        <div
+          style={
+            fromRingingAlarm
+              ? {
+                  position: 'fixed',
+                  inset: 0,
+                  zIndex: 9100,
+                  background: 'var(--bg-cream, #FAF5EA)',
+                  overflowY: 'auto',
+                  padding: '16px 12px calc(env(safe-area-inset-bottom, 0px) + 24px)',
+                }
+              : undefined
+          }
+          role={fromRingingAlarm ? 'dialog' : undefined}
+          aria-modal={fromRingingAlarm ? true : undefined}
+        >
           {!fromRingingAlarm && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
               <button
@@ -1007,7 +1022,7 @@ export const App: React.FC = () => {
               Đăng nhập để bước vào Quán Cafe Học Tập
             </h2>
             <p style={{ color: 'var(--ink-muted)', marginBottom: 14 }}>
-              Quán Cafe 2D, Bàn Đốt Giờ, Phòng Học Bạn Bè và Đấu Giao Hữu cần tài khoản để đồng bộ Xu &amp; tiến độ.
+              Phòng học 2D và Đấu giao hữu cần tài khoản để đồng bộ Xu &amp; tiến độ.
             </p>
             <button
               type="button"
@@ -1033,6 +1048,12 @@ export const App: React.FC = () => {
                 groups={hub?.groups}
                 wallet={wallet}
                 initialChannelId={cafeChannelTarget?.channelId}
+                initialZone="solo-study-room"
+                initialSubjectCode={
+                  hub?.activeFocusShift?.subjectCode ||
+                  hub?.alarms?.[0]?.subjectCode ||
+                  session.user.selectedSubjects?.[0]
+                }
                 autoEnterNonce={cafeChannelTarget?.nonce}
                 onWalletUpdated={(w) => setWallet(w)}
                 onRefreshHub={loadHubData}
@@ -1242,6 +1263,7 @@ export const App: React.FC = () => {
                 initialQuestionCount={practiceModalOpts.questionCount}
                 initialTimedExam={practiceModalOpts.timedExam}
                 repairMistakesMode={practiceModalOpts.repairMistakes}
+                activeGroupId={hub?.groups?.[0]?.groupId || null}
                 onClose={() => setPracticeModalOpts(null)}
                 onRefreshHub={loadHubData}
               />

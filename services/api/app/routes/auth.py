@@ -268,7 +268,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             raise _auth_error(
                 status.HTTP_403_FORBIDDEN,
                 'AUTH_DISABLED',
-                'Đăng ký qua máy chủ backend đang tạm tắt.',
+                'Đăng ký tài khoản đang tạm tắt.',
             )
         email = normalize_email(payload.email)
         ok_email, email_code, email_msg = validate_real_email(email, settings=settings)
@@ -361,7 +361,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             raise _auth_error(
                 status.HTTP_403_FORBIDDEN,
                 'AUTH_DISABLED',
-                'Đăng nhập qua máy chủ backend đang tạm tắt.',
+                'Đăng nhập tài khoản đang tạm tắt.',
             )
         email = normalize_email(payload.email)
         account = db.scalar(select(LocalAuthAccount).where(LocalAuthAccount.email == email))
@@ -431,7 +431,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             raise _auth_error(
                 status.HTTP_403_FORBIDDEN,
                 'AUTH_DISABLED',
-                'Làm mới token backend đang tạm tắt.',
+                'Làm mới phiên đăng nhập đang tạm tắt.',
             )
         try:
             decoded = decode_local_auth_token(
@@ -449,7 +449,7 @@ def create_auth_router(*, get_db: Callable[..., Any]) -> APIRouter:
             raise _auth_error(
                 status.HTTP_401_UNAUTHORIZED,
                 'INVALID_REFRESH_TOKEN',
-                'Refresh token không hợp lệ.',
+                'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại.',
             )
 
         uid = str(decoded.get('sub', '')).strip()

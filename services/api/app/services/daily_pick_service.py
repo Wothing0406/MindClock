@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import (
+    Alarm,
     CommitmentGroupMember,
     ExamMatrix,
     StudySprint,
@@ -54,6 +55,7 @@ def pick_daily_subject_for_user(
 
     # TKB hôm nay & ngày mai
     tt_rows = list(db.scalars(select(TimetableSlot).where(TimetableSlot.user_id == user.id)))
+    alarm_rows = list(db.scalars(select(Alarm).where(Alarm.user_id == user.id, Alarm.enabled.is_(True))))
     today_tt = {normalize_subject_code(r.subject_code) for r in tt_rows if r.weekday == today_wd}
     tomorrow_tt = {normalize_subject_code(r.subject_code) for r in tt_rows if r.weekday == tomorrow_wd}
 
@@ -66,6 +68,15 @@ def pick_daily_subject_for_user(
             )
         )
     )
+    # Không tự bịa gợi ý "Hôm nay cần ôn gì" khi người dùng chưa thiết lập bất kỳ lịch học, báo thức hay ma trận nào.
+    if not tt_rows and not alarm_rows and not matrices:
+        return {
+            'localDate': today.isoformat(),
+            'hasSchedule': False,
+            'recommended': None,
+            'alternatives': [],
+            'reasonVi': 'Bạn chưa đặt lịch học hay giờ hẹn nào. Hãy tự chọn môn hoặc thêm giờ học trước nhé.',
+        }
     soon_exam_days: dict[str, int] = {}
     for m in matrices:
         if not m.exam_date:
@@ -136,6 +147,7 @@ def pick_daily_subject_for_user(
     ]
     return {
         'localDate': today.isoformat(),
+        'hasSchedule': True,
         'recommended': {
             'subjectCode': best['subjectCode'],
             'subjectLabelVi': best['subjectLabelVi'],

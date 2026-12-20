@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-const String kMindClockVersionName = '0.2.0';
-const int kMindClockBuildNumber = 2;
+const String kMindClockVersionName = '0.3.0';
+const int kMindClockBuildNumber = 3;
 const String kDefaultApkDownloadUrl =
     'https://mindclock.online/download/mindclock-android.apk';
 
@@ -81,6 +81,45 @@ class AppUpdateService {
       );
     } catch (_) {
       return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<bool> backupBeforeUpdate({
+    required Uri baseUri,
+    String? bearerToken,
+    Map<String, dynamic> snapshot = const <String, dynamic>{},
+    Duration timeout = const Duration(seconds: 4),
+  }) async {
+    if (bearerToken == null || bearerToken.trim().isEmpty) {
+      return false;
+    }
+    final HttpClient client = _httpClientFactory();
+    client.connectionTimeout = timeout;
+    try {
+      final String cleanPath = baseUri.path.endsWith('/')
+          ? baseUri.path.substring(0, baseUri.path.length - 1)
+          : baseUri.path;
+      final Uri endpoint =
+          baseUri.replace(path: '$cleanPath/v1/app-version/backup-snapshot');
+      final HttpClientRequest req =
+          await client.postUrl(endpoint).timeout(timeout);
+      req.headers.set('Content-Type', 'application/json');
+      req.headers.set('Authorization', 'Bearer ${bearerToken.trim()}');
+      req.add(
+        utf8.encode(
+          jsonEncode(<String, dynamic>{
+            'fromBuildId': 'android-$kMindClockVersionName+$kMindClockBuildNumber',
+            'snapshot': snapshot,
+          }),
+        ),
+      );
+      final HttpClientResponse res = await req.close().timeout(timeout);
+      await res.drain<void>();
+      return res.statusCode >= 200 && res.statusCode < 300;
+    } catch (_) {
+      return false;
     } finally {
       client.close(force: true);
     }

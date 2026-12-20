@@ -136,6 +136,7 @@ export interface WakeDeepLinkParams {
   alarmId: string;
   handoffToken: string;
   shortcutConfirmedAlarmId: string;
+  roomCode?: string;
 }
 
 export function parseUrlLaunchParams(search: string): WakeDeepLinkParams {
@@ -153,17 +154,19 @@ export function parseUrlLaunchParams(search: string): WakeDeepLinkParams {
   const alarmId = (sp.get('alarmId') || 'morning_default').trim();
   const handoffToken = (sp.get('handoff') || '').trim();
   const shortcutConfirmed = sp.get('shortcutConfirmed') === '1' ? alarmId : '';
+  const roomCode = (sp.get('room') || '').trim().toUpperCase();
 
   return {
-    action,
+    action: action || (roomCode ? 'open-cafe' : ''),
     isStartChallenge: action === 'start-challenge',
     isStartFocus: action === 'start-focus',
     isStartExam: action === 'start-exam',
     isOpenGroup: action === 'open-group',
-    isOpenCafe: action === 'open-cafe',
+    isOpenCafe: action === 'open-cafe' || Boolean(roomCode),
     alarmId: alarmId || 'morning_default',
     handoffToken,
     shortcutConfirmedAlarmId: shortcutConfirmed,
+    ...(roomCode ? { roomCode } : {}),
   };
 }
 
@@ -210,11 +213,6 @@ export function launchShortcutWithPermissionGuard(
   };
 
   return cleanup;
-}
-
-export function triggerIosShortcutUrl(shortcutUrl: string): void {
-  if (!shortcutUrl || typeof window === 'undefined') return;
-  launchShortcutWithPermissionGuard(shortcutUrl, () => undefined);
 }
 
 export async function requestBrowserNotificationPermission(): Promise<WebNotificationState> {
