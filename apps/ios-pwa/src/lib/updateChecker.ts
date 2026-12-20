@@ -1,7 +1,7 @@
 export const CURRENT_WEB_BUILD_ID: string =
   typeof __MINDCLOCK_WEB_BUILD_ID__ !== 'undefined'
     ? __MINDCLOCK_WEB_BUILD_ID__
-    : '2026.12.19-t194';
+    : '2026.12.19-t195';
 
 const PRE_UPDATE_BACKUP_KEY = 'mc_pre_update_backup_v1';
 const SAFE_BACKUP_PREFIXES = ['mindclock_', 'mc_'];

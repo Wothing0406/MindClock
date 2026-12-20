@@ -150,8 +150,8 @@ def build_api_router(
             {
                 'status': 'ok' if healthy else 'degraded',
                 'service': 'mindclock-ios-web-api',
-                'webBuildId': '2026.12.19-t194',
-                'minWebBuildId': '2026.12.19-t194',
+                'webBuildId': '2026.12.19-t195',
+                'minWebBuildId': '2026.12.19-t195',
                 'forceWebUpdate': True,
                 'db': 'ok' if db_ok else 'error',
                 'redis': redis_status,
@@ -163,8 +163,8 @@ def build_api_router(
         pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
         return ok_envelope(
             {
-                'webBuildId': '2026.12.19-t194',
-                'minWebBuildId': '2026.12.19-t194',
+                'webBuildId': '2026.12.19-t195',
+                'minWebBuildId': '2026.12.19-t195',
                 'forceWebUpdate': True,
                 'backupRequiredBeforeUpdate': True,
                 'androidVersionName': '0.3.0',

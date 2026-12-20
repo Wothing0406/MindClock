@@ -651,6 +651,21 @@ var _burn_end_unix: float = 0.0
 var _deep_focus_check_at_unix: float = 0.0
 var _deep_focus_check_done: bool = false
 var pending_auto_zone: String = ""
+# Vòng lặp thích ứng trong ca: lưu chủ đề sai đầu buổi -> kiểm tra lại giữa buổi -> tổng hợp cuối buổi.
+var session_weak_topics: Array[String] = []
+var session_mid_check_resolved: int = 0
+
+
+func record_session_weak_topic(topic_title: String) -> void:
+	var clean_t: String = topic_title.strip_edges()
+	if not clean_t.is_empty() and not session_weak_topics.has(clean_t):
+		session_weak_topics.append(clean_t)
+
+
+func get_adaptive_weak_summary_vi() -> String:
+	if session_weak_topics.is_empty():
+		return ""
+	return "Chủ đề cần bám sát: %s (đã gỡ %d lượt giữa ca)" % [", ".join(session_weak_topics.slice(0, 2)), session_mid_check_resolved]
 var _js_callback_ref = null
 
 # --- T138: Trạng thái Persona Ngữ Cảnh Động, Tổ Đội Boss Raid 16-Bit (1..4) & Đấu Nhóm PvP (1v1/2v2/3v3) ---

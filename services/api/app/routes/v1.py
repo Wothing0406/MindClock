@@ -728,8 +728,8 @@ def create_v1_router(
             'db': 'ok' if db_ok else 'error',
             'redis': redis_status,
             'env': settings.app_env,
-            'webBuildId': '2026.12.19-t194',
-            'minWebBuildId': '2026.12.19-t194',
+            'webBuildId': '2026.12.19-t195',
+            'minWebBuildId': '2026.12.19-t195',
             'forceWebUpdate': True,
             'androidVersionCode': 3,
             'dbReady': db_ok,
@@ -743,8 +743,8 @@ def create_v1_router(
     @router.get('/app-version')
     def app_version() -> dict[str, Any]:
         return {
-            'webBuildId': '2026.12.19-t194',
-            'minWebBuildId': '2026.12.19-t194',
+            'webBuildId': '2026.12.19-t195',
+            'minWebBuildId': '2026.12.19-t195',
             'forceWebUpdate': True,
             'backupRequiredBeforeUpdate': True,
             'androidVersionName': '0.3.0',
@@ -1186,11 +1186,16 @@ def create_v1_router(
         db: Session = Depends(get_db),
     ) -> dict[str, Any]:
         db.execute(delete(TimetableSlot).where(TimetableSlot.user_id == principal.user.id))
-        per_day_pos: dict[int, int] = {}
+        used_pos: dict[int, set[int]] = {}
         saved: list[TimetableSlot] = []
         for item in payload.slots:
-            pos = per_day_pos.get(item.weekday, 0)
-            per_day_pos[item.weekday] = pos + 1
+            day_used = used_pos.setdefault(item.weekday, set())
+            # Giữ nguyên position 1..5 (Sáng S1..S5) và 6..10 (Chiều C1..C5) từ OCR/client; chỉ tịnh tiến khi trùng.
+            raw_pos = int(item.position or 0)
+            pos = max(1, min(12, raw_pos)) if raw_pos > 0 else 1
+            while pos in day_used:
+                pos += 1
+            day_used.add(pos)
             slot = TimetableSlot(
                 user_id=principal.user.id,
                 weekday=item.weekday,

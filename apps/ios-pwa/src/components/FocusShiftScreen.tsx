@@ -49,7 +49,21 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
   groups = [],
   onRefreshHub,
 }) => {
-  const [remoteTopics, setRemoteTopics] = useState<Record<string, TopicOption[]>>({});
+  const [remoteTopicsByGrade, setRemoteTopicsByGrade] = useState<Record<string, Record<string, TopicOption[]>>>({});
+  const [selectedGrade, setSelectedGrade] = useState<'10' | '11' | '12' | 'review_10_11'>('12');
+  const remoteTopics: Record<string, TopicOption[]> = (() => {
+    if (selectedGrade === 'review_10_11') {
+      const merged: Record<string, TopicOption[]> = {};
+      for (const g of ['10', '11']) {
+        const gm = remoteTopicsByGrade[g] || {};
+        for (const [subj, list] of Object.entries(gm)) {
+          merged[subj] = [...(merged[subj] || []), ...list];
+        }
+      }
+      return merged;
+    }
+    return remoteTopicsByGrade[selectedGrade] || remoteTopicsByGrade['12'] || {};
+  })();
   const catalog =
     Object.keys(remoteTopics).length > 0
       ? remoteTopics
@@ -105,15 +119,21 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
       .fetchCurriculumCatalog()
       .then((grades) => {
         if (!mounted || !grades) return;
-        const g12 = grades['12'] || grades['11'] || grades['10'] || {};
-        const merged: Record<string, TopicOption[]> = {};
-        for (const [subj, list] of Object.entries(g12)) {
-          if (Array.isArray(list) && list.length > 0) {
-            merged[subj] = list.map((ch) => ({ topicId: ch.topicId, titleVi: ch.titleVi }));
+        const parsedAll: Record<string, Record<string, TopicOption[]>> = {};
+        for (const [gKey, subjMap] of Object.entries(grades)) {
+          const gm: Record<string, TopicOption[]> = {};
+          for (const [subj, list] of Object.entries(subjMap || {})) {
+            if (Array.isArray(list) && list.length > 0) {
+              gm[subj] = list.map((ch) => ({
+                topicId: ch.topicId,
+                titleVi: gKey !== '12' ? `[Lớp ${gKey}] ${ch.titleVi}` : ch.titleVi,
+              }));
+            }
           }
+          parsedAll[gKey] = gm;
         }
-        if (Object.keys(merged).length > 0) {
-          setRemoteTopics(merged);
+        if (Object.keys(parsedAll).length > 0) {
+          setRemoteTopicsByGrade(parsedAll);
         }
       })
       .catch(() => undefined);
@@ -505,8 +525,28 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
             </div>
 
             <div style={{ marginBottom: 10 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                {(
+                  [
+                    ['10', 'Lớp 10'],
+                    ['11', 'Lớp 11'],
+                    ['12', 'Lớp 12'],
+                    ['review_10_11', 'Ôn nền 10–11'],
+                  ] as const
+                ).map(([gId, gLbl]) => (
+                  <button
+                    key={gId}
+                    type="button"
+                    className={`day-chip ${selectedGrade === gId ? 'day-chip-active' : ''}`}
+                    style={{ padding: '0 10px' }}
+                    onClick={() => setSelectedGrade(gId)}
+                  >
+                    {gLbl}
+                  </button>
+                ))}
+              </div>
               <label className="field-label" htmlFor="focus-topic-select">
-                2. Chọn chuyên đề trọng tâm
+                2. Chọn chuyên đề trọng tâm ({topicsForSubj.length} chương)
               </label>
               <select
                 id="focus-topic-select"
@@ -524,8 +564,8 @@ export const FocusShiftScreen: React.FC<FocusShiftScreenProps> = ({
 
             <div style={{ marginBottom: 14 }}>
               <span className="field-label">3. Thời lượng ca</span>
-              <div className="weekday-row">
-                {[15, 25, 45].map((mins) => (
+              <div className="weekday-row" style={{ flexWrap: 'wrap' }}>
+                {[15, 25, 30, 45, 60, 90, 120].map((mins) => (
                   <button
                     key={mins}
                     type="button"

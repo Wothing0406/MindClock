@@ -238,6 +238,24 @@ export function parseMultiLineScheduleText(
   return results;
 }
 
+const SCHOOL_SLOT_TIMES: Record<number, { session: 'Sáng' | 'Chiều'; label: string; start: string; end: string }> = {
+  1: { session: 'Sáng', label: 'S1', start: '07:00', end: '07:45' },
+  2: { session: 'Sáng', label: 'S2', start: '07:50', end: '08:35' },
+  3: { session: 'Sáng', label: 'S3', start: '08:40', end: '09:25' },
+  4: { session: 'Sáng', label: 'S4', start: '09:40', end: '10:25' },
+  5: { session: 'Sáng', label: 'S5', start: '10:30', end: '11:15' },
+  6: { session: 'Chiều', label: 'C1', start: '13:00', end: '13:45' },
+  7: { session: 'Chiều', label: 'C2', start: '13:50', end: '14:35' },
+  8: { session: 'Chiều', label: 'C3', start: '14:40', end: '15:25' },
+  9: { session: 'Chiều', label: 'C4', start: '15:40', end: '16:25' },
+  10: { session: 'Chiều', label: 'C5', start: '16:30', end: '17:15' },
+};
+
+function getSchoolSlotMeta(position: number) {
+  const p = Math.max(1, Math.min(10, Math.round(position || 1)));
+  return SCHOOL_SLOT_TIMES[p] || { session: p >= 6 ? 'Chiều' : 'Sáng', label: `T${p}`, start: p >= 6 ? '13:00' : '07:00', end: p >= 6 ? '13:45' : '07:45' };
+}
+
 function formatWeekdaysCompact(days: number[]): string {
   if (!days || days.length === 7) return 'Mỗi ngày';
   if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) return 'Thứ 2 – Thứ 6';
@@ -766,9 +784,14 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             const idx = h < 12 ? 0 : h < 18 ? 1 : 2;
             buckets[idx].items.push(`${hhmm} · ${text}`);
           };
-          todayAlarms.forEach((a) => putTime(a.localTime, a.label || getSubjectLabelVi(a.subjectCode)));
+          todayAlarms.forEach((a) => putTime(a.localTime, `[Báo thức] ${a.label || getSubjectLabelVi(a.subjectCode)}`));
           todayTodos.forEach((td) => putTime(td.timeHhMm, td.title));
-          todaySchool.forEach((sl) => buckets[0].items.push(`Tiết ${sl.position} · ${getSubjectLabelVi(sl.subjectCode)}`));
+          todaySchool.forEach((sl) => {
+            const meta = getSchoolSlotMeta(sl.position);
+            const bucketIdx = meta.session === 'Chiều' ? 1 : 0;
+            buckets[bucketIdx].items.push(`${meta.start} (${meta.label}) · ${getSubjectLabelVi(sl.subjectCode)}`);
+          });
+          buckets.forEach((b) => b.items.sort((x, y) => x.localeCompare(y)));
           const total = buckets.reduce((acc, b) => acc + b.items.length, 0);
           if (total === 0) {
             return (
@@ -781,14 +804,14 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
               {buckets.map((b) => (
                 <div key={b.label} className="sub-box-soft" style={{ marginBottom: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--green-main)', marginBottom: 4 }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--green-main)', marginBottom: 6 }}>
                     {b.label} ({b.items.length})
                   </div>
                   {b.items.length === 0 ? (
-                    <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>Trống</div>
+                    <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>Trống</div>
                   ) : (
-                    <div style={{ display: 'grid', gap: 3, fontSize: '0.8rem' }}>
-                      {b.items.slice(0, 4).map((line, i) => (
+                    <div style={{ display: 'grid', gap: 5, fontSize: '0.88rem', lineHeight: 1.38 }}>
+                      {b.items.slice(0, 6).map((line, i) => (
                         <div key={i}>{line}</div>
                       ))}
                     </div>
@@ -1455,11 +1478,14 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
 
         {previewOcrSlots && (
           <div className="sub-box-amber" style={{ marginBottom: 10 }}>
-            <strong>Nhận diện {previewOcrSlots.length} tiết học từ ảnh:</strong>
-            <div style={{ fontSize: '0.84rem', margin: '6px 0' }}>
+            <strong>Nhận diện {previewOcrSlots.length} tiết học từ ảnh (Sáng / Chiều):</strong>
+            <div style={{ fontSize: '0.88rem', margin: '6px 0', lineHeight: 1.45 }}>
               {previewOcrSlots
-                .slice(0, 6)
-                .map((s) => `${WEEKDAY_SHORT[s.weekday]}: ${getSubjectLabelVi(s.subjectCode)}`)
+                .slice(0, 12)
+                .map((s) => {
+                  const meta = getSchoolSlotMeta(s.position);
+                  return `${WEEKDAY_SHORT[s.weekday]} ${meta.session} ${meta.label} (${meta.start}): ${getSubjectLabelVi(s.subjectCode)}`;
+                })
                 .join(' · ')}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -1600,7 +1626,15 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                 }}
               >
                 <span>
-                  <strong>Tiết {sl.position}:</strong> {getSubjectLabelVi(sl.subjectCode)}
+                  {(() => {
+                    const meta = getSchoolSlotMeta(sl.position);
+                    return (
+                      <>
+                        <strong>{meta.session} {meta.label} ({meta.start}–{meta.end}):</strong>{' '}
+                        {getSubjectLabelVi(sl.subjectCode)}
+                      </>
+                    );
+                  })()}
                 </span>
                 <button
                   type="button"

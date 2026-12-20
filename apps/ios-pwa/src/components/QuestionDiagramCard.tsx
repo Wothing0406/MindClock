@@ -1129,5 +1129,84 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
     );
   }
 
+  if (kind === 'harmonic_wave') {
+    const ampTex = String(params.amplitudeTex || 'A');
+    const periodTex = String(params.periodTex || 'T');
+    const axisLabelTex = String(params.axisLabelTex || 'x');
+    const pts: string[] = [];
+    for (let i = 0; i <= 80; i += 1) {
+      const t = i / 80;
+      const x = 30 + t * 240;
+      const y = 78 - Math.sin(t * Math.PI * 2 * 1.5) * 40;
+      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+    return (
+      <div style={boxStyle} aria-label="Đồ thị dao động / sóng hình sin" data-diagram-kind="harmonic_wave">
+        {titleEl}
+        <div style={stageWrapStyle(156)}>
+          <svg viewBox="0 0 300 156" width="100%" height="100%" role="img">
+            <line x1="28" y1="128" x2="28" y2="20" stroke="#334155" strokeWidth="1.6" />
+            <line x1="22" y1="78" x2="282" y2="78" stroke="#334155" strokeWidth="1.6" />
+            <line x1="24" y1="38" x2="274" y2="38" stroke="#94A3B8" strokeWidth="1" strokeDasharray="4 3" />
+            <line x1="24" y1="118" x2="274" y2="118" stroke="#94A3B8" strokeWidth="1" strokeDasharray="4 3" />
+            <polyline fill="none" stroke="#126F73" strokeWidth="2.5" points={pts.join(' ')} />
+            <line x1="70" y1="78" x2="70" y2="38" stroke="#D4891C" strokeWidth="1.6" strokeDasharray="3 2" />
+            <line x1="70" y1="132" x2="230" y2="132" stroke="#1D4ED8" strokeWidth="1.6" />
+            <line x1="70" y1="126" x2="70" y2="138" stroke="#1D4ED8" strokeWidth="1.4" />
+            <line x1="230" y1="126" x2="230" y2="138" stroke="#1D4ED8" strokeWidth="1.4" />
+            <circle cx="70" cy="38" r="3.5" fill="#D4891C" />
+            <circle cx="230" cy="38" r="3.5" fill="#D4891C" />
+          </svg>
+          <TexPin x={16} y={36} vbH={156} tex={`+${ampTex}`} color="#9A5B00" align="left" fontSize="0.76rem" />
+          <TexPin x={16} y={118} vbH={156} tex={`-${ampTex}`} color="#9A5B00" align="left" fontSize="0.76rem" />
+          <TexPin x={282} y={76} vbH={156} tex={axisLabelTex} color="#1B2741" align="right" fontSize="0.78rem" />
+          <TexPin x={150} y={142} vbH={156} tex={periodTex} color="#1D4ED8" bg fontSize="0.78rem" />
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'chem_reaction_card') {
+    const reactantsTex = String(params.reactantsTex || '');
+    const productsTex = String(params.productsTex || '');
+    const conditionVi = String(params.conditionVi || '');
+    const reversible = Boolean(params.reversible);
+    if (!reactantsTex && !productsTex) return null;
+    return (
+      <div style={boxStyle} aria-label="Sơ đồ phương trình hóa học" data-diagram-kind="chem_reaction_card">
+        {titleEl}
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            padding: '10px 8px',
+            background: '#FFFFFF',
+            borderRadius: 10,
+            border: '1px solid #E2E8F0',
+            fontSize: '1.02rem',
+          }}
+        >
+          <span style={{ fontWeight: 700, color: '#126F73' }}>
+            <MathText text={reactantsTex} />
+          </span>
+          <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.05 }}>
+            {conditionVi && (
+              <span style={{ fontSize: '0.75rem', color: '#9A5B00', fontWeight: 600 }}>{conditionVi}</span>
+            )}
+            <span style={{ fontSize: '1.25rem', color: '#1B2741', fontWeight: 700 }}>
+              {reversible ? '⇌' : '→'}
+            </span>
+          </span>
+          <span style={{ fontWeight: 700, color: '#1D4ED8' }}>
+            <MathText text={productsTex} />
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   return null;
 };

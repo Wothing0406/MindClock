@@ -4483,6 +4483,7 @@ func _advance_diagnostic_quiz() -> void:
 		if _quiz_correct_count >= 1:
 			cs.coins += 5
 			cs.npc_annoy_active = false
+			cs.session_mid_check_resolved += 1
 			for npc in spawned_npcs:
 				if is_instance_valid(npc) and npc.has_method("clear_annoyance"):
 					npc.call("clear_annoyance", "Chính xác! Nghỉ ngơi xíu rồi quay lại học nhé (+5 Xu)!")
@@ -4510,6 +4511,9 @@ func _advance_diagnostic_quiz() -> void:
 			detail_msg = "Chốt ca đúng %d/%d câu trong %ds · Nhận +%d phút học thật & +%d Xu!" % [_quiz_correct_count, _quiz_set.size(), elapsed_checkout_sec, mins_gained, gained]
 		else:
 			detail_msg = "Đúng %d/%d câu (%ds) — chưa đạt mốc chốt ca 90 giây nên nhận 0 phút học thật & 0 Xu." % [_quiz_correct_count, _quiz_set.size(), elapsed_checkout_sec]
+		var weak_sum: String = cs.get_adaptive_weak_summary_vi()
+		if not weak_sum.is_empty():
+			detail_msg += "\n" + weak_sum
 		_refresh_hud_labels()
 	elif _quiz_mode == "team_pvp":
 		var mins_pvp: int = _credit_quiz_practice_burned_minutes()
