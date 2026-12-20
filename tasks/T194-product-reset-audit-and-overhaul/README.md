@@ -1,6 +1,6 @@
 # T194 — Product Reset & Full Audit Overhaul
 
-**Trạng thái:** `verifying`
+**Trạng thái:** `done`
 
 ## Mục tiêu
 Đại tu toàn diện MindClock theo đúng tầm nhìn gốc: **1 không gian phòng học game duy nhất, tối giản, không sao nhãng, không lỗi Gemini/LaTeX/tofu/hitbox/báo thức/lịch học/bảng xếp hạng**.

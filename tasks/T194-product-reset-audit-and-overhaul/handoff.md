@@ -1,8 +1,8 @@
 # Handoff — T194 Product Reset & Full Audit
 
-- **Trạng thái:** `verifying` (đã hoàn tất đại tu gốc & toàn bộ test xanh trên máy local; **chưa deploy VPS** theo đúng yêu cầu dừng deploy của người dùng).
-- **Đã đạt:** Backend `pytest` 6/6 passed, Web PWA `TSC=0 BUILD=0 VITEST=0` (12/12 files, 34/34 tests), Flutter `flutter analyze` 0 lỗi, Godot 4.3 `GODOT_HEADLESS_TEST_PASS` + WebGL2 export `43.49 MB` (`web_gzip_mb=16.41`).
-- **Điểm tiếp tục:** Chờ người dùng kiểm tra thay đổi / bật lại Cloudflare Skip rule cho `/v1/*` và quyết định có build APK mới + deploy VPS hay không.
+- **Trạng thái:** `done` — đã commit & push **`0b95577`** lên `origin/main` và deploy live thành công lên VPS `100.127.204.9` (2026-12-20).
+- **Đã đạt:** 7/7 container healthy, `alembic 0021 (head)`, backup `/tmp/mindclock_pre_t194.sql.gz` (`214K`), `webBuildId = minWebBuildId = 2026.12.19-t194`, `sw.js = mindclock-ios-shell-v18`, Godot WebGL2 mới live (`index.html` 200 OK), APK `0.3.0+3` live (`content-length: 91470238`).
+- **Điểm tiếp tục:** Người dùng mở Cloudflare Dashboard của `mindclock.online` → Security/WAF → thêm rule **Skip** cho `/v1/*` và `/download/*` (vì public `https://mindclock.online/v1/health` vẫn trả `403 Cf-Mitigated: challenge`), sau đó kiểm thử thực tế trên trình duyệt & máy Android.
 - **Cần người dùng thao tác thủ công:**
   1. Trên Cloudflare Dashboard của `mindclock.online`: dù Bot Fight Mode đã tắt, `/v1/health` vẫn dính `Cf-Mitigated: challenge` (`cType: managed`). Kiểm tra Security -> WAF / Security Rules / Under Attack Mode và thêm rule **Skip** cho `/v1/*` và `/download/*`.
   2. `/robots.txt` đang bật **Cloudflare Managed Content** chặn `GPTBot`, `ClaudeBot`, `CCBot`, ... (liên quan `/ai-visibility-scan`).
