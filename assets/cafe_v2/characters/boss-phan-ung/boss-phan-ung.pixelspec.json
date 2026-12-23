@@ -1,0 +1,89 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "boss-phan-ung",
+  "canvas": [40, 40],
+  "anchor_px": [20, 36],
+  "palette": {
+    "k": "#121a22",
+    "t": "#0d7377",
+    "c": "#2dd4bf",
+    "h": "#ccfbf1",
+    "a": "#f59e0b",
+    "y": "#fef08a",
+    "m": "#334155",
+    "s": "#94a3b8",
+    "r": "#ef4444"
+  },
+  "variants": {
+    "default": {},
+    "overcharge": { "t": "#9a3412", "c": "#fb923c", "h": "#ffedd5" }
+  },
+  "outline": { "mode": "solid", "color": "k" },
+  "poses": {
+    "core_a": [
+      "......cccc......",
+      "....cchhhhcc....",
+      "..ccmmttttmmcc..",
+      ".cmmttaaaattmmc.",
+      ".cmttayyyyattmc.",
+      ".cmttayyyyattmc.",
+      ".cmmttaaaattmmc.",
+      "..ccmmttttmmcc..",
+      "....ccmmmmcc....",
+      "......cccc......"
+    ],
+    "core_b": [
+      "......yyyy......",
+      "....yyccccyy....",
+      "..yymmttttmmyy..",
+      ".ymmtthhhhttmmy.",
+      ".ymtthcccchttmy.",
+      ".ymtthcccchttmy.",
+      ".ymmtthhhhttmmy.",
+      "..yymmttttmmyy..",
+      "....yymmmmyy....",
+      "......yyyy......"
+    ],
+    "core_hit": [
+      "......rrrr......",
+      "....rrhhhhrr....",
+      "..rrmmrrrrmmrr..",
+      ".rmmrryyyyrrmmr.",
+      ".rmrryyyyyyrrmr.",
+      ".rmrryyyyyyrrmr.",
+      ".rmmrryyyyrrmmr.",
+      "..rrmmrrrrmmrr..",
+      "....rrmmmmrr....",
+      "......rrrr......"
+    ],
+    "ring_base": [
+      "....ssmmmmmmmmss....",
+      "..mmttttttttttttmm..",
+      "..mmssssssssssssmm.."
+    ],
+    "ring_defeat": [
+      "..ssmm........mmss..",
+      "..mmmmss....ssmmmm.."
+    ]
+  },
+  "layers": [
+    { "name": "core", "z": 1, "origin": [12, 11], "rows": "core_a" },
+    { "name": "stand", "z": 0, "origin": [10, 29], "rows": "ring_base" }
+  ],
+  "frames": [
+    { "name": "idle-0", "layers": { "core": { "rows": "core_a", "dy": 0 } } },
+    { "name": "idle-1", "layers": { "core": { "rows": "core_b", "dy": -1 } } },
+    { "name": "cast-0", "layers": { "core": { "rows": "core_b", "dy": -3 } } },
+    { "name": "cast-1", "layers": { "core": { "rows": "core_a", "dy": -4 } } },
+    { "name": "hit-0", "dx": -1, "layers": { "core": { "rows": "core_hit", "dy": 0 } } },
+    { "name": "hit-1", "dx": 1, "layers": { "core": { "rows": "core_hit", "dy": 1 } } },
+    { "name": "defeat-0", "layers": { "core": { "rows": "core_hit", "dy": 7 }, "stand": { "rows": "ring_defeat", "dy": 3 } } },
+    { "name": "defeat-1", "layers": { "core": { "hidden": true }, "stand": { "rows": "ring_defeat", "dy": 4 } } }
+  ],
+  "clips": {
+    "idle": { "frames": ["idle-0", "idle-1"], "duration_ms": [320, 320], "loop": true },
+    "cast": { "frames": ["cast-0", "cast-1", "cast-0"], "duration_ms": [150, 200, 150], "loop": false },
+    "hit": { "frames": ["hit-0", "hit-1", "idle-0"], "duration_ms": [110, 110, 140], "loop": false },
+    "defeat": { "frames": ["defeat-0", "defeat-1"], "duration_ms": [240, 500], "loop": false }
+  }
+}

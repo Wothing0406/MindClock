@@ -1,0 +1,34 @@
+{
+  "schema": "mindclock.cafe-v2-audio.v1",
+  "source": "procedural original (Python wave/math)",
+  "rate_hz": 22050,
+  "peak_target_dbfs": -12,
+  "bgm": {
+    "lofi_cafe_loop": "audio/bgm/lofi_cafe_loop.wav",
+    "boss_focus_loop": "audio/bgm/boss_focus_loop.wav",
+    "pvp_duel_loop": "audio/bgm/pvp_duel_loop.wav"
+  },
+  "sfx": {
+    "alarm_chime": "audio/sfx/sfx_alarm_chime.wav",
+    "order_drink": "audio/sfx/sfx_order_drink.wav",
+    "shield_save": "audio/sfx/sfx_shield_save.wav",
+    "skill_hit": "audio/sfx/sfx_skill_hit.wav",
+    "jukebox_on": "audio/sfx/sfx_jukebox_on.wav",
+    "boss_roar": "audio/sfx/sfx_boss_roar.wav",
+    "combo_burst": "audio/sfx/sfx_combo_burst.wav",
+    "boss_hit": "audio/sfx/sfx_boss_hit.wav",
+    "victory_fanfare": "audio/sfx/sfx_victory_fanfare.wav",
+    "defeat_warn": "audio/sfx/sfx_defeat_warn.wav",
+    "footstep": "audio/sfx/sfx_footstep.wav",
+    "chat_pop": "audio/sfx/sfx_chat_pop.wav"
+  },
+  "dialogueBlips": {
+    "student_f": "audio/dialogue_blips/blip_student_f.wav",
+    "student_m": "audio/dialogue_blips/blip_student_m.wav",
+    "ong_hoa": "audio/dialogue_blips/blip_ong_hoa.wav",
+    "khoa_it": "audio/dialogue_blips/blip_khoa_it.wav",
+    "mentor_f": "audio/dialogue_blips/blip_mentor_f.wav",
+    "coach_boss": "audio/dialogue_blips/blip_coach_boss.wav"
+  },
+  "jukebox_policy": "Play internal Lo-fi loops or user-submitted YouTube URL via YouTube Official Player/IFrame with active volume ducking; never rip or redistribute third-party streams."
+}

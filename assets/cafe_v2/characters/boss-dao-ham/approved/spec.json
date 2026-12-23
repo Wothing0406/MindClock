@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "boss-dao-ham",
+  "subject": "Geometric brass-and-slate astrolabe calculator study boss with glowing cyan visor and hovering textbooks",
+  "identity": "2D pixel study boss Ho Ve Dao Ham brass slate astrolabe golem with cyan visor, calculator chest, hovering geometry books and teal rings",
+  "pose": null,
+  "recap": "Geometric brass-and-slate astrolabe calculator study boss with glowing cyan visor and hovering textbooks (2D pixel study boss Ho Ve Dao Ham brass slate astrolabe golem with cyan visor, calculator chest, hovering geometry books and teal rings)",
+  "facing": "left",
+  "facing_parts": null,
+  "view": null,
+  "class": "boss",
+  "finish": "pixel",
+  "key": "#FF00FF",
+  "genre": null,
+  "pronoun": "they",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": null
+}

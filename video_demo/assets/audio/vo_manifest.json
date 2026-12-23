@@ -1,0 +1,44 @@
+{
+  "vo_1": {
+    "duration": 14.058,
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Aoede",
+    "text": "Một ngày của tụi mình hay trôi sạch ở ba chỗ quen lắm: sáng bấm hoãn báo thức ngủ quên mất nửa tiếng, tối mở điện thoại tìm đề rồi lướt mạng xã hội hết cả buổi, còn ảnh thời khóa biểu thì chụp để đó chẳng biết tối nay bắt đầu từ môn nào.",
+    "verified_transcript": "[verify_http_404]"
+  },
+  "vo_2": {
+    "duration": 20.159,
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Aoede",
+    "text": "Với MindClock, mọi thứ đi theo đúng một nhịp gọn gàng. Bạn chụp ảnh thời khóa biểu giấy để ứng dụng gợi ý sẵn lịch ôn cả tuần. Sáng báo thức reo, chỉ cần làm một câu ngắn trong sáu mươi giây đúng môn hôm nay là tỉnh táo rời giường, không bị ép giải bài dài lúc mới dậy. Tối đến giờ học lại có chuông hẹn nhóm gọi cả đám vào bàn đúng giờ.",
+    "verified_transcript": "[verify_http_404]"
+  },
+  "vo_3": {
+    "duration": 22.75,
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Aoede",
+    "text": "Khi cần tập trung thật sự, bạn vào Quán học hai đê chọn ngồi một mình hoặc ngồi chung bàn với nhóm bạn thân, không có người lạ làm phiền. Chọn nhịp hai lăm phút nghỉ năm phút hoặc học sâu bốn lăm đến chín mươi phút. Đồng hồ vừa chạy là khung trò chuyện tự thu gọn để đỡ bị xao nhãng, hết giờ bạn cùng bàn còn hỏi nhanh một câu để chắc là mình thật sự ngồi học.",
+    "verified_transcript": "[verify_http_404]"
+  },
+  "vo_4": {
+    "duration": 19.021,
+    "model": "gemini-3.8-flash-lite-tts",
+    "voice": "Aoede",
+    "text": "Đang làm bài mà vướng chỗ nào, chạm gọi ngay cố vấn đúng môn từ Toán, Lý, Hóa, Sinh đến Văn, Sử, Địa, Anh, Tin. Cố vấn nói tiếng Việt có phụ đề dễ theo dõi, nhưng chỉ gợi mở từng bước để bạn tự hiểu cách làm chứ không chép sẵn đáp án, rồi tự ghi nhớ phần bạn vừa hỏi để ôn lại sau buổi.",
+    "verified_transcript": "[verify_http_404]"
+  },
+  "vo_5": {
+    "duration": 19.459,
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Aoede",
+    "text": "Cuối buổi, bạn chọn làm nhanh vài câu khởi động, chạy tốc độ mười hai câu, hoặc làm trọn đề hai mươi hai câu đủ ba phần. Mỗi lần mở là số liệu mới và có sẵn hình đồ thị, hình không gian rõ nét. Câu nào sai tự gom vào Sổ Lỗi cùng hồ sơ điểm mạnh, điểm yếu từng môn để buổi sau chỉ cần ôn đúng chỗ hay hổng.",
+    "verified_transcript": "[verify_http_404]"
+  },
+  "vo_6": {
+    "duration": 14.428,
+    "model": "gemini-3.8-flash-lite-tts",
+    "voice": "Aoede",
+    "text": "Lúc làm bài một mình hơi ngán, rủ nhóm bạn vào Đấu Boss chín môn hoặc đua tốc độ xem ai làm vừa đúng vừa nhanh. MindClock gom việc dậy đúng giờ, giữ tập trung, hỏi bài và ôn đúng chỗ yếu vào cùng một nơi, để mỗi tối ngồi vào bàn không còn bị trôi giờ vô ích.",
+    "verified_transcript": "[verify_http_404]"
+  }
+}

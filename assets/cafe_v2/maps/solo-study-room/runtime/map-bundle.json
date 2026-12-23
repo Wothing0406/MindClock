@@ -1,0 +1,1634 @@
+{
+  "schema": "generate2dmap.map_bundle.v2",
+  "id": "solo-study-room",
+  "tile_size": 16,
+  "world": {
+    "width": 384,
+    "height": 256,
+    "unit": "px"
+  },
+  "terrain": {
+    "vertex_grid": "terrain-vertices.json",
+    "materials": [
+      "wood_floor",
+      "sun_rug",
+      "room_wall"
+    ],
+    "sha256": "a73d354849194d4582354f04fbc0fee958273819395f064e8060922d1159e96d"
+  },
+  "tilesets": [
+    {
+      "id": "wood_floor-cafe_wall-wang16",
+      "manifest": "tilesets/wood_floor-cafe_wall-wang16/wood_floor-cafe_wall-wang16.tileset.json",
+      "sha256": "2dbd3f9d1b7bb730cbd179ef4ae27d3ccb48acdbea09b07100e9df4ee2a63198"
+    },
+    {
+      "id": "wood_floor-stone_zone-wang16",
+      "manifest": "tilesets/wood_floor-stone_zone-wang16/wood_floor-stone_zone-wang16.tileset.json",
+      "sha256": "fa928786d5aaab3ba4be59a4fb49437f8188403f4817ada48443a5901ffbc628"
+    },
+    {
+      "id": "wood_floor-sun_rug-wang16",
+      "manifest": "tilesets/wood_floor-sun_rug-wang16/wood_floor-sun_rug-wang16.tileset.json",
+      "sha256": "1e62267c8f4884c16f6a277cad51259e93d7c1f543346f9bde099d684e30014a"
+    },
+    {
+      "id": "wood_floor-group_carpet-wang16",
+      "manifest": "tilesets/wood_floor-group_carpet-wang16/wood_floor-group_carpet-wang16.tileset.json",
+      "sha256": "dc6cc8ade9fde719d9fe531ecd056e1ef8dc8cb44aef225f4726f4f6fcd094c5"
+    }
+  ],
+  "layers": [
+    {
+      "name": "ground",
+      "kind": "tiles",
+      "tileset": "wood_floor-cafe_wall-wang16",
+      "data": [
+        [
+          32,
+          0,
+          48,
+          16,
+          48,
+          32,
+          48,
+          32,
+          0,
+          16,
+          32,
+          0,
+          32,
+          16,
+          48,
+          32,
+          48,
+          32,
+          0,
+          32,
+          48,
+          16,
+          32,
+          16
+        ],
+        [
+          16,
+          32,
+          0,
+          32,
+          0,
+          16,
+          32,
+          16,
+          32,
+          48,
+          16,
+          48,
+          0,
+          32,
+          0,
+          48,
+          0,
+          16,
+          32,
+          0,
+          16,
+          48,
+          16,
+          32
+        ],
+        [
+          32,
+          0,
+          32,
+          48,
+          16,
+          32,
+          0,
+          32,
+          0,
+          16,
+          32,
+          16,
+          32,
+          16,
+          32,
+          0,
+          32,
+          0,
+          48,
+          16,
+          32,
+          0,
+          32,
+          48
+        ],
+        [
+          16,
+          48,
+          16,
+          0,
+          32,
+          48,
+          16,
+          0,
+          48,
+          0,
+          48,
+          32,
+          48,
+          0,
+          16,
+          32,
+          48,
+          32,
+          16,
+          32,
+          48,
+          16,
+          0,
+          16
+        ],
+        [
+          32,
+          0,
+          32,
+          48,
+          0,
+          16,
+          32,
+          16,
+          0,
+          32,
+          0,
+          -1,
+          -1,
+          32,
+          48,
+          16,
+          0,
+          48,
+          0,
+          48,
+          16,
+          32,
+          16,
+          32
+        ],
+        [
+          48,
+          16,
+          48,
+          0,
+          16,
+          0,
+          48,
+          0,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          16,
+          0,
+          48,
+          32,
+          48,
+          0,
+          32,
+          48
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          16,
+          48,
+          32,
+          48,
+          0,
+          16,
+          48,
+          0,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          0,
+          32,
+          16,
+          32,
+          0,
+          32,
+          48,
+          32
+        ],
+        [
+          32,
+          0,
+          16,
+          32,
+          16,
+          32,
+          0,
+          16,
+          48,
+          0,
+          16,
+          -1,
+          -1,
+          48,
+          0,
+          48,
+          16,
+          0,
+          48,
+          0,
+          16,
+          48,
+          32,
+          48
+        ],
+        [
+          48,
+          16,
+          0,
+          16,
+          48,
+          0,
+          16,
+          0,
+          16,
+          48,
+          32,
+          0,
+          16,
+          0,
+          48,
+          16,
+          32,
+          48,
+          32,
+          16,
+          32,
+          0,
+          48,
+          0
+        ],
+        [
+          0,
+          32,
+          16,
+          32,
+          0,
+          16,
+          0,
+          48,
+          32,
+          16,
+          0,
+          48,
+          0,
+          32,
+          0,
+          32,
+          16,
+          0,
+          16,
+          0,
+          16,
+          32,
+          0,
+          16
+        ],
+        [
+          48,
+          0,
+          32,
+          0,
+          48,
+          0,
+          32,
+          0,
+          48,
+          32,
+          48,
+          32,
+          16,
+          48,
+          32,
+          48,
+          32,
+          16,
+          0,
+          32,
+          48,
+          0,
+          48,
+          0
+        ],
+        [
+          0,
+          16,
+          48,
+          16,
+          32,
+          48,
+          0,
+          16,
+          32,
+          0,
+          16,
+          48,
+          0,
+          16,
+          0,
+          16,
+          48,
+          32,
+          16,
+          48,
+          0,
+          48,
+          32,
+          16
+        ]
+      ]
+    },
+    {
+      "name": "ground-wood_floor-sun_rug-wang16",
+      "kind": "tiles",
+      "tileset": "wood_floor-sun_rug-wang16",
+      "data": [
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          33,
+          50,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          1,
+          35,
+          19,
+          7,
+          11,
+          3,
+          51,
+          34,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          35,
+          51,
+          3,
+          19,
+          35,
+          3,
+          19,
+          35,
+          23,
+          47,
+          31,
+          63,
+          15,
+          63,
+          15,
+          59,
+          51,
+          3,
+          51,
+          3,
+          35,
+          51,
+          3,
+          19
+        ],
+        [
+          31,
+          47,
+          63,
+          31,
+          47,
+          63,
+          31,
+          63,
+          15,
+          63,
+          47,
+          15,
+          31,
+          15,
+          31,
+          63,
+          15,
+          31,
+          15,
+          31,
+          47,
+          15,
+          31,
+          47
+        ],
+        [
+          63,
+          15,
+          47,
+          63,
+          15,
+          31,
+          47,
+          15,
+          47,
+          15,
+          63,
+          31,
+          47,
+          31,
+          47,
+          31,
+          47,
+          63,
+          31,
+          63,
+          31,
+          47,
+          63,
+          15
+        ],
+        [
+          60,
+          44,
+          60,
+          44,
+          60,
+          12,
+          28,
+          44,
+          13,
+          31,
+          15,
+          63,
+          15,
+          63,
+          31,
+          62,
+          44,
+          12,
+          28,
+          44,
+          60,
+          28,
+          44,
+          28
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          36,
+          12,
+          44,
+          13,
+          46,
+          28,
+          60,
+          8,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          36,
+          40,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      ]
+    },
+    {
+      "name": "props",
+      "kind": "objects"
+    }
+  ],
+  "props": {
+    "solo_window_desk": {
+      "label": "solo_window_desk",
+      "display_name": "solo_window_desk",
+      "image": "props/solo_window_desk.png",
+      "sha256": "2997f1f28d7dafe4e4aff190f9cace2892dfc92777d5a43a4b85637e46dcabd7",
+      "anchor_px": [
+        27,
+        26
+      ],
+      "footprint": {
+        "shape": "rect",
+        "width": 46,
+        "depth": 18,
+        "offset": [
+          0,
+          -6
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      },
+      "solid": true,
+      "occlusion_class": "low",
+      "status": "accepted",
+      "size": [
+        42,
+        26
+      ],
+      "origin": "pixelspec"
+    },
+    "bookshelf": {
+      "label": "bookshelf",
+      "display_name": "bookshelf",
+      "image": "props/bookshelf.png",
+      "sha256": "6ac74d247c2aa68fc6a9127b508aa7c30f94d163d4269a358c6b8adb00fd2214",
+      "anchor_px": [
+        24,
+        25
+      ],
+      "footprint": {
+        "shape": "rect",
+        "width": 42,
+        "depth": 14,
+        "offset": [
+          0,
+          -6
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      },
+      "solid": true,
+      "occlusion_class": "low",
+      "status": "accepted",
+      "size": [
+        48,
+        28
+      ],
+      "origin": "pixelspec"
+    },
+    "mini_jukebox": {
+      "label": "mini_jukebox",
+      "display_name": "mini_jukebox",
+      "image": "props/mini_jukebox.png",
+      "sha256": "6d6491050bcd201bca637ecd48c87ac6e9c2366109e98ca420c838a08ece5eaf",
+      "anchor_px": [
+        10,
+        26
+      ],
+      "footprint": {
+        "shape": "rect",
+        "width": 16,
+        "depth": 10,
+        "offset": [
+          0,
+          -5
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      },
+      "solid": true,
+      "occlusion_class": "low",
+      "status": "accepted",
+      "size": [
+        22,
+        32
+      ],
+      "origin": "pixelspec"
+    }
+  },
+  "objects": [
+    {
+      "id": "solo-desk-main",
+      "prop": "solo_window_desk",
+      "kind": "solo_window_desk",
+      "x": 192,
+      "y": 112,
+      "anchor_px": [
+        27,
+        26
+      ],
+      "solid": true,
+      "sortY": 112,
+      "occlusion": "low",
+      "scale": 1,
+      "flip_x": false,
+      "footprint": {
+        "shape": "rect",
+        "width": 46,
+        "depth": 18,
+        "offset": [
+          0,
+          -6
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      }
+    },
+    {
+      "id": "solo-bookshelf",
+      "prop": "bookshelf",
+      "kind": "bookshelf",
+      "x": 288,
+      "y": 64,
+      "anchor_px": [
+        24,
+        25
+      ],
+      "solid": true,
+      "sortY": 64,
+      "occlusion": "low",
+      "scale": 1,
+      "flip_x": false,
+      "footprint": {
+        "shape": "rect",
+        "width": 42,
+        "depth": 14,
+        "offset": [
+          0,
+          -6
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      }
+    },
+    {
+      "id": "solo-jukebox",
+      "prop": "mini_jukebox",
+      "kind": "mini_jukebox",
+      "x": 96,
+      "y": 64,
+      "anchor_px": [
+        10,
+        26
+      ],
+      "solid": true,
+      "sortY": 64,
+      "occlusion": "low",
+      "scale": 1,
+      "flip_x": false,
+      "footprint": {
+        "shape": "rect",
+        "width": 16,
+        "depth": 10,
+        "offset": [
+          0,
+          -5
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      }
+    }
+  ],
+  "collision": {
+    "actorRadius": 5,
+    "ySquash": 1,
+    "solids": [],
+    "rects": [
+      [
+        88,
+        52,
+        16,
+        12
+      ],
+      [
+        268,
+        52,
+        40,
+        12
+      ],
+      [
+        168,
+        96,
+        48,
+        20
+      ]
+    ],
+    "rectCell": 4
+  },
+  "portals": [
+    {
+      "id": "back-to-cafe",
+      "rect": [
+        0,
+        104,
+        8,
+        48
+      ],
+      "to": "cafe-main:from-solo",
+      "activation": "intent",
+      "travelDirection": [
+        -1,
+        0
+      ],
+      "radius": 5,
+      "latch": true,
+      "requiresMovement": true,
+      "edge": "west",
+      "entranceByFrom": {
+        "cafe-main": "from-back-to-cafe"
+      }
+    },
+    {
+      "id": "to-boss-arena",
+      "rect": [
+        376,
+        104,
+        8,
+        48
+      ],
+      "to": "boss-arena:from-cafe",
+      "activation": "intent",
+      "travelDirection": [
+        1,
+        0
+      ],
+      "radius": 5,
+      "latch": true,
+      "requiresMovement": true,
+      "edge": "east",
+      "entranceByFrom": {
+        "boss-arena": "from-to-boss-arena"
+      },
+      "reciprocal": false
+    }
+  ],
+  "spawns": [
+    {
+      "id": "from-cafe",
+      "x": 44,
+      "y": 128,
+      "facing": "east"
+    },
+    {
+      "id": "linh-check-spot",
+      "x": 192,
+      "y": 160,
+      "facing": "north"
+    },
+    {
+      "id": "tutor-summon-spot",
+      "x": 256,
+      "y": 128,
+      "facing": "west"
+    },
+    {
+      "id": "from-back-to-cafe",
+      "x": 16.5,
+      "y": 127.5,
+      "facing": "east"
+    },
+    {
+      "id": "from-to-boss-arena",
+      "x": 367.5,
+      "y": 127.5,
+      "facing": "west"
+    }
+  ],
+  "interactions": [
+    {
+      "id": "solo-desk-main.sit_and_focus",
+      "x": 192,
+      "y": 126,
+      "reach": 22
+    },
+    {
+      "id": "solo-desk-main.toggle_pomodoro_25",
+      "x": 170,
+      "y": 124,
+      "reach": 20
+    },
+    {
+      "id": "solo-bookshelf.summon_subject_npc",
+      "x": 288,
+      "y": 78,
+      "reach": 24
+    },
+    {
+      "id": "solo-jukebox.jukebox_youtube",
+      "x": 110,
+      "y": 64,
+      "reach": 20
+    }
+  ],
+  "roads": [
+    {
+      "id": "cafe-door-path",
+      "material": "sun_rug",
+      "width": 32,
+      "polyline": [
+        [
+          -16,
+          128
+        ],
+        [
+          -13.7578,
+          128
+        ],
+        [
+          -11.0625,
+          128
+        ],
+        [
+          -7.9609,
+          128
+        ],
+        [
+          -4.5,
+          128
+        ],
+        [
+          -0.7266,
+          128
+        ],
+        [
+          3.3125,
+          128
+        ],
+        [
+          7.5703,
+          128
+        ],
+        [
+          12,
+          128
+        ],
+        [
+          16.5547,
+          128
+        ],
+        [
+          21.1875,
+          128
+        ],
+        [
+          25.8516,
+          128
+        ],
+        [
+          30.5,
+          128
+        ],
+        [
+          35.0859,
+          128
+        ],
+        [
+          39.5625,
+          128
+        ],
+        [
+          43.8828,
+          128
+        ],
+        [
+          48,
+          128
+        ],
+        [
+          52.1172,
+          128
+        ],
+        [
+          56.4375,
+          128
+        ],
+        [
+          60.9141,
+          128
+        ],
+        [
+          65.5,
+          128
+        ],
+        [
+          70.1484,
+          128
+        ],
+        [
+          74.8125,
+          128
+        ],
+        [
+          79.4453,
+          128
+        ],
+        [
+          84,
+          128
+        ],
+        [
+          88.4297,
+          128
+        ],
+        [
+          92.6875,
+          128
+        ],
+        [
+          96.7266,
+          128
+        ],
+        [
+          100.5,
+          128
+        ],
+        [
+          103.9609,
+          128
+        ],
+        [
+          107.0625,
+          128
+        ],
+        [
+          109.7578,
+          128
+        ],
+        [
+          112,
+          128
+        ]
+      ]
+    },
+    {
+      "id": "arena-door-path",
+      "material": "sun_rug",
+      "width": 32,
+      "polyline": [
+        [
+          272,
+          128
+        ],
+        [
+          274.2422,
+          128
+        ],
+        [
+          276.9375,
+          128
+        ],
+        [
+          280.0391,
+          128
+        ],
+        [
+          283.5,
+          128
+        ],
+        [
+          287.2734,
+          128
+        ],
+        [
+          291.3125,
+          128
+        ],
+        [
+          295.5703,
+          128
+        ],
+        [
+          300,
+          128
+        ],
+        [
+          304.5547,
+          128
+        ],
+        [
+          309.1875,
+          128
+        ],
+        [
+          313.8516,
+          128
+        ],
+        [
+          318.5,
+          128
+        ],
+        [
+          323.0859,
+          128
+        ],
+        [
+          327.5625,
+          128
+        ],
+        [
+          331.8828,
+          128
+        ],
+        [
+          336,
+          128
+        ],
+        [
+          340.1172,
+          128
+        ],
+        [
+          344.4375,
+          128
+        ],
+        [
+          348.9141,
+          128
+        ],
+        [
+          353.5,
+          128
+        ],
+        [
+          358.1484,
+          128
+        ],
+        [
+          362.8125,
+          128
+        ],
+        [
+          367.4453,
+          128
+        ],
+        [
+          372,
+          128
+        ],
+        [
+          376.4297,
+          128
+        ],
+        [
+          380.6875,
+          128
+        ],
+        [
+          384.7266,
+          128
+        ],
+        [
+          388.5,
+          128
+        ],
+        [
+          391.9609,
+          128
+        ],
+        [
+          395.0625,
+          128
+        ],
+        [
+          397.7578,
+          128
+        ],
+        [
+          400,
+          128
+        ]
+      ]
+    }
+  ],
+  "camera": {
+    "bounds": [
+      0,
+      0,
+      384,
+      256
+    ]
+  },
+  "art_source": "mixed",
+  "placeholder": false,
+  "qa": {
+    "status": "pass",
+    "report": "layout-qa.json",
+    "checks": {
+      "tiles_drawable": "pass",
+      "tile_collision": "pass",
+      "rect_union_equals_blocked": "pass",
+      "rects_disjoint": "pass",
+      "spawns_reachable": "pass",
+      "exits_reachable": "pass",
+      "arrivals_outside_triggers": "pass",
+      "interactions_reachable": "pass",
+      "enclosed_pockets": "pass",
+      "prop_variety": "skipped",
+      "scatter_filled": "pass",
+      "hygiene_converged": "pass"
+    },
+    "reachability": {
+      "cell": 3,
+      "valid_cells": 9784,
+      "reachable_cells": 9784,
+      "reachable_fraction": 1.0
+    }
+  },
+  "provenance": {
+    "tool": "layout_build",
+    "version": "0.5.0",
+    "params": {
+      "seed": 21,
+      "rect_cell": 4,
+      "preview": true,
+      "strict_qc": true,
+      "hygiene": {
+        "demoted_vertices": 480,
+        "saddles_filled": 0,
+        "specks_removed": 0,
+        "passes": 2,
+        "converged": true
+      },
+      "tile_collision": {
+        "wood_floor-cafe_wall-wang16": {
+          "source": "manifest",
+          "stated": 64,
+          "derived": 0,
+          "conflicts": []
+        },
+        "wood_floor-stone_zone-wang16": {
+          "source": "manifest",
+          "stated": 64,
+          "derived": 0,
+          "conflicts": []
+        },
+        "wood_floor-sun_rug-wang16": {
+          "source": "manifest",
+          "stated": 64,
+          "derived": 0,
+          "conflicts": []
+        },
+        "wood_floor-group_carpet-wang16": {
+          "source": "manifest",
+          "stated": 64,
+          "derived": 0,
+          "conflicts": []
+        }
+      },
+      "scatter": [],
+      "navigation": {
+        "cell": 3,
+        "spawn_problems": [],
+        "unreachable_exits": [],
+        "no_arrival": [],
+        "unreachable_interactions": [],
+        "pockets": [],
+        "origin": "from-cafe",
+        "valid_cells": 9784,
+        "reachable_cells": 9784,
+        "reachable_fraction": 1.0,
+        "thin_gaps": 0
+      }
+    },
+    "inputs": [
+      {
+        "path": "../solo-study-room-layout.json",
+        "sha256": "775393c37d4c8f852e1c6bbf010e11c1f5ae49d7d3ea7b4d8da691a174d4f788",
+        "bytes": 4666
+      },
+      {
+        "path": "../../../props/solo_desk.pixelspec.json",
+        "sha256": "414d4c86939916229025ce58be30b2fdfd4b51a37846111774d630fe19bdecbf",
+        "bytes": 1909
+      },
+      {
+        "path": "../../../props/bookshelf.pixelspec.json",
+        "sha256": "6fe2a3ae6bdcb2533c24a8e42c122e388fe472278987303129c0a6db4c8cd360",
+        "bytes": 2175
+      },
+      {
+        "path": "../../../props/jukebox.pixelspec.json",
+        "sha256": "95d92159d8eb43a65cab06d86a0ffffc5353dab98446b2838c1b7a103d2707d9",
+        "bytes": 1637
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-cafe_wall-wang16.tileset.json",
+        "sha256": "d085255d7dff59e8ecda4adb6531f6a12295bb4738086f3160918c5db1914640",
+        "bytes": 33299
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-cafe_wall-wang16.png",
+        "sha256": "59f3571ae088fcafd244739af28a88c6d83a64244ae9d11fc906d4ca1d687fac",
+        "bytes": 1587
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-stone_zone-wang16.tileset.json",
+        "sha256": "fd59f054339b0e68d8b002ac14b7eb8f08be0da454872872add3f07742c2af84",
+        "bytes": 21435
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-stone_zone-wang16.png",
+        "sha256": "e23aff3a0fa2af40ce8d48e0f9bd8c172280e28df7d5b541565f5af178f85d36",
+        "bytes": 1607
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-sun_rug-wang16.tileset.json",
+        "sha256": "e3ca1b222c2e3069e2f2d6c06bb6bdaf147acb6d7df4fd712b1abbbd2cd39e88",
+        "bytes": 21423
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-sun_rug-wang16.png",
+        "sha256": "135895b5aab2379f66853cb24050ea36a0be6551a18f67a94d6f0fd896517b40",
+        "bytes": 1532
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-group_carpet-wang16.tileset.json",
+        "sha256": "77fbb57be36e5376c2f0623fa7931eeb665028d41a4e28ddbbccc2f0276fd6d0",
+        "bytes": 21443
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-group_carpet-wang16.png",
+        "sha256": "5e56ab5aa8123b13c293e5736385b7fd687b5d0c18c97d958b37f2ed6ba9458b",
+        "bytes": 1476
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/autotile-qa.json",
+        "sha256": "63725a4f29eb46a28306f70ed4bc55f37af4de2dcad4f78fb89a46a87a821dc2",
+        "bytes": 19585
+      }
+    ]
+  }
+}

@@ -1,0 +1,509 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "b6bef519912654e3a39c7a754202d8458ee277ee385995f2c951f588dae0dae4",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#131c24",
+      "a": "#0d7377",
+      "b": "#14a3a8",
+      "f": "#f7f3ea",
+      "g": "#f5a623",
+      "h": "#ffe08a",
+      "d": "#7a542e"
+    },
+    "variants": {
+      "alarm_teal": {},
+      "pomodoro_rose": {
+        "a": "#c23b4e",
+        "b": "#ef6b7e",
+        "g": "#ffd166"
+      },
+      "deep_gold": {
+        "a": "#8b5e1a",
+        "b": "#d49b35",
+        "g": "#38bdf8",
+        "h": "#bae6fd"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "alarm_teal/frames/tick-12.png",
+      "sha256": "3b6c73e1f84dd6a2e0ae74ade82cf5400c88e8440b6bce432799d7a2c05dc8b3",
+      "bytes": 329
+    },
+    {
+      "path": "alarm_teal/frames/tick-3.png",
+      "sha256": "4b407097c0d0455e9f53462c1720e0510b1df5c24d6105e37977773eb8d22b73",
+      "bytes": 305
+    },
+    {
+      "path": "alarm_teal/frames/ring-l.png",
+      "sha256": "ba42f1556911be492255ec960be49dca1ece93659be8f7412828a0736107d19f",
+      "bytes": 328
+    },
+    {
+      "path": "alarm_teal/frames/ring-r.png",
+      "sha256": "f35dac88c56c0ee4d843e8cf5631625c3465152d54a3437739c91a8e2effb856",
+      "bytes": 296
+    },
+    {
+      "path": "pomodoro_rose/frames/tick-12.png",
+      "sha256": "46dfeb681152cdedf340ec77ff8780ac51e51f6bd0e60eb5f50dddaf364abf61",
+      "bytes": 334
+    },
+    {
+      "path": "pomodoro_rose/frames/tick-3.png",
+      "sha256": "e71784053ee6c0b1c0b37b7ff8cebb675eae684220390ca7fad99cee76b37365",
+      "bytes": 308
+    },
+    {
+      "path": "pomodoro_rose/frames/ring-l.png",
+      "sha256": "13ec738276f147920885d76b15d24251a88060ad196f60679879471a83a2b48e",
+      "bytes": 337
+    },
+    {
+      "path": "pomodoro_rose/frames/ring-r.png",
+      "sha256": "16464cc431d98a40c60485f778569230e7f96f01cf66a0fb5aeaca076048c608",
+      "bytes": 306
+    },
+    {
+      "path": "deep_gold/frames/tick-12.png",
+      "sha256": "e973b597a9069c1434ccb471e6b7972a24adee25b90a0df94cd9eee445846b5e",
+      "bytes": 338
+    },
+    {
+      "path": "deep_gold/frames/tick-3.png",
+      "sha256": "4a070892a3572e267749d04e6d7ed70577dc90946abdf57bda18be4fcedbf744",
+      "bytes": 315
+    },
+    {
+      "path": "deep_gold/frames/ring-l.png",
+      "sha256": "dd5d87f628fe18d342a63b6e0372dbe79bd35983452f5f02008cac060f8cd865",
+      "bytes": 343
+    },
+    {
+      "path": "deep_gold/frames/ring-r.png",
+      "sha256": "4f988d34fdd2e0578e104e0d18625fd43df8522036d720da9f6466cf3f9ec58b",
+      "bytes": 316
+    },
+    {
+      "path": "alarm_teal/clips.json",
+      "sha256": "4158232e15ace9d4cced62986720c67f397efb3981ed16635ef7d65b1dffd669",
+      "bytes": 840
+    },
+    {
+      "path": "pomodoro_rose/clips.json",
+      "sha256": "4158232e15ace9d4cced62986720c67f397efb3981ed16635ef7d65b1dffd669",
+      "bytes": 840
+    },
+    {
+      "path": "deep_gold/clips.json",
+      "sha256": "4158232e15ace9d4cced62986720c67f397efb3981ed16635ef7d65b1dffd669",
+      "bytes": 840
+    },
+    {
+      "path": "preview-x6.png",
+      "sha256": "40d31dd68b373eee9a36b1b6bfb6d6ac5551692569f88f9b52926e2d319772b5",
+      "bytes": 3321
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 2,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../mindclock-timers.pixelspec.json",
+        "sha256": "b6bef519912654e3a39c7a754202d8458ee277ee385995f2c951f588dae0dae4",
+        "bytes": 2264
+      }
+    ],
+    "outputs": [
+      {
+        "path": "alarm_teal/frames/tick-12.png",
+        "sha256": "3b6c73e1f84dd6a2e0ae74ade82cf5400c88e8440b6bce432799d7a2c05dc8b3",
+        "bytes": 329
+      },
+      {
+        "path": "alarm_teal/frames/tick-3.png",
+        "sha256": "4b407097c0d0455e9f53462c1720e0510b1df5c24d6105e37977773eb8d22b73",
+        "bytes": 305
+      },
+      {
+        "path": "alarm_teal/frames/ring-l.png",
+        "sha256": "ba42f1556911be492255ec960be49dca1ece93659be8f7412828a0736107d19f",
+        "bytes": 328
+      },
+      {
+        "path": "alarm_teal/frames/ring-r.png",
+        "sha256": "f35dac88c56c0ee4d843e8cf5631625c3465152d54a3437739c91a8e2effb856",
+        "bytes": 296
+      },
+      {
+        "path": "pomodoro_rose/frames/tick-12.png",
+        "sha256": "46dfeb681152cdedf340ec77ff8780ac51e51f6bd0e60eb5f50dddaf364abf61",
+        "bytes": 334
+      },
+      {
+        "path": "pomodoro_rose/frames/tick-3.png",
+        "sha256": "e71784053ee6c0b1c0b37b7ff8cebb675eae684220390ca7fad99cee76b37365",
+        "bytes": 308
+      },
+      {
+        "path": "pomodoro_rose/frames/ring-l.png",
+        "sha256": "13ec738276f147920885d76b15d24251a88060ad196f60679879471a83a2b48e",
+        "bytes": 337
+      },
+      {
+        "path": "pomodoro_rose/frames/ring-r.png",
+        "sha256": "16464cc431d98a40c60485f778569230e7f96f01cf66a0fb5aeaca076048c608",
+        "bytes": 306
+      },
+      {
+        "path": "deep_gold/frames/tick-12.png",
+        "sha256": "e973b597a9069c1434ccb471e6b7972a24adee25b90a0df94cd9eee445846b5e",
+        "bytes": 338
+      },
+      {
+        "path": "deep_gold/frames/tick-3.png",
+        "sha256": "4a070892a3572e267749d04e6d7ed70577dc90946abdf57bda18be4fcedbf744",
+        "bytes": 315
+      },
+      {
+        "path": "deep_gold/frames/ring-l.png",
+        "sha256": "dd5d87f628fe18d342a63b6e0372dbe79bd35983452f5f02008cac060f8cd865",
+        "bytes": 343
+      },
+      {
+        "path": "deep_gold/frames/ring-r.png",
+        "sha256": "4f988d34fdd2e0578e104e0d18625fd43df8522036d720da9f6466cf3f9ec58b",
+        "bytes": 316
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.5.0"
+    },
+    "frames": [
+      {
+        "file": "alarm_teal/frames/tick-12.png",
+        "variant": "alarm_teal",
+        "frame": "tick-12",
+        "visible": 224,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 14,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          2,
+          20,
+          21
+        ]
+      },
+      {
+        "file": "alarm_teal/frames/tick-3.png",
+        "variant": "alarm_teal",
+        "frame": "tick-3",
+        "visible": 224,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 14,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          2,
+          20,
+          21
+        ]
+      },
+      {
+        "file": "alarm_teal/frames/ring-l.png",
+        "variant": "alarm_teal",
+        "frame": "ring-l",
+        "visible": 228,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          1,
+          19,
+          20
+        ]
+      },
+      {
+        "file": "alarm_teal/frames/ring-r.png",
+        "variant": "alarm_teal",
+        "frame": "ring-r",
+        "visible": 228,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          1,
+          21,
+          20
+        ]
+      },
+      {
+        "file": "pomodoro_rose/frames/tick-12.png",
+        "variant": "pomodoro_rose",
+        "frame": "tick-12",
+        "visible": 224,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 14,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          2,
+          20,
+          21
+        ]
+      },
+      {
+        "file": "pomodoro_rose/frames/tick-3.png",
+        "variant": "pomodoro_rose",
+        "frame": "tick-3",
+        "visible": 224,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 14,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          2,
+          20,
+          21
+        ]
+      },
+      {
+        "file": "pomodoro_rose/frames/ring-l.png",
+        "variant": "pomodoro_rose",
+        "frame": "ring-l",
+        "visible": 228,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          1,
+          19,
+          20
+        ]
+      },
+      {
+        "file": "pomodoro_rose/frames/ring-r.png",
+        "variant": "pomodoro_rose",
+        "frame": "ring-r",
+        "visible": 228,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          1,
+          21,
+          20
+        ]
+      },
+      {
+        "file": "deep_gold/frames/tick-12.png",
+        "variant": "deep_gold",
+        "frame": "tick-12",
+        "visible": 224,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 14,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          2,
+          20,
+          21
+        ]
+      },
+      {
+        "file": "deep_gold/frames/tick-3.png",
+        "variant": "deep_gold",
+        "frame": "tick-3",
+        "visible": 224,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 14,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          2,
+          20,
+          21
+        ]
+      },
+      {
+        "file": "deep_gold/frames/ring-l.png",
+        "variant": "deep_gold",
+        "frame": "ring-l",
+        "visible": 228,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          1,
+          19,
+          20
+        ]
+      },
+      {
+        "file": "deep_gold/frames/ring-r.png",
+        "variant": "deep_gold",
+        "frame": "ring-r",
+        "visible": 228,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          1,
+          21,
+          20
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "mindclock-alarm-timer",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      24,
+      24
+    ],
+    "anchor_px": [
+      12,
+      21
+    ],
+    "outline": "solid",
+    "variants": {
+      "alarm_teal": "alarm_teal",
+      "pomodoro_rose": "pomodoro_rose",
+      "deep_gold": "deep_gold"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "tick-12",
+        "file": "frames/tick-12.png"
+      },
+      {
+        "index": 1,
+        "name": "tick-3",
+        "file": "frames/tick-3.png"
+      },
+      {
+        "index": 2,
+        "name": "ring-l",
+        "file": "frames/ring-l.png"
+      },
+      {
+        "index": 3,
+        "name": "ring-r",
+        "file": "frames/ring-r.png"
+      }
+    ],
+    "clips": {
+      "manifest_schema": "generate2dsprite.animation_clips.v2",
+      "manifests": {
+        "alarm_teal": "alarm_teal/clips.json",
+        "pomodoro_rose": "pomodoro_rose/clips.json",
+        "deep_gold": "deep_gold/clips.json"
+      },
+      "bundles": {},
+      "per_clip": {
+        "tick": {
+          "frames": 2,
+          "merged_empty_tail": 0
+        },
+        "ring": {
+          "frames": 4,
+          "merged_empty_tail": 0
+        }
+      }
+    },
+    "preview": {
+      "file": "preview-x6.png",
+      "scale": 6,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

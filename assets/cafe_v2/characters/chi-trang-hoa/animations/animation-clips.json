@@ -1,0 +1,1316 @@
+{
+  "schema": "generate2dsprite.animation_clips.v2",
+  "source_manifest": {
+    "path": "../frames_src/clips.json",
+    "file_sha256": "20da757e0d409f3a9a95e58ef6a8e702663b85357c1b46398a71767aa3b7043b",
+    "copy": "source-manifest.json"
+  },
+  "frame_size": [
+    112,
+    112
+  ],
+  "anchor_px": [
+    56,
+    104
+  ],
+  "anchor_semantics": "shared canvas/root origin, often a ground reference; not per-frame visible bottom",
+  "sampling": "nearest",
+  "pixel_art": true,
+  "art_source": "host_image",
+  "body_height_px": 84,
+  "shadow": {
+    "rx": 24,
+    "ry": 6,
+    "opacity": 0.28
+  },
+  "frames": [
+    {
+      "index": 0,
+      "name": "idle-0",
+      "source": {
+        "path": "../frames_src/idle-0.png",
+        "file_sha256": "d0722c77c96225efd5cfcbb7586d29a036959987d032e42c7427d414b13cc88d",
+        "bytes": 7550,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "4182476b8af483ceb391422fcb9b51c70341234fbb1c1ea7f36745e75375012f",
+      "transparent_pixel_count": 10372,
+      "visible_pixel_count": 2172,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-00.png"
+    },
+    {
+      "index": 1,
+      "name": "idle-1",
+      "source": {
+        "path": "../frames_src/idle-1.png",
+        "file_sha256": "fb2f7ba5e1c6ed6d1bc7d665379e6677a7cc3649c684c18ad87725774cbb7a3e",
+        "bytes": 8189,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "839f4f04500d54e0b6beef8d9e18def936b7c1882511108584f52f1c3e867b64",
+      "transparent_pixel_count": 10220,
+      "visible_pixel_count": 2324,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-01.png"
+    },
+    {
+      "index": 2,
+      "name": "idle-2",
+      "source": {
+        "path": "../frames_src/idle-2.png",
+        "file_sha256": "b33ea3396c1184e7bee1f0498da93f442b3b9aebfbf83d943d1952f64afc3c21",
+        "bytes": 8519,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "cb77275139edb66bfa24dfe1b0ed30fa8095fbbd0f076c595200e2593da3a246",
+      "transparent_pixel_count": 10161,
+      "visible_pixel_count": 2383,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-02.png"
+    },
+    {
+      "index": 3,
+      "name": "idle-3",
+      "source": {
+        "path": "../frames_src/idle-3.png",
+        "file_sha256": "68ce2d8a2ee5eb7ab05ff487e1ab05f1f639c96d90d2b4d7b39eb70fba624c70",
+        "bytes": 7679,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "474e335e16c8312096ecd06493b033807e211b9d23b5e9f10a1fdaac229b2484",
+      "transparent_pixel_count": 10327,
+      "visible_pixel_count": 2217,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-03.png"
+    },
+    {
+      "index": 4,
+      "name": "walk-0",
+      "source": {
+        "path": "../frames_src/walk-0.png",
+        "file_sha256": "1d9660d1c75b4400ac3672cb961ddc788058e6138a64d0184ba75a9b0e5b9e06",
+        "bytes": 8244,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "2be6b0c72028f6215a3f1dcfb8116d17b58280581594a1d64aff282a63b7c05e",
+      "transparent_pixel_count": 10197,
+      "visible_pixel_count": 2347,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-04.png"
+    },
+    {
+      "index": 5,
+      "name": "walk-1",
+      "source": {
+        "path": "../frames_src/walk-1.png",
+        "file_sha256": "545cc083992f6a94d0e182b1a5b5093ed0ed98a303900f5367267e9ee795520e",
+        "bytes": 8225,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "8798302dd42a2f260a8f856773c1e80bb332c3e4650cfbabb9f56855da7073e8",
+      "transparent_pixel_count": 10238,
+      "visible_pixel_count": 2306,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-05.png"
+    },
+    {
+      "index": 6,
+      "name": "walk-2",
+      "source": {
+        "path": "../frames_src/walk-2.png",
+        "file_sha256": "61cedb24c3f448c3b995cde9e2e8d2ec83cd56255d1c85d6e232b653b3f5efc4",
+        "bytes": 8156,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "4ce154875a5497592b9312d6a3f227fa35d5c2c9422f3cbb5af1ffd95a0923a5",
+      "transparent_pixel_count": 10234,
+      "visible_pixel_count": 2310,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-06.png"
+    },
+    {
+      "index": 7,
+      "name": "walk-3",
+      "source": {
+        "path": "../frames_src/walk-3.png",
+        "file_sha256": "013ce560d88384367cd9088f8866b85640d9f1d2b92a0c9e904af6492b14623a",
+        "bytes": 8196,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "83412d5e8c2e798865f2df559bb5174edf08b8316deedf7ee01bde558c8b718e",
+      "transparent_pixel_count": 10217,
+      "visible_pixel_count": 2327,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-07.png"
+    },
+    {
+      "index": 8,
+      "name": "sit-0",
+      "source": {
+        "path": "../frames_src/sit-0.png",
+        "file_sha256": "93f23f10c819788658e9d6557216c1bc0d30b04ee32068ce465f287c36d5cd81",
+        "bytes": 8413,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "cad68331a62d12552aab6a1d5b9d1e6812c02209e848d673d6a9dca89b9cd253",
+      "transparent_pixel_count": 10080,
+      "visible_pixel_count": 2464,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-08.png"
+    },
+    {
+      "index": 9,
+      "name": "sit-1",
+      "source": {
+        "path": "../frames_src/sit-1.png",
+        "file_sha256": "7ec0471361b28552b0bd32a982b0af0ac0bcd98d5d6b677cd43341217c97fc11",
+        "bytes": 8454,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "a8f62e72a6a624112d5b4c3f3492475d05d5136a1472d8a5509af5881b1e755c",
+      "transparent_pixel_count": 10082,
+      "visible_pixel_count": 2462,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-09.png"
+    },
+    {
+      "index": 10,
+      "name": "talk-0",
+      "source": {
+        "path": "../frames_src/talk-0.png",
+        "file_sha256": "d19544c9f92952a7747268bdb987f0da8ad0d579682e6ebd8e03a964b4cad8f3",
+        "bytes": 12230,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "f597283a60660acf8e552127c41a1e967964cb61f82c8c37492375fbd05cbf03",
+      "transparent_pixel_count": 9206,
+      "visible_pixel_count": 3338,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-10.png"
+    },
+    {
+      "index": 11,
+      "name": "talk-1",
+      "source": {
+        "path": "../frames_src/talk-1.png",
+        "file_sha256": "4ed9d69c979651ea25659811e00bb2695b490548853d328e86fef0b40cc55fe3",
+        "bytes": 10322,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "08a2b904e118e667685ee6cb879ce6d6e0292501589d39db91c4e04acc7d6a07",
+      "transparent_pixel_count": 9700,
+      "visible_pixel_count": 2844,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-11.png"
+    },
+    {
+      "index": 12,
+      "name": "cast-0",
+      "source": {
+        "path": "../frames_src/cast-0.png",
+        "file_sha256": "489db800d69abfb0ad7777bac6af11fa8721f12a8e282bdba4114148b6fa6a6d",
+        "bytes": 9148,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "023ea5b0cdd9dc88776c4ef8ce1ad1052d397fb0fafa17fc8bd8998b9259ac8d",
+      "transparent_pixel_count": 10049,
+      "visible_pixel_count": 2495,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-12.png"
+    },
+    {
+      "index": 13,
+      "name": "cast-1",
+      "source": {
+        "path": "../frames_src/cast-1.png",
+        "file_sha256": "18f3b9d271df045f2f9d21842f4cfd8ec0e01e7feffd862fb25f746c3a78c967",
+        "bytes": 9340,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "b73d10e5b113ad133802d8e9b467bdfd044981ee56dd59af44aba2ca506c69e2",
+      "transparent_pixel_count": 10016,
+      "visible_pixel_count": 2528,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-13.png"
+    },
+    {
+      "index": 14,
+      "name": "cheer-0",
+      "source": {
+        "path": "../frames_src/cheer-0.png",
+        "file_sha256": "967962ff76a68d2a14847a09a4f695b959b4dd8a3ff751e18d1fb62e1a81a461",
+        "bytes": 9120,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "2f78a09a6367cb900eaadaff0f5192b305ccf00ac587f3103f82d58813edb21e",
+      "transparent_pixel_count": 9904,
+      "visible_pixel_count": 2640,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-14.png"
+    },
+    {
+      "index": 15,
+      "name": "cheer-1",
+      "source": {
+        "path": "../frames_src/cheer-1.png",
+        "file_sha256": "6820277e449367adb32239b8489e54a23fc4e15fb0fd6aaf330fab08aa689a73",
+        "bytes": 9126,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "a429712e330ad531ed5e9e95eae8b73b9cb67911c5ee963250f20886f1b61c3e",
+      "transparent_pixel_count": 9908,
+      "visible_pixel_count": 2636,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-15.png"
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "duration_ms": [
+        233,
+        200,
+        234,
+        200
+      ],
+      "loop": true,
+      "total_duration_ms": 867,
+      "nominal_fps": null,
+      "average_fps": 4.61361014994233,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        14,
+        12,
+        14,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          14,
+          12,
+          14,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 52.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 2.931827,
+        "adjacent_median": 10.482872,
+        "adjacent_p95": 15.974618,
+        "adjacent_max": 16.584812,
+        "seam_over_median": 0.279678,
+        "seam_over_p95": 0.18353,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 12.259632,
+        "wrap_ratio": 0.239145
+      },
+      "preview": {
+        "file": "clips/clip-00.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 233,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 233,
+            "duration_ms": 200,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 433,
+            "duration_ms": 234,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 667,
+            "duration_ms": 200,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 867,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "cc9d8ad2065038c6c6a3bed2cda22a32e74929ccfbd03232ba17c4d107339da6",
+        "scale": 2
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 9.337472,
+          "alpha_mae": 10.83243,
+          "changed_visible_pixels": 2507
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 10.203726,
+          "alpha_mae": 11.320312,
+          "changed_visible_pixels": 2615
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 15.277915,
+          "alpha_mae": 20.505501,
+          "changed_visible_pixels": 2787
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 3.066389,
+        "alpha_mae": 2.528141,
+        "changed_visible_pixels": 2241
+      }
+    },
+    "walk": {
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_ms": [
+        133,
+        134,
+        133,
+        133
+      ],
+      "loop": true,
+      "total_duration_ms": 533,
+      "nominal_fps": 7.5,
+      "average_fps": 7.5046904315197,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "tick_hz": 60,
+      "fps_rational": "15/2",
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          8,
+          8,
+          8,
+          8
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 31.98,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 3.801575,
+        "adjacent_median": 2.412028,
+        "adjacent_p95": 2.639554,
+        "adjacent_max": 2.664834,
+        "seam_over_median": 1.576091,
+        "seam_over_p95": 1.440234,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 2.265689,
+        "wrap_ratio": 1.677889
+      },
+      "preview": {
+        "file": "clips/clip-01.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 133,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 133,
+            "duration_ms": 134,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 267,
+            "duration_ms": 133,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 400,
+            "duration_ms": 133,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 533,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "f397db188504a28351f5f58ebf210bc4cc840bf9f7a3528ec57d62629cb0e045",
+        "scale": 2
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 2.600971,
+          "alpha_mae": 2.856425,
+          "changed_visible_pixels": 2362
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 2.575704,
+          "alpha_mae": 1.920998,
+          "changed_visible_pixels": 2335
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 1.711311,
+          "alpha_mae": 1.746891,
+          "changed_visible_pixels": 2341
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 3.857803,
+        "alpha_mae": 3.632892,
+        "changed_visible_pixels": 2409
+      }
+    },
+    "sit": {
+      "frames": [
+        8,
+        9
+      ],
+      "duration_ms": [
+        367,
+        366
+      ],
+      "loop": true,
+      "total_duration_ms": 733,
+      "nominal_fps": 2.727272727272727,
+      "average_fps": 2.728512960436562,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        22,
+        22
+      ],
+      "tick_hz": 60,
+      "fps_rational": "30/11",
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          22,
+          22
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 43.98,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 2,
+        "seam": 0.861628,
+        "adjacent_median": 0.861628,
+        "adjacent_p95": 0.861628,
+        "adjacent_max": 0.861628,
+        "seam_over_median": 1.0,
+        "seam_over_p95": 1.0,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 0.861628,
+        "wrap_ratio": 1.0
+      },
+      "preview": {
+        "file": "clips/clip-02.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 367,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 367,
+            "duration_ms": 366,
+            "clip_positions": [
+              1
+            ]
+          }
+        ],
+        "decoded_frame_count": 2,
+        "total_duration_ms": 733,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "fbcf407d54ac7456aab733fcf55b3a4fe5fea078949c261f0074b186236d0bd3",
+        "scale": 2
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 1.005554,
+          "alpha_mae": 0.429847,
+          "changed_visible_pixels": 2426
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 1.005554,
+        "alpha_mae": 0.429847,
+        "changed_visible_pixels": 2426
+      }
+    },
+    "talk_emote": {
+      "frames": [
+        10,
+        11,
+        10,
+        11
+      ],
+      "duration_ms": [
+        167,
+        166,
+        167,
+        167
+      ],
+      "loop": true,
+      "total_duration_ms": 667,
+      "nominal_fps": 6.0,
+      "average_fps": 5.997001499250374,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "tick_hz": 60,
+      "fps_rational": "6/1",
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          10,
+          10,
+          10,
+          10
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 40.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 34.320795,
+        "adjacent_median": 34.320795,
+        "adjacent_p95": 34.320795,
+        "adjacent_max": 34.320795,
+        "seam_over_median": 1.0,
+        "seam_over_p95": 1.0,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 34.320795,
+        "wrap_ratio": 1.0
+      },
+      "preview": {
+        "file": "clips/clip-03.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 167,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 167,
+            "duration_ms": 166,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 333,
+            "duration_ms": 167,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 500,
+            "duration_ms": 167,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 667,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "b50939228e84fca34d1763b98749104505b7186116e2c0db60db4b8a0179eb7f",
+        "scale": 2
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 28.763582,
+          "alpha_mae": 50.992427,
+          "changed_visible_pixels": 4367
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 28.763582,
+          "alpha_mae": 50.992427,
+          "changed_visible_pixels": 4367
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 28.763582,
+          "alpha_mae": 50.992427,
+          "changed_visible_pixels": 4367
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 28.763582,
+        "alpha_mae": 50.992427,
+        "changed_visible_pixels": 4367
+      }
+    },
+    "cast": {
+      "frames": [
+        12,
+        13
+      ],
+      "duration_ms": [
+        167,
+        200
+      ],
+      "loop": false,
+      "total_duration_ms": 367,
+      "nominal_fps": null,
+      "average_fps": 5.449591280653951,
+      "loop_policy": "oneshot",
+      "timing_source": "ticks",
+      "ticks": [
+        10,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          10,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 22.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "preview": {
+        "file": "clips/clip-04.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 167,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 167,
+            "duration_ms": 200,
+            "clip_positions": [
+              1
+            ]
+          }
+        ],
+        "decoded_frame_count": 2,
+        "total_duration_ms": 367,
+        "native_loop_count": 1,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "487b62d2960fd7f22bb444b7c0e37e2c4feae17b87c47e81254d3dc14103d6f7",
+        "scale": 2
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 7.578991,
+          "alpha_mae": 7.61073,
+          "changed_visible_pixels": 2702
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": false,
+        "premultiplied_rgb_mae": 7.578991,
+        "alpha_mae": 7.61073,
+        "changed_visible_pixels": 2702
+      }
+    },
+    "cheer": {
+      "frames": [
+        14,
+        15
+      ],
+      "duration_ms": [
+        200,
+        233
+      ],
+      "loop": true,
+      "total_duration_ms": 433,
+      "nominal_fps": null,
+      "average_fps": 4.618937644341801,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        12,
+        14
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          12,
+          14
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 25.98,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 2,
+        "seam": 0.763116,
+        "adjacent_median": 0.763116,
+        "adjacent_p95": 0.763116,
+        "adjacent_max": 0.763116,
+        "seam_over_median": 1.0,
+        "seam_over_p95": 1.0,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 0.763116,
+        "wrap_ratio": 1.0
+      },
+      "preview": {
+        "file": "clips/clip-05.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 200,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 200,
+            "duration_ms": 233,
+            "clip_positions": [
+              1
+            ]
+          }
+        ],
+        "decoded_frame_count": 2,
+        "total_duration_ms": 433,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "ca139b0647233162a13a065bcf8ec930bf47c80c6a75414e4e82a4de636e4043",
+        "scale": 2
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 0.948876,
+          "alpha_mae": 0.205835,
+          "changed_visible_pixels": 2588
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 0.948876,
+        "alpha_mae": 0.205835,
+        "changed_visible_pixels": 2588
+      }
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "walk": "walk",
+    "sit": "sit",
+    "talk": "talk_emote",
+    "cast": "cast",
+    "cheer": "cheer"
+  },
+  "diagnostics": {
+    "visible_pixel_duplicate_groups": [],
+    "visual_approval": false,
+    "note": "Pixel differences and duplicates do not establish animation quality or physical root stability.",
+    "near_duplicate_mae": 1.5,
+    "near_duplicate_pairs": [],
+    "tick_hz": 60,
+    "lint": []
+  },
+  "contact_sheet": {
+    "file": "contact-sheet.png",
+    "native_scale": false,
+    "scale": 2,
+    "requested_scale": 2,
+    "annotated_with_shared_root": true,
+    "not_a_runtime_atlas": true,
+    "file_sha256": "95cd6c3fb61b397b124004573e61bdd425bf07a8a5508aa2f91ba843aed4c969"
+  },
+  "review": null,
+  "processing": {
+    "source_pngs_byte_identical": true,
+    "resized": false,
+    "cropped": false,
+    "per_frame_alignment": false,
+    "chroma_keyed": false
+  },
+  "alpha_validation": "Every input has fully transparent and visible pixels; edge quality still requires visual review.",
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "Frame PNGs are byte copies (sha256 checked); each WebP preview is decoded and its timing, alpha and visible RGB compared with the source frames; tick grid = cumulative integer-ms boundaries rounded to the nearest tick; holds = repeated indices or premultiplied union-visible MAE <= 1.5; seams = forge_core.seam_report with wrap_ratio = seam / mean adjacent step; telegraph = tell -> hit in 60 Hz ticks.",
+    "notProven": [
+      "animation quality, gait, anatomy or identity",
+      "physical root stability or foot contact (anchor_px is declared, not measured)",
+      "runtime playback on a device (previews are verified files, not a game loop)",
+      "that near-duplicate thresholds suit every art style (heuristic)"
+    ],
+    "checks": [
+      {
+        "id": "png_byte_copy",
+        "status": "pass",
+        "value": 16,
+        "threshold": null
+      },
+      {
+        "id": "webp_timeline",
+        "status": "pass",
+        "value": 6,
+        "threshold": null
+      },
+      {
+        "id": "tick_grid",
+        "status": "pass",
+        "value": 0.333,
+        "threshold": null
+      },
+      {
+        "id": "telegraph",
+        "threshold": 28,
+        "status": "skipped",
+        "value": null
+      },
+      {
+        "id": "near_duplicate_holds",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "loop_seam",
+        "status": "needs-visual-review",
+        "value": 1.677889,
+        "threshold": null
+      },
+      {
+        "id": "manifest_lint",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../frames_src/clips.json",
+        "sha256": "20da757e0d409f3a9a95e58ef6a8e702663b85357c1b46398a71767aa3b7043b",
+        "bytes": 2913
+      },
+      {
+        "path": "../frames_src/idle-0.png",
+        "sha256": "d0722c77c96225efd5cfcbb7586d29a036959987d032e42c7427d414b13cc88d",
+        "bytes": 7550
+      },
+      {
+        "path": "../frames_src/idle-1.png",
+        "sha256": "fb2f7ba5e1c6ed6d1bc7d665379e6677a7cc3649c684c18ad87725774cbb7a3e",
+        "bytes": 8189
+      },
+      {
+        "path": "../frames_src/idle-2.png",
+        "sha256": "b33ea3396c1184e7bee1f0498da93f442b3b9aebfbf83d943d1952f64afc3c21",
+        "bytes": 8519
+      },
+      {
+        "path": "../frames_src/idle-3.png",
+        "sha256": "68ce2d8a2ee5eb7ab05ff487e1ab05f1f639c96d90d2b4d7b39eb70fba624c70",
+        "bytes": 7679
+      },
+      {
+        "path": "../frames_src/walk-0.png",
+        "sha256": "1d9660d1c75b4400ac3672cb961ddc788058e6138a64d0184ba75a9b0e5b9e06",
+        "bytes": 8244
+      },
+      {
+        "path": "../frames_src/walk-1.png",
+        "sha256": "545cc083992f6a94d0e182b1a5b5093ed0ed98a303900f5367267e9ee795520e",
+        "bytes": 8225
+      },
+      {
+        "path": "../frames_src/walk-2.png",
+        "sha256": "61cedb24c3f448c3b995cde9e2e8d2ec83cd56255d1c85d6e232b653b3f5efc4",
+        "bytes": 8156
+      },
+      {
+        "path": "../frames_src/walk-3.png",
+        "sha256": "013ce560d88384367cd9088f8866b85640d9f1d2b92a0c9e904af6492b14623a",
+        "bytes": 8196
+      },
+      {
+        "path": "../frames_src/sit-0.png",
+        "sha256": "93f23f10c819788658e9d6557216c1bc0d30b04ee32068ce465f287c36d5cd81",
+        "bytes": 8413
+      },
+      {
+        "path": "../frames_src/sit-1.png",
+        "sha256": "7ec0471361b28552b0bd32a982b0af0ac0bcd98d5d6b677cd43341217c97fc11",
+        "bytes": 8454
+      },
+      {
+        "path": "../frames_src/talk-0.png",
+        "sha256": "d19544c9f92952a7747268bdb987f0da8ad0d579682e6ebd8e03a964b4cad8f3",
+        "bytes": 12230
+      },
+      {
+        "path": "../frames_src/talk-1.png",
+        "sha256": "4ed9d69c979651ea25659811e00bb2695b490548853d328e86fef0b40cc55fe3",
+        "bytes": 10322
+      },
+      {
+        "path": "../frames_src/cast-0.png",
+        "sha256": "489db800d69abfb0ad7777bac6af11fa8721f12a8e282bdba4114148b6fa6a6d",
+        "bytes": 9148
+      },
+      {
+        "path": "../frames_src/cast-1.png",
+        "sha256": "18f3b9d271df045f2f9d21842f4cfd8ec0e01e7feffd862fb25f746c3a78c967",
+        "bytes": 9340
+      },
+      {
+        "path": "../frames_src/cheer-0.png",
+        "sha256": "967962ff76a68d2a14847a09a4f695b959b4dd8a3ff751e18d1fb62e1a81a461",
+        "bytes": 9120
+      },
+      {
+        "path": "../frames_src/cheer-1.png",
+        "sha256": "6820277e449367adb32239b8489e54a23fc4e15fb0fd6aaf330fab08aa689a73",
+        "bytes": 9126
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/frame-00.png",
+        "sha256": "d0722c77c96225efd5cfcbb7586d29a036959987d032e42c7427d414b13cc88d",
+        "bytes": 7550
+      },
+      {
+        "path": "frames/frame-01.png",
+        "sha256": "fb2f7ba5e1c6ed6d1bc7d665379e6677a7cc3649c684c18ad87725774cbb7a3e",
+        "bytes": 8189
+      },
+      {
+        "path": "frames/frame-02.png",
+        "sha256": "b33ea3396c1184e7bee1f0498da93f442b3b9aebfbf83d943d1952f64afc3c21",
+        "bytes": 8519
+      },
+      {
+        "path": "frames/frame-03.png",
+        "sha256": "68ce2d8a2ee5eb7ab05ff487e1ab05f1f639c96d90d2b4d7b39eb70fba624c70",
+        "bytes": 7679
+      },
+      {
+        "path": "frames/frame-04.png",
+        "sha256": "1d9660d1c75b4400ac3672cb961ddc788058e6138a64d0184ba75a9b0e5b9e06",
+        "bytes": 8244
+      },
+      {
+        "path": "frames/frame-05.png",
+        "sha256": "545cc083992f6a94d0e182b1a5b5093ed0ed98a303900f5367267e9ee795520e",
+        "bytes": 8225
+      },
+      {
+        "path": "frames/frame-06.png",
+        "sha256": "61cedb24c3f448c3b995cde9e2e8d2ec83cd56255d1c85d6e232b653b3f5efc4",
+        "bytes": 8156
+      },
+      {
+        "path": "frames/frame-07.png",
+        "sha256": "013ce560d88384367cd9088f8866b85640d9f1d2b92a0c9e904af6492b14623a",
+        "bytes": 8196
+      },
+      {
+        "path": "frames/frame-08.png",
+        "sha256": "93f23f10c819788658e9d6557216c1bc0d30b04ee32068ce465f287c36d5cd81",
+        "bytes": 8413
+      },
+      {
+        "path": "frames/frame-09.png",
+        "sha256": "7ec0471361b28552b0bd32a982b0af0ac0bcd98d5d6b677cd43341217c97fc11",
+        "bytes": 8454
+      },
+      {
+        "path": "frames/frame-10.png",
+        "sha256": "d19544c9f92952a7747268bdb987f0da8ad0d579682e6ebd8e03a964b4cad8f3",
+        "bytes": 12230
+      },
+      {
+        "path": "frames/frame-11.png",
+        "sha256": "4ed9d69c979651ea25659811e00bb2695b490548853d328e86fef0b40cc55fe3",
+        "bytes": 10322
+      },
+      {
+        "path": "frames/frame-12.png",
+        "sha256": "489db800d69abfb0ad7777bac6af11fa8721f12a8e282bdba4114148b6fa6a6d",
+        "bytes": 9148
+      },
+      {
+        "path": "frames/frame-13.png",
+        "sha256": "18f3b9d271df045f2f9d21842f4cfd8ec0e01e7feffd862fb25f746c3a78c967",
+        "bytes": 9340
+      },
+      {
+        "path": "frames/frame-14.png",
+        "sha256": "967962ff76a68d2a14847a09a4f695b959b4dd8a3ff751e18d1fb62e1a81a461",
+        "bytes": 9120
+      },
+      {
+        "path": "frames/frame-15.png",
+        "sha256": "6820277e449367adb32239b8489e54a23fc4e15fb0fd6aaf330fab08aa689a73",
+        "bytes": 9126
+      },
+      {
+        "path": "clips/clip-00.webp",
+        "sha256": "cc9d8ad2065038c6c6a3bed2cda22a32e74929ccfbd03232ba17c4d107339da6",
+        "bytes": 26342
+      },
+      {
+        "path": "clips/clip-01.webp",
+        "sha256": "f397db188504a28351f5f58ebf210bc4cc840bf9f7a3528ec57d62629cb0e045",
+        "bytes": 26708
+      },
+      {
+        "path": "clips/clip-02.webp",
+        "sha256": "fbcf407d54ac7456aab733fcf55b3a4fe5fea078949c261f0074b186236d0bd3",
+        "bytes": 13904
+      },
+      {
+        "path": "clips/clip-03.webp",
+        "sha256": "b50939228e84fca34d1763b98749104505b7186116e2c0db60db4b8a0179eb7f",
+        "bytes": 36572
+      },
+      {
+        "path": "clips/clip-04.webp",
+        "sha256": "487b62d2960fd7f22bb444b7c0e37e2c4feae17b87c47e81254d3dc14103d6f7",
+        "bytes": 15158
+      },
+      {
+        "path": "clips/clip-05.webp",
+        "sha256": "ca139b0647233162a13a065bcf8ec930bf47c80c6a75414e4e82a4de636e4043",
+        "bytes": 14926
+      },
+      {
+        "path": "contact-sheet.png",
+        "sha256": "95cd6c3fb61b397b124004573e61bdd425bf07a8a5508aa2f91ba843aed4c969",
+        "bytes": 166359
+      }
+    ],
+    "tool": {
+      "name": "build_animation_clips",
+      "version": "0.5.0"
+    }
+  }
+}

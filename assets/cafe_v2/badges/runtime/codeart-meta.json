@@ -1,0 +1,539 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "4f8327a3fa9ec1de13420787dd17953b1160af9557d89f568d7d3c2a188e244f",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#131c24",
+      "r": "#a86832",
+      "m": "#d9924c",
+      "h": "#ffe2b0",
+      "c": "#3a2a1d",
+      "s": "#ffd166"
+    },
+    "variants": {
+      "tan_binh": {},
+      "tho_san_binh_minh": {
+        "r": "#64748b",
+        "m": "#cbd5e1",
+        "h": "#f8fafc",
+        "c": "#0f766e",
+        "s": "#fbbf24"
+      },
+      "chien_than_ngat_quang": {
+        "r": "#0f5257",
+        "m": "#14a3a8",
+        "h": "#99f6e4",
+        "c": "#1e293b",
+        "s": "#fde047"
+      },
+      "hoc_ba_chuyen_sau": {
+        "r": "#166534",
+        "m": "#22c55e",
+        "h": "#bbf7d0",
+        "c": "#78350f",
+        "s": "#facc15"
+      },
+      "cao_thu_giai_de": {
+        "r": "#5b21b6",
+        "m": "#8b5cf6",
+        "h": "#ddd6fe",
+        "c": "#1e1b4b",
+        "s": "#fde047"
+      },
+      "huyen_thoai_hoc_ba": {
+        "r": "#b45309",
+        "m": "#f59e0b",
+        "h": "#fef08a",
+        "c": "#0d7377",
+        "s": "#ffffff"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "tan_binh/frames/badge-idle.png",
+      "sha256": "eae725e03ef3854a96ad924389dbf7f86d2de8a677d6b8bb0c43a777caeb867d",
+      "bytes": 291
+    },
+    {
+      "path": "tan_binh/frames/badge-glint.png",
+      "sha256": "44f4c7a2e4b00d17479cefd9f2ee52a8bb1f8b63d7b1302d16c6b0cb3dda40f1",
+      "bytes": 313
+    },
+    {
+      "path": "tho_san_binh_minh/frames/badge-idle.png",
+      "sha256": "67ea8d6224588cc25ed808a8dc43ae95a14157562da072068a5aaab29c671d20",
+      "bytes": 309
+    },
+    {
+      "path": "tho_san_binh_minh/frames/badge-glint.png",
+      "sha256": "6e0c985c71da8b13448367efceaec7dfb04902e7af6ec23242cfe725a805d7c8",
+      "bytes": 348
+    },
+    {
+      "path": "chien_than_ngat_quang/frames/badge-idle.png",
+      "sha256": "b6ca8d03984b2cb46e928c33d802c69a31db1d2dc86d433fc1912c2e0ae84a94",
+      "bytes": 307
+    },
+    {
+      "path": "chien_than_ngat_quang/frames/badge-glint.png",
+      "sha256": "cab95b65f13f22421c9bfe11500c657b3ba3d7ae5e7e6141883870afdd0ade94",
+      "bytes": 349
+    },
+    {
+      "path": "hoc_ba_chuyen_sau/frames/badge-idle.png",
+      "sha256": "381d7ddb6cde35260735134a3fdd16ab55da6bf1e18349c34df97bdf37496309",
+      "bytes": 292
+    },
+    {
+      "path": "hoc_ba_chuyen_sau/frames/badge-glint.png",
+      "sha256": "e668ced5560900068e64136b2016c6cfd46d462901fbbe450d4dd2f6ec2b0fa6",
+      "bytes": 328
+    },
+    {
+      "path": "cao_thu_giai_de/frames/badge-idle.png",
+      "sha256": "fc868b083d9826f8f34b100017a6f51eee5ba8b9ead004983b8208d458355eb1",
+      "bytes": 287
+    },
+    {
+      "path": "cao_thu_giai_de/frames/badge-glint.png",
+      "sha256": "c17a4a6d92fe9e2909d6a7c56163aeaf4b7b344ed59843858b93df422e969225",
+      "bytes": 325
+    },
+    {
+      "path": "huyen_thoai_hoc_ba/frames/badge-idle.png",
+      "sha256": "4c9a509b42521a157963adcae5f5db335aa1d6074bdb2dfb6ca172787ccb574a",
+      "bytes": 310
+    },
+    {
+      "path": "huyen_thoai_hoc_ba/frames/badge-glint.png",
+      "sha256": "ec51b84a710353f68747b90143c538e4ef2be4ccb8db43868c4eb4c6996fc5e1",
+      "bytes": 340
+    },
+    {
+      "path": "tan_binh/clips.json",
+      "sha256": "aaf8e50d0360dd0848af6cb468a3e286a9664ce1907562b223575e7f9b9a58fc",
+      "bytes": 550
+    },
+    {
+      "path": "tho_san_binh_minh/clips.json",
+      "sha256": "aaf8e50d0360dd0848af6cb468a3e286a9664ce1907562b223575e7f9b9a58fc",
+      "bytes": 550
+    },
+    {
+      "path": "chien_than_ngat_quang/clips.json",
+      "sha256": "aaf8e50d0360dd0848af6cb468a3e286a9664ce1907562b223575e7f9b9a58fc",
+      "bytes": 550
+    },
+    {
+      "path": "hoc_ba_chuyen_sau/clips.json",
+      "sha256": "aaf8e50d0360dd0848af6cb468a3e286a9664ce1907562b223575e7f9b9a58fc",
+      "bytes": 550
+    },
+    {
+      "path": "cao_thu_giai_de/clips.json",
+      "sha256": "aaf8e50d0360dd0848af6cb468a3e286a9664ce1907562b223575e7f9b9a58fc",
+      "bytes": 550
+    },
+    {
+      "path": "huyen_thoai_hoc_ba/clips.json",
+      "sha256": "aaf8e50d0360dd0848af6cb468a3e286a9664ce1907562b223575e7f9b9a58fc",
+      "bytes": 550
+    },
+    {
+      "path": "preview-x6.png",
+      "sha256": "ac13a81f4c492dc6f18285c45a60e72cde54aeed244e034adf3275277ddda6d7",
+      "bytes": 4213
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 0,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../hoc-ba-badges.pixelspec.json",
+        "sha256": "4f8327a3fa9ec1de13420787dd17953b1160af9557d89f568d7d3c2a188e244f",
+        "bytes": 2002
+      }
+    ],
+    "outputs": [
+      {
+        "path": "tan_binh/frames/badge-idle.png",
+        "sha256": "eae725e03ef3854a96ad924389dbf7f86d2de8a677d6b8bb0c43a777caeb867d",
+        "bytes": 291
+      },
+      {
+        "path": "tan_binh/frames/badge-glint.png",
+        "sha256": "44f4c7a2e4b00d17479cefd9f2ee52a8bb1f8b63d7b1302d16c6b0cb3dda40f1",
+        "bytes": 313
+      },
+      {
+        "path": "tho_san_binh_minh/frames/badge-idle.png",
+        "sha256": "67ea8d6224588cc25ed808a8dc43ae95a14157562da072068a5aaab29c671d20",
+        "bytes": 309
+      },
+      {
+        "path": "tho_san_binh_minh/frames/badge-glint.png",
+        "sha256": "6e0c985c71da8b13448367efceaec7dfb04902e7af6ec23242cfe725a805d7c8",
+        "bytes": 348
+      },
+      {
+        "path": "chien_than_ngat_quang/frames/badge-idle.png",
+        "sha256": "b6ca8d03984b2cb46e928c33d802c69a31db1d2dc86d433fc1912c2e0ae84a94",
+        "bytes": 307
+      },
+      {
+        "path": "chien_than_ngat_quang/frames/badge-glint.png",
+        "sha256": "cab95b65f13f22421c9bfe11500c657b3ba3d7ae5e7e6141883870afdd0ade94",
+        "bytes": 349
+      },
+      {
+        "path": "hoc_ba_chuyen_sau/frames/badge-idle.png",
+        "sha256": "381d7ddb6cde35260735134a3fdd16ab55da6bf1e18349c34df97bdf37496309",
+        "bytes": 292
+      },
+      {
+        "path": "hoc_ba_chuyen_sau/frames/badge-glint.png",
+        "sha256": "e668ced5560900068e64136b2016c6cfd46d462901fbbe450d4dd2f6ec2b0fa6",
+        "bytes": 328
+      },
+      {
+        "path": "cao_thu_giai_de/frames/badge-idle.png",
+        "sha256": "fc868b083d9826f8f34b100017a6f51eee5ba8b9ead004983b8208d458355eb1",
+        "bytes": 287
+      },
+      {
+        "path": "cao_thu_giai_de/frames/badge-glint.png",
+        "sha256": "c17a4a6d92fe9e2909d6a7c56163aeaf4b7b344ed59843858b93df422e969225",
+        "bytes": 325
+      },
+      {
+        "path": "huyen_thoai_hoc_ba/frames/badge-idle.png",
+        "sha256": "4c9a509b42521a157963adcae5f5db335aa1d6074bdb2dfb6ca172787ccb574a",
+        "bytes": 310
+      },
+      {
+        "path": "huyen_thoai_hoc_ba/frames/badge-glint.png",
+        "sha256": "ec51b84a710353f68747b90143c538e4ef2be4ccb8db43868c4eb4c6996fc5e1",
+        "bytes": 340
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.5.0"
+    },
+    "frames": [
+      {
+        "file": "tan_binh/frames/badge-idle.png",
+        "variant": "tan_binh",
+        "frame": "badge-idle",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          19
+        ]
+      },
+      {
+        "file": "tan_binh/frames/badge-glint.png",
+        "variant": "tan_binh",
+        "frame": "badge-glint",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 9,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          4,
+          20,
+          18
+        ]
+      },
+      {
+        "file": "tho_san_binh_minh/frames/badge-idle.png",
+        "variant": "tho_san_binh_minh",
+        "frame": "badge-idle",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          19
+        ]
+      },
+      {
+        "file": "tho_san_binh_minh/frames/badge-glint.png",
+        "variant": "tho_san_binh_minh",
+        "frame": "badge-glint",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 9,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          4,
+          20,
+          18
+        ]
+      },
+      {
+        "file": "chien_than_ngat_quang/frames/badge-idle.png",
+        "variant": "chien_than_ngat_quang",
+        "frame": "badge-idle",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          19
+        ]
+      },
+      {
+        "file": "chien_than_ngat_quang/frames/badge-glint.png",
+        "variant": "chien_than_ngat_quang",
+        "frame": "badge-glint",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 9,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          4,
+          20,
+          18
+        ]
+      },
+      {
+        "file": "hoc_ba_chuyen_sau/frames/badge-idle.png",
+        "variant": "hoc_ba_chuyen_sau",
+        "frame": "badge-idle",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          19
+        ]
+      },
+      {
+        "file": "hoc_ba_chuyen_sau/frames/badge-glint.png",
+        "variant": "hoc_ba_chuyen_sau",
+        "frame": "badge-glint",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 9,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          4,
+          20,
+          18
+        ]
+      },
+      {
+        "file": "cao_thu_giai_de/frames/badge-idle.png",
+        "variant": "cao_thu_giai_de",
+        "frame": "badge-idle",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          19
+        ]
+      },
+      {
+        "file": "cao_thu_giai_de/frames/badge-glint.png",
+        "variant": "cao_thu_giai_de",
+        "frame": "badge-glint",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 9,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          4,
+          20,
+          18
+        ]
+      },
+      {
+        "file": "huyen_thoai_hoc_ba/frames/badge-idle.png",
+        "variant": "huyen_thoai_hoc_ba",
+        "frame": "badge-idle",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          19
+        ]
+      },
+      {
+        "file": "huyen_thoai_hoc_ba/frames/badge-glint.png",
+        "variant": "huyen_thoai_hoc_ba",
+        "frame": "badge-glint",
+        "visible": 168,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 9,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          4,
+          20,
+          18
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "hoc-ba-rank-badge",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      24,
+      24
+    ],
+    "anchor_px": [
+      12,
+      21
+    ],
+    "outline": "solid",
+    "variants": {
+      "tan_binh": "tan_binh",
+      "tho_san_binh_minh": "tho_san_binh_minh",
+      "chien_than_ngat_quang": "chien_than_ngat_quang",
+      "hoc_ba_chuyen_sau": "hoc_ba_chuyen_sau",
+      "cao_thu_giai_de": "cao_thu_giai_de",
+      "huyen_thoai_hoc_ba": "huyen_thoai_hoc_ba"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "badge-idle",
+        "file": "frames/badge-idle.png"
+      },
+      {
+        "index": 1,
+        "name": "badge-glint",
+        "file": "frames/badge-glint.png"
+      }
+    ],
+    "clips": {
+      "manifest_schema": "generate2dsprite.animation_clips.v2",
+      "manifests": {
+        "tan_binh": "tan_binh/clips.json",
+        "tho_san_binh_minh": "tho_san_binh_minh/clips.json",
+        "chien_than_ngat_quang": "chien_than_ngat_quang/clips.json",
+        "hoc_ba_chuyen_sau": "hoc_ba_chuyen_sau/clips.json",
+        "cao_thu_giai_de": "cao_thu_giai_de/clips.json",
+        "huyen_thoai_hoc_ba": "huyen_thoai_hoc_ba/clips.json"
+      },
+      "bundles": {},
+      "per_clip": {
+        "shine": {
+          "frames": 3,
+          "merged_empty_tail": 0
+        }
+      }
+    },
+    "preview": {
+      "file": "preview-x6.png",
+      "scale": 6,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

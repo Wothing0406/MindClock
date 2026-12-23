@@ -1,0 +1,51 @@
+{
+  "schema": "mindclock.user-avatar-catalog.v1",
+  "unityImportContract": {
+    "spriteCanvasPx": [64, 64],
+    "anchorPx": [32, 59],
+    "pivotNormalized": [0.5, 0.078125],
+    "pixelsPerUnit": 32,
+    "filterMode": "Point",
+    "compression": "None",
+    "mipmaps": false
+  },
+  "unityAnimatorParams": {
+    "controllerName": "StudentAvatar.controller",
+    "params": [
+      { "name": "Speed", "type": "Float", "rule": "> 0.1 transitions Idle -> Walk" },
+      { "name": "IsSitting", "type": "Bool", "rule": "true transitions Idle/Walk -> Sit" },
+      { "name": "IsTalking", "type": "Bool", "rule": "true transitions Idle -> Talk" },
+      { "name": "Cast", "type": "Trigger", "rule": "plays Cast oneshot in Boss/PvP" }
+    ],
+    "facingFlip": "flipX = (moveDir.x < 0)"
+  },
+  "bodyTypes": {
+    "female": {
+      "labelVi": "Nữ sinh (Dáng An Nhiên)",
+      "archetype": "female_student",
+      "silhouetteNote": "Váy xếp ly + cardigan + tóc dài phân biệt rõ từ xa với nhân vật nam",
+      "defaultPresetId": "user_f_teal"
+    },
+    "male": {
+      "labelVi": "Nam sinh (Dáng Gia Huy)",
+      "archetype": "male_tech",
+      "silhouetteNote": "Quần dài + áo khoác/hoodie + tóc ngắn phân biệt rõ từ xa với nhân vật nữ",
+      "defaultPresetId": "user_m_teal"
+    }
+  },
+  "presets": [
+    { "id": "user_f_teal", "bodyType": "female", "nameVi": "Đồng phục Teal Mặc định", "unlockType": "free", "priceCoins": 0, "rigBundle": "rigs/users/user_f_teal/compiled-clips/animation-clips.json", "engineExport": "rigs/users/user_f_teal/engine_export/engine-export.json" },
+    { "id": "user_f_rose", "bodyType": "female", "nameVi": "Cardigan Hồng Đào", "unlockType": "xu_cafe", "priceCoins": 250, "rigBundle": "rigs/users/user_f_rose/compiled-clips/animation-clips.json", "engineExport": "rigs/users/user_f_rose/engine_export/engine-export.json" },
+    { "id": "user_f_amber", "bodyType": "female", "nameVi": "Nắng Thu Hổ Phách", "unlockType": "xu_cafe", "priceCoins": 300, "rigBundle": "rigs/users/user_f_amber/compiled-clips/animation-clips.json", "engineExport": "rigs/users/user_f_amber/engine_export/engine-export.json" },
+    { "id": "user_m_teal", "bodyType": "male", "nameVi": "Bomber Teal Mặc định", "unlockType": "free", "priceCoins": 0, "rigBundle": "rigs/users/user_m_teal/compiled-clips/animation-clips.json", "engineExport": "rigs/users/user_m_teal/engine_export/engine-export.json" },
+    { "id": "user_m_navy", "bodyType": "male", "nameVi": "Hoodie Xanh Cobalt", "unlockType": "xu_cafe", "priceCoins": 250, "rigBundle": "rigs/users/user_m_navy/compiled-clips/animation-clips.json", "engineExport": "rigs/users/user_m_navy/engine_export/engine-export.json" },
+    { "id": "user_m_crimson", "bodyType": "male", "nameVi": "Áo Khoác Đỏ Đô", "unlockType": "xu_cafe", "priceCoins": 300, "rigBundle": "rigs/users/user_m_crimson/compiled-clips/animation-clips.json", "engineExport": "rigs/users/user_m_crimson/engine_export/engine-export.json" }
+  ],
+  "aiFiveLayerArchitecture": {
+    "perceive": "Sensor region/distance timer 5–10 Hz ghi facts (nearbyPlayer, seatedCount, micOn) lên Blackboard",
+    "decide": "FSM / DialogueRunner chọn intent (greet, walk_to_table, sit_check, talk_voice)",
+    "path": "A* / NavGrid đọc từ map/nav-grid.json (0 thinGaps)",
+    "steer": "Di chuyển theo waypoint với ưu tiên tránh va chạm, lật sprite.flipX theo hướng",
+    "animate": "Đẩy Speed, IsSitting, IsTalking, Cast vào StudentAvatar.controller (cached StringToHash)"
+  }
+}

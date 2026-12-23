@@ -1,0 +1,176 @@
+{
+  "schema": "generate2dsprite.animation_clips.v2",
+  "art_source": "host_image",
+  "pixel_art": true,
+  "sampling": "nearest",
+  "body_height_px": 84,
+  "anchor_px": [
+    56,
+    104
+  ],
+  "shadow": {
+    "rx": 24,
+    "ry": 6,
+    "opacity": 0.28
+  },
+  "frames": [
+    {
+      "name": "idle-0",
+      "file": "idle-0.png"
+    },
+    {
+      "name": "idle-1",
+      "file": "idle-1.png"
+    },
+    {
+      "name": "idle-2",
+      "file": "idle-2.png"
+    },
+    {
+      "name": "idle-3",
+      "file": "idle-3.png"
+    },
+    {
+      "name": "walk-0",
+      "file": "walk-0.png"
+    },
+    {
+      "name": "walk-1",
+      "file": "walk-1.png"
+    },
+    {
+      "name": "walk-2",
+      "file": "walk-2.png"
+    },
+    {
+      "name": "walk-3",
+      "file": "walk-3.png"
+    },
+    {
+      "name": "sit-0",
+      "file": "sit-0.png"
+    },
+    {
+      "name": "sit-1",
+      "file": "sit-1.png"
+    },
+    {
+      "name": "talk-0",
+      "file": "talk-0.png"
+    },
+    {
+      "name": "talk-1",
+      "file": "talk-1.png"
+    },
+    {
+      "name": "cast-0",
+      "file": "cast-0.png"
+    },
+    {
+      "name": "cast-1",
+      "file": "cast-1.png"
+    },
+    {
+      "name": "cheer-0",
+      "file": "cheer-0.png"
+    },
+    {
+      "name": "cheer-1",
+      "file": "cheer-1.png"
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": [
+        "idle-0",
+        "idle-1",
+        "idle-2",
+        "idle-3"
+      ],
+      "ticks": [
+        14,
+        12,
+        14,
+        12
+      ],
+      "loop_policy": "cycle",
+      "role": "npc"
+    },
+    "walk": {
+      "frames": [
+        "walk-0",
+        "walk-1",
+        "walk-2",
+        "walk-3"
+      ],
+      "ticks": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "loop_policy": "cycle",
+      "role": "npc"
+    },
+    "sit": {
+      "frames": [
+        "sit-0",
+        "sit-1"
+      ],
+      "ticks": [
+        22,
+        22
+      ],
+      "loop_policy": "cycle",
+      "role": "npc"
+    },
+    "talk_emote": {
+      "frames": [
+        "talk-0",
+        "talk-1",
+        "talk-0",
+        "talk-1"
+      ],
+      "ticks": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "loop_policy": "cycle",
+      "role": "npc"
+    },
+    "cast": {
+      "frames": [
+        "cast-0",
+        "cast-1"
+      ],
+      "ticks": [
+        10,
+        12
+      ],
+      "loop_policy": "oneshot",
+      "role": "npc"
+    },
+    "cheer": {
+      "frames": [
+        "cheer-0",
+        "cheer-1"
+      ],
+      "ticks": [
+        12,
+        14
+      ],
+      "loop_policy": "cycle",
+      "role": "npc"
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "walk": "walk",
+    "sit": "sit",
+    "talk": "talk_emote",
+    "cast": "cast",
+    "cheer": "cheer"
+  }
+}

@@ -1,5 +1,28 @@
 # MindClock — quy tắc AI coding trong repo
 
+# UI, Copywriting & Engineering Rules
+
+## 1. UI Copywriting (Chống chữ kỹ thuật & văn mẫu)
+
+- **User-facing text ONLY:** Mọi nhãn nút, tiêu đề, thông báo lỗi trên giao diện phải viết bằng ngôn ngữ tự nhiên, đời thường cho người dùng cuối.
+- **BANNED on UI:** Cấm tuyệt đối các từ/nhãn kỹ thuật, tên thư viện, trạng thái hệ thống nội bộ hoặc từ đao to búa lớn trên UI (VD: cấm dùng "AI-powered", "Neural", "Syncing Engine", "Cache", "API Latency", "v1.0", "Smart Algorithm").
+- **Microcopy ngắn gọn:** Nút bấm tối đa 2–4 từ chỉ hành động trực tiếp (VD: dùng "Bắt đầu học" thay vì "Khởi tạo phiên học thông minh"). Không viết subtitle giải thích dài dòng dưới mỗi tiêu đề.
+
+## 2. Anti-Hallucination & Real Logic (Chống bốc phét tính năng)
+
+- **No Fake Features / Dead UI:** Tuyệt đối không vẽ thêm nút bấm, tab, bộ lọc, biểu đồ hay badge chỉ để "làm đẹp" nếu chưa có backend/logic hoạt động thật đằng sau.
+- **No Marketing Fluff:** Cấm tự bịa số liệu giả (VD: "99% chính xác", "1,200+ người dùng"), cấm thêm các khối "Tính năng nổi bật" mang tính quảng cáo vào màn hình chức năng của ứng dụng.
+- **Scope Lock:** Chỉ làm đúng các tính năng được yêu cầu. Nếu thấy cần thêm tính năng phụ, phải hỏi ý kiến trước chứ không tự ý nhồi vào giao diện.
+
+## 3. Deep Thinking Before Coding (Ép mở rộng tư duy)
+
+Trước khi viết code cho bất kỳ tính năng nào, BẮT BUỘC xuất ra mục **[Phân tích & Mở rộng]** ngắn gọn gồm:
+
+1. **Luồng dữ liệu thật:** Input từ đâu -> Xử lý thế nào -> Lưu/trả về đâu.
+2. **4 trạng thái UI:** Giao diện trông thế nào khi: (a) Đang tải, (b) Chưa có dữ liệu, (c) Lỗi/mất mạng, (d) Dữ liệu quá dài hoặc người dùng bấm liên tục.
+3. **Điểm mù / Rủi ro:** 2–3 trường hợp biên dễ gây bug (VD: mobile màn hình hẹp, trùng thao tác, quyền truy cập) và cách xử lý.
+   Chỉ sau khi chốt xong 3 mục trên mới được viết code.
+
 ## 1. Bắt đầu đúng nguồn
 
 Đọc [docs/README.md](docs/README.md), [hiện trạng](docs/00-start/01-hien-trang.md), [lộ trình](docs/00-start/02-lo-trinh.md) và [quy trình](docs/00-start/03-quy-trinh-vibe-code.md). Sau đó **chỉ đọc docs theo task** ở ma trận trong index. `docs/archive/` giữ lịch sử, không là nguồn coding. Mã thật: `app/` Flutter Android + Kotlin native, `services/api/` FastAPI/PostgreSQL, `assets/game/` art nghiên cứu. Có mã không đồng nghĩa đã build/test/release.

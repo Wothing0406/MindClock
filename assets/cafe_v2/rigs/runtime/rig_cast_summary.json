@@ -1,0 +1,294 @@
+{
+  "status": "ok",
+  "count": 16,
+  "characters": [
+    {
+      "id": "an-nhien",
+      "archetype": "female_student",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "gia-huy",
+      "archetype": "male_tech",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "minh-barista",
+      "archetype": "barista_apron",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "linh-ban-hoc",
+      "archetype": "female_student",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "khoi-chuyen-sinh",
+      "archetype": "barista_apron",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "bao-thach-thuc",
+      "archetype": "male_tech",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "thay-kien-toan",
+      "archetype": "barista_apron",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "ong-hoa-ngu-van",
+      "archetype": "elder_scholar",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "ms-vy-anh",
+      "archetype": "female_student",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "anh-hai-ly",
+      "archetype": "male_tech",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "chi-trang-hoa",
+      "archetype": "female_student",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "anh-nam-sinh",
+      "archetype": "barista_apron",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "bac-minh-su",
+      "archetype": "elder_scholar",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "co-ha-dia",
+      "archetype": "female_student",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "anh-khoa-it",
+      "archetype": "male_tech",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "coach-an-dgnl",
+      "archetype": "male_tech",
+      "frames": 29,
+      "clips": [
+        "idle",
+        "walk",
+        "sit",
+        "talk",
+        "cast",
+        "wave_hi",
+        "nod",
+        "react_shock",
+        "cheer"
+      ],
+      "qa": "pass",
+      "asset_report_ok": true
+    }
+  ]
+}

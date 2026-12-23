@@ -1,0 +1,1441 @@
+{
+  "schema": "generate2dsprite.animation_clips.v2",
+  "source_manifest": {
+    "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/clips.json",
+    "file_sha256": "eaece98107b504ff3780e96fac5bc996bd0b120c8e0d90c7d81ad61527d9e844",
+    "copy": "source-manifest.json"
+  },
+  "frame_size": [
+    112,
+    112
+  ],
+  "anchor_px": [
+    56,
+    104
+  ],
+  "anchor_semantics": "shared canvas/root origin, often a ground reference; not per-frame visible bottom",
+  "sampling": "nearest",
+  "pixel_art": true,
+  "art_source": "host_image",
+  "body_height_px": 86,
+  "shadow": {
+    "rx": 24,
+    "ry": 6,
+    "opacity": 0.28
+  },
+  "frames": [
+    {
+      "index": 0,
+      "name": "idle-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/idle-0.png",
+        "file_sha256": "3b5f682187da5604efb13d93f76b85be1c7a14eed45b2c0dff90f69b76a9d3d5",
+        "bytes": 14695,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "dbb2e19c60a4afccbb3804ceb0c4a0868bbb7a0eeb74dcbd001a37926bd38a4d",
+      "transparent_pixel_count": 8257,
+      "visible_pixel_count": 4287,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-00.png"
+    },
+    {
+      "index": 1,
+      "name": "idle-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/idle-1.png",
+        "file_sha256": "7b77be08dee19078d1626859a25b029fc87df5496afbdd592e23a74df1a9ffa1",
+        "bytes": 12112,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "d67adc228c448ea6a7c9e24cf6e139a7770e52bcbde3c61f84f0b3ccce4b19eb",
+      "transparent_pixel_count": 9137,
+      "visible_pixel_count": 3407,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-01.png"
+    },
+    {
+      "index": 2,
+      "name": "idle-2",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/idle-2.png",
+        "file_sha256": "9df8718ff48f2fc96cb7a62edc649792262906598e8d53d8206a16e5e683e297",
+        "bytes": 14470,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "d7d9dc090a871a0f6a298522c6aef262e4e2ba196d8da7b1fbb6070aab6ef872",
+      "transparent_pixel_count": 8330,
+      "visible_pixel_count": 4214,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-02.png"
+    },
+    {
+      "index": 3,
+      "name": "idle-3",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/idle-3.png",
+        "file_sha256": "7f5081abfa8122b8ca5c0ffaff37f330e9e96cacddb17c7efcc1eadaeb6f707e",
+        "bytes": 13943,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "979c6ce3219c9d6b55444829b0d7b22b42e8c913ee1d59b6e82f9ed66c449bad",
+      "transparent_pixel_count": 8515,
+      "visible_pixel_count": 4029,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-03.png"
+    },
+    {
+      "index": 4,
+      "name": "walk-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/walk-0.png",
+        "file_sha256": "26277e470857a5cd49cb49dd3a8277bb659e55f7301a915bfde57c6c4eb54aa5",
+        "bytes": 9979,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "08285275cc3b53412b145470c67c111599694c622e695696a88e4e2ddcb8eefa",
+      "transparent_pixel_count": 9844,
+      "visible_pixel_count": 2700,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-04.png"
+    },
+    {
+      "index": 5,
+      "name": "walk-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/walk-1.png",
+        "file_sha256": "63088bbeb87da4fd33e09a140ab689d89604402f8bf8463c697c9369bae0c339",
+        "bytes": 9880,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "19b1f42961a9fe085ea09256609053f281eabf88502f6ed2c696f813ec66fee1",
+      "transparent_pixel_count": 9895,
+      "visible_pixel_count": 2649,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-05.png"
+    },
+    {
+      "index": 6,
+      "name": "walk-2",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/walk-2.png",
+        "file_sha256": "0e0e9e535fbb0933a3c339aeef2ee3ba609fa3bea57df7c82b0641430061bdcc",
+        "bytes": 9830,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "08e45ace2e8a9b57e65f2a7acc40bbeb9254816843cda189905e66a25660c6b5",
+      "transparent_pixel_count": 9899,
+      "visible_pixel_count": 2645,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-06.png"
+    },
+    {
+      "index": 7,
+      "name": "walk-3",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/walk-3.png",
+        "file_sha256": "86ebb864544c9a6195da9beed62bb90269582d01603b19dc3126d944130dc5b8",
+        "bytes": 9014,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "2fcea94c50d015c5ce0e97fd6a31f056887a2f9405db90ed3c4b52da2865750a",
+      "transparent_pixel_count": 10144,
+      "visible_pixel_count": 2400,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-07.png"
+    },
+    {
+      "index": 8,
+      "name": "hit-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/hit-0.png",
+        "file_sha256": "ca95bdb718f21660308d9284c1ca00642b5e5b7eb91c683dd0713c5abb078f88",
+        "bytes": 13454,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "14a7feecc98760390ae3d892fb68526725453597fe5ee9e49d5d8cfc2d73c46d",
+      "transparent_pixel_count": 8848,
+      "visible_pixel_count": 3696,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-08.png"
+    },
+    {
+      "index": 9,
+      "name": "hit-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/hit-1.png",
+        "file_sha256": "c86d4a625109a194c6b287bc081a56b4b0569f1661e4def8817aa3398a816c04",
+        "bytes": 14966,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "277e307dc612a2cf5e0d53d23a50dd908ad7e6f015eb583e8b60c7d62d803465",
+      "transparent_pixel_count": 8529,
+      "visible_pixel_count": 4015,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-09.png"
+    },
+    {
+      "index": 10,
+      "name": "cast-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/cast-0.png",
+        "file_sha256": "2a92bf1954b409eb3425e759d753d11d7296e77c04568e5349a7c65a333531d6",
+        "bytes": 10780,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "f12b20f2c1789e84f0a3b7560aa2f04e069ec24ce3d9d1c0f401fee320817acc",
+      "transparent_pixel_count": 9278,
+      "visible_pixel_count": 3266,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-10.png"
+    },
+    {
+      "index": 11,
+      "name": "cast-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/cast-1.png",
+        "file_sha256": "026a5dd22ac74020761a8d2fb3577e0bbb7556d933ccfac2cdba47e7d696f5d5",
+        "bytes": 10843,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "a467fd15d2c63fe8822f252110324567ae3abfc66fbda813f7e513d46381cc8a",
+      "transparent_pixel_count": 9028,
+      "visible_pixel_count": 3516,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-11.png"
+    },
+    {
+      "index": 12,
+      "name": "rage-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/rage-0.png",
+        "file_sha256": "d54422a3c38ede20e61a8bda9b7317060324c3bcb589a69f49c60b0287dde00b",
+        "bytes": 15874,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "4ab2e26d99fdccd2da7aa90007f3e007e5d98c096238e979b85ef4d4164a431e",
+      "transparent_pixel_count": 7991,
+      "visible_pixel_count": 4553,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-12.png"
+    },
+    {
+      "index": 13,
+      "name": "rage-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/rage-1.png",
+        "file_sha256": "4ba32ad69d55d730c5c5663ab56377e5c7f8f42dd0ebf4403909b734f86b5d35",
+        "bytes": 14339,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "13138a4fe487a2c15b76ba1ad93746b2202141f2c20a2ebefb7f346541101354",
+      "transparent_pixel_count": 8517,
+      "visible_pixel_count": 4027,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-13.png"
+    },
+    {
+      "index": 14,
+      "name": "defeat-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/defeat-0.png",
+        "file_sha256": "48fdf0eb148acbcdf69cff41a760102050e25d9b40814a38b635f9248412c7d3",
+        "bytes": 11448,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "b8f7f7e6e9dd5149b4372aedf79ccefcc1b8bf9f0e1ae67da2cce74b44f6843d",
+      "transparent_pixel_count": 9428,
+      "visible_pixel_count": 3116,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-14.png"
+    },
+    {
+      "index": 15,
+      "name": "defeat-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/defeat-1.png",
+        "file_sha256": "22a604c8fde4396cd31742e53d0c18cdf155b62761df20f9917acb9895398adb",
+        "bytes": 9908,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "05b35a4b46feff93250e2263eb6db278e9bed3d795a80564655b892f61e081e4",
+      "transparent_pixel_count": 9726,
+      "visible_pixel_count": 2818,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-15.png"
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "duration_ms": [
+        233,
+        200,
+        234,
+        200
+      ],
+      "loop": true,
+      "total_duration_ms": 867,
+      "nominal_fps": null,
+      "average_fps": 4.61361014994233,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        14,
+        12,
+        14,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          14,
+          12,
+          14,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 52.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 25.108777,
+        "adjacent_median": 33.153061,
+        "adjacent_p95": 34.249667,
+        "adjacent_max": 34.371512,
+        "seam_over_median": 0.757359,
+        "seam_over_p95": 0.73311,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 28.778526,
+        "wrap_ratio": 0.872483
+      },
+      "telegraph": [],
+      "preview": {
+        "file": "clips/clip-00.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 233,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 233,
+            "duration_ms": 200,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 433,
+            "duration_ms": 234,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 667,
+            "duration_ms": 200,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 867,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "b122add667d62686b0f32e0bae1d6f2d63c61b53a7eb4003bce05e3881ded72f",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 31.97991,
+          "alpha_mae": 36.672513,
+          "changed_visible_pixels": 4735
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 32.5,
+          "alpha_mae": 39.986049,
+          "changed_visible_pixels": 4784
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 19.924692,
+          "alpha_mae": 15.469946,
+          "changed_visible_pixels": 4482
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 25.184364,
+        "alpha_mae": 24.882015,
+        "changed_visible_pixels": 4749
+      }
+    },
+    "walk": {
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_ms": [
+        167,
+        166,
+        167,
+        167
+      ],
+      "loop": true,
+      "total_duration_ms": 667,
+      "nominal_fps": 6.0,
+      "average_fps": 5.997001499250374,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "tick_hz": 60,
+      "fps_rational": "6/1",
+      "events_ms": [],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          10,
+          10,
+          10,
+          10
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 40.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 18.615513,
+        "adjacent_median": 9.145627,
+        "adjacent_p95": 13.989621,
+        "adjacent_max": 14.527842,
+        "seam_over_median": 2.035455,
+        "seam_over_p95": 1.330666,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 10.910276,
+        "wrap_ratio": 1.706237
+      },
+      "telegraph": [],
+      "preview": {
+        "file": "clips/clip-01.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 167,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 167,
+            "duration_ms": 166,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 333,
+            "duration_ms": 167,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 500,
+            "duration_ms": 167,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 667,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "0e56e9ce15b0d874cf4bc7f6707e86631294253e5fb46cd5465f707f6f68f1e7",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 14.17315,
+          "alpha_mae": 15.591916,
+          "changed_visible_pixels": 3053
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 9.569303,
+          "alpha_mae": 7.521524,
+          "changed_visible_pixels": 2830
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 9.544696,
+          "alpha_mae": 7.948422,
+          "changed_visible_pixels": 2713
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 16.553783,
+        "alpha_mae": 24.800702,
+        "changed_visible_pixels": 3156
+      }
+    },
+    "hit": {
+      "frames": [
+        8,
+        9
+      ],
+      "duration_ms": [
+        167,
+        200
+      ],
+      "loop": false,
+      "total_duration_ms": 367,
+      "nominal_fps": null,
+      "average_fps": 5.449591280653951,
+      "loop_policy": "oneshot",
+      "timing_source": "ticks",
+      "ticks": [
+        10,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          10,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 22.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "telegraph": [],
+      "preview": {
+        "file": "clips/clip-02.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 167,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 167,
+            "duration_ms": 200,
+            "clip_positions": [
+              1
+            ]
+          }
+        ],
+        "decoded_frame_count": 2,
+        "total_duration_ms": 367,
+        "native_loop_count": 1,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "ed3e3fdd00c158df077e512adff8e59a243ee9526e4ac600bae7f9cc95dde9a9",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 27.466358,
+          "alpha_mae": 26.569276,
+          "changed_visible_pixels": 4507
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": false,
+        "premultiplied_rgb_mae": 27.466358,
+        "alpha_mae": 26.569276,
+        "changed_visible_pixels": 4507
+      }
+    },
+    "cast": {
+      "frames": [
+        10,
+        11,
+        12,
+        13
+      ],
+      "duration_ms": [
+        167,
+        166,
+        167,
+        200
+      ],
+      "loop": false,
+      "total_duration_ms": 700,
+      "nominal_fps": null,
+      "average_fps": 5.714285714285714,
+      "loop_policy": "oneshot",
+      "timing_source": "ticks",
+      "ticks": [
+        10,
+        10,
+        10,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          10,
+          10,
+          10,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 42.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "telegraph": [],
+      "preview": {
+        "file": "clips/clip-03.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 167,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 167,
+            "duration_ms": 166,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 333,
+            "duration_ms": 167,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 500,
+            "duration_ms": 200,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 700,
+        "native_loop_count": 1,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "cf488d849d3051b655f65c061d51b2d73c425088db63c7e3b4a61732c019947a",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 31.280214,
+          "alpha_mae": 44.275351,
+          "changed_visible_pixels": 4462
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 56.318214,
+          "alpha_mae": 70.112803,
+          "changed_visible_pixels": 5759
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 44.548096,
+          "alpha_mae": 41.348055,
+          "changed_visible_pixels": 5307
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": false,
+        "premultiplied_rgb_mae": 48.192177,
+        "alpha_mae": 66.291055,
+        "changed_visible_pixels": 5277
+      }
+    },
+    "defeat": {
+      "frames": [
+        14,
+        15
+      ],
+      "duration_ms": [
+        233,
+        400
+      ],
+      "loop": false,
+      "total_duration_ms": 633,
+      "nominal_fps": null,
+      "average_fps": 3.1595576619273302,
+      "loop_policy": "oneshot",
+      "timing_source": "ticks",
+      "ticks": [
+        14,
+        24
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          14,
+          24
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 37.98,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "telegraph": [],
+      "preview": {
+        "file": "clips/clip-04.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 233,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 233,
+            "duration_ms": 400,
+            "clip_positions": [
+              1
+            ]
+          }
+        ],
+        "decoded_frame_count": 2,
+        "total_duration_ms": 633,
+        "native_loop_count": 1,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "af226a36b68a3bd21f0717c32e591506b742d12dd7e84f446164f596a5298d5d",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 27.790976,
+          "alpha_mae": 39.925064,
+          "changed_visible_pixels": 3944
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": false,
+        "premultiplied_rgb_mae": 27.790976,
+        "alpha_mae": 39.925064,
+        "changed_visible_pixels": 3944
+      }
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "walk": "walk",
+    "hit": "hit",
+    "cast": "cast",
+    "defeat": "defeat"
+  },
+  "diagnostics": {
+    "visible_pixel_duplicate_groups": [],
+    "visual_approval": false,
+    "note": "Pixel differences and duplicates do not establish animation quality or physical root stability.",
+    "near_duplicate_mae": 1.5,
+    "near_duplicate_pairs": [],
+    "tick_hz": 60,
+    "lint": []
+  },
+  "contact_sheet": {
+    "file": "contact-sheet.png",
+    "native_scale": false,
+    "scale": 4,
+    "requested_scale": 4,
+    "annotated_with_shared_root": true,
+    "not_a_runtime_atlas": true,
+    "file_sha256": "380f93951c7d9e7abf4cf8a6f757d0cc1482c8543d34f1d9a4467198b3f185a1"
+  },
+  "review": {
+    "scale": 4,
+    "requested_scale": 4,
+    "backgrounds": [
+      "light",
+      "dark",
+      "checker"
+    ],
+    "filmstrips": {
+      "idle": {
+        "file": "review/filmstrip-00.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "walk": {
+        "file": "review/filmstrip-01.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "hit": {
+        "file": "review/filmstrip-02.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 2,
+        "truncated": false
+      },
+      "cast": {
+        "file": "review/filmstrip-03.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "defeat": {
+        "file": "review/filmstrip-04.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 2,
+        "truncated": false
+      }
+    },
+    "onion": {
+      "idle": {
+        "file": "review/onion-00.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "walk": {
+        "file": "review/onion-01.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "hit": {
+        "file": "review/onion-02.png",
+        "background": "checker",
+        "positions_shown": 2,
+        "truncated": false
+      },
+      "cast": {
+        "file": "review/onion-03.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "defeat": {
+        "file": "review/onion-04.png",
+        "background": "checker",
+        "positions_shown": 2,
+        "truncated": false
+      }
+    },
+    "transitions": [],
+    "turn_test": {
+      "file": "review/turn-test.png",
+      "background": "dark",
+      "anchor_mark_rgb": [
+        255,
+        220,
+        80
+      ],
+      "cells": [
+        {
+          "clip": "idle",
+          "frame": 0,
+          "anchor_screen_x": 232,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 5.0
+        },
+        {
+          "clip": "walk",
+          "frame": 4,
+          "anchor_screen_x": 696,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 0.0
+        },
+        {
+          "clip": "hit",
+          "frame": 8,
+          "anchor_screen_x": 1160,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 25.0
+        },
+        {
+          "clip": "cast",
+          "frame": 10,
+          "anchor_screen_x": 1624,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 40.0
+        },
+        {
+          "clip": "defeat",
+          "frame": 14,
+          "anchor_screen_x": 2088,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 11.0
+        }
+      ],
+      "clips_shown": 5,
+      "truncated": false
+    }
+  },
+  "processing": {
+    "source_pngs_byte_identical": true,
+    "resized": false,
+    "cropped": false,
+    "per_frame_alignment": false,
+    "chroma_keyed": false
+  },
+  "alpha_validation": "Every input has fully transparent and visible pixels; edge quality still requires visual review.",
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "Frame PNGs are byte copies (sha256 checked); each WebP preview is decoded and its timing, alpha and visible RGB compared with the source frames; tick grid = cumulative integer-ms boundaries rounded to the nearest tick; holds = repeated indices or premultiplied union-visible MAE <= 1.5; seams = forge_core.seam_report with wrap_ratio = seam / mean adjacent step; telegraph = tell -> hit in 60 Hz ticks.",
+    "notProven": [
+      "animation quality, gait, anatomy or identity",
+      "physical root stability or foot contact (anchor_px is declared, not measured)",
+      "runtime playback on a device (previews are verified files, not a game loop)",
+      "that near-duplicate thresholds suit every art style (heuristic)"
+    ],
+    "checks": [
+      {
+        "id": "png_byte_copy",
+        "status": "pass",
+        "value": 16,
+        "threshold": null
+      },
+      {
+        "id": "webp_timeline",
+        "status": "pass",
+        "value": 5,
+        "threshold": null
+      },
+      {
+        "id": "tick_grid",
+        "status": "pass",
+        "value": 0.333,
+        "threshold": null
+      },
+      {
+        "id": "telegraph",
+        "threshold": 28,
+        "status": "pass",
+        "value": null
+      },
+      {
+        "id": "near_duplicate_holds",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "loop_seam",
+        "status": "needs-visual-review",
+        "value": 1.706237,
+        "threshold": null
+      },
+      {
+        "id": "manifest_lint",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/clips.json",
+        "sha256": "eaece98107b504ff3780e96fac5bc996bd0b120c8e0d90c7d81ad61527d9e844",
+        "bytes": 2711
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/idle-0.png",
+        "sha256": "3b5f682187da5604efb13d93f76b85be1c7a14eed45b2c0dff90f69b76a9d3d5",
+        "bytes": 14695
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/idle-1.png",
+        "sha256": "7b77be08dee19078d1626859a25b029fc87df5496afbdd592e23a74df1a9ffa1",
+        "bytes": 12112
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/idle-2.png",
+        "sha256": "9df8718ff48f2fc96cb7a62edc649792262906598e8d53d8206a16e5e683e297",
+        "bytes": 14470
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/idle-3.png",
+        "sha256": "7f5081abfa8122b8ca5c0ffaff37f330e9e96cacddb17c7efcc1eadaeb6f707e",
+        "bytes": 13943
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/walk-0.png",
+        "sha256": "26277e470857a5cd49cb49dd3a8277bb659e55f7301a915bfde57c6c4eb54aa5",
+        "bytes": 9979
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/walk-1.png",
+        "sha256": "63088bbeb87da4fd33e09a140ab689d89604402f8bf8463c697c9369bae0c339",
+        "bytes": 9880
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/walk-2.png",
+        "sha256": "0e0e9e535fbb0933a3c339aeef2ee3ba609fa3bea57df7c82b0641430061bdcc",
+        "bytes": 9830
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/walk-3.png",
+        "sha256": "86ebb864544c9a6195da9beed62bb90269582d01603b19dc3126d944130dc5b8",
+        "bytes": 9014
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/hit-0.png",
+        "sha256": "ca95bdb718f21660308d9284c1ca00642b5e5b7eb91c683dd0713c5abb078f88",
+        "bytes": 13454
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/hit-1.png",
+        "sha256": "c86d4a625109a194c6b287bc081a56b4b0569f1661e4def8817aa3398a816c04",
+        "bytes": 14966
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/cast-0.png",
+        "sha256": "2a92bf1954b409eb3425e759d753d11d7296e77c04568e5349a7c65a333531d6",
+        "bytes": 10780
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/cast-1.png",
+        "sha256": "026a5dd22ac74020761a8d2fb3577e0bbb7556d933ccfac2cdba47e7d696f5d5",
+        "bytes": 10843
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/rage-0.png",
+        "sha256": "d54422a3c38ede20e61a8bda9b7317060324c3bcb589a69f49c60b0287dde00b",
+        "bytes": 15874
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/rage-1.png",
+        "sha256": "4ba32ad69d55d730c5c5663ab56377e5c7f8f42dd0ebf4403909b734f86b5d35",
+        "bytes": 14339
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/defeat-0.png",
+        "sha256": "48fdf0eb148acbcdf69cff41a760102050e25d9b40814a38b635f9248412c7d3",
+        "bytes": 11448
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-dao-ham/frames_src/defeat-1.png",
+        "sha256": "22a604c8fde4396cd31742e53d0c18cdf155b62761df20f9917acb9895398adb",
+        "bytes": 9908
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/frame-00.png",
+        "sha256": "3b5f682187da5604efb13d93f76b85be1c7a14eed45b2c0dff90f69b76a9d3d5",
+        "bytes": 14695
+      },
+      {
+        "path": "frames/frame-01.png",
+        "sha256": "7b77be08dee19078d1626859a25b029fc87df5496afbdd592e23a74df1a9ffa1",
+        "bytes": 12112
+      },
+      {
+        "path": "frames/frame-02.png",
+        "sha256": "9df8718ff48f2fc96cb7a62edc649792262906598e8d53d8206a16e5e683e297",
+        "bytes": 14470
+      },
+      {
+        "path": "frames/frame-03.png",
+        "sha256": "7f5081abfa8122b8ca5c0ffaff37f330e9e96cacddb17c7efcc1eadaeb6f707e",
+        "bytes": 13943
+      },
+      {
+        "path": "frames/frame-04.png",
+        "sha256": "26277e470857a5cd49cb49dd3a8277bb659e55f7301a915bfde57c6c4eb54aa5",
+        "bytes": 9979
+      },
+      {
+        "path": "frames/frame-05.png",
+        "sha256": "63088bbeb87da4fd33e09a140ab689d89604402f8bf8463c697c9369bae0c339",
+        "bytes": 9880
+      },
+      {
+        "path": "frames/frame-06.png",
+        "sha256": "0e0e9e535fbb0933a3c339aeef2ee3ba609fa3bea57df7c82b0641430061bdcc",
+        "bytes": 9830
+      },
+      {
+        "path": "frames/frame-07.png",
+        "sha256": "86ebb864544c9a6195da9beed62bb90269582d01603b19dc3126d944130dc5b8",
+        "bytes": 9014
+      },
+      {
+        "path": "frames/frame-08.png",
+        "sha256": "ca95bdb718f21660308d9284c1ca00642b5e5b7eb91c683dd0713c5abb078f88",
+        "bytes": 13454
+      },
+      {
+        "path": "frames/frame-09.png",
+        "sha256": "c86d4a625109a194c6b287bc081a56b4b0569f1661e4def8817aa3398a816c04",
+        "bytes": 14966
+      },
+      {
+        "path": "frames/frame-10.png",
+        "sha256": "2a92bf1954b409eb3425e759d753d11d7296e77c04568e5349a7c65a333531d6",
+        "bytes": 10780
+      },
+      {
+        "path": "frames/frame-11.png",
+        "sha256": "026a5dd22ac74020761a8d2fb3577e0bbb7556d933ccfac2cdba47e7d696f5d5",
+        "bytes": 10843
+      },
+      {
+        "path": "frames/frame-12.png",
+        "sha256": "d54422a3c38ede20e61a8bda9b7317060324c3bcb589a69f49c60b0287dde00b",
+        "bytes": 15874
+      },
+      {
+        "path": "frames/frame-13.png",
+        "sha256": "4ba32ad69d55d730c5c5663ab56377e5c7f8f42dd0ebf4403909b734f86b5d35",
+        "bytes": 14339
+      },
+      {
+        "path": "frames/frame-14.png",
+        "sha256": "48fdf0eb148acbcdf69cff41a760102050e25d9b40814a38b635f9248412c7d3",
+        "bytes": 11448
+      },
+      {
+        "path": "frames/frame-15.png",
+        "sha256": "22a604c8fde4396cd31742e53d0c18cdf155b62761df20f9917acb9895398adb",
+        "bytes": 9908
+      },
+      {
+        "path": "clips/clip-00.webp",
+        "sha256": "b122add667d62686b0f32e0bae1d6f2d63c61b53a7eb4003bce05e3881ded72f",
+        "bytes": 47774
+      },
+      {
+        "path": "clips/clip-01.webp",
+        "sha256": "0e56e9ce15b0d874cf4bc7f6707e86631294253e5fb46cd5465f707f6f68f1e7",
+        "bytes": 33222
+      },
+      {
+        "path": "clips/clip-02.webp",
+        "sha256": "ed3e3fdd00c158df077e512adff8e59a243ee9526e4ac600bae7f9cc95dde9a9",
+        "bytes": 24566
+      },
+      {
+        "path": "clips/clip-03.webp",
+        "sha256": "cf488d849d3051b655f65c061d51b2d73c425088db63c7e3b4a61732c019947a",
+        "bytes": 48242
+      },
+      {
+        "path": "clips/clip-04.webp",
+        "sha256": "af226a36b68a3bd21f0717c32e591506b742d12dd7e84f446164f596a5298d5d",
+        "bytes": 18348
+      },
+      {
+        "path": "contact-sheet.png",
+        "sha256": "380f93951c7d9e7abf4cf8a6f757d0cc1482c8543d34f1d9a4467198b3f185a1",
+        "bytes": 287267
+      },
+      {
+        "path": "review/filmstrip-00.png",
+        "sha256": "5e4ac41cc3c9f88272faede790222777be75c712e1669433cefbe3edf3fc3291",
+        "bytes": 246318
+      },
+      {
+        "path": "review/onion-00.png",
+        "sha256": "b930ef76eaef39981b1a7a1ef24b200af81b1f994ce05cfa1899bc968e9ffa9c",
+        "bytes": 86415
+      },
+      {
+        "path": "review/filmstrip-01.png",
+        "sha256": "7dd83116294919852d5c7bd074cc2b8982368f2cf950cefe410c832c7e889592",
+        "bytes": 181473
+      },
+      {
+        "path": "review/onion-01.png",
+        "sha256": "09cbe5bd767d9d9320409484c60910846f9c4f35790d8e8a04e50650269057ff",
+        "bytes": 64983
+      },
+      {
+        "path": "review/filmstrip-02.png",
+        "sha256": "8c174ade29dbd49fdf90fd52bf18bf40d4d565a06791458dc348d4dec28b06d6",
+        "bytes": 135414
+      },
+      {
+        "path": "review/onion-02.png",
+        "sha256": "c7e76710c38f171b46b28e9b81295ec53c2543fb7962877c4e74d19272b81189",
+        "bytes": 46781
+      },
+      {
+        "path": "review/filmstrip-03.png",
+        "sha256": "5199f2f5891156870622b3f4f438c9d9c6b4778f440b5ff8c34505498a396fb1",
+        "bytes": 233570
+      },
+      {
+        "path": "review/onion-03.png",
+        "sha256": "9f70c1f518eb7ecc6753c5799082475fc159586449a7a9bf8f94bce2f83e84a5",
+        "bytes": 83352
+      },
+      {
+        "path": "review/filmstrip-04.png",
+        "sha256": "449fd237f31d1c40c8d294c88432e108db92eb7efd8fdb7bbf9180f9145a1fa5",
+        "bytes": 107983
+      },
+      {
+        "path": "review/onion-04.png",
+        "sha256": "2204991f73f7dde5ece1056317bc55a7ad01260ef8b468ee91a5daa81e7724f5",
+        "bytes": 37486
+      },
+      {
+        "path": "review/turn-test.png",
+        "sha256": "dfc5bb68ae1d0c0e2bdf2f18d585637f7d3be6a487115e3d810ea5c69b9c01b3",
+        "bytes": 194145
+      }
+    ],
+    "tool": {
+      "name": "build_animation_clips",
+      "version": "0.5.0"
+    }
+  }
+}

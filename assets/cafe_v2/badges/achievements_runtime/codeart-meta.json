@@ -1,0 +1,374 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "a9b3712e5a1c535d32fa85171869579759804d5d37312f940c4389831a46d1be",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#131c24",
+      "r": "#f97316",
+      "o": "#ef4444",
+      "y": "#fde047",
+      "g": "#f59e0b",
+      "t": "#0d7377",
+      "c": "#2dd4bf",
+      "b": "#3b82f6",
+      "l": "#bfdbfe",
+      "p": "#8b5cf6",
+      "w": "#f7f3ea",
+      "d": "#6f4428",
+      "s": "#94a3b8"
+    },
+    "variants": {}
+  },
+  "outputs": [
+    {
+      "path": "base/frames/badge_streak_flame.png",
+      "sha256": "c27e20da356d0a81bd0c9b582274a821d2dfcbcf6a06eab25d11d5d1e9a4cb79",
+      "bytes": 268
+    },
+    {
+      "path": "base/frames/badge_sunrise_bell.png",
+      "sha256": "a8efabab8469768d5aa84b4a5f0b498fa260f3fc9966c8e6189e18c204534329",
+      "bytes": 242
+    },
+    {
+      "path": "base/frames/badge_night_espresso.png",
+      "sha256": "6f7b3c7a021e9828fbe980f1f0e8d1cc2526097f61c581b7bf415d48099da4d5",
+      "bytes": 222
+    },
+    {
+      "path": "base/frames/badge_boss_shield.png",
+      "sha256": "86a30aaf3d0e05a6300e7d53fd463157db6aaa0dde1a80719e7fd1d336b64e9a",
+      "bytes": 240
+    },
+    {
+      "path": "base/frames/badge_pvp_trophy.png",
+      "sha256": "6e345e3dcbf12af516a35d2cecb320aba3c125d29a44abae009e6c415ffd4eb3",
+      "bytes": 188
+    },
+    {
+      "path": "base/frames/badge_tkb_crown.png",
+      "sha256": "7a82f1cc9f5fe852d314a37c669bce46f2e89fbd44eee3cee4e80a3a2bec6239",
+      "bytes": 197
+    },
+    {
+      "path": "base/frames/badge_team_star.png",
+      "sha256": "5e3fb1c387a74d882b0dcfff8c6bc3a550a2f97bd90afdf5a6d52086e5af7c3c",
+      "bytes": 222
+    },
+    {
+      "path": "base/frames/badge_jukebox_disc.png",
+      "sha256": "66b4314c89c25f1501ff9d67af1fa20154b8793bd6b28e9a08e61b2b66e98ff9",
+      "bytes": 221
+    },
+    {
+      "path": "preview-x5.png",
+      "sha256": "a84cf38aafe976bf1bd40a5b37e483384fea15ac83cebef7ff0c1d2dc4ee2b0e",
+      "bytes": 1791
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 2,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../profile-achievement-badges.pixelspec.json",
+        "sha256": "a9b3712e5a1c535d32fa85171869579759804d5d37312f940c4389831a46d1be",
+        "bytes": 3408
+      }
+    ],
+    "outputs": [
+      {
+        "path": "base/frames/badge_streak_flame.png",
+        "sha256": "c27e20da356d0a81bd0c9b582274a821d2dfcbcf6a06eab25d11d5d1e9a4cb79",
+        "bytes": 268
+      },
+      {
+        "path": "base/frames/badge_sunrise_bell.png",
+        "sha256": "a8efabab8469768d5aa84b4a5f0b498fa260f3fc9966c8e6189e18c204534329",
+        "bytes": 242
+      },
+      {
+        "path": "base/frames/badge_night_espresso.png",
+        "sha256": "6f7b3c7a021e9828fbe980f1f0e8d1cc2526097f61c581b7bf415d48099da4d5",
+        "bytes": 222
+      },
+      {
+        "path": "base/frames/badge_boss_shield.png",
+        "sha256": "86a30aaf3d0e05a6300e7d53fd463157db6aaa0dde1a80719e7fd1d336b64e9a",
+        "bytes": 240
+      },
+      {
+        "path": "base/frames/badge_pvp_trophy.png",
+        "sha256": "6e345e3dcbf12af516a35d2cecb320aba3c125d29a44abae009e6c415ffd4eb3",
+        "bytes": 188
+      },
+      {
+        "path": "base/frames/badge_tkb_crown.png",
+        "sha256": "7a82f1cc9f5fe852d314a37c669bce46f2e89fbd44eee3cee4e80a3a2bec6239",
+        "bytes": 197
+      },
+      {
+        "path": "base/frames/badge_team_star.png",
+        "sha256": "5e3fb1c387a74d882b0dcfff8c6bc3a550a2f97bd90afdf5a6d52086e5af7c3c",
+        "bytes": 222
+      },
+      {
+        "path": "base/frames/badge_jukebox_disc.png",
+        "sha256": "66b4314c89c25f1501ff9d67af1fa20154b8793bd6b28e9a08e61b2b66e98ff9",
+        "bytes": 221
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.5.0"
+    },
+    "frames": [
+      {
+        "file": "base/frames/badge_streak_flame.png",
+        "variant": "base",
+        "frame": "badge_streak_flame",
+        "visible": 124,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 24,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          5,
+          19,
+          19
+        ]
+      },
+      {
+        "file": "base/frames/badge_sunrise_bell.png",
+        "variant": "base",
+        "frame": "badge_sunrise_bell",
+        "visible": 116,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 6,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          5,
+          19,
+          17
+        ]
+      },
+      {
+        "file": "base/frames/badge_night_espresso.png",
+        "variant": "base",
+        "frame": "badge_night_espresso",
+        "visible": 132,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 14,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          17
+        ]
+      },
+      {
+        "file": "base/frames/badge_boss_shield.png",
+        "variant": "base",
+        "frame": "badge_boss_shield",
+        "visible": 160,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 18,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          17
+        ]
+      },
+      {
+        "file": "base/frames/badge_pvp_trophy.png",
+        "variant": "base",
+        "frame": "badge_pvp_trophy",
+        "visible": 146,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 2,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          17
+        ]
+      },
+      {
+        "file": "base/frames/badge_tkb_crown.png",
+        "variant": "base",
+        "frame": "badge_tkb_crown",
+        "visible": 140,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          15
+        ]
+      },
+      {
+        "file": "base/frames/badge_team_star.png",
+        "variant": "base",
+        "frame": "badge_team_star",
+        "visible": 104,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 3,
+        "orphans": 16,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          16
+        ]
+      },
+      {
+        "file": "base/frames/badge_jukebox_disc.png",
+        "variant": "base",
+        "frame": "badge_jukebox_disc",
+        "visible": 148,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 8,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          20,
+          17
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "profile-achievement-badges",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      24,
+      24
+    ],
+    "anchor_px": [
+      12,
+      20
+    ],
+    "outline": "solid",
+    "variants": {
+      "base": "base"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "badge_streak_flame",
+        "file": "frames/badge_streak_flame.png"
+      },
+      {
+        "index": 1,
+        "name": "badge_sunrise_bell",
+        "file": "frames/badge_sunrise_bell.png"
+      },
+      {
+        "index": 2,
+        "name": "badge_night_espresso",
+        "file": "frames/badge_night_espresso.png"
+      },
+      {
+        "index": 3,
+        "name": "badge_boss_shield",
+        "file": "frames/badge_boss_shield.png"
+      },
+      {
+        "index": 4,
+        "name": "badge_pvp_trophy",
+        "file": "frames/badge_pvp_trophy.png"
+      },
+      {
+        "index": 5,
+        "name": "badge_tkb_crown",
+        "file": "frames/badge_tkb_crown.png"
+      },
+      {
+        "index": 6,
+        "name": "badge_team_star",
+        "file": "frames/badge_team_star.png"
+      },
+      {
+        "index": 7,
+        "name": "badge_jukebox_disc",
+        "file": "frames/badge_jukebox_disc.png"
+      }
+    ],
+    "preview": {
+      "file": "preview-x5.png",
+      "scale": 5,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

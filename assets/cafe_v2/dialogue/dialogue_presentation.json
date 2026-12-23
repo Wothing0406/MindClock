@@ -1,0 +1,40 @@
+{
+  "schema": "mindclock.dialogue-presentation.v1",
+  "boxLayout": {
+    "maxCharsPerLine": 44,
+    "maxLinesPerBox": 2,
+    "portraitSizePx": [32, 32],
+    "recommendedPixelFontsVi": [
+      { "family": "Pixelify Sans", "weights": [400, 600], "note": "Hỗ trợ đầy đủ dấu tiếng Việt rõ nét ở 14–16px" },
+      { "family": "Noto Sans Mono", "weights": [500, 700], "note": "Fallback sắc nét tuyệt đối cho dấu nặng/hỏi/ngã trên màn Android nhỏ" }
+    ]
+  },
+  "typewriter": {
+    "charsPerSecond": 38,
+    "commaPauseMs": 140,
+    "periodPauseMs": 260,
+    "questionExclamationPauseMs": 240,
+    "ellipsisPauseMs": 380,
+    "blipEveryNChars": 2,
+    "allowTapToInstantComplete": true
+  },
+  "voiceBlips": {
+    "an-nhien":        { "blip": "audio/dialogue_blips/blip_student_f.wav", "pitchJitter": 0.06 },
+    "gia-huy":         { "blip": "audio/dialogue_blips/blip_student_m.wav", "pitchJitter": 0.05 },
+    "minh-barista":    { "blip": "audio/dialogue_blips/blip_student_m.wav", "pitchJitter": 0.05 },
+    "linh-ban-hoc":    { "blip": "audio/dialogue_blips/blip_student_f.wav", "pitchJitter": 0.07 },
+    "khoi-chuyen-sinh":{ "blip": "audio/dialogue_blips/blip_coach_boss.wav", "pitchJitter": 0.04 },
+    "bao-thach-thuc":  { "blip": "audio/dialogue_blips/blip_khoa_it.wav", "pitchJitter": 0.06 },
+    "ong-hoa-ngu-van": { "blip": "audio/dialogue_blips/blip_ong_hoa.wav", "pitchJitter": 0.03 },
+    "bac-minh-su":     { "blip": "audio/dialogue_blips/blip_ong_hoa.wav", "pitchJitter": 0.04 },
+    "anh-khoa-it":     { "blip": "audio/dialogue_blips/blip_khoa_it.wav", "pitchJitter": 0.05 },
+    "thay-kien-toan":  { "blip": "audio/dialogue_blips/blip_coach_boss.wav", "pitchJitter": 0.04 },
+    "ms-vy-anh":       { "blip": "audio/dialogue_blips/blip_mentor_f.wav", "pitchJitter": 0.05 },
+    "chi-trang-hoa":   { "blip": "audio/dialogue_blips/blip_mentor_f.wav", "pitchJitter": 0.05 },
+    "co-ha-dia":       { "blip": "audio/dialogue_blips/blip_mentor_f.wav", "pitchJitter": 0.04 },
+    "anh-hai-ly":      { "blip": "audio/dialogue_blips/blip_student_m.wav", "pitchJitter": 0.04 },
+    "anh-nam-sinh":    { "blip": "audio/dialogue_blips/blip_student_m.wav", "pitchJitter": 0.04 },
+    "coach-an-dgnl":   { "blip": "audio/dialogue_blips/blip_coach_boss.wav", "pitchJitter": 0.06 }
+  },
+  "portraitManifest": "ui/portraits_runtime/codeart-meta.json"
+}

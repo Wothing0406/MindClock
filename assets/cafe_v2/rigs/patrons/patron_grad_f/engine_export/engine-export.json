@@ -1,0 +1,1331 @@
+{
+  "schema": "generate2dsprite.engine_export.v1",
+  "name": "engine_export",
+  "tool": {
+    "name": "export_engine.py",
+    "version": "0.5.0"
+  },
+  "source": {
+    "path": "../compiled-clips/animation-clips.json",
+    "sha256": "f7489416519ca6c8e8068f435030df75c3e33e1803321a751efe93c8794c1c1e",
+    "bytes": 69070,
+    "schema": "generate2dsprite.animation_clips.v2"
+  },
+  "targets": [
+    "aseprite-json",
+    "godot-spriteframes",
+    "godot-sprite3d"
+  ],
+  "frame_size": [
+    64,
+    64
+  ],
+  "anchor_px": [
+    32.0,
+    59.0
+  ],
+  "sampling": "nearest",
+  "pixel_art": true,
+  "art_source": "code",
+  "placeholder": false,
+  "default_clip": "idle",
+  "atlas": {
+    "max_size": 4096,
+    "padding": 2,
+    "extrude": 1,
+    "pages": [
+      {
+        "index": 0,
+        "size": [
+          410,
+          342
+        ],
+        "cells": 29,
+        "clips": [
+          "idle",
+          "walk",
+          "sit",
+          "talk",
+          "cast",
+          "wave_hi",
+          "nod",
+          "react_shock",
+          "cheer"
+        ]
+      }
+    ]
+  },
+  "scale": {
+    "pixel_size": 0.01,
+    "subject_height_px": 47.0,
+    "world_height": 0.47000000000000003,
+    "source": "Godot default pixel size",
+    "subject_height_source": "body_height_px"
+  },
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "duration_ms": [
+        240,
+        200,
+        240,
+        200
+      ],
+      "total_duration_ms": 880,
+      "loop": true,
+      "loop_policy": "cycle",
+      "events_ms": [],
+      "page": 0,
+      "entry_frame": 0,
+      "entry_ms": 0,
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 6.667,
+        "frame_ticks": [
+          14,
+          12,
+          15,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 52.8,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "aseprite": {
+        "file": "engine_export.json",
+        "from": 0,
+        "to": 3
+      },
+      "godot": {
+        "speed": 5.0,
+        "basis": "shortest frame = 1.0",
+        "relative_durations": [
+          1.2,
+          1.0,
+          1.2,
+          1.0
+        ]
+      },
+      "sprite3d": {
+        "action": "idle",
+        "contract": "action-idle.json",
+        "speed": 5.0,
+        "basis": "shortest frame = 1.0"
+      }
+    },
+    "walk": {
+      "frames": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "duration_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "total_duration_ms": 800,
+      "loop": true,
+      "loop_policy": "cycle",
+      "events_ms": [
+        {
+          "name": "step_r",
+          "at_ms": 0,
+          "at": 0,
+          "position": 0
+        },
+        {
+          "name": "step_l",
+          "at_ms": 400,
+          "at": 4,
+          "position": 4
+        }
+      ],
+      "page": 0,
+      "entry_frame": 2,
+      "entry_ms": 200,
+      "stride_world_units": 20.0,
+      "stride_px_per_frame": 2.5,
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.0,
+        "frame_ticks": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 48.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "aseprite": {
+        "file": "engine_export.json",
+        "from": 4,
+        "to": 11
+      },
+      "godot": {
+        "speed": 10.0,
+        "basis": "shortest frame = 1.0",
+        "relative_durations": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "sprite3d": {
+        "action": "walk",
+        "contract": "action-walk.json",
+        "speed": 10.0,
+        "basis": "shortest frame = 1.0"
+      }
+    },
+    "sit": {
+      "frames": [
+        11,
+        12
+      ],
+      "duration_ms": [
+        350,
+        350
+      ],
+      "total_duration_ms": 700,
+      "loop": true,
+      "loop_policy": "cycle",
+      "events_ms": [],
+      "page": 0,
+      "entry_frame": 0,
+      "entry_ms": 0,
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.0,
+        "frame_ticks": [
+          21,
+          21
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 42.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "aseprite": {
+        "file": "engine_export.json",
+        "from": 12,
+        "to": 13
+      },
+      "godot": {
+        "speed": 2.857142857142857,
+        "basis": "shortest frame = 1.0",
+        "relative_durations": [
+          1.0,
+          1.0
+        ]
+      },
+      "sprite3d": {
+        "action": "sit",
+        "contract": "action-sit.json",
+        "speed": 2.857142857142857,
+        "basis": "shortest frame = 1.0"
+      }
+    },
+    "talk": {
+      "frames": [
+        13,
+        14,
+        15,
+        14
+      ],
+      "duration_ms": [
+        160,
+        140,
+        160,
+        140
+      ],
+      "total_duration_ms": 600,
+      "loop": true,
+      "loop_policy": "cycle",
+      "events_ms": [],
+      "page": 0,
+      "entry_frame": 1,
+      "entry_ms": 160,
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 6.667,
+        "frame_ticks": [
+          10,
+          8,
+          10,
+          8
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 36.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "aseprite": {
+        "file": "engine_export.json",
+        "from": 14,
+        "to": 17
+      },
+      "godot": {
+        "speed": 7.142857142857143,
+        "basis": "shortest frame = 1.0",
+        "relative_durations": [
+          1.1428571428571428,
+          1.0,
+          1.1428571428571428,
+          1.0
+        ]
+      },
+      "sprite3d": {
+        "action": "talk",
+        "contract": "action-talk.json",
+        "speed": 7.142857142857143,
+        "basis": "shortest frame = 1.0"
+      }
+    },
+    "cast": {
+      "frames": [
+        16,
+        17,
+        18,
+        19
+      ],
+      "duration_ms": [
+        110,
+        120,
+        140,
+        120
+      ],
+      "total_duration_ms": 490,
+      "loop": false,
+      "loop_policy": "oneshot",
+      "events_ms": [
+        {
+          "name": "tell",
+          "at_ms": 110,
+          "at": 1,
+          "position": 1
+        },
+        {
+          "name": "hit",
+          "at_ms": 230,
+          "at": 2,
+          "position": 2
+        }
+      ],
+      "page": 0,
+      "entry_frame": 3,
+      "entry_ms": 370,
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 6.667,
+        "frame_ticks": [
+          7,
+          7,
+          8,
+          7
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 29.4,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "aseprite": {
+        "file": "engine_export.json",
+        "from": 18,
+        "to": 21
+      },
+      "godot": {
+        "speed": 9.090909090909092,
+        "basis": "shortest frame = 1.0",
+        "relative_durations": [
+          1.0,
+          1.0909090909090908,
+          1.2727272727272727,
+          1.0909090909090908
+        ]
+      },
+      "sprite3d": {
+        "action": "cast",
+        "contract": "action-cast.json",
+        "speed": 9.090909090909092,
+        "basis": "shortest frame = 1.0"
+      }
+    },
+    "wave_hi": {
+      "frames": [
+        20,
+        21,
+        22,
+        23
+      ],
+      "duration_ms": [
+        120,
+        120,
+        120,
+        140
+      ],
+      "total_duration_ms": 500,
+      "loop": false,
+      "loop_policy": "oneshot",
+      "events_ms": [],
+      "page": 0,
+      "entry_frame": 3,
+      "entry_ms": 360,
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 6.667,
+        "frame_ticks": [
+          7,
+          7,
+          8,
+          8
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 30.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "aseprite": {
+        "file": "engine_export.json",
+        "from": 22,
+        "to": 25
+      },
+      "godot": {
+        "speed": 8.333333333333334,
+        "basis": "shortest frame = 1.0",
+        "relative_durations": [
+          1.0,
+          1.0,
+          1.0,
+          1.1666666666666667
+        ]
+      },
+      "sprite3d": {
+        "action": "wave_hi",
+        "contract": "action-wave_hi.json",
+        "speed": 8.333333333333334,
+        "basis": "shortest frame = 1.0"
+      }
+    },
+    "nod": {
+      "frames": [
+        24,
+        25,
+        24
+      ],
+      "duration_ms": [
+        120,
+        120,
+        140
+      ],
+      "total_duration_ms": 380,
+      "loop": false,
+      "loop_policy": "oneshot",
+      "events_ms": [],
+      "page": 0,
+      "entry_frame": 0,
+      "entry_ms": 0,
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 6.667,
+        "frame_ticks": [
+          7,
+          7,
+          9
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 22.8,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "aseprite": {
+        "file": "engine_export.json",
+        "from": 26,
+        "to": 28
+      },
+      "godot": {
+        "speed": 8.333333333333334,
+        "basis": "shortest frame = 1.0",
+        "relative_durations": [
+          1.0,
+          1.0,
+          1.1666666666666667
+        ]
+      },
+      "sprite3d": {
+        "action": "nod",
+        "contract": "action-nod.json",
+        "speed": 8.333333333333334,
+        "basis": "shortest frame = 1.0"
+      }
+    },
+    "react_shock": {
+      "frames": [
+        24,
+        26,
+        24
+      ],
+      "duration_ms": [
+        90,
+        130,
+        150
+      ],
+      "total_duration_ms": 370,
+      "loop": false,
+      "loop_policy": "oneshot",
+      "events_ms": [],
+      "page": 0,
+      "entry_frame": 0,
+      "entry_ms": 0,
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 6.667,
+        "frame_ticks": [
+          5,
+          8,
+          9
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 22.2,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "aseprite": {
+        "file": "engine_export.json",
+        "from": 29,
+        "to": 31
+      },
+      "godot": {
+        "speed": 11.11111111111111,
+        "basis": "shortest frame = 1.0",
+        "relative_durations": [
+          1.0,
+          1.4444444444444444,
+          1.6666666666666667
+        ]
+      },
+      "sprite3d": {
+        "action": "react_shock",
+        "contract": "action-react_shock.json",
+        "speed": 11.11111111111111,
+        "basis": "shortest frame = 1.0"
+      }
+    },
+    "cheer": {
+      "frames": [
+        27,
+        28,
+        28,
+        27
+      ],
+      "duration_ms": [
+        110,
+        120,
+        120,
+        140
+      ],
+      "total_duration_ms": 490,
+      "loop": false,
+      "loop_policy": "oneshot",
+      "events_ms": [],
+      "page": 0,
+      "entry_frame": 0,
+      "entry_ms": 0,
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 6.667,
+        "frame_ticks": [
+          7,
+          7,
+          7,
+          8
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 29.4,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "aseprite": {
+        "file": "engine_export.json",
+        "from": 32,
+        "to": 35
+      },
+      "godot": {
+        "speed": 9.090909090909092,
+        "basis": "shortest frame = 1.0",
+        "relative_durations": [
+          1.0,
+          1.0909090909090908,
+          1.0909090909090908,
+          1.2727272727272727
+        ]
+      },
+      "sprite3d": {
+        "action": "cheer",
+        "contract": "action-cheer.json",
+        "speed": 9.090909090909092,
+        "basis": "shortest frame = 1.0"
+      }
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "moving": "walk",
+    "sit": "sit",
+    "talk": "talk",
+    "cast": "cast",
+    "wave_hi": "wave_hi",
+    "nod": "nod",
+    "react_shock": "react_shock",
+    "cheer": "cheer"
+  },
+  "unused_frames": [],
+  "mapping": {
+    "anchor_px": [
+      32.0,
+      59.0
+    ],
+    "frame_size": [
+      64,
+      64
+    ],
+    "anchor_normalized_top_left": [
+      0.5,
+      0.921875
+    ],
+    "sampling": "nearest",
+    "godot": {
+      "animated_sprite_2d": {
+        "centered": false,
+        "offset": [
+          -32.0,
+          -59.0
+        ],
+        "texture_filter": 1
+      },
+      "animated_sprite_3d": {
+        "centered": true,
+        "offset": [
+          0.0,
+          27.0
+        ],
+        "pixel_size": 0.01,
+        "texture_filter": 0
+      }
+    },
+    "unity": {
+      "pivot": [
+        0.5,
+        0.078125
+      ],
+      "pixels_per_unit": 100.0,
+      "filter_mode": "Point"
+    },
+    "phaser": {
+      "origin": [
+        0.5,
+        0.921875
+      ],
+      "pixel_art": true
+    },
+    "pixi": {
+      "anchor": [
+        0.5,
+        0.921875
+      ],
+      "scale_mode": "nearest"
+    },
+    "pitch_compensation": {
+      "applies_to": "yaw-only (fixed-y) billboards seen by a pitched camera",
+      "formula": "scale_y = 1 / cos(camera_pitch), applied about the anchor"
+    }
+  },
+  "files": [
+    {
+      "path": "aseprite/engine_export.png",
+      "sha256": "6bcd3a11969bb5c19e02ab3922a917307d8a263c124e419c177a2e7f5ba7ae53",
+      "bytes": 9369
+    },
+    {
+      "path": "aseprite/engine_export.json",
+      "sha256": "7ac9611d644e498ed49be56124b3f3b1eca20072b2fe7ff251d2de5d5c9a1707",
+      "bytes": 16277
+    },
+    {
+      "path": "godot/engine_export-atlas-00.png",
+      "sha256": "6bcd3a11969bb5c19e02ab3922a917307d8a263c124e419c177a2e7f5ba7ae53",
+      "bytes": 9369
+    },
+    {
+      "path": "godot/engine_export.tres",
+      "sha256": "be75cc8e34e96baa839a2395b7ebd77d584470a90ac63d5d0cf50d0cc39e1dc5",
+      "bytes": 7570
+    },
+    {
+      "path": "godot/engine_export.tscn",
+      "sha256": "d964ba8f07236f5d29eb74bc4ca86bda510d696596c7651ad63c455623d2e1dc",
+      "bytes": 307
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-000.png",
+      "sha256": "8c8ea910bf640939c13d983ce590e8e36f48c7004e7073e2f1c4c68b410129ac",
+      "bytes": 622
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-001.png",
+      "sha256": "a5d162eb1b74473d2c5ce9a218292e31457a7b6d1bcdec58f7b0050b058a5cef",
+      "bytes": 615
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-002.png",
+      "sha256": "5293f8153bb26b2715fd8d78030943afc26b0eabbe2cc12fb44b965af31ad144",
+      "bytes": 638
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-003.png",
+      "sha256": "f49849b5ac982d9a5ce503d9e9e0106b9070ba8d38eb57b60f66627b711eade1",
+      "bytes": 712
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-004.png",
+      "sha256": "116ab487662960db6dad088b6bcfec37216b3fe917ef9e028e8ac39b1305bbf3",
+      "bytes": 672
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-005.png",
+      "sha256": "504b280a73d45081a0dbfb6b26514950440b4be1f7d501d49c81715cd416d0fc",
+      "bytes": 662
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-006.png",
+      "sha256": "d26081dbaf0f6ce4f084905dd25fa9d31ca60b5befba8ddbe34105f7cd0eaf9a",
+      "bytes": 673
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-007.png",
+      "sha256": "05e917f7d1c62e2feab17bb4bd41ec03d2be95580c1dd14bef617d6318e96f03",
+      "bytes": 669
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-008.png",
+      "sha256": "29bbe4d5bc4508ffbb3e0fa65169b07e1c11e879fd50795c37b33c912b25777a",
+      "bytes": 678
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-009.png",
+      "sha256": "c9757d457bd341c22db9b775691de7e98613ff82de9aa59ea9fdcaa58f90f023",
+      "bytes": 675
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-010.png",
+      "sha256": "9816e7aad8338f49643a91a16cc554ca3184dd6e87492a96e1aa9944264f1dd6",
+      "bytes": 691
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-011.png",
+      "sha256": "e07ed406ab67de81b76418a19eafbbff69ba4cf5ce3c6d2964a7f5f87f36acbd",
+      "bytes": 649
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-012.png",
+      "sha256": "6bbab65b696cd66c2f5f51b6d6c445449dead20ac8517aa5715a6305ed3f0c0b",
+      "bytes": 643
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-013.png",
+      "sha256": "1bbc38c8b9b0916789f1b8efb164291984fb363c07669a11ce67f3c227072c91",
+      "bytes": 655
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-014.png",
+      "sha256": "c84d6aa7dc2800bc38f75eb270e83c86398bbe08b7878a9853f707eba7fe2a17",
+      "bytes": 639
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-015.png",
+      "sha256": "5f12beb278161ce4d96650f0cf696f521845d26a3e76e8efd900d351454fe69b",
+      "bytes": 658
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-016.png",
+      "sha256": "d93f4c42a9fd0f1d91f14b617a2c53be89308cfc8f7be1db9f19bd548b6a81df",
+      "bytes": 690
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-017.png",
+      "sha256": "22d0b6c776eaaee4d1c63a49b966f648b5668f86724915c5c8a1d6c56af79552",
+      "bytes": 693
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-018.png",
+      "sha256": "2f98064dd689895942a573cdf4b9e1c368b5ed47f108ed20e556515ea33c1cf3",
+      "bytes": 719
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-019.png",
+      "sha256": "8783fa053253391da8f3d8dde020c68b2b1b65405e07b91af51ef7a0565555e4",
+      "bytes": 616
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-020.png",
+      "sha256": "7c01d429cc250d8d8a4ac1f0da7be4ad2f7c6eda94d5c4598cebd2e7cef95e07",
+      "bytes": 638
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-021.png",
+      "sha256": "4c5546330325f5a1720f465793fa450a9e713b6c2e8a86fe47bf609c9ea6aafe",
+      "bytes": 657
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-022.png",
+      "sha256": "ba33406e049218203cfb6d1d3e8989bed080bc7a48e9ade7fe06af37d44362f8",
+      "bytes": 658
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-023.png",
+      "sha256": "fcaf89c59385137f8c3c129eb64aacc20be047139f6d356a4e67c2496ebfb44e",
+      "bytes": 647
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-024.png",
+      "sha256": "ab489fe55011a011ae101504d9a16432e462b1367fb017037141d2696a56d5b7",
+      "bytes": 612
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-025.png",
+      "sha256": "bc679b6cd8774a8f5f1b66fa267a8277a6581abc375982ebf2c7c8766316b76d",
+      "bytes": 675
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-026.png",
+      "sha256": "20301614fbeba3d79e1b1694e2e23ca2daf3d16e3e57d187c0534dc7360d8102",
+      "bytes": 715
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-027.png",
+      "sha256": "bff3941adf3b4efe2fbecc52a63cd8c1bc69295f987bcda34aea9ca16641dbc2",
+      "bytes": 666
+    },
+    {
+      "path": "godot-sprite3d/frames/frame-028.png",
+      "sha256": "b43a2ccd727ba574b4a11213c026893ab6d41bea2b0486c0bb01eacb297e74e0",
+      "bytes": 650
+    },
+    {
+      "path": "godot-sprite3d/action-idle.json",
+      "sha256": "c97c55b86bf0b6a3238113a2d8e7e86580b12a04e5556d7ebb2f203c712f4bfb",
+      "bytes": 1084
+    },
+    {
+      "path": "godot-sprite3d/action-walk.json",
+      "sha256": "62273ff0ff5aefb1c6a800add8b7902979ddd0c66da0fc970634ccc6d97d7b9b",
+      "bytes": 1691
+    },
+    {
+      "path": "godot-sprite3d/action-sit.json",
+      "sha256": "9275f134ed9446b37355b45282eeb798aa4e70184318312cc0ec6080da173d4b",
+      "bytes": 865
+    },
+    {
+      "path": "godot-sprite3d/action-talk.json",
+      "sha256": "54ceaf9830d63d53d84a68c50933f2526ab22e15fb79fef0ccbafbcbd27e246e",
+      "bytes": 1084
+    },
+    {
+      "path": "godot-sprite3d/action-cast.json",
+      "sha256": "e7608409d8935568fb16b3e178bf731011374f690561438e0ff683169aef7539",
+      "bytes": 1267
+    },
+    {
+      "path": "godot-sprite3d/action-wave_hi.json",
+      "sha256": "47a54e8e3997cc35137c418f05dfc599be008f9bcc7d4d2fa274e7c99526537d",
+      "bytes": 1076
+    },
+    {
+      "path": "godot-sprite3d/action-nod.json",
+      "sha256": "ba47becd9d8c8dcc4041e0ed46a6358c736e8ceb2df2a11b3ea6588647cd30a4",
+      "bytes": 977
+    },
+    {
+      "path": "godot-sprite3d/action-react_shock.json",
+      "sha256": "3e2fba0c6f5dea58e40ed88f7b80366dcc3f1274127c6906a09401e1e053dca8",
+      "bytes": 984
+    },
+    {
+      "path": "godot-sprite3d/action-cheer.json",
+      "sha256": "e7f95edc9afed79d5d736e4602d0a8115a1ddb52f1b49fe87842491eede3cad0",
+      "bytes": 1087
+    },
+    {
+      "path": "godot-sprite3d/engine_export.tres",
+      "sha256": "23a5ec5aebd47b6614f42fad088ef8da2b3c6cc2b8fec19b87fc3a489d914d2a",
+      "bytes": 5214
+    },
+    {
+      "path": "godot-sprite3d/engine_export.tscn",
+      "sha256": "d439ed2f0aed0a66f3bb3f698666957d9901e151d8ec6a134ac2dd197795ff91",
+      "bytes": 319
+    },
+    {
+      "path": "godot-sprite3d/bundle.json",
+      "sha256": "80f4b396ca075932caf23764a2fd8ac1dc790daeaffd487e14e6531800625d0e",
+      "bytes": 1164
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "round trip: every written atlas, Aseprite JSON, SpriteFrames .tres, scene .tscn and Sprite3D contract was parsed back and compared with the source frames (exact RGBA), integer durations, loop flags, events and the shared anchor",
+    "notProven": [
+      "Imports into the Aseprite, Godot 4, Phaser, PixiJS and Unity editors or runtimes were not run; only parse-level round trips were checked.",
+      "Engine import settings (filter, compression, mipmaps) are not written; set them as engine-export.md describes.",
+      "Animation quality, timing feel and silhouette consistency are not judged."
+    ],
+    "checks": [
+      {
+        "id": "aseprite_roundtrip",
+        "status": "pass",
+        "value": {
+          "pages": 1,
+          "frames": 36
+        },
+        "threshold": null
+      },
+      {
+        "id": "aseprite_pivot_rounding_px",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 0
+      },
+      {
+        "id": "godot_spriteframes_roundtrip",
+        "status": "pass",
+        "value": {
+          "animations": 9
+        },
+        "threshold": null
+      },
+      {
+        "id": "godot_spriteframes_duration_error_ms",
+        "status": "pass",
+        "value": 2.842170943040401e-14,
+        "threshold": 1e-06
+      },
+      {
+        "id": "godot_sprite3d_frames_roundtrip",
+        "status": "pass",
+        "value": {
+          "animations": 9
+        },
+        "threshold": null
+      },
+      {
+        "id": "godot_sprite3d_frames_duration_error_ms",
+        "status": "pass",
+        "value": 2.842170943040401e-14,
+        "threshold": 1e-06
+      },
+      {
+        "id": "sprite3d_paths_relative",
+        "status": "pass",
+        "value": {
+          "contracts": 9
+        },
+        "threshold": null
+      },
+      {
+        "id": "atlas_max_side_px",
+        "status": "pass",
+        "value": 410,
+        "threshold": 4096
+      },
+      {
+        "id": "source_frame_hashes",
+        "status": "pass",
+        "value": {
+          "verified": 29,
+          "frames": 29
+        },
+        "threshold": null
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../compiled-clips/animation-clips.json",
+        "sha256": "f7489416519ca6c8e8068f435030df75c3e33e1803321a751efe93c8794c1c1e",
+        "bytes": 69070
+      },
+      {
+        "path": "../compiled-clips/frames/frame-00.png",
+        "sha256": "b89299fc59881c686edcdf005ae8962bef12726f8999a7fe57814f4af9025a14",
+        "bytes": 628
+      },
+      {
+        "path": "../compiled-clips/frames/frame-01.png",
+        "sha256": "b5f4ee0916c0717e97424e790cade139bb73562e1877e341cc22af6e6560ad44",
+        "bytes": 621
+      },
+      {
+        "path": "../compiled-clips/frames/frame-02.png",
+        "sha256": "f0b66374957be6cdd625be262b15d28c51dc32fb20a9b56e6d967d44b22b03bd",
+        "bytes": 641
+      },
+      {
+        "path": "../compiled-clips/frames/frame-03.png",
+        "sha256": "6c2397584dbdf7246acf5cdd88d0d5f0342b218b59dd8739785bfb9b56bfadab",
+        "bytes": 726
+      },
+      {
+        "path": "../compiled-clips/frames/frame-04.png",
+        "sha256": "503386248419ff20f330cd98c34996e171809bc12ca8896209b2cc3e2f73e25d",
+        "bytes": 688
+      },
+      {
+        "path": "../compiled-clips/frames/frame-05.png",
+        "sha256": "d5c127f3194351a602a6959361a9b1533e5d94bec0183f781e0557b60a7b784f",
+        "bytes": 661
+      },
+      {
+        "path": "../compiled-clips/frames/frame-06.png",
+        "sha256": "12691b1f1e6765d0bbf153ba70b1a758b74e8c7bf17b50d474ba1410674f4177",
+        "bytes": 676
+      },
+      {
+        "path": "../compiled-clips/frames/frame-07.png",
+        "sha256": "d6616d8289504c048c827057c63285748acec593381af2040668dfa37eab0722",
+        "bytes": 675
+      },
+      {
+        "path": "../compiled-clips/frames/frame-08.png",
+        "sha256": "8409fbda9e6b0122f7513110ff5c1440b5f386d04c50b963d4d2aa93773b9d0f",
+        "bytes": 690
+      },
+      {
+        "path": "../compiled-clips/frames/frame-09.png",
+        "sha256": "cca781a0a3caee504acc10dacbb83c24b8d5fa73fc9dc289d607e0901e74f01c",
+        "bytes": 698
+      },
+      {
+        "path": "../compiled-clips/frames/frame-10.png",
+        "sha256": "8916fa00d5b77181b1d4dba812a67ab1fd95a7aa31de60efc92bb6188cd0e560",
+        "bytes": 705
+      },
+      {
+        "path": "../compiled-clips/frames/frame-11.png",
+        "sha256": "664a7ce50cae74eda87774e380a84fda8e0c538792f858c9115ffb55be9fdf8d",
+        "bytes": 670
+      },
+      {
+        "path": "../compiled-clips/frames/frame-12.png",
+        "sha256": "81f6f045c92b3255682a4e328fa9b4af6201a2a5ec0e4d7c2bcaa86530c1be9d",
+        "bytes": 642
+      },
+      {
+        "path": "../compiled-clips/frames/frame-13.png",
+        "sha256": "ac61c45c8904d9d8beae7b73cebe7a20bcdf17f8ec1d81de9834aec3937b0914",
+        "bytes": 666
+      },
+      {
+        "path": "../compiled-clips/frames/frame-14.png",
+        "sha256": "6402dd56da3e1c45dcdef9551cb2d2d5d9d0fbcb8b5404ccbefc806611bc8e20",
+        "bytes": 645
+      },
+      {
+        "path": "../compiled-clips/frames/frame-15.png",
+        "sha256": "6c7090510378d706934e962350c6b955564b80918c06453ed9f8fa9f748e4707",
+        "bytes": 655
+      },
+      {
+        "path": "../compiled-clips/frames/frame-16.png",
+        "sha256": "ab1c1591254e1792124e19151eaabbe3c0a217efb49a35ccd795295d2770927d",
+        "bytes": 729
+      },
+      {
+        "path": "../compiled-clips/frames/frame-17.png",
+        "sha256": "386f85303f5680067b460726dbec20a1e8ae872e065a189e99c9b142836a116c",
+        "bytes": 686
+      },
+      {
+        "path": "../compiled-clips/frames/frame-18.png",
+        "sha256": "25ea6038a35f5dd8e4cfd845a7cd4effb83d2eb766062422c193f275b1e05dba",
+        "bytes": 736
+      },
+      {
+        "path": "../compiled-clips/frames/frame-19.png",
+        "sha256": "97eea27b397edb8eabab46f0a07498f380534794cedcabc1a204cd10135b2e53",
+        "bytes": 620
+      },
+      {
+        "path": "../compiled-clips/frames/frame-20.png",
+        "sha256": "fcfaa51fbadb8001839f36012df0b104b49c064f94d7413b279aaf89195452d9",
+        "bytes": 642
+      },
+      {
+        "path": "../compiled-clips/frames/frame-21.png",
+        "sha256": "2cbbcead3240897a4e32eff8c27131834de0c4dc38fb941b06f9a63e99db3e44",
+        "bytes": 659
+      },
+      {
+        "path": "../compiled-clips/frames/frame-22.png",
+        "sha256": "0f5445a87bd0b8483d78d7709fd7bec112dc62e8af487c704d885a78da5717dd",
+        "bytes": 670
+      },
+      {
+        "path": "../compiled-clips/frames/frame-23.png",
+        "sha256": "8b6b3766f09a7fb2f2ac35a4ae95baeeae1a84b312d2e7b17dc049922f8f0562",
+        "bytes": 655
+      },
+      {
+        "path": "../compiled-clips/frames/frame-24.png",
+        "sha256": "b5affcb4aa11be5684ca6cbdcbf210dc68df522cf030faddf51c0603da083ad8",
+        "bytes": 622
+      },
+      {
+        "path": "../compiled-clips/frames/frame-25.png",
+        "sha256": "8fc247f972ce2735deffba93ed6da7dc1d4da9d24e74653d66d2267e0add48aa",
+        "bytes": 680
+      },
+      {
+        "path": "../compiled-clips/frames/frame-26.png",
+        "sha256": "c03db906f54f40168e379ce22efa4cb0ca6770ac3738aa7d7ec03d4326b9e123",
+        "bytes": 724
+      },
+      {
+        "path": "../compiled-clips/frames/frame-27.png",
+        "sha256": "9b3c439da23460e520591fb4bf3ea2c88f95498b7530ec9f990b76ef5e7f11b6",
+        "bytes": 688
+      },
+      {
+        "path": "../compiled-clips/frames/frame-28.png",
+        "sha256": "eacf2c1aba7d93e9048208c0dc557846d78e271795e33230caaaad920cccb987",
+        "bytes": 667
+      }
+    ],
+    "outputs": [
+      {
+        "path": "aseprite/engine_export.png",
+        "sha256": "6bcd3a11969bb5c19e02ab3922a917307d8a263c124e419c177a2e7f5ba7ae53"
+      },
+      {
+        "path": "aseprite/engine_export.json",
+        "sha256": "7ac9611d644e498ed49be56124b3f3b1eca20072b2fe7ff251d2de5d5c9a1707"
+      },
+      {
+        "path": "godot/engine_export-atlas-00.png",
+        "sha256": "6bcd3a11969bb5c19e02ab3922a917307d8a263c124e419c177a2e7f5ba7ae53"
+      },
+      {
+        "path": "godot/engine_export.tres",
+        "sha256": "be75cc8e34e96baa839a2395b7ebd77d584470a90ac63d5d0cf50d0cc39e1dc5"
+      },
+      {
+        "path": "godot/engine_export.tscn",
+        "sha256": "d964ba8f07236f5d29eb74bc4ca86bda510d696596c7651ad63c455623d2e1dc"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-000.png",
+        "sha256": "8c8ea910bf640939c13d983ce590e8e36f48c7004e7073e2f1c4c68b410129ac"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-001.png",
+        "sha256": "a5d162eb1b74473d2c5ce9a218292e31457a7b6d1bcdec58f7b0050b058a5cef"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-002.png",
+        "sha256": "5293f8153bb26b2715fd8d78030943afc26b0eabbe2cc12fb44b965af31ad144"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-003.png",
+        "sha256": "f49849b5ac982d9a5ce503d9e9e0106b9070ba8d38eb57b60f66627b711eade1"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-004.png",
+        "sha256": "116ab487662960db6dad088b6bcfec37216b3fe917ef9e028e8ac39b1305bbf3"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-005.png",
+        "sha256": "504b280a73d45081a0dbfb6b26514950440b4be1f7d501d49c81715cd416d0fc"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-006.png",
+        "sha256": "d26081dbaf0f6ce4f084905dd25fa9d31ca60b5befba8ddbe34105f7cd0eaf9a"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-007.png",
+        "sha256": "05e917f7d1c62e2feab17bb4bd41ec03d2be95580c1dd14bef617d6318e96f03"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-008.png",
+        "sha256": "29bbe4d5bc4508ffbb3e0fa65169b07e1c11e879fd50795c37b33c912b25777a"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-009.png",
+        "sha256": "c9757d457bd341c22db9b775691de7e98613ff82de9aa59ea9fdcaa58f90f023"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-010.png",
+        "sha256": "9816e7aad8338f49643a91a16cc554ca3184dd6e87492a96e1aa9944264f1dd6"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-011.png",
+        "sha256": "e07ed406ab67de81b76418a19eafbbff69ba4cf5ce3c6d2964a7f5f87f36acbd"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-012.png",
+        "sha256": "6bbab65b696cd66c2f5f51b6d6c445449dead20ac8517aa5715a6305ed3f0c0b"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-013.png",
+        "sha256": "1bbc38c8b9b0916789f1b8efb164291984fb363c07669a11ce67f3c227072c91"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-014.png",
+        "sha256": "c84d6aa7dc2800bc38f75eb270e83c86398bbe08b7878a9853f707eba7fe2a17"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-015.png",
+        "sha256": "5f12beb278161ce4d96650f0cf696f521845d26a3e76e8efd900d351454fe69b"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-016.png",
+        "sha256": "d93f4c42a9fd0f1d91f14b617a2c53be89308cfc8f7be1db9f19bd548b6a81df"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-017.png",
+        "sha256": "22d0b6c776eaaee4d1c63a49b966f648b5668f86724915c5c8a1d6c56af79552"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-018.png",
+        "sha256": "2f98064dd689895942a573cdf4b9e1c368b5ed47f108ed20e556515ea33c1cf3"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-019.png",
+        "sha256": "8783fa053253391da8f3d8dde020c68b2b1b65405e07b91af51ef7a0565555e4"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-020.png",
+        "sha256": "7c01d429cc250d8d8a4ac1f0da7be4ad2f7c6eda94d5c4598cebd2e7cef95e07"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-021.png",
+        "sha256": "4c5546330325f5a1720f465793fa450a9e713b6c2e8a86fe47bf609c9ea6aafe"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-022.png",
+        "sha256": "ba33406e049218203cfb6d1d3e8989bed080bc7a48e9ade7fe06af37d44362f8"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-023.png",
+        "sha256": "fcaf89c59385137f8c3c129eb64aacc20be047139f6d356a4e67c2496ebfb44e"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-024.png",
+        "sha256": "ab489fe55011a011ae101504d9a16432e462b1367fb017037141d2696a56d5b7"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-025.png",
+        "sha256": "bc679b6cd8774a8f5f1b66fa267a8277a6581abc375982ebf2c7c8766316b76d"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-026.png",
+        "sha256": "20301614fbeba3d79e1b1694e2e23ca2daf3d16e3e57d187c0534dc7360d8102"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-027.png",
+        "sha256": "bff3941adf3b4efe2fbecc52a63cd8c1bc69295f987bcda34aea9ca16641dbc2"
+      },
+      {
+        "path": "godot-sprite3d/frames/frame-028.png",
+        "sha256": "b43a2ccd727ba574b4a11213c026893ab6d41bea2b0486c0bb01eacb297e74e0"
+      },
+      {
+        "path": "godot-sprite3d/action-idle.json",
+        "sha256": "c97c55b86bf0b6a3238113a2d8e7e86580b12a04e5556d7ebb2f203c712f4bfb"
+      },
+      {
+        "path": "godot-sprite3d/action-walk.json",
+        "sha256": "62273ff0ff5aefb1c6a800add8b7902979ddd0c66da0fc970634ccc6d97d7b9b"
+      },
+      {
+        "path": "godot-sprite3d/action-sit.json",
+        "sha256": "9275f134ed9446b37355b45282eeb798aa4e70184318312cc0ec6080da173d4b"
+      },
+      {
+        "path": "godot-sprite3d/action-talk.json",
+        "sha256": "54ceaf9830d63d53d84a68c50933f2526ab22e15fb79fef0ccbafbcbd27e246e"
+      },
+      {
+        "path": "godot-sprite3d/action-cast.json",
+        "sha256": "e7608409d8935568fb16b3e178bf731011374f690561438e0ff683169aef7539"
+      },
+      {
+        "path": "godot-sprite3d/action-wave_hi.json",
+        "sha256": "47a54e8e3997cc35137c418f05dfc599be008f9bcc7d4d2fa274e7c99526537d"
+      },
+      {
+        "path": "godot-sprite3d/action-nod.json",
+        "sha256": "ba47becd9d8c8dcc4041e0ed46a6358c736e8ceb2df2a11b3ea6588647cd30a4"
+      },
+      {
+        "path": "godot-sprite3d/action-react_shock.json",
+        "sha256": "3e2fba0c6f5dea58e40ed88f7b80366dcc3f1274127c6906a09401e1e053dca8"
+      },
+      {
+        "path": "godot-sprite3d/action-cheer.json",
+        "sha256": "e7f95edc9afed79d5d736e4602d0a8115a1ddb52f1b49fe87842491eede3cad0"
+      },
+      {
+        "path": "godot-sprite3d/engine_export.tres",
+        "sha256": "23a5ec5aebd47b6614f42fad088ef8da2b3c6cc2b8fec19b87fc3a489d914d2a"
+      },
+      {
+        "path": "godot-sprite3d/engine_export.tscn",
+        "sha256": "d439ed2f0aed0a66f3bb3f698666957d9901e151d8ec6a134ac2dd197795ff91"
+      },
+      {
+        "path": "godot-sprite3d/bundle.json",
+        "sha256": "80f4b396ca075932caf23764a2fd8ac1dc790daeaffd487e14e6531800625d0e"
+      }
+    ],
+    "tool": {
+      "name": "export_engine.py",
+      "version": "0.5.0"
+    }
+  }
+}

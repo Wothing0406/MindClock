@@ -1,0 +1,2319 @@
+{
+  "schema": "generate2dmap.map_bundle.v2",
+  "id": "group-study-room",
+  "tile_size": 16,
+  "world": {
+    "width": 512,
+    "height": 320,
+    "unit": "px"
+  },
+  "terrain": {
+    "vertex_grid": "terrain-vertices.json",
+    "materials": [
+      "wood_floor",
+      "group_carpet",
+      "room_wall"
+    ],
+    "sha256": "4eb84c5228c5b92c7e8c9d93577ba0da7b259958426dd519a3bf6990e0294b66"
+  },
+  "tilesets": [
+    {
+      "id": "wood_floor-cafe_wall-wang16",
+      "manifest": "tilesets/wood_floor-cafe_wall-wang16/wood_floor-cafe_wall-wang16.tileset.json",
+      "sha256": "2dbd3f9d1b7bb730cbd179ef4ae27d3ccb48acdbea09b07100e9df4ee2a63198"
+    },
+    {
+      "id": "wood_floor-stone_zone-wang16",
+      "manifest": "tilesets/wood_floor-stone_zone-wang16/wood_floor-stone_zone-wang16.tileset.json",
+      "sha256": "fa928786d5aaab3ba4be59a4fb49437f8188403f4817ada48443a5901ffbc628"
+    },
+    {
+      "id": "wood_floor-sun_rug-wang16",
+      "manifest": "tilesets/wood_floor-sun_rug-wang16/wood_floor-sun_rug-wang16.tileset.json",
+      "sha256": "1e62267c8f4884c16f6a277cad51259e93d7c1f543346f9bde099d684e30014a"
+    },
+    {
+      "id": "wood_floor-group_carpet-wang16",
+      "manifest": "tilesets/wood_floor-group_carpet-wang16/wood_floor-group_carpet-wang16.tileset.json",
+      "sha256": "dc6cc8ade9fde719d9fe531ecd056e1ef8dc8cb44aef225f4726f4f6fcd094c5"
+    }
+  ],
+  "layers": [
+    {
+      "name": "ground",
+      "kind": "tiles",
+      "tileset": "wood_floor-cafe_wall-wang16",
+      "data": [
+        [
+          32,
+          48,
+          16,
+          0,
+          32,
+          0,
+          16,
+          32,
+          48,
+          0,
+          16,
+          32,
+          48,
+          32,
+          48,
+          16,
+          32,
+          48,
+          0,
+          48,
+          32,
+          48,
+          0,
+          16,
+          32,
+          16,
+          32,
+          48,
+          0,
+          32,
+          16,
+          0
+        ],
+        [
+          48,
+          0,
+          32,
+          48,
+          16,
+          32,
+          48,
+          0,
+          32,
+          16,
+          32,
+          0,
+          16,
+          48,
+          32,
+          48,
+          0,
+          16,
+          32,
+          16,
+          48,
+          16,
+          32,
+          48,
+          16,
+          0,
+          16,
+          0,
+          16,
+          0,
+          32,
+          48
+        ],
+        [
+          0,
+          16,
+          48,
+          32,
+          0,
+          16,
+          0,
+          16,
+          48,
+          32,
+          48,
+          16,
+          48,
+          16,
+          48,
+          16,
+          32,
+          0,
+          48,
+          0,
+          16,
+          0,
+          48,
+          0,
+          48,
+          32,
+          48,
+          16,
+          32,
+          16,
+          48,
+          0
+        ],
+        [
+          16,
+          48,
+          32,
+          48,
+          16,
+          0,
+          16,
+          32,
+          0,
+          48,
+          32,
+          48,
+          0,
+          32,
+          16,
+          32,
+          16,
+          32,
+          0,
+          16,
+          0,
+          32,
+          0,
+          48,
+          0,
+          48,
+          32,
+          48,
+          0,
+          32,
+          0,
+          32
+        ],
+        [
+          48,
+          16,
+          48,
+          0,
+          48,
+          16,
+          0,
+          48,
+          16,
+          0,
+          48,
+          0,
+          48,
+          16,
+          32,
+          16,
+          32,
+          0,
+          16,
+          32,
+          48,
+          16,
+          32,
+          0,
+          16,
+          32,
+          16,
+          0,
+          16,
+          48,
+          16,
+          48
+        ],
+        [
+          16,
+          48,
+          0,
+          48,
+          0,
+          32,
+          48,
+          0,
+          32,
+          48,
+          32,
+          48,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          0,
+          32,
+          48,
+          16,
+          48,
+          0,
+          32,
+          48,
+          0,
+          32,
+          48,
+          0
+        ],
+        [
+          32,
+          0,
+          16,
+          32,
+          48,
+          16,
+          0,
+          16,
+          48,
+          32,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          0,
+          32,
+          16,
+          48,
+          0,
+          16,
+          48,
+          0,
+          16,
+          32
+        ],
+        [
+          48,
+          16,
+          0,
+          16,
+          0,
+          32,
+          16,
+          48,
+          16,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          48,
+          32,
+          0,
+          16,
+          32,
+          0,
+          32,
+          48,
+          0
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          0,
+          32,
+          48,
+          32,
+          48,
+          16,
+          0,
+          48,
+          32,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          0,
+          32,
+          48,
+          32,
+          48,
+          0,
+          48,
+          16,
+          48
+        ],
+        [
+          48,
+          0,
+          16,
+          48,
+          0,
+          32,
+          16,
+          0,
+          48,
+          32,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          48,
+          16,
+          48,
+          0,
+          16,
+          0,
+          16,
+          0,
+          32,
+          0
+        ],
+        [
+          0,
+          48,
+          0,
+          16,
+          32,
+          0,
+          32,
+          16,
+          32,
+          0,
+          16,
+          32,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          0,
+          32,
+          0,
+          48,
+          0,
+          48,
+          32,
+          48,
+          32,
+          48,
+          0,
+          16
+        ],
+        [
+          32,
+          0,
+          48,
+          32,
+          48,
+          16,
+          48,
+          32,
+          16,
+          32,
+          0,
+          48,
+          0,
+          48,
+          16,
+          0,
+          48,
+          32,
+          16,
+          32,
+          16,
+          48,
+          16,
+          32,
+          16,
+          0,
+          16,
+          32,
+          16,
+          0,
+          16,
+          32
+        ],
+        [
+          48,
+          32,
+          0,
+          48,
+          0,
+          32,
+          0,
+          48,
+          0,
+          48,
+          16,
+          32,
+          48,
+          16,
+          0,
+          16,
+          0,
+          16,
+          48,
+          0,
+          32,
+          0,
+          32,
+          48,
+          0,
+          48,
+          0,
+          48,
+          0,
+          32,
+          0,
+          48
+        ],
+        [
+          0,
+          48,
+          16,
+          0,
+          32,
+          16,
+          32,
+          16,
+          32,
+          0,
+          32,
+          48,
+          32,
+          48,
+          16,
+          0,
+          32,
+          0,
+          16,
+          48,
+          16,
+          32,
+          48,
+          16,
+          32,
+          0,
+          16,
+          32,
+          16,
+          0,
+          16,
+          0
+        ],
+        [
+          16,
+          32,
+          48,
+          16,
+          0,
+          32,
+          0,
+          32,
+          48,
+          16,
+          0,
+          32,
+          48,
+          0,
+          32,
+          48,
+          0,
+          16,
+          32,
+          0,
+          32,
+          48,
+          16,
+          32,
+          48,
+          16,
+          32,
+          48,
+          0,
+          48,
+          32,
+          48
+        ],
+        [
+          32,
+          16,
+          0,
+          32,
+          16,
+          48,
+          32,
+          48,
+          0,
+          32,
+          16,
+          48,
+          0,
+          48,
+          16,
+          0,
+          16,
+          32,
+          0,
+          16,
+          48,
+          0,
+          32,
+          48,
+          16,
+          0,
+          48,
+          16,
+          32,
+          0,
+          16,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "ground-wood_floor-group_carpet-wang16",
+      "kind": "tiles",
+      "tileset": "wood_floor-group_carpet-wang16",
+      "data": [
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          49,
+          51,
+          35,
+          3,
+          19,
+          35,
+          3,
+          2,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          33,
+          3,
+          55,
+          47,
+          31,
+          47,
+          63,
+          15,
+          63,
+          59,
+          35,
+          50,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          33,
+          55,
+          31,
+          63,
+          31,
+          15,
+          31,
+          15,
+          31,
+          15,
+          31,
+          47,
+          27,
+          50,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          35,
+          3,
+          51,
+          35,
+          51,
+          3,
+          19,
+          3,
+          19,
+          55,
+          63,
+          15,
+          31,
+          15,
+          31,
+          47,
+          31,
+          47,
+          31,
+          63,
+          31,
+          47,
+          11,
+          3,
+          19,
+          35,
+          3,
+          35,
+          51,
+          3,
+          19,
+          35
+        ],
+        [
+          15,
+          63,
+          47,
+          63,
+          15,
+          47,
+          15,
+          47,
+          31,
+          15,
+          31,
+          47,
+          63,
+          47,
+          63,
+          15,
+          47,
+          63,
+          47,
+          15,
+          63,
+          15,
+          63,
+          31,
+          47,
+          63,
+          31,
+          47,
+          63,
+          47,
+          15,
+          31
+        ],
+        [
+          31,
+          15,
+          31,
+          47,
+          63,
+          15,
+          47,
+          63,
+          47,
+          63,
+          47,
+          63,
+          47,
+          15,
+          47,
+          31,
+          63,
+          15,
+          31,
+          63,
+          15,
+          63,
+          31,
+          47,
+          63,
+          47,
+          63,
+          31,
+          47,
+          63,
+          31,
+          47
+        ],
+        [
+          28,
+          44,
+          12,
+          28,
+          44,
+          12,
+          44,
+          12,
+          28,
+          45,
+          63,
+          31,
+          63,
+          31,
+          63,
+          47,
+          15,
+          63,
+          47,
+          31,
+          47,
+          15,
+          30,
+          60,
+          12,
+          28,
+          44,
+          60,
+          44,
+          60,
+          44,
+          28
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          4,
+          61,
+          47,
+          31,
+          47,
+          31,
+          63,
+          31,
+          47,
+          15,
+          47,
+          63,
+          30,
+          8,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          36,
+          12,
+          13,
+          63,
+          47,
+          15,
+          47,
+          15,
+          47,
+          62,
+          60,
+          40,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          36,
+          12,
+          44,
+          60,
+          44,
+          28,
+          44,
+          24,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      ]
+    },
+    {
+      "name": "props",
+      "kind": "objects"
+    }
+  ],
+  "props": {
+    "shared_long_table": {
+      "label": "shared_long_table",
+      "display_name": "shared_long_table",
+      "image": "props/shared_long_table.png",
+      "sha256": "e7ff1bf2fd8fd651757c83e74e11755b37745ff1a1528d911ed3409ad5d2989f",
+      "anchor_px": [
+        48,
+        38
+      ],
+      "footprint": {
+        "shape": "rect",
+        "width": 84,
+        "depth": 28,
+        "offset": [
+          0,
+          -10
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      },
+      "solid": true,
+      "occlusion_class": "low",
+      "status": "accepted",
+      "size": [
+        96,
+        44
+      ],
+      "origin": "pixelspec"
+    },
+    "voice_mic_stand": {
+      "label": "voice_mic_stand",
+      "display_name": "voice_mic_stand",
+      "image": "props/voice_mic_stand.png",
+      "sha256": "500714341bedc3c4d1b77b7663031069565700f3e4d84fa9bb3ca6c162e7b269",
+      "anchor_px": [
+        9,
+        25
+      ],
+      "footprint": {
+        "shape": "rect",
+        "width": 14,
+        "depth": 10,
+        "offset": [
+          0,
+          -4
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      },
+      "solid": true,
+      "occlusion_class": "low",
+      "status": "accepted",
+      "size": [
+        18,
+        28
+      ],
+      "origin": "pixelspec"
+    },
+    "group_jukebox": {
+      "label": "group_jukebox",
+      "display_name": "group_jukebox",
+      "image": "props/group_jukebox.png",
+      "sha256": "6d6491050bcd201bca637ecd48c87ac6e9c2366109e98ca420c838a08ece5eaf",
+      "anchor_px": [
+        12,
+        31
+      ],
+      "footprint": {
+        "shape": "rect",
+        "width": 20,
+        "depth": 12,
+        "offset": [
+          0,
+          -6
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      },
+      "solid": true,
+      "occlusion_class": "low",
+      "status": "accepted",
+      "size": [
+        22,
+        32
+      ],
+      "origin": "pixelspec"
+    },
+    "tutor_whiteboard": {
+      "label": "tutor_whiteboard",
+      "display_name": "tutor_whiteboard",
+      "image": "props/tutor_whiteboard.png",
+      "sha256": "163385d57f575dcba1e67fac8e811c17ddc1174779d2c2f4bc8a28b94678f16a",
+      "anchor_px": [
+        28,
+        27
+      ],
+      "footprint": {
+        "shape": "rect",
+        "width": 48,
+        "depth": 16,
+        "offset": [
+          0,
+          -6
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      },
+      "solid": true,
+      "occlusion_class": "low",
+      "status": "accepted",
+      "size": [
+        56,
+        30
+      ],
+      "origin": "pixelspec"
+    }
+  },
+  "objects": [
+    {
+      "id": "group-table-main",
+      "prop": "shared_long_table",
+      "kind": "shared_long_table",
+      "x": 256,
+      "y": 176,
+      "anchor_px": [
+        48,
+        38
+      ],
+      "solid": true,
+      "sortY": 176,
+      "occlusion": "low",
+      "scale": 1,
+      "flip_x": false,
+      "footprint": {
+        "shape": "rect",
+        "width": 84,
+        "depth": 28,
+        "offset": [
+          0,
+          -10
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      }
+    },
+    {
+      "id": "group-mic-node",
+      "prop": "voice_mic_stand",
+      "kind": "voice_mic_stand",
+      "x": 144,
+      "y": 88,
+      "anchor_px": [
+        9,
+        25
+      ],
+      "solid": true,
+      "sortY": 88,
+      "occlusion": "low",
+      "scale": 1,
+      "flip_x": false,
+      "footprint": {
+        "shape": "rect",
+        "width": 14,
+        "depth": 10,
+        "offset": [
+          0,
+          -4
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      }
+    },
+    {
+      "id": "group-jukebox-1",
+      "prop": "group_jukebox",
+      "kind": "group_jukebox",
+      "x": 96,
+      "y": 88,
+      "anchor_px": [
+        12,
+        31
+      ],
+      "solid": true,
+      "sortY": 88,
+      "occlusion": "low",
+      "scale": 1,
+      "flip_x": false,
+      "footprint": {
+        "shape": "rect",
+        "width": 20,
+        "depth": 12,
+        "offset": [
+          0,
+          -6
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      }
+    },
+    {
+      "id": "group-whiteboard",
+      "prop": "tutor_whiteboard",
+      "kind": "tutor_whiteboard",
+      "x": 256,
+      "y": 64,
+      "anchor_px": [
+        28,
+        27
+      ],
+      "solid": true,
+      "sortY": 64,
+      "occlusion": "low",
+      "scale": 1,
+      "flip_x": false,
+      "footprint": {
+        "shape": "rect",
+        "width": 48,
+        "depth": 16,
+        "offset": [
+          0,
+          -6
+        ],
+        "rotate": 0,
+        "basis": "prop_px"
+      }
+    }
+  ],
+  "collision": {
+    "actorRadius": 5,
+    "ySquash": 1,
+    "solids": [],
+    "rects": [
+      [
+        232,
+        48,
+        48,
+        20
+      ],
+      [
+        84,
+        76,
+        24,
+        12
+      ],
+      [
+        136,
+        80,
+        16,
+        8
+      ],
+      [
+        212,
+        152,
+        88,
+        28
+      ]
+    ],
+    "rectCell": 4
+  },
+  "portals": [
+    {
+      "id": "back-to-cafe",
+      "rect": [
+        0,
+        136,
+        8,
+        48
+      ],
+      "to": "cafe-main:from-group",
+      "activation": "intent",
+      "travelDirection": [
+        -1,
+        0
+      ],
+      "radius": 5,
+      "latch": true,
+      "requiresMovement": true,
+      "edge": "west",
+      "entranceByFrom": {
+        "cafe-main": "from-back-to-cafe"
+      }
+    },
+    {
+      "id": "to-boss-arena",
+      "rect": [
+        504,
+        136,
+        8,
+        48
+      ],
+      "to": "boss-arena:from-cafe",
+      "activation": "intent",
+      "travelDirection": [
+        1,
+        0
+      ],
+      "radius": 5,
+      "latch": true,
+      "requiresMovement": true,
+      "edge": "east",
+      "entranceByFrom": {
+        "boss-arena": "from-to-boss-arena"
+      },
+      "reciprocal": false
+    }
+  ],
+  "spawns": [
+    {
+      "id": "from-cafe",
+      "x": 44,
+      "y": 160,
+      "facing": "east"
+    },
+    {
+      "id": "seat-1",
+      "x": 196,
+      "y": 160,
+      "facing": "east"
+    },
+    {
+      "id": "seat-2",
+      "x": 316,
+      "y": 160,
+      "facing": "west"
+    },
+    {
+      "id": "seat-3",
+      "x": 232,
+      "y": 212,
+      "facing": "north"
+    },
+    {
+      "id": "seat-4",
+      "x": 280,
+      "y": 212,
+      "facing": "north"
+    },
+    {
+      "id": "linh-check-spot",
+      "x": 176,
+      "y": 212,
+      "facing": "north"
+    },
+    {
+      "id": "khoi-portal-spot",
+      "x": 384,
+      "y": 160,
+      "facing": "west"
+    },
+    {
+      "id": "from-back-to-cafe",
+      "x": 16.5,
+      "y": 160.5,
+      "facing": "east"
+    },
+    {
+      "id": "from-to-boss-arena",
+      "x": 493.5,
+      "y": 160.5,
+      "facing": "west"
+    }
+  ],
+  "interactions": [
+    {
+      "id": "group-table-main.sit_seat_1",
+      "x": 208,
+      "y": 172,
+      "reach": 22
+    },
+    {
+      "id": "group-table-main.sit_seat_2",
+      "x": 304,
+      "y": 172,
+      "reach": 22
+    },
+    {
+      "id": "group-table-main.sit_seat_3",
+      "x": 232,
+      "y": 198,
+      "reach": 22
+    },
+    {
+      "id": "group-table-main.sit_seat_4",
+      "x": 280,
+      "y": 198,
+      "reach": 22
+    },
+    {
+      "id": "group-mic-node.toggle_group_voice_mic",
+      "x": 144,
+      "y": 102,
+      "reach": 24
+    },
+    {
+      "id": "group-jukebox-1.jukebox_youtube",
+      "x": 112,
+      "y": 88,
+      "reach": 24
+    },
+    {
+      "id": "group-whiteboard.summon_subject_npc",
+      "x": 256,
+      "y": 80,
+      "reach": 26
+    }
+  ],
+  "roads": [
+    {
+      "id": "west-cafe-path",
+      "material": "group_carpet",
+      "width": 35.2,
+      "polyline": [
+        [
+          -16,
+          160
+        ],
+        [
+          -13.7955,
+          160
+        ],
+        [
+          -11.204,
+          160
+        ],
+        [
+          -8.2585,
+          160
+        ],
+        [
+          -4.992,
+          160
+        ],
+        [
+          -1.4375,
+          160
+        ],
+        [
+          2.372,
+          160
+        ],
+        [
+          6.4035,
+          160
+        ],
+        [
+          10.624,
+          160
+        ],
+        [
+          15.0005,
+          160
+        ],
+        [
+          19.5,
+          160
+        ],
+        [
+          24.0895,
+          160
+        ],
+        [
+          28.736,
+          160
+        ],
+        [
+          33.4065,
+          160
+        ],
+        [
+          38.068,
+          160
+        ],
+        [
+          42.6875,
+          160
+        ],
+        [
+          47.232,
+          160
+        ],
+        [
+          51.6685,
+          160
+        ],
+        [
+          55.964,
+          160
+        ],
+        [
+          60.0855,
+          160
+        ],
+        [
+          64,
+          160
+        ],
+        [
+          68.3032,
+          160
+        ],
+        [
+          72.7462,
+          160
+        ],
+        [
+          77.2963,
+          160
+        ],
+        [
+          81.9204,
+          160
+        ],
+        [
+          86.5857,
+          160
+        ],
+        [
+          91.2593,
+          160
+        ],
+        [
+          95.9081,
+          160
+        ],
+        [
+          100.4993,
+          160
+        ],
+        [
+          105,
+          160
+        ],
+        [
+          109.3772,
+          160
+        ],
+        [
+          113.5981,
+          160
+        ],
+        [
+          117.6296,
+          160
+        ],
+        [
+          121.439,
+          160
+        ],
+        [
+          124.9931,
+          160
+        ],
+        [
+          128.2593,
+          160
+        ],
+        [
+          131.2044,
+          160
+        ],
+        [
+          133.7956,
+          160
+        ],
+        [
+          136,
+          160
+        ]
+      ]
+    },
+    {
+      "id": "east-boss-path",
+      "material": "group_carpet",
+      "width": 35.2,
+      "polyline": [
+        [
+          376,
+          160
+        ],
+        [
+          378.2044,
+          160
+        ],
+        [
+          380.7956,
+          160
+        ],
+        [
+          383.7407,
+          160
+        ],
+        [
+          387.0069,
+          160
+        ],
+        [
+          390.561,
+          160
+        ],
+        [
+          394.3704,
+          160
+        ],
+        [
+          398.4019,
+          160
+        ],
+        [
+          402.6228,
+          160
+        ],
+        [
+          407,
+          160
+        ],
+        [
+          411.5007,
+          160
+        ],
+        [
+          416.0919,
+          160
+        ],
+        [
+          420.7407,
+          160
+        ],
+        [
+          425.4143,
+          160
+        ],
+        [
+          430.0796,
+          160
+        ],
+        [
+          434.7037,
+          160
+        ],
+        [
+          439.2538,
+          160
+        ],
+        [
+          443.6968,
+          160
+        ],
+        [
+          448,
+          160
+        ],
+        [
+          451.9145,
+          160
+        ],
+        [
+          456.036,
+          160
+        ],
+        [
+          460.3315,
+          160
+        ],
+        [
+          464.768,
+          160
+        ],
+        [
+          469.3125,
+          160
+        ],
+        [
+          473.932,
+          160
+        ],
+        [
+          478.5935,
+          160
+        ],
+        [
+          483.264,
+          160
+        ],
+        [
+          487.9105,
+          160
+        ],
+        [
+          492.5,
+          160
+        ],
+        [
+          496.9995,
+          160
+        ],
+        [
+          501.376,
+          160
+        ],
+        [
+          505.5965,
+          160
+        ],
+        [
+          509.628,
+          160
+        ],
+        [
+          513.4375,
+          160
+        ],
+        [
+          516.992,
+          160
+        ],
+        [
+          520.2585,
+          160
+        ],
+        [
+          523.204,
+          160
+        ],
+        [
+          525.7955,
+          160
+        ],
+        [
+          528,
+          160
+        ]
+      ]
+    }
+  ],
+  "camera": {
+    "bounds": [
+      0,
+      0,
+      512,
+      320
+    ]
+  },
+  "art_source": "mixed",
+  "placeholder": false,
+  "qa": {
+    "status": "pass",
+    "report": "layout-qa.json",
+    "checks": {
+      "tiles_drawable": "pass",
+      "tile_collision": "pass",
+      "rect_union_equals_blocked": "pass",
+      "rects_disjoint": "pass",
+      "spawns_reachable": "pass",
+      "exits_reachable": "pass",
+      "arrivals_outside_triggers": "pass",
+      "interactions_reachable": "pass",
+      "enclosed_pockets": "pass",
+      "prop_variety": "skipped",
+      "scatter_filled": "pass",
+      "hygiene_converged": "pass"
+    },
+    "reachability": {
+      "cell": 3,
+      "valid_cells": 16466,
+      "reachable_cells": 16466,
+      "reachable_fraction": 1.0
+    }
+  },
+  "provenance": {
+    "tool": "layout_build",
+    "version": "0.5.0",
+    "params": {
+      "seed": 33,
+      "rect_cell": 4,
+      "preview": true,
+      "strict_qc": true,
+      "hygiene": {
+        "demoted_vertices": 640,
+        "saddles_filled": 0,
+        "specks_removed": 0,
+        "passes": 2,
+        "converged": true
+      },
+      "tile_collision": {
+        "wood_floor-cafe_wall-wang16": {
+          "source": "manifest",
+          "stated": 64,
+          "derived": 0,
+          "conflicts": []
+        },
+        "wood_floor-stone_zone-wang16": {
+          "source": "manifest",
+          "stated": 64,
+          "derived": 0,
+          "conflicts": []
+        },
+        "wood_floor-sun_rug-wang16": {
+          "source": "manifest",
+          "stated": 64,
+          "derived": 0,
+          "conflicts": []
+        },
+        "wood_floor-group_carpet-wang16": {
+          "source": "manifest",
+          "stated": 64,
+          "derived": 0,
+          "conflicts": []
+        }
+      },
+      "scatter": [],
+      "navigation": {
+        "cell": 3,
+        "spawn_problems": [],
+        "unreachable_exits": [],
+        "no_arrival": [],
+        "unreachable_interactions": [],
+        "pockets": [],
+        "origin": "from-cafe",
+        "valid_cells": 16466,
+        "reachable_cells": 16466,
+        "reachable_fraction": 1.0,
+        "thin_gaps": 0
+      }
+    },
+    "inputs": [
+      {
+        "path": "../group-study-room-layout.json",
+        "sha256": "0c51ef1dbca2e450b6b414133754535098b2fb0f4def17053688d9633a521d5c",
+        "bytes": 6134
+      },
+      {
+        "path": "../../../props/shared_long_table.pixelspec.json",
+        "sha256": "8a5ae59f273316ba1d4f172c21b789f86839af1ba82bdab20d045e6fdc3be033",
+        "bytes": 5175
+      },
+      {
+        "path": "../../../props/voice_mic_stand.pixelspec.json",
+        "sha256": "47eaf8eec08f6198257bb320fb1a057d387e25dd569d9cbeb44a38cc9b65f9d1",
+        "bytes": 1400
+      },
+      {
+        "path": "../../../props/jukebox.pixelspec.json",
+        "sha256": "95d92159d8eb43a65cab06d86a0ffffc5353dab98446b2838c1b7a103d2707d9",
+        "bytes": 1637
+      },
+      {
+        "path": "../../../props/whiteboard.pixelspec.json",
+        "sha256": "d967053ee9f3a2f89d641529fbe16adc7b303c70c5cdfc5d1301462fcabdfe70",
+        "bytes": 2522
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-cafe_wall-wang16.tileset.json",
+        "sha256": "d085255d7dff59e8ecda4adb6531f6a12295bb4738086f3160918c5db1914640",
+        "bytes": 33299
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-cafe_wall-wang16.png",
+        "sha256": "59f3571ae088fcafd244739af28a88c6d83a64244ae9d11fc906d4ca1d687fac",
+        "bytes": 1587
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-stone_zone-wang16.tileset.json",
+        "sha256": "fd59f054339b0e68d8b002ac14b7eb8f08be0da454872872add3f07742c2af84",
+        "bytes": 21435
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-stone_zone-wang16.png",
+        "sha256": "e23aff3a0fa2af40ce8d48e0f9bd8c172280e28df7d5b541565f5af178f85d36",
+        "bytes": 1607
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-sun_rug-wang16.tileset.json",
+        "sha256": "e3ca1b222c2e3069e2f2d6c06bb6bdaf147acb6d7df4fd712b1abbbd2cd39e88",
+        "bytes": 21423
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-sun_rug-wang16.png",
+        "sha256": "135895b5aab2379f66853cb24050ea36a0be6551a18f67a94d6f0fd896517b40",
+        "bytes": 1532
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-group_carpet-wang16.tileset.json",
+        "sha256": "77fbb57be36e5376c2f0623fa7931eeb665028d41a4e28ddbbccc2f0276fd6d0",
+        "bytes": 21443
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/wood_floor-group_carpet-wang16.png",
+        "sha256": "5e56ab5aa8123b13c293e5736385b7fd687b5d0c18c97d958b37f2ed6ba9458b",
+        "bytes": 1476
+      },
+      {
+        "path": "../../../tilesets/cafe_runtime/autotile-qa.json",
+        "sha256": "63725a4f29eb46a28306f70ed4bc55f37af4de2dcad4f78fb89a46a87a821dc2",
+        "bytes": 19585
+      }
+    ]
+  }
+}

@@ -1,0 +1,772 @@
+{
+  "schema": "generate2dmap.prop_pack.v2",
+  "tool": {
+    "name": "extract_prop_pack",
+    "version": "0.5.0"
+  },
+  "input": "../source/study-cafe-extra-items-sheet.png",
+  "source_size": [
+    1376,
+    768
+  ],
+  "source_sha256": "9822d5493e40bfd4816f4a7b230f4f87ec46115d8f5b7e6baeb66a282cd9a88a",
+  "source_mode": "RGBA",
+  "layout_mode": "grid",
+  "boxes_file": null,
+  "labels_file": null,
+  "background_mode": "native_alpha",
+  "art_source": "host_image",
+  "rows": 2,
+  "cols": 4,
+  "threshold": 100,
+  "edge_threshold": 150,
+  "despill_radius": 0,
+  "despill": {
+    "mode": "off",
+    "applied": "off",
+    "radius": 0,
+    "margin": 12,
+    "changed_px": 0
+  },
+  "hygiene": {
+    "mode": "both",
+    "floor": 4,
+    "solid_min": 32,
+    "attach_radius": 2,
+    "connectivity": 8,
+    "floor_px": 0,
+    "detached_px": 0,
+    "detached_components": 0,
+    "max_removed_alpha": 0
+  },
+  "alpha_floor": 4,
+  "alpha_floor_pixels_removed": 0,
+  "trim_border": 0,
+  "edge_clean_depth": 0,
+  "component_mode": "largest",
+  "component_padding": 8,
+  "min_component_area": "auto",
+  "edge_touch_margin": 0,
+  "geometry": {
+    "connectivity": 8,
+    "alpha_geometry_threshold": 16,
+    "anchor_mode": "stance",
+    "support_band_fraction": 0.25,
+    "anchor_rounding": "whole pixels, half-up",
+    "grid_rounding": "exact",
+    "keep_canvas": false,
+    "world_scale": null
+  },
+  "accepted": [
+    {
+      "index": 0,
+      "label": "milk-tea-group-pot",
+      "display_name": "milk-tea-group-pot",
+      "status": "accepted",
+      "image": "milk-tea-group-pot/prop.png",
+      "sha256": "b5930a67a37cc1d61f4ab64e0bd430cb03af1285e038ef03193b7ac1cecbfe28",
+      "output_size": [
+        234,
+        291
+      ],
+      "grid": [
+        0,
+        0
+      ],
+      "cell_box": [
+        0,
+        0,
+        344,
+        384
+      ],
+      "source_box": [
+        0,
+        0,
+        344,
+        384
+      ],
+      "source_rect": [
+        78,
+        46,
+        312,
+        337
+      ],
+      "trim_offset": [
+        78,
+        46
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        97,
+        283
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        86,
+        54,
+        304,
+        329
+      ],
+      "padded_crop_bbox": [
+        78,
+        46,
+        312,
+        337
+      ],
+      "selected_component_area": 42455,
+      "selected_component_bbox": [
+        86,
+        54,
+        304,
+        329
+      ],
+      "kept_area": 42455,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false
+    },
+    {
+      "index": 1,
+      "label": "bac-xiu-bribe",
+      "display_name": "bac-xiu-bribe",
+      "status": "accepted",
+      "image": "bac-xiu-bribe/prop.png",
+      "sha256": "c8c0fa064550d9dab50601fe4073ddf35a70f38efec0f54b6bee722a1f36a062",
+      "output_size": [
+        176,
+        280
+      ],
+      "grid": [
+        0,
+        1
+      ],
+      "cell_box": [
+        344,
+        0,
+        688,
+        384
+      ],
+      "source_box": [
+        344,
+        0,
+        688,
+        384
+      ],
+      "source_rect": [
+        428,
+        58,
+        604,
+        338
+      ],
+      "trim_offset": [
+        84,
+        58
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        88,
+        272
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        92,
+        66,
+        252,
+        330
+      ],
+      "padded_crop_bbox": [
+        84,
+        58,
+        260,
+        338
+      ],
+      "selected_component_area": 35161,
+      "selected_component_bbox": [
+        92,
+        66,
+        252,
+        330
+      ],
+      "kept_area": 35161,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false
+    },
+    {
+      "index": 2,
+      "label": "quiz-clipboard-60",
+      "display_name": "quiz-clipboard-60",
+      "status": "accepted",
+      "image": "quiz-clipboard-60/prop.png",
+      "sha256": "d850853b07b30caec941de27afabbe54a35090fcb6641c40e4acf8e9c8c7153a",
+      "output_size": [
+        194,
+        274
+      ],
+      "grid": [
+        0,
+        2
+      ],
+      "cell_box": [
+        688,
+        0,
+        1032,
+        384
+      ],
+      "source_box": [
+        688,
+        0,
+        1032,
+        384
+      ],
+      "source_rect": [
+        760,
+        58,
+        954,
+        332
+      ],
+      "trim_offset": [
+        72,
+        58
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        97,
+        266
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        80,
+        66,
+        258,
+        324
+      ],
+      "padded_crop_bbox": [
+        72,
+        58,
+        266,
+        332
+      ],
+      "selected_component_area": 42162,
+      "selected_component_bbox": [
+        80,
+        66,
+        258,
+        324
+      ],
+      "kept_area": 42162,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false
+    },
+    {
+      "index": 3,
+      "label": "team-rescue-ticket",
+      "display_name": "team-rescue-ticket",
+      "status": "accepted",
+      "image": "team-rescue-ticket/prop.png",
+      "sha256": "f4b8ae4214599f2d2c499a8447b8421ef947bdc7b561ac1f7f6d39362005e4ab",
+      "output_size": [
+        259,
+        161
+      ],
+      "grid": [
+        0,
+        3
+      ],
+      "cell_box": [
+        1032,
+        0,
+        1376,
+        384
+      ],
+      "source_box": [
+        1032,
+        0,
+        1376,
+        384
+      ],
+      "source_rect": [
+        1069,
+        114,
+        1328,
+        275
+      ],
+      "trim_offset": [
+        37,
+        114
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        130,
+        153
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        45,
+        122,
+        288,
+        267
+      ],
+      "padded_crop_bbox": [
+        37,
+        114,
+        296,
+        275
+      ],
+      "selected_component_area": 32614,
+      "selected_component_bbox": [
+        45,
+        122,
+        288,
+        267
+      ],
+      "kept_area": 32614,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false
+    },
+    {
+      "index": 4,
+      "label": "blueberry-muffin",
+      "display_name": "blueberry-muffin",
+      "status": "accepted",
+      "image": "blueberry-muffin/prop.png",
+      "sha256": "ce5a8bbf0be1768dc775e76820727fafad9108929ae2a179d63d7bf5864f13dc",
+      "output_size": [
+        245,
+        245
+      ],
+      "grid": [
+        1,
+        0
+      ],
+      "cell_box": [
+        0,
+        384,
+        344,
+        768
+      ],
+      "source_box": [
+        0,
+        384,
+        344,
+        768
+      ],
+      "source_rect": [
+        55,
+        442,
+        300,
+        687
+      ],
+      "trim_offset": [
+        55,
+        58
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        123,
+        237
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        63,
+        66,
+        292,
+        295
+      ],
+      "padded_crop_bbox": [
+        55,
+        58,
+        300,
+        303
+      ],
+      "selected_component_area": 39396,
+      "selected_component_bbox": [
+        63,
+        66,
+        292,
+        295
+      ],
+      "kept_area": 39396,
+      "dropped_components": 2,
+      "dropped_area": 84,
+      "edge_touch": false
+    },
+    {
+      "index": 5,
+      "label": "lofi-headphones",
+      "display_name": "lofi-headphones",
+      "status": "accepted",
+      "image": "lofi-headphones/prop.png",
+      "sha256": "24b1166d905858ba0a14fd2b2b06596d158095729e7d326f11b8dcdc2ba7dc86",
+      "output_size": [
+        256,
+        268
+      ],
+      "grid": [
+        1,
+        1
+      ],
+      "cell_box": [
+        344,
+        384,
+        688,
+        768
+      ],
+      "source_box": [
+        344,
+        384,
+        688,
+        768
+      ],
+      "source_rect": [
+        388,
+        425,
+        644,
+        693
+      ],
+      "trim_offset": [
+        44,
+        41
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        128,
+        260
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        52,
+        49,
+        292,
+        301
+      ],
+      "padded_crop_bbox": [
+        44,
+        41,
+        300,
+        309
+      ],
+      "selected_component_area": 48653,
+      "selected_component_bbox": [
+        52,
+        49,
+        292,
+        301
+      ],
+      "kept_area": 48653,
+      "dropped_components": 1,
+      "dropped_area": 3,
+      "edge_touch": false
+    },
+    {
+      "index": 6,
+      "label": "study-candle",
+      "display_name": "study-candle",
+      "status": "accepted",
+      "image": "study-candle/prop.png",
+      "sha256": "57c22279c332721034d76fe622fda493336ad6e6682dad898300e45ac5f1d1d5",
+      "output_size": [
+        170,
+        274
+      ],
+      "grid": [
+        1,
+        2
+      ],
+      "cell_box": [
+        688,
+        384,
+        1032,
+        768
+      ],
+      "source_box": [
+        688,
+        384,
+        1032,
+        768
+      ],
+      "source_rect": [
+        772,
+        413,
+        942,
+        687
+      ],
+      "trim_offset": [
+        84,
+        29
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        85,
+        266
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        92,
+        37,
+        246,
+        295
+      ],
+      "padded_crop_bbox": [
+        84,
+        29,
+        254,
+        303
+      ],
+      "selected_component_area": 34729,
+      "selected_component_bbox": [
+        92,
+        37,
+        246,
+        295
+      ],
+      "kept_area": 34729,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false
+    },
+    {
+      "index": 7,
+      "label": "golden-fountain-pen",
+      "display_name": "golden-fountain-pen",
+      "status": "accepted",
+      "image": "golden-fountain-pen/prop.png",
+      "sha256": "14a20b06b020dea13595f4c59847956bd1ced3d4d7a897174f4f28924d345fd3",
+      "output_size": [
+        251,
+        257
+      ],
+      "grid": [
+        1,
+        3
+      ],
+      "cell_box": [
+        1032,
+        384,
+        1376,
+        768
+      ],
+      "source_box": [
+        1032,
+        384,
+        1376,
+        768
+      ],
+      "source_rect": [
+        1070,
+        430,
+        1321,
+        687
+      ],
+      "trim_offset": [
+        38,
+        46
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        60,
+        249
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        46,
+        54,
+        281,
+        295
+      ],
+      "padded_crop_bbox": [
+        38,
+        46,
+        289,
+        303
+      ],
+      "selected_component_area": 19493,
+      "selected_component_bbox": [
+        46,
+        54,
+        281,
+        295
+      ],
+      "kept_area": 19493,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false
+    }
+  ],
+  "rejected": [],
+  "edge_touch_props": [],
+  "warnings": [],
+  "qa": {
+    "status": "pass",
+    "method": "native alpha, not keyed; alpha hygiene both; 8-connected components (largest); checks measured on the published pixels",
+    "notProven": [
+      "that each label names the art in its cell or box",
+      "that a prop is complete: clipping is detected only where art meets the cell edge",
+      "keyed-edge quality beyond the edge fringe count",
+      "that anchors and suggested footprints match gameplay contact (both are measured from alpha)",
+      "runtime placement, collision or occlusion"
+    ],
+    "checks": [
+      {
+        "id": "accepted",
+        "status": "pass",
+        "value": 8,
+        "threshold": ">= 1"
+      },
+      {
+        "id": "edge_touch",
+        "status": "pass",
+        "value": [],
+        "threshold": 0
+      },
+      {
+        "id": "dropped_area",
+        "status": "pass",
+        "value": {
+          "blueberry-muffin": 0.0021,
+          "lofi-headphones": 0.0001
+        },
+        "threshold": 0.01
+      },
+      {
+        "id": "strategy_aspect",
+        "status": "skipped",
+        "value": null,
+        "threshold": 1.6
+      },
+      {
+        "id": "edge_fringe",
+        "status": "skipped",
+        "value": null,
+        "threshold": 0.02
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../source/study-cafe-extra-items-sheet.png",
+        "sha256": "9822d5493e40bfd4816f4a7b230f4f87ec46115d8f5b7e6baeb66a282cd9a88a",
+        "bytes": 489446
+      }
+    ],
+    "outputs": [
+      {
+        "path": "milk-tea-group-pot/prop.png",
+        "sha256": "b5930a67a37cc1d61f4ab64e0bd430cb03af1285e038ef03193b7ac1cecbfe28",
+        "bytes": 70082
+      },
+      {
+        "path": "bac-xiu-bribe/prop.png",
+        "sha256": "c8c0fa064550d9dab50601fe4073ddf35a70f38efec0f54b6bee722a1f36a062",
+        "bytes": 57709
+      },
+      {
+        "path": "quiz-clipboard-60/prop.png",
+        "sha256": "d850853b07b30caec941de27afabbe54a35090fcb6641c40e4acf8e9c8c7153a",
+        "bytes": 55152
+      },
+      {
+        "path": "team-rescue-ticket/prop.png",
+        "sha256": "f4b8ae4214599f2d2c499a8447b8421ef947bdc7b561ac1f7f6d39362005e4ab",
+        "bytes": 52131
+      },
+      {
+        "path": "blueberry-muffin/prop.png",
+        "sha256": "ce5a8bbf0be1768dc775e76820727fafad9108929ae2a179d63d7bf5864f13dc",
+        "bytes": 71177
+      },
+      {
+        "path": "lofi-headphones/prop.png",
+        "sha256": "24b1166d905858ba0a14fd2b2b06596d158095729e7d326f11b8dcdc2ba7dc86",
+        "bytes": 71407
+      },
+      {
+        "path": "study-candle/prop.png",
+        "sha256": "57c22279c332721034d76fe622fda493336ad6e6682dad898300e45ac5f1d1d5",
+        "bytes": 46459
+      },
+      {
+        "path": "golden-fountain-pen/prop.png",
+        "sha256": "14a20b06b020dea13595f4c59847956bd1ced3d4d7a897174f4f28924d345fd3",
+        "bytes": 39554
+      }
+    ],
+    "tool": {
+      "name": "extract_prop_pack",
+      "version": "0.5.0"
+    }
+  }
+}

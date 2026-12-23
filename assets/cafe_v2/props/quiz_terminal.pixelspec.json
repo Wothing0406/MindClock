@@ -1,0 +1,55 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "quiz_terminal",
+  "canvas": [
+    20,
+    18
+  ],
+  "anchor_px": [
+    10,
+    16
+  ],
+  "palette": {
+    "k": "#131c24",
+    "w": "#8c5733",
+    "l": "#c98b54",
+    "d": "#5c3620",
+    "p": "#f7f3ea",
+    "t": "#0d7377",
+    "c": "#2dd4bf",
+    "a": "#f59e0b",
+    "y": "#fde047",
+    "s": "#94a3b8",
+    "m": "#334155",
+    "g": "#22c55e",
+    "r": "#ef4444"
+  },
+  "layers": [
+    {
+      "name": "body",
+      "z": 0,
+      "origin": [
+        0,
+        0
+      ],
+      "rows": [
+        "kkkkkkkkkkkkkkkkkkkk",
+        "kddddddddddddddddddk",
+        "kddcyccyccyccyccyddk",
+        "kddyccyccyccyccycddk",
+        "kddccyccyccyccyccddk",
+        "kddcyccyccyccyccyddk",
+        "kddyccyccyccyccycddk",
+        "kddccyccyccyccyccddk",
+        "kddddddddddddddddddk",
+        "kddddddddddddddddddk",
+        "kddddddddddddddddddk",
+        "kddddddddddddddddddk",
+        "kmmmmmmmmmmmmmmmmmmk",
+        "kmmmmmmmmmmmmmmmmmmk",
+        "kmmmmmmmmmmmmmmmmmmk",
+        "kkkkkkkkkkkkkkkkkkkk"
+      ]
+    }
+  ]
+}

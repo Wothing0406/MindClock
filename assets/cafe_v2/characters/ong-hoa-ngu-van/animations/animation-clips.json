@@ -1,0 +1,1500 @@
+{
+  "schema": "generate2dsprite.animation_clips.v2",
+  "source_manifest": {
+    "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/clips.json",
+    "file_sha256": "03f44dd36cd96ec4ea70416c1ccd54868a8dd81451d2d658362e56547321e375",
+    "copy": "source-manifest.json"
+  },
+  "frame_size": [
+    112,
+    112
+  ],
+  "anchor_px": [
+    56,
+    104
+  ],
+  "anchor_semantics": "shared canvas/root origin, often a ground reference; not per-frame visible bottom",
+  "sampling": "nearest",
+  "pixel_art": true,
+  "art_source": "host_image",
+  "body_height_px": 86,
+  "shadow": {
+    "rx": 24,
+    "ry": 6,
+    "opacity": 0.28
+  },
+  "frames": [
+    {
+      "index": 0,
+      "name": "idle-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/idle-0.png",
+        "file_sha256": "f95de31f15a180ae7abcf4d0a275858e3ddd0bf0b31228ed8438a257d7a9be26",
+        "bytes": 7454,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "eafd84c0d80c83097a05486117e6c6c38f2edc6260ea82b5ff4d90be4e4b4832",
+      "transparent_pixel_count": 10200,
+      "visible_pixel_count": 2344,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-00.png"
+    },
+    {
+      "index": 1,
+      "name": "idle-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/idle-1.png",
+        "file_sha256": "80122a7e50f6823ca3ec177dd44a7a18c9dbc4ad297b3cdf20ae03077e98facf",
+        "bytes": 7594,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "1bdaee9f56bee6e62f8d8b2e26ad6e4966abd5660c90d27e978dce8f76fdfefa",
+      "transparent_pixel_count": 10156,
+      "visible_pixel_count": 2388,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-01.png"
+    },
+    {
+      "index": 2,
+      "name": "idle-2",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/idle-2.png",
+        "file_sha256": "3d085758a158d7f80d659e5b57bf0389fb9499036f70547948ed2711861f07b6",
+        "bytes": 7454,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "1d8f56ca7acf8cfae8d8c571f1b9235fbcdc59a13b019de611accab71a81798f",
+      "transparent_pixel_count": 10197,
+      "visible_pixel_count": 2347,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-02.png"
+    },
+    {
+      "index": 3,
+      "name": "idle-3",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/idle-3.png",
+        "file_sha256": "6256ac3f76d26470898c89cebf4410335a10e175875f3ce501ddbde7a3c3511e",
+        "bytes": 7510,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "aec11d26a18b3def9ce1ecc346ebda16dad8a6207607dc30352588a8afe503c1",
+      "transparent_pixel_count": 10152,
+      "visible_pixel_count": 2392,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-03.png"
+    },
+    {
+      "index": 4,
+      "name": "walk-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/walk-0.png",
+        "file_sha256": "36a4015a3c16a3e0298a0ce0e4d92fa725721bd25f4362b9356bb2bc82810edf",
+        "bytes": 7414,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "be3465a6f21f6e0c461860486d94337555d9f6eeb7237b2fd85720df15ecdf79",
+      "transparent_pixel_count": 10261,
+      "visible_pixel_count": 2283,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-04.png"
+    },
+    {
+      "index": 5,
+      "name": "walk-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/walk-1.png",
+        "file_sha256": "00c75b47e9ae276874e5907cf17d12dd85633a11b93a4a1b68db209583b0c217",
+        "bytes": 7584,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "95bca42ca313b0a0c32f7d52c94b508c14e600278593d2056478b7bd4ab3e1d3",
+      "transparent_pixel_count": 10198,
+      "visible_pixel_count": 2346,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-05.png"
+    },
+    {
+      "index": 6,
+      "name": "walk-2",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/walk-2.png",
+        "file_sha256": "b1dd3e79de7b071b95ddfe833984e15a905457459cfb05ded0e4ca14a546d08d",
+        "bytes": 7759,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "1104b355dcf9ebbae0f2b4662ca2fd82160681b576e46d108f3a87bdd0fb8b83",
+      "transparent_pixel_count": 10152,
+      "visible_pixel_count": 2392,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-06.png"
+    },
+    {
+      "index": 7,
+      "name": "walk-3",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/walk-3.png",
+        "file_sha256": "c37c6d1d639dad80301aaddaaab8f3cf762098a1e1d5e6338dda3d1fc57e6c51",
+        "bytes": 7548,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "38b0a2d9cdb6ebe612aa5a4d684eaecc504997dd0c4415aef884b9d33eab8701",
+      "transparent_pixel_count": 10218,
+      "visible_pixel_count": 2326,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-07.png"
+    },
+    {
+      "index": 8,
+      "name": "sit-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/sit-0.png",
+        "file_sha256": "c1af8af88da4865c66cb455218b130b4345408c8c34556a8e6a0f313a2590982",
+        "bytes": 8463,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "9a17c4f192bf71ebaf956e6261d31072eeee50d2fd4b92ca4c0265eed8d443e9",
+      "transparent_pixel_count": 9927,
+      "visible_pixel_count": 2617,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-08.png"
+    },
+    {
+      "index": 9,
+      "name": "sit-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/sit-1.png",
+        "file_sha256": "9ed0112825903d0ed095ede7dbecb07acf3e2fa069ebe135aceca1f1c5d02c2f",
+        "bytes": 8608,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "b71ba7c4a07ccd95b49bf4867cbed4622426797ff9310843be88240d53821450",
+      "transparent_pixel_count": 9879,
+      "visible_pixel_count": 2665,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-09.png"
+    },
+    {
+      "index": 10,
+      "name": "talk-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/talk-0.png",
+        "file_sha256": "7b7e7cd1c2278af53c9546fcdc1112e837f3dac27ce8687fb821908a3d3bb02c",
+        "bytes": 8100,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "2d1121135d5f8a057bb478f513ff53a37cd91a93332ae113e8ad35398164cba4",
+      "transparent_pixel_count": 9933,
+      "visible_pixel_count": 2611,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-10.png"
+    },
+    {
+      "index": 11,
+      "name": "talk-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/talk-1.png",
+        "file_sha256": "f38ea044a7bc68bbd54e3ffa67011780bde89673f37e50f354f70acf67a9beb2",
+        "bytes": 7919,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "c7f29b853d07a27855699bab82f6a041b7a8d26f34ac801d90a42cf9db0728c3",
+      "transparent_pixel_count": 10064,
+      "visible_pixel_count": 2480,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-11.png"
+    },
+    {
+      "index": 12,
+      "name": "cast-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/cast-0.png",
+        "file_sha256": "9c270b3b81d50f5e3f6a401313044f5edd061fecc68b6c2bb13816dce0ba7117",
+        "bytes": 9492,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "049530b6d40f3150ca4ab62eb877a71c191fbf9bdaeea5f8fc3dbc53316e03fd",
+      "transparent_pixel_count": 9688,
+      "visible_pixel_count": 2856,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-12.png"
+    },
+    {
+      "index": 13,
+      "name": "cast-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/cast-1.png",
+        "file_sha256": "11309374137cb235f42c0bde13a7fbc4e21efdfde5b0b7436a204715cd81fcab",
+        "bytes": 9640,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "d2e96d00b7facd3ef169fa0d0a47d5b639a3e01f7f4013ecd2921165c0007f58",
+      "transparent_pixel_count": 9750,
+      "visible_pixel_count": 2794,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-13.png"
+    },
+    {
+      "index": 14,
+      "name": "cheer-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/cheer-0.png",
+        "file_sha256": "b8a92bfd0b74d9ae7648fd41a2839dee26fa89a366f5a8a17a8b0356522f56b7",
+        "bytes": 7545,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "a49bf1bc5211050793242baa445573dfcb0d63d2233480b1cae34ecd7937fac1",
+      "transparent_pixel_count": 10150,
+      "visible_pixel_count": 2394,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-14.png"
+    },
+    {
+      "index": 15,
+      "name": "cheer-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/cheer-1.png",
+        "file_sha256": "8b2681824ce95d8b013669754590230a6b5e44876e4de1c045e4dbf05d9de682",
+        "bytes": 8524,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "928e6baf30f0e1fe5e1202d49ab63d5385d35bf1cd7a8069a0586922c3be2a8f",
+      "transparent_pixel_count": 9740,
+      "visible_pixel_count": 2804,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-15.png"
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "duration_ms": [
+        233,
+        200,
+        234,
+        200
+      ],
+      "loop": true,
+      "total_duration_ms": 867,
+      "nominal_fps": null,
+      "average_fps": 4.61361014994233,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        14,
+        12,
+        14,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          14,
+          12,
+          14,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 52.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 6.824279,
+        "adjacent_median": 2.946787,
+        "adjacent_p95": 6.463937,
+        "adjacent_max": 6.854731,
+        "seam_over_median": 2.315837,
+        "seam_over_p95": 1.055746,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 4.132155,
+        "wrap_ratio": 1.651506
+      },
+      "preview": {
+        "file": "clips/clip-00.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 233,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 233,
+            "duration_ms": 200,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 433,
+            "duration_ms": 234,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 667,
+            "duration_ms": 200,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 867,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "512aef325284aa8536a21f6e199618a51ac57a61aa4f2138b2641fe427de8575",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 6.984827,
+          "alpha_mae": 6.464445,
+          "changed_visible_pixels": 2503
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 3.447943,
+          "alpha_mae": 1.44332,
+          "changed_visible_pixels": 2352
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 3.046583,
+          "alpha_mae": 1.240035,
+          "changed_visible_pixels": 2373
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 7.011984,
+        "alpha_mae": 6.261161,
+        "changed_visible_pixels": 2501
+      }
+    },
+    "walk": {
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_ms": [
+        133,
+        134,
+        133,
+        133
+      ],
+      "loop": true,
+      "total_duration_ms": 533,
+      "nominal_fps": 7.5,
+      "average_fps": 7.5046904315197,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "tick_hz": 60,
+      "fps_rational": "15/2",
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          8,
+          8,
+          8,
+          8
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 31.98,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 4.600646,
+        "adjacent_median": 5.751674,
+        "adjacent_p95": 7.90903,
+        "adjacent_max": 8.148736,
+        "seam_over_median": 0.799879,
+        "seam_over_p95": 0.581695,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 6.547553,
+        "wrap_ratio": 0.702651
+      },
+      "preview": {
+        "file": "clips/clip-01.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 133,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 133,
+            "duration_ms": 134,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 267,
+            "duration_ms": 133,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 400,
+            "duration_ms": 133,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 533,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "0141c30d37b85c537bac60aa6bc30cb66c64d289b01ba7cdf8d7cd55b420b0e5",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 8.378136,
+          "alpha_mae": 7.460539,
+          "changed_visible_pixels": 2487
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 6.245908,
+          "alpha_mae": 4.268973,
+          "changed_visible_pixels": 2457
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 5.975845,
+          "alpha_mae": 5.041454,
+          "changed_visible_pixels": 2470
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 5.124548,
+        "alpha_mae": 3.028938,
+        "changed_visible_pixels": 2359
+      }
+    },
+    "sit": {
+      "frames": [
+        8,
+        9
+      ],
+      "duration_ms": [
+        367,
+        366
+      ],
+      "loop": true,
+      "total_duration_ms": 733,
+      "nominal_fps": 2.727272727272727,
+      "average_fps": 2.728512960436562,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        22,
+        22
+      ],
+      "tick_hz": 60,
+      "fps_rational": "30/11",
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          22,
+          22
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 43.98,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 2,
+        "seam": 5.978117,
+        "adjacent_median": 5.978117,
+        "adjacent_p95": 5.978117,
+        "adjacent_max": 5.978117,
+        "seam_over_median": 1.0,
+        "seam_over_p95": 1.0,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 5.978117,
+        "wrap_ratio": 1.0
+      },
+      "preview": {
+        "file": "clips/clip-02.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 367,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 367,
+            "duration_ms": 366,
+            "clip_positions": [
+              1
+            ]
+          }
+        ],
+        "decoded_frame_count": 2,
+        "total_duration_ms": 733,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "295291a3ac8606d5172d829b7196a9b15f4812c4d97b21ffd319a60d54678b07",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 6.737564,
+          "alpha_mae": 3.699777,
+          "changed_visible_pixels": 2720
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 6.737564,
+        "alpha_mae": 3.699777,
+        "changed_visible_pixels": 2720
+      }
+    },
+    "talk_emote": {
+      "frames": [
+        10,
+        11,
+        10,
+        11
+      ],
+      "duration_ms": [
+        167,
+        166,
+        167,
+        167
+      ],
+      "loop": true,
+      "total_duration_ms": 667,
+      "nominal_fps": 6.0,
+      "average_fps": 5.997001499250374,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "tick_hz": 60,
+      "fps_rational": "6/1",
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          10,
+          10,
+          10,
+          10
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 40.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 27.475247,
+        "adjacent_median": 27.475247,
+        "adjacent_p95": 27.475247,
+        "adjacent_max": 27.475247,
+        "seam_over_median": 1.0,
+        "seam_over_p95": 1.0,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 27.475247,
+        "wrap_ratio": 1.0
+      },
+      "preview": {
+        "file": "clips/clip-03.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 167,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 167,
+            "duration_ms": 166,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 333,
+            "duration_ms": 167,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 500,
+            "duration_ms": 167,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 667,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "0df112d494fb1ad10450f41c4586228287699384731ef7c9166a9230d11cf7b7",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 22.640917,
+          "alpha_mae": 41.978237,
+          "changed_visible_pixels": 3565
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 22.640917,
+          "alpha_mae": 41.978237,
+          "changed_visible_pixels": 3565
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 22.640917,
+          "alpha_mae": 41.978237,
+          "changed_visible_pixels": 3565
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 22.640917,
+        "alpha_mae": 41.978237,
+        "changed_visible_pixels": 3565
+      }
+    },
+    "cast": {
+      "frames": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "duration_ms": [
+        133,
+        167,
+        167,
+        200
+      ],
+      "loop": false,
+      "total_duration_ms": 667,
+      "nominal_fps": null,
+      "average_fps": 5.997001499250374,
+      "loop_policy": "oneshot",
+      "timing_source": "ticks",
+      "ticks": [
+        8,
+        10,
+        10,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          8,
+          10,
+          10,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 40.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "preview": {
+        "file": "clips/clip-04.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 133,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 133,
+            "duration_ms": 167,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 300,
+            "duration_ms": 167,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 467,
+            "duration_ms": 200,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 667,
+        "native_loop_count": 1,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "ce32225b635b6d6f886507361ffb0705c32683d255f7aa775acc13cbea9f2f9b",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 29.972496,
+          "alpha_mae": 49.764031,
+          "changed_visible_pixels": 4047
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 22.31319,
+          "alpha_mae": 29.110332,
+          "changed_visible_pixels": 3298
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 11.633025,
+          "alpha_mae": 18.661511,
+          "changed_visible_pixels": 3055
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": false,
+        "premultiplied_rgb_mae": 26.571508,
+        "alpha_mae": 47.243304,
+        "changed_visible_pixels": 3986
+      }
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "walk": "walk",
+    "sit": "sit",
+    "talk": "talk_emote",
+    "cast": "cast"
+  },
+  "diagnostics": {
+    "visible_pixel_duplicate_groups": [],
+    "visual_approval": false,
+    "note": "Pixel differences and duplicates do not establish animation quality or physical root stability.",
+    "near_duplicate_mae": 1.5,
+    "near_duplicate_pairs": [],
+    "tick_hz": 60,
+    "lint": []
+  },
+  "contact_sheet": {
+    "file": "contact-sheet.png",
+    "native_scale": false,
+    "scale": 4,
+    "requested_scale": 4,
+    "annotated_with_shared_root": true,
+    "not_a_runtime_atlas": true,
+    "file_sha256": "b2e581f031688e859e8a65929a3e2532fc18868987c6f153d7b4dc58cf2a8cbf"
+  },
+  "review": {
+    "scale": 4,
+    "requested_scale": 4,
+    "backgrounds": [
+      "light",
+      "dark",
+      "checker"
+    ],
+    "filmstrips": {
+      "idle": {
+        "file": "review/filmstrip-00.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "walk": {
+        "file": "review/filmstrip-01.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "sit": {
+        "file": "review/filmstrip-02.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 2,
+        "truncated": false
+      },
+      "talk_emote": {
+        "file": "review/filmstrip-03.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "cast": {
+        "file": "review/filmstrip-04.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      }
+    },
+    "onion": {
+      "idle": {
+        "file": "review/onion-00.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "walk": {
+        "file": "review/onion-01.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "sit": {
+        "file": "review/onion-02.png",
+        "background": "checker",
+        "positions_shown": 2,
+        "truncated": false
+      },
+      "talk_emote": {
+        "file": "review/onion-03.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "cast": {
+        "file": "review/onion-04.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      }
+    },
+    "transitions": [],
+    "turn_test": {
+      "file": "review/turn-test.png",
+      "background": "dark",
+      "anchor_mark_rgb": [
+        255,
+        220,
+        80
+      ],
+      "cells": [
+        {
+          "clip": "idle",
+          "frame": 0,
+          "anchor_screen_x": 232,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 4.0
+        },
+        {
+          "clip": "walk",
+          "frame": 4,
+          "anchor_screen_x": 696,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 5.0
+        },
+        {
+          "clip": "sit",
+          "frame": 8,
+          "anchor_screen_x": 1160,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 9.0
+        },
+        {
+          "clip": "talk_emote",
+          "frame": 10,
+          "anchor_screen_x": 1624,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 5.0
+        },
+        {
+          "clip": "cast",
+          "frame": 12,
+          "anchor_screen_x": 2088,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 26.0
+        }
+      ],
+      "clips_shown": 5,
+      "truncated": false
+    }
+  },
+  "processing": {
+    "source_pngs_byte_identical": true,
+    "resized": false,
+    "cropped": false,
+    "per_frame_alignment": false,
+    "chroma_keyed": false
+  },
+  "alpha_validation": "Every input has fully transparent and visible pixels; edge quality still requires visual review.",
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "Frame PNGs are byte copies (sha256 checked); each WebP preview is decoded and its timing, alpha and visible RGB compared with the source frames; tick grid = cumulative integer-ms boundaries rounded to the nearest tick; holds = repeated indices or premultiplied union-visible MAE <= 1.5; seams = forge_core.seam_report with wrap_ratio = seam / mean adjacent step; telegraph = tell -> hit in 60 Hz ticks.",
+    "notProven": [
+      "animation quality, gait, anatomy or identity",
+      "physical root stability or foot contact (anchor_px is declared, not measured)",
+      "runtime playback on a device (previews are verified files, not a game loop)",
+      "that near-duplicate thresholds suit every art style (heuristic)"
+    ],
+    "checks": [
+      {
+        "id": "png_byte_copy",
+        "status": "pass",
+        "value": 16,
+        "threshold": null
+      },
+      {
+        "id": "webp_timeline",
+        "status": "pass",
+        "value": 5,
+        "threshold": null
+      },
+      {
+        "id": "tick_grid",
+        "status": "pass",
+        "value": 0.333,
+        "threshold": null
+      },
+      {
+        "id": "telegraph",
+        "threshold": 28,
+        "status": "skipped",
+        "value": null
+      },
+      {
+        "id": "near_duplicate_holds",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "loop_seam",
+        "status": "needs-visual-review",
+        "value": 1.651506,
+        "threshold": null
+      },
+      {
+        "id": "manifest_lint",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/clips.json",
+        "sha256": "03f44dd36cd96ec4ea70416c1ccd54868a8dd81451d2d658362e56547321e375",
+        "bytes": 2756
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/idle-0.png",
+        "sha256": "f95de31f15a180ae7abcf4d0a275858e3ddd0bf0b31228ed8438a257d7a9be26",
+        "bytes": 7454
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/idle-1.png",
+        "sha256": "80122a7e50f6823ca3ec177dd44a7a18c9dbc4ad297b3cdf20ae03077e98facf",
+        "bytes": 7594
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/idle-2.png",
+        "sha256": "3d085758a158d7f80d659e5b57bf0389fb9499036f70547948ed2711861f07b6",
+        "bytes": 7454
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/idle-3.png",
+        "sha256": "6256ac3f76d26470898c89cebf4410335a10e175875f3ce501ddbde7a3c3511e",
+        "bytes": 7510
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/walk-0.png",
+        "sha256": "36a4015a3c16a3e0298a0ce0e4d92fa725721bd25f4362b9356bb2bc82810edf",
+        "bytes": 7414
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/walk-1.png",
+        "sha256": "00c75b47e9ae276874e5907cf17d12dd85633a11b93a4a1b68db209583b0c217",
+        "bytes": 7584
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/walk-2.png",
+        "sha256": "b1dd3e79de7b071b95ddfe833984e15a905457459cfb05ded0e4ca14a546d08d",
+        "bytes": 7759
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/walk-3.png",
+        "sha256": "c37c6d1d639dad80301aaddaaab8f3cf762098a1e1d5e6338dda3d1fc57e6c51",
+        "bytes": 7548
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/sit-0.png",
+        "sha256": "c1af8af88da4865c66cb455218b130b4345408c8c34556a8e6a0f313a2590982",
+        "bytes": 8463
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/sit-1.png",
+        "sha256": "9ed0112825903d0ed095ede7dbecb07acf3e2fa069ebe135aceca1f1c5d02c2f",
+        "bytes": 8608
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/talk-0.png",
+        "sha256": "7b7e7cd1c2278af53c9546fcdc1112e837f3dac27ce8687fb821908a3d3bb02c",
+        "bytes": 8100
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/talk-1.png",
+        "sha256": "f38ea044a7bc68bbd54e3ffa67011780bde89673f37e50f354f70acf67a9beb2",
+        "bytes": 7919
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/cast-0.png",
+        "sha256": "9c270b3b81d50f5e3f6a401313044f5edd061fecc68b6c2bb13816dce0ba7117",
+        "bytes": 9492
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/cast-1.png",
+        "sha256": "11309374137cb235f42c0bde13a7fbc4e21efdfde5b0b7436a204715cd81fcab",
+        "bytes": 9640
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/cheer-0.png",
+        "sha256": "b8a92bfd0b74d9ae7648fd41a2839dee26fa89a366f5a8a17a8b0356522f56b7",
+        "bytes": 7545
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/ong-hoa-ngu-van/frames_src/cheer-1.png",
+        "sha256": "8b2681824ce95d8b013669754590230a6b5e44876e4de1c045e4dbf05d9de682",
+        "bytes": 8524
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/frame-00.png",
+        "sha256": "f95de31f15a180ae7abcf4d0a275858e3ddd0bf0b31228ed8438a257d7a9be26",
+        "bytes": 7454
+      },
+      {
+        "path": "frames/frame-01.png",
+        "sha256": "80122a7e50f6823ca3ec177dd44a7a18c9dbc4ad297b3cdf20ae03077e98facf",
+        "bytes": 7594
+      },
+      {
+        "path": "frames/frame-02.png",
+        "sha256": "3d085758a158d7f80d659e5b57bf0389fb9499036f70547948ed2711861f07b6",
+        "bytes": 7454
+      },
+      {
+        "path": "frames/frame-03.png",
+        "sha256": "6256ac3f76d26470898c89cebf4410335a10e175875f3ce501ddbde7a3c3511e",
+        "bytes": 7510
+      },
+      {
+        "path": "frames/frame-04.png",
+        "sha256": "36a4015a3c16a3e0298a0ce0e4d92fa725721bd25f4362b9356bb2bc82810edf",
+        "bytes": 7414
+      },
+      {
+        "path": "frames/frame-05.png",
+        "sha256": "00c75b47e9ae276874e5907cf17d12dd85633a11b93a4a1b68db209583b0c217",
+        "bytes": 7584
+      },
+      {
+        "path": "frames/frame-06.png",
+        "sha256": "b1dd3e79de7b071b95ddfe833984e15a905457459cfb05ded0e4ca14a546d08d",
+        "bytes": 7759
+      },
+      {
+        "path": "frames/frame-07.png",
+        "sha256": "c37c6d1d639dad80301aaddaaab8f3cf762098a1e1d5e6338dda3d1fc57e6c51",
+        "bytes": 7548
+      },
+      {
+        "path": "frames/frame-08.png",
+        "sha256": "c1af8af88da4865c66cb455218b130b4345408c8c34556a8e6a0f313a2590982",
+        "bytes": 8463
+      },
+      {
+        "path": "frames/frame-09.png",
+        "sha256": "9ed0112825903d0ed095ede7dbecb07acf3e2fa069ebe135aceca1f1c5d02c2f",
+        "bytes": 8608
+      },
+      {
+        "path": "frames/frame-10.png",
+        "sha256": "7b7e7cd1c2278af53c9546fcdc1112e837f3dac27ce8687fb821908a3d3bb02c",
+        "bytes": 8100
+      },
+      {
+        "path": "frames/frame-11.png",
+        "sha256": "f38ea044a7bc68bbd54e3ffa67011780bde89673f37e50f354f70acf67a9beb2",
+        "bytes": 7919
+      },
+      {
+        "path": "frames/frame-12.png",
+        "sha256": "9c270b3b81d50f5e3f6a401313044f5edd061fecc68b6c2bb13816dce0ba7117",
+        "bytes": 9492
+      },
+      {
+        "path": "frames/frame-13.png",
+        "sha256": "11309374137cb235f42c0bde13a7fbc4e21efdfde5b0b7436a204715cd81fcab",
+        "bytes": 9640
+      },
+      {
+        "path": "frames/frame-14.png",
+        "sha256": "b8a92bfd0b74d9ae7648fd41a2839dee26fa89a366f5a8a17a8b0356522f56b7",
+        "bytes": 7545
+      },
+      {
+        "path": "frames/frame-15.png",
+        "sha256": "8b2681824ce95d8b013669754590230a6b5e44876e4de1c045e4dbf05d9de682",
+        "bytes": 8524
+      },
+      {
+        "path": "clips/clip-00.webp",
+        "sha256": "512aef325284aa8536a21f6e199618a51ac57a61aa4f2138b2641fe427de8575",
+        "bytes": 26188
+      },
+      {
+        "path": "clips/clip-01.webp",
+        "sha256": "0141c30d37b85c537bac60aa6bc30cb66c64d289b01ba7cdf8d7cd55b420b0e5",
+        "bytes": 26574
+      },
+      {
+        "path": "clips/clip-02.webp",
+        "sha256": "295291a3ac8606d5172d829b7196a9b15f4812c4d97b21ffd319a60d54678b07",
+        "bytes": 14828
+      },
+      {
+        "path": "clips/clip-03.webp",
+        "sha256": "0df112d494fb1ad10450f41c4586228287699384731ef7c9166a9230d11cf7b7",
+        "bytes": 28172
+      },
+      {
+        "path": "clips/clip-04.webp",
+        "sha256": "ce32225b635b6d6f886507361ffb0705c32683d255f7aa775acc13cbea9f2f9b",
+        "bytes": 31076
+      },
+      {
+        "path": "contact-sheet.png",
+        "sha256": "b2e581f031688e859e8a65929a3e2532fc18868987c6f153d7b4dc58cf2a8cbf",
+        "bytes": 196702
+      },
+      {
+        "path": "review/filmstrip-00.png",
+        "sha256": "bbf5968a21827a64f4ec3c276a7bca5c9b2333324ee3d8cd952e6c8dcf42704f",
+        "bytes": 145216
+      },
+      {
+        "path": "review/onion-00.png",
+        "sha256": "13e863dd7ca00eceb755c3a9399c71447074621c95328e99e4799744ee967728",
+        "bytes": 49619
+      },
+      {
+        "path": "review/filmstrip-01.png",
+        "sha256": "853831d313553ed7e4c680cd26295ea91079fc8dfc0aec2c11a7fed941045c0b",
+        "bytes": 149390
+      },
+      {
+        "path": "review/onion-01.png",
+        "sha256": "de5de9b02b3f7f342560baa8c3adbab1aab3bd0ae9ee0df495a241ded359cc96",
+        "bytes": 52135
+      },
+      {
+        "path": "review/filmstrip-02.png",
+        "sha256": "ce664fb91646167124e9add5b4af3d1b368da34167e961f6c37fdec956847a3f",
+        "bytes": 90770
+      },
+      {
+        "path": "review/onion-02.png",
+        "sha256": "1817e54cf3886128a1d82ae8ca45c97f3b759764b67ac9ac188f8836ed1bdc70",
+        "bytes": 30308
+      },
+      {
+        "path": "review/filmstrip-03.png",
+        "sha256": "f86401a3a40e356d3749e4493c1213ce3ac72ecbcff2e28e8e78fe22da55ab33",
+        "bytes": 96901
+      },
+      {
+        "path": "review/onion-03.png",
+        "sha256": "6991b0201485b07ebad8a7017b30ec3eb744bda822f4584040f43eeb7efb0196",
+        "bytes": 34205
+      },
+      {
+        "path": "review/filmstrip-04.png",
+        "sha256": "5c89145f2b19299106d9c9adf360850af92ab6bcbc194c102d1809ec9582ea58",
+        "bytes": 168879
+      },
+      {
+        "path": "review/onion-04.png",
+        "sha256": "e6aab287f20f1afb68164568ae2d9e50ebf27ec3af43382e1aea9b484bef1e95",
+        "bytes": 60248
+      },
+      {
+        "path": "review/turn-test.png",
+        "sha256": "472f036d2491c8f47f3c453ea6d91ad0b5b902474814dc96291681009da719ea",
+        "bytes": 142450
+      }
+    ],
+    "tool": {
+      "name": "build_animation_clips",
+      "version": "0.5.0"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "generate2dsprite.godot_sprite3d_bundle.v1",
+  "default_action": "idle",
+  "world_height": 0.47000000000000003,
+  "world_height_max_drift": 0.0,
+  "pixel_size": 0.01,
+  "pixel_size_max_drift": 0.0,
+  "actions": {
+    "idle": {
+      "contract": "action-idle.json",
+      "loop": true,
+      "clip": "idle"
+    },
+    "walk": {
+      "contract": "action-walk.json",
+      "loop": true,
+      "clip": "walk"
+    },
+    "sit": {
+      "contract": "action-sit.json",
+      "loop": true,
+      "clip": "sit"
+    },
+    "talk": {
+      "contract": "action-talk.json",
+      "loop": true,
+      "clip": "talk"
+    },
+    "cast": {
+      "contract": "action-cast.json",
+      "loop": false,
+      "clip": "cast"
+    },
+    "wave_hi": {
+      "contract": "action-wave_hi.json",
+      "loop": false,
+      "clip": "wave_hi"
+    },
+    "nod": {
+      "contract": "action-nod.json",
+      "loop": false,
+      "clip": "nod"
+    },
+    "react_shock": {
+      "contract": "action-react_shock.json",
+      "loop": false,
+      "clip": "react_shock"
+    },
+    "cheer": {
+      "contract": "action-cheer.json",
+      "loop": false,
+      "clip": "cheer"
+    }
+  }
+}

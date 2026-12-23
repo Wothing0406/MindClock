@@ -1,0 +1,10 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "gia-huy",
+  "subject": "Vietnamese male high school student Gia Huy in cream-teal bomber jacket and backpack",
+  "identity": "16-bit pixel chibi Gia Huy standing in cozy study cafe",
+  "facing": "right",
+  "class": "hero",
+  "finish": "pixel",
+  "art_source": "host_image"
+}

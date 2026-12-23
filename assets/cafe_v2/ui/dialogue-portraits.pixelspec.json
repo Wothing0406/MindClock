@@ -1,0 +1,90 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "cafe-npc-portraits",
+  "canvas": [24, 24],
+  "anchor_px": [12, 22],
+  "palette": {
+    "k": "#131c24",
+    "s": "#f0b98c",
+    "d": "#c8845e",
+    "h": "#3b2a22",
+    "g": "#cbd5e1",
+    "t": "#0d7377",
+    "c": "#2dd4bf",
+    "a": "#f59e0b",
+    "w": "#ffffff",
+    "r": "#ef4444",
+    "b": "#785032"
+  },
+  "variants": {
+    "minh_barista":   { "t": "#855233", "h": "#29201b", "a": "#14b8a6" },
+    "linh_student":   { "t": "#eab308", "h": "#29201b", "a": "#2dd4bf" },
+    "ong_hoa_senior": { "t": "#785032", "h": "#cbd5e1", "a": "#d97706" },
+    "anh_khoa_it":    { "t": "#334155", "h": "#171717", "a": "#38bdf8" },
+    "khoi_portal":    { "t": "#0f766e", "h": "#1e293b", "a": "#f59e0b" }
+  },
+  "outline": { "mode": "solid", "color": "k" },
+  "poses": {
+    "face_neutral": [
+      "....hhhhhhhhhh....",
+      "..hhhhhhhhhhhhhh..",
+      ".hhhsssssssssshhh.",
+      ".hhsssssssssssshh.",
+      ".hsskksssssskkssh.",
+      ".hssssssssssssssh.",
+      ".hssssssddssssssh.",
+      "..hsssssssssssshh.",
+      "...sssddddsssss...",
+      "....tttttttttt....",
+      "...ttttaaaatttr..."
+    ],
+    "face_happy": [
+      "....hhhhhhhhhh....",
+      "..hhhhhhhhhhhhhh..",
+      ".hhhsssssssssshhh.",
+      ".hhsssssssssssshh.",
+      ".hsskksssssskkssh.",
+      ".hsrrssssssssrrsh.",
+      ".hsssswwwwwwssssh.",
+      "..hsssssssssssshh.",
+      "...sssddddsssss...",
+      "....tttttttttt....",
+      "...ttttaaaatttr..."
+    ],
+    "face_smirk": [
+      "....hhhhhhhhhh....",
+      "..hhhhhhhhhhhhhh..",
+      ".hhhsssssssssshhh.",
+      ".hhsssssssssssshh.",
+      ".hsskksssssskkssh.",
+      ".hssssssssssssssh.",
+      ".hsssssdddwwwsssh.",
+      "..hsssssssssssshh.",
+      "...sssddddsssss...",
+      "....tttttttttt....",
+      "...ttttaaaatttr..."
+    ],
+    "face_shock": [
+      "....hhhhhhhhhh....",
+      "..hhhhhhhhhhhhhh..",
+      ".hhhsssssssssshhh.",
+      ".hhswwksssskwwssh.",
+      ".hssksksssskskssh.",
+      ".hssssssssssssssh.",
+      ".hsssssskkssssssh.",
+      "..hssssskkssssshh.",
+      "...sssddddsssss...",
+      "....tttttttttt....",
+      "...ttttaaaatttr..."
+    ]
+  },
+  "layers": [
+    { "name": "face", "z": 0, "origin": [3, 6], "rows": "face_neutral" }
+  ],
+  "frames": [
+    { "name": "neutral", "layers": { "face": { "rows": "face_neutral" } } },
+    { "name": "happy",   "dy": -1, "layers": { "face": { "rows": "face_happy" } } },
+    { "name": "smirk",   "layers": { "face": { "rows": "face_smirk" } } },
+    { "name": "shock",   "dy": -1, "layers": { "face": { "rows": "face_shock" } } }
+  ]
+}

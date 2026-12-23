@@ -1,0 +1,81 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "boss-combo-fx",
+  "canvas": [32, 32],
+  "anchor_px": [16, 16],
+  "palette": {
+    "k": "#131c24",
+    "t": "#0d7377",
+    "c": "#2dd4bf",
+    "h": "#ccfbf1",
+    "a": "#f59e0b",
+    "y": "#fef08a",
+    "w": "#ffffff"
+  },
+  "variants": {
+    "team_combo_teal": {},
+    "boss_counter_amber": { "t": "#9a3412", "c": "#f97316", "h": "#ffedd5" }
+  },
+  "outline": { "mode": "none" },
+  "poses": {
+    "spark_0": [
+      "......c......",
+      ".....chc.....",
+      "..c..cyy..c..",
+      "...ccyywcc...",
+      ".ccyyyyywycc.",
+      "cchyywwwwhycc",
+      ".ccyyyyywycc.",
+      "...ccyywcc...",
+      "..c..cyy..c..",
+      ".....chc.....",
+      "......c......"
+    ],
+    "slash_1": [
+      "..........cccc..",
+      "........cchhhhc.",
+      "......ccyyyyhc..",
+      "....ccyywwyhc...",
+      "...cyywwyyhc....",
+      "..cyywyhhc......",
+      ".cyyyhc.........",
+      ".ccyc...........",
+      "cc.............."
+    ],
+    "burst_2": [
+      "..y....hh....y..",
+      "...y..cwwc..y...",
+      "....ycwwwwcy....",
+      ".h..cwwyywwc..h.",
+      "..ccwyywwyywcc..",
+      "ccwwyywwwwyywwcc",
+      "..ccwyywwyywcc..",
+      ".h..cwwyywwc..h.",
+      "....ycwwwwcy....",
+      "...y..cwwc..y...",
+      "..y....hh....y.."
+    ],
+    "fade_3": [
+      ".c............c.",
+      "...y........y...",
+      "......h..h......",
+      "................",
+      "................",
+      "......h..h......",
+      "...y........y...",
+      ".c............c."
+    ]
+  },
+  "layers": [
+    { "name": "fx", "z": 0, "origin": [8, 10], "rows": "spark_0" }
+  ],
+  "frames": [
+    { "name": "fx-0", "layers": { "fx": { "rows": "spark_0", "dx": 2 } } },
+    { "name": "fx-1", "layers": { "fx": { "rows": "slash_1", "dx": 0, "dy": 1 } } },
+    { "name": "fx-2", "layers": { "fx": { "rows": "burst_2", "dx": 0, "dy": 0 } } },
+    { "name": "fx-3", "layers": { "fx": { "rows": "fade_3", "dx": 0, "dy": 2 } } }
+  ],
+  "clips": {
+    "combo_hit": { "frames": ["fx-0", "fx-1", "fx-2", "fx-3"], "duration_ms": [60, 80, 100, 90], "loop": false }
+  }
+}

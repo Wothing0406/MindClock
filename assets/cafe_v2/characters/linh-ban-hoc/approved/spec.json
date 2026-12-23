@@ -1,0 +1,10 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "linh-ban-hoc",
+  "subject": "Vietnamese female high school study partner Linh Ban Hoc in cream sweater vest and glasses",
+  "identity": "16-bit pixel chibi Linh Ban Hoc holding mini notebook",
+  "facing": "right",
+  "class": "hero",
+  "finish": "pixel",
+  "art_source": "host_image"
+}

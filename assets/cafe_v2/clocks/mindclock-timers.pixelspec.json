@@ -1,0 +1,74 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "mindclock-alarm-timer",
+  "canvas": [24, 24],
+  "anchor_px": [12, 21],
+  "palette": {
+    "k": "#131c24",
+    "a": "#0d7377",
+    "b": "#14a3a8",
+    "f": "#f7f3ea",
+    "g": "#f5a623",
+    "h": "#ffe08a",
+    "d": "#7a542e"
+  },
+  "variants": {
+    "alarm_teal": {},
+    "pomodoro_rose": { "a": "#c23b4e", "b": "#ef6b7e", "g": "#ffd166" },
+    "deep_gold": { "a": "#8b5e1a", "b": "#d49b35", "g": "#38bdf8", "h": "#bae6fd" }
+  },
+  "outline": { "mode": "solid", "color": "k" },
+  "poses": {
+    "bell_still": [
+      ".ggg......ggg.",
+      "ggggg....ggggg",
+      ".aaa......aaa."
+    ],
+    "bell_ring": [
+      "hhhh......hhhh",
+      "ggggg....ggggg",
+      ".bbb......bbb."
+    ],
+    "face_12": [
+      "....bbbbbb....",
+      "..bbffffffbb..",
+      ".bffffggffffb.",
+      ".bffffggffffb.",
+      "bfffffggbbfffb",
+      "bffffffffffffb",
+      "bffffffffffffb",
+      ".bffffffffffb.",
+      ".bffffffffffb.",
+      "..bbffffffbb..",
+      "....bbbbbb...."
+    ],
+    "face_3": [
+      "....bbbbbb....",
+      "..bbffffffbb..",
+      ".bffffffffffb.",
+      ".bffffffffffb.",
+      "bfffffggbbfffb",
+      "bfffffggggfffb",
+      "bffffffffffffb",
+      ".bffffffffffb.",
+      ".bffffffffffb.",
+      "..bbffffffbb..",
+      "....bbbbbb...."
+    ]
+  },
+  "layers": [
+    { "name": "bells", "z": 1, "origin": [5, 3], "rows": "bell_still" },
+    { "name": "body", "z": 0, "origin": [5, 7], "rows": "face_12" },
+    { "name": "feet", "z": 0, "origin": [7, 18], "rows": ["dd......dd", "dd......dd"] }
+  ],
+  "frames": [
+    { "name": "tick-12", "layers": { "bells": { "rows": "bell_still" }, "body": { "rows": "face_12" } } },
+    { "name": "tick-3", "layers": { "bells": { "rows": "bell_still" }, "body": { "rows": "face_3" } } },
+    { "name": "ring-l", "dx": -1, "dy": -1, "layers": { "bells": { "rows": "bell_ring" }, "body": { "rows": "face_12" } } },
+    { "name": "ring-r", "dx": 1, "dy": -1, "layers": { "bells": { "rows": "bell_ring" }, "body": { "rows": "face_3" } } }
+  ],
+  "clips": {
+    "tick": { "frames": ["tick-12", "tick-3"], "duration_ms": [500, 500], "loop": true },
+    "ring": { "frames": ["ring-l", "ring-r", "ring-l", "ring-r"], "duration_ms": [90, 90, 90, 90], "loop": true }
+  }
+}

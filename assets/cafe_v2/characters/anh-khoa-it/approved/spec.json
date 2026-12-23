@@ -1,0 +1,10 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "anh-khoa-it",
+  "subject": "Vietnamese developer and IT mentor Anh Khoa in dark slate-teal hoodie with glasses laptop and iced coffee",
+  "identity": "16-bit pixel chibi Anh Khoa IT",
+  "facing": "right",
+  "class": "hero",
+  "finish": "pixel",
+  "art_source": "host_image"
+}

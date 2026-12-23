@@ -1,0 +1,224 @@
+<template>
+  <style>
+    
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-700-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-800-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-800-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-900-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-900-latin.woff2') format('woff2');
+}
+
+#root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  color: #18181B;
+  background-color: #FAFAF6;
+  background-image:
+    linear-gradient(to right, rgba(24, 24, 27, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.nb { border: 4.5px solid #18181B; border-radius: 28px; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 22px;
+  border-radius: 999px;
+  border: 3.5px solid #18181B;
+  box-shadow: 5px 5px 0 #18181B;
+  font-weight: 900;
+  font-size: 28px;
+  color: #18181B;
+}
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 3px solid #18181B;
+  background: #FF4D6D;
+  color: #FFFFFF;
+  font-size: 22px;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 #18181B;
+}
+.live-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #FFE66D;
+  border: 2px solid #18181B;
+}
+.win { background: #FFFFFF; display: flex; flex-direction: column; overflow: hidden; }
+.win-bar {
+  padding: 10px 20px;
+  border-bottom: 4px solid #18181B;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 28px;
+  font-weight: 900;
+  color: #18181B;
+}
+.win-bar-l { display: flex; align-items: center; gap: 12px; }
+.dots { display: flex; gap: 8px; }
+.dot { width: 15px; height: 15px; border-radius: 50%; border: 3px solid #18181B; }
+.px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.stk {
+  border: 3.5px solid #18181B;
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: 5px 5px 0 #18181B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.phone-frame {
+  background: #18181B;
+  border: 6px solid #18181B;
+  border-radius: 42px;
+  padding: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.phone-screen {
+  width: 100%;
+  height: 100%;
+  border-radius: 30px;
+  overflow: hidden;
+  background: #0F172A;
+}
+.phone-screen video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vidbox {
+  flex: 1;
+  background: #18181B;
+  padding: 6px;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vidbox video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
+}
+
+    .wrap {
+      position: absolute;
+      inset: 36px 68px 136px 68px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .top { display: flex; align-items: center; justify-content: space-between; }
+    .h2 { font-size: 50px; font-weight: 900; letter-spacing: -0.025em; }
+    .hl-lav { background: #EAE0FF; border: 4px solid #18181B; border-radius: 16px; padding: 0 14px 4px 14px; }
+    .main { flex: 1; display: grid; grid-template-columns: 0.36fr 0.64fr; gap: 26px; min-height: 0; align-items: stretch; }
+    .rcol { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
+    .imgbox { flex: 1; background: #18181B; padding: 6px; min-height: 0; overflow: hidden; }
+    .imgbox img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; display: block; }
+    .foot2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .bcard { padding: 18px 22px; font-size: 28px; font-weight: 800; line-height: 1.24; }
+  </style>
+  <div id="root" data-composition-id="s4_ai_exam" data-width="1920" data-height="1080">
+    <div class="wrap">
+      <div id="top" class="top">
+        <div class="h2">Quay thật: <span class="hl-lav">Sửa Lỗi Sai Hình Oxyz</span> &amp; AI gợi ý!</div>
+        <div class="live-badge"><span class="live-dot"></span>LÀM BÀI THỰC TẾ</div>
+      </div>
+      <div class="main">
+        <div id="ph-ex" class="phone-frame" style="width:100%; height:100%; box-shadow: 10px 10px 0 #22C55E;">
+          <div class="phone-screen">
+            <video src="assets/videos/clip1_exam_full.mp4" data-start="0" data-duration="17.18" muted playsinline></video>
+          </div>
+        </div>
+        <div class="rcol">
+          <div id="w-ai" class="nb win" style="flex:1; box-shadow: 9px 9px 0 #A855F7;">
+            <div class="win-bar" style="background:#EAE0FF;">
+              <div class="win-bar-l">
+                <div class="dots"><span class="dot" style="background:#FF8FAB;"></span><span class="dot" style="background:#FFE66D;"></span><span class="dot" style="background:#7BF1A8;"></span></div>
+                <span>AI gợi ý từng bước đúng chỗ tắc — Không chép hộ đáp án</span>
+              </div>
+              <img class="px" src="assets/images/stk_vy.png" style="width:38px; height:38px;"/>
+            </div>
+            <div class="imgbox"><img id="ai-img" src="assets/images/npc_reply.png" alt="AI gợi ý từng bước"/></div>
+          </div>
+          <div class="foot2">
+            <div id="b1" class="nb bcard" style="background:#FFF2A6; box-shadow: 7px 7px 0 #F59E0B;">
+              <strong>AI gợi ý tư duy:</strong> Mở từng nút thắt để tự hiểu cách làm, khác hẳn chatbot thường.
+            </div>
+            <div id="b2" class="nb bcard" style="background:#CEFAD9; box-shadow: 7px 7px 0 #22C55E;">
+              <strong>Đủ hình Oxyz &amp; Sổ Lỗi:</strong> Câu sai tự lưu để buổi sau lôi ra làm lại cho thuộc làu!
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#top", { opacity: 0, y: -25 }, { opacity: 1, y: 0, duration: 0.4 }, 0.1);
+    tl.fromTo("#ph-ex", { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.65, ease: "power3.out" }, 0.2);
+    tl.fromTo("#w-ai", { opacity: 0, x: 50 }, { opacity: 1, x: 0, duration: 0.65, ease: "power3.out" }, 0.5);
+    tl.fromTo("#b1", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.4)" }, 3.0);
+    tl.fromTo("#b2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.4)" }, 8.5);
+    tl.to("#ai-img", { scale: 1.05, duration: 14, ease: "sine.inOut" }, 1.5);
+    window.__timelines["s4_ai_exam"] = tl;
+  </script>
+</template>

@@ -1,0 +1,157 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.5.0"
+  },
+  "created": "2026-12-03T05:24:43.709Z",
+  "name": "minh-barista",
+  "subject": "Vietnamese GenZ male barista holding steaming espresso cup",
+  "identity_recap": "Vietnamese GenZ male barista holding steaming espresso cup (Cute 2D pixel cafe barista Minh in cream t-shirt, brown apron with teal badge, dark trousers, holding white espresso cup on saucer)",
+  "facing": "left",
+  "view": "side view (profile to three-quarter)",
+  "finish": "pixel",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      294,
+      138,
+      730,
+      926
+    ],
+    "anchor": [
+      562.5,
+      926.0
+    ],
+    "opaque_area_px": 200383,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "27dc1682ebb64a20e9d19594ad8c5a6893be91b7ed32eebbf566939659cf3359",
+      "bytes": 263160,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "919787f429579c127545c3c52399872755d35de3935ad8a7b606cd7f4f3c7778",
+      "bytes": 306681,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "2d717cfab1c41068ef0ee60099ffd64e896b7603029be1c6bb1240130631cc81",
+      "bytes": 784191,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "c6df703ecb5b6382a8eeef3edec8c7dc14e80281de1a1313fcba0ff4ffdc8cf0",
+      "bytes": 809
+    },
+    "prompt": null
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1024,
+      1024
+    ],
+    "source_subject_bbox": [
+      245,
+      112,
+      687,
+      912
+    ],
+    "crop_box": [
+      239,
+      106,
+      693,
+      918
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.985,
+    "offset": [
+      52.99000000000001,
+      27.680000000000007
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 2125,
+    "subject_parts": 3,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "host_image:image_gen_subagent",
+  "provenance": {
+    "command": "external",
+    "run": null,
+    "take": null,
+    "source_name": "master.png",
+    "source_sha256": "2d717cfab1c41068ef0ee60099ffd64e896b7603029be1c6bb1240130631cc81",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        252.0,
+        5.0,
+        248.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.8002052307128906,
+      "distance_from_declared": 9.11
+    },
+    "quality": "soft",
+    "interior_despill": false,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.05606717226435536,
+      "semitransparent_fraction": 0.03978286306178428,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 208532
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.004209,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

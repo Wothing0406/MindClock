@@ -1,0 +1,637 @@
+{
+  "schema": "generate2dmap.nav_report.v1",
+  "status": "pass",
+  "method": "plan Appendix C validity (centre + 8 footprint samples against walk regions, solids, object footprints scaled once, tile collision and material classes) on a grid of cell max(1, round(r/2)) px; 4-neighbour moves open when segmentClear holds between node centres (samples every cell/2, plus the exact thin-gap centre path and one_way direction); BFS from every spawn and portal arrival to every interaction, exit, anchor slot and approach point",
+  "notProven": [
+    "that the collision data matches the painted art",
+    "positions closer than one grid cell to a blocker (the grid samples cell centres)",
+    "runtime movement code: map-runtime.mjs parity is tested during integration",
+    "links to maps not passed with --link"
+  ],
+  "checks": [
+    {
+      "id": "starts_valid",
+      "status": "pass",
+      "value": {
+        "starts": 9,
+        "blocked": []
+      },
+      "threshold": {
+        "blocked": 0
+      }
+    },
+    {
+      "id": "targets_reachable",
+      "status": "pass",
+      "value": {
+        "reachable": 9,
+        "total": 9,
+        "unreachable": []
+      },
+      "threshold": {
+        "unreachable": 0
+      }
+    },
+    {
+      "id": "portals_inside_world",
+      "status": "pass",
+      "value": {
+        "outside": []
+      },
+      "threshold": {
+        "outside": 0
+      }
+    },
+    {
+      "id": "arrivals_outside_triggers",
+      "status": "pass",
+      "value": {
+        "problems": 0
+      },
+      "threshold": {
+        "problems": 0
+      }
+    },
+    {
+      "id": "reciprocal_links",
+      "status": "pass",
+      "value": {
+        "links": [
+          {
+            "portal": "back-to-cafe",
+            "to": "cafe-main",
+            "arrival": [
+              336.0,
+              300.0
+            ],
+            "returnPortals": [
+              "door-group-room"
+            ],
+            "status": "pass"
+          },
+          {
+            "portal": "to-boss-arena",
+            "to": "boss-arena",
+            "arrival": [
+              48.0,
+              144.0
+            ],
+            "returnPortals": [],
+            "status": "pass"
+          }
+        ],
+        "notChecked": []
+      },
+      "threshold": {
+        "errors": 0
+      }
+    },
+    {
+      "id": "thin_gaps",
+      "status": "pass",
+      "value": 0,
+      "threshold": "reported: moves the thin-gap rule closed although every footprint sample was valid"
+    },
+    {
+      "id": "unreachable_walkable_area",
+      "status": "pass",
+      "value": {
+        "pockets": 0,
+        "cells": 0
+      },
+      "threshold": "reported"
+    },
+    {
+      "id": "blocked_rects_union",
+      "status": "pass",
+      "value": {
+        "rects": 14,
+        "blockedCells": 1831
+      },
+      "threshold": "union == blocked cells"
+    },
+    {
+      "id": "footprints_scaled_once",
+      "status": "pass",
+      "value": {
+        "objectSolids": 4
+      },
+      "threshold": "object footprint x scale, never inflated by the actor radius"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../runtime/map-bundle.json",
+      "sha256": "f1ba8b90a9264c0618f875a738bf698a092d9067ed72119e764e17f76c67cc1d",
+      "bytes": 39683
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-cafe_wall-wang16/wood_floor-cafe_wall-wang16.tileset.json",
+      "sha256": "2dbd3f9d1b7bb730cbd179ef4ae27d3ccb48acdbea09b07100e9df4ee2a63198",
+      "bytes": 33151
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-cafe_wall-wang16/wood_floor-cafe_wall-wang16.png",
+      "sha256": "59f3571ae088fcafd244739af28a88c6d83a64244ae9d11fc906d4ca1d687fac",
+      "bytes": 1587
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-stone_zone-wang16/wood_floor-stone_zone-wang16.tileset.json",
+      "sha256": "fa928786d5aaab3ba4be59a4fb49437f8188403f4817ada48443a5901ffbc628",
+      "bytes": 21287
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-stone_zone-wang16/wood_floor-stone_zone-wang16.png",
+      "sha256": "e23aff3a0fa2af40ce8d48e0f9bd8c172280e28df7d5b541565f5af178f85d36",
+      "bytes": 1607
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-sun_rug-wang16/wood_floor-sun_rug-wang16.tileset.json",
+      "sha256": "1e62267c8f4884c16f6a277cad51259e93d7c1f543346f9bde099d684e30014a",
+      "bytes": 21275
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-sun_rug-wang16/wood_floor-sun_rug-wang16.png",
+      "sha256": "135895b5aab2379f66853cb24050ea36a0be6551a18f67a94d6f0fd896517b40",
+      "bytes": 1532
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-group_carpet-wang16/wood_floor-group_carpet-wang16.tileset.json",
+      "sha256": "dc6cc8ade9fde719d9fe531ecd056e1ef8dc8cb44aef225f4726f4f6fcd094c5",
+      "bytes": 21295
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-group_carpet-wang16/wood_floor-group_carpet-wang16.png",
+      "sha256": "5e56ab5aa8123b13c293e5736385b7fd687b5d0c18c97d958b37f2ed6ba9458b",
+      "bytes": 1476
+    },
+    {
+      "path": "../runtime/terrain-vertices.json",
+      "sha256": "4eb84c5228c5b92c7e8c9d93577ba0da7b259958426dd519a3bf6990e0294b66",
+      "bytes": 6703
+    },
+    {
+      "path": "../runtime/props/shared_long_table.png",
+      "sha256": "e7ff1bf2fd8fd651757c83e74e11755b37745ff1a1528d911ed3409ad5d2989f",
+      "bytes": 263
+    },
+    {
+      "path": "../runtime/props/voice_mic_stand.png",
+      "sha256": "500714341bedc3c4d1b77b7663031069565700f3e4d84fa9bb3ca6c162e7b269",
+      "bytes": 165
+    },
+    {
+      "path": "../runtime/props/group_jukebox.png",
+      "sha256": "6d6491050bcd201bca637ecd48c87ac6e9c2366109e98ca420c838a08ece5eaf",
+      "bytes": 185
+    },
+    {
+      "path": "../runtime/props/tutor_whiteboard.png",
+      "sha256": "163385d57f575dcba1e67fac8e811c17ddc1174779d2c2f4bc8a28b94678f16a",
+      "bytes": 202
+    },
+    {
+      "path": "../../cafe-main/runtime/map-bundle.json",
+      "sha256": "d21517c8c24127874f0a6a3d381573461a83049af2a252169da181d7770b6437",
+      "bytes": 50746
+    },
+    {
+      "path": "../../cafe-main/runtime/tilesets/wood_floor-cafe_wall-wang16/wood_floor-cafe_wall-wang16.tileset.json",
+      "sha256": "2dbd3f9d1b7bb730cbd179ef4ae27d3ccb48acdbea09b07100e9df4ee2a63198",
+      "bytes": 33151
+    },
+    {
+      "path": "../../cafe-main/runtime/tilesets/wood_floor-cafe_wall-wang16/wood_floor-cafe_wall-wang16.png",
+      "sha256": "59f3571ae088fcafd244739af28a88c6d83a64244ae9d11fc906d4ca1d687fac",
+      "bytes": 1587
+    },
+    {
+      "path": "../../cafe-main/runtime/tilesets/wood_floor-stone_zone-wang16/wood_floor-stone_zone-wang16.tileset.json",
+      "sha256": "fa928786d5aaab3ba4be59a4fb49437f8188403f4817ada48443a5901ffbc628",
+      "bytes": 21287
+    },
+    {
+      "path": "../../cafe-main/runtime/tilesets/wood_floor-stone_zone-wang16/wood_floor-stone_zone-wang16.png",
+      "sha256": "e23aff3a0fa2af40ce8d48e0f9bd8c172280e28df7d5b541565f5af178f85d36",
+      "bytes": 1607
+    },
+    {
+      "path": "../../cafe-main/runtime/tilesets/wood_floor-sun_rug-wang16/wood_floor-sun_rug-wang16.tileset.json",
+      "sha256": "1e62267c8f4884c16f6a277cad51259e93d7c1f543346f9bde099d684e30014a",
+      "bytes": 21275
+    },
+    {
+      "path": "../../cafe-main/runtime/tilesets/wood_floor-sun_rug-wang16/wood_floor-sun_rug-wang16.png",
+      "sha256": "135895b5aab2379f66853cb24050ea36a0be6551a18f67a94d6f0fd896517b40",
+      "bytes": 1532
+    },
+    {
+      "path": "../../cafe-main/runtime/tilesets/wood_floor-group_carpet-wang16/wood_floor-group_carpet-wang16.tileset.json",
+      "sha256": "dc6cc8ade9fde719d9fe531ecd056e1ef8dc8cb44aef225f4726f4f6fcd094c5",
+      "bytes": 21295
+    },
+    {
+      "path": "../../cafe-main/runtime/tilesets/wood_floor-group_carpet-wang16/wood_floor-group_carpet-wang16.png",
+      "sha256": "5e56ab5aa8123b13c293e5736385b7fd687b5d0c18c97d958b37f2ed6ba9458b",
+      "bytes": 1476
+    },
+    {
+      "path": "../../cafe-main/runtime/terrain-vertices.json",
+      "sha256": "7c506f09bf82ee7aaf21b5fb471127d65541a877e74cbfaddbfe57cc1450b86e",
+      "bytes": 9356
+    },
+    {
+      "path": "../../cafe-main/runtime/props/barista_counter.png",
+      "sha256": "20573357c8a46d82856c6f4e26198bb348bbb1bcba0bb938c7efc09b4af9b782",
+      "bytes": 290
+    },
+    {
+      "path": "../../cafe-main/runtime/props/jukebox.png",
+      "sha256": "6d6491050bcd201bca637ecd48c87ac6e9c2366109e98ca420c838a08ece5eaf",
+      "bytes": 185
+    },
+    {
+      "path": "../../cafe-main/runtime/props/solo_desk.png",
+      "sha256": "2997f1f28d7dafe4e4aff190f9cace2892dfc92777d5a43a4b85637e46dcabd7",
+      "bytes": 197
+    },
+    {
+      "path": "../../cafe-main/runtime/props/group_table.png",
+      "sha256": "dcc168eedf1458bda959e1cfce3e06790add8026c9498cd0426f11feb14a549d",
+      "bytes": 220
+    },
+    {
+      "path": "../../cafe-main/runtime/props/teacher_desk.png",
+      "sha256": "c6232ab4db96132847ac97a0b33df473b40fc6cc7bcffbf389de49220b6de454",
+      "bytes": 204
+    },
+    {
+      "path": "../../boss-arena/runtime/map-bundle.json",
+      "sha256": "e57ef67192c026373725a23da215e7c885caf1fa8772018e971d2052d2915aee",
+      "bytes": 29587
+    },
+    {
+      "path": "../../boss-arena/runtime/tilesets/arena_floor-arena_wall-wang16/arena_floor-arena_wall-wang16.tileset.json",
+      "sha256": "160c0fc2284dc4fe15fe89af0da84cb89b83aafff7699744fc936fafc114a05c",
+      "bytes": 34127
+    },
+    {
+      "path": "../../boss-arena/runtime/tilesets/arena_floor-arena_wall-wang16/arena_floor-arena_wall-wang16.png",
+      "sha256": "1ce400c9b70d4f76660d3605ded6d784890219e62b50e98610b87ef4ca462161",
+      "bytes": 1414
+    },
+    {
+      "path": "../../boss-arena/runtime/tilesets/arena_floor-rune_ring-wang16/arena_floor-rune_ring-wang16.tileset.json",
+      "sha256": "a162fd90b21b3498518f98db1c4debabc9325f40af1f274ef5ce5c7caf56212d",
+      "bytes": 21287
+    },
+    {
+      "path": "../../boss-arena/runtime/tilesets/arena_floor-rune_ring-wang16/arena_floor-rune_ring-wang16.png",
+      "sha256": "a0255a552a8809d81360fd9ae3f781b9752fa6c1fc71bbaab35a2aa78b460492",
+      "bytes": 1589
+    },
+    {
+      "path": "../../boss-arena/runtime/terrain-vertices.json",
+      "sha256": "fb69a6a58968be5bb38b308298cdb8048da2791fff2b3ca38dad5778f0d9e5a7",
+      "bytes": 5743
+    },
+    {
+      "path": "../../boss-arena/runtime/props/boss_pedestal.png",
+      "sha256": "be6b337d5e1029e91073499ffcd94950f1a2cf0e79046b91afbb2679d59066b8",
+      "bytes": 192
+    },
+    {
+      "path": "../../boss-arena/runtime/props/study_pillar.png",
+      "sha256": "f148516766e87e0d966f31f03a9fcf80771a93579f53ebcdbcfe1ceaa14bd506",
+      "bytes": 170
+    },
+    {
+      "path": "../../boss-arena/runtime/props/quiz_terminal.png",
+      "sha256": "b6cdae74402b68cb6784f56d6809bbd8d6dc97066794990e7b5b7b497ae81352",
+      "bytes": 172
+    }
+  ],
+  "outputs": [
+    {
+      "path": "nav-grid.json",
+      "sha256": "29c879c1b6726e66139520b2db293175a49d7fa8eb1fd4ee71fbf81395375894",
+      "bytes": 40223
+    },
+    {
+      "path": "nav-debug.png",
+      "sha256": "bd1586f52b9f148da0eb7cd0b5420e2122c1084fb61c64b2a6e59a5d91ad9d62",
+      "bytes": 10845
+    }
+  ],
+  "tool": {
+    "name": "map_nav.py",
+    "version": "0.5.0"
+  },
+  "map": "group-study-room",
+  "cell": 3,
+  "starts": [
+    {
+      "kind": "spawn",
+      "id": "from-cafe",
+      "point": [
+        44.0,
+        160.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        43.5,
+        160.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "spawn",
+      "id": "seat-1",
+      "point": [
+        196.0,
+        160.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        196.5,
+        160.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "spawn",
+      "id": "seat-2",
+      "point": [
+        316.0,
+        160.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        316.5,
+        160.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "spawn",
+      "id": "seat-3",
+      "point": [
+        232.0,
+        212.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        232.5,
+        211.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "spawn",
+      "id": "seat-4",
+      "point": [
+        280.0,
+        212.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        280.5,
+        211.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "spawn",
+      "id": "linh-check-spot",
+      "point": [
+        176.0,
+        212.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        175.5,
+        211.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "spawn",
+      "id": "khoi-portal-spot",
+      "point": [
+        384.0,
+        160.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        382.5,
+        160.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "spawn",
+      "id": "from-back-to-cafe",
+      "point": [
+        16.5,
+        160.5
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        16.5,
+        160.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "spawn",
+      "id": "from-to-boss-arena",
+      "point": [
+        493.5,
+        160.5
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        493.5,
+        160.5
+      ],
+      "reason": null
+    }
+  ],
+  "targets": [
+    {
+      "kind": "interaction",
+      "id": "group-table-main.sit_seat_1",
+      "point": [
+        208.0,
+        172.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        196.5,
+        154.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "interaction",
+      "id": "group-table-main.sit_seat_2",
+      "point": [
+        304.0,
+        172.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        310.5,
+        154.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "interaction",
+      "id": "group-table-main.sit_seat_3",
+      "point": [
+        232.0,
+        198.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        226.5,
+        205.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "interaction",
+      "id": "group-table-main.sit_seat_4",
+      "point": [
+        280.0,
+        198.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        274.5,
+        205.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "interaction",
+      "id": "group-mic-node.toggle_group_voice_mic",
+      "point": [
+        144.0,
+        102.0
+      ],
+      "reachable": true,
+      "steps": 22,
+      "node": [
+        163.5,
+        115.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "interaction",
+      "id": "group-jukebox-1.jukebox_youtube",
+      "point": [
+        112.0,
+        88.0
+      ],
+      "reachable": true,
+      "steps": 32,
+      "node": [
+        94.5,
+        103.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "interaction",
+      "id": "group-whiteboard.summon_subject_npc",
+      "point": [
+        256.0,
+        80.0
+      ],
+      "reachable": true,
+      "steps": 31,
+      "node": [
+        235.5,
+        94.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "exit",
+      "id": "back-to-cafe",
+      "point": [
+        4.0,
+        160.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        10.5,
+        154.5
+      ],
+      "reason": null
+    },
+    {
+      "kind": "exit",
+      "id": "to-boss-arena",
+      "point": [
+        508.0,
+        160.0
+      ],
+      "reachable": true,
+      "steps": 0,
+      "node": [
+        499.5,
+        154.5
+      ],
+      "reason": null
+    }
+  ],
+  "links": [
+    {
+      "portal": "back-to-cafe",
+      "to": "cafe-main",
+      "arrival": [
+        336.0,
+        300.0
+      ],
+      "returnPortals": [
+        "door-group-room"
+      ],
+      "status": "pass"
+    },
+    {
+      "portal": "to-boss-arena",
+      "to": "boss-arena",
+      "arrival": [
+        48.0,
+        144.0
+      ],
+      "returnPortals": [],
+      "status": "pass"
+    }
+  ],
+  "thinGaps": [],
+  "unreachablePockets": [],
+  "bundleNav": {
+    "cell": 3,
+    "grid": "nav-grid.json"
+  },
+  "problems": []
+}

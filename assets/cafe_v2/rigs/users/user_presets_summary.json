@@ -1,0 +1,48 @@
+{
+  "status": "ok",
+  "count": 6,
+  "presets": [
+    {
+      "id": "user_f_teal",
+      "archetype": "female_student",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "user_f_rose",
+      "archetype": "female_student",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "user_f_amber",
+      "archetype": "female_student",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "user_m_teal",
+      "archetype": "male_tech",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "user_m_navy",
+      "archetype": "male_tech",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "user_m_crimson",
+      "archetype": "male_tech",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    }
+  ]
+}

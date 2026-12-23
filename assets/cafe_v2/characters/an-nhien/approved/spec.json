@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "an-nhien",
+  "subject": "Vietnamese female high school student in teal cardigan with headphones and notebook",
+  "identity": "Cute 2D pixel chibi student An Nhien in off-white shirt, teal cardigan with yellow star pin, dark navy skirt, white sneakers, neck headphones, warm amber notebook",
+  "pose": null,
+  "recap": "Vietnamese female high school student in teal cardigan with headphones and notebook (Cute 2D pixel chibi student An Nhien in off-white shirt, teal cardigan with yellow star pin, dark navy skirt, white sneakers, neck headphones, warm amber notebook)",
+  "facing": "right",
+  "facing_parts": null,
+  "view": null,
+  "class": "hero",
+  "finish": "pixel",
+  "key": "#FF00FF",
+  "genre": null,
+  "pronoun": "they",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": null
+}

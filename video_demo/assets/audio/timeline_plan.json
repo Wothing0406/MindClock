@@ -1,0 +1,41 @@
+{
+  "total": 113.78,
+  "scenes": {
+    "vo_1": {
+      "scene_start": 0.0,
+      "scene_dur": 14.71,
+      "vo_start": 0.18,
+      "vo_dur": 14.058
+    },
+    "vo_2": {
+      "scene_start": 14.71,
+      "scene_dur": 20.81,
+      "vo_start": 14.89,
+      "vo_dur": 20.159
+    },
+    "vo_3": {
+      "scene_start": 35.52,
+      "scene_dur": 23.4,
+      "vo_start": 35.7,
+      "vo_dur": 22.75
+    },
+    "vo_4": {
+      "scene_start": 58.92,
+      "scene_dur": 19.67,
+      "vo_start": 59.1,
+      "vo_dur": 19.021
+    },
+    "vo_5": {
+      "scene_start": 78.59,
+      "scene_dur": 20.11,
+      "vo_start": 78.77,
+      "vo_dur": 19.459
+    },
+    "vo_6": {
+      "scene_start": 98.7,
+      "scene_dur": 15.08,
+      "vo_start": 98.88,
+      "vo_dur": 14.428
+    }
+  }
+}

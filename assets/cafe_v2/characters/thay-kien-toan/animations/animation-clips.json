@@ -1,0 +1,1500 @@
+{
+  "schema": "generate2dsprite.animation_clips.v2",
+  "source_manifest": {
+    "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/clips.json",
+    "file_sha256": "03f44dd36cd96ec4ea70416c1ccd54868a8dd81451d2d658362e56547321e375",
+    "copy": "source-manifest.json"
+  },
+  "frame_size": [
+    112,
+    112
+  ],
+  "anchor_px": [
+    56,
+    104
+  ],
+  "anchor_semantics": "shared canvas/root origin, often a ground reference; not per-frame visible bottom",
+  "sampling": "nearest",
+  "pixel_art": true,
+  "art_source": "host_image",
+  "body_height_px": 86,
+  "shadow": {
+    "rx": 24,
+    "ry": 6,
+    "opacity": 0.28
+  },
+  "frames": [
+    {
+      "index": 0,
+      "name": "idle-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/idle-0.png",
+        "file_sha256": "b956c48ed3cdbedfea272f6255090d21186e545e79af12f3ba965e30533b76b9",
+        "bytes": 7109,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "1661e1cc0d1d4742a035358109cf2ab53a25e7accd41772bc21f5f24469b8dbf",
+      "transparent_pixel_count": 10152,
+      "visible_pixel_count": 2392,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-00.png"
+    },
+    {
+      "index": 1,
+      "name": "idle-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/idle-1.png",
+        "file_sha256": "03571ab057e82f45ebae8b91bbb3638dc384326a7580c0d7d606daef49226dd8",
+        "bytes": 7076,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "4b475dce43d6dd35a82b512834780d5f63b6ef7593be4faa27722700427cc5c4",
+      "transparent_pixel_count": 10187,
+      "visible_pixel_count": 2357,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-01.png"
+    },
+    {
+      "index": 2,
+      "name": "idle-2",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/idle-2.png",
+        "file_sha256": "f55ab3b4133646fbc760d21bee379552c64e6086c2c2747adca70381dba7bebd",
+        "bytes": 6995,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "d961c982f9f3dce72ef447294ec15efc0c62cfd7c20d0ab9d057141d1503b16a",
+      "transparent_pixel_count": 10181,
+      "visible_pixel_count": 2363,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-02.png"
+    },
+    {
+      "index": 3,
+      "name": "idle-3",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/idle-3.png",
+        "file_sha256": "7e8a03359639b5d1380402a6fa08ab9697735754eff4fefe99a2b9c2c581d1d6",
+        "bytes": 7006,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "ac0670e5f7b5de7bc0143e91b2a4513720df4a2762cd99f8b5f56c5ddff5c597",
+      "transparent_pixel_count": 10182,
+      "visible_pixel_count": 2362,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-03.png"
+    },
+    {
+      "index": 4,
+      "name": "walk-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/walk-0.png",
+        "file_sha256": "0bdcb8e6d3287f810937e6e89a3b00ce153eaa7714cd1d7d560122c56433f2dc",
+        "bytes": 7167,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "b24d6ee0239e879f38730fae166eae4cdc7ce47d7ab3621be89683fb485960be",
+      "transparent_pixel_count": 10213,
+      "visible_pixel_count": 2331,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-04.png"
+    },
+    {
+      "index": 5,
+      "name": "walk-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/walk-1.png",
+        "file_sha256": "afc780c9a709a0ca35fd9bcf5c957691da19e7586616863d90b1cd2f9a167f0d",
+        "bytes": 7371,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "fd8da8b34ba21b4ba0734a3913b3b48330ea2dbee3eb07583d806c1550df1c93",
+      "transparent_pixel_count": 10175,
+      "visible_pixel_count": 2369,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-05.png"
+    },
+    {
+      "index": 6,
+      "name": "walk-2",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/walk-2.png",
+        "file_sha256": "f95fe4bde04a4f7e1c2c8e816ac7aeed92f4792c3edb343daaf058c64ef2b12c",
+        "bytes": 7526,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "2bf2b675a66fa9f9e863f020dfd575a7d66f37623da20da8abdbf14b0e89f287",
+      "transparent_pixel_count": 10100,
+      "visible_pixel_count": 2444,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-06.png"
+    },
+    {
+      "index": 7,
+      "name": "walk-3",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/walk-3.png",
+        "file_sha256": "e1bac4e278b18643b5094fcb4bd4cda74e6f827f3c60948c438bf2d21c090450",
+        "bytes": 6776,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "edb50f96f5b79164b0d8bacace517c7e3ce082255ee2f16eff3b2782a24fac5d",
+      "transparent_pixel_count": 10358,
+      "visible_pixel_count": 2186,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-07.png"
+    },
+    {
+      "index": 8,
+      "name": "sit-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/sit-0.png",
+        "file_sha256": "6567ea30ce85f3f261bba17e58b607e3f6be8acddae22f8718161f7f7f6b3283",
+        "bytes": 9608,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "eff1e83323cc7889e5bd4d484e803f7b98783548fa591f789ed0f3040865d560",
+      "transparent_pixel_count": 9317,
+      "visible_pixel_count": 3227,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-08.png"
+    },
+    {
+      "index": 9,
+      "name": "sit-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/sit-1.png",
+        "file_sha256": "925f8cd7908f8472d10179acbd79b62cbffc9d5923b733f9013331311cc5e35d",
+        "bytes": 9580,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "8e66c598cc7edecd651073332cef0e8abeb1817a69d9c91b7c21413fc6a9e3aa",
+      "transparent_pixel_count": 9359,
+      "visible_pixel_count": 3185,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-09.png"
+    },
+    {
+      "index": 10,
+      "name": "talk-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/talk-0.png",
+        "file_sha256": "7985a4791ccfb4cedee93740d537f6b027f75e784189eb62f9298aa62141f609",
+        "bytes": 7318,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "e0a8ebc0b9f9ec830f07583fa8d65026cd2dc5b321c89e7afa1e1f4b08ca6151",
+      "transparent_pixel_count": 10108,
+      "visible_pixel_count": 2436,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-10.png"
+    },
+    {
+      "index": 11,
+      "name": "talk-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/talk-1.png",
+        "file_sha256": "7f6476b89410d14f75e317052ba0413aff4aef37cfa13881eff8e1b14aa8d627",
+        "bytes": 7664,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "8a81fe0cc6ee488547d58bd996cc623e98d958c77e5f90d35763397709b72c47",
+      "transparent_pixel_count": 10043,
+      "visible_pixel_count": 2501,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-11.png"
+    },
+    {
+      "index": 12,
+      "name": "cast-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/cast-0.png",
+        "file_sha256": "0f7614e488fbb934ded0943e84a5dc6abbf436481278b3a4d5a93332b2947ea8",
+        "bytes": 8826,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "3028c822adf752557909e64715efbc72cb1263a7506e17dcc9e5a2a4377a4f02",
+      "transparent_pixel_count": 9595,
+      "visible_pixel_count": 2949,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-12.png"
+    },
+    {
+      "index": 13,
+      "name": "cast-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/cast-1.png",
+        "file_sha256": "f467c88a54bc97feac518bc6ecb51c25b494fa3b459ea9c85e1bb31bf6f6a574",
+        "bytes": 9718,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "9b4240711ceba50d2b2cd93aed1eadc2765cbdcbb437371736782c8736ab2da2",
+      "transparent_pixel_count": 9227,
+      "visible_pixel_count": 3317,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-13.png"
+    },
+    {
+      "index": 14,
+      "name": "cheer-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/cheer-0.png",
+        "file_sha256": "17be35305bb3bc2194c7f62f4e01f3dba8b8984d5d12d162c3173ae2bd0c3981",
+        "bytes": 8677,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "380a22caf3d58f5230a57daacfbde2945acd459fe4bb22e3cac45c8114eb01f6",
+      "transparent_pixel_count": 9578,
+      "visible_pixel_count": 2966,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-14.png"
+    },
+    {
+      "index": 15,
+      "name": "cheer-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/cheer-1.png",
+        "file_sha256": "67bf8a191e27ad1ea7c8ee091063ff562c5f2b2ceacfc24e0b8ba16f7a1efea7",
+        "bytes": 8744,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "0a3c85930518fe7e9e973746a520f62b1694c50edaeaa5df5990df9274d4e325",
+      "transparent_pixel_count": 9563,
+      "visible_pixel_count": 2981,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-15.png"
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "duration_ms": [
+        233,
+        200,
+        234,
+        200
+      ],
+      "loop": true,
+      "total_duration_ms": 867,
+      "nominal_fps": null,
+      "average_fps": 4.61361014994233,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        14,
+        12,
+        14,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          14,
+          12,
+          14,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 52.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 1.902065,
+        "adjacent_median": 1.271564,
+        "adjacent_p95": 2.039136,
+        "adjacent_max": 2.124422,
+        "seam_over_median": 1.495847,
+        "seam_over_p95": 0.93278,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 1.44591,
+        "wrap_ratio": 1.315479
+      },
+      "preview": {
+        "file": "clips/clip-00.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 233,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 233,
+            "duration_ms": 200,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 433,
+            "duration_ms": 234,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 667,
+            "duration_ms": 200,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 867,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "624c5c415c3ffc076ccd70197501515d1c400531c2f4d7ed2c5750502a2ceee9",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 2.500531,
+          "alpha_mae": 0.996094,
+          "changed_visible_pixels": 2327
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 1.187899,
+          "alpha_mae": 0.203284,
+          "changed_visible_pixels": 2226
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 1.607329,
+          "alpha_mae": 0.26427,
+          "changed_visible_pixels": 2269
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 2.183727,
+        "alpha_mae": 1.057079,
+        "changed_visible_pixels": 2295
+      }
+    },
+    "walk": {
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_ms": [
+        133,
+        134,
+        133,
+        133
+      ],
+      "loop": true,
+      "total_duration_ms": 533,
+      "nominal_fps": 7.5,
+      "average_fps": 7.5046904315197,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "tick_hz": 60,
+      "fps_rational": "15/2",
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          8,
+          8,
+          8,
+          8
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 31.98,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 8.314433,
+        "adjacent_median": 7.322286,
+        "adjacent_p95": 11.893064,
+        "adjacent_max": 12.400929,
+        "seam_over_median": 1.135497,
+        "seam_over_p95": 0.699099,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 8.846653,
+        "wrap_ratio": 0.939839
+      },
+      "preview": {
+        "file": "clips/clip-01.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 133,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 133,
+            "duration_ms": 134,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 267,
+            "duration_ms": 133,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 400,
+            "duration_ms": 133,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 533,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "d06c4c10bb2f8e470ab48293bc69c258db669dd6817b787391561ca51287c607",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 6.324325,
+          "alpha_mae": 8.294005,
+          "changed_visible_pixels": 2526
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 7.465933,
+          "alpha_mae": 6.891342,
+          "changed_visible_pixels": 2539
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 11.520222,
+          "alpha_mae": 15.043048,
+          "changed_visible_pixels": 2664
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 8.206048,
+        "alpha_mae": 8.639589,
+        "changed_visible_pixels": 2449
+      }
+    },
+    "sit": {
+      "frames": [
+        8,
+        9
+      ],
+      "duration_ms": [
+        367,
+        366
+      ],
+      "loop": true,
+      "total_duration_ms": 733,
+      "nominal_fps": 2.727272727272727,
+      "average_fps": 2.728512960436562,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        22,
+        22
+      ],
+      "tick_hz": 60,
+      "fps_rational": "30/11",
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          22,
+          22
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 43.98,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 2,
+        "seam": 2.586376,
+        "adjacent_median": 2.586376,
+        "adjacent_p95": 2.586376,
+        "adjacent_max": 2.586376,
+        "seam_over_median": 1.0,
+        "seam_over_p95": 1.0,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 2.586376,
+        "wrap_ratio": 1.0
+      },
+      "preview": {
+        "file": "clips/clip-02.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 367,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 367,
+            "duration_ms": 366,
+            "clip_positions": [
+              1
+            ]
+          }
+        ],
+        "decoded_frame_count": 2,
+        "total_duration_ms": 733,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "169e20e4acdaf9fe642c6407e265f7a3d16445440cfd406c8f1b7651ae48ca63",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 3.02838,
+          "alpha_mae": 1.260364,
+          "changed_visible_pixels": 3154
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 3.02838,
+        "alpha_mae": 1.260364,
+        "changed_visible_pixels": 3154
+      }
+    },
+    "talk_emote": {
+      "frames": [
+        10,
+        11,
+        10,
+        11
+      ],
+      "duration_ms": [
+        167,
+        166,
+        167,
+        167
+      ],
+      "loop": true,
+      "total_duration_ms": 667,
+      "nominal_fps": 6.0,
+      "average_fps": 5.997001499250374,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "tick_hz": 60,
+      "fps_rational": "6/1",
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          10,
+          10,
+          10,
+          10
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 40.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 29.415398,
+        "adjacent_median": 29.415398,
+        "adjacent_p95": 29.415398,
+        "adjacent_max": 29.415398,
+        "seam_over_median": 1.0,
+        "seam_over_p95": 1.0,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 29.415398,
+        "wrap_ratio": 1.0
+      },
+      "preview": {
+        "file": "clips/clip-03.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 167,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 167,
+            "duration_ms": 166,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 333,
+            "duration_ms": 167,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 500,
+            "duration_ms": 167,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 667,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "8d54650c5d7c3d6f7b02278904877ea7c139bf16e1380687ee48702326f936de",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 21.134991,
+          "alpha_mae": 54.256617,
+          "changed_visible_pixels": 3800
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 21.134991,
+          "alpha_mae": 54.256617,
+          "changed_visible_pixels": 3800
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 21.134991,
+          "alpha_mae": 54.256617,
+          "changed_visible_pixels": 3800
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 21.134991,
+        "alpha_mae": 54.256617,
+        "changed_visible_pixels": 3800
+      }
+    },
+    "cast": {
+      "frames": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "duration_ms": [
+        133,
+        167,
+        167,
+        200
+      ],
+      "loop": false,
+      "total_duration_ms": 667,
+      "nominal_fps": null,
+      "average_fps": 5.997001499250374,
+      "loop_policy": "oneshot",
+      "timing_source": "ticks",
+      "ticks": [
+        8,
+        10,
+        10,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "npc",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          8,
+          10,
+          10,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 40.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "preview": {
+        "file": "clips/clip-04.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 133,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 133,
+            "duration_ms": 167,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 300,
+            "duration_ms": 167,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 467,
+            "duration_ms": 200,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 667,
+        "native_loop_count": 1,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "8ad595714922693c1f6157855131499931f3cfb8c6fa253d97dbdb487cad4628",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 13.253109,
+          "alpha_mae": 11.668527,
+          "changed_visible_pixels": 3385
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 29.024845,
+          "alpha_mae": 64.502152,
+          "changed_visible_pixels": 4727
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 19.762011,
+          "alpha_mae": 33.602918,
+          "changed_visible_pixels": 3792
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": false,
+        "premultiplied_rgb_mae": 21.953285,
+        "alpha_mae": 42.039222,
+        "changed_visible_pixels": 3994
+      }
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "walk": "walk",
+    "sit": "sit",
+    "talk": "talk_emote",
+    "cast": "cast"
+  },
+  "diagnostics": {
+    "visible_pixel_duplicate_groups": [],
+    "visual_approval": false,
+    "note": "Pixel differences and duplicates do not establish animation quality or physical root stability.",
+    "near_duplicate_mae": 1.5,
+    "near_duplicate_pairs": [],
+    "tick_hz": 60,
+    "lint": []
+  },
+  "contact_sheet": {
+    "file": "contact-sheet.png",
+    "native_scale": false,
+    "scale": 4,
+    "requested_scale": 4,
+    "annotated_with_shared_root": true,
+    "not_a_runtime_atlas": true,
+    "file_sha256": "6e9b4e6546c5db64221e52eb677e0769d404dea484c7ed11db6892a2424d4c09"
+  },
+  "review": {
+    "scale": 4,
+    "requested_scale": 4,
+    "backgrounds": [
+      "light",
+      "dark",
+      "checker"
+    ],
+    "filmstrips": {
+      "idle": {
+        "file": "review/filmstrip-00.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "walk": {
+        "file": "review/filmstrip-01.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "sit": {
+        "file": "review/filmstrip-02.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 2,
+        "truncated": false
+      },
+      "talk_emote": {
+        "file": "review/filmstrip-03.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "cast": {
+        "file": "review/filmstrip-04.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      }
+    },
+    "onion": {
+      "idle": {
+        "file": "review/onion-00.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "walk": {
+        "file": "review/onion-01.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "sit": {
+        "file": "review/onion-02.png",
+        "background": "checker",
+        "positions_shown": 2,
+        "truncated": false
+      },
+      "talk_emote": {
+        "file": "review/onion-03.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "cast": {
+        "file": "review/onion-04.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      }
+    },
+    "transitions": [],
+    "turn_test": {
+      "file": "review/turn-test.png",
+      "background": "dark",
+      "anchor_mark_rgb": [
+        255,
+        220,
+        80
+      ],
+      "cells": [
+        {
+          "clip": "idle",
+          "frame": 0,
+          "anchor_screen_x": 232,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 4.0
+        },
+        {
+          "clip": "walk",
+          "frame": 4,
+          "anchor_screen_x": 696,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 5.0
+        },
+        {
+          "clip": "sit",
+          "frame": 8,
+          "anchor_screen_x": 1160,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 11.0
+        },
+        {
+          "clip": "talk_emote",
+          "frame": 10,
+          "anchor_screen_x": 1624,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 9.0
+        },
+        {
+          "clip": "cast",
+          "frame": 12,
+          "anchor_screen_x": 2088,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 25.0
+        }
+      ],
+      "clips_shown": 5,
+      "truncated": false
+    }
+  },
+  "processing": {
+    "source_pngs_byte_identical": true,
+    "resized": false,
+    "cropped": false,
+    "per_frame_alignment": false,
+    "chroma_keyed": false
+  },
+  "alpha_validation": "Every input has fully transparent and visible pixels; edge quality still requires visual review.",
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "Frame PNGs are byte copies (sha256 checked); each WebP preview is decoded and its timing, alpha and visible RGB compared with the source frames; tick grid = cumulative integer-ms boundaries rounded to the nearest tick; holds = repeated indices or premultiplied union-visible MAE <= 1.5; seams = forge_core.seam_report with wrap_ratio = seam / mean adjacent step; telegraph = tell -> hit in 60 Hz ticks.",
+    "notProven": [
+      "animation quality, gait, anatomy or identity",
+      "physical root stability or foot contact (anchor_px is declared, not measured)",
+      "runtime playback on a device (previews are verified files, not a game loop)",
+      "that near-duplicate thresholds suit every art style (heuristic)"
+    ],
+    "checks": [
+      {
+        "id": "png_byte_copy",
+        "status": "pass",
+        "value": 16,
+        "threshold": null
+      },
+      {
+        "id": "webp_timeline",
+        "status": "pass",
+        "value": 5,
+        "threshold": null
+      },
+      {
+        "id": "tick_grid",
+        "status": "pass",
+        "value": 0.333,
+        "threshold": null
+      },
+      {
+        "id": "telegraph",
+        "threshold": 28,
+        "status": "skipped",
+        "value": null
+      },
+      {
+        "id": "near_duplicate_holds",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "loop_seam",
+        "status": "needs-visual-review",
+        "value": 1.315479,
+        "threshold": null
+      },
+      {
+        "id": "manifest_lint",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/clips.json",
+        "sha256": "03f44dd36cd96ec4ea70416c1ccd54868a8dd81451d2d658362e56547321e375",
+        "bytes": 2756
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/idle-0.png",
+        "sha256": "b956c48ed3cdbedfea272f6255090d21186e545e79af12f3ba965e30533b76b9",
+        "bytes": 7109
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/idle-1.png",
+        "sha256": "03571ab057e82f45ebae8b91bbb3638dc384326a7580c0d7d606daef49226dd8",
+        "bytes": 7076
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/idle-2.png",
+        "sha256": "f55ab3b4133646fbc760d21bee379552c64e6086c2c2747adca70381dba7bebd",
+        "bytes": 6995
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/idle-3.png",
+        "sha256": "7e8a03359639b5d1380402a6fa08ab9697735754eff4fefe99a2b9c2c581d1d6",
+        "bytes": 7006
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/walk-0.png",
+        "sha256": "0bdcb8e6d3287f810937e6e89a3b00ce153eaa7714cd1d7d560122c56433f2dc",
+        "bytes": 7167
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/walk-1.png",
+        "sha256": "afc780c9a709a0ca35fd9bcf5c957691da19e7586616863d90b1cd2f9a167f0d",
+        "bytes": 7371
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/walk-2.png",
+        "sha256": "f95fe4bde04a4f7e1c2c8e816ac7aeed92f4792c3edb343daaf058c64ef2b12c",
+        "bytes": 7526
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/walk-3.png",
+        "sha256": "e1bac4e278b18643b5094fcb4bd4cda74e6f827f3c60948c438bf2d21c090450",
+        "bytes": 6776
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/sit-0.png",
+        "sha256": "6567ea30ce85f3f261bba17e58b607e3f6be8acddae22f8718161f7f7f6b3283",
+        "bytes": 9608
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/sit-1.png",
+        "sha256": "925f8cd7908f8472d10179acbd79b62cbffc9d5923b733f9013331311cc5e35d",
+        "bytes": 9580
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/talk-0.png",
+        "sha256": "7985a4791ccfb4cedee93740d537f6b027f75e784189eb62f9298aa62141f609",
+        "bytes": 7318
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/talk-1.png",
+        "sha256": "7f6476b89410d14f75e317052ba0413aff4aef37cfa13881eff8e1b14aa8d627",
+        "bytes": 7664
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/cast-0.png",
+        "sha256": "0f7614e488fbb934ded0943e84a5dc6abbf436481278b3a4d5a93332b2947ea8",
+        "bytes": 8826
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/cast-1.png",
+        "sha256": "f467c88a54bc97feac518bc6ecb51c25b494fa3b459ea9c85e1bb31bf6f6a574",
+        "bytes": 9718
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/cheer-0.png",
+        "sha256": "17be35305bb3bc2194c7f62f4e01f3dba8b8984d5d12d162c3173ae2bd0c3981",
+        "bytes": 8677
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/thay-kien-toan/frames_src/cheer-1.png",
+        "sha256": "67bf8a191e27ad1ea7c8ee091063ff562c5f2b2ceacfc24e0b8ba16f7a1efea7",
+        "bytes": 8744
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/frame-00.png",
+        "sha256": "b956c48ed3cdbedfea272f6255090d21186e545e79af12f3ba965e30533b76b9",
+        "bytes": 7109
+      },
+      {
+        "path": "frames/frame-01.png",
+        "sha256": "03571ab057e82f45ebae8b91bbb3638dc384326a7580c0d7d606daef49226dd8",
+        "bytes": 7076
+      },
+      {
+        "path": "frames/frame-02.png",
+        "sha256": "f55ab3b4133646fbc760d21bee379552c64e6086c2c2747adca70381dba7bebd",
+        "bytes": 6995
+      },
+      {
+        "path": "frames/frame-03.png",
+        "sha256": "7e8a03359639b5d1380402a6fa08ab9697735754eff4fefe99a2b9c2c581d1d6",
+        "bytes": 7006
+      },
+      {
+        "path": "frames/frame-04.png",
+        "sha256": "0bdcb8e6d3287f810937e6e89a3b00ce153eaa7714cd1d7d560122c56433f2dc",
+        "bytes": 7167
+      },
+      {
+        "path": "frames/frame-05.png",
+        "sha256": "afc780c9a709a0ca35fd9bcf5c957691da19e7586616863d90b1cd2f9a167f0d",
+        "bytes": 7371
+      },
+      {
+        "path": "frames/frame-06.png",
+        "sha256": "f95fe4bde04a4f7e1c2c8e816ac7aeed92f4792c3edb343daaf058c64ef2b12c",
+        "bytes": 7526
+      },
+      {
+        "path": "frames/frame-07.png",
+        "sha256": "e1bac4e278b18643b5094fcb4bd4cda74e6f827f3c60948c438bf2d21c090450",
+        "bytes": 6776
+      },
+      {
+        "path": "frames/frame-08.png",
+        "sha256": "6567ea30ce85f3f261bba17e58b607e3f6be8acddae22f8718161f7f7f6b3283",
+        "bytes": 9608
+      },
+      {
+        "path": "frames/frame-09.png",
+        "sha256": "925f8cd7908f8472d10179acbd79b62cbffc9d5923b733f9013331311cc5e35d",
+        "bytes": 9580
+      },
+      {
+        "path": "frames/frame-10.png",
+        "sha256": "7985a4791ccfb4cedee93740d537f6b027f75e784189eb62f9298aa62141f609",
+        "bytes": 7318
+      },
+      {
+        "path": "frames/frame-11.png",
+        "sha256": "7f6476b89410d14f75e317052ba0413aff4aef37cfa13881eff8e1b14aa8d627",
+        "bytes": 7664
+      },
+      {
+        "path": "frames/frame-12.png",
+        "sha256": "0f7614e488fbb934ded0943e84a5dc6abbf436481278b3a4d5a93332b2947ea8",
+        "bytes": 8826
+      },
+      {
+        "path": "frames/frame-13.png",
+        "sha256": "f467c88a54bc97feac518bc6ecb51c25b494fa3b459ea9c85e1bb31bf6f6a574",
+        "bytes": 9718
+      },
+      {
+        "path": "frames/frame-14.png",
+        "sha256": "17be35305bb3bc2194c7f62f4e01f3dba8b8984d5d12d162c3173ae2bd0c3981",
+        "bytes": 8677
+      },
+      {
+        "path": "frames/frame-15.png",
+        "sha256": "67bf8a191e27ad1ea7c8ee091063ff562c5f2b2ceacfc24e0b8ba16f7a1efea7",
+        "bytes": 8744
+      },
+      {
+        "path": "clips/clip-00.webp",
+        "sha256": "624c5c415c3ffc076ccd70197501515d1c400531c2f4d7ed2c5750502a2ceee9",
+        "bytes": 25328
+      },
+      {
+        "path": "clips/clip-01.webp",
+        "sha256": "d06c4c10bb2f8e470ab48293bc69c258db669dd6817b787391561ca51287c607",
+        "bytes": 25590
+      },
+      {
+        "path": "clips/clip-02.webp",
+        "sha256": "169e20e4acdaf9fe642c6407e265f7a3d16445440cfd406c8f1b7651ae48ca63",
+        "bytes": 17494
+      },
+      {
+        "path": "clips/clip-03.webp",
+        "sha256": "8d54650c5d7c3d6f7b02278904877ea7c139bf16e1380687ee48702326f936de",
+        "bytes": 27300
+      },
+      {
+        "path": "clips/clip-04.webp",
+        "sha256": "8ad595714922693c1f6157855131499931f3cfb8c6fa253d97dbdb487cad4628",
+        "bytes": 32670
+      },
+      {
+        "path": "contact-sheet.png",
+        "sha256": "6e9b4e6546c5db64221e52eb677e0769d404dea484c7ed11db6892a2424d4c09",
+        "bytes": 194298
+      },
+      {
+        "path": "review/filmstrip-00.png",
+        "sha256": "ab056cc025b9e4c4b6b503dfc1c7ecb49b329379379b25b0414585190b8b81b3",
+        "bytes": 137879
+      },
+      {
+        "path": "review/onion-00.png",
+        "sha256": "230ccd70318db420738520ad003958ff7b5d57cec022f532952a639dd9c20a2c",
+        "bytes": 46521
+      },
+      {
+        "path": "review/filmstrip-01.png",
+        "sha256": "e7d0bf5cc35daedb9eb409788a5bff4c65d3ff0dcd3fec269487a645d7b17aac",
+        "bytes": 143251
+      },
+      {
+        "path": "review/onion-01.png",
+        "sha256": "905a8cef14b5cf16a11278ac473ce8f418d82879c947412f2810707636807991",
+        "bytes": 50929
+      },
+      {
+        "path": "review/filmstrip-02.png",
+        "sha256": "3194ed6dec6130f9dab2824f84e95c204428befae11c9e8aae3b55f135e77cc4",
+        "bytes": 98934
+      },
+      {
+        "path": "review/onion-02.png",
+        "sha256": "d2e66e1466d6b2ace82313ebe2dd69925261310226357c84d0b4c7979403185c",
+        "bytes": 32824
+      },
+      {
+        "path": "review/filmstrip-03.png",
+        "sha256": "a101fd49b764f75ce3de226be7fb89d907b75d2e5df580e4b7615d60236c8902",
+        "bytes": 93650
+      },
+      {
+        "path": "review/onion-03.png",
+        "sha256": "3cc3b6ee16423bc35bcc2c5b231be608697b54523fc97b2f4d8413fe5d6dc663",
+        "bytes": 33039
+      },
+      {
+        "path": "review/filmstrip-04.png",
+        "sha256": "323a0a2d30e350a7f9d7c350083f1dcc43f4298c5f628193546ff8bcd7939967",
+        "bytes": 171002
+      },
+      {
+        "path": "review/onion-04.png",
+        "sha256": "30f5fdb43a879162c7f5499b904e1fe1a68f96143538349fbc25d99bf1aa755a",
+        "bytes": 60065
+      },
+      {
+        "path": "review/turn-test.png",
+        "sha256": "f4e3257480298c90ab4dbfb7014356a122281f293ab9921a00afa976b7d30b7e",
+        "bytes": 140072
+      }
+    ],
+    "tool": {
+      "name": "build_animation_clips",
+      "version": "0.5.0"
+    }
+  }
+}

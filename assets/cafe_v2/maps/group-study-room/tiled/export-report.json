@@ -1,0 +1,220 @@
+{
+  "schema": "generate2dmap.tiled_export.v1",
+  "status": "pass",
+  "method": "TMJ and TSX written from the bundle, read back with the built-in reader (TSX via ElementTree) and re-rendered (tile layers, image layers, prop tile objects in draw order); the re-render must equal render_map(bundle) pixel for pixel (preview.png)",
+  "notProven": [
+    "Tiled GUI not verified: opening the map, wang/terrain brushes and the mixed blob wangset in the editor",
+    "Phaser or another engine rendering map.embedded.tmj the same way",
+    "runtime depth sorting by the sortY property (Tiled's own topdown order sorts by image bottom)"
+  ],
+  "checks": [
+    {
+      "id": "tsx_well_formed",
+      "status": "pass",
+      "value": [],
+      "threshold": []
+    },
+    {
+      "id": "rerender_map_tmj",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../runtime/map-bundle.json",
+      "sha256": "f1ba8b90a9264c0618f875a738bf698a092d9067ed72119e764e17f76c67cc1d",
+      "bytes": 39683
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-cafe_wall-wang16/wood_floor-cafe_wall-wang16.tileset.json",
+      "sha256": "2dbd3f9d1b7bb730cbd179ef4ae27d3ccb48acdbea09b07100e9df4ee2a63198",
+      "bytes": 33151
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-cafe_wall-wang16/wood_floor-cafe_wall-wang16.png",
+      "sha256": "59f3571ae088fcafd244739af28a88c6d83a64244ae9d11fc906d4ca1d687fac",
+      "bytes": 1587
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-stone_zone-wang16/wood_floor-stone_zone-wang16.tileset.json",
+      "sha256": "fa928786d5aaab3ba4be59a4fb49437f8188403f4817ada48443a5901ffbc628",
+      "bytes": 21287
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-stone_zone-wang16/wood_floor-stone_zone-wang16.png",
+      "sha256": "e23aff3a0fa2af40ce8d48e0f9bd8c172280e28df7d5b541565f5af178f85d36",
+      "bytes": 1607
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-sun_rug-wang16/wood_floor-sun_rug-wang16.tileset.json",
+      "sha256": "1e62267c8f4884c16f6a277cad51259e93d7c1f543346f9bde099d684e30014a",
+      "bytes": 21275
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-sun_rug-wang16/wood_floor-sun_rug-wang16.png",
+      "sha256": "135895b5aab2379f66853cb24050ea36a0be6551a18f67a94d6f0fd896517b40",
+      "bytes": 1532
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-group_carpet-wang16/wood_floor-group_carpet-wang16.tileset.json",
+      "sha256": "dc6cc8ade9fde719d9fe531ecd056e1ef8dc8cb44aef225f4726f4f6fcd094c5",
+      "bytes": 21295
+    },
+    {
+      "path": "../runtime/tilesets/wood_floor-group_carpet-wang16/wood_floor-group_carpet-wang16.png",
+      "sha256": "5e56ab5aa8123b13c293e5736385b7fd687b5d0c18c97d958b37f2ed6ba9458b",
+      "bytes": 1476
+    },
+    {
+      "path": "../runtime/terrain-vertices.json",
+      "sha256": "4eb84c5228c5b92c7e8c9d93577ba0da7b259958426dd519a3bf6990e0294b66",
+      "bytes": 6703
+    },
+    {
+      "path": "../runtime/props/shared_long_table.png",
+      "sha256": "e7ff1bf2fd8fd651757c83e74e11755b37745ff1a1528d911ed3409ad5d2989f",
+      "bytes": 263
+    },
+    {
+      "path": "../runtime/props/voice_mic_stand.png",
+      "sha256": "500714341bedc3c4d1b77b7663031069565700f3e4d84fa9bb3ca6c162e7b269",
+      "bytes": 165
+    },
+    {
+      "path": "../runtime/props/group_jukebox.png",
+      "sha256": "6d6491050bcd201bca637ecd48c87ac6e9c2366109e98ca420c838a08ece5eaf",
+      "bytes": 185
+    },
+    {
+      "path": "../runtime/props/tutor_whiteboard.png",
+      "sha256": "163385d57f575dcba1e67fac8e811c17ddc1174779d2c2f4bc8a28b94678f16a",
+      "bytes": 202
+    }
+  ],
+  "outputs": [
+    {
+      "path": "images/group_jukebox.png",
+      "sha256": "6d6491050bcd201bca637ecd48c87ac6e9c2366109e98ca420c838a08ece5eaf",
+      "bytes": 185
+    },
+    {
+      "path": "images/shared_long_table.png",
+      "sha256": "e7ff1bf2fd8fd651757c83e74e11755b37745ff1a1528d911ed3409ad5d2989f",
+      "bytes": 263
+    },
+    {
+      "path": "images/tutor_whiteboard.png",
+      "sha256": "163385d57f575dcba1e67fac8e811c17ddc1174779d2c2f4bc8a28b94678f16a",
+      "bytes": 202
+    },
+    {
+      "path": "images/voice_mic_stand.png",
+      "sha256": "500714341bedc3c4d1b77b7663031069565700f3e4d84fa9bb3ca6c162e7b269",
+      "bytes": 165
+    },
+    {
+      "path": "images/wood_floor-cafe_wall-wang16.png",
+      "sha256": "59f3571ae088fcafd244739af28a88c6d83a64244ae9d11fc906d4ca1d687fac",
+      "bytes": 1587
+    },
+    {
+      "path": "images/wood_floor-group_carpet-wang16.png",
+      "sha256": "5e56ab5aa8123b13c293e5736385b7fd687b5d0c18c97d958b37f2ed6ba9458b",
+      "bytes": 1476
+    },
+    {
+      "path": "images/wood_floor-stone_zone-wang16.png",
+      "sha256": "e23aff3a0fa2af40ce8d48e0f9bd8c172280e28df7d5b541565f5af178f85d36",
+      "bytes": 1607
+    },
+    {
+      "path": "images/wood_floor-sun_rug-wang16.png",
+      "sha256": "135895b5aab2379f66853cb24050ea36a0be6551a18f67a94d6f0fd896517b40",
+      "bytes": 1532
+    },
+    {
+      "path": "map.tmj",
+      "sha256": "99782a956da7a2cbfcbe2b4234f8e503671b6fade1f3eecc11348b00c218d784",
+      "bytes": 35663
+    },
+    {
+      "path": "preview.png",
+      "sha256": "13859efdd0cd653df8a60f017d080103321336300659e1dc31d65604f67ca0a0",
+      "bytes": 7424
+    },
+    {
+      "path": "props.tsx",
+      "sha256": "ba480ea10d0a6d6b4f01008569f480cdca559b235ce19f6a34ce2f435a220cca",
+      "bytes": 2436
+    },
+    {
+      "path": "wood_floor-cafe_wall-wang16.tsx",
+      "sha256": "f7272c49e4796cdc9aa3cedc9254cb74f68ecc76f363522bf43d4e516e697abd",
+      "bytes": 27129
+    },
+    {
+      "path": "wood_floor-group_carpet-wang16.tsx",
+      "sha256": "075cda9ce549277c7185bd1fcade04e5fcf6d5fa24094d1551f7cd6634705d16",
+      "bytes": 17244
+    },
+    {
+      "path": "wood_floor-stone_zone-wang16.tsx",
+      "sha256": "e12f5492e7fbbdfbe3222f2a44c14584eb5670d794c3d3c5e6a642855c903a7b",
+      "bytes": 17234
+    },
+    {
+      "path": "wood_floor-sun_rug-wang16.tsx",
+      "sha256": "810ee55dba6f69b353a2100720cfdf77fa6a00b6f92025535eb5368fd60630d0",
+      "bytes": 17219
+    }
+  ],
+  "tool": {
+    "name": "export_tiled.py",
+    "version": "0.5.0"
+  },
+  "tiled": {
+    "format": "1.10",
+    "app": "1.11.0",
+    "tilesets": [
+      {
+        "file": "wood_floor-cafe_wall-wang16.tsx",
+        "name": "wood_floor-cafe_wall-wang16",
+        "firstgid": 1,
+        "tilecount": 64
+      },
+      {
+        "file": "wood_floor-stone_zone-wang16.tsx",
+        "name": "wood_floor-stone_zone-wang16",
+        "firstgid": 65,
+        "tilecount": 64
+      },
+      {
+        "file": "wood_floor-sun_rug-wang16.tsx",
+        "name": "wood_floor-sun_rug-wang16",
+        "firstgid": 129,
+        "tilecount": 64
+      },
+      {
+        "file": "wood_floor-group_carpet-wang16.tsx",
+        "name": "wood_floor-group_carpet-wang16",
+        "firstgid": 193,
+        "tilecount": 64
+      },
+      {
+        "file": "props.tsx",
+        "name": "props",
+        "firstgid": 257,
+        "tilecount": 4
+      }
+    ],
+    "layers": [
+      "ground",
+      "ground-wood_floor-group_carpet-wang16",
+      "props",
+      "collision",
+      "interactions"
+    ]
+  }
+}

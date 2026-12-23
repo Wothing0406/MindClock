@@ -1,0 +1,244 @@
+<template>
+  <style>
+    
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-700-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-800-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-800-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-900-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('assets/fonts/BeVietnamPro-900-latin.woff2') format('woff2');
+}
+
+#root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  color: #18181B;
+  background-color: #FAFAF6;
+  background-image:
+    linear-gradient(to right, rgba(24, 24, 27, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.nb { border: 4.5px solid #18181B; border-radius: 28px; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 22px;
+  border-radius: 999px;
+  border: 3.5px solid #18181B;
+  box-shadow: 5px 5px 0 #18181B;
+  font-weight: 900;
+  font-size: 28px;
+  color: #18181B;
+}
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 3px solid #18181B;
+  background: #FF4D6D;
+  color: #FFFFFF;
+  font-size: 22px;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 #18181B;
+}
+.live-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #FFE66D;
+  border: 2px solid #18181B;
+}
+.win { background: #FFFFFF; display: flex; flex-direction: column; overflow: hidden; }
+.win-bar {
+  padding: 10px 20px;
+  border-bottom: 4px solid #18181B;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 28px;
+  font-weight: 900;
+  color: #18181B;
+}
+.win-bar-l { display: flex; align-items: center; gap: 12px; }
+.dots { display: flex; gap: 8px; }
+.dot { width: 15px; height: 15px; border-radius: 50%; border: 3px solid #18181B; }
+.px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.stk {
+  border: 3.5px solid #18181B;
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: 5px 5px 0 #18181B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.phone-frame {
+  background: #18181B;
+  border: 6px solid #18181B;
+  border-radius: 42px;
+  padding: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.phone-screen {
+  width: 100%;
+  height: 100%;
+  border-radius: 30px;
+  overflow: hidden;
+  background: #0F172A;
+}
+.phone-screen video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vidbox {
+  flex: 1;
+  background: #18181B;
+  padding: 6px;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vidbox video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
+}
+
+    .wrap {
+      position: absolute;
+      inset: 34px 64px 136px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .top { display: flex; align-items: center; justify-content: space-between; }
+    .h2 { font-size: 48px; font-weight: 900; letter-spacing: -0.025em; }
+    .hl-g { background: #FFE66D; border: 4px solid #18181B; border-radius: 16px; padding: 0 14px 4px 14px; }
+    .grid { flex: 1; display: grid; grid-template-columns: 1.24fr 0.76fr; gap: 22px; min-height: 0; align-items: stretch; }
+    .left-stack { display: grid; grid-template-rows: 1.15fr 0.85fr; gap: 14px; min-height: 0; }
+    .right-col { display: flex; gap: 16px; align-items: stretch; min-height: 0; }
+    .rank-note {
+      flex: 1;
+      padding: 18px 20px;
+      background: #FFF2A6;
+      box-shadow: 8px 8px 0 #F59E0B;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .rt { font-size: 30px; font-weight: 900; color: #B45309; }
+    .rd { font-size: 28px; font-weight: 800; line-height: 1.22; }
+  </style>
+  <div id="root" data-composition-id="s5_boss_ranks" data-width="1920" data-height="1080">
+    <div class="wrap">
+      <div id="top" class="top">
+        <div class="h2">Quay thật: <span class="hl-g">Đấu Boss · Decor Xu · Danh Hiệu &amp; Huy Hiệu!</span></div>
+        <div class="live-badge"><span class="live-dot"></span>3 MÀN HÌNH LIVE</div>
+      </div>
+      <div class="grid">
+        <div class="left-stack">
+          <div id="w-boss" class="nb win" style="box-shadow: 9px 9px 0 #F472B6;">
+            <div class="win-bar" style="background:#FFE0EE; padding:7px 18px; font-size:26px;">
+              <div class="win-bar-l">
+                <div class="dots"><span class="dot" style="background:#FF8FAB;"></span><span class="dot" style="background:#FFE66D;"></span><span class="dot" style="background:#7BF1A8;"></span></div>
+                <span>Đấu Boss 9 môn live — Trả lời đúng tung chiêu!</span>
+              </div>
+            </div>
+            <div class="vidbox">
+              <video src="assets/videos/clip6_boss_full.mp4" data-start="0" data-duration="20.01" muted playsinline></video>
+            </div>
+          </div>
+          <div id="w-dec" class="nb win" style="box-shadow: 9px 9px 0 #22C55E;">
+            <div class="win-bar" style="background:#CEFAD9; padding:7px 18px; font-size:26px;">
+              <div class="win-bar-l">
+                <div class="dots"><span class="dot" style="background:#FF8FAB;"></span><span class="dot" style="background:#FFE66D;"></span><span class="dot" style="background:#7BF1A8;"></span></div>
+                <span>Quầy Nước, Decor Bàn 2D &amp; Mua Thẻ Bảo Lưu Chuỗi</span>
+              </div>
+            </div>
+            <div class="vidbox">
+              <video src="assets/videos/clip5_decor_full.mp4" data-start="0" data-duration="20.01" muted playsinline></video>
+            </div>
+          </div>
+        </div>
+        <div class="right-col">
+          <div id="ph-pr" class="phone-frame" style="width:410px; height:100%; box-shadow: 10px 10px 0 #F59E0B; flex-shrink:0;">
+            <div class="phone-screen">
+              <video src="assets/videos/clip2_profile_full.mp4" data-start="0" data-duration="20.01" muted playsinline></video>
+            </div>
+          </div>
+          <div id="rn" class="nb rank-note">
+            <div class="rt">🏆 DANH HIỆU &amp; CHUỖI</div>
+            <div class="rd"><strong>Danh hiệu Học bạ</strong> phong theo tiến độ mỗi tuần.</div>
+            <div class="rd"><strong>8 Huy hiệu thật</strong> ghi nhận dậy sớm, bám TKB, học nhóm.</div>
+            <div class="rd"><strong>Xu &amp; Khiên chuỗi</strong> giữ nhịp học không đứt gãy!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#top", { opacity: 0, y: -25 }, { opacity: 1, y: 0, duration: 0.4 }, 0.1);
+    tl.fromTo("#w-boss", { opacity: 0, x: -45 }, { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, 0.2);
+    tl.fromTo("#w-dec", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 4.5);
+    tl.fromTo("#ph-pr", { opacity: 0, x: 45 }, { opacity: 1, x: 0, duration: 0.6, ease: "back.out(1.4)" }, 9.2);
+    tl.fromTo("#rn", { opacity: 0, y: 35 }, { opacity: 1, y: 0, duration: 0.55, ease: "back.out(1.4)" }, 11.5);
+    window.__timelines["s5_boss_ranks"] = tl;
+  </script>
+</template>

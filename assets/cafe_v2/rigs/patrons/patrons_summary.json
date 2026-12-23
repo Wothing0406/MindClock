@@ -1,0 +1,48 @@
+{
+  "status": "ok",
+  "count": 6,
+  "patrons": [
+    {
+      "id": "patron_freelancer_f",
+      "archetype": "female_student",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "patron_highschool_m",
+      "archetype": "male_tech",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "patron_grad_f",
+      "archetype": "female_student",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "patron_bookworm_m",
+      "archetype": "elder_scholar",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "patron_musician_f",
+      "archetype": "female_student",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    },
+    {
+      "id": "patron_sleeper_m",
+      "archetype": "male_tech",
+      "qa": "pass",
+      "export": "pass",
+      "asset_report_ok": true
+    }
+  ]
+}

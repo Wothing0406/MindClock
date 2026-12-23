@@ -1,0 +1,540 @@
+{
+  "schema": "mindclock.cafe-v2-assets.v1",
+  "status": "complete_v2_asset_kit_tiles_props_patrons_badges_emojis_audio_rigs_ready",
+  "replacesLegacy": "assets/game/ (deprecated wuxia arena; remove in V2-01)",
+  "rights": "original host_image / code-drawn designs & procedural original audio; no third-party character assets",
+  "rigCastAll16": {
+    "artSource": "code",
+    "disclosure": "code-drawn skeletal SVG rigs + two-bone leg IK via codeart2d/rig_animate (no image model)",
+    "archetypes": [
+      "rigs/archetypes/female_student.rig.svg",
+      "rigs/archetypes/male_tech.rig.svg",
+      "rigs/archetypes/barista_apron.rig.svg",
+      "rigs/archetypes/elder_scholar.rig.svg"
+    ],
+    "palette": "rigs/cafe_palette.json",
+    "animationSpec": "rigs/cafe_cast.anim.json",
+    "states": [
+      "idle",
+      "walk",
+      "sit",
+      "talk",
+      "cast",
+      "wave_hi",
+      "nod",
+      "react_shock",
+      "cheer"
+    ],
+    "summary": "rigs/runtime/rig_cast_summary.json"
+  },
+  "ambientPatrons": {
+    "artSource": "code",
+    "config": "rigs/ambient_patrons_config.json",
+    "summary": "rigs/patrons/patrons_summary.json",
+    "count": 6,
+    "status": "6_patrons_rigged_qa_passed"
+  },
+  "characters": {
+    "playable": [
+      {
+        "id": "an-nhien",
+        "name": "An Nhiên",
+        "role": "Học sinh THPT (Nữ chính)",
+        "rigBundle": "rigs/runtime/an-nhien/compiled-clips/animation-clips.json",
+        "hostMaster": "characters/an-nhien/approved/master_rgba.png",
+        "hostAnimationClips": "characters/an-nhien/animations/animation-clips.json",
+        "engineExport": "characters/an-nhien/engine_export/engine-export.json",
+        "status": "rig_16_passed_plus_host_master_ready"
+      },
+      {
+        "id": "gia-huy",
+        "name": "Gia Huy",
+        "role": "Học sinh THPT (Nam chính)",
+        "rigBundle": "rigs/runtime/gia-huy/compiled-clips/animation-clips.json",
+        "hostMaster": "characters/gia-huy/approved/master_rgba.png",
+        "hostAnimationClips": "characters/gia-huy/animations/animation-clips.json",
+        "engineExport": "characters/gia-huy/engine_export/engine-export.json",
+        "status": "rig_16_passed_plus_host_master_ready"
+      }
+    ],
+    "npcs_service": [
+      {
+        "id": "minh-barista",
+        "name": "Minh Barista",
+        "role": "Phục vụ quầy Cafe & Jukebox",
+        "rigBundle": "rigs/runtime/minh-barista/compiled-clips/animation-clips.json",
+        "hostMaster": "characters/minh-barista/approved/master_rgba.png",
+        "hostAnimationClips": "characters/minh-barista/animations/animation-clips.json",
+        "engineExport": "characters/minh-barista/engine_export/engine-export.json",
+        "status": "rig_16_passed_plus_host_master_ready"
+      },
+      {
+        "id": "linh-ban-hoc",
+        "name": "Linh Bạn Học",
+        "role": "Kiểm tra phiên Ngắt quãng & Chuyên sâu",
+        "rigBundle": "rigs/runtime/linh-ban-hoc/compiled-clips/animation-clips.json",
+        "hostMaster": "characters/linh-ban-hoc/approved/master_rgba.png",
+        "hostAnimationClips": "characters/linh-ban-hoc/animations/animation-clips.json",
+        "engineExport": "characters/linh-ban-hoc/engine_export/engine-export.json",
+        "status": "rig_16_passed_plus_host_master_ready"
+      },
+      {
+        "id": "khoi-chuyen-sinh",
+        "name": "Khôi Chuyển Sinh",
+        "role": "Cổng Thế giới song song",
+        "rigBundle": "rigs/runtime/khoi-chuyen-sinh/compiled-clips/animation-clips.json",
+        "status": "rig_16_passed_plus_host_master_ready",
+        "hostMaster": "characters/khoi-chuyen-sinh/approved/master_rgba.png",
+        "hostAnimationClips": "characters/khoi-chuyen-sinh/animations/animation-clips.json",
+        "engineExport": "characters/khoi-chuyen-sinh/engine_export/engine-export.json",
+        "poses16": [
+          "idle-0",
+          "idle-1",
+          "idle-2",
+          "idle-3",
+          "walk-0",
+          "walk-1",
+          "walk-2",
+          "walk-3",
+          "sit-0",
+          "sit-1",
+          "talk-0",
+          "talk-1",
+          "cast-0",
+          "cast-1",
+          "cheer-0",
+          "cheer-1"
+        ]
+      },
+      {
+        "id": "bao-thach-thuc",
+        "name": "Bảo Thách Thức",
+        "role": "Trọng tài đấu ngay",
+        "rigBundle": "rigs/runtime/bao-thach-thuc/compiled-clips/animation-clips.json",
+        "status": "rig_16_passed_plus_host_master_ready",
+        "hostMaster": "characters/bao-thach-thuc/approved/master_rgba.png",
+        "hostAnimationClips": "characters/bao-thach-thuc/animations/animation-clips.json",
+        "engineExport": "characters/bao-thach-thuc/engine_export/engine-export.json",
+        "poses16": [
+          "idle-0",
+          "idle-1",
+          "idle-2",
+          "idle-3",
+          "walk-0",
+          "walk-1",
+          "walk-2",
+          "walk-3",
+          "sit-0",
+          "sit-1",
+          "talk-0",
+          "talk-1",
+          "cast-0",
+          "cast-1",
+          "cheer-0",
+          "cheer-1"
+        ]
+      }
+    ],
+    "npcs_subjects": [
+      {
+        "id": "thay-kien-toan",
+        "name": "Thầy Kiên",
+        "subject": "math",
+        "rigBundle": "rigs/runtime/thay-kien-toan/compiled-clips/animation-clips.json",
+        "hostMaster": "characters/thay-kien-toan/approved/master_rgba.png",
+        "hostAnimationClips": "characters/thay-kien-toan/animations/animation-clips.json",
+        "engineExport": "characters/thay-kien-toan/engine_export/engine-export.json",
+        "status": "rig_16_passed_plus_host_master_ready"
+      },
+      {
+        "id": "ong-hoa-ngu-van",
+        "name": "Ông Hòa Hoài Cổ",
+        "subject": "literature",
+        "rigBundle": "rigs/runtime/ong-hoa-ngu-van/compiled-clips/animation-clips.json",
+        "hostMaster": "characters/ong-hoa-ngu-van/approved/master_rgba.png",
+        "hostAnimationClips": "characters/ong-hoa-ngu-van/animations/animation-clips.json",
+        "engineExport": "characters/ong-hoa-ngu-van/engine_export/engine-export.json",
+        "status": "rig_16_passed_plus_host_master_ready"
+      },
+      {
+        "id": "ms-vy-anh",
+        "name": "Ms. Vy",
+        "subject": "english",
+        "rigBundle": "rigs/runtime/ms-vy-anh/compiled-clips/animation-clips.json",
+        "status": "rig_16_passed_plus_host_master_ready",
+        "hostMaster": "characters/ms-vy-anh/approved/master_rgba.png",
+        "hostAnimationClips": "characters/ms-vy-anh/animations/animation-clips.json",
+        "engineExport": "characters/ms-vy-anh/engine_export/engine-export.json",
+        "poses16": [
+          "idle-0",
+          "idle-1",
+          "idle-2",
+          "idle-3",
+          "walk-0",
+          "walk-1",
+          "walk-2",
+          "walk-3",
+          "sit-0",
+          "sit-1",
+          "talk-0",
+          "talk-1",
+          "cast-0",
+          "cast-1",
+          "cheer-0",
+          "cheer-1"
+        ]
+      },
+      {
+        "id": "anh-hai-ly",
+        "name": "Anh Hải",
+        "subject": "physics",
+        "rigBundle": "rigs/runtime/anh-hai-ly/compiled-clips/animation-clips.json",
+        "hostMaster": "characters/anh-hai-ly/approved/master_rgba.png",
+        "hostAnimationClips": "characters/anh-hai-ly/animations/animation-clips.json",
+        "engineExport": "characters/anh-hai-ly/engine_export/engine-export.json",
+        "status": "rig_16_passed_plus_host_master_ready"
+      },
+      {
+        "id": "chi-trang-hoa",
+        "name": "Chị Trang",
+        "subject": "chemistry",
+        "rigBundle": "rigs/runtime/chi-trang-hoa/compiled-clips/animation-clips.json",
+        "status": "rig_16_passed_plus_host_master_ready",
+        "hostMaster": "characters/chi-trang-hoa/approved/master_rgba.png",
+        "hostAnimationClips": "characters/chi-trang-hoa/animations/animation-clips.json",
+        "engineExport": "characters/chi-trang-hoa/engine_export/engine-export.json",
+        "poses16": [
+          "idle-0",
+          "idle-1",
+          "idle-2",
+          "idle-3",
+          "walk-0",
+          "walk-1",
+          "walk-2",
+          "walk-3",
+          "sit-0",
+          "sit-1",
+          "talk-0",
+          "talk-1",
+          "cast-0",
+          "cast-1",
+          "cheer-0",
+          "cheer-1"
+        ]
+      },
+      {
+        "id": "anh-nam-sinh",
+        "name": "Anh Nam",
+        "subject": "biology",
+        "rigBundle": "rigs/runtime/anh-nam-sinh/compiled-clips/animation-clips.json",
+        "status": "rig_16_passed_plus_host_master_ready",
+        "hostMaster": "characters/anh-nam-sinh/approved/master_rgba.png",
+        "hostAnimationClips": "characters/anh-nam-sinh/animations/animation-clips.json",
+        "engineExport": "characters/anh-nam-sinh/engine_export/engine-export.json",
+        "poses16": [
+          "idle-0",
+          "idle-1",
+          "idle-2",
+          "idle-3",
+          "walk-0",
+          "walk-1",
+          "walk-2",
+          "walk-3",
+          "sit-0",
+          "sit-1",
+          "talk-0",
+          "talk-1",
+          "cast-0",
+          "cast-1",
+          "cheer-0",
+          "cheer-1"
+        ]
+      },
+      {
+        "id": "bac-minh-su",
+        "name": "Bác Minh",
+        "subject": "history",
+        "rigBundle": "rigs/runtime/bac-minh-su/compiled-clips/animation-clips.json",
+        "status": "rig_16_passed_plus_host_master_ready",
+        "hostMaster": "characters/bac-minh-su/approved/master_rgba.png",
+        "hostAnimationClips": "characters/bac-minh-su/animations/animation-clips.json",
+        "engineExport": "characters/bac-minh-su/engine_export/engine-export.json",
+        "poses16": [
+          "idle-0",
+          "idle-1",
+          "idle-2",
+          "idle-3",
+          "walk-0",
+          "walk-1",
+          "walk-2",
+          "walk-3",
+          "sit-0",
+          "sit-1",
+          "talk-0",
+          "talk-1",
+          "cast-0",
+          "cast-1",
+          "cheer-0",
+          "cheer-1"
+        ]
+      },
+      {
+        "id": "co-ha-dia",
+        "name": "Cô Hà",
+        "subject": "geography",
+        "rigBundle": "rigs/runtime/co-ha-dia/compiled-clips/animation-clips.json",
+        "status": "rig_16_passed_plus_host_master_ready",
+        "hostMaster": "characters/co-ha-dia/approved/master_rgba.png",
+        "hostAnimationClips": "characters/co-ha-dia/animations/animation-clips.json",
+        "engineExport": "characters/co-ha-dia/engine_export/engine-export.json",
+        "poses16": [
+          "idle-0",
+          "idle-1",
+          "idle-2",
+          "idle-3",
+          "walk-0",
+          "walk-1",
+          "walk-2",
+          "walk-3",
+          "sit-0",
+          "sit-1",
+          "talk-0",
+          "talk-1",
+          "cast-0",
+          "cast-1",
+          "cheer-0",
+          "cheer-1"
+        ]
+      },
+      {
+        "id": "anh-khoa-it",
+        "name": "Anh Khoa IT",
+        "subject": "informatics",
+        "rigBundle": "rigs/runtime/anh-khoa-it/compiled-clips/animation-clips.json",
+        "hostMaster": "characters/anh-khoa-it/approved/master_rgba.png",
+        "hostAnimationClips": "characters/anh-khoa-it/animations/animation-clips.json",
+        "engineExport": "characters/anh-khoa-it/engine_export/engine-export.json",
+        "status": "rig_16_passed_plus_host_master_ready"
+      },
+      {
+        "id": "coach-an-dgnl",
+        "name": "Coach An",
+        "subject": "dgnl",
+        "rigBundle": "rigs/runtime/coach-an-dgnl/compiled-clips/animation-clips.json",
+        "status": "rig_16_passed_plus_host_master_ready",
+        "hostMaster": "characters/coach-an-dgnl/approved/master_rgba.png",
+        "hostAnimationClips": "characters/coach-an-dgnl/animations/animation-clips.json",
+        "engineExport": "characters/coach-an-dgnl/engine_export/engine-export.json",
+        "poses16": [
+          "idle-0",
+          "idle-1",
+          "idle-2",
+          "idle-3",
+          "walk-0",
+          "walk-1",
+          "walk-2",
+          "walk-3",
+          "sit-0",
+          "sit-1",
+          "talk-0",
+          "talk-1",
+          "cast-0",
+          "cast-1",
+          "cheer-0",
+          "cheer-1"
+        ]
+      }
+    ],
+    "bosses": [
+      {
+        "id": "boss-dao-ham",
+        "name": "Hộ Vệ Đạo Hàm",
+        "subject": "math",
+        "artSource": "host_image",
+        "master": "characters/boss-dao-ham/approved/master.png",
+        "cutoutRgba": "characters/boss-dao-ham/approved/master_rgba.png",
+        "animationClips": "characters/boss-dao-ham/animations/animation-clips.json",
+        "engineExport": "characters/boss-dao-ham/engine_export/engine-export.json",
+        "states": [
+          "idle",
+          "walk",
+          "sit",
+          "talk_emote",
+          "cast",
+          "hit",
+          "defeat"
+        ],
+        "status": "approved_animated_exported"
+      },
+      {
+        "id": "boss-ngu-phap",
+        "name": "Kiến Trúc Sư Ngữ Pháp",
+        "subject": "literature_english",
+        "artSource": "host_image",
+        "master": "characters/boss-ngu-phap/approved/master.png",
+        "cutoutRgba": "characters/boss-ngu-phap/approved/master_rgba.png",
+        "animationClips": "characters/boss-ngu-phap/animations/animation-clips.json",
+        "engineExport": "characters/boss-ngu-phap/engine_export/engine-export.json",
+        "states": [
+          "idle",
+          "walk",
+          "hit",
+          "cast",
+          "defeat"
+        ],
+        "status": "approved_animated_exported"
+      },
+      {
+        "id": "boss-phan-ung",
+        "name": "Hạch Phản Ứng",
+        "subject": "natural_science",
+        "artSource": "host_image",
+        "master": "characters/boss-phan-ung/approved/master.png",
+        "cutoutRgba": "characters/boss-phan-ung/approved/master_rgba.png",
+        "animationClips": "characters/boss-phan-ung/animations/animation-clips.json",
+        "engineExport": "characters/boss-phan-ung/engine_export/engine-export.json",
+        "states": [
+          "idle",
+          "walk",
+          "hit",
+          "cast",
+          "defeat"
+        ],
+        "status": "approved_animated_exported"
+      }
+    ]
+  },
+  "tilesets": {
+    "cafeInterior": "tilesets/cafe_runtime/autotile-qa.json",
+    "arenaInterior": "tilesets/arena_runtime/autotile-qa.json"
+  },
+  "propsDir": "props/",
+  "propsExtraOrtho": {
+    "artSource": "host_image",
+    "sheet4x2": "props/source/cafe-furniture-pack-ortho.png",
+    "propPackManifest": "props/runtime_ortho/prop-pack.json",
+    "status": "extracted_rgba_qa_passed"
+  },
+  "maps": {
+    "cafe-main": {
+      "conceptLayout": "maps/cafe-main/source/concept-layout.png",
+      "layoutSpec": "maps/cafe-main/cafe-main-layout.json",
+      "bundle": "maps/cafe-main/runtime/map-bundle.json",
+      "navCheck": "maps/cafe-main/nav_check/nav-report.json",
+      "tiledExport": "maps/cafe-main/tiled/map.tmj",
+      "status": "wang16_tiled_props_nav_verified"
+    },
+    "solo-study-room": {
+      "conceptLayout": "maps/solo-study-room/source/concept-layout.png",
+      "layoutSpec": "maps/solo-study-room/solo-study-room-layout.json",
+      "bundle": "maps/solo-study-room/runtime/map-bundle.json",
+      "navCheck": "maps/solo-study-room/nav_check/nav-report.json",
+      "tiledExport": "maps/solo-study-room/tiled/map.tmj",
+      "status": "wang16_tiled_props_nav_verified"
+    },
+    "group-study-room": {
+      "conceptLayout": "maps/group-study-room/source/concept-layout.png",
+      "layoutSpec": "maps/group-study-room/group-study-room-layout.json",
+      "bundle": "maps/group-study-room/runtime/map-bundle.json",
+      "navCheck": "maps/group-study-room/nav_check/nav-report.json",
+      "tiledExport": "maps/group-study-room/tiled/map.tmj",
+      "status": "wang16_tiled_props_nav_verified"
+    },
+    "boss-arena": {
+      "conceptLayout": "maps/boss-arena/source/concept-layout.png",
+      "layoutSpec": "maps/boss-arena/boss-arena-layout.json",
+      "bundle": "maps/boss-arena/runtime/map-bundle.json",
+      "navCheck": "maps/boss-arena/nav_check/nav-report.json",
+      "tiledExport": "maps/boss-arena/tiled/map.tmj",
+      "status": "wang16_tiled_props_nav_verified"
+    },
+    "challenge-sanctuary": {
+      "conceptLayout": "maps/challenge-sanctuary/source/concept-layout.png",
+      "status": "concept_layout_ready"
+    }
+  },
+  "dialogue": {
+    "uiBoxSpec": "ui/dialogue-box.pixelspec.json",
+    "uiBoxMeta": "ui/dialogue_runtime/codeart-meta.json",
+    "portraitsSpec": "ui/dialogue-portraits.pixelspec.json",
+    "portraitsMeta": "ui/portraits_runtime/codeart-meta.json",
+    "portraitVariants": [
+      "minh_barista",
+      "linh_student",
+      "ong_hoa_senior",
+      "anh_khoa_it",
+      "khoi_portal"
+    ],
+    "portraitExpressions": [
+      "neutral",
+      "happy",
+      "smirk",
+      "shock"
+    ],
+    "presentation": "dialogue/dialogue_presentation.json",
+    "variants": [
+      "default_cafe",
+      "ong_hoa_warm",
+      "khoa_it_dark"
+    ],
+    "graphs": [
+      "dialogue/minh_barista.dialogue.json",
+      "dialogue/cafe_npcs.dialogue.json"
+    ],
+    "stringsVi": "dialogue/strings_vi.json"
+  },
+  "ui": {
+    "bossHudPlates": {
+      "spec": "ui/boss-hud-plates.pixelspec.json",
+      "meta": "ui/runtime/codeart-meta.json",
+      "status": "strict_qc_passed"
+    },
+    "studyEmojisAndPvp": {
+      "spec": "ui/emojis-and-pvp.pixelspec.json",
+      "meta": "ui/emojis_runtime/codeart-meta.json",
+      "status": "strict_qc_passed"
+    }
+  },
+  "fx": {
+    "bossComboFx": {
+      "spec": "fx/boss-combo-fx.pixelspec.json",
+      "meta": "fx/runtime/codeart-meta.json",
+      "status": "strict_qc_passed"
+    }
+  },
+  "items": {
+    "artSource": "host_image",
+    "sheet4x2": "items/source/consumables-jukebox-sheet.png",
+    "propPackManifest": "items/runtime/prop-pack.json",
+    "extraSheet4x2": "items/source/study-cafe-extra-items-sheet.png",
+    "extraPropPackManifest": "items/runtime_extra/prop-pack.json",
+    "status": "extracted_rgba_qa_passed"
+  },
+  "clocks": {
+    "artSource": "code",
+    "spec": "clocks/mindclock-timers.pixelspec.json",
+    "meta": "clocks/runtime/codeart-meta.json",
+    "status": "strict_qc_passed"
+  },
+  "badges": {
+    "rankCrests": {
+      "artSource": "code",
+      "spec": "badges/hoc-ba-badges.pixelspec.json",
+      "meta": "badges/runtime/codeart-meta.json",
+      "status": "strict_qc_passed"
+    },
+    "profileAchievements": {
+      "artSource": "code",
+      "catalog": "badges/profile_badges_catalog.json",
+      "spec": "badges/profile-achievement-badges.pixelspec.json",
+      "meta": "badges/achievements_runtime/codeart-meta.json",
+      "status": "strict_qc_passed"
+    }
+  },
+  "npcAiConfig": "npc_ai_config.json",
+  "userCustomizationCatalog": "rigs/user_customization_catalog.json",
+  "userPresetsSummary": "rigs/users/user_presets_summary.json",
+  "audioManifest": "audio/manifest.json",
+  "audioCredits": "audio/AUDIO_CREDITS.md",
+  "npcChimesDir": "audio/npc_chimes/"
+}

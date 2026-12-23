@@ -1,0 +1,95 @@
+{
+  "schema": "generate2dsprite.animation_clips.v2",
+  "frames": [
+    {
+      "name": "idle-0",
+      "file": "frames/idle-0.png"
+    },
+    {
+      "name": "idle-1",
+      "file": "frames/idle-1.png"
+    },
+    {
+      "name": "cast-0",
+      "file": "frames/cast-0.png"
+    },
+    {
+      "name": "cast-1",
+      "file": "frames/cast-1.png"
+    },
+    {
+      "name": "hit-0",
+      "file": "frames/hit-0.png"
+    },
+    {
+      "name": "hit-1",
+      "file": "frames/hit-1.png"
+    },
+    {
+      "name": "defeat-0",
+      "file": "frames/defeat-0.png"
+    },
+    {
+      "name": "defeat-1",
+      "file": "frames/defeat-1.png"
+    }
+  ],
+  "anchor_px": [
+    20,
+    36
+  ],
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1
+      ],
+      "duration_ms": [
+        320,
+        320
+      ],
+      "loop": true
+    },
+    "cast": {
+      "frames": [
+        2,
+        3,
+        2
+      ],
+      "duration_ms": [
+        150,
+        200,
+        150
+      ],
+      "loop": false
+    },
+    "hit": {
+      "frames": [
+        4,
+        5,
+        0
+      ],
+      "duration_ms": [
+        110,
+        110,
+        140
+      ],
+      "loop": false
+    },
+    "defeat": {
+      "frames": [
+        6,
+        7
+      ],
+      "duration_ms": [
+        240,
+        500
+      ],
+      "loop": false
+    }
+  },
+  "art_source": "code",
+  "placeholder": false,
+  "pixel_art": true,
+  "sampling": "nearest"
+}

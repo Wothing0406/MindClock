@@ -1,0 +1,157 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.5.0"
+  },
+  "created": "2026-12-03T05:24:48.321Z",
+  "name": "boss-dao-ham",
+  "subject": "Geometric brass-and-slate astrolabe calculator study boss with glowing cyan visor and hovering textbooks",
+  "identity_recap": "Geometric brass-and-slate astrolabe calculator study boss with glowing cyan visor and hovering textbooks (2D pixel study boss Ho Ve Dao Ham brass slate astrolabe golem with cyan visor, calculator chest, hovering geometry books and teal rings)",
+  "facing": "left",
+  "view": "side view (profile to three-quarter)",
+  "finish": "pixel",
+  "class": "boss",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 728,
+    "top_margin_px": 221,
+    "lead_px": 0,
+    "preset": "boss",
+    "subject_bbox": [
+      132,
+      221,
+      892,
+      949
+    ],
+    "anchor": [
+      511.5,
+      949.0
+    ],
+    "opaque_area_px": 250553,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "88a98b98d84d7e6c5ec5a9d193ee9aea5aea2e9796e2a9b26df49d2d03e26d01",
+      "bytes": 510627,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "b7cb8011dc91a61c708bec0a40f1fa33adfd56fa91988dd4ebcbb57066abf63b",
+      "bytes": 600529,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "37ccc604a8357be22c6daba2ce3c98710b8e2e4d82e01e72e80066fdad139056",
+      "bytes": 1064109,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "7abb5001cb730ab819007d4f529968e5dd48bbce7926098e092e9b62afcbe34f",
+      "bytes": 911
+    },
+    "prompt": null
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1024,
+      1024
+    ],
+    "source_subject_bbox": [
+      96,
+      138,
+      948,
+      954
+    ],
+    "crop_box": [
+      90,
+      132,
+      954,
+      960
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.8921568627450981,
+    "offset": [
+      46.29411764705878,
+      97.88235294117646
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 4305,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "host_image:image_gen_subagent",
+  "provenance": {
+    "command": "external",
+    "run": null,
+    "take": null,
+    "source_name": "master.png",
+    "source_sha256": "37ccc604a8357be22c6daba2ce3c98710b8e2e4d82e01e72e80066fdad139056",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        252.0,
+        1.0,
+        251.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.6932353973388672,
+      "distance_from_declared": 5.1
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.05601943933651068,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 319764
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

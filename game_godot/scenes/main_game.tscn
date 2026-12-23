@@ -1,47 +1,47 @@
 [gd_scene load_steps=9 format=3]
 
-[ext_resource type="Script" path="res://scripts/cafe_main_controller.gd" id="1_cndpb"]
-[ext_resource type="Texture2D" path="res://assets/cafe_v2/maps/cafe-main.png" id="2_3urgb"]
-[ext_resource type="PackedScene" path="res://scenes/player_actor.tscn" id="3_lgxcq"]
-[ext_resource type="Script" path="res://scripts/player_controller.gd" id="4_mye74"]
+[ext_resource type="Script" path="res://scripts/cafe_main_controller.gd" id="1_jh1x3"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/maps/cafe-main.png" id="2_nf60t"]
+[ext_resource type="PackedScene" path="res://scenes/player_actor.tscn" id="3_mtgfv"]
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="4_7ljn1"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_7bv0c"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_raixu"]
 size = Vector2(1280, 102)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ovyo1"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1hx00"]
 size = Vector2(1280, 40)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_s4m1r"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_olkm4"]
 size = Vector2(56, 720)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_qswkb"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_snpam"]
 size = Vector2(56, 720)
 
 [node name="MainGame" type="Node2D"]
-script = ExtResource("1_cndpb")
+script = ExtResource("1_jh1x3")
 
 [node name="MapBackground" type="Sprite2D" parent="."]
 scale = Vector2(2, 2)
-texture = ExtResource("2_3urgb")
+texture = ExtResource("2_nf60t")
 centered = false
 
 [node name="BoundaryWalls" type="StaticBody2D" parent="."]
 
 [node name="Wall_0" type="CollisionShape2D" parent="BoundaryWalls"]
 position = Vector2(640, 51)
-shape = SubResource("RectangleShape2D_7bv0c")
+shape = SubResource("RectangleShape2D_raixu")
 
 [node name="Wall_1" type="CollisionShape2D" parent="BoundaryWalls"]
 position = Vector2(640, 712)
-shape = SubResource("RectangleShape2D_ovyo1")
+shape = SubResource("RectangleShape2D_1hx00")
 
 [node name="Wall_2" type="CollisionShape2D" parent="BoundaryWalls"]
 position = Vector2(28, 360)
-shape = SubResource("RectangleShape2D_s4m1r")
+shape = SubResource("RectangleShape2D_olkm4")
 
 [node name="Wall_3" type="CollisionShape2D" parent="BoundaryWalls"]
 position = Vector2(1252, 360)
-shape = SubResource("RectangleShape2D_qswkb")
+shape = SubResource("RectangleShape2D_snpam")
 
 [node name="YSortWorld" type="Node2D" parent="."]
 y_sort_enabled = true
@@ -52,9 +52,10 @@ y_sort_enabled = true
 [node name="ActorsLayer" type="Node2D" parent="YSortWorld"]
 y_sort_enabled = true
 
-[node name="Player" type="CharacterBody2D" parent="YSortWorld/ActorsLayer" instance=ExtResource("3_lgxcq")]
+[node name="Player" type="CharacterBody2D" parent="YSortWorld/ActorsLayer" instance=ExtResource("3_mtgfv")]
 position = Vector2(640, 460)
-script = ExtResource("4_mye74")
+collision_mask = 2
+script = ExtResource("4_7ljn1")
 speed = 215.0
 acceleration = 1450.0
 friction = 1250.0

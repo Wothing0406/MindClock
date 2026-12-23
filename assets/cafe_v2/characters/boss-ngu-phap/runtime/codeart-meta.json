@@ -1,0 +1,639 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "1afcd01b8ccfc048a85632f8414471037f3463e0573f42a755172e3f35a4cd7f",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#161826",
+      "p": "#4b2c5e",
+      "v": "#8b5cf6",
+      "l": "#ddd6fe",
+      "g": "#f59e0b",
+      "y": "#fde68a",
+      "c": "#f7f3ea",
+      "s": "#94a3b8",
+      "r": "#ef4444"
+    },
+    "variants": {
+      "default": {},
+      "hit_flash": {
+        "p": "#991b1b",
+        "v": "#ef4444",
+        "l": "#fecaca",
+        "c": "#ffffff"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "default/frames/idle-0.png",
+      "sha256": "c22cdb0092ca1d883004e0fe30b4e9ffbbacdd4e5eaef12ad52b7013d399aa03",
+      "bytes": 457
+    },
+    {
+      "path": "default/frames/idle-1.png",
+      "sha256": "b1f36254911cc795d75050ca2882e88fee3355412669ffdcd62ce4e016b62963",
+      "bytes": 456
+    },
+    {
+      "path": "default/frames/cast-0.png",
+      "sha256": "8db23cc3398886c23a68cc2ee5ec1c4234c3ad90c1b984b8fac8ea826d0ecd05",
+      "bytes": 475
+    },
+    {
+      "path": "default/frames/cast-1.png",
+      "sha256": "6ac9e5e5b74822b3948883a96a0c17fbd5b3a540f3398c6c729f4bfe1cb6b352",
+      "bytes": 475
+    },
+    {
+      "path": "default/frames/hit-0.png",
+      "sha256": "799174ba477892c74a9b7106310f84c2464116c99154e200c28cb38c7c4a369c",
+      "bytes": 453
+    },
+    {
+      "path": "default/frames/hit-1.png",
+      "sha256": "bee567358b1a5a112d364be1ca4d359bc2ed413823cfe98f453beefcb8c2a595",
+      "bytes": 453
+    },
+    {
+      "path": "default/frames/defeat-0.png",
+      "sha256": "8f0490106c5eaf91fc660e96140b42f4eec5de5bc0c81bfd1f1ad9adf2363c08",
+      "bytes": 397
+    },
+    {
+      "path": "default/frames/defeat-1.png",
+      "sha256": "51055709afce159e52a08f772d352e16e59144ce907d014fc1c0d967df01e425",
+      "bytes": 197
+    },
+    {
+      "path": "hit_flash/frames/idle-0.png",
+      "sha256": "431ecd68a437ffe5e10c3e26de9363b81467447fb46e722251c24491e2aff473",
+      "bytes": 432
+    },
+    {
+      "path": "hit_flash/frames/idle-1.png",
+      "sha256": "f60d31aaa4f7b26b0e3af742dbc68846799747edcb4021c8f6689af4f2235915",
+      "bytes": 432
+    },
+    {
+      "path": "hit_flash/frames/cast-0.png",
+      "sha256": "4e0110aa4f4b8e240d3aa30c0c1a4a2fb9101ff0f1b7351e8c6e945411aa5ee1",
+      "bytes": 480
+    },
+    {
+      "path": "hit_flash/frames/cast-1.png",
+      "sha256": "03d2667a3b89c6826d8018090e1187692b9d9a39056726a549f3886465d13411",
+      "bytes": 479
+    },
+    {
+      "path": "hit_flash/frames/hit-0.png",
+      "sha256": "a48bacd35b6c52aea1b96c626b5eceaabe955d900bcf2efb5dfeb63048771bae",
+      "bytes": 429
+    },
+    {
+      "path": "hit_flash/frames/hit-1.png",
+      "sha256": "21f940fa5e8efd91ea89610a516edda1642e2766b10518316b04621089b9a6a0",
+      "bytes": 427
+    },
+    {
+      "path": "hit_flash/frames/defeat-0.png",
+      "sha256": "6396be1abeb18db7528c9767ce5542e52c7aac9ee7f8c9f685891543ceeccab3",
+      "bytes": 371
+    },
+    {
+      "path": "hit_flash/frames/defeat-1.png",
+      "sha256": "79bf956709d5963794f30f97e5aa407c485975e01727014450e425027f064565",
+      "bytes": 193
+    },
+    {
+      "path": "default/clips.json",
+      "sha256": "c62b39fbaff5478601f3c9d2d60423b4ea495f7d625446f525000a5baa3679dc",
+      "bytes": 1424
+    },
+    {
+      "path": "hit_flash/clips.json",
+      "sha256": "c62b39fbaff5478601f3c9d2d60423b4ea495f7d625446f525000a5baa3679dc",
+      "bytes": 1424
+    },
+    {
+      "path": "preview-x4.png",
+      "sha256": "0f216e9127f36307e28f788b5ea7a4bed3d6ab2135d1651754544db2f4e7e4a8",
+      "bytes": 5082
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 6,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../boss-ngu-phap.pixelspec.json",
+        "sha256": "1afcd01b8ccfc048a85632f8414471037f3463e0573f42a755172e3f35a4cd7f",
+        "bytes": 3322
+      }
+    ],
+    "outputs": [
+      {
+        "path": "default/frames/idle-0.png",
+        "sha256": "c22cdb0092ca1d883004e0fe30b4e9ffbbacdd4e5eaef12ad52b7013d399aa03",
+        "bytes": 457
+      },
+      {
+        "path": "default/frames/idle-1.png",
+        "sha256": "b1f36254911cc795d75050ca2882e88fee3355412669ffdcd62ce4e016b62963",
+        "bytes": 456
+      },
+      {
+        "path": "default/frames/cast-0.png",
+        "sha256": "8db23cc3398886c23a68cc2ee5ec1c4234c3ad90c1b984b8fac8ea826d0ecd05",
+        "bytes": 475
+      },
+      {
+        "path": "default/frames/cast-1.png",
+        "sha256": "6ac9e5e5b74822b3948883a96a0c17fbd5b3a540f3398c6c729f4bfe1cb6b352",
+        "bytes": 475
+      },
+      {
+        "path": "default/frames/hit-0.png",
+        "sha256": "799174ba477892c74a9b7106310f84c2464116c99154e200c28cb38c7c4a369c",
+        "bytes": 453
+      },
+      {
+        "path": "default/frames/hit-1.png",
+        "sha256": "bee567358b1a5a112d364be1ca4d359bc2ed413823cfe98f453beefcb8c2a595",
+        "bytes": 453
+      },
+      {
+        "path": "default/frames/defeat-0.png",
+        "sha256": "8f0490106c5eaf91fc660e96140b42f4eec5de5bc0c81bfd1f1ad9adf2363c08",
+        "bytes": 397
+      },
+      {
+        "path": "default/frames/defeat-1.png",
+        "sha256": "51055709afce159e52a08f772d352e16e59144ce907d014fc1c0d967df01e425",
+        "bytes": 197
+      },
+      {
+        "path": "hit_flash/frames/idle-0.png",
+        "sha256": "431ecd68a437ffe5e10c3e26de9363b81467447fb46e722251c24491e2aff473",
+        "bytes": 432
+      },
+      {
+        "path": "hit_flash/frames/idle-1.png",
+        "sha256": "f60d31aaa4f7b26b0e3af742dbc68846799747edcb4021c8f6689af4f2235915",
+        "bytes": 432
+      },
+      {
+        "path": "hit_flash/frames/cast-0.png",
+        "sha256": "4e0110aa4f4b8e240d3aa30c0c1a4a2fb9101ff0f1b7351e8c6e945411aa5ee1",
+        "bytes": 480
+      },
+      {
+        "path": "hit_flash/frames/cast-1.png",
+        "sha256": "03d2667a3b89c6826d8018090e1187692b9d9a39056726a549f3886465d13411",
+        "bytes": 479
+      },
+      {
+        "path": "hit_flash/frames/hit-0.png",
+        "sha256": "a48bacd35b6c52aea1b96c626b5eceaabe955d900bcf2efb5dfeb63048771bae",
+        "bytes": 429
+      },
+      {
+        "path": "hit_flash/frames/hit-1.png",
+        "sha256": "21f940fa5e8efd91ea89610a516edda1642e2766b10518316b04621089b9a6a0",
+        "bytes": 427
+      },
+      {
+        "path": "hit_flash/frames/defeat-0.png",
+        "sha256": "6396be1abeb18db7528c9767ce5542e52c7aac9ee7f8c9f685891543ceeccab3",
+        "bytes": 371
+      },
+      {
+        "path": "hit_flash/frames/defeat-1.png",
+        "sha256": "79bf956709d5963794f30f97e5aa407c485975e01727014450e425027f064565",
+        "bytes": 193
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.5.0"
+    },
+    "frames": [
+      {
+        "file": "default/frames/idle-0.png",
+        "variant": "default",
+        "frame": "idle-0",
+        "visible": 314,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 26,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          7,
+          31,
+          32
+        ]
+      },
+      {
+        "file": "default/frames/idle-1.png",
+        "variant": "default",
+        "frame": "idle-1",
+        "visible": 314,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 26,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          6,
+          31,
+          32
+        ]
+      },
+      {
+        "file": "default/frames/cast-0.png",
+        "variant": "default",
+        "frame": "cast-0",
+        "visible": 336,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 16,
+        "l_corners": 6,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          5,
+          31,
+          32
+        ]
+      },
+      {
+        "file": "default/frames/cast-1.png",
+        "variant": "default",
+        "frame": "cast-1",
+        "visible": 336,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 16,
+        "l_corners": 6,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          4,
+          31,
+          32
+        ]
+      },
+      {
+        "file": "default/frames/hit-0.png",
+        "variant": "default",
+        "frame": "hit-0",
+        "visible": 314,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 9,
+        "orphans": 26,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          10,
+          7,
+          32,
+          32
+        ]
+      },
+      {
+        "file": "default/frames/hit-1.png",
+        "variant": "default",
+        "frame": "hit-1",
+        "visible": 314,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 9,
+        "orphans": 26,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          8,
+          8,
+          30,
+          32
+        ]
+      },
+      {
+        "file": "default/frames/defeat-0.png",
+        "variant": "default",
+        "frame": "defeat-0",
+        "visible": 254,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 9,
+        "orphans": 30,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          13,
+          31,
+          35
+        ]
+      },
+      {
+        "file": "default/frames/defeat-1.png",
+        "variant": "default",
+        "frame": "defeat-1",
+        "visible": 84,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 8,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          32,
+          31,
+          37
+        ]
+      },
+      {
+        "file": "hit_flash/frames/idle-0.png",
+        "variant": "hit_flash",
+        "frame": "idle-0",
+        "visible": 314,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 26,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          7,
+          31,
+          32
+        ]
+      },
+      {
+        "file": "hit_flash/frames/idle-1.png",
+        "variant": "hit_flash",
+        "frame": "idle-1",
+        "visible": 314,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 26,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          6,
+          31,
+          32
+        ]
+      },
+      {
+        "file": "hit_flash/frames/cast-0.png",
+        "variant": "hit_flash",
+        "frame": "cast-0",
+        "visible": 336,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 16,
+        "l_corners": 6,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          5,
+          31,
+          32
+        ]
+      },
+      {
+        "file": "hit_flash/frames/cast-1.png",
+        "variant": "hit_flash",
+        "frame": "cast-1",
+        "visible": 336,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 16,
+        "l_corners": 6,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          4,
+          31,
+          32
+        ]
+      },
+      {
+        "file": "hit_flash/frames/hit-0.png",
+        "variant": "hit_flash",
+        "frame": "hit-0",
+        "visible": 314,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 26,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          10,
+          7,
+          32,
+          32
+        ]
+      },
+      {
+        "file": "hit_flash/frames/hit-1.png",
+        "variant": "hit_flash",
+        "frame": "hit-1",
+        "visible": 314,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 26,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          8,
+          8,
+          30,
+          32
+        ]
+      },
+      {
+        "file": "hit_flash/frames/defeat-0.png",
+        "variant": "hit_flash",
+        "frame": "defeat-0",
+        "visible": 254,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 30,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          13,
+          31,
+          35
+        ]
+      },
+      {
+        "file": "hit_flash/frames/defeat-1.png",
+        "variant": "hit_flash",
+        "frame": "defeat-1",
+        "visible": 84,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 8,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          9,
+          32,
+          31,
+          37
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "boss-ngu-phap",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      40,
+      40
+    ],
+    "anchor_px": [
+      20,
+      36
+    ],
+    "outline": "solid",
+    "variants": {
+      "default": "default",
+      "hit_flash": "hit_flash"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "idle-0",
+        "file": "frames/idle-0.png"
+      },
+      {
+        "index": 1,
+        "name": "idle-1",
+        "file": "frames/idle-1.png"
+      },
+      {
+        "index": 2,
+        "name": "cast-0",
+        "file": "frames/cast-0.png"
+      },
+      {
+        "index": 3,
+        "name": "cast-1",
+        "file": "frames/cast-1.png"
+      },
+      {
+        "index": 4,
+        "name": "hit-0",
+        "file": "frames/hit-0.png"
+      },
+      {
+        "index": 5,
+        "name": "hit-1",
+        "file": "frames/hit-1.png"
+      },
+      {
+        "index": 6,
+        "name": "defeat-0",
+        "file": "frames/defeat-0.png"
+      },
+      {
+        "index": 7,
+        "name": "defeat-1",
+        "file": "frames/defeat-1.png"
+      }
+    ],
+    "clips": {
+      "manifest_schema": "generate2dsprite.animation_clips.v2",
+      "manifests": {
+        "default": "default/clips.json",
+        "hit_flash": "hit_flash/clips.json"
+      },
+      "bundles": {},
+      "per_clip": {
+        "idle": {
+          "frames": 2,
+          "merged_empty_tail": 0
+        },
+        "cast": {
+          "frames": 3,
+          "merged_empty_tail": 0
+        },
+        "hit": {
+          "frames": 3,
+          "merged_empty_tail": 0
+        },
+        "defeat": {
+          "frames": 2,
+          "merged_empty_tail": 0
+        }
+      }
+    },
+    "preview": {
+      "file": "preview-x4.png",
+      "scale": 4,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

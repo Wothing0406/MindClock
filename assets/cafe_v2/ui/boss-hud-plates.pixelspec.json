@@ -1,0 +1,50 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "boss-hud-plates",
+  "canvas": [64, 24],
+  "anchor_px": [32, 12],
+  "palette": {
+    "k": "#131c24",
+    "b": "#1e293b",
+    "f": "#f7f3ea",
+    "a": "#f59e0b",
+    "r": "#dc2626",
+    "t": "#0d7377",
+    "c": "#2dd4bf"
+  },
+  "variants": {
+    "boss_hp_frame": {},
+    "team_shield_frame": { "r": "#0d7377", "a": "#2dd4bf" }
+  },
+  "outline": { "mode": "solid", "color": "k" },
+  "poses": {
+    "bar_full": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba",
+      "abrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrba",
+      "abrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrba",
+      "abrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrba",
+      "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "bar_hit": [
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba",
+      "abrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrbbbbbbbbbbba",
+      "abrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrbbbbbbbbbbba",
+      "abrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrbbbbbbbbbbba",
+      "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba",
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    ]
+  },
+  "layers": [
+    { "name": "frame", "z": 0, "origin": [4, 8], "rows": "bar_full" }
+  ],
+  "frames": [
+    { "name": "idle", "layers": { "frame": { "rows": "bar_full" } } },
+    { "name": "flash", "layers": { "frame": { "rows": "bar_hit" } } }
+  ],
+  "clips": {
+    "damage_flash": { "frames": ["flash", "idle"], "duration_ms": [140, 260], "loop": false }
+  }
+}

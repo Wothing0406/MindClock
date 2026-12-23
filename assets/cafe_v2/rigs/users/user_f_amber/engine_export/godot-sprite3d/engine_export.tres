@@ -1,0 +1,187 @@
+[gd_resource type="SpriteFrames" load_steps=30 format=3]
+
+[ext_resource type="Texture2D" path="frames/frame-000.png" id="1_frame0"]
+[ext_resource type="Texture2D" path="frames/frame-001.png" id="2_frame1"]
+[ext_resource type="Texture2D" path="frames/frame-002.png" id="3_frame2"]
+[ext_resource type="Texture2D" path="frames/frame-003.png" id="4_frame3"]
+[ext_resource type="Texture2D" path="frames/frame-004.png" id="5_frame4"]
+[ext_resource type="Texture2D" path="frames/frame-005.png" id="6_frame5"]
+[ext_resource type="Texture2D" path="frames/frame-006.png" id="7_frame6"]
+[ext_resource type="Texture2D" path="frames/frame-007.png" id="8_frame7"]
+[ext_resource type="Texture2D" path="frames/frame-008.png" id="9_frame8"]
+[ext_resource type="Texture2D" path="frames/frame-009.png" id="10_frame9"]
+[ext_resource type="Texture2D" path="frames/frame-010.png" id="11_frame10"]
+[ext_resource type="Texture2D" path="frames/frame-011.png" id="12_frame11"]
+[ext_resource type="Texture2D" path="frames/frame-012.png" id="13_frame12"]
+[ext_resource type="Texture2D" path="frames/frame-013.png" id="14_frame13"]
+[ext_resource type="Texture2D" path="frames/frame-014.png" id="15_frame14"]
+[ext_resource type="Texture2D" path="frames/frame-015.png" id="16_frame15"]
+[ext_resource type="Texture2D" path="frames/frame-016.png" id="17_frame16"]
+[ext_resource type="Texture2D" path="frames/frame-017.png" id="18_frame17"]
+[ext_resource type="Texture2D" path="frames/frame-018.png" id="19_frame18"]
+[ext_resource type="Texture2D" path="frames/frame-019.png" id="20_frame19"]
+[ext_resource type="Texture2D" path="frames/frame-020.png" id="21_frame20"]
+[ext_resource type="Texture2D" path="frames/frame-021.png" id="22_frame21"]
+[ext_resource type="Texture2D" path="frames/frame-022.png" id="23_frame22"]
+[ext_resource type="Texture2D" path="frames/frame-023.png" id="24_frame23"]
+[ext_resource type="Texture2D" path="frames/frame-024.png" id="25_frame24"]
+[ext_resource type="Texture2D" path="frames/frame-025.png" id="26_frame25"]
+[ext_resource type="Texture2D" path="frames/frame-026.png" id="27_frame26"]
+[ext_resource type="Texture2D" path="frames/frame-027.png" id="28_frame27"]
+[ext_resource type="Texture2D" path="frames/frame-028.png" id="29_frame28"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.2,
+"texture": ExtResource("1_frame0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_frame1")
+}, {
+"duration": 1.2,
+"texture": ExtResource("3_frame2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_frame1")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_frame3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_frame4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_frame5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_frame6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_frame7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_frame8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_frame9")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_frame10")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("12_frame11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_frame12")
+}],
+"loop": true,
+"name": &"sit",
+"speed": 2.857142857142857
+}, {
+"frames": [{
+"duration": 1.1428571428571428,
+"texture": ExtResource("14_frame13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_frame14")
+}, {
+"duration": 1.1428571428571428,
+"texture": ExtResource("16_frame15")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_frame14")
+}],
+"loop": true,
+"name": &"talk",
+"speed": 7.142857142857143
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("17_frame16")
+}, {
+"duration": 1.0909090909090908,
+"texture": ExtResource("18_frame17")
+}, {
+"duration": 1.2727272727272727,
+"texture": ExtResource("19_frame18")
+}, {
+"duration": 1.0909090909090908,
+"texture": ExtResource("20_frame19")
+}],
+"loop": false,
+"name": &"cast",
+"speed": 9.090909090909092
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("21_frame20")
+}, {
+"duration": 1.0,
+"texture": ExtResource("22_frame21")
+}, {
+"duration": 1.0,
+"texture": ExtResource("23_frame22")
+}, {
+"duration": 1.1666666666666667,
+"texture": ExtResource("24_frame23")
+}],
+"loop": false,
+"name": &"wave_hi",
+"speed": 8.333333333333334
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("25_frame24")
+}, {
+"duration": 1.0,
+"texture": ExtResource("26_frame25")
+}, {
+"duration": 1.1666666666666667,
+"texture": ExtResource("25_frame24")
+}],
+"loop": false,
+"name": &"nod",
+"speed": 8.333333333333334
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("25_frame24")
+}, {
+"duration": 1.4444444444444444,
+"texture": ExtResource("27_frame26")
+}, {
+"duration": 1.6666666666666667,
+"texture": ExtResource("25_frame24")
+}],
+"loop": false,
+"name": &"react_shock",
+"speed": 11.11111111111111
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("28_frame27")
+}, {
+"duration": 1.0909090909090908,
+"texture": ExtResource("29_frame28")
+}, {
+"duration": 1.0909090909090908,
+"texture": ExtResource("29_frame28")
+}, {
+"duration": 1.2727272727272727,
+"texture": ExtResource("28_frame27")
+}],
+"loop": false,
+"name": &"cheer",
+"speed": 9.090909090909092
+}]

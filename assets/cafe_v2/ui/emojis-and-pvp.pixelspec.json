@@ -1,0 +1,96 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "cafe-emojis-and-pvp",
+  "canvas": [16, 16],
+  "anchor_px": [8, 14],
+  "palette": {
+    "k": "#131c24",
+    "y": "#fde047",
+    "g": "#f59e0b",
+    "r": "#ef4444",
+    "w": "#ffffff",
+    "c": "#2dd4bf",
+    "t": "#0d7377",
+    "b": "#38bdf8",
+    "e": "#22c55e"
+  },
+  "outline": { "mode": "solid", "color": "k" },
+  "poses": {
+    "emote_wave": [
+      "..y..y..y...",
+      ".yyyyyyyy...",
+      ".yyyyyyyyy..",
+      ".yyyyyyyyy..",
+      "..yyyyyyy...",
+      "...yyyyy...."
+    ],
+    "emote_fire": [
+      "....y.....",
+      "...yyy....",
+      "..yrrry...",
+      ".yrryrry..",
+      ".rryyyrr..",
+      "..rrrrr..."
+    ],
+    "emote_heart": [
+      ".rr...rr.",
+      "rrrr.rrrr",
+      "rrrrwrrrr",
+      ".rrrrrrr.",
+      "..rrrrr..",
+      "...rrr..."
+    ],
+    "emote_check": [
+      ".......ee",
+      "......eee",
+      "ee...eee.",
+      "eee.eee..",
+      ".eeeee...",
+      "..eee...."
+    ],
+    "emote_sleepy": [
+      "bbbbbb...",
+      "...bb....",
+      "..bb..ccc",
+      ".bb....c.",
+      "bbbbbbccc"
+    ],
+    "emote_bulb": [
+      "..yyyy..",
+      ".yywwyy.",
+      ".yyyyyy.",
+      "..yyyy..",
+      "...gg...",
+      "...gg..."
+    ],
+    "emote_question": [
+      "..cccc..",
+      ".cc..cc.",
+      "....cc..",
+      "...cc...",
+      "........",
+      "...cc..."
+    ],
+    "pvp_bolt": [
+      "...yyyy.",
+      "..yyyy..",
+      ".yyyyyy.",
+      "...yyy..",
+      "..yyy...",
+      ".yy....."
+    ]
+  },
+  "layers": [
+    { "name": "em", "z": 0, "origin": [3, 5], "rows": "emote_wave" }
+  ],
+  "frames": [
+    { "name": "emote_wave",     "layers": { "em": { "rows": "emote_wave" } } },
+    { "name": "emote_fire",     "layers": { "em": { "rows": "emote_fire" } } },
+    { "name": "emote_heart",    "layers": { "em": { "rows": "emote_heart" } } },
+    { "name": "emote_check",    "layers": { "em": { "rows": "emote_check" } } },
+    { "name": "emote_sleepy",   "layers": { "em": { "rows": "emote_sleepy" } } },
+    { "name": "emote_bulb",     "layers": { "em": { "rows": "emote_bulb" } } },
+    { "name": "emote_question", "layers": { "em": { "rows": "emote_question" } } },
+    { "name": "pvp_bolt",       "layers": { "em": { "rows": "pvp_bolt" } } }
+  ]
+}

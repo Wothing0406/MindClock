@@ -1,0 +1,43 @@
+{
+  "schema": "generate2dsprite.godot_sprite3d.v1",
+  "clip": "react_shock",
+  "frame_size": [
+    64,
+    64
+  ],
+  "output_origin": [
+    32.0,
+    59.0
+  ],
+  "sprite3d_offset": [
+    0.0,
+    27.0
+  ],
+  "reference_subject_height_px": 48.0,
+  "world_height": 0.48,
+  "recommended_pixel_size": 0.01,
+  "rendered_subject_height_world": 0.48,
+  "scale_source": "Godot default pixel size",
+  "billboard": "enabled",
+  "texture_filter": "nearest",
+  "duration_ms": 123,
+  "fps": 8.108108108108109,
+  "frames": [
+    "frames/frame-024.png",
+    "frames/frame-026.png",
+    "frames/frame-024.png"
+  ],
+  "frame_sha256": [
+    "45b96873c6dfea9d5e5dac1b5338616b4b45ea4794edabf8b181e7d3e15b92d2",
+    "8d88333d6ed781cca169e9347e41bf1343f9214898d93c1baa9dfd1ad16fb218",
+    "45b96873c6dfea9d5e5dac1b5338616b4b45ea4794edabf8b181e7d3e15b92d2"
+  ],
+  "durations_ms": [
+    90,
+    130,
+    150
+  ],
+  "loop": false,
+  "loop_policy": "oneshot",
+  "events_ms": []
+}

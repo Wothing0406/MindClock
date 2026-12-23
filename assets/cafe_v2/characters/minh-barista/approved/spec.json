@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "minh-barista",
+  "subject": "Vietnamese GenZ male barista holding steaming espresso cup",
+  "identity": "Cute 2D pixel cafe barista Minh in cream t-shirt, brown apron with teal badge, dark trousers, holding white espresso cup on saucer",
+  "pose": null,
+  "recap": "Vietnamese GenZ male barista holding steaming espresso cup (Cute 2D pixel cafe barista Minh in cream t-shirt, brown apron with teal badge, dark trousers, holding white espresso cup on saucer)",
+  "facing": "left",
+  "facing_parts": null,
+  "view": null,
+  "class": "hero",
+  "finish": "pixel",
+  "key": "#FF00FF",
+  "genre": null,
+  "pronoun": "they",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": null
+}

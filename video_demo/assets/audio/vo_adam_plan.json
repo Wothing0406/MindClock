@@ -1,0 +1,128 @@
+{
+  "voice": "Fenrir (One-Shot Adam TikTok Style)",
+  "model": "gemini-3.8-flash-tts",
+  "audio_file": "assets/audio/vo_adam_full.wav",
+  "vo_duration": 93.361,
+  "total_video": 94.56,
+  "cuts": [
+    0.0,
+    10.381,
+    22.29,
+    41.671,
+    60.148,
+    78.858,
+    93.361
+  ],
+  "pauses": [
+    {
+      "start": 5.775,
+      "end": 6.733,
+      "mid": 6.254,
+      "dur": 0.959
+    },
+    {
+      "start": 10.102,
+      "end": 10.66,
+      "mid": 10.381,
+      "dur": 0.558
+    },
+    {
+      "start": 15.312,
+      "end": 16.005,
+      "mid": 15.659,
+      "dur": 0.694
+    },
+    {
+      "start": 16.647,
+      "end": 17.017,
+      "mid": 16.832,
+      "dur": 0.37
+    },
+    {
+      "start": 22.028,
+      "end": 22.552,
+      "mid": 22.29,
+      "dur": 0.524
+    },
+    {
+      "start": 28.823,
+      "end": 29.475,
+      "mid": 29.149,
+      "dur": 0.652
+    },
+    {
+      "start": 33.528,
+      "end": 34.085,
+      "mid": 33.807,
+      "dur": 0.557
+    },
+    {
+      "start": 38.547,
+      "end": 39.037,
+      "mid": 38.792,
+      "dur": 0.49
+    },
+    {
+      "start": 41.085,
+      "end": 41.486,
+      "mid": 41.285,
+      "dur": 0.401
+    },
+    {
+      "start": 41.487,
+      "end": 41.855,
+      "mid": 41.671,
+      "dur": 0.368
+    },
+    {
+      "start": 49.251,
+      "end": 49.638,
+      "mid": 49.445,
+      "dur": 0.387
+    },
+    {
+      "start": 58.477,
+      "end": 59.232,
+      "mid": 58.854,
+      "dur": 0.754
+    },
+    {
+      "start": 59.964,
+      "end": 60.332,
+      "mid": 60.148,
+      "dur": 0.368
+    },
+    {
+      "start": 67.256,
+      "end": 67.612,
+      "mid": 67.434,
+      "dur": 0.356
+    },
+    {
+      "start": 72.044,
+      "end": 72.612,
+      "mid": 72.328,
+      "dur": 0.568
+    },
+    {
+      "start": 78.323,
+      "end": 79.393,
+      "mid": 78.858,
+      "dur": 1.069
+    },
+    {
+      "start": 88.86,
+      "end": 89.57,
+      "mid": 89.215,
+      "dur": 0.711
+    }
+  ],
+  "segments": [
+    "Mấy giờ rồi mà vẫn ngủ thêm năm phút nữa thôi, xong mở mắt ra trễ học? Tối định ngồi ôn bài một tiếng, mà mở điện thoại lên, chớp mắt cái lướt TikTok bay luôn cả buổi tối!",
+    "Đừng tự trách mình lười nữa, do bạn chưa gặp đúng chân ái MindClock thôi! Chụp phát ảnh thời khóa biểu giấy, app tự xếp lịch ôn cả tuần khỏi phải đau đầu nghĩ tối nay học gì. Sáng chuông reo, chỉ cần làm đúng một câu ngắn sáu mươi giây là tỉnh táo bật dậy ngay, không bị ép cày đề dài lúc mới mở mắt.",
+    "Tới tối, chuông hẹn nhóm reo đồng loạt kéo cả hội bạn thân vào Quán học hai đê ngồi chung bàn, không một bóng người lạ. Đồng hồ hai lăm phút vừa chạy là khung chat tự ẩn chặn sạch cám dỗ lướt mạng xã hội. Đặc biệt, cả nhóm cùng ngồi học và nộp bài chốt ca thì Chuỗi Bạn Bè mới cháy lên từng ngày — đứa nào định trốn học là cả tổ kéo vào bàn ngay!",
+    "Đang học mà kẹt cứng chỗ nào, chạm hỏi AI gợi ý từng bước đúng chỗ bạn đang tắc để tự hiểu luôn cách làm, chứ không chép sẵn đáp án như chatbot thường. Cuối buổi luyện đề ba phần đổi số mới tinh, có sẵn hình đồ thị và không gian rõ nét; câu nào làm sai tự chui vào Sổ Lỗi để buổi sau lôi ra làm lại cho tới khi nắm chắc mới thôi.",
+    "Học một mình thấy đuối? Rủ cả hội vào Đấu Boss chín môn, trả lời đúng tung chiêu cực cuốn, lại còn đua tốc độ giải đề từng giây. Học chăm là có Xu tự trang trí góc bàn hai đê với đèn ấm, mèo pixel, đổi Khiên bảo vệ chuỗi lúc bận. Đỉnh nhất là mỗi tuần còn được phong Danh Hiệu Học Bạ cùng tám Huy Hiệu xịn sò ghi nhận đúng độ kỷ luật của chính bạn.",
+    "Từ một đứa suốt ngày hoãn báo thức, nước đến chân mới nhảy... thành người sáng dậy nhẹ tênh, tối ngồi học cực cuốn cùng hội bạn thân, tự tin bước vào phòng thi với bảng điểm ai nhìn cũng nể. MindClock — Đổi nhịp một ngày, bật chế độ phiên bản xịn nhất của chính bạn!"
+  ]
+}

@@ -1,0 +1,381 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "a776ecc392708a74e35a29b05083befaf3410332c82dd253cff1054124407678",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#131c24",
+      "t": "#0d7377",
+      "c": "#2dd4bf",
+      "h": "#ccfbf1",
+      "a": "#f59e0b",
+      "y": "#fef08a",
+      "w": "#ffffff"
+    },
+    "variants": {
+      "team_combo_teal": {},
+      "boss_counter_amber": {
+        "t": "#9a3412",
+        "c": "#f97316",
+        "h": "#ffedd5"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "team_combo_teal/frames/fx-0.png",
+      "sha256": "975ee9322324462c5715542ccde957410712144a2480385a5a8119be08cffa39",
+      "bytes": 214
+    },
+    {
+      "path": "team_combo_teal/frames/fx-1.png",
+      "sha256": "bba4766fb4987b1d99b0272e07976ecb1114b7f31e474a87ce48b07d6f9781d3",
+      "bytes": 213
+    },
+    {
+      "path": "team_combo_teal/frames/fx-2.png",
+      "sha256": "7b8b8e98e289c5bdbecc3f347613a2b206abd12bcaafb963f39676323f2f4248",
+      "bytes": 210
+    },
+    {
+      "path": "team_combo_teal/frames/fx-3.png",
+      "sha256": "616c432dd49921ebad3d250cede368df8ee01d661781e58af860b8854c5a1726",
+      "bytes": 126
+    },
+    {
+      "path": "boss_counter_amber/frames/fx-0.png",
+      "sha256": "d181065a1bba4a08819990a61f002c87f407b82033861a7d8d0557b03b760111",
+      "bytes": 210
+    },
+    {
+      "path": "boss_counter_amber/frames/fx-1.png",
+      "sha256": "bf61d557a9fab28a1bd5255f286c3e147765d486fb763fa09acf33e8fe2c06cf",
+      "bytes": 191
+    },
+    {
+      "path": "boss_counter_amber/frames/fx-2.png",
+      "sha256": "70c1583528ad4878d00ac0c48cdbe912dec29d5ebd8586970b3603ce70eae120",
+      "bytes": 233
+    },
+    {
+      "path": "boss_counter_amber/frames/fx-3.png",
+      "sha256": "4d15c19340bf22a16606ebc36a48ebe4b7cfa681fcef080bfe6b65480074a857",
+      "bytes": 126
+    },
+    {
+      "path": "team_combo_teal/clips.json",
+      "sha256": "ed4a15ca65f55c628941b723978a25e5057041b1f0dd8b8a1cb4a2a5982e6fc4",
+      "bytes": 684
+    },
+    {
+      "path": "boss_counter_amber/clips.json",
+      "sha256": "ed4a15ca65f55c628941b723978a25e5057041b1f0dd8b8a1cb4a2a5982e6fc4",
+      "bytes": 684
+    },
+    {
+      "path": "preview-x4.png",
+      "sha256": "d0767acb58a6f19e9bbc66477cd52d8c04e918d75eeee65266bc24d6e5595c7d",
+      "bytes": 1655
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec.",
+      "Outline continuity and L-corners: the spec has no outline, so they were not measured."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "skipped",
+        "value": null,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "skipped",
+        "value": null,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../boss-combo-fx.pixelspec.json",
+        "sha256": "a776ecc392708a74e35a29b05083befaf3410332c82dd253cff1054124407678",
+        "bytes": 2086
+      }
+    ],
+    "outputs": [
+      {
+        "path": "team_combo_teal/frames/fx-0.png",
+        "sha256": "975ee9322324462c5715542ccde957410712144a2480385a5a8119be08cffa39",
+        "bytes": 214
+      },
+      {
+        "path": "team_combo_teal/frames/fx-1.png",
+        "sha256": "bba4766fb4987b1d99b0272e07976ecb1114b7f31e474a87ce48b07d6f9781d3",
+        "bytes": 213
+      },
+      {
+        "path": "team_combo_teal/frames/fx-2.png",
+        "sha256": "7b8b8e98e289c5bdbecc3f347613a2b206abd12bcaafb963f39676323f2f4248",
+        "bytes": 210
+      },
+      {
+        "path": "team_combo_teal/frames/fx-3.png",
+        "sha256": "616c432dd49921ebad3d250cede368df8ee01d661781e58af860b8854c5a1726",
+        "bytes": 126
+      },
+      {
+        "path": "boss_counter_amber/frames/fx-0.png",
+        "sha256": "d181065a1bba4a08819990a61f002c87f407b82033861a7d8d0557b03b760111",
+        "bytes": 210
+      },
+      {
+        "path": "boss_counter_amber/frames/fx-1.png",
+        "sha256": "bf61d557a9fab28a1bd5255f286c3e147765d486fb763fa09acf33e8fe2c06cf",
+        "bytes": 191
+      },
+      {
+        "path": "boss_counter_amber/frames/fx-2.png",
+        "sha256": "70c1583528ad4878d00ac0c48cdbe912dec29d5ebd8586970b3603ce70eae120",
+        "bytes": 233
+      },
+      {
+        "path": "boss_counter_amber/frames/fx-3.png",
+        "sha256": "4d15c19340bf22a16606ebc36a48ebe4b7cfa681fcef080bfe6b65480074a857",
+        "bytes": 126
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.5.0"
+    },
+    "frames": [
+      {
+        "file": "team_combo_teal/frames/fx-0.png",
+        "variant": "team_combo_teal",
+        "frame": "fx-0",
+        "visible": 67,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 17,
+        "l_corners": null,
+        "outline_gaps": null,
+        "bbox": [
+          10,
+          10,
+          23,
+          21
+        ]
+      },
+      {
+        "file": "team_combo_teal/frames/fx-1.png",
+        "variant": "team_combo_teal",
+        "frame": "fx-1",
+        "visible": 57,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 14,
+        "l_corners": null,
+        "outline_gaps": null,
+        "bbox": [
+          8,
+          11,
+          23,
+          20
+        ]
+      },
+      {
+        "file": "team_combo_teal/frames/fx-2.png",
+        "variant": "team_combo_teal",
+        "frame": "fx-2",
+        "visible": 96,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 32,
+        "l_corners": null,
+        "outline_gaps": null,
+        "bbox": [
+          8,
+          10,
+          24,
+          21
+        ]
+      },
+      {
+        "file": "team_combo_teal/frames/fx-3.png",
+        "variant": "team_combo_teal",
+        "frame": "fx-3",
+        "visible": 12,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 3,
+        "orphans": 12,
+        "l_corners": null,
+        "outline_gaps": null,
+        "bbox": [
+          9,
+          12,
+          23,
+          20
+        ]
+      },
+      {
+        "file": "boss_counter_amber/frames/fx-0.png",
+        "variant": "boss_counter_amber",
+        "frame": "fx-0",
+        "visible": 67,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 17,
+        "l_corners": null,
+        "outline_gaps": null,
+        "bbox": [
+          10,
+          10,
+          23,
+          21
+        ]
+      },
+      {
+        "file": "boss_counter_amber/frames/fx-1.png",
+        "variant": "boss_counter_amber",
+        "frame": "fx-1",
+        "visible": 57,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 14,
+        "l_corners": null,
+        "outline_gaps": null,
+        "bbox": [
+          8,
+          11,
+          23,
+          20
+        ]
+      },
+      {
+        "file": "boss_counter_amber/frames/fx-2.png",
+        "variant": "boss_counter_amber",
+        "frame": "fx-2",
+        "visible": 96,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 32,
+        "l_corners": null,
+        "outline_gaps": null,
+        "bbox": [
+          8,
+          10,
+          24,
+          21
+        ]
+      },
+      {
+        "file": "boss_counter_amber/frames/fx-3.png",
+        "variant": "boss_counter_amber",
+        "frame": "fx-3",
+        "visible": 12,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 3,
+        "orphans": 12,
+        "l_corners": null,
+        "outline_gaps": null,
+        "bbox": [
+          9,
+          12,
+          23,
+          20
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "boss-combo-fx",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      32,
+      32
+    ],
+    "anchor_px": [
+      16,
+      16
+    ],
+    "outline": "none",
+    "variants": {
+      "team_combo_teal": "team_combo_teal",
+      "boss_counter_amber": "boss_counter_amber"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "fx-0",
+        "file": "frames/fx-0.png"
+      },
+      {
+        "index": 1,
+        "name": "fx-1",
+        "file": "frames/fx-1.png"
+      },
+      {
+        "index": 2,
+        "name": "fx-2",
+        "file": "frames/fx-2.png"
+      },
+      {
+        "index": 3,
+        "name": "fx-3",
+        "file": "frames/fx-3.png"
+      }
+    ],
+    "clips": {
+      "manifest_schema": "generate2dsprite.animation_clips.v2",
+      "manifests": {
+        "team_combo_teal": "team_combo_teal/clips.json",
+        "boss_counter_amber": "boss_counter_amber/clips.json"
+      },
+      "bundles": {},
+      "per_clip": {
+        "combo_hit": {
+          "frames": 4,
+          "merged_empty_tail": 0
+        }
+      }
+    },
+    "preview": {
+      "file": "preview-x4.png",
+      "scale": 4,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

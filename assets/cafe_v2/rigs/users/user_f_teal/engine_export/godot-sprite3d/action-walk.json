@@ -1,0 +1,71 @@
+{
+  "schema": "generate2dsprite.godot_sprite3d.v1",
+  "clip": "walk",
+  "frame_size": [
+    64,
+    64
+  ],
+  "output_origin": [
+    32.0,
+    59.0
+  ],
+  "sprite3d_offset": [
+    0.0,
+    27.0
+  ],
+  "reference_subject_height_px": 47.0,
+  "world_height": 0.47000000000000003,
+  "recommended_pixel_size": 0.01,
+  "rendered_subject_height_world": 0.47000000000000003,
+  "scale_source": "Godot default pixel size",
+  "billboard": "enabled",
+  "texture_filter": "nearest",
+  "duration_ms": 100,
+  "fps": 10.0,
+  "frames": [
+    "frames/frame-003.png",
+    "frames/frame-004.png",
+    "frames/frame-005.png",
+    "frames/frame-006.png",
+    "frames/frame-007.png",
+    "frames/frame-008.png",
+    "frames/frame-009.png",
+    "frames/frame-010.png"
+  ],
+  "frame_sha256": [
+    "ac77a9da40a764100bde31989c6b7cf35263f352c9191675d55fd245782a5084",
+    "5d32bb3db640418dd3ef9bd0dcb0762d3e563e77fe4837977bb64112e0653013",
+    "4147a993932aa842f764041ec5eabbf15ebfd8e8ef665bf808535e3d95f11b19",
+    "aab29059fbd3ac91000870d63a12bcfc858f5f5d833f4df53242b9fda4c51c95",
+    "51a24696445c0117257babd27b80c2454a895fd5e5f734b0ff78500796b5e2cb",
+    "33ab54f5dd4bb9f532f9b4083df1e8ca2efae2039fa993c61bf006d5ef04153e",
+    "81146f16096f2c061ef95a245e158d0c0cc5227b8eb0af6ec35fa33f9b1eca09",
+    "620825a034b88db6e5320c6b000ca9beab8e6ddb270961c84ce486cedc3a6c11"
+  ],
+  "durations_ms": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+  ],
+  "loop": true,
+  "loop_policy": "cycle",
+  "events_ms": [
+    {
+      "name": "step_r",
+      "at_ms": 0,
+      "at": 0,
+      "position": 0
+    },
+    {
+      "name": "step_l",
+      "at_ms": 400,
+      "at": 4,
+      "position": 4
+    }
+  ]
+}

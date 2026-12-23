@@ -1,0 +1,495 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "codeart2d/autotile_build",
+  "spec_sha256": "efefcc203e25351d4a472b5d381f550e5d9b94bf077537329fc5c74c4ae90dcb",
+  "renderer": {
+    "name": "codeart2d/autotile_build",
+    "version": "0.5.0"
+  },
+  "palette": {
+    "colors": {
+      "wood_floor-0": "#8c5733",
+      "wood_floor-1": "#a86c42",
+      "wood_floor-2": "#c98b54",
+      "wood_floor-3": "#dfb07e",
+      "cafe_wall-0": "#2d1b13",
+      "cafe_wall-1": "#3d251b",
+      "cafe_wall-2": "#4b2e21",
+      "cafe_wall-3": "#6b4432",
+      "stone_zone-0": "#5c554d",
+      "stone_zone-1": "#7b7267",
+      "stone_zone-2": "#9a8f82",
+      "stone_zone-3": "#bfb4a6",
+      "sun_rug-0": "#a68553",
+      "sun_rug-1": "#c4a36e",
+      "sun_rug-2": "#e2c799",
+      "sun_rug-3": "#f5e3be",
+      "group_carpet-0": "#07484b",
+      "group_carpet-1": "#0a5d61",
+      "group_carpet-2": "#0d7377",
+      "group_carpet-3": "#14a3a8"
+    },
+    "variants": {}
+  },
+  "outputs": [
+    {
+      "path": "wood_floor-cafe_wall-wang16.png",
+      "sha256": "59f3571ae088fcafd244739af28a88c6d83a64244ae9d11fc906d4ca1d687fac",
+      "bytes": 1587
+    },
+    {
+      "path": "review-wood_floor-cafe_wall-wang16.png",
+      "sha256": "d8a988309e615d9ee326938adfde2bd5d6fc3bd9052490471225a1741aac9a79",
+      "bytes": 19625
+    },
+    {
+      "path": "wood_floor-stone_zone-wang16.png",
+      "sha256": "e23aff3a0fa2af40ce8d48e0f9bd8c172280e28df7d5b541565f5af178f85d36",
+      "bytes": 1607
+    },
+    {
+      "path": "review-wood_floor-stone_zone-wang16.png",
+      "sha256": "2473c65147b8ae7c7ce87eeac8f22a37e4ba23c68f0bdf324938388f88c16728",
+      "bytes": 20467
+    },
+    {
+      "path": "wood_floor-sun_rug-wang16.png",
+      "sha256": "135895b5aab2379f66853cb24050ea36a0be6551a18f67a94d6f0fd896517b40",
+      "bytes": 1532
+    },
+    {
+      "path": "review-wood_floor-sun_rug-wang16.png",
+      "sha256": "773f81f62e5aeb0a9be28f99208e994464e30e495342c3d74edf039ec8f61e8c",
+      "bytes": 19558
+    },
+    {
+      "path": "wood_floor-group_carpet-wang16.png",
+      "sha256": "5e56ab5aa8123b13c293e5736385b7fd687b5d0c18c97d958b37f2ed6ba9458b",
+      "bytes": 1476
+    },
+    {
+      "path": "review-wood_floor-group_carpet-wang16.png",
+      "sha256": "2f48f975f0b619353b77cfd009c6cfe73bd723dd6a748c2772d809aef980b66d",
+      "bytes": 19671
+    },
+    {
+      "path": "preview-map.png",
+      "sha256": "ea3825c570bdf8641ed406e4dda2c3657534045217c50b5fec1388e9738d69c2",
+      "bytes": 3605
+    },
+    {
+      "path": "review.png",
+      "sha256": "be61bb8ff5a4244f1a17ba29d17352da764878ed88cd93f185da693e8477caef",
+      "bytes": 17269
+    },
+    {
+      "path": "wood_floor-cafe_wall-wang16.tileset.json",
+      "sha256": "d085255d7dff59e8ecda4adb6531f6a12295bb4738086f3160918c5db1914640",
+      "bytes": 33299
+    },
+    {
+      "path": "wood_floor-stone_zone-wang16.tileset.json",
+      "sha256": "fd59f054339b0e68d8b002ac14b7eb8f08be0da454872872add3f07742c2af84",
+      "bytes": 21435
+    },
+    {
+      "path": "wood_floor-sun_rug-wang16.tileset.json",
+      "sha256": "e3ca1b222c2e3069e2f2d6c06bb6bdaf147acb6d7df4fd712b1abbbd2cd39e88",
+      "bytes": 21423
+    },
+    {
+      "path": "wood_floor-group_carpet-wang16.tileset.json",
+      "sha256": "77fbb57be36e5376c2f0623fa7931eeb665028d41a4e28ddbbccc2f0276fd6d0",
+      "bytes": 21443
+    },
+    {
+      "path": "autotile-qa.json",
+      "sha256": "63725a4f29eb46a28306f70ed4bc55f37af4de2dcad4f78fb89a46a87a821dc2",
+      "bytes": 19585
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "autotile_build: per set, an exhaustive seam proof and a seeded random-map proof (tiles assembled from the atlas against an independent global render, pixel for pixel), a detuned non-periodic control that the comparison must catch, a seam metric, a repetition index, and outer-ring, distinct-tile, alpha and palette censuses",
+    "notProven": [
+      "How the tiles look at game size: open review.png and the per-set review sheets.",
+      "The global render shares the corner-weight formula, band rules and texture code with the tile renderer; the proof shows that tiles assembled by key reproduce that map exactly, including look-ups across tile edges and noise at map coordinates, not that the art is pleasant.",
+      "Image textures are sampled per tile in both renders; whether they wrap is measured (texture_wrap and the seam metric), not proven.",
+      "Variants enter the exhaustive proof in rotations (every variant at every block position), not every combination of variants per block (flat sets do enumerate them); variants only change marks inside the outer ring, which no look-up reads.",
+      "Editor behaviour (Tiled terrain brushes, Godot or LDtk import) is not exercised here; wangid values follow Tiled's documented order but were not opened in the editor.",
+      "Collision rectangles approximate blocked pixels at the collision_cell resolution."
+    ],
+    "checks": [
+      {
+        "id": "wood_floor-cafe_wall-wang16/seam_proof",
+        "status": "pass",
+        "value": {
+          "pixels_compared": 2097152,
+          "mismatches": 0
+        },
+        "threshold": 0,
+        "note": "Tiles assembled from the atlas by key, compared pixel for pixel (RGBA) with an independent global render: noise evaluated at map coordinates, every pixel classified from its own cell, band and face look-ups read at their true positions across tile edges. Cases: every 2x2 tile block (all 3x3 corner lattices) (512 configurations, 4 variant passes); a seeded random 30x20 map."
+      },
+      {
+        "id": "wood_floor-cafe_wall-wang16/random_map",
+        "status": "pass",
+        "value": {
+          "map": "30x20",
+          "mismatches": 0
+        },
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-cafe_wall-wang16/nonperiodic_control",
+        "status": "pass",
+        "value": 12164,
+        "threshold": "> 0",
+        "note": "a copy whose noise is detuned by half a cycle per tile (so it no longer wraps) must differ from its own global render; it does"
+      },
+      {
+        "id": "wood_floor-cafe_wall-wang16/seam_metric_mask",
+        "status": "pass",
+        "value": 0.3258,
+        "threshold": 1.0,
+        "note": "material flips across seams over flips inside tiles"
+      },
+      {
+        "id": "wood_floor-cafe_wall-wang16/seam_metric_rgb",
+        "status": "pass",
+        "value": 0.2936,
+        "threshold": 1.0,
+        "note": "colour steps across seams over steps inside tiles"
+      },
+      {
+        "id": "wood_floor-cafe_wall-wang16/repetition_index",
+        "status": "pass",
+        "value": 0.2545,
+        "threshold": 0.35,
+        "note": "one-tile-shift luminance correlation of a 13x13 single-material area (larger of right and down shifts, worst material), mean of 8 arrangements with uniformly picked variants"
+      },
+      {
+        "id": "wood_floor-cafe_wall-wang16/outer_rings_identical",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0,
+        "note": "keys whose variants differ on the 1 px outer ring"
+      },
+      {
+        "id": "wood_floor-cafe_wall-wang16/distinct_tiles",
+        "status": "pass",
+        "value": 16,
+        "threshold": 16
+      },
+      {
+        "id": "wood_floor-cafe_wall-wang16/partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-cafe_wall-wang16/off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-stone_zone-wang16/seam_proof",
+        "status": "pass",
+        "value": {
+          "pixels_compared": 2097152,
+          "mismatches": 0
+        },
+        "threshold": 0,
+        "note": "Tiles assembled from the atlas by key, compared pixel for pixel (RGBA) with an independent global render: noise evaluated at map coordinates, every pixel classified from its own cell, band and face look-ups read at their true positions across tile edges. Cases: every 2x2 tile block (all 3x3 corner lattices) (512 configurations, 4 variant passes); a seeded random 30x20 map."
+      },
+      {
+        "id": "wood_floor-stone_zone-wang16/random_map",
+        "status": "pass",
+        "value": {
+          "map": "30x20",
+          "mismatches": 0
+        },
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-stone_zone-wang16/nonperiodic_control",
+        "status": "pass",
+        "value": 8544,
+        "threshold": "> 0",
+        "note": "a copy whose noise is detuned by half a cycle per tile (so it no longer wraps) must differ from its own global render; it does"
+      },
+      {
+        "id": "wood_floor-stone_zone-wang16/seam_metric_mask",
+        "status": "pass",
+        "value": 0.4518,
+        "threshold": 1.0,
+        "note": "material flips across seams over flips inside tiles"
+      },
+      {
+        "id": "wood_floor-stone_zone-wang16/seam_metric_rgb",
+        "status": "pass",
+        "value": 0.3762,
+        "threshold": 1.0,
+        "note": "colour steps across seams over steps inside tiles"
+      },
+      {
+        "id": "wood_floor-stone_zone-wang16/repetition_index",
+        "status": "pass",
+        "value": 0.3325,
+        "threshold": 0.35,
+        "note": "one-tile-shift luminance correlation of a 13x13 single-material area (larger of right and down shifts, worst material), mean of 8 arrangements with uniformly picked variants"
+      },
+      {
+        "id": "wood_floor-stone_zone-wang16/outer_rings_identical",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0,
+        "note": "keys whose variants differ on the 1 px outer ring"
+      },
+      {
+        "id": "wood_floor-stone_zone-wang16/distinct_tiles",
+        "status": "pass",
+        "value": 16,
+        "threshold": 16
+      },
+      {
+        "id": "wood_floor-stone_zone-wang16/partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-stone_zone-wang16/off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-sun_rug-wang16/seam_proof",
+        "status": "pass",
+        "value": {
+          "pixels_compared": 2097152,
+          "mismatches": 0
+        },
+        "threshold": 0,
+        "note": "Tiles assembled from the atlas by key, compared pixel for pixel (RGBA) with an independent global render: noise evaluated at map coordinates, every pixel classified from its own cell, band and face look-ups read at their true positions across tile edges. Cases: every 2x2 tile block (all 3x3 corner lattices) (512 configurations, 4 variant passes); a seeded random 30x20 map."
+      },
+      {
+        "id": "wood_floor-sun_rug-wang16/random_map",
+        "status": "pass",
+        "value": {
+          "map": "30x20",
+          "mismatches": 0
+        },
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-sun_rug-wang16/nonperiodic_control",
+        "status": "pass",
+        "value": 5994,
+        "threshold": "> 0",
+        "note": "a copy whose noise is detuned by half a cycle per tile (so it no longer wraps) must differ from its own global render; it does"
+      },
+      {
+        "id": "wood_floor-sun_rug-wang16/seam_metric_mask",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 1.0,
+        "note": "material flips across seams over flips inside tiles"
+      },
+      {
+        "id": "wood_floor-sun_rug-wang16/seam_metric_rgb",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 1.0,
+        "note": "colour steps across seams over steps inside tiles"
+      },
+      {
+        "id": "wood_floor-sun_rug-wang16/repetition_index",
+        "status": "pass",
+        "value": 0.2298,
+        "threshold": 0.35,
+        "note": "one-tile-shift luminance correlation of a 13x13 single-material area (larger of right and down shifts, worst material), mean of 8 arrangements with uniformly picked variants"
+      },
+      {
+        "id": "wood_floor-sun_rug-wang16/outer_rings_identical",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0,
+        "note": "keys whose variants differ on the 1 px outer ring"
+      },
+      {
+        "id": "wood_floor-sun_rug-wang16/distinct_tiles",
+        "status": "pass",
+        "value": 16,
+        "threshold": 16
+      },
+      {
+        "id": "wood_floor-sun_rug-wang16/partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-sun_rug-wang16/off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-group_carpet-wang16/seam_proof",
+        "status": "pass",
+        "value": {
+          "pixels_compared": 2097152,
+          "mismatches": 0
+        },
+        "threshold": 0,
+        "note": "Tiles assembled from the atlas by key, compared pixel for pixel (RGBA) with an independent global render: noise evaluated at map coordinates, every pixel classified from its own cell, band and face look-ups read at their true positions across tile edges. Cases: every 2x2 tile block (all 3x3 corner lattices) (512 configurations, 4 variant passes); a seeded random 30x20 map."
+      },
+      {
+        "id": "wood_floor-group_carpet-wang16/random_map",
+        "status": "pass",
+        "value": {
+          "map": "30x20",
+          "mismatches": 0
+        },
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-group_carpet-wang16/nonperiodic_control",
+        "status": "pass",
+        "value": 5569,
+        "threshold": "> 0",
+        "note": "a copy whose noise is detuned by half a cycle per tile (so it no longer wraps) must differ from its own global render; it does"
+      },
+      {
+        "id": "wood_floor-group_carpet-wang16/seam_metric_mask",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 1.0,
+        "note": "material flips across seams over flips inside tiles"
+      },
+      {
+        "id": "wood_floor-group_carpet-wang16/seam_metric_rgb",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 1.0,
+        "note": "colour steps across seams over steps inside tiles"
+      },
+      {
+        "id": "wood_floor-group_carpet-wang16/repetition_index",
+        "status": "pass",
+        "value": 0.2395,
+        "threshold": 0.35,
+        "note": "one-tile-shift luminance correlation of a 13x13 single-material area (larger of right and down shifts, worst material), mean of 8 arrangements with uniformly picked variants"
+      },
+      {
+        "id": "wood_floor-group_carpet-wang16/outer_rings_identical",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0,
+        "note": "keys whose variants differ on the 1 px outer ring"
+      },
+      {
+        "id": "wood_floor-group_carpet-wang16/distinct_tiles",
+        "status": "pass",
+        "value": 16,
+        "threshold": 16
+      },
+      {
+        "id": "wood_floor-group_carpet-wang16/partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "wood_floor-group_carpet-wang16/off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../cafe_interior.material.json",
+        "sha256": "efefcc203e25351d4a472b5d381f550e5d9b94bf077537329fc5c74c4ae90dcb",
+        "bytes": 2188
+      }
+    ],
+    "outputs": [
+      {
+        "path": "wood_floor-cafe_wall-wang16.png",
+        "sha256": "59f3571ae088fcafd244739af28a88c6d83a64244ae9d11fc906d4ca1d687fac",
+        "bytes": 1587
+      },
+      {
+        "path": "review-wood_floor-cafe_wall-wang16.png",
+        "sha256": "d8a988309e615d9ee326938adfde2bd5d6fc3bd9052490471225a1741aac9a79",
+        "bytes": 19625
+      },
+      {
+        "path": "wood_floor-stone_zone-wang16.png",
+        "sha256": "e23aff3a0fa2af40ce8d48e0f9bd8c172280e28df7d5b541565f5af178f85d36",
+        "bytes": 1607
+      },
+      {
+        "path": "review-wood_floor-stone_zone-wang16.png",
+        "sha256": "2473c65147b8ae7c7ce87eeac8f22a37e4ba23c68f0bdf324938388f88c16728",
+        "bytes": 20467
+      },
+      {
+        "path": "wood_floor-sun_rug-wang16.png",
+        "sha256": "135895b5aab2379f66853cb24050ea36a0be6551a18f67a94d6f0fd896517b40",
+        "bytes": 1532
+      },
+      {
+        "path": "review-wood_floor-sun_rug-wang16.png",
+        "sha256": "773f81f62e5aeb0a9be28f99208e994464e30e495342c3d74edf039ec8f61e8c",
+        "bytes": 19558
+      },
+      {
+        "path": "wood_floor-group_carpet-wang16.png",
+        "sha256": "5e56ab5aa8123b13c293e5736385b7fd687b5d0c18c97d958b37f2ed6ba9458b",
+        "bytes": 1476
+      },
+      {
+        "path": "review-wood_floor-group_carpet-wang16.png",
+        "sha256": "2f48f975f0b619353b77cfd009c6cfe73bd723dd6a748c2772d809aef980b66d",
+        "bytes": 19671
+      },
+      {
+        "path": "preview-map.png",
+        "sha256": "ea3825c570bdf8641ed406e4dda2c3657534045217c50b5fec1388e9738d69c2",
+        "bytes": 3605
+      },
+      {
+        "path": "review.png",
+        "sha256": "be61bb8ff5a4244f1a17ba29d17352da764878ed88cd93f185da693e8477caef",
+        "bytes": 17269
+      }
+    ],
+    "tool": {
+      "name": "codeart2d/autotile_build",
+      "version": "0.5.0"
+    }
+  },
+  "params": {
+    "tile_size": 16,
+    "variants": 4,
+    "seed": 19,
+    "kinds": [
+      "wang_corner"
+    ],
+    "collision_cell": 4,
+    "quantize_textures": false
+  },
+  "tilesets": [
+    "wood_floor-cafe_wall-wang16.tileset.json",
+    "wood_floor-stone_zone-wang16.tileset.json",
+    "wood_floor-sun_rug-wang16.tileset.json",
+    "wood_floor-group_carpet-wang16.tileset.json"
+  ]
+}

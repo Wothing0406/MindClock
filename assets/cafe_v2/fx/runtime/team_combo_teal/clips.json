@@ -1,0 +1,46 @@
+{
+  "schema": "generate2dsprite.animation_clips.v2",
+  "frames": [
+    {
+      "name": "fx-0",
+      "file": "frames/fx-0.png"
+    },
+    {
+      "name": "fx-1",
+      "file": "frames/fx-1.png"
+    },
+    {
+      "name": "fx-2",
+      "file": "frames/fx-2.png"
+    },
+    {
+      "name": "fx-3",
+      "file": "frames/fx-3.png"
+    }
+  ],
+  "anchor_px": [
+    16,
+    16
+  ],
+  "clips": {
+    "combo_hit": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "duration_ms": [
+        60,
+        80,
+        100,
+        90
+      ],
+      "loop": false
+    }
+  },
+  "art_source": "code",
+  "placeholder": false,
+  "pixel_art": true,
+  "sampling": "nearest"
+}

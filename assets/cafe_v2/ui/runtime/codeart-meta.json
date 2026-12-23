@@ -1,0 +1,257 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "832d022ea541bf80fdb007d674e80965b920e4a8b3f608129d217c686dcb30fa",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#131c24",
+      "b": "#1e293b",
+      "f": "#f7f3ea",
+      "a": "#f59e0b",
+      "r": "#dc2626",
+      "t": "#0d7377",
+      "c": "#2dd4bf"
+    },
+    "variants": {
+      "boss_hp_frame": {},
+      "team_shield_frame": {
+        "r": "#0d7377",
+        "a": "#2dd4bf"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "boss_hp_frame/frames/idle.png",
+      "sha256": "f24314da072083f468392ceb435b1c44a6521df48ec4d2b9d827312fe2b5f4ad",
+      "bytes": 178
+    },
+    {
+      "path": "boss_hp_frame/frames/flash.png",
+      "sha256": "516e8504cd8135f1999f42e7ecc3ad0e8198080576488077121b205bbc740a89",
+      "bytes": 185
+    },
+    {
+      "path": "team_shield_frame/frames/idle.png",
+      "sha256": "9bf3b60b9d671db1d30ecbe46bb3f6eb17e53a465d52437aa37d20d02cb5e6e0",
+      "bytes": 177
+    },
+    {
+      "path": "team_shield_frame/frames/flash.png",
+      "sha256": "6109574dd53e1be54c68c4dbfeb71afcf886a0b1fea8117d0391b2976efb13ea",
+      "bytes": 194
+    },
+    {
+      "path": "boss_hp_frame/clips.json",
+      "sha256": "a59701f909f65f0bf00b8f85c4a15109711d62d1066114df038f7a11b7f5da4c",
+      "bytes": 510
+    },
+    {
+      "path": "team_shield_frame/clips.json",
+      "sha256": "a59701f909f65f0bf00b8f85c4a15109711d62d1066114df038f7a11b7f5da4c",
+      "bytes": 510
+    },
+    {
+      "path": "preview-x4.png",
+      "sha256": "fef6e12689e6d9736dfa2dbe215da27112b9f338e1b08f8b801f7ac19c2031bc",
+      "bytes": 905
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 0,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../boss-hud-plates.pixelspec.json",
+        "sha256": "832d022ea541bf80fdb007d674e80965b920e4a8b3f608129d217c686dcb30fa",
+        "bytes": 1779
+      }
+    ],
+    "outputs": [
+      {
+        "path": "boss_hp_frame/frames/idle.png",
+        "sha256": "f24314da072083f468392ceb435b1c44a6521df48ec4d2b9d827312fe2b5f4ad",
+        "bytes": 178
+      },
+      {
+        "path": "boss_hp_frame/frames/flash.png",
+        "sha256": "516e8504cd8135f1999f42e7ecc3ad0e8198080576488077121b205bbc740a89",
+        "bytes": 185
+      },
+      {
+        "path": "team_shield_frame/frames/idle.png",
+        "sha256": "9bf3b60b9d671db1d30ecbe46bb3f6eb17e53a465d52437aa37d20d02cb5e6e0",
+        "bytes": 177
+      },
+      {
+        "path": "team_shield_frame/frames/flash.png",
+        "sha256": "6109574dd53e1be54c68c4dbfeb71afcf886a0b1fea8117d0391b2976efb13ea",
+        "bytes": 194
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.5.0"
+    },
+    "frames": [
+      {
+        "file": "boss_hp_frame/frames/idle.png",
+        "variant": "boss_hp_frame",
+        "frame": "idle",
+        "visible": 518,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          7,
+          61,
+          16
+        ]
+      },
+      {
+        "file": "boss_hp_frame/frames/flash.png",
+        "variant": "boss_hp_frame",
+        "frame": "flash",
+        "visible": 518,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          7,
+          61,
+          16
+        ]
+      },
+      {
+        "file": "team_shield_frame/frames/idle.png",
+        "variant": "team_shield_frame",
+        "frame": "idle",
+        "visible": 518,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          7,
+          61,
+          16
+        ]
+      },
+      {
+        "file": "team_shield_frame/frames/flash.png",
+        "variant": "team_shield_frame",
+        "frame": "flash",
+        "visible": 518,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          7,
+          61,
+          16
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "boss-hud-plates",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      64,
+      24
+    ],
+    "anchor_px": [
+      32,
+      12
+    ],
+    "outline": "solid",
+    "variants": {
+      "boss_hp_frame": "boss_hp_frame",
+      "team_shield_frame": "team_shield_frame"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "idle",
+        "file": "frames/idle.png"
+      },
+      {
+        "index": 1,
+        "name": "flash",
+        "file": "frames/flash.png"
+      }
+    ],
+    "clips": {
+      "manifest_schema": "generate2dsprite.animation_clips.v2",
+      "manifests": {
+        "boss_hp_frame": "boss_hp_frame/clips.json",
+        "team_shield_frame": "team_shield_frame/clips.json"
+      },
+      "bundles": {},
+      "per_clip": {
+        "damage_flash": {
+          "frames": 2,
+          "merged_empty_tail": 0
+        }
+      }
+    },
+    "preview": {
+      "file": "preview-x4.png",
+      "scale": 4,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

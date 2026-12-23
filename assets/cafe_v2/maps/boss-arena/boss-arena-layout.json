@@ -1,0 +1,255 @@
+{
+  "schema": "codeart2d.layout_spec.v1",
+  "map_id": "boss-arena",
+  "size": [
+    30,
+    18
+  ],
+  "tile_size": 16,
+  "seed": 42,
+  "materials": {
+    "arena_floor": {
+      "color": "#1e293b",
+      "walkable": true,
+      "priority": 1
+    },
+    "rune_ring": {
+      "color": "#0d7377",
+      "walkable": true,
+      "priority": 2
+    },
+    "arena_wall": {
+      "color": "#0f172a",
+      "walkable": false,
+      "priority": 3
+    }
+  },
+  "base": "arena_floor",
+  "terrain": [
+    {
+      "id": "north-wall",
+      "shape": "rect",
+      "material": "arena_wall",
+      "box": [
+        0,
+        0,
+        30,
+        2
+      ]
+    },
+    {
+      "id": "south-wall",
+      "shape": "rect",
+      "material": "arena_wall",
+      "box": [
+        0,
+        16,
+        30,
+        18
+      ]
+    },
+    {
+      "id": "combat-ring",
+      "shape": "ellipse",
+      "material": "rune_ring",
+      "center": [
+        15,
+        9
+      ],
+      "radius": [
+        7.5,
+        4.5
+      ]
+    },
+    {
+      "id": "portal-lane",
+      "shape": "road",
+      "material": "rune_ring",
+      "width": 2.2,
+      "points": [
+        [
+          -1,
+          9
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          8,
+          9
+        ]
+      ]
+    }
+  ],
+  "actor": {
+    "radius": 5,
+    "ySquash": 1.0
+  },
+  "props": {
+    "boss_pedestal": {
+      "color": "#334155",
+      "size": [
+        48,
+        32
+      ],
+      "anchor_px": [
+        24,
+        28
+      ],
+      "footprint": {
+        "shape": "rect",
+        "offset": [
+          0,
+          -6
+        ],
+        "width": 40,
+        "depth": 18
+      },
+      "solid": true,
+      "interactions": [
+        {
+          "name": "boss_target",
+          "offset": [
+            -32,
+            0
+          ],
+          "reach": 28
+        }
+      ],
+      "pixelspec": "../../props/boss_pedestal.pixelspec.json"
+    },
+    "study_pillar": {
+      "color": "#0d7377",
+      "size": [
+        18,
+        34
+      ],
+      "anchor_px": [
+        9,
+        31
+      ],
+      "footprint": {
+        "shape": "rect",
+        "offset": [
+          0,
+          -4
+        ],
+        "width": 14,
+        "depth": 10
+      },
+      "solid": true,
+      "pixelspec": "../../props/study_pillar.pixelspec.json"
+    },
+    "quiz_terminal": {
+      "color": "#f59e0b",
+      "size": [
+        20,
+        18
+      ],
+      "anchor_px": [
+        10,
+        16
+      ],
+      "footprint": {
+        "shape": "rect",
+        "offset": [
+          0,
+          -3
+        ],
+        "width": 16,
+        "depth": 10
+      },
+      "solid": true,
+      "interactions": [
+        {
+          "name": "quiz_console",
+          "offset": [
+            0,
+            14
+          ],
+          "reach": 20
+        }
+      ],
+      "pixelspec": "../../props/quiz_terminal.pixelspec.json"
+    }
+  },
+  "objects": [
+    {
+      "id": "boss-pedestal-main",
+      "prop": "boss_pedestal",
+      "x": 360,
+      "y": 152
+    },
+    {
+      "id": "pillar-nw",
+      "prop": "study_pillar",
+      "x": 96,
+      "y": 76
+    },
+    {
+      "id": "pillar-sw",
+      "prop": "study_pillar",
+      "x": 96,
+      "y": 236
+    },
+    {
+      "id": "pillar-ne",
+      "prop": "study_pillar",
+      "x": 400,
+      "y": 76
+    },
+    {
+      "id": "pillar-se",
+      "prop": "study_pillar",
+      "x": 400,
+      "y": 236
+    },
+    {
+      "id": "quiz-console-main",
+      "prop": "quiz_terminal",
+      "x": 200,
+      "y": 152
+    }
+  ],
+  "spawns": [
+    {
+      "id": "from-cafe",
+      "x": 48,
+      "y": 144,
+      "facing": "east"
+    },
+    {
+      "id": "slot-p1",
+      "x": 112,
+      "y": 112,
+      "facing": "east"
+    },
+    {
+      "id": "slot-p2",
+      "x": 112,
+      "y": 144,
+      "facing": "east"
+    },
+    {
+      "id": "slot-p3",
+      "x": 112,
+      "y": 176,
+      "facing": "east"
+    },
+    {
+      "id": "slot-p4",
+      "x": 112,
+      "y": 208,
+      "facing": "east"
+    }
+  ],
+  "exits": [
+    {
+      "id": "return-cafe",
+      "edge": "west",
+      "road": "portal-lane",
+      "to": "cafe-main:from-arena"
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "schema": "generate2dmap.tiled_export.v1",
+  "status": "pass",
+  "method": "TMJ and TSX written from the bundle, read back with the built-in reader (TSX via ElementTree) and re-rendered (tile layers, image layers, prop tile objects in draw order); the re-render must equal render_map(bundle) pixel for pixel (preview.png)",
+  "notProven": [
+    "Tiled GUI not verified: opening the map, wang/terrain brushes and the mixed blob wangset in the editor",
+    "Phaser or another engine rendering map.embedded.tmj the same way",
+    "runtime depth sorting by the sortY property (Tiled's own topdown order sorts by image bottom)"
+  ],
+  "checks": [
+    {
+      "id": "tsx_well_formed",
+      "status": "pass",
+      "value": [],
+      "threshold": []
+    },
+    {
+      "id": "rerender_map_tmj",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../runtime/map-bundle.json",
+      "sha256": "e57ef67192c026373725a23da215e7c885caf1fa8772018e971d2052d2915aee",
+      "bytes": 29587
+    },
+    {
+      "path": "../runtime/tilesets/arena_floor-arena_wall-wang16/arena_floor-arena_wall-wang16.tileset.json",
+      "sha256": "160c0fc2284dc4fe15fe89af0da84cb89b83aafff7699744fc936fafc114a05c",
+      "bytes": 34127
+    },
+    {
+      "path": "../runtime/tilesets/arena_floor-arena_wall-wang16/arena_floor-arena_wall-wang16.png",
+      "sha256": "1ce400c9b70d4f76660d3605ded6d784890219e62b50e98610b87ef4ca462161",
+      "bytes": 1414
+    },
+    {
+      "path": "../runtime/tilesets/arena_floor-rune_ring-wang16/arena_floor-rune_ring-wang16.tileset.json",
+      "sha256": "a162fd90b21b3498518f98db1c4debabc9325f40af1f274ef5ce5c7caf56212d",
+      "bytes": 21287
+    },
+    {
+      "path": "../runtime/tilesets/arena_floor-rune_ring-wang16/arena_floor-rune_ring-wang16.png",
+      "sha256": "a0255a552a8809d81360fd9ae3f781b9752fa6c1fc71bbaab35a2aa78b460492",
+      "bytes": 1589
+    },
+    {
+      "path": "../runtime/terrain-vertices.json",
+      "sha256": "fb69a6a58968be5bb38b308298cdb8048da2791fff2b3ca38dad5778f0d9e5a7",
+      "bytes": 5743
+    },
+    {
+      "path": "../runtime/props/boss_pedestal.png",
+      "sha256": "be6b337d5e1029e91073499ffcd94950f1a2cf0e79046b91afbb2679d59066b8",
+      "bytes": 192
+    },
+    {
+      "path": "../runtime/props/study_pillar.png",
+      "sha256": "f148516766e87e0d966f31f03a9fcf80771a93579f53ebcdbcfe1ceaa14bd506",
+      "bytes": 170
+    },
+    {
+      "path": "../runtime/props/quiz_terminal.png",
+      "sha256": "b6cdae74402b68cb6784f56d6809bbd8d6dc97066794990e7b5b7b497ae81352",
+      "bytes": 172
+    }
+  ],
+  "outputs": [
+    {
+      "path": "arena_floor-arena_wall-wang16.tsx",
+      "sha256": "c5adb3036d11d31a1508691f69cda27cbe4711b54a9ff7632bb6a0eac4d49a50",
+      "bytes": 27683
+    },
+    {
+      "path": "arena_floor-rune_ring-wang16.tsx",
+      "sha256": "583dee9107a333b8f0b05f7c81a0621639c80ae11308fdc99ec0bbe859354028",
+      "bytes": 17234
+    },
+    {
+      "path": "images/arena_floor-arena_wall-wang16.png",
+      "sha256": "1ce400c9b70d4f76660d3605ded6d784890219e62b50e98610b87ef4ca462161",
+      "bytes": 1414
+    },
+    {
+      "path": "images/arena_floor-rune_ring-wang16.png",
+      "sha256": "a0255a552a8809d81360fd9ae3f781b9752fa6c1fc71bbaab35a2aa78b460492",
+      "bytes": 1589
+    },
+    {
+      "path": "images/boss_pedestal.png",
+      "sha256": "be6b337d5e1029e91073499ffcd94950f1a2cf0e79046b91afbb2679d59066b8",
+      "bytes": 192
+    },
+    {
+      "path": "images/quiz_terminal.png",
+      "sha256": "b6cdae74402b68cb6784f56d6809bbd8d6dc97066794990e7b5b7b497ae81352",
+      "bytes": 172
+    },
+    {
+      "path": "images/study_pillar.png",
+      "sha256": "f148516766e87e0d966f31f03a9fcf80771a93579f53ebcdbcfe1ceaa14bd506",
+      "bytes": 170
+    },
+    {
+      "path": "map.tmj",
+      "sha256": "ac2a59ba199292fe8de4f7866a3c3f7ecfe103639f2db86d58c588e91e66e07d",
+      "bytes": 33071
+    },
+    {
+      "path": "preview.png",
+      "sha256": "499783f37e494fe1e982d7b3bc03a80fb4524281015a55c8794500803482ab22",
+      "bytes": 6678
+    },
+    {
+      "path": "props.tsx",
+      "sha256": "9e412d86b15c5b400eda2afc0d24490187558ad7684db8d91b9b97d045ff29db",
+      "bytes": 1873
+    }
+  ],
+  "tool": {
+    "name": "export_tiled.py",
+    "version": "0.5.0"
+  },
+  "tiled": {
+    "format": "1.10",
+    "app": "1.11.0",
+    "tilesets": [
+      {
+        "file": "arena_floor-arena_wall-wang16.tsx",
+        "name": "arena_floor-arena_wall-wang16",
+        "firstgid": 1,
+        "tilecount": 64
+      },
+      {
+        "file": "arena_floor-rune_ring-wang16.tsx",
+        "name": "arena_floor-rune_ring-wang16",
+        "firstgid": 65,
+        "tilecount": 64
+      },
+      {
+        "file": "props.tsx",
+        "name": "props",
+        "firstgid": 129,
+        "tilecount": 3
+      }
+    ],
+    "layers": [
+      "ground",
+      "ground-arena_floor-rune_ring-wang16",
+      "props",
+      "collision",
+      "interactions"
+    ]
+  }
+}

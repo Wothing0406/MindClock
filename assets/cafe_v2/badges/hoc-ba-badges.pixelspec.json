@@ -1,0 +1,63 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "hoc-ba-rank-badge",
+  "canvas": [24, 24],
+  "anchor_px": [12, 21],
+  "palette": {
+    "k": "#131c24",
+    "r": "#a86832",
+    "m": "#d9924c",
+    "h": "#ffe2b0",
+    "c": "#3a2a1d",
+    "s": "#ffd166"
+  },
+  "variants": {
+    "tan_binh": {},
+    "tho_san_binh_minh": { "r": "#64748b", "m": "#cbd5e1", "h": "#f8fafc", "c": "#0f766e", "s": "#fbbf24" },
+    "chien_than_ngat_quang": { "r": "#0f5257", "m": "#14a3a8", "h": "#99f6e4", "c": "#1e293b", "s": "#fde047" },
+    "hoc_ba_chuyen_sau": { "r": "#166534", "m": "#22c55e", "h": "#bbf7d0", "c": "#78350f", "s": "#facc15" },
+    "cao_thu_giai_de": { "r": "#5b21b6", "m": "#8b5cf6", "h": "#ddd6fe", "c": "#1e1b4b", "s": "#fde047" },
+    "huyen_thoai_hoc_ba": { "r": "#b45309", "m": "#f59e0b", "h": "#fef08a", "c": "#0d7377", "s": "#ffffff" }
+  },
+  "outline": { "mode": "solid", "color": "k" },
+  "poses": {
+    "crest_idle": [
+      "......hhhh......",
+      "....hhmmmmhh....",
+      "..hhmmccccmmhh..",
+      ".hmmccccccccmmh.",
+      ".hmcccsssssccmr.",
+      ".hmccssshsssccr.",
+      ".hmcccsssssccmr.",
+      ".hmcccccccccmrr.",
+      "..rmmccccccmmr..",
+      "...rmmmmmmmmrr..",
+      "....rrrrrrrr....",
+      "......rrrr......"
+    ],
+    "crest_glint": [
+      "......ssss......",
+      "....ssmmmmhh....",
+      "..hhmmccccmmhh..",
+      ".hmmccccccccmmh.",
+      ".hmccshhhhhccmr.",
+      ".hmccshsssssccr.",
+      ".hmccshhhhhccmr.",
+      ".hmcccccccccmrr.",
+      "..rmmccccccmmr..",
+      "...rmmmmmmmmrr..",
+      "....rrrrrrrr....",
+      "......rrrr......"
+    ]
+  },
+  "layers": [
+    { "name": "crest", "z": 0, "origin": [4, 6], "rows": "crest_idle" }
+  ],
+  "frames": [
+    { "name": "badge-idle", "layers": { "crest": { "rows": "crest_idle" } } },
+    { "name": "badge-glint", "dy": -1, "layers": { "crest": { "rows": "crest_glint" } } }
+  ],
+  "clips": {
+    "shine": { "frames": ["badge-idle", "badge-idle", "badge-glint"], "duration_ms": [480, 480, 220], "loop": true }
+  }
+}

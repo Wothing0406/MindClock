@@ -1,0 +1,776 @@
+{
+  "schema": "generate2dmap.prop_pack.v2",
+  "tool": {
+    "name": "extract_prop_pack",
+    "version": "0.5.0"
+  },
+  "input": "../source/cafe-furniture-pack-ortho.png",
+  "source_size": [
+    1376,
+    768
+  ],
+  "source_sha256": "d67a09a012b880090b99374b77a4da0da921761d3b992993f6a73bdf0617b977",
+  "source_mode": "RGBA",
+  "layout_mode": "grid",
+  "boxes_file": null,
+  "labels_file": null,
+  "background_mode": "native_alpha",
+  "art_source": "host_image",
+  "rows": 2,
+  "cols": 4,
+  "threshold": 100,
+  "edge_threshold": 150,
+  "despill_radius": 0,
+  "despill": {
+    "mode": "off",
+    "applied": "off",
+    "radius": 0,
+    "margin": 12,
+    "changed_px": 0
+  },
+  "hygiene": {
+    "mode": "both",
+    "floor": 4,
+    "solid_min": 32,
+    "attach_radius": 2,
+    "connectivity": 8,
+    "floor_px": 0,
+    "detached_px": 0,
+    "detached_components": 0,
+    "max_removed_alpha": 0
+  },
+  "alpha_floor": 4,
+  "alpha_floor_pixels_removed": 0,
+  "trim_border": 0,
+  "edge_clean_depth": 0,
+  "component_mode": "largest",
+  "component_padding": 8,
+  "min_component_area": "auto",
+  "edge_touch_margin": 0,
+  "geometry": {
+    "connectivity": 8,
+    "alpha_geometry_threshold": 16,
+    "anchor_mode": "stance",
+    "support_band_fraction": 0.25,
+    "anchor_rounding": "whole pixels, half-up",
+    "grid_rounding": "exact",
+    "keep_canvas": false,
+    "world_scale": null
+  },
+  "accepted": [
+    {
+      "index": 0,
+      "label": "espresso-machine",
+      "display_name": "espresso-machine",
+      "status": "accepted",
+      "image": "espresso-machine/prop.png",
+      "sha256": "a9f9bb77fea55bd934fee8253e75d19218b5f58987e02c974cecec573b94aea7",
+      "output_size": [
+        240,
+        300
+      ],
+      "grid": [
+        0,
+        0
+      ],
+      "cell_box": [
+        0,
+        0,
+        344,
+        384
+      ],
+      "source_box": [
+        0,
+        0,
+        344,
+        384
+      ],
+      "source_rect": [
+        55,
+        52,
+        295,
+        352
+      ],
+      "trim_offset": [
+        55,
+        52
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        119,
+        292
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        63,
+        60,
+        287,
+        344
+      ],
+      "padded_crop_bbox": [
+        55,
+        52,
+        295,
+        352
+      ],
+      "selected_component_area": 57739,
+      "selected_component_bbox": [
+        63,
+        60,
+        287,
+        344
+      ],
+      "kept_area": 57739,
+      "dropped_components": 1,
+      "dropped_area": 12,
+      "edge_touch": false
+    },
+    {
+      "index": 1,
+      "label": "oak-bookshelf",
+      "display_name": "oak-bookshelf",
+      "status": "accepted",
+      "image": "oak-bookshelf/prop.png",
+      "sha256": "c17d97d57a993932fdb7e0d93326e298410a34b80ed3b2add85bc3192e082d9a",
+      "output_size": [
+        258,
+        353
+      ],
+      "grid": [
+        0,
+        1
+      ],
+      "cell_box": [
+        344,
+        0,
+        688,
+        384
+      ],
+      "source_box": [
+        344,
+        0,
+        688,
+        384
+      ],
+      "source_rect": [
+        396,
+        13,
+        654,
+        366
+      ],
+      "trim_offset": [
+        52,
+        13
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        120,
+        345
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 2,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        60,
+        21,
+        302,
+        358
+      ],
+      "padded_crop_bbox": [
+        52,
+        13,
+        310,
+        366
+      ],
+      "selected_component_area": 66236,
+      "selected_component_bbox": [
+        60,
+        21,
+        302,
+        358
+      ],
+      "kept_area": 66236,
+      "dropped_components": 2,
+      "dropped_area": 217,
+      "edge_touch": false
+    },
+    {
+      "index": 2,
+      "label": "chalkboard-parabola",
+      "display_name": "chalkboard-parabola",
+      "status": "accepted",
+      "image": "chalkboard-parabola/prop.png",
+      "sha256": "b7defada9b0aa33bf621ab129968cb1f79e6cc508c8de6bbd095cd0c7852978b",
+      "output_size": [
+        324,
+        239
+      ],
+      "grid": [
+        0,
+        2
+      ],
+      "cell_box": [
+        688,
+        0,
+        1032,
+        384
+      ],
+      "source_box": [
+        688,
+        0,
+        1032,
+        384
+      ],
+      "source_rect": [
+        698,
+        78,
+        1022,
+        317
+      ],
+      "trim_offset": [
+        10,
+        78
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        162,
+        231
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        18,
+        86,
+        326,
+        309
+      ],
+      "padded_crop_bbox": [
+        10,
+        78,
+        334,
+        317
+      ],
+      "selected_component_area": 64928,
+      "selected_component_bbox": [
+        18,
+        86,
+        326,
+        309
+      ],
+      "kept_area": 64928,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false
+    },
+    {
+      "index": 3,
+      "label": "sunlit-window",
+      "display_name": "sunlit-window",
+      "status": "accepted",
+      "image": "sunlit-window/prop.png",
+      "sha256": "4638e871517c1b50319d0204c989d3196c637889479da354b88c4f49f3317cf4",
+      "output_size": [
+        229,
+        354
+      ],
+      "grid": [
+        0,
+        3
+      ],
+      "cell_box": [
+        1032,
+        0,
+        1376,
+        384
+      ],
+      "source_box": [
+        1032,
+        0,
+        1376,
+        384
+      ],
+      "source_rect": [
+        1090,
+        19,
+        1319,
+        373
+      ],
+      "trim_offset": [
+        58,
+        19
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        113,
+        346
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 2,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        66,
+        27,
+        279,
+        365
+      ],
+      "padded_crop_bbox": [
+        58,
+        19,
+        287,
+        373
+      ],
+      "selected_component_area": 61522,
+      "selected_component_bbox": [
+        66,
+        27,
+        279,
+        365
+      ],
+      "kept_area": 61522,
+      "dropped_components": 3,
+      "dropped_area": 83,
+      "edge_touch": false
+    },
+    {
+      "index": 4,
+      "label": "monstera-pot",
+      "display_name": "monstera-pot",
+      "status": "accepted",
+      "image": "monstera-pot/prop.png",
+      "sha256": "e931764e6480d34e5ca065847dea925d8e497fc877224eeaf0f959a9dfdcf92c",
+      "output_size": [
+        240,
+        319
+      ],
+      "grid": [
+        1,
+        0
+      ],
+      "cell_box": [
+        0,
+        384,
+        344,
+        768
+      ],
+      "source_box": [
+        0,
+        384,
+        344,
+        768
+      ],
+      "source_rect": [
+        52,
+        411,
+        292,
+        730
+      ],
+      "trim_offset": [
+        52,
+        27
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        119,
+        311
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        60,
+        35,
+        284,
+        338
+      ],
+      "padded_crop_bbox": [
+        52,
+        27,
+        292,
+        346
+      ],
+      "selected_component_area": 36305,
+      "selected_component_bbox": [
+        60,
+        35,
+        284,
+        338
+      ],
+      "kept_area": 36305,
+      "dropped_components": 23,
+      "dropped_area": 210,
+      "edge_touch": false
+    },
+    {
+      "index": 5,
+      "label": "round-study-table",
+      "display_name": "round-study-table",
+      "status": "accepted",
+      "image": "round-study-table/prop.png",
+      "sha256": "34b0753aa9433dcb217d4113fb1a3a532278995ba536e4d172bd527e4544dd41",
+      "output_size": [
+        344,
+        208
+      ],
+      "grid": [
+        1,
+        1
+      ],
+      "cell_box": [
+        344,
+        384,
+        688,
+        768
+      ],
+      "source_box": [
+        344,
+        384,
+        688,
+        768
+      ],
+      "source_rect": [
+        344,
+        461,
+        688,
+        669
+      ],
+      "trim_offset": [
+        0,
+        77
+      ],
+      "padding": [
+        3,
+        8,
+        4,
+        8
+      ],
+      "anchor_px": [
+        172,
+        200
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        3,
+        85,
+        340,
+        277
+      ],
+      "padded_crop_bbox": [
+        0,
+        77,
+        344,
+        285
+      ],
+      "selected_component_area": 37557,
+      "selected_component_bbox": [
+        3,
+        85,
+        340,
+        277
+      ],
+      "kept_area": 37557,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false
+    },
+    {
+      "index": 6,
+      "label": "retro-jukebox",
+      "display_name": "retro-jukebox",
+      "status": "accepted",
+      "image": "retro-jukebox/prop.png",
+      "sha256": "edf363be6630d5e6685fe1a6229ec01b15219786ad199768fc3a8819cfc18dc7",
+      "output_size": [
+        213,
+        328
+      ],
+      "grid": [
+        1,
+        2
+      ],
+      "cell_box": [
+        688,
+        384,
+        1032,
+        768
+      ],
+      "source_box": [
+        688,
+        384,
+        1032,
+        768
+      ],
+      "source_rect": [
+        752,
+        405,
+        965,
+        733
+      ],
+      "trim_offset": [
+        64,
+        21
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        107,
+        320
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        72,
+        29,
+        269,
+        341
+      ],
+      "padded_crop_bbox": [
+        64,
+        21,
+        277,
+        349
+      ],
+      "selected_component_area": 54153,
+      "selected_component_bbox": [
+        72,
+        29,
+        269,
+        341
+      ],
+      "kept_area": 54153,
+      "dropped_components": 1,
+      "dropped_area": 19,
+      "edge_touch": false
+    },
+    {
+      "index": 7,
+      "label": "rolling-whiteboard",
+      "display_name": "rolling-whiteboard",
+      "status": "accepted",
+      "image": "rolling-whiteboard/prop.png",
+      "sha256": "9569fc5430f66abaf56a0d8c21d5c3c77baea2a6f5613fbe61e7b8d7c500d971",
+      "output_size": [
+        320,
+        302
+      ],
+      "grid": [
+        1,
+        3
+      ],
+      "cell_box": [
+        1032,
+        384,
+        1376,
+        768
+      ],
+      "source_box": [
+        1032,
+        384,
+        1376,
+        768
+      ],
+      "source_rect": [
+        1044,
+        431,
+        1364,
+        733
+      ],
+      "trim_offset": [
+        12,
+        47
+      ],
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "anchor_px": [
+        160,
+        294
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 76,
+      "trim_applied": 0,
+      "crop_bbox": [
+        20,
+        55,
+        324,
+        341
+      ],
+      "padded_crop_bbox": [
+        12,
+        47,
+        332,
+        349
+      ],
+      "selected_component_area": 65533,
+      "selected_component_bbox": [
+        20,
+        55,
+        324,
+        341
+      ],
+      "kept_area": 65533,
+      "dropped_components": 9,
+      "dropped_area": 88,
+      "edge_touch": false
+    }
+  ],
+  "rejected": [],
+  "edge_touch_props": [],
+  "warnings": [],
+  "qa": {
+    "status": "pass",
+    "method": "native alpha, not keyed; alpha hygiene both; 8-connected components (largest); checks measured on the published pixels",
+    "notProven": [
+      "that each label names the art in its cell or box",
+      "that a prop is complete: clipping is detected only where art meets the cell edge",
+      "keyed-edge quality beyond the edge fringe count",
+      "that anchors and suggested footprints match gameplay contact (both are measured from alpha)",
+      "runtime placement, collision or occlusion"
+    ],
+    "checks": [
+      {
+        "id": "accepted",
+        "status": "pass",
+        "value": 8,
+        "threshold": ">= 1"
+      },
+      {
+        "id": "edge_touch",
+        "status": "pass",
+        "value": [],
+        "threshold": 0
+      },
+      {
+        "id": "dropped_area",
+        "status": "pass",
+        "value": {
+          "espresso-machine": 0.0002,
+          "oak-bookshelf": 0.0033,
+          "sunlit-window": 0.0013,
+          "monstera-pot": 0.0058,
+          "retro-jukebox": 0.0004,
+          "rolling-whiteboard": 0.0013
+        },
+        "threshold": 0.01
+      },
+      {
+        "id": "strategy_aspect",
+        "status": "skipped",
+        "value": null,
+        "threshold": 1.6
+      },
+      {
+        "id": "edge_fringe",
+        "status": "skipped",
+        "value": null,
+        "threshold": 0.02
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../source/cafe-furniture-pack-ortho.png",
+        "sha256": "d67a09a012b880090b99374b77a4da0da921761d3b992993f6a73bdf0617b977",
+        "bytes": 766151
+      }
+    ],
+    "outputs": [
+      {
+        "path": "espresso-machine/prop.png",
+        "sha256": "a9f9bb77fea55bd934fee8253e75d19218b5f58987e02c974cecec573b94aea7",
+        "bytes": 99600
+      },
+      {
+        "path": "oak-bookshelf/prop.png",
+        "sha256": "c17d97d57a993932fdb7e0d93326e298410a34b80ed3b2add85bc3192e082d9a",
+        "bytes": 117025
+      },
+      {
+        "path": "chalkboard-parabola/prop.png",
+        "sha256": "b7defada9b0aa33bf621ab129968cb1f79e6cc508c8de6bbd095cd0c7852978b",
+        "bytes": 69655
+      },
+      {
+        "path": "sunlit-window/prop.png",
+        "sha256": "4638e871517c1b50319d0204c989d3196c637889479da354b88c4f49f3317cf4",
+        "bytes": 104120
+      },
+      {
+        "path": "monstera-pot/prop.png",
+        "sha256": "e931764e6480d34e5ca065847dea925d8e497fc877224eeaf0f959a9dfdcf92c",
+        "bytes": 86108
+      },
+      {
+        "path": "round-study-table/prop.png",
+        "sha256": "34b0753aa9433dcb217d4113fb1a3a532278995ba536e4d172bd527e4544dd41",
+        "bytes": 63337
+      },
+      {
+        "path": "retro-jukebox/prop.png",
+        "sha256": "edf363be6630d5e6685fe1a6229ec01b15219786ad199768fc3a8819cfc18dc7",
+        "bytes": 113102
+      },
+      {
+        "path": "rolling-whiteboard/prop.png",
+        "sha256": "9569fc5430f66abaf56a0d8c21d5c3c77baea2a6f5613fbe61e7b8d7c500d971",
+        "bytes": 77811
+      }
+    ],
+    "tool": {
+      "name": "extract_prop_pack",
+      "version": "0.5.0"
+    }
+  }
+}

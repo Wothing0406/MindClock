@@ -1,0 +1,13 @@
+{
+  "schema": "mindclock.ambient-patrons.v1",
+  "behaviorModel": "game-ai-5-layer-ambient-fsm",
+  "fsmStates": ["sit_study", "sip_drink", "nod_music", "stroll_to_counter", "emote_wave"],
+  "patrons": [
+    { "id": "patron_freelancer_f", "name": "Chị My", "archetype": "female_student", "defaultZone": "solo_window_desks", "activity": "Gõ laptop yên tĩnh", "rigBundle": "rigs/patrons/patron_freelancer_f/compiled-clips/animation-clips.json" },
+    { "id": "patron_highschool_m", "name": "Nam Cày Đề", "archetype": "male_tech", "defaultZone": "open_group_tables", "activity": "Giải đề bấm giờ", "rigBundle": "rigs/patrons/patron_highschool_m/compiled-clips/animation-clips.json" },
+    { "id": "patron_grad_f", "name": "Chị Thảo", "archetype": "female_student", "defaultZone": "open_group_tables", "activity": "Đọc tài liệu + uống trà sữa", "rigBundle": "rigs/patrons/patron_grad_f/compiled-clips/animation-clips.json" },
+    { "id": "patron_bookworm_m", "name": "Huy Kính Cận", "archetype": "elder_scholar", "defaultZone": "subject_teacher_corner", "activity": "Tra từ điển & đọc sách dày", "rigBundle": "rigs/patrons/patron_bookworm_m/compiled-clips/animation-clips.json" },
+    { "id": "patron_musician_f", "name": "Vy Lo-fi", "archetype": "female_student", "defaultZone": "barista_jukebox", "activity": "Nghe nhạc gần Jukebox", "rigBundle": "rigs/patrons/patron_musician_f/compiled-clips/animation-clips.json" },
+    { "id": "patron_sleeper_m", "name": "Tuấn Cú Đêm", "archetype": "male_tech", "defaultZone": "solo_window_desks", "activity": "Uống Espresso giữ tỉnh táo", "rigBundle": "rigs/patrons/patron_sleeper_m/compiled-clips/animation-clips.json" }
+  ]
+}

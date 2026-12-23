@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"
+     data-codeart="rig.v1" data-anchor="32 59" data-facing="right" data-outline="#161826">
+  <style>
+    .c-out{stroke:#161826;stroke-width:1.2}
+    .c-skin{fill:var(--skin)} .c-skin-sh{fill:var(--skin_sh)}
+    .c-hair{fill:var(--hair)}
+    .c-shirt{fill:var(--shirt)}
+    .c-top{fill:var(--top)} .c-top-sh{fill:var(--top_sh)}
+    .c-accent{fill:var(--accent)}
+    .c-pants{fill:var(--pants)} .c-pants-sh{fill:var(--pants_sh)}
+    .c-shoe{fill:var(--shoe)} .c-shoe-sh{fill:var(--shoe_sh)}
+    .c-prop{fill:var(--prop)}
+    .c-k{fill:var(--k)}
+  </style>
+  <g id="root" data-pivot="32 59">
+    <g id="hips" data-pivot="32 39">
+      <g id="thigh_b" data-pivot="30.5 39" data-z="10">
+        <rect class="c-pants-sh c-out" x="28" y="37.5" width="5" height="11" rx="2"/>
+        <g id="shin_b" data-pivot="30.5 48">
+          <rect class="c-pants-sh c-out" x="28.3" y="47" width="4.4" height="10.5" rx="1.8"/>
+          <g id="foot_b" data-pivot="30.5 57" data-z="11">
+            <rect class="c-shoe-sh c-out" x="28" y="55.5" width="7.5" height="3.5" rx="1.2"/>
+          </g>
+        </g>
+      </g>
+      <g id="torso" data-pivot="32 39">
+        <g id="arm_b" data-pivot="30 29" data-z="5">
+          <rect class="c-shirt c-out" x="28" y="28" width="4" height="6.5" rx="1.8"/>
+          <g id="fore_b" data-pivot="30 34">
+            <rect class="c-skin-sh c-out" x="28.2" y="33" width="3.6" height="5.5" rx="1.6"/>
+          </g>
+        </g>
+        <rect data-z="28" class="c-shirt c-out" x="27" y="27" width="10" height="12.5" rx="2.5"/>
+        <!-- Apron / Mentor coat -->
+        <rect data-z="30" class="c-top c-out" x="28" y="28.5" width="8.2" height="12" rx="1.5"/>
+        <rect data-z="32" class="c-accent" x="33" y="30" width="2" height="2"/>
+        <g id="head" data-pivot="32 27" data-z="40">
+          <circle class="c-skin c-out" cx="32.5" cy="19.5" r="7"/>
+          <path data-z="41" class="c-hair c-out" d="M25.2 19.5 C25 12 34 11 39.2 14.5 L38 17 L32 16 L28 18.5 Z"/>
+          <rect data-z="42" class="c-k" x="34.2" y="18.3" width="1.8" height="2.4"/>
+          <rect data-z="42" class="c-k" x="37.4" y="18.3" width="1.6" height="2.4"/>
+        </g>
+        <g id="arm_f" data-pivot="34 29" data-z="60">
+          <rect class="c-shirt c-out" x="32" y="28" width="4" height="6.5" rx="1.8"/>
+          <g id="fore_f" data-pivot="34 34">
+            <rect class="c-skin c-out" x="32.2" y="33" width="3.6" height="5.5" rx="1.6"/>
+            <rect data-z="62" class="c-prop c-out" x="33.5" y="34.5" width="4.5" height="4" rx="1"/>
+          </g>
+        </g>
+      </g>
+      <g id="thigh_f" data-pivot="33.5 39" data-z="50">
+        <rect class="c-pants c-out" x="31" y="37.5" width="5" height="11" rx="2"/>
+        <g id="shin_f" data-pivot="33.5 48">
+          <rect class="c-pants c-out" x="31.3" y="47" width="4.4" height="10.5" rx="1.8"/>
+          <g id="foot_f" data-pivot="33.5 57" data-z="51">
+            <rect class="c-shoe c-out" x="31" y="55.5" width="7.5" height="3.5" rx="1.2"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

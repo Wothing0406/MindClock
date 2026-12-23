@@ -1,0 +1,58 @@
+{
+  "locale": "vi-VN",
+  "strings": {
+    "DLG_MINH_WELCOME": "Ơ kìa, dậy sớm ghê ha!\nNay ngồi một mình hay kéo hội qua bàn?",
+    "DLG_LINH_TEASE": "Mới mở mắt đã tới quán rồi,\nchắc hôm qua đặt báo thức thử thách đây mà.",
+    "DLG_MINH_BACK": "Để bạn ấy chọn đi Linh ơi.\nQuán đang trống cả bàn solo lẫn bàn nhóm.",
+    "OPT_MINH_SOLO": "Ngồi bàn cửa sổ một mình",
+    "OPT_MINH_GROUP_OPEN": "Vào bàn nhóm / Ghép mở",
+    "OPT_MINH_BUY_DRINK": "Gọi đồ uống & Khay báo thức",
+    "OPT_MINH_JUKEBOX": "Bật Jukebox YouTube (30 Xu / 30p)",
+    "OPT_MINH_BROWSE": "Đi dạo quanh quán chút",
+    "DLG_MINH_RHYTHM": "Chốt bàn xong xuôi!\nChọn nhịp học nào để tớ bấm giờ?",
+    "OPT_RHYTHM_INTERVAL_25": "Ngắt quãng 25p (Linh gõ vai hỏi)",
+    "OPT_RHYTHM_DEEP_FOCUS": "Chuyên sâu (Làm đề chốt phiên)",
+    "DLG_MINH_DRINK_MENU": "Trà Sữa Tỉnh Táo (50 Xu) mở gợi ý sớm.\nCold Brew Tốc Độ (55 Xu) +3s đánh Boss/PvP.",
+    "OPT_BUY_MILK_TEA": "1 Trà Sữa Tỉnh Táo (50 Xu)",
+    "OPT_BUY_COLD_BREW": "1 Cold Brew Tốc Độ (55 Xu)",
+    "OPT_BACK_WELCOME": "Quay lại",
+    "DLG_MINH_DRINK_SERVED": "Ting! Đồ uống vào túi rồi,\nra bàn ngồi cho kịp nhịp nhé.",
+    "DLG_MINH_JUKEBOX_CONFIRM": "Dán link YouTube nghe 30 phút,\ngặp NPC hỏi bài nhạc tự nhỏ xuống ngay.",
+    "OPT_JUKEBOX_30M": "Bật Jukebox 30p (30 Xu)",
+    "DLG_MINH_JUKEBOX_ON": "Nhạc lên rồi đó!\nNgồi góc cửa sổ chill hết nấc luôn.",
+    "DLG_MINH_ROOM_READY": "Bàn bật đèn rồi kìa.\nĐi thẳng qua cửa là vào phiên học ngay!",
+
+    "DLG_HUB_SELECT_NPC": "Góc này đang rôm rả lắm,\nbạn muốn ghé bắt chuyện cùng ai?",
+    "OPT_TALK_BANTER": "Nghe Ông Hòa và Anh Khoa tranh luận",
+    "OPT_TALK_ONG_HOA": "Hỏi Ông Hòa Hoài Cổ (Ngữ văn)",
+    "OPT_TALK_KHOA_IT": "Hỏi Anh Khoa IT (Tin học)",
+    "OPT_TALK_LINH_CHECK": "Gọi Linh Bạn Học kiểm tra",
+    "OPT_TALK_KHOI_PORTAL": "Gặp Khôi & Bảo ở Cổng Boss",
+
+    "DLG_BANTER_1_KHOA": "Ông ơi, văn mẫu giờ gọn như code ấy,\ncứ O(1) mở bài thẳng luôn cho lẹ!",
+    "DLG_BANTER_2_HOA": "Khà khà, cái cậu IT này!\nCode chạy nhanh chứ lòng người cần sâu chứ!",
+    "DLG_BANTER_3_KHOA": "Ấy chết, gặp trò tới hỏi rồi!\nThôi nhường sân cho cây bút cổ thụ đó.",
+    "DLG_BANTER_4_HOA": "Thấy chưa, trò cứ học cho chắc gốc:\nvăn hay cũng như mạch nước, vội sao được!",
+
+    "DLG_ONG_HOA_GREET": "Chà, trò lại ghé bàn trà của ta?\nChữ nghĩa hôm nay có khúc nào rối tơ vò?",
+    "OPT_ONG_HOA_ESSAY": "Mở bài Nghị luận hay bị cụt ý ông ạ",
+    "OPT_LEAVE_TALK": "Con về bàn học tiếp đây",
+    "DLG_ONG_HOA_ADVICE": "Đừng tham chữ hoa mỹ làm gì, trò ơi.\nNêu đúng hình tượng rồi khẽ mở suy tư thôi.",
+
+    "DLG_KHOA_IT_GREET": "Yo bác, ngồi cắm cafe nãy giờ mới thấy!\nCode Python hay SQL đang kẹt bug gì nào?",
+    "OPT_KHOA_IT_DEBUG": "Vòng lặp tìm kiếm bị quá giờ anh ơi",
+    "OPT_KHOA_IT_NEXT": "Xem gợi ý tối ưu ngay",
+    "DLG_KHOA_IT_ADVICE": "Nhìn là biết lồng hai vòng for O(n^2) rồi.\nQuăng vô HashMap hay Binary Search đi bác!",
+
+    "DLG_LINH_CHECK_START": "Hết 25 phút rồi, dừng bút tí nào!\nTrả lời nhanh 1 câu để nhận Xu Cafe nha?",
+    "OPT_LINH_ANSWER_NOW": "Chơi luôn, đưa đề đây!",
+    "OPT_LINH_WAIT_1M": "Đợi tớ 1 phút chép nốt",
+    "DLG_LINH_CHECK_PASS": "Đỉnh thật sự! Cộng Xu với EXP xong rồi,\nlàm ván Boss giải trí nhẹ không?",
+
+    "DLG_KHOI_PORTAL_ASK": "Cổng Thế giới song song đang sáng rực!\nĐủ Vé rồi, muốn săn Boss hay PvP tốc độ?",
+    "DLG_BAO_TEASE": "À há, dám qua đây đấu Elo luôn à?\nNhớ uống Cold Brew nếu sợ hụt giây nha!",
+    "DLG_KHOI_PORTAL_OPEN": "Cổng sáng rồi!\nCả đội vào sẵn sàng săn Boss nhé.",
+    "OPT_ENTER_BOSS_COOP": "Tiêu 1 Vé, vào diệt Boss ngay!",
+    "OPT_STAY_CAFE": "Thôi quay lại quán học tiếp"
+  }
+}

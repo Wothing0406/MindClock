@@ -1,0 +1,156 @@
+{
+  "schema": "mindclock.dialogue.v1",
+  "start": "npc_hub",
+  "vars": {
+    "session_done": true,
+    "challenge_tickets": 1,
+    "selected_npc": "'ong_hoa'"
+  },
+  "nodes": {
+    "npc_hub": {
+      "speaker": "Minh Barista",
+      "speakerId": "minh-barista",
+      "portraitVariant": "minh_barista",
+      "expression": "neutral",
+      "gesture": "wave_hi",
+      "line": "DLG_HUB_SELECT_NPC",
+      "choices": [
+        { "text": "OPT_TALK_BANTER", "to": "banter_khoa_1" },
+        { "text": "OPT_TALK_ONG_HOA", "to": "ong_hoa_greet", "set": { "selected_npc": "'ong_hoa'" } },
+        { "text": "OPT_TALK_KHOA_IT", "to": "anh_khoa_greet", "set": { "selected_npc": "'anh_khoa_it'" } },
+        { "text": "OPT_TALK_LINH_CHECK", "to": "linh_check" },
+        { "text": "OPT_TALK_KHOI_PORTAL", "to": "khoi_portal", "if": "session_done and challenge_tickets >= 1" }
+      ]
+    },
+    "banter_khoa_1": {
+      "speaker": "Anh Khoa IT",
+      "speakerId": "anh-khoa-it",
+      "portraitVariant": "anh_khoa_it",
+      "expression": "smirk",
+      "gesture": "talk",
+      "line": "DLG_BANTER_1_KHOA",
+      "next": "banter_hoa_2"
+    },
+    "banter_hoa_2": {
+      "speaker": "Ông Hòa Hoài Cổ",
+      "speakerId": "ong-hoa-ngu-van",
+      "portraitVariant": "ong_hoa_senior",
+      "expression": "happy",
+      "gesture": "nod",
+      "line": "DLG_BANTER_2_HOA",
+      "next": "banter_khoa_3"
+    },
+    "banter_khoa_3": {
+      "speaker": "Anh Khoa IT",
+      "speakerId": "anh-khoa-it",
+      "portraitVariant": "anh_khoa_it",
+      "expression": "shock",
+      "gesture": "react_shock",
+      "line": "DLG_BANTER_3_KHOA",
+      "next": "banter_hoa_4"
+    },
+    "banter_hoa_4": {
+      "speaker": "Ông Hòa Hoài Cổ",
+      "speakerId": "ong-hoa-ngu-van",
+      "portraitVariant": "ong_hoa_senior",
+      "expression": "happy",
+      "gesture": "nod",
+      "line": "DLG_BANTER_4_HOA",
+      "next": "end"
+    },
+    "ong_hoa_greet": {
+      "speaker": "Ông Hòa Hoài Cổ",
+      "speakerId": "ong-hoa-ngu-van",
+      "portraitVariant": "ong_hoa_senior",
+      "expression": "neutral",
+      "gesture": "nod",
+      "line": "DLG_ONG_HOA_GREET",
+      "choices": [
+        { "text": "OPT_ONG_HOA_ESSAY", "to": "ong_hoa_reply" },
+        { "text": "OPT_LEAVE_TALK", "to": "end" }
+      ]
+    },
+    "ong_hoa_reply": {
+      "speaker": "Ông Hòa Hoài Cổ",
+      "speakerId": "ong-hoa-ngu-van",
+      "portraitVariant": "ong_hoa_senior",
+      "expression": "happy",
+      "gesture": "talk",
+      "line": "DLG_ONG_HOA_ADVICE",
+      "next": "end"
+    },
+    "anh_khoa_greet": {
+      "speaker": "Anh Khoa IT",
+      "speakerId": "anh-khoa-it",
+      "portraitVariant": "anh_khoa_it",
+      "expression": "smirk",
+      "gesture": "wave_hi",
+      "line": "DLG_KHOA_IT_GREET",
+      "choices": [
+        { "text": "OPT_KHOA_IT_DEBUG", "to": "anh_khoa_reply" },
+        { "text": "OPT_LEAVE_TALK", "to": "end" }
+      ]
+    },
+    "anh_khoa_reply": {
+      "speaker": "Anh Khoa IT",
+      "speakerId": "anh-khoa-it",
+      "portraitVariant": "anh_khoa_it",
+      "expression": "happy",
+      "gesture": "cheer",
+      "line": "DLG_KHOA_IT_ADVICE",
+      "next": "end"
+    },
+    "linh_check": {
+      "speaker": "Linh Bạn Học",
+      "speakerId": "linh-ban-hoc",
+      "portraitVariant": "linh_student",
+      "expression": "happy",
+      "gesture": "wave_hi",
+      "line": "DLG_LINH_CHECK_START",
+      "choices": [
+        { "text": "OPT_LINH_ANSWER_NOW", "to": "linh_done", "set": { "session_done": true } },
+        { "text": "OPT_LINH_WAIT_1M", "to": "end" }
+      ]
+    },
+    "linh_done": {
+      "speaker": "Linh Bạn Học",
+      "speakerId": "linh-ban-hoc",
+      "portraitVariant": "linh_student",
+      "expression": "happy",
+      "gesture": "cheer",
+      "line": "DLG_LINH_CHECK_PASS",
+      "next": "end"
+    },
+    "khoi_portal": {
+      "speaker": "Khôi Chuyển Sinh",
+      "speakerId": "khoi-chuyen-sinh",
+      "portraitVariant": "khoi_portal",
+      "expression": "neutral",
+      "gesture": "talk",
+      "line": "DLG_KHOI_PORTAL_ASK",
+      "next": "bao_tease"
+    },
+    "bao_tease": {
+      "speaker": "Bảo Thách Thức",
+      "speakerId": "bao-thach-thuc",
+      "portraitVariant": "anh_khoa_it",
+      "expression": "smirk",
+      "gesture": "wave_hi",
+      "line": "DLG_BAO_TEASE",
+      "choices": [
+        { "text": "OPT_ENTER_BOSS_COOP", "to": "khoi_enter", "if": "challenge_tickets >= 1", "set": { "challenge_tickets": "challenge_tickets - 1" } },
+        { "text": "OPT_STAY_CAFE", "to": "end" }
+      ]
+    },
+    "khoi_enter": {
+      "speaker": "Khôi Chuyển Sinh",
+      "speakerId": "khoi-chuyen-sinh",
+      "portraitVariant": "khoi_portal",
+      "expression": "happy",
+      "gesture": "cast",
+      "line": "DLG_KHOI_PORTAL_OPEN",
+      "next": "end"
+    },
+    "end": { "end": true }
+  }
+}

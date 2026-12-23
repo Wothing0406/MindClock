@@ -1,0 +1,157 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.5.0"
+  },
+  "created": "2026-12-03T05:24:39.992Z",
+  "name": "an-nhien",
+  "subject": "Vietnamese female high school student in teal cardigan with headphones and notebook",
+  "identity_recap": "Vietnamese female high school student in teal cardigan with headphones and notebook (Cute 2D pixel chibi student An Nhien in off-white shirt, teal cardigan with yellow star pin, dark navy skirt, white sneakers, neck headphones, warm amber notebook)",
+  "facing": "right",
+  "view": "side view (profile to three-quarter)",
+  "finish": "pixel",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      340,
+      138,
+      684,
+      926
+    ],
+    "anchor": [
+      489.5,
+      926.0
+    ],
+    "opaque_area_px": 196280,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "277595e5a4c7c898ca2454ea4ad0361f773886e2c501a553f20664ab91866681",
+      "bytes": 291761,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "43d9abdccde96ca6cc3dde6777e7be48c6e17b69d0441e0ca04e734984688431",
+      "bytes": 342118,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "e934e3314de928e60f5cc8417d7d4db4020acbe1e1dbbab9f51c761a7da339da",
+      "bytes": 832971,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "819335b61577f9414e4d42721e3793f532bb0691b0383f167b919cc02361627e",
+      "bytes": 920
+    },
+    "prompt": null
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1024,
+      1024
+    ],
+    "source_subject_bbox": [
+      332,
+      128,
+      682,
+      932
+    ],
+    "crop_box": [
+      326,
+      122,
+      688,
+      938
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.9800995024875622,
+    "offset": [
+      15.089552238805993,
+      12.547263681592042
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 1545,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "host_image:image_gen_subagent",
+  "provenance": {
+    "command": "external",
+    "run": null,
+    "take": null,
+    "source_name": "master.png",
+    "source_sha256": "e934e3314de928e60f5cc8417d7d4db4020acbe1e1dbbab9f51c761a7da339da",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        253.0,
+        3.0,
+        246.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.8032960891723633,
+      "distance_from_declared": 9.7
+    },
+    "quality": "soft",
+    "interior_despill": false,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.030674518461605793,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 205643
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

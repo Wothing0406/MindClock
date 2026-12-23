@@ -1,0 +1,1585 @@
+{
+  "schema": "generate2dmap.tileset.v1",
+  "id": "wood_floor-stone_zone-wang16",
+  "image": "wood_floor-stone_zone-wang16.png",
+  "sha256": "e23aff3a0fa2af40ce8d48e0f9bd8c172280e28df7d5b541565f5af178f85d36",
+  "tile_size": 16,
+  "columns": 16,
+  "tilecount": 64,
+  "kind": "wang_corner",
+  "materials": [
+    "wood_floor",
+    "stone_zone"
+  ],
+  "variants": 4,
+  "seamless_verified": true,
+  "seam_proof": {
+    "method": "Tiles assembled from the atlas by key, compared pixel for pixel (RGBA) with an independent global render: noise evaluated at map coordinates, every pixel classified from its own cell, band and face look-ups read at their true positions across tile edges. Cases: every 2x2 tile block (all 3x3 corner lattices) (512 configurations, 4 variant passes); a seeded random 30x20 map.",
+    "pixels_compared": 2250752,
+    "mismatches": 0
+  },
+  "repetition_index": 0.3325,
+  "wangset": {
+    "type": "corner",
+    "colors": [
+      {
+        "name": "wood_floor",
+        "color": "#c98b54"
+      },
+      {
+        "name": "stone_zone",
+        "color": "#9a8f82"
+      }
+    ]
+  },
+  "plateau": 2,
+  "art_source": "code",
+  "generator": {
+    "name": "codeart2d/autotile_build",
+    "version": "0.5.0"
+  },
+  "spec_sha256": "efefcc203e25351d4a472b5d381f550e5d9b94bf077537329fc5c74c4ae90dcb",
+  "qa": {
+    "path": "autotile-qa.json",
+    "sha256": "63725a4f29eb46a28306f70ed4bc55f37af4de2dcad4f78fb89a46a87a821dc2",
+    "bytes": 19585
+  },
+  "tiles": [
+    {
+      "index": 0,
+      "variant": 0,
+      "wang": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 1,
+      "variant": 0,
+      "wang": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 2,
+      "variant": 0,
+      "wang": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 3,
+      "variant": 0,
+      "wang": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 4,
+      "variant": 0,
+      "wang": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 5,
+      "variant": 0,
+      "wang": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 6,
+      "variant": 0,
+      "wang": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 7,
+      "variant": 0,
+      "wang": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 8,
+      "variant": 0,
+      "wang": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 9,
+      "variant": 0,
+      "wang": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 10,
+      "variant": 0,
+      "wang": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 11,
+      "variant": 0,
+      "wang": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 12,
+      "variant": 0,
+      "wang": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 13,
+      "variant": 0,
+      "wang": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 14,
+      "variant": 0,
+      "wang": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 15,
+      "variant": 0,
+      "wang": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 16,
+      "variant": 1,
+      "wang": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 17,
+      "variant": 1,
+      "wang": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 18,
+      "variant": 1,
+      "wang": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 19,
+      "variant": 1,
+      "wang": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 20,
+      "variant": 1,
+      "wang": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 21,
+      "variant": 1,
+      "wang": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 22,
+      "variant": 1,
+      "wang": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 23,
+      "variant": 1,
+      "wang": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 24,
+      "variant": 1,
+      "wang": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 25,
+      "variant": 1,
+      "wang": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 26,
+      "variant": 1,
+      "wang": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 27,
+      "variant": 1,
+      "wang": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 28,
+      "variant": 1,
+      "wang": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 29,
+      "variant": 1,
+      "wang": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 30,
+      "variant": 1,
+      "wang": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 31,
+      "variant": 1,
+      "wang": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 32,
+      "variant": 2,
+      "wang": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 33,
+      "variant": 2,
+      "wang": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 34,
+      "variant": 2,
+      "wang": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 35,
+      "variant": 2,
+      "wang": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 36,
+      "variant": 2,
+      "wang": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 37,
+      "variant": 2,
+      "wang": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 38,
+      "variant": 2,
+      "wang": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 39,
+      "variant": 2,
+      "wang": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 40,
+      "variant": 2,
+      "wang": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 41,
+      "variant": 2,
+      "wang": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 42,
+      "variant": 2,
+      "wang": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 43,
+      "variant": 2,
+      "wang": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 44,
+      "variant": 2,
+      "wang": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 45,
+      "variant": 2,
+      "wang": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 46,
+      "variant": 2,
+      "wang": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 47,
+      "variant": 2,
+      "wang": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 48,
+      "variant": 3,
+      "wang": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 49,
+      "variant": 3,
+      "wang": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 50,
+      "variant": 3,
+      "wang": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 51,
+      "variant": 3,
+      "wang": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 52,
+      "variant": 3,
+      "wang": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 53,
+      "variant": 3,
+      "wang": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        1,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 54,
+      "variant": 3,
+      "wang": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 55,
+      "variant": 3,
+      "wang": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        1
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 56,
+      "variant": 3,
+      "wang": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 57,
+      "variant": 3,
+      "wang": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 58,
+      "variant": 3,
+      "wang": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 59,
+      "variant": 3,
+      "wang": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 60,
+      "variant": 3,
+      "wang": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 61,
+      "variant": 3,
+      "wang": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 62,
+      "variant": 3,
+      "wang": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    },
+    {
+      "index": 63,
+      "variant": 3,
+      "wang": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "wangid": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2
+      ],
+      "collision": [],
+      "properties": {
+        "walkable": true
+      }
+    }
+  ]
+}

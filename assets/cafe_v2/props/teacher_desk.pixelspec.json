@@ -1,0 +1,65 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "teacher_desk",
+  "canvas": [
+    44,
+    28
+  ],
+  "anchor_px": [
+    22,
+    25
+  ],
+  "palette": {
+    "k": "#131c24",
+    "w": "#8c5733",
+    "l": "#c98b54",
+    "d": "#5c3620",
+    "p": "#f7f3ea",
+    "t": "#0d7377",
+    "c": "#2dd4bf",
+    "a": "#f59e0b",
+    "y": "#fde047",
+    "s": "#94a3b8",
+    "m": "#334155",
+    "g": "#22c55e",
+    "r": "#ef4444"
+  },
+  "layers": [
+    {
+      "name": "body",
+      "z": 0,
+      "origin": [
+        0,
+        0
+      ],
+      "rows": [
+        "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "kllllllllllllllllllllllllllllllllllllllllllk",
+        "klllyyyllllllllllllllllllllllllllllllllllllk",
+        "klllyyylllllllllllpppppppppllllllllllllllllk",
+        "kwwwaaawwwwwwwwwwwpppppppppwwwwwwwwwwwwwwwwk",
+        "kwwwaaawwwwwwwwwwwpppppppppwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwpppppppppwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwpppppppppwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk",
+        "kddddddddddddddddddddddddddddddddddddddddddk",
+        "kddddddddddddddddddddddddddddddddddddddddddk",
+        "kddddddddddddddddddddddddddddddddddddddddddk",
+        "kddddddddddddddddddddddddddddddddddddddddddk",
+        "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+      ]
+    }
+  ]
+}

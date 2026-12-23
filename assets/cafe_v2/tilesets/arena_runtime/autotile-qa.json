@@ -1,0 +1,343 @@
+{
+  "status": "pass",
+  "method": "autotile_build: per set, an exhaustive seam proof and a seeded random-map proof (tiles assembled from the atlas against an independent global render, pixel for pixel), a detuned non-periodic control that the comparison must catch, a seam metric, a repetition index, and outer-ring, distinct-tile, alpha and palette censuses",
+  "notProven": [
+    "How the tiles look at game size: open review.png and the per-set review sheets.",
+    "The global render shares the corner-weight formula, band rules and texture code with the tile renderer; the proof shows that tiles assembled by key reproduce that map exactly, including look-ups across tile edges and noise at map coordinates, not that the art is pleasant.",
+    "Image textures are sampled per tile in both renders; whether they wrap is measured (texture_wrap and the seam metric), not proven.",
+    "Variants enter the exhaustive proof in rotations (every variant at every block position), not every combination of variants per block (flat sets do enumerate them); variants only change marks inside the outer ring, which no look-up reads.",
+    "Editor behaviour (Tiled terrain brushes, Godot or LDtk import) is not exercised here; wangid values follow Tiled's documented order but were not opened in the editor.",
+    "Collision rectangles approximate blocked pixels at the collision_cell resolution."
+  ],
+  "checks": [
+    {
+      "id": "arena_floor-arena_wall-wang16/seam_proof",
+      "status": "pass",
+      "value": {
+        "pixels_compared": 2097152,
+        "mismatches": 0
+      },
+      "threshold": 0,
+      "note": "Tiles assembled from the atlas by key, compared pixel for pixel (RGBA) with an independent global render: noise evaluated at map coordinates, every pixel classified from its own cell, band and face look-ups read at their true positions across tile edges. Cases: every 2x2 tile block (all 3x3 corner lattices) (512 configurations, 4 variant passes); a seeded random 30x20 map."
+    },
+    {
+      "id": "arena_floor-arena_wall-wang16/random_map",
+      "status": "pass",
+      "value": {
+        "map": "30x20",
+        "mismatches": 0
+      },
+      "threshold": 0
+    },
+    {
+      "id": "arena_floor-arena_wall-wang16/nonperiodic_control",
+      "status": "pass",
+      "value": 4026,
+      "threshold": "> 0",
+      "note": "a copy whose noise is detuned by half a cycle per tile (so it no longer wraps) must differ from its own global render; it does"
+    },
+    {
+      "id": "arena_floor-arena_wall-wang16/seam_metric_mask",
+      "status": "pass",
+      "value": 0.2028,
+      "threshold": 1.0,
+      "note": "material flips across seams over flips inside tiles"
+    },
+    {
+      "id": "arena_floor-arena_wall-wang16/seam_metric_rgb",
+      "status": "pass",
+      "value": 0.1468,
+      "threshold": 1.0,
+      "note": "colour steps across seams over steps inside tiles"
+    },
+    {
+      "id": "arena_floor-arena_wall-wang16/repetition_index",
+      "status": "pass",
+      "value": 0.3071,
+      "threshold": 0.35,
+      "note": "one-tile-shift luminance correlation of a 13x13 single-material area (larger of right and down shifts, worst material), mean of 8 arrangements with uniformly picked variants"
+    },
+    {
+      "id": "arena_floor-arena_wall-wang16/outer_rings_identical",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "note": "keys whose variants differ on the 1 px outer ring"
+    },
+    {
+      "id": "arena_floor-arena_wall-wang16/distinct_tiles",
+      "status": "pass",
+      "value": 16,
+      "threshold": 16
+    },
+    {
+      "id": "arena_floor-arena_wall-wang16/partial_alpha",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0
+    },
+    {
+      "id": "arena_floor-arena_wall-wang16/off_palette",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0
+    },
+    {
+      "id": "arena_floor-rune_ring-wang16/seam_proof",
+      "status": "pass",
+      "value": {
+        "pixels_compared": 2097152,
+        "mismatches": 0
+      },
+      "threshold": 0,
+      "note": "Tiles assembled from the atlas by key, compared pixel for pixel (RGBA) with an independent global render: noise evaluated at map coordinates, every pixel classified from its own cell, band and face look-ups read at their true positions across tile edges. Cases: every 2x2 tile block (all 3x3 corner lattices) (512 configurations, 4 variant passes); a seeded random 30x20 map."
+    },
+    {
+      "id": "arena_floor-rune_ring-wang16/random_map",
+      "status": "pass",
+      "value": {
+        "map": "30x20",
+        "mismatches": 0
+      },
+      "threshold": 0
+    },
+    {
+      "id": "arena_floor-rune_ring-wang16/nonperiodic_control",
+      "status": "pass",
+      "value": 7819,
+      "threshold": "> 0",
+      "note": "a copy whose noise is detuned by half a cycle per tile (so it no longer wraps) must differ from its own global render; it does"
+    },
+    {
+      "id": "arena_floor-rune_ring-wang16/seam_metric_mask",
+      "status": "pass",
+      "value": 0.0,
+      "threshold": 1.0,
+      "note": "material flips across seams over flips inside tiles"
+    },
+    {
+      "id": "arena_floor-rune_ring-wang16/seam_metric_rgb",
+      "status": "pass",
+      "value": 0.0,
+      "threshold": 1.0,
+      "note": "colour steps across seams over steps inside tiles"
+    },
+    {
+      "id": "arena_floor-rune_ring-wang16/repetition_index",
+      "status": "pass",
+      "value": 0.3097,
+      "threshold": 0.35,
+      "note": "one-tile-shift luminance correlation of a 13x13 single-material area (larger of right and down shifts, worst material), mean of 8 arrangements with uniformly picked variants"
+    },
+    {
+      "id": "arena_floor-rune_ring-wang16/outer_rings_identical",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "note": "keys whose variants differ on the 1 px outer ring"
+    },
+    {
+      "id": "arena_floor-rune_ring-wang16/distinct_tiles",
+      "status": "pass",
+      "value": 16,
+      "threshold": 16
+    },
+    {
+      "id": "arena_floor-rune_ring-wang16/partial_alpha",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0
+    },
+    {
+      "id": "arena_floor-rune_ring-wang16/off_palette",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../arena_interior.material.json",
+      "sha256": "b4a6d110ef05b4b9cc74c91162c314826bbe48660bb453ed0faf81c41bd49100",
+      "bytes": 1284
+    }
+  ],
+  "outputs": [
+    {
+      "path": "arena_floor-arena_wall-wang16.png",
+      "sha256": "1ce400c9b70d4f76660d3605ded6d784890219e62b50e98610b87ef4ca462161",
+      "bytes": 1414
+    },
+    {
+      "path": "review-arena_floor-arena_wall-wang16.png",
+      "sha256": "456dc42e328006207cf0781a93663ac75a03e6520a18a554d4cc4906e8fc2c82",
+      "bytes": 18491
+    },
+    {
+      "path": "arena_floor-rune_ring-wang16.png",
+      "sha256": "a0255a552a8809d81360fd9ae3f781b9752fa6c1fc71bbaab35a2aa78b460492",
+      "bytes": 1589
+    },
+    {
+      "path": "review-arena_floor-rune_ring-wang16.png",
+      "sha256": "71e7b64087bc641a8ee2c47e67ea8073da05b640e0e5cf1ed9c892270026f398",
+      "bytes": 19961
+    },
+    {
+      "path": "preview-map.png",
+      "sha256": "059f97afd1c9f10c6d86db92a0d5605d1ec43f4c9b7cdbc2522247ad2454274b",
+      "bytes": 2665
+    },
+    {
+      "path": "review.png",
+      "sha256": "68f9a6e75e238eee34cc6c92c7172d46f869e80dc61b7cf3113ae845881265e6",
+      "bytes": 15815
+    }
+  ],
+  "tool": {
+    "name": "codeart2d/autotile_build",
+    "version": "0.5.0"
+  },
+  "metrics": {
+    "arena_floor-arena_wall-wang16": {
+      "kind": "wang_corner",
+      "materials": [
+        "arena_floor",
+        "arena_wall"
+      ],
+      "tiles": 64,
+      "keys": 16,
+      "variants": 4,
+      "plateau": 2,
+      "nonperiodic_control": {
+        "mismatches": 4026,
+        "seam_metric": {
+          "rgb_step_seam": 0.2007,
+          "rgb_step_interior": 1.2811,
+          "rgb_ratio": 0.1567
+        }
+      },
+      "seam_metric": {
+        "rgb_step_seam": 0.1948,
+        "rgb_step_interior": 1.327,
+        "rgb_ratio": 0.1468,
+        "mask_flip_seam": 0.00859,
+        "mask_flip_interior": 0.04238,
+        "mask_ratio": 0.2028
+      },
+      "repetition": {
+        "arena_floor": {
+          "horizontal": 0.2338,
+          "vertical": 0.2491,
+          "sample_range": [
+            0.1945,
+            0.3103
+          ]
+        },
+        "arena_wall": {
+          "horizontal": 0.3071,
+          "vertical": 0.3015,
+          "sample_range": [
+            0.2967,
+            0.3753
+          ]
+        }
+      },
+      "repetition_index": 0.3071,
+      "colors": 5,
+      "seam_proof": {
+        "pixels_compared": 2250752,
+        "mismatches": 0,
+        "cases": [
+          {
+            "case": "every 2x2 tile block (all 3x3 corner lattices)",
+            "configurations": 512,
+            "pads": [
+              false
+            ],
+            "variant_passes": 4,
+            "pixels_compared": 2097152
+          }
+        ],
+        "examples": [],
+        "random_map": {
+          "size": [
+            30,
+            20
+          ],
+          "mismatches": 0
+        }
+      }
+    },
+    "arena_floor-rune_ring-wang16": {
+      "kind": "wang_corner",
+      "materials": [
+        "arena_floor",
+        "rune_ring"
+      ],
+      "tiles": 64,
+      "keys": 16,
+      "variants": 4,
+      "plateau": 2,
+      "nonperiodic_control": {
+        "mismatches": 7819,
+        "seam_metric": {
+          "rgb_step_seam": 5.0192,
+          "rgb_step_interior": 10.1822,
+          "rgb_ratio": 0.4929
+        }
+      },
+      "seam_metric": {
+        "rgb_step_seam": 0.0,
+        "rgb_step_interior": 9.8242,
+        "rgb_ratio": 0.0,
+        "mask_flip_seam": 0.0,
+        "mask_flip_interior": 0.03984,
+        "mask_ratio": 0.0
+      },
+      "repetition": {
+        "arena_floor": {
+          "horizontal": 0.2443,
+          "vertical": 0.2404,
+          "sample_range": [
+            0.2056,
+            0.3153
+          ]
+        },
+        "rune_ring": {
+          "horizontal": 0.3067,
+          "vertical": 0.3097,
+          "sample_range": [
+            0.2515,
+            0.3563
+          ]
+        }
+      },
+      "repetition_index": 0.3097,
+      "colors": 6,
+      "seam_proof": {
+        "pixels_compared": 2250752,
+        "mismatches": 0,
+        "cases": [
+          {
+            "case": "every 2x2 tile block (all 3x3 corner lattices)",
+            "configurations": 512,
+            "pads": [
+              false
+            ],
+            "variant_passes": 4,
+            "pixels_compared": 2097152
+          }
+        ],
+        "examples": [],
+        "random_map": {
+          "size": [
+            30,
+            20
+          ],
+          "mismatches": 0
+        }
+      }
+    }
+  }
+}

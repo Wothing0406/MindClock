@@ -1,0 +1,13 @@
+{
+  "schema": "mindclock.profile-badges-catalog.v1",
+  "unlockBadges": [
+    { "id": "badge_streak_flame",   "nameVi": "Ngọn Lửa Chuỗi",     "conditionVi": "Giữ chuỗi dậy học từ 7 ngày trở lên",       "icon": "badges/achievements_runtime/base/frames/badge_streak_flame.png" },
+    { "id": "badge_sunrise_bell",   "nameVi": "Thợ Săn Bình Minh",  "conditionVi": "Hoàn thành 10 báo thức thử thách",         "icon": "badges/achievements_runtime/base/frames/badge_sunrise_bell.png" },
+    { "id": "badge_night_espresso", "nameVi": "Chiến Thần Espresso","conditionVi": "Giải đúng 5 câu Espresso Đậm buổi sáng",    "icon": "badges/achievements_runtime/base/frames/badge_night_espresso.png" },
+    { "id": "badge_boss_shield",    "nameVi": "Hộ Vệ Thế Giới",     "conditionVi": "Hạ gục đủ 3 loại Boss Học Tập",             "icon": "badges/achievements_runtime/base/frames/badge_boss_shield.png" },
+    { "id": "badge_pvp_trophy",     "nameVi": "Đấu Sĩ Học Bá",      "conditionVi": "Đạt mức Elo Vàng ở 1 môn thi đấu",          "icon": "badges/achievements_runtime/base/frames/badge_pvp_trophy.png" },
+    { "id": "badge_tkb_crown",      "nameVi": "Kiến Trúc Sư TKB",   "conditionVi": "Duy trì đủ lịch TKB & công việc suốt tuần", "icon": "badges/achievements_runtime/base/frames/badge_tkb_crown.png" },
+    { "id": "badge_team_star",      "nameVi": "Đồng Đội Cà Phê",    "conditionVi": "Hoàn thành 10 phiên học nhóm mở & combo",   "icon": "badges/achievements_runtime/base/frames/badge_team_star.png" },
+    { "id": "badge_jukebox_disc",   "nameVi": "DJ Quán Cafe",       "conditionVi": "Bật 5 phiên nhạc Jukebox cùng bàn học",     "icon": "badges/achievements_runtime/base/frames/badge_jukebox_disc.png" }
+  ]
+}

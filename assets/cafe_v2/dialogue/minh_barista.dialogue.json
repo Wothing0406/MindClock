@@ -1,0 +1,112 @@
+{
+  "schema": "mindclock.dialogue.v1",
+  "start": "barista_welcome",
+  "vars": {
+    "xu_cafe": 90,
+    "study_mode": "",
+    "study_rhythm": "",
+    "target_room": "",
+    "drink_ordered": "",
+    "jukebox_active": false
+  },
+  "nodes": {
+    "barista_welcome": {
+      "speaker": "Minh Barista",
+      "speakerId": "minh-barista",
+      "portraitVariant": "minh_barista",
+      "expression": "happy",
+      "gesture": "wave_hi",
+      "line": "DLG_MINH_WELCOME",
+      "next": "linh_tease"
+    },
+    "linh_tease": {
+      "speaker": "Linh Bạn Học",
+      "speakerId": "linh-ban-hoc",
+      "portraitVariant": "linh_student",
+      "expression": "smirk",
+      "gesture": "talk",
+      "line": "DLG_LINH_TEASE",
+      "next": "barista_menu"
+    },
+    "barista_menu": {
+      "speaker": "Minh Barista",
+      "speakerId": "minh-barista",
+      "portraitVariant": "minh_barista",
+      "expression": "neutral",
+      "gesture": "nod",
+      "line": "DLG_MINH_BACK",
+      "choices": [
+        { "text": "OPT_MINH_SOLO", "to": "pick_rhythm", "set": { "study_mode": "'solo'", "target_room": "'solo-study-room'" } },
+        { "text": "OPT_MINH_GROUP_OPEN", "to": "pick_rhythm", "set": { "study_mode": "'group'", "target_room": "'group-study-room'" } },
+        { "text": "OPT_MINH_BUY_DRINK", "to": "drink_menu" },
+        { "text": "OPT_MINH_JUKEBOX", "to": "jukebox_offer", "if": "not jukebox_active and xu_cafe >= 30" },
+        { "text": "OPT_MINH_BROWSE", "to": "end" }
+      ]
+    },
+    "pick_rhythm": {
+      "speaker": "Minh Barista",
+      "speakerId": "minh-barista",
+      "portraitVariant": "minh_barista",
+      "expression": "happy",
+      "gesture": "nod",
+      "line": "DLG_MINH_RHYTHM",
+      "choices": [
+        { "text": "OPT_RHYTHM_INTERVAL_25", "to": "route_to_room", "set": { "study_rhythm": "'interval_25'" } },
+        { "text": "OPT_RHYTHM_DEEP_FOCUS", "to": "route_to_room", "set": { "study_rhythm": "'deep_focus'" } }
+      ]
+    },
+    "drink_menu": {
+      "speaker": "Minh Barista",
+      "speakerId": "minh-barista",
+      "portraitVariant": "minh_barista",
+      "expression": "neutral",
+      "gesture": "talk",
+      "line": "DLG_MINH_DRINK_MENU",
+      "choices": [
+        { "text": "OPT_BUY_MILK_TEA", "to": "drink_served", "if": "xu_cafe >= 50", "set": { "xu_cafe": "xu_cafe - 50", "drink_ordered": "'morning_ease_tea'" } },
+        { "text": "OPT_BUY_COLD_BREW", "to": "drink_served", "if": "xu_cafe >= 55", "set": { "xu_cafe": "xu_cafe - 55", "drink_ordered": "'battle_cold_brew'" } },
+        { "text": "OPT_BACK_WELCOME", "to": "barista_menu" }
+      ]
+    },
+    "drink_served": {
+      "speaker": "Minh Barista",
+      "speakerId": "minh-barista",
+      "portraitVariant": "minh_barista",
+      "expression": "happy",
+      "gesture": "cheer",
+      "line": "DLG_MINH_DRINK_SERVED",
+      "next": "barista_menu"
+    },
+    "jukebox_offer": {
+      "speaker": "Minh Barista",
+      "speakerId": "minh-barista",
+      "portraitVariant": "minh_barista",
+      "expression": "smirk",
+      "gesture": "talk",
+      "line": "DLG_MINH_JUKEBOX_CONFIRM",
+      "choices": [
+        { "text": "OPT_JUKEBOX_30M", "to": "jukebox_on", "if": "xu_cafe >= 30", "set": { "xu_cafe": "xu_cafe - 30", "jukebox_active": true } },
+        { "text": "OPT_BACK_WELCOME", "to": "barista_menu" }
+      ]
+    },
+    "jukebox_on": {
+      "speaker": "Minh Barista",
+      "speakerId": "minh-barista",
+      "portraitVariant": "minh_barista",
+      "expression": "happy",
+      "gesture": "cheer",
+      "line": "DLG_MINH_JUKEBOX_ON",
+      "next": "end"
+    },
+    "route_to_room": {
+      "speaker": "Minh Barista",
+      "speakerId": "minh-barista",
+      "portraitVariant": "minh_barista",
+      "expression": "happy",
+      "gesture": "wave_hi",
+      "line": "DLG_MINH_ROOM_READY",
+      "next": "end"
+    },
+    "end": { "end": true }
+  }
+}

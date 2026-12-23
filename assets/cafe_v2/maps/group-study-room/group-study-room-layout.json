@@ -1,0 +1,347 @@
+{
+  "schema": "codeart2d.layout_spec.v1",
+  "map_id": "group-study-room",
+  "size": [
+    32,
+    20
+  ],
+  "tile_size": 16,
+  "seed": 33,
+  "materials": {
+    "wood_floor": {
+      "color": "#c98b54",
+      "walkable": true,
+      "priority": 1
+    },
+    "group_carpet": {
+      "color": "#0d7377",
+      "walkable": true,
+      "priority": 2
+    },
+    "room_wall": {
+      "color": "#4b2e21",
+      "walkable": false,
+      "priority": 3
+    }
+  },
+  "base": "wood_floor",
+  "terrain": [
+    {
+      "id": "north-wall",
+      "shape": "rect",
+      "material": "room_wall",
+      "box": [
+        0,
+        0,
+        32,
+        2
+      ]
+    },
+    {
+      "id": "south-wall",
+      "shape": "rect",
+      "material": "room_wall",
+      "box": [
+        0,
+        18,
+        32,
+        20
+      ]
+    },
+    {
+      "id": "center-carpet",
+      "shape": "ellipse",
+      "material": "group_carpet",
+      "center": [
+        16,
+        10
+      ],
+      "radius": [
+        7.5,
+        4.5
+      ]
+    },
+    {
+      "id": "west-cafe-path",
+      "shape": "road",
+      "material": "group_carpet",
+      "width": 2.2,
+      "points": [
+        [
+          -1,
+          10
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          8.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "east-boss-path",
+      "shape": "road",
+      "material": "group_carpet",
+      "width": 2.2,
+      "points": [
+        [
+          23.5,
+          10
+        ],
+        [
+          28,
+          10
+        ],
+        [
+          33,
+          10
+        ]
+      ]
+    }
+  ],
+  "actor": {
+    "radius": 5,
+    "ySquash": 1.0
+  },
+  "props": {
+    "shared_long_table": {
+      "color": "#6f4428",
+      "size": [
+        96,
+        44
+      ],
+      "anchor_px": [
+        48,
+        38
+      ],
+      "footprint": {
+        "shape": "rect",
+        "offset": [
+          0,
+          -10
+        ],
+        "width": 84,
+        "depth": 28
+      },
+      "solid": true,
+      "interactions": [
+        {
+          "name": "sit_seat_1",
+          "offset": [
+            -48,
+            -4
+          ],
+          "reach": 22
+        },
+        {
+          "name": "sit_seat_2",
+          "offset": [
+            48,
+            -4
+          ],
+          "reach": 22
+        },
+        {
+          "name": "sit_seat_3",
+          "offset": [
+            -24,
+            22
+          ],
+          "reach": 22
+        },
+        {
+          "name": "sit_seat_4",
+          "offset": [
+            24,
+            22
+          ],
+          "reach": 22
+        }
+      ],
+      "pixelspec": "../../props/shared_long_table.pixelspec.json"
+    },
+    "voice_mic_stand": {
+      "color": "#334155",
+      "size": [
+        18,
+        28
+      ],
+      "anchor_px": [
+        9,
+        25
+      ],
+      "footprint": {
+        "shape": "rect",
+        "offset": [
+          0,
+          -4
+        ],
+        "width": 14,
+        "depth": 10
+      },
+      "solid": true,
+      "interactions": [
+        {
+          "name": "toggle_group_voice_mic",
+          "offset": [
+            0,
+            14
+          ],
+          "reach": 24
+        }
+      ],
+      "pixelspec": "../../props/voice_mic_stand.pixelspec.json"
+    },
+    "group_jukebox": {
+      "color": "#f59e0b",
+      "size": [
+        24,
+        34
+      ],
+      "anchor_px": [
+        12,
+        31
+      ],
+      "footprint": {
+        "shape": "rect",
+        "offset": [
+          0,
+          -6
+        ],
+        "width": 20,
+        "depth": 12
+      },
+      "solid": true,
+      "interactions": [
+        {
+          "name": "jukebox_youtube",
+          "offset": [
+            16,
+            0
+          ],
+          "reach": 24
+        }
+      ],
+      "pixelspec": "../../props/jukebox.pixelspec.json"
+    },
+    "tutor_whiteboard": {
+      "color": "#1e293b",
+      "size": [
+        56,
+        30
+      ],
+      "anchor_px": [
+        28,
+        27
+      ],
+      "footprint": {
+        "shape": "rect",
+        "offset": [
+          0,
+          -6
+        ],
+        "width": 48,
+        "depth": 16
+      },
+      "solid": true,
+      "interactions": [
+        {
+          "name": "summon_subject_npc",
+          "offset": [
+            0,
+            16
+          ],
+          "reach": 26
+        }
+      ],
+      "pixelspec": "../../props/whiteboard.pixelspec.json"
+    }
+  },
+  "objects": [
+    {
+      "id": "group-table-main",
+      "prop": "shared_long_table",
+      "x": 256,
+      "y": 176
+    },
+    {
+      "id": "group-mic-node",
+      "prop": "voice_mic_stand",
+      "x": 144,
+      "y": 88
+    },
+    {
+      "id": "group-jukebox-1",
+      "prop": "group_jukebox",
+      "x": 96,
+      "y": 88
+    },
+    {
+      "id": "group-whiteboard",
+      "prop": "tutor_whiteboard",
+      "x": 256,
+      "y": 64
+    }
+  ],
+  "spawns": [
+    {
+      "id": "from-cafe",
+      "x": 44,
+      "y": 160,
+      "facing": "east"
+    },
+    {
+      "id": "seat-1",
+      "x": 196,
+      "y": 160,
+      "facing": "east"
+    },
+    {
+      "id": "seat-2",
+      "x": 316,
+      "y": 160,
+      "facing": "west"
+    },
+    {
+      "id": "seat-3",
+      "x": 232,
+      "y": 212,
+      "facing": "north"
+    },
+    {
+      "id": "seat-4",
+      "x": 280,
+      "y": 212,
+      "facing": "north"
+    },
+    {
+      "id": "linh-check-spot",
+      "x": 176,
+      "y": 212,
+      "facing": "north"
+    },
+    {
+      "id": "khoi-portal-spot",
+      "x": 384,
+      "y": 160,
+      "facing": "west"
+    }
+  ],
+  "exits": [
+    {
+      "id": "back-to-cafe",
+      "edge": "west",
+      "road": "west-cafe-path",
+      "to": "cafe-main:from-group"
+    },
+    {
+      "id": "to-boss-arena",
+      "edge": "east",
+      "road": "east-boss-path",
+      "to": "boss-arena:from-cafe"
+    }
+  ]
+}

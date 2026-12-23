@@ -1,0 +1,179 @@
+{
+  "schema": "mindclock.cafe-v2-npc-ai.v1",
+  "graphicsPresets": {
+    "low": { "targetFps": 30, "urp2dLights": false, "particles": false, "maxSpriteHeightPx": 96 },
+    "medium": { "targetFps": 60, "urp2dLights": true, "particles": true, "maxSpriteHeightPx": 128 },
+    "high": { "targetFps": 60, "urp2dLights": true, "particles": true, "bloom": true, "maxSpriteHeightPx": 160 }
+  },
+  "animationContract": {
+    "playable": ["idle", "walk", "sit", "talk_emote", "cast"],
+    "npc": ["idle", "walk", "sit", "talk_emote"],
+    "boss": ["idle", "cast", "hit", "defeat"]
+  },
+  "npcs": [
+    {
+      "id": "minh-barista",
+      "name": "Minh Barista",
+      "category": "service",
+      "zone": "barista_jukebox",
+      "assetStatus": "approved_master_plus_clips",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "warm_genz_male", "pitch": 0.0, "rate": 1.04 },
+      "speechRegister": "Thân thiện kiểu barista GenZ ('mình – bạn'), hỏi nhanh chọn Bàn Solo / Ghép Nhóm Mở / Order Nước / Mua Thẻ Jukebox.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_minh_barista.wav", "motif": "Coffee bell warm jazz seventh" },
+      "multimodalCapabilities": ["quick_match_routing", "drink_loadout_preview", "jukebox_youtube_timer"]
+    },
+    {
+      "id": "linh-ban-hoc",
+      "name": "Linh Bạn Học",
+      "category": "service",
+      "zone": "open_group_tables",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "bright_peer_female", "pitch": 0.15, "rate": 1.02 },
+      "speechRegister": "Gần gũi như bạn cùng bàn ('tớ – cậu'), tới kiểm tra công thức khi hết 25p Ngắt quãng hoặc đưa đề ngắn cuối phiên Chuyên sâu.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_linh_ban_hoc.wav", "motif": "Soft acoustic double tap chime" },
+      "multimodalCapabilities": ["interval_quiz_check", "deep_focus_mini_test", "voice_plus_vietsub"]
+    },
+    {
+      "id": "khoi-chuyen-sinh",
+      "name": "Khôi Chuyển Sinh",
+      "category": "service",
+      "zone": "parallel_world_portal",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "calm_confident_male", "pitch": -0.1, "rate": 0.98 },
+      "speechRegister": "Hào hứng nhưng điềm tĩnh ('bọn mình – đội bạn'), mời user/nhóm bước vào Thế giới song song diệt Boss hoặc thách đấu sau phiên học.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_khoi_portal.wav", "motif": "Rising sci-fi teal synth shimmer" },
+      "multimodalCapabilities": ["boss_raid_briefing", "coop_team_ready_check"]
+    },
+    {
+      "id": "bao-thach-thuc",
+      "name": "Bảo Thách Thức",
+      "category": "service",
+      "zone": "parallel_world_portal",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "energetic_referee_male", "pitch": 0.05, "rate": 1.08 },
+      "speechRegister": "Dứt khoát kiểu trọng tài eSports học thuật ('bạn – đối thủ'), ghép Elo/Level/Lớp/Môn và nhắc hiển thị công khai đồ uống trận.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_bao_pvp.wav", "motif": "Crisp arcade ready-set bell" },
+      "multimodalCapabilities": ["elo_matchmaking", "drink_hud_disclosure"]
+    },
+    {
+      "id": "thay-kien-toan",
+      "name": "Thầy Kiên",
+      "category": "subject_expert",
+      "subjectCode": "math",
+      "zone": "subject_teacher_corner",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "clear_mentor_male", "pitch": -0.05, "rate": 0.96 },
+      "speechRegister": "Điềm tĩnh, sư phạm chuẩn THPT ('thầy – em'), tách bài toán thành từng bước ngắn từ công thức gốc.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_thay_kien.wav", "motif": "Clean piano triad C-E-G" },
+      "multimodalCapabilities": ["photo_math_ocr", "step_by_step_rubric_hint", "voice_plus_vietsub"]
+    },
+    {
+      "id": "ong-hoa-ngu-van",
+      "name": "Ông Hòa Hoài Cổ",
+      "category": "subject_expert",
+      "subjectCode": "literature",
+      "zone": "subject_teacher_corner",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "wise_elder_male", "pitch": -0.35, "rate": 0.88 },
+      "speechRegister": "Ngôn ngữ ông cụ hoài cổ mà ấm áp ('ta – trò/con'), ví von giàu chất thơ, hay nhắc câu chữ chậm rãi sâu sắc.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_ong_hoa.wav", "motif": "Warm Vietnamese pentatonic zither pluck" },
+      "multimodalCapabilities": ["essay_outline_review", "literary_quote_context", "voice_plus_vietsub"]
+    },
+    {
+      "id": "ms-vy-anh",
+      "name": "Ms. Vy",
+      "category": "subject_expert",
+      "subjectCode": "english",
+      "zone": "subject_teacher_corner",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "bilingual_bright_female", "pitch": 0.1, "rate": 1.0 },
+      "speechRegister": "Trẻ trung, song ngữ Anh–Việt tự nhiên ('chị/Ms. Vy – em'), nhấn phát âm chuẩn và cấu trúc ngữ pháp THPT.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_ms_vy.wav", "motif": "Light airy wind-chime" },
+      "multimodalCapabilities": ["grammar_reading_explain", "bilingual_pronunciation", "voice_plus_vietsub"]
+    },
+    {
+      "id": "anh-hai-ly",
+      "name": "Anh Hải",
+      "category": "subject_expert",
+      "subjectCode": "physics",
+      "zone": "subject_teacher_corner",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "practical_engineer_male", "pitch": 0.0, "rate": 1.02 },
+      "speechRegister": "Thực tế kiểu kỹ sư ('anh – em'), gắn dao động/điện xoay chiều vào hiện tượng đời thật.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_anh_hai.wav", "motif": "Pendulum harmonic tick-tock" },
+      "multimodalCapabilities": ["diagram_force_analysis", "formula_sanity_check", "voice_plus_vietsub"]
+    },
+    {
+      "id": "chi-trang-hoa",
+      "name": "Chị Trang",
+      "category": "subject_expert",
+      "subjectCode": "chemistry",
+      "zone": "subject_teacher_corner",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "articulate_female", "pitch": 0.08, "rate": 1.0 },
+      "speechRegister": "Nhiệt tình, ngăn nắp ('chị – em'), soi kỹ bảo toàn electron/khối lượng và mẹo nhận màu kết tủa.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_chi_trang.wav", "motif": "Clear glass flask harmonic" },
+      "multimodalCapabilities": ["equation_balance_check", "stoichiometry_hint", "voice_plus_vietsub"]
+    },
+    {
+      "id": "anh-nam-sinh",
+      "name": "Anh Nam",
+      "category": "subject_expert",
+      "subjectCode": "biology",
+      "zone": "subject_teacher_corner",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "gentle_nature_male", "pitch": -0.05, "rate": 0.96 },
+      "speechRegister": "Nhẹ nhàng, kiên nhẫn ('anh – em'), biến cơ chế di truyền/sinh thái thành câu chuyện dễ nhớ.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_anh_nam.wav", "motif": "Warm wooden marimba fifth" },
+      "multimodalCapabilities": ["genetics_cross_diagram", "process_breakdown", "voice_plus_vietsub"]
+    },
+    {
+      "id": "bac-minh-su",
+      "name": "Bác Minh",
+      "category": "subject_expert",
+      "subjectCode": "history",
+      "zone": "subject_teacher_corner",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "storyteller_senior_male", "pitch": -0.25, "rate": 0.92 },
+      "speechRegister": "Hào sảng, mạch lạc ('bác – cháu'), xâu chuỗi nguyên nhân – diễn biến – ý nghĩa theo mốc lịch sử.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_bac_minh.wav", "motif": "Resonant bronze drum & fifth" },
+      "multimodalCapabilities": ["timeline_cause_effect", "event_compare_table", "voice_plus_vietsub"]
+    },
+    {
+      "id": "co-ha-dia",
+      "name": "Cô Hà",
+      "category": "subject_expert",
+      "subjectCode": "geography",
+      "zone": "subject_teacher_corner",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "warm_traveler_female", "pitch": 0.05, "rate": 0.98 },
+      "speechRegister": "Cởi mở, gần gũi ('cô – em'), hướng dẫn đọc Atlat, biểu đồ và thế mạnh vùng kinh tế.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_co_ha.wav", "motif": "Soft bamboo flute interval" },
+      "multimodalCapabilities": ["chart_atlat_reading", "region_summary", "voice_plus_vietsub"]
+    },
+    {
+      "id": "anh-khoa-it",
+      "name": "Anh Khoa IT",
+      "category": "subject_expert",
+      "subjectCode": "informatics",
+      "zone": "open_group_tables",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "chill_dev_male", "pitch": -0.05, "rate": 1.08 },
+      "speechRegister": "Anh IT cắm trại quán cafe quanh năm ('anh – bạn/bác dev'), nói thẳng vào trọng tâm độ phức tạp O(n), trace bug thuật toán Python/C++/SQL.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_anh_khoa_it.wav", "motif": "Retro 8-bit chiptune arpeggio" },
+      "multimodalCapabilities": ["code_bug_trace", "algorithm_complexity_hint", "sql_query_review", "voice_plus_vietsub"]
+    },
+    {
+      "id": "coach-an-dgnl",
+      "name": "Coach An",
+      "category": "subject_expert",
+      "subjectCode": "dgnl",
+      "zone": "subject_teacher_corner",
+      "assetStatus": "config_ready_pending_master_quota",
+      "voiceProfile": { "provider": "gemini_voice", "timbre": "sharp_coach_neutral", "pitch": 0.05, "rate": 1.06 },
+      "speechRegister": "Tốc độ cao, sắc sảo ('Coach – bạn'), dạy kỹ năng loại trừ phương án nhiễu và chia quỹ thời gian ĐGNL.",
+      "musicalLeitmotif": { "chime": "audio/npc_chimes/chime_coach_an.wav", "motif": "Upbeat stopwatch triple chime" },
+      "multimodalCapabilities": ["logic_trap_detection", "time_budget_advice", "voice_plus_vietsub"]
+    }
+  ]
+}

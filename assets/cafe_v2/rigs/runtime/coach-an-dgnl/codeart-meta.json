@@ -1,0 +1,470 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "codeart2d/rig_animate.py",
+  "spec_sha256": "4911af444b76168da8d758868fc0e23834128fb793e02942a137ff11b50f841c",
+  "renderer": {
+    "backend": "resvg_py",
+    "name": "resvg-py",
+    "version": "0.5.0",
+    "engine": "resvg 0.48.1",
+    "zoom": 1,
+    "size": [
+      64,
+      64
+    ],
+    "route": "pixel",
+    "coverage_ss": 8,
+    "coverage": 0.5,
+    "finish": "codeart_core.pixel_finish route D"
+  },
+  "palette": {
+    "colors": {
+      "accent": "#14b8a6",
+      "k": "#161826",
+      "hair": "#18181b",
+      "pants-sh": "#1e293b",
+      "shoe-sh": "#2c1d15",
+      "pants": "#334155",
+      "shoe": "#473328",
+      "top-sh": "#9a3412",
+      "skin-sh": "#c8845e",
+      "top": "#ea580c",
+      "skin": "#f0b98c",
+      "shirt": "#f8fafc",
+      "prop": "#facc15"
+    },
+    "variants": {}
+  },
+  "outputs": [
+    {
+      "path": "frames/idle-00.png",
+      "sha256": "6ac6b439c4a9a2f19d5df7e826924b9fbf8b51769c531ea4d369e1156bb29dda",
+      "bytes": 599
+    },
+    {
+      "path": "frames/idle-01.png",
+      "sha256": "803f42374198639c9d6870dee324145444740f4537cc56ebf03b4bf65fd57b9f",
+      "bytes": 573
+    },
+    {
+      "path": "frames/idle-02.png",
+      "sha256": "1041436a021c625117a20f9954f255ffdbb92eaa1ffd1330cb19d2df93c3ceb9",
+      "bytes": 603
+    },
+    {
+      "path": "frames/walk-00.png",
+      "sha256": "e3eb947df576bd699df2e7d1b346fbb4dae89560e9a8e8aa09a630a188d824d3",
+      "bytes": 669
+    },
+    {
+      "path": "frames/walk-01.png",
+      "sha256": "06ca36b8efc1ee924abf8f9d97dd747691ab61c2d1ff01f24aea82536be686b4",
+      "bytes": 618
+    },
+    {
+      "path": "frames/walk-02.png",
+      "sha256": "3372ed757d81fc3218b19af89bf7f040e92f4295a10b9f2820ba42af7d5ebb28",
+      "bytes": 602
+    },
+    {
+      "path": "frames/walk-03.png",
+      "sha256": "b63eec01a1f7ed310c066f0fc78d12cc998433fbe98a671654ab728251389f0e",
+      "bytes": 652
+    },
+    {
+      "path": "frames/walk-04.png",
+      "sha256": "7c6780457949c155859144c314d65af9a40330026523601de8c46bc0e698d0ab",
+      "bytes": 648
+    },
+    {
+      "path": "frames/walk-05.png",
+      "sha256": "de3ce884ea03093901738512f3c972a6cce885b42c37e40935f740b005a0377b",
+      "bytes": 632
+    },
+    {
+      "path": "frames/walk-06.png",
+      "sha256": "a8f2cff3f5c6ac15fa559b5305d07e65cd08937e635f162f958f8895fea6bc4d",
+      "bytes": 645
+    },
+    {
+      "path": "frames/walk-07.png",
+      "sha256": "a5be44e1a4cf2f24215cbda0521709ba8cc35054c1ab0e875638a4c08dd1db20",
+      "bytes": 651
+    },
+    {
+      "path": "frames/sit-00.png",
+      "sha256": "eadcce7b374b87f8d23fc7b15934a7a4b10c3277469a3534177ab627ac711b52",
+      "bytes": 644
+    },
+    {
+      "path": "frames/sit-01.png",
+      "sha256": "e3613dd35c7b6594158745ec1526e759dc636cead1f4d22b62163411ae683a55",
+      "bytes": 644
+    },
+    {
+      "path": "frames/talk-00.png",
+      "sha256": "021fe98c3ad043bc05d88f120cf0c2c4ab4969aefa7709ef18bb9d9a201c46c8",
+      "bytes": 636
+    },
+    {
+      "path": "frames/talk-01.png",
+      "sha256": "2898a0d979416b8d214cccf32365085ff49d7a5df60d7302c6c80eb5e3e04f24",
+      "bytes": 631
+    },
+    {
+      "path": "frames/talk-02.png",
+      "sha256": "bc94e9ef90336ae93f008b5c1c05078b6ba29887a3d9c9a03549c174500445f8",
+      "bytes": 604
+    },
+    {
+      "path": "frames/cast-00.png",
+      "sha256": "2a27dfd5fbedb7eef182bb349cefeb359509657da613e979c652e1051fcb911b",
+      "bytes": 679
+    },
+    {
+      "path": "frames/cast-01.png",
+      "sha256": "96153f68b13a91f7beddd1dc9177e2514724c3f35561001bc28079542eb3b8f7",
+      "bytes": 665
+    },
+    {
+      "path": "frames/cast-02.png",
+      "sha256": "3ad45cd65c427eb3d21758e362104a897b280fc7d41f3e5ed85df2400ee6d01c",
+      "bytes": 677
+    },
+    {
+      "path": "frames/cast-03.png",
+      "sha256": "03033d997a917eb7ae3090652261dbdd21dc5fe5a7ec51da8a50590c8065d2d2",
+      "bytes": 619
+    },
+    {
+      "path": "frames/wave_hi-00.png",
+      "sha256": "75650b91caaa098272cfe048ff7f1e1311e9756a442ebf635708e65294623d37",
+      "bytes": 594
+    },
+    {
+      "path": "frames/wave_hi-01.png",
+      "sha256": "7f309dbac9677f474953fc4764ad706294f1f31376b87a357d7b3b381802e290",
+      "bytes": 608
+    },
+    {
+      "path": "frames/wave_hi-02.png",
+      "sha256": "c54da7f8a10cc1984a89836e58395a4e4163e2524779bc4f6c791a4293af4333",
+      "bytes": 600
+    },
+    {
+      "path": "frames/wave_hi-03.png",
+      "sha256": "ee96de87fd57d1d96b31c406d12fd704f498ad8b925e3336f2b232120a08d4ff",
+      "bytes": 633
+    },
+    {
+      "path": "frames/nod-00.png",
+      "sha256": "beb08cbe6915974959d2abfb07ac500a223b657171e219ba09b12925a87d7139",
+      "bytes": 617
+    },
+    {
+      "path": "frames/nod-01.png",
+      "sha256": "1d0d13c274021c72d3480b4e50f4955374942d03d261ff3b17cdd716220b82b8",
+      "bytes": 602
+    },
+    {
+      "path": "frames/react_shock-01.png",
+      "sha256": "1318b1df565466835c8b88f9194744a5d64ab37bc29d69a8a580797bf3685b9e",
+      "bytes": 737
+    },
+    {
+      "path": "frames/cheer-00.png",
+      "sha256": "9d2f22f0dccab9f780dcccf7fc470b11dbb17c588397dd632a7faf364fdb8463",
+      "bytes": 652
+    },
+    {
+      "path": "frames/cheer-01.png",
+      "sha256": "6fd5599ae1cf40792c7539352e02d6dfb5fa9ca237e13d8d3529f12ea4cc9c90",
+      "bytes": 633
+    },
+    {
+      "path": "clips.json",
+      "sha256": "6cf58a140a8bf021a35d3813a99f513508054cad1e3e573af47ae3e92a8d57ce",
+      "bytes": 5412
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "rig_animate: FK and two-bone IK sampled per clip; pixel route: codeart_core.qa_pixels on every published frame against the route palette (partial alpha, exact palette, outline gaps, L-corners per codeart_core.QA_PIXEL_GATES); forge_core.seam_report (premultiplied MAE, seam over median adjacent step) on each loop of 3+ frames; planted-foot drift measured on the rig geometry (ankle x + stride * t, ankle y) per run of planted frames; IK clamps; lowest alpha row of grounded frames against the ground line; transparent margin; optional build_animation_clips run",
+    "notProven": [
+      "Appeal, silhouette, anatomy and readability at game scale: look at review/*.png.",
+      "Timing, weight and acting in motion: the checks measure geometry, not feel.",
+      "Planted-foot drift is measured on rig geometry; rendered pixels may still differ by coverage rounding or anti-aliasing when the per-frame travel is not a whole number of pixels.",
+      "build_animation_clips was not run (--build-clips not given)."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 10,
+        "threshold": 10
+      },
+      {
+        "id": "seam:idle",
+        "status": "pass",
+        "value": 1.2437,
+        "threshold": [
+          0.75,
+          1.3
+        ]
+      },
+      {
+        "id": "seam:walk",
+        "status": "pass",
+        "value": 1.0123,
+        "threshold": [
+          0.75,
+          1.3
+        ]
+      },
+      {
+        "id": "seam:talk",
+        "status": "pass",
+        "value": 1.0946,
+        "threshold": [
+          0.75,
+          1.3
+        ]
+      },
+      {
+        "id": "ik_foot_drift",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 0.0
+      },
+      {
+        "id": "ik_clamp",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "ground_row",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "margins",
+        "status": "pass",
+        "value": 0,
+        "threshold": 1
+      },
+      {
+        "id": "build_clips",
+        "status": "skipped",
+        "value": null,
+        "threshold": 0
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../archetypes/male_tech.rig.svg",
+        "sha256": "b704f36f3665183baf4d53facb430694895f81c3ef10aaed774882aef16963a7",
+        "bytes": 3526
+      },
+      {
+        "path": "../../cafe_cast.anim.json",
+        "sha256": "4911af444b76168da8d758868fc0e23834128fb793e02942a137ff11b50f841c",
+        "bytes": 7074
+      },
+      {
+        "path": "../../cafe_palette.json",
+        "sha256": "08fc8d8935938954a21cf735ef72f6a6edcb9880806803b8a0e45a2f8709352c",
+        "bytes": 4758
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/idle-00.png",
+        "sha256": "6ac6b439c4a9a2f19d5df7e826924b9fbf8b51769c531ea4d369e1156bb29dda",
+        "bytes": 599
+      },
+      {
+        "path": "frames/idle-01.png",
+        "sha256": "803f42374198639c9d6870dee324145444740f4537cc56ebf03b4bf65fd57b9f",
+        "bytes": 573
+      },
+      {
+        "path": "frames/idle-02.png",
+        "sha256": "1041436a021c625117a20f9954f255ffdbb92eaa1ffd1330cb19d2df93c3ceb9",
+        "bytes": 603
+      },
+      {
+        "path": "frames/walk-00.png",
+        "sha256": "e3eb947df576bd699df2e7d1b346fbb4dae89560e9a8e8aa09a630a188d824d3",
+        "bytes": 669
+      },
+      {
+        "path": "frames/walk-01.png",
+        "sha256": "06ca36b8efc1ee924abf8f9d97dd747691ab61c2d1ff01f24aea82536be686b4",
+        "bytes": 618
+      },
+      {
+        "path": "frames/walk-02.png",
+        "sha256": "3372ed757d81fc3218b19af89bf7f040e92f4295a10b9f2820ba42af7d5ebb28",
+        "bytes": 602
+      },
+      {
+        "path": "frames/walk-03.png",
+        "sha256": "b63eec01a1f7ed310c066f0fc78d12cc998433fbe98a671654ab728251389f0e",
+        "bytes": 652
+      },
+      {
+        "path": "frames/walk-04.png",
+        "sha256": "7c6780457949c155859144c314d65af9a40330026523601de8c46bc0e698d0ab",
+        "bytes": 648
+      },
+      {
+        "path": "frames/walk-05.png",
+        "sha256": "de3ce884ea03093901738512f3c972a6cce885b42c37e40935f740b005a0377b",
+        "bytes": 632
+      },
+      {
+        "path": "frames/walk-06.png",
+        "sha256": "a8f2cff3f5c6ac15fa559b5305d07e65cd08937e635f162f958f8895fea6bc4d",
+        "bytes": 645
+      },
+      {
+        "path": "frames/walk-07.png",
+        "sha256": "a5be44e1a4cf2f24215cbda0521709ba8cc35054c1ab0e875638a4c08dd1db20",
+        "bytes": 651
+      },
+      {
+        "path": "frames/sit-00.png",
+        "sha256": "eadcce7b374b87f8d23fc7b15934a7a4b10c3277469a3534177ab627ac711b52",
+        "bytes": 644
+      },
+      {
+        "path": "frames/sit-01.png",
+        "sha256": "e3613dd35c7b6594158745ec1526e759dc636cead1f4d22b62163411ae683a55",
+        "bytes": 644
+      },
+      {
+        "path": "frames/talk-00.png",
+        "sha256": "021fe98c3ad043bc05d88f120cf0c2c4ab4969aefa7709ef18bb9d9a201c46c8",
+        "bytes": 636
+      },
+      {
+        "path": "frames/talk-01.png",
+        "sha256": "2898a0d979416b8d214cccf32365085ff49d7a5df60d7302c6c80eb5e3e04f24",
+        "bytes": 631
+      },
+      {
+        "path": "frames/talk-02.png",
+        "sha256": "bc94e9ef90336ae93f008b5c1c05078b6ba29887a3d9c9a03549c174500445f8",
+        "bytes": 604
+      },
+      {
+        "path": "frames/cast-00.png",
+        "sha256": "2a27dfd5fbedb7eef182bb349cefeb359509657da613e979c652e1051fcb911b",
+        "bytes": 679
+      },
+      {
+        "path": "frames/cast-01.png",
+        "sha256": "96153f68b13a91f7beddd1dc9177e2514724c3f35561001bc28079542eb3b8f7",
+        "bytes": 665
+      },
+      {
+        "path": "frames/cast-02.png",
+        "sha256": "3ad45cd65c427eb3d21758e362104a897b280fc7d41f3e5ed85df2400ee6d01c",
+        "bytes": 677
+      },
+      {
+        "path": "frames/cast-03.png",
+        "sha256": "03033d997a917eb7ae3090652261dbdd21dc5fe5a7ec51da8a50590c8065d2d2",
+        "bytes": 619
+      },
+      {
+        "path": "frames/wave_hi-00.png",
+        "sha256": "75650b91caaa098272cfe048ff7f1e1311e9756a442ebf635708e65294623d37",
+        "bytes": 594
+      },
+      {
+        "path": "frames/wave_hi-01.png",
+        "sha256": "7f309dbac9677f474953fc4764ad706294f1f31376b87a357d7b3b381802e290",
+        "bytes": 608
+      },
+      {
+        "path": "frames/wave_hi-02.png",
+        "sha256": "c54da7f8a10cc1984a89836e58395a4e4163e2524779bc4f6c791a4293af4333",
+        "bytes": 600
+      },
+      {
+        "path": "frames/wave_hi-03.png",
+        "sha256": "ee96de87fd57d1d96b31c406d12fd704f498ad8b925e3336f2b232120a08d4ff",
+        "bytes": 633
+      },
+      {
+        "path": "frames/nod-00.png",
+        "sha256": "beb08cbe6915974959d2abfb07ac500a223b657171e219ba09b12925a87d7139",
+        "bytes": 617
+      },
+      {
+        "path": "frames/nod-01.png",
+        "sha256": "1d0d13c274021c72d3480b4e50f4955374942d03d261ff3b17cdd716220b82b8",
+        "bytes": 602
+      },
+      {
+        "path": "frames/react_shock-01.png",
+        "sha256": "1318b1df565466835c8b88f9194744a5d64ab37bc29d69a8a580797bf3685b9e",
+        "bytes": 737
+      },
+      {
+        "path": "frames/cheer-00.png",
+        "sha256": "9d2f22f0dccab9f780dcccf7fc470b11dbb17c588397dd632a7faf364fdb8463",
+        "bytes": 652
+      },
+      {
+        "path": "frames/cheer-01.png",
+        "sha256": "6fd5599ae1cf40792c7539352e02d6dfb5fa9ca237e13d8d3529f12ea4cc9c90",
+        "bytes": 633
+      },
+      {
+        "path": "clips.json",
+        "sha256": "6cf58a140a8bf021a35d3813a99f513508054cad1e3e573af47ae3e92a8d57ce",
+        "bytes": 5412
+      }
+    ],
+    "tool": {
+      "name": "codeart2d/rig_animate.py",
+      "version": "0.5.0"
+    }
+  },
+  "route": "pixel",
+  "rig": {
+    "path": "../../archetypes/male_tech.rig.svg",
+    "sha256": "b704f36f3665183baf4d53facb430694895f81c3ef10aaed774882aef16963a7",
+    "bytes": 3526
+  },
+  "anim": {
+    "path": "../../cafe_cast.anim.json",
+    "sha256": "4911af444b76168da8d758868fc0e23834128fb793e02942a137ff11b50f841c",
+    "bytes": 7074
+  }
+}

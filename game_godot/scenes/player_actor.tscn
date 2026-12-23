@@ -1,16 +1,16 @@
 [gd_scene load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_kw1xs"]
-[ext_resource type="SpriteFrames" path="res://resources/fx/walk_dust.tres" id="2_ceqbu"]
-[ext_resource type="SpriteFrames" path="res://resources/fx/focus_halo.tres" id="3_rg0p1"]
-[ext_resource type="SpriteFrames" path="res://resources/characters/an-nhien.tres" id="4_mjl3m"]
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_cdkhx"]
+[ext_resource type="SpriteFrames" path="res://resources/fx/walk_dust.tres" id="2_uuxx3"]
+[ext_resource type="SpriteFrames" path="res://resources/fx/focus_halo.tres" id="3_el4tf"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/an-nhien.tres" id="4_gpedy"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_4tne0"]
+[sub_resource type="CircleShape2D" id="CircleShape2D_tn7db"]
 radius = 15.0
 
 [node name="Player" type="CharacterBody2D"]
 collision_mask = 2
-script = ExtResource("1_kw1xs")
+script = ExtResource("1_cdkhx")
 speed = 215.0
 acceleration = 1450.0
 friction = 1250.0
@@ -19,23 +19,23 @@ friction = 1250.0
 visible = false
 position = Vector2(0, 8)
 scale = Vector2(0.8, 0.8)
-sprite_frames = ExtResource("2_ceqbu")
+sprite_frames = ExtResource("2_uuxx3")
 animation = &"loop"
 
 [node name="FocusHalo" type="AnimatedSprite2D" parent="."]
 visible = false
 position = Vector2(0, -34)
-sprite_frames = ExtResource("3_rg0p1")
+sprite_frames = ExtResource("3_el4tf")
 animation = &"loop"
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 position = Vector2(0, -36)
 scale = Vector2(1.08, 1.08)
-sprite_frames = ExtResource("4_mjl3m")
+sprite_frames = ExtResource("4_gpedy")
 animation = &"cast"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("CircleShape2D_4tne0")
+shape = SubResource("CircleShape2D_tn7db")
 
 [node name="FollowCamera2D" type="Camera2D" parent="."]
 limit_left = 0

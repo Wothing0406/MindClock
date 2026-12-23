@@ -1,0 +1,326 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "26e28b0210d29c98e354121ef956d5f7405d50e951ce8d9af98f31cd68a5d66a",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#131c24",
+      "b": "#1e293b",
+      "t": "#0d7377",
+      "c": "#2dd4bf",
+      "a": "#f59e0b",
+      "y": "#fde68a",
+      "p": "#f7f3ea"
+    },
+    "variants": {
+      "default_cafe": {},
+      "ong_hoa_warm": {
+        "t": "#785032",
+        "c": "#d97706",
+        "b": "#29201b"
+      },
+      "khoa_it_dark": {
+        "t": "#0f172a",
+        "c": "#38bdf8",
+        "b": "#090d16"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "default_cafe/frames/talk-0.png",
+      "sha256": "a4fd3fe1034640f3c462ff74b4aaca65cf60cbf983fc472bb4a30929681750c6",
+      "bytes": 328
+    },
+    {
+      "path": "default_cafe/frames/talk-1.png",
+      "sha256": "6d11fb04abe859486fa4bc600d795db50515231397680b90dcab7251034af833",
+      "bytes": 345
+    },
+    {
+      "path": "ong_hoa_warm/frames/talk-0.png",
+      "sha256": "d5e6f32098b1992b54fc78f2bdc6006994c7cd4d4a49a03fe8c4702624d24dc9",
+      "bytes": 327
+    },
+    {
+      "path": "ong_hoa_warm/frames/talk-1.png",
+      "sha256": "d779f8b48c41861b941dc323f31246da57eabf76dccec9c5de3b8d104b9797b4",
+      "bytes": 343
+    },
+    {
+      "path": "khoa_it_dark/frames/talk-0.png",
+      "sha256": "de383f810b2c69d7c0a7ef0c36786b17baf6476621afbc308600b0b6404ad8d3",
+      "bytes": 316
+    },
+    {
+      "path": "khoa_it_dark/frames/talk-1.png",
+      "sha256": "3a02e9264242a1dd03080c3875cf7cd5460a51501bd7e3cb97f31c65993cfed3",
+      "bytes": 333
+    },
+    {
+      "path": "default_cafe/clips.json",
+      "sha256": "d8590d51a78e71f3b4acc753012e94c9f06938b12065db3f83c33e7c3bc3f76b",
+      "bytes": 515
+    },
+    {
+      "path": "ong_hoa_warm/clips.json",
+      "sha256": "d8590d51a78e71f3b4acc753012e94c9f06938b12065db3f83c33e7c3bc3f76b",
+      "bytes": 515
+    },
+    {
+      "path": "khoa_it_dark/clips.json",
+      "sha256": "d8590d51a78e71f3b4acc753012e94c9f06938b12065db3f83c33e7c3bc3f76b",
+      "bytes": 515
+    },
+    {
+      "path": "preview-x4.png",
+      "sha256": "397daad41740545d9793958527ab2885b576e525808f3bb9209d3761c07e87cd",
+      "bytes": 2773
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 0,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../dialogue-box.pixelspec.json",
+        "sha256": "26e28b0210d29c98e354121ef956d5f7405d50e951ce8d9af98f31cd68a5d66a",
+        "bytes": 3220
+      }
+    ],
+    "outputs": [
+      {
+        "path": "default_cafe/frames/talk-0.png",
+        "sha256": "a4fd3fe1034640f3c462ff74b4aaca65cf60cbf983fc472bb4a30929681750c6",
+        "bytes": 328
+      },
+      {
+        "path": "default_cafe/frames/talk-1.png",
+        "sha256": "6d11fb04abe859486fa4bc600d795db50515231397680b90dcab7251034af833",
+        "bytes": 345
+      },
+      {
+        "path": "ong_hoa_warm/frames/talk-0.png",
+        "sha256": "d5e6f32098b1992b54fc78f2bdc6006994c7cd4d4a49a03fe8c4702624d24dc9",
+        "bytes": 327
+      },
+      {
+        "path": "ong_hoa_warm/frames/talk-1.png",
+        "sha256": "d779f8b48c41861b941dc323f31246da57eabf76dccec9c5de3b8d104b9797b4",
+        "bytes": 343
+      },
+      {
+        "path": "khoa_it_dark/frames/talk-0.png",
+        "sha256": "de383f810b2c69d7c0a7ef0c36786b17baf6476621afbc308600b0b6404ad8d3",
+        "bytes": 316
+      },
+      {
+        "path": "khoa_it_dark/frames/talk-1.png",
+        "sha256": "3a02e9264242a1dd03080c3875cf7cd5460a51501bd7e3cb97f31c65993cfed3",
+        "bytes": 333
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.5.0"
+    },
+    "frames": [
+      {
+        "file": "default_cafe/frames/talk-0.png",
+        "variant": "default_cafe",
+        "frame": "talk-0",
+        "visible": 2066,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          6,
+          93,
+          29
+        ]
+      },
+      {
+        "file": "default_cafe/frames/talk-1.png",
+        "variant": "default_cafe",
+        "frame": "talk-1",
+        "visible": 2066,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          6,
+          93,
+          29
+        ]
+      },
+      {
+        "file": "ong_hoa_warm/frames/talk-0.png",
+        "variant": "ong_hoa_warm",
+        "frame": "talk-0",
+        "visible": 2066,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          6,
+          93,
+          29
+        ]
+      },
+      {
+        "file": "ong_hoa_warm/frames/talk-1.png",
+        "variant": "ong_hoa_warm",
+        "frame": "talk-1",
+        "visible": 2066,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          6,
+          93,
+          29
+        ]
+      },
+      {
+        "file": "khoa_it_dark/frames/talk-0.png",
+        "variant": "khoa_it_dark",
+        "frame": "talk-0",
+        "visible": 2066,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          6,
+          93,
+          29
+        ]
+      },
+      {
+        "file": "khoa_it_dark/frames/talk-1.png",
+        "variant": "khoa_it_dark",
+        "frame": "talk-1",
+        "visible": 2066,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          6,
+          93,
+          29
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "cafe-dialogue-box",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      96,
+      36
+    ],
+    "anchor_px": [
+      48,
+      36
+    ],
+    "outline": "solid",
+    "variants": {
+      "default_cafe": "default_cafe",
+      "ong_hoa_warm": "ong_hoa_warm",
+      "khoa_it_dark": "khoa_it_dark"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "talk-0",
+        "file": "frames/talk-0.png"
+      },
+      {
+        "index": 1,
+        "name": "talk-1",
+        "file": "frames/talk-1.png"
+      }
+    ],
+    "clips": {
+      "manifest_schema": "generate2dsprite.animation_clips.v2",
+      "manifests": {
+        "default_cafe": "default_cafe/clips.json",
+        "ong_hoa_warm": "ong_hoa_warm/clips.json",
+        "khoa_it_dark": "khoa_it_dark/clips.json"
+      },
+      "bundles": {},
+      "per_clip": {
+        "prompt_blink": {
+          "frames": 2,
+          "merged_empty_tail": 0
+        }
+      }
+    },
+    "preview": {
+      "file": "preview-x4.png",
+      "scale": 4,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

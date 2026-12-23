@@ -1,0 +1,46 @@
+{
+  "schema": "generate2dsprite.godot_sprite3d.v1",
+  "clip": "talk_emote",
+  "frame_size": [
+    112,
+    112
+  ],
+  "output_origin": [
+    56.0,
+    104.0
+  ],
+  "sprite3d_offset": [
+    0.0,
+    48.0
+  ],
+  "reference_subject_height_px": 86.0,
+  "world_height": 0.86,
+  "recommended_pixel_size": 0.01,
+  "rendered_subject_height_world": 0.86,
+  "scale_source": "Godot default pixel size",
+  "billboard": "enabled",
+  "texture_filter": "nearest",
+  "duration_ms": 167,
+  "fps": 5.997001499250374,
+  "frames": [
+    "frames/frame-010.png",
+    "frames/frame-011.png",
+    "frames/frame-010.png",
+    "frames/frame-011.png"
+  ],
+  "frame_sha256": [
+    "93cacd98a1f6faf5bcca6956f73f5306a006c786f4acd38bdbda8ff47954e29c",
+    "25d72daa0df4ae05bd43ddfb8efda1e719f981414a41f193b6c6d12fe61fa1a3",
+    "93cacd98a1f6faf5bcca6956f73f5306a006c786f4acd38bdbda8ff47954e29c",
+    "25d72daa0df4ae05bd43ddfb8efda1e719f981414a41f193b6c6d12fe61fa1a3"
+  ],
+  "durations_ms": [
+    167,
+    166,
+    167,
+    167
+  ],
+  "loop": true,
+  "loop_policy": "cycle",
+  "events_ms": []
+}

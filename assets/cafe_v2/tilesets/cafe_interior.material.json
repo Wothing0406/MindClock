@@ -1,0 +1,75 @@
+{
+  "schema": "codeart2d.material_spec.v1",
+  "tile_size": 16,
+  "variants": 4,
+  "seed": 19,
+  "materials": {
+    "wood_floor": {
+      "ramp": ["#8c5733", "#a86c42", "#c98b54", "#dfb07e"],
+      "texture": {
+        "base": 2,
+        "marks": [
+          { "rows": ["11111"], "weight": 3 },
+          { "rows": ["333"], "weight": 2 },
+          { "rows": ["1"], "weight": 1 }
+        ],
+        "marks_per_tile": [2, 4]
+      }
+    },
+    "stone_zone": {
+      "ramp": ["#5c554d", "#7b7267", "#9a8f82", "#bfb4a6"],
+      "texture": {
+        "base": 2,
+        "marks": [
+          { "rows": ["33", "1."], "weight": 2 },
+          { "rows": ["1"], "weight": 2 }
+        ],
+        "marks_per_tile": [2, 3]
+      },
+      "edge": { "colors": [0], "against": ["wood_floor"] }
+    },
+    "sun_rug": {
+      "ramp": ["#a68553", "#c4a36e", "#e2c799", "#f5e3be"],
+      "texture": {
+        "base": 2,
+        "marks": [
+          { "rows": ["33"], "weight": 2 },
+          { "rows": ["11"], "weight": 2 }
+        ],
+        "marks_per_tile": [2, 3]
+      },
+      "edge": { "colors": [0], "against": ["wood_floor"] }
+    },
+    "group_carpet": {
+      "ramp": ["#07484b", "#0a5d61", "#0d7377", "#14a3a8"],
+      "texture": {
+        "base": 2,
+        "marks": [
+          { "rows": ["33"], "weight": 2 },
+          { "rows": ["11"], "weight": 2 }
+        ],
+        "marks_per_tile": [2, 3]
+      },
+      "edge": { "colors": [3], "against": ["wood_floor"] }
+    },
+    "cafe_wall": {
+      "ramp": ["#2d1b13", "#3d251b", "#4b2e21", "#6b4432"],
+      "walkable": false,
+      "texture": {
+        "base": 2,
+        "marks": [
+          { "rows": ["3333"], "weight": 3 },
+          { "rows": ["00"], "weight": 2 }
+        ],
+        "marks_per_tile": [2, 3]
+      },
+      "edge": { "colors": [0], "against": ["wood_floor", "stone_zone", "sun_rug", "group_carpet"] }
+    }
+  },
+  "sets": [
+    { "kind": "wang_corner", "materials": ["wood_floor", "cafe_wall"] },
+    { "kind": "wang_corner", "materials": ["wood_floor", "stone_zone"] },
+    { "kind": "wang_corner", "materials": ["wood_floor", "sun_rug"] },
+    { "kind": "wang_corner", "materials": ["wood_floor", "group_carpet"] }
+  ]
+}

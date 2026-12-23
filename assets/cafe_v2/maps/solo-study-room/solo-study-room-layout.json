@@ -1,0 +1,269 @@
+{
+  "schema": "codeart2d.layout_spec.v1",
+  "map_id": "solo-study-room",
+  "size": [
+    24,
+    16
+  ],
+  "tile_size": 16,
+  "seed": 21,
+  "materials": {
+    "wood_floor": {
+      "color": "#c98b54",
+      "walkable": true,
+      "priority": 1
+    },
+    "sun_rug": {
+      "color": "#e2c799",
+      "walkable": true,
+      "priority": 2
+    },
+    "room_wall": {
+      "color": "#4b2e21",
+      "walkable": false,
+      "priority": 3
+    }
+  },
+  "base": "wood_floor",
+  "terrain": [
+    {
+      "id": "north-wall",
+      "shape": "rect",
+      "material": "room_wall",
+      "box": [
+        0,
+        0,
+        24,
+        2
+      ]
+    },
+    {
+      "id": "south-wall",
+      "shape": "rect",
+      "material": "room_wall",
+      "box": [
+        0,
+        14,
+        24,
+        16
+      ]
+    },
+    {
+      "id": "study-rug",
+      "shape": "ellipse",
+      "material": "sun_rug",
+      "center": [
+        12,
+        8
+      ],
+      "radius": [
+        4.5,
+        3.0
+      ]
+    },
+    {
+      "id": "cafe-door-path",
+      "shape": "road",
+      "material": "sun_rug",
+      "width": 2.0,
+      "points": [
+        [
+          -1,
+          8
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          7,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "arena-door-path",
+      "shape": "road",
+      "material": "sun_rug",
+      "width": 2.0,
+      "points": [
+        [
+          17,
+          8
+        ],
+        [
+          21,
+          8
+        ],
+        [
+          25,
+          8
+        ]
+      ]
+    }
+  ],
+  "actor": {
+    "radius": 5,
+    "ySquash": 1.0
+  },
+  "props": {
+    "solo_window_desk": {
+      "color": "#6f4428",
+      "size": [
+        54,
+        30
+      ],
+      "anchor_px": [
+        27,
+        26
+      ],
+      "footprint": {
+        "shape": "rect",
+        "offset": [
+          0,
+          -6
+        ],
+        "width": 46,
+        "depth": 18
+      },
+      "solid": true,
+      "interactions": [
+        {
+          "name": "sit_and_focus",
+          "offset": [
+            0,
+            14
+          ],
+          "reach": 22
+        },
+        {
+          "name": "toggle_pomodoro_25",
+          "offset": [
+            -22,
+            12
+          ],
+          "reach": 20
+        }
+      ],
+      "pixelspec": "../../props/solo_desk.pixelspec.json"
+    },
+    "bookshelf": {
+      "color": "#5c3620",
+      "size": [
+        48,
+        28
+      ],
+      "anchor_px": [
+        24,
+        25
+      ],
+      "footprint": {
+        "shape": "rect",
+        "offset": [
+          0,
+          -6
+        ],
+        "width": 42,
+        "depth": 14
+      },
+      "solid": true,
+      "interactions": [
+        {
+          "name": "summon_subject_npc",
+          "offset": [
+            0,
+            14
+          ],
+          "reach": 24
+        }
+      ],
+      "pixelspec": "../../props/bookshelf.pixelspec.json"
+    },
+    "mini_jukebox": {
+      "color": "#0d7377",
+      "size": [
+        20,
+        28
+      ],
+      "anchor_px": [
+        10,
+        26
+      ],
+      "footprint": {
+        "shape": "rect",
+        "offset": [
+          0,
+          -5
+        ],
+        "width": 16,
+        "depth": 10
+      },
+      "solid": true,
+      "interactions": [
+        {
+          "name": "jukebox_youtube",
+          "offset": [
+            14,
+            0
+          ],
+          "reach": 20
+        }
+      ],
+      "pixelspec": "../../props/jukebox.pixelspec.json"
+    }
+  },
+  "objects": [
+    {
+      "id": "solo-desk-main",
+      "prop": "solo_window_desk",
+      "x": 192,
+      "y": 112
+    },
+    {
+      "id": "solo-bookshelf",
+      "prop": "bookshelf",
+      "x": 288,
+      "y": 64
+    },
+    {
+      "id": "solo-jukebox",
+      "prop": "mini_jukebox",
+      "x": 96,
+      "y": 64
+    }
+  ],
+  "spawns": [
+    {
+      "id": "from-cafe",
+      "x": 44,
+      "y": 128,
+      "facing": "east"
+    },
+    {
+      "id": "linh-check-spot",
+      "x": 192,
+      "y": 160,
+      "facing": "north"
+    },
+    {
+      "id": "tutor-summon-spot",
+      "x": 256,
+      "y": 128,
+      "facing": "west"
+    }
+  ],
+  "exits": [
+    {
+      "id": "back-to-cafe",
+      "edge": "west",
+      "road": "cafe-door-path",
+      "to": "cafe-main:from-solo"
+    },
+    {
+      "id": "to-boss-arena",
+      "edge": "east",
+      "road": "arena-door-path",
+      "to": "boss-arena:from-cafe"
+    }
+  ]
+}

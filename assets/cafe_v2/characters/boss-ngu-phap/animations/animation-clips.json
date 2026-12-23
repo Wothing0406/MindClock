@@ -1,0 +1,1441 @@
+{
+  "schema": "generate2dsprite.animation_clips.v2",
+  "source_manifest": {
+    "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/clips.json",
+    "file_sha256": "eaece98107b504ff3780e96fac5bc996bd0b120c8e0d90c7d81ad61527d9e844",
+    "copy": "source-manifest.json"
+  },
+  "frame_size": [
+    112,
+    112
+  ],
+  "anchor_px": [
+    56,
+    104
+  ],
+  "anchor_semantics": "shared canvas/root origin, often a ground reference; not per-frame visible bottom",
+  "sampling": "nearest",
+  "pixel_art": true,
+  "art_source": "host_image",
+  "body_height_px": 86,
+  "shadow": {
+    "rx": 24,
+    "ry": 6,
+    "opacity": 0.28
+  },
+  "frames": [
+    {
+      "index": 0,
+      "name": "idle-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/idle-0.png",
+        "file_sha256": "3e0b8526452d99e4aacebed0f820223cf7361a490a82629ce43a2ca0b2f49664",
+        "bytes": 13166,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "13a4b4ff2ec3b4eb71d44081a19e439f15be02fed062c98fd0fd1e36a26e1318",
+      "transparent_pixel_count": 8567,
+      "visible_pixel_count": 3977,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-00.png"
+    },
+    {
+      "index": 1,
+      "name": "idle-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/idle-1.png",
+        "file_sha256": "ab3451a425797a7137fd0ab2688dcc1ed91e55cdebddc633768b7ca44edaf6a2",
+        "bytes": 13282,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "0bbad148116529fcac0cbc6d64b8baa16bab904ab9f16ec39fe86a612c52a23f",
+      "transparent_pixel_count": 8501,
+      "visible_pixel_count": 4043,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-01.png"
+    },
+    {
+      "index": 2,
+      "name": "idle-2",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/idle-2.png",
+        "file_sha256": "b857fce141a0a25f052145ebc3a9d2c90305c8cdadacec276534e8eae53ac65a",
+        "bytes": 13327,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "20ae9d2f5f9f4084af1ae6688c47dbca510c6bcc5d88ed3e13d00aaefed1ee6a",
+      "transparent_pixel_count": 8502,
+      "visible_pixel_count": 4042,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-02.png"
+    },
+    {
+      "index": 3,
+      "name": "idle-3",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/idle-3.png",
+        "file_sha256": "65b6c2a605e3c722cab36478e205d24f8750b914e0fa0d0ad01e128d7c5ec124",
+        "bytes": 13300,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "0b79d2132a4b7d94696eea0d513fe5c7fe8930c7ea649de1c2b99317e5c629e3",
+      "transparent_pixel_count": 8517,
+      "visible_pixel_count": 4027,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-03.png"
+    },
+    {
+      "index": 4,
+      "name": "walk-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/walk-0.png",
+        "file_sha256": "a6ad35c6072104a5d9c7f2abcd30f885e6ae327ea7c363a29a1bb7d66272ad00",
+        "bytes": 12423,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "447299c114890aaaec73b302cd101110a131bf15701c1159c3a570b78e6e4249",
+      "transparent_pixel_count": 8803,
+      "visible_pixel_count": 3741,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-04.png"
+    },
+    {
+      "index": 5,
+      "name": "walk-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/walk-1.png",
+        "file_sha256": "2b7c31115ae578c1b1009443c7d93b7265616cceb78042df84e86d3891f94778",
+        "bytes": 9662,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "3426e0a5b397297f5b9c38616ed096363b0fcd91b63b3192b30d80e094c0f734",
+      "transparent_pixel_count": 9758,
+      "visible_pixel_count": 2786,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-05.png"
+    },
+    {
+      "index": 6,
+      "name": "walk-2",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/walk-2.png",
+        "file_sha256": "d885809e3b6526e88131d95df5c9467fadf6a6a1ed05ce9f14045b54acc0591a",
+        "bytes": 9372,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "a5e160cb8ace042a4c731fdc06a7fcaf994e7600031265b40eb970d35a1810ae",
+      "transparent_pixel_count": 9775,
+      "visible_pixel_count": 2769,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-06.png"
+    },
+    {
+      "index": 7,
+      "name": "walk-3",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/walk-3.png",
+        "file_sha256": "fc7c2ff9da0c3079cee2ac801acef837326c05e91a2870e844edef76672e5884",
+        "bytes": 9572,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "fa9164ffbfe3bec81928ecadead001a1f4be16c6ee0378435e5d17dbbd9fbe3f",
+      "transparent_pixel_count": 9757,
+      "visible_pixel_count": 2787,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-07.png"
+    },
+    {
+      "index": 8,
+      "name": "hit-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/hit-0.png",
+        "file_sha256": "aef0e22915a9f03311f44595f15dbdf00bb73910ec238d3d6401d4e6291a5544",
+        "bytes": 11227,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "909f753018d76ec418061855f1bb32ea4d600db1725cd546b3036f579e3f6803",
+      "transparent_pixel_count": 9017,
+      "visible_pixel_count": 3527,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-08.png"
+    },
+    {
+      "index": 9,
+      "name": "hit-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/hit-1.png",
+        "file_sha256": "4a0292b2c405255ec578514bca2604d51c831ed933ec806af13ddda9afb80bd8",
+        "bytes": 10762,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "d050ad018132ebc7678b2580f44cc3d29580397f677c013bd2fe99ff505f980b",
+      "transparent_pixel_count": 9625,
+      "visible_pixel_count": 2919,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-09.png"
+    },
+    {
+      "index": 10,
+      "name": "cast-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/cast-0.png",
+        "file_sha256": "0a13b19757df6e5068e4e6f75913fce0d19e937fc8c19266d3b05be3a5449f8c",
+        "bytes": 12011,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "f730a6341bd1725a28331aa91c666a4f49b1f18b776d6343d3a0aea023efb8c9",
+      "transparent_pixel_count": 8936,
+      "visible_pixel_count": 3608,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-10.png"
+    },
+    {
+      "index": 11,
+      "name": "cast-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/cast-1.png",
+        "file_sha256": "a15216ce43970415a1b00de37778d339d33a2459a04b77b4a8c95d6a41c10ec0",
+        "bytes": 11576,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "e62e8620ef5af1a2b928f3d6dacef7f2f338c390dd899ce461c0d692cd1a82c5",
+      "transparent_pixel_count": 9142,
+      "visible_pixel_count": 3402,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-11.png"
+    },
+    {
+      "index": 12,
+      "name": "rage-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/rage-0.png",
+        "file_sha256": "87000d9cab8abbb34e1d20f13066507559cb1bba449b2b7eb9fb956fabad2954",
+        "bytes": 17710,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "7804e73c262effa280a4672499ab71c0353baf826c2701cb659a3c37e3a73e3e",
+      "transparent_pixel_count": 7131,
+      "visible_pixel_count": 5413,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-12.png"
+    },
+    {
+      "index": 13,
+      "name": "rage-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/rage-1.png",
+        "file_sha256": "6d8f620b235bc481e7acc4eee341351e163aa79463254a23122b07e923c8a2b5",
+        "bytes": 18103,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "dcc635770937fba8f221770ccf18c60acffa35705954ed6f22e9c6ce30c314cb",
+      "transparent_pixel_count": 6557,
+      "visible_pixel_count": 5987,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-13.png"
+    },
+    {
+      "index": 14,
+      "name": "defeat-0",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/defeat-0.png",
+        "file_sha256": "41b6f92f3ae068c64ddae00ad5d06832736b93aa41c4e15f18519b2ba22b11e1",
+        "bytes": 5712,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "dc2ec5df037fb988021d80e16020c9897ad0ce29b11540851693e0054f4d3b88",
+      "transparent_pixel_count": 10895,
+      "visible_pixel_count": 1649,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-14.png"
+    },
+    {
+      "index": 15,
+      "name": "defeat-1",
+      "source": {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/defeat-1.png",
+        "file_sha256": "79e954a5cb9166bbe77a19964b6172963112690e4219d8c5e37d839109cc6800",
+        "bytes": 4970,
+        "size": [
+          112,
+          112
+        ],
+        "mode": "RGBA"
+      },
+      "rgba_pixel_sha256": "e835bf58f751baaa345bff15facd1e32b6b8ea257556d7e3e969ef5552fe9154",
+      "transparent_pixel_count": 11083,
+      "visible_pixel_count": 1461,
+      "near_duplicates": [],
+      "holds": [],
+      "file": "frames/frame-15.png"
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "duration_ms": [
+        233,
+        200,
+        234,
+        200
+      ],
+      "loop": true,
+      "total_duration_ms": 867,
+      "nominal_fps": null,
+      "average_fps": 4.61361014994233,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        14,
+        12,
+        14,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          14,
+          12,
+          14,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 52.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 5.795839,
+        "adjacent_median": 9.327069,
+        "adjacent_p95": 10.79486,
+        "adjacent_max": 10.957948,
+        "seam_over_median": 0.6214,
+        "seam_over_p95": 0.536907,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 9.328311,
+        "wrap_ratio": 0.621317
+      },
+      "telegraph": [],
+      "preview": {
+        "file": "clips/clip-00.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 233,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 233,
+            "duration_ms": 200,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 433,
+            "duration_ms": 234,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 667,
+            "duration_ms": 200,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 867,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "4bdeec52342ea542bdef468dfeea70a38fd4396926eded4bb62d94c181a5b407",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 8.708041,
+          "alpha_mae": 4.675542,
+          "changed_visible_pixels": 4116
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 11.297061,
+          "alpha_mae": 9.940609,
+          "changed_visible_pixels": 4278
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 9.474915,
+          "alpha_mae": 8.88353,
+          "changed_visible_pixels": 4228
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 6.69781,
+        "alpha_mae": 3.089923,
+        "changed_visible_pixels": 4057
+      }
+    },
+    "walk": {
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_ms": [
+        167,
+        166,
+        167,
+        167
+      ],
+      "loop": true,
+      "total_duration_ms": 667,
+      "nominal_fps": 6.0,
+      "average_fps": 5.997001499250374,
+      "loop_policy": "cycle",
+      "timing_source": "ticks",
+      "ticks": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "tick_hz": 60,
+      "fps_rational": "6/1",
+      "events_ms": [],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          10,
+          10,
+          10,
+          10
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 40.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "seam": {
+        "frames": 4,
+        "seam": 27.708207,
+        "adjacent_median": 10.196787,
+        "adjacent_p95": 25.864278,
+        "adjacent_max": 27.60511,
+        "seam_over_median": 2.717347,
+        "seam_over_p95": 1.071293,
+        "method": "premultiplied RGBA mean absolute difference (0-255); seam = last -> first",
+        "adjacent_mean": 14.966618,
+        "wrap_ratio": 1.851334
+      },
+      "telegraph": [],
+      "preview": {
+        "file": "clips/clip-01.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 167,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 167,
+            "duration_ms": 166,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 333,
+            "duration_ms": 167,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 500,
+            "duration_ms": 167,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 667,
+        "native_loop_count": 0,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "a2fca8f9e04af91e424fdb1b610610ee290f47fe5a430fb0f0a1f73e632ab253",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 21.94672,
+          "alpha_mae": 44.580277,
+          "changed_visible_pixels": 4359
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 10.173761,
+          "alpha_mae": 10.265864,
+          "changed_visible_pixels": 3023
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 7.282021,
+          "alpha_mae": 6.545759,
+          "changed_visible_pixels": 2931
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": true,
+        "premultiplied_rgb_mae": 21.806362,
+        "alpha_mae": 45.413744,
+        "changed_visible_pixels": 4378
+      }
+    },
+    "hit": {
+      "frames": [
+        8,
+        9
+      ],
+      "duration_ms": [
+        167,
+        200
+      ],
+      "loop": false,
+      "total_duration_ms": 367,
+      "nominal_fps": null,
+      "average_fps": 5.449591280653951,
+      "loop_policy": "oneshot",
+      "timing_source": "ticks",
+      "ticks": [
+        10,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          10,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 22.02,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "telegraph": [],
+      "preview": {
+        "file": "clips/clip-02.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 167,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 167,
+            "duration_ms": 200,
+            "clip_positions": [
+              1
+            ]
+          }
+        ],
+        "decoded_frame_count": 2,
+        "total_duration_ms": 367,
+        "native_loop_count": 1,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "78e0cb46cd23d4a5d032f57ff470692c4037b31f5c707f07c40364c75a109d84",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 21.52264,
+          "alpha_mae": 24.43479,
+          "changed_visible_pixels": 3824
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": false,
+        "premultiplied_rgb_mae": 21.52264,
+        "alpha_mae": 24.43479,
+        "changed_visible_pixels": 3824
+      }
+    },
+    "cast": {
+      "frames": [
+        10,
+        11,
+        12,
+        13
+      ],
+      "duration_ms": [
+        167,
+        166,
+        167,
+        200
+      ],
+      "loop": false,
+      "total_duration_ms": 700,
+      "nominal_fps": null,
+      "average_fps": 5.714285714285714,
+      "loop_policy": "oneshot",
+      "timing_source": "ticks",
+      "ticks": [
+        10,
+        10,
+        10,
+        12
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          10,
+          10,
+          10,
+          12
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 42.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "telegraph": [],
+      "preview": {
+        "file": "clips/clip-03.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 167,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 167,
+            "duration_ms": 166,
+            "clip_positions": [
+              1
+            ]
+          },
+          {
+            "index": 2,
+            "start_ms": 333,
+            "duration_ms": 167,
+            "clip_positions": [
+              2
+            ]
+          },
+          {
+            "index": 3,
+            "start_ms": 500,
+            "duration_ms": 200,
+            "clip_positions": [
+              3
+            ]
+          }
+        ],
+        "decoded_frame_count": 4,
+        "total_duration_ms": 700,
+        "native_loop_count": 1,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "a4cc03ddba7927ffb473a623ff9deb2a5e6aa58d76eff9a206c543a2b33d41c1",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 22.850182,
+          "alpha_mae": 21.792092,
+          "changed_visible_pixels": 4037
+        },
+        {
+          "from_position": 1,
+          "to_position": 2,
+          "premultiplied_rgb_mae": 38.629463,
+          "alpha_mae": 60.151865,
+          "changed_visible_pixels": 5887
+        },
+        {
+          "from_position": 2,
+          "to_position": 3,
+          "premultiplied_rgb_mae": 11.674294,
+          "alpha_mae": 12.359694,
+          "changed_visible_pixels": 5976
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": false,
+        "premultiplied_rgb_mae": 38.9776,
+        "alpha_mae": 64.298868,
+        "changed_visible_pixels": 6379
+      }
+    },
+    "defeat": {
+      "frames": [
+        14,
+        15
+      ],
+      "duration_ms": [
+        233,
+        400
+      ],
+      "loop": false,
+      "total_duration_ms": 633,
+      "nominal_fps": null,
+      "average_fps": 3.1595576619273302,
+      "loop_policy": "oneshot",
+      "timing_source": "ticks",
+      "ticks": [
+        14,
+        24
+      ],
+      "tick_hz": 60,
+      "events_ms": [],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          14,
+          24
+        ],
+        "zero_tick_positions": [],
+        "even": false,
+        "cycle_ticks": 37.98,
+        "cycle_aligned": false,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "holds": [],
+      "telegraph": [],
+      "preview": {
+        "file": "clips/clip-04.webp",
+        "decoded_frames": [
+          {
+            "index": 0,
+            "start_ms": 0,
+            "duration_ms": 233,
+            "clip_positions": [
+              0
+            ]
+          },
+          {
+            "index": 1,
+            "start_ms": 233,
+            "duration_ms": 400,
+            "clip_positions": [
+              1
+            ]
+          }
+        ],
+        "decoded_frame_count": 2,
+        "total_duration_ms": 633,
+        "native_loop_count": 1,
+        "timeline_verified": true,
+        "alpha_and_visible_rgb_exact": true,
+        "hidden_rgb_guaranteed": false,
+        "lossless": true,
+        "file_sha256": "f8b78421c2b922d86de169acfd2056417975900add3a13cdfab5747bd40419a3",
+        "scale": 4
+      },
+      "transitions": [
+        {
+          "from_position": 0,
+          "to_position": 1,
+          "premultiplied_rgb_mae": 6.082376,
+          "alpha_mae": 7.44021,
+          "changed_visible_pixels": 1735
+        }
+      ],
+      "last_to_first": {
+        "applies_to_playback": false,
+        "premultiplied_rgb_mae": 6.082376,
+        "alpha_mae": 7.44021,
+        "changed_visible_pixels": 1735
+      }
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "walk": "walk",
+    "hit": "hit",
+    "cast": "cast",
+    "defeat": "defeat"
+  },
+  "diagnostics": {
+    "visible_pixel_duplicate_groups": [],
+    "visual_approval": false,
+    "note": "Pixel differences and duplicates do not establish animation quality or physical root stability.",
+    "near_duplicate_mae": 1.5,
+    "near_duplicate_pairs": [],
+    "tick_hz": 60,
+    "lint": []
+  },
+  "contact_sheet": {
+    "file": "contact-sheet.png",
+    "native_scale": false,
+    "scale": 4,
+    "requested_scale": 4,
+    "annotated_with_shared_root": true,
+    "not_a_runtime_atlas": true,
+    "file_sha256": "1cf0b3a5b16189eb0ac3778b0b351855a56707ca18cbd97252fbc3168f5141a3"
+  },
+  "review": {
+    "scale": 4,
+    "requested_scale": 4,
+    "backgrounds": [
+      "light",
+      "dark",
+      "checker"
+    ],
+    "filmstrips": {
+      "idle": {
+        "file": "review/filmstrip-00.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "walk": {
+        "file": "review/filmstrip-01.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "hit": {
+        "file": "review/filmstrip-02.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 2,
+        "truncated": false
+      },
+      "cast": {
+        "file": "review/filmstrip-03.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "defeat": {
+        "file": "review/filmstrip-04.png",
+        "backgrounds": [
+          "light",
+          "dark",
+          "checker"
+        ],
+        "positions_shown": 2,
+        "truncated": false
+      }
+    },
+    "onion": {
+      "idle": {
+        "file": "review/onion-00.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "walk": {
+        "file": "review/onion-01.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "hit": {
+        "file": "review/onion-02.png",
+        "background": "checker",
+        "positions_shown": 2,
+        "truncated": false
+      },
+      "cast": {
+        "file": "review/onion-03.png",
+        "background": "checker",
+        "positions_shown": 4,
+        "truncated": false
+      },
+      "defeat": {
+        "file": "review/onion-04.png",
+        "background": "checker",
+        "positions_shown": 2,
+        "truncated": false
+      }
+    },
+    "transitions": [],
+    "turn_test": {
+      "file": "review/turn-test.png",
+      "background": "dark",
+      "anchor_mark_rgb": [
+        255,
+        220,
+        80
+      ],
+      "cells": [
+        {
+          "clip": "idle",
+          "frame": 0,
+          "anchor_screen_x": 232,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 26.0
+        },
+        {
+          "clip": "walk",
+          "frame": 4,
+          "anchor_screen_x": 696,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 17.0
+        },
+        {
+          "clip": "hit",
+          "frame": 8,
+          "anchor_screen_x": 1160,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 8.0
+        },
+        {
+          "clip": "cast",
+          "frame": 10,
+          "anchor_screen_x": 1624,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 30.0
+        },
+        {
+          "clip": "defeat",
+          "frame": 14,
+          "anchor_screen_x": 2088,
+          "rows": [
+            [
+              32,
+              480
+            ],
+            [
+              496,
+              944
+            ]
+          ],
+          "mirrored_offset_px": 0,
+          "turn_slide_px": 7.0
+        }
+      ],
+      "clips_shown": 5,
+      "truncated": false
+    }
+  },
+  "processing": {
+    "source_pngs_byte_identical": true,
+    "resized": false,
+    "cropped": false,
+    "per_frame_alignment": false,
+    "chroma_keyed": false
+  },
+  "alpha_validation": "Every input has fully transparent and visible pixels; edge quality still requires visual review.",
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "Frame PNGs are byte copies (sha256 checked); each WebP preview is decoded and its timing, alpha and visible RGB compared with the source frames; tick grid = cumulative integer-ms boundaries rounded to the nearest tick; holds = repeated indices or premultiplied union-visible MAE <= 1.5; seams = forge_core.seam_report with wrap_ratio = seam / mean adjacent step; telegraph = tell -> hit in 60 Hz ticks.",
+    "notProven": [
+      "animation quality, gait, anatomy or identity",
+      "physical root stability or foot contact (anchor_px is declared, not measured)",
+      "runtime playback on a device (previews are verified files, not a game loop)",
+      "that near-duplicate thresholds suit every art style (heuristic)"
+    ],
+    "checks": [
+      {
+        "id": "png_byte_copy",
+        "status": "pass",
+        "value": 16,
+        "threshold": null
+      },
+      {
+        "id": "webp_timeline",
+        "status": "pass",
+        "value": 5,
+        "threshold": null
+      },
+      {
+        "id": "tick_grid",
+        "status": "pass",
+        "value": 0.333,
+        "threshold": null
+      },
+      {
+        "id": "telegraph",
+        "threshold": 28,
+        "status": "pass",
+        "value": null
+      },
+      {
+        "id": "near_duplicate_holds",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "loop_seam",
+        "status": "needs-visual-review",
+        "value": 1.851334,
+        "threshold": null
+      },
+      {
+        "id": "manifest_lint",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/clips.json",
+        "sha256": "eaece98107b504ff3780e96fac5bc996bd0b120c8e0d90c7d81ad61527d9e844",
+        "bytes": 2711
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/idle-0.png",
+        "sha256": "3e0b8526452d99e4aacebed0f820223cf7361a490a82629ce43a2ca0b2f49664",
+        "bytes": 13166
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/idle-1.png",
+        "sha256": "ab3451a425797a7137fd0ab2688dcc1ed91e55cdebddc633768b7ca44edaf6a2",
+        "bytes": 13282
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/idle-2.png",
+        "sha256": "b857fce141a0a25f052145ebc3a9d2c90305c8cdadacec276534e8eae53ac65a",
+        "bytes": 13327
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/idle-3.png",
+        "sha256": "65b6c2a605e3c722cab36478e205d24f8750b914e0fa0d0ad01e128d7c5ec124",
+        "bytes": 13300
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/walk-0.png",
+        "sha256": "a6ad35c6072104a5d9c7f2abcd30f885e6ae327ea7c363a29a1bb7d66272ad00",
+        "bytes": 12423
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/walk-1.png",
+        "sha256": "2b7c31115ae578c1b1009443c7d93b7265616cceb78042df84e86d3891f94778",
+        "bytes": 9662
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/walk-2.png",
+        "sha256": "d885809e3b6526e88131d95df5c9467fadf6a6a1ed05ce9f14045b54acc0591a",
+        "bytes": 9372
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/walk-3.png",
+        "sha256": "fc7c2ff9da0c3079cee2ac801acef837326c05e91a2870e844edef76672e5884",
+        "bytes": 9572
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/hit-0.png",
+        "sha256": "aef0e22915a9f03311f44595f15dbdf00bb73910ec238d3d6401d4e6291a5544",
+        "bytes": 11227
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/hit-1.png",
+        "sha256": "4a0292b2c405255ec578514bca2604d51c831ed933ec806af13ddda9afb80bd8",
+        "bytes": 10762
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/cast-0.png",
+        "sha256": "0a13b19757df6e5068e4e6f75913fce0d19e937fc8c19266d3b05be3a5449f8c",
+        "bytes": 12011
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/cast-1.png",
+        "sha256": "a15216ce43970415a1b00de37778d339d33a2459a04b77b4a8c95d6a41c10ec0",
+        "bytes": 11576
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/rage-0.png",
+        "sha256": "87000d9cab8abbb34e1d20f13066507559cb1bba449b2b7eb9fb956fabad2954",
+        "bytes": 17710
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/rage-1.png",
+        "sha256": "6d8f620b235bc481e7acc4eee341351e163aa79463254a23122b07e923c8a2b5",
+        "bytes": 18103
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/defeat-0.png",
+        "sha256": "41b6f92f3ae068c64ddae00ad5d06832736b93aa41c4e15f18519b2ba22b11e1",
+        "bytes": 5712
+      },
+      {
+        "path": "../../../../../../../../Downloads/Projects/web/MindClock/assets/cafe_v2/characters/boss-ngu-phap/frames_src/defeat-1.png",
+        "sha256": "79e954a5cb9166bbe77a19964b6172963112690e4219d8c5e37d839109cc6800",
+        "bytes": 4970
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/frame-00.png",
+        "sha256": "3e0b8526452d99e4aacebed0f820223cf7361a490a82629ce43a2ca0b2f49664",
+        "bytes": 13166
+      },
+      {
+        "path": "frames/frame-01.png",
+        "sha256": "ab3451a425797a7137fd0ab2688dcc1ed91e55cdebddc633768b7ca44edaf6a2",
+        "bytes": 13282
+      },
+      {
+        "path": "frames/frame-02.png",
+        "sha256": "b857fce141a0a25f052145ebc3a9d2c90305c8cdadacec276534e8eae53ac65a",
+        "bytes": 13327
+      },
+      {
+        "path": "frames/frame-03.png",
+        "sha256": "65b6c2a605e3c722cab36478e205d24f8750b914e0fa0d0ad01e128d7c5ec124",
+        "bytes": 13300
+      },
+      {
+        "path": "frames/frame-04.png",
+        "sha256": "a6ad35c6072104a5d9c7f2abcd30f885e6ae327ea7c363a29a1bb7d66272ad00",
+        "bytes": 12423
+      },
+      {
+        "path": "frames/frame-05.png",
+        "sha256": "2b7c31115ae578c1b1009443c7d93b7265616cceb78042df84e86d3891f94778",
+        "bytes": 9662
+      },
+      {
+        "path": "frames/frame-06.png",
+        "sha256": "d885809e3b6526e88131d95df5c9467fadf6a6a1ed05ce9f14045b54acc0591a",
+        "bytes": 9372
+      },
+      {
+        "path": "frames/frame-07.png",
+        "sha256": "fc7c2ff9da0c3079cee2ac801acef837326c05e91a2870e844edef76672e5884",
+        "bytes": 9572
+      },
+      {
+        "path": "frames/frame-08.png",
+        "sha256": "aef0e22915a9f03311f44595f15dbdf00bb73910ec238d3d6401d4e6291a5544",
+        "bytes": 11227
+      },
+      {
+        "path": "frames/frame-09.png",
+        "sha256": "4a0292b2c405255ec578514bca2604d51c831ed933ec806af13ddda9afb80bd8",
+        "bytes": 10762
+      },
+      {
+        "path": "frames/frame-10.png",
+        "sha256": "0a13b19757df6e5068e4e6f75913fce0d19e937fc8c19266d3b05be3a5449f8c",
+        "bytes": 12011
+      },
+      {
+        "path": "frames/frame-11.png",
+        "sha256": "a15216ce43970415a1b00de37778d339d33a2459a04b77b4a8c95d6a41c10ec0",
+        "bytes": 11576
+      },
+      {
+        "path": "frames/frame-12.png",
+        "sha256": "87000d9cab8abbb34e1d20f13066507559cb1bba449b2b7eb9fb956fabad2954",
+        "bytes": 17710
+      },
+      {
+        "path": "frames/frame-13.png",
+        "sha256": "6d8f620b235bc481e7acc4eee341351e163aa79463254a23122b07e923c8a2b5",
+        "bytes": 18103
+      },
+      {
+        "path": "frames/frame-14.png",
+        "sha256": "41b6f92f3ae068c64ddae00ad5d06832736b93aa41c4e15f18519b2ba22b11e1",
+        "bytes": 5712
+      },
+      {
+        "path": "frames/frame-15.png",
+        "sha256": "79e954a5cb9166bbe77a19964b6172963112690e4219d8c5e37d839109cc6800",
+        "bytes": 4970
+      },
+      {
+        "path": "clips/clip-00.webp",
+        "sha256": "4bdeec52342ea542bdef468dfeea70a38fd4396926eded4bb62d94c181a5b407",
+        "bytes": 52348
+      },
+      {
+        "path": "clips/clip-01.webp",
+        "sha256": "a2fca8f9e04af91e424fdb1b610610ee290f47fe5a430fb0f0a1f73e632ab253",
+        "bytes": 39750
+      },
+      {
+        "path": "clips/clip-02.webp",
+        "sha256": "78e0cb46cd23d4a5d032f57ff470692c4037b31f5c707f07c40364c75a109d84",
+        "bytes": 20306
+      },
+      {
+        "path": "clips/clip-03.webp",
+        "sha256": "a4cc03ddba7927ffb473a623ff9deb2a5e6aa58d76eff9a206c543a2b33d41c1",
+        "bytes": 59298
+      },
+      {
+        "path": "clips/clip-04.webp",
+        "sha256": "f8b78421c2b922d86de169acfd2056417975900add3a13cdfab5747bd40419a3",
+        "bytes": 10294
+      },
+      {
+        "path": "contact-sheet.png",
+        "sha256": "1cf0b3a5b16189eb0ac3778b0b351855a56707ca18cbd97252fbc3168f5141a3",
+        "bytes": 273955
+      },
+      {
+        "path": "review/filmstrip-00.png",
+        "sha256": "575015b0355d18b79731aee101fac36c18bf54bf399105399e63cbfd4bf4d3fa",
+        "bytes": 235461
+      },
+      {
+        "path": "review/onion-00.png",
+        "sha256": "2527384265b29d5104b343dfa4983a881bf7dd3449f86fdcf0d879e88e43f7b1",
+        "bytes": 81483
+      },
+      {
+        "path": "review/filmstrip-01.png",
+        "sha256": "68a29dae99717b6ea2b4a1fb079ae36a81d089c4ec659c5735dbe60dd658dbea",
+        "bytes": 190164
+      },
+      {
+        "path": "review/onion-01.png",
+        "sha256": "21e07d9a962cdd8ff87dc2a160b9a6be81414cb77457ba8c1c18276449dfa9c4",
+        "bytes": 69235
+      },
+      {
+        "path": "review/filmstrip-02.png",
+        "sha256": "7a3c821f2239c0c452844862ae1dddac10fe029d116a8ef262bf5987a7efe29f",
+        "bytes": 111110
+      },
+      {
+        "path": "review/onion-02.png",
+        "sha256": "f07c1b57cd91035b619418657dcb223bfa07b9aceb7fbaa3128397d927ef5896",
+        "bytes": 38014
+      },
+      {
+        "path": "review/filmstrip-03.png",
+        "sha256": "6d44feaf113a7f01a3830cb0e8d8348d979f749c1c3887bbe1e5dc7f0cacfb4d",
+        "bytes": 263168
+      },
+      {
+        "path": "review/onion-03.png",
+        "sha256": "504d66f9606d772d82163cf509be540f9c5b225345f9b3782f8af3b511880e90",
+        "bytes": 91545
+      },
+      {
+        "path": "review/filmstrip-04.png",
+        "sha256": "0533c07b183e5b1bb0894ded28f77534e888be2b7d180b9bb3d5a50d76561ff1",
+        "bytes": 65471
+      },
+      {
+        "path": "review/onion-04.png",
+        "sha256": "5bf423dcc74120f364c3b6d4a53fc39f8c3d1b0cde85205a1118f2b5e8f63005",
+        "bytes": 22414
+      },
+      {
+        "path": "review/turn-test.png",
+        "sha256": "a4ba1af4dc6229ef0a0e0396f02cb1f9d6675a8134e3e0873ac6653d1de44330",
+        "bytes": 179838
+      }
+    ],
+    "tool": {
+      "name": "build_animation_clips",
+      "version": "0.5.0"
+    }
+  }
+}

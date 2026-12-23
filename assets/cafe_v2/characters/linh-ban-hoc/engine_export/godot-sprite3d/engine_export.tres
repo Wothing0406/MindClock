@@ -1,0 +1,100 @@
+[gd_resource type="SpriteFrames" load_steps=17 format=3]
+
+[ext_resource type="Texture2D" path="frames/frame-000.png" id="1_frame0"]
+[ext_resource type="Texture2D" path="frames/frame-001.png" id="2_frame1"]
+[ext_resource type="Texture2D" path="frames/frame-002.png" id="3_frame2"]
+[ext_resource type="Texture2D" path="frames/frame-003.png" id="4_frame3"]
+[ext_resource type="Texture2D" path="frames/frame-004.png" id="5_frame4"]
+[ext_resource type="Texture2D" path="frames/frame-005.png" id="6_frame5"]
+[ext_resource type="Texture2D" path="frames/frame-006.png" id="7_frame6"]
+[ext_resource type="Texture2D" path="frames/frame-007.png" id="8_frame7"]
+[ext_resource type="Texture2D" path="frames/frame-008.png" id="9_frame8"]
+[ext_resource type="Texture2D" path="frames/frame-009.png" id="10_frame9"]
+[ext_resource type="Texture2D" path="frames/frame-010.png" id="11_frame10"]
+[ext_resource type="Texture2D" path="frames/frame-011.png" id="12_frame11"]
+[ext_resource type="Texture2D" path="frames/frame-012.png" id="13_frame12"]
+[ext_resource type="Texture2D" path="frames/frame-013.png" id="14_frame13"]
+[ext_resource type="Texture2D" path="frames/frame-014.png" id="15_frame14"]
+[ext_resource type="Texture2D" path="frames/frame-015.png" id="16_frame15"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 14.0,
+"texture": ExtResource("1_frame0")
+}, {
+"duration": 12.0,
+"texture": ExtResource("2_frame1")
+}, {
+"duration": 14.0,
+"texture": ExtResource("3_frame2")
+}, {
+"duration": 12.0,
+"texture": ExtResource("4_frame3")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 60.0
+}, {
+"frames": [{
+"duration": 8.0,
+"texture": ExtResource("5_frame4")
+}, {
+"duration": 8.0,
+"texture": ExtResource("6_frame5")
+}, {
+"duration": 8.0,
+"texture": ExtResource("7_frame6")
+}, {
+"duration": 8.0,
+"texture": ExtResource("8_frame7")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 60.0
+}, {
+"frames": [{
+"duration": 22.0,
+"texture": ExtResource("9_frame8")
+}, {
+"duration": 22.0,
+"texture": ExtResource("10_frame9")
+}],
+"loop": true,
+"name": &"sit",
+"speed": 60.0
+}, {
+"frames": [{
+"duration": 10.0,
+"texture": ExtResource("11_frame10")
+}, {
+"duration": 10.0,
+"texture": ExtResource("12_frame11")
+}, {
+"duration": 10.0,
+"texture": ExtResource("11_frame10")
+}, {
+"duration": 10.0,
+"texture": ExtResource("12_frame11")
+}],
+"loop": true,
+"name": &"talk_emote",
+"speed": 60.0
+}, {
+"frames": [{
+"duration": 8.0,
+"texture": ExtResource("13_frame12")
+}, {
+"duration": 10.0,
+"texture": ExtResource("14_frame13")
+}, {
+"duration": 10.0,
+"texture": ExtResource("15_frame14")
+}, {
+"duration": 12.0,
+"texture": ExtResource("16_frame15")
+}],
+"loop": false,
+"name": &"cast",
+"speed": 60.0
+}]

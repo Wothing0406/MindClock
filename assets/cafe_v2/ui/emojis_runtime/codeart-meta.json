@@ -1,0 +1,370 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "01051c4857a6da9c6b5b1ac736ddada576a1a14b7f9a5d2bbfb765291c7ebcb5",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#131c24",
+      "y": "#fde047",
+      "g": "#f59e0b",
+      "r": "#ef4444",
+      "w": "#ffffff",
+      "c": "#2dd4bf",
+      "t": "#0d7377",
+      "b": "#38bdf8",
+      "e": "#22c55e"
+    },
+    "variants": {}
+  },
+  "outputs": [
+    {
+      "path": "base/frames/emote_wave.png",
+      "sha256": "e6bea03d009b8fac4d8d66e6fb4e245012bfd98524dfece57008085e65d2ed78",
+      "bytes": 155
+    },
+    {
+      "path": "base/frames/emote_fire.png",
+      "sha256": "d41a4ff9fc3a3c9b8cc6b26032572d5ec61b5d056f5413e87e7001e4fac2c392",
+      "bytes": 173
+    },
+    {
+      "path": "base/frames/emote_heart.png",
+      "sha256": "8b042462cc3117b734013290cc24b7d28809744a8f51dace9beb52ebec813a3c",
+      "bytes": 167
+    },
+    {
+      "path": "base/frames/emote_check.png",
+      "sha256": "5eb646086c0dbcdf0d7d1779593b7bf532a73e4823aa19fbbc74332d2b35d33c",
+      "bytes": 161
+    },
+    {
+      "path": "base/frames/emote_sleepy.png",
+      "sha256": "077a81c4f629fa359789686db602ce0b0d82c89f7cdb84c6e0ac8d2730ba8657",
+      "bytes": 153
+    },
+    {
+      "path": "base/frames/emote_bulb.png",
+      "sha256": "7ea9223f2a71e5a41f67aa6e0a29dcf44746cf17fdd36d31ed6936c87054ede2",
+      "bytes": 167
+    },
+    {
+      "path": "base/frames/emote_question.png",
+      "sha256": "05195d82dbeb20175280cb4cf6b93cc1778e2eb5a75520f6569d37b7ba141962",
+      "bytes": 144
+    },
+    {
+      "path": "base/frames/pvp_bolt.png",
+      "sha256": "977862ac1065a4192907f7bd600f5b921a299516a51f430d2135fc5270465f14",
+      "bytes": 152
+    },
+    {
+      "path": "preview-x6.png",
+      "sha256": "bae87bae026cb0de571121e83d420878c4b3cfe9687992ff7f8bc2e6607f926a",
+      "bytes": 1039
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 2,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../emojis-and-pvp.pixelspec.json",
+        "sha256": "01051c4857a6da9c6b5b1ac736ddada576a1a14b7f9a5d2bbfb765291c7ebcb5",
+        "bytes": 2249
+      }
+    ],
+    "outputs": [
+      {
+        "path": "base/frames/emote_wave.png",
+        "sha256": "e6bea03d009b8fac4d8d66e6fb4e245012bfd98524dfece57008085e65d2ed78",
+        "bytes": 155
+      },
+      {
+        "path": "base/frames/emote_fire.png",
+        "sha256": "d41a4ff9fc3a3c9b8cc6b26032572d5ec61b5d056f5413e87e7001e4fac2c392",
+        "bytes": 173
+      },
+      {
+        "path": "base/frames/emote_heart.png",
+        "sha256": "8b042462cc3117b734013290cc24b7d28809744a8f51dace9beb52ebec813a3c",
+        "bytes": 167
+      },
+      {
+        "path": "base/frames/emote_check.png",
+        "sha256": "5eb646086c0dbcdf0d7d1779593b7bf532a73e4823aa19fbbc74332d2b35d33c",
+        "bytes": 161
+      },
+      {
+        "path": "base/frames/emote_sleepy.png",
+        "sha256": "077a81c4f629fa359789686db602ce0b0d82c89f7cdb84c6e0ac8d2730ba8657",
+        "bytes": 153
+      },
+      {
+        "path": "base/frames/emote_bulb.png",
+        "sha256": "7ea9223f2a71e5a41f67aa6e0a29dcf44746cf17fdd36d31ed6936c87054ede2",
+        "bytes": 167
+      },
+      {
+        "path": "base/frames/emote_question.png",
+        "sha256": "05195d82dbeb20175280cb4cf6b93cc1778e2eb5a75520f6569d37b7ba141962",
+        "bytes": 144
+      },
+      {
+        "path": "base/frames/pvp_bolt.png",
+        "sha256": "977862ac1065a4192907f7bd600f5b921a299516a51f430d2135fc5270465f14",
+        "bytes": 152
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.5.0"
+    },
+    "frames": [
+      {
+        "file": "base/frames/emote_wave.png",
+        "variant": "base",
+        "frame": "emote_wave",
+        "visible": 65,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 2,
+        "orphans": 8,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          14,
+          12
+        ]
+      },
+      {
+        "file": "base/frames/emote_fire.png",
+        "variant": "base",
+        "frame": "emote_fire",
+        "visible": 46,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 3,
+        "orphans": 13,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          12,
+          12
+        ]
+      },
+      {
+        "file": "base/frames/emote_heart.png",
+        "variant": "base",
+        "frame": "emote_heart",
+        "visible": 58,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 3,
+        "orphans": 12,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          2,
+          4,
+          13,
+          12
+        ]
+      },
+      {
+        "file": "base/frames/emote_check.png",
+        "variant": "base",
+        "frame": "emote_check",
+        "visible": 46,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 2,
+        "orphans": 11,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          2,
+          4,
+          13,
+          12
+        ]
+      },
+      {
+        "file": "base/frames/emote_sleepy.png",
+        "variant": "base",
+        "frame": "emote_sleepy",
+        "visible": 61,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 3,
+        "orphans": 6,
+        "l_corners": 1,
+        "outline_gaps": 0,
+        "bbox": [
+          2,
+          4,
+          13,
+          11
+        ]
+      },
+      {
+        "file": "base/frames/emote_bulb.png",
+        "variant": "base",
+        "frame": "emote_bulb",
+        "visible": 42,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 4,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          11,
+          12
+        ]
+      },
+      {
+        "file": "base/frames/emote_question.png",
+        "variant": "base",
+        "frame": "emote_question",
+        "visible": 36,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 2,
+        "orphans": 8,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          11,
+          12
+        ]
+      },
+      {
+        "file": "base/frames/pvp_bolt.png",
+        "variant": "base",
+        "frame": "pvp_bolt",
+        "visible": 42,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 2,
+        "orphans": 9,
+        "l_corners": 1,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          11,
+          12
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "cafe-emojis-and-pvp",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      16,
+      16
+    ],
+    "anchor_px": [
+      8,
+      14
+    ],
+    "outline": "solid",
+    "variants": {
+      "base": "base"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "emote_wave",
+        "file": "frames/emote_wave.png"
+      },
+      {
+        "index": 1,
+        "name": "emote_fire",
+        "file": "frames/emote_fire.png"
+      },
+      {
+        "index": 2,
+        "name": "emote_heart",
+        "file": "frames/emote_heart.png"
+      },
+      {
+        "index": 3,
+        "name": "emote_check",
+        "file": "frames/emote_check.png"
+      },
+      {
+        "index": 4,
+        "name": "emote_sleepy",
+        "file": "frames/emote_sleepy.png"
+      },
+      {
+        "index": 5,
+        "name": "emote_bulb",
+        "file": "frames/emote_bulb.png"
+      },
+      {
+        "index": 6,
+        "name": "emote_question",
+        "file": "frames/emote_question.png"
+      },
+      {
+        "index": 7,
+        "name": "pvp_bolt",
+        "file": "frames/pvp_bolt.png"
+      }
+    ],
+    "preview": {
+      "file": "preview-x6.png",
+      "scale": 6,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

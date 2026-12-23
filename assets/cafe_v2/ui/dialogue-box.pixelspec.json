@@ -1,0 +1,67 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "cafe-dialogue-box",
+  "canvas": [96, 36],
+  "anchor_px": [48, 36],
+  "palette": {
+    "k": "#131c24",
+    "b": "#1e293b",
+    "t": "#0d7377",
+    "c": "#2dd4bf",
+    "a": "#f59e0b",
+    "y": "#fde68a",
+    "p": "#f7f3ea"
+  },
+  "variants": {
+    "default_cafe": {},
+    "ong_hoa_warm": { "t": "#785032", "c": "#d97706", "b": "#29201b" },
+    "khoa_it_dark": { "t": "#0f172a", "c": "#38bdf8", "b": "#090d16" }
+  },
+  "outline": { "mode": "solid", "color": "k" },
+  "poses": {
+    "panel_base": [
+      "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+      "taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaat",
+      "tabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbat",
+      "tabtttttttttttttttttttabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtppppppppppppppppptabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabtttttttttttttttttttabppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppat",
+      "tabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbat",
+      "taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaat",
+      "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+    ],
+    "cursor_up": [
+      "ccccc",
+      ".ccc.",
+      "..c.."
+    ],
+    "cursor_down": [
+      "yyyyy",
+      ".yyy.",
+      "..y.."
+    ]
+  },
+  "layers": [
+    { "name": "box", "z": 0, "origin": [4, 7], "rows": "panel_base" },
+    { "name": "arrow", "z": 1, "origin": [84, 22], "rows": "cursor_up" }
+  ],
+  "frames": [
+    { "name": "talk-0", "layers": { "arrow": { "rows": "cursor_up", "dy": 0 } } },
+    { "name": "talk-1", "layers": { "arrow": { "rows": "cursor_down", "dy": 1 } } }
+  ],
+  "clips": {
+    "prompt_blink": { "frames": ["talk-0", "talk-1"], "duration_ms": [320, 320], "loop": true }
+  }
+}

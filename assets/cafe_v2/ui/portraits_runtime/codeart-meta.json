@@ -1,0 +1,718 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "417f81ac61e6dea77442c8d0e4972d2af784d4e1cd7aa7f92c4f30d39a734ad7",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#131c24",
+      "s": "#f0b98c",
+      "d": "#c8845e",
+      "h": "#3b2a22",
+      "g": "#cbd5e1",
+      "t": "#0d7377",
+      "c": "#2dd4bf",
+      "a": "#f59e0b",
+      "w": "#ffffff",
+      "r": "#ef4444",
+      "b": "#785032"
+    },
+    "variants": {
+      "minh_barista": {
+        "t": "#855233",
+        "h": "#29201b",
+        "a": "#14b8a6"
+      },
+      "linh_student": {
+        "t": "#eab308",
+        "h": "#29201b",
+        "a": "#2dd4bf"
+      },
+      "ong_hoa_senior": {
+        "t": "#785032",
+        "h": "#cbd5e1",
+        "a": "#d97706"
+      },
+      "anh_khoa_it": {
+        "t": "#334155",
+        "h": "#171717",
+        "a": "#38bdf8"
+      },
+      "khoi_portal": {
+        "t": "#0f766e",
+        "h": "#1e293b",
+        "a": "#f59e0b"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "minh_barista/frames/neutral.png",
+      "sha256": "d0b06b01e4fcd3800b01437a87c906e41fc086a8559786d0f7dbce8223ee8edf",
+      "bytes": 251
+    },
+    {
+      "path": "minh_barista/frames/happy.png",
+      "sha256": "19e2f4cada300e53b75c24438245628db0f5d68d31f0f805708b5908686afac7",
+      "bytes": 281
+    },
+    {
+      "path": "minh_barista/frames/smirk.png",
+      "sha256": "e033fbeb9c2f05cd5ad0cda30af917cf08171076fd179f9dc338a88b2cd1fb58",
+      "bytes": 260
+    },
+    {
+      "path": "minh_barista/frames/shock.png",
+      "sha256": "b2405f185270a06ceb7423d8e61379a47ae12329cc2b29c09fcfb6496d4ff40c",
+      "bytes": 294
+    },
+    {
+      "path": "linh_student/frames/neutral.png",
+      "sha256": "ae933448c2055b4d619bc80801c3cbb28f63f9e16fd20ac33fbc42b091e68cd0",
+      "bytes": 252
+    },
+    {
+      "path": "linh_student/frames/happy.png",
+      "sha256": "d5860f5edafaff356a0920c78691e262ed773a46fe070902a9403cc6f0361bc7",
+      "bytes": 282
+    },
+    {
+      "path": "linh_student/frames/smirk.png",
+      "sha256": "4fadf88456eb900fbf24a058695c19fd5bca88a544539c76384d590d5830f449",
+      "bytes": 261
+    },
+    {
+      "path": "linh_student/frames/shock.png",
+      "sha256": "7efa41f354379ec9c347b6a429d544151818c6ba1945b4325d50ccfb4a0cf429",
+      "bytes": 295
+    },
+    {
+      "path": "ong_hoa_senior/frames/neutral.png",
+      "sha256": "15d80aa7e820f926fd5b1e4db2ed9d97e64e554ada6677bb3daa58c5e9569a49",
+      "bytes": 261
+    },
+    {
+      "path": "ong_hoa_senior/frames/happy.png",
+      "sha256": "17477909a1c40f47ab05161b871e8764449fc4528008117834deae619e8a5e30",
+      "bytes": 283
+    },
+    {
+      "path": "ong_hoa_senior/frames/smirk.png",
+      "sha256": "b5fbcc4decf06f6ff700cdeca04af8c72d4737ac7b3a88baa5fd97ca203c681d",
+      "bytes": 262
+    },
+    {
+      "path": "ong_hoa_senior/frames/shock.png",
+      "sha256": "4e8dc9ac139ef3d362455efcaaadf5ace1c481edb262a5e921fcc962034da2d5",
+      "bytes": 292
+    },
+    {
+      "path": "anh_khoa_it/frames/neutral.png",
+      "sha256": "47c1abb3efb1789713e488a1ca462f148c2874d084236d5aca73f8640794366c",
+      "bytes": 252
+    },
+    {
+      "path": "anh_khoa_it/frames/happy.png",
+      "sha256": "5bda9674b0ee616df493fb8cad27b2c27437da55a0f8eaaeab9ebf04768ffdf6",
+      "bytes": 281
+    },
+    {
+      "path": "anh_khoa_it/frames/smirk.png",
+      "sha256": "7525ae3978645456fc602b1915ceb156f268ee2fc59beea9b2f52a1f009bb414",
+      "bytes": 261
+    },
+    {
+      "path": "anh_khoa_it/frames/shock.png",
+      "sha256": "0fe7db71ac6d1beb5c4fe6f8e69bb5a93507848cec56006e560dbde26f16d05b",
+      "bytes": 294
+    },
+    {
+      "path": "khoi_portal/frames/neutral.png",
+      "sha256": "df3dbec201d96619aa4ca1073847becc2ad1988ab77dbce18d187c80303f195f",
+      "bytes": 259
+    },
+    {
+      "path": "khoi_portal/frames/happy.png",
+      "sha256": "1e313614de1e85a7af1f25a4322fba90184378e6e12d4e4f65a494becf80984e",
+      "bytes": 291
+    },
+    {
+      "path": "khoi_portal/frames/smirk.png",
+      "sha256": "9ec89dbee13344cbdd479447b846934a4d771e72c22a86385cb80cb974890ee7",
+      "bytes": 266
+    },
+    {
+      "path": "khoi_portal/frames/shock.png",
+      "sha256": "4f194fa8261804fd24f45b1cef9ac30efd074db49d09a7c94f05a729aadd9dc8",
+      "bytes": 303
+    },
+    {
+      "path": "preview-x5.png",
+      "sha256": "70764d4bc4f2ce7b816cfb19f213ae92358d02655fbcb3f8c4763804c1c19e81",
+      "bytes": 4168
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 0,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../dialogue-portraits.pixelspec.json",
+        "sha256": "417f81ac61e6dea77442c8d0e4972d2af784d4e1cd7aa7f92c4f30d39a734ad7",
+        "bytes": 2584
+      }
+    ],
+    "outputs": [
+      {
+        "path": "minh_barista/frames/neutral.png",
+        "sha256": "d0b06b01e4fcd3800b01437a87c906e41fc086a8559786d0f7dbce8223ee8edf",
+        "bytes": 251
+      },
+      {
+        "path": "minh_barista/frames/happy.png",
+        "sha256": "19e2f4cada300e53b75c24438245628db0f5d68d31f0f805708b5908686afac7",
+        "bytes": 281
+      },
+      {
+        "path": "minh_barista/frames/smirk.png",
+        "sha256": "e033fbeb9c2f05cd5ad0cda30af917cf08171076fd179f9dc338a88b2cd1fb58",
+        "bytes": 260
+      },
+      {
+        "path": "minh_barista/frames/shock.png",
+        "sha256": "b2405f185270a06ceb7423d8e61379a47ae12329cc2b29c09fcfb6496d4ff40c",
+        "bytes": 294
+      },
+      {
+        "path": "linh_student/frames/neutral.png",
+        "sha256": "ae933448c2055b4d619bc80801c3cbb28f63f9e16fd20ac33fbc42b091e68cd0",
+        "bytes": 252
+      },
+      {
+        "path": "linh_student/frames/happy.png",
+        "sha256": "d5860f5edafaff356a0920c78691e262ed773a46fe070902a9403cc6f0361bc7",
+        "bytes": 282
+      },
+      {
+        "path": "linh_student/frames/smirk.png",
+        "sha256": "4fadf88456eb900fbf24a058695c19fd5bca88a544539c76384d590d5830f449",
+        "bytes": 261
+      },
+      {
+        "path": "linh_student/frames/shock.png",
+        "sha256": "7efa41f354379ec9c347b6a429d544151818c6ba1945b4325d50ccfb4a0cf429",
+        "bytes": 295
+      },
+      {
+        "path": "ong_hoa_senior/frames/neutral.png",
+        "sha256": "15d80aa7e820f926fd5b1e4db2ed9d97e64e554ada6677bb3daa58c5e9569a49",
+        "bytes": 261
+      },
+      {
+        "path": "ong_hoa_senior/frames/happy.png",
+        "sha256": "17477909a1c40f47ab05161b871e8764449fc4528008117834deae619e8a5e30",
+        "bytes": 283
+      },
+      {
+        "path": "ong_hoa_senior/frames/smirk.png",
+        "sha256": "b5fbcc4decf06f6ff700cdeca04af8c72d4737ac7b3a88baa5fd97ca203c681d",
+        "bytes": 262
+      },
+      {
+        "path": "ong_hoa_senior/frames/shock.png",
+        "sha256": "4e8dc9ac139ef3d362455efcaaadf5ace1c481edb262a5e921fcc962034da2d5",
+        "bytes": 292
+      },
+      {
+        "path": "anh_khoa_it/frames/neutral.png",
+        "sha256": "47c1abb3efb1789713e488a1ca462f148c2874d084236d5aca73f8640794366c",
+        "bytes": 252
+      },
+      {
+        "path": "anh_khoa_it/frames/happy.png",
+        "sha256": "5bda9674b0ee616df493fb8cad27b2c27437da55a0f8eaaeab9ebf04768ffdf6",
+        "bytes": 281
+      },
+      {
+        "path": "anh_khoa_it/frames/smirk.png",
+        "sha256": "7525ae3978645456fc602b1915ceb156f268ee2fc59beea9b2f52a1f009bb414",
+        "bytes": 261
+      },
+      {
+        "path": "anh_khoa_it/frames/shock.png",
+        "sha256": "0fe7db71ac6d1beb5c4fe6f8e69bb5a93507848cec56006e560dbde26f16d05b",
+        "bytes": 294
+      },
+      {
+        "path": "khoi_portal/frames/neutral.png",
+        "sha256": "df3dbec201d96619aa4ca1073847becc2ad1988ab77dbce18d187c80303f195f",
+        "bytes": 259
+      },
+      {
+        "path": "khoi_portal/frames/happy.png",
+        "sha256": "1e313614de1e85a7af1f25a4322fba90184378e6e12d4e4f65a494becf80984e",
+        "bytes": 291
+      },
+      {
+        "path": "khoi_portal/frames/smirk.png",
+        "sha256": "9ec89dbee13344cbdd479447b846934a4d771e72c22a86385cb80cb974890ee7",
+        "bytes": 266
+      },
+      {
+        "path": "khoi_portal/frames/shock.png",
+        "sha256": "4f194fa8261804fd24f45b1cef9ac30efd074db49d09a7c94f05a729aadd9dc8",
+        "bytes": 303
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "0.5.0"
+    },
+    "frames": [
+      {
+        "file": "minh_barista/frames/neutral.png",
+        "variant": "minh_barista",
+        "frame": "neutral",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          5,
+          21,
+          18
+        ]
+      },
+      {
+        "file": "minh_barista/frames/happy.png",
+        "variant": "minh_barista",
+        "frame": "happy",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          21,
+          17
+        ]
+      },
+      {
+        "file": "minh_barista/frames/smirk.png",
+        "variant": "minh_barista",
+        "frame": "smirk",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          5,
+          21,
+          18
+        ]
+      },
+      {
+        "file": "minh_barista/frames/shock.png",
+        "variant": "minh_barista",
+        "frame": "shock",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 12,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          21,
+          17
+        ]
+      },
+      {
+        "file": "linh_student/frames/neutral.png",
+        "variant": "linh_student",
+        "frame": "neutral",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          5,
+          21,
+          18
+        ]
+      },
+      {
+        "file": "linh_student/frames/happy.png",
+        "variant": "linh_student",
+        "frame": "happy",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          21,
+          17
+        ]
+      },
+      {
+        "file": "linh_student/frames/smirk.png",
+        "variant": "linh_student",
+        "frame": "smirk",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          5,
+          21,
+          18
+        ]
+      },
+      {
+        "file": "linh_student/frames/shock.png",
+        "variant": "linh_student",
+        "frame": "shock",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 12,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          21,
+          17
+        ]
+      },
+      {
+        "file": "ong_hoa_senior/frames/neutral.png",
+        "variant": "ong_hoa_senior",
+        "frame": "neutral",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          5,
+          21,
+          18
+        ]
+      },
+      {
+        "file": "ong_hoa_senior/frames/happy.png",
+        "variant": "ong_hoa_senior",
+        "frame": "happy",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          21,
+          17
+        ]
+      },
+      {
+        "file": "ong_hoa_senior/frames/smirk.png",
+        "variant": "ong_hoa_senior",
+        "frame": "smirk",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          5,
+          21,
+          18
+        ]
+      },
+      {
+        "file": "ong_hoa_senior/frames/shock.png",
+        "variant": "ong_hoa_senior",
+        "frame": "shock",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 12,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          21,
+          17
+        ]
+      },
+      {
+        "file": "anh_khoa_it/frames/neutral.png",
+        "variant": "anh_khoa_it",
+        "frame": "neutral",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          5,
+          21,
+          18
+        ]
+      },
+      {
+        "file": "anh_khoa_it/frames/happy.png",
+        "variant": "anh_khoa_it",
+        "frame": "happy",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          21,
+          17
+        ]
+      },
+      {
+        "file": "anh_khoa_it/frames/smirk.png",
+        "variant": "anh_khoa_it",
+        "frame": "smirk",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          5,
+          21,
+          18
+        ]
+      },
+      {
+        "file": "anh_khoa_it/frames/shock.png",
+        "variant": "anh_khoa_it",
+        "frame": "shock",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 12,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          21,
+          17
+        ]
+      },
+      {
+        "file": "khoi_portal/frames/neutral.png",
+        "variant": "khoi_portal",
+        "frame": "neutral",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          5,
+          21,
+          18
+        ]
+      },
+      {
+        "file": "khoi_portal/frames/happy.png",
+        "variant": "khoi_portal",
+        "frame": "happy",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          21,
+          17
+        ]
+      },
+      {
+        "file": "khoi_portal/frames/smirk.png",
+        "variant": "khoi_portal",
+        "frame": "smirk",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          5,
+          21,
+          18
+        ]
+      },
+      {
+        "file": "khoi_portal/frames/shock.png",
+        "variant": "khoi_portal",
+        "frame": "shock",
+        "visible": 200,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 12,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          4,
+          21,
+          17
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "cafe-npc-portraits",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      24,
+      24
+    ],
+    "anchor_px": [
+      12,
+      22
+    ],
+    "outline": "solid",
+    "variants": {
+      "minh_barista": "minh_barista",
+      "linh_student": "linh_student",
+      "ong_hoa_senior": "ong_hoa_senior",
+      "anh_khoa_it": "anh_khoa_it",
+      "khoi_portal": "khoi_portal"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "neutral",
+        "file": "frames/neutral.png"
+      },
+      {
+        "index": 1,
+        "name": "happy",
+        "file": "frames/happy.png"
+      },
+      {
+        "index": 2,
+        "name": "smirk",
+        "file": "frames/smirk.png"
+      },
+      {
+        "index": 3,
+        "name": "shock",
+        "file": "frames/shock.png"
+      }
+    ],
+    "preview": {
+      "file": "preview-x5.png",
+      "scale": 5,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

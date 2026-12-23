@@ -76,6 +76,7 @@ Lịch rảnh chung, nhóm 2–4 người, tìm phòng theo môn hoặc chỉ c�
 | ROOM-11 | Bật AI voice/avatar, chuyển Học sâu/Reduce Motion/mạng yếu                      | Avatar chuyển động theo audio thật, dừng khi audio dừng; Học sâu không tự phát tiếng, luôn có chữ và nút tắt.           |
 
 Học cùng bạn và Live voice/video là feature flags độc lập; không xuất hiện như phòng hoạt động thật trước khi có backend, moderation, thiết bị thật và ngân sách. [Kỹ thuật realtime](../02-engineering/09-phong-hoc-realtime.md).
+
 ## Đọc câu trả lời AI trên Android — T071
 
 Sau khi hỏi bằng chữ trong phiên AI nhịp ngắt quãng, người dùng có thể bấm **Nghe câu trả lời** hoặc **Dừng giọng đọc**. Mặc định im lặng, không tự đọc câu mới. Dùng giọng tiếng Việt ngoại tuyến đã cài trên thiết bị; thiếu giọng thì báo chưa khả dụng, vẫn đọc chữ và tiếp tục timer. Học sâu, một mình, phiên chưa bắt đầu/đã kết thúc hoặc đã đăng xuất không phát giọng. Rời màn/app, đổi phiên/tài khoản hoặc âm thanh khác được ưu tiên thì dừng, quay lại không tự phát tiếp. Avatar chỉ chuyển khẩu hình trong khoảng callback phát của engine; Reduce Motion giữ ảnh tĩnh. Đây là đọc text theo lượt, chưa phải nói chuyện hai chiều/Gemini Live.
@@ -85,12 +86,3 @@ Sau khi hỏi bằng chữ trong phiên AI nhịp ngắt quãng, người dùng 
 Phòng AI nối backend thật có hai thao tác: **Nói câu hỏi** → dịch vụ nhận giọng nói Android → xem/sửa bản chữ → **Gửi câu hỏi**; AI trả gợi mở → **Nghe giọng AI** → đồng ý tạo giọng Gemini → phát và chuyển khẩu hình. Có **Dừng giọng đọc** ngay cả khi đang chờ tạo âm. Không tự mở mic, tự gửi bản ghi/bản chữ hoặc tự đọc tin nhắn mới. Cách nhập chữ vẫn đầy đủ.
 
 Giọng Gemini không cần cài tiếng Việt ngoại tuyến trên máy, cần backend có key/model và mạng. Dịch vụ nhận câu nói là của thiết bị, không được quảng cáo là Gemini đang nghe trực tiếp; app giải thích trước khi mở và có fallback khi thiết bị không hỗ trợ. Học sâu và một mình giữ im lặng, không hiện hai nút này. Avatar theo callback phát thật, chưa lip-sync âm vị. Giới hạn kỹ thuật/kiểm máy thật xem T072, chưa gọi là cuộc gọi Meet/Live.
-
-## Tách biệt Sảnh Quán (Lobby) và Phòng Solo 1 Mình (`Học Ngắt Quãng` vs `Học Chuyên Sâu`) — T140
-
-Trong không gian 2D MindClock Cafe ([`cafe_main_controller.gd`](../../game_godot/scripts/cafe_main_controller.gd), [`cafe_state.gd`](../../game_godot/scripts/cafe_state.gd)), hai khu vực giao lưu và tự học được tách biệt hoàn toàn:
-
-1. **Sảnh Quán (`cafe-main` — Lobby giao lưu):** Dọn bỏ các bàn đồng hồ đốt giờ và vật thể đè nền gây chật chội; chỉ giữ quầy nước `Minh Barista`, cố vấn `Ms Vy Anh` và không gian đi lại thoáng rộng.
-2. **Phòng Solo 1 Mình (`solo-study-room` — Tự học cách ly):** Khi chuyển vào `Phòng Solo`, hệ thống xóa toàn bộ `spawned_peers` (`0` người lạ trên màn hình), ẩn thanh chat công cộng và nút Mic, đồng thời cung cấp 2 chế độ học riêng biệt:
-   - **Học Ngắt Quãng (`Pomodoro 25p học / 5p nghỉ`):** Chu kỳ tập trung `25 phút` xen kẽ `5 phút` nghỉ hồi sức, chốt phiên bằng bộ câu hỏi ôn tập ngắt quãng đa chuyên đề.
-   - **Học Chuyên Sâu (`Deep Work 45p / 60p / 90p`):** Khóa cố định một chuyên đề trọng tâm do người học chọn (ví dụ `Nguyên hàm – Tích phân`, `Đạo hàm & Cực trị`, `Xác suất & Bayes`) để rèn sâu không xao nhãng.

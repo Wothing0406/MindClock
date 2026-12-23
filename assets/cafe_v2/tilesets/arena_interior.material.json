@@ -1,0 +1,48 @@
+{
+  "schema": "codeart2d.material_spec.v1",
+  "tile_size": 16,
+  "variants": 4,
+  "seed": 47,
+  "materials": {
+    "arena_floor": {
+      "ramp": ["#0f172a", "#172236", "#1e293b", "#334155"],
+      "texture": {
+        "base": 2,
+        "marks": [
+          { "rows": ["33"], "weight": 2 },
+          { "rows": ["11"], "weight": 2 }
+        ],
+        "marks_per_tile": [2, 4]
+      }
+    },
+    "rune_ring": {
+      "ramp": ["#07484b", "#0d7377", "#14a3a8", "#5eead4"],
+      "texture": {
+        "base": 1,
+        "marks": [
+          { "rows": ["22"], "weight": 2 },
+          { "rows": ["3"], "weight": 1 }
+        ],
+        "marks_per_tile": [2, 3]
+      },
+      "edge": { "colors": [3], "against": ["arena_floor"] }
+    },
+    "arena_wall": {
+      "ramp": ["#070b14", "#0c1220", "#111a2e", "#1e293b"],
+      "walkable": false,
+      "texture": {
+        "base": 1,
+        "marks": [
+          { "rows": ["333"], "weight": 2 },
+          { "rows": ["00"], "weight": 2 }
+        ],
+        "marks_per_tile": [2, 3]
+      },
+      "edge": { "colors": [3], "against": ["arena_floor", "rune_ring"] }
+    }
+  },
+  "sets": [
+    { "kind": "wang_corner", "materials": ["arena_floor", "arena_wall"] },
+    { "kind": "wang_corner", "materials": ["arena_floor", "rune_ring"] }
+  ]
+}

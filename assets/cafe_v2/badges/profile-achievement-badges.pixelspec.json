@@ -1,0 +1,132 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "profile-achievement-badges",
+  "canvas": [24, 24],
+  "anchor_px": [12, 20],
+  "palette": {
+    "k": "#131c24",
+    "r": "#f97316",
+    "o": "#ef4444",
+    "y": "#fde047",
+    "g": "#f59e0b",
+    "t": "#0d7377",
+    "c": "#2dd4bf",
+    "b": "#3b82f6",
+    "l": "#bfdbfe",
+    "p": "#8b5cf6",
+    "w": "#f7f3ea",
+    "d": "#6f4428",
+    "s": "#94a3b8"
+  },
+  "outline": { "mode": "solid", "color": "k" },
+  "poses": {
+    "streak_flame": [
+      "......yy......",
+      ".....yyyy.....",
+      "....yyrrry....",
+      "...yrrooorr...",
+      "..yrrooooorr..",
+      ".yrooooyoooor.",
+      ".rooooyyyooor.",
+      ".rooooyyyooor.",
+      "..rrooooooor..",
+      "...rrrrrrrr...",
+      "....gggggg....",
+      ".....gggg....."
+    ],
+    "sunrise_bell": [
+      "......gg......",
+      "....gggggg....",
+      "...ggyyyygg...",
+      "..ggyywwyygg..",
+      "..ggyyyyyygg..",
+      "..gggggggggg..",
+      ".gggggggggggg.",
+      ".cccccccccccc.",
+      "...yy....yy...",
+      "....yyyyyy...."
+    ],
+    "night_espresso": [
+      "...w......w...",
+      "....w....w....",
+      "..............",
+      "..dddddddddd..",
+      ".ddddwwwwdddw.",
+      ".dddddddddddw.",
+      ".dddddddddddw.",
+      "..dddddddddd..",
+      "ssddddddddddss",
+      "..ssssssssss.."
+    ],
+    "boss_shield": [
+      "gggggggggggggg",
+      "gttttttttttttg",
+      "gtccccccccccpg",
+      "gtccyyyyyyccpg",
+      "gtccywwwwyccpg",
+      "gtccyyyyyyccpg",
+      ".gtccccccccpg.",
+      "..gtccccccpg..",
+      "...gttttttg...",
+      "....gggggg...."
+    ],
+    "pvp_trophy": [
+      "..gggggggggg..",
+      "gggyyyyyyyyggg",
+      "g.gyyyyyyyyg.g",
+      "g.gggggggggg.g",
+      "..gggggggggg..",
+      "....gggggg....",
+      ".....gggg.....",
+      "....gggggg....",
+      "..dddddddddd..",
+      "..dddddddddd.."
+    ],
+    "tkb_crown": [
+      "yy....yy....yy",
+      "yg....gg....gy",
+      "ygg..gggg..ggy",
+      "yggggggggggggy",
+      "ggggccggccgggg",
+      "ggggccggccgggg",
+      "gggggggggggggg",
+      "rrrrrrrrrrrrrr"
+    ],
+    "team_star": [
+      "......yy......",
+      ".....yyyy.....",
+      "....yyyyyy....",
+      "yyyyyywwyyyyyy",
+      ".yyyywwwwyyyy.",
+      "..yyywwwwyyy..",
+      "...yyyyyyyy...",
+      "..yyy....yyy..",
+      ".yy........yy."
+    ],
+    "jukebox_disc": [
+      "....pppppp....",
+      "..ppccccccpp..",
+      ".ppccccccccpp.",
+      "ppccllllllllpp",
+      "ppclllkkllllpp",
+      "ppclllkkllllpp",
+      "ppccllllllllpp",
+      ".ppccccccccpp.",
+      "..ppccccccpp..",
+      "....pppppp...."
+    ]
+  },
+  "layers": [
+    { "name": "icon", "z": 0, "origin": [5, 6], "rows": "streak_flame" }
+  ],
+  "frames": [
+    { "name": "badge_streak_flame",   "layers": { "icon": { "rows": "streak_flame" } } },
+    { "name": "badge_sunrise_bell",   "layers": { "icon": { "rows": "sunrise_bell" } } },
+    { "name": "badge_night_espresso", "layers": { "icon": { "rows": "night_espresso" } } },
+    { "name": "badge_boss_shield",    "layers": { "icon": { "rows": "boss_shield" } } },
+    { "name": "badge_pvp_trophy",     "layers": { "icon": { "rows": "pvp_trophy" } } },
+    { "name": "badge_tkb_crown",      "layers": { "icon": { "rows": "tkb_crown" } } },
+    { "name": "badge_team_star",      "layers": { "icon": { "rows": "team_star" } } },
+    { "name": "badge_jukebox_disc",   "layers": { "icon": { "rows": "jukebox_disc" } } }
+  ]
+}
