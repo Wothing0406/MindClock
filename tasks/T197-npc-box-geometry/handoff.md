@@ -18,6 +18,6 @@
 - **Kiểm thực:** 20 test logic backend PASS khi gọi trực tiếp Python 3.12; Godot 4.3 geometry + font PASS; kiểm hồ sơ và link PASS; export web exit 0 và local HTTP 200. Godot vẫn báo lỗi certificate store và plugin editor sẵn có khi export.
 - **Còn thiếu:** Chưa chạy test tích hợp API vì thiếu FastAPI/SQLAlchemy/pytest; chưa xác minh Gemini, âm thanh và browser thật. Bộ dựng chưa bao phủ mọi công thức vectơ phức tạp; giữ nguyên văn thay vì dựng đẳng thức sai. Bản xem thử độc lập không nối backend và thiếu BGM; suite tổng T196 còn fail audio. Chưa triển khai live.
 - **Điểm tiếp tục:** Cài môi trường dependencies theo `services/api/requirements.txt`, chạy test API T149 và các test NPC; kiểm giọng đọc khách/đăng nhập, câu dài và vectơ trên browser/Android; khôi phục audio nguồn T196 trước khi xác minh full suite và phát hành.
-- **Git:** Đang chuẩn bị đẩy lên `Long` theo yêu cầu; chưa đạt đủ cổng kiểm thử và triển khai, vẫn giữ trạng thái `verifying`.
+- **Git:** Đã đẩy mã `a98becaabe5523086bfb89b57f3c7fef35910fee` lên `origin/Long` và xác minh SHA từ remote; chưa đạt đủ cổng kiểm thử và triển khai, vẫn giữ trạng thái `verifying`.
 
 - 23/12/2026: Sau khi cập nhật bản mới, `scripts/check_docs_links.py` báo lỗi tại các tệp trong `.agents/skills/` có sẵn từ Git; chưa xử lý các tệp ngoài phạm vi. `check_task_records.py` PASS.
