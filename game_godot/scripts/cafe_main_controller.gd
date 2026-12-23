@@ -1,5 +1,7 @@
 extends Node2D
 
+const CafeVectorTerm = preload("res://scripts/cafe_vector_term.gd")
+
 ## Bộ điều khiển trung tâm Thế giới MindClock Cafe Online (`main_game.tscn` — `T133`).
 ## Tinh gọn triệt để theo góp ý của Cô giáo:
 ## 1. Cỡ chữ lớn rõ nét (17px–26px) dễ đọc ngay trên màn hình điện thoại.
@@ -260,6 +262,9 @@ var npc_portrait_anim: AnimatedSprite2D = null
 var lbl_npc_title: Label = null
 var lbl_npc_voice_status: Label = null
 var lbl_npc_speech: Label = null
+var npc_box_vector_rule: VBoxContainer = null
+var lbl_npc_hint: Label = null
+var _has_npc_box_vector_rule := false
 var btn_npc_voice_toggle: Button = null
 var btn_npc_role_boss: Button = null
 var npc_starter_buttons: Array[Button] = []
@@ -268,6 +273,7 @@ var boss_http: HTTPRequest = null
 var _online_quiz_extra: Array[Dictionary] = []
 
 var _vietsub_full_text: String = ""
+var _npc_spoken_text: String = ""
 var _vietsub_char_float: float = 0.0
 var _vietsub_typing: bool = false
 var _vietsub_blip_cd: float = 0.0
@@ -347,20 +353,20 @@ const NPC_STARTER_CHIPS: Dictionary = {
 
 
 func _install_math_symbol_font_fallbacks() -> void:
-	# Gắn font MIT KaTeX_Main + KaTeX_AMS làm fallback cho Roboto để xóa sạch ô vuông [□] (n⃗, →, ⇒, ∈, ⊥, △, ∠, ✓).
-	var base_font: Font = ThemeDB.fallback_font
-	if base_font is FontFile:
-		var fbs: Array[Font] = []
-		for fpath in [
-			"res://ui/fonts/KaTeX_Main-Regular.ttf",
-			"res://ui/fonts/KaTeX_AMS-Regular.ttf",
-		]:
-			if ResourceLoader.exists(fpath):
-				var fb := load(fpath) as Font
-				if fb != null:
-					fbs.append(fb)
-		if not fbs.is_empty():
-			(base_font as FontFile).fallbacks = fbs
+	# Font giao diện được khai báo trong project.godot. Font dự phòng hệ thống
+	# có thể khác font này, đặc biệt trên bản Web không có font của thiết bị.
+	var base_font := load("res://ui/fonts/roboto-medium.ttf") as FontFile
+	if base_font == null:
+		return
+	var fallbacks: Array[Font] = base_font.fallbacks.duplicate()
+	for font in [
+		preload("res://ui/fonts/KaTeX_Main-Regular.ttf"),
+		preload("res://ui/fonts/KaTeX_AMS-Regular.ttf"),
+		preload("res://ui/fonts/DejaVuSans.ttf"),
+	]:
+		if font not in fallbacks:
+			fallbacks.append(font)
+	base_font.fallbacks = fallbacks
 
 
 func _ready() -> void:
@@ -2900,9 +2906,9 @@ func _build_npc_dialogue_modal() -> void:
 		if not cs.voice_tts_enabled:
 			cs.stop_npc_voice()
 			_has_active_tts_audio = false
-		elif not _vietsub_full_text.is_empty():
+		elif not _npc_spoken_text.is_empty():
 			_has_active_tts_audio = cs.speak_npc_line(
-				_vietsub_full_text,
+				_npc_spoken_text,
 				_last_npc_wav_b64,
 				_last_npc_voice_profile,
 				_last_npc_vietsub_segments
@@ -2930,12 +2936,26 @@ func _build_npc_dialogue_modal() -> void:
 
 	lbl_npc_speech = Label.new()
 	lbl_npc_speech.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_npc_speech.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lbl_npc_speech.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	lbl_npc_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_npc_speech.custom_minimum_size = Vector2(440, 66)
 	lbl_npc_speech.add_theme_font_size_override("font_size", 18)
 	lbl_npc_speech.add_theme_color_override("font_color", C_INK)
-	speech_paper_box.add_child(lbl_npc_speech)
+	var speech_content := VBoxContainer.new()
+	speech_paper_box.add_child(speech_content)
+	speech_content.add_child(lbl_npc_speech)
+
+	npc_box_vector_rule = VBoxContainer.new()
+	npc_box_vector_rule.name = "BoxVectorRule"
+	npc_box_vector_rule.add_theme_constant_override("separation", 6)
+	npc_box_vector_rule.visible = false
+	speech_content.add_child(npc_box_vector_rule)
+	lbl_npc_hint = Label.new()
+	lbl_npc_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_npc_hint.add_theme_font_size_override("font_size", 18)
+	lbl_npc_hint.add_theme_color_override("font_color", C_INK)
+	lbl_npc_hint.visible = false
+	speech_content.add_child(lbl_npc_hint)
 
 	var starter_row := HBoxContainer.new()
 	starter_row.add_theme_constant_override("separation", 8)
@@ -2947,6 +2967,8 @@ func _build_npc_dialogue_modal() -> void:
 		chip_btn.clip_text = true
 		chip_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_style_btn(chip_btn, false, 16)
+		chip_btn.add_theme_color_override("font_focus_color", C_HUD_TEXT)
+		chip_btn.add_theme_color_override("font_hover_pressed_color", C_HUD_TEXT)
 		var idx_capture: int = _chip_i
 		chip_btn.pressed.connect(func() -> void:
 			_on_npc_starter_chip_pressed(idx_capture)
@@ -3011,13 +3033,16 @@ func _build_vietsub_timeline(segments: Array, total_chars: int) -> void:
 		return
 	var char_cursor: int = 0
 	var max_end_ms: float = 0.0
+	var rendered_segments: PackedStringArray = []
 	for seg in segments:
 		if not (seg is Dictionary):
 			continue
 		var seg_text: String = str(seg.get("textVi", "")).strip_edges()
 		var start_ms: float = float(seg.get("startMs", max_end_ms))
 		var end_ms: float = maxf(start_ms + 120.0, float(seg.get("endMs", start_ms + 900.0)))
-		var next_char: int = mini(total_chars, char_cursor + maxi(1, seg_text.length() + 1))
+		var formatted_segment: String = CafeStateModel.format_math_chem_vi(seg_text)
+		rendered_segments.append(formatted_segment)
+		var next_char: int = mini(total_chars, char_cursor + maxi(1, formatted_segment.length() + 1))
 		_vietsub_timeline.append({
 			"start_ms": start_ms,
 			"end_ms": end_ms,
@@ -3026,6 +3051,15 @@ func _build_vietsub_timeline(segments: Array, total_chars: int) -> void:
 		})
 		char_cursor = next_char
 		max_end_ms = maxf(max_end_ms, end_ms)
+	# AI-provided subtitle lines can summarize or omit content. Their character
+	# offsets cannot safely time a different reply: show the full reply instead.
+	var whitespace := RegEx.new()
+	whitespace.compile("\\s+")
+	var segment_content: String = whitespace.sub(" ".join(rendered_segments).strip_edges(), " ", true)
+	var reply_content: String = whitespace.sub(_vietsub_full_text.strip_edges(), " ", true)
+	if segment_content != reply_content:
+		_vietsub_timeline.clear()
+		return
 	if not _vietsub_timeline.is_empty():
 		if char_cursor < total_chars:
 			var extra_chars: int = total_chars - char_cursor
@@ -3042,8 +3076,37 @@ func _build_vietsub_timeline(segments: Array, total_chars: int) -> void:
 		_vietsub_total_ms = max_end_ms
 
 
-func _start_vietsub_line(text_vi: String, audio_wav_b64: String = "", voice_profile: Dictionary = {}, vietsub_segments: Array = [], tts_status: String = "", tts_voice: String = "", tts_model: String = "") -> void:
-	_vietsub_full_text = CafeStateModel.format_math_chem_vi(text_vi.strip_edges())
+func _start_vietsub_line(text_vi: String, audio_wav_b64: String = "", voice_profile: Dictionary = {}, vietsub_segments: Array = [], tts_status: String = "", tts_voice: String = "", tts_model: String = "", hint_vi: String = "") -> void:
+	var display_text := text_vi.strip_edges()
+	var hint_text := hint_vi.strip_edges()
+	var expressions: Array = CafeVectorTerm.extract_expressions(display_text + " " + hint_text)
+	_has_npc_box_vector_rule = not expressions.is_empty()
+	if npc_box_vector_rule != null:
+		npc_box_vector_rule.visible = false
+		for child in npc_box_vector_rule.get_children():
+			npc_box_vector_rule.remove_child(child)
+			child.queue_free()
+		for expression in expressions:
+			var row := HFlowContainer.new()
+			row.add_theme_constant_override("h_separation", 6)
+			npc_box_vector_rule.add_child(row)
+			for part in expression["parts"]:
+				if bool(part["vector"]):
+					var vector_term := CafeVectorTerm.new()
+					row.add_child(vector_term)
+					vector_term.configure(str(part["text"]), C_INK)
+				else:
+					var operator := Label.new()
+					operator.text = str(part["text"])
+					operator.add_theme_font_size_override("font_size", 18)
+					operator.add_theme_color_override("font_color", C_INK)
+					operator.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					row.add_child(operator)
+	_vietsub_full_text = CafeStateModel.format_math_chem_vi(display_text)
+	_npc_spoken_text = CafeStateModel.format_math_chem_vi(CafeVectorTerm.spoken_text(display_text))
+	if lbl_npc_hint != null:
+		lbl_npc_hint.text = CafeStateModel.format_math_chem_vi(hint_text)
+		lbl_npc_hint.visible = not hint_text.is_empty()
 	_last_npc_wav_b64 = audio_wav_b64.strip_edges()
 	_last_npc_voice_profile = voice_profile.duplicate(true)
 	_last_npc_vietsub_segments = vietsub_segments.duplicate(true)
@@ -3059,7 +3122,9 @@ func _start_vietsub_line(text_vi: String, audio_wav_b64: String = "", voice_prof
 	if npc_portrait_anim != null and npc_portrait_anim.sprite_frames != null:
 		var anim_name: StringName = &"talk" if npc_portrait_anim.sprite_frames.has_animation(&"talk") else &"idle"
 		npc_portrait_anim.play(anim_name)
-	_has_active_tts_audio = cs.speak_npc_line(_vietsub_full_text, _last_npc_wav_b64, _last_npc_voice_profile, _last_npc_vietsub_segments)
+	_has_active_tts_audio = cs.speak_npc_line(_npc_spoken_text, _last_npc_wav_b64, _last_npc_voice_profile, _last_npc_vietsub_segments)
+	if not _last_npc_vietsub_segments.is_empty() and _vietsub_timeline.is_empty():
+		reveal_full_vietsub()
 	if _has_active_tts_audio and sfx_blip_player != null and sfx_blip_player.playing:
 		sfx_blip_player.stop()
 	_sync_npc_voice_ui()
@@ -3069,6 +3134,8 @@ func reveal_full_vietsub() -> void:
 	_vietsub_typing = false
 	if lbl_npc_speech != null:
 		lbl_npc_speech.visible_characters = -1
+	if npc_box_vector_rule != null:
+		npc_box_vector_rule.visible = _has_npc_box_vector_rule
 	if npc_portrait_anim != null and npc_portrait_anim.sprite_frames != null:
 		npc_portrait_anim.play(&"idle")
 	if active_dialogue_npc != null and is_instance_valid(active_dialogue_npc):
@@ -3202,27 +3269,45 @@ func _on_npc_starter_chip_pressed(chip_idx: int) -> void:
 
 func _local_smart_npc_reply(_slug: String, _subj_vi: String, q_text: String) -> String:
 	var lq: String = q_text.to_lower()
+	var subject: String = _subj_vi.to_lower()
+	var is_math := subject == "toán" or _slug == "thay-kien-toan"
+	var is_english := subject == "tiếng anh" or _slug == "ms-vy-anh"
+	var is_physics := subject in ["vật lý", "vật lí"] or _slug == "anh-hai-ly"
+	var is_chemistry := subject in ["hóa học", "hoá học"] or _slug == "chi-trang-hoa"
+	var is_it := subject == "tin học" or _slug == "anh-khoa-it"
 	if lq.contains("buồn ngủ") or lq.contains("mất tập trung") or lq.contains("mệt"):
 		return "Vươn vai 60 giây, uống ngụm nước rồi chạy gọn 15 phút 1 chuyên đề thôi nhé!"
-	if lq.contains("bayes") or lq.contains("xác suất"):
+	if is_math and (lq.contains("bayes") or lq.contains("xác suất")):
 		return "Vẽ sơ đồ cây 2 nhánh (A, A ngang), tính P(B) trước rồi mới chia lấy P(A|B)."
-	if lq.contains("tiệm cận"):
+	if is_math and lq.contains("tiệm cận"):
 		return "TCN: x→∞; TCĐ: nghiệm mẫu (lọc trùng tử); TCX: chia đa thức khi bậc tử = bậc mẫu + 1."
-	if lq.contains("oxyz") or lq.contains("mặt phẳng"):
+	if is_math and lq.contains("hình hộp") and lq.contains("mặt phẳng"):
+		return "Em cần tìm tọa độ một đỉnh hay phương trình mặt phẳng? Hãy gửi phần đề và các dữ kiện đã biết nhé."
+	if is_math and lq.contains("hình hộp") and (lq.contains("đỉnh") or lq.contains("quy tắc")):
+		var c_prime_target := RegEx.new()
+		c_prime_target.compile("(?:tìm|tính|xác định)\\s+(?:tọa độ\\s+)?(?:của\\s+)?đỉnh\\s+c['′](?![a-z])")
+		if c_prime_target.search(lq) != null:
+			return "Ví dụ, với hình hộp ABCD.A'B'C'D', vectơ AC' = AB + AD + AA'. Em hãy tính ba vectơ từ tọa độ A rồi cộng chúng."
+		return "Chọn một đỉnh gốc và phân tích vectơ đến đỉnh cần tìm theo các cạnh của hình hộp. Em gửi tên các đỉnh và tọa độ đã biết nhé."
+	if is_math and (lq.contains("mặt phẳng") or lq.contains("pháp tuyến")):
 		return "Cần 1 điểm M và pháp tuyến n=(A;B;C). Vuông góc 2 vectơ thì lấy tích có hướng."
-	if lq.contains("hardly") or lq.contains("đảo ngữ"):
+	if is_math and lq.contains("oxyz") and (lq.contains("đường thẳng") or lq.contains("chỉ phương")):
+		return "Với đường thẳng trong Oxyz, em hãy xác định một điểm thuộc đường thẳng và một vectơ chỉ phương."
+	if is_math and lq.contains("oxyz"):
+		return "Em gửi thêm đề bài nhé. Em cần tìm tọa độ điểm, phương trình hay khoảng cách trong Oxyz?"
+	if is_english and (lq.contains("hardly") or lq.contains("đảo ngữ")):
 		return "Hardly + had + S + V3/ed + when + S + V2/ed (đảo 'had' lên trước S)."
-	if lq.contains("rút gọn") or lq.contains("mệnh đề"):
+	if is_english and (lq.contains("rút gọn") or lq.contains("mệnh đề")):
 		return "Chủ động rút V-ing, bị động V3/ed; sau the first/only dùng to-V."
-	if lq.contains("khí lý tưởng") or lq.contains("đẳng tích"):
+	if is_physics and (lq.contains("khí lý tưởng") or lq.contains("đẳng tích")):
 		return "Đổi sang Kelvin trước: T(K) = t(°C) + 273, rồi đặt p1/T1 = p2/T2."
-	if lq.contains("este") or lq.contains("naoh"):
+	if is_chemistry and (lq.contains("este") or lq.contains("naoh")):
 		return "Thủy phân trong H+ là 2 chiều; NaOH là 1 chiều. Este của phenol ăn 2 mol NaOH."
-	if lq.contains("bảng") or lq.contains("khóa chính") or lq.contains("dữ liệu"):
+	if is_it and (lq.contains("bảng") or lq.contains("khóa chính") or lq.contains("dữ liệu")):
 		return "Tách rõ tiêu đề cột, chọn khóa chính duy nhất và khớp khóa chung khi ghép bảng."
 	if lq.contains("chọn món") or lq.contains("nhận xu") or lq.contains("kiếm xu"):
 		return "Dậy đúng báo thức +30 Xu, xong ca học +15..40 Xu, sửa lỗi +5 Xu."
-	return "Mạng hơi chậm, thử hỏi lại '%s' nhé!" % q_text.substr(0, 48)
+	return "Mình chưa có hướng dẫn phù hợp. Em gửi lại đề và dữ kiện nhé."
 
 
 func _send_npc_question() -> void:
@@ -3240,6 +3325,10 @@ func _send_npc_question() -> void:
 	if lbl_npc_speech != null:
 		lbl_npc_speech.visible_characters = -1
 		lbl_npc_speech.text = "%s đang xem bài..." % str(active_dialogue_npc.get("display_name"))
+	if npc_box_vector_rule != null:
+		npc_box_vector_rule.visible = false
+	if lbl_npc_hint != null:
+		lbl_npc_hint.visible = false
 	_vietsub_typing = false
 
 	var base: String = cs.resolve_effective_api_base()
@@ -3311,7 +3400,7 @@ func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedSt
 			if not reply_txt.is_empty():
 				var combined: String = "%s %s" % [reply_txt, hint_txt] if (not hint_txt.is_empty() and not reply_txt.contains(hint_txt)) else reply_txt
 				cs.append_npc_turn(slug, "assistant", combined)
-				_start_vietsub_line(combined, wav_b64, voice_prof, segments, tts_status, tts_voice, tts_model)
+				_start_vietsub_line(reply_txt, wav_b64, voice_prof, segments, tts_status, tts_voice, tts_model, hint_txt if not reply_txt.contains(hint_txt) else "")
 				return
 	var fallback_txt: String = _local_smart_npc_reply(slug, subj_vi, last_q)
 	cs.append_npc_turn(slug, "assistant", fallback_txt)

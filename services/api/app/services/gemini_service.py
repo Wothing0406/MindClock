@@ -26,6 +26,7 @@ from app.services.npc_dialogue_enhancer import (
     AMBIENT_CAFE_LINES_BY_NPC,
     build_smart_npc_reply,
 )
+from app.services.npc_speech_text import build_vietsub_segments
 from app.services.eduskills_adapter import (
     sanitize_pre_reveal_hint,
 )
@@ -147,40 +148,6 @@ def wrap_pixel_vietsub_lines(
     if not lines:
         lines.append(clean[:max_chars_per_line])
     return lines[:max_lines]
-
-
-def build_vietsub_segments(
-    reply_text_vi: str,
-    vietsub_lines: list[str],
-    *,
-    speech_rate: float = 1.0,
-) -> list[dict[str, Any]]:
-    """Tạo danh sách đoạn phụ đề Vietsub có mốc thời gian (`startMs`, `endMs`) khớp tốc độ nói NPC."""
-    rate = max(0.7, min(1.4, float(speech_rate or 1.0)))
-    clean_lines = [
-        re.sub(r'\s+', ' ', str(line).strip())
-        for line in (vietsub_lines or [])
-        if str(line).strip()
-    ]
-    if not clean_lines:
-        clean_lines = wrap_pixel_vietsub_lines(reply_text_vi)
-
-    segments: list[dict[str, Any]] = []
-    cursor_ms = 0
-    for idx, line_txt in enumerate(clean_lines):
-        # ~62ms/ký tự ở tốc độ 1.0, tối thiểu 900ms/đoạn để dễ đọc trên pixel modal
-        raw_dur = round((max(len(line_txt), 12) * 62.0) / rate)
-        dur_ms = max(900, min(6500, raw_dur))
-        segments.append(
-            {
-                'index': idx,
-                'textVi': line_txt,
-                'startMs': cursor_ms,
-                'endMs': cursor_ms + dur_ms,
-            }
-        )
-        cursor_ms += dur_ms
-    return segments
 
 
 def _subject_name_vi(subject_code: str) -> str:
@@ -1099,7 +1066,7 @@ class GeminiService:
                 prefer_vision=bool(image_base64),
             )
             parsed = _parse_json_object(_extract_candidate_text(raw) or '{}')
-            reply = str(parsed.get('replyTextVi', '')).strip()[:190]
+            reply = str(parsed.get('replyTextVi', '')).strip()
             if not reply:
                 return _fallback_result(f'{used_model}-empty')
             raw_lines = parsed.get('vietsubLines')
@@ -1108,7 +1075,7 @@ class GeminiService:
                 vietsub = wrap_pixel_vietsub_lines(joined)
             else:
                 vietsub = wrap_pixel_vietsub_lines(reply)
-            hint = str(parsed.get('followUpHintVi', '')).strip()[:85] or npc.fallback_follow_up_vi
+            hint = str(parsed.get('followUpHintVi', '')).strip() or npc.fallback_follow_up_vi
             expr = str(parsed.get('expression', npc.default_expression)).strip()
             if expr not in {'neutral', 'happy', 'smirk', 'shock'}:
                 expr = npc.default_expression

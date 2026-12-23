@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any
 
 from app.services.cafe_npc_catalog import CafeNpcSpec
@@ -95,9 +96,10 @@ _PERSONA_VOICE: dict[str, dict[str, str]] = {
 
 
 # Kho chuyên đề THPT GDPT 2018 + tâm lý học tập thực tế.
-_TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
-    # (keywords, core_guidance_vi, follow_up_vi, expression, gesture)
+_TOPIC_GUIDES: tuple[tuple[tuple[str, ...], tuple[str, ...], str, str, str, str], ...] = (
+    # (subjects; empty means general, keywords, core guidance, follow-up, expression, gesture)
     (
+        (),
         ('buồn ngủ', 'mệt', 'đuối', 'chán học', 'nản', 'áp lực', 'stress', 'sợ thi', 'mất động lực'),
         'Đừng ép mình cày ráng trong trạng thái lơ mơ: đứng dậy vươn vai 60 giây, uống cốc nước mát rồi chỉ cam kết làm trọn vẹn ĐÚNG 1 bài nhỏ trong 15 phút thôi — đà tập trung sẽ tự quay lại.',
         'Bạn muốn đặt thử 1 phiên Đồng hồ Đốt giờ 15 phút nhẹ nhàng để lấy lại trớn không?',
@@ -105,6 +107,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'cheer',
     ),
     (
+        (),
         ('mất gốc', 'bắt đầu từ đâu', 'học từ đâu', 'kém quá', 'không hiểu gì', 'rỗng kiến thức'),
         'Mất gốc không đáng sợ bằng học lan man! Công thức lấy lại gốc nhanh nhất là: nắm đúng 3 công thức cốt lõi SGK, làm kỹ 5 câu nhận biết–thông hiểu cùng dạng trước khi đụng câu vận dụng.',
         'Gửi 1 câu cơ bản nhất trong vở bạn đang vướng lên đây, mình gỡ mẫu từng bước cho dễ hiểu nhé!',
@@ -112,6 +115,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'nod',
     ),
     (
+        (),
         ('uống gì', 'gọi món', 'thực đơn', 'menu', 'cà phê', 'trà đào', 'tiramisu', 'kiếm xu', 'thiếu xu'),
         'Ở Quán Cafe này, Cà phê sữa đá (12 Xu) tăng +6 Công & hồi 20 HP, còn Trà đào cam sả (10 Xu) hồi 25 HP rất hợp ngồi đốt giờ dài. Dậy đúng Báo thức Chính nhận +30 Xu, ngồi đốt giờ nhận +15..40 Xu!',
         'Ghé quầy Minh Barista mở Bảng Thực Đơn hoặc ngồi bàn Đốt giờ 25 phút gom Xu ngay nhé!',
@@ -119,6 +123,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'wave_hi',
     ),
     (
+        (),
         ('kết bạn', 'học nhóm', 'mở mic', 'chung bàn', 'kênh quán', 'nhiều người'),
         'Bạn có thể đổi Kênh Quán #01/#02 ngay nút Sảnh trên góc trái, chạm trực tiếp vào nhân vật bạn khác để Kết bạn hoặc Mời chung bàn, rồi bật Mic Bàn học trò chuyện trong bán kính gần.',
         'Bạn muốn rủ bạn cùng bàn ôn môn gì tối nay?',
@@ -126,13 +131,15 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'wave_hi',
     ),
     (
-        ('html', 'bảng', 'table', 'css', 'trang web', 'tiêu đề cột'),
+        ('TIN_HOC',),
+        ('html', 'table', 'css', 'trang web', 'tiêu đề cột'),
         'Trong Tin học 12 (Chủ đề Tổ chức bảng trình bày thông tin): hãy tách riêng hàng tiêu đề cột rõ ràng với các hàng dữ liệu chi tiết, đồng thời gộp đường viền các ô liền kề thành một nét đơn để bảng dễ tra cứu!',
         'Bảng thông tin của bạn đang cần trình bày gồm mấy cột tiêu đề?',
         'happy',
         'talk',
     ),
     (
+        ('TIN_HOC',),
         ('sql', 'cơ sở dữ liệu', 'select', 'primary key', 'khóa chính', 'khóa ngoại', 'join'),
         'Trong cơ sở dữ liệu quan hệ Tin học THPT: Khóa chính xác định duy nhất mỗi dòng dữ liệu, Khóa ngoại dùng để liên kết hai bảng; khi kết hợp dữ liệu hai bảng nhớ luôn đối chiếu trùng trường khóa chung trước khi lọc điều kiện!',
         'Hai bảng dữ liệu trong bài của bạn đang liên kết với nhau qua cột khóa nào?',
@@ -140,6 +147,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('TOAN',),
         ('đạo hàm', 'cực trị', 'đồng biến', 'nghịch biến', 'đơn điệu', 'bảng biến thiên', 'giá trị lớn nhất', 'gtln', 'gtnn'),
         'Với hàm số GDPT 2018: (1) Chốt tập xác định D trước tiên; (2) Tính y\' và tìm các điểm làm y\'=0 hoặc không xác định; (3) Lập bảng xét dấu y\' để đọc ngay khoảng đơn điệu và điểm cực trị mà không sót nghiệm bội chẵn.',
         'Em đọc hàm số y = f(x) đề cho lên đây, rồi tính thử y\' bước đầu xem ra biểu thức gì?',
@@ -147,6 +155,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('TOAN',),
         ('tiệm cận', 'tiệm cận ngang', 'tiệm cận đứng', 'tiệm cận xiên'),
         'Mẹo soi nhanh 3 đường tiệm cận chuẩn đề mới: Tiệm cận ngang xét lim x→±∞; Tiệm cận đứng xét nghiệm mẫu số (nhớ kiểm tra xem tử có triệt tiêu hết nghiệm đó không); Tiệm cận xiên chia đa thức bậc tử = bậc mẫu + 1.',
         'Hàm phân thức của em có bậc tử và bậc mẫu lần lượt là mấy?',
@@ -154,20 +163,31 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
-        ('nguyên hàm', 'tích phân', 'vận tốc', 'quãng đường', 'diện tích hình phẳng', 'thể tích tròn xoay'),
+        ('TOAN',),
+        ('nguyên hàm', 'tích phân'),
+        'Hãy xác định hàm cần lấy nguyên hàm và các cận nếu có, rồi chọn phương pháp tính phù hợp.',
+        'Em cho biết biểu thức cần tính và các cận trong đề nhé?',
+        'neutral',
+        'talk',
+    ),
+    (
+        ('TOAN',),
+        ('vận tốc', 'quãng đường'),
         'Bài toán tích phân chuyển động rất hay ra đề mới: quãng đường đi từ t1 đến t2 là ∫|v(t)|dt (nếu vật đổi chiều khi v(t)=0 thì nhớ tách cận!), còn độ dịch chuyển mới lấy ∫v(t)dt giữ nguyên dấu.',
         'Hàm vận tốc v(t) của đề có đổi dấu trên đoạn thời gian [t1; t2] đang xét không em?',
         'neutral',
         'talk',
     ),
     (
-        ('oxyz', 'tọa độ không gian', 'mặt phẳng', 'pháp tuyến', 'chỉ phương', 'mặt cầu', 'khoảng cách'),
+        ('TOAN',),
+        ('mặt phẳng', 'pháp tuyến'),
         'Trong không gian Oxyz: mặt phẳng cần 1 điểm đi qua + vectơ pháp tuyến n=(A;B;C); đường thẳng cần 1 điểm + vectơ chỉ phương u. Nếu vuông góc với 2 vectơ thì lấy tích có hướng [u1, u2] là ra ngay!',
         'Đề bài đã cho sẵn điểm đi qua và mối quan hệ song song hay vuông góc nào rồi em?',
         'neutral',
         'talk',
     ),
     (
+        ('TOAN',),
         ('xác suất', 'bayes', 'có điều kiện', 'sơ đồ cây', 'biến cố'),
         'Đề Toán 12 GDPT 2018 cực chuộng Xác suất có điều kiện & Bayes! Đừng nhẩm chay: hãy vẽ sơ đồ cây 2 nhánh (A và A ngang), nhân xác suất dọc từng nhánh để tính P(B) toàn phần trước rồi mới lập tỉ số P(A|B).',
         'Hai biến cố giai đoạn 1 và giai đoạn 2 trong bài của em có xác suất ban đầu bằng bao nhiêu?',
@@ -175,6 +195,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('TOAN',),
         ('cấp số cộng', 'cấp số nhân', 'logarit', 'hàm mũ', 'lãi kép'),
         'Nhớ phân biệt rõ: Cấp số cộng hơn kém nhau công sai d (un = u1 + (n-1)d), Cấp số nhân gấp nhau công bội q (un = u1.q^(n-1)). Còn phương trình logarit thì việc ĐẦU TIÊN là đặt điều kiện biểu thức trong log > 0!',
         'Đề đang cho số hạng đầu u1 hay biểu thức logarit cơ số mấy vậy em?',
@@ -182,20 +203,23 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'nod',
     ),
     (
-        ('khí lý tưởng', 'đẳng tích', 'đẳng nhiệt', 'đẳng áp', 'nhiệt độ', 'kelvin', 'nội năng', 'nhiệt học'),
+        ('VAT_LY',),
+        ('khí lý tưởng', 'đẳng tích', 'đẳng nhiệt', 'đẳng áp', 'kelvin', 'nội năng', 'nhiệt học'),
         'Bẫy số 1 của Vật lí 12 chương Khí lý tưởng là quên đổi nhiệt độ sang Kelvin: T(K) = t(°C) + 273! Đổi xong cứ đặt phương trình trạng thái p1.V1/T1 = p2.V2/T2, đại lượng nào không đổi thì gạch bỏ là ra ngay.',
         'Nhiệt độ t1, t2 đề cho đang ở °C hay K, và quá trình biến đổi là đẳng gì em nhỉ?',
         'smirk',
         'talk',
     ),
     (
-        ('từ thông', 'cảm ứng điện từ', 'faraday', 'lenz', 'lực từ', 'xoay chiều', 'dòng điện'),
+        ('VAT_LY',),
+        ('từ thông', 'cảm ứng điện từ', 'faraday', 'lenz', 'lực từ', 'xoay chiều'),
         'Với Cảm ứng điện từ: tính từ thông Φ = N.B.S.cos(α) trước — chú ý góc α là góc hợp bởi vectơ pháp tuyến n của khung dây và vectơ cảm ứng từ B (nếu đề cho góc hợp với mặt phẳng khung thì phải lấy 90° - góc đó!).',
         'Đề cho B hợp với vectơ pháp tuyến hay hợp với mặt phẳng khung dây góc bao nhiêu độ vậy em?',
         'neutral',
         'talk',
     ),
     (
+        ('VAT_LY',),
         ('dao động', 'con lắc', 'sóng cơ', 'giao thoa', 'bước sóng', 'tần số', 'biên độ'),
         'Gỡ bài Dao động & Sóng nhanh nhất là quy về chu kỳ T và bước sóng λ = v.T = v/f. Với giao thoa 2 nguồn cùng pha: cực đại khi hiệu đường đi d2 - d1 = kλ, cực tiểu khi d2 - d1 = (k + 0,5)λ.',
         'Hai nguồn sóng trong đề của em cùng pha hay ngược pha, và vận tốc truyền sóng v bằng bao nhiêu?',
@@ -203,6 +227,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('HOA_HOC',),
         ('este', 'lipit', 'xà phòng', 'thủy phân', 'naoh', 'tráng bạc', 'ch3cooc2h5'),
         'Chốt nhanh Este lớp 12: thủy phân trong axit H+ là phản ứng thuận nghịch (2 chiều), còn trong kiềm NaOH/KOH là phản ứng 1 chiều (xà phòng hóa) theo tỉ lệ mol 1:1 với este đơn chức thường (trừ este của phenol ăn 2 NaOH!).',
         'Công thức phân tử hoặc số mol NaOH phản ứng với este trong đề là bao nhiêu để chị kiểm tra xem có este phenol không?',
@@ -210,6 +235,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('HOA_HOC',),
         ('bảo toàn e', 'oxi hóa', 'khử', 'điện phân', 'pin điện', 'ăn mòn'),
         'Khi kim loại tác dụng axit hoặc bài điện phân: đừng viết cả chục phương trình dài dòng! Hãy liệt kê chất nhường e (kim loại tăng số oxi hóa) và chất nhận e, rồi đặt Tổng mol e nhường = Tổng mol e nhận.',
         'Kim loại và sản phẩm khử thoát ra trong đề của em là chất gì để mình xác định số e trao đổi?',
@@ -217,6 +243,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('TIENG_ANH',),
         ('đảo ngữ', 'hardly', 'no sooner', 'not only', 'scarcely', 'never', 'seldom', 'inversion'),
         'Công thức vàng Đảo ngữ Tiếng Anh 12: "Hardly/Scarcely + had + S + V3/ed + when + S + V2/ed" hoặc "No sooner + had + S + V3/ed + than + S + V2/ed" — mệnh đề đứng ngay sau trạng từ phủ định luôn đảo trợ động từ lên trước chủ ngữ!',
         'Trong 4 đáp án A/B/C/D của em, đáp án nào đang đảo "had + S + V3" đúng chuẩn?',
@@ -224,6 +251,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'wave_hi',
     ),
     (
+        ('TIENG_ANH',),
         ('mệnh đề quan hệ', 'rút gọn', 'phân từ', 'who', 'which', 'whose', 'where'),
         'Mẹo rút gọn mệnh đề quan hệ trong 5 giây: chủ động rút thành V-ing; bị động rút thành V3/ed; còn đứng sau "the first / the second / the only / so sánh nhất" thì rút thành to-V nhé!',
         'Danh từ đứng trước chỗ trống tự thực hiện hành động (chủ động) hay bị tác động (bị động) vậy em?',
@@ -231,6 +259,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('TIENG_ANH',),
         ('điều kiện', 'if ', 'wish', 'unless', 'otherwise', 'mixed conditional'),
         'Soi time marker là bắt bài ngay câu điều kiện: có "yesterday/last..." ở vế If mà có "now/today" ở vế chính thì chắc chắn là Điều kiện Hỗn hợp (If + S + had V3/ed, S + would + V-inf hiện tại)!',
         'Em thấy cuối hai mệnh đề có trạng từ chỉ thời gian quá khứ hay hiện tại nào không?',
@@ -238,6 +267,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('NGU_VAN',),
         ('nghị luận xã hội', '200 chữ', 'nlxh', 'đoạn văn'),
         'Đoạn NLXH 200 chữ đạt điểm tối đa cần gọn mà sắc như một chén trà đặc: (1) Mở đoạn nêu thẳng vấn đề; (2) Giải thích ngắn 1 câu; (3) Phân tích 2 mặt ý nghĩa + 1 dẫn chứng thực tế thời sự; (4) Phản đề & rút bài học hành động cá nhân.',
         'Đề đang yêu cầu bàn về phẩm chất hay hiện tượng đời sống nào để ta gợi cho trò 1 dẫn chứng đắt giá?',
@@ -245,6 +275,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'nod',
     ),
     (
+        ('NGU_VAN',),
         ('đọc hiểu văn', 'biện pháp tu từ', 'ẩn dụ', 'hoán dụ', 'nhân hóa', 'thơ', 'truyện'),
         'Khi trả lời câu hỏi tác dụng biện pháp tu từ phần Đọc hiểu, trò nhớ ghi đủ 2 vế ăn điểm: (1) Tác dụng nghệ thuật (làm câu thơ/văn giàu hình ảnh, nhịp điệu, gợi cảm); (2) Tác dụng nội dung (nhấn mạnh cảm xúc/thái độ gì của tác giả).',
         'Trò chép câu thơ hoặc cụm từ có biện pháp tu từ đó ra đây ta chỉ điểm nhấn cho nhé?',
@@ -252,6 +283,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('SINH_HOC',),
         ('phiên mã', 'dịch mã', 'adn', 'arn', 'mã di truyền', 'codon', 'anticodon', 'nhân đôi'),
         'Nhớ chiều đọc chuẩn Sinh 12: mạch gốc ADN luôn đọc chiều 3\'→5\' để tổng hợp mARN chiều 5\'→3\' theo nguyên tắc bổ sung A_gốc–U, T_gốc–A, G_gốc–X, X_gốc–G (nhớ là ARN dùng Uraxin U chứ không có Timin T nhé!).',
         'Trình tự mạch đề cho đang ghi chiều 3\'→5\' hay 5\'→3\' vậy em? Coi chừng phải đảo chiều trước nha!',
@@ -259,6 +291,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'nod',
     ),
     (
+        ('SINH_HOC',),
         ('quy luật di truyền', 'menđen', 'phân li', 'tương tác gen', 'hoán vị', 'quần thể', 'hardy'),
         'Bí quyết không bao giờ nhầm xác suất di truyền là TÁCH RIÊNG từng cặp gen (Aa x Aa -> 3/4 trội : 1/4 lặn; Bb x bb -> 1/2 : 1/2) rồi mới nhân các xác suất độc lập lại với nhau!',
         'Kiểu gen bố mẹ P trong phép lai của em gồm mấy cặp dị hợp?',
@@ -266,6 +299,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('LICH_SU',),
         ('cách mạng tháng tám', 'điện biên phủ', 'kháng chiến', 'asean', 'liên hợp quốc', 'chiến tranh lạnh', 'ianta'),
         'Muốn chọn đúng câu vận dụng Lịch sử, cháu đặt sự kiện lên trục 3 điểm: Bối cảnh/Mâu thuẫn trước đó → Quyết định bước ngoặt → Ý nghĩa trong nước & quốc tế. Đừng nhầm "nguyên nhân khách quan" (bối cảnh thế giới) với "nhân tố quyết định" (nội lực dân tộc)!',
         'Câu hỏi của cháu đang hỏi về nguyên nhân thắng lợi, tính chất hay ý nghĩa lịch sử của sự kiện đó?',
@@ -273,6 +307,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('DIA_LY',),
         ('biểu đồ', 'cơ cấu', 'tốc độ tăng trưởng', 'bảng số liệu', 'khí hậu', 'gió mùa', 'vùng kinh tế'),
         'Mẹo chọn biểu đồ Địa lí trăm trận trăm thắng: từ khóa "tốc độ tăng trưởng (%)" -> Đường; "quy mô và cơ cấu" ≤ 3 mốc năm -> Tròn; "chuyển dịch cơ cấu" ≥ 4 mốc năm -> Miền; 2 đại lượng khác đơn vị -> Kết hợp Cột & Đường!',
         'Câu cuối đề bài xuất hiện cụm từ khóa nào và bảng số liệu có mấy mốc năm vậy em?',
@@ -280,6 +315,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'talk',
     ),
     (
+        ('TIN_HOC',),
         ('độ phức tạp', 'quy hoạch động', 'đệ quy', 'quicksort', 'tle', 'python', 'c++', 'vòng lặp', 'mảng', 'nhị phân'),
         'Nhìn giới hạn số phần tử N và kiểm tra điều kiện biên trước bạn ơi: N ≤ 10³ thì cách dò hai vòng lồng nhau vẫn kịp; còn N ≥ 10⁵ hoặc danh sách đã sắp xếp sẵn thì hãy dùng cách chia đôi liên tiếp log₂(N) bước để ra ngay đáp số!',
         'Giới hạn số phần tử N tối đa của bài là bao nhiêu và danh sách đã được sắp xếp chưa?',
@@ -287,6 +323,7 @@ _TOPIC_GUIDES: tuple[tuple[tuple[str, ...], str, str, str, str], ...] = (
         'nod',
     ),
     (
+        ('DGNL',),
         ('đgnl', 'logic', 'xếp chỗ', 'suy luận', 'đọc hiểu nhanh', 'thiếu giờ'),
         'Với nhóm câu Logic suy luận ĐGNL: đọc điều kiện CHẮC CHẮN CỐ ĐỊNH trước (ví dụ "A luôn ngồi đầu bàn" hoặc "B cạnh C"), điền lên sơ đồ gạch ngang rồi dùng nó loại ngay 2–3 đáp án trái điều kiện trong 20 giây!',
         'Trong các dữ kiện đề cho, dữ kiện nào khóa cứng vị trí hoặc thứ tự nhất?',
@@ -533,6 +570,16 @@ NPC_STARTER_PROMPTS_VI: dict[str, list[str]] = {
 }
 
 
+def _question_excerpt(question: str, limit: int) -> str:
+    """Shorten a quoted question at a word boundary, marking omitted text."""
+    if len(question) <= limit:
+        return question
+    prefix = question[:limit - 1].rstrip()
+    if ' ' in prefix:
+        prefix = prefix.rsplit(' ', 1)[0]
+    return prefix + '…'
+
+
 def build_smart_npc_reply(
     *,
     npc: CafeNpcSpec,
@@ -548,6 +595,8 @@ def build_smart_npc_reply(
     lower_q = clean_q.lower()
     turns = recent_turns or []
     voice = _PERSONA_VOICE.get(npc.npc_id, _PERSONA_VOICE['thay-kien-toan'])
+    # NPC chuyên môn được khóa môn giống nhánh Gemini; chỉ NPC chung dùng môn client chọn.
+    subj_key = (npc.subject_code or subject_code or '').strip().upper()
     ctx_opening = build_contextual_opening_line(npc.npc_id, player_context)
     has_special_ctx = ctx_opening['contextState'] != CONTEXT_DEFAULT
     dynamic_lead = f'{ctx_opening["openingLineVi"]} ' if has_special_ctx else ''
@@ -559,31 +608,58 @@ def build_smart_npc_reply(
         if has_special_ctx:
             reply = f"{ctx_opening['openingLineVi']} Cần gỡ dạng nào ở {grade_level}?"
             return EnhancedNpcTurn(
-                reply_text_vi=reply[:160],
-                follow_up_hint_vi=voice['follow'][:80],
+                reply_text_vi=reply,
+                follow_up_hint_vi=voice['follow'],
                 expression=ctx_opening['expression'],
                 gesture=ctx_opening['gesture'],
             )
         greet_pool = AMBIENT_CAFE_LINES_BY_NPC.get(npc.npc_id, {}).get('cafe_greeting') or [npc.fallback_greeting_vi]
         reply = f"{voice['greet']} {greet_pool[0]}"
         return EnhancedNpcTurn(
-            reply_text_vi=reply[:160],
-            follow_up_hint_vi=voice['follow'][:80],
+            reply_text_vi=reply,
+            follow_up_hint_vi=voice['follow'],
             expression=npc.default_expression,
             gesture='wave_hi',
         )
 
+    # Chỉ minh họa C' nếu câu hỏi nêu rõ đỉnh đó; không coi mọi hình hộp là cùng một bài.
+    if (
+        subj_key == 'TOAN'
+        and 'hình hộp' in lower_q
+        and ('đỉnh' in lower_q or 'quy tắc' in lower_q)
+    ):
+        if 'mặt phẳng' in lower_q:
+            return EnhancedNpcTurn(
+                reply_text_vi='Đề nhắc đến cả đỉnh hình hộp và mặt phẳng; em hãy cho biết chính xác đại lượng cần tìm.',
+                follow_up_hint_vi='Em đang tìm tọa độ đỉnh nào hay phương trình mặt phẳng nào?',
+                expression='neutral',
+                gesture='talk',
+            )
+        if re.search(r"\b(?:tìm|tính|xác định)(?:\s+\w+){0,4}\s+(?:đỉnh|điểm)\s+c\s*['′’]", lower_q):
+            return EnhancedNpcTurn(
+                reply_text_vi="Ví dụ, với hình hộp ABCD.A'B'C'D', vectơ AC' = AB + AD + AA'.",
+                follow_up_hint_vi="Cộng ba vectơ được vectơ AC'; từ tọa độ A suy ra tọa độ C'.",
+                expression='neutral',
+                gesture='talk',
+            )
+        return EnhancedNpcTurn(
+            reply_text_vi='Em hãy xác định đỉnh cần tìm và các đỉnh đã biết, rồi dùng các cạnh song song, bằng nhau của hình hộp.',
+            follow_up_hint_vi='Đề cho tên hình hộp và tọa độ những đỉnh nào?',
+            expression='neutral',
+            gesture='talk',
+        )
+
     # 2. Khớp chuyên đề THPT GDPT 2018 & tâm lý học tập
-    for keywords, core_guidance, follow_up, expr, gest in _TOPIC_GUIDES:
-        if any(kw in lower_q for kw in keywords):
+    for subjects, keywords, core_guidance, follow_up, expr, gest in _TOPIC_GUIDES:
+        if (not subjects or subj_key in subjects) and any(kw in lower_q for kw in keywords):
             is_mood = expr == 'happy' and gest in {'cheer', 'wave_hi'} and any(
                 m in lower_q for m in ('buồn ngủ', 'mệt', 'nản', 'áp lực', 'stress')
             )
             prefix = dynamic_lead.strip() if has_special_ctx else (voice['encourage'] if is_mood else voice['greet'])
             reply = f'{prefix} {core_guidance}'
             return EnhancedNpcTurn(
-                reply_text_vi=reply[:180],
-                follow_up_hint_vi=follow_up[:80],
+                reply_text_vi=reply,
+                follow_up_hint_vi=follow_up,
                 expression=ctx_opening['expression'] if has_special_ctx else expr,
                 gesture=ctx_opening['gesture'] if has_special_ctx else gest,
             )
@@ -595,20 +671,20 @@ def build_smart_npc_reply(
         for tok in ('em ra ', 'tính ra ', 'kết quả ', 'đáp án ', 'đúng không', 'đúng chưa', 'tiếp theo', 'sao nữa', '=')
     )
     if is_checking_answer:
-        snippet = clean_q[:52]
+        snippet = _question_excerpt(clean_q, 52)
         if has_prior_context:
             reply = f'{voice["greet"]} Hướng "{snippet}" ổn rồi. Thay ngược lại điều kiện đề để chốt nhé!'
         else:
             reply = f'{voice["greet"]} Kiểm lại 2 điểm: điều kiện xác định và đơn vị của "{snippet}".'
         return EnhancedNpcTurn(
-            reply_text_vi=reply[:170],
+            reply_text_vi=reply,
             follow_up_hint_vi='Thế ngược vào đề có khớp không?',
             expression='happy',
             gesture='nod',
         )
 
     # 4. Hỏi bài tự do chưa trùng từ khóa cố định -> phản hồi bám sát câu hỏi + phương pháp đặc trưng của từng NPC
-    snippet = clean_q[:68]
+    snippet = _question_excerpt(clean_q, 68)
     per_subject_method: dict[str, str] = {
         'TOAN': 'viết tường minh điều kiện xác định rồi đưa biểu thức về dạng hàm/vectơ chuẩn SGK trước khi bấm máy',
         'VAT_LY': 'quy đổi toàn bộ dữ kiện về chuẩn SI (m, kg, s, K) rồi xác định định luật bảo toàn/trạng thái chi phối hiện tượng',
@@ -621,13 +697,12 @@ def build_smart_npc_reply(
         'TIN_HOC': 'kiểm tra giới hạn dữ liệu N để chọn độ phức tạp phù hợp và chạy nháp (dry-run) với test biên N=0, N=1',
         'DGNL': 'đọc câu hỏi cuối cùng trước, khóa dữ kiện cố định và loại ngay các đáp án chứa từ tuyệt đối hóa trong 30 giây đầu',
     }
-    subj_key = (subject_code or npc.subject_code or 'TOAN').strip().upper()
-    method_vi = per_subject_method.get(subj_key, per_subject_method['TOAN'])
+    method_vi = per_subject_method.get(subj_key, 'xác định dữ kiện đã cho và yêu cầu của đề trước khi chọn bước giải')
     lead_txt = dynamic_lead.strip() if has_special_ctx else voice['greet']
     reply = f'{lead_txt} Với "{snippet}", hãy {method_vi}.'
     return EnhancedNpcTurn(
-        reply_text_vi=reply[:180],
-        follow_up_hint_vi=voice['follow'][:80],
+        reply_text_vi=reply,
+        follow_up_hint_vi=voice['follow'],
         expression=ctx_opening['expression'] if has_special_ctx else npc.default_expression,
         gesture=ctx_opening['gesture'] if has_special_ctx else 'talk',
     )

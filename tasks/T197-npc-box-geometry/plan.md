@@ -1,0 +1,14 @@
+# Kế hoạch
+- [x] Tái hiện phân loại sai trong local và backend fallback.
+- [x] Sửa phân loại, giữ gợi ý theo đúng dạng bài.
+- [x] Chạy test liên quan và xuất bản local.
+- [x] Ghi kết quả và giới hạn.
+- [ ] Xác minh trên browser, kiểm bản live khi có điều kiện triển khai.
+- [ ] Commit/push sau khi điều kiện kiểm chứng và các thay đổi liên quan cùng file đã sẵn sàng.
+- [x] Hiển thị đúng ký hiệu vectơ trong câu trả lời hình hộp.
+- [x] Kiểm tra nút local, nhánh lỗi mạng, thay thế câu trả lời, xuất web.
+- [x] Kiểm màu chữ trạng thái focus/nhấn của nút câu hỏi và xuất lại local.
+- [x] Tái hiện và sửa hướng dẫn theo đỉnh, môn và đoạn bị cắt.
+- [x] Sửa hiển thị vectơ thông dụng và giữ lời thoại, phụ đề, giọng đọc nhất quán theo phần kiểm được.
+- [x] Chạy test hồi quy sẵn có, ghi kết quả và giới hạn triển khai.
+- [ ] Chạy test tích hợp API, kiểm Gemini/âm thanh trên browser và Android thật; mở rộng cách dựng vectơ phức tạp khi có yêu cầu.

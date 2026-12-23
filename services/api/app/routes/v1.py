@@ -84,6 +84,7 @@ from app.services.web_push_service import (
     upsert_push_subscription,
 )
 from app.services.cafe_npc_catalog import CAFE_NPC_CATALOG, get_cafe_npc
+from app.services.npc_speech_text import synthesis_text_if_complete
 from app.services.cafe_world_hub import CafeWorldHub
 from app.services.morning_deck_service import (
     compute_progressive_difficulty_band,
@@ -629,22 +630,6 @@ def _has_granted_consent(db: Session, user_id: str, scope: str) -> bool:
         .limit(1)
     )
     return bool(latest and latest.granted)
-
-
-def _clip_tts_text_boundary(text: str, max_chars: int = 280) -> str:
-    clean = ' '.join((text or '').split()).strip()
-    if len(clean) <= max_chars:
-        return clean
-    window = clean[: max_chars + 1]
-    min_cut = max_chars // 2
-    for sep in ('. ', '! ', '? ', '… '):
-        pos = window.rfind(sep)
-        if pos >= min_cut:
-            return window[: pos + 1].strip()
-    space_pos = window.rfind(' ')
-    if space_pos >= min_cut:
-        return window[:space_pos].strip()
-    return clean[:max_chars].strip()
 
 
 def _resolve_request_client_ip(request: Request) -> str:
@@ -4421,13 +4406,16 @@ def create_v1_router(
         tts_status = 'fallback_text_only'
 
         if payload.include_audio and result.reply_text_vi.strip():
+            auth_speech = synthesis_text_if_complete(result.reply_text_vi, max_chars=800)
             if settings.gemini_mock_mode or not settings.has_gemini_key:
                 tts_status = 'mock_mode'
+            elif auth_speech is None:
+                tts_status = 'fallback_text_only'
             else:
                 try:
                     raw_wav, tts_model, tts_voice = await synthesize_npc_reply(
                         gemini,
-                        result.reply_text_vi.strip()[:800],
+                        auth_speech,
                         npc_id=npc.npc_id,
                         speech_register=npc.speech_register,
                     )
@@ -4505,16 +4493,19 @@ def create_v1_router(
         tts_status = 'fallback_text_only'
 
         if payload.include_audio and result.reply_text_vi.strip():
+            guest_speech = synthesis_text_if_complete(result.reply_text_vi, max_chars=280)
             if settings.gemini_mock_mode or not settings.has_gemini_key:
                 tts_status = 'mock_mode'
+            elif guest_speech is None:
+                # Keep the complete text and let the client speak it locally.
+                tts_status = 'fallback_text_only'
             elif not _allow_guest_tts(request):
                 tts_status = 'fallback_text_only'
             else:
-                tts_snippet = _clip_tts_text_boundary(result.reply_text_vi, max_chars=280)
                 try:
                     raw_wav, tts_model, tts_voice = await synthesize_npc_reply(
                         gemini,
-                        tts_snippet,
+                        guest_speech,
                         npc_id=npc.npc_id,
                         speech_register=npc.speech_register,
                     )
