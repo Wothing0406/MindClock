@@ -1508,6 +1508,50 @@ func _build_scope_badge_vi(subj_code: String, topic_title_vi: String) -> String:
 	return "%s %s • %s" % [short_s, grade_n, clean_chap]
 
 
+
+static func _visible_mcq_option_key(raw: String) -> String:
+	var text := format_math_chem_vi(raw).strip_edges().to_lower().replace("−", "-")
+	var rx := RegEx.new()
+	rx.compile("^([+-]?\\s*\\d+(?:[.,]\\d+)?)\\s*([^\\d]*)$")
+	var match_result := rx.search(text)
+	if match_result != null:
+		var number := match_result.get_string(1).replace(" ", "").replace(",", ".")
+		var negative := number.begins_with("-")
+		number = number.trim_prefix("-").trim_prefix("+")
+		var parts := number.split(".", false, 1)
+		var whole: String = parts[0]
+		while whole.length() > 1 and whole.begins_with("0"):
+			whole = whole.substr(1)
+		var fraction: String = parts[1] if parts.size() > 1 else ""
+		while fraction.ends_with("0"):
+			fraction = fraction.substr(0, fraction.length() - 1)
+		var canon := whole + ("." + fraction if not fraction.is_empty() else "")
+		if negative and canon != "0":
+			canon = "-" + canon
+		return "number:" + canon + ":" + match_result.get_string(2).replace(" ", "").strip_edges()
+	var whitespace := RegEx.new()
+	whitespace.compile("\\s+")
+	return "text:" + whitespace.sub(text, " ", true)
+
+
+static func has_safe_mcq_options(question: Dictionary) -> bool:
+	if str(question.get("format", "mcq")).to_lower() != "mcq":
+		return true
+	var options = question.get("options", [])
+	if not (options is Array) or options.size() != 4:
+		return false
+	var seen: Dictionary = {}
+	for option in options:
+		var display: String = format_math_chem_vi(str(option)).strip_edges()
+		if display.is_empty():
+			return false
+		var key := _visible_mcq_option_key(display)
+		if seen.has(key):
+			return false
+		seen[key] = true
+	return true
+
+
 func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids: Array = []) -> Array[Dictionary]:
 	var clean: String = subject_code.strip_edges().to_upper()
 	_dyn_exam_serial += 1

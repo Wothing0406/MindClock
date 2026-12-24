@@ -79,3 +79,7 @@ WAV PCM16 mono/stereo8–48kHz, tối đa4MiB/90giây; provider interactions sto
 - `DELETE /v1/study-rooms/{roomId}/members/{userId}`: chỉ host; không cho xóa host; đánh dấu member rời, tắt cờ mic/cam và giữ dấu `role=removed` để chặn tự join lại. Trả room detail mới. `403 HOST_REQUIRED`, `409 HOST_CANNOT_BE_REMOVED`, `404 ROOM_MEMBER_NOT_FOUND`.
 - `DELETE /v1/study-rooms/{roomId}`: chỉ host; hard-delete room và member rows theo FK cascade, trả `204`. `403 HOST_REQUIRED`, `404 ROOM_NOT_FOUND`.
 - Client nhận `403/404` khi refresh room phải bỏ room state nhưng không xóa/dừng study timer local. Hai endpoint này không chứng minh có WebRTC/media.
+
+## Bổ sung T199 — Phương án trắc nghiệm không rõ ràng
+
+Các luồng trả câu trắc nghiệm qua `_sanitize_generated_question_for_client` phải kiểm tra bốn phương án sau khi làm sạch, bảo toàn dấu âm và từ chối lựa chọn trùng hoặc rỗng. Với dữ liệu cũ không hợp lệ, API trả `422 AMBIGUOUS_OPTIONS` thay vì gửi câu mơ hồ; client cần thử câu khác hoặc báo chưa có câu phù hợp, không tự chấm hay tạo đáp án thay thế. Bộ tạo đề cũng kiểm trước khi lưu và không dùng lại bản cache có phương án trùng. Kiểm tra giá trị số xử lý dấu phẩy/chấm thập phân và số âm/dương; không tuyên bố so sánh được mọi biểu thức toán tương đương.

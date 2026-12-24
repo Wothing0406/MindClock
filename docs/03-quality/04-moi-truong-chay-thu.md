@@ -44,6 +44,10 @@ Copy-Item .env.example .env
 
 Trong phiên T024, `pytest --collect-only` thấy 14 ca nhưng runtime bị treo ở ca health; T029 (B01a) đã tắt `PRAGMA journal_mode=WAL` trên SQLite test/in-memory, đặt `busy_timeout=5000`, khóa `/demo` và `/product` khi `app_env=production`, và xác nhận `15 passed` trên Windows Python 3.11. Không chạy AI live bằng ảnh học sinh thật khi chưa có consent/chính sách phù hợp.
 
+
+### Xem thử Quán học local với API
+
+Sau khi xuất Godot Web và chạy API development trên `127.0.0.1:8000`, chạy `python scripts/local_cafe_preview.py --port 8767` ở gốc repo rồi mở `http://127.0.0.1:8767/index.html`. Cầu nối chỉ bind loopback, phục vụ bản export và chuyển tiếp hai endpoint khách (`/v1/cafe/npc/ask-guest`, `/v1/exams/generate-practice`) tới API local. Nó không đưa Gemini key xuống client. Tệp `services/api/.env` giữ key riêng trên máy và phải được nạp lại bằng cách khởi động lại API sau khi sửa. Đây là bản thử độc lập, không chứng minh backend production hay chấm điểm chính thức; AI lỗi hoặc thiếu key vẫn có thể trả fallback.
 ## 4. Cách ghi một ca máy thật
 
 ```text

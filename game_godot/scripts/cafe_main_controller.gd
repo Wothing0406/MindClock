@@ -4124,7 +4124,7 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 	if chat_bar != null:
 		chat_bar.visible = false
 	_render_current_diagnostic_question()
-	quiz_modal.visible = true
+	quiz_modal.visible = _quiz_idx < _quiz_set.size()
 
 
 func _tick_focus_checkout_countdown() -> void:
@@ -4362,7 +4362,12 @@ func _credit_quiz_practice_burned_minutes() -> int:
 
 
 func _render_current_diagnostic_question() -> void:
-	if _quiz_set.is_empty():
+	while _quiz_idx < _quiz_set.size() and not CafeStateModel.has_safe_mcq_options(_quiz_set[_quiz_idx]):
+		_quiz_set.remove_at(_quiz_idx)
+	if _quiz_idx >= _quiz_set.size():
+		_quiz_answered_current = true
+		_close_all_modals()
+		show_toast("Chưa có câu phù hợp. Hãy thử lại.")
 		return
 	_quiz_answered_current = false
 	_quiz_current_q_sec = 0.0
@@ -4774,7 +4779,8 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 			item_out["accepted_answers"] = sa_d.get("acceptedVariants", [str(sa_d.get("canonical", ""))])
 			item_out["unit_hint"] = str(sa_d.get("roundingRuleVi", "Tối đa 4 ký tự."))
 			item_out["traps"] = sa_d.get("numericTrapsVi", {})
-		live_batch.append(item_out)
+		if CafeStateModel.has_safe_mcq_options(item_out):
+			live_batch.append(item_out)
 	if not live_batch.is_empty():
 		var batch_subj: String = str(live_batch[0].get("subject", "")).to_upper()
 		if quiz_modal != null and quiz_modal.visible and _quiz_idx == 0 and not _quiz_answered_current:
@@ -4786,8 +4792,9 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 		if _live_raid_active:
 			var cur_subj_r: String = str(_quiz_set[0].get("subject", "")).to_upper() if not _quiz_set.is_empty() else ""
 			if cur_subj_r.is_empty() or cur_subj_r == batch_subj:
-				if _quiz_idx == 0 and not _quiz_answered_current:
+				if _quiz_set.is_empty() or (_quiz_idx == 0 and not _quiz_answered_current):
 					_quiz_set = live_batch
+					_quiz_idx = 0
 					_render_live_dock_question()
 				else:
 					var cur_ids: Dictionary = {}
@@ -4996,7 +5003,7 @@ func _retry_wrong_questions_from_review() -> void:
 	_session_review_log.clear()
 	_focus_checkout_opened_msec = 0
 	_render_current_diagnostic_question()
-	quiz_modal.visible = true
+	quiz_modal.visible = _quiz_idx < _quiz_set.size()
 
 
 # ==================== T139: SÂN KHẤU ĐÁNH BOSS 16-BIT TRỰC TIẾP TRÊN BẢN ĐỒ & THANH GIẢI ĐỀ DƯỚI ĐÁY ====================
@@ -5658,7 +5665,21 @@ func _refresh_live_raid_top_and_party() -> void:
 
 
 func _render_live_dock_question() -> void:
-	if _quiz_set.is_empty():
+	while _quiz_idx < _quiz_set.size() and not CafeStateModel.has_safe_mcq_options(_quiz_set[_quiz_idx]):
+		_quiz_set.remove_at(_quiz_idx)
+	if _quiz_idx >= _quiz_set.size():
+		_quiz_set.clear()
+		_quiz_idx = 0
+		_quiz_answered_current = true
+		_dock_mcq_grid.visible = false
+		_dock_tf_box.visible = false
+		_dock_short_hb.visible = false
+		_lbl_dock_q_stem.text = "Chưa có câu phù hợp. Hãy thử lại."
+		_lbl_dock_feedback.text = "Không tính kết quả cho câu này."
+		_btn_dock_next.text = "Thử câu khác"
+		_dock_feedback_hb.visible = true
+		if live_raid_vfx != null:
+			live_raid_vfx.aoe_active = false
 		return
 	_quiz_answered_current = false
 	_question_opened_msec = Time.get_ticks_msec()

@@ -105,6 +105,7 @@ from app.services.question_generator import (
     grade_and_explain_submission,
     resolve_topic_pacing_and_difficulty,
     sanitize_student_question_doc,
+    validate_displayed_mcq_options,
     sync_daily_curriculum_with_ai_if_needed,
 )
 from app.services.boss_arena_service import (
@@ -4993,6 +4994,10 @@ def create_v1_router(
         include_solution: bool,
     ) -> dict[str, Any]:
         q_clean = sanitize_student_question_doc(q_doc)
+        if str(q_clean.get('questionFormat') or 'MULTIPLE_CHOICE').upper() == 'MULTIPLE_CHOICE':
+            valid_options, _ = validate_displayed_mcq_options(q_clean.get('options'))
+            if not valid_options:
+                raise _api_error(422, 'AMBIGUOUS_OPTIONS', 'Câu hỏi chưa phù hợp. Vui lòng thử câu khác.')
         out = {
             'questionId': q_clean.get('questionId'),
             'examYear': q_clean.get('examYear'),
