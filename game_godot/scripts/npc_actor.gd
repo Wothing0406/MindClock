@@ -14,9 +14,8 @@ enum NpcRoutineState {
 
 const AMBIENT_BUBBLE_LINES: Dictionary = {
 	"minh-barista": [
-		"Mẻ Cà phê sữa đá mới pha thơm lừng đây!",
-		"Ngồi bàn tập trung 25p nhận Xu gọi nước nhé!",
-		"Trà đào cam sả mát lạnh tỉnh ngủ liền!",
+		"Xong ca học nhớ ghé lấy nước nhận buff nhé!",
+		"Tích Xu bằng giờ học thật, không cần vội.",
 	],
 	"thay-kien-toan": [
 		"Nhớ đặt ĐKXĐ trước khi đạo hàm nhé các em!",
@@ -29,9 +28,16 @@ const AMBIENT_BUBBLE_LINES: Dictionary = {
 		"Cần gỡ mệnh đề quan hệ ghé chị chỉ mẹo 5s!",
 	],
 	"linh-ban-hoc": [
-		"Ngồi chung bàn tập trung 25 phút với tớ nha!",
-		"Học có bạn canh đồng hồ đỡ buồn ngủ hẳn!",
-		"Xong phiên nhớ nhẩm lại 1 công thức cùng tớ!",
+		"Quán mở sáng dần khi nhóm giữ đều nhịp học.",
+		"Chọn Solo để cày sâu, hoặc Nhóm để đua đề nhé!",
+	],
+	"khoi-chuyen-sinh": [
+		"Sương Mù Trì Hoãn dày nhất lúc mới mở mắt.",
+		"Một câu đúng giờ dậy là đủ giữ lửa chuỗi sáng.",
+	],
+	"bao-thach-thuc": [
+		"12 trụ môn đang chờ được mở sáng ở Sân Boss.",
+		"Đủ chắc kiến thức rồi thì bước vào cổng nhé!",
 	],
 	"anh-hai-ly": [
 		"Nhớ cộng 273 đổi °C sang Kelvin trước nha!",
@@ -210,14 +216,28 @@ func refresh_visuals() -> void:
 			name_label.text = ""
 		elif interact_kind == "barista":
 			name_label.text = "%s · Quầy Nước" % display_name
+		elif interact_kind == "study_buddy":
+			name_label.text = "%s · Dẫn đường" % display_name
+		elif interact_kind == "boss":
+			name_label.text = "%s · Cổng Boss" % display_name
 		elif interact_kind == "mentor" and not subject_code.is_empty():
 			var s_lbl: String = CafeStateModel.subject_label_vi(subject_code)
 			name_label.text = display_name if display_name.contains(s_lbl) else ("%s · %s" % [display_name, s_lbl])
 		else:
 			name_label.text = display_name
-	if prompt_badge != null and not display_name.is_empty() and interact_kind in ["barista", "mentor"]:
-		prompt_badge.text = "Gọi món" if interact_kind == "barista" else "Hỏi bài"
-		prompt_badge.visible = true
+	if prompt_badge != null and not display_name.is_empty():
+		if interact_kind == "barista":
+			prompt_badge.text = "Gọi món"
+			prompt_badge.visible = true
+		elif interact_kind == "study_buddy":
+			prompt_badge.text = "Trò chuyện"
+			prompt_badge.visible = true
+		elif interact_kind == "boss":
+			prompt_badge.text = "Vào Sân Boss"
+			prompt_badge.visible = true
+		elif interact_kind == "mentor":
+			prompt_badge.text = "Hỏi bài"
+			prompt_badge.visible = true
 	var frames_path: String = "res://resources/characters/%s.tres" % npc_slug
 	if ResourceLoader.exists(frames_path) and anim_sprite != null:
 		var res: Resource = load(frames_path)

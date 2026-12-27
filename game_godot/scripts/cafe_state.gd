@@ -47,8 +47,8 @@ const WORLD_CHANNELS: Array[Dictionary] = [
 const HERO_ROSTER: Array[Dictionary] = [
 	{"id": "an-nhien", "name": "An Nhiên", "role": "Học sinh Chuyên cần", "subject": "TOAN"},
 	{"id": "gia-huy", "name": "Gia Huy", "role": "Bạn Học Kỷ Luật", "subject": "VAT_LY"},
-	{"id": "minh-barista", "name": "Minh Barista", "role": "Chủ Quán Cafe", "subject": "HOA_HOC"},
-	{"id": "linh-ban-hoc", "name": "Linh Bạn Học", "role": "Bạn Cùng Bàn", "subject": "TIENG_ANH"},
+	{"id": "minh-barista", "name": "Minh Barista", "role": "Chủ Quán Cafe", "subject": ""},
+	{"id": "linh-ban-hoc", "name": "Linh Bạn Học", "role": "Bạn Dẫn Đường", "subject": ""},
 	{"id": "thay-kien-toan", "name": "Thầy Kiên Toán", "role": "Bạn học Toán", "subject": "TOAN"},
 	{"id": "anh-hai-ly", "name": "Anh Hải Lý", "role": "Bạn học Vật lí", "subject": "VAT_LY"},
 	{"id": "chi-trang-hoa", "name": "Chị Trang Hóa", "role": "Bạn học Hóa học", "subject": "HOA_HOC"},
@@ -2943,51 +2943,52 @@ func get_player_persona_context_payload() -> Dictionary:
 func get_npc_contextual_greeting(slug: String, fallback_default: String = "") -> String:
 	var meta: Dictionary = NPC_PERSONA_ARCHETYPES.get(slug, {"arch": "CHEERFUL_ENTHUSIAST"})
 	var arch: String = str(meta.get("arch", "CHEERFUL_ENTHUSIAST"))
+	var cleared_n: int = cleared_boss_subjects.size()
 
 	if just_defeated_boss_level >= 1 or last_battle_result == "victory":
 		match arch:
 			"GRUFF_WARMHEART":
-				return "Hừ... hạ gục được Boss Cấp %d là cũng ra dáng cao thủ rồi đấy! Cầm cốc nước mát nghỉ tay chút đi, đừng có phổng mũi chủ quan ở ải kế nghe chưa!" % maxi(1, just_defeated_boss_level)
+				return "Qua được Boss Cấp %d rồi đấy (%d/12 môn sáng). Nghỉ tay tí rồi đi tiếp!" % [maxi(1, just_defeated_boss_level), cleared_n]
 			"CALM_SCHOLAR":
-				return "Một chiến thắng Cấp %d rất điềm tĩnh và sắc sảo. Khi nắm chắc quy luật cốt lõi, không thế trận nào làm khó được bạn." % maxi(1, just_defeated_boss_level)
+				return "Boss Cấp %d đã hạ (%d/12 môn sáng). Nhịp học đang ổn định lắm." % [maxi(1, just_defeated_boss_level), cleared_n]
 			"STRICT_MASTER":
-				return "Khá lắm! Vượt ải Boss Cấp %d bằng thực lực suy luận là điều thầy rất ghi nhận. Giữ vững kỷ luật này cho chương tiếp theo!" % maxi(1, just_defeated_boss_level)
+				return "Tốt! Xong Boss Cấp %d (%d/12 môn sáng). Giữ kỷ luật này sang bài mới." % [maxi(1, just_defeated_boss_level), cleared_n]
 			_:
-				return "Đỉnh nóc kịch trần luôn bạn ơi! Vừa đánh bại Boss Cấp %d xong khí thế bừng bừng — mình khao trà đào ăn mừng chiến công ngay nhé!" % maxi(1, just_defeated_boss_level)
+				return "Xong Boss Cấp %d rồi (%d/12 môn sáng)! Vào Quầy Nước nghỉ một nhịp nha." % [maxi(1, just_defeated_boss_level), cleared_n]
 
 	if consecutive_wrong_answers >= 2:
 		match arch:
 			"GRUFF_WARMHEART":
-				return "Hừ, hấp tấp cho lắm vào rồi sai liền %d câu thấy chưa?! Thôi đừng xị mặt ra đó, kéo ghế lại đây anh chỉ tận tay chỗ bẫy vừa vấp cho mà phục thù!" % consecutive_wrong_answers
+				return "Sai liền %d câu là do vội đấy. Chậm lại, xem lại bước 1 nhé." % consecutive_wrong_answers
 			"CALM_SCHOLAR":
-				return "Chệch nhịp %d câu liên tiếp chỉ là tấm gương chỉ đúng chỗ khái niệm cần bồi đắp. Lắng lòng một nhịp, ta gỡ lại từ dữ kiện gốc nhé." % consecutive_wrong_answers
+				return "Vấp %d câu để lộ đúng chỗ hổng. Ta gỡ từ điều kiện gốc trước." % consecutive_wrong_answers
 			"STRICT_MASTER":
-				return "Dừng bút lại ngay! Sai %d câu liền là do tâm đang vội mà điều kiện gốc chưa khóa chặt. Viết lại bước 1 thật chuẩn cùng thầy." % consecutive_wrong_answers
+				return "Dừng lại! Sai %d câu rồi — đọc kỹ giả thiết trước khi chọn." % consecutive_wrong_answers
 			_:
-				return "Khoan buồn nha cậu! Vấp %d câu liền chỉ là não đang cần hít sâu 1 nhịp thôi — tụi mình chia nhỏ từng bước gỡ lại liền nè!" % consecutive_wrong_answers
+				return "Vấp %d câu không sao đâu. Hít sâu một nhịp rồi gỡ từng bước nhé." % consecutive_wrong_answers
 
 	if days_inactive >= 3:
 		match arch:
 			"GRUFF_WARMHEART":
-				return "Chậc, lặn mất tăm %d ngày tưởng quên đường tới quán rồi chứ! Vào đây, ly cà phê nóng pha sẵn rồi, khởi động nhẹ 1 bài lấy lại cảm giác đi!" % days_inactive
+				return "Vắng %d ngày rồi đấy. Khởi động 1 câu nhẹ để vào guồng lại nào." % days_inactive
 			"CALM_SCHOLAR":
-				return "Sau %d ngày tạm nghỉ, tri thức như mặt hồ lặng — chỉ cần khơi đúng một câu hỏi trọng tâm là mạch nhớ sẽ chảy lại tự nhiên." % days_inactive
+				return "%d ngày tạm nghỉ — một câu trọng tâm sẽ khơi lại mạch nhớ ngay." % days_inactive
 			"STRICT_MASTER":
-				return "Vắng mặt %d ngày làm phản xạ chùng xuống đôi chút, nhưng biết quay lại rèn luyện hôm nay là đáng quý. Ngồi ngay ngắn vào bàn nào." % days_inactive
+				return "Nghỉ %d ngày hơi lâu rồi. Hôm nay ngồi đúng giờ, làm 15 phút trước." % days_inactive
 			_:
-				return "Ôi mừng bạn quay lại quán sau %d ngày! Ghế quen cạnh cửa sổ mình vẫn giữ sạch chờ bạn nè, khởi động vui vẻ nha!" % days_inactive
+				return "Mừng bạn quay lại sau %d ngày! Chạy gọn 1 ca 15 phút khởi động nha." % days_inactive
 
 	var eff_streak: int = maxi(combat_win_streak, streak)
 	if eff_streak >= 3:
 		match arch:
 			"GRUFF_WARMHEART":
-				return "Chà, thắng thông %d lượt liên tiếp rồi cơ đấy! Giữ vững phong độ cho câu bẫy đơn vị tiếp theo xem nào!" % eff_streak
+				return "Chuỗi %d rồi đấy. Coi chừng sập bẫy đơn vị ở câu kế!" % eff_streak
 			"CALM_SCHOLAR":
-				return "Mạch %d lượt chuẩn xác liên tiếp cho thấy tư duy hệ thống của bạn đã vào guồng rất đẹp." % eff_streak
+				return "Mạch %d lượt chuẩn. Giữ nhịp này, sương mù sẽ tan dần." % eff_streak
 			"STRICT_MASTER":
-				return "Chuỗi %d lượt chính xác là đáng khen, nhưng bậc cao thủ càng thắng dài càng phải cẩn trọng từng dấu biến đổi." % eff_streak
+				return "Chuỗi %d — đừng chủ quan ở bước biến đổi cuối." % eff_streak
 			_:
-				return "Chuỗi thắng %d lượt cháy rực rỡ luôn bạn ơi! Đà này vào Sân Boss là nổ Crit liên hoàn chắc luôn!" % eff_streak
+				return "Chuỗi %d đẹp lắm! Giữ nhịp vào Solo hoặc Sân Boss nhé." % eff_streak
 
 	return fallback_default
 

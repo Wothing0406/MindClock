@@ -89,7 +89,8 @@ func _run_suite() -> void:
 		return
 	game.call("_close_all_modals")
 
-	# 3. NPC sống động + khung vẽ thật dialogue-box-frame.png + chip chủ đề 1 chạm
+	# 3. NPC sống động + khung vẽ thật dialogue-box-frame.png + chip chủ đề 1 chạm (đổi môn -> mentor trong Sảnh tự đổi theo!)
+	state_node.set("burn_subject", "TIENG_ANH")
 	game.call("switch_zone", "cafe-main")
 	await get_tree().process_frame
 	var npcs: Array = game.get("spawned_npcs")
@@ -99,7 +100,7 @@ func _run_suite() -> void:
 			vy_npc = n
 			break
 	if vy_npc == null:
-		printerr("FAIL: Ms Vy Anh NPC missing in cafe-main")
+		printerr("FAIL: Ms Vy Anh NPC missing in cafe-main when burn_subject=TIENG_ANH")
 		get_tree().quit(1)
 		return
 	var player: CharacterBody2D = game.get_node("YSortWorld/ActorsLayer/Player") as CharacterBody2D
@@ -123,11 +124,12 @@ func _run_suite() -> void:
 		return
 	game.call("_close_all_modals")
 
-	# 4. Kiểm tra Sảnh Quán không đặt đồng hồ đốt giờ nhưng hiển thị đủ dàn 6 NPC cố vấn/quầy nước (T159)
-	if game.get("desk_clock_sprite") != null or (game.get("spawned_npcs") as Array).size() != 6:
-		printerr("FAIL: Cafe Lobby (cafe-main) must have no burn-clock desk and display 6 visible mentor/barista NPCs")
+	# 4. Kiểm tra Sảnh Quán không đặt đồng hồ đốt giờ và chỉ giữ đúng 3 NPC vai trò rõ (Barista + Dẫn đường + Mentor môn đang học)
+	if game.get("desk_clock_sprite") != null or (game.get("spawned_npcs") as Array).size() != 3:
+		printerr("FAIL: Cafe Lobby (cafe-main) must have no burn-clock desk and display strictly 3 purposeful NPCs")
 		get_tree().quit(1)
 		return
+	state_node.set("burn_subject", "TOAN")
 
 	# Giả lập có người chơi khác đang ở solo-study-room -> khi ta vào Phòng Solo vẫn phải ẩn sạch 100% (0 spawned_peers)!
 	(state_node.get("remote_peers") as Dictionary)["stranger_01"] = {
@@ -994,8 +996,8 @@ func _run_suite() -> void:
 		get_tree().quit(1)
 		return
 	var main_npcs: Array = game.get("spawned_npcs") as Array
-	if main_npcs.size() < 6:
-		printerr("FAIL: T159 cafe-main must display >= 6 mentor/barista NPCs, got: %d" % main_npcs.size())
+	if main_npcs.size() != 3:
+		printerr("FAIL: cafe-main must display strictly 3 purposeful NPCs, got: %d" % main_npcs.size())
 		get_tree().quit(1)
 		return
 	if game.get("served_drink_sprite") == null:

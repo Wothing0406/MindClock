@@ -25,10 +25,11 @@ const ZONE_TITLES: Dictionary = {
 }
 
 const ZONE_STORY_BEATS: Dictionary = {
-	"challenge-sanctuary": "Sảnh Bình Minh: Chạm chuông báo thức sáng để giữ lửa chuỗi ngày bằng câu hỏi đúng lịch học.",
-	"solo-study-room": "Bàn Học Solo: Tập trung 25/5 hoặc 45-90 phút, cuối ca chốt 3 câu xen kẽ lí thuyết và tính toán.",
-	"group-study-room": "Phòng Học Nhóm: Cùng bạn bè đua đề chung, phát hiện lỗi sai và giữ chuỗi cả nhóm.",
-	"boss-arena": "Sân Đấu 12 Môn: Đánh thức Vệ Thần Tri Thức bằng kiến thức thật, trả lời đúng để phá chiêu.",
+	"cafe-main": "Quán Học Bình Minh: Xua Sương Mù Trì Hoãn bằng nhịp học thật. Gặp Linh để xem tiến độ Chương.",
+	"challenge-sanctuary": "Sảnh Bình Minh: Giữ chuông sáng mỗi ngày để thắp lửa chuỗi trước khi vào bài.",
+	"solo-study-room": "Phòng Solo: Ngồi một mình 25/5 hoặc 45–90 phút, chốt 3 câu cuối ca.",
+	"group-study-room": "Phòng Nhóm: Cùng bạn đua chung 1 bộ đề 1v1/2v2/3v3 theo đúng môn đang học.",
+	"boss-arena": "Sân Boss 12 Môn: Giải phóng từng cột trụ môn học qua 3 Chương để tan sương mù.",
 }
 
 const BESPOKE_BOSS_SPRITES: Array[String] = [
@@ -346,9 +347,19 @@ const NPC_STARTER_CHIPS: Dictionary = {
 		{"short": "Đang buồn ngủ quá!", "full": "Đang buồn ngủ quá, cứu mình lấy lại tập trung!"},
 	],
 	"linh-ban-hoc": [
-		{"short": "Hay mất tập trung?", "full": "Tớ hay mất tập trung sau 10 phút thì làm sao?"},
-		{"short": "Ôn không học vẹt?", "full": "Đố nhanh tớ 1 mẹo ôn bài không học vẹt đi!"},
-		{"short": "Học nhóm mở Mic?", "full": "Cách học nhóm mở Mic trong quán thế nào?"},
+		{"short": "Cốt truyện quán?", "full": "Cốt truyện Quán Học Bình Minh là gì?"},
+		{"short": "Nên làm gì trước?", "full": "Hôm nay tớ nên bắt đầu từ đâu?"},
+		{"short": "Học nhóm thế nào?", "full": "Cách vào đua đề nhóm cùng bạn bè?"},
+	],
+	"khoi-chuyen-sinh": [
+		{"short": "Chuông sáng để làm gì?", "full": "Tại sao phải làm 1 câu ngay khi chuông reo?"},
+		{"short": "Mất chuỗi thì sao?", "full": "Lỡ dậy trễ mất chuỗi thì phải làm sao?"},
+		{"short": "Tiến độ mở sáng?", "full": "Mình đã mở sáng bao nhiêu môn rồi?"},
+	],
+	"bao-thach-thuc": [
+		{"short": "Luật Sân Boss?", "full": "Đấu Boss 12 môn hoạt động thế nào?"},
+		{"short": "Nên chọn môn nào?", "full": "Mình nên vào đánh Boss môn nào trước?"},
+		{"short": "Đánh tổ đội sao?", "full": "Rủ bạn đánh chung Boss bằng cách nào?"},
 	],
 	"thay-kien-toan": [
 		{"short": "Hình hộp Oxyz?", "full": "Quy tắc tìm đỉnh C' hình hộp Oxyz nhanh nhất?"},
@@ -858,6 +869,12 @@ func _on_speech_recognized(question_vi: String) -> void:
 		_send_npc_question()
 
 
+func _story_progress_line() -> String:
+	var cleared_n: int = cs.cleared_boss_subjects.size()
+	var act_n: int = 1 if cleared_n < 4 else (2 if cleared_n < 8 else 3)
+	return "Chương %d/3 · %d/12 môn đã mở sáng" % [act_n, cleared_n]
+
+
 func _populate_cafe_main() -> void:
 	# Bàn trung tâm Sảnh Quán chỉ đặt ly nước/decor vừa mua + collider nội thất để không đi xuyên quầy/bàn
 	study_seat_pos = Vector2(655, 456)
@@ -870,19 +887,17 @@ func _populate_cafe_main() -> void:
 	served_drink_sprite.scale = Vector2(0.135, 0.135)
 	props_layer.add_child(served_drink_sprite)
 
-	# Dàn NPC Cố vấn & Chủ quán hiện diện đầy đủ, tên + môn rõ nét, chạm 1 lần mở thoại ngay
-	_spawn_npc("minh-barista", "Minh Barista", "HOA_HOC", "barista", Vector2(248, 452), Vector2(14, 0),
-		"Chào bạn! Bấm Quầy Nước để chọn đồ uống hoặc decor đặt lên bàn học nhé!")
-	_spawn_npc("thay-kien-toan", "Thầy Kiên Toán", "TOAN", "mentor", Vector2(458, 355), Vector2(18, 8),
-		"Vướng câu Toán hàm số $P'(x) = 0$, tích phân hay không gian $Oxyz$ với $\\vec{n} = (A; B; C)$ thì chạm hỏi thầy nhé!")
-	_spawn_npc("anh-hai-ly", "Anh Hải Lý", "VAT_LY", "mentor", Vector2(768, 340), Vector2(-18, 10),
-		"Nhớ đổi $T(K) = t(°C) + 273$ trước khi áp dụng $\\frac{p_1}{T_1} = \\frac{p_2}{T_2}$ nhé! Cần gỡ bài Lý gọi anh.")
-	_spawn_npc("chi-trang-hoa", "Chị Trang Hóa", "HOA_HOC", "mentor", Vector2(1010, 455), Vector2(-16, 8),
-		"Chú ý phản ứng $CH_3COOC_6H_5 + 2NaOH \\rightarrow CH_3COONa + C_6H_5ONa + H_2O$ ăn tỉ lệ $1:2$ nha!")
-	_spawn_npc("ms-vy-anh", "Ms Vy Anh", "TIENG_ANH", "mentor", Vector2(980, 326), Vector2(20, -8),
-		"Hey em! Cần chị chỉ mẹo đảo ngữ Hardly hay đọc hiểu Tiếng Anh thì chạm vào chị nha!")
-	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "SINH_HOC", "mentor", Vector2(492, 520), Vector2(22, 0),
-		"Ngồi học chung cho đỡ buồn ngủ nè! Chạm vào mình để ôn nhanh Sinh học nhé.")
+	# Chỉ giữ 3 NPC đúng vai trò thật trong Sảnh Quán: Chủ quán + Bạn dẫn đường + 1 Cố vấn khớp môn đang học
+	_spawn_npc("minh-barista", "Minh Barista", "", "barista", Vector2(248, 452), Vector2(14, 0),
+		"Mình giữ quầy nước và decor. Học xong ca nhớ ghé đổi Xu nhé!")
+	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "", "study_buddy", Vector2(492, 505), Vector2(20, 0),
+		"%s. Vào Solo giữ nhịp hoặc Nhóm để cùng xua Sương Mù Trì Hoãn nhé!" % _story_progress_line())
+	var subj_code: String = str(cs.burn_subject).strip_edges().to_upper()
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(subj_code)
+	var mslug: String = str(bspec.get("mentor", "thay-kien-toan"))
+	var mname: String = str(bspec.get("mentor_name", "Thầy Kiên Toán"))
+	_spawn_npc(mslug, mname, subj_code, "mentor", Vector2(885, 345), Vector2(18, -8),
+		"Đang trực môn %s. Vướng công thức nào thì chạm hỏi thẳng nhé!" % CafeStateModel.subject_label_vi(subj_code))
 
 
 func _spawn_focus_room_subject_mentor() -> void:
@@ -931,8 +946,9 @@ func _populate_dawn_sanctuary() -> void:
 		"mentor",
 		Vector2(380, 435),
 		Vector2(24, 0),
-		"Mỗi sáng chuông reo là một cơ hội mới! Làm nhanh câu hỏi theo lịch học hôm nay để giữ lửa chuỗi nhé."
+		"%s. Chuông sáng reo — chốt nhanh 1 câu để giữ lửa chuỗi nhé!" % _story_progress_line()
 	)
+	var bspec_d: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
 	_spawn_npc(
 		"bao-thach-thuc",
 		"Bảo Thách Thức",
@@ -940,8 +956,29 @@ func _populate_dawn_sanctuary() -> void:
 		"boss",
 		Vector2(775, 435),
 		Vector2(-24, 0),
-		"Đủ tỉnh táo rồi chứ? Chạm mình khi muốn thử sức trước 12 Vệ Thần Môn Học ở Sân Boss!"
+		"Chương %d/3: %s (%s) đang chờ bên Sân Boss. Chạm khi sẵn sàng!" % [
+			int(bspec_d.get("act", 1)),
+			str(bspec_d.get("name", "Boss")),
+			CafeStateModel.subject_label_vi(cs.active_boss_subject),
+		]
 	)
+
+
+func _spawn_group_room_npcs() -> void:
+	for npc in spawned_npcs:
+		if is_instance_valid(npc):
+			npc.queue_free()
+	spawned_npcs.clear()
+	var subj_code: String = str(cs.burn_subject).strip_edges().to_upper()
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(subj_code)
+	var mslug: String = str(bspec.get("mentor", "thay-kien-toan"))
+	var mname: String = str(bspec.get("mentor_name", "Thầy Kiên Toán"))
+	var subj_vi: String = CafeStateModel.subject_label_vi(subj_code)
+	# Đúng 2 NPC có vai trò thật: Linh dẫn phòng nhóm + 1 Cố vấn khớp đúng môn bảng trắng & panel
+	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "", "study_buddy", Vector2(350, 445), Vector2(18, 8),
+		"Phòng đua đề %s (%s). Chọn 1v1, 2v2 hoặc 3v3 ở dưới để bắt đầu nhé!" % [subj_vi, _story_progress_line()])
+	_spawn_npc(mslug, mname, subj_code, "mentor", Vector2(920, 395), Vector2(-18, 16),
+		"Mình đứng cạnh bảng %s — cần soi lại bước nào cứ hỏi nhé!" % subj_vi)
 
 
 func _populate_group_challenge_room() -> void:
@@ -958,12 +995,7 @@ func _populate_group_challenge_room() -> void:
 	study_seat_pos = Vector2(640, 415)
 	_add_invisible_rect_collider(Vector2(640, 415), Vector2(360, 128))
 	_add_invisible_rect_collider(Vector2(1070, 600), Vector2(210, 96))
-	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "SINH_HOC", "mentor", Vector2(350, 445), Vector2(18, 8),
-		"Học nhóm vui nhất là bắt lỗi sai cho nhau! Chọn thể thức 1v1, 2v2 hoặc 3v3 ở dưới để đua đề chung nhé.")
-	_spawn_npc("anh-hai-ly", "Anh Hải Lý", "VAT_LY", "mentor", Vector2(920, 395), Vector2(-18, 22),
-		"Nhớ đổi °C sang Kelvin trước khi giải câu Khí lý tưởng nha! Bấm vào anh nếu cần ôn nhanh Vật lí.")
-	_spawn_npc("chi-trang-hoa", "Chị Trang Hóa", "HOA_HOC", "mentor", Vector2(1065, 365), Vector2(-12, -8),
-		"Để ý bẫy tỉ lệ mol và hiệu suất H% khi giải Hóa cùng nhóm nhé!")
+	_spawn_group_room_npcs()
 	_refresh_group_challenge_banner()
 
 
@@ -3174,7 +3206,16 @@ func _build_npc_dialogue_modal() -> void:
 	btn_npc_role_boss.text = "Luyện 3 câu"
 	_style_btn(btn_npc_role_boss, true, 16)
 	btn_npc_role_boss.pressed.connect(func() -> void:
+		var kind_now: String = str(active_dialogue_npc.get("interact_kind")) if active_dialogue_npc != null else "mentor"
+		var slug_now: String = str(active_dialogue_npc.get("npc_slug")) if active_dialogue_npc != null else ""
+		if kind_now == "study_buddy":
+			_close_all_modals()
+			switch_zone("solo-study-room" if cs.current_zone == "cafe-main" else "group-study-room")
+			return
 		var scode: String = str(active_dialogue_npc.get("subject_code")) if active_dialogue_npc != null else cs.burn_subject
+		if slug_now == "khoi-chuyen-sinh":
+			open_diagnostic_quiz_session("morning_check", scode)
+			return
 		open_diagnostic_quiz_session("quick_practice", scode)
 	)
 	head_row.add_child(btn_npc_role_boss)
@@ -3447,14 +3488,24 @@ func _open_npc_chat_direct(npc: Node2D) -> void:
 	active_dialogue_npc = npc
 	npc.call("set_talking", true)
 	var slug: String = str(npc.get("npc_slug"))
+	var kind_now: String = str(npc.get("interact_kind"))
 	var subj_code: String = str(npc.get("subject_code"))
-	var subj_vi: String = CafeStateModel.subject_label_vi(subj_code)
-	# Khóa cứng 1 NPC = 1 môn: không hiện thanh chọn 9 môn đè trong thoại của thầy/cô.
+	var subj_vi: String = CafeStateModel.subject_label_vi(subj_code if not subj_code.is_empty() else cs.burn_subject)
+	# Khóa cứng 1 NPC = 1 vai trò/môn: không hiện thanh chọn 9 môn đè trong thoại.
 	if mentor_switch_row != null:
 		mentor_switch_row.visible = false
-	lbl_npc_title.text = "%s · %s (%s)" % [str(npc.get("display_name")), subj_vi, cs.grade_level]
-	if btn_npc_role_boss != null:
-		btn_npc_role_boss.text = "Luyện 3 câu %s" % subj_vi
+	if kind_now == "study_buddy":
+		lbl_npc_title.text = "%s · Dẫn đường (%s)" % [str(npc.get("display_name")), _story_progress_line()]
+		if btn_npc_role_boss != null:
+			btn_npc_role_boss.text = "Vào Phòng Solo" if cs.current_zone == "cafe-main" else "Ở lại phòng nhóm"
+	elif slug == "khoi-chuyen-sinh":
+		lbl_npc_title.text = "%s · Chuông sáng (%s)" % [str(npc.get("display_name")), _story_progress_line()]
+		if btn_npc_role_boss != null:
+			btn_npc_role_boss.text = "Làm đề sáng"
+	else:
+		lbl_npc_title.text = "%s · %s (%s)" % [str(npc.get("display_name")), subj_vi, cs.grade_level]
+		if btn_npc_role_boss != null:
+			btn_npc_role_boss.text = "Luyện 3 câu %s" % subj_vi
 
 	var chips: Array = NPC_STARTER_CHIPS.get(slug, NPC_STARTER_CHIPS["thay-kien-toan"])
 	for i in range(npc_starter_buttons.size()):
@@ -3514,6 +3565,14 @@ func _local_smart_npc_reply(_slug: String, _subj_vi: String, q_text: String) -> 
 		return "Thủy phân trong H+ là 2 chiều; NaOH là 1 chiều. Este của phenol ăn 2 mol NaOH."
 	if lq.contains("bảng") or lq.contains("khóa chính") or lq.contains("dữ liệu"):
 		return "Tách rõ tiêu đề cột, chọn khóa chính duy nhất và khớp khóa chung khi ghép bảng."
+	if lq.contains("cốt truyện") or lq.contains("sương mù"):
+		return "Quán Học Bình Minh giữ nhịp học để xua Sương Mù Trì Hoãn khỏi 12 môn THPT (%s)." % _story_progress_line()
+	if lq.contains("bắt đầu từ đâu") or lq.contains("tiến độ"):
+		return "Bước 1: Chuông sáng ở Bình Minh -> Bước 2: Ca Solo/Nhóm -> Bước 3: Phá ấn ở Sân Boss (%s)." % _story_progress_line()
+	if lq.contains("mất chuỗi") or lq.contains("chuông reo"):
+		return "Chốt 1 câu sáng để giữ chuỗi; nếu lỡ đứt thì mua Khiên ở Quầy Nước hoặc cày lại từ hôm nay."
+	if lq.contains("đánh boss") or lq.contains("tổ đội"):
+		return "Vào Sân Boss chọn đúng môn, chọn Solo hoặc lập Tổ đội 2–4 người bằng mã phòng."
 	if lq.contains("chọn món") or lq.contains("nhận xu") or lq.contains("kiếm xu"):
 		return "Dậy đúng báo thức +30 Xu, xong ca học +15..40 Xu, sửa lỗi +5 Xu."
 	return "Mạng hơi chậm, thử hỏi lại '%s' nhé!" % q_text.substr(0, 48)
@@ -3674,6 +3733,7 @@ func _build_group_challenge_hud() -> void:
 			_group_subj_picker_open = false
 			if cs.current_zone == "group-study-room":
 				cs.setup_team_pvp_lobby(cs.team_pvp_format, cap_s)
+				_spawn_group_room_npcs()
 				_refresh_hud_labels()
 				if _whiteboard_canvas != null:
 					_whiteboard_canvas.queue_redraw()
