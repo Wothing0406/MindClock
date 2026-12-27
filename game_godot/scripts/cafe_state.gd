@@ -1653,6 +1653,10 @@ func is_online_connected() -> bool:
 
 func resolve_effective_api_base() -> String:
 	var base: String = api_base_url.strip_edges().trim_suffix("/")
+	if base.is_empty():
+		var env_base: String = OS.get_environment("MINDCLOCK_API_BASE").strip_edges().trim_suffix("/")
+		if env_base.begins_with("http"):
+			base = env_base
 	if base.is_empty() and OS.has_feature("web"):
 		var origin = JavaScriptBridge.eval("window.location && window.location.origin ? window.location.origin : ''")
 		if origin is String and origin.begins_with("http") and not origin.contains("cafe.mindclock.local"):
@@ -2276,18 +2280,36 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 					},
 				}
 			else:
-				var q1v: int = rng.randi_range(14, 23)
-				var dqv: int = rng.randi_range(6, 15)
-				var q3v: int = q1v + dqv
-				var half_vi: String = ("%.1f" % (float(dqv) * 0.5)).replace(".", ",")
+				# Bảng tần số ghép nhóm THẬT (n = 40, h = 20) — bắt buộc nội suy Q₁, Q₃ rồi mới tính ΔQ = Q₃ − Q₁!
+				var stat_presets := [
+					{"f": [6, 10, 16, 8], "q1": 28.0, "q3": 57.5, "dq": 29.5},
+					{"f": [5, 10, 20, 5], "q1": 30.0, "q3": 55.0, "dq": 25.0},
+					{"f": [4, 12, 16, 8], "q1": 30.0, "q3": 57.5, "dq": 27.5},
+				]
+				var stp: Dictionary = stat_presets[rng.randi_range(0, stat_presets.size() - 1)]
+				var fa: Array = stp["f"]
+				var q1_f: float = float(stp["q1"])
+				var q3_f: float = float(stp["q3"])
+				var dq_f: float = float(stp["dq"])
+				var fmt_vn := func(v: float) -> String:
+					return ("%d" % int(round(v))) if absf(v - round(v)) < 0.01 else ("%.1f" % v).replace(".", ",")
+				var dq_s: String = str(fmt_vn.call(dq_f))
+				var q1_s: String = str(fmt_vn.call(q1_f))
+				var q3_s: String = str(fmt_vn.call(q3_f))
+				var bars_q: Array[Dictionary] = [
+					{"label": "[0;20)", "value": int(fa[0])},
+					{"label": "[20;40)", "value": int(fa[1])},
+					{"label": "[40;60)", "value": int(fa[2])},
+					{"label": "[60;80)", "value": int(fa[3])},
+				]
 				var sh4: Dictionary = _shuffle_mcq_dict(
 					rng,
-					["%d phút" % dqv, "%d phút" % (q1v + q3v), "%s phút" % half_vi, "%d phút" % q3v],
+					["%s phút" % dq_s, "%s phút" % str(fmt_vn.call(q3_f + q1_f)), "%s phút" % q3_s, "%s phút" % q1_s],
 					[
-						"PHÁT HIỆN ĐÚNG: Khoảng tứ phân vị ΔQ = Q₃ - Q₁ = %d - %d = %d phút." % [q3v, q1v, dqv],
-						"PHÁT HIỆN CHỖ NHẦM: Cộng Q₃ + Q₁ thay vì lấy hiệu Q₃ - Q₁!",
-						"PHÁT HIỆN CHỖ NHẦM: Chia đôi khoảng tứ phân vị!",
-						"PHÁT HIỆN CHỖ NHẦM: Chọn nhầm tứ phân vị thứ ba Q₃ thay vì ΔQ!",
+						"PHÁT HIỆN ĐÚNG: Q₁ = 20 + ((10−%d)/%d)×20 = %s; Q₃ = 40 + ((30−%d)/%d)×20 = %s => ΔQ = %s phút." % [int(fa[0]), int(fa[1]), q1_s, int(fa[0]) + int(fa[1]), int(fa[2]), q3_s, dq_s],
+						"PHÁT HIỆN CHỖ NHẦM: Cộng Q₃ + Q₁ thay vì lấy hiệu Q₃ − Q₁!",
+						"PHÁT HIỆN CHỖ NHẦM: Dừng ở giá trị tứ phân vị thứ ba Q₃ mà quên trừ Q₁!",
+						"PHÁT HIỆN CHỖ NHẦM: Nhầm Q₁ là khoảng tứ phân vị ΔQ!",
 					]
 				)
 				p1 = {
@@ -2295,17 +2317,22 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 					"subject": "TOAN",
 					"grade": grade_level,
 					"exam_part": 1,
-					"difficulty_tier": 1,
-					"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Thống kê ghép nhóm)" % mode_tag,
+					"difficulty_tier": 3,
+					"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Nội suy tứ phân vị)" % mode_tag,
 					"format": "mcq",
 					"topic_id": "mau_so_lieu_ghep_nhom",
-					"topic_title": "Mẫu số liệu ghép nhóm & Khoảng tứ phân vị (%s)" % bp_src,
+					"topic_title": "Nội suy Q₁, Q₃ & Khoảng tứ phân vị ΔQ (%s)" % bp_src,
 					"source_label": bp_src,
-					"q": "Mẫu số liệu ghép nhóm khảo sát thời gian tự học có tứ phân vị thứ nhất Q₁ = %d phút và tứ phân vị thứ ba Q₃ = %d phút. Khoảng tứ phân vị ΔQ bằng:" % [q1v, q3v],
+					"q": "Khảo sát thời gian tự học (phút) của 40 học sinh: [0;20): %d em; [20;40): %d em; [40;60): %d em; [60;80): %d em (biểu đồ trên). Khoảng tứ phân vị ΔQ của mẫu số liệu ghép nhóm bằng:" % [int(fa[0]), int(fa[1]), int(fa[2]), int(fa[3])],
 					"options": sh4["options"],
 					"correct": sh4["correct"],
 					"errors": sh4["errors"],
-					"fix": "Khoảng tứ phân vị ΔQ = Q₃ - Q₁ = %d - %d = %d phút (đo độ phân tán xấp xỉ của 50%% số liệu giữa)." % [q3v, q1v, dqv],
+					"fix": "n = 40 ⇒ n/4 = 10 thuộc [20;40): Q₁ = %s phút; 3n/4 = 30 thuộc [40;60): Q₃ = %s phút ⇒ ΔQ = Q₃ − Q₁ = %s phút." % [q1_s, q3_s, dq_s],
+					"diagram_spec": {
+						"kind": "bar_chart",
+						"titleVi": "Tần số thời gian tự học (phút) — n = 40 học sinh",
+						"params": {"bars": bars_q},
+					},
 				}
 		else:
 			var nx: int = rng.randi_range(1, 3)

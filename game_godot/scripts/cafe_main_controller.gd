@@ -5546,6 +5546,8 @@ func _fetch_online_quiz_questions(subject_override: String = "", requested_count
 		"topicId": topic_filter,
 		"bossLevel": cs.stage_level,
 		"playerLevel": maxi(1, 1 + int(cs.xp / 100)),
+		"difficultyTier": cs.compute_target_difficulty_tier(subj_q),
+		"preferLiveGemini": true,
 		"questionCount": req_count,
 		"excludeQuestionIds": _asked_boss_question_ids,
 		"includeSolutionForPractice": true,
