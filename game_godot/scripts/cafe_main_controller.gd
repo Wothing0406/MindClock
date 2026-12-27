@@ -4684,9 +4684,15 @@ func _refresh_quiz_tf_submit_btn() -> void:
 
 
 func _detect_quiz_diagram_kind(q: Dictionary) -> String:
+	var topic_low: String = (str(q.get("topic_id", "")) + " " + str(q.get("topic_title", "")) + " " + str(q.get("q", ""))).to_lower()
 	var spec_d: Variant = q.get("diagram_spec", q.get("diagramSpec", null))
 	if spec_d is Dictionary and not str((spec_d as Dictionary).get("kind", "")).is_empty():
-		return str((spec_d as Dictionary).get("kind", ""))
+		var req_kind: String = str((spec_d as Dictionary).get("kind", ""))
+		# Chặn cứng lỗi gắn nhầm đồ thị hàm số sang câu Thống kê / Xác suất / Oxyz
+		if req_kind in ["function_graph", "function_curve", "variation_table"]:
+			if topic_low.contains("tứ phân vị") or topic_low.contains("ghép nhóm") or topic_low.contains("xác suất") or topic_low.contains("bayes") or topic_low.contains("oxyz"):
+				return ""
+		return req_kind
 	var subj: String = str(q.get("subject", "TOAN")).to_upper()
 	var blob: String = (str(q.get("topic_title", "")) + " " + str(q.get("q", ""))).to_lower()
 	if subj == "TOAN":

@@ -2197,14 +2197,15 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 			var q1v: int = rng.randi_range(14, 23)
 			var dqv: int = rng.randi_range(6, 15)
 			var q3v: int = q1v + dqv
+			var half_vi: String = ("%.1f" % (float(dqv) * 0.5)).replace(".", ",")
 			var sh4: Dictionary = _shuffle_mcq_dict(
 				rng,
-				[str(dqv), str(q1v + q3v), "%.1f" % (float(dqv) * 0.5), str(q3v)],
+				["%d phút" % dqv, "%d phút" % (q1v + q3v), "%s phút" % half_vi, "%d phút" % q3v],
 				[
-					"PHÁT HIỆN ĐÚNG: Khoảng tứ phân vị Δ_Q = Q3 - Q1 = %d - %d = %d." % [q3v, q1v, dqv],
-					"PHÁT HIỆN CHỖ NHẦM: Cộng Q3 + Q1 thay vì lấy hiệu Q3 - Q1!",
+					"PHÁT HIỆN ĐÚNG: Khoảng tứ phân vị ΔQ = Q₃ - Q₁ = %d - %d = %d phút." % [q3v, q1v, dqv],
+					"PHÁT HIỆN CHỖ NHẦM: Cộng Q₃ + Q₁ thay vì lấy hiệu Q₃ - Q₁!",
 					"PHÁT HIỆN CHỖ NHẦM: Chia đôi khoảng tứ phân vị!",
-					"PHÁT HIỆN CHỖ NHẦM: Chọn nhầm giá trị Q3 thay vì Δ_Q!",
+					"PHÁT HIỆN CHỖ NHẦM: Chọn nhầm tứ phân vị thứ ba Q₃ thay vì ΔQ!",
 				]
 			)
 			p1 = {
@@ -2212,16 +2213,17 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 				"subject": "TOAN",
 				"grade": grade_level,
 				"exam_part": 1,
+				"difficulty_tier": 1,
 				"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Thống kê ghép nhóm)" % mode_tag,
 				"format": "mcq",
 				"topic_id": "mau_so_lieu_ghep_nhom",
 				"topic_title": "Mẫu số liệu ghép nhóm & Khoảng tứ phân vị (%s)" % bp_src,
 				"source_label": bp_src,
-				"q": "Mẫu số liệu ghép nhóm khảo sát thời gian tự học có tứ phân vị Q1 = %d và Q3 = %d. Khoảng tứ phân vị Δ_Q bằng:" % [q1v, q3v],
+				"q": "Mẫu số liệu ghép nhóm khảo sát thời gian tự học có tứ phân vị thứ nhất Q₁ = %d phút và tứ phân vị thứ ba Q₃ = %d phút. Khoảng tứ phân vị ΔQ bằng:" % [q1v, q3v],
 				"options": sh4["options"],
 				"correct": sh4["correct"],
 				"errors": sh4["errors"],
-				"fix": "Khoảng tứ phân vị Δ_Q = Q3 - Q1 = %d - %d = %d." % [q3v, q1v, dqv],
+				"fix": "Khoảng tứ phân vị ΔQ = Q₃ - Q₁ = %d - %d = %d phút (đo độ phân tán xấp xỉ của 50%% số liệu giữa)." % [q3v, q1v, dqv],
 			}
 		else:
 			var nx: int = rng.randi_range(1, 3)

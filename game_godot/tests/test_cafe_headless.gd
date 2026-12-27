@@ -1074,13 +1074,45 @@ func _run_suite() -> void:
 	game.call("switch_zone", "group-study-room")
 	await _maybe_capture("gb_04_whiteboard_chem.png")
 	state_node.set("burn_subject", "TOAN")
+	game.call("_refresh_hud_labels")
+	# Kiểm tra chặn cứng lỗi gắn nhầm đồ thị hàm số sang câu Thống kê
+	var mismatched_stat_q := {
+		"subject": "TOAN",
+		"topic_id": "mau_so_lieu_ghep_nhom",
+		"q": "Mẫu số liệu ghép nhóm có tứ phân vị thứ nhất Q₁ = 14 phút và Q₃ = 21 phút.",
+		"diagram_spec": {"kind": "function_graph", "params": {"graphType": "rational"}},
+	}
+	if str(game.call("_detect_quiz_diagram_kind", mismatched_stat_q)) != "":
+		printerr("FAIL: Diagram guard must reject function_graph attached to a Statistics question")
+		get_tree().quit(1)
+		return
 	game.call("open_diagnostic_quiz_session", "quick_practice", "TOAN")
 	var qs_cur: Array = game.get("_quiz_set") as Array
 	if not qs_cur.is_empty():
-		(qs_cur[0] as Dictionary)["diagram_spec"] = {
-			"kind": "function_graph",
-			"titleVi": "Khảo sát hàm phân thức y = (2x - 1) / (x - 1)",
-			"params": {"graphType": "rational", "a": 2.0, "b": -1.0, "c": 1.0, "d": -1.0, "xAsym": 1.0, "yAsym": 2.0},
+		qs_cur[0] = {
+			"id": "test_rational_match",
+			"subject": "TOAN",
+			"grade": "Lớp 12",
+			"exam_part": 1,
+			"difficulty_tier": 2,
+			"difficulty_label_vi": "Hiểu bài",
+			"item_elo": 1000,
+			"knowledge_kind": "theory",
+			"knowledge_kind_label": "Lí thuyết",
+			"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (Khảo sát hàm số)",
+			"topic_id": "khao_sat_ham_so",
+			"topic_title": "Đồ thị hàm phân thức & Tiệm cận",
+			"format": "mcq",
+			"q": "Cho hàm số y = (2x − 1) / (x − 1) có đồ thị như hình vẽ trên. Giao điểm của hai đường tiệm cận là:",
+			"options": ["I(1; 2)", "I(2; 1)", "I(−1; 2)", "I(1; −2)"],
+			"correct": 0,
+			"errors": ["Đúng: TCĐ x = 1, TCN y = 2 => I(1; 2).", "Sai: đảo tung độ và hoành độ.", "Sai: đổi sai dấu TCĐ.", "Sai: đổi sai dấu TCN."],
+			"fix": "TCĐ x = 1 (nghiệm mẫu) và TCN y = 2 (tỉ số hệ số x) => giao điểm I(1; 2).",
+			"diagram_spec": {
+				"kind": "function_graph",
+				"titleVi": "Đồ thị hàm số y = (2x − 1) / (x − 1)",
+				"params": {"graphType": "rational", "a": 2.0, "b": -1.0, "c": 1.0, "d": -1.0, "xAsym": 1.0, "yAsym": 2.0},
+			},
 		}
 		game.call("_render_current_diagnostic_question")
 	await _maybe_capture("gb_02_quiz_diagram_elo.png")
