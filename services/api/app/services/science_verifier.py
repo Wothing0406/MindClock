@@ -47,6 +47,16 @@ _PHYSICS_CALC_CUE_RE = re.compile(
     flags=re.IGNORECASE,
 )
 
+# Chặn ảo giác chéo môn (đã phát hiện thực nghiệm ở pilot qwen2.5:3b vl_06: saccharose/glucose lọt vào đề Vật lí hạt nhân!)
+_CHEM_ONLY_IN_PHYSICS_RE = re.compile(
+    r'\b(?:saccharose|saccarozơ|glucose|glucozơ|fructose|fructozơ|cellulose|xenlulozơ|maltose|aniline|anilin|methylamine|ethylamine|xà\s+phòng\s+hóa|tráng\s+bạc|thuốc\s+thử\s+tollens|trùng\s+ngưng|trùng\s+hợp|dipeptide|tripeptide|đồng\s+phân|thuỷ\s+phân\s+ester|thủy\s+phân\s+ester)\b',
+    flags=re.IGNORECASE,
+)
+_PHYSICS_ONLY_IN_CHEM_RE = re.compile(
+    r'\b(?:từ\s+thông|suất\s+điện\s+động\s+cảm\s+ứng|con\s+lắc\s+lò\s+xo|con\s+lắc\s+đơn|dao\s+động\s+điều\s+hòa|định\s+luật\s+boyle|định\s+luật\s+charles|giao\s+thoa\s+sóng|khe\s+young|độ\s+hụt\s+khối|năng\s+lượng\s+liên\s+kết\s+riêng)\b',
+    flags=re.IGNORECASE,
+)
+
 
 @lru_cache(maxsize=1)
 def load_hoa_ly_pitfall_catalog() -> dict[str, Any]:
@@ -155,6 +165,11 @@ def verify_physics_item(item: dict[str, Any]) -> tuple[bool, str, list[str]]:
         if not ok_tex:
             return False, f'Lỗi delimiter LaTeX ở {label}: {tex_msg}', ['latex_broken']
 
+    # 1b. Chặn ảo giác chéo môn (khái niệm Hóa hữu cơ lọt vào đề Vật lí)
+    cross_m = _CHEM_ONLY_IN_PHYSICS_RE.search(f'{stem_blob} {choice_blob}')
+    if cross_m:
+        return False, f'Phát hiện ảo giác chéo môn Hóa học trong đề Vật lí ({cross_m.group(0)}).', ['cross_subject_hallucination']
+
     # 2. Nhiệt độ tuyệt đối K âm
     neg_k = re.search(r'\bT\s*=\s*-\s*\d+(?:[.,]\d+)?\s*K\b', full_blob)
     if neg_k:
@@ -216,6 +231,11 @@ def verify_chemistry_item(item: dict[str, Any], *, strict_iupac: bool = False) -
         if not ok_tex:
             return False, f'Lỗi delimiter LaTeX ở {label}: {tex_msg}', ['latex_broken']
 
+    # 1b. Chặn ảo giác chéo môn (khái niệm Vật lí lọt vào đề Hóa học)
+    cross_m = _PHYSICS_ONLY_IN_CHEM_RE.search(f'{stem_blob} {choice_blob}')
+    if cross_m:
+        return False, f'Phát hiện ảo giác chéo môn Vật lí trong đề Hóa học ({cross_m.group(0)}).', ['cross_subject_hallucination']
+
     # 2. pH range [0; 14]
     for m in re.finditer(r'\bpH\s*=\s*(-?\d+(?:[.,]\d+)?)', f'{stem_blob} {sol_blob}'):
         val = float(m.group(1).replace(',', '.'))
@@ -247,6 +267,16 @@ def verify_chemistry_item(item: dict[str, Any], *, strict_iupac: bool = False) -
     if 'thủy phân ester' in sol_low or 'thủy phân chất béo' in sol_low:
         if ('môi trường kiềm' in sol_low or 'naoh' in sol_low or 'koh' in sol_low) and 'phản ứng thuận nghịch' in sol_low:
             return False, 'Sai bản chất hóa học: thủy phân ester trong môi trường kiềm là phản ứng MỘT CHIỀU.', ['chem_wrong_hydrolysis']
+
+    # 7. Chặn rò rỉ lựa chọn A. B. C. D. nằm lồng trong stem (phát hiện ở audit hh_02)
+    if re.search(r'(?:\n|\s{2,})A\.\s+.+(?:\n|\s{2,})B\.\s+.+(?:\n|\s{2,})C\.\s+', stem_blob):
+        return False, 'Đề bài (stem) bị lặp lại danh sách phương án A/B/C/D.', ['choices_leaked_in_stem']
+
+    # 8. Chặn ảo giác hóa học phổ biến từ model nhỏ (phát hiện ở audit hh_03 & hh_06)
+    if 'biuret' in full_low and 'amine' in full_low and not any(k in full_low for k in ('peptide', 'protein', 'tripeptide', 'lòng trắng trứng', 'không phản ứng', 'không cho')):
+        return False, 'Sai bản chất hóa học: phản ứng màu biuret đặc trưng cho liên kết peptide (từ tripeptide/protein), không phải amine đơn thuần.', ['chem_biuret_hallucination']
+    if 'độ ion hóa của glucose' in full_low or ('glucose' in full_low and 'ph =' in full_low and 'dung dịch chứa glucose với ph' in full_low):
+        return False, 'Sai bản chất hóa học: glucose là chất không điện li, không xét độ ion hóa/pH như acid-base.', ['chem_nonelectrolyte_ph']
 
     return True, 'OK', tags
 

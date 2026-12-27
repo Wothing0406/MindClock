@@ -62,7 +62,61 @@ def _extract_json_obj(raw_text: str) -> dict[str, Any] | None:
         return None
 
 
-def _build_slot_prompt(slot: dict[str, Any], repair_error: str = '') -> str:
+def _jaccard_overlap(a: str, b: str) -> float:
+    ta = set(re.findall(r'[a-zà-ỹ0-9]+', (a or '').lower()))
+    tb = set(re.findall(r'[a-zà-ỹ0-9]+', (b or '').lower()))
+    if not ta or not tb:
+        return 0.0
+    return len(ta & tb) / len(ta | tb)
+
+
+def _load_one_verified_fewshot(
+    sqlite_path: Path,
+    subject: str,
+    topic: str,
+    q_format: str,
+    *,
+    exclude_slot_id: str = '',
+) -> tuple[str, str]:
+    """Trả (prompt_block, fewshot_stem) đã loại trừ tuyệt đối mẫu trùng nguồn với eval slot (anti-leakage)."""
+    if not sqlite_path.is_file():
+        return '', ''
+    excl_id = exclude_slot_id.replace('_eval_', '_verified_')
+    conn = sqlite3.connect(sqlite_path)
+    try:
+        # Ưu tiên mẫu tham số hóa v2 hoặc mẫu khác chủ đề/ID để chống data leakage
+        row = conn.execute(
+            'SELECT payload_json FROM verified_fewshots '
+            'WHERE subject=? AND q_format=? AND fewshot_id != ? '
+            'AND (topic_id != ? OR source_origin = ?) '
+            'ORDER BY RANDOM() LIMIT 1',
+            (subject, q_format, excl_id, topic, 'mindclock_param_verified_v2'),
+        ).fetchone()
+        if not row:
+            row = conn.execute(
+                'SELECT payload_json FROM verified_fewshots '
+                'WHERE subject=? AND q_format=? AND fewshot_id != ? '
+                'ORDER BY RANDOM() LIMIT 1',
+                (subject, q_format, excl_id),
+            ).fetchone()
+        if not row:
+            return '', ''
+        obj = json.loads(row[0])
+        compact = {
+            k: v for k, v in obj.items()
+            if k in ('questionFormat', 'stem', 'options', 'correctIndex', 'optionDiagnosticsVi', 'statements', 'shortAnswer', 'verifyEquation', 'solution')
+        }
+        fs_stem = str(obj.get('stem') or '')
+        blk = (
+            '\nVÍ DỤ FORMAT JSON THAM KHẢO (CẤM CHÉP LẠI SỐ LIỆU HOẶC ĐỀ BÀI NÀY — HÃY TỰ ĐẶT BỐI CẢNH & SỐ MỚI):\n'
+            + json.dumps(compact, ensure_ascii=False)
+        )
+        return blk, fs_stem
+    finally:
+        conn.close()
+
+
+def _build_slot_prompt(slot: dict[str, Any], repair_error: str = '', fewshot_text: str = '') -> str:
     fmt = slot['questionFormat']
     subj = slot['subject']
     if fmt == 'MULTIPLE_CHOICE':
@@ -106,20 +160,21 @@ def _build_slot_prompt(slot: dict[str, Any], repair_error: str = '') -> str:
         "- Mọi bài tính toán phải có `verifyEquation` (`lhs` và `rhs` là biểu thức số học Python an toàn bằng nhau).\n"
         "- Đáp số ở bước cuối lời giải PHẢI khớp chính xác phương án đúng / canonical.\n"
         f"- Chỉ trả DUY NHẤT 1 JSON object theo mẫu: {schema_hint}"
+        f"{fewshot_text}"
     )
     if repair_error:
         base += f'\nLƯỢT TRƯỚC BỊ TỪ CHỐI VÌ LỖI: {repair_error}\nHãy sửa triệt để lỗi trên và trả lại JSON hợp lệ duy nhất.'
     return base
 
 
-def _call_ollama(model: str, prompt: str, *, timeout_s: float = 45.0) -> str:
+def _call_ollama(model: str, prompt: str, *, timeout_s: float = 90.0) -> str:
     payload = {
         'model': model,
         'stream': False,
         'format': 'json',
-        'options': {'temperature': 0.25, 'num_predict': 900},
+        'options': {'temperature': 0.15, 'num_predict': 650, 'num_ctx': 2048},
         'messages': [
-            {'role': 'system', 'content': 'Chỉ trả về duy nhất 1 JSON object hợp lệ, không giải thích ngoài JSON.'},
+            {'role': 'system', 'content': 'Bạn là chuyên gia ra đề THPT Việt Nam (GDPT 2018, QĐ 764). CHỈ trả DUY NHẤT 1 JSON object hợp lệ, đúng môn/chủ đề được giao, đúng đơn vị và verifyEquation là biểu thức số học Python hợp lệ.'},
             {'role': 'user', 'content': prompt},
         ],
     }
@@ -145,7 +200,12 @@ def _call_gemini_opt_in(model: str, prompt: str, *, api_key: str, timeout_s: flo
         return ''.join(str(p.get('text') or '') for p in parts)
 
 
-def _evaluate_candidate(item: dict[str, Any] | None, slot: dict[str, Any]) -> tuple[bool, bool, bool, bool, str, str]:
+def _evaluate_candidate(
+    item: dict[str, Any] | None,
+    slot: dict[str, Any],
+    *,
+    fewshot_stem: str = '',
+) -> tuple[bool, bool, bool, bool, str, str]:
     if not isinstance(item, dict):
         return False, False, False, False, 'json_parse_error', 'Không parse được JSON hợp lệ.'
     subj = slot['subject']
@@ -154,6 +214,11 @@ def _evaluate_candidate(item: dict[str, Any] | None, slot: dict[str, Any]) -> tu
     item.setdefault('topic', slot['topic'])
     item.setdefault('questionFormat', slot['questionFormat'])
     spec = get_qd764_subject_spec(subj)
+
+    # Anti-copy guard: chặn model sao chép nguyên văn few-shot
+    gen_stem = str(item.get('stem') or '')
+    if fewshot_stem and _jaccard_overlap(gen_stem, fewshot_stem) >= 0.78:
+        return False, False, False, True, 'fewshot_copy', 'Đề sinh ra sao chép quá giống ví dụ mẫu (Jaccard >= 0.78).'
 
     ok_q, msg_q = validate_qd764_question_payload(item, subject_spec=spec)
     ok_sci, msg_sci, sci_tags = verify_science_item(item, subj, strict_iupac=True)
@@ -181,6 +246,7 @@ def run_benchmark(
     limit: int = 0,
     max_repair: int = 1,
     api_key_env: str = '',
+    inject_fewshot: bool = False,
 ) -> dict[str, Any]:
     api_key = ''
     if provider == 'gemini':
@@ -216,9 +282,20 @@ def run_benchmark(
         last_err_msg = ''
         last_obj: dict[str, Any] | None = None
 
+        fs_text, fs_stem = (
+            _load_one_verified_fewshot(
+                sqlite_path,
+                slot['subject'],
+                slot['topic'],
+                slot['questionFormat'],
+                exclude_slot_id=slot['slotId'],
+            )
+            if inject_fewshot
+            else ('', '')
+        )
         for attempt in range(max_repair + 1):
             t0 = time.perf_counter()
-            prompt = _build_slot_prompt(slot, repair_error=repair_err)
+            prompt = _build_slot_prompt(slot, repair_error=repair_err, fewshot_text=fs_text)
             try:
                 raw = (
                     _call_ollama(model_tag, prompt)
@@ -234,7 +311,7 @@ def run_benchmark(
 
             obj = _extract_json_obj(raw)
             last_obj = obj
-            ok, sp_ok, sc_ok, lx_ok, e_kind, e_msg = _evaluate_candidate(obj, slot)
+            ok, sp_ok, sc_ok, lx_ok, e_kind, e_msg = _evaluate_candidate(obj, slot, fewshot_stem=fs_stem)
             last_sympy, last_sci, last_tex = sp_ok, sc_ok, lx_ok
             last_err_kind, last_err_msg = e_kind, e_msg
             if ok:
@@ -329,6 +406,7 @@ def main() -> int:
     parser.add_argument('--sqlite', type=Path, default=DEFAULT_SQLITE)
     parser.add_argument('--limit', type=int, default=0)
     parser.add_argument('--max-repair', type=int, default=1)
+    parser.add_argument('--inject-fewshot', action='store_true')
     args = parser.parse_args()
 
     model_tag = args.local_model if args.provider == 'ollama' else args.gemini_model
@@ -340,6 +418,7 @@ def main() -> int:
         limit=args.limit,
         max_repair=args.max_repair,
         api_key_env=args.api_key_env,
+        inject_fewshot=args.inject_fewshot,
     )
     print(json.dumps({k: v for k, v in report.items() if k != 'samples'}, ensure_ascii=False, indent=2))
     return 0

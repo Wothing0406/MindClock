@@ -111,6 +111,45 @@ def test_chemistry_verifier_catches_ph_yield_iupac_and_hydrolysis() -> None:
     assert not ok and 'chem_wrong_hydrolysis' in tags
 
 
+def test_cross_subject_hallucination_guards() -> None:
+    chem_in_physics = {
+        'questionFormat': 'MULTIPLE_CHOICE',
+        'stem': 'Một phân tử saccharose (đồng phân của glucose) có khối lượng là 180 u.',
+        'options': ['1 J', '2 J', '3 J', '4 J'],
+        'solution': {'stepByStepVi': ['Bước 1: Sai.', 'Bước 2: Sai.']},
+    }
+    ok, _, tags = verify_physics_item(chem_in_physics)
+    assert not ok and 'cross_subject_hallucination' in tags
+
+    physics_in_chem = {
+        'questionFormat': 'MULTIPLE_CHOICE',
+        'stem': 'Tính độ hụt khối và từ thông của phản ứng ester.',
+        'options': ['1 g', '2 g', '3 g', '4 g'],
+        'solution': {'stepByStepVi': ['Bước 1: Sai.', 'Bước 2: Sai.']},
+    }
+    ok, _, tags = verify_chemistry_item(physics_in_chem)
+    assert not ok and 'cross_subject_hallucination' in tags
+
+    # Audit regressions caught from real mindclock-hoa-ly:v2 24-slot run
+    biuret_bad = {
+        'questionFormat': 'MULTIPLE_CHOICE',
+        'stem': 'Một phân tử amine có khả năng tạo phức màu tím với Cu(OH)₂ trong phản ứng biuret.',
+        'options': ['A', 'B', 'C', 'D'],
+        'solution': {'stepByStepVi': ['Bước 1: Xét.', 'Bước 2: Chọn.']},
+    }
+    ok, _, tags = verify_chemistry_item(biuret_bad)
+    assert not ok and 'chem_biuret_hallucination' in tags
+
+    leaked_opts = {
+        'questionFormat': 'MULTIPLE_CHOICE',
+        'stem': 'Chất nào sau đây không tráng bạc?\nA. Glucose\nB. Fructose\nC. Starch\nD. Cellulose',
+        'options': ['Glucose', 'Fructose', 'Starch', 'Cellulose'],
+        'solution': {'stepByStepVi': ['Bước 1: Xét.', 'Bước 2: Chọn.']},
+    }
+    ok, _, tags = verify_chemistry_item(leaked_opts)
+    assert not ok and 'choices_leaked_in_stem' in tags
+
+
 def test_question_generator_wires_science_verifier_and_pitfalls() -> None:
     bad_item = {
         'subject': 'HOA_HOC',
@@ -154,8 +193,10 @@ def test_local_sqlite_bank_schema_if_present() -> None:
     conn = sqlite3.connect(db_path)
     try:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-        assert {'source_files', 'exam_sections', 'raw_items', 'distilled_templates', 'verified_fewshots', 'model_benchmark_runs'}.issubset(tables)
-        assert conn.execute('SELECT COUNT(*) FROM verified_fewshots').fetchone()[0] == 24
+        assert {'source_files', 'exam_sections', 'raw_items', 'formula_notes', 'distilled_templates', 'verified_fewshots', 'model_benchmark_runs'}.issubset(tables)
+        assert conn.execute('SELECT COUNT(*) FROM verified_fewshots').fetchone()[0] >= 24
         assert conn.execute('SELECT COUNT(*) FROM raw_items WHERE never_serve_verbatim = 0').fetchone()[0] == 0
+        assert conn.execute('SELECT COUNT(*) FROM formula_notes').fetchone()[0] >= 10
+        assert conn.execute('SELECT COUNT(*) FROM distilled_templates').fetchone()[0] >= 19000
     finally:
         conn.close()

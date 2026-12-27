@@ -39,7 +39,21 @@ _SECTION_RE = re.compile(
     flags=re.IGNORECASE,
 )
 _PART_DETECT_RE = re.compile(r'PHẦN\s*(III|II|I|3|2|1)\b', flags=re.IGNORECASE)
-_QUESTION_START_RE = re.compile(r'(?m)^\s*(?:Câu|DCT|Bài)\s+(\d{1,3})\s*[\.\:\)]\s*')
+_QUESTION_START_RE = re.compile(
+    r'(?m)^\s*(?:Câu|DCT|Bài|Ví\s+dụ)\s+(\d{1,3})\s*(?:\((NB|TH|VD|VDC|NHẬN\s*BIẾT|THÔNG\s*HIỂU|VẬN\s*DỤNG\s*CAO|VẬN\s*DỤNG)\))?\s*[\.\:\)\-]\s*',
+    flags=re.IGNORECASE,
+)
+_FORMULA_HEADER_RE = re.compile(r'^(?:▌|■|▶|●)\s*(?:Bài|Chủ\s+đề|CĐ|\d+\.)\s*.{3,110}', flags=re.IGNORECASE)
+_COG_TAG_MAP = {
+    'NB': 'NHAN_BIET',
+    'NHẬN BIẾT': 'NHAN_BIET',
+    'TH': 'THONG_HIEU',
+    'THÔNG HIỂU': 'THONG_HIEU',
+    'VD': 'VAN_DUNG',
+    'VẬN DỤNG': 'VAN_DUNG',
+    'VDC': 'VAN_DUNG_CAO',
+    'VẬN DỤNG CAO': 'VAN_DUNG_CAO',
+}
 _CHOICE_SPLIT_RE = re.compile(r'(?:\n|\s{2,}|\t)\s*([A-D])\s*[\.\)\:]\s*')
 _TF_STMT_RE = re.compile(r'(?:\n|\s{2,})\s*[a-d]\s*[\)\.]\s*')
 _NUM_RE = re.compile(r'(?<![A-Za-z_])-?\d+(?:[\.,]\d+)?(?![A-Za-z_])')
@@ -194,9 +208,24 @@ def init_schema(conn: sqlite3.Connection) -> None:
             created_at TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS formula_notes (
+            note_id TEXT PRIMARY KEY,
+            file_id INTEGER NOT NULL REFERENCES source_files(file_id) ON DELETE CASCADE,
+            subject TEXT NOT NULL,
+            grade TEXT NOT NULL,
+            topic_id TEXT NOT NULL,
+            heading TEXT NOT NULL,
+            content_vi TEXT NOT NULL,
+            formula_tokens_json TEXT NOT NULL,
+            page_no INTEGER NOT NULL,
+            never_serve_verbatim INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS idx_raw_items_subj_topic ON raw_items(subject, grade, topic_id);
         CREATE INDEX IF NOT EXISTS idx_templates_subj_topic ON distilled_templates(subject, grade, topic_id, exam_part);
         CREATE INDEX IF NOT EXISTS idx_fewshots_subj_topic ON verified_fewshots(subject, grade, topic_id, exam_part);
+        CREATE INDEX IF NOT EXISTS idx_formula_subj_topic ON formula_notes(subject, grade, topic_id);
         """
     )
     conn.commit()
@@ -305,11 +334,64 @@ def _anonymize_skeleton(stem: str) -> str:
     return masked
 
 
+def import_vnhsge_jsonl_to_sqlite(conn: sqlite3.Connection, jsonl_path: Path) -> int:
+    if not jsonl_path.is_file():
+        return 0
+    now_iso = datetime.now(timezone.utc).isoformat()
+    rows: list[tuple[Any, ...]] = []
+    with jsonl_path.open('r', encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                doc = json.loads(line)
+            except Exception:
+                continue
+            tid = str(doc.get('templateId') or '').strip()
+            if not tid:
+                continue
+            rows.append((
+                tid,
+                None,
+                str(doc.get('subject') or 'TOAN'),
+                str(doc.get('grade') or '12'),
+                str(doc.get('topic') or 'core'),
+                str(doc.get('topicTitleVi') or doc.get('topic') or ''),
+                int(doc.get('examPart') or 1),
+                str(doc.get('structuralSkeletonVi') or '')[:260],
+                str(doc.get('conceptSummaryVi') or '')[:320],
+                json.dumps(doc.get('conceptKeywords') or [], ensure_ascii=False),
+                json.dumps(doc.get('formulaTokens') or [], ensure_ascii=False),
+                json.dumps(doc.get('pitfallTags') or [], ensure_ascii=False),
+                str(doc.get('cognitiveHint') or 'THONG_HIEU'),
+                1 if doc.get('hasDiagramInSource') else 0,
+                'vnhsge_seed',
+                1,
+                now_iso,
+            ))
+    if rows:
+        conn.executemany(
+            """
+            INSERT OR REPLACE INTO distilled_templates (
+                template_id, source_item_id, subject, grade, topic_id, topic_title_vi,
+                exam_part, skeleton_vi, concept_summary_vi, concept_keywords_json,
+                formula_tokens_json, pitfall_tags_json, cognitive_hint, has_diagram,
+                source_kind, never_serve_verbatim, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            rows,
+        )
+        conn.commit()
+    return len(rows)
+
+
 def scan_pdfs_to_sqlite(
     *,
     pdf_dir: Path = DEFAULT_PDF_DIR,
     sqlite_path: Path = DEFAULT_SQLITE_PATH,
     export_seed_jsonl: Path | None = DEFAULT_SEED_JSONL,
+    import_vnhsge_jsonl: Path | None = None,
     sync_vnhsge_db: bool = False,
 ) -> dict[str, Any]:
     sqlite_path.parent.mkdir(parents=True, exist_ok=True)
@@ -373,16 +455,19 @@ def scan_pdfs_to_sqlite(
         conn.execute('DELETE FROM exam_sections WHERE file_id = ?', (file_id,))
 
         file_items_added = 0
+        file_notes_added = 0
         if not is_scanned:
             current_part = 1
             current_section_id: int | None = None
             filename_low = pdf_path.name.lower()
+            conn.execute('DELETE FROM formula_notes WHERE file_id = ?', (file_id,))
 
-            # Split text into line chunks to track sections and page_start
+            # Split text into line chunks to track sections, formula notes and page_start
             for page_idx, ptext in enumerate(page_texts, start=1):
                 if not ptext:
                     continue
-                for line in ptext.split('\n'):
+                p_lines = ptext.split('\n')
+                for li, line in enumerate(p_lines):
                     if _SECTION_RE.match(line) and len(line) <= 95:
                         current_part = _detect_part_number(line, current_part)
                         scur = conn.execute(
@@ -390,6 +475,36 @@ def scan_pdfs_to_sqlite(
                             (file_id, line[:120], current_part, page_idx),
                         )
                         current_section_id = int(scur.lastrowid)
+                    elif _FORMULA_HEADER_RE.match(line):
+                        snippet = ' '.join(p_lines[li + 1 : li + 10]).strip()[:520]
+                        if len(snippet) >= 40:
+                            f_toks = _extract_formula_tokens(f'{line} {snippet}')
+                            if f_toks or '=' in snippet or 'Δ' in snippet or '°C' in snippet:
+                                n_grade, n_tid, _ = classify_grade_and_topic(subject, f'{line} {snippet}', '')
+                                if '12' in filename_low:
+                                    n_grade = '12'
+                                n_sha = hashlib.sha256(f'{subject}|{line}|{snippet}'.encode('utf-8')).hexdigest()[:14]
+                                conn.execute(
+                                    """
+                                    INSERT OR REPLACE INTO formula_notes (
+                                        note_id, file_id, subject, grade, topic_id, heading,
+                                        content_vi, formula_tokens_json, page_no, never_serve_verbatim, created_at
+                                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                                    """,
+                                    (
+                                        f'fn_{subject.lower()}_{n_sha}',
+                                        file_id,
+                                        subject,
+                                        n_grade,
+                                        n_tid,
+                                        line[:140],
+                                        snippet,
+                                        json.dumps(f_toks, ensure_ascii=False),
+                                        page_idx,
+                                        now_iso,
+                                    ),
+                                )
+                                file_notes_added += 1
 
                 # Extract questions on full document text per page boundary (keeps page locality + avoids cross-exam bleed)
                 # Detect exam part headers appearing inline on this page
@@ -398,6 +513,7 @@ def scan_pdfs_to_sqlite(
                     header_slice = ptext[max(0, qm.start() - 120) : qm.start()]
                     current_part = _detect_part_number(header_slice, current_part)
                     q_no = int(qm.group(1))
+                    explicit_cog = re.sub(r'\s+', ' ', str(qm.group(2) or '').upper()).strip()
                     end_pos = q_matches[idx + 1].start() if idx + 1 < len(q_matches) else len(ptext)
                     q_block = ptext[qm.end() : end_pos].strip()
                     # Cut off trailing section header belonging to next part
@@ -423,7 +539,7 @@ def scan_pdfs_to_sqlite(
                     formula_tokens = _extract_formula_tokens(stem)
                     pitfall_tags = _extract_pitfall_tags(stem, filename_low)
                     keywords = _extract_keywords(stem, limit=8)
-                    cog_hint = _infer_cognitive_hint(stem, det_part)
+                    cog_hint = _COG_TAG_MAP.get(explicit_cog) or _infer_cognitive_hint(stem, det_part)
                     skeleton = _anonymize_skeleton(stem)
 
                     ins = conn.execute(
@@ -533,13 +649,18 @@ def scan_pdfs_to_sqlite(
                 'avgCharsPerPage': avg_cpp,
                 'isScanned': bool(is_scanned),
                 'itemsAdded': file_items_added,
+                'formulaNotesAdded': file_notes_added,
             }
         )
 
     conn.commit()
+    vnhsge_imported = 0
+    if import_vnhsge_jsonl is not None:
+        vnhsge_imported = import_vnhsge_jsonl_to_sqlite(conn, import_vnhsge_jsonl)
     db_totals = {
         'sourceFiles': conn.execute('SELECT COUNT(*) FROM source_files').fetchone()[0],
         'rawItems': conn.execute('SELECT COUNT(*) FROM raw_items').fetchone()[0],
+        'formulaNotes': conn.execute('SELECT COUNT(*) FROM formula_notes').fetchone()[0],
         'distilledTemplates': conn.execute('SELECT COUNT(*) FROM distilled_templates').fetchone()[0],
         'verifiedFewshots': conn.execute('SELECT COUNT(*) FROM verified_fewshots').fetchone()[0],
     }
@@ -572,6 +693,7 @@ def scan_pdfs_to_sqlite(
         'scannedImagePdfs': [f['relPath'] for f in scanned_files if f['isScanned']],
         'newRawItems': total_raw_items,
         'newTemplates': total_templates,
+        'vnhsgeJsonlImported': vnhsge_imported,
         'vnhsgeTemplatesUpserted': vnhsge_upserted,
         'dbTotals': db_totals,
         'bySubject': dict(subj_counts),
@@ -587,6 +709,7 @@ def main() -> int:
     parser.add_argument('--pdf-dir', type=Path, default=DEFAULT_PDF_DIR)
     parser.add_argument('--sqlite', type=Path, default=DEFAULT_SQLITE_PATH)
     parser.add_argument('--export-seed-jsonl', type=Path, default=DEFAULT_SEED_JSONL)
+    parser.add_argument('--import-vnhsge-jsonl', type=Path, default=None)
     parser.add_argument('--sync-vnhsge-db', action='store_true')
     args = parser.parse_args()
 
@@ -594,6 +717,7 @@ def main() -> int:
         pdf_dir=args.pdf_dir,
         sqlite_path=args.sqlite,
         export_seed_jsonl=args.export_seed_jsonl,
+        import_vnhsge_jsonl=args.import_vnhsge_jsonl,
         sync_vnhsge_db=args.sync_vnhsge_db,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
