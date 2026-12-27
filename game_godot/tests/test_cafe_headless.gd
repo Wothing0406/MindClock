@@ -1093,6 +1093,14 @@ func _run_suite() -> void:
 			printerr("FAIL: Consecutive Math exams repeated identical Part II/III archetype")
 			get_tree().quit(1)
 			return
+	# Kiểm tra các môn khác cũng sinh câu động kèm hình thật đúng chuyên ngành
+	var ly_q: Array = state_node.call("get_questions_for_subject", "VAT_LY", 3)
+	var hoa_q: Array = state_node.call("get_questions_for_subject", "HOA_HOC", 3)
+	var cn_q: Array = state_node.call("get_questions_for_subject", "CONG_NGHE_CN", 2)
+	if ly_q.is_empty() or not str(ly_q[0].get("id", "")).begins_with("dyn_ly_") or hoa_q.is_empty() or not str(hoa_q[0].get("id", "")).begins_with("dyn_hoa_") or cn_q.is_empty() or str(cn_q[0].get("diagram_spec", {}).get("kind", "")) != "three_phase_circuit":
+		printerr("FAIL: Non-Math STEM/Tech subjects must emit dynamic questions with matching diagrams")
+		get_tree().quit(1)
+		return
 	game.call("open_diagnostic_quiz_session", "quick_practice", "TOAN")
 	var qs_cur: Array = game.get("_quiz_set") as Array
 	if not qs_cur.is_empty():

@@ -2544,6 +2544,9 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 		return get_questions_for_subject("TOAN", count)
 
 	var target_t_s: int = compute_target_difficulty_tier(clean)
+	var dyn_item: Dictionary = _build_dynamic_subject_item(clean, rng)
+	if not dyn_item.is_empty():
+		subj_pool.insert(0, dyn_item)
 	for item_k in subj_pool:
 		var kk: String = infer_knowledge_kind(item_k)
 		item_k["knowledge_kind"] = kk
@@ -2590,6 +2593,70 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 		if not ordered.has(item):
 			ordered.append(item)
 	return ordered.slice(0, count)
+
+
+func _build_dynamic_subject_item(clean: String, rng: RandomNumberGenerator) -> Dictionary:
+	var src_lbl: String = "Bộ đề %s" % subject_label_vi(clean)
+	var alt: bool = ((_dyn_exam_serial % 2) == 0)
+	if clean == "VAT_LY":
+		if alt:
+			var amp: int = [4, 5, 6, 8][rng.randi_range(0, 3)]
+			var omega: int = [2, 4, 5, 10][rng.randi_range(0, 3)]
+			var vmax: int = amp * omega
+			var sh_v: Dictionary = _shuffle_mcq_dict(rng, ["%d cm/s" % vmax, "%d cm/s" % (amp + omega), "%d cm/s" % (amp * omega * 2), "%d cm/s" % amp], ["Đúng: v_max = ωA = %d×%d = %d cm/s." % [omega, amp, vmax], "Sai: Cộng ω + A thay vì nhân ω·A!", "Sai: Nhân dư hệ số 2!", "Sai: Nhầm biên độ A với tốc độ cực đại!"])
+			return {"id": "dyn_ly_wave_%d" % _dyn_exam_serial, "subject": "VAT_LY", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Dao động điều hòa)", "format": "mcq", "topic_id": "dao_dong_dieu_hoa", "topic_title": "Biên độ & Tốc độ cực đại", "source_label": src_lbl, "q": "Một vật dao động điều hòa với đồ thị x(t) như hình trên, biên độ A = %d cm và tần số góc ω = %d rad/s. Tốc độ cực đại của vật là:" % [amp, omega], "options": sh_v["options"], "correct": sh_v["correct"], "errors": sh_v["errors"], "fix": "v_max = ω·A = %d × %d = %d cm/s." % [omega, amp, vmax], "diagram_spec": {"kind": "harmonic_wave", "titleVi": "Dao động điều hòa x(t) với A = %d cm" % amp, "params": {"amplitudeLabel": "+%d cm" % amp, "negAmplitudeLabel": "−%d cm" % amp}}}
+		var t1_c: int = [27, 77, 127][rng.randi_range(0, 2)]
+		var t1_k: int = t1_c + 273
+		var t2_k: int = t1_k * 2
+		var p1_a: int = rng.randi_range(1, 3)
+		var p2_a: int = p1_a * 2
+		var sh_g: Dictionary = _shuffle_mcq_dict(rng, ["%d atm" % p2_a, "%d atm" % (p1_a * 3), "%.1f atm" % (float(p1_a) * 0.5), "%d atm" % p1_a], ["Đúng: p₂ = p₁·(T₂/T₁) = %d atm." % p2_a, "Sai: Chưa đổi °C sang Kelvin!", "Sai: Chia đôi áp suất thay vì nhân!", "Sai: Áp suất phải tỉ lệ thuận với nhiệt độ tuyệt đối!"])
+		return {"id": "dyn_ly_gas_%d" % _dyn_exam_serial, "subject": "VAT_LY", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Khí lý tưởng đẳng tích)", "format": "mcq", "topic_id": "khi_ly_tuong", "topic_title": "Định luật Charles / Đẳng tích", "source_label": src_lbl, "q": "Bình kín khí lý tưởng ở t₁ = %d °C có áp suất p₁ = %d atm. Khi đun đẳng tích đến T₂ = %d K, áp suất p₂ bằng:" % [t1_c, p1_a, t2_k], "options": sh_g["options"], "correct": sh_g["correct"], "errors": sh_g["errors"], "fix": "T₁ = %d + 273 = %d K; p₁/T₁ = p₂/T₂ => p₂ = %d atm." % [t1_c, t1_k, p2_a]}
+	elif clean == "HOA_HOC":
+		if alt:
+			var ph_v: int = [2, 3, 7, 11, 12][rng.randi_range(0, 4)]
+			var env_ok: String = "Môi trường trung tính" if ph_v == 7 else ("Môi trường axit (pH < 7)" if ph_v < 7 else "Môi trường kiềm (pH > 7)")
+			var sh_ph: Dictionary = _shuffle_mcq_dict(rng, [env_ok, "Môi trường trung tính" if ph_v != 7 else "Môi trường axit (pH < 7)", "Môi trường kiềm (pH > 7)" if ph_v <= 7 else "Môi trường axit (pH < 7)", "Không xác định được"], ["Đúng: pH = %d thuộc %s." % [ph_v, env_ok], "Sai: Nhầm mốc pH = 7!", "Sai: Đảo ngược vùng axit (<7) và kiềm (>7)!", "Sai: Giá trị pH cho biết trực tiếp tính axit/kiềm!"])
+			return {"id": "dyn_hoa_ph_%d" % _dyn_exam_serial, "subject": "HOA_HOC", "grade": grade_level, "exam_part": 1, "difficulty_tier": 1, "part_label": "PHẦN I — TRẮC NGHIỆM (Thang pH dung dịch)", "format": "mcq", "topic_id": "can_bang_dung_dich", "topic_title": "Thang pH & Môi trường dung dịch", "source_label": src_lbl, "q": "Quan sát vạch đo pH = %d trên thang trên. Dung dịch đang xét có tính chất nào?" % ph_v, "options": sh_ph["options"], "correct": sh_ph["correct"], "errors": sh_ph["errors"], "fix": "Ở 25 °C: pH < 7 là axit, pH = 7 là trung tính, pH > 7 là kiềm (bazơ).", "diagram_spec": {"kind": "ph_scale_bar", "titleVi": "Thang pH của dung dịch (pH = %d)" % ph_v, "params": {"phValue": float(ph_v)}}}
+		var mol_h: float = [0.1, 0.2, 0.3, 0.4][rng.randi_range(0, 3)]
+		var m_s: String = ("%.1f gam" % (mol_h * 82.0)).replace(".", ",")
+		var m_e: String = ("%.1f gam" % (mol_h * 88.0)).replace(".", ",")
+		var m_a: String = ("%.1f gam" % (mol_h * 60.0)).replace(".", ",")
+		var m_w: String = ("%.1f gam" % (mol_h * 128.0)).replace(".", ",")
+		var sh_e: Dictionary = _shuffle_mcq_dict(rng, [m_s, m_e, m_a, m_w], ["Đúng: n_CH3COONa = %.1f mol => m = %s." % [mol_h, m_s], "Sai: Nhầm khối lượng este ban đầu!", "Sai: Nhầm M(CH₃COOH) = 60!", "Sai: Cộng thẳng NaOH quên trừ ancol C₂H₅OH!"])
+		return {"id": "dyn_hoa_est_%d" % _dyn_exam_serial, "subject": "HOA_HOC", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Xà phòng hóa Este)", "format": "mcq", "topic_id": "ester_lipid_12", "topic_title": "Thủy phân etyl axetat trong NaOH", "source_label": src_lbl, "q": "Thủy phân hoàn toàn %.1f mol CH₃COOC₂H₅ bằng dung dịch NaOH vừa đủ. Khối lượng muối CH₃COONa thu được là:" % mol_h, "options": sh_e["options"], "correct": sh_e["correct"], "errors": sh_e["errors"], "fix": "M(CH₃COONa) = 82 g/mol => m = %.1f × 82 = %s." % [mol_h, m_s]}
+	elif clean == "CONG_NGHE_CN":
+		var is_star: bool = alt
+		var u_p: int = 220
+		var u_d: String = "380 V" if is_star else "220 V"
+		var sh_cn: Dictionary = _shuffle_mcq_dict(rng, [u_d, "220 V" if is_star else "380 V", "440 V", "110 V"], ["Đúng: Nối %s có U_d = %s." % ["sao (Y)" if is_star else "tam giác (Δ)", u_d], "Sai: Nhầm quan hệ điện áp dây và pha giữa Y và Δ!", "Sai: Nhân 2 thay vì √3!", "Sai: Chia đôi điện áp pha!"] )
+		return {"id": "dyn_cncn_3p_%d" % _dyn_exam_serial, "subject": "CONG_NGHE_CN", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Mạch điện ba pha)", "format": "mcq", "topic_id": "mach_dien_ba_pha", "topic_title": "Quan hệ điện áp dây và pha", "source_label": src_lbl, "q": "Sơ đồ tải ba pha đối xứng nối %s như hình trên có điện áp pha U_p = %d V. Điện áp dây U_d xấp xỉ:" % ["sao (Y)" if is_star else "tam giác (Δ)", u_p], "options": sh_cn["options"], "correct": sh_cn["correct"], "errors": sh_cn["errors"], "fix": "Nối sao (Y): U_d = √3·U_p ≈ 380 V. Nối tam giác (Δ): U_d = U_p = 220 V.", "diagram_spec": {"kind": "three_phase_circuit", "titleVi": "Sơ đồ nối tải 3 pha (%s)" % ("sao Y" if is_star else "tam giác Δ"), "params": {"connection": "star" if is_star else "delta"}}}
+	elif clean == "CONG_NGHE_NN":
+		var ph_soil: int = [4, 5, 7, 8][rng.randi_range(0, 3)]
+		var act_ok: String = "Bón vôi cải tạo giảm chua" if ph_soil < 6 else ("Giữ bón cân đối phân hữu cơ" if ph_soil <= 7 else "Bón phân hữu cơ, lưu huỳnh giảm kiềm")
+		var sh_nn: Dictionary = _shuffle_mcq_dict(rng, [act_ok, "Tưới thêm dung dịch axit mạnh" if ph_soil < 6 else "Bón thật nhiều vôi sống", "Ngưng tưới nước hoàn toàn", "Không cần theo dõi pH đất"], ["Đúng: Đất pH = %d nên %s." % [ph_soil, act_ok], "Sai: Làm độ pH lệch nặng hơn!", "Sai: Gây khô hạn và suy giảm dinh dưỡng!", "Sai: pH quyết định khả năng hút khoáng của rễ!"])
+		return {"id": "dyn_cnnn_ph_%d" % _dyn_exam_serial, "subject": "CONG_NGHE_NN", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Độ chua pH đất trồng)", "format": "mcq", "topic_id": "dat_trong_ph", "topic_title": "Cải tạo đất theo chỉ số pH", "source_label": src_lbl, "q": "Kết quả đo pH đất ruộng đạt pH = %d như thang trên. Biện pháp xử lý phù hợp nhất là:" % ph_soil, "options": sh_nn["options"], "correct": sh_nn["correct"], "errors": sh_nn["errors"], "fix": "Đất chua (pH < 6) bón vôi; đất trung tính (6–7) giữ bón cân đối; đất kiềm giảm kiềm bằng hữu cơ.", "diagram_spec": {"kind": "ph_scale_bar", "titleVi": "Thang đo pH đất trồng (pH = %d)" % ph_soil, "params": {"phValue": float(ph_soil)}}}
+	elif clean == "SINH_HOC":
+		var n_pairs: int = [1000, 1500, 2000, 3000][rng.randi_range(0, 3)]
+		var l_ang: int = int(n_pairs * 34 / 10)
+		var sh_si: Dictionary = _shuffle_mcq_dict(rng, ["%d Å" % l_ang, "%d Å" % (l_ang * 2), "%d Å" % int(l_ang / 2), "%d Å" % n_pairs], ["Đúng: L = %d × 3,4 = %d Å." % [n_pairs, l_ang], "Sai: Nhân N thay vì N/2 số cặp nuclêôtit!", "Sai: Chia đôi thêm một lần không cần thiết!", "Sai: Quên nhân chiều dài 1 cặp nu là 3,4 Å!"])
+		return {"id": "dyn_sinh_dna_%d" % _dyn_exam_serial, "subject": "SINH_HOC", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Cấu trúc ADN)", "format": "mcq", "topic_id": "cau_truc_adn", "topic_title": "Chiều dài phân tử ADN", "source_label": src_lbl, "q": "Một đoạn phân tử ADN gồm %d cặp nuclêôtit (N = %d). Chiều dài của đoạn ADN này là:" % [n_pairs, n_pairs * 2], "options": sh_si["options"], "correct": sh_si["correct"], "errors": sh_si["errors"], "fix": "L = (N / 2) × 3,4 Å = %d × 3,4 = %d Å." % [n_pairs, l_ang]}
+	elif clean == "TIN_HOC":
+		var pow_k: int = [6, 7, 8, 10][rng.randi_range(0, 3)]
+		var n_sz: int = int(pow(2.0, float(pow_k)))
+		var sh_it: Dictionary = _shuffle_mcq_dict(rng, ["%d bước" % pow_k, "%d bước" % n_sz, "%d bước" % (pow_k * 2), "%d bước" % (pow_k - 1)], ["Đúng: Tìm kiếm nhị phân cần tối đa log₂(%d) = %d bước." % [n_sz, pow_k], "Sai: Nhầm với tìm kiếm tuần tự O(N)!", "Sai: Nhân đôi log₂(N) không đúng!", "Sai: Thiếu 1 bước chia đôi!"])
+		return {"id": "dyn_tin_bin_%d" % _dyn_exam_serial, "subject": "TIN_HOC", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Tìm kiếm nhị phân)", "format": "mcq", "topic_id": "thuat_toan_tim_kiem", "topic_title": "Số bước chia đôi tối đa", "source_label": src_lbl, "q": "Trên danh sách đã sắp xếp gồm %d phần tử, thuật toán tìm kiếm nhị phân cần khoảng bao nhiêu phép so sánh ở trường hợp xấu nhất?" % n_sz, "options": sh_it["options"], "correct": sh_it["correct"], "errors": sh_it["errors"], "fix": "Số bước tối đa theo cấp số nhân đôi: log₂(%d) = %d bước." % [n_sz, pow_k]}
+	elif clean == "DIA_LY" or clean == "GDKT_PL":
+		var lbls_d: Array[String] = ["2021", "2022", "2023", "2024"]
+		var v_base: int = rng.randi_range(12, 20)
+		var vals_d: Array[int] = [v_base, v_base + rng.randi_range(2, 6), v_base + rng.randi_range(8, 13), v_base + rng.randi_range(15, 22)]
+		var bars_d: Array[Dictionary] = []
+		for i in range(4):
+			bars_d.append({"label": lbls_d[i], "value": vals_d[i]})
+		var metric_lbl: String = "Sản lượng lúa (triệu tấn)" if clean == "DIA_LY" else "Quy mô GDP vùng (tỉ USD)"
+		var sh_d: Dictionary = _shuffle_mcq_dict(rng, ["Năm 2024", "Năm 2023", "Năm 2022", "Năm 2021"], ["Đúng: Năm 2024 cao nhất (%d)." % vals_d[3], "Sai: Năm 2023 đạt %d." % vals_d[2], "Sai: Năm 2022 đạt %d." % vals_d[1], "Sai: Năm 2021 thấp nhất (%d)." % vals_d[0]])
+		return {"id": "dyn_%s_bar_%d" % [clean.to_lower(), _dyn_exam_serial], "subject": clean, "grade": grade_level, "exam_part": 1, "difficulty_tier": 1, "part_label": "PHẦN I — TRẮC NGHIỆM (Đọc biểu đồ số liệu)", "format": "mcq", "topic_id": "bieu_do_so_lieu", "topic_title": metric_lbl, "source_label": src_lbl, "q": "Dựa vào biểu đồ %s từ năm 2021 đến 2024, năm nào đạt giá trị cao nhất?" % metric_lbl.to_lower(), "options": sh_d["options"], "correct": sh_d["correct"], "errors": sh_d["errors"], "fix": "So sánh cột cao nhất trên biểu đồ: Năm 2024 đạt %d." % vals_d[3], "diagram_spec": {"kind": "bar_chart", "titleVi": metric_lbl, "params": {"bars": bars_d}}}
+	return {}
 
 
 func debug_rewind_wall_clock_seconds(delta_sec: float) -> void:
