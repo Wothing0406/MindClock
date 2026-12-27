@@ -104,7 +104,7 @@ def compute_mctq_metrics(
         'socialJetlagHours': round(social_jetlag_min / 60.0, 2),
         'sleepBandVi': sleep_band_vi,
         'guidanceVi': guidance_vi,
-        'disclaimerVi': 'Chỉ số MCTQ chỉ mang tính tự theo dõi thói quen và tương quan hành vi, không thay thế tư vấn y khoa.',
+        'disclaimerVi': 'Số liệu nhịp ngủ chỉ mang tính tự theo dõi thói quen và tương quan hành vi, không thay thế tư vấn y khoa.',
     }
 
 
