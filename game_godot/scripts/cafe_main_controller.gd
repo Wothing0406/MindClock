@@ -716,6 +716,8 @@ func switch_zone(zone_id: String) -> void:
 		for fxc in fx_layer.get_children():
 			if fxc != live_raid_vfx:
 				fxc.queue_free()
+	if live_raid_vfx != null:
+		live_raid_vfx.clear_all()
 	for npc in spawned_npcs:
 		if is_instance_valid(npc):
 			npc.queue_free()
@@ -776,6 +778,8 @@ func switch_zone(zone_id: String) -> void:
 	if chill_ambiance_canvas != null:
 		chill_ambiance_canvas.visible = (normalized_zone in ["solo-study-room", "cafe-main", "challenge-sanctuary"])
 		chill_ambiance_canvas.queue_redraw()
+	if toast_panel != null:
+		toast_panel.visible = false
 	if ZONE_STORY_BEATS.has(normalized_zone) and not _shown_zone_lore.has(normalized_zone):
 		_shown_zone_lore[normalized_zone] = true
 		show_toast(str(ZONE_STORY_BEATS[normalized_zone]))
@@ -924,8 +928,6 @@ func _populate_dawn_sanctuary() -> void:
 		Vector2(-24, 0),
 		"Đủ tỉnh táo rồi chứ? Chạm mình khi muốn thử sức trước 12 Vệ Thần Môn Học ở Sân Boss!"
 	)
-	if not cs.reduce_motion:
-		_spawn_fx_burst("dawn_bell_wave", Vector2(545, 215))
 
 
 func _populate_group_challenge_room() -> void:
@@ -1116,7 +1118,9 @@ func _spawn_fx_burst(fx_name: String, world_pos: Vector2) -> void:
 	fx.sprite_frames = load(path)
 	fx.global_position = world_pos
 	var is_pixel_64: bool = (fx_name in ["theory_insight", "dawn_bell_wave", "parry_shield", "subject_crit"])
-	fx.scale = Vector2(2.5, 2.5) if is_pixel_64 else Vector2(1.25, 1.25)
+	fx.scale = Vector2(1.45, 1.45) if is_pixel_64 else Vector2(1.25, 1.25)
+	if fx_name in ["parry_shield", "dawn_bell_wave"]:
+		fx.modulate.a = 0.78
 	fx.z_index = 12
 	fx_layer.add_child(fx)
 	if fx.sprite_frames != null and fx.sprite_frames.has_animation(&"burst"):
