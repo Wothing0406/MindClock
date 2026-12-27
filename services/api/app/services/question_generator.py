@@ -2318,6 +2318,18 @@ def verify_and_reconcile_question_payload(
         if check.get('verified'):
             item['sympyVerified'] = True
 
+    # 7. Cổng kiểm chứng chuyên ngành Vật lí / Hóa học (đơn vị SI, ĐL I NĐLH, pH, hiệu suất, LaTeX)
+    subj_code = str(subject_spec.get('subject') or item.get('subject') or '').strip().upper()
+    if subj_code in {'VAT_LY', 'HOA_HOC'}:
+        from app.services.science_verifier import verify_science_item
+
+        ok_sci, reason_sci, sci_tags = verify_science_item(item, subj_code, strict_iupac=False)
+        if sci_tags:
+            item['scienceTags'] = sci_tags
+        if not ok_sci:
+            return False, f'Kiểm chứng khoa học ({subj_code}) thất bại: {reason_sci}'
+        item['scienceVerified'] = True
+
     return True, 'OK'
 
 
@@ -2414,6 +2426,20 @@ def _call_gemini_for_qd764_question(
     ]
     ref_block = '\n'.join(ref_lines) if ref_lines else '- Bám sát chuẩn kiến thức kỹ năng GDPT 2018.'
     neg_block = build_negative_examples_prompt_block(negative_examples)
+    if subject_spec['subject'] in {'VAT_LY', 'HOA_HOC'}:
+        from app.services.science_verifier import format_pitfall_prompt_block, format_verified_fewshot_block
+
+        pitfall_blk = format_pitfall_prompt_block(
+            subject_spec['subject'], str(pacing_info.get('topic') or ''), limit=2
+        )
+        fs_blk = format_verified_fewshot_block(
+            subject_spec['subject'],
+            topic_id=str(pacing_info.get('topic') or ''),
+            q_format=q_format,
+            limit=1,
+        )
+        extra_blocks = [b for b in (neg_block, pitfall_blk, fs_blk) if b]
+        neg_block = '\n\n'.join(extra_blocks)
     seen_block = ''
     if forbidden_seen_stems:
         seen_bullets = '\n'.join(f'  * "{s[:140]}"' for s in forbidden_seen_stems[:6])

@@ -2,6 +2,7 @@
 /data/research/raw/
 /data/research/staging/
 /data/research/private-reports/
+/data_hoa_ly/
 __pycache__/
 *.pyc
 

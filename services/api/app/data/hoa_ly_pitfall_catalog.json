@@ -1,0 +1,126 @@
+{
+  "schemaVersion": "2026-hoa-ly-pitfall-catalog-v1",
+  "policy": "original_paraphrased_pedagogical_rules_no_verbatim_pdf",
+  "sourceSummary": "Tổng hợp mẫu bẫy nhận thức phổ biến lớp 12 GDPT 2018 (diễn đạt lại từ cấu trúc đề cương và ôn tập cuối kì 2026-2027).",
+  "topics": {
+    "VAT_LY": {
+      "vat_ly_nhiet": [
+        {
+          "tag": "first_law_sign",
+          "trapVi": "Nhầm dấu công A khi chất khí giãn nở sinh công (A > 0 thay vì A < 0).",
+          "ruleVi": "Theo SGK GDPT 2018: ΔU = Q + A; nhận nhiệt Q > 0, tỏa nhiệt Q < 0, nhận công A > 0, sinh công A < 0."
+        },
+        {
+          "tag": "unit_mass_g_kg",
+          "trapVi": "Quên đổi khối lượng từ gam sang kg hoặc nhiệt lượng từ kJ sang J khi dùng Q = m·c·ΔT.",
+          "ruleVi": "Luôn quy đổi đồng nhất sang hệ SI (kg, J, J/(kg·K), K hoặc °C) trước khi tính."
+        },
+        {
+          "tag": "phase_change_temp",
+          "trapVi": "Cho rằng nhiệt độ vẫn tăng trong suốt quá trình nóng chảy hoặc sôi của chất tinh khiết.",
+          "ruleVi": "Trong lúc chuyển thể, nhiệt lượng cung cấp làm thay đổi thế năng phân tử (λ·m hoặc L·m), nhiệt độ không đổi."
+        }
+      ],
+      "khi_ly_tuong": [
+        {
+          "tag": "unit_celsius_kelvin",
+          "trapVi": "Thế trực tiếp nhiệt độ t (°C) vào phương trình trạng thái pV/T = const.",
+          "ruleVi": "Bắt buộc đổi sang thang Kelvin: T(K) = t(°C) + 273; với nhiệt độ tuyệt đối luôn có T > 0 K."
+        },
+        {
+          "tag": "unit_pressure_volume",
+          "trapVi": "Lẫn đơn vị L với m³ hoặc atm với Pa khi tính công và hằng số R = 8,31 J/(mol·K).",
+          "ruleVi": "1 L = 10⁻³ m³; 1 atm ≈ 1,013×10⁵ Pa; dùng R = 8,31 J/(mol·K) khi p (Pa), V (m³)."
+        }
+      ],
+      "tu_truong_cam_ung": [
+        {
+          "tag": "magnetic_flux_angle",
+          "trapVi": "Dùng trực tiếp góc giữa đường sức từ B và mặt phẳng khung dây thay vì góc α giữa B và vectơ pháp tuyến n.",
+          "ruleVi": "Φ = B·S·cos(α) với α = (n⃗, B⃗); nếu đề cho góc β giữa B và mặt phẳng khung thì α = 90° − β."
+        },
+        {
+          "tag": "lenz_direction",
+          "trapVi": "Quên dấu trừ định luật Faraday–Lenz khi suy chiều dòng điện cảm ứng.",
+          "ruleVi": "Dòng điện cảm ứng luôn sinh từ trường cảm ứng chống lại sự biến thiên từ thông ban đầu qua mạch kín."
+        }
+      ],
+      "vat_ly_hat_nhan": [
+        {
+          "tag": "nuclear_units_mev",
+          "trapVi": "Nhầm độ hụt khối với năng lượng liên kết riêng, hoặc quên nhân 931,5 MeV/c².",
+          "ruleVi": "W_lk = Δm·c² (1 u·c² ≈ 931,5 MeV); năng lượng liên kết riêng = W_lk / A quyết định độ bền vững."
+        },
+        {
+          "tag": "decay_remaining_vs_decayed",
+          "trapVi": "Tính nhầm số hạt còn lại N thay vì số hạt đã bị phân rã ΔN = N₀ − N.",
+          "ruleVi": "N = N₀·2^(−t/T) là lượng còn lại; lượng đã phân rã là ΔN = N₀·(1 − 2^(−t/T))."
+        }
+      ]
+    },
+    "HOA_HOC": {
+      "este_lipid": [
+        {
+          "tag": "hydrolysis_direction",
+          "trapVi": "Nhầm thủy phân ester trong môi trường kiềm là phản ứng thuận nghịch.",
+          "ruleVi": "Thủy phân ester trong acid là thuận nghịch; trong kiềm (xà phòng hóa) là phản ứng một chiều."
+        },
+        {
+          "tag": "iupac_ester_naming",
+          "trapVi": "Đọc ngược tên gốc rượu và gốc acid khi gọi tên ester theo IUPAC.",
+          "ruleVi": "Tên ester RCOOR': [tên gốc R'] + [tên gốc acid đổi đuôi -ic/-oic → -ate] (VD: ethyl acetate)."
+        }
+      ],
+      "carbohydrate": [
+        {
+          "tag": "iupac_carb",
+          "trapVi": "Dùng sai tên cũ (glucozo, saccarozo, xenlulozo) hoặc nhầm saccharose có phản ứng tráng bạc.",
+          "ruleVi": "Dùng IUPAC: glucose, fructose, saccharose, starch, cellulose; saccharose không tráng bạc (không còn nhóm -CHO tự do)."
+        },
+        {
+          "tag": "fructose_tollens",
+          "trapVi": "Cho rằng fructose không phản ứng với thuốc thử Tollens vì là ketose.",
+          "ruleVi": "Trong môi trường kiềm, fructose chuyển hóa thuận nghịch thành glucose nên vẫn tráng bạc."
+        }
+      ],
+      "amine_amino_protein": [
+        {
+          "tag": "aniline_litmus",
+          "trapVi": "Cho rằng mọi amine đều làm quỳ tím hóa xanh kể cả aniline.",
+          "ruleVi": "Methylamine/ethylamine làm quỳ xanh; aniline có lực base rất yếu nên không đổi màu quỳ tím."
+        },
+        {
+          "tag": "biuret_peptide",
+          "trapVi": "Cho rằng dipeptide vẫn cho phản ứng màu biuret với Cu(OH)₂.",
+          "ruleVi": "Chỉ từ tripeptide trở lên (≥ 2 liên kết peptide) mới cho phức màu tím biuret đặc trưng."
+        }
+      ],
+      "polymer": [
+        {
+          "tag": "poly_condensation_vs_addition",
+          "trapVi": "Nhầm nylon-6,6 là trùng hợp hoặc PE/PVC là trùng ngưng.",
+          "ruleVi": "Trùng hợp cần liên kết bội/vòng kém bền (PE, PVC, PP, PMMA); trùng ngưng tạo kèm H₂O (nylon-6,6, PET)."
+        }
+      ],
+      "dien_hoa_kim_loai": [
+        {
+          "tag": "electrochem_electrode",
+          "trapVi": "Đảo ngược dấu cực dương/âm giữa pin điện hóa (Galvani) và bình điện phân.",
+          "ruleVi": "Luôn đúng: Anode xảy ra oxi hóa, Cathode xảy ra khử. Pin điện: Anode (−), Cathode (+); Điện phân: Anode (+), Cathode (−)."
+        },
+        {
+          "tag": "emf_standard",
+          "trapVi": "Lấy E°_pin = E°_anode − E°_cathode thay vì cathode − anode.",
+          "ruleVi": "E°_pin = E°(cathode) − E°(anode) > 0 ở điều kiện chuẩn."
+        }
+      ],
+      "can_bang_hoa_hoc_ph": [
+        {
+          "tag": "ph_bounds",
+          "trapVi": "Quên kiểm tra pH trong khoảng [0; 14] hoặc nhầm pH của dung dịch base mạnh với pOH.",
+          "ruleVi": "Ở 25°C: pH + pOH = 14; tính [OH⁻] trước rồi suy pH = 14 − pOH cho dung dịch base."
+        }
+      ]
+    }
+  }
+}
