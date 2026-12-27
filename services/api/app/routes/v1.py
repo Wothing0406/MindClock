@@ -123,6 +123,11 @@ from app.services.fsrs6_scheduler import (
     optimize_qd764_part2_subitems,
     review_fsrs6_card,
 )
+from app.services.mctq_circadian_service import (
+    build_if_then_sleep_plan,
+    compute_mctq_metrics,
+    compute_sleep_regularity_index,
+)
 from app.services.sympy_verifier import verify_equation_equivalence
 from app.services.rpg_battle_arena_service import (
     RPG_BATTLE_HUB,
@@ -156,9 +161,12 @@ from app.schemas import (
     MatrixCheckpointRequest,
     MatrixCheckpointSubmitRequest,
     MatrixShareGroupRequest,
+    DualConsentRequest,
     Fsrs6Part2OptimizeRequest,
     Fsrs6ReviewRequest,
+    IfThenSleepPlanRequest,
     MathVerifyRequest,
+    MctqAssessRequest,
     StudyReceiptRequest,
     SprintCreateRequest,
     SprintEnrollRequest,
@@ -1076,6 +1084,46 @@ def create_v1_router(
             'granted': event.granted,
             'version': event.version,
         }
+
+    @router.post('/me/consent/dual')
+    def update_dual_consent(
+        payload: DualConsentRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        """Đồng ý kép (Học sinh >= 7 tuổi & Người đại diện pháp luật) theo Luật Bảo vệ DLCN 91/2025/QH15."""
+        base_scope = payload.scope.strip()
+        ver = payload.version.strip()
+        both_granted = bool(payload.student_granted and payload.guardian_granted)
+        ev_student = ConsentEvent(
+            user_id=principal.user.id,
+            scope=f'{base_scope}:student',
+            version=ver,
+            granted=bool(payload.student_granted),
+        )
+        ev_guardian = ConsentEvent(
+            user_id=principal.user.id,
+            scope=f'{base_scope}:guardian:{payload.guardian_relation.strip().lower()}',
+            version=ver,
+            granted=bool(payload.guardian_granted),
+        )
+        ev_effective = ConsentEvent(
+            user_id=principal.user.id,
+            scope=base_scope,
+            version=ver,
+            granted=both_granted,
+        )
+        db.add_all([ev_student, ev_guardian, ev_effective])
+        db.commit()
+        data = {
+            'scope': base_scope,
+            'version': ver,
+            'studentGranted': bool(payload.student_granted),
+            'guardianGranted': bool(payload.guardian_granted),
+            'effectiveGranted': both_granted,
+            'legalBasisVi': 'Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 — đồng ý kép cho học sinh chưa thành niên.',
+        }
+        return {'success': True, 'data': data, **data}
 
     @router.delete('/me', status_code=status.HTTP_202_ACCEPTED)
     def delete_me(
@@ -5824,6 +5872,46 @@ def create_v1_router(
             ]
         )
         return {'success': True, 'data': res, **res}
+
+    @router.post('/wellbeing/mctq')
+    def post_wellbeing_mctq(
+        payload: MctqAssessRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        _ = principal
+        try:
+            mctq = compute_mctq_metrics(
+                school_bed_time=payload.school_bed_time,
+                school_sleep_onset_latency_min=payload.school_sleep_onset_latency_min,
+                school_wake_time=payload.school_wake_time,
+                free_bed_time=payload.free_bed_time,
+                free_sleep_onset_latency_min=payload.free_sleep_onset_latency_min,
+                free_wake_time=payload.free_wake_time,
+                school_days_per_week=payload.school_days_per_week,
+            )
+            sri = compute_sleep_regularity_index(
+                [{'bedTime': d.bed_time, 'wakeTime': d.wake_time} for d in payload.recent_sleep_logs]
+            )
+        except ValueError as exc:
+            raise _api_error(422, 'INVALID_MCTQ_TIME', str(exc))
+        data = {**mctq, 'sri': sri}
+        return {'success': True, 'data': data, **data}
+
+    @router.post('/wellbeing/if-then-plan')
+    def post_wellbeing_if_then_plan(
+        payload: IfThenSleepPlanRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        _ = principal
+        try:
+            data = build_if_then_sleep_plan(
+                trigger_cue=payload.trigger_cue,
+                action_response=payload.action_response,
+                target_bed_time=payload.target_bed_time,
+            )
+        except ValueError as exc:
+            raise _api_error(422, 'INVALID_IF_THEN_PLAN', str(exc))
+        return {'success': True, 'data': data, **data}
 
     @router.get('/ai/quota-status')
     def get_ai_quota_and_roles(

@@ -745,3 +745,37 @@ class Fsrs6SubItemInput(ApiModel):
 class Fsrs6Part2OptimizeRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     sub_items: list[Fsrs6SubItemInput] = Field(alias='subItems', min_length=4, max_length=4)
+
+
+class DualConsentRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    scope: str = Field(min_length=2, max_length=80)
+    version: str = Field(min_length=1, max_length=32)
+    student_granted: bool = Field(alias='studentGranted')
+    guardian_granted: bool = Field(alias='guardianGranted')
+    guardian_relation: str = Field(default='parent', alias='guardianRelation', max_length=32)
+
+
+class SleepDayLogItem(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    bed_time: str = Field(alias='bedTime', pattern=r'^\d{2}:\d{2}$')
+    wake_time: str = Field(alias='wakeTime', pattern=r'^\d{2}:\d{2}$')
+
+
+class MctqAssessRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    school_bed_time: str = Field(alias='schoolBedTime', pattern=r'^\d{2}:\d{2}$')
+    school_sleep_onset_latency_min: int = Field(default=15, alias='schoolSleepOnsetLatencyMin', ge=0, le=180)
+    school_wake_time: str = Field(alias='schoolWakeTime', pattern=r'^\d{2}:\d{2}$')
+    free_bed_time: str = Field(alias='freeBedTime', pattern=r'^\d{2}:\d{2}$')
+    free_sleep_onset_latency_min: int = Field(default=15, alias='freeSleepOnsetLatencyMin', ge=0, le=180)
+    free_wake_time: str = Field(alias='freeWakeTime', pattern=r'^\d{2}:\d{2}$')
+    school_days_per_week: int = Field(default=5, alias='schoolDaysPerWeek', ge=1, le=6)
+    recent_sleep_logs: list[SleepDayLogItem] = Field(default_factory=list, alias='recentSleepLogs', max_length=30)
+
+
+class IfThenSleepPlanRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    trigger_cue: str = Field(alias='triggerCue', min_length=3, max_length=200)
+    action_response: str = Field(alias='actionResponse', min_length=3, max_length=200)
+    target_bed_time: str = Field(default='23:00', alias='targetBedTime', pattern=r'^\d{2}:\d{2}$')

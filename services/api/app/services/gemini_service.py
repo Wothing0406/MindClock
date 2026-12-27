@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 import httpx
 
 from app.config import Settings
+from app.services.pii_sanitizer import sanitize_text_for_llm
 from app.services.ai_system_prompts import (
     build_cafe_npc_system_prompt,
     build_live_tutor_system_prompt,
@@ -380,6 +381,18 @@ class GeminiService:
                     if not is_last
                     else None
                 )
+            if self._settings.gemini_strip_pii_before_llm:
+                def _scrub_parts(container: Any) -> None:
+                    if not isinstance(container, dict):
+                        return
+                    for part in (container.get('parts') or []):
+                        if isinstance(part, dict) and isinstance(part.get('text'), str):
+                            part['text'] = sanitize_text_for_llm(part['text'])['sanitizedText']
+
+                if isinstance(req_body.get('systemInstruction'), dict):
+                    _scrub_parts(req_body['systemInstruction'])
+                for content_item in (req_body.get('contents') or []):
+                    _scrub_parts(content_item)
             try:
                 raw = await self._post_json(
                     f'/v1beta/models/{model_id}:generateContent',
