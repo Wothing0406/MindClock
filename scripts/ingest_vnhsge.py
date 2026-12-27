@@ -83,7 +83,7 @@ SUBJECT_TOPIC_RULES: dict[str, list[tuple[str, str, str, tuple[str, ...]]]] = {
         ('12', 'polymer', 'Polymer & Vật liệu polymer', ('polime', 'polymer', 'trùng hợp', 'trùng ngưng', 'tơ ', 'cao su')),
         ('12', 'dien_hoa_kim_loai', 'Pin điện, Điện phân & Đại cương kim loại', ('điện phân', 'ăn mòn', 'pin điện', 'thế điện cực', 'sắt', 'nhôm', 'kiềm thổ')),
         ('11', 'can_bang_hoa_hoc_ph', 'Cân bằng hóa học, Điện li & pH', ('cân bằng', 'điện li', 'ph ', 'chuẩn độ', 'amoniac', 'nitric', 'sunfuric')),
-        ('11', ' dan_xuat_hydrocarbon', 'Hydrocarbon, Alcohol, Phenol & Hợp chất Carbonyl', ('ankan', 'anken', 'ankin', 'ancol', 'phenol', 'anđehit', 'axit cacboxylic')),
+        ('11', 'dan_xuat_hydrocarbon', 'Hydrocarbon, Alcohol, Phenol & Hợp chất Carbonyl', ('ankan', 'anken', 'ankin', 'ancol', 'phenol', 'anđehit', 'axit cacboxylic')),
         ('10', 'cau_tao_nguyen_tu_nhiet_hoa', 'Cấu tạo nguyên tử, Liên kết & Nhiệt hóa học', ('nguyên tử', 'cấu hình electron', 'bảng tuần hoàn', 'oxi hóa - khử', 'enthalpy')),
     ],
     'SINH_HOC': [
@@ -94,7 +94,7 @@ SUBJECT_TOPIC_RULES: dict[str, list[tuple[str, str, str, tuple[str, ...]]]] = {
         ('10', 'sinh_hoc_te_bao', 'Sinh học tế bào & Vi sinh vật', ('tế bào', 'nguyên phân', 'giảm phân', 'enzim', 'vi sinh vật')),
     ],
     'LICH_SU': [
-        ('12', 'the_gioi_trong_va_sau_chien_tranh_lanh', 'Thế giới trong và sau Chiến tranh lạnh & Liên hợp quốc', ('liên hợp quốc', 'chiến tranh lạnh', 'trật tự hai cực', 'iada', 'toàn cầu hóa')),
+        ('12', 'the_gioi_trong_va_sau_chien_tranh_lanh', 'Thế giới trong và sau Chiến tranh lạnh & Liên hợp quốc', ('liên hợp quốc', 'chiến tranh lạnh', 'trật tự hai cực', 'ianta', 'toàn cầu hóa')),
         ('12', 'asean_hoi_nhap', 'ASEAN: Những chặng đường lịch sử & Hội nhập', ('asean', 'đông nam á', 'hiến chương asean', 'cộng đồng asean')),
         ('12', 'cach_mang_thang_tam_khang_chien', 'Cách mạng tháng Tám 1945 & Kháng chiến 1945–1975', ('cách mạng tháng tám', 'điện biên phủ', 'hiệp định giơnevơ', 'hiệp định pari', '1954', '1975', 'đồng khởi')),
         ('12', 'cong_cuoc_doi_moi_ngoai_giao', 'Công cuộc Đổi mới từ 1986 & Ngoại giao Việt Nam', ('đổi mới', '1986', 'hội nhập quốc tế', 'ngoại giao', 'hồ chí minh')),
@@ -129,9 +129,20 @@ QUESTION_PREFIX_RE = re.compile(r'^\s*Câu\s+\d+\s*[\:\.]?\s*', flags=re.IGNOREC
 NUMBER_TOKEN_RE = re.compile(r'(?<![A-Za-z_])-?\d+(?:[\.,]\d+)?(?![A-Za-z_])')
 
 
-def ensure_vnhsge_repository(raw_dir: Path, *, allow_git_clone: bool = True) -> Path:
+def ensure_vnhsge_repository(
+    raw_dir: Path,
+    *,
+    allow_git_clone: bool = True,
+    allow_git_pull: bool = False,
+) -> Path:
     json_root = raw_dir / 'Dataset' / 'VNHSGE-V' / 'JSON format'
     if json_root.is_dir():
+        if allow_git_pull and (raw_dir / '.git').is_dir():
+            subprocess.run(
+                ['git', '-C', str(raw_dir), 'pull', '--ff-only'],
+                check=False,
+                timeout=120,
+            )
         return json_root
     if not allow_git_clone:
         raise FileNotFoundError(f'VNHSGE dataset directory not found: {json_root}')
@@ -262,9 +273,15 @@ def ingest_vnhsge_templates(
     limit_per_subject: int = 250,
     subject_filter: set[str] | None = None,
     allow_git_clone: bool = True,
+    allow_git_pull: bool = False,
+    export_seed_jsonl: Path | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    json_root = ensure_vnhsge_repository(raw_dir, allow_git_clone=allow_git_clone)
+    json_root = ensure_vnhsge_repository(
+        raw_dir,
+        allow_git_clone=allow_git_clone,
+        allow_git_pull=allow_git_pull,
+    )
     seen_hashes: set[str] = set()
     per_subject_counts: dict[str, int] = {}
     staged_docs: list[tuple[str, dict[str, Any]]] = []
@@ -318,6 +335,14 @@ def ingest_vnhsge_templates(
                     per_subject_counts[subject_code] = per_subject_counts.get(subject_code, 0) + 1
                     staged_docs.append((tpl['templateId'], tpl))
 
+    exported_jsonl_path = ''
+    if export_seed_jsonl is not None and staged_docs:
+        export_seed_jsonl.parent.mkdir(parents=True, exist_ok=True)
+        with export_seed_jsonl.open('w', encoding='utf-8') as f:
+            for _, tpl in staged_docs:
+                f.write(json.dumps(tpl, ensure_ascii=False) + '\n')
+        exported_jsonl_path = str(export_seed_jsonl)
+
     upserted = 0
     if not dry_run and staged_docs:
         upserted = store.batch_upsert('vnhsge_templates', staged_docs)
@@ -328,6 +353,7 @@ def ingest_vnhsge_templates(
         'rawItemsScanned': total_raw_items,
         'templatesPrepared': len(staged_docs),
         'templatesUpserted': upserted,
+        'exportedSeedJsonl': exported_jsonl_path,
         'dryRun': dry_run,
         'cloudFirestoreSynced': store.has_cloud_firestore,
         'perSubjectCounts': per_subject_counts,
@@ -351,6 +377,22 @@ def main() -> int:
         help='Max templates per subject (0 = ingest all ~17,054 items)',
     )
     parser.add_argument(
+        '--all',
+        action='store_true',
+        help='Shortcut for --limit-per-subject 0 (sync all ~17,054 items)',
+    )
+    parser.add_argument(
+        '--git-pull',
+        action='store_true',
+        help='Run git pull --ff-only on existing local VNHSGE clone before scanning',
+    )
+    parser.add_argument(
+        '--export-seed-jsonl',
+        type=Path,
+        default=None,
+        help='Optional path to write anonymized JSONL seed file (keep under gitignored data/research/raw/)',
+    )
+    parser.add_argument(
         '--subjects',
         type=str,
         default='',
@@ -364,13 +406,16 @@ def main() -> int:
         if args.subjects.strip()
         else None
     )
+    effective_limit = 0 if args.all else args.limit_per_subject
     store, session = FirestoreBankStore.from_default_engine()
     try:
         report = ingest_vnhsge_templates(
             store,
             raw_dir=args.raw_dir,
-            limit_per_subject=args.limit_per_subject,
+            limit_per_subject=effective_limit,
             subject_filter=subj_set,
+            allow_git_pull=args.git_pull,
+            export_seed_jsonl=args.export_seed_jsonl,
             dry_run=args.dry_run,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))

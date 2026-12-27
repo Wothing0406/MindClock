@@ -3271,26 +3271,31 @@ def generate_exam_or_practice_set(
             planned_archetypes_in_exam.add(picked_arch_key)
         rep_vi = QUESTION_REPRESENTATIONS_VI[slot_idx % len(QUESTION_REPRESENTATIONS_VI)]
 
-        refs = store.query_documents(
+        refs_pool = store.query_documents(
             'vnhsge_templates',
             subject=pacing['subject'],
             grade=pacing['grade'],
             topic=pacing['topic'],
-            limit=3,
+            limit=48,
         )
-        if not refs:
-            refs = lookup_distilled_templates(
+        if not refs_pool:
+            refs_pool = lookup_distilled_templates(
                 pacing['subject'],
                 grade_level=pacing['grade'],
                 topic_id=pacing['topic'],
-                limit=3,
+                limit=12,
             )
-        if not refs:
-            refs = store.query_documents(
+        if not refs_pool:
+            refs_pool = store.query_documents(
                 'vnhsge_templates',
                 subject=pacing['subject'],
-                limit=3,
+                limit=48,
             )
+        refs = (
+            random.SystemRandom().sample(refs_pool, 3)
+            if len(refs_pool) > 3
+            else list(refs_pool)
+        )
         neg_examples = get_recent_archived_easy_examples(
             store,
             subject=pacing['subject'],
