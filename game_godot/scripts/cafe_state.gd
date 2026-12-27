@@ -766,6 +766,7 @@ var mastery_elo: Dictionary = {}
 var subject_attempt_counts: Dictionary = {}
 var pvp_elo: int = 1000
 var pvp_matches_count: int = 0
+var synced_ledger_keys: Array[String] = []
 var daily_quest_date: String = ""
 var daily_quest_progress: Dictionary = {"practice_3": 0, "solo_focus": 0, "arena_match": 0}
 var daily_quest_claimed: Dictionary = {"practice_3": false, "solo_focus": false, "arena_match": false}
@@ -1374,6 +1375,9 @@ func _save_local_meta() -> void:
 	cfg.set_value("elo", "pvp_elo", pvp_elo)
 	cfg.set_value("elo", "pvp_matches_count", pvp_matches_count)
 	cfg.set_value("elo", "stage_level", stage_level)
+	if synced_ledger_keys.size() > 400:
+		synced_ledger_keys = synced_ledger_keys.slice(synced_ledger_keys.size() - 400)
+	cfg.set_value("elo", "synced_ledger_keys", synced_ledger_keys)
 	cfg.set_value("quests", "date", daily_quest_date)
 	cfg.set_value("quests", "progress", daily_quest_progress)
 	cfg.set_value("quests", "claimed", daily_quest_claimed)
@@ -1432,6 +1436,13 @@ func _load_local_meta() -> void:
 	pvp_elo = clampi(int(cfg.get_value("elo", "pvp_elo", 1000)), 400, 2600)
 	pvp_matches_count = maxi(0, int(cfg.get_value("elo", "pvp_matches_count", 0)))
 	stage_level = clampi(int(cfg.get_value("elo", "stage_level", 1)), 1, 20)
+	var saved_sync_keys = cfg.get_value("elo", "synced_ledger_keys", [])
+	if saved_sync_keys is Array:
+		synced_ledger_keys.clear()
+		for sk in saved_sync_keys:
+			var sks := str(sk).strip_edges()
+			if not sks.is_empty() and not synced_ledger_keys.has(sks):
+				synced_ledger_keys.append(sks)
 	daily_quest_date = str(cfg.get_value("quests", "date", ""))
 	var saved_qp = cfg.get_value("quests", "progress", {})
 	if saved_qp is Dictionary:
@@ -1544,11 +1555,17 @@ func record_elo_turn(q: Dictionary, is_correct: bool, mode: String, elapsed_ms: 
 		mastery_elo[subj] = after
 		subject_attempt_counts[subj] = tries + 1
 	bump_daily_quest("practice_3", 1)
+	var ts_now: int = int(Time.get_unix_time_from_system())
+	var item_id_str: String = str(q.get("id", "item")).strip_edges()
+	if item_id_str.is_empty():
+		item_id_str = "item"
+	var idem_key: String = ("mc_%d_%s_%s" % [ts_now, mode, item_id_str]).substr(0, 120)
 	_append_match_ledger({
-		"ts": int(Time.get_unix_time_from_system()),
+		"idempotency_key": idem_key,
+		"ts": ts_now,
 		"subject": subj,
 		"mode": mode,
-		"item_id": str(q.get("id", "")),
+		"item_id": item_id_str.substr(0, 120),
 		"tier": int(q.get("difficulty_tier", 2)),
 		"assisted": assisted,
 		"elapsed_ms": elapsed_ms,
@@ -1566,6 +1583,66 @@ func record_elo_turn(q: Dictionary, is_correct: bool, mode: String, elapsed_ms: 
 		"frozen_reason": frozen_reason,
 		"rank_vi": elo_rank_label_vi(after),
 	}
+
+
+func build_rank_ledger_sync_payload(max_entries: int = 50) -> Dictionary:
+	var cap: int = clampi(max_entries, 1, 200)
+	var entries: Array[Dictionary] = []
+	var seen_batch: Dictionary = {}
+	if not FileAccess.file_exists(MATCH_LEDGER_PATH):
+		return {"entries": entries}
+	var f := FileAccess.open(MATCH_LEDGER_PATH, FileAccess.READ)
+	if f == null:
+		return {"entries": entries}
+	while not f.eof_reached() and entries.size() < cap:
+		var ln: String = f.get_line().strip_edges()
+		if ln.is_empty():
+			continue
+		var parsed = JSON.parse_string(ln)
+		if not (parsed is Dictionary):
+			continue
+		var d: Dictionary = parsed
+		var mode_s: String = str(d.get("mode", "quick_practice")).strip_edges().substr(0, 48)
+		if mode_s.is_empty():
+			mode_s = "quick_practice"
+		var item_s: String = str(d.get("item_id", "")).strip_edges().substr(0, 120)
+		var ts_i: int = int(d.get("ts", 0))
+		var idem_k: String = str(d.get("idempotency_key", "")).strip_edges()
+		if idem_k.length() < 4:
+			idem_k = ("mc_%d_%s_%s" % [ts_i, mode_s, item_s if not item_s.is_empty() else "item"]).substr(0, 120)
+		if idem_k.length() < 4:
+			idem_k = "mc_row_%d" % ts_i
+		if synced_ledger_keys.has(idem_k) or seen_batch.has(idem_k):
+			continue
+		seen_batch[idem_k] = true
+		entries.append({
+			"idempotencyKey": idem_k,
+			"subject": str(d.get("subject", "TOAN")).strip_edges().to_upper().substr(0, 32),
+			"mode": mode_s,
+			"itemId": item_s,
+			"tier": clampi(int(d.get("tier", 2)), 1, 4),
+			"assisted": bool(d.get("assisted", false)),
+			"rapidGuess": bool(d.get("rapid_guess", false)),
+			"correct": bool(d.get("correct", false)),
+			"elapsedMs": clampi(int(d.get("elapsed_ms", 0)), 0, 3600000),
+			"deltaElo": clampi(int(d.get("delta_elo", 0)), -200, 200),
+			"eloAfter": clampi(int(d.get("elo_after", 1000)), 400, 2600),
+		})
+	f.close()
+	return {"entries": entries}
+
+
+func mark_rank_ledger_synced(keys: Array) -> void:
+	var changed: bool = false
+	for k in keys:
+		var ks: String = str(k).strip_edges()
+		if not ks.is_empty() and not synced_ledger_keys.has(ks):
+			synced_ledger_keys.append(ks)
+			changed = true
+	if changed:
+		if synced_ledger_keys.size() > 400:
+			synced_ledger_keys = synced_ledger_keys.slice(synced_ledger_keys.size() - 400)
+		_save_local_meta()
 
 
 func ensure_daily_quests_fresh() -> void:
@@ -2626,7 +2703,7 @@ func _build_dynamic_subject_item(clean: String, rng: RandomNumberGenerator) -> D
 	var src_lbl: String = "Bộ đề %s" % subject_label_vi(clean)
 	var alt: bool = ((_dyn_exam_serial % 2) == 0)
 	if clean == "VAT_LY":
-		var ly_slot: int = _dyn_exam_serial % 4
+		var ly_slot: int = _dyn_exam_serial % 5
 		if ly_slot == 0:
 			var amp: int = [4, 5, 6, 8][rng.randi_range(0, 3)]
 			var omega: int = [2, 4, 5, 10][rng.randi_range(0, 3)]
@@ -2647,7 +2724,7 @@ func _build_dynamic_subject_item(clean: String, rng: RandomNumberGenerator) -> D
 			var q1_kj: int = int(m_w * 4200 * (100 - t_s) / 1000)
 			var sh_hc: Dictionary = _shuffle_mcq_dict(rng, ["%d kJ" % q1_kj, "%d kJ" % (q1_kj * 2), "%d kJ" % int(q1_kj / 2), "%d kJ" % (m_w * 4200 * 100 / 1000)], ["Đúng: Q₁ = m·c·(100 − %d) = %d kJ." % [t_s, q1_kj], "Sai: Nhân đôi hệ số!", "Sai: Chia đôi khối lượng!", "Sai: Quên trừ nhiệt độ ban đầu t₁ = %d°C!" % t_s])
 			return {"id": "dyn_ly_heat_%d" % _dyn_exam_serial, "subject": "VAT_LY", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Đường cong đun nóng T–Q)", "format": "mcq", "topic_id": "vat_ly_nhiet", "topic_title": "Nhiệt lượng tăng nhiệt độ & Sôi", "source_label": src_lbl, "q": "Quan sát đường cong T–Q trên: đun nóng %d kg nước từ %d°C lên 100°C trước khi hóa hơi (c = 4200 J/(kg·K)). Nhiệt lượng giai đoạn Q₁ bằng:" % [m_w, t_s], "options": sh_hc["options"], "correct": sh_hc["correct"], "errors": sh_hc["errors"], "fix": "Q₁ = %d · 4200 · (100 − %d) = %d kJ." % [m_w, t_s, q1_kj], "diagram_spec": {"kind": "heating_curve", "titleVi": "Đường cong đun nóng & hóa hơi %d kg nước" % m_w, "params": {"tStart": float(t_s), "tEnd": 100.0, "mKg": float(m_w), "hasBoiling": true, "phaseLabel": "Hóa hơi (Lm)"}}}
-		else:
+		elif ly_slot == 3:
 			var b_m: float = [0.2, 0.4, 0.5][rng.randi_range(0, 2)]
 			var s_m: float = [0.04, 0.05, 0.1][rng.randi_range(0, 2)]
 			var phi_ok: float = b_m * s_m * 0.5
@@ -2657,6 +2734,13 @@ func _build_dynamic_subject_item(clean: String, rng: RandomNumberGenerator) -> D
 			var phi_w3: String = ("%.3f Wb" % (phi_ok * 2.5)).replace(".", ",")
 			var sh_fl: Dictionary = _shuffle_mcq_dict(rng, [phi_s, phi_w2, phi_w1, phi_w3], ["Đúng: α = 90° − 30° = 60° => Φ = B·S·cos60° = %s." % phi_s, "Sai: Dùng nhầm cos30° (góc với mặt phẳng) thay vì cos60°!", "Sai: Quên nhân cos(α)!", "Sai: Nhân sai tích B·S!"])
 			return {"id": "dyn_ly_flux_%d" % _dyn_exam_serial, "subject": "VAT_LY", "grade": grade_level, "exam_part": 1, "difficulty_tier": 3, "part_label": "PHẦN I — TRẮC NGHIỆM (Từ thông qua khung dây)", "format": "mcq", "topic_id": "tu_truong_cam_ung", "topic_title": "Góc giữa pháp tuyến và cảm ứng từ", "source_label": src_lbl, "q": "Khung dây phẳng S = %s m² đặt trong từ trường đều B = %s T sao cho đường sức từ hợp với mặt phẳng khung dây góc 30° (hình trên). Từ thông Φ bằng:" % [("%.2f" % s_m).replace(".", ","), ("%.1f" % b_m).replace(".", ",")], "options": sh_fl["options"], "correct": sh_fl["correct"], "errors": sh_fl["errors"], "fix": "α = 90° − 30° = 60° => Φ = B·S·cos60° = %s." % phi_s, "diagram_spec": {"kind": "magnetic_loop", "titleVi": "Khung dây trong từ trường đều B = %s T" % ("%.1f" % b_m).replace(".", ","), "params": {"bVal": b_m, "sVal": s_m, "sUnit": "m²", "givenDeg": 30.0, "alphaDeg": 60.0, "angleRef": "plane"}}}
+		else:
+			var r_ohm: int = [30, 40, 60][rng.randi_range(0, 2)]
+			var zl_ohm: int = [80, 90, 100][rng.randi_range(0, 2)]
+			var zc_ohm: int = zl_ohm - (40 if r_ohm == 30 else (30 if r_ohm == 40 else 80))
+			var z_ok: int = int(round(sqrt(float(r_ohm * r_ohm + (zl_ohm - zc_ohm) * (zl_ohm - zc_ohm)))))
+			var sh_rlc: Dictionary = _shuffle_mcq_dict(rng, ["%d Ω" % z_ok, "%d Ω" % (r_ohm + zl_ohm + zc_ohm), "%d Ω" % (r_ohm + abs(zl_ohm - zc_ohm)), "%d Ω" % abs(zl_ohm - zc_ohm)], ["Đúng: Z = √(R² + (Z_L − Z_C)²) = %d Ω." % z_ok, "Sai: Cộng đại số cả ba đại lượng R + Z_L + Z_C!", "Sai: Cộng thẳng R + |Z_L − Z_C| thay vì định lý Pythagore!", "Sai: Quên điện trở thuần R!"])
+			return {"id": "dyn_ly_rlc_%d" % _dyn_exam_serial, "subject": "VAT_LY", "grade": grade_level, "exam_part": 1, "difficulty_tier": 3, "part_label": "PHẦN I — TRẮC NGHIỆM (Mạch RLC nối tiếp)", "format": "mcq", "topic_id": "dien_xoay_chieu", "topic_title": "Tổng trở đoạn mạch R–L–C nối tiếp", "source_label": src_lbl, "q": "Đoạn mạch R–L–C mắc nối tiếp như hình trên gồm R = %d Ω, cảm kháng Z_L = %d Ω và dung kháng Z_C = %d Ω. Tổng trở Z của đoạn mạch bằng:" % [r_ohm, zl_ohm, zc_ohm], "options": sh_rlc["options"], "correct": sh_rlc["correct"], "errors": sh_rlc["errors"], "fix": "Z = √(R² + (Z_L − Z_C)²) = √(%d² + (%d − %d)²) = %d Ω." % [r_ohm, zl_ohm, zc_ohm, z_ok], "diagram_spec": {"kind": "wave_circuit", "titleVi": "Sơ đồ đoạn mạch điện xoay chiều R–L–C nối tiếp", "params": {"rTex": "R = %d Ω" % r_ohm, "lTex": "L (Z_L=%dΩ)" % zl_ohm, "cTex": "C (Z_C=%dΩ)" % zc_ohm, "uTex": "u = U₀cos(ωt + φ)"}}}
 	elif clean == "HOA_HOC":
 		var hh_slot: int = _dyn_exam_serial % 3
 		if hh_slot == 0:
@@ -4049,11 +4133,15 @@ func finalize_team_pvp_result() -> Dictionary:
 	var elo_delta: int = int(elo_res["delta"])
 	pvp_matches_count += 1
 	bump_daily_quest("arena_match", 1)
+	var ts_pvp: int = int(Time.get_unix_time_from_system())
+	var pvp_mode: String = "team_pvp_" + team_pvp_format
+	var pvp_idem: String = ("mc_%d_%s_%s" % [ts_pvp, pvp_mode, team_pvp_code]).substr(0, 120)
 	_append_match_ledger({
-		"ts": int(Time.get_unix_time_from_system()),
+		"idempotency_key": pvp_idem,
+		"ts": ts_pvp,
 		"subject": burn_subject,
-		"mode": "team_pvp_" + team_pvp_format,
-		"item_id": team_pvp_code,
+		"mode": pvp_mode,
+		"item_id": team_pvp_code.substr(0, 120),
 		"tier": compute_target_difficulty_tier(burn_subject),
 		"assisted": false,
 		"elapsed_ms": 0,

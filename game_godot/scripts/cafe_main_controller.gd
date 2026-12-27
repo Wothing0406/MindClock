@@ -300,6 +300,8 @@ var btn_npc_role_boss: Button = null
 var npc_starter_buttons: Array[Button] = []
 var input_npc_ask: LineEdit = null
 var boss_http: HTTPRequest = null
+var _ledger_sync_http: HTTPRequest = null
+var _ledger_sync_inflight_keys: Array[String] = []
 var _online_quiz_extra: Array[Dictionary] = []
 
 var _vietsub_full_text: String = ""
@@ -442,6 +444,10 @@ func _ready() -> void:
 	boss_http.timeout = 32.0
 	add_child(boss_http)
 	boss_http.request_completed.connect(_on_online_quiz_http_completed)
+	_ledger_sync_http = HTTPRequest.new()
+	_ledger_sync_http.timeout = 12.0
+	add_child(_ledger_sync_http)
+	_ledger_sync_http.request_completed.connect(_on_ledger_sync_http_completed)
 	cs.native_http_completed.connect(_on_native_http_completed)
 	cs.state_updated.connect(_refresh_hud_labels)
 	cs.burn_clock_ticked.connect(_on_burn_clock_ticked)
@@ -4718,6 +4724,8 @@ func _detect_quiz_diagram_kind(q: Dictionary) -> String:
 	elif subj == "VAT_LY":
 		if blob.contains("từ thông") and blob.contains("khung"):
 			return "magnetic_loop"
+		if blob.contains("rlc") or (blob.contains("điện áp xoay chiều") and (blob.contains("cuộn cảm") or blob.contains("tụ điện"))):
+			return "wave_circuit"
 		if blob.contains("đẳng nhiệt") or blob.contains("đẳng tích") or blob.contains("đẳng áp") or blob.contains("boyle") or blob.contains("charles"):
 			return "pv_diagram"
 		if blob.contains("đun nóng") or blob.contains("hóa hơi") or blob.contains("nóng chảy") or blob.contains("nhiệt dung riêng"):
@@ -5384,6 +5392,63 @@ func _draw_quiz_diagram_canvas() -> void:
 			_quiz_diagram_canvas.draw_string(fnt, Vector2(rx_b - 6.0, h - 8), "%s · E°=%sV" % [r_tag, ("%.2f" % p_right).replace(".", ",")], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
 		return
 
+	if _quiz_diagram_kind == "wave_circuit":
+		var r_lbl: String = CafeStateModel.format_math_chem_vi(str(params.get("rTex", "R")).replace("$", "").replace("\\,", " ").replace("\\Omega", "Ω"))
+		var l_lbl: String = CafeStateModel.format_math_chem_vi(str(params.get("lTex", "L")).replace("$", ""))
+		var c_lbl: String = CafeStateModel.format_math_chem_vi(str(params.get("cTex", "C")).replace("$", ""))
+		var u_lbl: String = CafeStateModel.format_math_chem_vi(str(params.get("uTex", "u = U₀cos(ωt + φ)")).replace("$", "").replace("\\sqrt{2}", "√2").replace("\\pi", "π").replace("\\cos", "cos").replace("\\varphi", "φ").replace("\\omega", "ω"))
+		var top_y: float = 54.0
+		var bot_y: float = h - 28.0
+		var x_left: float = 48.0
+		var x_right: float = w - 48.0
+		var span: float = x_right - x_left
+		# Dây dưới nối với nguồn xoay chiều ~
+		_quiz_diagram_canvas.draw_line(Vector2(x_left, top_y), Vector2(x_left, bot_y), C_INK, 2.0)
+		_quiz_diagram_canvas.draw_line(Vector2(x_right, top_y), Vector2(x_right, bot_y), C_INK, 2.0)
+		var ac_x: float = (x_left + x_right) * 0.5
+		_quiz_diagram_canvas.draw_line(Vector2(x_left, bot_y), Vector2(ac_x - 16.0, bot_y), C_INK, 2.0)
+		_quiz_diagram_canvas.draw_line(Vector2(ac_x + 16.0, bot_y), Vector2(x_right, bot_y), C_INK, 2.0)
+		_quiz_diagram_canvas.draw_circle(Vector2(ac_x, bot_y), 14.0, Color(0.99, 0.97, 0.92, 1.0))
+		_quiz_diagram_canvas.draw_arc(Vector2(ac_x, bot_y), 14.0, 0.0, TAU, 28, C_TEAL, 2.0)
+		var ac_wave := PackedVector2Array()
+		for wi in range(13):
+			var wt: float = float(wi) / 12.0
+			ac_wave.append(Vector2(ac_x - 8.0 + wt * 16.0, bot_y - sin(wt * TAU) * 5.0))
+		_quiz_diagram_canvas.draw_polyline(ac_wave, C_TEAL_BRIGHT, 1.8, true)
+		# Nhánh trên: R (hộp chữ nhật) – L (cuộn cảm 3 vòng) – C (2 bản tụ)
+		var r_x1: float = x_left + span * 0.10
+		var r_x2: float = x_left + span * 0.28
+		var l_x1: float = x_left + span * 0.42
+		var l_x2: float = x_left + span * 0.62
+		var c_cx: float = x_left + span * 0.80
+		_quiz_diagram_canvas.draw_line(Vector2(x_left, top_y), Vector2(r_x1, top_y), C_INK, 2.0)
+		_quiz_diagram_canvas.draw_rect(Rect2(r_x1, top_y - 12.0, r_x2 - r_x1, 24.0), Color(0.99, 0.97, 0.92, 1.0), true)
+		_quiz_diagram_canvas.draw_rect(Rect2(r_x1, top_y - 12.0, r_x2 - r_x1, 24.0), C_INK, false, 2.0)
+		_quiz_diagram_canvas.draw_line(Vector2(r_x2, top_y), Vector2(l_x1, top_y), C_INK, 2.0)
+		# 3 nửa vòng cuộn cảm L
+		var coil_r: float = (l_x2 - l_x1) / 6.0
+		for ci in range(3):
+			var ccx: float = l_x1 + coil_r * (1.0 + 2.0 * float(ci))
+			_quiz_diagram_canvas.draw_arc(Vector2(ccx, top_y), coil_r, PI, TAU, 16, C_TEAL, 2.2)
+		_quiz_diagram_canvas.draw_line(Vector2(l_x2, top_y), Vector2(c_cx - 6.0, top_y), C_INK, 2.0)
+		# Tụ điện C
+		_quiz_diagram_canvas.draw_line(Vector2(c_cx - 6.0, top_y - 14.0), Vector2(c_cx - 6.0, top_y + 14.0), C_CORAL, 2.6)
+		_quiz_diagram_canvas.draw_line(Vector2(c_cx + 6.0, top_y - 14.0), Vector2(c_cx + 6.0, top_y + 14.0), C_CORAL, 2.6)
+		_quiz_diagram_canvas.draw_line(Vector2(c_cx + 6.0, top_y), Vector2(x_right, top_y), C_INK, 2.0)
+		# Chốt A, B
+		_quiz_diagram_canvas.draw_circle(Vector2(x_left, top_y), 3.6, C_INK)
+		_quiz_diagram_canvas.draw_circle(Vector2(x_right, top_y), 3.6, C_INK)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(x_left - 16.0, top_y + 4.0), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(x_right + 8.0, top_y + 4.0), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(r_x1, top_y + 30.0), r_lbl.substr(0, 14), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(l_x1 - 4.0, top_y + 30.0), l_lbl.substr(0, 16), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(c_cx - 26.0, top_y + 30.0), c_lbl.substr(0, 16), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+			var u_short: String = u_lbl.substr(0, 26)
+			_quiz_diagram_canvas.draw_rect(Rect2(ac_x + 19.0, bot_y - 20.0, maxf(116.0, float(u_short.length()) * 6.5 + 10.0), 16.0), Color(0.99, 0.97, 0.92, 0.96), true)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(ac_x + 23.0, bot_y - 8.0), u_short, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+		return
+
 	if _quiz_diagram_kind == "harmonic_wave":
 		var mid_y: float = h * 0.56
 		_quiz_diagram_canvas.draw_line(Vector2(28, mid_y), Vector2(w - 28, mid_y), C_INK, 1.6)
@@ -5745,11 +5810,46 @@ func _advance_diagnostic_quiz() -> void:
 			gained = 0
 			detail_msg = "Đã hoàn thành lượt luyện (Đúng 0/%d câu). Hãy xem lại cách giải để ghi nhớ cho lượt sau nhé!" % _quiz_set.size()
 	_refresh_hud_labels()
+	sync_rank_ledger_to_api()
 	player.call("trigger_action_pose", "cheer", 1.1)
 	_spawn_fx_burst("victory_burst", player.global_position + Vector2(0, -40))
 	if victory_modal != null and lbl_victory_detail != null:
 		lbl_victory_detail.text = detail_msg
 		victory_modal.visible = true
+
+
+func sync_rank_ledger_to_api() -> bool:
+	if cs == null or _ledger_sync_http == null:
+		return false
+	var base: String = cs.resolve_effective_api_base()
+	if base.is_empty() or cs.auth_token.strip_edges().is_empty():
+		return false
+	if _ledger_sync_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		return false
+	var payload: Dictionary = cs.build_rank_ledger_sync_payload(50)
+	var entries: Array = payload.get("entries", [])
+	if entries.is_empty():
+		return false
+	_ledger_sync_inflight_keys.clear()
+	for ev in entries:
+		if ev is Dictionary:
+			_ledger_sync_inflight_keys.append(str((ev as Dictionary).get("idempotencyKey", "")))
+	var err: Error = _ledger_sync_http.request(
+		base + "/v1/sync/rank-ledger",
+		cs._auth_headers(),
+		HTTPClient.METHOD_POST,
+		JSON.stringify(payload)
+	)
+	if err != OK:
+		_ledger_sync_inflight_keys.clear()
+		return false
+	return true
+
+
+func _on_ledger_sync_http_completed(_res: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	if code >= 200 and code < 300 and not _ledger_sync_inflight_keys.is_empty():
+		cs.mark_rank_ledger_synced(_ledger_sync_inflight_keys)
+	_ledger_sync_inflight_keys.clear()
 
 
 func _on_native_http_completed(req_id: String, status_code: int, body_str: String) -> void:

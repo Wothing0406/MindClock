@@ -1139,6 +1139,80 @@ func _run_suite() -> void:
 		game.call("_render_current_diagnostic_question")
 	await _maybe_capture("gb_02_quiz_diagram_elo.png")
 	game.call("_close_all_modals")
+
+	# T197: Kiểm tra idempotent rank-ledger sync payload + offline-safe guard + wave_circuit renderer
+	var saved_api_base: String = str(state_node.get("api_base_url"))
+	var saved_auth_tok: String = str(state_node.get("auth_token"))
+	var saved_synced: Array = (state_node.get("synced_ledger_keys") as Array).duplicate()
+	state_node.set("api_base_url", "")
+	state_node.set("auth_token", "")
+	(state_node.get("synced_ledger_keys") as Array).clear()
+	var test_q_rlc := {
+		"id": "t197_rlc_item",
+		"subject": "VAT_LY",
+		"format": "mcq",
+		"difficulty_tier": 3,
+		"item_elo": 1140,
+		"topic_id": "dien_xoay_chieu",
+		"topic_title": "Mạch RLC nối tiếp",
+		"q": "Đoạn mạch R–L–C mắc nối tiếp gồm R = 30 Ω, Z_L = 80 Ω và Z_C = 40 Ω. Tổng trở Z bằng:",
+		"options": ["50 Ω", "150 Ω", "70 Ω", "40 Ω"],
+		"correct": 0,
+		"errors": ["Đúng", "Sai", "Sai", "Sai"],
+		"fix": "Z = √(30² + 40²) = 50 Ω.",
+		"diagram_spec": {
+			"kind": "wave_circuit",
+			"titleVi": "Sơ đồ đoạn mạch điện xoay chiều R–L–C nối tiếp",
+			"params": {"rTex": "R = 30 Ω", "lTex": "L (Z_L=80Ω)", "cTex": "C (Z_C=40Ω)", "uTex": "u = 100√2cos(100πt)"},
+		},
+	}
+	state_node.call("record_elo_turn", test_q_rlc, true, "quick_practice", 6500, false)
+	var batch1: Dictionary = state_node.call("build_rank_ledger_sync_payload", 50)
+	var b1_entries: Array = batch1.get("entries", [])
+	if b1_entries.is_empty():
+		printerr("FAIL: T197 build_rank_ledger_sync_payload returned empty after recording Elo turn")
+		get_tree().quit(1)
+		return
+	var first_entry: Dictionary = b1_entries[0]
+	for req_k in ["idempotencyKey", "subject", "mode", "itemId", "tier", "assisted", "rapidGuess", "correct", "elapsedMs", "deltaElo", "eloAfter"]:
+		if not first_entry.has(req_k):
+			printerr("FAIL: T197 ledger sync payload missing required field: %s" % req_k)
+			get_tree().quit(1)
+			return
+	var offline_sent: bool = bool(game.call("sync_rank_ledger_to_api"))
+	if offline_sent:
+		printerr("FAIL: T197 sync_rank_ledger_to_api must return false when offline/no token")
+		get_tree().quit(1)
+		return
+	var keys_to_mark: Array = []
+	for be in b1_entries:
+		keys_to_mark.append(str((be as Dictionary).get("idempotencyKey", "")))
+	state_node.call("mark_rank_ledger_synced", keys_to_mark)
+	var batch2: Dictionary = state_node.call("build_rank_ledger_sync_payload", 50)
+	for b2e in (batch2.get("entries", []) as Array):
+		var b2k: String = str((b2e as Dictionary).get("idempotencyKey", ""))
+		if keys_to_mark.has(b2k):
+			printerr("FAIL: T197 already-synced ledger key returned again: %s" % b2k)
+			get_tree().quit(1)
+			return
+	state_node.set("api_base_url", saved_api_base)
+	state_node.set("auth_token", saved_auth_tok)
+	(state_node.get("synced_ledger_keys") as Array).clear()
+	for old_sk in saved_synced:
+		(state_node.get("synced_ledger_keys") as Array).append(str(old_sk))
+
+	var det_rlc: String = str(game.call("_detect_quiz_diagram_kind", {"subject": "VAT_LY", "q": "Đoạn mạch RLC nối tiếp có điện trở R = 40 Ω"}))
+	if det_rlc != "wave_circuit":
+		printerr("FAIL: T197 offline wave_circuit auto-detect returned %s" % det_rlc)
+		get_tree().quit(1)
+		return
+	game.call("open_diagnostic_quiz_session", "quick_practice", "VAT_LY")
+	var qset_rlc: Array = game.get("_quiz_set") as Array
+	if qset_rlc.size() > 0:
+		qset_rlc[0] = test_q_rlc
+		game.call("_render_current_diagnostic_question")
+	await _maybe_capture("t197_wave_circuit.png")
+	game.call("_close_all_modals")
 	game.call("switch_zone", "cafe-main")
 
 	# Reset test pollution in local meta
