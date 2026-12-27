@@ -25,6 +25,9 @@ import {
   IosSyncStatus,
   LeaderboardEntryItem,
   PendingOfflineCompletion,
+  Fsrs6Part2OptimizeResult,
+  IfThenPlanResult,
+  MctqResult,
   ProfileShowcaseSnapshot,
   SuggestedRivalsResponse,
   ProgressSummarySnapshot,
@@ -2311,6 +2314,42 @@ export const iosApi = {
     return requestJson<SuggestedRivalsResponse>(
       `/v1/pvp/suggested-rivals?subject=${encodeURIComponent(subjectCode)}&limit=${limit}`
     );
+  },
+
+  async assessMctqSleep(params: {
+    schoolBedTime: string;
+    schoolSleepOnsetLatencyMin: number;
+    schoolWakeTime: string;
+    freeBedTime: string;
+    freeSleepOnsetLatencyMin: number;
+    freeWakeTime: string;
+    schoolDaysPerWeek: number;
+    recentSleepLogs?: Array<{ bedTime: string; wakeTime: string }>;
+  }): Promise<MctqResult> {
+    return requestJson<MctqResult>('/v1/wellbeing/mctq', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async createIfThenSleepPlan(params: {
+    triggerCue: string;
+    actionResponse: string;
+    targetBedTime: string;
+  }): Promise<IfThenPlanResult> {
+    return requestJson<IfThenPlanResult>('/v1/wellbeing/if-then-plan', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async optimizePart2SubItems(
+    subItems: Array<{ key: string; stability: number; elapsedDays: number }>
+  ): Promise<Fsrs6Part2OptimizeResult> {
+    return requestJson<Fsrs6Part2OptimizeResult>('/v1/fsrs6/part2-optimize', {
+      method: 'POST',
+      body: JSON.stringify({ subItems }),
+    });
   },
 
   async fetchWeeklyLeaderboard(subjectCode: string): Promise<LeaderboardEntryItem[]> {

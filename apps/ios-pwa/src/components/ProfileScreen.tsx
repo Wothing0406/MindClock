@@ -23,6 +23,7 @@ import {
 import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
 import { AvatarBadgeView, BadgeArtView, SeasonRankIcon } from './AvatarBadgeView';
 import { SettingsModal } from './SettingsModal';
+import { WellbeingAndReviewPanel } from './WellbeingAndReviewPanel';
 
 interface ProfileScreenProps {
   user: StudentUser;
@@ -443,6 +444,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             )}
           </section>
+
+          <WellbeingAndReviewPanel />
 
           {!isGuestLocalMode && (
             <section className="card" style={{ marginBottom: 0 }}>

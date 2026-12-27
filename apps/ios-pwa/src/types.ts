@@ -571,6 +571,53 @@ export interface SuggestedRivalsResponse {
   suggestions: SuggestedRivalItem[];
 }
 
+export interface MctqResult {
+  tstWorkMinutes: number;
+  tstWorkHours: number;
+  tstFreeHours: number;
+  sdWeekHours: number;
+  mswTime: string;
+  msfTime: string;
+  msfScTime: string;
+  socialJetlagMinutes: number;
+  socialJetlagHours: number;
+  sleepBandVi: string;
+  guidanceVi: string;
+  disclaimerVi: string;
+  sri?: {
+    sriScore: number | null;
+    daysCompared: number;
+    noteVi: string;
+  };
+}
+
+export interface IfThenPlanResult {
+  triggerCue: string;
+  actionResponse: string;
+  targetBedTime: string;
+  planStatementVi: string;
+  reminderNoteVi: string;
+}
+
+export interface Fsrs6SubItemAdvice {
+  key: string;
+  stability: number;
+  elapsedDays: number;
+  retrievability: number;
+  desiredRetention: number;
+  cliffBoost: boolean;
+  recommendedIntervalDays: number;
+}
+
+export interface Fsrs6Part2OptimizeResult {
+  subItems: Fsrs6SubItemAdvice[];
+  expectedScoreQd764: number;
+  randomGuessBaselineEv: number;
+  cliffBoostActive: boolean;
+  fourthItemCertaintyEvGain: number;
+  noteVi: string;
+}
+
 export interface LeaderboardEntryItem {
   rank: number;
   userId: string;

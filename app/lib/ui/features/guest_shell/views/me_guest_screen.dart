@@ -22,6 +22,7 @@ import '../view_models/guest_workspace_view_model.dart';
 import '../widgets/weekly_leaderboard_sheet.dart';
 import 'app_settings_screen.dart';
 import 'diagnostic_practice_sheet.dart';
+import 'wellbeing_and_review_card.dart';
 
 enum _ProfileSubTab { all, badges, friends }
 
@@ -556,6 +557,11 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: mc.space16),
               child: _buildLearningMasteryAndMistakeCard(context, mc),
+            ),
+            SizedBox(height: mc.space12),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: mc.space16),
+              child: const WellbeingAndReviewCard(),
             ),
             SizedBox(height: mc.space12),
             Padding(
