@@ -2656,6 +2656,47 @@ func _build_dynamic_subject_item(clean: String, rng: RandomNumberGenerator) -> D
 		var metric_lbl: String = "Sản lượng lúa (triệu tấn)" if clean == "DIA_LY" else "Quy mô GDP vùng (tỉ USD)"
 		var sh_d: Dictionary = _shuffle_mcq_dict(rng, ["Năm 2024", "Năm 2023", "Năm 2022", "Năm 2021"], ["Đúng: Năm 2024 cao nhất (%d)." % vals_d[3], "Sai: Năm 2023 đạt %d." % vals_d[2], "Sai: Năm 2022 đạt %d." % vals_d[1], "Sai: Năm 2021 thấp nhất (%d)." % vals_d[0]])
 		return {"id": "dyn_%s_bar_%d" % [clean.to_lower(), _dyn_exam_serial], "subject": clean, "grade": grade_level, "exam_part": 1, "difficulty_tier": 1, "part_label": "PHẦN I — TRẮC NGHIỆM (Đọc biểu đồ số liệu)", "format": "mcq", "topic_id": "bieu_do_so_lieu", "topic_title": metric_lbl, "source_label": src_lbl, "q": "Dựa vào biểu đồ %s từ năm 2021 đến 2024, năm nào đạt giá trị cao nhất?" % metric_lbl.to_lower(), "options": sh_d["options"], "correct": sh_d["correct"], "errors": sh_d["errors"], "fix": "So sánh cột cao nhất trên biểu đồ: Năm 2024 đạt %d." % vals_d[3], "diagram_spec": {"kind": "bar_chart", "titleVi": metric_lbl, "params": {"bars": bars_d}}}
+	elif clean == "NGU_VAN":
+		var van_pool: Array[Dictionary] = [
+			{"q": "Từ nào sau đây viết SAI chính tả tiếng Việt?", "opts": ["Chuẩn đoán bệnh", "Xán lạn", "Xuất sắc", "Vô hình trung"], "errs": ["Đúng: phải viết là 'chẩn đoán' (không có u).", "Sai: 'xán lạn' viết đúng (có nghĩa rực rỡ).", "Sai: 'xuất sắc' viết đúng.", "Sai: 'vô hình trung' viết đúng (dùng 'trung', không phải 'chung')."], "fix": "Từ đúng là 'chẩn đoán' (chẩn = khám xét).", "topic": "Chính tả tiếng Việt"},
+			{"q": "Từ nào sau đây viết SAI chính tả tiếng Việt?", "opts": ["Sáng lạn", "Bàng quan", "Dành dụm", "Chỉnh chu"], "errs": ["Đúng: chuẩn chính tả là 'xán lạn' (trời xán lạn, tương lai xán lạn).", "Sai: 'bàng quan' (thờ ơ) viết đúng.", "Sai: 'dành dụm' viết đúng.", "Sai: 'chỉnh chu' vẫn thường được ghi nhận, tuy nhiên từ gốc chuẩn nhất là 'chỉn chu'."], "fix": "Chuẩn từ điển: 'xán lạn' (xán = sáng rực, lạn = chói lọi).", "topic": "Chính tả tiếng Việt"},
+			{"q": "Trong câu \"Dòng sông lặng lẽ chở bao nỗi buồn\", tác dụng chính của biện pháp nhân hóa là:", "opts": ["Làm hình ảnh dòng sông trở nên có hồn, giàu cảm xúc", "Chỉ liệt kê tên các sự vật tự nhiên", "Cung cấp số liệu địa lí chính xác", "Rút gọn độ dài câu văn"], "errs": ["Đúng: nhân hóa gắn hành động/tâm trạng người cho sự vật để tăng sức gợi hình, gợi cảm.", "Sai: liệt kê không tạo tâm trạng cho dòng sông.", "Sai: không có số liệu địa lí.", "Sai: không phải mục đích rút gọn."], "fix": "Nhân hóa (lặng lẽ chở bao nỗi buồn) giúp thiên nhiên trở nên gần gũi, mang tâm trạng.", "topic": "Biện pháp tu từ & Tác dụng"},
+			{"q": "Biện pháp điệp ngữ trong thơ văn thường mang tác dụng nổi bật nào?", "opts": ["Nhấn mạnh ý, tạo nhịp điệu và tăng sức gợi cảm", "Thay thế tên riêng của nhân vật", "Chuyển lời thoại trực tiếp sang gián tiếp", "Giải thích nghĩa từ Hán Việt"], "errs": ["Đúng: lặp từ/cụm từ có chủ đích giúp nhấn ý và tạo âm hưởng.", "Sai: đó là đại từ thay thế.", "Sai: đó là thuật tường thuật.", "Sai: đó là chú thích từ ngữ."], "fix": "Điệp ngữ tạo nhịp điệu, xoáy sâu cảm xúc và nhấn mạnh hình ảnh trung tâm.", "topic": "Biện pháp tu từ & Tác dụng"},
+		]
+		var vp: Dictionary = van_pool[_dyn_exam_serial % van_pool.size()]
+		var v_opts: Array[String] = []
+		var v_errs: Array[String] = []
+		v_opts.assign(vp["opts"])
+		v_errs.assign(vp["errs"])
+		var sh_vn: Dictionary = _shuffle_mcq_dict(rng, v_opts, v_errs)
+		return {"id": "dyn_van_%d" % _dyn_exam_serial, "subject": "NGU_VAN", "grade": grade_level, "exam_part": 1, "difficulty_tier": 1, "part_label": "PHẦN I — TRẮC NGHIỆM NHANH (%s)" % str(vp["topic"]), "format": "mcq", "topic_id": "ngon_ngu_van", "topic_title": str(vp["topic"]), "source_label": src_lbl, "q": str(vp["q"]), "options": sh_vn["options"], "correct": sh_vn["correct"], "errors": sh_vn["errors"], "fix": str(vp["fix"])}
+	elif clean == "TIENG_ANH":
+		var en_pool: Array[Dictionary] = [
+			{"q": "Choose the correct structure for inversion: 'Hardly ___ finished her revision when the alarm rang.'", "opts": ["had she", "she had", "did she", "she has"], "errs": ["Đúng: Hardly + had + S + V₃/ed + when + S + V₂/ed.", "Sai: thiếu đảo trợ động từ 'had' lên trước chủ ngữ!", "Sai: mệnh đề sau dùng 'when' + quá khứ đơn, vế trước dùng quá khứ hoàn thành.", "Sai: sai thì và thiếu đảo ngữ."], "fix": "Công thức đảo ngữ: Hardly + had + S + V₃/ed + when + S + V₂/ed.", "topic": "Công thức Ngữ pháp"},
+			{"q": "The word 'sustainable' in 'sustainable development' is closest in meaning to:", "opts": ["long-lasting and eco-friendly", "temporary and fragile", "expensive and wasteful", "noisy and crowded"], "errs": ["Đúng: 'sustainable' = bền vững, duy trì lâu dài không hại môi trường.", "Sai: trái nghĩa (tạm thời, mong manh).", "Sai: trái nghĩa (lãng phí).", "Sai: không liên quan nghĩa."], "fix": "sustainable (adj) = bền vững (VD: sustainable energy / development).", "topic": "Từ vựng THPT"},
+			{"q": "Choose the correct collocation: 'Students should ___ a clear study plan before finals.'", "opts": ["make", "do", "take", "play"], "errs": ["Đúng: cụm cố định 'make a plan' (lập kế hoạch).", "Sai: 'do' đi với homework/exercises.", "Sai: 'take' đi với notes/an exam.", "Sai: 'play' dùng cho thể thao/nhạc cụ."], "fix": "Collocation: make a plan / make a decision / make progress.", "topic": "Cấu trúc & Collocation"},
+			{"q": "Choose the correct form: 'She is used to ___ early for her morning quiz.'", "opts": ["waking up", "wake up", "woke up", "to wake up"], "errs": ["Đúng: 'be used to + V-ing' = đã quen với việc gì.", "Sai: nhầm với 'used to + V' (đã từng trong quá khứ).", "Sai: sai dạng động từ sau giới từ 'to'.", "Sai: lặp 'to'."], "fix": "Phân biệt: used to + V (đã từng) vs be/get used to + V-ing (quen với).", "topic": "Công thức Ngữ pháp"},
+		]
+		var ep: Dictionary = en_pool[_dyn_exam_serial % en_pool.size()]
+		var e_opts: Array[String] = []
+		var e_errs: Array[String] = []
+		e_opts.assign(ep["opts"])
+		e_errs.assign(ep["errs"])
+		var sh_en: Dictionary = _shuffle_mcq_dict(rng, e_opts, e_errs)
+		return {"id": "dyn_anh_%d" % _dyn_exam_serial, "subject": "TIENG_ANH", "grade": grade_level, "exam_part": 1, "difficulty_tier": 1, "part_label": "PART I — MULTIPLE CHOICE (%s)" % str(ep["topic"]), "format": "mcq", "topic_id": "tieng_anh_nhanh", "topic_title": str(ep["topic"]), "source_label": src_lbl, "q": str(ep["q"]), "options": sh_en["options"], "correct": sh_en["correct"], "errors": sh_en["errors"], "fix": str(ep["fix"])}
+	elif clean == "LICH_SU":
+		var su_pool: Array[Dictionary] = [
+			{"q": "Ý nghĩa lịch sử quan trọng nhất của Chiến thắng Điện Biên Phủ (7/5/1954) là:", "opts": ["Giáng đòn quyết định, buộc Pháp ký Hiệp định Genève", "Mở đầu công cuộc Đổi mới kinh tế đất nước", "Kết thúc hoàn toàn chiến tranh chống Mỹ", "Thành lập nước Việt Nam Dân chủ Cộng hòa"], "errs": ["Đúng: Điện Biên Phủ tạo bước ngoặt quyết định dẫn tới Hiệp định Genève 1954.", "Sai: Đổi mới bắt đầu từ Đại hội VI (12/1986).", "Sai: kháng chiến chống Mỹ kết thúc năm 1975.", "Sai: đó là kết quả Cách mạng tháng Tám năm 1945."], "fix": "1954: Điện Biên Phủ → Hiệp định Genève, chấm dứt ách thống trị của thực dân Pháp.", "topic": "Ý nghĩa sự kiện"},
+			{"q": "Công cuộc Đổi mới ở Việt Nam được chính thức đề ra tại sự kiện nào?", "opts": ["Đại hội đại biểu toàn quốc lần thứ VI (12/1986)", "Hiệp định Paris (1/1973)", "Cách mạng tháng Tám (8/1945)", "Phong trào Đồng khởi (1960)"], "errs": ["Đúng: Đại hội VI (12/1986) khởi xướng đường lối Đổi mới toàn diện.", "Sai: Hiệp định Paris (1973) buộc Mỹ rút quân.", "Sai: năm 1945 giành độc lập dân tộc.", "Sai: Đồng khởi 1960 ở miền Nam chống Mỹ–Diệm."], "fix": "Ghi nhớ trục mốc: 1945 → 1954 → 1973 → 1975 → 1986 (Đổi mới).", "topic": "Mốc thời gian trọng tâm"},
+			{"q": "Tác dụng trực tiếp của Hiệp định Paris về Việt Nam (27/1/1973) là:", "opts": ["Buộc Mỹ chấm dứt chiến tranh, rút hết quân về nước", "Đánh đổ hoàn toàn chế độ phong kiến", "Bắt đầu phong trào Đông Du", "Hoàn tất thống nhất hai miền ngay trong ngày ký"], "errs": ["Đúng: Hiệp định Paris tạo thời cơ 'đánh cho Mỹ cút', tiến tới 'đánh cho ngụy nhào'.", "Sai: chế độ phong kiến sụp đổ năm 1945.", "Sai: Đông Du diễn ra đầu thế kỉ XX.", "Sai: thống nhất đất nước hoàn thành sau 30/4/1975."], "fix": "Hiệp định Paris 1973 buộc Mỹ công nhận độc lập, chủ quyền và rút quân.", "topic": "Tác dụng Hiệp định"},
+		]
+		var sp: Dictionary = su_pool[_dyn_exam_serial % su_pool.size()]
+		var s_opts: Array[String] = []
+		var s_errs: Array[String] = []
+		s_opts.assign(sp["opts"])
+		s_errs.assign(sp["errs"])
+		var sh_su: Dictionary = _shuffle_mcq_dict(rng, s_opts, s_errs)
+		return {"id": "dyn_su_%d" % _dyn_exam_serial, "subject": "LICH_SU", "grade": grade_level, "exam_part": 1, "difficulty_tier": 1, "part_label": "PHẦN I — TRẮC NGHIỆM (%s)" % str(sp["topic"]), "format": "mcq", "topic_id": "lich_su_moc", "topic_title": str(sp["topic"]), "source_label": src_lbl, "q": str(sp["q"]), "options": sh_su["options"], "correct": sh_su["correct"], "errors": sh_su["errors"], "fix": str(sp["fix"])}
 	return {}
 
 

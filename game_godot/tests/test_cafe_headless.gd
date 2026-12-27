@@ -1097,8 +1097,15 @@ func _run_suite() -> void:
 	var ly_q: Array = state_node.call("get_questions_for_subject", "VAT_LY", 3)
 	var hoa_q: Array = state_node.call("get_questions_for_subject", "HOA_HOC", 3)
 	var cn_q: Array = state_node.call("get_questions_for_subject", "CONG_NGHE_CN", 2)
+	var van_q: Array = state_node.call("get_questions_for_subject", "NGU_VAN", 2)
+	var su_q: Array = state_node.call("get_questions_for_subject", "LICH_SU", 2)
+	var anh_q: Array = state_node.call("get_questions_for_subject", "TIENG_ANH", 2)
 	if ly_q.is_empty() or not str(ly_q[0].get("id", "")).begins_with("dyn_ly_") or hoa_q.is_empty() or not str(hoa_q[0].get("id", "")).begins_with("dyn_hoa_") or cn_q.is_empty() or str(cn_q[0].get("diagram_spec", {}).get("kind", "")) != "three_phase_circuit":
 		printerr("FAIL: Non-Math STEM/Tech subjects must emit dynamic questions with matching diagrams")
+		get_tree().quit(1)
+		return
+	if van_q.is_empty() or not str(van_q[0].get("id", "")).begins_with("dyn_van_") or su_q.is_empty() or not str(su_q[0].get("id", "")).begins_with("dyn_su_") or anh_q.is_empty() or not str(anh_q[0].get("id", "")).begins_with("dyn_anh_"):
+		printerr("FAIL: Văn/Sử/Anh must emit rotating curated short questions")
 		get_tree().quit(1)
 		return
 	game.call("open_diagnostic_quiz_session", "quick_practice", "TOAN")
