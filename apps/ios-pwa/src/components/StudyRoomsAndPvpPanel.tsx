@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FriendlyPvpMatchWire, iosApi } from '../lib/apiClient';
 import { ALL_THPT_SUBJECTS, getSubjectLabelVi, loadCafePreferences } from '../lib/catalog';
 import { soundEngine } from '../lib/soundEngine';
-import { StudentUser } from '../types';
+import { StudentUser, SuggestedRivalItem } from '../types';
 import { MathText } from './MathText';
 
 export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
@@ -16,6 +16,27 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
   const [busy, setBusy] = useState(false);
   const [noticeVi, setNoticeVi] = useState<string | null>(null);
   const [roundStartMs, setRoundStartMs] = useState<number>(Date.now());
+  const [rivals, setRivals] = useState<SuggestedRivalItem[]>([]);
+  const [rivalsLoading, setRivalsLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setRivalsLoading(true);
+    iosApi
+      .fetchSuggestedRivals(subjectCode, 4)
+      .then((res) => {
+        if (active) setRivals(res.suggestions || []);
+      })
+      .catch(() => {
+        if (active) setRivals([]);
+      })
+      .finally(() => {
+        if (active) setRivalsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [subjectCode]);
 
   useEffect(() => {
     if (!match || match.status === 'FINISHED') return;
@@ -186,7 +207,7 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
           <input
             type="text"
             className="input-field"
-            placeholder="Nhập mã trận bạn gửi..."
+            placeholder="Nhập mã trận hoặc PIN 6 số..."
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value)}
           />
@@ -194,6 +215,50 @@ export const FriendlyPvpPanel: React.FC<{ user: StudentUser }> = ({ user }) => {
             Vào trận
           </button>
         </form>
+
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          <strong style={{ display: 'block', marginBottom: 6, fontSize: '0.94rem' }}>
+            Đối thủ ngang năng lực ({getSubjectLabelVi(subjectCode)})
+          </strong>
+          {rivalsLoading ? (
+            <p className="muted-sm" style={{ margin: 0 }}>Đang tìm bạn cùng năng lực...</p>
+          ) : rivals.length === 0 ? (
+            <p className="muted-sm" style={{ margin: 0 }}>
+              Chưa có bạn nào cùng môn bật tham gia bảng thi đua. Bạn có thể tạo phòng rồi gửi mã PIN 6 số cho bạn bè.
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gap: 8 }}>
+              {rivals.map((rv) => (
+                <div
+                  key={rv.userId}
+                  className="sub-box-soft"
+                  style={{
+                    marginBottom: 0,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <strong>{rv.alias}</strong>
+                    <div className="muted-sm">
+                      {rv.gradeLevel} · {rv.matchLabelVi} · {rv.suggestedGameModeVi}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-compact"
+                    disabled={busy}
+                    onClick={() => void handleOpenDuel(false)}
+                  >
+                    Thách đấu
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
     );
   }

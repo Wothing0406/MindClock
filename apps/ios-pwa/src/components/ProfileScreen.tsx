@@ -608,6 +608,39 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   );
                 })}
               </div>
+
+              {(showcase?.arenaBadges || []).length > 0 && (
+                <>
+                  <strong style={{ display: 'block', marginTop: 14, marginBottom: 8 }}>
+                    Huy hiệu Đấu trường
+                  </strong>
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {(showcase?.arenaBadges || []).map((ab) => (
+                      <div
+                        key={ab.id}
+                        className="sub-box-soft"
+                        style={{
+                          marginBottom: 0,
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 10,
+                        }}
+                      >
+                        <div>
+                          <strong>{ab.nameVi}</strong>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                            {ab.unlockRuleVi}
+                          </div>
+                        </div>
+                        <span className={`pill ${ab.unlocked ? 'pill-green' : 'pill-neutral'}`}>
+                          {ab.unlocked ? 'Đã đạt' : 'Đang phấn đấu'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           )}
         </section>

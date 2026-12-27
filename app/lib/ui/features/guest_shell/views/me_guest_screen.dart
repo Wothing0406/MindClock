@@ -802,6 +802,44 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                           )
                           .toList(growable: false),
                     ),
+                    if ((showcase?.arenaBadges ?? const <Map<String, dynamic>>[])
+                        .isNotEmpty) ...<Widget>[
+                      SizedBox(height: mc.space12),
+                      Text('Huy hiệu Đấu trường', style: mc.sectionTitleStyle),
+                      SizedBox(height: mc.space8),
+                      ...((showcase?.arenaBadges ?? const <Map<String, dynamic>>[])
+                          .map((Map<String, dynamic> ab) {
+                        final bool unlocked = ab['unlocked'] as bool? ?? false;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      ab['nameVi'] as String? ?? '',
+                                      style: mc.bodyStyle,
+                                    ),
+                                    Text(
+                                      ab['unlockRuleVi'] as String? ?? '',
+                                      style: mc.captionStyle,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                unlocked ? 'Đã đạt' : 'Đang phấn đấu',
+                                style: mc.captionStyle.copyWith(
+                                  color: unlocked ? mc.sunrise : mc.inkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      })),
+                    ],
                   ],
                 ),
               ),

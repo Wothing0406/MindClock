@@ -207,6 +207,7 @@ var _lbl_live_boss_scope: Label = null
 var _bar_live_boss_hp: ProgressBar = null
 var _lbl_live_boss_combo: Label = null
 var _lbl_live_boss_cast: Label = null
+var _dock_item_btns: Dictionary = {}
 var _asked_boss_question_ids: Array[String] = []
 var _raid_lobby_subj_row: GridContainer = null
 
@@ -369,23 +370,34 @@ const NPC_STARTER_CHIPS: Dictionary = {
 
 
 func _install_math_symbol_font_fallbacks() -> void:
-	# Gắn chuỗi font OFL/MIT (KaTeX + Inter + NotoSansMath) làm fallback cho Roboto để xóa sạch ô vuông [□]
-	# (chỉ số dưới/trên ₀-₉, ⁰-⁹, ₐ-ₓ, ℝ, ℤ, ℕ, ℚ, ∉, n⃗, →, ⇒, ∈, ⊥, △, ∠, ✓).
-	var base_font: Font = ThemeDB.fallback_font
-	if base_font is FontFile:
-		var fbs: Array[Font] = []
-		for fpath in [
-			"res://ui/fonts/KaTeX_Main-Regular.ttf",
-			"res://ui/fonts/KaTeX_AMS-Regular.ttf",
-			"res://ui/fonts/Inter-Regular.otf",
-			"res://ui/fonts/NotoSansMath-Regular.ttf",
-		]:
-			if ResourceLoader.exists(fpath):
-				var fb := load(fpath) as Font
-				if fb != null:
-					fbs.append(fb)
-		if not fbs.is_empty():
-			(base_font as FontFile).fallbacks = fbs
+	# Gắn chuỗi font OFL/MIT (NotoSansMath đầu tiên cho dấu mũi tên n⃗, ℝ, ℤ, ℕ, ℚ, ∉, →, ⇒, ∈, ⊥, △, ∠)
+	# vào CẢ project theme default_font (roboto-medium.ttf) lẫn ThemeDB.fallback_font để xóa sạch ô vuông [□].
+	var fbs: Array[Font] = []
+	for fpath in [
+		"res://ui/fonts/NotoSansMath-Regular.ttf",
+		"res://ui/fonts/KaTeX_Main-Regular.ttf",
+		"res://ui/fonts/KaTeX_AMS-Regular.ttf",
+		"res://ui/fonts/Inter-Regular.otf",
+	]:
+		if ResourceLoader.exists(fpath):
+			var fb := load(fpath) as Font
+			if fb != null:
+				fbs.append(fb)
+	if fbs.is_empty():
+		return
+	var targets: Array[Font] = []
+	if ThemeDB.fallback_font != null:
+		targets.append(ThemeDB.fallback_font)
+	var proj_theme: Theme = ThemeDB.get_project_theme()
+	if proj_theme != null and proj_theme.default_font != null:
+		targets.append(proj_theme.default_font)
+	if ResourceLoader.exists("res://ui/fonts/roboto-medium.ttf"):
+		var roboto := load("res://ui/fonts/roboto-medium.ttf") as Font
+		if roboto != null:
+			targets.append(roboto)
+	for tgt in targets:
+		if tgt is FontFile and not (tgt in fbs):
+			(tgt as FontFile).fallbacks = fbs
 
 
 func _ready() -> void:
@@ -1113,9 +1125,11 @@ func _spawn_fx_burst(fx_name: String, world_pos: Vector2) -> void:
 	elif fx.sprite_frames != null and fx.sprite_frames.get_animation_names().size() > 0:
 		var anim_n := StringName(fx.sprite_frames.get_animation_names()[0])
 		fx.play(anim_n)
+		var fx_ref: WeakRef = weakref(fx)
 		get_tree().create_timer(0.55).timeout.connect(func() -> void:
-			if is_instance_valid(fx):
-				fx.queue_free()
+			var fx_obj = fx_ref.get_ref()
+			if fx_obj != null and is_instance_valid(fx_obj):
+				fx_obj.queue_free()
 		)
 
 
@@ -5657,6 +5671,40 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	)
 	hdr_row.add_child(_btn_dock_expand)
 
+	# Dải 3 trợ giúp làm đề (Khiên thần, Đảo lượt, 50/50 — nhận mỗi 3 câu đúng liên tiếp)
+	var item_row := HBoxContainer.new()
+	item_row.add_theme_constant_override("separation", 6)
+	dvb.add_child(item_row)
+	_dock_item_btns.clear()
+	for it_spec in CafeStateModel.RPG_TACTICAL_ITEMS_GD:
+		var it_id: String = str(it_spec["id"])
+		var ib := Button.new()
+		ib.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ib.text = "%s (0)" % str(it_spec["label"])
+		ib.disabled = true
+		_style_btn(ib, false, 13)
+		ib.pressed.connect(func() -> void:
+			var res: Dictionary = cs.use_local_raid_item(it_id)
+			if bool(res.get("ok", false)):
+				show_toast("%s: %s" % [str(res.get("label", "")), str(res.get("msg", ""))])
+				if it_id == "swap_turn" and _quiz_set.size() > 1:
+					_quiz_idx = (_quiz_idx + 1) % _quiz_set.size()
+					_render_live_dock_question()
+				elif it_id == "fifty_fifty":
+					var q_now: Dictionary = _quiz_set[_quiz_idx] if not _quiz_set.is_empty() else {}
+					var ci: int = int(q_now.get("answer_idx", 0))
+					var hidden_cnt: int = 0
+					for oi in range(_dock_mcq_btns.size()):
+						if oi != ci and hidden_cnt < 2:
+							_dock_mcq_btns[oi].disabled = true
+							hidden_cnt += 1
+			else:
+				show_toast(str(res.get("msg", "Chưa dùng được trợ giúp.")))
+			_refresh_live_raid_top_and_party()
+		)
+		item_row.add_child(ib)
+		_dock_item_btns[it_id] = ib
+
 	# Lớp Trang Giấy Dịu Mắt (#F7F7F2 + nút trắng + chữ #1B2741) cho phần đọc đề & bấm đáp án >= 48px
 	var dock_paper := PanelContainer.new()
 	dock_paper.add_theme_stylebox_override("panel", _make_card_style(C_PAPER, C_OUTLINE))
@@ -6109,6 +6157,15 @@ func _refresh_live_raid_top_and_party() -> void:
 	if _btn_dock_ult != null:
 		_btn_dock_ult.visible = (leader_mp >= 100)
 		_btn_dock_ult.text = "ĐÃ BẬT TUYỆT KỸ 2.0x!" if _armed_ultimate else "Tuyệt Kỹ 100 Nội lực (x2.0)"
+	for it_spec in CafeStateModel.RPG_TACTICAL_ITEMS_GD:
+		var it_id: String = str(it_spec["id"])
+		var ib_any = _dock_item_btns.get(it_id)
+		if ib_any != null:
+			var ib: Button = ib_any as Button
+			var qty: int = int(cs.raid_inventory.get(it_id, 0))
+			var mp_req: int = int(it_spec["mp"])
+			ib.text = "%s (%d)" % [str(it_spec["label"]), qty]
+			ib.disabled = (qty <= 0 or leader_mp < mp_req or cs.raid_status != "IN_BATTLE")
 
 
 func _render_live_dock_question() -> void:
@@ -6304,14 +6361,16 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 				_subject_boss_avatar.play("defeat")
 			elif _subject_boss_avatar.sprite_frames.has_animation("hit"):
 				_subject_boss_avatar.play("hit")
+				var boss_av_ref: WeakRef = weakref(_subject_boss_avatar)
 				get_tree().create_timer(0.32).timeout.connect(func() -> void:
-					if is_instance_valid(_subject_boss_avatar) and _subject_boss_avatar.sprite_frames != null:
-						if cs.raid_status == "VICTORY" and _subject_boss_avatar.sprite_frames.has_animation("defeat"):
-							_subject_boss_avatar.play("defeat")
-						elif boss_enraged_now and _subject_boss_avatar.sprite_frames.has_animation("rage"):
-							_subject_boss_avatar.play("rage")
-						elif _subject_boss_avatar.sprite_frames.has_animation("idle"):
-							_subject_boss_avatar.play("idle")
+					var b_obj = boss_av_ref.get_ref()
+					if b_obj != null and is_instance_valid(b_obj) and b_obj.sprite_frames != null:
+						if cs.raid_status == "VICTORY" and b_obj.sprite_frames.has_animation("defeat"):
+							b_obj.play("defeat")
+						elif boss_enraged_now and b_obj.sprite_frames.has_animation("rage"):
+							b_obj.play("rage")
+						elif b_obj.sprite_frames.has_animation("idle"):
+							b_obj.play("idle")
 				)
 
 		# Nhân vật lao nhát chém bằng hiệu ứng sprite để không làm lệch vị trí di chuyển thật
@@ -6339,6 +6398,8 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 				int(r_turn["combo"]),
 			]
 			live_raid_vfx.spawn_floating_text(boss_hit_pos + Vector2(0, -48), dmg_tag, Color(1.0, 0.92, 0.30), 24)
+			if not str(r_turn.get("dropped_item", "")).is_empty():
+				show_toast("Chuỗi 3! Nhận trợ giúp: %s" % str(r_turn["dropped_item"]))
 
 		if bool(r_turn["is_crit"]) or bool(r_turn["is_ultimate"]):
 			_spawn_fx_burst("subject_crit", boss_hit_pos)

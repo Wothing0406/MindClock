@@ -817,6 +817,12 @@ var days_inactive: int = 0
 var just_defeated_boss_level: int = 0
 var last_battle_result: String = ""
 
+const RPG_TACTICAL_ITEMS_GD: Array[Dictionary] = [
+	{"id": "shield", "label": "Khiên thần", "mp": 25},
+	{"id": "swap_turn", "label": "Đảo lượt", "mp": 20},
+	{"id": "fifty_fifty", "label": "50/50", "mp": 20},
+]
+
 var raid_mode: String = "solo" # solo | coop
 var raid_target_party_size: int = 1
 var raid_include_ai_allies: bool = false
@@ -824,6 +830,8 @@ var raid_room_code: String = "RAID-8824"
 var raid_status: String = "LOBBY" # LOBBY | IN_BATTLE | VICTORY | DEFEAT
 var raid_boss_hp: int = 240
 var raid_boss_max_hp: int = 240
+var raid_shield_active: bool = false
+var raid_inventory: Dictionary = {"shield": 0, "swap_turn": 0, "fifty_fifty": 0}
 var raid_party_combo: int = 0
 var raid_max_combo: int = 0
 var raid_members: Array[Dictionary] = []
@@ -3006,6 +3014,8 @@ func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String, i
 	var party_mult: float = 1.0 if raid_mode == "solo" else (1.5 if raid_target_party_size == 2 else (1.9 if raid_target_party_size == 3 else 2.25))
 	raid_boss_max_hp = int(round(base_hp * party_mult))
 	raid_boss_hp = raid_boss_max_hp
+	raid_shield_active = false
+	raid_inventory = {"shield": 0, "swap_turn": 0, "fifty_fifty": 0}
 
 	var bspec: Dictionary = get_boss_for_subject(active_boss_subject)
 	raid_last_bark_vi = "%s: \"Muốn vượt ải Cấp %d môn %s thì hãy điểm danh và thử tốc độ giải đề xem nào!\"" % [
@@ -3018,7 +3028,7 @@ func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String, i
 	raid_members.append({
 		"alias": player_alias,
 		"hero_id": hero_id,
-		"role": "Kiếm Sư Tốc Độ (Đội trưởng)",
+		"role": "Đội trưởng",
 		"hp": 100,
 		"max_hp": 100,
 		"mp": 40,
@@ -3069,6 +3079,37 @@ func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String, i
 					"total_damage": 0,
 				})
 	state_updated.emit()
+
+
+func use_local_raid_item(item_id: String) -> Dictionary:
+	if raid_status != "IN_BATTLE" or raid_members.is_empty():
+		return {"ok": false, "msg": "Chỉ dùng trợ giúp khi đang trong trận."}
+	var owned: int = int(raid_inventory.get(item_id, 0))
+	if owned <= 0:
+		return {"ok": false, "msg": "Chưa có trợ giúp này (đạt 3 câu đúng liên tiếp để nhận)."}
+	var mp_cost: int = 20
+	var item_label: String = item_id
+	for s in RPG_TACTICAL_ITEMS_GD:
+		if str(s.get("id", "")) == item_id:
+			mp_cost = int(s.get("mp", 20))
+			item_label = str(s.get("label", item_id))
+			break
+	var leader: Dictionary = raid_members[0]
+	if int(leader.get("mp", 0)) < mp_cost:
+		return {"ok": false, "msg": "Cần %d Nội lực để dùng %s." % [mp_cost, item_label]}
+	raid_inventory[item_id] = owned - 1
+	leader["mp"] = int(leader.get("mp", 0)) - mp_cost
+	var note: String = ""
+	if item_id == "shield":
+		raid_shield_active = true
+		note = "Khiên thần bật! Chặn 1 lần trả lời sai."
+	elif item_id == "swap_turn":
+		note = "Đảo lượt sang câu tiếp theo (không mất thể lực)."
+	elif item_id == "fifty_fifty":
+		note = "Đã loại bỏ 2 phương án sai!"
+	raid_last_bark_vi = "[Trợ giúp] %s: %s" % [item_label, note]
+	state_updated.emit()
+	return {"ok": true, "item_id": item_id, "label": item_label, "msg": note}
 
 
 func toggle_player_raid_ready() -> bool:
@@ -3125,6 +3166,8 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 	var boss_healed: int = 0
 
 	var hit_boss: bool = is_correct or accuracy_pts >= 75
+	var shield_blocked: bool = false
+	var dropped_item_label: String = ""
 	if hit_boss:
 		raid_party_combo += 1
 		raid_max_combo = maxi(raid_max_combo, raid_party_combo)
@@ -3147,6 +3190,14 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 				if int(m["hp"]) > 0:
 					m["hp"] = mini(int(m["max_hp"]), int(m["hp"]) + int(buff["combo3_heal"]))
 
+		# Đúng 3 câu liên tiếp rơi 1 trợ giúp làm đề (Khiên thần / Đảo lượt / 50/50)
+		if raid_party_combo > 0 and (raid_party_combo % 3) == 0:
+			var pick_i: int = (raid_party_combo + elapsed_ms) % RPG_TACTICAL_ITEMS_GD.size()
+			var picked_item: Dictionary = RPG_TACTICAL_ITEMS_GD[pick_i]
+			var pid: String = str(picked_item["id"])
+			raid_inventory[pid] = int(raid_inventory.get(pid, 0)) + 1
+			dropped_item_label = str(picked_item["label"])
+
 		var crit_mult: float = 1.5 if is_crit else 1.0
 		var ult_mult: float = 2.0 if did_ult else 1.0
 		var insight_mult: float = 1.0 + (0.30 if (is_insight_q and mech_id == "insight_weak") else 0.0) + (float(buff.get("insight_bonus", 0.0)) if is_insight_q else 0.0)
@@ -3165,22 +3216,28 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 		leader["total_damage"] = int(leader["total_damage"]) + player_hit
 		raid_boss_hp = maxi(0, raid_boss_hp - total_dmg)
 
+		var drop_note: String = (" · Nhận %s!" % dropped_item_label) if not dropped_item_label.is_empty() else ""
 		if raid_boss_hp <= 0:
 			raid_status = "VICTORY"
 			raid_last_bark_vi = "%s đã được giải phóng khỏi Sương Mù Trì Hoãn! Tiến độ Chương: %d/12 môn." % [str(bspec.get("name", "Đối thủ")), mini(12, cleared_boss_subjects.size() + (0 if cleared_boss_subjects.has(active_boss_subject) else 1))]
 		elif raid_phase == 1 and float(raid_boss_hp) / maxf(1.0, float(raid_boss_max_hp)) <= 0.50:
 			raid_phase = 2
 			phase_changed = true
-			raid_last_bark_vi = "[PHA 2 · CUỒNG NỘ] %s: \"%s\"" % [str(bspec.get("name", "Đối thủ")), str(bspec.get("p2_bark", "Cẩn thận! Ta tăng tốc đây!"))]
+			raid_last_bark_vi = "[PHA 2 · CUỒNG NỘ] %s: \"%s\"%s" % [str(bspec.get("name", "Đối thủ")), str(bspec.get("p2_bark", "Cẩn thận! Ta tăng tốc đây!")), drop_note]
 		elif is_crit or did_ult:
-			raid_last_bark_vi = "%s: \"Đòn %s vừa rồi xuyên qua lá chắn rồi!\"" % [
+			raid_last_bark_vi = "%s: \"Đòn %s vừa rồi xuyên qua lá chắn rồi!\"%s" % [
 				str(bspec.get("name", "Đối thủ")),
 				"TUYỆT KỸ 2.0x" if did_ult else "MẠNH 1.5x",
+				drop_note,
 			]
 		elif is_insight_q and insight_mult > 1.05:
-			raid_last_bark_vi = "HIỂU BẢN CHẤT! Đánh trúng điểm yếu lí thuyết (-%d TL · x%d)!" % [total_dmg, raid_party_combo]
+			raid_last_bark_vi = "HIỂU BẢN CHẤT! Đánh trúng điểm yếu lí thuyết (-%d TL · x%d)%s!" % [total_dmg, raid_party_combo, drop_note]
 		else:
-			raid_last_bark_vi = "Liên kích chuẩn xác (-%d TL · Chuỗi x%d)!" % [total_dmg, raid_party_combo]
+			raid_last_bark_vi = "Liên kích chuẩn xác (-%d TL · Chuỗi x%d)%s!" % [total_dmg, raid_party_combo, drop_note]
+	elif raid_shield_active:
+		raid_shield_active = false
+		shield_blocked = true
+		raid_last_bark_vi = "Khiên thần chặn đứng phản đòn! Giữ nguyên Thể lực & Chuỗi x%d." % raid_party_combo
 	else:
 		var lost_combo: int = raid_party_combo
 		raid_party_combo = 0
@@ -3216,6 +3273,8 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 		"is_correct": is_correct,
 		"is_crit": is_crit,
 		"is_ultimate": did_ult,
+		"shield_blocked": shield_blocked,
+		"dropped_item": dropped_item_label,
 		"total_damage": total_dmg,
 		"counter_damage": counter_dmg,
 		"boss_healed": boss_healed,

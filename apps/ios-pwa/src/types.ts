@@ -536,6 +536,39 @@ export interface ProfileShowcaseSnapshot {
     subtitleVi: string;
     kind: string;
   }>;
+  arenaBadges?: Array<{
+    id: string;
+    nameVi: string;
+    unlockRuleVi: string;
+    unlocked: boolean;
+  }>;
+}
+
+export interface SuggestedRivalItem {
+  userId: string;
+  alias: string;
+  avatarId: string;
+  gradeLevel: string;
+  sameGrade: boolean;
+  seasonRank: {
+    tier: string;
+    labelVi: string;
+    frameColor: string;
+  };
+  abilityScore: number;
+  abilityDelta: number;
+  accuracyPct: number;
+  masteryScore: number;
+  suggestedGameModeVi: string;
+  matchLabelVi: string;
+}
+
+export interface SuggestedRivalsResponse {
+  subjectCode: string;
+  subjectNameVi: string;
+  viewerAbilityScore: number;
+  viewerOptedIn: boolean;
+  suggestions: SuggestedRivalItem[];
 }
 
 export interface LeaderboardEntryItem {

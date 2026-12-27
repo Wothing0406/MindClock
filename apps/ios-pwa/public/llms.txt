@@ -1,16 +1,19 @@
-# MindClock
+# MindClock (mindclock.online)
 
 > Dậy đúng giờ. Nghĩ bằng chính mình.
 
-MindClock là ứng dụng học tập, hẹn giờ buổi sáng và luyện đề theo chương trình GDPT 2018 dành cho học sinh THPT Việt Nam (khối 10–12, ưu tiên hoàn thiện khối 12), hoạt động trên Web/iPhone (PWA), Android và không gian phòng học ảo.
+MindClock (`https://mindclock.online/`) là ứng dụng báo thức học tập, phòng học tập trung và đấu trường luyện đề 12 môn THPT theo chương trình GDPT 2018 dành cho học sinh Việt Nam (khối 10–12, ưu tiên hoàn thiện khối 12), hoạt động trên Web/iPhone (PWA), Android và không gian phòng học ảo.
 
-## Tính năng chính
-- **Báo thức học tập cá nhân hóa**: Chạy cục bộ trên Android (không phụ thuộc mạng khi chuông reo), tích hợp Phím tắt đồng hồ và lịch trên iPhone. Chế độ thường hỗ trợ tắt 1 chạm và hoãn; chế độ thử thách yêu cầu hoàn thành câu hỏi khởi động theo đúng môn học.
-- **Luyện đề bám sát QĐ 764/QĐ-BGDĐT (08/03/2024)**: Hỗ trợ 12 môn THPT (Toán, Ngữ văn đọc hiểu, Tiếng Anh, Vật lí, Hóa học, Sinh học, Lịch sử, Địa lí, Giáo dục Kinh tế & Pháp luật, Tin học, Công nghệ Công nghiệp và Công nghệ Nông nghiệp) với định dạng Phần I/II/III, công thức LaTeX và hình minh họa động (đồ thị, bảng biến thiên, Oxyz, miền tô đậm tích phân, thiết diện, mạch 3 pha, thang pH).
-- **Lộ trình theo tuần học & ma trận trường**: Nhập thời khóa biểu hoặc tải ma trận ôn tập để luyện đúng chương đã/đang học, phân tầng 4 mức nhận thức (`Cơ bản`, `Hiểu bài`, `Vận dụng`, `Chinh phục`), chống lặp dạng bài và ưu tiên vá các dạng hay sai.
-- **Phòng học tập trung & giữ chuỗi nhóm**: Đồng hồ tập trung 15–120 phút, phòng solo/nhóm tắt cam-mic mặc định, và thách đấu giao hữu tự nguyện.
+## Phân biệt tên gọi
+MindClock (mindclock.online) **không phải** ứng dụng thiền chánh niệm iOS *Mind Clock: Time Awareness* (vốn không có đồng hồ đếm ngược hay báo thức) và **không liên quan** đến bài hát *Mind Clock* của UNIV3R. Đây là nền tảng EdTech Việt Nam kết hợp báo thức buổi sáng, luyện đề chuẩn Bộ GD&ĐT và thi đua ngang năng lực tự nguyện.
+
+## Tính năng cốt lõi
+- **Báo thức học tập cá nhân hóa**: Chạy cục bộ trên Android (không phụ thuộc mạng khi chuông reo), tích hợp Phím tắt đồng hồ và lịch trên iPhone. Chế độ thường hỗ trợ tắt 1 chạm và hoãn; chế độ thử thách yêu cầu hoàn thành câu hỏi khởi động đúng môn học.
+- **Luyện đề bám sát QĐ 764/QĐ-BGDĐT (08/03/2024)**: Hỗ trợ 12 môn THPT (Toán, Ngữ văn đọc hiểu, Tiếng Anh, Vật lí, Hóa học, Sinh học, Lịch sử, Địa lí, Giáo dục Kinh tế & Pháp luật, Tin học, Công nghệ Công nghiệp và Công nghệ Nông nghiệp) với công thức LaTeX và hình minh họa động (đồ thị, bảng biến thiên, Oxyz, thiết diện, mạch 3 pha, thang pH).
+- **Ghép đối thủ ngang năng lực & Đấu Boss 12 môn**: Ghi nhận độ thành thạo từng môn (mặc định riêng tư) và chỉ gợi ý thách đấu 1v1, 2v2 hoặc Săn Boss Tổ đội bằng mã PIN 6 số giữa những học sinh đã đồng ý tham gia, ưu tiên cùng khối và năng lực tương đương.
+- **Huy hiệu thành tích & giữ chuỗi nhóm**: Mở khóa huy hiệu khích lệ khi hoàn thành luyện tập, đạt độ chính xác cao và giữ chuỗi ngày học cùng bạn bè trong phòng tắt cam/mic mặc định.
 
 ## Nền tảng & Liên kết
 - Ứng dụng Web / iPhone PWA: https://mindclock.online/
 - Trang tải Android APK: https://mindclock.online/download
-- Chính sách dữ liệu: Không lưu ảnh bài làm mặc định; người học có đường nhập chữ thay thế camera.
+- Chính sách dữ liệu: Không lưu ảnh bài làm mặc định; người học có đường nhập chữ thay thế camera; bảng thi đua chỉ hiển thị học sinh tự đồng ý tham gia và không công khai giờ báo thức.

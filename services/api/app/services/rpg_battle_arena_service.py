@@ -19,6 +19,22 @@ from typing import Any
 import uuid
 
 from app.config import Settings, get_settings
+from app.game.rpg_classes_and_items import (
+    ITEM_ORDER,
+    RPG_BOSS_AOE_DAMAGE,
+    RPG_COMBO_DROP_EVERY,
+    RPG_CORRECT_HP_HEAL,
+    RPG_CORRECT_MP_GAIN,
+    RPG_POSTURE_BREAK_MULT,
+    RPG_POSTURE_MAX,
+    RPG_TACTICAL_ITEMS,
+    RPG_WRONG_HP_LOSS,
+    compute_boss_hp_for_session,
+    get_public_rpg_catalog,
+    get_rpg_class_spec,
+    normalize_rpg_class,
+    roll_combo_reward_item,
+)
 from app.services.boss_arena_service import get_boss_spec_for_subject
 from app.services.firestore_bank_store import FirestoreBankStore
 from app.services.npc_persona_engine import build_boss_battle_barks, get_persona_profile
@@ -131,7 +147,15 @@ class RaidPartyMember:
     max_hp: int
     hp: int
     mp: int = 30
-    max_mp: int = 100
+    max_mp: int = 300
+    class_id: str = 'archer'
+    class_label_vi: str = 'Cung thủ'
+    aoe_reduction: float = 0.0
+    speed_bonus_pve: bool = False
+    inventory: dict[str, int] = field(default_factory=dict)
+    shield_active: bool = False
+    resurrect_used: bool = False
+    personal_combo: int = 0
     is_ready: bool = False
     is_bot_companion: bool = False
     total_damage: int = 0
@@ -146,10 +170,17 @@ class RaidPartyMember:
             'heroId': self.hero_id,
             'roleId': self.role_id,
             'roleLabelVi': self.role_label_vi,
+            'classId': self.class_id,
+            'classLabelVi': self.class_label_vi,
             'hp': self.hp,
             'maxHp': self.max_hp,
             'mp': self.mp,
             'maxMp': self.max_mp,
+            'aoeReduction': self.aoe_reduction,
+            'inventory': dict(self.inventory),
+            'shieldActive': self.shield_active,
+            'resurrectUsed': self.resurrect_used,
+            'personalCombo': self.personal_combo,
             'isReady': self.is_ready,
             'isBotCompanion': self.is_bot_companion,
             'totalDamage': self.total_damage,
@@ -164,7 +195,7 @@ class BossRaidSession:
     raid_id: str
     room_code: str
     host_user_id: str
-    mode: str  # 'solo' | 'coop'
+    mode: str  # 'solo' | 'coop' | 'classroom'
     max_party_size: int
     subject_code: str
     grade_level: str
@@ -174,6 +205,11 @@ class BossRaidSession:
     boss_max_hp: int
     boss_hp: int
     barks: dict[str, str]
+    pin_code: str = ''
+    boss_posture: int = 0
+    boss_posture_max: int = RPG_POSTURE_MAX
+    boss_frozen_turns: int = 0
+    boss_aoe_counter: int = 0
     members: dict[str, RaidPartyMember] = field(default_factory=dict)
     questions: list[dict[str, Any]] = field(default_factory=list)
     current_question_index: int = 0
@@ -195,6 +231,7 @@ class BossRaidSession:
         return {
             'raidId': self.raid_id,
             'roomCode': self.room_code,
+            'pinCode': self.pin_code,
             'hostUserId': self.host_user_id,
             'mode': self.mode,
             'maxPartySize': self.max_party_size,
@@ -207,6 +244,9 @@ class BossRaidSession:
                 'maxHp': self.boss_max_hp,
                 'currentHp': self.boss_hp,
                 'hpPercent': round(100.0 * self.boss_hp / max(1, self.boss_max_hp), 1),
+                'posture': self.boss_posture,
+                'postureMax': self.boss_posture_max,
+                'frozenTurns': self.boss_frozen_turns,
                 'enraged': enraged,
                 'personaArchetype': get_persona_profile(self.boss['bossId']).archetype,
                 'personaLabelVi': get_persona_profile(self.boss['bossId']).archetype_label_vi,
@@ -230,6 +270,7 @@ class TeamPvpMember:
     alias: str
     hero_id: str
     team: str  # 'ALPHA' | 'OMEGA'
+    class_id: str = 'archer'
     is_ready: bool = False
     is_bot: bool = False
     accuracy_score: int = 0
@@ -245,6 +286,7 @@ class TeamPvpMember:
             'alias': self.alias,
             'heroId': self.hero_id,
             'team': self.team,
+            'classId': self.class_id,
             'isReady': self.is_ready,
             'isBot': self.is_bot,
             'accuracyScore': self.accuracy_score,
@@ -266,6 +308,7 @@ class TeamPvpSession:
     subject_code: str
     grade_level: str
     status: str  # 'LOBBY' | 'IN_PROGRESS' | 'FINISHED'
+    pin_code: str = ''
     members: dict[str, TeamPvpMember] = field(default_factory=dict)
     questions: list[dict[str, Any]] = field(default_factory=list)
     started_at_ms: int = 0
@@ -299,6 +342,7 @@ class TeamPvpSession:
         return {
             'matchId': self.match_id,
             'matchCode': self.match_code,
+            'pinCode': self.pin_code,
             'hostUserId': self.host_user_id,
             'formatMode': self.format_mode,
             'teamSize': self.team_size,
@@ -323,9 +367,19 @@ class RpgBattleArenaHub:
     def __init__(self) -> None:
         self._raids: dict[str, BossRaidSession] = {}
         self._raid_code_index: dict[str, str] = {}
+        self._raid_pin_index: dict[str, str] = {}
         self._team_matches: dict[str, TeamPvpSession] = {}
         self._match_code_index: dict[str, str] = {}
+        self._match_pin_index: dict[str, str] = {}
         self._user_persona_memory: dict[str, dict[str, Any]] = {}
+
+    def _generate_unique_pin(self, target: str = 'raid') -> str:
+        taken = self._raid_pin_index if target == 'raid' else self._match_pin_index
+        for _ in range(40):
+            pin = f'{random.randint(100000, 999999)}'
+            if pin not in taken:
+                return pin
+        return f'{int(time.time() * 1000) % 900000 + 100000}'
 
     def get_user_persona_memory(self, user_id: str) -> dict[str, Any]:
         return dict(self._user_persona_memory.get(user_id, {}))
@@ -379,34 +433,48 @@ class RpgBattleArenaHub:
         mode: str = 'coop',
         max_party_size: int = 4,
         fill_ai_party_to: int = 0,
+        class_id: str = 'archer',
+        question_count: int = 10,
     ) -> BossRaidSession:
-        clean_mode = 'solo' if str(mode).lower() == 'solo' else 'coop'
-        cap = 1 if clean_mode == 'solo' else max(2, min(4, int(max_party_size or 4)))
+        raw_mode = str(mode).lower()
+        clean_mode = 'solo' if raw_mode == 'solo' else ('classroom' if raw_mode == 'classroom' else 'coop')
+        cap = 1 if clean_mode == 'solo' else (40 if clean_mode == 'classroom' else max(2, min(4, int(max_party_size or 4))))
         subj = canonical_subject_code(subject_code)
         b_lv = max(1, min(20, int(boss_level or 1)))
         boss = get_boss_spec_for_subject(subj, player_level=player_level, boss_level=b_lv)
-        # Scale HP Boss theo số lượng mục tiêu của đội để trận Co-op có chiều sâu
-        party_hp_scale = 1.0 if clean_mode == 'solo' else (1.45 if cap == 2 else (1.85 if cap == 3 else 2.2))
-        boss_max_hp = int(round(int(boss['maxHp']) * party_hp_scale))
+        boss_max_hp = compute_boss_hp_for_session(
+            player_count=(1 if clean_mode == 'solo' else (max(10, int(max_party_size or 10)) if clean_mode == 'classroom' else cap)),
+            question_count=max(5, int(question_count or 10)),
+            mode=clean_mode,
+        )
 
         raid_id = f'raid_{uuid.uuid4().hex[:12]}'
         room_code = f'RAID-{uuid.uuid4().hex[:4].upper()}'
+        pin_code = self._generate_unique_pin('raid')
         role0 = PARTY_ROLES_16BIT[0]
+        cls_spec = get_rpg_class_spec(class_id, is_ranked=False)
         host_member = RaidPartyMember(
             user_id=host_user_id,
             alias=host_alias or 'Đội trưởng',
             hero_id=host_hero_id or 'an-nhien',
             role_id=role0['roleId'],
             role_label_vi=role0['roleLabelVi'],
-            base_atk=int(role0['baseAtk']) + 2 * min(player_level, 10),
-            max_hp=int(role0['maxHp']),
-            hp=int(role0['maxHp']),
+            base_atk=int(cls_spec['baseAtk']) + 2 * min(player_level, 10),
+            max_hp=int(cls_spec['maxHp']),
+            hp=int(cls_spec['maxHp']),
+            mp=30,
+            max_mp=int(cls_spec['maxMp']),
+            class_id=cls_spec['classId'],
+            class_label_vi=cls_spec['labelVi'],
+            aoe_reduction=float(cls_spec['aoeReduction']),
+            speed_bonus_pve=bool(cls_spec['speedBonusPvE']),
             is_ready=clean_mode == 'solo',
         )
         barks = build_boss_battle_barks(boss['bossId'], b_lv)
         session = BossRaidSession(
             raid_id=raid_id,
             room_code=room_code,
+            pin_code=pin_code,
             host_user_id=host_user_id,
             mode=clean_mode,
             max_party_size=cap,
@@ -425,6 +493,7 @@ class RpgBattleArenaHub:
             for idx in range(target - 1):
                 preset = ALLY_COMPANION_PRESETS[idx % len(ALLY_COMPANION_PRESETS)]
                 role_spec = PARTY_ROLES_16BIT[(idx + 1) % len(PARTY_ROLES_16BIT)]
+                bot_cls = get_rpg_class_spec(('warrior', 'mage', 'tank')[idx % 3], is_ranked=False)
                 bot_uid = f'ally_bot_{idx + 1}_{raid_id[-4:]}'
                 session.members[bot_uid] = RaidPartyMember(
                     user_id=bot_uid,
@@ -432,20 +501,27 @@ class RpgBattleArenaHub:
                     hero_id=preset['heroId'],
                     role_id=role_spec['roleId'],
                     role_label_vi=role_spec['roleLabelVi'],
-                    base_atk=int(role_spec['baseAtk']),
-                    max_hp=int(role_spec['maxHp']),
-                    hp=int(role_spec['maxHp']),
+                    base_atk=int(bot_cls['baseAtk']),
+                    max_hp=int(bot_cls['maxHp']),
+                    hp=int(bot_cls['maxHp']),
+                    mp=30,
+                    max_mp=int(bot_cls['maxMp']),
+                    class_id=bot_cls['classId'],
+                    class_label_vi=bot_cls['labelVi'],
+                    aoe_reduction=float(bot_cls['aoeReduction']),
+                    speed_bonus_pve=bool(bot_cls['speedBonusPvE']),
                     is_ready=True,
                     is_bot_companion=True,
                 )
         self._raids[raid_id] = session
         self._raid_code_index[room_code] = raid_id
+        self._raid_pin_index[pin_code] = raid_id
         self._record_user_combat_event(host_user_id, party_size=len(session.members))
         return session
 
     def get_raid(self, raid_id_or_code: str) -> BossRaidSession:
         key = (raid_id_or_code or '').strip()
-        rid = self._raid_code_index.get(key.upper(), key)
+        rid = self._raid_code_index.get(key.upper()) or self._raid_pin_index.get(key) or key
         session = self._raids.get(rid)
         if session is None:
             raise RpgArenaError('RAID_NOT_FOUND', 'Không tìm thấy phòng Tổ đội Săn Boss.', 404)
@@ -459,24 +535,44 @@ class RpgBattleArenaHub:
         alias: str,
         hero_id: str = 'gia-huy',
         player_level: int = 1,
+        class_id: str = 'archer',
     ) -> BossRaidSession:
         session = self.get_raid(raid_id_or_code)
         if user_id in session.members:
+            if class_id:
+                cls_spec = get_rpg_class_spec(class_id, is_ranked=False)
+                m = session.members[user_id]
+                if session.status == 'LOBBY':
+                    m.class_id = cls_spec['classId']
+                    m.class_label_vi = cls_spec['labelVi']
+                    m.max_hp = int(cls_spec['maxHp'])
+                    m.hp = int(cls_spec['maxHp'])
+                    m.max_mp = int(cls_spec['maxMp'])
+                    m.base_atk = int(cls_spec['baseAtk']) + 2 * min(player_level, 10)
+                    m.aoe_reduction = float(cls_spec['aoeReduction'])
+                    m.speed_bonus_pve = bool(cls_spec['speedBonusPvE'])
             return session
         if session.status != 'LOBBY':
             raise RpgArenaError('RAID_ALREADY_STARTED', 'Phòng Săn Boss đã bước vào trận chiến.', 409)
         if len(session.members) >= session.max_party_size:
             raise RpgArenaError('RAID_PARTY_FULL', f'Tổ đội đã đủ {session.max_party_size} thành viên.', 409)
         role_spec = PARTY_ROLES_16BIT[len(session.members) % len(PARTY_ROLES_16BIT)]
+        cls_spec = get_rpg_class_spec(class_id, is_ranked=False)
         session.members[user_id] = RaidPartyMember(
             user_id=user_id,
             alias=alias or 'Đồng đội',
             hero_id=hero_id or 'gia-huy',
             role_id=role_spec['roleId'],
             role_label_vi=role_spec['roleLabelVi'],
-            base_atk=int(role_spec['baseAtk']) + 2 * min(player_level, 10),
-            max_hp=int(role_spec['maxHp']),
-            hp=int(role_spec['maxHp']),
+            base_atk=int(cls_spec['baseAtk']) + 2 * min(player_level, 10),
+            max_hp=int(cls_spec['maxHp']),
+            hp=int(cls_spec['maxHp']),
+            mp=30,
+            max_mp=int(cls_spec['maxMp']),
+            class_id=cls_spec['classId'],
+            class_label_vi=cls_spec['labelVi'],
+            aoe_reduction=float(cls_spec['aoeReduction']),
+            speed_bonus_pve=bool(cls_spec['speedBonusPvE']),
             is_ready=False,
         )
         self._record_user_combat_event(user_id, party_size=len(session.members))
@@ -584,35 +680,56 @@ class RpgBattleArenaHub:
         counter_damage = 0
         is_crit = False
         did_ultimate = False
+        posture_broken = False
+        shield_blocked = False
+        boss_frozen_skipped = False
+        item_dropped: dict[str, Any] | None = None
         boss_bark = ''
 
         if is_ok:
             session.party_combo += 1
             session.max_combo = max(session.max_combo, session.party_combo)
+            member.personal_combo += 1
             member.correct_count += 1
             is_crit = eff_elapsed <= crit_window_ms and acc_pts >= 100
             if is_crit:
                 member.crit_count += 1
 
+            # Tự hồi +50 HP khi đáp đúng theo luật Đấu Trường RPG
+            member.hp = min(member.max_hp, member.hp + RPG_CORRECT_HP_HEAL)
+
             if use_ultimate and member.mp >= 100:
                 did_ultimate = True
-                member.mp = 0
-                # Tuyệt kỹ Tổ Đội hồi nhẹ +10 HP cho các thành viên còn trụ vững
+                member.mp = max(0, member.mp - 100)
+                # Tuyệt kỹ Tổ Đội hồi nhẹ +60 HP cho các thành viên còn trụ vững
                 for ally in session.members.values():
                     if ally.hp > 0:
-                        ally.hp = min(ally.max_hp, ally.hp + 10)
+                        ally.hp = min(ally.max_hp, ally.hp + 60)
             else:
-                mp_gain = 35 if is_crit else 25
+                mp_gain = 35 if is_crit else RPG_CORRECT_MP_GAIN
                 member.mp = min(member.max_mp, member.mp + mp_gain)
 
+            # Combo 3 câu đúng liên tiếp -> rơi ngẫu nhiên 1 vật phẩm chiến thuật
+            if member.personal_combo > 0 and member.personal_combo % RPG_COMBO_DROP_EVERY == 0:
+                dropped = roll_combo_reward_item(is_ranked=False)
+                iid = dropped['itemId']
+                member.inventory[iid] = int(member.inventory.get(iid, 0)) + 1
+                item_dropped = dropped
+
+            # Thanh Thế (Posture) kept minimal — disabled in UI per product reset (no Sekiro bloat)
+            posture_broken = False
+
+            # Cung thủ hưởng bonus +25% khi trả lời <5s ở PvE Boss
+            archer_speed_mult = 1.25 if (member.speed_bonus_pve and eff_elapsed < 5_000) else 1.0
             part_weight = 1.0 if q_fmt == FORMAT_MULTIPLE_CHOICE else (1.2 if q_fmt == FORMAT_TRUE_FALSE else 1.35)
             crit_mult = 1.5 if is_crit else 1.0
             ult_mult = 2.0 if did_ultimate else 1.0
+            posture_mult = RPG_POSTURE_BREAK_MULT if posture_broken else 1.0
             combo_mult = 1.0 + min(session.party_combo - 1, 8) * 0.12
             acc_factor = max(0.6, acc_pts / 100.0)
-            damage_dealt = int(round(member.base_atk * part_weight * crit_mult * ult_mult * combo_mult * acc_factor))
+            damage_dealt = int(round(member.base_atk * part_weight * crit_mult * ult_mult * posture_mult * archer_speed_mult * combo_mult * acc_factor))
 
-            # Nếu có đồng đội AI trợ chiến trong phòng Co-op, đồng đội phối hợp tung đòn Liên Kích (+35% sát thương)
+            # Nếu có đồng đội AI trợ chiến trong phòng Co-op, đồng đội phối hợp tung đòn Liên Kích
             bot_allies = [m for m in session.members.values() if m.is_bot_companion and m.hp > 0]
             chain_bonus = 0
             for bot in bot_allies:
@@ -630,10 +747,23 @@ class RpgBattleArenaHub:
                 boss_bark = session.barks['defeatedBarkVi']
             elif prev_hp > int(session.boss_max_hp * 0.35) >= session.boss_hp:
                 boss_bark = session.barks['lowHpEnrageBarkVi']
+            elif posture_broken:
+                boss_bark = 'Hừ... thế thủ của ta bị phá vỡ rồi!'
             elif is_crit or did_ultimate:
                 boss_bark = session.barks['critHitBarkVi']
 
-            tag_label = 'TUYỆT KỸ CHÍ MẠNG!' if (did_ultimate and is_crit) else ('TUYỆT KỸ TỔ ĐỘI!' if did_ultimate else ('ĐÒN CHÍ MẠNG (CRIT)!' if is_crit else 'Đòn đánh chuẩn xác!'))
+            if session.boss_frozen_turns > 0:
+                session.boss_frozen_turns = max(0, session.boss_frozen_turns - 1)
+
+            tag_parts: list[str] = []
+            if posture_broken:
+                tag_parts.append('PHÁ THẾ x1.8!')
+            if did_ultimate:
+                tag_parts.append('TUYỆT KỸ')
+            elif is_crit:
+                tag_parts.append('CHÍ MẠNG')
+            tag_label = ' · '.join(tag_parts) if tag_parts else 'Đòn chuẩn xác'
+            drop_note = f' · Nhận {item_dropped["labelVi"]}!' if item_dropped else ''
             session.combat_log.append(
                 {
                     'eventType': 'PLAYER_HIT',
@@ -643,38 +773,89 @@ class RpgBattleArenaHub:
                     'allyChainDamage': chain_bonus,
                     'isCrit': is_crit,
                     'isUltimate': did_ultimate,
+                    'postureBroken': posture_broken,
+                    'itemDropped': item_dropped,
                     'combo': session.party_combo,
                     'bossCounterDamage': 0,
                     'bossBarkVi': boss_bark,
-                    'messageVi': f'{member.alias} tung {tag_label} (-{total_hit} HP Boss · Combo x{session.party_combo})! {grade_note}',
+                    'messageVi': f'{member.alias} tung {tag_label} (-{total_hit} HP Boss · Combo x{session.party_combo}){drop_note}! {grade_note}',
                 }
             )
             self._record_user_combat_event(user_id, is_correct=True, party_size=len(session.members))
         else:
-            # Trả lời sai -> Mất chuỗi Combo & Boss phản đòn trừ HP cả đội!
-            prev_combo = session.party_combo
-            session.party_combo = 0
             member.wrong_count += 1
-            enraged_bonus = 5 if session.boss_hp <= int(session.boss_max_hp * 0.35) else 0
-            counter_damage = 14 + 2 * session.boss_level + enraged_bonus
-            for ally in session.members.values():
-                ally.hp = max(0, ally.hp - counter_damage)
-            boss_bark = session.barks['counterAttackBarkVi']
-            session.combat_log.append(
-                {
-                    'eventType': 'BOSS_COUNTER',
-                    'actorAlias': session.boss['bossNameVi'],
-                    'damage': 0,
-                    'isCrit': False,
-                    'isUltimate': False,
-                    'combo': 0,
-                    'lostCombo': prev_combo,
-                    'bossCounterDamage': counter_damage,
-                    'bossBarkVi': boss_bark,
-                    'messageVi': f'{member.alias} trả lời chệch nhịp ({grade_note}) → Mất Combo x{prev_combo}, Boss phản đòn -{counter_damage} HP toàn đội!',
-                }
-            )
-            self._record_user_combat_event(user_id, is_correct=False, party_size=len(session.members))
+            if member.shield_active:
+                # Khiên thần đỡ trọn 1 đòn sai, giữ nguyên HP & Combo!
+                member.shield_active = False
+                shield_blocked = True
+                boss_bark = 'Đòn của ta bị Khiên thần hóa giải!'
+                session.combat_log.append(
+                    {
+                        'eventType': 'SHIELD_BLOCK',
+                        'actorAlias': member.alias,
+                        'damage': 0,
+                        'isCrit': False,
+                        'isUltimate': False,
+                        'shieldBlocked': True,
+                        'combo': session.party_combo,
+                        'bossCounterDamage': 0,
+                        'bossBarkVi': boss_bark,
+                        'messageVi': f'Khiên thần của {member.alias} chặn đứng đòn phản kích (0 mất HP, giữ Combo x{session.party_combo})!',
+                    }
+                )
+            elif session.boss_frozen_turns > 0:
+                session.boss_frozen_turns = max(0, session.boss_frozen_turns - 1)
+                boss_frozen_skipped = True
+                prev_combo = session.party_combo
+                session.party_combo = 0
+                member.personal_combo = 0
+                boss_bark = 'Băng giá khóa chặt hành động!'
+                session.combat_log.append(
+                    {
+                        'eventType': 'BOSS_FROZEN',
+                        'actorAlias': session.boss['bossNameVi'],
+                        'damage': 0,
+                        'isCrit': False,
+                        'isUltimate': False,
+                        'bossFrozen': True,
+                        'combo': 0,
+                        'lostCombo': prev_combo,
+                        'bossCounterDamage': 0,
+                        'bossBarkVi': boss_bark,
+                        'messageVi': f'Boss đang bị đóng băng nên không phản đòn lượt này!',
+                    }
+                )
+            else:
+                # Trả lời sai -> Mất chuỗi Combo & Boss phản đòn -100 HP (AoE thêm mỗi 3 lượt sai, Tank giảm 30%!)
+                prev_combo = session.party_combo
+                session.party_combo = 0
+                member.personal_combo = 0
+                session.boss_aoe_counter += 1
+                enraged_bonus = 20 if session.boss_hp <= int(session.boss_max_hp * 0.35) else 0
+                is_aoe_wave = (session.boss_aoe_counter % 3 == 0)
+                counter_damage = RPG_WRONG_HP_LOSS + enraged_bonus + (RPG_BOSS_AOE_DAMAGE if is_aoe_wave else 0)
+                for ally in session.members.values():
+                    if ally.hp <= 0:
+                        continue
+                    eff_dmg = int(round(counter_damage * (1.0 - ally.aoe_reduction))) if is_aoe_wave else counter_damage
+                    ally.hp = max(0, ally.hp - eff_dmg)
+                boss_bark = session.barks['counterAttackBarkVi']
+                aoe_tag = ' (AoE!)' if is_aoe_wave else ''
+                session.combat_log.append(
+                    {
+                        'eventType': 'BOSS_COUNTER',
+                        'actorAlias': session.boss['bossNameVi'],
+                        'damage': 0,
+                        'isCrit': False,
+                        'isUltimate': False,
+                        'combo': 0,
+                        'lostCombo': prev_combo,
+                        'bossCounterDamage': counter_damage,
+                        'bossBarkVi': boss_bark,
+                        'messageVi': f'{member.alias} trả lời chệch nhịp ({grade_note}) → Mất Combo x{prev_combo}, Boss phản đòn{aoe_tag} -{counter_damage} HP!',
+                    }
+                )
+                self._record_user_combat_event(user_id, is_correct=False, party_size=len(session.members))
 
         # Chuyển câu kế hoặc kết thúc trận
         session.current_question_index = (q_idx + 1) % max(1, len(session.questions))
@@ -716,6 +897,10 @@ class RpgBattleArenaHub:
                 'elapsedMs': eff_elapsed,
                 'isCrit': is_crit,
                 'isUltimate': did_ultimate,
+                'postureBroken': posture_broken,
+                'shieldBlocked': shield_blocked,
+                'bossFrozenSkipped': boss_frozen_skipped,
+                'itemDropped': item_dropped,
                 'damageDealt': damage_dealt,
                 'bossCounterDamage': counter_damage,
                 'partyCombo': session.party_combo,
@@ -724,6 +909,107 @@ class RpgBattleArenaHub:
             },
             'raid': session.to_wire(include_solutions=session.status in {'VICTORY', 'DEFEAT'}),
         }
+
+    def use_raid_item(
+        self,
+        raid_id_or_code: str,
+        *,
+        user_id: str,
+        item_id: str,
+    ) -> dict[str, Any]:
+        session = self.get_raid(raid_id_or_code)
+        member = session.members.get(user_id)
+        if member is None:
+            raise RpgArenaError('NOT_IN_RAID_PARTY', 'Bạn không nằm trong Tổ đội này.', 403)
+        if session.status != 'IN_BATTLE':
+            raise RpgArenaError('BATTLE_NOT_ACTIVE', 'Chỉ dùng vật phẩm khi đang trong trận.', 409)
+        clean_id = (item_id or '').strip().lower()
+        spec = RPG_TACTICAL_ITEMS.get(clean_id)
+        if spec is None:
+            raise RpgArenaError('INVALID_ITEM', 'Vật phẩm chiến thuật không hợp lệ.', 400)
+        owned = int(member.inventory.get(clean_id, 0))
+        if owned <= 0:
+            raise RpgArenaError('ITEM_NOT_OWNED', f'Bạn chưa có {spec["labelVi"]} (đạt Combo 3 câu đúng để nhận).', 409)
+        mp_cost = int(spec['mpCost'])
+        if member.mp < mp_cost:
+            raise RpgArenaError('INSUFFICIENT_MP', f'Cần {mp_cost} MP để kích hoạt {spec["labelVi"]} (hiện có {member.mp} MP).', 409)
+
+        effect: dict[str, Any] = {'itemId': clean_id, 'labelVi': spec['labelVi']}
+        if clean_id == 'shield':
+            member.shield_active = True
+            effect['noteVi'] = 'Khiên thần đã bật: chặn 1 lần đáp sai không mất HP.'
+        elif clean_id == 'freeze':
+            session.boss_frozen_turns += 1
+            effect['noteVi'] = 'Đã đóng băng Boss 1 lượt (ngăn phản đòn & AoE).'
+        elif clean_id == 'swap_turn':
+            session.current_question_index = (session.current_question_index + 1) % max(1, len(session.questions))
+            session.question_started_at_ms = _now_ms()
+            effect['noteVi'] = 'Đã đảo lượt sang câu hỏi khác (0 mất HP).'
+        elif clean_id == 'fifty_fifty':
+            q = session.questions[session.current_question_index] if session.questions else {}
+            if str(q.get('questionFormat') or FORMAT_MULTIPLE_CHOICE).upper() != FORMAT_MULTIPLE_CHOICE:
+                raise RpgArenaError('FIFTY_FIFTY_MCQ_ONLY', '50/50 chỉ áp dụng cho câu trắc nghiệm 4 lựa chọn.', 400)
+            correct_idx = int(q.get('correctIndex', 0))
+            wrong_indices = [i for i in range(4) if i != correct_idx]
+            random.shuffle(wrong_indices)
+            effect['removedOptionIndices'] = sorted(wrong_indices[:2])
+            effect['noteVi'] = 'Đã loại bỏ 2 phương án sai.'
+        elif clean_id == 'revive':
+            heal = 500
+            member.hp = min(member.max_hp, member.hp + heal)
+            effect['healedHp'] = heal
+            effect['noteVi'] = f'Hồi phục +{heal} HP!'
+
+        member.inventory[clean_id] = owned - 1
+        member.mp -= mp_cost
+        session.combat_log.append(
+            {
+                'eventType': 'ITEM_USED',
+                'actorAlias': member.alias,
+                'itemId': clean_id,
+                'damage': 0,
+                'isCrit': False,
+                'isUltimate': False,
+                'combo': session.party_combo,
+                'bossCounterDamage': 0,
+                'messageVi': f'{member.alias} dùng {spec["labelVi"]}: {effect["noteVi"]}',
+            }
+        )
+        return {'effect': effect, 'raid': session.to_wire(include_solutions=False)}
+
+    def resurrect_raid_member(
+        self,
+        raid_id_or_code: str,
+        *,
+        user_id: str,
+    ) -> dict[str, Any]:
+        """Sekiro-inspired 'Đứng Dậy Lần Nữa': hồi sinh 1 lần/trận khi HP = 0 (không trừ EXP/Chuỗi)."""
+        session = self.get_raid(raid_id_or_code)
+        member = session.members.get(user_id)
+        if member is None:
+            raise RpgArenaError('NOT_IN_RAID_PARTY', 'Bạn không nằm trong Tổ đội này.', 403)
+        if member.resurrect_used:
+            raise RpgArenaError('RESURRECT_ALREADY_USED', 'Bạn đã dùng lượt Đứng Dậy Lần Nữa trong trận này.', 409)
+        if member.hp > 0:
+            raise RpgArenaError('MEMBER_STILL_ALIVE', 'Nhân vật vẫn còn HP, chưa cần hồi sinh.', 400)
+        restored = max(500, int(round(member.max_hp * 0.5)))
+        member.hp = min(member.max_hp, restored)
+        member.resurrect_used = True
+        if session.status == 'DEFEAT':
+            session.status = 'IN_BATTLE'
+        session.combat_log.append(
+            {
+                'eventType': 'RESURRECT',
+                'actorAlias': member.alias,
+                'damage': 0,
+                'isCrit': False,
+                'isUltimate': False,
+                'combo': session.party_combo,
+                'bossCounterDamage': 0,
+                'messageVi': f'{member.alias} đứng dậy lần nữa (+{member.hp} HP)! Chỉ còn 1 cơ hội duy nhất!',
+            }
+        )
+        return {'restoredHp': member.hp, 'raid': session.to_wire(include_solutions=False)}
 
     # -------------------- 2. CHẾ ĐỘ ĐẤU ĐỐI KHÁNG & ĐẤU NHÓM (1v1 / 2v2 / 3v3) --------------------
 
@@ -745,10 +1031,12 @@ class RpgBattleArenaHub:
         subj = canonical_subject_code(subject_code)
         match_id = f'tpvp_{uuid.uuid4().hex[:12]}'
         match_code = f'PVP-{uuid.uuid4().hex[:4].upper()}'
+        pin_code = self._generate_unique_pin('pvp')
 
         session = TeamPvpSession(
             match_id=match_id,
             match_code=match_code,
+            pin_code=pin_code,
             host_user_id=host_user_id,
             format_mode=fmt,
             team_size=team_sz,
@@ -770,6 +1058,7 @@ class RpgBattleArenaHub:
             self._populate_practice_bots(session)
         self._team_matches[match_id] = session
         self._match_code_index[match_code] = match_id
+        self._match_pin_index[pin_code] = match_id
         return session
 
     def _populate_practice_bots(self, session: TeamPvpSession) -> None:
@@ -803,7 +1092,7 @@ class RpgBattleArenaHub:
 
     def get_team_pvp_match(self, match_id_or_code: str) -> TeamPvpSession:
         key = (match_id_or_code or '').strip()
-        mid = self._match_code_index.get(key.upper(), key)
+        mid = self._match_code_index.get(key.upper()) or self._match_pin_index.get(key) or key
         session = self._team_matches.get(mid)
         if session is None:
             raise RpgArenaError('TEAM_PVP_NOT_FOUND', 'Không tìm thấy phòng Thách Đấu Nhóm.', 404)

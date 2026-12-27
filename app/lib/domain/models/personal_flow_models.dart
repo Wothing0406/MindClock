@@ -923,6 +923,7 @@ class ProfileShowcase {
     this.equippedBadgeId = 'tan_binh',
     this.availableTitles = defaultTitleOptions,
     this.availableBadges = defaultBadgeOptions,
+    this.arenaBadges = const <Map<String, dynamic>>[],
   });
 
   static const List<ProfileTitleOption> defaultTitleOptions =
@@ -1030,6 +1031,7 @@ class ProfileShowcase {
   final bool leaderboardOptIn;
   final List<ProfileTitleOption> availableTitles;
   final List<ProfileBadgeOption> availableBadges;
+  final List<Map<String, dynamic>> arenaBadges;
 
   factory ProfileShowcase.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic> rankJson =
@@ -1044,6 +1046,8 @@ class ProfileShowcase {
         json['availableTitles'] as List<dynamic>? ?? const <dynamic>[];
     final List<dynamic> rawBadges =
         json['availableBadges'] as List<dynamic>? ?? const <dynamic>[];
+    final List<dynamic> rawArenaBadges =
+        json['arenaBadges'] as List<dynamic>? ?? const <dynamic>[];
     return ProfileShowcase(
       userId: json['userId'] as String? ?? '',
       alias: json['alias'] as String? ?? 'Học sinh MindClock',
@@ -1082,6 +1086,9 @@ class ProfileShowcase {
               .map(ProfileBadgeOption.fromJson)
               .toList(growable: false)
           : defaultBadgeOptions,
+      arenaBadges: rawArenaBadges
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false),
     );
   }
 }

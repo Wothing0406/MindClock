@@ -26,6 +26,7 @@ import {
   LeaderboardEntryItem,
   PendingOfflineCompletion,
   ProfileShowcaseSnapshot,
+  SuggestedRivalsResponse,
   ProgressSummarySnapshot,
   ScheduleConflictInfo,
   SharedWalletSnapshot,
@@ -2304,6 +2305,12 @@ export const iosApi = {
 
   async fetchProfileShowcase(): Promise<ProfileShowcaseSnapshot> {
     return requestJson<ProfileShowcaseSnapshot>('/v1/profile/showcase');
+  },
+
+  async fetchSuggestedRivals(subjectCode: string, limit = 5): Promise<SuggestedRivalsResponse> {
+    return requestJson<SuggestedRivalsResponse>(
+      `/v1/pvp/suggested-rivals?subject=${encodeURIComponent(subjectCode)}&limit=${limit}`
+    );
   },
 
   async fetchWeeklyLeaderboard(subjectCode: string): Promise<LeaderboardEntryItem[]> {

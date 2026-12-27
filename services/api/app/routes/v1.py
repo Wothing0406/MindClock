@@ -118,6 +118,7 @@ from app.services.npc_persona_engine import (
     build_contextual_opening_line,
     get_persona_profile,
 )
+from app.game.rpg_classes_and_items import get_public_rpg_catalog
 from app.services.rpg_battle_arena_service import (
     RPG_BATTLE_HUB,
     RpgArenaError,
@@ -162,6 +163,7 @@ from app.schemas import (
     RaidReadyRequest,
     RaidRoomCreateRequest,
     RaidStartRequest,
+    RaidUseItemRequest,
     TeamPvpAnswerRequest,
     TeamPvpCreateRequest,
     TeamPvpJoinRequest,
@@ -224,6 +226,7 @@ from app.services.pvp_match_service import (
     PvpServiceError,
 )
 from app.services.profile_showcase_service import (
+    build_matched_rival_suggestions,
     build_profile_showcase,
     build_weekly_subject_leaderboard,
     compute_user_cosmetic_unlocks,
@@ -4283,6 +4286,21 @@ def create_v1_router(
             limit=limit,
         )
 
+    @router.get('/pvp/suggested-rivals')
+    def get_suggested_rivals(
+        subject: str = Query(default='TOAN'),
+        limit: int = Query(default=5, ge=1, le=20),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        data = build_matched_rival_suggestions(
+            db,
+            viewer=principal.user,
+            subject_code=subject,
+            limit=limit,
+        )
+        return {'success': True, 'data': data, **data}
+
     @router.get('/cafe/npcs')
     def list_cafe_npcs(
         principal: AuthenticatedPrincipal = Depends(get_current_user),
@@ -5500,6 +5518,11 @@ def create_v1_router(
 
     # -------------------- T138: 16-BIT RPG BOSS RAID (CO-OP 2–4 & SOLO) & TEAM PVP (1v1/2v2/3v3) --------------------
 
+    @router.get('/rpg/catalog')
+    def get_rpg_classes_and_items_catalog() -> dict[str, Any]:
+        catalog = get_public_rpg_catalog()
+        return {'success': True, 'data': catalog, **catalog}
+
     @router.post('/rpg/raids')
     def post_create_raid_room(
         payload: RaidRoomCreateRequest,
@@ -5518,6 +5541,8 @@ def create_v1_router(
                 mode=payload.mode,
                 max_party_size=payload.max_party_size,
                 fill_ai_party_to=payload.fill_ai_party_to,
+                class_id=payload.class_id,
+                question_count=payload.question_count,
             )
             data = session.to_wire()
             return {'success': True, 'data': data, **data}
@@ -5550,6 +5575,7 @@ def create_v1_router(
                 alias=principal.user.alias or 'Đồng đội',
                 hero_id=payload.hero_id,
                 player_level=eff_lv,
+                class_id=payload.class_id,
             )
             data = session.to_wire()
             return {'success': True, 'data': data, **data}
@@ -5611,6 +5637,36 @@ def create_v1_router(
                 short_answer_text=payload.short_answer_text,
                 elapsed_ms=payload.elapsed_ms,
                 use_ultimate=payload.use_ultimate,
+            )
+            return {'success': True, 'data': result, **result}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/rpg/raids/{raid_id_or_code}/use-item')
+    def post_use_raid_item(
+        raid_id_or_code: str,
+        payload: RaidUseItemRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        try:
+            result = RPG_BATTLE_HUB.use_raid_item(
+                raid_id_or_code,
+                user_id=principal.user.id,
+                item_id=payload.item_id,
+            )
+            return {'success': True, 'data': result, **result}
+        except RpgArenaError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi)
+
+    @router.post('/rpg/raids/{raid_id_or_code}/resurrect')
+    def post_resurrect_raid_member(
+        raid_id_or_code: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        try:
+            result = RPG_BATTLE_HUB.resurrect_raid_member(
+                raid_id_or_code,
+                user_id=principal.user.id,
             )
             return {'success': True, 'data': result, **result}
         except RpgArenaError as exc:

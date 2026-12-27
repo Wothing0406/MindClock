@@ -548,15 +548,23 @@ class RaidRoomCreateRequest(ApiModel):
     subject_code: str = Field(default='TOAN', alias='subjectCode', min_length=2, max_length=32)
     grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
     boss_level: int = Field(default=1, alias='bossLevel', ge=1, le=20)
-    mode: str = Field(default='coop', pattern=r'^(solo|coop)$')
-    max_party_size: int = Field(default=4, alias='maxPartySize', ge=1, le=4)
+    mode: str = Field(default='coop', pattern=r'^(solo|coop|classroom)$')
+    max_party_size: int = Field(default=4, alias='maxPartySize', ge=1, le=40)
     hero_id: str = Field(default='an-nhien', alias='heroId', max_length=48)
+    class_id: str = Field(default='archer', alias='classId', max_length=32)
+    question_count: int = Field(default=10, alias='questionCount', ge=5, le=30)
     fill_ai_party_to: int = Field(default=0, alias='fillAiPartyTo', ge=0, le=4)
 
 
 class RaidJoinRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
     hero_id: str = Field(default='gia-huy', alias='heroId', max_length=48)
+    class_id: str = Field(default='archer', alias='classId', max_length=32)
+
+
+class RaidUseItemRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    item_id: str = Field(alias='itemId', min_length=2, max_length=32)
 
 
 class RaidReadyRequest(ApiModel):

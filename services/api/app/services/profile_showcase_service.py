@@ -410,6 +410,194 @@ def is_user_opted_in_leaderboard(db: Session, user_id: str) -> bool:
     return bool(latest.granted) if latest is not None else False
 
 
+def _compute_ability_score(*, mastery: int, accuracy_pct: int, total_xp: int) -> int:
+    return int(round(max(0, mastery) + max(0, accuracy_pct) * 0.4 + min(40, max(0, total_xp) // 40)))
+
+
+def _build_arena_badges(
+    *,
+    xp: int,
+    streak: int,
+    best_streak: int,
+    top_subject: dict[str, Any],
+    early_bird_days: int,
+) -> list[dict[str, Any]]:
+    attempts = int(top_subject.get('attemptsCount', 0) or 0)
+    accuracy = int(top_subject.get('accuracyPct', 0) or 0)
+    return [
+        {
+            'id': 'arena_challenger',
+            'nameVi': 'Đấu Sĩ Khai Cuộc',
+            'unlockRuleVi': 'Hoàn thành ít nhất 3 câu luyện tập có chấm điểm',
+            'unlocked': attempts >= 3,
+        },
+        {
+            'id': 'arena_sharpshooter',
+            'nameVi': 'Thiện Xạ Chính Xác',
+            'unlockRuleVi': 'Đạt độ chính xác >= 80% trên tối thiểu 5 câu',
+            'unlocked': attempts >= 5 and accuracy >= 80,
+        },
+        {
+            'id': 'arena_dawn_keeper',
+            'nameVi': 'Ngọn Lửa Bình Minh',
+            'unlockRuleVi': 'Hoàn thành thử thách sáng >= 3 ngày trong tuần',
+            'unlocked': early_bird_days >= 3,
+        },
+        {
+            'id': 'arena_persistent',
+            'nameVi': 'Không Khuất Phục',
+            'unlockRuleVi': 'Đạt chuỗi học >= 5 ngày hoặc tích lũy >= 200 EXP',
+            'unlocked': max(streak, best_streak) >= 5 or xp >= 200,
+        },
+    ]
+
+
+def build_matched_rival_suggestions(
+    db: Session,
+    *,
+    viewer: User,
+    subject_code: str,
+    limit: int = 5,
+) -> dict[str, Any]:
+    """Gợi ý đối thủ ngang tầm dựa trên năng lực thực tế (SubjectMemory + XP), chỉ xét user đã đồng ý công khai."""
+    norm_subject = normalize_subject_code(subject_code)
+    consent_rows = list(
+        db.scalars(
+            select(ConsentEvent)
+            .where(ConsentEvent.scope == LEADERBOARD_OPT_IN_SCOPE)
+            .order_by(ConsentEvent.occurred_at.desc())
+        )
+    )
+    opt_in_by_user: dict[str, bool] = {}
+    for row in consent_rows:
+        if row.user_id not in opt_in_by_user:
+            opt_in_by_user[row.user_id] = bool(row.granted)
+
+    eligible_ids = [
+        uid for uid, granted in opt_in_by_user.items() if granted and uid != viewer.id
+    ]
+    viewer_mem = db.scalar(
+        select(SubjectMemory).where(
+            SubjectMemory.user_id == viewer.id,
+            SubjectMemory.subject_code == norm_subject,
+        )
+    )
+    viewer_xp = int(
+        db.scalar(
+            select(func.coalesce(func.sum(XpLedger.delta), 0)).where(
+                XpLedger.user_id == viewer.id
+            )
+        )
+        or 0
+    )
+    v_attempts = int(viewer_mem.attempts_count or 0) if viewer_mem else 0
+    v_correct = int(viewer_mem.correct_count or 0) if viewer_mem else 0
+    v_acc = round((v_correct * 100) / v_attempts) if v_attempts > 0 else 0
+    v_mastery = int(viewer_mem.mastery_score or 50) if viewer_mem else 50
+    viewer_score = _compute_ability_score(
+        mastery=v_mastery,
+        accuracy_pct=v_acc,
+        total_xp=viewer_xp,
+    )
+
+    if not eligible_ids:
+        return {
+            'subjectCode': norm_subject,
+            'subjectNameVi': subject_label_vi(norm_subject),
+            'viewerAbilityScore': viewer_score,
+            'viewerSeasonRank': compute_season_rank(viewer_xp),
+            'viewerOptedIn': opt_in_by_user.get(viewer.id, False),
+            'suggestions': [],
+        }
+
+    users = {
+        u.id: u
+        for u in db.scalars(select(User).where(User.id.in_(eligible_ids))).all()
+    }
+    metas = {
+        m.user_id: m
+        for m in db.scalars(
+            select(UserCommunityProfile).where(
+                UserCommunityProfile.user_id.in_(eligible_ids)
+            )
+        ).all()
+    }
+    mems = {
+        m.user_id: m
+        for m in db.scalars(
+            select(SubjectMemory).where(
+                SubjectMemory.user_id.in_(eligible_ids),
+                SubjectMemory.subject_code == norm_subject,
+            )
+        ).all()
+    }
+    xp_rows = db.execute(
+        select(XpLedger.user_id, func.coalesce(func.sum(XpLedger.delta), 0))
+        .where(XpLedger.user_id.in_(eligible_ids))
+        .group_by(XpLedger.user_id)
+    ).all()
+    xp_map = {uid: int(total or 0) for uid, total in xp_rows}
+
+    candidates: list[dict[str, Any]] = []
+    for uid in eligible_ids:
+        u = users.get(uid)
+        if u is None:
+            continue
+        selected = [normalize_subject_code(s) for s in (u.selected_subjects_json or [])]
+        mem = mems.get(uid)
+        if mem is None and norm_subject not in selected:
+            continue
+        attempts = int(mem.attempts_count or 0) if mem else 0
+        correct = int(mem.correct_count or 0) if mem else 0
+        mastery = int(mem.mastery_score or 50) if mem else 50
+        acc = round((correct * 100) / attempts) if attempts > 0 else 0
+        r_xp = xp_map.get(uid, 0)
+        r_score = _compute_ability_score(mastery=mastery, accuracy_pct=acc, total_xp=r_xp)
+        delta = abs(r_score - viewer_score)
+        same_grade = (u.grade_band or '') == (viewer.grade_band or '')
+        if delta <= 12:
+            mode_vi = '1v1 Đấu trí'
+            match_label = f'Ngang tầm · ±{delta}đ'
+        elif delta <= 25:
+            mode_vi = '2v2 Phối hợp'
+            match_label = f'Gần trình · ±{delta}đ'
+        else:
+            mode_vi = 'Săn Boss Tổ đội'
+            match_label = f'Thử sức · ±{delta}đ'
+        meta = metas.get(uid)
+        candidates.append({
+            'userId': u.id,
+            'alias': u.alias,
+            'avatarId': (meta.avatar_id if meta else None) or 'avatar_sunrise',
+            'gradeLevel': u.grade_band,
+            'sameGrade': same_grade,
+            'seasonRank': compute_season_rank(r_xp),
+            'abilityScore': r_score,
+            'abilityDelta': delta,
+            'accuracyPct': acc,
+            'masteryScore': mastery,
+            'suggestedGameModeVi': mode_vi,
+            'matchLabelVi': match_label,
+        })
+
+    candidates.sort(
+        key=lambda c: (
+            0 if c['sameGrade'] else 1,
+            int(c['abilityDelta']),
+            -int(c['masteryScore']),
+            str(c['alias']).lower(),
+        )
+    )
+    return {
+        'subjectCode': norm_subject,
+        'subjectNameVi': subject_label_vi(norm_subject),
+        'viewerAbilityScore': viewer_score,
+        'viewerSeasonRank': compute_season_rank(viewer_xp),
+        'viewerOptedIn': opt_in_by_user.get(viewer.id, False),
+        'suggestions': candidates[: max(1, min(limit, 20))],
+    }
+
+
 def build_profile_showcase(db: Session, user: User) -> dict[str, Any]:
     now_utc = datetime.now(timezone.utc)
     meta = db.get(UserCommunityProfile, user.id)
@@ -467,6 +655,13 @@ def build_profile_showcase(db: Session, user: User) -> dict[str, Any]:
         'equippedBadgeId': cosmetics['equippedBadgeId'],
         'availableTitles': cosmetics['availableTitles'],
         'availableBadges': cosmetics['availableBadges'],
+        'arenaBadges': _build_arena_badges(
+            xp=total_xp,
+            streak=streak,
+            best_streak=best_streak,
+            top_subject=top_subject,
+            early_bird_days=early_bird_days,
+        ),
         'earlyBirdDaysThisWeek': early_bird_days,
         'topSubject': top_subject,
         'stamps': stamps,
@@ -573,22 +768,34 @@ def build_weekly_subject_leaderboard(
         real_streak = max(int(getattr(u, 'streak_days', 0) or 0), early_days)
         custom_title_id = (meta.equipped_title_id if meta else None) or ''
         title_vi = ''
-        if custom_title_id:
-            for t in TITLE_CATALOG:
-                if t['titleId'] == custom_title_id:
-                    title_vi = t['nameVi']
-                    break
-        if not title_vi:
-            title_vi = _equipped_title_vi(
-                early_bird_days=early_days,
-                streak=real_streak,
+        auto_title_fallback = _equipped_title_vi(
+            early_bird_days=early_days,
+            streak=real_streak,
+            xp=total_xp_map.get(uid, 0),
+            top_subject={
+                'subjectNameVi': subject_label_vi(norm_subject),
+                'attemptsCount': attempts,
+                'accuracyPct': accuracy,
+            },
+        )
+        if custom_title_id and custom_title_id != 'auto':
+            for t in _build_title_catalog(
                 xp=total_xp_map.get(uid, 0),
+                streak=real_streak,
+                best_streak=real_streak,
+                early_bird_days=early_days,
                 top_subject={
                     'subjectNameVi': subject_label_vi(norm_subject),
                     'attemptsCount': attempts,
                     'accuracyPct': accuracy,
                 },
-            )
+                auto_title_vi=auto_title_fallback,
+            ):
+                if t['id'] == custom_title_id and t['unlocked']:
+                    title_vi = t['labelVi']
+                    break
+        if not title_vi:
+            title_vi = auto_title_fallback
         ranked_rows.append({
             'userId': u.id,
             'alias': u.alias,
