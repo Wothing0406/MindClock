@@ -939,7 +939,7 @@ func _populate_group_challenge_room() -> void:
 		"Học nhóm vui nhất là bắt lỗi sai cho nhau! Chọn thể thức 1v1, 2v2 hoặc 3v3 ở dưới để đua đề chung nhé.")
 	_spawn_npc("anh-hai-ly", "Anh Hải Lý", "VAT_LY", "mentor", Vector2(920, 395), Vector2(-18, 22),
 		"Nhớ đổi °C sang Kelvin trước khi giải câu Khí lý tưởng nha! Bấm vào anh nếu cần ôn nhanh Vật lí.")
-	_spawn_npc("chi-trang-hoa", "Chị Trang Hóa", "HOA_HOC", "mentor", Vector2(905, 520), Vector2(22, -10),
+	_spawn_npc("chi-trang-hoa", "Chị Trang Hóa", "HOA_HOC", "mentor", Vector2(1065, 365), Vector2(-12, -8),
 		"Để ý bẫy tỉ lệ mol và hiệu suất H% khi giải Hóa cùng nhóm nhé!")
 	_refresh_group_challenge_banner()
 
@@ -5688,14 +5688,24 @@ func _build_live_onmap_boss_battle_hud() -> void:
 		ib.disabled = true
 		_style_btn(ib, false, 13)
 		ib.pressed.connect(func() -> void:
+			if _quiz_answered_current:
+				show_toast("Đã chốt câu này rồi — bấm Sang Hiệp Tiếp Theo nhé.")
+				return
+			var q_now: Dictionary = _quiz_set[_quiz_idx] if (not _quiz_set.is_empty() and _quiz_idx < _quiz_set.size()) else {}
+			var q_fmt_now: String = str(q_now.get("format", "mcq"))
+			if it_id == "fifty_fifty" and q_fmt_now != "mcq":
+				show_toast("50/50 chỉ áp dụng cho câu trắc nghiệm 4 lựa chọn.")
+				return
+			if it_id == "swap_turn" and _quiz_set.size() <= 1:
+				show_toast("Không còn câu khác để đảo lượt.")
+				return
 			var res: Dictionary = cs.use_local_raid_item(it_id)
 			if bool(res.get("ok", false)):
 				show_toast("%s: %s" % [str(res.get("label", "")), str(res.get("msg", ""))])
-				if it_id == "swap_turn" and _quiz_set.size() > 1:
+				if it_id == "swap_turn":
 					_quiz_idx = (_quiz_idx + 1) % _quiz_set.size()
 					_render_live_dock_question()
 				elif it_id == "fifty_fifty":
-					var q_now: Dictionary = _quiz_set[_quiz_idx] if not _quiz_set.is_empty() else {}
 					var ci: int = int(q_now.get("answer_idx", 0))
 					var hidden_cnt: int = 0
 					for oi in range(_dock_mcq_btns.size()):
@@ -6161,6 +6171,7 @@ func _refresh_live_raid_top_and_party() -> void:
 	if _btn_dock_ult != null:
 		_btn_dock_ult.visible = (leader_mp >= 100)
 		_btn_dock_ult.text = "ĐÃ BẬT TUYỆT KỸ 2.0x!" if _armed_ultimate else "Tuyệt Kỹ 100 Nội lực (x2.0)"
+	var cur_q_fmt: String = str(_quiz_set[_quiz_idx].get("format", "mcq")) if (not _quiz_set.is_empty() and _quiz_idx < _quiz_set.size()) else "mcq"
 	for it_spec in CafeStateModel.RPG_TACTICAL_ITEMS_GD:
 		var it_id: String = str(it_spec["id"])
 		var ib_any = _dock_item_btns.get(it_id)
@@ -6168,8 +6179,9 @@ func _refresh_live_raid_top_and_party() -> void:
 			var ib: Button = ib_any as Button
 			var qty: int = int(cs.raid_inventory.get(it_id, 0))
 			var mp_req: int = int(it_spec["mp"])
+			var fmt_ok: bool = (it_id != "fifty_fifty" or cur_q_fmt == "mcq") and (it_id != "swap_turn" or _quiz_set.size() > 1)
 			ib.text = "%s (%d)" % [str(it_spec["label"]), qty]
-			ib.disabled = (qty <= 0 or leader_mp < mp_req or cs.raid_status != "IN_BATTLE")
+			ib.disabled = (qty <= 0 or leader_mp < mp_req or cs.raid_status != "IN_BATTLE" or _quiz_answered_current or not fmt_ok)
 
 
 func _render_live_dock_question() -> void:

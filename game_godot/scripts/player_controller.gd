@@ -19,6 +19,7 @@ var _bubble_timer: float = 0.0
 var _mic_ring_phase: float = 0.0
 var _bubble_panel: PanelContainer = null
 var _bubble_label: Label = null
+var _loaded_skin_slug: String = ""
 
 @onready var anim_sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var focus_halo: AnimatedSprite2D = $FocusHalo
@@ -98,11 +99,14 @@ func _on_cafe_state_updated() -> void:
 
 
 func apply_hero_skin(slug: String) -> void:
+	if slug == _loaded_skin_slug and anim_sprite != null and anim_sprite.sprite_frames != null:
+		return
 	var path: String = "res://resources/characters/%s.tres" % slug
 	if ResourceLoader.exists(path) and anim_sprite != null:
 		var frames: Resource = load(path)
 		if frames is SpriteFrames:
 			anim_sprite.sprite_frames = frames
+			_loaded_skin_slug = slug
 			_play_pose(_current_desired_pose())
 
 

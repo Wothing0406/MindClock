@@ -1020,6 +1020,7 @@ const _MATH_REP_PAIRS: Array = [
 	["\\sin", "sin"], ["\\cos", "cos"], ["\\tan", "tan"], ["\\ln", "ln"], ["\\lim", "lim"],
 	["\\left", ""], ["\\right", ""], ["\\{", "{"], ["\\}", "}"], ["\\,", " "], ["\\;", " "], ["\\quad", "  "],
 	["<=>", "⇔"], ["=>", "⇒"], ["->", "→"], ["<=", "≤"], [">=", "≥"], ["!=", "≠"], ["$", ""],
+	["y_CT", "y(CT)"], ["y_CĐ", "y(CĐ)"], ["y_ct", "y(ct)"], ["y_cd", "y(cd)"],
 ]
 const _GREEK_MAP: Dictionary = {"alpha": "α", "beta": "β", "gamma": "γ", "omega": "ω"}
 const _ION_PAIRS: Array = [["H+", "H⁺"], ["OH-", "OH⁻"], ["Na+", "Na⁺"], ["Ag+", "Ag⁺"], ["Cu2+", "Cu²⁺"], ["Fe2+", "Fe²⁺"], ["Fe3+", "Fe³⁺"]]
