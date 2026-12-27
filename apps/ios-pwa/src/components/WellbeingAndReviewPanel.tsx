@@ -32,7 +32,141 @@ function readSleepLogs(): Array<{ bedTime: string; wakeTime: string }> {
   }
 }
 
-export const WellbeingAndReviewPanel: React.FC = () => {
+function parseHhmm(raw: string): number {
+  const [h, m] = raw.split(':').map((n) => Number(n) || 0);
+  return ((h * 60 + m) % 1440 + 1440) % 1440;
+}
+
+function forwardDiffMin(start: number, end: number): number {
+  return ((end - start) % 1440 + 1440) % 1440;
+}
+
+function circularDiffMin(a: number, b: number): number {
+  const d = Math.abs(((a - b) % 1440 + 1440) % 1440);
+  return Math.min(d, 1440 - d);
+}
+
+function formatClock(totalMin: number): string {
+  const w = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(w / 60)).padStart(2, '0')}:${String(w % 60).padStart(2, '0')}`;
+}
+
+function computeLocalMctq(
+  schoolBed: string,
+  schoolWake: string,
+  freeBed: string,
+  freeWake: string,
+  solMin: number,
+  logs: Array<{ bedTime: string; wakeTime: string }>
+): MctqResult {
+  const sOnset = (parseHhmm(schoolBed) + solMin) % 1440;
+  const sdWork = forwardDiffMin(sOnset, parseHhmm(schoolWake));
+  const msw = (sOnset + sdWork / 2) % 1440;
+  const fOnset = (parseHhmm(freeBed) + solMin) % 1440;
+  const sdFree = forwardDiffMin(fOnset, parseHhmm(freeWake));
+  const msf = (fOnset + sdFree / 2) % 1440;
+  const sdWeek = (sdWork * 5 + sdFree * 2) / 7;
+  const msfSc = sdFree > sdWork ? (msf - 0.5 * (sdFree - sdWeek)) % 1440 : msf;
+  const jetlagMin = circularDiffMin(msf, msw);
+  const workH = sdWork / 60;
+
+  let sriScore: number | null = null;
+  let sriNote = 'Cần ít nhất 2 ngày ghi nhận để tính độ đều đặn.';
+  if (logs.length >= 2) {
+    const masks = logs.map((d) => {
+      const b = parseHhmm(d.bedTime);
+      const w = parseHhmm(d.wakeTime);
+      return Array.from({ length: 96 }, (_, i) => {
+        const cur = i * 15;
+        return b <= w ? (cur >= b && cur < w ? 1 : 0) : (cur >= b || cur < w ? 1 : 0);
+      });
+    });
+    let match = 0;
+    let total = 0;
+    for (let i = 0; i < masks.length - 1; i++) {
+      for (let s = 0; s < 96; s++) {
+        if (masks[i][s] === masks[i + 1][s]) match += 1;
+        total += 1;
+      }
+    }
+    sriScore = Math.round(Math.max(0, Math.min(100, 200 * (match / Math.max(1, total) - 0.5))) * 10) / 10;
+    sriNote = sriScore >= 80 ? 'Nhịp ngủ rất đều đặn.' : sriScore >= 60 ? 'Nhịp ngủ tương đối ổn.' : 'Giờ ngủ/thức còn dao động mạnh.';
+  }
+
+  return {
+    tstWorkMinutes: Math.round(sdWork * 10) / 10,
+    tstWorkHours: Math.round((sdWork / 60) * 100) / 100,
+    tstFreeHours: Math.round((sdFree / 60) * 100) / 100,
+    sdWeekHours: Math.round((sdWeek / 60) * 100) / 100,
+    mswTime: formatClock(msw),
+    msfTime: formatClock(msf),
+    msfScTime: formatClock(msfSc),
+    socialJetlagMinutes: Math.round(jetlagMin * 10) / 10,
+    socialJetlagHours: Math.round((jetlagMin / 60) * 100) / 100,
+    sleepBandVi:
+      workH < 6.5
+        ? 'Đang thiếu ngủ ngày học (<6,5h)'
+        : workH < 8.0
+          ? 'Tạm đủ, có thể tối ưu (6,5–8h)'
+          : 'Ổn định lành mạnh (≥8h)',
+    guidanceVi:
+      workH < 6.5
+        ? 'Ưu tiên dời giờ đi ngủ sớm hơn 20–30 phút và giảm màn hình trước khi ngủ; không cắt giấc ngủ để giữ chuỗi.'
+        : 'Cố gắng giữ giờ đi ngủ và thức dậy ổn định giữa ngày học và cuối tuần.',
+    disclaimerVi: 'Số liệu nhịp ngủ chỉ mang tính tự theo dõi thói quen, không thay thế tư vấn y khoa.',
+    sri: { sriScore, daysCompared: logs.length, noteVi: sriNote },
+  };
+}
+
+function computeLocalFsrs6Part2(
+  subItems: Array<{ key: string; stability: number; elapsedDays: number }>
+): Fsrs6Part2OptimizeResult {
+  const decay = 0.1542;
+  const fac = Math.pow(0.9, -1 / decay) - 1;
+  const scores = [0, 0.1, 0.25, 0.5, 1];
+  const entries = subItems.map((it) => {
+    const r = Math.max(0, Math.min(1, Math.pow(1 + fac * (it.elapsedDays / Math.max(0.05, it.stability)), -decay)));
+    return { ...it, retrievability: Math.round(r * 10000) / 10000 };
+  });
+  let dist = [1, 0, 0, 0, 0];
+  for (const e of entries) {
+    const nd = [0, 0, 0, 0, 0];
+    for (let k = 0; k < 5; k++) {
+      nd[k] += dist[k] * (1 - e.retrievability);
+      if (k + 1 <= 4) nd[k + 1] += dist[k] * e.retrievability;
+    }
+    dist = nd;
+  }
+  const expectedScore = dist.reduce((acc, p, k) => acc + p * scores[k], 0);
+  const cliffBoostActive = entries.filter((e) => e.retrievability >= 0.8).length === 3;
+  const out = entries
+    .map((e) => {
+      const cliffBoost = cliffBoostActive && e.retrievability < 0.8;
+      const desiredRetention = cliffBoost ? 0.94 : 0.9;
+      const rawT = (e.stability / fac) * (Math.pow(desiredRetention, -1 / decay) - 1);
+      return {
+        ...e,
+        desiredRetention,
+        cliffBoost,
+        recommendedIntervalDays: Math.max(1, Math.min(365, Math.round(rawT))),
+      };
+    })
+    .sort((a, b) => a.retrievability - b.retrievability || a.key.localeCompare(b.key));
+  return {
+    subItems: out,
+    expectedScoreQd764: Math.round(expectedScore * 10000) / 10000,
+    randomGuessBaselineEv: 0.30625,
+    cliffBoostActive,
+    fourthItemCertaintyEvGain: cliffBoostActive ? 0.25 : 0,
+    noteVi: cliffBoostActive
+      ? 'Phát hiện vùng vách điểm 3/4 → 4/4 (+0,50đ): chỉ nâng mức nhớ mục tiêu lên 94% cho đúng 1 ý yếu.'
+      : 'Giữ mức nhớ mục tiêu chuẩn 90% cho từng tiểu ý để cân bằng khối lượng ôn.',
+  };
+}
+
+export const WellbeingAndReviewPanel: React.FC<{ isGuestLocalMode?: boolean }> = ({
+  isGuestLocalMode = false,
+}) => {
   const [schoolBed, setSchoolBed] = useState('23:00');
   const [schoolWake, setSchoolWake] = useState('05:45');
   const [freeBed, setFreeBed] = useState('00:00');
@@ -61,9 +195,20 @@ export const WellbeingAndReviewPanel: React.FC = () => {
   const handleCheckSleep = async () => {
     setMctqBusy(true);
     setMctqErr(null);
+    const nextLogs = [...readSleepLogs(), { bedTime: schoolBed, wakeTime: schoolWake }].slice(-14);
     try {
-      const nextLogs = [...readSleepLogs(), { bedTime: schoolBed, wakeTime: schoolWake }].slice(-14);
       window.localStorage.setItem(STORAGE_SLEEP_LOGS_KEY, JSON.stringify(nextLogs));
+    } catch {
+      // ignore storage quota errors
+    }
+    const localFallback = () =>
+      computeLocalMctq(schoolBed, schoolWake, freeBed, freeWake, solMin, nextLogs);
+    if (isGuestLocalMode) {
+      setMctq(localFallback());
+      setMctqBusy(false);
+      return;
+    }
+    try {
       const res = await iosApi.assessMctqSleep({
         schoolBedTime: schoolBed,
         schoolSleepOnsetLatencyMin: solMin,
@@ -75,8 +220,8 @@ export const WellbeingAndReviewPanel: React.FC = () => {
         recentSleepLogs: nextLogs,
       });
       setMctq(res);
-    } catch (err) {
-      setMctqErr(err instanceof Error ? err.message : 'Chưa tính được nhịp ngủ lúc này.');
+    } catch {
+      setMctq(localFallback());
     } finally {
       setMctqBusy(false);
     }
@@ -90,18 +235,37 @@ export const WellbeingAndReviewPanel: React.FC = () => {
     }
     setPlanBusy(true);
     setPlanErr(null);
+    const localPlan: IfThenPlanResult = {
+      triggerCue: cue.trim(),
+      actionResponse: action.trim(),
+      targetBedTime: schoolBed,
+      planStatementVi: `Nếu ${cue.trim()}, thì mình sẽ ${action.trim()}.`,
+      reminderNoteVi: `Gợi ý đặt nhắc nhẹ lúc ${formatClock((parseHhmm(schoolBed) - 20 + 1440) % 1440)} (trước giờ ngủ 20 phút).`,
+    };
+    const commitLocal = (plan: IfThenPlanResult) => {
+      setSavedPlan(plan);
+      try {
+        window.localStorage.setItem(STORAGE_PLAN_KEY, JSON.stringify(plan));
+      } catch {
+        // ignore storage quota errors
+      }
+      setCue('');
+      setAction('');
+    };
+    if (isGuestLocalMode) {
+      commitLocal(localPlan);
+      setPlanBusy(false);
+      return;
+    }
     try {
       const plan = await iosApi.createIfThenSleepPlan({
         triggerCue: cue.trim(),
         actionResponse: action.trim(),
         targetBedTime: schoolBed,
       });
-      setSavedPlan(plan);
-      window.localStorage.setItem(STORAGE_PLAN_KEY, JSON.stringify(plan));
-      setCue('');
-      setAction('');
-    } catch (err) {
-      setPlanErr(err instanceof Error ? err.message : 'Chưa lưu được kế hoạch.');
+      commitLocal(plan);
+    } catch {
+      commitLocal(localPlan);
     } finally {
       setPlanBusy(false);
     }
@@ -110,16 +274,21 @@ export const WellbeingAndReviewPanel: React.FC = () => {
   const handleOptimizePart2 = async () => {
     setOptBusy(true);
     setOptErr(null);
+    const subItems = (['a', 'b', 'c', 'd'] as const).map((k) => ({
+      key: k,
+      stability: CONF_TO_STATE[confs[k]].stability,
+      elapsedDays: CONF_TO_STATE[confs[k]].elapsedDays,
+    }));
+    if (isGuestLocalMode) {
+      setOptRes(computeLocalFsrs6Part2(subItems));
+      setOptBusy(false);
+      return;
+    }
     try {
-      const subItems = (['a', 'b', 'c', 'd'] as const).map((k) => ({
-        key: k,
-        stability: CONF_TO_STATE[confs[k]].stability,
-        elapsedDays: CONF_TO_STATE[confs[k]].elapsedDays,
-      }));
       const res = await iosApi.optimizePart2SubItems(subItems);
       setOptRes(res);
-    } catch (err) {
-      setOptErr(err instanceof Error ? err.message : 'Chưa sắp xếp được thứ tự ôn.');
+    } catch {
+      setOptRes(computeLocalFsrs6Part2(subItems));
     } finally {
       setOptBusy(false);
     }
@@ -152,8 +321,8 @@ export const WellbeingAndReviewPanel: React.FC = () => {
           </label>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <label className="field-label" style={{ margin: 0 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+          <label className="field-label" style={{ margin: 0, whiteSpace: 'nowrap' }}>
             Phút dễ ngủ
           </label>
           <input
@@ -161,11 +330,17 @@ export const WellbeingAndReviewPanel: React.FC = () => {
             min={0}
             max={180}
             className="input-field"
-            style={{ width: 90 }}
+            style={{ width: 84, flexShrink: 0 }}
             value={solMin}
             onChange={(e) => setSolMin(Math.max(0, Math.min(180, Number(e.target.value) || 0)))}
           />
-          <button type="button" className="btn btn-primary btn-compact" disabled={mctqBusy} onClick={() => void handleCheckSleep()}>
+          <button
+            type="button"
+            className="btn btn-primary btn-compact"
+            style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+            disabled={mctqBusy}
+            onClick={() => void handleCheckSleep()}
+          >
             {mctqBusy ? 'Đang tính' : 'Xem nhịp ngủ'}
           </button>
         </div>

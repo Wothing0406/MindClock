@@ -445,7 +445,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             )}
           </section>
 
-          <WellbeingAndReviewPanel />
+          <WellbeingAndReviewPanel isGuestLocalMode={isGuestLocalMode} />
 
           {!isGuestLocalMode && (
             <section className="card" style={{ marginBottom: 0 }}>
