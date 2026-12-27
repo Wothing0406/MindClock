@@ -193,6 +193,44 @@ CORE_9_BOSS_SUBJECT_ORDER: tuple[str, ...] = (
 )
 
 
+import json
+from pathlib import Path
+
+_BOSS_BALANCE_PATH = Path(__file__).resolve().parents[4] / 'game_godot' / 'data' / 'boss_balance_config.json'
+_DEFAULT_BOSS_BALANCE: dict[str, Any] = {
+    'baseHp': 160,
+    'hpPerBossLevel': 34,
+    'hpPerPlayerLevel': 0,
+    'partyMultipliers': {'1': 1.0, '2': 1.5, '3': 1.9, '4': 2.25},
+    'counterBase': 14,
+    'counterPerLevelCap10': 2,
+    'counterPerLevelAbove10': 1,
+    'highVoltageBonus': 5,
+}
+
+
+def load_boss_balance_config() -> dict[str, Any]:
+    try:
+        if _BOSS_BALANCE_PATH.is_file():
+            data = json.loads(_BOSS_BALANCE_PATH.read_text(encoding='utf-8'))
+            if isinstance(data, dict):
+                return {**_DEFAULT_BOSS_BALANCE, **data}
+    except Exception:
+        pass
+    return dict(_DEFAULT_BOSS_BALANCE)
+
+
+def compute_shared_boss_hp(boss_level: int = 1, player_level: int = 1, party_size: int = 1) -> int:
+    cfg = load_boss_balance_config()
+    b_lv = max(1, int(boss_level or 1))
+    p_lv = max(1, int(player_level or 1))
+    p_sz = str(max(1, min(4, int(party_size or 1))))
+    mult_map = cfg.get('partyMultipliers') if isinstance(cfg.get('partyMultipliers'), dict) else {}
+    mult = float(mult_map.get(p_sz, 1.0))
+    base = float(cfg.get('baseHp', 160)) + float(cfg.get('hpPerBossLevel', 34)) * (b_lv - 1) + float(cfg.get('hpPerPlayerLevel', 0)) * (p_lv - 1)
+    return int(round(base * mult))
+
+
 def list_unlocked_subject_bosses(*, player_level: int = 1, boss_level: int = 1) -> list[dict[str, Any]]:
     """Trả về toàn bộ danh sách Boss đa môn đã mở khóa kèm chỉ số scale theo Level."""
     p_lv = max(1, int(player_level or 1))
@@ -204,7 +242,7 @@ def list_unlocked_subject_bosses(*, player_level: int = 1, boss_level: int = 1) 
     out: list[dict[str, Any]] = []
     for code in ordered_keys:
         spec = dict(THPT_SUBJECT_BOSS_ROSTER[code])
-        scaled_hp = int(round(spec['baseHp'] * (1.0 + 0.22 * (b_lv - 1) + 0.08 * (p_lv - 1))))
+        scaled_hp = compute_shared_boss_hp(boss_level=b_lv, player_level=p_lv, party_size=1)
         reward_coins = 20 + 6 * b_lv + 2 * min(p_lv, 10)
         persona = get_persona_profile(spec['bossId'])
         out.append(

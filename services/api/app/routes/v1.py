@@ -5714,20 +5714,6 @@ def create_v1_router(
         except RpgArenaError as exc:
             raise _api_error(exc.status_code, exc.code, exc.message_vi)
 
-    @router.post('/rpg/raids/{raid_id_or_code}/resurrect')
-    def post_resurrect_raid_member(
-        raid_id_or_code: str,
-        principal: AuthenticatedPrincipal = Depends(get_current_user),
-    ) -> dict[str, Any]:
-        try:
-            result = RPG_BATTLE_HUB.resurrect_raid_member(
-                raid_id_or_code,
-                user_id=principal.user.id,
-            )
-            return {'success': True, 'data': result, **result}
-        except RpgArenaError as exc:
-            raise _api_error(exc.status_code, exc.code, exc.message_vi)
-
     @router.post('/rpg/team-pvp/matches')
     def post_create_team_pvp_match(
         payload: TeamPvpCreateRequest,

@@ -1,0 +1,15 @@
+{
+  "baseHp": 160,
+  "hpPerBossLevel": 34,
+  "hpPerPlayerLevel": 0,
+  "partyMultipliers": {
+    "1": 1.0,
+    "2": 1.5,
+    "3": 1.9,
+    "4": 2.25
+  },
+  "counterBase": 14,
+  "counterPerLevelCap10": 2,
+  "counterPerLevelAbove10": 1,
+  "highVoltageBonus": 5
+}

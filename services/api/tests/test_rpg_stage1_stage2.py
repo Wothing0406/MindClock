@@ -168,22 +168,42 @@ def test_t202_t205_pin_lookup_combo_drop_items_posture_break_and_resurrect(tmp_p
             assert wrong_res.json()['turnOutcome']['shieldBlocked'] is True
             assert wrong_res.json()['raid']['members'][0]['hp'] == hp_before
 
-            # Test 1x Resurrection ("Đứng Dậy Lần Nữa")
-            m.hp = 0
-            rev1 = client.post(f'/v1/rpg/raids/{pin}/resurrect', headers=_hdrs('t205_hero'))
-            assert rev1.status_code == 200
-            assert rev1.json()['data']['restoredHp'] >= 500
-            m.hp = 0
-            rev2 = client.post(f'/v1/rpg/raids/{pin}/resurrect', headers=_hdrs('t205_hero'))
-            assert rev2.status_code == 409
-            assert rev2.json()['error']['code'] == 'RESURRECT_ALREADY_USED'
+            # Route /resurrect đã bị gỡ bỏ theo phạm vi tinh gọn
+            rev_removed = client.post(f'/v1/rpg/raids/{pin}/resurrect', headers=_hdrs('t205_hero'))
+            assert rev_removed.status_code in {404, 405}
         else:
-            # Verify hub guard directly if solo boss fell in 3 crit hits
-            try:
-                RPG_BATTLE_HUB.resurrect_raid_member(pin, user_id='nonexistent')
-                assert False
-            except RpgArenaError as exc:
-                assert exc.code == 'NOT_IN_RAID_PARTY'
+            rev_removed = client.post(f'/v1/rpg/raids/{pin}/resurrect', headers=_hdrs('t205_hero'))
+            assert rev_removed.status_code in {404, 405}
+
+
+def test_shared_boss_balance_and_sympy_question_gate() -> None:
+    from app.services.boss_arena_service import compute_shared_boss_hp, load_boss_balance_config
+    from app.services.question_generator import verify_and_reconcile_question_payload
+
+    cfg = load_boss_balance_config()
+    assert cfg['baseHp'] == 160
+    assert compute_shared_boss_hp(boss_level=1, player_level=1, party_size=1) == 160
+    assert compute_shared_boss_hp(boss_level=1, player_level=1, party_size=2) == 240
+
+    bad_item = {
+        'questionFormat': 'SHORT_ANSWER',
+        'stem': 'Tìm giá trị biểu thức sau đây khi rút gọn.',
+        'shortAnswer': {'canonical': '2'},
+        'solution': {'stepByStepVi': ['Bước 1: Giá trị bằng 2.']},
+        'verifyEquation': {'lhs': 'x^2 - 1', 'rhs': 'x^2 + 1'},
+    }
+    ok_bad, reason_bad = verify_and_reconcile_question_payload(bad_item, subject_spec={'subject': 'TOAN'})
+    assert not ok_bad and 'Kiểm chứng đại số thất bại' in reason_bad
+
+    good_item = {
+        'questionFormat': 'SHORT_ANSWER',
+        'stem': 'Rút gọn hằng đẳng thức đáng nhớ.',
+        'shortAnswer': {'canonical': '2'},
+        'solution': {'stepByStepVi': ['Bước 1: Giá trị bằng 2.']},
+        'verifyEquation': {'lhs': '(x - 1)*(x + 1)', 'rhs': 'x^2 - 1'},
+    }
+    ok_good, _ = verify_and_reconcile_question_payload(good_item, subject_spec={'subject': 'TOAN'})
+    assert ok_good and good_item.get('sympyVerified') is True
 
 
 def test_suggested_rivals_by_ability_and_arena_badges(tmp_path: Path) -> None:

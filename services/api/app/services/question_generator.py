@@ -2307,6 +2307,17 @@ def verify_and_reconcile_question_payload(
                 if not matched_rounded:
                     return False, f'Đáp số SHORT_ANSWER ({canon}) không khớp với kết quả số học trong lời giải từng bước'
 
+    # 6. Cổng kiểm chứng đại số tất định bằng SymPy khi payload có trường `verifyEquation`
+    veq = item.get('verifyEquation')
+    if isinstance(veq, dict) and veq.get('lhs') and veq.get('rhs'):
+        from app.services.sympy_verifier import verify_equation_equivalence
+
+        check = verify_equation_equivalence(str(veq['lhs']), str(veq['rhs']), timeout_s=1.0)
+        if check.get('status') == 'rejected':
+            return False, f"Kiểm chứng đại số thất bại: {check.get('reasonVi', 'LHS != RHS')}"
+        if check.get('verified'):
+            item['sympyVerified'] = True
+
     return True, 'OK'
 
 

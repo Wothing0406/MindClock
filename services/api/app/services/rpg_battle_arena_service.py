@@ -154,7 +154,6 @@ class RaidPartyMember:
     speed_bonus_pve: bool = False
     inventory: dict[str, int] = field(default_factory=dict)
     shield_active: bool = False
-    resurrect_used: bool = False
     personal_combo: int = 0
     is_ready: bool = False
     is_bot_companion: bool = False
@@ -179,7 +178,6 @@ class RaidPartyMember:
             'aoeReduction': self.aoe_reduction,
             'inventory': dict(self.inventory),
             'shieldActive': self.shield_active,
-            'resurrectUsed': self.resurrect_used,
             'personalCombo': self.personal_combo,
             'isReady': self.is_ready,
             'isBotCompanion': self.is_bot_companion,
@@ -976,40 +974,6 @@ class RpgBattleArenaHub:
             }
         )
         return {'effect': effect, 'raid': session.to_wire(include_solutions=False)}
-
-    def resurrect_raid_member(
-        self,
-        raid_id_or_code: str,
-        *,
-        user_id: str,
-    ) -> dict[str, Any]:
-        """Sekiro-inspired 'Đứng Dậy Lần Nữa': hồi sinh 1 lần/trận khi HP = 0 (không trừ EXP/Chuỗi)."""
-        session = self.get_raid(raid_id_or_code)
-        member = session.members.get(user_id)
-        if member is None:
-            raise RpgArenaError('NOT_IN_RAID_PARTY', 'Bạn không nằm trong Tổ đội này.', 403)
-        if member.resurrect_used:
-            raise RpgArenaError('RESURRECT_ALREADY_USED', 'Bạn đã dùng lượt Đứng Dậy Lần Nữa trong trận này.', 409)
-        if member.hp > 0:
-            raise RpgArenaError('MEMBER_STILL_ALIVE', 'Nhân vật vẫn còn HP, chưa cần hồi sinh.', 400)
-        restored = max(500, int(round(member.max_hp * 0.5)))
-        member.hp = min(member.max_hp, restored)
-        member.resurrect_used = True
-        if session.status == 'DEFEAT':
-            session.status = 'IN_BATTLE'
-        session.combat_log.append(
-            {
-                'eventType': 'RESURRECT',
-                'actorAlias': member.alias,
-                'damage': 0,
-                'isCrit': False,
-                'isUltimate': False,
-                'combo': session.party_combo,
-                'bossCounterDamage': 0,
-                'messageVi': f'{member.alias} đứng dậy lần nữa (+{member.hp} HP)! Chỉ còn 1 cơ hội duy nhất!',
-            }
-        )
-        return {'restoredHp': member.hp, 'raid': session.to_wire(include_solutions=False)}
 
     # -------------------- 2. CHẾ ĐỘ ĐẤU ĐỐI KHÁNG & ĐẤU NHÓM (1v1 / 2v2 / 3v3) --------------------
 

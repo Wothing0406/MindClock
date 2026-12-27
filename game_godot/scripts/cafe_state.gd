@@ -3220,6 +3220,25 @@ func get_npc_contextual_greeting(slug: String, fallback_default: String = "") ->
 	return fallback_default
 
 
+func _load_boss_balance_config() -> Dictionary:
+	const FALLBACK := {
+		"baseHp": 160,
+		"hpPerBossLevel": 34,
+		"partyMultipliers": {"1": 1.0, "2": 1.5, "3": 1.9, "4": 2.25},
+		"counterBase": 14,
+		"counterPerLevelCap10": 2,
+		"counterPerLevelAbove10": 1,
+		"highVoltageBonus": 5,
+	}
+	const CFG_PATH := "res://data/boss_balance_config.json"
+	if FileAccess.file_exists(CFG_PATH):
+		var raw: String = FileAccess.get_file_as_string(CFG_PATH)
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary:
+			return parsed as Dictionary
+	return FALLBACK
+
+
 func toggle_raid_ai_allies(force_val = null) -> bool:
 	raid_include_ai_allies = bool(force_val) if force_val != null else (not raid_include_ai_allies)
 	setup_raid_lobby(raid_mode, raid_target_party_size, active_boss_subject, raid_include_ai_allies)
@@ -3239,8 +3258,10 @@ func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String, i
 	raid_party_combo = 0
 	raid_max_combo = 0
 
-	var base_hp: int = 160 + (stage_level - 1) * 34
-	var party_mult: float = 1.0 if raid_mode == "solo" else (1.5 if raid_target_party_size == 2 else (1.9 if raid_target_party_size == 3 else 2.25))
+	var bal: Dictionary = _load_boss_balance_config()
+	var base_hp: int = int(bal.get("baseHp", 160)) + (stage_level - 1) * int(bal.get("hpPerBossLevel", 34))
+	var mult_map: Dictionary = bal.get("partyMultipliers", {}) if bal.get("partyMultipliers", null) is Dictionary else {}
+	var party_mult: float = float(mult_map.get(str(clampi(raid_target_party_size, 1, 4)), 1.0))
 	raid_boss_max_hp = int(round(base_hp * party_mult))
 	raid_boss_hp = raid_boss_max_hp
 	raid_shield_active = false
@@ -3472,7 +3493,8 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 		raid_party_combo = 0
 		combat_win_streak = 0
 		consecutive_wrong_answers += 1
-		counter_dmg = 14 + mini(stage_level, 10) * 2 + maxi(0, stage_level - 10) + (5 if mech_id == "high_voltage" else 0)
+		var bal_c: Dictionary = _load_boss_balance_config()
+		counter_dmg = int(bal_c.get("counterBase", 14)) + mini(stage_level, 10) * int(bal_c.get("counterPerLevelCap10", 2)) + maxi(0, stage_level - 10) * int(bal_c.get("counterPerLevelAbove10", 1)) + (int(bal_c.get("highVoltageBonus", 5)) if mech_id == "high_voltage" else 0)
 		if bool(buff.get("opening_shield", false)) and not _raid_opening_shield_used:
 			_raid_opening_shield_used = true
 			counter_dmg = int(round(float(counter_dmg) * 0.5))
