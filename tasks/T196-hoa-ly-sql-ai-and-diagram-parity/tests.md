@@ -1,0 +1,8 @@
+# Kế hoạch và kết quả kiểm thử — T196
+
+| ID | Liên kết AC | Kịch bản/đầu vào | Kết quả mong đợi | Cách chạy/môi trường | Kết quả thực/ngày |
+| --- | --- | --- | --- | --- | --- |
+| TC-01 | AC-01 | Quét 406 JSON VNHSGE + 18 PDF `data_hoa_ly/` (1 dup) | `19.572` templates, `2.662` raw items, `53` formula notes, `0` scan ảnh | `scripts/ingest_vnhsge.py --all`, `scripts/scan_hoa_ly_to_sql.py --import-vnhsge-jsonl ...` | **PASS** (27/12/2026, local SQLite gitignored) |
+| TC-02 | AC-02 | Unit tests `science_verifier` + `question_generator` + `sympy_verifier` | Chặn hết lỗi biên & ảo giác chéo môn, 111/111 verified items pass | `services/api/.venv/Scripts/python.exe -m pytest services/api/tests/test_hoa_ly_science_verifier.py services/api/tests/test_rpg_stage1_stage2.py services/api/tests/test_migration_0022_rank_sync.py -q` | **PASS — 14/14** (27/12/2026) |
+| TC-03 | AC-03 | Benchmark local `qwen2.5:3b` → `mindclock-hoa-ly:v2` trên 24 slot leak-free | Ghi nhận thật vào `model_benchmark_runs`, 0 dùng Gemini quota | `scripts/bench_local_vs_gemini.py --provider ollama --local-model mindclock-hoa-ly:v2 --limit 24 --max-repair 1 --inject-fewshot` | **PASS (hệ thống đo)** — `12/24` (`50,0%`), Hóa `10/12`, Lý `2/12`, LaTeX `24/24`, timeout `0/24` (27/12/2026) |
+| TC-04 | AC-04 | Render & test 4 hình vector trên API, Godot, Web PWA, Flutter | Khớp số liệu đề, chống lộ đáp án, 0 lỗi runtime | Godot GPU RTX 3050 4 ảnh PNG + headless test + WebGL2 export; `vitest` 8/8 + `tsc -b && vite build`; `flutter analyze` | **PASS** — Godot `GODOT_HEADLESS_TEST_PASS`, Web `8/8`, Flutter `No issues found!` (27–28/12/2026) |
