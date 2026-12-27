@@ -530,7 +530,7 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
                         style={{
                           padding: '4px 8px',
                           borderRadius: 8,
-                          border: '1px solid var(--border)',
+                          border: '1px solid var(--border-warm)',
                           fontSize: '0.82rem',
                         }}
                       />

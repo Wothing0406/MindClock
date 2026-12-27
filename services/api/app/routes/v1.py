@@ -5185,6 +5185,7 @@ def create_v1_router(
                 timed_exam=payload.timed_exam,
                 pacing_scope=payload.pacing_scope,
                 school_week_override=payload.school_week,
+                matrix_id=payload.matrix_id,
                 db=db,
                 settings=settings,
             )
@@ -5252,6 +5253,7 @@ def create_v1_router(
                 timed_exam=payload.timed_exam,
                 pacing_scope=payload.pacing_scope,
                 school_week_override=payload.school_week,
+                matrix_id=payload.matrix_id,
                 db=db,
                 settings=settings,
             )
@@ -5422,6 +5424,7 @@ def create_v1_router(
                 misconception_vi='' if rev['isCorrect'] else str(rev.get('whereWentWrongVi') or ''),
                 elapsed_ms=sub.elapsed_ms,
                 guessing_flagged=bool(anti_guess['guessingFlagged']),
+                archetype_key=str(q_doc.get('archetypeKey') or ''),
             )
 
             total_earned += float(rev['earnedPoints'])

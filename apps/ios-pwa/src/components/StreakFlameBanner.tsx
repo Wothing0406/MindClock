@@ -327,13 +327,15 @@ export const StreakFlameBanner: React.FC<StreakFlameBannerProps> = ({
         >
           <div
             style={{
-              width: `${Math.round(ratio * 100)}%`,
+              width: '100%',
+              transform: `scaleX(${Math.max(0, Math.min(1, ratio))})`,
+              transformOrigin: 'left center',
               height: '100%',
               borderRadius: 999,
               background: isBroken
                 ? 'linear-gradient(90deg, #C84B31 0%, #E09F3E 100%)'
                 : 'linear-gradient(90deg, #126F73 0%, #F4B95F 100%)',
-              transition: 'width 240ms ease',
+              transition: 'transform 240ms ease',
             }}
           />
         </div>

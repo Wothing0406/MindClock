@@ -386,37 +386,85 @@ GDPT2018_CURRICULUM_CATALOG: dict[str, dict[str, list[ChapterTuple]]] = {
         'CONG_NGHE_CN': [
             (
                 'ky_thuat_dien_ba_pha',
-                'Hệ thống điện quốc gia, Mạch điện xoay chiều ba pha & Máy biến áp',
+                'Kĩ thuật điện, Hệ thống điện quốc gia & Mạch điện ba pha',
                 1,
-                18,
-                ('Cấu trúc lưới điện truyền tải – phân phối và an toàn điện hạ áp', 'Quan hệ Ud, Up, Id, Ip trong mạch ba pha nối hình sao (Y) và tam giác (Δ)', 'Công suất mạch ba pha và máy biến áp ba pha'),
-                ('Tính điện áp dây/pha, dòng điện dây/pha và công suất tiêu thụ của tải ba pha đối xứng nối sao hoặc tam giác',),
+                8,
+                ('Vai trò kĩ thuật điện và cấu trúc lưới điện truyền tải – phân phối quốc gia', 'Quan hệ Ud, Up, Id, Ip trong mạch ba pha nối sao (Y) và tam giác (Δ)', 'Công suất mạch ba pha và máy biến áp ba pha'),
+                ('Tính điện áp dây/pha, dòng điện dây/pha và công suất tiêu thụ của tải ba pha đối xứng nối sao hoặc tam giác', 'Phân tích sơ đồ hệ thống điện quốc gia và lưới điện phân phối sản xuất quy mô nhỏ'),
+            ),
+            (
+                'dien_gia_dinh_an_toan',
+                'Hệ thống điện gia đình, An toàn điện & Tiết kiệm điện năng',
+                9,
+                15,
+                ('Cấu trúc mạng điện hạ áp, aptomat, cầu dao và thiết bị đóng cắt bảo vệ', 'Nguyên tắc an toàn điện, nối đất và biện pháp tiết kiệm điện năng'),
+                ('Đọc sơ đồ mạch điện điều khiển sinh hoạt và lựa chọn thiết bị bảo vệ an toàn phù hợp tải tiêu thụ', 'Đánh giá giải pháp sử dụng điện tiết kiệm và phòng tránh sự cố rò điện'),
+            ),
+            (
+                'linh_kien_dien_tu_co_ban',
+                'Kĩ thuật điện tử & Linh kiện điện tử cơ bản (R, C, L, Diode, Transistor, IC)',
+                16,
+                21,
+                ('Thông số, mã màu và chức năng của điện trở, tụ điện, cuộn cảm', 'Đặc tuyến chỉnh lưu diode, vai trò khuếch đại/khóa transistor và mạch tích hợp IC'),
+                ('Xác định giá trị linh kiện từ vạch màu/thông số và phân tích chức năng diode/transistor trong mạch thực tế',),
+            ),
+            (
+                'dien_tu_tuong_tu_opamp',
+                'Điện tử tương tự & Mạch khuếch đại thuật toán (Op-Amp)',
+                22,
+                27,
+                ('Khái niệm tín hiệu tương tự, khuếch đại tín hiệu nhỏ', 'Nguyên lý và hệ số khuếch đại mạch đảo, không đảo dùng Op-Amp'),
+                ('Tính điện áp ngõ ra và hệ số khuếch đại của mạch khuếch đại đảo hoặc không đảo dùng Op-Amp',),
             ),
             (
                 'dien_tu_so_vi_dieu_khien',
-                'Linh kiện điện tử tương tự, Cổng logic số & Hệ thống điều khiển tự động',
-                19,
+                'Điện tử số (Cổng logic, Mạch tổ hợp) & Vi điều khiển',
+                28,
                 35,
-                ('Điện trở, tụ điện, cuộn cảm, diode, transistor và khuếch đại thuật toán', 'Bảng chân trị các cổng logic AND, OR, NOT, NAND, NOR và mạch tổ hợp', 'Cấu trúc khối cảm biến – vi điều khiển – cơ cấu chấp hành'),
-                ('Xác định trạng thái ngõ ra của mạch tổ hợp cổng logic số hoặc hệ số khuếch đại mạch điện tử cơ bản',),
+                ('Bảng chân trị các cổng logic AND, OR, NOT, NAND, NOR và mạch báo cháy tổ hợp', 'Cấu trúc khối cảm biến – vi điều khiển – cơ cấu chấp hành trong điều khiển tự động'),
+                ('Xác định trạng thái ngõ ra của mạch tổ hợp cổng logic số theo đầu vào cảm biến', 'Phân tích vai trò từng khối trong mạch tự động dùng vi điều khiển'),
             ),
         ],
         'CONG_NGHE_NN': [
             (
-                'lam_nghiep_ben_vung',
-                'Vai trò lâm nghiệp, Sinh trưởng rừng & Bảo vệ phục hồi tài nguyên rừng',
+                'lam_nghiep_tong_quan',
+                'Vai trò lâm nghiệp & Nguyên nhân suy thoái tài nguyên rừng',
                 1,
-                18,
-                ('Trồng, chăm sóc và khai thác hợp lý tài nguyên rừng phòng hộ, đặc dụng, sản xuất', 'Biện pháp phòng chống sâu bệnh hại rừng và bảo vệ đa dạng sinh học'),
-                ('Phân tích quy trình trồng – chăm sóc rừng và đề xuất giải pháp bảo vệ bền vững hệ sinh thái rừng',),
+                6,
+                ('Vai trò, triển vọng của lâm nghiệp đối với kinh tế và môi trường', 'Các hoạt động lâm nghiệp cơ bản và nguyên nhân gây suy thoái tài nguyên rừng'),
+                ('Phân tích vai trò đa chức năng của rừng và xác định nguyên nhân làm suy giảm diện tích, chất lượng rừng',),
+            ),
+            (
+                'lam_nghiep_ben_vung',
+                'Trồng, chăm sóc, bảo vệ & Khai thác tài nguyên rừng bền vững',
+                7,
+                16,
+                ('Quy luật sinh trưởng phát triển cây rừng và kĩ thuật trồng – chăm sóc rừng', 'Phòng chống sâu bệnh hại rừng, bảo vệ và khai thác bền vững rừng phòng hộ/đặc dụng/sản xuất'),
+                ('Phân tích quy trình trồng – chăm sóc rừng và đề xuất giải pháp bảo vệ bền vững hệ sinh thái rừng', 'Chọn biện pháp khai thác hợp lý gắn với tái sinh tự nhiên và đa dạng sinh học'),
+            ),
+            (
+                'moi_truong_nuoi_thuy_san',
+                'Giới thiệu thủy sản & Quản lí, xử lí môi trường ao nuôi',
+                17,
+                23,
+                ('Các nhóm thủy sản và phương thức nuôi phổ biến (quảng canh, thâm canh, tuần hoàn)', 'Chỉ tiêu pH, oxy hòa tan DO, độ mặn, NH3 và biện pháp xử lí nước ao nuôi'),
+                ('Đánh giá thông số môi trường nước ao nuôi (pH, DO, độ mặn) và chọn biện pháp xử lí phù hợp',),
+            ),
+            (
+                'giong_va_thuc_an_thuy_san',
+                'Công nghệ giống thủy sản & Công nghệ thức ăn thủy sản',
+                24,
+                29,
+                ('Sinh sản cá – tôm và ứng dụng công nghệ sinh học trong chọn, nhân giống sạch bệnh', 'Thành phần dinh dưỡng, sản xuất, bảo quản và quản lí cho ăn thủy sản'),
+                ('Phân tích quy trình quản lí thức ăn giảm hệ số FCR và lựa chọn con giống sạch bệnh',),
             ),
             (
                 'thuy_san_cong_nghe_cao',
-                'Môi trường nuôi thủy sản, Công nghệ Biofloc/RAS & Bảo vệ nguồn lợi thủy sản',
-                19,
+                'Phòng trị bệnh thủy sản & Công nghệ nuôi hiện đại (RAS, Biofloc, VietGAP)',
+                30,
                 35,
-                ('Quản lý chỉ tiêu pH, oxy hòa tan DO, độ mặn và xử lý nước ao nuôi thủy sản', 'Công nghệ thức ăn, giống thủy sản sạch bệnh và phòng trị bệnh thủy sản bền vững'),
-                ('Đánh giá thông số môi trường nước ao nuôi và chọn giải pháp xử lý thích hợp trong nuôi trồng thủy sản',),
+                ('Phòng trị bệnh tổng hợp an toàn sinh học trong ao nuôi thủy sản', 'Mô hình nuôi tuần hoàn RAS, công nghệ Biofloc và tiêu chuẩn VietGAP bền vững'),
+                ('So sánh ưu nhược điểm của mô hình RAS/Biofloc và đề xuất giải pháp phòng bệnh an toàn sinh học',),
             ),
         ],
     },
@@ -1076,7 +1124,7 @@ def build_baseline_pacing_matrix(
     textbook_flex_weeks: int = 2,
 ) -> dict[str, dict[str, dict[str, Any]]]:
     """Xây dựng ma trận `studiedTopics` / `currentTopics` / `upcomingTopics`
-    tự chứa 100% cho cả 3 khối `10, 11, 12` và toàn bộ 11 môn THPT."""
+    tự chứa 100% cho cả 3 khối `10, 11, 12` và toàn bộ 12 môn THPT."""
     scope = normalize_pacing_scope(pacing_scope)
     clamped_week = max(1, min(37, int(school_week or 1)))
     grades_out: dict[str, dict[str, dict[str, Any]]] = {}
@@ -1165,3 +1213,385 @@ def resolve_slot_directive_for_topic(
     subtopics = matched.get('subtopicsVi') or []
     directive = directives[slot_index % len(directives)] if directives else matched['titleVi']
     return str(directive), [str(s) for s in subtopics]
+
+
+# Phổ 4 mức nhận thức theo chuẩn QĐ 764/QĐ-BGDĐT (Biết ~40% · Hiểu ~30% · Vận dụng ~30% = VD 20% + VDC 10%)
+COGNITIVE_LEVEL_LABELS_VI: dict[str, str] = {
+    'NB': 'Cơ bản',
+    'TH': 'Hiểu bài',
+    'VD': 'Vận dụng',
+    'VDC': 'Chinh phục',
+}
+
+COGNITIVE_LEVEL_TIERS: dict[str, dict[str, Any]] = {
+    'NB': {
+        'level': 'NB',
+        'tier': 1,
+        'scoreBand': '5.0-6.5',
+        'labelVi': 'Cơ bản',
+        'forbidSimpleRecognition': False,
+        'minReasoningSteps': 2,
+    },
+    'TH': {
+        'level': 'TH',
+        'tier': 2,
+        'scoreBand': '6.75-7.75',
+        'labelVi': 'Hiểu bài',
+        'forbidSimpleRecognition': False,
+        'minReasoningSteps': 2,
+    },
+    'VD': {
+        'level': 'VD',
+        'tier': 3,
+        'scoreBand': '8.0-8.75',
+        'labelVi': 'Vận dụng',
+        'forbidSimpleRecognition': True,
+        'minReasoningSteps': 3,
+    },
+    'VDC': {
+        'level': 'VDC',
+        'tier': 4,
+        'scoreBand': '9.0-9.75+',
+        'labelVi': 'Chinh phục',
+        'forbidSimpleRecognition': True,
+        'minReasoningSteps': 3,
+    },
+}
+
+QUESTION_REPRESENTATIONS_VI: tuple[str, ...] = (
+    'Biểu thức / công thức tính toán trực tiếp có bẫy điều kiện xác định',
+    'Bảng số liệu hoặc chuỗi đo đạc thực nghiệm yêu cầu đọc & suy luận',
+    'Bối cảnh đời sống – kỹ thuật thực tế nhiều bước có đổi đơn vị',
+    'Bài toán ngược (cho kết quả, tìm tham số ẩn hoặc ràng buộc biên)',
+    'Phân tích phát biểu đúng/sai hoặc so sánh hai phương án/trạng thái',
+)
+
+# Ma trận dạng tư duy tách biệt cho Lớp 12 (chống lặp câu chỉ thay số)
+GRADE12_ARCHETYPE_MATRIX: dict[str, dict[str, tuple[tuple[str, str], ...]]] = {
+    'TOAN': {
+        'khao_sat_ham_so': (
+            ('monotone_derivative_sign', 'Xét tính đơn điệu từ biểu thức đạo hàm hoặc bảng xét dấu'),
+            ('extrema_necessary_vs_sufficient', 'Lí thuyết điều kiện cần – đủ và bẫy f\'(x₀)=0 không đổi dấu'),
+            ('extrema_cubic_quartic', 'Tìm điểm cực trị / giá trị cực trị hàm bậc ba hoặc phân thức'),
+            ('asymptote_zero_over_zero_trap', 'Bẫy khái niệm tiệm cận đứng khi nghiệm mẫu triệt tiêu tử (0/0)'),
+            ('asymptote_rational_oblique', 'Xác định đường tiệm cận đứng, ngang hoặc xiên của hàm phân thức'),
+            ('minmax_closed_interval', 'Tìm giá trị lớn nhất – nhỏ nhất trên đoạn đóng'),
+            ('optimize_real_world_cost', 'Bài toán tối ưu hóa chi phí / diện tích / thể tích thực tế'),
+            ('parameter_monotonicity_inverse', 'Tìm tham số để hàm số đơn điệu hoặc đạt cực trị thỏa điều kiện'),
+        ),
+        'vecto_khong_gian_oxyz': (
+            ('box_rule_vector_decomposition', 'Phân tích vectơ bằng quy tắc hình hộp / trung điểm không gian'),
+            ('axis_vs_plane_distance_concept', 'Bẫy khái niệm khoảng cách tới trục tọa độ vs mặt phẳng tọa độ'),
+            ('projection_reflection_axes', 'Tọa độ hình chiếu vuông góc hoặc điểm đối xứng trên trục/mặt phẳng'),
+            ('dot_product_angle_length', 'Tích vô hướng, góc giữa hai vectơ và độ dài trong Oxyz'),
+            ('force_velocity_resultant_oxyz', 'Tổng hợp lực hoặc vectơ vận tốc thực tế trong không gian Oxyz'),
+            ('collinear_coplanar_check', 'Xét điều kiện đồng phẳng / cùng phương của bộ vectơ Oxyz'),
+        ),
+        'mau_so_lieu_ghep_nhom': (
+            ('dispersion_meaning_concept', 'Ý nghĩa thống kê của độ lệch chuẩn, IQR và giá trị ngoại lệ (không bấm máy)'),
+            ('grouped_range_iqr', 'Tính khoảng biến thiên và khoảng tứ phân vị mẫu ghép nhóm'),
+            ('grouped_variance_stddev', 'Tính phương sai và độ lệch chuẩn so sánh độ ổn định hai mẫu'),
+            ('grouped_outlier_detection', 'Phát hiện giá trị bất thường từ Q1, Q3 và IQR'),
+            ('grouped_compare_consistency', 'So sánh mức độ phân tán giữa hai dây chuyền / lớp học từ bảng tần số'),
+        ),
+        'nguyen_ham_tich_phan': (
+            ('antiderivative_linearity_theory', 'Tính chất nguyên hàm, hằng số C và bẫy quên trị tuyệt đối ln|x|'),
+            ('integral_area_sign_concept', 'Phân biệt tích phân đại số và diện tích hình phẳng (dấu âm/dương)'),
+            ('antiderivative_initial_cond', 'Tìm nguyên hàm thỏa mãn điều kiện biên ban đầu'),
+            ('parabol_wall_cost_2025', 'Gắn trục Oxy viết phương trình parabol tính diện tích tường & 2 đơn giá (triệu đồng)'),
+            ('dual_parabola_eye_2025', 'Diện tích logo giới hạn bởi 2 parabol đối xứng đổi đơn vị chi phí'),
+            ('two_cubic_ratio_2025', 'Lập hiệu f(x)-g(x) hai hàm bậc ba cắt tại 3 điểm tính tỉ số diện tích S1/S2'),
+            ('paraboloid_cup_water_2025', 'Thể tích ly parabol tròn xoay tìm chiều cao mực nước ngược'),
+            ('cross_section_triangle_2025', 'Thể tích vật thể tính bằng tích phân thiết diện tam giác đều'),
+            ('kinematics_distance_velocity', 'Tính quãng đường hoặc độ dịch chuyển từ hàm vận tốc v(t)'),
+        ),
+        'phuong_trinh_mp_dt_mc_oxyz': (
+            ('plane_eq_normal_point', 'Lập phương trình mặt phẳng qua điểm và có vectơ pháp tuyến'),
+            ('dist_point_to_plane', 'Tính khoảng cách từ điểm đến mặt phẳng hoặc giữa hai mặt phẳng song song'),
+            ('line_parametric_direction', 'Lập phương trình đường thẳng và xét vị trí tương đối'),
+            ('sphere_center_radius_tangent', 'Lập phương trình mặt cầu hoặc xét mặt phẳng tiếp xúc mặt cầu'),
+            ('angle_line_plane_oxyz', 'Tính góc giữa đường thẳng và mặt phẳng trong không gian Oxyz'),
+        ),
+        'xac_suat_co_dieu_kien': (
+            ('conditional_prob_table', 'Tính P(A|B) từ bảng phân loại chéo thực tế'),
+            ('total_probability_tree', 'Áp dụng công thức xác suất toàn phần qua sơ đồ cây 2 nhánh'),
+            ('bayes_medical_screening', 'Áp dụng công thức Bayes cho bài toán chẩn đoán / xét nghiệm'),
+            ('bayes_quality_control', 'Tính xác suất hậu nghiệm chọn phế phẩm từ nhiều dây chuyền'),
+        ),
+    },
+    'VAT_LY': {
+        'vat_ly_nhiet': (
+            ('first_law_thermodynamics', 'Vận dụng định luật I NĐT ΔU = A + Q xét đúng dấu công và nhiệt'),
+            ('heat_capacity_calorimetry', 'Cân bằng nhiệt trong bình nhiệt lượng kế giữa các chất khác nhau'),
+            ('phase_change_latent_heat', 'Nhiệt nóng chảy riêng và nhiệt hóa hơi riêng khi chuyển thể'),
+            ('heating_curve_analysis', 'Đọc bảng/đồ thị nhiệt độ theo thời gian xác định giai đoạn chuyển thể'),
+        ),
+        'khi_ly_tuong': (
+            ('boyle_isothermal_process', 'Quá trình đẳng nhiệt (định luật Boyle) có bẫy đơn vị áp suất'),
+            ('charles_isobaric_kelvin', 'Quá trình đẳng áp (định luật Charles) đổi chuẩn nhiệt độ Kelvin'),
+            ('ideal_gas_combined_eq', 'Phương trình trạng thái pV/T = const hoặc phương trình Clapeyron'),
+            ('kinetic_theory_avg_energy', 'Động năng tịnh tiến trung bình và áp suất phân tử khí'),
+        ),
+        'tu_truong_cam_ung': (
+            ('magnetic_force_bil_sin', 'Lực từ F = BIL·sinα tác dụng lên đoạn dây mang dòng điện'),
+            ('faraday_lenz_emf', 'Suất điện động cảm ứng |ec| = N·|ΔΦ|/Δt và chiều dòng điện theo Lenz'),
+            ('ac_rms_peak_values', 'Quan hệ giá trị hiệu dụng và cực đại của dòng điện xoay chiều'),
+            ('transformer_ratio_loss', 'Tỉ số vòng dây và điện áp máy biến áp lí tưởng'),
+        ),
+        'vat_ly_hat_nhan': (
+            ('mass_defect_binding_energy', 'Tính độ hụt khối Δm và năng lượng liên kết riêng hạt nhân'),
+            ('nuclear_reaction_conservation', 'Bảo toàn số khối A và điện tích Z xác định hạt nhân con'),
+            ('radioactive_decay_halflife', 'Tính lượng chất còn lại / bị phân rã theo chu kì bán rã T'),
+            ('activity_dating_application', 'Ứng dụng độ phóng xạ xác định tuổi mẫu cổ vật'),
+        ),
+    },
+    'HOA_HOC': {
+        'este_lipid': (
+            ('ester_nomenclature_structure', 'Danh pháp và công thức cấu tạo của ester đơn chức'),
+            ('ester_saponification_yield', 'Phản ứng thủy phân ester trong môi trường kiềm tính hiệu suất'),
+            ('triglyceride_hydrogenation', 'Chất béo (triglyceride), phản ứng xà phòng hóa và hiđro hóa'),
+            ('soap_detergent_mechanism', 'Cấu tạo đầu ưa nước – đuôi kị nước của xà phòng/chất giặt rửa'),
+        ),
+        'carbohydrate': (
+            ('glucose_silver_mirror', 'Phản ứng tráng bạc và phân biệt glucose – fructose'),
+            ('starch_fermentation_yield', 'Chuỗi lên men tinh bột/glucose tạo ethanol có hiệu suất từng bước'),
+            ('disaccharide_polysaccharide_hydrolysis', 'Thủy phân saccharose, tinh bột và cellulose'),
+            ('cyclic_open_chain_properties', 'Cấu tạo mạch vòng/mở và tính chất đặc trưng của carbohydrate'),
+        ),
+        'amine_amino_protein': (
+            ('amine_basicity_salt', 'Tính base của amine và phản ứng tạo muối ammonium'),
+            ('amino_acid_amphoteric', 'Tính lưỡng tính và dạng tồn tại của amino acid theo pH'),
+            ('peptide_hydrolysis_biuret', 'Phản ứng thủy phân peptide và phản ứng màu biuret'),
+            ('amine_identification_series', 'Nhận biết hoặc so sánh lực base dãy amine – amino acid'),
+        ),
+        'polymer': (
+            ('addition_vs_condensation', 'Phân biệt phản ứng trùng hợp và trùng ngưng điều chế vật liệu'),
+            ('polymerization_degree_calc', 'Tính hệ số polymer hóa (số mắt xích) từ phân tử khối trung bình'),
+            ('polymer_classification_use', 'Phân loại chất dẻo, tơ, cao su thiên nhiên và tổng hợp'),
+        ),
+        'dien_hoa_kim_loai': (
+            ('galvanic_emf_standard', 'Tính suất điện động chuẩn E°pin = E°cathode - E°anode'),
+            ('electrolysis_order_faraday', 'Thứ tự điện phân tại điện cực và tính khối lượng theo Faraday'),
+            ('electrochemical_corrosion', 'Phân biệt ăn mòn hóa học, ăn mòn điện hóa và biện pháp bảo vệ'),
+            ('metal_extraction_recycling', 'Nguyên tắc điều chế kim loại bằng nhiệt luyện, thủy luyện, điện phân'),
+        ),
+        'kim_loai_kiem_chuyen_tiep': (
+            ('hard_water_softening', 'Phân loại nước cứng và phương pháp làm mềm phù hợp'),
+            ('group_ia_iia_flame_reactions', 'Tính chất đặc trưng của kim loại kiềm, kiềm thổ và hợp chất'),
+            ('permanganate_fe2_titration', 'Chuẩn độ dung dịch Fe²⁺ bằng KMnO₄ trong môi trường acid'),
+            ('transition_complex_geometry', 'Trạng thái oxi hóa và phức chất đặc trưng của Fe, Cu, Cr'),
+        ),
+    },
+    'CONG_NGHE_CN': {
+        'ky_thuat_dien_ba_pha': (
+            ('three_phase_star_delta_rel', 'Quan hệ Ud, Up, Id, Ip trong mạch 3 pha nối sao (Y) và tam giác (Δ)'),
+            ('three_phase_power_calc', 'Tính công suất tác dụng của tải 3 pha đối xứng'),
+            ('national_grid_voltage_roles', 'Vai trò máy biến áp tăng/hạ áp trong lưới điện truyền tải quốc gia'),
+            ('small_scale_prod_grid', 'Đặc điểm mạng điện sản xuất quy mô nhỏ'),
+        ),
+        'dien_gia_dinh_an_toan': (
+            ('home_circuit_protection', 'Lựa chọn aptomat và thiết bị bảo vệ đúng dòng điện định mức'),
+            ('home_control_schematic', 'Đọc và phân tích sơ đồ mạch điện điều khiển sinh hoạt'),
+            ('electrical_safety_grounding', 'Biện pháp an toàn điện và xử lý sự cố rò điện'),
+            ('energy_saving_solution', 'Tính toán và đề xuất giải pháp tiết kiệm điện gia đình'),
+        ),
+        'linh_kien_dien_tu_co_ban': (
+            ('resistor_color_code_specs', 'Đọc mã màu điện trở và thông số tụ điện/cuộn cảm'),
+            ('diode_rectifier_role', 'Ứng dụng diode chỉnh lưu và ổn áp trong mạch nguồn'),
+            ('transistor_switch_amp', 'Nguyên lý làm khóa điện tử và khuếch đại của transistor'),
+            ('ic_block_identification', 'Phân biệt vai trò mạch tích hợp IC tương tự và IC số'),
+        ),
+        'dien_tu_tuong_tu_opamp': (
+            ('analog_signal_characteristic', 'Đặc điểm tín hiệu tương tự và mạch khuếch đại'),
+            ('opamp_inverting_gain', 'Tính hệ số khuếch đại và điện áp ra của mạch khuếch đại đảo'),
+            ('opamp_non_inverting_gain', 'Tính hệ số khuếch đại của mạch khuếch đại không đảo'),
+        ),
+        'dien_tu_so_vi_dieu_khien': (
+            ('logic_gate_truth_table', 'Xác định ngõ ra của các cổng logic AND, OR, NOT, NAND, NOR'),
+            ('combinational_alarm_circuit', 'Phân tích mạch tổ hợp báo cháy từ nhiều đầu vào cảm biến'),
+            ('microcontroller_block_flow', 'Chức năng các khối cảm biến – vi điều khiển – cơ cấu chấp hành'),
+            ('led_auto_control_logic', 'Logic điều khiển tự động cường độ sáng LED theo môi trường'),
+        ),
+    },
+    'CONG_NGHE_NN': {
+        'lam_nghiep_tong_quan': (
+            ('forestry_economic_eco_role', 'Vai trò kinh tế và phòng hộ môi trường của lâm nghiệp'),
+            ('forest_degradation_causes', 'Nguyên nhân suy thoái tài nguyên rừng và hệ quả sinh thái'),
+            ('forestry_core_activities', 'Phân biệt các hoạt động trồng, chăm sóc, bảo vệ và khai thác rừng'),
+        ),
+        'lam_nghiep_ben_vung': (
+            ('forest_tree_growth_stages', 'Quy luật sinh trưởng phát triển cây rừng qua từng giai đoạn'),
+            ('planting_tending_technique', 'Kĩ thuật làm đất, trồng mới và chăm sóc rừng sau trồng'),
+            ('forest_pest_prevention', 'Phòng chống sâu bệnh hại rừng và cháy rừng bền vững'),
+            ('sustainable_logging_regeneration', 'Phân loại rừng đặc dụng/phòng hộ/sản xuất và khai thác hợp lý'),
+        ),
+        'moi_truong_nuoi_thuy_san': (
+            ('aquaculture_methods_compare', 'So sánh nuôi quảng canh, bán thâm canh, thâm canh và tuần hoàn'),
+            ('water_ph_do_salinity_eval', 'Đánh giá chỉ tiêu pH, oxy hòa tan DO và độ mặn nước ao nuôi'),
+            ('pond_water_treatment_fix', 'Chọn biện pháp xử lí nước ao khi vượt ngưỡng an toàn'),
+        ),
+        'giong_va_thuc_an_thuy_san': (
+            ('fish_shrimp_reproduction', 'Đặc điểm sinh sản của cá, tôm và quản lí ương giống'),
+            ('biotech_selective_breeding', 'Ứng dụng công nghệ sinh học chọn giống sạch bệnh'),
+            ('aquafeed_nutrition_fcr', 'Cân đối dinh dưỡng, bảo quản thức ăn và tối ưu hệ số FCR'),
+        ),
+        'thuy_san_cong_nghe_cao': (
+            ('biosecurity_disease_control', 'Biện pháp phòng trị bệnh tổng hợp an toàn sinh học'),
+            ('ras_biofloc_principles', 'Nguyên lí vận hành mô hình nuôi tuần hoàn RAS và Biofloc'),
+            ('vietgap_sustainable_trace', 'Yêu cầu an toàn thực phẩm và bảo vệ môi trường theo VietGAP'),
+        ),
+    },
+}
+
+
+def get_archetypes_for_chapter(
+    subject_code: str,
+    grade: str | None,
+    topic_id: str,
+) -> list[tuple[str, str]]:
+    """Trả danh sách các cặp `(archetype_key, mô tả ngắn)` tách biệt cho chương học."""
+    g_key = normalize_grade_key(grade)
+    if g_key == '12':
+        subj_map = GRADE12_ARCHETYPE_MATRIX.get(subject_code) or {}
+        if topic_id in subj_map:
+            return list(subj_map[topic_id])
+    # Fallback tự sinh archetype từ subtopics chính thức của chương
+    chapters = get_subject_chapters(grade, subject_code)
+    matched = next((c for c in chapters if c['topicId'] == topic_id), None)
+    if matched and matched.get('subtopicsVi'):
+        return [
+            (f'{topic_id}_sub_{i}', str(sub))
+            for i, sub in enumerate(matched['subtopicsVi'])
+        ]
+    return [(f'{topic_id}_core', matched['titleVi'] if matched else topic_id)]
+
+
+def build_cognitive_slot_plan(
+    *,
+    slot_formats: list[str],
+    mastery_score: int | None = None,
+    timed_exam: bool = False,
+) -> list[dict[str, Any]]:
+    """Phân bổ mức nhận thức chuẩn QĐ 764 (`NB 40% · TH 30% · VD 20% · VDC 10%`) cho đề thi thử,
+    hoặc điều chỉnh động theo `mastery_score` khi luyện tập thích ứng."""
+    n = len(slot_formats)
+    if n <= 0:
+        return []
+    m_score = 50 if mastery_score is None else max(0, min(100, int(mastery_score)))
+    if timed_exam:
+        weights = (('NB', 0.40), ('TH', 0.30), ('VD', 0.20), ('VDC', 0.10))
+    elif m_score < 45:
+        weights = (('NB', 0.40), ('TH', 0.35), ('VD', 0.20), ('VDC', 0.05))
+    elif m_score < 75:
+        weights = (('NB', 0.20), ('TH', 0.35), ('VD', 0.35), ('VDC', 0.10))
+    else:
+        weights = (('NB', 0.10), ('TH', 0.25), ('VD', 0.40), ('VDC', 0.25))
+
+    # Gán tuần tự dốc dễ -> khó theo từng Phần (Phần I: NB->TH->VD; Phần II: 1 tình huống leo thang a->d; Phần III: VD->VDC)
+    counts = {lv: int(round(n * w)) for lv, w in weights}
+    diff = n - sum(counts.values())
+    order_adjust = ('TH', 'VD', 'NB', 'VDC')
+    adj_i = 0
+    while diff != 0:
+        key = order_adjust[adj_i % len(order_adjust)]
+        if diff > 0:
+            counts[key] += 1
+            diff -= 1
+        elif counts[key] > 0:
+            counts[key] -= 1
+            diff += 1
+        adj_i += 1
+
+    # Phân bổ pool mức độ tăng dần cho P1, P2 dùng riêng nấc leo thang (mỗi câu Đúng/Sai bao trọn a->d), P3 ưu tiên VD/VDC
+    ordered_levels: list[str] = []
+    for lv in ('NB', 'TH', 'VD', 'VDC'):
+        ordered_levels.extend([lv] * counts[lv])
+
+    p1_indices = [i for i, f in enumerate(slot_formats) if f == 'MULTIPLE_CHOICE']
+    p2_indices = [i for i, f in enumerate(slot_formats) if f == 'TRUE_FALSE']
+    p3_indices = [i for i, f in enumerate(slot_formats) if f == 'SHORT_ANSWER']
+
+    assigned: dict[int, str] = {}
+    low_cursor = 0
+    high_cursor = len(ordered_levels) - 1
+    for i in p3_indices:
+        lv = ordered_levels[high_cursor] if high_cursor >= low_cursor else 'VD'
+        high_cursor -= 1
+        assigned[i] = 'VD' if lv == 'NB' else lv
+    for i in p1_indices:
+        lv = ordered_levels[low_cursor] if low_cursor <= high_cursor else 'TH'
+        low_cursor += 1
+        assigned[i] = lv
+    for i in p2_indices:
+        if low_cursor <= high_cursor:
+            lv = ordered_levels[high_cursor]
+            high_cursor -= 1
+        else:
+            lv = 'VD' if (timed_exam or m_score >= 45) else 'TH'
+        assigned[i] = 'TH' if lv == 'NB' else lv
+    return [dict(COGNITIVE_LEVEL_TIERS[assigned.get(i, 'TH')]) for i in range(n)]
+
+
+KNOWLEDGE_KIND_LABELS_VI: dict[str, str] = {
+    'theory': 'Lí thuyết',
+    'concept_trap': 'Bẫy dễ nhầm',
+    'calculation': 'Tính toán',
+}
+
+_CALC_ONLY_SUBJECTS: frozenset[str] = frozenset({'TOAN', 'VAT_LY', 'HOA_HOC'})
+
+
+def build_knowledge_kind_plan(
+    *,
+    subject_code: str,
+    slot_formats: list[str],
+    timed_exam: bool = False,
+    seed_key: str = '',
+) -> list[str]:
+    """Xen kẽ ngẫu nhiên câu Lí thuyết, Bẫy dễ nhầm và Tính toán trong cùng một bảng hỏi.
+    - Môn xã hội/ngôn ngữ/sinh/tin/công nghệ nông nghiệp: ưu tiên lí thuyết & tình huống bản chất.
+    - Môn Toán/Lí/Hóa: không bao giờ dồn 3 câu tính toán liền nhau (trừ khi toàn bộ là Phần III).
+    """
+    import random
+
+    n = len(slot_formats)
+    if n <= 0:
+        return []
+    rng = random.Random(seed_key or f'{subject_code}:{n}:{int(timed_exam)}')
+    is_calc_subject = subject_code in _CALC_ONLY_SUBJECTS
+    out: list[str] = []
+    streak_calc = 0
+
+    for idx, q_fmt in enumerate(slot_formats):
+        if q_fmt == 'SHORT_ANSWER':
+            kind = 'calculation' if is_calc_subject else 'concept_trap'
+        elif not is_calc_subject:
+            pool = ['theory', 'theory', 'concept_trap'] if not timed_exam else ['theory', 'concept_trap']
+            kind = rng.choice(pool)
+        elif timed_exam:
+            if streak_calc >= 2:
+                kind = rng.choice(['theory', 'concept_trap'])
+            else:
+                kind = rng.choices(
+                    ['theory', 'concept_trap', 'calculation'],
+                    weights=[0.30, 0.25, 0.45],
+                    k=1,
+                )[0]
+        else:
+            # Luyện tập / câu hỏi hằng ngày: xen kẽ rõ lí thuyết (~45%) + bẫy khái niệm (~25%) + tính toán (~30%)
+            if streak_calc >= 1 and idx % 2 == 1:
+                kind = rng.choice(['theory', 'concept_trap'])
+            else:
+                kind = rng.choices(
+                    ['theory', 'concept_trap', 'calculation'],
+                    weights=[0.45, 0.25, 0.30],
+                    k=1,
+                )[0]
+
+        if idx == 0 and is_calc_subject and q_fmt == 'MULTIPLE_CHOICE' and not timed_exam and n >= 2:
+            # Mở đầu bằng 1 câu lí thuyết/bẫy giúp học sinh vào nhịp thay vì bị dội tính toán ngay
+            kind = rng.choice(['theory', 'concept_trap'])
+
+        out.append(kind)
+        streak_calc = (streak_calc + 1) if kind == 'calculation' else 0
+    return out

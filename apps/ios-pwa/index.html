@@ -11,7 +11,79 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="MindClock" />
     <meta name="application-name" content="MindClock" />
-    <meta name="theme-color" content="#F7F7F2" id="mc-theme-color-meta" />
+    <meta name="theme-color" content="#EFF3F1" id="mc-theme-color-meta" />
+    <meta
+      name="description"
+      content="MindClock — ứng dụng báo thức học tập, luyện đề 12 môn THPT theo chuẩn QĐ 764/QĐ-BGDĐT (GDPT 2018), hình vẽ toán học trực quan và phòng học tập trung cho học sinh Việt Nam."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://mindclock.online/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:site_name" content="MindClock" />
+    <meta property="og:title" content="MindClock — Dậy đúng giờ. Nghĩ bằng chính mình." />
+    <meta
+      property="og:description"
+      content="Báo thức khởi động theo thời khóa biểu, luyện đề 12 môn chuẩn QĐ 764 có đồ thị/hình minh họa động và phòng học giữ chuỗi nhóm trên Android, iPhone và Web."
+    />
+    <meta property="og:url" content="https://mindclock.online/" />
+    <meta property="og:image" content="https://mindclock.online/icons/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="MindClock — Dậy đúng giờ. Nghĩ bằng chính mình." />
+    <meta
+      name="twitter:description"
+      content="Ứng dụng báo thức học tập, luyện đề 12 môn THPT chuẩn QĐ 764/QĐ-BGDĐT và phòng học tập trung."
+    />
+    <meta name="twitter:image" content="https://mindclock.online/icons/icon-512.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "MindClock",
+            "url": "https://mindclock.online/",
+            "logo": "https://mindclock.online/icons/icon-512.png"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "MindClock",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Android, iOS, Web",
+            "inLanguage": "vi",
+            "url": "https://mindclock.online/",
+            "downloadUrl": "https://mindclock.online/download",
+            "description": "Ứng dụng báo thức học tập cá nhân hóa theo thời khóa biểu, luyện đề 12 môn THPT chuẩn QĐ 764/QĐ-BGDĐT (GDPT 2018) với hình minh họa LaTeX động và phòng học tập trung.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "VND"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "MindClock hỗ trợ những môn học nào?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "MindClock hỗ trợ 12 môn THPT theo chương trình GDPT 2018: Toán, Ngữ văn (đọc hiểu), Tiếng Anh, Vật lí, Hóa học, Sinh học, Lịch sử, Địa lí, Giáo dục Kinh tế & Pháp luật, Tin học, Công nghệ (Công nghiệp) và Công nghệ (Nông nghiệp)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Đề luyện tập trên MindClock bám sát cấu trúc nào?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Đề luyện tập tuân thủ cấu trúc Quyết định 764/QĐ-BGDĐT (08/03/2024): Toán gồm 12 câu Phần I, 4 câu Phần II và 6 câu Phần III; Vật lí, Hóa học, Sinh học, Địa lí gồm 18/4/6; Lịch sử, GDKT&PL, Tin học, Công nghệ Công nghiệp và Công nghệ Nông nghiệp gồm 24 câu Phần I và 4 câu Phần II; Tiếng Anh gồm 40 câu trắc nghiệm."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=173" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=173" />
     <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon.png?v=173" />
@@ -27,6 +99,13 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:680px;margin:24px auto;padding:16px;font-family:sans-serif;line-height:1.6;">
+        <h1>MindClock — Dậy đúng giờ. Nghĩ bằng chính mình.</h1>
+        <p>Ứng dụng báo thức học tập theo thời khóa biểu, luyện đề 12 môn THPT chuẩn Quyết định 764/QĐ-BGDĐT (GDPT 2018) với đồ thị, bảng biến thiên và hình minh họa động trên Android, iPhone và Web.</p>
+        <p><a href="/download">Tải phiên bản Android (APK)</a></p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

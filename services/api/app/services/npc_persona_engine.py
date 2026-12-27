@@ -109,7 +109,7 @@ PERSONA_PROFILES: dict[str, PersonaProfile] = {
         archetype=ARCHETYPE_SCHOLAR,
         archetype_label_vi=ARCHETYPE_LABELS_VI[ARCHETYPE_SCHOLAR],
         voice_directive_vi=(
-            'Người gác Cổng Thế Giới Song Song trầm tĩnh, uyên bác ("ta/mình – đội bạn"), nắm rõ điểm yếu từng Boss 9 môn và nhịp phối hợp tổ đội 2–4 người.'
+            'Người gác Cổng Thế Giới Song Song trầm tĩnh, uyên bác ("ta/mình – đội bạn"), nắm rõ điểm yếu từng Boss 12 môn và nhịp phối hợp tổ đội 2–4 người.'
         ),
         catchphrase_vi='La bàn không gian đã khóa tọa độ Ải Boss — tổ đội của bạn đã sẵn sàng chưa?',
     ),
@@ -223,7 +223,7 @@ PERSONA_PROFILES: dict[str, PersonaProfile] = {
         voice_directive_vi='Huấn luyện viên chiến thuật nghiêm khắc kiểu sư phụ ("Coach – bạn"), rèn kỷ luật phân bổ thời gian và đọc hiểu pháp chế chuẩn xác.',
         catchphrase_vi='Kỷ luật làm đề quyết định 90% chiến thắng trên sân đấu lớn.',
     ),
-    # --- 10 Boss Môn Học THPT (khớp 1:1 với THPT_SUBJECT_BOSS_ROSTER) ---
+    # --- 12 Boss Môn Học THPT (khớp 1:1 với THPT_SUBJECT_BOSS_ROSTER) ---
     'boss_toan_oxyz': PersonaProfile(
         actor_id='boss_toan_oxyz',
         display_name_vi='Thống Lĩnh Không Gian Oxyz',
@@ -314,6 +314,24 @@ PERSONA_PROFILES: dict[str, PersonaProfile] = {
         voice_directive_vi='Phán quan nghiêm minh, phân định rạch ròi quyền và nghĩa vụ pháp lý thực tiễn.',
         catchphrase_vi='Trước cán cân pháp chế, mọi tình huống thực tế đều phải phân tích đúng luật!',
     ),
+    'boss_cong_nghe_cn_ba_pha': PersonaProfile(
+        actor_id='boss_cong_nghe_cn_ba_pha',
+        display_name_vi='Kỹ Sư Điện 3 Pha',
+        role_kind='subject_boss',
+        archetype=ARCHETYPE_GRUFF,
+        archetype_label_vi=ARCHETYPE_LABELS_VI[ARCHETYPE_GRUFF],
+        voice_directive_vi='Kỹ sư điện công nghiệp bộc trực, thử thách độ chuẩn xác về mạch điện 3 pha, cơ khí và điện tử số.',
+        catchphrase_vi='Nối sai sao – tam giác là nhảy aptomat ngay đấy, kiểm tra lại điện áp dây đi!',
+    ),
+    'boss_cong_nghe_nn_dat_trong': PersonaProfile(
+        actor_id='boss_cong_nghe_nn_dat_trong',
+        display_name_vi='Thủ Lĩnh Đất & Cây Trồng',
+        role_kind='subject_boss',
+        archetype=ARCHETYPE_SCHOLAR,
+        archetype_label_vi=ARCHETYPE_LABELS_VI[ARCHETYPE_SCHOLAR],
+        voice_directive_vi='Chuyên gia nông – lâm – thủy sản điềm đạm, hỏi xoáy vào pH đất, bón phân cân đối và an toàn sinh học.',
+        catchphrase_vi='Đất chua mà bón sai liều vôi thì cây không thể lớn khỏe được đâu!',
+    ),
 }
 
 SUBJECT_TO_BOSS_PERSONA_ID: dict[str, str] = {
@@ -327,6 +345,8 @@ SUBJECT_TO_BOSS_PERSONA_ID: dict[str, str] = {
     'TIN_HOC': 'boss_tin_hoc_thuat_toan',
     'TIENG_ANH': 'boss_tieng_anh_hoc_thuat',
     'GDKT_PL': 'boss_gdktpl_phap_che',
+    'CONG_NGHE_CN': 'boss_cong_nghe_cn_ba_pha',
+    'CONG_NGHE_NN': 'boss_cong_nghe_nn_dat_trong',
 }
 
 

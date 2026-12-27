@@ -721,14 +721,16 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
                 >
                   <div
                     style={{
-                      width: `${
+                      width: '100%',
+                      transform: `scaleX(${
                         pet.memberCount > 0
-                          ? Math.min(100, Math.round((pet.todayCareCount / pet.memberCount) * 100))
+                          ? Math.min(1, pet.todayCareCount / pet.memberCount)
                           : 0
-                      }%`,
+                      })`,
+                      transformOrigin: 'left center',
                       height: '100%',
                       background: pet.allMembersDoneToday ? '#F4B95F' : 'var(--green-main)',
-                      transition: 'width 240ms ease',
+                      transition: 'transform 240ms ease',
                     }}
                   />
                 </div>

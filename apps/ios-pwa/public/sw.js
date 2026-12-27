@@ -11,7 +11,6 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE).then((cache) => cache.addAll(CORE_URLS)).catch(() => undefined)
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

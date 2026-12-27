@@ -85,6 +85,12 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                 pt_d.setdefault('tex', f'${lbl_tex}$')
                 new_pts.append(pt_d)
             p_copy['points'] = new_pts
+        elif kind_ex == 'shaded_region':
+            p_copy.setdefault('shape', 'dual_parabola_eye')
+            p_copy.setdefault('unit', 'm')
+        elif kind_ex == 'solid_cross_section':
+            p_copy.setdefault('shape', 'paraboloid_cup')
+            p_copy.setdefault('unit', 'cm')
         enriched['params'] = p_copy
         return enriched
 
@@ -200,9 +206,10 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
 
         sphere_r: float | None = None
         if 'mặt cầu' in blob_low:
+            norm_sph = raw_blob.replace('²', '^2').replace('−', '-')
             sph = re.search(
-                r'\(\s*x\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)²\s*=\s*(\d+)',
-                raw_blob,
+                r'\(\s*x\s*([+-]\s*\d+)\s*\)\^2\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)\^2\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)\^2\s*=\s*(\d+)',
+                norm_sph,
             )
             if sph:
                 ix = -int(sph.group(1).replace(' ', ''))
@@ -235,10 +242,13 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                 'params': oxyz_params,
             }
 
-    # 4. Bảng biến thiên hàm bậc ba y = ax³ + bx² + cx + d
-    if 'bảng biến thiên' in blob_low and subj == 'TOAN':
+    # 4. Bảng biến thiên / Đồ thị hàm bậc ba y = ax³ + bx² + cx + d (hỗ trợ cả x^3/x^2 LaTeX và x³/x² Unicode)
+    if subj == 'TOAN' and any(
+        k in blob_low for k in ('bảng biến thiên', 'cực trị', 'đơn điệu', 'đồng biến', 'nghịch biến')
+    ):
         norm_cub = (
             raw_blob.replace(' ', '')
+            .replace('$', '')
             .replace('−', '-')
             .replace('³', '^3')
             .replace('²', '^2')
@@ -330,11 +340,12 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                         'formulaTex': f'$y = \\frac{{{num_tex}}}{{{den_tex}}}$',
                     },
                 }
+        compact_eq = raw_blob.replace(' ', '').replace('$', '').replace('²', '^2').replace('³', '^3')
         quad_m = re.search(
-            r'y=([-+]?\d*)x²([+-]\d+x)?([+-]\d+)?',
+            r'y=([-+]?\d*)x\^2([+-]\d+x)?([+-]\d+)?',
             compact_eq,
         )
-        if quad_m and 'x³' not in compact_eq:
+        if quad_m and 'x^3' not in compact_eq:
             qa_raw = quad_m.group(1)
             qa = -1.0 if qa_raw == '-' else (1.0 if qa_raw in ('', '+') else float(qa_raw))
             qb_raw = (quad_m.group(2) or '').replace('x', '')

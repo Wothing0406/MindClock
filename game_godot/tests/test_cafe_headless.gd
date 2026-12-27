@@ -143,8 +143,8 @@ func _run_suite() -> void:
 	await get_tree().process_frame
 	var focus_panel: PanelContainer = game.get("focus_room_panel") as PanelContainer
 	var desk_clk: AnimatedSprite2D = game.get("desk_clock_sprite") as AnimatedSprite2D
-	if focus_panel == null or not focus_panel.visible or desk_clk == null or desk_clk.scale.x < 0.8 or desk_clk.z_index < 1:
-		printerr("FAIL: Focus room did not display large Pixel Clock and Solo study panel")
+	if focus_panel == null or not focus_panel.visible or desk_clk == null or desk_clk.scale.x < 0.25 or desk_clk.scale.x > 0.45 or desk_clk.z_index < 1:
+		printerr("FAIL: Focus room did not display proportional desk Pixel Clock and Solo study panel")
 		get_tree().quit(1)
 		return
 	if not (game.get("spawned_peers") as Dictionary).is_empty() or (game.get("chat_bar") as Control).visible:
@@ -477,11 +477,105 @@ func _run_suite() -> void:
 		printerr("FAIL: 3-member Co-op Raid must spawn 2 visible ally heroes around the Giant Titan Boss")
 		get_tree().quit(1)
 		return
-	var lobby_subj_row: HBoxContainer = game.get("_raid_lobby_subj_row") as HBoxContainer
+	var lobby_subj_row: GridContainer = game.get("_raid_lobby_subj_row") as GridContainer
 	if lobby_subj_row == null or lobby_subj_row.get_child_count() < 12:
 		printerr("FAIL: T142 raid_lobby_modal must show 12 subject buttons before battle")
 		get_tree().quit(1)
 		return
+	for chk_s in ["GDKT_PL", "CONG_NGHE_CN", "CONG_NGHE_NN"]:
+		var chk_qs: Array = state_node.call("get_questions_for_subject", chk_s, 2)
+		if chk_qs.size() < 2 or str((chk_qs[0] as Dictionary).get("subject", "")) != chk_s:
+			printerr("FAIL: Missing offline questions for %s (got %s)" % [chk_s, str(chk_qs)])
+			get_tree().quit(1)
+			return
+		var kk_lbl_chk: String = str((chk_qs[0] as Dictionary).get("knowledge_kind_label", ""))
+		if kk_lbl_chk.is_empty():
+			printerr("FAIL: Missing knowledge_kind_label for %s" % chk_s)
+			get_tree().quit(1)
+			return
+	for fx_chk in ["slash_teal", "counter_amber", "heal_emerald", "victory_burst", "focus_halo", "walk_dust", "theory_insight", "dawn_bell_wave", "parry_shield", "subject_crit"]:
+		var fx_sf: SpriteFrames = load("res://resources/fx/%s.tres" % fx_chk) as SpriteFrames
+		if fx_sf == null or fx_sf.get_animation_names().is_empty():
+			printerr("FAIL: FX resource missing animations: %s" % fx_chk)
+			get_tree().quit(1)
+			return
+		var fx_a0: StringName = StringName(fx_sf.get_animation_names()[0])
+		if fx_sf.get_frame_count(fx_a0) < 4 or fx_sf.get_frame_texture(fx_a0, 0) == null:
+			printerr("FAIL: FX resource %s has too few frames or missing texture: %d" % [fx_chk, fx_sf.get_frame_count(fx_a0)])
+			get_tree().quit(1)
+			return
+	for b_chk in ["boss-dao-ham", "boss-vat-ly", "boss-phan-ung", "boss-sinh-hoc", "boss-ngu-van", "boss-lich-su", "boss-dia-ly", "boss-ngu-phap", "boss-tin-hoc", "boss-gdkt-pl", "boss-cong-nghe-cn", "boss-cong-nghe-nn"]:
+		var b_sf: SpriteFrames = load("res://resources/characters/%s.tres" % b_chk) as SpriteFrames
+		if b_sf == null or not b_sf.has_animation(&"hit") or not b_sf.has_animation(&"rage") or not b_sf.has_animation(&"defeat"):
+			printerr("FAIL: Boss SpriteFrames %s must include hit/rage/defeat animations" % b_chk)
+			get_tree().quit(1)
+			return
+	game.call("switch_zone", "cafe-main")
+	await _maybe_capture("v2_00_cafe_main.png")
+	game.call("switch_zone", "challenge-sanctuary")
+	if str(state_node.get("current_zone")) != "challenge-sanctuary" or (game.get("spawned_npcs") as Array).size() < 2:
+		printerr("FAIL: Dawn Sanctuary (challenge-sanctuary) must load and spawn >= 2 guide NPCs")
+		get_tree().quit(1)
+		return
+	await _maybe_capture("v2_01_dawn_sanctuary.png")
+	var math_dedup_qs: Array = state_node.call("get_questions_for_subject", "TOAN", 10)
+	for mq_chk in math_dedup_qs:
+		if str((mq_chk as Dictionary).get("format", "")) == "mcq":
+			var opts_chk: Array = (mq_chk as Dictionary).get("options", [])
+			var seen_o: Dictionary = {}
+			for o_val in opts_chk:
+				var o_str: String = str(o_val).strip_edges()
+				if seen_o.has(o_str):
+					printerr("FAIL: Duplicate MCQ option '%s' in %s" % [o_str, str(mq_chk.get("q", ""))])
+					get_tree().quit(1)
+					return
+				seen_o[o_str] = true
+	game.call("switch_zone", "group-study-room")
+	await _maybe_capture("v2_02_group_study_room.png")
+	game.call("switch_zone", "solo-study-room")
+	var solo_drink: Sprite2D = game.get("served_drink_sprite") as Sprite2D
+	var solo_clk: AnimatedSprite2D = game.get("desk_clock_sprite") as AnimatedSprite2D
+	if solo_drink == null or solo_drink.scale.x > 0.16 or solo_clk == null or solo_clk.scale.x > 0.40:
+		printerr("FAIL: Desk drink/clock scale is oversized (drink=%s clock=%s)" % [str(solo_drink.scale if solo_drink else Vector2.ZERO), str(solo_clk.scale if solo_clk else Vector2.ZERO)])
+		get_tree().quit(1)
+		return
+	var orig_drink_id: String = str(state_node.get("served_drink_id"))
+	state_node.set("served_drink_id", "ca-phe-sua-da")
+	var cbuff: Dictionary = state_node.call("get_active_drink_buff")
+	state_node.set("served_drink_id", orig_drink_id)
+	if int(cbuff.get("crit_window_ms", 0)) != 21000:
+		printerr("FAIL: Coffee drink buff must extend crit window to 21000ms")
+		get_tree().quit(1)
+		return
+	var prev_eq: Array = (state_node.get("equipped_decor_ids") as Array).duplicate()
+	var eq_test: Array[String] = ["den_am_sunset", "dia_lofi_vinyl", "bo_sach_thu_khoa"]
+	state_node.set("equipped_decor_ids", eq_test)
+	game.call("_sync_desk_visuals")
+	var d_grp: Node2D = game.get("_solo_decor_group") as Node2D
+	if d_grp == null or d_grp.get_child_count() < 3:
+		printerr("FAIL: Real decor sprites must render in _solo_decor_group")
+		get_tree().quit(1)
+		return
+	for d_ch in d_grp.get_children():
+		if not (d_ch is Sprite2D):
+			printerr("FAIL: Placeholder non-Sprite2D decor detected: %s" % d_ch.get_class())
+			get_tree().quit(1)
+			return
+	state_node.set("equipped_decor_ids", prev_eq)
+	state_node.call("start_raid_battle")
+	game.call("switch_zone", "boss-arena")
+	game.call("start_live_onmap_boss_raid", "TOAN")
+	# Kiểm tra chuyển Pha 2 ở <= 50% HP rồi reset trận về Pha 1 sạch sẽ cho các test phía sau
+	state_node.set("raid_boss_hp", int(float(state_node.get("raid_boss_max_hp")) * 0.52))
+	state_node.set("raid_phase", 1)
+	var ph_res: Dictionary = state_node.call("resolve_raid_combat_turn", true, 100, 12000, false, "theory")
+	if int(ph_res.get("phase", 1)) != 2 or not bool(ph_res.get("phase_changed", false)):
+		printerr("FAIL: Boss must transition to Phase 2 Enrage at <=50% HP (got %s)" % str(ph_res))
+		get_tree().quit(1)
+		return
+	state_node.call("start_raid_battle")
+	game.call("switch_zone", "boss-arena")
+	game.call("start_live_onmap_boss_raid", "TOAN")
 	var scope_lbl: Label = game.get("_lbl_live_boss_scope") as Label
 	if scope_lbl == null or not scope_lbl.text.contains("Toán") or scope_lbl.text.contains("Mức:") or scope_lbl.text.contains("Gemini"):
 		printerr("FAIL: T142 live_boss_top_hud must show clean student-friendly scope badge on Boss header")

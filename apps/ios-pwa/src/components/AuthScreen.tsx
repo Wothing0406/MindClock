@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { UserFacingError, iosApi } from '../lib/apiClient';
+import { ALL_THPT_SUBJECTS } from '../lib/catalog';
 import { detectIosEnvironment } from '../lib/iosBridge';
 import { StoredAuthSession } from '../lib/offlineStore';
 import { soundEngine } from '../lib/soundEngine';
@@ -13,18 +14,10 @@ interface AuthScreenProps {
 
 const GRADE_OPTIONS = ['Lớp 10', 'Lớp 11', 'Lớp 12'];
 
-const SUBJECT_CHOICES: Array<{ code: string; label: string }> = [
-  { code: 'TOAN', label: 'Toán' },
-  { code: 'VAT_LY', label: 'Vật lí' },
-  { code: 'HOA_HOC', label: 'Hóa học' },
-  { code: 'TIENG_ANH', label: 'Tiếng Anh' },
-  { code: 'NGU_VAN', label: 'Ngữ văn' },
-  { code: 'SINH_HOC', label: 'Sinh học' },
-  { code: 'LICH_SU', label: 'Lịch sử' },
-  { code: 'DIA_LY', label: 'Địa lí' },
-  { code: 'TIN_HOC', label: 'Tin học' },
-  { code: 'GDKT_PL', label: 'Kinh tế & Pháp luật' },
-];
+const SUBJECT_CHOICES: Array<{ code: string; label: string }> = ALL_THPT_SUBJECTS.map((s) => ({
+  code: s.code,
+  label: s.labelVi,
+}));
 
 const EMAIL_TYPOS: Record<string, string> = {
   'gmai.com': 'gmail.com',

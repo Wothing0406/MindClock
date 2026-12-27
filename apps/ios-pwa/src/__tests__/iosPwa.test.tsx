@@ -7,7 +7,6 @@ import { AvatarBadgeView, BadgeArtView, MamPetView, MindClockAiAvatar } from '..
 import { CafeGameScreen } from '../components/CafeGameScreen';
 import { CommitmentGroupsModal } from '../components/CommitmentGroupsModal';
 import { FloatingMiniPetOverlay } from '../components/FloatingMiniPetOverlay';
-import { FocusShiftScreen } from '../components/FocusShiftScreen';
 import { IosOnboardingGuide } from '../components/IosOnboardingGuide';
 import { MathText } from '../components/MathText';
 import { MindClockLogo } from '../components/MindClockLogo';
@@ -15,7 +14,7 @@ import { OnboardingPlanModal } from '../components/OnboardingPlanModal';
 import { ProfileScreen } from '../components/ProfileScreen';
 import { QuestionDiagramCard } from '../components/QuestionDiagramCard';
 import { StreakFlameBanner } from '../components/StreakFlameBanner';
-import { FriendlyPvpPanel, StudyRoomsPanel } from '../components/StudyRoomsAndPvpPanel';
+import { FriendlyPvpPanel } from '../components/StudyRoomsAndPvpPanel';
 import {
   TodayDashboardScreen,
   parseMultiLineScheduleText,
@@ -616,21 +615,8 @@ describe('MindClock Web 1:1 Android Clone & Strict Microcopy Suite (T153 -> T167
     expect(cGroups.textContent).toContain('Giải tán nhóm');
     expect(cGroups.textContent).toContain('Quy tắc Chuỗi Cá Nhân & Chuỗi Nhóm');
 
-    const { container: cRooms } = render(<StudyRoomsPanel user={SAMPLE_USER} />);
-    expect(cRooms.textContent).toContain('Còn chỗ');
-    expect(cRooms.textContent).toContain('8 bạn');
-
     const { container: cPvp } = render(<FriendlyPvpPanel user={SAMPLE_USER} />);
     expect(cPvp.textContent).toContain('Đấu tập nhanh');
-
-    const { container: cFocus } = render(
-      <FocusShiftScreen
-        todayFocusMinutes={25}
-        groups={SAMPLE_HUB.groups}
-        onRefreshHub={async () => undefined}
-      />
-    );
-    expect(cFocus.textContent?.includes('Trò chuyện bàn học')).toBe(false);
 
     const { container: cCafe } = render(
       <CafeGameScreen
@@ -684,9 +670,7 @@ describe('MindClock Web 1:1 Android Clone & Strict Microcopy Suite (T153 -> T167
       cAlarmEd,
       cToday,
       cGroups,
-      cRooms,
       cPvp,
-      cFocus,
       cCafe,
       cAi,
       cProfile,

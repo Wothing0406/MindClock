@@ -15,7 +15,7 @@ enum NpcRoutineState {
 const AMBIENT_BUBBLE_LINES: Dictionary = {
 	"minh-barista": [
 		"Mẻ Cà phê sữa đá mới pha thơm lừng đây!",
-		"Ngồi bàn Đốt giờ 25p nhận Xu gọi nước nhé!",
+		"Ngồi bàn tập trung 25p nhận Xu gọi nước nhé!",
 		"Trà đào cam sả mát lạnh tỉnh ngủ liền!",
 	],
 	"thay-kien-toan": [
@@ -29,7 +29,7 @@ const AMBIENT_BUBBLE_LINES: Dictionary = {
 		"Cần gỡ mệnh đề quan hệ ghé chị chỉ mẹo 5s!",
 	],
 	"linh-ban-hoc": [
-		"Ngồi chung bàn Đốt giờ 25 phút với tớ nha!",
+		"Ngồi chung bàn tập trung 25 phút với tớ nha!",
 		"Học có bạn canh đồng hồ đỡ buồn ngủ hẳn!",
 		"Xong phiên nhớ nhẩm lại 1 công thức cùng tớ!",
 	],
@@ -74,7 +74,7 @@ const AMBIENT_BUBBLE_LINES: Dictionary = {
 @export var display_name: String = "Minh Barista"
 @export var subject_code: String = "HOA_HOC"
 @export var interact_kind: String = "barista" # barista | mentor | boss | study_buddy
-@export var greeting_vi: String = "Chào buổi sáng! Hôm nay bạn muốn gọi món gì để bắt đầu phiên Đốt giờ?"
+@export var greeting_vi: String = "Chào buổi sáng! Hôm nay bạn muốn bắt đầu ca học tập trung nào?"
 @export var patrol_span: Vector2 = Vector2.ZERO
 
 var home_pos: Vector2 = Vector2.ZERO

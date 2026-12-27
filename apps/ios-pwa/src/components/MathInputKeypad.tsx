@@ -41,8 +41,8 @@ export const MathInputKeypad: React.FC<MathInputKeypadProps> = ({
         marginTop: 8,
         padding: '8px 10px',
         borderRadius: 12,
-        background: 'var(--bg-warm-soft)',
-        border: '1px solid var(--border-soft)',
+        background: 'var(--bg-soft)',
+        border: '1px solid var(--border-warm)',
       }}
     >
       {showTrueFalseTokens && (

@@ -1021,38 +1021,6 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
     );
   }
 
-  if (kind === 'function_graph') {
-    const family = String(params.family || 'exponential');
-    const formulaTex = String(params.formulaTex || '$y = a^x$');
-    const asymptoteTex = String(params.asymptoteTex || params.periodTex || '');
-    const anchorTex = String(params.anchorTex || params.rangeTex || '');
-    const pathD =
-      family === 'trig'
-        ? 'M 40 70 Q 75 22, 110 70 T 180 70 T 250 70'
-        : family === 'logarithmic'
-          ? 'M 102 124 Q 112 72, 165 50 T 268 24'
-          : 'M 42 104 Q 130 100, 170 64 T 244 18';
-    return (
-      <div style={boxStyle} aria-label="Đồ thị hàm số chuẩn LaTeX" data-diagram-kind="function_graph">
-        {titleEl}
-        <div style={stageWrapStyle(138)}>
-          <svg viewBox="0 0 300 138" width="100%" height="100%" role="img">
-            <line x1="34" y1="108" x2="276" y2="108" stroke="#1F2421" strokeWidth="1.4" />
-            <line x1="96" y1="14" x2="96" y2="128" stroke="#1F2421" strokeWidth="1.4" />
-            <path d={pathD} fill="none" stroke="#1A6B54" strokeWidth="2.3" />
-          </svg>
-          <TexPin x={268} y={16} vbH={138} tex={formulaTex} color="#1A6B54" align="right" bg />
-          {asymptoteTex && (
-            <TexPin x={42} y={24} vbH={138} tex={asymptoteTex} color="#C84B31" fontSize="0.72rem" />
-          )}
-          {anchorTex && (
-            <TexPin x={144} y={88} vbH={138} tex={anchorTex} color="#3D4F49" fontSize="0.72rem" bg />
-          )}
-        </div>
-      </div>
-    );
-  }
-
   if (kind === 'three_phase_circuit') {
     const conn = String(params.connection || 'star');
     const lineVoltageTex = String(params.lineVoltageTex || '$U_d$');
@@ -1129,38 +1097,203 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
     );
   }
 
-  if (kind === 'harmonic_wave') {
-    const ampTex = String(params.amplitudeTex || 'A');
-    const periodTex = String(params.periodTex || 'T');
-    const axisLabelTex = String(params.axisLabelTex || 'x');
-    const pts: string[] = [];
-    for (let i = 0; i <= 80; i += 1) {
-      const t = i / 80;
-      const x = 30 + t * 240;
-      const y = 78 - Math.sin(t * Math.PI * 2 * 1.5) * 40;
-      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+  if (kind === 'shaded_region') {
+    const shape = String(params.shape || 'dual_parabola_eye');
+    const unit = String(params.unit || '');
+    const uSuffix = unit ? ` ${unit}` : '';
+    const hatchId = `mcHatch_${shape}`;
+    if (shape === 'wall_semicircle_parabola') {
+      const wVal = Number(params.width || 6);
+      const hVal = Number(params.height || 3);
+      const bVal = Number(params.halfSpan || wVal / 4);
+      const hpVal = Number(params.parabolaHeight || hVal * 0.67);
+      const rx = 104;
+      const x0 = 150 - rx;
+      const x1 = 150 + rx;
+      const yBot = 148;
+      const yTop = 148 - rx;
+      const pxL = 150 - (bVal / (wVal / 2)) * rx;
+      const pxR = 150 + (bVal / (wVal / 2)) * rx;
+      const pCtrlY = yBot - 2 * (hpVal / hVal) * rx;
+      const rectMinusSemiPath = `M ${x0},${yBot} L ${x0},${yTop} L ${x1},${yTop} L ${x1},${yBot} A ${rx},${rx} 0 0,0 ${x0},${yBot} Z`;
+      const parabolPath = `M ${pxL},${yBot} Q 150,${pCtrlY} ${pxR},${yBot} Z`;
+      return (
+        <div style={boxStyle} aria-label="Hình minh họa tường nửa đường tròn và parabol" data-diagram-kind="shaded_region">
+          {titleEl}
+          <div style={stageWrapStyle(178)}>
+            <svg viewBox="0 0 300 178" width="100%" height="100%" role="img">
+              <defs>
+                <pattern id={hatchId} width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#126F73" strokeWidth="1.4" strokeOpacity="0.55" />
+                </pattern>
+              </defs>
+              <path d={rectMinusSemiPath} fill={`url(#${hatchId})`} stroke="#1B2741" strokeWidth="1.7" />
+              <path d={`M ${x0},${yBot} A ${rx},${rx} 0 0,1 ${x1},${yBot}`} fill="#FFFFFF" stroke="#1B2741" strokeWidth="1.6" />
+              <path d={parabolPath} fill="rgba(212,137,28,0.22)" stroke="#B45309" strokeWidth="2.1" />
+              <line x1={x0} y1={yBot} x2={x1} y2={yBot} stroke="#1B2741" strokeWidth="1.8" />
+              <line x1="150" y1={yBot} x2="150" y2={yBot - (hpVal / hVal) * rx} stroke="#B45309" strokeWidth="1.3" strokeDasharray="3 3" />
+              <circle cx="150" cy={yBot - (hpVal / hVal) * rx} r="3" fill="#B45309" />
+            </svg>
+            <TexPin x={150} y={24} vbH={178} tex={`$${wVal}${uSuffix}$`} color="#1B2741" bg fontSize="0.8rem" />
+            <TexPin x={274} y={96} vbH={178} tex={`$${hVal}${uSuffix}$`} color="#1B2741" fontSize="0.8rem" />
+            <TexPin x={150} y={164} vbH={178} tex={`$h_p = ${hpVal}${uSuffix},\\; b = ${bVal}${uSuffix}$`} color="#9A5B00" bg fontSize="0.76rem" />
+          </div>
+        </div>
+      );
     }
+
+    if (shape === 'square_two_parabolas') {
+      const side = Number(params.side || 6);
+      const x0 = 96;
+      const y0 = 148;
+      const sz = 108;
+      const pts1: string[] = [];
+      const pts2: string[] = [];
+      for (let i = 0; i <= 32; i += 1) {
+        const t = i / 32;
+        pts1.push(`${(x0 + t * sz).toFixed(1)},${(y0 - t * t * sz).toFixed(1)}`);
+        pts2.unshift(`${(x0 + t * sz).toFixed(1)},${(y0 - Math.sqrt(t) * sz).toFixed(1)}`);
+      }
+      const leafPath = `M ${pts1.join(' L ')} L ${pts2.join(' L ')} Z`;
+      return (
+        <div style={boxStyle} aria-label="Hình vuông và hai đường cong đối xứng" data-diagram-kind="shaded_region">
+          {titleEl}
+          <div style={stageWrapStyle(178)}>
+            <svg viewBox="0 0 300 178" width="100%" height="100%" role="img">
+              <rect x={x0} y={y0 - sz} width={sz} height={sz} fill="#F8FAFC" stroke="#1B2741" strokeWidth="1.8" />
+              <path d={leafPath} fill="rgba(18,111,115,0.28)" stroke="#126F73" strokeWidth="2.1" />
+              <line x1={x0} y1={y0} x2={x0 + sz} y2={y0 - sz} stroke="#94A3B8" strokeWidth="1" strokeDasharray="3 3" />
+              <circle cx={x0} cy={y0} r="3" fill="#1B2741" />
+              <circle cx={x0 + sz} cy={y0 - sz} r="3" fill="#126F73" />
+            </svg>
+            <TexPin x={84} y={154} vbH={178} tex="$O$" color="#1B2741" fontSize="0.78rem" />
+            <TexPin x={218} y={36} vbH={178} tex={`$B(${side};\\,${side})$`} color="#126F73" fontSize="0.76rem" />
+            <TexPin x={150} y={165} vbH={178} tex={`$a = ${side}${uSuffix}$`} color="#1B2741" bg fontSize="0.78rem" />
+          </div>
+        </div>
+      );
+    }
+
+    if (shape === 'two_cubic_ratio') {
+      const roots = Array.isArray(params.roots) ? params.roots.map(Number) : [-4, -1, 4];
+      const [r1, r2, r3] = roots.length >= 3 ? roots : [-4, -1, 4];
+      const xMin = r1 - 0.6;
+      const xMax = r3 + 0.6;
+      const mapX = (xv: number) => 28 + ((xv - xMin) / (xMax - xMin)) * 244;
+      const evalH = (xv: number) => (xv - r1) * (xv - r2) * (xv - r3);
+      let maxAbs = 1;
+      for (let i = 0; i <= 80; i += 1) {
+        maxAbs = Math.max(maxAbs, Math.abs(evalH(xMin + ((xMax - xMin) * i) / 80)));
+      }
+      const mapY = (yv: number) => 88 - (yv / maxAbs) * 56;
+      const seg = (a: number, b: number) => {
+        const pts: string[] = [];
+        for (let i = 0; i <= 32; i += 1) {
+          const xv = a + ((b - a) * i) / 32;
+          pts.push(`${mapX(xv).toFixed(1)},${mapY(evalH(xv)).toFixed(1)}`);
+        }
+        return pts;
+      };
+      const s1Path = `M ${mapX(r1).toFixed(1)},88 L ${seg(r1, r2).join(' L ')} L ${mapX(r2).toFixed(1)},88 Z`;
+      const s2Path = `M ${mapX(r2).toFixed(1)},88 L ${seg(r2, r3).join(' L ')} L ${mapX(r3).toFixed(1)},88 Z`;
+      return (
+        <div style={boxStyle} aria-label="Hai đồ thị bậc ba cắt nhau tại 3 điểm" data-diagram-kind="shaded_region">
+          {titleEl}
+          <div style={stageWrapStyle(172)}>
+            <svg viewBox="0 0 300 172" width="100%" height="100%" role="img">
+              <line x1="20" y1="88" x2="282" y2="88" stroke="#334155" strokeWidth="1.5" />
+              <line x1={mapX(0)} y1="16" x2={mapX(0)} y2="156" stroke="#94A3B8" strokeWidth="1.1" strokeDasharray="3 3" />
+              <path d={s1Path} fill="rgba(18,111,115,0.28)" stroke="#126F73" strokeWidth="1.8" />
+              <path d={s2Path} fill="rgba(212,137,28,0.26)" stroke="#B45309" strokeWidth="1.8" />
+              <polyline fill="none" stroke="#1B2741" strokeWidth="2.1" points={seg(xMin, xMax).join(' ')} />
+              {[r1, r2, r3].map((rv) => (
+                <circle key={rv} cx={mapX(rv)} cy={88} r="3.2" fill="#B23A48" />
+              ))}
+            </svg>
+            <TexPin x={(mapX(r1) + mapX(r2)) / 2} y={56} vbH={172} tex="$S_1$" color="#126F73" bg fontSize="0.82rem" />
+            <TexPin x={(mapX(r2) + mapX(r3)) / 2} y={120} vbH={172} tex="$S_2$" color="#9A5B00" bg fontSize="0.82rem" />
+            <TexPin x={150} y={156} vbH={172} tex={`$x_1=${r1},\\; x_2=${r2},\\; x_3=${r3}$`} color="#1B2741" bg fontSize="0.76rem" />
+          </div>
+        </div>
+      );
+    }
+
+    // Default: dual_parabola_eye
+    const cHalf = Number(params.halfSpan || 3);
+    const topY = Number(params.topY || 2);
+    const botY = Number(params.bottomY || -1);
+    const yZero = 92;
+    const scaleY = 48 / Math.max(Math.abs(topY), Math.abs(botY), 1);
+    const xL = 52;
+    const xR = 248;
+    const eyePath = `M ${xL},${yZero} Q 150,${yZero - 2 * topY * scaleY} ${xR},${yZero} Q 150,${yZero - 2 * botY * scaleY} ${xL},${yZero} Z`;
     return (
-      <div style={boxStyle} aria-label="Đồ thị dao động / sóng hình sin" data-diagram-kind="harmonic_wave">
+      <div style={boxStyle} aria-label="Logo hai parabol đối xứng" data-diagram-kind="shaded_region">
         {titleEl}
-        <div style={stageWrapStyle(156)}>
-          <svg viewBox="0 0 300 156" width="100%" height="100%" role="img">
-            <line x1="28" y1="128" x2="28" y2="20" stroke="#334155" strokeWidth="1.6" />
-            <line x1="22" y1="78" x2="282" y2="78" stroke="#334155" strokeWidth="1.6" />
-            <line x1="24" y1="38" x2="274" y2="38" stroke="#94A3B8" strokeWidth="1" strokeDasharray="4 3" />
-            <line x1="24" y1="118" x2="274" y2="118" stroke="#94A3B8" strokeWidth="1" strokeDasharray="4 3" />
-            <polyline fill="none" stroke="#126F73" strokeWidth="2.5" points={pts.join(' ')} />
-            <line x1="70" y1="78" x2="70" y2="38" stroke="#D4891C" strokeWidth="1.6" strokeDasharray="3 2" />
-            <line x1="70" y1="132" x2="230" y2="132" stroke="#1D4ED8" strokeWidth="1.6" />
-            <line x1="70" y1="126" x2="70" y2="138" stroke="#1D4ED8" strokeWidth="1.4" />
-            <line x1="230" y1="126" x2="230" y2="138" stroke="#1D4ED8" strokeWidth="1.4" />
-            <circle cx="70" cy="38" r="3.5" fill="#D4891C" />
-            <circle cx="230" cy="38" r="3.5" fill="#D4891C" />
+        <div style={stageWrapStyle(172)}>
+          <svg viewBox="0 0 300 172" width="100%" height="100%" role="img">
+            <line x1="22" y1={yZero} x2="278" y2={yZero} stroke="#334155" strokeWidth="1.5" />
+            <line x1="150" y1="18" x2="150" y2="156" stroke="#334155" strokeWidth="1.5" />
+            <path d={eyePath} fill="rgba(18,111,115,0.26)" stroke="#126F73" strokeWidth="2.2" />
+            <circle cx={xL} cy={yZero} r="3" fill="#B23A48" />
+            <circle cx={xR} cy={yZero} r="3" fill="#B23A48" />
           </svg>
-          <TexPin x={16} y={36} vbH={156} tex={`+${ampTex}`} color="#9A5B00" align="left" fontSize="0.76rem" />
-          <TexPin x={16} y={118} vbH={156} tex={`-${ampTex}`} color="#9A5B00" align="left" fontSize="0.76rem" />
-          <TexPin x={282} y={76} vbH={156} tex={axisLabelTex} color="#1B2741" align="right" fontSize="0.78rem" />
-          <TexPin x={150} y={142} vbH={156} tex={periodTex} color="#1D4ED8" bg fontSize="0.78rem" />
+          <TexPin x={xL} y={yZero + 16} vbH={172} tex={`$-${cHalf}$`} color="#1B2741" fontSize="0.78rem" />
+          <TexPin x={xR} y={yZero + 16} vbH={172} tex={`$${cHalf}$`} color="#1B2741" fontSize="0.78rem" />
+          <TexPin x={150} y={24} vbH={172} tex={`$(0;\\,${topY})$`} color="#126F73" bg fontSize="0.76rem" />
+          <TexPin x={150} y={154} vbH={172} tex={`$(0;\\,${botY})$`} color="#9A5B00" bg fontSize="0.76rem" />
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'solid_cross_section') {
+    const shape = String(params.shape || 'paraboloid_cup');
+    const unit = String(params.unit || '');
+    const uSuffix = unit ? ` ${unit}` : '';
+    if (shape === 'equilateral_cross_section') {
+      const rVal = Number(params.radius || 1);
+      return (
+        <div style={boxStyle} aria-label="Vật thể đáy tròn thiết diện tam giác đều" data-diagram-kind="solid_cross_section">
+          {titleEl}
+          <div style={stageWrapStyle(172)}>
+            <svg viewBox="0 0 300 172" width="100%" height="100%" role="img">
+              <ellipse cx="150" cy="116" rx="92" ry="30" fill="rgba(18,111,115,0.12)" stroke="#126F73" strokeWidth="1.8" />
+              <line x1="58" y1="116" x2="242" y2="116" stroke="#334155" strokeWidth="1.3" strokeDasharray="3 3" />
+              <polygon points="108,136 192,96 150,28" fill="rgba(212,137,28,0.25)" stroke="#B45309" strokeWidth="2.1" />
+              <line x1="150" y1="28" x2="150" y2="116" stroke="#B45309" strokeWidth="1.2" strokeDasharray="3 3" />
+              <circle cx="150" cy="116" r="3" fill="#1B2741" />
+            </svg>
+            <TexPin x={150} y={158} vbH={172} tex={`$R = ${rVal}${uSuffix}$ · thiết diện tam giác đều`} color="#1B2741" bg fontSize="0.78rem" />
+          </div>
+        </div>
+      );
+    }
+    const diam = Number(params.diameter || 8);
+    const height = Number(params.height || 10);
+    const fillFrac = Math.min(0.9, Math.max(0.1, Number(params.fillFraction || 0.25)));
+    const hFrac = Math.sqrt(fillFrac);
+    const yTop = 36;
+    const yBot = 148;
+    const rx = 56;
+    const yWater = yBot - (yBot - yTop) * hFrac;
+    const rWater = rx * hFrac;
+    return (
+      <div style={boxStyle} aria-label="Ly thủy tinh parabol tròn xoay có mực nước" data-diagram-kind="solid_cross_section">
+        {titleEl}
+        <div style={stageWrapStyle(176)}>
+          <svg viewBox="0 0 300 176" width="100%" height="100%" role="img">
+            <path d={`M ${150 - rx},${yTop} Q 150,${yBot + (yBot - yTop) * 0.98} ${150 + rx},${yTop}`} fill="#F8FAFC" stroke="#1B2741" strokeWidth="2.1" />
+            <path d={`M ${150 - rWater},${yWater} Q 150,${yBot + (yBot - yWater) * 0.98} ${150 + rWater},${yWater} Z`} fill="rgba(18,111,115,0.28)" stroke="#126F73" strokeWidth="1.6" />
+            <ellipse cx="150" cy={yTop} rx={rx} ry="11" fill="none" stroke="#1B2741" strokeWidth="1.7" />
+            <ellipse cx="150" cy={yWater} rx={rWater} ry="6" fill="rgba(18,111,115,0.18)" stroke="#126F73" strokeWidth="1.4" />
+            <line x1="224" y1={yTop} x2="224" y2={yBot} stroke="#64748B" strokeWidth="1.3" />
+            <line x1="218" y1={yTop} x2="230" y2={yTop} stroke="#64748B" strokeWidth="1.3" />
+            <line x1="218" y1={yBot} x2="230" y2={yBot} stroke="#64748B" strokeWidth="1.3" />
+          </svg>
+          <TexPin x={150} y={20} vbH={176} tex={`$D = ${diam}${uSuffix}$`} color="#1B2741" bg fontSize="0.78rem" />
+          <TexPin x={262} y={92} vbH={176} tex={`$H = ${height}${uSuffix}$`} color="#1B2741" fontSize="0.78rem" />
+          <TexPin x={64} y={yWater} vbH={176} tex={`$h_1$`} color="#126F73" bg fontSize="0.78rem" />
         </div>
       </div>
     );

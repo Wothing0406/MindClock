@@ -33,7 +33,7 @@ describe('T193 — GroupPixelChatCard 3-phase lock & 1-tap pixel signals', () =>
     expect(screen.getByPlaceholderText('Nhắn nhanh với nhóm...')).toBeInTheDocument();
 
     // Switch to focus_running -> locks free text
-    fireEvent.click(screen.getByRole('button', { name: 'Đang đốt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Trong ca' }));
     expect(screen.queryByPlaceholderText('Nhắn nhanh với nhóm...')).toBeNull();
     expect(screen.getByText(/Đang khóa chat tự do/)).toBeInTheDocument();
 

@@ -469,22 +469,30 @@ async function requestJson<T>(
   return (parsedJson ?? ({} as Record<string, unknown>)) as unknown as T;
 }
 
+let refreshInFlight: Promise<boolean> | null = null;
+
 async function tryRefreshSession(refreshToken: string): Promise<boolean> {
-  try {
-    const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ refreshToken }),
-    });
-    if (!res.ok) return false;
-    const parsed = (await res.json()) as ApiEnvelope<StoredAuthSession>;
-    if (!parsed.success || !parsed.data?.idToken) return false;
-    saveStoredSession(parsed.data);
-    return true;
-  } catch {
-    return false;
-  }
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!res.ok) return false;
+      const parsed = (await res.json()) as ApiEnvelope<StoredAuthSession>;
+      if (!parsed.success || !parsed.data?.idToken) return false;
+      saveStoredSession(parsed.data);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
 }
 
 export const iosApi = {
@@ -2195,6 +2203,8 @@ export const iosApi = {
     subjectCode: string;
     tier: number;
     tierLabelVi: string;
+    knowledgeKind?: 'theory' | 'concept_trap' | 'calculation' | string;
+    knowledgeKindLabelVi?: string;
     xp: number;
     streak: number;
     completedToday: boolean;

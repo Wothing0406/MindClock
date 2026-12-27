@@ -1389,7 +1389,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                           <button
                             type="button"
                             className="btn btn-ghost btn-compact"
-                            style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.78rem' }}
+                            style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.85rem' }}
                             onClick={() =>
                               setExpandedCorrectIds((prev) => ({
                                 ...prev,
@@ -1554,8 +1554,8 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 </strong>
                 <span
                   style={{
-                    fontSize: '0.78rem',
-                    padding: '3px 8px',
+                    fontSize: '0.85rem',
+                    padding: '3px 9px',
                     borderRadius: 999,
                     background: 'rgba(255,255,255,0.14)',
                     fontWeight: 700,
@@ -1567,8 +1567,8 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 </span>
                 <span
                   style={{
-                    fontSize: '0.76rem',
-                    padding: '3px 8px',
+                    fontSize: '0.85rem',
+                    padding: '3px 9px',
                     borderRadius: 999,
                     background: timedExam ? 'rgba(244,185,95,0.24)' : 'rgba(52,211,153,0.22)',
                     color: timedExam ? '#FDE68A' : '#A7F3D0',
@@ -1712,7 +1712,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   <div
                     className="exam-meter-fill"
                     style={{
-                      width: `${timedExam ? timeLeftPct : Math.round(((currentIdx + 1) / Math.max(1, questions.length)) * 100)}%`,
+                      transform: `scaleX(${Math.max(0, Math.min(1, (timedExam ? timeLeftPct : Math.round(((currentIdx + 1) / Math.max(1, questions.length)) * 100)) / 100))})`,
                       background: timedExam ? timeBarColor : '#34D399',
                     }}
                   />
@@ -1735,7 +1735,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   <div
                     className="exam-meter-fill"
                     style={{
-                      width: `${Math.max(6, burnMilestonePct)}%`,
+                      transform: `scaleX(${Math.max(0.06, Math.min(1, burnMilestonePct / 100))})`,
                       background: burnPausedIdle ? '#D97706' : '#F4B95F',
                     }}
                   />
@@ -1784,7 +1784,13 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
 
         <div className="exam-arena-body">
           <div
-            className="exam-arena-sheet mc-question-calm-card"
+            className={`exam-arena-sheet mc-question-calm-card ${
+              curFormat === 'true_false'
+                ? 'mc-question-part-tf'
+                : curFormat === 'short_answer'
+                  ? 'mc-question-part-sa'
+                  : ''
+            }`}
             style={{ userSelect: timedExam ? 'none' : 'auto' }}
             onCopy={(e) => {
               if (timedExam) e.preventDefault();
@@ -1798,26 +1804,48 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           >
             {examErrorVi && <div className="notice-banner notice-error">{examErrorVi}</div>}
 
-            <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 6 }}>
-              <span className="pill pill-green">
-                {curFormat === 'true_false'
-                  ? 'Phần II · Đúng / Sai 4 ý'
-                  : curFormat === 'short_answer'
-                    ? 'Phần III · Trả lời ngắn'
-                    : 'Phần I · Chọn 1 đáp án'}
-              </span>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
+            <div className="row-between" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <span className="pill pill-green">
+                  {curFormat === 'true_false'
+                    ? 'Phần II · Đúng / Sai 4 ý'
+                    : curFormat === 'short_answer'
+                      ? 'Phần III · Trả lời ngắn'
+                      : 'Phần I · Chọn 1 đáp án'}
+                </span>
+                {curQuestion.cognitiveLabelVi && (
+                  <span
+                    className={`mc-cog-pill mc-cog-${(curQuestion.cognitiveLevel || 'TH').toLowerCase()}`}
+                  >
+                    {curQuestion.cognitiveLabelVi}
+                  </span>
+                )}
+                {curQuestion.knowledgeKindLabelVi && (
+                  <span
+                    className={`pill ${
+                      curQuestion.knowledgeKind === 'theory'
+                        ? 'pill-green'
+                        : curQuestion.knowledgeKind === 'concept_trap'
+                          ? 'pill-amber'
+                          : 'pill-neutral'
+                    }`}
+                  >
+                    {curQuestion.knowledgeKindLabelVi}
+                  </span>
+                )}
+              </div>
+              <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
                 {curQuestion.topicTitleVi}
               </span>
             </div>
 
             {curQuestion.contextPassageVi && (
-              <div className="sub-box-soft" style={{ fontSize: '0.94rem', lineHeight: 1.55, marginBottom: 10 }}>
+              <div className="mc-question-context">
                 <MathText text={curQuestion.contextPassageVi} />
               </div>
             )}
 
-            <div style={{ fontSize: '1.06rem', fontWeight: 700, lineHeight: 1.58, marginBottom: 12 }}>
+            <div className="mc-question-stem">
               <MathText text={curQuestion.stem} />
             </div>
 
@@ -2287,7 +2315,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
               <div className="sub-box-amber" data-testid="ai-backups-panel" style={{ fontSize: '0.84rem' }}>
                 <div className="row-between" style={{ marginBottom: 6 }}>
                   <strong>Bài đã lưu an toàn ({aiBackups.length})</strong>
-                  <span style={{ color: 'var(--ink-muted)', fontSize: '0.78rem' }}>
+                  <span style={{ color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
                     Tự làm tiếp khi hồi lượt
                   </span>
                 </div>
@@ -2306,7 +2334,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   >
                     <div style={{ flex: 1, minWidth: 160 }}>
                       <div style={{ fontWeight: 700 }}>{bk.titleVi.slice(0, 90)}</div>
-                      <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
                         {bk.status === 'pending_resume' ? 'Đang chờ hồi lượt để tiếp tục' : 'Đã sao lưu tiến độ'}
                       </div>
                     </div>
@@ -2569,7 +2597,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   </div>
 
                   <div style={{ marginBottom: 14 }}>
-                    <span className="field-label">Cơ chế chấm bài</span>
+                    <span className="field-label">Chế độ làm bài</span>
                     <div className="segmented-control">
                       <button
                         type="button"

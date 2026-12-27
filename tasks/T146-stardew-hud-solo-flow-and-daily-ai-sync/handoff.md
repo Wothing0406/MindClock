@@ -7,7 +7,7 @@
   - Sửa tọa độ ngồi bàn học (`Vector2(640, 342)`), dời đồng hồ bàn & ly nước sang hai góc (`±74px`), hạ `NameTag` xuống `offset_top = 34` để hết che mặt bàn/ghế; mở rộng tuần tra NPC.
   - Chuyển Joystick sang **Floating Dynamic Joystick** nhận chạm/kéo bất kỳ trong vùng trái dưới (`_is_in_floating_joy_zone`).
   - Cài đặt đồng bộ tuần học AI **1 lần/ngày** (`sync_daily_curriculum_with_ai_if_needed` cache `daily_curriculum_sync/{YYYY-MM-DD}_{grade}_{subject}`), xóa nhãn `Nhận biết / Thông hiểu / Vận dụng / Vận dụng cao` và thêm `pick_random_challenge_angle()` biến thiên đề ngẫu nhiên.
-  - Soạn chiến lược giữ chân & bảng [`content-matrix-2026-12-05.md`](../../content-matrix-2026-12-05.md).
+  - Soạn chiến lược giữ chân & bảng `content-matrix-2026-12-05.md` *(đã dọn)*.
 - **File/code/docs thay đổi:** `game_godot/scripts/{cafe_main_controller.gd,player_controller.gd,npc_actor.gd,cafe_state.gd}`, `game_godot/tests/test_cafe_headless.gd`, `app/android/app/src/main/assets/godot_cafe/*`, `services/api/app/services/{question_generator.py,morning_deck_service.py,gemini_service.py}`, `services/api/app/routes/v1.py`, `services/api/tests/{test_t146_daily_ai_sync_and_random_questions.py,test_gemini_regen_and_grading.py}`, `docs/00-start/01-hien-trang.md`, `content-matrix-2026-12-05.md`, `tasks/T146-stardew-hud-solo-flow-and-daily-ai-sync/*`.
 - **Test đã chạy (`2026-12-05`):**
   - `services/api/.venv/Scripts/python.exe -m pytest tests/test_t1*.py -q`: **37 passed**.

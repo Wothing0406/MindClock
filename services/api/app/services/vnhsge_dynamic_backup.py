@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 import json
+import math
 from pathlib import Path
 import random
 from typing import Any
@@ -141,6 +142,12 @@ _TOAN_ARCHETYPE_TOPICS: dict[str, set[str]] = {
     'sa_cap_so_cong_ghe_12': {'day_so_cap_so', 'hinh_khong_gian_quan_he'},
     'sa_trung_binh_ghep_nhom_12': {'mau_so_lieu_ghep_nhom'},
     'sa_quang_duong_phanh_12': {'nguyen_ham_tich_phan'},
+    'sa_parabol_wall_cost_2025': {'nguyen_ham_tich_phan', 'khao_sat_ham_so'},
+    'sa_dual_parabola_eye_2025': {'nguyen_ham_tich_phan'},
+    'sa_square_two_parabolas_2025': {'nguyen_ham_tich_phan'},
+    'sa_two_cubic_ratio_2025': {'nguyen_ham_tich_phan'},
+    'sa_paraboloid_cup_water_2025': {'nguyen_ham_tich_phan'},
+    'sa_cross_section_triangle_2025': {'nguyen_ham_tich_phan'},
 }
 
 
@@ -1939,6 +1946,12 @@ def build_diverse_vnhsge_backup_question(
             toan_sa_pool = ['sa_cap_so_cong_ghe_12', 'sa_the_tich_chop_hcn_12', 'sa_van_toc_tuc_thoi_12']
         else:
             toan_sa_pool = [
+                'sa_parabol_wall_cost_2025',
+                'sa_dual_parabola_eye_2025',
+                'sa_square_two_parabolas_2025',
+                'sa_two_cubic_ratio_2025',
+                'sa_paraboloid_cup_water_2025',
+                'sa_cross_section_triangle_2025',
                 'sa_tam_ti_cu_oxyz_12',
                 'sa_the_tich_chop_hcn_12',
                 'sa_cap_so_cong_ghe_12',
@@ -2168,6 +2181,360 @@ def build_diverse_vnhsge_backup_question(
                 },
             }
 
+        if sa_arch == 'sa_parabol_wall_cost_2025':
+            r_wall, h_p, b_half, p1_k, p2_k = rng.choice([
+                (3, 2, 1.5, 250, 1950),
+                (4, 3, 2.0, 200, 1500),
+                (3, 2.5, 1.5, 300, 1600),
+            ])
+            w_wall = 2 * r_wall
+            h_wall = r_wall
+            s_paint = w_wall * h_wall - 0.5 * math.pi * (r_wall ** 2)
+            s_relief = (4.0 / 3.0) * b_half * h_p
+            cost_mil = (s_paint * p1_k + s_relief * p2_k) / 1000.0
+            ans_s = f'{round(cost_mil, 1):.1f}'.replace('.', ',')
+            return {
+                'archetypeKey': sa_arch,
+                'cognitiveLevel': 'VDC',
+                'topic': 'nguyen_ham_tich_phan',
+                'topicTitleVi': 'Ứng dụng tích phân tính diện tích & chi phí trang trí',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': (
+                    f'Một bức tường hình chữ nhật $ADEF$ có chiều rộng $EF = {w_wall}\\text{{ m}}$, chiều cao $DE = {h_wall}\\text{{ m}}$. '
+                    f'Bên trong có nửa đường tròn đường kính $AD$ (tâm tại trung điểm $AD$, bán kính ${r_wall}\\text{{ m}}$).'
+                ),
+                'stem': (
+                    f'Phần gạch chéo giới hạn bởi mép ngoài hình chữ nhật và nửa đường tròn được sơn với đơn giá ${p1_k}\\,000$ đồng/$\\text{{m}}^2$. '
+                    f'Phần bên trong nửa đường tròn có một mảng phù điêu hình parabol đỉnh $H$ cách đáy $AD$ là ${h_p:g}\\text{{ m}}$, cắt $AD$ tại hai điểm cách tâm ${b_half:g}\\text{{ m}}$ với đơn giá ${p2_k}\\,000$ đồng/$\\text{{m}}^2$. '
+                    'Tổng chi phí trang trí cả hai phần bằng bao nhiêu triệu đồng? (làm tròn đến hàng phần mười)'
+                ),
+                'diagramSpec': {
+                    'kind': 'shaded_region',
+                    'titleVi': f'Bức tường ${w_wall}\\text{{m}} \\times {h_wall}\\text{{m}}$ · nửa đường tròn & parabol',
+                    'params': {
+                        'shape': 'wall_semicircle_parabola',
+                        'width': w_wall,
+                        'height': h_wall,
+                        'radius': r_wall,
+                        'halfSpan': b_half,
+                        'parabolaHeight': h_p,
+                        'unit': 'm',
+                    },
+                },
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, ans_s.replace(',', '.')],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Triệu đồng, làm tròn đến hàng phần mười.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Gắn hệ trục $Oxy$ có gốc $O$ tại trung điểm $AD$, viết phương trình parabol $y = h_p(1 - x^2/b^2)$ rồi tính từng diện tích và nhân đơn giá.',
+                    'stepByStepVi': [
+                        f'Bước 1 (Gắn trục & diện tích sơn): $S_1 = {w_wall}\\cdot {h_wall} - \\frac{{1}}{{2}}\\pi\\cdot {r_wall}^2 \\approx {s_paint:.3f}\\text{{ m}}^2$.',
+                        f'Bước 2 (Phương trình & diện tích parabol): $y = {h_p:g}\\left(1 - \\frac{{x^2}}{{{b_half:g}^2}}\\right) \\Rightarrow S_2 = \\int_{{-{b_half:g}}}^{{{b_half:g}}} y\\,dx = \\frac{{4}}{{3}}\\cdot {b_half:g}\\cdot {h_p:g} \\approx {s_relief:.3f}\\text{{ m}}^2$.',
+                        f'Bước 3 (Tổng chi phí): $T = (S_1\\cdot {p1_k} + S_2\\cdot {p2_k})/1000 \\approx {cost_mil:.3f} \\approx {ans_s}$ triệu đồng.',
+                    ],
+                    'commonMistakeVi': 'Quên đổi từ nghìn đồng sang triệu đồng hoặc nhầm diện tích parabol thành $bh$ thay vì $\\frac{2}{3}(2b)h$.',
+                    'howToFixVi': 'Luôn đặt gốc $O$ ở trung điểm đáy để tận dụng tính chẵn lẻ của parabol và kiểm tra đơn vị tiền cuối cùng.',
+                    'keyFormulaVi': '$S_{\\text{parabol}} = \\frac{4}{3} b h_p$.',
+                },
+            }
+
+        if sa_arch == 'sa_dual_parabola_eye_2025':
+            c_val, h1, h2, price_per_cm2 = rng.choice([
+                (3, 2, 1, 1000),
+                (3, 1.5, 1.5, 1500),
+                (2, 2, 1, 2000),
+                (4, 2, 1, 500),
+            ])
+            s_area = (4.0 / 3.0) * c_val * (h1 + h2)
+            total_k = s_area * price_per_cm2 / 1000.0
+            ans_s = f'{round(total_k):.0f}' if total_k >= 10 else f'{round(total_k, 1):.1f}'.replace('.', ',')
+            return {
+                'archetypeKey': sa_arch,
+                'cognitiveLevel': 'VD',
+                'topic': 'nguyen_ham_tich_phan',
+                'topicTitleVi': 'Diện tích miền giới hạn bởi hai parabol',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': (
+                    f'Một logo hình con mắt (đơn vị trên mỗi trục là cm) được giới hạn bởi hai parabol đối xứng qua trục $Oy$, '
+                    f'cùng cắt trục hoành tại $x = -{c_val}$ và $x = {c_val}$.'
+                ),
+                'stem': (
+                    f'Đỉnh của parabol trên là $(0;\\,{h1:g})$ và đỉnh của parabol dưới là $(0;\\,-{h2:g})$. '
+                    f'Biết chi phí sản xuất mỗi $\\text{{cm}}^2$ logo là ${price_per_cm2}$ đồng. '
+                    'Chi phí sản xuất logo bằng bao nhiêu nghìn đồng? (làm tròn đến hàng đơn vị)'
+                ),
+                'diagramSpec': {
+                    'kind': 'shaded_region',
+                    'titleVi': f'Logo hai parabol trên $[-{c_val};\\,{c_val}]$ (cm)',
+                    'params': {
+                        'shape': 'dual_parabola_eye',
+                        'halfSpan': c_val,
+                        'topY': h1,
+                        'bottomY': -h2,
+                        'unit': 'cm',
+                    },
+                },
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, ans_s.replace(',', '.')],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Nghìn đồng, làm tròn đến hàng đơn vị.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Lập phương trình 2 parabol qua $(-c;0),(c;0)$ và đỉnh, sau đó tích phân hiệu $f(x)-g(x)$ trên $[-c;c]$.',
+                    'stepByStepVi': [
+                        f'Bước 1: $f(x) = {h1:g}(1 - x^2/{c_val}^2)$ và $g(x) = -{h2:g}(1 - x^2/{c_val}^2)$.',
+                        f'Bước 2: $S = \\int_{{-{c_val}}}^{{{c_val}}} (f(x) - g(x))\\,dx = \\frac{{4}}{{3}}\\cdot {c_val}\\cdot ({h1:g}+{h2:g}) = {s_area:.2f}\\text{{ cm}}^2$.',
+                        f'Bước 3: Chi phí = ${s_area:.2f}\\cdot {price_per_cm2}/1000 \\approx {total_k:.2f} \\approx {ans_s}$ nghìn đồng.',
+                    ],
+                    'commonMistakeVi': 'Quên trừ hàm dưới (lấy $|g(x)|$ bị mất dấu âm nên chỉ tính 1 nửa logo).',
+                    'howToFixVi': 'Luôn đặt $S = \\int (y_{\\text{trên}} - y_{\\text{dưới}})\\,dx$ trên đoạn giữa hai giao điểm.',
+                    'keyFormulaVi': '$S = \\frac{4}{3} c (h_1 + h_2)$.',
+                },
+            }
+
+        if sa_arch == 'sa_square_two_parabolas_2025':
+            side, p_leaf_k, p_rest_k = rng.choice([
+                (6, 500, 200),
+                (9, 400, 150),
+                (12, 300, 100),
+                (6, 600, 250),
+            ])
+            s_leaf = (side * side) / 3.0
+            s_rest = (2.0 * side * side) / 3.0
+            total_mil = (s_leaf * p_leaf_k + s_rest * p_rest_k) / 1000.0
+            ans_s = f'{round(total_mil, 1):.1f}'.replace('.', ',') if not float(total_mil).is_integer() else str(int(total_mil))
+            return {
+                'archetypeKey': sa_arch,
+                'cognitiveLevel': 'VD',
+                'topic': 'nguyen_ham_tich_phan',
+                'topicTitleVi': 'Hình vuông & miền giới hạn bởi hai đường cong đối xứng',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': (
+                    f'Một sân vuông $OABC$ cạnh ${side}\\text{{ m}}$ gắn hệ trục $Oxy$ sao cho $A({side};\\,0)$ và $C(0;\\,{side})$. '
+                    f'Phần lá tô đậm ở giữa giới hạn bởi đường cong $y = \\frac{{x^2}}{{{side}}}$ và $y = \\sqrt{{{side}x}}$.'
+                ),
+                'stem': (
+                    f'Chi phí làm mặt sân phần tô đậm là ${p_leaf_k}\\,000$ đồng/$\\text{{m}}^2$ và phần còn lại trồng cỏ là ${p_rest_k}\\,000$ đồng/$\\text{{m}}^2$. '
+                    'Tổng chi phí hoàn thiện cả sân vuông là bao nhiêu triệu đồng? (làm tròn đến hàng phần mười)'
+                ),
+                'diagramSpec': {
+                    'kind': 'shaded_region',
+                    'titleVi': f'Sân vuông cạnh ${side}\\text{{m}}$ · hai parabol đối xứng',
+                    'params': {
+                        'shape': 'square_two_parabolas',
+                        'side': side,
+                        'unit': 'm',
+                    },
+                },
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, ans_s.replace(',', '.')],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Triệu đồng, làm tròn đến hàng phần mười.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Tính diện tích miền tô đậm giữa $y = \\sqrt{ax}$ và $y = x^2/a$ trên $[0;a]$, phần còn lại là $a^2 - S_{\\text{lá}}$.',
+                    'stepByStepVi': [
+                        f'Bước 1: $S_{{\\text{{lá}}}} = \\int_0^{{{side}}} \\left(\\sqrt{{{side}x}} - \\frac{{x^2}}{{{side}}}\\right)dx = \\frac{{{side}^2}}{{3}} = {s_leaf:.2f}\\text{{ m}}^2$.',
+                        f'Bước 2: Phần trồng cỏ $S_{{\\text{{cỏ}}}} = {side}^2 - {s_leaf:.2f} = {s_rest:.2f}\\text{{ m}}^2$.',
+                        f'Bước 3: Chi phí = $({s_leaf:.2f}\\cdot {p_leaf_k} + {s_rest:.2f}\\cdot {p_rest_k})/1000 = {total_mil:.2f} \\approx {ans_s}$ triệu đồng.',
+                    ],
+                    'commonMistakeVi': 'Lấy ngược cận hoặc tính nhầm nguyên hàm $\\sqrt{ax}$ thiếu hệ số $\\frac{2}{3}$.',
+                    'howToFixVi': 'Kiểm tra hai đường cong cắt nhau tại $(0;0)$ và $(a;a)$ trước khi lấy tích phân.',
+                    'keyFormulaVi': '$S_{\\text{lá}} = \\frac{a^2}{3}$.',
+                },
+            }
+
+        if sa_arch == 'sa_two_cubic_ratio_2025':
+            x1, x2, x3 = rng.choice([(-4, -1, 4), (-3, -1, 3), (-2, 0, 4), (-3, 0, 2)])
+            def _poly_int(lo: float, hi: float) -> float:
+                # Simpson exact for cubic
+                steps = 400
+                h_s = (hi - lo) / steps
+                def _val(xv: float) -> float:
+                    return (xv - x1) * (xv - x2) * (xv - x3)
+                acc = _val(lo) + _val(hi)
+                for k in range(1, steps):
+                    acc += (4.0 if k % 2 == 1 else 2.0) * _val(lo + k * h_s)
+                return abs(acc * h_s / 3.0)
+            s1_raw = _poly_int(x1, x2)
+            s2_raw = _poly_int(x2, x3)
+            ratio = s1_raw / s2_raw
+            ans_s = f'{round(ratio, 1):.1f}'.replace('.', ',')
+            return {
+                'archetypeKey': sa_arch,
+                'cognitiveLevel': 'VDC',
+                'topic': 'nguyen_ham_tich_phan',
+                'topicTitleVi': 'Tỉ số diện tích giữa hai đồ thị hàm bậc ba',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': (
+                    f'Hai hàm số bậc ba $y = f(x)$ và $y = g(x)$ cắt nhau tại đúng ba điểm có hoành độ lần lượt là '
+                    f'$x_1 = {x1}$, $x_2 = {x2}$ và $x_3 = {x3}$.'
+                ),
+                'stem': (
+                    f'Gọi $S_1$ là diện tích hình phẳng giới hạn bởi hai đồ thị trên đoạn $[{x1};\\,{x2}]$ và '
+                    f'$S_2$ là diện tích hình phẳng giới hạn bởi hai đồ thị trên đoạn $[{x2};\\,{x3}]$. '
+                    'Tính tỉ số $\\frac{S_1}{S_2}$ (làm tròn đến hàng phần mười).'
+                ),
+                'diagramSpec': {
+                    'kind': 'shaded_region',
+                    'titleVi': f'Hai đường bậc ba cắt tại $x = {x1}, {x2}, {x3}$',
+                    'params': {
+                        'shape': 'two_cubic_ratio',
+                        'roots': [x1, x2, x3],
+                        'unit': '',
+                    },
+                },
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, ans_s.replace(',', '.')],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Làm tròn đến hàng phần mười.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Viết hiệu $f(x) - g(x) = k(x - x_1)(x - x_2)(x - x_3)$; hằng số $|k|$ tự triệt tiêu khi lập tỉ số $S_1/S_2$.',
+                    'stepByStepVi': [
+                        f'Bước 1: $h(x) = f(x) - g(x) = k(x - ({x1}))(x - ({x2}))(x - ({x3}))$.',
+                        f'Bước 2: $S_1 = |k|\\cdot \\left|\\int_{{{x1}}}^{{{x2}}} (x-({x1}))(x-({x2}))(x-({x3}))\\,dx\\right| = {s1_raw:.3f}|k|$.',
+                        f'Bước 3: $S_2 = {s2_raw:.3f}|k| \\Rightarrow \\frac{{S_1}}{{S_2}} = \\frac{{{s1_raw:.3f}}}{{{s2_raw:.3f}}} \\approx {ratio:.3f} \\approx {ans_s}$.',
+                    ],
+                    'commonMistakeVi': 'Cộng gộp tích phân từ $x_1$ đến $x_3$ không lấy trị tuyệt đối làm hai miền triệt tiêu nhau.',
+                    'howToFixVi': 'Luôn tách thành hai tích phân riêng tại giao điểm ở giữa $x_2$.',
+                    'keyFormulaVi': '$f(x) - g(x) = k(x-x_1)(x-x_2)(x-x_3)$.',
+                },
+            }
+
+        if sa_arch == 'sa_paraboloid_cup_water_2025':
+            h_full, d_rim, denom = rng.choice([
+                (10, 8, 4),
+                (12, 8, 4),
+                (10, 6, 4),
+                (12, 10, 3),
+                (15, 10, 5),
+            ])
+            f1 = 1.0 / denom
+            h1 = h_full * (f1 ** 0.5)
+            h2 = h_full * ((2.0 * f1) ** 0.5)
+            delta_h = h2 - h1
+            ans_s = f'{round(delta_h, 2):.2f}'.replace('.', ',')
+            return {
+                'archetypeKey': sa_arch,
+                'cognitiveLevel': 'VDC',
+                'topic': 'nguyen_ham_tich_phan',
+                'topicTitleVi': 'Thể tích khối tròn xoay & tìm chiều cao mực nước ngược',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': (
+                    f'Một ly thủy tinh có phần chứa nước dạng hình parabol tròn xoay với chiều cao từ đáy đến miệng ly là $H = {h_full}\\text{{ cm}}$ '
+                    f'và đường kính miệng ly $D = {d_rim}\\text{{ cm}}$.'
+                ),
+                'stem': (
+                    f'Ban đầu người ta đổ vào ly lượng nước bằng $\\frac{{1}}{{{denom}}}$ thể tích ly, '
+                    'sau đó đổ thêm một lượng nước đúng bằng lượng ban đầu. '
+                    'Chiều cao mực nước trong ly tăng thêm bao nhiêu cm so với lúc ban đầu? (làm tròn đến hàng phần trăm)'
+                ),
+                'diagramSpec': {
+                    'kind': 'solid_cross_section',
+                    'titleVi': f'Ly parabol ($D={d_rim}\\text{{cm}},\\,H={h_full}\\text{{cm}}$)',
+                    'params': {
+                        'shape': 'paraboloid_cup',
+                        'diameter': d_rim,
+                        'height': h_full,
+                        'fillFraction': f1,
+                        'unit': 'cm',
+                    },
+                },
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, ans_s.replace(',', '.')],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'cm, làm tròn đến hàng phần trăm.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Vì bán kính paraboloid thỏa $r^2 = ky$ nên thể tích tỷ lệ với bình phương chiều cao: $V(h)/V_{\\text{đầy}} = (h/H)^2$.',
+                    'stepByStepVi': [
+                        f'Bước 1: Lúc đầu $\\left(\\frac{{h_1}}{{{h_full}}}\\right)^2 = \\frac{{1}}{{{denom}}} \\Rightarrow h_1 = {h1:.3f}\\text{{ cm}}$.',
+                        f'Bước 2: Sau khi đổ thêm, thể tích gấp đôi nên $\\left(\\frac{{h_2}}{{{h_full}}}\\right)^2 = \\frac{{2}}{{{denom}}} \\Rightarrow h_2 = {h2:.3f}\\text{{ cm}}$.',
+                        f'Bước 3: Độ tăng mực nước $\\Delta h = h_2 - h_1 = {h2:.3f} - {h1:.3f} \\approx {delta_h:.3f} \\approx {ans_s}\\text{{ cm}}$.',
+                    ],
+                    'commonMistakeVi': 'Nhầm rằng thể tích gấp đôi thì chiều cao cũng gấp đôi (như hình trụ).',
+                    'howToFixVi': 'Luôn viết hàm $V(h) = \\pi \\int_0^h r^2(y)\\,dy$ trước khi giải ngược tìm $h$.',
+                    'keyFormulaVi': '$V(h)/V_{\\text{đầy}} = (h/H)^2$.',
+                },
+            }
+
+        if sa_arch == 'sa_cross_section_triangle_2025':
+            r_base = rng.choice([1, 2, 3])
+            vol = (4.0 * math.sqrt(3.0) / 3.0) * (r_base ** 3)
+            ans_s = f'{round(vol, 2):.2f}'.replace('.', ',') if vol < 10 else f'{round(vol, 1):.1f}'.replace('.', ',')
+            return {
+                'archetypeKey': sa_arch,
+                'cognitiveLevel': 'VD',
+                'topic': 'nguyen_ham_tich_phan',
+                'topicTitleVi': 'Thể tích vật thể tính bằng tích phân thiết diện',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'SHORT_ANSWER',
+                'examPart': 3,
+                'examPartLabelVi': 'Phần III · Trả lời ngắn',
+                'contextPassageVi': (
+                    f'Một vật thể có đáy là hình tròn bán kính $R = {r_base}$ đặt trên mặt phẳng $Oxy$ với tâm tại gốc tọa độ.'
+                ),
+                'stem': (
+                    f'Khi cắt vật thể bằng mặt phẳng vuông góc với trục $Ox$ tại điểm có hoành độ $x \\in [-{r_base};\\,{r_base}]$, '
+                    'thiết diện thu được là một tam giác đều. Tính thể tích $V$ của vật thể đó '
+                    f'({"làm tròn đến hàng phần trăm" if vol < 10 else "làm tròn đến hàng phần mười"}).'
+                ),
+                'diagramSpec': {
+                    'kind': 'solid_cross_section',
+                    'titleVi': f'Đáy tròn $R = {r_base}$ · thiết diện tam giác đều',
+                    'params': {
+                        'shape': 'equilateral_cross_section',
+                        'radius': r_base,
+                        'unit': '',
+                    },
+                },
+                'shortAnswer': {
+                    'canonical': ans_s,
+                    'acceptedVariants': [ans_s, ans_s.replace(',', '.')],
+                    'maxChars': 4,
+                    'roundingRuleVi': 'Làm tròn đến hàng phần trăm.' if vol < 10 else 'Làm tròn đến hàng phần mười.',
+                    'numericTrapsVi': {},
+                },
+                'solution': {
+                    'coreMethodVi': 'Xác định cạnh tam giác đều theo dây cung $2\\sqrt{R^2-x^2}$ rồi lấy tích phân $V = \\int_{-R}^{R} S(x)\\,dx$.',
+                    'stepByStepVi': [
+                        f'Bước 1: Cạnh thiết diện tại $x$ là $s(x) = 2\\sqrt{{{r_base}^2 - x^2}}$.',
+                        f'Bước 2: Diện tích tam giác đều $S(x) = \\frac{{\\sqrt{{3}}}}{{4}}s(x)^2 = \\sqrt{{3}}({r_base}^2 - x^2)$.',
+                        f'Bước 3: $V = \\int_{{-{r_base}}}^{{{r_base}}} \\sqrt{{3}}({r_base}^2 - x^2)\\,dx = \\frac{{4\\sqrt{{3}}}}{{3}}\\cdot {r_base}^3 \\approx {vol:.3f} \\approx {ans_s}$.',
+                    ],
+                    'commonMistakeVi': 'Lấy cạnh tam giác chỉ bằng nửa dây cung $\\sqrt{R^2-x^2}$ (làm thể tích nhỏ đi 4 lần).',
+                    'howToFixVi': 'Vẽ rõ đáy tròn cắt bởi đường thẳng $x = x_0$: dây cung luôn dài $2|y| = 2\\sqrt{R^2-x^2}$.',
+                    'keyFormulaVi': '$V = \\int_{-R}^{R} \\sqrt{3}(R^2 - x^2)\\,dx = \\frac{4\\sqrt{3}}{3}R^3$.',
+                },
+            }
+
         if sa_arch == 'sa_trung_binh_ghep_nhom_12':
             # 4 nhóm: [10;20), [20;30), [30;40), [40;50) đại diện 15, 25, 35, 45 với tổng tần số 20 để số trung bình chẵn hoặc 1 chữ số thập phân!
             n1, n2, n3 = rng.choice([(4, 6, 6), (2, 8, 6), (4, 8, 4), (6, 4, 6), (3, 7, 5), (5, 5, 6), (2, 6, 8)])
@@ -2344,6 +2711,82 @@ def build_diverse_vnhsge_backup_question(
                     'keyFormulaVi': 'Hardly/Scarcely + had + S + V3/ed + when + S + V2/ed.',
                 },
             }
+        if en_variant == 'leaflet_green':
+            opts, diags, c_i = _shuffle_mcq_options(
+                rng,
+                ['bring about', 'put off', 'look up to', 'give in'],
+                [
+                    'Chính xác: "bring about" = mang lại / tạo ra (thay đổi tích cực cho môi trường).',
+                    'Lỗi nghĩa: "put off" = trì hoãn, không hợp với ngữ cảnh hành động xanh.',
+                    'Lỗi nghĩa: "look up to" = kính trọng, chỉ dùng với người.',
+                    'Lỗi nghĩa: "give in" = nhượng bộ, bỏ cuộc.',
+                ],
+            )
+            return {
+                'topic': 'announcement_leaflet_cloze',
+                'topicTitleVi': 'Green Living Leaflet Cloze (Tiếng Anh 12)',
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'MULTIPLE_CHOICE',
+                'examPart': 1,
+                'examPartLabelVi': 'Phần 1 · Chọn 1 đáp án',
+                'contextPassageVi': (
+                    f'GREEN CAMPUS CAMPAIGN {exam_year} — ANNOUNCEMENT:\n'
+                    'Join our weekend clean-up and swap plastic bottles for reusable cups. '
+                    'Small daily habits can ____ (1) lasting improvements in our school environment.'
+                ),
+                'stem': 'Choose the best phrasal verb to complete blank (1):',
+                'options': opts,
+                'correctIndex': c_i,
+                'optionDiagnosticsVi': diags,
+                'solution': {
+                    'coreMethodVi': 'Xét cụm động từ kết hợp tự nhiên với danh từ "lasting improvements".',
+                    'stepByStepVi': [
+                        'Bước 1: Ngữ cảnh kêu gọi thói quen nhỏ hằng ngày tạo ra cải thiện bền vững.',
+                        'Bước 2: "bring about + changes/improvements" mang nghĩa tạo ra kết quả tích cực.',
+                    ],
+                    'commonMistakeVi': 'Chọn nhầm cụm động từ phổ thông mà không xét tân ngữ phía sau.',
+                    'howToFixVi': 'Học cụm động từ theo collocation: bring about change, cut down on waste.',
+                    'keyFormulaVi': 'bring about + noun (cause something to happen).',
+                },
+            }
+        opts, diags, c_i = _shuffle_mcq_options(
+            rng,
+            ['b - a - c', 'a - c - b', 'c - b - a', 'b - c - a'],
+            [
+                'Chính xác: Mở lời bằng lời chào/chủ đề (b), đưa lí do/dẫn chứng (a), rồi kết bằng lời khuyên/kêu gọi (c).',
+                'Lỗi mạch văn: câu (a) chứa từ nối hệ quả nên không thể mở đầu.',
+                'Lỗi mạch văn: câu kết (c) không đứng đầu đoạn trao đổi.',
+                'Lỗi liên kết: (c) phải đi sau luận điểm (a) để chốt ý hợp lí.',
+            ],
+        )
+        return {
+            'topic': 'sentence_paragraph_arrangement',
+            'topicTitleVi': 'Dialogue & Paragraph Arrangement (Tiếng Anh 12)',
+            'sourceLabelVi': bp_badge,
+            'questionFormat': 'MULTIPLE_CHOICE',
+            'examPart': 1,
+            'examPartLabelVi': 'Phần 1 · Chọn 1 đáp án',
+            'contextPassageVi': (
+                'a. As a result, students can verify sources faster before sharing online.\n'
+                'b. Digital literacy workshops are becoming essential at high schools.\n'
+                'c. Therefore, every class should schedule at least one session each semester.'
+            ),
+            'stem': 'Choose the best arrangement of sentences (a–c) to form a cohesive paragraph:',
+            'options': opts,
+            'correctIndex': c_i,
+            'optionDiagnosticsVi': diags,
+            'solution': {
+                'coreMethodVi': 'Xác định câu chủ đề mở đầu không có từ nối hệ quả, sau đó bám liên từ "As a result" → "Therefore".',
+                'stepByStepVi': [
+                    'Bước 1: Câu (b) giới thiệu chủ đề chung "Digital literacy workshops".',
+                    'Bước 2: Câu (a) nêu kết quả trực tiếp ("As a result").',
+                    'Bước 3: Câu (c) chốt khuyến nghị ("Therefore") → thứ tự đúng: b - a - c.',
+                ],
+                'commonMistakeVi': 'Bỏ qua tín hiệu liên từ nối nhân – quả giữa các câu.',
+                'howToFixVi': 'Luôn gạch chân discourse markers: First, As a result, However, Therefore.',
+                'keyFormulaVi': 'Topic sentence → Effect (As a result) → Conclusion (Therefore).',
+            },
+        }
 
     # ==================== 2. HÓA HỌC / VẬT LÍ / SINH HỌC / TIN HỌC ĐA CHƯƠNG (MCQ) ====================
     if subject == 'HOA_HOC' and q_format == 'MULTIPLE_CHOICE':

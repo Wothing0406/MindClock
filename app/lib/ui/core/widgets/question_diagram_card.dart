@@ -49,6 +49,10 @@ class QuestionDiagramCard extends StatelessWidget {
         return 'Mạch điện 3 pha';
       case 'ph_scale_bar':
         return 'Thang đo độ chua pH môi trường';
+      case 'shaded_region':
+        return 'Hình minh họa vùng diện tích phẳng';
+      case 'solid_cross_section':
+        return 'Mô hình khối tròn xoay & thiết diện';
       default:
         return 'Hình minh họa trực quan';
     }
@@ -138,6 +142,225 @@ class QuestionDiagramCard extends StatelessWidget {
               '\\text{pH}=${phVal.toStringAsFixed(1)} ($zone)',
               mc.error,
               fontSize: 11.5,
+              pillBg: true,
+            ),
+          ),
+        ];
+
+      case 'shaded_region':
+        final String sShape =
+            (params['shape'] ?? 'dual_parabola_eye').toString();
+        final String sUnit = (params['unit'] ?? '').toString().trim();
+        final String uTex = sUnit.isNotEmpty ? '\\text{ $sUnit}' : '';
+        String fmtNum(dynamic raw, double fallback) {
+          final double v = (raw as num?)?.toDouble() ?? fallback;
+          return v == v.roundToDouble()
+              ? v.toInt().toString()
+              : v.toStringAsFixed(1);
+        }
+        if (sShape == 'wall_semicircle_parabola') {
+          final double wVal = (params['width'] as num?)?.toDouble() ?? 6.0;
+          final double hVal = (params['height'] as num?)?.toDouble() ?? 3.0;
+          final double bVal =
+              (params['halfSpan'] as num?)?.toDouble() ?? (wVal / 4.0);
+          final double hpVal = (params['parabolaHeight'] as num?)?.toDouble() ??
+              (hVal * 0.67);
+          return <Widget>[
+            Positioned(
+              left: (w * 0.5 - 20).clamp(6.0, w - 50),
+              top: 4,
+              child: _texOverlay(
+                '${fmtNum(wVal, 6)}$uTex',
+                mc.ink,
+                fontSize: 11.8,
+                pillBg: true,
+              ),
+            ),
+            Positioned(
+              right: 8,
+              top: h * 0.48,
+              child: _texOverlay(
+                '${fmtNum(hVal, 3)}$uTex',
+                mc.ink,
+                fontSize: 11.8,
+                pillBg: true,
+              ),
+            ),
+            Positioned(
+              left: (w * 0.5 - 58).clamp(6.0, w - 124),
+              top: h - 22,
+              child: _texOverlay(
+                'h_p = ${fmtNum(hpVal, 2)}$uTex,\\; b = ${fmtNum(bVal, 1.5)}$uTex',
+                mc.sunrise,
+                fontSize: 11.2,
+                pillBg: true,
+              ),
+            ),
+          ];
+        }
+        if (sShape == 'square_two_parabolas') {
+          final String sideStr = fmtNum(params['side'], 6);
+          return <Widget>[
+            Positioned(
+              left: (w * 0.5 - 66).clamp(6.0, w - 30),
+              top: h - 26,
+              child: _texOverlay('O', mc.ink, fontSize: 11.5),
+            ),
+            Positioned(
+              left: (w * 0.5 + 54).clamp(6.0, w - 76),
+              top: 12,
+              child: _texOverlay(
+                'B($sideStr;\\,$sideStr)',
+                mc.primary,
+                fontSize: 11.2,
+                pillBg: true,
+              ),
+            ),
+            Positioned(
+              left: (w * 0.5 - 28).clamp(6.0, w - 64),
+              top: h - 20,
+              child: _texOverlay(
+                'a = $sideStr$uTex',
+                mc.ink,
+                fontSize: 11.4,
+                pillBg: true,
+              ),
+            ),
+          ];
+        }
+        if (sShape == 'two_cubic_ratio') {
+          final List<dynamic> rootsRaw =
+              (params['roots'] as List<dynamic>?) ?? const <dynamic>[-4, -1, 4];
+          final double r1 =
+              rootsRaw.isNotEmpty ? (rootsRaw[0] as num).toDouble() : -4.0;
+          final double r2 =
+              rootsRaw.length > 1 ? (rootsRaw[1] as num).toDouble() : -1.0;
+          final double r3 =
+              rootsRaw.length > 2 ? (rootsRaw[2] as num).toDouble() : 4.0;
+          final double xMin = r1 - 0.6;
+          final double xMax = r3 + 0.6;
+          final double span = (xMax - xMin).abs() < 1e-6 ? 1.0 : (xMax - xMin);
+          double mapX(double xv) => 22 + ((xv - xMin) / span) * (w - 44);
+          return <Widget>[
+            Positioned(
+              left: ((mapX(r1) + mapX(r2)) * 0.5 - 12).clamp(6.0, w - 34),
+              top: h * 0.25,
+              child: _texOverlay('S_1', mc.primary, fontSize: 12, pillBg: true),
+            ),
+            Positioned(
+              left: ((mapX(r2) + mapX(r3)) * 0.5 - 12).clamp(6.0, w - 34),
+              top: h * 0.60,
+              child: _texOverlay('S_2', mc.sunrise, fontSize: 12, pillBg: true),
+            ),
+            Positioned(
+              left: (w * 0.5 - 78).clamp(6.0, w - 160),
+              top: h - 22,
+              child: _texOverlay(
+                'x_1=${fmtNum(r1, -4)},\\; x_2=${fmtNum(r2, -1)},\\; x_3=${fmtNum(r3, 4)}',
+                mc.ink,
+                fontSize: 11.0,
+                pillBg: true,
+              ),
+            ),
+          ];
+        }
+        final String cHalfStr = fmtNum(params['halfSpan'], 3);
+        final String topYStr = fmtNum(params['topY'], 2);
+        final String botYStr = fmtNum(params['bottomY'], -1);
+        final double eyeYZero = h * 0.54;
+        return <Widget>[
+          Positioned(
+            left: (w * 0.14).clamp(4.0, w - 36),
+            top: (eyeYZero + 8).clamp(4.0, h - 22),
+            child: _texOverlay('-$cHalfStr', mc.ink, fontSize: 11.2),
+          ),
+          Positioned(
+            right: (w * 0.14).clamp(4.0, w - 36),
+            top: (eyeYZero + 8).clamp(4.0, h - 22),
+            child: _texOverlay(cHalfStr, mc.ink, fontSize: 11.2),
+          ),
+          Positioned(
+            left: (w * 0.5 - 24).clamp(6.0, w - 58),
+            top: 8,
+            child: _texOverlay(
+              '(0;\\,$topYStr)',
+              mc.primary,
+              fontSize: 11.2,
+              pillBg: true,
+            ),
+          ),
+          Positioned(
+            left: (w * 0.5 - 26).clamp(6.0, w - 62),
+            top: h - 24,
+            child: _texOverlay(
+              '(0;\\,$botYStr)',
+              mc.sunrise,
+              fontSize: 11.2,
+              pillBg: true,
+            ),
+          ),
+        ];
+
+      case 'solid_cross_section':
+        final String scShape =
+            (params['shape'] ?? 'paraboloid_cup').toString();
+        final String scUnit = (params['unit'] ?? '').toString().trim();
+        final String scuTex = scUnit.isNotEmpty ? '\\text{ $scUnit}' : '';
+        String fmtSc(dynamic raw, double fallback) {
+          final double v = (raw as num?)?.toDouble() ?? fallback;
+          return v == v.roundToDouble()
+              ? v.toInt().toString()
+              : v.toStringAsFixed(1);
+        }
+        if (scShape == 'equilateral_cross_section') {
+          return <Widget>[
+            Positioned(
+              left: (w * 0.5 - 88).clamp(6.0, w - 180),
+              top: h - 22,
+              child: _texOverlay(
+                'R = ${fmtSc(params['radius'], 1)}$scuTex\\text{ · thiết diện tam giác đều}',
+                mc.ink,
+                fontSize: 10.8,
+                pillBg: true,
+              ),
+            ),
+          ];
+        }
+        final double fillFrac =
+            ((params['fillFraction'] as num?)?.toDouble() ?? 0.25)
+                .clamp(0.1, 0.9);
+        final double hFrac = math.sqrt(fillFrac);
+        const double cupTop = 28;
+        final double cupBot = h - 18;
+        final double waterY = cupBot - (cupBot - cupTop) * hFrac;
+        return <Widget>[
+          Positioned(
+            left: (w * 0.5 - 28).clamp(6.0, w - 68),
+            top: 4,
+            child: _texOverlay(
+              'D = ${fmtSc(params['diameter'], 8)}$scuTex',
+              mc.ink,
+              fontSize: 11.4,
+              pillBg: true,
+            ),
+          ),
+          Positioned(
+            left: (w * 0.5 + 76).clamp(8.0, w - 76),
+            top: h * 0.48,
+            child: _texOverlay(
+              'H = ${fmtSc(params['height'], 10)}$scuTex',
+              mc.ink,
+              fontSize: 11.4,
+              pillBg: true,
+            ),
+          ),
+          Positioned(
+            left: (w * 0.5 - 82).clamp(6.0, w - 40),
+            top: (waterY - 10).clamp(8.0, h - 24),
+            child: _texOverlay(
+              'h_1',
+              mc.primary,
+              fontSize: 11.6,
               pillBg: true,
             ),
           ),
@@ -949,6 +1172,319 @@ class _QuestionDiagramPainter extends CustomPainter {
           Paint()..color = errorColor,
         );
         break;
+
+      case 'shaded_region':
+        final String sShape =
+            (params['shape'] ?? 'dual_parabola_eye').toString();
+        if (sShape == 'wall_semicircle_parabola') {
+          final double wVal = (params['width'] as num?)?.toDouble() ?? 6.0;
+          final double hVal = (params['height'] as num?)?.toDouble() ?? 3.0;
+          final double bVal =
+              (params['halfSpan'] as num?)?.toDouble() ?? (wVal / 4.0);
+          final double hpVal = (params['parabolaHeight'] as num?)?.toDouble() ??
+              (hVal * 0.67);
+          final double rx = math.min(96.0, size.width * 0.34);
+          final double cx = size.width * 0.5;
+          final double yBot = size.height - 26;
+          final double yTop = yBot - rx;
+          final double x0 = cx - rx;
+          final double x1 = cx + rx;
+          final Path outerWall = Path()
+            ..moveTo(x0, yBot)
+            ..lineTo(x0, yTop)
+            ..lineTo(x1, yTop)
+            ..lineTo(x1, yBot)
+            ..arcToPoint(
+              Offset(x0, yBot),
+              radius: Radius.circular(rx),
+              clockwise: false,
+            )
+            ..close();
+          canvas.drawPath(
+            outerWall,
+            Paint()
+              ..color = primaryColor.withValues(alpha: 0.16)
+              ..style = PaintingStyle.fill,
+          );
+          canvas.save();
+          canvas.clipPath(outerWall);
+          final Paint hatchPaint = Paint()
+            ..color = primaryColor.withValues(alpha: 0.42)
+            ..strokeWidth = 1.1;
+          for (double hx = x0 - rx; hx < x1 + rx; hx += 8) {
+            canvas.drawLine(Offset(hx, yBot), Offset(hx + rx, yTop), hatchPaint);
+          }
+          canvas.restore();
+          canvas.drawPath(outerWall, axisPaint);
+
+          final Path semi = Path()
+            ..moveTo(x0, yBot)
+            ..arcToPoint(
+              Offset(x1, yBot),
+              radius: Radius.circular(rx),
+              clockwise: true,
+            );
+          canvas.drawPath(semi, axisPaint);
+
+          final double halfW = (wVal * 0.5).abs() < 1e-6 ? 1.0 : wVal * 0.5;
+          final double hDen = hVal.abs() < 1e-6 ? 1.0 : hVal;
+          final double pxL = cx - (bVal / halfW) * rx;
+          final double pxR = cx + (bVal / halfW) * rx;
+          final double pCtrlY = yBot - 2 * (hpVal / hDen) * rx;
+          final Path parabol = Path()
+            ..moveTo(pxL, yBot)
+            ..quadraticBezierTo(cx, pCtrlY, pxR, yBot)
+            ..close();
+          canvas.drawPath(
+            parabol,
+            Paint()
+              ..color = accentColor.withValues(alpha: 0.25)
+              ..style = PaintingStyle.fill,
+          );
+          canvas.drawPath(parabol, accentPaint);
+          canvas.drawLine(Offset(x0, yBot), Offset(x1, yBot), axisPaint);
+          final Offset apexPt = Offset(cx, yBot - (hpVal / hDen) * rx);
+          _drawDashedLine(canvas, Offset(cx, yBot), apexPt, accentPaint);
+          canvas.drawCircle(apexPt, 3.0, Paint()..color = accentColor);
+          break;
+        }
+        if (sShape == 'square_two_parabolas') {
+          final double sz = math.min(100.0, size.height - 46);
+          final double x0 = size.width * 0.5 - sz * 0.5;
+          final double y0 = size.height - 26;
+          final Rect sq = Rect.fromLTWH(x0, y0 - sz, sz, sz);
+          canvas.drawRect(
+            sq,
+            Paint()
+              ..color = const Color(0xFFF8FAFC)
+              ..style = PaintingStyle.fill,
+          );
+          canvas.drawRect(sq, axisPaint);
+          final Path leaf = Path();
+          for (int i = 0; i <= 32; i++) {
+            final double t = i / 32.0;
+            final double px = x0 + t * sz;
+            final double py = y0 - t * t * sz;
+            if (i == 0) {
+              leaf.moveTo(px, py);
+            } else {
+              leaf.lineTo(px, py);
+            }
+          }
+          for (int i = 32; i >= 0; i--) {
+            final double t = i / 32.0;
+            leaf.lineTo(x0 + t * sz, y0 - math.sqrt(t) * sz);
+          }
+          leaf.close();
+          canvas.drawPath(
+            leaf,
+            Paint()
+              ..color = primaryColor.withValues(alpha: 0.28)
+              ..style = PaintingStyle.fill,
+          );
+          canvas.drawPath(leaf, curvePaint);
+          _drawDashedLine(canvas, Offset(x0, y0), Offset(x0 + sz, y0 - sz), dashedGrid);
+          canvas.drawCircle(Offset(x0, y0), 3.0, Paint()..color = axisColor);
+          canvas.drawCircle(Offset(x0 + sz, y0 - sz), 3.0, Paint()..color = primaryColor);
+          break;
+        }
+        if (sShape == 'two_cubic_ratio') {
+          final List<dynamic> rootsRaw =
+              (params['roots'] as List<dynamic>?) ?? const <dynamic>[-4, -1, 4];
+          final double r1 =
+              rootsRaw.isNotEmpty ? (rootsRaw[0] as num).toDouble() : -4.0;
+          final double r2 =
+              rootsRaw.length > 1 ? (rootsRaw[1] as num).toDouble() : -1.0;
+          final double r3 =
+              rootsRaw.length > 2 ? (rootsRaw[2] as num).toDouble() : 4.0;
+          final double xMin = r1 - 0.6;
+          final double xMax = r3 + 0.6;
+          final double span = (xMax - xMin).abs() < 1e-6 ? 1.0 : (xMax - xMin);
+          final double yMid = size.height * 0.50;
+          double mapX(double xv) => 22 + ((xv - xMin) / span) * (size.width - 44);
+          double evalH(double xv) => (xv - r1) * (xv - r2) * (xv - r3);
+          double maxAbs = 1.0;
+          for (int i = 0; i <= 80; i++) {
+            final double v = evalH(xMin + span * (i / 80.0)).abs();
+            if (v > maxAbs) maxAbs = v;
+          }
+          double mapY(double yv) => yMid - (yv / maxAbs) * (size.height * 0.31);
+          Path buildSeg(double a, double b, bool closeToAxis) {
+            final Path p = Path();
+            if (closeToAxis) p.moveTo(mapX(a), yMid);
+            for (int i = 0; i <= 32; i++) {
+              final double xv = a + (b - a) * (i / 32.0);
+              final double px = mapX(xv);
+              final double py = mapY(evalH(xv));
+              if (!closeToAxis && i == 0) {
+                p.moveTo(px, py);
+              } else {
+                p.lineTo(px, py);
+              }
+            }
+            if (closeToAxis) {
+              p.lineTo(mapX(b), yMid);
+              p.close();
+            }
+            return p;
+          }
+          canvas.drawLine(Offset(18, yMid), Offset(size.width - 18, yMid), axisPaint);
+          _drawDashedLine(canvas, Offset(mapX(0), 12), Offset(mapX(0), size.height - 24), dashedGrid);
+          final Path s1 = buildSeg(r1, r2, true);
+          final Path s2 = buildSeg(r2, r3, true);
+          canvas.drawPath(
+            s1,
+            Paint()
+              ..color = primaryColor.withValues(alpha: 0.28)
+              ..style = PaintingStyle.fill,
+          );
+          canvas.drawPath(s1, curvePaint);
+          canvas.drawPath(
+            s2,
+            Paint()
+              ..color = accentColor.withValues(alpha: 0.26)
+              ..style = PaintingStyle.fill,
+          );
+          canvas.drawPath(s2, accentPaint);
+          canvas.drawPath(buildSeg(xMin, xMax, false), axisPaint);
+          for (final double rv in <double>[r1, r2, r3]) {
+            canvas.drawCircle(Offset(mapX(rv), yMid), 3.2, Paint()..color = errorColor);
+          }
+          break;
+        }
+        // Default: dual_parabola_eye
+        final double topY = (params['topY'] as num?)?.toDouble() ?? 2.0;
+        final double botY = (params['bottomY'] as num?)?.toDouble() ?? -1.0;
+        final double eyeYZero = size.height * 0.54;
+        final double scaleY =
+            (size.height * 0.26) / math.max(math.max(topY.abs(), botY.abs()), 1.0);
+        final double cxEye = size.width * 0.5;
+        final double xL = size.width * 0.16;
+        final double xR = size.width * 0.84;
+        final Path eye = Path()
+          ..moveTo(xL, eyeYZero)
+          ..quadraticBezierTo(cxEye, eyeYZero - 2 * topY * scaleY, xR, eyeYZero)
+          ..quadraticBezierTo(cxEye, eyeYZero - 2 * botY * scaleY, xL, eyeYZero)
+          ..close();
+        canvas.drawLine(Offset(18, eyeYZero), Offset(size.width - 18, eyeYZero), axisPaint);
+        canvas.drawLine(Offset(cxEye, 16), Offset(cxEye, size.height - 16), axisPaint);
+        canvas.drawPath(
+          eye,
+          Paint()
+            ..color = primaryColor.withValues(alpha: 0.25)
+            ..style = PaintingStyle.fill,
+        );
+        canvas.drawPath(eye, curvePaint);
+        canvas.drawCircle(Offset(xL, eyeYZero), 3.0, Paint()..color = errorColor);
+        canvas.drawCircle(Offset(xR, eyeYZero), 3.0, Paint()..color = errorColor);
+        break;
+
+      case 'solid_cross_section':
+        final String scShape =
+            (params['shape'] ?? 'paraboloid_cup').toString();
+        final double cxSc = size.width * 0.5;
+        if (scShape == 'equilateral_cross_section') {
+          final double baseY = size.height * 0.68;
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: Offset(cxSc, baseY),
+              width: math.min(180.0, size.width * 0.62),
+              height: 54,
+            ),
+            Paint()
+              ..color = primaryColor.withValues(alpha: 0.12)
+              ..style = PaintingStyle.fill,
+          );
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: Offset(cxSc, baseY),
+              width: math.min(180.0, size.width * 0.62),
+              height: 54,
+            ),
+            curvePaint,
+          );
+          _drawDashedLine(
+            canvas,
+            Offset(cxSc - math.min(90.0, size.width * 0.31), baseY),
+            Offset(cxSc + math.min(90.0, size.width * 0.31), baseY),
+            dashedGrid,
+          );
+          final Path tri = Path()
+            ..moveTo(cxSc - 42, baseY + 18)
+            ..lineTo(cxSc + 42, baseY - 18)
+            ..lineTo(cxSc, 22)
+            ..close();
+          canvas.drawPath(
+            tri,
+            Paint()
+              ..color = accentColor.withValues(alpha: 0.25)
+              ..style = PaintingStyle.fill,
+          );
+          canvas.drawPath(tri, accentPaint);
+          _drawDashedLine(canvas, Offset(cxSc, 22), Offset(cxSc, baseY), accentPaint);
+          canvas.drawCircle(Offset(cxSc, baseY), 3.0, Paint()..color = axisColor);
+          break;
+        }
+        final double fillFrac =
+            ((params['fillFraction'] as num?)?.toDouble() ?? 0.25)
+                .clamp(0.1, 0.9);
+        final double hFrac = math.sqrt(fillFrac);
+        const double cupTop = 28;
+        final double cupBot = size.height - 18;
+        const double rxCup = 54;
+        final double yWater = cupBot - (cupBot - cupTop) * hFrac;
+        final double rWater = rxCup * hFrac;
+        final Path cup = Path()
+          ..moveTo(cxSc - rxCup, cupTop)
+          ..quadraticBezierTo(
+            cxSc,
+            cupBot + (cupBot - cupTop) * 0.98,
+            cxSc + rxCup,
+            cupTop,
+          );
+        canvas.drawPath(
+          cup,
+          Paint()
+            ..color = const Color(0xFFF8FAFC)
+            ..style = PaintingStyle.fill,
+        );
+        final Path water = Path()
+          ..moveTo(cxSc - rWater, yWater)
+          ..quadraticBezierTo(
+            cxSc,
+            cupBot + (cupBot - yWater) * 0.98,
+            cxSc + rWater,
+            yWater,
+          )
+          ..close();
+        canvas.drawPath(
+          water,
+          Paint()
+            ..color = primaryColor.withValues(alpha: 0.28)
+            ..style = PaintingStyle.fill,
+        );
+        canvas.drawPath(water, curvePaint);
+        canvas.drawPath(cup, axisPaint);
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(cxSc, cupTop), width: rxCup * 2, height: 18),
+          axisPaint,
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(cxSc, yWater), width: rWater * 2, height: 10),
+          Paint()
+            ..color = primaryColor.withValues(alpha: 0.20)
+            ..style = PaintingStyle.fill,
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(cxSc, yWater), width: rWater * 2, height: 10),
+          curvePaint,
+        );
+        final double brX = cxSc + rxCup + 16;
+        canvas.drawLine(Offset(brX, cupTop), Offset(brX, cupBot), dashedGrid);
+        canvas.drawLine(Offset(brX - 5, cupTop), Offset(brX + 5, cupTop), dashedGrid);
+        canvas.drawLine(Offset(brX - 5, cupBot), Offset(brX + 5, cupBot), dashedGrid);
+        break;
+
       case 'function_graph':
       default:
         final double cx = size.width * 0.48;

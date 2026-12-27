@@ -14,7 +14,7 @@ npc_slug = "minh-barista"
 display_name = "Minh Barista"
 subject_code = "HOA_HOC"
 interact_kind = "barista"
-greeting_vi = "Chào buổi sáng! Hôm nay bạn muốn gọi món gì để bắt đầu phiên Đốt giờ?"
+greeting_vi = "Chào buổi sáng! Hôm nay bạn muốn bắt đầu ca học tập trung nào?"
 patrol_span = Vector2(0, 0)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]

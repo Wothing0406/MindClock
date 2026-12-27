@@ -127,7 +127,9 @@ func _process(delta: float) -> void:
 		if bubble_timer == 0.0 and bubble_panel != null:
 			bubble_panel.visible = false
 
-	if mic_active and not is_muted:
+	var st: Node = get_node_or_null("/root/CafeState")
+	var rm: bool = st != null and bool(st.get("reduce_motion"))
+	if mic_active and not is_muted and not rm:
 		voice_pulse += delta * 4.2
 		queue_redraw()
 	elif voice_pulse != 0.0:

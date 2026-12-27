@@ -1386,6 +1386,7 @@ _MICRO_QUIZ_TIER_1_BANK: dict[str, list[dict[str, Any]]] = {
             'correctIndex': 1,
             'hintVi': 'Khối chóp luôn có hệ số 1/3 so với khối lăng trụ cùng đáy và chiều cao.',
             'topicId': 'hinh_hoc_khong_gian',
+            'knowledgeKind': 'theory',
         },
         {
             'prompt': 'Đạo hàm của hàm số $y = e^{2x}$ là gì?',
@@ -1393,6 +1394,41 @@ _MICRO_QUIZ_TIER_1_BANK: dict[str, list[dict[str, Any]]] = {
             'correctIndex': 1,
             'hintVi': 'Nhớ quy tắc hàm hợp: (e^u)\' = u\' · e^u.',
             'topicId': 'dao_ham_mu_log',
+            'knowledgeKind': 'theory',
+        },
+        {
+            'prompt': 'Điều kiện đủ để hàm số $f(x)$ đạt cực đại tại điểm $x_0$ (có đạo hàm trên khoảng chứa $x_0$) là gì?',
+            'options': [
+                "$f'(x)$ đổi dấu từ dương (+) sang âm (−) khi qua $x_0$",
+                "$f'(x)$ đổi dấu từ âm (−) sang dương (+) khi qua $x_0$",
+                "$f'(x_0) = 0$ và không cần đổi dấu",
+                "$f(x_0) > 0$ trên toàn tập xác định",
+            ],
+            'correctIndex': 0,
+            'hintVi': 'Đang tăng (+) rồi giảm (−) mới tạo đỉnh cực đại; chỉ riêng f\'(x0)=0 là chưa đủ.',
+            'topicId': 'khao_sat_ham_so',
+            'knowledgeKind': 'concept_trap',
+        },
+        {
+            'prompt': 'Khoảng cách từ điểm $M(x_0; y_0; z_0)$ đến mặt phẳng $(Oxy)$ trong không gian $Oxyz$ bằng biểu thức nào?',
+            'options': ['$|z_0|$', '$\\sqrt{x_0^2 + y_0^2}$', '$|x_0| + |y_0|$', '$\\sqrt{x_0^2 + y_0^2 + z_0^2}$'],
+            'correctIndex': 0,
+            'hintVi': 'Khoảng cách tới (Oxy) là |z0|; còn √(x0² + y0²) là khoảng cách tới trục Oz (rất hay nhầm!).',
+            'topicId': 'vecto_khong_gian_oxyz',
+            'knowledgeKind': 'concept_trap',
+        },
+        {
+            'prompt': 'Khẳng định nào ĐÚNG về đường tiệm cận đứng $x = x_0$ của hàm phân thức $y = \\frac{P(x)}{Q(x)}$?',
+            'options': [
+                'Mọi nghiệm của mẫu $Q(x)=0$ đều chắc chắn là tiệm cận đứng',
+                'Nghiệm $x_0$ của mẫu chỉ là TCĐ nếu không bị triệt tiêu hết với tử (hoặc giới hạn một bên ra $\\pm\\infty$)',
+                'Chỉ cần $\\lim_{x\\to+\\infty} y = x_0$ là có TCĐ',
+                'Hàm phân thức không bao giờ có tiệm cận ngang',
+            ],
+            'correctIndex': 1,
+            'hintVi': 'Bẫy hay gặp: nếu cả tử và mẫu đều bằng 0 tại x0 thì phải khử nhân tử trước khi kết luận TCĐ.',
+            'topicId': 'khao_sat_ham_so',
+            'knowledgeKind': 'concept_trap',
         },
     ],
     'VAT_LY': [
@@ -1402,6 +1438,28 @@ _MICRO_QUIZ_TIER_1_BANK: dict[str, list[dict[str, Any]]] = {
             'correctIndex': 1,
             'hintVi': 'Ký hiệu I đo bằng A (Ampe).',
             'topicId': 'dong_dien',
+            'knowledgeKind': 'theory',
+        },
+        {
+            'prompt': 'Trong công thức từ thông $\\Phi = N \\cdot B \\cdot S \\cdot \\cos\\alpha$, góc $\\alpha$ là góc hợp bởi hai yếu tố nào?',
+            'options': [
+                'Vectơ cảm ứng từ $\\vec{B}$ và vectơ pháp tuyến $\\vec{n}$ của mặt phẳng khung dây',
+                'Vectơ cảm ứng từ $\\vec{B}$ và chính mặt phẳng khung dây',
+                'Chiều dòng điện $I$ và đường sức từ',
+                'Bán kính khung dây và trục $Ox$',
+            ],
+            'correctIndex': 0,
+            'hintVi': 'Nếu đề cho góc β hợp với MẶT PHẲNG khung thì phải lấy α = 90° − β!',
+            'topicId': 'tu_truong_cam_ung',
+            'knowledgeKind': 'concept_trap',
+        },
+        {
+            'prompt': 'Trong định luật Charles (quá trình đẳng áp của khí lí tưởng), nhiệt độ $T$ bắt buộc phải tính theo đơn vị nào?',
+            'options': ['Độ Celsius (°C)', 'Kelvin (K) với $T = t + 273$', 'Độ Fahrenheit (°F)', 'Đơn vị nào cũng giống nhau'],
+            'correctIndex': 1,
+            'hintVi': 'Mọi tỉ lệ trong phương trình khí lí tưởng (pV/T = const) đều bắt buộc dùng nhiệt độ tuyệt đối Kelvin.',
+            'topicId': 'khi_ly_tuong',
+            'knowledgeKind': 'concept_trap',
         },
     ],
     'HOA_HOC': [
@@ -1411,6 +1469,33 @@ _MICRO_QUIZ_TIER_1_BANK: dict[str, list[dict[str, Any]]] = {
             'correctIndex': 1,
             'hintVi': 'Số mol bằng khối lượng chia khối lượng mol.',
             'topicId': 'mol_hoa_hoc',
+            'knowledgeKind': 'theory',
+        },
+        {
+            'prompt': 'Loại este nào sau đây tác dụng với dung dịch NaOH đun nóng theo tỉ lệ mol $1 : 2$?',
+            'options': [
+                'Este của phenol (như $CH_3COOC_6H_5$)',
+                'Mọi este no đơn chức mạch hở (như $CH_3COOC_2H_5$)',
+                'Ete đối xứng',
+                'Ancol đơn chức',
+            ],
+            'correctIndex': 0,
+            'hintVi': 'Este của phenol thủy phân sinh phenol + muối, sau đó phenol phản ứng tiếp với NaOH thứ 2!',
+            'topicId': 'este_lipid',
+            'knowledgeKind': 'concept_trap',
+        },
+        {
+            'prompt': 'Đặc điểm nào giúp phân biệt phản ứng trùng hợp với phản ứng trùng ngưng?',
+            'options': [
+                'Trùng hợp không tách phân tử nhỏ phụ ($H_2O$); trùng ngưng luôn giải phóng phân tử nhỏ',
+                'Trùng hợp chỉ dùng ở nhiệt độ âm',
+                'Trùng ngưng không tạo ra mạch polymer',
+                'Hai phản ứng hoàn toàn giống nhau',
+            ],
+            'correctIndex': 0,
+            'hintVi': 'Trùng hợp cộng dồn monome có liên kết bội/vòng kém bền; trùng ngưng tách H2O, NH3...',
+            'topicId': 'polymer',
+            'knowledgeKind': 'theory',
         },
     ],
     'TIENG_ANH': [
@@ -1542,17 +1627,19 @@ def prepare_morning_micro_quiz(
     )
     if existing is None:
         clean_grade = normalize_grade_band(user.grade_band, default='Lớp 12')
-        if tier == 1:
+        rng = random.Random(f'{user.id}:{date_iso}:{subject_code}:t{tier}')
+        # Luôn xen kẽ ngẫu nhiên câu Lí thuyết / Bẫy khái niệm mỗi sáng kể cả khi đã ở bậc 2–3 (không toàn tính toán!)
+        pick_theory_today = tier == 1 or (rng.random() < 0.55)
+        if pick_theory_today:
             bank = _MICRO_QUIZ_TIER_1_BANK.get(subject_code) or _MICRO_QUIZ_TIER_1_BANK['TOAN']
-            rng = random.Random(f'{user.id}:{date_iso}:{subject_code}:t1')
             chosen = bank[rng.randrange(len(bank))]
             prompt = str(chosen['prompt'])
             options = list(chosen['options'])
             correct_idx = int(chosen['correctIndex'])
             hint_vi = str(chosen['hintVi'])
             topic_id = str(chosen['topicId'])
+            knowledge_kind = str(chosen.get('knowledgeKind') or 'theory')
         else:
-            rng = random.Random(f'{user.id}:{date_iso}:{subject_code}:t{tier}')
             solved = solve_verified_archetype_item(
                 subject_code=subject_code,
                 grade_band=clean_grade,
@@ -1566,6 +1653,7 @@ def prepare_morning_micro_quiz(
             correct_idx = int(solved.correct_index)
             hint_vi = solved.step_by_step_fix_vi or 'Đọc kỹ dữ kiện chính và thử lại nhé.'
             topic_id = solved.topic_id
+            knowledge_kind = 'calculation'
 
         existing = Question(
             id=qid,
@@ -1578,6 +1666,7 @@ def prepare_morning_micro_quiz(
                 'questionFormat': 'mcq',
                 'options': options,
                 'correctOptionIndex': correct_idx,
+                'knowledgeKind': knowledge_kind,
             },
             rubric_json={'hint_vi': hint_vi},
             status='draft',
@@ -1588,6 +1677,12 @@ def prepare_morning_micro_quiz(
         db.commit()
 
     spec = existing.answer_spec_json or {}
+    k_kind = str(spec.get('knowledgeKind') or ('theory' if tier == 1 else 'calculation'))
+    k_label = {
+        'theory': 'Lí thuyết',
+        'concept_trap': 'Bẫy dễ nhầm',
+        'calculation': 'Tính toán',
+    }.get(k_kind, 'Lí thuyết')
     return {
         'questionId': existing.id,
         'date': date_iso,
@@ -1596,6 +1691,8 @@ def prepare_morning_micro_quiz(
         'subjectCode': existing.subject_code,
         'tier': tier,
         'tierLabelVi': tier_label,
+        'knowledgeKind': k_kind,
+        'knowledgeKindLabelVi': k_label,
         'xp': total_xp,
         'streak': streak,
         'completedToday': completed_today,

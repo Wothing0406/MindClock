@@ -249,7 +249,7 @@ export const App: React.FC = () => {
       document.documentElement.dataset.theme = themeMode;
       const meta = document.getElementById('mc-theme-color-meta');
       if (meta) {
-        meta.setAttribute('content', themeMode === 'dark' ? '#101A30' : '#F7F7F2');
+        meta.setAttribute('content', themeMode === 'dark' ? '#101A30' : '#EFF3F1');
       }
     }
     try {
@@ -528,18 +528,25 @@ export const App: React.FC = () => {
         }
       }
 
+      const prevDayDate = new Date(now.getTime() - 86400000);
+      const prevIsoDay = prevDayDate.getDay() === 0 ? 7 : prevDayDate.getDay();
+      const prevYmd = `${prevDayDate.getFullYear()}-${String(prevDayDate.getMonth() + 1).padStart(2, '0')}-${String(prevDayDate.getDate()).padStart(2, '0')}`;
+
       for (const alarm of candidates) {
         if (!alarm.enabled) continue;
-        if (alarm.weekdays?.length && !alarm.weekdays.includes(isoDay)) continue;
         const [rawH, rawM] = (alarm.localTime || '').split(':');
         const schedH = Number(rawH);
         const schedM = Number(rawM);
         if (!Number.isFinite(schedH) || !Number.isFinite(schedM)) continue;
         const schedMins = schedH * 60 + schedM;
-        const diffMins = nowMins - schedMins;
+        const wrappedFromYesterday = nowMins < 2 && schedMins >= 1438;
+        const diffMins = wrappedFromYesterday ? nowMins + 1440 - schedMins : nowMins - schedMins;
         if (diffMins < 0 || diffMins > 2) continue;
+        const matchIsoDay = wrappedFromYesterday ? prevIsoDay : isoDay;
+        const matchYmd = wrappedFromYesterday ? prevYmd : ymd;
+        if (alarm.weekdays?.length && !alarm.weekdays.includes(matchIsoDay)) continue;
 
-        const firedKey = `mindclock.web.rang.${alarm.alarmId}.rev${alarm.revision || 1}.${ymd}.${alarm.localTime}`;
+        const firedKey = `mindclock.web.rang.${alarm.alarmId}.rev${alarm.revision || 1}.${matchYmd}.${alarm.localTime}`;
         try {
           if (localStorage.getItem(firedKey) === '1') continue;
           localStorage.setItem(firedKey, '1');
@@ -948,7 +955,7 @@ export const App: React.FC = () => {
                   position: 'fixed',
                   inset: 0,
                   zIndex: 9100,
-                  background: 'var(--bg-cream, #FAF5EA)',
+                  background: 'var(--bg-paper)',
                   overflowY: 'auto',
                   padding: '16px 12px calc(env(safe-area-inset-bottom, 0px) + 24px)',
                 }

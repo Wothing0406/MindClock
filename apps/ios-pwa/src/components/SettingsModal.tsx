@@ -7,6 +7,7 @@ import {
   saveCafePreferences,
 } from '../lib/catalog';
 import { IosEnvironment } from '../lib/iosBridge';
+import { loadStoredSession } from '../lib/offlineStore';
 import { ShortcutQuickAction } from '../lib/shortcutCatalog';
 import { soundEngine } from '../lib/soundEngine';
 import { applyWebAppUpdate, checkWebAppUpdate, CURRENT_WEB_BUILD_ID } from '../lib/updateChecker';
@@ -402,7 +403,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     type="button"
                     className="btn btn-primary btn-compact"
-                    onClick={() => void applyWebAppUpdate()}
+                    onClick={() => void applyWebAppUpdate(loadStoredSession()?.idToken)}
                   >
                     Cập nhật ngay
                   </button>

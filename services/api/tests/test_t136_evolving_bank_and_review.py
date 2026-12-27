@@ -144,8 +144,8 @@ def test_t136_qd764_formats_all_subject_groups_and_smart_difficulty(tmp_path: Pa
         assert math_old['pacingState'] == qgen.PACING_REVIEW_STUDIED
         assert math_old['targetScoreBand'] == '8.5-9.5+'
 
-        # 2. KHTN & CN (Lý, Hóa, Sinh, Tin, Công nghệ CN/NN) -> đủ 3 phần + SHORT_ANSWER <= 4 ký tự
-        for sci_subj in ('VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE_CN', 'CONG_NGHE_NN'):
+        # 2. KHTN & Địa lí (Lý, Hóa, Sinh, Địa) -> đủ 3 phần theo QĐ 764/QĐ-BGDĐT + SHORT_ANSWER <= 4 ký tự
+        for sci_subj in ('VAT_LY', 'HOA_HOC', 'SINH_HOC', 'DIA_LY'):
             sci_bundle = qgen.generate_exam_or_practice_set(
                 store, subject=sci_subj, grade='Lớp 12', settings=cfg
             )
@@ -158,15 +158,16 @@ def test_t136_qd764_formats_all_subject_groups_and_smart_difficulty(tmp_path: Pa
             assert len(sa_val) <= 4
             assert sci_bundle['questions'][2]['shortAnswer']['roundingRuleVi']
 
-        # 3. KHXH (Lịch sử, Địa lí, GDKT&PL) -> CHỈ 2 phần (MCQ + TRUE_FALSE có tư liệu), 0 SHORT_ANSWER
-        for soc_subj in ('LICH_SU', 'DIA_LY', 'GDKT_PL'):
+        # 3. KHXH & Tin/Công nghệ (Lịch sử, GDKT&PL, Tin học, Công nghệ CN/NN) -> CHỈ 2 phần (MCQ + TRUE_FALSE), 0 SHORT_ANSWER
+        for soc_subj in ('LICH_SU', 'GDKT_PL', 'TIN_HOC', 'CONG_NGHE_CN', 'CONG_NGHE_NN'):
             soc_bundle = qgen.generate_exam_or_practice_set(
                 store, subject=soc_subj, grade='Lớp 12', settings=cfg
             )
             formats = [q['questionFormat'] for q in soc_bundle['questions']]
             assert formats == ['MULTIPLE_CHOICE', 'TRUE_FALSE']
             assert 'SHORT_ANSWER' not in formats
-            assert len(soc_bundle['questions'][1]['contextPassageVi']) >= 40
+            if soc_subj in ('LICH_SU', 'GDKT_PL'):
+                assert len(soc_bundle['questions'][1]['contextPassageVi']) >= 40
 
         # 4. Tiếng Anh -> CHỈ MULTIPLE_CHOICE chuẩn mới (Leaflet Cloze + Arrangement)
         eng_bundle = qgen.generate_exam_or_practice_set(

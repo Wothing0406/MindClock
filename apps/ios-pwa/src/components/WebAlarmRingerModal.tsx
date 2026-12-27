@@ -123,11 +123,13 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
           >
             <div
               style={{
-                width: `${currentVolumePct}%`,
+                width: '100%',
+                transform: `scaleX(${Math.max(0, Math.min(1, currentVolumePct / 100))})`,
+                transformOrigin: 'left center',
                 height: '100%',
                 borderRadius: 999,
                 background: 'linear-gradient(90deg, #126F73, #E08E26)',
-                transition: 'width 0.4s ease',
+                transition: 'transform 0.4s ease',
               }}
             />
           </div>

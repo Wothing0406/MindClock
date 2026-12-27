@@ -87,7 +87,7 @@ describe('T177: Emotional Streak Recovery, 3-Step Today Roadmap & Ordered Cafe',
         onRefreshHub={async () => undefined}
       />
     );
-    expect(screen.getByRole('button', { name: 'Phòng học 2D' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Phòng học' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Giao hữu 1v1' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Bàn Đốt Giờ' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Phòng Bạn Bè' })).not.toBeInTheDocument();

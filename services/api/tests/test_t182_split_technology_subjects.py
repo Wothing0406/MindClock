@@ -57,16 +57,23 @@ def test_t182_split_technology_subjects_full_pipeline(tmp_path) -> None:
             )
             assert cn_bundle['subject'] == 'CONG_NGHE_CN'
             assert cn_bundle['subjectLabelVi'] == 'Công nghệ (Công nghiệp)'
+            assert [q['questionFormat'] for q in cn_bundle['questions']] == ['MULTIPLE_CHOICE', 'TRUE_FALSE']
             assert '3 pha' in cn_bundle['questions'][0]['stem']
             assert 'chỉ số có giá trị ban đầu' not in cn_bundle['questions'][0]['stem']
             assert '3 pha' in (cn_bundle['questions'][1]['contextPassageVi'] + cn_bundle['questions'][1]['stem'])
-            assert '3 pha' in cn_bundle['questions'][2]['stem']
-            assert 'phòng máy' not in cn_bundle['questions'][2]['stem']
 
             assert nn_bundle['subject'] == 'CONG_NGHE_NN'
             assert nn_bundle['subjectLabelVi'] == 'Công nghệ (Nông nghiệp)'
+            assert [q['questionFormat'] for q in nn_bundle['questions']] == ['MULTIPLE_CHOICE', 'TRUE_FALSE']
             assert 'pH' in nn_bundle['questions'][0]['stem'] or 'đất' in nn_bundle['questions'][0]['stem'].lower()
             assert 'thủy sản' in (nn_bundle['questions'][1]['contextPassageVi'] + nn_bundle['questions'][1]['stem']).lower()
-            assert 'kg' in nn_bundle['questions'][2]['stem'].lower()
     finally:
         eng.dispose()
+
+
+def test_t178_gdkt_pl_maps_to_own_pedagogy_rule() -> None:
+    assert normalize_subject_code('GDKT_PL') == 'GDKT_PL'
+    assert normalize_subject_code('GDCD') == 'GDKT_PL'
+    assert 'GDKT_PL' in SUBJECT_PEDAGOGY_RULES_VI
+    assert 'quy phạm pháp luật' in SUBJECT_PEDAGOGY_RULES_VI['GDKT_PL']
+    assert SUBJECT_PEDAGOGY_RULES_VI['GDKT_PL'] != SUBJECT_PEDAGOGY_RULES_VI['TOAN']

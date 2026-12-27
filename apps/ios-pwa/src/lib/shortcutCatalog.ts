@@ -254,8 +254,8 @@ export function buildAutoInitializedShortcuts(
     {
       key: 'focus_desk',
       shortcutName: 'MindClock_BanDotGio',
-      titleVi: 'Vào bàn đốt giờ',
-      actionLabelVi: 'Vào đốt giờ',
+      titleVi: 'Vào bàn tập trung',
+      actionLabelVi: 'Vào học ngay',
       installLabelVi: 'Nhận phím tắt',
       summaryVi: 'Mở thẳng bàn tập trung theo chuyên đề để cộng phút học thật.',
       actionParam: 'start-focus',

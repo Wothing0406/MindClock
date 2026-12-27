@@ -1,0 +1,46 @@
+[gd_resource type="SpriteFrames" load_steps=10 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/subject_crit-00.png" id="1_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/subject_crit-01.png" id="2_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/subject_crit-02.png" id="3_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/subject_crit-03.png" id="4_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/subject_crit-04.png" id="5_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/subject_crit-05.png" id="6_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/subject_crit-06.png" id="7_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/subject_crit-07.png" id="8_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/subject_crit-08.png" id="9_fx"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_fx")
+}],
+"loop": false,
+"name": &"burst",
+"speed": 20.0
+}]

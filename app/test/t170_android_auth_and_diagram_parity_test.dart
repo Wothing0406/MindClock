@@ -144,6 +144,91 @@ void main() {
   );
 
   testWidgets(
+    '2025 Toán 12 applied diagrams: shaded_region (4 shapes) and solid_cross_section (2 shapes) render without error',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MindClockTheme.buildThemeData(),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: <Widget>[
+                  QuestionDiagramCard(
+                    kind: 'shaded_region',
+                    titleVi: 'Bức tường nửa đường tròn và parabol',
+                    params: <String, dynamic>{
+                      'shape': 'wall_semicircle_parabola',
+                      'width': 6,
+                      'height': 3,
+                      'halfSpan': 1.5,
+                      'parabolaHeight': 2,
+                      'unit': 'm',
+                    },
+                  ),
+                  QuestionDiagramCard(
+                    kind: 'shaded_region',
+                    titleVi: 'Hình vuông hai parabol',
+                    params: <String, dynamic>{
+                      'shape': 'square_two_parabolas',
+                      'side': 6,
+                      'unit': 'm',
+                    },
+                  ),
+                  QuestionDiagramCard(
+                    kind: 'shaded_region',
+                    titleVi: 'Hai đồ thị bậc ba',
+                    params: <String, dynamic>{
+                      'shape': 'two_cubic_ratio',
+                      'roots': <int>[-4, -1, 4],
+                    },
+                  ),
+                  QuestionDiagramCard(
+                    kind: 'shaded_region',
+                    titleVi: 'Logo hai parabol',
+                    params: <String, dynamic>{
+                      'shape': 'dual_parabola_eye',
+                      'halfSpan': 3,
+                      'topY': 2,
+                      'bottomY': -1,
+                      'unit': 'm',
+                    },
+                  ),
+                  QuestionDiagramCard(
+                    kind: 'solid_cross_section',
+                    titleVi: 'Thiết diện tam giác đều',
+                    params: <String, dynamic>{
+                      'shape': 'equilateral_cross_section',
+                      'radius': 2,
+                      'unit': 'cm',
+                    },
+                  ),
+                  QuestionDiagramCard(
+                    kind: 'solid_cross_section',
+                    titleVi: 'Ly parabol tròn xoay',
+                    params: <String, dynamic>{
+                      'shape': 'paraboloid_cup',
+                      'diameter': 8,
+                      'height': 10,
+                      'fillFraction': 0.25,
+                      'unit': 'cm',
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('diagnostic-question-diagram-card')),
+        findsNWidgets(6),
+      );
+      expect(find.byType(Math), findsWidgets);
+    },
+  );
+
+  testWidgets(
     'T171.1: Tapping Tạo đề ngay enters a dedicated fullscreen exam room without setup clutter',
     (WidgetTester tester) async {
       final GuestWorkspaceViewModel wvm = GuestWorkspaceViewModel(

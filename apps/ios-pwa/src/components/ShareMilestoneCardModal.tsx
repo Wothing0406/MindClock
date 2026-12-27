@@ -141,7 +141,7 @@ export const ShareMilestoneCardModal: React.FC<ShareMilestoneCardModalProps> = (
               width: 225,
               height: 400,
               borderRadius: 16,
-              border: '1px solid var(--border-subtle)',
+              border: '1px solid var(--border-warm)',
             }}
           />
         </div>

@@ -28,6 +28,11 @@ var projectiles: Array[Dictionary] = []
 # Danh sách sóng chấn động tròn: {pos, t, duration, max_radius, color}
 var shockwaves: Array[Dictionary] = []
 
+# Chớp vòng sáng ngắn khi đòn đánh trúng / phá chiêu (gated bởi reduce_motion)
+var impact_flash_t: float = 0.0
+var impact_flash_color: Color = Color(1.0, 0.92, 0.48)
+var impact_flash_pos: Vector2 = Vector2(640, 236)
+
 # Danh sách chữ sát thương bay 16-bit: {pos, vel, t, duration, text, color, font_size}
 var floating_texts: Array[Dictionary] = []
 
@@ -53,7 +58,7 @@ func set_subject_aura(enabled: bool, color: Color, orbs: int = 4) -> void:
 	queue_redraw()
 
 
-func spawn_projectile(from_pt: Vector2, to_pt: Vector2, col: Color, dur: float = 0.34, rad: float = 11.0) -> void:
+func spawn_projectile(from_pt: Vector2, to_pt: Vector2, col: Color, dur: float = 0.34, rad: float = 11.0, arc_h: float = -34.0) -> void:
 	projectiles.append({
 		"from": from_pt,
 		"to": to_pt,
@@ -61,7 +66,14 @@ func spawn_projectile(from_pt: Vector2, to_pt: Vector2, col: Color, dur: float =
 		"duration": maxf(0.08, dur),
 		"color": col,
 		"radius": rad,
+		"arc_h": arc_h,
 	})
+
+
+func trigger_impact_flash(world_pt: Vector2, col: Color) -> void:
+	impact_flash_pos = world_pt
+	impact_flash_color = col
+	impact_flash_t = 1.0
 
 
 func spawn_shockwave(center_pt: Vector2, col: Color, max_r: float = 150.0, dur: float = 0.48) -> void:
@@ -77,8 +89,8 @@ func spawn_shockwave(center_pt: Vector2, col: Color, max_r: float = 150.0, dur: 
 func spawn_floating_text(world_pt: Vector2, txt: String, col: Color, fsize: int = 22) -> void:
 	var spawn_pt: Vector2 = world_pt
 	for existing in floating_texts:
-		if float(existing["t"]) < 0.45 and (existing["pos"] as Vector2).distance_to(spawn_pt) < 95.0:
-			spawn_pt.y -= 30.0
+		if float(existing["t"]) < 0.70 and (existing["pos"] as Vector2).distance_to(spawn_pt) < 120.0:
+			spawn_pt.y -= 38.0
 	floating_texts.append({
 		"pos": spawn_pt,
 		"vel": Vector2(0.0, -44.0),
@@ -91,10 +103,16 @@ func spawn_floating_text(world_pt: Vector2, txt: String, col: Color, fsize: int 
 
 
 func _process(delta: float) -> void:
-	if not active and not aura_active and projectiles.is_empty() and shockwaves.is_empty() and floating_texts.is_empty():
+	if not active and not aura_active and projectiles.is_empty() and shockwaves.is_empty() and floating_texts.is_empty() and impact_flash_t <= 0.0:
+		return
+
+	var st: Node = get_node_or_null("/root/CafeState")
+	if st != null and bool(st.get("reduce_motion")) and projectiles.is_empty() and shockwaves.is_empty() and floating_texts.is_empty() and impact_flash_t <= 0.0:
 		return
 
 	anim_time += delta
+	if impact_flash_t > 0.0:
+		impact_flash_t = maxf(0.0, impact_flash_t - delta * 5.2)
 
 	for i in range(projectiles.size() - 1, -1, -1):
 		projectiles[i]["t"] = float(projectiles[i]["t"]) + delta
@@ -165,19 +183,32 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, rad, 0.0, TAU, 44, c, lerpf(9.0, 2.5, k))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# 4. Tia Sáng Liên Kích / Cầu Lửa Phản Đòn (Full Laser Beam + Glowing Orb)
+	# 4. Tia Sáng Parabol + Đuôi Hạt Nguyên Tố (Curved Arc Projectile + 3-layer Glow)
 	for pr in projectiles:
 		var k2: float = clampf(float(pr["t"]) / float(pr["duration"]), 0.0, 1.0)
 		var eased: float = 1.0 - pow(1.0 - k2, 2.0)
 		var from_pt: Vector2 = pr["from"] as Vector2
-		var cur_pt: Vector2 = from_pt.lerp(pr["to"] as Vector2, eased)
-		var tail_pt: Vector2 = from_pt.lerp(pr["to"] as Vector2, maxf(0.0, eased - 0.58))
+		var to_pt: Vector2 = pr["to"] as Vector2
+		var arc_h: float = float(pr.get("arc_h", -34.0))
+		var cur_pt: Vector2 = from_pt.lerp(to_pt, eased) + Vector2(0.0, arc_h * sin(eased * PI))
 		var pcol: Color = pr["color"] as Color
 		var prad: float = float(pr["radius"])
-		draw_line(tail_pt, cur_pt, Color(pcol.r, pcol.g, pcol.b, 0.45), prad * 1.8)
-		draw_line(tail_pt, cur_pt, Color(1.0, 0.98, 0.88, 0.92), prad * 0.65)
-		draw_circle(cur_pt, prad * 1.45, Color(pcol.r, pcol.g, pcol.b, 0.55))
-		draw_circle(cur_pt, prad * 0.82, Color(1.0, 0.99, 0.92, 0.99))
+		var prev_pt: Vector2 = from_pt.lerp(to_pt, maxf(0.0, eased - 0.50)) + Vector2(0.0, arc_h * sin(maxf(0.0, eased - 0.50) * PI))
+		for seg_i in range(1, 5):
+			var su: float = lerpf(maxf(0.0, eased - 0.50), eased, float(seg_i) / 4.0)
+			var seg_pt: Vector2 = from_pt.lerp(to_pt, su) + Vector2(0.0, arc_h * sin(su * PI))
+			draw_line(prev_pt, seg_pt, Color(pcol.r, pcol.g, pcol.b, 0.24 + 0.34 * (float(seg_i) / 4.0)), prad * (0.8 + 0.9 * (float(seg_i) / 4.0)))
+			draw_line(prev_pt, seg_pt, Color(1.0, 0.98, 0.88, 0.50 + 0.45 * (float(seg_i) / 4.0)), prad * 0.52)
+			prev_pt = seg_pt
+		draw_circle(cur_pt, prad * 1.55, Color(pcol.r, pcol.g, pcol.b, 0.46))
+		draw_circle(cur_pt, prad * 0.88, Color(1.0, 0.99, 0.92, 0.99))
+
+	if impact_flash_t > 0.0:
+		var fc: Color = impact_flash_color
+		fc.a = impact_flash_t * 0.46
+		draw_circle(impact_flash_pos, lerpf(118.0, 42.0, impact_flash_t), fc)
+		fc.a = impact_flash_t * 0.92
+		draw_arc(impact_flash_pos, lerpf(140.0, 36.0, impact_flash_t), 0.0, TAU, 36, fc, 4.0 * impact_flash_t + 1.0)
 
 	# 5. Thanh HP & MP Mini trực tiếp trên đầu từng nhân vật Tổ Đội (không bao giờ cắt chữ!)
 	if active:

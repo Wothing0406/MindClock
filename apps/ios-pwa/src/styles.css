@@ -1,24 +1,26 @@
 /* MindClock Unified Design System — 1:1 parity with Flutter MindClockTheme + design-taste-frontend motion */
 :root {
-  --bg-paper: #f7f7f2;
+  --bg-paper: #eff3f1;
   --bg-card: #ffffff;
-  --bg-soft: #eef2f3;
+  --bg-soft: #e6eeec;
   --night-bg: #101a30;
   --night-surface: #1c2944;
   --green-main: #126f73;
   --green-hover: #0e595d;
-  --green-soft: #e7f2ef;
-  --amber-main: #d4891c;
+  --green-soft: #dff0ec;
+  --amber-main: #c77b10;
   --sunrise-accent: #f4b95f;
-  --amber-soft: #fce6bc;
+  --amber-soft: #fce8c3;
+  --indigo-accent: #3d4fb0;
+  --indigo-soft: #e9edfc;
   --danger-main: #b23a48;
   --danger-soft: #fdecef;
-  --ink-main: #1b2741;
-  --ink-muted: #42506a;
-  --border-warm: #d7dfe5;
-  --nav-glass: rgba(255, 255, 255, 0.94);
-  --shadow-card: 0 2px 10px rgba(16, 26, 48, 0.04);
-  --shadow-lift: 0 8px 22px rgba(16, 26, 48, 0.08);
+  --ink-main: #152238;
+  --ink-muted: #3c4b66;
+  --border-warm: #c5d1d9;
+  --nav-glass: rgba(255, 255, 255, 0.96);
+  --shadow-card: 0 3px 12px rgba(16, 26, 48, 0.06);
+  --shadow-lift: 0 10px 26px rgba(16, 26, 48, 0.11);
   --radius-chip: 8px;
   --radius-btn: 14px;
   --radius-card: 16px;
@@ -41,6 +43,8 @@
   --amber-main: #f4b95f;
   --sunrise-accent: #f4b95f;
   --amber-soft: #332718;
+  --indigo-accent: #90a4ff;
+  --indigo-soft: #1f2a4d;
   --danger-main: #ff7a88;
   --danger-soft: #381c26;
   --ink-main: #f7faff;
@@ -95,10 +99,12 @@ body {
 @keyframes mcLiveDot {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(18, 111, 115, 0.45);
+    opacity: 1;
+    transform: scale(1);
   }
   60% {
-    box-shadow: 0 0 0 6px rgba(18, 111, 115, 0);
+    opacity: 0.45;
+    transform: scale(1.28);
   }
 }
 
@@ -118,11 +124,11 @@ body {
   0%,
   100% {
     transform: scale(0.96);
-    box-shadow: 0 0 0 0 rgba(244, 185, 95, 0.25);
+    opacity: 0.9;
   }
   50% {
     transform: scale(1.06);
-    box-shadow: 0 0 14px 3px rgba(244, 185, 95, 0.42);
+    opacity: 1;
   }
 }
 
@@ -219,14 +225,12 @@ body {
   margin-bottom: 14px;
   box-shadow: var(--shadow-card);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 180ms ease;
 }
 
 @media (hover: hover) {
   .card:hover {
     transform: translateY(-2px);
-    box-shadow: var(--shadow-lift);
   }
 }
 
@@ -308,7 +312,6 @@ body {
   transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 150ms ease,
     border-color 150ms ease,
-    box-shadow 150ms ease,
     opacity 150ms ease;
   text-decoration: none;
 }
@@ -387,7 +390,7 @@ body {
   color: var(--ink-main);
   font-size: 0.98rem;
   font-family: inherit;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  transition: border-color 140ms ease;
 }
 
 .input-field:focus {
@@ -494,8 +497,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background: var(--nav-glass);
-  backdrop-filter: blur(12px);
+  background: var(--bg-card);
   border-top: 1px solid var(--border-warm);
   padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
   z-index: 30;
@@ -623,8 +625,7 @@ body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(16, 26, 48, 0.58);
-  backdrop-filter: blur(4px);
+  background: rgba(16, 26, 48, 0.72);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -672,6 +673,12 @@ body {
   background: var(--green-soft);
   border: 1.5px solid var(--green-main);
   color: var(--green-main);
+}
+
+.notice-info {
+  background: var(--indigo-soft);
+  border: 1.5px solid var(--indigo-accent);
+  color: var(--ink-main);
 }
 
 .skeleton-box {
@@ -858,7 +865,7 @@ body {
   width: 100vw;
   height: 100dvh;
   z-index: 160;
-  background: var(--bg-cream);
+  background: var(--bg-paper);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -909,9 +916,11 @@ body {
 }
 
 .exam-meter-fill {
+  width: 100%;
   height: 100%;
   border-radius: 999px;
-  transition: width 0.35s ease;
+  transform-origin: left center;
+  transition: transform 0.35s ease;
 }
 
 .exam-arena-body {
@@ -1047,16 +1056,79 @@ body {
 /* T187: Calm eye-friendly question card (cream paper light / calm navy dark) */
 .mc-question-calm-card {
   color-scheme: light dark;
-  background: light-dark(#fbfbf8, #162238);
-  border: 1.5px solid light-dark(#d5e3df, #2b3f60);
+  background: light-dark(#ffffff, #162238);
+  border: 1.5px solid light-dark(#c5d1d9, #2f4568);
+  border-left: 5px solid var(--green-main);
   border-radius: 16px;
-  padding: 16px;
-  color: light-dark(#1f2d2a, #f1f5fb);
+  padding: 18px;
+  color: light-dark(#152238, #f1f5fb);
   line-height: 1.65;
-  box-shadow: 0 2px 10px rgba(18, 111, 115, 0.06);
+  box-shadow: 0 6px 20px rgba(16, 26, 48, 0.08);
+}
+
+.mc-question-part-tf {
+  border-left-color: var(--amber-main);
+}
+
+.mc-question-part-sa {
+  border-left-color: var(--indigo-accent);
+}
+
+.mc-cog-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.mc-cog-nb {
+  background: var(--green-soft);
+  color: var(--green-main);
+}
+
+.mc-cog-th {
+  background: var(--indigo-soft);
+  color: var(--indigo-accent);
+}
+
+.mc-cog-vd {
+  background: var(--amber-soft);
+  color: var(--amber-main);
+}
+
+.mc-cog-vdc {
+  background: var(--danger-soft);
+  color: var(--danger-main);
+}
+
+.mc-question-context {
+  background: light-dark(#f2f6f5, #101b2f);
+  border-left: 3px solid light-dark(#8fb2ac, #4d6d96);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+
+.mc-question-stem {
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.6;
+  margin-bottom: 14px;
 }
 
 .mc-question-calm-card .option-btn,
 .mc-question-calm-card button {
   min-height: 48px;
+}
+
+@media (min-width: 768px) {
+  .exam-arena-sheet {
+    max-width: 760px;
+    padding: 22px 26px;
+  }
 }

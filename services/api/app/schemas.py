@@ -88,19 +88,6 @@ class TimetableParseImageRequest(ApiModel):
     mime_type: str = Field(default='image/jpeg', alias='mimeType')
 
 
-class TimetableParseSlot(ApiModel):
-    weekday: int = Field(ge=1, le=7)
-    position: int = Field(ge=1, le=10)
-    subject_code: str = Field(alias='subjectCode', min_length=1, max_length=32)
-    topic_id: str = Field(default='', alias='topicId', max_length=64)
-
-
-class TimetableParseImageResponse(ApiModel):
-    slots: list[TimetableParseSlot]
-    confidence: float = 1.0
-    note_vi: str | None = Field(default=None, alias='noteVi')
-
-
 class StudySessionCreateRequest(ApiModel):
     client_session_id: str = Field(alias='clientSessionId', min_length=1, max_length=64)
     task_title: str = Field(alias='taskTitle', min_length=1, max_length=160)
@@ -488,7 +475,7 @@ class ExamGenerateRequest(ApiModel):
     player_level: int = Field(default=1, alias='playerLevel', ge=1, le=200)
     boss_level: int = Field(default=1, alias='bossLevel', ge=1, le=100)
     weak_topics: list[str] = Field(default_factory=list, alias='weakTopics', max_length=20)
-    question_count: int | None = Field(default=None, alias='questionCount', ge=1, le=28)
+    question_count: int | None = Field(default=None, alias='questionCount', ge=1, le=40)
     exclude_question_ids: list[str] = Field(
         default_factory=list, alias='excludeQuestionIds', max_length=120
     )
@@ -503,6 +490,7 @@ class ExamGenerateRequest(ApiModel):
         pattern=r'^(auto|hk1|hk2|full_year)$',
     )
     school_week: int | None = Field(default=None, alias='schoolWeek', ge=1, le=37)
+    matrix_id: str | None = Field(default=None, alias='matrixId', max_length=64)
     include_solution_for_practice: bool = Field(
         default=False, alias='includeSolutionForPractice'
     )

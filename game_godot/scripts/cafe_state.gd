@@ -62,37 +62,59 @@ const HERO_ROSTER: Array[Dictionary] = [
 ]
 
 const MENU_ITEMS: Array[Dictionary] = [
-	{"id": "tra-dao-cam-sa", "name": "Trà đào cam sả", "cost": 10, "desc": "Thanh mát tỉnh ngủ · Đặt lên góc bàn học"},
-	{"id": "ca-phe-sua-da", "name": "Cà phê sữa đá", "cost": 12, "desc": "Tỉnh táo giải đề · Mời bạn cùng bàn"},
-	{"id": "soda-viet-quat", "name": "Soda việt quất", "cost": 14, "desc": "Khởi động phiên mới tươi mới"},
-	{"id": "banh-mi-cafe", "name": "Bánh mì giòn", "cost": 15, "desc": "Bữa sáng kỷ luật sau báo thức"},
-	{"id": "tiramisu-cup", "name": "Bánh Tiramisu", "cost": 18, "desc": "Thưởng ngọt sau phiên 45 phút"},
-	{"id": "combo-morning-tray", "name": "Combo Bình Minh", "cost": 25, "desc": "Trọn bộ góc học tập Chuyên cần"},
+	{"id": "tra-dao-cam-sa", "name": "Trà đào cam sả", "cost": 10, "desc": "Hiểu bản chất +15% sát thương Lí thuyết / Bẫy"},
+	{"id": "ca-phe-sua-da", "name": "Cà phê sữa đá", "cost": 12, "desc": "+3s khung Đòn Mạnh (21s) khi đấu Boss"},
+	{"id": "soda-viet-quat", "name": "Soda việt quất", "cost": 14, "desc": "Chạm chuỗi x3 hồi +12 Thể lực cả đội"},
+	{"id": "banh-mi-cafe", "name": "Bánh mì giòn", "cost": 15, "desc": "Giảm 50% sát thương đòn phản đầu tiên"},
+	{"id": "tiramisu-cup", "name": "Bánh Tiramisu", "cost": 18, "desc": "+10 Nội lực mỗi câu trả lời đúng"},
+	{"id": "combo-morning-tray", "name": "Combo Bình Minh", "cost": 25, "desc": "+5 Xu thưởng thêm khi thắng Boss"},
 ]
 
 const STREAK_SHIELD_COST_COINS: int = 45
 const DECOR_CATALOG: Array[Dictionary] = [
-	{"id": "den_am_sunset", "name": "Đèn Hoàng Hôn Ấm", "cost": 25, "desc": "Tỏa ánh sáng vàng ấm góc bàn học Solo"},
-	{"id": "chau_sen_da", "name": "Chậu Sen Đá Học Bài", "cost": 20, "desc": "Chậu cây nhỏ đặt gọn mép trái bàn"},
-	{"id": "dia_lofi_vinyl", "name": "Đĩa Lo-Fi Thư Giãn", "cost": 30, "desc": "Biểu tượng đĩa nhạc chill bên kệ sách"},
-	{"id": "meo_ngu_ban", "name": "Mèo Mướp Ngủ Gật", "cost": 45, "desc": "Mèo pixel ngủ cạnh thảm đồng hành mỗi tối"},
-	{"id": "bo_sach_thu_khoa", "name": "Giá Sách Thủ Khoa", "cost": 35, "desc": "Chồng sách tham khảo đặt ngay mép bàn"},
+	{"id": "den_am_sunset", "name": "Nến Hoàng Hôn Ấm", "cost": 25, "desc": "Nến sáp pixel tỏa ánh ấm góc bàn học"},
+	{"id": "chau_sen_da", "name": "Chậu Cây Mini", "cost": 20, "desc": "Chậu cây nhỏ đặt gọn cạnh mép trái bàn"},
+	{"id": "dia_lofi_vinyl", "name": "Tai Nghe Lo-Fi", "cost": 30, "desc": "Tai nghe chill đặt trên góc bàn Solo"},
+	{"id": "meo_ngu_ban", "name": "Bánh Croissant Ấm", "cost": 45, "desc": "Đĩa bánh sáng pixel đặt cạnh ly nước"},
+	{"id": "bo_sach_thu_khoa", "name": "Bút Máy Hoàng Kim", "cost": 35, "desc": "Bút máy vàng đặt sẵn trên trang vở"},
 ]
 
-# Danh mục Đầy Đủ 12 Boss Môn Học THPT (mỗi môn 1 Boss độc lập, gồm cả GDKT&PL và 2 nhánh Công nghệ)
+# Biên Niên Quán Học Bình Minh — 3 Chương giải phóng 12 cột trụ tri thức khỏi Sương Mù Trì Hoãn
+const STORY_ACTS: Array[Dictionary] = [
+	{
+		"act": 1,
+		"title": "Chương I · Thức Tỉnh Bình Minh",
+		"summary": "Sương Mù Trì Hoãn phủ lên 4 cột trụ Tự nhiên. Giải phóng Toán, Lí, Hóa, Sinh để thắp lại chuông sáng.",
+		"subjects": ["TOAN", "VAT_LY", "HOA_HOC", "SINH_HOC"],
+	},
+	{
+		"act": 2,
+		"title": "Chương II · Giữ Lửa Ngôn Ngữ & Sử Địa",
+		"summary": "Trang sách và bản đồ bị đảo ngữ nghĩa. Nắm chắc lí thuyết và đọc hiểu để đánh bật màn sương.",
+		"subjects": ["NGU_VAN", "TIENG_ANH", "LICH_SU", "DIA_LY"],
+	},
+	{
+		"act": 3,
+		"title": "Chương III · Khai Phá Công Nghệ & Đời Sống",
+		"summary": "Chặng cuối trước mùa thi — làm chủ thuật toán, luật kinh tế, mạch 3 pha và đất trồng bền vững.",
+		"subjects": ["TIN_HOC", "GDKT_PL", "CONG_NGHE_CN", "CONG_NGHE_NN"],
+	},
+]
+
+# Danh mục Đầy Đủ 12 Boss Môn Học THPT (3 Chương · 2 Pha · Nội tại riêng từng môn)
 const SUBJECT_BOSS_ROSTER: Dictionary = {
-	"TOAN": {"boss_id": "boss_toan", "name": "Thống Lĩnh Không Gian Oxyz", "sprite": "boss-dao-ham", "mentor": "thay-kien-toan", "mentor_name": "Thầy Kiên Toán", "skill": "Lưới Tọa Độ Oxyz & Laze Cực Trị"},
-	"VAT_LY": {"boss_id": "boss_ly", "name": "Lõi Cảm Ứng Từ Cao Áp", "sprite": "anh-hai-ly", "mentor": "anh-hai-ly", "mentor_name": "Anh Hải Lý", "skill": "Xung Từ Thông Faraday & Khí Áp"},
-	"HOA_HOC": {"boss_id": "boss_hoa", "name": "Giả Kim Đại Sư Phản Ứng", "sprite": "boss-phan-ung", "mentor": "chi-trang-hoa", "mentor_name": "Chị Trang Hóa", "skill": "Bão Thủy Phân Este & Điện Phân"},
-	"SINH_HOC": {"boss_id": "boss_sinh", "name": "Chúa Tể Mã Di Truyền Operon", "sprite": "anh-nam-sinh", "mentor": "anh-nam-sinh", "mentor_name": "Anh Nam Sinh", "skill": "Xoắn Kép Phiên Mã & Lưới Phả Hệ"},
-	"NGU_VAN": {"boss_id": "boss_van", "name": "Mê Cung Điển Tích Văn Chương", "sprite": "ong-hoa-ngu-van", "mentor": "ong-hoa-ngu-van", "mentor_name": "Ông Hòa Văn", "skill": "Trường Ngữ Nghĩa Ẩn Dụ & Phản Biện"},
-	"LICH_SU": {"boss_id": "boss_su", "name": "Chiến Thần Biên Niên Sử", "sprite": "bac-minh-su", "mentor": "bac-minh-su", "mentor_name": "Bác Minh Sử", "skill": "Dấu Ấn Ngoại Giao & Thế Trận Dân Tộc"},
-	"DIA_LY": {"boss_id": "boss_dia", "name": "Đế Chế Khí Áp & Vùng Kinh Tế", "sprite": "co-ha-dia", "mentor": "co-ha-dia", "mentor_name": "Cô Hà Địa", "skill": "Ma Trận Bảng Số Liệu & Xoáy Thuận"},
-	"TIN_HOC": {"boss_id": "boss_tin", "name": "Kiến Trúc Sư Tư Duy Số", "sprite": "anh-khoa-it", "mentor": "anh-khoa-it", "mentor_name": "Anh Khoa Tin", "skill": "Tường Lửa Chia Đôi & Lưới Bảng Dữ Liệu"},
-	"TIENG_ANH": {"boss_id": "boss_anh", "name": "Pháp Sư Học Thuật Ngữ Pháp", "sprite": "boss-ngu-phap", "mentor": "ms-vy-anh", "mentor_name": "Ms Vy Anh", "skill": "Mê Cung Leaflet Cloze & Đảo Ngữ"},
-	"GDKT_PL": {"boss_id": "boss_gdkt_pl", "name": "Hội Đồng Kinh Tế & Luật", "sprite": "bac-minh-su", "mentor": "bac-minh-su", "mentor_name": "Bác Minh GDKT", "skill": "Cung Cầu Thị Trường & Quyền Hiến Định"},
-	"CONG_NGHE_CN": {"boss_id": "boss_cn_cn", "name": "Kỹ Sư Điện 3 Pha", "sprite": "anh-hai-ly", "mentor": "anh-hai-ly", "mentor_name": "Anh Hải Điện", "skill": "Mạch Ba Pha & Bản Vẽ Cơ Khí"},
-	"CONG_NGHE_NN": {"boss_id": "boss_cn_nn", "name": "Thủ Lĩnh Đất & Cây Trồng", "sprite": "anh-nam-sinh", "mentor": "anh-nam-sinh", "mentor_name": "Anh Nam Nông", "skill": "Cân Bằng pH Đất & Dinh Dưỡng Cây"},
+	"TOAN": {"act": 1, "boss_id": "boss_toan", "name": "Thống Lĩnh Không Gian Oxyz", "sprite": "boss-dao-ham", "mentor": "thay-kien-toan", "mentor_name": "Thầy Kiên Toán", "skill": "Lưới Tọa Độ Oxyz & Laze Cực Trị", "mechanic_id": "crit_rush", "mechanic_label": "Nhịp Nhanh: Vòng AoE tụ nhanh ở Pha 2", "p1_bark": "Sương mù đã khóa trục Oxyz! Chứng minh tư duy nhanh gọn mới phá được khiên ta!", "p2_bark": "Đủ giỏi đấy! Pha 2 bật lưới cực trị — vòng đỏ giáng xuống nhanh hơn!"},
+	"VAT_LY": {"act": 1, "boss_id": "boss_ly", "name": "Lõi Cảm Ứng Từ Cao Áp", "sprite": "boss-vat-ly", "mentor": "anh-hai-ly", "mentor_name": "Anh Hải Lý", "skill": "Xung Từ Thông Faraday & Khí Áp", "mechanic_id": "high_voltage", "mechanic_label": "Xung Cao Áp: Trả lời sai bị phản đòn +5", "p1_bark": "Đổi sai đơn vị SI hay nhầm độ C sang Kelvin là ăn trọn xung cao áp đấy!", "p2_bark": "Quá tải 50%! Từ thông biến thiên cực đại — cẩn thận góc pháp tuyến!"},
+	"HOA_HOC": {"act": 1, "boss_id": "boss_hoa", "name": "Giả Kim Đại Sư Phản Ứng", "sprite": "boss-phan-ung", "mentor": "chi-trang-hoa", "mentor_name": "Chị Trang Hóa", "skill": "Bão Thủy Phân Este & Điện Phân", "mechanic_id": "armor_regen", "mechanic_label": "Ăn Mòn: Sai Bẫy dễ nhầm khiến Boss hồi +8 HP", "p1_bark": "Chỉ cần sập bẫy tỉ lệ 1:2 hoặc quên hiệu suất H%, dung dịch của ngươi sẽ kết tủa ngay!", "p2_bark": "Bình phản ứng sôi trào! Pha 2 tự hồi giáp nếu ngươi vướng câu Bẫy!"},
+	"SINH_HOC": {"act": 1, "boss_id": "boss_sinh", "name": "Chúa Tể Mã Di Truyền Operon", "sprite": "boss-sinh-hoc", "mentor": "anh-nam-sinh", "mentor_name": "Anh Nam Sinh", "skill": "Xoắn Kép Phiên Mã & Lưới Phả Hệ", "mechanic_id": "high_voltage", "mechanic_label": "Xung Cao Áp: Trả lời sai bị phản đòn +5", "p1_bark": "Nhầm chiều 5'→3' hay quên thay T bằng U là đứt gãy toàn bộ chuỗi tổng hợp!", "p2_bark": "Operon mở toàn phần! Đột biến đang tăng tốc — tập trung đọc kỹ đề!"},
+	"NGU_VAN": {"act": 2, "boss_id": "boss_van", "name": "Mê Cung Điển Tích Văn Chương", "sprite": "boss-ngu-van", "mentor": "ong-hoa-ngu-van", "mentor_name": "Ông Hòa Văn", "skill": "Trường Ngữ Nghĩa Ẩn Dụ & Phản Biện", "mechanic_id": "insight_weak", "mechanic_label": "Điểm Yếu Bản Chất: Câu Lí thuyết gây x1.3", "p1_bark": "Đọc lướt cực đoan là lạc lối giữa mê cung ẩn dụ! Hãy bắt đúng ý lõi của ngữ liệu.", "p2_bark": "Trang giấy bừng sáng! Pha 2 chỉ khuất phục trước lập luận sâu sắc!"},
+	"LICH_SU": {"act": 2, "boss_id": "boss_su", "name": "Chiến Thần Biên Niên Sử", "sprite": "boss-lich-su", "mentor": "bac-minh-su", "mentor_name": "Bác Minh Sử", "skill": "Dấu Ấn Ngoại Giao & Thế Trận Dân Tộc", "mechanic_id": "insight_weak", "mechanic_label": "Điểm Yếu Bản Chất: Câu Lí thuyết gây x1.3", "p1_bark": "Nhầm bối cảnh hay đảo vế nhân–quả là sụp đổ cả dòng biên niên sử!", "p2_bark": "Bước ngoặt lịch sử! Giữ vững tư liệu gốc để tung đòn quyết định!"},
+	"DIA_LY": {"act": 2, "boss_id": "boss_dia", "name": "Đế Chế Khí Áp & Vùng Kinh Tế", "sprite": "boss-dia-ly", "mentor": "co-ha-dia", "mentor_name": "Cô Hà Địa", "skill": "Ma Trận Bảng Số Liệu & Xoáy Thuận", "mechanic_id": "insight_weak", "mechanic_label": "Điểm Yếu Bản Chất: Câu Lí thuyết gây x1.3", "p1_bark": "Bảng chỉ cho tỉ trọng % mà suy ra sản lượng giảm là mắc bẫy khí áp ngay!", "p2_bark": "Áp thấp mạnh dần! Soi chuẩn đơn vị trước khi chốt phương án!"},
+	"TIN_HOC": {"act": 3, "boss_id": "boss_tin", "name": "Kiến Trúc Sư Tư Duy Số", "sprite": "boss-tin-hoc", "mentor": "anh-khoa-it", "mentor_name": "Anh Khoa Tin", "skill": "Tường Lửa Chia Đôi & Lưới Bảng Dữ Liệu", "mechanic_id": "crit_rush", "mechanic_label": "Nhịp Nhanh: Vòng AoE tụ nhanh ở Pha 2", "p1_bark": "Quên cộng 1 bước biên hay chọn sai khóa chính là tường lửa khóa chặt!", "p2_bark": "Hệ thống tăng tốc! Kiểm tra điều kiện biên trước khi bấm gửi!"},
+	"TIENG_ANH": {"act": 2, "boss_id": "boss_anh", "name": "Pháp Sư Học Thuật Ngữ Pháp", "sprite": "boss-ngu-phap", "mentor": "ms-vy-anh", "mentor_name": "Ms Vy Anh", "skill": "Mê Cung Leaflet Cloze & Đảo Ngữ", "mechanic_id": "insight_weak", "mechanic_label": "Điểm Yếu Bản Chất: Câu Lí thuyết gây x1.3", "p1_bark": "Sai một liên từ hay đại từ sau dấu phẩy là cả đoạn văn sụp đổ!", "p2_bark": "Mực vàng bùng cháy! Nắm mạch liên kết đoạn để phá vỡ phong ấn!"},
+	"GDKT_PL": {"act": 3, "boss_id": "boss_gdkt_pl", "name": "Hội Đồng Kinh Tế & Luật", "sprite": "boss-gdkt-pl", "mentor": "bac-minh-su", "mentor_name": "Bác Minh GDKT", "skill": "Cung Cầu Thị Trường & Quyền Hiến Định", "mechanic_id": "insight_weak", "mechanic_label": "Điểm Yếu Bản Chất: Câu Lí thuyết gây x1.3", "p1_bark": "Quyền luôn đi cùng nghĩa vụ! Phân biệt rạch ròi tăng trưởng và phát triển kinh tế!", "p2_bark": "Phiên chất vấn căng thẳng! Bám sát quy định pháp luật để vượt ải!"},
+	"CONG_NGHE_CN": {"act": 3, "boss_id": "boss_cn_cn", "name": "Kỹ Sư Điện 3 Pha", "sprite": "boss-cong-nghe-cn", "mentor": "anh-hai-ly", "mentor_name": "Anh Hải Điện", "skill": "Mạch Ba Pha & Bản Vẽ Cơ Khí", "mechanic_id": "armor_regen", "mechanic_label": "Ăn Mòn: Sai Bẫy dễ nhầm khiến Boss hồi +8 HP", "p1_bark": "Nhầm nối sao (Y) sang tam giác (Δ) hay đảo cổng logic là sập cầu dao cả hệ thống!", "p2_bark": "Quá tải pha 2! Cân bằng lại điện áp √3 và cổng AND/OR ngay!"},
+	"CONG_NGHE_NN": {"act": 3, "boss_id": "boss_cong_nghe_nn", "name": "Thủ Lĩnh Đất & Cây Trồng", "sprite": "boss-cong-nghe-nn", "mentor": "anh-nam-sinh", "mentor_name": "Anh Nam Nông", "skill": "Cân Bằng pH Đất & Dinh Dưỡng Cây", "mechanic_id": "insight_weak", "mechanic_label": "Điểm Yếu Bản Chất: Câu Lí thuyết gây x1.3", "p1_bark": "Đọc sai chỉ số pH hay lơ là phòng cháy mùa khô là hỏng cả vụ mùa!", "p2_bark": "Mùa khô khắc nghiệt! Áp dụng đúng quy trình sinh thái bền vững để thắng!"},
 }
 
 const CORE_9_BOSS_SUBJECTS: Array[String] = [
@@ -580,6 +602,123 @@ const DIAGNOSTIC_QUIZ_BANK: Array[Dictionary] = [
 		},
 		"fix": "Bước 1: Tiền tố /27 còn lại 32 - 27 = 5 bit phần host => tổng 2^5 = 32 địa chỉ.\nBước 2: Trừ địa chỉ Network và Broadcast => 32 - 2 = 30 máy trạm."
 	},
+	# ==================== GDKT&PL 12 (QĐ 764: 2 PHẦN I + II) ====================
+	{
+		"id": "diag_gdktpl12_cungcau_p1",
+		"subject": "GDKT_PL",
+		"grade": "Lớp 12",
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
+		"format": "mcq",
+		"topic_id": "gdktpl12_cung_cau_tang_truong",
+		"topic_title": "Tăng trưởng & Phát triển kinh tế",
+		"q": "Chỉ tiêu nào phản ánh trực tiếp sự phát triển kinh tế (vượt lên trên tăng trưởng kinh tế thuần túy)?",
+		"options": ["Cơ cấu kinh tế chuyển dịch tiến bộ và chất lượng cuộc sống tăng", "Chỉ tốc độ tăng GDP danh nghĩa theo quý", "Tổng kim ngạch nhập khẩu hàng tiêu dùng", "Lượng tiền mặt lưu hành trong ngân hàng"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: Phát triển kinh tế gồm tăng trưởng gắn với chuyển dịch cơ cấu tiến bộ và tiến bộ xã hội.",
+			"Lỗi nhầm tăng trưởng ngắn hạn với phát triển bền vững.",
+			"Nhập khẩu cao không tự đồng nghĩa với phát triển kinh tế.",
+			"Lượng tiền mặt lưu hành liên quan chính sách tiền tệ, không phải thước đo phát triển."
+		],
+		"fix": "Phát triển kinh tế = Tăng trưởng kinh tế + Chuyển dịch cơ cấu tiến bộ + Tiến bộ, công bằng xã hội."
+	},
+	{
+		"id": "diag_gdktpl12_phapche_p2",
+		"subject": "GDKT_PL",
+		"grade": "Lớp 12",
+		"exam_part": 2,
+		"part_label": "PHẦN II — ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)",
+		"format": "true_false_4",
+		"topic_id": "gdktpl12_quyen_nghia_vu_cong_dan",
+		"topic_title": "Quyền và nghĩa vụ công dân về kinh doanh & nộp thuế",
+		"q": "Chị M đăng ký hộ kinh doanh hợp pháp và đóng thuế đúng hạn theo quy định. Xét tính Đúng / Sai của 4 mệnh đề:",
+		"statements": [
+			{"key": "a", "text": "Công dân có quyền tự do kinh doanh những ngành nghề pháp luật không cấm.", "is_true": true, "why": "a) Đúng theo Hiến pháp."},
+			{"key": "b", "text": "Nộp thuế đầy đủ là nghĩa vụ bắt buộc của chủ thể kinh doanh.", "is_true": true, "why": "b) Đúng."},
+			{"key": "c", "text": "Hộ kinh doanh nhỏ có thể tự ý buôn bán hàng giả vì quy mô ít.", "is_true": false, "why": "c) Sai: Mọi quy mô đều bị cấm kinh doanh hàng giả."},
+			{"key": "d", "text": "Nhà nước dùng nguồn thu thuế để chi cho hạ tầng, y tế, giáo dục công.", "is_true": true, "why": "d) Đúng."}
+		],
+		"fix": "Quyền tự do kinh doanh luôn đi kèm nghĩa vụ tuân thủ pháp luật và nộp thuế đúng hạn."
+	},
+	# ==================== CÔNG NGHỆ CÔNG NGHIỆP 12 (QĐ 764: 2 PHẦN I + II) ====================
+	{
+		"id": "diag_cncn12_3pha_p1",
+		"subject": "CONG_NGHE_CN",
+		"grade": "Lớp 12",
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
+		"format": "mcq",
+		"topic_id": "ky_thuat_dien_ba_pha",
+		"topic_title": "Mạch điện xoay chiều 3 pha đối xứng",
+		"q": "Trong mạch điện 3 pha đối xứng nối hình sao (Y) có điện áp dây Ud = 380 V, điện áp pha Up có giá trị xấp xỉ:",
+		"options": ["220 V", "380 V", "660 V", "190 V"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: Nối sao có Up = Ud / √3 = 380 / 1,732 ≈ 220 V.",
+			"Lỗi nhầm sang nối tam giác (Δ): chỉ khi nối Δ mới có Up = Ud.",
+			"Lỗi nhân thay vì chia cho √3.",
+			"Lỗi chia đôi Ud/2 thay vì chia √3."
+		],
+		"fix": "Nối sao (Y): Ud = √3 · Up và Id = Ip. Nối tam giác (Δ): Ud = Up và Id = √3 · Ip."
+	},
+	{
+		"id": "diag_cncn12_dientu_p2",
+		"subject": "CONG_NGHE_CN",
+		"grade": "Lớp 12",
+		"exam_part": 2,
+		"part_label": "PHẦN II — ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)",
+		"format": "true_false_4",
+		"topic_id": "dien_tu_so_vi_dieu_khien",
+		"topic_title": "Điện tử số & Cổng logic cơ bản",
+		"q": "Một mạch báo động dùng cổng logic AND hai ngõ vào A (cảm biến cửa mở = 1) và B (công tắc bật hệ thống = 1). Xét 4 mệnh đề:",
+		"statements": [
+			{"key": "a", "text": "Ngõ ra của cổng AND bằng 1 khi và chỉ khi cả A = 1 và B = 1.", "is_true": true, "why": "a) Đúng định nghĩa cổng AND."},
+			{"key": "b", "text": "Khi cửa đóng (A = 0) nhưng hệ thống đang bật (B = 1), còi báo động kêu.", "is_true": false, "why": "b) Sai: 0 AND 1 = 0."},
+			{"key": "c", "text": "Nếu muốn còi kêu khi ít nhất 1 trong 2 điều kiện xảy ra, phải thay bằng cổng OR.", "is_true": true, "why": "c) Đúng."},
+			{"key": "d", "text": "Cổng NOT làm giữ nguyên mức logic ngõ vào.", "is_true": false, "why": "d) Sai: Cổng NOT đảo mức 0 ↔ 1."}
+		],
+		"fix": "AND: tích logic (chỉ 1 khi tất cả = 1). OR: tổng logic. NOT: đảo trạng thái."
+	},
+	# ==================== CÔNG NGHỆ NÔNG NGHIỆP 12 (QĐ 764: 2 PHẦN I + II) ====================
+	{
+		"id": "diag_cnnn12_lamnghiep_p1",
+		"subject": "CONG_NGHE_NN",
+		"grade": "Lớp 12",
+		"exam_part": 1,
+		"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN LỰA CHỌN",
+		"format": "mcq",
+		"topic_id": "lam_nghiep_ben_vung",
+		"topic_title": "Bảo vệ rừng & Lâm nghiệp bền vững",
+		"q": "Biện pháp nào ưu tiên phòng cháy chữa cháy rừng bền vững theo phương châm 4 tại chỗ?",
+		"options": ["Làm đường băng cản lửa, dọn thực bì khô và tuần tra mùa khô", "Đốt toàn bộ thực bì khi có gió mạnh", "Trồng thuần một loài cây gỗ khô liên tục không xen đai xanh", "Chặt bỏ toàn bộ tầng cây bụi giữ ẩm"],
+		"correct": 0,
+		"errors": [
+			"Chính xác: Đường băng cản lửa và giảm vật liệu cháy là biện pháp phòng ngừa cốt lõi.",
+			"Đốt khi gió mạnh cực kỳ dễ gây cháy lan ngoài tầm kiểm soát.",
+			"Rừng thuần loài dễ bùng cháy và sâu bệnh hàng loạt.",
+			"Mất lớp giữ ẩm khiến đất khô hạn và dễ phát lửa."
+		],
+		"fix": "Phòng là chính: làm đường băng cản lửa, canh gác mùa hanh khô và đa dạng sinh học rừng."
+	},
+	{
+		"id": "diag_cnnn12_thuysan_p2",
+		"subject": "CONG_NGHE_NN",
+		"grade": "Lớp 12",
+		"exam_part": 2,
+		"part_label": "PHẦN II — ĐÚNG / SAI (4 MỆNH ĐỀ a, b, c, d)",
+		"format": "true_false_4",
+		"topic_id": "thuy_san_cong_nghe_cao",
+		"topic_title": "Quản lý môi trường pH ao nuôi thủy sản",
+		"q": "Một ao nuôi tôm ghi nhận chỉ số pH nước sáng sớm giảm xuống mức 5,8 (môi trường hơi chua). Xét 4 mệnh đề:",
+		"statements": [
+			{"key": "a", "text": "Mức pH 5,8 thấp hơn ngưỡng thích hợp thường gặp cho ao nuôi tôm (khoảng 7,5 – 8,5).", "is_true": true, "why": "a) Đúng."},
+			{"key": "b", "text": "Bón vôi nông nghiệp đúng liều lượng là giải pháp phổ biến giúp nâng dần pH ao nuôi.", "is_true": true, "why": "b) Đúng."},
+			{"key": "c", "text": "Khi pH đang thấp 5,8 nên bổ sung thêm axit hữu cơ mạnh để hạ tiếp xuống 4,0.", "is_true": false, "why": "c) Sai: Hạ thêm pH làm sốc tôm và độc hại hơn."},
+			{"key": "d", "text": "Cần theo dõi oxy hòa tan (DO) và độ kiềm cùng với pH để ổn định môi trường nước.", "is_true": true, "why": "d) Đúng."}
+		],
+		"fix": "Ao nuôi chua (pH thấp) cần nâng pH từ từ bằng vôi theo hướng dẫn kỹ thuật, kết hợp theo dõi DO."
+	},
 ]
 
 var hero_id: String = "an-nhien"
@@ -594,6 +733,9 @@ var xp: int = 0
 var streak: int = 0
 var owned_decor_ids: Array[String] = []
 var equipped_decor_ids: Array[String] = []
+var cleared_boss_subjects: Array[String] = []
+var raid_phase: int = 1
+var _raid_opening_shield_used: bool = false
 var stage_level: int = 1
 var active_boss_subject: String = "TOAN"
 var total_practiced_in_cafe: int = 0
@@ -849,13 +991,98 @@ static func _is_chem_token_gd(tok: String) -> bool:
 	return elem_cnt >= 1
 
 
+static var _MATH_RX_READY: bool = false
+static var _MATH_RX: Dictionary = {}
+const _MATH_REP_PAIRS: Array = [
+	["^{\\circ}", "°"], ["^\\circ", "°"], ["\\circ", "°"],
+	["\\mathbb{R}", "R"], ["\\mathbb{Z}", "Z"], ["\\mathbb{N}", "N"], ["\\mathbb{Q}", "Q"], ["\\mathbb{C}", "C"],
+	["ℝ", "R"], ["ℤ", "Z"], ["ℕ", "N"], ["ℚ", "Q"],
+	["\\notin", " không thuộc "], ["∉", " không thuộc "], ["\\in", "∈"], ["\\subseteq", "⊆"], ["\\subset", "⊂"],
+	["\\cup", "∪"], ["\\cap", "∩"], ["\\emptyset", "∅"], ["\\varnothing", "∅"],
+	["\\forall", "∀"], ["\\exists", "∃"], ["\\partial", "∂"],
+	["\\perp", "⊥"], ["\\parallel", "∥"], ["\\triangle", "△"],
+	["\\leq", "≤"], ["\\geq", "≥"], ["\\neq", "≠"], ["\\approx", "≈"], ["\\equiv", "≡"],
+	["\\rightleftharpoons", "⇌"], ["\\rightarrow", "→"], ["\\to", "→"], ["\\Rightarrow", "⇒"],
+	["\\Leftrightarrow", "⇔"], ["\\iff", "⇔"], ["\\Delta", "Δ"], ["\\delta", "δ"],
+	["\\alpha", "α"], ["\\beta", "β"], ["\\gamma", "γ"], ["\\omega", "ω"],
+	["\\Omega", "Ω"], ["\\varphi", "φ"], ["\\phi", "φ"], ["\\lambda", "λ"],
+	["\\mu", "μ"], ["\\pi", "π"], ["\\theta", "θ"], ["\\infty", "∞"],
+	["\\int", "∫"], ["\\sum", "∑"], ["\\times", "×"], ["\\cdot", "·"], ["\\div", "÷"],
+	["\\pm", "±"], ["\\mp", "∓"], ["\\le", "≤"], ["\\ge", "≥"], ["\\ne", "≠"],
+	["\\sin", "sin"], ["\\cos", "cos"], ["\\tan", "tan"], ["\\ln", "ln"], ["\\lim", "lim"],
+	["\\left", ""], ["\\right", ""], ["\\{", "{"], ["\\}", "}"], ["\\,", " "], ["\\;", " "], ["\\quad", "  "],
+	["<=>", "⇔"], ["=>", "⇒"], ["->", "→"], ["<=", "≤"], [">=", "≥"], ["!=", "≠"], ["$", ""],
+]
+const _GREEK_MAP: Dictionary = {"alpha": "α", "beta": "β", "gamma": "γ", "omega": "ω"}
+const _ION_PAIRS: Array = [["H+", "H⁺"], ["OH-", "OH⁻"], ["Na+", "Na⁺"], ["Ag+", "Ag⁺"], ["Cu2+", "Cu²⁺"], ["Fe2+", "Fe²⁺"], ["Fe3+", "Fe³⁺"]]
+
+const KNOWLEDGE_KIND_LABELS_VI: Dictionary = {
+	"theory": "Lí thuyết",
+	"concept_trap": "Bẫy dễ nhầm",
+	"calculation": "Tính toán",
+}
+
+
+static func infer_knowledge_kind(q: Dictionary) -> String:
+	var explicit_k: String = str(q.get("knowledge_kind", q.get("knowledgeKind", ""))).strip_edges().to_lower()
+	if explicit_k in ["theory", "concept_trap", "calculation"]:
+		return explicit_k
+	var fmt: String = str(q.get("format", "mcq")).to_lower()
+	var subj: String = str(q.get("subject", "TOAN")).to_upper()
+	var blob: String = (str(q.get("topic_title", "")) + " " + str(q.get("q", ""))).to_lower()
+	if fmt == "true_false_4" or blob.contains("bẫy") or blob.contains("triệt tiêu") or blob.contains("nhầm") or blob.contains("đúng / sai"):
+		return "concept_trap"
+	if subj in ["LICH_SU", "NGU_VAN", "TIENG_ANH", "GDKT_PL", "CONG_NGHE_NN"] and fmt != "short_answer":
+		return "theory"
+	if blob.contains("ý nghĩa") or blob.contains("chỉ tiêu") or blob.contains("biện pháp") or blob.contains("tương đồng") or blob.contains("ẩn dụ"):
+		return "theory"
+	return "calculation"
+
+
+static func knowledge_kind_label_vi(kind: String) -> String:
+	var clean_k: String = kind.strip_edges().to_lower()
+	if KNOWLEDGE_KIND_LABELS_VI.has(clean_k):
+		return str(KNOWLEDGE_KIND_LABELS_VI[clean_k])
+	return "Tính toán"
+
+
+static func _ensure_math_regexes() -> void:
+	if _MATH_RX_READY:
+		return
+	var defs: Dictionary = {
+		"frac": "\\\\[dt]?frac\\{([^{}]+)\\}\\{([^{}]+)\\}",
+		"nth_sqrt": "\\\\sqrt\\[([^\\[\\]]+)\\]\\{([^{}]+)\\}",
+		"sqrt": "\\\\sqrt\\{([^{}]+)\\}",
+		"vi_sqrt": "(?i)(?:\\bcăn|\\bsqrt)\\(([^()]+)\\)",
+		"floor": "(?i)\\bfloor\\(([^()]+(?:\\([^()]*\\)[^()]*)*)\\)",
+		"log": "(?i)(?:\\\\log_(?:\\{([0-9a-z]+)\\}|([0-9a-z]))|\\blog_?([0-9]+))\\(",
+		"vec": "\\\\(?:vec|overrightarrow)\\{([^{}]+)\\}",
+		"text": "\\\\(?:mathrm|text|mathbf)\\{([^{}]*)\\}",
+		"vi_vec": "(?i)(véc-tơ|vectơ)(\\s+(?:chỉ phương|pháp tuyến|đơn vị|vận tốc|gia tốc|lực|cảm ứng từ|điện trường))?\\s+([A-Za-z]{1,2})(?=\\s*(?:=|\\(|,|;|\\.|$))",
+		"hat": "\\\\widehat\\{([^{}]+)\\}",
+		"sci": "(\\d+(?:[.,]\\d+)?)\\s*[.·×]\\s*10\\s*\\^\\s*(?:\\{([0-9+-]+)\\}|(-?[0-9]+))",
+		"greek": "\\b(alpha|beta|gamma|omega)\\b",
+		"thuoc": "\\b([a-zA-Z])\\s+thuộc\\s+(\\[|\\(|ℝ|ℤ|ℕ|R\\b)",
+		"var_idx": "\\b([xyzpTuvnI])([0-3])\\b",
+		"sup": "\\^(?:\\{([0-9+-nxy]+)\\}|(-?[0-9]+|[nxy]))",
+		"sub": "_(?:\\{([0-9a-zA-ZÀ-ỹ+-]+)\\}|([0-9]+))",
+		"chem": "(^|[\\s(,;:])([A-Z][A-Za-z0-9()\\[\\]]{1,24})(?=$|[\\s).,;:?!])",
+		"chem_num": "([A-Za-z)\\]])([0-9]+)",
+	}
+	for k in defs.keys():
+		var rx := RegEx.new()
+		rx.compile(str(defs[k]))
+		_MATH_RX[k] = rx
+	_MATH_RX_READY = true
+
+
 static func format_math_chem_vi(raw: String) -> String:
 	if raw.is_empty():
 		return raw
+	_ensure_math_regexes()
 	var s: String = raw
-	var rx_frac := RegEx.new()
-	rx_frac.compile("\\\\[dt]?frac\\{([^{}]+)\\}\\{([^{}]+)\\}")
-	for _k in range(4):
+	var rx_frac: RegEx = _MATH_RX["frac"]
+	for _k in range(12):
 		var m_f := rx_frac.search(s)
 		if m_f == null:
 			break
@@ -865,8 +1092,7 @@ static func format_math_chem_vi(raw: String) -> String:
 		var d_w: String = d_str if d_str.length() <= 2 else ("(" + d_str + ")")
 		s = s.substr(0, m_f.get_start()) + n_w + "⁄" + d_w + s.substr(m_f.get_end())
 
-	var rx_nth_sqrt := RegEx.new()
-	rx_nth_sqrt.compile("\\\\sqrt\\[([^\\[\\]]+)\\]\\{([^{}]+)\\}")
+	var rx_nth_sqrt: RegEx = _MATH_RX["nth_sqrt"]
 	for _k in range(4):
 		var m_ns := rx_nth_sqrt.search(s)
 		if m_ns == null:
@@ -876,9 +1102,8 @@ static func format_math_chem_vi(raw: String) -> String:
 		var w_ns: String = (idx_s + "√" + inner_ns) if inner_ns.is_valid_int() else (idx_s + "√(" + inner_ns + ")")
 		s = s.substr(0, m_ns.get_start()) + w_ns + s.substr(m_ns.get_end())
 
-	var rx_sqrt := RegEx.new()
-	rx_sqrt.compile("\\\\sqrt\\{([^{}]+)\\}")
-	for _k in range(4):
+	var rx_sqrt: RegEx = _MATH_RX["sqrt"]
+	for _k in range(12):
 		var m_s := rx_sqrt.search(s)
 		if m_s == null:
 			break
@@ -886,8 +1111,7 @@ static func format_math_chem_vi(raw: String) -> String:
 		var wrapped_s: String = ("√" + inner_s) if inner_s.is_valid_int() else ("√(" + inner_s + ")")
 		s = s.substr(0, m_s.get_start()) + wrapped_s + s.substr(m_s.get_end())
 
-	var rx_vi_sqrt := RegEx.new()
-	rx_vi_sqrt.compile("(?i)(?:\\bcăn|\\bsqrt)\\(([^()]+)\\)")
+	var rx_vi_sqrt: RegEx = _MATH_RX["vi_sqrt"]
 	for _k in range(6):
 		var m_vs := rx_vi_sqrt.search(s)
 		if m_vs == null:
@@ -896,16 +1120,14 @@ static func format_math_chem_vi(raw: String) -> String:
 		var wrapped_vs: String = ("√" + inner_vs) if inner_vs.is_valid_int() else ("√(" + inner_vs + ")")
 		s = s.substr(0, m_vs.get_start()) + wrapped_vs + s.substr(m_vs.get_end())
 
-	var rx_floor := RegEx.new()
-	rx_floor.compile("(?i)\\bfloor\\(([^()]+(?:\\([^()]*\\)[^()]*)*)\\)")
+	var rx_floor: RegEx = _MATH_RX["floor"]
 	for _k in range(4):
 		var m_fl := rx_floor.search(s)
 		if m_fl == null:
 			break
 		s = s.substr(0, m_fl.get_start()) + "⌊" + m_fl.get_string(1) + "⌋" + s.substr(m_fl.get_end())
 
-	var rx_log := RegEx.new()
-	rx_log.compile("(?i)(?:\\\\log_(?:\\{([0-9a-z]+)\\}|([0-9a-z]))|\\blog_?([0-9]+))\\(")
+	var rx_log: RegEx = _MATH_RX["log"]
 	var off_lg: int = 0
 	while true:
 		var m_lg := rx_log.search(s, off_lg)
@@ -920,24 +1142,21 @@ static func format_math_chem_vi(raw: String) -> String:
 		s = s.substr(0, m_lg.get_start()) + r_lg + s.substr(m_lg.get_end())
 		off_lg = m_lg.get_start() + r_lg.length()
 
-	var rx_vec := RegEx.new()
-	rx_vec.compile("\\\\(?:vec|overrightarrow)\\{([^{}]+)\\}")
+	var rx_vec: RegEx = _MATH_RX["vec"]
 	for _k in range(4):
 		var m_v := rx_vec.search(s)
 		if m_v == null:
 			break
 		s = s.substr(0, m_v.get_start()) + m_v.get_string(1) + "⃗" + s.substr(m_v.get_end())
 
-	var rx_text := RegEx.new()
-	rx_text.compile("\\\\(?:mathrm|text|mathbf)\\{([^{}]*)\\}")
-	for _k in range(4):
+	var rx_text: RegEx = _MATH_RX["text"]
+	for _k in range(12):
 		var m_t := rx_text.search(s)
 		if m_t == null:
 			break
 		s = s.substr(0, m_t.get_start()) + m_t.get_string(1) + s.substr(m_t.get_end())
 
-	var rx_vi_vec := RegEx.new()
-	rx_vi_vec.compile("(?i)(véc-tơ|vectơ)(\\s+(?:chỉ phương|pháp tuyến|đơn vị|vận tốc|gia tốc|lực|cảm ứng từ|điện trường))?\\s+([A-Za-z]{1,2})(?=\\s*(?:=|\\(|,|;|\\.|$))")
+	var rx_vi_vec: RegEx = _MATH_RX["vi_vec"]
 	var offset_v: int = 0
 	while true:
 		var mv := rx_vi_vec.search(s, offset_v)
@@ -947,16 +1166,14 @@ static func format_math_chem_vi(raw: String) -> String:
 		s = s.substr(0, mv.get_start()) + repl_v + s.substr(mv.get_end())
 		offset_v = mv.get_start() + repl_v.length()
 
-	var rx_hat := RegEx.new()
-	rx_hat.compile("\\\\widehat\\{([^{}]+)\\}")
+	var rx_hat: RegEx = _MATH_RX["hat"]
 	for _k in range(4):
 		var m_h := rx_hat.search(s)
 		if m_h == null:
 			break
 		s = s.substr(0, m_h.get_start()) + "∠" + m_h.get_string(1) + s.substr(m_h.get_end())
 
-	var rx_sci := RegEx.new()
-	rx_sci.compile("(\\d+(?:[.,]\\d+)?)\\s*[.·×]\\s*10\\s*\\^\\s*(?:\\{([0-9+-]+)\\}|(-?[0-9]+))")
+	var rx_sci: RegEx = _MATH_RX["sci"]
 	var off_sci: int = 0
 	while true:
 		var m_sc := rx_sci.search(s, off_sci)
@@ -967,43 +1184,20 @@ static func format_math_chem_vi(raw: String) -> String:
 		s = s.substr(0, m_sc.get_start()) + r_sc + s.substr(m_sc.get_end())
 		off_sci = m_sc.get_start() + r_sc.length()
 
-	var rep_pairs: Array = [
-		["^{\\circ}", "°"], ["^\\circ", "°"], ["\\circ", "°"],
-		["\\mathbb{R}", "R"], ["\\mathbb{Z}", "Z"], ["\\mathbb{N}", "N"], ["\\mathbb{Q}", "Q"],
-		["\\notin", "∉"], ["\\in", "∈"], ["\\subseteq", "⊆"], ["\\subset", "⊂"],
-		["\\cup", "∪"], ["\\cap", "∩"], ["\\emptyset", "∅"], ["\\varnothing", "∅"],
-		["\\forall", "∀"], ["\\exists", "∃"], ["\\partial", "∂"],
-		["\\perp", "⊥"], ["\\parallel", "∥"], ["\\triangle", "△"],
-		["\\leq", "≤"], ["\\geq", "≥"], ["\\neq", "≠"], ["\\approx", "≈"],
-		["\\rightleftharpoons", "⇌"], ["\\rightarrow", "→"], ["\\to", "→"], ["\\Rightarrow", "⇒"],
-		["\\Leftrightarrow", "⇔"], ["\\iff", "⇔"], ["\\Delta", "Δ"], ["\\delta", "δ"],
-		["\\alpha", "α"], ["\\beta", "β"], ["\\gamma", "γ"], ["\\omega", "ω"],
-		["\\Omega", "Ω"], ["\\varphi", "φ"], ["\\phi", "φ"], ["\\lambda", "λ"],
-		["\\mu", "μ"], ["\\pi", "π"], ["\\theta", "θ"], ["\\infty", "∞"],
-		["\\int", "∫"], ["\\sum", "∑"], ["\\times", "×"], ["\\cdot", "·"],
-		["\\pm", "±"], ["\\le", "≤"], ["\\ge", "≥"], ["\\ne", "≠"],
-		["\\left", ""], ["\\right", ""], ["\\,", " "], ["\\;", " "], ["\\quad", "  "],
-		["<=>", "⇔"], ["=>", "⇒"], ["->", "→"], ["<=", "≤"], [">=", "≥"], ["!=", "≠"], ["$", ""],
-	]
-	for pair in rep_pairs:
+	for pair in _MATH_REP_PAIRS:
 		s = s.replace(str(pair[0]), str(pair[1]))
 
-	# Chuẩn hóa chữ cái Hy Lạp viết bằng ASCII (alpha, beta, gamma, omega) -> ký hiệu α, β, γ, ω
-	var rx_greek := RegEx.new()
-	rx_greek.compile("\\b(alpha|beta|gamma|omega)\\b")
-	var greek_map: Dictionary = {"alpha": "α", "beta": "β", "gamma": "γ", "omega": "ω"}
+	var rx_greek: RegEx = _MATH_RX["greek"]
 	var off_gr: int = 0
 	while true:
 		var mg := rx_greek.search(s, off_gr)
 		if mg == null:
 			break
-		var rg: String = str(greek_map.get(mg.get_string(1), mg.get_string(1)))
+		var rg: String = str(_GREEK_MAP.get(mg.get_string(1), mg.get_string(1)))
 		s = s.substr(0, mg.get_start()) + rg + s.substr(mg.get_end())
 		off_gr = mg.get_start() + rg.length()
 
-	# "với x thuộc [1; 80]" / "m thuộc R" -> "x ∈ [1; 80]" / "m ∈ R" (tránh glyph ℝ thiếu trong font)
-	var rx_thuoc := RegEx.new()
-	rx_thuoc.compile("\\b([a-zA-Z])\\s+thuộc\\s+(\\[|\\(|ℝ|ℤ|ℕ|R\\b)")
+	var rx_thuoc: RegEx = _MATH_RX["thuoc"]
 	var off_th: int = 0
 	while true:
 		var mth := rx_thuoc.search(s, off_th)
@@ -1014,9 +1208,7 @@ static func format_math_chem_vi(raw: String) -> String:
 		s = s.substr(0, mth.get_start()) + r_th + s.substr(mth.get_end())
 		off_th = mth.get_start() + r_th.length()
 
-	# Biến chỉ số viết liền trong thoại: x0, y0, z0, p1, T1, p2, T2, u1, u2
-	var rx_var_idx := RegEx.new()
-	rx_var_idx.compile("\\b([xyzpTuvnI])([0-3])\\b")
+	var rx_var_idx: RegEx = _MATH_RX["var_idx"]
 	var off_vi: int = 0
 	while true:
 		var mvi := rx_var_idx.search(s, off_vi)
@@ -1026,12 +1218,10 @@ static func format_math_chem_vi(raw: String) -> String:
 		s = s.substr(0, mvi.get_start()) + r_vi + s.substr(mvi.get_end())
 		off_vi = mvi.get_start() + r_vi.length()
 
-	# Ion đơn giản trong thoại Hóa: H+, OH-, Na+, Cu2+, Fe3+
-	for ion_pair in [["H+", "H⁺"], ["OH-", "OH⁻"], ["Na+", "Na⁺"], ["Ag+", "Ag⁺"], ["Cu2+", "Cu²⁺"], ["Fe2+", "Fe²⁺"], ["Fe3+", "Fe³⁺"]]:
+	for ion_pair in _ION_PAIRS:
 		s = s.replace(str(ion_pair[0]), str(ion_pair[1]))
 
-	var rx_sup := RegEx.new()
-	rx_sup.compile("\\^(?:\\{([0-9+-nxy]+)\\}|(-?[0-9]+|[nxy]))")
+	var rx_sup: RegEx = _MATH_RX["sup"]
 	var off_sup: int = 0
 	while true:
 		var ms := rx_sup.search(s, off_sup)
@@ -1042,8 +1232,7 @@ static func format_math_chem_vi(raw: String) -> String:
 		s = s.substr(0, ms.get_start()) + r_sup + s.substr(ms.get_end())
 		off_sup = ms.get_start() + r_sup.length()
 
-	var rx_sub := RegEx.new()
-	rx_sub.compile("_(?:\\{([0-9a-zA-ZÀ-ỹ+-]+)\\}|([0-9]+))")
+	var rx_sub: RegEx = _MATH_RX["sub"]
 	var off_sub: int = 0
 	while true:
 		var mb := rx_sub.search(s, off_sub)
@@ -1054,10 +1243,8 @@ static func format_math_chem_vi(raw: String) -> String:
 		s = s.substr(0, mb.get_start()) + r_sub + s.substr(mb.get_end())
 		off_sub = mb.get_start() + r_sub.length()
 
-	var rx_chem := RegEx.new()
-	rx_chem.compile("(^|[\\s(,;:])([A-Z][A-Za-z0-9()\\[\\]]{1,24})(?=$|[\\s).,;:?!])")
-	var rx_chem_num := RegEx.new()
-	rx_chem_num.compile("([A-Za-z)\\]])([0-9]+)")
+	var rx_chem: RegEx = _MATH_RX["chem"]
+	var rx_chem_num: RegEx = _MATH_RX["chem_num"]
 	var off_c: int = 0
 	while true:
 		var mc := rx_chem.search(s, off_c)
@@ -1135,6 +1322,8 @@ func _save_local_meta() -> void:
 	cfg.set_value("meta", "streak_shields", streak_shields)
 	cfg.set_value("meta", "owned_decor_ids", owned_decor_ids)
 	cfg.set_value("meta", "equipped_decor_ids", equipped_decor_ids)
+	cfg.set_value("meta", "cleared_boss_subjects", cleared_boss_subjects)
+	cfg.set_value("meta", "owned_drinks", owned_drinks.keys())
 	cfg.set_value("meta", "served_drink_id", served_drink_id)
 	cfg.set_value("meta", "audio_muted", audio_muted)
 	cfg.set_value("meta", "bgm_volume", bgm_volume)
@@ -1164,6 +1353,20 @@ func _load_local_meta() -> void:
 			var s := str(it).strip_edges()
 			if not s.is_empty() and owned_decor_ids.has(s) and not equipped_decor_ids.has(s):
 				equipped_decor_ids.append(s)
+	var raw_cleared = cfg.get_value("meta", "cleared_boss_subjects", [])
+	if raw_cleared is Array:
+		cleared_boss_subjects.clear()
+		for cb in raw_cleared:
+			var cbs := str(cb).strip_edges().to_upper()
+			if not cbs.is_empty() and not cleared_boss_subjects.has(cbs):
+				cleared_boss_subjects.append(cbs)
+	var saved_drinks = cfg.get_value("meta", "owned_drinks", [])
+	if saved_drinks is Array:
+		owned_drinks.clear()
+		for d in saved_drinks:
+			var ds := str(d).strip_edges()
+			if not ds.is_empty():
+				owned_drinks[ds] = true
 	var saved_drink := str(cfg.get_value("meta", "served_drink_id", "")).strip_edges()
 	if not saved_drink.is_empty():
 		served_drink_id = saved_drink
@@ -1466,6 +1669,29 @@ func evaluate_short_answer(q_item: Dictionary, raw_text: String) -> Dictionary:
 
 
 func _shuffle_mcq_dict(rng: RandomNumberGenerator, opts: Array[String], errs: Array[String], orig_correct: int = 0) -> Dictionary:
+	# Chống trùng phương án (VD: hai đáp án cùng bằng "2"): chỉ dịch phương án sai trùng, giữ nguyên đáp án đúng
+	var clean_opts: Array[String] = opts.duplicate()
+	var seen_opt: Dictionary = {}
+	if orig_correct >= 0 and orig_correct < clean_opts.size():
+		seen_opt[clean_opts[orig_correct].strip_edges()] = true
+	for k in range(clean_opts.size()):
+		if k == orig_correct:
+			continue
+		var cand_s: String = clean_opts[k].strip_edges()
+		if seen_opt.has(cand_s):
+			if cand_s.is_valid_int():
+				var base_n: int = cand_s.to_int()
+				var step: int = 2
+				while seen_opt.has(str(base_n + step)):
+					step += 1
+				clean_opts[k] = str(base_n + step)
+			elif cand_s.is_valid_float():
+				var base_f: float = cand_s.to_float()
+				clean_opts[k] = "%.1f" % (base_f + 1.5)
+			else:
+				clean_opts[k] = cand_s + " (nhầm dấu)"
+		seen_opt[clean_opts[k].strip_edges()] = true
+
 	var order: Array[int] = [0, 1, 2, 3]
 	for i in range(3, 0, -1):
 		var j: int = rng.randi_range(0, i)
@@ -1477,7 +1703,7 @@ func _shuffle_mcq_dict(rng: RandomNumberGenerator, opts: Array[String], errs: Ar
 	var new_c: int = 0
 	for pos in range(4):
 		var oi: int = order[pos]
-		new_opts.append(opts[oi])
+		new_opts.append(clean_opts[oi])
 		new_errs.append(errs[oi])
 		if oi == orig_correct:
 			new_c = pos
@@ -1496,6 +1722,9 @@ func _build_scope_badge_vi(subj_code: String, topic_title_vi: String) -> String:
 		"DIA_LY": short_s = "Địa"
 		"TIN_HOC": short_s = "Tin"
 		"TIENG_ANH": short_s = "Anh"
+		"GDKT_PL": short_s = "GDKT&PL"
+		"CONG_NGHE_CN": short_s = "CN Công nghiệp"
+		"CONG_NGHE_NN": short_s = "CN Nông nghiệp"
 		_: short_s = "Toán"
 	var grade_n: String = "10" if grade_level.contains("10") else ("11" if grade_level.contains("11") else "12")
 	var clean_t: String = topic_title_vi
@@ -1605,6 +1834,10 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 				if not seen_stems.has(cstem) and not excl_dict.has(cid):
 					if str(cand.get("scope_badge", "")).is_empty():
 						cand["scope_badge"] = _build_scope_badge_vi(clean, str(cand.get("topic_title", "")))
+					if str(cand.get("knowledge_kind", "")).is_empty():
+						var ckk: String = infer_knowledge_kind(cand)
+						cand["knowledge_kind"] = ckk
+						cand["knowledge_kind_label"] = knowledge_kind_label_vi(ckk)
 					seen_batch_ids[cid] = true
 					seen_stems[cstem] = true
 					batch_out.append(cand)
@@ -1837,6 +2070,10 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 			"fix": "Xe dừng khi v(t) = 0 <=> t = %d s => Quãng đường s = ∫(%d - %dt)dt từ 0 đến %d = %d m." % [t_st, v0, dec, t_st, dist],
 		}
 		var math_arr: Array[Dictionary] = [p1, p2, p3]
+		for mq in math_arr:
+			var mk: String = infer_knowledge_kind(mq)
+			mq["knowledge_kind"] = mk
+			mq["knowledge_kind_label"] = knowledge_kind_label_vi(mk)
 		return math_arr.slice(0, mini(count, 3))
 
 	var subj_pool: Array[Dictionary] = []
@@ -1861,11 +2098,16 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 	if subj_pool.is_empty():
 		return get_questions_for_subject("TOAN", count)
 
+	for item_k in subj_pool:
+		var kk: String = infer_knowledge_kind(item_k)
+		item_k["knowledge_kind"] = kk
+		item_k["knowledge_kind_label"] = knowledge_kind_label_vi(kk)
+
 	# Tuân thủ chuẩn QĐ 764/QĐ-BGDĐT theo nhóm môn:
 	# - LICH_SU / DIA_LY / GDKT_PL: đúng 2 phần [1, 2] (không có Phần III)
 	# - TIENG_ANH: các câu MULTIPLE_CHOICE chuẩn đề mới
 	# - TOAN / VAT_LY / HOA_HOC / SINH_HOC / TIN_HOC: đủ 3 phần [1, 2, 3]
-	if clean in ["LICH_SU", "DIA_LY", "GDKT_PL", "NGU_VAN"]:
+	if clean in ["LICH_SU", "GDKT_PL", "CONG_NGHE_CN", "CONG_NGHE_NN", "NGU_VAN"]:
 		var soc_ordered: Array[Dictionary] = []
 		for part_num in [1, 2]:
 			for item in subj_pool:
@@ -2627,15 +2869,38 @@ func order_menu_item(item_id: String) -> bool:
 	return false
 
 
+func get_active_drink_buff() -> Dictionary:
+	match served_drink_id:
+		"ca-phe-sua-da":
+			return {"label": "Cà phê (+3s Đòn Mạnh)", "crit_window_ms": 21000, "insight_bonus": 0.0, "combo3_heal": 0, "opening_shield": false, "mp_bonus": 0, "coin_bonus": 0}
+		"tra-dao-cam-sa":
+			return {"label": "Trà đào (+15% Lí thuyết)", "crit_window_ms": 18000, "insight_bonus": 0.15, "combo3_heal": 0, "opening_shield": false, "mp_bonus": 0, "coin_bonus": 0}
+		"soda-viet-quat":
+			return {"label": "Soda (x3 hồi +12 TL)", "crit_window_ms": 18000, "insight_bonus": 0.0, "combo3_heal": 12, "opening_shield": false, "mp_bonus": 0, "coin_bonus": 0}
+		"banh-mi-cafe":
+			return {"label": "Bánh mì (Khiên đòn đầu)", "crit_window_ms": 18000, "insight_bonus": 0.0, "combo3_heal": 0, "opening_shield": true, "mp_bonus": 0, "coin_bonus": 0}
+		"tiramisu-cup":
+			return {"label": "Tiramisu (+10 Nội lực)", "crit_window_ms": 18000, "insight_bonus": 0.0, "combo3_heal": 0, "opening_shield": false, "mp_bonus": 10, "coin_bonus": 0}
+		"combo-morning-tray":
+			return {"label": "Combo (+5 Xu thắng)", "crit_window_ms": 18000, "insight_bonus": 0.0, "combo3_heal": 0, "opening_shield": false, "mp_bonus": 0, "coin_bonus": 5}
+		_:
+			return {"label": "", "crit_window_ms": 18000, "insight_bonus": 0.0, "combo3_heal": 0, "opening_shield": false, "mp_bonus": 0, "coin_bonus": 0}
+
+
 func award_boss_victory(stage: int) -> int:
 	var clamped_stage := clampi(stage, 0, 10)
-	var reward := 25 + clamped_stage * 4
+	var buff: Dictionary = get_active_drink_buff()
+	var reward := 25 + clamped_stage * 4 + int(buff.get("coin_bonus", 0))
 	coins += reward
 	xp += 20 + clamped_stage * 5
 	just_defeated_boss_level = stage
 	last_battle_result = "victory"
 	combat_win_streak += 1
 	consecutive_wrong_answers = 0
+	var clean_subj := active_boss_subject.strip_edges().to_upper()
+	if not clean_subj.is_empty() and not cleared_boss_subjects.has(clean_subj):
+		cleared_boss_subjects.append(clean_subj)
+	_save_local_meta()
 	stage_level = stage + 1
 	_post_online_wallet_earn("boss_victory", "group_match_%d_%d" % [stage, Time.get_unix_time_from_system()], clamped_stage)
 	emit_to_host("bossVictory", {
@@ -2830,24 +3095,34 @@ func start_raid_battle() -> bool:
 		return false
 	raid_status = "IN_BATTLE"
 	raid_party_combo = 0
+	raid_phase = 1
+	_raid_opening_shield_used = false
 	raid_boss_hp = raid_boss_max_hp
 	var bspec: Dictionary = get_boss_for_subject(active_boss_subject)
-	raid_last_bark_vi = "%s xuất hiện! Giải đúng & nhanh (<=18s) để tung Đòn Mạnh 1.5x, tích đủ 100 Nội lực mở Tuyệt Kỹ Tổ Đội!" % str(bspec.get("name", "Đối thủ THPT"))
+	var buff: Dictionary = get_active_drink_buff()
+	var p1_line: String = str(bspec.get("p1_bark", "Giải đúng & nhanh để phá lá chắn!"))
+	var buff_note: String = (" · Mang: %s" % str(buff["label"])) if not str(buff["label"]).is_empty() else ""
+	raid_last_bark_vi = "[Pha 1] %s: \"%s\"%s" % [str(bspec.get("name", "Đối thủ THPT")), p1_line, buff_note]
 	state_updated.emit()
 	return true
 
 
-func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: int, use_ultimate: bool = false) -> Dictionary:
+func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: int, use_ultimate: bool = false, knowledge_kind: String = "calculation") -> Dictionary:
 	if raid_members.is_empty():
 		setup_raid_lobby("solo", 1, active_boss_subject)
 		raid_status = "IN_BATTLE"
 
 	var leader: Dictionary = raid_members[0]
 	var bspec: Dictionary = get_boss_for_subject(active_boss_subject)
+	var buff: Dictionary = get_active_drink_buff()
+	var mech_id: String = str(bspec.get("mechanic_id", ""))
+	var is_insight_q: bool = (knowledge_kind in ["theory", "concept_trap"])
 	var is_crit: bool = false
 	var did_ult: bool = false
 	var total_dmg: int = 0
 	var counter_dmg: int = 0
+	var phase_changed: bool = false
+	var boss_healed: int = 0
 
 	var hit_boss: bool = is_correct or accuracy_pts >= 75
 	if hit_boss:
@@ -2855,7 +3130,7 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 		raid_max_combo = maxi(raid_max_combo, raid_party_combo)
 		combat_win_streak += 1
 		consecutive_wrong_answers = 0
-		is_crit = (elapsed_ms <= 18000 and accuracy_pts >= 100)
+		is_crit = (elapsed_ms <= int(buff.get("crit_window_ms", 18000)) and accuracy_pts >= 100)
 		var acc_scale: float = clampf(float(accuracy_pts) / 100.0, 0.65, 1.0)
 
 		if use_ultimate and int(leader["mp"]) >= 100:
@@ -2865,12 +3140,18 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 				if int(m["hp"]) > 0:
 					m["hp"] = mini(int(m["max_hp"]), int(m["hp"]) + 12)
 		else:
-			leader["mp"] = mini(100, int(leader["mp"]) + (35 if is_crit else 25))
+			leader["mp"] = mini(100, int(leader["mp"]) + (35 if is_crit else 25) + int(buff.get("mp_bonus", 0)))
+
+		if int(buff.get("combo3_heal", 0)) > 0 and raid_party_combo > 0 and (raid_party_combo % 3) == 0:
+			for m in raid_members:
+				if int(m["hp"]) > 0:
+					m["hp"] = mini(int(m["max_hp"]), int(m["hp"]) + int(buff["combo3_heal"]))
 
 		var crit_mult: float = 1.5 if is_crit else 1.0
 		var ult_mult: float = 2.0 if did_ult else 1.0
+		var insight_mult: float = 1.0 + (0.30 if (is_insight_q and mech_id == "insight_weak") else 0.0) + (float(buff.get("insight_bonus", 0.0)) if is_insight_q else 0.0)
 		var combo_mult: float = 1.0 + float(mini(raid_party_combo - 1, 8)) * 0.14
-		var player_hit: int = int(round(float(leader["atk"]) * acc_scale * crit_mult * ult_mult * combo_mult))
+		var player_hit: int = int(round(float(leader["atk"]) * acc_scale * crit_mult * ult_mult * insight_mult * combo_mult))
 		var ally_chain: int = 0
 		for i in range(1, raid_members.size()):
 			var ally: Dictionary = raid_members[i]
@@ -2886,26 +3167,40 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 
 		if raid_boss_hp <= 0:
 			raid_status = "VICTORY"
-			raid_last_bark_vi = "%s: \"Khá lắm! Tư duy và tốc độ phối hợp của tổ đội thật đáng nể — phần thưởng thuộc về các bạn!\"" % str(bspec.get("name", "Đối thủ"))
+			raid_last_bark_vi = "%s đã được giải phóng khỏi Sương Mù Trì Hoãn! Tiến độ Chương: %d/12 môn." % [str(bspec.get("name", "Đối thủ")), mini(12, cleared_boss_subjects.size() + (0 if cleared_boss_subjects.has(active_boss_subject) else 1))]
+		elif raid_phase == 1 and float(raid_boss_hp) / maxf(1.0, float(raid_boss_max_hp)) <= 0.50:
+			raid_phase = 2
+			phase_changed = true
+			raid_last_bark_vi = "[PHA 2 · CUỒNG NỘ] %s: \"%s\"" % [str(bspec.get("name", "Đối thủ")), str(bspec.get("p2_bark", "Cẩn thận! Ta tăng tốc đây!"))]
 		elif is_crit or did_ult:
-			raid_last_bark_vi = "%s: \"Đòn %s vừa rồi xuyên qua lá chắn phòng ngự của ta rồi!\"" % [
+			raid_last_bark_vi = "%s: \"Đòn %s vừa rồi xuyên qua lá chắn rồi!\"" % [
 				str(bspec.get("name", "Đối thủ")),
-				"TUYỆT KỸ TỔ ĐỘI 2.0x" if did_ult else "MẠNH 1.5x",
+				"TUYỆT KỸ 2.0x" if did_ult else "MẠNH 1.5x",
 			]
+		elif is_insight_q and insight_mult > 1.05:
+			raid_last_bark_vi = "HIỂU BẢN CHẤT! Đánh trúng điểm yếu lí thuyết (-%d TL · x%d)!" % [total_dmg, raid_party_combo]
 		else:
-			raid_last_bark_vi = "Tổ đội liên kích chuẩn xác (-%d Thể lực đối thủ · Chuỗi đúng x%d)!" % [total_dmg, raid_party_combo]
+			raid_last_bark_vi = "Liên kích chuẩn xác (-%d TL · Chuỗi x%d)!" % [total_dmg, raid_party_combo]
 	else:
 		var lost_combo: int = raid_party_combo
 		raid_party_combo = 0
 		combat_win_streak = 0
 		consecutive_wrong_answers += 1
-		counter_dmg = 16 + stage_level * 3
+		counter_dmg = 16 + stage_level * 3 + (5 if mech_id == "high_voltage" else 0)
+		if bool(buff.get("opening_shield", false)) and not _raid_opening_shield_used:
+			_raid_opening_shield_used = true
+			counter_dmg = int(round(float(counter_dmg) * 0.5))
+		if mech_id == "armor_regen" and raid_phase == 2 and knowledge_kind == "concept_trap":
+			boss_healed = 8
+			raid_boss_hp = mini(raid_boss_max_hp, raid_boss_hp + boss_healed)
 		for m in raid_members:
 			m["hp"] = maxi(0, int(m["hp"]) - counter_dmg)
-		raid_last_bark_vi = "%s phản đòn! Gãy chuỗi đúng x%d & trừ -%d Thể lực toàn đội!" % [
+		var regen_note: String = (" · Boss hồi +%d HP!" % boss_healed) if boss_healed > 0 else ""
+		raid_last_bark_vi = "%s phản đòn! Gãy chuỗi x%d · -%d Thể lực%s" % [
 			str(bspec.get("name", "Đối thủ")),
 			lost_combo,
 			counter_dmg,
+			regen_note,
 		]
 		var all_down: bool = true
 		for m in raid_members:
@@ -2923,6 +3218,9 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 		"is_ultimate": did_ult,
 		"total_damage": total_dmg,
 		"counter_damage": counter_dmg,
+		"boss_healed": boss_healed,
+		"phase": raid_phase,
+		"phase_changed": phase_changed,
 		"combo": raid_party_combo,
 		"boss_hp": raid_boss_hp,
 		"boss_max_hp": raid_boss_max_hp,

@@ -94,7 +94,7 @@ export const GroupPixelChatCard: React.FC<GroupPixelChatCardProps> = ({ groupId 
           {(
             [
               { id: 'pre_shift', label: 'Trước ca' },
-              { id: 'focus_running', label: 'Đang đốt' },
+              { id: 'focus_running', label: 'Trong ca' },
               { id: 'tea_break', label: 'Giải lao' },
             ] as const
           ).map((p) => (

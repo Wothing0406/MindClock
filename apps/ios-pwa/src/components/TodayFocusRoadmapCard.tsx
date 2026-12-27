@@ -126,8 +126,8 @@ export const TodayFocusRoadmapCard: React.FC<TodayFocusRoadmapCardProps> = ({
                 : todayFocusMinutes >= 15
                   ? `Đã tập trung ${todayFocusMinutes} phút hôm nay`
                   : hasActiveFocusShift
-                    ? 'Đang có ca học dở tại Bàn Đốt Giờ'
-                    : 'Ngồi Bàn Đốt Giờ tại Quán học, khóa xao nhãng rồi chốt 3 câu'}
+                    ? 'Đang có ca học dở tại Bàn tập trung'
+                    : 'Ngồi Bàn tập trung tại Phòng học, tắt xao nhãng rồi chốt 3 câu'}
             </div>
           </div>
           {!step2Done ? (

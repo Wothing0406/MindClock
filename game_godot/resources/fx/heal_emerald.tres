@@ -1,8 +1,25 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx/heal_emerald/fx-0.png" id="1_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx/heal_emerald/fx-1.png" id="2_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx/heal_emerald/fx-2.png" id="3_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx/heal_emerald/fx-3.png" id="4_fx"]
 
 [resource]
 animations = [{
-"frames": [],
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_fx")
+}],
 "loop": false,
 "name": &"burst",
 "speed": 12.0

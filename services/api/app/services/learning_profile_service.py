@@ -243,6 +243,7 @@ def record_practice_outcome_signal(
     misconception_vi: str = '',
     elapsed_ms: int | None = None,
     guessing_flagged: bool = False,
+    archetype_key: str = '',
 ) -> dict[str, Any]:
     """Cập nhật cả lỗi sai lẫn ưu điểm theo chuyên đề sau khi làm câu luyện tập / đề chuyển."""
     canon_subj = _normalize_subject(subject_code)
@@ -329,6 +330,23 @@ def record_practice_outcome_signal(
     t_stat['lastOutcomeAt'] = now_iso
     topic_stats[clean_tid] = t_stat
     profile['topicStats'] = topic_stats
+
+    clean_arch = str(archetype_key or '').strip()[:64]
+    if clean_arch:
+        arch_stats: dict[str, Any] = dict(profile.get('archetypeStats') or {})
+        a_stat = dict(
+            arch_stats.get(clean_arch)
+            or {'archetypeKey': clean_arch, 'topicId': clean_tid, 'attempts': 0, 'correct': 0, 'wrong': 0}
+        )
+        a_stat['topicId'] = clean_tid
+        a_stat['attempts'] = int(a_stat.get('attempts') or 0) + 1
+        if is_correct and not guessing_flagged:
+            a_stat['correct'] = int(a_stat.get('correct') or 0) + 1
+        elif not is_correct:
+            a_stat['wrong'] = int(a_stat.get('wrong') or 0) + 1
+        a_stat['lastOutcomeAt'] = now_iso
+        arch_stats[clean_arch] = a_stat
+        profile['archetypeStats'] = arch_stats
 
     errors_list: list[dict[str, Any]] = [
         dict(e) for e in (profile.get('errors') or []) if isinstance(e, dict)
@@ -582,6 +600,18 @@ def synthesize_subject_learning_profile(
         'guessingEventsCount': int(stored.get('guessingEventsCount') or 0),
     }
 
+    weak_archetypes: list[str] = []
+    for a_key, a_stat in (stored.get('archetypeStats') or {}).items():
+        if isinstance(a_stat, dict):
+            w_n = int(a_stat.get('wrong') or 0)
+            c_n = int(a_stat.get('correct') or 0)
+            if w_n > 0 and w_n >= c_n:
+                weak_archetypes.append(str(a_key))
+    weak_archetypes.sort(
+        key=lambda k: int(((stored.get('archetypeStats') or {}).get(k) or {}).get('wrong') or 0),
+        reverse=True,
+    )
+
     return {
         'profileId': doc_id,
         'userId': user_id,
@@ -595,6 +625,7 @@ def synthesize_subject_learning_profile(
         'resolvedErrors': resolved_errors,
         'strengths': strengths,
         'weakTopics': weak_topics,
+        'weakArchetypes': weak_archetypes[:12],
         'strongTopics': strong_topics,
         'npcAskedTopics': npc_asked_topics,
         'npcTopicIds': npc_topic_ids,

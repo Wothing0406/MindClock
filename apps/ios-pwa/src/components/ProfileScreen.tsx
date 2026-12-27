@@ -627,13 +627,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 >
                   Nhóm giữ chuỗi
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-compact"
-                  onClick={openSelfPublicProfilePreview}
-                >
-                  Hồ sơ công khai
-                </button>
               </div>
             </div>
 

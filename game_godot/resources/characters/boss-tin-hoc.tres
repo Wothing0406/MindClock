@@ -1,0 +1,91 @@
+[gd_resource type="SpriteFrames" load_steps=15 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/cast-0.png" id="1_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/cast-1.png" id="2_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/defeat-0.png" id="3_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/defeat-1.png" id="4_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/hit-0.png" id="5_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/hit-1.png" id="6_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/idle-0.png" id="7_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/idle-1.png" id="8_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/idle-2.png" id="9_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/idle-3.png" id="10_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/rage-0.png" id="11_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/rage-1.png" id="12_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/walk-0.png" id="13_nb"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/characters/boss-tin-hoc/walk-1.png" id="14_nb"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_nb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_nb")
+}],
+"loop": false,
+"name": &"cast",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_nb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_nb")
+}],
+"loop": false,
+"name": &"defeat",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_nb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_nb")
+}],
+"loop": false,
+"name": &"hit",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("7_nb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_nb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_nb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_nb")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("11_nb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_nb")
+}],
+"loop": true,
+"name": &"rage",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("13_nb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_nb")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 7.0
+}]

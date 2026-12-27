@@ -304,7 +304,7 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
 
         <div style={{ marginBottom: 12 }}>
           <span className="field-label">
-            Tổ hợp 10 môn THPT ({selectedSubjects.length} môn đã chọn)
+            Tổ hợp 12 môn THPT ({selectedSubjects.length} môn đã chọn)
           </span>
           <div className="weekday-row">
             {ALL_THPT_SUBJECTS.map((s) => (
@@ -372,7 +372,7 @@ export const OnboardingPlanModal: React.FC<OnboardingPlanModalProps> = ({
                 padding: '8px 10px',
                 borderRadius: 10,
                 background: 'var(--bg-card)',
-                border: '1px solid var(--border-soft)',
+                border: '1px solid var(--border-warm)',
                 marginBottom: 6,
               }}
             >

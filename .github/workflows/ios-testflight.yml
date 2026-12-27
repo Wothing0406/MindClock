@@ -13,7 +13,7 @@ on:
       api_base_url:
         description: 'URL backend HTTPS cho bản iOS TestFlight'
         required: true
-        default: 'https://api.ieltsoasis.site'
+        default: 'https://mindclock.online'
       build_number:
         description: 'Số build tăng dần cho TestFlight (mặc định run_number)'
         required: false
@@ -63,7 +63,7 @@ jobs:
       - name: Build unsigned iOS runner (no Apple secrets yet)
         if: steps.check_secrets.outputs.ready != 'true'
         env:
-          API_URL: ${{ inputs.api_base_url || 'https://api.ieltsoasis.site' }}
+          API_URL: ${{ inputs.api_base_url || 'https://mindclock.online' }}
         run: |
           flutter build ios --release --no-codesign \
             --dart-define=MINDCLOCK_API_BASE_URL="$API_URL"
@@ -106,7 +106,7 @@ jobs:
       - name: Build Signed iOS IPA
         if: steps.check_secrets.outputs.ready == 'true'
         env:
-          API_URL: ${{ inputs.api_base_url || 'https://api.ieltsoasis.site' }}
+          API_URL: ${{ inputs.api_base_url || 'https://mindclock.online' }}
           BUILD_NO: ${{ inputs.build_number || github.run_number }}
         run: |
           flutter build ipa --release \

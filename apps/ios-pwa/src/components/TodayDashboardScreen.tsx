@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
 import {
   ALL_THPT_SUBJECTS,
@@ -323,6 +323,12 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
 }) => {
   const env = detectIosEnvironment();
   const [now] = useState<Date>(() => new Date());
+  const weeklyScheduleSectionRef = useRef<HTMLElement | null>(null);
+  const [scrollScheduleNonce, setScrollScheduleNonce] = useState<number>(0);
+  useEffect(() => {
+    if (scrollScheduleNonce === 0) return;
+    weeklyScheduleSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [scrollScheduleNonce]);
   const [buyingKey, setBuyingKey] = useState<string | null>(null);
   const [recoveringStreak, setRecoveringStreak] = useState<boolean>(false);
   const [questModal, setQuestModal] = useState<{
@@ -360,6 +366,8 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
     subjectCode: string;
     tier: number;
     tierLabelVi: string;
+    knowledgeKind?: string;
+    knowledgeKindLabelVi?: string;
     completedToday: boolean;
     prompt: string;
     options: string[];
@@ -763,8 +771,8 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             type="button"
             className="btn btn-secondary btn-compact"
             onClick={() => {
-              const el = document.querySelector('[aria-label="Lịch tuần và việc hôm nay"]');
-              el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              setShowWeeklySchedule(true);
+              setScrollScheduleNonce((n) => n + 1);
             }}
           >
             Thêm lịch
@@ -871,7 +879,20 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             <span className="pill pill-green">
               Môn đầu hôm nay · {getSubjectLabelVi(microQuiz.subjectCode)}
             </span>
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              {microQuiz.knowledgeKindLabelVi && (
+                <span
+                  className={`pill ${
+                    microQuiz.knowledgeKind === 'theory'
+                      ? 'pill-green'
+                      : microQuiz.knowledgeKind === 'concept_trap'
+                        ? 'pill-amber'
+                        : 'pill-neutral'
+                  }`}
+                >
+                  {microQuiz.knowledgeKindLabelVi}
+                </span>
+              )}
               <span className="pill pill-neutral">{microQuiz.tierLabelVi}</span>
               {wakeGraceEndsAt && !microQuiz.completedToday && (
                 <span className="pill pill-amber">Đang tạm im 5p</span>
@@ -1002,7 +1023,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
               className="btn btn-primary btn-compact"
               onClick={onSwitchToCafeTab}
             >
-              {hub?.activeFocusShift?.state === 'running' ? 'Đang đốt giờ' : 'Vào Cafe'}
+              {hub?.activeFocusShift?.state === 'running' ? 'Đang học tập trung' : 'Vào phòng học'}
             </button>
           </div>
         </div>
@@ -1078,7 +1099,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                     >
                       {item.titleVi}
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                    <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
                       {item.durationMinutes} phút · {item.reasonVi}
                     </div>
                   </div>
@@ -1157,7 +1178,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                           return;
                         }
                         setWalletNoticeVi(
-                          'Máy chưa có Phím tắt MindClock_Alarm — đang mở Lịch chuông để nhắc đúng giờ!'
+                          'Máy chưa có Phím tắt báo thức MindClock — đang mở Lịch chuông để nhắc đúng giờ!'
                         );
                         openIosCalendarSync(hub?.shortcutConfig?.httpsFeedUrl, [
                           {
@@ -1340,8 +1361,8 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                       {al.challengeMode === 'normal' ? 'Tắt 1 chạm · Hoãn 5p' : 'Giải câu tắt chuông'}
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>{al.label}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{al.label}</div>
+                  <div style={{ fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
                     {formatWeekdaysCompact(al.weekdays)}
                   </div>
                 </div>
@@ -1377,12 +1398,12 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
       </section>
 
       {/* 8. Lịch tuần 7 ngày & Việc hôm nay (Thu gọn gọn gàng mặc định, mở khi cần chỉnh TKB) */}
-      <section className="card" aria-label="Thời khóa biểu tuần và việc hôm nay" style={{ marginBottom: 0 }}>
+      <section ref={weeklyScheduleSectionRef} className="card" aria-label="Thời khóa biểu tuần và việc hôm nay" style={{ marginBottom: 0 }}>
         <div className="row-between" style={{ marginBottom: showWeeklySchedule || showImportTools ? 10 : 0, flexWrap: 'wrap', gap: 8 }}>
           <div>
             <strong style={{ fontSize: '1.02rem' }}>Lịch tuần &amp; Việc hôm nay</strong>
             {!showWeeklySchedule && !showImportTools && (
-              <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+              <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: 2 }}>
                 {daySlots.length + dayTodos.length > 0
                   ? `Hôm nay có ${daySlots.length + dayTodos.length} mục đã lên lịch`
                   : 'Chạm mở để xem hoặc thêm nhanh thời khóa biểu 7 ngày'}
@@ -1610,7 +1631,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         ) : (
           <div style={{ display: 'grid', gap: 6 }}>
             {daySlots.length > 0 && (
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-muted)', marginTop: 2 }}>
+              <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ink-muted)', marginTop: 2 }}>
                 Lịch trên trường (theo tiết)
               </div>
             )}
@@ -1651,7 +1672,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
             ))}
 
             {dayTodos.length > 0 && (
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-muted)', marginTop: daySlots.length > 0 ? 8 : 2 }}>
+              <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ink-muted)', marginTop: daySlots.length > 0 ? 8 : 2 }}>
                 Hẹn giờ học ở nhà (theo giờ)
               </div>
             )}
@@ -1723,7 +1744,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
               </button>
             </div>
             {questModal.questions.map((q, idx) => (
-              <div key={q.questionId} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--border-subtle)', display: 'grid', gap: 8 }}>
+              <div key={q.questionId} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--border-warm)', display: 'grid', gap: 8 }}>
                 <div style={{ fontWeight: 600 }}>Câu {idx + 1}/3 · {q.subjectCode}</div>
                 <div style={{ whiteSpace: 'pre-wrap' }}><MathText text={q.prompt} /></div>
                 {q.options && q.options.length > 0 ? (

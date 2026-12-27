@@ -1,0 +1,220 @@
+{
+  "schema": "codeart2d.fx.v1",
+  "canvas": [64, 64],
+  "origin": [32, 32],
+  "palette": {
+    "white": "#fffdf4",
+    "cream": "#fce8b2",
+    "gold": "#f5b841",
+    "amber": "#e87e2e",
+    "coral": "#d64545",
+    "teal_hi": "#6ff5e3",
+    "teal": "#22b8a3",
+    "teal_dk": "#11665b",
+    "ink": "#1f140d"
+  },
+  "effects": [
+    {
+      "id": "theory_insight",
+      "durationMs": 450,
+      "impactMs": 150,
+      "frameMs": 50,
+      "seed": 101,
+      "outline": "ink",
+      "ramps": {
+        "halo": ["white", "cream", "gold", "amber"]
+      },
+      "primitives": [
+        {
+          "type": "ring",
+          "ramp": "halo",
+          "origin": [32, 32],
+          "atMs": 0,
+          "lifeMs": 300,
+          "radius": [5, 22],
+          "width": [5, 1.5],
+          "squash": 0.9
+        },
+        {
+          "type": "flash",
+          "ramp": "halo",
+          "origin": [32, 32],
+          "atMs": "impact",
+          "lifeMs": 200,
+          "radius": 6,
+          "rays": 6,
+          "rayLength": 18,
+          "rotation": 15
+        },
+        {
+          "type": "sparks",
+          "ramp": "halo",
+          "origin": [32, 32],
+          "atMs": "impact",
+          "count": 8,
+          "angle": -90,
+          "spread": 360,
+          "speed": 58,
+          "lifeMs": 250,
+          "length": 6,
+          "width": 1.6,
+          "gravity": -25
+        }
+      ]
+    },
+    {
+      "id": "dawn_bell_wave",
+      "durationMs": 500,
+      "impactMs": 150,
+      "frameMs": 50,
+      "seed": 202,
+      "outline": "ink",
+      "ramps": {
+        "dawn": ["white", "cream", "gold", "amber"],
+        "ring_b": ["cream", "gold", "amber", "coral"]
+      },
+      "primitives": [
+        {
+          "type": "flash",
+          "ramp": "dawn",
+          "origin": [32, 32],
+          "atMs": 0,
+          "lifeMs": 150,
+          "radius": 5,
+          "rays": 4,
+          "rayLength": 14,
+          "rotation": 0
+        },
+        {
+          "type": "ring",
+          "ramp": "dawn",
+          "origin": [32, 34],
+          "atMs": "impact",
+          "lifeMs": 300,
+          "radius": [6, 25],
+          "width": [5, 1.5],
+          "squash": 0.56
+        },
+        {
+          "type": "ring",
+          "ramp": "ring_b",
+          "origin": [32, 34],
+          "atMs": 200,
+          "lifeMs": 280,
+          "radius": [4, 21],
+          "width": [4, 1.2],
+          "squash": 0.56
+        }
+      ]
+    },
+    {
+      "id": "parry_shield",
+      "durationMs": 400,
+      "impactMs": 100,
+      "frameMs": 50,
+      "seed": 303,
+      "outline": "ink",
+      "ramps": {
+        "aegis": ["white", "teal_hi", "teal", "teal_dk"]
+      },
+      "primitives": [
+        {
+          "type": "ring",
+          "ramp": "aegis",
+          "origin": [32, 32],
+          "atMs": 0,
+          "lifeMs": 280,
+          "radius": [10, 24],
+          "width": [6, 2],
+          "squash": 1.0
+        },
+        {
+          "type": "flash",
+          "ramp": "aegis",
+          "origin": [32, 32],
+          "atMs": "impact",
+          "lifeMs": 150,
+          "radius": 6,
+          "rays": 4,
+          "rayLength": 16,
+          "rotation": 45
+        },
+        {
+          "type": "sparks",
+          "ramp": "aegis",
+          "origin": [32, 32],
+          "atMs": "impact",
+          "count": 8,
+          "angle": -90,
+          "spread": 360,
+          "speed": 64,
+          "lifeMs": 220,
+          "length": 6,
+          "width": 1.6,
+          "gravity": 30
+        }
+      ]
+    },
+    {
+      "id": "subject_crit",
+      "durationMs": 450,
+      "impactMs": 150,
+      "frameMs": 50,
+      "seed": 404,
+      "outline": "ink",
+      "ramps": {
+        "crit": ["white", "cream", "gold", "coral"],
+        "edge": ["white", "teal_hi", "teal", "teal_dk"]
+      },
+      "primitives": [
+        {
+          "type": "slash",
+          "ramp": "crit",
+          "center": [32, 32],
+          "radius": 18,
+          "from": -155,
+          "to": 35,
+          "width": 7,
+          "trail": 0.75
+        },
+        {
+          "type": "slash",
+          "ramp": "edge",
+          "center": [32, 32],
+          "radius": 16,
+          "from": 150,
+          "to": -35,
+          "width": 5,
+          "trail": 0.65,
+          "startMs": 50,
+          "endMs": "impact"
+        },
+        {
+          "type": "flash",
+          "ramp": "crit",
+          "origin": [32, 32],
+          "atMs": "impact",
+          "lifeMs": 150,
+          "radius": 7,
+          "rays": 4,
+          "rayLength": 19,
+          "rotation": 0
+        },
+        {
+          "type": "sparks",
+          "ramp": "crit",
+          "origin": [32, 32],
+          "atMs": "impact",
+          "count": 10,
+          "angle": -15,
+          "spread": 220,
+          "speed": 72,
+          "lifeMs": 240,
+          "length": 6,
+          "width": 1.8,
+          "gravity": 40
+        }
+      ]
+    }
+  ]
+}

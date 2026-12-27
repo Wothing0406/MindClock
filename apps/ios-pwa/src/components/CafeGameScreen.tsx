@@ -4,6 +4,7 @@ import { CAFE_PLAYABLE_HEROES, loadCafePreferences } from '../lib/catalog';
 import { IosEnvironment, detectIosEnvironment } from '../lib/iosBridge';
 import { loadStoredSession } from '../lib/offlineStore';
 import { soundEngine } from '../lib/soundEngine';
+import { CURRENT_WEB_BUILD_ID } from '../lib/updateChecker';
 import {
   ActiveFocusShift,
   CafeWorldChannelItem,
@@ -249,13 +250,19 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
     }
   };
 
+  const pushStateRef = useRef<() => void>(() => undefined);
+  pushStateRef.current = pushStateIntoGodot;
+  const onRefreshHubRef = useRef(onRefreshHub);
+  onRefreshHubRef.current = onRefreshHub;
+  const loadTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
       if (ev.data?.source === 'mindclock_godot' && typeof ev.data.payload === 'string') {
         try {
           const evt = JSON.parse(ev.data.payload) as { event?: string };
           if (evt.event === 'godotReady') {
-            pushStateIntoGodot();
+            pushStateRef.current();
             return;
           }
           if (
@@ -271,7 +278,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
             evt.event === 'heroSelected'
           ) {
             window.setTimeout(() => {
-              void onRefreshHub();
+              void onRefreshHubRef.current();
             }, 900);
           }
         } catch {
@@ -280,8 +287,14 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
       }
     };
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  });
+    return () => {
+      window.removeEventListener('message', onMessage);
+      if (loadTimerRef.current !== null) {
+        window.clearTimeout(loadTimerRef.current);
+        loadTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (loaded && spaceTab === 'world2d') {
@@ -354,7 +367,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
               setSpaceTab('world2d');
             }}
           >
-            Phòng học 2D
+            Phòng học
           </button>
           <button
             type="button"
@@ -387,7 +400,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
                 : 'cafe-fullscreen-stage'
               : 'card card-green'
           }
-          aria-label="Quán Cafe học tập 2D"
+          aria-label="Quán Cafe học tập"
         >
           <div
             className="row-between"
@@ -551,7 +564,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
                         <span>{lg.reasonVi}</span>
                         <strong
                           style={{
-                            color: lg.delta >= 0 ? 'var(--green-main)' : 'var(--amber-ink)',
+                            color: lg.delta >= 0 ? 'var(--green-main)' : 'var(--amber-main)',
                           }}
                         >
                           {lg.delta >= 0 ? `+${lg.delta}` : lg.delta}{' '}
@@ -574,15 +587,17 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
           <div className="cafe-iframe-wrap">
             <iframe
               ref={iframeRef}
-              src={`/godot-cafe/index.html?v=${encodeURIComponent(
-                typeof __MINDCLOCK_WEB_BUILD_ID__ !== 'undefined' ? __MINDCLOCK_WEB_BUILD_ID__ : '2026.12.19-t194'
-              )}`}
-              title="Quán Cafe Học Tập MindClock"
+              src={`/godot-cafe/index.html?v=${encodeURIComponent(CURRENT_WEB_BUILD_ID)}`}
+              title="Phòng học MindClock"
               className="cafe-iframe"
               allow="microphone; autoplay; fullscreen"
               onLoad={() => {
                 setLoaded(true);
-                window.setTimeout(pushStateIntoGodot, 550);
+                if (loadTimerRef.current !== null) window.clearTimeout(loadTimerRef.current);
+                loadTimerRef.current = window.setTimeout(() => {
+                  loadTimerRef.current = null;
+                  pushStateRef.current();
+                }, 550);
               }}
             />
 

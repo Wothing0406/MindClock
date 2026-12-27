@@ -1,0 +1,42 @@
+[gd_resource type="SpriteFrames" load_steps=9 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/theory_insight-00.png" id="1_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/theory_insight-01.png" id="2_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/theory_insight-02.png" id="3_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/theory_insight-03.png" id="4_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/theory_insight-04.png" id="5_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/theory_insight-05.png" id="6_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/theory_insight-06.png" id="7_fx"]
+[ext_resource type="Texture2D" path="res://assets/cafe_v2/fx_codeart/frames/theory_insight-07.png" id="8_fx"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_fx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_fx")
+}],
+"loop": false,
+"name": &"burst",
+"speed": 18.0
+}]

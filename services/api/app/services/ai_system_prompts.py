@@ -284,9 +284,49 @@ def build_exam_question_generation_prompt(
     ref_block: str,
     neg_block: str,
     seen_block: str,
+    cognitive_level: str = 'TH',
+    cognitive_label_vi: str = 'Hiểu bài',
+    cognitive_rule_vi: str = '',
+    knowledge_kind: str = 'calculation',
+    knowledge_kind_rule_vi: str = '',
+    archetype_key: str = '',
+    archetype_desc_vi: str = '',
+    representation_vi: str = '',
+    recent_archetypes: list[str] | None = None,
 ) -> str:
+    avoid_arch = ', '.join(str(a) for a in (recent_archetypes or [])[:8] if str(a).strip())
+    k_kind = (knowledge_kind or 'calculation').strip().lower()
+    knowledge_rule_block = (
+        f'- Trọng tâm câu hỏi (BẮT BUỘC): {knowledge_kind_rule_vi}\n'
+        if knowledge_kind_rule_vi
+        else ''
+    )
+    tf_ladder_rule = (
+        '   BẮT BUỘC phân bậc 4 mệnh đề trong CÙNG 1 ngữ cảnh thực tế: '
+        '`a` = Cơ bản (nhận diện trực tiếp), `b` = Hiểu bài (biến đổi 1–2 bước), '
+        '`c` = Vận dụng (tính toán/phân tích điều kiện), `d` = Chinh phục (tổng hợp/bẫy suy luận cao).\n'
+        if q_format == 'TRUE_FALSE'
+        else ''
+    )
+    math_applied_rule = (
+        '   ĐẶC BIỆT MÔN TOÁN (chuẩn đề ứng dụng thực tế 2025/2026 — áp dụng cho câu TÍNH TOÁN mức VD/VDC hoặc Phần III):\n'
+        '   - Ưu tiên 1 trong 4 dạng mô hình hóa thực tế chuẩn THPT 2025:\n'
+        '     (i) Gắn hệ trục `Oxy` vào vật thể thật (bức tường, cổng vòm, cánh cửa, logo con mắt, khuôn viên hình vuông/nửa tròn) → '
+        'tự viết phương trình parabol / elip / đường tròn → tính diện tích 2 miền → nhân 2 đơn giá khác nhau → đổi `đồng/m²` sang `triệu đồng` (hoặc số hộp sơn nguyên), làm tròn hàng phần mười/phần trăm.\n'
+        '     (ii) Cho đồ thị/hoành độ giao điểm của 2 đường cong $f(x), g(x)$ (bậc ba hoặc bậc hai + đường thẳng) → lập $f(x)-g(x)=k\\prod(x-x_i)$ → tính tỉ số $S_1/S_2$ hoặc tìm tham số ngược $m$.\n'
+        '     (iii) Thể tích thiết diện (tam giác đều, hình vuông vuông góc `Ox`) hoặc khối tròn xoay (ly parabol, nón cụt + nắp nửa cầu) → tìm chiều cao mực nước ngược khi thêm/bớt thể tích.\n'
+        '     (iv) Không gian `Oxyz`: viết phương trình mặt phẳng, đường thẳng, mặt cầu, khoảng cách/góc gắn trạm phát, UAV hoặc kết cấu kiến trúc.\n'
+        '   - Khi đề nhắc đến đồ thị, miền tô đậm, bảng biến thiên, thiết diện, hình chóp, khối trụ–nón hoặc hệ trục Oxyz, '
+        'BẮT BUỘC điền trường `diagramSpec` JSON khớp CHÍNH XÁC 1-1 phương trình & kích thước trong `stem`.\n'
+        if (
+            'Toán' in subject_label_vi
+            and k_kind == 'calculation'
+            and (q_format == 'SHORT_ANSWER' or cognitive_level in {'VD', 'VDC'})
+        )
+        else ''
+    )
     return (
-        f'Bạn là giáo viên THPT giỏi và chuyên gia ra đề kiểm tra năm {exam_year} tại Việt Nam.\n'
+        f'Bạn là giáo viên THPT giỏi và chuyên gia ra đề kiểm tra năm {exam_year} tại Việt Nam (chuẩn QĐ 764/QĐ-BGDĐT).\n'
         f'- Môn: {subject_label_vi} · {grade}\n'
         f'- Chương/Bài bắt buộc đúng tiến độ tuần {school_week}: {topic_title_vi}\n'
         + (f'- Mạch kiến thức chi tiết: {slot_subtopics}\n' if slot_subtopics else '')
@@ -296,6 +336,18 @@ def build_exam_question_generation_prompt(
             if slot_directive
             else ''
         )
+        + f'- Mức độ nhận thức bắt buộc: {cognitive_level} ({cognitive_label_vi})'
+        + (f' — {cognitive_rule_vi}\n' if cognitive_rule_vi else '\n')
+        + knowledge_rule_block
+        + math_applied_rule
+        + (
+            f'- Dạng tư duy bắt buộc: `{archetype_key}` ({archetype_desc_vi}). '
+            'CẤM chỉ thay số từ bài mẫu cũ; phải đổi mô hình hỏi và cách lập luận đúng dạng tư duy này.\n'
+            if archetype_key
+            else ''
+        )
+        + (f'- Cách biểu diễn dữ kiện: {representation_vi}\n' if representation_vi else '')
+        + (f'- CẤM LẶP các dạng tư duy gần đây: {avoid_arch}\n' if avoid_arch else '')
         + (f'- Định hướng ôn trong ngày: {daily_hint}\n' if daily_hint else '')
         + profile_block
         + f'- Góc tiếp cận: {random_angle} · Bối cảnh thực tế gần gũi: {real_world_context_vi}\n'
@@ -306,17 +358,29 @@ def build_exam_question_generation_prompt(
         '1. Giải hoàn chỉnh bài toán từ dữ kiện đề bài trong `_reasoningScratchpad`, kiểm tra điều kiện xác định, '
         'đơn vị đo và thay ngược lại đáp số vào đề để xác nhận ĐÚNG 100%. Nếu đề bài có tham số chữ chưa cho số cụ thể '
         'khiến nghiệm không duy nhất thì TỰ SỬA đề bài ngay trong nháp để ra duy nhất 1 đáp số!\n'
-        '2. Cấm nhắc tên mã chuẩn nội bộ hay viết "như hình vẽ bên" nếu đề không tự chứa đủ tọa độ/phương trình.\n'
+        '2. Cấm nhắc tên mã chuẩn nội bộ (`QĐ 764`, `NB/TH/VD/VDC`, `VNHSGE`) trên đề bài cho học sinh, '
+        'và cấm viết "như hình vẽ bên" nếu đề không tự chứa đủ tọa độ/phương trình/bảng số liệu/`diagramSpec`.\n'
         '3. Nếu là `MULTIPLE_CHOICE`: tạo đúng 4 phương án khác nhau hoàn toàn, `correctIndex` (0..3) khớp kết quả ở bước giải cuối, '
         '`optionDiagnosticsVi[correctIndex]` bắt đầu bằng "Chính xác:", 3 phương án nhiễu giải thích lỗi sai cụ thể.\n'
         '4. Nếu là `TRUE_FALSE`: gồm đúng 4 mệnh đề `a, b, c, d`; kiểm chứng từng mệnh đề độc lập và bảo đảm `isTrue` '
         'khớp tuyệt đối với chữ "a) Đúng:" hoặc "a) Sai:" mở đầu `explanationVi`.\n'
-        '5. Nếu là `SHORT_ANSWER`: `shortAnswer.canonical` là kết quả số ngắn gọn (`-` hoặc `,`), ghi rõ phép làm tròn trong `roundingRuleVi`.\n'
-        '6. Lời giải `solution.stepByStepVi` tách từng bước rõ ràng (3–4 bước mạch lạc). '
-        'Công thức Toán/Lý/Hóa đặt trong `$...$` chuẩn LaTeX (ví dụ `$\\vec{n} = (1; 2; 3)$`, `$F = B I L \\sin\\alpha$`, `$P\'(x) = -2x + 100$`, `$V_{\\text{trụ}} = \\pi R^2 h$`), '
+        + tf_ladder_rule
+        + '5. Nếu là `SHORT_ANSWER`: `shortAnswer.canonical` là kết quả số ngắn gọn (`-` hoặc `,`, tối đa 4 ký tự), ghi rõ phép làm tròn trong `roundingRuleVi`.\n'
+        '6. Lời giải `solution.stepByStepVi` tách từng bước rõ ràng (2–4 bước mạch lạc). '
+        'Công thức Toán/Lý/Hóa đặt trong `$...$` chuẩn LaTeX (ví dụ `$\\vec{n} = (1; 2; 3)$`, `$F = B I L \\sin\\alpha$`, `$P\'(x) = -2x + 100$`, `$V_{\\text{trụ}} = \\pi R^2 h$`, `$\\frac{2x+1}{x-1}$`), '
         'KHÔNG viết `alpha` chữ thường rời hay ký tự combining arrow rời.\n'
+        '7. Trường `diagramSpec` (tùy chọn — BẮT BUỘC điền nếu bài có hình/đồ thị/bảng biến thiên/Oxyz/mạch điện/pH, ngược lại để `null`):\n'
+        '   - `{"kind": "function_graph", "titleVi": "...", "params": {"graphType": "rational", "a": 2, "b": 1, "c": 1, "d": -1, "xAsym": 1, "yAsym": 2, "formulaTex": "$y=\\\\frac{2x+1}{x-1}$"}}` (hoặc `"graphType": "polynomial", "coeffs": [a3,a2,a1,a0]`)\n'
+        '   - `{"kind": "variation_table", "titleVi": "...", "params": {"aSign": 1, "x1": "-1", "x2": "1", "y1": "2", "y2": "-2"}}`\n'
+        '   - `{"kind": "space_oxyz", "titleVi": "...", "params": {"points": [{"name":"A","x":1,"y":2,"z":3}], "sphereRadius": 3}}`\n'
+        '   - `{"kind": "space_pyramid", "titleVi": "...", "params": {"apex":"S","baseVertices":["A","B","C","D"],"perpTarget":"A","altitudeLabel":"SA=a","baseEdges":["AB=a"]}}`\n'
+        '   - `{"kind": "cylinder_cone", "titleVi": "...", "params": {"hasCylinder":true,"hasCone":true,"radiusLabel":"r","cylinderHeightLabel":"h"}}`\n'
+        '   - `{"kind": "shaded_region", "titleVi": "...", "params": {"shape":"wall_semicircle_parabola"|"dual_parabola_eye"|"square_two_parabolas"|"two_cubic_ratio", "width":6, "height":3, "unit":"m", "formulaTex":"..."}}`\n'
+        '   - `{"kind": "solid_cross_section", "titleVi": "...", "params": {"shape":"paraboloid_cup"|"equilateral_cross_section", "diameter":8, "height":10, "radius":1, "unit":"cm", "fillFraction":0.25}}`\n'
+        '   - `{"kind": "harmonic_wave"|"three_phase_circuit"|"ph_scale_bar"|"bar_chart", "titleVi": "...", "params": {...}}`\n'
         'Trả về duy nhất 1 JSON object khớp đúng schema: '
-        '{"_reasoningScratchpad": "...", "questionFormat": "...", "contextPassageVi": "...", "stem": "...", '
+        f'{{"_reasoningScratchpad": "...", "cognitiveLevel": "{cognitive_level}", "knowledgeKind": "{k_kind}", "archetypeKey": "{archetype_key}", '
+        '"diagramSpec": null, "questionFormat": "...", "contextPassageVi": "...", "stem": "...", '
         '"options": ["...","...","...","..."], "correctIndex": 0, '
         '"optionDiagnosticsVi": ["...","...","...","..."], '
         '"statements": [{"key":"a","textVi":"...","isTrue":true,"explanationVi":"a) Đúng: ..."}], '

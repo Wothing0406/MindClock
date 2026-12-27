@@ -39,13 +39,19 @@ from app.services.quality_feedback_loop import (
     record_question_attempt,
 )
 from app.services.curriculum_catalog_service import (
+    COGNITIVE_LEVEL_TIERS,
+    QUESTION_REPRESENTATIONS_VI,
+    KNOWLEDGE_KIND_LABELS_VI,
     build_baseline_pacing_matrix,
+    build_cognitive_slot_plan,
+    build_knowledge_kind_plan,
     compute_academic_calendar,
+    get_archetypes_for_chapter,
     get_subject_chapters,
     normalize_pacing_scope,
     resolve_slot_directive_for_topic,
 )
-from app.services.diagram_spec_service import _to_inline_tex_math, infer_question_diagram_spec
+from app.services.diagram_spec_service import infer_question_diagram_spec
 from app.services.eduskills_adapter import SUBJECT_PEDAGOGY_RULES_VI
 from app.services.vnhsge_dynamic_backup import (
     build_diverse_vnhsge_backup_question,
@@ -124,7 +130,7 @@ def canonical_subject_code(raw: str) -> str:
 
 
 def get_qd764_subject_spec(subject_code: str) -> dict[str, Any]:
-    """Trả về đặc tả cấu trúc đề chuẩn QĐ 764/QĐ-BGDĐT theo đúng nhóm môn."""
+    """Trả về đặc tả cấu trúc đề chuẩn QĐ 764/QĐ-BGDĐT (08/03/2024) theo đúng từng môn."""
     subj = canonical_subject_code(subject_code)
     if subj == 'TOAN':
         return {
@@ -132,32 +138,48 @@ def get_qd764_subject_spec(subject_code: str) -> dict[str, Any]:
             'subjectLabelVi': SUBJECT_LABELS_VI[subj],
             'groupCode': 'MATH_3PART',
             'allowedFormats': [FORMAT_MULTIPLE_CHOICE, FORMAT_TRUE_FALSE, FORMAT_SHORT_ANSWER],
+            'fullPartCounts': (12, 4, 6),
             'shortAnswerMaxChars': 4,
             'requiresSourcePassageForTF': False,
         }
-    if subj in {'VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE_CN', 'CONG_NGHE_NN'}:
+    if subj in {'VAT_LY', 'HOA_HOC', 'SINH_HOC', 'DIA_LY'}:
         return {
             'subject': subj,
             'subjectLabelVi': SUBJECT_LABELS_VI[subj],
-            'groupCode': 'SCIENCE_TECH_3PART',
+            'groupCode': 'SCIENCE_3PART',
             'allowedFormats': [FORMAT_MULTIPLE_CHOICE, FORMAT_TRUE_FALSE, FORMAT_SHORT_ANSWER],
+            'fullPartCounts': (18, 4, 6),
             'shortAnswerMaxChars': 4,
-            'requiresSourcePassageForTF': False,
+            'requiresSourcePassageForTF': (subj == 'DIA_LY'),
         }
-    if subj in {'LICH_SU', 'DIA_LY', 'GDKT_PL', 'NGU_VAN'}:
+    if subj in {'LICH_SU', 'GDKT_PL', 'TIN_HOC', 'CONG_NGHE_CN', 'CONG_NGHE_NN'}:
         return {
             'subject': subj,
             'subjectLabelVi': SUBJECT_LABELS_VI[subj],
-            'groupCode': 'SOCIAL_2PART',
+            'groupCode': 'SOCIAL_TECH_2PART',
             'allowedFormats': [FORMAT_MULTIPLE_CHOICE, FORMAT_TRUE_FALSE],
+            'fullPartCounts': (24, 4, 0),
+            'shortAnswerMaxChars': 0,
+            'requiresSourcePassageForTF': subj in {'LICH_SU', 'GDKT_PL'},
+            'informaticsTracks': ('KHMT', 'THUD') if subj == 'TIN_HOC' else (),
+        }
+    if subj == 'NGU_VAN':
+        return {
+            'subject': subj,
+            'subjectLabelVi': SUBJECT_LABELS_VI[subj],
+            'groupCode': 'LITERATURE_READING_2PART',
+            'allowedFormats': [FORMAT_MULTIPLE_CHOICE, FORMAT_TRUE_FALSE],
+            'fullPartCounts': (5, 2, 0),
             'shortAnswerMaxChars': 0,
             'requiresSourcePassageForTF': True,
+            'practiceScopeNoteVi': 'Luyện kỹ năng Đọc hiểu ngữ liệu mới (không thay thế bài thi tự luận 120 phút).',
         }
     return {
         'subject': 'TIENG_ANH',
         'subjectLabelVi': SUBJECT_LABELS_VI['TIENG_ANH'],
         'groupCode': 'ENGLISH_NEW_MCQ',
         'allowedFormats': [FORMAT_MULTIPLE_CHOICE],
+        'fullPartCounts': (40, 0, 0),
         'shortAnswerMaxChars': 0,
         'requiresSourcePassageForTF': True,
         'englishArchetypes': [
@@ -166,6 +188,50 @@ def get_qd764_subject_spec(subject_code: str) -> dict[str, Any]:
             'READING_COMPREHENSION',
         ],
     }
+
+
+def build_qd764_slot_formats(
+    subject_spec: dict[str, Any],
+    *,
+    question_count: int | None = None,
+    mcq_only: bool = False,
+) -> list[str]:
+    """Chia số câu Phần I / II / III đúng chuẩn QĐ 764/QĐ-BGDĐT (full và bản rút gọn)."""
+    allowed: list[str] = list(subject_spec['allowedFormats'])
+    max_q = 40 if allowed == [FORMAT_MULTIPLE_CHOICE] else 28
+    if mcq_only:
+        return [FORMAT_MULTIPLE_CHOICE] * max(1, min(int(question_count or 10), max_q))
+    if question_count is None or int(question_count) <= 0:
+        return (
+            [FORMAT_MULTIPLE_CHOICE, FORMAT_MULTIPLE_CHOICE]
+            if allowed == [FORMAT_MULTIPLE_CHOICE]
+            else list(allowed)
+        )
+    desired_n = max(1, min(int(question_count), max_q))
+    if allowed == [FORMAT_MULTIPLE_CHOICE]:
+        return [FORMAT_MULTIPLE_CHOICE] * desired_n
+    full_p1, full_p2, full_p3 = subject_spec.get('fullPartCounts') or (0, 0, 0)
+    full_total = full_p1 + full_p2 + full_p3
+    if full_total > 0 and desired_n == full_total:
+        return (
+            [FORMAT_MULTIPLE_CHOICE] * full_p1
+            + [FORMAT_TRUE_FALSE] * full_p2
+            + [FORMAT_SHORT_ANSWER] * full_p3
+        )
+    if len(allowed) >= 3 and desired_n >= 9:
+        p2_n = 4 if desired_n >= 18 else 3
+        p3_n = 6 if desired_n >= 18 else 3
+        p1_n = max(1, desired_n - p2_n - p3_n)
+        return (
+            [FORMAT_MULTIPLE_CHOICE] * p1_n
+            + [FORMAT_TRUE_FALSE] * p2_n
+            + [FORMAT_SHORT_ANSWER] * p3_n
+        )
+    if len(allowed) == 2 and desired_n >= 8:
+        p2_n = 4 if desired_n >= 16 else 3
+        p1_n = max(1, desired_n - p2_n)
+        return [FORMAT_MULTIPLE_CHOICE] * p1_n + [FORMAT_TRUE_FALSE] * p2_n
+    return [allowed[i % len(allowed)] for i in range(desired_n)]
 
 
 def normalize_qd764_short_answer_text(raw: str) -> str:
@@ -599,44 +665,71 @@ def compute_challenge_difficulty_tier(
     player_level: int = 1,
     boss_level: int = 1,
     pacing_state: str = PACING_CURRENT_STUDYING,
+    mastery_score: int | None = None,
+    cognitive_level: str | None = None,
 ) -> dict[str, Any]:
-    """Tính bậc độ khó thông minh theo Level người chơi, Cấp độ Boss và trạng thái Ôn tập (`T137 §3`)."""
+    """Tính bậc độ khó thông minh 4 mức (`NB/TH/VD/VDC`) theo `cognitive_level`, `mastery_score`, Level & Boss."""
+    if cognitive_level and str(cognitive_level).upper() in COGNITIVE_LEVEL_TIERS:
+        return dict(COGNITIVE_LEVEL_TIERS[str(cognitive_level).upper()])
+    if mastery_score is not None:
+        m = max(0, min(100, int(mastery_score)))
+        if m < 35 and boss_level <= 1:
+            return dict(COGNITIVE_LEVEL_TIERS['NB'])
+        if m < 60:
+            return dict(COGNITIVE_LEVEL_TIERS['TH'])
+        if m < 80:
+            return dict(COGNITIVE_LEVEL_TIERS['VD'])
+        return dict(COGNITIVE_LEVEL_TIERS['VDC'])
+
     p_lv = max(1, int(player_level or 1))
     b_lv = max(1, int(boss_level or 1))
     combined = max(p_lv, b_lv) + (1 if pacing_state == PACING_REVIEW_STUDIED else 0)
 
     if combined >= 5 or b_lv >= 4 or p_lv >= 5 or pacing_state == PACING_REVIEW_STUDIED:
         return {
+            'level': 'VDC',
             'tier': 4,
             'scoreBand': '8.75-9.75+',
-            'labelVi': 'Thử thách chuyên sâu',
+            'labelVi': 'Chinh phục',
             'forbidSimpleRecognition': True,
             'minReasoningSteps': 3,
         }
     if combined >= 3:
         return {
+            'level': 'VD',
             'tier': 3,
             'scoreBand': '8.0-9.0',
-            'labelVi': 'Thử thách thực tế',
+            'labelVi': 'Vận dụng',
             'forbidSimpleRecognition': True,
             'minReasoningSteps': 3,
         }
     return {
+        'level': 'TH',
         'tier': 2,
         'scoreBand': '7.25-8.25',
-        'labelVi': 'Luyện tập theo tuần học',
+        'labelVi': 'Hiểu bài',
         'forbidSimpleRecognition': False,
         'minReasoningSteps': 2,
     }
 
 
-def validate_anti_triviality(item: dict[str, Any], *, tier: int) -> tuple[bool, str]:
-    """Chặn câu hỏi quá ngắn hoặc quá đơn giản một bước ở cấp độ thử thách (`tier >= 3`)."""
+def validate_anti_triviality(
+    item: dict[str, Any],
+    *,
+    tier: int,
+    cognitive_level: str | None = None,
+) -> tuple[bool, str]:
+    """Chặn câu hỏi quá ngắn hoặc quá đơn giản theo đúng mức nhận thức `NB/TH/VD/VDC`."""
     stem = str(item.get('stem') or '').strip()
     passage = str(item.get('contextPassageVi') or '').strip()
     combined_text = f'{passage}\n{stem}'.strip()
+    lv = str(cognitive_level or '').upper()
+    if lv == 'NB':
+        if len(combined_text) < 20:
+            return False, 'Đề bài quá ngắn'
+        return True, 'OK'
 
-    if tier >= 3:
+    if tier >= 3 or lv in {'VD', 'VDC'}:
         if len(combined_text) < 55:
             return False, 'Đề bài quá ngắn, thiếu bối cảnh thực tế nhiều bước'
         for pat in _TRIVIAL_RECOGNITION_PATTERNS:
@@ -644,7 +737,7 @@ def validate_anti_triviality(item: dict[str, Any], *, tier: int) -> tuple[bool, 
                 return False, 'Phát hiện mẫu câu một bước quá đơn giản ở thử thách cao'
         steps = (item.get('solution') or {}).get('stepByStepVi') or []
         if len(steps) < 3:
-            return False, 'Câu hỏi thử thách cao phải có tối thiểu 3 bước lập luận trong lời giải'
+            return False, 'Câu hỏi vận dụng phải có tối thiểu 3 bước lập luận trong lời giải'
     return True, 'OK'
 
 
@@ -1033,6 +1126,8 @@ def record_question_in_user_history(
         'subject': subj,
         'grade': str(question_doc.get('grade') or '12'),
         'topic': str(question_doc.get('topic') or ''),
+        'archetypeKey': str(question_doc.get('archetypeKey') or ''),
+        'cognitiveLevel': str(question_doc.get('cognitiveLevel') or ''),
         'exactHash': sig['exactHash'],
         'skeletonHash': sig['skeletonHash'],
         'embedding64': sig['embedding64'],
@@ -1065,7 +1160,8 @@ def _build_verified_qd764_fallback_item(
     # -------------------- 1. TOÁN (3 PHẦN) --------------------
     if subject == 'TOAN':
         if q_format == FORMAT_MULTIPLE_CHOICE:
-            if is_review_vdc:
+            topic_low = str(topic or '').lower()
+            if is_review_vdc and ('oxyz' not in topic_low and 'vecto' not in topic_low):
                 return {
                     'questionFormat': FORMAT_MULTIPLE_CHOICE,
                     'examPart': 1,
@@ -1127,33 +1223,6 @@ def _build_verified_qd764_fallback_item(
             }
 
         if q_format == FORMAT_TRUE_FALSE:
-            if subject == 'CONG_NGHE_NN':
-                return {
-                    'questionFormat': FORMAT_TRUE_FALSE,
-                    'examPart': 2,
-                    'examPartLabelVi': 'PHẦN II · Công nghệ (Nông nghiệp) · Đúng / Sai',
-                    'contextPassageVi': (
-                        f'Trong quy trình quản lý ao nuôi thủy sản công nghệ tuần hoàn (RAS) năm {exam_year}, '
-                        'cảm biến đo được độ pH = 7,6 và hàm lượng oxy hòa tan DO = 5,5 mg/l.'
-                    ),
-                    'stem': 'Xét tính Đúng / Sai của 4 nhận định kỹ thuật nuôi thủy sản sau:',
-                    'statements': [
-                        {'key': 'a', 'textVi': 'Mức oxy hòa tan DO = 5,5 mg/l đạt ngưỡng an toàn cho đa số cá, tôm nuôi phát triển tốt.', 'isTrue': True, 'explanationVi': 'a) Đúng: Ngưỡng DO tối ưu thường >= 4–5 mg/l.'},
-                        {'key': 'b', 'textVi': 'pH = 7,6 là môi trường axit mạnh gây ăn mòn vỏ tôm ngay lập tức.', 'isTrue': False, 'explanationVi': 'b) Sai: pH = 7,6 là kiềm nhẹ rất phù hợp nuôi trồng thủy sản (ngưỡng 7,0–8,5).'},
-                        {'key': 'c', 'textVi': 'Cần theo dõi định kỳ khí độc NH₃/NO₂⁻ và kết hợp quạt nước cung cấp oxy vào ban đêm.', 'isTrue': True, 'explanationVi': 'c) Đúng: Ban đêm tảo và vi sinh tiêu thụ nhiều oxy nên cần sục khí.'},
-                        {'key': 'd', 'textVi': 'Khi ao bị thiếu oxy trầm trọng vào sáng sớm, biện pháp tốt nhất là ngừng toàn bộ sục khí và cho ăn tăng gấp đôi.', 'isTrue': False, 'explanationVi': 'd) Sai: Phải ngừng/giảm cho ăn và tăng cường quạt nước, cấp oxy tức thời.'},
-                    ],
-                    'solution': {
-                        'coreMethodVi': 'Đối chiếu thông số chất lượng nước nuôi thủy sản (pH 7,0–8,5; DO >= 4 mg/l) và nguyên lý vận hành ao.',
-                        'stepByStepVi': [
-                            'Bước 1: DO = 5,5 mg/l đạt chuẩn (a Đúng), pH = 7,6 là kiềm nhẹ chuẩn ao nuôi (b Sai).',
-                            'Bước 2: Ban đêm cần bật quạt nước bổ sung oxy (c Đúng); thiếu oxy tuyệt đối không tăng thức ăn dư thừa (d Sai).',
-                        ],
-                        'commonMistakeVi': 'Nhầm pH = 7,6 là môi trường axit.',
-                        'howToFixVi': 'Ghi nhớ thang pH: < 7 là chua/axit, = 7 trung tính, 7,5–8,5 là kiềm nhẹ tốt cho tôm cá.',
-                        'keyFormulaVi': 'Ao nuôi chuẩn: pH 7,0–8,5; DO >= 4,5 mg/l.',
-                    },
-                }
             return {
                 'questionFormat': FORMAT_TRUE_FALSE,
                 'examPart': 2,
@@ -1472,33 +1541,6 @@ def _build_verified_qd764_fallback_item(
             }
 
         if q_format == FORMAT_TRUE_FALSE:
-            if subject == 'CONG_NGHE_NN':
-                return {
-                    'questionFormat': FORMAT_TRUE_FALSE,
-                    'examPart': 2,
-                    'examPartLabelVi': 'PHẦN II · Công nghệ (Nông nghiệp) · Đúng / Sai',
-                    'contextPassageVi': (
-                        f'Trong quy trình quản lý ao nuôi thủy sản công nghệ tuần hoàn (RAS) năm {exam_year}, '
-                        'cảm biến đo được độ pH = 7,6 và hàm lượng oxy hòa tan DO = 5,5 mg/l.'
-                    ),
-                    'stem': 'Xét tính Đúng / Sai của 4 nhận định kỹ thuật nuôi thủy sản sau:',
-                    'statements': [
-                        {'key': 'a', 'textVi': 'Mức oxy hòa tan DO = 5,5 mg/l đạt ngưỡng an toàn cho đa số cá, tôm nuôi phát triển tốt.', 'isTrue': True, 'explanationVi': 'a) Đúng: Ngưỡng DO tối ưu thường >= 4–5 mg/l.'},
-                        {'key': 'b', 'textVi': 'pH = 7,6 là môi trường axit mạnh gây ăn mòn vỏ tôm ngay lập tức.', 'isTrue': False, 'explanationVi': 'b) Sai: pH = 7,6 là kiềm nhẹ rất phù hợp nuôi trồng thủy sản (ngưỡng 7,0–8,5).'},
-                        {'key': 'c', 'textVi': 'Cần theo dõi định kỳ khí độc NH₃/NO₂⁻ và kết hợp quạt nước cung cấp oxy vào ban đêm.', 'isTrue': True, 'explanationVi': 'c) Đúng: Ban đêm tảo và vi sinh tiêu thụ nhiều oxy nên cần sục khí.'},
-                        {'key': 'd', 'textVi': 'Khi ao bị thiếu oxy trầm trọng vào sáng sớm, biện pháp tốt nhất là ngừng toàn bộ sục khí và cho ăn tăng gấp đôi.', 'isTrue': False, 'explanationVi': 'd) Sai: Phải ngừng/giảm cho ăn và tăng cường quạt nước, cấp oxy tức thời.'},
-                    ],
-                    'solution': {
-                        'coreMethodVi': 'Đối chiếu thông số chất lượng nước nuôi thủy sản (pH 7,0–8,5; DO >= 4 mg/l) và nguyên lý vận hành ao.',
-                        'stepByStepVi': [
-                            'Bước 1: DO = 5,5 mg/l đạt chuẩn (a Đúng), pH = 7,6 là kiềm nhẹ chuẩn ao nuôi (b Sai).',
-                            'Bước 2: Ban đêm cần bật quạt nước bổ sung oxy (c Đúng); thiếu oxy tuyệt đối không tăng thức ăn dư thừa (d Sai).',
-                        ],
-                        'commonMistakeVi': 'Nhầm pH = 7,6 là môi trường axit.',
-                        'howToFixVi': 'Ghi nhớ thang pH: < 7 là chua/axit, = 7 trung tính, 7,5–8,5 là kiềm nhẹ tốt cho tôm cá.',
-                        'keyFormulaVi': 'Ao nuôi chuẩn: pH 7,0–8,5; DO >= 4,5 mg/l.',
-                    },
-                }
             return {
                 'questionFormat': FORMAT_TRUE_FALSE,
                 'examPart': 2,
@@ -2252,7 +2294,18 @@ def verify_and_reconcile_question_payload(
                 for tok in re.findall(r'-?\d+(?:[.,]\d+)?', f"{steps_no_prefix} {sol.get('keyFormulaVi', '')} {sol.get('coreMethodVi', '')}")
             }
             if not (canon_variants & num_tokens):
-                return False, f'Đáp số SHORT_ANSWER ({canon}) không khớp với kết quả số học trong lời giải từng bước'
+                # Chấp nhận sai số làm tròn khi có hướng dẫn làm tròn (hàng phần mười / phần trăm / đơn vị)
+                round_hint = str(sa.get('roundingRuleVi') or '').lower()
+                c_float = _extract_leading_number(canon)
+                matched_rounded = False
+                if c_float is not None and ('làm tròn' in round_hint or 'phần' in round_hint or 'đơn vị' in round_hint):
+                    for tok in num_tokens:
+                        t_float = _extract_leading_number(tok)
+                        if t_float is not None and abs(t_float - c_float) <= 0.55:
+                            matched_rounded = True
+                            break
+                if not matched_rounded:
+                    return False, f'Đáp số SHORT_ANSWER ({canon}) không khớp với kết quả số học trong lời giải từng bước'
 
     return True, 'OK'
 
@@ -2332,6 +2385,11 @@ def _call_gemini_for_qd764_question(
     tier_info: dict[str, Any] | None = None,
     forbidden_seen_stems: list[str] | None = None,
     learning_profile: dict[str, Any] | None = None,
+    knowledge_kind: str = 'calculation',
+    archetype_key: str = '',
+    archetype_desc_vi: str = '',
+    representation_vi: str = '',
+    recent_archetypes: list[str] | None = None,
 ) -> tuple[dict[str, Any] | None, str]:
     if settings.gemini_mock_mode or not settings.has_gemini_key:
         return None, ''
@@ -2384,6 +2442,27 @@ def _call_gemini_for_qd764_question(
     prompt_temp = 0.35 if is_stem_subj else 0.52
     from app.services.ai_system_prompts import build_exam_question_generation_prompt
 
+    cog_lv = str(eff_tier.get('level') or ('VDC' if int(eff_tier['tier']) >= 4 else ('VD' if int(eff_tier['tier']) == 3 else ('NB' if int(eff_tier['tier']) == 1 else 'TH'))))
+    cog_rule = {
+        'NB': '1–2 bước trực tiếp, nhận diện đúng định nghĩa/tính chất/điều kiện xác định THPT.',
+        'TH': '2 bước biến đổi, kết hợp 2 dữ kiện hoặc đọc bảng số liệu.',
+        'VD': '3 bước suy luận gắn bối cảnh thực tế có đổi đơn vị hoặc ràng buộc ẩn.',
+        'VDC': '≥3 bước tổng hợp, bài toán tối ưu hoặc tham số ngược phân loại cao.',
+    }.get(cog_lv, '')
+    k_kind_eff = knowledge_kind if knowledge_kind in KNOWLEDGE_KIND_LABELS_VI else 'calculation'
+    k_kind_rule = {
+        'theory': (
+            'CÂU HỎI LÍ THUYẾT & BẢN CHẤT — hỏi trực tiếp định nghĩa, điều kiện áp dụng, quy luật, '
+            'tính chất vật lí/hóa học/toán học hoặc hiện tượng thực tế; KHÔNG bắt bấm máy tính hay tính số dài.'
+        ),
+        'concept_trap': (
+            'CÂU BẪY KHÁI NIỆM DỄ NHẦM — đặt 1 tình huống/nhận định chứa lỗi sai lí thuyết học sinh hay mắc '
+            '(quên đổi Kelvin, nhầm góc mặt phẳng vs pháp tuyến, nhầm TCĐ dạng 0/0, nhầm tỉ lệ 1:2 este phenol, nhầm nối sao vs tam giác...); KHÔNG bắt tính toán nặng.'
+        ),
+        'calculation': (
+            'CÂU VẬN DỤNG TÍNH TOÁN — giải đúng theo công thức, đơn vị và quy trình từng bước.'
+        ),
+    }.get(k_kind_eff, '')
     prompt = build_exam_question_generation_prompt(
         subject_label_vi=subject_spec['subjectLabelVi'],
         grade=pacing_info['grade'],
@@ -2401,6 +2480,15 @@ def _call_gemini_for_qd764_question(
         ref_block=ref_block,
         neg_block=neg_block,
         seen_block=seen_block,
+        cognitive_level=cog_lv,
+        cognitive_label_vi=str(eff_tier.get('labelVi') or 'Hiểu bài'),
+        cognitive_rule_vi=cog_rule,
+        knowledge_kind=k_kind_eff,
+        knowledge_kind_rule_vi=k_kind_rule,
+        archetype_key=archetype_key,
+        archetype_desc_vi=archetype_desc_vi,
+        representation_vi=representation_vi,
+        recent_archetypes=recent_archetypes,
     )
 
     candidate_models = _resolve_live_gemini_candidates(settings)
@@ -2458,10 +2546,15 @@ def _call_gemini_for_qd764_question(
                 if not ok:
                     logger.warning('Gemini model %s payload validation failed: %s', model_name, _reason)
                     continue
-                ok_anti, _anti_reason = validate_anti_triviality(parsed, tier=int(eff_tier['tier']))
+                ok_anti, _anti_reason = validate_anti_triviality(
+                    parsed, tier=int(eff_tier['tier']), cognitive_level=cog_lv
+                )
                 if not ok_anti:
                     logger.warning('Gemini model %s anti-triviality rejected: %s', model_name, _anti_reason)
                     continue
+                parsed.setdefault('cognitiveLevel', cog_lv)
+                if archetype_key and not str(parsed.get('archetypeKey') or '').strip():
+                    parsed['archetypeKey'] = archetype_key
                 if (
                     str(parsed.get('questionFormat') or q_format).upper()
                     == FORMAT_MULTIPLE_CHOICE
@@ -2707,9 +2800,10 @@ def _call_gemini_batch_for_qd764_questions(
     tier_info: dict[str, Any],
     forbidden_seen_stems: list[str] | None = None,
     slot_pacings_batch: list[dict[str, Any]] | None = None,
+    slot_metas_batch: list[dict[str, Any]] | None = None,
     learning_profile: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], str]:
-    """Sinh nhanh tối đa 5-6 câu hỏi khác nhau trong 1 lượt gọi Gemini với kiểm chứng từng câu."""
+    """Sinh nhanh tối đa 6 câu hỏi khác dạng tư duy trong 1 lượt gọi Gemini (chuẩn LaTeX `$...$`)."""
     if settings.gemini_mock_mode or not settings.has_gemini_key or batch_size <= 0:
         return [], ''
     target_n = max(1, min(int(batch_size), 6))
@@ -2744,16 +2838,27 @@ def _call_gemini_batch_for_qd764_questions(
     slot_plan_lines = []
     for idx in range(target_n):
         sp = slot_pacings_batch[idx] if (slot_pacings_batch and idx < len(slot_pacings_batch)) else pacing_info
+        sm = slot_metas_batch[idx] if (slot_metas_batch and idx < len(slot_metas_batch)) else {}
+        lv_tag = sm.get('cognitiveLevel') or tier_info.get('level') or 'TH'
+        lv_lbl = sm.get('cognitiveLabelVi') or tier_info.get('labelVi') or 'Hiểu bài'
+        k_tag = sm.get('knowledgeKind') or 'calculation'
+        k_lbl = KNOWLEDGE_KIND_LABELS_VI.get(k_tag, 'Tính toán')
+        arch_k = sm.get('archetypeKey') or ''
+        arch_d = sm.get('archetypeDescVi') or ''
+        rep_v = sm.get('representationVi') or ''
         slot_plan_lines.append(
             f'  - Câu {idx + 1}: Chương "{sp.get("topicTitleVi", pacing_info["topicTitleVi"])}"'
-            + (f' — Dạng: {sp.get("slotDirectiveVi")}' if sp.get('slotDirectiveVi') else '')
+            f' | Mức: {lv_tag} ({lv_lbl}) | Dạng kiến thức: {k_tag} ({k_lbl})'
+            + (f' | Dạng: `{arch_k}` ({arch_d})' if arch_k else '')
+            + (f' | Cách hỏi: {rep_v}' if rep_v else '')
+            + (f' — Trọng tâm: {sp.get("slotDirectiveVi")}' if sp.get('slotDirectiveVi') else '')
         )
     slot_plan_block = '\n'.join(slot_plan_lines)
     is_stem_subj = subject_spec['subject'] in {'TOAN', 'VAT_LY', 'HOA_HOC', 'SINH_HOC', 'TIN_HOC', 'CONG_NGHE_CN', 'CONG_NGHE_NN'}
     batch_temp = 0.42 if is_stem_subj else 0.56
     prompt = (
-        f'Bạn là giáo viên THPT giỏi và chuyên gia ra đề kiểm tra năm {pacing_info["examYear"]}.\n'
-        f'Hãy sinh ĐÚNG {target_n} câu hỏi {q_format} HOÀN TOÀN KHÁC NHAU cho môn {subject_spec["subjectLabelVi"]} ({pacing_info["grade"]}, Tuần {pacing_info["schoolWeek"]}).\n'
+        f'Bạn là giáo viên THPT giỏi và chuyên gia ra đề kiểm tra năm {pacing_info["examYear"]} (chuẩn QĐ 764/QĐ-BGDĐT).\n'
+        f'Hãy sinh ĐÚNG {target_n} câu hỏi {q_format} HOÀN TOÀN KHÁC NHAU VỀ DẠNG TƯ DUY (CẤM chỉ thay số!) cho môn {subject_spec["subjectLabelVi"]} ({pacing_info["grade"]}, Tuần {pacing_info["schoolWeek"]}).\n'
         f'Phân bổ bắt buộc từng câu (CẤM nhảy sang chương học kì sau hoặc khối lớp khác):\n{slot_plan_block}\n'
         + (f'Quy tắc sư phạm bộ môn: {pedagogy_rule}\n' if pedagogy_rule else '')
         + batch_profile_block
@@ -2761,12 +2866,12 @@ def _call_gemini_batch_for_qd764_questions(
         + f'Khuôn mẫu tham khảo (cấm chép nguyên văn):\n{ref_block}\n'
         + (f'CẤM TRÙNG các câu đã hỏi sau:\n{seen_bullets}\n' if seen_bullets else '')
         + 'Yêu cầu kiểm chứng bắt buộc:\n'
-        '- Trong từng phần tử của `items`, hãy giải nháp và kiểm tra lại phép tính ở `_reasoningScratchpad` trước khi điền `options`, `correctIndex` và `solution`.\n'
-        '- Không ghi chữ "Nhận biết / Thông hiểu / Vận dụng", "Chuẩn Đề Mới", "VNHSGE" hay "như hình vẽ bên" nếu đề thiếu số liệu.\n'
-        '- Dùng Unicode trực tiếp (√, π, Δ, x², ∫, →), tuyệt đối không dùng \\ thừa làm hỏng JSON.\n'
-        '- Mỗi câu phải có `stem`, `options` đúng 4 phương án A/B/C/D khác nhau đôi một, `correctIndex` (0..3) khớp kết quả bước cuối, `optionDiagnosticsVi` (4 giải thích ngắn, đáp án đúng mở đầu bằng "Chính xác:"), '
+        '- Trong từng phần tử của `items`, giải nháp và kiểm tra lại phép tính ở `_reasoningScratchpad` trước khi điền `options`, `correctIndex` và `solution`.\n'
+        '- Cấm ghi mã nội bộ ("QĐ 764", "NB/TH/VD/VDC", "VNHSGE") hay "như hình vẽ bên" nếu đề thiếu dữ liệu.\n'
+        '- Công thức Toán/Lý/Hóa đặt trong `$...$` chuẩn LaTeX (escape `\\\\` đúng chuẩn JSON, VD `$\\\\vec{n} = (1;2;3)$`, `$F = B I L \\\\sin\\\\alpha$`, `$x^2$`).\n'
+        '- Mỗi câu phải có `cognitiveLevel`, `knowledgeKind` (`"theory"` | `"concept_trap"` | `"calculation"` — CẤM biến câu `theory`/`concept_trap` thành bài bấm máy tính dài!), `archetypeKey`, `stem`, `options` đúng 4 phương án A/B/C/D khác nhau đôi một, `correctIndex` (0..3) khớp kết quả bước cuối, `optionDiagnosticsVi` (4 giải thích ngắn, đáp án đúng mở đầu bằng "Chính xác:"), '
         '`solution` (`coreMethodVi`, `stepByStepVi` tách bước rõ ràng, `howToFixVi`).\n'
-        'Trả về duy nhất JSON: {"items": [{"_reasoningScratchpad": "...", "questionFormat": "MULTIPLE_CHOICE", "contextPassageVi": "...", "stem": "...", "options": ["...","...","...","..."], "correctIndex": 0, "optionDiagnosticsVi": ["...","...","...","..."], "solution": {"coreMethodVi":"...", "stepByStepVi":["Bước 1: ...","Bước 2: ...","Bước 3: ..."], "commonMistakeVi":"...", "howToFixVi":"...", "keyFormulaVi":"..."}}]}'
+        'Trả về duy nhất JSON: {"items": [{"_reasoningScratchpad": "...", "cognitiveLevel": "TH", "archetypeKey": "...", "questionFormat": "MULTIPLE_CHOICE", "contextPassageVi": "...", "stem": "...", "options": ["...","...","...","..."], "correctIndex": 0, "optionDiagnosticsVi": ["...","...","...","..."], "solution": {"coreMethodVi":"...", "stepByStepVi":["Bước 1: ...","Bước 2: ...","Bước 3: ..."], "commonMistakeVi":"...", "howToFixVi":"...", "keyFormulaVi":"..."}}]}'
     )
     candidate_models = _resolve_live_gemini_candidates(settings)
     per_try_timeout = max(float(settings.gemini_timeout_seconds), 28.0)
@@ -2811,24 +2916,35 @@ def _call_gemini_batch_for_qd764_questions(
                 valid_out: list[dict[str, Any]] = []
                 batch_sigs: set[str] = set()
                 batch_toks: list[set[str]] = []
-                for it in items_raw:
+                from app.services.diagram_spec_service import validate_latex_delimiters
+                for item_idx, it in enumerate(items_raw):
                     if not isinstance(it, dict):
                         continue
                     it.setdefault('questionFormat', q_format)
+                    ok_tex, _tex_reason = validate_latex_delimiters(str(it.get('stem') or ''))
+                    if not ok_tex:
+                        logger.warning('Gemini batch item %d LaTeX failed: %s', item_idx, _tex_reason)
+                        continue
                     ok, _ = validate_qd764_question_payload(it, subject_spec=subject_spec)
                     if not ok:
                         continue
-                    ok_anti, _ = validate_anti_triviality(it, tier=int(tier_info.get('tier') or 2))
+                    meta_ref = slot_metas_batch[item_idx] if (slot_metas_batch and item_idx < len(slot_metas_batch)) else {}
+                    eff_lv = str(it.get('cognitiveLevel') or meta_ref.get('cognitiveLevel') or tier_info.get('level') or 'TH').upper()
+                    eff_tier_n = int((COGNITIVE_LEVEL_TIERS.get(eff_lv) or tier_info).get('tier') or 2)
+                    ok_anti, _ = validate_anti_triviality(it, tier=eff_tier_n, cognitive_level=eff_lv)
                     if not ok_anti:
                         continue
                     if is_near_duplicate_in_batch(
                         stem=str(it.get('stem') or ''),
                         context_passage=str(it.get('contextPassageVi') or ''),
-                        archetype_key='',
+                        archetype_key=str(it.get('archetypeKey') or ''),
                         seen_concept_sigs=batch_sigs,
                         seen_token_sets=batch_toks,
                     ):
                         continue
+                    it['cognitiveLevel'] = eff_lv
+                    if not str(it.get('archetypeKey') or '').strip() and meta_ref.get('archetypeKey'):
+                        it['archetypeKey'] = str(meta_ref['archetypeKey'])
                     opts_orig = [str(o) for o in (it.get('options') or [])]
                     if len(opts_orig) == 4:
                         diags_orig = [str(d) for d in (it.get('optionDiagnosticsVi') or ['', '', '', ''])]
@@ -2869,12 +2985,13 @@ def generate_exam_or_practice_set(
     timed_exam: bool = False,
     pacing_scope: str = 'auto',
     school_week_override: int | None = None,
+    matrix_id: str | None = None,
     db: Any | None = None,
     settings: Settings | None = None,
     ref_date: date | None = None,
 ) -> dict[str, Any]:
-    """Sinh trọn bộ câu hỏi chuẩn cấu trúc Bộ GD&ĐT bám sát tiến độ học (`pacing_scope`: `auto` | `hk1` | `hk2` | `full_year`)
-    và bộ 105 khung dạng bài đã chưng cất từ kho 17.054 câu `VNHSGE`."""
+    """Sinh trọn bộ câu hỏi chuẩn QĐ 764/QĐ-BGDĐT (08/03/2024) theo phổ nhận thức `NB/TH/VD/VDC`,
+    chống lặp theo dạng tư duy (`archetypeKey`), hỗ trợ ma trận trường (`matrix_id`)."""
     cfg = settings or get_settings()
     clean_adaptive_mode = 'standard' if str(adaptive_mode or '').strip().lower() == 'standard' else 'transition'
     clean_pacing_scope = normalize_pacing_scope(pacing_scope)
@@ -2920,6 +3037,24 @@ def generate_exam_or_practice_set(
     profile_weak: list[str] = []
     profile_strong: list[str] = []
     profile_npc: list[str] = []
+    profile_weak_archetypes: list[str] = []
+    user_mastery_score: int | None = None
+    if eff_db is not None and user_id:
+        try:
+            from app.db.models import SubjectMemory
+
+            mem_m = (
+                eff_db.query(SubjectMemory)
+                .filter(
+                    SubjectMemory.user_id == str(user_id),
+                    SubjectMemory.subject_code == subj_spec['subject'],
+                )
+                .first()
+            )
+            if mem_m is not None and getattr(mem_m, 'mastery_score', None) is not None:
+                user_mastery_score = int(mem_m.mastery_score)
+        except Exception:
+            pass
     if user_id and eff_db is not None and clean_adaptive_mode == 'transition':
         try:
             learning_profile = synthesize_subject_learning_profile(
@@ -2932,8 +3067,31 @@ def generate_exam_or_practice_set(
             profile_weak = list(learning_profile.get('weakTopics') or [])
             profile_strong = list(learning_profile.get('strongTopics') or [])
             profile_npc = list(learning_profile.get('npcTopicIds') or [])
+            profile_weak_archetypes = list(learning_profile.get('weakArchetypes') or [])
+            if user_mastery_score is None and learning_profile.get('masteryScore') is not None:
+                user_mastery_score = int(learning_profile['masteryScore'])
         except Exception:
             learning_profile = None
+
+    matrix_applied_id = ''
+    matrix_cells: list[Any] = []
+    if matrix_id and eff_db is not None:
+        try:
+            from app.db.models import ExamMatrix, ExamMatrixCell
+
+            m_row = eff_db.get(ExamMatrix, str(matrix_id).strip())
+            if m_row is not None and (not user_id or str(m_row.owner_user_id) == str(user_id) or getattr(m_row, 'group_id', None)):
+                c_rows = list(
+                    eff_db.query(ExamMatrixCell)
+                    .filter(ExamMatrixCell.matrix_id == m_row.id, ExamMatrixCell.user_confirmed.is_(True))
+                    .order_by(ExamMatrixCell.order_index)
+                    .all()
+                )
+                if c_rows:
+                    matrix_applied_id = str(m_row.id)
+                    matrix_cells = c_rows
+        except Exception as m_exc:
+            logger.warning('Failed to load matrix_id=%s: %s', matrix_id, m_exc)
 
     merged_weak_topics = list(dict.fromkeys([*(weak_topics or []), *profile_weak]))
     base_pacing = resolve_topic_pacing_and_difficulty(
@@ -2949,37 +3107,36 @@ def generate_exam_or_practice_set(
     )
 
     allowed_formats: list[str] = list(subj_spec['allowedFormats'])
-    if mcq_only:
-        desired_n = max(1, min(int(question_count or 10), 28))
-        target_slots = [FORMAT_MULTIPLE_CHOICE for _ in range(desired_n)]
-    elif question_count is not None and int(question_count) > 0:
-        desired_n = max(1, min(int(question_count), 28))
-        if allowed_formats == [FORMAT_MULTIPLE_CHOICE]:
-            target_slots = [FORMAT_MULTIPLE_CHOICE for _ in range(desired_n)]
-        elif len(allowed_formats) >= 3 and desired_n >= 9:
-            # Phân bổ tuần tự Phần 1 -> Phần 2 -> Phần 3 giống đề thi thực tế (VD 22 câu: 12 P1 + 4 P2 + 6 P3; 12 câu: 6 P1 + 3 P2 + 3 P3)
-            p2_n = 4 if desired_n >= 18 else 3
-            p3_n = 6 if desired_n >= 18 else 3
-            p1_n = max(1, desired_n - p2_n - p3_n)
-            target_slots = (
-                [FORMAT_MULTIPLE_CHOICE] * p1_n
-                + [FORMAT_TRUE_FALSE] * p2_n
-                + [FORMAT_SHORT_ANSWER] * p3_n
-            )
-        elif len(allowed_formats) == 2 and desired_n >= 8:
-            p2_n = 4 if desired_n >= 16 else 3
-            p1_n = max(1, desired_n - p2_n)
-            target_slots = [FORMAT_MULTIPLE_CHOICE] * p1_n + [FORMAT_TRUE_FALSE] * p2_n
-        else:
-            target_slots = [allowed_formats[i % len(allowed_formats)] for i in range(desired_n)]
-    else:
-        target_slots = (
-            [FORMAT_MULTIPLE_CHOICE, FORMAT_MULTIPLE_CHOICE]
-            if allowed_formats == [FORMAT_MULTIPLE_CHOICE]
-            else allowed_formats
-        )
+    target_slots = build_qd764_slot_formats(
+        subj_spec,
+        question_count=question_count,
+        mcq_only=mcq_only,
+    )
 
-    if topic or force_review_studied or not use_60_40_mix:
+    if matrix_cells:
+        expanded_cells: list[Any] = []
+        for mc in matrix_cells:
+            quota = max(1, int(getattr(mc, 'question_quota', 1) or 1))
+            expanded_cells.extend([mc] * quota)
+        slot_pacings = []
+        for idx in range(len(target_slots)):
+            mc = expanded_cells[idx % len(expanded_cells)]
+            slot_p = resolve_topic_pacing_and_difficulty(
+                store,
+                subject=subj_spec['subject'],
+                grade=grade,
+                topic=str(getattr(mc, 'topic_id', '') or '') or None,
+                force_review_studied=False,
+                ref_date=ref_date,
+                settings=cfg,
+                pacing_scope=clean_pacing_scope,
+                school_week_override=eff_week_override,
+            )
+            if getattr(mc, 'topic_title_vi', ''):
+                slot_p['topicTitleVi'] = str(mc.topic_title_vi)
+            slot_p['mixBucket'] = 'MATRIX_UPLOADED'
+            slot_pacings.append(slot_p)
+    elif topic or force_review_studied or not use_60_40_mix:
         slot_pacings = [base_pacing for _ in target_slots]
     else:
         slot_pacings = select_60_40_topic_plan(
@@ -3022,6 +3179,30 @@ def generate_exam_or_practice_set(
     batch_seen_token_sets: list[set[str]] = []
     batch_used_archetypes: set[str] = set()
 
+    recent_arch_history: list[str] = []
+    if user_id:
+        for h_doc in store.query_documents(
+            'user_question_history',
+            user_id=user_id,
+            subject=subj_spec['subject'],
+            limit=12,
+        ):
+            ak = str(h_doc.get('archetypeKey') or '').strip()
+            if ak and ak not in recent_arch_history:
+                recent_arch_history.append(ak)
+
+    cog_slot_plan = build_cognitive_slot_plan(
+        slot_formats=target_slots,
+        mastery_score=user_mastery_score,
+        timed_exam=bool(timed_exam),
+    )
+    knowledge_kind_plan = build_knowledge_kind_plan(
+        subject_code=subj_spec['subject'],
+        slot_formats=target_slots,
+        timed_exam=bool(timed_exam),
+        seed_key=f'{user_id}:{subj_spec["subject"]}:{len(target_slots)}:{int(bool(timed_exam))}:{uuid.uuid4().hex[:6]}',
+    )
+    planned_archetypes_in_exam: set[str] = set()
     slot_contexts: list[dict[str, Any]] = []
     for slot_idx, q_fmt in enumerate(target_slots):
         raw_slot_p = slot_pacings[slot_idx]
@@ -3030,18 +3211,55 @@ def generate_exam_or_practice_set(
             grade=raw_slot_p['grade'],
             topic_id=raw_slot_p['topic'],
             slot_index=slot_idx,
-            allowed_topics=eligible_topic_ids if clean_pacing_scope != 'full_year' else None,
+            allowed_topics=eligible_topic_ids if (clean_pacing_scope != 'full_year' and not matrix_cells) else None,
         )
         pacing = {
             **raw_slot_p,
             'slotDirectiveVi': slot_dir,
             'slotSubtopicsVi': slot_subs,
         }
-        tier_info = compute_challenge_difficulty_tier(
-            player_level=player_level,
-            boss_level=boss_level,
-            pacing_state=pacing['pacingState'],
+        cog_item = cog_slot_plan[slot_idx] if slot_idx < len(cog_slot_plan) else None
+        if player_level > 1 or boss_level > 1:
+            tier_info = compute_challenge_difficulty_tier(
+                player_level=player_level,
+                boss_level=boss_level,
+                pacing_state=pacing['pacingState'],
+            )
+            if cog_item:
+                tier_info['level'] = cog_item['level']
+        else:
+            tier_info = compute_challenge_difficulty_tier(
+                player_level=player_level,
+                boss_level=boss_level,
+                pacing_state=pacing['pacingState'],
+                mastery_score=user_mastery_score,
+                cognitive_level=(cog_item['level'] if cog_item else None),
+            )
+        ch_archetypes = get_archetypes_for_chapter(
+            pacing['subject'], pacing['grade'], pacing['topic']
         )
+        picked_arch_key, picked_arch_desc = '', ''
+        # Ưu tiên dạng bài từng sai (weakArchetypes), tiếp đến dạng chưa lặp trong đề & chưa nằm trong cooldown 10 câu gần nhất
+        for cand_k, cand_d in ch_archetypes:
+            if cand_k in profile_weak_archetypes and cand_k not in planned_archetypes_in_exam:
+                picked_arch_key, picked_arch_desc = cand_k, cand_d
+                break
+        if not picked_arch_key:
+            for cand_k, cand_d in ch_archetypes:
+                if cand_k not in planned_archetypes_in_exam and cand_k not in recent_arch_history:
+                    picked_arch_key, picked_arch_desc = cand_k, cand_d
+                    break
+        if not picked_arch_key:
+            for cand_k, cand_d in ch_archetypes:
+                if cand_k not in planned_archetypes_in_exam:
+                    picked_arch_key, picked_arch_desc = cand_k, cand_d
+                    break
+        if not picked_arch_key and ch_archetypes:
+            picked_arch_key, picked_arch_desc = ch_archetypes[slot_idx % len(ch_archetypes)]
+        if picked_arch_key:
+            planned_archetypes_in_exam.add(picked_arch_key)
+        rep_vi = QUESTION_REPRESENTATIONS_VI[slot_idx % len(QUESTION_REPRESENTATIONS_VI)]
+
         refs = store.query_documents(
             'vnhsge_templates',
             subject=pacing['subject'],
@@ -3081,6 +3299,17 @@ def generate_exam_or_practice_set(
                 'q_fmt': q_fmt,
                 'pacing': pacing,
                 'tier_info': tier_info,
+                'cognitiveLevel': str(tier_info.get('level') or 'TH'),
+                'cognitiveLabelVi': str(tier_info.get('labelVi') or 'Hiểu bài'),
+                'knowledgeKind': knowledge_kind_plan[slot_idx] if slot_idx < len(knowledge_kind_plan) else 'calculation',
+                'knowledgeKindLabelVi': KNOWLEDGE_KIND_LABELS_VI.get(
+                    knowledge_kind_plan[slot_idx] if slot_idx < len(knowledge_kind_plan) else 'calculation',
+                    'Tính toán',
+                ),
+                'archetypeKey': picked_arch_key,
+                'archetypeDescVi': picked_arch_desc,
+                'representationVi': rep_vi,
+                'recentArchetypes': list(dict.fromkeys([*recent_arch_history, *(k for k in planned_archetypes_in_exam if k != picked_arch_key)]))[:10],
                 'refs': refs,
                 'neg_examples': neg_examples,
                 'seen_stems': seen_stems,
@@ -3091,43 +3320,16 @@ def generate_exam_or_practice_set(
         (None, '') for _ in slot_contexts
     ]
     if use_live_gemini and slot_contexts:
-        if len(slot_contexts) >= 5 and mcq_only:
-            batch_ai_items, batch_ai_model = _call_gemini_batch_for_qd764_questions(
-                cfg,
-                subject_spec=subj_spec,
-                pacing_info=slot_contexts[0]['pacing'],
-                batch_size=min(len(slot_contexts), 6),
-                q_format=FORMAT_MULTIPLE_CHOICE,
-                reference_templates=slot_contexts[0]['refs'],
-                tier_info=slot_contexts[0]['tier_info'],
-                forbidden_seen_stems=slot_contexts[0]['seen_stems'],
-                slot_pacings_batch=[c['pacing'] for c in slot_contexts[:6]],
-                learning_profile=learning_profile,
-            )
-            for bi_idx, bi_item in enumerate(batch_ai_items):
-                if bi_idx < len(live_results):
-                    live_results[bi_idx] = (bi_item, batch_ai_model)
-            # Sinh song song thêm tối đa 6 câu còn lại nếu đề dài > 6 câu
-            if len(slot_contexts) > 6:
-                rem_indices = list(range(6, min(len(slot_contexts), 12)))
-                def _run_slot_gemini_rem(ctx: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
-                    return _call_gemini_for_qd764_question(
-                        cfg,
-                        subject_spec=subj_spec,
-                        pacing_info=ctx['pacing'],
-                        q_format=ctx['q_fmt'],
-                        reference_templates=ctx['refs'],
-                        negative_examples=ctx['neg_examples'],
-                        tier_info=ctx['tier_info'],
-                        forbidden_seen_stems=ctx['seen_stems'],
-                        learning_profile=learning_profile,
-                    )
-                with ThreadPoolExecutor(max_workers=min(6, len(rem_indices))) as pool:
-                    for target_idx, res_ai in zip(rem_indices, pool.map(_run_slot_gemini_rem, [slot_contexts[i] for i in rem_indices])):
-                        live_results[target_idx] = res_ai
-        else:
-            def _run_slot_gemini(ctx: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
-                return _call_gemini_for_qd764_question(
+        mcq_indices = [i for i, c in enumerate(slot_contexts) if c['q_fmt'] == FORMAT_MULTIPLE_CHOICE]
+        non_mcq_indices = [i for i, c in enumerate(slot_contexts) if c['q_fmt'] != FORMAT_MULTIPLE_CHOICE]
+        batch_chunks: list[list[int]] = [
+            mcq_indices[start : start + 6] for start in range(0, len(mcq_indices), 6)
+        ]
+
+        def _run_mcq_chunk(idxs: list[int]) -> list[tuple[int, dict[str, Any] | None, str]]:
+            if len(idxs) == 1:
+                ctx = slot_contexts[idxs[0]]
+                res_one, m_one = _call_gemini_for_qd764_question(
                     cfg,
                     subject_spec=subj_spec,
                     pacing_info=ctx['pacing'],
@@ -3137,22 +3339,64 @@ def generate_exam_or_practice_set(
                     tier_info=ctx['tier_info'],
                     forbidden_seen_stems=ctx['seen_stems'],
                     learning_profile=learning_profile,
+                    knowledge_kind=str(ctx.get('knowledgeKind') or 'calculation'),
+                    archetype_key=ctx['archetypeKey'],
+                    archetype_desc_vi=ctx['archetypeDescVi'],
+                    representation_vi=ctx['representationVi'],
+                    recent_archetypes=ctx['recentArchetypes'],
                 )
+                return [(idxs[0], res_one, m_one)]
+            ctxs = [slot_contexts[i] for i in idxs]
+            items_b, m_b = _call_gemini_batch_for_qd764_questions(
+                cfg,
+                subject_spec=subj_spec,
+                pacing_info=ctxs[0]['pacing'],
+                batch_size=len(ctxs),
+                q_format=FORMAT_MULTIPLE_CHOICE,
+                reference_templates=ctxs[0]['refs'],
+                tier_info=ctxs[0]['tier_info'],
+                forbidden_seen_stems=ctxs[0]['seen_stems'],
+                slot_pacings_batch=[c['pacing'] for c in ctxs],
+                slot_metas_batch=ctxs,
+                learning_profile=learning_profile,
+            )
+            mapped: list[tuple[int, dict[str, Any] | None, str]] = []
+            for pos, target_i in enumerate(idxs):
+                if pos < len(items_b):
+                    mapped.append((target_i, items_b[pos], m_b))
+                else:
+                    mapped.append((target_i, None, ''))
+            return mapped
 
-            # Phân bổ Gemini đều cho cả 3 Phần (Phần I, Phần II Đúng/Sai, Phần III Trả lời ngắn), tối đa 12 luồng song song
-            if len(slot_contexts) <= 12:
-                ai_indices = list(range(len(slot_contexts)))
-            else:
-                p3_idx = [i for i, c in enumerate(slot_contexts) if c['q_fmt'] == FORMAT_SHORT_ANSWER]
-                p2_idx = [i for i, c in enumerate(slot_contexts) if c['q_fmt'] == FORMAT_TRUE_FALSE]
-                p1_idx = [i for i, c in enumerate(slot_contexts) if c['q_fmt'] == FORMAT_MULTIPLE_CHOICE]
-                chosen_set = p2_idx[:4] + p3_idx[:4]
-                chosen_set += p1_idx[: max(0, 12 - len(chosen_set))]
-                ai_indices = sorted(set(chosen_set))
-            ai_subset = [slot_contexts[i] for i in ai_indices]
-            with ThreadPoolExecutor(max_workers=min(6, max(1, len(ai_subset)))) as pool:
-                for target_idx, res_ai in zip(ai_indices, pool.map(_run_slot_gemini, ai_subset)):
-                    live_results[target_idx] = res_ai
+        def _run_slot_gemini(target_i: int) -> tuple[int, dict[str, Any] | None, str]:
+            ctx = slot_contexts[target_i]
+            res_one, m_one = _call_gemini_for_qd764_question(
+                cfg,
+                subject_spec=subj_spec,
+                pacing_info=ctx['pacing'],
+                q_format=ctx['q_fmt'],
+                reference_templates=ctx['refs'],
+                negative_examples=ctx['neg_examples'],
+                tier_info=ctx['tier_info'],
+                forbidden_seen_stems=ctx['seen_stems'],
+                learning_profile=learning_profile,
+                knowledge_kind=str(ctx.get('knowledgeKind') or 'calculation'),
+                archetype_key=ctx['archetypeKey'],
+                archetype_desc_vi=ctx['archetypeDescVi'],
+                representation_vi=ctx['representationVi'],
+                recent_archetypes=ctx['recentArchetypes'],
+            )
+            return target_i, res_one, m_one
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            chunk_futs = [pool.submit(_run_mcq_chunk, ch) for ch in batch_chunks]
+            single_futs = [pool.submit(_run_slot_gemini, i) for i in non_mcq_indices]
+            for fut in chunk_futs:
+                for target_idx, item_res, m_name in fut.result():
+                    live_results[target_idx] = (item_res, m_name)
+            for fut in single_futs:
+                target_idx, item_res, m_name = fut.result()
+                live_results[target_idx] = (item_res, m_name)
 
     explicit_topic_requested = bool(topic is not None and str(topic).strip())
     for slot_idx, ctx in enumerate(slot_contexts):
@@ -3190,8 +3434,13 @@ def generate_exam_or_practice_set(
             gen_source = 'live_gemini'
             raw_item['sourceLabelVi'] = ''
         else:
-            # Hợp nhất luồng fallback: thử kho cố định đã kiểm chứng trước, sau đó xoay kho tham số động đúng `allowed_topics`
-            if explicit_topic_requested:
+            # Ưu tiên kho ứng dụng thực tế 2025 động cho chuyên đề tích phân / khảo sát hàm số để không lặp 1 câu cứng
+            prefer_dynamic_applied = (
+                pacing['subject'] == 'TOAN'
+                and pacing['topic'] in {'nguyen_ham_tich_phan', 'khao_sat_ham_so', 'mau_so_lieu_ghep_nhom'}
+                and q_fmt == FORMAT_SHORT_ANSWER
+            )
+            if explicit_topic_requested and not prefer_dynamic_applied:
                 cand_fixed = _build_verified_qd764_fallback_item(
                     subject=pacing['subject'],
                     grade=pacing['grade'],
@@ -3226,9 +3475,9 @@ def generate_exam_or_practice_set(
 
             if raw_item is None:
                 gen_source = 'vnhsge_dynamic_backup'
+                archetype_exhausted = False
                 for nonce_try in range(1, 64):
                     trial_used = set(batch_used_archetypes) if nonce_try <= 48 else set()
-                    # Lượt 1-32 bám đúng topic slot; lượt 33-63 nới sang các topic hợp lệ khác cùng phạm vi HK/khối để không lặp fallback
                     trial_topic = pacing['topic'] if (nonce_try <= 32 or explicit_topic_requested) else ''
                     cand_backup = build_diverse_vnhsge_backup_question(
                         subject=pacing['subject'],
@@ -3265,10 +3514,14 @@ def generate_exam_or_practice_set(
                             subject=pacing['subject'],
                             stem=str(cand_backup.get('stem') or ''),
                             context_passage=str(cand_backup.get('contextPassageVi') or ''),
-                            allow_same_skeleton_if_different_numbers=(nonce_try > 24),
+                            allow_same_skeleton_if_different_numbers=(nonce_try > 40),
                         )
                         if dup_b:
                             continue
+                        if nonce_try > 40:
+                            archetype_exhausted = True
+                    elif nonce_try > 48:
+                        archetype_exhausted = True
                     raw_item = cand_backup
                     batch_used_archetypes = trial_used or batch_used_archetypes
                     if cand_backup.get('topic') and (
@@ -3282,6 +3535,14 @@ def generate_exam_or_practice_set(
                             'topicTitleVi': str(cand_backup.get('topicTitleVi') or pacing['topicTitleVi']),
                         }
                     break
+                if archetype_exhausted:
+                    logger.warning(
+                        'archetype_exhausted subject=%s grade=%s topic=%s format=%s',
+                        pacing['subject'],
+                        pacing['grade'],
+                        pacing['topic'],
+                        q_fmt,
+                    )
 
             if raw_item is None:
                 gen_source = 'verified_qd764_bank'
@@ -3384,6 +3645,23 @@ def generate_exam_or_practice_set(
                 'targetScoreBand': eff_score_band,
                 'difficultyTier': tier_info['tier'],
                 'difficultyLabelVi': eff_diff_label,
+                'cognitiveLevel': str(raw_item.get('cognitiveLevel') or ctx.get('cognitiveLevel') or 'TH'),
+                'cognitiveLabelVi': str(ctx.get('cognitiveLabelVi') or eff_diff_label),
+                'knowledgeKind': str(
+                    raw_item.get('knowledgeKind')
+                    if raw_item.get('knowledgeKind') in KNOWLEDGE_KIND_LABELS_VI
+                    else ctx.get('knowledgeKind') or 'calculation'
+                ),
+                'knowledgeKindLabelVi': KNOWLEDGE_KIND_LABELS_VI.get(
+                    str(
+                        raw_item.get('knowledgeKind')
+                        if raw_item.get('knowledgeKind') in KNOWLEDGE_KIND_LABELS_VI
+                        else ctx.get('knowledgeKind') or 'calculation'
+                    ),
+                    'Tính toán',
+                ),
+                'archetypeKey': str(raw_item.get('archetypeKey') or ctx.get('archetypeKey') or ''),
+                'representationVi': str(ctx.get('representationVi') or ''),
                 'scopeBadgeVi': scope_badge_vi,
                 'generationSource': gen_source,
                 'modelVersion': used_model or ('vnhsge-dynamic-solver-v3' if gen_source == 'vnhsge_dynamic_backup' else 'qd764-verified-v2'),
@@ -3399,6 +3677,7 @@ def generate_exam_or_practice_set(
                 'statements': list(raw_item.get('statements') or []),
                 'shortAnswer': dict(raw_item.get('shortAnswer') or {}),
                 'solution': dict(raw_item.get('solution') or {}),
+                'diagramSpec': dict(raw_item['diagramSpec']) if isinstance(raw_item.get('diagramSpec'), dict) and raw_item['diagramSpec'].get('kind') else None,
                 'referenceTemplateIds': [str(r.get('templateId') or '') for r in refs],
                 'negativeExampleIdsUsed': [
                     str(n.get('questionId') or '') for n in neg_examples
@@ -3446,6 +3725,32 @@ def generate_exam_or_practice_set(
         and not topic
         and (merged_weak_topics or profile_npc or profile_strong)
     )
+    cog_mix: dict[str, int] = {'NB': 0, 'TH': 0, 'VD': 0, 'VDC': 0}
+    unique_arch_out: set[str] = set()
+    for q_it in generated_items:
+        lv_k = str(q_it.get('cognitiveLevel') or 'TH').upper()
+        if lv_k in cog_mix:
+            cog_mix[lv_k] += 1
+        ak_v = str(q_it.get('archetypeKey') or '').strip()
+        if ak_v:
+            unique_arch_out.add(ak_v)
+    fallback_count = max(0, len(generated_items) - live_ai_count)
+    logger.info(
+        'exam_gen subject=%s grade=%s live=%d/%d fallback=%d unique_archetypes=%d/%d tiers=NB:%d,TH:%d,VD:%d,VDC:%d matrix=%s',
+        base_pacing['subject'],
+        base_pacing['grade'],
+        live_ai_count,
+        len(generated_items),
+        fallback_count,
+        len(unique_arch_out),
+        len(generated_items),
+        cog_mix['NB'],
+        cog_mix['TH'],
+        cog_mix['VD'],
+        cog_mix['VDC'],
+        matrix_applied_id or 'none',
+    )
+
     transition_exam_meta = {
         'adaptiveMode': clean_adaptive_mode,
         'pacingScope': clean_pacing_scope,
@@ -3456,6 +3761,11 @@ def generate_exam_or_practice_set(
         'fullQuestionCount': duration_info['fullQuestionCount'],
         'questionCount': len(generated_items),
         'targetDifficultyBoost': '+0.5..+1.0' if has_transition_boost else '+0.0',
+        'cognitiveMix': cog_mix,
+        'uniqueArchetypeCount': len(unique_arch_out),
+        'fallbackCount': fallback_count,
+        'matrixAppliedId': matrix_applied_id,
+        'weakArchetypeIds': profile_weak_archetypes[:8],
         'targetTopicsMix': {
             'weakOrNpcCount': weak_npc_slot_count,
             'strongOrCurrentCount': strong_cur_slot_count,
@@ -3768,7 +4078,7 @@ def grade_and_explain_submission(
         )
         # Tách đơn vị đi kèm nếu học sinh lỡ gõ "4 m", "20,5 gam" và so khớp tương đương số học (4 == 4,0 == 4.0)
         stripped_unit_ans = re.sub(
-            r'\s*(?:m|cm|mm|km|km/h|m/s|s|v|a|gam|g|kg|phút|giờ|m²|m³|atm)$',
+            r'\s*(?:triệu\s*đồng|nghìn\s*đồng|đồng|hộp|lít|l|m|cm|mm|km|km/h|m/s|s|v|a|gam|g|kg|phút|giờ|m²|m³|cm²|cm³|dm²|dm³|atm)$',
             '',
             raw_ans.strip(),
             flags=re.IGNORECASE,

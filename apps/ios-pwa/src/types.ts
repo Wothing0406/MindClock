@@ -361,6 +361,11 @@ export interface GeneratedExamQuestion {
   topic: string;
   topicTitleVi: string;
   examPartLabelVi?: string;
+  cognitiveLevel?: 'NB' | 'TH' | 'VD' | 'VDC' | string;
+  cognitiveLabelVi?: string;
+  knowledgeKind?: 'theory' | 'concept_trap' | 'calculation' | string;
+  knowledgeKindLabelVi?: string;
+  archetypeKey?: string;
   questionFormat: 'MULTIPLE_CHOICE' | 'TRUE_FALSE_4' | 'SHORT_ANSWER' | string;
   diagramSpec?: QuestionDiagramSpec | null;
   contextPassageVi?: string;

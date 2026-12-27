@@ -10,6 +10,7 @@ extends Node2D
 
 const ZONE_MAPS: Dictionary = {
 	"cafe-main": "res://assets/cafe_v2/maps/cafe-main.png",
+	"challenge-sanctuary": "res://assets/cafe_v2/maps/challenge-sanctuary.png",
 	"solo-study-room": "res://assets/cafe_v2/maps/solo-study-room.png",
 	"group-study-room": "res://assets/cafe_v2/maps/group-study-room.png",
 	"boss-arena": "res://assets/cafe_v2/maps/boss-arena.png",
@@ -17,10 +18,24 @@ const ZONE_MAPS: Dictionary = {
 
 const ZONE_TITLES: Dictionary = {
 	"cafe-main": "Sảnh Quán",
+	"challenge-sanctuary": "Bình Minh",
 	"solo-study-room": "Phòng Solo",
 	"group-study-room": "Học Nhóm",
 	"boss-arena": "Sân Boss",
 }
+
+const ZONE_STORY_BEATS: Dictionary = {
+	"challenge-sanctuary": "Sảnh Bình Minh: Chạm chuông báo thức sáng để giữ lửa chuỗi ngày bằng câu hỏi đúng lịch học.",
+	"solo-study-room": "Bàn Học Solo: Tập trung 25/5 hoặc 45-90 phút, cuối ca chốt 3 câu xen kẽ lí thuyết và tính toán.",
+	"group-study-room": "Phòng Học Nhóm: Cùng bạn bè đua đề chung, phát hiện lỗi sai và giữ chuỗi cả nhóm.",
+	"boss-arena": "Sân Đấu 12 Môn: Đánh thức Vệ Thần Tri Thức bằng kiến thức thật, trả lời đúng để phá chiêu.",
+}
+
+const BESPOKE_BOSS_SPRITES: Array[String] = [
+	"boss-dao-ham", "boss-vat-ly", "boss-phan-ung", "boss-sinh-hoc",
+	"boss-ngu-van", "boss-lich-su", "boss-dia-ly", "boss-ngu-phap",
+	"boss-tin-hoc", "boss-gdkt-pl", "boss-cong-nghe-cn", "boss-cong-nghe-nn",
+]
 
 # Bảng màu Pixel Art Gỗ Ấm & Giấy Kem (`T151` — đồng bộ 100% khung gỗ-kem kiểu Stardew Cafe):
 const C_NIGHT := Color(0.922, 0.847, 0.718, 0.98)        # #EBD8B7 gỗ sồi mật ong
@@ -146,6 +161,12 @@ var mentor_switch_row: HBoxContainer = null
 var _question_opened_msec: int = 0
 var _battle_trauma: float = 0.0
 var _trauma_time: float = 0.0
+var _hitstop_timer: float = 0.0
+var _is_bespoke_boss_sprite: bool = false
+var _shown_zone_lore: Dictionary = {}
+var _last_touch_msec: int = -1000
+var _last_world_interact_msec: int = -1000
+var _zone_nav_buttons: Dictionary = {}
 
 # --- T139: Sân Khấu Đánh Boss 16-Bit Trực Tiếp Trên Bản Đồ (70% màn hình trên mở thoáng, 30% đáy giải đề) ---
 var live_raid_vfx: LiveBossRaidStage = null
@@ -187,7 +208,7 @@ var _bar_live_boss_hp: ProgressBar = null
 var _lbl_live_boss_combo: Label = null
 var _lbl_live_boss_cast: Label = null
 var _asked_boss_question_ids: Array[String] = []
-var _raid_lobby_subj_row: HBoxContainer = null
+var _raid_lobby_subj_row: GridContainer = null
 
 var live_boss_dock: PanelContainer = null
 var _dock_expanded: bool = false
@@ -232,6 +253,7 @@ var _lbl_quiz_topic: Label = null
 var _quiz_diagram_box: PanelContainer = null
 var _quiz_diagram_canvas: Control = null
 var _quiz_diagram_kind: String = ""
+var _quiz_diagram_spec: Dictionary = {}
 var _quiz_burn_accum_sec: float = 0.0
 var _quiz_current_q_sec: float = 0.0
 var _quiz_answered_total: int = 0
@@ -347,13 +369,16 @@ const NPC_STARTER_CHIPS: Dictionary = {
 
 
 func _install_math_symbol_font_fallbacks() -> void:
-	# Gắn font MIT KaTeX_Main + KaTeX_AMS làm fallback cho Roboto để xóa sạch ô vuông [□] (n⃗, →, ⇒, ∈, ⊥, △, ∠, ✓).
+	# Gắn chuỗi font OFL/MIT (KaTeX + Inter + NotoSansMath) làm fallback cho Roboto để xóa sạch ô vuông [□]
+	# (chỉ số dưới/trên ₀-₉, ⁰-⁹, ₐ-ₓ, ℝ, ℤ, ℕ, ℚ, ∉, n⃗, →, ⇒, ∈, ⊥, △, ∠, ✓).
 	var base_font: Font = ThemeDB.fallback_font
 	if base_font is FontFile:
 		var fbs: Array[Font] = []
 		for fpath in [
 			"res://ui/fonts/KaTeX_Main-Regular.ttf",
 			"res://ui/fonts/KaTeX_AMS-Regular.ttf",
+			"res://ui/fonts/Inter-Regular.otf",
+			"res://ui/fonts/NotoSansMath-Regular.ttf",
 		]:
 			if ResourceLoader.exists(fpath):
 				var fb := load(fpath) as Font
@@ -479,6 +504,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event
 		var vp_pt: Vector2 = st.position
+		_last_touch_msec = Time.get_ticks_msec()
 		if st.pressed:
 			var world_tap: Vector2 = get_canvas_transform().affine_inverse() * vp_pt
 			if _try_interact_actor_at(world_tap):
@@ -505,25 +531,30 @@ func _unhandled_input(event: InputEvent) -> void:
 			_update_joy(sd.position)
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
-		if _joy_active and joy_touch_idx != -99:
+		# Chặn sự kiện mouse giả lập phát ngay sau ScreenTouch trên Web/Mobile (diệt lỗi double-click mở 2 lần!)
+		if (Time.get_ticks_msec() - _last_touch_msec) < 350 or (_joy_active and joy_touch_idx != -99):
 			return
 		var mb: InputEventMouseButton = event
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				var wpt: Vector2 = get_canvas_transform().affine_inverse() * mb.position
 				if _try_interact_actor_at(wpt):
+					get_viewport().set_input_as_handled()
 					return
 				if _is_in_floating_joy_zone(mb.position):
 					joy_base_pos = _clamp_joy_base(mb.position)
 					_joy_active = true
 					joy_touch_idx = -99
 					_update_joy(mb.position)
+					get_viewport().set_input_as_handled()
 					return
 				var vp_h: float = get_viewport().get_visible_rect().size.y
 				if mb.position.y > 68.0 and mb.position.y < maxf(200.0, vp_h - 74.0):
 					_handle_world_tap(wpt)
+					get_viewport().set_input_as_handled()
 			elif joy_touch_idx == -99:
 				_reset_floating_joy()
+				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion:
 		if _joy_active and joy_touch_idx != -99:
 			return
@@ -544,14 +575,19 @@ func _update_joy(screen_pt: Vector2) -> void:
 
 
 func _try_interact_actor_at(world_pt: Vector2) -> bool:
+	var now_ms: int = Time.get_ticks_msec()
+	if (now_ms - _last_world_interact_msec) < 280:
+		return true
 	for pid in spawned_peers.keys():
 		var pnode: Node2D = spawned_peers[pid] as Node2D
 		if is_instance_valid(pnode) and world_pt.distance_to(pnode.global_position + Vector2(0, -32)) <= 60.0:
+			_last_world_interact_msec = now_ms
 			_open_peer_social_modal(str(pid), str(pnode.get("alias")), str(pnode.get("grade_level")))
 			return true
 
 	for npc in spawned_npcs:
 		if is_instance_valid(npc) and world_pt.distance_to(npc.global_position + Vector2(0, -32)) <= 52.0:
+			_last_world_interact_msec = now_ms
 			if player.global_position.distance_to(npc.global_position) > 130.0:
 				player.call("move_to_world_point", npc.global_position + Vector2(0, 44))
 			_interact_with_npc(npc)
@@ -560,12 +596,17 @@ func _try_interact_actor_at(world_pt: Vector2) -> bool:
 
 
 func _handle_world_tap(world_pt: Vector2) -> void:
-	if _try_interact_actor_at(world_pt):
-		return
+	# Chỉ di chuyển nhân vật; tương tác NPC/bạn bè đã xử lý duy nhất 1 lần ở _unhandled_input
 	player.call("move_to_world_point", world_pt)
 
 
 func _process(delta: float) -> void:
+	if _hitstop_timer > 0.0:
+		_hitstop_timer = maxf(0.0, _hitstop_timer - delta)
+		if not cs.reduce_motion:
+			return
+		_hitstop_timer = 0.0
+
 	if toast_timer > 0.0:
 		toast_timer = maxf(0.0, toast_timer - delta)
 		if toast_timer == 0.0 and toast_panel != null:
@@ -577,8 +618,8 @@ func _process(delta: float) -> void:
 	_tick_focus_checkout_countdown()
 	_tick_quiz_practice_burn_timer(delta)
 	_sync_bgm_volume_ducking()
-	if chill_ambiance_canvas != null and (cs.current_zone == "solo-study-room" or cs.current_zone == "cafe-main"):
-		if not cs.reduce_motion:
+	if chill_ambiance_canvas != null and (cs.current_zone in ["solo-study-room", "cafe-main", "challenge-sanctuary"]):
+		if not cs.reduce_motion and not _any_modal_open():
 			_chill_time += delta
 			chill_ambiance_canvas.queue_redraw()
 	if _battle_trauma > 0.0:
@@ -659,6 +700,10 @@ func switch_zone(zone_id: String) -> void:
 
 	for child in props_layer.get_children():
 		child.queue_free()
+	if fx_layer != null:
+		for fxc in fx_layer.get_children():
+			if fxc != live_raid_vfx:
+				fxc.queue_free()
 	for npc in spawned_npcs:
 		if is_instance_valid(npc):
 			npc.queue_free()
@@ -674,18 +719,22 @@ func switch_zone(zone_id: String) -> void:
 		player.global_position = Vector2(610, 495)
 		study_seat_pos = Vector2(825, 465)
 		_populate_cafe_main()
+	elif normalized_zone == "challenge-sanctuary":
+		player.global_position = Vector2(545, 448)
+		study_seat_pos = Vector2(545, 360)
+		_populate_dawn_sanctuary()
 	elif normalized_zone == "solo-study-room":
 		player.global_position = Vector2(735, 475)
 		study_seat_pos = Vector2(745, 435)
 		_populate_focus_room()
 	elif normalized_zone == "boss-arena":
-		player.global_position = Vector2(360, 445)
-		study_seat_pos = Vector2(360, 445)
+		player.global_position = Vector2(455, 425)
+		study_seat_pos = Vector2(455, 425)
 		_populate_boss_arena_room()
 		_fetch_online_quiz_questions(cs.active_boss_subject)
 	else:
-		player.global_position = Vector2(540, 485)
-		study_seat_pos = Vector2(650, 430)
+		player.global_position = Vector2(455, 365)
+		study_seat_pos = Vector2(640, 415)
 		_populate_group_challenge_room()
 		_fetch_online_quiz_questions(cs.burn_subject)
 
@@ -696,12 +745,14 @@ func switch_zone(zone_id: String) -> void:
 			_refresh_solo_mode_controls()
 	if boss_hud != null:
 		boss_hud.visible = (normalized_zone == "group-study-room" or normalized_zone == "boss-arena")
+		boss_hud.offset_top = -286 if normalized_zone == "group-study-room" else -242
+		boss_hud.offset_bottom = -64
 	if btn_action != null:
 		var has_bottom_card: bool = (normalized_zone == "group-study-room" or normalized_zone == "boss-arena")
 		btn_action.offset_top = -296 if has_bottom_card else -114
 		btn_action.offset_bottom = -248 if has_bottom_card else -64
 	if chat_bar != null:
-		chat_bar.visible = (normalized_zone == "cafe-main" or normalized_zone == "group-study-room")
+		chat_bar.visible = (normalized_zone == "cafe-main")
 	if btn_mic != null:
 		btn_mic.visible = (normalized_zone != "solo-study-room")
 	if btn_friend_room != null:
@@ -711,8 +762,15 @@ func switch_zone(zone_id: String) -> void:
 	_sync_desk_visuals()
 	_sync_zone_bgm()
 	if chill_ambiance_canvas != null:
-		chill_ambiance_canvas.visible = (normalized_zone == "solo-study-room" or normalized_zone == "cafe-main")
+		chill_ambiance_canvas.visible = (normalized_zone in ["solo-study-room", "cafe-main", "challenge-sanctuary"])
 		chill_ambiance_canvas.queue_redraw()
+	if ZONE_STORY_BEATS.has(normalized_zone) and not _shown_zone_lore.has(normalized_zone):
+		_shown_zone_lore[normalized_zone] = true
+		show_toast(str(ZONE_STORY_BEATS[normalized_zone]))
+	for z_btn_k in _zone_nav_buttons.keys():
+		var zb_ref: Button = _zone_nav_buttons[z_btn_k] as Button
+		if zb_ref != null:
+			_style_btn(zb_ref, str(z_btn_k) == normalized_zone, 14)
 	_refresh_hud_labels()
 
 
@@ -776,10 +834,10 @@ func _populate_cafe_main() -> void:
 	_add_invisible_rect_collider(Vector2(248, 392), Vector2(220, 74)) # quầy pha chế trái
 	_add_invisible_rect_collider(Vector2(655, 456), Vector2(180, 62)) # bàn gỗ trung tâm
 	served_drink_sprite = Sprite2D.new()
-	served_drink_sprite.z_index = 1
+	served_drink_sprite.z_index = 2
 	served_drink_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	served_drink_sprite.position = study_seat_pos + Vector2(36, -24)
-	served_drink_sprite.scale = Vector2(0.36, 0.36)
+	served_drink_sprite.position = study_seat_pos + Vector2(36, -16)
+	served_drink_sprite.scale = Vector2(0.135, 0.135)
 	props_layer.add_child(served_drink_sprite)
 
 	# Dàn NPC Cố vấn & Chủ quán hiện diện đầy đủ, tên + môn rõ nét, chạm 1 lần mở thoại ngay
@@ -794,7 +852,7 @@ func _populate_cafe_main() -> void:
 	_spawn_npc("ms-vy-anh", "Ms Vy Anh", "TIENG_ANH", "mentor", Vector2(980, 326), Vector2(20, -8),
 		"Hey em! Cần chị chỉ mẹo đảo ngữ Hardly hay đọc hiểu Tiếng Anh thì chạm vào chị nha!")
 	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "SINH_HOC", "mentor", Vector2(492, 520), Vector2(22, 0),
-		"Ngồi học chung cho đỡ buồn ngủ nè! Bấm nút Cố Vấn dưới đáy để gặp đủ 12 môn luôn đó!")
+		"Ngồi học chung cho đỡ buồn ngủ nè! Chạm vào mình để ôn nhanh Sinh học nhé.")
 
 
 func _spawn_focus_room_subject_mentor() -> void:
@@ -825,22 +883,50 @@ func _populate_focus_room() -> void:
 	_add_study_table_ensemble(study_seat_pos, true, false)
 	_spawn_focus_room_subject_mentor()
 
-	player.z_index = 3
-	player.call("set_sitting_study", true, Vector2(640, 342))
+	# Đặt nhân vật ngồi (sprite sit-0 đã kèm ghế đẩu quay phải) ở góc chiếu nắng cạnh bàn — KHÔNG chồng lên ghế dựa vẽ sẵn & tách khỏi focus_room_panel
+	player.z_index = 2
+	player.call("set_sitting_study", true, Vector2(560, 404))
+
+
+func _populate_dawn_sanctuary() -> void:
+	# Dùng trực tiếp bàn gỗ, Đồng hồ Báo thức Vàng, Pha lê & Chuông có sẵn trên challenge-sanctuary.png
+	study_seat_pos = Vector2(545, 360)
+	_add_invisible_rect_collider(Vector2(545, 360), Vector2(180, 68))
+	_add_invisible_rect_collider(Vector2(246, 365), Vector2(88, 76))
+	_add_invisible_rect_collider(Vector2(870, 365), Vector2(82, 72))
+	_spawn_npc(
+		"khoi-chuyen-sinh",
+		"Khôi Chuyển Sinh",
+		cs.burn_subject,
+		"mentor",
+		Vector2(380, 435),
+		Vector2(24, 0),
+		"Mỗi sáng chuông reo là một cơ hội mới! Làm nhanh câu hỏi theo lịch học hôm nay để giữ lửa chuỗi nhé."
+	)
+	_spawn_npc(
+		"bao-thach-thuc",
+		"Bảo Thách Thức",
+		cs.active_boss_subject,
+		"boss",
+		Vector2(775, 435),
+		Vector2(-24, 0),
+		"Đủ tỉnh táo rồi chứ? Chạm mình khi muốn thử sức trước 12 Vệ Thần Môn Học ở Sân Boss!"
+	)
+	if not cs.reduce_motion:
+		_spawn_fx_burst("dawn_bell_wave", Vector2(545, 215))
 
 
 func _populate_group_challenge_room() -> void:
-	_add_prop("res://assets/cafe_v2/props/chalkboard-parabola.png", Vector2(640, 175), Vector2(0.85, 0.85), false)
-	_add_prop("res://assets/cafe_v2/props/oak-bookshelf.png", Vector2(210, 260), Vector2(0.82, 0.82), true)
-	_add_prop("res://assets/cafe_v2/props/monstera-pot.png", Vector2(1090, 290), Vector2(0.76, 0.76), false)
-	_add_study_table_ensemble(study_seat_pos, false)
-
-	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "TIENG_ANH", "mentor", Vector2(445, 420), Vector2(24, 14),
-		"Ở phòng Thách Đấu Nhóm, tụi mình cùng giải bộ 3 câu chuẩn khối lớp! Sai câu nào hệ thống chỉ rõ chỗ nhầm để nhớ lâu gấp đôi!")
-	_spawn_npc("anh-hai-ly", "Anh Hải Lý", "VAT_LY", "mentor", Vector2(885, 410), Vector2(-22, 28),
-		"Cẩn thận bẫy quên cộng 273 đổi độ C sang Kelvin ở câu Khí lý tưởng nhé! Cần giải thích công thức cứ gọi anh.")
-	_spawn_npc("chi-trang-hoa", "Chị Trang Hóa", "HOA_HOC", "mentor", Vector2(855, 535), Vector2(36, -12),
-		"Học nhóm vui nhất là phát hiện lỗi sai cho nhau! Bấm nút Bắt đầu Giải Bộ Đề Nhóm bên dưới để thử sức nào.")
+	# Dùng trực tiếp bàn học nhóm, bảng trắng, jukebox & kệ nước trên group-study-room.png (xóa bỏ prop chồng lặp!)
+	study_seat_pos = Vector2(640, 415)
+	_add_invisible_rect_collider(Vector2(640, 415), Vector2(360, 128))
+	_add_invisible_rect_collider(Vector2(1070, 600), Vector2(210, 96))
+	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "SINH_HOC", "mentor", Vector2(365, 425), Vector2(20, 10),
+		"Học nhóm vui nhất là bắt lỗi sai cho nhau! Chọn thể thức 1v1, 2v2 hoặc 3v3 ở dưới để đua đề chung nhé.")
+	_spawn_npc("anh-hai-ly", "Anh Hải Lý", "VAT_LY", "mentor", Vector2(920, 395), Vector2(-18, 22),
+		"Nhớ đổi °C sang Kelvin trước khi giải câu Khí lý tưởng nha! Bấm vào anh nếu cần ôn nhanh Vật lí.")
+	_spawn_npc("chi-trang-hoa", "Chị Trang Hóa", "HOA_HOC", "mentor", Vector2(905, 520), Vector2(22, -10),
+		"Để ý bẫy tỉ lệ mol và hiệu suất H% khi giải Hóa cùng nhóm nhé!")
 	_refresh_group_challenge_banner()
 
 
@@ -886,17 +972,17 @@ func _add_study_table_ensemble(center_pos: Vector2, large_pixel_clock: bool, inc
 		_add_prop("res://assets/cafe_v2/props/round-study-table.png", center_pos, Vector2(0.92, 0.92) if large_pixel_clock else Vector2(0.84, 0.84), true)
 
 	desk_clock_sprite = AnimatedSprite2D.new()
-	desk_clock_sprite.z_index = 1
+	desk_clock_sprite.z_index = 2
 	desk_clock_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	desk_clock_sprite.position = center_pos + (Vector2(-74, -42) if large_pixel_clock else Vector2(-52, -36))
-	desk_clock_sprite.scale = Vector2(0.84, 0.84) if large_pixel_clock else Vector2(0.68, 0.68)
+	desk_clock_sprite.position = center_pos + (Vector2(-74, -22) if large_pixel_clock else Vector2(-46, -20))
+	desk_clock_sprite.scale = Vector2(0.36, 0.36) if large_pixel_clock else Vector2(0.30, 0.30)
 	props_layer.add_child(desk_clock_sprite)
 
 	served_drink_sprite = Sprite2D.new()
-	served_drink_sprite.z_index = 1
+	served_drink_sprite.z_index = 2
 	served_drink_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	served_drink_sprite.position = center_pos + (Vector2(74, -40) if large_pixel_clock else Vector2(52, -34))
-	served_drink_sprite.scale = Vector2(0.36, 0.36) if large_pixel_clock else Vector2(0.34, 0.34)
+	served_drink_sprite.position = center_pos + (Vector2(64, -18) if large_pixel_clock else Vector2(46, -18))
+	served_drink_sprite.scale = Vector2(0.135, 0.135)
 	props_layer.add_child(served_drink_sprite)
 
 
@@ -916,52 +1002,37 @@ func _sync_desk_visuals() -> void:
 		var dpath: String = "res://assets/cafe_v2/items/%s.png" % cs.served_drink_id
 		if ResourceLoader.exists(dpath):
 			served_drink_sprite.texture = load(dpath)
+			var wide_item: bool = cs.served_drink_id in ["banh-mi-cafe", "combo-morning-tray"]
+			var ds: float = 0.155 if wide_item else 0.135
+			served_drink_sprite.scale = Vector2(ds, ds)
 
-	# Render các món Decor đang trang bị ở cả Sảnh Quán và Phòng Solo để mua xong thấy ngay trên bàn
+	# Render các món Decor bằng SPRITE PIXEL THẬT đúng tỉ lệ mặt bàn (22–35px, bỏ hoàn toàn ColorRect/Label giả!)
 	if _solo_decor_group != null and is_instance_valid(_solo_decor_group):
 		_solo_decor_group.queue_free()
 		_solo_decor_group = null
-	if (cs.current_zone == "solo-study-room" or cs.current_zone == "cafe-main") and props_layer != null:
+	if cs.current_zone == "solo-study-room" and props_layer != null:
 		_solo_decor_group = Node2D.new()
 		_solo_decor_group.z_index = 2
 		props_layer.add_child(_solo_decor_group)
 		var base_desk := study_seat_pos
-		if cs.equipped_decor_ids.has("den_am_sunset"):
-			var halo := ColorRect.new()
-			halo.position = base_desk + Vector2(68, -72)
-			halo.size = Vector2(44, 44)
-			halo.color = Color(1.0, 0.72, 0.25, 0.34)
-			_solo_decor_group.add_child(halo)
-		if cs.equipped_decor_ids.has("chau_sen_da") and ResourceLoader.exists("res://assets/cafe_v2/props/monstera-pot.png"):
-			var plant := Sprite2D.new()
-			plant.texture = load("res://assets/cafe_v2/props/monstera-pot.png")
-			plant.position = base_desk + Vector2(-108, -32)
-			plant.scale = Vector2(0.32, 0.32)
-			_solo_decor_group.add_child(plant)
-		if cs.equipped_decor_ids.has("dia_lofi_vinyl"):
-			var vinyl := Label.new()
-			vinyl.position = base_desk + Vector2(180, -80)
-			vinyl.text = "[Lo-Fi]"
-			vinyl.add_theme_font_size_override("font_size", 14)
-			vinyl.add_theme_color_override("font_color", C_SUNRISE)
-			_solo_decor_group.add_child(vinyl)
-		if cs.equipped_decor_ids.has("meo_ngu_ban"):
-			var cat_box := PanelContainer.new()
-			cat_box.position = base_desk + Vector2(-130, 56)
-			cat_box.add_theme_stylebox_override("panel", _make_card_style(Color(0.95, 0.65, 0.28, 0.94), C_BORDER_WARM))
-			var cat_lbl := Label.new()
-			cat_lbl.text = "Mèo Mướp Zzz"
-			cat_lbl.add_theme_font_size_override("font_size", 12)
-			cat_lbl.add_theme_color_override("font_color", Color(0.18, 0.10, 0.04))
-			cat_box.add_child(cat_lbl)
-			_solo_decor_group.add_child(cat_box)
-		if cs.equipped_decor_ids.has("bo_sach_thu_khoa"):
-			var book_lbl := Label.new()
-			book_lbl.position = base_desk + Vector2(-16, -24)
-			book_lbl.text = "[Sách Thủ Khoa]"
-			book_lbl.add_theme_font_size_override("font_size", 12)
-			book_lbl.add_theme_color_override("font_color", C_TEAL_BRIGHT)
-			_solo_decor_group.add_child(book_lbl)
+		var decor_sprites: Array[Dictionary] = [
+			{"id": "den_am_sunset", "tex": "res://assets/cafe_v2/items/study-candle.png", "off": Vector2(-42, -24), "sc": 0.115},
+			{"id": "chau_sen_da", "tex": "res://assets/cafe_v2/props/monstera-pot.png", "off": Vector2(-104, -18), "sc": 0.115},
+			{"id": "dia_lofi_vinyl", "tex": "res://assets/cafe_v2/items/lofi-headphones.png", "off": Vector2(26, -20), "sc": 0.105},
+			{"id": "meo_ngu_ban", "tex": "res://assets/cafe_v2/items/exp-croissant.png", "off": Vector2(88, -16), "sc": 0.110},
+			{"id": "bo_sach_thu_khoa", "tex": "res://assets/cafe_v2/items/golden-fountain-pen.png", "off": Vector2(-8, -18), "sc": 0.105},
+		]
+		for ds_item in decor_sprites:
+			var did_k: String = str(ds_item["id"])
+			var tex_p: String = str(ds_item["tex"])
+			if cs.equipped_decor_ids.has(did_k) and ResourceLoader.exists(tex_p):
+				var dsp := Sprite2D.new()
+				dsp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				dsp.texture = load(tex_p)
+				dsp.position = base_desk + (ds_item["off"] as Vector2)
+				var dsc: float = float(ds_item["sc"])
+				dsp.scale = Vector2(dsc, dsc)
+				_solo_decor_group.add_child(dsp)
 
 
 func _add_invisible_rect_collider(center_pos: Vector2, box_size: Vector2) -> void:
@@ -1029,9 +1100,12 @@ func _spawn_fx_burst(fx_name: String, world_pos: Vector2) -> void:
 	if not ResourceLoader.exists(path):
 		return
 	var fx := AnimatedSprite2D.new()
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	fx.sprite_frames = load(path)
 	fx.global_position = world_pos
-	fx.scale = Vector2(1.25, 1.25)
+	var is_pixel_64: bool = (fx_name in ["theory_insight", "dawn_bell_wave", "parry_shield", "subject_crit"])
+	fx.scale = Vector2(2.5, 2.5) if is_pixel_64 else Vector2(1.25, 1.25)
+	fx.z_index = 12
 	fx_layer.add_child(fx)
 	if fx.sprite_frames != null and fx.sprite_frames.has_animation(&"burst"):
 		fx.play(&"burst")
@@ -1158,12 +1232,13 @@ func _draw_chill_study_ambiance() -> void:
 	if chill_ambiance_canvas == null:
 		return
 	var is_solo: bool = (cs.current_zone == "solo-study-room")
-	if not is_solo and cs.current_zone != "cafe-main":
+	var is_sanctuary: bool = (cs.current_zone == "challenge-sanctuary")
+	if not is_solo and not is_sanctuary and cs.current_zone != "cafe-main":
 		return
 	var pulse: float = 0.0 if cs.reduce_motion else (0.5 + 0.5 * sin(_chill_time * 1.6))
 
-	# 1. Vệt nắng chiều ấm dịu xiên qua bàn học
-	var ray_alpha: float = 0.085 + 0.025 * pulse if is_solo else 0.055
+	# 1. Vệt nắng chiều ấm dịu xiên qua bàn học / đồng hồ Bình Minh
+	var ray_alpha: float = (0.105 if is_sanctuary else (0.085 if is_solo else 0.055)) + (0.025 * pulse if (is_solo or is_sanctuary) else 0.0)
 	var sun_pts := PackedVector2Array([
 		Vector2(380, 0),
 		Vector2(690, 0),
@@ -1177,12 +1252,12 @@ func _draw_chill_study_ambiance() -> void:
 	chill_ambiance_canvas.draw_circle(desk_center, 132.0 + 6.0 * pulse, Color(1.0, 0.80, 0.38, 0.11 + 0.03 * pulse))
 	chill_ambiance_canvas.draw_circle(desk_center, 74.0 + 3.0 * pulse, Color(1.0, 0.88, 0.56, 0.10))
 	if cs.burn_running and is_solo:
-		var clk_center: Vector2 = study_seat_pos + Vector2(-74, -42)
-		chill_ambiance_canvas.draw_arc(clk_center, 34.0 + 3.0 * pulse, 0.0, TAU, 36, Color(0.16, 0.72, 0.62, 0.34), 2.5)
+		var clk_center: Vector2 = study_seat_pos + Vector2(-68, -22)
+		chill_ambiance_canvas.draw_arc(clk_center, 20.0 + 2.5 * pulse, 0.0, TAU, 36, Color(0.16, 0.72, 0.62, 0.34), 2.2)
 
-	# 3. Làn khói ấm bay chậm từ ly nước trên bàn
+	# 3. Làn khói ấm bay chậm từ đúng miệng ly nước 24px trên bàn
 	if served_drink_sprite != null and is_instance_valid(served_drink_sprite):
-		var cup_top: Vector2 = served_drink_sprite.position + Vector2(0, -22)
+		var cup_top: Vector2 = served_drink_sprite.position + Vector2(0, -12)
 		for wi in range(3):
 			var phase: float = fmod(_chill_time * 0.55 + float(wi) * 0.33, 1.0) if not cs.reduce_motion else (0.25 + float(wi) * 0.25)
 			var sway: float = sin(phase * TAU + float(wi)) * 5.0 if not cs.reduce_motion else (float(wi - 1) * 3.0)
@@ -1267,12 +1342,23 @@ func _style_btn(btn: Button, primary: bool = false, font_px: int = 17) -> void:
 	sb_p.content_margin_right = 10
 	sb_p.content_margin_top = 8
 	sb_p.content_margin_bottom = 6
+	var sb_d: StyleBoxFlat = _make_card_style(Color(0.84, 0.78, 0.68, 0.96), Color(0.55, 0.44, 0.34))
+	sb_d.border_width_left = 2
+	sb_d.border_width_top = 2
+	sb_d.border_width_right = 2
+	sb_d.border_width_bottom = 2
+	sb_d.content_margin_left = 10
+	sb_d.content_margin_right = 10
+	sb_d.content_margin_top = 7
+	sb_d.content_margin_bottom = 7
 	btn.add_theme_stylebox_override("normal", sb_n)
 	btn.add_theme_stylebox_override("hover", sb_h)
 	btn.add_theme_stylebox_override("pressed", sb_p)
+	btn.add_theme_stylebox_override("disabled", sb_d)
 	btn.add_theme_color_override("font_color", fg)
 	btn.add_theme_color_override("font_hover_color", fg)
 	btn.add_theme_color_override("font_pressed_color", fg)
+	btn.add_theme_color_override("font_disabled_color", Color(0.30, 0.22, 0.15))
 	btn.add_theme_font_size_override("font_size", font_px)
 
 
@@ -1372,20 +1458,6 @@ func _build_in_engine_hud() -> void:
 	)
 	top_bar.add_child(btn_lobby_channel)
 
-	var btn_invite_friend := Button.new()
-	btn_invite_friend.text = "Mời bạn"
-	btn_invite_friend.custom_minimum_size = Vector2(92, 36)
-	_style_btn(btn_invite_friend, false, 13)
-	btn_invite_friend.pressed.connect(func() -> void:
-		var rcode: String = cs.get_shareable_room_code()
-		var invite_url: String = "https://mindclock.online/?room=%s" % rcode
-		if OS.has_feature("web"):
-			DisplayServer.clipboard_set(invite_url)
-		cs.emit_to_host("shareRoomInvite", {"roomCode": rcode, "inviteUrl": invite_url, "subjectCode": cs.burn_subject})
-		show_toast("Đã chép link mời bạn: %s" % rcode)
-	)
-	top_bar.add_child(btn_invite_friend)
-
 	# Giữ lbl_stats ẩn để tương thích đồng bộ text, hiển thị qua Stardew Status Card góc Phải Trên
 	lbl_stats = Label.new()
 	lbl_stats.visible = false
@@ -1438,7 +1510,7 @@ func _build_in_engine_hud() -> void:
 	btn_sw_quest.text = "!"
 	_style_btn(btn_sw_quest, true, 14)
 	btn_sw_quest.pressed.connect(func() -> void:
-		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
+		open_diagnostic_quiz_session("quick_practice", cs.burn_subject)
 	)
 	sw_row1.add_child(btn_sw_quest)
 
@@ -1513,8 +1585,8 @@ func _build_in_engine_hud() -> void:
 	bottom_hotbar.anchor_right = 0.5
 	bottom_hotbar.anchor_top = 1.0
 	bottom_hotbar.anchor_bottom = 1.0
-	bottom_hotbar.offset_left = -410
-	bottom_hotbar.offset_right = 410
+	bottom_hotbar.offset_left = -450
+	bottom_hotbar.offset_right = 450
 	bottom_hotbar.offset_top = -56
 	bottom_hotbar.offset_bottom = -8
 	var hb_style: StyleBoxFlat = _make_card_style(C_HUD, C_BORDER_WARM)
@@ -1531,21 +1603,24 @@ func _build_in_engine_hud() -> void:
 
 	var short_zone_labels: Dictionary = {
 		"cafe-main": "Sảnh",
+		"challenge-sanctuary": "Bình Minh",
 		"solo-study-room": "Solo",
 		"group-study-room": "Nhóm",
 		"boss-arena": "Sân Boss",
 	}
-	for z_key in ["cafe-main", "solo-study-room", "group-study-room", "boss-arena"]:
+	_zone_nav_buttons.clear()
+	for z_key in ["cafe-main", "challenge-sanctuary", "solo-study-room", "group-study-room", "boss-arena"]:
 		var zb := Button.new()
 		zb.text = str(short_zone_labels[z_key])
 		zb.custom_minimum_size = Vector2(68, 36)
-		_style_btn(zb, z_key == "boss-arena", 14)
+		_style_btn(zb, z_key == cs.current_zone, 14)
 		var captured_zone: String = z_key
 		zb.pressed.connect(func() -> void:
 			_close_all_modals()
 			switch_zone(captured_zone)
 		)
 		hot_row.add_child(zb)
+		_zone_nav_buttons[z_key] = zb
 
 	var btn_open_mentors := Button.new()
 	btn_open_mentors.text = "Cố Vấn"
@@ -1618,18 +1693,20 @@ func _build_in_engine_hud() -> void:
 	_build_room_and_cache_modal()
 	_build_startup_lobby_modal()
 
-	# 5. Toast thông báo chữ to 17px
+	# 5. Toast thông báo dạng dải mảnh sát mép trên (không bao giờ che tiêu đề bảng thiết lập Solo!)
 	toast_panel = PanelContainer.new()
 	toast_panel.visible = false
+	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_panel.anchor_left = 0.22
 	toast_panel.anchor_right = 0.78
-	toast_panel.anchor_top = 0.11
-	toast_panel.anchor_bottom = 0.19
+	toast_panel.anchor_top = 0.012
+	toast_panel.anchor_bottom = 0.086
 	toast_panel.add_theme_stylebox_override("panel", _make_card_style(C_TEAL, C_BORDER_WARM))
 	toast_label = Label.new()
+	toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	toast_label.add_theme_font_size_override("font_size", 17)
+	toast_label.add_theme_font_size_override("font_size", 15)
 	toast_label.add_theme_color_override("font_color", Color(0.99, 0.97, 0.93))
 	toast_panel.add_child(toast_label)
 	hud_layer.add_child(toast_panel)
@@ -1687,7 +1764,7 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	focus_room_panel = PanelContainer.new()
 	focus_room_panel.visible = false
 	focus_room_panel.anchor_left = 0.02
-	focus_room_panel.anchor_right = 0.41
+	focus_room_panel.anchor_right = 0.375
 	focus_room_panel.anchor_top = 0.11
 	focus_room_panel.anchor_bottom = 0.68
 	var solo_style: StyleBoxFlat = _make_card_style(C_HUD, C_BORDER_WARM)
@@ -2338,7 +2415,7 @@ func start_solo_focus_from_ui(duration_mins: int, mode_str: String = "") -> void
 	if focus_room_panel != null:
 		focus_room_panel.visible = false
 	if cs.current_zone == "solo-study-room":
-		player.call("set_sitting_study", true, Vector2(640, 342))
+		player.call("set_sitting_study", true, Vector2(560, 404))
 	_refresh_solo_mode_controls()
 	_refresh_hud_labels()
 	show_toast("Đã thu gọn bảng thiết lập — đồng hồ %d phút đang chạy!" % duration_mins)
@@ -2492,6 +2569,8 @@ func _on_burn_clock_completed(_dur_mins: int, mode_id: String) -> void:
 		cs.pomodoro_phase = "BREAK_READY"
 		show_toast("Hết 25 phút! Trả lời nhanh để mở 5 phút nghỉ cùng cố vấn nhé.")
 	celebrate_streak_upgrade(maxi(1, cs.streak))
+	if not cs.reduce_motion:
+		_spawn_fx_burst("dawn_bell_wave", study_seat_pos)
 	if not _any_modal_open():
 		open_diagnostic_quiz_session("focus_check", cs.burn_subject)
 
@@ -2527,7 +2606,7 @@ func _refresh_hud_labels() -> void:
 		lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR SOLO & KHIÊN CHUỖI — VÍ: %d XU · KHIÊN: %d" % [cs.coins, cs.streak_shields]
 	if lbl_stats != null:
 		var cafe_step_hint: String = (
-			"Đang ở Bước 2/3: Đốt ca tập trung"
+			"Đang ở Bước 2/3: Đang tập trung"
 			if cs.burn_running
 			else ("Bước 3/3: Đã học %d câu · Sẵn sàng xả hơi" % cs.total_practiced_in_cafe if cs.total_practiced_in_cafe >= 3 else "Bước 1/3: Chọn bàn học 15 phút")
 		)
@@ -2888,7 +2967,7 @@ func _build_npc_dialogue_modal() -> void:
 	_style_btn(btn_npc_role_boss, true, 16)
 	btn_npc_role_boss.pressed.connect(func() -> void:
 		var scode: String = str(active_dialogue_npc.get("subject_code")) if active_dialogue_npc != null else cs.burn_subject
-		open_diagnostic_quiz_session("focus_check", scode)
+		open_diagnostic_quiz_session("quick_practice", scode)
 	)
 	head_row.add_child(btn_npc_role_boss)
 
@@ -3078,6 +3157,9 @@ func reveal_full_vietsub() -> void:
 func _tick_vietsub_typewriter(delta: float) -> void:
 	if not _vietsub_typing or lbl_npc_speech == null:
 		return
+	if cs.reduce_motion:
+		reveal_full_vietsub()
+		return
 	var total_chars: int = _vietsub_full_text.length()
 	var shown: int = 0
 	if not _vietsub_timeline.is_empty() and _vietsub_total_ms > 0.0:
@@ -3144,6 +3226,10 @@ func _interact_with_npc(npc: Node2D) -> void:
 	var kind: String = str(npc.get("interact_kind"))
 	if kind == "barista":
 		_open_menu_modal()
+		return
+	if kind == "boss":
+		switch_zone("boss-arena")
+		open_raid_party_lobby()
 		return
 	_open_npc_chat_direct(npc)
 
@@ -3319,7 +3405,7 @@ func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedSt
 
 
 func _build_group_challenge_hud() -> void:
-	# Bảng Sân Boss 9 Môn 16-Bit RPG (Co-op 2–4 & Solo) & Đài Thách Đấu Đối Kháng / Đấu Nhóm (1v1 · 2v2 · 3v3)
+	# Bảng Sân Boss 12 Môn 16-Bit RPG (Co-op 2–4 & Solo) & Đài Thách Đấu Đối Kháng / Đấu Nhóm (1v1 · 2v2 · 3v3)
 	boss_hud = PanelContainer.new()
 	boss_hud.visible = false
 	boss_hud.anchor_left = 0.06
@@ -3328,6 +3414,7 @@ func _build_group_challenge_hud() -> void:
 	boss_hud.anchor_top = 1.0
 	boss_hud.offset_top = -242
 	boss_hud.offset_bottom = -64
+	boss_hud.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	boss_hud.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_WARM))
 	hud_layer.add_child(boss_hud)
 
@@ -3343,15 +3430,19 @@ func _build_group_challenge_hud() -> void:
 	lbl_group_challenge_hdr.add_theme_color_override("font_color", C_HUD_TEXT)
 	vb.add_child(lbl_group_challenge_hdr)
 
-	var subj_row := HBoxContainer.new()
-	subj_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	subj_row.add_theme_constant_override("separation", 5)
+	var subj_row := GridContainer.new()
+	subj_row.columns = 6
+	subj_row.add_theme_constant_override("h_separation", 5)
+	subj_row.add_theme_constant_override("v_separation", 4)
 	vb.add_child(subj_row)
 
 	_boss_subj_buttons.clear()
 	for scode in CafeStateModel.CORE_9_BOSS_SUBJECTS:
 		var sb := Button.new()
 		sb.text = CafeStateModel.subject_label_vi(scode)
+		sb.clip_text = true
+		sb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_style_btn(sb, scode == cs.active_boss_subject, 12)
 		var cap_s: String = scode
 		sb.pressed.connect(func() -> void:
@@ -3441,11 +3532,18 @@ func _refresh_group_challenge_banner() -> void:
 	if lbl_group_challenge_hdr != null:
 		var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
 		var subj_vi: String = CafeStateModel.subject_label_vi(cs.active_boss_subject)
-		lbl_group_challenge_hdr.text = "SÂN ĐẤU BOSS · Cấp %d (%s) — %s (%s)" % [
-			cs.stage_level,
-			cs.grade_level,
+		var act_n: int = int(bspec.get("act", 1))
+		var mech_lbl: String = str(bspec.get("mechanic_label", ""))
+		var buff_lbl: String = str(cs.get_active_drink_buff().get("label", ""))
+		var cleared_tag: String = "Đã giải phóng" if cs.cleared_boss_subjects.has(cs.active_boss_subject) else "Chưa giải phóng"
+		lbl_group_challenge_hdr.text = "CHƯƠNG %d/3 · %s (%s · %s) · %d/12 môn\n%s%s" % [
+			act_n,
 			str(bspec.get("name", "Boss")),
 			subj_vi,
+			cleared_tag,
+			cs.cleared_boss_subjects.size(),
+			mech_lbl,
+			(" · Mang: %s" % buff_lbl) if not buff_lbl.is_empty() else "",
 		]
 	if _btn_boss_hud_primary != null:
 		_btn_boss_hud_primary.text = "Đấu Boss"
@@ -3494,13 +3592,17 @@ func _build_raid_party_lobby_modal() -> void:
 	subj_pick_lbl.add_theme_color_override("font_color", C_HUD_TEXT)
 	vb.add_child(subj_pick_lbl)
 
-	_raid_lobby_subj_row = HBoxContainer.new()
-	_raid_lobby_subj_row.add_theme_constant_override("separation", 6)
+	_raid_lobby_subj_row = GridContainer.new()
+	_raid_lobby_subj_row.columns = 6
+	_raid_lobby_subj_row.add_theme_constant_override("h_separation", 6)
+	_raid_lobby_subj_row.add_theme_constant_override("v_separation", 5)
 	vb.add_child(_raid_lobby_subj_row)
 	for scode in CafeStateModel.CORE_9_BOSS_SUBJECTS:
 		var s_btn := Button.new()
 		s_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		s_btn.custom_minimum_size = Vector2(0, 42)
+		s_btn.custom_minimum_size = Vector2(0, 38)
+		s_btn.clip_text = true
+		s_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		s_btn.text = CafeStateModel.subject_label_vi(scode)
 		_style_btn(s_btn, scode == cs.active_boss_subject, 14)
 		var cap_scode: String = scode
@@ -3694,18 +3796,25 @@ func _build_diagnostic_quiz_modal() -> void:
 	quiz_modal.add_theme_stylebox_override("panel", _make_card_style(C_HUD, C_BORDER_WARM))
 	hud_layer.add_child(quiz_modal)
 
+	var root_vb := VBoxContainer.new()
+	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vb.add_theme_constant_override("separation", 8)
+	quiz_modal.add_child(root_vb)
+
+	var top_r := HBoxContainer.new()
+	top_r.add_theme_constant_override("separation", 8)
+	root_vb.add_child(top_r)
+
 	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	quiz_modal.add_child(scroll)
+	root_vb.add_child(scroll)
 
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 8)
 	scroll.add_child(vb)
-
-	var top_r := HBoxContainer.new()
-	top_r.add_theme_constant_override("separation", 8)
-	vb.add_child(top_r)
 
 	_lbl_quiz_hdr = Label.new()
 	_lbl_quiz_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3788,6 +3897,7 @@ func _build_diagnostic_quiz_modal() -> void:
 
 	_btn_rpg_ultimate = Button.new()
 	_btn_rpg_ultimate.visible = false
+	_btn_rpg_ultimate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_btn_rpg_ultimate.text = "ĐỦ 100 NỘI LỰC: BẬT TUYỆT KỸ TỔ ĐỘI (x2.0 SÁT THƯƠNG + HỒI PHỤC)"
 	_style_btn(_btn_rpg_ultimate, true, 16)
 	_btn_rpg_ultimate.pressed.connect(func() -> void:
@@ -3818,6 +3928,8 @@ func _build_diagnostic_quiz_modal() -> void:
 	part_banner.add_child(part_col)
 
 	_lbl_quiz_part_badge = Label.new()
+	_lbl_quiz_part_badge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_quiz_part_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_quiz_part_badge.add_theme_font_size_override("font_size", 15)
 	_lbl_quiz_part_badge.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 	part_col.add_child(_lbl_quiz_part_badge)
@@ -3855,7 +3967,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	paper_vb.add_child(_quiz_diagram_box)
 
 	_quiz_diagram_canvas = Control.new()
-	_quiz_diagram_canvas.custom_minimum_size = Vector2(minf(540.0, dyn_panel_w), 118)
+	_quiz_diagram_canvas.custom_minimum_size = Vector2(minf(560.0, dyn_panel_w), 156)
 	_quiz_diagram_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_quiz_diagram_canvas.draw.connect(_draw_quiz_diagram_canvas)
 	_quiz_diagram_box.add_child(_quiz_diagram_canvas)
@@ -3875,8 +3987,9 @@ func _build_diagnostic_quiz_modal() -> void:
 	_quiz_opt_buttons.clear()
 	for idx in range(4):
 		var ob := Button.new()
-		ob.custom_minimum_size = Vector2(dyn_panel_w, 48)
+		ob.custom_minimum_size = Vector2(0, 48)
 		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ob.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_style_paper_btn(ob, 18)
 		var captured_idx: int = idx
@@ -4144,6 +4257,9 @@ func _refresh_quiz_tf_submit_btn() -> void:
 
 
 func _detect_quiz_diagram_kind(q: Dictionary) -> String:
+	var spec_d: Variant = q.get("diagram_spec", q.get("diagramSpec", null))
+	if spec_d is Dictionary and not str((spec_d as Dictionary).get("kind", "")).is_empty():
+		return str((spec_d as Dictionary).get("kind", ""))
 	var subj: String = str(q.get("subject", "TOAN")).to_upper()
 	var blob: String = (str(q.get("topic_title", "")) + " " + str(q.get("q", ""))).to_lower()
 	if subj == "TOAN":
@@ -4151,11 +4267,19 @@ func _detect_quiz_diagram_kind(q: Dictionary) -> String:
 			return "oxyz_axes"
 		if blob.contains("hình chóp") or blob.contains("tứ diện") or blob.contains("lăng trụ"):
 			return "space_pyramid"
-		if blob.contains("bảng biến thiên") or blob.contains("cực trị") or blob.contains("đồng biến") or blob.contains("tiệm cận"):
+		if blob.contains("bảng biến thiên"):
+			return "variation_table"
+		if blob.contains("cực trị") or blob.contains("đồng biến") or blob.contains("tiệm cận") or blob.contains("đồ thị"):
 			return "function_curve"
 	elif subj == "VAT_LY":
 		if blob.contains("dao động") or blob.contains("con lắc") or blob.contains("sóng"):
 			return "harmonic_wave"
+	elif subj == "CONG_NGHE_CN":
+		if blob.contains("3 pha") or blob.contains("ba pha"):
+			return "three_phase_circuit"
+	elif subj == "CONG_NGHE_NN":
+		if blob.contains("ph"):
+			return "ph_scale_bar"
 	return ""
 
 
@@ -4163,34 +4287,406 @@ func _draw_quiz_diagram_canvas() -> void:
 	if _quiz_diagram_canvas == null or _quiz_diagram_kind.is_empty():
 		return
 	var w: float = maxf(320.0, _quiz_diagram_canvas.size.x)
-	var h: float = maxf(110.0, _quiz_diagram_canvas.size.y)
+	var h: float = maxf(140.0, _quiz_diagram_canvas.size.y)
 	var fnt: Font = ThemeDB.fallback_font
-	if _quiz_diagram_kind == "oxyz_axes":
-		var orig := Vector2(w * 0.34, h * 0.62)
-		var z_tip := Vector2(orig.x, 12.0)
-		var y_tip := Vector2(w * 0.78, orig.y)
-		var x_tip := Vector2(orig.x - 86.0, h - 12.0)
-		_quiz_diagram_canvas.draw_line(orig, z_tip, C_INK, 2.0)
-		_quiz_diagram_canvas.draw_line(orig, y_tip, C_INK, 2.0)
-		_quiz_diagram_canvas.draw_line(orig, x_tip, C_INK, 2.0)
-		var m_pt := Vector2(orig.x + 62.0, orig.y - 36.0)
-		var m_xy := Vector2(orig.x + 62.0, orig.y + 18.0)
-		_quiz_diagram_canvas.draw_dashed_line(m_pt, m_xy, C_OUTLINE, 1.5, 4.0)
-		_quiz_diagram_canvas.draw_dashed_line(orig, m_xy, C_OUTLINE, 1.5, 4.0)
-		_quiz_diagram_canvas.draw_line(orig, m_pt, C_TEAL, 2.5)
-		_quiz_diagram_canvas.draw_circle(m_pt, 4.5, C_CORAL)
+	var params: Dictionary = _quiz_diagram_spec.get("params", {}) if _quiz_diagram_spec.get("params", null) is Dictionary else {}
+	var title_txt: String = CafeStateModel.format_math_chem_vi(str(_quiz_diagram_spec.get("titleVi", "")))
+	if not title_txt.is_empty() and fnt != null:
+		_quiz_diagram_canvas.draw_string(fnt, Vector2(10, 14), title_txt.substr(0, 62), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+
+	if _quiz_diagram_kind == "shaded_region":
+		var sh_type: String = str(params.get("shape", "dual_parabola_eye"))
+		var cx_s: float = w * 0.50
+		if sh_type == "wall_semicircle_parabola":
+			var w_val: float = float(params.get("width", 6.0))
+			var h_val: float = float(params.get("height", 3.0))
+			var b_val: float = float(params.get("halfSpan", w_val * 0.25))
+			var hp_val: float = float(params.get("parabolaHeight", h_val * 0.67))
+			var rx_w: float = minf(w * 0.34, h - 42.0)
+			var yb: float = h - 22.0
+			var yt: float = yb - rx_w
+			_quiz_diagram_canvas.draw_rect(Rect2(cx_s - rx_w, yt, rx_w * 2.0, rx_w), Color(0.07, 0.43, 0.45, 0.16), true)
+			_quiz_diagram_canvas.draw_rect(Rect2(cx_s - rx_w, yt, rx_w * 2.0, rx_w), C_INK, false, 1.8)
+			_quiz_diagram_canvas.draw_arc(Vector2(cx_s, yb), rx_w, PI, TAU, 36, C_INK, 1.8)
+			var prev_pb := Vector2.ZERO
+			var has_pb: bool = false
+			for i_b in range(33):
+				var t_b: float = -1.0 + 2.0 * (float(i_b) / 32.0)
+				var px_b: float = cx_s + t_b * (b_val / maxf(0.1, w_val * 0.5)) * rx_w
+				var py_b: float = yb - (1.0 - t_b * t_b) * (hp_val / maxf(0.1, h_val)) * rx_w
+				var cur_pb := Vector2(px_b, py_b)
+				if has_pb:
+					_quiz_diagram_canvas.draw_line(prev_pb, cur_pb, C_CORAL, 2.2)
+				prev_pb = cur_pb
+				has_pb = true
+			if fnt != null:
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_s - 20, yt - 4), "%sm" % str(w_val), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_s + rx_w + 6, (yt + yb) * 0.5), "%sm" % str(h_val), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_s - 40, h - 6), "hp=%s b=%s" % [str(hp_val), str(b_val)], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+			return
+		elif sh_type == "square_two_parabolas":
+			var sq_sz: float = minf(104.0, h - 42.0)
+			var x0_sq: float = cx_s - sq_sz * 0.5
+			var y0_sq: float = h - 22.0
+			_quiz_diagram_canvas.draw_rect(Rect2(x0_sq, y0_sq - sq_sz, sq_sz, sq_sz), C_INK, false, 1.8)
+			var p1_prev := Vector2.ZERO
+			var p2_prev := Vector2.ZERO
+			for i_q in range(25):
+				var t_q: float = float(i_q) / 24.0
+				var c1 := Vector2(x0_sq + t_q * sq_sz, y0_sq - t_q * t_q * sq_sz)
+				var c2 := Vector2(x0_sq + t_q * sq_sz, y0_sq - sqrt(t_q) * sq_sz)
+				if i_q > 0:
+					_quiz_diagram_canvas.draw_line(p1_prev, c1, C_TEAL, 2.2)
+					_quiz_diagram_canvas.draw_line(p2_prev, c2, C_CORAL, 2.2)
+				p1_prev = c1
+				p2_prev = c2
+			if fnt != null:
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(x0_sq - 14, y0_sq + 4), "O", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(x0_sq + sq_sz + 5, y0_sq - sq_sz + 8), "B(a;a)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEAL_BRIGHT)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_s - 18, h - 6), "a=%s" % str(params.get("side", 6)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			return
+		elif sh_type == "two_cubic_ratio":
+			var roots_arr: Array = params.get("roots", [-4, -1, 4])
+			var r1_v: float = float(roots_arr[0]) if roots_arr.size() > 0 else -4.0
+			var r2_v: float = float(roots_arr[1]) if roots_arr.size() > 1 else -1.0
+			var r3_v: float = float(roots_arr[2]) if roots_arr.size() > 2 else 4.0
+			var mid_yc: float = h * 0.56
+			_quiz_diagram_canvas.draw_line(Vector2(24, mid_yc), Vector2(w - 24, mid_yc), C_INK, 1.5)
+			var xmin_c: float = r1_v - 0.6
+			var xmax_c: float = r3_v + 0.6
+			var max_ab: float = 1.0
+			for i_m in range(41):
+				var xv_m: float = xmin_c + (xmax_c - xmin_c) * (float(i_m) / 40.0)
+				max_ab = maxf(max_ab, absf((xv_m - r1_v) * (xv_m - r2_v) * (xv_m - r3_v)))
+			var prev_c := Vector2.ZERO
+			for i_c in range(61):
+				var xv_c: float = xmin_c + (xmax_c - xmin_c) * (float(i_c) / 60.0)
+				var yv_c: float = (xv_c - r1_v) * (xv_c - r2_v) * (xv_c - r3_v)
+				var px_c: float = 28.0 + ((xv_c - xmin_c) / (xmax_c - xmin_c)) * (w - 56.0)
+				var py_c: float = mid_yc - (yv_c / max_ab) * (h * 0.30)
+				var cur_c := Vector2(px_c, py_c)
+				if i_c > 0:
+					_quiz_diagram_canvas.draw_line(prev_c, cur_c, C_TEAL if xv_c <= r2_v else C_CORAL, 2.2)
+				prev_c = cur_c
+			if fnt != null:
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(28, h - 8), "x=%s, %s, %s · S1/S2" % [str(r1_v), str(r2_v), str(r3_v)], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			return
+		var y0_e: float = h * 0.56
+		_quiz_diagram_canvas.draw_line(Vector2(24, y0_e), Vector2(w - 24, y0_e), C_INK, 1.5)
+		_quiz_diagram_canvas.draw_line(Vector2(cx_s, 22), Vector2(cx_s, h - 14), C_INK, 1.5)
+		var pe1_prev := Vector2.ZERO
+		var pe2_prev := Vector2.ZERO
+		for i_e in range(33):
+			var u_e: float = -1.0 + 2.0 * (float(i_e) / 32.0)
+			var px_e: float = cx_s + u_e * (w * 0.30)
+			var c_top := Vector2(px_e, y0_e - (1.0 - u_e * u_e) * (h * 0.30))
+			var c_bot := Vector2(px_e, y0_e + (1.0 - u_e * u_e) * (h * 0.22))
+			if i_e > 0:
+				_quiz_diagram_canvas.draw_line(pe1_prev, c_top, C_TEAL, 2.2)
+				_quiz_diagram_canvas.draw_line(pe2_prev, c_bot, C_CORAL, 2.2)
+			pe1_prev = c_top
+			pe2_prev = c_bot
 		if fnt != null:
-			_quiz_diagram_canvas.draw_string(fnt, z_tip + Vector2(6, 10), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK)
-			_quiz_diagram_canvas.draw_string(fnt, y_tip + Vector2(-14, -6), "y", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK)
-			_quiz_diagram_canvas.draw_string(fnt, x_tip + Vector2(-14, -2), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_INK)
-			_quiz_diagram_canvas.draw_string(fnt, orig + Vector2(-16, 4), "O", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
-			_quiz_diagram_canvas.draw_string(fnt, m_pt + Vector2(8, -4), "M(x; y; z)", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_TEAL_BRIGHT)
-	elif _quiz_diagram_kind == "space_pyramid":
-		var s_pt := Vector2(w * 0.46, 14.0)
-		var a_pt := Vector2(w * 0.24, h * 0.76)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_s + 6, 30), "f(x)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_s + 6, h - 16), "g(x)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+		return
+
+	if _quiz_diagram_kind == "solid_cross_section":
+		var sc_type: String = str(params.get("shape", "paraboloid_cup"))
+		var cx_sc: float = w * 0.50
+		if sc_type == "equilateral_cross_section":
+			_quiz_diagram_canvas.draw_arc(Vector2(cx_sc, h * 0.72), 54.0, 0.0, TAU, 36, C_TEAL, 1.8)
+			_quiz_diagram_canvas.draw_line(Vector2(cx_sc - 34, h * 0.76), Vector2(cx_sc + 34, h * 0.66), C_CORAL, 2.2)
+			_quiz_diagram_canvas.draw_line(Vector2(cx_sc - 34, h * 0.76), Vector2(cx_sc, 26), C_CORAL, 2.2)
+			_quiz_diagram_canvas.draw_line(Vector2(cx_sc + 34, h * 0.66), Vector2(cx_sc, 26), C_CORAL, 2.2)
+			if fnt != null:
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_sc - 50, h - 8), "R=%s · tam giác đều" % str(params.get("radius", 1)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			return
+		var yt_c: float = 30.0
+		var yb_c: float = h - 18.0
+		var rx_c: float = 48.0
+		var fill_f: float = clampf(float(params.get("fillFraction", 0.25)), 0.1, 0.9)
+		var h_f: float = sqrt(fill_f)
+		var y_wat: float = yb_c - (yb_c - yt_c) * h_f
+		var prev_cp := Vector2.ZERO
+		for i_cp in range(33):
+			var u_cp: float = -1.0 + 2.0 * (float(i_cp) / 32.0)
+			var cur_cp := Vector2(cx_sc + u_cp * rx_c, yb_c - u_cp * u_cp * (yb_c - yt_c))
+			if i_cp > 0:
+				_quiz_diagram_canvas.draw_line(prev_cp, cur_cp, C_INK, 2.1)
+			prev_cp = cur_cp
+		_quiz_diagram_canvas.draw_line(Vector2(cx_sc - rx_c, yt_c), Vector2(cx_sc + rx_c, yt_c), C_INK, 1.6)
+		_quiz_diagram_canvas.draw_line(Vector2(cx_sc - rx_c * h_f, y_wat), Vector2(cx_sc + rx_c * h_f, y_wat), C_TEAL, 2.4)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_sc - 20, yt_c - 6), "D=%s" % str(params.get("diameter", 8)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_sc + rx_c + 8, (yt_c + yb_c) * 0.5), "H=%s" % str(params.get("height", 10)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+		return
+
+	if _quiz_diagram_kind == "variation_table":
+		var a_sign: int = int(params.get("aSign", 1))
+		var x1_s: String = str(params.get("x1", "-1"))
+		var x2_s: String = str(params.get("x2", "1"))
+		var y1_s: String = str(params.get("y1", "2"))
+		var y2_s: String = str(params.get("y2", "-2"))
+		var pad_x: float = 20.0
+		var tbl_w: float = w - pad_x * 2.0
+		var col0: float = pad_x + 48.0
+		var y_top: float = 24.0
+		var r1: float = y_top + 28.0
+		var r2: float = r1 + 26.0
+		var r3: float = h - 12.0
+		_quiz_diagram_canvas.draw_rect(Rect2(pad_x, y_top, tbl_w, r3 - y_top), C_INK, false, 1.6)
+		_quiz_diagram_canvas.draw_line(Vector2(col0, y_top), Vector2(col0, r3), C_INK, 1.4)
+		_quiz_diagram_canvas.draw_line(Vector2(pad_x, r1), Vector2(pad_x + tbl_w, r1), C_INK, 1.2)
+		_quiz_diagram_canvas.draw_line(Vector2(pad_x, r2), Vector2(pad_x + tbl_w, r2), C_INK, 1.2)
+		var span: float = tbl_w - 48.0
+		var cx1: float = col0 + span * 0.34
+		var cx2: float = col0 + span * 0.68
+		var cx_l: float = col0 + 18.0
+		var cx_r: float = pad_x + tbl_w - 24.0
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(pad_x + 18, y_top + 19), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(pad_x + 14, r1 + 18), "y'", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(pad_x + 18, (r2 + r3) * 0.5 + 5), "y", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_l - 10, y_top + 19), "-∞", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx1 - 8, y_top + 19), x1_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx2 - 8, y_top + 19), x2_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_r - 12, y_top + 19), "+∞", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			var s_l: String = "+" if a_sign > 0 else "-"
+			var s_m: String = "-" if a_sign > 0 else "+"
+			_quiz_diagram_canvas.draw_string(fnt, Vector2((cx_l + cx1) * 0.5 - 4, r1 + 18), s_l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx1 - 4, r1 + 18), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2((cx1 + cx2) * 0.5 - 4, r1 + 18), s_m, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_CORAL)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx2 - 4, r1 + 18), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2((cx2 + cx_r) * 0.5 - 4, r1 + 18), s_l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_TEAL_BRIGHT)
+			var y_hi: float = r2 + 18.0
+			var y_lo: float = r3 - 8.0
+			var p0 := Vector2(cx_l + 6, y_lo if a_sign > 0 else y_hi)
+			var p1 := Vector2(cx1, y_hi if a_sign > 0 else y_lo)
+			var p2 := Vector2(cx2, y_lo if a_sign > 0 else y_hi)
+			var p3 := Vector2(cx_r - 6, y_hi if a_sign > 0 else y_lo)
+			_quiz_diagram_canvas.draw_line(p0, p1, C_TEAL, 2.0)
+			_quiz_diagram_canvas.draw_line(p1, p2, C_CORAL, 2.0)
+			_quiz_diagram_canvas.draw_line(p2, p3, C_TEAL, 2.0)
+			_quiz_diagram_canvas.draw_string(fnt, p1 + Vector2(-8, -4 if a_sign > 0 else 13), y1_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, p2 + Vector2(-8, 13 if a_sign > 0 else -4), y2_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+		return
+
+	if _quiz_diagram_kind == "function_graph":
+		var ox: float = w * 0.48
+		var oy: float = h * 0.56
+		var top_y: float = 20.0
+		_quiz_diagram_canvas.draw_line(Vector2(24, oy), Vector2(w - 24, oy), C_INK, 1.5)
+		_quiz_diagram_canvas.draw_line(Vector2(ox, top_y), Vector2(ox, h - 10), C_INK, 1.5)
+		var g_type: String = str(params.get("graphType", params.get("family", "")))
+		var scale_x: float = 28.0
+		var scale_y: float = 18.0
+		if g_type == "rational":
+			var a_v: float = float(params.get("a", 1.0))
+			var b_v: float = float(params.get("b", 0.0))
+			var c_v: float = float(params.get("c", 1.0))
+			var d_v: float = float(params.get("d", -1.0))
+			var x_as: float = float(params.get("xAsym", -d_v / maxf(0.001, absf(c_v))))
+			var y_as: float = float(params.get("yAsym", a_v / maxf(0.001, absf(c_v))))
+			var sx_as: float = clampf(ox + x_as * scale_x, 30.0, w - 30.0)
+			var sy_as: float = clampf(oy - y_as * scale_y, top_y + 4.0, h - 14.0)
+			_quiz_diagram_canvas.draw_dashed_line(Vector2(sx_as, top_y), Vector2(sx_as, h - 10), C_CORAL, 1.4, 4.0)
+			_quiz_diagram_canvas.draw_dashed_line(Vector2(24, sy_as), Vector2(w - 24, sy_as), C_CORAL, 1.4, 4.0)
+			var prev_r := Vector2.ZERO
+			var has_prev_r: bool = false
+			for i_s in range(81):
+				var xv: float = -4.5 + 9.0 * (float(i_s) / 80.0)
+				var den: float = c_v * xv + d_v
+				if absf(den) < 0.22:
+					has_prev_r = false
+					continue
+				var yv: float = (a_v * xv + b_v) / den
+				var px: float = ox + xv * scale_x
+				var py: float = oy - yv * scale_y
+				if py < top_y or py > h - 10.0:
+					has_prev_r = false
+					continue
+				var cur_r := Vector2(px, py)
+				if has_prev_r:
+					_quiz_diagram_canvas.draw_line(prev_r, cur_r, C_TEAL, 2.2)
+				prev_r = cur_r
+				has_prev_r = true
+			if fnt != null:
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(sx_as + 4, top_y + 12), "x=%s" % str(params.get("xAsym", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 72, sy_as - 4), "y=%s" % str(params.get("yAsym", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+		elif g_type == "polynomial":
+			var cs_arr: Array = params.get("coeffs", [0.35, 0.0, -0.85, 0.0])
+			var c3: float = float(cs_arr[0]) if cs_arr.size() > 0 else 0.0
+			var c2: float = float(cs_arr[1]) if cs_arr.size() > 1 else 0.0
+			var c1: float = float(cs_arr[2]) if cs_arr.size() > 2 else 0.0
+			var c0: float = float(cs_arr[3]) if cs_arr.size() > 3 else 0.0
+			var prev_p := Vector2.ZERO
+			var has_prev_p: bool = false
+			for i_p in range(61):
+				var xv: float = -4.0 + 8.0 * (float(i_p) / 60.0)
+				var yv: float = c3 * xv * xv * xv + c2 * xv * xv + c1 * xv + c0
+				var px: float = ox + xv * scale_x
+				var py: float = oy - yv * (scale_y * 0.6)
+				if py < top_y or py > h - 10.0:
+					has_prev_p = false
+					continue
+				var cur_p := Vector2(px, py)
+				if has_prev_p:
+					_quiz_diagram_canvas.draw_line(prev_p, cur_p, C_TEAL, 2.2)
+				prev_p = cur_p
+				has_prev_p = true
+		else:
+			var prev_f := Vector2.ZERO
+			for step_i in range(41):
+				var u: float = -1.7 + (3.4 * float(step_i) / 40.0)
+				var px: float = ox + u * 54.0
+				var py: float = oy - (0.35 * u * u * u - 0.85 * u) * 34.0
+				var cur_f := Vector2(px, clampf(py, top_y, h - 12.0))
+				if step_i > 0:
+					_quiz_diagram_canvas.draw_line(prev_f, cur_f, C_TEAL, 2.3)
+				prev_f = cur_f
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(ox + 6, top_y + 10), "y", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 22, oy - 6), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+		return
+
+	if _quiz_diagram_kind == "oxyz_axes" or _quiz_diagram_kind == "space_oxyz":
+		var orig := Vector2(w * 0.36, h * 0.66)
+		var z_tip := Vector2(orig.x, 24.0)
+		var y_tip := Vector2(w * 0.80, orig.y)
+		var x_tip := Vector2(orig.x - 84.0, h - 12.0)
+		_quiz_diagram_canvas.draw_line(orig, z_tip, C_INK, 1.8)
+		_quiz_diagram_canvas.draw_line(orig, y_tip, C_INK, 1.8)
+		_quiz_diagram_canvas.draw_line(orig, x_tip, C_INK, 1.8)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, z_tip + Vector2(6, 10), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, y_tip + Vector2(-12, -6), "y", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, x_tip + Vector2(-12, -2), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, orig + Vector2(-16, 4), "O", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+		var pts_arr: Array = params.get("points", [])
+		if not pts_arr.is_empty():
+			for p_raw in pts_arr:
+				if not (p_raw is Dictionary):
+					continue
+				var px_v: float = float(p_raw.get("x", 0.0))
+				var py_v: float = float(p_raw.get("y", 0.0))
+				var pz_v: float = float(p_raw.get("z", 0.0))
+				var proj := orig + Vector2(py_v * 18.0 - px_v * 9.0, -pz_v * 14.0 + px_v * 6.0)
+				proj = Vector2(clampf(proj.x, 26.0, w - 70.0), clampf(proj.y, 26.0, h - 14.0))
+				_quiz_diagram_canvas.draw_dashed_line(orig, proj, C_OUTLINE, 1.3, 4.0)
+				_quiz_diagram_canvas.draw_circle(proj, 4.5, C_CORAL)
+				var p_lbl: String = str(p_raw.get("label", p_raw.get("name", "M")))
+				if fnt != null:
+					_quiz_diagram_canvas.draw_string(fnt, proj + Vector2(7, -3), p_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_TEAL_BRIGHT)
+			if params.has("sphereRadius") and pts_arr[0] is Dictionary:
+				var c0_d: Dictionary = pts_arr[0]
+				var c0_p := orig + Vector2(float(c0_d.get("y", 0.0)) * 18.0 - float(c0_d.get("x", 0.0)) * 9.0, -float(c0_d.get("z", 0.0)) * 14.0 + float(c0_d.get("x", 0.0)) * 6.0)
+				c0_p = Vector2(clampf(c0_p.x, 42.0, w - 80.0), clampf(c0_p.y, 40.0, h - 30.0))
+				_quiz_diagram_canvas.draw_arc(c0_p, 24.0, 0.0, TAU, 32, C_TEAL, 1.6)
+		else:
+			var m_pt := Vector2(orig.x + 62.0, orig.y - 36.0)
+			var m_xy := Vector2(orig.x + 62.0, orig.y + 18.0)
+			_quiz_diagram_canvas.draw_dashed_line(m_pt, m_xy, C_OUTLINE, 1.5, 4.0)
+			_quiz_diagram_canvas.draw_dashed_line(orig, m_xy, C_OUTLINE, 1.5, 4.0)
+			_quiz_diagram_canvas.draw_line(orig, m_pt, C_TEAL, 2.5)
+			_quiz_diagram_canvas.draw_circle(m_pt, 4.5, C_CORAL)
+			if fnt != null:
+				_quiz_diagram_canvas.draw_string(fnt, m_pt + Vector2(8, -4), "M(x; y; z)", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_TEAL_BRIGHT)
+		return
+
+	if _quiz_diagram_kind == "cylinder_cone":
+		var cx: float = w * 0.50
+		var y_bot: float = h - 22.0
+		var y_mid: float = h * 0.48
+		var rx: float = 48.0
+		_quiz_diagram_canvas.draw_line(Vector2(cx - rx, y_mid), Vector2(cx - rx, y_bot), C_TEAL, 2.2)
+		_quiz_diagram_canvas.draw_line(Vector2(cx + rx, y_mid), Vector2(cx + rx, y_bot), C_TEAL, 2.2)
+		_quiz_diagram_canvas.draw_line(Vector2(cx - rx, y_bot), Vector2(cx + rx, y_bot), C_INK, 2.0)
+		_quiz_diagram_canvas.draw_line(Vector2(cx - rx, y_mid), Vector2(cx + rx, y_mid), C_INK, 1.6)
+		if bool(params.get("hasCone", false)):
+			var tip := Vector2(cx, 24.0)
+			_quiz_diagram_canvas.draw_line(Vector2(cx - rx, y_mid), tip, C_CORAL, 2.0)
+			_quiz_diagram_canvas.draw_line(Vector2(cx + rx, y_mid), tip, C_CORAL, 2.0)
+		_quiz_diagram_canvas.draw_dashed_line(Vector2(cx, y_bot), Vector2(cx + rx, y_bot), C_SUNRISE, 1.6, 4.0)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx + rx + 8, (y_mid + y_bot) * 0.5), str(params.get("cylinderHeightLabel", "h")), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx + 10, y_bot - 5), str(params.get("radiusLabel", "r")), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_SUNRISE)
+		return
+
+	if _quiz_diagram_kind == "bar_chart":
+		var bars: Array = params.get("bars", [])
+		if bars.is_empty():
+			return
+		var max_v: float = 1.0
+		for b_item in bars:
+			if b_item is Dictionary:
+				max_v = maxf(max_v, float(b_item.get("value", 0.0)))
+		var n_b: int = bars.size()
+		var slot_w: float = (w - 48.0) / float(n_b)
+		var base_y: float = h - 26.0
+		_quiz_diagram_canvas.draw_line(Vector2(24, base_y), Vector2(w - 24, base_y), C_INK, 1.5)
+		for bi in range(n_b):
+			var bd: Dictionary = bars[bi] if bars[bi] is Dictionary else {}
+			var bv: float = float(bd.get("value", 0.0))
+			var bh: float = maxf(6.0, (bv / max_v) * (h - 62.0))
+			var bx: float = 24.0 + float(bi) * slot_w + slot_w * 0.18
+			var bw: float = slot_w * 0.64
+			_quiz_diagram_canvas.draw_rect(Rect2(bx, base_y - bh, bw, bh), C_TEAL, true)
+			if fnt != null:
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(bx, base_y - bh - 4), str(bv), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(bx - 2, base_y + 14), str(bd.get("label", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+		return
+
+	if _quiz_diagram_kind == "ph_scale_bar":
+		var ph_v: float = clampf(float(params.get("phValue", 7.0)), 0.0, 14.0)
+		var bx0: float = 28.0
+		var bw_t: float = w - 56.0
+		var by0: float = h * 0.50
+		_quiz_diagram_canvas.draw_rect(Rect2(bx0, by0, bw_t * (5.5 / 14.0), 18.0), Color("#E06D53"), true)
+		_quiz_diagram_canvas.draw_rect(Rect2(bx0 + bw_t * (5.5 / 14.0), by0, bw_t * (2.0 / 14.0), 18.0), Color("#6BAA75"), true)
+		_quiz_diagram_canvas.draw_rect(Rect2(bx0 + bw_t * (7.5 / 14.0), by0, bw_t * (6.5 / 14.0), 18.0), Color("#4A7FC1"), true)
+		var mx: float = bx0 + bw_t * (ph_v / 14.0)
+		_quiz_diagram_canvas.draw_line(Vector2(mx, by0 - 16.0), Vector2(mx, by0 + 24.0), C_INK, 2.5)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(mx - 22, by0 - 20.0), "pH = %s" % str(ph_v), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(bx0, by0 + 34.0), "0 (Chua)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(bx0 + bw_t * 0.45, by0 + 34.0), "7", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(bx0 + bw_t - 48, by0 + 34.0), "14 (Kiềm)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+		return
+
+	if _quiz_diagram_kind == "three_phase_circuit":
+		var conn_t: String = str(params.get("connection", "star"))
+		var cx3: float = w * 0.50
+		var cy3: float = h * 0.54
+		var rad: float = 42.0
+		var a_p := Vector2(cx3, cy3 - rad)
+		var b_p := Vector2(cx3 - rad * 0.9, cy3 + rad * 0.6)
+		var c_p := Vector2(cx3 + rad * 0.9, cy3 + rad * 0.6)
+		if conn_t == "delta":
+			_quiz_diagram_canvas.draw_line(a_p, b_p, C_TEAL, 2.4)
+			_quiz_diagram_canvas.draw_line(b_p, c_p, C_TEAL, 2.4)
+			_quiz_diagram_canvas.draw_line(c_p, a_p, C_TEAL, 2.4)
+		else:
+			var n_p := Vector2(cx3, cy3 + 4.0)
+			_quiz_diagram_canvas.draw_line(n_p, a_p, C_TEAL, 2.4)
+			_quiz_diagram_canvas.draw_line(n_p, b_p, C_TEAL, 2.4)
+			_quiz_diagram_canvas.draw_line(n_p, c_p, C_TEAL, 2.4)
+			_quiz_diagram_canvas.draw_circle(n_p, 4.0, C_SUNRISE)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, a_p + Vector2(-4, -6), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, b_p + Vector2(-14, 12), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, c_p + Vector2(6, 12), "C", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(20, cy3), "Nối %s" % ("tam giác (Δ)" if conn_t == "delta" else "sao (Y)"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_TEAL_BRIGHT)
+		return
+
+	if _quiz_diagram_kind == "space_pyramid":
+		var apex_lbl: String = str(params.get("apex", "S"))
+		var base_v: Array = params.get("baseVertices", ["A", "B", "C"])
+		var s_pt := Vector2(w * 0.46, 26.0)
+		var a_pt := Vector2(w * 0.24, h * 0.78)
 		var b_pt := Vector2(w * 0.52, h - 12.0)
-		var c_pt := Vector2(w * 0.74, h * 0.70)
-		var h_pt := Vector2(w * 0.46, h * 0.76)
+		var c_pt := Vector2(w * 0.74, h * 0.72)
+		var h_pt := Vector2(w * 0.46, h * 0.78)
 		_quiz_diagram_canvas.draw_dashed_line(a_pt, c_pt, C_OUTLINE, 1.5, 5.0)
 		_quiz_diagram_canvas.draw_dashed_line(s_pt, h_pt, C_SUNRISE, 1.8, 4.0)
 		_quiz_diagram_canvas.draw_line(a_pt, b_pt, C_INK, 2.0)
@@ -4198,45 +4694,55 @@ func _draw_quiz_diagram_canvas() -> void:
 		_quiz_diagram_canvas.draw_line(s_pt, a_pt, C_TEAL, 2.2)
 		_quiz_diagram_canvas.draw_line(s_pt, b_pt, C_TEAL, 2.2)
 		_quiz_diagram_canvas.draw_line(s_pt, c_pt, C_TEAL, 2.2)
+		if base_v.size() >= 4:
+			var d_pt := Vector2(w * 0.44, h * 0.64)
+			_quiz_diagram_canvas.draw_dashed_line(a_pt, d_pt, C_OUTLINE, 1.4, 4.0)
+			_quiz_diagram_canvas.draw_dashed_line(d_pt, c_pt, C_OUTLINE, 1.4, 4.0)
+			_quiz_diagram_canvas.draw_dashed_line(s_pt, d_pt, C_OUTLINE, 1.4, 4.0)
+			if fnt != null:
+				_quiz_diagram_canvas.draw_string(fnt, d_pt + Vector2(-12, -4), str(base_v[3]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
 		if fnt != null:
-			_quiz_diagram_canvas.draw_string(fnt, s_pt + Vector2(6, 4), "S", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_TEAL_BRIGHT)
-			_quiz_diagram_canvas.draw_string(fnt, a_pt + Vector2(-16, 4), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
-			_quiz_diagram_canvas.draw_string(fnt, b_pt + Vector2(6, 2), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
-			_quiz_diagram_canvas.draw_string(fnt, c_pt + Vector2(6, 4), "C", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
-			_quiz_diagram_canvas.draw_string(fnt, h_pt + Vector2(5, -4), "H", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_SUNRISE)
-	elif _quiz_diagram_kind == "harmonic_wave":
-		var mid_y: float = h * 0.54
+			_quiz_diagram_canvas.draw_string(fnt, s_pt + Vector2(6, 4), apex_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, a_pt + Vector2(-15, 4), str(base_v[0]) if base_v.size() > 0 else "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, b_pt + Vector2(6, 2), str(base_v[1]) if base_v.size() > 1 else "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, c_pt + Vector2(6, 4), str(base_v[2]) if base_v.size() > 2 else "C", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, h_pt + Vector2(5, -4), str(params.get("perpTarget", "H")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_SUNRISE)
+		return
+
+	if _quiz_diagram_kind == "harmonic_wave":
+		var mid_y: float = h * 0.56
 		_quiz_diagram_canvas.draw_line(Vector2(28, mid_y), Vector2(w - 28, mid_y), C_INK, 1.6)
-		_quiz_diagram_canvas.draw_line(Vector2(44, 14), Vector2(44, h - 12), C_INK, 1.6)
+		_quiz_diagram_canvas.draw_line(Vector2(44, 24), Vector2(44, h - 12), C_INK, 1.6)
 		var prev := Vector2(44, mid_y)
 		for step_i in range(1, 49):
 			var t_f: float = float(step_i) / 48.0
 			var px: float = 44.0 + t_f * (w - 84.0)
-			var py: float = mid_y - sin(t_f * TAU * 1.5) * (h * 0.32)
+			var py: float = mid_y - sin(t_f * TAU * 1.5) * (h * 0.30)
 			var cur := Vector2(px, py)
 			_quiz_diagram_canvas.draw_line(prev, cur, C_TEAL, 2.4)
 			prev = cur
 		if fnt != null:
-			_quiz_diagram_canvas.draw_string(fnt, Vector2(14, 24), "+A", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_TEAL_BRIGHT)
-			_quiz_diagram_canvas.draw_string(fnt, Vector2(16, h - 14), "-A", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_TEAL_BRIGHT)
-			_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 26, mid_y - 6), "t", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
-	else:
-		var ox: float = w * 0.44
-		var oy: float = h * 0.56
-		_quiz_diagram_canvas.draw_line(Vector2(28, oy), Vector2(w - 28, oy), C_INK, 1.6)
-		_quiz_diagram_canvas.draw_line(Vector2(ox, 12), Vector2(ox, h - 10), C_INK, 1.6)
-		var prev_f := Vector2.ZERO
-		for step_i in range(41):
-			var u: float = -1.7 + (3.4 * float(step_i) / 40.0)
-			var px: float = ox + u * 54.0
-			var py: float = oy - (0.35 * u * u * u - 0.85 * u) * 34.0
-			var cur_f := Vector2(px, clampf(py, 12.0, h - 12.0))
-			if step_i > 0:
-				_quiz_diagram_canvas.draw_line(prev_f, cur_f, C_TEAL, 2.4)
-			prev_f = cur_f
-		if fnt != null:
-			_quiz_diagram_canvas.draw_string(fnt, Vector2(ox + 6, 22), "y", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
-			_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 26, oy - 6), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(8, 30), str(params.get("amplitudeLabel", "+A")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(8, h - 12), str(params.get("negAmplitudeLabel", "-A")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 26, mid_y - 6), "t", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+		return
+
+	var ox_d: float = w * 0.44
+	var oy_d: float = h * 0.58
+	_quiz_diagram_canvas.draw_line(Vector2(28, oy_d), Vector2(w - 28, oy_d), C_INK, 1.6)
+	_quiz_diagram_canvas.draw_line(Vector2(ox_d, 22), Vector2(ox_d, h - 10), C_INK, 1.6)
+	var prev_d := Vector2.ZERO
+	for step_i in range(41):
+		var u: float = -1.7 + (3.4 * float(step_i) / 40.0)
+		var px: float = ox_d + u * 54.0
+		var py: float = oy_d - (0.35 * u * u * u - 0.85 * u) * 34.0
+		var cur_d := Vector2(px, clampf(py, 22.0, h - 12.0))
+		if step_i > 0:
+			_quiz_diagram_canvas.draw_line(prev_d, cur_d, C_TEAL, 2.4)
+		prev_d = cur_d
+	if fnt != null:
+		_quiz_diagram_canvas.draw_string(fnt, Vector2(ox_d + 6, 30), "y", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
+		_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 26, oy_d - 6), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
 
 
 func _tick_quiz_practice_burn_timer(delta: float) -> void:
@@ -4288,12 +4794,22 @@ func _render_current_diagnostic_question() -> void:
 	_question_opened_msec = Time.get_ticks_msec()
 	_refresh_rpg_battle_hud()
 	if _lbl_quiz_part_badge != null:
-		_lbl_quiz_part_badge.text = _clean_student_copy_gd(str(q.get("part_label", "Phần 1 · Chọn 1 đáp án")))
+		var base_part: String = _clean_student_copy_gd(str(q.get("part_label", "Phần 1 · Chọn 1 đáp án")))
+		var kk_lbl: String = str(q.get("knowledge_kind_label", CafeStateModel.knowledge_kind_label_vi(CafeStateModel.infer_knowledge_kind(q)))).strip_edges()
+		var cog_lbl: String = str(q.get("cognitive_label", "")).strip_edges()
+		var parts_arr: Array[String] = [base_part]
+		if not kk_lbl.is_empty():
+			parts_arr.append(kk_lbl)
+		if not cog_lbl.is_empty():
+			parts_arr.append(cog_lbl)
+		_lbl_quiz_part_badge.text = " · ".join(parts_arr)
 	var topic_raw_str: String = _clean_student_copy_gd(str(q.get("topic_title", "Bài học trong tuần")))
 	_lbl_quiz_topic.text = "%s · %s" % [
 		CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
 		topic_raw_str,
 	]
+	var raw_ds: Variant = q.get("diagram_spec", q.get("diagramSpec", {}))
+	_quiz_diagram_spec = (raw_ds as Dictionary) if raw_ds is Dictionary else {}
 	_quiz_diagram_kind = _detect_quiz_diagram_kind(q)
 	if _quiz_diagram_box != null and _quiz_diagram_canvas != null:
 		_quiz_diagram_box.visible = not _quiz_diagram_kind.is_empty()
@@ -4380,13 +4896,18 @@ func _present_diagnostic_outcome(outcome: Dictionary) -> void:
 	var clean_diag_vi: String = CafeStateModel.format_math_chem_vi(str(outcome["diagnosis_vi"]))
 	var clean_fix_vi: String = CafeStateModel.format_math_chem_vi(str(outcome["fix_vi"]))
 	var clean_corr_txt: String = CafeStateModel.format_math_chem_vi(str(outcome["correct_text"]))
+	var modal_kk: String = CafeStateModel.infer_knowledge_kind(cur_q)
 	if is_ok:
 		_quiz_correct_count += 1
 		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
+		if not cs.reduce_motion:
+			_spawn_fx_burst("theory_insight" if modal_kk in ["theory", "concept_trap"] else "heal_emerald", player.global_position + Vector2(0, -40))
 		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(C_TEAL_SOFT, C_TEAL))
 		_lbl_quiz_diag.text = "%sCHÍNH XÁC (%s)! %s\n• Lời giải & Ghi nhớ: %s" % [combat_banner, score_lbl, clean_diag_vi, clean_fix_vi]
 	else:
 		_play_cafe_audio("sfx/sfx_defeat_warn.wav", sfx_fx_player)
+		if not cs.reduce_motion:
+			_spawn_fx_burst("counter_amber", player.global_position + Vector2(0, -32))
 		_quiz_diag_box.add_theme_stylebox_override("panel", _make_card_style(C_CORAL_SOFT, C_CORAL))
 		_lbl_quiz_diag.text = "%sPHÁT HIỆN CHỖ NHẦM CẦN SỬA (%s):\n• %s\n• Đáp án chuẩn: %s\n• Cách làm đúng: %s\n(Đã lưu vào Sổ tay Lỗi sai — cuối đề có Bảng Chữa Đề Chi Tiết!)" % [
 			combat_banner,
@@ -4649,6 +5170,11 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 			"scope_badge": _clean_student_copy_gd(q_scope),
 			"source_label": "",
 			"context_passage": str(raw_q.get("contextPassageVi", "")),
+			"diagram_spec": raw_q.get("diagramSpec", {}) if raw_q.get("diagramSpec") is Dictionary else {},
+			"cognitive_level": str(raw_q.get("cognitiveLevel", "")),
+			"cognitive_label": str(raw_q.get("cognitiveLabelVi", "")),
+			"knowledge_kind": str(raw_q.get("knowledgeKind", "")),
+			"knowledge_kind_label": str(raw_q.get("knowledgeKindLabelVi", "")),
 			"q": str(raw_q.get("stem", "")),
 			"fix": fix_joined,
 		}
@@ -4906,6 +5432,8 @@ func _retry_wrong_questions_from_review() -> void:
 	_quiz_correct_count = 0
 	_session_review_log.clear()
 	_focus_checkout_opened_msec = 0
+	if chat_bar != null:
+		chat_bar.visible = false
 	_render_current_diagnostic_question()
 	quiz_modal.visible = true
 
@@ -4959,27 +5487,32 @@ func _ensure_titan_boss_on_arena() -> void:
 	if ResourceLoader.exists(tpath):
 		_titan_boss_sprite.texture = load(tpath)
 	_titan_boss_base_pos = Vector2(640.0, 230.0)
+	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
+	var bslug: String = str(bspec.get("sprite", "boss-dao-ham"))
+	_is_bespoke_boss_sprite = BESPOKE_BOSS_SPRITES.has(bslug)
+
 	_titan_boss_sprite.position = _titan_boss_base_pos
 	_titan_boss_sprite.scale = Vector2(0.76, 0.76)
 	_titan_boss_sprite.z_index = 2
-	_titan_boss_sprite.modulate = _subject_titan_tint(cs.active_boss_subject)
+	# Boss có sprite riêng (boss-dao-ham / boss-phan-ung / boss-ngu-phap): ẩn quỷ đỏ chung để tôn trọn thiết kế từng môn!
+	var titan_tint: Color = _subject_titan_tint(cs.active_boss_subject)
+	_titan_boss_sprite.modulate = Color(titan_tint.r, titan_tint.g, titan_tint.b, 0.0 if _is_bespoke_boss_sprite else 0.42)
 	props_layer.add_child(_titan_boss_sprite)
 
-	# Avatar Boss đặc trưng từng môn (động liên tục với SpriteFrames idle/cast để không bao giờ bị đơ cứng!)
-	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
-	var bslug: String = str(bspec.get("sprite", "boss-dao-ham"))
+	# Avatar Boss đặc trưng từng môn (động liên tục với SpriteFrames idle/cast/hit/rage/defeat!)
 	var frames_path: String = "res://resources/characters/%s.tres" % bslug
 	if ResourceLoader.exists(frames_path):
 		_subject_boss_avatar = AnimatedSprite2D.new()
 		_subject_boss_avatar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_subject_boss_avatar.sprite_frames = load(frames_path) as SpriteFrames
-		_subject_boss_avatar.position = _titan_boss_base_pos + Vector2(0.0, 96.0)
-		_subject_boss_avatar.scale = Vector2(1.45, 1.45)
+		_subject_boss_avatar.position = _titan_boss_base_pos + Vector2(0.0, 42.0 if _is_bespoke_boss_sprite else 96.0)
+		var b_sc: float = 2.45 if _is_bespoke_boss_sprite else 1.45
+		_subject_boss_avatar.scale = Vector2(b_sc, b_sc)
 		_subject_boss_avatar.z_index = 3
-		if _subject_boss_avatar.sprite_frames != null and _subject_boss_avatar.sprite_frames.has_animation("cast"):
-			_subject_boss_avatar.play("cast")
-		elif _subject_boss_avatar.sprite_frames != null and _subject_boss_avatar.sprite_frames.has_animation("idle"):
+		if _subject_boss_avatar.sprite_frames != null and _subject_boss_avatar.sprite_frames.has_animation("idle"):
 			_subject_boss_avatar.play("idle")
+		elif _subject_boss_avatar.sprite_frames != null and _subject_boss_avatar.sprite_frames.has_animation("cast"):
+			_subject_boss_avatar.play("cast")
 		props_layer.add_child(_subject_boss_avatar)
 	if live_raid_vfx != null:
 		live_raid_vfx.boss_pos = _titan_boss_base_pos
@@ -5274,6 +5807,10 @@ func _build_live_onmap_boss_battle_hud() -> void:
 
 
 func start_live_onmap_boss_raid(subject_code: String) -> void:
+	# Luôn đồng bộ active_boss_subject để tên Boss, hình Boss và câu hỏi KHÔNG BAO GIỜ lệch môn!
+	var clean_subj_raid: String = subject_code.strip_edges().to_upper()
+	if CafeStateModel.SUBJECT_BOSS_ROSTER.has(clean_subj_raid):
+		cs.active_boss_subject = clean_subj_raid
 	if cs.current_zone != "boss-arena":
 		switch_zone("boss-arena")
 	_close_all_modals()
@@ -5405,16 +5942,19 @@ func _tick_live_raid_combat(delta: float) -> void:
 
 		if _titan_boss_flash_t > 0.0:
 			_titan_boss_flash_t = maxf(0.0, _titan_boss_flash_t - delta * 4.5)
-			_titan_boss_sprite.modulate = Color(2.6, 2.2, 1.9, 1.0)
+			_titan_boss_sprite.modulate = Color(2.6, 2.2, 1.9, 0.0 if _is_bespoke_boss_sprite else 0.72)
 		else:
-			_titan_boss_sprite.modulate = _subject_titan_tint(cs.active_boss_subject)
+			var base_tt: Color = _subject_titan_tint(cs.active_boss_subject)
+			_titan_boss_sprite.modulate = Color(base_tt.r, base_tt.g, base_tt.b, 0.0 if _is_bespoke_boss_sprite else 0.42)
 
 	if _subject_boss_avatar != null and is_instance_valid(_subject_boss_avatar):
-		var float_y: float = 96.0 + 7.0 * sin(Time.get_ticks_msec() * 0.0048)
+		var base_y_off: float = 42.0 if _is_bespoke_boss_sprite else 96.0
+		var float_y: float = base_y_off + 7.0 * sin(Time.get_ticks_msec() * 0.0048)
 		var sway_x: float = 6.0 * cos(Time.get_ticks_msec() * 0.0024)
 		var lunge_av: float = sin(_titan_boss_lunge_t * PI) * 52.0 if _titan_boss_lunge_t > 0.0 else 0.0
 		_subject_boss_avatar.position = _titan_boss_base_pos + Vector2(sway_x, float_y + lunge_av)
-		var av_sc: float = 1.45 + 0.045 * breath
+		var base_av_sc: float = 2.45 if _is_bespoke_boss_sprite else 1.45
+		var av_sc: float = base_av_sc + 0.045 * breath
 		_subject_boss_avatar.scale = Vector2(av_sc, av_sc)
 		if _titan_boss_flash_t > 0.0:
 			_subject_boss_avatar.modulate = Color(2.4, 2.0, 1.8, 1.0)
@@ -5472,6 +6012,7 @@ func dodge_or_shield_boss_aoe() -> void:
 	var target_x: float = clampf(player.global_position.x + dodge_dir * 175.0, 260.0, 1020.0)
 	player.global_position = Vector2(target_x, clampf(player.global_position.y - 6.0, 140.0, 468.0))
 	_spawn_fx_burst("walk_dust", player.global_position)
+	_spawn_fx_burst("parry_shield", player.global_position + Vector2(0, -26))
 	if live_raid_vfx != null:
 		live_raid_vfx.spawn_floating_text(player.global_position + Vector2(0, -64), "LƯỚT NÉ + KHIÊN CHẮN!", Color(0.45, 0.96, 1.0), 17)
 	_refresh_live_raid_top_and_party()
@@ -5517,11 +6058,13 @@ func _refresh_live_raid_top_and_party() -> void:
 	if not _live_raid_active or live_boss_top_hud == null:
 		return
 	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(cs.active_boss_subject)
-	_lbl_live_boss_name.text = "THỬ THÁCH: %s (Cấp %d) — Thể lực: %d / %d" % [
+	var buff_top: String = str(cs.get_active_drink_buff().get("label", ""))
+	_lbl_live_boss_name.text = "[Pha %d] %s — %d / %d%s" % [
+		cs.raid_phase,
 		str(bspec.get("name", "Thử thách THPT")),
-		cs.stage_level,
 		cs.raid_boss_hp,
 		cs.raid_boss_max_hp,
+		(" · " + buff_top) if not buff_top.is_empty() else "",
 	]
 	_bar_live_boss_hp.max_value = maxi(1, cs.raid_boss_max_hp)
 	_bar_live_boss_hp.value = clampi(cs.raid_boss_hp, 0, cs.raid_boss_max_hp)
@@ -5580,9 +6123,11 @@ func _render_live_dock_question() -> void:
 		scope_vi = cs._build_scope_badge_vi(str(q.get("subject", cs.active_boss_subject)), str(q.get("topic_title", "")))
 	if _lbl_live_boss_scope != null:
 		_lbl_live_boss_scope.text = "[%s]" % scope_vi
-	_lbl_dock_q_badge.text = "[Hiệp %d · %s] — %s" % [
+	var kk_lbl_dock: String = str(q.get("knowledge_kind_label", CafeStateModel.knowledge_kind_label_vi(CafeStateModel.infer_knowledge_kind(q)))).strip_edges()
+	_lbl_dock_q_badge.text = "[Hiệp %d · %s · %s] — %s" % [
 		_quiz_idx + 1,
 		_clean_student_copy_gd(scope_vi),
+		kk_lbl_dock,
 		_clean_student_copy_gd(str(q.get("part_label", "Phần 1"))),
 	]
 	var passage_s: String = CafeStateModel.format_math_chem_vi(str(q.get("context_passage", "")).strip_edges())
@@ -5730,16 +6275,44 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 		live_raid_vfx.aoe_active = false
 		_aoe_cast_cooldown = 8.0
 
-	var r_turn: Dictionary = cs.resolve_raid_combat_turn(is_ok, acc_pts, elapsed_ms, _armed_ultimate)
+	var r_turn: Dictionary = cs.resolve_raid_combat_turn(is_ok, acc_pts, elapsed_ms, _armed_ultimate, CafeStateModel.infer_knowledge_kind(q))
 	_armed_ultimate = false
 	var boss_hit_pos: Vector2 = _titan_boss_base_pos + Vector2(0.0, 28.0)
 
 	if landed_hit:
 		if is_ok:
 			_quiz_correct_count += 1
+		if bool(r_turn.get("phase_changed", false)):
+			show_toast(str(r_turn.get("bark_vi", "[PHA 2] Boss Cuồng Nộ!")))
+			if not cs.reduce_motion:
+				_spawn_fx_burst("dawn_bell_wave", boss_hit_pos)
+			_aoe_cast_duration = 5.2 if str(CafeStateModel.get_boss_for_subject(cs.active_boss_subject).get("mechanic_id", "")) == "crit_rush" else 6.2
 		_play_cafe_audio("sfx/sfx_boss_hit.wav", sfx_fx_player)
 		_titan_boss_flash_t = 1.0
-		_battle_trauma = 0.76 if bool(r_turn["is_crit"]) else 0.45
+		if not cs.reduce_motion:
+			_battle_trauma = 0.76 if bool(r_turn["is_crit"]) else 0.45
+			_hitstop_timer = 0.055 if (bool(r_turn["is_crit"]) or bool(r_turn["is_ultimate"])) else 0.025
+
+		var hit_kk: String = CafeStateModel.infer_knowledge_kind(q)
+		var is_insight_hit: bool = (hit_kk in ["theory", "concept_trap"])
+		var subj_col: Color = _subject_aura_color(cs.active_boss_subject)
+		var boss_enraged_now: bool = (cs.raid_boss_hp > 0 and float(cs.raid_boss_hp) / maxf(1.0, float(cs.raid_boss_max_hp)) <= 0.40)
+
+		# Phát hoạt ảnh thật hit / rage / defeat trên sprite Boss
+		if _subject_boss_avatar != null and is_instance_valid(_subject_boss_avatar) and _subject_boss_avatar.sprite_frames != null:
+			if cs.raid_status == "VICTORY" and _subject_boss_avatar.sprite_frames.has_animation("defeat"):
+				_subject_boss_avatar.play("defeat")
+			elif _subject_boss_avatar.sprite_frames.has_animation("hit"):
+				_subject_boss_avatar.play("hit")
+				get_tree().create_timer(0.32).timeout.connect(func() -> void:
+					if is_instance_valid(_subject_boss_avatar) and _subject_boss_avatar.sprite_frames != null:
+						if cs.raid_status == "VICTORY" and _subject_boss_avatar.sprite_frames.has_animation("defeat"):
+							_subject_boss_avatar.play("defeat")
+						elif boss_enraged_now and _subject_boss_avatar.sprite_frames.has_animation("rage"):
+							_subject_boss_avatar.play("rage")
+						elif _subject_boss_avatar.sprite_frames.has_animation("idle"):
+							_subject_boss_avatar.play("idle")
+				)
 
 		# Nhân vật lao nhát chém bằng hiệu ứng sprite để không làm lệch vị trí di chuyển thật
 		var orig_pos: Vector2 = player.global_position
@@ -5753,21 +6326,29 @@ func _apply_live_raid_answer_outcome(q: Dictionary, outcome: Dictionary) -> void
 		player.call("trigger_action_pose", "cast", 0.75)
 
 		if live_raid_vfx != null:
-			live_raid_vfx.spawn_projectile(orig_pos + Vector2(0, -28), boss_hit_pos, Color(0.32, 0.98, 0.92), 0.26, 13.0)
-			live_raid_vfx.spawn_shockwave(boss_hit_pos, Color(1.0, 0.86, 0.32, 0.95), 145.0, 0.42)
+			live_raid_vfx.boss_enraged = boss_enraged_now
+			live_raid_vfx.spawn_projectile(orig_pos + Vector2(0, -28), boss_hit_pos, Color(0.98, 0.80, 0.28) if is_insight_hit else subj_col, 0.26, 13.0, -42.0)
+			live_raid_vfx.spawn_shockwave(boss_hit_pos, Color(1.0, 0.86, 0.32, 0.95), 155.0, 0.42)
+			live_raid_vfx.trigger_impact_flash(boss_hit_pos, Color(1.0, 0.90, 0.42) if is_insight_hit else subj_col)
 			for an in _raid_ally_nodes:
 				if is_instance_valid(an):
-					live_raid_vfx.spawn_projectile(an.global_position + Vector2(0, -28), boss_hit_pos, Color(1.0, 0.74, 0.28), 0.30, 10.0)
+					live_raid_vfx.spawn_projectile(an.global_position + Vector2(0, -28), boss_hit_pos, Color(1.0, 0.74, 0.28), 0.30, 10.0, -30.0)
 			var dmg_tag: String = "%s -%d Thể lực (CHUỖI x%d)" % [
-				"PHÁ CHIÊU + ĐÒN MẠNH x1.5!" if interrupted_aoe else ("TUYỆT KỸ 2.0x!" if bool(r_turn["is_ultimate"]) else ("ĐÒN MẠNH x1.5!" if bool(r_turn["is_crit"]) else "LIÊN KÍCH!")),
+				"PHÁ CHIÊU + ĐÒN MẠNH x1.5!" if interrupted_aoe else ("TUYỆT KỸ 2.0x!" if bool(r_turn["is_ultimate"]) else ("HIỂU BẢN CHẤT!" if is_insight_hit else ("ĐÒN MẠNH x1.5!" if bool(r_turn["is_crit"]) else "LIÊN KÍCH!"))),
 				int(r_turn["total_damage"]),
 				int(r_turn["combo"]),
 			]
 			live_raid_vfx.spawn_floating_text(boss_hit_pos + Vector2(0, -48), dmg_tag, Color(1.0, 0.92, 0.30), 24)
 
-		_spawn_fx_burst("slash_teal", boss_hit_pos)
 		if bool(r_turn["is_crit"]) or bool(r_turn["is_ultimate"]):
+			_spawn_fx_burst("subject_crit", boss_hit_pos)
 			_spawn_fx_burst("victory_burst", boss_hit_pos + Vector2(0, -18))
+		elif is_insight_hit:
+			_spawn_fx_burst("theory_insight", boss_hit_pos)
+		else:
+			_spawn_fx_burst("slash_teal", boss_hit_pos)
+		if interrupted_aoe:
+			_spawn_fx_burst("parry_shield", player.global_position + Vector2(0, -28))
 
 		_lbl_dock_feedback.add_theme_color_override("font_color", C_TEAL_BRIGHT)
 		var clean_corr_ok: String = CafeStateModel.format_math_chem_vi(str(outcome.get("correct_text", "")))
@@ -5831,6 +6412,7 @@ func _advance_live_raid_wave() -> void:
 
 	_stop_live_onmap_boss_raid()
 	var is_win: bool = (cs.raid_status == "VICTORY")
+	var total_rounds: int = maxi(1, _session_review_log.size())
 	if is_win:
 		_play_cafe_audio("sfx/sfx_combo_burst.wav", sfx_fx_player)
 		var gained: int = cs.award_boss_victory(cs.stage_level)
@@ -5840,7 +6422,7 @@ func _advance_live_raid_wave() -> void:
 			lbl_victory_detail.text = "VƯỢT THỬ THÁCH LỚN (Chuỗi đỉnh x%d · Đúng %d/%d hiệp)!\nNhận +%d Xu & mở Bảng Chữa Đề bên dưới!" % [
 				cs.raid_max_combo,
 				_quiz_correct_count,
-				_quiz_set.size(),
+				total_rounds,
 				gained,
 			]
 			victory_modal.visible = true
@@ -5849,7 +6431,7 @@ func _advance_live_raid_wave() -> void:
 		if victory_modal != null and lbl_victory_detail != null:
 			lbl_victory_detail.text = "CHƯA VƯỢT QUA LẦN NÀY (Đúng %d/%d hiệp).\nKhông mất Chuỗi hay Điểm rèn luyện — mở Bảng Chữa Đề để ôn lại nhé!" % [
 				_quiz_correct_count,
-				_quiz_set.size(),
+				total_rounds,
 			]
 			victory_modal.visible = true
 	if boss_hud != null and cs.current_zone == "boss-arena":

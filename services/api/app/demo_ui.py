@@ -6,7 +6,6 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 _resolved = Path(__file__).resolve()
 _REPO_ROOT = _resolved.parents[3] if len(_resolved.parents) > 3 else _resolved.parents[-1]
 _BERMUDA_PATHS = [
-    _REPO_ROOT / 'mp3' / 'jeremayjimenez-bermuda-eas-alarm-2025-my-own-alarm-441470.mp3',
     _REPO_ROOT / 'app' / 'android' / 'app' / 'src' / 'main' / 'res' / 'raw' / 'alarm_bermuda.mp3',
 ]
 
@@ -1945,7 +1944,6 @@ window.addEventListener('DOMContentLoaded', () => {
 def create_demo_router() -> APIRouter:
     router = APIRouter()
 
-    @router.get('/', include_in_schema=False)
     @router.get('/demo', response_class=HTMLResponse, include_in_schema=False)
     def demo_console() -> HTMLResponse:
         return HTMLResponse(content=_PRODUCT_HTML)
