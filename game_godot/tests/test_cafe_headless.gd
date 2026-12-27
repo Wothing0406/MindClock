@@ -1034,6 +1034,38 @@ func _run_suite() -> void:
 		return
 	game.call("_close_all_modals")
 
+	# Shifted-Logistic Elo (Pelánek, 2016) + Difficulty Tiers + Daily Quests + Anti-rapid-guess
+	var elo_win: Dictionary = CafeStateModel.apply_shifted_logistic_elo(1000, 1000, true, 0.25, 24.0)
+	var elo_loss: Dictionary = CafeStateModel.apply_shifted_logistic_elo(1000, 1000, false, 0.25, 24.0)
+	if int(elo_win["delta"]) != 9 or int(elo_loss["delta"]) != -15:
+		printerr("FAIL: Shifted-logistic Elo (g=0.25, K=24, matched) must be +9 / -15, got %s / %s" % [str(elo_win["delta"]), str(elo_loss["delta"])])
+		get_tree().quit(1)
+		return
+	var tiered_qs: Array = state_node.call("get_questions_for_subject", "TOAN", 3)
+	if tiered_qs.is_empty() or int(tiered_qs[0].get("difficulty_tier", 0)) < 1 or str(tiered_qs[0].get("difficulty_label_vi", "")).is_empty():
+		printerr("FAIL: Questions must carry difficulty_tier (1..4) and difficulty_label_vi")
+		get_tree().quit(1)
+		return
+	var rapid_ev: Dictionary = state_node.call("record_elo_turn", tiered_qs[0], true, "quick_practice", 900, false)
+	var assist_ev: Dictionary = state_node.call("record_elo_turn", tiered_qs[0], true, "quick_practice", 8000, true)
+	if str(rapid_ev.get("frozen_reason", "")) != "rapid_guess" or int(rapid_ev["delta"]) != 0 or str(assist_ev.get("frozen_reason", "")) != "assisted_50_50" or int(assist_ev["delta"]) != 0:
+		printerr("FAIL: Rapid guess (<2.5s) and 50/50 assisted turns must freeze Elo updates")
+		get_tree().quit(1)
+		return
+	state_node.call("ensure_daily_quests_fresh")
+	(state_node.get("daily_quest_progress") as Dictionary)["practice_3"] = 3
+	(state_node.get("daily_quest_claimed") as Dictionary)["practice_3"] = false
+	var q_got1: int = int(state_node.call("claim_daily_quest", "practice_3"))
+	var q_got2: int = int(state_node.call("claim_daily_quest", "practice_3"))
+	if q_got1 != 15 or q_got2 != 0:
+		printerr("FAIL: Daily quest claim must grant 15 coins once (got %d, %d)" % [q_got1, q_got2])
+		get_tree().quit(1)
+		return
+	# Reset test pollution in local meta
+	(state_node.get("mastery_elo") as Dictionary).clear()
+	(state_node.get("subject_attempt_counts") as Dictionary).clear()
+	state_node.set("pvp_elo", 1000)
+	state_node.set("stage_level", 1)
 	state_node.set("today_focus_minutes", 0)
 	state_node.set("audio_muted", false)
 	state_node.set("reduce_motion", false)

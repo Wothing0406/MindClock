@@ -111,6 +111,8 @@ var _focus_checkout_opened_msec: int = 0
 
 # Overlays trong game
 var lobby_modal: PanelContainer = null
+var daily_quest_modal: PanelContainer = null
+var _daily_quest_vbox: VBoxContainer = null
 var lbl_lobby_selected: Label = null
 var input_lobby_room_code: LineEdit = null
 var _draft_lobby_hero: String = "an-nhien"
@@ -1329,12 +1331,13 @@ func _any_modal_open() -> bool:
 		or (quiz_modal != null and quiz_modal.visible)
 		or (victory_modal != null and victory_modal.visible)
 		or (exam_review_modal != null and exam_review_modal.visible)
+		or (daily_quest_modal != null and daily_quest_modal.visible)
 		or (break_penalty_modal != null and break_penalty_modal.visible)
 	)
 
 
 func _close_all_modals(keep_toast: bool = false) -> void:
-	for m in [lobby_modal, room_cache_modal, peer_modal, menu_modal, npc_modal, raid_lobby_modal, quiz_modal, victory_modal, exam_review_modal, break_penalty_modal]:
+	for m in [lobby_modal, room_cache_modal, peer_modal, menu_modal, npc_modal, raid_lobby_modal, quiz_modal, victory_modal, exam_review_modal, break_penalty_modal, daily_quest_modal]:
 		if m != null:
 			m.visible = false
 	_vietsub_typing = false
@@ -1710,7 +1713,7 @@ func _build_in_engine_hud() -> void:
 	btn_sw_quest.text = "!"
 	_style_btn(btn_sw_quest, true, 14)
 	btn_sw_quest.pressed.connect(func() -> void:
-		open_diagnostic_quiz_session("quick_practice", cs.burn_subject)
+		_open_daily_quest_modal()
 	)
 	sw_row1.add_child(btn_sw_quest)
 
@@ -1880,6 +1883,7 @@ func _build_in_engine_hud() -> void:
 	_build_focus_room_pixel_clock_panel()
 	_build_group_challenge_hud()
 	_build_break_penalty_modal()
+	_build_daily_quest_modal()
 
 	# 4. Các hộp thoại chữ lớn rõ nét + Thanh Chiến Đấu Boss Trực Tiếp Trên Bản Đồ (T139)
 	_build_menu_order_modal()
@@ -2862,10 +2866,12 @@ func _refresh_hud_labels() -> void:
 	if lbl_stardew_day_subj != null:
 		lbl_stardew_day_subj.text = "%s · %s" % [cs.grade_level, CafeStateModel.subject_label_vi(cs.burn_subject)]
 	if lbl_stardew_coins != null:
+		var m_elo: int = cs.get_subject_elo(cs.burn_subject)
+		var m_rk: String = CafeStateModel.elo_rank_label_vi(m_elo)
 		if cs.today_focus_minutes > 0:
-			lbl_stardew_coins.text = "%d Xu · Chuỗi %dd · %dp học" % [cs.coins, cs.streak, cs.today_focus_minutes]
+			lbl_stardew_coins.text = "%d Xu · %dp học · %d %s" % [cs.coins, cs.today_focus_minutes, m_elo, m_rk]
 		else:
-			lbl_stardew_coins.text = "%d Xu · Chuỗi %dd · Khiên %d" % [cs.coins, cs.streak, cs.streak_shields]
+			lbl_stardew_coins.text = "%d Xu · Chuỗi %dd · %d %s" % [cs.coins, cs.streak, m_elo, m_rk]
 		var streak_color: Color = Color(0.05, 0.45, 0.44) if cs.streak >= 7 else (Color(0.76, 0.28, 0.04) if cs.streak >= 1 else Color(0.45, 0.34, 0.18))
 		lbl_stardew_coins.add_theme_color_override("font_color", streak_color)
 	_on_burn_clock_ticked(cs.burn_remaining_seconds, cs.burn_running, cs.burn_completed_unclaimed)
@@ -3137,7 +3143,10 @@ func _refresh_menu_modal_items() -> void:
 		var is_active: bool = (cs.served_drink_id == iid)
 		var is_owned: bool = cs.owned_drinks.has(iid)
 		var itag: String = "[Đang đặt]" if is_active else ("[Đã mua · Bấm đặt]" if is_owned else (("%d Xu · Bấm mua" % icost) if cs.coins >= icost else ("%d Xu · Thiếu %d Xu" % [icost, icost - cs.coins])))
-		ibtn.text = "%s (%s)\n%s" % [str(item["name"]), itag, str(item["desc"])]
+		var extra_note: String = str(item["desc"])
+		if iid == "ca-phe-sua-da" and CafeStateModel.is_caffeine_cutoff_hour():
+			extra_note += " · [Sau 14:00: dễ khó ngủ, nên chọn trà/soda]"
+		ibtn.text = "%s (%s)\n%s" % [str(item["name"]), itag, extra_note]
 		if is_active:
 			_style_btn(ibtn, true, 15)
 		else:
@@ -3150,9 +3159,84 @@ func _open_menu_modal() -> void:
 	if lbl_menu_wallet_title != null:
 		lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR BÀN HỌC & KHIÊN CHUỖI — VÍ: %d XU · KHIÊN: %d" % [cs.coins, cs.streak_shields]
 	if _lbl_menu_status != null:
-		_lbl_menu_status.text = "Ví hiện có %d Xu · Chọn món bên dưới để mua và đặt trực tiếp lên bàn học." % cs.coins
+		var ab_lbl: String = str(cs.get_active_drink_buff().get("label", ""))
+		_lbl_menu_status.text = "Ví: %d Xu · %s" % [cs.coins, ("Đang dùng: " + ab_lbl) if not ab_lbl.is_empty() else "Chưa chọn đồ uống đặt lên bàn."]
 	_play_cafe_audio("npc_chimes/chime_minh_barista.wav", sfx_chime_player)
 	menu_modal.visible = true
+
+
+func _build_daily_quest_modal() -> void:
+	daily_quest_modal = PanelContainer.new()
+	daily_quest_modal.visible = false
+	daily_quest_modal.anchor_left = 0.22
+	daily_quest_modal.anchor_right = 0.78
+	daily_quest_modal.anchor_top = 0.20
+	daily_quest_modal.anchor_bottom = 0.78
+	daily_quest_modal.add_theme_stylebox_override("panel", _make_card_style(C_NIGHT, C_BORDER_WARM))
+	hud_layer.add_child(daily_quest_modal)
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 10)
+	daily_quest_modal.add_child(root)
+
+	var hdr := HBoxContainer.new()
+	root.add_child(hdr)
+	var title := Label.new()
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text = "NHIỆM VỤ HÔM NAY · KIẾM XU"
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", C_SUNRISE)
+	hdr.add_child(title)
+	var btn_close := Button.new()
+	btn_close.text = "Đóng"
+	_style_btn(btn_close, false, 15)
+	btn_close.pressed.connect(_close_all_modals)
+	hdr.add_child(btn_close)
+
+	_daily_quest_vbox = VBoxContainer.new()
+	_daily_quest_vbox.add_theme_constant_override("separation", 8)
+	root.add_child(_daily_quest_vbox)
+
+
+func _open_daily_quest_modal() -> void:
+	_close_all_modals(true)
+	cs.ensure_daily_quests_fresh()
+	if _daily_quest_vbox != null:
+		for ch in _daily_quest_vbox.get_children():
+			ch.queue_free()
+		for qdef in CafeStateModel.DAILY_QUESTS_DEF:
+			var qid: String = str(qdef["id"])
+			var tgt: int = int(qdef["target"])
+			var cur: int = mini(tgt, int(cs.daily_quest_progress.get(qid, 0)))
+			var claimed: bool = bool(cs.daily_quest_claimed.get(qid, false))
+			var reward: int = int(qdef["reward"])
+			var row := PanelContainer.new()
+			row.add_theme_stylebox_override("panel", _make_card_style(C_PAPER, C_OUTLINE))
+			_daily_quest_vbox.add_child(row)
+			var hb := HBoxContainer.new()
+			hb.add_theme_constant_override("separation", 10)
+			row.add_child(hb)
+			var lbl := Label.new()
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lbl.text = "%s\nTiến độ: %d/%d · Thưởng +%d Xu" % [str(qdef["title"]), cur, tgt, reward]
+			lbl.add_theme_font_size_override("font_size", 16)
+			lbl.add_theme_color_override("font_color", C_INK)
+			hb.add_child(lbl)
+			var btn := Button.new()
+			btn.custom_minimum_size = Vector2(126, 40)
+			btn.text = "Đã nhận" if claimed else ("Nhận +%d Xu" % reward if cur >= tgt else "Chưa xong")
+			btn.disabled = claimed or cur < tgt
+			_style_btn(btn, (not claimed and cur >= tgt), 14)
+			btn.pressed.connect(func() -> void:
+				var got: int = cs.claim_daily_quest(qid)
+				if got > 0:
+					show_toast("Đã nhận +%d Xu từ nhiệm vụ hôm nay!" % got)
+				_refresh_hud_labels()
+				_open_daily_quest_modal()
+			)
+			hb.add_child(btn)
+	daily_quest_modal.visible = true
 
 
 func _build_npc_dialogue_modal() -> void:
@@ -3826,12 +3910,12 @@ func _refresh_group_challenge_banner() -> void:
 		if cs.team_alpha_members.is_empty():
 			cs.setup_team_pvp_lobby(cs.team_pvp_format, cs.burn_subject)
 		if lbl_group_challenge_hdr != null:
-			lbl_group_challenge_hdr.text = "ĐÀI THÁCH THỨC & ĐẤU NHÓM %s (%s) — Môn %s · Đội Đỏ (%d) vs Đội Xanh (%d)" % [
+			lbl_group_challenge_hdr.text = "ĐẤU NHÓM %s (%s) — Môn %s · Elo Nhóm: %d (%s)" % [
 				cs.team_pvp_format.to_upper(),
 				cs.team_pvp_code,
 				CafeStateModel.subject_label_vi(cs.burn_subject),
-				cs.team_alpha_members.size(),
-				cs.team_omega_members.size(),
+				cs.pvp_elo,
+				CafeStateModel.elo_rank_label_vi(cs.pvp_elo),
 			]
 		if _btn_boss_hud_primary != null:
 			_btn_boss_hud_primary.text = "Đua đề %s" % cs.team_pvp_format.to_upper()
@@ -5120,12 +5204,12 @@ func _render_current_diagnostic_question() -> void:
 	if _lbl_quiz_part_badge != null:
 		var base_part: String = _clean_student_copy_gd(str(q.get("part_label", "Phần 1 · Chọn 1 đáp án")))
 		var kk_lbl: String = str(q.get("knowledge_kind_label", CafeStateModel.knowledge_kind_label_vi(CafeStateModel.infer_knowledge_kind(q)))).strip_edges()
-		var cog_lbl: String = str(q.get("cognitive_label", "")).strip_edges()
+		var tier_lbl: String = str(q.get("difficulty_label_vi", CafeStateModel.difficulty_label_vi(int(q.get("difficulty_tier", 2))))).strip_edges()
+		var item_elo_v: int = int(q.get("item_elo", 1000))
 		var parts_arr: Array[String] = [base_part]
 		if not kk_lbl.is_empty():
 			parts_arr.append(kk_lbl)
-		if not cog_lbl.is_empty():
-			parts_arr.append(cog_lbl)
+		parts_arr.append("Mức: %s (Elo %d)" % [tier_lbl, item_elo_v])
 		_lbl_quiz_part_badge.text = " · ".join(parts_arr)
 	var topic_raw_str: String = _clean_student_copy_gd(str(q.get("topic_title", "Bài học trong tuần")))
 	_lbl_quiz_topic.text = "%s · %s" % [
@@ -5192,7 +5276,22 @@ func _present_diagnostic_outcome(outcome: Dictionary) -> void:
 		"fix_vi": str(outcome.get("fix_vi", "")),
 	})
 	var elapsed_ms: int = maxi(400, Time.get_ticks_msec() - _question_opened_msec)
-	var combat_banner: String = ""
+	var assisted_now: bool = bool(cur_q.get("assisted_50_50", false))
+	var elo_ev: Dictionary = cs.record_elo_turn(cur_q, is_ok, _quiz_mode, elapsed_ms, assisted_now)
+	var elo_note: String = ""
+	if str(elo_ev.get("frozen_reason", "")) == "assisted_50_50":
+		elo_note = "Có dùng 50/50 — không tính Elo"
+	elif str(elo_ev.get("frozen_reason", "")) == "rapid_guess":
+		elo_note = "Bấm nhanh (<2,5s) — đọc kỹ hơn, không tính Elo"
+	else:
+		elo_note = "Elo %s: %d → %d (%+d · %s)" % [
+			CafeStateModel.subject_label_vi(str(elo_ev["subject"])),
+			int(elo_ev["before"]),
+			int(elo_ev["after"]),
+			int(elo_ev["delta"]),
+			str(elo_ev["rank_vi"]),
+		]
+	var combat_banner: String = "[%s]\n" % elo_note
 	if _quiz_mode == "boss_battle":
 		var r_turn: Dictionary = cs.resolve_raid_combat_turn(is_ok, 100 if is_ok else 0, elapsed_ms, _armed_ultimate)
 		_armed_ultimate = false
@@ -6012,7 +6111,8 @@ func _build_live_onmap_boss_battle_hud() -> void:
 					_quiz_idx = (_quiz_idx + 1) % _quiz_set.size()
 					_render_live_dock_question()
 				elif it_id == "fifty_fifty":
-					var ci: int = int(q_now.get("answer_idx", 0))
+					q_now["assisted_50_50"] = true
+					var ci: int = int(q_now.get("correct", q_now.get("answer_idx", 0)))
 					var hidden_cnt: int = 0
 					for oi in range(_dock_mcq_btns.size()):
 						if oi != ci and hidden_cnt < 2:

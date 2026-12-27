@@ -741,6 +741,34 @@ var active_boss_subject: String = "TOAN"
 var total_practiced_in_cafe: int = 0
 var fixed_mistakes_in_cafe: int = 0
 var current_zone: String = "cafe-main"
+
+# --- Hệ thống Độ khó 4 bậc + Shifted-Logistic Elo (Pelánek, 2016) + Nhiệm vụ ngày ---
+const DIFFICULTY_TIER_LABELS: Dictionary = {
+	1: "Cơ bản",
+	2: "Hiểu bài",
+	3: "Vận dụng",
+	4: "Chinh phục",
+}
+const DIFFICULTY_TIER_ELOS: Dictionary = {
+	1: 880,
+	2: 1000,
+	3: 1140,
+	4: 1280,
+}
+const MATCH_LEDGER_PATH: String = "user://match_ledger.jsonl"
+const DAILY_QUESTS_DEF: Array[Dictionary] = [
+	{"id": "practice_3", "title": "Làm 3 câu luyện hoặc chuông sáng", "target": 3, "reward": 15},
+	{"id": "solo_focus", "title": "Chốt 1 ca học tập trung", "target": 1, "reward": 25},
+	{"id": "arena_match", "title": "Chơi 1 trận Đua nhóm hoặc Boss", "target": 1, "reward": 20},
+]
+
+var mastery_elo: Dictionary = {}
+var subject_attempt_counts: Dictionary = {}
+var pvp_elo: int = 1000
+var pvp_matches_count: int = 0
+var daily_quest_date: String = ""
+var daily_quest_progress: Dictionary = {"practice_3": 0, "solo_focus": 0, "arena_match": 0}
+var daily_quest_claimed: Dictionary = {"practice_3": false, "solo_focus": false, "arena_match": false}
 var api_base_url: String = ""
 var auth_token: String = ""
 
@@ -1340,6 +1368,14 @@ func _save_local_meta() -> void:
 	cfg.set_value("meta", "voice_volume", voice_volume)
 	cfg.set_value("meta", "reduce_motion", reduce_motion)
 	cfg.set_value("meta", "today_focus_minutes", today_focus_minutes)
+	cfg.set_value("elo", "mastery_elo", mastery_elo)
+	cfg.set_value("elo", "subject_attempt_counts", subject_attempt_counts)
+	cfg.set_value("elo", "pvp_elo", pvp_elo)
+	cfg.set_value("elo", "pvp_matches_count", pvp_matches_count)
+	cfg.set_value("elo", "stage_level", stage_level)
+	cfg.set_value("quests", "date", daily_quest_date)
+	cfg.set_value("quests", "progress", daily_quest_progress)
+	cfg.set_value("quests", "claimed", daily_quest_claimed)
 	cfg.save(LOCAL_META_CFG_PATH)
 
 
@@ -1385,6 +1421,187 @@ func _load_local_meta() -> void:
 	voice_volume = clampf(float(cfg.get_value("meta", "voice_volume", voice_volume)), 0.0, 1.0)
 	reduce_motion = bool(cfg.get_value("meta", "reduce_motion", reduce_motion))
 	today_focus_minutes = maxi(0, int(cfg.get_value("meta", "today_focus_minutes", today_focus_minutes)))
+	var saved_m_elo = cfg.get_value("elo", "mastery_elo", {})
+	if saved_m_elo is Dictionary:
+		mastery_elo = saved_m_elo.duplicate()
+	var saved_s_cnt = cfg.get_value("elo", "subject_attempt_counts", {})
+	if saved_s_cnt is Dictionary:
+		subject_attempt_counts = saved_s_cnt.duplicate()
+	pvp_elo = clampi(int(cfg.get_value("elo", "pvp_elo", 1000)), 400, 2600)
+	pvp_matches_count = maxi(0, int(cfg.get_value("elo", "pvp_matches_count", 0)))
+	stage_level = clampi(int(cfg.get_value("elo", "stage_level", 1)), 1, 20)
+	daily_quest_date = str(cfg.get_value("quests", "date", ""))
+	var saved_qp = cfg.get_value("quests", "progress", {})
+	if saved_qp is Dictionary:
+		daily_quest_progress = saved_qp.duplicate()
+	var saved_qc = cfg.get_value("quests", "claimed", {})
+	if saved_qc is Dictionary:
+		daily_quest_claimed = saved_qc.duplicate()
+	ensure_daily_quests_fresh()
+
+
+func get_subject_elo(subject_code: String) -> int:
+	var clean: String = subject_code.strip_edges().to_upper()
+	if clean.is_empty():
+		clean = burn_subject
+	return clampi(int(mastery_elo.get(clean, 1000)), 400, 2600)
+
+
+static func elo_rank_label_vi(elo_val: int) -> String:
+	if elo_val < 920:
+		return "Khởi đầu"
+	if elo_val < 1060:
+		return "Đồng"
+	if elo_val < 1200:
+		return "Bạc"
+	if elo_val < 1350:
+		return "Vàng"
+	return "Bạch kim"
+
+
+static func difficulty_label_vi(tier: int) -> String:
+	return str(DIFFICULTY_TIER_LABELS.get(clampi(tier, 1, 4), "Hiểu bài"))
+
+
+func compute_target_difficulty_tier(subject_code: String) -> int:
+	var s_elo: int = get_subject_elo(subject_code)
+	var base_t: int = 1
+	if s_elo >= 1220 or stage_level >= 5:
+		base_t = 4
+	elif s_elo >= 1080 or stage_level >= 3:
+		base_t = 3
+	elif s_elo >= 950 or stage_level >= 2:
+		base_t = 2
+	if combat_win_streak >= 3:
+		base_t += 1
+	if consecutive_wrong_answers >= 2:
+		base_t -= 1
+	return clampi(base_t, 1, 4)
+
+
+func tag_question_difficulty(q: Dictionary, target_tier: int) -> Dictionary:
+	var out: Dictionary = q
+	var tier: int = int(out.get("difficultyTier", out.get("difficulty_tier", 0)))
+	if tier < 1 or tier > 4:
+		var ep: int = int(out.get("exam_part", 1))
+		if ep <= 1:
+			tier = clampi(target_tier - 1, 1, 3)
+		elif ep == 2:
+			tier = clampi(target_tier, 2, 4)
+		else:
+			tier = clampi(target_tier + 1, 2, 4)
+	out["difficulty_tier"] = tier
+	out["difficulty_label_vi"] = difficulty_label_vi(tier)
+	out["item_elo"] = int(out.get("item_elo", DIFFICULTY_TIER_ELOS.get(tier, 1000)))
+	return out
+
+
+static func apply_shifted_logistic_elo(student_elo: int, item_elo: int, is_correct: bool, guessing_floor: float, k_factor: float) -> Dictionary:
+	# Shifted-logistic Elo (Pelánek, 2016) tính đến sàn đoán mò g (0.25 MCQ 4 đáp án, 0.50 Đúng/Sai)
+	var g: float = clampf(guessing_floor, 0.0, 0.5)
+	var expected: float = g + (1.0 - g) / (1.0 + pow(10.0, float(item_elo - student_elo) / 400.0))
+	var actual: float = 1.0 if is_correct else 0.0
+	var delta: int = int(round(k_factor * (actual - expected)))
+	var after: int = clampi(student_elo + delta, 400, 2600)
+	return {"expected": expected, "delta": delta, "after": after}
+
+
+func _append_match_ledger(entry: Dictionary) -> void:
+	var f := FileAccess.open(MATCH_LEDGER_PATH, FileAccess.READ_WRITE if FileAccess.file_exists(MATCH_LEDGER_PATH) else FileAccess.WRITE)
+	if f == null:
+		return
+	f.seek_end()
+	f.store_line(JSON.stringify(entry))
+	f.close()
+
+
+func record_elo_turn(q: Dictionary, is_correct: bool, mode: String, elapsed_ms: int, assisted: bool = false) -> Dictionary:
+	var subj: String = str(q.get("subject", burn_subject)).strip_edges().to_upper()
+	if subj.is_empty():
+		subj = "TOAN"
+	var q_fmt: String = str(q.get("format", "mcq"))
+	var g_floor: float = 0.25 if q_fmt == "mcq" else (0.50 if q_fmt == "true_false_4" else 0.0)
+	var min_read_ms: int = 2500 if q_fmt == "mcq" else 4500
+	var is_rapid: bool = elapsed_ms < min_read_ms
+	var before: int = get_subject_elo(subj)
+	var item_elo: int = int(q.get("item_elo", DIFFICULTY_TIER_ELOS.get(int(q.get("difficulty_tier", 2)), 1000)))
+	var tries: int = int(subject_attempt_counts.get(subj, 0))
+	var k_val: float = 32.0 if tries < 12 else 24.0
+	var frozen_reason: String = ""
+	var delta: int = 0
+	var after: int = before
+	if assisted:
+		frozen_reason = "assisted_50_50"
+	elif is_rapid:
+		frozen_reason = "rapid_guess"
+	else:
+		var res: Dictionary = apply_shifted_logistic_elo(before, item_elo, is_correct, g_floor, k_val)
+		delta = int(res["delta"])
+		after = int(res["after"])
+		mastery_elo[subj] = after
+		subject_attempt_counts[subj] = tries + 1
+	bump_daily_quest("practice_3", 1)
+	_append_match_ledger({
+		"ts": int(Time.get_unix_time_from_system()),
+		"subject": subj,
+		"mode": mode,
+		"item_id": str(q.get("id", "")),
+		"tier": int(q.get("difficulty_tier", 2)),
+		"assisted": assisted,
+		"elapsed_ms": elapsed_ms,
+		"rapid_guess": is_rapid,
+		"correct": is_correct,
+		"delta_elo": delta,
+		"elo_after": after,
+	})
+	_save_local_meta()
+	return {
+		"subject": subj,
+		"before": before,
+		"after": after,
+		"delta": delta,
+		"frozen_reason": frozen_reason,
+		"rank_vi": elo_rank_label_vi(after),
+	}
+
+
+func ensure_daily_quests_fresh() -> void:
+	var dt: Dictionary = Time.get_date_dict_from_system()
+	var today_key: String = "%04d-%02d-%02d" % [int(dt["year"]), int(dt["month"]), int(dt["day"])]
+	if daily_quest_date != today_key:
+		daily_quest_date = today_key
+		daily_quest_progress = {"practice_3": 0, "solo_focus": 0, "arena_match": 0}
+		daily_quest_claimed = {"practice_3": false, "solo_focus": false, "arena_match": false}
+
+
+func bump_daily_quest(qid: String, amount: int = 1) -> void:
+	ensure_daily_quests_fresh()
+	var cur: int = int(daily_quest_progress.get(qid, 0))
+	daily_quest_progress[qid] = cur + maxi(0, amount)
+
+
+func claim_daily_quest(qid: String) -> int:
+	ensure_daily_quests_fresh()
+	if bool(daily_quest_claimed.get(qid, false)):
+		return 0
+	for qdef in DAILY_QUESTS_DEF:
+		if str(qdef["id"]) == qid:
+			var tgt: int = int(qdef["target"])
+			if int(daily_quest_progress.get(qid, 0)) < tgt:
+				return 0
+			var reward: int = int(qdef["reward"])
+			daily_quest_claimed[qid] = true
+			coins += reward
+			_save_local_meta()
+			state_updated.emit()
+			return reward
+	return 0
+
+
+static func is_caffeine_cutoff_hour() -> bool:
+	# Gardiner et al. (2023): cà phê chuẩn (~107 mg) cần cách giờ ngủ >= 8,8 giờ -> sau 14:00 nên nhắc đổi sang trà/soda.
+	var tm: Dictionary = Time.get_time_dict_from_system()
+	return int(tm.get("hour", 8)) >= 14
 
 
 func toggle_chill_bgm() -> bool:
@@ -2079,10 +2296,12 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 			"fix": "Xe dừng khi v(t) = 0 <=> t = %d s => Quãng đường s = ∫(%d - %dt)dt từ 0 đến %d = %d m." % [t_st, v0, dec, t_st, dist],
 		}
 		var math_arr: Array[Dictionary] = [p1, p2, p3]
+		var target_t_m: int = compute_target_difficulty_tier("TOAN")
 		for mq in math_arr:
 			var mk: String = infer_knowledge_kind(mq)
 			mq["knowledge_kind"] = mk
 			mq["knowledge_kind_label"] = knowledge_kind_label_vi(mk)
+			tag_question_difficulty(mq, target_t_m)
 		return math_arr.slice(0, mini(count, 3))
 
 	var subj_pool: Array[Dictionary] = []
@@ -2107,10 +2326,12 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 	if subj_pool.is_empty():
 		return get_questions_for_subject("TOAN", count)
 
+	var target_t_s: int = compute_target_difficulty_tier(clean)
 	for item_k in subj_pool:
 		var kk: String = infer_knowledge_kind(item_k)
 		item_k["knowledge_kind"] = kk
 		item_k["knowledge_kind_label"] = knowledge_kind_label_vi(kk)
+		tag_question_difficulty(item_k, target_t_s)
 
 	# Tuân thủ chuẩn QĐ 764/QĐ-BGDĐT theo nhóm môn:
 	# - LICH_SU / DIA_LY / GDKT_PL: đúng 2 phần [1, 2] (không có Phần III)
@@ -2824,6 +3045,11 @@ func complete_focus_checkout(correct_count: int, elapsed_sec: int) -> Dictionary
 	elif ratio > 0.0:
 		xp += 6
 	today_focus_minutes += awarded_minutes
+	var bonus_solo: int = 2 if (awarded_minutes > 0 and served_drink_id == "combo-morning-tray") else 0
+	if awarded_minutes > 0:
+		coins += bonus_solo
+		reward_coins += bonus_solo
+		bump_daily_quest("solo_focus", 1)
 	burn_remaining_seconds = burn_duration_minutes * 60
 	_save_local_meta()
 	if awarded_minutes > 0:
@@ -2903,6 +3129,7 @@ func award_boss_victory(stage: int) -> int:
 	coins += reward
 	xp += 20 + clamped_stage * 5
 	just_defeated_boss_level = stage
+	bump_daily_quest("arena_match", 1)
 	last_battle_result = "victory"
 	combat_win_streak += 1
 	consecutive_wrong_answers = 0
@@ -3012,7 +3239,7 @@ func setup_raid_lobby(mode_str: String, party_size: int, subject_code: String, i
 	raid_party_combo = 0
 	raid_max_combo = 0
 
-	var base_hp: int = 130 + (stage_level - 1) * 32
+	var base_hp: int = 160 + (stage_level - 1) * 34
 	var party_mult: float = 1.0 if raid_mode == "solo" else (1.5 if raid_target_party_size == 2 else (1.9 if raid_target_party_size == 3 else 2.25))
 	raid_boss_max_hp = int(round(base_hp * party_mult))
 	raid_boss_hp = raid_boss_max_hp
@@ -3245,7 +3472,7 @@ func resolve_raid_combat_turn(is_correct: bool, accuracy_pts: int, elapsed_ms: i
 		raid_party_combo = 0
 		combat_win_streak = 0
 		consecutive_wrong_answers += 1
-		counter_dmg = 16 + stage_level * 3 + (5 if mech_id == "high_voltage" else 0)
+		counter_dmg = 14 + mini(stage_level, 10) * 2 + maxi(0, stage_level - 10) + (5 if mech_id == "high_voltage" else 0)
 		if bool(buff.get("opening_shield", false)) and not _raid_opening_shield_used:
 			_raid_opening_shield_used = true
 			counter_dmg = int(round(float(counter_dmg) * 0.5))
@@ -3357,7 +3584,9 @@ func record_team_pvp_turn(q_idx: int, is_correct: bool, acc_pts: int, elapsed_ms
 		setup_team_pvp_lobby(team_pvp_format, burn_subject)
 		team_pvp_status = "IN_PROGRESS"
 
-	var spd_pts: int = maxi(6, int(round(40.0 * maxf(0.0, 1.0 - float(elapsed_ms) / 45000.0)))) if acc_pts >= 50 else 0
+	var spd_pts: int = 0
+	if acc_pts >= 50 and elapsed_ms >= 2500:
+		spd_pts = maxi(6, int(round(40.0 * maxf(0.0, 1.0 - float(elapsed_ms) / 45000.0))))
 	team_alpha_members[0]["accuracy_pts"] = int(team_alpha_members[0]["accuracy_pts"]) + acc_pts
 	team_alpha_members[0]["speed_pts"] = int(team_alpha_members[0]["speed_pts"]) + spd_pts
 	team_alpha_members[0]["score"] = int(team_alpha_members[0]["score"]) + acc_pts + spd_pts
@@ -3401,6 +3630,27 @@ func finalize_team_pvp_result() -> Dictionary:
 	team_pvp_status = "FINISHED"
 	var won: bool = a_sc >= o_sc
 	team_pvp_winner = "ALPHA" if won else "OMEGA"
+	var opp_elo: int = 1000 + (stage_level - 1) * 40
+	var elo_before: int = pvp_elo
+	var elo_res: Dictionary = apply_shifted_logistic_elo(pvp_elo, opp_elo, won, 0.0, 24.0)
+	pvp_elo = int(elo_res["after"])
+	var elo_delta: int = int(elo_res["delta"])
+	pvp_matches_count += 1
+	bump_daily_quest("arena_match", 1)
+	_append_match_ledger({
+		"ts": int(Time.get_unix_time_from_system()),
+		"subject": burn_subject,
+		"mode": "team_pvp_" + team_pvp_format,
+		"item_id": team_pvp_code,
+		"tier": compute_target_difficulty_tier(burn_subject),
+		"assisted": false,
+		"elapsed_ms": 0,
+		"rapid_guess": false,
+		"correct": won,
+		"delta_elo": elo_delta,
+		"elo_after": pvp_elo,
+	})
+	_save_local_meta()
 	var reward_coins: int = 32 if won else 16
 	var reward_xp: int = 55 if won else 25
 	var item_vi: String = "Huy Hiệu Đồng Đội & Trà Đào Hồi Sức" if won else "Kẹo Bạc Hà Tỉnh Táo"
@@ -3409,10 +3659,14 @@ func finalize_team_pvp_result() -> Dictionary:
 	if won:
 		combat_win_streak += 1
 		last_battle_result = "pvp_win"
-	team_pvp_last_reward_vi = "ĐỘI THẮNG: %s (%d vs %d điểm) · Thưởng đội của bạn: +%d Điểm rèn luyện, +%d Xu & [%s]!" % [
+	team_pvp_last_reward_vi = "ĐỘI THẮNG: %s (%d vs %d điểm) · Elo Đấu Nhóm: %d → %d (%+d · Bậc %s)\nThưởng: +%d EXP, +%d Xu & [%s]" % [
 		"ĐỘI ĐỎ · ALPHA" if won else "ĐỘI XANH · OMEGA",
 		a_sc,
 		o_sc,
+		elo_before,
+		pvp_elo,
+		elo_delta,
+		elo_rank_label_vi(pvp_elo),
 		reward_xp,
 		reward_coins,
 		item_vi,
