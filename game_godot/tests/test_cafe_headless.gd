@@ -1061,6 +1061,32 @@ func _run_suite() -> void:
 		printerr("FAIL: Daily quest claim must grant 15 coins once (got %d, %d)" % [q_got1, q_got2])
 		get_tree().quit(1)
 		return
+	# Gói B visual captures (Daily Quest modal, Shop caffeine cutoff, Quiz diagram + Elo badge, Vật lí & Hóa học whiteboards)
+	game.call("_open_daily_quest_modal")
+	await _maybe_capture("gb_01_daily_quests.png")
+	game.call("_open_menu_modal")
+	await _maybe_capture("gb_05_shop_caffeine.png")
+	game.call("_close_all_modals")
+	state_node.set("burn_subject", "VAT_LY")
+	game.call("switch_zone", "group-study-room")
+	await _maybe_capture("gb_03_whiteboard_phys.png")
+	state_node.set("burn_subject", "HOA_HOC")
+	game.call("switch_zone", "group-study-room")
+	await _maybe_capture("gb_04_whiteboard_chem.png")
+	state_node.set("burn_subject", "TOAN")
+	game.call("open_diagnostic_quiz_session", "quick_practice", "TOAN")
+	var qs_cur: Array = game.get("_quiz_set") as Array
+	if not qs_cur.is_empty():
+		(qs_cur[0] as Dictionary)["diagram_spec"] = {
+			"kind": "function_graph",
+			"titleVi": "Khảo sát hàm phân thức y = (2x - 1) / (x - 1)",
+			"params": {"graphType": "rational", "a": 2.0, "b": -1.0, "c": 1.0, "d": -1.0, "xAsym": 1.0, "yAsym": 2.0},
+		}
+		game.call("_render_current_diagnostic_question")
+	await _maybe_capture("gb_02_quiz_diagram_elo.png")
+	game.call("_close_all_modals")
+	game.call("switch_zone", "cafe-main")
+
 	# Reset test pollution in local meta
 	(state_node.get("mastery_elo") as Dictionary).clear()
 	(state_node.get("subject_attempt_counts") as Dictionary).clear()

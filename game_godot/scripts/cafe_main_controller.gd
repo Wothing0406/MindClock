@@ -1057,7 +1057,7 @@ func _draw_group_whiteboard() -> void:
 		_whiteboard_canvas.draw_polyline(pts_h, teal_col, 2.0, true)
 		_whiteboard_canvas.draw_dashed_line(Vector2(pad_l + 12.0, pad_t + gh * 0.42), Vector2(pad_l + gw * 0.65, pad_t + gh * 0.42), coral_col, 1.0, 3.0)
 		if fnt != null:
-			_whiteboard_canvas.draw_string(fnt, Vector2(pad_l + gw * 0.56, pad_t + gh * 0.65), "ΔH", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, coral_col)
+			_whiteboard_canvas.draw_string(fnt, Vector2(pad_l + gw * 0.69, pad_t + gh * 0.59), "ΔH", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, coral_col)
 	else:
 		# Default textbook THPT Calculus: y = (2x - 1)/(x - 1) with asymptotes + crisp left panel y = x³ - 3x
 		if fnt != null:
@@ -3144,8 +3144,8 @@ func _refresh_menu_modal_items() -> void:
 		var is_owned: bool = cs.owned_drinks.has(iid)
 		var itag: String = "[Đang đặt]" if is_active else ("[Đã mua · Bấm đặt]" if is_owned else (("%d Xu · Bấm mua" % icost) if cs.coins >= icost else ("%d Xu · Thiếu %d Xu" % [icost, icost - cs.coins])))
 		var extra_note: String = str(item["desc"])
-		if iid == "ca-phe-sua-da" and CafeStateModel.is_caffeine_cutoff_hour():
-			extra_note += " · [Sau 14:00: dễ khó ngủ, nên chọn trà/soda]"
+		if iid == "ca-phe-sua-da" and cs.is_caffeine_cutoff_hour():
+			extra_note += " · [Sau %s: dễ khó ngủ, nên chọn trà/soda]" % cs.get_caffeine_cutoff_text()
 		ibtn.text = "%s (%s)\n%s" % [str(item["name"]), itag, extra_note]
 		if is_active:
 			_style_btn(ibtn, true, 15)
@@ -3160,7 +3160,13 @@ func _open_menu_modal() -> void:
 		lbl_menu_wallet_title.text = "QUẦY NƯỚC, DECOR BÀN HỌC & KHIÊN CHUỖI — VÍ: %d XU · KHIÊN: %d" % [cs.coins, cs.streak_shields]
 	if _lbl_menu_status != null:
 		var ab_lbl: String = str(cs.get_active_drink_buff().get("label", ""))
-		_lbl_menu_status.text = "Ví: %d Xu · %s" % [cs.coins, ("Đang dùng: " + ab_lbl) if not ab_lbl.is_empty() else "Chưa chọn đồ uống đặt lên bàn."]
+		var bed_h_disp: int = cs.target_bedtime_hour % 24
+		_lbl_menu_status.text = "Ví: %d Xu · Ngủ %02d:00 (cắt cà phê %s) · %s" % [
+			cs.coins,
+			bed_h_disp,
+			cs.get_caffeine_cutoff_text(),
+			("Đang dùng: " + ab_lbl) if not ab_lbl.is_empty() else "Chưa chọn đồ uống.",
+		]
 	_play_cafe_audio("npc_chimes/chime_minh_barista.wav", sfx_chime_player)
 	menu_modal.visible = true
 
@@ -3192,6 +3198,29 @@ func _build_daily_quest_modal() -> void:
 	_style_btn(btn_close, false, 15)
 	btn_close.pressed.connect(_close_all_modals)
 	hdr.add_child(btn_close)
+
+	var bedtime_row := HBoxContainer.new()
+	bedtime_row.add_theme_constant_override("separation", 8)
+	root.add_child(bedtime_row)
+	var lbl_bt := Label.new()
+	lbl_bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl_bt.text = "Giờ đi ngủ mục tiêu (tính mốc cắt cà phê 8,8h):"
+	lbl_bt.add_theme_font_size_override("font_size", 14)
+	lbl_bt.add_theme_color_override("font_color", C_HUD_TEXT)
+	bedtime_row.add_child(lbl_bt)
+	for bh in [22, 23, 24]:
+		var bb := Button.new()
+		bb.custom_minimum_size = Vector2(68, 34)
+		bb.text = "%02d:00" % (bh % 24)
+		_style_btn(bb, cs.target_bedtime_hour == bh, 13)
+		var bh_cap: int = bh
+		bb.pressed.connect(func() -> void:
+			cs.target_bedtime_hour = bh_cap
+			cs._save_local_meta()
+			show_toast("Đã đặt giờ ngủ %02d:00 · Mốc ngừng cà phê: %s." % [bh_cap % 24, cs.get_caffeine_cutoff_text()])
+			_open_daily_quest_modal()
+		)
+		bedtime_row.add_child(bb)
 
 	_daily_quest_vbox = VBoxContainer.new()
 	_daily_quest_vbox.add_theme_constant_override("separation", 8)
@@ -3236,6 +3265,10 @@ func _open_daily_quest_modal() -> void:
 				_open_daily_quest_modal()
 			)
 			hb.add_child(btn)
+	for ch_b in daily_quest_modal.find_children("*", "Button", true, false):
+		var bt := ch_b as Button
+		if bt != null and bt.text in ["22:00", "23:00", "00:00"]:
+			_style_btn(bt, bt.text == ("%02d:00" % (cs.target_bedtime_hour % 24)), 13)
 	daily_quest_modal.visible = true
 
 
@@ -4922,8 +4955,8 @@ func _draw_quiz_diagram_canvas() -> void:
 			if seg_r.size() >= 2:
 				_quiz_diagram_canvas.draw_polyline(seg_r, C_TEAL, 2.2, true)
 			if fnt != null:
-				_quiz_diagram_canvas.draw_string(fnt, Vector2(sx_as + 4, top_y + 12), "x=%s" % str(params.get("xAsym", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
-				_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 72, sy_as - 4), "y=%s" % str(params.get("yAsym", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(sx_as - 28, top_y + 13), "x=%s" % str(params.get("xAsym", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 72, sy_as - 5), "y=%s" % str(params.get("yAsym", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
 		elif g_type == "polynomial":
 			var cs_arr: Array = params.get("coeffs", [0.35, 0.0, -0.85, 0.0])
 			var c3: float = float(cs_arr[0]) if cs_arr.size() > 0 else 0.0

@@ -769,6 +769,7 @@ var pvp_matches_count: int = 0
 var daily_quest_date: String = ""
 var daily_quest_progress: Dictionary = {"practice_3": 0, "solo_focus": 0, "arena_match": 0}
 var daily_quest_claimed: Dictionary = {"practice_3": false, "solo_focus": false, "arena_match": false}
+var target_bedtime_hour: int = 23
 var api_base_url: String = ""
 var auth_token: String = ""
 
@@ -1376,6 +1377,7 @@ func _save_local_meta() -> void:
 	cfg.set_value("quests", "date", daily_quest_date)
 	cfg.set_value("quests", "progress", daily_quest_progress)
 	cfg.set_value("quests", "claimed", daily_quest_claimed)
+	cfg.set_value("meta", "target_bedtime_hour", target_bedtime_hour)
 	cfg.save(LOCAL_META_CFG_PATH)
 
 
@@ -1437,6 +1439,7 @@ func _load_local_meta() -> void:
 	var saved_qc = cfg.get_value("quests", "claimed", {})
 	if saved_qc is Dictionary:
 		daily_quest_claimed = saved_qc.duplicate()
+	target_bedtime_hour = clampi(int(cfg.get_value("meta", "target_bedtime_hour", 23)), 20, 26)
 	ensure_daily_quests_fresh()
 
 
@@ -1598,10 +1601,21 @@ func claim_daily_quest(qid: String) -> int:
 	return 0
 
 
-static func is_caffeine_cutoff_hour() -> bool:
-	# Gardiner et al. (2023): cà phê chuẩn (~107 mg) cần cách giờ ngủ >= 8,8 giờ -> sau 14:00 nên nhắc đổi sang trà/soda.
+func get_caffeine_cutoff_text() -> String:
+	# Gardiner et al. (2023): cà phê chuẩn (~107 mg) cần cách giờ ngủ >= 8,8 giờ
+	var cut_min_total: int = int(round((float(target_bedtime_hour) - 8.8) * 60.0)) % (24 * 60)
+	if cut_min_total < 0:
+		cut_min_total += 24 * 60
+	return "%02d:%02d" % [int(cut_min_total / 60), cut_min_total % 60]
+
+
+func is_caffeine_cutoff_hour() -> bool:
 	var tm: Dictionary = Time.get_time_dict_from_system()
-	return int(tm.get("hour", 8)) >= 14
+	var now_min: int = int(tm.get("hour", 8)) * 60 + int(tm.get("minute", 0))
+	var cut_min_total: int = int(round((float(target_bedtime_hour) - 8.8) * 60.0)) % (24 * 60)
+	if cut_min_total < 0:
+		cut_min_total += 24 * 60
+	return now_min >= cut_min_total
 
 
 func toggle_chill_bgm() -> bool:
