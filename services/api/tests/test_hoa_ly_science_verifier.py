@@ -200,3 +200,53 @@ def test_local_sqlite_bank_schema_if_present() -> None:
         assert conn.execute('SELECT COUNT(*) FROM distilled_templates').fetchone()[0] >= 19000
     finally:
         conn.close()
+
+
+def test_four_new_parametric_diagram_specs_match_problem_numbers() -> None:
+    from app.services.diagram_spec_service import infer_question_diagram_spec
+
+    # 1. pv_diagram (isothermal Boyle with askP2 anti-spoiler)
+    q_pv = {
+        'subject': 'VAT_LY',
+        'stem': 'Nén đẳng nhiệt lượng khí từ thể tích 6 L xuống còn 2 L. Áp suất ban đầu là 1 atm thì áp suất sau khi nén bằng bao nhiêu?',
+    }
+    sp_pv = infer_question_diagram_spec(q_pv)
+    assert sp_pv is not None and sp_pv['kind'] == 'pv_diagram'
+    assert sp_pv['params']['process'] == 'isothermal'
+    assert sp_pv['params']['p1'] == 1.0 and sp_pv['params']['v1'] == 6.0 and sp_pv['params']['v2'] == 2.0
+    assert sp_pv['params']['askP2'] is True and sp_pv['params']['p2'] is None
+
+    # 2. heating_curve
+    q_hc = {
+        'subject': 'VAT_LY',
+        'stem': 'Đun nóng 2 kg nước từ 25°C lên 100°C rồi hóa hơi hoàn toàn ở 100°C.',
+    }
+    sp_hc = infer_question_diagram_spec(q_hc)
+    assert sp_hc is not None and sp_hc['kind'] == 'heating_curve'
+    assert sp_hc['params']['mKg'] == 2.0 and sp_hc['params']['tStart'] == 25.0 and sp_hc['params']['hasBoiling'] is True
+
+    # 3. magnetic_loop (plane angle -> alpha = 90 - beta)
+    q_ml = {
+        'subject': 'VAT_LY',
+        'stem': 'Khung dây phẳng diện tích S = 0,04 m² đặt trong từ trường đều B = 0,5 T sao cho đường sức hợp với mặt phẳng khung dây góc 30°. Từ thông qua khung bằng:',
+    }
+    sp_ml = infer_question_diagram_spec(q_ml)
+    assert sp_ml is not None and sp_ml['kind'] == 'magnetic_loop'
+    assert sp_ml['params']['bVal'] == 0.5 and sp_ml['params']['sVal'] == 0.04
+    assert sp_ml['params']['givenDeg'] == 30.0 and sp_ml['params']['alphaDeg'] == 60.0
+    assert sp_ml['params']['angleRef'] == 'plane'
+
+    # 4. electrochem_cell (anode < cathode sorted + anti-spoiler hideEmf)
+    q_ec = {
+        'subject': 'HOA_HOC',
+        'stem': 'Cho E°(Cu²⁺/Cu) = +0,34 V và E°(Zn²⁺/Zn) = −0,76 V. Suất điện động chuẩn của pin điện hóa Zn–Cu bằng:',
+    }
+    sp_ec = infer_question_diagram_spec(q_ec)
+    assert sp_ec is not None and sp_ec['kind'] == 'electrochem_cell'
+    assert sp_ec['params']['anodeMetal'] == 'Zn' and sp_ec['params']['anodePot'] == -0.76
+    assert sp_ec['params']['cathodeMetal'] == 'Cu' and sp_ec['params']['cathodePot'] == 0.34
+    assert sp_ec['params']['hideEmf'] is True
+
+    # Cross-subject guard: Chemistry stem must NOT produce pv_diagram/magnetic_loop
+    q_wrong = {'subject': 'HOA_HOC', 'stem': 'Xà phòng hóa 8,8 g ethyl acetate trong NaOH ở 25°C.'}
+    assert infer_question_diagram_spec(q_wrong) is None

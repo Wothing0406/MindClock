@@ -4683,6 +4683,17 @@ func _refresh_quiz_tf_submit_btn() -> void:
 		_style_btn(_btn_quiz_submit_tf, true, 18)
 
 
+static func _fmt_num_vn(v: float) -> String:
+	var s: String = "%.3f" % v
+	while s.ends_with("0"):
+		s = s.substr(0, s.length() - 1)
+	if s.ends_with("."):
+		s = s.substr(0, s.length() - 1)
+	if s == "-0" or s.is_empty():
+		return "0"
+	return s.replace(".", ",")
+
+
 func _detect_quiz_diagram_kind(q: Dictionary) -> String:
 	var topic_low: String = (str(q.get("topic_id", "")) + " " + str(q.get("topic_title", "")) + " " + str(q.get("q", ""))).to_lower()
 	var spec_d: Variant = q.get("diagram_spec", q.get("diagramSpec", null))
@@ -4705,8 +4716,19 @@ func _detect_quiz_diagram_kind(q: Dictionary) -> String:
 		if blob.contains("cực trị") or blob.contains("đồng biến") or blob.contains("tiệm cận") or blob.contains("đồ thị"):
 			return "function_curve"
 	elif subj == "VAT_LY":
+		if blob.contains("từ thông") and blob.contains("khung"):
+			return "magnetic_loop"
+		if blob.contains("đẳng nhiệt") or blob.contains("đẳng tích") or blob.contains("đẳng áp") or blob.contains("boyle") or blob.contains("charles"):
+			return "pv_diagram"
+		if blob.contains("đun nóng") or blob.contains("hóa hơi") or blob.contains("nóng chảy") or blob.contains("nhiệt dung riêng"):
+			return "heating_curve"
 		if blob.contains("dao động") or blob.contains("con lắc") or blob.contains("sóng"):
 			return "harmonic_wave"
+	elif subj == "HOA_HOC":
+		if blob.contains("pin điện") or blob.contains("suất điện động") or blob.contains("điện cực chuẩn"):
+			return "electrochem_cell"
+		if blob.contains("ph =") or blob.contains("thang ph"):
+			return "ph_scale_bar"
 	elif subj == "CONG_NGHE_CN":
 		if blob.contains("3 pha") or blob.contains("ba pha"):
 			return "three_phase_circuit"
@@ -5154,6 +5176,212 @@ func _draw_quiz_diagram_canvas() -> void:
 			_quiz_diagram_canvas.draw_string(fnt, b_pt + Vector2(6, 2), str(base_v[1]) if base_v.size() > 1 else "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
 			_quiz_diagram_canvas.draw_string(fnt, c_pt + Vector2(6, 4), str(base_v[2]) if base_v.size() > 2 else "C", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
 			_quiz_diagram_canvas.draw_string(fnt, h_pt + Vector2(5, -4), str(params.get("perpTarget", "H")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_SUNRISE)
+		return
+
+	if _quiz_diagram_kind == "pv_diagram":
+		var proc: String = str(params.get("process", "isothermal"))
+		var p_unit: String = str(params.get("pUnit", "atm"))
+		var v_unit: String = str(params.get("vUnit", "L"))
+		var p1_v: float = float(params.get("p1", 1.0))
+		var p2_raw: Variant = params.get("p2", null)
+		var v1_v: float = float(params.get("v1", 4.0))
+		var v2_raw: Variant = params.get("v2", null)
+		var ask_p2: bool = bool(params.get("askP2", false))
+		var ask_v2: bool = bool(params.get("askV2", false))
+		var ox_p: float = 74.0
+		var oy_p: float = h - 26.0
+		var rx_p: float = w - 42.0
+		var ty_p: float = 28.0
+		_draw_axis_arrow(_quiz_diagram_canvas, Vector2(ox_p, oy_p), Vector2(rx_p, oy_p), C_INK, 1.8)
+		_draw_axis_arrow(_quiz_diagram_canvas, Vector2(ox_p, oy_p), Vector2(ox_p, ty_p), C_INK, 1.8)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(ox_p + 8, ty_p + 6), "p (%s)" % p_unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(rx_p - 38, oy_p + 18), "V (%s)" % v_unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(ox_p - 14, oy_p + 14), "O", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+		var pt1 := Vector2(ox_p + (rx_p - ox_p) * 0.30, oy_p - (oy_p - ty_p) * 0.62)
+		var pt2 := Vector2(ox_p + (rx_p - ox_p) * 0.72, oy_p - (oy_p - ty_p) * 0.28)
+		if proc == "isochoric":
+			pt1 = Vector2(ox_p + (rx_p - ox_p) * 0.48, oy_p - (oy_p - ty_p) * 0.32)
+			pt2 = Vector2(pt1.x, oy_p - (oy_p - ty_p) * 0.74)
+			_quiz_diagram_canvas.draw_line(pt1, pt2, C_TEAL, 2.8)
+			_draw_axis_arrow(_quiz_diagram_canvas, pt1.lerp(pt2, 0.35), pt1.lerp(pt2, 0.65), C_CORAL, 2.4)
+		elif proc == "isobaric":
+			pt1 = Vector2(ox_p + (rx_p - ox_p) * 0.26, oy_p - (oy_p - ty_p) * 0.56)
+			pt2 = Vector2(ox_p + (rx_p - ox_p) * 0.76, pt1.y)
+			_quiz_diagram_canvas.draw_line(pt1, pt2, C_TEAL, 2.8)
+			_draw_axis_arrow(_quiz_diagram_canvas, pt1.lerp(pt2, 0.35), pt1.lerp(pt2, 0.65), C_CORAL, 2.4)
+		else:
+			if v2_raw != null and float(v2_raw) < v1_v:
+				pt1 = Vector2(ox_p + (rx_p - ox_p) * 0.72, oy_p - (oy_p - ty_p) * 0.26)
+				pt2 = Vector2(ox_p + (rx_p - ox_p) * 0.28, oy_p - (oy_p - ty_p) * 0.70)
+			var curve_pts := PackedVector2Array()
+			for si in range(29):
+				var t_u: float = float(si) / 28.0
+				var lx: float = lerpf(pt1.x, pt2.x, t_u)
+				var u_norm: float = clampf((lx - ox_p) / maxf(1.0, rx_p - ox_p), 0.12, 0.90)
+				var u1_n: float = maxf(0.12, (pt1.x - ox_p) / maxf(1.0, rx_p - ox_p))
+				var y1_h: float = (oy_p - pt1.y)
+				var ly: float = oy_p - clampf(y1_h * (u1_n / u_norm), 12.0, oy_p - ty_p - 6.0)
+				curve_pts.append(Vector2(lx, ly))
+			_quiz_diagram_canvas.draw_polyline(curve_pts, C_TEAL, 2.8, true)
+			_draw_axis_arrow(_quiz_diagram_canvas, curve_pts[12], curve_pts[16], C_CORAL, 2.2)
+		# Dashed projections
+		_quiz_diagram_canvas.draw_dashed_line(Vector2(ox_p, pt1.y), pt1, Color(0.35, 0.42, 0.50, 0.55), 1.2, 4.0)
+		_quiz_diagram_canvas.draw_dashed_line(Vector2(pt1.x, oy_p), pt1, Color(0.35, 0.42, 0.50, 0.55), 1.2, 4.0)
+		_quiz_diagram_canvas.draw_dashed_line(Vector2(ox_p, pt2.y), pt2, Color(0.35, 0.42, 0.50, 0.55), 1.2, 4.0)
+		_quiz_diagram_canvas.draw_dashed_line(Vector2(pt2.x, oy_p), pt2, Color(0.35, 0.42, 0.50, 0.55), 1.2, 4.0)
+		_quiz_diagram_canvas.draw_circle(pt1, 4.8, C_TEAL_BRIGHT)
+		_quiz_diagram_canvas.draw_circle(pt2, 4.8, C_CORAL)
+		if fnt != null:
+			var p1_lbl: String = _fmt_num_vn(p1_v)
+			var p2_lbl: String = "p₂ = ?" if (ask_p2 or p2_raw == null) else _fmt_num_vn(float(p2_raw))
+			var v1_lbl: String = _fmt_num_vn(v1_v)
+			var v2_lbl: String = "V₂ = ?" if (ask_v2 or v2_raw == null) else _fmt_num_vn(float(v2_raw))
+			if proc == "isochoric":
+				v2_lbl = v1_lbl
+			elif proc == "isobaric":
+				p2_lbl = p1_lbl
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(ox_p - 42, pt1.y + 4), p1_lbl, HORIZONTAL_ALIGNMENT_RIGHT, 38, 11, C_INK)
+			if proc != "isobaric":
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(ox_p - 52, pt2.y + 4), p2_lbl, HORIZONTAL_ALIGNMENT_RIGHT, 48, 11, C_CORAL if ask_p2 else C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(pt1.x - 16, oy_p + 15), v1_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+			if proc != "isochoric":
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(pt2.x - 16, oy_p + 15), v2_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL if ask_v2 else C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, pt1 + Vector2(8, -6), "(1)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEAL_BRIGHT)
+			_quiz_diagram_canvas.draw_string(fnt, pt2 + Vector2(8, -6), "(2)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+			var t1_k: float = float(params.get("t1K", 0.0))
+			var t2_v: Variant = params.get("t2K", null)
+			if t1_k > 0.0:
+				var t_note: String = "T₁ = %d K" % int(round(t1_k))
+				if t2_v != null and float(t2_v) > 0.0:
+					t_note += "  →  T₂ = %d K" % int(round(float(t2_v)))
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(rx_p - 170, ty_p + 12), t_note, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEAL_BRIGHT)
+		return
+
+	if _quiz_diagram_kind == "heating_curve":
+		var t_start: float = float(params.get("tStart", 20.0))
+		var t_end: float = float(params.get("tEnd", 100.0))
+		var has_boil: bool = bool(params.get("hasBoiling", true))
+		var phase_lbl: String = str(params.get("phaseLabel", "Hóa hơi (Lm)"))
+		var ox_h: float = 64.0
+		var oy_h: float = h - 26.0
+		var rx_h: float = w - 34.0
+		var ty_h: float = 28.0
+		_draw_axis_arrow(_quiz_diagram_canvas, Vector2(ox_h, oy_h), Vector2(rx_h, oy_h), C_INK, 1.8)
+		_draw_axis_arrow(_quiz_diagram_canvas, Vector2(ox_h, oy_h), Vector2(ox_h, ty_h), C_INK, 1.8)
+		var y_low: float = oy_h - (oy_h - ty_h) * 0.24
+		var y_high: float = oy_h - (oy_h - ty_h) * 0.72
+		var x0_h: float = ox_h + 18.0
+		var x1_h: float = ox_h + (rx_h - ox_h) * (0.48 if has_boil else 0.76)
+		var x2_h: float = ox_h + (rx_h - ox_h) * 0.86
+		_quiz_diagram_canvas.draw_line(Vector2(x0_h, y_low), Vector2(x1_h, y_high), C_TEAL, 3.0)
+		_quiz_diagram_canvas.draw_dashed_line(Vector2(ox_h, y_low), Vector2(x0_h, y_low), Color(0.35, 0.42, 0.50, 0.5), 1.1, 4.0)
+		_quiz_diagram_canvas.draw_dashed_line(Vector2(ox_h, y_high), Vector2(x1_h, y_high), Color(0.35, 0.42, 0.50, 0.5), 1.1, 4.0)
+		_quiz_diagram_canvas.draw_circle(Vector2(x0_h, y_low), 4.2, C_TEAL_BRIGHT)
+		_quiz_diagram_canvas.draw_circle(Vector2(x1_h, y_high), 4.2, C_CORAL)
+		if has_boil:
+			_quiz_diagram_canvas.draw_line(Vector2(x1_h, y_high), Vector2(x2_h, y_high), C_CORAL, 3.2)
+			_quiz_diagram_canvas.draw_circle(Vector2(x2_h, y_high), 4.2, C_CORAL)
+			_quiz_diagram_canvas.draw_dashed_line(Vector2(x1_h, y_high), Vector2(x1_h, oy_h), Color(0.35, 0.42, 0.50, 0.45), 1.1, 4.0)
+			_quiz_diagram_canvas.draw_dashed_line(Vector2(x2_h, y_high), Vector2(x2_h, oy_h), Color(0.35, 0.42, 0.50, 0.45), 1.1, 4.0)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(ox_h + 6, ty_h + 8), "T (°C)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(rx_h - 46, oy_h + 17), "Q (t)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(ox_h - 54, y_low + 4), "%s°C" % _fmt_num_vn(t_start), HORIZONTAL_ALIGNMENT_RIGHT, 50, 11, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(ox_h - 54, y_high + 4), "%s°C" % _fmt_num_vn(100.0 if has_boil else t_end), HORIZONTAL_ALIGNMENT_RIGHT, 50, 11, C_CORAL)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2((x0_h + x1_h) * 0.5 - 32, (y_low + y_high) * 0.5 - 8), "Q₁ = mcΔT", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEAL_BRIGHT)
+			if has_boil:
+				_quiz_diagram_canvas.draw_string(fnt, Vector2((x1_h + x2_h) * 0.5 - 36, y_high - 10), "Q₂ · %s" % phase_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(x1_h + 6, oy_h - 6), "m = %s kg" % _fmt_num_vn(float(params.get("mKg", 1.0))), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+		return
+
+	if _quiz_diagram_kind == "magnetic_loop":
+		var b_val: float = float(params.get("bVal", 0.5))
+		var s_val: float = float(params.get("sVal", 0.04))
+		var s_unit: String = str(params.get("sUnit", "m²"))
+		var alpha_deg: float = float(params.get("alphaDeg", 60.0))
+		var given_deg: float = float(params.get("givenDeg", 30.0))
+		var ref_plane: bool = str(params.get("angleRef", "plane")) == "plane"
+		var cx_m: float = w * 0.44
+		var cy_m: float = h * 0.58
+		# Đường sức từ đều B⃗ nằm ngang màu xanh lam
+		var col_b := Color(0.11, 0.45, 0.72, 0.85)
+		for row_i in range(-2, 3):
+			var by: float = cy_m + float(row_i) * 18.0
+			_draw_axis_arrow(_quiz_diagram_canvas, Vector2(cx_m - 108.0, by), Vector2(cx_m + 114.0, by), col_b, 1.35)
+		# Khung dây nghiêng theo góc alpha (pháp tuyến nghiêng alpha so với B⃗)
+		var plane_ang: float = deg_to_rad(90.0 - alpha_deg)
+		var dir_p := Vector2(cos(plane_ang), -sin(plane_ang))
+		var perp_iso := Vector2(0.32, 0.24)
+		var hw_m: float = 50.0
+		var p_a: Vector2 = Vector2(cx_m, cy_m) - dir_p * hw_m - perp_iso * 36.0
+		var p_b: Vector2 = Vector2(cx_m, cy_m) + dir_p * hw_m - perp_iso * 36.0
+		var p_c: Vector2 = Vector2(cx_m, cy_m) + dir_p * hw_m + perp_iso * 36.0
+		var p_d: Vector2 = Vector2(cx_m, cy_m) - dir_p * hw_m + perp_iso * 36.0
+		_quiz_diagram_canvas.draw_colored_polygon(PackedVector2Array([p_a, p_b, p_c, p_d]), Color(0.95, 0.68, 0.22, 0.20))
+		_quiz_diagram_canvas.draw_polyline(PackedVector2Array([p_a, p_b, p_c, p_d, p_a]), Color(0.76, 0.44, 0.10, 1.0), 2.6, true)
+		# Vectơ pháp tuyến n⃗
+		var norm_ang: float = deg_to_rad(-alpha_deg)
+		var n_end: Vector2 = Vector2(cx_m, cy_m) + Vector2(cos(norm_ang), sin(norm_ang)) * 68.0
+		_quiz_diagram_canvas.draw_dashed_line(Vector2(cx_m, cy_m), n_end, C_CORAL, 2.2, 5.0)
+		_draw_axis_arrow(_quiz_diagram_canvas, n_end - Vector2(cos(norm_ang), sin(norm_ang)) * 12.0, n_end, C_CORAL, 2.2)
+		_quiz_diagram_canvas.draw_arc(Vector2(cx_m, cy_m), 26.0, norm_ang, 0.0, 20, C_CORAL, 1.6)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_m + 118.0, cy_m - 12.0), "B⃗", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col_b)
+			_quiz_diagram_canvas.draw_string(fnt, n_end + Vector2(6, -2), "n⃗", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_CORAL)
+			var alpha_lbl: String = "α = %s°" % _fmt_num_vn(alpha_deg)
+			_quiz_diagram_canvas.draw_rect(Rect2(cx_m + 26.0, cy_m - 20.0, 52.0, 15.0), Color(0.99, 0.97, 0.92, 0.92), true)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_m + 29.0, cy_m - 8.0), alpha_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+			var info_x: float = w - 210.0
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(info_x, 42.0), "B = %s T" % _fmt_num_vn(b_val), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col_b)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(info_x, 62.0), "S = %s %s" % [_fmt_num_vn(s_val), s_unit], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			if ref_plane:
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(info_x, 82.0), "β(mp) = %s°" % _fmt_num_vn(given_deg), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(info_x, 100.0), "α = 90°−β = %s°" % _fmt_num_vn(alpha_deg), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+		return
+
+	if _quiz_diagram_kind == "electrochem_cell":
+		var m_left: String = str(params.get("anodeMetal", "Zn"))
+		var p_left: float = float(params.get("anodePot", -0.76))
+		var m_right: String = str(params.get("cathodeMetal", "Cu"))
+		var p_right: float = float(params.get("cathodePot", 0.34))
+		var hide_emf: bool = bool(params.get("hideEmf", true))
+		var hide_pol: bool = bool(params.get("hidePolarity", false))
+		var cx_e: float = w * 0.50
+		var b_top: float = 64.0
+		var b_h: float = h - 86.0
+		var b_w: float = 84.0
+		var lx_b: float = cx_e - 122.0
+		var rx_b: float = cx_e + 38.0
+		# Hai cốc dung dịch điện li
+		_quiz_diagram_canvas.draw_rect(Rect2(lx_b, b_top + 20.0, b_w, b_h - 20.0), Color(0.18, 0.62, 0.68, 0.14), true)
+		_quiz_diagram_canvas.draw_rect(Rect2(rx_b, b_top + 20.0, b_w, b_h - 20.0), Color(0.14, 0.44, 0.85, 0.18), true)
+		_quiz_diagram_canvas.draw_rect(Rect2(lx_b, b_top, b_w, b_h), C_INK, false, 1.8)
+		_quiz_diagram_canvas.draw_rect(Rect2(rx_b, b_top, b_w, b_h), C_INK, false, 1.8)
+		# Hai thanh kim loại
+		var e_lx: float = lx_b + 20.0
+		var e_rx: float = rx_b + 48.0
+		_quiz_diagram_canvas.draw_rect(Rect2(e_lx, b_top - 14.0, 14.0, b_h - 4.0), Color(0.55, 0.60, 0.66, 0.9), true)
+		_quiz_diagram_canvas.draw_rect(Rect2(e_rx, b_top - 14.0, 14.0, b_h - 4.0), Color(0.80, 0.46, 0.24, 0.95), true)
+		# Cầu muối chữ U ngược
+		var sb_l: float = lx_b + b_w - 14.0
+		var sb_r: float = rx_b + 14.0
+		_quiz_diagram_canvas.draw_polyline(PackedVector2Array([Vector2(sb_l, b_top + 42.0), Vector2(sb_l, b_top - 6.0), Vector2(sb_r, b_top - 6.0), Vector2(sb_r, b_top + 42.0)]), Color(0.88, 0.80, 0.56, 0.95), 9.0, true)
+		_quiz_diagram_canvas.draw_polyline(PackedVector2Array([Vector2(sb_l, b_top + 42.0), Vector2(sb_l, b_top - 6.0), Vector2(sb_r, b_top - 6.0), Vector2(sb_r, b_top + 42.0)]), C_INK, 1.5, true)
+		# Dây dẫn + Vôn kế (V)
+		var wire_y: float = 30.0
+		_quiz_diagram_canvas.draw_polyline(PackedVector2Array([Vector2(e_lx + 7.0, b_top - 14.0), Vector2(e_lx + 7.0, wire_y), Vector2(cx_e - 14.0, wire_y)]), C_INK, 2.0, false)
+		_quiz_diagram_canvas.draw_polyline(PackedVector2Array([Vector2(cx_e + 14.0, wire_y), Vector2(e_rx + 7.0, wire_y), Vector2(e_rx + 7.0, b_top - 14.0)]), C_INK, 2.0, false)
+		_quiz_diagram_canvas.draw_circle(Vector2(cx_e, wire_y), 13.0, Color(0.99, 0.97, 0.92, 1.0))
+		_quiz_diagram_canvas.draw_arc(Vector2(cx_e, wire_y), 13.0, 0.0, TAU, 24, C_TEAL, 2.0)
+		if fnt != null:
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_e - 4, wire_y + 5), "V", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_TEAL_BRIGHT)
+			var emf_lbl: String = "E°pin = ?" if hide_emf else ("E°pin = %s V" % ("%.2f" % (p_right - p_left)).replace(".", ","))
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx_e + 114.0, wire_y + 5.0), emf_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_CORAL)
+			var l_tag: String = m_left if hide_pol else "%s (−) Anode" % m_left
+			var r_tag: String = m_right if hide_pol else "%s (+) Cathode" % m_right
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(lx_b - 18.0, h - 8), "%s · E°=%sV" % [l_tag, ("%.2f" % p_left).replace(".", ",")], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, Vector2(rx_b - 6.0, h - 8), "%s · E°=%sV" % [r_tag, ("%.2f" % p_right).replace(".", ",")], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_INK)
 		return
 
 	if _quiz_diagram_kind == "harmonic_wave":

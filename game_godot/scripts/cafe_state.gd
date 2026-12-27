@@ -2626,32 +2626,70 @@ func _build_dynamic_subject_item(clean: String, rng: RandomNumberGenerator) -> D
 	var src_lbl: String = "Bộ đề %s" % subject_label_vi(clean)
 	var alt: bool = ((_dyn_exam_serial % 2) == 0)
 	if clean == "VAT_LY":
-		if alt:
+		var ly_slot: int = _dyn_exam_serial % 4
+		if ly_slot == 0:
 			var amp: int = [4, 5, 6, 8][rng.randi_range(0, 3)]
 			var omega: int = [2, 4, 5, 10][rng.randi_range(0, 3)]
 			var vmax: int = amp * omega
 			var sh_v: Dictionary = _shuffle_mcq_dict(rng, ["%d cm/s" % vmax, "%d cm/s" % (amp + omega), "%d cm/s" % (amp * omega * 2), "%d cm/s" % amp], ["Đúng: v_max = ωA = %d×%d = %d cm/s." % [omega, amp, vmax], "Sai: Cộng ω + A thay vì nhân ω·A!", "Sai: Nhân dư hệ số 2!", "Sai: Nhầm biên độ A với tốc độ cực đại!"])
 			return {"id": "dyn_ly_wave_%d" % _dyn_exam_serial, "subject": "VAT_LY", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Dao động điều hòa)", "format": "mcq", "topic_id": "dao_dong_dieu_hoa", "topic_title": "Biên độ & Tốc độ cực đại", "source_label": src_lbl, "q": "Một vật dao động điều hòa với đồ thị x(t) như hình trên, biên độ A = %d cm và tần số góc ω = %d rad/s. Tốc độ cực đại của vật là:" % [amp, omega], "options": sh_v["options"], "correct": sh_v["correct"], "errors": sh_v["errors"], "fix": "v_max = ω·A = %d × %d = %d cm/s." % [omega, amp, vmax], "diagram_spec": {"kind": "harmonic_wave", "titleVi": "Dao động điều hòa x(t) với A = %d cm" % amp, "params": {"amplitudeLabel": "+%d cm" % amp, "negAmplitudeLabel": "−%d cm" % amp}}}
-		var t1_c: int = [27, 77, 127][rng.randi_range(0, 2)]
-		var t1_k: int = t1_c + 273
-		var t2_k: int = t1_k * 2
-		var p1_a: int = rng.randi_range(1, 3)
-		var p2_a: int = p1_a * 2
-		var sh_g: Dictionary = _shuffle_mcq_dict(rng, ["%d atm" % p2_a, "%d atm" % (p1_a * 3), "%.1f atm" % (float(p1_a) * 0.5), "%d atm" % p1_a], ["Đúng: p₂ = p₁·(T₂/T₁) = %d atm." % p2_a, "Sai: Chưa đổi °C sang Kelvin!", "Sai: Chia đôi áp suất thay vì nhân!", "Sai: Áp suất phải tỉ lệ thuận với nhiệt độ tuyệt đối!"])
-		return {"id": "dyn_ly_gas_%d" % _dyn_exam_serial, "subject": "VAT_LY", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Khí lý tưởng đẳng tích)", "format": "mcq", "topic_id": "khi_ly_tuong", "topic_title": "Định luật Charles / Đẳng tích", "source_label": src_lbl, "q": "Bình kín khí lý tưởng ở t₁ = %d °C có áp suất p₁ = %d atm. Khi đun đẳng tích đến T₂ = %d K, áp suất p₂ bằng:" % [t1_c, p1_a, t2_k], "options": sh_g["options"], "correct": sh_g["correct"], "errors": sh_g["errors"], "fix": "T₁ = %d + 273 = %d K; p₁/T₁ = p₂/T₂ => p₂ = %d atm." % [t1_c, t1_k, p2_a]}
+		elif ly_slot == 1:
+			var t1_c: int = [27, 77, 127][rng.randi_range(0, 2)]
+			var t1_k: int = t1_c + 273
+			var t2_k: int = t1_k * 2
+			var p1_a: int = rng.randi_range(1, 3)
+			var p2_a: int = p1_a * 2
+			var sh_g: Dictionary = _shuffle_mcq_dict(rng, ["%d atm" % p2_a, "%d atm" % (p1_a * 3), "%.1f atm" % (float(p1_a) * 0.5), "%d atm" % p1_a], ["Đúng: p₂ = p₁·(T₂/T₁) = %d atm." % p2_a, "Sai: Chưa đổi °C sang Kelvin!", "Sai: Chia đôi áp suất thay vì nhân!", "Sai: Áp suất phải tỉ lệ thuận với nhiệt độ tuyệt đối!"])
+			return {"id": "dyn_ly_gas_%d" % _dyn_exam_serial, "subject": "VAT_LY", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Khí lí tưởng đẳng tích)", "format": "mcq", "topic_id": "khi_ly_tuong", "topic_title": "Định luật Charles / Đẳng tích", "source_label": src_lbl, "q": "Bình kín khí lí tưởng ở t₁ = %d °C có áp suất p₁ = %d atm. Khi đun đẳng tích đến T₂ = %d K, áp suất p₂ bằng:" % [t1_c, p1_a, t2_k], "options": sh_g["options"], "correct": sh_g["correct"], "errors": sh_g["errors"], "fix": "T₁ = %d + 273 = %d K; p₁/T₁ = p₂/T₂ => p₂ = %d atm." % [t1_c, t1_k, p2_a], "diagram_spec": {"kind": "pv_diagram", "titleVi": "Giản đồ p–V (Đẳng tích V = const)", "params": {"process": "isochoric", "p1": float(p1_a), "p2": null, "pUnit": "atm", "v1": 4.0, "v2": 4.0, "vUnit": "L", "t1K": float(t1_k), "t2K": float(t2_k), "askP2": true, "askV2": false}}}
+		elif ly_slot == 2:
+			var m_w: int = [1, 2][rng.randi_range(0, 1)]
+			var t_s: int = [20, 25][rng.randi_range(0, 1)]
+			var q1_kj: int = int(m_w * 4200 * (100 - t_s) / 1000)
+			var sh_hc: Dictionary = _shuffle_mcq_dict(rng, ["%d kJ" % q1_kj, "%d kJ" % (q1_kj * 2), "%d kJ" % int(q1_kj / 2), "%d kJ" % (m_w * 4200 * 100 / 1000)], ["Đúng: Q₁ = m·c·(100 − %d) = %d kJ." % [t_s, q1_kj], "Sai: Nhân đôi hệ số!", "Sai: Chia đôi khối lượng!", "Sai: Quên trừ nhiệt độ ban đầu t₁ = %d°C!" % t_s])
+			return {"id": "dyn_ly_heat_%d" % _dyn_exam_serial, "subject": "VAT_LY", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Đường cong đun nóng T–Q)", "format": "mcq", "topic_id": "vat_ly_nhiet", "topic_title": "Nhiệt lượng tăng nhiệt độ & Sôi", "source_label": src_lbl, "q": "Quan sát đường cong T–Q trên: đun nóng %d kg nước từ %d°C lên 100°C trước khi hóa hơi (c = 4200 J/(kg·K)). Nhiệt lượng giai đoạn Q₁ bằng:" % [m_w, t_s], "options": sh_hc["options"], "correct": sh_hc["correct"], "errors": sh_hc["errors"], "fix": "Q₁ = %d · 4200 · (100 − %d) = %d kJ." % [m_w, t_s, q1_kj], "diagram_spec": {"kind": "heating_curve", "titleVi": "Đường cong đun nóng & hóa hơi %d kg nước" % m_w, "params": {"tStart": float(t_s), "tEnd": 100.0, "mKg": float(m_w), "hasBoiling": true, "phaseLabel": "Hóa hơi (Lm)"}}}
+		else:
+			var b_m: float = [0.2, 0.4, 0.5][rng.randi_range(0, 2)]
+			var s_m: float = [0.04, 0.05, 0.1][rng.randi_range(0, 2)]
+			var phi_ok: float = b_m * s_m * 0.5
+			var phi_s: String = ("%.3f Wb" % phi_ok).replace(".", ",")
+			var phi_w1: String = ("%.3f Wb" % (b_m * s_m)).replace(".", ",")
+			var phi_w2: String = ("%.3f Wb" % (b_m * s_m * 0.866)).replace(".", ",")
+			var phi_w3: String = ("%.3f Wb" % (phi_ok * 2.5)).replace(".", ",")
+			var sh_fl: Dictionary = _shuffle_mcq_dict(rng, [phi_s, phi_w2, phi_w1, phi_w3], ["Đúng: α = 90° − 30° = 60° => Φ = B·S·cos60° = %s." % phi_s, "Sai: Dùng nhầm cos30° (góc với mặt phẳng) thay vì cos60°!", "Sai: Quên nhân cos(α)!", "Sai: Nhân sai tích B·S!"])
+			return {"id": "dyn_ly_flux_%d" % _dyn_exam_serial, "subject": "VAT_LY", "grade": grade_level, "exam_part": 1, "difficulty_tier": 3, "part_label": "PHẦN I — TRẮC NGHIỆM (Từ thông qua khung dây)", "format": "mcq", "topic_id": "tu_truong_cam_ung", "topic_title": "Góc giữa pháp tuyến và cảm ứng từ", "source_label": src_lbl, "q": "Khung dây phẳng S = %s m² đặt trong từ trường đều B = %s T sao cho đường sức từ hợp với mặt phẳng khung dây góc 30° (hình trên). Từ thông Φ bằng:" % [("%.2f" % s_m).replace(".", ","), ("%.1f" % b_m).replace(".", ",")], "options": sh_fl["options"], "correct": sh_fl["correct"], "errors": sh_fl["errors"], "fix": "α = 90° − 30° = 60° => Φ = B·S·cos60° = %s." % phi_s, "diagram_spec": {"kind": "magnetic_loop", "titleVi": "Khung dây trong từ trường đều B = %s T" % ("%.1f" % b_m).replace(".", ","), "params": {"bVal": b_m, "sVal": s_m, "sUnit": "m²", "givenDeg": 30.0, "alphaDeg": 60.0, "angleRef": "plane"}}}
 	elif clean == "HOA_HOC":
-		if alt:
+		var hh_slot: int = _dyn_exam_serial % 3
+		if hh_slot == 0:
 			var ph_v: int = [2, 3, 7, 11, 12][rng.randi_range(0, 4)]
-			var env_ok: String = "Môi trường trung tính" if ph_v == 7 else ("Môi trường axit (pH < 7)" if ph_v < 7 else "Môi trường kiềm (pH > 7)")
-			var sh_ph: Dictionary = _shuffle_mcq_dict(rng, [env_ok, "Môi trường trung tính" if ph_v != 7 else "Môi trường axit (pH < 7)", "Môi trường kiềm (pH > 7)" if ph_v <= 7 else "Môi trường axit (pH < 7)", "Không xác định được"], ["Đúng: pH = %d thuộc %s." % [ph_v, env_ok], "Sai: Nhầm mốc pH = 7!", "Sai: Đảo ngược vùng axit (<7) và kiềm (>7)!", "Sai: Giá trị pH cho biết trực tiếp tính axit/kiềm!"])
-			return {"id": "dyn_hoa_ph_%d" % _dyn_exam_serial, "subject": "HOA_HOC", "grade": grade_level, "exam_part": 1, "difficulty_tier": 1, "part_label": "PHẦN I — TRẮC NGHIỆM (Thang pH dung dịch)", "format": "mcq", "topic_id": "can_bang_dung_dich", "topic_title": "Thang pH & Môi trường dung dịch", "source_label": src_lbl, "q": "Quan sát vạch đo pH = %d trên thang trên. Dung dịch đang xét có tính chất nào?" % ph_v, "options": sh_ph["options"], "correct": sh_ph["correct"], "errors": sh_ph["errors"], "fix": "Ở 25 °C: pH < 7 là axit, pH = 7 là trung tính, pH > 7 là kiềm (bazơ).", "diagram_spec": {"kind": "ph_scale_bar", "titleVi": "Thang pH của dung dịch (pH = %d)" % ph_v, "params": {"phValue": float(ph_v)}}}
+			var env_ok: String = "Môi trường trung tính" if ph_v == 7 else ("Môi trường acid (pH < 7)" if ph_v < 7 else "Môi trường kiềm (pH > 7)")
+			var sh_ph: Dictionary = _shuffle_mcq_dict(rng, [env_ok, "Môi trường trung tính" if ph_v != 7 else "Môi trường acid (pH < 7)", "Môi trường kiềm (pH > 7)" if ph_v <= 7 else "Môi trường acid (pH < 7)", "Không xác định được"], ["Đúng: pH = %d thuộc %s." % [ph_v, env_ok], "Sai: Nhầm mốc pH = 7!", "Sai: Đảo ngược vùng acid (<7) và kiềm (>7)!", "Sai: Giá trị pH cho biết trực tiếp tính acid/kiềm!"])
+			return {"id": "dyn_hoa_ph_%d" % _dyn_exam_serial, "subject": "HOA_HOC", "grade": grade_level, "exam_part": 1, "difficulty_tier": 1, "part_label": "PHẦN I — TRẮC NGHIỆM (Thang pH dung dịch)", "format": "mcq", "topic_id": "can_bang_dung_dich", "topic_title": "Thang pH & Môi trường dung dịch", "source_label": src_lbl, "q": "Quan sát vạch đo pH = %d trên thang trên. Dung dịch đang xét có tính chất nào?" % ph_v, "options": sh_ph["options"], "correct": sh_ph["correct"], "errors": sh_ph["errors"], "fix": "Ở 25 °C: pH < 7 là acid, pH = 7 là trung tính, pH > 7 là kiềm (base).", "diagram_spec": {"kind": "ph_scale_bar", "titleVi": "Thang pH của dung dịch (pH = %d)" % ph_v, "params": {"phValue": float(ph_v)}}}
+		elif hh_slot == 1:
+			var pairs_ec: Array = [
+				["Zn", -0.76, "Cu", 0.34],
+				["Fe", -0.44, "Cu", 0.34],
+				["Al", -1.66, "Ag", 0.80],
+				["Mg", -2.37, "Cu", 0.34],
+			]
+			var pe: Array = pairs_ec[rng.randi_range(0, pairs_ec.size() - 1)]
+			var m_a: String = str(pe[0])
+			var e_a: float = float(pe[1])
+			var m_c: String = str(pe[2])
+			var e_c: float = float(pe[3])
+			var emf_v: float = e_c - e_a
+			var emf_s: String = ("%.2f V" % emf_v).replace(".", ",")
+			var wrong_s: String = ("%.2f V" % absf(e_c + e_a)).replace(".", ",")
+			if wrong_s == emf_s:
+				wrong_s = ("%.2f V" % (emf_v + 0.30)).replace(".", ",")
+			var sh_ec: Dictionary = _shuffle_mcq_dict(rng, [emf_s, wrong_s, ("%.2f V" % -emf_v).replace(".", ","), ("%.2f V" % (emf_v * 0.5)).replace(".", ",")], ["Đúng: E°pin = E°(%s) − E°(%s) = %s." % [m_c, m_a, emf_s], "Sai: Cộng đại số hai thế điện cực thay vì lấy hiệu!", "Sai: Đảo ngược cathode và anode!", "Sai: Chia đôi suất điện động!"])
+			return {"id": "dyn_hoa_ec_%d" % _dyn_exam_serial, "subject": "HOA_HOC", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Pin điện hóa Galvani)", "format": "mcq", "topic_id": "dien_hoa_kim_loai", "topic_title": "Suất điện động chuẩn của pin điện hóa", "source_label": src_lbl, "q": "Quan sát sơ đồ pin %s–%s trên: E°(%s) = %s V và E°(%s) = %s V. Suất điện động chuẩn E°pin bằng:" % [m_a, m_c, m_a, ("%.2f" % e_a).replace(".", ","), m_c, ("%.2f" % e_c).replace(".", ",")], "options": sh_ec["options"], "correct": sh_ec["correct"], "errors": sh_ec["errors"], "fix": "E°pin = E°(cathode) − E°(anode) = %s V." % emf_s, "diagram_spec": {"kind": "electrochem_cell", "titleVi": "Sơ đồ pin điện hóa %s–%s" % [m_a, m_c], "params": {"anodeMetal": m_a, "anodePot": e_a, "cathodeMetal": m_c, "cathodePot": e_c, "hideEmf": true, "hidePolarity": false}}}
 		var mol_h: float = [0.1, 0.2, 0.3, 0.4][rng.randi_range(0, 3)]
 		var m_s: String = ("%.1f gam" % (mol_h * 82.0)).replace(".", ",")
 		var m_e: String = ("%.1f gam" % (mol_h * 88.0)).replace(".", ",")
 		var m_a: String = ("%.1f gam" % (mol_h * 60.0)).replace(".", ",")
 		var m_w: String = ("%.1f gam" % (mol_h * 128.0)).replace(".", ",")
-		var sh_e: Dictionary = _shuffle_mcq_dict(rng, [m_s, m_e, m_a, m_w], ["Đúng: n_CH3COONa = %.1f mol => m = %s." % [mol_h, m_s], "Sai: Nhầm khối lượng este ban đầu!", "Sai: Nhầm M(CH₃COOH) = 60!", "Sai: Cộng thẳng NaOH quên trừ ancol C₂H₅OH!"])
-		return {"id": "dyn_hoa_est_%d" % _dyn_exam_serial, "subject": "HOA_HOC", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Xà phòng hóa Este)", "format": "mcq", "topic_id": "ester_lipid_12", "topic_title": "Thủy phân etyl axetat trong NaOH", "source_label": src_lbl, "q": "Thủy phân hoàn toàn %.1f mol CH₃COOC₂H₅ bằng dung dịch NaOH vừa đủ. Khối lượng muối CH₃COONa thu được là:" % mol_h, "options": sh_e["options"], "correct": sh_e["correct"], "errors": sh_e["errors"], "fix": "M(CH₃COONa) = 82 g/mol => m = %.1f × 82 = %s." % [mol_h, m_s]}
+		var sh_e: Dictionary = _shuffle_mcq_dict(rng, [m_s, m_e, m_a, m_w], ["Đúng: n(CH₃COONa) = %.1f mol => m = %s." % [mol_h, m_s], "Sai: Nhầm khối lượng ester ban đầu!", "Sai: Nhầm M(CH₃COOH) = 60!", "Sai: Cộng thẳng NaOH quên trừ ethanol C₂H₅OH!"])
+		return {"id": "dyn_hoa_est_%d" % _dyn_exam_serial, "subject": "HOA_HOC", "grade": grade_level, "exam_part": 1, "difficulty_tier": 2, "part_label": "PHẦN I — TRẮC NGHIỆM (Xà phòng hóa ester)", "format": "mcq", "topic_id": "ester_lipid_12", "topic_title": "Thủy phân ethyl acetate trong NaOH", "source_label": src_lbl, "q": "Thủy phân hoàn toàn %.1f mol CH₃COOC₂H₅ bằng dung dịch NaOH vừa đủ. Khối lượng muối CH₃COONa thu được là:" % mol_h, "options": sh_e["options"], "correct": sh_e["correct"], "errors": sh_e["errors"], "fix": "M(CH₃COONa) = 82 g/mol => m = %.1f × 82 = %s." % [mol_h, m_s]}
 	elif clean == "CONG_NGHE_CN":
 		var is_star: bool = alt
 		var u_p: int = 220

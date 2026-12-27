@@ -423,6 +423,135 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
             },
         }
 
+    # 6b. Đồ thị trạng thái khí lí tưởng p–V (Boyle đẳng nhiệt / đẳng tích / đẳng áp)
+    if subj == 'VAT_LY' and any(k in blob_low for k in ('đẳng nhiệt', 'đẳng tích', 'đẳng áp', 'định luật boyle', 'định luật charles', 'khí lí tưởng', 'khí lý tưởng')):
+        is_iso_t = 'đẳng nhiệt' in blob_low or 'boyle' in blob_low
+        is_iso_v = 'đẳng tích' in blob_low or 'charles' in blob_low
+        is_iso_p = 'đẳng áp' in blob_low
+        if is_iso_t or is_iso_v or is_iso_p:
+            proc = 'isothermal' if is_iso_t else ('isochoric' if is_iso_v else 'isobaric')
+            p_matches = re.findall(r'(\d+(?:[.,]\d+)?)\s*(atm|kPa|MPa|Pa)\b', raw_blob, flags=re.IGNORECASE)
+            v_matches = re.findall(r'(\d+(?:[.,]\d+)?)\s*(L|lít|m³|m3)\b', raw_blob, flags=re.IGNORECASE)
+            t_c_matches = re.findall(r'(-?\d+(?:[.,]\d+)?)\s*°\s*C', raw_blob)
+            t_k_matches = re.findall(r'(\d+(?:[.,]\d+)?)\s*K\b', raw_blob)
+            p_val = float(p_matches[0][0].replace(',', '.')) if p_matches else 1.0
+            p_unit = p_matches[0][1] if p_matches else 'atm'
+            p2_val = float(p_matches[1][0].replace(',', '.')) if len(p_matches) >= 2 else None
+            v_val = float(v_matches[0][0].replace(',', '.')) if v_matches else 4.0
+            v_unit = 'L' if (not v_matches or v_matches[0][1].lower().startswith('l')) else 'm³'
+            v2_val = float(v_matches[1][0].replace(',', '.')) if len(v_matches) >= 2 else None
+            t1_k = (float(t_c_matches[0].replace(',', '.')) + 273.0) if t_c_matches else (float(t_k_matches[0].replace(',', '.')) if t_k_matches else 300.0)
+            t2_k = (float(t_c_matches[1].replace(',', '.')) + 273.0) if len(t_c_matches) >= 2 else (float(t_k_matches[-1].replace(',', '.')) if t_k_matches and (len(t_k_matches) >= 2 or t_c_matches) else None)
+            ask_p2 = any(k in blob_low for k in ('áp suất sau', 'áp suất p₂', 'p₂ bằng', 'p2 bằng'))
+            ask_v2 = any(k in blob_low for k in ('thể tích sau', 'thể tích v₂', 'v₂ bằng', 'v2 bằng'))
+            if p2_val is None and proc == 'isothermal' and v2_val and v2_val > 0 and not ask_p2:
+                p2_val = round(p_val * v_val / v2_val, 3)
+            if p2_val is None and proc == 'isochoric' and t2_k and t1_k > 0 and not ask_p2:
+                p2_val = round(p_val * t2_k / t1_k, 3)
+            if p_matches or v_matches or t_c_matches or t_k_matches:
+                proc_lbl = {'isothermal': 'Đẳng nhiệt', 'isochoric': 'Đẳng tích', 'isobaric': 'Đẳng áp'}[proc]
+                spec_pv = {
+                    'kind': 'pv_diagram',
+                    'titleVi': f'Giản đồ p–V ({proc_lbl})',
+                    'params': {
+                        'process': proc,
+                        'p1': p_val,
+                        'p2': p2_val,
+                        'pUnit': p_unit,
+                        'v1': v_val,
+                        'v2': v2_val,
+                        'vUnit': v_unit,
+                        't1K': round(t1_k, 1),
+                        't2K': round(t2_k, 1) if t2_k is not None else None,
+                        'askP2': ask_p2,
+                        'askV2': ask_v2,
+                    },
+                }
+                return spec_pv if _verify_diagram_matches_stem(spec_pv, raw_blob) else None
+
+    # 6c. Đường cong đun nóng / chuyển thể T–t (Vật lí nhiệt)
+    if subj == 'VAT_LY' and any(k in blob_low for k in ('đun nóng', 'tăng nhiệt độ', 'hóa hơi', 'nóng chảy', 'nhiệt dung riêng', 'đang sôi')):
+        t_matches = [float(x.replace(',', '.')) for x in re.findall(r'(-?\d+(?:[.,]\d+)?)\s*°\s*C', raw_blob)]
+        m_matches = re.findall(r'(\d+(?:[.,]\d+)?)\s*(kg|g|gam)\b', raw_blob, flags=re.IGNORECASE)
+        if t_matches or m_matches:
+            t_start = t_matches[0] if t_matches else 20.0
+            t_end = t_matches[1] if len(t_matches) >= 2 else (100.0 if any(k in blob_low for k in ('hóa hơi', 'sôi')) else min(100.0, t_start + 50.0))
+            has_boil = any(k in blob_low for k in ('hóa hơi', 'sôi')) or t_end >= 100.0
+            has_melt = 'nóng chảy' in blob_low
+            m_kg = 1.0
+            if m_matches:
+                mv = float(m_matches[0][0].replace(',', '.'))
+                m_kg = mv / 1000.0 if m_matches[0][1].lower().startswith('g') else mv
+            spec_hc = {
+                'kind': 'heating_curve',
+                'titleVi': 'Đường cong nhiệt độ theo nhiệt lượng (T–Q)',
+                'params': {
+                    'tStart': t_start,
+                    'tEnd': t_end,
+                    'mKg': round(m_kg, 3),
+                    'hasBoiling': has_boil,
+                    'hasMelting': has_melt,
+                    'phaseLabel': 'Hóa hơi (Lm)' if has_boil else ('Nóng chảy (λm)' if has_melt else ''),
+                },
+            }
+            return spec_hc if _verify_diagram_matches_stem(spec_hc, raw_blob) else None
+
+    # 6d. Khung dây đặt trong từ trường đều B⃗, pháp tuyến n⃗ và góc α (Từ trường)
+    if subj == 'VAT_LY' and 'từ thông' in blob_low and 'khung' in blob_low:
+        bm = re.search(r'\bB\s*=\s*(\d+(?:[.,]\d+)?)\s*T\b', raw_blob, flags=re.IGNORECASE)
+        sm = re.search(r'\bS\s*=\s*(\d+(?:[.,]\d+)?)\s*(m²|m2|cm²|cm2)', raw_blob, flags=re.IGNORECASE)
+        am = re.search(r'(\d+(?:[.,]\d+)?)\s*°', raw_blob)
+        if bm or sm or am:
+            b_val = float(bm.group(1).replace(',', '.')) if bm else 0.5
+            s_val = float(sm.group(1).replace(',', '.')) if sm else 0.04
+            s_unit = sm.group(2) if sm else 'm²'
+            raw_deg = float(am.group(1).replace(',', '.')) if am else 60.0
+            ref_plane = 'mặt phẳng' in blob_low
+            alpha_deg = (90.0 - raw_deg) if ref_plane else raw_deg
+            spec_ml = {
+                'kind': 'magnetic_loop',
+                'titleVi': f'Khung dây trong từ trường đều B = {b_val:g} T',
+                'params': {
+                    'bVal': b_val,
+                    'sVal': s_val,
+                    'sUnit': s_unit,
+                    'givenDeg': raw_deg,
+                    'alphaDeg': round(max(0.0, min(90.0, alpha_deg)), 1),
+                    'angleRef': 'plane' if ref_plane else 'normal',
+                },
+            }
+            return spec_ml if _verify_diagram_matches_stem(spec_ml, raw_blob) else None
+
+    # 6e. Sơ đồ pin điện hóa Galvani (Hóa học 12)
+    if subj == 'HOA_HOC' and any(k in blob_low for k in ('pin điện', 'suất điện động', 'điện cực chuẩn')):
+        pot_pairs = re.findall(
+            r'E°?\s*\(\s*([A-Z][a-z]?)[^\)]*\)\s*=\s*([+\-−]?\d+(?:[.,]\d+)?)\s*V',
+            raw_blob,
+        )
+        if len(pot_pairs) >= 2:
+            m1, v1_s = pot_pairs[0][0], pot_pairs[0][1].replace('−', '-').replace(',', '.')
+            m2, v2_s = pot_pairs[1][0], pot_pairs[1][1].replace('−', '-').replace(',', '.')
+            v1, v2 = float(v1_s), float(v2_s)
+            # Đặt Anode (E° nhỏ hơn) bên trái, Cathode (E° lớn hơn) bên phải
+            if v1 <= v2:
+                left_m, left_v, right_m, right_v = m1, v1, m2, v2
+            else:
+                left_m, left_v, right_m, right_v = m2, v2, m1, v1
+            ask_emf = any(k in blob_low for k in ('bằng:', 'bao nhiêu v', 'tính suất điện động', 'e°_pin'))
+            spec_ec = {
+                'kind': 'electrochem_cell',
+                'titleVi': f'Pin điện hóa {left_m}–{right_m}',
+                'params': {
+                    'anodeMetal': left_m,
+                    'anodePot': left_v,
+                    'cathodeMetal': right_m,
+                    'cathodePot': right_v,
+                    'hideEmf': ask_emf,
+                    'hidePolarity': any(k in blob_low for k in ('cực dương', 'cực âm')),
+                },
+            }
+            return spec_ec if _verify_diagram_matches_stem(spec_ec, raw_blob) else None
+
     # 7. Biểu đồ cột / Mẫu số liệu ghép nhóm
     if any(k in blob_low for k in ('ghép nhóm', 'biểu đồ', 'bảng số liệu')):
         bars: list[dict[str, Any]] = []
@@ -547,6 +676,14 @@ def _verify_diagram_matches_stem(spec: dict[str, Any] | None, stem_text: str) ->
         return 'ph' in low and isinstance(val, (int, float)) and 0.0 <= float(val) <= 14.0
     if kind == 'space_oxyz':
         return 'oxyz' in low
+    if kind == 'pv_diagram':
+        return any(k in low for k in ('đẳng nhiệt', 'đẳng tích', 'đẳng áp', 'boyle', 'charles', 'khí lí tưởng', 'khí lý tưởng'))
+    if kind == 'heating_curve':
+        return any(k in low for k in ('đun nóng', 'tăng nhiệt độ', 'hóa hơi', 'nóng chảy', 'nhiệt dung riêng', 'đang sôi'))
+    if kind == 'magnetic_loop':
+        return 'từ thông' in low and 'khung' in low
+    if kind == 'electrochem_cell':
+        return any(k in low for k in ('pin điện', 'suất điện động', 'điện cực chuẩn'))
     return True
 
 
