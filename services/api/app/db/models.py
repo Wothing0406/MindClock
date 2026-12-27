@@ -1264,3 +1264,99 @@ class GroupAlarmEnrollment(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )
+
+
+class RankLedger(Base):
+    """Nhật ký append-only biến động Elo/Rank (đồng bộ từ `match_ledger.jsonl` phía client)."""
+
+    __tablename__ = 'rank_ledger'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'idempotency_key', name='uq_rank_ledger_user_idem'),
+        Index('ix_rank_ledger_user_track_subj', 'user_id', 'track', 'subject_code', 'created_at'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey('users.id', ondelete='CASCADE'))
+    track: Mapped[str] = mapped_column(String(24), default='mastery')
+    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
+    mode: Mapped[str] = mapped_column(String(48), default='quick_practice')
+    item_id: Mapped[str] = mapped_column(String(120), default='')
+    difficulty_tier: Mapped[int] = mapped_column(Integer, default=2)
+    assisted: Mapped[bool] = mapped_column(Boolean, default=False)
+    rapid_guess: Mapped[bool] = mapped_column(Boolean, default=False)
+    correct: Mapped[bool] = mapped_column(Boolean, default=False)
+    elapsed_ms: Mapped[int] = mapped_column(Integer, default=0)
+    delta_elo: Mapped[int] = mapped_column(Integer, default=0)
+    elo_after: Mapped[int] = mapped_column(Integer, default=1000)
+    idempotency_key: Mapped[str] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class PlayerRankProjection(Base):
+    """Bảng chiếu nhanh Elo hiện tại theo từng track (`mastery` theo môn, `pvp` ở `GLOBAL`)."""
+
+    __tablename__ = 'player_rank_projections'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'track', 'subject_code', name='uq_player_rank_proj_key'),
+        Index('ix_player_rank_proj_track_elo', 'track', 'subject_code', 'elo_rating'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey('users.id', ondelete='CASCADE'))
+    track: Mapped[str] = mapped_column(String(24), default='mastery')
+    subject_code: Mapped[str] = mapped_column(String(32), default='GLOBAL')
+    elo_rating: Mapped[int] = mapped_column(Integer, default=1000)
+    peak_elo: Mapped[int] = mapped_column(Integer, default=1000)
+    attempts_count: Mapped[int] = mapped_column(Integer, default=0)
+    wins: Mapped[int] = mapped_column(Integer, default=0)
+    losses: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class DailyQuestInstance(Base):
+    """Trạng thái nhiệm vụ kiếm Xu hằng ngày theo user & ngày local."""
+
+    __tablename__ = 'daily_quest_instances'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'local_date', 'quest_id', name='uq_daily_quest_instance'),
+        Index('ix_daily_quest_user_date', 'user_id', 'local_date'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey('users.id', ondelete='CASCADE'))
+    local_date: Mapped[str] = mapped_column(String(16))
+    quest_id: Mapped[str] = mapped_column(String(48))
+    progress: Mapped[int] = mapped_column(Integer, default=0)
+    target: Mapped[int] = mapped_column(Integer, default=1)
+    reward_coins: Mapped[int] = mapped_column(Integer, default=15)
+    claimed: Mapped[bool] = mapped_column(Boolean, default=False)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class Fsrs6CardState(Base):
+    """Trạng thái trí nhớ FSRS-6 (Stability/Difficulty/Reps) theo từng thẻ câu hỏi."""
+
+    __tablename__ = 'fsrs6_card_states'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'card_id', name='uq_fsrs6_user_card'),
+        Index('ix_fsrs6_user_subj_due', 'user_id', 'subject_code', 'due_at'),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey('users.id', ondelete='CASCADE'))
+    card_id: Mapped[str] = mapped_column(String(128))
+    subject_code: Mapped[str] = mapped_column(String(32), default='TOAN')
+    stability: Mapped[float] = mapped_column(Float, default=1.0)
+    difficulty: Mapped[float] = mapped_column(Float, default=5.0)
+    reps: Mapped[int] = mapped_column(Integer, default=0)
+    lapses: Mapped[int] = mapped_column(Integer, default=0)
+    last_review_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )

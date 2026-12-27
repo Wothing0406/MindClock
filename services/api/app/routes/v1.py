@@ -6573,4 +6573,152 @@ def create_v1_router(
         )
         return {'success': True, 'data': {'receipt': receipt}, 'receipt': receipt}
 
+    def _elo_rank_label_vi(elo_val: int) -> str:
+        if elo_val < 920:
+            return 'Khởi đầu'
+        if elo_val < 1060:
+            return 'Đồng'
+        if elo_val < 1200:
+            return 'Bạc'
+        if elo_val < 1350:
+            return 'Vàng'
+        return 'Bạch kim'
+
+    from pydantic import BaseModel, Field
+
+    class RankLedgerEntryIn(BaseModel):
+        idempotencyKey: str = Field(..., min_length=4, max_length=128)
+        subject: str = Field('TOAN', max_length=32)
+        mode: str = Field('quick_practice', max_length=48)
+        itemId: str = Field('', max_length=120)
+        tier: int = Field(2, ge=1, le=4)
+        assisted: bool = False
+        rapidGuess: bool = False
+        correct: bool = False
+        elapsedMs: int = Field(0, ge=0, le=3_600_000)
+        deltaElo: int = Field(0, ge=-200, le=200)
+        eloAfter: int = Field(1000, ge=400, le=2600)
+
+    class RankLedgerSyncBatchIn(BaseModel):
+        entries: list[RankLedgerEntryIn] = Field(default_factory=list, max_length=200)
+
+    @router.post('/sync/rank-ledger')
+    def post_sync_rank_ledger(
+        payload: RankLedgerSyncBatchIn,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        from app.db.models import PlayerRankProjection, RankLedger
+
+        uid = principal.user.id
+        inserted = 0
+        skipped = 0
+        seen_idem: set[str] = set()
+        proj_cache: dict[tuple[str, str], PlayerRankProjection] = {}
+        for ev in payload.entries:
+            if ev.idempotencyKey in seen_idem:
+                skipped += 1
+                continue
+            existing = db.scalar(
+                select(RankLedger.id).where(
+                    RankLedger.user_id == uid,
+                    RankLedger.idempotency_key == ev.idempotencyKey,
+                )
+            )
+            if existing is not None:
+                skipped += 1
+                seen_idem.add(ev.idempotencyKey)
+                continue
+            seen_idem.add(ev.idempotencyKey)
+            mode_clean = (ev.mode or 'quick_practice').strip().lower()
+            track = 'pvp' if mode_clean.startswith('team_pvp') else 'mastery'
+            subj_raw = canonical_subject_code(ev.subject or 'TOAN')
+            proj_subj = 'GLOBAL' if track == 'pvp' else subj_raw
+            row = RankLedger(
+                user_id=uid,
+                track=track,
+                subject_code=subj_raw,
+                mode=mode_clean,
+                item_id=ev.itemId,
+                difficulty_tier=ev.tier,
+                assisted=ev.assisted,
+                rapid_guess=ev.rapidGuess,
+                correct=ev.correct,
+                elapsed_ms=ev.elapsedMs,
+                delta_elo=0 if (ev.assisted or ev.rapidGuess) else ev.deltaElo,
+                elo_after=ev.eloAfter,
+                idempotency_key=ev.idempotencyKey,
+            )
+            db.add(row)
+            pkey = (track, proj_subj)
+            proj = proj_cache.get(pkey)
+            if proj is None:
+                proj = db.scalar(
+                    select(PlayerRankProjection).where(
+                        PlayerRankProjection.user_id == uid,
+                        PlayerRankProjection.track == track,
+                        PlayerRankProjection.subject_code == proj_subj,
+                    )
+                )
+                if proj is None:
+                    proj = PlayerRankProjection(
+                        user_id=uid,
+                        track=track,
+                        subject_code=proj_subj,
+                        elo_rating=1000,
+                        peak_elo=1000,
+                        attempts_count=0,
+                        wins=0,
+                        losses=0,
+                    )
+                    db.add(proj)
+                proj_cache[pkey] = proj
+            if not ev.assisted and not ev.rapidGuess:
+                proj.elo_rating = max(400, min(2600, proj.elo_rating + ev.deltaElo))
+                proj.peak_elo = max(proj.peak_elo, proj.elo_rating)
+                proj.attempts_count += 1
+                if ev.correct:
+                    proj.wins += 1
+                else:
+                    proj.losses += 1
+            inserted += 1
+        db.commit()
+        data = {'inserted': inserted, 'skipped': skipped}
+        return {'success': True, 'data': data, **data}
+
+    @router.get('/sync/rank-summary')
+    def get_sync_rank_summary(
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        from app.db.models import PlayerRankProjection
+
+        rows = list(
+            db.scalars(
+                select(PlayerRankProjection).where(
+                    PlayerRankProjection.user_id == principal.user.id
+                )
+            )
+        )
+        pvp_elo = 1000
+        mastery_by_subj: dict[str, dict[str, Any]] = {}
+        for r in rows:
+            if r.track == 'pvp':
+                pvp_elo = int(r.elo_rating)
+            else:
+                mastery_by_subj[r.subject_code] = {
+                    'elo': int(r.elo_rating),
+                    'peakElo': int(r.peak_elo),
+                    'rankVi': _elo_rank_label_vi(int(r.elo_rating)),
+                    'attempts': int(r.attempts_count),
+                    'wins': int(r.wins),
+                    'losses': int(r.losses),
+                }
+        data = {
+            'pvpElo': pvp_elo,
+            'pvpRankVi': _elo_rank_label_vi(pvp_elo),
+            'masteryBySubject': mastery_by_subj,
+        }
+        return {'success': True, 'data': data, **data}
+
     return router

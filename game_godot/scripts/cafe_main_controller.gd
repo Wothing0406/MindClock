@@ -4955,7 +4955,7 @@ func _draw_quiz_diagram_canvas() -> void:
 			if seg_r.size() >= 2:
 				_quiz_diagram_canvas.draw_polyline(seg_r, C_TEAL, 2.2, true)
 			if fnt != null:
-				_quiz_diagram_canvas.draw_string(fnt, Vector2(sx_as - 28, top_y + 13), "x=%s" % str(params.get("xAsym", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
+				_quiz_diagram_canvas.draw_string(fnt, Vector2(sx_as + 5, bot_y - 6), "x=%s" % str(params.get("xAsym", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
 				_quiz_diagram_canvas.draw_string(fnt, Vector2(w - 72, sy_as - 5), "y=%s" % str(params.get("yAsym", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_CORAL)
 		elif g_type == "polynomial":
 			var cs_arr: Array = params.get("coeffs", [0.35, 0.0, -0.85, 0.0])
