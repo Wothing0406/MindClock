@@ -162,8 +162,12 @@ func _rebuild_waypoints() -> void:
 func _build_ambient_bubble_ui() -> void:
 	_bubble_panel = PanelContainer.new()
 	_bubble_panel.visible = false
-	_bubble_panel.position = Vector2(-145, -162)
-	_bubble_panel.custom_minimum_size = Vector2(290, 38)
+	_bubble_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bubble_panel.offset_left = -145
+	_bubble_panel.offset_right = 145
+	_bubble_panel.offset_top = -158
+	_bubble_panel.offset_bottom = -124
+	_bubble_panel.custom_minimum_size = Vector2(290, 34)
 	_bubble_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.99, 0.96, 0.88, 0.98)
