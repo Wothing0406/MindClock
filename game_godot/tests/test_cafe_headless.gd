@@ -1215,6 +1215,39 @@ func _run_suite() -> void:
 	game.call("_close_all_modals")
 	game.call("switch_zone", "cafe-main")
 
+	# T198: Kiểm tra ánh sáng sinh học (4 mốc giờ, alpha <= 0.14) + mặt đồng hồ cơ mini 28x28
+	var expected_phases := {6: "dawn", 12: "day", 18: "dusk", 22: "night"}
+	for hr in expected_phases.keys():
+		var st_c: Dictionary = state_node.call("circadian_tint_for_hour", int(hr))
+		var ph: String = str(st_c.get("phase", ""))
+		var col_c: Color = st_c.get("color", Color(0, 0, 0, 1))
+		if ph != str(expected_phases[hr]) or col_c.a > 0.14:
+			printerr("FAIL: T198 circadian_tint_for_hour(%d) got phase=%s alpha=%.3f" % [int(hr), ph, col_c.a])
+			get_tree().quit(1)
+			return
+	var dial_ctrl: Control = game.get("_focus_clock_dial") as Control
+	if dial_ctrl == null or not dial_ctrl.visible or dial_ctrl.custom_minimum_size.x < 26.0:
+		printerr("FAIL: T198 _focus_clock_dial missing or too small")
+		get_tree().quit(1)
+		return
+	state_node.set("debug_hour_override", 18)
+	game.call("_refresh_hud_labels")
+	var amb_canvas: Node2D = game.get("chill_ambiance_canvas") as Node2D
+	if amb_canvas != null:
+		amb_canvas.queue_redraw()
+	await _maybe_capture("t198_cafe_dial_dusk.png")
+	state_node.set("debug_hour_override", 6)
+	game.call("switch_zone", "solo-study-room")
+	state_node.set("burn_running", true)
+	state_node.set("burn_remaining_seconds", 1020)
+	game.call("_refresh_hud_labels")
+	if amb_canvas != null:
+		amb_canvas.queue_redraw()
+	await _maybe_capture("t198_solo_dial_dawn.png")
+	state_node.set("burn_running", false)
+	state_node.set("debug_hour_override", -1)
+	game.call("switch_zone", "cafe-main")
+
 	# Reset test pollution in local meta
 	(state_node.get("mastery_elo") as Dictionary).clear()
 	(state_node.get("subject_attempt_counts") as Dictionary).clear()

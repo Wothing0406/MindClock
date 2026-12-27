@@ -771,6 +771,7 @@ var daily_quest_date: String = ""
 var daily_quest_progress: Dictionary = {"practice_3": 0, "solo_focus": 0, "arena_match": 0}
 var daily_quest_claimed: Dictionary = {"practice_3": false, "solo_focus": false, "arena_match": false}
 var target_bedtime_hour: int = 23
+var debug_hour_override: int = -1
 var api_base_url: String = ""
 var auth_token: String = ""
 
@@ -1459,6 +1460,42 @@ func get_subject_elo(subject_code: String) -> int:
 	if clean.is_empty():
 		clean = burn_subject
 	return clampi(int(mastery_elo.get(clean, 1000)), 400, 2600)
+
+
+static func circadian_tint_for_hour(hour_val: int) -> Dictionary:
+	var h: int = posmod(hour_val, 24)
+	if h >= 5 and h < 9:
+		return {
+			"phase": "dawn",
+			"label_vi": "Bình minh",
+			"color": Color(1.0, 0.84, 0.56, 0.09),
+			"ray_color": Color(1.0, 0.90, 0.58, 0.11),
+		}
+	if h >= 9 and h < 16:
+		return {
+			"phase": "day",
+			"label_vi": "Ban ngày",
+			"color": Color(0.95, 0.98, 1.0, 0.02),
+			"ray_color": Color(1.0, 0.97, 0.82, 0.075),
+		}
+	if h >= 16 and h < 19:
+		return {
+			"phase": "dusk",
+			"label_vi": "Chiều vàng",
+			"color": Color(0.95, 0.58, 0.28, 0.10),
+			"ray_color": Color(1.0, 0.74, 0.42, 0.10),
+		}
+	return {
+		"phase": "night",
+		"label_vi": "Đêm yên",
+		"color": Color(0.10, 0.16, 0.34, 0.13),
+		"ray_color": Color(0.66, 0.78, 1.0, 0.06),
+	}
+
+
+func get_active_circadian_state() -> Dictionary:
+	var h: int = debug_hour_override if debug_hour_override >= 0 else int(Time.get_time_dict_from_system().get("hour", 12))
+	return circadian_tint_for_hour(h)
 
 
 static func elo_rank_label_vi(elo_val: int) -> String:

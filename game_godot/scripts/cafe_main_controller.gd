@@ -202,6 +202,7 @@ var stardew_hud_panel: PanelContainer = null
 var bottom_hotbar: PanelContainer = null
 var lbl_stardew_day_subj: Label = null
 var lbl_stardew_clock: Label = null
+var _focus_clock_dial: Control = null
 var lbl_stardew_coins: Label = null
 var btn_stardew_pause: Button = null
 var btn_stardew_solo_cfg: Button = null
@@ -1444,16 +1445,22 @@ func _draw_chill_study_ambiance() -> void:
 	if not is_solo and not is_sanctuary and cs.current_zone != "cafe-main":
 		return
 	var pulse: float = 0.0 if cs.reduce_motion else (0.5 + 0.5 * sin(_chill_time * 1.6))
+	var circ: Dictionary = cs.get_active_circadian_state()
+	var circ_col: Color = circ.get("color", Color(1.0, 0.90, 0.58, 0.04))
+	var ray_col: Color = circ.get("ray_color", Color(1.0, 0.90, 0.58, 0.08))
 
-	# 1. Vệt nắng chiều ấm dịu xiên qua bàn học / đồng hồ Bình Minh
-	var ray_alpha: float = (0.105 if is_sanctuary else (0.085 if is_solo else 0.055)) + (0.025 * pulse if (is_solo or is_sanctuary) else 0.0)
+	# 0. Lớp phủ không khí sinh học dịu mắt theo giờ thật (alpha <= 0.14 để giữ tương phản)
+	chill_ambiance_canvas.draw_rect(Rect2(-120.0, -80.0, 1520.0, 900.0), Color(circ_col.r, circ_col.g, circ_col.b, minf(circ_col.a, 0.14)), true)
+
+	# 1. Vệt nắng/ánh trăng xiên qua bàn học / đồng hồ Bình Minh
+	var ray_alpha: float = clampf(ray_col.a + (0.025 * pulse if (is_solo or is_sanctuary) else 0.0), 0.02, 0.14)
 	var sun_pts := PackedVector2Array([
 		Vector2(380, 0),
 		Vector2(690, 0),
 		Vector2(910, 520),
 		Vector2(520, 520),
 	])
-	chill_ambiance_canvas.draw_colored_polygon(sun_pts, Color(1.0, 0.90, 0.58, ray_alpha))
+	chill_ambiance_canvas.draw_colored_polygon(sun_pts, Color(ray_col.r, ray_col.g, ray_col.b, ray_alpha))
 
 	# 2. Quầng đèn bàn ấm quanh chỗ ngồi tập trung + vòng tập trung khi đồng hồ đang chạy
 	var desk_center: Vector2 = study_seat_pos + Vector2(0, -14)
@@ -1752,6 +1759,14 @@ func _build_in_engine_hud() -> void:
 	var sw_row2 := HBoxContainer.new()
 	sw_row2.add_theme_constant_override("separation", 6)
 	sw_vb.add_child(sw_row2)
+
+	_focus_clock_dial = Control.new()
+	_focus_clock_dial.custom_minimum_size = Vector2(28, 28)
+	_focus_clock_dial.size = Vector2(28, 28)
+	_focus_clock_dial.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_focus_clock_dial.tooltip_text = "Đồng hồ phiên học"
+	_focus_clock_dial.draw.connect(_draw_focus_clock_dial)
+	sw_row2.add_child(_focus_clock_dial)
 
 	lbl_stardew_clock = Label.new()
 	lbl_stardew_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2890,8 +2905,10 @@ func _on_burn_clock_ticked(rem_sec: int, running: bool, completed: bool) -> void
 	if lbl_focus_big_timer != null:
 		lbl_focus_big_timer.text = clock_str
 	if lbl_stardew_clock != null:
-		var phase_tag: String = "Chốt ca!" if completed else ("Nghỉ 5p" if cs.pomodoro_phase == "BREAK" else ("Khóa" if running else "Dừng"))
+		var phase_tag: String = "Chốt ca!" if completed else ("Nghỉ 5p" if cs.pomodoro_phase == "BREAK" else ("Tập trung" if running else str(cs.get_active_circadian_state().get("label_vi", "Sẵn sàng"))))
 		lbl_stardew_clock.text = "%s · %s" % [clock_str, phase_tag]
+	if _focus_clock_dial != null:
+		_focus_clock_dial.queue_redraw()
 	if btn_stardew_pause != null:
 		btn_stardew_pause.text = "Dừng" if running else "Chạy"
 	var chat_locked: bool = cs.is_chat_locked_by_focus()
@@ -4744,6 +4761,37 @@ func _detect_quiz_diagram_kind(q: Dictionary) -> String:
 		if blob.contains("ph"):
 			return "ph_scale_bar"
 	return ""
+
+
+func _draw_focus_clock_dial() -> void:
+	if _focus_clock_dial == null or cs == null:
+		return
+	var sz: Vector2 = _focus_clock_dial.size
+	var cx: float = sz.x * 0.5
+	var cy: float = sz.y * 0.5
+	var r: float = minf(cx, cy) - 2.0
+	var center := Vector2(cx, cy)
+	var is_break: bool = (cs.pomodoro_phase == "BREAK")
+	var total_sec: float = maxf(60.0, float(5 * 60 if is_break else cs.burn_duration_minutes * 60))
+	var rem_ratio: float = 0.0 if cs.burn_completed_unclaimed else clampf(float(cs.burn_remaining_seconds) / total_sec, 0.0, 1.0)
+	var arc_col: Color = Color(0.84, 0.34, 0.16) if is_break else (C_TEAL if cs.burn_running else Color(0.54, 0.42, 0.24))
+	# Mặt đồng hồ cơ giấy kem + viền đồng cổ
+	_focus_clock_dial.draw_circle(center, r, Color(0.99, 0.96, 0.88, 1.0))
+	_focus_clock_dial.draw_arc(center, r, 0.0, TAU, 32, Color(0.545, 0.341, 0.165, 1.0), 2.2)
+	# Vạch giờ 12, 3, 6, 9
+	for ti in range(4):
+		var ang: float = -PI * 0.5 + float(ti) * (PI * 0.5)
+		var p_in := center + Vector2(cos(ang), sin(ang)) * (r - 4.2)
+		var p_out := center + Vector2(cos(ang), sin(ang)) * (r - 1.5)
+		_focus_clock_dial.draw_line(p_in, p_out, Color(0.36, 0.24, 0.12, 0.85), 1.4)
+	# Vòng cung thời gian còn lại
+	if rem_ratio > 0.01:
+		_focus_clock_dial.draw_arc(center, r - 2.8, -PI * 0.5, -PI * 0.5 + rem_ratio * TAU, 32, arc_col, 2.4)
+	# Kim phút đồng hồ quay theo phần thời gian còn lại
+	var hand_ang: float = -PI * 0.5 + (1.0 - rem_ratio) * TAU
+	var hand_tip := center + Vector2(cos(hand_ang), sin(hand_ang)) * (r - 5.2)
+	_focus_clock_dial.draw_line(center, hand_tip, C_INK, 1.8)
+	_focus_clock_dial.draw_circle(center, 1.8, arc_col)
 
 
 func _draw_quiz_diagram_canvas() -> void:
