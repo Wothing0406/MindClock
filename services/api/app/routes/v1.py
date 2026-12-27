@@ -6721,4 +6721,151 @@ def create_v1_router(
         }
         return {'success': True, 'data': data, **data}
 
+    _DAILY_QUESTS_CANONICAL: dict[str, dict[str, Any]] = {
+        'practice_3': {'title': 'Làm 3 câu luyện hoặc chuông sáng', 'target': 3, 'rewardCoins': 15},
+        'solo_focus': {'title': 'Chốt 1 ca học tập trung', 'target': 1, 'rewardCoins': 25},
+        'arena_match': {'title': 'Chơi 1 trận Đua nhóm hoặc Boss', 'target': 1, 'rewardCoins': 20},
+    }
+
+    def _default_vn_date() -> str:
+        from datetime import timedelta, timezone
+
+        return datetime.now(timezone(timedelta(hours=7))).strftime('%Y-%m-%d')
+
+    class DailyQuestClaimIn(BaseModel):
+        localDate: str = Field('', max_length=16)
+        questId: str = Field(..., min_length=2, max_length=48)
+        progress: int | None = Field(None, ge=0, le=1000)
+
+    def _ensure_daily_quest_rows(db: Session, uid: str, local_date: str) -> list[Any]:
+        from app.db.models import DailyQuestInstance
+
+        rows = list(
+            db.scalars(
+                select(DailyQuestInstance).where(
+                    DailyQuestInstance.user_id == uid,
+                    DailyQuestInstance.local_date == local_date,
+                )
+            )
+        )
+        by_id = {r.quest_id: r for r in rows}
+        created = False
+        for qid, meta in _DAILY_QUESTS_CANONICAL.items():
+            if qid not in by_id:
+                row = DailyQuestInstance(
+                    user_id=uid,
+                    local_date=local_date,
+                    quest_id=qid,
+                    progress=0,
+                    target=int(meta['target']),
+                    reward_coins=int(meta['rewardCoins']),
+                    claimed=False,
+                )
+                db.add(row)
+                by_id[qid] = row
+                created = True
+        if created:
+            db.commit()
+        return [by_id[qid] for qid in _DAILY_QUESTS_CANONICAL]
+
+    @router.get('/sync/daily-quests')
+    def get_sync_daily_quests(
+        localDate: str = Query('', max_length=16),
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        date_key = (localDate or '').strip() or _default_vn_date()
+        rows = _ensure_daily_quest_rows(db, principal.user.id, date_key)
+        quests = [
+            {
+                'questId': r.quest_id,
+                'title': _DAILY_QUESTS_CANONICAL.get(r.quest_id, {}).get('title', r.quest_id),
+                'progress': int(r.progress),
+                'target': int(r.target),
+                'rewardCoins': int(r.reward_coins),
+                'claimed': bool(r.claimed),
+            }
+            for r in rows
+        ]
+        data = {'localDate': date_key, 'quests': quests}
+        return {'success': True, 'data': data, **data}
+
+    @router.post('/sync/daily-quests/claim')
+    def post_sync_daily_quest_claim(
+        payload: DailyQuestClaimIn,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        from app.db.models import DailyQuestInstance, UserWallet, WalletLedger, utc_now
+
+        qid = payload.questId.strip()
+        if qid not in _DAILY_QUESTS_CANONICAL:
+            raise HTTPException(status_code=404, detail='Không tìm thấy nhiệm vụ hằng ngày này.')
+        date_key = (payload.localDate or '').strip() or _default_vn_date()
+        uid = principal.user.id
+        _ensure_daily_quest_rows(db, uid, date_key)
+        row = db.scalar(
+            select(DailyQuestInstance).where(
+                DailyQuestInstance.user_id == uid,
+                DailyQuestInstance.local_date == date_key,
+                DailyQuestInstance.quest_id == qid,
+            )
+        )
+        if row is None:
+            raise HTTPException(status_code=404, detail='Không tìm thấy nhiệm vụ hằng ngày này.')
+        if payload.progress is not None:
+            row.progress = max(int(row.progress), min(int(row.target), int(payload.progress)))
+        if row.claimed:
+            wallet = db.get(UserWallet, uid)
+            data = {
+                'questId': qid,
+                'localDate': date_key,
+                'claimed': False,
+                'alreadyClaimed': True,
+                'rewardCoins': 0,
+                'coins': int(wallet.coins) if wallet is not None else 30,
+            }
+            return {'success': True, 'data': data, **data}
+        if int(row.progress) < int(row.target):
+            db.commit()
+            raise HTTPException(status_code=400, detail='Nhiệm vụ chưa đủ tiến độ để nhận Xu.')
+        idem_key = f'daily_quest:{date_key}:{qid}'
+        existing_ledger = db.scalar(
+            select(WalletLedger.id).where(
+                WalletLedger.user_id == uid,
+                WalletLedger.idempotency_key == idem_key,
+            )
+        )
+        wallet = db.get(UserWallet, uid)
+        if wallet is None:
+            wallet = UserWallet(user_id=uid, coins=30)
+            db.add(wallet)
+            db.flush()
+        row.claimed = True
+        row.claimed_at = utc_now()
+        reward = int(row.reward_coins)
+        if existing_ledger is None:
+            wallet.coins = int(wallet.coins) + reward
+            db.add(
+                WalletLedger(
+                    user_id=uid,
+                    currency='coins',
+                    delta=reward,
+                    reason=f'Nhiệm vụ ngày: {qid}',
+                    source_type='daily_quest',
+                    source_id=f'{date_key}:{qid}',
+                    idempotency_key=idem_key,
+                )
+            )
+        db.commit()
+        data = {
+            'questId': qid,
+            'localDate': date_key,
+            'claimed': True,
+            'alreadyClaimed': False,
+            'rewardCoins': reward if existing_ledger is None else 0,
+            'coins': int(wallet.coins),
+        }
+        return {'success': True, 'data': data, **data}
+
     return router

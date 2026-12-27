@@ -1,5 +1,12 @@
 # Hiện trạng có bằng chứng
 
+## Cập nhật 28/12/2026 — T196–T199: Kho mẫu đề SQLite + Science Verifier, Đồng bộ 5 sơ đồ Lý–Hóa xuyên suốt Backend/Godot/Web/Flutter, Đồng bộ Rank Ledger + Daily Quests, Ánh sáng sinh học & Mặt đồng hồ cơ mini
+
+- **T196 (`999c849`, chuỗi `eeab288..2eb5824`):** Hợp nhất `16,910` khuôn mẫu VNHSGE + `17` PDF Hóa–Lý vào SQLite nghiên cứu gitignored (`19,572` `distilled_templates`, `111` `verified_fewshots`), xây dựng `science_verifier.py` + `hoa_ly_pitfall_catalog.json`, chạy 3 vòng bench local Ollama `qwen2.5:3b`/`mindclock-hoa-ly:v2` (0 tốn quota Gemini của MindClock), và đồng bộ 4 hình vector tham số hóa (`pv_diagram`, `heating_curve`, `magnetic_loop`, `electrochem_cell`) trên Backend, Godot, Web PWA và Flutter App (cả luyện đề lẫn popup báo thức sáng).
+- **T197 (`9adc09c`):** Thêm `idempotency_key`, `synced_ledger_keys`, `build_rank_ledger_sync_payload()`, `mark_rank_ledger_synced()`, `sync_rank_ledger_to_api()` (offline-safe) trong Godot; bổ sung renderer mạch RLC nối tiếp `wave_circuit` + slot Vật lí động thứ 5 (đã xác nhận GPU capture `t197_wave_circuit.png`).
+- **T198 (`2fd155d`):** Nâng cấp bản sắc **"Đồng Hồ + Học Tập"** trong Quán Học Bình Minh với lớp ánh sáng sinh học theo giờ thật (`alpha <= 0.14`, 4 pha `Bình minh`/`Ban ngày`/`Chiều vàng`/`Đêm yên`), mặt đồng hồ cơ mini `28×28` quay theo thời gian còn lại trong thẻ HUD góc phải (đã kiểm GPU capture `t198_cafe_dial_dusk.png`, `t198_solo_dial_dawn.png`) và export WebGL2 + gzip (`index.pck.gz` 10,892,583 B).
+- **T199:** Bổ sung `GET /v1/sync/daily-quests` & `POST /v1/sync/daily-quests/claim` dùng bảng `daily_quest_instances` (migration `0022`), cô lập owner theo token, cộng Xu atomically qua `UserWallet` + `WalletLedger` với idempotency key chống nhận trùng.
+
 ## Cập nhật 09/12/2026 — T167: Clone 1:1 Hệ Thống Giữ Chuỗi (`StreakFlameBanner`), Nhóm Học Tập (`/v1/commitment-groups/*`), Nút Nổi Mầm Sáng Kéo Thả (`FloatingMiniPetOverlay`), Lưới Phòng Học Đêm & Asset Minh Họa Gốc Từ App Android Sang Web Kèm Chuẩn Hóa Microcopy 2–4 Từ
 
 - **Đồng bộ 1:1 Hệ thống Giữ Chuỗi cá nhân, Nhóm Học Tập & Thú cưng Mầm Sáng 4 giai đoạn ([`StreakFlameBanner.tsx`](../../apps/ios-pwa/src/components/StreakFlameBanner.tsx), [`FloatingMiniPetOverlay.tsx`](../../apps/ios-pwa/src/components/FloatingMiniPetOverlay.tsx), [`CommitmentGroupsModal.tsx`](../../apps/ios-pwa/src/components/CommitmentGroupsModal.tsx), [`apiClient.ts`](../../apps/ios-pwa/src/lib/apiClient.ts)):**
