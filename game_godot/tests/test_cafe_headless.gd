@@ -309,10 +309,9 @@ func _run_suite() -> void:
 		printerr("FAIL: Quiz Part II True/False 4-statement UI did not appear")
 		get_tree().quit(1)
 		return
-	game.call("_set_quiz_tf_choice", 0, true)
-	game.call("_set_quiz_tf_choice", 1, false)
-	game.call("_set_quiz_tf_choice", 2, true)
-	game.call("_set_quiz_tf_choice", 3, false)
+	var p2_stmts: Array = ((game.get("_quiz_set") as Array)[1] as Dictionary).get("statements", [])
+	for si in range(mini(4, p2_stmts.size())):
+		game.call("_set_quiz_tf_choice", si, bool((p2_stmts[si] as Dictionary).get("is_true", false)))
 	game.call("_submit_diagnostic_true_false")
 	if not diag_lbl.text.contains("1,00 / 1,00 điểm"):
 		printerr("FAIL: Part II True/False 4/4 did not award 1,00 score: %s" % diag_lbl.text)
@@ -1086,6 +1085,14 @@ func _run_suite() -> void:
 		printerr("FAIL: Diagram guard must reject function_graph attached to a Statistics question")
 		get_tree().quit(1)
 		return
+	# Kiểm tra xoay vòng đa dạng đề Toán (Part II & Part III không lặp lại dạng liên tiếp)
+	var ex1: Array = state_node.call("get_questions_for_subject", "TOAN", 3)
+	var ex2: Array = state_node.call("get_questions_for_subject", "TOAN", 3)
+	if ex1.size() == 3 and ex2.size() == 3:
+		if str(ex1[1].get("id", "")).left(14) == str(ex2[1].get("id", "")).left(14) or str(ex1[2].get("id", "")).left(14) == str(ex2[2].get("id", "")).left(14):
+			printerr("FAIL: Consecutive Math exams repeated identical Part II/III archetype")
+			get_tree().quit(1)
+			return
 	game.call("open_diagnostic_quiz_session", "quick_practice", "TOAN")
 	var qs_cur: Array = game.get("_quiz_set") as Array
 	if not qs_cur.is_empty():

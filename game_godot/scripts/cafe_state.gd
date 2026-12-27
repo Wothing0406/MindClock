@@ -2131,36 +2131,78 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 				"fix": "Bước 1: F(x) = %dx³ - %dx² + C. Bước 2: F(0) = %d => C = %d => F(%d) = %d." % [int(a_c / 3), int(b_c / 2), f0, f0, xe, ans],
 			}
 		elif chosen_t == "khao_sat_ham_so":
-			var mr: int = rng.randi_range(2, 5)
-			var cv: int = rng.randi_range(1, 6)
-			var x_ct: int = 2 * mr
-			var y_ct: int = (x_ct * x_ct * x_ct) - 3 * mr * (x_ct * x_ct) + cv
-			var sh2: Dictionary = _shuffle_mcq_dict(
-				rng,
-				[str(y_ct), str(cv), str(x_ct), str(-y_ct)],
-				[
-					"PHÁT HIỆN ĐÚNG: y' = 3x² - %dx = 0 => x_CT = %d => y_CT = %d." % [6 * mr, x_ct, y_ct],
-					"PHÁT HIỆN CHỖ NHẦM: Nhầm giá trị CỰC ĐẠI y(0) = %d thành giá trị cực tiểu!" % cv,
-					"PHÁT HIỆN CHỖ NHẦM: Nhầm ĐIỂM cực tiểu x = %d với GIÁ TRỊ cực tiểu y_CT = %d!" % [x_ct, y_ct],
-					"PHÁT HIỆN CHỖ NHẦM: Đổi sai dấu khi thay x_CT vào hàm bậc ba!",
-				]
-			)
-			p1 = {
-				"id": "dyn_toan_ks_%d" % _dyn_exam_serial,
-				"subject": "TOAN",
-				"grade": grade_level,
-				"exam_part": 1,
-				"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Khảo sát hàm số)" % mode_tag,
-				"format": "mcq",
-				"topic_id": "khao_sat_ham_so",
-				"topic_title": "Ứng dụng đạo hàm & Cực trị hàm số (%s)" % bp_src,
-				"source_label": bp_src,
-				"q": "Giá trị cực tiểu y_CT của hàm số y = x³ - %dx² + %d bằng:" % [3 * mr, cv],
-				"options": sh2["options"],
-				"correct": sh2["correct"],
-				"errors": sh2["errors"],
-				"fix": "Giải y' = 3x² - %dx = 0 => x = 0 (CĐ), x = %d (CT) => y_CT = y(%d) = %d." % [6 * mr, x_ct, x_ct, y_ct],
-			}
+			if (_dyn_exam_serial % 2) == 0:
+				var ac_r: int = rng.randi_range(2, 4)
+				var cc_r: int = rng.randi_range(1, 3)
+				var bc_r: int = -(ac_r * cc_r - 1)
+				var sh_r: Dictionary = _shuffle_mcq_dict(
+					rng,
+					["I(%d; %d)" % [cc_r, ac_r], "I(%d; %d)" % [ac_r, cc_r], "I(%d; %d)" % [-cc_r, ac_r], "I(%d; %d)" % [cc_r, -ac_r]],
+					[
+						"PHÁT HIỆN ĐÚNG: TCĐ x = %d, TCN y = %d => I(%d; %d)." % [cc_r, ac_r, cc_r, ac_r],
+						"PHÁT HIỆN CHỖ NHẦM: Đảo ngược hoành độ và tung độ của giao điểm tiệm cận!",
+						"PHÁT HIỆN CHỖ NHẦM: Đổi sai dấu nghiệm mẫu số khi tìm TCĐ!",
+						"PHÁT HIỆN CHỖ NHẦM: Đổi sai dấu tiệm cận ngang y = a/c!",
+					]
+				)
+				p1 = {
+					"id": "dyn_toan_rat_%d" % _dyn_exam_serial,
+					"subject": "TOAN",
+					"grade": grade_level,
+					"exam_part": 1,
+					"difficulty_tier": 2,
+					"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Đồ thị phân thức)" % mode_tag,
+					"format": "mcq",
+					"topic_id": "khao_sat_ham_so",
+					"topic_title": "Đồ thị hàm phân thức & Tiệm cận (%s)" % bp_src,
+					"source_label": bp_src,
+					"q": "Cho hàm số y = (%dx %s %d) / (x − %d) có đồ thị như hình trên. Giao điểm I của hai đường tiệm cận là:" % [ac_r, "+" if bc_r >= 0 else "−", abs(bc_r), cc_r],
+					"options": sh_r["options"],
+					"correct": sh_r["correct"],
+					"errors": sh_r["errors"],
+					"fix": "TCĐ là x = %d (nghiệm mẫu), TCN là y = %d (tỉ số hệ số x) => I(%d; %d)." % [cc_r, ac_r, cc_r, ac_r],
+					"diagram_spec": {
+						"kind": "function_graph",
+						"titleVi": "y = (%dx %s %d) / (x − %d)" % [ac_r, "+" if bc_r >= 0 else "−", abs(bc_r), cc_r],
+						"params": {"graphType": "rational", "a": float(ac_r), "b": float(bc_r), "c": 1.0, "d": float(-cc_r), "xAsym": float(cc_r), "yAsym": float(ac_r)},
+					},
+				}
+			else:
+				var mr: int = rng.randi_range(2, 5)
+				var cv: int = rng.randi_range(1, 6)
+				var x_ct: int = 2 * mr
+				var y_ct: int = (x_ct * x_ct * x_ct) - 3 * mr * (x_ct * x_ct) + cv
+				var sh2: Dictionary = _shuffle_mcq_dict(
+					rng,
+					[str(y_ct), str(cv), str(x_ct), str(-y_ct)],
+					[
+						"PHÁT HIỆN ĐÚNG: y' = 3x² - %dx = 0 => x_CT = %d => y_CT = %d." % [6 * mr, x_ct, y_ct],
+						"PHÁT HIỆN CHỖ NHẦM: Nhầm giá trị CỰC ĐẠI y(0) = %d thành giá trị cực tiểu!" % cv,
+						"PHÁT HIỆN CHỖ NHẦM: Nhầm ĐIỂM cực tiểu x = %d với GIÁ TRỊ cực tiểu y_CT = %d!" % [x_ct, y_ct],
+						"PHÁT HIỆN CHỖ NHẦM: Đổi sai dấu khi thay x_CT vào hàm bậc ba!",
+					]
+				)
+				p1 = {
+					"id": "dyn_toan_ks_%d" % _dyn_exam_serial,
+					"subject": "TOAN",
+					"grade": grade_level,
+					"exam_part": 1,
+					"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Bảng biến thiên)" % mode_tag,
+					"format": "mcq",
+					"topic_id": "khao_sat_ham_so",
+					"topic_title": "Ứng dụng đạo hàm & Cực trị hàm số (%s)" % bp_src,
+					"source_label": bp_src,
+					"q": "Dựa vào bảng biến thiên của hàm số y = x³ − %dx² + %d, giá trị cực tiểu y_CT bằng:" % [3 * mr, cv],
+					"options": sh2["options"],
+					"correct": sh2["correct"],
+					"errors": sh2["errors"],
+					"fix": "Giải y' = 3x² - %dx = 0 => x = 0 (CĐ), x = %d (CT) => y_CT = y(%d) = %d." % [6 * mr, x_ct, x_ct, y_ct],
+					"diagram_spec": {
+						"kind": "variation_table",
+						"titleVi": "Bảng biến thiên y = x³ − %dx² + %d" % [3 * mr, cv],
+						"params": {"aSign": 1, "x1": "0", "x2": str(x_ct), "y1": str(cv), "y2": str(y_ct)},
+					},
+				}
 		elif chosen_t == "xac_suat_co_dieu_kien":
 			var pm1: int = [60, 70, 80][rng.randi_range(0, 2)]
 			var pm2: int = 100 - pm1
@@ -2194,37 +2236,77 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 				"fix": "Áp dụng xác suất toàn phần: P(B) = P(A1)P(B|A1) + P(A2)P(B|A2) = %.4f." % p_tot,
 			}
 		elif chosen_t == "mau_so_lieu_ghep_nhom":
-			var q1v: int = rng.randi_range(14, 23)
-			var dqv: int = rng.randi_range(6, 15)
-			var q3v: int = q1v + dqv
-			var half_vi: String = ("%.1f" % (float(dqv) * 0.5)).replace(".", ",")
-			var sh4: Dictionary = _shuffle_mcq_dict(
-				rng,
-				["%d phút" % dqv, "%d phút" % (q1v + q3v), "%s phút" % half_vi, "%d phút" % q3v],
-				[
-					"PHÁT HIỆN ĐÚNG: Khoảng tứ phân vị ΔQ = Q₃ - Q₁ = %d - %d = %d phút." % [q3v, q1v, dqv],
-					"PHÁT HIỆN CHỖ NHẦM: Cộng Q₃ + Q₁ thay vì lấy hiệu Q₃ - Q₁!",
-					"PHÁT HIỆN CHỖ NHẦM: Chia đôi khoảng tứ phân vị!",
-					"PHÁT HIỆN CHỖ NHẦM: Chọn nhầm tứ phân vị thứ ba Q₃ thay vì ΔQ!",
-				]
-			)
-			p1 = {
-				"id": "dyn_toan_tk_%d" % _dyn_exam_serial,
-				"subject": "TOAN",
-				"grade": grade_level,
-				"exam_part": 1,
-				"difficulty_tier": 1,
-				"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Thống kê ghép nhóm)" % mode_tag,
-				"format": "mcq",
-				"topic_id": "mau_so_lieu_ghep_nhom",
-				"topic_title": "Mẫu số liệu ghép nhóm & Khoảng tứ phân vị (%s)" % bp_src,
-				"source_label": bp_src,
-				"q": "Mẫu số liệu ghép nhóm khảo sát thời gian tự học có tứ phân vị thứ nhất Q₁ = %d phút và tứ phân vị thứ ba Q₃ = %d phút. Khoảng tứ phân vị ΔQ bằng:" % [q1v, q3v],
-				"options": sh4["options"],
-				"correct": sh4["correct"],
-				"errors": sh4["errors"],
-				"fix": "Khoảng tứ phân vị ΔQ = Q₃ - Q₁ = %d - %d = %d phút (đo độ phân tán xấp xỉ của 50%% số liệu giữa)." % [q3v, q1v, dqv],
-			}
+			if (_dyn_exam_serial % 2) == 0:
+				var labels_tk: Array[String] = ["[0;20)", "[20;40)", "[40;60)", "[60;80)"]
+				var freqs: Array[int] = [rng.randi_range(4, 9), rng.randi_range(12, 18), rng.randi_range(7, 11), rng.randi_range(2, 6)]
+				var mode_i: int = 1
+				var bars_tk: Array[Dictionary] = []
+				for bi in range(4):
+					bars_tk.append({"label": labels_tk[bi], "value": freqs[bi]})
+				var sh_tk: Dictionary = _shuffle_mcq_dict(
+					rng,
+					[labels_tk[mode_i] + " phút", labels_tk[0] + " phút", labels_tk[2] + " phút", labels_tk[3] + " phút"],
+					[
+						"PHÁT HIỆN ĐÚNG: Nhóm %s có tần số lớn nhất (%d học sinh)." % [labels_tk[mode_i], freqs[mode_i]],
+						"PHÁT HIỆN CHỖ NHẦM: Nhóm %s chỉ có %d học sinh." % [labels_tk[0], freqs[0]],
+						"PHÁT HIỆN CHỖ NHẦM: Nhóm %s chỉ có %d học sinh." % [labels_tk[2], freqs[2]],
+						"PHÁT HIỆN CHỖ NHẦM: Nhóm %s có tần số thấp nhất (%d học sinh)." % [labels_tk[3], freqs[3]],
+					]
+				)
+				p1 = {
+					"id": "dyn_toan_tk_bar_%d" % _dyn_exam_serial,
+					"subject": "TOAN",
+					"grade": grade_level,
+					"exam_part": 1,
+					"difficulty_tier": 1,
+					"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Biểu đồ tần số)" % mode_tag,
+					"format": "mcq",
+					"topic_id": "mau_so_lieu_ghep_nhom",
+					"topic_title": "Đọc biểu đồ tần số ghép nhóm (%s)" % bp_src,
+					"source_label": bp_src,
+					"q": "Biểu đồ trên thống kê thời gian tự học (phút) mỗi tối của một lớp THPT. Nhóm chứa mốt (có tần số lớn nhất) là:",
+					"options": sh_tk["options"],
+					"correct": sh_tk["correct"],
+					"errors": sh_tk["errors"],
+					"fix": "Nhóm chứa mốt là nhóm có cột cao nhất: %s phút với %d học sinh." % [labels_tk[mode_i], freqs[mode_i]],
+					"diagram_spec": {
+						"kind": "bar_chart",
+						"titleVi": "Tần số thời gian tự học (phút) — Số học sinh theo nhóm",
+						"params": {"bars": bars_tk},
+					},
+				}
+			else:
+				var q1v: int = rng.randi_range(14, 23)
+				var dqv: int = rng.randi_range(6, 15)
+				var q3v: int = q1v + dqv
+				var half_vi: String = ("%.1f" % (float(dqv) * 0.5)).replace(".", ",")
+				var sh4: Dictionary = _shuffle_mcq_dict(
+					rng,
+					["%d phút" % dqv, "%d phút" % (q1v + q3v), "%s phút" % half_vi, "%d phút" % q3v],
+					[
+						"PHÁT HIỆN ĐÚNG: Khoảng tứ phân vị ΔQ = Q₃ - Q₁ = %d - %d = %d phút." % [q3v, q1v, dqv],
+						"PHÁT HIỆN CHỖ NHẦM: Cộng Q₃ + Q₁ thay vì lấy hiệu Q₃ - Q₁!",
+						"PHÁT HIỆN CHỖ NHẦM: Chia đôi khoảng tứ phân vị!",
+						"PHÁT HIỆN CHỖ NHẦM: Chọn nhầm tứ phân vị thứ ba Q₃ thay vì ΔQ!",
+					]
+				)
+				p1 = {
+					"id": "dyn_toan_tk_%d" % _dyn_exam_serial,
+					"subject": "TOAN",
+					"grade": grade_level,
+					"exam_part": 1,
+					"difficulty_tier": 1,
+					"part_label": "PHẦN I — TRẮC NGHIỆM 4 PHƯƠNG ÁN (%s · Thống kê ghép nhóm)" % mode_tag,
+					"format": "mcq",
+					"topic_id": "mau_so_lieu_ghep_nhom",
+					"topic_title": "Mẫu số liệu ghép nhóm & Khoảng tứ phân vị (%s)" % bp_src,
+					"source_label": bp_src,
+					"q": "Mẫu số liệu ghép nhóm khảo sát thời gian tự học có tứ phân vị thứ nhất Q₁ = %d phút và tứ phân vị thứ ba Q₃ = %d phút. Khoảng tứ phân vị ΔQ bằng:" % [q1v, q3v],
+					"options": sh4["options"],
+					"correct": sh4["correct"],
+					"errors": sh4["errors"],
+					"fix": "Khoảng tứ phân vị ΔQ = Q₃ - Q₁ = %d - %d = %d phút (đo độ phân tán xấp xỉ của 50%% số liệu giữa)." % [q3v, q1v, dqv],
+				}
 		else:
 			var nx: int = rng.randi_range(1, 3)
 			var ny: int = rng.randi_range(1, 3)
@@ -2258,59 +2340,178 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 				"topic_id": "vecto_khong_gian_oxyz",
 				"topic_title": "Phương trình Mặt phẳng Oxyz (%s)" % bp_src,
 				"source_label": bp_src,
-				"q": "Trong không gian Oxyz, phương trình mặt phẳng đi qua M(%d; %d; %d) và có vectơ pháp tuyến n = (%d; %d; %d) là:" % [mx, my, mz, nx, ny, nz],
+				"q": "Trong không gian Oxyz, phương trình mặt phẳng đi qua M(%d; %d; %d) và có vectơ pháp tuyến n⃗ = (%d; %d; %d) là:" % [mx, my, mz, nx, ny, nz],
 				"options": sh5["options"],
 				"correct": sh5["correct"],
 				"errors": sh5["errors"],
 				"fix": "Áp dụng A(x - x0) + B(y - y0) + C(z - z0) = 0 => %dx + %dy + %dz - %d = 0." % [nx, ny, nz, d_abs],
+				"diagram_spec": {
+					"kind": "oxyz_axes",
+					"titleVi": "Hệ trục Oxyz với điểm M(%d; %d; %d)" % [mx, my, mz],
+					"params": {"points": [{"x": float(mx), "y": float(my), "z": float(mz), "label": "M(%d;%d;%d)" % [mx, my, mz]}]},
+				},
 			}
 
-		var q_opt: int = rng.randi_range(2, 5) * 10
-		var p_max: int = q_opt * q_opt - 100
-		var p_10: int = -100 + 20 * q_opt - 100
-		var p2: Dictionary = {
-			"id": "dyn_toan_tf_%d" % _dyn_exam_serial,
-			"subject": "TOAN",
-			"grade": grade_level,
-			"exam_part": 2,
-			"part_label": "PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ · Tối ưu đạo hàm)",
-			"format": "true_false_4",
-			"topic_id": "khao_sat_ham_so",
-			"topic_title": "Ứng dụng đạo hàm tối ưu lợi nhuận (%s)" % bp_src,
-			"source_label": bp_src,
-			"q": "Xưởng chế tạo thiết bị có hàm lợi nhuận ròng P(x) = -x² + %dx - 100 (triệu đồng) với x thuộc [1; 80] là số lô sản xuất. Xét 4 mệnh đề:" % (2 * q_opt),
-			"statements": [
-				{"key": "a", "text": "Đạo hàm lợi nhuận biên theo sản lượng là P'(x) = -2x + %d." % (2 * q_opt), "is_true": true, "why": "a) Đúng: P'(x) = -2x + %d." % (2 * q_opt)},
-				{"key": "b", "text": "Khi sản xuất x = 10 lô thì lợi nhuận ròng đạt %d triệu đồng." % (p_10 + 40), "is_true": false, "why": "b) Sai: P(10) = %d triệu đồng!" % p_10},
-				{"key": "c", "text": "Lợi nhuận của xưởng đạt cực đại khi sản xuất đúng %d lô." % q_opt, "is_true": true, "why": "c) Đúng: P'(x) = 0 <=> x = %d." % q_opt},
-				{"key": "d", "text": "Lợi nhuận ròng tối đa đạt được là %d triệu đồng." % (q_opt * q_opt), "is_true": false, "why": "d) Sai: Quên trừ chi phí cố định 100 => P_max = %d triệu đồng!" % p_max},
-			],
-			"fix": "P'(x) = -2x + %d = 0 <=> x = %d => P_max = P(%d) = %d triệu đồng." % [2 * q_opt, q_opt, q_opt, p_max],
-		}
+		var p2: Dictionary = {}
+		var p2_kind: int = _dyn_exam_serial % 3
+		if p2_kind == 0:
+			var q_opt: int = rng.randi_range(2, 5) * 10
+			var p_max: int = q_opt * q_opt - 100
+			var p_10: int = -100 + 20 * q_opt - 100
+			p2 = {
+				"id": "dyn_toan_tf_opt_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 2,
+				"part_label": "PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ · Tối ưu đạo hàm)",
+				"format": "true_false_4",
+				"topic_id": "khao_sat_ham_so",
+				"topic_title": "Ứng dụng đạo hàm tối ưu lợi nhuận (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Xưởng chế tạo thiết bị có hàm lợi nhuận ròng P(x) = -x² + %dx - 100 (triệu đồng) với x thuộc [1; 80] là số lô sản xuất. Xét 4 mệnh đề:" % (2 * q_opt),
+				"statements": [
+					{"key": "a", "text": "Đạo hàm lợi nhuận biên theo sản lượng là P'(x) = -2x + %d." % (2 * q_opt), "is_true": true, "why": "a) Đúng: P'(x) = -2x + %d." % (2 * q_opt)},
+					{"key": "b", "text": "Khi sản xuất x = 10 lô thì lợi nhuận ròng đạt %d triệu đồng." % (p_10 + 40), "is_true": false, "why": "b) Sai: P(10) = %d triệu đồng!" % p_10},
+					{"key": "c", "text": "Lợi nhuận của xưởng đạt cực đại khi sản xuất đúng %d lô." % q_opt, "is_true": true, "why": "c) Đúng: P'(x) = 0 <=> x = %d." % q_opt},
+					{"key": "d", "text": "Lợi nhuận ròng tối đa đạt được là %d triệu đồng." % (q_opt * q_opt), "is_true": false, "why": "d) Sai: Quên trừ chi phí cố định 100 => P_max = %d triệu đồng!" % p_max},
+				],
+				"fix": "P'(x) = -2x + %d = 0 <=> x = %d => P_max = P(%d) = %d triệu đồng." % [2 * q_opt, q_opt, q_opt, p_max],
+			}
+		elif p2_kind == 1:
+			p2 = {
+				"id": "dyn_toan_tf_cubic_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 2,
+				"part_label": "PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ · Bảng biến thiên)",
+				"format": "true_false_4",
+				"topic_id": "khao_sat_ham_so",
+				"topic_title": "Đọc bảng biến thiên hàm bậc ba (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Cho hàm số y = x³ − 3x có bảng biến thiên như hình trên. Xét tính đúng/sai của 4 mệnh đề:",
+				"statements": [
+					{"key": "a", "text": "Hàm số đồng biến trên khoảng (−1; 1).", "is_true": false, "why": "a) Sai: y' = 3x² − 3 < 0 trên (−1; 1) nên hàm nghịch biến."},
+					{"key": "b", "text": "Hàm số đạt cực đại tại x = −1 với giá trị cực đại y_CĐ = 2.", "is_true": true, "why": "b) Đúng: y(−1) = −1 + 3 = 2."},
+					{"key": "c", "text": "Hàm số đạt cực tiểu tại x = 1 với giá trị cực tiểu y_CT = −2.", "is_true": true, "why": "c) Đúng: y(1) = 1 − 3 = −2."},
+					{"key": "d", "text": "Phương trình y = 3 có đúng 3 nghiệm thực phân biệt.", "is_true": false, "why": "d) Sai: 3 > y_CĐ = 2 nên chỉ cắt đồ thị tại 1 điểm (1 nghiệm)."},
+				],
+				"fix": "Từ BBT: hàm tăng trên (−∞;−1) và (1;+∞), giảm trên (−1;1), y_CĐ = 2, y_CT = −2.",
+				"diagram_spec": {
+					"kind": "variation_table",
+					"titleVi": "Bảng biến thiên hàm số y = x³ − 3x",
+					"params": {"aSign": 1, "x1": "−1", "x2": "1", "y1": "2", "y2": "−2"},
+				},
+			}
+		else:
+			var ax: int = rng.randi_range(1, 3)
+			var by: int = rng.randi_range(1, 3)
+			var cz: int = rng.randi_range(1, 3)
+			p2 = {
+				"id": "dyn_toan_tf_oxyz_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 2,
+				"part_label": "PHẦN II — TRẮC NGHIỆM ĐÚNG / SAI (4 MỆNH ĐỀ · Không gian Oxyz)",
+				"format": "true_false_4",
+				"topic_id": "vecto_khong_gian_oxyz",
+				"topic_title": "Tọa độ điểm & Mặt cầu Oxyz (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Trong không gian Oxyz, cho điểm M(%d; %d; %d). Xét 4 mệnh đề sau:" % [ax, by, cz],
+				"statements": [
+					{"key": "a", "text": "Hình chiếu vuông góc của M lên mặt phẳng (Oxy) là H(%d; %d; 0)." % [ax, by], "is_true": true, "why": "a) Đúng: chiếu lên (Oxy) giữ x, y và đặt z = 0."},
+					{"key": "b", "text": "Khoảng cách từ M đến trục Oz là %d." % cz, "is_true": false, "why": "b) Sai: d(M, Oz) = √(x² + y²) chứ không phải |z|."},
+					{"key": "c", "text": "Điểm đối xứng của M qua gốc tọa độ O là M'(−%d; −%d; −%d)." % [ax, by, cz], "is_true": true, "why": "c) Đúng: đổi dấu cả ba tọa độ."},
+					{"key": "d", "text": "Vectơ OM⃗ có bình phương độ dài bằng %d." % (ax * ax + by * by + cz * cz), "is_true": true, "why": "d) Đúng: |OM⃗|² = %d² + %d² + %d² = %d." % [ax, by, cz, ax * ax + by * by + cz * cz]},
+				],
+				"fix": "Ghi nhớ: chiếu (Oxy) đặt z = 0; đối xứng qua O đổi dấu cả 3 tọa độ; |OM⃗|² = x² + y² + z².",
+				"diagram_spec": {
+					"kind": "oxyz_axes",
+					"titleVi": "Điểm M(%d; %d; %d) trong không gian Oxyz" % [ax, by, cz],
+					"params": {"points": [{"x": float(ax), "y": float(by), "z": float(cz), "label": "M(%d;%d;%d)" % [ax, by, cz]}]},
+				},
+			}
 
-		var v0: int = [12, 16, 20, 24][rng.randi_range(0, 3)]
-		var dec: int = 2 if rng.randi_range(0, 1) == 0 else 4
-		var t_st: int = int(v0 / dec)
-		var dist: int = v0 * t_st - int((dec * t_st * t_st) / 2)
-		var p3: Dictionary = {
-			"id": "dyn_toan_sa_%d" % _dyn_exam_serial,
-			"subject": "TOAN",
-			"grade": grade_level,
-			"exam_part": 3,
-			"part_label": "PHẦN III — TRẢ LỜI NGẮN (Ứng dụng tích phân quãng đường)",
-			"format": "short_answer",
-			"topic_id": "nguyen_ham_tich_phan",
-			"topic_title": "Tích phân chuyển động chậm dần (%s)" % bp_src,
-			"source_label": bp_src,
-			"q": "Một ô tô điện đang chạy với vận tốc %d m/s thì hãm phanh chậm dần theo hàm vận tốc v(t) = %d - %dt (m/s). Từ lúc đạp phanh đến khi dừng hẳn, xe đi thêm bao nhiêu mét?" % [v0, v0, dec],
-			"answer": str(dist),
-			"accepted": [str(dist), "%d,0" % dist, "%d.0" % dist],
-			"unit_hint": "Điền số nguyên theo đơn vị mét (tối đa 4 ký tự):",
-			"traps": {
-				str(v0 * t_st): "Lỗi quên trừ phần giảm tốc (1/2)at² khi tính tích phân quãng đường!",
-			},
-			"fix": "Xe dừng khi v(t) = 0 <=> t = %d s => Quãng đường s = ∫(%d - %dt)dt từ 0 đến %d = %d m." % [t_st, v0, dec, t_st, dist],
-		}
+		var p3: Dictionary = {}
+		var p3_kind: int = _dyn_exam_serial % 3
+		if p3_kind == 0:
+			var v0: int = [12, 16, 20, 24][rng.randi_range(0, 3)]
+			var dec: int = 2 if rng.randi_range(0, 1) == 0 else 4
+			var t_st: int = int(v0 / dec)
+			var dist: int = v0 * t_st - int((dec * t_st * t_st) / 2)
+			p3 = {
+				"id": "dyn_toan_sa_vel_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 3,
+				"part_label": "PHẦN III — TRẢ LỜI NGẮN (Ứng dụng tích phân quãng đường)",
+				"format": "short_answer",
+				"topic_id": "nguyen_ham_tich_phan",
+				"topic_title": "Tích phân chuyển động chậm dần (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Một ô tô điện đang chạy với vận tốc %d m/s thì hãm phanh chậm dần theo hàm vận tốc v(t) = %d - %dt (m/s). Từ lúc đạp phanh đến khi dừng hẳn, xe đi thêm bao nhiêu mét?" % [v0, v0, dec],
+				"answer": str(dist),
+				"accepted": [str(dist), "%d,0" % dist, "%d.0" % dist],
+				"unit_hint": "Điền số nguyên theo đơn vị mét (tối đa 4 ký tự):",
+				"traps": {
+					str(v0 * t_st): "Lỗi quên trừ phần giảm tốc (1/2)at² khi tính tích phân quãng đường!",
+				},
+				"fix": "Xe dừng khi v(t) = 0 <=> t = %d s => Quãng đường s = ∫(%d - %dt)dt từ 0 đến %d = %d m." % [t_st, v0, dec, t_st, dist],
+			}
+		elif p3_kind == 1:
+			var b_half: int = [3, 6][rng.randi_range(0, 1)]
+			var hp_m: int = 3 if b_half == 3 else 4
+			var area_p: int = int((4 * b_half * hp_m) / 3)
+			p3 = {
+				"id": "dyn_toan_sa_arch_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 3,
+				"part_label": "PHẦN III — TRẢ LỜI NGẮN (Diện tích cổng vòm parabol)",
+				"format": "short_answer",
+				"topic_id": "ung_dung_tich_phan",
+				"topic_title": "Tích phân diện tích cổng vòm parabol (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Cổng vòm trang trí dạng parabol (như hình trên) có bề rộng chân cổng %d m và chiều cao đỉnh vòm %d m. Diện tích phần cửa vòm bên dưới bằng bao nhiêu m²?" % [2 * b_half, hp_m],
+				"answer": str(area_p),
+				"accepted": [str(area_p), "%d,0" % area_p, "%d.0" % area_p],
+				"unit_hint": "Điền số nguyên theo đơn vị m²:",
+				"traps": {
+					str(2 * b_half * hp_m): "Lỗi tính nhầm cả hình chữ nhật bao ngoài mà quên hệ số 2/3 của parabol!",
+				},
+				"fix": "Diện tích hình parabol = (2/3) × bề rộng × chiều cao = (2/3) × %d × %d = %d m²." % [2 * b_half, hp_m, area_p],
+				"diagram_spec": {
+					"kind": "shaded_region",
+					"titleVi": "Cổng vòm parabol rộng %dm, cao %dm" % [2 * b_half, hp_m],
+					"params": {"shape": "wall_semicircle_parabola", "width": float(2 * b_half), "height": float(hp_m), "halfSpan": float(b_half), "parabolaHeight": float(hp_m)},
+				},
+			}
+		else:
+			var triples := [[1, 2, 2, 3], [2, 3, 6, 7], [2, 4, 4, 6]]
+			var tp: Array = triples[rng.randi_range(0, triples.size() - 1)]
+			p3 = {
+				"id": "dyn_toan_sa_dist_%d" % _dyn_exam_serial,
+				"subject": "TOAN",
+				"grade": grade_level,
+				"exam_part": 3,
+				"part_label": "PHẦN III — TRẢ LỜI NGẮN (Khoảng cách trong không gian Oxyz)",
+				"format": "short_answer",
+				"topic_id": "vecto_khong_gian_oxyz",
+				"topic_title": "Khoảng cách điểm đến gốc Oxyz (%s)" % bp_src,
+				"source_label": bp_src,
+				"q": "Trong không gian Oxyz (như hình trên), khoảng cách từ gốc tọa độ O đến điểm M(%d; %d; %d) bằng bao nhiêu?" % [int(tp[0]), int(tp[1]), int(tp[2])],
+				"answer": str(int(tp[3])),
+				"accepted": [str(int(tp[3]))],
+				"unit_hint": "Điền số nguyên:",
+				"traps": {
+					str(int(tp[0]) + int(tp[1]) + int(tp[2])): "Lỗi cộng trực tiếp tọa độ thay vì dùng công thức căn tổng bình phương!",
+				},
+				"fix": "OM = √(%d² + %d² + %d²) = √%d = %d." % [int(tp[0]), int(tp[1]), int(tp[2]), int(tp[3]) * int(tp[3]), int(tp[3])],
+				"diagram_spec": {
+					"kind": "oxyz_axes",
+					"titleVi": "Khoảng cách OM trong Oxyz với M(%d; %d; %d)" % [int(tp[0]), int(tp[1]), int(tp[2])],
+					"params": {"points": [{"x": float(tp[0]), "y": float(tp[1]), "z": float(tp[2]), "label": "M(%d;%d;%d)" % [int(tp[0]), int(tp[1]), int(tp[2])]}]},
+				},
+			}
 		var math_arr: Array[Dictionary] = [p1, p2, p3]
 		var target_t_m: int = compute_target_difficulty_tier("TOAN")
 		for mq in math_arr:
