@@ -86,6 +86,134 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
     }
   }
 
+  // 0b. Vật lí 12 — pv_diagram, heating_curve, magnetic_loop & Hóa học 12 — electrochem_cell
+  if (
+    (low.includes('đẳng nhiệt') || low.includes('đẳng tích') || low.includes('đẳng áp') || low.includes('boyle') || low.includes('charles')) &&
+    (low.includes('khí') || low.includes('áp suất') || low.includes('thể tích'))
+  ) {
+    const proc =
+      low.includes('đẳng nhiệt') || low.includes('boyle')
+        ? 'isothermal'
+        : low.includes('đẳng tích') || low.includes('charles')
+          ? 'isochoric'
+          : 'isobaric';
+    const pMatches = [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*(atm|kPa|MPa|Pa)\b/gi)];
+    const vMatches = [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*(L|lít|m³|m3)\b/gi)];
+    const tCMatches = [...raw.matchAll(/(-?\d+(?:[.,]\d+)?)\s*°\s*C/g)];
+    const tKMatches = [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*K\b/g)];
+    if (pMatches.length > 0 || vMatches.length > 0 || tCMatches.length > 0 || tKMatches.length > 0) {
+      const p1 = pMatches[0] ? Number(pMatches[0][1].replace(',', '.')) : 1;
+      const p2 = pMatches[1] ? Number(pMatches[1][1].replace(',', '.')) : null;
+      const v1 = vMatches[0] ? Number(vMatches[0][1].replace(',', '.')) : 4;
+      const v2 = vMatches[1] ? Number(vMatches[1][1].replace(',', '.')) : null;
+      const t1K = tCMatches[0]
+        ? Number(tCMatches[0][1].replace(',', '.')) + 273
+        : tKMatches[0]
+          ? Number(tKMatches[0][1].replace(',', '.'))
+          : 300;
+      const t2K = tCMatches[1]
+        ? Number(tCMatches[1][1].replace(',', '.')) + 273
+        : tKMatches.length >= 2 || (tCMatches.length > 0 && tKMatches.length > 0)
+          ? Number(tKMatches[tKMatches.length - 1][1].replace(',', '.'))
+          : null;
+      const askP2 = low.includes('áp suất sau') || low.includes('áp suất p₂') || low.includes('p₂ bằng') || low.includes('p2 bằng');
+      const askV2 = low.includes('thể tích sau') || low.includes('thể tích v₂') || low.includes('v₂ bằng') || low.includes('v2 bằng');
+      const lbl = proc === 'isothermal' ? 'Đẳng nhiệt' : proc === 'isochoric' ? 'Đẳng tích' : 'Đẳng áp';
+      return {
+        kind: 'pv_diagram',
+        titleVi: `Giản đồ p–V (${lbl})`,
+        params: {
+          process: proc,
+          p1,
+          p2,
+          pUnit: pMatches[0] ? pMatches[0][2] : 'atm',
+          v1,
+          v2,
+          vUnit: vMatches[0] && !vMatches[0][2].toLowerCase().startsWith('l') ? 'm³' : 'L',
+          t1K: Math.round(t1K),
+          t2K: t2K !== null ? Math.round(t2K) : null,
+          askP2,
+          askV2,
+        },
+      };
+    }
+  }
+
+  if (low.includes('đun nóng') || low.includes('hóa hơi') || low.includes('nóng chảy') || low.includes('nhiệt dung riêng')) {
+    const tMs = [...raw.matchAll(/(-?\d+(?:[.,]\d+)?)\s*°\s*C/g)].map((m) => Number(m[1].replace(',', '.')));
+    const mMs = [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*(kg|g|gam)\b/gi)];
+    if (tMs.length > 0 || mMs.length > 0) {
+      const tStart = tMs[0] ?? 20;
+      const hasBoil = low.includes('hóa hơi') || low.includes('sôi') || (tMs[1] !== undefined && tMs[1] >= 100);
+      const tEnd = tMs[1] ?? (hasBoil ? 100 : Math.min(100, tStart + 50));
+      let mKg = 1;
+      if (mMs[0]) {
+        const mv = Number(mMs[0][1].replace(',', '.'));
+        mKg = mMs[0][2].toLowerCase().startsWith('g') ? mv / 1000 : mv;
+      }
+      return {
+        kind: 'heating_curve',
+        titleVi: 'Đường cong nhiệt độ theo nhiệt lượng (T–Q)',
+        params: {
+          tStart,
+          tEnd,
+          mKg: Number(mKg.toFixed(3)),
+          hasBoiling: hasBoil,
+          phaseLabel: hasBoil ? 'Hóa hơi (Lm)' : low.includes('nóng chảy') ? 'Nóng chảy (λm)' : '',
+        },
+      };
+    }
+  }
+
+  if (low.includes('từ thông') && low.includes('khung')) {
+    const bM = raw.match(/\bB\s*=\s*(\d+(?:[.,]\d+)?)\s*T\b/i);
+    const sM = raw.match(/\bS\s*=\s*(\d+(?:[.,]\d+)?)\s*(m²|m2|cm²|cm2)/i);
+    const aM = raw.match(/(\d+(?:[.,]\d+)?)\s*°/);
+    if (bM || sM || aM) {
+      const bVal = bM ? Number(bM[1].replace(',', '.')) : 0.5;
+      const sVal = sM ? Number(sM[1].replace(',', '.')) : 0.04;
+      const givenDeg = aM ? Number(aM[1].replace(',', '.')) : 60;
+      const refPlane = low.includes('mặt phẳng');
+      const alphaDeg = refPlane ? 90 - givenDeg : givenDeg;
+      return {
+        kind: 'magnetic_loop',
+        titleVi: `Khung dây trong từ trường đều B = ${String(bVal).replace('.', ',')} T`,
+        params: {
+          bVal,
+          sVal,
+          sUnit: sM ? sM[2] : 'm²',
+          givenDeg,
+          alphaDeg: Math.max(0, Math.min(90, alphaDeg)),
+          angleRef: refPlane ? 'plane' : 'normal',
+        },
+      };
+    }
+  }
+
+  if (low.includes('pin điện') || low.includes('suất điện động') || low.includes('điện cực chuẩn')) {
+    const pairs = [...raw.matchAll(/E°?\s*\(\s*([A-Z][a-z]?)[^)]*\)\s*=\s*([+\-−]?\d+(?:[.,]\d+)?)\s*V/g)];
+    if (pairs.length >= 2) {
+      const m1 = pairs[0][1];
+      const v1 = Number(pairs[0][2].replace('−', '-').replace(',', '.'));
+      const m2 = pairs[1][1];
+      const v2 = Number(pairs[1][2].replace('−', '-').replace(',', '.'));
+      const [anodeMetal, anodePot, cathodeMetal, cathodePot] = v1 <= v2 ? [m1, v1, m2, v2] : [m2, v2, m1, v1];
+      const hideEmf = low.includes('bằng:') || low.includes('bao nhiêu v') || low.includes('tính suất điện động') || low.includes('e°_pin');
+      return {
+        kind: 'electrochem_cell',
+        titleVi: `Pin điện hóa ${anodeMetal}–${cathodeMetal}`,
+        params: {
+          anodeMetal,
+          anodePot,
+          cathodeMetal,
+          cathodePot,
+          hideEmf,
+          hidePolarity: low.includes('cực dương') || low.includes('cực âm'),
+        },
+      };
+    }
+  }
+
   // 1. Khối trụ / khối nón
   const hasCyl = low.includes('hình trụ') || low.includes('khối trụ');
   const hasCone = low.includes('hình nón') || low.includes('khối nón');
@@ -1016,6 +1144,226 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
               </React.Fragment>
             );
           })}
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'pv_diagram') {
+    const proc = String(params.process || 'isothermal');
+    const pUnit = String(params.pUnit || 'atm');
+    const vUnit = String(params.vUnit || 'L');
+    const p1 = Number(params.p1 ?? 1);
+    const p2Raw = params.p2 !== null && params.p2 !== undefined ? Number(params.p2) : null;
+    const v1 = Number(params.v1 ?? 4);
+    const v2Raw = params.v2 !== null && params.v2 !== undefined ? Number(params.v2) : null;
+    const askP2 = Boolean(params.askP2);
+    const askV2 = Boolean(params.askV2);
+    const fmt = (n: number) => String(Number(n.toFixed(2))).replace('.', ',');
+    const p1Lbl = fmt(p1);
+    const p2Lbl = proc === 'isobaric' ? p1Lbl : askP2 || p2Raw === null ? 'p₂ = ?' : fmt(p2Raw);
+    const v1Lbl = fmt(v1);
+    const v2Lbl = proc === 'isochoric' ? v1Lbl : askV2 || v2Raw === null ? 'V₂ = ?' : fmt(v2Raw);
+    let x1 = 112;
+    let y1 = 54;
+    let x2 = 224;
+    let y2 = 108;
+    let pathEl: React.ReactNode = null;
+    if (proc === 'isochoric') {
+      x1 = 156; x2 = 156; y1 = 106; y2 = 44;
+      pathEl = <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#126F73" strokeWidth="2.8" />;
+    } else if (proc === 'isobaric') {
+      x1 = 100; x2 = 236; y1 = 72; y2 = 72;
+      pathEl = <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#126F73" strokeWidth="2.8" />;
+    } else {
+      if (v2Raw !== null && v2Raw < v1) { x1 = 226; y1 = 108; x2 = 112; y2 = 50; }
+      const pts: string[] = [];
+      const u1 = Math.max(24, x1 - 56);
+      const y1h = 132 - y1;
+      for (let i = 0; i <= 24; i++) {
+        const lx = x1 + ((x2 - x1) * i) / 24;
+        const u = Math.max(24, lx - 56);
+        const ly = 132 - Math.min(96, Math.max(12, y1h * (u1 / u)));
+        pts.push(`${lx.toFixed(1)},${ly.toFixed(1)}`);
+      }
+      pathEl = <polyline points={pts.join(' ')} fill="none" stroke="#126F73" strokeWidth="2.8" />;
+    }
+    const t1K = Number(params.t1K || 0);
+    const t2K = params.t2K ? Number(params.t2K) : null;
+    return (
+      <div style={boxStyle} aria-label="Giản đồ p–V khí lí tưởng" data-diagram-kind="pv_diagram">
+        {titleEl}
+        <div style={stageWrapStyle(160)}>
+          <svg viewBox="0 0 300 160" width="100%" height="100%" role="img">
+            <line x1="56" y1="132" x2="278" y2="132" stroke="#1F2421" strokeWidth="1.8" />
+            <line x1="56" y1="132" x2="56" y2="20" stroke="#1F2421" strokeWidth="1.8" />
+            <polygon points="278,132 271,128 271,136" fill="#1F2421" />
+            <polygon points="56,20 52,27 60,27" fill="#1F2421" />
+            <line x1="56" y1={y1} x2={x1} y2={y1} stroke="#64748B" strokeWidth="1.1" strokeDasharray="4 3" />
+            <line x1={x1} y1={y1} x2={x1} y2="132" stroke="#64748B" strokeWidth="1.1" strokeDasharray="4 3" />
+            <line x1="56" y1={y2} x2={x2} y2={y2} stroke="#64748B" strokeWidth="1.1" strokeDasharray="4 3" />
+            <line x1={x2} y1={y2} x2={x2} y2="132" stroke="#64748B" strokeWidth="1.1" strokeDasharray="4 3" />
+            {pathEl}
+            <circle cx={x1} cy={y1} r="4.5" fill="#126F73" />
+            <circle cx={x2} cy={y2} r="4.5" fill="#C8553D" />
+            <text x="64" y="28" fontSize="11" fill="#1F2421" fontWeight="700">p ({pUnit})</text>
+            <text x="276" y="149" fontSize="11" fill="#1F2421" textAnchor="end" fontWeight="700">V ({vUnit})</text>
+            <text x="48" y="146" fontSize="10" fill="#475569" textAnchor="end">O</text>
+            <text x="50" y={y1 + 4} fontSize="10.5" fill="#1F2421" textAnchor="end">{p1Lbl}</text>
+            {proc !== 'isobaric' && <text x="50" y={y2 + 4} fontSize="10.5" fill={askP2 ? '#C8553D' : '#1F2421'} textAnchor="end" fontWeight={askP2 ? '700' : '400'}>{p2Lbl}</text>}
+            <text x={x1} y="147" fontSize="10.5" fill="#1F2421" textAnchor="middle">{v1Lbl}</text>
+            {proc !== 'isochoric' && <text x={x2} y="147" fontSize="10.5" fill={askV2 ? '#C8553D' : '#1F2421'} textAnchor="middle" fontWeight={askV2 ? '700' : '400'}>{v2Lbl}</text>}
+            <text x={x1 + 8} y={y1 - 6} fontSize="10.5" fill="#126F73" fontWeight="700">(1)</text>
+            <text x={x2 + 8} y={y2 - 6} fontSize="10.5" fill="#C8553D" fontWeight="700">(2)</text>
+            {t1K > 0 && (
+              <text x="272" y="28" fontSize="10" fill="#126F73" textAnchor="end" fontWeight="700">
+                {`T₁ = ${t1K} K${t2K ? ` → T₂ = ${t2K} K` : ''}`}
+              </text>
+            )}
+          </svg>
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'heating_curve') {
+    const tStart = Number(params.tStart ?? 20);
+    const tEnd = Number(params.tEnd ?? 100);
+    const hasBoil = Boolean(params.hasBoiling ?? true);
+    const mKg = Number(params.mKg ?? 1);
+    const phaseLbl = String(params.phaseLabel || 'Hóa hơi (Lm)');
+    const x0 = 66;
+    const x1 = hasBoil ? 168 : 244;
+    const x2 = 264;
+    const yL = 108;
+    const yH = 44;
+    const fmt = (n: number) => String(Number(n.toFixed(2))).replace('.', ',');
+    return (
+      <div style={boxStyle} aria-label="Đường cong nhiệt độ theo nhiệt lượng" data-diagram-kind="heating_curve">
+        {titleEl}
+        <div style={stageWrapStyle(152)}>
+          <svg viewBox="0 0 300 152" width="100%" height="100%" role="img">
+            <line x1="54" y1="128" x2="282" y2="128" stroke="#1F2421" strokeWidth="1.8" />
+            <line x1="54" y1="128" x2="54" y2="20" stroke="#1F2421" strokeWidth="1.8" />
+            <polygon points="282,128 275,124 275,132" fill="#1F2421" />
+            <polygon points="54,20 50,27 58,27" fill="#1F2421" />
+            <line x1="54" y1={yL} x2={x0} y2={yL} stroke="#64748B" strokeWidth="1" strokeDasharray="3 3" />
+            <line x1="54" y1={yH} x2={x1} y2={yH} stroke="#64748B" strokeWidth="1" strokeDasharray="3 3" />
+            <line x1={x0} y1={yL} x2={x1} y2={yH} stroke="#126F73" strokeWidth="3" />
+            {hasBoil && (
+              <>
+                <line x1={x1} y1={yH} x2={x2} y2={yH} stroke="#C8553D" strokeWidth="3" />
+                <line x1={x1} y1={yH} x2={x1} y2="128" stroke="#64748B" strokeWidth="1" strokeDasharray="3 3" />
+                <line x1={x2} y1={yH} x2={x2} y2="128" stroke="#64748B" strokeWidth="1" strokeDasharray="3 3" />
+                <circle cx={x2} cy={yH} r="4" fill="#C8553D" />
+                <text x={(x1 + x2) / 2} y={yH - 10} fontSize="10" fill="#C8553D" textAnchor="middle" fontWeight="700">{`Q₂ · ${phaseLbl}`}</text>
+                <text x={x1 + 5} y="122" fontSize="9.5" fill="#1F2421">{`m = ${fmt(mKg)} kg`}</text>
+              </>
+            )}
+            <circle cx={x0} cy={yL} r="4" fill="#126F73" />
+            <circle cx={x1} cy={yH} r="4" fill="#C8553D" />
+            <text x="61" y="28" fontSize="10.5" fill="#1F2421" fontWeight="700">T (°C)</text>
+            <text x="278" y="144" fontSize="10.5" fill="#1F2421" textAnchor="end" fontWeight="700">Q (t)</text>
+            <text x="48" y={yL + 4} fontSize="10" fill="#1F2421" textAnchor="end">{`${fmt(tStart)}°C`}</text>
+            <text x="48" y={yH + 4} fontSize="10" fill="#C8553D" textAnchor="end" fontWeight="700">{`${fmt(hasBoil ? 100 : tEnd)}°C`}</text>
+            <text x={(x0 + x1) / 2 - 4} y={(yL + yH) / 2 - 10} fontSize="10" fill="#126F73" textAnchor="middle" fontWeight="700">Q₁ = mcΔT</text>
+          </svg>
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'magnetic_loop') {
+    const bVal = Number(params.bVal ?? 0.5);
+    const sVal = Number(params.sVal ?? 0.04);
+    const sUnit = String(params.sUnit || 'm²');
+    const alphaDeg = Number(params.alphaDeg ?? 60);
+    const givenDeg = Number(params.givenDeg ?? 30);
+    const refPlane = String(params.angleRef || 'plane') === 'plane';
+    const cx = 116;
+    const cy = 84;
+    const planeRad = ((90 - alphaDeg) * Math.PI) / 180;
+    const dx = Math.cos(planeRad) * 42;
+    const dy = -Math.sin(planeRad) * 42;
+    const px = 12;
+    const py = 10;
+    const normRad = (-alphaDeg * Math.PI) / 180;
+    const nx = cx + Math.cos(normRad) * 58;
+    const ny = cy + Math.sin(normRad) * 58;
+    const fmt = (n: number) => String(Number(n.toFixed(3))).replace('.', ',');
+    return (
+      <div style={boxStyle} aria-label="Khung dây trong từ trường đều" data-diagram-kind="magnetic_loop">
+        {titleEl}
+        <div style={stageWrapStyle(154)}>
+          <svg viewBox="0 0 300 154" width="100%" height="100%" role="img">
+            {[-28, -14, 0, 14, 28].map((off) => (
+              <g key={off}>
+                <line x1="22" y1={cy + off} x2="204" y2={cy + off} stroke="#1D72B8" strokeWidth="1.3" />
+                <polygon points={`204,${cy + off} 197,${cy + off - 3} 197,${cy + off + 3}`} fill="#1D72B8" />
+              </g>
+            ))}
+            <polygon
+              points={`${cx - dx - px},${cy - dy - py} ${cx + dx - px},${cy + dy - py} ${cx + dx + px},${cy + dy + py} ${cx - dx + px},${cy - dy + py}`}
+              fill="rgba(242,174,56,0.22)"
+              stroke="#B46910"
+              strokeWidth="2.4"
+            />
+            <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#C8553D" strokeWidth="2.1" strokeDasharray="4 3" />
+            <circle cx={nx} cy={ny} r="2.8" fill="#C8553D" />
+            <path d={`M ${cx + 22} ${cy} A 22 22 0 0 0 ${cx + Math.cos(normRad) * 22} ${cy + Math.sin(normRad) * 22}`} fill="none" stroke="#C8553D" strokeWidth="1.5" />
+            <rect x={cx + 24} y={cy - 19} width="46" height="14" rx="3" fill="rgba(250,246,238,0.92)" />
+            <text x={cx + 27} y={cy - 9} fontSize="10" fill="#C8553D" fontWeight="700">{`α=${fmt(alphaDeg)}°`}</text>
+            <text x="208" y={cy - 8} fontSize="11" fill="#1D72B8" fontWeight="700">B⃗</text>
+            <text x={nx + 5} y={ny - 2} fontSize="11" fill="#C8553D" fontWeight="700">n⃗</text>
+            <text x="220" y="42" fontSize="10.5" fill="#1D72B8" fontWeight="700">{`B = ${fmt(bVal)} T`}</text>
+            <text x="220" y="60" fontSize="10.5" fill="#1F2421">{`S = ${fmt(sVal)} ${sUnit}`}</text>
+            {refPlane && (
+              <>
+                <text x="220" y="78" fontSize="10" fill="#1F2421">{`β(mp) = ${fmt(givenDeg)}°`}</text>
+                <text x="220" y="95" fontSize="10" fill="#C8553D" fontWeight="700">{`α = 90°−β = ${fmt(alphaDeg)}°`}</text>
+              </>
+            )}
+          </svg>
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'electrochem_cell') {
+    const mL = String(params.anodeMetal || 'Zn');
+    const pL = Number(params.anodePot ?? -0.76);
+    const mR = String(params.cathodeMetal || 'Cu');
+    const pR = Number(params.cathodePot ?? 0.34);
+    const hideEmf = Boolean(params.hideEmf ?? true);
+    const hidePol = Boolean(params.hidePolarity ?? false);
+    const fmt = (n: number) => n.toFixed(2).replace('.', ',');
+    return (
+      <div style={boxStyle} aria-label="Sơ đồ pin điện hóa Galvani" data-diagram-kind="electrochem_cell">
+        {titleEl}
+        <div style={stageWrapStyle(156)}>
+          <svg viewBox="0 0 300 156" width="100%" height="100%" role="img">
+            <rect x="42" y="72" width="76" height="58" fill="rgba(46,158,173,0.16)" />
+            <rect x="182" y="72" width="76" height="58" fill="rgba(36,112,216,0.18)" />
+            <rect x="42" y="54" width="76" height="76" fill="none" stroke="#1F2421" strokeWidth="1.8" />
+            <rect x="182" y="54" width="76" height="76" fill="none" stroke="#1F2421" strokeWidth="1.8" />
+            <rect x="58" y="42" width="13" height="76" fill="#8D99A6" />
+            <rect x="229" y="42" width="13" height="76" fill="#CC763D" />
+            <polyline points="106,96 106,50 194,50 194,96" fill="none" stroke="#E0CC8F" strokeWidth="8" />
+            <polyline points="106,96 106,50 194,50 194,96" fill="none" stroke="#1F2421" strokeWidth="1.4" />
+            <polyline points="64.5,42 64.5,24 137,24" fill="none" stroke="#1F2421" strokeWidth="1.8" />
+            <polyline points="163,24 235.5,24 235.5,42" fill="none" stroke="#1F2421" strokeWidth="1.8" />
+            <circle cx="150" cy="24" r="13" fill="#FAF6EE" stroke="#126F73" strokeWidth="2" />
+            <text x="150" y="28" fontSize="12" fill="#126F73" textAnchor="middle" fontWeight="700">V</text>
+            <text x="248" y="28" fontSize="10" fill="#C8553D" fontWeight="700">
+              {hideEmf ? 'E°pin=?' : `${fmt(pR - pL)}V`}
+            </text>
+            <text x="80" y="146" fontSize="9.8" fill="#1F2421" textAnchor="middle">
+              {`${hidePol ? mL : `${mL} (−)`} · ${fmt(pL)}V`}
+            </text>
+            <text x="220" y="146" fontSize="9.8" fill="#1F2421" textAnchor="middle">
+              {`${hidePol ? mR : `${mR} (+)`} · ${fmt(pR)}V`}
+            </text>
+          </svg>
         </div>
       </div>
     );

@@ -12,6 +12,7 @@ import '../../../core/widgets/math_input_keypad.dart';
 import '../../../core/widgets/mindclock_brand_mark.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import '../../../core/widgets/question_diagram_card.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 
 /// - Vuốt tắt app ngầm -> `AlarmManager.setAlarmClock` tự reo lại sau `10 giây`.
@@ -218,6 +219,29 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                             fontSize: 20,
                             height: 1.4,
                           ),
+                        ),
+                        Builder(
+                          builder: (BuildContext _) {
+                            final ({
+                              String kind,
+                              String titleVi,
+                              Map<String, dynamic> params,
+                            })? inferred = QuestionDiagramCard.inferFromPrompt(
+                              question.prompt,
+                              subjectCode: widget.subjectCodeHint,
+                            );
+                            if (inferred == null) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: EdgeInsets.only(top: mc.space12),
+                              child: QuestionDiagramCard(
+                                kind: inferred.kind,
+                                titleVi: inferred.titleVi,
+                                params: inferred.params,
+                              ),
+                            );
+                          },
                         ),
                         SizedBox(height: mc.space12),
                         if (!isAbandoned) ...<Widget>[

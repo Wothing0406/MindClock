@@ -2241,11 +2241,34 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                       ),
                       if (currentQ.effectiveDiagramKind != null) ...<Widget>[
                         const SizedBox(height: 10),
-                        QuestionDiagramCard(
-                          kind: currentQ.effectiveDiagramKind!,
-                          titleVi: currentQ.diagramTitleVi,
-                          promptContext: currentQ.prompt,
-                          params: currentQ.effectiveDiagramParams,
+                        Builder(
+                          builder: (BuildContext _) {
+                            final String effKind = currentQ.effectiveDiagramKind!;
+                            Map<String, dynamic> effParams = currentQ.effectiveDiagramParams;
+                            String? effTitle = currentQ.diagramTitleVi;
+                            if (effParams.isEmpty &&
+                                <String>{
+                                  'pv_diagram',
+                                  'heating_curve',
+                                  'magnetic_loop',
+                                  'electrochem_cell',
+                                }.contains(effKind)) {
+                              final inferred = QuestionDiagramCard.inferFromPrompt(
+                                currentQ.prompt,
+                                subjectCode: currentQ.subjectCode,
+                              );
+                              if (inferred != null) {
+                                effParams = inferred.params;
+                                effTitle ??= inferred.titleVi;
+                              }
+                            }
+                            return QuestionDiagramCard(
+                              kind: effKind,
+                              titleVi: effTitle,
+                              promptContext: currentQ.prompt,
+                              params: effParams,
+                            );
+                          },
                         ),
                       ],
                       SizedBox(height: mc.space12),

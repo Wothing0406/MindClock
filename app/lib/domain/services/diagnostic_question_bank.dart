@@ -249,9 +249,32 @@ class DiagnosticQuestion {
         return 'bar_chart';
       }
     } else if (subjectCode == 'VAT_LY') {
+      if (pLow.contains('từ thông') && pLow.contains('khung')) {
+        return 'magnetic_loop';
+      }
+      if ((pLow.contains('đẳng nhiệt') ||
+              pLow.contains('đẳng tích') ||
+              pLow.contains('đẳng áp') ||
+              pLow.contains('boyle') ||
+              pLow.contains('charles')) &&
+          (pLow.contains('khí') || pLow.contains('áp suất') || pLow.contains('thể tích'))) {
+        return 'pv_diagram';
+      }
+      if (pLow.contains('đun nóng') ||
+          pLow.contains('hóa hơi') ||
+          pLow.contains('nóng chảy') ||
+          pLow.contains('nhiệt dung riêng')) {
+        return 'heating_curve';
+      }
       if ((pLow.contains('dao động điều hòa') || pLow.contains('sóng hình sin')) &&
           RegExp(r'x\s*=\s*\d+').hasMatch(pLow)) {
         return 'harmonic_wave';
+      }
+    } else if (subjectCode == 'HOA_HOC') {
+      if (pLow.contains('pin điện') ||
+          pLow.contains('suất điện động') ||
+          pLow.contains('điện cực chuẩn')) {
+        return 'electrochem_cell';
       }
     }
     if (diagramKind != null && diagramKind!.trim().isNotEmpty) {

@@ -49,6 +49,14 @@ class QuestionDiagramCard extends StatelessWidget {
         return 'Mạch điện 3 pha';
       case 'ph_scale_bar':
         return 'Thang đo độ chua pH môi trường';
+      case 'pv_diagram':
+        return 'Giản đồ trạng thái khí lí tưởng p–V';
+      case 'heating_curve':
+        return 'Đường cong nhiệt độ theo nhiệt lượng (T–Q)';
+      case 'magnetic_loop':
+        return 'Khung dây trong từ trường đều B⃗';
+      case 'electrochem_cell':
+        return 'Sơ đồ pin điện hóa Galvani';
       case 'shaded_region':
         return 'Hình minh họa vùng diện tích phẳng';
       case 'solid_cross_section':
@@ -56,6 +64,144 @@ class QuestionDiagramCard extends StatelessWidget {
       default:
         return 'Hình minh họa trực quan';
     }
+  }
+
+  static ({String kind, String titleVi, Map<String, dynamic> params})? inferFromPrompt(
+    String rawPrompt, {
+    String? subjectCode,
+  }) {
+    final String raw = rawPrompt.trim();
+    if (raw.isEmpty) return null;
+    final String low = raw.toLowerCase();
+    final String subj = (subjectCode ?? '').toUpperCase();
+
+    if (subj != 'HOA_HOC' &&
+        (low.contains('đẳng nhiệt') ||
+            low.contains('đẳng tích') ||
+            low.contains('đẳng áp') ||
+            low.contains('boyle') ||
+            low.contains('charles')) &&
+        (low.contains('khí') || low.contains('áp suất') || low.contains('thể tích'))) {
+      final String proc = (low.contains('đẳng nhiệt') || low.contains('boyle'))
+          ? 'isothermal'
+          : ((low.contains('đẳng tích') || low.contains('charles'))
+              ? 'isochoric'
+              : 'isobaric');
+      final List<RegExpMatch> pMs = RegExp(r'(\d+(?:[.,]\d+)?)\s*(atm|kPa|MPa|Pa)\b', caseSensitive: false).allMatches(raw).toList();
+      final List<RegExpMatch> vMs = RegExp(r'(\d+(?:[.,]\d+)?)\s*(L|lít|m³|m3)\b', caseSensitive: false).allMatches(raw).toList();
+      final List<RegExpMatch> tCMs = RegExp(r'(-?\d+(?:[.,]\d+)?)\s*°\s*C').allMatches(raw).toList();
+      final List<RegExpMatch> tKMs = RegExp(r'(\d+(?:[.,]\d+)?)\s*K\b').allMatches(raw).toList();
+      if (pMs.isNotEmpty || vMs.isNotEmpty || tCMs.isNotEmpty || tKMs.isNotEmpty) {
+        double pVal(String s) => double.tryParse(s.replaceAll(',', '.')) ?? 1.0;
+        final double p1 = pMs.isNotEmpty ? pVal(pMs[0].group(1)!) : 1.0;
+        final double? p2 = pMs.length >= 2 ? pVal(pMs[1].group(1)!) : null;
+        final double v1 = vMs.isNotEmpty ? pVal(vMs[0].group(1)!) : 4.0;
+        final double? v2 = vMs.length >= 2 ? pVal(vMs[1].group(1)!) : null;
+        final double t1K = tCMs.isNotEmpty ? pVal(tCMs[0].group(1)!) + 273 : (tKMs.isNotEmpty ? pVal(tKMs[0].group(1)!) : 300);
+        final double? t2K = tCMs.length >= 2
+            ? pVal(tCMs[1].group(1)!) + 273
+            : ((tKMs.length >= 2 || (tCMs.isNotEmpty && tKMs.isNotEmpty)) ? pVal(tKMs.last.group(1)!) : null);
+        final bool askP2 = low.contains('áp suất sau') || low.contains('p₂ bằng') || low.contains('p2 bằng');
+        final bool askV2 = low.contains('thể tích sau') || low.contains('v₂ bằng') || low.contains('v2 bằng');
+        final String procLbl = proc == 'isothermal' ? 'Đẳng nhiệt' : (proc == 'isochoric' ? 'Đẳng tích' : 'Đẳng áp');
+        return (
+          kind: 'pv_diagram',
+          titleVi: 'Giản đồ p–V ($procLbl)',
+          params: <String, dynamic>{
+            'process': proc, 'p1': p1, 'p2': p2,
+            'pUnit': pMs.isNotEmpty ? pMs[0].group(2)! : 'atm',
+            'v1': v1, 'v2': v2,
+            'vUnit': (vMs.isNotEmpty && !vMs[0].group(2)!.toLowerCase().startsWith('l')) ? 'm³' : 'L',
+            't1K': t1K, 't2K': t2K, 'askP2': askP2, 'askV2': askV2,
+          },
+        );
+      }
+    }
+
+    if (subj != 'HOA_HOC' &&
+        (low.contains('đun nóng') || low.contains('hóa hơi') || low.contains('nóng chảy') || low.contains('nhiệt dung riêng'))) {
+      final List<double> tMs = RegExp(r'(-?\d+(?:[.,]\d+)?)\s*°\s*C')
+          .allMatches(raw)
+          .map((RegExpMatch m) => double.tryParse(m.group(1)!.replaceAll(',', '.')) ?? 20.0)
+          .toList();
+      final List<RegExpMatch> mMs = RegExp(r'(\d+(?:[.,]\d+)?)\s*(kg|g|gam)\b', caseSensitive: false).allMatches(raw).toList();
+      if (tMs.isNotEmpty || mMs.isNotEmpty) {
+        final double tStart = tMs.isNotEmpty ? tMs[0] : 20.0;
+        final bool hasBoil = low.contains('hóa hơi') || low.contains('sôi') || (tMs.length >= 2 && tMs[1] >= 100);
+        final double tEnd = tMs.length >= 2 ? tMs[1] : (hasBoil ? 100.0 : math.min(100.0, tStart + 50));
+        double mKg = 1.0;
+        if (mMs.isNotEmpty) {
+          final double mv = double.tryParse(mMs[0].group(1)!.replaceAll(',', '.')) ?? 1.0;
+          mKg = mMs[0].group(2)!.toLowerCase().startsWith('g') ? mv / 1000.0 : mv;
+        }
+        return (
+          kind: 'heating_curve',
+          titleVi: 'Đường cong nhiệt độ theo nhiệt lượng (T–Q)',
+          params: <String, dynamic>{
+            'tStart': tStart, 'tEnd': tEnd, 'mKg': mKg, 'hasBoiling': hasBoil,
+            'phaseLabel': hasBoil ? 'Hóa hơi (Lm)' : (low.contains('nóng chảy') ? 'Nóng chảy (λm)' : ''),
+          },
+        );
+      }
+    }
+
+    if (subj != 'HOA_HOC' && low.contains('từ thông') && low.contains('khung')) {
+      final RegExpMatch? bM = RegExp(r'\bB\s*=\s*(\d+(?:[.,]\d+)?)\s*T\b', caseSensitive: false).firstMatch(raw);
+      final RegExpMatch? sM = RegExp(r'\bS\s*=\s*(\d+(?:[.,]\d+)?)\s*(m²|m2|cm²|cm2)', caseSensitive: false).firstMatch(raw);
+      final RegExpMatch? aM = RegExp(r'(\d+(?:[.,]\d+)?)\s*°').firstMatch(raw);
+      if (bM != null || sM != null || aM != null) {
+        final double bVal = bM != null ? (double.tryParse(bM.group(1)!.replaceAll(',', '.')) ?? 0.5) : 0.5;
+        final double sVal = sM != null ? (double.tryParse(sM.group(1)!.replaceAll(',', '.')) ?? 0.04) : 0.04;
+        final double givenDeg = aM != null ? (double.tryParse(aM.group(1)!.replaceAll(',', '.')) ?? 60.0) : 60.0;
+        final bool refPlane = low.contains('mặt phẳng');
+        final double alphaDeg = (refPlane ? 90.0 - givenDeg : givenDeg).clamp(0.0, 90.0);
+        return (
+          kind: 'magnetic_loop',
+          titleVi: 'Khung dây trong từ trường đều B = ${_fmtVn(bVal)} T',
+          params: <String, dynamic>{
+            'bVal': bVal, 'sVal': sVal, 'sUnit': sM?.group(2) ?? 'm²',
+            'givenDeg': givenDeg, 'alphaDeg': alphaDeg, 'angleRef': refPlane ? 'plane' : 'normal',
+          },
+        );
+      }
+    }
+
+    if (subj != 'VAT_LY' && (low.contains('pin điện') || low.contains('suất điện động') || low.contains('điện cực chuẩn'))) {
+      final List<RegExpMatch> pairs = RegExp(
+        r'E°?\s*\(\s*([A-Z][a-z]?)[^)]*\)\s*=\s*([+\-−]?\d+(?:[.,]\d+)?)\s*V',
+      ).allMatches(raw).toList();
+      if (pairs.length >= 2) {
+        final String m1 = pairs[0].group(1)!;
+        final double v1 = double.tryParse(pairs[0].group(2)!.replaceAll('−', '-').replaceAll(',', '.')) ?? 0.0;
+        final String m2 = pairs[1].group(1)!;
+        final double v2 = double.tryParse(pairs[1].group(2)!.replaceAll('−', '-').replaceAll(',', '.')) ?? 0.0;
+        final bool firstLower = v1 <= v2;
+        final String anodeMetal = firstLower ? m1 : m2;
+        final double anodePot = firstLower ? v1 : v2;
+        final String cathodeMetal = firstLower ? m2 : m1;
+        final double cathodePot = firstLower ? v2 : v1;
+        final bool hideEmf = low.contains('bằng:') || low.contains('bao nhiêu v') || low.contains('tính suất điện động') || low.contains('e°_pin');
+        return (
+          kind: 'electrochem_cell',
+          titleVi: 'Pin điện hóa $anodeMetal–$cathodeMetal',
+          params: <String, dynamic>{
+            'anodeMetal': anodeMetal, 'anodePot': anodePot,
+            'cathodeMetal': cathodeMetal, 'cathodePot': cathodePot,
+            'hideEmf': hideEmf, 'hidePolarity': low.contains('cực dương') || low.contains('cực âm'),
+          },
+        );
+      }
+    }
+    return null;
+  }
+
+  static String _fmtVn(double v) {
+    String s = v.toStringAsFixed(3);
+    while (s.endsWith('0')) {
+      s = s.substring(0, s.length - 1);
+    }
+    if (s.endsWith('.')) s = s.substring(0, s.length - 1);
+    return (s == '-0' || s.isEmpty) ? '0' : s.replaceAll('.', ',');
   }
 
   Widget _texOverlay(
@@ -655,6 +801,12 @@ class QuestionDiagramCard extends StatelessWidget {
           }
         }
         return barPins;
+
+      case 'pv_diagram':
+      case 'heating_curve':
+      case 'magnetic_loop':
+      case 'electrochem_cell':
+        return const <Widget>[];
 
       case 'function_graph':
       default:
@@ -1483,6 +1635,206 @@ class _QuestionDiagramPainter extends CustomPainter {
         canvas.drawLine(Offset(brX, cupTop), Offset(brX, cupBot), dashedGrid);
         canvas.drawLine(Offset(brX - 5, cupTop), Offset(brX + 5, cupTop), dashedGrid);
         canvas.drawLine(Offset(brX - 5, cupBot), Offset(brX + 5, cupBot), dashedGrid);
+        break;
+
+      case 'pv_diagram':
+        final String proc = (params['process'] ?? 'isothermal').toString();
+        final String pUnit = (params['pUnit'] ?? 'atm').toString();
+        final String vUnit = (params['vUnit'] ?? 'L').toString();
+        final double p1 = (params['p1'] as num?)?.toDouble() ?? 1.0;
+        final double? p2 = (params['p2'] as num?)?.toDouble();
+        final double v1 = (params['v1'] as num?)?.toDouble() ?? 4.0;
+        final double? v2 = (params['v2'] as num?)?.toDouble();
+        final bool askP2 = params['askP2'] == true;
+        final bool askV2 = params['askV2'] == true;
+        final double ox = 56, oy = size.height - 22, rx = size.width - 20, ty = 18;
+        _drawArrow(canvas, Offset(ox, oy), Offset(rx, oy), axisPaint);
+        _drawArrow(canvas, Offset(ox, oy), Offset(ox, ty), axisPaint);
+        Offset pt1 = Offset(ox + (rx - ox) * 0.28, oy - (oy - ty) * 0.62);
+        Offset pt2 = Offset(ox + (rx - ox) * 0.74, oy - (oy - ty) * 0.28);
+        if (proc == 'isochoric') {
+          pt1 = Offset(ox + (rx - ox) * 0.48, oy - (oy - ty) * 0.30);
+          pt2 = Offset(pt1.dx, oy - (oy - ty) * 0.76);
+          canvas.drawLine(pt1, pt2, curvePaint);
+        } else if (proc == 'isobaric') {
+          pt1 = Offset(ox + (rx - ox) * 0.24, oy - (oy - ty) * 0.56);
+          pt2 = Offset(ox + (rx - ox) * 0.76, pt1.dy);
+          canvas.drawLine(pt1, pt2, curvePaint);
+        } else {
+          if (v2 != null && v2 < v1) {
+            pt1 = Offset(ox + (rx - ox) * 0.74, oy - (oy - ty) * 0.26);
+            pt2 = Offset(ox + (rx - ox) * 0.28, oy - (oy - ty) * 0.70);
+          }
+          final Path hyp = Path();
+          final double u1 = math.max(18.0, pt1.dx - ox);
+          final double h1 = oy - pt1.dy;
+          for (int i = 0; i <= 24; i++) {
+            final double lx = pt1.dx + (pt2.dx - pt1.dx) * (i / 24.0);
+            final double u = math.max(18.0, lx - ox);
+            final double ly = oy - (h1 * (u1 / u)).clamp(12.0, oy - ty - 6.0);
+            if (i == 0) {
+              hyp.moveTo(lx, ly);
+            } else {
+              hyp.lineTo(lx, ly);
+            }
+          }
+          canvas.drawPath(hyp, curvePaint);
+        }
+        _drawDashedLine(canvas, Offset(ox, pt1.dy), pt1, dashedGrid);
+        _drawDashedLine(canvas, Offset(pt1.dx, oy), pt1, dashedGrid);
+        _drawDashedLine(canvas, Offset(ox, pt2.dy), pt2, dashedGrid);
+        _drawDashedLine(canvas, Offset(pt2.dx, oy), pt2, dashedGrid);
+        canvas.drawCircle(pt1, 4.2, Paint()..color = primaryColor);
+        canvas.drawCircle(pt2, 4.2, Paint()..color = errPaint.color);
+        void tp(String txt, Offset pos, Color col, {double fs = 10.5}) {
+          final TextPainter painter = TextPainter(
+            text: TextSpan(text: txt, style: TextStyle(color: col, fontSize: fs, fontWeight: FontWeight.w700)),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          painter.paint(canvas, pos);
+        }
+        tp('p ($pUnit)', Offset(ox + 6, ty - 2), axisColor);
+        tp('V ($vUnit)', Offset(rx - 34, oy + 4), axisColor);
+        tp(QuestionDiagramCard._fmtVn(p1), Offset(ox - 34, pt1.dy - 6), axisColor);
+        if (proc != 'isobaric') {
+          tp(askP2 || p2 == null ? 'p₂=?' : QuestionDiagramCard._fmtVn(p2), Offset(ox - 42, pt2.dy - 6), askP2 ? errPaint.color : axisColor);
+        }
+        tp(QuestionDiagramCard._fmtVn(v1), Offset(pt1.dx - 8, oy + 4), axisColor);
+        if (proc != 'isochoric') {
+          tp(askV2 || v2 == null ? 'V₂=?' : QuestionDiagramCard._fmtVn(v2), Offset(pt2.dx - 12, oy + 4), askV2 ? errPaint.color : axisColor);
+        }
+        tp('(1)', pt1 + const Offset(6, -14), primaryColor);
+        tp('(2)', pt2 + const Offset(6, -14), errPaint.color);
+        break;
+
+      case 'heating_curve':
+        final double tStart = (params['tStart'] as num?)?.toDouble() ?? 20.0;
+        final double tEnd = (params['tEnd'] as num?)?.toDouble() ?? 100.0;
+        final bool hasBoil = params['hasBoiling'] != false;
+        final double mKg = (params['mKg'] as num?)?.toDouble() ?? 1.0;
+        final String phaseLbl = (params['phaseLabel'] ?? 'Hóa hơi (Lm)').toString();
+        final double ox = 52, oy = size.height - 22, rx = size.width - 18, ty = 18;
+        _drawArrow(canvas, Offset(ox, oy), Offset(rx, oy), axisPaint);
+        _drawArrow(canvas, Offset(ox, oy), Offset(ox, ty), axisPaint);
+        final double yL = oy - (oy - ty) * 0.24, yH = oy - (oy - ty) * 0.72;
+        final double x0 = ox + 12, x1 = ox + (rx - ox) * (hasBoil ? 0.48 : 0.78), x2 = ox + (rx - ox) * 0.88;
+        canvas.drawLine(Offset(x0, yL), Offset(x1, yH), curvePaint);
+        _drawDashedLine(canvas, Offset(ox, yL), Offset(x0, yL), dashedGrid);
+        _drawDashedLine(canvas, Offset(ox, yH), Offset(x1, yH), dashedGrid);
+        canvas.drawCircle(Offset(x0, yL), 3.8, Paint()..color = primaryColor);
+        canvas.drawCircle(Offset(x1, yH), 3.8, Paint()..color = errPaint.color);
+        if (hasBoil) {
+          canvas.drawLine(Offset(x1, yH), Offset(x2, yH), Paint()..color = errPaint.color..strokeWidth = 2.6);
+          _drawDashedLine(canvas, Offset(x1, yH), Offset(x1, oy), dashedGrid);
+          _drawDashedLine(canvas, Offset(x2, yH), Offset(x2, oy), dashedGrid);
+          canvas.drawCircle(Offset(x2, yH), 3.8, Paint()..color = errPaint.color);
+        }
+        void tpH(String txt, Offset pos, Color col, {double fs = 10.2}) {
+          final TextPainter painter = TextPainter(
+            text: TextSpan(text: txt, style: TextStyle(color: col, fontSize: fs, fontWeight: FontWeight.w700)),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          painter.paint(canvas, pos);
+        }
+        tpH('T (°C)', Offset(ox + 6, ty - 2), axisColor);
+        tpH('Q (t)', Offset(rx - 28, oy + 4), axisColor);
+        tpH('${QuestionDiagramCard._fmtVn(tStart)}°C', Offset(4, yL - 6), axisColor);
+        tpH('${QuestionDiagramCard._fmtVn(hasBoil ? 100 : tEnd)}°C', Offset(4, yH - 6), errPaint.color);
+        tpH('Q₁=mcΔT', Offset((x0 + x1) * 0.5 - 24, (yL + yH) * 0.5 - 16), primaryColor);
+        if (hasBoil) {
+          tpH('Q₂·$phaseLbl', Offset((x1 + x2) * 0.5 - 38, yH - 16), errPaint.color, fs: 9.8);
+          tpH('m=${QuestionDiagramCard._fmtVn(mKg)}kg', Offset(x1 + 4, oy - 16), axisColor, fs: 9.5);
+        }
+        break;
+
+      case 'magnetic_loop':
+        final double bVal = (params['bVal'] as num?)?.toDouble() ?? 0.5;
+        final double sVal = (params['sVal'] as num?)?.toDouble() ?? 0.04;
+        final String sUnit = (params['sUnit'] ?? 'm²').toString();
+        final double alphaDeg = (params['alphaDeg'] as num?)?.toDouble() ?? 60.0;
+        final double givenDeg = (params['givenDeg'] as num?)?.toDouble() ?? 30.0;
+        final bool refPlane = (params['angleRef'] ?? 'plane').toString() == 'plane';
+        final double cx = size.width * 0.38, cy = size.height * 0.56;
+        final Paint bPaint = Paint()..color = const Color(0xFF1D72B8)..strokeWidth = 1.3;
+        for (int r = -2; r <= 2; r++) {
+          _drawArrow(canvas, Offset(cx - 86, cy + r * 14.0), Offset(cx + 88, cy + r * 14.0), bPaint);
+        }
+        final double planeRad = (90.0 - alphaDeg) * math.pi / 180.0;
+        final Offset dirP = Offset(math.cos(planeRad), -math.sin(planeRad)) * 38.0;
+        const Offset perp = Offset(11.0, 9.0);
+        final Path loop = Path()
+          ..moveTo(cx - dirP.dx - perp.dx, cy - dirP.dy - perp.dy)
+          ..lineTo(cx + dirP.dx - perp.dx, cy + dirP.dy - perp.dy)
+          ..lineTo(cx + dirP.dx + perp.dx, cy + dirP.dy + perp.dy)
+          ..lineTo(cx - dirP.dx + perp.dx, cy - dirP.dy + perp.dy)
+          ..close();
+        canvas.drawPath(loop, Paint()..color = const Color(0xFFF2AE38).withValues(alpha: 0.22));
+        canvas.drawPath(loop, Paint()..color = const Color(0xFFB46910)..style = PaintingStyle.stroke..strokeWidth = 2.3);
+        final double normRad = -alphaDeg * math.pi / 180.0;
+        final Offset nEnd = Offset(cx + math.cos(normRad) * 52, cy + math.sin(normRad) * 52);
+        _drawDashedLine(canvas, Offset(cx, cy), nEnd, errPaint);
+        canvas.drawCircle(nEnd, 2.8, Paint()..color = errPaint.color);
+        canvas.drawArc(Rect.fromCircle(center: Offset(cx, cy), radius: 22), normRad, alphaDeg * math.pi / 180.0, false, Paint()..color = errPaint.color..style = PaintingStyle.stroke..strokeWidth = 1.4);
+        void tpM(String txt, Offset pos, Color col, {double fs = 10.2}) {
+          final TextPainter painter = TextPainter(
+            text: TextSpan(text: txt, style: TextStyle(color: col, fontSize: fs, fontWeight: FontWeight.w700)),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          painter.paint(canvas, pos);
+        }
+        tpM('B⃗', Offset(cx + 91, cy - 12), const Color(0xFF1D72B8));
+        tpM('n⃗', nEnd + const Offset(4, -6), errPaint.color);
+        tpM('α=${QuestionDiagramCard._fmtVn(alphaDeg)}°', Offset(cx + 25, cy - 16), errPaint.color, fs: 9.8);
+        final double ix = size.width * 0.72;
+        tpM('B=${QuestionDiagramCard._fmtVn(bVal)} T', Offset(ix, 28), const Color(0xFF1D72B8));
+        tpM('S=${QuestionDiagramCard._fmtVn(sVal)} $sUnit', Offset(ix, 46), axisColor);
+        if (refPlane) {
+          tpM('β(mp)=${QuestionDiagramCard._fmtVn(givenDeg)}°', Offset(ix, 64), axisColor, fs: 9.8);
+          tpM('α=90°−β=${QuestionDiagramCard._fmtVn(alphaDeg)}°', Offset(ix, 82), errPaint.color, fs: 9.8);
+        }
+        break;
+
+      case 'electrochem_cell':
+        final String mL = (params['anodeMetal'] ?? 'Zn').toString();
+        final double pL = (params['anodePot'] as num?)?.toDouble() ?? -0.76;
+        final String mR = (params['cathodeMetal'] ?? 'Cu').toString();
+        final double pR = (params['cathodePot'] as num?)?.toDouble() ?? 0.34;
+        final bool hideEmf = params['hideEmf'] != false;
+        final bool hidePol = params['hidePolarity'] == true;
+        final double cx = size.width * 0.50;
+        const double bTop = 48.0, bW = 66.0;
+        final double bH = size.height - 72.0;
+        final double lx = cx - 96.0, rx = cx + 30.0;
+        canvas.drawRect(Rect.fromLTWH(lx, bTop + 16, bW, bH - 16), Paint()..color = const Color(0xFF2E9EAD).withValues(alpha: 0.16));
+        canvas.drawRect(Rect.fromLTWH(rx, bTop + 16, bW, bH - 16), Paint()..color = const Color(0xFF2470D8).withValues(alpha: 0.18));
+        canvas.drawRect(Rect.fromLTWH(lx, bTop, bW, bH), axisPaint);
+        canvas.drawRect(Rect.fromLTWH(rx, bTop, bW, bH), axisPaint);
+        canvas.drawRect(Rect.fromLTWH(lx + 14, bTop - 12, 11, bH - 2), Paint()..color = const Color(0xFF8D99A6));
+        canvas.drawRect(Rect.fromLTWH(rx + 41, bTop - 12, 11, bH - 2), Paint()..color = const Color(0xFFCC763D));
+        final Path sb = Path()
+          ..moveTo(lx + bW - 10, bTop + 34)
+          ..lineTo(lx + bW - 10, bTop - 6)
+          ..lineTo(rx + 10, bTop - 6)
+          ..lineTo(rx + 10, bTop + 34);
+        canvas.drawPath(sb, Paint()..color = const Color(0xFFE0CC8F)..style = PaintingStyle.stroke..strokeWidth = 7.0);
+        canvas.drawPath(sb, axisPaint);
+        canvas.drawLine(Offset(lx + 19.5, bTop - 12), Offset(lx + 19.5, 22), axisPaint);
+        canvas.drawLine(Offset(lx + 19.5, 22), Offset(cx - 12, 22), axisPaint);
+        canvas.drawLine(Offset(cx + 12, 22), Offset(rx + 46.5, 22), axisPaint);
+        canvas.drawLine(Offset(rx + 46.5, 22), Offset(rx + 46.5, bTop - 12), axisPaint);
+        canvas.drawCircle(Offset(cx, 22), 12, Paint()..color = const Color(0xFFFAF6EE));
+        canvas.drawCircle(Offset(cx, 22), 12, curvePaint);
+        void tpE(String txt, Offset pos, Color col, {double fs = 9.8}) {
+          final TextPainter painter = TextPainter(
+            text: TextSpan(text: txt, style: TextStyle(color: col, fontSize: fs, fontWeight: FontWeight.w700)),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          painter.paint(canvas, pos);
+        }
+        tpE('V', Offset(cx - 3.8, 16), primaryColor, fs: 11.2);
+        tpE(hideEmf ? 'E°pin=?' : '${(pR - pL).toStringAsFixed(2).replaceAll('.', ',')}V', Offset(rx + 56, 16), errPaint.color);
+        tpE('${hidePol ? mL : '$mL (−)'} · ${pL.toStringAsFixed(2).replaceAll('.', ',')}V', Offset(lx - 8, size.height - 16), axisColor);
+        tpE('${hidePol ? mR : '$mR (+)'} · ${pR.toStringAsFixed(2).replaceAll('.', ',')}V', Offset(rx - 4, size.height - 16), axisColor);
         break;
 
       case 'function_graph':
