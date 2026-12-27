@@ -119,6 +119,11 @@ from app.services.npc_persona_engine import (
     get_persona_profile,
 )
 from app.game.rpg_classes_and_items import get_public_rpg_catalog
+from app.services.fsrs6_scheduler import (
+    optimize_qd764_part2_subitems,
+    review_fsrs6_card,
+)
+from app.services.sympy_verifier import verify_equation_equivalence
 from app.services.rpg_battle_arena_service import (
     RPG_BATTLE_HUB,
     RpgArenaError,
@@ -151,6 +156,9 @@ from app.schemas import (
     MatrixCheckpointRequest,
     MatrixCheckpointSubmitRequest,
     MatrixShareGroupRequest,
+    Fsrs6Part2OptimizeRequest,
+    Fsrs6ReviewRequest,
+    MathVerifyRequest,
     StudyReceiptRequest,
     SprintCreateRequest,
     SprintEnrollRequest,
@@ -5767,6 +5775,55 @@ def create_v1_router(
             raise _api_error(exc.status_code, exc.code, exc.message_vi)
 
     # --- AI SYSTEM ROLES, QUOTA GUARD & AUTO-BACKUP / AUTO-RESUME (T183) ---
+
+    @router.post('/math/verify')
+    def post_math_verify(
+        payload: MathVerifyRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        _ = principal
+        res = verify_equation_equivalence(
+            payload.lhs,
+            payload.rhs,
+            num_samples=payload.num_samples,
+            timeout_s=payload.timeout_s,
+        )
+        return {'success': True, 'data': res, **res}
+
+    @router.post('/fsrs6/review')
+    def post_fsrs6_review(
+        payload: Fsrs6ReviewRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        _ = principal
+        res = review_fsrs6_card(
+            rating=payload.rating,
+            elapsed_days=payload.elapsed_days,
+            prev_stability=payload.prev_stability,
+            prev_difficulty=payload.prev_difficulty,
+            prev_reps=payload.prev_reps,
+            prev_lapses=payload.prev_lapses,
+            desired_retention=payload.desired_retention,
+        )
+        return {'success': True, 'data': res, **res}
+
+    @router.post('/fsrs6/part2-optimize')
+    def post_fsrs6_part2_optimize(
+        payload: Fsrs6Part2OptimizeRequest,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        _ = principal
+        res = optimize_qd764_part2_subitems(
+            [
+                {
+                    'key': item.key,
+                    'stability': item.stability,
+                    'elapsedDays': item.elapsed_days,
+                }
+                for item in payload.sub_items
+            ]
+        )
+        return {'success': True, 'data': res, **res}
 
     @router.get('/ai/quota-status')
     def get_ai_quota_and_roles(

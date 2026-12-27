@@ -714,3 +714,34 @@ class StudyReceiptRequest(ApiModel):
     total_count: int = Field(default=0, alias='totalCount', ge=0, le=100)
     broken_armor_cells: list[str] = Field(default_factory=list, alias='brokenArmorCells', max_length=20)
     companions: list[str] = Field(default_factory=list, alias='companions', max_length=12)
+
+
+class MathVerifyRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    lhs: str = Field(min_length=1, max_length=240)
+    rhs: str = Field(min_length=1, max_length=240)
+    num_samples: int = Field(default=20, alias='numSamples', ge=1, le=50)
+    timeout_s: float = Field(default=1.5, alias='timeoutS', ge=0.1, le=3.0)
+
+
+class Fsrs6ReviewRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    rating: int = Field(ge=1, le=4)
+    elapsed_days: float = Field(default=0.0, alias='elapsedDays', ge=0.0, le=3650.0)
+    prev_stability: float | None = Field(default=None, alias='prevStability', ge=0.01, le=3650.0)
+    prev_difficulty: float | None = Field(default=None, alias='prevDifficulty', ge=1.0, le=10.0)
+    prev_reps: int = Field(default=0, alias='prevReps', ge=0, le=100000)
+    prev_lapses: int = Field(default=0, alias='prevLapses', ge=0, le=100000)
+    desired_retention: float = Field(default=0.90, alias='desiredRetention', ge=0.70, le=0.98)
+
+
+class Fsrs6SubItemInput(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    key: str = Field(min_length=1, max_length=8)
+    stability: float = Field(default=1.0, ge=0.05, le=3650.0)
+    elapsed_days: float = Field(default=0.0, alias='elapsedDays', ge=0.0, le=3650.0)
+
+
+class Fsrs6Part2OptimizeRequest(ApiModel):
+    model_config = ConfigDict(populate_by_name=True, extra='forbid')
+    sub_items: list[Fsrs6SubItemInput] = Field(alias='subItems', min_length=4, max_length=4)
