@@ -630,7 +630,7 @@ export const App: React.FC = () => {
                 uid: 'local_guest_device',
                 email: 'Chế độ báo thức trên máy',
                 emailVerified: true,
-                alias: 'Học sinh trên máy',
+                alias: 'Học sinh',
                 gradeBand: 'Lớp 12',
                 selectedSubjects: ['TOAN', 'VAT_LY', 'HOA_HOC'],
                 coins: 0,
@@ -706,17 +706,19 @@ export const App: React.FC = () => {
       {/* Thanh đỉnh tối giản chuẩn App: Logo + Người học | 3 Tab trên máy tính | Ví Xu + Báo tin */}
       <header className="top-bar">
         <div className="brand-group">
-          <MindClockLogo size={38} animated />
-          <AvatarBadgeView
-            avatarId={session.user.avatarId}
-            customDataUrl={customAvatar}
-            size={36}
-          />
+          <MindClockLogo size={36} animated />
+          <div className="top-bar-avatar">
+            <AvatarBadgeView
+              avatarId={session.user.avatarId}
+              customDataUrl={customAvatar}
+              size={34}
+            />
+          </div>
           <div style={{ minWidth: 0 }}>
             <h1 className="brand-title">{session.user.alias}</h1>
             <p className="brand-sub">
               {isGuestLocalMode
-                ? 'Chế độ Báo thức trên máy'
+                ? 'Báo thức máy'
                 : `${session.user.gradeBand} · ${focusMins}p học hôm nay`}
             </p>
           </div>
@@ -756,7 +758,7 @@ export const App: React.FC = () => {
           </button>
         </nav>
 
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="top-bar-actions" style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
           {!isGuestLocalMode && (
             <span className="pill pill-amber">
               {liveCoins} Xu{liveStars > 0 ? ` · ${liveStars} Sao` : ''}
@@ -765,6 +767,7 @@ export const App: React.FC = () => {
           <button
             type="button"
             className={`btn btn-compact ${unreadCount > 0 ? 'btn-amber' : 'btn-secondary'}`}
+            style={{ whiteSpace: 'nowrap' }}
             onClick={() => {
               setShowNotifTray((v) => !v);
               setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
@@ -775,6 +778,7 @@ export const App: React.FC = () => {
           <button
             type="button"
             className="btn btn-ghost btn-compact"
+            style={{ whiteSpace: 'nowrap' }}
             onClick={() => {
               soundEngine.playUiTap();
               setShowGlobalSettings('display');

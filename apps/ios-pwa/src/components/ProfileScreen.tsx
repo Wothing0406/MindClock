@@ -207,6 +207,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     });
   };
 
+  const switchSubSection = (next: 'overview' | 'cosmetics' | 'community') => {
+    setSubSection(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div style={{ display: 'grid', gap: 12, paddingBottom: 28 }}>
       {/* Thẻ tóm tắt Hồ sơ */}
@@ -283,17 +288,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </button>
               </>
             )}
-            <button
-              type="button"
-              className="btn btn-secondary btn-compact"
-              onClick={() => {
-                soundEngine.playUiTap();
-                setSettingsInitialTab('display');
-                setShowSettingsModal(true);
-              }}
-            >
-              Cài đặt
-            </button>
           </div>
         </div>
 
@@ -301,21 +295,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <button
             type="button"
             className={`segmented-btn ${subSection === 'overview' ? 'segmented-btn-active' : ''}`}
-            onClick={() => setSubSection('overview')}
+            onClick={() => switchSubSection('overview')}
           >
             Tiến độ
           </button>
           <button
             type="button"
             className={`segmented-btn ${subSection === 'cosmetics' ? 'segmented-btn-active' : ''}`}
-            onClick={() => setSubSection('cosmetics')}
+            onClick={() => switchSubSection('cosmetics')}
           >
             Danh hiệu
           </button>
           <button
             type="button"
             className={`segmented-btn ${subSection === 'community' ? 'segmented-btn-active' : ''}`}
-            onClick={() => setSubSection('community')}
+            onClick={() => switchSubSection('community')}
           >
             Bạn bè
           </button>
@@ -336,6 +330,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       {/* 1. TIẾN ĐỘ HỌC, CHUYÊN ĐỀ, SỔ LỖI SAI & NHẬT KÝ CUỐI NGÀY */}
       {subSection === 'overview' && (
         <>
+          {(!isGuestLocalMode || (learningSum?.totalQuestions ?? 0) > 0) && (
           <section className="card" style={{ marginBottom: 0 }}>
             <h3 className="section-heading">Tiến độ học tập</h3>
             <div className="stat-strip-4">
@@ -444,6 +439,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             )}
           </section>
+          )}
 
           <WellbeingAndReviewPanel isGuestLocalMode={isGuestLocalMode} />
 

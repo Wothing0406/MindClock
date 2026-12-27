@@ -350,11 +350,11 @@ export const WellbeingAndReviewPanel: React.FC<{ isGuestLocalMode?: boolean }> =
         {mctq && (
           <div className="sub-box-soft" style={{ marginBottom: 10 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
-              <span className="pill pill-green">Ngày học: {mctq.tstWorkHours}h</span>
-              <span className="pill pill-neutral">Cuối tuần: {mctq.tstFreeHours}h</span>
-              <span className="pill pill-neutral">Lệch giờ: {mctq.socialJetlagHours}h</span>
+              <span className="pill pill-green">Ngày học: {String(mctq.tstWorkHours).replace('.', ',')}h</span>
+              <span className="pill pill-neutral">Cuối tuần: {String(mctq.tstFreeHours).replace('.', ',')}h</span>
+              <span className="pill pill-neutral">Lệch giờ: {String(mctq.socialJetlagHours).replace('.', ',')}h</span>
               {mctq.sri?.sriScore != null && (
-                <span className="pill pill-green">Đều đặn: {mctq.sri.sriScore}/100</span>
+                <span className="pill pill-green">Đều đặn: {String(mctq.sri.sriScore).replace('.', ',')}/100</span>
               )}
             </div>
             <strong style={{ display: 'block', marginBottom: 2 }}>{mctq.sleepBandVi}</strong>
@@ -428,7 +428,7 @@ export const WellbeingAndReviewPanel: React.FC<{ isGuestLocalMode?: boolean }> =
           <div className="sub-box-soft" style={{ marginTop: 10, marginBottom: 0 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
               <span className="pill pill-green">
-                Điểm kỳ vọng: {optRes.expectedScoreQd764.toFixed(2)}đ
+                Điểm kỳ vọng: {optRes.expectedScoreQd764.toFixed(2).replace('.', ',')}đ
               </span>
               {optRes.cliffBoostActive && (
                 <span className="pill pill-amber">Ưu tiên ý quyết định (+0,25đ kỳ vọng)</span>

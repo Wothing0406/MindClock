@@ -201,20 +201,39 @@ body {
 }
 
 .brand-title {
-  font-size: 1.18rem;
+  font-size: 1.12rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   margin: 0;
   color: var(--ink-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-sub {
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   color: var(--ink-muted);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (max-width: 520px) {
+  .top-bar {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .top-bar-avatar {
+    display: none;
+  }
+
+  .top-bar-actions .btn {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+  }
 }
 
 .card {
