@@ -188,8 +188,30 @@ services:
     command:
       - |
         while true; do
-          pg_dump -h postgres -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" | gzip > "/backups/mindclock_$(date +%Y%m%d_%H%M%S).sql.gz" || true
-          find /backups -name "mindclock_*.sql.gz" -mtime +7 -delete || true
+          ready=0
+          for _i in 1 2 3 4 5 6 7 8 9 10; do
+            if pg_isready -h postgres -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 3
+          done
+          if [ "$$ready" -eq 1 ]; then
+            ts="$$(date +%Y%m%d_%H%M%S)"
+            tmp_sql="/tmp/mindclock_$${ts}.sql"
+            out_gz="/backups/mindclock_$${ts}.sql.gz"
+            if pg_dump -h postgres -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -f "$$tmp_sql" && [ -s "$$tmp_sql" ] && gzip -c "$$tmp_sql" > "$${out_gz}.part" && gzip -t "$${out_gz}.part"; then
+              mv "$${out_gz}.part" "$$out_gz"
+              echo "backup ok: $$out_gz ($$(wc -c < "$$out_gz") bytes)"
+              find /backups -name "mindclock_*.sql.gz" -mtime +7 -delete || true
+            else
+              echo "backup failed: $$ts" >&2
+              rm -f "$${out_gz}.part"
+            fi
+            rm -f "$$tmp_sql"
+          else
+            echo "backup skipped: postgres not ready" >&2
+          fi
           sleep 86400
         done
     volumes:

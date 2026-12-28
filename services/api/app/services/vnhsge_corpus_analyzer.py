@@ -522,7 +522,7 @@ def _analyze_from_blueprint_fallback() -> dict[str, Any]:
 
     return {
         'profileVersion': 'vnhsge-corpus-analyzer-v2',
-        'sourceMode': 'distilled_17k_blueprint',
+        'sourceMode': 'blueprint_fallback',
         'policy': 'local_research_only_non_verbatim_metadata',
         'neverServeVerbatim': True,
         'scannedExamFiles': total_files,
