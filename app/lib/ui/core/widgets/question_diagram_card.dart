@@ -73,9 +73,11 @@ class QuestionDiagramCard extends StatelessWidget {
     final String raw = rawPrompt.trim();
     if (raw.isEmpty) return null;
     final String low = raw.toLowerCase();
-    final String subj = (subjectCode ?? '').toUpperCase();
+    final String subj = (subjectCode ?? '').trim().toUpperCase();
+    final bool isPhysicsAllowed = subj.isEmpty || subj == 'VAT_LY';
+    final bool isChemAllowed = subj.isEmpty || subj == 'HOA_HOC';
 
-    if (subj != 'HOA_HOC' &&
+    if (isPhysicsAllowed &&
         (low.contains('đẳng nhiệt') ||
             low.contains('đẳng tích') ||
             low.contains('đẳng áp') ||
@@ -118,14 +120,24 @@ class QuestionDiagramCard extends StatelessWidget {
       }
     }
 
-    if (subj != 'HOA_HOC' &&
-        (low.contains('đun nóng') || low.contains('hóa hơi') || low.contains('nóng chảy') || low.contains('nhiệt dung riêng'))) {
+    if (isPhysicsAllowed &&
+        (low.contains('nhiệt dung riêng') ||
+            low.contains('nhiệt nóng chảy') ||
+            low.contains('nhiệt hóa hơi') ||
+            ((low.contains('đun nóng') ||
+                    low.contains('hóa hơi') ||
+                    low.contains('nóng chảy')) &&
+                RegExp(r'°\s*C', caseSensitive: false).hasMatch(raw)))) {
       final List<double> tMs = RegExp(r'(-?\d+(?:[.,]\d+)?)\s*°\s*C')
           .allMatches(raw)
           .map((RegExpMatch m) => double.tryParse(m.group(1)!.replaceAll(',', '.')) ?? 20.0)
           .toList();
       final List<RegExpMatch> mMs = RegExp(r'(\d+(?:[.,]\d+)?)\s*(kg|g|gam)\b', caseSensitive: false).allMatches(raw).toList();
-      if (tMs.isNotEmpty || mMs.isNotEmpty) {
+      if (tMs.length >= 2 ||
+          (tMs.isNotEmpty &&
+              (low.contains('nhiệt dung riêng') ||
+                  low.contains('nhiệt hóa hơi') ||
+                  low.contains('nhiệt nóng chảy')))) {
         final double tStart = tMs.isNotEmpty ? tMs[0] : 20.0;
         final bool hasBoil = low.contains('hóa hơi') || low.contains('sôi') || (tMs.length >= 2 && tMs[1] >= 100);
         final double tEnd = tMs.length >= 2 ? tMs[1] : (hasBoil ? 100.0 : math.min(100.0, tStart + 50));
@@ -145,7 +157,7 @@ class QuestionDiagramCard extends StatelessWidget {
       }
     }
 
-    if (subj != 'HOA_HOC' && low.contains('từ thông') && low.contains('khung')) {
+    if (isPhysicsAllowed && low.contains('từ thông') && low.contains('khung')) {
       final RegExpMatch? bM = RegExp(r'\bB\s*=\s*(\d+(?:[.,]\d+)?)\s*T\b', caseSensitive: false).firstMatch(raw);
       final RegExpMatch? sM = RegExp(r'\bS\s*=\s*(\d+(?:[.,]\d+)?)\s*(m²|m2|cm²|cm2)', caseSensitive: false).firstMatch(raw);
       final RegExpMatch? aM = RegExp(r'(\d+(?:[.,]\d+)?)\s*°').firstMatch(raw);
@@ -166,7 +178,7 @@ class QuestionDiagramCard extends StatelessWidget {
       }
     }
 
-    if (subj != 'VAT_LY' && (low.contains('pin điện') || low.contains('suất điện động') || low.contains('điện cực chuẩn'))) {
+    if (isChemAllowed && (low.contains('pin điện') || low.contains('suất điện động') || low.contains('điện cực chuẩn'))) {
       final List<RegExpMatch> pairs = RegExp(
         r'E°?\s*\(\s*([A-Z][a-z]?)[^)]*\)\s*=\s*([+\-−]?\d+(?:[.,]\d+)?)\s*V',
       ).allMatches(raw).toList();

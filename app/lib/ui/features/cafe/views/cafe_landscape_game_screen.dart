@@ -19,6 +19,7 @@ class CafeLandscapeGameScreen extends StatefulWidget {
     this.personalViewModel,
     this.studyViewModel,
     this.gradeLevel,
+    this.initialSubjectCode,
     this.isAuthenticated = false,
     this.onUpdateCafeSettings,
     this.onOpenFriendRooms,
@@ -29,6 +30,7 @@ class CafeLandscapeGameScreen extends StatefulWidget {
   final PersonalFlowViewModel? personalViewModel;
   final StudyFocusViewModel? studyViewModel;
   final String? gradeLevel;
+  final String? initialSubjectCode;
   final bool isAuthenticated;
   final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
   final VoidCallback? onOpenFriendRooms;
@@ -94,6 +96,7 @@ class _CafeLandscapeGameScreenState extends State<CafeLandscapeGameScreen> {
                   personalViewModel: widget.personalViewModel,
                   studyViewModel: widget.studyViewModel,
                   gradeLevel: widget.gradeLevel,
+                  initialSubjectCode: widget.initialSubjectCode,
                   onUpdateCafeSettings: widget.onUpdateCafeSettings,
                   onToggleLandscape: _exitToApp,
                   isLandscapeFullscreen: true,

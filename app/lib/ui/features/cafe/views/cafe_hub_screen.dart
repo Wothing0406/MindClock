@@ -30,6 +30,7 @@ class CafeHubScreen extends StatelessWidget {
     this.personalViewModel,
     this.studyViewModel,
     this.gradeLevel,
+    this.initialSubjectCode,
     this.isAuthenticated = false,
     this.onRequireOnlineAuth,
     this.onUpdateCafeSettings,
@@ -42,6 +43,7 @@ class CafeHubScreen extends StatelessWidget {
   final PersonalFlowViewModel? personalViewModel;
   final StudyFocusViewModel? studyViewModel;
   final String? gradeLevel;
+  final String? initialSubjectCode;
   final bool isAuthenticated;
   final VoidCallback? onRequireOnlineAuth;
   final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
@@ -57,6 +59,7 @@ class CafeHubScreen extends StatelessWidget {
           personalViewModel: personalViewModel,
           studyViewModel: studyViewModel,
           gradeLevel: gradeLevel,
+          initialSubjectCode: initialSubjectCode,
           isAuthenticated: isAuthenticated,
           onUpdateCafeSettings: onUpdateCafeSettings,
           onOpenFriendRooms: onOpenFriendRooms,
@@ -129,6 +132,7 @@ class CafeHubScreen extends StatelessWidget {
             personalViewModel: personalViewModel,
             studyViewModel: studyViewModel,
             gradeLevel: gradeLevel,
+            initialSubjectCode: initialSubjectCode,
             onUpdateCafeSettings: onUpdateCafeSettings,
             onToggleLandscape: () => _launchLandscapeGame(context),
           ),

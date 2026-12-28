@@ -260,10 +260,13 @@ class DiagnosticQuestion {
           (pLow.contains('khí') || pLow.contains('áp suất') || pLow.contains('thể tích'))) {
         return 'pv_diagram';
       }
-      if (pLow.contains('đun nóng') ||
-          pLow.contains('hóa hơi') ||
-          pLow.contains('nóng chảy') ||
-          pLow.contains('nhiệt dung riêng')) {
+      if (pLow.contains('nhiệt dung riêng') ||
+          pLow.contains('nhiệt nóng chảy') ||
+          pLow.contains('nhiệt hóa hơi') ||
+          ((pLow.contains('đun nóng') ||
+                  pLow.contains('hóa hơi') ||
+                  pLow.contains('nóng chảy')) &&
+              RegExp(r'°\s*C', caseSensitive: false).hasMatch(rawBlob))) {
         return 'heating_curve';
       }
       if ((pLow.contains('dao động điều hòa') || pLow.contains('sóng hình sin')) &&

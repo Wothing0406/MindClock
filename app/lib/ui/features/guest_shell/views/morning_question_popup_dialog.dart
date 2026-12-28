@@ -141,6 +141,14 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
     });
   }
 
+  String _periodHeaderLabelVi() {
+    final int h = DateTime.now().hour;
+    if (h >= 4 && h < 11) return 'Báo thức buổi sáng';
+    if (h >= 11 && h < 14) return 'Báo thức buổi trưa';
+    if (h >= 14 && h < 18) return 'Báo thức buổi chiều';
+    return 'Báo thức buổi tối';
+  }
+
   @override
   Widget build(BuildContext context) {
     final MindClockTheme mc = context.mc;
@@ -153,7 +161,7 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
     final String? rawSubject = question?.subjectCode ?? widget.subjectCodeHint;
     final String subjectName = (rawSubject != null && rawSubject.isNotEmpty)
         ? SubjectCatalog.nameFor(rawSubject)
-        : 'Câu hỏi buổi sáng';
+        : 'Khởi động';
 
     return Positioned.fill(
       child: Material(
@@ -177,7 +185,7 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
                           MindClockStatusPill(
-                            label: 'Báo thức Sáng Chính · $subjectName',
+                            label: '${_periodHeaderLabelVi()} · $subjectName',
                             accentWarm: true,
                           ),
                           MindClockStatusPill(
@@ -228,7 +236,9 @@ class _MorningQuestionPopupModalState extends State<MorningQuestionPopupModal> {
                               Map<String, dynamic> params,
                             })? inferred = QuestionDiagramCard.inferFromPrompt(
                               question.prompt,
-                              subjectCode: widget.subjectCodeHint,
+                              subjectCode: question.subjectCode.isNotEmpty
+                                  ? question.subjectCode
+                                  : widget.subjectCodeHint,
                             );
                             if (inferred == null) {
                               return const SizedBox.shrink();

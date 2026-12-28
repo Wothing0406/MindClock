@@ -751,20 +751,76 @@ class MathFormulaText extends StatelessWidget {
         .join('\n');
   }
 
+  static String repairCorruptedLatex(String raw) {
+    if (raw.isEmpty) return '';
+    String s = raw;
+    // 1. Khôi phục lệnh LaTeX bị JSON decode thành ký tự điều khiển (\f, \t, \b, \r)
+    s = s
+        .replaceAllMapped(
+          RegExp(r'\f(rac|orall|lat)'),
+          (Match m) => '\\f${m.group(1)}',
+        )
+        .replaceAllMapped(
+          RegExp(r'\t(ext|imes|o\b|an\b|heta|au|riangle|frac|extbf|extrm|op)'),
+          (Match m) => '\\t${m.group(1)}',
+        )
+        .replaceAllMapped(
+          RegExp(r'\x08(eta|inom|egin|ar|oldsymbol|igg?)'),
+          (Match m) => '\\b${m.group(1)}',
+        )
+        .replaceAllMapped(
+          RegExp(r'\r(ightarrow|ightleftharpoons|ight|ho|floor|ceil)'),
+          (Match m) => '\\r${m.group(1)}',
+        );
+    // 2. Ghép lại trường hợp \f bị tách xuống dòng trong biểu thức $...$ trước "rac{"
+    s = s.replaceAllMapped(
+      RegExp(r'(\$[^$\n]*?)\s*\r?\n\s*(rac\s*\{)'),
+      (Match m) => '${m.group(1)} \\f${m.group(2)}',
+    );
+    // 3. Khôi phục chuỗi đã bị mất backslash trong DB cũ (rac{, ext{, imes, ightarrow...)
+    s = s
+        .replaceAllMapped(
+          RegExp(r'(^|[^\\A-Za-z])rac(?=\s*\{)'),
+          (Match m) => '${m.group(1)}\\frac',
+        )
+        .replaceAllMapped(
+          RegExp(r'(^|[^\\A-Za-z])ext(?=\s*\{)'),
+          (Match m) => '${m.group(1)}\\text',
+        )
+        .replaceAllMapped(
+          RegExp(r'(^|[^\\A-Za-z])imes(?=\s*[\dA-Za-z(\\-])'),
+          (Match m) => '${m.group(1)}\\times ',
+        )
+        .replaceAllMapped(
+          RegExp(r'(\d)\s*imes(?=\s*\d)'),
+          (Match m) => '${m.group(1)} \\times ',
+        )
+        .replaceAllMapped(
+          RegExp(r'(^|[^\\A-Za-z])ightarrow\b'),
+          (Match m) => '${m.group(1)}\\rightarrow',
+        )
+        .replaceAllMapped(
+          RegExp(r'(^|[^\\A-Za-z])ightleftharpoons\b'),
+          (Match m) => '${m.group(1)}\\rightleftharpoons',
+        );
+    return s;
+  }
+
   static List<MathTextSegment> tokenizeSegments(String rawText) {
     if (rawText.isEmpty) return const <MathTextSegment>[];
+    final String repaired = repairCorruptedLatex(rawText);
     final RegExp explicitRegex = RegExp(
       r'\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)[^$\n]+?(?<!\s)\$|\$[A-Za-z0-9\\][^\n$]*\$',
     );
 
     final List<MathTextSegment> firstPass = <MathTextSegment>[];
     int lastIdx = 0;
-    for (final RegExpMatch match in explicitRegex.allMatches(rawText)) {
+    for (final RegExpMatch match in explicitRegex.allMatches(repaired)) {
       if (match.start > lastIdx) {
         firstPass.add(
           MathTextSegment(
             kind: MathSegmentKind.text,
-            content: rawText.substring(lastIdx, match.start),
+            content: repaired.substring(lastIdx, match.start),
           ),
         );
       }
@@ -802,11 +858,11 @@ class MathFormulaText extends StatelessWidget {
       }
       lastIdx = match.end;
     }
-    if (lastIdx < rawText.length) {
+    if (lastIdx < repaired.length) {
       firstPass.add(
         MathTextSegment(
           kind: MathSegmentKind.text,
-          content: rawText.substring(lastIdx),
+          content: repaired.substring(lastIdx),
         ),
       );
     }

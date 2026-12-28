@@ -25,6 +25,7 @@ class GodotCafeFullscreenHost extends StatefulWidget {
     this.personalViewModel,
     this.studyViewModel,
     this.gradeLevel,
+    this.initialSubjectCode,
     this.onUpdateCafeSettings,
     this.onToggleLandscape,
     this.isLandscapeFullscreen = false,
@@ -35,6 +36,7 @@ class GodotCafeFullscreenHost extends StatefulWidget {
   final PersonalFlowViewModel? personalViewModel;
   final StudyFocusViewModel? studyViewModel;
   final String? gradeLevel;
+  final String? initialSubjectCode;
   final ValueChanged<CafeGraphicsSettings>? onUpdateCafeSettings;
   final VoidCallback? onToggleLandscape;
   final bool isLandscapeFullscreen;
@@ -90,6 +92,14 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
           .where((ExamMatrixItem m) => m.status == 'active' && m.cells.isNotEmpty)
           .toList(growable: false);
       if (actives.isEmpty) return null;
+      final String targetSubj = (widget.initialSubjectCode ?? '').trim().toUpperCase();
+      if (targetSubj.isNotEmpty) {
+        for (final ExamMatrixItem item in actives) {
+          if (item.subjectCode.trim().toUpperCase() == targetSubj) {
+            return item;
+          }
+        }
+      }
       return actives.first;
     }
 
@@ -149,6 +159,14 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
     final int liveStreak = (pvm != null && pvm.progressSummary.streak > 0)
         ? pvm.progressSummary.streak
         : (wvm?.hasCompletedAlarmToday == true ? 1 : 0);
+    final String resolvedSubject = (() {
+      final String hint = (widget.initialSubjectCode ?? '').trim().toUpperCase();
+      if (hint.isNotEmpty && hint != 'AUTO') return hint;
+      final List<String> selected =
+          wvm?.profile.selectedSubjectCodes ?? const <String>[];
+      if (selected.isNotEmpty) return selected.first.trim().toUpperCase();
+      return 'TOAN';
+    })();
     return <String, dynamic>{
       'heroId': widget.cafeSettings.cafeCharacterId,
       'userId': pvm?.authSession.uid ?? '',
@@ -156,6 +174,9 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
           ? wvm!.profile.alias
           : 'Học sinh',
       'gradeLevel': widget.gradeLevel ?? wvm?.profile.gradeLevel ?? 'Lớp 12',
+      'subjectCode': resolvedSubject,
+      'initialZone': 'solo-study-room',
+      'autoEnterCafe': true,
       'coins': wvm?.cafeEconomy.cafeCoins ?? 30,
       'stars': wvm?.cafeEconomy.stars ?? 0,
       'breakTickets': wvm?.cafeEconomy.breakTickets ?? 0,

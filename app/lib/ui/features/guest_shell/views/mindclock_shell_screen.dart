@@ -21,6 +21,7 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../../cafe/views/cafe_hub_screen.dart';
+import '../../cafe/views/godot_cafe_fullscreen_host.dart';
 import '../../community/views/commitment_group_screen.dart';
 import '../../community/views/floating_mini_pet_overlay.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
@@ -80,6 +81,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
   String? _restoredOccurrenceKey;
   bool _morningPopupOpen = false;
   String? _morningPopupSubjectHint;
+  String? _activeStudySubjectCode;
   String? _celebratedPopupSessionId;
 
   void _handleAlarmOccurrenceEvent({
@@ -230,10 +232,29 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
     final int streak = pvm.progressSummary.streak > 0
         ? pvm.progressSummary.streak
         : 1;
+    final String solvedSubj =
+        (pvm.currentQuestion?.subjectCode ?? _morningPopupSubjectHint ?? '')
+            .trim()
+            .toUpperCase();
+    if (solvedSubj.isNotEmpty && solvedSubj != 'AUTO') {
+      _activeStudySubjectCode = solvedSubj;
+    }
+    final int h = DateTime.now().hour;
+    final String periodVi = (h >= 4 && h < 11)
+        ? 'buổi sáng'
+        : (h >= 11 && h < 14)
+            ? 'buổi trưa'
+            : (h >= 14 && h < 18)
+                ? 'buổi chiều'
+                : 'buổi tối';
     _morningPopupOpen = false;
     _morningPopupSubjectHint = null;
     _todayBanner =
-        'Hoàn thành Báo thức Sáng Chính! +$xp EXP · +30 Xu · Chuỗi $streak ngày!';
+        'Hoàn thành khởi động $periodVi! +$xp EXP · +30 Xu · Chuỗi $streak ngày!';
+    if (widget.personalViewModel.authSession.isAuthenticated &&
+        GodotCafeFullscreenHost.shouldUseNativeGodotView) {
+      _selectedTabIndex = 1;
+    }
     unawaited(
       widget.viewModel.awardWakeOnTimeIfEligible(
         isChallenge: true,
@@ -696,6 +717,7 @@ class _MindClockShellScreenState extends State<MindClockShellScreen>
               personalViewModel: widget.personalViewModel,
               studyViewModel: widget.studyViewModel,
               gradeLevel: widget.viewModel.profile.gradeLevel,
+              initialSubjectCode: _activeStudySubjectCode,
               isAuthenticated:
                   widget.personalViewModel.authSession.isAuthenticated,
               onRequireOnlineAuth: () {

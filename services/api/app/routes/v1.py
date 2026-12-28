@@ -778,10 +778,10 @@ def create_v1_router(
             'db': 'ok' if db_ok else 'error',
             'redis': redis_status,
             'env': settings.app_env,
-            'webBuildId': '2026.12.28-t215',
-            'minWebBuildId': '2026.12.28-t215',
+            'webBuildId': '2026.12.28-t219',
+            'minWebBuildId': '2026.12.28-t219',
             'forceWebUpdate': True,
-            'androidVersionCode': 4,
+            'androidVersionCode': 5,
             'dbReady': db_ok,
             'dbDialect': 'sqlite' if settings.is_sqlite else 'postgresql',
             'geminiConfigured': settings.has_gemini_key,
@@ -793,19 +793,19 @@ def create_v1_router(
     @router.get('/app-version')
     def app_version() -> dict[str, Any]:
         return {
-            'webBuildId': '2026.12.28-t215',
-            'minWebBuildId': '2026.12.28-t215',
+            'webBuildId': '2026.12.28-t219',
+            'minWebBuildId': '2026.12.28-t219',
             'forceWebUpdate': True,
             'backupRequiredBeforeUpdate': True,
-            'androidVersionName': '0.3.1',
-            'androidVersionCode': 4,
+            'androidVersionName': '0.3.2',
+            'androidVersionCode': 5,
             'minAndroidVersionCode': 2,
             'apkDownloadUrl': 'https://mindclock.online/download/mindclock-android.apk',
             'downloadPageUrl': 'https://mindclock.online/download',
             'releaseNotesVi': (
-                'Bản cập nhật mới: tự áp dụng & trừ giáp Ma trận đề cương ở Báo thức sáng và Quán học, '
-                'đọc ảnh chụp đề cương, duyệt lời mời kết bạn ngay trong Nhóm giữ chuỗi, '
-                'và tải ma trận thẳng vào kho nhóm.'
+                'Bản cập nhật mới: sửa triệt để hiển thị công thức LaTeX & hình đúng môn học, '
+                'giải câu báo thức vào thẳng bàn học đúng môn, xoay vòng 3 dạng câu hỏi, '
+                'chấm Đúng/Sai không lộ đáp án, và thêm tìm bạn + nhắc đi ngủ.'
             ),
         }
 
