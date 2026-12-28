@@ -2496,6 +2496,12 @@ export const iosApi = {
     });
   },
 
+  async deleteExamMatrix(matrixId: string): Promise<{ deleted: boolean; matrixId: string }> {
+    return requestJson(`/v1/matrices/${encodeURIComponent(matrixId)}`, {
+      method: 'DELETE',
+    });
+  },
+
   async fetchExamMatrixForecast(matrixId: string): Promise<ExamMatrixForecast> {
     return requestJson(`/v1/matrices/${encodeURIComponent(matrixId)}/forecast`);
   },

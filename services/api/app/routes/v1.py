@@ -267,6 +267,7 @@ from app.services.matrix_ingestion_service import (
     compute_matrix_forecast,
     confirm_matrix_cells,
     create_draft_matrix,
+    delete_matrix,
     extract_text_from_upload_bytes,
     list_vault_matrices,
     serialize_matrix,
@@ -6408,6 +6409,22 @@ def create_v1_router(
                 matrix_id=matrix_id,
             )
             data = {'matrix': serialize_matrix(matrix, cells)}
+            return {'success': True, 'data': data, **data}
+        except MatrixIngestionError as exc:
+            raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)
+
+    @router.delete('/matrices/{matrix_id}')
+    def delete_matrix_endpoint(
+        matrix_id: str,
+        principal: AuthenticatedPrincipal = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        try:
+            data = delete_matrix(
+                db,
+                user_id=principal.user.id,
+                matrix_id=matrix_id,
+            )
             return {'success': True, 'data': data, **data}
         except MatrixIngestionError as exc:
             raise _api_error(exc.status_code, exc.code, exc.message_vi, details=exc.details)

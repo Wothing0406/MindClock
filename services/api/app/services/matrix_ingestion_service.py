@@ -662,6 +662,37 @@ def archive_and_clean_matrix(
     return matrix, cells
 
 
+def delete_matrix(
+    db: Session,
+    *,
+    user_id: str,
+    matrix_id: str,
+) -> dict[str, Any]:
+    """Xóa hẳn ma trận/đề cương (chỉ người tạo hoặc trưởng nhóm của ma trận nhóm)."""
+    matrix = db.scalar(select(ExamMatrix).where(ExamMatrix.id == matrix_id))
+    if matrix is None:
+        raise MatrixIngestionError(status_code=404, code='MATRIX_NOT_FOUND', message_vi='Không tìm thấy ma trận này.')
+    allowed = matrix.owner_user_id == user_id
+    if not allowed and matrix.group_id:
+        grp = db.scalar(select(CommitmentGroup).where(CommitmentGroup.id == matrix.group_id))
+        if grp is not None and grp.owner_id == user_id:
+            allowed = True
+    if not allowed:
+        raise MatrixIngestionError(
+            status_code=403,
+            code='FORBIDDEN_DELETE',
+            message_vi='Chỉ người tạo hoặc trưởng nhóm mới được xóa ma trận này.',
+        )
+    from app.services.sprint_scheduler_service import detach_sprints_for_matrix
+
+    detach_sprints_for_matrix(db, matrix_id=matrix_id)
+    for cell in list(db.scalars(select(ExamMatrixCell).where(ExamMatrixCell.matrix_id == matrix_id))):
+        db.delete(cell)
+    db.delete(matrix)
+    db.commit()
+    return {'deleted': True, 'matrixId': matrix_id}
+
+
 def list_vault_matrices(
     db: Session,
     *,

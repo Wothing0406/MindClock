@@ -1,12 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
 import { ALL_THPT_SUBJECTS, GRADE_LEVELS_VI } from '../lib/catalog';
-import { ExamMatrixForecast, ExamMatrixItem, StudySprintItem } from '../types';
+import {
+  ChallengeQuestion,
+  ExamMatrixForecast,
+  ExamMatrixItem,
+  GeneratedExamQuestion,
+  QuestionAnswerDraft,
+  StudySprintItem,
+} from '../types';
+import { MathText } from './MathText';
+import { QuestionFields, createEmptyAnswerDraft } from './QuestionFields';
 
 interface ExamMatrixVaultPanelProps {
   defaultGradeLevel?: string;
   defaultSubjectCode?: string;
   activeGroupId?: string | null;
+  initialScope?: 'personal' | 'group' | 'community';
   onSelectActiveMatrix?: (matrix: ExamMatrixItem) => void;
 }
 
@@ -20,9 +30,22 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
   defaultGradeLevel = 'Lớp 12',
   defaultSubjectCode = 'TOAN',
   activeGroupId,
+  initialScope = 'personal',
   onSelectActiveMatrix,
 }) => {
-  const [scope, setScope] = useState<'personal' | 'group' | 'community'>('personal');
+  const [scope, setScope] = useState<'personal' | 'group' | 'community'>(initialScope);
+  const [subjectFilter, setSubjectFilter] = useState<string>('ALL');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [activeCheckpoint, setActiveCheckpoint] = useState<{
+    matrix: ExamMatrixItem;
+    cellId: string;
+    cellTitleVi: string;
+    phase: 'unlock' | 'end_test';
+    questions: GeneratedExamQuestion[];
+    drafts: Record<string, QuestionAnswerDraft>;
+    startedAt: number;
+    resultVi: string | null;
+  } | null>(null);
   const [items, setItems] = useState<ExamMatrixItem[]>([]);
   const [loadingVault, setLoadingVault] = useState<boolean>(false);
 
@@ -83,15 +106,110 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
     setNoticeVi(null);
     try {
       const res = await iosApi.fetchMatrixCheckpointQuestion(matrix.id, { phase });
-      const qs = Array.isArray(res.questions) ? res.questions.length : 0;
-      setNoticeVi(
-        phase === 'unlock'
-          ? `Đã mở câu khởi động (${qs} câu) bám đúng ma trận ${matrix.subjectLabelVi}.`
-          : `Đã mở bài chốt ca (${qs} câu) để phá giáp ma trận ${matrix.subjectLabelVi}.`
-      );
+      const rawQs = Array.isArray(res.questions) ? (res.questions as GeneratedExamQuestion[]) : [];
+      if (rawQs.length === 0) {
+        setErrorVi('Ma trận này chưa sinh được câu hỏi phù hợp.');
+        return;
+      }
+      const targetCell = (res.targetCell || {}) as { cellId?: string; topicTitleVi?: string };
+      const initDrafts: Record<string, QuestionAnswerDraft> = {};
+      for (const q of rawQs) {
+        const qid = q.id || (q as unknown as { questionId?: string }).questionId || '';
+        const fmt = (q.questionFormat || '').toUpperCase();
+        const mapped: ChallengeQuestion = {
+          questionId: qid,
+          subjectCode: q.subject || matrix.subjectCode,
+          subjectLabelVi: matrix.subjectLabelVi,
+          gradeBand: q.grade || matrix.gradeLevel,
+          topicTitleVi: q.topicTitleVi || targetCell.topicTitleVi || matrix.titleVi,
+          questionFormat: fmt.includes('TRUE_FALSE')
+            ? 'true_false'
+            : fmt.includes('SHORT')
+              ? 'short_answer'
+              : 'multiple_choice',
+          formatLabelVi: '',
+          prompt: q.stem || '',
+          options: q.options,
+          statements: q.statements?.map((s, sIdx) => ({
+            key: s.key || s.label || 'abcd'[sIdx] || String(sIdx),
+            textVi: s.textVi || s.text || '',
+          })),
+        };
+        initDrafts[qid] = createEmptyAnswerDraft(mapped);
+      }
+      setActiveCheckpoint({
+        matrix,
+        cellId: targetCell.cellId || matrix.cells[0]?.id || '',
+        cellTitleVi: targetCell.topicTitleVi || matrix.titleVi,
+        phase,
+        questions: rawQs,
+        drafts: initDrafts,
+        startedAt: Date.now(),
+        resultVi: null,
+      });
       if (onSelectActiveMatrix) onSelectActiveMatrix(matrix);
     } catch (err) {
       setErrorVi(err instanceof Error ? err.message : 'Chưa mở được câu hỏi từ ma trận.');
+    }
+  };
+
+  const handleSubmitCheckpoint = async () => {
+    if (!activeCheckpoint) return;
+    setSubmitting(true);
+    setErrorVi(null);
+    try {
+      const elapsed = Math.max(1000, Date.now() - activeCheckpoint.startedAt);
+      const submissions = activeCheckpoint.questions.map((q) => {
+        const qid = q.id || (q as unknown as { questionId?: string }).questionId || '';
+        const d = activeCheckpoint.drafts[qid] || createEmptyAnswerDraft(null);
+        return {
+          questionId: qid,
+          chosenOptionIndex: d.chosenOptionIndex ?? undefined,
+          trueFalseChoices: d.trueFalseChoices,
+          shortAnswerText: d.shortAnswerText || undefined,
+          elapsedMs: Math.round(elapsed / Math.max(1, activeCheckpoint.questions.length)),
+        };
+      });
+      const graded = await iosApi.gradeAiPracticeExam({
+        submissions,
+        blurCount: 0,
+        totalElapsedMs: elapsed,
+      });
+      const armor = await iosApi.submitMatrixCheckpointResult(activeCheckpoint.matrix.id, {
+        cellId: activeCheckpoint.cellId,
+        correctCount: graded.correctCount,
+        totalCount: graded.totalQuestions,
+      });
+      setActiveCheckpoint((prev) =>
+        prev
+          ? {
+              ...prev,
+              resultVi: `Đúng ${graded.correctCount}/${graded.totalQuestions} câu · Trừ ${armor.damageDealt} giáp (còn ${armor.armorRemaining}).`,
+            }
+          : null
+      );
+      loadVault(scope);
+    } catch (err) {
+      setErrorVi(err instanceof Error ? err.message : 'Chưa chấm được bài ôn ma trận.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteMatrix = async (matrixId: string) => {
+    setErrorVi(null);
+    setNoticeVi(null);
+    setSubmitting(true);
+    try {
+      await iosApi.deleteExamMatrix(matrixId);
+      setConfirmDeleteId(null);
+      setNoticeVi('Đã xóa ma trận khỏi kho.');
+      if (activeCheckpoint?.matrix.id === matrixId) setActiveCheckpoint(null);
+      loadVault(scope);
+    } catch (err) {
+      setErrorVi(err instanceof Error ? err.message : 'Chưa xóa được ma trận này.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -265,7 +383,7 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
         </h3>
       </div>
 
-      <div className="segmented-control" style={{ marginBottom: 12 }}>
+      <div className="segmented-control" style={{ marginBottom: 10 }}>
         {(
           [
             { key: 'personal', label: 'Của tôi' },
@@ -282,6 +400,26 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
             {tab.label}
           </button>
         ))}
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, flexWrap: 'wrap' }}>
+        <label style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }} htmlFor="matrix-subj-filter">
+          Lọc môn:
+        </label>
+        <select
+          id="matrix-subj-filter"
+          className="input-field"
+          style={{ width: 'auto', minWidth: 160, padding: '6px 10px' }}
+          value={subjectFilter}
+          onChange={(e) => setSubjectFilter(e.target.value)}
+        >
+          <option value="ALL">Tất cả môn</option>
+          {ALL_THPT_SUBJECTS.map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.labelVi}
+            </option>
+          ))}
+        </select>
       </div>
 
       {errorVi && (
@@ -427,13 +565,15 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
 
       {loadingVault ? (
         <div style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>Đang tải kho đề cương...</div>
-      ) : items.length === 0 ? (
+      ) : items.filter((m) => subjectFilter === 'ALL' || m.subjectCode === subjectFilter).length === 0 ? (
         <div className="sub-box-soft" style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
           Chưa có ma trận nào trong mục này.
         </div>
       ) : (
         <div style={{ display: 'grid', gap: 10 }}>
-          {items.map((m) => {
+          {items
+            .filter((m) => subjectFilter === 'ALL' || m.subjectCode === subjectFilter)
+            .map((m) => {
             const fc = forecasts[m.id];
             return (
               <div key={m.id} className="sub-box" style={{ display: 'grid', gap: 6 }}>
@@ -561,10 +701,112 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
                       Dọn tài liệu
                     </button>
                   )}
+                  {(m.scope === 'personal' || m.scope === 'group') &&
+                    (confirmDeleteId === m.id ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-amber btn-compact"
+                          disabled={submitting}
+                          onClick={() => void handleDeleteMatrix(m.id)}
+                        >
+                          Xác nhận xóa
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-compact"
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Hủy
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-compact"
+                        style={{ color: 'var(--danger-main)' }}
+                        onClick={() => setConfirmDeleteId(m.id)}
+                      >
+                        Xóa
+                      </button>
+                    ))}
                 </div>
               </div>
             );
           })}
+        </div>
+      )}
+
+      {activeCheckpoint && (
+        <div className="sub-box" data-testid="matrix-checkpoint-runner" style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+          <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <strong>
+              {activeCheckpoint.phase === 'unlock' ? 'Ôn nhanh' : 'Phá giáp'}: {activeCheckpoint.cellTitleVi}
+            </strong>
+            <button
+              type="button"
+              className="btn btn-ghost btn-compact"
+              onClick={() => setActiveCheckpoint(null)}
+            >
+              Đóng
+            </button>
+          </div>
+          {activeCheckpoint.questions.map((q, qi) => {
+            const qid = q.id || (q as unknown as { questionId?: string }).questionId || `q_${qi}`;
+            const fmt = (q.questionFormat || '').toUpperCase();
+            const cQ: ChallengeQuestion = {
+              questionId: qid,
+              subjectCode: q.subject || activeCheckpoint.matrix.subjectCode,
+              subjectLabelVi: activeCheckpoint.matrix.subjectLabelVi,
+              gradeBand: q.grade || activeCheckpoint.matrix.gradeLevel,
+              topicTitleVi: q.topicTitleVi || activeCheckpoint.cellTitleVi,
+              questionFormat: fmt.includes('TRUE_FALSE')
+                ? 'true_false'
+                : fmt.includes('SHORT')
+                  ? 'short_answer'
+                  : 'multiple_choice',
+              formatLabelVi: '',
+              prompt: [q.contextPassageVi, q.stem].filter(Boolean).join('\n\n'),
+              diagramSpec: q.diagramSpec ?? null,
+              options: q.options,
+              statements: q.statements?.map((s, sIdx) => ({
+                key: s.key || s.label || 'abcd'[sIdx] || String(sIdx),
+                textVi: s.textVi || s.text || '',
+              })),
+            };
+            const draft = activeCheckpoint.drafts[qid] || createEmptyAnswerDraft(cQ);
+            return (
+              <div key={qid} className="sub-box-soft" style={{ display: 'grid', gap: 8 }}>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>
+                  Câu {qi + 1}: <MathText text={cQ.prompt} />
+                </div>
+                <QuestionFields
+                  question={cQ}
+                  draft={draft}
+                  disabled={Boolean(activeCheckpoint.resultVi) || submitting}
+                  onChange={(nextDraft) =>
+                    setActiveCheckpoint((prev) =>
+                      prev ? { ...prev, drafts: { ...prev.drafts, [qid]: nextDraft } } : null
+                    )
+                  }
+                />
+              </div>
+            );
+          })}
+          {activeCheckpoint.resultVi ? (
+            <div className="notice-banner notice-ok">{activeCheckpoint.resultVi}</div>
+          ) : (
+            <div>
+              <button
+                type="button"
+                className="btn btn-primary btn-compact"
+                disabled={submitting}
+                onClick={() => void handleSubmitCheckpoint()}
+              >
+                {submitting ? 'Đang chấm...' : 'Nộp đáp án'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

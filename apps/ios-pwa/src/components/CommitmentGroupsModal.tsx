@@ -18,6 +18,7 @@ import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
 import { AvatarBadgeView, MamPetView } from './AvatarBadgeView';
 import { MathText } from './MathText';
 import { GroupPixelChatCard } from './GroupPixelChatCard';
+import { ExamMatrixVaultPanel } from './ExamMatrixVaultPanel';
 import {
   QuestionFields,
   createEmptyAnswerDraft,
@@ -1255,6 +1256,20 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
 
             {/* 5b. Chat 3 pha Pixel giữ nhịp trong ca học */}
             <GroupPixelChatCard groupId={activeGroup.groupId} />
+
+            {/* 5c. Kho Ma trận & Đề cương riêng của nhóm (gửi, lọc theo môn, xóa, mở câu ôn) */}
+            <ExamMatrixVaultPanel
+              initialScope="group"
+              activeGroupId={activeGroup.groupId}
+              defaultGradeLevel={hub.user?.gradeBand || 'Lớp 12'}
+              defaultSubjectCode={
+                activeGroup.members.find((m) => m.role === 'owner')?.userId
+                  ? (hub.alarms?.[0]?.subjectCode && hub.alarms[0].subjectCode !== 'AUTO'
+                      ? hub.alarms[0].subjectCode
+                      : 'TOAN')
+                  : 'TOAN'
+              }
+            />
 
             {/* 6. Quy tắc Chuỗi Cá Nhân & Chuỗi Nhóm */}
             <div className="sub-box-soft" style={{ marginBottom: 0, fontSize: '0.82rem', lineHeight: 1.48 }}>

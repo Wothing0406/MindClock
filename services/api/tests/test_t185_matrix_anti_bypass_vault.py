@@ -199,3 +199,13 @@ def test_t185_anti_bypass_subject_mismatch_injection_and_vault(tmp_path: Path) -
                 assert row.source_file_name == ''
         finally:
             eng2.dispose()
+
+        # T211: DELETE /v1/matrices/{id} — outsider 403, owner 200, missing 404
+        group_matrix_id = b_vault.json()['items'][0]['id']
+        del_outsider = client.delete(f'/v1/matrices/{group_matrix_id}', headers=hc)
+        assert del_outsider.status_code == 403
+        del_ok = client.delete(f'/v1/matrices/{group_matrix_id}', headers=ha)
+        assert del_ok.status_code == 200
+        assert del_ok.json()['data']['deleted'] is True
+        assert client.delete(f'/v1/matrices/{group_matrix_id}', headers=ha).status_code == 404
+        assert client.get(f'/v1/matrices/vault?scope=group&groupId={ok_gid}', headers=hb).json()['items'] == []
