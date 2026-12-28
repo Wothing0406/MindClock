@@ -807,6 +807,15 @@ var _channels_http: HTTPRequest = null
 var _wallet_http: HTTPRequest = null
 var _wallet_mut_http: HTTPRequest = null
 var _room_cache_http: HTTPRequest = null
+var _matrix_http: HTTPRequest = null
+var _matrix_fetch_scope: String = "personal"
+
+# Ma trận đề cương đang kích hoạt (cá nhân / nhóm)
+var active_matrix_id: String = ""
+var active_matrix_title: String = ""
+var active_matrix_subject: String = ""
+var active_matrix_topics: Array[String] = []
+var active_matrix_topic_titles: Dictionary = {}
 
 var served_drink_id: String = "ca-phe-sua-da"
 var owned_drinks: Dictionary = {"ca-phe-sua-da": true}
@@ -1760,6 +1769,11 @@ func _setup_http_nodes() -> void:
 	_room_cache_http.timeout = 6.0
 	add_child(_room_cache_http)
 
+	_matrix_http = HTTPRequest.new()
+	_matrix_http.timeout = 8.0
+	add_child(_matrix_http)
+	_matrix_http.request_completed.connect(_on_matrix_http_completed)
+
 
 func is_online_connected() -> bool:
 	return _ws_connected
@@ -1865,6 +1879,128 @@ func _on_wallet_http_completed(_res: int, code: int, _headers: PackedStringArray
 	if w.has("streakShields"):
 		streak_shields = int(w["streakShields"])
 	state_updated.emit()
+
+
+func clear_active_matrix() -> void:
+	active_matrix_id = ""
+	active_matrix_title = ""
+	active_matrix_subject = ""
+	active_matrix_topics.clear()
+	active_matrix_topic_titles.clear()
+
+
+func apply_active_matrix(m: Dictionary) -> void:
+	var mid: String = str(m.get("matrixId", m.get("id", ""))).strip_edges()
+	var subj: String = str(m.get("subjectCode", m.get("subject", ""))).strip_edges().to_upper()
+	if mid.is_empty() or subj.is_empty():
+		return
+	active_matrix_id = mid
+	active_matrix_title = str(m.get("titleVi", m.get("title", "Ma trận ôn tập"))).strip_edges()
+	active_matrix_subject = subj
+	active_matrix_topics.clear()
+	active_matrix_topic_titles.clear()
+	var raw_topics = m.get("topics", m.get("cells", []))
+	if raw_topics is Array:
+		for item in raw_topics:
+			if item is Dictionary:
+				var tid: String = str(item.get("topicId", item.get("topic_id", ""))).strip_edges().to_lower()
+				if tid.is_empty() or tid == "general":
+					continue
+				if not active_matrix_topics.has(tid):
+					active_matrix_topics.append(tid)
+				var tlbl: String = str(item.get("topicTitleVi", item.get("topic_title_vi", ""))).strip_edges()
+				if not tlbl.is_empty():
+					active_matrix_topic_titles[tid] = tlbl
+			elif item is String:
+				var tid_s: String = item.strip_edges().to_lower()
+				if not tid_s.is_empty() and tid_s != "general" and not active_matrix_topics.has(tid_s):
+					active_matrix_topics.append(tid_s)
+	if active_matrix_subject == burn_subject and not active_matrix_topics.is_empty():
+		deep_focus_topic_id = active_matrix_topics[0]
+
+
+func get_active_matrix_id_for_subject(subject_code: String) -> String:
+	var clean: String = subject_code.strip_edges().to_upper()
+	if not active_matrix_id.is_empty() and active_matrix_subject == clean:
+		return active_matrix_id
+	return ""
+
+
+func get_active_matrix_topic_for_subject(subject_code: String) -> String:
+	var clean: String = subject_code.strip_edges().to_upper()
+	if active_matrix_id.is_empty() or active_matrix_subject != clean or active_matrix_topics.is_empty():
+		return ""
+	var idx: int = _dyn_exam_serial % active_matrix_topics.size()
+	return active_matrix_topics[idx]
+
+
+func get_active_matrix_badge_for_subject(subject_code: String) -> String:
+	var clean: String = subject_code.strip_edges().to_upper()
+	if active_matrix_id.is_empty() or active_matrix_subject != clean or active_matrix_title.is_empty():
+		return ""
+	if active_matrix_title.length() > 30:
+		return active_matrix_title.substr(0, 29) + "…"
+	return active_matrix_title
+
+
+func fetch_online_active_matrix(scope_override: String = "personal") -> void:
+	var base: String = resolve_effective_api_base()
+	if base.is_empty() or auth_token.is_empty() or _matrix_http == null:
+		return
+	if _matrix_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		return
+	_matrix_fetch_scope = scope_override if scope_override == "group" else "personal"
+	_matrix_http.request(base + "/v1/matrices/vault?scope=" + _matrix_fetch_scope, _auth_headers(), HTTPClient.METHOD_GET)
+
+
+func _on_matrix_http_completed(_res: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if code < 200 or code >= 300:
+		return
+	var parsed = JSON.parse_string(body.get_string_from_utf8())
+	if not (parsed is Dictionary):
+		return
+	var items_arr = parsed.get("items", [])
+	var picked: Dictionary = {}
+	if items_arr is Array:
+		var first_active: Dictionary = {}
+		for raw_m in items_arr:
+			if not (raw_m is Dictionary):
+				continue
+			if str(raw_m.get("status", "")) != "active":
+				continue
+			var cells_arr = raw_m.get("cells", [])
+			if not (cells_arr is Array) or cells_arr.is_empty():
+				continue
+			if first_active.is_empty():
+				first_active = raw_m
+			if str(raw_m.get("subjectCode", "")).to_upper() == burn_subject.to_upper():
+				picked = raw_m
+				break
+		if picked.is_empty() and not first_active.is_empty():
+			picked = first_active
+	if not picked.is_empty():
+		var sorted_cells: Array = []
+		var raw_cells: Array = picked.get("cells", [])
+		for c in raw_cells:
+			if c is Dictionary and bool(c.get("userConfirmed", true)):
+				sorted_cells.append(c)
+		sorted_cells.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ar_a: int = int(a.get("armorRemaining", 0))
+			var ar_b: int = int(b.get("armorRemaining", 0))
+			if (ar_a > 0) != (ar_b > 0):
+				return ar_a > 0
+			return ar_a > ar_b
+		)
+		apply_active_matrix({
+			"matrixId": str(picked.get("id", "")),
+			"titleVi": str(picked.get("titleVi", "")),
+			"subjectCode": str(picked.get("subjectCode", "")),
+			"topics": sorted_cells,
+		})
+		state_updated.emit()
+		return
+	if _matrix_fetch_scope == "personal":
+		fetch_online_active_matrix("group")
 
 
 func append_npc_turn(npc_slug: String, role: String, content_vi: String) -> void:
@@ -2256,6 +2392,12 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 			"vecto_khong_gian_oxyz",
 		]
 		var chosen_t: String = deep_focus_topic_id if (current_zone == "solo-study-room" and solo_study_mode == "deep_work" and topics_order.has(deep_focus_topic_id)) else topics_order[(_dyn_exam_serial - 1) % topics_order.size()]
+		var matrix_t_hint: String = get_active_matrix_topic_for_subject(clean)
+		if not matrix_t_hint.is_empty():
+			for cand_t in topics_order:
+				if cand_t == matrix_t_hint or cand_t in matrix_t_hint or matrix_t_hint in cand_t:
+					chosen_t = cand_t
+					break
 		var mode_tag: String = "Chuyên sâu 8,0–9,5đ" if (current_zone == "solo-study-room" and solo_study_mode == "deep_work") else "Ôn đa chương"
 
 		var p1: Dictionary = {}
@@ -4353,6 +4495,15 @@ func apply_host_json(json_str: String) -> void:
 				active_boss_subject = incoming_subj
 	if d.has("initialZone") and str(d["initialZone"]).strip_edges().length() > 0:
 		pending_auto_zone = str(d["initialZone"]).strip_edges()
+	var host_set_matrix: bool = false
+	if d.has("activeMatrixId") and str(d["activeMatrixId"]).strip_edges().length() > 0:
+		apply_active_matrix({
+			"matrixId": str(d.get("activeMatrixId", "")),
+			"titleVi": str(d.get("activeMatrixTitle", "Ma trận ôn tập")),
+			"subjectCode": str(d.get("activeMatrixSubject", burn_subject)),
+			"topics": d.get("activeMatrixTopics", []),
+		})
+		host_set_matrix = true
 	if d.get("autoEnterCafe", false) and not lobby_completed:
 		external_action_requested.emit("enter_cafe")
 	if d.has("micPermissionGranted"):
@@ -4368,6 +4519,8 @@ func apply_host_json(json_str: String) -> void:
 	if should_refresh_online:
 		fetch_online_channels()
 		fetch_online_wallet()
+		if not host_set_matrix:
+			fetch_online_active_matrix("personal")
 		if lobby_completed:
 			_connect_ws_if_available()
 	state_updated.emit()

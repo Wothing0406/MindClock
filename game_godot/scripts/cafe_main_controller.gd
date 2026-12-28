@@ -2090,7 +2090,12 @@ func _build_focus_room_pixel_clock_panel() -> void:
 	_lbl_solo_active_subj.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_solo_active_subj.add_theme_font_size_override("font_size", 15)
 	_lbl_solo_active_subj.add_theme_color_override("font_color", C_TEAL_BRIGHT)
-	_lbl_solo_active_subj.text = "Môn đang học: %s" % CafeStateModel.subject_label_vi(cs.burn_subject)
+	var solo_mtx_badge: String = cs.get_active_matrix_badge_for_subject(cs.burn_subject)
+	_lbl_solo_active_subj.text = (
+		"Môn đang học: %s · Ma trận: %s" % [CafeStateModel.subject_label_vi(cs.burn_subject), solo_mtx_badge]
+		if not solo_mtx_badge.is_empty()
+		else "Môn đang học: %s" % CafeStateModel.subject_label_vi(cs.burn_subject)
+	)
 	subj_bar.add_child(_lbl_solo_active_subj)
 
 	_btn_solo_toggle_subj = Button.new()
@@ -2246,7 +2251,12 @@ func _refresh_solo_mode_controls() -> void:
 	if _solo_deep_box != null:
 		_solo_deep_box.visible = not is_spaced
 	if _lbl_solo_active_subj != null:
-		_lbl_solo_active_subj.text = "Môn đang học: %s" % CafeStateModel.subject_label_vi(cs.burn_subject)
+		var solo_mtx_badge2: String = cs.get_active_matrix_badge_for_subject(cs.burn_subject)
+		_lbl_solo_active_subj.text = (
+			"Môn đang học: %s · Ma trận: %s" % [CafeStateModel.subject_label_vi(cs.burn_subject), solo_mtx_badge2]
+			if not solo_mtx_badge2.is_empty()
+			else "Môn đang học: %s" % CafeStateModel.subject_label_vi(cs.burn_subject)
+		)
 	for s_key in _solo_subj_buttons.keys():
 		var sb_ref: Button = _solo_subj_buttons[s_key] as Button
 		if sb_ref != null:
@@ -5701,10 +5711,13 @@ func _render_current_diagnostic_question() -> void:
 		parts_arr.append("Mức: %s (Elo %d)" % [tier_lbl, item_elo_v])
 		_lbl_quiz_part_badge.text = " · ".join(parts_arr)
 	var topic_raw_str: String = _clean_student_copy_gd(str(q.get("topic_title", "Bài học trong tuần")))
-	_lbl_quiz_topic.text = "%s · %s" % [
-		CafeStateModel.subject_label_vi(str(q.get("subject", "TOAN"))),
-		topic_raw_str,
-	]
+	var q_subj_code: String = str(q.get("subject", "TOAN"))
+	var q_mtx_badge: String = cs.get_active_matrix_badge_for_subject(q_subj_code)
+	_lbl_quiz_topic.text = (
+		"%s · %s · Ma trận: %s" % [CafeStateModel.subject_label_vi(q_subj_code), topic_raw_str, q_mtx_badge]
+		if not q_mtx_badge.is_empty()
+		else "%s · %s" % [CafeStateModel.subject_label_vi(q_subj_code), topic_raw_str]
+	)
 	var raw_ds: Variant = q.get("diagram_spec", q.get("diagramSpec", {}))
 	_quiz_diagram_spec = (raw_ds as Dictionary) if raw_ds is Dictionary else {}
 	_quiz_diagram_kind = _detect_quiz_diagram_kind(q)
@@ -6024,6 +6037,10 @@ func _fetch_online_quiz_questions(subject_override: String = "", requested_count
 	if subj_q.is_empty():
 		subj_q = "TOAN"
 	var topic_filter: String = cs.deep_focus_topic_id if (cs.current_zone == "solo-study-room" and cs.solo_study_mode == "deep_work") else ""
+	var active_mtx_topic: String = cs.get_active_matrix_topic_for_subject(subj_q)
+	if topic_filter.is_empty() and not active_mtx_topic.is_empty():
+		topic_filter = active_mtx_topic
+	var active_mtx_id: String = cs.get_active_matrix_id_for_subject(subj_q)
 	var req_count: int = requested_count if requested_count > 0 else (10 if (cs.current_zone == "boss-arena" or _live_raid_active) else 3)
 	var payload_dict: Dictionary = {
 		"subjectCode": subj_q,
@@ -6037,6 +6054,8 @@ func _fetch_online_quiz_questions(subject_override: String = "", requested_count
 		"excludeQuestionIds": _asked_boss_question_ids,
 		"includeSolutionForPractice": true,
 	}
+	if not active_mtx_id.is_empty():
+		payload_dict["matrixId"] = active_mtx_id
 	var payload_str := JSON.stringify(payload_dict)
 	var endpoint_path: String = "/v1/exams/generate" if not cs.auth_token.is_empty() else "/v1/exams/generate-practice"
 	if cs.post_api_json_cors_safe("exam_gen", base + endpoint_path, payload_str):

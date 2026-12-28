@@ -10,6 +10,8 @@ from app.db import (
     CommitmentGroupMember,
     CommitmentPetCare,
     EvolvingFirestoreDoc,
+    ExamMatrix,
+    ExamMatrixCell,
     GroupStudyScheduleMember,
     Question,
     TopicProgress,
@@ -162,21 +164,128 @@ class ChallengeRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
+    def find_active_matrix_context(
+        self,
+        *,
+        user_id: str,
+        subject_codes: list[str],
+    ) -> dict[str, Any] | None:
+        """Tìm ma trận `active` (cá nhân trước, sau đó nhóm user đang tham gia) khớp môn học."""
+        if not user_id:
+            return None
+        normalized_subjs = [s.strip().upper() for s in subject_codes if s.strip()]
+        if not normalized_subjs:
+            return None
+
+        personal_matrix = self.db.scalar(
+            select(ExamMatrix)
+            .where(
+                ExamMatrix.owner_user_id == user_id,
+                ExamMatrix.scope == 'personal',
+                ExamMatrix.status == 'active',
+                ExamMatrix.subject_code.in_(normalized_subjs),
+            )
+            .order_by(ExamMatrix.updated_at.desc())
+            .limit(1)
+        )
+        chosen: ExamMatrix | None = personal_matrix
+        if chosen is None:
+            group_ids = list(
+                self.db.scalars(
+                    select(CommitmentGroupMember.group_id).where(
+                        CommitmentGroupMember.user_id == user_id,
+                        CommitmentGroupMember.status == 'active',
+                    )
+                ).all()
+            )
+            if group_ids:
+                chosen = self.db.scalar(
+                    select(ExamMatrix)
+                    .where(
+                        ExamMatrix.group_id.in_(group_ids),
+                        ExamMatrix.scope == 'group',
+                        ExamMatrix.status == 'active',
+                        ExamMatrix.subject_code.in_(normalized_subjs),
+                    )
+                    .order_by(ExamMatrix.updated_at.desc())
+                    .limit(1)
+                )
+        if chosen is None:
+            return None
+
+        cells = list(
+            self.db.scalars(
+                select(ExamMatrixCell)
+                .where(
+                    ExamMatrixCell.matrix_id == chosen.id,
+                    ExamMatrixCell.user_confirmed.is_(True),
+                )
+                .order_by(ExamMatrixCell.order_index.asc())
+            ).all()
+        )
+        if not cells:
+            return None
+
+        cells_sorted = sorted(
+            cells,
+            key=lambda c: (
+                0 if int(c.armor_remaining or 0) > 0 else 1,
+                -int(c.armor_remaining or 0),
+                -float(c.weight_points or 0.0),
+                int(c.order_index or 0),
+            ),
+        )
+        topic_ids: list[str] = []
+        for c in cells_sorted:
+            tid = str(c.topic_id or '').strip().lower()
+            if tid and tid != 'general' and tid not in topic_ids:
+                topic_ids.append(tid)
+        return {
+            'matrixId': chosen.id,
+            'titleVi': clean_student_text(str(chosen.title_vi or 'Ma trận ôn tập')),
+            'scope': str(chosen.scope or 'personal'),
+            'subjectCode': str(chosen.subject_code or 'TOAN').upper(),
+            'topicIds': topic_ids,
+            'topicTitleVi': clean_student_text(str(cells_sorted[0].topic_title_vi or '')),
+        }
+
+    @staticmethod
+    def _topic_matches_matrix(item_topic_id: str, matrix_topic_ids: list[str]) -> bool:
+        if not matrix_topic_ids:
+            return False
+        t_clean = (item_topic_id or '').strip().lower()
+        if not t_clean:
+            return False
+        for m_tid in matrix_topic_ids:
+            if m_tid == t_clean or m_tid in t_clean or t_clean in m_tid:
+                return True
+        return False
+
     def load_challenge_deck(
         self,
         *,
         subject_codes: list[str],
         grade_band: str,
         limit: int = 6,
+        user_id: str | None = None,
+        matrix_topic_ids: list[str] | None = None,
     ) -> list[dict[str, Any]]:
         """Lấy câu hỏi từ cùng bảng `evolving_firestore_docs` & `questions` với Android, kèm chuẩn hóa sạch từ kỹ thuật."""
         normalized_subjs = [s.strip().upper() for s in subject_codes if s.strip()] or ['TOAN']
-        deck: list[dict[str, Any]] = []
+        eff_matrix_topics = [t.strip().lower() for t in (matrix_topic_ids or []) if t.strip()]
+        if not eff_matrix_topics and user_id:
+            ctx = self.find_active_matrix_context(user_id=user_id, subject_codes=normalized_subjs)
+            if ctx is not None:
+                eff_matrix_topics = list(ctx.get('topicIds') or [])
+
+        prioritized_deck: list[dict[str, Any]] = []
+        fallback_deck: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
 
         # 1. Đọc từ bảng `evolving_firestore_docs` (`generated_questions` ACTIVE) đúng khối & môn học
         normalized_grade = (grade_band or 'Lớp 12').strip()
         grade_digits = ''.join(ch for ch in normalized_grade if ch.isdigit()) or '12'
+        fetch_cap = max(limit * 6, 30) if eff_matrix_topics else limit * 3
         fs_rows = self.db.scalars(
             select(EvolvingFirestoreDoc)
             .where(
@@ -185,7 +294,7 @@ class ChallengeRepository:
                 EvolvingFirestoreDoc.subject.in_(normalized_subjs),
             )
             .order_by(EvolvingFirestoreDoc.updated_at.desc())
-            .limit(limit * 3)
+            .limit(fetch_cap)
         ).all()
 
         for row in fs_rows:
@@ -195,9 +304,12 @@ class ChallengeRepository:
             item = self._normalize_evolving_doc(row)
             if item is not None and item['questionId'] not in seen_ids:
                 seen_ids.add(item['questionId'])
-                deck.append(item)
-                if len(deck) >= limit:
-                    return deck
+                if self._topic_matches_matrix(str(item.get('topicId') or ''), eff_matrix_topics):
+                    prioritized_deck.append(item)
+                else:
+                    fallback_deck.append(item)
+                if len(prioritized_deck) >= limit:
+                    return prioritized_deck[:limit]
 
         # 2. Đọc từ bảng `questions` đã duyệt (`published`) của Android
         q_rows = self.db.scalars(
@@ -207,7 +319,7 @@ class ChallengeRepository:
                 Question.subject_code.in_(normalized_subjs),
             )
             .order_by(Question.created_at.desc())
-            .limit(limit * 2)
+            .limit(max(limit * 4, 20) if eff_matrix_topics else limit * 2)
         ).all()
         for q in q_rows:
             q_grade = str(q.grade_band or '').strip()
@@ -216,14 +328,24 @@ class ChallengeRepository:
             item = self._normalize_question_table_row(q)
             if item is not None and item['questionId'] not in seen_ids:
                 seen_ids.add(item['questionId'])
-                deck.append(item)
-                if len(deck) >= limit:
-                    return deck
+                if self._topic_matches_matrix(str(item.get('topicId') or ''), eff_matrix_topics):
+                    prioritized_deck.append(item)
+                else:
+                    fallback_deck.append(item)
+                if len(prioritized_deck) >= limit:
+                    return prioritized_deck[:limit]
+
+        deck: list[dict[str, Any]] = (prioritized_deck + fallback_deck)[:limit]
+        if len(deck) >= limit:
+            return deck
 
         # 3. Bổ sung đủ cả 3 dạng (Trắc nghiệm · Đúng/Sai · Trả lời ngắn) từ gói chuẩn
         ordered_curated = sorted(
             CURATED_MULTI_FORMAT_QUESTIONS,
-            key=lambda x: (0 if x['subjectCode'] in normalized_subjs else 1),
+            key=lambda x: (
+                0 if self._topic_matches_matrix(str(x.get('topicId') or ''), eff_matrix_topics) else 1,
+                0 if x['subjectCode'] in normalized_subjs else 1,
+            ),
         )
         for cur in ordered_curated:
             if cur['questionId'] not in seen_ids:

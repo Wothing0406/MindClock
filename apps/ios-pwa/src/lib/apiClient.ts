@@ -922,6 +922,13 @@ export const iosApi = {
     localDate: string;
     question: ChallengeQuestion;
     backupQuestions: ChallengeQuestion[];
+    activeMatrix?: {
+      matrixId: string;
+      titleVi: string;
+      scope: string;
+      subjectCode: string;
+      topicTitleVi: string;
+    } | null;
   }> {
     const qs = new URLSearchParams({ alarmId });
     if (subjectCode) qs.set('subjectCode', subjectCode);

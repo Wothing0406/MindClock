@@ -64,6 +64,13 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
   const [swapsRemaining, setSwapsRemaining] = useState<number>(MAX_QUESTION_SWAPS);
   const [loading, setLoading] = useState(true);
   const [usingOfflineDeck, setUsingOfflineDeck] = useState(false);
+  const [activeMatrixInfo, setActiveMatrixInfo] = useState<{
+    matrixId: string;
+    titleVi: string;
+    scope: string;
+    subjectCode: string;
+    topicTitleVi: string;
+  } | null>(null);
 
   const [draft, setDraft] = useState<QuestionAnswerDraft>(() => createEmptyAnswerDraft(null));
   const [showMathKeypad, setShowMathKeypad] = useState(false);
@@ -128,6 +135,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
       const data = await iosApi.fetchWakeChallenge(alarmId, subjectCodeHint);
       setQuestion(data.question);
       setBackupPool(data.backupQuestions || []);
+      setActiveMatrixInfo(data.activeMatrix || null);
       setUsingOfflineDeck(false);
       resetInputs(data.question);
     } catch {
@@ -429,6 +437,14 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
             }}
           >
             {question.topicTitleVi}
+            {activeMatrixInfo && activeMatrixInfo.subjectCode === question.subjectCode ? (
+              <span
+                className="pill pill-green"
+                style={{ marginLeft: 8, fontSize: '0.74rem', padding: '2px 8px' }}
+              >
+                Theo ma trận: {activeMatrixInfo.titleVi}
+              </span>
+            ) : null}
           </div>
 
           <MathText

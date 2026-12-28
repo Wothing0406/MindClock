@@ -8,6 +8,7 @@ import { CURRENT_WEB_BUILD_ID } from '../lib/updateChecker';
 import {
   ActiveFocusShift,
   CafeWorldChannelItem,
+  ExamMatrixItem,
   GroupItem,
   SharedWalletSnapshot,
   StudentUser,
@@ -102,6 +103,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
   const [showBaristaDrawer, setShowBaristaDrawer] = useState(false);
   const [shopNoticeVi, setShopNoticeVi] = useState<string | null>(null);
   const [buyingItem, setBuyingItem] = useState(false);
+  const [activeMatrix, setActiveMatrix] = useState<ExamMatrixItem | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -131,6 +133,38 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
       })
       .catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const stored = loadStoredSession();
+    if (!stored?.idToken || stored.idToken === 'local_guest_alarm_only') {
+      setActiveMatrix(null);
+      return;
+    }
+    const pickActive = (list: ExamMatrixItem[]): ExamMatrixItem | null => {
+      const actives = list.filter((m) => m.status === 'active' && m.cells.length > 0);
+      if (actives.length === 0) return null;
+      const targetSubj = (initialSubjectCode || '').toUpperCase();
+      return (
+        actives.find((m) => m.subjectCode.toUpperCase() === targetSubj) || actives[0]
+      );
+    };
+    iosApi
+      .fetchExamMatricesVault('personal')
+      .then(async (personalList) => {
+        const picked = pickActive(personalList);
+        if (picked) {
+          if (!cancelled) setActiveMatrix(picked);
+          return;
+        }
+        const groupList = await iosApi.fetchExamMatricesVault('group').catch(() => []);
+        if (!cancelled) setActiveMatrix(pickActive(groupList));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user.userId, initialSubjectCode]);
 
   const sendJoyToGodot = (jx: number, jy: number) => {
     const win = iframeRef.current?.contentWindow as
@@ -179,6 +213,15 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
       channelId: selectedChannel,
       subjectCode: initialSubjectCode || undefined,
       initialZone: initialZone || undefined,
+      activeMatrixId: activeMatrix?.id || undefined,
+      activeMatrixTitle: activeMatrix?.titleVi || undefined,
+      activeMatrixSubject: activeMatrix?.subjectCode || undefined,
+      activeMatrixTopics: activeMatrix
+        ? [...activeMatrix.cells]
+            .filter((c) => c.userConfirmed)
+            .sort((a, b) => (b.armorRemaining > 0 ? 1 : 0) - (a.armorRemaining > 0 ? 1 : 0) || b.armorRemaining - a.armorRemaining)
+            .map((c) => ({ topicId: c.topicId, topicTitleVi: c.topicTitleVi }))
+        : undefined,
       autoEnterCafe: shouldAutoEnter,
       gradeLevel: user.gradeBand || 'Lớp 12',
       coins: wallet?.coins ?? coins,
@@ -314,6 +357,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
     user.cafeHeroId,
     shouldAutoEnter,
     selectedChannel,
+    activeMatrix,
   ]);
 
   const handleBuyBarista = async (itemName: string, cost: number) => {

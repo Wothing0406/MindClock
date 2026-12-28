@@ -165,27 +165,43 @@ class ChallengeService:
             subjects = [cleaned_subj]
         else:
             subjects = self._resolve_today_timetable_subjects(user)
+        matrix_ctx = self.repo.find_active_matrix_context(
+            user_id=user.id,
+            subject_codes=subjects,
+        )
         deck = self.repo.load_challenge_deck(
             subject_codes=subjects,
             grade_band=user.grade_band or 'Lớp 12',
             limit=3,
+            user_id=user.id,
+            matrix_topic_ids=list(matrix_ctx['topicIds']) if matrix_ctx else None,
         )
         if not deck:
             raise AppError(404, 'NO_QUESTION_AVAILABLE', 'Chưa tải được câu hỏi. Bạn hãy bấm thử lại.')
 
         public_items = [strip_public_question(q) for q in deck]
-        return {
+        resp: dict[str, Any] = {
             'alarmId': alarm_id,
             'localDate': self.today_local_date(user.time_zone),
             'question': public_items[0],
             'backupQuestions': public_items[1:],
         }
+        if matrix_ctx is not None:
+            resp['activeMatrix'] = {
+                'matrixId': matrix_ctx['matrixId'],
+                'titleVi': matrix_ctx['titleVi'],
+                'scope': matrix_ctx['scope'],
+                'subjectCode': matrix_ctx['subjectCode'],
+                'topicTitleVi': matrix_ctx['topicTitleVi'],
+            }
+        return resp
 
     def get_offline_deck(self, user: User) -> dict[str, Any]:
         deck = self.repo.load_challenge_deck(
             subject_codes=list(user.selected_subjects_json or ['TOAN', 'VAT_LY', 'TIENG_ANH']),
             grade_band=user.grade_band or 'Lớp 12',
             limit=6,
+            user_id=user.id,
         )
         return {
             'generatedAt': datetime.now(timezone.utc).isoformat(),
