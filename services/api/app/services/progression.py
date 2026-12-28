@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 STREAK_XP_REASONS = frozenset({
     'challenge_correct',
     'photo_challenge_correct',
+    'focus_shift_completed',
     'streak_shield_saved',
     'streak_quest_recovered',
     'morning_micro_quiz_done',

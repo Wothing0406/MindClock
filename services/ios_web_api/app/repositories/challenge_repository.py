@@ -143,6 +143,21 @@ CURATED_MULTI_FORMAT_QUESTIONS: list[dict[str, Any]] = [
         'explanationVi': 'Trong hệ SI, đơn vị cảm ứng từ B là Tesla (T), còn từ thông Φ là Weber (Wb).',
     },
     {
+        'questionId': 'mc_ios_hoa_mcq_09',
+        'subjectCode': 'HOA_HOC',
+        'subjectLabelVi': 'Hóa học',
+        'gradeBand': 'Lớp 12',
+        'topicId': 'este_lipid',
+        'topicTitleVi': 'Ester – Lipid & Phản ứng xà phòng hóa',
+        'questionFormat': 'multiple_choice',
+        'formatLabelVi': 'Chọn 1 đáp án đúng',
+        'prompt': 'Thủy phân hoàn toàn tristearin ((C₁₇H₃₅COO)₃C₃H₅) trong dung dịch NaOH đun nóng thu được muối sodium stearate và chất nào sau đây?',
+        'options': ['Glycerol (C₃H₅(OH)₃)', 'Ethanol (C₂H₅OH)', 'Methanol (CH₃OH)', 'Ethylene glycol (C₂H₄(OH)₂)'],
+        'correctIndex': 0,
+        'hintVi': 'Chất béo là triester của glycerol với các acid béo nên khi xà phòng hóa luôn sinh ra glycerol.',
+        'explanationVi': 'Phản ứng xà phòng hóa tristearin tạo 3 phân tử muối C₁₇H₃₅COONa và 1 phân tử glycerol C₃H₅(OH)₃.',
+    },
+    {
         'questionId': 'mc_ios_nguvan_mcq_08',
         'subjectCode': 'NGU_VAN',
         'subjectLabelVi': 'Ngữ văn',
@@ -261,6 +276,45 @@ class ChallengeRepository:
                 return True
         return False
 
+    @staticmethod
+    def _interleave_by_format(
+        items: list[dict[str, Any]],
+        *,
+        limit: int,
+        seed_offset: int = 0,
+    ) -> list[dict[str, Any]]:
+        """Xoay vòng đều 3 dạng câu hỏi (Trắc nghiệm · Trả lời ngắn · Đúng/Sai) thay vì ra lặp 1 dạng."""
+        if not items:
+            return []
+        base_order = ['multiple_choice', 'short_answer', 'true_false']
+        shift = seed_offset % len(base_order)
+        order = base_order[shift:] + base_order[:shift]
+        buckets: dict[str, list[dict[str, Any]]] = {k: [] for k in base_order}
+        extras: list[dict[str, Any]] = []
+        for it in items:
+            fmt = str(it.get('questionFormat') or 'multiple_choice')
+            if fmt in buckets:
+                buckets[fmt].append(it)
+            else:
+                extras.append(it)
+
+        result: list[dict[str, Any]] = []
+        while len(result) < limit:
+            progressed = False
+            for fmt in order:
+                if buckets[fmt]:
+                    result.append(buckets[fmt].pop(0))
+                    progressed = True
+                    if len(result) >= limit:
+                        break
+            if not progressed:
+                break
+        for ex in extras:
+            if len(result) >= limit:
+                break
+            result.append(ex)
+        return result
+
     def load_challenge_deck(
         self,
         *,
@@ -269,8 +323,9 @@ class ChallengeRepository:
         limit: int = 6,
         user_id: str | None = None,
         matrix_topic_ids: list[str] | None = None,
+        rotation_seed: int = 0,
     ) -> list[dict[str, Any]]:
-        """Lấy câu hỏi từ cùng bảng `evolving_firestore_docs` & `questions` với Android, kèm chuẩn hóa sạch từ kỹ thuật."""
+        """Lấy câu hỏi từ `evolving_firestore_docs` & `questions`, ưu tiên ma trận và trộn đều cả 3 dạng câu."""
         normalized_subjs = [s.strip().upper() for s in subject_codes if s.strip()] or ['TOAN']
         eff_matrix_topics = [t.strip().lower() for t in (matrix_topic_ids or []) if t.strip()]
         if not eff_matrix_topics and user_id:
@@ -282,10 +337,10 @@ class ChallengeRepository:
         fallback_deck: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
 
-        # 1. Đọc từ bảng `evolving_firestore_docs` (`generated_questions` ACTIVE) đúng khối & môn học
+        # 1. Đọc đủ rộng từ `evolving_firestore_docs` để gom đủ cả 3 dạng câu hỏi
         normalized_grade = (grade_band or 'Lớp 12').strip()
         grade_digits = ''.join(ch for ch in normalized_grade if ch.isdigit()) or '12'
-        fetch_cap = max(limit * 6, 30) if eff_matrix_topics else limit * 3
+        fetch_cap = max(limit * 8, 48)
         fs_rows = self.db.scalars(
             select(EvolvingFirestoreDoc)
             .where(
@@ -308,10 +363,8 @@ class ChallengeRepository:
                     prioritized_deck.append(item)
                 else:
                     fallback_deck.append(item)
-                if len(prioritized_deck) >= limit:
-                    return prioritized_deck[:limit]
 
-        # 2. Đọc từ bảng `questions` đã duyệt (`published`) của Android
+        # 2. Đọc thêm từ bảng `questions` đã duyệt (`published`)
         q_rows = self.db.scalars(
             select(Question)
             .where(
@@ -319,7 +372,7 @@ class ChallengeRepository:
                 Question.subject_code.in_(normalized_subjs),
             )
             .order_by(Question.created_at.desc())
-            .limit(max(limit * 4, 20) if eff_matrix_topics else limit * 2)
+            .limit(max(limit * 4, 24))
         ).all()
         for q in q_rows:
             q_grade = str(q.grade_band or '').strip()
@@ -332,14 +385,82 @@ class ChallengeRepository:
                     prioritized_deck.append(item)
                 else:
                     fallback_deck.append(item)
-                if len(prioritized_deck) >= limit:
-                    return prioritized_deck[:limit]
 
-        deck: list[dict[str, Any]] = (prioritized_deck + fallback_deck)[:limit]
+        # 3. Trộn đều 3 dạng (ưu tiên câu thật trong DB trước, không cho câu curated đè lên câu DB)
+        picked_prio = self._interleave_by_format(
+            prioritized_deck, limit=limit, seed_offset=rotation_seed
+        )
+        # Nếu DB prioritized toàn 1 dạng (VD chỉ toàn TRUE_FALSE) mà vẫn cần xoay vòng 3 dạng cho học sinh,
+        # giữ câu đầu ưu tiên ma trận và dành slot còn lại cho dạng khác từ DB/curated cùng môn.
+        prio_formats = {str(x.get('questionFormat') or '') for x in picked_prio}
+        if len(picked_prio) > 1 and len(prio_formats) == 1:
+            picked_prio = picked_prio[:1]
+
+        picked_ids = {x['questionId'] for x in picked_prio}
+        used_formats = {str(x.get('questionFormat') or '') for x in picked_prio}
+
+        # Tách DB fallback & curated cùng môn để câu DB luôn đứng trước curated
+        rem_db_fallback = [x for x in fallback_deck if x['questionId'] not in picked_ids]
+        same_subj_curated = [
+            dict(cur)
+            for cur in CURATED_MULTI_FORMAT_QUESTIONS
+            if cur['subjectCode'] in normalized_subjs and cur['questionId'] not in seen_ids
+        ]
+
+        deck: list[dict[str, Any]] = list(picked_prio)
+
+        # Lấy từ DB fallback trước (ưu tiên format chưa dùng để đa dạng 3 dạng)
+        if len(deck) < limit and rem_db_fallback:
+            db_fb_formats = {str(x.get('questionFormat') or '') for x in rem_db_fallback}
+            if len(db_fb_formats) == 1 and len(rem_db_fallback) > 1 and same_subj_curated:
+                # DB cùng môn chỉ có 1 dạng (VD toàn TRUE_FALSE) -> lấy 1 câu DB + trộn các dạng còn lại từ curated cùng môn
+                first_db = rem_db_fallback[0]
+                if str(first_db.get('questionFormat') or '') not in used_formats or not deck:
+                    deck.append(first_db)
+                    picked_ids.add(first_db['questionId'])
+                    used_formats.add(str(first_db.get('questionFormat') or ''))
+            else:
+                db_fb_ordered = sorted(
+                    rem_db_fallback,
+                    key=lambda x: 0 if str(x.get('questionFormat') or '') not in used_formats else 1,
+                )
+                for cand in self._interleave_by_format(
+                    db_fb_ordered, limit=limit - len(deck), seed_offset=rotation_seed + len(deck)
+                ):
+                    if cand['questionId'] not in picked_ids:
+                        deck.append(cand)
+                        picked_ids.add(cand['questionId'])
+                        used_formats.add(str(cand.get('questionFormat') or ''))
+
+        # Bổ sung các dạng còn thiếu (Trắc nghiệm / Trả lời ngắn / Đúng-Sai) từ curated cùng môn
+        if len(deck) < limit and same_subj_curated:
+            cur_ordered = sorted(
+                same_subj_curated,
+                key=lambda x: (
+                    0 if str(x.get('questionFormat') or '') not in used_formats else 1,
+                    0 if self._topic_matches_matrix(str(x.get('topicId') or ''), eff_matrix_topics) else 1,
+                ),
+            )
+            for cand in self._interleave_by_format(
+                cur_ordered, limit=limit - len(deck), seed_offset=rotation_seed + len(deck)
+            ):
+                if cand['questionId'] not in picked_ids:
+                    deck.append(cand)
+                    picked_ids.add(cand['questionId'])
+                    used_formats.add(str(cand.get('questionFormat') or ''))
+
+        # Nếu vẫn chưa đủ `limit`, lấy nốt phần còn lại trong DB rồi mới tới curated khác môn
+        if len(deck) < limit:
+            for cand in prioritized_deck + fallback_deck:
+                if cand['questionId'] not in picked_ids:
+                    deck.append(cand)
+                    picked_ids.add(cand['questionId'])
+                    if len(deck) >= limit:
+                        break
         if len(deck) >= limit:
-            return deck
+            return deck[:limit]
 
-        # 3. Bổ sung đủ cả 3 dạng (Trắc nghiệm · Đúng/Sai · Trả lời ngắn) từ gói chuẩn
+        # 4. Cuối cùng mới bù từ gói chuẩn khác môn nếu kho quá ít
         ordered_curated = sorted(
             CURATED_MULTI_FORMAT_QUESTIONS,
             key=lambda x: (
@@ -348,8 +469,8 @@ class ChallengeRepository:
             ),
         )
         for cur in ordered_curated:
-            if cur['questionId'] not in seen_ids:
-                seen_ids.add(cur['questionId'])
+            if cur['questionId'] not in picked_ids:
+                picked_ids.add(cur['questionId'])
                 deck.append(dict(cur))
                 if len(deck) >= limit:
                     break
@@ -687,12 +808,31 @@ class ChallengeRepository:
                     'key': str(s.get('key') or ('abcd'[idx])),
                     'textVi': clean_student_text(str(s.get('textVi') or s.get('text') or '')),
                     'isTrue': bool(s.get('isTrue')),
+                    'explanationVi': clean_student_text(str(s.get('explanationVi') or s.get('reasonVi') or '')),
                 }
                 for idx, s in enumerate(stmts_raw[:4])
                 if isinstance(s, dict)
             ]
             if len(stmts) != 4:
                 return None
+            # Đảm bảo câu Đúng/Sai luôn có giải thích tách rõ từng ý a), b), c), d)
+            has_per_stmt_lines = all(
+                f"{st['key']})" in explanation for st in stmts
+            )
+            if not has_per_stmt_lines:
+                stmt_lines: list[str] = []
+                for st in stmts:
+                    verdict = 'Đúng' if st['isTrue'] else 'Sai'
+                    detail = st.get('explanationVi') or ''
+                    if detail:
+                        stmt_lines.append(f"{st['key']}) {verdict}: {detail}")
+                    else:
+                        stmt_lines.append(f"{st['key']}) {verdict} — {st['textVi']}")
+                tf_explanation = '\n'.join(stmt_lines)
+                if explanation:
+                    tf_explanation = f'{tf_explanation}\n{explanation}'
+            else:
+                tf_explanation = explanation
             return {
                 'questionId': row.doc_id,
                 'subjectCode': subj,
@@ -703,9 +843,12 @@ class ChallengeRepository:
                 'questionFormat': 'true_false',
                 'formatLabelVi': 'Chọn Đúng hoặc Sai cho từng ý',
                 'prompt': prompt,
-                'statements': stmts,
+                'statements': [
+                    {'key': st['key'], 'textVi': st['textVi'], 'isTrue': st['isTrue']}
+                    for st in stmts
+                ],
                 'hintVi': hint,
-                'explanationVi': explanation or 'Đối chiếu từng mệnh đề với công thức bài học.',
+                'explanationVi': tf_explanation or 'Đối chiếu từng mệnh đề với công thức bài học.',
             }
 
         if raw_fmt == 'SHORT_ANSWER':

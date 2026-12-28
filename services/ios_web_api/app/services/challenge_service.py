@@ -18,6 +18,7 @@ from app.db import (
     User,
     UserWallet,
     WalletLedger,
+    XpLedger,
 )
 from app.envelope import AppError
 from app.realtime import RealtimeHub
@@ -95,9 +96,10 @@ def grade_question_submission(
         ]
         if not wrong_keys:
             return True, 'Cả 4 ý đều chính xác!'
+        correct_count = len(stmts) - len(wrong_keys)
         return (
             False,
-            f"Còn nhầm ở ý {', '.join(wrong_keys)}. Bạn kiểm tra lại rồi bấm nộp nhé.",
+            f'Đã khớp {correct_count}/{len(stmts)} ý — còn {len(wrong_keys)} ý chưa chính xác. Bạn rà lại dữ kiện đề bài rồi bấm nộp nhé.',
         )
 
     raw_txt = (short_answer_text or '').strip()
@@ -124,11 +126,24 @@ class ChallengeService:
         self.auth_repo = AuthRepository(db)
 
     def today_local_date(self, tz_name: str = 'Asia/Ho_Chi_Minh') -> str:
+        return self._now_local(tz_name).date().isoformat()
+
+    def _now_local(self, tz_name: str = 'Asia/Ho_Chi_Minh') -> datetime:
         try:
             tz = ZoneInfo(tz_name or 'Asia/Ho_Chi_Minh')
         except ZoneInfoNotFoundError:
             tz = ZoneInfo('Asia/Ho_Chi_Minh')
-        return datetime.now(timezone.utc).astimezone(tz).date().isoformat()
+        return datetime.now(timezone.utc).astimezone(tz)
+
+    def _period_labels_vi(self, tz_name: str = 'Asia/Ho_Chi_Minh') -> tuple[str, str]:
+        hour = self._now_local(tz_name).hour
+        if 4 <= hour < 11:
+            return ('buổi sáng', 'Đã dậy & hoàn thành')
+        if 11 <= hour < 14:
+            return ('buổi trưa', 'Đã mở khóa ca trưa')
+        if 14 <= hour < 18:
+            return ('buổi chiều', 'Đã mở khóa ca chiều')
+        return ('buổi tối', 'Đã mở khóa ca tối')
 
     def _resolve_today_timetable_subjects(self, user: User) -> list[str]:
         try:
@@ -169,12 +184,15 @@ class ChallengeService:
             user_id=user.id,
             subject_codes=subjects,
         )
+        now_local = self._now_local(user.time_zone)
+        rotation_seed = now_local.toordinal() + now_local.hour + sum(ord(ch) for ch in alarm_id)
         deck = self.repo.load_challenge_deck(
             subject_codes=subjects,
             grade_band=user.grade_band or 'Lớp 12',
             limit=3,
             user_id=user.id,
             matrix_topic_ids=list(matrix_ctx['topicIds']) if matrix_ctx else None,
+            rotation_seed=rotation_seed,
         )
         if not deck:
             raise AppError(404, 'NO_QUESTION_AVAILABLE', 'Chưa tải được câu hỏi. Bạn hãy bấm thử lại.')
@@ -283,7 +301,11 @@ class ChallengeService:
             client_attempt_id=body.client_attempt_id,
         )
         armor_hit = completion.get('matrixArmorUpdated')
-        base_msg = 'Chính xác! Đã báo cho nhóm học của bạn biết bạn đã dậy và hoàn thành bài sáng nay.'
+        period_vi, status_lbl_vi = self._period_labels_vi(user.time_zone)
+        if period_vi == 'buổi sáng':
+            base_msg = 'Chính xác! Đã báo cho nhóm học biết bạn đã dậy và hoàn thành khởi động buổi sáng.'
+        else:
+            base_msg = f'Chính xác! Đã báo cho nhóm học biết bạn đã mở khóa ca học {period_vi}.'
         if isinstance(armor_hit, dict) and int(armor_hit.get('damageDealt') or 0) > 0:
             base_msg = (
                 f"{base_msg} Đã trừ {armor_hit['damageDealt']} giáp "
@@ -292,7 +314,8 @@ class ChallengeService:
         result_payload = {
             'isCorrect': True,
             'completed': True,
-            'statusLabelVi': 'Đã dậy & hoàn thành',
+            'statusLabelVi': status_lbl_vi,
+            'sessionPeriodVi': period_vi,
             'messageVi': base_msg,
             'explanationVi': str(question.get('explanationVi') or ''),
             'xpAwarded': completion['xpAwarded'],
@@ -318,7 +341,8 @@ class ChallengeService:
                 'userId': user.id,
                 'alias': user.alias,
                 'localDate': local_date,
-                'statusLabelVi': 'Đã dậy & hoàn thành',
+                'sessionPeriodVi': period_vi,
+                'statusLabelVi': status_lbl_vi,
                 'updatedGroupIds': completion['updatedGroupIds'],
             },
         )
@@ -531,6 +555,24 @@ class ChallengeService:
             tp.correct += correct_count
 
         if awarded_mins > 0:
+            existing_shift_xp = self.db.scalar(
+                select(XpLedger).where(
+                    XpLedger.user_id == user.id,
+                    XpLedger.source_type == 'focus_shift',
+                    XpLedger.source_id == shift.id,
+                    XpLedger.reason == 'focus_shift_completed',
+                )
+            )
+            if existing_shift_xp is None:
+                self.db.add(
+                    XpLedger(
+                        user_id=user.id,
+                        source_type='focus_shift',
+                        source_id=shift.id,
+                        reason='focus_shift_completed',
+                        delta=15,
+                    )
+                )
             local_date = self.today_local_date(user.time_zone)
             memberships = self.db.scalars(
                 select(CommitmentGroupMember).where(

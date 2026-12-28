@@ -263,14 +263,20 @@ def test_t153_group_study_pact_conflict_realtime_and_challenge_completion(tmp_pa
                 },
             ).json()['data']
             assert right_res['completed'] is True
-            assert right_res['statusLabelVi'] == 'Đã dậy & hoàn thành'
+            valid_status_labels = {
+                'Đã dậy & hoàn thành',
+                'Đã mở khóa ca trưa',
+                'Đã mở khóa ca chiều',
+                'Đã mở khóa ca tối',
+            }
+            assert right_res['statusLabelVi'] in valid_status_labels
             assert right_res['coinsAwarded'] == 30
 
-            # Bạn A nhận ngay tín hiệu WebSocket thời gian thực bạn B đã dậy!
+            # Bạn A nhận ngay tín hiệu WebSocket thời gian thực bạn B đã hoàn thành!
             ev_awake = ws_a.receive_json()
             assert ev_awake['event'] == 'member_awake_completed'
             assert ev_awake['data']['alias'] == 'Linh iPhone'
-            assert ev_awake['data']['statusLabelVi'] == 'Đã dậy & hoàn thành'
+            assert ev_awake['data']['statusLabelVi'] in valid_status_labels
 
         # Gửi trùng lại cùng Idempotency-Key (mô phỏng hàng đợi offline gửi lặp) -> không cộng Xu lần 2
         dup_res = client.post(

@@ -310,11 +310,19 @@ export function describeRealtimeEventVi(
         titleVi: 'Câu hỏi trong nhóm đã được giải cứu!',
         bodyVi: `${str('rescuerAlias', 'Bạn cùng nhóm')} vừa giải đúng câu ${str('subjectLabelVi')} của ${str('authorAlias')} (+${num('rewardCoins', 15)} Xu).`,
       };
-    case 'member_awake_completed':
+    case 'member_awake_completed': {
+      const period = str('sessionPeriodVi', '').trim();
+      if (!period || period === 'buổi sáng') {
+        return {
+          titleVi: 'Bạn cùng nhóm đã dậy học!',
+          bodyVi: `${str('alias', 'Thành viên')} vừa hoàn thành khởi động buổi sáng.`,
+        };
+      }
       return {
-        titleVi: 'Bạn cùng nhóm đã dậy học!',
-        bodyVi: `${str('alias', 'Thành viên')} vừa hoàn thành thử thách buổi sáng.`,
+        titleVi: 'Bạn cùng nhóm đã vào bàn!',
+        bodyVi: `${str('alias', 'Thành viên')} vừa mở khóa ca học ${period}.`,
       };
+    }
     case 'alarm_ios_status_changed':
       return {
         titleVi: 'Đồng hồ iPhone đã cập nhật',

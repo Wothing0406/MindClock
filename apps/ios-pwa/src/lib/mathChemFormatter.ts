@@ -107,11 +107,36 @@ const GREEK_TO_TEX: Record<string, string> = {
   'θ': '\\theta',
 };
 
+export function repairCorruptedLatex(raw: string): string {
+  if (!raw) return '';
+  let s = String(raw);
+  // 1. Khôi phục lệnh LaTeX bị JSON decode thành ký tự điều khiển (\f, \t, \b, \r)
+  s = s
+    .replace(/\f(rac|orall|lat)/g, '\\f$1')
+    .replace(/\t(ext|imes|o\b|an\b|heta|au|riangle|frac|extbf|extrm|op)/g, '\\t$1')
+    .replace(/\x08(eta|inom|egin|ar|oldsymbol|igg?)/g, '\\b$1')
+    .replace(/\r(ightarrow|ightleftharpoons|ight|ho|floor|ceil)/g, '\\r$1');
+
+  // 2. Ghép lại trường hợp \f đã bị chuyển thành xuống dòng giữa biểu thức $...$ trước "rac{"
+  s = s.replace(/(\$[^$\n]*?)\s*\r?\n\s*(rac\s*\{)/g, '$1 \\f$2');
+
+  // 3. Khôi phục backslash bị nuốt trong DB cũ (rac{, ext{, imes, ightarrow...)
+  s = s
+    .replace(/(^|[^\\A-Za-z])rac(?=\s*\{)/g, '$1\\frac')
+    .replace(/(^|[^\\A-Za-z])ext(?=\s*\{)/g, '$1\\text')
+    .replace(/(^|[^\\A-Za-z])imes(?=\s*[\dA-Za-z(\\-])/g, '$1\\times ')
+    .replace(/(\d)\s*imes(?=\s*\d)/g, '$1 \\times ')
+    .replace(/(^|[^\\A-Za-z])ightarrow\b/g, '$1\\rightarrow')
+    .replace(/(^|[^\\A-Za-z])ightleftharpoons\b/g, '$1\\rightleftharpoons');
+
+  return s;
+}
+
 export function splitExplanationSteps(rawVal: unknown): string[] {
   const source = Array.isArray(rawVal) ? rawVal : [rawVal];
   const lines: string[] = [];
   for (const item of source) {
-    let s = String(item ?? '').trim();
+    let s = repairCorruptedLatex(String(item ?? '')).trim();
     if (!s) continue;
     s = s
       .replace(/([.!?;])\s*,?\s*(?=Bước\s*\d+\s*[:.)])/gi, '$1\n')
@@ -382,14 +407,15 @@ export function preprocessProseAutoMath(prose: string): string {
 
 export function splitIntoMathSegments(rawText: string): MathSegment[] {
   if (!rawText) return [];
+  const repaired = repairCorruptedLatex(rawText);
   const explicitRegex = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)[^$\n]+?(?<!\s)\$|\$[A-Za-z0-9\\][^\n$]*\$)/g;
 
   const firstPass: MathSegment[] = [];
   let lastIdx = 0;
-  for (const match of rawText.matchAll(explicitRegex)) {
+  for (const match of repaired.matchAll(explicitRegex)) {
     const idx = match.index ?? 0;
     if (idx > lastIdx) {
-      firstPass.push({ kind: 'text', content: rawText.slice(lastIdx, idx) });
+      firstPass.push({ kind: 'text', content: repaired.slice(lastIdx, idx) });
     }
     const token = match[0];
     if (token.startsWith('$$') && token.endsWith('$$')) {
@@ -403,8 +429,8 @@ export function splitIntoMathSegments(rawText: string): MathSegment[] {
     }
     lastIdx = idx + token.length;
   }
-  if (lastIdx < rawText.length) {
-    firstPass.push({ kind: 'text', content: rawText.slice(lastIdx) });
+  if (lastIdx < repaired.length) {
+    firstPass.push({ kind: 'text', content: repaired.slice(lastIdx) });
   }
 
   const finalSegments: MathSegment[] = [];

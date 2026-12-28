@@ -709,17 +709,22 @@ body {
 }
 
 .mc-math-inline {
-  display: inline-block;
-  max-width: 100%;
-  overflow-x: auto;
-  vertical-align: middle;
+  display: inline;
+  overflow: visible;
+  vertical-align: baseline;
+}
+
+.mc-math-inline .katex {
+  font-size: 1.02em;
+  line-height: 1.2;
 }
 
 .mc-math-block {
   display: block;
   max-width: 100%;
   overflow-x: auto;
-  padding: 4px 0;
+  overflow-y: hidden;
+  padding: 6px 2px;
 }
 
 .cafe-iframe-wrap {

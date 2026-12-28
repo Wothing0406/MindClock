@@ -2689,14 +2689,37 @@ export function connectRealtimeUpdates(
   let closedByCaller = false;
   let ws: WebSocket | null = null;
   let retryTimer: number | undefined;
+  let pingTimer: number | undefined;
+
+  const stopPing = () => {
+    if (pingTimer) {
+      window.clearInterval(pingTimer);
+      pingTimer = undefined;
+    }
+  };
 
   const openSocket = () => {
     if (closedByCaller) return;
+    const latest = loadStoredSession();
+    const token = latest?.idToken;
+    if (!token || token === 'local_guest_alarm_only') return;
     const baseWs = API_BASE
       ? API_BASE.replace(/^http/, 'ws')
       : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
     try {
-      ws = new WebSocket(`${baseWs}/ws/realtime?token=${encodeURIComponent(session.idToken)}`);
+      ws = new WebSocket(`${baseWs}/ws/realtime?token=${encodeURIComponent(token)}`);
+      ws.onopen = () => {
+        stopPing();
+        pingTimer = window.setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            try {
+              ws.send('ping');
+            } catch {
+              // ignore send errors on closing socket
+            }
+          }
+        }, 25_000);
+      };
       ws.onmessage = (ev) => {
         try {
           const parsed = JSON.parse(String(ev.data)) as {
@@ -2711,11 +2734,13 @@ export function connectRealtimeUpdates(
         }
       };
       ws.onclose = () => {
+        stopPing();
         if (!closedByCaller) {
           retryTimer = window.setTimeout(openSocket, 4000);
         }
       };
     } catch {
+      stopPing();
       if (!closedByCaller) {
         retryTimer = window.setTimeout(openSocket, 5000);
       }
@@ -2726,6 +2751,7 @@ export function connectRealtimeUpdates(
 
   return () => {
     closedByCaller = true;
+    stopPing();
     if (retryTimer) window.clearTimeout(retryTimer);
     if (ws && ws.readyState <= WebSocket.OPEN) {
       ws.close();

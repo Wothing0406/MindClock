@@ -120,9 +120,10 @@ export function gradeQuestionLocally(
     if (wrong.length === 0) {
       return { isCorrect: true, messageVi: 'Cả 4 ý đều đúng! Đã lưu kết quả trên máy.' };
     }
+    const correctCount = stmts.length - wrong.length;
     return {
       isCorrect: false,
-      messageVi: `Còn nhầm ở ý ${wrong.join(', ')}. Bạn kiểm tra lại nhé.`,
+      messageVi: `Đã khớp ${correctCount}/${stmts.length} ý — còn ${wrong.length} ý chưa chính xác. Bạn kiểm tra lại dữ kiện nhé.`,
     };
   }
 

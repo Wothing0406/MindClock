@@ -1,12 +1,52 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
 import { getSubjectLabelVi } from '../lib/catalog';
+import {
+  requestWebNotificationPermission,
+  showSystemNotification,
+} from '../lib/iosBridge';
 import { loadStoredMistakes } from '../lib/offlineStore';
 import { IfThenPlanResult, MctqResult } from '../types';
 import { MathText } from './MathText';
 
 const STORAGE_PLAN_KEY = 'mc_private_if_then_plan_v1';
 const STORAGE_SLEEP_LOGS_KEY = 'mc_private_sleep_logs_v1';
+const STORAGE_SLEEP_REMINDER_KEY = 'mc_sleep_reminder_v1';
+
+interface SleepReminderPrefs {
+  enabled: boolean;
+  bedTime: string;
+}
+
+function readSleepReminderPrefs(): SleepReminderPrefs {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_SLEEP_REMINDER_KEY);
+    if (!raw) return { enabled: false, bedTime: '22:45' };
+    const parsed = JSON.parse(raw) as Partial<SleepReminderPrefs>;
+    return {
+      enabled: Boolean(parsed.enabled),
+      bedTime: typeof parsed.bedTime === 'string' ? parsed.bedTime : '22:45',
+    };
+  } catch {
+    return { enabled: false, bedTime: '22:45' };
+  }
+}
+
+function computeMistakeUrgency(createdAtIso: string, nowMs: number): {
+  elapsedHours: number;
+  labelVi: string;
+  pillClass: string;
+} {
+  const ts = Date.parse(createdAtIso);
+  const elapsedHours = Number.isFinite(ts) ? Math.max(0, (nowMs - ts) / 3_600_000) : 0;
+  if (elapsedHours >= 24) {
+    return { elapsedHours, labelVi: 'Ôn hôm nay', pillClass: 'pill-amber' };
+  }
+  if (elapsedHours >= 6) {
+    return { elapsedHours, labelVi: 'Sắp quên', pillClass: 'pill-green' };
+  }
+  return { elapsedHours, labelVi: 'Mới nhầm', pillClass: 'pill-neutral' };
+}
 
 const QUICK_IF_THEN_PRESETS: Array<{ label: string; cue: string; action: string }> = [
   {
@@ -147,7 +187,7 @@ export const WellbeingAndReviewPanel: React.FC<WellbeingAndReviewPanelProps> = (
   wakeTimeFromAlarm,
   onStartMistakeReview,
 }) => {
-  const [schoolBed, setSchoolBed] = useState('22:45');
+  const [schoolBed, setSchoolBed] = useState(() => readSleepReminderPrefs().bedTime || '22:45');
   const [schoolWake, setSchoolWake] = useState(wakeTimeFromAlarm || '05:45');
   const [freeBed, setFreeBed] = useState('23:30');
   const [freeWake, setFreeWake] = useState('08:00');
@@ -155,6 +195,12 @@ export const WellbeingAndReviewPanel: React.FC<WellbeingAndReviewPanelProps> = (
   const [showSleepDetails, setShowSleepDetails] = useState(false);
   const [mctq, setMctq] = useState<MctqResult | null>(null);
   const [mctqBusy, setMctqBusy] = useState(false);
+  const [sleepReminderEnabled, setSleepReminderEnabled] = useState(
+    () => readSleepReminderPrefs().enabled
+  );
+  const [sleepReminderNote, setSleepReminderNote] = useState<string | null>(null);
+  const [sleepReminderBusy, setSleepReminderBusy] = useState(false);
+  const reminderTimerRef = useRef<number | null>(null);
 
   const [cue, setCue] = useState('');
   const [action, setAction] = useState('');
@@ -179,7 +225,85 @@ export const WellbeingAndReviewPanel: React.FC<WellbeingAndReviewPanelProps> = (
     [schoolWake, solMin]
   );
 
-  const realMistakes = useMemo(() => loadStoredMistakes().slice(0, 4), []);
+  const reminderClock = useMemo(
+    () => formatClock((parseHhmm(schoolBed) - 20 + 1440) % 1440),
+    [schoolBed]
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_SLEEP_REMINDER_KEY,
+        JSON.stringify({ enabled: sleepReminderEnabled, bedTime: schoolBed })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+
+    if (reminderTimerRef.current !== null) {
+      window.clearTimeout(reminderTimerRef.current);
+      reminderTimerRef.current = null;
+    }
+
+    if (!sleepReminderEnabled) return;
+
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const targetMin = (parseHhmm(schoolBed) - 20 + 1440) % 1440;
+    let deltaMin = targetMin - nowMin;
+    if (deltaMin <= 0) deltaMin += 1440;
+    const delayMs = Math.max(1000, deltaMin * 60_000 - now.getSeconds() * 1000);
+
+    reminderTimerRef.current = window.setTimeout(() => {
+      void showSystemNotification(
+        'Sắp đến giờ ngủ rồi',
+        savedPlan?.planStatementVi || `Chuẩn bị đi ngủ trước ${schoolBed} để sáng mai tỉnh táo.`,
+        '/'
+      );
+    }, delayMs);
+
+    return () => {
+      if (reminderTimerRef.current !== null) {
+        window.clearTimeout(reminderTimerRef.current);
+        reminderTimerRef.current = null;
+      }
+    };
+  }, [sleepReminderEnabled, schoolBed, savedPlan]);
+
+  const handleToggleSleepReminder = async () => {
+    if (sleepReminderEnabled) {
+      setSleepReminderEnabled(false);
+      setSleepReminderNote('Đã tắt nhắc đi ngủ.');
+      return;
+    }
+    setSleepReminderBusy(true);
+    try {
+      const perm = await requestWebNotificationPermission();
+      if (perm === 'granted') {
+        setSleepReminderEnabled(true);
+        setSleepReminderNote(`Sẽ nhắc lúc ${reminderClock} (trước giờ ngủ 20 phút).`);
+      } else if (perm === 'unsupported') {
+        setSleepReminderEnabled(false);
+        setSleepReminderNote('Thiết bị chưa hỗ trợ nhắc giờ trên trình duyệt này.');
+      } else {
+        setSleepReminderEnabled(false);
+        setSleepReminderNote('Hãy cho phép thông báo trên trình duyệt để bật nhắc ngủ.');
+      }
+    } finally {
+      setSleepReminderBusy(false);
+    }
+  };
+
+  const realMistakes = useMemo(() => {
+    const nowMs = Date.now();
+    return loadStoredMistakes()
+      .map((m) => ({
+        ...m,
+        urgency: computeMistakeUrgency(m.savedAtIso, nowMs),
+      }))
+      .sort((a, b) => b.urgency.elapsedHours - a.urgency.elapsedHours)
+      .slice(0, 4);
+  }, []);
 
   const handleCheckSleep = async () => {
     setMctqBusy(true);
@@ -306,12 +430,29 @@ export const WellbeingAndReviewPanel: React.FC<WellbeingAndReviewPanelProps> = (
           </span>
           <button
             type="button"
+            className={`btn btn-compact ${sleepReminderEnabled ? 'btn-primary' : 'btn-secondary'}`}
+            disabled={sleepReminderBusy}
+            onClick={() => void handleToggleSleepReminder()}
+          >
+            {sleepReminderBusy
+              ? 'Đang bật...'
+              : sleepReminderEnabled
+                ? 'Tắt nhắc ngủ'
+                : 'Bật nhắc ngủ'}
+          </button>
+          <button
+            type="button"
             className="btn btn-ghost btn-compact"
             onClick={() => setShowSleepDetails((v) => !v)}
           >
             {showSleepDetails ? 'Thu gọn' : 'Chi tiết nhịp ngủ'}
           </button>
         </div>
+        {(sleepReminderEnabled || sleepReminderNote) && (
+          <p className="muted-sm" style={{ margin: '0 0 10px' }}>
+            {sleepReminderNote || `Đang bật nhắc lúc ${reminderClock} (trước giờ ngủ 20 phút).`}
+          </p>
+        )}
 
         {showSleepDetails && (
           <div className="sub-box-soft" style={{ marginBottom: 10, display: 'grid', gap: 8 }}>
@@ -464,9 +605,12 @@ export const WellbeingAndReviewPanel: React.FC<WellbeingAndReviewPanelProps> = (
               <div key={m.questionId} className="sub-box-soft" style={{ marginBottom: 0 }}>
                 <div className="row-between" style={{ gap: 8 }}>
                   <div style={{ minWidth: 0 }}>
-                    <strong style={{ fontSize: '0.88rem', display: 'block' }}>
-                      {getSubjectLabelVi(m.subjectCode)} · {m.topicTitleVi}
-                    </strong>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <strong style={{ fontSize: '0.88rem' }}>
+                        {getSubjectLabelVi(m.subjectCode)} · {m.topicTitleVi}
+                      </strong>
+                      <span className={`pill ${m.urgency.pillClass}`}>{m.urgency.labelVi}</span>
+                    </div>
                     <div
                       className="muted-sm"
                       style={{

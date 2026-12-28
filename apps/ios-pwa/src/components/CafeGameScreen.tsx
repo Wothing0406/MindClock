@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
-import { CAFE_PLAYABLE_HEROES, loadCafePreferences } from '../lib/catalog';
+import { ALL_THPT_SUBJECTS, CAFE_PLAYABLE_HEROES, loadCafePreferences } from '../lib/catalog';
 import { IosEnvironment, detectIosEnvironment } from '../lib/iosBridge';
 import { loadStoredSession } from '../lib/offlineStore';
 import { soundEngine } from '../lib/soundEngine';
@@ -97,6 +97,9 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
 
   const [channels, setChannels] = useState<CafeWorldChannelItem[]>([]);
   const [selectedChannel, setSelectedChannel] = useState<string>(initialChannelId || 'channel_01');
+  const [selectedSubject, setSelectedSubject] = useState<string>(
+    () => (initialSubjectCode || user.selectedSubjects?.[0] || 'TOAN').toUpperCase()
+  );
   const [shouldAutoEnter, setShouldAutoEnter] = useState<boolean>(() =>
     Boolean(initialChannelId || user.cafeHeroId || loadCafePreferences().heroId)
   );
@@ -117,6 +120,14 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
       window.removeEventListener('orientationchange', syncViewport);
     };
   }, []);
+
+  useEffect(() => {
+    if (!initialSubjectCode) return;
+    const norm = initialSubjectCode.trim().toUpperCase();
+    if (norm && norm !== 'AUTO') {
+      setSelectedSubject(norm);
+    }
+  }, [initialSubjectCode]);
 
   useEffect(() => {
     if (!initialChannelId) return;
@@ -144,7 +155,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
     const pickActive = (list: ExamMatrixItem[]): ExamMatrixItem | null => {
       const actives = list.filter((m) => m.status === 'active' && m.cells.length > 0);
       if (actives.length === 0) return null;
-      const targetSubj = (initialSubjectCode || '').toUpperCase();
+      const targetSubj = (selectedSubject || '').toUpperCase();
       return (
         actives.find((m) => m.subjectCode.toUpperCase() === targetSubj) || actives[0]
       );
@@ -164,7 +175,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [user.userId, initialSubjectCode]);
+  }, [user.userId, selectedSubject]);
 
   const sendJoyToGodot = (jx: number, jy: number) => {
     const win = iframeRef.current?.contentWindow as
@@ -211,7 +222,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
       userId: user.userId,
       heroId: user.cafeHeroId || cafePrefs.heroId,
       channelId: selectedChannel,
-      subjectCode: initialSubjectCode || undefined,
+      subjectCode: selectedSubject || undefined,
       initialZone: initialZone || undefined,
       activeMatrixId: activeMatrix?.id || undefined,
       activeMatrixTitle: activeMatrix?.titleVi || undefined,
@@ -357,6 +368,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
     user.cafeHeroId,
     shouldAutoEnter,
     selectedChannel,
+    selectedSubject,
     activeMatrix,
   ]);
 
@@ -459,6 +471,23 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <span className="pill pill-green">Nhân vật: {curHero.nameVi}</span>
+              <select
+                aria-label="Chọn môn học tại bàn"
+                className="input-field"
+                style={{ width: 'auto', minHeight: 32, padding: '3px 8px', fontSize: '0.82rem', fontWeight: 700 }}
+                value={selectedSubject}
+                onChange={(e) => {
+                  const nextSubj = e.target.value;
+                  setSelectedSubject(nextSubj);
+                  setShouldAutoEnter(true);
+                }}
+              >
+                {ALL_THPT_SUBJECTS.map((sub) => (
+                  <option key={sub.code} value={sub.code}>
+                    Môn: {sub.labelVi}
+                  </option>
+                ))}
+              </select>
               <select
                 aria-label="Chọn kênh Quán Cafe"
                 className="input-field"

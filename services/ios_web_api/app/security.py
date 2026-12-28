@@ -60,8 +60,29 @@ def subject_label_vi(code: str) -> str:
     return SUBJECT_NAMES_VI.get(clean, 'Toán')
 
 
+def repair_corrupted_latex(raw: str) -> str:
+    if not raw:
+        return ''
+    s = raw
+    # 1. Phục hồi lệnh LaTeX bị JSON decode thành ký tự điều khiển (\f, \t, \b, \r)
+    s = re.sub(r'\x0c(rac|orall|lat)', r'\\f\1', s)
+    s = re.sub(r'\x09(ext|imes|o\b|an\b|heta|au|riangle|frac|extbf|extrm|op)', r'\\t\1', s)
+    s = re.sub(r'\x08(eta|inom|egin|ar|oldsymbol|igg?)', r'\\b\1', s)
+    s = re.sub(r'\x0d(ightarrow|ightleftharpoons|ight|ho|floor|ceil)', r'\\r\1', s)
+    # 2. Ghép lại trường hợp \f bị tách xuống dòng trong biểu thức $...$ trước "rac{"
+    s = re.sub(r'(\$[^$\n]*?)\s*\r?\n\s*(rac\s*\{)', r'\1 \\f\2', s)
+    # 3. Phục hồi chuỗi đã bị mất backslash trong DB cũ (rac{, ext{, imes, ightarrow...)
+    s = re.sub(r'(^|[^\\A-Za-z])rac(?=\s*\{)', r'\1\\frac', s)
+    s = re.sub(r'(^|[^\\A-Za-z])ext(?=\s*\{)', r'\1\\text', s)
+    s = re.sub(r'(^|[^\\A-Za-z])imes(?=\s*[\dA-Za-z(\\-])', r'\1\\times ', s)
+    s = re.sub(r'(\d)\s*imes(?=\s*\d)', r'\1 \\times ', s)
+    s = re.sub(r'(^|[^\\A-Za-z])ightarrow\b', r'\1\\rightarrow', s)
+    s = re.sub(r'(^|[^\\A-Za-z])ightleftharpoons\b', r'\1\\rightleftharpoons', s)
+    return s
+
+
 def clean_student_text(raw: str | None) -> str:
-    txt = (raw or '').strip()
+    txt = repair_corrupted_latex(raw or '').strip()
     if not txt:
         return ''
     for pat in _JARGON_PATTERNS:

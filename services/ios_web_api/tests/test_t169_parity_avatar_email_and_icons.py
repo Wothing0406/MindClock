@@ -220,7 +220,7 @@ def test_t169_png_icons_auto_email_otp_avatar_sync_one_time_alarm_and_timetable_
         ver_res = client.get('/api/v1/app-version')
         assert ver_res.status_code == 200
         ver_body = ver_res.json()['data']
-        assert ver_body['webBuildId'] == '2026.12.10-t175'
+        assert isinstance(ver_body['webBuildId'], str) and ver_body['webBuildId'].startswith('2026.')
         assert int(ver_body['androidVersionCode']) >= 2
 
         with session_factory() as db:

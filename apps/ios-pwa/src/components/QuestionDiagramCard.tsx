@@ -50,13 +50,52 @@ function toInlineTex(raw: string): string {
   return `$${tex.trim()}$`;
 }
 
-function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSpec | null {
+const PHYSICS_ONLY_DIAGRAM_KINDS = new Set([
+  'pv_diagram',
+  'heating_curve',
+  'magnetic_loop',
+  'wave_circuit',
+]);
+
+const CHEM_ONLY_DIAGRAM_KINDS = new Set(['electrochem_cell', 'chem_reaction_card']);
+
+const MATH_ONLY_DIAGRAM_KINDS = new Set([
+  'cylinder_cone',
+  'space_pyramid',
+  'space_oxyz',
+  'function_graph',
+  'variation_table',
+  'integral_area',
+  'solid_cross_section',
+]);
+
+function isDiagramAllowedForSubject(kind: string, subjectCode?: string): boolean {
+  const subj = (subjectCode || '').trim().toUpperCase();
+  if (!subj) return true;
+  if (PHYSICS_ONLY_DIAGRAM_KINDS.has(kind)) return subj === 'VAT_LY';
+  if (CHEM_ONLY_DIAGRAM_KINDS.has(kind)) return subj === 'HOA_HOC';
+  if (MATH_ONLY_DIAGRAM_KINDS.has(kind)) return subj === 'TOAN';
+  if (kind === 'three_phase_circuit') return subj === 'CONG_NGHE_CN' || subj === 'VAT_LY';
+  if (kind === 'ph_scale_bar') return subj === 'CONG_NGHE_NN' || subj === 'HOA_HOC' || subj === 'SINH_HOC';
+  return true;
+}
+
+function extractVerifiedSpecFromPromptOnly(
+  promptRaw: string,
+  subjectCode?: string
+): QuestionDiagramSpec | null {
   const raw = (promptRaw || '').trim();
   if (!raw) return null;
   const low = raw.toLowerCase();
+  const subj = (subjectCode || '').trim().toUpperCase();
+  const allowSubject = (...allowed: string[]) => !subj || allowed.includes(subj);
 
   // 0. Mạch điện 3 pha (CONG_NGHE_CN) & Thang pH (CONG_NGHE_NN) (T187)
-  if ((low.includes('3 pha') || low.includes('ba pha')) && (low.includes('sao') || low.includes('tam giác'))) {
+  if (
+    allowSubject('CONG_NGHE_CN', 'VAT_LY') &&
+    (low.includes('3 pha') || low.includes('ba pha')) &&
+    (low.includes('sao') || low.includes('tam giác'))
+  ) {
     const conn = low.includes('tam giác') && !low.includes('nối sao') ? 'delta' : 'star';
     const uM = raw.match(/(?:U_?d|điện áp dây)\s*(?:=|bằng|là)?\s*(\d+(?:[.,]\d+)?)\s*V/i);
     const uVal = uM ? uM[1].replace(',', '.') : '';
@@ -71,7 +110,11 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
     };
   }
   const phM = raw.match(/\bpH\s*(?:=|≈|khoảng|là|ở\s*mức)?\s*(\d+(?:[.,]\d+)?)/i);
-  if (phM && (low.includes('đất') || low.includes('chua') || low.includes('ao nuôi') || low.includes('vôi'))) {
+  if (
+    allowSubject('CONG_NGHE_NN', 'HOA_HOC', 'SINH_HOC') &&
+    phM &&
+    (low.includes('đất') || low.includes('chua') || low.includes('ao nuôi') || low.includes('vôi'))
+  ) {
     const phVal = Number(phM[1].replace(',', '.'));
     if (Number.isFinite(phVal) && phVal >= 0 && phVal <= 14) {
       return {
@@ -88,6 +131,7 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
 
   // 0b. Vật lí 12 — pv_diagram, heating_curve, magnetic_loop & Hóa học 12 — electrochem_cell
   if (
+    allowSubject('VAT_LY') &&
     (low.includes('đẳng nhiệt') || low.includes('đẳng tích') || low.includes('đẳng áp') || low.includes('boyle') || low.includes('charles')) &&
     (low.includes('khí') || low.includes('áp suất') || low.includes('thể tích'))
   ) {
@@ -139,10 +183,17 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
     }
   }
 
-  if (low.includes('đun nóng') || low.includes('hóa hơi') || low.includes('nóng chảy') || low.includes('nhiệt dung riêng')) {
+  if (
+    allowSubject('VAT_LY') &&
+    (low.includes('nhiệt dung riêng') ||
+      low.includes('nhiệt nóng chảy') ||
+      low.includes('nhiệt hóa hơi') ||
+      ((low.includes('đun nóng') || low.includes('hóa hơi') || low.includes('nóng chảy')) &&
+        /°\s*C/i.test(raw)))
+  ) {
     const tMs = [...raw.matchAll(/(-?\d+(?:[.,]\d+)?)\s*°\s*C/g)].map((m) => Number(m[1].replace(',', '.')));
     const mMs = [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*(kg|g|gam)\b/gi)];
-    if (tMs.length > 0 || mMs.length > 0) {
+    if (tMs.length >= 2 || (tMs.length >= 1 && (low.includes('nhiệt dung riêng') || low.includes('nhiệt hóa hơi') || low.includes('nhiệt nóng chảy')))) {
       const tStart = tMs[0] ?? 20;
       const hasBoil = low.includes('hóa hơi') || low.includes('sôi') || (tMs[1] !== undefined && tMs[1] >= 100);
       const tEnd = tMs[1] ?? (hasBoil ? 100 : Math.min(100, tStart + 50));
@@ -165,7 +216,7 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
     }
   }
 
-  if (low.includes('từ thông') && low.includes('khung')) {
+  if (allowSubject('VAT_LY') && low.includes('từ thông') && low.includes('khung')) {
     const bM = raw.match(/\bB\s*=\s*(\d+(?:[.,]\d+)?)\s*T\b/i);
     const sM = raw.match(/\bS\s*=\s*(\d+(?:[.,]\d+)?)\s*(m²|m2|cm²|cm2)/i);
     const aM = raw.match(/(\d+(?:[.,]\d+)?)\s*°/);
@@ -190,7 +241,7 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
     }
   }
 
-  if (low.includes('pin điện') || low.includes('suất điện động') || low.includes('điện cực chuẩn')) {
+  if (allowSubject('HOA_HOC') && (low.includes('pin điện') || low.includes('suất điện động') || low.includes('điện cực chuẩn'))) {
     const pairs = [...raw.matchAll(/E°?\s*\(\s*([A-Z][a-z]?)[^)]*\)\s*=\s*([+\-−]?\d+(?:[.,]\d+)?)\s*V/g)];
     if (pairs.length >= 2) {
       const m1 = pairs[0][1];
@@ -215,8 +266,8 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
   }
 
   // 1. Khối trụ / khối nón
-  const hasCyl = low.includes('hình trụ') || low.includes('khối trụ');
-  const hasCone = low.includes('hình nón') || low.includes('khối nón');
+  const hasCyl = allowSubject('TOAN') && (low.includes('hình trụ') || low.includes('khối trụ'));
+  const hasCone = allowSubject('TOAN') && (low.includes('hình nón') || low.includes('khối nón'));
   if (hasCyl || hasCone) {
     const rM = raw.match(/bán\s+kính(?:\s+đáy)?\s*(?:là\s*)?([rR](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm)?)?)/i);
     const hM = raw.match(/chiều\s+cao(?:\s+phần\s+hình\s+trụ)?\s*(?:là\s*)?([hH](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm)?)?)/i);
@@ -249,7 +300,7 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
   }
 
   // 2. Hình chóp / Tứ diện có đỉnh và chân đường cao chuẩn
-  if (low.includes('hình chóp') || low.includes('khối chóp') || low.includes('tứ diện')) {
+  if (allowSubject('TOAN') && (low.includes('hình chóp') || low.includes('khối chóp') || low.includes('tứ diện'))) {
     const pyrM = raw.match(/\b([A-Z])\.([A-Z]{3,4})\b/);
     const apex = pyrM ? pyrM[1] : 'S';
     const baseStr = pyrM ? pyrM[2] : low.includes('abcd') ? 'ABCD' : 'ABC';
@@ -275,7 +326,7 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
   }
 
   // 3. Hệ trục Oxyz CHỈ KHI câu chữ có "Oxyz" và tọa độ / mặt cầu thật
-  if (low.includes('oxyz')) {
+  if (allowSubject('TOAN') && low.includes('oxyz')) {
     const pts: OxyzPoint[] = [];
     const rePt = /\b([A-Z])\s*\(\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*\)/g;
     for (const m of raw.matchAll(rePt)) {
@@ -361,9 +412,10 @@ function extractVerifiedSpecFromPromptOnly(promptRaw: string): QuestionDiagramSp
   }
 
   if (
-    low.includes('mạch rlc') ||
-    low.includes('rlc nối tiếp') ||
-    (low.includes('điện áp xoay chiều') && (low.includes('cuộn cảm') || low.includes('tụ điện')))
+    allowSubject('VAT_LY') &&
+    (low.includes('mạch rlc') ||
+      low.includes('rlc nối tiếp') ||
+      (low.includes('điện áp xoay chiều') && (low.includes('cuộn cảm') || low.includes('tụ điện'))))
   ) {
     return {
       kind: 'wave_circuit',
@@ -386,12 +438,19 @@ function resolveVerifiedSpec(
 ): QuestionDiagramSpec | null {
   const spec = explicitSpec ?? question.diagramSpec ?? null;
   if (spec && typeof spec === 'object' && spec.kind) {
+    if (!isDiagramAllowedForSubject(spec.kind, question.subjectCode)) {
+      return null;
+    }
     const params = spec.params && typeof spec.params === 'object' ? spec.params : null;
     if (params && Object.keys(params).length > 0) {
       return spec;
     }
   }
-  return extractVerifiedSpecFromPromptOnly(question.prompt || '');
+  const inferred = extractVerifiedSpecFromPromptOnly(question.prompt || '', question.subjectCode);
+  if (inferred && !isDiagramAllowedForSubject(inferred.kind, question.subjectCode)) {
+    return null;
+  }
+  return inferred;
 }
 
 interface TexPinProps {

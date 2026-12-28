@@ -155,6 +155,7 @@ export const App: React.FC = () => {
   const [challengeOpen, setChallengeOpen] = useState<boolean>(launchParams.isStartChallenge);
   const [activeAlarmId, setActiveAlarmId] = useState<string>(launchParams.alarmId);
   const [challengeSubjectHint, setChallengeSubjectHint] = useState<string | undefined>(undefined);
+  const [activeStudySubject, setActiveStudySubject] = useState<string | undefined>(undefined);
   const [fromRingingAlarm, setFromRingingAlarm] = useState<boolean>(launchParams.isStartChallenge);
   const [challengeMinimized, setChallengeMinimized] = useState<boolean>(false);
 
@@ -950,83 +951,90 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Màn Giải câu hỏi báo thức — khóa toàn màn hình (z-index cao nhất) khi mở từ báo thức đang reo */}
+      {/* Màn Giải câu hỏi báo thức — luôn mở dạng Popup khóa toàn màn hình (z-index cao nhất), không có nút bỏ qua */}
       {challengeOpen && !challengeMinimized ? (
         <div
-          style={
-            fromRingingAlarm
-              ? {
-                  position: 'fixed',
-                  inset: 0,
-                  zIndex: 9100,
-                  background: 'var(--bg-paper)',
-                  overflowY: 'auto',
-                  padding: '16px 12px calc(env(safe-area-inset-bottom, 0px) + 24px)',
-                }
-              : undefined
-          }
-          role={fromRingingAlarm ? 'dialog' : undefined}
-          aria-modal={fromRingingAlarm ? true : undefined}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9100,
+            background: 'var(--bg-paper)',
+            overflowY: 'auto',
+            padding: '16px 12px calc(env(safe-area-inset-bottom, 0px) + 24px)',
+          }}
+          role="dialog"
+          aria-modal={true}
+          aria-label="Thử thách mở khóa báo thức"
         >
-          {!fromRingingAlarm && (
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-              <button
-                type="button"
-                className="btn btn-ghost btn-compact"
-                onClick={() => setChallengeMinimized(true)}
-              >
-                Thu nhỏ tạm
-              </button>
-            </div>
-          )}
-          <WakeChallengeScreen
-            alarmId={activeAlarmId}
-            subjectCodeHint={challengeSubjectHint}
-            groups={hub?.groups}
-            wallet={wallet}
-            isGuestLocalMode={isGuestLocalMode}
-            fromRingingAlarm={fromRingingAlarm}
-            ringNonce={ringNonce}
-            onWalletUpdated={(w) => setWallet(w)}
-            onSolveWindowExpired={() => {
-              const allList = isGuestLocalMode ? localAlarms : hub?.alarms || [];
-              const matched =
-                allList.find((a) => a.alarmId === activeAlarmId) ||
-                (activeAlarmId
-                  ? {
-                      alarmId: activeAlarmId,
-                      localTime: '06:00',
-                      timeZone: 'Asia/Ho_Chi_Minh',
-                      weekdays: [1, 2, 3, 4, 5, 6, 7],
-                      enabled: true,
-                      label: 'Báo thức Sáng Chính chưa hoàn thành',
-                      subjectCode: 'TOAN',
-                      challengeMode: 'short_review' as const,
-                      revision: 1,
-                      iosSyncStatus: 'synced' as const,
-                      iosSyncLabelVi: 'Đã đồng bộ',
-                      shortcutUrl: '',
-                      wakeChallengeUrl: '',
-                    }
-                  : null);
-              if (matched) {
-                setRingingAlarm(matched);
-              }
-            }}
-            onFinishedAndBack={(bannerMsg) => {
-              const cleanUrl = new URL(window.location.href);
-              cleanUrl.searchParams.delete('action');
-              cleanUrl.searchParams.delete('alarmId');
-              window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
-              setFromRingingAlarm(false);
-              setChallengeOpen(false);
-              setChallengeMinimized(false);
-              if (bannerMsg) setActionBannerVi(bannerMsg);
-              void loadHubData();
-            }}
-          />
+          <div style={{ maxWidth: 680, margin: '0 auto' }}>
+            <WakeChallengeScreen
+              alarmId={activeAlarmId}
+              subjectCodeHint={challengeSubjectHint}
+              groups={hub?.groups}
+              wallet={wallet}
+              isGuestLocalMode={isGuestLocalMode}
+              fromRingingAlarm={fromRingingAlarm}
+              skipOpeningScene={true}
+              ringNonce={ringNonce}
+              onWalletUpdated={(w) => setWallet(w)}
+              onSolveWindowExpired={() => {
+                const allList = isGuestLocalMode ? localAlarms : hub?.alarms || [];
+                const matched =
+                  allList.find((a) => a.alarmId === activeAlarmId) ||
+                  (activeAlarmId
+                    ? {
+                        alarmId: activeAlarmId,
+                        localTime: '06:00',
+                        timeZone: 'Asia/Ho_Chi_Minh',
+                        weekdays: [1, 2, 3, 4, 5, 6, 7],
+                        enabled: true,
+                        label: 'Báo thức chưa hoàn thành',
+                        subjectCode: challengeSubjectHint || 'TOAN',
+                        challengeMode: 'short_review' as const,
+                        revision: 1,
+                        iosSyncStatus: 'synced' as const,
+                        iosSyncLabelVi: 'Đã đồng bộ',
+                        shortcutUrl: '',
+                        wakeChallengeUrl: '',
+                      }
+                    : null);
+                if (matched) {
+                  setRingingAlarm(matched);
+                }
+              }}
+              onEnterStudyDesk={(solvedSubjectCode) => {
+                const cleanUrl = new URL(window.location.href);
+                cleanUrl.searchParams.delete('action');
+                cleanUrl.searchParams.delete('alarmId');
+                window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
+                const targetSubj =
+                  (solvedSubjectCode || challengeSubjectHint || '').trim().toUpperCase() || undefined;
+                if (targetSubj && targetSubj !== 'AUTO') {
+                  setActiveStudySubject(targetSubj);
+                }
+                setFromRingingAlarm(false);
+                setChallengeOpen(false);
+                setChallengeMinimized(false);
+                setActiveTab('cafe');
+                void loadHubData();
+              }}
+              onFinishedAndBack={(bannerMsg) => {
+                const cleanUrl = new URL(window.location.href);
+                cleanUrl.searchParams.delete('action');
+                cleanUrl.searchParams.delete('alarmId');
+                window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
+                setFromRingingAlarm(false);
+                setChallengeOpen(false);
+                setChallengeMinimized(false);
+                if (bannerMsg) setActionBannerVi(bannerMsg);
+                void loadHubData();
+              }}
+            />
+          </div>
         </div>
-      ) : activeTab === 'cafe' ? (
+      ) : null}
+
+      {activeTab === 'cafe' ? (
         isGuestLocalMode ? (
           <section className="card card-green" style={{ textAlign: 'center', padding: '24px 16px' }}>
             <h2 className="section-heading" style={{ justifyContent: 'center' }}>
@@ -1061,6 +1069,7 @@ export const App: React.FC = () => {
                 initialChannelId={cafeChannelTarget?.channelId}
                 initialZone="solo-study-room"
                 initialSubjectCode={
+                  activeStudySubject ||
                   hub?.activeFocusShift?.subjectCode ||
                   hub?.alarms?.[0]?.subjectCode ||
                   session.user.selectedSubjects?.[0]
@@ -1299,6 +1308,9 @@ export const App: React.FC = () => {
               })
             }
             onOpenGroupCafeRoom={(opts) => {
+              if (opts.subjectCode) {
+                setActiveStudySubject(opts.subjectCode.toUpperCase());
+              }
               setCafeChannelTarget({
                 channelId: opts.channelId,
                 nonce: Date.now(),

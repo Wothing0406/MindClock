@@ -17,7 +17,6 @@ const FULL_VOLUME_RAMP_SECONDS = 45;
 export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
   alarm,
   onOpenQuestionToStop,
-  onWakeGrace5m,
   onDismissNormalOrAutoStop,
   onSnoozeNormal,
 }) => {
@@ -183,24 +182,12 @@ export const WebAlarmRingerModal: React.FC<WebAlarmRingerModalProps> = ({
               style={{ fontSize: '0.9rem', lineHeight: 1.45, marginBottom: 4 }}
             >
               {isStudySchedule
-                ? 'Đến giờ vào bàn rồi. Mở phiên học ngay hoặc làm câu chốt ca khi xong nhé.'
-                : 'Tạm im 5 phút để rửa mặt cho tỉnh. Giải xong 1 câu 15 giây mới đóng hẳn chuông.'}
+                ? 'Đến giờ hẹn học rồi. Giải 1 câu khởi động để tắt chuông và vào thẳng bàn học.'
+                : 'Bắt buộc giải xong 1 câu hỏi đúng môn đã hẹn để tắt hẳn chuông và vào bàn học.'}
             </div>
-            {!isStudySchedule && onWakeGrace5m && (
-              <button
-                type="button"
-                className="btn btn-primary btn-full"
-                onClick={() => {
-                  soundEngine.stopAlarmAudio();
-                  onWakeGrace5m(alarm);
-                }}
-              >
-                Đã dậy (Tạm im 5p)
-              </button>
-            )}
             <button
               type="button"
-              className={`btn ${!isStudySchedule && onWakeGrace5m ? 'btn-secondary' : 'btn-primary'} btn-full`}
+              className="btn btn-primary btn-full"
               onClick={() => {
                 soundEngine.stopAlarmAudio();
                 onOpenQuestionToStop(alarm.alarmId);

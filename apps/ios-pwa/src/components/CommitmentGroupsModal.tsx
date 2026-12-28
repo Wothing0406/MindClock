@@ -66,6 +66,12 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
   const [wakeupFeed, setWakeupFeed] = useState<GroupWakeupFeedItem[]>([]);
   const [friends, setFriends] = useState<CommunityStudentCard[]>([]);
   const [incomingFriendReqs, setIncomingFriendReqs] = useState<FriendRequestItem[]>([]);
+  const [friendSearchQuery, setFriendSearchQuery] = useState('');
+  const [friendSearchResults, setFriendSearchResults] = useState<CommunityStudentCard[]>([]);
+  const [friendSearchDone, setFriendSearchDone] = useState(false);
+  const [searchingFriends, setSearchingFriends] = useState(false);
+  const [sendingFriendId, setSendingFriendId] = useState<string | null>(null);
+  const [sentFriendIds, setSentFriendIds] = useState<Record<string, boolean>>({});
 
   // Hẹn chuông học nhóm & Hũ Kèo
   const [pactTime, setPactTime] = useState('20:00');
@@ -474,6 +480,118 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
             ))}
           </div>
         )}
+
+        {/* Tìm & kết bạn trực tiếp */}
+        <div className="sub-box-soft" style={{ marginBottom: 12 }}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const cleanQ = friendSearchQuery.trim();
+              if (cleanQ.length < 2) {
+                setErrorVi('Nhập ít nhất 2 ký tự để tìm bạn.');
+                return;
+              }
+              setSearchingFriends(true);
+              setErrorVi(null);
+              try {
+                const found = await iosApi.searchStudents({ q: cleanQ });
+                setFriendSearchResults(found.slice(0, 5));
+                setFriendSearchDone(true);
+              } catch (err) {
+                setErrorVi(err instanceof Error ? err.message : 'Chưa tìm được bạn học.');
+              } finally {
+                setSearchingFriends(false);
+              }
+            }}
+            style={{ display: 'flex', gap: 6, alignItems: 'center' }}
+          >
+            <input
+              type="text"
+              className="input-field"
+              style={{ flex: 1, minWidth: 0 }}
+              placeholder="Tìm bạn theo tên để kết bạn..."
+              value={friendSearchQuery}
+              onChange={(e) => {
+                setFriendSearchQuery(e.target.value);
+                if (friendSearchDone && e.target.value.trim() === '') {
+                  setFriendSearchResults([]);
+                  setFriendSearchDone(false);
+                }
+              }}
+            />
+            <button
+              type="submit"
+              className="btn btn-secondary btn-compact"
+              disabled={searchingFriends}
+              style={{ flexShrink: 0 }}
+            >
+              {searchingFriends ? 'Đang tìm...' : 'Tìm bạn'}
+            </button>
+          </form>
+
+          {friendSearchDone && friendSearchResults.length === 0 && (
+            <p className="muted-sm" style={{ margin: '8px 0 0' }}>
+              Chưa thấy bạn phù hợp với từ khóa này.
+            </p>
+          )}
+
+          {friendSearchResults.length > 0 && (
+            <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
+              {friendSearchResults.map((st) => {
+                const isAlreadyFriend =
+                  st.friendshipStatus === 'friends' ||
+                  friends.some((f) => f.userId === st.userId);
+                const isPending =
+                  sentFriendIds[st.userId] || st.friendshipStatus === 'pending_outgoing';
+                return (
+                  <div
+                    key={st.userId}
+                    className="row-between"
+                    style={{ gap: 8, paddingTop: 4, borderTop: '1px solid var(--border)' }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <strong style={{ fontSize: '0.88rem', display: 'block' }}>
+                        {st.alias}
+                      </strong>
+                      <span className="muted-sm">{st.gradeLevel}</span>
+                    </div>
+                    {isAlreadyFriend ? (
+                      <span className="pill pill-green">Đã là bạn</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-compact"
+                        disabled={isPending || sendingFriendId === st.userId}
+                        style={{ flexShrink: 0 }}
+                        onClick={async () => {
+                          setSendingFriendId(st.userId);
+                          setErrorVi(null);
+                          try {
+                            await iosApi.sendFriendRequest(st.userId);
+                            setSentFriendIds((prev) => ({ ...prev, [st.userId]: true }));
+                            setNoticeVi(`Đã gửi lời mời kết bạn cho ${st.alias}.`);
+                          } catch (err) {
+                            setErrorVi(
+                              err instanceof Error ? err.message : 'Chưa gửi được lời mời kết bạn.'
+                            );
+                          } finally {
+                            setSendingFriendId(null);
+                          }
+                        }}
+                      >
+                        {isPending
+                          ? 'Đã gửi'
+                          : sendingFriendId === st.userId
+                            ? 'Đang gửi...'
+                            : 'Kết bạn'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {/* Lời mời vào nhóm */}
         {cgHub.incomingInvites.length > 0 && (

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   renderLatexSegmentHtml,
+  repairCorruptedLatex,
   splitExplanationSteps,
   splitIntoMathSegments,
 } from '../lib/mathChemFormatter';
@@ -18,7 +19,7 @@ export const MathText: React.FC<MathTextProps> = ({
   style,
   as = 'span',
 }) => {
-  const raw = text || '';
+  const raw = useMemo(() => repairCorruptedLatex(text || ''), [text]);
   const multiLine = raw.includes('\n');
   const lines = useMemo(
     () => (multiLine ? raw.split('\n').filter((l) => l.trim().length > 0) : [raw]),

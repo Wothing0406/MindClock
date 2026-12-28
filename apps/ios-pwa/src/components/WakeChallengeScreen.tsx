@@ -14,12 +14,20 @@ import {
   SharedWalletSnapshot,
 } from '../types';
 import { MathInputKeypad } from './MathInputKeypad';
-import { MathText } from './MathText';
+import { MathText, StepExplanationList } from './MathText';
 import {
   QuestionFields,
   createEmptyAnswerDraft,
   isAnswerDraftComplete,
 } from './QuestionFields';
+
+function getLocalPeriodLabelVi(): string {
+  const h = new Date().getHours();
+  if (h >= 4 && h < 11) return 'buổi sáng';
+  if (h >= 11 && h < 14) return 'buổi trưa';
+  if (h >= 14 && h < 18) return 'buổi chiều';
+  return 'buổi tối';
+}
 
 interface WakeChallengeScreenProps {
   alarmId: string;
@@ -32,6 +40,7 @@ interface WakeChallengeScreenProps {
   ringNonce?: number;
   onWalletUpdated?: (wallet: SharedWalletSnapshot) => void;
   onSolveWindowExpired?: () => void;
+  onEnterStudyDesk?: (subjectCode: string) => void;
   onFinishedAndBack: (bannerNoticeVi?: string) => void;
 }
 
@@ -48,6 +57,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
   ringNonce = 0,
   onWalletUpdated,
   onSolveWindowExpired,
+  onEnterStudyDesk,
   onFinishedAndBack,
 }) => {
   const reduceMotion =
@@ -279,10 +289,11 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
         });
       }
       soundEngine.playRewardChime('correct');
+      const periodVi = getLocalPeriodLabelVi();
       setCompletedInfo({
         messageVi: isGuestLocalMode
-          ? 'Chính xác! Bạn đã giải xong câu hỏi báo thức sáng nay.'
-          : 'Đã ghi nhận hoàn thành trên máy! Ngay khi có mạng, kết quả sẽ tự báo cho nhóm của bạn.',
+          ? `Chính xác! Bạn đã hoàn thành câu khởi động ${periodVi}.`
+          : `Đã ghi nhận hoàn thành ${periodVi} trên máy! Ngay khi có mạng, kết quả sẽ tự báo cho nhóm.`,
         explanationVi: matched.explanationVi || '',
         savedOffline: true,
       });
@@ -507,23 +518,35 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
                 <span>{completedInfo.messageVi}</span>
               </div>
               {completedInfo.explanationVi && (
-                <div className="sub-box-soft" style={{ fontSize: '0.9rem', lineHeight: 1.48, marginBottom: 10 }}>
-                  <strong>Giải thích nhanh:</strong> <MathText text={completedInfo.explanationVi} />
+                <div className="sub-box-soft" style={{ fontSize: '0.9rem', lineHeight: 1.5, marginBottom: 12 }}>
+                  <strong style={{ display: 'block', marginBottom: 4 }}>Giải thích từng ý &amp; các bước:</strong>
+                  <StepExplanationList text={completedInfo.explanationVi} maxLines={10} />
                 </div>
               )}
-              <button
-                type="button"
-                className="btn btn-primary btn-full"
-                onClick={() =>
-                  onFinishedAndBack(
-                    completedInfo.skippedZeroReward
-                      ? 'Đã bỏ lượt câu hỏi buổi sáng hôm nay (0 Chuỗi · 0 EXP).'
-                      : undefined
-                  )
-                }
-              >
-                Về trang Báo thức
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {onEnterStudyDesk && !completedInfo.skippedZeroReward ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-full"
+                    onClick={() => onEnterStudyDesk(question.subjectCode)}
+                  >
+                    Vào bàn học
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={`btn ${onEnterStudyDesk && !completedInfo.skippedZeroReward ? 'btn-secondary' : 'btn-primary'} btn-full`}
+                  onClick={() =>
+                    onFinishedAndBack(
+                      completedInfo.skippedZeroReward
+                        ? `Đã bỏ lượt câu hỏi ${getLocalPeriodLabelVi()} hôm nay (0 Chuỗi · 0 EXP).`
+                        : undefined
+                    )
+                  }
+                >
+                  {onEnterStudyDesk && !completedInfo.skippedZeroReward ? 'Đóng' : 'Về trang Báo thức'}
+                </button>
+              </div>
             </div>
           ) : (
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -585,7 +608,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
                         (x) => x.questionId === question.questionId
                       );
                       setCompletedInfo({
-                        messageVi: 'Đã bỏ lượt câu hỏi buổi sáng hôm nay (0 Chuỗi · 0 EXP).',
+                        messageVi: `Đã bỏ lượt câu hỏi ${getLocalPeriodLabelVi()} hôm nay (0 Chuỗi · 0 EXP).`,
                         explanationVi:
                           question.explanationVi ||
                           localMatch?.explanationVi ||
