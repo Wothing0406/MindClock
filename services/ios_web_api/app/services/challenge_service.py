@@ -282,17 +282,25 @@ class ChallengeService:
             question=question,
             client_attempt_id=body.client_attempt_id,
         )
+        armor_hit = completion.get('matrixArmorUpdated')
+        base_msg = 'Chính xác! Đã báo cho nhóm học của bạn biết bạn đã dậy và hoàn thành bài sáng nay.'
+        if isinstance(armor_hit, dict) and int(armor_hit.get('damageDealt') or 0) > 0:
+            base_msg = (
+                f"{base_msg} Đã trừ {armor_hit['damageDealt']} giáp "
+                f"\"{armor_hit.get('topicTitleVi') or ''}\" (còn {armor_hit['armorRemaining']})."
+            )
         result_payload = {
             'isCorrect': True,
             'completed': True,
             'statusLabelVi': 'Đã dậy & hoàn thành',
-            'messageVi': 'Chính xác! Đã báo cho nhóm học của bạn biết bạn đã dậy và hoàn thành bài sáng nay.',
+            'messageVi': base_msg,
             'explanationVi': str(question.get('explanationVi') or ''),
             'xpAwarded': completion['xpAwarded'],
             'coinsAwarded': completion['coinsAwarded'],
             'potPayoutCoins': completion.get('potPayoutCoins', 0),
             'totalCoins': completion['totalCoins'],
             'localDate': completion['localDate'],
+            'matrixArmorUpdated': armor_hit,
         }
         self.auth_repo.save_idempotency(
             user_id=user.id,

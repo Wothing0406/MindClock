@@ -16,11 +16,20 @@ func _run() -> void:
 		"titleVi": "Đề cương Toán giữa kỳ II",
 		"subjectCode": "TOAN",
 		"topics": [
-			{"topicId": "nguyen_ham_tich_phan", "topicTitleVi": "Nguyên hàm - Tích phân"},
+			{"cellId": "cell_99", "topicId": "nguyen_ham_tich_phan", "topicTitleVi": "Nguyên hàm - Tích phân"},
 		],
 	})
 	if cs.get_active_matrix_id_for_subject("TOAN") != "mtx_123":
 		printerr("FAIL: expected active matrix id for TOAN")
+		quit(1)
+		return
+	var cp_ok: Dictionary = cs.build_matrix_checkpoint_submit_payload("TOAN", "nguyen_ham_tich_phan", true)
+	if str(cp_ok.get("cellId", "")) != "cell_99" or int(cp_ok.get("correctCount", 0)) != 1 or int(cp_ok.get("totalCount", 0)) != 1:
+		printerr("FAIL: bad matrix checkpoint payload: ", cp_ok)
+		quit(1)
+		return
+	if not cs.build_matrix_checkpoint_submit_payload("VAT_LY", "nguyen_ham_tich_phan", true).is_empty():
+		printerr("FAIL: checkpoint payload must not fire on mismatched subject")
 		quit(1)
 		return
 	if not cs.get_active_matrix_id_for_subject("VAT_LY").is_empty():

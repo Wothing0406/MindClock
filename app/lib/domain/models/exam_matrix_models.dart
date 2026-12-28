@@ -146,6 +146,7 @@ class ExamMatrixItem {
       'activeMatrixSubject': subjectCode,
       'activeMatrixTopics': confirmed
           .map((ExamMatrixCellItem c) => <String, String>{
+                'cellId': c.id,
                 'topicId': c.topicId,
                 'topicTitleVi': c.topicTitleVi,
               })

@@ -185,3 +185,24 @@ def test_wake_challenge_prioritizes_active_personal_and_group_matrix_with_isolat
     res_out = svc.get_wake_challenge(user_out, alarm_id='o1', subject_code='TOAN')
     assert 'activeMatrix' not in res_out
     assert res_out['question']['questionId'] in ('q_other_topic', 'q_matrix_topic')
+
+    # 4. Auto-damage matrix armor on correct morning wake completion (12 HP)
+    comp = svc.repo.record_completed_challenge_atomic(
+        user_id=user_a.id,
+        alarm_id='a1',
+        local_date='2026-12-28',
+        time_zone='Asia/Ho_Chi_Minh',
+        question={
+            'questionId': 'q_matrix_topic',
+            'subjectCode': 'TOAN',
+            'topicId': 'nguyen_ham_tich_phan',
+        },
+        client_attempt_id='att_a1',
+    )
+    db.commit()
+    armor = comp['matrixArmorUpdated']
+    assert armor is not None
+    assert armor['matrixId'] == 'mtx_a'
+    assert armor['cellId'] == 'cell_left'
+    assert armor['damageDealt'] == 12
+    assert armor['armorRemaining'] == 13

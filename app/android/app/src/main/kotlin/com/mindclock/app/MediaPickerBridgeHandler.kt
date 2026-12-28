@@ -40,7 +40,14 @@ class MediaPickerBridgeHandler(private val activity: Activity) {
             "pickScheduleFile" -> launchDocumentPicker(
                 requestCode = REQUEST_CODE_PICK_SCHEDULE,
                 mimeType = "*/*",
-                extraMimeTypes = arrayOf("image/*", "application/pdf", "text/*", "application/json"),
+                extraMimeTypes = arrayOf(
+                    "image/*",
+                    "application/pdf",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "application/msword",
+                    "text/*",
+                    "application/json",
+                ),
                 result = result,
             )
             "previewAudio" -> {

@@ -808,6 +808,7 @@ var _wallet_http: HTTPRequest = null
 var _wallet_mut_http: HTTPRequest = null
 var _room_cache_http: HTTPRequest = null
 var _matrix_http: HTTPRequest = null
+var _matrix_submit_http: HTTPRequest = null
 var _matrix_fetch_scope: String = "personal"
 
 # Ma trận đề cương đang kích hoạt (cá nhân / nhóm)
@@ -816,6 +817,7 @@ var active_matrix_title: String = ""
 var active_matrix_subject: String = ""
 var active_matrix_topics: Array[String] = []
 var active_matrix_topic_titles: Dictionary = {}
+var active_matrix_cell_ids: Dictionary = {}
 
 var served_drink_id: String = "ca-phe-sua-da"
 var owned_drinks: Dictionary = {"ca-phe-sua-da": true}
@@ -1774,6 +1776,10 @@ func _setup_http_nodes() -> void:
 	add_child(_matrix_http)
 	_matrix_http.request_completed.connect(_on_matrix_http_completed)
 
+	_matrix_submit_http = HTTPRequest.new()
+	_matrix_submit_http.timeout = 8.0
+	add_child(_matrix_submit_http)
+
 
 func is_online_connected() -> bool:
 	return _ws_connected
@@ -1887,6 +1893,7 @@ func clear_active_matrix() -> void:
 	active_matrix_subject = ""
 	active_matrix_topics.clear()
 	active_matrix_topic_titles.clear()
+	active_matrix_cell_ids.clear()
 
 
 func apply_active_matrix(m: Dictionary) -> void:
@@ -1899,6 +1906,7 @@ func apply_active_matrix(m: Dictionary) -> void:
 	active_matrix_subject = subj
 	active_matrix_topics.clear()
 	active_matrix_topic_titles.clear()
+	active_matrix_cell_ids.clear()
 	var raw_topics = m.get("topics", m.get("cells", []))
 	if raw_topics is Array:
 		for item in raw_topics:
@@ -1911,12 +1919,56 @@ func apply_active_matrix(m: Dictionary) -> void:
 				var tlbl: String = str(item.get("topicTitleVi", item.get("topic_title_vi", ""))).strip_edges()
 				if not tlbl.is_empty():
 					active_matrix_topic_titles[tid] = tlbl
+				var cid: String = str(item.get("cellId", item.get("id", ""))).strip_edges()
+				if not cid.is_empty():
+					active_matrix_cell_ids[tid] = cid
 			elif item is String:
 				var tid_s: String = item.strip_edges().to_lower()
 				if not tid_s.is_empty() and tid_s != "general" and not active_matrix_topics.has(tid_s):
 					active_matrix_topics.append(tid_s)
 	if active_matrix_subject == burn_subject and not active_matrix_topics.is_empty():
 		deep_focus_topic_id = active_matrix_topics[0]
+
+
+func resolve_matrix_cell_id_for_topic(subject_code: String, topic_id: String) -> String:
+	var clean: String = subject_code.strip_edges().to_upper()
+	if active_matrix_id.is_empty() or active_matrix_subject != clean or active_matrix_cell_ids.is_empty():
+		return ""
+	var t_clean: String = topic_id.strip_edges().to_lower()
+	if active_matrix_cell_ids.has(t_clean):
+		return str(active_matrix_cell_ids[t_clean])
+	for k in active_matrix_cell_ids.keys():
+		var ks: String = str(k)
+		if not t_clean.is_empty() and (ks in t_clean or t_clean in ks):
+			return str(active_matrix_cell_ids[k])
+	for tid in active_matrix_topics:
+		if active_matrix_cell_ids.has(tid):
+			return str(active_matrix_cell_ids[tid])
+	return ""
+
+
+func build_matrix_checkpoint_submit_payload(subject_code: String, topic_id: String, is_ok: bool) -> Dictionary:
+	var cid: String = resolve_matrix_cell_id_for_topic(subject_code, topic_id)
+	if cid.is_empty():
+		return {}
+	return {
+		"cellId": cid,
+		"correctCount": 1 if is_ok else 0,
+		"totalCount": 1,
+	}
+
+
+func _post_matrix_armor_hit(subject_code: String, topic_id: String, is_ok: bool) -> void:
+	var base: String = resolve_effective_api_base()
+	if base.is_empty() or auth_token.is_empty() or _matrix_submit_http == null:
+		return
+	var payload: Dictionary = build_matrix_checkpoint_submit_payload(subject_code, topic_id, is_ok)
+	if payload.is_empty():
+		return
+	if _matrix_submit_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		return
+	var url: String = base + "/v1/matrices/" + active_matrix_id + "/checkpoint-submit"
+	_matrix_submit_http.request(url, _auth_headers(), HTTPClient.METHOD_POST, JSON.stringify(payload))
 
 
 func get_active_matrix_id_for_subject(subject_code: String) -> String:
@@ -2037,6 +2089,7 @@ func _emit_learning_attempt(q_item: Dictionary, is_ok: bool, student_txt: String
 		"detectedMisconceptionVi": diag_txt,
 		"stepByStepFixVi": fix_txt,
 	})
+	_post_matrix_armor_hit(str(q_item.get("subject", burn_subject)), str(q_item.get("topic_id", "cafe_topic")), is_ok)
 	state_updated.emit()
 
 

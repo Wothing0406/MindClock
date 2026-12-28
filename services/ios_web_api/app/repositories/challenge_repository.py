@@ -562,6 +562,13 @@ class ChallengeRepository:
                     )
                 sm.reward_claimed_date = local_date
 
+        matrix_armor_updated = self._apply_matrix_armor_hit(
+            user_id=user_id,
+            subject_code=str(question.get('subjectCode') or 'TOAN'),
+            topic_id=str(question.get('topicId') or ''),
+            damage=12,
+        )
+
         self.db.flush()
 
         peer_user_ids: list[str] = [user_id]
@@ -581,8 +588,64 @@ class ChallengeRepository:
             'coinsAwarded': coins_added,
             'potPayoutCoins': pot_payout_coins,
             'totalCoins': wallet.coins,
+            'matrixArmorUpdated': matrix_armor_updated,
             'updatedGroupIds': notified_group_ids,
             'notifyUserIds': sorted(set(peer_user_ids)),
+        }
+
+    def _apply_matrix_armor_hit(
+        self,
+        *,
+        user_id: str,
+        subject_code: str,
+        topic_id: str,
+        damage: int = 12,
+    ) -> dict[str, Any] | None:
+        """Tự động trừ giáp ô ma trận `active` cùng môn khi học sinh trả lời đúng báo thức."""
+        clean_subj = (subject_code or '').strip().upper()
+        if not user_id or not clean_subj:
+            return None
+        ctx = self.find_active_matrix_context(user_id=user_id, subject_codes=[clean_subj])
+        if ctx is None:
+            return None
+        cells = list(
+            self.db.scalars(
+                select(ExamMatrixCell)
+                .where(
+                    ExamMatrixCell.matrix_id == ctx['matrixId'],
+                    ExamMatrixCell.user_confirmed.is_(True),
+                )
+                .order_by(ExamMatrixCell.order_index.asc())
+            ).all()
+        )
+        if not cells:
+            return None
+        t_clean = (topic_id or '').strip().lower()
+        target: ExamMatrixCell | None = None
+        if t_clean:
+            for c in cells:
+                c_tid = str(c.topic_id or '').strip().lower()
+                if c_tid and (c_tid == t_clean or c_tid in t_clean or t_clean in c_tid):
+                    target = c
+                    break
+        if target is None:
+            target = next(
+                (c for c in cells if int(c.armor_remaining or 0) > 0),
+                cells[0],
+            )
+        prev_hp = int(target.armor_remaining or 0)
+        new_hp = max(0, prev_hp - max(0, int(damage)))
+        dealt = prev_hp - new_hp
+        target.attempts_count = int(target.attempts_count or 0) + 1
+        target.correct_count = int(target.correct_count or 0) + 1
+        target.armor_remaining = new_hp
+        return {
+            'matrixId': ctx['matrixId'],
+            'titleVi': ctx['titleVi'],
+            'cellId': target.id,
+            'topicTitleVi': clean_student_text(str(target.topic_title_vi or '')),
+            'damageDealt': dealt,
+            'armorRemaining': new_hp,
         }
 
     def _normalize_evolving_doc(self, row: EvolvingFirestoreDoc) -> dict[str, Any] | None:

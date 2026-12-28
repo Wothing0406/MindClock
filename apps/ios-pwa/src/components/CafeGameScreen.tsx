@@ -220,7 +220,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
         ? [...activeMatrix.cells]
             .filter((c) => c.userConfirmed)
             .sort((a, b) => (b.armorRemaining > 0 ? 1 : 0) - (a.armorRemaining > 0 ? 1 : 0) || b.armorRemaining - a.armorRemaining)
-            .map((c) => ({ topicId: c.topicId, topicTitleVi: c.topicTitleVi }))
+            .map((c) => ({ cellId: c.id, topicId: c.topicId, topicTitleVi: c.topicTitleVi }))
         : undefined,
       autoEnterCafe: shouldAutoEnter,
       gradeLevel: user.gradeBand || 'Lớp 12',
