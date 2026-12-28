@@ -441,7 +441,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </section>
           )}
 
-          <WellbeingAndReviewPanel isGuestLocalMode={isGuestLocalMode} />
+          <WellbeingAndReviewPanel
+            isGuestLocalMode={isGuestLocalMode}
+            wakeTimeFromAlarm={
+              hub?.alarms?.find((a) => a.enabled)?.localTime || hub?.alarms?.[0]?.localTime || null
+            }
+            onStartMistakeReview={onOpenMistakeRepair}
+          />
 
           {!isGuestLocalMode && (
             <section className="card" style={{ marginBottom: 0 }}>

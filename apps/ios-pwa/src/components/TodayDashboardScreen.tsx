@@ -20,6 +20,7 @@ import { MathText } from './MathText';
 import {
   AlarmChallengeMode,
   AlarmItem,
+  ExamMatrixItem,
   HubData,
   LearningSummaryView,
   ProgressSummarySnapshot,
@@ -61,7 +62,7 @@ interface TodayDashboardScreenProps {
   onToggleAlarmEnabled: (alarm: AlarmItem, nextEnabled: boolean) => Promise<void>;
   onStartWakeChallengeNow: (alarmId: string, subjectHint?: string) => void;
   onOpenPracticeModal: (opts?: {
-    subTab?: 'exam' | 'tutor' | 'advisors';
+    subTab?: 'exam' | 'matrix' | 'tutor' | 'advisors';
     subjectCode?: string;
     questionCount?: number;
     timedExam?: boolean;
@@ -330,6 +331,32 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
     weeklyScheduleSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [scrollScheduleNonce]);
   const [buyingKey, setBuyingKey] = useState<string | null>(null);
+  const [activeMatrixCard, setActiveMatrixCard] = useState<ExamMatrixItem | null>(null);
+
+  useEffect(() => {
+    if (isGuestLocalMode) {
+      setActiveMatrixCard(null);
+      return;
+    }
+    let cancelled = false;
+    const pick = (list: ExamMatrixItem[]) =>
+      list.find((m) => m.status === 'active' && m.cells.length > 0) || null;
+    iosApi
+      .fetchExamMatricesVault('personal')
+      .then(async (pList) => {
+        const hit = pick(pList);
+        if (hit) {
+          if (!cancelled) setActiveMatrixCard(hit);
+          return;
+        }
+        const gList = await iosApi.fetchExamMatricesVault('group').catch(() => []);
+        if (!cancelled) setActiveMatrixCard(pick(gList));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [isGuestLocalMode, user.userId]);
   const [recoveringStreak, setRecoveringStreak] = useState<boolean>(false);
   const [questModal, setQuestModal] = useState<{
     questToken: string;
@@ -760,6 +787,65 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
           }
         }}
       />
+
+      {activeMatrixCard && (
+        <section className="card" style={{ marginBottom: 0 }} aria-label="Ma trận đang ôn">
+          <div className="row-between" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 700 }}>
+                Ma trận đang ôn · {activeMatrixCard.subjectLabelVi}
+              </div>
+              <strong
+                style={{
+                  display: 'block',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {activeMatrixCard.titleVi}
+              </strong>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-compact"
+              onClick={() =>
+                onOpenPracticeModal({
+                  subTab: 'matrix',
+                  subjectCode: activeMatrixCard.subjectCode,
+                })
+              }
+            >
+              Ôn tiếp
+            </button>
+          </div>
+          {activeMatrixCard.bossTotalHp > 0 && (
+            <>
+              <div
+                style={{
+                  height: 8,
+                  borderRadius: 6,
+                  background: '#e5e7eb',
+                  overflow: 'hidden',
+                  marginBottom: 4,
+                }}
+              >
+                <div
+                  style={{
+                    width: `${Math.max(0, Math.min(100, Math.round((activeMatrixCard.bossRemainingHp / activeMatrixCard.bossTotalHp) * 100)))}%`,
+                    height: '100%',
+                    background: activeMatrixCard.bossRemainingHp > 0 ? '#126f73' : '#15803d',
+                  }}
+                />
+              </div>
+              <div className="muted-sm" style={{ fontSize: '0.8rem' }}>
+                Giáp còn: {activeMatrixCard.bossRemainingHp}/{activeMatrixCard.bossTotalHp}
+                {activeMatrixCard.examDate ? ` · Thi: ${activeMatrixCard.examDate}` : ''}
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       {/* 2a. Khung Đầu Trang: Hôm nay Sáng / Chiều / Tối (đồng bộ sau reload) */}
       <section className="card mc-enter" aria-label="Lịch hôm nay Sáng Chiều Tối" style={{ marginBottom: 0 }}>

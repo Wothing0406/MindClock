@@ -227,7 +227,7 @@ export const App: React.FC = () => {
     defaultLabel?: string;
   } | null>(null);
   const [practiceModalOpts, setPracticeModalOpts] = useState<{
-    subTab?: 'exam' | 'tutor' | 'advisors';
+    subTab?: 'exam' | 'matrix' | 'tutor' | 'advisors';
     subjectCode?: string;
     questionCount?: number;
     timedExam?: boolean;

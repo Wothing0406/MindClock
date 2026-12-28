@@ -1,17 +1,30 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { iosApi } from '../lib/apiClient';
-import { Fsrs6Part2OptimizeResult, IfThenPlanResult, MctqResult } from '../types';
+import { getSubjectLabelVi } from '../lib/catalog';
+import { loadStoredMistakes } from '../lib/offlineStore';
+import { IfThenPlanResult, MctqResult } from '../types';
+import { MathText } from './MathText';
 
 const STORAGE_PLAN_KEY = 'mc_private_if_then_plan_v1';
 const STORAGE_SLEEP_LOGS_KEY = 'mc_private_sleep_logs_v1';
 
-type SubConfidence = 'strong' | 'shaky' | 'weak';
-
-const CONF_TO_STATE: Record<SubConfidence, { stability: number; elapsedDays: number; label: string }> = {
-  strong: { stability: 18, elapsedDays: 1, label: 'Chắc' },
-  shaky: { stability: 6, elapsedDays: 3, label: 'Mơ hồ' },
-  weak: { stability: 1.5, elapsedDays: 7, label: 'Hay quên' },
-};
+const QUICK_IF_THEN_PRESETS: Array<{ label: string; cue: string; action: string }> = [
+  {
+    label: 'Đặt máy xa giường',
+    cue: 'đến 22h45 vẫn cầm điện thoại',
+    action: 'đặt máy xa giường và đi ngủ',
+  },
+  {
+    label: '22h30 tắt thông báo',
+    cue: 'tới 22h30 học xong',
+    action: 'tắt thông báo mạng xã hội tới sáng',
+  },
+  {
+    label: 'Sạc ngoài bàn học',
+    cue: 'chuẩn bị lên giường ngủ',
+    action: 'cắm sạc máy ngoài bàn học',
+  },
+];
 
 function readSavedPlan(): IfThenPlanResult | null {
   try {
@@ -34,15 +47,15 @@ function readSleepLogs(): Array<{ bedTime: string; wakeTime: string }> {
 
 function parseHhmm(raw: string): number {
   const [h, m] = raw.split(':').map((n) => Number(n) || 0);
-  return ((h * 60 + m) % 1440 + 1440) % 1440;
+  return (((h * 60 + m) % 1440) + 1440) % 1440;
 }
 
 function forwardDiffMin(start: number, end: number): number {
-  return ((end - start) % 1440 + 1440) % 1440;
+  return (((end - start) % 1440) + 1440) % 1440;
 }
 
 function circularDiffMin(a: number, b: number): number {
-  const d = Math.abs(((a - b) % 1440 + 1440) % 1440);
+  const d = Math.abs((((a - b) % 1440) + 1440) % 1440);
   return Math.min(d, 1440 - d);
 }
 
@@ -78,7 +91,7 @@ function computeLocalMctq(
       const w = parseHhmm(d.wakeTime);
       return Array.from({ length: 96 }, (_, i) => {
         const cur = i * 15;
-        return b <= w ? (cur >= b && cur < w ? 1 : 0) : (cur >= b || cur < w ? 1 : 0);
+        return b <= w ? (cur >= b && cur < w ? 1 : 0) : cur >= b || cur < w ? 1 : 0;
       });
     });
     let match = 0;
@@ -90,7 +103,12 @@ function computeLocalMctq(
       }
     }
     sriScore = Math.round(Math.max(0, Math.min(100, 200 * (match / Math.max(1, total) - 0.5))) * 10) / 10;
-    sriNote = sriScore >= 80 ? 'Nhịp ngủ rất đều đặn.' : sriScore >= 60 ? 'Nhịp ngủ tương đối ổn.' : 'Giờ ngủ/thức còn dao động mạnh.';
+    sriNote =
+      sriScore >= 80
+        ? 'Nhịp ngủ rất đều đặn.'
+        : sriScore >= 60
+          ? 'Nhịp ngủ tương đối ổn.'
+          : 'Giờ ngủ/thức còn dao động mạnh.';
   }
 
   return {
@@ -118,63 +136,25 @@ function computeLocalMctq(
   };
 }
 
-function computeLocalFsrs6Part2(
-  subItems: Array<{ key: string; stability: number; elapsedDays: number }>
-): Fsrs6Part2OptimizeResult {
-  const decay = 0.1542;
-  const fac = Math.pow(0.9, -1 / decay) - 1;
-  const scores = [0, 0.1, 0.25, 0.5, 1];
-  const entries = subItems.map((it) => {
-    const r = Math.max(0, Math.min(1, Math.pow(1 + fac * (it.elapsedDays / Math.max(0.05, it.stability)), -decay)));
-    return { ...it, retrievability: Math.round(r * 10000) / 10000 };
-  });
-  let dist = [1, 0, 0, 0, 0];
-  for (const e of entries) {
-    const nd = [0, 0, 0, 0, 0];
-    for (let k = 0; k < 5; k++) {
-      nd[k] += dist[k] * (1 - e.retrievability);
-      if (k + 1 <= 4) nd[k + 1] += dist[k] * e.retrievability;
-    }
-    dist = nd;
-  }
-  const expectedScore = dist.reduce((acc, p, k) => acc + p * scores[k], 0);
-  const cliffBoostActive = entries.filter((e) => e.retrievability >= 0.8).length === 3;
-  const out = entries
-    .map((e) => {
-      const cliffBoost = cliffBoostActive && e.retrievability < 0.8;
-      const desiredRetention = cliffBoost ? 0.94 : 0.9;
-      const rawT = (e.stability / fac) * (Math.pow(desiredRetention, -1 / decay) - 1);
-      return {
-        ...e,
-        desiredRetention,
-        cliffBoost,
-        recommendedIntervalDays: Math.max(1, Math.min(365, Math.round(rawT))),
-      };
-    })
-    .sort((a, b) => a.retrievability - b.retrievability || a.key.localeCompare(b.key));
-  return {
-    subItems: out,
-    expectedScoreQd764: Math.round(expectedScore * 10000) / 10000,
-    randomGuessBaselineEv: 0.30625,
-    cliffBoostActive,
-    fourthItemCertaintyEvGain: cliffBoostActive ? 0.25 : 0,
-    noteVi: cliffBoostActive
-      ? 'Phát hiện vùng vách điểm 3/4 → 4/4 (+0,50đ): chỉ nâng mức nhớ mục tiêu lên 94% cho đúng 1 ý yếu.'
-      : 'Giữ mức nhớ mục tiêu chuẩn 90% cho từng tiểu ý để cân bằng khối lượng ôn.',
-  };
+interface WellbeingAndReviewPanelProps {
+  isGuestLocalMode?: boolean;
+  wakeTimeFromAlarm?: string | null;
+  onStartMistakeReview?: (subjectCode: string) => void;
 }
 
-export const WellbeingAndReviewPanel: React.FC<{ isGuestLocalMode?: boolean }> = ({
+export const WellbeingAndReviewPanel: React.FC<WellbeingAndReviewPanelProps> = ({
   isGuestLocalMode = false,
+  wakeTimeFromAlarm,
+  onStartMistakeReview,
 }) => {
-  const [schoolBed, setSchoolBed] = useState('23:00');
-  const [schoolWake, setSchoolWake] = useState('05:45');
-  const [freeBed, setFreeBed] = useState('00:00');
-  const [freeWake, setFreeWake] = useState('08:30');
+  const [schoolBed, setSchoolBed] = useState('22:45');
+  const [schoolWake, setSchoolWake] = useState(wakeTimeFromAlarm || '05:45');
+  const [freeBed, setFreeBed] = useState('23:30');
+  const [freeWake, setFreeWake] = useState('08:00');
   const [solMin, setSolMin] = useState(15);
+  const [showSleepDetails, setShowSleepDetails] = useState(false);
   const [mctq, setMctq] = useState<MctqResult | null>(null);
   const [mctqBusy, setMctqBusy] = useState(false);
-  const [mctqErr, setMctqErr] = useState<string | null>(null);
 
   const [cue, setCue] = useState('');
   const [action, setAction] = useState('');
@@ -182,19 +162,27 @@ export const WellbeingAndReviewPanel: React.FC<{ isGuestLocalMode?: boolean }> =
   const [planBusy, setPlanBusy] = useState(false);
   const [planErr, setPlanErr] = useState<string | null>(null);
 
-  const [confs, setConfs] = useState<Record<'a' | 'b' | 'c' | 'd', SubConfidence>>({
-    a: 'strong',
-    b: 'strong',
-    c: 'strong',
-    d: 'weak',
-  });
-  const [optRes, setOptRes] = useState<Fsrs6Part2OptimizeResult | null>(null);
-  const [optBusy, setOptBusy] = useState(false);
-  const [optErr, setOptErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (wakeTimeFromAlarm && /^\d{2}:\d{2}$/.test(wakeTimeFromAlarm)) {
+      setSchoolWake(wakeTimeFromAlarm);
+    }
+  }, [wakeTimeFromAlarm]);
+
+  const estimatedSleepHours = useMemo(() => {
+    const onset = (parseHhmm(schoolBed) + solMin) % 1440;
+    const diffMin = forwardDiffMin(onset, parseHhmm(schoolWake));
+    return Math.round((diffMin / 60) * 10) / 10;
+  }, [schoolBed, schoolWake, solMin]);
+
+  const suggestedBedTime = useMemo(
+    () => formatClock(parseHhmm(schoolWake) - 8 * 60 - solMin),
+    [schoolWake, solMin]
+  );
+
+  const realMistakes = useMemo(() => loadStoredMistakes().slice(0, 4), []);
 
   const handleCheckSleep = async () => {
     setMctqBusy(true);
-    setMctqErr(null);
     const nextLogs = [...readSleepLogs(), { bedTime: schoolBed, wakeTime: schoolWake }].slice(-14);
     try {
       window.localStorage.setItem(STORAGE_SLEEP_LOGS_KEY, JSON.stringify(nextLogs));
@@ -227,20 +215,21 @@ export const WellbeingAndReviewPanel: React.FC<{ isGuestLocalMode?: boolean }> =
     }
   };
 
-  const handleSavePlan = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (cue.trim().length < 3 || action.trim().length < 3) {
+  const savePlanValues = async (nextCue: string, nextAction: string) => {
+    const cleanCue = nextCue.trim();
+    const cleanAction = nextAction.trim();
+    if (cleanCue.length < 3 || cleanAction.length < 3) {
       setPlanErr('Nhập ngắn tình huống và việc sẽ làm (ít nhất 3 ký tự).');
       return;
     }
     setPlanBusy(true);
     setPlanErr(null);
     const localPlan: IfThenPlanResult = {
-      triggerCue: cue.trim(),
-      actionResponse: action.trim(),
+      triggerCue: cleanCue,
+      actionResponse: cleanAction,
       targetBedTime: schoolBed,
-      planStatementVi: `Nếu ${cue.trim()}, thì mình sẽ ${action.trim()}.`,
-      reminderNoteVi: `Gợi ý đặt nhắc nhẹ lúc ${formatClock((parseHhmm(schoolBed) - 20 + 1440) % 1440)} (trước giờ ngủ 20 phút).`,
+      planStatementVi: `Nếu ${cleanCue}, thì mình sẽ ${cleanAction}.`,
+      reminderNoteVi: `Gợi ý nhắc nhẹ lúc ${formatClock((parseHhmm(schoolBed) - 20 + 1440) % 1440)} (trước giờ ngủ 20 phút).`,
     };
     const commitLocal = (plan: IfThenPlanResult) => {
       setSavedPlan(plan);
@@ -259,8 +248,8 @@ export const WellbeingAndReviewPanel: React.FC<{ isGuestLocalMode?: boolean }> =
     }
     try {
       const plan = await iosApi.createIfThenSleepPlan({
-        triggerCue: cue.trim(),
-        actionResponse: action.trim(),
+        triggerCue: cleanCue,
+        actionResponse: cleanAction,
         targetBedTime: schoolBed,
       });
       commitLocal(plan);
@@ -271,185 +260,237 @@ export const WellbeingAndReviewPanel: React.FC<{ isGuestLocalMode?: boolean }> =
     }
   };
 
-  const handleOptimizePart2 = async () => {
-    setOptBusy(true);
-    setOptErr(null);
-    const subItems = (['a', 'b', 'c', 'd'] as const).map((k) => ({
-      key: k,
-      stability: CONF_TO_STATE[confs[k]].stability,
-      elapsedDays: CONF_TO_STATE[confs[k]].elapsedDays,
-    }));
-    if (isGuestLocalMode) {
-      setOptRes(computeLocalFsrs6Part2(subItems));
-      setOptBusy(false);
-      return;
-    }
-    try {
-      const res = await iosApi.optimizePart2SubItems(subItems);
-      setOptRes(res);
-    } catch {
-      setOptRes(computeLocalFsrs6Part2(subItems));
-    } finally {
-      setOptBusy(false);
-    }
+  const handleSavePlan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await savePlanValues(cue, action);
   };
 
   return (
     <div style={{ display: 'grid', gap: 12 }}>
-      <section className="card" style={{ marginBottom: 0 }} aria-label="Nhịp ngủ cá nhân">
+      <section className="card" style={{ marginBottom: 0 }} aria-label="Nhịp ngủ và giờ đi ngủ">
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-          <h3 className="section-heading" style={{ margin: 0 }}>Nhịp ngủ &amp; kế hoạch tối</h3>
-          <span className="pill pill-neutral">Riêng tư · Tự quản lý</span>
+          <h3 className="section-heading" style={{ margin: 0 }}>
+            Giờ đi ngủ &amp; kế hoạch tối
+          </h3>
+          <span
+            className={`pill ${estimatedSleepHours < 6.5 ? 'pill-amber' : 'pill-green'}`}
+          >
+            Dự kiến {String(estimatedSleepHours).replace('.', ',')}h · Dậy {schoolWake}
+          </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
-          <label className="field-label" style={{ display: 'grid', gap: 4 }}>
-            Ngủ ngày học
-            <input type="time" className="input-field" value={schoolBed} onChange={(e) => setSchoolBed(e.target.value)} />
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 10,
+          }}
+        >
+          <label
+            className="field-label"
+            style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}
+          >
+            Giờ ngủ tối nay
+            <input
+              type="time"
+              className="input-field"
+              style={{ width: 120 }}
+              value={schoolBed}
+              onChange={(e) => setSchoolBed(e.target.value)}
+            />
           </label>
-          <label className="field-label" style={{ display: 'grid', gap: 4 }}>
-            Dậy ngày học
-            <input type="time" className="input-field" value={schoolWake} onChange={(e) => setSchoolWake(e.target.value)} />
-          </label>
-          <label className="field-label" style={{ display: 'grid', gap: 4 }}>
-            Ngủ cuối tuần
-            <input type="time" className="input-field" value={freeBed} onChange={(e) => setFreeBed(e.target.value)} />
-          </label>
-          <label className="field-label" style={{ display: 'grid', gap: 4 }}>
-            Dậy cuối tuần
-            <input type="time" className="input-field" value={freeWake} onChange={(e) => setFreeWake(e.target.value)} />
-          </label>
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <label className="field-label" style={{ margin: 0, whiteSpace: 'nowrap' }}>
-            Phút dễ ngủ
-          </label>
-          <input
-            type="number"
-            min={0}
-            max={180}
-            className="input-field"
-            style={{ width: 84, flexShrink: 0 }}
-            value={solMin}
-            onChange={(e) => setSolMin(Math.max(0, Math.min(180, Number(e.target.value) || 0)))}
-          />
+          <span className="muted-sm">
+            Đủ 8 tiếng: ngủ trước <strong>{suggestedBedTime}</strong>
+          </span>
           <button
             type="button"
-            className="btn btn-primary btn-compact"
-            style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-            disabled={mctqBusy}
-            onClick={() => void handleCheckSleep()}
+            className="btn btn-ghost btn-compact"
+            onClick={() => setShowSleepDetails((v) => !v)}
           >
-            {mctqBusy ? 'Đang tính' : 'Xem nhịp ngủ'}
+            {showSleepDetails ? 'Thu gọn' : 'Chi tiết nhịp ngủ'}
           </button>
         </div>
 
-        {mctqErr && <p className="muted-sm" style={{ color: 'var(--coral)', margin: '4px 0' }}>{mctqErr}</p>}
-
-        {mctq && (
-          <div className="sub-box-soft" style={{ marginBottom: 10 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
-              <span className="pill pill-green">Ngày học: {String(mctq.tstWorkHours).replace('.', ',')}h</span>
-              <span className="pill pill-neutral">Cuối tuần: {String(mctq.tstFreeHours).replace('.', ',')}h</span>
-              <span className="pill pill-neutral">Lệch giờ: {String(mctq.socialJetlagHours).replace('.', ',')}h</span>
-              {mctq.sri?.sriScore != null && (
-                <span className="pill pill-green">Đều đặn: {String(mctq.sri.sriScore).replace('.', ',')}/100</span>
-              )}
+        {showSleepDetails && (
+          <div className="sub-box-soft" style={{ marginBottom: 10, display: 'grid', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <label className="field-label" style={{ display: 'grid', gap: 4 }}>
+                Dậy ngày học
+                <input
+                  type="time"
+                  className="input-field"
+                  value={schoolWake}
+                  onChange={(e) => setSchoolWake(e.target.value)}
+                />
+              </label>
+              <label className="field-label" style={{ display: 'grid', gap: 4 }}>
+                Phút dễ ngủ
+                <input
+                  type="number"
+                  min={0}
+                  max={180}
+                  className="input-field"
+                  value={solMin}
+                  onChange={(e) =>
+                    setSolMin(Math.max(0, Math.min(180, Number(e.target.value) || 0)))
+                  }
+                />
+              </label>
+              <label className="field-label" style={{ display: 'grid', gap: 4 }}>
+                Ngủ cuối tuần
+                <input
+                  type="time"
+                  className="input-field"
+                  value={freeBed}
+                  onChange={(e) => setFreeBed(e.target.value)}
+                />
+              </label>
+              <label className="field-label" style={{ display: 'grid', gap: 4 }}>
+                Dậy cuối tuần
+                <input
+                  type="time"
+                  className="input-field"
+                  value={freeWake}
+                  onChange={(e) => setFreeWake(e.target.value)}
+                />
+              </label>
             </div>
-            <strong style={{ display: 'block', marginBottom: 2 }}>{mctq.sleepBandVi}</strong>
-            <p className="muted-sm" style={{ margin: 0 }}>{mctq.guidanceVi}</p>
-            <p className="muted-sm" style={{ margin: '4px 0 0', fontSize: '0.76rem' }}>{mctq.disclaimerVi}</p>
+            <div>
+              <button
+                type="button"
+                className="btn btn-primary btn-compact"
+                disabled={mctqBusy}
+                onClick={() => void handleCheckSleep()}
+              >
+                {mctqBusy ? 'Đang tính...' : 'Xem nhịp ngủ'}
+              </button>
+            </div>
+            {mctq && (
+              <div style={{ display: 'grid', gap: 4 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <span className="pill pill-green">
+                    Ngày học: {String(mctq.tstWorkHours).replace('.', ',')}h
+                  </span>
+                  <span className="pill pill-neutral">
+                    Cuối tuần: {String(mctq.tstFreeHours).replace('.', ',')}h
+                  </span>
+                  <span className="pill pill-neutral">
+                    Lệch giờ: {String(mctq.socialJetlagHours).replace('.', ',')}h
+                  </span>
+                  {mctq.sri?.sriScore != null && (
+                    <span className="pill pill-green">
+                      Đều đặn: {String(mctq.sri.sriScore).replace('.', ',')}/100
+                    </span>
+                  )}
+                </div>
+                <strong>{mctq.sleepBandVi}</strong>
+                <p className="muted-sm" style={{ margin: 0 }}>
+                  {mctq.guidanceVi}
+                </p>
+              </div>
+            )}
           </div>
         )}
 
-        <form onSubmit={handleSavePlan} style={{ display: 'grid', gap: 8, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
-          <strong style={{ fontSize: '0.92rem' }}>Kế hoạch Nếu–Thì buổi tối</strong>
-          <input
-            type="text"
-            className="input-field"
-            placeholder="Nếu... (vd: lướt điện thoại lúc 22h45)"
-            value={cue}
-            onChange={(e) => setCue(e.target.value)}
-          />
-          <input
-            type="text"
-            className="input-field"
-            placeholder="Thì mình sẽ... (vd: đặt máy xa giường)"
-            value={action}
-            onChange={(e) => setAction(e.target.value)}
-          />
-          <button type="submit" className="btn btn-secondary btn-compact" disabled={planBusy}>
-            {planBusy ? 'Đang lưu' : 'Lưu kế hoạch'}
-          </button>
-          {planErr && <p className="muted-sm" style={{ color: 'var(--coral)', margin: 0 }}>{planErr}</p>}
-          {savedPlan && (
+        <div style={{ paddingTop: 10, borderTop: '1px solid var(--border)', display: 'grid', gap: 8 }}>
+          <strong style={{ fontSize: '0.9rem' }}>Chọn nhanh thói quen trước khi ngủ</strong>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {QUICK_IF_THEN_PRESETS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                className="btn btn-secondary btn-compact"
+                disabled={planBusy}
+                onClick={() => void savePlanValues(p.cue, p.action)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          {savedPlan ? (
             <div className="sub-box-soft" style={{ marginBottom: 0 }}>
               <strong>{savedPlan.planStatementVi}</strong>
               <div className="muted-sm">{savedPlan.reminderNoteVi}</div>
             </div>
+          ) : (
+            <form onSubmit={handleSavePlan} style={{ display: 'grid', gap: 6 }}>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Hoặc tự nhập: Nếu... (vd: lướt điện thoại lúc 22h45)"
+                value={cue}
+                onChange={(e) => setCue(e.target.value)}
+              />
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Thì mình sẽ... (vd: đặt máy xa giường)"
+                value={action}
+                onChange={(e) => setAction(e.target.value)}
+              />
+              <div>
+                <button type="submit" className="btn btn-secondary btn-compact" disabled={planBusy}>
+                  {planBusy ? 'Đang lưu...' : 'Lưu kế hoạch'}
+                </button>
+              </div>
+            </form>
           )}
-        </form>
+          {planErr && (
+            <p className="muted-sm" style={{ color: 'var(--coral)', margin: 0 }}>
+              {planErr}
+            </p>
+          )}
+        </div>
       </section>
 
-      <section className="card" style={{ marginBottom: 0 }} aria-label="Ưu tiên ôn câu Đúng Sai 4 ý">
+      <section className="card" style={{ marginBottom: 0 }} aria-label="Hàng đợi ôn câu sai">
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
-          <h3 className="section-heading" style={{ margin: 0 }}>Ưu tiên ôn ý yếu (Đúng/Sai 4 ý)</h3>
-          <span className="pill pill-green">Giữ trọn 1,00đ</span>
-        </div>
-        <p className="muted-sm" style={{ margin: '0 0 10px' }}>
-          Chọn mức độ nhớ của từng ý a–d để xếp thứ tự ôn lại trước (đúng 3/4 chỉ được 0,5đ, đúng cả 4 mới tròn 1,0đ).
-        </p>
-
-        <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
-          {(['a', 'b', 'c', 'd'] as const).map((k) => (
-            <div key={k} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <strong style={{ minWidth: 44 }}>Ý {k})</strong>
-              <div className="weekday-row" style={{ margin: 0 }}>
-                {(['strong', 'shaky', 'weak'] as const).map((level) => (
-                  <button
-                    key={level}
-                    type="button"
-                    className={`day-chip ${confs[k] === level ? 'day-chip-active' : ''}`}
-                    onClick={() => setConfs((prev) => ({ ...prev, [k]: level }))}
-                  >
-                    {CONF_TO_STATE[level].label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
+          <h3 className="section-heading" style={{ margin: 0 }}>
+            Câu sai cần ôn lại
+          </h3>
+          <span className="pill pill-green">{realMistakes.length} câu gần đây</span>
         </div>
 
-        <button type="button" className="btn btn-primary btn-compact" disabled={optBusy} onClick={() => void handleOptimizePart2()}>
-          {optBusy ? 'Đang tính' : 'Xem thứ tự ôn'}
-        </button>
-
-        {optErr && <p className="muted-sm" style={{ color: 'var(--coral)', margin: '6px 0 0' }}>{optErr}</p>}
-
-        {optRes && (
-          <div className="sub-box-soft" style={{ marginTop: 10, marginBottom: 0 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
-              <span className="pill pill-green">
-                Điểm kỳ vọng: {optRes.expectedScoreQd764.toFixed(2).replace('.', ',')}đ
-              </span>
-              {optRes.cliffBoostActive && (
-                <span className="pill pill-amber">Ưu tiên ý quyết định (+0,25đ kỳ vọng)</span>
-              )}
-            </div>
-            <div style={{ display: 'grid', gap: 4, marginBottom: 6 }}>
-              {optRes.subItems.map((item, idx) => (
-                <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem' }}>
-                  <span>
-                    {idx + 1}. Ý {item.key}) {item.cliffBoost ? '· Ôn trước' : ''}
-                  </span>
-                  <span className="muted-sm">
-                    Nhớ ~{Math.round(item.retrievability * 100)}% · ôn sau {item.recommendedIntervalDays} ngày
-                  </span>
+        {realMistakes.length === 0 ? (
+          <p className="muted-sm" style={{ margin: 0 }}>
+            Chưa có câu sai nào cần ôn. Khi làm bài ở Báo thức, Quán học hoặc Luyện đề, câu làm nhầm sẽ tự gom về đây để nhắc ôn đúng lúc.
+          </p>
+        ) : (
+          <div style={{ display: 'grid', gap: 8 }}>
+            {realMistakes.map((m) => (
+              <div key={m.questionId} className="sub-box-soft" style={{ marginBottom: 0 }}>
+                <div className="row-between" style={{ gap: 8 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <strong style={{ fontSize: '0.88rem', display: 'block' }}>
+                      {getSubjectLabelVi(m.subjectCode)} · {m.topicTitleVi}
+                    </strong>
+                    <div
+                      className="muted-sm"
+                      style={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <MathText text={m.whereWentWrongVi || m.stem} />
+                    </div>
+                  </div>
+                  {onStartMistakeReview && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-compact"
+                      style={{ flexShrink: 0 }}
+                      onClick={() => onStartMistakeReview(m.subjectCode)}
+                    >
+                      Ôn ngay
+                    </button>
+                  )}
                 </div>
-              ))}
-            </div>
-            <p className="muted-sm" style={{ margin: 0 }}>{optRes.noteVi}</p>
+              </div>
+            ))}
           </div>
         )}
       </section>
