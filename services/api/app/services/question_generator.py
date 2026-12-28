@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
+from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 import logging
@@ -23,6 +24,7 @@ import math
 import random
 import re
 from typing import Any, Callable
+import unicodedata
 import uuid
 
 import httpx
@@ -2351,6 +2353,9 @@ def validate_qd764_question_payload(
         opts = item.get('options')
         if not isinstance(opts, list) or len(opts) != 4 or any(not str(x).strip() for x in opts):
             return False, 'MULTIPLE_CHOICE phải có đúng 4 phương án khác rỗng'
+        options_ok, options_reason = validate_displayed_mcq_options(opts)
+        if not options_ok:
+            return False, options_reason
         c_idx = item.get('correctIndex')
         if not isinstance(c_idx, int) or not (0 <= c_idx <= 3):
             return False, 'correctIndex phải thuộc 0..3'
@@ -2705,14 +2710,44 @@ def sanitize_student_ui_text(raw: Any) -> str:
         txt = pat.sub('', txt)
     # Gỡ ngoặc rỗng hoặc ngoặc lồng thừa
     for _ in range(3):
-        txt = re.sub(r'\(\s*[·,–-]?\s*\)', '', txt)
-        txt = re.sub(r'\(\s*([·,–-])\s*', '(', txt)
-        txt = re.sub(r'\s*([·,–-])\s*\)', ')', txt)
-    txt = re.sub(r'(?:\s*[·•–-]\s*){2,}', ' · ', txt)
-    txt = txt.strip(' ·•–-,')
+        txt = re.sub(r'\(\s*[·,]?\s*\)', '', txt)
+        txt = re.sub(r'\(\s*[·,]\s*', '(', txt)
+        txt = re.sub(r'\s*[·,]\s*\)', ')', txt)
+    txt = re.sub(r'(?:\s*[·•]\s*){2,}', ' · ', txt)
+    txt = txt.strip(' ·•,')
     # Bảo toàn ký tự xuống dòng `\n` để lời giải từng bước không bao giờ bị gộp thành 1 dòng!
     txt = re.sub(r'[^\S\n]{2,}', ' ', txt)
     return re.sub(r'\n{3,}', '\n\n', txt).strip()
+
+
+def _display_option_key(value: Any) -> str:
+    """Compare displayed choices conservatively, preserving the sign of numbers."""
+    text = unicodedata.normalize('NFKC', sanitize_student_ui_text(value)).casefold()
+    text = text.replace('−', '-').strip()
+    text = re.sub(r'^[a-d][.)]\s+', '', text)
+    numeric = re.fullmatch(r'([+-]?\s*\d+(?:[.,]\d+)?)\s*([^\d]*)', text)
+    if numeric:
+        try:
+            value_dec = Decimal(re.sub(r'\s+', '', numeric.group(1)).replace(',', '.'))
+            number = '0' if value_dec.is_zero() else format(value_dec.normalize(), 'f')
+            unit = re.sub(r'\s+', '', numeric.group(2))
+            return f'number:{number}:{unit}'
+        except InvalidOperation:
+            pass
+    return 'text:' + re.sub(r'\s+', ' ', text).strip()
+
+
+def validate_displayed_mcq_options(options: Any) -> tuple[bool, str]:
+    """Reject ambiguity after student-facing cleanup; never invent a replacement."""
+    if not isinstance(options, list) or len(options) != 4:
+        return False, 'Câu trắc nghiệm cần bốn phương án.'
+    cleaned = [sanitize_student_ui_text(option) for option in options]
+    if any(not text.strip() for text in cleaned):
+        return False, 'Có phương án rỗng sau khi xử lý.'
+    keys = [_display_option_key(option) for option in cleaned]
+    if len(set(keys)) != 4:
+        return False, 'Có phương án trùng nhau sau khi xử lý.'
+    return True, 'OK'
 
 
 def split_explanation_into_lines(raw_steps: Any) -> list[str]:
@@ -3038,6 +3073,8 @@ def generate_exam_or_practice_set(
         else (cfg.has_gemini_key and not cfg.gemini_mock_mode)
     )
     subj_spec = get_qd764_subject_spec(subject)
+    if subj_spec['subject'] == 'TIENG_ANH' and question_count is not None and int(question_count) > 28:
+        raise ValueError('Đề Tiếng Anh trên 28 câu chưa sẵn sàng: cần ngân hàng câu hỏi đã duyệt.')
     ensure_distilled_vnhsge_templates_seeded(store)
     corpus_insights = get_subject_corpus_insights(
         store,
@@ -3538,6 +3575,8 @@ def generate_exam_or_practice_set(
                     ok_cand, _ = validate_qd764_question_payload(cand_backup, subject_spec=subj_spec)
                     if not ok_cand:
                         continue
+                    if pacing['subject'] == 'TIENG_ANH' and len(str(cand_backup.get('contextPassageVi') or '')) < 40:
+                        continue
                     cand_sig = f'{str(cand_backup.get("contextPassageVi") or "").strip()}::{str(cand_backup.get("stem") or "").strip()}'
                     if cand_sig in batch_seen_stems:
                         continue
@@ -3664,8 +3703,13 @@ def generate_exam_or_practice_set(
         )
 
         existing = store.get_document('generated_questions', qid)
+        cached_doc = None
         if existing is not None and str(existing.get('status')) == STATUS_ACTIVE and qid not in exclude_id_set:
-            full_doc = sanitize_student_question_doc(dict(existing))
+            candidate = sanitize_student_question_doc(dict(existing))
+            if str(candidate.get('questionFormat') or '').upper() != FORMAT_MULTIPLE_CHOICE or validate_displayed_mcq_options(candidate.get('options'))[0]:
+                cached_doc = candidate
+        if cached_doc is not None:
+            full_doc = cached_doc
         else:
             if existing is not None:
                 qid = f'{qid}_{uuid.uuid4().hex[:6]}'
@@ -3733,6 +3777,10 @@ def generate_exam_or_practice_set(
                     base_doc, exam_year=pacing['examYear']
                 )
             )
+            if q_fmt == FORMAT_MULTIPLE_CHOICE:
+                display_ok, display_reason = validate_displayed_mcq_options(full_doc.get('options'))
+                if not display_ok:
+                    raise ValueError(f'Câu hỏi không hợp lệ: {display_reason}')
             store.set_document('generated_questions', qid, full_doc, merge=True)
 
         batch_seen_ids.add(str(full_doc.get('questionId') or qid))

@@ -196,7 +196,7 @@ CORE_9_BOSS_SUBJECT_ORDER: tuple[str, ...] = (
 import json
 from pathlib import Path
 
-_BOSS_BALANCE_PATH = Path(__file__).resolve().parents[4] / 'game_godot' / 'data' / 'boss_balance_config.json'
+_BOSS_BALANCE_PATH = Path(__file__).resolve().parents[1] / 'data' / 'boss_balance_config.json'
 _DEFAULT_BOSS_BALANCE: dict[str, Any] = {
     'baseHp': 160,
     'hpPerBossLevel': 34,

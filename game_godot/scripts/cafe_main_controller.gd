@@ -1,5 +1,7 @@
 extends Node2D
 
+const CafeVectorTerm = preload("res://scripts/cafe_vector_term.gd")
+
 ## Bộ điều khiển trung tâm Thế giới MindClock Cafe Online (`main_game.tscn` — `T133`).
 ## Tinh gọn triệt để theo góp ý của Cô giáo:
 ## 1. Cỡ chữ lớn rõ nét (17px–26px) dễ đọc ngay trên màn hình điện thoại.
@@ -296,6 +298,9 @@ var npc_portrait_anim: AnimatedSprite2D = null
 var lbl_npc_title: Label = null
 var lbl_npc_voice_status: Label = null
 var lbl_npc_speech: Label = null
+var npc_box_vector_rule: VBoxContainer = null
+var lbl_npc_hint: Label = null
+var _has_npc_box_vector_rule := false
 var btn_npc_voice_toggle: Button = null
 var btn_npc_role_boss: Button = null
 var npc_starter_buttons: Array[Button] = []
@@ -306,6 +311,7 @@ var _ledger_sync_inflight_keys: Array[String] = []
 var _online_quiz_extra: Array[Dictionary] = []
 
 var _vietsub_full_text: String = ""
+var _npc_spoken_text: String = ""
 var _vietsub_char_float: float = 0.0
 var _vietsub_typing: bool = false
 var _vietsub_blip_cd: float = 0.0
@@ -402,6 +408,7 @@ func _install_math_symbol_font_fallbacks() -> void:
 		"res://ui/fonts/NotoSansMath-Regular.ttf",
 		"res://ui/fonts/KaTeX_Main-Regular.ttf",
 		"res://ui/fonts/KaTeX_AMS-Regular.ttf",
+		"res://ui/fonts/DejaVuSans.ttf",
 		"res://ui/fonts/Inter-Regular.otf",
 	]:
 		if ResourceLoader.exists(fpath):
@@ -3368,9 +3375,9 @@ func _build_npc_dialogue_modal() -> void:
 		if not cs.voice_tts_enabled:
 			cs.stop_npc_voice()
 			_has_active_tts_audio = false
-		elif not _vietsub_full_text.is_empty():
+		elif not _npc_spoken_text.is_empty():
 			_has_active_tts_audio = cs.speak_npc_line(
-				_vietsub_full_text,
+				_npc_spoken_text,
 				_last_npc_wav_b64,
 				_last_npc_voice_profile,
 				_last_npc_vietsub_segments
@@ -3398,12 +3405,26 @@ func _build_npc_dialogue_modal() -> void:
 
 	lbl_npc_speech = Label.new()
 	lbl_npc_speech.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_npc_speech.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lbl_npc_speech.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	lbl_npc_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_npc_speech.custom_minimum_size = Vector2(440, 66)
 	lbl_npc_speech.add_theme_font_size_override("font_size", 18)
 	lbl_npc_speech.add_theme_color_override("font_color", C_INK)
-	speech_paper_box.add_child(lbl_npc_speech)
+	var speech_content := VBoxContainer.new()
+	speech_paper_box.add_child(speech_content)
+	speech_content.add_child(lbl_npc_speech)
+
+	npc_box_vector_rule = VBoxContainer.new()
+	npc_box_vector_rule.name = "BoxVectorRule"
+	npc_box_vector_rule.add_theme_constant_override("separation", 6)
+	npc_box_vector_rule.visible = false
+	speech_content.add_child(npc_box_vector_rule)
+	lbl_npc_hint = Label.new()
+	lbl_npc_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_npc_hint.add_theme_font_size_override("font_size", 18)
+	lbl_npc_hint.add_theme_color_override("font_color", C_INK)
+	lbl_npc_hint.visible = false
+	speech_content.add_child(lbl_npc_hint)
 
 	var starter_row := HBoxContainer.new()
 	starter_row.add_theme_constant_override("separation", 8)
@@ -3415,6 +3436,8 @@ func _build_npc_dialogue_modal() -> void:
 		chip_btn.clip_text = true
 		chip_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_style_btn(chip_btn, false, 16)
+		chip_btn.add_theme_color_override("font_focus_color", C_HUD_TEXT)
+		chip_btn.add_theme_color_override("font_hover_pressed_color", C_HUD_TEXT)
 		var idx_capture: int = _chip_i
 		chip_btn.pressed.connect(func() -> void:
 			_on_npc_starter_chip_pressed(idx_capture)
@@ -3479,13 +3502,16 @@ func _build_vietsub_timeline(segments: Array, total_chars: int) -> void:
 		return
 	var char_cursor: int = 0
 	var max_end_ms: float = 0.0
+	var rendered_segments: PackedStringArray = []
 	for seg in segments:
 		if not (seg is Dictionary):
 			continue
 		var seg_text: String = str(seg.get("textVi", "")).strip_edges()
 		var start_ms: float = float(seg.get("startMs", max_end_ms))
 		var end_ms: float = maxf(start_ms + 120.0, float(seg.get("endMs", start_ms + 900.0)))
-		var next_char: int = mini(total_chars, char_cursor + maxi(1, seg_text.length() + 1))
+		var formatted_segment: String = CafeStateModel.format_math_chem_vi(seg_text)
+		rendered_segments.append(formatted_segment)
+		var next_char: int = mini(total_chars, char_cursor + maxi(1, formatted_segment.length() + 1))
 		_vietsub_timeline.append({
 			"start_ms": start_ms,
 			"end_ms": end_ms,
@@ -3494,6 +3520,15 @@ func _build_vietsub_timeline(segments: Array, total_chars: int) -> void:
 		})
 		char_cursor = next_char
 		max_end_ms = maxf(max_end_ms, end_ms)
+	# AI-provided subtitle lines can summarize or omit content. Their character
+	# offsets cannot safely time a different reply: show the full reply instead.
+	var whitespace := RegEx.new()
+	whitespace.compile("\\s+")
+	var segment_content: String = whitespace.sub(" ".join(rendered_segments).strip_edges(), " ", true)
+	var reply_content: String = whitespace.sub(_vietsub_full_text.strip_edges(), " ", true)
+	if segment_content != reply_content:
+		_vietsub_timeline.clear()
+		return
 	if not _vietsub_timeline.is_empty():
 		if char_cursor < total_chars:
 			var extra_chars: int = total_chars - char_cursor
@@ -3510,8 +3545,37 @@ func _build_vietsub_timeline(segments: Array, total_chars: int) -> void:
 		_vietsub_total_ms = max_end_ms
 
 
-func _start_vietsub_line(text_vi: String, audio_wav_b64: String = "", voice_profile: Dictionary = {}, vietsub_segments: Array = [], tts_status: String = "", tts_voice: String = "", tts_model: String = "") -> void:
-	_vietsub_full_text = CafeStateModel.format_math_chem_vi(text_vi.strip_edges())
+func _start_vietsub_line(text_vi: String, audio_wav_b64: String = "", voice_profile: Dictionary = {}, vietsub_segments: Array = [], tts_status: String = "", tts_voice: String = "", tts_model: String = "", hint_vi: String = "") -> void:
+	var display_text := text_vi.strip_edges()
+	var hint_text := hint_vi.strip_edges()
+	var expressions: Array = CafeVectorTerm.extract_expressions(display_text + " " + hint_text)
+	_has_npc_box_vector_rule = not expressions.is_empty()
+	if npc_box_vector_rule != null:
+		npc_box_vector_rule.visible = false
+		for child in npc_box_vector_rule.get_children():
+			npc_box_vector_rule.remove_child(child)
+			child.queue_free()
+		for expression in expressions:
+			var row := HFlowContainer.new()
+			row.add_theme_constant_override("h_separation", 6)
+			npc_box_vector_rule.add_child(row)
+			for part in expression["parts"]:
+				if bool(part["vector"]):
+					var vector_term := CafeVectorTerm.new()
+					row.add_child(vector_term)
+					vector_term.configure(str(part["text"]), C_INK)
+				else:
+					var operator := Label.new()
+					operator.text = str(part["text"])
+					operator.add_theme_font_size_override("font_size", 18)
+					operator.add_theme_color_override("font_color", C_INK)
+					operator.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					row.add_child(operator)
+	_vietsub_full_text = CafeStateModel.format_math_chem_vi(display_text)
+	_npc_spoken_text = CafeStateModel.format_math_chem_vi(CafeVectorTerm.spoken_text(display_text))
+	if lbl_npc_hint != null:
+		lbl_npc_hint.text = CafeStateModel.format_math_chem_vi(hint_text)
+		lbl_npc_hint.visible = not hint_text.is_empty()
 	_last_npc_wav_b64 = audio_wav_b64.strip_edges()
 	_last_npc_voice_profile = voice_profile.duplicate(true)
 	_last_npc_vietsub_segments = vietsub_segments.duplicate(true)
@@ -3527,16 +3591,20 @@ func _start_vietsub_line(text_vi: String, audio_wav_b64: String = "", voice_prof
 	if npc_portrait_anim != null and npc_portrait_anim.sprite_frames != null:
 		var anim_name: StringName = &"talk" if npc_portrait_anim.sprite_frames.has_animation(&"talk") else &"idle"
 		npc_portrait_anim.play(anim_name)
-	_has_active_tts_audio = cs.speak_npc_line(_vietsub_full_text, _last_npc_wav_b64, _last_npc_voice_profile, _last_npc_vietsub_segments)
+	_has_active_tts_audio = cs.speak_npc_line(_npc_spoken_text, _last_npc_wav_b64, _last_npc_voice_profile, _last_npc_vietsub_segments)
 	if _has_active_tts_audio and sfx_blip_player != null and sfx_blip_player.playing:
 		sfx_blip_player.stop()
 	_sync_npc_voice_ui()
+	if _has_npc_box_vector_rule or not hint_text.is_empty() or (not vietsub_segments.is_empty() and _vietsub_timeline.is_empty()):
+		reveal_full_vietsub()
 
 
 func reveal_full_vietsub() -> void:
 	_vietsub_typing = false
 	if lbl_npc_speech != null:
 		lbl_npc_speech.visible_characters = -1
+	if npc_box_vector_rule != null:
+		npc_box_vector_rule.visible = _has_npc_box_vector_rule
 	if npc_portrait_anim != null and npc_portrait_anim.sprite_frames != null:
 		npc_portrait_anim.play(&"idle")
 	if active_dialogue_npc != null and is_instance_valid(active_dialogue_npc):
@@ -3687,23 +3755,41 @@ func _on_npc_starter_chip_pressed(chip_idx: int) -> void:
 
 func _local_smart_npc_reply(_slug: String, _subj_vi: String, q_text: String) -> String:
 	var lq: String = q_text.to_lower()
+	var subject: String = _subj_vi.to_lower()
+	var is_math := subject == "toán" or _slug == "thay-kien-toan"
+	var is_english := subject == "tiếng anh" or _slug == "ms-vy-anh"
+	var is_physics := subject in ["vật lý", "vật lí"] or _slug == "anh-hai-ly"
+	var is_chemistry := subject in ["hóa học", "hoá học"] or _slug == "chi-trang-hoa"
+	var is_it := subject == "tin học" or _slug == "anh-khoa-it"
 	if lq.contains("buồn ngủ") or lq.contains("mất tập trung") or lq.contains("mệt"):
 		return "Vươn vai 60 giây, uống ngụm nước rồi chạy gọn 15 phút 1 chuyên đề thôi nhé!"
-	if lq.contains("bayes") or lq.contains("xác suất"):
+	if is_math and (lq.contains("bayes") or lq.contains("xác suất")):
 		return "Vẽ sơ đồ cây 2 nhánh (A, A ngang), tính P(B) trước rồi mới chia lấy P(A|B)."
-	if lq.contains("tiệm cận"):
+	if is_math and lq.contains("tiệm cận"):
 		return "TCN: x→∞; TCĐ: nghiệm mẫu (lọc trùng tử); TCX: chia đa thức khi bậc tử = bậc mẫu + 1."
-	if lq.contains("oxyz") or lq.contains("mặt phẳng"):
+	if is_math and lq.contains("hình hộp") and lq.contains("mặt phẳng"):
+		return "Em cần tìm tọa độ một đỉnh hay phương trình mặt phẳng? Hãy gửi phần đề và các dữ kiện đã biết nhé."
+	if is_math and lq.contains("hình hộp") and (lq.contains("đỉnh") or lq.contains("quy tắc")):
+		var c_prime_target := RegEx.new()
+		c_prime_target.compile("(?:tìm|tính|xác định)\\s+(?:tọa độ\\s+)?(?:của\\s+)?đỉnh\\s+c['′](?![a-z])")
+		if c_prime_target.search(lq) != null:
+			return "Ví dụ, với hình hộp ABCD.A'B'C'D', vectơ AC' = AB + AD + AA'. Em hãy tính ba vectơ từ tọa độ A rồi cộng chúng."
+		return "Chọn một đỉnh gốc và phân tích vectơ đến đỉnh cần tìm theo các cạnh của hình hộp. Em gửi tên các đỉnh và tọa độ đã biết nhé."
+	if is_math and (lq.contains("mặt phẳng") or lq.contains("pháp tuyến")):
 		return "Cần 1 điểm M và pháp tuyến n=(A;B;C). Vuông góc 2 vectơ thì lấy tích có hướng."
-	if lq.contains("hardly") or lq.contains("đảo ngữ"):
+	if is_math and lq.contains("oxyz") and (lq.contains("đường thẳng") or lq.contains("chỉ phương")):
+		return "Với đường thẳng trong Oxyz, em hãy xác định một điểm thuộc đường thẳng và một vectơ chỉ phương."
+	if is_math and lq.contains("oxyz"):
+		return "Em gửi thêm đề bài nhé. Em cần tìm tọa độ điểm, phương trình hay khoảng cách trong Oxyz?"
+	if is_english and (lq.contains("hardly") or lq.contains("đảo ngữ")):
 		return "Hardly + had + S + V3/ed + when + S + V2/ed (đảo 'had' lên trước S)."
-	if lq.contains("rút gọn") or lq.contains("mệnh đề"):
+	if is_english and (lq.contains("rút gọn") or lq.contains("mệnh đề")):
 		return "Chủ động rút V-ing, bị động V3/ed; sau the first/only dùng to-V."
-	if lq.contains("khí lý tưởng") or lq.contains("đẳng tích"):
+	if is_physics and (lq.contains("khí lý tưởng") or lq.contains("đẳng tích")):
 		return "Đổi sang Kelvin trước: T(K) = t(°C) + 273, rồi đặt p1/T1 = p2/T2."
-	if lq.contains("este") or lq.contains("naoh"):
+	if is_chemistry and (lq.contains("este") or lq.contains("naoh")):
 		return "Thủy phân trong H+ là 2 chiều; NaOH là 1 chiều. Este của phenol ăn 2 mol NaOH."
-	if lq.contains("bảng") or lq.contains("khóa chính") or lq.contains("dữ liệu"):
+	if is_it and (lq.contains("bảng") or lq.contains("khóa chính") or lq.contains("dữ liệu")):
 		return "Tách rõ tiêu đề cột, chọn khóa chính duy nhất và khớp khóa chung khi ghép bảng."
 	if lq.contains("cốt truyện") or lq.contains("sương mù"):
 		return "Quán Học Bình Minh giữ nhịp học để xua Sương Mù Trì Hoãn khỏi 12 môn THPT (%s)." % _story_progress_line()
@@ -3715,7 +3801,7 @@ func _local_smart_npc_reply(_slug: String, _subj_vi: String, q_text: String) -> 
 		return "Vào Sân Boss chọn đúng môn, chọn Solo hoặc lập Tổ đội 2–4 người bằng mã phòng."
 	if lq.contains("chọn món") or lq.contains("nhận xu") or lq.contains("kiếm xu"):
 		return "Dậy đúng báo thức +30 Xu, xong ca học +15..40 Xu, sửa lỗi +5 Xu."
-	return "Mạng hơi chậm, thử hỏi lại '%s' nhé!" % q_text.substr(0, 48)
+	return "Mình chưa có hướng dẫn phù hợp. Em gửi lại đề và dữ kiện nhé."
 
 
 func _send_npc_question() -> void:
@@ -3733,6 +3819,10 @@ func _send_npc_question() -> void:
 	if lbl_npc_speech != null:
 		lbl_npc_speech.visible_characters = -1
 		lbl_npc_speech.text = "%s đang xem bài..." % str(active_dialogue_npc.get("display_name"))
+	if npc_box_vector_rule != null:
+		npc_box_vector_rule.visible = false
+	if lbl_npc_hint != null:
+		lbl_npc_hint.visible = false
 	_vietsub_typing = false
 
 	var base: String = cs.resolve_effective_api_base()
@@ -3804,7 +3894,7 @@ func _on_npc_http_completed(_result: int, response_code: int, _headers: PackedSt
 			if not reply_txt.is_empty():
 				var combined: String = "%s %s" % [reply_txt, hint_txt] if (not hint_txt.is_empty() and not reply_txt.contains(hint_txt)) else reply_txt
 				cs.append_npc_turn(slug, "assistant", combined)
-				_start_vietsub_line(combined, wav_b64, voice_prof, segments, tts_status, tts_voice, tts_model)
+				_start_vietsub_line(reply_txt, wav_b64, voice_prof, segments, tts_status, tts_voice, tts_model, hint_txt if not reply_txt.contains(hint_txt) else "")
 				return
 	var fallback_txt: String = _local_smart_npc_reply(slug, subj_vi, last_q)
 	cs.append_npc_turn(slug, "assistant", fallback_txt)
@@ -4598,7 +4688,7 @@ func open_diagnostic_quiz_session(mode: String, subject_code: String) -> void:
 	if chat_bar != null:
 		chat_bar.visible = false
 	_render_current_diagnostic_question()
-	quiz_modal.visible = true
+	quiz_modal.visible = _quiz_idx < _quiz_set.size()
 
 
 func _tick_focus_checkout_countdown() -> void:
@@ -5567,7 +5657,12 @@ func _credit_quiz_practice_burned_minutes() -> int:
 
 
 func _render_current_diagnostic_question() -> void:
-	if _quiz_set.is_empty():
+	while _quiz_idx < _quiz_set.size() and not CafeStateModel.has_safe_mcq_options(_quiz_set[_quiz_idx]):
+		_quiz_set.remove_at(_quiz_idx)
+	if _quiz_idx >= _quiz_set.size():
+		_quiz_answered_current = true
+		_close_all_modals()
+		show_toast("Chưa có câu phù hợp. Hãy thử lại.")
 		return
 	_quiz_answered_current = false
 	_quiz_current_q_sec = 0.0
@@ -6051,7 +6146,8 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 			item_out["accepted_answers"] = sa_d.get("acceptedVariants", [str(sa_d.get("canonical", ""))])
 			item_out["unit_hint"] = str(sa_d.get("roundingRuleVi", "Tối đa 4 ký tự."))
 			item_out["traps"] = sa_d.get("numericTrapsVi", {})
-		live_batch.append(item_out)
+		if CafeStateModel.has_safe_mcq_options(item_out):
+			live_batch.append(item_out)
 	if not live_batch.is_empty():
 		var batch_subj: String = str(live_batch[0].get("subject", "")).to_upper()
 		if quiz_modal != null and quiz_modal.visible and _quiz_idx == 0 and not _quiz_answered_current:
@@ -6063,8 +6159,9 @@ func _on_online_quiz_http_completed(_res: int, code: int, _headers: PackedString
 		if _live_raid_active:
 			var cur_subj_r: String = str(_quiz_set[0].get("subject", "")).to_upper() if not _quiz_set.is_empty() else ""
 			if cur_subj_r.is_empty() or cur_subj_r == batch_subj:
-				if _quiz_idx == 0 and not _quiz_answered_current:
+				if _quiz_set.is_empty() or (_quiz_idx == 0 and not _quiz_answered_current):
 					_quiz_set = live_batch
+					_quiz_idx = 0
 					_render_live_dock_question()
 				else:
 					var cur_ids: Dictionary = {}
@@ -6275,7 +6372,7 @@ func _retry_wrong_questions_from_review() -> void:
 	if chat_bar != null:
 		chat_bar.visible = false
 	_render_current_diagnostic_question()
-	quiz_modal.visible = true
+	quiz_modal.visible = _quiz_idx < _quiz_set.size()
 
 
 # ==================== T139: SÂN KHẤU ĐÁNH BOSS 16-BIT TRỰC TIẾP TRÊN BẢN ĐỒ & THANH GIẢI ĐỀ DƯỚI ĐÁY ====================
@@ -7008,7 +7105,21 @@ func _refresh_live_raid_top_and_party() -> void:
 
 
 func _render_live_dock_question() -> void:
-	if _quiz_set.is_empty():
+	while _quiz_idx < _quiz_set.size() and not CafeStateModel.has_safe_mcq_options(_quiz_set[_quiz_idx]):
+		_quiz_set.remove_at(_quiz_idx)
+	if _quiz_idx >= _quiz_set.size():
+		_quiz_set.clear()
+		_quiz_idx = 0
+		_quiz_answered_current = true
+		_dock_mcq_grid.visible = false
+		_dock_tf_box.visible = false
+		_dock_short_hb.visible = false
+		_lbl_dock_q_stem.text = "Chưa có câu phù hợp. Hãy thử lại."
+		_lbl_dock_feedback.text = "Không tính kết quả cho câu này."
+		_btn_dock_next.text = "Thử câu khác"
+		_dock_feedback_hb.visible = true
+		if live_raid_vfx != null:
+			live_raid_vfx.aoe_active = false
 		return
 	_quiz_answered_current = false
 	_question_opened_msec = Time.get_ticks_msec()

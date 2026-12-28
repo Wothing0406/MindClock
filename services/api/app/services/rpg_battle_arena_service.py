@@ -78,6 +78,38 @@ def _now_ms() -> int:
     return int(time.time() * 1000)
 
 
+_DEFAULT_MIN_READ_MS = 2500
+
+
+def _min_read_ms(stem: str, statements: list[dict[str, Any]] | None = None) -> int:
+    chars = len(stem or '') + sum(
+        len(str(s.get('text') or s.get('textVi') or ''))
+        for s in (statements or ())
+        if isinstance(s, dict)
+    )
+    return max(_DEFAULT_MIN_READ_MS, chars * 35)
+
+
+def _speed_points(accuracy: int, elapsed_ms: int, threshold: int) -> int:
+    if accuracy < 50 or elapsed_ms < threshold:
+        return 0
+    return max(0, int(40 * (1 - elapsed_ms / 45_000) + 0.5))
+
+
+def _redact_question_for_wire(question: dict[str, Any]) -> dict[str, Any]:
+    item = dict(question)
+    for key in ('solution', 'correctIndex', 'shortAnswer', 'optionDiagnosticsVi'):
+        item.pop(key, None)
+    raw_stmts = item.get('statements')
+    if isinstance(raw_stmts, list):
+        item['statements'] = [
+            {k: v for k, v in st.items() if k in ('key', 'textVi')}
+            for st in raw_stmts
+            if isinstance(st, dict)
+        ]
+    return item
+
+
 def _grade_qd764_question_on_server(question: dict[str, Any], answer_payload: dict[str, Any]) -> tuple[bool, int, str]:
     """Chấm câu hỏi QĐ 764 chuẩn xác trên server.
     Trả về `(is_correct, accuracy_points_0_to_100, summary_vi)`."""
@@ -221,9 +253,10 @@ class BossRaidSession:
     def to_wire(self, include_solutions: bool = False) -> dict[str, Any]:
         safe_questions: list[dict[str, Any]] = []
         for q in self.questions:
-            item = dict(q)
-            if not include_solutions and self.status == 'IN_BATTLE':
-                item.pop('solution', None)
+            if not include_solutions and self.status not in {'VICTORY', 'DEFEAT'}:
+                item = _redact_question_for_wire(q)
+            else:
+                item = dict(q)
             safe_questions.append(item)
         enraged = self.boss_hp > 0 and self.boss_hp <= int(self.boss_max_hp * 0.35)
         return {
@@ -277,6 +310,7 @@ class TeamPvpMember:
     answered_indices: set[int] = field(default_factory=set)
     correct_count: int = 0
     total_elapsed_ms: int = 0
+    last_answer_ms: int = 0
 
     def to_wire(self) -> dict[str, Any]:
         return {
@@ -306,6 +340,7 @@ class TeamPvpSession:
     subject_code: str
     grade_level: str
     status: str  # 'LOBBY' | 'IN_PROGRESS' | 'FINISHED'
+    rapid_guess: bool = False
     pin_code: str = ''
     members: dict[str, TeamPvpMember] = field(default_factory=dict)
     questions: list[dict[str, Any]] = field(default_factory=list)
@@ -333,9 +368,10 @@ class TeamPvpSession:
     def to_wire(self) -> dict[str, Any]:
         safe_qs: list[dict[str, Any]] = []
         for q in self.questions:
-            item = dict(q)
-            if self.status == 'IN_PROGRESS':
-                item.pop('solution', None)
+            if self.status != 'FINISHED':
+                item = _redact_question_for_wire(q)
+            else:
+                item = dict(q)
             safe_qs.append(item)
         return {
             'matchId': self.match_id,
@@ -1156,7 +1192,7 @@ class RpgBattleArenaHub:
                     m.answered_indices.add(q_i)
                     m.accuracy_score += acc
                     m.speed_bonus_score += spd
-                    m.total_score += acc + spd
+                    m.total_score += acc
                     m.total_elapsed_ms += sim_elapsed
                     if hit:
                         m.correct_count += 1
@@ -1187,8 +1223,12 @@ class RpgBattleArenaHub:
             return {'alreadySubmitted': True, 'match': session.to_wire()}
 
         question = session.questions[q_idx]
-        server_elapsed = max(400, _now_ms() - session.started_at_ms)
-        eff_elapsed = server_elapsed if elapsed_ms is None else max(400, min(int(elapsed_ms), max(server_elapsed + 2500, 120_000)))
+        submitted_at = _now_ms()
+        # Trust strictly server-measured elapsed time (ignore client-reported elapsedMs for anti-spoof).
+        server_elapsed = max(0, submitted_at - (member.last_answer_ms or session.started_at_ms))
+        member.last_answer_ms = submitted_at
+        eff_elapsed = server_elapsed
+        threshold = _min_read_ms(str(question.get('stem') or ''), question.get('statements'))
 
         is_ok, acc_pts, note_vi = _grade_qd764_question_on_server(
             question,
@@ -1198,9 +1238,9 @@ class RpgBattleArenaHub:
                 'shortAnswerText': short_answer_text,
             },
         )
-        # Chỉ cộng điểm tốc độ khi đạt độ chính xác >= 50 điểm (ngăn khoanh bừa 1 giây lấy điểm tốc độ!)
-        speed_pts = max(5, int(round(40 * max(0.0, 1.0 - eff_elapsed / 45_000.0)))) if acc_pts >= 50 else 0
-        gained = acc_pts + speed_pts
+        session.rapid_guess |= eff_elapsed < threshold
+        speed_pts = _speed_points(acc_pts, eff_elapsed, threshold)
+        gained = acc_pts
 
         member.answered_indices.add(q_idx)
         member.accuracy_score += acc_pts
@@ -1211,7 +1251,7 @@ class RpgBattleArenaHub:
             member.correct_count += 1
 
         session.event_feed.append(
-            f'[{member.team}] {member.alias} hoàn thành Câu {q_idx + 1}: +{acc_pts} Chính xác +{speed_pts} Tốc độ = +{gained} điểm!'
+            f'[{member.team}] {member.alias} hoàn thành Câu {q_idx + 1}: +{acc_pts} Chính xác · Tốc độ khi hòa: {speed_pts}'
         )
 
         # Kiểm tra nếu tất cả người chơi thật đã nộp hết bộ đề -> Chốt kết quả toàn đội & chia thưởng!
@@ -1225,6 +1265,8 @@ class RpgBattleArenaHub:
                 'isCorrect': is_ok,
                 'accuracyPoints': acc_pts,
                 'speedBonusPoints': speed_pts,
+                'minReadMs': threshold,
+                'rapidGuessFlag': eff_elapsed < threshold,
                 'totalGainedPoints': gained,
                 'elapsedMs': eff_elapsed,
                 'noteVi': note_vi,
@@ -1243,21 +1285,13 @@ class RpgBattleArenaHub:
     def _settle_team_pvp_match(self, session: TeamPvpSession) -> None:
         alpha = session.team_summary('ALPHA')
         omega = session.team_summary('OMEGA')
-        a_score, o_score = int(alpha['totalScore']), int(omega['totalScore'])
-        if a_score > o_score:
-            winner = 'ALPHA'
-        elif o_score > a_score:
-            winner = 'OMEGA'
-        elif int(alpha['accuracyScore']) != int(omega['accuracyScore']):
-            winner = 'ALPHA' if int(alpha['accuracyScore']) > int(omega['accuracyScore']) else 'OMEGA'
-        elif int(alpha['totalElapsedMs']) != int(omega['totalElapsedMs']) and (a_score > 0 or o_score > 0):
-            winner = 'ALPHA' if int(alpha['totalElapsedMs']) < int(omega['totalElapsedMs']) else 'OMEGA'
-        else:
-            winner = 'DRAW'
+        a_score = (int(alpha['accuracyScore']), int(alpha['speedBonusScore']))
+        o_score = (int(omega['accuracyScore']), int(omega['speedBonusScore']))
+        winner = 'ALPHA' if a_score > o_score else ('OMEGA' if o_score > a_score else 'DRAW')
 
         session.status = 'FINISHED'
         session.winner_team = winner
-        mvp = max(session.members.values(), key=lambda m: (m.total_score, m.accuracy_score, -m.total_elapsed_ms))
+        mvp = max(session.members.values(), key=lambda m: (m.accuracy_score, m.speed_bonus_score))
         session.mvp_user_id = mvp.user_id
 
         win_item = TEAM_PVP_REWARD_ITEMS[len(session.match_id) % len(TEAM_PVP_REWARD_ITEMS)]

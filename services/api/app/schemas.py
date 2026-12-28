@@ -1,6 +1,6 @@
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, model_validator
 
 
 class ApiModel(BaseModel):
@@ -495,6 +495,13 @@ class ExamGenerateRequest(ApiModel):
         default=False, alias='includeSolutionForPractice'
     )
 
+    @model_validator(mode='after')
+    def validate_subject_question_count(self):
+        if self.question_count is not None and self.question_count > 28:
+            if self.subject_code.strip().upper() not in {'TIENG_ANH', 'ENGLISH'}:
+                raise ValueError('Môn này hỗ trợ tối đa 28 câu.')
+        return self
+
 
 class BossEncounterRequest(ApiModel):
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
@@ -594,6 +601,7 @@ class TeamPvpCreateRequest(ApiModel):
     grade_level: str = Field(default='Lớp 12', alias='gradeLevel', max_length=24)
     hero_id: str = Field(default='an-nhien', alias='heroId', max_length=48)
     auto_fill_bots: bool = Field(default=False, alias='autoFillBots')
+    ranked: bool = Field(default=False)
 
 
 class TeamPvpJoinRequest(ApiModel):

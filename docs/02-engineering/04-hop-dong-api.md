@@ -79,3 +79,10 @@ WAV PCM16 mono/stereo8–48kHz, tối đa4MiB/90giây; provider interactions sto
 - `DELETE /v1/study-rooms/{roomId}/members/{userId}`: chỉ host; không cho xóa host; đánh dấu member rời, tắt cờ mic/cam và giữ dấu `role=removed` để chặn tự join lại. Trả room detail mới. `403 HOST_REQUIRED`, `409 HOST_CANNOT_BE_REMOVED`, `404 ROOM_MEMBER_NOT_FOUND`.
 - `DELETE /v1/study-rooms/{roomId}`: chỉ host; hard-delete room và member rows theo FK cascade, trả `204`. `403 HOST_REQUIRED`, `404 ROOM_NOT_FOUND`.
 - Client nhận `403/404` khi refresh room phải bỏ room state nhưng không xóa/dừng study timer local. Hai endpoint này không chứng minh có WebRTC/media.
+
+## Bổ sung T200 — Phương án MCQ, đề Tiếng Anh đã duyệt & bảo mật Raid/PvP
+
+- **Phương án trắc nghiệm không rõ ràng:** `_sanitize_generated_question_for_client` bảo toàn dấu âm và kiểm tra 4 phương án khác rỗng/không trùng giá trị số hay chữ. Với dữ liệu cũ không hợp lệ, API trả `422 AMBIGUOUS_OPTIONS`; bộ tạo đề cũng kiểm trước khi lưu và không tái dùng cache lỗi.
+- **Đề Tiếng Anh trên 28 câu (`vne1_*`):** `POST /v1/exams/generate` chỉ nhận `questionCount > 28` (tối đa `40`) cho `TIENG_ANH` với `pacingScope=full_year`, và fail-closed `409 REVIEWED_EXAM_NOT_READY` khi chưa đủ câu đã duyệt (`approved_bank`, đủ metadata/rubric/quyền/hash). Route guest trả `401 AUTH_REQUIRED`. Chấm câu nháp `vnhsge_draft` trả `422 QUESTION_NOT_APPROVED`. Chấm phiên `vne1_*` gắn owner và không trộn với bộ đề khác.
+- **Bảo mật RPG Raid/Team PvP:** `GET /v1/rpg/raids/{id}` và `GET /v1/rpg/team-pvp/matches/{id}` kiểm tra thành viên bằng `403 NOT_IN_ROOM` / `403 NOT_IN_MATCH`. Payload `to_wire()` ẩn `solution`, `correctIndex`, `shortAnswer`, `optionDiagnosticsVi`, `statements[].isTrue` khi trận chưa kết thúc (`status not in {'VICTORY', 'DEFEAT'}` / `status != 'FINISHED'`). Team PvP mặc định tắt ranked (`cafe_ranked_enabled=false`, trả `403 RANKED_DISABLED`), tính điểm ưu tiên độ chính xác và chỉ tin `server_elapsed` cho `min_read_ms`.
+

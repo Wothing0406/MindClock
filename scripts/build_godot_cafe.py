@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GAME_DIR = ROOT / "game_godot"
 APP_CAFE_ASSETS = ROOT / "app" / "assets" / "cafe_v2"
 ROOT_CAFE_ASSETS = ROOT / "assets" / "cafe_v2"
+BOSS_BALANCE_CANONICAL = ROOT / "services" / "api" / "app" / "data" / "boss_balance_config.json"
 ANDROID_GODOT_ASSETS = ROOT / "app" / "android" / "app" / "src" / "main" / "assets" / "godot_cafe"
 WEB_BUILD_DIR = GAME_DIR / "build" / "web"
 GODOT_MCP_DOWNLOAD = Path(
@@ -72,6 +73,12 @@ def sync_addons_and_assets() -> None:
         src_extra = ROOT_CAFE_ASSETS / extra_sub
         if src_extra.is_dir():
             shutil.copytree(src_extra, dst_cafe / extra_sub, dirs_exist_ok=True)
+
+    # 2b. Đồng bộ cấu hình cân bằng Boss từ nguồn chuẩn backend sang game_godot/data/
+    if BOSS_BALANCE_CANONICAL.is_file():
+        godot_data_dir = GAME_DIR / "data"
+        godot_data_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(BOSS_BALANCE_CANONICAL, godot_data_dir / "boss_balance_config.json")
 
     # 3. Font tiếng Việt rõ nét (Roboto Medium Apache-2.0)
     fonts_dir = GAME_DIR / "ui" / "fonts"

@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     app_host: str = '0.0.0.0'
     app_port: int = 8000
     log_level: str = 'INFO'
+    cafe_ranked_enabled: bool = False
     cors_allow_origins: str = (
         'https://mindclock.online,'
         'https://www.mindclock.online,'

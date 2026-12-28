@@ -25,6 +25,7 @@ from app.services.npc_persona_engine import (
     build_contextual_opening_line,
     build_gemini_persona_prompt_block,
 )
+from app.services.rpg_battle_arena_service import RPG_BATTLE_HUB
 
 
 def _settings(tmp_path: Path) -> Settings:
@@ -115,12 +116,15 @@ def test_t138_coop_boss_raid_party_lobby_ready_crit_combo_and_counter(tmp_path: 
         assert initial_boss_hp > 100
         qs = battle['questions']
         assert len(qs) >= 4
+        # Wire payload MUST redact answers while raid is active
+        assert all('correctIndex' not in q and 'shortAnswer' not in q and 'optionDiagnosticsVi' not in q for q in qs)
+        server_qs = RPG_BATTLE_HUB.get_raid(room_code).questions
 
         # 4. Thành viên 1 trả lời Đúng & Nhanh (5s <= 18s) -> Nổ ĐÒN CHÍ MẠNG (CRIT), Combo x1, MP tăng lên 65
         ans1 = client.post(
             f'/v1/rpg/raids/{room_code}/answer',
             headers=_hdrs('u_leader'),
-            json=_correct_payload_for_question(qs[0], elapsed_ms=5_000),
+            json=_correct_payload_for_question(server_qs[0], elapsed_ms=5_000),
         )
         assert ans1.status_code == 200
         out1 = ans1.json()['turnOutcome']
@@ -137,7 +141,7 @@ def test_t138_coop_boss_raid_party_lobby_ready_crit_combo_and_counter(tmp_path: 
         ans2 = client.post(
             f'/v1/rpg/raids/{room_code}/answer',
             headers=_hdrs('u_ally2'),
-            json=_correct_payload_for_question(qs[1], elapsed_ms=8_000),
+            json=_correct_payload_for_question(server_qs[1], elapsed_ms=8_000),
         )
         assert ans2.status_code == 200
         assert ans2.json()['raid']['partyCombo'] == 2
@@ -146,13 +150,13 @@ def test_t138_coop_boss_raid_party_lobby_ready_crit_combo_and_counter(tmp_path: 
         ans3 = client.post(
             f'/v1/rpg/raids/{room_code}/answer',
             headers=_hdrs('u_leader'),
-            json=_correct_payload_for_question(qs[2], elapsed_ms=7_000),
+            json=_correct_payload_for_question(server_qs[2], elapsed_ms=7_000),
         )
         assert ans3.status_code == 200
         ans_ult = client.post(
             f'/v1/rpg/raids/{room_code}/answer',
             headers=_hdrs('u_leader'),
-            json=_correct_payload_for_question(qs[3], elapsed_ms=6_000, use_ultimate=True),
+            json=_correct_payload_for_question(server_qs[3], elapsed_ms=6_000, use_ultimate=True),
         )
         assert ans_ult.status_code == 200
         assert ans_ult.json()['turnOutcome']['isUltimate'] is True
@@ -164,7 +168,7 @@ def test_t138_coop_boss_raid_party_lobby_ready_crit_combo_and_counter(tmp_path: 
             ans_wrong = client.post(
                 f'/v1/rpg/raids/{room_code}/answer',
                 headers=_hdrs('u_ally3'),
-                json=_wrong_payload_for_question(qs[next_q_idx]),
+                json=_wrong_payload_for_question(server_qs[next_q_idx]),
             )
             assert ans_wrong.status_code == 200
             out_w = ans_wrong.json()['turnOutcome']
@@ -204,8 +208,11 @@ def test_t138_team_pvp_1v1_2v2_3v3_shared_exam_and_team_rewards(tmp_path: Path) 
         assert [q['questionId'] for q in st_a['questions']] == [q['questionId'] for q in st_o['questions']]
 
         qs = st_a['questions']
-        # Đội Alpha giải đúng hết & rất nhanh (8s/câu); Đội Omega giải chậm hơn (32s/câu) và sai câu cuối
-        for q_i, q in enumerate(qs):
+        # Wire payload MUST redact answers while Team PvP match is not FINISHED
+        assert all('correctIndex' not in q and 'shortAnswer' not in q and 'optionDiagnosticsVi' not in q for q in qs)
+        server_qs = RPG_BATTLE_HUB.get_team_pvp_match(m_code).questions
+        # Đội Alpha giải đúng hết; Đội Omega sai câu cuối -> Alpha thắng theo độ chính xác (accuracy-primary)
+        for q_i, q in enumerate(server_qs):
             for uid in ('p_alpha_1', 'p_alpha_2'):
                 p_body = _correct_payload_for_question(q, elapsed_ms=8_000)
                 p_body['questionIndex'] = q_i

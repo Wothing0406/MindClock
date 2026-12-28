@@ -1057,7 +1057,7 @@ export const iosApi = {
     pacingScope?: 'auto' | 'hk1' | 'hk2' | 'full_year';
     weakTopics?: string[];
     excludeQuestionIds?: string[];
-  }): Promise<{ questions: GeneratedExamQuestion[]; aiQuota?: AiQuotaStatus }> {
+  }): Promise<{ questions: GeneratedExamQuestion[]; aiQuota?: AiQuotaStatus; examEndsAt?: string }> {
     const formatStepExplanation = (rawVal: unknown): string => {
       const source = Array.isArray(rawVal) ? rawVal : [rawVal];
       const out: string[] = [];
@@ -1152,16 +1152,26 @@ export const iosApi = {
       const raw = await requestJson<{
         questions?: Array<Record<string, unknown>>;
         aiQuota?: AiQuotaStatus;
+        examEndsAt?: string;
       }>(endpoint, {
         method: 'POST',
         body: JSON.stringify(bodyPayload),
       });
       const norm = normalizeExamQuestions(raw.questions);
       if (norm.length > 0) {
-        return { questions: norm, aiQuota: raw.aiQuota };
+        return { questions: norm, aiQuota: raw.aiQuota, examEndsAt: raw.examEndsAt };
       }
     } catch (err) {
-      if (err instanceof UserFacingError && err.code === 'AI_QUOTA_BACKED_UP') {
+      if (
+        err instanceof UserFacingError &&
+        [
+          'AI_QUOTA_BACKED_UP',
+          'REVIEWED_EXAM_NOT_READY',
+          'FULL_YEAR_REQUIRED',
+          'AUTH_REQUIRED',
+          'INVALID_EXAM_REQUEST',
+        ].includes(err.code)
+      ) {
         throw err;
       }
       if (endpoint === '/v1/exams/generate-practice') {

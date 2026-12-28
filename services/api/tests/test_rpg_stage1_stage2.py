@@ -129,6 +129,7 @@ def test_t202_t205_pin_lookup_combo_drop_items_posture_break_and_resurrect(tmp_p
         assert started.status_code == 200
         qs = started.json()['data']['questions']
         assert len(qs) >= 3
+        assert all('correctIndex' not in q and 'shortAnswer' not in q and 'optionDiagnosticsVi' not in q for q in qs)
 
         # 3 consecutive fast correct hits -> item drop (Posture Break trimmed per product simplicity)
         dropped_any = None
@@ -137,10 +138,11 @@ def test_t202_t205_pin_lookup_combo_drop_items_posture_break_and_resurrect(tmp_p
             if q_now['status'] != 'IN_BATTLE':
                 break
             idx = q_now['currentQuestionIndex']
+            server_q = RPG_BATTLE_HUB.get_raid(pin).questions[idx]
             resp = client.post(
                 f'/v1/rpg/raids/{pin}/answer',
                 headers=_hdrs('t205_hero'),
-                json=_correct_payload(q_now['questions'][idx], elapsed_ms=3_000),
+                json=_correct_payload(server_q, elapsed_ms=3_000),
             )
             assert resp.status_code == 200
             out = resp.json()['turnOutcome']

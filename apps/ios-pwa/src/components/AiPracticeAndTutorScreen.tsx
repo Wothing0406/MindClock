@@ -210,7 +210,11 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
   const [topicId, setTopicId] = useState<string>('');
   const [questionCount, setQuestionCount] = useState<number>(initialQuestionCount || 12);
   const [timedExam, setTimedExam] = useState<boolean>(Boolean(initialTimedExam));
+  const [examDeadline, setExamDeadline] = useState<string | undefined>();
   const [showSetupPopup, setShowSetupPopup] = useState<boolean>(false);
+  useEffect(() => {
+    if (subjectCode !== 'TIENG_ANH' && questionCount > 28) setQuestionCount(28);
+  }, [subjectCode, questionCount]);
   const [instantChecked, setInstantChecked] = useState<Record<string, SingleQuestionCheckResult>>({});
   const [checkingSingleId, setCheckingSingleId] = useState<string | null>(null);
   const [expandedCorrectIds, setExpandedCorrectIds] = useState<Record<string, boolean>>({});
@@ -332,7 +336,13 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         setBurnPausedIdle(true);
       }
       setReadingLockSec((prev) => (prev > 0 ? prev - 1 : 0));
-      setRemainingExamSec((prev) => (prev <= 1 ? 0 : prev - 1));
+      setRemainingExamSec((prev) => {
+        if (timedExam && examDeadline) {
+          const deadline = Date.parse(examDeadline);
+          if (Number.isFinite(deadline)) return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        }
+        return prev <= 1 ? 0 : prev - 1;
+      });
     }, 1000);
 
     const onVis = () => {
@@ -360,7 +370,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('blur', onWindowBlur);
     };
-  }, [subTab, questions.length, gradeSummary, timedExam]);
+  }, [subTab, questions.length, gradeSummary, timedExam, examDeadline]);
 
   useEffect(() => {
     setCurrentQuestionSec(0);
@@ -450,6 +460,11 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
             : 50
           : Math.max(6, Math.round(res.questions.length * 3.5));
       const totalSec = durationMins * 60;
+      const serverDeadline = res.examEndsAt ? Date.parse(res.examEndsAt) : NaN;
+      const remainingSec = Number.isFinite(serverDeadline)
+        ? Math.max(0, Math.min(totalSec, Math.ceil((serverDeadline - Date.now()) / 1000)))
+        : totalSec;
+      setExamDeadline(res.examEndsAt);
       setQuestions(res.questions);
       setDrafts(nextDrafts);
       setFlaggedQuestionIds({});
@@ -460,7 +475,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       setBurnPausedIdle(false);
       setBlurCount(0);
       setTotalExamSec(totalSec);
-      setRemainingExamSec(totalSec);
+      setRemainingExamSec(remainingSec);
       setCurrentQuestionSec(0);
       setReadingLockSec(timedExam ? 2 : 0);
       lastInteractionEpochRef.current = Date.now();
@@ -690,11 +705,21 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           statementReviews: rev.statementReviews,
         };
       }
-    } catch {
+    } catch (err) {
+      if (curQuestion.id.startsWith('vne1_')) {
+        setExamErrorVi(err instanceof Error ? err.message : 'Chưa chấm được câu này. Bạn hãy thử lại.');
+        setCheckingSingleId(null);
+        return;
+      }
       checkRes = null;
     }
 
     if (!checkRes) {
+      if (curQuestion.id.startsWith('vne1_')) {
+        setExamErrorVi('Chưa nhận được kết quả chấm. Bạn hãy thử lại.');
+        setCheckingSingleId(null);
+        return;
+      }
       checkRes = evaluateQuestionLocallyFallback(curQuestion, curDraft);
     }
 
@@ -707,7 +732,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
     }));
 
     // Ghi nhận tiến độ học câu này ngay lập tức để học sinh rời phòng giữa chừng vẫn không mất kết quả
-    void iosApi
+    if (!curQuestion.id.startsWith('vne1_')) void iosApi
       .recordLearningAttempt({
         questionId: curQuestion.id,
         subjectCode,
@@ -763,9 +788,10 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
 
       const burnedMinutes = answeredCount > 0 ? Math.max(1, Math.round(burnSeconds / 60)) : 0;
       let earnedCoins = 0;
+      const isReviewedEnglishSession = questions.every((q) => q.id.startsWith('vne1_'));
 
       // Chỉ ghi bổ sung những câu chưa được ghi lúc bấm "Chấm câu này" + cộng số phút đốt giờ thật
-      await Promise.all(
+      if (!isReviewedEnglishSession) await Promise.all(
         res.reviews.map((rev, idx) => {
           const alreadyRecordedSingle = Boolean(instantChecked[rev.questionId]);
           if (alreadyRecordedSingle && idx !== 0) return Promise.resolve();
@@ -783,7 +809,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         })
       );
 
-      if (res.correctCount > 0 && burnedMinutes >= 1) {
+      if (!isReviewedEnglishSession && res.correctCount > 0 && burnedMinutes >= 1) {
         try {
           const reward = await iosApi.earnWalletReward({
             sourceType: 'burn_clock',
@@ -1053,6 +1079,9 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           currentIdx,
           burnSeconds,
           timedExam,
+          examDeadline,
+          instantChecked,
+          pacingScope,
         },
         status: 'saved',
         reason: aiQuota?.status === 'near_limit' ? 'near_limit' : 'manual_safe',
@@ -1077,7 +1106,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
       }
     }, 1200);
     return () => window.clearTimeout(timer);
-  }, [questions, drafts, currentIdx, burnSeconds, gradeSummary, aiQuota?.status, subjectCode, gradeLevel, timedExam]);
+  }, [questions, drafts, currentIdx, burnSeconds, gradeSummary, aiQuota?.status, subjectCode, gradeLevel, timedExam, examDeadline, instantChecked, pacingScope]);
 
   const handleResumeBackup = async (backup: AiWorkBackupItem) => {
     if (resumingLockRef.current) return;
@@ -1097,6 +1126,17 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           setCurrentIdx(Math.max(0, Math.min(restoredQuestions.length - 1, Number(p.currentIdx || 0))));
           setBurnSeconds(Number(p.burnSeconds || 0));
           setTimedExam(Boolean(p.timedExam));
+          setGradeLevel(String(p.gradeLevel || 'Lớp 12'));
+          setQuestionCount(restoredQuestions.length);
+          setPacingScope(p.pacingScope === 'full_year' ? 'full_year' : 'auto');
+          setInstantChecked((p.instantChecked || {}) as Record<string, SingleQuestionCheckResult>);
+          const deadline = typeof p.examDeadline === 'string' ? p.examDeadline : undefined;
+          setExamDeadline(deadline);
+          if (restoredQuestions[0].id.startsWith('vne1_') && p.timedExam) {
+            const remaining = deadline ? Math.ceil((Date.parse(deadline) - Date.now()) / 1000) : 0;
+            setTotalExamSec(50 * 60);
+            setRemainingExamSec(Number.isFinite(remaining) ? Math.max(0, Math.min(3000, remaining)) : 0);
+          }
           setSubTab('exam');
           setInExamRoom(true);
           setAutoResumeNotice('Đã khôi phục đúng bài làm trước khi tạm nghỉ.');
@@ -1134,19 +1174,64 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
         ]);
       } else if (backup.taskType === 'exam_generate' && res.result) {
         const genList = Array.isArray(res.result.questions)
-          ? (res.result.questions as GeneratedExamQuestion[])
+          ? (res.result.questions as Array<Record<string, unknown>>)
+              .map(
+                (raw) =>
+                  ({
+                    ...raw,
+                    id: String(raw.id || raw.questionId || ''),
+                  }) as GeneratedExamQuestion
+              )
+              .filter((q) => q.id)
           : [];
         if (genList.length > 0) {
-          const blankDrafts: Record<string, ExamDraftAnswer> = {};
+          const restoredDrafts: Record<string, ExamDraftAnswer> = {};
+          const restoredChecks: Record<string, SingleQuestionCheckResult> = {};
           for (const q of genList) {
-            blankDrafts[q.id] = {
+            restoredDrafts[q.id] = {
               trueFalseChoices: [null, null, null, null],
               shortAnswerText: '',
               elapsedMs: 0,
             };
           }
+          const restoredAnswers = Array.isArray(res.result.restoredAnswers) ? res.result.restoredAnswers : [];
+          for (const entry of restoredAnswers as Array<Record<string, unknown>>) {
+            const id = String(entry.questionId || '');
+            if (!restoredDrafts[id] || !entry.review || typeof entry.review !== 'object') continue;
+            const review = entry.review as Record<string, unknown>;
+            if (typeof entry.chosenOptionIndex === 'number') {
+              restoredDrafts[id].chosenOptionIndex = entry.chosenOptionIndex;
+            }
+            const explanation = String(review.explanationVi || '');
+            restoredChecks[id] = {
+              isCorrect: review.isCorrect === true,
+              earnedPoints: Number(review.earnedPoints || 0),
+              maxPoints: Number(review.maxPoints || 0),
+              answerVi: String(review.correctAnswerVi || ''),
+              whereWentWrongVi: String(review.whereWentWrongVi || ''),
+              stepLines: splitExplanationSteps(explanation),
+            };
+          }
+          const saved = backup.payload || {};
+          const timed = Boolean(saved.timedExam);
+          const deadline = typeof res.result.examEndsAt === 'string' ? res.result.examEndsAt : undefined;
+          const durationSec = Number(res.result.examDurationMinutes || 50) * 60;
+          const remaining = deadline ? Math.ceil((Date.parse(deadline) - Date.now()) / 1000) : 0;
+          setSubjectCode(String(saved.subjectCode || backup.subjectCode || subjectCode));
+          setGradeLevel(String(saved.gradeLevel || 'Lớp 12'));
+          setQuestionCount(genList.length);
+          setPacingScope(saved.pacingScope === 'full_year' ? 'full_year' : 'auto');
+          setTimedExam(timed);
+          setExamDeadline(deadline);
+          setTotalExamSec(durationSec);
+          setRemainingExamSec(
+            timed && Number.isFinite(remaining) ? Math.max(0, Math.min(durationSec, remaining)) : durationSec
+          );
           setQuestions(genList);
-          setDrafts(blankDrafts);
+          setDrafts(restoredDrafts);
+          setInstantChecked(restoredChecks);
+          setGradeSummary(null);
+          setBurnSeconds(0);
           setCurrentIdx(0);
           setSubTab('exam');
           setInExamRoom(true);
@@ -2445,7 +2530,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   { cnt: 6, label: '6 câu' },
                   { cnt: 12, label: '12 câu chuẩn' },
                   { cnt: 22, label: '22 câu' },
-                  { cnt: 28, label: '28 câu trọn đề' },
+                  { cnt: 28, label: subjectCode === 'TIENG_ANH' ? '28 câu' : '28 câu trọn đề' },
                 ].map((opt) => (
                   <button
                     key={opt.cnt}
@@ -2456,6 +2541,18 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                     {opt.label}
                   </button>
                 ))}
+                {subjectCode === 'TIENG_ANH' && (
+                  <button
+                    type="button"
+                    className={`day-chip ${questionCount === 40 ? 'day-chip-active' : ''}`}
+                    onClick={() => {
+                      setQuestionCount(40);
+                      setPacingScope('full_year');
+                    }}
+                  >
+                    40 câu
+                  </button>
+                )}
                 <button
                   type="button"
                   className={`day-chip ${timedExam ? 'day-chip-active' : ''}`}
@@ -2576,13 +2673,13 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   </div>
 
                   <div style={{ marginBottom: 10 }}>
-                    <span className="field-label">Quy mô đề (đủ 3 phần câu hỏi)</span>
+                    <span className="field-label">Quy mô đề</span>
                     <div className="weekday-row">
                       {[
                         { cnt: 6, label: '6 câu nhanh' },
                         { cnt: 12, label: '12 câu chuẩn' },
                         { cnt: 22, label: '22 câu đề thi' },
-                        { cnt: 28, label: '28 câu đầy đủ' },
+                        { cnt: 28, label: subjectCode === 'TIENG_ANH' ? '28 câu' : '28 câu đầy đủ' },
                       ].map((opt) => (
                         <button
                           key={`popup_cnt_${opt.cnt}`}
@@ -2593,6 +2690,18 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                           {opt.label}
                         </button>
                       ))}
+                      {subjectCode === 'TIENG_ANH' && (
+                        <button
+                          type="button"
+                          className={`day-chip ${questionCount === 40 ? 'day-chip-active' : ''}`}
+                          onClick={() => {
+                            setQuestionCount(40);
+                            setPacingScope('full_year');
+                          }}
+                        >
+                          40 câu
+                        </button>
+                      )}
                     </div>
                   </div>
 

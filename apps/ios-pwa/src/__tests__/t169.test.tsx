@@ -289,8 +289,24 @@ describe('T169: iOS Full Parity — Device Detection, Avatar Sync, Auto Email OT
       'Bạn bè',
     ]);
 
-    // Clicking Cài đặt opens clean SettingsModal without Android download on iPhone
-    fireEvent.click(screen.getByText('Cài đặt'));
+    // Profile no longer duplicates the header Settings button; opening settings via initialSubSection shows clean SettingsModal
+    expect(screen.queryByText('Cài đặt')).toBeNull();
+    render(
+      <ProfileScreen
+        user={demoUser}
+        hub={null}
+        env={iphoneEnv}
+        initialSubSection="settings"
+        themeMode="light"
+        onToggleTheme={() => undefined}
+        onUserUpdated={() => undefined}
+        onEditProfileAndPlan={() => undefined}
+        onOpenMistakeRepair={() => undefined}
+        onOpenGroupsModal={() => undefined}
+        onLogout={async () => undefined}
+        onAccountDeleted={() => undefined}
+      />
+    );
     const dlg = screen.getByRole('dialog', { name: 'Cài đặt ứng dụng' });
     expect(dlg.textContent).toContain('iPhone · Đã ghim màn hình chính');
     fireEvent.click(screen.getByText('Thiết bị'));

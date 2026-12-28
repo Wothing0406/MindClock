@@ -84,6 +84,7 @@ from app.services.web_push_service import (
     upsert_push_subscription,
 )
 from app.services.cafe_npc_catalog import CAFE_NPC_CATALOG, get_cafe_npc
+from app.services.npc_speech_text import synthesis_text_if_complete
 from app.services.cafe_world_hub import CafeWorldHub
 from app.services.morning_deck_service import (
     compute_progressive_difficulty_band,
@@ -104,7 +105,14 @@ from app.services.question_generator import (
     grade_and_explain_submission,
     resolve_topic_pacing_and_difficulty,
     sanitize_student_question_doc,
+    validate_displayed_mcq_options,
     sync_daily_curriculum_with_ai_if_needed,
+)
+from app.services.reviewed_english_pool import InsufficientReviewedQuestions
+from app.services.reviewed_english_sessions import (
+    ReviewedSessionError,
+    create_reviewed_english_session,
+    grade_reviewed_english_session,
 )
 from app.services.boss_arena_service import (
     MatrixBossError,
@@ -650,20 +658,42 @@ def _has_granted_consent(db: Session, user_id: str, scope: str) -> bool:
     return bool(latest and latest.granted)
 
 
-def _clip_tts_text_boundary(text: str, max_chars: int = 280) -> str:
-    clean = ' '.join((text or '').split()).strip()
-    if len(clean) <= max_chars:
-        return clean
-    window = clean[: max_chars + 1]
-    min_cut = max_chars // 2
-    for sep in ('. ', '! ', '? ', '… '):
-        pos = window.rfind(sep)
-        if pos >= min_cut:
-            return window[: pos + 1].strip()
-    space_pos = window.rfind(' ')
-    if space_pos >= min_cut:
-        return window[:space_pos].strip()
-    return clean[:max_chars].strip()
+def _create_reviewed_english_exam(
+    db: Session,
+    *,
+    owner_id: str,
+    grade: str,
+    count: int,
+    timed: bool,
+    pacing_scope: str,
+    topic: str | None,
+    exclude_refs: list[str],
+    session_id: str | None = None,
+) -> dict[str, Any]:
+    if pacing_scope != 'full_year':
+        raise _api_error(422, 'FULL_YEAR_REQUIRED', 'Đề 40 câu cần chọn tổng ôn cả năm.')
+    try:
+        return create_reviewed_english_session(
+            db,
+            owner_id=owner_id,
+            grade_band=grade,
+            count=count,
+            timed_exam=timed,
+            topic_id=topic or None,
+            exclude_refs=exclude_refs,
+            session_id=session_id,
+        )
+    except InsufficientReviewedQuestions as exc:
+        raise _api_error(
+            409,
+            'REVIEWED_EXAM_NOT_READY',
+            'Chưa đủ câu Tiếng Anh đã duyệt để tạo đề này.',
+            details={'requested': exc.requested, 'available': exc.available},
+        ) from exc
+    except ReviewedSessionError as exc:
+        raise _api_error(exc.status, exc.code, str(exc)) from exc
+    except ValueError as exc:
+        raise _api_error(422, 'INVALID_EXAM_REQUEST', str(exc)) from exc
 
 
 def _resolve_request_client_ip(request: Request) -> str:
@@ -1997,6 +2027,8 @@ def create_v1_router(
 
         q_id = payload.question_id or 'math9-linear-001'
         q_obj = db.get(Question, q_id)
+        if q_obj is not None and q_obj.source_type == 'vnhsge_draft':
+            raise _api_error(422, 'QUESTION_NOT_APPROVED', 'Câu hỏi này đang chờ duyệt.')
         if q_obj is not None and q_obj.target_user_id not in (None, '', principal.user.id):
             q_obj = None
         if q_obj is None:
@@ -4495,13 +4527,16 @@ def create_v1_router(
         tts_status = 'fallback_text_only'
 
         if payload.include_audio and result.reply_text_vi.strip():
+            auth_speech = synthesis_text_if_complete(result.reply_text_vi, max_chars=800)
             if settings.gemini_mock_mode or not settings.has_gemini_key:
                 tts_status = 'mock_mode'
+            elif auth_speech is None:
+                tts_status = 'fallback_text_only'
             else:
                 try:
                     raw_wav, tts_model, tts_voice = await synthesize_npc_reply(
                         gemini,
-                        result.reply_text_vi.strip()[:800],
+                        auth_speech,
                         npc_id=npc.npc_id,
                         speech_register=npc.speech_register,
                     )
@@ -4579,16 +4614,19 @@ def create_v1_router(
         tts_status = 'fallback_text_only'
 
         if payload.include_audio and result.reply_text_vi.strip():
+            guest_speech = synthesis_text_if_complete(result.reply_text_vi, max_chars=280)
             if settings.gemini_mock_mode or not settings.has_gemini_key:
                 tts_status = 'mock_mode'
+            elif guest_speech is None:
+                # Keep the complete text and let the client speak it locally.
+                tts_status = 'fallback_text_only'
             elif not _allow_guest_tts(request):
                 tts_status = 'fallback_text_only'
             else:
-                tts_snippet = _clip_tts_text_boundary(result.reply_text_vi, max_chars=280)
                 try:
                     raw_wav, tts_model, tts_voice = await synthesize_npc_reply(
                         gemini,
-                        tts_snippet,
+                        guest_speech,
                         npc_id=npc.npc_id,
                         speech_register=npc.speech_register,
                     )
@@ -5076,6 +5114,10 @@ def create_v1_router(
         include_solution: bool,
     ) -> dict[str, Any]:
         q_clean = sanitize_student_question_doc(q_doc)
+        if str(q_clean.get('questionFormat') or 'MULTIPLE_CHOICE').upper() == 'MULTIPLE_CHOICE':
+            valid_options, _ = validate_displayed_mcq_options(q_clean.get('options'))
+            if not valid_options:
+                raise _api_error(422, 'AMBIGUOUS_OPTIONS', 'Câu hỏi chưa phù hợp. Vui lòng thử câu khác.')
         out = {
             'questionId': q_clean.get('questionId'),
             'examYear': q_clean.get('examYear'),
@@ -5196,6 +5238,18 @@ def create_v1_router(
     ) -> dict[str, Any]:
         store = FirestoreBankStore(db, settings=settings)
         clean_subj = canonical_subject_code(payload.subject_code)
+        if clean_subj == 'TIENG_ANH' and (payload.question_count or 0) > 28:
+            data = _create_reviewed_english_exam(
+                db,
+                owner_id=principal.user.id,
+                grade=payload.grade_level,
+                count=int(payload.question_count),
+                timed=payload.timed_exam,
+                pacing_scope=payload.pacing_scope,
+                topic=payload.topic_id,
+                exclude_refs=list(payload.exclude_question_ids),
+            )
+            return {'success': True, 'data': data, **data}
         exam_backup_payload = {
             'subjectCode': clean_subj,
             'gradeLevel': payload.grade_level or principal.user.grade_band or 'Lớp 12',
@@ -5283,6 +5337,8 @@ def create_v1_router(
     ) -> dict[str, Any]:
         store = FirestoreBankStore(db, settings=settings)
         clean_subj = canonical_subject_code(payload.subject_code)
+        if clean_subj == 'TIENG_ANH' and (payload.question_count or 0) > 28:
+            raise _api_error(401, 'AUTH_REQUIRED', 'Bạn cần đăng nhập để làm đề Tiếng Anh 40 câu.')
         resolved_uid: str | None = None
         resolved_grade = payload.grade_level or 'Lớp 12'
         db_weak_topics: list[str] = []
@@ -5422,6 +5478,19 @@ def create_v1_router(
         settings: Settings = Depends(get_settings),
         db: Session = Depends(get_db),
     ) -> dict[str, Any]:
+        reviewed_refs = [sub.question_id.startswith('vne1_') for sub in payload.submissions]
+        if any(reviewed_refs):
+            if not all(reviewed_refs):
+                raise _api_error(422, 'INVALID_SUBMISSION', 'Không thể gộp các bộ đề khác nhau.')
+            try:
+                data = grade_reviewed_english_session(
+                    db,
+                    owner_id=principal.user.id,
+                    submissions=[sub.model_dump(by_alias=True) for sub in payload.submissions],
+                )
+            except ReviewedSessionError as exc:
+                raise _api_error(exc.status, exc.code, str(exc)) from exc
+            return {'success': True, 'data': data, **data}
         store = FirestoreBankStore(db, settings=settings)
         reviews: list[dict[str, Any]] = []
         total_earned = 0.0
@@ -5612,6 +5681,8 @@ def create_v1_router(
     ) -> dict[str, Any]:
         try:
             session = RPG_BATTLE_HUB.get_raid(raid_id_or_code)
+            if principal.user.id not in session.members:
+                raise _api_error(403, 'NOT_IN_ROOM', 'Bạn không thuộc phòng Raid này.')
             data = session.to_wire(include_solutions=session.status in {'VICTORY', 'DEFEAT'})
             return {'success': True, 'data': data, **data}
         except RpgArenaError as exc:
@@ -5718,7 +5789,10 @@ def create_v1_router(
     def post_create_team_pvp_match(
         payload: TeamPvpCreateRequest,
         principal: AuthenticatedPrincipal = Depends(get_current_user),
+        settings: Settings = Depends(get_settings),
     ) -> dict[str, Any]:
+        if payload.ranked and not settings.cafe_ranked_enabled:
+            raise _api_error(403, 'RANKED_DISABLED', 'Đấu hạng chưa mở.')
         try:
             session = RPG_BATTLE_HUB.create_team_pvp_match(
                 host_user_id=principal.user.id,
@@ -5741,6 +5815,8 @@ def create_v1_router(
     ) -> dict[str, Any]:
         try:
             session = RPG_BATTLE_HUB.get_team_pvp_match(match_id_or_code)
+            if principal.user.id not in session.members:
+                raise _api_error(403, 'NOT_IN_MATCH', 'Bạn không thuộc phòng đấu nhóm này.')
             data = session.to_wire()
             return {'success': True, 'data': data, **data}
         except RpgArenaError as exc:
@@ -5958,6 +6034,50 @@ def create_v1_router(
             raise _api_error(404, 'BACKUP_NOT_FOUND', 'Không tìm thấy bản lưu bài học này.')
         if row.user_id != principal.user.id:
             raise _api_error(403, 'FORBIDDEN_OWNER', 'Không có quyền khôi phục bản lưu của người khác.')
+
+        saved = dict(row.payload_json or {})
+        saved_subject = canonical_subject_code(str(saved.get('subjectCode') or row.subject_code))
+        saved_count = 0
+        if row.task_type == 'exam_generate':
+            try:
+                saved_count = int(saved.get('questionCount') or 0)
+            except (TypeError, ValueError) as exc:
+                raise _api_error(422, 'INVALID_EXAM_REQUEST', 'Số câu trong bản lưu không hợp lệ.') from exc
+        if row.task_type == 'exam_generate' and saved_subject == 'TIENG_ANH' and saved_count > 28:
+            if saved_count > 40 or type(saved.get('timedExam', False)) is not bool:
+                raise _api_error(422, 'INVALID_EXAM_REQUEST', 'Bản lưu bộ đề không hợp lệ.')
+            refs = saved.get('excludeQuestionIds') or []
+            if not isinstance(refs, list) or len(refs) > 120 or not all(isinstance(x, str) for x in refs):
+                raise _api_error(422, 'INVALID_EXAM_REQUEST', 'Danh sách câu đã làm không hợp lệ.')
+            stable_id = uuid.uuid5(uuid.NAMESPACE_URL, f'mindclock-reviewed-backup:{principal.user.id}:{row.id}').hex
+            result = _create_reviewed_english_exam(
+                db,
+                owner_id=principal.user.id,
+                grade=str(saved.get('gradeLevel') or principal.user.grade_band or 'Lớp 12'),
+                count=saved_count,
+                timed=saved.get('timedExam', False),
+                pacing_scope=str(saved.get('pacingScope') or 'auto'),
+                topic=str(saved.get('topicId') or '') or None,
+                exclude_refs=refs,
+                session_id=stable_id,
+            )
+            row.status = 'resumed'
+            row.result_json = {'summaryType': row.task_type, 'reviewedSessionId': stable_id}
+            row.error_message_vi = ''
+            row.updated_at = ai_utc_now()
+            db.commit()
+            db.refresh(row)
+            snap = get_quota_snapshot(db, principal.user.id, settings, include_backups=False)
+            out = {
+                'resumed': True,
+                'status': 'resumed',
+                'taskType': row.task_type,
+                'result': result,
+                'restoredPayload': saved,
+                'backup': serialize_work_backup(row),
+                'quotaStatus': snap,
+            }
+            return {'success': True, 'data': out, **out}
 
         snap = get_quota_snapshot(db, principal.user.id, settings, include_backups=False)
         if snap['status'] == 'exhausted':

@@ -638,6 +638,7 @@ def test_t149_cafe_npc_ask_and_guest_tts_vietsub_clip_and_rate_limit(
         'Chị tin em làm được chỉ trong ba mươi giây nếu đi đúng ba bước này.'
     )
     assert len(long_reply) > 280
+    current_reply = {'text': long_reply}
     raw_pcm16 = b'\x05\x00\xfb\xff' * 240
     tts_texts_sent: list[str] = []
     tts_should_fail = {'flag': False}
@@ -685,7 +686,7 @@ def test_t149_cafe_npc_ask_and_guest_tts_vietsub_clip_and_rate_limit(
                                 {
                                     'text': json.dumps(
                                         {
-                                            'replyTextVi': long_reply,
+                                            'replyTextVi': current_reply['text'],
                                             'vietsubLines': [
                                                 'Bước 1: Gạch chân time marker trước.',
                                                 'Bước 2: Soi Hardly had S+V3 when S+V2.',
@@ -738,11 +739,12 @@ def test_t149_cafe_npc_ask_and_guest_tts_vietsub_clip_and_rate_limit(
         assert isinstance(a_data['audioWavBase64'], str)
         _assert_valid_wav_b64(a_data['audioWavBase64'])
         segs = a_data['vietsubSegments']
-        assert isinstance(segs, list) and len(segs) == 2
+        assert isinstance(segs, list) and len(segs) > 2
+        assert ' '.join(seg['textVi'] for seg in segs) == long_reply
         assert segs[0]['startMs'] == 0 and segs[0]['endMs'] > segs[0]['startMs']
         assert segs[1]['startMs'] == segs[0]['endMs'] and segs[1]['endMs'] > segs[1]['startMs']
 
-        # 4B. Guest /v1/cafe/npc/ask-guest clips TTS text <= 280 chars while keeping full replyTextVi
+        # 4B. A long guest reply stays complete and uses local speech, not a partial WAV.
         tts_texts_sent.clear()
         guest_ip_headers = {'X-Forwarded-For': '203.0.113.77'}
         g_res = client.post(
@@ -758,14 +760,17 @@ def test_t149_cafe_npc_ask_and_guest_tts_vietsub_clip_and_rate_limit(
         )
         assert g_res.status_code == 200, g_res.text
         g_data = g_res.json()
-        assert g_data['ttsStatus'] == 'ok'
+        assert g_data['ttsStatus'] == 'fallback_text_only'
         assert g_data['ttsVoice'] == 'Fenrir'
-        assert len(g_data['replyTextVi']) > 280
-        assert len(tts_texts_sent) == 1 and len(tts_texts_sent[0]) <= 280
-        _assert_valid_wav_b64(g_data['audioWavBase64'])
+        assert g_data['replyTextVi'] == long_reply
+        assert ' '.join(seg['textVi'] for seg in g_data['vietsubSegments']) == long_reply
+        assert not tts_texts_sent
+        assert g_data['audioWavBase64'] is None
 
         # 4C. Guest rate-limit (> 10 TTS/min from same IP) degrades safely to fallback_text_only
-        for _ in range(9):
+        # The long reply did not consume a guest synthesis slot.
+        current_reply['text'] = 'Gợi ý ngắn gọn, em thử kiểm tra dữ kiện nhé.'
+        for _ in range(10):
             ok_more = client.post(
                 '/v1/cafe/npc/ask-guest',
                 headers=guest_ip_headers,
@@ -799,7 +804,43 @@ def test_t149_cafe_npc_ask_and_guest_tts_vietsub_clip_and_rate_limit(
         assert len(capped_data['replyTextVi']) > 10
         assert len(capped_data['vietsubSegments']) >= 1
 
+        # Authenticated speech also avoids a partial WAV over its 800-character limit.
+        current_reply['text'] = 'x' * 800
+        tts_texts_sent.clear()
+        boundary_auth = client.post(
+            '/v1/cafe/npc/ask',
+            headers=auth_headers,
+            json={
+                'npcId': 'ms-vy-anh',
+                'gradeLevel': 'Lớp 12',
+                'questionText': 'Kiểm tra giới hạn âm thanh đầy đủ.',
+                'includeAudio': True,
+            },
+        )
+        assert boundary_auth.status_code == 200, boundary_auth.text
+        assert boundary_auth.json()['ttsStatus'] == 'ok'
+        assert boundary_auth.json()['replyTextVi'] == 'x' * 800
+        assert tts_texts_sent == ['x' * 800]
+
+        current_reply['text'] = 'x' * 801
+        over_boundary_auth = client.post(
+            '/v1/cafe/npc/ask',
+            headers=auth_headers,
+            json={
+                'npcId': 'ms-vy-anh',
+                'gradeLevel': 'Lớp 12',
+                'questionText': 'Kiểm tra câu dài vượt giới hạn âm thanh.',
+                'includeAudio': True,
+            },
+        )
+        assert over_boundary_auth.status_code == 200, over_boundary_auth.text
+        assert over_boundary_auth.json()['ttsStatus'] == 'fallback_text_only'
+        assert over_boundary_auth.json()['replyTextVi'] == 'x' * 801
+        assert over_boundary_auth.json()['audioWavBase64'] is None
+        assert tts_texts_sent == ['x' * 800]
+
         # 4D. TTS provider error degrades safely to fallback_text_only on authenticated endpoint
+        current_reply['text'] = long_reply
         tts_should_fail['flag'] = True
         err_res = client.post(
             '/v1/cafe/npc/ask',
