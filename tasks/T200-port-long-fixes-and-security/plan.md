@@ -15,7 +15,7 @@
 | 5 | Port `0a4cd50` (hardened: redaction Raid/PvP theo status, membership `_api_error(403, ...)`, `cafe_ranked_enabled=False`, accuracy-primary Team PvP scoring + `server_elapsed` strict), cập nhật `test_t138_*`, `test_rpg_stage1_stage2.py`, thêm `test_t200_security_and_balance.py` | Tests RPG/PvP/security pass | [x] |
 | 6 | Cập nhật docs (`04-hop-dong-api.md`, `06-ai-va-cham-bai.md`, `04-moi-truong-chay-thu.md`) và sửa `t169.test.tsx:293` (cập nhật theo commit `4b5966f` đã bỏ nút `Cài đặt` trùng) | Docs/checks sạch | [x] |
 | 7 | Chạy toàn bộ pytest, Godot headless + WebGL2 + gzip, PWA vitest + tsc + vite build, Flutter analyze, check scripts | Đã chạy; 1 lỗi pre-existing `test_t149_corpus_analyzer` ngoài phạm vi T200 | [x] |
-| 8 | Commit/push `T200` lên `origin/main`, kiểm tra `git ls-remote`, deploy VPS `dell` (`100.127.204.9`) + smoke test | Đang thực hiện | [ ] |
+| 8 | Commit/push `T200` lên `origin/main`, kiểm tra `git ls-remote`, deploy VPS `dell` (`100.127.204.9`) + smoke test | Push `1a9b2fb` + live VPS verified | [x] |
 
 ## Rủi ro và đường lui
 

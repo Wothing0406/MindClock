@@ -1,6 +1,6 @@
 # T200 — Port có chọn lọc các bản sửa & bảo mật từ nhánh `Long`/`long` lên `main`
 
-- **Trạng thái:** `in_progress`
+- **Trạng thái:** `done`
 - **Mục tiêu:** Đưa các bản sửa chất lượng, đề Tiếng Anh đã duyệt, hiển thị Toán/Hóa, preview local, bảo mật RPG/PvP và sửa đóng gói Docker `boss_balance_config.json` lên `main` mà không gây xung đột với kiến trúc PostgreSQL/Alembic `0022` và `T196–T199` / `T201–T207`.
 - **Nguồn yêu cầu:** Yêu cầu người dùng rà soát hai nhánh `Long` (`d03fce97`) và `long` (`52f4b904`), chọn lọc ý tưởng tốt, hợp nhất lên `main`, kiểm thử đầy đủ và deploy VPS nếu đủ điều kiện an toàn (2026-12-28).
 - **Chủ sở hữu/reviewer:** AI Worker / QuangDev.
@@ -29,8 +29,8 @@
 
 ## Cổng kết thúc
 
-- [ ] Acceptance trong `spec.md` đạt hoặc ghi rõ phần chưa đạt.
-- [ ] Các bước `plan.md` đã đánh dấu thật.
-- [ ] `tests.md` có lệnh, kết quả, ngày/môi trường; test không chạy có lý do.
-- [ ] Docs chuẩn/API/schema được cập nhật nếu hành vi thay đổi.
-- [ ] `handoff.md` nêu cách kiểm tra và điểm tiếp tục.
+- [x] Acceptance trong `spec.md` đạt hoặc ghi rõ phần chưa đạt (1 fail pre-existing `test_t149_corpus_analyzer` ngoài phạm vi T200).
+- [x] Các bước `plan.md` đã đánh dấu thật.
+- [x] `tests.md` có lệnh, kết quả, ngày/môi trường; test không chạy có lý do.
+- [x] Docs chuẩn/API/schema được cập nhật nếu hành vi thay đổi.
+- [x] `handoff.md` nêu cách kiểm tra và điểm tiếp tục.
