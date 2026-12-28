@@ -8,6 +8,7 @@ import { soundEngine } from '../lib/soundEngine';
 import {
   CommitmentGroupHubWire,
   CommunityStudentCard,
+  FriendRequestItem,
   GroupMistakeBountyItem,
   GroupWakeupFeedItem,
   HubData,
@@ -64,6 +65,7 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
 
   const [wakeupFeed, setWakeupFeed] = useState<GroupWakeupFeedItem[]>([]);
   const [friends, setFriends] = useState<CommunityStudentCard[]>([]);
+  const [incomingFriendReqs, setIncomingFriendReqs] = useState<FriendRequestItem[]>([]);
 
   // Hẹn chuông học nhóm & Hũ Kèo
   const [pactTime, setPactTime] = useState('20:00');
@@ -155,6 +157,10 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
     iosApi
       .fetchFriends()
       .then((list) => setFriends(list))
+      .catch(() => undefined);
+    iosApi
+      .fetchFriendRequests()
+      .then((res) => setIncomingFriendReqs(res.incoming))
       .catch(() => undefined);
   }, [reloadCommitmentData]);
 
@@ -407,6 +413,65 @@ export const CommitmentGroupsModal: React.FC<CommitmentGroupsModalProps> = ({
         {errorVi && (
           <div className="notice-banner notice-warn">
             <span>{errorVi}</span>
+          </div>
+        )}
+
+        {/* Lời mời kết bạn đến */}
+        {incomingFriendReqs.length > 0 && (
+          <div className="sub-box-soft" style={{ marginBottom: 12 }}>
+            <strong>Lời mời kết bạn</strong>
+            {incomingFriendReqs.map((rq) => (
+              <div key={rq.requestId} className="row-between" style={{ marginTop: 8, gap: 8 }}>
+                <span>
+                  <strong>{rq.senderAlias}</strong> muốn kết bạn giữ chuỗi
+                </span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-compact"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await iosApi.respondFriendRequest(rq.requestId, 'accept');
+                        setNoticeVi(`Đã kết bạn với ${rq.senderAlias}.`);
+                        const [fList, rqData] = await Promise.all([
+                          iosApi.fetchFriends(),
+                          iosApi.fetchFriendRequests(),
+                        ]);
+                        setFriends(fList);
+                        setIncomingFriendReqs(rqData.incoming);
+                      } catch (err) {
+                        setErrorVi(err instanceof Error ? err.message : 'Chưa chấp nhận được lời mời.');
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Đồng ý
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-compact"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await iosApi.respondFriendRequest(rq.requestId, 'decline');
+                        const rqData = await iosApi.fetchFriendRequests();
+                        setIncomingFriendReqs(rqData.incoming);
+                      } catch (err) {
+                        setErrorVi(err instanceof Error ? err.message : 'Chưa từ chối được lời mời.');
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Từ chối
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
 

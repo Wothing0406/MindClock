@@ -61,6 +61,7 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
 
   CommitmentGroupHub? _hub;
   List<PublicStudentProfile> _friends = const <PublicStudentProfile>[];
+  List<FriendRequestItem> _incomingFriendRequests = const <FriendRequestItem>[];
   bool _loading = true;
   bool _loadFailed = false;
   bool _saving = false;
@@ -109,6 +110,12 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
           hub.groups.any((CommitmentGroupDetail g) => g.isOwner)
               ? await widget.repository.fetchFriends()
               : const <PublicStudentProfile>[];
+      List<FriendRequestItem> incomingFriends = const <FriendRequestItem>[];
+      try {
+        final ({List<FriendRequestItem> incoming, List<FriendRequestItem> outgoing}) rq =
+            await widget.repository.fetchFriendRequests();
+        incomingFriends = rq.incoming;
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _hub = hub;
@@ -118,6 +125,7 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
             ? _selectedGroupId
             : hub.group?.groupId;
         _friends = friends;
+        _incomingFriendRequests = incomingFriends;
         _loading = false;
       });
     } catch (_) {
@@ -391,6 +399,59 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
                         .isNotEmpty) ...<Widget>[
                       Text('Lời mời vào nhóm', style: mc.sectionTitleStyle),
                       SizedBox(height: mc.space8),
+                      if (_incomingFriendRequests.isNotEmpty) ...<Widget>[
+                        Text('Lời mời kết bạn', style: mc.sectionTitleStyle),
+                        SizedBox(height: mc.space8),
+                        for (final FriendRequestItem fr in _incomingFriendRequests)
+                          Padding(
+                            padding: EdgeInsets.only(bottom: mc.space8),
+                            child: MindClockCard(
+                              child: Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Text(
+                                      '${fr.peer.alias} muốn kết bạn giữ chuỗi',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: mc.bodyStrongStyle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  MindClockButton(
+                                    label: 'Đồng ý',
+                                    icon: MindClockIconKind.check,
+                                    expand: false,
+                                    onPressed: _saving
+                                        ? null
+                                        : () => _act(
+                                              () => widget.repository.respondFriendRequest(
+                                                fr.requestId,
+                                                'accept',
+                                              ),
+                                              'Đã kết bạn với ${fr.peer.alias}.',
+                                            ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  MindClockButton(
+                                    label: 'Từ chối',
+                                    variant: MindClockButtonVariant.subtle,
+                                    expand: false,
+                                    onPressed: _saving
+                                        ? null
+                                        : () => _act(
+                                              () => widget.repository.respondFriendRequest(
+                                                fr.requestId,
+                                                'decline',
+                                              ),
+                                              'Đã từ chối lời mời kết bạn.',
+                                            ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        SizedBox(height: mc.space8),
+                      ],
                       for (final CommitmentGroupInviteItem invite
                           in _hub!.incomingInvites)
                         Padding(

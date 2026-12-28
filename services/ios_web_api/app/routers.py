@@ -150,8 +150,8 @@ def build_api_router(
             {
                 'status': 'ok' if healthy else 'degraded',
                 'service': 'mindclock-ios-web-api',
-                'webBuildId': '2026.12.19-t195',
-                'minWebBuildId': '2026.12.19-t195',
+                'webBuildId': '2026.12.28-t215',
+                'minWebBuildId': '2026.12.28-t215',
                 'forceWebUpdate': True,
                 'db': 'ok' if db_ok else 'error',
                 'redis': redis_status,
@@ -163,19 +163,19 @@ def build_api_router(
         pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
         return ok_envelope(
             {
-                'webBuildId': '2026.12.19-t195',
-                'minWebBuildId': '2026.12.19-t195',
+                'webBuildId': '2026.12.28-t215',
+                'minWebBuildId': '2026.12.28-t215',
                 'forceWebUpdate': True,
                 'backupRequiredBeforeUpdate': True,
-                'androidVersionName': '0.3.0',
-                'androidVersionCode': 3,
+                'androidVersionName': '0.3.1',
+                'androidVersionCode': 4,
                 'minAndroidVersionCode': 2,
                 'apkDownloadUrl': f'{pub}/download/mindclock-android.apk',
                 'downloadPageUrl': f'{pub}/download',
                 'releaseNotesVi': (
-                    'Bản cập nhật quan trọng: thêm kho Ma trận đề cương, Chặng học nhóm 70/30, '
-                    '12 Boss môn học, hình vẽ 3 pha/pH, Biên lai ca học pixel và tự đề cử môn theo ngày. '
-                    'Dữ liệu học tập của bạn được sao lưu tự động trước khi tải bản mới.'
+                    'Bản cập nhật mới: tự áp dụng & trừ giáp Ma trận đề cương ở Báo thức sáng và Quán học, '
+                    'đọc ảnh chụp đề cương, duyệt lời mời kết bạn ngay trong Nhóm giữ chuỗi, '
+                    'và tải ma trận thẳng vào kho nhóm.'
                 ),
             }
         )

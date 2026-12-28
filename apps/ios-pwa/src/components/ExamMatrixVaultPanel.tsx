@@ -325,13 +325,23 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
     setErrorVi(null);
     try {
       const res = await iosApi.confirmExamMatrix(draftMatrix.id, ids);
+      const sendToGroup = scope === 'group' && Boolean(activeGroupId);
+      if (sendToGroup && activeGroupId) {
+        await iosApi.shareExamMatrixToGroup(res.matrix.id, activeGroupId);
+      }
       setDraftMatrix(null);
       setRawText('');
       setSelectedFile(null);
       setTitleVi('');
-      setNoticeVi('Đã lưu và kích hoạt ma trận ôn tập.');
-      loadVault('personal');
-      setScope('personal');
+      if (sendToGroup) {
+        setNoticeVi('Đã xác nhận và đưa ma trận vào kho nhóm học chung.');
+        loadVault('group');
+        setScope('group');
+      } else {
+        setNoticeVi('Đã lưu và kích hoạt ma trận ôn tập.');
+        loadVault('personal');
+        setScope('personal');
+      }
       onSelectActiveMatrix?.(res.matrix);
     } catch (err) {
       setErrorVi(err instanceof Error ? err.message : 'Chưa lưu xác nhận được.');

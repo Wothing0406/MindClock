@@ -1,0 +1,6 @@
+# Worklog — T215
+
+- 2026-12-28: Xác định 3 nguyên nhân gốc: (1) `webBuildId`/`SHELL_CACHE`/`pubspec.yaml` kẹt ở `2026.12.19-t195` / `v19` / `0.3.0+3`; (2) `ExamMatrixVaultPanel` & `ExamMatrixVaultScreen` luôn trả về `personal` sau `confirm` kể cả khi đang ở tab `Nhóm học`; (3) `CommitmentGroupsModal` & `CommitmentGroupScreen` chưa hiện hộp `Lời mời kết bạn` để chấp nhận trực tiếp trong nhóm.
+- 2026-12-28: Đã bump đồng bộ `2026.12.28-t215`, `mindclock-ios-shell-v20`, `0.3.1+4`, sửa `fr.senderAlias` → `fr.peer.alias` trên `CommitmentGroupScreen`, sửa `androidVersionCode == 4` ở `test_t191`, thêm duyệt kết bạn trong `CommitmentGroupsModal`/`CommitmentGroupScreen` và tự chia sẻ ma trận vào `activeGroupId` khi xác nhận trong tab `Nhóm học`.
+- 2026-12-28: Build APK `0.3.1+4` sau khi dọn `app\build\app\{intermediates,outputs}` bị `AccessDeniedException` cũ → upload atomic lên VPS (`92,535,742` B), rebuild `api`/`ios-web-api`/`ios-pwa` healthy, xác minh `/api/v1/app-version` & `/v1/app-version` đều trả `2026.12.28-t215` & `androidVersionCode: 4`.
+- 2026-12-28: Kiểm tra VPS Cloudflare Tunnel: `selfhost-tunnel-1` đang chạy qua `CLOUDFLARED_TUNNEL_TOKEN`, không có `CF_API_TOKEN` trong `.env` nên không tự sửa WAF/Cache Rules trên Dashboard Cloudflare.

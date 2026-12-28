@@ -261,6 +261,16 @@ class _ExamMatrixVaultScreenState extends State<ExamMatrixVaultScreen> {
       final Map<String, dynamic> data = _unwrapData(res);
       final ExamMatrixItem confirmed =
           ExamMatrixItem.fromJson(data['matrix'] as Map<String, dynamic>);
+      final bool shareNow = _scope == 'group' &&
+          widget.activeGroupId != null &&
+          widget.activeGroupId!.isNotEmpty;
+      if (shareNow) {
+        await client.postJson(
+          '/matrices/${Uri.encodeComponent(confirmed.id)}/share-to-group',
+          idempotencyKey: 'mtx_sh_${DateTime.now().microsecondsSinceEpoch}',
+          body: <String, dynamic>{'groupId': widget.activeGroupId},
+        );
+      }
       widget.onActiveMatrixChanged?.call(confirmed);
       if (!mounted) return;
       setState(() {
@@ -268,7 +278,9 @@ class _ExamMatrixVaultScreenState extends State<ExamMatrixVaultScreen> {
         _pickedFile = null;
         _titleController.clear();
         _textController.clear();
-        _noticeVi = 'Đã bật ma trận "${confirmed.titleVi}" cho báo thức và Quán học.';
+        _noticeVi = shareNow
+            ? 'Đã xác nhận và đưa ma trận "${confirmed.titleVi}" vào kho nhóm.'
+            : 'Đã bật ma trận "${confirmed.titleVi}" cho báo thức và Quán học.';
       });
       await _loadVault();
     } on PersonalApiException catch (e) {

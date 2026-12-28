@@ -778,10 +778,10 @@ def create_v1_router(
             'db': 'ok' if db_ok else 'error',
             'redis': redis_status,
             'env': settings.app_env,
-            'webBuildId': '2026.12.19-t195',
-            'minWebBuildId': '2026.12.19-t195',
+            'webBuildId': '2026.12.28-t215',
+            'minWebBuildId': '2026.12.28-t215',
             'forceWebUpdate': True,
-            'androidVersionCode': 3,
+            'androidVersionCode': 4,
             'dbReady': db_ok,
             'dbDialect': 'sqlite' if settings.is_sqlite else 'postgresql',
             'geminiConfigured': settings.has_gemini_key,
@@ -793,19 +793,19 @@ def create_v1_router(
     @router.get('/app-version')
     def app_version() -> dict[str, Any]:
         return {
-            'webBuildId': '2026.12.19-t195',
-            'minWebBuildId': '2026.12.19-t195',
+            'webBuildId': '2026.12.28-t215',
+            'minWebBuildId': '2026.12.28-t215',
             'forceWebUpdate': True,
             'backupRequiredBeforeUpdate': True,
-            'androidVersionName': '0.3.0',
-            'androidVersionCode': 3,
+            'androidVersionName': '0.3.1',
+            'androidVersionCode': 4,
             'minAndroidVersionCode': 2,
             'apkDownloadUrl': 'https://mindclock.online/download/mindclock-android.apk',
             'downloadPageUrl': 'https://mindclock.online/download',
             'releaseNotesVi': (
-                'Bản cập nhật quan trọng: thêm kho Ma trận đề cương, Chặng học nhóm 70/30, '
-                '12 Boss môn học, hình vẽ 3 pha/pH, Biên lai ca học pixel và tự đề cử môn theo ngày. '
-                'Dữ liệu học tập của bạn được sao lưu tự động trước khi tải bản mới.'
+                'Bản cập nhật mới: tự áp dụng & trừ giáp Ma trận đề cương ở Báo thức sáng và Quán học, '
+                'đọc ảnh chụp đề cương, duyệt lời mời kết bạn ngay trong Nhóm giữ chuỗi, '
+                'và tải ma trận thẳng vào kho nhóm.'
             ),
         }
 
