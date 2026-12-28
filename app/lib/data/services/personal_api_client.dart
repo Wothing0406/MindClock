@@ -256,6 +256,41 @@ class PersonalApiClient {
     );
   }
 
+  Future<Map<String, dynamic>> postMultipartFile({
+    required String path,
+    required Map<String, String> fields,
+    required List<int> bytes,
+    required String fileName,
+    required String mimeType,
+    String fileFieldName = 'file',
+    int maxBytes = 5 * 1024 * 1024,
+    String? idempotencyKey,
+  }) {
+    if (bytes.length > maxBytes) {
+      throw const PersonalApiException(
+        code: 'PAYLOAD_TOO_LARGE',
+        messageVi: 'File vượt quá 5 MB. Bạn nén gọn hoặc dán văn bản nhé.',
+        httpStatus: 413,
+      );
+    }
+    final String effKey =
+        idempotencyKey ?? 'upload_${DateTime.now().microsecondsSinceEpoch}';
+    return _executeWithSingleAuthRefresh<Map<String, dynamic>>(
+      method: 'POST',
+      path: path,
+      sender: (String token) => _sendMultipart(
+        uri: _resolvePath(path),
+        token: token,
+        idempotencyKey: effKey,
+        fields: fields,
+        fileFieldName: fileFieldName,
+        fileName: fileName,
+        mimeType: mimeType,
+        bytes: bytes,
+      ),
+    );
+  }
+
   Future<T> _executeWithSingleAuthRefresh<T>({
     required String method,
     required String path,
@@ -385,7 +420,11 @@ class PersonalApiClient {
     required String token,
     required String idempotencyKey,
     required Map<String, String> fields,
-    required PhotoAttemptUpload photo,
+    PhotoAttemptUpload? photo,
+    String fileFieldName = 'image',
+    String? fileName,
+    String? mimeType,
+    List<int>? bytes,
   }) async {
     final HttpClient client = _httpClientFactory();
     client.connectionTimeout = requestTimeout;
@@ -411,14 +450,17 @@ class PersonalApiClient {
         ));
       });
 
+      final String rawFileName = fileName ?? photo?.fileName ?? 'upload.bin';
+      final String effMime = mimeType ?? photo?.mimeType ?? 'application/octet-stream';
+      final List<int> effBytes = bytes ?? photo?.bytes ?? const <int>[];
       final String safeFileName =
-          photo.fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+          rawFileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
       payload.addAll(utf8.encode(
         '--$boundary\r\n'
-        'Content-Disposition: form-data; name="image"; filename="$safeFileName"\r\n'
-        'Content-Type: ${photo.mimeType}\r\n\r\n',
+        'Content-Disposition: form-data; name="$fileFieldName"; filename="$safeFileName"\r\n'
+        'Content-Type: $effMime\r\n\r\n',
       ));
-      payload.addAll(photo.bytes);
+      payload.addAll(effBytes);
       payload.addAll(utf8.encode('\r\n--$boundary--\r\n'));
 
       request.contentLength = payload.length;

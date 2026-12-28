@@ -5,6 +5,7 @@ import '../../../../data/repositories/remote_personal_flow_repository.dart';
 import '../../../../data/services/firebase_auth_gateway.dart';
 import '../../../../data/services/local_id_generator.dart';
 import '../../../../data/services/offline_text_draft_store.dart';
+import '../../../../data/services/personal_api_client.dart';
 import '../../../../domain/game/solo_training_question_bank.dart';
 import '../../../../domain/models/auth_session.dart';
 import '../../../../domain/models/personal_flow_models.dart';
@@ -41,6 +42,14 @@ class PersonalFlowViewModel extends ChangeNotifier {
 
   final AuthSessionGateway _authGateway;
   final PersonalFlowRepository _repository;
+
+  PersonalApiClient? get apiClient {
+    final PersonalFlowRepository repo = _repository;
+    if (repo is RemotePersonalFlowRepository) {
+      return repo.apiClient;
+    }
+    return null;
+  }
   final CameraCaptureGateway _cameraGateway;
   final OfflineTextDraftStore _draftStore;
   final Future<String?> Function()? _googleIdTokenProvider;

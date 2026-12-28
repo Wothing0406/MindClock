@@ -6316,22 +6316,56 @@ def create_v1_router(
         file: UploadFile = File(...),
         principal: AuthenticatedPrincipal = Depends(get_current_user),
         db: Session = Depends(get_db),
+        settings: Settings = Depends(get_settings),
     ) -> dict[str, Any]:
+        from app.services.ai_system_prompts import subject_display_vi
+        from app.services.matrix_ingestion_service import (
+            MAX_UPLOAD_BYTES,
+            is_image_upload,
+            resolve_image_mime_type,
+        )
+
         try:
             raw_bytes = await file.read()
-            extracted = extract_text_from_upload_bytes(
-                raw_bytes,
-                file_name=file.filename or 'de-cuong.txt',
-                content_type=file.content_type or '',
-            )
+            if len(raw_bytes) > MAX_UPLOAD_BYTES:
+                raise MatrixIngestionError(
+                    status_code=413,
+                    code='UPLOAD_TOO_LARGE',
+                    message_vi='File đề cương vượt quá 5 MB. Bạn nén gọn hoặc dán phần văn bản cần ôn nhé.',
+                )
+            fname = file.filename or 'de-cuong.txt'
+            ctype = file.content_type or ''
+            if is_image_upload(file_name=fname, content_type=ctype):
+                gemini = _get_gemini(settings)
+                try:
+                    extracted = await gemini.extract_matrix_text_from_image(
+                        image_bytes=raw_bytes,
+                        mime_type=resolve_image_mime_type(file_name=fname, content_type=ctype),
+                        locked_subject_label=subject_display_vi(subject_code),
+                    )
+                except GeminiServiceError as err:
+                    raise _api_error(
+                        err.status_code,
+                        err.code,
+                        err.message_vi,
+                        retryable=err.retryable,
+                    )
+                src_kind = 'image_ocr'
+            else:
+                extracted = extract_text_from_upload_bytes(
+                    raw_bytes,
+                    file_name=fname,
+                    content_type=ctype,
+                )
+                src_kind = 'file'
             matrix, cells, audit = create_draft_matrix(
                 db,
                 owner_user_id=principal.user.id,
                 subject_code=subject_code,
                 grade_level=grade_level or principal.user.grade_band or 'Lớp 12',
-                title_vi=title_vi or (file.filename or 'Ma trận đề cương'),
+                title_vi=title_vi or fname or 'Ma trận đề cương',
                 raw_text=extracted,
-                source_kind='file',
+                source_kind=src_kind,
                 source_file_name=file.filename or '',
                 exam_date=exam_date,
             )

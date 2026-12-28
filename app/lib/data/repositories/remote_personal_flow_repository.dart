@@ -13,6 +13,8 @@ class RemotePersonalFlowRepository implements PersonalFlowRepository {
 
   final PersonalApiClient _apiClient;
 
+  PersonalApiClient get apiClient => _apiClient;
+
   @override
   bool get isDebugFixture => false;
 

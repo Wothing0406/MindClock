@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../data/services/personal_api_client.dart';
 import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/commitment_group_models.dart';
@@ -19,6 +20,7 @@ import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../../guest_shell/views/diagnostic_practice_sheet.dart';
+import 'exam_matrix_vault_screen.dart';
 
 class CommitmentGroupScreen extends StatefulWidget {
   const CommitmentGroupScreen({
@@ -27,6 +29,7 @@ class CommitmentGroupScreen extends StatefulWidget {
     this.initialGroupId,
     this.alarmScheduler,
     this.workspaceViewModel,
+    this.apiClient,
     this.onOpenGroupRaceExam,
   });
 
@@ -34,6 +37,7 @@ class CommitmentGroupScreen extends StatefulWidget {
   final String? initialGroupId;
   final AlarmSchedulerService? alarmScheduler;
   final GuestWorkspaceViewModel? workspaceViewModel;
+  final PersonalApiClient? apiClient;
   final VoidCallback? onOpenGroupRaceExam;
 
   @override
@@ -1499,6 +1503,26 @@ class _CommitmentGroupScreenState extends State<CommitmentGroupScreen> {
                     },
                   ),
                 ],
+                const SizedBox(height: 6),
+                MindClockButton(
+                  key: const ValueKey<String>('group-open-matrix-vault-btn'),
+                  label: 'Ma trận nhóm',
+                  icon: MindClockIconKind.book,
+                  variant: MindClockButtonVariant.secondary,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ExamMatrixVaultScreen(
+                        apiClient: widget.apiClient,
+                        initialScope: 'group',
+                        activeGroupId: group.groupId,
+                        defaultGradeLevel:
+                            widget.workspaceViewModel?.profile.gradeLevel ??
+                                'Lớp 12',
+                        defaultSubjectCode: _agreedSubjectCode,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

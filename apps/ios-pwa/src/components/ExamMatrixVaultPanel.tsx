@@ -482,7 +482,7 @@ export const ExamMatrixVaultPanel: React.FC<ExamMatrixVaultPanelProps> = ({
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <input
             type="file"
-            accept=".pdf,.docx,.txt,.md"
+            accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,image/*"
             onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
             aria-label="Tải file đề cương"
             style={{ flex: 1, fontSize: '0.82rem' }}

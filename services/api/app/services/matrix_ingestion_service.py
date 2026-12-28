@@ -150,6 +150,24 @@ def sanitize_untrusted_text(raw_text: str) -> str:
     return cleaned.strip()[:MAX_EXTRACTED_CHARS]
 
 
+def is_image_upload(*, file_name: str, content_type: str = '') -> bool:
+    lower_name = (file_name or '').lower()
+    lower_ct = (content_type or '').lower()
+    return lower_ct.startswith('image/') or lower_name.endswith(('.jpg', '.jpeg', '.png', '.webp'))
+
+
+def resolve_image_mime_type(*, file_name: str, content_type: str = '') -> str:
+    lower_ct = (content_type or '').lower().split(';', 1)[0].strip()
+    if lower_ct in {'image/jpeg', 'image/png', 'image/webp'}:
+        return lower_ct
+    lower_name = (file_name or '').lower()
+    if lower_name.endswith('.png'):
+        return 'image/png'
+    if lower_name.endswith('.webp'):
+        return 'image/webp'
+    return 'image/jpeg'
+
+
 def extract_text_from_upload_bytes(data: bytes, *, file_name: str, content_type: str = '') -> str:
     """Trích xuất chữ an toàn từ DOCX/TXT/MD/PDF (giới hạn 5MB)."""
     if len(data) > MAX_UPLOAD_BYTES:

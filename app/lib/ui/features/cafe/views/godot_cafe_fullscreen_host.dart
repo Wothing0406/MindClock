@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../data/services/personal_api_client.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
+import '../../../../domain/models/exam_matrix_models.dart';
 import '../../../../domain/models/guest_workspace.dart';
 import '../../../../domain/models/study_focus_models.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
@@ -60,6 +61,8 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
   bool _micActive = false;
   String _selectedChannelId = 'channel_01';
   String _recognizedSpeechVi = '';
+  ExamMatrixItem? _activeMatrix;
+  bool _fetchedMatrixOnce = false;
 
   @override
   void initState() {
@@ -67,6 +70,48 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
     widget.workspaceViewModel?.addListener(_pushLatestStateToGodot);
     widget.personalViewModel?.addListener(_pushLatestStateToGodot);
     widget.studyViewModel?.addListener(_pushLatestStateToGodot);
+    unawaited(_loadActiveMatrixForGodot());
+  }
+
+  Future<void> _loadActiveMatrixForGodot() async {
+    if (_fetchedMatrixOnce) return;
+    final PersonalApiClient? client = widget.personalViewModel?.apiClient;
+    final String token = widget.personalViewModel?.authSession.idToken ?? '';
+    if (client == null || token.isEmpty) return;
+    _fetchedMatrixOnce = true;
+    ExamMatrixItem? pickFrom(Map<String, dynamic> res) {
+      final Map<String, dynamic> data =
+          res['data'] is Map<String, dynamic> ? res['data'] as Map<String, dynamic> : res;
+      final List<dynamic> rawItems =
+          data['items'] is List<dynamic> ? data['items'] as List<dynamic> : const <dynamic>[];
+      final List<ExamMatrixItem> actives = rawItems
+          .whereType<Map<String, dynamic>>()
+          .map(ExamMatrixItem.fromJson)
+          .where((ExamMatrixItem m) => m.status == 'active' && m.cells.isNotEmpty)
+          .toList(growable: false);
+      if (actives.isEmpty) return null;
+      return actives.first;
+    }
+
+    try {
+      final ExamMatrixItem? p = pickFrom(
+        await client.getJson('/matrices/vault', queryParameters: const <String, String>{'scope': 'personal'}),
+      );
+      if (p != null) {
+        if (mounted) _activeMatrix = p;
+        _pushLatestStateToGodot();
+        return;
+      }
+      final ExamMatrixItem? g = pickFrom(
+        await client.getJson('/matrices/vault', queryParameters: const <String, String>{'scope': 'group'}),
+      );
+      if (mounted && g != null) {
+        _activeMatrix = g;
+        _pushLatestStateToGodot();
+      }
+    } catch (_) {
+      // Offline-safe: ignore silently so Godot Cafe still works normally.
+    }
   }
 
   @override
@@ -137,6 +182,7 @@ class _GodotCafeFullscreenHostState extends State<GodotCafeFullscreenHost> {
       'activeBurnRunning': activeSnap?.status.isOngoing ?? false,
       'activeBurnCompleted':
           activeSnap?.status == StudyFocusStatus.completed,
+      if (_activeMatrix != null) ..._activeMatrix!.toGodotHostFragment(),
     };
   }
 

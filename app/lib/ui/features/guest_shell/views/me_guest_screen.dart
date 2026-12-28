@@ -16,6 +16,7 @@ import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../community/views/commitment_group_screen.dart';
+import '../../community/views/exam_matrix_vault_screen.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/views/study_community_sheet.dart';
 import '../view_models/guest_workspace_view_model.dart';
@@ -929,6 +930,27 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                                 repository: widget.communityRepository ??
                                     DebugFixtureCommunityRepository(),
                                 workspaceViewModel: widget.viewModel,
+                                apiClient: personalViewModel?.apiClient,
+                              ),
+                            ),
+                          ),
+                        ),
+                        MindClockButton(
+                          key: const ValueKey<String>('me-open-exam-matrix'),
+                          label: 'Ma trận đề cương',
+                          icon: MindClockIconKind.book,
+                          variant: MindClockButtonVariant.secondary,
+                          expand: false,
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ExamMatrixVaultScreen(
+                                apiClient: personalViewModel?.apiClient,
+                                defaultGradeLevel:
+                                    profile.gradeLevel ?? 'Lớp 12',
+                                defaultSubjectCode:
+                                    profile.selectedSubjectCodes.isNotEmpty
+                                        ? profile.selectedSubjectCodes.first
+                                        : 'TOAN',
                               ),
                             ),
                           ),
