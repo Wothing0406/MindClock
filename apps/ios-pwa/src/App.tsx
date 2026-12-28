@@ -1067,6 +1067,7 @@ export const App: React.FC = () => {
                 }
                 autoEnterNonce={cafeChannelTarget?.nonce}
                 onWalletUpdated={(w) => setWallet(w)}
+                onExitGame={() => setActiveTab('today')}
                 onRefreshHub={loadHubData}
               />
             </Suspense>

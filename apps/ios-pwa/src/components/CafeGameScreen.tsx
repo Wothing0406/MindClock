@@ -54,6 +54,7 @@ interface CafeGameScreenProps {
   initialZone?: 'cafe-main' | 'solo-study-room' | 'group-study-room' | 'boss-arena';
   autoEnterNonce?: number;
   onWalletUpdated?: (wallet: SharedWalletSnapshot) => void;
+  onExitGame?: () => void;
   onRefreshHub: () => Promise<void>;
 }
 
@@ -75,6 +76,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
   initialZone,
   autoEnterNonce = 0,
   onWalletUpdated,
+  onExitGame,
   onRefreshHub,
 }) => {
   const env = envProp || detectIosEnvironment();
@@ -502,6 +504,28 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
               >
                 {fullscreen ? 'Thu gọn' : 'Xoay ngang'}
               </button>
+              {onExitGame && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={() => {
+                    sendJoyToGodot(0, 0);
+                    setJoyKnob({ x: 0, y: 0 });
+                    setFullscreen(false);
+                    try {
+                      const scr = window.screen as Screen & {
+                        orientation?: { unlock?: () => void };
+                      };
+                      scr?.orientation?.unlock?.();
+                    } catch {
+                      // ignore
+                    }
+                    onExitGame();
+                  }}
+                >
+                  Thoát game
+                </button>
+              )}
             </div>
           </div>
 

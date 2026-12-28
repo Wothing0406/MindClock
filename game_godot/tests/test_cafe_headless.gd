@@ -1248,6 +1248,42 @@ func _run_suite() -> void:
 	state_node.set("debug_hour_override", -1)
 	game.call("switch_zone", "cafe-main")
 
+	# T210: Kiểm tra thoại offline Thầy Kiên + chụp GPU bảng biến thiên −2 & ghế ngồi Solo
+	var nh_reply: String = str(game.call("_local_smart_npc_reply", "thay-kien-toan", "Toán", "tính nguyên hàm"))
+	if nh_reply.contains("chưa có hướng dẫn"):
+		printerr("FAIL: T210 Thầy Kiên offline reply missed nguyên hàm: %s" % nh_reply)
+		get_tree().quit(1)
+		return
+	game.call("switch_zone", "solo-study-room")
+	await _maybe_capture("t210_solo_seat.png")
+	game.call("open_diagnostic_quiz_session", "quick_practice", "TOAN")
+	var qset_vt: Array = game.get("_quiz_set") as Array
+	if not qset_vt.is_empty():
+		qset_vt[0] = {
+			"id": "t210_var_table",
+			"subject": "TOAN",
+			"format": "true_false_4",
+			"difficulty_tier": 2,
+			"topic_id": "khao_sat_ham_so",
+			"topic_title": "Bảng biến thiên hàm bậc ba",
+			"q": "Cho hàm số y = x³ − 3x có bảng biến thiên như hình trên. Xét tính đúng/sai của 4 mệnh đề:",
+			"statements": [
+				{"key": "a", "text": "Hàm số đồng biến trên khoảng (−1; 1).", "is_true": false},
+				{"key": "b", "text": "Hàm số đạt cực đại tại x = −1 với y(CĐ) = 2.", "is_true": true},
+				{"key": "c", "text": "Hàm số đạt cực tiểu tại x = 1 với y(CT) = −2.", "is_true": true},
+				{"key": "d", "text": "Hàm số đồng biến trên khoảng (1; +∞).", "is_true": true},
+			],
+			"diagram_spec": {
+				"kind": "variation_table",
+				"titleVi": "Bảng biến thiên hàm số y = x³ − 3x",
+				"params": {"aSign": 1, "x1": "-1", "x2": "1", "y1": "2", "y2": "−2"},
+			},
+		}
+		game.call("_render_current_diagnostic_question")
+	await _maybe_capture("t210_variation_table.png")
+	game.call("_close_all_modals")
+	game.call("switch_zone", "cafe-main")
+
 	# Reset test pollution in local meta
 	(state_node.get("mastery_elo") as Dictionary).clear()
 	(state_node.get("subject_attempt_counts") as Dictionary).clear()

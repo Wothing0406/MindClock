@@ -944,9 +944,9 @@ func _populate_focus_room() -> void:
 	_add_study_table_ensemble(study_seat_pos, true, false)
 	_spawn_focus_room_subject_mentor()
 
-	# Đặt nhân vật ngồi (sprite sit-0 đã kèm ghế đẩu quay phải) ở góc chiếu nắng cạnh bàn — KHÔNG chồng lên ghế dựa vẽ sẵn & tách khỏi focus_room_panel
+	# Ngồi trực tiếp vào ghế gỗ giữa bàn học (sprite sit-0 không kèm ghế riêng)
 	player.z_index = 2
-	player.call("set_sitting_study", true, Vector2(560, 404))
+	player.call("set_sitting_study", true, Vector2(640, 366))
 
 
 func _populate_dawn_sanctuary() -> void:
@@ -3765,6 +3765,18 @@ func _local_smart_npc_reply(_slug: String, _subj_vi: String, q_text: String) -> 
 		return "Vươn vai 60 giây, uống ngụm nước rồi chạy gọn 15 phút 1 chuyên đề thôi nhé!"
 	if is_math and (lq.contains("bayes") or lq.contains("xác suất")):
 		return "Vẽ sơ đồ cây 2 nhánh (A, A ngang), tính P(B) trước rồi mới chia lấy P(A|B)."
+	if is_math and (lq.contains("nguyên hàm") or lq.contains("tích phân")):
+		return "Nhớ ∫x^n dx = x^(n+1)/(n+1) + C (n≠−1). Tích phân thì tính F(b) − F(a), đừng quên đổi cận nếu đặt t."
+	if is_math and (lq.contains("đạo hàm") or lq.contains("cực trị") or lq.contains("đồng biến") or lq.contains("nghịch biến")):
+		return "Tính y', giải y' = 0 rồi xét dấu đổi chiều: (+ sang −) là cực đại, (− sang +) là cực tiểu."
+	if is_math and (lq.contains("logarit") or lq.contains("log") or lq.contains("phương trình mũ")):
+		return "Đặt điều kiện bên trong log > 0 trước; log_a(b) = c ⇔ b = a^c, chú ý đổi chiều khi 0 < a < 1."
+	if is_math and (lq.contains("hình chóp") or lq.contains("lăng trụ") or lq.contains("thể tích")):
+		return "Chóp: V = (1/3)·S_đáy·h; lăng trụ: V = S_đáy·h. Tìm chân đường cao trước rồi mới tính khoảng cách."
+	if is_math and (lq.contains("tứ phân vị") or lq.contains("ghép nhóm") or lq.contains("phương sai")):
+		return "Xác định nhóm chứa Q1 (n/4), Q3 (3n/4) bằng tần số tích lũy rồi nội suy: Q = L + ((k−cf)/f)·h."
+	if is_math and lq.contains("cấp số"):
+		return "CSC: u_n = u_1 + (n−1)d; CSN: u_n = u_1·q^(n−1). Đọc kỹ xem đề cho công sai d hay công bội q."
 	if is_math and lq.contains("tiệm cận"):
 		return "TCN: x→∞; TCĐ: nghiệm mẫu (lọc trùng tử); TCX: chia đa thức khi bậc tử = bậc mẫu + 1."
 	if is_math and lq.contains("hình hộp") and lq.contains("mặt phẳng"):
@@ -5060,8 +5072,8 @@ func _draw_quiz_diagram_canvas() -> void:
 			_quiz_diagram_canvas.draw_string(fnt, Vector2((cx1 + cx2) * 0.5 - 4, r1 + 18), s_m, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_CORAL)
 			_quiz_diagram_canvas.draw_string(fnt, Vector2(cx2 - 4, r1 + 18), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_INK)
 			_quiz_diagram_canvas.draw_string(fnt, Vector2((cx2 + cx_r) * 0.5 - 4, r1 + 18), s_l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, C_TEAL_BRIGHT)
-			var y_hi: float = r2 + 18.0
-			var y_lo: float = r3 - 8.0
+			var y_hi: float = r2 + 22.0
+			var y_lo: float = r3 - 22.0
 			var p0 := Vector2(cx_l + 6, y_lo if a_sign > 0 else y_hi)
 			var p1 := Vector2(cx1, y_hi if a_sign > 0 else y_lo)
 			var p2 := Vector2(cx2, y_lo if a_sign > 0 else y_hi)
@@ -5069,8 +5081,10 @@ func _draw_quiz_diagram_canvas() -> void:
 			_quiz_diagram_canvas.draw_line(p0, p1, C_TEAL, 2.0)
 			_quiz_diagram_canvas.draw_line(p1, p2, C_CORAL, 2.0)
 			_quiz_diagram_canvas.draw_line(p2, p3, C_TEAL, 2.0)
-			_quiz_diagram_canvas.draw_string(fnt, p1 + Vector2(-8, -4 if a_sign > 0 else 13), y1_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
-			_quiz_diagram_canvas.draw_string(fnt, p2 + Vector2(-8, 13 if a_sign > 0 else -4), y2_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			var y1_dx: float = -10.0 if y1_s.begins_with("-") or y1_s.begins_with("−") else -5.0
+			var y2_dx: float = -10.0 if y2_s.begins_with("-") or y2_s.begins_with("−") else -5.0
+			_quiz_diagram_canvas.draw_string(fnt, p1 + Vector2(y1_dx, -7 if a_sign > 0 else 15), y1_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
+			_quiz_diagram_canvas.draw_string(fnt, p2 + Vector2(y2_dx, 15 if a_sign > 0 else -7), y2_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C_INK)
 		return
 
 	if _quiz_diagram_kind == "function_graph":

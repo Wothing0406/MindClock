@@ -393,10 +393,13 @@ export const WellbeingAndReviewPanel: React.FC<{ isGuestLocalMode?: boolean }> =
       </section>
 
       <section className="card" style={{ marginBottom: 0 }} aria-label="Ưu tiên ôn câu Đúng Sai 4 ý">
-        <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
           <h3 className="section-heading" style={{ margin: 0 }}>Ưu tiên ôn ý yếu (Đúng/Sai 4 ý)</h3>
           <span className="pill pill-green">Giữ trọn 1,00đ</span>
         </div>
+        <p className="muted-sm" style={{ margin: '0 0 10px' }}>
+          Chọn mức độ nhớ của từng ý a–d để xếp thứ tự ôn lại trước (đúng 3/4 chỉ được 0,5đ, đúng cả 4 mới tròn 1,0đ).
+        </p>
 
         <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
           {(['a', 'b', 'c', 'd'] as const).map((k) => (
