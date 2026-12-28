@@ -250,3 +250,30 @@ def test_four_new_parametric_diagram_specs_match_problem_numbers() -> None:
     # Cross-subject guard: Chemistry stem must NOT produce pv_diagram/magnetic_loop
     q_wrong = {'subject': 'HOA_HOC', 'stem': 'Xà phòng hóa 8,8 g ethyl acetate trong NaOH ở 25°C.'}
     assert infer_question_diagram_spec(q_wrong) is None
+
+
+def test_t209_dynamic_backup_hoa_ly_tf4_has_self_contained_stem_and_no_generic_eff() -> None:
+    from app.services.vnhsge_dynamic_backup import build_diverse_vnhsge_backup_question
+
+    for subj, topic_id, topic_vi in [
+        ('HOA_HOC', 'carbohydrate', 'Carbohydrate (Glucose, Fructose, Saccharose)'),
+        ('VAT_LY', 'khi_ly_tuong', 'Khí lí tưởng & Định luật Boyle'),
+    ]:
+        for seed in range(8):
+            item = build_diverse_vnhsge_backup_question(
+                subject=subj,
+                grade='Lớp 12',
+                topic=topic_id,
+                topic_title_vi=topic_vi,
+                q_format='TRUE_FALSE',
+                exam_year=2026,
+                seed_nonce=seed,
+                slot_index=seed,
+            )
+            stem = str(item.get('stem') or '')
+            blob = f"{item.get('contextPassageVi') or ''} {stem}"
+            assert 'cân bằng hệ thống' not in blob.lower()
+            assert 'phần giá trị hữu ích' not in str(item.get('statements')).lower()
+            assert len(stem) >= 80
+            assert any(ch.isdigit() for ch in stem)
+            assert len(item['statements']) == 4

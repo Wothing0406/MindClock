@@ -466,7 +466,24 @@ class ChallengeRepository:
     def _normalize_evolving_doc(self, row: EvolvingFirestoreDoc) -> dict[str, Any] | None:
         p = row.payload_json or {}
         raw_fmt = str(p.get('questionFormat') or 'MULTIPLE_CHOICE').upper()
-        prompt = clean_student_text(str(p.get('stem') or p.get('prompt') or ''))
+        stem_raw = clean_student_text(str(p.get('stem') or p.get('prompt') or ''))
+        ctx_raw = clean_student_text(str(p.get('contextPassageVi') or ''))
+        blob_check = f'{ctx_raw}\n{stem_raw}'.lower()
+        # Reject off-subject generic placeholder items or bare TF4 prompts missing their context/data
+        if (
+            'cân bằng hệ thống có tổng đầu vào' in blob_check
+            or 'phần giá trị hữu ích thu được' in blob_check
+            or (
+                raw_fmt == 'TRUE_FALSE'
+                and stem_raw.rstrip(':').strip().lower() == 'xét tính đúng / sai của 4 mệnh đề sau'
+                and not ctx_raw
+            )
+        ):
+            return None
+        if ctx_raw and stem_raw and ctx_raw not in stem_raw:
+            prompt = f'{ctx_raw}\n\n{stem_raw}'
+        else:
+            prompt = stem_raw or ctx_raw
         if not prompt:
             return None
         subj = (row.subject or str(p.get('subject') or 'TOAN')).upper()

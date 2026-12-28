@@ -3002,11 +3002,12 @@ def build_diverse_vnhsge_backup_question(
                 'questionFormat': 'TRUE_FALSE',
                 'examPart': 2,
                 'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
-                'contextPassageVi': (
+                'contextPassageVi': '',
+                'stem': (
                     f'Mạng điện xoay chiều 3 pha có điện áp dây chuẩn $U_d = {u_wire}\\text{{ V}}$ '
-                    'cung cấp điện cho phân xưởng gồm nhóm động cơ và hệ thống đèn chiếu sáng.'
+                    'cung cấp điện cho phân xưởng gồm nhóm động cơ và hệ thống đèn chiếu sáng. '
+                    'Xét tính Đúng / Sai của 4 nhận định kỹ thuật điện – cơ khí sau:'
                 ),
-                'stem': 'Xét tính Đúng / Sai của 4 nhận định kỹ thuật điện – cơ khí sau:',
                 'statements': [
                     {'key': 'a', 'textVi': f'Khi nối tải đối xứng hình sao (Y) không dây trung tính vào lưới trên, điện áp pha là $U_p = {u_phase}\\text{{ V}}$.', 'isTrue': True, 'explanationVi': f'a) Đúng: Nối sao có $U_p = U_d / \\sqrt{{3}} \\approx {u_phase}\\text{{ V}}$.'},
                     {'key': 'b', 'textVi': 'Ở chế độ nối hình tam giác (Δ), dòng điện dây luôn bằng dòng điện pha ($I_d = I_p$).', 'isTrue': False, 'explanationVi': 'b) Sai: Nối tam giác có $U_d = U_p$ và $I_d = \\sqrt{3}\\cdot I_p$.'},
@@ -3073,11 +3074,12 @@ def build_diverse_vnhsge_backup_question(
                 'questionFormat': 'TRUE_FALSE',
                 'examPart': 2,
                 'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
-                'contextPassageVi': (
+                'contextPassageVi': '',
+                'stem': (
                     f'Tại một mô hình ao nuôi thủy sản tuần hoàn (RAS) thuộc chuyên đề {topic_clean}, '
-                    'hệ thống cảm biến ghi nhận độ kiềm nhẹ $\\text{pH} = 7{,}6$ và hàm lượng oxy hòa tan $\\text{DO} = 5{,}6\\text{ mg/l}$.'
+                    'hệ thống cảm biến ghi nhận độ kiềm nhẹ $\\text{pH} = 7{,}6$ và hàm lượng oxy hòa tan $\\text{DO} = 5{,}6\\text{ mg/l}$. '
+                    'Xét tính Đúng / Sai của 4 nhận định kỹ thuật Nông – Lâm – Thủy sản sau:'
                 ),
-                'stem': 'Xét tính Đúng / Sai của 4 nhận định kỹ thuật Nông – Lâm – Thủy sản sau:',
                 'statements': [
                     {'key': 'a', 'textVi': 'Hàm lượng oxy hòa tan $\\text{DO} = 5{,}6\\text{ mg/l}$ đạt ngưỡng an toàn giúp tôm, cá hô hấp tốt.', 'isTrue': True, 'explanationVi': 'a) Đúng: Ngưỡng DO tối ưu cho đa số thủy sản nuôi thâm canh từ $4\\text{–}5\\text{ mg/l}$ trở lên.'},
                     {'key': 'b', 'textVi': 'Chỉ số $\\text{pH} = 7{,}6$ thể hiện nước ao đang bị chua nặng, cần bón vôi sống lượng lớn ngay.', 'isTrue': False, 'explanationVi': 'b) Sai: $\\text{pH} = 7{,}6$ là kiềm nhẹ rất phù hợp (ngưỡng tối ưu 7,0–8,5).'},
@@ -3141,6 +3143,148 @@ def build_diverse_vnhsge_backup_question(
     # Mặc định các môn còn lại (Sinh học, Tin học, Ngữ văn, Lịch sử, Địa lí, GDKT&PL):
     # Dùng ngữ cảnh thực tế đúng môn học (không nhồi "công suất đầu vào / hiệu suất" cho môn xã hội!)
     if q_format == 'TRUE_FALSE':
+        if subject == 'HOA_HOC':
+            chem_tf = rng.choice(['carb_ag', 'este_tf'])
+            if chem_tf == 'carb_ag':
+                n_glu = rng.choice([0.05, 0.1, 0.2])
+                h_pct = rng.choice([80, 100])
+                m_glu = round(n_glu * 180.0, 2)
+                m_ag = round(2.0 * n_glu * (h_pct / 100.0) * 108.0, 2)
+                m_ag_wrong = round(n_glu * (h_pct / 100.0) * 108.0, 2)
+                return {
+                    'topic': topic or bp['topicId'],
+                    'topicTitleVi': topic_clean,
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'TRUE_FALSE',
+                    'examPart': 2,
+                    'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Đun nóng hoàn toàn {m_glu:g} gam glucose ($\\text{{C}}_6\\text{{H}}_{{12}}\\text{{O}}_6$, $M = 180$) '
+                        f'với lượng dư dung dịch $\\text{{AgNO}}_3/\\text{{NH}}_3$ (hiệu suất phản ứng đạt {h_pct}%). '
+                        'Xét tính Đúng / Sai của 4 nhận định sau:'
+                    ),
+                    'statements': [
+                        {'key': 'a', 'textVi': 'Glucose thuộc nhóm monosaccharide và có khả năng tham gia phản ứng tráng bạc nhờ nhóm aldehyde (-CHO).', 'isTrue': True, 'explanationVi': 'a) Đúng: Glucose dạng mạch hở chứa 1 nhóm -CHO và 5 nhóm -OH.'},
+                        {'key': 'b', 'textVi': 'Theo phương trình phản ứng, 1 mol glucose phản ứng tối đa tạo ra 2 mol Ag.', 'isTrue': True, 'explanationVi': 'b) Đúng: Tỉ lệ mol n(glucose) : n(Ag) = 1 : 2.'},
+                        {'key': 'c', 'textVi': f"Khối lượng Ag kết tủa thu được sau phản ứng là {f'{m_ag_wrong:.2f}'.replace('.', ',')} gam.", 'isTrue': False, 'explanationVi': f"c) Sai: n(Ag) = 2 × {str(n_glu).replace('.', ',')} × {h_pct}% ⇒ m(Ag) = {f'{m_ag:.2f}'.replace('.', ',')} gam (lỗi quên nhân hệ số 2)."},
+                        {'key': 'd', 'textVi': 'Tinh bột và cellulose đều có thể tham gia phản ứng tráng bạc trực tiếp mà không cần thủy phân.', 'isTrue': False, 'explanationVi': 'd) Sai: Tinh bột và cellulose là polysaccharide, cần thủy phân tạo glucose trước.'},
+                    ],
+                    'solution': {
+                        'coreMethodVi': 'Tính số mol glucose, áp dụng tỉ lệ tráng bạc 1 glucose → 2 Ag rồi nhân hiệu suất.',
+                        'stepByStepVi': [
+                            f'Bước 1: $n(\\text{{glucose}}) = {m_glu:g}/180 = {n_glu:g}\\text{{ mol}}$.',
+                            f"Bước 2: $m(\\text{{Ag}}) = 2 \\times {str(n_glu).replace('.', ',')} \\times {h_pct}\\% \\times 108 = {f'{m_ag:.2f}'.replace('.', ',')}\\text{{ gam}}$.",
+                        ],
+                        'commonMistakeVi': 'Quên hệ số 2 mol Ag/mol glucose hoặc quên nhân hiệu suất.',
+                        'howToFixVi': 'Luôn viết sơ đồ tỉ lệ 1 glucose → 2 Ag trước khi thế số.',
+                        'keyFormulaVi': '$n(\\text{Ag}) = 2 \\cdot n(\\text{glucose}) \\cdot H$.',
+                    },
+                }
+            n_est = rng.choice([0.1, 0.2, 0.25])
+            m_est = round(n_est * 88.0, 2)
+            m_salt = round(n_est * 82.0, 2)
+            return {
+                'topic': topic or bp['topicId'],
+                'topicTitleVi': topic_clean,
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'TRUE_FALSE',
+                'examPart': 2,
+                'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Đun nóng hoàn toàn {m_est:g} gam ethyl acetate ($\\text{{CH}}_3\\text{{COOC}}_2\\text{{H}}_5$, $M = 88$) '
+                    'với dung dịch NaOH vừa đủ, sau phản ứng cô cạn thu được muối khan $\\text{CH}_3\\text{COONa}$ ($M = 82$). '
+                    'Xét tính Đúng / Sai của 4 nhận định sau:'
+                ),
+                'statements': [
+                    {'key': 'a', 'textVi': 'Công thức phân tử của ethyl acetate là $\\text{C}_4\\text{H}_8\\text{O}_2$.', 'isTrue': True, 'explanationVi': 'a) Đúng: Ester no, đơn chức, mạch hở có 4 carbon.'},
+                    {'key': 'b', 'textVi': f"Số mol ethyl acetate ban đầu tham gia phản ứng là {str(n_est).replace('.', ',')} mol.", 'isTrue': True, 'explanationVi': f"b) Đúng: n = {str(m_est).replace('.', ',')}/88 = {str(n_est).replace('.', ',')} mol."},
+                    {'key': 'c', 'textVi': f"Khối lượng muối khan $\\text{{CH}}_3\\text{{COONa}}$ thu được bằng {f'{m_salt + 4.0:.2f}'.replace('.', ',')} gam.", 'isTrue': False, 'explanationVi': f"c) Sai: m(muối) = {str(n_est).replace('.', ',')} × 82 = {f'{m_salt:.2f}'.replace('.', ',')} gam."},
+                    {'key': 'd', 'textVi': 'Phản ứng thủy phân ester trong môi trường kiềm (xà phòng hóa) là phản ứng thuận nghịch.', 'isTrue': False, 'explanationVi': 'd) Sai: Phản ứng xà phòng hóa là phản ứng một chiều.'},
+                ],
+                'solution': {
+                    'coreMethodVi': 'Tính $n(\\text{ester}) = m/M$, suy ra $n(\\text{CH}_3\\text{COONa}) = n(\\text{ester})$.',
+                    'stepByStepVi': [
+                        f'Bước 1: $n = {m_est:g}/88 = {n_est:g}\\text{{ mol}}$.',
+                        f"Bước 2: $m(\\text{{CH}}_3\\text{{COONa}}) = {str(n_est).replace('.', ',')} \\times 82 = {f'{m_salt:.2f}'.replace('.', ',')}\\text{{ gam}}$.",
+                    ],
+                    'commonMistakeVi': 'Nhầm phản ứng xà phòng hóa là thuận nghịch hoặc cộng nhầm khối lượng NaOH.',
+                    'howToFixVi': 'Ghi nhớ: thủy phân trong acid thuận nghịch, trong kiềm một chiều.',
+                    'keyFormulaVi': '$n(\\text{RCOONa}) = n(\\text{RCOOR}\')$.',
+                },
+            }
+
+        if subject == 'VAT_LY':
+            phys_tf = rng.choice(['gas_boyle_tf', 'heat_tf'])
+            if phys_tf == 'gas_boyle_tf':
+                p1 = rng.choice([1.0, 2.0])
+                v1 = rng.choice([6, 8])
+                v2 = v1 // 2
+                p2 = p1 * 2.0
+                return {
+                    'topic': topic or bp['topicId'],
+                    'topicTitleVi': topic_clean,
+                    'sourceLabelVi': bp_badge,
+                    'questionFormat': 'TRUE_FALSE',
+                    'examPart': 2,
+                    'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
+                    'contextPassageVi': '',
+                    'stem': (
+                        f'Một lượng khí lí tưởng xác định có thể tích ban đầu $V_1 = {v1}\\text{{ L}}$ ở áp suất $p_1 = {p1:g}\\text{{ atm}}$. '
+                        f'Người ta nén đẳng nhiệt khối khí đến thể tích $V_2 = {v2}\\text{{ L}}$. '
+                        'Xét tính Đúng / Sai của 4 nhận định sau:'
+                    ),
+                    'statements': [
+                        {'key': 'a', 'textVi': 'Trong quá trình đẳng nhiệt của khí lí tưởng, áp suất tỉ lệ nghịch với thể tích ($pV = \\text{hằng số}$).', 'isTrue': True, 'explanationVi': 'a) Đúng: Theo định luật Boyle.'},
+                        {'key': 'b', 'textVi': f'Áp suất của khối khí sau khi nén là $p_2 = {p2:g}\\text{{ atm}}$.', 'isTrue': True, 'explanationVi': f'b) Đúng: $p_2 = p_1 V_1 / V_2 = {p1:g} \\times {v1}/{v2} = {p2:g}\\text{{ atm}}$.'},
+                        {'key': 'c', 'textVi': f"Nếu tiếp tục nén đẳng nhiệt về thể tích {f'{v2 / 2:g}'.replace('.', ',')} L thì áp suất khí giảm một nửa.", 'isTrue': False, 'explanationVi': 'c) Sai: Thể tích giảm một nửa thì áp suất tăng gấp đôi.'},
+                        {'key': 'd', 'textVi': 'Trong quá trình đẳng nhiệt, nhiệt độ tuyệt đối $T$ của khối khí tăng gấp đôi khi thể tích giảm một nửa.', 'isTrue': False, 'explanationVi': 'd) Sai: Quá trình đẳng nhiệt giữ nguyên nhiệt độ $T = \\text{hằng số}$.'},
+                    ],
+                    'solution': {
+                        'coreMethodVi': 'Áp dụng định luật Boyle: $p_1 V_1 = p_2 V_2$ khi $T = \\text{const}$.',
+                        'stepByStepVi': [
+                            f'Bước 1: Vì nén đẳng nhiệt nên $p_1 V_1 = p_2 V_2$.',
+                            f'Bước 2: $p_2 = ({p1:g} \\times {v1}) / {v2} = {p2:g}\\text{{ atm}}$.',
+                        ],
+                        'commonMistakeVi': 'Nhầm áp suất tỉ lệ thuận với thể tích.',
+                        'howToFixVi': 'Ép nhỏ thể tích bình kín thì va chạm phân tử dày hơn nên áp suất tăng.',
+                        'keyFormulaVi': '$p_1 V_1 = p_2 V_2$.',
+                    },
+                }
+            m_kg = rng.choice([1, 2])
+            q_kj = m_kg * 336
+            return {
+                'topic': topic or bp['topicId'],
+                'topicTitleVi': topic_clean,
+                'sourceLabelVi': bp_badge,
+                'questionFormat': 'TRUE_FALSE',
+                'examPart': 2,
+                'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
+                'contextPassageVi': '',
+                'stem': (
+                    f'Đun nóng {m_kg} kg nước lỏng (nhiệt dung riêng $c = 4200\\text{{ J/(kg·K)}}$) từ $20\\,^\\circ\\text{{C}}$ '
+                    'lên đến nhiệt độ sôi $100\\,^\\circ\\text{{C}}$ ở áp suất chuẩn. '
+                    'Xét tính Đúng / Sai của 4 nhận định sau:'
+                ),
+                'statements': [
+                    {'key': 'a', 'textVi': 'Độ tăng nhiệt độ của nước là $\\Delta T = 80\\text{ K}$.', 'isTrue': True, 'explanationVi': 'a) Đúng: $\\Delta T = 100 - 20 = 80\\text{ K}$.'},
+                    {'key': 'b', 'textVi': f'Nhiệt lượng cần truyền để nước nóng từ $20\\,^\\circ\\text{{C}}$ lên $100\\,^\\circ\\text{{C}}$ là {q_kj} kJ.', 'isTrue': True, 'explanationVi': f'b) Đúng: $Q = {m_kg} \\times 4200 \\times 80 = {q_kj}\\text{{ kJ}}$.'},
+                    {'key': 'c', 'textVi': 'Nhiệt độ sôi $100\\,^\\circ\\text{{C}}$ tương ứng với $273\\text{ K}$ trên thang Kelvin.', 'isTrue': False, 'explanationVi': 'c) Sai: $T = 100 + 273 = 373\\text{ K}$.'},
+                    {'key': 'd', 'textVi': 'Trong suốt thời gian nước đang sôi ở áp suất chuẩn, nhiệt độ của nước vẫn tiếp tục tăng đều.', 'isTrue': False, 'explanationVi': 'd) Sai: Nhiệt độ không đổi trong quá trình chuyển thể (sôi).'},
+                ],
+                'solution': {
+                    'coreMethodVi': 'Áp dụng công thức $Q = m \\cdot c \\cdot \\Delta t$ và đổi đơn vị J → kJ.',
+                    'stepByStepVi': [
+                        'Bước 1: $\\Delta T = 100 - 20 = 80\\text{ K}$.',
+                        f'Bước 2: $Q = {m_kg} \\times 4200 \\times 80 = {q_kj}\\text{{ kJ}}$.',
+                    ],
+                    'commonMistakeVi': 'Quên chia 1000 khi đổi J sang kJ hoặc cộng sai 273 K.',
+                    'howToFixVi': 'Kiểm tra kỹ đơn vị J / kJ và mốc $0\\,^\\circ\\text{C} = 273\\text{ K}$.',
+                    'keyFormulaVi': '$Q = m c \\Delta T$.',
+                },
+            }
+
         if subject in {'NGU_VAN', 'LICH_SU', 'DIA_LY', 'GDKT_PL'}:
             base_year = 2020 + rng.randint(1, 5)
             val_a = rng.randint(45, 78)
@@ -3153,12 +3297,13 @@ def build_diverse_vnhsge_backup_question(
                 'questionFormat': 'TRUE_FALSE',
                 'examPart': 2,
                 'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
-                'contextPassageVi': (
-                    f'Tư liệu tham khảo về {topic_clean}:\n'
+                'contextPassageVi': '',
+                'stem': (
+                    f'Tư liệu tham khảo về {topic_clean}: '
                     f'Trong báo cáo tổng hợp năm {base_year}, nhóm khảo sát ghi nhận tỉ trọng thành phần chính chiếm {val_a}%, '
-                    f'nhóm thành phần bổ trợ đạt {val_b}%, phần còn lại thuộc các nhóm phụ trợ khác ({100 - total_v}%).'
+                    f'nhóm thành phần bổ trợ đạt {val_b}%, phần còn lại thuộc các nhóm phụ trợ khác ({100 - total_v}%). '
+                    f'Dựa vào số liệu trên, xét tính Đúng / Sai của 4 nhận định sau:'
                 ),
-                'stem': f'Dựa vào đoạn tư liệu về {topic_clean}, xét tính Đúng / Sai của 4 nhận định sau:',
                 'statements': [
                     {'key': 'a', 'textVi': f'Tỉ trọng của nhóm thành phần chính và bổ trợ cộng lại đạt {total_v}%.', 'isTrue': True, 'explanationVi': f'a) Đúng: {val_a}% + {val_b}% = {total_v}%.'},
                     {'key': 'b', 'textVi': f'Nhóm phụ trợ khác chiếm tỉ trọng {100 - total_v + 15}%.', 'isTrue': False, 'explanationVi': f'b) Sai: Phần còn lại chiếm 100% - {total_v}% = {100 - total_v}%.'},
@@ -3188,12 +3333,12 @@ def build_diverse_vnhsge_backup_question(
             'questionFormat': 'TRUE_FALSE',
             'examPart': 2,
             'examPartLabelVi': 'Phần 2 · Đúng / Sai 4 ý',
-            'contextPassageVi': (
-                f'Thực hành chủ đề {topic_clean}:\n'
-                f'Trong bài toán cân bằng hệ thống có tổng đầu vào {in_power} đơn vị, phần chuyển hóa hữu ích đạt {eff_pct}%, '
-                f'phần hao hụt chiếm {100 - eff_pct}% tổng đầu vào.'
+            'contextPassageVi': '',
+            'stem': (
+                f'Trong bài toán cân bằng hệ thống thuộc chủ đề {topic_clean} có tổng đầu vào {in_power} đơn vị, '
+                f'phần chuyển hóa hữu ích đạt {eff_pct}%, phần hao hụt chiếm {100 - eff_pct}% tổng đầu vào. '
+                'Xét tính Đúng / Sai của 4 mệnh đề sau:'
             ),
-            'stem': 'Xét tính Đúng / Sai của 4 mệnh đề sau:',
             'statements': [
                 {'key': 'a', 'textVi': f'Phần giá trị hữu ích thu được bằng {out_power} đơn vị.', 'isTrue': True, 'explanationVi': f'a) Đúng: {in_power} × {eff_pct}% = {out_power}.'},
                 {'key': 'b', 'textVi': f'Phần hao hụt bằng {loss_power + 25} đơn vị.', 'isTrue': False, 'explanationVi': f'b) Sai: Phần hao hụt thực tế = {in_power} - {out_power} = {loss_power} đơn vị.'},

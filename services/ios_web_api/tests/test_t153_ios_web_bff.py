@@ -413,3 +413,56 @@ def test_t153_group_study_pact_conflict_realtime_and_challenge_completion(tmp_pa
         )
         assert new_login.status_code == 200
         assert new_login.json()['data']['user']['emailVerified'] is True
+
+
+def test_t209_normalize_evolving_doc_keeps_context_and_rejects_generic_placeholder() -> None:
+    from types import SimpleNamespace
+
+    from app.repositories.challenge_repository import ChallengeRepository
+
+    repo = ChallengeRepository(db=None)  # type: ignore[arg-type]
+
+    # 1. Legit TF4 with numbers in contextPassageVi must NOT lose contextPassageVi
+    legit_row = SimpleNamespace(
+        doc_id='t209_legit_tf4',
+        subject='HOA_HOC',
+        grade='Lớp 12',
+        topic='carbohydrate',
+        payload_json={
+            'questionFormat': 'TRUE_FALSE',
+            'topicTitleVi': 'Carbohydrate',
+            'contextPassageVi': 'Đun nóng 18 g glucose với AgNO₃/NH₃ dư (H = 80%).',
+            'stem': 'Xét tính Đúng / Sai của 4 mệnh đề sau:',
+            'statements': [
+                {'key': 'a', 'textVi': 'Ý a', 'isTrue': True},
+                {'key': 'b', 'textVi': 'Ý b', 'isTrue': True},
+                {'key': 'c', 'textVi': 'Ý c', 'isTrue': False},
+                {'key': 'd', 'textVi': 'Ý d', 'isTrue': False},
+            ],
+        },
+    )
+    out = repo._normalize_evolving_doc(legit_row)
+    assert out is not None
+    assert '18 g glucose' in out['prompt']
+    assert 'Xét tính Đúng / Sai' in out['prompt']
+
+    # 2. Off-subject generic efficiency placeholder must be rejected
+    bad_row = SimpleNamespace(
+        doc_id='t209_bad_eff',
+        subject='HOA_HOC',
+        grade='Lớp 12',
+        topic='carbohydrate',
+        payload_json={
+            'questionFormat': 'TRUE_FALSE',
+            'topicTitleVi': 'Carbohydrate',
+            'contextPassageVi': 'Trong bài toán cân bằng hệ thống có tổng đầu vào 450 đơn vị.',
+            'stem': 'Xét tính Đúng / Sai của 4 mệnh đề sau:',
+            'statements': [
+                {'key': 'a', 'textVi': 'Phần giá trị hữu ích thu được bằng 366 đơn vị.', 'isTrue': True},
+                {'key': 'b', 'textVi': 'Phần hao hụt bằng 89 đơn vị.', 'isTrue': False},
+                {'key': 'c', 'textVi': 'Ý c', 'isTrue': True},
+                {'key': 'd', 'textVi': 'Ý d', 'isTrue': False},
+            ],
+        },
+    )
+    assert repo._normalize_evolving_doc(bad_row) is None

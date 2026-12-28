@@ -180,7 +180,7 @@ function toDiagramQuestion(q: GeneratedExamQuestion): ChallengeQuestion {
         : fmt === 'short_answer'
           ? 'Điền đáp số ngắn'
           : 'Chọn 1 đáp án',
-    prompt: q.stem,
+    prompt: [q.contextPassageVi, q.stem].filter(Boolean).join('\n\n'),
     diagramSpec: q.diagramSpec ?? null,
     options: q.options,
   };
