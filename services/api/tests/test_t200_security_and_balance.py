@@ -11,7 +11,7 @@ from app.config import Settings
 from app.db.base import Base, build_engine
 from app.main import create_app
 from app.services import boss_arena_service
-from app.services.rpg_battle_arena_service import RPG_BATTLE_HUB
+from app.services.rpg_battle_arena_service import RPG_BATTLE_HUB, _redact_question_for_wire
 
 
 def _settings(tmp_path: Path, **overrides) -> Settings:
@@ -20,7 +20,7 @@ def _settings(tmp_path: Path, **overrides) -> Settings:
         _env_file=None,
         app_env='test',
         database_url=f'sqlite+pysqlite:///{db_file.as_posix()}',
-        auth_allow_dev_tokens=True,
+        local_dev_bearer_uid_fallback=True,
         gemini_mock_mode=True,
         gemini_api_key=SecretStr(''),
         **overrides,
@@ -44,6 +44,32 @@ def test_boss_balance_config_lives_inside_api_package() -> None:
     assert 'services' in cfg_path.parts and 'app' in cfg_path.parts and 'data' in cfg_path.parts
     cfg = boss_arena_service.load_boss_balance_config()
     assert cfg['baseHp'] == 160
+    repo_root = Path(__file__).resolve().parents[3]
+    godot_cfg = repo_root / 'game_godot' / 'data' / 'boss_balance_config.json'
+    assert godot_cfg.is_file()
+    assert godot_cfg.read_bytes() == cfg_path.read_bytes()
+
+
+def test_redact_question_preserves_statement_text_and_strips_secrets() -> None:
+    redacted = _redact_question_for_wire(
+        {
+            'questionFormat': 'TRUE_FALSE',
+            'stem': 'Kiểm tra mệnh đề',
+            'correctIndex': 2,
+            'shortAnswer': {'canonical': '5'},
+            'optionDiagnosticsVi': ['a', 'b', 'c', 'd'],
+            'solution': {'stepByStepVi': ['secret']},
+            'statements': [
+                {'key': 'a', 'text': 'Dạng text', 'isTrue': True, 'explanationVi': 'secret'},
+                {'key': 'b', 'textVi': 'Dạng textVi', 'isTrue': False, 'explanationVi': 'secret'},
+            ],
+        }
+    )
+    _assert_question_redacted(redacted)
+    assert redacted['statements'] == [
+        {'key': 'a', 'text': 'Dạng text'},
+        {'key': 'b', 'textVi': 'Dạng textVi'},
+    ]
 
 
 def test_raid_and_pvp_membership_redaction_ranked_and_server_elapsed(tmp_path: Path) -> None:

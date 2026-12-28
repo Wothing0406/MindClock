@@ -5,6 +5,7 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 import sqlalchemy as sa
 
 from app.config import Settings
@@ -14,11 +15,12 @@ from app.main import create_app
 def _settings(tmp_path: Path) -> Settings:
     db_file = tmp_path / 'test_0022.db'
     return Settings(
-        env='development',
-        dev_auth_bypass=True,
+        _env_file=None,
+        app_env='test',
+        local_dev_bearer_uid_fallback=True,
+        gemini_mock_mode=True,
         database_url=f'sqlite:///{db_file.as_posix()}',
-        cors_origins=('http://localhost:5173',),
-        gemini_api_key='',
+        gemini_api_key=SecretStr(''),
     )
 
 

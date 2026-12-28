@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app.config import Settings
 from app.main import create_app
@@ -31,10 +32,12 @@ from app.services.rpg_battle_arena_service import RPG_BATTLE_HUB
 def _settings(tmp_path: Path) -> Settings:
     db_file = tmp_path / 't138_rpg_arena.db'
     return Settings(
+        _env_file=None,
         app_env='test',
         database_url=f'sqlite:///{db_file.as_posix()}',
-        auth_allow_dev_tokens=True,
+        local_dev_bearer_uid_fallback=True,
         gemini_mock_mode=True,
+        gemini_api_key=SecretStr(''),
     )
 
 

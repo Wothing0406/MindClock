@@ -6,6 +6,7 @@ from pathlib import Path
 import random
 
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app.config import Settings
 from app.game.rpg_classes_and_items import (
@@ -25,11 +26,12 @@ from app.services.rpg_battle_arena_service import RPG_BATTLE_HUB, RpgArenaError
 def _settings(tmp_path: Path) -> Settings:
     db_file = tmp_path / 'rpg_stage12.db'
     return Settings(
-        env='development',
-        dev_auth_bypass=True,
+        _env_file=None,
+        app_env='test',
+        local_dev_bearer_uid_fallback=True,
+        gemini_mock_mode=True,
         database_url=f'sqlite:///{db_file.as_posix()}',
-        cors_origins=('http://localhost:5173',),
-        gemini_api_key='',
+        gemini_api_key=SecretStr(''),
     )
 
 

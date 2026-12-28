@@ -1170,6 +1170,8 @@ export const iosApi = {
           'FULL_YEAR_REQUIRED',
           'AUTH_REQUIRED',
           'INVALID_EXAM_REQUEST',
+          'AMBIGUOUS_OPTIONS',
+          'QUESTION_NOT_APPROVED',
         ].includes(err.code)
       ) {
         throw err;

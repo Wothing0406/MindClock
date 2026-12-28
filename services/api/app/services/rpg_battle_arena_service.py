@@ -103,7 +103,7 @@ def _redact_question_for_wire(question: dict[str, Any]) -> dict[str, Any]:
     raw_stmts = item.get('statements')
     if isinstance(raw_stmts, list):
         item['statements'] = [
-            {k: v for k, v in st.items() if k in ('key', 'textVi')}
+            {k: v for k, v in st.items() if k in ('key', 'textVi', 'text')}
             for st in raw_stmts
             if isinstance(st, dict)
         ]
@@ -1184,11 +1184,12 @@ class RpgBattleArenaHub:
         rng = random.Random(session.match_id)
         for m in session.members.values():
             if m.is_bot:
-                for q_i in range(len(session.questions)):
+                for q_i, q_obj in enumerate(session.questions):
                     hit = rng.random() < 0.68
                     sim_elapsed = rng.randint(11_000, 29_000)
                     acc = 100 if hit else 0
-                    spd = max(5, int(round(40 * max(0.0, 1.0 - sim_elapsed / 45_000.0)))) if hit else 0
+                    threshold = _min_read_ms(str(q_obj.get('stem') or ''), q_obj.get('statements'))
+                    spd = _speed_points(acc, sim_elapsed, threshold)
                     m.answered_indices.add(q_i)
                     m.accuracy_score += acc
                     m.speed_bonus_score += spd

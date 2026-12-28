@@ -1133,9 +1133,15 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
           const deadline = typeof p.examDeadline === 'string' ? p.examDeadline : undefined;
           setExamDeadline(deadline);
           if (restoredQuestions[0].id.startsWith('vne1_') && p.timedExam) {
+            const durationSec =
+              (restoredQuestions.length === 40
+                ? 50
+                : Math.max(5, Math.round((restoredQuestions.length * 50) / 40))) * 60;
             const remaining = deadline ? Math.ceil((Date.parse(deadline) - Date.now()) / 1000) : 0;
-            setTotalExamSec(50 * 60);
-            setRemainingExamSec(Number.isFinite(remaining) ? Math.max(0, Math.min(3000, remaining)) : 0);
+            setTotalExamSec(durationSec);
+            setRemainingExamSec(
+              Number.isFinite(remaining) ? Math.max(0, Math.min(durationSec, remaining)) : 0
+            );
           }
           setSubTab('exam');
           setInExamRoom(true);
