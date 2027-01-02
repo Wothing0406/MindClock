@@ -37,8 +37,11 @@ from app.schemas import (
 )
 from app.security import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
 from app.services.alarm_group_service import AlarmAndGroupService
+from app.services.adaptive_proxy_service import AdaptiveProxyService
 from app.services.auth_service import AuthService
 from app.services.challenge_service import ChallengeService
+from app.services.notification_inbox_service import NotificationInboxService
+from pydantic import BaseModel, Field
 from app.services.shortcut_bundle_service import (
     VALID_SHORTCUT_KEYS,
     build_all_shortcuts_catalog,
@@ -54,6 +57,257 @@ from app.services.shortcut_bundle_service import (
 
 _SAFE_HOST_RE = re.compile(r'^[A-Za-z0-9.-]+(?::\d{1,5})?$')
 _INTERNAL_HOSTS = {'testserver', 'ios-web-api', 'ios-web-api:8010', 'ios-pwa', 'ios-pwa:8080'}
+
+
+def _load_shared_npc_arbiter():
+    """Tải bộ điều phối 4 NPC từ `services/api` qua file path (tránh đụng tên package `app`)."""
+    import importlib.util
+    from pathlib import Path
+
+    candidate = (
+        Path(__file__).resolve().parents[2]
+        / 'api'
+        / 'app'
+        / 'services'
+        / 'npc_dialogue_arbiter.py'
+    )
+    if candidate.is_file():
+        import sys
+
+        mod_name = 'mindclock_shared_npc_arbiter'
+        if mod_name in sys.modules:
+            return sys.modules[mod_name].DEFAULT_NPC_ARBITER
+        spec = importlib.util.spec_from_file_location(mod_name, candidate)
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules[mod_name] = mod
+            spec.loader.exec_module(mod)
+            return mod.DEFAULT_NPC_ARBITER
+    return None
+
+
+class _StandaloneNpcArbiter:
+    """Bản dự phòng độc lập khi `ios_web_api` chạy tách container không gắn `services/api`."""
+
+    _COOLDOWNS = {'khoi': 30.0, 'linh': 10.0, 'minh': 45.0, 'bao': 25.0}
+    _NAMES = {'khoi': 'Khôi', 'linh': 'Linh', 'minh': 'Minh', 'bao': 'Bảo'}
+    _PRIORITIES = {
+        'SYSTEM_ALERT': 100,
+        'DIRECT_USER_REPLY': 90,
+        'LINH_TUTOR': 70,
+        'MINH_BOSS': 60,
+        'KHOI_PACE': 50,
+        'BAO_STREAK': 40,
+    }
+    _POOLS = {
+        'khoi': {
+            'greeting': (
+                'Quán mở đèn đón bạn rồi. Hôm nay mình canh nhịp học thật êm nhé.',
+                'Đồng hồ quầy vừa điểm nhịp mới, chọn bàn ngồi rồi bắt đầu thôi bạn.',
+                'Chào bạn ghé Quán Học Bình Minh! Đặt giờ nghỉ ngắn trước cho nhẹ đầu nha.',
+            ),
+            'drink': (
+                'Trời mát thế này làm một ly trà đào cam sả ít ngọt cho dễ tập trung nhé.',
+                'Buổi sáng khởi động bằng một ly nước mát pha chanh nhẹ là vừa tỉnh vừa êm bụng.',
+                'Nếu thấy hơi mỏi mắt, thử trà gạo lứt rang ấm ở quầy Khôi pha sẵn nha.',
+            ),
+            'drink_late': (
+                'Sau 20:00 rồi, Khôi mời bạn ly trà hoa cúc ấm để học êm và ngủ ngon giấc nhé.',
+                'Tối muộn tránh đồ uống gây mất ngủ nha. Một cốc sữa ấm ít đường là lựa chọn dịu nhất lúc này.',
+                'Muộn rồi đó bạn ơi, Khôi đổi sang trà gừng mật ong nhạt để cơ thể thư giãn trước giờ ngủ.',
+            ),
+            'redirect': (
+                'Khôi chỉ canh đồng hồ, pha nước và giữ lịch báo thức thôi. Phần giải bài khó bạn hỏi Linh ở bàn bên nhé!',
+                'Mấy phép tính và câu hỏi chuyên môn là sở trường của Linh đó. Khôi giữ nước ấm cho hai bạn nha.',
+                'Bạn chuyển câu này sang Linh để được gợi ý từng bước rõ ràng nhé, còn Khôi sẽ canh giờ nghỉ giúp bạn.',
+            ),
+        },
+        'linh': {
+            'greeting': (
+                'Tớ ở bàn chữa bài đây! Cậu đọc kỹ câu hỏi rồi nói cho tớ bước đầu tiên cậu nghĩ tới nhé.',
+                'Trước tiên cậu gạch chân đại lượng đề hỏi rồi viết đúng điều kiện xác định ra nháp nhé.',
+                'Ý đầu tiên đang đi đúng hướng rồi đó! Bước kế tiếp cậu liên hệ lại công thức gốc xem sao.',
+            ),
+        },
+        'minh': {
+            'greeting': (
+                'Mình vừa mở sổ K.04 ra xem lại. Hôm nay mình khoanh gọn một mảng hay nhầm nhất để dọn dứt điểm nhé.',
+                'Chủ đề này trong sổ K.04 từng bị trượt hai lần. Mở một lượt Boss lỗi sai ngắn để gỡ hẳn nhé!',
+                'Ghi chú bảng phấn: đọc chậm lại phần giả thiết có thể tránh được hơn nửa số lần nhầm đáng tiếc.',
+            ),
+        },
+        'bao': {
+            'greeting': (
+                'Chuỗi ngày học của bạn đang sáng lắm đó. Làm trọn một phiên ngắn hôm nay là giữ vững phong độ!',
+                'Phòng học nhóm đã sẵn sàng ghế trống. Rủ thêm một người bạn vào hẹn giờ chung cho có động lực nhé.',
+                'Thẻ tổng kết ngày 9:16 của bạn gọn gàng rồi đây — nhìn lại chặng mình đã nỗ lực thấy rất xứng đáng.',
+            ),
+        },
+    }
+    _ACADEMIC_RE = re.compile(
+        r'(giải\s+(?:giúp|bài|phương\s*trình|tích\s*phân|đạo\s*hàm)|tính\s+(?:giá\s*trị|mol|thể\s*tích)|tìm\s+x\b)',
+        re.IGNORECASE,
+    )
+    _COFFEE_RE = re.compile(r'(cà\s*phê|cafe|coffee|espresso|latte|bạc\s*xỉu|cafein|caffeine)', re.IGNORECASE)
+
+    def __init__(self) -> None:
+        from collections import deque
+        import threading
+        import time
+
+        self._lock = threading.Lock()
+        self._users: dict[str, dict[str, Any]] = {}
+        self._deque = deque
+        self._time = time.monotonic
+
+    def request_turn(
+        self,
+        *,
+        user_id: str,
+        npc_id: str | None = None,
+        event_type: str = 'DIRECT_USER_REPLY',
+        trigger: str = 'greeting',
+        message: str | None = None,
+        local_hour: int | None = None,
+        online_available: bool = False,
+        ai_candidate_line: str | None = None,
+        candidate_events: list[dict[str, Any]] | None = None,
+        release_active: bool = False,
+    ) -> dict[str, Any]:
+        from datetime import datetime, timedelta, timezone
+
+        eff_hour = datetime.now(timezone(timedelta(hours=7))).hour if local_hour is None else int(local_hour) % 24
+        late = eff_hour >= 20 or eff_hour < 5
+        raw_npc = (npc_id or 'khoi').strip().lower()
+        cid = next((k for k in self._COOLDOWNS if raw_npc.startswith(k)), 'khoi')
+        pri_key = event_type.upper() if event_type.upper() in self._PRIORITIES else 'DIRECT_USER_REPLY'
+        pri = self._PRIORITIES[pri_key]
+        if candidate_events:
+            ranked = sorted(
+                candidate_events,
+                key=lambda x: self._PRIORITIES.get(str(x.get('eventType') or '').upper(), 40),
+                reverse=True,
+            )
+            top = ranked[0]
+            raw_top = str(top.get('npcId') or cid).lower()
+            cid = next((k for k in self._COOLDOWNS if raw_top.startswith(k)), 'khoi')
+            pri_key = str(top.get('eventType') or pri_key).upper()
+            pri = self._PRIORITIES.get(pri_key, pri)
+            trigger = str(top.get('trigger') or trigger)
+            message = str(top.get('message') or message or '')
+        with self._lock:
+            now = self._time()
+            ust = self._users.setdefault(
+                user_id,
+                {'active': None, 'pri': 0, 'until': 0.0, 'cd': {}, 'recent': {}},
+            )
+            if release_active:
+                ust['active'] = None
+                ust['pri'] = 0
+                ust['until'] = 0.0
+                return {'released': True, 'activeNpcId': None}
+            if ust['active'] and now >= ust['until']:
+                ust['active'] = None
+                ust['pri'] = 0
+            if ust['active'] and ust['active'] != cid and pri <= ust['pri'] and pri < 100:
+                return {
+                    'allowed': False,
+                    'reason': 'turn_locked',
+                    'activeNpcId': ust['active'],
+                    'requestedNpcId': cid,
+                    'priorityKey': pri_key,
+                    'priority': pri,
+                    'retryAfterSeconds': max(1, round(ust['until'] - now)),
+                    'fsmState': 'IDLE',
+                    'lineVi': '',
+                }
+            cd_until = ust['cd'].get(cid, 0.0)
+            if pri < 90 and now < cd_until:
+                return {
+                    'allowed': False,
+                    'reason': 'cooling_down',
+                    'activeNpcId': ust['active'],
+                    'requestedNpcId': cid,
+                    'priorityKey': pri_key,
+                    'priority': pri,
+                    'retryAfterSeconds': max(1, round(cd_until - now)),
+                    'fsmState': 'COOLING_DOWN',
+                    'lineVi': '',
+                }
+            redirected = 'linh' if (cid == 'khoi' and message and self._ACADEMIC_RE.search(message)) else None
+            pools = self._POOLS[cid]
+            pkey = 'redirect' if redirected else ('drink_late' if cid == 'khoi' and trigger in {'drink', 'drink_late', 'coffee'} and late else trigger)
+            lines = pools.get(pkey) or pools['greeting']
+            dq = ust['recent'].setdefault(cid, self._deque(maxlen=5))
+            fresh = [ln for ln in lines if ln not in dq]
+            chosen = fresh[0] if fresh else lines[0]
+            if cid == 'khoi' and late:
+                chosen = self._COFFEE_RE.sub('trà hoa cúc ấm', chosen)
+            dq.append(chosen)
+            ust['cd'][cid] = now + self._COOLDOWNS[cid]
+            ust['active'] = cid
+            ust['pri'] = pri
+            ust['until'] = now + 8.0
+            return {
+                'allowed': True,
+                'reason': 'ok',
+                'npcId': cid,
+                'npcNameVi': self._NAMES[cid],
+                'priorityKey': pri_key,
+                'priority': pri,
+                'fsmState': 'FALLBACK_OFFLINE' if not online_available else 'ACTIVE_TURN',
+                'cooldownSeconds': int(self._COOLDOWNS[cid]),
+                'activeNpcId': cid,
+                'lineVi': chosen,
+                'redirectedToNpcId': redirected,
+                'circadianGuardActive': bool(cid == 'khoi' and late),
+                'offlineMode': not (online_available and bool(ai_candidate_line)),
+            }
+
+
+_SHARED_NPC_ARBITER = _load_shared_npc_arbiter() or _StandaloneNpcArbiter()
+
+
+class _IosNpcCandidateEvent(BaseModel):
+    npc_id: str = Field(alias='npcId', max_length=40)
+    event_type: str = Field(default='KHOI_PACE', alias='eventType', max_length=40)
+    trigger: str = Field(default='greeting', max_length=40)
+    message: str | None = Field(default=None, max_length=500)
+    ai_candidate_line: str | None = Field(default=None, alias='aiCandidateLine', max_length=500)
+
+    model_config = {'populate_by_name': True}
+
+
+class _IosNpcArbiterTurnBody(BaseModel):
+    npc_id: str | None = Field(default='khoi', alias='npcId', max_length=40)
+    event_type: str = Field(default='DIRECT_USER_REPLY', alias='eventType', max_length=40)
+    trigger: str = Field(default='greeting', max_length=40)
+    message: str | None = Field(default=None, max_length=500)
+    local_hour: int | None = Field(default=None, alias='localHour', ge=0, le=23)
+    online_available: bool = Field(default=False, alias='onlineAvailable')
+    ai_candidate_line: str | None = Field(default=None, alias='aiCandidateLine', max_length=500)
+    candidate_events: list[_IosNpcCandidateEvent] | None = Field(
+        default=None, alias='candidateEvents', max_length=10
+    )
+    release_active: bool = Field(default=False, alias='releaseActive')
+
+    model_config = {'populate_by_name': True}
+
+
+class _IosAdaptiveRecordAttemptBody(BaseModel):
+    subject_code: str = Field(default='TOAN', alias='subjectCode', min_length=2, max_length=32)
+    topic_code: str = Field(default='tong_hop', alias='topicCode', min_length=1, max_length=96)
+    topic_label_vi: str = Field(default='', alias='topicLabelVi', max_length=160)
+    is_correct: bool = Field(alias='isCorrect')
+    question_difficulty: float = Field(default=1000.0, alias='questionDifficulty', ge=400.0, le=2600.0)
+    question_format: str = Field(default='MCQ_4', alias='questionFormat', max_length=32)
+    response_ms: int = Field(default=12000, alias='responseMs', ge=500, le=600000)
+    hint_count: int = Field(default=0, alias='hintCount', ge=0, le=10)
+    elapsed_days: float | None = Field(default=None, alias='elapsedDays', ge=0.0, le=3650.0)
+    sub_item_strong_count: int = Field(default=0, alias='subItemStrongCount', ge=0, le=4)
+    local_hour: int | None = Field(default=None, alias='localHour', ge=0, le=23)
+
+    model_config = {'populate_by_name': True}
 
 
 def _resolve_public_base_url(request: Request | None, fallback_url: str) -> str:
@@ -723,6 +977,95 @@ def build_api_router(
             user, shift_id, body, idempotency_key=idempotency_key
         )
         return ok_envelope(data)
+
+    @router.get('/api/v1/notifications')
+    def list_user_notifications(
+        unread_only: bool = Query(default=False, alias='unreadOnly'),
+        category: str | None = Query(default=None, max_length=24),
+        limit: int = Query(default=50, ge=1, le=100),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(
+            NotificationInboxService(db).list_notifications(
+                user, unread_only=unread_only, category=category, limit=limit
+            )
+        )
+
+    @router.post('/api/v1/notifications/{notification_id}/read')
+    def mark_notification_read(
+        notification_id: str,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(NotificationInboxService(db).mark_read(user, notification_id))
+
+    @router.post('/api/v1/notifications/read-all')
+    def mark_all_notifications_read(
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(NotificationInboxService(db).mark_all_read(user))
+
+    @router.post('/api/v1/npc/arbiter/turn')
+    def npc_arbiter_turn(
+        body: _IosNpcArbiterTurnBody,
+        user: User = Depends(get_current_user),
+    ) -> JSONResponse:
+        candidates = (
+            [item.model_dump(by_alias=True) for item in body.candidate_events]
+            if body.candidate_events
+            else None
+        )
+        result = _SHARED_NPC_ARBITER.request_turn(
+            user_id=user.id,
+            npc_id=body.npc_id,
+            event_type=body.event_type,
+            trigger=body.trigger,
+            message=body.message,
+            local_hour=body.local_hour,
+            online_available=body.online_available,
+            ai_candidate_line=body.ai_candidate_line,
+            candidate_events=candidates,
+            release_active=body.release_active,
+        )
+        return ok_envelope(result)
+
+    @router.get('/api/v1/adaptive/profile')
+    def get_adaptive_profile(
+        subject_code: str = Query(default='TOAN', alias='subjectCode', max_length=32),
+        local_hour: int | None = Query(default=None, alias='localHour', ge=0, le=23),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(
+            AdaptiveProxyService(db).get_profile(
+                user, subject_code=subject_code, local_hour=local_hour
+            )
+        )
+
+    @router.post('/api/v1/adaptive/record-attempt')
+    def record_adaptive_attempt(
+        body: _IosAdaptiveRecordAttemptBody,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        return ok_envelope(
+            AdaptiveProxyService(db).record_attempt(
+                user,
+                subject_code=body.subject_code,
+                topic_code=body.topic_code,
+                topic_label_vi=body.topic_label_vi,
+                is_correct=body.is_correct,
+                question_difficulty=body.question_difficulty,
+                question_format=body.question_format,
+                response_ms=body.response_ms,
+                hint_count=body.hint_count,
+                elapsed_days=body.elapsed_days,
+                sub_item_strong_count=body.sub_item_strong_count,
+                local_hour=body.local_hour,
+            )
+        )
 
     @router.websocket('/ws/realtime')
     async def realtime_ws(

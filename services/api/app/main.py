@@ -24,6 +24,7 @@ except ImportError:  # pragma: no cover
     create_product_router = None
 from app.routes.auth import create_auth_router
 from app.routes.v1 import create_v1_router
+from app.routes.v1_npc_arbiter import create_npc_arbiter_router
 from app.services.firestore_bank_store import FirestoreBankStore
 from app.services.gemini_service import GeminiService
 from app.services.question_generator import run_daily_curriculum_warmup
@@ -235,6 +236,7 @@ def create_app(
             gemini_factory=gemini_factory,
         )
     )
+    app.include_router(create_npc_arbiter_router(get_current_user=current_user_dep))
     app.include_router(create_web_portal_router())
     if cfg.app_env.lower() in {'development', 'test', 'local'}:
         app.include_router(create_demo_router())
