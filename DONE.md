@@ -4,6 +4,34 @@
 
 ## Nhật ký gần nhất
 
+- **2027-01-03 — `[DONE]` `T224` (Critic Audit & Root-Cause Fix: Tách Game ra Game / App ra App, Godot 2D hitboxes/UI/TF4 inline, `sw.js` guard, WS `4401`, AI anti-bypass & Deploy `0.5.1+8` / `2027.01.03-t224`)**
+  - Commit code + bằng chứng đã đẩy `origin/main`: **`d573e04`**. Báo cáo gốc: [.team/qa_critic_report_t224.md](.team/qa_critic_report_t224.md).
+  - **Các nhóm lỗi P0/P1 đã sửa dứt điểm:**
+    - `sw.js` (`mindclock-ios-shell-v24`): thêm `safeCacheMatch` & `offlineResponse` chặn hoàn toàn `TypeError: Failed to convert value to 'Response'`.
+    - `/ws/realtime`: backend `accept()` trước rồi `close(code=4401)` (chặn HTTP `403`); client `apiClient.ts` dừng retry trên `4401`/`1008`/`4001` và giới hạn backoff tối đa 3 lần.
+    - AI anti-bypass (`cafe_game_engine_service.py`): khóa nộp trùng `(battle_id, question_id)` (`duplicateBlocked: true`) và giới hạn rapid-guess `<1800ms` (giảm damage tối đa `12`, không cộng combo/bonus).
+    - Godot 4.3 (`game_godot/`): chuẩn hóa pixel colliders `cafe-main`, Y-sort, đặt ly nước lên bàn `(545, 356)`, `collision_mask=3`, kẹp bóng thoại `[18..1262]`, ẩn `chat_bar` ngoài `group-study-room`, sửa `_style_paper_btn` disabled/focus (hết chữ trắng mờ `A. 12`), giữ nguyên màu nút học sinh chọn + giải thích TF4 inline ngay dưới từng ý `a/b/c/d`, rút gọn nút cố vấn `"Luyện 3 câu"`, sửa `1x²` → `x²`, xóa sạch `"Elo"` khỏi UI game, làm rõ tên khu `Bàn Tự Học` vs `Đấu 1v1 · Nhóm`.
+    - Game ra Game / App ra App + TF4 inline: `CafeGameScreen.tsx` mở thẳng iframe Godot 2D nằm ngang (0 dashboard/dropdown/bảng vàng thừa; sửa không ghi đè `window.MindClockHost.emitToNative`); chuyển `Bảng vàng Quán Học` vào `ProfileScreen.tsx` (`Danh hiệu`) và `MeGuestScreen.dart` (`Huy hiệu`); gỡ dashboard bloat khỏi `CafeHubScreen.dart`; thêm giải thích TF4 inline dưới từng ý ở `AiPracticeAndTutorScreen.tsx` và `diagnostic_practice_sheet.dart`.
+  - **Kiểm chứng thật:**
+    - `services/ios_web_api/tests/test_t224_ws_and_antibypass.py` + `test_t223_game_ai_leaderboards.py`: **3 passed** (`4.39s`).
+    - `services/api/tests/test_t172_curriculum_17k_grading_and_gmail.py` + `test_t191_force_update_backup_and_daily_pick.py` (SQLite override): **7 passed** (`12.04s`).
+    - Godot 4.3 headless (`res://tests/test_runner.tscn`): **`GODOT_HEADLESS_TEST_PASS coins=51 practiced=9 room=MC-8899 zone=cafe-main hero=gia-huy`**; export WebGL2 + `.gz` và đồng bộ Android assets OK.
+    - `apps/ios-pwa`: `tsc --noEmit` exit `0`, `vitest run` **20/20 files (67/67 tests)**, `npm run build` exit `0`.
+    - Android Flutter: `flutter analyze` **`No issues found!`**, widget tests **7/7 passed**, Release APK `0.5.1+8` (`95,894,314` bytes).
+    - Chrome CDP (`1280x800` & `390x844`): [.team/t224_cdp_audit.json](.team/t224_cdp_audit.json) + 5 ảnh [.team/screenshots/after_t224_desktop_today.png](.team/screenshots/after_t224_desktop_today.png), `after_t224_mobile_today.png`, `after_t224_desktop_profile_leaderboard.png`, `after_t224_desktop_game_2d.png`, `after_t224_mobile_game_2d.png` — **`consoleErrors: []`, `swErrors: []`, `ws403: []`, `http405: []`, `failedRequests: []`, `overflowX: false`, `bannedHit: null`, `hasLeaderboard: true`, `hasIframe: true`, `iframeHasCanvas: true`, `selects: 0`, `hasDashboardBloat: false`**.
+  - **Live Deploy VPS `dell`:**
+    - `selfhost-api-1`, `selfhost-ios-web-api-1`, `selfhost-ios-pwa-1`: tất cả **`healthy`**.
+    - External `GET https://mindclock.online/api/v1/app-version`: **`HTTP 200`** (`webBuildId: "2027.01.03-t224"`, `forceWebUpdate: false`, `androidVersionName: "0.5.1"`, `androidVersionCode: 8`).
+    - External `HEAD https://mindclock.online/download/mindclock-android.apk`: **`HTTP 200`** (`Content-Length: 95894314`).
+    - Origin `GET http://127.0.0.1:18088/godot-cafe/index.html`: **`HTTP 200`** (`<title>MindClock Game Cafe</title>`, `MindClockHost` = `1`).
+    - Origin `GET http://127.0.0.1:18088/sw.js`: **`HTTP 200`**, `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`, `mindclock-ios-shell-v24`.
+    - Origin `ws://127.0.0.1:8010/ws/realtime` & `ws://ios-pwa:8080/ws/realtime`: **`WS_CLOSE 4401 AUTH_REQUIRED`** (không còn HTTP `403`).
+    - Lưu ý Cloudflare: request CLI không phải trình duyệt tới HTML/JS/WS từ bên ngoài gặp Cloudflare managed challenge (`Just a moment...` / `403`); đã xác minh trực tiếp trên origin container.
+
+- **2027-01-02 — `[DONE]` `T223` (Game Cafe Overhaul, Boss AI FSM, Storyline, Quests, Leaderboards 5 Tab & P0 Update Loop Fix — `0.5.0+7` / commit `4b19a4d`)**
+  - Commit đã đẩy `origin/main` và deploy live: **`4b19a4d`** (hotfix nginx `no-store` + `error_page 405 =200 /index.html` + `updateChecker.ts` `8e0ebeb`).
+  - Bằng chứng: `.team/t223_cdp_audit.json` (`8/8` views sạch), `services/ios_web_api` `19/19`, `services/api` `test_t223_boss_ai_fsm` `3/3` + `18` test CI Job 2 đã sửa, Kotlin `:app:testDebugUnitTest` BUILD SUCCESSFUL, APK `0.5.0+7` (`93,060,646` B, nay đã được nâng cấp bởi `T224` `0.5.1+8`).
+
 - **2027-01-02 — `[DONE]` `T222` (Cải tổ toàn diện đồ án MindClock: AI Neuro-Symbolic, Adaptive Model 2 tầng, 4-NPC Arbiter, Popup/Notification/Widget & Deploy `0.4.0+6` / `2027.01.02-t222`)**
   - Commit code đã đẩy `origin/main`: `057d5ab` (`S1-AI-NEUROSYMBOLIC-ELO`), `ec0da38` (`S2-NPC-ARBITER-NOTIF-API`), `bb0cf64` (`S3-WEB-DESIGN-SYSTEM-POPUPS-WIDGETS`), `4052fe1` (`S4-ANDROID-WIDGET-POPUPS-SYNC`), merge `e3c58ac`, polish + release bump + CDP `d180af4`.
   - **AI & Neuro-Symbolic (`eval_ai_quality.py`, `verify_ai_loop.py`, `verify_images.py`, `export_dataset.py`):**

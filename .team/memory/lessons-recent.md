@@ -1,5 +1,11 @@
 # Bộ nhớ bài học tầng 2 — Nhật ký rút kinh nghiệm sau từng vòng
 
+- **Ngày / Slice:** `2027-01-03` — `[T224 / Critic Audit & Game/App Separation]`
+  - **Vấn đề gặp phải:** (1) `CafeGameScreen.tsx` gán `win.MindClockHost = hostPayload;` làm mất hàm `emitToNative` của Godot WebGL2; (2) `/ws/realtime` từ chối token trước khi `accept()` khiến trình duyệt báo HTTP `403` và retry liên tục; (3) `sw.js` trả `undefined` từ `caches.match()` gây `TypeError: Failed to convert value to 'Response'`; (4) `Game Cafe` bị nhồi dashboard/bảng vàng làm rối trải nghiệm và lạc hướng so với game Godot 2D nằm ngang; (5) CF managed challenge chặn CLI `curl`/`ws` ngoài mạng dù origin đã chuẩn.
+  - **Nguyên nhân gốc:** Ghi đè nguyên object bridge toàn cục thay vì gọi `receiveFromNative`; FastAPI WebSocket close trước `accept()`; thiếu null-safe fallback trong Service Worker; gom tính năng App vào màn hình Game.
+  - **Cách phòng tránh lần sau:** Không bao giờ ghi đè `window.MindClockHost` — luôn gọi `existingHost.receiveFromNative(payload)`; luôn `await websocket.accept()` rồi mới `close(code=4401)`; bọc `safeCacheMatch` + `offlineResponse` trong `sw.js`; giữ ranh giới Game ra Game (Godot 2D nằm ngang) và App ra App (`Bảng vàng` ở `Hồ sơ -> Danh hiệu / Huy hiệu`); kiểm chứng cả origin nội bộ lẫn domain public khi có Cloudflare WAF.
+  - **Bằng chứng kiểm chứng:** commit `d573e04`, `.team/t224_cdp_audit.json` (`consoleErrors: []`, `swErrors: []`, `ws403: []`), 5 ảnh `.team/screenshots/after_t224_*.png`, `WS_CLOSE 4401 AUTH_REQUIRED` trên origin `18010` & nginx `18088`, APK `0.5.1+8` (`95894314` B).
+
 - **Ngày / Slice:** `2027-01-02` — `[T222 / Capstone Overhaul]`
   - **Vấn đề gặp phải:** (1) Modal `createPortal` không được bọc khiến `ShareMilestoneCardModal` bị kẹp trong `transform` của `.mc-enter`; (2) test `test_t169` hardcode năm `'2026.'` gây lỗi khi sang `2027.01.02`; (3) trên mobile `390px`, nút nổi `Mầm Sáng` ở `y=0` chạm nút `"Ôn ý yếu"` và nhãn `"Chưa bật chuông"` bị cắt chữ; (4) `services/api` và `services/ios_web_api` cần dùng chung `DATABASE_URL` + `LOCAL_AUTH_JWT_SECRET` khi kiểm chứng local.
   - **Nguyên nhân gốc:** Animation `forwards` tạo containing block cho `position: fixed`; assertion version gắn cứng năm; viewport hẹp không đủ chỗ cho floating dock cạnh CTA cuối card.
