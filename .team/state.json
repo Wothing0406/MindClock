@@ -1,0 +1,12 @@
+{
+  "mode": "IMPROVE",
+  "status": "ready",
+  "current_agent": "ORCHESTRATOR",
+  "next_agent": "QA_EYES",
+  "active_slice": null,
+  "debate_round": 0,
+  "max_debate_rounds": 2,
+  "blocked_reason": null,
+  "stop_reason": null,
+  "updated_at": "2027-01-02T17:06:34+07:00"
+}

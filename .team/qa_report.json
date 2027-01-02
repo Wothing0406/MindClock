@@ -1,0 +1,10 @@
+{
+  "round": 0,
+  "checked_at": "2027-01-02T17:06:34+07:00",
+  "environment_status": "uninitialized",
+  "screenshots": [],
+  "issues": [],
+  "untested_items": [
+    "Chưa chạy phiên QA_EYES đầu tiên sau khi thiết lập bộ khung .team/"
+  ]
+}

@@ -1,6 +1,42 @@
-# MindClock — quy tắc AI coding trong repo
+# AGENTS.md — Trung tâm điều phối & quy chuẩn MindClock (Quán Học Bình Minh)
 
-# UI, Copywriting & Engineering Rules
+## 1. Bối cảnh sản phẩm & stack
+- **Sản phẩm:** MindClock — ứng dụng ôn tập THPT kết hợp không gian quán học pixel 2D **Quán Học Bình Minh** (câu chuyện vòng lặp 4:59 sáng, xoay quanh nhịp ngủ–học, ôn lỗi sai thích nghi và 4 nhân vật **Khôi, Linh, Minh, Bảo**).
+- **Stack hiện tại:** `services/api/` & `services/ios_web_api/` (Python FastAPI backend) · `apps/ios-pwa/` (Web App/PWA) · `app/` (Android Flutter + Kotlin native) · `game_godot/` (Godot 2D client) · PostgreSQL / Redis bền vững · Gemini API (có thể kết hợp model cục bộ như Ollama cho tác vụ phụ trợ nếu môi trường đã cấu hình).
+- **Nguyên tắc sống còn:** Đọc codebase thật trước khi quyết định. Bảo toàn tính năng đang chạy tốt. Mọi cải tiến hoặc tính năng mới đi theo **Vertical Slice** (DB -> API -> UI/Flutter/Godot -> kiểm chứng chạy thật).
+
+## 2. Thứ tự nạp tài liệu bắt buộc (mọi Agent)
+Trước khi bắt tay làm việc, đọc theo đúng thứ tự:
+1. [.team/state.json](.team/state.json) (xác định đang ở chế độ nào, slice nào, còn bao nhiêu vòng phản biện).
+2. [.team/memory/lessons-global.md](.team/memory/lessons-global.md) và [.team/memory/lessons-recent.md](.team/memory/lessons-recent.md) (tránh lặp lỗi cũ).
+3. Toàn bộ 5 luật cốt lõi trong `.team/rules/`:
+   - [01-evidence-gate.md](.team/rules/01-evidence-gate.md) (Luật "Có Mắt")
+   - [02-ui-student-ux.md](.team/rules/02-ui-student-ux.md) (UX & ngôn ngữ học sinh)
+   - [03-ai-verifier-policy.md](.team/rules/03-ai-verifier-policy.md) (AI truy vấn lại AI & QĐ 764)
+   - [04-media-assets-policy.md](.team/rules/04-media-assets-policy.md) (Hình ảnh thực tế)
+   - [05-auth-data-stability.md](.team/rules/05-auth-data-stability.md) (Auth thật, DB, cache phòng & case biên)
+4. File vai trò tương ứng trong `.team/agents/` ([00-orchestrator.md](.team/agents/00-orchestrator.md), [01-qa-eyes.md](.team/agents/01-qa-eyes.md), [02-idea-ux.md](.team/agents/02-idea-ux.md), [03-builder.md](.team/agents/03-builder.md)) và kỹ năng cần dùng trong `.team/skills/` ([skill-qa-visual-audit.md](.team/skills/skill-qa-visual-audit.md), [skill-ai-dual-pass.md](.team/skills/skill-ai-dual-pass.md), [skill-media-verifier.md](.team/skills/skill-media-verifier.md), [skill-npc-arbiter.md](.team/skills/skill-npc-arbiter.md), [skill-adaptive-elo.md](.team/skills/skill-adaptive-elo.md), [skill-new-feature-slice.md](.team/skills/skill-new-feature-slice.md)).
+
+## 3. Ba chế độ làm việc
+| Chế độ | Khi nào dùng | Luồng bắt buộc |
+|---|---|---|
+| `IMPROVE` | Cải tiến dự án đang chạy (UI, AI, ảnh, login, NPC) | `QA_EYES` -> `IDEA_UX` -> `BUILDER` -> `QA_EYES` (vòng 2) |
+| `FEATURE` | Thêm tính năng hoặc cơ chế mới | `IDEA_UX` (chốt spec) -> `BUILDER` (build slice) -> `QA_EYES` (verify thật) |
+| `HOTFIX` | Lỗi P0 làm chết luồng chính (sập server, mất login, lặp vô hạn) | `QA_EYES` (tái hiện) -> `BUILDER` (vá gốc + test) -> `QA_EYES` (xác nhận) |
+
+## 4. Ba điều tuyệt đối cấm
+1. **Cấm đoán mò từ code tĩnh:** Chưa chạy thật và chưa có bằng chứng (ảnh chụp, DOM, log, HTTP, DB) thì không được kết luận "đã ổn" hay "xong".
+2. **Cấm giả lập ở luồng chính:** Không nhét dữ liệu mock cứng cho login, AI, ảnh, thống kê học tập hay nút "AI tự train realtime". Thiếu khóa API/môi trường thì báo `BLOCKED` hoặc `UNVERIFIED`.
+3. **Cấm làm rác giao diện:** Không để lộ từ ngữ kỹ thuật (`API`, `LLM`, `JSON`, `RAG`, `Elo`, `Prompt`, `Token`, `Debug`, `Mock`, `Fallback`, `Schema`, `Fine-tune`) lên UI học sinh; không chèn ảnh vô nghĩa; không để 2 nhân vật nói đè nhau.
+
+## 5. Điều kiện dừng vòng lặp & bàn giao
+- Tối đa **2 vòng phản biện** (`max_debate_rounds: 2` trong [.team/state.json](.team/state.json)) giữa `QA_EYES`, `IDEA_UX` và `BUILDER`.
+- Hết 2 vòng mà vẫn còn lỗi P0/P1 hoặc mâu thuẫn thiết kế, đặt `status: "needs_human"` kèm `stop_reason` rõ ràng — dừng hỏi người dùng thay vì sửa lòng vòng.
+- Sau mỗi phiên hoàn tất, ghi bằng chứng vào [DONE.md](DONE.md) và cập nhật ngắn bài học rút ra vào [.team/memory/lessons-recent.md](.team/memory/lessons-recent.md).
+
+---
+
+# Quy chuẩn UI, Copywriting & Engineering
 
 ## 1. UI Copywriting (Chống chữ kỹ thuật & văn mẫu)
 
@@ -23,9 +59,13 @@ Trước khi viết code cho bất kỳ tính năng nào, BẮT BUỘC xuất ra
 3. **Điểm mù / Rủi ro:** 2–3 trường hợp biên dễ gây bug (VD: mobile màn hình hẹp, trùng thao tác, quyền truy cập) và cách xử lý.
    Chỉ sau khi chốt xong 3 mục trên mới được viết code.
 
+---
+
+# Nguồn thẩm quyền, bất biến sản phẩm & quy trình repo
+
 ## 1. Bắt đầu đúng nguồn
 
-Đọc [docs/README.md](docs/README.md), [hiện trạng](docs/00-start/01-hien-trang.md), [lộ trình](docs/00-start/02-lo-trinh.md) và [quy trình](docs/00-start/03-quy-trinh-vibe-code.md). Sau đó **chỉ đọc docs theo task** ở ma trận trong index. `docs/archive/` giữ lịch sử, không là nguồn coding. Mã thật: `app/` Flutter Android + Kotlin native, `services/api/` FastAPI/PostgreSQL, `assets/game/` art nghiên cứu. Có mã không đồng nghĩa đã build/test/release.
+Đọc [docs/README.md](docs/README.md), [hiện trạng](docs/00-start/01-hien-trang.md), [lộ trình](docs/00-start/02-lo-trinh.md) và [quy trình](docs/00-start/03-quy-trinh-vibe-code.md). Sau đó **chỉ đọc docs theo task** ở ma trận trong index. `docs/archive/` giữ lịch sử, không là nguồn coding. Mã thật: `app/` Flutter Android + Kotlin native, `apps/ios-pwa/` Web App/PWA, `services/api/` & `services/ios_web_api/` FastAPI/PostgreSQL, `game_godot/` Godot 2D, `assets/game/` art nghiên cứu. Có mã không đồng nghĩa đã build/test/release.
 
 **Một sản phẩm lâu dài:** Android Flutter là client phát hành đầu tiên, cohort đầu THPT 10–12. Happy path là đăng ký/đăng nhập → lớp/môn/avatar → plan có xác nhận → dashboard → lịch/báo thức → học; báo thức local không phụ thuộc Auth. [Onboarding](docs/01-product/07-dang-ky-va-khoi-tao-lo-trinh.md), [phòng học](docs/01-product/08-phong-hoc-ai-va-ban-be.md), [lịch ngủ](docs/01-product/09-giac-ngu-va-bao-thuc.md). Không xây theo demo cuộc thi, không tạo web client thay Flutter. Hai route web `/demo`, `/product` là WIP T022/T023; trước release phải tắt/bỏ và có test. iOS là nhánh sau Android.
 
