@@ -15,6 +15,8 @@ import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import '../../../shared/mastery_readiness_card.dart';
+import '../../../shared/mindclock_toast.dart';
 import '../../community/views/commitment_group_screen.dart';
 import '../../community/views/exam_matrix_vault_screen.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
@@ -62,6 +64,7 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
   bool _pickingAvatar = false;
   bool _syncingProfile = false;
   String? _avatarFeedbackVi;
+  final Set<String> _readNotificationIds = <String>{};
 
   GuestWorkspaceViewModel get viewModel => widget.viewModel;
   PersonalFlowViewModel? get personalViewModel => widget.personalViewModel;
@@ -104,10 +107,20 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
       }
       if (!mounted) return;
       setState(() => _avatarFeedbackVi = 'Đã đồng bộ trang cá nhân.');
+      MindClockToast.show(
+        context,
+        'Đã đồng bộ trang cá nhân.',
+        tone: MindClockToastTone.success,
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() =>
           _avatarFeedbackVi = 'Đang lưu trên máy · sẽ đồng bộ khi có mạng.');
+      MindClockToast.show(
+        context,
+        'Đang lưu trên máy · sẽ đồng bộ khi có mạng.',
+        tone: MindClockToastTone.warning,
+      );
     } finally {
       if (mounted) setState(() => _syncingProfile = false);
     }
@@ -254,6 +267,43 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
     final String subjectsLine = profile.selectedSubjectCodes.isNotEmpty
         ? profile.selectedSubjectCodes.map(SubjectCatalog.nameFor).join(', ')
         : 'Toán, Ngữ Văn, Tiếng Anh';
+    final MasteryReadinessData masteryData = MasteryReadinessData.fromLedger(
+      ledger: viewModel.learningLedger,
+      selectedSubjectCodes: profile.selectedSubjectCodes,
+      now: DateTime.now(),
+    );
+    final List<MindClockNotificationItem> notifItems = <MindClockNotificationItem>[
+      if (viewModel.learningLedger.unresolvedMistakes.isNotEmpty)
+        MindClockNotificationItem(
+          id: 'me_mistakes_open',
+          category: MindClockNotificationCategory.study,
+          titleVi:
+              'Còn ${viewModel.learningLedger.unresolvedMistakes.length} câu sai chờ sửa',
+          bodyVi: 'Vào mục Tiến độ học để ôn lại ngay nhé.',
+          timeLabelVi: 'Hôm nay',
+        ),
+      if (streak > 0)
+        MindClockNotificationItem(
+          id: 'me_streak_$streak',
+          category: MindClockNotificationCategory.achievement,
+          titleVi: 'Chuỗi hiện tại: $streak ngày',
+          bodyVi: 'Kỷ lục tốt nhất của bạn: $bestStreak ngày.',
+          timeLabelVi: 'Thành tích',
+        ),
+      const MindClockNotificationItem(
+        id: 'me_sleep_tip',
+        category: MindClockNotificationCategory.sleep,
+        titleVi: 'Giữ nhịp ngủ ổn định',
+        bodyVi: 'Sau 20:00 hạn chế đồ uống gây tỉnh táo để sáng dậy khỏe hơn.',
+        timeLabelVi: '20:00',
+      ),
+    ]
+        .map(
+          (MindClockNotificationItem i) =>
+              i.copyWith(isRead: _readNotificationIds.contains(i.id)),
+        )
+        .toList(growable: false);
+    final int unreadNotifCount = notifItems.where((i) => !i.isRead).length;
 
     return SingleChildScrollView(
       padding: EdgeInsets.only(bottom: mc.space24),
@@ -279,6 +329,32 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
+                    NotificationBellButton(
+                      buttonKey: const ValueKey<String>('me-notification-bell-btn'),
+                      unreadCount: unreadNotifCount,
+                      onPressed: () {
+                        NotificationCenterSheet.show(
+                          context,
+                          items: notifItems,
+                          onMarkRead: (String id) {
+                            setState(() => _readNotificationIds.add(id));
+                          },
+                          onMarkAllRead: () {
+                            setState(() {
+                              for (final MindClockNotificationItem item
+                                  in notifItems) {
+                                _readNotificationIds.add(item.id);
+                              }
+                            });
+                            MindClockToast.show(
+                              context,
+                              'Đã đánh dấu đọc tất cả thông báo.',
+                              tone: MindClockToastTone.success,
+                            );
+                          },
+                        );
+                      },
+                    ),
                     if (isAuthed)
                       IconButton(
                         key: const ValueKey<String>('me-sync-profile-now'),
@@ -555,6 +631,26 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
           SizedBox(height: mc.space12),
 
           if (_subTab != _ProfileSubTab.friends) ...<Widget>[
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: mc.space16),
+              child: MasteryReadinessCard(
+                data: masteryData,
+                actionLabel:
+                    viewModel.learningLedger.unresolvedMistakes.isNotEmpty
+                        ? 'Sửa lỗi ngay'
+                        : 'Làm đề ngay',
+                onStartChallenge: () => showDiagnosticPracticeSheet(
+                  context: context,
+                  workspaceViewModel: viewModel,
+                  personalViewModel: personalViewModel,
+                  focusMistakeQuestionIds: viewModel
+                      .learningLedger.unresolvedMistakes
+                      .map((MistakeNotebookEntry m) => m.questionId)
+                      .toList(growable: false),
+                ),
+              ),
+            ),
+            SizedBox(height: mc.space12),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: mc.space16),
               child: _buildLearningMasteryAndMistakeCard(context, mc),

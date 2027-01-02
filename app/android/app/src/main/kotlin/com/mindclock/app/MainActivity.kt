@@ -54,6 +54,7 @@ class MainActivity : FlutterActivity() {
         studyFocusBridge = StudyFocusBridgeHandler(this)
         mediaPickerBridge = MediaPickerBridgeHandler(this)
         scheduleWidgetBridge = ScheduleWidgetBridgeHandler(this)
+        scheduleWidgetBridge.captureIntentAction(intent)
         petShareBridge = PetShareBridgeHandler(this)
         googleAuthBridge = GoogleAuthBridgeHandler(this)
         remoteConfigBridge = FirebaseRemoteConfigBridgeHandler(this).also { it.initializeAsync() }
@@ -229,6 +230,14 @@ class MainActivity : FlutterActivity() {
             return
         }
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (::scheduleWidgetBridge.isInitialized) {
+            scheduleWidgetBridge.captureIntentAction(intent)
+        }
     }
 
     override fun onResume() {

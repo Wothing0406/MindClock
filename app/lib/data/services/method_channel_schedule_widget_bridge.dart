@@ -16,7 +16,7 @@ class MethodChannelScheduleWidgetBridge extends ScheduleWidgetBridge {
   @override
   bool get isPlatformConnected => true;
 
-  Future<void> _invokeBestEffort(String method, Object arguments) async {
+  Future<void> _invokeBestEffort(String method, [Object? arguments]) async {
     try {
       await _channel.invokeMethod<void>(method, arguments);
     } on PlatformException {
@@ -28,9 +28,30 @@ class MethodChannelScheduleWidgetBridge extends ScheduleWidgetBridge {
 
   @override
   Future<void> syncWidgetSnapshot(ScheduleWidgetSnapshot snapshot) =>
+      syncWidgetSnapshotJson(jsonEncode(snapshot.toJson()));
+
+  @override
+  Future<void> syncWidgetSnapshotJson(String snapshotJson) =>
       _invokeBestEffort('syncWidgetSnapshot', <String, dynamic>{
-        'snapshotJson': jsonEncode(snapshot.toJson()),
+        'snapshotJson': snapshotJson,
       });
+
+  @override
+  Future<String?> getInitialWidgetAction() async {
+    try {
+      final String? raw =
+          await _channel.invokeMethod<String>('getInitialWidgetAction');
+      final String clean = (raw ?? '').trim();
+      if (clean == 'open_study' || clean == 'open_alarms') {
+        return clean;
+      }
+      return null;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
 
   @override
   Future<void> scheduleTaskReminder(DailyTodoTask task) =>
