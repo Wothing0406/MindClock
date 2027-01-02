@@ -803,7 +803,7 @@ def create_v1_router(
             'apkDownloadUrl': 'https://mindclock.online/download/mindclock-android.apk',
             'downloadPageUrl': 'https://mindclock.online/download',
             'releaseNotesVi': (
-                'Bản cập nhật mới: sửa triệt để hiển thị công thức LaTeX & hình đúng môn học, '
+                'Bản cập nhật mới: hiển thị công thức & hình minh họa đúng môn học rõ nét hơn, '
                 'giải câu báo thức vào thẳng bàn học đúng môn, xoay vòng 3 dạng câu hỏi, '
                 'chấm Đúng/Sai không lộ đáp án, và thêm tìm bạn + nhắc đi ngủ.'
             ),
@@ -4821,17 +4821,17 @@ def create_v1_router(
         friend_rows = list(
             db.scalars(
                 select(Friendship).where(
-                    (Friendship.user_low_id == principal.user.id)
-                    | (Friendship.user_high_id == principal.user.id)
+                    (Friendship.user_a_id == principal.user.id)
+                    | (Friendship.user_b_id == principal.user.id)
                 )
             )
         )
         friend_ids: set[str] = set()
         for row in friend_rows:
             other_id = (
-                row.user_high_id
-                if row.user_low_id == principal.user.id
-                else row.user_low_id
+                row.user_b_id
+                if row.user_a_id == principal.user.id
+                else row.user_a_id
             )
             friend_ids.add(other_id)
         return cafe_world_hub.list_channels_snapshot(friend_ids)

@@ -56,7 +56,9 @@ def _subject_query_aliases(subject_code: str) -> list[str]:
     if canon == 'GDKT_PL':
         return ['GDKT_PL', 'GDCD']
     if canon == 'CONG_NGHE_CN':
-        return ['CONG_NGHE_CN', 'CONG_NGHE']
+        return ['CONG_NGHE_CN']
+    if canon == 'CONG_NGHE_NN':
+        return ['CONG_NGHE_NN']
     return [canon]
 
 

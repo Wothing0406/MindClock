@@ -1077,6 +1077,8 @@ def is_duplicate_in_user_history(
     stem_only_hash = hashlib.sha256(
         re.sub(r'\s+', ' ', (stem or '').strip().lower()).encode('utf-8')
     ).hexdigest()
+    from app.services.ai_dual_pass_verifier import check_duplicate_against_window
+
     for doc in seen_docs:
         prev_stem = str(doc.get('stemPreview') or '').strip()
         if prev_stem:
@@ -1084,14 +1086,26 @@ def is_duplicate_in_user_history(
         if str(doc.get('exactHash') or '') in {sig['exactHash'], stem_only_hash} or (
             prev_stem and prev_stem.lower() == (stem or '').strip()[:220].lower()
         ):
-            return True, 'EXACT_HASH_MATCH', recent_stems[:8]
+            return True, 'EXACT_HASH_MATCH', recent_stems[:12]
+
+    # Cửa sổ 50 câu gần nhất: kiểm tra cả hash, vỏ câu thay số nhẹ (skeleton) & độ tương đồng từ khóa
+    if seen_docs and (stem or '').strip() != '__probe__':
+        win_dup, win_reason = check_duplicate_against_window(
+            stem=stem,
+            context_passage=context_passage,
+            recent_items=seen_docs[:50],
+            window_size=50,
+            allow_same_skeleton_if_different_numbers=allow_same_skeleton_if_different_numbers,
+        )
+        if win_dup:
+            return True, win_reason, recent_stems[:12]
 
     for doc in seen_docs:
         if (
             not allow_same_skeleton_if_different_numbers
             and str(doc.get('skeletonHash') or '') == sig['skeletonHash']
         ):
-            return True, 'SKELETON_HASH_MATCH', recent_stems[:8]
+            return True, 'SKELETON_HASH_MATCH', recent_stems[:12]
         prev_emb = doc.get('embedding64')
         if (
             not allow_same_skeleton_if_different_numbers
@@ -1100,9 +1114,9 @@ def is_duplicate_in_user_history(
         ):
             sim = cosine_similarity_vec(sig['embedding64'], [float(x) for x in prev_emb])
             if sim >= cosine_threshold:
-                return True, f'EMBEDDING_SIMILARITY_{sim:.3f}', recent_stems[:8]
+                return True, f'EMBEDDING_SIMILARITY_{sim:.3f}', recent_stems[:12]
 
-    return False, 'UNIQUE', recent_stems[:8]
+    return False, 'UNIQUE', recent_stems[:12]
 
 
 def record_question_in_user_history(
@@ -1111,13 +1125,17 @@ def record_question_in_user_history(
     user_id: str | None,
     question_doc: dict[str, Any],
 ) -> dict[str, Any] | None:
-    """Ghi nhận chữ ký `exactHash` + `skeletonHash` + `embedding64` vào `user_question_history`."""
+    """Ghi nhận chữ ký `(user_id, subject_code, topic_code, question_hash, normalized_stem)` + `skeletonHash` + `embedding64`."""
     uid = (user_id or '').strip()
     if not uid:
         return None
+    from app.services.ai_dual_pass_verifier import compute_question_hash, normalize_dedup_stem
+
     stem = str(question_doc.get('stem') or '')
     passage = str(question_doc.get('contextPassageVi') or '')
     sig = compute_question_dedup_signature(stem, passage)
+    norm_stem = normalize_dedup_stem(stem, passage)
+    q_hash = compute_question_hash(norm_stem)
     subj = canonical_subject_code(str(question_doc.get('subject') or 'TOAN'))
     doc_id = f'{uid}_{sig["exactHash"][:20]}'
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -1126,10 +1144,14 @@ def record_question_in_user_history(
         'userId': uid,
         'questionId': str(question_doc.get('questionId') or ''),
         'subject': subj,
+        'subjectCode': subj,
         'grade': str(question_doc.get('grade') or '12'),
         'topic': str(question_doc.get('topic') or ''),
+        'topicCode': str(question_doc.get('topic') or ''),
         'archetypeKey': str(question_doc.get('archetypeKey') or ''),
         'cognitiveLevel': str(question_doc.get('cognitiveLevel') or ''),
+        'questionHash': q_hash,
+        'normalizedStem': norm_stem[:320],
         'exactHash': sig['exactHash'],
         'skeletonHash': sig['skeletonHash'],
         'embedding64': sig['embedding64'],
@@ -2594,6 +2616,21 @@ def _call_gemini_for_qd764_question(
                 if not ok_anti:
                     logger.warning('Gemini model %s anti-triviality rejected: %s', model_name, _anti_reason)
                     continue
+                from app.services.ai_dual_pass_verifier import verify_question_dual_pass
+
+                dp_verdict = verify_question_dual_pass(
+                    parsed,
+                    subject_code=subject_spec['subject'],
+                    strict_image_honesty=True,
+                )
+                if not dp_verdict.passed:
+                    logger.warning(
+                        'ai_reject_reason=%s model=%s subject=%s',
+                        ','.join(dp_verdict.error_codes),
+                        model_name,
+                        subject_spec['subject'],
+                    )
+                    continue
                 parsed.setdefault('cognitiveLevel', cog_lv)
                 if archetype_key and not str(parsed.get('archetypeKey') or '').strip():
                     parsed['archetypeKey'] = archetype_key
@@ -2823,6 +2860,7 @@ def sanitize_student_question_doc(q_doc: dict[str, Any]) -> dict[str, Any]:
 
     diag_spec = infer_question_diagram_spec(cleaned)
     cleaned['diagramSpec'] = diag_spec
+    cleaned['needsImage'] = diag_spec is not None
     if isinstance(cleaned.get('stem'), str):
         stem_txt = sanitize_student_ui_text(cleaned['stem'])
         stem_txt = re.sub(
@@ -3259,11 +3297,12 @@ def generate_exam_or_practice_set(
             'user_question_history',
             user_id=user_id,
             subject=subj_spec['subject'],
-            limit=12,
+            limit=50,
         ):
             ak = str(h_doc.get('archetypeKey') or '').strip()
             if ak and ak not in recent_arch_history:
                 recent_arch_history.append(ak)
+        batch_used_archetypes.update(recent_arch_history)
 
     cog_slot_plan = build_cognitive_slot_plan(
         slot_formats=target_slots,
@@ -3588,20 +3627,20 @@ def generate_exam_or_practice_set(
                         seen_token_sets=batch_seen_token_sets,
                     ):
                         continue
-                    if user_id and nonce_try <= 48:
+                    if user_id and nonce_try <= 56:
                         dup_b, _, _ = is_duplicate_in_user_history(
                             store,
                             user_id=user_id,
                             subject=pacing['subject'],
                             stem=str(cand_backup.get('stem') or ''),
                             context_passage=str(cand_backup.get('contextPassageVi') or ''),
-                            allow_same_skeleton_if_different_numbers=(nonce_try > 40),
+                            allow_same_skeleton_if_different_numbers=(nonce_try > 48),
                         )
                         if dup_b:
                             continue
-                        if nonce_try > 40:
+                        if nonce_try > 48:
                             archetype_exhausted = True
-                    elif nonce_try > 48:
+                    elif nonce_try > 56:
                         archetype_exhausted = True
                     raw_item = cand_backup
                     batch_used_archetypes = trial_used or batch_used_archetypes
@@ -3668,6 +3707,7 @@ def generate_exam_or_practice_set(
             batch_seen_concept_sigs.add(c_sig)
             if str(raw_item.get('archetypeKey') or '').strip():
                 batch_seen_concept_sigs.add(str(raw_item['archetypeKey']).strip())
+                batch_used_archetypes.add(str(raw_item['archetypeKey']).strip())
             toks = _extract_stem_content_tokens(f'{r_pass} {r_stem}')
             if toks:
                 batch_seen_token_sets.append(toks)

@@ -173,7 +173,7 @@ def build_api_router(
                 'apkDownloadUrl': f'{pub}/download/mindclock-android.apk',
                 'downloadPageUrl': f'{pub}/download',
                 'releaseNotesVi': (
-                    'Bản cập nhật mới: sửa triệt để hiển thị công thức LaTeX & hình đúng môn học, '
+                    'Bản cập nhật mới: hiển thị công thức & hình minh họa đúng môn học rõ nét hơn, '
                     'giải câu báo thức vào thẳng bàn học đúng môn, xoay vòng 3 dạng câu hỏi, '
                     'chấm Đúng/Sai không lộ đáp án, và thêm tìm bạn + nhắc đi ngủ.'
                 ),

@@ -315,6 +315,38 @@ class ChallengeRepository:
             result.append(ex)
         return result
 
+    def load_recent_seen_question_ids(self, user_id: str | None, *, window_size: int = 50) -> set[str]:
+        """Đọc cửa sổ 30–50 câu học sinh vừa gặp gần nhất để tránh giao lặp liên tiếp."""
+        if not user_id:
+            return set()
+        seen: set[str] = set()
+        cap = max(30, min(int(window_size), 50))
+        alarm_qids = self.db.scalars(
+            select(AlarmSession.question_id)
+            .where(AlarmSession.user_id == user_id)
+            .order_by(AlarmSession.updated_at.desc())
+            .limit(cap)
+        ).all()
+        for qid in alarm_qids:
+            if qid:
+                seen.add(str(qid))
+        hist_rows = self.db.scalars(
+            select(EvolvingFirestoreDoc)
+            .where(
+                EvolvingFirestoreDoc.collection_name == 'user_question_history',
+                EvolvingFirestoreDoc.doc_id.like(f'{user_id}_%'),
+            )
+            .order_by(EvolvingFirestoreDoc.updated_at.desc())
+            .limit(cap)
+        ).all()
+        for row in hist_rows:
+            payload = row.payload_json if isinstance(row.payload_json, dict) else {}
+            if str(payload.get('userId') or '') == user_id:
+                qid = str(payload.get('questionId') or '').strip()
+                if qid:
+                    seen.add(qid)
+        return seen
+
     def load_challenge_deck(
         self,
         *,
@@ -325,8 +357,9 @@ class ChallengeRepository:
         matrix_topic_ids: list[str] | None = None,
         rotation_seed: int = 0,
     ) -> list[dict[str, Any]]:
-        """Lấy câu hỏi từ `evolving_firestore_docs` & `questions`, ưu tiên ma trận và trộn đều cả 3 dạng câu."""
+        """Lấy câu hỏi từ `evolving_firestore_docs` & `questions`, ưu tiên ma trận, loại câu vừa gặp 30–50 câu & trộn đều 3 dạng."""
         normalized_subjs = [s.strip().upper() for s in subject_codes if s.strip()] or ['TOAN']
+        recent_seen_qids = self.load_recent_seen_question_ids(user_id, window_size=50)
         eff_matrix_topics = [t.strip().lower() for t in (matrix_topic_ids or []) if t.strip()]
         if not eff_matrix_topics and user_id:
             ctx = self.find_active_matrix_context(user_id=user_id, subject_codes=normalized_subjs)
@@ -336,6 +369,10 @@ class ChallengeRepository:
         prioritized_deck: list[dict[str, Any]] = []
         fallback_deck: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
+        seen_stems: set[str] = set()
+
+        def _norm_stem_key(it: dict[str, Any]) -> str:
+            return ' '.join(str(it.get('prompt') or '').strip().lower().split())
 
         # 1. Đọc đủ rộng từ `evolving_firestore_docs` để gom đủ cả 3 dạng câu hỏi
         normalized_grade = (grade_band or 'Lớp 12').strip()
@@ -358,7 +395,12 @@ class ChallengeRepository:
                 continue
             item = self._normalize_evolving_doc(row)
             if item is not None and item['questionId'] not in seen_ids:
+                stem_k = _norm_stem_key(item)
+                if stem_k and stem_k in seen_stems:
+                    continue
                 seen_ids.add(item['questionId'])
+                if stem_k:
+                    seen_stems.add(stem_k)
                 if self._topic_matches_matrix(str(item.get('topicId') or ''), eff_matrix_topics):
                     prioritized_deck.append(item)
                 else:
@@ -380,11 +422,21 @@ class ChallengeRepository:
                 continue
             item = self._normalize_question_table_row(q)
             if item is not None and item['questionId'] not in seen_ids:
+                stem_k = _norm_stem_key(item)
+                if stem_k and stem_k in seen_stems:
+                    continue
                 seen_ids.add(item['questionId'])
+                if stem_k:
+                    seen_stems.add(stem_k)
                 if self._topic_matches_matrix(str(item.get('topicId') or ''), eff_matrix_topics):
                     prioritized_deck.append(item)
                 else:
                     fallback_deck.append(item)
+
+        # Đẩy câu chưa gặp gần nhất lên trước câu vừa gặp (chỉ dùng lại khi kho cạn)
+        if recent_seen_qids:
+            prioritized_deck.sort(key=lambda x: 1 if x['questionId'] in recent_seen_qids else 0)
+            fallback_deck.sort(key=lambda x: 1 if x['questionId'] in recent_seen_qids else 0)
 
         # 3. Trộn đều 3 dạng (ưu tiên câu thật trong DB trước, không cho câu curated đè lên câu DB)
         picked_prio = self._interleave_by_format(

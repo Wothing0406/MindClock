@@ -37,10 +37,164 @@ def _to_inline_tex_math(raw_expr: str) -> str:
     return f'${tex.strip()}$'
 
 
+ALLOWED_DIAGRAM_KINDS_BY_SUBJECT: dict[str, frozenset[str]] = {
+    'TOAN': frozenset({
+        'function_graph',
+        'variation_table',
+        'space_pyramid',
+        'cylinder_cone',
+        'space_oxyz',
+        'shaded_region',
+        'solid_cross_section',
+        'bar_chart',
+    }),
+    'VAT_LY': frozenset({
+        'harmonic_wave',
+        'wave_circuit',
+        'rlc_vector_diagram',
+        'dc_circuit',
+        'heating_curve',
+        'pv_diagram',
+        'magnetic_loop',
+        'bar_chart',
+    }),
+    'HOA_HOC': frozenset({
+        'electrochem_cell',
+        'electrochemical_cell',
+        'ph_scale_bar',
+        'bar_chart',
+    }),
+    'SINH_HOC': frozenset({
+        'ph_scale_bar',
+        'bar_chart',
+    }),
+    'CONG_NGHE_CN': frozenset({
+        'three_phase_circuit',
+        'bar_chart',
+    }),
+    'CONG_NGHE_NN': frozenset({
+        'ph_scale_bar',
+        'bar_chart',
+    }),
+    'DIA_LY': frozenset({'bar_chart'}),
+    'NGU_VAN': frozenset({'bar_chart'}),
+    'TIENG_ANH': frozenset({'bar_chart'}),
+    'LICH_SU': frozenset({'bar_chart'}),
+    'GDKT_PL': frozenset({'bar_chart'}),
+    'TIN_HOC': frozenset({'bar_chart'}),
+}
+
+_VISUAL_REF_RE = re.compile(
+    r'(?:quan\s+sát|dựa\s+vào|cho|như|ở|theo|xem|từ)\s+(?:hình\s+vẽ|hình\s+bên|hình\s+dưới|hình\s+minh\s+họa|'
+    r'đồ\s+thị\s+(?:bên|dưới|hình)|sơ\s+đồ\s+(?:bên|dưới|mạch\s+điện|pin)|bảng\s+biến\s+thiên\s+(?:bên|dưới)|'
+    r'giản\s+đồ\s+(?:bên|dưới|vectơ)|biểu\s+đồ\s+(?:bên|dưới))|'
+    r'(?:hình\s+vẽ|đồ\s+thị|bảng\s+biến\s+thiên|sơ\s+đồ\s+mạch\s+điện)\s+(?:bên\s+dưới|bên\s+cạnh|dưới\s+đây|sau\s+đây)',
+    flags=re.IGNORECASE,
+)
+
+
+def is_diagram_allowed_for_subject(kind: str, subject_code: str) -> bool:
+    clean_kind = str(kind or '').strip()
+    clean_subj = str(subject_code or '').strip().upper()
+    if not clean_kind:
+        return False
+    allowed = ALLOWED_DIAGRAM_KINDS_BY_SUBJECT.get(clean_subj)
+    if allowed is None:
+        return clean_kind == 'bar_chart'
+    return clean_kind in allowed
+
+
+def has_explicit_visual_reference(text: str) -> bool:
+    """Phát hiện đề bài có nhắc trực tiếp tới hình vẽ / đồ thị / sơ đồ / mạch điện / BBT kèm theo."""
+    return bool(_VISUAL_REF_RE.search(str(text or '')))
+
+
+def _parse_signed_coeff(raw_c: str | None, default_one: bool = False) -> float:
+    """Hỗ trợ hệ số nguyên, thập phân và phân số LaTeX (`\\frac{1}{3}`, `-\\frac{2}{3}`, `1/3`)."""
+    if raw_c is None or raw_c == '':
+        return 1.0 if default_one else 0.0
+    s = str(raw_c).strip().replace(' ', '').replace('−', '-').replace(',', '.')
+    s = s.replace('x^3', '').replace('x^2', '').replace('x', '')
+    if s in ('', '+'):
+        return 1.0
+    if s == '-':
+        return -1.0
+    frac_m = re.fullmatch(r'([+-]?)\\frac\{([+-]?\d+(?:\.\d+)?)\}\{([+-]?\d+(?:\.\d+)?)\}', s)
+    if frac_m:
+        sign = -1.0 if frac_m.group(1) == '-' else 1.0
+        den = float(frac_m.group(3))
+        if abs(den) > 1e-9:
+            return sign * float(frac_m.group(2)) / den
+        return 0.0
+    slash_m = re.fullmatch(r'\(?([+-]?\d+(?:\.\d+)?)\)?/\(?([+-]?\d+(?:\.\d+)?)\)?', s)
+    if slash_m:
+        den = float(slash_m.group(2))
+        if abs(den) > 1e-9:
+            return float(slash_m.group(1)) / den
+        return 0.0
+    try:
+        return float(s)
+    except ValueError:
+        return 1.0 if default_one else 0.0
+
+
+def _parse_phase_rad(arg_raw: str) -> tuple[float, str]:
+    """Rút trích pha ban đầu φ (rad) từ biểu thức pha như `2πt + π/3` hoặc `10t - \\frac{\\pi}{6}`."""
+    s = str(arg_raw or '').replace(' ', '').replace('−', '-').replace(',', '.').replace('\\pi', 'π')
+    m = re.search(r'([+-])\s*(?:\\frac\{(\d*(?:\.\d+)?)π?\}\{(\d+(?:\.\d+)?)\}|(\d*(?:\.\d+)?)π(?:/(\d+(?:\.\d+)?))?|(\d+(?:\.\d+)?))$', s)
+    if not m:
+        return 0.0, ''
+    sign = -1.0 if m.group(1) == '-' else 1.0
+    if m.group(3):  # \frac{num}{den}
+        num = float(m.group(2)) if m.group(2) else 1.0
+        den = float(m.group(3))
+        if abs(den) < 1e-9:
+            return 0.0, ''
+        rad = sign * num * 3.141592653589793 / den
+        num_tex = '' if num == 1.0 else f'{num:g}'
+        tex = f'{"-" if sign < 0 else ""}\\frac{{{num_tex}\\pi}}{{{den:g}}}'
+        return round(rad, 4), f'${tex}$'
+    if m.group(4) is not None and ('π' in m.group(0)):
+        num = float(m.group(4)) if m.group(4) else 1.0
+        den = float(m.group(5)) if m.group(5) else 1.0
+        if abs(den) < 1e-9:
+            return 0.0, ''
+        rad = sign * num * 3.141592653589793 / den
+        num_tex = '' if num == 1.0 else f'{num:g}'
+        tex = (
+            f'{"-" if sign < 0 else ""}\\frac{{{num_tex}\\pi}}{{{den:g}}}'
+            if den != 1.0
+            else f'{"-" if sign < 0 else ""}{num_tex}\\pi'
+        )
+        return round(rad, 4), f'${tex}$'
+    if m.group(6):
+        val = sign * float(m.group(6))
+        return round(val, 4), f'${val:g}$'
+    return 0.0, ''
+
+
+def validate_diagram_spec_for_question(
+    spec: dict[str, Any] | None,
+    *,
+    subject_code: str,
+    stem_text: str,
+) -> tuple[bool, str]:
+    """Kiểm định chặt chẽ 1-1: đúng môn học + đúng dữ kiện trong đề bài."""
+    if not isinstance(spec, dict) or not spec.get('kind'):
+        return False, 'MISSING_DIAGRAM_SPEC'
+    kind = str(spec['kind']).strip()
+    subj = str(subject_code or '').strip().upper()
+    if not is_diagram_allowed_for_subject(kind, subj):
+        return False, f'DIAGRAM_SUBJECT_MISMATCH:{kind}:{subj}'
+    if not _verify_diagram_matches_stem(spec, stem_text):
+        return False, f'DIAGRAM_STEM_MISMATCH:{kind}'
+    return True, 'OK'
+
+
 def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
     """Trích xuất khung hình minh họa vector chuẩn LaTeX CHỈ KHI đề bài thật sự mô tả đối tượng hình học/đồ thị/bảng số
-    và rút trích được đúng thông số 1-1 từ `contextPassageVi + stem` (TUYỆT ĐỐI KHÔNG đoán mò từ tên chuyên đề!)."""
-    subj = str(q_doc.get('subject') or '').upper()
+    và rút trích được đúng thông số 1-1 từ `contextPassageVi + stem` (khóa chặt theo `subject`)."""
+    subj = str(q_doc.get('subject') or q_doc.get('subjectCode') or '').upper()
     raw_blob = f"{q_doc.get('contextPassageVi') or ''} {q_doc.get('stem') or ''}".strip()
     blob_low = raw_blob.lower()
 
@@ -51,9 +205,13 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
         and isinstance(existing_spec.get('params'), dict)
         and existing_spec.get('params')
     ):
+        kind_ex = str(existing_spec.get('kind') or '').strip()
+        if not is_diagram_allowed_for_subject(kind_ex, subj):
+            return None
+        if raw_blob and not _verify_diagram_matches_stem(existing_spec, raw_blob):
+            return None
         enriched = dict(existing_spec)
         p_copy = dict(enriched['params'])
-        kind_ex = str(enriched.get('kind') or '')
         if kind_ex == 'cylinder_cone':
             p_copy.setdefault('radiusTex', _to_inline_tex_math(str(p_copy.get('radiusLabel') or 'r')))
             p_copy.setdefault('cylinderHeightTex', _to_inline_tex_math(str(p_copy.get('cylinderHeightLabel') or 'h')))
@@ -63,15 +221,18 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                 p_copy.setdefault('constraintTex', _to_inline_tex_math(str(p_copy['constraintLabel'])))
         elif kind_ex == 'space_pyramid':
             if 'perpTarget' not in p_copy:
+                perp_m = re.search(r'\bS([A-H])\s*(?:⊥|\\perp|vuông\s+góc)', raw_blob, flags=re.IGNORECASE)
                 p_copy['perpTarget'] = (
-                    'O'
-                    if ('chóp đều' in blob_low or 'so ⊥' in blob_low or 'so vuông góc' in blob_low)
-                    else 'A'
+                    perp_m.group(1).upper()
+                    if perp_m
+                    else ('O' if 'chóp đều' in blob_low else 'A')
                 )
-            p_copy.setdefault('altitudeTex', _to_inline_tex_math(str(p_copy.get('altitudeLabel') or 'SA')))
+            p_copy['altitudeLabel'] = str(p_copy.get('altitudeLabel') or f"S{p_copy['perpTarget']}").strip(' ,.;')
+            p_copy.setdefault('altitudeTex', _to_inline_tex_math(p_copy['altitudeLabel']))
+            p_copy['baseEdges'] = [str(e).strip(' ,.;') for e in (p_copy.get('baseEdges') or [])]
             p_copy.setdefault(
                 'baseEdgesTex',
-                [_to_inline_tex_math(str(e)) for e in (p_copy.get('baseEdges') or [])],
+                [_to_inline_tex_math(e) for e in p_copy['baseEdges']],
             )
         elif kind_ex == 'space_oxyz':
             new_pts = []
@@ -97,10 +258,10 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
     if not raw_blob:
         return None
 
-    # 1. Khối tròn xoay: Hình trụ / Hình nón / Bồn chứa trụ - nón
+    # 1. Khối tròn xoay: Hình trụ / Hình nón / Bồn chứa trụ - nón (CHỈ TOAN)
     has_cyl = any(k in blob_low for k in ('hình trụ', 'khối trụ'))
     has_cone = any(k in blob_low for k in ('hình nón', 'khối nón'))
-    if has_cyl or has_cone:
+    if subj == 'TOAN' and (has_cyl or has_cone):
         r_m = re.search(
             r'bán\s+kính(?:\s+đáy)?\s*(?:là\s*)?([rR](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)?)',
             raw_blob,
@@ -146,23 +307,26 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
             },
         }
 
-    # 2. Hình chóp / Tứ diện không gian
-    if any(k in blob_low for k in ('hình chóp', 'khối chóp', 'tứ diện')):
+    # 2. Hình chóp / Tứ diện không gian (CHỈ TOAN)
+    if subj == 'TOAN' and any(k in blob_low for k in ('hình chóp', 'khối chóp', 'tứ diện')):
         pyr_m = re.search(r'\b([A-Z])\.([A-Z]{3,4})\b', raw_blob)
         apex = pyr_m.group(1) if pyr_m else 'S'
         base_str = pyr_m.group(2) if pyr_m else ('ABCD' if 'abcd' in blob_low else 'ABC')
         perp_target = 'A'
-        if (
-            'chóp đều' in blob_low
-            or 'chóp tứ giác đều' in blob_low
-            or re.search(rf'\b{apex}O\s*(?:⊥|vuông\s+góc)', raw_blob, flags=re.IGNORECASE)
-        ):
+        gen_perp_m = re.search(
+            rf'\b{apex}([A-Z])\s*(?:⊥|\\perp|vuông\s+góc)',
+            raw_blob,
+            flags=re.IGNORECASE,
+        )
+        if gen_perp_m and gen_perp_m.group(1).upper() in (set(base_str) | {'O', 'H', 'I', 'M', 'K'}):
+            perp_target = gen_perp_m.group(1).upper()
+        elif 'chóp đều' in blob_low or 'chóp tứ giác đều' in blob_low:
             perp_target = 'O'
-        elif re.search(rf'\b{apex}H\s*(?:⊥|vuông\s+góc)', raw_blob, flags=re.IGNORECASE):
-            perp_target = 'H'
-        alt_m = re.search(r'\b(S[AHO]\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)
-        alt_lbl = alt_m.group(1) if alt_m else f'{apex}{perp_target}'
-        edges = re.findall(r'\b((?:AB|BC|CD|AD|AC)\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)[:3]
+        alt_m = re.search(rf'\b({apex}{perp_target}\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)
+        if not alt_m:
+            alt_m = re.search(r'\b(S[A-HO]\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)
+        alt_lbl = alt_m.group(1).strip(' ,.;') if alt_m else f'{apex}{perp_target}'
+        edges = [e.strip(' ,.;') for e in re.findall(r'\b((?:AB|BC|CD|AD|AC|BD)\s*=\s*[0-9a-zA-Z√.,]+)', raw_blob)[:3]]
         return {
             'kind': 'space_pyramid',
             'titleVi': f'Hình không gian ${apex}.{base_str}$',
@@ -177,8 +341,8 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
             },
         }
 
-    # 3. Hệ trục không gian Oxyz
-    if 'oxyz' in blob_low:
+    # 3. Hệ trục không gian Oxyz (CHỈ TOAN)
+    if subj == 'TOAN' and 'oxyz' in blob_low:
         pts: list[dict[str, Any]] = []
         for pm in re.finditer(
             r'\b([A-Z])\s*\(\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*\)',
@@ -242,10 +406,42 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                 'params': oxyz_params,
             }
 
-    # 4. Bảng biến thiên / Đồ thị hàm bậc ba y = ax³ + bx² + cx + d (hỗ trợ cả x^3/x^2 LaTeX và x³/x² Unicode)
+    # 4. Bảng biến thiên / Đồ thị hàm bậc ba (hỗ trợ cả hệ số phân số \frac{1}{3}) & BBT phân thức
     if subj == 'TOAN' and any(
         k in blob_low for k in ('bảng biến thiên', 'cực trị', 'đơn điệu', 'đồng biến', 'nghịch biến')
     ):
+        compact_rat_bbt = raw_blob.replace(' ', '').replace('$', '').replace('−', '-')
+        rat_bbt_m = re.search(
+            r'y=(?:\\frac\{([-+]?\d*)x([+-]\d+)\}\{([-+]?\d*)x([+-]\d+)\}|\(?([-+]?\d*)x([+-]\d+)\)?/\(([-+]?\d*)x([+-]\d+)\))',
+            compact_rat_bbt,
+        )
+        if rat_bbt_m and 'bảng biến thiên' in blob_low:
+            a_raw = rat_bbt_m.group(1) if rat_bbt_m.group(1) is not None else rat_bbt_m.group(5)
+            b_raw = rat_bbt_m.group(2) if rat_bbt_m.group(2) is not None else rat_bbt_m.group(6)
+            c_raw = rat_bbt_m.group(3) if rat_bbt_m.group(3) is not None else rat_bbt_m.group(7)
+            d_raw = rat_bbt_m.group(4) if rat_bbt_m.group(4) is not None else rat_bbt_m.group(8)
+            a_v = _parse_signed_coeff(a_raw, default_one=True)
+            b_v = _parse_signed_coeff(b_raw, default_one=False)
+            c_v = _parse_signed_coeff(c_raw, default_one=True)
+            d_v = _parse_signed_coeff(d_raw, default_one=False)
+            det = a_v * d_v - b_v * c_v
+            if abs(c_v) > 1e-9 and abs(det) > 1e-9:
+                x_asym = round(-d_v / c_v, 2)
+                y_asym = round(a_v / c_v, 2)
+                return {
+                    'kind': 'variation_table',
+                    'titleVi': 'Bảng biến thiên của hàm phân thức theo đề bài',
+                    'params': {
+                        'tableType': 'rational',
+                        'aSign': 1 if det > 0 else -1,
+                        'derivSign': 1 if det > 0 else -1,
+                        'xAsym': f'{x_asym:g}',
+                        'yAsym': f'{y_asym:g}',
+                        'xAsymTex': f'${x_asym:g}$',
+                        'yAsymTex': f'${y_asym:g}$',
+                    },
+                }
+
         norm_cub = (
             raw_blob.replace(' ', '')
             .replace('$', '')
@@ -253,30 +449,21 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
             .replace('³', '^3')
             .replace('²', '^2')
         )
+        coef_pat = r'(?:[+-]?\\frac\{\d+(?:\.\d+)?\}\{\d+(?:\.\d+)?\}|[+-]?\d*(?:[.,]\d+)?/\d+(?:\.\d+)?|[-+]?\d*(?:[.,]\d+)?)'
         cub = re.search(
-            r'y=([-+]?\d*(?:[.,]\d+)?)x\^3([-+]\d*(?:[.,]\d+)?x\^2)?([-+]\d*(?:[.,]\d+)?x)?([-+]\d+(?:[.,]\d+)?)?',
+            rf'y=({coef_pat})x\^3(({coef_pat})x\^2)?(({coef_pat})x)?([-+]\d+(?:[.,]\d+)?)?',
             norm_cub,
         )
         if not cub:
             cub = re.search(
-                r'([-+]?\d*(?:[.,]\d+)?)x\^3([-+]\d*(?:[.,]\d+)?x\^2)?([-+]\d*(?:[.,]\d+)?x)?([-+]\d+(?:[.,]\d+)?)?',
+                rf'({coef_pat})x\^3(({coef_pat})x\^2)?(({coef_pat})x)?([-+]\d+(?:[.,]\d+)?)?',
                 norm_cub,
             )
         if cub:
-            def _parse_coef(raw_c: str | None, default_one: bool = False) -> float:
-                if raw_c is None or raw_c == '':
-                    return 1.0 if default_one else 0.0
-                s = raw_c.replace('x^2', '').replace('x', '').replace(',', '.')
-                if s in ('', '+'):
-                    return 1.0
-                if s == '-':
-                    return -1.0
-                return float(s)
-
-            a3 = _parse_coef(cub.group(1), default_one=True)
-            b3 = _parse_coef(cub.group(2), default_one=False)
-            c3 = _parse_coef(cub.group(3), default_one=False)
-            d3 = _parse_coef(cub.group(4), default_one=False)
+            a3 = _parse_signed_coeff(cub.group(1), default_one=True)
+            b3 = _parse_signed_coeff(cub.group(3), default_one=False) if cub.group(2) else 0.0
+            c3 = _parse_signed_coeff(cub.group(5), default_one=False) if cub.group(4) else 0.0
+            d3 = _parse_signed_coeff(cub.group(6), default_one=False) if cub.group(6) else 0.0
             disc = b3 * b3 - 3.0 * a3 * c3
             if abs(a3) > 1e-9 and disc > 1e-9:
                 sqrt_d = disc ** 0.5
@@ -291,6 +478,7 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                     'kind': 'variation_table',
                     'titleVi': 'Bảng biến thiên của hàm số theo đề bài',
                     'params': {
+                        'tableType': 'cubic',
                         'aSign': 1 if a3 > 0 else -1,
                         'x1': f'{x1:g}',
                         'x2': f'{x2:g}',
@@ -369,12 +557,18 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                 },
             }
 
-    # 6. Dao động điều hòa & Mạch điện xoay chiều RLC Vật lí
+    # 6. Dao động điều hòa (khớp cả \cos LaTeX & pha ban đầu φ) & Mạch RLC / Giản đồ vectơ RLC / Mạch DC (CHỈ VAT_LY)
     if subj == 'VAT_LY' and ('dao động điều hòa' in blob_low or 'sóng hình sin' in blob_low):
-        hm = re.search(r'x\s*=\s*(\d+(?:[.,]\d+)?)\s*cos\s*\(\s*([^)]+)\)', raw_blob, flags=re.IGNORECASE)
+        hm = re.search(
+            r'x\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:\\?cos)\s*\(\s*([^)]+)\)',
+            raw_blob,
+            flags=re.IGNORECASE,
+        )
         if hm:
             amp = hm.group(1)
-            arg_tex = hm.group(2).strip().replace('π', '\\pi ')
+            arg_raw = hm.group(2).strip()
+            arg_tex = arg_raw.replace('π', '\\pi ')
+            phase_rad, phase_tex = _parse_phase_rad(arg_raw)
             return {
                 'kind': 'harmonic_wave',
                 'titleVi': f'Đồ thị li độ $x = {amp}\\cos({arg_tex})\\text{{ (cm)}}$',
@@ -384,8 +578,44 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                     'negAmplitudeLabel': f'-{amp} cm',
                     'posAmpTex': f'$+{amp}\\text{{ cm}}$',
                     'negAmpTex': f'$-{amp}\\text{{ cm}}$',
-                    'omegaLabel': hm.group(2).strip(),
+                    'omegaLabel': arg_raw,
+                    'phaseRad': phase_rad,
+                    'phaseTex': phase_tex,
                     'formulaTex': f'$x = {amp}\\cos({arg_tex})$',
+                },
+            }
+
+    if subj == 'VAT_LY' and any(k in blob_low for k in ('giản đồ vectơ', 'giản đồ vector', 'z_l', 'z_c')):
+        rm = re.search(r'\bR\s*=\s*(\d+(?:[.,]\d+)?)', raw_blob)
+        zlm = re.search(r'Z_?\{?L\}?\s*=\s*(\d+(?:[.,]\d+)?)', raw_blob, flags=re.IGNORECASE)
+        zcm = re.search(r'Z_?\{?C\}?\s*=\s*(\d+(?:[.,]\d+)?)', raw_blob, flags=re.IGNORECASE)
+        if rm or zlm or zcm:
+            return {
+                'kind': 'rlc_vector_diagram',
+                'titleVi': 'Giản đồ vectơ tổng trở mạch $R-L-C$',
+                'params': {
+                    'rVal': float(rm.group(1).replace(',', '.')) if rm else 30.0,
+                    'zlVal': float(zlm.group(1).replace(',', '.')) if zlm else 60.0,
+                    'zcVal': float(zcm.group(1).replace(',', '.')) if zcm else 20.0,
+                },
+            }
+
+    if subj == 'VAT_LY' and (
+        any(k in blob_low for k in ('mạch điện một chiều', 'điện trở trong', 'suất điện động e'))
+        or ('mắc nối tiếp' in blob_low and 'ω' in blob_low and 'rlc' not in blob_low and 'cuộn cảm' not in blob_low)
+    ):
+        em = re.search(r'\b[Eℰ]\s*=\s*(\d+(?:[.,]\d+)?)\s*V', raw_blob)
+        r_int_m = re.search(r'\br\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)', raw_blob, flags=re.IGNORECASE)
+        r_ext_m = re.search(r'\bR\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)', raw_blob, flags=re.IGNORECASE)
+        if em or (r_int_m and r_ext_m):
+            return {
+                'kind': 'dc_circuit',
+                'titleVi': 'Sơ đồ mạch điện một chiều',
+                'params': {
+                    'emfVal': float(em.group(1).replace(',', '.')) if em else 12.0,
+                    'rInternal': float(r_int_m.group(1).replace(',', '.')) if r_int_m else 1.0,
+                    'rExternal': float(r_ext_m.group(1).replace(',', '.')) if r_ext_m else 5.0,
+                    'connection': 'parallel' if 'song song' in blob_low else 'series',
                 },
             }
 
@@ -522,12 +752,17 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
             }
             return spec_ml if _verify_diagram_matches_stem(spec_ml, raw_blob) else None
 
-    # 6e. Sơ đồ pin điện hóa Galvani (Hóa học 12)
-    if subj == 'HOA_HOC' and any(k in blob_low for k in ('pin điện', 'suất điện động', 'điện cực chuẩn')):
+    # 6e. Sơ đồ pin điện hóa Galvani (Hóa học 12 — hỗ trợ cả dạng có ngoặc E°(Zn²⁺/Zn) và không ngoặc E°_Zn2+/Zn)
+    if subj == 'HOA_HOC' and any(k in blob_low for k in ('pin điện', 'suất điện động', 'sức điện động', 'điện cực chuẩn')):
         pot_pairs = re.findall(
             r'E°?\s*\(\s*([A-Z][a-z]?)[^\)]*\)\s*=\s*([+\-−]?\d+(?:[.,]\d+)?)\s*V',
             raw_blob,
         )
+        if len(pot_pairs) < 2:
+            pot_pairs = re.findall(
+                r'E°?\s*_\{?\s*([A-Z][a-z]?)(?:\^?\{?\d*[+−]?\}?|\d*\+?)/[A-Z][a-z]?\s*\}?\s*=\s*([+\-−]?\d+(?:[.,]\d+)?)\s*V',
+                raw_blob,
+            )
         if len(pot_pairs) >= 2:
             m1, v1_s = pot_pairs[0][0], pot_pairs[0][1].replace('−', '-').replace(',', '.')
             m2, v2_s = pot_pairs[1][0], pot_pairs[1][1].replace('−', '-').replace(',', '.')
@@ -582,8 +817,12 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
                 'params': {'bars': bars[:5]},
             }
 
-    # 8. Hàm số mũ, logarit & lượng giác
-    if subj == 'TOAN' and any(k in blob_low for k in ('e^', '2^x', '3^x', 'log_', 'ln(', 'ln x', 'sin(', 'cos(', 'tan(', 'hàm số mũ', 'hàm số logarit', 'hàm số lượng giác')):
+    # 8. Hàm số mũ, logarit & lượng giác — CHỈ vẽ khi đề bài nhắc trực tiếp tới đồ thị/bảng biến thiên/hình vẽ (không gắn cho 2^x=8, đạo hàm sin(2x))
+    if (
+        subj == 'TOAN'
+        and any(k in blob_low for k in ('đồ thị', 'bảng biến thiên', 'hình vẽ', 'nhận dạng đồ thị', 'đường cong'))
+        and any(k in blob_low for k in ('e^', '2^x', '3^x', 'log_', 'ln(', 'ln x', 'sin(', 'cos(', 'tan(', 'hàm số mũ', 'hàm số logarit', 'hàm số lượng giác'))
+    ):
         if any(k in blob_low for k in ('sin(', 'cos(', 'tan(', 'lượng giác')):
             return {
                 'kind': 'function_graph',
@@ -617,11 +856,11 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
             },
         }
 
-    # 8. Mạch điện 3 pha nối sao (Y) / tam giác (Δ) cho Công nghệ (Công nghiệp) (T187)
+    # 8b. Mạch điện 3 pha nối sao (Y) / tam giác (Δ) — CHỈ cho Công nghệ (Công nghiệp) (T187 / T221)
     has_3phase = any(k in blob_low for k in ('3 pha', 'ba pha')) and any(
         k in blob_low for k in ('nối sao', 'nối tam giác', 'hình sao', 'tam giác', 'u_d', 'ud', 'điện áp dây')
     )
-    if has_3phase or subj == 'CONG_NGHE_CN' and 'mạch' in blob_low and ('sao' in blob_low or 'tam giác' in blob_low):
+    if subj == 'CONG_NGHE_CN' and has_3phase:
         conn = 'delta' if ('tam giác' in blob_low and 'nối sao' not in blob_low) else 'star'
         u_match = re.search(r'(?:U_?d|điện áp dây)\s*(?:=|bằng|là)?\s*(\d+(?:[.,]\d+)?)\s*V', raw_blob, flags=re.IGNORECASE)
         u_val = u_match.group(1).replace(',', '.') if u_match else ''
@@ -636,11 +875,11 @@ def infer_question_diagram_spec(q_doc: dict[str, Any]) -> dict[str, Any] | None:
         }
         return spec_3p if _verify_diagram_matches_stem(spec_3p, raw_blob) else None
 
-    # 9. Thang đo độ chua pH đất trồng / ao nuôi cho Công nghệ (Nông nghiệp) (T187)
+    # 9. Thang đo độ chua pH đất trồng / ao nuôi — CHỈ cho CONG_NGHE_NN, HOA_HOC, SINH_HOC (T187 / T221)
     ph_match = re.search(r'\bpH\s*(?:=|≈|khoảng|là|ở\s*mức)?\s*(\d+(?:[.,]\d+)?)', raw_blob, flags=re.IGNORECASE)
-    if ph_match and (
+    if ph_match and subj in {'CONG_NGHE_NN', 'HOA_HOC', 'SINH_HOC'} and (
         subj == 'CONG_NGHE_NN'
-        or any(k in blob_low for k in ('đất trồng', 'độ chua', 'ao nuôi', 'thủy sản', 'vôi nông nghiệp'))
+        or any(k in blob_low for k in ('thang ph', 'đo ph', 'đất trồng', 'độ chua', 'ao nuôi', 'thủy sản', 'vôi nông nghiệp'))
     ):
         try:
             ph_val = float(ph_match.group(1).replace(',', '.'))
@@ -682,8 +921,16 @@ def _verify_diagram_matches_stem(spec: dict[str, Any] | None, stem_text: str) ->
         return any(k in low for k in ('đun nóng', 'tăng nhiệt độ', 'hóa hơi', 'nóng chảy', 'nhiệt dung riêng', 'đang sôi'))
     if kind == 'magnetic_loop':
         return 'từ thông' in low and 'khung' in low
-    if kind == 'electrochem_cell':
-        return any(k in low for k in ('pin điện', 'suất điện động', 'điện cực chuẩn'))
+    if kind == 'electrochem_cell' or kind == 'electrochemical_cell':
+        return any(k in low for k in ('pin điện', 'suất điện động', 'sức điện động', 'điện cực chuẩn'))
+    if kind == 'rlc_vector_diagram':
+        return any(k in low for k in ('giản đồ vectơ', 'giản đồ vector', 'z_l', 'z_c', 'rlc'))
+    if kind == 'dc_circuit':
+        return any(k in low for k in ('mạch điện', 'điện trở trong', 'suất điện động', 'nối tiếp', 'song song'))
+    if kind == 'cylinder_cone':
+        return any(k in low for k in ('hình trụ', 'khối trụ', 'hình nón', 'khối nón'))
+    if kind == 'space_pyramid':
+        return any(k in low for k in ('hình chóp', 'khối chóp', 'tứ diện'))
     return True
 
 

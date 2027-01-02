@@ -422,12 +422,6 @@ def create_matrix_boss_encounter(
                 code='FORBIDDEN_GROUP_MEMBER',
                 message_vi='Bạn chưa thuộc nhóm của ma trận này.',
             )
-    if matrix.status != 'active':
-        raise MatrixBossError(
-            status_code=400,
-            code='MATRIX_NOT_CONFIRMED',
-            message_vi='Cần xác nhận ma trận trước khi vào thử thách.',
-        )
 
     # Xử lý nút "Đang làm giấy, trả lời sau" (không phạt điểm, không mất chuỗi)
     if clean_phase == 'mid_check' and deferred_paper:

@@ -1584,6 +1584,13 @@ def build_diverse_vnhsge_backup_question(
     # ==================== 2. ĐA CHUYÊN ĐỀ CÁC MÔN KHTN / TIN / ANH / KHXH ====================
     if q_format == 'SHORT_ANSWER':
         if subject == 'VAT_LY':
+            from app.services.t221_expanded_subject_bank import build_expanded_vat_ly
+
+            exp_vl_sa = build_expanded_vat_ly(
+                rng, q_format='SHORT_ANSWER', bp_badge=bp_badge, slot_index=slot_index, used_archetypes=used_archetypes
+            )
+            if exp_vl_sa is not None:
+                return exp_vl_sa
             ly_sa_pool = ['charles_kelvin', 'dao_dong_van_toc_max', 'cam_ung_tu_thong']
             ly_sa = _pick_unused_archetype(
                 rng, ly_sa_pool, slot_index=slot_index, used_archetypes=used_archetypes
@@ -1713,6 +1720,13 @@ def build_diverse_vnhsge_backup_question(
             }
 
         if subject == 'HOA_HOC':
+            from app.services.t221_expanded_subject_bank import build_expanded_hoa_hoc
+
+            exp_hh_sa = build_expanded_hoa_hoc(
+                rng, q_format='SHORT_ANSWER', bp_badge=bp_badge, slot_index=slot_index, used_archetypes=used_archetypes
+            )
+            if exp_hh_sa is not None:
+                return exp_hh_sa
             mol_est = rng.choice([0.1, 0.2, 0.25, 0.3])
             m_est = round(mol_est * 88, 1)
             m_salt = round(mol_est * 82, 1)
@@ -1789,6 +1803,14 @@ def build_diverse_vnhsge_backup_question(
             }
 
         if subject == 'CONG_NGHE_NN':
+            if used_archetypes is None or 'cong_nghe_nn_bon_voi_sa' in used_archetypes or slot_index >= 1:
+                from app.services.t221_expanded_subject_bank import build_expanded_cong_nghe_nn
+
+                exp_nn_sa = build_expanded_cong_nghe_nn(
+                    rng, q_format='SHORT_ANSWER', bp_badge=bp_badge, slot_index=slot_index, used_archetypes=used_archetypes
+                )
+                if exp_nn_sa is not None:
+                    return exp_nn_sa
             n_ha = rng.choice([2, 3, 4, 5])
             lime_per_ha = rng.choice([400, 500, 600, 800])
             total_kg = n_ha * lime_per_ha
@@ -1825,6 +1847,14 @@ def build_diverse_vnhsge_backup_question(
             }
 
         if subject == 'CONG_NGHE_CN':
+            if used_archetypes is None or 'cong_nghe_cn_mach_ba_pha_sa' in used_archetypes or slot_index >= 1:
+                from app.services.t221_expanded_subject_bank import build_expanded_cong_nghe_cn
+
+                exp_cn_sa = build_expanded_cong_nghe_cn(
+                    rng, q_format='SHORT_ANSWER', bp_badge=bp_badge, slot_index=slot_index, used_archetypes=used_archetypes
+                )
+                if exp_cn_sa is not None:
+                    return exp_cn_sa
             r_phase = rng.choice([20, 40, 50])
             i_phase = rng.choice([2, 3, 4])
             # Mạch 3 pha đối xứng nối hình tam giác (Δ) hoặc sao (Y): P = 3 * R * I_p^2
@@ -2789,7 +2819,24 @@ def build_diverse_vnhsge_backup_question(
         }
 
     # ==================== 2. HÓA HỌC / VẬT LÍ / SINH HỌC / TIN HỌC ĐA CHƯƠNG (MCQ) ====================
+    if subject == 'VAT_LY' and q_format == 'MULTIPLE_CHOICE':
+        from app.services.t221_expanded_subject_bank import build_expanded_vat_ly
+
+        exp_vl_mcq = build_expanded_vat_ly(
+            rng, q_format='MULTIPLE_CHOICE', bp_badge=bp_badge, slot_index=slot_index, used_archetypes=used_archetypes
+        )
+        if exp_vl_mcq is not None:
+            return exp_vl_mcq
+
     if subject == 'HOA_HOC' and q_format == 'MULTIPLE_CHOICE':
+        if used_archetypes is not None and slot_index >= 1:
+            from app.services.t221_expanded_subject_bank import build_expanded_hoa_hoc
+
+            exp_hh_mcq = build_expanded_hoa_hoc(
+                rng, q_format='MULTIPLE_CHOICE', bp_badge=bp_badge, slot_index=slot_index, used_archetypes=used_archetypes
+            )
+            if exp_hh_mcq is not None:
+                return exp_hh_mcq
         chem_arch = rng.choice(['pin_dien_12', 'este_xa_phong_12', 'amino_axit_12', 'dien_phan_12'])
         if chem_arch == 'pin_dien_12':
             pairs = [
@@ -2991,6 +3038,16 @@ def build_diverse_vnhsge_backup_question(
 
     topic_clean = topic_title_vi or bp['topicTitleVi']
     if subject == 'CONG_NGHE_CN':
+        # Giữ câu đầu từng dạng chuẩn T182 (3 pha), khi đã dùng mới xoay sang kho đa dạng CN Công nghiệp (không lẫn NN)
+        cn_default_key = 'cong_nghe_cn_mach_ba_pha_tf' if q_format == 'TRUE_FALSE' else 'cong_nghe_cn_mach_ba_pha_mcq'
+        if used_archetypes is not None and cn_default_key in used_archetypes:
+            from app.services.t221_expanded_subject_bank import build_expanded_cong_nghe_cn
+
+            exp_cn = build_expanded_cong_nghe_cn(
+                rng, q_format=q_format, bp_badge=bp_badge, slot_index=slot_index, used_archetypes=used_archetypes
+            )
+            if exp_cn is not None:
+                return exp_cn
         if q_format == 'TRUE_FALSE':
             u_wire = rng.choice([380, 660])
             u_phase = 220 if u_wire == 380 else 380
@@ -3065,6 +3122,16 @@ def build_diverse_vnhsge_backup_question(
         }
 
     if subject == 'CONG_NGHE_NN':
+        # Giữ câu đầu từng dạng chuẩn T182 (đất chua pH / thủy sản RAS), khi đã dùng mới xoay sang kho đa dạng CN Nông nghiệp (không lẫn CN)
+        nn_default_key = 'cong_nghe_nn_thuy_san_ras_tf' if q_format == 'TRUE_FALSE' else 'cong_nghe_nn_dat_chua_mcq'
+        if used_archetypes is not None and nn_default_key in used_archetypes:
+            from app.services.t221_expanded_subject_bank import build_expanded_cong_nghe_nn
+
+            exp_nn = build_expanded_cong_nghe_nn(
+                rng, q_format=q_format, bp_badge=bp_badge, slot_index=slot_index, used_archetypes=used_archetypes
+            )
+            if exp_nn is not None:
+                return exp_nn
         if q_format == 'TRUE_FALSE':
             return {
                 'archetypeKey': 'cong_nghe_nn_thuy_san_ras_tf',
@@ -3144,6 +3211,14 @@ def build_diverse_vnhsge_backup_question(
     # Dùng ngữ cảnh thực tế đúng môn học (không nhồi "công suất đầu vào / hiệu suất" cho môn xã hội!)
     if q_format == 'TRUE_FALSE':
         if subject == 'HOA_HOC':
+            if used_archetypes is not None and slot_index >= 1:
+                from app.services.t221_expanded_subject_bank import build_expanded_hoa_hoc
+
+                exp_hh_tf = build_expanded_hoa_hoc(
+                    rng, q_format='TRUE_FALSE', bp_badge=bp_badge, slot_index=slot_index, used_archetypes=used_archetypes
+                )
+                if exp_hh_tf is not None:
+                    return exp_hh_tf
             chem_tf = rng.choice(['carb_ag', 'este_tf'])
             if chem_tf == 'carb_ag':
                 n_glu = rng.choice([0.05, 0.1, 0.2])
@@ -3216,6 +3291,13 @@ def build_diverse_vnhsge_backup_question(
             }
 
         if subject == 'VAT_LY':
+            from app.services.t221_expanded_subject_bank import build_expanded_vat_ly
+
+            exp_vl_tf = build_expanded_vat_ly(
+                rng, q_format='TRUE_FALSE', bp_badge=bp_badge, slot_index=slot_index, used_archetypes=used_archetypes
+            )
+            if exp_vl_tf is not None:
+                return exp_vl_tf
             phys_tf = rng.choice(['gas_boyle_tf', 'heat_tf'])
             if phys_tf == 'gas_boyle_tf':
                 p1 = rng.choice([1.0, 2.0])

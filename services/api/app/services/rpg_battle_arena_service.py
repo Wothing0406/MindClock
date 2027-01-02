@@ -638,8 +638,9 @@ class RpgBattleArenaHub:
             raise RpgArenaError('PARTY_NOT_READY', 'Tất cả thành viên trong Tổ đội phải bấm Sẵn sàng trước khi xuất trận.', 409)
 
         cfg = settings or get_settings()
-        # Tạo 2 lượt bộ đề nối tiếp để đủ sát thương hạ Boss tổ đội 2–4 người
+        # Tạo 2 lượt bộ đề nối tiếp để đủ sát thương hạ Boss tổ đội 2–4 người, truyền exclude_question_ids chống lặp giữa 2 lượt
         q_list: list[dict[str, Any]] = []
+        seen_qids: list[str] = []
         rounds_needed = 1 if session.mode == 'solo' else 2
         for _r in range(rounds_needed):
             bundle = generate_exam_or_practice_set(
@@ -650,10 +651,15 @@ class RpgBattleArenaHub:
                 user_id=session.host_user_id,
                 player_level=max(1, session.boss_level),
                 boss_level=session.boss_level,
+                exclude_question_ids=seen_qids or None,
                 use_60_40_mix=True,
                 settings=cfg,
             )
-            q_list.extend(bundle['questions'])
+            for q in bundle['questions']:
+                q_list.append(q)
+                qid = str(q.get('questionId') or '').strip()
+                if qid and qid not in seen_qids:
+                    seen_qids.append(qid)
 
         session.questions = q_list
         session.status = 'IN_BATTLE'
