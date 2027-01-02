@@ -80,7 +80,7 @@ async def test_t176_grade_short_text_answer_uses_medium_thinking_and_strips_scra
     assert hint is None
     assert len(captured_requests) == 1
     path, sent_body = captured_requests[0]
-    assert 'gemini-3-flash-preview:generateContent' in path
+    assert 'gemini-3.5-flash-lite:generateContent' in path
     gen_cfg = sent_body['generationConfig']
     assert gen_cfg['thinkingConfig'] == {'thinkingLevel': 'medium'}
     assert gen_cfg['maxOutputTokens'] >= 2400

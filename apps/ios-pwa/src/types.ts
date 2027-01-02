@@ -930,3 +930,146 @@ export interface ToastItem {
   tone?: 'ok' | 'info' | 'warn' | 'error';
 }
 
+// ---------------- T223: Game Cafe Overhaul, Boss AI FSM, Story & Leaderboards ----------------
+export interface CurriculumTopicOption {
+  topicId: string;
+  titleVi: string;
+  masteryPercent: number;
+  isRecommendedWeak: boolean;
+  questionCount: number;
+}
+
+export interface CafeStoryChapter {
+  chapterId: string;
+  order: number;
+  titleVi: string;
+  summaryVi: string;
+  speakerId: string;
+  quoteVi: string;
+  unlocked: boolean;
+  progressPercent: number;
+  requirementVi: string;
+}
+
+export interface CafeQuestItem {
+  questId: string;
+  period: 'daily' | 'weekly' | string;
+  titleVi: string;
+  progress: number;
+  target: number;
+  rewardCoins: number;
+  rewardTitleId?: string | null;
+  claimed: boolean;
+}
+
+export interface EquippedTitleInfo {
+  titleId: string;
+  nameVi: string;
+  period: 'weekly' | 'monthly' | string;
+}
+
+export interface CafeStoryProgressResponse {
+  chapters: CafeStoryChapter[];
+  quests: CafeQuestItem[];
+  equippedTitle: EquippedTitleInfo | null;
+  coins: number;
+  bossWins: number;
+  bestCombo?: number;
+}
+
+export interface BossBattleItem {
+  itemId: string;
+  nameVi: string;
+  effectVi: string;
+  count: number;
+}
+
+export interface BossStateWire {
+  bossId: string;
+  nameVi: string;
+  subjectCode: string;
+  hp: number;
+  maxHp: number;
+  phase: 'PROBE' | 'PRESSURE' | 'COUNTER_WEAKNESS' | 'FINAL_OVERDRIVE' | 'STAGGERED' | 'DEFEATED' | string;
+  phaseLabelVi: string;
+  intentVi: string;
+  intentTargetTopicVi: string;
+  isStaggered: boolean;
+}
+
+export interface BossPlayerWire {
+  hp: number;
+  maxHp: number;
+  combo: number;
+  shieldActive: boolean;
+  boostActive: boolean;
+  items: BossBattleItem[];
+}
+
+export interface BossQuestionWire {
+  questionId: string;
+  questionFormat: 'multiple_choice' | 'true_false' | 'short_answer' | string;
+  stem: string;
+  options?: string[];
+  statements?: Array<{ key: string; textVi: string }>;
+  shortAnswerHint?: string;
+  topicTitleVi: string;
+  difficultyLabelVi: string;
+  diagramSpec?: ChallengeQuestion['diagramSpec'];
+}
+
+export interface BossStartResponse {
+  battleId: string;
+  boss: BossStateWire;
+  player: BossPlayerWire;
+  question: BossQuestionWire;
+  turnIndex: number;
+}
+
+export interface BossAnswerResponse {
+  isCorrect: boolean;
+  damageToBoss: number;
+  damageToPlayer: number;
+  explanationVi: string;
+  nextBoss: BossStateWire;
+  nextPlayer: BossPlayerWire;
+  nextQuestion: BossQuestionWire | null;
+  status: 'active' | 'victory' | 'defeat' | string;
+  rewardSummary?: {
+    coins: number;
+    xp: number;
+    unlockedTitleVi?: string | null;
+  } | null;
+}
+
+export interface LeaderboardHubEntry {
+  rank: number;
+  userId: string;
+  alias: string;
+  score: number;
+  badgeLabelVi: string;
+  isSelf: boolean;
+  equippedTitleVi?: string | null;
+}
+
+export interface TitleBadgeDefinition {
+  titleId: string;
+  nameVi: string;
+  period: 'weekly' | 'monthly' | string;
+  conditionVi: string;
+  unlocked: boolean;
+  equipped: boolean;
+}
+
+export type LeaderboardPeriodTab = 'weekly' | 'monthly' | 'streak' | 'boss' | 'subject';
+
+export interface LeaderboardHubResponse {
+  period: LeaderboardPeriodTab | string;
+  subjectCode?: string;
+  entries: LeaderboardHubEntry[];
+  weeklyTitles: TitleBadgeDefinition[];
+  monthlyTitles: TitleBadgeDefinition[];
+  equippedTitleId: string | null;
+  communityNoteVi?: string;
+}
+

@@ -1,12 +1,18 @@
 {
   "mode": "IMPROVE",
-  "status": "completed",
-  "current_agent": "QA_EYES",
-  "next_agent": "ORCHESTRATOR",
-  "active_slice": "T222-capstone-ai-ux-overhaul",
-  "debate_round": 2,
+  "status": "in_progress",
+  "current_agent": "BUILDER",
+  "next_agent": "QA_EYES",
+  "active_slice": "T223-game-cafe-overhaul-and-p0-fixes",
+  "active_slices": [
+    "P0-UPDATE-405-CI",
+    "S1-GAME-AI-STORY-LEADERBOARDS-API",
+    "S2-WEB-CAFE-GAME-OVERHAUL",
+    "S3-ANDROID-CLEANUP-PARITY"
+  ],
+  "debate_round": 0,
   "max_debate_rounds": 2,
   "blocked_reason": null,
   "stop_reason": null,
-  "updated_at": "2027-01-02T18:16:00+07:00"
+  "updated_at": "2027-01-02T22:25:00+07:00"
 }

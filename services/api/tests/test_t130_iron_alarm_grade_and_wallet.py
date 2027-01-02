@@ -135,16 +135,17 @@ def test_t130_shared_wallet_morning_30_coins_and_max_1_break_ticket(tmp_path) ->
             json={'sourceType': 'boss_victory', 'sourceId': 'boss_1', 'durationMinutes': 15},
         )
         assert e2.status_code == 200
-        assert e2.json()['wallet']['coins'] == 125
+        # boss_victory scales 25 + min(stage, 10) * 4 -> stage_clamped=10 => +65 Xu (100 -> 165 Xu)
+        assert e2.json()['wallet']['coins'] == 165
 
-        # 4. Mua 1 Vé Phá Chuông (100 Xu) -> thành công (còn 25 Xu, breakTickets = 1)
+        # 4. Mua 1 Vé Phá Chuông (100 Xu) -> thành công (còn 65 Xu, breakTickets = 1)
         b1 = client.post(
             '/v1/wallet/buy-item',
             headers={**headers, 'Idempotency-Key': 'buy-ticket-1'},
             json={'itemType': 'break_ticket', 'payWith': 'coins'},
         )
         assert b1.status_code == 200
-        assert b1.json()['wallet']['coins'] == 25
+        assert b1.json()['wallet']['coins'] == 65
         assert b1.json()['wallet']['breakTickets'] == 1
 
         # 5. Cố mua tờ Vé Phá Chuông thứ 2 khi đang giữ 1/1 -> bị chặn 409 BREAK_TICKET_CAP_REACHED!

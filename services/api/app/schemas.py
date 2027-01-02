@@ -77,6 +77,7 @@ class TimetableSlotIn(ApiModel):
     weekday: int = Field(ge=1, le=7)
     subject_code: str = Field(alias='subjectCode', min_length=1, max_length=32)
     topic_id: str = Field(default='', alias='topicId', max_length=64)
+    position: int = Field(default=0, ge=0, le=12)
 
 
 class TimetablePutRequest(ApiModel):

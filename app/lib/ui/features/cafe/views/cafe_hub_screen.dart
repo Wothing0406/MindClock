@@ -14,6 +14,8 @@ import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import '../../../shared/leaderboard_titles_card.dart';
+import '../../../shared/topic_selector_bar.dart';
 import '../../guest_shell/view_models/guest_workspace_view_model.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
@@ -299,10 +301,137 @@ class CafeHubScreen extends StatelessWidget {
                 studyViewModel: studyViewModel,
                 onOpenFriendRooms: onOpenFriendRooms,
               ),
+              const SizedBox(height: 10),
+              _CafeParityExtensionSection(
+                initialGradeLevel: gradeLevel,
+                initialSubjectCode: initialSubjectCode,
+                workspaceViewModel: workspaceViewModel,
+                personalViewModel: personalViewModel,
+                studyViewModel: studyViewModel,
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CafeParityExtensionSection extends StatefulWidget {
+  const _CafeParityExtensionSection({
+    this.initialGradeLevel,
+    this.initialSubjectCode,
+    this.workspaceViewModel,
+    this.personalViewModel,
+    this.studyViewModel,
+  });
+
+  final String? initialGradeLevel;
+  final String? initialSubjectCode;
+  final GuestWorkspaceViewModel? workspaceViewModel;
+  final PersonalFlowViewModel? personalViewModel;
+  final StudyFocusViewModel? studyViewModel;
+
+  @override
+  State<_CafeParityExtensionSection> createState() =>
+      _CafeParityExtensionSectionState();
+}
+
+class _CafeParityExtensionSectionState
+    extends State<_CafeParityExtensionSection> {
+  late int _grade;
+  late String _subjectCode;
+  late String _topicId;
+  String? _equippedTitleId;
+
+  @override
+  void initState() {
+    super.initState();
+    final String rawGrade = widget.initialGradeLevel ?? '';
+    _grade = rawGrade.contains('10')
+        ? 10
+        : (rawGrade.contains('11') ? 11 : 12);
+    final String rawSubj = (widget.initialSubjectCode ?? 'TOAN').toUpperCase();
+    _subjectCode = TopicSelectorBar.allSubjects.any((s) => s.code == rawSubj)
+        ? rawSubj
+        : 'TOAN';
+    final List<CurriculumTopicOption> topics =
+        TopicSelectorBar.topicsFor(_subjectCode);
+    _topicId = topics.isNotEmpty ? topics.first.topicId : '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MindClockTheme mc = context.mc;
+    final String alias =
+        widget.workspaceViewModel?.profile.alias ?? 'Học sinh MindClock';
+    final int streakDays =
+        widget.personalViewModel?.progressSummary.streak ??
+            ((widget.workspaceViewModel?.hasCompletedAlarmToday ?? false)
+                ? 1
+                : 0);
+    final int points = widget.personalViewModel?.progressSummary.xp ?? 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        TopicSelectorBar(
+          gradeLevel: _grade,
+          subjectCode: _subjectCode,
+          topicId: _topicId,
+          onGradeChanged: (int next) => setState(() => _grade = next),
+          onSubjectChanged: (String next) {
+            setState(() => _subjectCode = next);
+            widget.studyViewModel?.setDraftSubjectCode(next);
+          },
+          onTopicChanged: (String next) => setState(() => _topicId = next),
+        ),
+        const SizedBox(height: 10),
+        MindClockCard(
+          key: const ValueKey<String>('t223-story-boss-summary-card'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('Cốt truyện 4:59 sáng & Săn Boss', style: mc.sectionTitleStyle),
+              const SizedBox(height: 6),
+              Text(
+                'Bốn chương tại Quán Học Bình Minh mở dần theo từng phiên học và trận Boss lỗi sai.',
+                style: mc.captionStyle,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: const <String>[
+                  'Thăm dò',
+                  'Gây áp lực',
+                  'Đánh điểm yếu',
+                  'Cuồng nộ',
+                  'Choáng x1,5',
+                ]
+                    .map(
+                      (String lbl) => MindClockStatusPill(
+                        label: lbl,
+                        accentWarm: lbl == 'Cuồng nộ',
+                      ),
+                    )
+                    .toList(growable: false),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        LeaderboardTitlesCard(
+          selfAlias: alias,
+          selfStreakDays: streakDays,
+          selfBossWins: 0,
+          selfPoints: points,
+          equippedTitleId: _equippedTitleId,
+          onEquipTitle: (TitleBadgeOption title) {
+            setState(() => _equippedTitleId = title.titleId);
+          },
+        ),
+      ],
     );
   }
 }

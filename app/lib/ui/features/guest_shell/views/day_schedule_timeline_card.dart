@@ -879,34 +879,55 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
                       color: block.isDone ? mc.primary : mc.outline,
                     ),
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Checkbox(
-                        key: ValueKey<String>('timeline-toggle-${block.id}'),
-                        value: block.isDone,
-                        onChanged: (_) => widget.viewModel
-                            .toggleBlockDone(block, widget.selectedDate),
-                      ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                block.title,
-                                style: mc.bodyStrongStyle.copyWith(
-                                  decoration: block.isDone
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                ),
-                              ),
-                              Text(
-                                block.formattedStart,
-                                style: mc.captionStyle,
-                              ),
-                            ],
+                      Row(
+                        children: <Widget>[
+                          Checkbox(
+                            key: ValueKey<String>('timeline-toggle-${block.id}'),
+                            value: block.isDone,
+                            onChanged: (_) => widget.viewModel
+                                .toggleBlockDone(block, widget.selectedDate),
                           ),
-                        ),
-                        Builder(
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  block.title,
+                                  style: mc.bodyStrongStyle.copyWith(
+                                    decoration: block.isDone
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                                Text(
+                                  block.formattedStart,
+                                  style: mc.captionStyle,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (!block.isFromTimetable)
+                            IconButton(
+                              key: ValueKey<String>('timeline-delete-${block.id}'),
+                              tooltip: 'Xoá việc này',
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () async {
+                                final String alarmId = _blockAlarmId(block);
+                                if (widget.viewModel.alarmById(alarmId) != null) {
+                                  await widget.viewModel.deleteAlarm(alarmId);
+                                }
+                                await widget.viewModel
+                                    .deleteDailyTodoTask(block.id);
+                              },
+                            ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12, bottom: 4),
+                        child: Builder(
                           builder: (BuildContext context) {
                             final AlarmConfig? linkedAlarm =
                                 _findAlarmForBlock(block, selectedWeekday);
@@ -932,15 +953,16 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
                                     color: armed ? mc.sunrise : mc.outline,
                                   ),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                                child: Wrap(
+                                  spacing: 4,
+                                  runSpacing: 2,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: <Widget>[
                                     MindClockIcon(
                                       MindClockIconKind.bell,
                                       size: 15,
                                       color: armed ? mc.ink : mc.inkMuted,
                                     ),
-                                    const SizedBox(width: 4),
                                     Text(
                                       armed ? 'Đang bật chuông' : 'Bật chuông',
                                       style: mc.captionStyle.copyWith(
@@ -956,20 +978,7 @@ class _DayScheduleTimelineCardState extends State<DayScheduleTimelineCard> {
                             );
                           },
                         ),
-                        if (!block.isFromTimetable)
-                          IconButton(
-                            key: ValueKey<String>('timeline-delete-${block.id}'),
-                            tooltip: 'Xoá việc này',
-                            icon: const Icon(Icons.close, size: 18),
-                            onPressed: () async {
-                              final String alarmId = _blockAlarmId(block);
-                              if (widget.viewModel.alarmById(alarmId) != null) {
-                                await widget.viewModel.deleteAlarm(alarmId);
-                              }
-                              await widget.viewModel
-                                  .deleteDailyTodoTask(block.id);
-                            },
-                          ),
+                      ),
                     ],
                   ),
                 ),

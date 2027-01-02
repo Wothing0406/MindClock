@@ -86,13 +86,15 @@ describe('T221 S3-UI-POLISH-SYNC: QA-003, QA-004, QA-005 & micro-interactions', 
       />
     );
 
+    const open2dBtn = await screen.findByRole('button', { name: 'Mở góc 2D' });
+    fireEvent.click(open2dBtn);
     await waitFor(() => {
       expect(screen.getByTestId('cafe-godot-fallback')).toBeTruthy();
     });
     expect(container.querySelector('iframe')).toBeNull();
     assertButtonsValid(container);
 
-    fireEvent.click(screen.getByText('Quay lại'));
+    fireEvent.click(screen.getByText('Thoát game'));
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 

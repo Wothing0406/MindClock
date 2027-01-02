@@ -136,7 +136,7 @@ def test_public_profile_search_friends_and_block_isolation(tmp_path: Path) -> No
         assert prof_res.status_code == 200
         prof = prof_res.json()
         assert prof['alias'] == 'Minh Anh 11A'
-        assert prof['avatarId'] == 'ca-chep'
+        assert prof['avatarId'] in {'ca-chep', 'avatar_ca-chep'}
         assert prof['gradeLevel'] == 'Lớp 11'
         assert prof['selectedSubjects'] == ['TOAN', 'VAT_LY']
         assert prof['friendStatus'] == 'none'

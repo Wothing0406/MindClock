@@ -1,0 +1,107 @@
+{
+  "apiChecks": {
+    "register": 201,
+    "app_version": 200,
+    "webBuildId": "2027.01.03-t223",
+    "forceWebUpdate": false,
+    "curriculum_topics_cn": 200,
+    "topics_cn_count": 4,
+    "story_progress": 200,
+    "chapters_count": 4,
+    "leaderboards_hub": 200,
+    "weekly_titles_count": 3
+  },
+  "consoleErrors": [],
+  "failedRequests": [],
+  "http405Count": 0,
+  "audits": [
+    {
+      "screen": "desktop_cafe_story",
+      "mobile": false,
+      "overflowX": false,
+      "scrollW": 1265,
+      "innerW": 1280,
+      "buttonsUnder44px": [],
+      "clippedRight": [],
+      "hasUpdateLoop": false,
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "desktop_cafe_boss",
+      "mobile": false,
+      "overflowX": false,
+      "scrollW": 1265,
+      "innerW": 1280,
+      "buttonsUnder44px": [],
+      "clippedRight": [],
+      "hasUpdateLoop": false,
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "desktop_leaderboard",
+      "mobile": false,
+      "overflowX": false,
+      "scrollW": 1265,
+      "innerW": 1280,
+      "buttonsUnder44px": [],
+      "clippedRight": [],
+      "hasUpdateLoop": false,
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "desktop_profile",
+      "mobile": false,
+      "overflowX": false,
+      "scrollW": 1265,
+      "innerW": 1280,
+      "buttonsUnder44px": [],
+      "clippedRight": [],
+      "hasUpdateLoop": false,
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "mobile_cafe_story",
+      "mobile": true,
+      "overflowX": false,
+      "scrollW": 390,
+      "innerW": 390,
+      "buttonsUnder44px": [],
+      "clippedRight": [],
+      "hasUpdateLoop": false,
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "mobile_cafe_boss",
+      "mobile": true,
+      "overflowX": false,
+      "scrollW": 390,
+      "innerW": 390,
+      "buttonsUnder44px": [],
+      "clippedRight": [],
+      "hasUpdateLoop": false,
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "mobile_leaderboard",
+      "mobile": true,
+      "overflowX": false,
+      "scrollW": 390,
+      "innerW": 390,
+      "buttonsUnder44px": [],
+      "clippedRight": [],
+      "hasUpdateLoop": false,
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "mobile_profile",
+      "mobile": true,
+      "overflowX": false,
+      "scrollW": 390,
+      "innerW": 390,
+      "buttonsUnder44px": [],
+      "clippedRight": [],
+      "hasUpdateLoop": false,
+      "bannedJargonHits": []
+    }
+  ]
+}

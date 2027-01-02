@@ -2858,3 +2858,75 @@ export function connectRealtimeUpdates(
     }
   };
 }
+
+// ---------------- T223 Game Cafe API helpers ----------------
+export const t223CafeApi = {
+  async fetchCurriculumTopics(grade: string, subjectCode: string) {
+    const qs = new URLSearchParams({ grade, subjectCode });
+    return requestJson<{
+      grade: number;
+      subjectCode: string;
+      subjectLabelVi: string;
+      topics: import('../types').CurriculumTopicOption[];
+    }>(`/api/v1/curriculum/topics?${qs.toString()}`);
+  },
+  async fetchCafeStoryProgress() {
+    return requestJson<import('../types').CafeStoryProgressResponse>('/api/v1/cafe/story-progress');
+  },
+  async claimCafeQuest(questId: string) {
+    return requestJson<{
+      claimed: boolean;
+      rewardCoins: number;
+      totalCoins: number;
+      messageVi: string;
+    }>(`/api/v1/cafe/quests/${encodeURIComponent(questId)}/claim`, { method: 'POST' });
+  },
+  async startCafeBossBattle(params: { grade: number; subjectCode: string; topicId?: string }) {
+    return requestJson<import('../types').BossStartResponse>('/api/v1/cafe/boss/start', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+  async answerCafeBoss(
+    battleId: string,
+    payload: {
+      questionId: string;
+      chosenOptionIndex?: number;
+      trueFalseChoices?: boolean[];
+      shortAnswerText?: string;
+    }
+  ) {
+    return requestJson<import('../types').BossAnswerResponse>(
+      `/api/v1/cafe/boss/${encodeURIComponent(battleId)}/answer`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    );
+  },
+  async useCafeBossItem(battleId: string, itemId: string) {
+    return requestJson<{
+      ok: boolean;
+      messageVi: string;
+      hintVi?: string | null;
+      boss: import('../types').BossStateWire;
+      player: import('../types').BossPlayerWire;
+    }>(`/api/v1/cafe/boss/${encodeURIComponent(battleId)}/use-item`, {
+      method: 'POST',
+      body: JSON.stringify({ itemId }),
+    });
+  },
+  async fetchLeaderboardsHub(period: string, subjectCode: string) {
+    const qs = new URLSearchParams({ period, subjectCode });
+    return requestJson<import('../types').LeaderboardHubResponse>(
+      `/api/v1/leaderboards/hub?${qs.toString()}`
+    );
+  },
+  async equipTitle(titleId: string) {
+    return requestJson<{
+      equippedTitleId: string | null;
+      equippedTitleVi: string | null;
+      messageVi: string;
+    }>('/api/v1/profile/equip-title', {
+      method: 'POST',
+      body: JSON.stringify({ titleId }),
+    });
+  },
+};

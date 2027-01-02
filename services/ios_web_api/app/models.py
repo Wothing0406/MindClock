@@ -76,3 +76,36 @@ class AdaptiveTopicState(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )
+
+
+class UserGameProgress(Base):
+    """Lưu tiến độ Quán Học Bình Minh: Boss đã hạ, trận Boss đang mở, nhiệm vụ đã nhận & cốt truyện."""
+
+    __tablename__ = 'user_game_progress'
+
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), primary_key=True
+    )
+    boss_wins: Mapped[int] = mapped_column(Integer, default=0)
+    boss_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    best_combo: Mapped[int] = mapped_column(Integer, default=0)
+    focus_sessions_completed: Mapped[int] = mapped_column(Integer, default=0)
+    claimed_quests_json: Mapped[str] = mapped_column(Text, default='[]')
+    active_battle_json: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class UserEquippedTitle(Base):
+    """Danh hiệu Tuần / Tháng đang đeo trên Hồ sơ và Quán học."""
+
+    __tablename__ = 'user_equipped_titles'
+
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey('users.id', ondelete='CASCADE'), primary_key=True
+    )
+    title_id: Mapped[str] = mapped_column(String(64))
+    title_name_vi: Mapped[str] = mapped_column(String(96))
+    period: Mapped[str] = mapped_column(String(16), default='weekly')
+    equipped_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

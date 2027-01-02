@@ -1030,13 +1030,14 @@ export const App: React.FC = () => {
       {!isGuestLocalMode &&
         session.user.emailVerified === false &&
         activeTab !== 'profile' && (
-          <div className="notice-banner notice-warn">
-            <span>
+          <div className="notice-banner notice-warn" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <span style={{ minWidth: 0, overflowWrap: 'anywhere', flex: '1 1 200px' }}>
               Hộp thư <strong>{session.user.email}</strong> chưa xác thực mã 6 số.
             </span>
             <button
               type="button"
               className="btn btn-amber btn-compact"
+              style={{ minHeight: 44, whiteSpace: 'nowrap' }}
               onClick={() => {
                 setShowGlobalSettings('account');
               }}

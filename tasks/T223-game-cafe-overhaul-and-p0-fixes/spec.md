@@ -1,0 +1,9 @@
+# Spec — T223
+
+## Acceptance Criteria
+- **AC-1 (P0 Update Loop & 405):** `forceWebUpdate: false`, 60s `sessionStorage` loop breaker, SW unregister + cache-busting `replace('/?v=...')`, nút `"Để sau"` `>= 44px` luôn hiện, `nginx.conf` có `no-store`/`CDN-Cache-Control: no-store` và `error_page 405 =200 /index.html`.
+- **AC-2 (CI R0 Gates):** `check_docs_links.py`, `check_task_records.py`, `services/api` pytest, `flutter analyze`, `flutter test`, và Kotlin unit test đều xanh.
+- **AC-3 (Boss AI `/game-ai`, Storyline 4 chương & Leaderboards/Titles API):** Boss AI Hierarchical FSM (`PROBE -> PRESSURE -> COUNTER_WEAKNESS -> FINAL_OVERDRIVE -> STAGGERED -> DEFEATED`) có hysteresis & intent telegraph tiếng Việt + 4 vật phẩm Cafe; API `curriculum/topics`, `cafe/story-progress`, `cafe/quests/{id}/claim`, `cafe/boss/*`, `leaderboards/hub` (`weekly|monthly|streak|boss|subject`), `profile/equip-title`.
+- **AC-4 (Web Game Cafe Overhaul & Fix Image 1):** Hết cắt chữ `Xác thực ngay` / `Mời bạn`, 4 tab gọn (`Quán học | Săn Boss | Đấu 1v1 | Bảng vàng`), `TopicSelectorBar`, `BossBattleArena`, `LeaderboardAndTitlesPanel`, đồng hồ tập trung Mind+Clock, cốt truyện 4 chương, nhiệm vụ Ngày/Tuần, danh hiệu Tuần/Tháng trên Hồ sơ. Mọi nút `<= 4` từ, `>= 44px` mobile, `0` overflow, `0` từ kỹ thuật cấm.
+- **AC-5 (Android Cleanup & Parity `0.5.0+7`):** Dọn gọn UI trùng/thừa trên `cafe_hub_screen`, `today_screen`, `me_guest_screen`; thêm `topic_selector_bar.dart` và `leaderboard_titles_card.dart`; build APK Release `0.5.0+7`.
+- **AC-6 (Real Student Playtest & Live Deploy):** Live Chrome CDP `1280x800` & `390x844` kiểm chứng toàn luồng (Auth -> F5 không loop -> Cafe -> Săn Boss 2 lượt -> Bảng vàng -> Hồ sơ) + mở xem ảnh thật + deploy live VPS `dell` (`2027.01.03-t223`, `0.5.0+7`, `forceWebUpdate: false`).

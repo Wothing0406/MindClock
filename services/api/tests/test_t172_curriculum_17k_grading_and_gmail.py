@@ -271,5 +271,5 @@ def test_t175_grade10_fallback_never_leaks_oxyz_or_grade12() -> None:
         ver_res = client.get('/v1/app-version')
         assert ver_res.status_code == 200
         ver_data = ver_res.json().get('data') or ver_res.json()
-        assert ver_data.get('webBuildId') == '2026.12.10-t175'
+        assert ver_data.get('webBuildId') == '2027.01.03-t223'
         assert int(ver_data.get('androidVersionCode', 0)) >= 2

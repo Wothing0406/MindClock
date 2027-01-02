@@ -1795,3 +1795,225 @@ body {
     transition: none !important;
   }
 }
+/* T223: Game Cafe Overhaul, Boss AI Arena, Topic Picker, Leaderboards & Titles */
+.mc-topic-bar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .mc-topic-bar-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mc-topic-field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.mc-tab-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mc-boss-crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--sunrise-soft);
+  color: var(--sunrise-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.mc-boss-hud {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .mc-boss-hud {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mc-boss-panel {
+  background: var(--bg-soft);
+  border: 1px solid var(--border-warm);
+  border-radius: 12px;
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.mc-hp-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+.mc-hp-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 260ms ease;
+}
+
+.mc-hp-boss {
+  background: linear-gradient(90deg, #dc2626, #f59e0b);
+}
+
+.mc-hp-player {
+  background: linear-gradient(90deg, #0f766e, #14b8a6);
+}
+
+.mc-boss-intent {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sunrise-soft);
+  border: 1px solid rgba(199, 123, 16, 0.35);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.mc-boss-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mc-boss-options {
+  display: grid;
+  gap: 8px;
+}
+
+.mc-boss-opt-btn {
+  width: 100%;
+  white-space: normal;
+  height: auto;
+  padding: 10px 12px;
+}
+
+.mc-tf-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-warm);
+  border-radius: 10px;
+}
+
+.mc-lb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-warm);
+}
+
+.mc-lb-self {
+  border-color: var(--green-main);
+  background: rgba(15, 118, 110, 0.08);
+}
+
+.mc-lb-rank {
+  min-width: 34px;
+  font-weight: 800;
+  color: var(--green-main);
+  font-size: 0.96rem;
+}
+
+.mc-title-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-warm);
+}
+
+.mc-title-unlocked {
+  border-color: var(--green-main);
+}
+
+.mc-title-equipped {
+  border-color: #c77b10;
+  background: rgba(244, 185, 95, 0.14);
+}
+
+.mc-story-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .mc-story-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mc-story-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-warm);
+  display: grid;
+  gap: 5px;
+}
+
+.mc-story-unlocked {
+  border-color: var(--green-main);
+}
+
+.mc-focus-ring-card {
+  display: grid;
+  gap: 10px;
+  text-align: center;
+}
+
+.mc-focus-digits {
+  font-size: 2.3rem;
+  font-weight: 800;
+  color: var(--green-main);
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-danger {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+.pill-muted {
+  background: rgba(100, 116, 139, 0.14);
+  color: var(--ink-muted);
+}
+
+@media (max-width: 520px) {
+  .mc-tab-wrap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

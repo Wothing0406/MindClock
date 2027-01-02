@@ -130,14 +130,15 @@ def test_t180_t181_web_push_health_vision_uncertain_and_diagrams(tmp_path) -> No
         assert graded_van['status'] == 'correct'
     eng.dispose()
 
-    # 5. Exp/Log/Trig diagram spec + LaTeX delimiter validator
-    exp_diag = infer_question_diagram_spec({'subject': 'TOAN', 'stem': 'Khảo sát hàm số mũ y = 2^x.'})
+    # 5. Exp/Log/Trig diagram spec (only when stem asks for graph/curve per Rule 04) + LaTeX delimiter validator
+    exp_diag = infer_question_diagram_spec({'subject': 'TOAN', 'stem': 'Quan sát đồ thị hàm số mũ y = 2^x.'})
     assert exp_diag is not None and exp_diag['kind'] == 'function_graph'
     assert exp_diag['params']['family'] == 'exponential'
 
-    trig_diag = infer_question_diagram_spec({'subject': 'TOAN', 'stem': 'Tìm tập giá trị của y = sin(x).'})
+    trig_diag = infer_question_diagram_spec({'subject': 'TOAN', 'stem': 'Quan sát đồ thị hàm số y = sin(x).'})
     assert trig_diag is not None and trig_diag['kind'] == 'function_graph'
     assert trig_diag['params']['family'] == 'trig'
+    assert infer_question_diagram_spec({'subject': 'TOAN', 'stem': 'Giải phương trình 2^x = 8.'}) is None
 
     ok_tex, _ = validate_latex_delimiters('Giá trị $x = \\frac{1}{2}$ thỏa mãn.')
     bad_tex, _ = validate_latex_delimiters('Thiếu dấu đóng $x = \\frac{1}{2}')

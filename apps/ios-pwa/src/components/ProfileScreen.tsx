@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { iosApi } from '../lib/apiClient';
+import { iosApi, t223CafeApi } from '../lib/apiClient';
 import {
   ALL_THPT_SUBJECTS,
   getSubjectLabelVi,
@@ -109,6 +109,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [lbOptIn, setLbOptIn] = useState<boolean>(false);
   const [adaptiveProfile, setAdaptiveProfile] = useState<AdaptiveProfileResponse | null>(null);
   const [shareCardOpen, setShareCardOpen] = useState<boolean>(false);
+  const [t223EquippedTitleVi, setT223EquippedTitleVi] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialSubSection === 'settings') {
@@ -149,6 +150,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       .fetchFriendRequests()
       .then((fr) => setFriendReqs(fr))
       .catch(() => undefined);
+    t223CafeApi
+      .fetchCafeStoryProgress()
+      .then((sp) => {
+        if (sp?.equippedTitle?.nameVi) {
+          setT223EquippedTitleVi(sp.equippedTitle.nameVi);
+        }
+      })
+      .catch(() => undefined);
   }, [isGuestLocalMode, user.userId]);
 
   useEffect(() => {
@@ -167,7 +176,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const rankTierId = String(seasonRankObj?.tierId || seasonRankObj?.tier || 'dong');
   const equippedBadgeId = coreProfile?.equippedBadgeId || showcase?.equippedBadgeId || 'tan_binh';
   const equippedTitleVi =
-    coreProfile?.equippedTitleVi || showcase?.equippedTitleVi || 'Bạn đồng hành MindClock';
+    t223EquippedTitleVi ||
+    coreProfile?.equippedTitleVi ||
+    showcase?.equippedTitleVi ||
+    'Bạn đồng hành MindClock';
 
   const handleEquipCosmetic = async (opts: { titleId?: string; badgeId?: string }) => {
     setErrorVi(null);

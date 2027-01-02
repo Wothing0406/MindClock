@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Body, Depends, Header, Query, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -1067,6 +1067,117 @@ def build_api_router(
                 local_hour=body.local_hour,
             )
         )
+
+    # ------------------------------------------------------------------
+    # T223: Curriculum Topics, 4:59 Story & Quests, Boss AI Arena, Leaderboards & Titles
+    # ------------------------------------------------------------------
+    @router.get('/api/v1/curriculum/topics')
+    def get_curriculum_topics_route(
+        grade: str = Query(default='12'),
+        subjectCode: str = Query(default='TOAN'),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        from app.services.cafe_game_engine_service import get_curriculum_topics
+
+        return ok_envelope(
+            get_curriculum_topics(db, user_id=user.id, grade=grade, subject_code=subjectCode)
+        )
+
+    @router.get('/api/v1/cafe/story-progress')
+    def get_cafe_story_progress_route(
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        from app.services.cafe_game_engine_service import get_story_and_quests
+
+        data = get_story_and_quests(db, user_id=user.id)
+        db.commit()
+        return ok_envelope(data)
+
+    @router.post('/api/v1/cafe/quests/{quest_id}/claim')
+    def post_claim_cafe_quest(
+        quest_id: str,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        from app.services.cafe_game_engine_service import claim_quest_reward
+
+        res = claim_quest_reward(db, user_id=user.id, quest_id=quest_id)
+        db.commit()
+        return ok_envelope(res)
+
+    @router.post('/api/v1/cafe/boss/start')
+    def post_start_cafe_boss(
+        payload: dict[str, Any] = Body(default_factory=dict),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        from app.services.cafe_game_engine_service import start_boss_battle
+
+        res = start_boss_battle(
+            db,
+            user_id=user.id,
+            grade=payload.get('grade', '12'),
+            subject_code=str(payload.get('subjectCode') or 'TOAN'),
+            topic_id=str(payload.get('topicId') or '').strip() or None,
+        )
+        db.commit()
+        return ok_envelope(res)
+
+    @router.post('/api/v1/cafe/boss/{battle_id}/answer')
+    def post_answer_cafe_boss(
+        battle_id: str,
+        payload: dict[str, Any] = Body(default_factory=dict),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        from app.services.cafe_game_engine_service import submit_boss_answer
+
+        res = submit_boss_answer(db, user_id=user.id, battle_id=battle_id, payload=payload)
+        if 'error' in res:
+            raise AppError(400, 'BATTLE_ERROR', res['error'])
+        db.commit()
+        return ok_envelope(res)
+
+    @router.post('/api/v1/cafe/boss/{battle_id}/use-item')
+    def post_use_cafe_boss_item(
+        battle_id: str,
+        payload: dict[str, Any] = Body(default_factory=dict),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        from app.services.cafe_game_engine_service import use_boss_battle_item
+
+        item_id = str(payload.get('itemId') or '').strip()
+        res = use_boss_battle_item(db, user_id=user.id, battle_id=battle_id, item_id=item_id)
+        db.commit()
+        return ok_envelope(res)
+
+    @router.get('/api/v1/leaderboards/hub')
+    def get_leaderboards_hub_route(
+        period: str = Query(default='weekly'),
+        subjectCode: str = Query(default='TOAN'),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        from app.services.cafe_game_engine_service import get_leaderboards_hub
+
+        data = get_leaderboards_hub(db, user_id=user.id, period=period, subject_code=subjectCode)
+        db.commit()
+        return ok_envelope(data)
+
+    @router.post('/api/v1/profile/equip-title')
+    def post_equip_title(
+        payload: dict[str, Any] = Body(default_factory=dict),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> JSONResponse:
+        from app.services.cafe_game_engine_service import equip_user_title
+
+        res = equip_user_title(db, user_id=user.id, title_id=str(payload.get('titleId') or '').strip())
+        db.commit()
+        return ok_envelope(res)
 
     @router.websocket('/ws/realtime')
     async def realtime_ws(

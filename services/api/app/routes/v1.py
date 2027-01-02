@@ -1599,7 +1599,7 @@ def create_v1_router(
             db.flush()
 
         def _spawn_strict_grade_challenge(eff_diff_val: str) -> dict[str, Any]:
-            if eff_diff_val != 'advanced':
+            if eff_diff_val != 'advanced' and chosen_subj in {'TOAN', 'VAT_LY', 'HOA_HOC', 'TIENG_ANH', 'SINH_HOC'}:
                 import random as _rnd
 
                 streak_days = compute_user_streak_days(db, principal.user, target_dt)

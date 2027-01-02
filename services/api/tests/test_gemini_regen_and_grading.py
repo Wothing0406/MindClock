@@ -27,8 +27,8 @@ def _headers(uid: str) -> dict[str, str]:
 
 def test_t060_default_models_and_staged_bank_regeneration(tmp_path: Path) -> None:
     defaults = Settings()
-    assert defaults.gemini_primary_model == 'gemini-3.1-flash-lite'
-    assert defaults.gemini_fast_model == 'gemini-3-flash-preview'
+    assert defaults.gemini_primary_model == 'gemini-3-flash-preview'
+    assert defaults.gemini_fast_model == 'gemini-3.5-flash-lite'
     assert defaults.gemini_live_model == 'gemini-3.1-flash-live-preview'
 
     captured_prompts: list[str] = []
@@ -63,8 +63,8 @@ def test_t060_default_models_and_staged_bank_regeneration(tmp_path: Path) -> Non
     with TestClient(app) as client:
         health = client.get('/v1/health').json()
         assert health['geminiConfigured'] is True
-        assert health['geminiPrimaryModel'] == 'gemini-3.1-flash-lite'
-        assert health['geminiFastModel'] == 'gemini-3-flash-preview'
+        assert health['geminiPrimaryModel'] == 'gemini-3-flash-preview'
+        assert health['geminiFastModel'] == 'gemini-3.5-flash-lite'
         assert 'AQ.FAKE_TEST_SECRET' not in json.dumps(health)
 
         # Lấy 1 câu gốc đã duyệt trong seed bank
@@ -91,7 +91,7 @@ def test_t060_default_models_and_staged_bank_regeneration(tmp_path: Path) -> Non
         data = regen.json()
         assert data['stage'] == 'advanced'
         assert data['seedQuestionId'] == seed_id
-        assert data['modelVersion'] == 'gemini-3.1-flash-lite'
+        assert data['modelVersion'] == 'gemini-3.5-flash-lite'
         assert 'AQ.FAKE_TEST_SECRET' not in json.dumps(data)
         assert captured_prompts
         assert '<seed_bank_question' in captured_prompts[-1]

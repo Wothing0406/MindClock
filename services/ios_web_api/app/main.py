@@ -13,7 +13,7 @@ from sqlalchemy import inspect as sa_inspect
 from app.config import IosWebApiSettings, get_settings
 from app.db import Base, build_engine, create_session_factory, db_session_dependency
 from app.envelope import AppError, err_envelope
-from app.models import AdaptiveTopicState, UserNotification
+from app.models import AdaptiveTopicState, UserEquippedTitle, UserGameProgress, UserNotification
 from app.realtime import RealtimeHub
 from app.routers import build_api_router
 
@@ -46,6 +46,8 @@ def create_ios_web_app(settings: IosWebApiSettings | None = None) -> FastAPI:
         for tbl in (
             UserNotification.__table__,
             AdaptiveTopicState.__table__,
+            UserGameProgress.__table__,
+            UserEquippedTitle.__table__,
         ):
             tbl.create(bind=engine, checkfirst=True)
         await hub.start()

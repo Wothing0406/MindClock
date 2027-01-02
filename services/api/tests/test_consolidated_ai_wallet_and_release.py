@@ -70,6 +70,7 @@ def test_gemini_json_unwrap_and_429_model_fallback() -> None:
     s = Settings(
         _env_file=None,
         app_env='test',
+        gemini_mock_mode=False,
         gemini_api_key=SecretStr('AQ.TestKey'),
         gemini_primary_model='gemini-pro-latest',
         gemini_fast_model='gemini-3.5-flash',
@@ -78,7 +79,7 @@ def test_gemini_json_unwrap_and_429_model_fallback() -> None:
 
     def handler(req: httpx.Request) -> httpx.Response:
         called_paths.append(req.url.path)
-        if 'gemini-pro-latest' in req.url.path:
+        if 'gemini-3.5-flash-lite' in req.url.path:
             return httpx.Response(429, json={'error': {'code': 429, 'message': 'Quota exceeded'}})
         payload = [
             {
@@ -111,7 +112,7 @@ def test_gemini_json_unwrap_and_429_model_fallback() -> None:
         )
     )
     assert ans.is_fallback is False
-    assert ans.model_version == 'gemini-3-flash-preview'
+    assert ans.model_version == 'gemini-flash-lite-latest'
     assert '<table>' in ans.reply_text_vi
     assert len(called_paths) == 2
 

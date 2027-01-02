@@ -1,20 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { iosApi } from '../lib/apiClient';
-import { ALL_THPT_SUBJECTS, CAFE_PLAYABLE_HEROES, loadCafePreferences } from '../lib/catalog';
+import { iosApi, t223CafeApi } from '../lib/apiClient';
+import { CAFE_PLAYABLE_HEROES, loadCafePreferences } from '../lib/catalog';
 import { IosEnvironment, detectIosEnvironment } from '../lib/iosBridge';
 import { loadStoredSession } from '../lib/offlineStore';
 import { soundEngine } from '../lib/soundEngine';
 import { CURRENT_WEB_BUILD_ID } from '../lib/updateChecker';
 import {
   ActiveFocusShift,
-  CafeWorldChannelItem,
+  CafeStoryProgressResponse,
   ExamMatrixItem,
   GroupItem,
   SharedWalletSnapshot,
   StudentUser,
   TopicOption,
 } from '../types';
+import { BossBattleArena } from './BossBattleArena';
+import { LeaderboardAndTitlesPanel } from './LeaderboardAndTitlesPanel';
 import { FriendlyPvpPanel } from './StudyRoomsAndPvpPanel';
+import { TopicSelectorBar } from './TopicSelectorBar';
 
 export function computeLandscapeJoystickVector(
   rawDx: number,
@@ -99,12 +102,27 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
   onRefreshHub,
 }) => {
   const env = envProp || detectIosEnvironment();
-  const [spaceTab, setSpaceTab] = useState<'world2d' | 'duel'>('world2d');
+  const [spaceTab, setSpaceTab] = useState<'world2d' | 'boss' | 'duel' | 'leaderboard'>('world2d');
+  const [selectedGrade, setSelectedGrade] = useState<string>(() =>
+    String(user.gradeBand || '12').includes('10')
+      ? '10'
+      : String(user.gradeBand || '12').includes('11')
+        ? '11'
+        : '12'
+  );
+  const [selectedTopicId, setSelectedTopicId] = useState<string>('');
+  const [show2dPanel, setShow2dPanel] = useState<boolean>(false);
+  const [storyData, setStoryData] = useState<CafeStoryProgressResponse | null>(null);
+  const [questNoticeVi, setQuestNoticeVi] = useState<string | null>(null);
+  const [focusMinutes, setFocusMinutes] = useState<number>(25);
+  const [focusSecondsLeft, setFocusSecondsLeft] = useState<number>(25 * 60);
+  const [focusRunning, setFocusRunning] = useState<boolean>(false);
+  const [focusNoticeVi, setFocusNoticeVi] = useState<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [godotUnavailable, setGodotUnavailable] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
-  const [forceLandscapeRotate, setForceLandscapeRotate] = useState(true);
+  const forceLandscapeRotate = true;
   const [isPortraitViewport, setIsPortraitViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : false
   );
@@ -114,7 +132,6 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
   const [joyKnob, setJoyKnob] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const joyOriginRef = useRef<{ pointerId: number; startX: number; startY: number } | null>(null);
 
-  const [channels, setChannels] = useState<CafeWorldChannelItem[]>([]);
   const [selectedChannel, setSelectedChannel] = useState<string>(initialChannelId || 'channel_01');
   const [selectedSubject, setSelectedSubject] = useState<string>(
     () => (initialSubjectCode || user.selectedSubjects?.[0] || 'TOAN').toUpperCase()
@@ -184,15 +201,6 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
   }, [spaceTab]);
 
   useEffect(() => {
-    iosApi
-      .fetchCafeChannels()
-      .then((list) => {
-        if (list.length > 0) setChannels(list);
-      })
-      .catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
     let cancelled = false;
     const stored = loadStoredSession();
     if (!stored?.idToken || stored.idToken === 'local_guest_alarm_only') {
@@ -230,16 +238,6 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
       | null;
     if (win && typeof win._godotSetJoy === 'function') {
       win._godotSetJoy(jx, jy);
-    }
-  };
-
-  const triggerGodotAction = (act: 'interact' | 'sit' | 'enter_cafe' | 'dodge') => {
-    soundEngine.playUiTap();
-    const win = iframeRef.current?.contentWindow as
-      | (Window & { _godotTriggerAction?: (a: string) => void })
-      | null;
-    if (win && typeof win._godotTriggerAction === 'function') {
-      win._godotTriggerAction(act);
     }
   };
 
@@ -460,194 +458,318 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
     }
   };
 
+  const loadStoryProgress = () => {
+    t223CafeApi
+      .fetchCafeStoryProgress()
+      .then((res) => setStoryData(res))
+      .catch(() => undefined);
+  };
+
+  useEffect(() => {
+    loadStoryProgress();
+  }, [user.userId]);
+
+  useEffect(() => {
+    if (!focusRunning) return;
+    const t = window.setInterval(() => {
+      setFocusSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setFocusRunning(false);
+          setFocusNoticeVi(`Hoàn thành ca học ${focusMinutes} phút! Nghỉ mắt 5 phút nhé.`);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [focusRunning, focusMinutes]);
+
+  const handleClaimQuest = async (questId: string) => {
+    setQuestNoticeVi(null);
+    try {
+      const res = await t223CafeApi.claimCafeQuest(questId);
+      setQuestNoticeVi(res.messageVi);
+      loadStoryProgress();
+      await onRefreshHub();
+    } catch {
+      setQuestNoticeVi('Chưa nhận được thưởng lúc này. Bạn thử lại nhé.');
+    }
+  };
+
+  const focusMm = String(Math.floor(focusSecondsLeft / 60)).padStart(2, '0');
+  const focusSs = String(focusSecondsLeft % 60).padStart(2, '0');
+
   return (
-    <div style={{ paddingBottom: 24 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
-        <div className="segmented-control" style={{ flex: 1, marginBottom: 0 }}>
+    <div style={{ paddingBottom: 24, display: 'grid', gap: 12 }}>
+      {/* Thanh đầu Quán học gọn gàng: chống tràn & cắt chữ trên mobile 390px */}
+      <div className="card" style={{ margin: 0, padding: '12px 14px', display: 'grid', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
+            <strong style={{ fontSize: '1.02rem' }}>Quán Học Bình Minh</strong>
+            {storyData?.equippedTitle && (
+              <span className="pill pill-amber">{storyData.equippedTitle.nameVi}</span>
+            )}
+            <span className="pill pill-green">{storyData?.coins ?? wallet?.coins ?? coins} Xu</span>
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-amber btn-compact"
+              style={{ minHeight: 44, whiteSpace: 'nowrap' }}
+              onClick={() => void handleInviteFriend()}
+            >
+              Mời bạn
+            </button>
+            {onExitGame && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                style={{ minHeight: 44, whiteSpace: 'nowrap' }}
+                onClick={() => {
+                  sendJoyToGodot(0, 0);
+                  setJoyKnob({ x: 0, y: 0 });
+                  setFullscreen(false);
+                  onExitGame();
+                }}
+              >
+                Thoát game
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mc-tab-wrap" role="tablist" aria-label="Khu vực Quán Học">
           <button
             type="button"
-            className={`segmented-btn ${spaceTab === 'world2d' ? 'segmented-btn-active' : ''}`}
+            role="tab"
+            aria-selected={spaceTab === 'world2d'}
+            className={`btn btn-compact ${spaceTab === 'world2d' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minHeight: 44, flex: '1 1 82px', whiteSpace: 'nowrap' }}
             onClick={() => {
               soundEngine.playUiTap();
               setSpaceTab('world2d');
             }}
           >
-            Phòng học
+            Quán học
           </button>
           <button
             type="button"
-            className={`segmented-btn ${spaceTab === 'duel' ? 'segmented-btn-active' : ''}`}
+            role="tab"
+            aria-selected={spaceTab === 'boss'}
+            className={`btn btn-compact ${spaceTab === 'boss' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minHeight: 44, flex: '1 1 82px', whiteSpace: 'nowrap' }}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setSpaceTab('boss');
+            }}
+          >
+            Săn Boss
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={spaceTab === 'duel'}
+            className={`btn btn-compact ${spaceTab === 'duel' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minHeight: 44, flex: '1 1 82px', whiteSpace: 'nowrap' }}
             onClick={() => {
               soundEngine.playUiTap();
               setSpaceTab('duel');
             }}
           >
-            Giao hữu 1v1
+            Đấu 1v1
           </button>
-        </div>
-        <button
-          type="button"
-          className="btn btn-amber btn-compact"
-          onClick={() => void handleInviteFriend()}
-        >
-          Mời bạn
-        </button>
-      </div>
-
-      {spaceTab === 'duel' ? (
-        <FriendlyPvpPanel user={user} />
-      ) : (
-        <section
-          className={
-            fullscreen
-              ? forceLandscapeRotate && isPortraitViewport
-                ? 'cafe-fullscreen-rotated-90'
-                : 'cafe-fullscreen-stage'
-              : 'card card-green'
-          }
-          aria-label="Quán Cafe học tập"
-        >
-          <div
-            className="row-between"
-            style={{
-              marginBottom: fullscreen ? 6 : 10,
-              flexWrap: 'wrap',
-              gap: 6,
-              color: fullscreen ? '#F7FAFF' : undefined,
+          <button
+            type="button"
+            role="tab"
+            aria-selected={spaceTab === 'leaderboard'}
+            className={`btn btn-compact ${spaceTab === 'leaderboard' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minHeight: 44, flex: '1 1 82px', whiteSpace: 'nowrap' }}
+            onClick={() => {
+              soundEngine.playUiTap();
+              setSpaceTab('leaderboard');
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span className="pill pill-green">Nhân vật: {curHero.nameVi}</span>
-              <select
-                aria-label="Chọn môn học tại bàn"
-                className="input-field"
-                style={{ width: 'auto', minHeight: 36, padding: '4px 10px', fontSize: '0.84rem', fontWeight: 700 }}
-                value={selectedSubject}
-                onChange={(e) => {
-                  const nextSubj = e.target.value;
-                  setSelectedSubject(nextSubj);
-                  setShouldAutoEnter(true);
-                }}
-              >
-                {ALL_THPT_SUBJECTS.map((sub) => (
-                  <option key={sub.code} value={sub.code}>
-                    Môn: {sub.labelVi}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Chọn kênh Quán Cafe"
-                className="input-field"
-                style={{ width: 'auto', minHeight: 36, padding: '4px 10px', fontSize: '0.84rem' }}
-                value={selectedChannel}
-                onChange={(e) => {
-                  setSelectedChannel(e.target.value);
-                  setShouldAutoEnter(true);
-                }}
-              >
-                {selectedChannel.startsWith('room_') &&
-                  !channels.some((c) => c.channelId === selectedChannel) && (
-                    <option value={selectedChannel}>
-                      Bàn nhóm #{selectedChannel.replace(/^room_/i, '')}
-                    </option>
-                  )}
-                {(channels.length > 0
-                  ? channels
-                  : [
-                      { channelId: 'channel_01', labelVi: 'Kênh #01 · Sôi nổi', onlineCount: 1, capacity: 24, friendCount: 0 },
-                      { channelId: 'channel_02', labelVi: 'Kênh #02 · Yên tĩnh', onlineCount: 0, capacity: 24, friendCount: 0 },
-                    ]
-                ).map((ch) => (
-                  <option key={ch.channelId} value={ch.channelId}>
-                    {ch.labelVi} ({ch.onlineCount}/{ch.capacity})
-                  </option>
-                ))}
-              </select>
-            </div>
+            Bảng vàng
+          </button>
+        </div>
+      </div>
 
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {!fullscreen && (
+      {/* Bộ chọn Khối -> Môn -> Chuyên đề rõ ràng */}
+      {(spaceTab === 'world2d' || spaceTab === 'boss') && (
+        <TopicSelectorBar
+          grade={selectedGrade}
+          subjectCode={selectedSubject}
+          topicId={selectedTopicId}
+          onChangeGrade={setSelectedGrade}
+          onChangeSubject={(nextSubj) => {
+            setSelectedSubject(nextSubj);
+            setShouldAutoEnter(true);
+          }}
+          onChangeTopic={(tid) => setSelectedTopicId(tid)}
+          compact
+        />
+      )}
+
+      {spaceTab === 'leaderboard' ? (
+        <LeaderboardAndTitlesPanel
+          defaultSubjectCode={selectedSubject}
+          onTitleEquipped={() => loadStoryProgress()}
+        />
+      ) : spaceTab === 'boss' ? (
+        <BossBattleArena
+          grade={selectedGrade}
+          subjectCode={selectedSubject}
+          topicId={selectedTopicId}
+          onBattleFinished={() => {
+            loadStoryProgress();
+            void onRefreshHub();
+          }}
+        />
+      ) : spaceTab === 'duel' ? (
+        <FriendlyPvpPanel user={user} />
+      ) : (
+        <>
+          {/* Đồng hồ học tập tập trung (Mind + Clock) */}
+          <section className="card mc-focus-ring-card" aria-label="Đồng hồ tập trung">
+            <div className="row-between" style={{ flexWrap: 'wrap', gap: 6 }}>
+              <strong>Đồng hồ tập trung</strong>
+              <span className="pill pill-green">Hôm nay: {todayFocusMinutes} phút</span>
+            </div>
+            <div className="mc-focus-digits">{focusMm}:{focusSs}</div>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+              {[15, 25, 45, 50].map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  className={`btn btn-compact ${focusMinutes === mins ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ minHeight: 44, minWidth: 58 }}
+                  disabled={focusRunning}
+                  onClick={() => {
+                    setFocusMinutes(mins);
+                    setFocusSecondsLeft(mins * 60);
+                    setFocusNoticeVi(null);
+                  }}
+                >
+                  {mins}p
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ minHeight: 44, minWidth: 120 }}
+                onClick={() => {
+                  setFocusNoticeVi(null);
+                  setFocusRunning((r) => !r);
+                }}
+              >
+                {focusRunning ? 'Tạm dừng' : 'Bắt đầu học'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-amber"
+                style={{ minHeight: 44 }}
+                onClick={() => setSpaceTab('boss')}
+              >
+                Thử sức Boss
+              </button>
+            </div>
+            {focusNoticeVi && (
+              <div className="notice-banner notice-info">{focusNoticeVi}</div>
+            )}
+          </section>
+
+          {/* Cốt truyện 4 chương 4:59 sáng */}
+          {Array.isArray(storyData?.chapters) && storyData.chapters.length > 0 && (
+            <section className="card" style={{ display: 'grid', gap: 10 }}>
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <h3 style={{ margin: 0 }}>Cốt truyện 4:59 sáng</h3>
+                <span className="pill pill-amber">Đã hạ {storyData.bossWins ?? 0} Boss</span>
+              </div>
+              <div className="mc-story-grid">
+                {storyData.chapters.map((ch) => (
+                  <div
+                    key={ch.chapterId}
+                    className={`mc-story-card ${ch.unlocked ? 'mc-story-unlocked' : ''}`}
+                  >
+                    <div className="row-between" style={{ gap: 6 }}>
+                      <strong style={{ fontSize: '0.9rem' }}>{ch.titleVi}</strong>
+                      <span className={`pill ${ch.unlocked ? 'pill-green' : 'pill-muted'}`}>
+                        {ch.unlocked ? 'Đã mở' : `${ch.progressPercent}%`}
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                      {ch.unlocked ? `“${ch.quoteVi}”` : ch.requirementVi}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Nhiệm vụ Ngày & Tuần */}
+          {Array.isArray(storyData?.quests) && storyData.quests.length > 0 && (
+            <section className="card" style={{ display: 'grid', gap: 8 }}>
+              <h3 style={{ margin: 0 }}>Nhiệm vụ Ngày &amp; Tuần</h3>
+              {questNoticeVi && <div className="notice-banner notice-info">{questNoticeVi}</div>}
+              {storyData.quests.map((q) => {
+                const ready = q.progress >= q.target && !q.claimed;
+                return (
+                  <div key={q.questId} className="mc-title-card">
+                    <div style={{ minWidth: 0, flex: '1 1 180px' }}>
+                      <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>
+                        {q.titleVi}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                        {q.period === 'daily' ? 'Hằng ngày' : 'Hằng tuần'} · {q.progress}/{q.target} · +{q.rewardCoins} Xu
+                      </div>
+                    </div>
+                    {q.claimed ? (
+                      <span className="pill pill-green">Đã nhận</span>
+                    ) : ready ? (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-compact"
+                        style={{ minHeight: 44, whiteSpace: 'nowrap' }}
+                        onClick={() => void handleClaimQuest(q.questId)}
+                      >
+                        Nhận thưởng
+                      </button>
+                    ) : (
+                      <span className="pill pill-muted">{q.progress}/{q.target}</span>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          {/* Quầy nước & Góc 2D tùy chọn (gọn gàng, không còn thanh 7 nút rối mắt) */}
+          <section className="card card-green" aria-label="Quầy nước và không gian 2D">
+            <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: showBaristaDrawer || show2dPanel ? 10 : 0 }}>
+              <span className="pill pill-green">Nhân vật: {curHero.nameVi}</span>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn btn-amber btn-compact"
+                  style={{ minHeight: 44, whiteSpace: 'nowrap' }}
                   onClick={() => setShowBaristaDrawer((v) => !v)}
                 >
-                  {showBaristaDrawer ? 'Đóng quầy nước' : 'Mở quầy nước'}
+                  {showBaristaDrawer ? 'Đóng quầy' : 'Quầy nước'}
                 </button>
-              )}
-              <button
-                type="button"
-                className={`btn btn-compact ${showTouchJoy ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => {
-                  setShowTouchJoy((v) => !v);
-                  sendJoyToGodot(0, 0);
-                  setJoyKnob({ x: 0, y: 0 });
-                }}
-              >
-                {showTouchJoy ? 'Ẩn cần lái' : 'Hiện cần lái'}
-              </button>
-              {fullscreen && isPortraitViewport && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact"
-                  onClick={() => setForceLandscapeRotate((v) => !v)}
-                >
-                  {forceLandscapeRotate ? 'Khung dọc' : 'Xoay ngang'}
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-amber btn-compact"
-                onClick={() => {
-                  const nextFs = !fullscreen;
-                  setFullscreen(nextFs);
-                  if (nextFs) {
-                    setForceLandscapeRotate(true);
-                    setShowTouchJoy(true);
-                    const scr = window.screen as Screen & {
-                      orientation?: { lock?: (mode: string) => Promise<void>; unlock?: () => void };
-                    };
-                    scr?.orientation?.lock?.('landscape').catch(() => undefined);
-                  } else {
-                    sendJoyToGodot(0, 0);
-                    setJoyKnob({ x: 0, y: 0 });
-                    const scr = window.screen as Screen & {
-                      orientation?: { unlock?: () => void };
-                    };
-                    try {
-                      scr?.orientation?.unlock?.();
-                    } catch {
-                      // ignore
-                    }
-                  }
-                }}
-              >
-                {fullscreen ? 'Thu gọn' : 'Xoay ngang'}
-              </button>
-              {onExitGame && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact"
-                  onClick={() => {
-                    sendJoyToGodot(0, 0);
-                    setJoyKnob({ x: 0, y: 0 });
-                    setFullscreen(false);
-                    try {
-                      const scr = window.screen as Screen & {
-                        orientation?: { unlock?: () => void };
-                      };
-                      scr?.orientation?.unlock?.();
-                    } catch {
-                      // ignore
-                    }
-                    onExitGame();
-                  }}
-                >
-                  Thoát game
-                </button>
-              )}
+                {!godotUnavailable && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    style={{ minHeight: 44, whiteSpace: 'nowrap' }}
+                    onClick={() => setShow2dPanel((v) => !v)}
+                  >
+                    {show2dPanel ? 'Ẩn góc 2D' : 'Mở góc 2D'}
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
 
           {showBaristaDrawer && (
             <div className="sub-box-soft mc-enter" style={{ marginBottom: 12 }}>
@@ -685,6 +807,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
                     <button
                       type="button"
                       className="btn btn-secondary btn-compact"
+                      style={{ minHeight: 44 }}
                       disabled={buyingItem}
                       onClick={() => void handleBuyBarista(dr.name, dr.cost)}
                     >
@@ -693,181 +816,132 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
                   </div>
                 ))}
               </div>
-              {wallet?.recentLedger && wallet.recentLedger.length > 0 && (
-                <div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: 4 }}>
-                    Biến động Xu &amp; Sao gần đây:
-                  </div>
-                  <div style={{ display: 'grid', gap: 4, maxHeight: 140, overflowY: 'auto' }}>
-                    {wallet.recentLedger.slice(0, 6).map((lg) => (
-                      <div
-                        key={String(lg.id)}
-                        className="row-between"
-                        style={{ fontSize: '0.8rem', padding: '4px 6px' }}
-                      >
-                        <span>{lg.reasonVi}</span>
-                        <strong
-                          style={{
-                            color: lg.delta >= 0 ? 'var(--green-main)' : 'var(--amber-main)',
-                          }}
-                        >
-                          {lg.delta >= 0 ? `+${lg.delta}` : lg.delta}{' '}
-                          {lg.currency === 'stars' ? 'Sao' : 'Xu'}
-                        </strong>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
-          {!loaded && !godotUnavailable && (
-            <div className="sub-box-soft" style={{ textAlign: 'center', marginBottom: 10 }}>
-              Khôi đang pha tách nước ấm, chờ chút nhé...
-            </div>
-          )}
-
-          <div className="cafe-iframe-wrap">
-            {godotUnavailable ? (
-              <div
-                className="cafe-fallback-card mc-enter"
-                data-testid="cafe-godot-fallback"
-                role="status"
-                aria-label="Không gian 2D đang tạm nghỉ"
-              >
-                <span className="pill pill-amber">Quán Học Bình Minh</span>
-                <h3 style={{ margin: 0, fontSize: '1.16rem', color: '#F7FAFF' }}>
-                  Không gian 2D đang chuẩn bị
-                </h3>
-                <p style={{ margin: 0, maxWidth: 420, fontSize: '0.92rem', color: '#C7D3E8', lineHeight: 1.5 }}>
-                  Bạn có thể mở Quầy pha chế, vào Giao hữu 1v1 hoặc quay lại luyện đề ngay nhé.
-                </p>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
-                  <button
-                    type="button"
-                    className="btn btn-amber btn-compact"
-                    onClick={() => setSpaceTab('duel')}
-                  >
-                    Giao hữu 1v1
-                  </button>
-                  {onExitGame ? (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-compact"
-                      onClick={onExitGame}
-                    >
-                      Quay lại
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            ) : (
-            <iframe
-              ref={iframeRef}
-              src={`/godot-cafe/index.html?v=${encodeURIComponent(CURRENT_WEB_BUILD_ID)}`}
-              title="Phòng học MindClock"
-              className="cafe-iframe"
-              allow="microphone; autoplay; fullscreen"
-              onLoad={() => {
-                try {
-                  const frameDoc = iframeRef.current?.contentDocument;
-                  if (frameDoc) {
-                    const hasRoot = Boolean(frameDoc.getElementById('root'));
-                    const hasCanvas = Boolean(frameDoc.querySelector('canvas'));
-                    if (hasRoot && !hasCanvas) {
-                      setGodotUnavailable(true);
-                      setLoaded(false);
-                      return;
-                    }
-                  }
-                } catch {
-                  // Cross-origin frame allowed
-                }
-                setLoaded(true);
-                if (loadTimerRef.current !== null) window.clearTimeout(loadTimerRef.current);
-                loadTimerRef.current = window.setTimeout(() => {
-                  loadTimerRef.current = null;
-                  pushStateRef.current();
-                }, 550);
-              }}
-            />
-            )}
-
-            {showTouchJoy && !godotUnavailable && (
-              <>
-                <div
-                  className="cafe-touch-joy-pad"
-                  role="application"
-                  aria-label="Cần điều khiển di chuyển 4 hướng"
-                  data-testid="cafe-touch-joystick"
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    joyOriginRef.current = {
-                      pointerId: e.pointerId,
-                      startX: e.clientX,
-                      startY: e.clientY,
-                    };
-                    setJoyKnob({ x: 0, y: 0 });
-                  }}
-                  onPointerMove={(e) => {
-                    const orig = joyOriginRef.current;
-                    if (!orig || orig.pointerId !== e.pointerId) return;
-                    e.preventDefault();
-                    const isRotated90 = fullscreen && forceLandscapeRotate && isPortraitViewport;
-                    const vec = computeLandscapeJoystickVector(
-                      e.clientX - orig.startX,
-                      e.clientY - orig.startY,
-                      38,
-                      isRotated90
-                    );
-                    setJoyKnob({ x: vec.knobX, y: vec.knobY });
-                    sendJoyToGodot(vec.normX, vec.normY);
-                  }}
-                  onPointerUp={(e) => {
-                    if (joyOriginRef.current?.pointerId === e.pointerId) {
-                      joyOriginRef.current = null;
-                      setJoyKnob({ x: 0, y: 0 });
-                      sendJoyToGodot(0, 0);
-                    }
-                  }}
-                  onPointerCancel={() => {
-                    joyOriginRef.current = null;
-                    setJoyKnob({ x: 0, y: 0 });
+          {show2dPanel && !godotUnavailable && (
+            <div className={fullscreen ? (forceLandscapeRotate && isPortraitViewport ? 'cafe-fullscreen-rotated-90' : 'cafe-fullscreen-stage') : ''}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  style={{ minHeight: 44 }}
+                  onClick={() => {
+                    setShowTouchJoy((v) => !v);
                     sendJoyToGodot(0, 0);
+                    setJoyKnob({ x: 0, y: 0 });
                   }}
                 >
-                  <div
-                    className="cafe-touch-joy-knob"
-                    style={{
-                      transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)`,
-                    }}
-                  />
+                  {showTouchJoy ? 'Ẩn cần lái' : 'Hiện cần lái'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-amber btn-compact"
+                  style={{ minHeight: 44 }}
+                  onClick={() => setFullscreen((v) => !v)}
+                >
+                  {fullscreen ? 'Thu gọn' : 'Toàn màn'}
+                </button>
+              </div>
+              {!loaded && (
+                <div className="sub-box-soft" style={{ textAlign: 'center', marginBottom: 10 }}>
+                  Khôi đang pha tách nước ấm, chờ chút nhé...
                 </div>
+              )}
+              <div className="cafe-iframe-wrap">
+                <iframe
+                  ref={iframeRef}
+                  src={`/godot-cafe/index.html?v=${encodeURIComponent(CURRENT_WEB_BUILD_ID)}`}
+                  title="Phòng học MindClock"
+                  className="cafe-iframe"
+                  allow="microphone; autoplay; fullscreen"
+                  onLoad={() => {
+                    try {
+                      const frameDoc = iframeRef.current?.contentDocument;
+                      if (frameDoc) {
+                        const hasRoot = Boolean(frameDoc.getElementById('root'));
+                        const hasCanvas = Boolean(frameDoc.querySelector('canvas'));
+                        if (hasRoot && !hasCanvas) {
+                          setGodotUnavailable(true);
+                          setLoaded(false);
+                          return;
+                        }
+                      }
+                    } catch {
+                      // Cross-origin frame allowed
+                    }
+                    setLoaded(true);
+                    if (loadTimerRef.current !== null) window.clearTimeout(loadTimerRef.current);
+                    loadTimerRef.current = window.setTimeout(() => {
+                      loadTimerRef.current = null;
+                      pushStateRef.current();
+                    }, 550);
+                  }}
+                />
+                {showTouchJoy && (
+                  <>
+                    <div
+                      className="cafe-touch-joy-pad"
+                      role="application"
+                      aria-label="Cần điều khiển di chuyển 4 hướng"
+                      data-testid="cafe-touch-joystick"
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        joyOriginRef.current = {
+                          pointerId: e.pointerId,
+                          startX: e.clientX,
+                          startY: e.clientY,
+                        };
+                        setJoyKnob({ x: 0, y: 0 });
+                      }}
+                      onPointerMove={(e) => {
+                        const orig = joyOriginRef.current;
+                        if (!orig || orig.pointerId !== e.pointerId) return;
+                        e.preventDefault();
+                        const isRotated90 = fullscreen && forceLandscapeRotate && isPortraitViewport;
+                        const vec = computeLandscapeJoystickVector(
+                          e.clientX - orig.startX,
+                          e.clientY - orig.startY,
+                          38,
+                          isRotated90
+                        );
+                        setJoyKnob({ x: vec.knobX, y: vec.knobY });
+                        sendJoyToGodot(vec.normX, vec.normY);
+                      }}
+                      onPointerUp={(e) => {
+                        if (joyOriginRef.current?.pointerId === e.pointerId) {
+                          joyOriginRef.current = null;
+                          setJoyKnob({ x: 0, y: 0 });
+                          sendJoyToGodot(0, 0);
+                        }
+                      }}
+                      onPointerCancel={() => {
+                        joyOriginRef.current = null;
+                        setJoyKnob({ x: 0, y: 0 });
+                        sendJoyToGodot(0, 0);
+                      }}
+                    >
+                      <div
+                        className="cafe-touch-joy-knob"
+                        style={{
+                          transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)`,
+                        }}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
 
-                <div className="cafe-touch-actions" style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.35)' }}
-                    onClick={() => triggerGodotAction('dodge')}
-                  >
-                    Né đòn
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-amber btn-compact"
-                    style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.35)' }}
-                    onClick={() => triggerGodotAction('interact')}
-                  >
-                    Tương tác
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+          {godotUnavailable && (
+            <div className="notice-banner notice-info" data-testid="cafe-godot-fallback" role="status">
+              <span>Chế độ 2D đang tạm nghỉ — bạn vẫn học, săn Boss và đua Bảng vàng bình thường nhé.</span>
+            </div>
+          )}
         </section>
+        </>
       )}
     </div>
   );

@@ -57,6 +57,19 @@ ORDERED_TABLE_NAMES: tuple[str, ...] = (
     'group_study_schedules',
     'group_study_schedule_members',
     'group_mistake_bounties',
+    'web_push_subscriptions',
+    'ai_quota_counters',
+    'ai_work_backups',
+    'exam_matrices',
+    'exam_matrix_cells',
+    'study_sprints',
+    'study_sprint_days',
+    'group_alarm_enrollments',
+    'rank_ledger',
+    'player_rank_projections',
+    'daily_quest_instances',
+    'fsrs6_card_states',
+    'adaptive_topic_mastery',
 )
 
 
