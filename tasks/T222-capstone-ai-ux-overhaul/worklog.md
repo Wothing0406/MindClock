@@ -1,0 +1,6 @@
+# Worklog — T222
+
+- 2027-01-02: Chạy 4 builder song song trên `workspace:"share"` (`ai-model-builder` `057d5ab`, `npc-notif-builder` `ec0da38`, `web-ux-builder` `bb0cf64`, `android-widget-builder` `4052fe1`). Gộp sạch vào `main` (`e3c58ac`), 0 xung đột.
+- 2027-01-02: Bump phiên bản `0.4.0+6` / `2027.01.02-t222` / `mindclock-ios-shell-v22`. Sửa lỗi test cũ do đổi năm (`test_t169` `'2026.'` -> `('2026.', '2027.')`), `MindClockWidgetFormatterTest.kt` (`[Done]` -> `✓`), `wellbeing_and_review_card.dart` (`Row` -> `Wrap`), và 3 assertion vitest (`t173`, `t221`, `t222`).
+- 2027-01-02: Kiểm chứng Live Chrome CDP lần 1 phát hiện: (a) local script chưa dùng chung `shared.db` + `LOCAL_AUTH_JWT_SECRET`, (b) `ShareMilestoneCardModal` bị kẹp trong `transform` của `.mc-enter` -> bọc `createPortal(..., document.body)`, (c) `TodayMiniWidgetCard` cắt chữ trên `390px` -> `"Chưa hẹn"` / `"0 việc"`, (d) `"Hồ sơ công khai"` `36px` -> `44px`, (e) `Mầm Sáng` mobile ở `y=0` đè `"Ôn ý yếu"` -> ẩn khi `scrollY <= 80` trên mobile. Chạy lại CDP lần 2 đạt **10/10 views spotless**.
+- 2027-01-02: Đẩy `d180af4` lên `origin/main`. Sync `git archive` (`4,267,533` B) + APK `0.4.0+6` (`93,027,878` B) lên VPS `dell`, rebuild & khởi động sạch `api`, `ios-web-api`, `ios-pwa` (tất cả `healthy`, `app-version` `HTTP 200`, APK `HTTP/2 200`).

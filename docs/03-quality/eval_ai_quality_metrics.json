@@ -1,6 +1,6 @@
 {
   "schemaVersion": "t222-eval-v1",
-  "generatedAt": "2027-01-02T10:48:57.157258+00:00",
+  "generatedAt": "2027-01-02T11:03:40.963610+00:00",
   "summary": {
     "subjectsCovered": 12,
     "itemsEvaluated12Subjects": 72,
@@ -16,7 +16,7 @@
     "diagramAccuracy": 1.0,
     "diagramPassed": 8,
     "diagramTotal": 8,
-    "boss30CongNgheCnMaxTopic": 14,
+    "boss30CongNgheCnMaxTopic": 11,
     "boss30VatLyUnique": 30,
     "boss30VatLyExhaustedWarnings": 0,
     "boss30CongNgheCnExhaustedWarnings": 0,
@@ -45,8 +45,8 @@
       "branchLeak": false,
       "uniqueStems": 6,
       "formats": {
-        "MULTIPLE_CHOICE": 2,
         "TRUE_FALSE": 2,
+        "MULTIPLE_CHOICE": 2,
         "SHORT_ANSWER": 2
       }
     },
@@ -57,9 +57,9 @@
       "branchLeak": false,
       "uniqueStems": 6,
       "formats": {
-        "MULTIPLE_CHOICE": 2,
         "TRUE_FALSE": 2,
-        "SHORT_ANSWER": 2
+        "SHORT_ANSWER": 2,
+        "MULTIPLE_CHOICE": 2
       }
     },
     "SINH_HOC": {
@@ -168,14 +168,14 @@
       "total": 30,
       "unique": 30,
       "maxRepeat": 1,
-      "topTopic": "este_lipid",
-      "topTopicCount": 7,
+      "topTopic": "dien_hoa_kim_loai",
+      "topTopicCount": 8,
       "topics": {
+        "carbohydrate": 5,
+        "polymer": 6,
         "este_lipid": 7,
-        "dien_hoa_kim_loai": 6,
-        "carbohydrate": 7,
-        "polymer": 4,
-        "amine_amino_protein": 6
+        "dien_hoa_kim_loai": 8,
+        "amine_amino_protein": 4
       },
       "archetypeExhaustedWarnings": 0,
       "diagrams": {}
@@ -185,15 +185,15 @@
       "unique": 30,
       "maxRepeat": 1,
       "topTopic": "tu_truong_cam_ung",
-      "topTopicCount": 12,
+      "topTopicCount": 13,
       "topics": {
-        "tu_truong_cam_ung": 12,
+        "tu_truong_cam_ung": 13,
         "vat_ly_nhiet": 10,
-        "khi_ly_tuong": 8
+        "khi_ly_tuong": 7
       },
       "archetypeExhaustedWarnings": 0,
       "diagrams": {
-        "heating_curve": 3,
+        "heating_curve": 4,
         "pv_diagram": 1
       }
     },
@@ -205,19 +205,19 @@
       "topTopicCount": 11,
       "topics": {
         "nguyen_ham_tich_phan": 9,
-        "mau_so_lieu_ghep_nhom": 4,
-        "khao_sat_ham_so": 11,
-        "vecto_khong_gian_oxyz": 6
+        "vecto_khong_gian_oxyz": 7,
+        "mau_so_lieu_ghep_nhom": 3,
+        "khao_sat_ham_so": 11
       },
       "archetypeExhaustedWarnings": 4,
       "diagrams": {
-        "space_oxyz": 4,
-        "bar_chart": 1,
-        "shaded_region": 3,
-        "variation_table": 5,
         "space_pyramid": 2,
-        "function_graph": 1,
-        "solid_cross_section": 1
+        "space_oxyz": 5,
+        "bar_chart": 1,
+        "variation_table": 2,
+        "shaded_region": 3,
+        "solid_cross_section": 1,
+        "cylinder_cone": 1
       }
     },
     "CONG_NGHE_CN": {
@@ -225,10 +225,10 @@
       "unique": 30,
       "maxRepeat": 1,
       "topTopic": "dien_gia_dinh_an_toan",
-      "topTopicCount": 14,
+      "topTopicCount": 11,
       "topics": {
-        "linh_kien_dien_tu_co_ban": 8,
-        "dien_gia_dinh_an_toan": 14,
+        "dien_gia_dinh_an_toan": 11,
+        "linh_kien_dien_tu_co_ban": 11,
         "ky_thuat_dien_ba_pha": 8
       },
       "archetypeExhaustedWarnings": 0,
@@ -240,12 +240,12 @@
       "total": 30,
       "unique": 30,
       "maxRepeat": 1,
-      "topTopic": "moi_truong_nuoi_thuy_san",
+      "topTopic": "lam_nghiep_ben_vung",
       "topTopicCount": 11,
       "topics": {
-        "moi_truong_nuoi_thuy_san": 11,
+        "moi_truong_nuoi_thuy_san": 10,
         "lam_nghiep_ben_vung": 11,
-        "lam_nghiep_tong_quan": 8
+        "lam_nghiep_tong_quan": 9
       },
       "archetypeExhaustedWarnings": 0,
       "diagrams": {}

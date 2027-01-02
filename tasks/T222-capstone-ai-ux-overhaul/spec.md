@@ -1,0 +1,10 @@
+# Spec — T222 Capstone Overhaul
+
+## Acceptance Criteria (AC)
+- **AC-1 (Neuro-Symbolic Dual-Pass):** `ai_dual_pass_verifier.py` gọi trực tiếp `sympy_verifier.verify_expression_equivalence` khi câu hỏi có `verifyEquation`/`verifyExpressions`, từ chối biểu thức sai (`SYMPY_EQUIVALENCE_FAILED`), retry tối đa 2 lần rồi rơi êm `verified_bank`. `question_generator.py` đính kèm `verifierMeta` (ẩn khỏi UI học sinh).
+- **AC-2 (Adaptive Model 2 tầng):** `adaptive_elo.py` cài đặt Shifted-Logistic Elo (`g=0.25/0.50/0.0`) kết hợp `fsrs6_scheduler.py` DSR, lưu bền theo `(user_id, subject_code, topic_code)`, cấp gợi ý độ khó, Boss lỗi sai (Minh), độ sâu gợi ý (Linh), đồ uống/nhịp nghỉ theo giờ (Khôi — không gợi ý cà phê sau 20:00). `training_event_logger.py` + `scripts/export_dataset.py` xuất `train_sft.jsonl`/`train_critic.jsonl` ẩn danh; `scripts/eval_ai_quality.py` đo số liệu thật toàn 12 môn.
+- **AC-3 (QA-008 Đóng):** `CONG_NGHE_CN` cân bằng chủ đề `<= 15/30`, `VAT_LY` `30/30` unique không `archetype_exhausted`.
+- **AC-4 (4-NPC Arbiter & Notification Inbox):** Single-speaker `ACTIVE_TURN`, cooldown (Khôi 30s, Linh 10s, Minh 45s, Bảo 25s), chống lặp 5 câu, offline fallback; bảng `user_notifications` bền vững + `/api/v1/notifications` CRUD.
+- **AC-5 (Web Design System, Popups, Widget & QA-007/QA-009):** `ToastStack`, `NotificationCenterDrawer`, `TodayMiniWidgetCard`, `MasteryReadinessCard` (0 nhãn kỹ thuật), `NpcCompanionStrip`, thẻ `9:16` nâng cấp; `FloatingMiniPetOverlay` không đè nút/chữ ở `y=0` (`QA-007`); mọi nút mobile `>= 44px` (`QA-009`).
+- **AC-6 (Android Widget & Flutter Sync):** Widget màn hình chính hiển thị `streakDays`, `masteryLabelVi`, `nextAlarmLabelVi`, `✓` tiếng Việt, 2 nút 1 chạm (`Vào bàn học`, `Báo thức`), deep-link vào đúng tab; `MindClockToast`, `NotificationCenterSheet`, `MasteryReadinessCard` trong Flutter.
+- **AC-7 (Evidence Gate, APK & Deploy):** Mọi test suite pass 100%, Chrome CDP `1280x800` & `390x844` pass 0 console error / 0 overlap / 0 jargon / 0 `<44px` mobile button, APK `0.4.0+6` build sạch, deploy live VPS `dell` HTTP 200, báo cáo `docs/03-quality/05-bao-cao-danh-gia-he-thong-ai-va-do-an.md` với số liệu thật.
