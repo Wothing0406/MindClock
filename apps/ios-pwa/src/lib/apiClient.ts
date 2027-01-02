@@ -1,5 +1,6 @@
 import {
   ActiveFocusShift,
+  AdaptiveProfileResponse,
   AiQuotaStatus,
   AiWorkBackupItem,
   AlarmChallengeMode,
@@ -24,6 +25,10 @@ import {
   HubData,
   IosSyncStatus,
   LeaderboardEntryItem,
+  NotificationInboxItem,
+  NotificationInboxResponse,
+  NpcArbiterTurnRequest,
+  NpcArbiterTurnResponse,
   PendingOfflineCompletion,
   Fsrs6Part2OptimizeResult,
   IfThenPlanResult,
@@ -2671,6 +2676,101 @@ export const iosApi = {
     messageVi?: string;
   }> {
     return requestJson(`/v1/groups/${encodeURIComponent(groupId)}/daily-subject`);
+  },
+
+  // ---------------- T222: NOTIFICATIONS, ADAPTIVE READINESS & 4-NPC ARBITER ----------------
+  async fetchNotificationsInbox(): Promise<NotificationInboxResponse> {
+    const raw = await requestJson<{
+      items?: Array<Record<string, unknown>>;
+      unreadCount?: number;
+    }>('/api/v1/notifications');
+    const items: NotificationInboxItem[] = (Array.isArray(raw.items) ? raw.items : []).map(
+      (it, idx) => ({
+        notificationId: String(it.notificationId || it.id || `ntf_${idx}`),
+        category: String(it.category || 'study'),
+        titleVi: String(it.titleVi || 'Thông báo'),
+        bodyVi: String(it.bodyVi || ''),
+        actionRoute: it.actionRoute ? String(it.actionRoute) : null,
+        isRead: Boolean(it.isRead),
+        createdAtIso: String(it.createdAtIso || new Date().toISOString()),
+      })
+    );
+    const unreadCount =
+      typeof raw.unreadCount === 'number'
+        ? raw.unreadCount
+        : items.filter((n) => !n.isRead).length;
+    return { items, unreadCount };
+  },
+
+  async markNotificationRead(
+    notificationId: string
+  ): Promise<{ ok?: boolean; notificationId?: string; isRead?: boolean }> {
+    return requestJson(
+      `/api/v1/notifications/${encodeURIComponent(notificationId)}/read`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  async markAllNotificationsRead(): Promise<{ ok?: boolean; unreadCount?: number }> {
+    return requestJson('/api/v1/notifications/read-all', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  async fetchAdaptiveProfile(subjectCode?: string): Promise<AdaptiveProfileResponse> {
+    const qs = subjectCode ? `?subjectCode=${encodeURIComponent(subjectCode)}` : '';
+    const raw = await requestJson<Record<string, unknown>>(`/api/v1/adaptive/profile${qs}`);
+    const topicsRaw = Array.isArray(raw.topics)
+      ? (raw.topics as Array<Record<string, unknown>>)
+      : [];
+    const bossRaw = (raw.bossRecommendation || null) as Record<string, unknown> | null;
+    return {
+      overallMasteryPercent: Number(raw.overallMasteryPercent ?? 0),
+      masteryBandVi: String(raw.masteryBandVi || 'Cần củng cố'),
+      challengeTier: Math.min(4, Math.max(1, Number(raw.challengeTier ?? 1))),
+      challengeLabelVi: String(raw.challengeLabelVi || 'Khởi động'),
+      topics: topicsRaw.map((tp) => ({
+        topicCode: String(tp.topicCode || ''),
+        topicTitleVi: String(tp.topicTitleVi || 'Chuyên đề'),
+        masteryPercent: Number(tp.masteryPercent ?? 0),
+        masteryBandVi: String(tp.masteryBandVi || 'Cần củng cố'),
+        retrievabilityPercent: Number(tp.retrievabilityPercent ?? 0),
+        isDue: Boolean(tp.isDue),
+      })),
+      bossRecommendation: bossRaw
+        ? {
+            topicCode: String(bossRaw.topicCode || ''),
+            topicTitleVi: String(bossRaw.topicTitleVi || 'Chuyên đề cần ôn'),
+            reasonVi: String(bossRaw.reasonVi || ''),
+          }
+        : null,
+      linhHintMode: String(raw.linhHintMode || 'step_by_step'),
+      khoiPaceTipVi: String(raw.khoiPaceTipVi || ''),
+      suggestedDrinkVi: String(raw.suggestedDrinkVi || ''),
+    };
+  },
+
+  async requestNpcArbiterTurn(
+    body: NpcArbiterTurnRequest
+  ): Promise<NpcArbiterTurnResponse> {
+    const raw = await requestJson<Record<string, unknown>>('/api/v1/npc/arbiter/turn', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return {
+      activeNpcId: String(raw.activeNpcId || 'khoi'),
+      displayNameVi: String(raw.displayNameVi || 'Khôi'),
+      roleLabelVi: String(raw.roleLabelVi || 'Giữ nhịp học'),
+      state: String(raw.state || 'ACTIVE_TURN'),
+      messageVi: String(raw.messageVi || ''),
+      ctaLabelVi: String(raw.ctaLabelVi || 'Vào bàn học'),
+      ctaAction: String(raw.ctaAction || 'open_cafe'),
+      cooldownUntilIso: raw.cooldownUntilIso ? String(raw.cooldownUntilIso) : null,
+      suppressedCandidates: Array.isArray(raw.suppressedCandidates)
+        ? raw.suppressedCandidates.map(String)
+        : [],
+    };
   },
 };
 

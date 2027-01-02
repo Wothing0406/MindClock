@@ -8,6 +8,8 @@ interface ShareMilestoneCardModalProps {
   subjectCode: string;
   headlineVi: string;
   sublineVi: string;
+  masteryBandVi?: string;
+  suggestedDrinkVi?: string;
   onClose: () => void;
 }
 
@@ -18,6 +20,8 @@ export const ShareMilestoneCardModal: React.FC<ShareMilestoneCardModalProps> = (
   subjectCode,
   headlineVi,
   sublineVi,
+  masteryBandVi,
+  suggestedDrinkVi,
   onClose,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -84,11 +88,36 @@ export const ShareMilestoneCardModal: React.FC<ShareMilestoneCardModalProps> = (
     ctx.font = '24px system-ui, sans-serif';
     ctx.fillText(sublineVi.slice(0, 42), 84, 555);
 
+    // Mastery band & Khôi's drink badge
+    let badgeY = 650;
+    if (masteryBandVi && masteryBandVi.trim()) {
+      ctx.fillStyle = 'rgba(18, 111, 115, 0.55)';
+      ctx.fillRect(56, badgeY, w - 112, 74);
+      ctx.strokeStyle = 'rgba(94, 234, 212, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(56, badgeY, w - 112, 74);
+      ctx.fillStyle = '#ccfbf1';
+      ctx.font = 'bold 25px system-ui, sans-serif';
+      ctx.fillText(`Độ vững: ${masteryBandVi.trim().slice(0, 28)}`, 84, badgeY + 46);
+      badgeY += 94;
+    }
+
+    if (suggestedDrinkVi && suggestedDrinkVi.trim()) {
+      ctx.fillStyle = 'rgba(199, 123, 16, 0.32)';
+      ctx.fillRect(56, badgeY, w - 112, 74);
+      ctx.strokeStyle = 'rgba(252, 211, 77, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(56, badgeY, w - 112, 74);
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 24px system-ui, sans-serif';
+      ctx.fillText(`Khôi mời: ${suggestedDrinkVi.trim().slice(0, 28)}`, 84, badgeY + 46);
+    }
+
     // Footer
     ctx.fillStyle = '#94a3b8';
     ctx.font = '24px system-ui, sans-serif';
     ctx.fillText(`${alias || 'Học sinh'} · mindclock.online`, 56, h - 72);
-  }, [open, alias, streakDays, subjLabel, headlineVi, sublineVi]);
+  }, [open, alias, streakDays, subjLabel, headlineVi, sublineVi, masteryBandVi, suggestedDrinkVi]);
 
   if (!open) return null;
 
@@ -130,10 +159,21 @@ export const ShareMilestoneCardModal: React.FC<ShareMilestoneCardModalProps> = (
       <div className="modal-sheet" style={{ maxWidth: 400, display: 'grid', gap: 12 }}>
         <div className="row-between">
           <h3 style={{ margin: 0 }}>Thẻ khoe thành tích</h3>
-          <button type="button" className="btn btn-ghost btn-compact" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-compact"
+            style={{ minHeight: 44, minWidth: 44 }}
+            onClick={onClose}
+          >
             Đóng
           </button>
         </div>
+        {(masteryBandVi || suggestedDrinkVi) && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
+            {masteryBandVi && <span className="pill pill-green">{masteryBandVi}</span>}
+            {suggestedDrinkVi && <span className="pill pill-amber">{suggestedDrinkVi}</span>}
+          </div>
+        )}
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <canvas
             ref={canvasRef}

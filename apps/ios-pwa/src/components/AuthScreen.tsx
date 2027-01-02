@@ -480,7 +480,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         <button
                           type="button"
                           className="btn btn-ghost btn-compact"
-                          style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.84rem', whiteSpace: 'nowrap' }}
+                          style={{ minHeight: 44, minWidth: 44, padding: '6px 12px', fontSize: '0.84rem', whiteSpace: 'nowrap' }}
                           onClick={() => setShowPassword((v) => !v)}
                         >
                           {showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
@@ -649,7 +649,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <button
                     type="button"
                     className="btn btn-ghost btn-compact"
-                    style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.84rem', whiteSpace: 'nowrap' }}
+                    style={{ minHeight: 44, minWidth: 44, padding: '6px 12px', fontSize: '0.84rem', whiteSpace: 'nowrap' }}
                     onClick={() => setShowPassword((v) => !v)}
                   >
                     {showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
@@ -700,7 +700,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <button
                     type="button"
                     className="btn btn-ghost btn-compact"
-                    style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.86rem', whiteSpace: 'nowrap' }}
+                    style={{ minHeight: 44, minWidth: 44, padding: '6px 12px', fontSize: '0.86rem', whiteSpace: 'nowrap' }}
                     onClick={() => {
                       setMode('forgot');
                       setForgotStep('request');
@@ -754,7 +754,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       <button
                         type="button"
                         className="btn btn-ghost btn-compact"
-                        style={{ minHeight: 36, padding: '4px 8px', textDecoration: 'underline', whiteSpace: 'nowrap' }}
+                        style={{ minHeight: 44, padding: '6px 10px', textDecoration: 'underline', whiteSpace: 'nowrap' }}
                         onClick={() => setShowPolicyModal(true)}
                       >
                         Quy định riêng tư

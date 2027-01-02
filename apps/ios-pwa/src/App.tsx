@@ -3,6 +3,11 @@ import { AuthScreen } from './components/AuthScreen';
 import { AvatarBadgeView } from './components/AvatarBadgeView';
 import { FloatingMiniPetOverlay } from './components/FloatingMiniPetOverlay';
 import { MindClockLogo } from './components/MindClockLogo';
+import {
+  NotificationBellButton,
+  NotificationCenterDrawer,
+} from './components/NotificationCenterDrawer';
+import { ToastStack } from './components/ToastStack';
 import { TodayDashboardScreen } from './components/TodayDashboardScreen';
 import { WakeChallengeScreen } from './components/WakeChallengeScreen';
 import { WebAlarmRingerModal } from './components/WebAlarmRingerModal';
@@ -111,9 +116,11 @@ import {
   AppNotificationItem,
   CommitmentGroupHubWire,
   HubData,
+  NotificationInboxItem,
   ProgressSummarySnapshot,
   SharedWalletSnapshot,
   TimetableSlotItem,
+  ToastItem,
 } from './types';
 
 const THEME_STORAGE_KEY = 'mc_theme_mode_v1';
@@ -243,9 +250,7 @@ export const App: React.FC = () => {
     repairMistakes?: boolean;
   } | null>(launchParams.isStartExam ? { subTab: 'exam', timedExam: true } : null);
   const [showGroupsModal, setShowGroupsModal] = useState<boolean>(launchParams.isOpenGroup);
-  const [petCollapsed, setPetCollapsed] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 640 : false
-  );
+  const [petCollapsed, setPetCollapsed] = useState<boolean>(true);
 
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
     try {
@@ -281,11 +286,43 @@ export const App: React.FC = () => {
   const [loadingHub, setLoadingHub] = useState<boolean>(false);
   const [hubErrorVi, setHubErrorVi] = useState<string | null>(null);
   const [actionBannerVi, setActionBannerVi] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [pendingSyncCount, setPendingSyncCount] = useState<number>(
     () => loadPendingOutbox().length
   );
   const [notifications, setNotifications] = useState<AppNotificationItem[]>([]);
+  const [inboxItems, setInboxItems] = useState<NotificationInboxItem[]>([]);
+  const [inboxUnreadCount, setInboxUnreadCount] = useState<number>(0);
+  const [inboxLoading, setInboxLoading] = useState<boolean>(false);
+  const [inboxErrorVi, setInboxErrorVi] = useState<string | null>(null);
+  const [inboxBusyReadAll, setInboxBusyReadAll] = useState<boolean>(false);
   const [showNotifTray, setShowNotifTray] = useState<boolean>(false);
+
+  const pushToast = useCallback(
+    (messageVi: string, tone: ToastItem['tone'] = 'ok') => {
+      const clean = sanitizeUserFacingNoticeVi(messageVi);
+      setToasts((prev) =>
+        [
+          ...prev,
+          {
+            id: `tst_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            messageVi: clean,
+            tone,
+          },
+        ].slice(-3)
+      );
+    },
+    []
+  );
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    if (!actionBannerVi) return;
+    pushToast(actionBannerVi, 'ok');
+  }, [actionBannerVi, pushToast]);
 
   const iosEnv = detectIosEnvironment();
   const isGuestLocalMode = session?.idToken === 'local_guest_alarm_only';
@@ -309,19 +346,81 @@ export const App: React.FC = () => {
   }, [session?.user.userId]);
 
   const pushAppNotification = useCallback((titleVi: string, bodyVi: string) => {
+    const newId = `ntf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const nowIso = new Date().toISOString();
     setNotifications((prev) =>
       [
         {
-          id: `ntf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          id: newId,
           titleVi,
           bodyVi,
-          createdAtIso: new Date().toISOString(),
+          createdAtIso: nowIso,
           unread: true,
         },
         ...prev,
       ].slice(0, 12)
     );
+    setInboxItems((prev) => [
+      {
+        notificationId: newId,
+        category: 'group',
+        titleVi,
+        bodyVi,
+        actionRoute: '/today',
+        isRead: false,
+        createdAtIso: nowIso,
+      },
+      ...prev,
+    ]);
+    setInboxUnreadCount((c) => c + 1);
   }, []);
+
+  const loadInbox = useCallback(async () => {
+    if (!session || isGuestLocalMode) {
+      setInboxItems(
+        notifications.map((n) => ({
+          notificationId: n.id,
+          category: 'study',
+          titleVi: n.titleVi,
+          bodyVi: n.bodyVi,
+          isRead: !n.unread,
+          createdAtIso: n.createdAtIso,
+        }))
+      );
+      setInboxUnreadCount(notifications.filter((n) => n.unread).length);
+      setInboxLoading(false);
+      setInboxErrorVi(null);
+      return;
+    }
+    setInboxLoading(true);
+    setInboxErrorVi(null);
+    try {
+      const res = await iosApi.fetchNotificationsInbox();
+      setInboxItems(res.items);
+      setInboxUnreadCount(res.unreadCount);
+    } catch {
+      setInboxItems((prev) =>
+        prev.length > 0
+          ? prev
+          : notifications.map((n) => ({
+              notificationId: n.id,
+              category: 'study',
+              titleVi: n.titleVi,
+              bodyVi: n.bodyVi,
+              isRead: !n.unread,
+              createdAtIso: n.createdAtIso,
+            }))
+      );
+      setInboxErrorVi('Chưa tải được hộp thông báo. Bạn thử lại nhé.');
+    } finally {
+      setInboxLoading(false);
+    }
+  }, [session, isGuestLocalMode, notifications]);
+
+  useEffect(() => {
+    if (!session || isGuestLocalMode) return;
+    void loadInbox();
+  }, [session?.user.userId, isGuestLocalMode]);
 
   useEffect(() => {
     if (!launchParams.handoffToken) return;
@@ -661,7 +760,7 @@ export const App: React.FC = () => {
   const liveCoins = wallet?.coins ?? hub?.walletCoins ?? session.user.coins;
   const liveStars = wallet?.stars ?? 0;
   const focusMins = hub?.todayFocusMinutes ?? 0;
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const unreadCount = inboxUnreadCount || notifications.filter((n) => n.unread).length;
   const customAvatar =
     session.user.customAvatarUrl || loadCustomAvatarDataUrl(session.user.userId);
   const effectiveCgHub = commitmentHub || buildFallbackCommitmentHubFromHubData(hub);
@@ -777,21 +876,21 @@ export const App: React.FC = () => {
               {liveCoins} Xu{liveStars > 0 ? ` · ${liveStars} Sao` : ''}
             </span>
           )}
-          <button
-            type="button"
-            className={`btn btn-compact ${unreadCount > 0 ? 'btn-amber' : 'btn-secondary'}`}
-            style={{ whiteSpace: 'nowrap' }}
+          <NotificationBellButton
+            unreadCount={unreadCount}
             onClick={() => {
-              setShowNotifTray((v) => !v);
-              setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+              soundEngine.playUiTap();
+              const nextOpen = !showNotifTray;
+              setShowNotifTray(nextOpen);
+              if (nextOpen) {
+                void loadInbox();
+              }
             }}
-          >
-            {unreadCount > 0 ? `Báo tin (${unreadCount})` : 'Báo tin'}
-          </button>
+          />
           <button
             type="button"
             className="btn btn-ghost btn-compact"
-            style={{ whiteSpace: 'nowrap' }}
+            style={{ minHeight: 44, minWidth: 44, whiteSpace: 'nowrap' }}
             onClick={() => {
               soundEngine.playUiTap();
               setShowGlobalSettings('display');
@@ -890,32 +989,74 @@ export const App: React.FC = () => {
           </div>
         )}
 
-      {showNotifTray && (
-        <section className="card" aria-label="Bảng thông báo mới">
-          <div className="section-heading">
-            <span>Thông báo hẹn học &amp; nhóm</span>
-            <button
-              type="button"
-              className="btn btn-ghost btn-compact"
-              onClick={() => setShowNotifTray(false)}
-            >
-              Đóng
-            </button>
-          </div>
-          {notifications.length === 0 ? (
-            <div style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
-              Chưa có thông báo mới. Khi bạn bè hẹn học nhóm hoặc giải cứu câu sai, tin nhắn sẽ hiện rõ tại đây.
-            </div>
-          ) : (
-            notifications.map((n) => (
-              <div key={n.id} className="sub-box-soft" style={{ marginBottom: 8 }}>
-                <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>{n.titleVi}</div>
-                <div style={{ fontSize: '0.86rem', marginTop: 2 }}>{n.bodyVi}</div>
-              </div>
-            ))
-          )}
-        </section>
+      <ToastStack items={toasts} onDismiss={dismissToast} />
+      {actionBannerVi && (
+        <span className="sr-only" role="status" aria-live="polite">
+          {actionBannerVi}
+        </span>
       )}
+
+      <NotificationCenterDrawer
+        open={showNotifTray}
+        items={inboxItems}
+        unreadCount={unreadCount}
+        loading={inboxLoading}
+        errorVi={inboxErrorVi}
+        busyReadAll={inboxBusyReadAll}
+        onClose={() => setShowNotifTray(false)}
+        onRetry={() => void loadInbox()}
+        onMarkRead={(item) => {
+          if (!item.isRead) {
+            setInboxItems((prev) =>
+              prev.map((it) =>
+                it.notificationId === item.notificationId ? { ...it, isRead: true } : it
+              )
+            );
+            setInboxUnreadCount((c) => Math.max(0, c - 1));
+            setNotifications((prev) =>
+              prev.map((n) =>
+                n.id === item.notificationId ? { ...n, unread: false } : n
+              )
+            );
+            if (!isGuestLocalMode) {
+              void iosApi.markNotificationRead(item.notificationId).catch(() => undefined);
+            }
+          }
+          if (item.actionRoute?.includes('cafe')) {
+            setShowNotifTray(false);
+            setActiveTab('cafe');
+          } else if (item.actionRoute?.includes('group')) {
+            setShowNotifTray(false);
+            setShowGroupsModal(true);
+          } else if (item.actionRoute?.includes('profile')) {
+            setShowNotifTray(false);
+            setActiveTab('profile');
+          }
+        }}
+        onMarkAllRead={() => {
+          if (inboxBusyReadAll) return;
+          setInboxBusyReadAll(true);
+          setInboxItems((prev) => prev.map((it) => ({ ...it, isRead: true })));
+          setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+          setInboxUnreadCount(0);
+          if (isGuestLocalMode) {
+            setInboxBusyReadAll(false);
+            pushToast('Đã đánh dấu đọc hết thông báo.', 'ok');
+            return;
+          }
+          void iosApi
+            .markAllNotificationsRead()
+            .then(() => {
+              pushToast('Đã đánh dấu đọc hết thông báo.', 'ok');
+            })
+            .catch(() => {
+              pushToast('Đã cập nhật tạm thời, sẽ đồng bộ lại sau.', 'info');
+            })
+            .finally(() => {
+              setInboxBusyReadAll(false);
+            });
+        }}
+      />
 
       {pendingSyncCount > 0 && !isGuestLocalMode && (
         <div className="notice-banner notice-warn">
@@ -1050,7 +1191,7 @@ export const App: React.FC = () => {
         </div>
       ) : null}
 
-      <main key={activeTab} className="mc-tab-enter" style={{ flex: 1 }}>
+      <main key={activeTab} className="main-content mc-tab-enter" style={{ flex: 1 }}>
       {activeTab === 'cafe' ? (
         isGuestLocalMode ? (
           <section className="card card-green" style={{ textAlign: 'center', padding: '24px 16px' }}>
@@ -1175,7 +1316,7 @@ export const App: React.FC = () => {
               wallet={wallet}
               progress={progress}
               confirmedPlan={confirmedPlan}
-              actionBannerVi={actionBannerVi}
+              actionBannerVi={null}
               onPlanUpdated={(nextPlan) => setConfirmedPlan(nextPlan)}
               onWalletUpdated={(nextWallet) => setWallet(nextWallet)}
               onOpenAlarmEditor={(opts) => setAlarmEditorTarget(opts)}

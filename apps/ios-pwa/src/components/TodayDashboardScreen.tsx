@@ -18,6 +18,7 @@ import {
 import { soundEngine } from '../lib/soundEngine';
 import { MathText } from './MathText';
 import {
+  AdaptiveProfileResponse,
   AlarmChallengeMode,
   AlarmItem,
   ExamMatrixItem,
@@ -29,10 +30,13 @@ import {
   TimetableSlotItem,
 } from '../types';
 import { loadStoredMistakes } from '../lib/offlineStore';
+import { MasteryReadinessCard } from './MasteryReadinessCard';
+import { NpcCompanionStrip } from './NpcCompanionStrip';
 import { ShortcutHubCard } from './ShortcutHubCard';
 import { ShareMilestoneCardModal } from './ShareMilestoneCardModal';
 import { StreakFlameBanner } from './StreakFlameBanner';
 import { TodayFocusRoadmapCard } from './TodayFocusRoadmapCard';
+import { TodayMiniWidgetCard } from './TodayMiniWidgetCard';
 
 declare module '../types' {
   interface LearningSummaryView {
@@ -403,6 +407,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
   const [microQuizFeedbackVi, setMicroQuizFeedbackVi] = useState<string | null>(null);
   const [microQuizBusy, setMicroQuizBusy] = useState<boolean>(false);
   const [shareCardOpen, setShareCardOpen] = useState<boolean>(false);
+  const [adaptiveProfile, setAdaptiveProfile] = useState<AdaptiveProfileResponse | null>(null);
 
   // Lịch tuần & Việc hôm nay
   const todayIsoWeekday = now.getDay() === 0 ? 7 : now.getDay();
@@ -718,6 +723,12 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
     .sort((a, b) => a.position - b.position);
   const dayTodos = dailyTodos.filter((t) => t.weekday === selectedDay);
   const effectiveGroupCount = groupCount ?? hub?.groups?.length ?? 0;
+  const planTotalCount = confirmedPlan?.items?.length ?? 0;
+  const planDoneCount = confirmedPlan?.items?.filter((it) => it.completedToday).length ?? 0;
+  const todayTodoList = dailyTodos.filter((t) => t.weekday === todayIsoWeekday);
+  const totalTodayTasks = planTotalCount + todayTodoList.length;
+  const completedTodayTasks =
+    planDoneCount + todayTodoList.filter((t) => t.done).length;
 
   return (
     <div style={{ display: 'grid', gap: 14, paddingBottom: 28 }}>
@@ -731,6 +742,59 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
           <span>{walletNoticeVi}</span>
         </div>
       )}
+
+      {/* 0. Bảng nhanh hôm nay (gọn gàng, 1 chạm vào bàn học & Thẻ 9:16) */}
+      <TodayMiniWidgetCard
+        alarms={allAlarms}
+        streakDays={streakDays}
+        todayCompleted={todaySparkDone}
+        completedTasks={completedTodayTasks}
+        totalTasks={totalTodayTasks}
+        onEnterStudyDesk={onSwitchToCafeTab}
+        onOpenShareCard={() => setShareCardOpen(true)}
+      />
+
+      {/* 0b. Nhân vật đồng hành quán học (1 nhân vật duy nhất nói mỗi lượt) */}
+      <NpcCompanionStrip
+        subjectCode={focusSubjectCode}
+        trigger="today_open"
+        isGuestLocalMode={isGuestLocalMode}
+        onAction={(actionKey) => {
+          if (actionKey === 'open_groups') {
+            onOpenGroupsModal();
+          } else if (actionKey === 'open_weak_topic') {
+            onOpenPracticeModal({
+              subTab: 'exam',
+              subjectCode: focusSubjectCode,
+              repairMistakes: mistakes.length > 0,
+              questionCount: 6,
+            });
+          } else if (actionKey === 'open_practice') {
+            onOpenPracticeModal({
+              subTab: 'exam',
+              subjectCode: focusSubjectCode,
+              questionCount: 6,
+            });
+          } else {
+            onSwitchToCafeTab();
+          }
+        }}
+      />
+
+      {/* 0c. Độ vững kiến thức & mức thử thách */}
+      <MasteryReadinessCard
+        subjectCode={focusSubjectCode}
+        isGuestLocalMode={isGuestLocalMode}
+        onProfileLoaded={setAdaptiveProfile}
+        onPracticeWeakTopic={(subj) =>
+          onOpenPracticeModal({
+            subTab: 'exam',
+            subjectCode: subj,
+            repairMistakes: mistakes.length > 0,
+            questionCount: 6,
+          })
+        }
+      />
 
       {/* 1. Lời mời hẹn học nhóm đang chờ nhận */}
       {(hub?.incomingStudyPacts?.length || 0) > 0 && (
@@ -1887,6 +1951,8 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         subjectCode={microQuiz?.subjectCode || focusSubjectCode}
         headlineVi={todaySparkDone ? 'Đã thắng cái giường!' : 'Hoàn thành ca học!'}
         sublineVi={microQuiz?.tierLabelVi || 'Giữ vững nhịp học mỗi ngày'}
+        masteryBandVi={adaptiveProfile?.masteryBandVi}
+        suggestedDrinkVi={adaptiveProfile?.suggestedDrinkVi}
         onClose={() => setShareCardOpen(false)}
       />
     </div>

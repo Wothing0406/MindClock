@@ -852,3 +852,81 @@ export interface StudySprintItem {
     groupTargetMet: boolean;
   };
 }
+
+export type NotificationCategory =
+  | 'alarm'
+  | 'study'
+  | 'group'
+  | 'achievement'
+  | 'sleep'
+  | string;
+
+export interface NotificationInboxItem {
+  notificationId: string;
+  category: NotificationCategory;
+  titleVi: string;
+  bodyVi: string;
+  actionRoute?: string | null;
+  isRead: boolean;
+  createdAtIso: string;
+}
+
+export interface NotificationInboxResponse {
+  items: NotificationInboxItem[];
+  unreadCount: number;
+}
+
+export interface AdaptiveTopicReadiness {
+  topicCode: string;
+  topicTitleVi: string;
+  masteryPercent: number;
+  masteryBandVi: string;
+  retrievabilityPercent: number;
+  isDue: boolean;
+}
+
+export interface AdaptiveBossRecommendation {
+  topicCode: string;
+  topicTitleVi: string;
+  reasonVi: string;
+}
+
+export interface AdaptiveProfileResponse {
+  overallMasteryPercent: number;
+  masteryBandVi: string;
+  challengeTier: number;
+  challengeLabelVi: string;
+  topics: AdaptiveTopicReadiness[];
+  bossRecommendation: AdaptiveBossRecommendation | null;
+  linhHintMode: 'step_by_step' | 'guided_nudge' | 'concise_check' | string;
+  khoiPaceTipVi: string;
+  suggestedDrinkVi: string;
+}
+
+export type NpcCompanionId = 'khoi' | 'linh' | 'minh' | 'bao';
+
+export interface NpcArbiterTurnRequest {
+  trigger: string;
+  subjectCode?: string;
+  hourLocal?: number;
+  directNpcId?: NpcCompanionId;
+}
+
+export interface NpcArbiterTurnResponse {
+  activeNpcId: NpcCompanionId | string;
+  displayNameVi: string;
+  roleLabelVi: string;
+  state: string;
+  messageVi: string;
+  ctaLabelVi: string;
+  ctaAction: string;
+  cooldownUntilIso?: string | null;
+  suppressedCandidates?: string[];
+}
+
+export interface ToastItem {
+  id: string;
+  messageVi: string;
+  tone?: 'ok' | 'info' | 'warn' | 'error';
+}
+

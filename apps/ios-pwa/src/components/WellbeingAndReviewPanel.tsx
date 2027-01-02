@@ -443,6 +443,7 @@ export const WellbeingAndReviewPanel: React.FC<WellbeingAndReviewPanelProps> = (
           <button
             type="button"
             className="btn btn-ghost btn-compact"
+            style={{ minHeight: 44, minWidth: 44, whiteSpace: 'nowrap' }}
             onClick={() => setShowSleepDetails((v) => !v)}
           >
             {showSleepDetails ? 'Thu gọn' : 'Chi tiết nhịp ngủ'}
