@@ -1,5 +1,185 @@
 {
   "mode": "IMPROVE",
-  "updated_at": "2027-01-02T17:06:34+07:00",
-  "slices": []
+  "task_id": "T221-swarm-dedup-diagrams-ui-polish",
+  "source_qa_report": ".team/qa_report.json",
+  "qa_round": 1,
+  "updated_at": "2027-01-02T17:19:00+07:00",
+  "global_constraints": {
+    "no_technical_jargon_on_ui": [
+      "API",
+      "LLM",
+      "JSON",
+      "RAG",
+      "Elo",
+      "Prompt",
+      "Token",
+      "Debug",
+      "Mock",
+      "Fallback",
+      "Schema",
+      "Fine-tune",
+      "LaTeX"
+    ],
+    "button_max_words_vi": 4,
+    "min_touch_target_px": 36,
+    "recommended_mobile_touch_target_px": 44,
+    "viewports": ["1280x800", "390x844"],
+    "no_gemini_quota_burn_in_tests": true,
+    "dedup_window_questions": "30-50",
+    "cong_nghe_split": {
+      "CONG_NGHE_CN": "Công nghệ Công nghiệp (mạch 3 pha, linh kiện điện tử, bản vẽ kỹ thuật, hình chiếu, điện gia đình)",
+      "CONG_NGHE_NN": "Công nghệ Nông nghiệp (đất trồng, thang pH đất/nước, IPM, giống cây/vật nuôi, thủy sản công nghệ cao)",
+      "legacy_bare_code_policy": "Không gom mặc định 'CONG_NGHE' vào 'CONG_NGHE_CN' khi sinh đề hoặc lọc học tập mới; chỉ giữ ánh xạ đọc an toàn nếu bản ghi lịch sử chưa có nhánh."
+    },
+    "needs_image_matrix": {
+      "default": false,
+      "TOAN": {
+        "false": ["phương trình mũ/log thuần (VD: 2^x=8)", "đạo hàm thuần (VD: sin(2x))", "đại số biến đổi không nhắc hình"],
+        "true": ["function_graph (đồ thị hàm bậc 2/3/4/phân thức, khớp hệ số phân số như \\frac{1}{3})", "variation_table (BBT đúng dấu aSign và tiệm cận phân thức)", "space_pyramid (đúng chân đường cao SA/SB/SC, cắt dấu phẩy thừa)", "cylinder_cone", "space_oxyz", "bar_chart"]
+      },
+      "VAT_LY": {
+        "false": ["công thức/lý thuyết thuần không yêu cầu đọc đồ thị hay sơ đồ"],
+        "true": ["harmonic_wave (khớp \\cos LaTeX và pha ban đầu φ)", "wave_circuit", "rlc_vector_diagram (Z_L, Z_C, φ)", "dc_circuit", "heating_curve (T-Q, CHỈ VAT_LY)", "pv_diagram (CHỈ VAT_LY)", "magnetic_loop (CHỈ VAT_LY)"]
+      },
+      "HOA_HOC": {
+        "false": ["câu lý thuyết/tính toán thuần, bài có chữ 'đun nóng'/'bồn hóa chất' không hỏi trực tiếp trên hình"],
+        "true": ["electrochemical_cell (pin điện hóa, bắt cả dạng không ngoặc như E°_Zn2+/Zn)", "ph_scale_bar (khi hỏi trực quan thang pH)", "sơ đồ thí nghiệm/công thức cấu tạo khi đề nhắc quan sát hình"],
+        "forbidden": ["heating_curve", "pv_diagram", "magnetic_loop", "cylinder_cone", "space_pyramid", "space_oxyz", "three_phase_circuit"]
+      },
+      "SINH_HOC": {
+        "false": ["khái niệm/phép lai/di truyền chữ thuần"],
+        "true": ["ph_scale_bar (khi đề hỏi trực quan môi trường)", "sơ đồ cơ chế/chu trình khi đề yêu cầu nhìn hình"],
+        "forbidden": ["heating_curve", "pv_diagram", "magnetic_loop", "three_phase_circuit"]
+      },
+      "CONG_NGHE_CN": {
+        "false": ["lý thuyết an toàn điện, linh kiện điện tử cơ bản không cần đọc bản vẽ/mạch 3 pha"],
+        "true": ["three_phase_circuit (CHỈ khi đề hỏi mạch 3 pha sao/tam giác)", "bản vẽ kỹ thuật/hình chiếu khi đề nhắc quan sát"],
+        "forbidden": ["ph_scale_bar", "heating_curve", "pv_diagram", "magnetic_loop", "cylinder_cone"]
+      },
+      "CONG_NGHE_NN": {
+        "false": ["kiến thức canh tác/chăn nuôi/bảo vệ thực vật dạng chữ thuần"],
+        "true": ["ph_scale_bar (khi đề hỏi trực quan thang pH đất/nước)", "sơ đồ quy trình khi đề nhắc quan sát"],
+        "forbidden": ["three_phase_circuit", "heating_curve", "pv_diagram", "magnetic_loop", "cylinder_cone"]
+      },
+      "NGU_VAN_TIENG_ANH_LICH_SU_GDKT_PL": {
+        "false": "Mặc định false (đọc hiểu, từ vựng, ngữ pháp, sự kiện, pháp luật/kinh tế chữ thuần)",
+        "true": "Chỉ true khi đề có bảng/biểu đồ số liệu hoặc lược đồ chú giải rõ ràng"
+      },
+      "DIA_LY": {
+        "false": ["lý thuyết/nhận định chữ thuần không kèm bảng số liệu cần biểu diễn"],
+        "true": ["bar_chart / biểu đồ cột-tròn-miền khi số liệu khớp 100% đề bài"]
+      }
+    },
+    "npc_waiting_copy": {
+      "Linh": "Linh đang kiểm lại đề cho chắc...",
+      "Minh": "Minh đang dò sổ K.04 tránh câu trùng...",
+      "Khoi": "Khôi đang pha tách nước ấm, chờ chút nhé.",
+      "Bao": "Bảo giữ nhịp giúp bạn, vào ngay đây!"
+    }
+  },
+  "slices": [
+    {
+      "id": "S1-DEDUP-AI",
+      "owner": "ai-dedup-builder",
+      "priority": "P0",
+      "goal": "Chống lặp 30–50 câu (đặc biệt Boss Hóa/Lý/Toán/CN_CN/CN_NN), khóa Dual-Pass verifier 6 tiêu chí, tách sạch CONG_NGHE_CN/CONG_NGHE_NN, khóa existing_spec & parse tham số sơ đồ backend theo subjectCode, sửa /v1/cafe/channels HTTP 500, xóa từ 'LaTeX' trên banner server và dọn QA-006.",
+      "linked_qa_ids": ["QA-001", "QA-002", "QA-003", "QA-004", "QA-006"],
+      "owned_files": [
+        "services/api/**",
+        "services/ios_web_api/**",
+        "scripts/verify_ai_loop.py",
+        "services/api/tests/test_t221_*.py",
+        "services/ios_web_api/tests/test_t221_*.py"
+      ],
+      "must_not_touch": ["apps/ios-pwa/**", "app/**", "game_godot/**"],
+      "key_requirements": [
+        "Nâng cửa sổ đọc lịch sử câu hỏi/archetype từ limit=12 (question_generator.py:3258) lên 30–50 câu theo (user_id, subject_code, topic_code, question_hash, normalized_stem).",
+        "Mở rộng biến thể/archetype local fallback trong vnhsge_dynamic_backup.py (và các bank liên quan) cho HOA_HOC, VAT_LY, TOAN, CONG_NGHE_CN, CONG_NGHE_NN để 30 câu Boss liên tiếp phân bố đều chuyên đề và không cạn khuôn lặp x5–x12.",
+        "Triển khai/khóa chặt cổng verifier 6 tiêu chí (QĐ 764: trả lời ngắn <= 4 ký tự, Phần II không lộ chữ cái ý sai; đúng nhánh CONG_NGHE_CN vs CONG_NGHE_NN; chống trùng vỏ câu đổi số nhẹ; tiếng Việt tự nhiên; trung thực needs_image & diagramSpec khớp đề). Retry tối đa 2 lần rồi rơi êm về verified_bank.",
+        "Gỡ alias trần 'CONG_NGHE' khỏi đường sinh/lọc học tập mới (learning_profile_service.py:59) để tách cứng CN/NN.",
+        "Backend diagram_spec_service.py (phần server của QA-002 để tránh xung đột file với diagram-builder): lọc subjectCode cho cả existing_spec lẫn sections 1–3 (cylinder_cone/space_pyramid/space_oxyz chỉ TOAN); parse đúng \\frac{1}{3}, SB⊥(ABCD) -> perpTarget='B'/altitudeLabel='SB', cắt dấu phẩy thừa; khớp \\cos LaTeX & pha ban đầu φ; bỏ đồ thị thừa ở 2^x=8 và sin(2x); bỏ three_phase_circuit ở linh_kien_dien_tu_co_ban & dien_gia_dinh_an_toan; thêm nhận diện BBT phân thức, giản đồ vectơ RLC, mạch DC, pin E°_Zn2+/Zn không ngoặc.",
+        "Sửa GET /v1/cafe/channels (v1.py:4816) trả HTTP 200 sạch thay vì HTTP 500 (QA-004).",
+        "Gỡ từ kỹ thuật 'LaTeX' trong thông báo cập nhật ở v1.py:806 và routers.py:176 (QA-003).",
+        "Dọn check trùng `if matrix.status != 'active':` ở boss_arena_service.py:382,406 và truyền exclude_question_ids giữa 2 vòng trong rpg_battle_arena_service.py:644 (QA-006)."
+      ],
+      "copy_guidelines": "Mọi thông báo lỗi/chờ trả về client dùng tiếng Việt tự nhiên (VD: 'Quán đang bận chút, bạn thử lại sau vài giây nhé.', 'Linh đang kiểm lại đề cho chắc...'), không chứa 'LaTeX', 'JSON', 'LLM', 'Fallback', 'Mock', 'Elo'.",
+      "acceptance_criteria": [
+        "3x10 (= 30) câu Boss liên tiếp cùng user_id ở chế độ local fallback không đốt quota: HOA_HOC, VAT_LY, TOAN, CONG_NGHE_CN, CONG_NGHE_NN đều đạt >= 25/30 unique (lý tưởng 30/30), 0 câu lặp >= 3 lần, không dồn > 50% vào 1 topic.",
+        "CONG_NGHE_CN không nhận ph_scale_bar hay nội dung nông nghiệp; CONG_NGHE_NN không nhận three_phase_circuit hay nội dung công nghiệp.",
+        "diagram_spec_service từ chối existing_spec sai môn (HOA_HOC + heating_curve -> None; HOA_HOC + bồn hóa chất -> không cylinder_cone; 2^x=8 -> None).",
+        "Verifier đánh rớt mẫu cố tình lỗi (trả lời ngắn 6 ký tự, đề nhắc 'hình vẽ' mà needs_image=false, sai nhánh CN/NN) và rơi êm về verified_bank khi lỗi/mất key.",
+        "GET /v1/cafe/channels trả HTTP 200; banner server không chứa 'LaTeX'; co-op raid truyền exclude_question_ids.",
+        "scripts/verify_ai_loop.py và pytest test_t221_*.py + bộ test hiện có (ios_web_api, api T182/T186/T187/science) pass 100% (dùng mock/deterministic, 0 đốt quota Gemini)."
+      ]
+    },
+    {
+      "id": "S2-DIAGRAMS-STRICT",
+      "owner": "diagram-builder",
+      "priority": "P0",
+      "goal": "Chuẩn hóa suy luận & render sơ đồ phía client Web + Flutter: mặc định needs_image=false, khóa subjectCode tuyệt đối, sửa sai số vẽ (aSign BBT, \\frac{1}{3}, pha φ/\\cos, chân đường cao SB/SC, cắt dấu phẩy), thêm hình thiếu (BBT phân thức, giản đồ RLC, mạch DC, pin E°_Zn2+/Zn).",
+      "linked_qa_ids": ["QA-002"],
+      "owned_files": [
+        "apps/ios-pwa/src/components/QuestionDiagramCard.tsx",
+        "app/lib/ui/core/widgets/question_diagram_card.dart",
+        "app/lib/domain/services/diagnostic_question_bank.dart",
+        "scripts/verify_images.py",
+        "apps/ios-pwa/src/__tests__/t221DiagramsStrict.test.tsx",
+        "app/test/t221_diagrams_strict_test.dart"
+      ],
+      "must_not_touch": ["apps/ios-pwa/src/styles.css", "apps/ios-pwa/src/components/TodayDashboardScreen.tsx", "apps/ios-pwa/src/components/App.tsx", "services/**"],
+      "key_requirements": [
+        "Khóa chặt subjectCode cho cả spec đầu vào lẫn suy luận client: HOA_HOC chặn heating_curve/pv_diagram/magnetic_loop/cylinder_cone/three_phase_circuit; CONG_NGHE_CN chặn ph_scale_bar; CONG_NGHE_NN chặn three_phase_circuit; sections hình không gian chỉ cho TOAN.",
+        "Mặc định không vẽ khi đề thuần chữ/đại số (2^x=8, đạo hàm sin(2x), linh kiện điện tử cơ bản không hỏi sơ đồ mạch 3 pha).",
+        "variation_table (QuestionDiagramCard.tsx:1036): đọc đúng params.aSign (a<0 vẽ -|0|+|0|-), hỗ trợ tiệm cận/dấu BBT phân thức.",
+        "function_graph: parse/giữ nguyên hệ số phân số (VD: y=\\frac{1}{3}x^3-x^2+2 -> cực trị đúng x=0, x=2).",
+        "space_pyramid: vẽ đúng altitudeLabel & perpTarget (SB⊥(ABCD) vẽ SB), xóa dấu phẩy/chấm thừa sau giá trị cạnh.",
+        "harmonic_wave: hỗ trợ \\cos LaTeX và vẽ đúng pha ban đầu φ.",
+        "Bổ sung render chuẩn cho giản đồ vectơ RLC (Z_L, Z_C), mạch DC, pin điện hóa không ngoặc (E°_Zn2+/Zn), mạch 3 pha (CONG_NGHE_CN), thang pH (CONG_NGHE_NN/HOA_HOC/SINH_HOC).",
+        "Không đủ tham số để vẽ chính xác thì trả null (không vẽ hình sai/placeholder giả). Đảm bảo fallback an toàn khi thiếu ảnh/lỗi render."
+      ],
+      "copy_guidelines": "Chú thích sơ đồ (alt/caption) ngắn gọn tiếng Việt tự nhiên, không lộ tên hàm nội bộ hay từ khóa kỹ thuật.",
+      "acceptance_criteria": [
+        "Bộ ca kiểm chứng 29+ tình huống (gồm các ca lỗi QA-002: heating_curve trên HOA_HOC, bồn hóa chất HOA_HOC, CN_CN vs CN_NN, 2^x=8, sin(2x), y=\\frac{1}{3}x^3-x^2+2, aSign<0, SB⊥(ABCD), \\cos có pha φ≠0, BBT phân thức, RLC, DC circuit, E°_Zn2+/Zn) pass 100% ở cả Web và Flutter.",
+        "scripts/verify_images.py báo BROKEN=0 và MISSING_WHEN_REQUIRED=0.",
+        "npx tsc -b; npx vitest run src/__tests__/t221DiagramsStrict.test.tsx; flutter analyze --no-pub; flutter test --no-pub test/t221_diagrams_strict_test.dart đều pass."
+      ]
+    },
+    {
+      "id": "S3-UI-POLISH-SYNC",
+      "owner": "ui-polish-builder",
+      "priority": "P0",
+      "goal": "Khắc phục modal khóa màn/nút > 4 từ/nhãn kỹ thuật, chặn iframe Cafe lồng ngược SPA, sửa vùng bấm < 36px & đè chữ mobile 390x844, đồng bộ token thẩm mỹ và thêm micro-interactions mượt mà (tôn trọng Reduce Motion).",
+      "linked_qa_ids": ["QA-003", "QA-004", "QA-005"],
+      "owned_files": [
+        "apps/ios-pwa/src/styles.css",
+        "apps/ios-pwa/src/components/TodayDashboardScreen.tsx",
+        "apps/ios-pwa/src/components/WakeChallengeScreen.tsx",
+        "apps/ios-pwa/src/components/AiPracticeAndTutorScreen.tsx",
+        "apps/ios-pwa/src/components/CafeGameScreen.tsx",
+        "apps/ios-pwa/src/components/StreakFlameBanner.tsx",
+        "apps/ios-pwa/src/App.tsx",
+        "apps/ios-pwa/src/__tests__/t221UiPolish.test.tsx"
+      ],
+      "files_needing_coordinator_approval_if_edited": [
+        "apps/ios-pwa/vite.config.ts (dòng 11: đồng bộ default build ID '2026.12.28-t215' -> '2026.12.28-t219' để hết khóa cứng QA-003)",
+        "apps/ios-pwa/src/components/AuthScreen.tsx (sửa chữ 'Máy tính · Đồng bộ trực tuyến' trên mobile 390px và nút 'Hiện mật khẩu'/'Quên mật khẩu?' nếu CSS không đủ)",
+        "apps/ios-pwa/src/components/FloatingMiniPetOverlay.tsx (tránh đè tiêu đề 'Việc hôm nay' & 'Hôm nay bận' trên mobile 390x844, nút 'Thu gọn' >= 36px nếu CSS không đủ)"
+      ],
+      "must_not_touch": ["apps/ios-pwa/src/components/QuestionDiagramCard.tsx", "services/**", "app/**"],
+      "key_requirements": [
+        "QA-003 (trong phạm vi được giao): trong App.tsx/styles.css sửa nhãn nút cập nhật <= 4 từ (VD: 'Sao lưu & Tải' hoặc 'Cập nhật ngay', không 'Sao lưu & Cập nhật' 5 token), cấm gãy 3 dòng dọc (white-space: nowrap; flex-shrink: 0), đảm bảo không hiện từ 'LaTeX' trên modal/banner client; nếu không thể đồng bộ build ID ở App.tsx mà cần sửa vite.config.ts:11 thì post xin @coordinator duyệt mở rộng phạm vi.",
+        "QA-004 (CafeGameScreen.tsx:685): phát hiện và chặn iframe tự nhúng ngược chính origin/SPA MindClock; khi chưa có URL Godot web hợp lệ thì hiển thị màn hình chờ ấm áp kèm nút 'Quay lại' (<= 4 từ).",
+        "QA-005: nâng toàn bộ vùng bấm nút (kể cả 'Hiện mật khẩu', 'Quên mật khẩu?', 'Thu gọn') >= 36px (khuyến nghị 44px mobile) qua styles.css & component; dọn vị trí thẻ nổi/padding trên mobile 390x844 để không đè 'Việc hôm nay' / 'Hôm nay bận'; tránh 'Xác thực ngay' gãy 3 dòng, header cắt xấu, badge '12' rớt dòng; giữ overflowX=false ở 1280x800 và 390x844.",
+        "Micro-interactions & đồng bộ thẩm mỹ Quán Học Bình Minh: trả lời đúng pulse/glow ấm, sai shake nhẹ, thưởng Xu/XP/chuỗi nảy mượt, chuyển tab/modal/card êm, hiệu ứng bấm nút active rõ ràng; đồng bộ biến CSS màu/bóng/radius/khoảng cách; bọc an toàn trong @media (prefers-reduced-motion: reduce)."
+      ],
+      "copy_guidelines": "Mọi <button> <= 4 từ tiếng Việt tự nhiên (VD: 'Bắt đầu học', 'Vào bàn học', 'Cập nhật ngay', 'Quay lại', 'Thử lại'); cấm từ kỹ thuật (API, LLM, JSON, RAG, Elo, Prompt, Token, Debug, Mock, Fallback, Schema, Fine-tune, LaTeX); đủ 4 trạng thái loading/empty/error/success.",
+      "acceptance_criteria": [
+        "Không còn double-modal iframe trong CafeGameScreen.",
+        "Mọi nút hiển thị có kích thước >= 36x36px và <= 4 từ tiếng Việt tự nhiên; 0 từ kỹ thuật lộ UI.",
+        "Không đè chữ/cắt badge xấu trên 390x844; overflowX=false trên cả 1280x800 và 390x844.",
+        "Có CSS keyframes/transitions micro-interactions rõ ràng và khối @media (prefers-reduced-motion: reduce).",
+        "npx tsc -b; npx vitest run; npm run build trong apps/ios-pwa đều pass (bao gồm t169.test.tsx, iosPwa.test.tsx và t221UiPolish.test.tsx mới)."
+      ]
+    }
+  ]
 }

@@ -1,10 +1,104 @@
 {
-  "round": 0,
-  "checked_at": "2027-01-02T17:06:34+07:00",
-  "environment_status": "uninitialized",
-  "screenshots": [],
-  "issues": [],
+  "round": 2,
+  "checked_at": "2027-01-02T17:36:30+07:00",
+  "environment_status": "ok",
+  "notes": "Kiểm chứng độc lập Round 2 trên nhánh main sau khi gộp S1 (36b36c7), S2 (0335dbe), S3 (35470df). Đã chạy verify_ai_loop.py, verify_images.py, probe_diagrams.py (29 tình huống), pytest services/ios_web_api (15/15), pytest services/api targeted (19/20 pass, 1 lỗi P2 phân bố ngẫu nhiên CONG_NGHE_CN 16/30 <= 15), Web tsc/vitest (18 files/55 tests)/build, Flutter analyze/test (12/12), và chạy thật 3 server cục bộ + Headless Chrome CDP 1280x800 & 390x844 (after_*.png). Hết toàn bộ lỗi P0 và P1; còn 3 ghi nhận P2 không chặn.",
+  "screenshots": [
+    ".team/screenshots/after_desktop_auth.png",
+    ".team/screenshots/after_mobile_auth.png",
+    ".team/screenshots/after_desktop_today.png",
+    ".team/screenshots/after_mobile_today.png",
+    ".team/screenshots/after_desktop_cafe.png",
+    ".team/screenshots/after_mobile_cafe.png",
+    ".team/screenshots/after_desktop_profile.png",
+    ".team/screenshots/after_mobile_profile.png"
+  ],
+  "resolved_issues": [
+    {
+      "id": "QA-001",
+      "severity": "P0",
+      "status": "VERIFIED_FIXED",
+      "evidence": "verify_ai_loop.py exit 0 (HOA_HOC 30/30, TOAN 30/30, CONG_NGHE_CN 30/30, CONG_NGHE_NN 30/30, VAT_LY 29/30; 3/3 bad payloads rejected: QD764_SHORT_ANSWER_EXCEEDS_4_CHARS, MISSING_REQUIRED_IMAGE, CONG_NGHE_BRANCH_MIX_AGRI_IN_CN; missing-key fallback OK)."
+    },
+    {
+      "id": "QA-002",
+      "severity": "P0",
+      "status": "VERIFIED_FIXED",
+      "evidence": "verify_images.py exit 0 (OK=698 BROKEN=0 MISSING_WHEN_REQUIRED=0 VIOLATIONS=0); probe_diagrams.py exit 0 (29/29 exact: HOA_HOC traps/existing_WRONG/CN cross-subject -> None, \\frac{1}{3} -> x2=2, SB⊥(ABCD) -> perpTarget=B/SB=a, \\cos LaTeX -> harmonic_wave, RLC -> rlc_vector_diagram, DC -> dc_circuit, E°_Zn2+/Zn -> electrochem_cell, 2^x=8 & sin(2x) -> None); Flutter test 12/12 pass, Web vitest 55/55 pass."
+    },
+    {
+      "id": "QA-003",
+      "severity": "P0",
+      "status": "VERIFIED_FIXED",
+      "evidence": "after_desktop_auth.png, after_mobile_auth.png, after_desktop_today.png, after_mobile_today.png: modal=False trên 8/8 màn, banned=[] (0 chữ LaTeX), longBtn=0, buildId đồng bộ 2026.12.28-t219."
+    },
+    {
+      "id": "QA-004",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "evidence": "API check core_cafe_channels=200; CDP CAFE_CHANNEL_STATUSES=[200, 200]; after_desktop_cafe.png & after_mobile_cafe.png: iframes=0, hiển thị thẻ chờ 'Không gian 2D đang chuẩn bị' không tự lồng ngược SPA."
+    },
+    {
+      "id": "QA-005",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "evidence": "CDP after audit: <36px=0, ovX=False, brokenImg=0, longBtn=0, console_errors=[], page_errors=[], failed_requests=[] trên 8/8 màn; UI_LOGIN=SUBMITTED:Vào học ngay, LOGGED_IN_AFTER_RELOAD=True; mobile hiển thị đúng 'Di động · Đồng bộ trực tuyến', badge 1 dòng, 'Xác thực ngay' 1 dòng, header sạch."
+    },
+    {
+      "id": "QA-006",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "evidence": "Đã merge trong S1 (36b36c7); services/api tests T186/boss pass."
+    }
+  ],
+  "issues": [
+    {
+      "id": "QA-007",
+      "severity": "P2",
+      "area": "ui",
+      "location": "apps/ios-pwa/src/components/FloatingMiniPetOverlay.tsx & App.tsx",
+      "steps_to_reproduce": "Đăng nhập và quan sát màn Today ngay khi tải (desktop 1280x800 và mobile 390x844).",
+      "expected": "Thẻ nổi Nhóm Mầm Sáng không che bất kỳ tiêu đề hay nút hành động nào ở vị trí cuộn đầu trang.",
+      "actual": "Thẻ nổi (có nút Thu gọn 36px để gập lại) vẫn đè một phần cạnh phải nút bước 2 'Tập trung môn Toán' trên desktop và chữ 'Việc hôm nay' trên mobile ở scroll y=0.",
+      "evidence": ".team/screenshots/after_desktop_today.png; .team/screenshots/after_mobile_today.png",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "QA-008",
+      "severity": "P2",
+      "area": "ai",
+      "location": "services/api/app/services/question_generator.py & services/api/tests/test_t221_ai_dedup_verifier.py:210",
+      "steps_to_reproduce": "Chạy pytest test_t221_boss_30_questions_dedup_and_no_branch_leak và scripts/verify_ai_loop.py.",
+      "expected": "Phân bố chuyên đề <= 50% (<= 15/30) ổn định mọi seed và VAT_LY đạt 30/30 unique không cạn archetype TRUE_FALSE.",
+      "actual": "test_t221_boss_30_questions_dedup_and_no_branch_leak fail 1 assert phân bố (CONG_NGHE_CN linh_kien_dien_tu_co_ban=16/30 > 15); verify_ai_loop.py VAT_LY 29/30 unique (max_rep=2), còn warning archetype_exhausted trên TRUE_FALSE (VAT_LY/TOAN).",
+      "evidence": "pytest services/api/tests task-134 (1 failed, 19 passed); verify_ai_loop.py task-133 output",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "QA-009",
+      "severity": "P2",
+      "area": "ui",
+      "location": "apps/ios-pwa/src/components/AuthScreen.tsx, App.tsx, FloatingMiniPetOverlay.tsx, WellbeingAndReviewPanel.tsx",
+      "steps_to_reproduce": "Chạy CDP audit mobile 390x844.",
+      "expected": "Toàn bộ nút đạt >= 36px (tối ưu >= 44px trên mobile).",
+      "actual": "Đạt 100% cổng >= 36px (<36px=0), nhưng còn vài nút phụ đúng 36px (dưới mức khuyến nghị 44px mobile): 'Hiện mật khẩu', 'Quên mật khẩu?', 'Báo tin', 'Cài đặt', 'Thu gọn', 'Chi tiết nhịp ngủ'.",
+      "evidence": "scratch/cdp_audit_after.json",
+      "status": "VERIFIED"
+    }
+  ],
   "untested_items": [
-    "Chưa chạy phiên QA_EYES đầu tiên sau khi thiết lập bộ khung .team/"
+    "UNVERIFIED: Gọi Gemini API live thật (không đốt quota GEMINI_API_KEY trong phiên kiểm thử này).",
+    "UNVERIFIED: Godot 2D viewport render trực tiếp (không có build web /godot-cafe/ & display Xvfb trong môi trường cục bộ).",
+    "UNVERIFIED: Cài đặt APK Android Flutter trên thiết bị vật lý qua adb."
+  ],
+  "passed_checks": [
+    "scripts/verify_ai_loop.py: exit 0 (VERIFY_AI_LOOP PASS)",
+    "scripts/verify_images.py: exit 0 (OK=698 BROKEN=0 MISSING_WHEN_REQUIRED=0 VIOLATIONS=0)",
+    "scratch/probe_diagrams.py: exit 0 (29/29 exact)",
+    "pytest services/ios_web_api/tests: 15 passed (15.51s)",
+    "pytest services/api/tests targeted: 19 passed, 1 failed P2 distribution (test_t221_boss_30_questions_dedup_and_no_branch_leak)",
+    "Web apps/ios-pwa: tsc=0, vitest=18 files / 55 passed, build=0 (4.14s)",
+    "Flutter app/: analyze 0 issues, test 12/12 passed",
+    "Live CDP Chrome 1280x800 & 390x844: auth persist F5, cafe_channels=200, modal=False, ovX=False, <36px=0, longBtn=0, banned=[], brokenImg=0, iframes=0, console_errors=[], page_errors=[], failed_requests=[]"
   ]
 }
