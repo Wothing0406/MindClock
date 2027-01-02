@@ -66,6 +66,145 @@ class VerifierVerdict(BaseModel):
     corrected_answer: str | None = None
     criteria: dict[str, bool] = Field(default_factory=dict)
     source: str = 'deterministic'
+    symbolic_checked: bool = False
+    symbolic_details: list[dict[str, Any]] = Field(default_factory=list)
+
+
+def _parse_vn_float(raw: Any) -> float | None:
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        val = float(raw)
+        return val if val == val and abs(val) != float('inf') else None
+    s = str(raw).strip().replace(' ', '').replace('−', '-').replace(',', '.')
+    if not s:
+        return None
+    try:
+        val = float(s)
+        return val if val == val and abs(val) != float('inf') else None
+    except ValueError:
+        return None
+
+
+def _run_symbolic_checks(
+    item: dict[str, Any],
+    subj: str,
+) -> tuple[bool, bool, list[str], list[dict[str, Any]]]:
+    """Chạy kiểm chứng AST-safe SymPy cho `verifyEquation` / `verifyExpressions` trên TOAN/VAT_LY/HOA_HOC.
+
+    Trả về `(symbolic_checked, all_passed, fix_messages, details)`.
+    """
+    if subj not in {'TOAN', 'VAT_LY', 'HOA_HOC'}:
+        return False, True, [], []
+
+    pairs: list[tuple[str, str, dict[str, Any]]] = []
+    veq = item.get('verifyEquation')
+    if isinstance(veq, dict):
+        lhs = str(veq.get('lhs') or veq.get('lhsExpr') or '').strip()
+        rhs = str(veq.get('rhs') or veq.get('rhsExpr') or '').strip()
+        if lhs and rhs:
+            pairs.append((lhs, rhs, veq))
+
+    vexprs = item.get('verifyExpressions')
+    if isinstance(vexprs, list):
+        for entry in vexprs:
+            if not isinstance(entry, dict):
+                continue
+            lhs = str(entry.get('lhs') or entry.get('lhsExpr') or '').strip()
+            rhs = str(entry.get('rhs') or entry.get('rhsExpr') or '').strip()
+            if lhs and rhs:
+                pairs.append((lhs, rhs, entry))
+
+    if not pairs and not (isinstance(veq, dict) and veq.get('expectedNumeric') is not None):
+        return False, True, [], []
+
+    from app.services.sympy_verifier import safe_parse_expression, verify_equation_equivalence
+
+    symbolic_checked = False
+    all_ok = True
+    fix_msgs: list[str] = []
+    details: list[dict[str, Any]] = []
+
+    for lhs, rhs, _meta in pairs:
+        symbolic_checked = True
+        res = verify_equation_equivalence(lhs, rhs)
+        details.append({'lhs': lhs, 'rhs': rhs, **res})
+        if res.get('status') == 'rejected':
+            all_ok = False
+            reason_vi = str(res.get('reasonVi') or 'Hai vế biểu thức không tương đương đại số.')
+            fix_msgs.append(
+                f'Kiểm chứng biểu thức ({lhs} = {rhs}) thất bại: {reason_vi} Hãy tính và sửa lại phương trình.'
+            )
+
+    if isinstance(veq, dict) and veq.get('expectedNumeric') is not None:
+        symbolic_checked = True
+        exp_val = _parse_vn_float(veq.get('expectedNumeric'))
+        if exp_val is None:
+            all_ok = False
+            fix_msgs.append('Giá trị expectedNumeric trong verifyEquation không phải số hợp lệ.')
+            details.append({'check': 'expectedNumeric_parse', 'status': 'rejected'})
+        else:
+            q_fmt = str(item.get('questionFormat') or '').strip().upper()
+            if q_fmt in {'SHORT_ANSWER', 'SHORT_4CHAR'}:
+                sa = item.get('shortAnswer') if isinstance(item.get('shortAnswer'), dict) else {}
+                raw_canon = str(sa.get('canonical') or item.get('shortAnswerCanonical') or '').strip()
+                norm_canon = raw_canon.replace(' ', '').replace('.', ',')
+                while ',' in norm_canon and norm_canon.endswith('0'):
+                    norm_canon = norm_canon[:-1]
+                if norm_canon.endswith(','):
+                    norm_canon = norm_canon[:-1]
+                canon_val = _parse_vn_float(norm_canon)
+                if len(norm_canon) > 4 or not re.fullmatch(r'-?\d+(?:,\d+)?', norm_canon or ''):
+                    all_ok = False
+                    fix_msgs.append(
+                        f'Đáp án trả lời ngắn "{norm_canon}" vượt giới hạn 4 ký tự QĐ 764 hoặc sai định dạng số.'
+                    )
+                    details.append({'check': 'expectedNumeric_qd764', 'status': 'rejected', 'canonical': norm_canon})
+                elif canon_val is None or abs(canon_val - exp_val) > 1e-3 * max(1.0, abs(exp_val)):
+                    all_ok = False
+                    fix_msgs.append(
+                        f'Đáp án trả lời ngắn ({norm_canon}) không khớp với expectedNumeric ({exp_val:g}). Hãy kiểm tra lại phép tính.'
+                    )
+                    details.append({
+                        'check': 'expectedNumeric_match_short_answer',
+                        'status': 'rejected',
+                        'expectedNumeric': exp_val,
+                        'canonical': canon_val,
+                    })
+                else:
+                    details.append({
+                        'check': 'expectedNumeric_match_short_answer',
+                        'status': 'verified',
+                        'expectedNumeric': exp_val,
+                        'canonical': canon_val,
+                    })
+
+            # Đối chiếu nếu một vế của verifyEquation là hằng số thuần
+            lhs_eq = str(veq.get('lhs') or veq.get('lhsExpr') or '').strip()
+            rhs_eq = str(veq.get('rhs') or veq.get('rhsExpr') or '').strip()
+            for side_name, side_expr in (('rhs', rhs_eq), ('lhs', lhs_eq)):
+                if not side_expr:
+                    continue
+                try:
+                    expr_obj, sym_map = safe_parse_expression(side_expr)
+                    if not sym_map and expr_obj.is_number:
+                        c_val = complex(expr_obj.evalf())
+                        if abs(c_val.imag) < 1e-6 and abs(c_val.real - exp_val) > 1e-3 * max(1.0, abs(exp_val)):
+                            all_ok = False
+                            fix_msgs.append(
+                                f'Vế {side_name} ({side_expr} ≈ {c_val.real:g}) không khớp expectedNumeric ({exp_val:g}).'
+                            )
+                            details.append({
+                                'check': f'expectedNumeric_match_{side_name}',
+                                'status': 'rejected',
+                                'sideValue': c_val.real,
+                                'expectedNumeric': exp_val,
+                            })
+                        break
+                except Exception:
+                    continue
+
+    return symbolic_checked, all_ok, fix_msgs, details
 
 
 def normalize_dedup_stem(stem: str, context_passage: str = '') -> str:
@@ -200,6 +339,14 @@ def verify_question_dual_pass(
                 criteria['academic_validity'] = False
                 errors.append('SCIENCE_RULE_VIOLATION')
             fixes.append(reason_sci)
+
+    # (a.2) AST-safe SymPy neuro-symbolic equivalence verification for TOAN/VAT_LY/HOA_HOC
+    symbolic_checked, sym_ok, sym_fixes, sym_details = _run_symbolic_checks(item, subj)
+    if symbolic_checked and not sym_ok:
+        criteria['academic_validity'] = False
+        if 'SYMPY_EQUIVALENCE_FAILED' not in errors:
+            errors.append('SYMPY_EQUIVALENCE_FAILED')
+        fixes.extend(sym_fixes)
 
     # (b) QĐ 764 format compliance (Phần I: 4 chọn 1, Phần II: 4 ý a..d, Phần III: <= 4 ký tự)
     q_fmt = str(item.get('questionFormat') or '').strip().upper()
@@ -346,6 +493,8 @@ def verify_question_dual_pass(
         corrected_answer=corrected_ans,
         criteria=criteria,
         source=verdict_source,
+        symbolic_checked=symbolic_checked,
+        symbolic_details=sym_details,
     )
 
 
@@ -395,11 +544,17 @@ def run_dual_pass_generation(
             has_spec = isinstance(out_doc.get('diagramSpec'), dict) and bool(out_doc['diagramSpec'].get('kind'))
             out_doc['needsImage'] = has_spec
             out_doc['verifierPassed'] = True
+            out_doc['verifierMeta'] = {
+                'verifierPassed': True,
+                'symbolicChecked': bool(verdict.symbolic_checked),
+                'source': 'dual_pass_verified',
+            }
             return out_doc, {
                 'source': 'dual_pass_verified',
                 'attempts': attempts,
                 'rejectReasons': reject_reasons,
                 'verifierSource': verdict.source,
+                'symbolicChecked': bool(verdict.symbolic_checked),
             }
 
         reason_joined = ','.join(verdict.error_codes)
@@ -417,6 +572,11 @@ def run_dual_pass_generation(
     has_spec = isinstance(bank_item.get('diagramSpec'), dict) and bool(bank_item['diagramSpec'].get('kind'))
     bank_item['needsImage'] = has_spec
     bank_item['verifierPassed'] = True
+    bank_item['verifierMeta'] = {
+        'verifierPassed': True,
+        'symbolicChecked': False,
+        'source': 'verified_bank_fallback',
+    }
     return bank_item, {
         'source': 'verified_bank_fallback',
         'attempts': attempts,

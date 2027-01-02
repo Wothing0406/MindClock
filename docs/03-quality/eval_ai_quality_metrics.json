@@ -1,0 +1,306 @@
+{
+  "schemaVersion": "t222-eval-v1",
+  "generatedAt": "2027-01-02T10:48:57.157258+00:00",
+  "summary": {
+    "subjectsCovered": 12,
+    "itemsEvaluated12Subjects": 72,
+    "verifierPassRate12Subjects": 1.0,
+    "verifierMetaCoverage": 1.0,
+    "branchLeaks": 0,
+    "sympyAdversarialAccuracy": 1.0,
+    "sympyAdversarialPassed": 6,
+    "sympyAdversarialTotal": 6,
+    "scienceRejectionAccuracy": 1.0,
+    "scienceRejectionPassed": 6,
+    "scienceRejectionTotal": 6,
+    "diagramAccuracy": 1.0,
+    "diagramPassed": 8,
+    "diagramTotal": 8,
+    "boss30CongNgheCnMaxTopic": 14,
+    "boss30VatLyUnique": 30,
+    "boss30VatLyExhaustedWarnings": 0,
+    "boss30CongNgheCnExhaustedWarnings": 0,
+    "bannedJargonCount": 0,
+    "bannedJargonHits": [],
+    "eveningCoffeeViolations": 0,
+    "part2CliffBoostVerified": true
+  },
+  "subjects12": {
+    "TOAN": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 6,
+      "formats": {
+        "TRUE_FALSE": 2,
+        "MULTIPLE_CHOICE": 2,
+        "SHORT_ANSWER": 2
+      }
+    },
+    "VAT_LY": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 6,
+      "formats": {
+        "MULTIPLE_CHOICE": 2,
+        "TRUE_FALSE": 2,
+        "SHORT_ANSWER": 2
+      }
+    },
+    "HOA_HOC": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 6,
+      "formats": {
+        "MULTIPLE_CHOICE": 2,
+        "TRUE_FALSE": 2,
+        "SHORT_ANSWER": 2
+      }
+    },
+    "SINH_HOC": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 6,
+      "formats": {
+        "MULTIPLE_CHOICE": 2,
+        "SHORT_ANSWER": 2,
+        "TRUE_FALSE": 2
+      }
+    },
+    "NGU_VAN": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 4,
+      "formats": {
+        "MULTIPLE_CHOICE": 3,
+        "TRUE_FALSE": 3
+      }
+    },
+    "LICH_SU": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 4,
+      "formats": {
+        "MULTIPLE_CHOICE": 3,
+        "TRUE_FALSE": 3
+      }
+    },
+    "DIA_LY": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 5,
+      "formats": {
+        "MULTIPLE_CHOICE": 2,
+        "TRUE_FALSE": 2,
+        "SHORT_ANSWER": 2
+      }
+    },
+    "TIN_HOC": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 6,
+      "formats": {
+        "MULTIPLE_CHOICE": 3,
+        "TRUE_FALSE": 3
+      }
+    },
+    "TIENG_ANH": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 5,
+      "formats": {
+        "MULTIPLE_CHOICE": 6
+      }
+    },
+    "GDKT_PL": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 4,
+      "formats": {
+        "TRUE_FALSE": 3,
+        "MULTIPLE_CHOICE": 3
+      }
+    },
+    "CONG_NGHE_CN": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 6,
+      "formats": {
+        "MULTIPLE_CHOICE": 3,
+        "TRUE_FALSE": 3
+      }
+    },
+    "CONG_NGHE_NN": {
+      "count": 6,
+      "verifierPassed": 6,
+      "verifierMetaCount": 6,
+      "branchLeak": false,
+      "uniqueStems": 6,
+      "formats": {
+        "MULTIPLE_CHOICE": 3,
+        "TRUE_FALSE": 3
+      }
+    }
+  },
+  "boss30": {
+    "HOA_HOC": {
+      "total": 30,
+      "unique": 30,
+      "maxRepeat": 1,
+      "topTopic": "este_lipid",
+      "topTopicCount": 7,
+      "topics": {
+        "este_lipid": 7,
+        "dien_hoa_kim_loai": 6,
+        "carbohydrate": 7,
+        "polymer": 4,
+        "amine_amino_protein": 6
+      },
+      "archetypeExhaustedWarnings": 0,
+      "diagrams": {}
+    },
+    "VAT_LY": {
+      "total": 30,
+      "unique": 30,
+      "maxRepeat": 1,
+      "topTopic": "tu_truong_cam_ung",
+      "topTopicCount": 12,
+      "topics": {
+        "tu_truong_cam_ung": 12,
+        "vat_ly_nhiet": 10,
+        "khi_ly_tuong": 8
+      },
+      "archetypeExhaustedWarnings": 0,
+      "diagrams": {
+        "heating_curve": 3,
+        "pv_diagram": 1
+      }
+    },
+    "TOAN": {
+      "total": 30,
+      "unique": 30,
+      "maxRepeat": 1,
+      "topTopic": "khao_sat_ham_so",
+      "topTopicCount": 11,
+      "topics": {
+        "nguyen_ham_tich_phan": 9,
+        "mau_so_lieu_ghep_nhom": 4,
+        "khao_sat_ham_so": 11,
+        "vecto_khong_gian_oxyz": 6
+      },
+      "archetypeExhaustedWarnings": 4,
+      "diagrams": {
+        "space_oxyz": 4,
+        "bar_chart": 1,
+        "shaded_region": 3,
+        "variation_table": 5,
+        "space_pyramid": 2,
+        "function_graph": 1,
+        "solid_cross_section": 1
+      }
+    },
+    "CONG_NGHE_CN": {
+      "total": 30,
+      "unique": 30,
+      "maxRepeat": 1,
+      "topTopic": "dien_gia_dinh_an_toan",
+      "topTopicCount": 14,
+      "topics": {
+        "linh_kien_dien_tu_co_ban": 8,
+        "dien_gia_dinh_an_toan": 14,
+        "ky_thuat_dien_ba_pha": 8
+      },
+      "archetypeExhaustedWarnings": 0,
+      "diagrams": {
+        "three_phase_circuit": 5
+      }
+    },
+    "CONG_NGHE_NN": {
+      "total": 30,
+      "unique": 30,
+      "maxRepeat": 1,
+      "topTopic": "moi_truong_nuoi_thuy_san",
+      "topTopicCount": 11,
+      "topics": {
+        "moi_truong_nuoi_thuy_san": 11,
+        "lam_nghiep_ben_vung": 11,
+        "lam_nghiep_tong_quan": 8
+      },
+      "archetypeExhaustedWarnings": 0,
+      "diagrams": {}
+    }
+  },
+  "sympyAdversarialCases": [
+    {
+      "case": "valid_trig_identity",
+      "ok": true,
+      "passed": true,
+      "symbolicChecked": true,
+      "codes": []
+    },
+    {
+      "case": "valid_algebra_expand",
+      "ok": true,
+      "passed": true,
+      "symbolicChecked": true,
+      "codes": []
+    },
+    {
+      "case": "bad_algebra_claim",
+      "ok": true,
+      "passed": false,
+      "symbolicChecked": true,
+      "codes": [
+        "SYMPY_EQUIVALENCE_FAILED"
+      ]
+    },
+    {
+      "case": "unsafe_ast_injection",
+      "ok": true,
+      "passed": false,
+      "symbolicChecked": true,
+      "codes": [
+        "SYMPY_EQUIVALENCE_FAILED"
+      ]
+    },
+    {
+      "case": "expected_numeric_mismatch",
+      "ok": true,
+      "passed": false,
+      "symbolicChecked": true,
+      "codes": [
+        "SYMPY_EQUIVALENCE_FAILED"
+      ]
+    },
+    {
+      "case": "verify_expressions_list_reject",
+      "ok": true,
+      "passed": false,
+      "symbolicChecked": true,
+      "codes": [
+        "SYMPY_EQUIVALENCE_FAILED"
+      ]
+    }
+  ]
+}

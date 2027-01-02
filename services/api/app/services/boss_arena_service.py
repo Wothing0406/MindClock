@@ -276,6 +276,47 @@ def get_boss_spec_for_subject(
     return list_unlocked_subject_bosses(player_level=player_level, boss_level=boss_level)[0]
 
 
+def _compute_balanced_topic_offset(
+    store: FirestoreBankStore,
+    *,
+    subject_code: str,
+    user_id: str | None,
+) -> int:
+    if not user_id:
+        return 0
+    try:
+        hist = store.query_documents(
+            'user_question_history',
+            user_id=user_id,
+            subject=subject_code,
+            limit=50,
+        )
+        return len(hist)
+    except Exception:
+        return 0
+
+
+def _rebalance_boss_questions_round_robin(
+    questions: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Sắp xếp xen kẽ theo chủ đề (round-robin) để học sinh không gặp dồn 1 chủ đề liên tiếp."""
+    if len(questions) <= 2:
+        return questions
+    buckets: dict[str, list[dict[str, Any]]] = {}
+    for q in questions:
+        tid = str(q.get('topic') or 'tong_hop')
+        buckets.setdefault(tid, []).append(q)
+    if len(buckets) <= 1:
+        return questions
+    ordered: list[dict[str, Any]] = []
+    keys = sorted(buckets.keys(), key=lambda k: -len(buckets[k]))
+    while any(buckets.values()):
+        for k in keys:
+            if buckets[k]:
+                ordered.append(buckets[k].pop(0))
+    return ordered
+
+
 def create_boss_encounter_bundle(
     store: FirestoreBankStore,
     *,
@@ -292,12 +333,17 @@ def create_boss_encounter_bundle(
     settings: Settings | None = None,
     ref_date: date | None = None,
 ) -> dict[str, Any]:
-    """Khởi tạo trận đấu Boss đúng môn học THPT được chọn với bộ đề QĐ 764 thời gian thực (`60/40` + `100% dedup`)."""
+    """Khởi tạo trận đấu Boss đúng môn học THPT được chọn với bộ đề QĐ 764 thời gian thực (`round-robin` + `100% dedup`)."""
     cfg = settings or get_settings()
     boss = get_boss_spec_for_subject(
         subject_code,
         player_level=player_level,
         boss_level=boss_level,
+    )
+    rr_offset = _compute_balanced_topic_offset(
+        store,
+        subject_code=boss['subjectCode'],
+        user_id=user_id,
     )
     exam_bundle = generate_exam_or_practice_set(
         store,
@@ -312,9 +358,12 @@ def create_boss_encounter_bundle(
         exclude_question_ids=exclude_question_ids,
         mcq_only=mcq_only,
         use_60_40_mix=True,
+        balance_topics_round_robin=True,
+        round_robin_offset=rr_offset,
         settings=cfg,
         ref_date=ref_date,
     )
+    balanced_questions = _rebalance_boss_questions_round_robin(list(exam_bundle['questions']))
     return {
         'boss': boss,
         'examYear': exam_bundle['examYear'],
@@ -330,7 +379,7 @@ def create_boss_encounter_bundle(
         'difficultyLabelVi': exam_bundle['difficultyLabelVi'],
         'liveGeminiCount': exam_bundle['liveGeminiCount'],
         'aiGenerated': exam_bundle['aiGenerated'],
-        'questions': exam_bundle['questions'],
+        'questions': balanced_questions,
     }
 
 

@@ -347,9 +347,77 @@ def build_expanded_cong_nghe_cn(
             'cncn_mcq_star_delta_start', 'cncn_mcq_plc_sensor',
             'cncn_mcq_led_bias', 'cncn_mcq_zener_reg', 'cncn_mcq_cad_ortho',
             'cncn_mcq_milling_cut', 'cncn_mcq_rccb_leak', 'cncn_mcq_binary_hex',
+            'cncn_mcq_3p_star_current', 'cncn_mcq_an_toan_elcb',
+            'cncn_mcq_ban_ve_section_hatch', 'cncn_mcq_gia_cong_welding_arc',
+            'cncn_mcq_3p_neutral_wire', 'cncn_mcq_an_toan_insulation',
+            'cncn_mcq_ban_ve_dim_arrow', 'cncn_mcq_gia_cong_drill_speed',
         ]
         k = _pick_fresh(rng, pool, used_archetypes, slot_index)
         specs: dict[str, tuple[str, str, str, list[str], list[str], str, list[str], str, str, str]] = {
+            'cncn_mcq_3p_star_current': (
+                'mach_dien_ba_pha', 'Dòng điện trong mạch ba pha nối sao',
+                'Với tải ba pha đối xứng đấu hình sao (Y), mối quan hệ giữa dòng điện dây $I_d$ và dòng điện pha $I_p$ là gì?',
+                ['$I_d = I_p$', '$I_d = \\sqrt{3}\\,I_p$', '$I_d = I_p / \\sqrt{3}$', '$I_d = 3\\,I_p$'],
+                ['Chính xác: Mắc nối sao có dòng điện dây bằng đúng dòng điện pha.', 'Đó là hệ thức dòng điện của mạch nối tam giác.', 'Sai hệ số vì tải đấu sao nối tiếp với dây pha.', 'Không nhân 3 cường độ dòng điện.'],
+                'Phân biệt hệ thức U và I giữa nối sao và nối tam giác.', ['Bước 1: Ở mạch Y, mỗi dây pha nối trực tiếp với một pha tải nên $I_d = I_p$.'],
+                'Nhầm quan hệ $U_d = \\sqrt{3}U_p$ sang dòng điện.', 'Nhớ cặp Y: $U_d = \\sqrt{3}U_p$, $I_d = I_p$.', '$I_d = I_p$ (Y)',
+            ),
+            'cncn_mcq_3p_neutral_wire': (
+                'mach_dien_ba_pha', 'Vai trò dây trung tính trong mạng ba pha bốn dây',
+                'Trong mạng điện hạ áp 3 pha 4 dây cung cấp cho khu dân cư có tải không đối xứng, dây trung tính (O) giữ vai trò quan trọng nào?',
+                ['Giữ ổn định điện áp pha trên các hộ dùng điện gần mức định mức 220 V', 'Làm tăng điện áp dây từ 380 V lên 660 V', 'Thay thế hoàn toàn cầu dao bảo vệ ngắn mạch', 'Giúp động cơ tự đảo chiều quay mỗi giờ'],
+                ['Chính xác: Dây trung tính dẫn dòng lệch pha, tránh sụt/quá áp trên từng pha.', 'Không có tác dụng nâng áp.', 'Vẫn bắt buộc có aptomat bảo vệ.', 'Không làm đảo chiều động cơ.'],
+                'Hiểu lợi ích dây trung tính khi tải mất cân bằng.', ['Bước 1: Tải sinh hoạt bật tắt lệch nhau nên dây trung tính cân bằng điểm sao.'],
+                'Lắp cầu chì trên dây trung tính.', 'Dây trung tính không được cắt rời khi vận hành.', 'Ổn định $U_p \\approx 220$ V',
+            ),
+            'cncn_mcq_an_toan_elcb': (
+                'an_toan_dien', 'Quy tắc bảo vệ chống điện giật gián tiếp',
+                'Biện pháp kết hợp nào đạt hiệu quả bảo vệ cao nhất chống điện giật khi vỏ kim loại máy bơm bị rò điện trong xưởng ẩm ướt?',
+                ['Nối đất bảo vệ vỏ máy (PE) kết hợp lắp aptomat chống dòng rò (ELCB/RCCB)', 'Sơn phủ thật dày bên ngoài phích cắm nhựa', 'Tăng tiết diện cầu chì gấp 5 lần định mức', 'Thay dây pha bằng dây nhôm trần'],
+                ['Chính xác: PE dẫn dòng rò xuống đất và ELCB ngắt nguồn ngay lập tức.', 'Sơn phích cắm không xử lý rò vỏ kim loại.', 'Tăng cầu chì làm mất tác dụng bảo vệ.', 'Dây trần gây nguy cơ giật rất cao.'],
+                'Phối hợp bảo vệ chủ động và thụ động trong an toàn điện.', ['Bước 1: Dòng rò qua PE kích hoạt cắt nhanh ≤ 30 mA.'],
+                'Chỉ nối đất mà không kiểm tra điện trở đất hoặc thiếu chống rò.', 'Kết hợp PE + ELCB 30 mA.', 'PE + RCCB/ELCB',
+            ),
+            'cncn_mcq_an_toan_insulation': (
+                'an_toan_dien', 'Kiểm tra cách điện dây dẫn và dụng cụ cầm tay',
+                'Trước khi sử dụng máy khoan cầm tay vỏ kim loại ở công trường, thợ điện phải ưu tiên kiểm tra hạng mục an toàn nào trước khi cắm điện?',
+                ['Tình trạng lớp vỏ cách điện dây nguồn và đầu nối tiếp địa không bị nứt hở', 'Màu sơn thẩm mỹ trên hộp đựng dụng cụ', 'Nhãn giá tiền của mũi khoan mới', 'Độ bóng của mặt bàn gỗ xung quanh'],
+                ['Chính xác: Vỏ cách điện nguyên vẹn và tiếp địa chắc chắn ngăn ngừa rò điện trực tiếp.', 'Không liên quan an toàn điện.', 'Không liên quan an toàn điện.', 'Không đảm bảo an toàn khi cầm máy.'],
+                'Thực hiện quy trình kiểm tra an toàn trước vận hành.', ['Bước 1: Soi kỹ dây nguồn, phích cắm và nút công tắc tránh hở lõi đồng.'],
+                'Dùng băng keo thường quấn tạm dây hở ẩm.', 'Ngừng dùng ngay nếu phát hiện dây nguồn hư hỏng.', 'Kiểm tra cách điện + PE',
+            ),
+            'cncn_mcq_ban_ve_section_hatch': (
+                'ban_ve_ky_thuat', 'Ký hiệu đường gạch mặt cắt kim loại theo TCVN',
+                'Trên bản vẽ kỹ thuật cơ khí theo tiêu chuẩn TCVN, các đường gạch chéo song song (gạch mặt cắt) biểu diễn phần vật liệu kim loại bị cắt đi thường vẽ bằng loại nét và góc nghiêng nào?',
+                ['Nét liền mảnh, nghiêng 45° so với đường bao hoặc trục chính', 'Nét liền đậm, nằm ngang hoàn toàn 0°', 'Nét đứt mảnh, nghiêng 15°', 'Nét gạch chấm mảnh, uốn lượn tự do'],
+                ['Chính xác: Quy chuẩn TCVN dùng nét liền mảnh nghiêng 45° cách đều.', 'Nét liền đậm dành cho đường bao thấy.', 'Nét đứt dành cho cạnh khuất.', 'Nét gạch chấm dành cho đường tâm.'],
+                'Nắm quy ước biểu diễn mặt cắt kim loại TCVN.', ['Bước 1: Khi hai chi tiết liền kề nhau, gạch 45° ngược chiều nhau để phân biệt.'],
+                'Vẽ đường gạch đậm ngang bằng đường bao thấy.', 'Nét liền mảnh nghiêng 45°.', 'Gạch mặt cắt 45°',
+            ),
+            'cncn_mcq_ban_ve_dim_arrow': (
+                'ban_ve_ky_thuat', 'Quy tắc ghi kích thước trên bản vẽ sản xuất',
+                'Theo tiêu chuẩn TCVN về ghi kích thước trên bản vẽ cơ khí, đơn vị đo mặc định của các con số kích thước dài (không ghi kèm tên đơn vị) là gì?',
+                ['Milimét (mm)', 'Centimét (cm)', 'Mét (m)', 'Inch (in)'],
+                ['Chính xác: TCVN quy định kích thước dài ghi theo mm và bỏ qua ký hiệu đơn vị.', 'Không dùng cm làm đơn vị mặc định.', 'Không dùng m cho chi tiết cơ khí.', 'Inch thuộc hệ Anh/Mỹ, không phải mặc định TCVN.'],
+                'Nhận diện quy ước đơn vị bản vẽ cơ khí.', ['Bước 1: Con số 50 trên bản vẽ cơ khí được hiểu là 50 mm.'],
+                'Đọc nhầm mm thành cm làm sai lệch 10 lần khi gia công.', 'Mọi kích thước dài mặc định là mm.', 'Đơn vị mặc định: mm',
+            ),
+            'cncn_mcq_gia_cong_welding_arc': (
+                'gia_cong_co_khi', 'Hàn hồ quang điện và an toàn tia bức xạ',
+                'Khi thực hiện phương pháp hàn hồ quang tay (SMAW), vì sao thợ hàn bắt buộc phải dùng mặt nạ hàn có kính lọc tối màu chuyên dụng?',
+                ['Chống tia tử ngoại, hồng ngoại cường độ mạnh và xỉ hàn nóng bắn vào mắt', 'Giúp nhìn xuyên qua bên trong khối thép đặc', 'Làm giảm điện áp nguồn máy hàn xuống 0 V', 'Thay thế hoàn toàn găng tay da cách nhiệt'],
+                ['Chính xác: Hồ quang phát bức xạ UV/IR rất mạnh có thể gây bỏng giác mạc và bắn tia lửa.', 'Kính hàn không có chức năng X-quang.', 'Không làm giảm điện áp máy hàn.', 'Vẫn bắt buộc đeo găng tay da, tạp dề.'],
+                'Nắm nguyên tắc bảo hộ lao động trong hàn cơ khí.', ['Bước 1: Che kín mặt, mắt và tay khi mồi hồ quang điện.'],
+                'Nhìn trực tiếp hồ quang không kính bảo hộ.', 'Luôn hạ mặt nạ trước khi chạm que hàn.', 'Chống UV/IR & xỉ hàn',
+            ),
+            'cncn_mcq_gia_cong_drill_speed': (
+                'gia_cong_co_khi', 'Nguyên công khoan lỗ trên máy khoan bàn',
+                'Trong quá trình khoan lỗ trụ trên chi tiết thép bằng máy khoan bàn, chuyển động cắt gọt chính và chuyển động chạy dao lần lượt do bộ phận nào thực hiện?',
+                ['Mũi khoan vừa quay tròn (chuyển động chính) vừa tịnh tiến đi xuống (chạy dao)', 'Bàn gá phôi quay tròn còn mũi khoan đứng yên', 'Cả mũi khoan và phôi cùng đứng yên', 'Chỉ phôi tịnh tiến lên xuống, mũi khoan không quay'],
+                ['Chính xác: Khi khoan, mũi khoan đảm nhiệm cả chuyển động quay và tiến xuống dọc trục.', 'Quay phôi là nguyên công tiện.', 'Phải có chuyển động tương đối để cắt phoi.', 'Mũi khoan không quay sẽ không cắt được lỗ.'],
+                'Phân biệt chuyển động của tiện, phay và khoan.', ['Bước 1: Khoan: dao quay + dao tiến dọc trục.'],
+                'Nhầm sang nguyên công tiện kẹp phôi quay.', 'Kẹp chặt phôi bằng ê-tô trước khi khoan.', 'Khoan: dao quay + tiến',
+            ),
             'cncn_mcq_led_bias': (
                 'linh_kien_dien_tu_co_ban', 'Điện trở hạn dòng cho LED',
                 'Khi mắc trực tiếp một đèn LED đỏ (sụt áp 2 V) vào nguồn DC 12 V, vì sao bắt buộc phải mắc nối tiếp thêm một điện trở hạn dòng?',
@@ -518,12 +586,69 @@ def build_expanded_cong_nghe_cn(
             mistake=mist, fix=fix, formula=form,
         )
 
-    # TRUE_FALSE (10 tình huống chuyên đề riêng không dính 3 pha)
+    # TRUE_FALSE (14 tình huống chuyên đề đa dạng: an toàn điện, 3 pha, bản vẽ, cơ khí, điện tử)
     pool = [
         'cncn_tf_safety', 'cncn_tf_electronics', 'cncn_tf_drawing', 'cncn_tf_logic', 'cncn_tf_machining',
         'cncn_tf_transformer', 'cncn_tf_solar', 'cncn_tf_motor_1p', 'cncn_tf_cad_cnc', 'cncn_tf_bjt_switch',
+        'cncn_tf_3p_delta_load', 'cncn_tf_shock_firstaid', 'cncn_tf_iso_angle', 'cncn_tf_heat_treat',
     ]
     k = _pick_fresh(rng, pool, used_archetypes, slot_index)
+    if k == 'cncn_tf_3p_delta_load':
+        return _make_tf(
+            arch=k, topic='mach_dien_ba_pha', topic_vi='Tải ba pha đối xứng nối tam giác (Δ)', bp_badge=bp_badge,
+            stem='Một lò điện trở công nghiệp ba pha đối xứng được đấu theo sơ đồ tam giác (Δ) nối vào lưới 3 pha điện áp dây $U_d = 380$ V. Xét tính Đúng / Sai của 4 nhận định sau:',
+            statements=[
+                {'key': 'a', 'textVi': 'Khi đấu tam giác, điện áp đặt lên mỗi pha tải bằng đúng điện áp dây ($U_p = U_d = 380$ V).', 'isTrue': True, 'explanationVi': 'a) Đúng: Mỗi nhánh tải mắc trực tiếp giữa hai dây pha.'},
+                {'key': 'b', 'textVi': 'Cường độ dòng điện dây bằng đúng cường độ dòng điện pha ($I_d = I_p$).', 'isTrue': False, 'explanationVi': 'b) Sai: Khi nối tam giác, $I_d = \\sqrt{3}\\,I_p$.'},
+                {'key': 'c', 'textVi': 'Khi một nhánh tải bị hở mạch, hai nhánh còn lại vẫn giữ nguyên điện áp dây 380 V.', 'isTrue': True, 'explanationVi': 'c) Đúng: Hai nhánh kia vẫn mắc giữa cặp dây pha.'},
+                {'key': 'd', 'textVi': 'Sơ đồ nối tam giác bắt buộc phải có dây trung tính mới hoạt động được.', 'isTrue': False, 'explanationVi': 'd) Sai: Mắc tam giác không có điểm trung tính.'},
+            ],
+            core='Nắm hệ thức $U_p, I_p$ của mạch 3 pha nối tam giác.',
+            steps=['Bước 1: Nối Δ có $U_p = U_d$, không có dây trung tính (a, c Đúng).', 'Bước 2: $I_d = \\sqrt{3}I_p$ (b, d Sai).'],
+            mistake='Nhầm công thức Y và Δ.', fix='Y: $U_d=\\sqrt{3}U_p$; Δ: $I_d=\\sqrt{3}I_p$.', formula='Δ: $U_p = U_d, I_d = \\sqrt{3}I_p$',
+        )
+    if k == 'cncn_tf_shock_firstaid':
+        return _make_tf(
+            arch=k, topic='an_toan_dien', topic_vi='Sơ cứu người bị tai nạn điện giật', bp_badge=bp_badge,
+            stem='Trong giờ thực hành xưởng điện, phát hiện một bạn bị chạm vào dây điện hở và đang co cứng tay. Xét tính Đúng / Sai của 4 nhận định sau:',
+            statements=[
+                {'key': 'a', 'textVi': 'Việc đầu tiên bắt buộc làm là nhanh chóng tách nạn nhân khỏi nguồn điện bằng cách ngắt aptomat hoặc dùng vật cách điện khô.', 'isTrue': True, 'explanationVi': 'a) Đúng: Đảm bảo an toàn cho cả người cứu lẫn nạn nhân.'},
+                {'key': 'b', 'textVi': 'Lập tức dùng tay trần nắm lấy vai nạn nhân kéo mạnh ra khỏi dây điện.', 'isTrue': False, 'explanationVi': 'b) Sai: Dòng điện sẽ truyền sang người cứu rất nguy hiểm.'},
+                {'key': 'c', 'textVi': 'Sau khi ngắt điện an toàn, nếu nạn nhân ngưng thở cần hô hấp nhân tạo và ép tim ngoài lồng ngực kịp thời đồng thời gọi cấp cứu.', 'isTrue': True, 'explanationVi': 'c) Đúng: Tận dụng thời gian vàng cứu sống.'},
+                {'key': 'd', 'textVi': 'Dùng sào gỗ tươi còn ướt nước mưa để gạt dây điện áp cao xuống đất.', 'isTrue': False, 'explanationVi': 'd) Sai: Gỗ ướt dẫn điện rất tốt.'},
+            ],
+            core='Nắm trình tự an toàn khi xử lý tai nạn điện giật.',
+            steps=['Bước 1: Ngắt nguồn/tách bằng vật cách điện khô trước (a, c Đúng).', 'Bước 2: Cấm chạm tay trần hoặc dùng vật ẩm ướt (b, d Sai).'],
+            mistake='Chạm trực tiếp vào nạn nhân chưa tách nguồn.', fix='Ngắt điện là bước số 1.', formula='Ngắt nguồn → Đánh giá → Sơ cứu',
+        )
+    if k == 'cncn_tf_iso_angle':
+        return _make_tf(
+            arch=k, topic='ban_ve_ky_thuat', topic_vi='Hình chiếu trục đo vuông góc đều', bp_badge=bp_badge,
+            stem='Một học sinh vẽ hình chiếu trục đo vuông góc đều của khối hộp chữ nhật có lỗ trụ trên phần mềm hoặc giấy kẻ. Xét tính Đúng / Sai của 4 nhận định sau:',
+            statements=[
+                {'key': 'a', 'textVi': 'Ba góc trục đo giữa các trục $O\'x\', O\'y\', O\'z\'$ đều bằng nhau và bằng $120^\\circ$.', 'isTrue': True, 'explanationVi': 'a) Đúng: Đặc trưng hình học của chiếu trục đo vuông góc đều.'},
+                {'key': 'b', 'textVi': 'Hệ số biến dạng theo ba trục lần lượt là $p = 1, q = 0{,}5, r = 1$.', 'isTrue': False, 'explanationVi': 'b) Sai: Vuông góc đều có $p = q = r = 1$ (xấp xỉ quy ước).'},
+                {'key': 'c', 'textVi': 'Hình tròn nằm trên mặt phẳng tọa độ được biểu diễn thành hình elip trên hình chiếu trục đo vuông góc đều.', 'isTrue': True, 'explanationVi': 'c) Đúng: Quy ước trục ngắn/dài giúp hình nổi khối chuẩn.'},
+                {'key': 'd', 'textVi': 'Trục $O\'z\'$ trên bản vẽ vuông góc đều luôn đặt nằm ngang song song mép dưới tờ giấy.', 'isTrue': False, 'explanationVi': 'd) Sai: Trục $O\'z\'$ luôn vẽ thẳng đứng.'},
+            ],
+            core='Phân biệt hình chiếu trục đo vuông góc đều và xiên góc cân.',
+            steps=['Bước 1: 3 góc $120^\\circ$, hình tròn thành elip (a, c Đúng).', 'Bước 2: $p=q=r=1$ và $O\'z\'$ thẳng đứng (b, d Sai).'],
+            mistake='Nhầm hệ số $q = 0,5$ của xiên góc cân.', fix='Vuông góc đều = cả 3 trục bằng nhau.', formula='$120^\\circ,\\; p=q=r=1$',
+        )
+    if k == 'cncn_tf_heat_treat':
+        return _make_tf(
+            arch=k, topic='gia_cong_co_khi', topic_vi='Chọn vật liệu và phương pháp đúc – rèn', bp_badge=bp_badge,
+            stem='Một nhà máy cơ khí cần chế tạo thân máy công cụ chịu nén tốt, hình dáng phức tạp và trục truyền động chịu tải uốn, xoắn va đập. Xét tính Đúng / Sai của 4 nhận định sau:',
+            statements=[
+                {'key': 'a', 'textVi': 'Gang xám có tính đúc tốt, giảm rung chấn nên rất thích hợp chế tạo thân bệ máy cố định.', 'isTrue': True, 'explanationVi': 'a) Đúng: Dễ rót đầy khuôn phức tạp và hấp thụ dao động tốt.'},
+                {'key': 'b', 'textVi': 'Gang xám có tính dẻo rất cao nên thường dùng để rèn kéo sợi dây mỏng.', 'isTrue': False, 'explanationVi': 'b) Sai: Gang giòn, không gia công áp lực rèn cán như thép mềm.'},
+                {'key': 'c', 'textVi': 'Trục truyền động chịu tải động và va đập nên chọn thép kết cấu có độ bền kéo và độ dai tốt.', 'isTrue': True, 'explanationVi': 'c) Đúng: Thép chịu uốn, xoắn và chống nứt gãy đột ngột.'},
+                {'key': 'd', 'textVi': 'Phương pháp đúc hoàn toàn không cần tạo khuôn và không cần bù co ngót vật liệu.', 'isTrue': False, 'explanationVi': 'd) Sai: Đúc bắt buộc có khuôn và tính toán lượng co ngót kim loại khi nguội.'},
+            ],
+            core='Phân biệt cơ tính gang và thép khi chọn phương pháp gia công.',
+            steps=['Bước 1: Gang hợp bệ máy đúc; thép hợp trục chịu va đập (a, c Đúng).', 'Bước 2: Gang giòn không rèn kéo; đúc cần khuôn có co ngót (b, d Sai).'],
+            mistake='Chọn gang làm chi tiết chịu va đập mạnh.', fix='Chịu rung nén tĩnh → gang; chịu uốn va đập → thép.', formula='Gang: đúc tốt | Thép: bền dai',
+        )
     if k == 'cncn_tf_transformer':
         return _make_tf(
             arch=k, topic='may_bien_ap_va_truyen_tai', topic_vi='Máy biến áp một pha', bp_badge=bp_badge,
@@ -1833,12 +1958,98 @@ def build_expanded_vat_ly(
             mistake=mist, fix=fix, formula=form,
         )
 
-    # TRUE_FALSE (mở rộng 9 tình huống phủ đủ 4 chương Vật lí 12)
+    # TRUE_FALSE (mở rộng 15 tình huống phủ đủ 4 chương Vật lí 12 — triệt tiêu archetype_exhausted)
     pool = [
         'vl_tf_boyle', 'vl_tf_heating', 'vl_tf_mag_loop', 'vl_tf_nuclear_decay', 'vl_tf_first_law', 'vl_tf_transformer',
         'vl_tf_charles_p', 'vl_tf_faraday_coil', 'vl_tf_fusion_fission',
+        'vl_tf_latent_melt', 'vl_tf_internal_energy', 'vl_tf_isobaric_gas',
+        'vl_tf_ideal_gas_mix', 'vl_tf_lorentz_wire', 'vl_tf_isotope_binding',
     ]
     k = _pick_fresh(rng, pool, used_archetypes, slot_index)
+    if k == 'vl_tf_latent_melt':
+        return _make_tf(
+            arch=k, topic='vat_ly_nhiet', topic_vi='Nhiệt nóng chảy riêng của nước đá', bp_badge=bp_badge,
+            stem='Một khối nước đá tinh khiết khối lượng $m = 0{,}5$ kg đang ở $0^\\circ$C được cung cấp nhiệt lượng để nóng chảy hoàn toàn ở áp suất chuẩn (biết $\\lambda = 3{,}34 \\times 10^5$ J/kg). Xét tính Đúng / Sai của 4 nhận định sau:',
+            statements=[
+                {'key': 'a', 'textVi': 'Trong suốt thời gian đang nóng chảy, nhiệt độ của hỗn hợp nước đá và nước giữ nguyên ở $0^\\circ$C.', 'isTrue': True, 'explanationVi': 'a) Đúng: Nhiệt lượng dùng để phá vỡ mạng tinh thể rắn.'},
+                {'key': 'b', 'textVi': 'Nhiệt lượng cần để khối nước đá tan hoàn toàn là $Q = 167$ kJ.', 'isTrue': True, 'explanationVi': 'b) Đúng: $Q = 0{,}5 \\times 334 = 167$ kJ.'},
+                {'key': 'c', 'textVi': 'Nhiệt nóng chảy riêng $\\lambda$ có đơn vị chuẩn SI là J/(kg·K).', 'isTrue': False, 'explanationVi': 'c) Sai: Chuyển thể không đổi T nên đơn vị là J/kg.'},
+                {'key': 'd', 'textVi': 'Nội năng của khối nước không thay đổi khi nước đá chuyển thành nước lỏng ở $0^\\circ$C.', 'isTrue': False, 'explanationVi': 'd) Sai: Nước nhận nhiệt nên nội năng (thế năng phân tử) tăng.'},
+            ],
+            core='Phân biệt nhiệt lượng tăng T và nhiệt lượng chuyển thể.',
+            steps=['Bước 1: $Q = \\lambda m = 167$ kJ, T giữ $0^\\circ$C (a, b Đúng).', 'Bước 2: Đơn vị $\\lambda$ là J/kg; nội năng tăng (c, d Sai).'],
+            mistake='Nghĩ không đổi nhiệt độ thì nội năng không đổi.', fix='Nhận nhiệt phá liên kết làm thế năng tương tác tăng.', formula='$Q = \\lambda m$',
+        )
+    if k == 'vl_tf_internal_energy':
+        return _make_tf(
+            arch=k, topic='vat_ly_nhiet', topic_vi='Chuyển động nhiệt và nội năng vật chất', bp_badge=bp_badge,
+            stem='Một học sinh quan sát thí nghiệm hơ nóng đáy ống nghiệm chứa nước và đun sôi bằng bếp điện. Xét tính Đúng / Sai của 4 nhận định sau:',
+            statements=[
+                {'key': 'a', 'textVi': 'Nội năng của một vật là tổng động năng chuyển động nhiệt và thế năng tương tác giữa các phân tử cấu tạo nên vật.', 'isTrue': True, 'explanationVi': 'a) Đúng: Định nghĩa nội năng trong SGK Vật lí 12.'},
+                {'key': 'b', 'textVi': 'Có thể làm thay đổi nội năng của một khối khí bằng cách thực hiện công hoặc truyền nhiệt.', 'isTrue': True, 'explanationVi': 'b) Đúng: Hai cách cơ bản làm biến thiên nội năng.'},
+                {'key': 'c', 'textVi': 'Ở trạng thái rắn kết tinh, các phân tử chuyển động hỗn loạn hoàn toàn tự do khắp không gian phòng.', 'isTrue': False, 'explanationVi': 'c) Sai: Phân tử chất rắn dao động quanh vị trí cân bằng cố định.'},
+                {'key': 'd', 'textVi': 'Khi nhiệt độ tuyệt đối của vật giảm xuống, tốc độ chuyển động nhiệt trung bình của phân tử tăng mạnh.', 'isTrue': False, 'explanationVi': 'd) Sai: Nhiệt độ càng thấp, phân tử chuyển động càng chậm.'},
+            ],
+            core='Nắm bản chất vi mô của nội năng và 3 thể vật chất.',
+            steps=['Bước 1: Định nghĩa nội năng và 2 cách thay đổi (a, b Đúng).', 'Bước 2: Chất rắn dao động quanh VTCB; T giảm thì chậm lại (c, d Sai).'],
+            mistake='Nhầm nhiệt độ với nhiệt lượng.', fix='Nhiệt lượng là phần nội năng truyền đi/nhận vào.', formula='$\\Delta U = Q + A$',
+        )
+    if k == 'vl_tf_isobaric_gas':
+        return _make_tf(
+            arch=k, topic='khi_ly_tuong', topic_vi='Quá trình đẳng áp & đồ thị V–T', bp_badge=bp_badge,
+            stem='Một xilanh thẳng đứng có pittông nhẹ chuyển động không ma sát, đun nóng chậm lượng khí bên trong từ $T_1 = 300$ K đến $T_2 = 450$ K ở áp suất không đổi (thể tích ban đầu $V_1 = 4$ lít). Xét tính Đúng / Sai của 4 nhận định sau:',
+            statements=[
+                {'key': 'a', 'textVi': 'Trong quá trình đẳng áp, thể tích tỉ lệ thuận với nhiệt độ tuyệt đối ($V/T = \\text{const}$).', 'isTrue': True, 'explanationVi': 'a) Đúng: Định luật Charles.'},
+                {'key': 'b', 'textVi': 'Thể tích khí ở nhiệt độ $450$ K là $V_2 = 6$ lít.', 'isTrue': True, 'explanationVi': 'b) Đúng: $V_2 = 4 \\times 450 / 300 = 6$ lít.'},
+                {'key': 'c', 'textVi': 'Đường đẳng áp trong hệ tọa độ $(V, T)$ là một nhánh đường hypebol không đi qua gốc.', 'isTrue': False, 'explanationVi': 'c) Sai: Đường đẳng áp trên $(V, T)$ là đường thẳng kéo dài qua gốc $O$.'},
+                {'key': 'd', 'textVi': 'Khối khí dãn nở đẩy pittông lên nên khối khí đang nhận công từ môi trường ($A > 0$).', 'isTrue': False, 'explanationVi': 'd) Sai: Khí dãn nở sinh công nên $A < 0$.'},
+            ],
+            core='Vận dụng $V_1/T_1 = V_2/T_2$ và dấu công khí dãn nở.',
+            steps=['Bước 1: $V_2 = 6$ lít, tỉ lệ thuận (a, b Đúng).', 'Bước 2: Đồ thị là đường thẳng qua O; dãn nở sinh công $A < 0$ (c, d Sai).'],
+            mistake='Nhầm đường đẳng áp với hypebol đẳng nhiệt.', fix='Nhìn kỹ trục tọa độ là $(V, T)$ hay $(p, V)$.', formula='$V_1/T_1 = V_2/T_2$',
+        )
+    if k == 'vl_tf_ideal_gas_mix':
+        return _make_tf(
+            arch=k, topic='khi_ly_tuong', topic_vi='Phương trình trạng thái khí lí tưởng', bp_badge=bp_badge,
+            stem='Một lượng khí lí tưởng xác định có $p_1 = 2$ atm, $V_1 = 3$ L, $T_1 = 300$ K chuyển sang trạng thái mới có $V_2 = 2$ L, $T_2 = 400$ K. Xét tính Đúng / Sai của 4 nhận định sau:',
+            statements=[
+                {'key': 'a', 'textVi': 'Phương trình trạng thái áp dụng là $\\frac{p_1V_1}{T_1} = \\frac{p_2V_2}{T_2}$.', 'isTrue': True, 'explanationVi': 'a) Đúng: Áp dụng cho lượng khí xác định không đổi số mol.'},
+                {'key': 'b', 'textVi': 'Áp suất của khí ở trạng thái sau là $p_2 = 4$ atm.', 'isTrue': True, 'explanationVi': 'b) Đúng: $p_2 = (2\\times 3 / 300) \\times (400 / 2) = 4$ atm.'},
+                {'key': 'c', 'textVi': 'Nếu cùng một lượng khí giữ nguyên thể tích nhưng tăng gấp đôi $T$ thì áp suất giảm một nửa.', 'isTrue': False, 'explanationVi': 'c) Sai: Áp suất tăng gấp đôi.'},
+                {'key': 'd', 'textVi': 'Khí lí tưởng giả định các phân tử có lực hút tương tác mạnh ngay cả khi ở xa nhau.', 'isTrue': False, 'explanationVi': 'd) Sai: Bỏ qua lực tương tác giữa các phân tử trừ khi va chạm.'},
+            ],
+            core='Vận dụng phương trình trạng thái Clapeyron–Mendeleev rút gọn.',
+            steps=['Bước 1: $p_2 = 4$ atm (a, b Đúng).', 'Bước 2: T tăng thì p tăng; bỏ qua tương tác xa (c, d Sai).'],
+            mistake='Thế sai vị trí $T_1, T_2$.', fix='T luôn nằm ở mẫu số.', formula='$\\frac{p_1V_1}{T_1} = \\frac{p_2V_2}{T_2}$',
+        )
+    if k == 'vl_tf_lorentz_wire':
+        return _make_tf(
+            arch=k, topic='tu_truong_cam_ung', topic_vi='Lực từ tác dụng lên đoạn dây dẫn thẳng', bp_badge=bp_badge,
+            stem='Một đoạn dây dẫn thẳng dài $L = 0{,}2$ m mang dòng điện không đổi $I = 5$ A đặt trong từ trường đều $B = 0{,}4$ T. Xét tính Đúng / Sai của 4 nhận định sau:',
+            statements=[
+                {'key': 'a', 'textVi': 'Khi dây dẫn đặt vuông góc đường sức từ, độ lớn lực từ cực đại là $F = 0{,}4$ N.', 'isTrue': True, 'explanationVi': 'a) Đúng: $F = 0{,}4 \\times 5 \\times 0{,}2 = 0{,}4$ N.'},
+                {'key': 'b', 'textVi': 'Khi dây dẫn đặt song song với đường sức từ, lực từ tác dụng lên dây bằng 0.', 'isTrue': True, 'explanationVi': 'b) Đúng: $\\sin 0^\\circ = 0 \\Rightarrow F = 0$.'},
+                {'key': 'c', 'textVi': 'Lực từ luôn có hướng song song với đường sức từ $\\vec{B}$.', 'isTrue': False, 'explanationVi': 'c) Sai: Lực từ vuông góc với cả $\\vec{B}$ và đoạn dây mang dòng.'},
+                {'key': 'd', 'textVi': 'Nếu đảo chiều dòng điện qua dây (giữ nguyên $\\vec{B}$), hướng lực từ vẫn giữ nguyên không đổi.', 'isTrue': False, 'explanationVi': 'd) Sai: Theo quy tắc bàn tay trái, đảo chiều $I$ làm lực từ đảo chiều.'},
+            ],
+            core='Nắm công thức $F = BIL\\sin\\alpha$ và quy tắc bàn tay trái.',
+            steps=['Bước 1: $F_{\\max} = 0{,}4$ N, song song $F=0$ (a, b Đúng).', 'Bước 2: Lực vuông góc mặt phẳng $(I, B)$ và đảo chiều khi đảo $I$ (c, d Sai).'],
+            mistake='Nhầm góc hợp với $\\vec{B}$ sang $\\cos\\alpha$.', fix='Lực từ dùng $\\sin\\alpha$; từ thông dùng $\\cos\\alpha$.', formula='$F = BIL\\sin\\alpha$',
+        )
+    if k == 'vl_tf_isotope_binding':
+        return _make_tf(
+            arch=k, topic='vat_ly_hat_nhan', topic_vi='Độ hụt khối và năng lượng liên kết hạt nhân', bp_badge=bp_badge,
+            stem='Xét hai hạt nhân có cùng số khối $A$ gần nhau nhưng năng lượng liên kết riêng khác nhau: hạt X có $\\varepsilon_X = 8{,}8$ MeV/nucleon và hạt Y có $\\varepsilon_Y = 7{,}1$ MeV/nucleon. Xét tính Đúng / Sai của 4 nhận định sau:',
+            statements=[
+                {'key': 'a', 'textVi': 'Hạt nhân X bền vững hơn hạt nhân Y vì năng lượng liên kết riêng lớn hơn.', 'isTrue': True, 'explanationVi': 'a) Đúng: $\\varepsilon = W_{lk}/A$ là thước đo độ bền vững.'},
+                {'key': 'b', 'textVi': 'Độ hụt khối $\\Delta m$ của hạt nhân luôn dương vì khối lượng hạt nhân luôn nhỏ hơn tổng khối lượng các nucleon tự do.', 'isTrue': True, 'explanationVi': 'b) Đúng: $\\Delta m = Zm_p + (A-Z)m_n - m_X > 0$.'},
+                {'key': 'c', 'textVi': 'Số neutron trong hạt nhân X được tính bằng tổng $A + Z$.', 'isTrue': False, 'explanationVi': 'c) Sai: Số neutron là $N = A - Z$.'},
+                {'key': 'd', 'textVi': 'Năng lượng liên kết được giải phóng ra ngoài bằng đơn vị năng lượng Volt (V).', 'isTrue': False, 'explanationVi': 'd) Sai: Đơn vị là J hoặc MeV, còn V là hiệu điện thế.'},
+            ],
+            core='Phân biệt $\\Delta m, W_{lk}, \\varepsilon$ và cấu tạo nucleon.',
+            steps=['Bước 1: X bền hơn Y, $\\Delta m > 0$ (a, b Đúng).', 'Bước 2: $N = A - Z$, đơn vị năng lượng là MeV (c, d Sai).'],
+            mistake='Cộng $A + Z$ khi tìm neutron.', fix='Hạt nhân gồm Z proton + N neutron = A nucleon.', formula='$\\varepsilon = \\Delta m c^2 / A$',
+        )
     if k == 'vl_tf_charles_p':
         return _make_tf(
             arch=k, topic='khi_ly_tuong', topic_vi='Quá trình đẳng tích bình khí kín', bp_badge=bp_badge,

@@ -3091,6 +3091,8 @@ def generate_exam_or_practice_set(
     exclude_question_ids: list[str] | None = None,
     mcq_only: bool = False,
     use_60_40_mix: bool = True,
+    balance_topics_round_robin: bool = False,
+    round_robin_offset: int = 0,
     adaptive_mode: str = 'transition',
     timed_exam: bool = False,
     pacing_scope: str = 'auto',
@@ -3250,6 +3252,36 @@ def generate_exam_or_practice_set(
             slot_pacings.append(slot_p)
     elif topic or force_review_studied or not use_60_40_mix:
         slot_pacings = [base_pacing for _ in target_slots]
+    elif balance_topics_round_robin:
+        rr_pool: list[dict[str, Any]] = []
+        seen_rr_ids: set[str] = set()
+        for item_p in (
+            *(base_pacing.get('currentTopicsPool') or []),
+            *(base_pacing.get('studiedTopicsPool') or []),
+        ):
+            tid_p = str((item_p or {}).get('topicId') or '').strip()
+            if tid_p and tid_p not in seen_rr_ids:
+                seen_rr_ids.add(tid_p)
+                rr_pool.append(dict(item_p))
+        if rr_pool:
+            slot_pacings = []
+            for idx_rr in range(len(target_slots)):
+                picked_p = rr_pool[(int(round_robin_offset) + idx_rr) % len(rr_pool)]
+                is_current = any(
+                    str((c or {}).get('topicId') or '') == str(picked_p.get('topicId') or '')
+                    for c in (base_pacing.get('currentTopicsPool') or [])
+                )
+                slot_pacings.append(
+                    {
+                        **base_pacing,
+                        'topic': str(picked_p['topicId']),
+                        'topicTitleVi': str(picked_p.get('titleVi') or base_pacing['topicTitleVi']),
+                        'pacingState': PACING_CURRENT_STUDYING if is_current else PACING_REVIEW_STUDIED,
+                        'mixBucket': 'ROUND_ROBIN_BALANCED',
+                    }
+                )
+        else:
+            slot_pacings = [base_pacing for _ in target_slots]
     else:
         slot_pacings = select_60_40_topic_plan(
             store,
@@ -3804,6 +3836,8 @@ def generate_exam_or_practice_set(
                 'shortAnswer': dict(raw_item.get('shortAnswer') or {}),
                 'solution': dict(raw_item.get('solution') or {}),
                 'diagramSpec': dict(raw_item['diagramSpec']) if isinstance(raw_item.get('diagramSpec'), dict) and raw_item['diagramSpec'].get('kind') else None,
+                'verifyEquation': dict(raw_item['verifyEquation']) if isinstance(raw_item.get('verifyEquation'), dict) else None,
+                'verifyExpressions': list(raw_item['verifyExpressions']) if isinstance(raw_item.get('verifyExpressions'), list) else None,
                 'referenceTemplateIds': [str(r.get('templateId') or '') for r in refs],
                 'negativeExampleIdsUsed': [
                     str(n.get('questionId') or '') for n in neg_examples
@@ -3821,6 +3855,64 @@ def generate_exam_or_practice_set(
                 display_ok, display_reason = validate_displayed_mcq_options(full_doc.get('options'))
                 if not display_ok:
                     raise ValueError(f'Câu hỏi không hợp lệ: {display_reason}')
+
+        # Đưa cả câu hỏi live lẫn câu fallback qua cổng kiểm định Dual-Pass + SymPy
+        from app.services.ai_dual_pass_verifier import verify_question_dual_pass
+
+        dp_final = verify_question_dual_pass(
+            full_doc,
+            subject_code=pacing['subject'],
+            strict_image_honesty=True,
+        )
+        if not dp_final.passed and gen_source == 'live_gemini':
+            logger.warning(
+                'ai_reject_reason=%s post_gen_fallback subject=%s qid=%s',
+                ','.join(dp_final.error_codes),
+                pacing['subject'],
+                qid,
+            )
+            safe_fb = _build_verified_qd764_fallback_item(
+                subject=pacing['subject'],
+                grade=pacing['grade'],
+                topic=pacing['topic'],
+                topic_title_vi=pacing['topicTitleVi'],
+                q_format=q_fmt,
+                pacing_state=pacing['pacingState'],
+                score_band=tier_info['scoreBand'],
+                exam_year=pacing['examYear'],
+                real_context_vi=pacing['realWorldContextVi'],
+                variant_slot=slot_idx,
+            )
+            full_doc = sanitize_student_question_doc(
+                ensure_generated_question_metadata(
+                    {
+                        **full_doc,
+                        'stem': str(safe_fb.get('stem') or full_doc['stem']).strip(),
+                        'options': list(safe_fb.get('options') or full_doc.get('options') or []),
+                        'correctIndex': int(safe_fb.get('correctIndex', 0) or 0),
+                        'optionDiagnosticsVi': list(safe_fb.get('optionDiagnosticsVi') or []),
+                        'statements': list(safe_fb.get('statements') or []),
+                        'shortAnswer': dict(safe_fb.get('shortAnswer') or {}),
+                        'solution': dict(safe_fb.get('solution') or {}),
+                        'generationSource': 'verified_qd764_bank',
+                    },
+                    exam_year=pacing['examYear'],
+                )
+            )
+            dp_final = verify_question_dual_pass(
+                full_doc,
+                subject_code=pacing['subject'],
+                strict_image_honesty=True,
+            )
+            gen_source = 'verified_bank_fallback'
+
+        full_doc['verifierPassed'] = bool(dp_final.passed)
+        full_doc['verifierMeta'] = {
+            'verifierPassed': bool(dp_final.passed),
+            'symbolicChecked': bool(dp_final.symbolic_checked),
+            'source': str(full_doc.get('generationSource') or gen_source),
+        }
+        if cached_doc is None:
             store.set_document('generated_questions', qid, full_doc, merge=True)
 
         batch_seen_ids.add(str(full_doc.get('questionId') or qid))

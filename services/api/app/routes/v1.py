@@ -7039,4 +7039,7 @@ def create_v1_router(
         }
         return {'success': True, 'data': data, **data}
 
+    from app.routes.v1_adaptive import create_adaptive_router
+    router.include_router(create_adaptive_router(get_db=get_db, get_current_user=get_current_user))
+
     return router

@@ -208,6 +208,10 @@ def test_t221_boss_30_questions_dedup_and_no_branch_leak(tmp_path) -> None:
             assert len(stems) >= 25, f'{subj}: only {len(stems)}/30 unique'
             assert max(stems.values()) < 3, f'{subj}: repeated {max(stems.values())} times'
             assert topics.most_common(1)[0][1] <= 15, f'{subj}: top topic > 50%: {topics.most_common(1)}'
+            for q in qs:
+                vm = q.get('verifierMeta')
+                assert isinstance(vm, dict) and vm.get('verifierPassed') is True
+                assert 'symbolicChecked' in vm and 'source' in vm
             if subj == 'CONG_NGHE_CN':
                 assert all((q.get('diagramSpec') or {}).get('kind') != 'ph_scale_bar' for q in qs)
             if subj == 'CONG_NGHE_NN':
