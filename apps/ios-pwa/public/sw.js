@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'mindclock-ios-shell-v23';
+const SHELL_CACHE = 'mindclock-ios-shell-v24';
 const CORE_URLS = [
   '/',
   '/index.html',
@@ -6,6 +6,24 @@ const CORE_URLS = [
   '/apple-touch-icon.png?v=173',
   '/icons/icon-192.png?v=173',
 ];
+
+function offlineResponse(req) {
+  if (req && req.mode === 'navigate') {
+    return new Response(
+      '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MindClock</title></head><body style="font-family:sans-serif;padding:24px;text-align:center;color:#1b2741;background:#f7f7f2"><h2>Đang ngoại tuyến</h2><p>Kết nối mạng chưa sẵn sàng. Bạn thử tải lại sau vài giây nhé.</p></body></html>',
+      { status: 503, statusText: 'Offline', headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+    );
+  }
+  return new Response('', { status: 504, statusText: 'Offline' });
+}
+
+function safeCacheMatch(req, fallbackKey) {
+  return caches
+    .match(req)
+    .then((hit) => hit || (fallbackKey ? caches.match(fallbackKey) : undefined))
+    .then((hit) => hit || offlineResponse(req))
+    .catch(() => offlineResponse(req));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -116,7 +134,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() => safeCacheMatch(req))
     );
     return;
   }
@@ -133,7 +151,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => safeCacheMatch(req, '/index.html'))
     );
     return;
   }
@@ -148,8 +166,8 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => hit);
+        .catch(() => hit || offlineResponse(req));
       return hit || fetchPromise;
-    })
+    }).catch(() => offlineResponse(req))
   );
 });

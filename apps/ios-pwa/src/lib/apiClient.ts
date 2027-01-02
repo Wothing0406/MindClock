@@ -2790,6 +2790,8 @@ export function connectRealtimeUpdates(
   let ws: WebSocket | null = null;
   let retryTimer: number | undefined;
   let pingTimer: number | undefined;
+  let retryCount = 0;
+  const MAX_RETRIES = 3;
 
   const stopPing = () => {
     if (pingTimer) {
@@ -2809,6 +2811,7 @@ export function connectRealtimeUpdates(
     try {
       ws = new WebSocket(`${baseWs}/ws/realtime?token=${encodeURIComponent(token)}`);
       ws.onopen = () => {
+        retryCount = 0;
         stopPing();
         pingTimer = window.setInterval(() => {
           if (ws && ws.readyState === WebSocket.OPEN) {
@@ -2833,16 +2836,25 @@ export function connectRealtimeUpdates(
           return;
         }
       };
-      ws.onclose = () => {
+      ws.onclose = (ev) => {
         stopPing();
-        if (!closedByCaller) {
-          retryTimer = window.setTimeout(openSocket, 4000);
+        if (closedByCaller) return;
+        if (ev.code === 4401 || ev.code === 1008 || ev.code === 4001) {
+          closedByCaller = true;
+          return;
+        }
+        if (retryCount < MAX_RETRIES) {
+          const delay = 3000 * Math.pow(2, retryCount);
+          retryCount += 1;
+          retryTimer = window.setTimeout(openSocket, delay);
         }
       };
     } catch {
       stopPing();
-      if (!closedByCaller) {
-        retryTimer = window.setTimeout(openSocket, 5000);
+      if (!closedByCaller && retryCount < MAX_RETRIES) {
+        const delay = 4000 * Math.pow(2, retryCount);
+        retryCount += 1;
+        retryTimer = window.setTimeout(openSocket, delay);
       }
     }
   };

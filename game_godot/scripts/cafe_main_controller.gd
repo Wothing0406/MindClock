@@ -21,16 +21,16 @@ const ZONE_MAPS: Dictionary = {
 const ZONE_TITLES: Dictionary = {
 	"cafe-main": "Sảnh Quán",
 	"challenge-sanctuary": "Bình Minh",
-	"solo-study-room": "Phòng Solo",
-	"group-study-room": "Học Nhóm",
+	"solo-study-room": "Bàn Tự Học",
+	"group-study-room": "Đấu 1v1 · Nhóm",
 	"boss-arena": "Sân Boss",
 }
 
 const ZONE_STORY_BEATS: Dictionary = {
 	"cafe-main": "Quán Học Bình Minh: Xua Sương Mù Trì Hoãn bằng nhịp học thật. Gặp Linh để xem tiến độ Chương.",
 	"challenge-sanctuary": "Sảnh Bình Minh: Giữ chuông sáng mỗi ngày để thắp lửa chuỗi trước khi vào bài.",
-	"solo-study-room": "Phòng Solo: Ngồi một mình 25/5 hoặc 45–90 phút, chốt 3 câu cuối ca.",
-	"group-study-room": "Phòng Nhóm: Cùng bạn đua chung 1 bộ đề 1v1/2v2/3v3 theo đúng môn đang học.",
+	"solo-study-room": "Bàn Tự Học: Đếm giờ tập trung 25/5 hoặc 45–90 phút, chốt 3 câu kiểm tra cuối ca.",
+	"group-study-room": "Đấu 1v1 & Đua Nhóm: Đối kháng trực tiếp cùng bộ đề 1v1/2v2/3v3 theo đúng môn đang học.",
 	"boss-arena": "Sân Boss 12 Môn: Giải phóng từng cột trụ môn học qua 3 Chương để tan sương mù.",
 }
 
@@ -238,6 +238,7 @@ var _dock_mcq_btns: Array[Button] = []
 var _dock_tf_box: VBoxContainer = null
 var _dock_tf_btns: Array[Button] = []
 var _dock_tf_stmt_labels: Array[Label] = []
+var _dock_tf_explain_labels: Array[Label] = []
 var _dock_tf_true_btns: Array[Button] = []
 var _dock_tf_false_btns: Array[Button] = []
 var _btn_dock_submit_tf: Button = null
@@ -280,6 +281,7 @@ var _quiz_mcq_box: VBoxContainer = null
 var _quiz_opt_buttons: Array[Button] = []
 var _quiz_tf_box: VBoxContainer = null
 var _quiz_tf_stmt_labels: Array[Label] = []
+var _quiz_tf_explain_labels: Array[Label] = []
 var _quiz_tf_true_btns: Array[Button] = []
 var _quiz_tf_false_btns: Array[Button] = []
 var _quiz_tf_choices: Array = [null, null, null, null]
@@ -769,8 +771,8 @@ func switch_zone(zone_id: String) -> void:
 	player.z_index = 0
 	player.call("set_sitting_study", false)
 	if normalized_zone == "cafe-main":
-		player.global_position = Vector2(610, 495)
-		study_seat_pos = Vector2(825, 465)
+		player.global_position = Vector2(445, 470)
+		study_seat_pos = Vector2(545, 356)
 		_populate_cafe_main()
 	elif normalized_zone == "challenge-sanctuary":
 		player.global_position = Vector2(545, 448)
@@ -807,7 +809,7 @@ func switch_zone(zone_id: String) -> void:
 		btn_action.offset_top = -114
 		btn_action.offset_bottom = -64
 	if chat_bar != null:
-		chat_bar.visible = (normalized_zone == "cafe-main")
+		chat_bar.visible = (normalized_zone == "group-study-room")
 	if btn_mic != null:
 		btn_mic.visible = (normalized_zone != "solo-study-room")
 	if btn_friend_room != null:
@@ -892,27 +894,48 @@ func _story_progress_line() -> String:
 
 
 func _populate_cafe_main() -> void:
-	# Bàn trung tâm Sảnh Quán chỉ đặt ly nước/decor vừa mua + collider nội thất để không đi xuyên quầy/bàn
-	study_seat_pos = Vector2(655, 456)
-	_add_invisible_rect_collider(Vector2(248, 392), Vector2(220, 74)) # quầy pha chế trái
-	_add_invisible_rect_collider(Vector2(655, 456), Vector2(180, 62)) # bàn gỗ trung tâm
+	# Bật Y-sort và đặt collider sát đúng bản vẽ cafe-main.png (1280x720) để không đi xuyên quầy/bàn/tường
+	if props_layer != null:
+		props_layer.y_sort_enabled = true
+	study_seat_pos = Vector2(545, 356)
+	# Tường bao quanh phòng
+	_add_invisible_rect_collider(Vector2(640, 110), Vector2(1280, 210)) # tường trên & dãy cửa sổ/bàn sát tường
+	_add_invisible_rect_collider(Vector2(20, 360), Vector2(40, 720))   # tường trái
+	_add_invisible_rect_collider(Vector2(1260, 360), Vector2(40, 720)) # tường phải
+	_add_invisible_rect_collider(Vector2(640, 700), Vector2(1280, 44)) # biên dưới
+	# Tủ jukebox trái & quầy pha chế chữ L (chừa lối đi bên phải & khoảng giữa cho Minh Barista)
+	_add_invisible_rect_collider(Vector2(78, 482), Vector2(74, 108))   # jukebox
+	_add_invisible_rect_collider(Vector2(252, 384), Vector2(265, 68))  # mặt quầy espresso trên
+	_add_invisible_rect_collider(Vector2(260, 524), Vector2(255, 76))  # tủ bánh dưới
+	_add_invisible_rect_collider(Vector2(360, 456), Vector2(56, 128))  # cạnh phải chữ L
+	# 4 cụm bàn học trung tâm (kèm ghế)
+	_add_invisible_rect_collider(Vector2(545, 382), Vector2(124, 96))
+	_add_invisible_rect_collider(Vector2(760, 382), Vector2(152, 96))
+	_add_invisible_rect_collider(Vector2(545, 565), Vector2(124, 100))
+	_add_invisible_rect_collider(Vector2(760, 565), Vector2(152, 100))
+	# Vách ngăn góc học phải & 2 bàn góc học
+	_add_invisible_rect_collider(Vector2(855, 148), Vector2(24, 296))
+	_add_invisible_rect_collider(Vector2(990, 268), Vector2(102, 70))
+	_add_invisible_rect_collider(Vector2(1130, 268), Vector2(102, 70))
+	# Ly nước chỉ hiển thị trên MẶT bàn khi đã gọi món (không để lơ lửng giữa lối đi!)
 	served_drink_sprite = Sprite2D.new()
 	served_drink_sprite.z_index = 2
+	served_drink_sprite.visible = false
 	served_drink_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	served_drink_sprite.position = study_seat_pos + Vector2(36, -16)
+	served_drink_sprite.position = Vector2(545, 356)
 	served_drink_sprite.scale = Vector2(0.135, 0.135)
 	props_layer.add_child(served_drink_sprite)
 
-	# Chỉ giữ 3 NPC đúng vai trò thật trong Sảnh Quán: Chủ quán + Bạn dẫn đường + 1 Cố vấn khớp môn đang học
-	_spawn_npc("minh-barista", "Minh Barista", "", "barista", Vector2(248, 452), Vector2(14, 0),
+	# 3 NPC tách rõ khoảng cách, không đè tên nhau hay cắt bóng thoại mép phải
+	_spawn_npc("minh-barista", "Minh Barista", "", "barista", Vector2(245, 452), Vector2(10, 0),
 		"Mình giữ quầy nước và decor. Học xong ca nhớ ghé đổi Xu nhé!")
-	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "", "study_buddy", Vector2(492, 505), Vector2(20, 0),
-		"%s. Vào Solo giữ nhịp hoặc Nhóm để cùng xua Sương Mù Trì Hoãn nhé!" % _story_progress_line())
+	_spawn_npc("linh-ban-hoc", "Linh Bạn Học", "", "study_buddy", Vector2(648, 472), Vector2(14, 0),
+		"%s. Vào Đấu Solo hoặc Đua Nhóm để cùng xua Sương Mù Trì Hoãn nhé!" % _story_progress_line())
 	var subj_code: String = str(cs.burn_subject).strip_edges().to_upper()
 	var bspec: Dictionary = CafeStateModel.get_boss_for_subject(subj_code)
 	var mslug: String = str(bspec.get("mentor", "thay-kien-toan"))
 	var mname: String = str(bspec.get("mentor_name", "Thầy Kiên Toán"))
-	_spawn_npc(mslug, mname, subj_code, "mentor", Vector2(885, 345), Vector2(18, -8),
+	_spawn_npc(mslug, mname, subj_code, "mentor", Vector2(1040, 358), Vector2(16, -6),
 		"Đang trực môn %s. Vướng công thức nào thì chạm hỏi thẳng nhé!" % CafeStateModel.subject_label_vi(subj_code))
 
 
@@ -1584,6 +1607,27 @@ func _style_btn(btn: Button, primary: bool = false, font_px: int = 17) -> void:
 	btn.add_theme_font_size_override("font_size", font_px)
 
 
+func _style_wrong_btn(btn: Button, font_px: int = 16) -> void:
+	var sb_w: StyleBoxFlat = _make_card_style(C_CORAL, Color(0.55, 0.14, 0.18))
+	sb_w.border_width_left = 2
+	sb_w.border_width_top = 2
+	sb_w.border_width_right = 2
+	sb_w.border_width_bottom = 3
+	sb_w.content_margin_left = 10
+	sb_w.content_margin_right = 10
+	sb_w.content_margin_top = 6
+	sb_w.content_margin_bottom = 6
+	btn.add_theme_stylebox_override("normal", sb_w)
+	btn.add_theme_stylebox_override("hover", sb_w)
+	btn.add_theme_stylebox_override("pressed", sb_w)
+	btn.add_theme_stylebox_override("disabled", sb_w)
+	btn.add_theme_color_override("font_color", Color(0.99, 0.97, 0.95))
+	btn.add_theme_color_override("font_hover_color", Color(0.99, 0.97, 0.95))
+	btn.add_theme_color_override("font_pressed_color", Color(0.99, 0.97, 0.95))
+	btn.add_theme_color_override("font_disabled_color", Color(0.99, 0.97, 0.95))
+	btn.add_theme_font_size_override("font_size", font_px)
+
+
 func _style_paper_btn(btn: Button, font_px: int = 16) -> void:
 	var sb_n: StyleBoxFlat = _make_card_style(C_CARD, C_OUTLINE)
 	sb_n.content_margin_left = 14
@@ -1600,12 +1644,21 @@ func _style_paper_btn(btn: Button, font_px: int = 16) -> void:
 	sb_p.content_margin_right = 14
 	sb_p.content_margin_top = 10
 	sb_p.content_margin_bottom = 10
+	var sb_d: StyleBoxFlat = _make_card_style(Color(0.92, 0.89, 0.83, 1.0), C_OUTLINE)
+	sb_d.content_margin_left = 14
+	sb_d.content_margin_right = 14
+	sb_d.content_margin_top = 10
+	sb_d.content_margin_bottom = 10
 	btn.add_theme_stylebox_override("normal", sb_n)
 	btn.add_theme_stylebox_override("hover", sb_h)
 	btn.add_theme_stylebox_override("pressed", sb_p)
+	btn.add_theme_stylebox_override("focus", sb_h)
+	btn.add_theme_stylebox_override("disabled", sb_d)
 	btn.add_theme_color_override("font_color", C_INK)
 	btn.add_theme_color_override("font_hover_color", C_INK)
 	btn.add_theme_color_override("font_pressed_color", C_INK)
+	btn.add_theme_color_override("font_focus_color", C_INK)
+	btn.add_theme_color_override("font_disabled_color", C_INK)
 	btn.add_theme_font_size_override("font_size", font_px)
 
 
@@ -1835,15 +1888,15 @@ func _build_in_engine_hud() -> void:
 	var short_zone_labels: Dictionary = {
 		"cafe-main": "Sảnh",
 		"challenge-sanctuary": "Bình Minh",
-		"solo-study-room": "Solo",
-		"group-study-room": "Nhóm",
+		"solo-study-room": "Tự Học",
+		"group-study-room": "Đấu 1v1",
 		"boss-arena": "Sân Boss",
 	}
 	_zone_nav_buttons.clear()
 	for z_key in ["cafe-main", "challenge-sanctuary", "solo-study-room", "group-study-room", "boss-arena"]:
 		var zb := Button.new()
 		zb.text = str(short_zone_labels[z_key])
-		zb.custom_minimum_size = Vector2(68, 36)
+		zb.custom_minimum_size = Vector2(76, 36)
 		_style_btn(zb, z_key == cs.current_zone, 14)
 		var captured_zone: String = z_key
 		zb.pressed.connect(func() -> void:
@@ -3723,7 +3776,7 @@ func _open_npc_chat_direct(npc: Node2D) -> void:
 	else:
 		lbl_npc_title.text = "%s · %s (%s)" % [str(npc.get("display_name")), subj_vi, cs.grade_level]
 		if btn_npc_role_boss != null:
-			btn_npc_role_boss.text = "Luyện 3 câu %s" % subj_vi
+			btn_npc_role_boss.text = "Luyện 3 câu"
 
 	var chips: Array = NPC_STARTER_CHIPS.get(slug, NPC_STARTER_CHIPS["thay-kien-toan"])
 	for i in range(npc_starter_buttons.size()):
@@ -3823,7 +3876,8 @@ func _local_smart_npc_reply(_slug: String, _subj_vi: String, q_text: String) -> 
 		return "Vào Sân Boss chọn đúng môn, chọn Solo hoặc lập Tổ đội 2–4 người bằng mã phòng."
 	if lq.contains("chọn món") or lq.contains("nhận xu") or lq.contains("kiếm xu"):
 		return "Dậy đúng báo thức +30 Xu, xong ca học +15..40 Xu, sửa lỗi +5 Xu."
-	return "Mình chưa có hướng dẫn phù hợp. Em gửi lại đề và dữ kiện nhé."
+	var subj_hint_now: String = CafeStateModel.subject_label_vi(cs.burn_subject)
+	return "Môn %s: em hãy tách rõ giả thiết, công thức chính rồi hỏi lại từng bước cụ thể nhé!" % subj_hint_now
 
 
 func _send_npc_question() -> void:
@@ -4078,7 +4132,7 @@ func _refresh_group_challenge_banner() -> void:
 		if cs.team_alpha_members.is_empty():
 			cs.setup_team_pvp_lobby(cs.team_pvp_format, cs.burn_subject)
 		if lbl_group_challenge_hdr != null:
-			lbl_group_challenge_hdr.text = "ĐẤU NHÓM %s (%s) — Môn %s · Elo Nhóm: %d (%s)" % [
+			lbl_group_challenge_hdr.text = "ĐẤU NHÓM %s (%s) — Môn %s · Phong độ Nhóm: %d (%s)" % [
 				cs.team_pvp_format.to_upper(),
 				cs.team_pvp_code,
 				CafeStateModel.subject_label_vi(cs.burn_subject),
@@ -4567,6 +4621,7 @@ func _build_diagnostic_quiz_modal() -> void:
 	_quiz_tf_box.add_theme_constant_override("separation", 6)
 	paper_vb.add_child(_quiz_tf_box)
 	_quiz_tf_stmt_labels.clear()
+	_quiz_tf_explain_labels.clear()
 	_quiz_tf_true_btns.clear()
 	_quiz_tf_false_btns.clear()
 	for s_idx in range(4):
@@ -4574,22 +4629,26 @@ func _build_diagnostic_quiz_modal() -> void:
 		row_card.add_theme_stylebox_override("panel", _make_card_style(C_CARD, C_OUTLINE))
 		_quiz_tf_box.add_child(row_card)
 
+		var row_vb := VBoxContainer.new()
+		row_vb.add_theme_constant_override("separation", 4)
+		row_card.add_child(row_vb)
+
 		var row_hb := HBoxContainer.new()
-		row_hb.add_theme_constant_override("separation", 10)
-		row_card.add_child(row_hb)
+		row_hb.add_theme_constant_override("separation", 8)
+		row_vb.add_child(row_hb)
 
 		var slbl := Label.new()
 		slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		slbl.add_theme_font_size_override("font_size", 17)
+		slbl.add_theme_font_size_override("font_size", 16)
 		slbl.add_theme_color_override("font_color", C_INK)
 		row_hb.add_child(slbl)
 		_quiz_tf_stmt_labels.append(slbl)
 
 		var bt := Button.new()
-		bt.custom_minimum_size = Vector2(96, 48)
+		bt.custom_minimum_size = Vector2(74, 42)
 		bt.text = "ĐÚNG"
-		_style_paper_btn(bt, 16)
+		_style_paper_btn(bt, 14)
 		var cap_si: int = s_idx
 		bt.pressed.connect(func() -> void:
 			_set_quiz_tf_choice(cap_si, true)
@@ -4598,14 +4657,22 @@ func _build_diagnostic_quiz_modal() -> void:
 		_quiz_tf_true_btns.append(bt)
 
 		var bf := Button.new()
-		bf.custom_minimum_size = Vector2(96, 48)
+		bf.custom_minimum_size = Vector2(68, 42)
 		bf.text = "SAI"
-		_style_paper_btn(bf, 16)
+		_style_paper_btn(bf, 14)
 		bf.pressed.connect(func() -> void:
 			_set_quiz_tf_choice(cap_si, false)
 		)
 		row_hb.add_child(bf)
 		_quiz_tf_false_btns.append(bf)
+
+		var ex_lbl := Label.new()
+		ex_lbl.visible = false
+		ex_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ex_lbl.add_theme_font_size_override("font_size", 14)
+		ex_lbl.add_theme_color_override("font_color", C_CORAL)
+		row_vb.add_child(ex_lbl)
+		_quiz_tf_explain_labels.append(ex_lbl)
 
 	_btn_quiz_submit_tf = Button.new()
 	_btn_quiz_submit_tf.custom_minimum_size = Vector2(420, 48)
@@ -5708,7 +5775,7 @@ func _render_current_diagnostic_question() -> void:
 		var parts_arr: Array[String] = [base_part]
 		if not kk_lbl.is_empty():
 			parts_arr.append(kk_lbl)
-		parts_arr.append("Mức: %s (Elo %d)" % [tier_lbl, item_elo_v])
+		parts_arr.append("Mức: %s" % tier_lbl)
 		_lbl_quiz_part_badge.text = " · ".join(parts_arr)
 	var topic_raw_str: String = _clean_student_copy_gd(str(q.get("topic_title", "Bài học trong tuần")))
 	var q_subj_code: String = str(q.get("subject", "TOAN"))
@@ -5749,8 +5816,11 @@ func _render_current_diagnostic_question() -> void:
 			var s_dict: Dictionary = stmts[i] if i < stmts.size() else {}
 			var st_txt: String = CafeStateModel.format_math_chem_vi(str(s_dict.get("text", "")))
 			_quiz_tf_stmt_labels[i].text = "%s) %s" % [str(s_dict.get("key", ["a", "b", "c", "d"][i])), st_txt]
-			_style_paper_btn(_quiz_tf_true_btns[i], 16)
-			_style_paper_btn(_quiz_tf_false_btns[i], 16)
+			if i < _quiz_tf_explain_labels.size():
+				_quiz_tf_explain_labels[i].visible = false
+				_quiz_tf_explain_labels[i].text = ""
+			_style_paper_btn(_quiz_tf_true_btns[i], 14)
+			_style_paper_btn(_quiz_tf_false_btns[i], 14)
 		_btn_quiz_submit_tf.visible = true
 		_refresh_quiz_tf_submit_btn()
 	elif q_fmt == "short_answer":
@@ -5782,11 +5852,11 @@ func _present_diagnostic_outcome(outcome: Dictionary) -> void:
 	var elo_ev: Dictionary = cs.record_elo_turn(cur_q, is_ok, _quiz_mode, elapsed_ms, assisted_now)
 	var elo_note: String = ""
 	if str(elo_ev.get("frozen_reason", "")) == "assisted_50_50":
-		elo_note = "Có dùng 50/50 — không tính Elo"
+		elo_note = "Có dùng gợi ý 50/50 — giữ nguyên độ vững"
 	elif str(elo_ev.get("frozen_reason", "")) == "rapid_guess":
-		elo_note = "Bấm nhanh (<2,5s) — đọc kỹ hơn, không tính Elo"
+		elo_note = "Bấm quá nhanh (<2,5s) — đọc kỹ hơn nhé"
 	else:
-		elo_note = "Elo %s: %d → %d (%+d · %s)" % [
+		elo_note = "Độ vững %s: %d → %d (%+d · %s)" % [
 			CafeStateModel.subject_label_vi(str(elo_ev["subject"])),
 			int(elo_ev["before"]),
 			int(elo_ev["after"]),
@@ -5873,14 +5943,33 @@ func _submit_diagnostic_true_false() -> void:
 		var s_dict: Dictionary = stmts[i]
 		var expect_t: bool = bool(s_dict.get("is_true", false))
 		var picked_t: bool = bool(_quiz_tf_choices[i])
-		if expect_t:
-			_style_btn(_quiz_tf_true_btns[i], true, 16)
-			_style_paper_btn(_quiz_tf_false_btns[i], 16)
+		var right_i: bool = (picked_t == expect_t)
+		var why_i: String = CafeStateModel.format_math_chem_vi(str(s_dict.get("why", "")))
+		# Giữ đúng nút học sinh ĐÃ CHỌN: đúng tô xanh, sai tô đỏ san hô (tuyệt đối không ghi đè gây hiểu nhầm chọn sai thành đúng!)
+		_style_paper_btn(_quiz_tf_true_btns[i], 14)
+		_style_paper_btn(_quiz_tf_false_btns[i], 14)
+		if picked_t:
+			if right_i:
+				_style_btn(_quiz_tf_true_btns[i], true, 14)
+			else:
+				_style_wrong_btn(_quiz_tf_true_btns[i], 14)
 		else:
-			_style_paper_btn(_quiz_tf_true_btns[i], 16)
-			_style_btn(_quiz_tf_false_btns[i], true, 16)
-		var res_tag: String = " [Đúng]" if picked_t == expect_t else (" [Sai · Đáp án: %s]" % ("ĐÚNG" if expect_t else "SAI"))
-		_quiz_tf_stmt_labels[i].text += res_tag
+			if right_i:
+				_style_btn(_quiz_tf_false_btns[i], true, 14)
+			else:
+				_style_wrong_btn(_quiz_tf_false_btns[i], 14)
+		if i < _quiz_tf_explain_labels.size():
+			_quiz_tf_explain_labels[i].add_theme_color_override("font_color", C_TEAL if right_i else C_CORAL)
+			_quiz_tf_explain_labels[i].text = (
+				"✓ Đúng%s" % ("" if why_i.is_empty() else " — " + why_i)
+				if right_i
+				else "✕ Bạn chọn %s · Đáp án đúng: %s%s" % [
+					"ĐÚNG" if picked_t else "SAI",
+					"ĐÚNG" if expect_t else "SAI",
+					"" if why_i.is_empty() else " — " + why_i,
+				]
+			)
+			_quiz_tf_explain_labels[i].visible = true
 	_present_diagnostic_outcome(outcome)
 
 
@@ -6722,6 +6811,7 @@ func _build_live_onmap_boss_battle_hud() -> void:
 	_dock_tf_box.add_child(tf_grid)
 	_dock_tf_btns.clear()
 	_dock_tf_stmt_labels.clear()
+	_dock_tf_explain_labels.clear()
 	_dock_tf_true_btns.clear()
 	_dock_tf_false_btns.clear()
 	for s_i in range(4):
@@ -6730,9 +6820,13 @@ func _build_live_onmap_boss_battle_hud() -> void:
 		cell_card.add_theme_stylebox_override("panel", _make_card_style(C_CARD, C_OUTLINE))
 		tf_grid.add_child(cell_card)
 
+		var cell_vb := VBoxContainer.new()
+		cell_vb.add_theme_constant_override("separation", 3)
+		cell_card.add_child(cell_vb)
+
 		var cell_hb := HBoxContainer.new()
 		cell_hb.add_theme_constant_override("separation", 6)
-		cell_card.add_child(cell_hb)
+		cell_vb.add_child(cell_hb)
 
 		var slbl := Label.new()
 		slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6767,6 +6861,14 @@ func _build_live_onmap_boss_battle_hud() -> void:
 		)
 		cell_hb.add_child(btn_f)
 		_dock_tf_false_btns.append(btn_f)
+
+		var dex := Label.new()
+		dex.visible = false
+		dex.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dex.add_theme_font_size_override("font_size", 12)
+		dex.add_theme_color_override("font_color", C_CORAL)
+		cell_vb.add_child(dex)
+		_dock_tf_explain_labels.append(dex)
 
 	var btn_fire_tf := Button.new()
 	_btn_dock_submit_tf = btn_fire_tf
@@ -7189,6 +7291,9 @@ func _render_live_dock_question() -> void:
 	elif q_fmt == "true_false_4":
 		_btn_dock_submit_tf.visible = true
 		_dock_tf_vals = [null, null, null, null]
+		for ex_i in range(_dock_tf_explain_labels.size()):
+			_dock_tf_explain_labels[ex_i].visible = false
+			_dock_tf_explain_labels[ex_i].text = ""
 		_refresh_dock_tf_labels()
 	elif q_fmt == "short_answer":
 		_input_dock_short.text = ""
@@ -7265,16 +7370,33 @@ func _submit_live_dock_tf() -> void:
 		var s_dict: Dictionary = stmts[i]
 		var expect_t: bool = bool(s_dict.get("is_true", false))
 		var picked_t: bool = bool(_dock_tf_vals[i])
+		var right_i: bool = (picked_t == expect_t)
+		var why_i: String = CafeStateModel.format_math_chem_vi(str(s_dict.get("why", "")))
 		if i < _dock_tf_true_btns.size() and i < _dock_tf_false_btns.size():
-			if expect_t:
-				_style_btn(_dock_tf_true_btns[i], true, 14)
-				_style_paper_btn(_dock_tf_false_btns[i], 14)
+			_style_paper_btn(_dock_tf_true_btns[i], 14)
+			_style_paper_btn(_dock_tf_false_btns[i], 14)
+			if picked_t:
+				if right_i:
+					_style_btn(_dock_tf_true_btns[i], true, 14)
+				else:
+					_style_wrong_btn(_dock_tf_true_btns[i], 14)
 			else:
-				_style_paper_btn(_dock_tf_true_btns[i], 14)
-				_style_btn(_dock_tf_false_btns[i], true, 14)
-		if i < _dock_tf_stmt_labels.size():
-			var res_tag: String = " [Đúng]" if picked_t == expect_t else (" [Sai · Đáp án: %s]" % ("ĐÚNG" if expect_t else "SAI"))
-			_dock_tf_stmt_labels[i].text += res_tag
+				if right_i:
+					_style_btn(_dock_tf_false_btns[i], true, 14)
+				else:
+					_style_wrong_btn(_dock_tf_false_btns[i], 14)
+		if i < _dock_tf_explain_labels.size():
+			_dock_tf_explain_labels[i].add_theme_color_override("font_color", C_TEAL if right_i else C_CORAL)
+			_dock_tf_explain_labels[i].text = (
+				"✓ Đúng%s" % ("" if why_i.is_empty() else " — " + why_i)
+				if right_i
+				else "✕ Bạn chọn %s · Đáp án: %s%s" % [
+					"ĐÚNG" if picked_t else "SAI",
+					"ĐÚNG" if expect_t else "SAI",
+					"" if why_i.is_empty() else " — " + why_i,
+				]
+			)
+			_dock_tf_explain_labels[i].visible = true
 	_apply_live_raid_answer_outcome(q, outcome)
 
 

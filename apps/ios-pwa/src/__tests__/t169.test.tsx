@@ -324,7 +324,6 @@ describe('T169: iOS Full Parity — Device Detection, Avatar Sync, Auto Email OT
       />
     );
     assertAllButtonsConcise(cafeContainer);
-    fireEvent.click(screen.getByRole('button', { name: 'Mở góc 2D' }));
     expect(screen.getByTestId('cafe-touch-joystick')).toBeTruthy();
     expect(cafeContainer.textContent).toContain('Toàn màn');
 

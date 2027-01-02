@@ -9,7 +9,7 @@
 radius = 15.0
 
 [node name="Player" type="CharacterBody2D"]
-collision_mask = 2
+collision_mask = 3
 script = ExtResource("1_cdkhx")
 speed = 215.0
 acceleration = 1450.0

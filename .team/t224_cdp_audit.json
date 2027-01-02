@@ -1,0 +1,75 @@
+{
+  "generatedAt": "2027-01-02T16:29:26.795Z",
+  "desktop": {
+    "name": "desktop",
+    "width": 1280,
+    "height": 800,
+    "consoleErrors": [],
+    "swErrors": [],
+    "ws403": [],
+    "http405": [],
+    "failedRequests": [],
+    "checks": {
+      "today": {
+        "overflowX": false,
+        "scrollW": 1265,
+        "innerW": 1280,
+        "bannedHit": null,
+        "snippet": "Minh Thư 12A\n\n12 · 45p học hôm nay\n\nBáo thức\nGame Cafe\nHồ sơ\n120 Xu\nBáo tin\nCài đặt\nBảng nhanh hôm nay\nThẻ 9:16\nVào bàn học\n23:28\nChuông 05:30\n0 ngày\nChưa giữ lửa\n0 việc\nHoàn thành"
+      },
+      "profileLeaderboard": {
+        "hasLeaderboard": true,
+        "overflowX": false,
+        "bannedHit": null
+      },
+      "game2d": {
+        "hasIframe": true,
+        "iframeSrc": "/godot-cafe/index.html?v=2027.01.03-t224",
+        "iframeHasCanvas": true,
+        "selects": 0,
+        "hasDashboardBloat": false,
+        "overflowX": false,
+        "bannedHit": null,
+        "headerSnippet": "Minh Thư 12A\n\n12 · 45p học hôm nay\n\nBáo thức\nGame Cafe\nHồ sơ\n120 Xu\nBáo tin\nCài đặt\nQuán Học Bình Minh\n120 Xu\nHiện cần lái\nToàn màn\nThoát ga"
+      }
+    },
+    "screenshots": [
+      "C:\\Users\\QuangDev\\Downloads\\Projects\\web\\MindClock\\.team\\screenshots\\after_t224_desktop_today.png",
+      "C:\\Users\\QuangDev\\Downloads\\Projects\\web\\MindClock\\.team\\screenshots\\after_t224_desktop_profile_leaderboard.png",
+      "C:\\Users\\QuangDev\\Downloads\\Projects\\web\\MindClock\\.team\\screenshots\\after_t224_desktop_game_2d.png"
+    ]
+  },
+  "mobile": {
+    "name": "mobile",
+    "width": 390,
+    "height": 844,
+    "consoleErrors": [],
+    "swErrors": [],
+    "ws403": [],
+    "http405": [],
+    "failedRequests": [],
+    "checks": {
+      "today": {
+        "overflowX": false,
+        "scrollW": 390,
+        "innerW": 390,
+        "bannedHit": null,
+        "snippet": "Minh Thư 12A\n\n12 · 45p học hôm nay\n\n120 Xu\nBáo tin\nCài đặt\nBảng nhanh hôm nay\nThẻ 9:16\nVào bàn học\n23:29\nChuông 05:30\n0 ngày\nChưa giữ lửa\n0 việc\nHoàn thành\nKhôi\nLinh\nMinh\nBảo\nK\nKhô"
+      },
+      "game2d": {
+        "hasIframe": true,
+        "iframeSrc": "/godot-cafe/index.html?v=2027.01.03-t224",
+        "iframeHasCanvas": true,
+        "selects": 0,
+        "hasDashboardBloat": false,
+        "overflowX": false,
+        "bannedHit": null,
+        "headerSnippet": "Minh Thư 12A\n\n12 · 45p học hôm nay\n\n120 Xu\nBáo tin\nCài đặt\nQuán Học Bình Minh\n120 Xu\nHiện cần lái\nToàn màn\nThoát game\nBáo thức\nGame Cafe\nHồ "
+      }
+    },
+    "screenshots": [
+      "C:\\Users\\QuangDev\\Downloads\\Projects\\web\\MindClock\\.team\\screenshots\\after_t224_mobile_today.png",
+      "C:\\Users\\QuangDev\\Downloads\\Projects\\web\\MindClock\\.team\\screenshots\\after_t224_mobile_game_2d.png"
+    ]
+  }
+}

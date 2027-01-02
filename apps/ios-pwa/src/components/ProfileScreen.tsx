@@ -23,6 +23,7 @@ import {
 } from '../types';
 import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
 import { AvatarBadgeView, BadgeArtView, SeasonRankIcon } from './AvatarBadgeView';
+import { LeaderboardAndTitlesPanel } from './LeaderboardAndTitlesPanel';
 import { MasteryReadinessCard } from './MasteryReadinessCard';
 import { SettingsModal } from './SettingsModal';
 import { ShareMilestoneCardModal } from './ShareMilestoneCardModal';
@@ -682,6 +683,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </>
           )}
         </section>
+      )}
+      {subSection === 'cosmetics' && !isGuestLocalMode && (
+        <LeaderboardAndTitlesPanel
+          defaultSubjectCode={user.selectedSubjects?.[0] || 'TOAN'}
+          onTitleEquipped={(nextTitleVi) => {
+            setT223EquippedTitleVi(nextTitleVi);
+            setNoticeVi(`Đã đeo danh hiệu "${nextTitleVi}"!`);
+          }}
+        />
       )}
 
       {/* 3. BẠN BÈ, HỒ SƠ CÔNG KHAI & BẢNG XẾP HẠNG TUẦN 10 MÔN */}

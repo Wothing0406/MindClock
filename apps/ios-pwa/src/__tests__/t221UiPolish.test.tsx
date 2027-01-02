@@ -45,7 +45,7 @@ describe('T221 S3-UI-POLISH-SYNC: QA-003, QA-004, QA-005 & micro-interactions', 
 
     expect(sanitizeUserFacingNoticeVi('')).toContain('nâng cấp mới');
 
-    expect(viteConfigRaw).toContain("process.env.MINDCLOCK_WEB_BUILD_ID || '2027.01.03-t223'");
+    expect(viteConfigRaw).toContain("process.env.MINDCLOCK_WEB_BUILD_ID || '2027.01.03-t224'");
   });
 
   it('QA-004: blocks self-embedded MindClock SPA HTML inside CafeGameScreen iframe', async () => {
@@ -86,8 +86,6 @@ describe('T221 S3-UI-POLISH-SYNC: QA-003, QA-004, QA-005 & micro-interactions', 
       />
     );
 
-    const open2dBtn = await screen.findByRole('button', { name: 'Mở góc 2D' });
-    fireEvent.click(open2dBtn);
     await waitFor(() => {
       expect(screen.getByTestId('cafe-godot-fallback')).toBeTruthy();
     });

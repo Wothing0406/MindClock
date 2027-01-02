@@ -87,12 +87,10 @@ describe('T177: Emotional Streak Recovery, 3-Step Today Roadmap & Ordered Cafe',
         onRefreshHub={async () => undefined}
       />
     );
-    expect(screen.getByRole('tab', { name: 'Quán học' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Săn Boss' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Đấu 1v1' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Bảng vàng' })).toBeInTheDocument();
+    expect(screen.getByTestId('cafe-game-2d-shell')).toBeInTheDocument();
+    expect(screen.getByText('Quán Học Bình Minh')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Bảng vàng' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Bàn Đốt Giờ' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Phòng Bạn Bè' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Trật tự 3 bước tại Quán học')).not.toBeInTheDocument();
   });
 });

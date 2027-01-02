@@ -1,7 +1,7 @@
 export const CURRENT_WEB_BUILD_ID: string =
   typeof __MINDCLOCK_WEB_BUILD_ID__ !== 'undefined'
     ? __MINDCLOCK_WEB_BUILD_ID__
-    : '2027.01.03-t223';
+    : '2027.01.03-t224';
 
 const UPDATE_LOOP_GUARD_KEY = 'mc_update_attempted_build_v1';
 const UPDATE_LOOP_COOLDOWN_MS = 60_000;

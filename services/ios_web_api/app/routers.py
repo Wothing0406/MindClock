@@ -404,8 +404,8 @@ def build_api_router(
             {
                 'status': 'ok' if healthy else 'degraded',
                 'service': 'mindclock-ios-web-api',
-                'webBuildId': '2027.01.03-t223',
-                'minWebBuildId': '2027.01.03-t223',
+                'webBuildId': '2027.01.03-t224',
+                'minWebBuildId': '2027.01.03-t224',
                 'forceWebUpdate': False,
                 'db': 'ok' if db_ok else 'error',
                 'redis': redis_status,
@@ -417,12 +417,12 @@ def build_api_router(
         pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
         return ok_envelope(
             {
-                'webBuildId': '2027.01.03-t223',
-                'minWebBuildId': '2027.01.03-t223',
+                'webBuildId': '2027.01.03-t224',
+                'minWebBuildId': '2027.01.03-t224',
                 'forceWebUpdate': False,
                 'backupRequiredBeforeUpdate': False,
-                'androidVersionName': '0.5.0',
-                'androidVersionCode': 7,
+                'androidVersionName': '0.5.1',
+                'androidVersionCode': 8,
                 'minAndroidVersionCode': 2,
                 'apkDownloadUrl': f'{pub}/download/mindclock-android.apk',
                 'downloadPageUrl': f'{pub}/download',
@@ -1186,10 +1186,15 @@ def build_api_router(
         db: Session = Depends(get_db),
     ) -> None:
         raw_tok = token.strip() or (websocket.cookies.get(ACCESS_COOKIE_NAME) or '')
+        if not raw_tok or raw_tok == 'local_guest_alarm_only':
+            await websocket.accept()
+            await websocket.close(code=4401, reason='AUTH_REQUIRED')
+            return
         try:
             user = AuthService(db, cfg).authenticate_token(raw_tok)
         except AppError:
-            await websocket.close(code=4401)
+            await websocket.accept()
+            await websocket.close(code=4401, reason='AUTH_INVALID')
             return
 
         await hub.register(user.id, websocket)

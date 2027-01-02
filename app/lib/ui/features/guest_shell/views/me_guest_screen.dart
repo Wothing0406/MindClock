@@ -15,6 +15,7 @@ import '../../../core/widgets/math_formula_text.dart';
 import '../../../core/widgets/mindclock_avatar_view.dart';
 import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
+import '../../../shared/leaderboard_titles_card.dart';
 import '../../../shared/mastery_readiness_card.dart';
 import '../../../shared/mindclock_toast.dart';
 import '../../community/views/commitment_group_screen.dart';
@@ -945,6 +946,16 @@ class _MeGuestScreenState extends State<MeGuestScreen> {
                     ],
                   ],
                 ),
+              ),
+            ),
+            SizedBox(height: mc.space12),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: mc.space16),
+              child: LeaderboardTitlesCard(
+                selfAlias: profile.alias,
+                selfStreakDays: streak,
+                selfBossWins: 0,
+                selfPoints: xp,
               ),
             ),
           ],

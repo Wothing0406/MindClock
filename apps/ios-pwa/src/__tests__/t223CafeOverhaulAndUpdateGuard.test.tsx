@@ -241,43 +241,7 @@ describe('T223 Game Cafe Overhaul, Boss AI FSM, Leaderboards & Update Loop Guard
     });
   });
 
-  it('CafeGameScreen renders clean 4-tab layout with zero banned jargon and <= 4-word buttons', async () => {
-    vi.spyOn(t223CafeApi, 'fetchCurriculumTopics').mockResolvedValue({
-      grade: 12,
-      subjectCode: 'TOAN',
-      subjectLabelVi: 'Toán',
-      topics: [],
-    });
-    vi.spyOn(t223CafeApi, 'fetchCafeStoryProgress').mockResolvedValue({
-      chapters: [
-        {
-          chapterId: 'ch1',
-          order: 1,
-          titleVi: 'Ánh đèn đầu tiên lúc 4:59',
-          summaryVi: 'Chiếc đồng hồ đứng ở 4:59 chờ bài học đầu tiên.',
-          speakerId: 'khoi',
-          quoteVi: 'Ngồi vào bàn thôi!',
-          unlocked: true,
-          progressPercent: 100,
-          requirementVi: 'Mở sẵn',
-        },
-      ],
-      quests: [
-        {
-          questId: 'q_daily_1',
-          period: 'daily',
-          titleVi: 'Học tập trung 1 phiên',
-          progress: 1,
-          target: 1,
-          rewardCoins: 20,
-          claimed: false,
-        },
-      ],
-      equippedTitle: { titleId: 'sao_binh_minh', nameVi: 'Sao Bình Minh', period: 'weekly' },
-      coins: 55,
-      bossWins: 1,
-    });
-
+  it('CafeGameScreen opens the pure 2D Godot game shell without dashboard tabs or banned jargon', async () => {
     const { container } = render(
       <CafeGameScreen
         user={SAMPLE_USER}
@@ -287,13 +251,9 @@ describe('T223 Game Cafe Overhaul, Boss AI FSM, Leaderboards & Update Loop Guard
       />
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Ánh đèn đầu tiên lúc 4:59')).toBeInTheDocument();
-    });
-
-    for (const label of ['Quán học', 'Săn Boss', 'Đấu 1v1', 'Bảng vàng']) {
-      expect(screen.getByRole('tab', { name: label })).toBeInTheDocument();
-    }
+    expect(screen.getByTestId('cafe-game-2d-shell')).toBeInTheDocument();
+    expect(screen.getByText('Quán Học Bình Minh')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Bảng vàng' })).not.toBeInTheDocument();
 
     const buttons = Array.from(container.querySelectorAll('button'));
     for (const btn of buttons) {

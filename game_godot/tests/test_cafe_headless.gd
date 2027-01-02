@@ -649,9 +649,10 @@ func _run_suite() -> void:
 	game.call("set_live_dock_tf_choice", 2, false)
 	game.call("set_live_dock_tf_choice", 3, true)
 	game.call("_submit_live_dock_tf")
-	var stmt0_after: String = ((game.get("_dock_tf_stmt_labels") as Array)[0] as Label).text
-	if not stmt0_after.contains("Đáp án:") and not stmt0_after.contains("[Đúng]"):
-		printerr("FAIL: T159 True/False dock must reveal per-statement correct choice after grading: %s" % stmt0_after)
+	var exp0_lbl: Label = (game.get("_dock_tf_explain_labels") as Array)[0] as Label
+	var exp0_after: String = exp0_lbl.text if exp0_lbl != null else ""
+	if exp0_lbl == null or not exp0_lbl.visible or (not exp0_after.contains("Đáp án:") and not exp0_after.contains("✓ Đúng")):
+		printerr("FAIL: T159 True/False dock must reveal inline per-statement explanation after grading: %s" % exp0_after)
 		get_tree().quit(1)
 		return
 	var leader_hp_after_counter: int = int((state_node.get("raid_members") as Array)[0]["hp"])

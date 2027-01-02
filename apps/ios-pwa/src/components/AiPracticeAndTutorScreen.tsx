@@ -2053,6 +2053,42 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                           Sai
                         </button>
                       </div>
+                      {stmtRev && (
+                        <div
+                          data-testid={`tf-inline-explain-${keyLbl}`}
+                          style={{
+                            marginTop: 8,
+                            padding: '8px 10px',
+                            borderRadius: 8,
+                            fontSize: '0.85rem',
+                            lineHeight: 1.45,
+                            background: stmtRev.isCorrect
+                              ? 'rgba(20, 83, 45, 0.08)'
+                              : 'rgba(180, 45, 58, 0.09)',
+                            border: stmtRev.isCorrect
+                              ? '1px solid rgba(20, 83, 45, 0.22)'
+                              : '1px solid rgba(180, 45, 58, 0.26)',
+                            color: stmtRev.isCorrect ? '#14532d' : '#7f1d1d',
+                          }}
+                        >
+                          <strong>
+                            {stmtRev.isCorrect
+                              ? '✓ Đúng ý'
+                              : `✕ Bạn chọn ${chosen === true ? 'Đúng' : 'Sai'} · Đáp án chuẩn: ${stmtRev.correctChoice ? 'Đúng' : 'Sai'}`}
+                          </strong>
+                          {stmtRev.explanationVi ? (
+                            <>
+                              {' — '}
+                              <MathText
+                                text={stmtRev.explanationVi.replace(
+                                  /^[a-d]\)\s*(?:Đúng|Sai)\s*[:.-]?\s*/i,
+                                  ''
+                                )}
+                              />
+                            </>
+                          ) : null}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

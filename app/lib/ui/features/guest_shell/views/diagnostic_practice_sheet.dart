@@ -3124,6 +3124,31 @@ class _DiagnosticPracticeSheetState extends State<DiagnosticPracticeSheet>
                     ),
                   ],
                 ),
+                if (hasEval) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Container(
+                    key: ValueKey<String>('diagnostic-tf-inline-exp-$i'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: (_tfChoices[i] == q.statements[i].isTrue)
+                          ? mc.primarySoft
+                          : mc.sunriseSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: MathFormulaText(
+                      (_tfChoices[i] == q.statements[i].isTrue)
+                          ? '✓ Đúng${q.statements[i].explanationVi.trim().isNotEmpty ? ' — ${q.statements[i].explanationVi.trim()}' : ''}'
+                          : '✕ Bạn chọn ${_tfChoices[i] == true ? 'ĐÚNG' : 'SAI'} · Đáp án đúng: ${q.statements[i].isTrue ? 'ĐÚNG' : 'SAI'}${q.statements[i].explanationVi.trim().isNotEmpty ? ' — ${q.statements[i].explanationVi.trim()}' : ''}',
+                      style: mc.captionStyle.copyWith(
+                        color: (_tfChoices[i] == q.statements[i].isTrue)
+                            ? mc.primary
+                            : mc.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

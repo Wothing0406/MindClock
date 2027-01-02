@@ -182,7 +182,7 @@ func _build_player_scene() -> void:
 	spr.owner = player
 
 	player.collision_layer = 1
-	player.collision_mask = 2
+	player.collision_mask = 3
 
 	var col := CollisionShape2D.new()
 	col.name = "CollisionShape2D"

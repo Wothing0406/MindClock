@@ -2464,7 +2464,7 @@ func get_questions_for_subject(subject_code: String, count: int = 3, exclude_ids
 				rng,
 				[str(ans), str(a_c * xe * xe * xe - b_c * xe * xe + f0), str(int(a_c / 3) * xe * xe * xe + int(b_c / 2) * xe * xe + f0), str(ans - f0)],
 				[
-					"PHÁT HIỆN ĐÚNG: F(x) = %dx³ - %dx² + %d => F(%d) = %d." % [int(a_c / 3), int(b_c / 2), f0, xe, ans],
+					"PHÁT HIỆN ĐÚNG: F(x) = %dx³ - %sx² + %d => F(%d) = %d." % [int(a_c / 3), ("" if int(b_c / 2) == 1 else str(int(b_c / 2))), f0, xe, ans],
 					"PHÁT HIỆN CHỖ NHẦM: Quên chia số mũ mới khi lấy nguyên hàm của x² và x!",
 					"PHÁT HIỆN CHỖ NHẦM: Đổi nhầm dấu trừ thành dấu cộng ở hạng tử bậc hai!",
 					"PHÁT HIỆN CHỖ NHẦM: Bỏ quên hằng số tích phân C = F(0) = %d!" % f0,
@@ -4434,7 +4434,7 @@ func finalize_team_pvp_result() -> Dictionary:
 	if won:
 		combat_win_streak += 1
 		last_battle_result = "pvp_win"
-	team_pvp_last_reward_vi = "ĐỘI THẮNG: %s (%d vs %d điểm) · Elo Đấu Nhóm: %d → %d (%+d · Bậc %s)\nThưởng: +%d EXP, +%d Xu & [%s]" % [
+	team_pvp_last_reward_vi = "ĐỘI THẮNG: %s (%d vs %d điểm) · Phong độ Nhóm: %d → %d (%+d · Bậc %s)\nThưởng: +%d EXP, +%d Xu & [%s]" % [
 		"ĐỘI ĐỎ · ALPHA" if won else "ĐỘI XANH · OMEGA",
 		a_sc,
 		o_sc,

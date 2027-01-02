@@ -964,6 +964,24 @@ def submit_boss_answer(
         return {'error': 'Trận Boss này đã kết thúc.'}
 
     cur_q = state['currentQuestion']
+    req_qid = str(payload.get('questionId') or cur_q['questionId']).strip()
+    answered_ids = list(state.get('answeredQuestionIds') or [])
+    if req_qid != cur_q['questionId'] or req_qid in answered_ids:
+        return {
+            'error': 'Câu hỏi này đã được chốt trước đó. Bạn làm câu tiếp theo nhé.',
+            'duplicateBlocked': True,
+        }
+    answered_ids.append(cur_q['questionId'])
+    state['answeredQuestionIds'] = answered_ids
+
+    raw_elapsed = payload.get('elapsedMs')
+    rapid_guess = False
+    if raw_elapsed is not None:
+        try:
+            rapid_guess = int(raw_elapsed) < 1800
+        except (TypeError, ValueError):
+            rapid_guess = False
+
     is_correct = _check_answer_correct(cur_q, payload)
     boss = state['boss']
     player = state['player']
@@ -973,15 +991,20 @@ def submit_boss_answer(
     dmg_to_boss = 0
     dmg_to_player = 0
     if is_correct:
-        player['combo'] = int(player['combo']) + 1
-        prog.best_combo = max(int(prog.best_combo or 0), int(player['combo']))
-        base = 34
-        combo_mult = 1.0 + min(0.5, max(0, int(player['combo']) - 1) * 0.15)
-        stagger_mult = 1.5 if boss['isStaggered'] else 1.0
-        boost_mult = 1.5 if player['boostActive'] else 1.0
-        dmg_to_boss = int(round(base * combo_mult * stagger_mult * boost_mult))
-        boss['hp'] = max(0, int(boss['hp']) - dmg_to_boss)
-        player['boostActive'] = False
+        if rapid_guess:
+            dmg_to_boss = 12
+            boss['hp'] = max(0, int(boss['hp']) - dmg_to_boss)
+            player['boostActive'] = False
+        else:
+            player['combo'] = int(player['combo']) + 1
+            prog.best_combo = max(int(prog.best_combo or 0), int(player['combo']))
+            base = 34
+            combo_mult = 1.0 + min(0.5, max(0, int(player['combo']) - 1) * 0.15)
+            stagger_mult = 1.5 if boss['isStaggered'] else 1.0
+            boost_mult = 1.5 if player['boostActive'] else 1.0
+            dmg_to_boss = int(round(base * combo_mult * stagger_mult * boost_mult))
+            boss['hp'] = max(0, int(boss['hp']) - dmg_to_boss)
+            player['boostActive'] = False
     else:
         if player['shieldActive']:
             player['shieldActive'] = False

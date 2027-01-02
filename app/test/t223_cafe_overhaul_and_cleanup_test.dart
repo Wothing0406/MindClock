@@ -79,7 +79,7 @@ void main() {
     expect(equipped, 'sao_binh_minh');
   });
 
-  testWidgets('CafeHubScreen renders T223 parity cards cleanly at 360dp without jargon', (WidgetTester tester) async {
+  testWidgets('CafeHubScreen stays clean without dashboard bloat at 360dp (Game ra Game)', (WidgetTester tester) async {
     await tester.pumpWidget(
       wrap(
         const CafeHubScreen(
@@ -91,9 +91,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('t223-topic-selector-bar')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('t223-story-boss-summary-card')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('t223-leaderboard-titles-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('cafe-hub-screen')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('t223-leaderboard-titles-card')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('t223-story-boss-summary-card')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

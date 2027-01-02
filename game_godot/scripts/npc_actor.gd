@@ -198,12 +198,32 @@ func _build_ambient_bubble_ui() -> void:
 	add_child(_bubble_panel)
 
 
+func _clamp_bubble_to_screen() -> void:
+	if _bubble_panel == null:
+		return
+	var half_w: float = 145.0
+	var min_left: float = -half_w
+	var max_left: float = -half_w
+	if global_position.x - half_w < 18.0:
+		min_left = 18.0 - global_position.x
+		_bubble_panel.offset_left = min_left
+		_bubble_panel.offset_right = min_left + 290.0
+	elif global_position.x + half_w > 1262.0:
+		max_left = 1262.0 - 290.0 - global_position.x
+		_bubble_panel.offset_left = max_left
+		_bubble_panel.offset_right = max_left + 290.0
+	else:
+		_bubble_panel.offset_left = -half_w
+		_bubble_panel.offset_right = half_w
+
+
 func show_ambient_bubble(text_vi: String, duration_sec: float = 4.6) -> void:
 	var clean: String = CafeStateModel.format_math_chem_vi(text_vi.strip_edges())
 	if clean.is_empty() or _bubble_panel == null or _bubble_label == null:
 		return
 	active_ambient_text = clean
 	_bubble_label.text = clean
+	_clamp_bubble_to_screen()
 	_bubble_panel.visible = true
 	_bubble_visible_timer = duration_sec
 
@@ -292,6 +312,8 @@ func _play_anim_safe(anim_name: StringName) -> void:
 func _physics_process(delta: float) -> void:
 	if _bubble_visible_timer > 0.0:
 		_bubble_visible_timer -= delta
+		if _bubble_panel != null and _bubble_panel.visible:
+			_clamp_bubble_to_screen()
 		if _bubble_visible_timer <= 0.0 and _bubble_panel != null:
 			_bubble_panel.visible = false
 
