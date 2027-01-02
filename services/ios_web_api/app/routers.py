@@ -404,9 +404,9 @@ def build_api_router(
             {
                 'status': 'ok' if healthy else 'degraded',
                 'service': 'mindclock-ios-web-api',
-                'webBuildId': '2027.01.02-t222',
-                'minWebBuildId': '2027.01.02-t222',
-                'forceWebUpdate': True,
+                'webBuildId': '2027.01.03-t223',
+                'minWebBuildId': '2027.01.03-t223',
+                'forceWebUpdate': False,
                 'db': 'ok' if db_ok else 'error',
                 'redis': redis_status,
             }
@@ -417,12 +417,12 @@ def build_api_router(
         pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
         return ok_envelope(
             {
-                'webBuildId': '2027.01.02-t222',
-                'minWebBuildId': '2027.01.02-t222',
-                'forceWebUpdate': True,
-                'backupRequiredBeforeUpdate': True,
-                'androidVersionName': '0.4.0',
-                'androidVersionCode': 6,
+                'webBuildId': '2027.01.03-t223',
+                'minWebBuildId': '2027.01.03-t223',
+                'forceWebUpdate': False,
+                'backupRequiredBeforeUpdate': False,
+                'androidVersionName': '0.5.0',
+                'androidVersionCode': 7,
                 'minAndroidVersionCode': 2,
                 'apkDownloadUrl': f'{pub}/download/mindclock-android.apk',
                 'downloadPageUrl': f'{pub}/download',

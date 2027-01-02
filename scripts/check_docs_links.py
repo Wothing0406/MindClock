@@ -49,7 +49,6 @@ def main() -> int:
         else [
             ROOT / "README.md",
             ROOT / "AGENTS.md",
-            *sorted((ROOT / ".agents" / "skills").rglob("*.md")),
             *sorted((ROOT / "docs").rglob("*.md")),
             *sorted((ROOT / "tasks").rglob("*.md")),
         ]

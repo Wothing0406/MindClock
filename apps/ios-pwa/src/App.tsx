@@ -217,6 +217,17 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     restorePreUpdateBackupIfNeeded();
+    if (typeof window !== 'undefined' && window.location.search.includes('v=')) {
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has('v')) {
+          u.searchParams.delete('v');
+          window.history.replaceState({}, '', `${u.pathname}${u.search}${u.hash}`);
+        }
+      } catch {
+        // ignore URL rewrite errors
+      }
+    }
     let active = true;
     const runCheck = () => {
       void checkWebAppUpdate().then((res) => {
@@ -734,10 +745,18 @@ export const App: React.FC = () => {
               disabled={applyingWebUpdate}
               onClick={() => {
                 setApplyingWebUpdate(true);
-                void applyWebAppUpdate();
+                void applyWebAppUpdate(undefined, webUpdateInfo.latestWebBuildId);
               }}
             >
               {applyingWebUpdate ? 'Đang tải...' : 'Cập nhật ngay'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-compact"
+              style={{ minHeight: 44 }}
+              onClick={() => setWebUpdateInfo(null)}
+            >
+              Để sau
             </button>
           </div>
         ) : null}
@@ -935,17 +954,29 @@ export const App: React.FC = () => {
                   'Đã có bản cập nhật quan trọng. Ứng dụng sẽ tự sao lưu dữ liệu học của bạn trước khi tải bản mới.'
               )}
             </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-full"
-              disabled={applyingWebUpdate}
-              onClick={() => {
-                setApplyingWebUpdate(true);
-                void applyWebAppUpdate(session?.idToken);
-              }}
-            >
-              {applyingWebUpdate ? 'Đang lưu...' : 'Cập nhật ngay'}
-            </button>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ flex: 1, minHeight: 44 }}
+                disabled={applyingWebUpdate}
+                onClick={() => setWebUpdateInfo(null)}
+              >
+                Để sau
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1, minHeight: 44 }}
+                disabled={applyingWebUpdate}
+                onClick={() => {
+                  setApplyingWebUpdate(true);
+                  void applyWebAppUpdate(session?.idToken, webUpdateInfo.latestWebBuildId);
+                }}
+              >
+                {applyingWebUpdate ? 'Đang lưu...' : 'Cập nhật ngay'}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
@@ -960,13 +991,22 @@ export const App: React.FC = () => {
           <button
             type="button"
             className="btn btn-primary btn-compact"
+            style={{ minHeight: 44 }}
             disabled={applyingWebUpdate}
             onClick={() => {
               setApplyingWebUpdate(true);
-              void applyWebAppUpdate(session?.idToken);
+              void applyWebAppUpdate(session?.idToken, webUpdateInfo.latestWebBuildId);
             }}
           >
             {applyingWebUpdate ? 'Đang lưu...' : 'Cập nhật ngay'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-compact"
+            style={{ minHeight: 44 }}
+            onClick={() => setWebUpdateInfo(null)}
+          >
+            Để sau
           </button>
         </div>
       ) : null}

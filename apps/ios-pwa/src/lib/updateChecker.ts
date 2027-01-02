@@ -1,7 +1,10 @@
 export const CURRENT_WEB_BUILD_ID: string =
   typeof __MINDCLOCK_WEB_BUILD_ID__ !== 'undefined'
     ? __MINDCLOCK_WEB_BUILD_ID__
-    : '2026.12.28-t219';
+    : '2027.01.03-t223';
+
+const UPDATE_LOOP_GUARD_KEY = 'mc_update_attempted_build_v1';
+const UPDATE_LOOP_COOLDOWN_MS = 60_000;
 
 const PRE_UPDATE_BACKUP_KEY = 'mc_pre_update_backup_v1';
 const SAFE_BACKUP_PREFIXES = ['mindclock_', 'mc_'];
@@ -166,6 +169,31 @@ export async function checkWebAppUpdate(): Promise<WebUpdateStatus> {
     const minId = String(body.minWebBuildId || '').trim();
     const notes = String(body.releaseNotesVi || '').trim();
     const buildChanged = Boolean(latest && latest !== CURRENT_WEB_BUILD_ID);
+    if (buildChanged && typeof sessionStorage !== 'undefined') {
+      try {
+        const rawGuard = sessionStorage.getItem(UPDATE_LOOP_GUARD_KEY);
+        if (rawGuard) {
+          const parsed = JSON.parse(rawGuard) as { buildId?: string; ts?: number };
+          if (
+            parsed.buildId === latest &&
+            typeof parsed.ts === 'number' &&
+            Date.now() - parsed.ts < UPDATE_LOOP_COOLDOWN_MS
+          ) {
+            return {
+              hasUpdate: false,
+              isRequired: false,
+              latestWebBuildId: latest,
+              minWebBuildId: minId || latest,
+              backupRequired: false,
+              releaseNotesVi: notes,
+              swWaiting: false,
+            };
+          }
+        }
+      } catch {
+        // ignore storage parse issues
+      }
+    }
     const isRequired = Boolean(
       buildChanged && (body.forceWebUpdate || compareBuildIds(CURRENT_WEB_BUILD_ID, minId))
     );
@@ -191,13 +219,36 @@ export async function checkWebAppUpdate(): Promise<WebUpdateStatus> {
   }
 }
 
-export async function applyWebAppUpdate(idToken?: string | null): Promise<PreUpdateBackupResult> {
+export async function applyWebAppUpdate(
+  idToken?: string | null,
+  targetBuildId?: string
+): Promise<PreUpdateBackupResult> {
   const backup = await backupLocalStateBeforeUpdate(idToken);
+  const nextId = (targetBuildId || CURRENT_WEB_BUILD_ID).trim();
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.setItem(
+        UPDATE_LOOP_GUARD_KEY,
+        JSON.stringify({ buildId: nextId, ts: Date.now() })
+      );
+    } catch {
+      // ignore
+    }
+  }
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
     try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      reg?.waiting?.postMessage({ type: 'SKIP_WAITING' });
-      reg?.active?.postMessage({ type: 'PURGE_ALL_CACHES' });
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(
+        regs.map(async (r) => {
+          try {
+            r.waiting?.postMessage({ type: 'SKIP_WAITING' });
+            r.active?.postMessage({ type: 'PURGE_ALL_CACHES' });
+            await r.unregister();
+          } catch {
+            // ignore
+          }
+        })
+      );
       navigator.serviceWorker.controller?.postMessage({ type: 'PURGE_ALL_CACHES' });
     } catch {
       // ignore
@@ -213,7 +264,8 @@ export async function applyWebAppUpdate(idToken?: string | null): Promise<PreUpd
   }
   await new Promise((resolve) => window.setTimeout(resolve, 120));
   if (typeof window !== 'undefined') {
-    window.location.reload();
+    const bust = `${window.location.pathname}?v=${encodeURIComponent(nextId)}`;
+    window.location.replace(bust);
   }
   return backup;
 }
