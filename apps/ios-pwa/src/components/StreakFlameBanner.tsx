@@ -198,8 +198,8 @@ export const StreakFlameBanner: React.FC<StreakFlameBannerProps> = ({
               <span className="pill pill-green">Khiên: {streakShields}</span>
               {isBroken && <span className="pill pill-amber">Than hồng 24h</span>}
               {isAtRisk && <span className="pill pill-amber">Chưa thắp hôm nay</span>}
-              {isLit && <span className="pill pill-green">Đã giữ lửa</span>}
-              {isMilestoneHit && <span className="pill pill-amber">Đạt mốc {streakDays} ngày!</span>}
+              {isLit && <span className={`pill pill-green${!reduceMotion ? ' mc-reward-pop' : ''}`}>Đã giữ lửa</span>}
+              {isMilestoneHit && <span className={`pill pill-amber${!reduceMotion ? ' mc-reward-pop' : ''}`}>Đạt mốc {streakDays} ngày!</span>}
             </div>
             <div
               style={{

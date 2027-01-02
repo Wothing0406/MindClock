@@ -83,13 +83,15 @@ export const FloatingMiniPetOverlay: React.FC<FloatingMiniPetOverlayProps> = ({
       >
         <button
           type="button"
-          className="btn btn-primary btn-compact"
+          className="btn btn-primary btn-compact pet-toggle-btn"
           aria-label="Mở Mầm Sáng"
           style={{
             borderTopRightRadius: 0,
             borderBottomRightRadius: 0,
-            padding: '8px 10px',
+            minHeight: 44,
+            padding: '8px 12px',
             boxShadow: 'var(--shadow-lift)',
+            whiteSpace: 'nowrap',
           }}
           onClick={() => {
             soundEngine.playUiTap();
@@ -155,7 +157,7 @@ export const FloatingMiniPetOverlay: React.FC<FloatingMiniPetOverlayProps> = ({
           data-collapse-btn="1"
           className="btn btn-ghost btn-compact"
           aria-label="Thu gọn Mầm Sáng"
-          style={{ minHeight: 28, padding: '2px 6px', fontSize: '0.75rem' }}
+          style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
           onClick={(e) => {
             e.stopPropagation();
             setShowQuickPopup(false);

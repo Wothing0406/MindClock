@@ -119,6 +119,14 @@ import {
 const THEME_STORAGE_KEY = 'mc_theme_mode_v1';
 const LOCAL_ALARMS_KEY = 'mc_guest_local_alarms_v1';
 
+const TECH_JARGON_RE =
+  /\b(?:LaTeX|API|LLM|JSON|RAG|Elo|Prompt|Token|Debug|Mock|Fallback|Schema|Fine-tune)\b/gi;
+
+export function sanitizeUserFacingNoticeVi(raw?: string | null): string {
+  const clean = String(raw || '').replace(TECH_JARGON_RE, '').replace(/\s{2,}/g, ' ').trim();
+  return clean || 'Đã có bản nâng cấp mới, bạn tải lại nhé.';
+}
+
 function loadLocalGuestAlarms(): AlarmItem[] {
   try {
     const raw = localStorage.getItem(LOCAL_ALARMS_KEY);
@@ -235,7 +243,9 @@ export const App: React.FC = () => {
     repairMistakes?: boolean;
   } | null>(launchParams.isStartExam ? { subTab: 'exam', timedExam: true } : null);
   const [showGroupsModal, setShowGroupsModal] = useState<boolean>(launchParams.isOpenGroup);
-  const [petCollapsed, setPetCollapsed] = useState<boolean>(false);
+  const [petCollapsed, setPetCollapsed] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
 
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
     try {
@@ -596,9 +606,11 @@ export const App: React.FC = () => {
     return (
       <>
         {webUpdateInfo ? (
-          <div className="notice-banner notice-info" role="status" style={{ margin: '10px auto', maxWidth: 460 }}>
+          <div className="notice-banner notice-info mc-enter" role="status" style={{ margin: '10px auto', maxWidth: 680, width: 'calc(100% - 24px)' }}>
             <span>
-              {webUpdateInfo.releaseNotesVi || `Có bản mới (${webUpdateInfo.latestWebBuildId}).`}
+              {sanitizeUserFacingNoticeVi(
+                webUpdateInfo.releaseNotesVi || `Có bản mới (${webUpdateInfo.latestWebBuildId}).`
+              )}
             </span>
             <button
               type="button"
@@ -802,8 +814,10 @@ export const App: React.FC = () => {
           <div className="card" style={{ maxWidth: 420, margin: 'auto', display: 'grid', gap: 10 }}>
             <h2 style={{ margin: 0, fontSize: '1.12rem' }}>Cần cập nhật bản mới</h2>
             <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55 }}>
-              {webUpdateInfo.releaseNotesVi ||
-                'Đã có bản cập nhật quan trọng. Ứng dụng sẽ tự sao lưu dữ liệu học của bạn trước khi tải bản mới.'}
+              {sanitizeUserFacingNoticeVi(
+                webUpdateInfo.releaseNotesVi ||
+                  'Đã có bản cập nhật quan trọng. Ứng dụng sẽ tự sao lưu dữ liệu học của bạn trước khi tải bản mới.'
+              )}
             </p>
             <button
               type="button"
@@ -814,16 +828,18 @@ export const App: React.FC = () => {
                 void applyWebAppUpdate(session?.idToken);
               }}
             >
-              {applyingWebUpdate ? 'Đang sao lưu...' : 'Sao lưu & Cập nhật'}
+              {applyingWebUpdate ? 'Đang lưu...' : 'Cập nhật ngay'}
             </button>
           </div>
         </div>
       ) : null}
 
       {webUpdateInfo && !webUpdateInfo.isRequired ? (
-        <div className="notice-banner notice-info" role="status">
+        <div className="notice-banner notice-info mc-enter" role="status">
           <span>
-            {webUpdateInfo.releaseNotesVi || `Có bản mới (${webUpdateInfo.latestWebBuildId}).`}
+            {sanitizeUserFacingNoticeVi(
+              webUpdateInfo.releaseNotesVi || `Có bản mới (${webUpdateInfo.latestWebBuildId}).`
+            )}
           </span>
           <button
             type="button"
@@ -834,7 +850,7 @@ export const App: React.FC = () => {
               void applyWebAppUpdate(session?.idToken);
             }}
           >
-            {applyingWebUpdate ? 'Đang sao lưu...' : 'Cập nhật ngay'}
+            {applyingWebUpdate ? 'Đang lưu...' : 'Cập nhật ngay'}
           </button>
         </div>
       ) : null}
@@ -1034,6 +1050,7 @@ export const App: React.FC = () => {
         </div>
       ) : null}
 
+      <main key={activeTab} className="mc-tab-enter" style={{ flex: 1 }}>
       {activeTab === 'cafe' ? (
         isGuestLocalMode ? (
           <section className="card card-green" style={{ textAlign: 'center', padding: '24px 16px' }}>
@@ -1189,6 +1206,7 @@ export const App: React.FC = () => {
           )}
         </>
       )}
+      </main>
 
       {/* Nút nổi Thú cưng Mầm Sáng kéo thả tự do trên Tab Báo thức (khớp 1:1 FloatingMiniPetOverlay của App Android) */}
       {activeTab === 'today' && !challengeOpen && !isGuestLocalMode && hub && (

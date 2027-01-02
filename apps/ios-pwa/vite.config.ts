@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [react()],
   define: {
     __MINDCLOCK_WEB_BUILD_ID__: JSON.stringify(
-      process.env.MINDCLOCK_WEB_BUILD_ID || '2026.12.28-t215'
+      process.env.MINDCLOCK_WEB_BUILD_ID || '2026.12.28-t219'
     ),
   },
   build: {

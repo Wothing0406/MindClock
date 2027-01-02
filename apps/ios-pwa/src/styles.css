@@ -21,6 +21,11 @@
   --nav-glass: rgba(255, 255, 255, 0.96);
   --shadow-card: 0 3px 12px rgba(16, 26, 48, 0.06);
   --shadow-lift: 0 10px 26px rgba(16, 26, 48, 0.11);
+  --shadow-glow-green: 0 0 0 4px rgba(18, 111, 115, 0.18), 0 8px 22px rgba(18, 111, 115, 0.16);
+  --shadow-glow-amber: 0 0 0 4px rgba(244, 185, 95, 0.28), 0 8px 22px rgba(199, 123, 16, 0.18);
+  --shadow-glow-danger: 0 0 0 3px rgba(178, 58, 72, 0.18);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --radius-chip: 8px;
   --radius-btn: 14px;
   --radius-card: 16px;
@@ -53,6 +58,9 @@
   --nav-glass: rgba(28, 41, 68, 0.95);
   --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.22);
   --shadow-lift: 0 10px 26px rgba(0, 0, 0, 0.34);
+  --shadow-glow-green: 0 0 0 4px rgba(31, 166, 160, 0.26), 0 8px 24px rgba(31, 166, 160, 0.2);
+  --shadow-glow-amber: 0 0 0 4px rgba(244, 185, 95, 0.3), 0 8px 24px rgba(244, 185, 95, 0.18);
+  --shadow-glow-danger: 0 0 0 3px rgba(255, 122, 136, 0.22);
 }
 
 *,
@@ -150,8 +158,94 @@ body {
   animation: mcPetGentleWave 2.6s ease-in-out infinite;
 }
 
+@keyframes mcCorrectGlow {
+  0% {
+    transform: scale(0.985);
+    box-shadow: 0 0 0 0 rgba(18, 111, 115, 0.34);
+  }
+  45% {
+    transform: scale(1.012);
+    box-shadow: var(--shadow-glow-green);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: var(--shadow-card);
+  }
+}
+
+@keyframes mcWrongShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes mcRewardBounce {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.86);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mcTabSwitch {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mcBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mc-feedback-correct {
+  animation: mcCorrectGlow 520ms var(--ease-out) both;
+}
+
+.mc-feedback-wrong {
+  animation: mcWrongShake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  box-shadow: var(--shadow-glow-danger);
+}
+
+.mc-reward-pop {
+  animation: mcRewardBounce 460ms var(--ease-spring) both;
+}
+
+.mc-tab-enter {
+  animation: mcTabSwitch 220ms var(--ease-out) both;
+}
+
 .mc-enter {
-  animation: mcEnterUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mcEnterUp 240ms var(--ease-out) both;
 }
 
 .mc-brand-mark-animated .mc-brand-sunrise {
@@ -222,17 +316,50 @@ body {
 
 @media (max-width: 520px) {
   .top-bar {
+    flex-wrap: wrap;
     gap: 8px;
-    padding: 8px 10px;
+    padding: 10px 12px;
+  }
+
+  .brand-group {
+    flex: 1 1 180px;
+  }
+
+  .brand-sub {
+    white-space: normal;
+    line-height: 1.25;
   }
 
   .top-bar-avatar {
     display: none;
   }
 
+  .top-bar-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
   .top-bar-actions .btn {
+    min-height: 36px;
     padding: 6px 10px;
     font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .notice-banner {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .notice-banner .btn {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  .auth-shell .btn-ghost.btn-compact,
+  .pet-toggle-btn {
+    min-height: 44px;
   }
 }
 
@@ -293,6 +420,8 @@ body {
   font-weight: 700;
   line-height: 1.25;
   border: 1px solid transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .pill-green {
@@ -328,9 +457,12 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  transition: transform 130ms var(--ease-spring),
     background-color 150ms ease,
     border-color 150ms ease,
+    box-shadow 150ms ease,
     opacity 150ms ease;
   text-decoration: none;
 }
@@ -395,7 +527,7 @@ body {
 .btn-ghost {
   background: transparent;
   color: var(--green-main);
-  min-height: 40px;
+  min-height: 36px;
   padding: 6px 10px;
 }
 
@@ -530,6 +662,11 @@ body {
   gap: 8px;
 }
 
+.bottom-nav .btn,
+.desktop-nav-tabs .btn {
+  white-space: nowrap;
+}
+
 .meet-room-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -650,6 +787,7 @@ body {
   justify-content: center;
   z-index: 60;
   padding: 12px;
+  animation: mcBackdropFade 180ms ease both;
 }
 
 .modal-sheet {
@@ -674,6 +812,18 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.notice-banner > span {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.notice-banner .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .notice-warn {
@@ -1067,6 +1217,21 @@ body {
   }
 }
 
+.cafe-fallback-card {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 20px;
+  gap: 10px;
+  background: linear-gradient(160deg, #101a30 0%, #162944 55%, #123c42 100%);
+  color: #f7faff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1074,6 +1239,19 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .mc-feedback-correct,
+  .mc-feedback-wrong,
+  .mc-reward-pop,
+  .mc-tab-enter,
+  .mc-enter,
+  .mc-flame-pulse,
+  .mc-pet-float,
+  .live-pulse-dot {
+    animation: none !important;
+    transform: none !important;
   }
 }
 

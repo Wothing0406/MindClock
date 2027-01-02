@@ -41,6 +41,24 @@ export function computeLandscapeJoystickVector(
   };
 }
 
+export function isSpaSelfEmbedHtml(html: string): boolean {
+  const lower = (html || '').toLowerCase();
+  if (!lower) return false;
+  const hasGodot =
+    lower.includes('godot_config') ||
+    lower.includes('godot_engine') ||
+    lower.includes('new engine(') ||
+    lower.includes('data-godot');
+  if (hasGodot) return false;
+  return (
+    lower.includes('id="root"') ||
+    lower.includes("id='root'") ||
+    lower.includes('/src/main.tsx') ||
+    lower.includes('mindclock-ios-pwa') ||
+    lower.includes('/@vite/client')
+  );
+}
+
 interface CafeGameScreenProps {
   user: StudentUser;
   env?: IosEnvironment;
@@ -84,6 +102,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
   const [spaceTab, setSpaceTab] = useState<'world2d' | 'duel'>('world2d');
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [godotUnavailable, setGodotUnavailable] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [forceLandscapeRotate, setForceLandscapeRotate] = useState(true);
   const [isPortraitViewport, setIsPortraitViewport] = useState<boolean>(() =>
@@ -135,6 +154,34 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
     setShouldAutoEnter(true);
     setSpaceTab('world2d');
   }, [initialChannelId, autoEnterNonce]);
+
+  useEffect(() => {
+    if (spaceTab !== 'world2d') return;
+    let cancelled = false;
+    const probeUrl = `/godot-cafe/index.html?v=${encodeURIComponent(CURRENT_WEB_BUILD_ID)}`;
+    if (typeof fetch !== 'function') return;
+    fetch(probeUrl, { method: 'GET', cache: 'no-store' })
+      .then(async (res) => {
+        if (cancelled) return;
+        if (!res.ok) {
+          setGodotUnavailable(true);
+          setLoaded(false);
+          return;
+        }
+        const text = await res.text();
+        if (cancelled) return;
+        if (isSpaSelfEmbedHtml(text)) {
+          setGodotUnavailable(true);
+          setLoaded(false);
+        }
+      })
+      .catch(() => {
+        // Keep current state offline/unit tests unless frame proves invalid
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [spaceTab]);
 
   useEffect(() => {
     iosApi
@@ -474,7 +521,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
               <select
                 aria-label="Chọn môn học tại bàn"
                 className="input-field"
-                style={{ width: 'auto', minHeight: 32, padding: '3px 8px', fontSize: '0.82rem', fontWeight: 700 }}
+                style={{ width: 'auto', minHeight: 36, padding: '4px 10px', fontSize: '0.84rem', fontWeight: 700 }}
                 value={selectedSubject}
                 onChange={(e) => {
                   const nextSubj = e.target.value;
@@ -491,7 +538,7 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
               <select
                 aria-label="Chọn kênh Quán Cafe"
                 className="input-field"
-                style={{ width: 'auto', minHeight: 32, padding: '3px 8px', fontSize: '0.82rem' }}
+                style={{ width: 'auto', minHeight: 36, padding: '4px 10px', fontSize: '0.84rem' }}
                 value={selectedChannel}
                 onChange={(e) => {
                   setSelectedChannel(e.target.value);
@@ -675,13 +722,47 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
             </div>
           )}
 
-          {!loaded && (
+          {!loaded && !godotUnavailable && (
             <div className="sub-box-soft" style={{ textAlign: 'center', marginBottom: 10 }}>
-              Đang mở Quán Cafe học tập...
+              Khôi đang pha tách nước ấm, chờ chút nhé...
             </div>
           )}
 
           <div className="cafe-iframe-wrap">
+            {godotUnavailable ? (
+              <div
+                className="cafe-fallback-card mc-enter"
+                data-testid="cafe-godot-fallback"
+                role="status"
+                aria-label="Không gian 2D đang tạm nghỉ"
+              >
+                <span className="pill pill-amber">Quán Học Bình Minh</span>
+                <h3 style={{ margin: 0, fontSize: '1.16rem', color: '#F7FAFF' }}>
+                  Không gian 2D đang chuẩn bị
+                </h3>
+                <p style={{ margin: 0, maxWidth: 420, fontSize: '0.92rem', color: '#C7D3E8', lineHeight: 1.5 }}>
+                  Bạn có thể mở Quầy pha chế, vào Giao hữu 1v1 hoặc quay lại luyện đề ngay nhé.
+                </p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
+                  <button
+                    type="button"
+                    className="btn btn-amber btn-compact"
+                    onClick={() => setSpaceTab('duel')}
+                  >
+                    Giao hữu 1v1
+                  </button>
+                  {onExitGame ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-compact"
+                      onClick={onExitGame}
+                    >
+                      Quay lại
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
             <iframe
               ref={iframeRef}
               src={`/godot-cafe/index.html?v=${encodeURIComponent(CURRENT_WEB_BUILD_ID)}`}
@@ -689,6 +770,20 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
               className="cafe-iframe"
               allow="microphone; autoplay; fullscreen"
               onLoad={() => {
+                try {
+                  const frameDoc = iframeRef.current?.contentDocument;
+                  if (frameDoc) {
+                    const hasRoot = Boolean(frameDoc.getElementById('root'));
+                    const hasCanvas = Boolean(frameDoc.querySelector('canvas'));
+                    if (hasRoot && !hasCanvas) {
+                      setGodotUnavailable(true);
+                      setLoaded(false);
+                      return;
+                    }
+                  }
+                } catch {
+                  // Cross-origin frame allowed
+                }
                 setLoaded(true);
                 if (loadTimerRef.current !== null) window.clearTimeout(loadTimerRef.current);
                 loadTimerRef.current = window.setTimeout(() => {
@@ -697,8 +792,9 @@ export const CafeGameScreen: React.FC<CafeGameScreenProps> = ({
                 }, 550);
               }}
             />
+            )}
 
-            {showTouchJoy && (
+            {showTouchJoy && !godotUnavailable && (
               <>
                 <div
                   className="cafe-touch-joy-pad"

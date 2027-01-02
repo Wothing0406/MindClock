@@ -727,7 +727,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
         </div>
       )}
       {walletNoticeVi && (
-        <div className="notice-banner notice-ok">
+        <div className="notice-banner notice-ok mc-reward-pop">
           <span>{walletNoticeVi}</span>
         </div>
       )}
@@ -1026,15 +1026,18 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                 ))}
               </div>
               {microQuizFeedbackVi && (
-                <div style={{ marginTop: 8, fontSize: '0.85rem', color: 'var(--amber-main)', fontWeight: 700 }}>
+                <div
+                  className="mc-feedback-wrong"
+                  style={{ marginTop: 8, fontSize: '0.85rem', color: 'var(--amber-main)', fontWeight: 700, borderRadius: 8, padding: '6px 10px' }}
+                >
                   {microQuizFeedbackVi}
                 </div>
               )}
             </>
           ) : (
-            <div style={{ display: 'grid', gap: 10 }}>
+            <div className="mc-feedback-correct" style={{ display: 'grid', gap: 10, borderRadius: 12 }}>
               <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-                <span style={{ fontWeight: 700, color: 'var(--green-main)' }}>
+                <span className="mc-reward-pop" style={{ fontWeight: 700, color: 'var(--green-main)' }}>
                   {microQuizFeedbackVi || 'Đã chốt câu sáng hôm nay (+5 XP)'}
                 </span>
                 <button
@@ -1656,7 +1659,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                 key={s.code}
                 type="button"
                 className="btn btn-ghost btn-compact"
-                style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.8rem' }}
+                style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.82rem' }}
                 onClick={() =>
                   void applyImportedScheduleItems([
                     {
@@ -1871,7 +1874,7 @@ export const TodayDashboardScreen: React.FC<TodayDashboardScreenProps> = ({
                 disabled={recoveringStreak}
                 onClick={() => void handleSubmitRecoverQuest()}
               >
-                {recoveringStreak ? 'Đang kiểm tra...' : 'Nộp 3 câu cứu chuỗi'}
+                {recoveringStreak ? 'Đang kiểm tra...' : 'Nộp cứu chuỗi'}
               </button>
             </div>
           </div>

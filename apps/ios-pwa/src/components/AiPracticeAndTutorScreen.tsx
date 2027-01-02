@@ -1360,7 +1360,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
               <button
                 type="button"
                 className="btn btn-secondary btn-compact"
-                style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                style={{ minHeight: 36, padding: '6px 10px', fontSize: '0.82rem' }}
                 onClick={handleRequestExitArena}
               >
                 Rời phòng
@@ -1410,7 +1410,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   <button
                     type="button"
                     className="btn btn-amber btn-compact"
-                    style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                    style={{ minHeight: 36, padding: '6px 10px', fontSize: '0.82rem' }}
                     onClick={() => {
                       const wrongIds = new Set(
                         gradeSummary.reviews.filter((r) => !r.isCorrect).map((r) => r.questionId)
@@ -1439,7 +1439,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 <button
                   type="button"
                   className="btn btn-primary btn-compact"
-                  style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                  style={{ minHeight: 36, padding: '6px 10px', fontSize: '0.82rem' }}
                   onClick={handleGenerateExam}
                 >
                   Luyện đề tiếp
@@ -1447,7 +1447,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"
-                  style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                  style={{ minHeight: 36, padding: '6px 10px', fontSize: '0.82rem' }}
                   onClick={handleRequestExitArena}
                 >
                   Rời phòng
@@ -1480,7 +1480,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                           <button
                             type="button"
                             className="btn btn-ghost btn-compact"
-                            style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.85rem' }}
+                            style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.85rem' }}
                             onClick={() =>
                               setExpandedCorrectIds((prev) => ({
                                 ...prev,
@@ -1597,7 +1597,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
               <button
                 type="button"
                 className="btn btn-secondary btn-compact"
-                style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                style={{ minHeight: 36, padding: '6px 10px', fontSize: '0.82rem' }}
                 onClick={handleRequestExitArena}
               >
                 Rời phòng
@@ -1678,7 +1678,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"
-                  style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                  style={{ minHeight: 36, padding: '6px 10px', fontSize: '0.82rem' }}
                   onClick={() => {
                     soundEngine.playUiTap();
                     setShowPaletteDrawer((v) => !v);
@@ -1689,7 +1689,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 <button
                   type="button"
                   className="btn btn-amber btn-compact"
-                  style={{ minHeight: 34, padding: '5px 12px', fontSize: '0.82rem' }}
+                  style={{ minHeight: 36, padding: '6px 12px', fontSize: '0.82rem' }}
                   disabled={gradingExam}
                   onClick={() => void handleSubmitExam(false)}
                 >
@@ -1702,7 +1702,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"
-                  style={{ minHeight: 34, padding: '5px 10px', fontSize: '0.82rem' }}
+                  style={{ minHeight: 36, padding: '6px 10px', fontSize: '0.82rem' }}
                   onClick={handleRequestExitArena}
                 >
                   Rời phòng
@@ -1728,7 +1728,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"
-                    style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
+                    style={{ minHeight: 36, padding: '5px 10px', fontSize: '0.8rem' }}
                     onClick={() => setConfirmSubmitIncomplete(false)}
                   >
                     Làm tiếp
@@ -1736,7 +1736,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   <button
                     type="button"
                     className="btn btn-amber btn-compact"
-                    style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
+                    style={{ minHeight: 36, padding: '5px 10px', fontSize: '0.8rem' }}
                     onClick={() => void handleSubmitExam(true)}
                   >
                     Chấm điểm ngay
@@ -1763,7 +1763,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"
-                    style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
+                    style={{ minHeight: 36, padding: '5px 10px', fontSize: '0.8rem' }}
                     onClick={() => setConfirmExitArena(false)}
                   >
                     Ở lại làm
@@ -1771,7 +1771,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                   <button
                     type="button"
                     className="btn btn-amber btn-compact"
-                    style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
+                    style={{ minHeight: 36, padding: '5px 10px', fontSize: '0.8rem' }}
                     onClick={() => {
                       setConfirmExitArena(false);
                       setShowPaletteDrawer(false);
@@ -2170,11 +2170,11 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
               ) : (
                 <div
                   data-testid="single-question-grade-card"
-                  className={`sub-box ${curChecked.isCorrect ? '' : 'sub-box-amber'}`}
+                  className={`sub-box ${curChecked.isCorrect ? 'mc-feedback-correct' : 'sub-box-amber mc-feedback-wrong'}`}
                   style={{ marginTop: 14, marginBottom: 0 }}
                 >
                   <div className="row-between" style={{ marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-                    <strong style={{ fontSize: '0.96rem' }}>
+                    <strong className={curChecked.isCorrect ? 'mc-reward-pop' : undefined} style={{ fontSize: '0.96rem' }}>
                       {curChecked.isCorrect
                         ? `Chính xác (+${curChecked.earnedPoints}đ)`
                         : `Đạt ${curChecked.earnedPoints}/${curChecked.maxPoints}đ`}
@@ -2812,7 +2812,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                         <button
                           type="button"
                           className="btn btn-secondary btn-compact"
-                          style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.8rem' }}
+                          style={{ minHeight: 36, padding: '5px 10px', fontSize: '0.8rem' }}
                           onClick={() => handleSpeakTurn(idx, `${t.text} ${t.followUp || ''}`)}
                         >
                           {speakingIdx === idx ? 'Dừng đọc' : 'Nghe giảng'}
@@ -2918,7 +2918,7 @@ export const AiPracticeAndTutorScreen: React.FC<AiPracticeAndTutorScreenProps> =
                 <button
                   type="button"
                   className="btn btn-ghost btn-compact"
-                  style={{ minHeight: 30, padding: '2px 8px', fontSize: '0.8rem' }}
+                  style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.8rem' }}
                   onClick={() => {
                     const next = mistakes.filter((x) => x.questionId !== m.questionId);
                     setMistakes(next);

@@ -431,7 +431,13 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
           </div>
         </section>
       ) : (
-        <div className="card card-green">
+        <div
+          className={`card card-green${
+            completedInfo && !completedInfo.skippedZeroReward
+              ? ' mc-feedback-correct'
+              : ''
+          }`}
+        >
           <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 6 }}>
             <span className="pill pill-green">
               Môn {question.subjectLabelVi} · {question.gradeBand}
@@ -490,7 +496,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
           )}
 
           {feedbackVi && !completedInfo && (
-            <div className="notice-banner notice-warn" style={{ marginTop: 10 }}>
+            <div key={`wk_fb_${wrongCount}_${feedbackVi.length}`} className="notice-banner notice-warn mc-feedback-wrong" style={{ marginTop: 10 }}>
               <span>
                 {feedbackVi}{' '}
                 {wrongCount > 0 && wrongCount < 3 && (
@@ -514,7 +520,7 @@ export const WakeChallengeScreen: React.FC<WakeChallengeScreenProps> = ({
 
           {completedInfo ? (
             <div style={{ marginTop: 12 }}>
-              <div className="notice-banner notice-ok">
+              <div className="notice-banner notice-ok mc-reward-pop">
                 <span>{completedInfo.messageVi}</span>
               </div>
               {completedInfo.explanationVi && (

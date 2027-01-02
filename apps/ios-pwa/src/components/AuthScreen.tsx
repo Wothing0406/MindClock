@@ -178,6 +178,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   const pwCheck = evaluatePassword(password);
   const env = detectIosEnvironment();
+  const [isNarrowViewport, setIsNarrowViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setIsNarrowViewport(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const deviceBadgeLabel =
+    isNarrowViewport && env.deviceKind === 'desktop'
+      ? 'Di động'
+      : env.deviceLabelVi || (env.isIos ? 'iPhone' : env.isAndroid ? 'Android' : 'Máy tính');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -298,11 +313,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       <div className="auth-hero-split">
         <div>
           <section className="card-night-hero">
-            <div className="row-between" style={{ marginBottom: 14 }}>
-              <span className="pill pill-amber">Học sinh THPT 10–12</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: '#B4C0D8', fontWeight: 600 }}>
+            <div className="row-between" style={{ marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+              <span className="pill pill-amber" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                Học sinh THPT 10–12
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: '#B4C0D8', fontWeight: 600, whiteSpace: 'nowrap' }}>
                 <span className="live-pulse-dot" />
-                {env.deviceLabelVi || (env.isIos ? 'iPhone' : env.isAndroid ? 'Android' : 'Máy tính')} · Đồng bộ trực tuyến
+                {deviceBadgeLabel} · Đồng bộ trực tuyến
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
@@ -463,7 +480,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         <button
                           type="button"
                           className="btn btn-ghost btn-compact"
-                          style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.82rem' }}
+                          style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.84rem', whiteSpace: 'nowrap' }}
                           onClick={() => setShowPassword((v) => !v)}
                         >
                           {showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
@@ -632,7 +649,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <button
                     type="button"
                     className="btn btn-ghost btn-compact"
-                    style={{ minHeight: 28, padding: '2px 8px', fontSize: '0.82rem' }}
+                    style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.84rem', whiteSpace: 'nowrap' }}
                     onClick={() => setShowPassword((v) => !v)}
                   >
                     {showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
@@ -683,7 +700,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <button
                     type="button"
                     className="btn btn-ghost btn-compact"
-                    style={{ minHeight: 28, padding: '2px 6px', fontSize: '0.86rem' }}
+                    style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.86rem', whiteSpace: 'nowrap' }}
                     onClick={() => {
                       setMode('forgot');
                       setForgotStep('request');
@@ -737,7 +754,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       <button
                         type="button"
                         className="btn btn-ghost btn-compact"
-                        style={{ minHeight: 22, padding: '0 4px', textDecoration: 'underline' }}
+                        style={{ minHeight: 36, padding: '4px 8px', textDecoration: 'underline', whiteSpace: 'nowrap' }}
                         onClick={() => setShowPolicyModal(true)}
                       >
                         Quy định riêng tư
