@@ -10,6 +10,7 @@ import { MathText } from './MathText';
 import { ShortcutQuickAction } from '../lib/shortcutCatalog';
 import { soundEngine } from '../lib/soundEngine';
 import {
+  AdaptiveProfileResponse,
   CommunityStudentCard,
   CoreUserProfile,
   DailyReportItem,
@@ -22,7 +23,9 @@ import {
 } from '../types';
 import { loadStoredMistakes } from './AiPracticeAndTutorScreen';
 import { AvatarBadgeView, BadgeArtView, SeasonRankIcon } from './AvatarBadgeView';
+import { MasteryReadinessCard } from './MasteryReadinessCard';
 import { SettingsModal } from './SettingsModal';
+import { ShareMilestoneCardModal } from './ShareMilestoneCardModal';
 import { WellbeingAndReviewPanel } from './WellbeingAndReviewPanel';
 
 interface ProfileScreenProps {
@@ -104,6 +107,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [lbSubject, setLbSubject] = useState<string>(user.selectedSubjects?.[0] || 'TOAN');
   const [lbEntries, setLbEntries] = useState<LeaderboardEntryItem[]>([]);
   const [lbOptIn, setLbOptIn] = useState<boolean>(false);
+  const [adaptiveProfile, setAdaptiveProfile] = useState<AdaptiveProfileResponse | null>(null);
+  const [shareCardOpen, setShareCardOpen] = useState<boolean>(false);
 
   useEffect(() => {
     if (initialSubSection === 'settings') {
@@ -275,6 +280,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"
+                  style={{ minHeight: 44, whiteSpace: 'nowrap' }}
+                  onClick={() => setShareCardOpen(true)}
+                >
+                  Thẻ 9:16
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
                   onClick={onEditProfileAndPlan}
                 >
                   Sửa hồ sơ
@@ -330,6 +343,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       {/* 1. TIẾN ĐỘ HỌC, CHUYÊN ĐỀ, SỔ LỖI SAI & NHẬT KÝ CUỐI NGÀY */}
       {subSection === 'overview' && (
         <>
+          <MasteryReadinessCard
+            subjectCode={user.selectedSubjects?.[0] || 'TOAN'}
+            isGuestLocalMode={isGuestLocalMode}
+            onProfileLoaded={setAdaptiveProfile}
+            onPracticeWeakTopic={(subj) => onOpenMistakeRepair(subj)}
+          />
+
           {(!isGuestLocalMode || (learningSum?.totalQuestions ?? 0) > 0) && (
           <section className="card" style={{ marginBottom: 0 }}>
             <h3 className="section-heading">Tiến độ học tập</h3>
@@ -962,6 +982,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           onClose={() => setShowSettingsModal(false)}
         />
       )}
+
+      <ShareMilestoneCardModal
+        open={shareCardOpen}
+        alias={user.alias}
+        streakDays={showcase?.streak ?? progress?.streak ?? 0}
+        subjectCode={user.selectedSubjects?.[0] || 'TOAN'}
+        headlineVi={equippedTitleVi}
+        sublineVi={`Cấp ${showcase?.level ?? progress?.level ?? 1} · ${showcase?.xp ?? progress?.totalXp ?? 0} điểm`}
+        masteryBandVi={adaptiveProfile?.masteryBandVi}
+        suggestedDrinkVi={adaptiveProfile?.suggestedDrinkVi}
+        onClose={() => setShareCardOpen(false)}
+      />
     </div>
   );
 };

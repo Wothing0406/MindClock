@@ -18,7 +18,7 @@ export const FloatingMiniPetOverlay: React.FC<FloatingMiniPetOverlayProps> = ({
   onToggleCollapsed,
   onOpenGroupsModal,
 }) => {
-  const [pos, setPos] = useState<{ right: number; bottom: number }>({ right: 16, bottom: 86 });
+  const [pos, setPos] = useState<{ right: number; bottom: number }>({ right: 8, bottom: 84 });
   const [showQuickPopup, setShowQuickPopup] = useState(false);
   const dragStateRef = useRef<{
     pointerId: number;
@@ -74,10 +74,11 @@ export const FloatingMiniPetOverlay: React.FC<FloatingMiniPetOverlayProps> = ({
   if (collapsed) {
     return (
       <div
+        className="mc-pet-collapsed-dock"
         style={{
           position: 'fixed',
-          right: 0,
-          bottom: pos.bottom,
+          right: 8,
+          bottom: 84,
           zIndex: 35,
         }}
       >
@@ -86,10 +87,10 @@ export const FloatingMiniPetOverlay: React.FC<FloatingMiniPetOverlayProps> = ({
           className="btn btn-primary btn-compact pet-toggle-btn"
           aria-label="Mở Mầm Sáng"
           style={{
-            borderTopRightRadius: 0,
-            borderBottomRightRadius: 0,
             minHeight: 44,
-            padding: '8px 12px',
+            minWidth: 44,
+            padding: '8px 14px',
+            borderRadius: 999,
             boxShadow: 'var(--shadow-lift)',
             whiteSpace: 'nowrap',
           }}
@@ -157,7 +158,7 @@ export const FloatingMiniPetOverlay: React.FC<FloatingMiniPetOverlayProps> = ({
           data-collapse-btn="1"
           className="btn btn-ghost btn-compact"
           aria-label="Thu gọn Mầm Sáng"
-          style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+          style={{ minHeight: 44, minWidth: 44, padding: '6px 12px', fontSize: '0.84rem', whiteSpace: 'nowrap' }}
           onClick={(e) => {
             e.stopPropagation();
             setShowQuickPopup(false);

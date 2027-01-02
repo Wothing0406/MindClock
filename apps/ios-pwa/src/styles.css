@@ -341,9 +341,10 @@ body {
   }
 
   .top-bar-actions .btn {
-    min-height: 36px;
-    padding: 6px 10px;
-    font-size: 0.82rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
     white-space: nowrap;
   }
 
@@ -360,6 +361,29 @@ body {
   .auth-shell .btn-ghost.btn-compact,
   .pet-toggle-btn {
     min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* T222 QA-009: Enforce >= 44px touch targets on mobile/tablet <= 768px */
+@media (max-width: 768px) {
+  .btn,
+  .btn-compact,
+  .btn-ghost,
+  .segmented-btn,
+  .day-chip,
+  .mc-filter-pill,
+  .mc-npc-chip,
+  .mc-toast-close,
+  .pet-toggle-btn {
+    min-height: 44px;
+  }
+
+  .btn-ghost,
+  .mc-notif-bell,
+  .mc-toast-close,
+  .pet-toggle-btn {
+    min-width: 44px;
   }
 }
 
@@ -1332,5 +1356,442 @@ body {
   .exam-arena-sheet {
     max-width: 760px;
     padding: 22px 26px;
+  }
+}
+
+/* ==================== T222: TOASTS, NOTIFICATION DRAWER, WIDGETS & QA-007 SAFE PADDING ==================== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.main-content {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 128px);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mc-pet-collapsed-dock {
+  position: fixed;
+  right: 8px;
+  bottom: 84px;
+  z-index: 35;
+}
+
+@media (min-width: 900px) {
+  .main-content {
+    padding-bottom: 112px;
+  }
+}
+
+/* Toast Stack */
+.mc-toast-stack {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  right: 16px;
+  z-index: 9500;
+  display: grid;
+  gap: 8px;
+  width: min(360px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .mc-toast-stack {
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: calc(100vw - 24px);
+    max-width: 420px;
+  }
+}
+
+.mc-toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--radius-btn);
+  background: var(--bg-card);
+  color: var(--ink-main);
+  border: 1.5px solid var(--border-warm);
+  box-shadow: var(--shadow-lift);
+  font-size: 0.9rem;
+  font-weight: 700;
+  animation: mcEnterUp 200ms var(--ease-out) both;
+}
+
+.mc-toast-ok {
+  border-color: var(--green-main);
+  background: var(--green-soft);
+  color: var(--green-main);
+}
+
+.mc-toast-info {
+  border-color: var(--indigo-accent);
+  background: var(--indigo-soft);
+  color: var(--ink-main);
+}
+
+.mc-toast-warn {
+  border-color: var(--sunrise-accent);
+  background: var(--amber-soft);
+  color: var(--ink-main);
+}
+
+.mc-toast-error {
+  border-color: var(--danger-main);
+  background: var(--danger-soft);
+  color: var(--danger-main);
+}
+
+.mc-toast-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.38;
+}
+
+.mc-toast-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.mc-toast-close:hover {
+  background: rgba(16, 26, 48, 0.08);
+}
+
+/* Notification Bell & Slide-over Drawer */
+.mc-notif-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--danger-main);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.mc-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9200;
+  background: rgba(16, 26, 48, 0.56);
+  display: flex;
+  justify-content: flex-end;
+  animation: mcBackdropFade 180ms ease both;
+}
+
+.mc-drawer-panel {
+  width: min(420px, 100vw);
+  height: 100dvh;
+  background: var(--bg-paper);
+  border-left: 1.5px solid var(--border-warm);
+  box-shadow: var(--shadow-lift);
+  display: flex;
+  flex-direction: column;
+  animation: mcEnterUp 200ms var(--ease-out) both;
+}
+
+.mc-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 12px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-warm);
+}
+
+.mc-filter-pills {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-warm);
+  flex-wrap: wrap;
+}
+
+.mc-filter-pill {
+  appearance: none;
+  border: 1.5px solid var(--border-warm);
+  background: var(--bg-soft);
+  color: var(--ink-main);
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 44px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mc-filter-pill-active {
+  background: var(--green-main);
+  color: #ffffff;
+  border-color: var(--green-main);
+}
+
+[data-theme='dark'] .mc-filter-pill-active {
+  color: #0a1120;
+}
+
+.mc-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
+}
+
+.mc-notif-item {
+  width: 100%;
+  appearance: none;
+  border: 1.5px solid var(--border-warm);
+  background: var(--bg-card);
+  border-radius: var(--radius-btn);
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--ink-main);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.mc-notif-unread {
+  border-color: var(--green-main);
+  background: var(--green-soft);
+}
+
+.mc-notif-read {
+  opacity: 0.84;
+}
+
+.mc-notif-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber-main);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+/* Today Mini Widget */
+.mc-mini-widget {
+  margin-bottom: 0;
+  border-color: var(--green-main);
+}
+
+.mc-mini-widget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.mc-mini-widget-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 420px) {
+  .mc-mini-widget-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+.mc-mini-stat {
+  background: var(--bg-soft);
+  border: 1px solid var(--border-warm);
+  border-radius: 12px;
+  padding: 10px 8px;
+  min-width: 0;
+  text-align: center;
+}
+
+.mc-mini-stat-val {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink-main);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-mini-flame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.mc-mini-stat-lbl {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mastery Readiness Card */
+.mc-mastery-card {
+  margin-bottom: 0;
+}
+
+.mc-mastery-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mc-mastery-score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mc-mastery-score strong {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--green-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-mastery-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-warm);
+  overflow: hidden;
+}
+
+.mc-mastery-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--green-main), var(--sunrise-accent));
+  transition: width 320ms var(--ease-out);
+}
+
+.mc-mastery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+/* NPC Companion Strip */
+.mc-npc-strip {
+  margin-bottom: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.mc-npc-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mc-npc-chip {
+  appearance: none;
+  border: 1.5px solid var(--border-warm);
+  background: var(--bg-soft);
+  color: var(--ink-main);
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 44px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mc-npc-chip-active {
+  background: var(--bg-card);
+  border-width: 2px;
+  box-shadow: var(--shadow-card);
+}
+
+.mc-npc-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-warm);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.mc-npc-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mc-npc-content {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.mc-npc-line {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--ink-main);
+  line-height: 1.42;
+  overflow-wrap: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-toast-item,
+  .mc-drawer-backdrop,
+  .mc-drawer-panel,
+  .mc-mastery-fill {
+    animation: none !important;
+    transition: none !important;
   }
 }
