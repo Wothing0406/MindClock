@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthScreen } from '../components/AuthScreen';
@@ -339,7 +337,7 @@ describe('T222 S3-WEB-DESIGN-SYSTEM-POPUPS-WIDGETS', () => {
   });
 
   it('ShareMilestoneCardModal renders mastery band and drink badge with >=44px controls', () => {
-    const { container } = render(
+    render(
       <ShareMilestoneCardModal
         open
         alias="Minh Anh"
@@ -352,12 +350,12 @@ describe('T222 S3-WEB-DESIGN-SYSTEM-POPUPS-WIDGETS', () => {
         onClose={() => undefined}
       />
     );
-    expect(container.textContent).toContain('Vững kiến thức');
-    expect(container.textContent).toContain('Trà sen ấm');
-    assertAllButtonsT222Valid(container);
+    expect(document.body.textContent).toContain('Vững kiến thức');
+    expect(document.body.textContent).toContain('Trà sen ấm');
+    assertAllButtonsT222Valid(document.body);
   });
 
-  it('fixes QA-007 (MiniPet collapsed dock + safe padding) and QA-009 (>=44px secondary buttons)', () => {
+  it('fixes QA-007 (MiniPet collapsed dock + safe padding) and QA-009 (>=44px secondary buttons)', async () => {
     const { container: petCollapsed } = render(
       <FloatingMiniPetOverlay
         primaryGroup={null}
@@ -399,8 +397,15 @@ describe('T222 S3-WEB-DESIGN-SYSTEM-POPUPS-WIDGETS', () => {
     expect(authContainer.textContent).not.toMatch(BANNED_JARGON_RE);
     expect(wellbeingContainer.textContent).not.toMatch(BANNED_JARGON_RE);
 
-    const appCssRaw = fs.readFileSync(
-      path.resolve(__dirname, '../styles.css'),
+    const fsMod = (await import(/* @vite-ignore */ 'node:' + 'fs')) as {
+      readFileSync: (p: string, enc: string) => string;
+    };
+    const pathMod = (await import(/* @vite-ignore */ 'node:' + 'path')) as {
+      resolve: (...parts: string[]) => string;
+    };
+    const g = globalThis as unknown as { process: { cwd: () => string } };
+    const appCssRaw = fsMod.readFileSync(
+      pathMod.resolve(g.process.cwd(), 'src/styles.css'),
       'utf-8'
     );
     expect(appCssRaw).toContain('.main-content');

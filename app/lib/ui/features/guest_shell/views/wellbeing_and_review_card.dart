@@ -117,11 +117,13 @@ class _WellbeingAndReviewCardState extends State<WellbeingAndReviewCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: <Widget>[
-              Expanded(
-                child: Text('Giờ đi ngủ & kế hoạch tối', style: mc.sectionTitleStyle),
-              ),
+              Text('Giờ đi ngủ & kế hoạch tối', style: mc.sectionTitleStyle),
               MindClockStatusPill(
                 label: 'Dự kiến ${workHours.toStringAsFixed(1)}h',
                 accentWarm: workHours < 6.5,

@@ -404,8 +404,8 @@ def build_api_router(
             {
                 'status': 'ok' if healthy else 'degraded',
                 'service': 'mindclock-ios-web-api',
-                'webBuildId': '2026.12.28-t219',
-                'minWebBuildId': '2026.12.28-t219',
+                'webBuildId': '2027.01.02-t222',
+                'minWebBuildId': '2027.01.02-t222',
                 'forceWebUpdate': True,
                 'db': 'ok' if db_ok else 'error',
                 'redis': redis_status,
@@ -417,19 +417,20 @@ def build_api_router(
         pub = _resolve_public_base_url(request, cfg.ios_web_public_url)
         return ok_envelope(
             {
-                'webBuildId': '2026.12.28-t219',
-                'minWebBuildId': '2026.12.28-t219',
+                'webBuildId': '2027.01.02-t222',
+                'minWebBuildId': '2027.01.02-t222',
                 'forceWebUpdate': True,
                 'backupRequiredBeforeUpdate': True,
-                'androidVersionName': '0.3.2',
-                'androidVersionCode': 5,
+                'androidVersionName': '0.4.0',
+                'androidVersionCode': 6,
                 'minAndroidVersionCode': 2,
                 'apkDownloadUrl': f'{pub}/download/mindclock-android.apk',
                 'downloadPageUrl': f'{pub}/download',
                 'releaseNotesVi': (
-                    'Bản cập nhật mới: hiển thị công thức & hình minh họa đúng môn học rõ nét hơn, '
-                    'giải câu báo thức vào thẳng bàn học đúng môn, xoay vòng 3 dạng câu hỏi, '
-                    'chấm Đúng/Sai không lộ đáp án, và thêm tìm bạn + nhắc đi ngủ.'
+                    'Bản nâng cấp lớn: kiểm tra câu hỏi & độ vững kiến thức chặt chẽ hơn, '
+                    'thêm hộp thư thông báo, bảng nhanh hôm nay, thẻ tổng kết ngày 9:16, '
+                    'bạn đồng hành quán học nói chuyện lần lượt không chồng lời, '
+                    'nâng cấp tiện ích màn hình chính Android và tối ưu nút bấm di động.'
                 ),
             }
         )

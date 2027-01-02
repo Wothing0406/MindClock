@@ -194,6 +194,23 @@ export const App: React.FC = () => {
   } | null>(null);
   const [timetableSlots, setTimetableSlots] = useState<TimetableSlotItem[]>([]);
 
+  const [showFloatingPet, setShowFloatingPet] = useState<boolean>(() =>
+    typeof window === 'undefined' ? true : window.innerWidth > 768 || window.scrollY > 80
+  );
+
+  useEffect(() => {
+    const syncPetVisibility = () => {
+      setShowFloatingPet(window.innerWidth > 768 || window.scrollY > 80);
+    };
+    syncPetVisibility();
+    window.addEventListener('scroll', syncPetVisibility, { passive: true });
+    window.addEventListener('resize', syncPetVisibility, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', syncPetVisibility);
+      window.removeEventListener('resize', syncPetVisibility);
+    };
+  }, []);
+
   const [showOnboardingPlan, setShowOnboardingPlan] = useState<boolean>(false);
   const [webUpdateInfo, setWebUpdateInfo] = useState<WebUpdateStatus | null>(null);
   const [applyingWebUpdate, setApplyingWebUpdate] = useState<boolean>(false);
@@ -1350,7 +1367,7 @@ export const App: React.FC = () => {
       </main>
 
       {/* Nút nổi Thú cưng Mầm Sáng kéo thả tự do trên Tab Báo thức (khớp 1:1 FloatingMiniPetOverlay của App Android) */}
-      {activeTab === 'today' && !challengeOpen && !isGuestLocalMode && hub && (
+      {activeTab === 'today' && !challengeOpen && !isGuestLocalMode && hub && (showFloatingPet || !petCollapsed) && (
         <FloatingMiniPetOverlay
           primaryGroup={primaryGroup}
           groupCount={effectiveCgHub.groups.length}

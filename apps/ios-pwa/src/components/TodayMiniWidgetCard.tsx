@@ -13,7 +13,7 @@ interface TodayMiniWidgetCardProps {
 
 function getNextAlarmSummaryVi(alarms: AlarmItem[], now: Date): string {
   const enabled = alarms.filter((a) => a.enabled);
-  if (enabled.length === 0) return 'Chưa bật chuông';
+  if (enabled.length === 0) return 'Chưa hẹn';
   const nowDay = now.getDay() === 0 ? 7 : now.getDay();
   const nowMins = now.getHours() * 60 + now.getMinutes();
 
@@ -60,7 +60,7 @@ export const TodayMiniWidgetCard: React.FC<TodayMiniWidgetCardProps> = ({
   const mm = String(now.getMinutes()).padStart(2, '0');
   const nextAlarmLabel = getNextAlarmSummaryVi(alarms, now);
   const ratioLabel =
-    totalTasks > 0 ? `${completedTasks}/${totalTasks} việc` : 'Chưa thêm việc';
+    totalTasks > 0 ? `${completedTasks}/${totalTasks} việc` : '0 việc';
 
   return (
     <section

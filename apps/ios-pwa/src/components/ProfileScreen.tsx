@@ -295,6 +295,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <button
                   type="button"
                   className="btn btn-ghost btn-compact"
+                  style={{ minHeight: 44 }}
                   onClick={openSelfPublicProfilePreview}
                 >
                   Hồ sơ công khai

@@ -1,0 +1,120 @@
+{
+  "apiChecks": {
+    "register": 201,
+    "login_wrong": 401,
+    "login_ok": 200,
+    "me": 200,
+    "notifications": 200,
+    "notifications_count": 5,
+    "adaptive_profile": 200,
+    "adaptive_mastery_band": "Cần củng cố",
+    "npc_arbiter_turn": 200,
+    "npc_active_id": "khoi",
+    "app_version": 200,
+    "webBuildId": "2027.01.02-t222"
+  },
+  "consoleErrors": [],
+  "failedRequests": [],
+  "audits": [
+    {
+      "screen": "desktop_auth",
+      "mobile": false,
+      "overflowX": false,
+      "scrollW": 1280,
+      "innerW": 1280,
+      "buttonsUnder44px": [],
+      "miniPetOverlaps": [],
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "desktop_today",
+      "mobile": false,
+      "overflowX": false,
+      "scrollW": 1265,
+      "innerW": 1280,
+      "buttonsUnder44px": [],
+      "miniPetOverlaps": [],
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "desktop_notifications",
+      "mobile": false,
+      "overflowX": false,
+      "scrollW": 1265,
+      "innerW": 1280,
+      "buttonsUnder44px": [],
+      "miniPetOverlaps": [],
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "desktop_share916",
+      "mobile": false,
+      "overflowX": false,
+      "scrollW": 1265,
+      "innerW": 1280,
+      "buttonsUnder44px": [],
+      "miniPetOverlaps": [],
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "desktop_profile",
+      "mobile": false,
+      "overflowX": false,
+      "scrollW": 1265,
+      "innerW": 1280,
+      "buttonsUnder44px": [],
+      "miniPetOverlaps": [],
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "mobile_auth",
+      "mobile": true,
+      "overflowX": false,
+      "scrollW": 390,
+      "innerW": 390,
+      "buttonsUnder44px": [],
+      "miniPetOverlaps": [],
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "mobile_today",
+      "mobile": true,
+      "overflowX": false,
+      "scrollW": 390,
+      "innerW": 390,
+      "buttonsUnder44px": [],
+      "miniPetOverlaps": [],
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "mobile_notifications",
+      "mobile": true,
+      "overflowX": false,
+      "scrollW": 390,
+      "innerW": 390,
+      "buttonsUnder44px": [],
+      "miniPetOverlaps": [],
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "mobile_share916",
+      "mobile": true,
+      "overflowX": false,
+      "scrollW": 390,
+      "innerW": 390,
+      "buttonsUnder44px": [],
+      "miniPetOverlaps": [],
+      "bannedJargonHits": []
+    },
+    {
+      "screen": "mobile_profile",
+      "mobile": true,
+      "overflowX": false,
+      "scrollW": 390,
+      "innerW": 390,
+      "buttonsUnder44px": [],
+      "miniPetOverlaps": [],
+      "bannedJargonHits": []
+    }
+  ]
+}

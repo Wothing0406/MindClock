@@ -778,10 +778,10 @@ def create_v1_router(
             'db': 'ok' if db_ok else 'error',
             'redis': redis_status,
             'env': settings.app_env,
-            'webBuildId': '2026.12.28-t219',
-            'minWebBuildId': '2026.12.28-t219',
+            'webBuildId': '2027.01.02-t222',
+            'minWebBuildId': '2027.01.02-t222',
             'forceWebUpdate': True,
-            'androidVersionCode': 5,
+            'androidVersionCode': 6,
             'dbReady': db_ok,
             'dbDialect': 'sqlite' if settings.is_sqlite else 'postgresql',
             'geminiConfigured': settings.has_gemini_key,
@@ -793,19 +793,20 @@ def create_v1_router(
     @router.get('/app-version')
     def app_version() -> dict[str, Any]:
         return {
-            'webBuildId': '2026.12.28-t219',
-            'minWebBuildId': '2026.12.28-t219',
+            'webBuildId': '2027.01.02-t222',
+            'minWebBuildId': '2027.01.02-t222',
             'forceWebUpdate': True,
             'backupRequiredBeforeUpdate': True,
-            'androidVersionName': '0.3.2',
-            'androidVersionCode': 5,
+            'androidVersionName': '0.4.0',
+            'androidVersionCode': 6,
             'minAndroidVersionCode': 2,
             'apkDownloadUrl': 'https://mindclock.online/download/mindclock-android.apk',
             'downloadPageUrl': 'https://mindclock.online/download',
             'releaseNotesVi': (
-                'Bản cập nhật mới: hiển thị công thức & hình minh họa đúng môn học rõ nét hơn, '
-                'giải câu báo thức vào thẳng bàn học đúng môn, xoay vòng 3 dạng câu hỏi, '
-                'chấm Đúng/Sai không lộ đáp án, và thêm tìm bạn + nhắc đi ngủ.'
+                'Bản nâng cấp lớn: kiểm tra câu hỏi & độ vững kiến thức chặt chẽ hơn, '
+                'thêm hộp thư thông báo, bảng nhanh hôm nay, thẻ tổng kết ngày 9:16, '
+                'bạn đồng hành quán học nói chuyện lần lượt không chồng lời, '
+                'nâng cấp tiện ích màn hình chính Android và tối ưu nút bấm di động.'
             ),
         }
 

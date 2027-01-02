@@ -43,7 +43,7 @@ class MindClockWidgetFormatterTest {
         assertEquals("1/5 xong", model.progressBadge)
         assertEquals("Chuông 05:55", model.alarmFooter)
         assertEquals(MindClockWidgetFormatter.MAX_ITEMS, model.lines.size)
-        assertTrue(model.lines[0].startsWith("[Done] 07:00 Toán"))
+        assertTrue(model.lines[0].startsWith("✓ 07:00 Toán"))
         assertTrue(model.lines[1].contains("(Thêm)"))
         assertTrue(model.lines[1].contains("…"))
     }

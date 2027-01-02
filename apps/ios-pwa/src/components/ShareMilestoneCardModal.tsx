@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { getSubjectLabelVi } from '../lib/catalog';
 
 interface ShareMilestoneCardModalProps {
@@ -154,7 +155,7 @@ export const ShareMilestoneCardModal: React.FC<ShareMilestoneCardModalProps> = (
     }
   };
 
-  return (
+  const modalNode = (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Thẻ khoe thành tích 9:16">
       <div className="modal-sheet" style={{ maxWidth: 400, display: 'grid', gap: 12 }}>
         <div className="row-between">
@@ -201,4 +202,6 @@ export const ShareMilestoneCardModal: React.FC<ShareMilestoneCardModalProps> = (
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 };

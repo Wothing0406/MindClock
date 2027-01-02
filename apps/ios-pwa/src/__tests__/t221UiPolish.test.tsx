@@ -45,7 +45,7 @@ describe('T221 S3-UI-POLISH-SYNC: QA-003, QA-004, QA-005 & micro-interactions', 
 
     expect(sanitizeUserFacingNoticeVi('')).toContain('nâng cấp mới');
 
-    expect(viteConfigRaw).toContain("process.env.MINDCLOCK_WEB_BUILD_ID || '2026.12.28-t219'");
+    expect(viteConfigRaw).toContain("process.env.MINDCLOCK_WEB_BUILD_ID || '2027.01.02-t222'");
   });
 
   it('QA-004: blocks self-embedded MindClock SPA HTML inside CafeGameScreen iframe', async () => {
