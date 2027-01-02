@@ -9,6 +9,25 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.Calendar
 
 class ScheduleWidgetBridgeHandler(private val context: Context) {
+    private var pendingWidgetAction: String? = null
+
+    fun captureIntentAction(intent: Intent?) {
+        if (intent == null) return
+        val rawAction = intent.getStringExtra(EXTRA_WIDGET_ACTION)?.trim()
+        if (rawAction == ACTION_OPEN_STUDY || rawAction == ACTION_OPEN_ALARMS) {
+            pendingWidgetAction = rawAction
+            intent.removeExtra(EXTRA_WIDGET_ACTION)
+        } else if (!rawAction.isNullOrEmpty()) {
+            intent.removeExtra(EXTRA_WIDGET_ACTION)
+        }
+    }
+
+    fun consumePendingWidgetAction(): String? {
+        val action = pendingWidgetAction
+        pendingWidgetAction = null
+        return action
+    }
+
     fun handleMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "syncWidgetSnapshot" -> {
@@ -17,6 +36,9 @@ class ScheduleWidgetBridgeHandler(private val context: Context) {
                     MindClockScheduleWidgetProvider.saveSnapshotJson(context, snapshotJson)
                 }
                 result.success(null)
+            }
+            "getInitialWidgetAction" -> {
+                result.success(consumePendingWidgetAction())
             }
             "scheduleTaskReminder" -> {
                 val taskId = call.argument<String>("id") ?: ""
@@ -110,5 +132,8 @@ class ScheduleWidgetBridgeHandler(private val context: Context) {
 
     companion object {
         const val CHANNEL_NAME = "mindclock/schedule_widget"
+        const val EXTRA_WIDGET_ACTION = MindClockScheduleWidgetProvider.EXTRA_WIDGET_ACTION
+        const val ACTION_OPEN_STUDY = MindClockScheduleWidgetProvider.ACTION_OPEN_STUDY
+        const val ACTION_OPEN_ALARMS = MindClockScheduleWidgetProvider.ACTION_OPEN_ALARMS
     }
 }

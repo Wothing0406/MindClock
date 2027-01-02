@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 
+import '../../../../data/services/method_channel_schedule_widget_bridge.dart';
 import '../../../../domain/models/alarm_config.dart';
 import '../../../../domain/models/alarm_occurrence.dart';
 import '../../../../domain/models/cafe_pact_quest_models.dart';
 import '../../../../domain/models/daily_study_plan.dart';
+import '../../../../domain/models/daily_todo_task.dart';
 import '../../../../domain/models/learning_progress_models.dart';
 import '../../../../domain/models/study_focus_models.dart';
 import '../../../../domain/models/study_profile.dart';
@@ -13,6 +16,7 @@ import '../../../../domain/services/community_repository.dart';
 import '../../../../domain/services/diagnostic_question_bank.dart';
 import '../../../../domain/services/media_picker_gateway.dart';
 import '../../../../domain/services/morning_question_selector.dart';
+import '../../../../domain/services/schedule_widget_bridge.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/mindclock_theme.dart';
 import '../../../core/widgets/math_formula_text.dart';
@@ -21,6 +25,8 @@ import '../../../core/widgets/mindclock_cards.dart';
 import '../../../core/widgets/mindclock_icon.dart';
 import '../../../core/widgets/mindclock_pressable.dart';
 import '../../../core/widgets/mindclock_streak_badge.dart';
+import '../../../shared/mastery_readiness_card.dart';
+import '../../../shared/mindclock_toast.dart';
 import '../../community/views/commitment_group_screen.dart';
 import '../../personal_flow/view_models/personal_flow_view_model.dart';
 import '../../study_focus/view_models/study_focus_view_model.dart';
@@ -43,6 +49,8 @@ class TodayScreen extends StatefulWidget {
     this.onOpenMorningQuestionPopup,
     this.onSelectTab,
     this.lastActionBanner,
+    this.scheduleWidgetBridge,
+    this.notifications,
   });
 
   final GuestWorkspaceViewModel viewModel;
@@ -57,6 +65,8 @@ class TodayScreen extends StatefulWidget {
   final VoidCallback? onOpenMorningQuestionPopup;
   final ValueChanged<int>? onSelectTab;
   final String? lastActionBanner;
+  final ScheduleWidgetBridge? scheduleWidgetBridge;
+  final List<MindClockNotificationItem>? notifications;
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
@@ -69,6 +79,8 @@ class _TodayScreenState extends State<TodayScreen> {
   Map<String, dynamic>? _morningMicroQuiz;
   String? _morningMicroQuizFeedback;
   bool _morningMicroQuizBusy = false;
+  final Set<String> _readNotificationIds = <String>{};
+  String? _lastSyncedWidgetJson;
 
   @override
   void initState() {
@@ -76,6 +88,84 @@ class _TodayScreenState extends State<TodayScreen> {
     _selectedWeekday = DateTime.now().weekday;
     _currentTime = DateTime.now();
     _loadMorningMicroQuiz();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _syncUpgradedWidgetSnapshot();
+      }
+    });
+  }
+
+  List<MindClockNotificationItem> _buildNotifications({
+    required AlarmConfig? nextAlarm,
+    required int openMistakesCount,
+    required int currentStreak,
+  }) {
+    final List<MindClockNotificationItem> base =
+        widget.notifications != null && widget.notifications!.isNotEmpty
+            ? widget.notifications!
+            : <MindClockNotificationItem>[
+                if (nextAlarm != null && nextAlarm.enabled)
+                  MindClockNotificationItem(
+                    id: 'alarm_${nextAlarm.id}',
+                    category: MindClockNotificationCategory.alarm,
+                    titleVi: 'Báo thức ${nextAlarm.formattedTime} đã sẵn sàng',
+                    bodyVi: 'Chuông chạy trực tiếp trên máy kể cả khi mất mạng.',
+                    timeLabelVi: 'Hôm nay',
+                  ),
+                if (openMistakesCount > 0)
+                  MindClockNotificationItem(
+                    id: 'mistakes_pending',
+                    category: MindClockNotificationCategory.study,
+                    titleVi: 'Còn $openMistakesCount câu sai cần ôn lại',
+                    bodyVi: 'Ôn sớm giúp nhớ chắc và sẵn sàng vào màn thử thách.',
+                    timeLabelVi: 'Gợi ý',
+                  ),
+                if (currentStreak > 0)
+                  MindClockNotificationItem(
+                    id: 'streak_$currentStreak',
+                    category: MindClockNotificationCategory.achievement,
+                    titleVi: 'Đang giữ chuỗi $currentStreak ngày',
+                    bodyVi: 'Hoàn thành 1 câu sáng mỗi ngày để duy trì nhịp học.',
+                    timeLabelVi: 'Thành tích',
+                  ),
+                const MindClockNotificationItem(
+                  id: 'sleep_evening_guard',
+                  category: MindClockNotificationCategory.sleep,
+                  titleVi: 'Nhắc nhịp nghỉ buổi tối',
+                  bodyVi: 'Sau 20:00 nên uống nước ấm, giảm màn hình và ngủ đúng giờ.',
+                  timeLabelVi: '20:00',
+                ),
+              ];
+    return base
+        .map(
+          (MindClockNotificationItem item) => item.copyWith(
+            isRead: item.isRead || _readNotificationIds.contains(item.id),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  void _syncUpgradedWidgetSnapshot() {
+    final int currentStreak = widget.personalViewModel?.progressSummary.streak ??
+        (widget.viewModel.hasCompletedAlarmToday ? 1 : 0);
+    final MasteryReadinessData masteryData = MasteryReadinessData.fromLedger(
+      ledger: widget.viewModel.learningLedger,
+      selectedSubjectCodes: widget.viewModel.profile.selectedSubjectCodes,
+      now: _currentTime,
+    );
+    final ScheduleWidgetSnapshot base =
+        widget.viewModel.buildWidgetSnapshotForDate(_currentTime);
+    final String encoded = jsonEncode(<String, dynamic>{
+      ...base.toJson(),
+      'streakDays': currentStreak,
+      'masteryLabelVi': masteryData.widgetLabelVi,
+      'nextAlarmLabelVi': base.nextAlarmLabelVi,
+    });
+    if (encoded == _lastSyncedWidgetJson) return;
+    _lastSyncedWidgetJson = encoded;
+    final ScheduleWidgetBridge bridge =
+        widget.scheduleWidgetBridge ?? const MethodChannelScheduleWidgetBridge();
+    unawaited(bridge.syncWidgetSnapshotJson(encoded));
   }
 
   Future<void> _loadMorningMicroQuiz() async {
@@ -528,24 +618,78 @@ class _TodayScreenState extends State<TodayScreen> {
     final int stars = econ.stars;
     final int breakTickets = econ.breakTickets;
     final int streakShields = econ.streakShields;
+    final MasteryReadinessData masteryData = MasteryReadinessData.fromLedger(
+      ledger: widget.viewModel.learningLedger,
+      selectedSubjectCodes: profile.selectedSubjectCodes,
+      now: _currentTime,
+    );
+    final List<MindClockNotificationItem> notifItems = _buildNotifications(
+      nextAlarm: nextEnabledAlarm,
+      openMistakesCount: widget.viewModel.learningLedger.unresolvedMistakes.length,
+      currentStreak: currentStreak,
+    );
+    final int unreadNotifCount = notifItems.where((i) => !i.isRead).length;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncUpgradedWidgetSnapshot();
+    });
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(mc.space20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Wrap(
+                  spacing: mc.space8,
+                  runSpacing: mc.space8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    MindClockAvatarView(
+                      avatarId: profile.avatarId,
+                      customAvatarPath: profile.customAvatarPath,
+                      size: 36,
+                      selected: true,
+                    ),
+                    Text(AppStrings.navToday, style: mc.screenTitleStyle),
+                  ],
+                ),
+              ),
+              NotificationBellButton(
+                buttonKey: const ValueKey<String>('today-notification-bell-btn'),
+                unreadCount: unreadNotifCount,
+                onPressed: () {
+                  NotificationCenterSheet.show(
+                    context,
+                    items: notifItems,
+                    onMarkRead: (String id) {
+                      setState(() => _readNotificationIds.add(id));
+                    },
+                    onMarkAllRead: () {
+                      setState(() {
+                        for (final MindClockNotificationItem item in notifItems) {
+                          _readNotificationIds.add(item.id);
+                        }
+                      });
+                      MindClockToast.show(
+                        context,
+                        'Đã đánh dấu đọc tất cả thông báo.',
+                        tone: MindClockToastTone.success,
+                      );
+                    },
+                  );
+                },
+              ),
+            ],
+          ),
+          SizedBox(height: mc.space8),
           Wrap(
             spacing: mc.space8,
             runSpacing: mc.space8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              MindClockAvatarView(
-                avatarId: profile.avatarId,
-                customAvatarPath: profile.customAvatarPath,
-                size: 36,
-                selected: true,
-              ),
-              Text(AppStrings.navToday, style: mc.screenTitleStyle),
               MindClockStatusPill(
                 key: const ValueKey<String>('today-header-coins-pill'),
                 label: '$cafeCoins Xu',
@@ -582,13 +726,13 @@ class _TodayScreenState extends State<TodayScreen> {
                       }
                     }
                     if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          err ??
-                              'Đã mua 1 Vé Phá Chuông dự phòng (tối đa giữ 1/1 vé trong túi).',
-                        ),
-                      ),
+                    MindClockToast.show(
+                      context,
+                      err ??
+                          'Đã mua 1 Vé Phá Chuông dự phòng (tối đa giữ 1/1 vé trong túi).',
+                      tone: err == null
+                          ? MindClockToastTone.success
+                          : MindClockToastTone.warning,
                     );
                   },
                 ),
@@ -621,18 +765,18 @@ class _TodayScreenState extends State<TodayScreen> {
                       .applyRemoteWalletSnapshot(remoteWallet);
                 }
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      res?['messageVi'] as String? ??
-                          'Đã dùng 1 Khiên nối lại chuỗi hôm qua!',
-                    ),
-                  ),
+                MindClockToast.show(
+                  context,
+                  res?['messageVi'] as String? ??
+                      'Đã dùng 1 Khiên nối lại chuỗi hôm qua!',
+                  tone: MindClockToastTone.success,
                 );
               } catch (e) {
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Chưa dùng được Khiên: $e')),
+                MindClockToast.show(
+                  context,
+                  'Chưa dùng được Khiên: $e',
+                  tone: MindClockToastTone.error,
                 );
               }
             },
@@ -738,18 +882,18 @@ class _TodayScreenState extends State<TodayScreen> {
                       .applyRemoteWalletSnapshot(remoteWallet);
                 }
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      res?['messageVi'] as String? ??
-                          'Đã nối lại chuỗi ngày thành công!',
-                    ),
-                  ),
+                MindClockToast.show(
+                  context,
+                  res?['messageVi'] as String? ??
+                      'Đã nối lại chuỗi ngày thành công!',
+                  tone: MindClockToastTone.success,
                 );
               } catch (e) {
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Chưa nối lại được chuỗi: $e')),
+                MindClockToast.show(
+                  context,
+                  'Chưa nối lại được chuỗi: $e',
+                  tone: MindClockToastTone.error,
                 );
               }
             },
@@ -766,13 +910,13 @@ class _TodayScreenState extends State<TodayScreen> {
                 }
               }
               if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    err ??
-                        'Đã trang bị thêm 1 Thẻ Bảo Lưu Chuỗi! Chuỗi sáng của bạn đã được bảo vệ.',
-                  ),
-                ),
+              MindClockToast.show(
+                context,
+                err ??
+                    'Đã trang bị thêm 1 Thẻ Bảo Lưu Chuỗi! Chuỗi sáng của bạn đã được bảo vệ.',
+                tone: err == null
+                    ? MindClockToastTone.success
+                    : MindClockToastTone.warning,
               );
             },
           ),
@@ -845,6 +989,24 @@ class _TodayScreenState extends State<TodayScreen> {
                   ],
                 ),
               ],
+            ),
+          ),
+
+          SizedBox(height: mc.space12),
+          MasteryReadinessCard(
+            data: masteryData,
+            actionLabel:
+                widget.viewModel.learningLedger.unresolvedMistakes.isNotEmpty
+                    ? 'Sửa lỗi ngay'
+                    : 'Luyện nhanh',
+            onStartChallenge: () => showDiagnosticPracticeSheet(
+              context: context,
+              workspaceViewModel: widget.viewModel,
+              personalViewModel: widget.personalViewModel,
+              focusMistakeQuestionIds: widget
+                  .viewModel.learningLedger.unresolvedMistakes
+                  .map((MistakeNotebookEntry m) => m.questionId)
+                  .toList(growable: false),
             ),
           ),
 
