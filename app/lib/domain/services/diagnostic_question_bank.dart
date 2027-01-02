@@ -204,52 +204,269 @@ class DiagnosticQuestion {
     return txt.trim();
   }
 
+  static const Set<String> _physicsOnlyDiagrams = <String>{
+    'pv_diagram',
+    'heating_curve',
+    'magnetic_loop',
+    'wave_circuit',
+    'harmonic_wave',
+    'rlc_vector_diagram',
+    'dc_circuit',
+  };
+
+  static const Set<String> _chemOnlyDiagrams = <String>{
+    'electrochem_cell',
+    'chem_reaction_card',
+  };
+
+  static const Set<String> _mathOnlyDiagrams = <String>{
+    'cylinder_cone',
+    'space_pyramid',
+    'space_oxyz',
+    'function_graph',
+    'variation_table',
+    'integral_area',
+    'shaded_region',
+    'solid_cross_section',
+  };
+
+  static const Set<String> _supportedDiagrams = <String>{
+    ..._physicsOnlyDiagrams,
+    ..._chemOnlyDiagrams,
+    ..._mathOnlyDiagrams,
+    'three_phase_circuit',
+    'ph_scale_bar',
+    'bar_chart',
+  };
+
+  static bool isDiagramAllowedForSubject(String kind, String subjectCode) {
+    if (!_supportedDiagrams.contains(kind)) return false;
+    final String subj = DiagnosticQuestionBank.normalizeSubjectCode(subjectCode);
+    if (subj.isEmpty) return true;
+    if (_physicsOnlyDiagrams.contains(kind)) return subj == 'VAT_LY';
+    if (_chemOnlyDiagrams.contains(kind)) return subj == 'HOA_HOC';
+    if (_mathOnlyDiagrams.contains(kind)) return subj == 'TOAN';
+    if (kind == 'three_phase_circuit') {
+      return subj == 'CONG_NGHE_CN' || subj == 'VAT_LY';
+    }
+    if (kind == 'ph_scale_bar') {
+      return subj == 'CONG_NGHE_NN' || subj == 'HOA_HOC' || subj == 'SINH_HOC';
+    }
+    if (kind == 'bar_chart') {
+      return const <String>{
+        'TOAN',
+        'DIA_LY',
+        'LICH_SU',
+        'GDKT_PL',
+        'SINH_HOC',
+        'CONG_NGHE_NN',
+        'CONG_NGHE_CN',
+      }.contains(subj);
+    }
+    return false;
+  }
+
+  static String _stripTrailingPunct(String raw) =>
+      raw.trim().replaceAll(RegExp(r'[,.;:!?]+$'), '').trim();
+
+  static double _parseCoeffValue(String? raw, {bool defaultOne = false}) {
+    if (raw == null) return defaultOne ? 1.0 : 0.0;
+    final String s = raw
+        .trim()
+        .replaceAll(' ', '')
+        .replaceAll('−', '-')
+        .replaceAll(',', '.')
+        .replaceAll(r'\dfrac', r'\frac');
+    if (s.isEmpty || s == '+') return defaultOne ? 1.0 : 0.0;
+    if (s == '-') return defaultOne ? -1.0 : 0.0;
+    final RegExpMatch? fracM = RegExp(
+      r'^([-+]?)\\frac\{([-+]?\d+(?:\.\d+)?)\}\{([-+]?\d+(?:\.\d+)?)\}$',
+    ).firstMatch(s);
+    if (fracM != null) {
+      final double sign = fracM.group(1) == '-' ? -1.0 : 1.0;
+      final double? numV = double.tryParse(fracM.group(2)!);
+      final double? denV = double.tryParse(fracM.group(3)!);
+      if (numV != null && denV != null && denV.abs() > 1e-9) {
+        return sign * (numV / denV);
+      }
+    }
+    final RegExpMatch? slashM =
+        RegExp(r'^([-+]?\d+(?:\.\d+)?)/([-+]?\d+(?:\.\d+)?)$').firstMatch(s);
+    if (slashM != null) {
+      final double? numV = double.tryParse(slashM.group(1)!);
+      final double? denV = double.tryParse(slashM.group(2)!);
+      if (numV != null && denV != null && denV.abs() > 1e-9) {
+        return numV / denV;
+      }
+    }
+    return double.tryParse(s) ?? (defaultOne ? 1.0 : 0.0);
+  }
+
+  static String _fmtNumClean(double v) {
+    final double r = (v * 100).round() / 100.0;
+    if (r == r.roundToDouble()) return r.toInt().toString();
+    return r.toString();
+  }
+
+  static ({double phaseRad, String phaseTex}) _parsePhaseRadians(String argRaw) {
+    final String compact = argRaw
+        .replaceAll(' ', '')
+        .replaceAll(r'$', '')
+        .replaceAll('−', '-')
+        .replaceAll(r'\dfrac', r'\frac')
+        .replaceAll('π', r'\pi');
+    final RegExpMatch? afterT =
+        RegExp(r't([+-].+)$', caseSensitive: false).firstMatch(compact);
+    if (afterT == null) return (phaseRad: 0.0, phaseTex: '');
+    final String p = afterT.group(1)!;
+    final RegExpMatch? fPi =
+        RegExp(r'^([-+])\\frac\{(\d*(?:\.\d+)?)\\pi\}\{(\d+(?:\.\d+)?)\}$')
+            .firstMatch(p);
+    if (fPi != null) {
+      final double sign = fPi.group(1) == '-' ? -1.0 : 1.0;
+      final double numV = (fPi.group(2) ?? '').isNotEmpty
+          ? (double.tryParse(fPi.group(2)!) ?? 1.0)
+          : 1.0;
+      final double denV = double.tryParse(fPi.group(3)!) ?? 1.0;
+      if (denV > 0) {
+        final String kStr = numV == 1.0 ? '' : _fmtNumClean(numV);
+        return (
+          phaseRad: sign * (numV / denV) * pi,
+          phaseTex: '${sign < 0 ? '-' : ''}\\frac{$kStr\\pi}{${_fmtNumClean(denV)}}',
+        );
+      }
+    }
+    final RegExpMatch? sPi =
+        RegExp(r'^([-+])(\d*(?:\.\d+)?)\\pi(?:/(\d+(?:\.\d+)?))?$').firstMatch(p);
+    if (sPi != null) {
+      final double sign = sPi.group(1) == '-' ? -1.0 : 1.0;
+      final double numV = (sPi.group(2) ?? '').isNotEmpty
+          ? (double.tryParse(sPi.group(2)!) ?? 1.0)
+          : 1.0;
+      final double denV = (sPi.group(3) ?? '').isNotEmpty
+          ? (double.tryParse(sPi.group(3)!) ?? 1.0)
+          : 1.0;
+      if (denV > 0) {
+        final String kStr = numV == 1.0 ? '' : _fmtNumClean(numV);
+        final String tex = denV == 1.0
+            ? '${sign < 0 ? '-' : ''}$kStr\\pi'
+            : '${sign < 0 ? '-' : ''}\\frac{$kStr\\pi}{${_fmtNumClean(denV)}}';
+        return (phaseRad: sign * (numV / denV) * pi, phaseTex: tex);
+      }
+    }
+    return (phaseRad: 0.0, phaseTex: '');
+  }
+
+  static List<({String metal, double potential})> _parseElectrochemPairs(String raw) {
+    final String cleaned = raw
+        .replaceAll('−', '-')
+        .replaceAll('{,}', '.')
+        .replaceAllMapped(RegExp(r'\\text\{([^}]*)\}'), (Match m) => m.group(1) ?? '')
+        .replaceAllMapped(RegExp(r'\\mathrm\{([^}]*)\}'), (Match m) => m.group(1) ?? '')
+        .replaceAll(RegExp(r'\^\{\s*\\circ\s*\}|\^\\circ|°'), '°')
+        .replaceAll(r'$', '');
+    final List<({String metal, double potential})> out = <({String metal, double potential})>[];
+    final Set<String> seen = <String>{};
+    void addPair(String metal, String valRaw) {
+      final double? pot = double.tryParse(valRaw.replaceAll(',', '.'));
+      if (pot == null || seen.contains(metal)) return;
+      seen.add(metal);
+      out.add((metal: metal, potential: pot));
+    }
+    for (final RegExpMatch m in RegExp(
+      r'E°?\s*\(\s*([A-Z][a-z]?)[^)]*/\s*[A-Z][a-z]?\s*\)\s*=\s*([+\-]?\d+(?:[.,]\d+)?)\s*V',
+    ).allMatches(cleaned)) {
+      addPair(m.group(1)!, m.group(2)!);
+    }
+    for (final RegExpMatch m in RegExp(
+      r'E°?\s*_\{?\s*([A-Z][a-z]?)(?:\^?\{?\d*[+⁺]?\}?)?\s*/\s*[A-Z][a-z]?\s*\}?\s*=\s*([+\-]?\d+(?:[.,]\d+)?)\s*V',
+    ).allMatches(cleaned)) {
+      addPair(m.group(1)!, m.group(2)!);
+    }
+    return out;
+  }
+
   String? get effectiveDiagramKind {
+    final String subj = DiagnosticQuestionBank.normalizeSubjectCode(subjectCode);
     if (diagramKind != null &&
         diagramKind!.trim().isNotEmpty &&
         diagramParams != null &&
         diagramParams!.isNotEmpty) {
-      return diagramKind!.trim();
+      final String explicitKind = diagramKind!.trim();
+      if (isDiagramAllowedForSubject(explicitKind, subj)) {
+        return explicitKind;
+      }
+      if (subj == 'HOA_HOC' && _physicsOnlyDiagrams.contains(explicitKind)) {
+        return null;
+      }
     }
     final String rawBlob = '$contextPassageVi $prompt'.trim();
+    if (rawBlob.isEmpty) return null;
     final String pLow = rawBlob.toLowerCase();
-    if (pLow.contains('hình trụ') ||
-        pLow.contains('khối trụ') ||
-        pLow.contains('hình nón') ||
-        pLow.contains('khối nón')) {
-      return 'cylinder_cone';
-    }
-    if (pLow.contains('hình chóp') ||
-        pLow.contains('khối chóp') ||
-        pLow.contains('tứ diện')) {
-      return 'space_pyramid';
-    }
-    if (subjectCode == 'TOAN') {
+
+    if (subj == 'TOAN') {
+      if (pLow.contains('hình trụ') ||
+          pLow.contains('khối trụ') ||
+          pLow.contains('hình nón') ||
+          pLow.contains('khối nón')) {
+        return 'cylinder_cone';
+      }
+      if (pLow.contains('hình chóp') ||
+          pLow.contains('khối chóp') ||
+          pLow.contains('tứ diện')) {
+        return 'space_pyramid';
+      }
       final bool has3dPoint = RegExp(
         r'\b[A-Z]\s*\(\s*-?\d+(?:[.,]\d+)?\s*[;,]\s*-?\d+(?:[.,]\d+)?\s*[;,]\s*-?\d+(?:[.,]\d+)?\s*\)',
       ).hasMatch(rawBlob);
-      if (pLow.contains('oxyz') && (has3dPoint || pLow.contains('mặt cầu'))) {
+      final String normSph = rawBlob.replaceAll('²', '^2').replaceAll('−', '-');
+      final bool hasSphereEq = pLow.contains('mặt cầu') &&
+          RegExp(r'\(\s*x\s*[+-]\s*\d+\s*\)\^2\s*\+\s*\(\s*y\s*[+-]\s*\d+\s*\)\^2\s*\+\s*\(\s*z\s*[+-]\s*\d+\s*\)\^2\s*=\s*\d+')
+              .hasMatch(normSph);
+      if (pLow.contains('oxyz') && (has3dPoint || hasSphereEq)) {
         return 'space_oxyz';
       }
-      if (pLow.contains('bảng biến thiên')) {
+      final String compact = rawBlob
+          .replaceAll(' ', '')
+          .replaceAll(r'$', '')
+          .replaceAll('−', '-')
+          .replaceAll(r'\dfrac', r'\frac')
+          .replaceAll('³', '^3')
+          .replaceAll('²', '^2');
+      final bool wantsBBT = pLow.contains('bảng biến thiên') ||
+          pLow.contains('cực trị') ||
+          pLow.contains('đơn điệu') ||
+          pLow.contains('đồng biến') ||
+          pLow.contains('nghịch biến');
+      final bool wantsGraph = pLow.contains('đồ thị') ||
+          pLow.contains('tiệm cận') ||
+          pLow.contains('parabol');
+      final bool hasRat = RegExp(
+        r'y=(?:\\frac\{[-+]?\d*x[+-]\d+\}\{[-+]?\d*x[+-]\d+\}|\(?[-+]?\d*x[+-]\d+\)?/\([-+]?\d*x[+-]\d+\))',
+      ).hasMatch(compact);
+      const String coefTok = r'(?:[-+]?\\frac\{[-+]?\d+(?:[.,]\d+)?\}\{[-+]?\d+(?:[.,]\d+)?\}|[-+]?\d+(?:[.,]\d+)?/\d+(?:[.,]\d+)?|[-+]?\d*(?:[.,]\d+)?)';
+      final bool hasCub = RegExp('y=($coefTok)x\\^3').hasMatch(compact);
+      final bool hasQuad = !compact.contains('x^3') && RegExp('y=($coefTok)x\\^2').hasMatch(compact);
+
+      if (hasRat && wantsBBT && !pLow.contains('đồ thị')) {
         return 'variation_table';
       }
-      if (pLow.contains('đồ thị') ||
-          pLow.contains('tiệm cận') ||
-          pLow.contains('parabol')) {
-        final String compact = rawBlob.replaceAll(' ', '');
-        if (RegExp(r'y=(?:\\frac\{[-+]?\d*x[+-]\d+\}\{[-+]?\d*x[+-]\d+\}|\(?[-+]?\d*x[+-]\d+\)?/\([-+]?\d*x[+-]\d+\))')
-                .hasMatch(compact) ||
-            RegExp(r'y=[-+]?\d*x(?:\^2|²)').hasMatch(compact)) {
-          return 'function_graph';
-        }
+      if (hasCub && wantsBBT) {
+        return 'variation_table';
       }
-      if ((pLow.contains('biểu đồ') || pLow.contains('ghép nhóm')) &&
-          RegExp(r'\[\s*\d+\s*;\s*\d+\s*\)').allMatches(rawBlob).length >= 3) {
-        return 'bar_chart';
+      if (wantsGraph && (hasRat || hasCub || hasQuad)) {
+        return 'function_graph';
       }
-    } else if (subjectCode == 'VAT_LY') {
-      if (pLow.contains('từ thông') && pLow.contains('khung')) {
+    } else if (subj == 'VAT_LY') {
+      if ((pLow.contains('3 pha') || pLow.contains('ba pha')) &&
+          (pLow.contains('sao') || pLow.contains('tam giác') || pLow.contains('điện áp dây') || pLow.contains('điện áp pha'))) {
+        return 'three_phase_circuit';
+      }
+      if (pLow.contains('từ thông') &&
+          pLow.contains('khung') &&
+          (RegExp(r'\bB\s*=\s*\d', caseSensitive: false).hasMatch(rawBlob) ||
+              RegExp(r'\bS\s*=\s*\d', caseSensitive: false).hasMatch(rawBlob) ||
+              RegExp(r'\d+\s*°').hasMatch(rawBlob))) {
         return 'magnetic_loop';
       }
       if ((pLow.contains('đẳng nhiệt') ||
@@ -258,7 +475,12 @@ class DiagnosticQuestion {
               pLow.contains('boyle') ||
               pLow.contains('charles')) &&
           (pLow.contains('khí') || pLow.contains('áp suất') || pLow.contains('thể tích'))) {
-        return 'pv_diagram';
+        final int pCnt = RegExp(r'(\d+(?:[.,]\d+)?)\s*(atm|kPa|MPa|Pa)\b', caseSensitive: false).allMatches(rawBlob).length;
+        final int vCnt = RegExp(r'(\d+(?:[.,]\d+)?)\s*(L|lít|m³|m3)\b', caseSensitive: false).allMatches(rawBlob).length;
+        final int tCnt = RegExp(r'(-?\d+(?:[.,]\d+)?)\s*(?:°\s*C|K\b)').allMatches(rawBlob).length;
+        if ((pCnt > 0 && vCnt > 0) || pCnt >= 2 || vCnt >= 2 || tCnt >= 2) {
+          return 'pv_diagram';
+        }
       }
       if (pLow.contains('nhiệt dung riêng') ||
           pLow.contains('nhiệt nóng chảy') ||
@@ -267,53 +489,120 @@ class DiagnosticQuestion {
                   pLow.contains('hóa hơi') ||
                   pLow.contains('nóng chảy')) &&
               RegExp(r'°\s*C', caseSensitive: false).hasMatch(rawBlob))) {
-        return 'heating_curve';
+        final int tCnt = RegExp(r'(-?\d+(?:[.,]\d+)?)\s*°\s*C').allMatches(rawBlob).length;
+        if (tCnt >= 2 || (tCnt >= 1 && (pLow.contains('hóa hơi') || pLow.contains('sôi')))) {
+          return 'heating_curve';
+        }
       }
-      if ((pLow.contains('dao động điều hòa') || pLow.contains('sóng hình sin')) &&
-          RegExp(r'x\s*=\s*\d+').hasMatch(pLow)) {
+      final String normH = rawBlob
+          .replaceAll(RegExp(r'\\cos', caseSensitive: false), 'cos')
+          .replaceAll(RegExp(r'\\sin', caseSensitive: false), 'sin')
+          .replaceAll(r'$', '');
+      if ((pLow.contains('dao động điều hòa') ||
+              pLow.contains('phương trình li độ') ||
+              pLow.contains('sóng hình sin')) &&
+          RegExp(r'\bx\s*=\s*\d+(?:[.,]\d+)?\s*(cos|sin)\s*\(', caseSensitive: false).hasMatch(normH)) {
         return 'harmonic_wave';
       }
-    } else if (subjectCode == 'HOA_HOC') {
-      if (pLow.contains('pin điện') ||
-          pLow.contains('suất điện động') ||
-          pLow.contains('điện cực chuẩn')) {
+      final bool hasZlZc = RegExp(r'Z_?\{?[LC]\}?\s*=\s*\d', caseSensitive: false).hasMatch(rawBlob);
+      final bool hasR = RegExp(r'\bR\s*=\s*\d', caseSensitive: false).hasMatch(rawBlob);
+      if ((pLow.contains('giản đồ vectơ') || pLow.contains('giản đồ véc tơ') || pLow.contains('fresnel') ||
+              (hasZlZc && (pLow.contains('tổng trở') || pLow.contains('độ lệch pha') || pLow.contains('rlc')))) &&
+          (hasR || hasZlZc)) {
+        return 'rlc_vector_diagram';
+      }
+      if (!pLow.contains('xoay chiều') &&
+          !pLow.contains('rlc') &&
+          !pLow.contains('3 pha') &&
+          (pLow.contains('mạch điện một chiều') ||
+              pLow.contains('mạch một chiều') ||
+              pLow.contains('nguồn điện một chiều') ||
+              (pLow.contains('suất điện động') && pLow.contains('điện trở trong')) ||
+              ((pLow.contains('điện trở tương đương') || pLow.contains('mắc nối tiếp') || pLow.contains('mắc song song')) &&
+                  RegExp(r'R_?\{?[12]\}?\s*=', caseSensitive: false).hasMatch(rawBlob))) &&
+          (RegExp(r'(?:\\mathcal\{E\}|ℰ|E|suất điện động)\s*(?:=|là|bằng)?\s*\d', caseSensitive: false).hasMatch(rawBlob) ||
+              RegExp(r'\b[rR]_?\{?[12]?\}?\s*=\s*\d', caseSensitive: false).hasMatch(rawBlob))) {
+        return 'dc_circuit';
+      }
+      if (pLow.contains('mạch rlc') ||
+          pLow.contains('rlc nối tiếp') ||
+          (pLow.contains('điện áp xoay chiều') && (pLow.contains('cuộn cảm') || pLow.contains('tụ điện')))) {
+        return 'wave_circuit';
+      }
+    } else if (subj == 'HOA_HOC') {
+      if ((pLow.contains('pin điện') ||
+              pLow.contains('suất điện động') ||
+              pLow.contains('điện cực chuẩn')) &&
+          _parseElectrochemPairs(rawBlob).length >= 2) {
         return 'electrochem_cell';
       }
+      final RegExpMatch? phM = RegExp(r'\bpH\s*(?:=|≈|khoảng|là|ở\s*mức)?\s*(\d+(?:[.,]\d+)?)', caseSensitive: false).firstMatch(rawBlob);
+      if (phM != null &&
+          (pLow.contains('dung dịch') || pLow.contains('axit') || pLow.contains('acid') || pLow.contains('bazơ') || pLow.contains('base') || pLow.contains('chuẩn độ') || pLow.contains('thang ph'))) {
+        final double? phVal = double.tryParse(phM.group(1)!.replaceAll(',', '.'));
+        if (phVal != null && phVal >= 0 && phVal <= 14) return 'ph_scale_bar';
+      }
+    } else if (subj == 'CONG_NGHE_CN') {
+      if ((pLow.contains('3 pha') || pLow.contains('ba pha')) &&
+          (pLow.contains('sao') || pLow.contains('tam giác') || pLow.contains('điện áp dây') || pLow.contains('điện áp pha') || RegExp(r'\bu_?[dp]\b', caseSensitive: false).hasMatch(rawBlob))) {
+        return 'three_phase_circuit';
+      }
+    } else if (subj == 'CONG_NGHE_NN' || subj == 'SINH_HOC') {
+      final RegExpMatch? phM = RegExp(r'\bpH\s*(?:=|≈|khoảng|là|ở\s*mức)?\s*(\d+(?:[.,]\d+)?)', caseSensitive: false).firstMatch(rawBlob);
+      if (phM != null &&
+          (pLow.contains('đất') || pLow.contains('chua') || pLow.contains('ao nuôi') || pLow.contains('thủy sản') || pLow.contains('vôi') || pLow.contains('môi trường') || pLow.contains('thang ph'))) {
+        final double? phVal = double.tryParse(phM.group(1)!.replaceAll(',', '.'));
+        if (phVal != null && phVal >= 0 && phVal <= 14) return 'ph_scale_bar';
+      }
     }
-    if (diagramKind != null && diagramKind!.trim().isNotEmpty) {
-      return diagramKind!.trim();
+
+    if (const <String>{'TOAN', 'DIA_LY', 'LICH_SU', 'GDKT_PL', 'SINH_HOC', 'CONG_NGHE_NN', 'CONG_NGHE_CN'}.contains(subj) &&
+        (pLow.contains('biểu đồ') || pLow.contains('ghép nhóm') || pLow.contains('bảng số liệu'))) {
+      final int rangeCnt = RegExp(r'\[\s*\d+\s*;\s*\d+\s*\)\s*:\s*\d').allMatches(rawBlob).length;
+      final int yearCnt = RegExp(r'\b20\d{2}\s*[:\-–]\s*\d').allMatches(rawBlob).length;
+      if (rangeCnt >= 3 || yearCnt >= 3) {
+        return 'bar_chart';
+      }
     }
+
     return null;
   }
 
   Map<String, dynamic> get effectiveDiagramParams {
-    if (diagramParams != null && diagramParams!.isNotEmpty) {
+    final String subj = DiagnosticQuestionBank.normalizeSubjectCode(subjectCode);
+    if (diagramKind != null &&
+        diagramParams != null &&
+        diagramParams!.isNotEmpty &&
+        isDiagramAllowedForSubject(diagramKind!.trim(), subj)) {
       return diagramParams!;
     }
     final String rawBlob = '$contextPassageVi $prompt'.trim();
     final String pLow = rawBlob.toLowerCase();
     final String? k = effectiveDiagramKind;
+    if (k == null) return const <String, dynamic>{};
     if (k == 'cylinder_cone') {
       final bool hasCyl =
           pLow.contains('hình trụ') || pLow.contains('khối trụ');
       final bool hasCone =
           pLow.contains('hình nón') || pLow.contains('khối nón');
       final RegExpMatch? rM = RegExp(
-        r'bán\s+kính(?:\s+đáy)?\s*(?:là\s*)?([rR](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm)?)?)',
+        r'bán\s+kính(?:\s+đáy)?\s*(?:là|bằng)?\s*([rR](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)?|\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)',
         caseSensitive: false,
       ).firstMatch(rawBlob);
       final RegExpMatch? hM = RegExp(
-        r'chiều\s+cao(?:\s+phần\s+hình\s+trụ)?\s*(?:là\s*)?([hH](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm)?)?)',
+        r'chiều\s+cao(?:\s+phần\s+hình\s+trụ)?\s*(?:là|bằng)?\s*([hH](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)?|\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)',
         caseSensitive: false,
       ).firstMatch(rawBlob);
       final RegExpMatch? cM = RegExp(
-        r'(\d+\s*π\s*(?:m²|cm²|mét\s*vuông)|[HhSsVv]\s*=\s*\d+(?:[.,]\d+)?\s*π?\s*(?:m²|m³|m)?)',
+        r'(\d+\s*π\s*(?:m²|cm²|mét\s*vuông)|[HhSsVv]\s*=\s*\d+(?:[.,]\d+)?\s*π?\s*(?:m²|m³|m|cm²|cm³)?)',
         caseSensitive: false,
       ).firstMatch(rawBlob);
-      final String rLbl = rM != null ? rM.group(1)!.trim() : 'r';
-      final String hLbl = hM != null ? hM.group(1)!.trim() : 'h';
+      final String rLbl = rM != null ? _stripTrailingPunct(rM.group(1)!) : 'r';
+      final String hLbl = hM != null ? _stripTrailingPunct(hM.group(1)!) : 'h';
       final String cLbl = cM != null
-          ? cM.group(1)!.replaceAll(RegExp(r'mét\s*vuông', caseSensitive: false), 'm²').trim()
+          ? _stripTrailingPunct(
+              cM.group(1)!.replaceAll(RegExp(r'mét\s*vuông', caseSensitive: false), 'm²'),
+            )
           : '';
       return <String, dynamic>{
         'hasCylinder': hasCyl,
@@ -330,19 +619,27 @@ class DiagnosticQuestion {
       final String baseStr = pyrM != null
           ? pyrM.group(2)!
           : (pLow.contains('abcd') ? 'ABCD' : 'ABC');
-      final bool centered = pLow.contains('chóp đều') ||
-          RegExp('\\b${apex}O\\s*(?:⊥|vuông\\s+góc)', caseSensitive: false)
-              .hasMatch(rawBlob) ||
-          RegExp('\\b${apex}H\\s*(?:⊥|vuông\\s+góc)', caseSensitive: false)
-              .hasMatch(rawBlob);
-      final String perp = centered ? 'O' : 'A';
-      final RegExpMatch? altM =
-          RegExp(r'\b(S[AHO]\s*=\s*[0-9a-zA-Z√.,]+)').firstMatch(rawBlob);
+      String perp = 'A';
+      final RegExpMatch? perpM = RegExp('\\b$apex([A-Z])\\s*(?:⊥|\\\\perp|vuông\\s+góc)', caseSensitive: false).firstMatch(rawBlob);
+      if (pLow.contains('chóp đều') ||
+          pLow.contains('chóp tứ giác đều') ||
+          RegExp('\\b${apex}O\\s*(?:⊥|\\\\perp|vuông\\s+góc)', caseSensitive: false).hasMatch(rawBlob)) {
+        perp = 'O';
+      } else if (perpM != null) {
+        final String cand = perpM.group(1)!.toUpperCase();
+        if (cand == 'O' || cand == 'H' || baseStr.contains(cand)) {
+          perp = cand;
+        }
+      }
+      final RegExpMatch? altM = RegExp('\\b($apex$perp\\s*=\\s*[0-9a-zA-Z√.,]+)').firstMatch(rawBlob) ??
+          RegExp(r'\b(S[ABCDHO]\s*=\s*[0-9a-zA-Z√.,]+)').firstMatch(rawBlob);
+      final String altLbl = _stripTrailingPunct(altM != null ? altM.group(1)! : '$apex$perp');
       return <String, dynamic>{
         'apex': apex,
         'baseVertices': baseStr.split(''),
         'perpTarget': perp,
-        'altitudeTex': _toPureTex(altM != null ? altM.group(1)! : '$apex$perp'),
+        'altitudeLabel': altLbl,
+        'altitudeTex': _toPureTex(altLbl),
       };
     }
     if (k == 'space_oxyz') {
@@ -363,9 +660,10 @@ class DiagnosticQuestion {
       }
       double? sphereR;
       if (pLow.contains('mặt cầu')) {
+        final String normSph = rawBlob.replaceAll('²', '^2').replaceAll('−', '-');
         final RegExpMatch? sph = RegExp(
-          r'\(\s*x\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)²\s*=\s*(\d+)',
-        ).firstMatch(rawBlob);
+          r'\(\s*x\s*([+-]\s*\d+)\s*\)\^2\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)\^2\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)\^2\s*=\s*(\d+)',
+        ).firstMatch(normSph);
         if (sph != null) {
           final int ix = -int.parse(sph.group(1)!.replaceAll(' ', ''));
           final int iy = -int.parse(sph.group(2)!.replaceAll(' ', ''));
@@ -388,32 +686,195 @@ class DiagnosticQuestion {
         if (sphereR != null) 'sphereRadius': sphereR,
       };
     }
-    if (k == 'function_graph') {
-      final String compact = rawBlob.replaceAll(' ', '');
+    if (k == 'variation_table') {
+      final String compact = rawBlob
+          .replaceAll(' ', '')
+          .replaceAll(r'$', '')
+          .replaceAll('−', '-')
+          .replaceAll(r'\dfrac', r'\frac')
+          .replaceAll('³', '^3')
+          .replaceAll('²', '^2');
       final RegExpMatch? ratM = RegExp(
         r'y=(?:\\frac\{([-+]?\d*)x([+-]\d+)\}\{([-+]?\d*)x([+-]\d+)\}|\(?([-+]?\d*)x([+-]\d+)\)?/\(([-+]?\d*)x([+-]\d+)\))',
       ).firstMatch(compact);
       if (ratM != null) {
-        final String aRaw = ratM.group(1) ?? ratM.group(5) ?? '';
-        final String bRaw = ratM.group(2) ?? ratM.group(6) ?? '0';
-        final String cRaw = ratM.group(3) ?? ratM.group(7) ?? '';
-        final String dRaw = ratM.group(4) ?? ratM.group(8) ?? '0';
-        final double a = aRaw == '-'
-            ? -1.0
-            : (aRaw.isEmpty || aRaw == '+' ? 1.0 : double.parse(aRaw));
-        final double b = double.parse(bRaw);
-        final double c = cRaw == '-'
-            ? -1.0
-            : (cRaw.isEmpty || cRaw == '+' ? 1.0 : double.parse(cRaw));
-        final double d = double.parse(dRaw);
+        final double a = _parseCoeffValue(ratM.group(1) ?? ratM.group(5), defaultOne: true);
+        final double b = _parseCoeffValue(ratM.group(2) ?? ratM.group(6));
+        final double c = _parseCoeffValue(ratM.group(3) ?? ratM.group(7), defaultOne: true);
+        final double d = _parseCoeffValue(ratM.group(4) ?? ratM.group(8));
+        if (c.abs() > 1e-6 && (a * d - b * c).abs() > 1e-6) {
+          final double xAsym = double.parse((-d / c).toStringAsFixed(2));
+          final double yAsym = double.parse((a / c).toStringAsFixed(2));
+          final int adSign = (a * d - b * c) > 0 ? 1 : -1;
+          return <String, dynamic>{
+            'tableType': 'rational',
+            'hasAsymptote': true,
+            'xAsym': xAsym, 'yAsym': yAsym,
+            'xAsymTex': 'x = ${_fmtNumClean(xAsym)}',
+            'yAsymTex': 'y = ${_fmtNumClean(yAsym)}',
+            'adSign': adSign, 'aSign': adSign,
+          };
+        }
+      }
+      const String coefTok = r'(?:[-+]?\\frac\{[-+]?\d+(?:[.,]\d+)?\}\{[-+]?\d+(?:[.,]\d+)?\}|[-+]?\d+(?:[.,]\d+)?/\d+(?:[.,]\d+)?|[-+]?\d*(?:[.,]\d+)?)';
+      final RegExpMatch? cubM = RegExp(
+        'y=($coefTok)x\\^3(${coefTok}x\\^2)?(${coefTok}x)?([-+]\\d+(?:[.,]\\d+)?)?',
+      ).firstMatch(compact);
+      if (cubM != null) {
+        final double a3 = _parseCoeffValue(cubM.group(1), defaultOne: true);
+        final double b3 = cubM.group(2) != null ? _parseCoeffValue(cubM.group(2)!.replaceFirst(RegExp(r'x\^2$'), ''), defaultOne: true) : 0.0;
+        final double c3 = cubM.group(3) != null ? _parseCoeffValue(cubM.group(3)!.replaceFirst(RegExp(r'x$'), ''), defaultOne: true) : 0.0;
+        final double d3 = cubM.group(4) != null ? _parseCoeffValue(cubM.group(4)) : 0.0;
+        final double disc = b3 * b3 - 3.0 * a3 * c3;
+        if (a3.abs() > 1e-9 && disc > 1e-9) {
+          final double sd = sqrt(disc);
+          final double rA = (-b3 - sd) / (3.0 * a3);
+          final double rB = (-b3 + sd) / (3.0 * a3);
+          final double x1 = double.parse((rA < rB ? rA : rB).toStringAsFixed(2));
+          final double x2 = double.parse((rA < rB ? rB : rA).toStringAsFixed(2));
+          final double y1 = double.parse((a3 * x1 * x1 * x1 + b3 * x1 * x1 + c3 * x1 + d3).toStringAsFixed(2));
+          final double y2 = double.parse((a3 * x2 * x2 * x2 + b3 * x2 * x2 + c3 * x2 + d3).toStringAsFixed(2));
+          return <String, dynamic>{
+            'tableType': 'cubic',
+            'aSign': a3 > 0 ? 1 : -1,
+            'x1': _fmtNumClean(x1), 'x2': _fmtNumClean(x2),
+            'y1': _fmtNumClean(y1), 'y2': _fmtNumClean(y2),
+            'x1Tex': _fmtNumClean(x1), 'x2Tex': _fmtNumClean(x2),
+            'y1Tex': _fmtNumClean(y1), 'y2Tex': _fmtNumClean(y2),
+          };
+        }
+      }
+    }
+    if (k == 'function_graph') {
+      final String compact = rawBlob
+          .replaceAll(' ', '')
+          .replaceAll(r'$', '')
+          .replaceAll('−', '-')
+          .replaceAll(r'\dfrac', r'\frac')
+          .replaceAll('³', '^3')
+          .replaceAll('²', '^2');
+      final RegExpMatch? ratM = RegExp(
+        r'y=(?:\\frac\{([-+]?\d*)x([+-]\d+)\}\{([-+]?\d*)x([+-]\d+)\}|\(?([-+]?\d*)x([+-]\d+)\)?/\(([-+]?\d*)x([+-]\d+)\))',
+      ).firstMatch(compact);
+      if (ratM != null) {
+        final double a = _parseCoeffValue(ratM.group(1) ?? ratM.group(5), defaultOne: true);
+        final double b = _parseCoeffValue(ratM.group(2) ?? ratM.group(6));
+        final double c = _parseCoeffValue(ratM.group(3) ?? ratM.group(7), defaultOne: true);
+        final double d = _parseCoeffValue(ratM.group(4) ?? ratM.group(8));
+        if (c.abs() > 1e-6 && (a * d - b * c).abs() > 1e-6) {
+          return <String, dynamic>{
+            'graphType': 'rational',
+            'a': a, 'b': b, 'c': c, 'd': d,
+            'xAsym': double.parse((-d / c).toStringAsFixed(2)),
+            'yAsym': double.parse((a / c).toStringAsFixed(2)),
+          };
+        }
+      }
+      const String coefTok = r'(?:[-+]?\\frac\{[-+]?\d+(?:[.,]\d+)?\}\{[-+]?\d+(?:[.,]\d+)?\}|[-+]?\d+(?:[.,]\d+)?/\d+(?:[.,]\d+)?|[-+]?\d*(?:[.,]\d+)?)';
+      final RegExpMatch? cubM = RegExp(
+        'y=($coefTok)x\\^3(${coefTok}x\\^2)?(${coefTok}x)?([-+]\\d+(?:[.,]\\d+)?)?',
+      ).firstMatch(compact);
+      if (cubM != null) {
+        final double a3 = _parseCoeffValue(cubM.group(1), defaultOne: true);
+        final double b3 = cubM.group(2) != null ? _parseCoeffValue(cubM.group(2)!.replaceFirst(RegExp(r'x\^2$'), ''), defaultOne: true) : 0.0;
+        final double c3 = cubM.group(3) != null ? _parseCoeffValue(cubM.group(3)!.replaceFirst(RegExp(r'x$'), ''), defaultOne: true) : 0.0;
+        final double d3 = cubM.group(4) != null ? _parseCoeffValue(cubM.group(4)) : 0.0;
+        final double disc = b3 * b3 - 3.0 * a3 * c3;
+        final double vx = disc > 0 ? -b3 / (3.0 * a3) : 0.0;
+        final double vy = a3 * vx * vx * vx + b3 * vx * vx + c3 * vx + d3;
         return <String, dynamic>{
-          'graphType': 'rational',
-          'a': a,
-          'b': b,
-          'c': c,
-          'd': d,
-          'xAsym': double.parse((-d / c).toStringAsFixed(2)),
-          'yAsym': double.parse((a / c).toStringAsFixed(2)),
+          'graphType': 'polynomial',
+          'coeffs': <double>[a3, b3, c3, d3],
+          'vertexX': double.parse(vx.toStringAsFixed(2)),
+          'vertexY': double.parse(vy.toStringAsFixed(2)),
+        };
+      }
+      final RegExpMatch? quadM = !compact.contains('x^3')
+          ? RegExp('y=($coefTok)x\\^2(${coefTok}x)?([-+]\\d+(?:[.,]\\d+)?)?').firstMatch(compact)
+          : null;
+      if (quadM != null) {
+        final double qa = _parseCoeffValue(quadM.group(1), defaultOne: true);
+        final double qb = quadM.group(2) != null ? _parseCoeffValue(quadM.group(2)!.replaceFirst(RegExp(r'x$'), ''), defaultOne: true) : 0.0;
+        final double qc = quadM.group(3) != null ? _parseCoeffValue(quadM.group(3)) : 0.0;
+        if (qa.abs() > 1e-9) {
+          final double xv = double.parse((-qb / (2.0 * qa)).toStringAsFixed(2));
+          final double yv = double.parse((qa * xv * xv + qb * xv + qc).toStringAsFixed(2));
+          return <String, dynamic>{
+            'graphType': 'polynomial',
+            'coeffs': <double>[0.0, qa, qb, qc],
+            'vertexX': xv,
+            'vertexY': yv,
+            'vertexTex': 'I(${_fmtNumClean(xv)};\\,${_fmtNumClean(yv)})',
+          };
+        }
+      }
+    }
+    if (k == 'harmonic_wave') {
+      final String normH = rawBlob
+          .replaceAll(RegExp(r'\\cos', caseSensitive: false), 'cos')
+          .replaceAll(RegExp(r'\\sin', caseSensitive: false), 'sin')
+          .replaceAll(r'\pi', 'π')
+          .replaceAll('−', '-')
+          .replaceAll(r'$', '');
+      final RegExpMatch? hm = RegExp(
+        r'\bx\s*=\s*(\d+(?:[.,]\d+)?)\s*(cos|sin)\s*\(\s*([^)]+)\)',
+        caseSensitive: false,
+      ).firstMatch(normH);
+      if (hm != null) {
+        final double amp = double.tryParse(hm.group(1)!.replaceAll(',', '.')) ?? 0.0;
+        final String trigFn = hm.group(2)!.toLowerCase();
+        final String argRaw = hm.group(3)!.trim();
+        final ({double phaseRad, String phaseTex}) ph = _parsePhaseRadians(argRaw);
+        final double effPhase = trigFn == 'sin' ? ph.phaseRad - pi / 2.0 : ph.phaseRad;
+        final String argTex = argRaw.replaceAll('π', r'\pi ');
+        final RegExpMatch? uM = RegExp(r'\(\s*(cm|mm|m)\s*\)', caseSensitive: false).firstMatch(rawBlob);
+        final String unit = uM?.group(1) ?? 'cm';
+        return <String, dynamic>{
+          'amplitudeNum': amp,
+          'posAmpTex': '+${hm.group(1)}\\text{ $unit}',
+          'negAmpTex': '-${hm.group(1)}\\text{ $unit}',
+          'formulaTex': 'x = ${hm.group(1)}\\$trigFn($argTex)',
+          'phaseRad': effPhase,
+          'phaseTex': ph.phaseTex.isNotEmpty ? '\\varphi = ${ph.phaseTex}' : r'\varphi = 0',
+        };
+      }
+    }
+    if (k == 'three_phase_circuit') {
+      final String conn = (pLow.contains('tam giác') && !pLow.contains('nối sao')) ? 'delta' : 'star';
+      final RegExpMatch? uM = RegExp(r'(?:U_?d|điện áp dây)\s*(?:=|bằng|là)?\s*(\d+(?:[.,]\d+)?)\s*V', caseSensitive: false).firstMatch(rawBlob);
+      final String uVal = uM != null ? uM.group(1)!.replaceAll(',', '.') : '';
+      return <String, dynamic>{
+        'connection': conn,
+        'lineVoltageTex': uVal.isNotEmpty ? 'U_d = $uVal\\text{ V}' : r'U_d',
+        'phaseVoltageTex': conn == 'delta' ? r'U_p = U_d' : r'U_p = U_d / \sqrt{3}',
+      };
+    }
+    if (k == 'ph_scale_bar') {
+      final RegExpMatch? phM = RegExp(r'\bpH\s*(?:=|≈|khoảng|là|ở\s*mức)?\s*(\d+(?:[.,]\d+)?)', caseSensitive: false).firstMatch(rawBlob);
+      if (phM != null) {
+        final double? phVal = double.tryParse(phM.group(1)!.replaceAll(',', '.'));
+        if (phVal != null && phVal >= 0 && phVal <= 14) {
+          return <String, dynamic>{
+            'phValue': phVal,
+            'zoneLabelVi': phVal < 5.5 ? 'Chua' : (phVal <= 7.5 ? 'Trung tính' : 'Kiềm'),
+            'markerTex': '\\text{pH} = ${_fmtNumClean(phVal)}',
+          };
+        }
+      }
+    }
+    if (k == 'electrochem_cell') {
+      final List<({String metal, double potential})> pairs = _parseElectrochemPairs(rawBlob);
+      if (pairs.length >= 2) {
+        final bool firstLower = pairs[0].potential <= pairs[1].potential;
+        final ({String metal, double potential}) anode = firstLower ? pairs[0] : pairs[1];
+        final ({String metal, double potential}) cathode = firstLower ? pairs[1] : pairs[0];
+        return <String, dynamic>{
+          'anodeMetal': anode.metal,
+          'anodePot': anode.potential,
+          'cathodeMetal': cathode.metal,
+          'cathodePot': cathode.potential,
+          'hideEmf': pLow.contains('bằng:') || pLow.contains('bao nhiêu v') || pLow.contains('tính suất điện động') || pLow.contains('e°_pin'),
+          'hidePolarity': pLow.contains('cực dương') || pLow.contains('cực âm'),
         };
       }
     }
@@ -427,7 +888,16 @@ class DiagnosticQuestion {
           'value': double.tryParse(bm.group(2)!.replaceAll(',', '.')) ?? 0.0,
         });
       }
-      if (bars.isNotEmpty) {
+      if (bars.length < 3) {
+        bars.clear();
+        for (final RegExpMatch ym in RegExp(r'\b(20\d{2})\s*[:\-–]\s*(\d+(?:[.,]\d+)?)').allMatches(rawBlob)) {
+          bars.add(<String, dynamic>{
+            'label': ym.group(1)!,
+            'value': double.tryParse(ym.group(2)!.replaceAll(',', '.')) ?? 0.0,
+          });
+        }
+      }
+      if (bars.length >= 3) {
         return <String, dynamic>{'bars': bars.take(5).toList()};
       }
     }

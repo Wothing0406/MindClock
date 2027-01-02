@@ -50,11 +50,156 @@ function toInlineTex(raw: string): string {
   return `$${tex.trim()}$`;
 }
 
+function formatTexPinContent(raw: string): string {
+  const txt = String(raw || '').trim();
+  if (!txt) return '';
+  if (txt.includes('$')) {
+    const dollarCount = (txt.match(/(?<!\\)\$/g) || []).length;
+    if (dollarCount >= 2 && dollarCount % 2 === 0) return txt;
+  }
+  return toInlineTex(txt);
+}
+
+function stripTrailingPunct(raw: string): string {
+  return String(raw || '').trim().replace(/[,.;:!?]+$/g, '').trim();
+}
+
+function normalizeSubjectCode(subjectCode?: string): string {
+  const s = (subjectCode || '').trim().toUpperCase();
+  if (s === 'VAT_LI') return 'VAT_LY';
+  if (s === 'DIA_LI') return 'DIA_LY';
+  if (s === 'GDCD') return 'GDKT_PL';
+  return s;
+}
+
+function parseCoeffValue(raw?: string | null, defaultOne = false): number {
+  if (raw === undefined || raw === null) return defaultOne ? 1 : 0;
+  let s = String(raw)
+    .trim()
+    .replace(/\s+/g, '')
+    .replace(/−/g, '-')
+    .replace(/,/g, '.')
+    .replace(/\\dfrac/g, '\\frac');
+  if (!s || s === '+') return defaultOne ? 1 : 0;
+  if (s === '-') return defaultOne ? -1 : 0;
+  const fracM = s.match(/^([-+]?)\\frac\{([-+]?\d+(?:\.\d+)?)\}\{([-+]?\d+(?:\.\d+)?)\}$/);
+  if (fracM) {
+    const sign = fracM[1] === '-' ? -1 : 1;
+    const num = Number(fracM[2]);
+    const den = Number(fracM[3]);
+    if (Number.isFinite(num) && Number.isFinite(den) && Math.abs(den) > 1e-9) {
+      return sign * (num / den);
+    }
+  }
+  const slashM = s.match(/^([-+]?\d+(?:\.\d+)?)\/([-+]?\d+(?:\.\d+)?)$/);
+  if (slashM) {
+    const num = Number(slashM[1]);
+    const den = Number(slashM[2]);
+    if (Number.isFinite(num) && Number.isFinite(den) && Math.abs(den) > 1e-9) {
+      return num / den;
+    }
+  }
+  const v = Number(s);
+  return Number.isFinite(v) ? v : defaultOne ? 1 : 0;
+}
+
+function parsePhaseRadians(argRaw: string): { phaseRad: number; phaseTex: string } {
+  const compact = String(argRaw || '')
+    .replace(/\s+/g, '')
+    .replace(/\$/g, '')
+    .replace(/−/g, '-')
+    .replace(/\\dfrac/g, '\\frac')
+    .replace(/π/g, '\\pi');
+  // Match trailing phase term after t, e.g. 10\pit+\frac{\pi}{3} or 4\pit-\pi/6 or 2\pit+\pi
+  const afterT = compact.match(/t([+-].+)$/i);
+  if (!afterT) return { phaseRad: 0, phaseTex: '' };
+  const p = afterT[1];
+  const fPi = p.match(/^([-+])\\frac\{(\d*(?:\.\d+)?)\\pi\}\{(\d+(?:\.\d+)?)\}$/);
+  if (fPi) {
+    const sign = fPi[1] === '-' ? -1 : 1;
+    const num = fPi[2] ? Number(fPi[2]) : 1;
+    const den = Number(fPi[3]);
+    if (den > 0) {
+      const kStr = num === 1 ? '' : String(num);
+      return {
+        phaseRad: sign * (num / den) * Math.PI,
+        phaseTex: `${fPi[1] === '-' ? '-' : ''}\\frac{${kStr}\\pi}{${den}}`,
+      };
+    }
+  }
+  const fPi2 = p.match(/^([-+])\\frac\{\\pi\}\{(\d+(?:\.\d+)?)\}$/);
+  if (fPi2) {
+    const sign = fPi2[1] === '-' ? -1 : 1;
+    const den = Number(fPi2[2]);
+    if (den > 0) {
+      return {
+        phaseRad: sign * (Math.PI / den),
+        phaseTex: `${fPi2[1] === '-' ? '-' : ''}\\frac{\\pi}{${den}}`,
+      };
+    }
+  }
+  const sPi = p.match(/^([-+])(\d*(?:\.\d+)?)\\pi(?:\/(\d+(?:\.\d+)?))?$/);
+  if (sPi) {
+    const sign = sPi[1] === '-' ? -1 : 1;
+    const num = sPi[2] ? Number(sPi[2]) : 1;
+    const den = sPi[3] ? Number(sPi[3]) : 1;
+    if (den > 0) {
+      const kStr = num === 1 ? '' : String(num);
+      const tex =
+        den === 1
+          ? `${fNumSign(sign)}${kStr}\\pi`
+          : `${fNumSign(sign)}\\frac{${kStr}\\pi}{${den}}`;
+      return { phaseRad: sign * (num / den) * Math.PI, phaseTex: tex };
+    }
+  }
+  return { phaseRad: 0, phaseTex: '' };
+}
+
+function fNumSign(sign: number): string {
+  return sign < 0 ? '-' : '';
+}
+
+function formatNumClean(n: number): string {
+  const rounded = Math.round(n * 100) / 100;
+  return Object.is(rounded, -0) ? '0' : String(rounded);
+}
+
+function parseElectrochemPairs(raw: string): Array<{ metal: string; potential: number }> {
+  const cleaned = raw
+    .replace(/−/g, '-')
+    .replace(/\{,\}/g, '.')
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\mathrm\{([^}]*)\}/g, '$1')
+    .replace(/\^\{\s*\\circ\s*\}|\^\\circ|°/g, '°')
+    .replace(/\$/g, '');
+  const out: Array<{ metal: string; potential: number }> = [];
+  const seen = new Set<string>();
+  const pushPair = (metal: string, valRaw: string) => {
+    const pot = Number(valRaw.replace(/,/g, '.'));
+    if (!Number.isFinite(pot)) return;
+    if (seen.has(metal)) return;
+    seen.add(metal);
+    out.push({ metal, potential: pot });
+  };
+  // Pattern 1: E°(Cu²⁺/Cu) = +0,34 V or E°(Zn^{2+}/Zn) = -0.76 V
+  for (const m of cleaned.matchAll(/E°?\s*\(\s*([A-Z][a-z]?)[^)]*\/\s*[A-Z][a-z]?\s*\)\s*=\s*([+\-]?\d+(?:[.,]\d+)?)\s*V/g)) {
+    pushPair(m[1], m[2]);
+  }
+  // Pattern 2: E°_Zn2+/Zn = -0,76 V or E°_{Zn²⁺/Zn} = -0.76 V
+  for (const m of cleaned.matchAll(/E°?\s*_\{?\s*([A-Z][a-z]?)(?:\^?\{?\d*[+⁺]?\}?)?\s*\/\s*[A-Z][a-z]?\s*\}?\s*=\s*([+\-]?\d+(?:[.,]\d+)?)\s*V/g)) {
+    pushPair(m[1], m[2]);
+  }
+  return out;
+}
+
 const PHYSICS_ONLY_DIAGRAM_KINDS = new Set([
   'pv_diagram',
   'heating_curve',
   'magnetic_loop',
   'wave_circuit',
+  'harmonic_wave',
+  'rlc_vector_diagram',
+  'dc_circuit',
 ]);
 
 const CHEM_ONLY_DIAGRAM_KINDS = new Set(['electrochem_cell', 'chem_reaction_card']);
@@ -66,18 +211,53 @@ const MATH_ONLY_DIAGRAM_KINDS = new Set([
   'function_graph',
   'variation_table',
   'integral_area',
+  'shaded_region',
   'solid_cross_section',
 ]);
 
+const SUPPORTED_DIAGRAM_KINDS = new Set([
+  ...PHYSICS_ONLY_DIAGRAM_KINDS,
+  ...CHEM_ONLY_DIAGRAM_KINDS,
+  ...MATH_ONLY_DIAGRAM_KINDS,
+  'three_phase_circuit',
+  'ph_scale_bar',
+  'bar_chart',
+]);
+
 function isDiagramAllowedForSubject(kind: string, subjectCode?: string): boolean {
-  const subj = (subjectCode || '').trim().toUpperCase();
+  if (!SUPPORTED_DIAGRAM_KINDS.has(kind)) return false;
+  const subj = normalizeSubjectCode(subjectCode);
   if (!subj) return true;
   if (PHYSICS_ONLY_DIAGRAM_KINDS.has(kind)) return subj === 'VAT_LY';
   if (CHEM_ONLY_DIAGRAM_KINDS.has(kind)) return subj === 'HOA_HOC';
   if (MATH_ONLY_DIAGRAM_KINDS.has(kind)) return subj === 'TOAN';
   if (kind === 'three_phase_circuit') return subj === 'CONG_NGHE_CN' || subj === 'VAT_LY';
   if (kind === 'ph_scale_bar') return subj === 'CONG_NGHE_NN' || subj === 'HOA_HOC' || subj === 'SINH_HOC';
-  return true;
+  if (kind === 'bar_chart') {
+    return ['TOAN', 'DIA_LY', 'LICH_SU', 'GDKT_PL', 'SINH_HOC', 'CONG_NGHE_NN', 'CONG_NGHE_CN'].includes(subj);
+  }
+  return false;
+}
+
+function hasUsableDiagramParams(spec: QuestionDiagramSpec): boolean {
+  const params = spec.params && typeof spec.params === 'object' ? (spec.params as Record<string, unknown>) : null;
+  if (!params || Object.keys(params).length === 0) return false;
+  switch (spec.kind) {
+    case 'space_oxyz':
+      return Array.isArray(params.points) && params.points.length > 0;
+    case 'bar_chart':
+      return Array.isArray(params.bars) && params.bars.length > 0;
+    case 'chem_reaction_card':
+      return Boolean(params.reactantsTex || params.productsTex);
+    case 'ph_scale_bar': {
+      const v = Number(params.phValue);
+      return Number.isFinite(v) && v >= 0 && v <= 14;
+    }
+    case 'electrochem_cell':
+      return Boolean(params.anodeMetal && params.cathodeMetal && Number.isFinite(Number(params.anodePot)) && Number.isFinite(Number(params.cathodePot)));
+    default:
+      return true;
+  }
 }
 
 function extractVerifiedSpecFromPromptOnly(
@@ -87,14 +267,14 @@ function extractVerifiedSpecFromPromptOnly(
   const raw = (promptRaw || '').trim();
   if (!raw) return null;
   const low = raw.toLowerCase();
-  const subj = (subjectCode || '').trim().toUpperCase();
+  const subj = normalizeSubjectCode(subjectCode);
   const allowSubject = (...allowed: string[]) => !subj || allowed.includes(subj);
 
-  // 0. Mạch điện 3 pha (CONG_NGHE_CN) & Thang pH (CONG_NGHE_NN) (T187)
+  // 0. Mạch điện 3 pha (CONG_NGHE_CN / VAT_LY) & Thang pH (CONG_NGHE_NN / HOA_HOC / SINH_HOC)
   if (
     allowSubject('CONG_NGHE_CN', 'VAT_LY') &&
     (low.includes('3 pha') || low.includes('ba pha')) &&
-    (low.includes('sao') || low.includes('tam giác'))
+    (low.includes('sao') || low.includes('tam giác') || low.includes('điện áp dây') || low.includes('điện áp pha') || /\bu_?d\b/i.test(raw) || /\bu_?p\b/i.test(raw))
   ) {
     const conn = low.includes('tam giác') && !low.includes('nối sao') ? 'delta' : 'star';
     const uM = raw.match(/(?:U_?d|điện áp dây)\s*(?:=|bằng|là)?\s*(\d+(?:[.,]\d+)?)\s*V/i);
@@ -113,23 +293,34 @@ function extractVerifiedSpecFromPromptOnly(
   if (
     allowSubject('CONG_NGHE_NN', 'HOA_HOC', 'SINH_HOC') &&
     phM &&
-    (low.includes('đất') || low.includes('chua') || low.includes('ao nuôi') || low.includes('vôi'))
+    (low.includes('đất') ||
+      low.includes('chua') ||
+      low.includes('ao nuôi') ||
+      low.includes('thủy sản') ||
+      low.includes('vôi') ||
+      low.includes('dung dịch') ||
+      low.includes('axit') ||
+      low.includes('acid') ||
+      low.includes('bazơ') ||
+      low.includes('base') ||
+      low.includes('chuẩn độ') ||
+      low.includes('thang ph'))
   ) {
     const phVal = Number(phM[1].replace(',', '.'));
     if (Number.isFinite(phVal) && phVal >= 0 && phVal <= 14) {
       return {
         kind: 'ph_scale_bar',
-        titleVi: `Thang pH môi trường (mốc $${phVal}$)`,
+        titleVi: `Thang pH môi trường (mốc $${formatNumClean(phVal)}$)`,
         params: {
           phValue: phVal,
           zoneLabelVi: phVal < 5.5 ? 'Chua' : phVal <= 7.5 ? 'Trung tính' : 'Kiềm',
-          markerTex: `$\\text{pH} = ${phVal}$`,
+          markerTex: `$\\text{pH} = ${formatNumClean(phVal)}$`,
         },
       };
     }
   }
 
-  // 0b. Vật lí 12 — pv_diagram, heating_curve, magnetic_loop & Hóa học 12 — electrochem_cell
+  // 0b. Vật lí — pv_diagram, heating_curve, magnetic_loop, harmonic_wave, rlc_vector_diagram, dc_circuit, wave_circuit
   if (
     allowSubject('VAT_LY') &&
     (low.includes('đẳng nhiệt') || low.includes('đẳng tích') || low.includes('đẳng áp') || low.includes('boyle') || low.includes('charles')) &&
@@ -145,16 +336,23 @@ function extractVerifiedSpecFromPromptOnly(
     const vMatches = [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*(L|lít|m³|m3)\b/gi)];
     const tCMatches = [...raw.matchAll(/(-?\d+(?:[.,]\d+)?)\s*°\s*C/g)];
     const tKMatches = [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*K\b/g)];
-    if (pMatches.length > 0 || vMatches.length > 0 || tCMatches.length > 0 || tKMatches.length > 0) {
-      const p1 = pMatches[0] ? Number(pMatches[0][1].replace(',', '.')) : 1;
+    const hasEnough =
+      (pMatches.length > 0 && vMatches.length > 0) ||
+      pMatches.length >= 2 ||
+      vMatches.length >= 2 ||
+      tCMatches.length >= 2 ||
+      tKMatches.length >= 2 ||
+      (tCMatches.length > 0 && tKMatches.length > 0);
+    if (hasEnough) {
+      const p1 = pMatches[0] ? Number(pMatches[0][1].replace(',', '.')) : null;
       const p2 = pMatches[1] ? Number(pMatches[1][1].replace(',', '.')) : null;
-      const v1 = vMatches[0] ? Number(vMatches[0][1].replace(',', '.')) : 4;
+      const v1 = vMatches[0] ? Number(vMatches[0][1].replace(',', '.')) : null;
       const v2 = vMatches[1] ? Number(vMatches[1][1].replace(',', '.')) : null;
       const t1K = tCMatches[0]
         ? Number(tCMatches[0][1].replace(',', '.')) + 273
         : tKMatches[0]
           ? Number(tKMatches[0][1].replace(',', '.'))
-          : 300;
+          : null;
       const t2K = tCMatches[1]
         ? Number(tCMatches[1][1].replace(',', '.')) + 273
         : tKMatches.length >= 2 || (tCMatches.length > 0 && tKMatches.length > 0)
@@ -174,7 +372,7 @@ function extractVerifiedSpecFromPromptOnly(
           v1,
           v2,
           vUnit: vMatches[0] && !vMatches[0][2].toLowerCase().startsWith('l') ? 'm³' : 'L',
-          t1K: Math.round(t1K),
+          t1K: t1K !== null ? Math.round(t1K) : null,
           t2K: t2K !== null ? Math.round(t2K) : null,
           askP2,
           askV2,
@@ -193,26 +391,31 @@ function extractVerifiedSpecFromPromptOnly(
   ) {
     const tMs = [...raw.matchAll(/(-?\d+(?:[.,]\d+)?)\s*°\s*C/g)].map((m) => Number(m[1].replace(',', '.')));
     const mMs = [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*(kg|g|gam)\b/gi)];
-    if (tMs.length >= 2 || (tMs.length >= 1 && (low.includes('nhiệt dung riêng') || low.includes('nhiệt hóa hơi') || low.includes('nhiệt nóng chảy')))) {
-      const tStart = tMs[0] ?? 20;
-      const hasBoil = low.includes('hóa hơi') || low.includes('sôi') || (tMs[1] !== undefined && tMs[1] >= 100);
-      const tEnd = tMs[1] ?? (hasBoil ? 100 : Math.min(100, tStart + 50));
-      let mKg = 1;
+    if (
+      tMs.length >= 2 ||
+      (tMs.length >= 1 && (low.includes('nhiệt dung riêng') || low.includes('nhiệt hóa hơi') || low.includes('nhiệt nóng chảy')))
+    ) {
+      const tStart = tMs[0];
+      const hasBoil = low.includes('hóa hơi') || low.includes('sôi');
+      const tEnd = tMs.length >= 2 ? tMs[1] : hasBoil ? 100 : null;
+      let mKg: number | null = null;
       if (mMs[0]) {
         const mv = Number(mMs[0][1].replace(',', '.'));
-        mKg = mMs[0][2].toLowerCase().startsWith('g') ? mv / 1000 : mv;
+        mKg = Number((mMs[0][2].toLowerCase().startsWith('g') ? mv / 1000 : mv).toFixed(3));
       }
-      return {
-        kind: 'heating_curve',
-        titleVi: 'Đường cong nhiệt độ theo nhiệt lượng (T–Q)',
-        params: {
-          tStart,
-          tEnd,
-          mKg: Number(mKg.toFixed(3)),
-          hasBoiling: hasBoil,
-          phaseLabel: hasBoil ? 'Hóa hơi (Lm)' : low.includes('nóng chảy') ? 'Nóng chảy (λm)' : '',
-        },
-      };
+      if (tEnd !== null) {
+        return {
+          kind: 'heating_curve',
+          titleVi: 'Đường cong nhiệt độ theo nhiệt lượng (T–Q)',
+          params: {
+            tStart,
+            tEnd,
+            mKg,
+            hasBoiling: hasBoil,
+            phaseLabel: hasBoil ? 'Hóa hơi (Lm)' : low.includes('nóng chảy') ? 'Nóng chảy (λm)' : '',
+          },
+        };
+      }
     }
   }
 
@@ -221,43 +424,153 @@ function extractVerifiedSpecFromPromptOnly(
     const sM = raw.match(/\bS\s*=\s*(\d+(?:[.,]\d+)?)\s*(m²|m2|cm²|cm2)/i);
     const aM = raw.match(/(\d+(?:[.,]\d+)?)\s*°/);
     if (bM || sM || aM) {
-      const bVal = bM ? Number(bM[1].replace(',', '.')) : 0.5;
-      const sVal = sM ? Number(sM[1].replace(',', '.')) : 0.04;
-      const givenDeg = aM ? Number(aM[1].replace(',', '.')) : 60;
+      const bVal = bM ? Number(bM[1].replace(',', '.')) : null;
+      const sVal = sM ? Number(sM[1].replace(',', '.')) : null;
+      const givenDeg = aM ? Number(aM[1].replace(',', '.')) : null;
       const refPlane = low.includes('mặt phẳng');
-      const alphaDeg = refPlane ? 90 - givenDeg : givenDeg;
+      const alphaDeg =
+        givenDeg !== null ? Math.max(0, Math.min(90, refPlane ? 90 - givenDeg : givenDeg)) : null;
       return {
         kind: 'magnetic_loop',
-        titleVi: `Khung dây trong từ trường đều B = ${String(bVal).replace('.', ',')} T`,
+        titleVi:
+          bVal !== null
+            ? `Khung dây trong từ trường đều B = ${String(bVal).replace('.', ',')} T`
+            : 'Khung dây trong từ trường đều',
         params: {
           bVal,
           sVal,
           sUnit: sM ? sM[2] : 'm²',
           givenDeg,
-          alphaDeg: Math.max(0, Math.min(90, alphaDeg)),
+          alphaDeg,
           angleRef: refPlane ? 'plane' : 'normal',
         },
       };
     }
   }
 
+  // Dao động điều hòa (hỗ trợ cả \cos và cos LaTeX + pha ban đầu φ)
+  if (
+    allowSubject('VAT_LY') &&
+    (low.includes('dao động điều hòa') || low.includes('phương trình li độ') || low.includes('sóng hình sin'))
+  ) {
+    const normHarm = raw
+      .replace(/\\cos/gi, 'cos')
+      .replace(/\\sin/gi, 'sin')
+      .replace(/\\pi/g, 'π')
+      .replace(/−/g, '-')
+      .replace(/\$/g, '');
+    const hm = normHarm.match(/\bx\s*=\s*(\d+(?:[.,]\d+)?)\s*(cos|sin)\s*\(\s*([^)]+)\)/i);
+    if (hm) {
+      const amp = Number(hm[1].replace(',', '.'));
+      const trigFn = hm[2].toLowerCase();
+      const argRaw = hm[3].trim();
+      const { phaseRad, phaseTex } = parsePhaseRadians(argRaw);
+      const isSin = trigFn === 'sin';
+      const effectivePhaseRad = isSin ? phaseRad - Math.PI / 2 : phaseRad;
+      const argTex = argRaw.replace(/π/g, '\\pi ');
+      const unitM = raw.match(/\(\s*(cm|mm|m)\s*\)/i);
+      const unit = unitM ? unitM[1] : 'cm';
+      return {
+        kind: 'harmonic_wave',
+        titleVi: `Đồ thị li độ $x = ${hm[1]}\\${trigFn}(${argTex})\\text{ (${unit})}$`,
+        params: {
+          amplitudeNum: amp,
+          posAmpTex: `$+${hm[1]}\\text{ ${unit}}$`,
+          negAmpTex: `$-${hm[1]}\\text{ ${unit}}$`,
+          formulaTex: `$x = ${hm[1]}\\${trigFn}(${argTex})$`,
+          phaseRad: effectivePhaseRad,
+          phaseTex: phaseTex ? `$\\varphi = ${phaseTex}$` : '$\\varphi = 0$',
+        },
+      };
+    }
+  }
+
+  // Giản đồ vectơ RLC (R, Z_L, Z_C, độ lệch pha)
+  if (allowSubject('VAT_LY')) {
+    const rM = raw.match(/\bR\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)?/i);
+    const zlM = raw.match(/Z_?\{?L\}?\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)?/i);
+    const zcM = raw.match(/Z_?\{?C\}?\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)?/i);
+    const wantsVector =
+      low.includes('giản đồ vectơ') ||
+      low.includes('giản đồ véc tơ') ||
+      low.includes('fresnel') ||
+      ((zlM !== null || zcM !== null) && (low.includes('tổng trở') || low.includes('độ lệch pha') || low.includes('rlc')));
+    if (wantsVector && (rM || zlM || zcM)) {
+      const rVal = rM ? Number(rM[1].replace(',', '.')) : null;
+      const zlVal = zlM ? Number(zlM[1].replace(',', '.')) : 0;
+      const zcVal = zcM ? Number(zcM[1].replace(',', '.')) : 0;
+      const hasR = rVal !== null && rVal > 0;
+      const zVal = hasR ? Math.sqrt(rVal * rVal + (zlVal - zcVal) * (zlVal - zcVal)) : null;
+      const phiDeg = hasR ? Math.round((Math.atan2(zlVal - zcVal, rVal) * 180) / Math.PI) : null;
+      return {
+        kind: 'rlc_vector_diagram',
+        titleVi: 'Giản đồ vectơ tổng trở mạch $R-L-C$',
+        params: {
+          rVal,
+          zlVal: zlM ? zlVal : null,
+          zcVal: zcM ? zcVal : null,
+          zVal: zVal !== null ? Number(zVal.toFixed(1)) : null,
+          phiDeg,
+        },
+      };
+    }
+  }
+
+  // Mạch điện một chiều (DC circuit)
+  if (
+    allowSubject('VAT_LY') &&
+    !low.includes('xoay chiều') &&
+    !low.includes('rlc') &&
+    !low.includes('3 pha') &&
+    !low.includes('ba pha') &&
+    (low.includes('mạch điện một chiều') ||
+      low.includes('mạch một chiều') ||
+      low.includes('nguồn điện một chiều') ||
+      (low.includes('suất điện động') && low.includes('điện trở trong')) ||
+      ((low.includes('điện trở tương đương') || low.includes('mắc nối tiếp') || low.includes('mắc song song')) &&
+        /R_?\{?1\}?\s*=|R_?\{?2\}?\s*=/i.test(raw)))
+  ) {
+    const emfM = raw.match(/(?:\\mathcal\{E\}|ℰ|E|suất điện động)\s*(?:=|là|bằng)?\s*(\d+(?:[.,]\d+)?)\s*V/i);
+    const riM = raw.match(/\br\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)/i);
+    const r1M = raw.match(/\bR_?\{?1\}?\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)/i);
+    const r2M = raw.match(/\bR_?\{?2\}?\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)/i);
+    const rSingleM = raw.match(/\bR\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)/i);
+    if (emfM || riM || r1M || r2M || rSingleM) {
+      const connection = low.includes('song song') ? 'parallel' : r1M && r2M ? 'series' : 'single';
+      return {
+        kind: 'dc_circuit',
+        titleVi:
+          connection === 'parallel'
+            ? 'Sơ đồ mạch một chiều ($R_1 \\parallel R_2$)'
+            : connection === 'series'
+              ? 'Sơ đồ mạch một chiều ($R_1$ nt $R_2$)'
+              : 'Sơ đồ mạch điện một chiều',
+        params: {
+          connection,
+          emfVal: emfM ? Number(emfM[1].replace(',', '.')) : null,
+          rInternal: riM ? Number(riM[1].replace(',', '.')) : null,
+          r1Val: r1M ? Number(r1M[1].replace(',', '.')) : rSingleM ? Number(rSingleM[1].replace(',', '.')) : null,
+          r2Val: r2M ? Number(r2M[1].replace(',', '.')) : null,
+        },
+      };
+    }
+  }
+
+  // Hóa học — pin điện hóa Galvani (hỗ trợ cả E°(Cu²⁺/Cu) lẫn E°_Zn2+/Zn không ngoặc)
   if (allowSubject('HOA_HOC') && (low.includes('pin điện') || low.includes('suất điện động') || low.includes('điện cực chuẩn'))) {
-    const pairs = [...raw.matchAll(/E°?\s*\(\s*([A-Z][a-z]?)[^)]*\)\s*=\s*([+\-−]?\d+(?:[.,]\d+)?)\s*V/g)];
+    const pairs = parseElectrochemPairs(raw);
     if (pairs.length >= 2) {
-      const m1 = pairs[0][1];
-      const v1 = Number(pairs[0][2].replace('−', '-').replace(',', '.'));
-      const m2 = pairs[1][1];
-      const v2 = Number(pairs[1][2].replace('−', '-').replace(',', '.'));
-      const [anodeMetal, anodePot, cathodeMetal, cathodePot] = v1 <= v2 ? [m1, v1, m2, v2] : [m2, v2, m1, v1];
+      const [first, second] = pairs;
+      const [anode, cathode] = first.potential <= second.potential ? [first, second] : [second, first];
       const hideEmf = low.includes('bằng:') || low.includes('bao nhiêu v') || low.includes('tính suất điện động') || low.includes('e°_pin');
       return {
         kind: 'electrochem_cell',
-        titleVi: `Pin điện hóa ${anodeMetal}–${cathodeMetal}`,
+        titleVi: `Pin điện hóa ${anode.metal}–${cathode.metal}`,
         params: {
-          anodeMetal,
-          anodePot,
-          cathodeMetal,
-          cathodePot,
+          anodeMetal: anode.metal,
+          anodePot: anode.potential,
+          cathodeMetal: cathode.metal,
+          cathodePot: cathode.potential,
           hideEmf,
           hidePolarity: low.includes('cực dương') || low.includes('cực âm'),
         },
@@ -265,17 +578,17 @@ function extractVerifiedSpecFromPromptOnly(
     }
   }
 
-  // 1. Khối trụ / khối nón
+  // 1. Khối trụ / khối nón (CHỈ TOAN)
   const hasCyl = allowSubject('TOAN') && (low.includes('hình trụ') || low.includes('khối trụ'));
   const hasCone = allowSubject('TOAN') && (low.includes('hình nón') || low.includes('khối nón'));
   if (hasCyl || hasCone) {
-    const rM = raw.match(/bán\s+kính(?:\s+đáy)?\s*(?:là\s*)?([rR](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm)?)?)/i);
-    const hM = raw.match(/chiều\s+cao(?:\s+phần\s+hình\s+trụ)?\s*(?:là\s*)?([hH](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm)?)?)/i);
-    const cM = raw.match(/(\d+\s*π\s*(?:m²|cm²|mét\s*vuông)|[HhSsVv]\s*=\s*\d+(?:[.,]\d+)?\s*π?\s*(?:m²|m³|m)?)/i);
-    const rLbl = rM ? rM[1].trim() : 'r';
-    const hLbl = hM ? hM[1].trim() : 'h';
+    const rM = raw.match(/bán\s+kính(?:\s+đáy)?\s*(?:là|bằng)?\s*([rR](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)?|\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)/i);
+    const hM = raw.match(/chiều\s+cao(?:\s+phần\s+hình\s+trụ)?\s*(?:là|bằng)?\s*([hH](?:\s*=\s*\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)?|\d+(?:[.,]\d+)?\s*(?:m|cm|dm)?)/i);
+    const cM = raw.match(/(\d+\s*π\s*(?:m²|cm²|mét\s*vuông)|[HhSsVv]\s*=\s*\d+(?:[.,]\d+)?\s*π?\s*(?:m²|m³|m|cm²|cm³)?)/i);
+    const rLbl = rM ? stripTrailingPunct(rM[1]) : 'r';
+    const hLbl = hM ? stripTrailingPunct(hM[1]) : 'h';
     const coneLbl = low.includes('cao bằng r') ? 'r' : 'h_1';
-    const cLbl = cM ? cM[1].replace(/mét\s*vuông/i, 'm²').trim() : '';
+    const cLbl = cM ? stripTrailingPunct(cM[1].replace(/mét\s*vuông/i, 'm²')) : '';
     return {
       kind: 'cylinder_cone',
       titleVi:
@@ -299,19 +612,31 @@ function extractVerifiedSpecFromPromptOnly(
     };
   }
 
-  // 2. Hình chóp / Tứ diện có đỉnh và chân đường cao chuẩn
+  // 2. Hình chóp / Tứ diện (CHỈ TOAN) — hỗ trợ SA/SB/SC/SD/SO/SH ⊥ đáy & cắt dấu phẩy thừa
   if (allowSubject('TOAN') && (low.includes('hình chóp') || low.includes('khối chóp') || low.includes('tứ diện'))) {
     const pyrM = raw.match(/\b([A-Z])\.([A-Z]{3,4})\b/);
     const apex = pyrM ? pyrM[1] : 'S';
     const baseStr = pyrM ? pyrM[2] : low.includes('abcd') ? 'ABCD' : 'ABC';
-    const isRegularOrSO =
+    let perpTarget = 'A';
+    const perpM = raw.match(new RegExp(`\\b${apex}([A-Z])\\s*(?:⊥|\\\\perp|vuông\\s+góc)`, 'i'));
+    if (
       low.includes('chóp đều') ||
       low.includes('chóp tứ giác đều') ||
-      new RegExp(`\\b${apex}O\\s*(?:⊥|vuông\\s+góc)`, 'i').test(raw);
-    const isSH = new RegExp(`\\b${apex}H\\s*(?:⊥|vuông\\s+góc)`, 'i').test(raw);
-    const perpTarget = isRegularOrSO ? 'O' : isSH ? 'H' : 'A';
-    const altM = raw.match(/\b(S[AHO]\s*=\s*[0-9a-zA-Z√.,]+)/);
-    const altLbl = altM ? altM[1] : `${apex}${perpTarget}`;
+      new RegExp(`\\b${apex}O\\s*(?:⊥|\\\\perp|vuông\\s+góc)`, 'i').test(raw)
+    ) {
+      perpTarget = 'O';
+    } else if (perpM) {
+      const candidate = perpM[1].toUpperCase();
+      if (candidate === 'O' || candidate === 'H' || baseStr.includes(candidate)) {
+        perpTarget = candidate;
+      }
+    }
+    const altM = raw.match(new RegExp(`\\b(${apex}${perpTarget}\\s*=\\s*[0-9a-zA-Z√.,]+)`))
+      || raw.match(/\b(S[ABCDHO]\s*=\s*[0-9a-zA-Z√.,]+)/);
+    const altLbl = stripTrailingPunct(altM ? altM[1] : `${apex}${perpTarget}`);
+    const edges = [...raw.matchAll(/\b((?:AB|BC|CD|AD|AC|BD)\s*=\s*[0-9a-zA-Z√.,]+)/g)]
+      .slice(0, 3)
+      .map((m) => stripTrailingPunct(m[1]));
     return {
       kind: 'space_pyramid',
       titleVi: `Hình không gian $${apex}.${baseStr}$`,
@@ -321,11 +646,12 @@ function extractVerifiedSpecFromPromptOnly(
         perpTarget,
         altitudeLabel: altLbl,
         altitudeTex: toInlineTex(altLbl),
+        ...(edges.length > 0 ? { baseEdges: edges, baseEdgesTex: edges.map((e) => toInlineTex(e)) } : {}),
       },
     };
   }
 
-  // 3. Hệ trục Oxyz CHỈ KHI câu chữ có "Oxyz" và tọa độ / mặt cầu thật
+  // 3. Hệ trục Oxyz CHỈ TOAN và có tọa độ / mặt cầu thật
   if (allowSubject('TOAN') && low.includes('oxyz')) {
     const pts: OxyzPoint[] = [];
     const rePt = /\b([A-Z])\s*\(\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*[;,]\s*([-+]?\d+(?:[.,]\d+)?)\s*\)/g;
@@ -344,7 +670,10 @@ function extractVerifiedSpecFromPromptOnly(
     }
     let sphereRadius: number | undefined;
     if (low.includes('mặt cầu')) {
-      const sph = raw.match(/\(\s*x\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)²\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)²\s*=\s*(\d+)/);
+      const normSph = raw.replace(/²/g, '^2').replace(/−/g, '-');
+      const sph = normSph.match(
+        /\(\s*x\s*([+-]\s*\d+)\s*\)\^2\s*\+\s*\(\s*y\s*([+-]\s*\d+)\s*\)\^2\s*\+\s*\(\s*z\s*([+-]\s*\d+)\s*\)\^2\s*=\s*(\d+)/
+      );
       if (sph) {
         const ix = -Number(sph[1].replace(/\s+/g, ''));
         const iy = -Number(sph[2].replace(/\s+/g, ''));
@@ -374,24 +703,56 @@ function extractVerifiedSpecFromPromptOnly(
     }
   }
 
-  // 4. Đồ thị hàm phân thức y = (ax + b)/(x + d) hoặc Parabol
-  if (low.includes('đồ thị') || low.includes('tiệm cận') || low.includes('parabol')) {
-    const compact = raw.replace(/\s+/g, '');
+  // 4. Bảng biến thiên & Đồ thị hàm số (CHỈ TOAN, hỗ trợ hệ số phân số \frac{1}{3} và BBT phân thức)
+  if (allowSubject('TOAN')) {
+    const compact = raw
+      .replace(/\s+/g, '')
+      .replace(/\$/g, '')
+      .replace(/−/g, '-')
+      .replace(/\\dfrac/g, '\\frac')
+      .replace(/³/g, '^3')
+      .replace(/²/g, '^2');
+
     const ratM = compact.match(
       /y=(?:\\frac\{([-+]?\d*)x([+-]\d+)\}\{([-+]?\d*)x([+-]\d+)\}|\(?([-+]?\d*)x([+-]\d+)\)?\/\(([-+]?\d*)x([+-]\d+)\))/
     );
-    if (ratM) {
+    const wantsBBT =
+      low.includes('bảng biến thiên') ||
+      low.includes('cực trị') ||
+      low.includes('đơn điệu') ||
+      low.includes('đồng biến') ||
+      low.includes('nghịch biến');
+    const wantsGraph = low.includes('đồ thị') || low.includes('tiệm cận') || low.includes('parabol');
+
+    if (ratM && (wantsBBT || wantsGraph)) {
       const aRaw = ratM[1] !== undefined ? ratM[1] : ratM[5];
       const bRaw = ratM[2] !== undefined ? ratM[2] : ratM[6];
       const cRaw = ratM[3] !== undefined ? ratM[3] : ratM[7];
       const dRaw = ratM[4] !== undefined ? ratM[4] : ratM[8];
-      const a = aRaw === '-' ? -1 : aRaw === '' || aRaw === '+' ? 1 : Number(aRaw);
-      const b = Number(bRaw);
-      const c = cRaw === '-' ? -1 : cRaw === '' || cRaw === '+' ? 1 : Number(cRaw);
-      const d = Number(dRaw);
+      const a = parseCoeffValue(aRaw, true);
+      const b = parseCoeffValue(bRaw, false);
+      const c = parseCoeffValue(cRaw, true);
+      const d = parseCoeffValue(dRaw, false);
       if (Math.abs(c) > 1e-6 && Math.abs(a * d - b * c) > 1e-6) {
         const xAsym = Number((-d / c).toFixed(2));
         const yAsym = Number((a / c).toFixed(2));
+        if (wantsBBT && !low.includes('đồ thị')) {
+          const adSign = a * d - b * c > 0 ? 1 : -1;
+          return {
+            kind: 'variation_table',
+            titleVi: `Bảng biến thiên hàm phân thức (TCĐ $x = ${xAsym}$)`,
+            params: {
+              tableType: 'rational',
+              hasAsymptote: true,
+              xAsym,
+              yAsym,
+              xAsymTex: `$x = ${xAsym}$`,
+              yAsymTex: `$y = ${yAsym}$`,
+              adSign,
+              aSign: adSign,
+            },
+          };
+        }
         return {
           kind: 'function_graph',
           titleVi: `Đồ thị hàm phân thức & tiệm cận $x = ${xAsym}$, $y = ${yAsym}$`,
@@ -409,6 +770,118 @@ function extractVerifiedSpecFromPromptOnly(
         };
       }
     }
+
+    // Hàm bậc ba: hỗ trợ hệ số phân số như \frac{1}{3}x^3 - x^2 + 2
+    const coefToken = '(?:[-+]?\\\\frac\\{[-+]?\\d+(?:[.,]\\d+)?\\}\\{[-+]?\\d+(?:[.,]\\d+)?\\}|[-+]?\\d+(?:[.,]\\d+)?\\/\\d+(?:[.,]\\d+)?|[-+]?\\d*(?:[.,]\\d+)?)';
+    const cubRe = new RegExp(
+      `y=(${coefToken})x\\^3(${coefToken}x\\^2)?(${coefToken}x)?([-+]\\d+(?:[.,]\\d+)?)?`
+    );
+    const cubM = compact.match(cubRe);
+    if (cubM && (wantsBBT || wantsGraph)) {
+      const a3 = parseCoeffValue(cubM[1], true);
+      const b3 = cubM[2] ? parseCoeffValue(cubM[2].replace(/x\^2$/, ''), true) : 0;
+      const c3 = cubM[3] ? parseCoeffValue(cubM[3].replace(/x$/, ''), true) : 0;
+      const d3 = cubM[4] ? parseCoeffValue(cubM[4], false) : 0;
+      const disc = b3 * b3 - 3 * a3 * c3;
+      if (Math.abs(a3) > 1e-9 && disc > 1e-9 && wantsBBT) {
+        const sqrtD = Math.sqrt(disc);
+        const rA = (-b3 - sqrtD) / (3 * a3);
+        const rB = (-b3 + sqrtD) / (3 * a3);
+        const [x1, x2] = rA < rB ? [rA, rB] : [rB, rA];
+        const x1r = Number(x1.toFixed(2));
+        const x2r = Number(x2.toFixed(2));
+        const y1r = Number((a3 * x1r * x1r * x1r + b3 * x1r * x1r + c3 * x1r + d3).toFixed(2));
+        const y2r = Number((a3 * x2r * x2r * x2r + b3 * x2r * x2r + c3 * x2r + d3).toFixed(2));
+        return {
+          kind: 'variation_table',
+          titleVi: 'Bảng biến thiên hàm số bậc ba',
+          params: {
+            tableType: 'cubic',
+            aSign: a3 > 0 ? 1 : -1,
+            x1: formatNumClean(x1r),
+            x2: formatNumClean(x2r),
+            y1: formatNumClean(y1r),
+            y2: formatNumClean(y2r),
+            x1Tex: `$${formatNumClean(x1r)}$`,
+            x2Tex: `$${formatNumClean(x2r)}$`,
+            y1Tex: `$${formatNumClean(y1r)}$`,
+            y2Tex: `$${formatNumClean(y2r)}$`,
+          },
+        };
+      }
+      if (Math.abs(a3) > 1e-9 && wantsGraph) {
+        const vx = disc > 0 ? -b3 / (3 * a3) : 0;
+        const vy = a3 * vx * vx * vx + b3 * vx * vx + c3 * vx + d3;
+        return {
+          kind: 'function_graph',
+          titleVi: 'Đồ thị hàm số bậc ba',
+          params: {
+            graphType: 'polynomial',
+            coeffs: [a3, b3, c3, d3],
+            vertexX: Number(vx.toFixed(2)),
+            vertexY: Number(vy.toFixed(2)),
+          },
+        };
+      }
+    }
+
+    // Parabol: CHỈ khi có đồ thị / parabol
+    const quadM = !compact.includes('x^3')
+      ? compact.match(new RegExp(`y=(${coefToken})x\\^2(${coefToken}x)?([-+]\\d+(?:[.,]\\d+)?)?`))
+      : null;
+    if (quadM && wantsGraph) {
+      const qa = parseCoeffValue(quadM[1], true);
+      const qb = quadM[2] ? parseCoeffValue(quadM[2].replace(/x$/, ''), true) : 0;
+      const qc = quadM[3] ? parseCoeffValue(quadM[3], false) : 0;
+      if (Math.abs(qa) > 1e-9) {
+        const xv = Number((-qb / (2 * qa)).toFixed(2));
+        const yv = Number((qa * xv * xv + qb * xv + qc).toFixed(2));
+        return {
+          kind: 'function_graph',
+          titleVi: `Đồ thị Parabol đỉnh $I(${formatNumClean(xv)};\\,${formatNumClean(yv)})$`,
+          params: {
+            graphType: 'polynomial',
+            coeffs: [0, qa, qb, qc],
+            vertexX: xv,
+            vertexY: yv,
+            vertexTex: `$I(${formatNumClean(xv)};\\,${formatNumClean(yv)})$`,
+          },
+        };
+      }
+    }
+  }
+
+  // 5. Biểu đồ cột / mẫu số liệu ghép nhóm (>= 3 cột thật)
+  if (
+    allowSubject('TOAN', 'DIA_LY', 'LICH_SU', 'GDKT_PL', 'SINH_HOC', 'CONG_NGHE_NN', 'CONG_NGHE_CN') &&
+    (low.includes('ghép nhóm') || low.includes('biểu đồ') || low.includes('bảng số liệu'))
+  ) {
+    const bars: BarDatum[] = [];
+    for (const bm of raw.matchAll(/(\[\s*\d+\s*;\s*\d+\s*\))\s*:\s*(\d+(?:[.,]\d+)?)/g)) {
+      const cleanLbl = bm[1].replace(/\s+/g, '');
+      bars.push({
+        label: cleanLbl,
+        labelTex: `$${cleanLbl.replace(';', ';\\,')}$`,
+        value: Number(bm[2].replace(',', '.')),
+      });
+    }
+    if (bars.length < 3) {
+      bars.length = 0;
+      for (const ym of raw.matchAll(/\b(20\d{2})\s*[:\-–]\s*(\d+(?:[.,]\d+)?)/g)) {
+        bars.push({
+          label: ym[1],
+          labelTex: `$${ym[1]}$`,
+          value: Number(ym[2].replace(',', '.')),
+        });
+      }
+    }
+    if (bars.length >= 3) {
+      return {
+        kind: 'bar_chart',
+        titleVi: 'Biểu đồ số liệu của đề bài',
+        params: { bars: bars.slice(0, 5) },
+      };
+    }
   }
 
   if (
@@ -417,14 +890,18 @@ function extractVerifiedSpecFromPromptOnly(
       low.includes('rlc nối tiếp') ||
       (low.includes('điện áp xoay chiều') && (low.includes('cuộn cảm') || low.includes('tụ điện'))))
   ) {
+    const rM = raw.match(/\bR\s*=\s*(\d+(?:[.,]\d+)?)\s*(?:Ω|\\Omega|ôm)/i);
+    const uM = raw.match(/u\s*=\s*([0-9]+(?:[.,]\d+)?(?:\s*(?:√2|\\sqrt\{2\}))?)\s*(?:\\?cos)\s*\(\s*([^)]+)\)/i);
     return {
       kind: 'wave_circuit',
       titleVi: 'Sơ đồ đoạn mạch điện xoay chiều $R - L - C$ nối tiếp',
       params: {
-        rTex: '$R$',
+        rTex: rM ? `$R = ${rM[1]}\\,\\Omega$` : '$R$',
         lTex: '$L$',
         cTex: '$C$',
-        uTex: '$u_{AB} = U_0\\cos(\\omega t + \\varphi)$',
+        uTex: uM
+          ? `$u = ${uM[1].replace('√2', '\\sqrt{2}')}\\cos(${uM[2].trim().replace(/π/g, '\\pi ')})$`
+          : '$u_{AB} = U_0\\cos(\\omega t + \\varphi)$',
       },
     };
   }
@@ -438,16 +915,17 @@ function resolveVerifiedSpec(
 ): QuestionDiagramSpec | null {
   const spec = explicitSpec ?? question.diagramSpec ?? null;
   if (spec && typeof spec === 'object' && spec.kind) {
-    if (!isDiagramAllowedForSubject(spec.kind, question.subjectCode)) {
-      return null;
-    }
-    const params = spec.params && typeof spec.params === 'object' ? spec.params : null;
-    if (params && Object.keys(params).length > 0) {
+    if (isDiagramAllowedForSubject(spec.kind, question.subjectCode) && hasUsableDiagramParams(spec)) {
       return spec;
+    }
+    // If explicit spec was invalid/wrong-subject, reject it; only re-infer from prompt if subject-allowed.
+    const subj = normalizeSubjectCode(question.subjectCode);
+    if (spec.kind && !isDiagramAllowedForSubject(spec.kind, subj) && PHYSICS_ONLY_DIAGRAM_KINDS.has(spec.kind) && subj === 'HOA_HOC') {
+      return null;
     }
   }
   const inferred = extractVerifiedSpecFromPromptOnly(question.prompt || '', question.subjectCode);
-  if (inferred && !isDiagramAllowedForSubject(inferred.kind, question.subjectCode)) {
+  if (inferred && (!isDiagramAllowedForSubject(inferred.kind, question.subjectCode) || !hasUsableDiagramParams(inferred))) {
     return null;
   }
   return inferred;
@@ -497,7 +975,7 @@ const TexPin: React.FC<TexPinProps> = ({
         borderRadius: bg ? 4 : undefined,
       }}
     >
-      <MathText text={toInlineTex(tex)} />
+      <MathText text={formatTexPinContent(tex)} />
     </div>
   );
 };
@@ -552,7 +1030,7 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
     const constraintTex = String(params.constraintTex || params.constraintLabel || '');
 
     return (
-      <div style={boxStyle} aria-label="Mô hình khối tròn xoay chuẩn LaTeX" data-diagram-kind="cylinder_cone">
+      <div style={boxStyle} aria-label="Mô hình khối tròn xoay" data-diagram-kind="cylinder_cone">
         {titleEl}
         <div style={stageWrapStyle(170)}>
           <svg viewBox="0 0 300 170" width="100%" height="100%" role="img">
@@ -708,7 +1186,7 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
     const spherePxR = sphereR ? Math.max(18, Math.min(34, sphereR * scale * 0.55)) : 0;
 
     return (
-      <div style={boxStyle} aria-label="Hệ trục Oxyz chuẩn LaTeX theo đề" data-diagram-kind="space_oxyz">
+      <div style={boxStyle} aria-label="Hệ trục Oxyz theo đề" data-diagram-kind="space_oxyz">
         {titleEl}
         <div style={stageWrapStyle(170)}>
           <svg viewBox="0 0 300 170" width="100%" height="100%" role="img">
@@ -803,111 +1281,153 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
     const baseVerts = Array.isArray(params.baseVertices)
       ? params.baseVertices.map(String)
       : ['A', 'B', 'C'];
-    const perpTarget = String(params.perpTarget || 'A');
-    const altTex = String(params.altitudeTex || params.altitudeLabel || '');
-    const baseEdgesRaw = Array.isArray(params.baseEdgesTex)
+    const perpTarget = String(params.perpTarget || 'A').toUpperCase();
+    const altRaw = stripTrailingPunct(String(params.altitudeTex || params.altitudeLabel || ''));
+    const altTex = altRaw ? altRaw.replace(/([,;])\$$/, '$') : '';
+    const baseEdgesRaw = (Array.isArray(params.baseEdgesTex)
       ? params.baseEdgesTex.map(String)
       : Array.isArray(params.baseEdges)
         ? params.baseEdges.map(String)
-        : [];
+        : []
+    )
+      .map((e) => stripTrailingPunct(e).replace(/([,;])\$$/, '$'))
+      .filter(Boolean);
     const isQuad = baseVerts.length >= 4;
     const centeredApex = perpTarget === 'O' || perpTarget === 'H';
 
+    const triPts: Record<string, { x: number; y: number }> = centeredApex
+      ? { A: { x: 76, y: 122 }, B: { x: 154, y: 150 }, C: { x: 230, y: 122 }, O: { x: 152, y: 128 }, H: { x: 152, y: 128 } }
+      : { A: { x: 86, y: 118 }, B: { x: 154, y: 148 }, C: { x: 232, y: 118 } };
+    const quadPts: Record<string, { x: number; y: number }> = {
+      A: { x: 92, y: 110 },
+      B: { x: 56, y: 144 },
+      C: { x: 190, y: 144 },
+      D: { x: 226, y: 110 },
+      O: { x: 141, y: 127 },
+      H: { x: 141, y: 127 },
+    };
+    const baseMap = isQuad ? quadPts : triPts;
+    const resolveBaseKey = (target: string): string => {
+      if (target === 'O' || target === 'H') return target;
+      const idx = baseVerts.findIndex((v) => v.toUpperCase() === target);
+      if (isQuad) return ['A', 'B', 'C', 'D'][idx >= 0 && idx < 4 ? idx : 0];
+      return ['A', 'B', 'C'][idx >= 0 && idx < 3 ? idx : 0];
+    };
+    const footKey = resolveBaseKey(perpTarget);
+    const footPt = baseMap[footKey] || baseMap.A;
+    const apexPt = { x: footPt.x, y: centeredApex ? 20 : 22 };
+    const raDirX = footPt.x > 180 ? -9 : 9;
+
     return (
-      <div style={boxStyle} aria-label="Hình không gian khối chóp chuẩn LaTeX" data-diagram-kind="space_pyramid">
+      <div style={boxStyle} aria-label="Hình không gian khối chóp" data-diagram-kind="space_pyramid">
         {titleEl}
         <div style={stageWrapStyle(170)}>
           <svg viewBox="0 0 300 170" width="100%" height="100%" role="img">
-            {!isQuad && !centeredApex && (
+            {!isQuad ? (
               <>
-                {/* SA ⊥ (ABC): đỉnh S thẳng đứng ngay trên A(86, 118) */}
-                <line x1="86" y1="24" x2="86" y2="118" stroke="#1A6B54" strokeWidth="1.9" />
-                <line x1="86" y1="24" x2="154" y2="148" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="86" y1="24" x2="232" y2="118" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="86" y1="118" x2="154" y2="148" stroke="#1F2421" strokeWidth="1.8" />
-                <line x1="154" y1="148" x2="232" y2="118" stroke="#1F2421" strokeWidth="1.8" />
-                <line x1="86" y1="118" x2="232" y2="118" stroke="#7A8681" strokeDasharray="4 3" strokeWidth="1.3" />
-                <polyline points="86,108 96,108 96,118" fill="none" stroke="#C84B31" strokeWidth="1.3" />
+                {centeredApex && (
+                  <line x1={apexPt.x} y1={apexPt.y} x2={footPt.x} y2={footPt.y} stroke="#C84B31" strokeDasharray="3 3" strokeWidth="1.5" />
+                )}
+                {(['A', 'B', 'C'] as const).map((k) => {
+                  const p = triPts[k];
+                  const isAlt = !centeredApex && k === footKey;
+                  return (
+                    <line
+                      key={`edge_s_${k}`}
+                      x1={apexPt.x}
+                      y1={apexPt.y}
+                      x2={p.x}
+                      y2={p.y}
+                      stroke={isAlt ? '#C84B31' : '#1A6B54'}
+                      strokeWidth={isAlt ? '2.0' : '1.8'}
+                    />
+                  );
+                })}
+                <line x1={triPts.A.x} y1={triPts.A.y} x2={triPts.B.x} y2={triPts.B.y} stroke="#1F2421" strokeWidth="1.8" />
+                <line x1={triPts.B.x} y1={triPts.B.y} x2={triPts.C.x} y2={triPts.C.y} stroke="#1F2421" strokeWidth="1.8" />
+                <line x1={triPts.A.x} y1={triPts.A.y} x2={triPts.C.x} y2={triPts.C.y} stroke="#7A8681" strokeDasharray="4 3" strokeWidth="1.3" />
+                <polyline
+                  points={`${footPt.x},${footPt.y - 9} ${footPt.x + raDirX},${footPt.y - 9} ${footPt.x + raDirX},${footPt.y}`}
+                  fill="none"
+                  stroke="#C84B31"
+                  strokeWidth="1.3"
+                />
               </>
-            )}
-            {!isQuad && centeredApex && (
+            ) : (
               <>
-                {/* Chóp đều S.ABC: SO ⊥ (ABC) tại trọng tâm O(152, 126) */}
-                <line x1="152" y1="22" x2="76" y2="122" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="152" y1="22" x2="154" y2="150" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="152" y1="22" x2="230" y2="122" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="76" y1="122" x2="154" y2="150" stroke="#1F2421" strokeWidth="1.8" />
-                <line x1="154" y1="150" x2="230" y2="122" stroke="#1F2421" strokeWidth="1.8" />
-                <line x1="76" y1="122" x2="230" y2="122" stroke="#7A8681" strokeDasharray="4 3" strokeWidth="1.3" />
-                <line x1="152" y1="22" x2="152" y2="128" stroke="#C84B31" strokeDasharray="3 3" strokeWidth="1.5" />
-                <polyline points="152,119 160,119 160,128" fill="none" stroke="#C84B31" strokeWidth="1.2" />
-              </>
-            )}
-            {isQuad && !centeredApex && (
-              <>
-                {/* S.ABCD có SA ⊥ (ABCD): S(92, 22) thẳng đứng trên A(92, 110) */}
-                <line x1="92" y1="22" x2="92" y2="110" stroke="#1A6B54" strokeWidth="1.7" strokeDasharray="4 3" />
-                <line x1="92" y1="22" x2="56" y2="144" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="92" y1="22" x2="190" y2="144" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="92" y1="22" x2="226" y2="110" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="92" y1="110" x2="56" y2="144" stroke="#7A8681" strokeDasharray="4 3" strokeWidth="1.3" />
-                <line x1="92" y1="110" x2="226" y2="110" stroke="#7A8681" strokeDasharray="4 3" strokeWidth="1.3" />
-                <line x1="56" y1="144" x2="190" y2="144" stroke="#1F2421" strokeWidth="1.8" />
-                <line x1="190" y1="144" x2="226" y2="110" stroke="#1F2421" strokeWidth="1.8" />
-                <polyline points="92,101 101,101 101,110" fill="none" stroke="#C84B31" strokeWidth="1.3" />
-              </>
-            )}
-            {isQuad && centeredApex && (
-              <>
-                {/* Chóp tứ giác đều S.ABCD: SO ⊥ (ABCD) tại giao hai đường chéo O(141, 127) */}
-                <line x1="92" y1="110" x2="190" y2="144" stroke="#9AA5A0" strokeDasharray="3 3" strokeWidth="1.1" />
-                <line x1="56" y1="144" x2="226" y2="110" stroke="#9AA5A0" strokeDasharray="3 3" strokeWidth="1.1" />
-                <line x1="141" y1="20" x2="141" y2="127" stroke="#C84B31" strokeDasharray="3 3" strokeWidth="1.5" />
-                <line x1="141" y1="20" x2="92" y2="110" stroke="#1A6B54" strokeDasharray="4 3" strokeWidth="1.4" />
-                <line x1="141" y1="20" x2="56" y2="144" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="141" y1="20" x2="190" y2="144" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="141" y1="20" x2="226" y2="110" stroke="#1A6B54" strokeWidth="1.8" />
-                <line x1="92" y1="110" x2="56" y2="144" stroke="#7A8681" strokeDasharray="4 3" strokeWidth="1.3" />
-                <line x1="92" y1="110" x2="226" y2="110" stroke="#7A8681" strokeDasharray="4 3" strokeWidth="1.3" />
-                <line x1="56" y1="144" x2="190" y2="144" stroke="#1F2421" strokeWidth="1.8" />
-                <line x1="190" y1="144" x2="226" y2="110" stroke="#1F2421" strokeWidth="1.8" />
-                <polyline points="141,118 149,118 149,127" fill="none" stroke="#C84B31" strokeWidth="1.2" />
+                {centeredApex && (
+                  <>
+                    <line x1={quadPts.A.x} y1={quadPts.A.y} x2={quadPts.C.x} y2={quadPts.C.y} stroke="#9AA5A0" strokeDasharray="3 3" strokeWidth="1.1" />
+                    <line x1={quadPts.B.x} y1={quadPts.B.y} x2={quadPts.D.x} y2={quadPts.D.y} stroke="#9AA5A0" strokeDasharray="3 3" strokeWidth="1.1" />
+                    <line x1={apexPt.x} y1={apexPt.y} x2={footPt.x} y2={footPt.y} stroke="#C84B31" strokeDasharray="3 3" strokeWidth="1.5" />
+                  </>
+                )}
+                {(['A', 'B', 'C', 'D'] as const).map((k) => {
+                  const p = quadPts[k];
+                  const isAlt = !centeredApex && k === footKey;
+                  const isHidden = k === 'A' && !isAlt;
+                  return (
+                    <line
+                      key={`edge_q_${k}`}
+                      x1={apexPt.x}
+                      y1={apexPt.y}
+                      x2={p.x}
+                      y2={p.y}
+                      stroke={isAlt ? '#C84B31' : '#1A6B54'}
+                      strokeDasharray={isHidden ? '4 3' : undefined}
+                      strokeWidth={isAlt ? '2.0' : '1.7'}
+                    />
+                  );
+                })}
+                <line x1={quadPts.A.x} y1={quadPts.A.y} x2={quadPts.B.x} y2={quadPts.B.y} stroke="#7A8681" strokeDasharray="4 3" strokeWidth="1.3" />
+                <line x1={quadPts.A.x} y1={quadPts.A.y} x2={quadPts.D.x} y2={quadPts.D.y} stroke="#7A8681" strokeDasharray="4 3" strokeWidth="1.3" />
+                <line x1={quadPts.B.x} y1={quadPts.B.y} x2={quadPts.C.x} y2={quadPts.C.y} stroke="#1F2421" strokeWidth="1.8" />
+                <line x1={quadPts.C.x} y1={quadPts.C.y} x2={quadPts.D.x} y2={quadPts.D.y} stroke="#1F2421" strokeWidth="1.8" />
+                <polyline
+                  points={`${footPt.x},${footPt.y - 9} ${footPt.x + raDirX},${footPt.y - 9} ${footPt.x + raDirX},${footPt.y}`}
+                  fill="none"
+                  stroke="#C84B31"
+                  strokeWidth="1.3"
+                />
               </>
             )}
           </svg>
 
-          <TexPin
-            x={!isQuad ? (centeredApex ? 152 : 86) : centeredApex ? 141 : 92}
-            y={12}
-            tex={`$${apex}$`}
-            color="#1A6B54"
-          />
+          <TexPin x={apexPt.x} y={11} tex={`$${apex}$`} color="#1A6B54" />
           {!isQuad ? (
             <>
-              <TexPin x={centeredApex ? 64 : 74} y={120} tex={`$${baseVerts[0] || 'A'}$`} />
-              <TexPin x={154} y={158} tex={`$${baseVerts[1] || 'B'}$`} />
-              <TexPin x={241} y={120} tex={`$${baseVerts[2] || 'C'}$`} />
-              {centeredApex && <TexPin x={144} y={133} tex={`$${perpTarget}$`} color="#C84B31" />}
+              <TexPin x={triPts.A.x - 12} y={triPts.A.y + 2} tex={`$${baseVerts[0] || 'A'}$`} />
+              <TexPin x={triPts.B.x} y={triPts.B.y + 10} tex={`$${baseVerts[1] || 'B'}$`} />
+              <TexPin x={triPts.C.x + 10} y={triPts.C.y + 2} tex={`$${baseVerts[2] || 'C'}$`} />
+              {centeredApex && <TexPin x={footPt.x - 8} y={footPt.y + 8} tex={`$${perpTarget}$`} color="#C84B31" />}
             </>
           ) : (
             <>
-              <TexPin x={82} y={106} tex={`$${baseVerts[0]}$`} />
-              <TexPin x={44} y={148} tex={`$${baseVerts[1]}$`} />
-              <TexPin x={198} y={152} tex={`$${baseVerts[2]}$`} />
-              <TexPin x={238} y={110} tex={`$${baseVerts[3]}$`} />
-              {centeredApex && <TexPin x={135} y={134} tex={`$${perpTarget}$`} color="#C84B31" />}
+              <TexPin x={quadPts.A.x - 10} y={quadPts.A.y - 4} tex={`$${baseVerts[0]}$`} />
+              <TexPin x={quadPts.B.x - 12} y={quadPts.B.y + 4} tex={`$${baseVerts[1]}$`} />
+              <TexPin x={quadPts.C.x + 8} y={quadPts.C.y + 8} tex={`$${baseVerts[2]}$`} />
+              <TexPin x={quadPts.D.x + 12} y={quadPts.D.y} tex={`$${baseVerts[3]}$`} />
+              {centeredApex && <TexPin x={footPt.x - 6} y={footPt.y + 8} tex={`$${perpTarget}$`} color="#C84B31" />}
             </>
           )}
           {altTex && (
-            <TexPin x={10} y={70} tex={altTex} color="#C84B31" align="left" bg />
+            <TexPin
+              x={footPt.x > 165 ? 290 : 10}
+              y={70}
+              tex={altTex}
+              color="#C84B31"
+              align={footPt.x > 165 ? 'right' : 'left'}
+              bg
+            />
           )}
           {baseEdgesRaw.length > 0 && (
             <TexPin
               x={290}
               y={18}
-              tex={baseEdgesRaw.map((e) => toInlineTex(e)).join(' \\cdot ')}
+              tex={baseEdgesRaw.map((e) => toInlineTex(e)).join(' · ')}
               color="#3D4F49"
               align="right"
+              fontSize="0.7rem"
               bg
             />
           )}
@@ -917,21 +1437,34 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
   }
 
   if (kind === 'function_graph') {
-    const graphType = String(params.graphType || 'rational');
+    const family = String(params.family || '').toLowerCase();
+    const graphType = String(params.graphType || (family ? family : 'rational'));
     const ox = 148;
     const oy = 92;
     const unitPx = 18;
 
     let pathBranch1 = '';
     let pathBranch2 = '';
-    const xAsym = Number(params.xAsym ?? 1);
-    const yAsym = Number(params.yAsym ?? 2);
+    const hasRationalParams =
+      graphType === 'rational' &&
+      params.a !== undefined &&
+      params.b !== undefined &&
+      params.c !== undefined &&
+      params.d !== undefined;
+    const xAsym = Number(params.xAsym ?? (hasRationalParams ? -Number(params.d) / Number(params.c) : 0));
+    const yAsym = Number(params.yAsym ?? (hasRationalParams ? Number(params.a) / Number(params.c) : 0));
+    const asymScreenX = Math.max(34, Math.min(266, ox + xAsym * 10));
+    const asymScreenY = Math.max(26, Math.min(144, oy - yAsym * 8));
 
     if (graphType === 'rational') {
-      const a = Number(params.a ?? 2);
-      const b = Number(params.b ?? 1);
-      const c = Number(params.c ?? 1);
-      const d = Number(params.d ?? -1);
+      if (!hasRationalParams) return null;
+      const a = Number(params.a);
+      const b = Number(params.b);
+      const c = Number(params.c);
+      const d = Number(params.d);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c) || !Number.isFinite(d) || Math.abs(c) < 1e-6 || Math.abs(a * d - b * c) < 1e-6) {
+        return null;
+      }
       const evalY = (x: number) => (a * x + b) / (c * x + d);
       const buildBranch = (xStart: number, xEnd: number) => {
         const pts: string[] = [];
@@ -939,8 +1472,8 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
         for (let i = 0; i <= steps; i += 1) {
           const x = xStart + ((xEnd - xStart) * i) / steps;
           const y = evalY(x);
-          const sx = ox + (x - xAsym) * unitPx + xAsym * 10;
-          const sy = oy - (y - yAsym) * unitPx - yAsym * 8;
+          const sx = asymScreenX + (x - xAsym) * unitPx;
+          const sy = asymScreenY - (y - yAsym) * unitPx;
           if (sx >= 18 && sx <= 282 && sy >= 14 && sy <= 158) {
             pts.push(`${pts.length === 0 ? 'M' : 'L'} ${sx.toFixed(1)} ${sy.toFixed(1)}`);
           }
@@ -949,9 +1482,51 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
       };
       pathBranch1 = buildBranch(xAsym - 6.5, xAsym - 0.22);
       pathBranch2 = buildBranch(xAsym + 0.22, xAsym + 6.5);
+    } else if (graphType === 'exponential' || family === 'exponential') {
+      const base = Number(params.base ?? 2);
+      if (!Number.isFinite(base) || base <= 0 || Math.abs(base - 1) < 1e-6) return null;
+      const pts: string[] = [];
+      for (let i = -36; i <= 36; i += 1) {
+        const x = i * 0.12;
+        const y = Math.pow(base, x);
+        const sx = ox + x * 24;
+        const sy = oy + 24 - y * 22;
+        if (sx >= 18 && sx <= 282 && sy >= 14 && sy <= 158) {
+          pts.push(`${pts.length === 0 ? 'M' : 'L'} ${sx.toFixed(1)} ${sy.toFixed(1)}`);
+        }
+      }
+      pathBranch1 = pts.join(' ');
+    } else if (graphType === 'logarithmic' || family === 'logarithmic') {
+      const base = Number(params.base ?? Math.E);
+      if (!Number.isFinite(base) || base <= 0 || Math.abs(base - 1) < 1e-6) return null;
+      const pts: string[] = [];
+      for (let i = 1; i <= 60; i += 1) {
+        const x = i * 0.1;
+        const y = Math.log(x) / Math.log(base);
+        const sx = ox - 20 + x * 24;
+        const sy = oy - y * 22;
+        if (sx >= 18 && sx <= 282 && sy >= 14 && sy <= 158) {
+          pts.push(`${pts.length === 0 ? 'M' : 'L'} ${sx.toFixed(1)} ${sy.toFixed(1)}`);
+        }
+      }
+      pathBranch1 = pts.join(' ');
+    } else if (graphType === 'trig' || family === 'trig') {
+      const fn = String(params.trigFn || 'sin').toLowerCase();
+      const pts: string[] = [];
+      for (let i = -48; i <= 48; i += 1) {
+        const x = i * 0.12;
+        const y = fn === 'cos' ? Math.cos(x) : Math.sin(x);
+        const sx = ox + x * 22;
+        const sy = oy - y * 36;
+        if (sx >= 18 && sx <= 282 && sy >= 14 && sy <= 158) {
+          pts.push(`${pts.length === 0 ? 'M' : 'L'} ${sx.toFixed(1)} ${sy.toFixed(1)}`);
+        }
+      }
+      pathBranch1 = pts.join(' ');
     } else {
-      const coeffs = Array.isArray(params.coeffs) ? params.coeffs.map(Number) : [0, 1, -4, 3];
-      const [c3, c2, c1, c0] = coeffs;
+      if (!Array.isArray(params.coeffs) || params.coeffs.length < 4) return null;
+      const [c3, c2, c1, c0] = params.coeffs.map(Number);
+      if (![c3, c2, c1, c0].every(Number.isFinite)) return null;
       const vx = Number(params.vertexX ?? 0);
       const vy = Number(params.vertexY ?? 0);
       const pts: string[] = [];
@@ -967,16 +1542,18 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
       pathBranch1 = pts.join(' ');
     }
 
-    const asymScreenX = ox + xAsym * 10;
-    const asymScreenY = oy - yAsym * 8;
+    if (!pathBranch1 && !pathBranch2) return null;
+
+    const axisX = graphType === 'logarithmic' || family === 'logarithmic' ? ox - 20 : ox;
+    const axisY = graphType === 'exponential' || family === 'exponential' ? oy + 24 : oy;
 
     return (
-      <div style={boxStyle} aria-label="Đồ thị hàm số chuẩn LaTeX theo phương trình đề" data-diagram-kind="function_graph">
+      <div style={boxStyle} aria-label="Đồ thị hàm số theo phương trình đề" data-diagram-kind="function_graph">
         {titleEl}
         <div style={stageWrapStyle(170)}>
           <svg viewBox="0 0 300 170" width="100%" height="100%" role="img">
-            <line x1="18" y1={oy} x2="282" y2={oy} stroke="#1F2421" strokeWidth="1.4" />
-            <line x1={ox} y1="158" x2={ox} y2="14" stroke="#1F2421" strokeWidth="1.4" />
+            <line x1="18" y1={axisY} x2="282" y2={axisY} stroke="#1F2421" strokeWidth="1.4" />
+            <line x1={axisX} y1="158" x2={axisX} y2="14" stroke="#1F2421" strokeWidth="1.4" />
             {graphType === 'rational' && (
               <>
                 <line
@@ -1002,9 +1579,9 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
             {pathBranch1 && <path d={pathBranch1} fill="none" stroke="#1A6B54" strokeWidth="2.2" />}
             {pathBranch2 && <path d={pathBranch2} fill="none" stroke="#1A6B54" strokeWidth="2.2" />}
           </svg>
-          <TexPin x={ox - 9} y={oy + 10} tex="$O$" />
-          <TexPin x={288} y={oy} tex="$x$" />
-          <TexPin x={ox + 10} y={14} tex="$y$" />
+          <TexPin x={axisX - 9} y={axisY + 10} tex="$O$" />
+          <TexPin x={288} y={axisY} tex="$x$" />
+          <TexPin x={axisX + 10} y={14} tex="$y$" />
           {graphType === 'rational' && (
             <>
               <TexPin
@@ -1025,6 +1602,9 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
               />
             </>
           )}
+          {Boolean(params.anchorTex) && (
+            <TexPin x={axisX + 26} y={axisY - 22} tex={String(params.anchorTex)} color="#C84B31" align="left" bg />
+          )}
           {graphType !== 'rational' && Boolean(params.vertexTex) && (
             <TexPin x={ox + 8} y={oy + 12} tex={String(params.vertexTex)} color="#C84B31" align="left" bg />
           )}
@@ -1034,12 +1614,78 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
   }
 
   if (kind === 'variation_table') {
+    const isRational = params.tableType === 'rational' || params.hasAsymptote === true;
+    const aSign = Number(params.adSign ?? params.aSign ?? 1) < 0 ? -1 : 1;
+
+    if (isRational) {
+      const xAsymTex = String(params.xAsymTex || `x = ${params.xAsym ?? 0}`);
+      const yAsymTex = String(params.yAsymTex || `${params.yAsym ?? 0}`);
+      const signTex = aSign > 0 ? '$+$' : '$-$';
+      const signColor = aSign > 0 ? '#1A6B54' : '#C84B31';
+      return (
+        <div style={boxStyle} aria-label="Bảng biến thiên hàm phân thức" data-diagram-kind="variation_table" data-a-sign={String(aSign)} data-table-type="rational">
+          {titleEl}
+          <div style={stageWrapStyle(136)}>
+            <svg viewBox="0 0 300 136" width="100%" height="100%" role="img">
+              <rect x="10" y="8" width="280" height="118" rx="6" fill="#FFFFFF" stroke="#B9B0A2" strokeWidth="1.3" />
+              <line x1="48" y1="8" x2="48" y2="126" stroke="#B9B0A2" strokeWidth="1.2" />
+              <line x1="10" y1="36" x2="290" y2="36" stroke="#B9B0A2" strokeWidth="1.2" />
+              <line x1="10" y1="64" x2="290" y2="64" stroke="#B9B0A2" strokeWidth="1.2" />
+              {/* Vạch đôi tiệm cận đứng || */}
+              <line x1="167" y1="36" x2="167" y2="126" stroke="#C84B31" strokeWidth="1.3" />
+              <line x1="171" y1="36" x2="171" y2="126" stroke="#C84B31" strokeWidth="1.3" />
+              {aSign > 0 ? (
+                <>
+                  <line x1="82" y1="110" x2="148" y2="78" stroke="#1A6B54" strokeWidth="1.7" />
+                  <line x1="188" y1="110" x2="254" y2="78" stroke="#1A6B54" strokeWidth="1.7" />
+                </>
+              ) : (
+                <>
+                  <line x1="82" y1="78" x2="148" y2="110" stroke="#C84B31" strokeWidth="1.7" />
+                  <line x1="188" y1="78" x2="254" y2="110" stroke="#C84B31" strokeWidth="1.7" />
+                </>
+              )}
+            </svg>
+            <TexPin x={29} y={22} vbH={136} tex="$x$" />
+            <TexPin x={29} y={50} vbH={136} tex="$y'$" />
+            <TexPin x={29} y={95} vbH={136} tex="$y$" />
+            <TexPin x={66} y={22} vbH={136} tex="$-\infty$" />
+            <TexPin x={169} y={22} vbH={136} tex={xAsymTex} color="#C84B31" fontSize="0.72rem" />
+            <TexPin x={270} y={22} vbH={136} tex="$+\infty$" />
+            <TexPin x={112} y={50} vbH={136} tex={signTex} color={signColor} />
+            <TexPin x={228} y={50} vbH={136} tex={signTex} color={signColor} />
+            {aSign > 0 ? (
+              <>
+                <TexPin x={66} y={114} vbH={136} tex={yAsymTex} fontSize="0.7rem" />
+                <TexPin x={152} y={76} vbH={136} tex="$+\infty$" color="#1A6B54" fontSize="0.7rem" />
+                <TexPin x={188} y={114} vbH={136} tex="$-\infty$" color="#C84B31" fontSize="0.7rem" />
+                <TexPin x={270} y={76} vbH={136} tex={yAsymTex} fontSize="0.7rem" />
+              </>
+            ) : (
+              <>
+                <TexPin x={66} y={76} vbH={136} tex={yAsymTex} fontSize="0.7rem" />
+                <TexPin x={152} y={114} vbH={136} tex="$-\infty$" color="#C84B31" fontSize="0.7rem" />
+                <TexPin x={188} y={76} vbH={136} tex="$+\infty$" color="#1A6B54" fontSize="0.7rem" />
+                <TexPin x={270} y={114} vbH={136} tex={yAsymTex} fontSize="0.7rem" />
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     const x1 = String(params.x1Tex ?? params.x1 ?? 'x_1');
     const x2 = String(params.x2Tex ?? params.x2 ?? 'x_2');
-    const y1 = String(params.y1Tex ?? params.y1 ?? 'y_{\\mathrm{CĐ}}');
-    const y2 = String(params.y2Tex ?? params.y2 ?? 'y_{\\mathrm{CT}}');
+    const y1 = String(params.y1Tex ?? params.y1 ?? (aSign > 0 ? 'y_{\\mathrm{CĐ}}' : 'y_{\\mathrm{CT}}'));
+    const y2 = String(params.y2Tex ?? params.y2 ?? (aSign > 0 ? 'y_{\\mathrm{CT}}' : 'y_{\\mathrm{CĐ}}'));
+    const s1 = aSign > 0 ? '$+$' : '$-$';
+    const s2 = aSign > 0 ? '$-$' : '$+$';
+    const s3 = aSign > 0 ? '$+$' : '$-$';
+    const c1 = aSign > 0 ? '#1A6B54' : '#C84B31';
+    const c2 = aSign > 0 ? '#C84B31' : '#1A6B54';
+
     return (
-      <div style={boxStyle} aria-label="Bảng biến thiên chuẩn LaTeX" data-diagram-kind="variation_table">
+      <div style={boxStyle} aria-label="Bảng biến thiên hàm bậc ba" data-diagram-kind="variation_table" data-a-sign={String(aSign)} data-table-type="cubic">
         {titleEl}
         <div style={stageWrapStyle(136)}>
           <svg viewBox="0 0 300 136" width="100%" height="100%" role="img">
@@ -1047,9 +1693,19 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
             <line x1="48" y1="8" x2="48" y2="126" stroke="#B9B0A2" strokeWidth="1.2" />
             <line x1="10" y1="36" x2="290" y2="36" stroke="#B9B0A2" strokeWidth="1.2" />
             <line x1="10" y1="64" x2="290" y2="64" stroke="#B9B0A2" strokeWidth="1.2" />
-            <line x1="78" y1="110" x2="116" y2="80" stroke="#1A6B54" strokeWidth="1.6" />
-            <line x1="144" y1="80" x2="188" y2="110" stroke="#C84B31" strokeWidth="1.6" />
-            <line x1="220" y1="110" x2="258" y2="80" stroke="#1A6B54" strokeWidth="1.6" />
+            {aSign > 0 ? (
+              <>
+                <line x1="78" y1="110" x2="116" y2="80" stroke="#1A6B54" strokeWidth="1.6" />
+                <line x1="144" y1="80" x2="188" y2="110" stroke="#C84B31" strokeWidth="1.6" />
+                <line x1="220" y1="110" x2="258" y2="80" stroke="#1A6B54" strokeWidth="1.6" />
+              </>
+            ) : (
+              <>
+                <line x1="78" y1="80" x2="116" y2="110" stroke="#C84B31" strokeWidth="1.6" />
+                <line x1="144" y1="110" x2="188" y2="80" stroke="#1A6B54" strokeWidth="1.6" />
+                <line x1="220" y1="80" x2="258" y2="110" stroke="#C84B31" strokeWidth="1.6" />
+              </>
+            )}
           </svg>
           <TexPin x={29} y={22} vbH={136} tex="$x$" />
           <TexPin x={29} y={50} vbH={136} tex="$y'$" />
@@ -1058,15 +1714,26 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
           <TexPin x={130} y={22} vbH={136} tex={x1} />
           <TexPin x={204} y={22} vbH={136} tex={x2} />
           <TexPin x={270} y={22} vbH={136} tex="$+\infty$" />
-          <TexPin x={96} y={50} vbH={136} tex="$+$" color="#1A6B54" />
+          <TexPin x={96} y={50} vbH={136} tex={s1} color={c1} />
           <TexPin x={130} y={50} vbH={136} tex="$0$" />
-          <TexPin x={167} y={50} vbH={136} tex="$-$" color="#C84B31" />
+          <TexPin x={167} y={50} vbH={136} tex={s2} color={c2} />
           <TexPin x={204} y={50} vbH={136} tex="$0$" />
-          <TexPin x={240} y={50} vbH={136} tex="$+$" color="#1A6B54" />
-          <TexPin x={64} y={114} vbH={136} tex="$-\infty$" fontSize="0.72rem" />
-          <TexPin x={130} y={76} vbH={136} tex={y1} color="#1A6B54" />
-          <TexPin x={204} y={114} vbH={136} tex={y2} color="#C84B31" />
-          <TexPin x={272} y={76} vbH={136} tex="$+\infty$" fontSize="0.72rem" />
+          <TexPin x={240} y={50} vbH={136} tex={s3} color={c1} />
+          {aSign > 0 ? (
+            <>
+              <TexPin x={64} y={114} vbH={136} tex="$-\infty$" fontSize="0.72rem" />
+              <TexPin x={130} y={76} vbH={136} tex={y1} color="#1A6B54" />
+              <TexPin x={204} y={114} vbH={136} tex={y2} color="#C84B31" />
+              <TexPin x={272} y={76} vbH={136} tex="$+\infty$" fontSize="0.72rem" />
+            </>
+          ) : (
+            <>
+              <TexPin x={64} y={76} vbH={136} tex="$+\infty$" fontSize="0.72rem" />
+              <TexPin x={130} y={114} vbH={136} tex={y1} color="#C84B31" />
+              <TexPin x={204} y={76} vbH={136} tex={y2} color="#1A6B54" />
+              <TexPin x={272} y={114} vbH={136} tex="$-\infty$" fontSize="0.72rem" />
+            </>
+          )}
         </div>
       </div>
     );
@@ -1123,8 +1790,18 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
     const posA = String(params.posAmpTex || params.amplitudeLabel || '+A');
     const negA = String(params.negAmpTex || params.negAmplitudeLabel || '-A');
     const formulaTex = String(params.formulaTex || params.omegaLabel || '');
+    const phaseRad = Number.isFinite(Number(params.phaseRad)) ? Number(params.phaseRad) : 0;
+    const phaseTex = String(params.phaseTex || '');
+    const wavePts: string[] = [];
+    for (let i = 0; i <= 80; i += 1) {
+      const t = i / 80;
+      const sx = 56 + t * 212;
+      const sy = 70 - 42 * Math.cos(t * Math.PI * 2.5 + phaseRad);
+      wavePts.push(`${i === 0 ? 'M' : 'L'} ${sx.toFixed(1)} ${sy.toFixed(1)}`);
+    }
+    const y0 = 70 - 42 * Math.cos(phaseRad);
     return (
-      <div style={boxStyle} aria-label="Đồ thị dao động điều hòa chuẩn LaTeX" data-diagram-kind="harmonic_wave">
+      <div style={boxStyle} aria-label="Đồ thị dao động điều hòa" data-diagram-kind="harmonic_wave" data-phase-rad={phaseRad.toFixed(3)}>
         {titleEl}
         <div style={stageWrapStyle(138)}>
           <svg viewBox="0 0 300 138" width="100%" height="100%" role="img">
@@ -1132,20 +1809,180 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
             <line x1="56" y1="14" x2="56" y2="124" stroke="#1F2421" strokeWidth="1.4" />
             <line x1="56" y1="28" x2="268" y2="28" stroke="#B9B0A2" strokeDasharray="3 3" strokeWidth="1" />
             <line x1="56" y1="112" x2="268" y2="112" stroke="#B9B0A2" strokeDasharray="3 3" strokeWidth="1" />
-            <path
-              d="M 56 28 Q 84 28, 100 70 T 144 112 T 188 70 T 232 28 T 268 70"
-              fill="none"
-              stroke="#1A6B54"
-              strokeWidth="2.3"
-            />
+            <path d={wavePts.join(' ')} fill="none" stroke="#1A6B54" strokeWidth="2.3" />
+            <circle cx="56" cy={y0} r="3.6" fill="#C84B31" />
           </svg>
           <TexPin x={50} y={28} vbH={138} tex={posA} color="#1A6B54" align="right" />
           <TexPin x={48} y={79} vbH={138} tex="$O$" align="right" />
           <TexPin x={50} y={112} vbH={138} tex={negA} color="#C84B31" align="right" />
           <TexPin x={286} y={70} vbH={138} tex="$t$" />
-          {formulaTex && (
-            <TexPin x={276} y={16} vbH={138} tex={formulaTex} color="#3D4F49" align="right" bg />
+          {phaseTex && (
+            <TexPin x={64} y={16} vbH={138} tex={phaseTex} color="#C84B31" align="left" fontSize="0.7rem" bg />
           )}
+          {formulaTex && (
+            <TexPin x={276} y={16} vbH={138} tex={formulaTex} color="#3D4F49" align="right" fontSize="0.7rem" bg />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'rlc_vector_diagram') {
+    const rVal = params.rVal !== null && params.rVal !== undefined ? Number(params.rVal) : null;
+    const zlVal = params.zlVal !== null && params.zlVal !== undefined ? Number(params.zlVal) : null;
+    const zcVal = params.zcVal !== null && params.zcVal !== undefined ? Number(params.zcVal) : null;
+    const zVal = params.zVal !== null && params.zVal !== undefined ? Number(params.zVal) : null;
+    const phiDeg = params.phiDeg !== null && params.phiDeg !== undefined ? Number(params.phiDeg) : null;
+    if (rVal === null && zlVal === null && zcVal === null) return null;
+    const ox = 86;
+    const oy = 86;
+    const maxMag = Math.max(1, rVal ?? 40, zlVal ?? 30, zcVal ?? 20);
+    const scale = 56 / maxMag;
+    const rx = ox + (rVal !== null ? Math.max(24, rVal * scale * 1.4) : 64);
+    const ly = oy - (zlVal !== null ? Math.max(18, zlVal * scale) : 0);
+    const cy = oy + (zcVal !== null ? Math.max(18, zcVal * scale) : 0);
+    const netY = oy - ((zlVal ?? 0) - (zcVal ?? 0)) * scale;
+    const fmt = (n: number) => String(Number(n.toFixed(1))).replace('.', ',');
+    return (
+      <div style={boxStyle} aria-label="Giản đồ vectơ mạch R-L-C" data-diagram-kind="rlc_vector_diagram">
+        {titleEl}
+        <div style={stageWrapStyle(166)}>
+          <svg viewBox="0 0 300 166" width="100%" height="100%" role="img">
+            <defs>
+              <marker id="mc-vec-teal" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#1A6B54" />
+              </marker>
+              <marker id="mc-vec-amb" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#B56314" />
+              </marker>
+              <marker id="mc-vec-red" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#C84B31" />
+              </marker>
+            </defs>
+            {/* Trục dòng điện I */}
+            <line x1="28" y1={oy} x2="278" y2={oy} stroke="#94A3B8" strokeWidth="1.2" strokeDasharray="3 3" />
+            {/* R */}
+            <line x1={ox} y1={oy} x2={rx} y2={oy} stroke="#1A6B54" strokeWidth="2.4" markerEnd="url(#mc-vec-teal)" />
+            {/* Z_L */}
+            {zlVal !== null && zlVal > 0 && (
+              <line x1={ox} y1={oy} x2={ox} y2={ly} stroke="#B56314" strokeWidth="2.2" markerEnd="url(#mc-vec-amb)" />
+            )}
+            {/* Z_C */}
+            {zcVal !== null && zcVal > 0 && (
+              <line x1={ox} y1={oy} x2={ox} y2={cy} stroke="#1D72B8" strokeWidth="2.2" />
+            )}
+            {/* Net Z */}
+            <line x1={ox} y1={oy} x2={rx} y2={netY} stroke="#C84B31" strokeWidth="2.5" markerEnd="url(#mc-vec-red)" />
+            <line x1={rx} y1={oy} x2={rx} y2={netY} stroke="#94A3B8" strokeWidth="1.1" strokeDasharray="3 3" />
+            <line x1={ox} y1={netY} x2={rx} y2={netY} stroke="#94A3B8" strokeWidth="1.1" strokeDasharray="3 3" />
+            <circle cx={ox} cy={oy} r="3" fill="#1F2421" />
+          </svg>
+          <TexPin x={ox - 10} y={oy + 10} vbH={166} tex="$O$" fontSize="0.72rem" />
+          <TexPin x={274} y={oy - 10} vbH={166} tex="$I$" color="#475569" fontSize="0.74rem" />
+          <TexPin x={(ox + rx) / 2} y={oy + 14} vbH={166} tex={rVal !== null ? `$R=${fmt(rVal)}\\,\\Omega$` : '$R$'} color="#1A6B54" fontSize="0.72rem" bg />
+          {zlVal !== null && zlVal > 0 && (
+            <TexPin x={ox - 8} y={Math.max(18, ly)} vbH={166} tex={`$Z_L=${fmt(zlVal)}\\,\\Omega$`} color="#B56314" align="right" fontSize="0.7rem" bg />
+          )}
+          {zcVal !== null && zcVal > 0 && (
+            <TexPin x={ox - 8} y={Math.min(152, cy)} vbH={166} tex={`$Z_C=${fmt(zcVal)}\\,\\Omega$`} color="#1D72B8" align="right" fontSize="0.7rem" bg />
+          )}
+          <TexPin
+            x={Math.min(258, rx + 8)}
+            y={Math.max(20, Math.min(144, netY - 4))}
+            vbH={166}
+            tex={zVal !== null ? `$Z=${fmt(zVal)}\\,\\Omega$` : '$Z$'}
+            color="#C84B31"
+            align="left"
+            fontSize="0.72rem"
+            bg
+          />
+          {phiDeg !== null && (
+            <TexPin x={286} y={148} vbH={166} tex={`$\\varphi \\approx ${phiDeg}^{\\circ}$`} color="#C84B31" align="right" fontSize="0.72rem" bg />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'dc_circuit') {
+    const conn = String(params.connection || 'single');
+    const emfVal = params.emfVal !== null && params.emfVal !== undefined ? Number(params.emfVal) : null;
+    const rInternal = params.rInternal !== null && params.rInternal !== undefined ? Number(params.rInternal) : null;
+    const r1Val = params.r1Val !== null && params.r1Val !== undefined ? Number(params.r1Val) : null;
+    const r2Val = params.r2Val !== null && params.r2Val !== undefined ? Number(params.r2Val) : null;
+    if (emfVal === null && rInternal === null && r1Val === null && r2Val === null) return null;
+    const fmt = (n: number) => String(Number(n.toFixed(2))).replace('.', ',');
+    const srcTex =
+      emfVal !== null && rInternal !== null
+        ? `$\\mathcal{E}=${fmt(emfVal)}\\text{ V},\\; r=${fmt(rInternal)}\\,\\Omega$`
+        : emfVal !== null
+          ? `$\\mathcal{E}=${fmt(emfVal)}\\text{ V}$`
+          : rInternal !== null
+            ? `$r=${fmt(rInternal)}\\,\\Omega$`
+            : '$\\mathcal{E},\\,r$';
+    const r1Tex = r1Val !== null ? `$R_1=${fmt(r1Val)}\\,\\Omega$` : '$R_1$';
+    const r2Tex = r2Val !== null ? `$R_2=${fmt(r2Val)}\\,\\Omega$` : '$R_2$';
+    const rSingleTex = r1Val !== null ? `$R=${fmt(r1Val)}\\,\\Omega$` : '$R$';
+    return (
+      <div style={boxStyle} aria-label="Sơ đồ mạch điện một chiều" data-diagram-kind="dc_circuit">
+        {titleEl}
+        <div style={stageWrapStyle(146)}>
+          <svg viewBox="0 0 300 146" width="100%" height="100%" role="img">
+            {/* Vòng dây chính */}
+            <line x1="60" y1="108" x2="132" y2="108" stroke="#1F2421" strokeWidth="1.8" />
+            <line x1="158" y1="108" x2="240" y2="108" stroke="#1F2421" strokeWidth="1.8" />
+            {/* Nguồn điện một chiều */}
+            <line x1="132" y1="90" x2="132" y2="126" stroke="#1A6B54" strokeWidth="2.8" />
+            <line x1="142" y1="98" x2="142" y2="118" stroke="#C84B31" strokeWidth="2.2" />
+            <line x1="148" y1="90" x2="148" y2="126" stroke="#1A6B54" strokeWidth="2.8" />
+            <line x1="158" y1="98" x2="158" y2="118" stroke="#C84B31" strokeWidth="2.2" />
+            <line x1="60" y1="108" x2="60" y2="48" stroke="#1F2421" strokeWidth="1.8" />
+            <line x1="240" y1="108" x2="240" y2="48" stroke="#1F2421" strokeWidth="1.8" />
+            {conn === 'parallel' ? (
+              <>
+                <line x1="60" y1="48" x2="96" y2="48" stroke="#1F2421" strokeWidth="1.8" />
+                <line x1="204" y1="48" x2="240" y2="48" stroke="#1F2421" strokeWidth="1.8" />
+                <line x1="96" y1="28" x2="96" y2="68" stroke="#1F2421" strokeWidth="1.6" />
+                <line x1="204" y1="28" x2="204" y2="68" stroke="#1F2421" strokeWidth="1.6" />
+                <line x1="96" y1="28" x2="126" y2="28" stroke="#1F2421" strokeWidth="1.6" />
+                <line x1="174" y1="28" x2="204" y2="28" stroke="#1F2421" strokeWidth="1.6" />
+                <rect x="126" y="18" width="48" height="20" rx="3" fill="#FFFFFF" stroke="#1A6B54" strokeWidth="1.8" />
+                <line x1="96" y1="68" x2="126" y2="68" stroke="#1F2421" strokeWidth="1.6" />
+                <line x1="174" y1="68" x2="204" y2="68" stroke="#1F2421" strokeWidth="1.6" />
+                <rect x="126" y="58" width="48" height="20" rx="3" fill="#FFFFFF" stroke="#B56314" strokeWidth="1.8" />
+              </>
+            ) : conn === 'series' ? (
+              <>
+                <line x1="60" y1="48" x2="88" y2="48" stroke="#1F2421" strokeWidth="1.8" />
+                <rect x="88" y="36" width="48" height="24" rx="3" fill="#FFFFFF" stroke="#1A6B54" strokeWidth="1.8" />
+                <line x1="136" y1="48" x2="164" y2="48" stroke="#1F2421" strokeWidth="1.8" />
+                <rect x="164" y="36" width="48" height="24" rx="3" fill="#FFFFFF" stroke="#B56314" strokeWidth="1.8" />
+                <line x1="212" y1="48" x2="240" y2="48" stroke="#1F2421" strokeWidth="1.8" />
+              </>
+            ) : (
+              <>
+                <line x1="60" y1="48" x2="122" y2="48" stroke="#1F2421" strokeWidth="1.8" />
+                <rect x="122" y="36" width="56" height="24" rx="3" fill="#FFFFFF" stroke="#1A6B54" strokeWidth="1.8" />
+                <line x1="178" y1="48" x2="240" y2="48" stroke="#1F2421" strokeWidth="1.8" />
+              </>
+            )}
+            <text x="122" y="90" fontSize="11" fill="#1A6B54" fontWeight="700">+</text>
+            <text x="163" y="90" fontSize="12" fill="#C84B31" fontWeight="700">−</text>
+          </svg>
+          {conn === 'parallel' ? (
+            <>
+              <TexPin x={150} y={10} vbH={146} tex={r1Tex} color="#1A6B54" fontSize="0.7rem" bg />
+              <TexPin x={150} y={84} vbH={146} tex={r2Tex} color="#B56314" fontSize="0.7rem" bg />
+            </>
+          ) : conn === 'series' ? (
+            <>
+              <TexPin x={112} y={24} vbH={146} tex={r1Tex} color="#1A6B54" fontSize="0.7rem" bg />
+              <TexPin x={188} y={24} vbH={146} tex={r2Tex} color="#B56314" fontSize="0.7rem" bg />
+            </>
+          ) : (
+            <TexPin x={150} y={24} vbH={146} tex={rSingleTex} color="#1A6B54" fontSize="0.72rem" bg />
+          )}
+          <TexPin x={150} y={134} vbH={146} tex={srcTex} color="#3D4F49" fontSize="0.72rem" bg />
         </div>
       </div>
     );
@@ -1158,7 +1995,7 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
     const slotW = Math.min(54, Math.floor(224 / bars.length));
 
     return (
-      <div style={boxStyle} aria-label="Biểu đồ số liệu thực chuẩn LaTeX" data-diagram-kind="bar_chart">
+      <div style={boxStyle} aria-label="Biểu đồ số liệu thực" data-diagram-kind="bar_chart">
         {titleEl}
         <div style={stageWrapStyle(148)}>
           <svg viewBox="0 0 300 148" width="100%" height="100%" role="img">
@@ -1212,16 +2049,16 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
     const proc = String(params.process || 'isothermal');
     const pUnit = String(params.pUnit || 'atm');
     const vUnit = String(params.vUnit || 'L');
-    const p1 = Number(params.p1 ?? 1);
+    const p1 = params.p1 !== null && params.p1 !== undefined ? Number(params.p1) : null;
     const p2Raw = params.p2 !== null && params.p2 !== undefined ? Number(params.p2) : null;
-    const v1 = Number(params.v1 ?? 4);
+    const v1 = params.v1 !== null && params.v1 !== undefined ? Number(params.v1) : null;
     const v2Raw = params.v2 !== null && params.v2 !== undefined ? Number(params.v2) : null;
     const askP2 = Boolean(params.askP2);
     const askV2 = Boolean(params.askV2);
     const fmt = (n: number) => String(Number(n.toFixed(2))).replace('.', ',');
-    const p1Lbl = fmt(p1);
+    const p1Lbl = p1 !== null && Number.isFinite(p1) ? fmt(p1) : 'p₁';
     const p2Lbl = proc === 'isobaric' ? p1Lbl : askP2 || p2Raw === null ? 'p₂ = ?' : fmt(p2Raw);
-    const v1Lbl = fmt(v1);
+    const v1Lbl = v1 !== null && Number.isFinite(v1) ? fmt(v1) : 'V₁';
     const v2Lbl = proc === 'isochoric' ? v1Lbl : askV2 || v2Raw === null ? 'V₂ = ?' : fmt(v2Raw);
     let x1 = 112;
     let y1 = 54;
@@ -1235,7 +2072,7 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
       x1 = 100; x2 = 236; y1 = 72; y2 = 72;
       pathEl = <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#126F73" strokeWidth="2.8" />;
     } else {
-      if (v2Raw !== null && v2Raw < v1) { x1 = 226; y1 = 108; x2 = 112; y2 = 50; }
+      if (v1 !== null && v2Raw !== null && v2Raw < v1) { x1 = 226; y1 = 108; x2 = 112; y2 = 50; }
       const pts: string[] = [];
       const u1 = Math.max(24, x1 - 56);
       const y1h = 132 - y1;
@@ -1247,8 +2084,8 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
       }
       pathEl = <polyline points={pts.join(' ')} fill="none" stroke="#126F73" strokeWidth="2.8" />;
     }
-    const t1K = Number(params.t1K || 0);
-    const t2K = params.t2K ? Number(params.t2K) : null;
+    const t1K = params.t1K !== null && params.t1K !== undefined ? Number(params.t1K) : 0;
+    const t2K = params.t2K !== null && params.t2K !== undefined ? Number(params.t2K) : null;
     return (
       <div style={boxStyle} aria-label="Giản đồ p–V khí lí tưởng" data-diagram-kind="pv_diagram">
         {titleEl}
@@ -1286,11 +2123,12 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
   }
 
   if (kind === 'heating_curve') {
-    const tStart = Number(params.tStart ?? 20);
-    const tEnd = Number(params.tEnd ?? 100);
-    const hasBoil = Boolean(params.hasBoiling ?? true);
-    const mKg = Number(params.mKg ?? 1);
-    const phaseLbl = String(params.phaseLabel || 'Hóa hơi (Lm)');
+    const tStart = Number(params.tStart);
+    const tEnd = Number(params.tEnd);
+    if (!Number.isFinite(tStart) || !Number.isFinite(tEnd)) return null;
+    const hasBoil = Boolean(params.hasBoiling);
+    const mKg = params.mKg !== null && params.mKg !== undefined && Number.isFinite(Number(params.mKg)) ? Number(params.mKg) : null;
+    const phaseLbl = String(params.phaseLabel || (hasBoil ? 'Hóa hơi (Lm)' : ''));
     const x0 = 66;
     const x1 = hasBoil ? 168 : 244;
     const x2 = 264;
@@ -1315,16 +2153,20 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
                 <line x1={x1} y1={yH} x2={x1} y2="128" stroke="#64748B" strokeWidth="1" strokeDasharray="3 3" />
                 <line x1={x2} y1={yH} x2={x2} y2="128" stroke="#64748B" strokeWidth="1" strokeDasharray="3 3" />
                 <circle cx={x2} cy={yH} r="4" fill="#C8553D" />
-                <text x={(x1 + x2) / 2} y={yH - 10} fontSize="10" fill="#C8553D" textAnchor="middle" fontWeight="700">{`Q₂ · ${phaseLbl}`}</text>
-                <text x={x1 + 5} y="122" fontSize="9.5" fill="#1F2421">{`m = ${fmt(mKg)} kg`}</text>
+                {phaseLbl && (
+                  <text x={(x1 + x2) / 2} y={yH - 10} fontSize="10" fill="#C8553D" textAnchor="middle" fontWeight="700">{`Q₂ · ${phaseLbl}`}</text>
+                )}
               </>
+            )}
+            {mKg !== null && (
+              <text x={hasBoil ? x1 + 5 : 158} y="122" fontSize="9.5" fill="#1F2421">{`m = ${fmt(mKg)} kg`}</text>
             )}
             <circle cx={x0} cy={yL} r="4" fill="#126F73" />
             <circle cx={x1} cy={yH} r="4" fill="#C8553D" />
             <text x="61" y="28" fontSize="10.5" fill="#1F2421" fontWeight="700">T (°C)</text>
             <text x="278" y="144" fontSize="10.5" fill="#1F2421" textAnchor="end" fontWeight="700">Q (t)</text>
             <text x="48" y={yL + 4} fontSize="10" fill="#1F2421" textAnchor="end">{`${fmt(tStart)}°C`}</text>
-            <text x="48" y={yH + 4} fontSize="10" fill="#C8553D" textAnchor="end" fontWeight="700">{`${fmt(hasBoil ? 100 : tEnd)}°C`}</text>
+            <text x="48" y={yH + 4} fontSize="10" fill="#C8553D" textAnchor="end" fontWeight="700">{`${fmt(tEnd)}°C`}</text>
             <text x={(x0 + x1) / 2 - 4} y={(yL + yH) / 2 - 10} fontSize="10" fill="#126F73" textAnchor="middle" fontWeight="700">Q₁ = mcΔT</text>
           </svg>
         </div>
@@ -1333,20 +2175,21 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
   }
 
   if (kind === 'magnetic_loop') {
-    const bVal = Number(params.bVal ?? 0.5);
-    const sVal = Number(params.sVal ?? 0.04);
+    const bVal = params.bVal !== null && params.bVal !== undefined && Number.isFinite(Number(params.bVal)) ? Number(params.bVal) : null;
+    const sVal = params.sVal !== null && params.sVal !== undefined && Number.isFinite(Number(params.sVal)) ? Number(params.sVal) : null;
     const sUnit = String(params.sUnit || 'm²');
-    const alphaDeg = Number(params.alphaDeg ?? 60);
-    const givenDeg = Number(params.givenDeg ?? 30);
-    const refPlane = String(params.angleRef || 'plane') === 'plane';
+    const alphaRaw = params.alphaDeg !== null && params.alphaDeg !== undefined && Number.isFinite(Number(params.alphaDeg)) ? Number(params.alphaDeg) : null;
+    const givenDeg = params.givenDeg !== null && params.givenDeg !== undefined && Number.isFinite(Number(params.givenDeg)) ? Number(params.givenDeg) : null;
+    const drawAlpha = alphaRaw ?? 55;
+    const refPlane = String(params.angleRef || 'normal') === 'plane';
     const cx = 116;
     const cy = 84;
-    const planeRad = ((90 - alphaDeg) * Math.PI) / 180;
+    const planeRad = ((90 - drawAlpha) * Math.PI) / 180;
     const dx = Math.cos(planeRad) * 42;
     const dy = -Math.sin(planeRad) * 42;
     const px = 12;
     const py = 10;
-    const normRad = (-alphaDeg * Math.PI) / 180;
+    const normRad = (-drawAlpha * Math.PI) / 180;
     const nx = cx + Math.cos(normRad) * 58;
     const ny = cy + Math.sin(normRad) * 58;
     const fmt = (n: number) => String(Number(n.toFixed(3))).replace('.', ',');
@@ -1369,17 +2212,21 @@ export const QuestionDiagramCard: React.FC<QuestionDiagramCardProps> = ({
             />
             <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#C8553D" strokeWidth="2.1" strokeDasharray="4 3" />
             <circle cx={nx} cy={ny} r="2.8" fill="#C8553D" />
-            <path d={`M ${cx + 22} ${cy} A 22 22 0 0 0 ${cx + Math.cos(normRad) * 22} ${cy + Math.sin(normRad) * 22}`} fill="none" stroke="#C8553D" strokeWidth="1.5" />
-            <rect x={cx + 24} y={cy - 19} width="46" height="14" rx="3" fill="rgba(250,246,238,0.92)" />
-            <text x={cx + 27} y={cy - 9} fontSize="10" fill="#C8553D" fontWeight="700">{`α=${fmt(alphaDeg)}°`}</text>
+            {alphaRaw !== null && (
+              <>
+                <path d={`M ${cx + 22} ${cy} A 22 22 0 0 0 ${cx + Math.cos(normRad) * 22} ${cy + Math.sin(normRad) * 22}`} fill="none" stroke="#C8553D" strokeWidth="1.5" />
+                <rect x={cx + 24} y={cy - 19} width="46" height="14" rx="3" fill="rgba(250,246,238,0.92)" />
+                <text x={cx + 27} y={cy - 9} fontSize="10" fill="#C8553D" fontWeight="700">{`α=${fmt(alphaRaw)}°`}</text>
+              </>
+            )}
             <text x="208" y={cy - 8} fontSize="11" fill="#1D72B8" fontWeight="700">B⃗</text>
             <text x={nx + 5} y={ny - 2} fontSize="11" fill="#C8553D" fontWeight="700">n⃗</text>
-            <text x="220" y="42" fontSize="10.5" fill="#1D72B8" fontWeight="700">{`B = ${fmt(bVal)} T`}</text>
-            <text x="220" y="60" fontSize="10.5" fill="#1F2421">{`S = ${fmt(sVal)} ${sUnit}`}</text>
-            {refPlane && (
+            {bVal !== null && <text x="220" y="42" fontSize="10.5" fill="#1D72B8" fontWeight="700">{`B = ${fmt(bVal)} T`}</text>}
+            {sVal !== null && <text x="220" y="60" fontSize="10.5" fill="#1F2421">{`S = ${fmt(sVal)} ${sUnit}`}</text>}
+            {refPlane && givenDeg !== null && alphaRaw !== null && (
               <>
                 <text x="220" y="78" fontSize="10" fill="#1F2421">{`β(mp) = ${fmt(givenDeg)}°`}</text>
-                <text x="220" y="95" fontSize="10" fill="#C8553D" fontWeight="700">{`α = 90°−β = ${fmt(alphaDeg)}°`}</text>
+                <text x="220" y="95" fontSize="10" fill="#C8553D" fontWeight="700">{`α = 90°−β = ${fmt(alphaRaw)}°`}</text>
               </>
             )}
           </svg>
